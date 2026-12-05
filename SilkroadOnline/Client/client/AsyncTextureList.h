@@ -30,10 +30,8 @@ extern DWORD g_dwDownloadThreadId;
 extern LString g_strDownloadDir;
 // 0x00EAEB74: "ftp://" + the host, once a request found a host to download from.
 extern LString g_strFtpUrl;
-// 0x00EED6F8: the FTP host name (a member of an unported settings record).
-extern LString g_strFtpHost;
-// 0x00EED714: the remote folder of the pictures (a member of the same unported settings record).
-extern LString g_strFtpRemoteDir;
+// The FTP host and the remote folder of the pictures are g_Game.m_settings.strMarkFtpAddr (0x00EED6F8)
+// and strMarkFtpPath (0x00EED714), from type.txt.
 
 // 0x500950: the download thread: it takes the queued textures one by one; one without its picture is
 // fetched over FTP (the connection made on demand and dropped while the queue is empty) into the download

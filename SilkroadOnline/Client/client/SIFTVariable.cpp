@@ -12,13 +12,14 @@ static const int s_anComponentCount[7] = { 1, 1, 2, 3, 4, 4, 0 };
 
 // The seven shared IFT variant pools (owned elsewhere; declared here for New()/Delete()). Tag bytes
 // spell "IFT001".."IFT007"; each is CMemPool<tag, T, 100, 1>.
-extern CMemPool<0x4946543030310000ui64, int,           100, 1> g_poolIFTInt;      // 0x110D3C8
-extern CMemPool<0x4946543030320000ui64, float,         100, 1> g_poolIFTFloat;    // 0x110D420
-extern CMemPool<0x4946543030330000ui64, Vector2,       100, 1> g_poolIFTVector2;  // 0x110D478
-extern CMemPool<0x4946543030340000ui64, Vector3,       100, 1> g_poolIFTVector;   // 0x110D4D0
-extern CMemPool<0x4946543030350000ui64, Vector4,       100, 1> g_poolIFTVector4;  // 0x110D528
-extern CMemPool<0x4946543030360000ui64, unsigned long, 100, 1> g_poolIFTDword;    // 0x110D580
-extern CMemPool<0x4946543030370000ui64, LString,       100, 1> g_poolIFTString;   // 0x110D5D8
+// The variable pools (static initialisers 0xD78A90 .. 0xD78C10).
+CMemPool<0x4946543030310000ui64, int,           100, 1> g_poolIFTInt;      // 0x110D3C8
+CMemPool<0x4946543030320000ui64, float,         100, 1> g_poolIFTFloat;    // 0x110D420
+CMemPool<0x4946543030330000ui64, Vector2,       100, 1> g_poolIFTVector2;  // 0x110D478
+CMemPool<0x4946543030340000ui64, Vector3,       100, 1> g_poolIFTVector;   // 0x110D4D0
+CMemPool<0x4946543030350000ui64, Vector4,       100, 1> g_poolIFTVector4;  // 0x110D528
+CMemPool<0x4946543030360000ui64, unsigned long, 100, 1> g_poolIFTDword;    // 0x110D580
+CMemPool<0x4946543030370000ui64, LString,       100, 1> g_poolIFTString;   // 0x110D5D8
 
 // 0xB364F0
 SIFTVariable::SIFTVariable(int nType, char bFlag)

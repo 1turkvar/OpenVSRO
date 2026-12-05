@@ -5,13 +5,9 @@
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW, STRING_SEPARATORS_W
 #include "client/RefDataString.h"               // SetRefDataString, REFDATA_FOLDER_*
 #include "client/StringConvert.h"               // WideToLString
+#include "client/CGlobalDataManager.h"          // g_GlobalDataManager: the siege fortress records
+#include "client/SSiegeFortressRecord.h"
 
-// g_gameDataManager (0xEEDF08): the global static-data manager. Read only here. Its object-name
-// table at +0x548 (accessor 0x8CB9E0) maps a ref-object id to its wide code name; the link-resolve
-// loop of ParseObjectDefinition walks it.
-extern char g_gameDataManager;
-// 0x8CB9E0: returns &g_gameDataManager + 0x548 (typed extern; the manager header is not needed).
-LMap<DWORD, LWString>::Type* GameData_GetObjNameTable(void* pManager);
 
 // 0x4FCDB0: split src on any of pszDelims starting at *pPos, skipping empty tokens. Source passed
 // BY VALUE in the original (seven dwords). Returns false at the end. Real std string ops.
@@ -202,12 +198,14 @@ void SObjectDefinition::ParseObjectDefinition(CStringProcessW* pLine, STRING_SEP
         : (GetTID1() == 4);
     if (bTypeOk && !strAssocFile1.empty() && strAssocFile1 != "xxx")
     {
-        LMap<DWORD, LWString>::Type* pNameTable = GameData_GetObjNameTable(&g_gameDataManager);
-        for (LMap<DWORD, LWString>::Type::iterator it = pNameTable->begin();
-             it != pNameTable->end(); ++it)
+        // The siege fortress records of the global data manager (inline accessor 0x8CB9E0, +0x548):
+        // the link id is the id of the fortress whose code name is AssocFile1.
+        LMap<DWORD, SSiegeFortressRecord*>::Type* pFortresses = g_GlobalDataManager.GetSiegeFortressMap();
+        for (LMap<DWORD, SSiegeFortressRecord*>::Type::iterator it = pFortresses->begin();
+             it != pFortresses->end(); ++it)
         {
             // quirk 5: name re-converted per row, no break -- the last equal name wins.
-            if (WideToLString(it->second) == strAssocFile1)
+            if (WideToLString(it->second->strCodeName) == strAssocFile1)
                 dwLinkID = it->first;
         }
     }

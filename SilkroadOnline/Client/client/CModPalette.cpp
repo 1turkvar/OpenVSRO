@@ -5,7 +5,7 @@
 
 // The descriptors are pooled: global CMemPool<"S00037", CModDataSet, 1000, 1> at 0x1113F38. New() =
 // Alloc + CModDataSet ctor; Delete(p) = CheckFree + dtor + push on the free list.
-extern CMemPool<0x5330303033370000ui64, CModDataSet, 1000, 1> g_modDataSetPool;   // 0x1113F38
+CMemPool<0x5330303033370000ui64, CModDataSet, 1000, 1> g_modDataSetPool;   // 0x1113F38 (static initialiser 0xD79BD0)
 
 // 0xC0AD50
 CModPalette::CModPalette()

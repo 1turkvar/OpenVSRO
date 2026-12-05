@@ -22,7 +22,7 @@
 #include "SCharLodData.h"
 #include "Data/CSkillData.h"
 #include "CGInterface.h"
-#include "SScreenVertexBufferView.h"
+#include "ISNGDynVB.h"                 // g_pFontDynVB_EECD74: the screen-space vertex ring
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "TypeID.h"                             // STypeID: the trade-job monster predicates
 #include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks)
@@ -229,9 +229,9 @@ void CICMonster::OnTransformChanged(int nKind, int nParam)
             IDirect3DBaseTexture9* pIcon = g_ppCommonIconTextures[kMarkerIconTexture];
             g_RStateMgr.SetTexture(0, pIcon);
             int nBaseVertex;
-            if (g_pScreenVertexBuffer->vfptr->AppendVertices(g_pScreenVertexBuffer, quad, kQuadBytes, &nBaseVertex))
+            if (g_pFontDynVB_EECD74->vtbl->AppendVertices(g_pFontDynVB_EECD74, quad, kQuadBytes, &nBaseVertex))
             {
-                IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->vfptr->GetVertexBuffer(g_pScreenVertexBuffer);
+                IDirect3DVertexBuffer9* pVB = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
                 g_RStateMgr.m_pDevice->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
                 g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
             }

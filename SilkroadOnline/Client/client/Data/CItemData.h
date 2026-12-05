@@ -2,7 +2,7 @@
 
 // CItemData.h: a static game-data row of the item table (itemdata_*.txt), sibling of
 // CCharacterData / CTeleportBuilding. NOT a runtime inventory item. Parsed by Parse 0x975A10 (only
-// caller CGlobalDataManager::CreateAndRegisterItemRecord 0x93EDD0), registered in g_gameDataManager,
+// caller CGlobalDataManager::CreateAndRegisterItemRecord 0x93EDD0), registered in g_GlobalDataManager,
 // looked up by id (GetItemData 0x93F5F0). RTTI .?AVCItemData@@, vftable 0xDE0FFC (1 slot). Obj in
 // CItemData.cpp (ctor 0x974A00, dtor body 0x976640, deleting dtor 0x9766C0, Parse 0x975A10,
 // CollectReferences 0x974FA0).

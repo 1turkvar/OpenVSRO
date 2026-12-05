@@ -2,6 +2,10 @@
 #include <string.h>   // memmove_s
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm (Write/Refill); pulls in IFileManager
 #include "EngineCommon/AllocPool.h"      // real CAllocPool (CheckFree/FreeAll)
+#include "EngineCommon/MemPool.h"        // CMemPool: the per-format node pools
+#include "CPrimMtrl.h"
+#include "CPrimBone.h"
+#include "CPrimDummy.h"
 #include "ResourceMgr.h"                     // ExtractFileName / ExtractDirectory (0xBEAFD0 / 0xBEB090)
 #include "BSLib/PoolAlloc.h"             // real CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 
@@ -23,9 +27,10 @@ extern int   CreatePrimFormat2(int format, int nOwner);                  // 0xBC
 
 // Per-format child-node pools (globals at 0x1113208 / 0x1113260 / 0x11132B8). Only their addresses
 // are taken; the layout accessed is the AllocPool view below.
-extern char g_PrimNodePool0;   // 0x1113208
-extern char g_PrimNodePool1;   // 0x1113260
-extern char g_PrimNodePool2;   // 0x11132B8
+// (static initialisers 0xD79180 / 0xD791D0 / 0xD79210)
+CMemPool<0x5330303033380000ui64, CPrimMtrl,  1000, 1> g_PrimNodePool0;   // 0x1113208 "S00038"
+CMemPool<0x5330303033390000ui64, CPrimBone,  1000, 1> g_PrimNodePool1;   // 0x1113260 "S00039"
+CMemPool<0x5330303034300000ui64, CPrimDummy, 1000, 1> g_PrimNodePool2;   // 0x11132B8 "S00040"
 
 extern "C" size_t __cdecl _mbstrlen(const char* s);   // 0xCC8378
 

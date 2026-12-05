@@ -97,7 +97,7 @@ C_ASSERT(offsetof(SParticleFactoryVtbl, Create) == 0x08);
 
 // --- the pooled entry allocator (the CAllocPool global at 0x1114830). Only its address is taken; the
 //     accessed layout is the real CAllocPool view. -------------------------------------------------
-extern char g_particleEntryPool_1114830;       // 0x1114830
+CMemPool<0x5330303035310000ui64, CEffectParticle, 1000, 1> g_particleEntryPool;   // 0x1114830 "S00051" (static initialiser 0xD7A920)
 
 // --- the render switches the per-entry render gate reads are CGlobalObj fields: the particles are
 //     drawn (+0x1B0, 0x1113160), the occlusion query exists (+0x1AC, 0x111315C) and the occlusion test
@@ -215,7 +215,7 @@ static ParticleEntry* AsEntry(CEffectParticle* raw) { return reinterpret_cast<Pa
 // 0xC764B0: take a raw block from the entry pool and run the mapped CEffectParticle constructor on it.
 static CEffectParticle* CreateParticleEntry()
 {
-    CAllocPool* pool = reinterpret_cast<CAllocPool*>(&g_particleEntryPool_1114830);
+    CAllocPool* pool = &g_particleEntryPool;
     void* block = pool->Alloc();
     if (!block)
         return NULL;
@@ -226,7 +226,7 @@ static CEffectParticle* CreateParticleEntry()
 // (inlined tail of CAllocPool::PushFree), releasing the whole pool once the last live entry goes away.
 static void DestroyParticleEntry(CEffectParticle* entry)
 {
-    CAllocPool* pool = reinterpret_cast<CAllocPool*>(&g_particleEntryPool_1114830);
+    CAllocPool* pool = &g_particleEntryPool;
 
     pool->CheckFree(entry);
     entry->~CEffectParticle();                     // vtable slot 0 with flags 0 = non-deleting destructor

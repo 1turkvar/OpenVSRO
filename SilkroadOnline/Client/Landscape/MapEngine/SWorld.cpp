@@ -66,8 +66,9 @@ static BYTE s_byDrawPass;
 WORD SWorld::s_awGridVertexRemap[17 * 17];
 // 0x011017FC: the eased visibility of the sun flare (0.1 s; DrawSunFlare).
 static SInterpFloat s_sunFlareFade;
-// 0x01101820: cleared by the constructor.
-static BYTE s_bParam1820;
+// 0x01101820: the render statistics line of the debug overlay ("USER:..,PRIM:..,POLYS:..", written
+// by CGame::RenderOverlay); the constructor empties it.
+char g_szRenderStats[256];
 // 0x01101938: the shift of the last field-region change (SetCurrentRegion: the old region's offset
 // from the new one); the region / block visitors and the objects' models move by it.
 static D3DXVECTOR3 s_vRegionShift;
@@ -403,7 +404,7 @@ SWorld::SWorld()
     m_nCurrentInterior = 0;
     m_b238C = 1;
     m_adwOption[OPTION_STORE] = 1;
-    s_bParam1820 = 0;
+    g_szRenderStats[0] = 0;
     m_pCameraDistanceIndex = NULL;
     m_timer.SetFrameRate(10);
     m_vFocusPosition = D3DXVECTOR3(0.0f, 0.0f, 0.0f);

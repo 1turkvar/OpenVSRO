@@ -68,6 +68,7 @@
 #include <time.h>                               // _mktime32
 #include <new>                                  // placement new
 #include "CGInterface.h"                       // g_pCGInterface
+#include "CIDecoMoveObj.h"                     // CClassLink<CIDecoMoveObj>::ms_nCount (the overlay's Ref count)
 #include <intrin.h>                             // __debugbreak
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
@@ -152,7 +153,6 @@ DWORD g_dwAutoMobItemRefObjId = 0;             // 0x00EEEB7C the ITEM_ETC_AUTOMO
 
 // The debug overlay (RenderOverlay).
 extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
-extern int  g_nDebugRefCount;                  // 0x00EC5DC8 the "[Ref:%d]" value (no writer found)
 
 // 0x00EEF6A8 / 0x0110AFD8: two code pointers LoadGameData calls between the data loads and the entity
 // manager reset. The image holds -1 in both and the client never writes them: they are filled at run
@@ -1036,7 +1036,8 @@ void CGame::RenderOverlay()
         char szLine[256];
         sprintf_s(szLine, sizeof(szLine), "<%s> [%s] [%s], D:%d, WH:%d [S:%s][V:%s],[Ref:%d] %d",
                   pProcessClass->pszName, g_szRenderStats, szHover, m_RenderTimer.m_nFps,
-                  (int)CGWnd::s_windowMap.size(), szStatistic, szTextureMemory, g_nDebugRefCount);
+                  (int)CGWnd::s_windowMap.size(), szStatistic, szTextureMemory,
+                  CClassLink<CIDecoMoveObj>::ms_nCount);   // 0x00EC5DC8: the live moving decorations
         LString strLine(szLine, strlen(szLine));
         m_pFontTexture->SetFontHandle(GetFontHandle(0));
         m_pFontTexture->SetTextAnsi(strLine);

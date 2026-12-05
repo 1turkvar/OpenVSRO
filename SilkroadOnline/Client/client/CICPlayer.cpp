@@ -32,7 +32,6 @@
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
-#include "SInteriorManagerView.h"
 #include "CDungeonObj.h"                        // IDungeonObj / CRTDunBlock (GetInteriorNameKey)
 #include "CPSMission.h"
 #include "CGWeatherManager.h"                 // TranslateWeatherObjects (0xA42D70)
@@ -56,23 +55,22 @@ extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
 extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 
-extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
+WORD  g_wOriginRegionId = 0;                     // 0x00EEF68C  the region the world coordinates start in
 
 
 // The gold of the local character (read by LoadReferenceData, handed to the inventory).
-extern ULONGLONG g_qwGold;                       // 0x00EF1AE8
-// The name of the bone the absorption particles fly to (an LString global of the client).
-extern LString g_strAbsorptionBone;              // 0x00EC4E0C
+ULONGLONG g_qwGold = 0;                          // 0x00EF1AE8
+// The name of the bone the absorption particles fly to (static initialiser 0xD76560).
+LString g_strAbsorptionBone("Bip01 Spine1");     // 0x00EC4E0C
 // Module statics of ICPlayer.cpp that OnDestroy / the constructor reset (no other reader in the dumps).
 // (The pending quick-bar list g_pPendingQuickSlots 0x00EF1B68 / g_nPendingQuickSlotCount 0x00EF1B6C is in
 // SPendingQuickSlot.h.)
-extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
-extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
-extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
-extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
+WORD  g_wPlayerUnknownEF1B70 = 0;                // 0x00EF1B70
+WORD  g_wPlayerUnknownEF1B72 = 0;                // 0x00EF1B72
+WORD  g_wPlayerUnknownEF1B74 = 0;                // 0x00EF1B74
+BYTE  g_byPlayerUnknownEF1B76 = 0;               // 0x00EF1B76
 // The two distance indexes of OnTimer(TIMER_DISTANCE_INDEX) and the renderer's crowd flag (inlined
 // setter 0xBBDB00).
-extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
@@ -112,7 +110,7 @@ namespace
     const BYTE  kStateSitBit         = 0x04;    // m_wActiveStates bit of state 2
     const int   kVisibilityTranslucent = 4;
     const int   kStateDeath          = 1;
-    const int   kCrowdCharacterCount = 100;     // g_bManyCharacters from this many characters on
+    const int   kCrowdCharacterCount = 100;     // g_GlobalObj.m_bManyCharacters from this many characters on
     const DWORD kDistanceIndexLimit  = 10000;
     const int   kIconFreePvpOff      = 84;
     const int   kIconFreePvpOn       = 85;
@@ -683,7 +681,7 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
             dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
             g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;
         }
-        g_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
+        g_GlobalObj.m_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
         return;
     }
 
@@ -1221,15 +1219,15 @@ BOOL CICPlayer::IsSameInterior(short wRegionId, const Vector3* pPos)
 {
     if (wRegionId >= 0 && (short)m_wRegionId >= 0)
         return TRUE;
-    if (!g_pInteriorManager)
+    IDungeonObj* pDungeon = g_World.m_pDungeon;   // 0x01103CC6: the current dungeon object
+    if (!pDungeon)
         return FALSE;
     if (wRegionId >= 0 || (WORD)wRegionId != m_wRegionId)
         return FALSE;
 
     SNavCellView* pOwnCell = reinterpret_cast<SNavCellView*>(m_dwUnknown74);
     int nOwnInterior = pOwnCell->vfptr->GetInteriorIndex(pOwnCell, m_dwUnknown78);
-    SInteriorObjectView* pOwnObject = g_pInteriorManager->vfptr->GetInteriorObject(g_pInteriorManager, nOwnInterior);
-    int nOwnDungeon = pOwnObject->vfptr->GetDungeonId(pOwnObject);
+    int nOwnFloor = pDungeon->GetBlock((unsigned)nOwnInterior)->GetFloorIndex();
 
     NavPlace place;
     place.dw00      = 0;
@@ -1245,8 +1243,7 @@ BOOL CICPlayer::IsSameInterior(short wRegionId, const Vector3* pPos)
         return FALSE;
     SNavCellView* pCell = reinterpret_cast<SNavCellView*>(place.dw00);
     int nInterior = pCell->vfptr->GetInteriorIndex(pCell, place.dw04);
-    SInteriorObjectView* pObject = g_pInteriorManager->vfptr->GetInteriorObject(g_pInteriorManager, nInterior);
-    return nOwnDungeon == pObject->vfptr->GetDungeonId(pObject);
+    return nOwnFloor == pDungeon->GetBlock((unsigned)nInterior)->GetFloorIndex();
 }
 
 // 0x9D6580

@@ -3,7 +3,7 @@
 // CCharacterData.h: a static game-data record -- one row of the character/NPC/monster object table
 // (characterdata_*.txt), sibling of CItemData / CTeleportBuilding. NOT a live-player snapshot: it
 // holds no stats/skills/inventory collections and never touches g_pLocalPlayer. Parsed from a text
-// line, registered in g_gameDataManager, looked up by id. RTTI .?AVCCharacterData@@, vftable
+// line, registered in g_GlobalDataManager, looked up by id. RTTI .?AVCCharacterData@@, vftable
 // 0xDE0FD8 (1 slot). Obj in CCharacterData.cpp (ctor 0x971C20, dtor body 0x971200, deleting dtor
 // 0x971250, Parse 0x971450; the extension zero-init ctor 0x971AC0 is folded into the record ctor).
 

@@ -10,9 +10,9 @@
 
 // --- pools (named; defined by the engine's static pool initialisers) ------------------------------
 // 0x11143C0: the 192-byte 16-aligned pose-matrix pool ("S00082"); one pose triple per socket.
-extern CAllocPoolAlign16<0x5330303038320000ULL, 192, 1000, 1> g_matrixPool192_11143C0;
+CAllocPoolAlign16<0x5330303038320000ULL, 192, 1000, 1> g_matrixPool192_11143C0;   // static initialiser 0xD7A570
 // 0x1114410: the AniState pool ("S00052").
-extern CMemPool<0x5330303035320000ULL, AniState, 1000, 1> g_aniStatePool_1114410;
+CMemPool<0x5330303035320000ULL, AniState, 1000, 1> g_aniStatePool_1114410;   // static initialiser 0xD7A5B0
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle

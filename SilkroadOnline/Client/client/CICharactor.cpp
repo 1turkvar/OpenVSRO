@@ -72,7 +72,7 @@ extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct
 // The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
 // declared in CICPlayer.h).
 extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are drawn while set
-extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in dungeon regions
+D3DXVECTOR3 g_vUpNormal(0.0f, 1.0f, 0.0f);   // 0x00EE5C54  the normal in dungeon regions
 
 
 
@@ -83,13 +83,15 @@ extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in
 // The spawn packet's buff list: count, skill ids, tokens and flags (globals of ICharactor.cpp),
 // consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) entries in its
 // list CICPlayer::m_listBuffTokens (+0x204C).
-extern int   g_nPendingBuffCount;              // 0x00EF1A58
-extern DWORD g_adwPendingBuffSkill[];          // 0x00EF0AB8
-extern DWORD g_adwPendingBuffToken[];          // 0x00EEFB18
-extern BYTE  g_abPendingBuffFlag[];            // 0x00EEF730
+// (1000 entries each: the arrays are 0x3E8 / 0xFA0 bytes apart.)
+const int    PENDING_BUFF_CAPACITY = 1000;
+int   g_nPendingBuffCount = 0;                                   // 0x00EF1A58
+DWORD g_adwPendingBuffSkill[PENDING_BUFF_CAPACITY];             // 0x00EF0AB8
+DWORD g_adwPendingBuffToken[PENDING_BUFF_CAPACITY];             // 0x00EEFB18
+BYTE  g_abPendingBuffFlag[PENDING_BUFF_CAPACITY];               // 0x00EEF730
 
 // The key of the monster rank prefix in the UI text table (g_TextStringManager).
-extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
+const wchar_t g_szMonsterRankTextKey[] = L"UIIT_STT_MOB_STRONG";   // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
@@ -1300,12 +1302,9 @@ NavPlace CICharactor::GetCurrentPlace() const
 extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
 extern SGWndRuntimeClass g_CICGuardRuntimeClass;   // 0x00EEF710  CICGuard
 extern SGWndRuntimeClass g_CIDecoSkillRuntimeClass;   // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
-extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
-extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
-// The three action sources that hide the model's attachments (ProcessActionFlagKind2).
-extern BYTE  g_actionSourceHideA;        // 0x00EC6408
-extern BYTE  g_actionSourceHideB;        // 0x00EC6424
-extern BYTE  g_actionSourceHideC;        // 0x00EC6440
+BYTE  g_bShowCharacterLabels = 1;       // 0x00EC4B58  titles and names are drawn (the console toggles it)
+// 0x00EC4CFC (static initialiser 0xD76440): the bone a rider sits on.
+LString g_strRideBoneName("saddle");
 
 // --- foreign functions used by part B -------------------------------------------------------------------
 // 0x9C75E0 (free): the effect id of a quest mark kind.
@@ -1614,7 +1613,10 @@ BYTE CICharactor::ProcessActionFlagKind2(const void* pSource, int nKind, BYTE* p
 {
     if (!HasActionFlag(1))
         return 0;
-    if (pSource == &g_actionSourceHideA || pSource == &g_actionSourceHideB || pSource == &g_actionSourceHideC)
+    // the three nasrun avatar animation sets (0x00EC6408 / 0x00EC6424 / 0x00EC6440) hide the attachments
+    if (pSource == &g_aAnimationSetNames[ANIMSET_AVATAR_NASRUN1]
+        || pSource == &g_aAnimationSetNames[ANIMSET_AVATAR_NASRUN2]
+        || pSource == &g_aAnimationSetNames[ANIMSET_AVATAR_NASRUN3])
         *pbShow = 0;
     else
         *pbShow = 1;

@@ -1,6 +1,13 @@
 #pragma once
 #include "sDataStream.h"
 
+// The status names of the BUF_CHARACTER_STATUS streams (the NAME of "[BCS1:NAME,...]", the key of
+// SItemExtraData::FindStream): static LStrings this header gives every unit that includes it, e.g.
+// 0x00EB78E8 / 0x00EB7904 of CIFSlotWithHelp.cpp (static initialisers 0xD6BD20 / 0xD6BD40) and
+// 0x00EC3860 / 0x00EC387C of CNetProcessThird.cpp (0xD75B00 / 0xD75B20).
+static const LString s_strBufStatusInvalid("INVALID");
+static const LString s_strBufStatusIncInventorySize("INC_INVENTORY_SIZE");   // the inventory extension
+
 // BUF_CHARACTER_STATUS ('BCS1'): the "[BCS1:NAME,A|P,VALUE,V1,V2,V3,V4,V5]" stream; the five status
 // values go into m_vecStatus. RTTI .?AUBUF_CHARACTER_STATUS@@, vftable 0xDD2898. Constructor 0x82ECA0,
 // destructor body 0x82ED00 (the vector, then the base string).

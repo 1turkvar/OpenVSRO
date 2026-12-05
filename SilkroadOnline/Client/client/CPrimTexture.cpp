@@ -28,7 +28,6 @@ static int TextureFormatBlockSize(int d3dFormat)
 }
 
 // Globals (named file-scope, address in the comment; never raw g_dword_XXXX in code).
-extern int   g_textureTag;         // 0x0111318C shared texture-cache tag
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -107,7 +106,7 @@ int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
         m_format    = format;
         m_blockSize = TextureFormatBlockSize(format);
         m_mipLevels = 1;
-        m_runtime.SetLOD(g_textureTag);
+        m_runtime.SetLOD(g_GlobalObj.m_nTextureLOD);
     }
     return 1;
 }
@@ -129,7 +128,7 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
     m_mipLevels = levels;
 
     m_runtime.ReplaceTexture(pCreated, 0);
-    m_runtime.SetLOD(g_textureTag);
+    m_runtime.SetLOD(g_GlobalObj.m_nTextureLOD);
     return 1;
 }
 

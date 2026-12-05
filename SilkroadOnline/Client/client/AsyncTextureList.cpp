@@ -7,6 +7,7 @@
 #include "CRStateMgr.h"             // g_RStateMgr (0x01112428): the D3D9 device
 #include "ClientFileHelpers.h"      // FileTailEquals / PrepareWorkingDirectory
 #include "CSimpleFTP.h"             // the download thread's FTP client
+#include "CGame.h"                  // g_Game.m_settings: the FTP host and folder
 #include "IndexedBitmap.h"          // WriteIndexedBmpWithTag (0x4FB2A0)
 
 namespace
@@ -109,10 +110,11 @@ CFTPRuntimeTexture* RequestRemoteTexture(const char* pszFileName, DWORD dwRevisi
     else
     {
         pTexture->ReplaceTexture(NULL, 0);
-        if (g_strFtpUrl.empty() && !g_strFtpHost.empty())
+        const LString& strFtpHost = g_Game.m_settings.strMarkFtpAddr;
+        if (g_strFtpUrl.empty() && !strFtpHost.empty())
         {
             g_strFtpUrl.assign("ftp://", 6);
-            g_strFtpUrl.append(g_strFtpHost.c_str(), strlen(g_strFtpHost.c_str()));
+            g_strFtpUrl.append(strFtpHost.c_str(), strlen(strFtpHost.c_str()));
         }
         if (!g_strFtpUrl.empty())
         {
@@ -180,7 +182,8 @@ DWORD WINAPI AsyncTextureDownloadThread(LPVOID /*pParameter*/)
                     const DWORD   dwRevision = pTexture->m_dwParam;
                     LString strLocalFile(g_strDownloadDir);
                     strLocalFile.append(strName);
-                    LString strRemoteFile(g_strFtpRemoteDir.c_str(), strlen(g_strFtpRemoteDir.c_str()));
+                    const LString& strRemoteDir = g_Game.m_settings.strMarkFtpPath;
+                    LString strRemoteFile(strRemoteDir.c_str(), strlen(strRemoteDir.c_str()));
                     strRemoteFile.append("/", 1);
                     strRemoteFile.append(strName.c_str(), strlen(strName.c_str()));
                     if (ftp.GetFile(strLocalFile.c_str(), strRemoteFile.c_str(), TRUE))

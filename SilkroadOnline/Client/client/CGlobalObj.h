@@ -172,12 +172,13 @@ public:
     int                  m_nMaxBoneInfluences;                    // +0x1C8 2: the bone influences a skinned
                                                                   //        vertex keeps (MeshDataBlock)
     int                  m_nMaxSkinBones;                         // +0x1CC the matrix palette size (InitDeviceCaps)
-    int                  m_n1D0;                                  // +0x1D0 -3000
-    DWORD                m_dw1D4;                                 // +0x1D4
+    int                  m_nSoundVolumeMin;                       // +0x1D0 (0x01113180) -3000: the lowest 3D sound volume (CPrimSound)
+    int                  m_nSoundVolumeMax;                       // +0x1D4 (0x01113184) 0: the highest 3D sound volume
     DWORD                m_dwOption1D8;                           // +0x1D8
     int                  m_nTextureLOD;                           // +0x1DC SetTextureLOD
     D3DCOLOR             m_dwObjectLightColor;                    // +0x1E0 (0x01113190) 0xFFFFFFFF
-    DWORD                m_dw1E4;                                 // +0x1E4
+    DWORD                m_bManyCharacters;                       // +0x1E4 (0x01113194) 100+ characters exist: the
+                                                                  //        animation frame skipping is on (inline setter 0xBBDB00)
     BOOL                 m_bSoftwareSkinning;                     // +0x1E8 (the buffer creation mode)
 
 private:

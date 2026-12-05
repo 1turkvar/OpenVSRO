@@ -21,7 +21,7 @@
 // -- dev diagnostics -----------------------------------------------------------------------------------
 
 // -- pooled nav sub-mesh: CMemPool<"S00042", SkinedNavMesh, 1000, 1> -----------------------------------
-extern CMemPool<0x5330303034320000ui64, SkinedNavMesh, 1000, 1> g_skinedNavMeshPool;   // 0x1114048
+CMemPool<0x5330303034320000ui64, SkinedNavMesh, 1000, 1> g_skinedNavMeshPool;   // 0x1114048 (static initialiser 0xD79C70)
 
 // Source file name cited by this area's asserts (every one is PrimGeometry.cpp, not PrimMesh.cpp).
 static const char s_szPrimGeometryFile[] =

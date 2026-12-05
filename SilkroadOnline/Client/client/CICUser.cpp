@@ -27,7 +27,7 @@
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
-#include "SScreenVertexBufferView.h"
+#include "ISNGDynVB.h"                 // g_pFontDynVB_EECD74: the screen-space vertex ring
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
 #include "CGInterface.h"
@@ -177,9 +177,9 @@ namespace
     void DrawIconQuad(const SNGFontVertex* pQuad)
     {
         int nBaseVertex;
-        if (!g_pScreenVertexBuffer->AppendVertices(pQuad, kQuadBytes, &nBaseVertex))
+        if (!g_pFontDynVB_EECD74->vtbl->AppendVertices(g_pFontDynVB_EECD74, pQuad, kQuadBytes, &nBaseVertex))
             return;
-        IDirect3DVertexBuffer9* pVB = g_pScreenVertexBuffer->GetVertexBuffer();
+        IDirect3DVertexBuffer9* pVB = g_pFontDynVB_EECD74->vtbl->GetVertexBuffer(g_pFontDynVB_EECD74);
         g_RStateMgr.m_pDevice->SetStreamSource(0, pVB, 0, sizeof(SNGFontVertex));
         g_RStateMgr.DrawPrimitive(D3DPT_TRIANGLEFAN, nBaseVertex, 2);
     }

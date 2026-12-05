@@ -1,6 +1,7 @@
 #include "CPrimSound.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CDxSound.h"     // LogDirectSoundError (0xBF7D60)
+#include <dsound.h>       // IID_IDirectSound3DBuffer (0x00E10910), DS3DALG_DEFAULT
 #include <math.h>     // sqrt
 #include <stdlib.h>   // malloc, free, rand, abs
 #include <string.h>   // memset, memcpy
@@ -11,12 +12,8 @@
 // client lib only. The CPrim base getter (0xBC4A10) and the sound-engine accessors live in other objs.
 
 // -- resource / sound engine -----------------------------------------------------------------------------
-extern int   g_soundRangeLow;                    // 0x01113180 lowest 3D channel-range value
-extern int   g_soundRangeHigh;                   // 0x01113184 highest 3D channel-range value
 
 // -- globals referenced by address (never raw g_dword_XXXX in code) --------------------------------------
-extern BYTE  g_iidDirectSound3DBuffer;           // 0x00E10910 IID_IDirectSound3DBuffer
-extern const GUID g_guidDefault3DAlgorithm;      // 0x00E12930 DS3DALG_DEFAULT (GUID_NULL) of a non-3D buffer
 
 // IDirectSoundBuffer / IDirectSound / IUnknown vtable slot thunks (DirectSound 8). The slot numbers match
 // the COM vtables the original calls by offset.
@@ -156,8 +153,8 @@ int CPrimSound::Update3D(int channel, float* pListener)
     if (channel < 0 || (unsigned)channel >= m_desc.dwBufferCount || !pListener)
         return 0;
 
-    int rangeHigh = g_soundRangeHigh;
-    int rangeLow  = g_soundRangeLow;
+    int rangeHigh = g_GlobalObj.m_nSoundVolumeMax;
+    int rangeLow  = g_GlobalObj.m_nSoundVolumeMin;
     int outPan = 0;
     DWORD pan = 0;
 
@@ -165,9 +162,9 @@ int CPrimSound::Update3D(int channel, float* pListener)
     float scale = (float)(g_GlobalObj.GetSoundVolume() - rangeLow) / (float)(rangeHigh - rangeLow);
     Compute3DPan((float*)this, pListener, &outPan, &pan);
 
-    int freq = (int)((double)(outPan - g_soundRangeLow) * scale * m_volume);
-    int finalFreq = g_soundRangeLow + freq;
-    if (finalFreq <= g_soundRangeLow)
+    int freq = (int)((double)(outPan - g_GlobalObj.m_nSoundVolumeMin) * scale * m_volume);
+    int finalFreq = g_GlobalObj.m_nSoundVolumeMin + freq;
+    if (finalFreq <= g_GlobalObj.m_nSoundVolumeMin)
         return 0;
 
     SetChannelFrequency(channel, (int)pan);
@@ -180,7 +177,7 @@ int CPrimSound::Play(int nPriority, int bRestart, int nFlags, const float* pPosi
 {
     if (!m_soundBuffers)
         return -1;
-    if (g_GlobalObj.GetSoundVolume() <= g_soundRangeLow)
+    if (g_GlobalObj.GetSoundVolume() <= g_GlobalObj.m_nSoundVolumeMin)
         return -1;
 
     int channel = PickChannel();
@@ -431,7 +428,7 @@ int CPrimSound::CreateSound3DBuffers()
             continue;
 
         // QueryInterface(IID_IDirectSound3DBuffer) on the sound buffer.
-        if (((FnQueryInterface)VtblOf(buf)[0])(buf, &g_iidDirectSound3DBuffer, &m_sound3DBuffers[i]) < 0)
+        if (((FnQueryInterface)VtblOf(buf)[0])(buf, &IID_IDirectSound3DBuffer, &m_sound3DBuffers[i]) < 0)
         {
             // Dev assert "DirectSound3DBuffer QueryInterface Failed"; suppressed in retail. Release & fail.
             ClearElements();   // the original dispatches primary slot 2 on `this`
@@ -489,7 +486,7 @@ int CPrimSound::CreateSoundBuffer(const LString* pName, int nLoop)
     desc[4] = (DWORD)(DWORD_PTR)wave.GetFormat(); // lpwfxFormat
     const GUID* pAlgorithm = &m_desc.guid3DAlgorithm;   // DSBUFFERDESC::guid3DAlgorithm
     if ((m_desc.dwFlags & 0x10) == 0)
-        pAlgorithm = &g_guidDefault3DAlgorithm;
+        pAlgorithm = &DS3DALG_DEFAULT;     // 0x00E12930 (GUID_NULL) of a non-3D buffer
     memcpy(&desc[5], pAlgorithm, sizeof(GUID));
 
     void* engine = g_GlobalObj.GetAudioDevice();
@@ -545,17 +542,17 @@ void CPrimSound::Compute3DPan(float* pSelf, float* pListenerPos, int* pOutRange,
         if (camera[57] > (double)distance)
         {
             float t = (float)((1.0 - (distance - camera[56]) / (camera[57] - camera[56]))
-                              * (double)(g_soundRangeHigh - g_soundRangeLow));
-            *pOutRange = g_soundRangeLow + (int)t;
+                              * (double)(g_GlobalObj.m_nSoundVolumeMax - g_GlobalObj.m_nSoundVolumeMin));
+            *pOutRange = g_GlobalObj.m_nSoundVolumeMin + (int)t;
         }
         else
         {
-            *pOutRange = g_soundRangeLow;
+            *pOutRange = g_GlobalObj.m_nSoundVolumeMin;
         }
     }
     else
     {
-        *pOutRange = g_soundRangeHigh;
+        *pOutRange = g_GlobalObj.m_nSoundVolumeMax;
     }
 
     // Pan value from the 2D geometry (slope of the camera forward vector).

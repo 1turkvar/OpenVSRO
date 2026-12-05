@@ -1,4 +1,5 @@
 #include "CSOItem.h"
+#include "gfx/gfxmainframe/FrameTime.h"         // g_dwFrameTime (0x0110F800)
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 
@@ -24,8 +25,6 @@
 #include "SSkillListEntry.h"
 
 // --- foreign (unported) entry points ----------------------------------------------------------------
-// The time stamp the time-limited items take when their time left is read (written elsewhere).
-extern DWORD g_dwItemTimeStamp;                                                                  // 0x0110F800
 class CIFMainPopup;
 class CIFEquipment;
 // The equipped pieces of the set dwSetId on the character model (CCObjCharacter, owner unresolved;
@@ -398,7 +397,7 @@ void CSOItem::Read(CMsgStreamBuffer* pMsg, BYTE bValid)
             pMsg->ReadBytes(&dwTime, 4);
             SetState((BYTE)(dwTime >> 31));
             SetRemainTime((__int64)((unsigned __int64)(dwTime & 0x7FFFFFFF) * 1000));
-            m_dwRemainStamp = g_dwItemTimeStamp;
+            m_dwRemainStamp = g_dwFrameTime;   // 0x0110F800 the timer of this frame
         }
         else
         {

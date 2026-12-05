@@ -6,7 +6,7 @@
 
 // --- pools (named; defined by the engine's static pool initialisers) ------------------------------
 // 0x1113A70: the 192-byte 16-aligned pose-matrix pool ("S00080"); one pose triple per node.
-extern CAllocPoolAlign16<0x5330303038300000ULL, 192, 1000, 1> g_poseMatrixPool192_1113A70;
+CAllocPoolAlign16<0x5330303038300000ULL, 192, 1000, 1> g_poseMatrixPool192_1113A70;   // static initialiser 0xD79840
 // 0x1113AC0: the BoneData pool ("S00043").
 extern CMemPool<0x5330303034330000ULL, BoneData, 1000, 1> g_boneDataPool_1113AC0;
 

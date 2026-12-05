@@ -115,9 +115,10 @@ struct IMixerCallback
 // CMemPool globals re-inline New()/Delete(); the animation mixer is still opaque, so it goes through
 // typed __thiscall wrappers on its raw pool block.
 // --------------------------------------------------------------------------------------------------
-extern CMemPool<0x5330303030320000ui64, CRTGeometry,   1000, 1> g_geometryPool;   // 0x1114100
-extern CMemPool<0x5330303030330000ui64, CRTSkeleton,   1000, 1> g_skeletonPool;   // 0x1114158
-extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x1114208
+// The runtime-object pools (static initialisers 0xD79CF0 / 0xD79D40 / 0xD79DC0).
+CMemPool<0x5330303030320000ui64, CRTGeometry,   1000, 1> g_geometryPool;   // 0x11140F8 "S00002"
+CMemPool<0x5330303030330000ui64, CRTSkeleton,   1000, 1> g_skeletonPool;   // 0x1114158 "S00003"
+CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x1114208 "S00005"
 // The particle modifiers of m_paletteModifiers: g_modParticlePool (CRTModParticle.h; Delete inlined in
 // 0xC2BD20 / 0xC29050).
 

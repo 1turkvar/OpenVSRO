@@ -296,7 +296,7 @@ float CAniMixer::Update(DWORD dwElapsed)
 // 0xC54200
 void CAniMixer::ApplyAnimations(DWORD dwElapsed, int bOnlyDirty)
 {
-    if (g_GlobalObj.m_dw1E4)   // frame skipping on
+    if (g_GlobalObj.m_bManyCharacters)   // frame skipping on
     {
         if (m_nFrameSkip < m_nFrameSkipLimit)
         {

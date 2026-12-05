@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // (winsock2.h before windows.h, as the other CIGIDObject users)
 #include "CPSilkroad.h"
 #include <new>                                  // placement new
+#include "CGlobalObj.h"                         // g_GlobalObj: the crowd flag
 #include <math.h>                               // sqrt
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "BSNet/CClassLink.h"                   // CClassLink<T>
@@ -25,7 +26,6 @@ fast_multi_map<DWORD, DWORD> g_distanceToCameraIndex;    // 0x00EC24E4
 int g_nOuterScreenFlag = 0;
 
 // The renderer's crowd flag (inlined setter 0xBBDB00 on 0x011123CC).
-extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // Runtime-class records (built by the unported class-registration code).
 extern SGWndRuntimeClass g_CPSMissionRuntimeClass;   // 0x00EED874  the game process
@@ -35,7 +35,7 @@ extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptO
 
 namespace
 {
-    const int   kCrowdCharacterCount = 100;     // g_bManyCharacters from this many characters on
+    const int   kCrowdCharacterCount = 100;     // g_GlobalObj.m_bManyCharacters from this many characters on
     const DWORD kDistanceIndexLimit  = 10000;
     const float kScriptObjVisibleRange = 600.0f;
 
@@ -117,7 +117,7 @@ void CPSilkroad::OnTimer(DWORD dwTimerId)
         DWORD dwKey = (DWORD)(__int64)(pObject->m_fLodDistance * 10.0);
         g_distanceToCameraIndex.InsertKey(dwKey)->value = pObject->m_dwEntityId;       // 0x84A350
     }
-    g_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
+    g_GlobalObj.m_bManyCharacters = CharLink::ms_nCount >= kCrowdCharacterCount;
 }
 
 // slot 12 (0x849C60)

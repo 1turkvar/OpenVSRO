@@ -35,7 +35,7 @@ namespace
 // The global COS001 object pool. ReadCosInfo takes records from it with New(); the destructor,
 // DeleteCos and DeleteAllCos return them with Delete(). Its own static ctor/dtor are the pool's, not
 // this class's.
-extern CMemPool<0x434F533030310000ui64, SCOSInfo, 1, 1> g_poolCosInfo;   // 0xEEEF18
+CMemPool<0x434F533030310000ui64, SCOSInfo, 1, 1> g_poolCosInfo;   // 0xEEEF18 "COS001" (static initialiser 0xD75DA0)
 
 
 // The 'att' parameter block of a COS skill (CSkillData::m_params.pAtt, five values): the stat kind

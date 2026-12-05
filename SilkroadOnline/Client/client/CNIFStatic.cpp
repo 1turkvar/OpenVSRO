@@ -13,7 +13,7 @@ SGWndRuntimeClass g_CNIFStaticRuntimeClass("CNIFStatic", CNIFStatic::CreateObjec
 // 0x0111A000: text width above which an expanded (hovered) label is right-aligned. The data holds -1
 // and its only writer (0x4977D0, which also sets 0x111A004) is dead, so every expanded text is
 // right-aligned. (The unreferenced 0x482610 compares a label's text width against it too.)
-extern int g_nNIFStaticExpandAlignWidth;        // 0x0111A000
+int g_nNIFStaticExpandAlignWidth = -1;          // 0x0111A000
 
 namespace
 {

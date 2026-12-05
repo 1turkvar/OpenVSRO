@@ -101,8 +101,6 @@
 
 // --- the main popup panels ---
 
-// 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
-extern LString g_strPetInventoryBuffName;
 // --- the source windows of a quick-bar item (unported) ---
 // --- free helpers not ported yet ---
 
@@ -1198,7 +1196,7 @@ void CIFSlotWithHelp::AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble)
     if ( pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2) )
     {
         BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
-            pItemData->GetExtra()->FindStream(kPetInventoryBuffCode, g_strPetInventoryBuffName));
+            pItemData->GetExtra()->FindStream(kPetInventoryBuffCode, s_strBufStatusIncInventorySize));
         if ( !pBuff )
             return;
         int nBonus = pBuff->m_vecStatus[0];

@@ -71,8 +71,6 @@
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
-extern LString g_strCosInventoryBuffName;
 
 namespace
 {
@@ -1247,7 +1245,7 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
         if ( !pItem->GetExtra() )
             return;
         BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
-            pItem->GetExtra()->FindStream(TIMED_EFFECT_PARAM_COS, g_strCosInventoryBuffName));
+            pItem->GetExtra()->FindStream(TIMED_EFFECT_PARAM_COS, s_strBufStatusIncInventorySize));
         if ( !pBuff )
             return;
         pCos->dwItemCount -= pBuff->m_vecStatus[0];

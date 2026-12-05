@@ -27,7 +27,8 @@
 #include "CGFXMainFrame.h"                   // g_pMainFrame
 #include "MsgStreamBuffer.h"                 // CMsgStreamBuffer
 #include "CInterfaceNetSender.h"         // g_InterfaceNetSender
-#include "SInteriorManagerView.h"            // g_pInteriorManager
+#include "Landscape/MapEngine/SWorld.h"      // g_World.m_pDungeon: the current dungeon object
+#include "CDungeonObj.h"                    // IDungeonObj / CRTDunBlock
 #include "SNavCellView.h"
 #include "CPSMission.h"                      // g_pGameProcess
 #include "SGuildRecord.h"
@@ -2029,10 +2030,9 @@ int CIF_NPCTalk::AppendTeleportOptions(CMsgStreamBuffer* pMsg, int nIndex)
                 {
                     SNavCellView* pCell = reinterpret_cast<SNavCellView*>(place.dw00);
                     const int nInterior = pCell->vfptr->GetInteriorIndex(pCell, place.dw04);
-                    SInteriorObjectView* pObject = g_pInteriorManager->vfptr->GetInteriorObject(g_pInteriorManager,
-                                                                                                nInterior);
-                    const int nName = pObject->vfptr->GetNameIndex(pObject);
-                    LVector<LString>::Type* pNames = g_pInteriorManager->vfptr->GetDungeonNames(g_pInteriorManager);
+                    IDungeonObj* pDungeon = g_World.m_pDungeon;   // 0x01103CC6
+                    const int nName = pDungeon->GetBlock((unsigned)nInterior)->GetNameIndex();
+                    LVector<LString>::Type* pNames = pDungeon->GetStringListA();   // the dungeon names
                     const LWString strCode = MultiToLWString(pNames->at(nName));
                     swprintf_s(szName, 64, L"%s", g_TextStringManager.GetText(strCode)->c_str());
                 }

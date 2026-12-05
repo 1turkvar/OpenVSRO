@@ -58,8 +58,8 @@ CGlobalObj::CGlobalObj()
     m_nDetailLevel = 0;
     m_dw198 = 0;
     m_dw19C = 1;
-    m_n1D0 = -3000;
-    m_dw1D4 = 0;
+    m_nSoundVolumeMin = -3000;
+    m_nSoundVolumeMax = 0;
     m_dwProgramType = 0;
     m_dwOption1A8 = 0;
     m_dw1B8 = 2;
@@ -69,7 +69,7 @@ CGlobalObj::CGlobalObj()
     m_dwOption1B4 = 1;
     m_dwOption188 = 0;
     m_dwObjectLightColor = 0xFFFFFFFF;
-    m_dw1E4 = 0;
+    m_bManyCharacters = 0;
     m_bSoftwareSkinning = FALSE;
     m_pResourceMgr = new CResourceMgr;
 }

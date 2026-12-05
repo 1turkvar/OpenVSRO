@@ -1,4 +1,5 @@
 #include "CRTGeometry.h"
+#include "EngineCommon/MemPool.h"   // CMemPool: the pools defined here
 #include "SMaterialTextureSource.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
@@ -34,8 +35,10 @@
 
 // --- the four pooled allocators (CAllocPool globals). Only their addresses are taken; the accessed
 //     layout is the real CAllocPool view (EngineCommon/AllocPool.h). -------------------------------
-extern char g_batchPool_1114310;        // 0x1114310  SCRTGeometryBatchElem pool (0x80 objects)
-extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool (0x50 objects)
+// The batch and cache pools (RTTI CMemPool<"S00048",MtlMeshBatch,1000,1> / <"S00049",CRTAniGroup,1000,1>;
+// static initialisers 0xD7A4E0 / 0xD7A530).
+CMemPool<0x5330303034380000ui64, SCRTGeometryBatchElem, 1000, 1> g_geometryBatchPool;   // 0x1114310
+CMemPool<0x5330303034390000ui64, SCRTGeometryCacheElem, 1000, 1> g_geometryCachePool;   // 0x1114368
 
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
@@ -57,8 +60,8 @@ static void ReleaseRuntimeMesh(CRTMesh* mesh)
     else
         g_poolRTMesh.Delete(mesh);
 }
-static CAllocPool* BatchPool()       { return reinterpret_cast<CAllocPool*>(&g_batchPool_1114310); }
-static CAllocPool* CachePool()       { return reinterpret_cast<CAllocPool*>(&g_geometryCachePool_1114368); }
+static CAllocPool* BatchPool()       { return &g_geometryBatchPool; }
+static CAllocPool* CachePool()       { return &g_geometryCachePool; }
 
 // Return a pooled object's block to its pool's FIFO free list (inlined tail of CAllocPool::PushFree),
 // releasing the whole pool once the last live object is returned.

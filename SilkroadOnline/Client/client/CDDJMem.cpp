@@ -2,8 +2,6 @@
 #include <stdlib.h>   // free
 #include <new>        // operator new
 
-// 0xE16204: shared caption string ("Dir") used for the diagnostic MessageBox; owned elsewhere.
-extern char Dir[];
 
 // 0xB8BD30 — default owning descriptor, empty.
 CDDJMem::CDDJMem()
@@ -19,7 +17,7 @@ CDDJMem::CDDJMem(BYTE* pTempBuffer, LONG lnTempSize, LONG lnSize)
     if (lnSize > lnTempSize)
     {
         // quirk: the diagnostic ends in a debug break but does not abort; it falls through.
-        MessageBoxA(0, "CDDJMem(BYTE *pTempBuffer,LONG lnTempSize,LONG lnSize)", Dir, 0);
+        MessageBoxA(0, "CDDJMem(BYTE *pTempBuffer,LONG lnTempSize,LONG lnSize)", "", 0);   // caption: the empty string 0xE16204
         __debugbreak();
     }
     m_size = lnSize;

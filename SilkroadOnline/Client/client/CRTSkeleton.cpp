@@ -1,4 +1,5 @@
 #include "CRTSkeleton.h"
+#include "EngineCommon/MemPool.h"   // CMemPool: the pools defined here
 #include "CRTSocket.h"       // the socket dirty traversals
 
 // ==================================================================================================
@@ -16,7 +17,7 @@
 //     ReleaseRuntimeSkeleton, but the call sites handle CRTBranch objects). Both take the pool as ECX. --
 extern CRTBranch* (__thiscall* ConstructBranch)(void* pool);                   // 0xC51840
 extern CRTBranch* (__thiscall* ReleaseBranch)(void* pool, CRTBranch* branch);  // 0xC4B100
-extern char g_runtimeBranchPool;   // 0x1114518  CMemPool<...,CRTBranch,1000,1>
+CMemPool<0x5330303035350000ui64, CRTBranch, 1000, 1> g_runtimeBranchPool;   // 0x1114518 "S00055" (static initialiser 0xD7A690)
 
 // --------------------------------------------------------------------------------------------------
 // Lifecycle

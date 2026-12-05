@@ -6,13 +6,13 @@
 #include <utility>    // std::make_pair
 
 #include "CICPlayer.h"   // g_pLocalPlayer (the local character)
+#include "CGlobalDataManager.h"   // g_GlobalDataManager: the message-tip records
 
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
-// The client's global message-tip record map, owned by the global-data aggregate
-// (CGlobalDataManager +0x44C, reached through the accessor 0x8CB910). Records are owned there; this
-// manager only borrows the pointers, so it never deletes a value.
-extern CMessageTipManager::EligibleMap g_mapMessageTipData;   // 0xEEDF08 + 0x44C
+// The client's global message-tip record map is CGlobalDataManager::m_mapMessageTip (+0x44C, reached
+// through the accessor 0x8CB910). Records are owned there; this manager only borrows the pointers, so
+// it never deletes a value.
 
 // The local player is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its level and its ref object
 // id (slot 31, CICharactor::GetRefObjId).
@@ -68,8 +68,9 @@ void CMessageTipManager::InitializePlayerFilter()
 void CMessageTipManager::BuildEligibleEntries()
 {
     DWORD ordinal = 0;
-    for (EligibleMap::iterator it = g_mapMessageTipData.begin();
-         it != g_mapMessageTipData.end(); ++it)
+    EligibleMap& mapTips = g_GlobalDataManager.m_mapMessageTip;
+    for (EligibleMap::iterator it = mapTips.begin();
+         it != mapTips.end(); ++it)
     {
         CMessageTipData* pData = it->second;
         SMessageTipRecord* pRecord = pData->GetData();

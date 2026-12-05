@@ -11,7 +11,7 @@
 // 0x1114D00. CRTModSet is complete, so New()/Delete() re-inline the original's free-list pop/push and
 // the ctor/dtor exactly. Unresolved in the FAST client_lib (a .lib with no exe link); resolves to the
 // real global when the pool's translation unit lands.
-extern CMemPool<0x5330303038310000ui64, CRTModSet, 100, 1> g_modSetPool;   // 0x1114D00
+CMemPool<0x5330303038310000ui64, CRTModSet, 100, 1> g_modSetPool;   // 0x1114D00 (static initialiser 0xD7ACF0)
 
 // The modifier-set assert dialog used by the original (0x49E490, AL = continue/stop); declared locally as
 // in CRTGeometry.cpp / CGWndBase.cpp rather than via BSDebug.h (whose BSAssertDialog is the 0x411480 one).
