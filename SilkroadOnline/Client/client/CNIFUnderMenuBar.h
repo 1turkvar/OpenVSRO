@@ -208,3 +208,7 @@ C_ASSERT(offsetof(CNIFUnderMenuBar, m_pActivationEffect) == 0x4A4);
 
 // 0x00EE92D8: the CNIFUnderMenuBar runtime-class record (defined in CNIFUnderMenuBar.cpp).
 extern SGWndRuntimeClass g_CNIFUnderMenuBarRuntimeClass;
+
+// 0x60D020 (index VirtualKeyToText; defined in CNIFUnderMenuBar.cpp): the caption of a virtual key
+// ("Tab", "F1", an arrow, ...); other keys are their character.
+LWString VirtualKeyToText(DWORD dwVirtualKey);

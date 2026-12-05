@@ -34,23 +34,6 @@ SGWndRuntimeClass g_CIFCOSCommandRuntimeClass("CIFCOSCommand", CIFCOSCommand::Cr
 extern BYTE g_CIFCOSCommandMessageMap_DBA274;
 
 // --- unported callees ---
-// 0x60D020 (index VirtualKeyToText; ported file-local in CNIFUnderMenuBar.cpp): the caption of a
-// virtual key; other keys are their character.
-extern LWString VirtualKeyToText(DWORD dwVirtualKey);                                              // 0x60D020
-// 0x81D6F0 (SInterfaceNetSender, index SendPacket725A; unported): request 0x725A (no body), release
-// the type-4 COS.
-extern void (__thiscall* SInterfaceNetSender_SendPacket725A)(SInterfaceNetSenderView* pSender);     // 0x81D6F0
-// 0x81E8D0 (SInterfaceNetSender, index SendPacket7116; unported): request 0x7116 {dwCosId}, unsummon.
-extern void (__thiscall* SInterfaceNetSender_SendPacket7116)(SInterfaceNetSenderView* pSender,
-                                                              DWORD dwCosId);                     // 0x81E8D0
-// 0x81EA70 (SInterfaceNetSender, index SendCosSetupRequest; unported): request 0x7420 {dwCosId,
-// byKind, dwValue}: 1 the AI mode, 2 the settings bits.
-extern void (__thiscall* SInterfaceNetSender_SendCosSetupRequest)(SInterfaceNetSenderView* pSender,
-                                                                   DWORD dwCosId, BYTE byKind,
-                                                                   DWORD dwValue);                // 0x81EA70
-// 0x81EB50 (SInterfaceNetSender, index SendPacket70CB; unported): request 0x70CB {bMount, dwCosId}.
-extern void (__thiscall* SInterfaceNetSender_SendPacket70CB)(SInterfaceNetSenderView* pSender,
-                                                              DWORD dwCosId, BYTE bMount);        // 0x81EB50
 
 namespace
 {
@@ -344,11 +327,11 @@ void CIFCOSCommand::SetPickupEnabled(BYTE bEnable)
     if ( !pCos || pCos->byType != COS_TYPE_PICKUP )                     // inline 0x99DD80
         return;
     if ( bEnable == 0 )
-        SInterfaceNetSender_SendCosSetupRequest(&g_InterfaceNetSender, m_dwCosId, SETUP_SETTINGS,
-                                                pCos->dwField163A8 | SETTING_NO_PICKUP);
+        g_InterfaceNetSender.SendRequest7420(m_dwCosId, SETUP_SETTINGS,
+                                             pCos->dwField163A8 | SETTING_NO_PICKUP);
     else if ( bEnable == 1 )
-        SInterfaceNetSender_SendCosSetupRequest(&g_InterfaceNetSender, m_dwCosId, SETUP_SETTINGS,
-                                                pCos->dwField163A8 & ~SETTING_NO_PICKUP);
+        g_InterfaceNetSender.SendRequest7420(m_dwCosId, SETUP_SETTINGS,
+                                             pCos->dwField163A8 & ~SETTING_NO_PICKUP);
 }
 
 // 0x7A0980
@@ -382,7 +365,7 @@ void CIFCOSCommand::ExecuteCommand(BYTE byCommand, BYTE byAiMode)
         CIGIDObject* pObject = CIGIDObject::GetGidObject(dwCosId);
         if ( !pObject || !pObject->IsKindOf(&g_CICharactorRuntimeClass) || !IsRideable(pObject->m_dwRefObjId) )
             return;
-        SInterfaceNetSender_SendPacket70CB(&g_InterfaceNetSender, dwCosId, g_pLocalPlayer->GetRideObject() ? 0 : 1);
+        g_InterfaceNetSender.SendRequest70CB(dwCosId, g_pLocalPlayer->GetRideObject() ? 0 : 1);
         return;
     }
 
@@ -455,7 +438,7 @@ void CIFCOSCommand::ExecuteCommand(BYTE byCommand, BYTE byAiMode)
 
     case COMMAND_UNSUMMON:
         if ( pCos->byType == COS_TYPE_ATTACK || pCos->byType == COS_TYPE_PICKUP )
-            SInterfaceNetSender_SendPacket7116(&g_InterfaceNetSender, dwCosId);
+            g_InterfaceNetSender.SendRequest7116(dwCosId);
         return;
 
     case COMMAND_RELEASE:
@@ -465,7 +448,7 @@ void CIFCOSCommand::ExecuteCommand(BYTE byCommand, BYTE byAiMode)
         else if ( pCosMgr->IsCurrentCosType(COS_TYPE_HORSE) )
             g_InterfaceNetSender.SendCosClean(dwCosId);
         else if ( pCosMgr->IsCurrentCosType(COS_TYPE_SPECIAL) )
-            SInterfaceNetSender_SendPacket725A(&g_InterfaceNetSender);
+            g_InterfaceNetSender.SendRequest725A();
         return;
 
     case COMMAND_AI_MODE:
@@ -474,7 +457,7 @@ void CIFCOSCommand::ExecuteCommand(BYTE byCommand, BYTE byAiMode)
             return;
         const DWORD dwMode = (byAiMode == AI_MODE_TOGGLE) ? (pCos->dwField163A8 != AI_MODE_AGGRESSIVE) : byAiMode;
         if ( dwMode != pCos->dwField163A8 )
-            SInterfaceNetSender_SendCosSetupRequest(&g_InterfaceNetSender, m_dwCosId, SETUP_AI_MODE, dwMode);
+            g_InterfaceNetSender.SendRequest7420(m_dwCosId, SETUP_AI_MODE, dwMode);
         return;
     }
     }

@@ -33070,3 +33070,4 @@ sro_client	0x763a10	sub_763A10	CIFFortressWarApplyWndSlot::SetApplicationInfo
 sro_client	0x763b00	sub_763B00	CIFFortressWarApplyWndSlot::OnSimpleMsgBoxResult
 sro_client	0x762830	sub_762830	CIFFortressWarApplyWnd::`scalar deleting destructor'
 sro_client	0x7639f0	sub_7639F0	CIFFortressWarApplyWndSlot::`scalar deleting destructor'
+sro_client	0x60d020	sub_60D020	VirtualKeyToText
