@@ -14,7 +14,12 @@ SGWndRuntimeClass g_CIFOption_QuitRuntimeClass("CIFOption_Quit", CIFOption_Quit:
                                                sizeof(CIFOption_Quit), 0);
 
 // 0xDABEDC: the CIFOption_Quit message map, walked by the dispatcher.
-extern BYTE g_CIFOption_QuitMessageMap_DABEDC;
+BEGIN_MSGMAP(CIFOption_Quit, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Quit::OnKeyUp)   // 0x6F2A90
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFOption_Quit::OnQuit)                         // 0x6F2AB0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFOption_Quit::OnDisabledButtonClicked)        // 0x6F2AD0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFOption_Quit::OnCancel)                       // 0x6F2AE0
+END_MSGMAP()
 
 namespace
 {
@@ -69,7 +74,7 @@ int CIFOption_Quit::GetClassMetadataValue()
 // slot 3 (0x6F2A00)
 void* CIFOption_Quit::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_QuitMessageMap_DABEDC;
+    return &g_CIFOption_QuitMessageMap;
 }
 
 // slot 10 (0x6F2BA0)
@@ -111,4 +116,9 @@ void CIFOption_Quit::OnQuit()
 void CIFOption_Quit::OnCancel()
 {
     SetVisible(0);
+}
+
+// 0x6F2AD0
+void CIFOption_Quit::OnDisabledButtonClicked()
+{
 }

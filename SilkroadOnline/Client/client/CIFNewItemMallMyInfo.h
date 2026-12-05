@@ -50,6 +50,12 @@ public:
     virtual ~CIFNewItemMallMyInfo();
     // slot 3 (0x7DD310): the message map 0xDCC720.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x7DD680: the buy-silk link (212): OpenBuySilkPage.
+    void OnBuySilkLinkClicked();
+    // 0x7DD690: the coupon link (211): OpenCouponExchangePage.
+    void OnCouponLinkClicked();
     // slot 10 (0x7DD710): the layout, the controls, the name, the silk and the level. AL=1.
     virtual char OnCreate(int nParam);
     // slot 12 (0x7DD6A0): a changed silk value or level is shown again (no CIFWnd update).

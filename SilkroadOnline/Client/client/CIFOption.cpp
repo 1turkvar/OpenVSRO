@@ -28,11 +28,25 @@ SGWndRuntimeClass g_CIFOptionRuntimeClass("CIFOption",
                                           sizeof(CIFOption), 0);
 
 // 0xDAB65C: the CIFOption message map, walked by the dispatcher.
-extern BYTE g_CIFOptionMessageMap_DAB65C;
+BEGIN_MSGMAP(CIFOption, CIFMainFrame)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption::OnKeyDown)   // 0x6EE450
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFOption::OnTabClick)                     // 0x6EE490
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFOption::OnButton50Clicked)                // 0x6EEAA0
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CIFOption::OnApply)                          // 0x6EEE40
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CIFOption::OnCloseButton)                    // 0x6EEB30
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CIFOption::OnVideoPresetChanged)             // 0x6EEB50
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFOption::OnCancel)                           // 0x6EE470
+END_MSGMAP()
 
 // --- unported callees: the input page (unit C_CIFOption_Input) ---
 extern void (__thiscall* CIFOption_Input_ApplySettings)(CIFWnd* pPage);      // 0x6F17A0
 extern void (__thiscall* CIFOption_Input_LoadSettings)(CIFWnd* pPage);       // 0x6F1F70 (RestoreSettings 0x6F1FE0 jumps here)
+// --- unported callees: the per-page members button 50 calls (IDA has no function at these addresses) ---
+extern void (__thiscall* CIFOption_Video_sub_6F2ED0)(CIFWnd* pPage);         // 0x6F2ED0 page 10
+extern void (__thiscall* CIFOption_Audio_sub_6EF330)(CIFWnd* pPage);         // 0x6EF330 page 11
+extern void (__thiscall* CIFOption_Camera_sub_6EFA40)(CIFWnd* pPage);        // 0x6EFA40 page 12
+extern void (__thiscall* CIFOption_Input_sub_6F2970)(CIFWnd* pPage);         // 0x6F2970 page 13
+extern void (__thiscall* CIFOption_Game_sub_6F1680)(CIFWnd* pPage);          // 0x6F1680 page 14
 
 namespace
 {
@@ -123,7 +137,7 @@ int CIFOption::GetClassMetadataValue()
 // slot 3 (0x6EE270)
 void* CIFOption::GetSharedDispatchMetadata()
 {
-    return &g_CIFOptionMessageMap_DAB65C;
+    return &g_CIFOptionMessageMap;
 }
 
 // slot 23 (0x6EE330)
@@ -315,4 +329,17 @@ char CIFOption::OnCreate(int nParam)
         m_ppTabs[i]->SetText(g_TextStringManager.GetText(s_apszTabCaptions[i])->c_str());
     m_nSelectedTab = 0;
     return 1;
+}
+
+// 0x6EEAA0
+void CIFOption::OnButton50Clicked()
+{
+    switch ( m_nSelectedTab )
+    {
+    case 0: CIFOption_Video_sub_6F2ED0(m_resource.FindValueByKey(CONTROL_PAGE_VIDEO, true));   break;
+    case 1: CIFOption_Audio_sub_6EF330(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true));   break;
+    case 2: CIFOption_Camera_sub_6EFA40(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true)); break;
+    case 3: CIFOption_Input_sub_6F2970(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true));   break;
+    case 4: CIFOption_Game_sub_6F1680(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true));     break;
+    }
 }

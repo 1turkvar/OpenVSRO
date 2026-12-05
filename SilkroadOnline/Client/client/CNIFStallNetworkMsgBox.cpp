@@ -13,8 +13,12 @@ SGWndRuntimeClass g_CNIFStallNetworkMsgBoxRuntimeClass("CNIFStallNetworkMsgBox",
                                                        &g_CNIFStallNetworkRuntimeClass,
                                                        sizeof(CNIFStallNetworkMsgBox), 0);
 
-// 0xDA8098: the CNIFStallNetworkMsgBox message map, walked by the unported dispatcher.
-extern BYTE g_CNIFStallNetworkMsgBoxMessageMap_DA8098;
+// 0xDA8098: the CNIFStallNetworkMsgBox message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFStallNetworkMsgBox, CNIFStallNetwork)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFStallNetworkMsgBox::OnBindControls)   // 0x6BC7A0
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFStallNetworkMsgBox::OnConfirmClicked)                  // 0x6C7D60
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFStallNetworkMsgBox::OnCloseClicked)                    // 0x6BC800
+END_MSGMAP()
 
 // 0x6C78C0
 CNIFStallNetworkMsgBox::CNIFStallNetworkMsgBox()   // : CNIFStallNetwork() (0x6C7790)
@@ -65,7 +69,7 @@ int CNIFStallNetworkMsgBox::GetClassMetadataValue()
 // slot 3 (0x6BC790)
 void* CNIFStallNetworkMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFStallNetworkMsgBoxMessageMap_DA8098;
+    return &g_CNIFStallNetworkMsgBoxMessageMap;
 }
 
 // slot 43 (0x6BC7F0)
@@ -101,4 +105,10 @@ void CNIFStallNetworkMsgBox::ShowBuyEntry()
     swprintf_s(szText, 256, L"%d", entry.wQuantity);
     m_pQuantity->SetText(szText);
     m_pPrice->SetTextFormatted(L"%I64d", entry.n64Price);
+}
+
+// 0x6BC800
+void CNIFStallNetworkMsgBox::OnCloseClicked()
+{
+    CloseWindow();
 }

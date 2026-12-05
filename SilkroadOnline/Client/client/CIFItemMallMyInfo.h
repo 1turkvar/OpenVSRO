@@ -74,6 +74,10 @@ public:
     void RefreshPlayerLevel();
 
     // --- message-map handlers ---
+    // 0x7C24A0: the buy-silk button (7): OpenSilkBuyPage.
+    void OnBuySilkClicked();
+    // 0x7C24B0: the coupon-exchange button (9): OpenCouponExchangePage.
+    void OnCouponExchangeClicked();
     // 0x7C21B0: the portrait forgets its picture. 1.
     int  ResetChildOnEvent(int wParam, int lParam);
     // 0x7C21D0: the portrait is taken again on the next update. 1.

@@ -31,6 +31,12 @@ public:
     virtual ~CIFItemMallStorageRoom();
     // slot 3 (0x7D3000): the message map 0xDCB37C.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x7D31F0: control 13: PreviousPage.
+    void OnPreviousPageClicked();
+    // 0x7D3200: control 14: NextPage.
+    void OnNextPageClicked();
     // slot 10 (0x7D3210): the layout ("Create", "ExpandStorageRoom"), the controls and the six expand
     // bars (the first one expanded with 30 slots); page 0. AL=1.
     virtual char OnCreate(int nParam);

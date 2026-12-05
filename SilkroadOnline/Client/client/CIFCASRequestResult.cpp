@@ -18,7 +18,14 @@ SGWndRuntimeClass g_CIFCASRequestResultRuntimeClass("CIFCASRequestResult", CIFCA
                                                     sizeof(CIFCASRequestResult), 0);
 
 // 0xDCE4EC: the CIFCASRequestResult message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFCASRequestResultMessageMap_DCE4EC;
+BEGIN_MSGMAP(CIFCASRequestResult, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 37, 37, MSGSIG_V, CIFCASRequestResult::ShowUserAnswer)                      // 0x7F3CD0
+    MSGMAP_ENTRY(0x1, 0x0, 36, 36, MSGSIG_V, CIFCASRequestResult::OnDeleteRequest)                     // 0x7F2F60
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFCASRequestResult::OnSlotClicked)                     // 0x7F4EC0
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CIFCASRequestResult::OnSortClicked)                       // 0x7F5BA0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFCASRequestResult::OnSortClicked)                       // 0x7F5BA0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCASRequestResult::OnMessageBoxResult)   // 0x7F0EE0
+END_MSGMAP()
 
 namespace
 {
@@ -90,7 +97,7 @@ int CIFCASRequestResult::GetClassMetadataValue()
 // slot 3 (0x7F0EC0)
 void* CIFCASRequestResult::GetSharedDispatchMetadata()
 {
-    return &g_CIFCASRequestResultMessageMap_DCE4EC;
+    return &g_CIFCASRequestResultMessageMap;
 }
 
 // slot 4 (0x7F1630)
@@ -311,4 +318,10 @@ void CIFCASRequestResult::OnSortClicked()
             return;
         }
     }
+}
+
+// 0x7F0EE0
+int CIFCASRequestResult::OnMessageBoxResult(int /*wParam*/, int /*lParam*/)
+{
+    return 1;
 }

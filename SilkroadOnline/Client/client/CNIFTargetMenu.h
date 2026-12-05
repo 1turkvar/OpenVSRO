@@ -44,6 +44,8 @@ public:
     static void DestroyObject(CNIFTargetMenu* pObject);
 
     // --- message-map handlers: each acts on the selected player (another player than ours, a CICUser)
+    // 0x60A1E0: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // and hides the menu ---
     // 0x60A1F0: start a whisper line to the player in the chat viewer and focus its input.
     void OnWhisperClicked();

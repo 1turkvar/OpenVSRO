@@ -62,6 +62,8 @@ public:
     void ShowItemWnd(bool bShow);
 
     // --- message-map handler ---
+    // 0x602050: the OK button (38): with items to choose, a valid choice opens the confirmation; else the rewards are taken and the window closes.
+    void OnOkClicked();
     // 0x600CF0: the talk text (96: style 0xE0, no scroll bar, its own width), the item (120) and the
     // value part (121), both hidden. 0.
     int  OnCreate(const int* pInfo, const void* pArgument);

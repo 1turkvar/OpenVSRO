@@ -23,7 +23,10 @@ SGWndRuntimeClass g_CNIFQuestRewardRuntimeClass("CNIFQuestReward", CNIFQuestRewa
 
 // 0xD9770C: the CNIFQuestReward message map (OnCreate 0x600CF0), walked by
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFQuestRewardMessageMap_D9770C;
+BEGIN_MSGMAP(CNIFQuestReward, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFQuestReward::OnCreate)   // 0x600CF0
+    MSGMAP_ENTRY(0x1, 0x0, 38, 38, MSGSIG_V, CNIFQuestReward::OnOkClicked)               // 0x602050
+END_MSGMAP()
 
 namespace
 {
@@ -90,7 +93,7 @@ int CNIFQuestReward::GetClassMetadataValue()
 // slot 3 (0x600950)
 void* CNIFQuestReward::GetSharedDispatchMetadata()
 {
-    return &g_CNIFQuestRewardMessageMap_D9770C;
+    return &g_CNIFQuestRewardMessageMap;
 }
 
 // slot 43 (0x6009F0)
@@ -245,4 +248,17 @@ void CNIFQuestReward::AcceptRewards()
     ShowConfirmation(false);
     SetVisible(0);
     g_pCGInterface->ToggleQuestReWnd(0);
+}
+
+// 0x602050
+void CNIFQuestReward::OnOkClicked()
+{
+    if ( m_pItemWnd->m_byChoiceCount > 0 )
+    {
+        if ( m_pItemWnd->ValidateSelection() )
+            ShowConfirmation(true);
+        return;
+    }
+    g_InterfaceNetSender.SendQuestRewardSelection(m_pItemWnd->ValidateSelection(), m_dwRewardId);
+    CloseWindow();
 }

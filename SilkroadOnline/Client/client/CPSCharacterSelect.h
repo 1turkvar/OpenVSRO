@@ -202,6 +202,8 @@ public:
     void ShowDeleteConfirm(BYTE bShow);
 
     // --- message-map handlers ---
+    // 0x854A80: WM_CHAR: not consumed (0).
+    int OnChar(int nChar, int nRepeat, int nFlags);
     // 0x85DE50 (command 12): fewer than MAX_CHARACTERS: BeginRaceSelection; else the error.
     void OnCreateCharacterClicked();
     // 0x85DE40 (command 13): LeaveToTitle.

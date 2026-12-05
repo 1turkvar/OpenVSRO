@@ -24,7 +24,12 @@ SGWndRuntimeClass g_CIFOption_VideoRuntimeClass("CIFOption_Video", CIFOption_Vid
                                                 sizeof(CIFOption_Video), 0);
 
 // 0xDAC064: the CIFOption_Video message map, walked by the dispatcher.
-extern BYTE g_CIFOption_VideoMessageMap_DAC064;
+BEGIN_MSGMAP(CIFOption_Video, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Video::OnKeyUp)   // 0x6F2CE0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFOption_Video::OnBrightnessClicked)            // 0x6F2D30
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CIFOption_Video::OnProfileTab0)                  // 0x6F4850
+    MSGMAP_ENTRY(0x1, 0x0, 26, 26, MSGSIG_V, CIFOption_Video::OnProfileTab1)                  // 0x6F4860
+END_MSGMAP()
 
 
 // --- unported callees ---
@@ -163,7 +168,7 @@ int CIFOption_Video::GetClassMetadataValue()
 // slot 3 (0x6F2CB0)
 void* CIFOption_Video::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_VideoMessageMap_DAC064;
+    return &g_CIFOption_VideoMessageMap;
 }
 
 // slot 11 (0x6F2FA0)
@@ -469,4 +474,9 @@ int CIFOption_Video::OnKeyUp(int nKey, int /*nParam2*/, int /*nParam3*/)
     if ( pParent->IsKindOf(&g_CIFOptionRuntimeClass) )
         static_cast<CIFWnd*>(GetParent())->CloseWindow();
     return 1;
+}
+
+// 0x6F2D30
+void CIFOption_Video::OnBrightnessClicked()
+{
 }

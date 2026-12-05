@@ -1,4 +1,5 @@
 #include "CIFMallNotifyWnd.h"
+#include "CGInterface.h"
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CGame.h"                              // g_Game (the media file manager, the media path), GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
@@ -21,8 +22,11 @@ SGWndRuntimeClass g_CIFMallNotifyWndRuntimeClass("CIFMallNotifyWnd",
                                                  &g_CIFWndRuntimeClass,
                                                  sizeof(CIFMallNotifyWnd), 0);
 
-// 0xDCB088: the CIFMallNotifyWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFMallNotifyWndMessageMap_DCB088;
+// 0xDCB088: the CIFMallNotifyWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFMallNotifyWnd, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFMallNotifyWnd::OnOpenItemMallClicked)   // 0x7D16C0
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFMallNotifyWnd::OnCloseClicked)          // 0x7D16D0
+END_MSGMAP()
 
 namespace
 {
@@ -87,7 +91,7 @@ int CIFMallNotifyWnd::GetClassMetadataValue()
 // slot 3 (0x7D1690)
 void* CIFMallNotifyWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFMallNotifyWndMessageMap_DCB088;
+    return &g_CIFMallNotifyWndMessageMap;
 }
 
 // slot 43 (0x7D16A0)
@@ -255,4 +259,16 @@ bool CIFMallNotifyWnd::LoadNotificationText(const char* pszPath, CIFWnd* pText)
     }
     free(pBuf);
     return true;
+}
+
+// 0x7D16C0
+void CIFMallNotifyWnd::OnOpenItemMallClicked()
+{
+    g_pCGInterface->ToggleNewItemMallWnd(1);
+}
+
+// 0x7D16D0
+void CIFMallNotifyWnd::OnCloseClicked()
+{
+    CloseWindow();
 }

@@ -24,7 +24,13 @@ SGWndRuntimeClass g_CNIFBattleArenaRuleWndRuntimeClass("CNIFBattleArenaRuleWnd",
 
 // 0xD8D16C: the CNIFBattleArenaRuleWnd message map, walked by CObjChild::DispatchMessageToHandlers
 // (0xB92790).
-extern BYTE g_CNIFBattleArenaRuleWndMessageMap_D8D16C;
+BEGIN_MSGMAP(CNIFBattleArenaRuleWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBattleArenaRuleWnd::OnBindControls)         // 0x583870
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFBattleArenaRuleWnd::OnJoinClick)                             // 0x584030
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFBattleArenaRuleWnd::CloseArenaWindows)                       // 0x5838A0
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFBattleArenaRuleWnd::OnSelectRuleSlotClick)                 // 0x584AB0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBattleArenaRuleWnd::OnConfirmationResult)   // 0x584830
+END_MSGMAP()
 
 namespace
 {
@@ -108,7 +114,7 @@ int CNIFBattleArenaRuleWnd::GetClassMetadataValue()
 // slot 3 (0x583840)
 void* CNIFBattleArenaRuleWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFBattleArenaRuleWndMessageMap_D8D16C;
+    return &g_CNIFBattleArenaRuleWndMessageMap;
 }
 
 // slot 4 (0x583850)
@@ -342,4 +348,10 @@ int CNIFBattleArenaRuleWnd::OnConfirmationResult(DWORD dwBoxId, int nResult)
     }
     g_pCGInterface->CloseSimpleMsgBox(dwBoxId);
     return 1;
+}
+
+// 0x583870
+int CNIFBattleArenaRuleWnd::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

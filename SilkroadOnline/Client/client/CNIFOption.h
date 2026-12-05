@@ -83,6 +83,8 @@ public:
     static void DestroyObject(CNIFOption* pObject);
 
     // --- message-map handlers ---
+    // 0x5F6BE0: the game page scroll bar (546), command 1: an empty handler.
+    void OnGameScrollChanged(const int* pInfo, const void* pArgument);
     // 0x600850: the graphics tab active, then the four pages are built. 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5F6470: Escape closes the window. 1.

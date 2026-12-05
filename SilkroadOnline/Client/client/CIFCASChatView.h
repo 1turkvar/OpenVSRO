@@ -33,6 +33,14 @@ public:
     virtual ~CIFCASChatView();
     // slot 3 (0x7EF950): the message map 0xDCDC64.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x7EF9A0: WM_CHAR: consumed (1).
+    int OnChar(int nChar, int nRepeat, int nFlags);
+    // 0x7EF960: command 0x8077 (a message box answered): consumed (1).
+    int OnMessageBoxResult(int wParam, int lParam);
+    // 0x7EF990: control 31: an empty handler.
+    void OnButton31Clicked();
     // slot 10 (0x7F0140): CIFFrame's create, the layout, the title (light-yellow) and the drag area, the text box (14-pixel rows, 20 rows, wrapped lines indented) linked to its scroll bar. AL=1.
     virtual char OnCreate(int nParam);
 

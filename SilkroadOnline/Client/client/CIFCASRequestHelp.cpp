@@ -19,7 +19,12 @@ SGWndRuntimeClass g_CIFCASRequestHelpRuntimeClass("CIFCASRequestHelp", CIFCASReq
                                                   sizeof(CIFCASRequestHelp), 0);
 
 // 0xDCDF18: the CIFCASRequestHelp message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFCASRequestHelpMessageMap_DCDF18;
+BEGIN_MSGMAP(CIFCASRequestHelp, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFCASRequestHelp::OnKeyDown)      // 0x7F0E00
+    MSGMAP_ENTRY(0x1, 0x0, 35, 35, MSGSIG_V, CIFCASRequestHelp::ValidateAndSubmitRequest)            // 0x7F0A60
+    MSGMAP_ENTRY(0x1, 0x0, 36, 36, MSGSIG_V, CIFCASRequestHelp::OnCancel)                            // 0x7F0450
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCASRequestHelp::OnMessageBoxResult)   // 0x7F0460
+END_MSGMAP()
 
 namespace
 {
@@ -118,7 +123,7 @@ int CIFCASRequestHelp::GetClassMetadataValue()
 // slot 3 (0x7F03B0)
 void* CIFCASRequestHelp::GetSharedDispatchMetadata()
 {
-    return &g_CIFCASRequestHelpMessageMap_DCDF18;
+    return &g_CIFCASRequestHelpMessageMap;
 }
 
 // slot 10 (0x7F0860)
@@ -274,4 +279,10 @@ void CIFCASRequestHelp::ValidateAndSubmitRequest()
 char CIFCASRequestHelp::OnCancel()
 {
     return CloseWindow();
+}
+
+// 0x7F0460
+int CIFCASRequestHelp::OnMessageBoxResult(int /*wParam*/, int /*lParam*/)
+{
+    return 1;
 }

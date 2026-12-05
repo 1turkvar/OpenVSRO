@@ -60,6 +60,12 @@ public:
     void SetSourceSlot(CIFNewItemMallShopItemSlot* pSlot);
 
     // --- message-map handlers ---
+    // 0x7E65E0: the preview button (10): the source slot previews its item.
+    void OnPreviewClicked();
+    // 0x7E65F0: the buy button (11): the source slot opens its buy dialog.
+    void OnBuyClicked();
+    // 0x7E6600: the info button (12): the source slot shows its package information.
+    void OnInfoClicked();
     // 0x7E6610 (button 13): the tile's remove from / add to basket dialog.
     void OnBasketClicked();
 

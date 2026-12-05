@@ -49,9 +49,28 @@ extern SGWndRuntimeClass g_CPSQuitRuntimeClass;                    // 0x00EED894
 extern SGWndRuntimeClass g_CPSMissionRuntimeClass;                 // 0x00EED874  the game
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;                   // 0x00EEDBC4
 // 0xDD76B8: the CPSCharacterSelect message map {base map 0xE08E2C (CObjChild's), entries 0xEC2E90}; the
-// entry table is filled by the dynamic initializer 0xD74E60 and walked by the unported dispatcher
+// entry table is filled by the dynamic initializer 0xD74E60 and walked by CObjChild::DispatchMessageToHandlers
 // 0xB92790 (entries listed in CPSCharacterSelect.h).
-extern BYTE g_CPSCharacterSelectMessageMap_DD76B8;
+BEGIN_MSGMAP(CPSCharacterSelect, CObjChild)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CPSCharacterSelect::OnChar)   // 0x854A80
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CPSCharacterSelect::OnCancelCreation)              // 0x85DE20
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CPSCharacterSelect::OnCancelEntry)                 // 0x85DE30
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CPSCharacterSelect::OnRestoreClicked)              // 0x858B30
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CPSCharacterSelect::OnDeleteClicked)               // 0x858B40
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CPSCharacterSelect::OnStartClicked)                // 0x858BF0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CPSCharacterSelect::OnBackClicked)                 // 0x85DE40
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CPSCharacterSelect::OnCreateCharacterClicked)      // 0x85DE50
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CPSCharacterSelect::ConfirmDeleteOrRestore)        // 0x858C00
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CPSCharacterSelect::OnCancelDeleteConfirm)         // 0x858E30
+    MSGMAP_ENTRY(0x8064, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CPSCharacterSelect::OnFadeNotify)   // 0x8548B0
+    MSGMAP_ENTRY(0x1, 0x0, 902, 902, MSGSIG_V, CPSCharacterSelect::OnUnityServerCloseClicked)   // 0x854A40
+    MSGMAP_ENTRY(0x1, 0x0, 927, 927, MSGSIG_V, CPSCharacterSelect::OnConfirmRename)             // 0x859060
+    MSGMAP_ENTRY(0x1, 0x0, 928, 928, MSGSIG_V, CPSCharacterSelect::CancelRename)                // 0x85E4F0
+    MSGMAP_ENTRY(0x1, 0x0, 926, 926, MSGSIG_V, CPSCharacterSelect::RequestRenameValidation)     // 0x857B40
+    MSGMAP_ENTRY(0x1, 0x0, 942, 942, MSGSIG_V, CPSCharacterSelect::HideNameDuplicate)           // 0x854A50
+    MSGMAP_ENTRY(0x1, 0x0, 45, 45, MSGSIG_V, CPSCharacterSelect::PreviousPage)                  // 0x860310
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CPSCharacterSelect::NextPage)                      // 0x860450
+END_MSGMAP()
 
 // 0x00EED9B8: the unity-server window is active (CPSTitle::LoadServerList found
 // event\unity_server.txt).
@@ -259,7 +278,7 @@ int CPSCharacterSelect::GetClassMetadataValue()
 // slot 3 (0x854850)
 void* CPSCharacterSelect::GetSharedDispatchMetadata()
 {
-    return &g_CPSCharacterSelectMessageMap_DD76B8;
+    return &g_CPSCharacterSelectMessageMap;
 }
 
 // CAnimationCallback slot 0 (0x8548A0)
@@ -1920,4 +1939,10 @@ void CPSCharacterSelect::OnConfirmRename()
             SendNetMessage(&msg);
         }
     }
+}
+
+// 0x854A80
+int CPSCharacterSelect::OnChar(int /*nChar*/, int /*nRepeat*/, int /*nFlags*/)
+{
+    return 0;
 }

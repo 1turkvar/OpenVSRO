@@ -39,6 +39,14 @@ public:
     virtual ~CIFMessageBox();
     // slot 3 (0x63B410): the CIFMessageBox message map (0xD9B174).
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x640F10: control 52: show the confirm point.
+    void OnConfirmPointClicked();
+    // 0x63BFA0: the extra text (300): an empty handler.
+    void OnExtraTextClicked();
+    // 0x63BFB0: control 301: an empty handler.
+    void OnControl301Clicked();
     // slot 5 (0x63BF40): timer 10 (the auto-close / answer timeout): kill it, then answer a party
     // join request (type 14) with "yes" or close the box.
     virtual void OnTimer(DWORD dwTimerId);

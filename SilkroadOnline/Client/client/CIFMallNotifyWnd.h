@@ -30,6 +30,12 @@ public:
     virtual ~CIFMallNotifyWnd();
     // slot 3 (0x7D1690): the message map 0xDCB088.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x7D16C0: control 4: open the item mall.
+    void OnOpenItemMallClicked();
+    // 0x7D16D0: control 5: close the window (slot 43).
+    void OnCloseClicked();
     // slot 10 (0x7D20B0): the layout, the drag band, the notice text; the window is closed when the
     // notice file is missing or says "Open" 0. AL = the notice is shown.
     virtual char OnCreate(int nParam);

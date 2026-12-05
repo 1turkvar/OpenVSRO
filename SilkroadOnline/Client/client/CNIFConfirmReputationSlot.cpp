@@ -17,8 +17,10 @@ SGWndRuntimeClass g_CNIFConfirmReputationSlotRuntimeClass("CNIFConfirmReputation
                                                           &g_CNIFSlotRuntimeClass,
                                                           sizeof(CNIFConfirmReputationSlot), 0);
 
-// 0xD8E8E0: the CNIFConfirmReputationSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFConfirmReputationSlotMessageMap_D8E8E0;
+// 0xD8E8E0: the CNIFConfirmReputationSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFConfirmReputationSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFConfirmReputationSlot::OnBindControls)   // 0x5908D0
+END_MSGMAP()
 
 namespace
 {
@@ -93,7 +95,7 @@ int CNIFConfirmReputationSlot::GetClassMetadataValue()
 // slot 3 (0x590860)
 void* CNIFConfirmReputationSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFConfirmReputationSlotMessageMap_D8E8E0;
+    return &g_CNIFConfirmReputationSlotMessageMap;
 }
 
 // slot 10 (0x5908C0)
@@ -177,4 +179,10 @@ void CNIFConfirmReputationSlot::SetShrineSchedule(BYTE byUnionKind, const BYTE* 
     strPeriod.append(L" ~ ", 3);
     strPeriod.append(szEntrance);
     m_pPeriod->SetText(strPeriod.c_str());
+}
+
+// 0x5908D0
+int CNIFConfirmReputationSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

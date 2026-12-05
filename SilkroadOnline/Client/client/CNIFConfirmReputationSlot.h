@@ -32,6 +32,10 @@ public:
     virtual ~CNIFConfirmReputationSlot();
     // slot 3 (0x590860): the message map 0xD8E8E0.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x5908D0: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // slot 10 (0x5908C0, `retn 4`): accept (1).
     virtual char OnCreate(int nParam);
 

@@ -25,7 +25,11 @@ SGWndRuntimeClass g_CNIFEditRuntimeClass("CNIFEdit", CNIFEdit::CreateObject, CNI
 
 // 0xE15F10: the CNIFEdit message map {entries 0xEE5F18}: OnMove (0x47C640), OnFocusChanged (0x47C670),
 // OnScrollBarCommand (0x47C6D0); filled by the dynamic initializer 0xD648B0.
-extern BYTE g_CNIFEditMessageMap_E15F10;
+BEGIN_MSGMAP(CNIFEdit, CNIFWnd)
+    MSGMAP_ENTRY(0x4006, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFEdit::OnMove)           // 0x47C640
+    MSGMAP_ENTRY(0x4008, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFEdit::OnFocusChanged)   // 0x47C670
+    MSGMAP_ENTRY(0x2, 0x1, 1, 1, MSGSIG_V_MESSAGE_HWND, CNIFEdit::OnScrollBarCommand)   // 0x47C6D0
+END_MSGMAP()
 
 DWORD CNIFEdit::s_dwLastEditStyle = 0;   // 0x01119FE8
 int   CNIFEdit::s_bSyncingText = 0;      // 0x0111A034
@@ -280,7 +284,7 @@ int CNIFEdit::GetClassMetadataValue()
 // slot 3 (0x47AB10)
 void* CNIFEdit::GetSharedDispatchMetadata()
 {
-    return &g_CNIFEditMessageMap_E15F10;
+    return &g_CNIFEditMessageMap;
 }
 
 // slot 10 (0x47AE00)

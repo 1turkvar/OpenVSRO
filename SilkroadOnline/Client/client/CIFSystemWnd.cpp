@@ -16,8 +16,15 @@ SGWndRuntimeClass g_CIFSystemWndRuntimeClass("CIFSystemWnd", CIFSystemWnd::Creat
                                              CIFSystemWnd::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                              sizeof(CIFSystemWnd), 0);
 
-// 0xDAC468: the CIFSystemWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFSystemWndMessageMap_DAC468;
+// 0xDAC468: the CIFSystemWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSystemWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFSystemWnd::OnChar)   // 0x6F5160
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFSystemWnd::OnOptionButton)                // 0x6F5190
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFSystemWnd::OnHelpButton)                  // 0x6F51C0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFSystemWnd::OnUnusedClicked)               // 0x6F51E0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFSystemWnd::OnRestartButton)               // 0x6F51F0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFSystemWnd::OnExitButton)                  // 0x6F5260
+END_MSGMAP()
 
 namespace
 {
@@ -92,7 +99,7 @@ int CIFSystemWnd::GetClassMetadataValue()
 // slot 3 (0x6F50F0)
 void* CIFSystemWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFSystemWndMessageMap_DAC468;
+    return &g_CIFSystemWndMessageMap;
 }
 
 // slot 10 (0x6F6610)
@@ -206,4 +213,9 @@ void CIFSystemWnd::ToggleOptionWnd(char bShow)
     CGInterface::CenterNifWnd(NIF_OPTION);
     pOption->RequestTailReorder();
     SetVisible(0);
+}
+
+// 0x6F51E0
+void CIFSystemWnd::OnUnusedClicked()
+{
 }

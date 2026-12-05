@@ -22,7 +22,12 @@ SGWndRuntimeClass g_CIFItemMallMyInfoRuntimeClass("CIFItemMallMyInfo", CIFItemMa
                                                   sizeof(CIFItemMallMyInfo), 0);
 
 // 0xDC9334: the CIFItemMallMyInfo message map, walked by the dispatcher.
-extern BYTE g_CIFItemMallMyInfoMessageMap_DC9334;
+BEGIN_MSGMAP(CIFItemMallMyInfo, CIFWnd)
+    MSGMAP_ENTRY(0x801, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMallMyInfo::ResetChildOnEvent)   // 0x7C21B0
+    MSGMAP_ENTRY(0x802, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMallMyInfo::MarkPortraitDirty)   // 0x7C21D0
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CIFItemMallMyInfo::OnBuySilkClicked)                    // 0x7C24A0
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CIFItemMallMyInfo::OnCouponExchangeClicked)             // 0x7C24B0
+END_MSGMAP()
 
 namespace
 {
@@ -111,7 +116,7 @@ int CIFItemMallMyInfo::GetClassMetadataValue()
 // slot 3 (0x7C2130)
 void* CIFItemMallMyInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallMyInfoMessageMap_DC9334;
+    return &g_CIFItemMallMyInfoMessageMap;
 }
 
 // slot 10 (0x7C2640)
@@ -218,4 +223,16 @@ void CIFItemMallMyInfo::OpenSilkBuyPage()
 void CIFItemMallMyInfo::OpenCouponExchangePage()
 {
     OpenLinkInBrowser(s_szCouponLink);
+}
+
+// 0x7C24A0
+void CIFItemMallMyInfo::OnBuySilkClicked()
+{
+    OpenSilkBuyPage();
+}
+
+// 0x7C24B0
+void CIFItemMallMyInfo::OnCouponExchangeClicked()
+{
+    OpenCouponExchangePage();
 }

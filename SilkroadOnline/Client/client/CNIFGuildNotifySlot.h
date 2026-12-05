@@ -28,6 +28,10 @@ public:
     virtual ~CNIFGuildNotifySlot();
     // slot 3 (0x5B3DD0): the message map 0xD92360.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x5B3E40: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // slot 17 (0x5B7110): a left press flips the toggle and shows / hides the guild notice
     // (CNIFGuildWnd::ShowGuildNotice). Always taken (1).
     virtual char DispatchInputTree(MSG* pMsg);

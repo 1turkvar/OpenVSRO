@@ -50,7 +50,16 @@ SGWndRuntimeClass g_CIFNewItemMallRuntimeClass("CIFNewItemMall", CIFNewItemMall:
                                                sizeof(CIFNewItemMall), 0);
 
 // 0xDCBFF0: the CIFNewItemMall message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
+BEGIN_MSGMAP(CIFNewItemMall, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 107, 107, MSGSIG_V, CIFNewItemMall::SearchItems)                      // 0x7D7410
+    MSGMAP_ENTRY(0x1, 0x0, 104, 104, MSGSIG_V, CIFNewItemMall::OnCategoryHostClicked)            // 0x7D6EA0
+    MSGMAP_ENTRY(0x1, 0x0, 109, 109, MSGSIG_V, CIFNewItemMall::ResetCharacterPreview)            // 0x7D8D30
+    MSGMAP_ENTRY(0x1, 0x0, 110, 110, MSGSIG_V, CIFNewItemMall::ShowPurchaseAllDialog)            // 0x7D7080
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFNewItemMall::ShowPreviewPanel)                 // 0x7D6E60
+    MSGMAP_ENTRY(0x1, 0x0, 131, 131, MSGSIG_V, CIFNewItemMall::ShowPurchaseHistory)              // 0x7D7130
+    MSGMAP_ENTRY(0x1, 0x0, 132, 132, MSGSIG_V, CIFNewItemMall::ShowReceiveHistory)               // 0x7D71B0
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFNewItemMall::OnSearchKey)   // 0x7D7650
+END_MSGMAP()
 
 // --- unported callees ---
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
@@ -222,7 +231,7 @@ int CIFNewItemMall::GetClassMetadataValue()
 // slot 3 (0x7D6D70)
 void* CIFNewItemMall::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallMessageMap_DCBFF0;
+    return &g_CIFNewItemMallMessageMap;
 }
 
 // slot 5 (0x7D7230)
@@ -866,4 +875,10 @@ BOOL CIFNewItemMall::LoadMallConfiguration(const char* pszPath)
     }
     free(pBuf);
     return TRUE;
+}
+
+// 0x7D6EA0
+void CIFNewItemMall::OnCategoryHostClicked()
+{
+    m_pShopSlot->ResetView();
 }

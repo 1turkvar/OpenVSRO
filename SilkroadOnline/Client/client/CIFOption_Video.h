@@ -91,6 +91,8 @@ public:
     void LoadSettings();
 
     // --- message-map handlers ---
+    // 0x6F2D30: the brightness control (13): an empty handler.
+    void OnBrightnessClicked();
     // 0x6F2CE0 (WM_KEYUP): Esc closes the option window (the parent, when it is a CIFOption). 1 for
     // Esc, else 0.
     int  OnKeyUp(int nKey, int nParam2, int nParam3);

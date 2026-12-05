@@ -17,8 +17,15 @@ SGWndRuntimeClass g_CNIFTargetMenuRuntimeClass("CNIFTargetMenu", CNIFTargetMenu:
                                                CNIFTargetMenu::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                sizeof(CNIFTargetMenu), 0);
 
-// 0xD98244: the CNIFTargetMenu message map, walked by the unported dispatcher.
-extern BYTE g_CNIFTargetMenuMessageMap_D98244;
+// 0xD98244: the CNIFTargetMenu message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFTargetMenu, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFTargetMenu::OnBindControls)   // 0x60A1E0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CNIFTargetMenu::OnWhisperClicked)                // 0x60A1F0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CNIFTargetMenu::OnExchangeClicked)               // 0x60A280
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CNIFTargetMenu::OnAddFriendClicked)              // 0x60A2D0
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CNIFTargetMenu::OnPartyClicked)                  // 0x60A330
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CNIFTargetMenu::OnActionClicked)                 // 0x60A3D0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -79,7 +86,7 @@ int CNIFTargetMenu::GetClassMetadataValue()
 // slot 3 (0x60A180)
 void* CNIFTargetMenu::GetSharedDispatchMetadata()
 {
-    return &g_CNIFTargetMenuMessageMap_D98244;
+    return &g_CNIFTargetMenuMessageMap;
 }
 
 // 0x60A1F0
@@ -139,4 +146,10 @@ void CNIFTargetMenu::OnActionClicked()
 void CNIFTargetMenu::SetTargetName(LWString strName)
 {
     static_cast<CNIFWnd*>(FindChildById(CONTROL_TITLE))->SetText(strName.c_str());
+}
+
+// 0x60A1E0
+int CNIFTargetMenu::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

@@ -38,7 +38,9 @@ SGWndRuntimeClass g_CIFNewItemMallShopItemSlotRuntimeClass("CIFNewItemMallShopIt
                                                            sizeof(CIFNewItemMallShopItemSlot), 0);
 
 // 0xDCC870: the CIFNewItemMallShopItemSlot message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
+BEGIN_MSGMAP(CIFNewItemMallShopItemSlot, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806D, 801, 801, MSGSIG_V_MESSAGE_HWND, CIFNewItemMallShopItemSlot::OnNameMessage)   // 0x7DDFD0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -157,7 +159,7 @@ int CIFNewItemMallShopItemSlot::GetClassMetadataValue()
 // slot 3 (0x7DD9D0)
 void* CIFNewItemMallShopItemSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
+    return &g_CIFNewItemMallShopItemSlotMessageMap;
 }
 
 // slot 10 (0x7DE3B0)
@@ -631,4 +633,9 @@ void CIFNewItemMallShopItemSlot::PreviewItem()
         return;
     }
     g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_ITEM, Text(L"UIIT_MSG_STRGERR_EQUIPITEM"));
+}
+
+// 0x7DDFD0
+void CIFNewItemMallShopItemSlot::OnNameMessage(const int* /*pInfo*/, const void* /*pArgument*/)
+{
 }

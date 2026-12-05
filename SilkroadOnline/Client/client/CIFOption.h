@@ -68,6 +68,8 @@ public:
     static void DestroyObject(CIFOption* pObject);
 
     // --- message-map handlers ---
+    // 0x6EEAA0: button 50: the selected page (m_nSelectedTab) runs its own button-50 member (unported page members, see the externs).
+    void OnButton50Clicked();
     // 0x6EE450: Esc closes the window. 1 for Esc, else 0.
     int  OnKeyDown(UINT nChar, UINT nRepeat, UINT nFlags);
     // 0x6EE470 / 0x6EEB30 (Cancel / the close button): the pages put back, the window closed.

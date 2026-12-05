@@ -44,8 +44,41 @@ extern SGWndRuntimeClass g_CPSQuitRuntimeClass;            // 0x00EED894  CPSQui
 template <> BOOL CClassLink<CIFMessageBox>::ms_bAutoLink = TRUE;
 
 // 0xD9B174: the CIFMessageBox message map (its button handlers are the On*/Accept*/Cancel* members).
-// The entry table is filled by a dynamic initializer; the dispatcher is the unported 0xB92790.
-extern BYTE g_CIFMessageBoxMessageMap_D9B174;
+// The entry table is filled by a dynamic initializer; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFMessageBox, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFMessageBox::HandleMessageBoxKey)   // 0x6449D0
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFMessageBox::AcceptMessageBox)                         // 0x63B6E0
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFMessageBox::CancelMessageBox)                         // 0x63B8B0
+    MSGMAP_ENTRY(0x1, 0x0, 202, 202, MSGSIG_V, CIFMessageBox::HandleAlternateAction)                    // 0x641EB0
+    MSGMAP_ENTRY(0x1, 0x0, 203, 203, MSGSIG_V, CIFMessageBox::OnButtonToggleInterface)                  // 0x63B9A0
+    MSGMAP_ENTRY(0x1, 0x0, 215, 215, MSGSIG_V, CIFMessageBox::AcceptNumericMessage)                     // 0x63D7F0
+    MSGMAP_ENTRY(0x1, 0x0, 216, 216, MSGSIG_V, CIFMessageBox::CancelNumericMessage)                     // 0x63BC50
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CIFMessageBox::OnConfirmPointClicked)                      // 0x640F10
+    MSGMAP_ENTRY(0x1, 0x0, 205, 205, MSGSIG_V, CIFMessageBox::AcceptStringMessage)                      // 0x6444C0
+    MSGMAP_ENTRY(0x1, 0x0, 206, 206, MSGSIG_V, CIFMessageBox::CancelStringMessage)                      // 0x63BE30
+    MSGMAP_ENTRY(0x1, 0x0, 220, 220, MSGSIG_V, CIFMessageBox::AcceptSecondNumericMessage)               // 0x63D920
+    MSGMAP_ENTRY(0x1, 0x0, 221, 221, MSGSIG_V, CIFMessageBox::CancelSecondNumericMessage)               // 0x63BE60
+    MSGMAP_ENTRY(0x1, 0x0, 252, 252, MSGSIG_V, CIFMessageBox::AcceptPayloadMessage)                     // 0x644510
+    MSGMAP_ENTRY(0x1, 0x0, 253, 253, MSGSIG_V, CIFMessageBox::CancelPayloadMessage)                     // 0x63BEE0
+    MSGMAP_ENTRY(0x1, 0x0, 83, 83, MSGSIG_V, CIFMessageBox::OnButtonOkWithNumber)                       // 0x63DCC0
+    MSGMAP_ENTRY(0x1, 0x0, 84, 84, MSGSIG_V, CIFMessageBox::OnButtonOk)                                 // 0x63BFD0
+    MSGMAP_ENTRY(0x1, 0x0, 81, 81, MSGSIG_V, CIFMessageBox::OnNumberUp)                                 // 0x63DA40
+    MSGMAP_ENTRY(0x1, 0x0, 82, 82, MSGSIG_V, CIFMessageBox::OnNumberDown)                               // 0x63DB90
+    MSGMAP_ENTRY(0x1, 0x0, 300, 300, MSGSIG_V, CIFMessageBox::OnExtraTextClicked)                       // 0x63BFA0
+    MSGMAP_ENTRY(0x1, 0x0, 301, 301, MSGSIG_V, CIFMessageBox::OnControl301Clicked)                      // 0x63BFB0
+    MSGMAP_ENTRY(0x1, 0x0, 96, 96, MSGSIG_V, CIFMessageBox::AcceptSelectionMessage)                     // 0x63C010
+    MSGMAP_ENTRY(0x1, 0x0, 95, 95, MSGSIG_V, CIFMessageBox::CancelSelectionMessage)                     // 0x63C060
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFMessageBox::AcceptSimpleSelectionMessage)             // 0x63C090
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFMessageBox::CancelSimpleSelectionMessage)             // 0x63C0C0
+    MSGMAP_ENTRY(0x1, 0x0, 111, 111, MSGSIG_V, CIFMessageBox::ConfirmNumericAction)                     // 0x643310
+    MSGMAP_ENTRY(0x1, 0x0, 110, 110, MSGSIG_V, CIFMessageBox::OnButtonCancel)                           // 0x63C0F0
+    MSGMAP_ENTRY(0x1, 0x0, 121, 121, MSGSIG_V, CIFMessageBox::ConfirmAction)                            // 0x6434A0
+    MSGMAP_ENTRY(0x1, 0x0, 120, 120, MSGSIG_V, CIFMessageBox::OnButtonCancel2)                          // 0x63C120
+    MSGMAP_ENTRY(0x1, 0x0, 507, 507, MSGSIG_V, CIFMessageBox::OnSelectFirstMentorOption)                // 0x63C150
+    MSGMAP_ENTRY(0x1, 0x0, 508, 508, MSGSIG_V, CIFMessageBox::OnSelectSecondMentorOption)               // 0x63C170
+    MSGMAP_ENTRY(0x1, 0x0, 502, 502, MSGSIG_V, CIFMessageBox::OnButtonYesText)                          // 0x63DDF0
+    MSGMAP_ENTRY(0x1, 0x0, 501, 501, MSGSIG_V, CIFMessageBox::OnButtonYes)                              // 0x63C190
+END_MSGMAP()
 
 
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
@@ -250,7 +283,7 @@ int CIFMessageBox::GetClassMetadataValue()
 // slot 3 (0x63B410)
 void* CIFMessageBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFMessageBoxMessageMap_D9B174;
+    return &g_CIFMessageBoxMessageMap;
 }
 
 // slot 5 (0x63BF40)
@@ -2553,4 +2586,20 @@ void CIFMessageBox::SetMessageType(int nType)
         SetText(UIText(L"UIIT_STT_CONFIRM_BOX"));
         break;
     }
+}
+
+// 0x640F10
+void CIFMessageBox::OnConfirmPointClicked()
+{
+    ShowConfirmPoint(1);
+}
+
+// 0x63BFA0
+void CIFMessageBox::OnExtraTextClicked()
+{
+}
+
+// 0x63BFB0
+void CIFMessageBox::OnControl301Clicked()
+{
 }

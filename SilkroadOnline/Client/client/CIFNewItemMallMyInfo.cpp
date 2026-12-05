@@ -1,4 +1,5 @@
 #include "CIFNewItemMallMyInfo.h"
+#include "ItemMallLinks.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"
 #include "CGInterface.h"                        // g_pCGInterface (the silk values)
@@ -16,7 +17,10 @@ SGWndRuntimeClass g_CIFNewItemMallMyInfoRuntimeClass("CIFNewItemMallMyInfo", CIF
                                                      sizeof(CIFNewItemMallMyInfo), 0);
 
 // 0xDCC720: the CIFNewItemMallMyInfo message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallMyInfoMessageMap_DCC720;
+BEGIN_MSGMAP(CIFNewItemMallMyInfo, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 212, 212, MSGSIG_V, CIFNewItemMallMyInfo::OnBuySilkLinkClicked)   // 0x7DD680
+    MSGMAP_ENTRY(0x1, 0x0, 211, 211, MSGSIG_V, CIFNewItemMallMyInfo::OnCouponLinkClicked)    // 0x7DD690
+END_MSGMAP()
 
 namespace
 {
@@ -76,7 +80,7 @@ int CIFNewItemMallMyInfo::GetClassMetadataValue()
 // slot 3 (0x7DD310)
 void* CIFNewItemMallMyInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallMyInfoMessageMap_DCC720;
+    return &g_CIFNewItemMallMyInfoMessageMap;
 }
 
 // slot 10 (0x7DD710)
@@ -137,4 +141,16 @@ void CIFNewItemMallMyInfo::RefreshLevel()
 {
     m_byLevel = g_pLocalPlayer->m_byLevel;
     m_pLevel->SetTextFormatted(g_TextStringManager.GetText(L"UIIT_STT_LV_LEVEL")->c_str(), (int)m_byLevel);
+}
+
+// 0x7DD680
+void CIFNewItemMallMyInfo::OnBuySilkLinkClicked()
+{
+    OpenBuySilkPage();
+}
+
+// 0x7DD690
+void CIFNewItemMallMyInfo::OnCouponLinkClicked()
+{
+    OpenCouponExchangePage();
 }

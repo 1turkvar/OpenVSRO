@@ -36,8 +36,37 @@
 SGWndRuntimeClass g_CNIFOptionRuntimeClass("CNIFOption", CNIFOption::CreateObject, CNIFOption::DestroyObject,
                                            &g_CNIFMainFrameRuntimeClass, sizeof(CNIFOption), 0);
 
-// 0xD96094: the CNIFOption message map, walked by the unported dispatcher.
-extern BYTE g_CNIFOptionMessageMap_D96094;
+// 0xD96094: the CNIFOption message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFOption, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOption::OnBindControls)        // 0x600850
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOption::OnKeyDown)       // 0x5F6470
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFOption::OnTabChanged)                         // 0x5F63A0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CNIFOption::OnTabChanged)                         // 0x5F63A0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CNIFOption::OnTabChanged)                         // 0x5F63A0
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CNIFOption::OnTabChanged)                         // 0x5F63A0
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CNIFOption::ResetCurrentTab)                        // 0x5FDA90
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CNIFOption::OnAccept)                               // 0x5FE5A0
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFOption::OnCancel)                               // 0x5F6490
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFOption::OnApply)                                // 0x5FE670
+    MSGMAP_ENTRY(0x1, 0x0, 24, 24, MSGSIG_V, CNIFOption::OnDisplayConfig0)                     // 0x5FDDB0
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CNIFOption::OnDisplayConfig1)                     // 0x5FDDC0
+    MSGMAP_ENTRY(0x1, 0x0, 203, 203, MSGSIG_V, CNIFOption::OnGraphicsRadioClicked)             // 0x5F64A0
+    MSGMAP_ENTRY(0x1, 0x0, 204, 204, MSGSIG_V, CNIFOption::OnGraphicsRadioClicked)             // 0x5F64A0
+    MSGMAP_ENTRY(0x1, 0x0, 207, 207, MSGSIG_V, CNIFOption::OnGraphicsRadioClicked)             // 0x5F64A0
+    MSGMAP_ENTRY(0x1, 0x0, 208, 208, MSGSIG_V, CNIFOption::OnGraphicsRadioClicked)             // 0x5F64A0
+    MSGMAP_ENTRY(0x1, 0x0, 209, 209, MSGSIG_V, CNIFOption::OnGraphicsRadioClicked)             // 0x5F64A0
+    MSGMAP_ENTRY(0x2, 0x1, 465, 465, MSGSIG_V_MESSAGE_HWND, CNIFOption::OnGraphicsScroll)      // 0x5FC490
+    MSGMAP_ENTRY(0x1, 0x0, 254, 254, MSGSIG_V, CNIFOption::OnMuteChanged)                      // 0x5F6800
+    MSGMAP_ENTRY(0x100, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOption::OnHotkeyInput)   // 0x5FB460
+    MSGMAP_ENTRY(0x1, 0x0, 110, 110, MSGSIG_V, CNIFOption::OnHotkeyMode0)                      // 0x5F69D0
+    MSGMAP_ENTRY(0x1, 0x0, 111, 111, MSGSIG_V, CNIFOption::OnHotkeyMode1)                      // 0x5F6A00
+    MSGMAP_ENTRY(0x2, 0x1, 20, 20, MSGSIG_V_MESSAGE_HWND, CNIFOption::OnHotkeyScroll)          // 0x5FC530
+    MSGMAP_ENTRY(0x1, 0x0, 103, 103, MSGSIG_V, CNIFOption::OnGameCategoryChanged)              // 0x5FEEA0
+    MSGMAP_ENTRY(0x1, 0x0, 194, 194, MSGSIG_V, CNIFOption::OnGameCategoryChanged)              // 0x5FEEA0
+    MSGMAP_ENTRY(0x1, 0x0, 195, 195, MSGSIG_V, CNIFOption::OnGameCategoryChanged)              // 0x5FEEA0
+    MSGMAP_ENTRY(0x1, 0x0, 196, 196, MSGSIG_V, CNIFOption::OnGameCategoryChanged)              // 0x5FEEA0
+    MSGMAP_ENTRY(0x2, 0x1, 546, 546, MSGSIG_V_MESSAGE_HWND, CNIFOption::OnGameScrollChanged)   // 0x5F6BE0
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFAction;
@@ -211,7 +240,7 @@ int CNIFOption::GetClassMetadataValue()
 // slot 3 (0x5F6380)
 void* CNIFOption::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOptionMessageMap_D96094;
+    return &g_CNIFOptionMessageMap;
 }
 
 // slot 10 (0x5F6390)
@@ -1240,4 +1269,9 @@ void CNIFOption::SaveOptions()
                     &hKey, &dwDisposition);
     RegSetValueExA(hKey, "Option", 0, REG_BINARY, reinterpret_cast<const BYTE*>(&record), sizeof(record));
     RegCloseKey(hKey);
+}
+
+// 0x5F6BE0
+void CNIFOption::OnGameScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
+{
 }

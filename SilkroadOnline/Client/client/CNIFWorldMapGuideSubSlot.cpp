@@ -13,7 +13,9 @@ SGWndRuntimeClass g_CNIFWorldMapGuideSubSlotRuntimeClass("CNIFWorldMapGuideSubSl
                                                          sizeof(CNIFWorldMapGuideSubSlot), 0);
 
 // 0xD99F44: the CNIFWorldMapGuideSubSlot message map (no handler of its own).
-extern BYTE g_CNIFWorldMapGuideSubSlotMessageMap_D99F44;
+BEGIN_MSGMAP(CNIFWorldMapGuideSubSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWorldMapGuideSubSlot::OnBindControls)   // 0x6296A0
+END_MSGMAP()
 
 namespace
 {
@@ -69,7 +71,7 @@ int CNIFWorldMapGuideSubSlot::GetClassMetadataValue()
 // slot 3 (0x629620)
 void* CNIFWorldMapGuideSubSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFWorldMapGuideSubSlotMessageMap_D99F44;
+    return &g_CNIFWorldMapGuideSubSlotMessageMap;
 }
 
 // slot 10 (0x629690)
@@ -120,4 +122,10 @@ void CNIFWorldMapGuideSubSlot::InitializeContents(LWString strText, DWORD dwColo
     m_pLamp->SetVisible(0);
     m_pLamp->SetPrimaryTextureName(LString(kLamp), 0, 0);
     m_bSelected = 0;
+}
+
+// 0x6296A0
+int CNIFWorldMapGuideSubSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

@@ -11,8 +11,10 @@ SGWndRuntimeClass g_CNIFGuildNotifySlotRuntimeClass("CNIFGuildNotifySlot", CNIFG
                                                     CNIFGuildNotifySlot::DestroyObject, &g_CNIFSlotRuntimeClass,
                                                     sizeof(CNIFGuildNotifySlot), 0);
 
-// 0xD92360: the CNIFGuildNotifySlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildNotifySlotMessageMap_D92360;
+// 0xD92360: the CNIFGuildNotifySlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildNotifySlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildNotifySlot::OnBindControls)   // 0x5B3E40
+END_MSGMAP()
 
 namespace
 {
@@ -66,7 +68,7 @@ int CNIFGuildNotifySlot::GetClassMetadataValue()
 // slot 3 (0x5B3DD0)
 void* CNIFGuildNotifySlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildNotifySlotMessageMap_D92360;
+    return &g_CNIFGuildNotifySlotMessageMap;
 }
 
 void CNIFGuildNotifySlot::ShowStatePicture()
@@ -98,4 +100,10 @@ void CNIFGuildNotifySlot::SetChecked(BYTE bChecked)
 {
     m_bChecked = bChecked;
     ShowStatePicture();
+}
+
+// 0x5B3E40
+int CNIFGuildNotifySlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

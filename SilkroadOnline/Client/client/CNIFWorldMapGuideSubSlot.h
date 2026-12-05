@@ -28,6 +28,10 @@ public:
     virtual ~CNIFWorldMapGuideSubSlot();
     // slot 3 (0x629620): the message map 0xD99F44.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x6296A0: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // slot 10 (0x629690): no layout of its own. AL=1.
     virtual char OnCreate(int nParam);
     // slot 30 (0x629870): a click selects the entry. 1.

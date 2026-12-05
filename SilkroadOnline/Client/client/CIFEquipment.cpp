@@ -36,8 +36,15 @@ SGWndRuntimeClass g_CIFEquipmentRuntimeClass("CIFEquipment", CIFEquipment::Creat
                                              CIFEquipment::DestroyObject, &g_CIFWndRuntimeClass,
                                              sizeof(CIFEquipment), 0);
 
-// 0xDA6E88: the CIFEquipment message map, walked by the unported dispatcher.
-extern BYTE g_CIFEquipmentMessageMap_DA6E88;
+// 0xDA6E88: the CIFEquipment message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFEquipment, CIFWnd)
+    MSGMAP_ENTRY(0x809, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFEquipment::OnMessage809)   // 0x6ABA10
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFEquipment::OnRotateLeft)                 // 0x6AB920
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFEquipment::OnRotateRight)                // 0x6AB960
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFEquipment::OnRotateReset)                // 0x6AB9A0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFEquipment::ToggleAvatarView)             // 0x6ABF60
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFEquipment::ToggleAvatarView)             // 0x6ABF60
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -197,7 +204,7 @@ int CIFEquipment::GetClassMetadataValue()
 // slot 3 (0x6AB4B0)
 void* CIFEquipment::GetSharedDispatchMetadata()
 {
-    return &g_CIFEquipmentMessageMap_DA6E88;
+    return &g_CIFEquipmentMessageMap;
 }
 
 // slot 49 (0x6AB820)
@@ -1025,4 +1032,10 @@ void CIFEquipment::UpdateCharacterPreview()
 void CIFEquipment::UpdatePreviewModel()
 {
     m_preview.m_pAnim->Update(1, 1, 0.0f);
+}
+
+// 0x6ABA10
+int CIFEquipment::OnMessage809(int /*wParam*/, int /*lParam*/)
+{
+    return 1;
 }

@@ -30,8 +30,21 @@ SGWndRuntimeClass g_CIFMentorMatchRuntimeClass("CIFMentorMatch", CIFMentorMatch:
                                                CIFMentorMatch::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                sizeof(CIFMentorMatch), 0);
 
-// 0xDB8450: the CIFMentorMatch message map, walked by the unported dispatcher.
-extern BYTE g_CIFMentorMatchMessageMap_DB8450;
+// 0xDB8450: the CIFMentorMatch message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFMentorMatch, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CIFMentorMatch::OnRefreshButton)                     // 0x769F70
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CIFMentorMatch::OnSearchButton)                      // 0x771990
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFMentorMatch::OnJoinButton)                        // 0x770690
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFMentorMatch::OnWhisperButton)                     // 0x76F6D0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFMentorMatch::OnRegisterButton)                    // 0x7693D0
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CIFMentorMatch::OnEditButton)                        // 0x769470
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFMentorMatch::OnDeleteButton)                      // 0x769510
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFMentorMatch::OnSortColumn)                        // 0x7727C0
+    MSGMAP_ENTRY(0x1, 0x0, 70, 70, MSGSIG_V, CIFMentorMatch::OnSelectRow)                         // 0x770E40
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFMentorMatch::OnMessageBoxResult)   // 0x76FCC0
+    MSGMAP_ENTRY(0x2, 0x1, 26, 26, MSGSIG_V_MESSAGE_HWND, CIFMentorMatch::OnScroll)               // 0x770F90
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CIFMentorMatch::OnPageControlClicked)                // 0x7699A0
+END_MSGMAP()
 
 // 0x00EEBF20
 BYTE CIFMentorMatch::s_byPullDeleteKind = 0;
@@ -194,7 +207,7 @@ int CIFMentorMatch::GetClassMetadataValue()
 // slot 3 (0x769360)
 void* CIFMentorMatch::GetSharedDispatchMetadata()
 {
-    return &g_CIFMentorMatchMessageMap_DB8450;
+    return &g_CIFMentorMatchMessageMap;
 }
 
 // slot 4 (0x769370)
@@ -716,4 +729,9 @@ int CIFMentorMatch::OnMessageBoxResult(CIFMessageBox* pBox, int nResult)
         m_pRegisterBox = NULL;
     }
     return 1;
+}
+
+// 0x7699A0
+void CIFMentorMatch::OnPageControlClicked()
+{
 }

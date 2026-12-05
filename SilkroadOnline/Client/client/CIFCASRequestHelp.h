@@ -75,6 +75,8 @@ public:
     void ShowRequestConfirmation();
 
     // --- message-map handlers ---
+    // 0x7F0460: command 0x8077 (a message box answered): consumed (1).
+    int OnMessageBoxResult(int wParam, int lParam);
     // 0x7F0E00: Tab moves the focus name -> e-mail -> text -> name; Enter submits. 1 when handled.
     int  OnKeyDown(int nKey, int nParam2, int nParam3);
     // 0x7F0A60: read the input, report the first error as a system message, else confirm.

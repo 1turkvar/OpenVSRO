@@ -13,8 +13,11 @@ SGWndRuntimeClass g_CIFItemMallStorageRoomRuntimeClass("CIFItemMallStorageRoom",
                                                        &g_CIFWndRuntimeClass,
                                                        sizeof(CIFItemMallStorageRoom), 0);
 
-// 0xDCB37C: the CIFItemMallStorageRoom message map, walked by the unported dispatcher.
-extern BYTE g_CIFItemMallStorageRoomMessageMap_DCB37C;
+// 0xDCB37C: the CIFItemMallStorageRoom message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFItemMallStorageRoom, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFItemMallStorageRoom::OnPreviousPageClicked)   // 0x7D31F0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFItemMallStorageRoom::OnNextPageClicked)       // 0x7D3200
+END_MSGMAP()
 
 namespace
 {
@@ -86,7 +89,7 @@ int CIFItemMallStorageRoom::GetClassMetadataValue()
 // slot 3 (0x7D3000)
 void* CIFItemMallStorageRoom::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallStorageRoomMessageMap_DCB37C;
+    return &g_CIFItemMallStorageRoomMessageMap;
 }
 
 // slot 10 (0x7D3210): CIFWnd's OnCreate is not called.
@@ -135,4 +138,16 @@ void CIFItemMallStorageRoom::NextPage()
     if ( m_nPage > m_nMaxPage )
         m_nPage = m_nMaxPage;
     SetPageLabel((BYTE)(m_nPage + 1));
+}
+
+// 0x7D31F0
+void CIFItemMallStorageRoom::OnPreviousPageClicked()
+{
+    PreviousPage();
+}
+
+// 0x7D3200
+void CIFItemMallStorageRoom::OnNextPageClicked()
+{
+    NextPage();
 }

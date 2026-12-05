@@ -381,6 +381,7 @@ public:
     void  ToggleQuestPanel();                                               // 0x79ACE0 (75)
     void  ToggleWindow77();                                                 // 0x79B0B0 (77)
     void  ShowPanel77();                                                    // 0x79AF70 (77)
+    void  ToggleMainPopupWnd();                                             // 0x79AFD0 (25)
     // The section windows: bOpen creates the section's controls (once) and shows the window; else the
     // window is hidden and its controls destroyed.
     void  ToggleGameGuideWnd(BYTE bOpen);                                   // 0x79B140 (32)
@@ -415,6 +416,7 @@ public:
     void  ToggleCompositeItemWnd(BYTE bOpen, int nArg);                     // 0x79D390 (36)
     void  ToggleGrantMagicAttributeWnd(BYTE bOpen);                         // 0x79D4A0 (156)
     void  ToggleWindow74();                                                 // 0x79D5B0 (panel 74)
+    void  ToggleSystemMenu();                                               // 0x79DB50 (98)
     void  ToggleExtQuickSlotWnd(BYTE bOpen);                                // 0x79C600 (133)
     // 0x799330: the fortress war application window is shown (m_by7B7).
     void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }

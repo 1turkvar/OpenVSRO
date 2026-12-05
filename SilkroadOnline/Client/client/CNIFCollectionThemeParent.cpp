@@ -11,8 +11,10 @@ SGWndRuntimeClass g_CNIFCollectionThemeParentRuntimeClass("CNIFCollectionThemePa
                                      CNIFCollectionThemeParent::DestroyObject, &g_CNIFWndRuntimeClass,
                                      sizeof(CNIFCollectionThemeParent), 0);
 
-// 0xD8DE88: the CNIFCollectionThemeParent message map, walked by the unported dispatcher.
-extern BYTE g_CNIFCollectionThemeParentMessageMap_D8DE88;
+// 0xD8DE88: the CNIFCollectionThemeParent message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFCollectionThemeParent, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCollectionThemeParent::OnBindControls)   // 0x5895B0
+END_MSGMAP()
 
 // 0x589560
 CNIFCollectionThemeParent::CNIFCollectionThemeParent()   // : CNIFWnd() (0x46C3D0)
@@ -59,7 +61,7 @@ int CNIFCollectionThemeParent::GetClassMetadataValue()
 // slot 3 (0x589550)
 void* CNIFCollectionThemeParent::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCollectionThemeParentMessageMap_D8DE88;
+    return &g_CNIFCollectionThemeParentMessageMap;
 }
 
 // slot 36 (0x58DCF0): only the low word of nDelta is tested.
@@ -73,4 +75,10 @@ int CNIFCollectionThemeParent::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/
         pCollectionWnd->m_pThemeScroll->ScrollForward(0);
     static_cast<CNIFCollectionWnd*>(GetParent())->OnThemeScrollChanged(0, 0);
     return 1;
+}
+
+// 0x5895B0
+int CNIFCollectionThemeParent::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

@@ -87,6 +87,8 @@ public:
     void DeleteRuleEntries();
 
     // --- message-map handlers ---
+    // 0x583870: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5838A0 (also CloseWindow): close the guild window that opened the selection and this one.
     void CloseArenaWindows();
     // 0x584030: with a rule selected, ask "join <arena> with <rule>?" (simple message box "type" 100).

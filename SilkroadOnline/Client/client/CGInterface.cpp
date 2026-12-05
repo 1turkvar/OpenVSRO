@@ -2087,6 +2087,13 @@ void CGInterface::ShowPanel77()
     g_GlobalDataManager.RequestWindowGuide(PANEL_77);
 }
 
+// 0x79AFD0: show the main popup (control 25) when it is hidden, else hide it.
+void CGInterface::ToggleMainPopupWnd()
+{
+    m_pMainPopupWnd->SetVisible(m_pMainPopupWnd->IsVisible() ? 0 : 1);
+    OnWndToggled(m_pMainPopupWnd);
+}
+
 // --- the section windows ---
 
 namespace
@@ -2864,6 +2871,13 @@ void CGInterface::ToggleGrantMagicAttributeWnd(BYTE bOpen)
     m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true)->SetVisible(0);   // BUG(CL-1914)
     PlayCloseSound();
     DestroySection(this, "GrantMagicAttribute");
+}
+
+// 0x79DB50: toggle the system menu (98).
+void CGInterface::ToggleSystemMenu()
+{
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->ToggleVisible();
+    OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
 }
 
 // 0x79D5B0: hide the main popup when it shows panel 74, else show it on panel 74.

@@ -104,6 +104,8 @@ public:
     static void DestroyObject(CIFEquipment* pObject);
 
     // --- message-map handlers ---
+    // 0x6ABA10: command 0x809: consumed (1).
+    int OnMessage809(int wParam, int lParam);
     // 0x6AB920 / 0x6AB960 (controls 10 / 11, held): the preview turns by 0.0015 rad per millisecond.
     void OnRotateLeft();
     void OnRotateRight();

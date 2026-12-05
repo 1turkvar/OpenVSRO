@@ -24,6 +24,10 @@ public:
     virtual ~CNIFCollectionItemParent();
     // slot 3 (0x5895C0): the message map 0xD8DE90.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x589620: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // slot 36 (0x58D430): the wheel moves the collection window's scroll bar one step (up: back, down:
     // forward), then the window refreshes the rows (OnItemScrollChanged (0x58D410)); handled.
     virtual int OnMouseWheel(int nKeys, int nDelta, int x, int y);

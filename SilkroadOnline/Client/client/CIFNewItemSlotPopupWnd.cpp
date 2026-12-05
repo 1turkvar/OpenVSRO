@@ -14,7 +14,12 @@ SGWndRuntimeClass g_CIFNewItemSlotPopupWndRuntimeClass("CIFNewItemSlotPopupWnd",
                                                        sizeof(CIFNewItemSlotPopupWnd), 0);
 
 // 0xDCD1CC: the CIFNewItemSlotPopupWnd message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemSlotPopupWndMessageMap_DCD1CC;
+BEGIN_MSGMAP(CIFNewItemSlotPopupWnd, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFNewItemSlotPopupWnd::OnPreviewClicked)   // 0x7E65E0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFNewItemSlotPopupWnd::OnBuyClicked)       // 0x7E65F0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFNewItemSlotPopupWnd::OnInfoClicked)      // 0x7E6600
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFNewItemSlotPopupWnd::OnBasketClicked)    // 0x7E6610
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +78,7 @@ int CIFNewItemSlotPopupWnd::GetClassMetadataValue()
 // slot 3 (0x7E6550)
 void* CIFNewItemSlotPopupWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemSlotPopupWndMessageMap_DCD1CC;
+    return &g_CIFNewItemSlotPopupWndMessageMap;
 }
 
 // slot 10 (0x7E66E0)
@@ -127,4 +132,22 @@ void CIFNewItemSlotPopupWnd::OnBasketClicked()
         m_pSourceSlot->ShowRemoveFromBasketDialog();
     else
         m_pSourceSlot->ShowAddToBasketDialog();
+}
+
+// 0x7E65E0
+void CIFNewItemSlotPopupWnd::OnPreviewClicked()
+{
+    m_pSourceSlot->PreviewItem();
+}
+
+// 0x7E65F0
+void CIFNewItemSlotPopupWnd::OnBuyClicked()
+{
+    m_pSourceSlot->ShowBuyDialog();
+}
+
+// 0x7E6600
+void CIFNewItemSlotPopupWnd::OnInfoClicked()
+{
+    m_pSourceSlot->ShowPackageInformation();
 }

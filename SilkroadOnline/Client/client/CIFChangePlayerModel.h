@@ -114,6 +114,10 @@ public:
     void LoadPlayerModels();
 
     // --- message-map handlers ---
+    // 0x7EDDE0: command 0x809: consumed (1).
+    int OnMessage809(int wParam, int lParam);
+    // 0x7EDD30: control 18: close the window (slot 43).
+    void OnCloseClicked();
     // 0x7EDCF0: use the item with the chosen model and appearance; close on success.
     void OnApplyClicked();
     // 0x7EDD40 / 0x7EDDA0: turn the preview by the frame time (0.0015 rad per ms).

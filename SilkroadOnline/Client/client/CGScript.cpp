@@ -125,7 +125,10 @@ int CGScript::s_bEchoErrorsToChat = 0;                                  // 0x00E
 CIFTextBox* g_pScriptLogTextBox = NULL;
 
 // The message map of CGScript (0xD82F84).
-extern BYTE g_CGScriptMessageMap_D82F84;
+BEGIN_MSGMAP(CGScript, CObjChild)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CGScript::OnKeyUp)      // 0x503E40
+    MSGMAP_ENTRY(0x80A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CGScript::RepositionWindows)   // 0x51A900
+END_MSGMAP()
 
 // --- unported callees ---
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
@@ -248,7 +251,7 @@ int CGScript::GetClassMetadataValue()
 // slot 3 (0x503CC0)
 void* CGScript::GetSharedDispatchMetadata()
 {
-    return &g_CGScriptMessageMap_D82F84;
+    return &g_CGScriptMessageMap;
 }
 
 // slot 5 (0x506DB0)
@@ -4875,4 +4878,10 @@ void CGScript::DestroyAllScripts()
     for ( LSet<CGScript*>::Type::iterator it = s_setInstances.begin(); it != s_setInstances.end(); ++it )
         CGWnd::ScheduleWindowDelete(*it);
     s_setInstances.clear();
+}
+
+// 0x503E40
+int CGScript::OnKeyUp(int /*nChar*/, int /*nRepeat*/, int /*nFlags*/)
+{
+    return 1;
 }

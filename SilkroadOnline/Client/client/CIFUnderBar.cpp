@@ -29,8 +29,15 @@
 SGWndRuntimeClass g_CIFUnderBarRuntimeClass("CIFUnderBar", CIFUnderBar::CreateObject, CIFUnderBar::DestroyObject,
                                             &g_CIFWndRuntimeClass, sizeof(CIFUnderBar), 0);
 
-// 0xDA4D3C: the CIFUnderBar message map, walked by the unported dispatcher.
-extern BYTE g_CIFUnderBarMessageMap_DA4D3C;
+// 0xDA4D3C: the CIFUnderBar message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFUnderBar, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFUnderBar::OnMainMenuClicked)     // 0x68C4A0
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFUnderBar::OnGuildClicked)        // 0x68C4B0
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFUnderBar::OnSystemMenuClicked)   // 0x68C4C0
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CIFUnderBar::OnItemMallClicked)     // 0x68D580
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFUnderBar::PrevQuickSlotPage)   // 0x68CAF0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFUnderBar::NextQuickSlotPage)   // 0x68CB00
+END_MSGMAP()
 
 // --- unported callees ---
 // CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
@@ -110,7 +117,7 @@ int CIFUnderBar::GetClassMetadataValue()
 // slot 3 (0x68C410)
 void* CIFUnderBar::GetSharedDispatchMetadata()
 {
-    return &g_CIFUnderBarMessageMap_DA4D3C;
+    return &g_CIFUnderBarMessageMap;
 }
 
 // slot 10 (0x68D540): AL is the deletion request's return value.
@@ -718,4 +725,22 @@ char CIFUnderBar::DefaultReject(CGWnd* pSource, int nTarget, int /*nDepth*/)
     }
     }
     return 1;
+}
+
+// 0x68C4A0
+void CIFUnderBar::OnMainMenuClicked()
+{
+    g_pCGInterface->ToggleMainPopupWnd();
+}
+
+// 0x68C4B0
+void CIFUnderBar::OnGuildClicked()
+{
+    g_pCGInterface->ToggleGuildWindow();
+}
+
+// 0x68C4C0
+void CIFUnderBar::OnSystemMenuClicked()
+{
+    g_pCGInterface->ToggleSystemMenu();
 }

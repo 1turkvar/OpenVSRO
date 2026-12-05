@@ -13,8 +13,12 @@
 SGWndRuntimeClass g_CIFCASChatViewRuntimeClass("CIFCASChatView", CIFCASChatView::CreateObject, CIFCASChatView::DestroyObject,
                                    &g_CIFFrameRuntimeClass, sizeof(CIFCASChatView), 0);
 
-// 0xDCDC64: the CIFCASChatView message map, walked by the unported dispatcher.
-extern BYTE g_CIFCASChatViewMessageMap_DCDC64;
+// 0xDCDC64: the CIFCASChatView message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFCASChatView, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFCASChatView::OnChar)         // 0x7EF9A0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCASChatView::OnMessageBoxResult)   // 0x7EF960
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFCASChatView::OnButton31Clicked)                   // 0x7EF990
+END_MSGMAP()
 
 namespace
 {
@@ -86,7 +90,7 @@ int CIFCASChatView::GetClassMetadataValue()
 // slot 3 (0x7EF950)
 void* CIFCASChatView::GetSharedDispatchMetadata()
 {
-    return &g_CIFCASChatViewMessageMap_DCDC64;
+    return &g_CIFCASChatViewMessageMap;
 }
 
 // slot 10 (0x7F0140)
@@ -118,4 +122,21 @@ char CIFCASChatView::OnCreate(int nParam)
     m_pScrollBar->SetRange(0, 0, 1);
     m_pTextBox->SetScrollBar(m_pScrollBar);
     return 1;
+}
+
+// 0x7EF9A0
+int CIFCASChatView::OnChar(int /*nChar*/, int /*nRepeat*/, int /*nFlags*/)
+{
+    return 1;
+}
+
+// 0x7EF960
+int CIFCASChatView::OnMessageBoxResult(int /*wParam*/, int /*lParam*/)
+{
+    return 1;
+}
+
+// 0x7EF990
+void CIFCASChatView::OnButton31Clicked()
+{
 }

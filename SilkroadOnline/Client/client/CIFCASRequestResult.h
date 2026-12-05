@@ -93,6 +93,8 @@ public:
     void SortRequests(BYTE bySortKey);
 
     // --- message-map handlers ---
+    // 0x7F0EE0: command 0x8077 (a message box answered): consumed (1).
+    int OnMessageBoxResult(int wParam, int lParam);
     // 0x7F3CD0: open the answer window (layout section "UserAnswer") with the selected request.
     void ShowUserAnswer();
     // 0x7F2F60: ShowDeleteConfirmation when a request is selected.

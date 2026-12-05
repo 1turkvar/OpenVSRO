@@ -32,6 +32,10 @@ public:
     virtual ~CNIFWorldMapGuideMainSlot();
     // slot 3 (0x6295E0): the message map 0xD99F3C.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x629600: command 0x8065 (the layout is loaded): nothing to bind. 0.
+    int OnBindControls(const int* pInfo, const void* pArgument);
     // slot 10 (0x6295F0): no layout of its own. AL=1.
     virtual char OnCreate(int nParam);
     // slot 17 (0x629800): a left button press captures the mouse; its release over the captured slot

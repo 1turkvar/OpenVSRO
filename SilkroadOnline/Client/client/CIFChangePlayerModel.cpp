@@ -33,7 +33,19 @@ SGWndRuntimeClass g_CIFChangePlayerModelRuntimeClass("CIFChangePlayerModel", CIF
                                                      sizeof(CIFChangePlayerModel), 0);
 
 // 0xDCD86C: the CIFChangePlayerModel message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFChangePlayerModelMessageMap_DCD86C;
+BEGIN_MSGMAP(CIFChangePlayerModel, CIFWnd)
+    MSGMAP_ENTRY(0x809, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFChangePlayerModel::OnMessage809)             // 0x7EDDE0
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFChangePlayerModel::OnApplyClicked)                         // 0x7EDCF0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFChangePlayerModel::OnCloseClicked)                         // 0x7EDD30
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFChangePlayerModel::OnSelectType1)                          // 0x7EDEF0
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CIFChangePlayerModel::OnSelectType0)                          // 0x7EDF10
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFChangePlayerModel::RotatePreviewLeft)                      // 0x7EDD40
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CIFChangePlayerModel::ResetPreviewRotation)                   // 0x7EDD80
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CIFChangePlayerModel::RotatePreviewRight)                     // 0x7EDDA0
+    MSGMAP_ENTRY(0x2, 0x806B, 33, 33, MSGSIG_V_MESSAGE_HWND, CIFChangePlayerModel::OnPlayerModelChanged)   // 0x7EE620
+    MSGMAP_ENTRY(0x2, 0x806B, 34, 34, MSGSIG_V_MESSAGE_HWND, CIFChangePlayerModel::OnBodyScaleChanged)     // 0x7EE3F0
+    MSGMAP_ENTRY(0x2, 0x806B, 35, 35, MSGSIG_V_MESSAGE_HWND, CIFChangePlayerModel::OnHeightChanged)        // 0x7EE410
+END_MSGMAP()
 
 namespace
 {
@@ -133,7 +145,7 @@ int CIFChangePlayerModel::GetClassMetadataValue()
 // slot 3 (0x7EDBA0)
 void* CIFChangePlayerModel::GetSharedDispatchMetadata()
 {
-    return &g_CIFChangePlayerModelMessageMap_DCD86C;
+    return &g_CIFChangePlayerModelMessageMap;
 }
 
 // slot 10 (0x7EECA0)
@@ -515,4 +527,16 @@ void CIFChangePlayerModel::OnHeightChanged(const int* pInfo, int /*nArgument*/)
 {
     SetHeightLevel((BYTE)pInfo[POS_INFO_VALUE]);
     UpdateApplyButton();
+}
+
+// 0x7EDDE0
+int CIFChangePlayerModel::OnMessage809(int /*wParam*/, int /*lParam*/)
+{
+    return 1;
+}
+
+// 0x7EDD30
+void CIFChangePlayerModel::OnCloseClicked()
+{
+    CloseWindow();
 }

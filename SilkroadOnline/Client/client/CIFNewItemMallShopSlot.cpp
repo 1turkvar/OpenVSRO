@@ -876,3 +876,12 @@ void CIFNewItemMallShopSlot::BuildShopCategories()
     m_pTabBarHost->LayoutSlots();
     m_pScrollView->RefreshLayout();
 }
+
+// 0x7E3660
+void CIFNewItemMallShopSlot::ResetView()
+{
+    ClearVisibleItems();
+    ResetSelection();
+    m_pScrollView->SelectColumnPage(1, m_nHotColumnId);
+    m_pScrollView->RefreshLayout();
+}

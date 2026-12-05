@@ -75,6 +75,12 @@ public:
     static void DestroyObject(CIFUnderBar* pObject);
 
     // --- message-map handlers ---
+    // 0x68C4A0: button 4: toggle the main popup.
+    void OnMainMenuClicked();
+    // 0x68C4B0: button 5: toggle the guild window.
+    void OnGuildClicked();
+    // 0x68C4C0: button 6: toggle the system menu.
+    void OnSystemMenuClicked();
     // 0x68D580: the item mall asks first (message box 30) unless its window is open.
     void OnItemMallClicked();
     // 0x68CAF0 / 0x68CB00: the previous / next quick-bar page.

@@ -59,6 +59,10 @@ public:
     virtual ~CIFNewItemMallShopItemSlot();
     // slot 3 (0x7DD9D0): the message map 0xDCC870.
     virtual void* GetSharedDispatchMetadata();
+
+    // --- message-map handlers ---
+    // 0x7DDFD0: the name control (801), command 0x806D: an empty handler.
+    void OnNameMessage(const int* pInfo, const void* pArgument);
     // slot 10 (0x7DE3B0): the layout, the controls, the icon slot set up (item mall window kind 167).
     // AL=1.
     virtual char OnCreate(int nParam);

@@ -63,6 +63,12 @@ public:
     void RebuildFriendList();
 
     // --- message-map handlers ---
+    // 0x5A6350: the whisper button (39): the chat input whispers to the selected friend and takes the focus.
+    void OnWhisperClicked();
+    // 0x5A99F0: the name sort button (62): SortFriends(1).
+    void OnSortByNameClicked();
+    // 0x5A8DC0: the scroll bar (338) moved: refill the rows, keep the selection.
+    void OnScrollChanged(const int* pInfo, const void* pArgument);
     // 0x5A9A00: bind the count label (18) and the scroll bar (338), rebuild the list; 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5A7570: open the "add friend" box, preset with the selected player's name (or the rider's).

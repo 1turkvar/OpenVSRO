@@ -93,6 +93,8 @@ public:
     static void DestroyObject(CIFNewItemMall* pObject);
 
     // --- message-map handlers ---
+    // 0x7D6EA0: the category host (104): the shop slot goes back to its start view.
+    void OnCategoryHostClicked();
     // 0x7D7650 (the keys): Enter in the search edit searches; Escape leaves the edit, else closes the
     // window. 1 when handled.
     int  OnSearchKey(int nKey, int nParam2, int nParam3);

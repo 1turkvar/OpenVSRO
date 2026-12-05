@@ -63,6 +63,8 @@ public:
     static void DestroyObject(CIFSystemWnd* pObject);
 
     // --- message-map handlers ---
+    // 0x6F51E0: control 12: an empty handler.
+    void OnUnusedClicked();
     // 0x6F5160 (WM_CHAR): ESC hides the menu; any other key is passed on (CGWndBase::s_nInputSkipOnce).
     int  OnChar(int nChar, int nRepeat, int nFlags);
     // 0x6F5190 (control 10): the option window toggled.

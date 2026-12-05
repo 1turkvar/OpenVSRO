@@ -98,6 +98,8 @@ public:
     static void DestroyObject(CIFMentorMatch* pObject);
 
     // --- message-map handlers ---
+    // 0x7699A0: the page control (25): an empty handler.
+    void OnPageControlClicked();
     // 0x769F70 (control 56): the current page is requested again; the button rests for 2 seconds.
     void OnRefreshButton();
     // 0x771990 (control 55): the list is filtered by the search controls.

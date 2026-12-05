@@ -17,7 +17,10 @@ SGWndRuntimeClass g_CNIFWorldMapGuideMainSlotRuntimeClass("CNIFWorldMapGuideMain
                                                           sizeof(CNIFWorldMapGuideMainSlot), 0);
 
 // 0xD99F3C: the CNIFWorldMapGuideMainSlot message map (no handler of its own).
-extern BYTE g_CNIFWorldMapGuideMainSlotMessageMap_D99F3C;
+BEGIN_MSGMAP(CNIFWorldMapGuideMainSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWorldMapGuideMainSlot::OnBindControls)   // 0x629600
+    MSGMAP_ENTRY(0x1, 0x0, 92, 92, MSGSIG_V, CNIFWorldMapGuideMainSlot::NotifyClicked)                   // 0x6297C0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -79,7 +82,7 @@ int CNIFWorldMapGuideMainSlot::GetClassMetadataValue()
 // slot 3 (0x6295E0)
 void* CNIFWorldMapGuideMainSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFWorldMapGuideMainSlotMessageMap_D99F3C;
+    return &g_CNIFWorldMapGuideMainSlotMessageMap;
 }
 
 // slot 10 (0x6295F0)
@@ -148,4 +151,10 @@ void CNIFWorldMapGuideMainSlot::AddSubSlot(CNIFWorldMapGuideSubSlot* pSubSlot)
 {
     if ( pSubSlot )
         m_listSubSlots.push_back(pSubSlot);
+}
+
+// 0x629600
+int CNIFWorldMapGuideMainSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    return 0;
 }

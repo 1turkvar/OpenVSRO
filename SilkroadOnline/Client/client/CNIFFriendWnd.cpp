@@ -1,4 +1,5 @@
 #include "CNIFFriendWnd.h"
+#include "CIFChatViewer.h"
 #include "CNIFFriendSlot.h"
 #include "CNIFStatic.h"
 #include "CNIFScrollBar.h"
@@ -23,8 +24,17 @@ SGWndRuntimeClass g_CNIFFriendWndRuntimeClass("CNIFFriendWnd", CNIFFriendWnd::Cr
                                               CNIFFriendWnd::DestroyObject, &g_CNIFFrameRuntimeClass,
                                               sizeof(CNIFFriendWnd), 0);
 
-// 0xD9174C: the CNIFFriendWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFFriendWndMessageMap_D9174C;
+// 0xD9174C: the CNIFFriendWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFFriendWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFriendWnd::OnBindControls)         // 0x5A9A00
+    MSGMAP_ENTRY(0x1, 0x0, 39, 39, MSGSIG_V, CNIFFriendWnd::OnWhisperClicked)                      // 0x5A6350
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFFriendWnd::OnAddFriendClicked)                    // 0x5A7570
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFFriendWnd::OnDeleteFriendClicked)                 // 0x5A76C0
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CNIFFriendWnd::OnSortByNameClicked)                   // 0x5A99F0
+    MSGMAP_ENTRY(0x2, 0x1, 338, 338, MSGSIG_V_MESSAGE_HWND, CNIFFriendWnd::OnScrollChanged)        // 0x5A8DC0
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFriendWnd::OnAddFriendBoxResult)   // 0x5A7840
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFriendWnd::OnSimpleMsgBoxResult)   // 0x5A87C0
+END_MSGMAP()
 
 // 0x00EF1BC0: the CICUser runtime-class record.
 extern SGWndRuntimeClass g_CICUserRuntimeClass;
@@ -90,7 +100,7 @@ int CNIFFriendWnd::GetClassMetadataValue()
 // slot 3 (0x5A62F0)
 void* CNIFFriendWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFFriendWndMessageMap_D9174C;
+    return &g_CNIFFriendWndMessageMap;
 }
 
 // slot 23 (0x5A9A40): the base call is CNIFWnd::SetVisible (0x46D760).
@@ -322,4 +332,32 @@ void CNIFFriendWnd::RebuildFriendList()
     const int nOverflow = (int)m_vecFriendIds.size() - (int)m_vecSlots.size();
     m_pScrollBar->SetRange(0, nOverflow > 0 ? nOverflow : 0, 1);
     m_pCount->SetTextFormatted(L": %d / %d", (int)m_vecFriendIds.size(), (int)MAX_FRIENDS);
+}
+
+// 0x5A6350
+void CNIFFriendWnd::OnWhisperClicked()
+{
+    if ( !m_dwSelectedFriendId )
+        return;
+    SFriend* pFriend = g_charDependentData.FindFriend(m_dwSelectedFriendId);
+    if ( !pFriend )
+        return;
+    // inline 0x777D10: the chat viewer takes the whisper target.
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->SetWhisperPrefix(&pFriend->strName);
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->FocusInput();
+}
+
+// 0x5A99F0
+void CNIFFriendWnd::OnSortByNameClicked()
+{
+    SortFriends(1);
+}
+
+// 0x5A8DC0
+void CNIFFriendWnd::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    if ( !m_pScrollBar )
+        return;
+    RefreshVisibleFriends();
+    SelectFriend(m_dwSelectedFriendId);
 }

@@ -44,6 +44,10 @@ public:
     virtual int GetClassMetadataValue();               // slot 1  (0x5290C0)
     virtual ~CGScript();                               // slot 2  (0x528D10; deleting 0x529560)
     virtual void* GetSharedDispatchMetadata();         // slot 3  (0x503CC0)
+
+    // --- message-map handlers ---
+    // 0x503E40: WM_KEYUP: consumed (1).
+    int OnKeyUp(int nChar, int nRepeat, int nFlags);
     // slot 5 (0x506DB0): timer 1 ends the camera timers 1 and 2 and the shake; timer 2 advances the
     // running shake.
     virtual void OnTimer(DWORD dwTimerId);

@@ -47,6 +47,8 @@ public:
     static void DestroyObject(CIFOption_Quit* pObject);
 
     // --- message-map handlers ---
+    // 0x6F2AD0: the disabled button (11): an empty handler.
+    void OnDisabledButtonClicked();
     // 0x6F2A90: Esc hides the window. 1 for Esc, else 0.
     int  OnKeyUp(int nKey, int nParam2, int nParam3);
     // 0x6F2AB0: the next process is CPSQuit.

@@ -45,6 +45,8 @@ public:
     static void DestroyObject(CNIFStallNetworkMsgBox* pObject);
 
     // --- message-map handlers ---
+    // 0x6BC800: control 7: close the window (slot 43).
+    void OnCloseClicked();
     // 0x6BC7A0: bind the icon and the three texts. 1.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x6C7D60 (inlined into the map entry): OK: the parent window sends the purchase.

@@ -62,6 +62,12 @@ public:
     static void DestroyObject(CIFSetPartyMode* pObject);
 
     // --- message-map handlers ---
+    // 0x6DB820: the exp mode (13): an empty handler.
+    void OnExpModeClicked();
+    // 0x6DB830: the item mode (14): an empty handler.
+    void OnItemModeClicked();
+    // 0x6DB840: the auto join box (17): an empty handler.
+    void OnAutoJoinClicked();
     // 0x6DB850 (control 20): the party panel gets command 200 (0, 1).
     void OnOkButton();
     // 0x6DB880 (control 21): the party panel gets command 200 (0, 0).

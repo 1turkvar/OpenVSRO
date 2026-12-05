@@ -17,8 +17,14 @@ SGWndRuntimeClass g_CIFSetPartyModeRuntimeClass("CIFSetPartyMode", CIFSetPartyMo
                                                 CIFSetPartyMode::DestroyObject, &g_CIFFrameRuntimeClass,
                                                 sizeof(CIFSetPartyMode), 0);
 
-// 0xDA9964: the CIFSetPartyMode message map, walked by the unported dispatcher.
-extern BYTE g_CIFSetPartyModeMessageMap_DA9964;
+// 0xDA9964: the CIFSetPartyMode message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSetPartyMode, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFSetPartyMode::OnExpModeClicked)    // 0x6DB820
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFSetPartyMode::OnItemModeClicked)   // 0x6DB830
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFSetPartyMode::OnAutoJoinClicked)   // 0x6DB840
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFSetPartyMode::OnOkButton)          // 0x6DB850
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CIFSetPartyMode::OnCancelButton)      // 0x6DB880
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -99,7 +105,7 @@ int CIFSetPartyMode::GetClassMetadataValue()
 // slot 3 (0x6DB690)
 void* CIFSetPartyMode::GetSharedDispatchMetadata()
 {
-    return &g_CIFSetPartyModeMessageMap_DA9964;
+    return &g_CIFSetPartyModeMessageMap;
 }
 
 // slot 10 (0x6DB980)
@@ -198,4 +204,19 @@ int CIFSetPartyMode::GetItemMode()
 BYTE CIFSetPartyMode::IsAutoJoinEnabled()
 {
     return m_pAutoJoin ? m_pAutoJoin->IsChecked() : 0;
+}
+
+// 0x6DB820
+void CIFSetPartyMode::OnExpModeClicked()
+{
+}
+
+// 0x6DB830
+void CIFSetPartyMode::OnItemModeClicked()
+{
+}
+
+// 0x6DB840
+void CIFSetPartyMode::OnAutoJoinClicked()
+{
 }
