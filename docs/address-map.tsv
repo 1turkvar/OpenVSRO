@@ -33878,3 +33878,28 @@ sro_client	0x4ee840	sub_4EE840	EDA_SpawnGObj::Write
 sro_client	0x4eed80	sub_4EED80	EDA_SpawnGObj::Read
 sro_client	0x4ee5b0	sub_4EE5B0	EDA_SpawnGObj::EDA_SpawnGObj
 sro_client	0x4f1e60	sub_4F1E60	EDA_ShowMsg::EDA_ShowMsg
+sro_client	0x6d1e70	sub_6D1E70	CIFStore::CIFStore
+sro_client	0x6d1d50	sub_6D1D50	CIFStore::~CIFStore
+sro_client	0x6d1f80	sub_6D1F80	CIFStore::CreateObject
+sro_client	0x6ce9d0	sub_6CE9D0	CIFStore::DestroyObject
+sro_client	0x6d1e40	sub_6D1E40	CIFStore::GetClassMetadataAddress
+sro_client	0x6d1e60	sub_6D1E60	CIFStore::GetClassMetadataValue
+sro_client	0x6cea00	sub_6CEA00	CIFStore::GetSharedDispatchMetadata
+sro_client	0x6cea10	sub_6CEA10	CIFStore::ReturnMinusOneForArgument
+sro_client	0x6ceab0	sub_6CEAB0	CIFStore::UpdateChildrenAndOrder
+sro_client	0x6cea40	sub_6CEA40	CIFStore::DispatchEnabledPhases
+sro_client	0x6ceaa0	sub_6CEAA0	CIFStore::DispatchInputTree
+sro_client	0x6cea60	sub_6CEA60	CIFStore::OnSellClicked
+sro_client	0x6cf4f0	sub_6CF4F0	CIFStore::SetBuybackItem
+sro_client	0x6cf5a0	sub_6CF5A0	CIFStore::OnCreate
+sro_client	0x6cf9e0	sub_6CF9E0	CIFStore::OnTabClicked
+sro_client	0x6cfc00	sub_6CFC00	CIFStore::OnRepairAllClicked
+sro_client	0x6cfcd0	sub_6CFCD0	CIFStore::OnPageChanged
+sro_client	0x6cfdf0	sub_6CFDF0	CIFStore::ClearStore
+sro_client	0x6cff20	sub_6CFF20	CIFStore::SetVisible
+sro_client	0x6d1400	sub_6D1400	CIFStore::DefaultReject
+sro_client	0x6d18b0	sub_6D18B0	CIFStore::FindItemPrice
+sro_client	0x6d1970	sub_6D1970	CIFStore::RefreshBuybackItems
+sro_client	0x6d1ff0	sub_6D1FF0	CIFStore::SetItem
+sro_client	0x6d1f60	sub_6D1F60	CIFStore::~CIFStore (scalar deleting)
+sro_client	0x6d1e50	sub_6D1E50	CIFStore::~CIFStore (CTextBoard thunk)
