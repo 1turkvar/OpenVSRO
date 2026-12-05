@@ -112,6 +112,8 @@ public:
     unsigned __int64 CalculateTotalPrice() const;
     // 0x63C1C0: the checked radio box of the mentor layout: 1 or 2, 0 for none.
     int   GetSelectedRadio();
+    // 0x63C8A0 (CIFFriend, CNIFFriendWnd): the input edit (+0x8F8) shows strText.
+    void  SetInputText(const LWString& strText);
     // 0x63D1C0: a copy of the typed text.
     LWString GetInputText() const { return m_wstrInputText; }
 
