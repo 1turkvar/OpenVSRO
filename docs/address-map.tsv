@@ -31772,3 +31772,12 @@ sro_client	0x535550	sub_535550	CIEventRuntimeObj::GetClassMetadataValue
 sro_client	0x5356f0	sub_5356F0	CIEventRuntimeObj::Despawn
 sro_client	0x535980	sub_535980	CIEventRuntimeObj::ReadSpawnData
 sro_client	0x535750	sub_535750	CIEventRuntimeObj::UpdateVisualState
+sro_client	0x4f6cc0	sub_4F6CC0	CEScript::CEScript
+sro_client	0x4f6b50	sub_4F6B50	CEScript::~CEScript
+sro_client	0x4f6df0	sub_4F6DF0	CEScript::CreateObject
+sro_client	0x4f51b0	sub_4F51B0	CEScript::DestroyObject
+sro_client	0x4f6c90	sub_4F6C90	CEScript::GetClassMetadataAddress
+sro_client	0x4f6cb0	sub_4F6CB0	CEScript::GetClassMetadataValue
+sro_client	0x4f51d0	sub_4F51D0	CEScript::GetSharedDispatchMetadata
+sro_client	0x4f6840	sub_4F6840	CEScript::OnTimer
+sro_client	0x4f6250	sub_4F6250	CEScript::ClearObjects
