@@ -29767,3 +29767,4 @@ sro_client	0x987050	sub_987050	CCharacterDependentData::IsPartyFull
 sro_client	0x8801e0	sub_8801E0	CNetProcessIn::OnPartyMatchDeleted
 sro_client	0x8841f0	sub_8841F0	CNetProcessIn::OnPartyMatchList
 sro_client	0x882ff0	sub_882FF0	CMemPool<CPartyRegData>::New (g_poolPartyRegData)
+sro_client	0x8847d0	sub_8847D0	CNetProcessIn::OnPartyMatchJoinAnswer

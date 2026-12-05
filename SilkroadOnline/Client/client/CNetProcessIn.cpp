@@ -148,7 +148,7 @@ namespace
         { 0xB06B, &CNetProcessIn::OnPartyMatchDeleted },  // 0x8801E0
         { 0xB06C, &CNetProcessIn::OnPartyMatchList },  // 0x8841F0
         { 0x706D, NULL },  // 0x884660
-        { 0xB06D, NULL },  // 0x8847D0
+        { 0xB06D, &CNetProcessIn::OnPartyMatchJoinAnswer },  // 0x8847D0
         { 0xB081, &CNetProcessIn::OnExchangeStarted },
         { 0x3080, NULL },  // 0x88AA60
         { 0x3085, &CNetProcessIn::OnExchangeRequested },

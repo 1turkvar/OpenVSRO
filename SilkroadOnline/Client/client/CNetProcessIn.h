@@ -258,6 +258,9 @@ public:
     // 0x8841F0 [0xB06C]: result 1 a page of the party-match list (the own registration kept apart), 2 an
     // error.
     void OnPartyMatchList(CMsgStreamBuffer* pMsg);
+    // 0x8847D0 [0xB06D]: the answer to the own join request (1 accepted, 0 refused, 2 no reply; the
+    // auto match asks the next party), or an error; the join progress closes.
+    void OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg);
     // 0x886B10 [0x3864]: the party changed: disbanded, a member joined / left / changed, a new leader.
     void OnPartyUpdate(CMsgStreamBuffer* pMsg);
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war

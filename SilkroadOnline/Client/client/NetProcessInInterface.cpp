@@ -80,6 +80,10 @@
 #include <string.h>                     // memset
 
 // --- unported callees ---
+// The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
+// free in the index): dropped / the next queued registration asked (false: none left).
+extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
+extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // The global CPartyRegData pool (copied from CPartyRegDataMgr.cpp); the list answer makes the pages.
 extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;              // 0xEEEB80
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
@@ -2435,6 +2439,66 @@ void CNetProcessIn::OnPartyMatchList(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// The next queued party of the auto match is asked (UIIT_MSG_PARTYMATCH_AUTO_PROGRESS), or the auto
+// match failed and the party-match buttons are enabled again (shared tail of 0x8847D0).
+static void ContinueAutoMatch()
+{
+    const wchar_t* pszText;
+    if ( CGInterface_ProcessNextAutoMatchId(&g_pCGInterface->m_dw64C) )
+    {
+        pszText = L"UIIT_MSG_PARTYMATCH_AUTO_PROGRESS";
+    }
+    else
+    {
+        if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
+            pPartyMatch->SetButtonsDisabled(0);
+        pszText = L"UIIT_MSG_PARTYMATCH_AUTO_FAILURE";
+    }
+    g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(pszText)->c_str());
+}
+
+// 0x8847D0 [0xB06D]
+void CNetProcessIn::OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        WORD wAnswer = 0;
+        *pMsg >> wAnswer;
+        if ( wAnswer == 1 )
+        {
+            // The master accepted: the auto-match queue is dropped.
+            g_pCGInterface->ShowNotificationIfNonEmpty(
+                g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_JOIN_COMPLETE_MASTER"));
+            if ( g_pCGInterface->m_dw64C )
+                CGInterface_ResetAutoMatchQueue(&g_pCGInterface->m_dw64C);
+        }
+        else if ( wAnswer == 0 )
+        {
+            g_pCGInterface->ShowSystemMessageByType(
+                4, g_TextStringManager.GetText(L"UIIT_MSG_PARTYERR_CREATE_PARTY_REFUSED")->c_str());
+        }
+        else if ( wAnswer == 2 )
+        {
+            g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_JOIN_NOREPLY")->c_str());
+        }
+        // Refused or unanswered: the auto match goes on with the next party.
+        if ( g_pCGInterface->m_dw64C && (wAnswer == 0 || wAnswer == 2) )
+            ContinueAutoMatch();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+        if ( g_pCGInterface->m_dw64C )
+            ContinueAutoMatch();
+    }
+    if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
+        pPartyMatch->ShowJoinProgress(0, LWString(L""), LWString(L""));
 }
 
 // 0x886B10 [0x3864]
