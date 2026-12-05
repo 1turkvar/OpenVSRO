@@ -31776,3 +31776,44 @@ sro_client	0x754d10	sub_754D10	CIFFortressBusiness::CloseWindow
 sro_client	0x755590	sub_755590	CIFFortressBusiness::OnBusinessInfoReceived
 sro_client	0x7551f0	sub_7551F0	CIFFortressBusiness::RefreshBusinessInfo
 sro_client	0x754d30	sub_754D30	CIFFortressBusiness::FormatScheduleTime
+sro_client	0x7a5c20	sub_7A5C20	CIFCOSInfo::CIFCOSInfo
+sro_client	0x7a5af0	sub_7A5AF0	CIFCOSInfo::~CIFCOSInfo
+sro_client	0x7a5d20	sub_7A5D20	CIFCOSInfo::CreateObject
+sro_client	0x7a2e20	sub_7A2E20	CIFCOSInfo::DestroyObject
+sro_client	0x7a5bf0	sub_7A5BF0	CIFCOSInfo::GetClassMetadataAddress
+sro_client	0x7a5c10	sub_7A5C10	CIFCOSInfo::GetClassMetadataValue
+sro_client	0x7a2e40	sub_7A2E40	CIFCOSInfo::GetSharedDispatchMetadata
+sro_client	0x7a48d0	sub_7A48D0	CIFCOSInfo::OnCreate
+sro_client	0x7a55f0	sub_7A55F0	CIFCOSInfo::UpdateChildrenAndOrder
+sro_client	0x7a2e50	sub_7A2E50	CIFCOSInfo::DispatchEnabledPhases
+sro_client	0x7a5610	sub_7A5610	CIFCOSInfo::SetPet
+sro_client	0x7a3520	sub_7A3520	CIFCOSInfo::UpdateDetailVisibility
+sro_client	0x7a3dc0	sub_7A3DC0	CIFCOSInfo::SetPetNameText
+sro_client	0x7a3e60	sub_7A3E60	CIFCOSInfo::RefreshPetInfo
+sro_client	0x7a3f20	sub_7A3F20	CIFCOSInfo::RefreshPetName
+sro_client	0x7a2e60	sub_7A2E60	CIFCOSInfo::UpdateHealth
+sro_client	0x7a2fc0	sub_7A2FC0	CIFCOSInfo::UpdateHunger
+sro_client	0x7a30a0	sub_7A30A0	CIFCOSInfo::UpdateHpAndLevelDisplay
+sro_client	0x7a3200	sub_7A3200	CIFCOSInfo::UpdateStatTexts
+sro_client	0x7a3bd0	sub_7A3BD0	CIFCOSInfo::UpdateRemainingLifetime
+sro_client	0x7a4fc0	sub_7A4FC0	CIFCOSInfo::ClearStatusSlots
+sro_client	0x7a5420	sub_7A5420	CIFCOSInfo::BuildStatusSlots
+sro_client	0x7a52a0	sub_7A52A0	CIFCOSInfo::UpdateStatusSlots
+sro_client	0x7a37d0	sub_7A37D0	CIFCOSInfo::CloseMessageBox
+sro_client	0x7a4350	sub_7A4350	CIFCOSInfo::CreateRenameDialog
+sro_client	0x7a4500	sub_7A4500	CIFCOSInfo::BeginRename
+sro_client	0x7a4550	sub_7A4550	CIFCOSInfo::OnRenameInputResult
+sro_client	0x7a4170	sub_7A4170	CIFCOSInfo::OnRenameConfirmed
+sro_client	0x7a5db0	sub_7A5DB0	CIFCosInfoSlot::CIFCosInfoSlot
+sro_client	0x7a5de0	sub_7A5DE0	CIFCosInfoSlot::~CIFCosInfoSlot
+sro_client	0x7a5e60	sub_7A5E60	CIFCosInfoSlot::CreateObject
+sro_client	0x7a5d90	sub_7A5D90	CIFCosInfoSlot::DestroyObject
+sro_client	0x7a5dd0	sub_7A5DD0	CIFCosInfoSlot::GetClassMetadataAddress
+sro_client	0x7a5e50	sub_7A5E50	CIFCosInfoSlot::GetClassMetadataValue
+sro_client	0x7a66e0	sub_7A66E0	CIFCosInfoSlot::OnCreate
+sro_client	0x7a5ef0	sub_7A5EF0	CIFCosInfoSlot::SetStatusDuration
+sro_client	0x7a62b0	sub_7A62B0	CIFCosInfoSlot::UpdateRemainingDuration
+sro_client	0x7a3510	sub_7A3510	CIFCOSInfo::GetCosId
+sro_client	0x7a5d00	sub_7A5D00	CIFCOSInfo::~CIFCOSInfo (scalar deleting)
+sro_client	0x7a5ed0	sub_7A5ED0	CIFCosInfoSlot::~CIFCosInfoSlot (scalar deleting)
+sro_client	0x7a5e40	sub_7A5E40	CIFCosInfoSlot::~CIFCosInfoSlot (CTextBoard thunk)

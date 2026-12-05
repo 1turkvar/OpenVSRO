@@ -2,6 +2,7 @@
 
 #include <stddef.h>           // offsetof
 #include "CIFMainFrame.h"
+#include "CIFCOSInfo.h"       // GetInfoWnd converts to CIFWnd* in the packet handlers
 
 class CIFSelectableArea;
 class CIFCOSInventory;
@@ -50,7 +51,7 @@ public:
     BYTE IsInventoryWindowVisible() const;
     BYTE IsSetupWindowVisible() const;
     // 0x79F8B0 / 0x79F8C0 / 0x79F8D0 (inlined): the pages (NULL while not created).
-    CIFWnd*          GetInfoWnd() const      { return m_pInfoWnd; }
+    CIFCOSInfo*      GetInfoWnd() const      { return m_pInfoWnd; }
     CIFCOSInventory* GetInventoryWnd() const { return m_pInventoryWnd; }
     CIFWnd*          GetSetupWnd() const     { return m_pSetupWnd; }
     // 0x79F8E0 (inlined): the COS shown, into *pdwOut.
@@ -94,7 +95,7 @@ public:
     BYTE                m_byCurrentTab;          // +0x7C0 (TAB_NONE)
     BYTE                abyReserved7C1[3];
     CIFSelectableArea*  m_apTabs[TAB_COUNT];     // +0x7C4 controls 100..102
-    CIFWnd*             m_pInfoWnd;              // +0x7D0 control 121 (CIFCOSInfo)
+    CIFCOSInfo*         m_pInfoWnd;              // +0x7D0 control 121
     CIFCOSInventory*    m_pInventoryWnd;         // +0x7D4 control 122
     CIFWnd*             m_pSetupWnd;             // +0x7D8 control 123 (CIFCOSSetup)
 

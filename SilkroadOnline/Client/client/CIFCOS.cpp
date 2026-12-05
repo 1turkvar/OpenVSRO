@@ -1,5 +1,6 @@
 #include "CIFCOS.h"
 #include "CIFSelectableArea.h"
+#include "CIFCOSInfo.h"
 #include "CIFCOSInventory.h"
 #include "CGInterface.h"                        // g_pCGInterface->ToggleCOSWnd
 #include "CICPlayer.h"                          // g_pLocalPlayer->GetCosDataMgr
@@ -19,9 +20,6 @@ SGWndRuntimeClass g_CIFCOSRuntimeClass("CIFCOS", CIFCOS::CreateObject, CIFCOS::D
 extern BYTE g_CIFCOSMessageMap_DBA074;
 
 // --- unported callees ---
-// CIFCOSInfo (control 121): the COS shown (index GetPetId, inlined), show the COS dwCosId.
-extern DWORD* (__thiscall* CIFCOSInfo_GetCosId)(CIFWnd* pInfo, DWORD* pdwOut);   // 0x7A3510
-extern void   (__thiscall* CIFCOSInfo_SetPet)(CIFWnd* pInfo, DWORD dwCosId);     // 0x7A5610
 // CIFCOSSetup (control 123): show the COS dwCosId.
 extern void   (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);   // 0x7A8290
 
@@ -159,16 +157,15 @@ void CIFCOS::ShowInfoWindow(BYTE bShow)
     if ( m_pInfoWnd )
     {
         m_pInfoWnd->SetVisible(1);
-        DWORD dwShown;
-        if ( *CIFCOSInfo_GetCosId(m_pInfoWnd, &dwShown) == m_dwCosId )
+        if ( m_pInfoWnd->GetCosId() == m_dwCosId )
             return;
     }
     else
     {
         m_resource.CreateControlsFromLayout(LString("COSInfoWnd"), this);
-        m_pInfoWnd = m_resource.FindValueByKey(CONTROL_INFO, true);
+        m_pInfoWnd = static_cast<CIFCOSInfo*>(m_resource.FindValueByKey(CONTROL_INFO, true));
     }
-    CIFCOSInfo_SetPet(m_pInfoWnd, m_dwCosId);
+    m_pInfoWnd->SetPet(m_dwCosId);
 }
 
 // 0x79FCD0
