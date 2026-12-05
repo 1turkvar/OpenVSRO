@@ -26,11 +26,7 @@ SGWndRuntimeClass g_CNIFHostileGuildRuntimeClass("CNIFHostileGuild", CNIFHostile
 extern BYTE g_CNIFHostileGuildMessageMap_D9361C;
 
 // --- unported callees ---
-// CGInterface (member not ported yet): the simple message box (text, title key, kind, owner).
 class CIFMessageBox;
-extern CIFMessageBox* (__thiscall* CGInterface_CreateSimpleMsgBox)(CGInterface* pInterface, LWString strText,
-                                                                   LWString strTitle, char byKind,
-                                                                   CGWnd* pOwner);                  // 0x788270
 
 static const char s_szSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFHostileGuild.cpp";
 
@@ -313,9 +309,9 @@ void CNIFHostileGuild::ShowEndWarConfirmMsgBox(DWORD dwWarId)
     swprintf_s(szText, 512, L"%s\n%s", szFirst,
                g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SANCTION_ENDWAR_02")->c_str());
 
-    // The original's receiver is GetCommunityTabWnd()'s result (0x7994F0); the text goes first.
-    CIFMessageBox* pBox = CGInterface_CreateSimpleMsgBox(g_pCGInterface, LWString(szText),
-                                                         LWString(L"UIIT_STT_AGREEMENT_BOX"), 1, this);
+    // The box goes under the community tab window (0x7994F0).
+    CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface->GetCommunityTabWnd(), LWString(szText),
+                                                           LWString(L"UIIT_STT_AGREEMENT_BOX"), 1, this);
     if ( pBox )
     {
         pBox->SetParam("type", MSGBOX_KIND_END_WAR);

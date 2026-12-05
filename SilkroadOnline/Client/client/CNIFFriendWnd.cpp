@@ -30,10 +30,6 @@ extern BYTE g_CNIFFriendWndMessageMap_D9174C;
 extern SGWndRuntimeClass g_CICUserRuntimeClass;
 
 // --- unported callees ---
-// CGInterface (member not ported yet): the simple message box (text, title key, kind, owner).
-extern CIFMessageBox* (__thiscall* CGInterface_CreateSimpleMsgBox)(CGInterface* pInterface, LWString strText,
-                                                                   LWString strTitle, char byKind,
-                                                                   CGWnd* pOwner);                  // 0x788270
 // CIFMessageBox (member not ported yet): the text of the input line (the box's edit at +0x8F8).
 extern void (__thiscall* CIFMessageBox_SetInputText)(CIFMessageBox* pBox, const LWString* pText);   // 0x63C8A0
 
@@ -169,8 +165,8 @@ void CNIFFriendWnd::OnDeleteFriendClicked()
     if ( !dwFriendId )
         return;
 
-    CIFMessageBox* pBox = CGInterface_CreateSimpleMsgBox(g_pCGInterface, LWString(L""),
-                                                         LWString(L"UIIT_STT_CONFIRM_BOX"), 1, this);
+    CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(GetParent(), LWString(L""),
+                                                           LWString(L"UIIT_STT_CONFIRM_BOX"), 1, this);
     SFriend* pFriend = g_charDependentData.FindFriend(dwFriendId);
     if ( !pBox || !pFriend )
         return;

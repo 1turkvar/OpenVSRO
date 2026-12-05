@@ -2606,13 +2606,8 @@ extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE by
 // 0x793B00 (CGInterface, index OnHotkeyCommand): run the action nHelpKind / dwActionId.
 extern void  (__thiscall* CGInterface_OnHotkeyCommand)(CGInterface* pInterface, int nHelpKind,
                                                        DWORD dwActionId);                           // 0x793B00
-// 0x779260 (CGInterface, index SetModeFlag): set m_nTargetingMode; 0 also clears the selection decal.
-extern void  (__thiscall* CGInterface_SetTargetingMode)(CGInterface* pInterface, int nMode);         // 0x779260
 // 0x7890C0 (CGInterface, index ClearPendingObjectList)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);             // 0x7890C0
-// 0x796660 (CGInterface, index SendUseItemPacket): use the inventory item of slot nSlot.
-extern void  (__thiscall* CGInterface_SendUseItemPacket)(CGInterface* pInterface, int nSlot,
-                                                         int nTargetSlot, int nTargetKind);          // 0x796660
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // 0x6B3E50 (CIFInventory, index GetItemAt): the item of inventory slot nSlot.
@@ -2740,15 +2735,15 @@ char CIFSlotWithHelp::ActivateInventoryItem()
             CGInterface_ClearPendingObjectList(g_pCGInterface);
             CIFDelayGaugeBoard_RemoveDelay(pBoard, 3);
         }
-        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        g_pCGInterface->SetTargetingMode(0);
         break;
     case 3:
         if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
             CIFDelayGaugeBoard_RemoveDelay(pBoard, 4);
-        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        g_pCGInterface->SetTargetingMode(0);
         break;
     case 1: case 4: case 10:
-        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        g_pCGInterface->SetTargetingMode(0);
         break;
     default:
         break;
@@ -2817,7 +2812,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
         case 6: case 7: case 8: case 9:
             return UseItem();
         default:
-            CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+            g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
             return 1;
         }
     }
@@ -2825,7 +2820,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     {
         if ( byTid4 == 2 )
             return UseItem();
-        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
         return 1;
     }
     if ( type.IsTypeId_3_3_1() )             // the potions
@@ -2834,7 +2829,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
             return SelectInventorySlot(pInventoryWnd, nSlot);
         if ( byTid4 == 10 )
             return UseItem();
-        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
         return 1;
     }
     if ( type.IsTypeId_3_3_13() )
@@ -2856,7 +2851,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
                 g_pCGInterface->ToggleSkillWithdrawalWnd(1, 3);
                 return 1;
             }
-            CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+            g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
             return 1;
         }
     }
@@ -2865,7 +2860,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     int nBoxType = 0;
     if ( type.IsTypeId_3_3_9() )
     {
-        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
         return 1;
     }
     if ( type.IsTypeId_3_3_12_2() )
@@ -2894,7 +2889,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
             g_pCGInterface->ShowSystemMessage(1, SYSMSG_COS_ACTIVE, kSystemMessageColor, 0, 1);
             return 0;
         }
-        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
         return 1;
     }
     else if ( type.IsTypeId_3_1_14() )
@@ -2915,7 +2910,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     }
     else
     {
-        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        g_pCGInterface->SendUseItemPacket(nSlot, -1, -1);
         return 1;
     }
     pBoxes->CreateMessageBox(g_pCGInterface, nBoxType, nSlot, g_dwLocalPlayerGID, LWString());
