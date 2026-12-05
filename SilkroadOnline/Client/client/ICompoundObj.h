@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <d3dx9math.h>   // D3DXVECTOR3 (slot 11)
+struct FogParameter;      // the fog a fog-override model applies (FogParameter.h; slot 26)
 #include "BSLib/PoolStl.h"   // LString: used in the recovered slot signatures (17/31/32/42)
 
 // ICompoundObj (RTTI .?AVICompoundObj@@, type descriptor 0xED9978, vftable 0xE0D25C). Abstract root
@@ -77,7 +78,7 @@ public:
     // slot 25 (0xC1F120) store and return the auxiliary value.
     virtual int SetAuxiliaryValue(int value) = 0;
     // slot 26 (0xC259D0) store the empty-type source; set/clear emptyType bit 0.
-    virtual void* SetEmptyTypeSource(void* source) = 0;
+    virtual FogParameter* SetEmptyTypeSource(FogParameter* source) = 0;
     // slot 27 (0xC306C0) refresh geometry and animation after a resource-set change.
     virtual void RefreshGeometryAndAnimation() = 0;
     // slot 28 (0xC255A0) return the attached operation index, or -1.

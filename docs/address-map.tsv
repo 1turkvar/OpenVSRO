@@ -34995,3 +34995,6 @@ sro_client	0xc80140	sub_C80140	CFxModManager::EnsureRuntimeModPalette
 sro_client	0xc0b640	sub_C0B640	CModDataSet::ReadFromArchive
 sro_client	0xc14f10	sub_C14F10	CPrimMesh::FindSegmentHit44
 sro_client	0xc15180	sub_C15180	CPrimMesh::FindSegmentHit52
+sro_client	0xc30d50	sub_C30D50	CCompoundObj::RenderProjectedOverlays
+sro_client	0xc30fa0	sub_C30FA0	CCompoundObj::RenderOverlays
+sro_client	0xc31450	sub_C31450	CCompoundObj::ApplyFogState

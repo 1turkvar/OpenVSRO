@@ -24,9 +24,6 @@ class IFileManager;
 
 // Unported callees of the object passes (VC2005 has no free __thiscall declaration: the receiver is the
 // first parameter).
-extern void (__thiscall* CCompoundObj_ApplyFogState)(CCompoundObj* pModel, DWORD* pFogOverrideFlags);              // 0xC31450
-extern void (__thiscall* CCompoundObj_RenderOverlays)(CCompoundObj* pModel);                                       // 0xC30FA0
-extern void (__thiscall* CCompoundObj_RenderProjectedOverlays)(CCompoundObj* pModel);                              // 0xC30D50
 extern void (__thiscall* CRTSocket_SetScale)(CRTSocket* pSocket, float fScale);                                    // 0xC4AAF0
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
 // The shader-block cache (CShaderBlockManager is ported; these two members are not).
@@ -589,7 +586,7 @@ void CObjRendererVS::EndOverlayPass()
 // slot 35 (0xBEE080)
 void CObjRendererVS::RenderObjectEffects(ICompoundObj* pModel)
 {
-    CCompoundObj_RenderProjectedOverlays(static_cast<CCompoundObj*>(pModel));
+    static_cast<CCompoundObj*>(pModel)->RenderProjectedOverlays();   // 0xC30D50
 }
 
 // ---- the per-object passes -----------------------------------------------------------------------
@@ -871,7 +868,7 @@ void CObjRendererVS::RenderObjects(int nCount, const LVector<SRenderItem>::Type*
         if (pObject->m_emptyType)
         {
             // A fog-override model only sets the fog of the models after it.
-            CCompoundObj_ApplyFogState(pObject, &m_dwFogOverrideFlags);
+            pObject->ApplyFogState(&m_dwFogOverrideFlags);   // 0xC31450
             continue;
         }
 
@@ -951,7 +948,7 @@ void CObjRendererVS::RenderObjects(int nCount, const LVector<SRenderItem>::Type*
                 const D3DXMATRIX* pTransform = static_cast<const D3DXMATRIX*>(pObject->GetTransform());
                 g_RStateMgr.m_pTransformCache->matWorld = *pTransform;
                 g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, pTransform);
-                CCompoundObj_RenderOverlays(pObject);
+                pObject->RenderOverlays();   // 0xC30FA0
             }
             if (pObject->m_flags & 2)
                 g_RStateMgr.SetRenderState(D3DRS_NORMALIZENORMALS, FALSE);

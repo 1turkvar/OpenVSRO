@@ -171,7 +171,7 @@ public:
     virtual int    ActivateModSet(const LString* pName, DWORD dwValue);                   // slot 23
     virtual int    DeactivateModSet(const LString* pName);                                // slot 24
     virtual int    SetAuxiliaryValue(int value);                                          // slot 25
-    virtual void*  SetEmptyTypeSource(void* source);                                      // slot 26
+    virtual FogParameter* SetEmptyTypeSource(FogParameter* source);                       // slot 26
     virtual void   RefreshGeometryAndAnimation();                                         // slot 27 (DEFERRED)
     virtual int    GetAttachedOperationIndex(void* entry);                                // slot 28
     virtual int    QueueGeometryCommandTypeZero(void* geometry, float range, DWORD mode, float blend, DWORD flags); // slot 29
@@ -269,6 +269,13 @@ public:
     void         UpdateNodeRotations(int dt);                         // 0xC2F850 (DEFERRED)
     void         BindAfterimageEndpoints();                           // 0xC2F4C0 (DEFERRED)
     int          RemoveResource(DWORD dwKey);                                   // 0xC307F0
+    // The afterimage draws (CObjRendererVS): the projected (28-byte, flags bit 0) trails with screen-space
+    // second texture coordinates, then the plain (20-byte) trails with their own render states.
+    void         RenderProjectedOverlays();                           // 0xC30D50
+    void         RenderOverlays();                                    // 0xC30FA0
+    // A fog-override model (m_emptyType bit 0): apply its fog to the device and the renderer;
+    // *pFogParameter receives m_emptyParameter either way.
+    void         ApplyFogState(DWORD* pFogParameter);                 // 0xC31450
     BOOL         StartAfterimage(unsigned channel, DWORD resourceKey, DWORD lifetime, DWORD arg5, DWORD arg6, DWORD arg7, int colored); // 0xC2FCF0 (DEFERRED)
     unsigned int UpdateAfterimageChannel(unsigned int channel, unsigned int dt); // 0xC328A0 (DEFERRED)
     unsigned int UpdateAfterimages(unsigned int dt);                  // 0xC331F0 (DEFERRED)
@@ -322,7 +329,7 @@ public:
     BYTE                 m_trailPositionActive[2];         // +0x1DA
     SCCompoundObjAfterimageElem* m_pTrails[2];  // +0x1DC lazy new(0xB8)
     DWORD                m_auxiliaryValue;      // +0x1E4
-    void*                m_pEmptyTypeSource;    // +0x1E8
+    FogParameter*        m_pEmptyTypeSource;    // +0x1E8 the fog of a fog-override model (m_emptyType bit 0)
     BYTE                 m_movementEnabled;     // +0x1EC
     BYTE                 m_pad1ED[3];           // +0x1ED
     DWORD                m_field1F0;            // +0x1F0

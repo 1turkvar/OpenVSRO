@@ -11,6 +11,8 @@
 #include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
 #include "CResObject.h"                 // the resource objects (cache reference count)
 #include "CPrimMtrl.h"                  // a resource material's texture readiness
+#include "FogParameter.h"               // the fog of a fog-override model (ApplyFogState)
+#include "IObjRenderer.h"               // the renderer's fog (ApplyFogState)
 #include "IResObject.h"
 #include "SAttachmentInfo.h"              // GetAttachmentInfo (the attachment kind)
 #include "CPrimAnimation.h"               // a resource's animations (m_loaded)
@@ -522,7 +524,7 @@ BOOL CCompoundObj::PlayOneShotAnimation(CRTAniOneShot* pAnimation, DWORD dwFadeI
 }
 
 // slot 26 (0xC259D0). Store the empty-type source; set/clear emptyType bit 0.
-void* CCompoundObj::SetEmptyTypeSource(void* source)
+FogParameter* CCompoundObj::SetEmptyTypeSource(FogParameter* source)
 {
     m_pEmptyTypeSource = source;
     if (source) m_emptyType |= 0x1u; else m_emptyType &= ~0x1u;
@@ -1820,6 +1822,149 @@ int CCompoundObj::ApplyGeneralInfo(const void* info)
     m_generalInfo.fieldA = src->fieldA;
     m_generalInfo.fieldB = src->fieldB;
     return m_fxManager.InitializeFxModManager(this) != 0;
+}
+
+// A float render-state value (D3DRS_FOG*) as the DWORD the device takes.
+static DWORD RenderStateFloatBits(float fValue)
+{
+    DWORD dwBits;
+    memcpy(&dwBits, &fValue, sizeof(dwBits));
+    return dwBits;
+}
+
+// The two afterimage vertex formats (SCCompoundObjAfterimageElem::vertices, flags bit 0 selects).
+struct STrailVertex20                  // D3DFVF_XYZ | D3DFVF_TEX1
+{
+    float pos[3];                      // +0x00
+    float u, v;                        // +0x0C
+};
+C_ASSERT(sizeof(STrailVertex20) == 20);
+struct STrailVertex28                  // the projected trail: a second, screen-space texture coordinate
+{
+    float pos[3];                      // +0x00
+    float u, v;                        // +0x0C
+    float screenU, screenV;            // +0x14  rebuilt by RenderProjectedOverlays every draw
+};
+C_ASSERT(sizeof(STrailVertex28) == 28);
+
+// 0xC30D50
+void CCompoundObj::RenderProjectedOverlays()
+{
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        if (!m_trailEnabled[channel])
+            continue;
+        SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+        if (!trail || !(trail->flags & 1) || !trail->primitiveCount)
+            continue;
+
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, trail->fieldA8);       // 0x471360
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, trail->fieldA4);
+        g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(trail->field10));   // the trail texture
+
+        // World transform, then world * view-projection into the global scratch matrix.
+        STrailVertex28* vertex = static_cast<STrailVertex28*>(trail->vertices);
+        D3DXMATRIX* pWorldViewProjection = static_cast<D3DXMATRIX*>(g_GlobalObj.m_pBlock192);
+        const D3DXMATRIX* pWorld = static_cast<const D3DXMATRIX*>(GetTransform());   // slot 6
+        g_RStateMgr.m_pTransformCache->matWorld = *pWorld;
+        g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, pWorld);
+        D3DXMatrixMultiply(pWorldViewProjection, static_cast<const D3DXMATRIX*>(GetTransform()),
+                           g_GlobalObj.m_pViewProjection);   // 0xAA37F1
+
+        // Each strip vertex gets its projected screen position (scaled by 0.9) as texture coordinates.
+        const D3DXMATRIX& m = *pWorldViewProjection;
+        for (DWORD i = 0; i < trail->primitiveCount + 2; ++i, ++vertex)
+        {
+            const float x = m._11 * vertex->pos[0] + m._21 * vertex->pos[1] + m._31 * vertex->pos[2] + m._41;
+            const float y = m._22 * vertex->pos[1] + vertex->pos[0] * m._12 + vertex->pos[2] * m._32 + m._42;
+            const float w = m._13 * vertex->pos[0] + m._23 * vertex->pos[1] + vertex->pos[2] * m._33 + m._43;
+            const float sx = x / w * 0.9f;
+            const float sy = y / w * 0.9f;
+            vertex->screenU = sx * 0.5f + 0.5f;
+            vertex->screenV = 1.0f - (sy * 0.5f + 0.5f);
+        }
+
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, trail->primitiveCount, trail->vertices,
+                                    sizeof(STrailVertex28));   // 0x478620
+    }
+}
+
+// 0xC30FA0
+void CCompoundObj::RenderOverlays()
+{
+    BOOL bDrawn = FALSE;
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        if (!m_trailEnabled[channel])
+            continue;
+        SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+        if (!trail || (trail->flags & 1) || !trail->primitiveCount)
+            continue;
+
+        bDrawn = TRUE;
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(trail->field10));   // the trail texture
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, trail->fieldA8);
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, trail->fieldA4);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, trail->primitiveCount, trail->vertices,
+                                    sizeof(STrailVertex20));   // 0x478620
+    }
+
+    if (!bDrawn)
+        return;
+
+    // Back to the mesh passes' states.
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTexture(1, NULL);
+}
+
+// 0xC31450
+void CCompoundObj::ApplyFogState(DWORD* pFogParameter)
+{
+    if (m_emptyType & 1)
+    {
+        const FogParameter* pFog = m_pEmptyTypeSource;
+        g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, pFog->dwColor);
+        g_RStateMgr.SetRenderState(D3DRS_FOGSTART, RenderStateFloatBits(pFog->fNear));
+        g_RStateMgr.SetRenderState(D3DRS_FOGEND, RenderStateFloatBits(pFog->fFar));
+        g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, RenderStateFloatBits(pFog->fDensity));
+        g_GlobalObj.GetRenderer()->SetFog(pFog->fNear, pFog->fFar, pFog->fDensity);   // slot 14
+        if (pFog->bEnable)
+            g_GlobalObj.GetRenderer()->SetHeightFog(pFog->afExtra[0], pFog->afExtra[1], pFog->afExtra[2],
+                                                    pFog->afExtra[3]);   // slot 15
+        else
+            g_GlobalObj.GetRenderer()->SetHeightFog(0.0f, 999999.0f, 1.0f, 0.0f);
+    }
+    *pFogParameter = m_emptyParameter;
 }
 
 // slot 51 (0xC30C20). Find or pool-create the palette for the resource id (initializing a new one),
