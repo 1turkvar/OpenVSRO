@@ -35500,3 +35500,13 @@ sro_client	0x71fad0	sub_71FAD0	CIFChattingBlockingSlot::ClearBlockedName
 sro_client	0x71f6d0	sub_71F6D0	CIFChattingBlocking::~CIFChattingBlocking (scalar deleting)
 sro_client	0x71f920	sub_71F920	CIFChattingBlockingSlot::~CIFChattingBlockingSlot (scalar deleting)
 sro_client	0x71d5b0	sub_71D5B0	CIFChattingBlockingSlot::GetBlockedName
+sro_client	0x7d5ae0	sub_7D5AE0	CIFSilkBuyList::CIFSilkBuyList
+sro_client	0x7d5a10	sub_7D5A10	CIFSilkBuyList::~CIFSilkBuyList
+sro_client	0x7d5c00	sub_7D5C00	CIFSilkBuyList::CreateObject
+sro_client	0x7d5ab0	sub_7D5AB0	CIFSilkBuyList::GetClassMetadataAddress
+sro_client	0x7d5ad0	sub_7D5AD0	CIFSilkBuyList::GetClassMetadataValue
+sro_client	0x7d3b80	sub_7D3B80	CIFSilkBuyList::GetSharedDispatchMetadata
+sro_client	0x7d40c0	sub_7D40C0	CIFSilkBuyList::RequestSilkInquiry
+sro_client	0x7d4940	sub_7D4940	CIFSilkBuyList::OnCreate
+sro_client	0x7d3b90	sub_7D3B90	CIFSilkBuyList::IsRequestPending
+sro_client	0x7d5be0	sub_7D5BE0	CIFSilkBuyList::~CIFSilkBuyList (scalar deleting)
