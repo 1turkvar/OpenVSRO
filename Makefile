@@ -1826,6 +1826,25 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildLevelUp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildNotifyContents.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimeDrivenWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildNotifyWrite.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPrevJobInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildPositionGrant.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAutoPotion.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAutoPotionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalSpinCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEvent2006WorldCup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckConfirmWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallMyInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallHotStore.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildMasterLeave.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildMasterLeaveSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyEnchantMagic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client$n.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayGaugeBoard.obj \
