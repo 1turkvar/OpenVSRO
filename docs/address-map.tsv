@@ -34693,3 +34693,51 @@ sro_client	0x699540	sub_699540	CIFTargetWindow::SetTarget
 sro_client	0x5653e0	sub_5653E0	CIFTargetWindowFortressStructure::SetIconTexture
 sro_client	0x698ce0	sub_698CE0	CIFTargetWindow::~CIFTargetWindow (scalar deleting)
 sro_client	0x564ad0	sub_564AD0	STypeID::IsTypeId_1_2_4_4
+sro_client	0x7f6390	sub_7F6390	CIFCASResultSlot::CIFCASResultSlot
+sro_client	0x7f6430	sub_7F6430	CIFCASResultSlot::~CIFCASResultSlot
+sro_client	0x7f6500	sub_7F6500	CIFCASResultSlot::CreateObject
+sro_client	0x7f6330	sub_7F6330	CIFCASResultSlot::DestroyObject
+sro_client	0x7f6400	sub_7F6400	CIFCASResultSlot::GetClassMetadataAddress
+sro_client	0x7f6420	sub_7F6420	CIFCASResultSlot::GetClassMetadataValue
+sro_client	0x7f66a0	sub_7F66A0	CIFCASResultSlot::OnCreate
+sro_client	0x7f6350	sub_7F6350	CIFCASResultSlot::DispatchInputTree
+sro_client	0x7f6590	sub_7F6590	CIFCASResultSlot::SetRequestData
+sro_client	0x7f6710	sub_7F6710	CIFCASResultSlot::SetSelected
+sro_client	0x7f6820	sub_7F6820	CIFCASUserAnswer::CIFCASUserAnswer
+sro_client	0x7f68a0	sub_7F68A0	CIFCASUserAnswer::~CIFCASUserAnswer
+sro_client	0x7f6930	sub_7F6930	CIFCASUserAnswer::CreateObject
+sro_client	0x7f6760	sub_7F6760	CIFCASUserAnswer::DestroyObject
+sro_client	0x7f6870	sub_7F6870	CIFCASUserAnswer::GetClassMetadataAddress
+sro_client	0x7f6890	sub_7F6890	CIFCASUserAnswer::GetClassMetadataValue
+sro_client	0x7f6780	sub_7F6780	CIFCASUserAnswer::GetSharedDispatchMetadata
+sro_client	0x7f69c0	sub_7F69C0	CIFCASUserAnswer::OnCreate
+sro_client	0x7f6790	sub_7F6790	CIFCASUserAnswer::OnClose
+sro_client	0x7f67a0	sub_7F67A0	CIFCASUserAnswer::RefreshAnswerText
+sro_client	0x7f5520	sub_7F5520	CIFCASRequestResult::CIFCASRequestResult
+sro_client	0x7f5370	sub_7F5370	CIFCASRequestResult::~CIFCASRequestResult
+sro_client	0x7f5be0	sub_7F5BE0	CIFCASRequestResult::CreateObject
+sro_client	0x7f0e90	sub_7F0E90	CIFCASRequestResult::DestroyObject
+sro_client	0x7f5480	sub_7F5480	CIFCASRequestResult::GetClassMetadataAddress
+sro_client	0x7f54a0	sub_7F54A0	CIFCASRequestResult::GetClassMetadataValue
+sro_client	0x7f0ec0	sub_7F0EC0	CIFCASRequestResult::GetSharedDispatchMetadata
+sro_client	0x7f1630	sub_7F1630	CIFCASRequestResult::ReturnMinusOneForArgument
+sro_client	0x7f0ed0	sub_7F0ED0	CIFCASRequestResult::OnCreate
+sro_client	0x7f2570	sub_7F2570	CIFCASRequestResult::ShowDeleteConfirmation
+sro_client	0x7f2f60	sub_7F2F60	CIFCASRequestResult::OnDeleteRequest
+sro_client	0x7f3cd0	sub_7F3CD0	CIFCASRequestResult::ShowUserAnswer
+sro_client	0x7f47a0	sub_7F47A0	CIFCASRequestResult::FindAvailableSlotId
+sro_client	0x7f4820	sub_7F4820	CIFCASRequestResult::RemoveExcessEmptySlots
+sro_client	0x7f4990	sub_7F4990	CIFCASRequestResult::SelectRequest
+sro_client	0x7f4af0	sub_7F4AF0	CIFCASRequestResult::FillEmptySlots
+sro_client	0x7f4c10	sub_7F4C10	CIFCASRequestResult::AddRequestSlot
+sro_client	0x7f4ff0	sub_7F4FF0	CIFCASRequestResult::RefreshRequestList
+sro_client	0x7f4ec0	sub_7F4EC0	CIFCASRequestResult::OnSlotClicked
+sro_client	0x7f5630	sub_7F5630	CIFCASRequestResult::SortRequests
+sro_client	0x7f5ba0	sub_7F5BA0	CIFCASRequestResult::OnSortClicked
+sro_client	0x7f6570	sub_7F6570	CIFCASResultSlot::~CIFCASResultSlot (scalar deleting)
+sro_client	0x7f2350	sub_7F2350	CIFCASResultSlot::GetDate
+sro_client	0x7f2390	sub_7F2390	CIFCASResultSlot::GetRequestText
+sro_client	0x7f69a0	sub_7F69A0	CIFCASUserAnswer::~CIFCASUserAnswer (scalar deleting)
+sro_client	0x7f2490	sub_7F2490	CIFCASUserAnswer::SetSubject
+sro_client	0x7f2500	sub_7F2500	CIFCASUserAnswer::SetContents
+sro_client	0x7f5610	sub_7F5610	CIFCASRequestResult::~CIFCASRequestResult (scalar deleting)

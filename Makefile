@@ -1798,6 +1798,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestResult.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASResultSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASUserAnswer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
