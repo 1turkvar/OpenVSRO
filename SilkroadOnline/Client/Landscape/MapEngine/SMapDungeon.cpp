@@ -43,7 +43,7 @@ BOOL SMapDungeon::EnsureResource(WORD wRegion)
     pBlock = pDungeonObj->FindBlockByName(it->second.strBlockName);
     if ( !pBlock )
         return FALSE;
-    pBlock->vtbl->Prepare(pBlock);
-    fade.SetRadiusFromBounds(pBlock->vtbl->GetBounds(pBlock));
+    pBlock->LoadRuntimeObjects();
+    fade.SetRadiusFromBounds(pBlock->GetBounds());
     return TRUE;
 }

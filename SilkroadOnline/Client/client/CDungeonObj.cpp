@@ -74,11 +74,9 @@ void CDungeonObj::ClearBlocks()
     for (LVector<CRTDunBlock*>::Type::iterator it = m_blocks.begin(); it != m_blocks.end(); ++it)
     {
         CRTDunBlock* b = *it;
-        // Run ~CRTDunBlock through its vtable with flags=0 (destroy, do NOT free: the storage is
-        // pooled), then return the item to the pool (poison + free-list push).
-        b->vtbl->ScalarDeletingDtor(b, 0);
-        g_dunBlockPool.CheckFree(b);
-        g_dunBlockPool.PushFree(b);
+        // The block destroyed and its item returned to the pool (CheckFree, the virtual destructor,
+        // poison + free-list push).
+        g_dunBlockPool.Delete(b);
     }
 
     m_blocks.clear();
@@ -112,7 +110,7 @@ CRTDunBlock* CDungeonObj::FindBlockByName(const LString& name)
     for (LVector<CRTDunBlock*>::Type::iterator it = m_blocks.begin(); it != m_blocks.end(); ++it)
     {
         CRTDunBlock*   b = *it;
-        const LString* pszName = b->vtbl->GetName(b);
+        const LString* pszName = b->GetName();
         const char*    psz = pszName->c_str();
         // Case-sensitive comparison on the user locale, as the original (CompareStringA == CSTR_EQUAL).
         if (CompareStringA(LOCALE_USER_DEFAULT, 0, psz, lstrlenA(psz), pszWanted, cchWanted) == CSTR_EQUAL)
@@ -177,18 +175,18 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
         int nFlagged = 0;
         for (int i = 0; i < nBlocks; ++i)
         {
-            CRTDunBlock* b = DunBlockPool_New(&g_dunBlockPool);   // 0xC20BF0, no null check (as original)
-            b->owner = this;
-            CRTDunBlock_LoadArchive(b, &ar);
+            CRTDunBlock* b = g_dunBlockPool.New();   // 0xC20BF0, no null check (as original)
+            b->m_pOwner = this;
+            b->Load(&ar);
             m_blocks[i] = b;
-            if (b->flags & 1)
+            if (b->m_dwFlags & 1)
                 ++nFlagged;
         }
 
         m_flaggedBlockIndices.resize(nFlagged, 0);
         int w = 0;
         for (int i = 0; i < nBlocks; ++i)
-            if (m_blocks[i]->flags & 1)
+            if (m_blocks[i]->m_dwFlags & 1)
                 m_flaggedBlockIndices[w++] = (DWORD)i;
     }
 

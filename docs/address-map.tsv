@@ -31376,3 +31376,43 @@ sro_client	0x726130	sub_726130	CIFAlchemyProcess::ClearItemCache
 sro_client	0x7263f0	sub_7263F0	CIFAlchemyProcess::ResetProcess
 sro_client	0x726650	sub_726650	CIFAlchemyProcess::OnStopClicked
 sro_client	0x726930	sub_726930	CIFAlchemyProcess::DefaultReject
+sro_client	0xc6d410	sub_C6D410	CRTDunBlock::CRTDunBlock
+sro_client	0xc6df30	sub_C6DF30	CRTDunBlock::~CRTDunBlock
+sro_client	0xc6d750	sub_C6D750	CRTDunBlock::ClearObjects
+sro_client	0xc6d8b0	sub_C6D8B0	CRTDunBlock::ClearLights
+sro_client	0xc6da30	sub_C6DA30	CRTDunBlock::Clear
+sro_client	0xc66a30	sub_C66A30	CRTDunBlock::GetNameIndex
+sro_client	0xc66a40	sub_C66A40	CRTDunBlock::GetFloorIndex
+sro_client	0xc677d0	sub_C677D0	CRTDunBlock::SetPosition
+sro_client	0xc6dc00	sub_C6DC00	CRTDunBlock::LoadRuntimeObjects
+sro_client	0xc66a50	sub_C66A50	CRTDunBlock::GetFogParameters
+sro_client	0xc66a60	sub_C66A60	CRTDunBlock::GetAmbientColor
+sro_client	0xc66d70	sub_C66D70	CRTDunBlock::QueueRenderObjects
+sro_client	0xc687c0	sub_C687C0	CRTDunBlock::Update
+sro_client	0xc6ac70	sub_C6AC70	CRTDunBlock::FindNearestLight
+sro_client	0xc67ed0	sub_C67ED0	CRTDunBlock::IntersectSegment
+sro_client	0xc66a70	sub_C66A70	CRTDunBlock::GetName
+sro_client	0xc66a80	sub_C66A80	CRTDunBlock::GetBounds
+sro_client	0xc67720	sub_C67720	CRTDunBlock::SetRotation
+sro_client	0xc66ab0	sub_C66AB0	CRTDunBlock::GetPortalVertices
+sro_client	0xc66ac0	sub_C66AC0	CRTDunBlock::GetPortalId
+sro_client	0xc6d710	sub_C6D710	CRTDunBlock::GetTransform
+sro_client	0xc6d730	sub_C6D730	CRTDunBlock::GetPosition
+sro_client	0xc6d720	sub_C6D720	CRTDunBlock::GetRotation
+sro_client	0xc66ad0	sub_C66AD0	CRTDunBlock::GetCollisionBounds
+sro_client	0xc66db0	sub_C66DB0	CRTDunBlock::ResetMotion
+sro_client	0xc67870	sub_C67870	CRTDunBlock::UpdateMotion
+sro_client	0xc67810	sub_C67810	CRTDunBlock::GetLight
+sro_client	0xc6c870	sub_C6C870	CRTDunBlock::BuildPortalVertices
+sro_client	0xc6f1d0	sub_C6F1D0	CRTDunBlock::Load
+sro_client	0xc6e7b0	sub_C6E7B0	CRTDunBlock::`scalar deleting destructor'
+sro_client	0xc20bf0	sub_C20BF0	CMemPool<S00007,CRTDunBlock>::New (g_dunBlockPool)
+sro_client	0xc67fe0	sub_C67FE0	CMemPool<S00044,FogParameter>::New (g_fogParameterPool)
+sro_client	0xc68d00	sub_C68D00	CMemPool<S00044,FogParameter>::Delete (g_fogParameterPool)
+sro_client	0xc66a20	sub_C66A20	IRTDunBlock::IRTDunBlock
+sro_client	0xc676f0	sub_C676F0	IRTDunBlock::~IRTDunBlock
+sro_client	0xc20860	sub_C20860	IsTranslatedBoxCulled (CRTDunBlock.cpp)
+sro_client	0xc68640	sub_C68640	BuildPointLight (CRTDunBlock.cpp)
+sro_client	0xc6be00	sub_C6BE00	LoadDungeonObject (CRTDunBlock.cpp)
+sro_client	0xc67500	sub_C67500	BuildEulerRotationMatrix
+sro_client	0xbbe6e0	sub_BBE6E0	SLight::SLight
