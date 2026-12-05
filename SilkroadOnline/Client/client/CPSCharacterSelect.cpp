@@ -34,7 +34,8 @@
 #include "CControler.h"                         // g_szScreenShotTag
 #include "client.h"                             // g_szServerName / g_szCharacterName
 #include "StringConvert.h"                      // WideToLString
-#include "CPSCharacterCreateEurope.h"           // FindWideSubstring
+#include "CPSCharacterCreateEurope.h"           // g_CPSCharacterCreateEuropeRuntimeClass, FindWideSubstring
+#include "CPSCharacterCreateChina.h"            // g_CPSCharacterCreateChinaRuntimeClass
 #include "CCharacterDependentData.h"            // g_charDependentData (the party item mode)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager: the object records
 
@@ -46,17 +47,11 @@ SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass("CPSCharacterSelect", CPSChar
 // Runtime-class records (defined with the class registration).
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;                    // 0x00EED894
 extern SGWndRuntimeClass g_CPSMissionRuntimeClass;                 // 0x00EED874  the game
-extern SGWndRuntimeClass g_CPSCharacterCreateChinaRuntimeClass;    // 0x00EED8B4
-extern SGWndRuntimeClass g_CPSCharacterCreateEuropeRuntimeClass;   // 0x00EED8D4
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;                   // 0x00EEDBC4
 // 0xDD76B8: the CPSCharacterSelect message map {base map 0xE08E2C (CObjChild's), entries 0xEC2E90}; the
 // entry table is filled by the dynamic initializer 0xD74E60 and walked by the unported dispatcher
 // 0xB92790 (entries listed in CPSCharacterSelect.h).
 extern BYTE g_CPSCharacterSelectMessageMap_DD76B8;
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
-// The renderer flag set while the local player object is created (setter 0xBBDA70 on 0x011123CC).
-extern DWORD g_bCreatingLocalPlayer;             // 0x01113164
 
 // 0x00EED9B8: the unity-server window is active (CPSTitle::LoadServerList found
 // event\unity_server.txt).
@@ -1425,7 +1420,7 @@ char CPSCharacterSelect::OnCreate(int nParam)
     FindControl(CONTROL_LOADING_GAUGE)->SetVisible(0);
 
     // The world region behind the screen.
-    g_bCreatingLocalPlayer = 1;   // setter 0xBBDA70
+    g_GlobalObj.SetOption1B4(1);   // 0xBBDA70
     g_World.SetCurrentRegion(kSelectRegionId);
     D3DXVECTOR3 vRegionCentre(920.0f, 0.0f, 920.0f);
     g_World.PrepareRegionArea(kSelectRegionId, &vRegionCentre);

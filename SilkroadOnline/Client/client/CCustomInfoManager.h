@@ -41,6 +41,8 @@ public:
     int  GetItemType(WORD byPart, int nIndex);
     // 0x80AD90: remember the appearance byte and hand it to the preview.
     void SetAppearance(BYTE byAppearance);
+    // 0x80AD80 (inline in the callers): the gender whose lists the choices index (0 female, 1 male).
+    void SetGender(BYTE byGender) { m_byGender = byGender; }
 
     // 0x80B980 (part of the constructor): sort the usable objects of the chosen race into the lists
     // (by gender: 0 female only, 1 male only, otherwise both) and preload their models.

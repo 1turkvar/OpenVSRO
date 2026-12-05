@@ -23,8 +23,6 @@ extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSLogoRuntimeClass;    // 0x00EED934
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;    // 0x00EED894
 
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
 // 0x00EB6A48 (initially 1): a plain left click on a pick-up window makes it the drag window.
 extern int g_bClickToDrag;
 

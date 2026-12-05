@@ -40,6 +40,8 @@
 #include "CGScript.h"                   // the quest scripts
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
 #include "CProcess.h"
+#include "CPSilkroad.h"                 // g_nOuterScreenFlag
+#include "CGlobalObj.h"                 // g_GlobalObj (the local-player flag)
 #include "CGame.h"                      // g_Game: the media pack
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
 #include "SGameProcessView.h"           // g_pGameProcess / the current mission's time and weather
@@ -169,10 +171,7 @@ extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo,
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
-// The renderer flag set while the local player object is created (setter 0xBBDA70 on 0x011123CC).
-extern DWORD g_bCreatingLocalPlayer;             // 0x01113164
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
+
 // Module statics of ICPlayer.cpp (ReadCharacterOptionWords writes them; CICPlayer resets them).
 extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
@@ -1231,7 +1230,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
 
     // The local player object and its spawn data.
     g_nOuterScreenFlag = 0;                      // setter 0x849C50
-    g_bCreatingLocalPlayer = 1;                  // setter 0xBBDA70
+    g_GlobalObj.SetOption1B4(1);                 // 0xBBDA70
     g_World.SetObjectContext(1);
     DWORD dwRefObjId = 0;
     *pMsg >> dwRefObjId;
@@ -1239,7 +1238,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     pPlayer->ReadSpawnData(pMsg);
     CPSMission_ResetSoundAndSetFlag(g_pGameProcess);
     g_World.SetObjectContext(0);
-    g_bCreatingLocalPlayer = 0;
+    g_GlobalObj.SetOption1B4(0);
     g_nOuterScreenFlag = 1;
 
     ReadPendingQuickSlots(pMsg);
