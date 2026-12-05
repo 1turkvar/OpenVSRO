@@ -25,6 +25,15 @@
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
+#include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
+#include "CProcess.h"                          // CProcess::DispatchToHandlers
+#include "CGFXMainFrame.h"                     // g_pMainFrame->m_pProcess
+#include "CMessageBoxManager.h"                // CreateMessageBox / HasMessageBox
+#include "CIFMessageBox.h"                     // g_CIFMessageBoxRuntimeClass, SetParam, SwitchBoxType
+#include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender.RequestActionOnTarget
+#include "SDisplayConfig.h"                    // GetCurrentDisplayConfig (screen size)
+#include "BSLib/BSDebug.h"                     // BSAssertDialog
+#include <intrin.h>                            // __debugbreak
 #include <new>                                  // placement new
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand, _itoa_s
@@ -2146,4 +2155,814 @@ void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
         RenderCooldown(pDelays->GetGroupRemainTime(pRecord->byCoolTime));
     else
         RenderCooldown(pDelays->GetItemRemainTime(pItem->GetRefItemId()));
+}
+
+// --- the overlay pass (RenderItemOverlays) ------------------------------------------------------
+// CSkillCoolTimeManager (g_pCGInterface->m_pSkillCoolTime, unported; SkillCoolTimeManager.cpp).
+// 0x9BB9C0: the part of the skill's cool-down still to run (1 .. 0; 0 when none runs).
+extern float (__thiscall* CSkillCoolTimeManager_GetCooldownRatio)(CSkillCoolTimeManager* pManager,
+                                                                  DWORD dwSkillId);              // 0x9BB9C0
+// 0x9BBA90: the milliseconds left of the skill's cool-down.
+extern int   (__thiscall* CSkillCoolTimeManager_GetRemainTime)(CSkillCoolTimeManager* pManager,
+                                                               DWORD dwSkillId);                 // 0x9BBA90
+// 0x9BBB60: the part of the skill's charge still to run.
+extern float (__thiscall* CSkillCoolTimeManager_GetChargeRatio)(CSkillCoolTimeManager* pManager,
+                                                                DWORD dwSkillId);                // 0x9BBB60
+// 0x6A2B70: the part of the action window's cool-down still to run.
+extern float (__thiscall* CIFAction_GetCooldownRatio)(CIFAction* pAction);                       // 0x6A2B70
+
+namespace
+{
+    // The u / v of a quad's four corners: {u0, v0} {u1, v0} {u1, v1} {u0, v1}.
+    void SetQuadUV(SIFVertex* pQuad, float fU0, float fV0, float fU1, float fV1)
+    {
+        pQuad[0].u = fU0; pQuad[0].v = fV0;
+        pQuad[1].u = fU1; pQuad[1].v = fV0;
+        pQuad[2].u = fU1; pQuad[2].v = fV1;
+        pQuad[3].u = fU0; pQuad[3].v = fV1;
+    }
+
+    // Frame nFrame of a picture sheet with nColumns cells of fCell pixels to a row, fWidth x fHeight.
+    void SetSheetFrame(SIFVertex* pQuad, int nFrame, int nColumns, float fCell, float fWidth, float fHeight)
+    {
+        const int nColumn = nFrame % nColumns;
+        const int nRow = nFrame / nColumns;
+        SetQuadUV(pQuad, (float)nColumn * fCell / fWidth, (float)nRow * fCell / fHeight,
+                  (float)(nColumn + 1) * fCell / fWidth, (float)(nRow + 1) * fCell / fHeight);
+    }
+
+    // Frame nFrame of a one-row strip of fCell-pixel frames, fWidth pixels wide.
+    void SetStripFrame(SIFVertex* pQuad, int nFrame, float fCell, float fWidth)
+    {
+        SetQuadUV(pQuad, (float)nFrame * fCell / fWidth, 0.0f, (float)(nFrame + 1) * fCell / fWidth, 1.0f);
+    }
+
+    // The cool-down sweep (skill_delay.ddj: 240 frames of 32 pixels, 16 to a row of the 512 x 512
+    // picture) for fRatio (1 .. 0) of the time still to run.
+    void SetDelaySweepFrame(SIFVertex* pQuad, float fRatio)
+    {
+        SetSheetFrame(pQuad, (int)(239.0f - fRatio * 239.0f), 16, 32.0f, 512.0f, 512.0f);
+    }
+
+    // Move the quad's top left corner up and left by fGrow and make the quad fSize pixels square.
+    void GrowQuad(SIFVertex* pQuad, float fGrow, float fSize)
+    {
+        pQuad[0].x -= fGrow;
+        pQuad[0].y -= fGrow;
+        pQuad[1].x = pQuad[0].x + fSize; pQuad[1].y = pQuad[0].y;
+        pQuad[2].x = pQuad[0].x + fSize; pQuad[2].y = pQuad[0].y + fSize;
+        pQuad[3].x = pQuad[0].x;         pQuad[3].y = pQuad[0].y + fSize;
+    }
+
+    // DrawFlatBuffered colour of a disabled slot / an expired rental; front colour of a used-up
+    // time-limited item.
+    const DWORD kDisabledShade = 0x80000000;
+    const DWORD kExpiredShade  = 0x80004B7E;
+    // CSOItem::CheckRequirements masks: every check, all but bit 2, all but bit 11.
+    const WORD  kAllRequirements     = 0xFFFF;
+    const WORD  kRequirementsNoBit2  = 0xFFFB;
+    const WORD  kRequirementsNoBit11 = 0xF7FF;
+    // The help kind / target of the fortress portal action (as AppendFortressPortalCooldown).
+    const int   kFortressPortalHelpKind = 100;
+    const DWORD kFortressPortalActionId = 1015;
+}
+
+// 0x67CFB0: the pictures over the icon. One working quad (a copy of the fill quad) serves all of
+// them; the flash passes enlarge it and the later passes draw at that size, as in the original.
+void CIFSlotWithHelp::RenderItemOverlays()
+{
+    if ( !m_bSlotEnabled )
+        DrawFlatBuffered(kDisabledShade);
+
+    SIFVertex quad[4];
+    for ( int i = 0; i < 4; ++i )
+        quad[i] = m_aVertices[i];
+
+    if ( m_bExchangeMarked )
+        DrawTexturedQuad(m_aVertices, m_apOverlayTex[OVERLAY_EXCHANGE]);
+
+    CSOItem* pItem = m_pItem;
+    if ( pItem )
+    {
+        if ( pItem->IsValid() )
+        {
+            SRentItemRecord* pRent = pItem->GetRentInfo();
+            if ( pRent->GetFlags() )
+            {
+                DWORD dwRentState = pRent->GetState();
+                if ( dwRentState == 0 || dwRentState == 2 )
+                    DrawFlatBuffered(kDisabledShade);
+            }
+            // An item in state 2: the pet edge (9 frames of 32 pixels in a 288-pixel strip).
+            if ( pItem->GetState() == 2 && m_nEffectFrame > 0 )
+            {
+                SetStripFrame(quad, 9 - m_nEffectFrame, 32.0f, 288.0f);
+                DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_PET_EDGE]);
+            }
+            // A rare item: the sparkle edge (32 frames, 8 x 4 of 32 pixels in 256 x 128).
+            if ( CSOItem::IsRarity2Or6(pItem->GetRefObjData()) && m_nSparkleFrame > 0 )
+            {
+                SetSheetFrame(quad, 32 - m_nSparkleFrame, 8, 32.0f, 256.0f, 128.0f);
+                DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_EDGE_RARE]);
+            }
+            // Time-limited equipment (3/1/14) outside the kind-167 window: the Nasrun edge while time
+            // remains (12 frames of 32 pixels in a 512-pixel strip), a shade when it ran out.
+            if ( STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() && GetSlotKind() != 167 )
+            {
+                if ( pItem->GetState() == 1 && pItem->GetRemainTime() > 0 )
+                {
+                    SetFrontColor(0);
+                    if ( m_nSparkleFrame > 0 )
+                    {
+                        SetStripFrame(quad, (12 - m_nSparkleFrame) % 16, 32.0f, 512.0f);
+                        DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_EDGE_NASRUN]);
+                    }
+                }
+                else if ( pItem->GetState() == 1 && pItem->GetRemainTime() <= 0 )
+                {
+                    SetFrontColor(kExpiredShade);
+                }
+                else if ( pItem->GetState() == 0 )
+                {
+                    SetFrontColor(0);
+                }
+            }
+        }
+        if ( GetSlotKind() == 69 && CSOItem::IsRarity2Or6(pItem->GetRefObjData()) && m_nSparkleFrame > 0 )
+        {
+            SetSheetFrame(quad, 32 - m_nSparkleFrame, 8, 32.0f, 256.0f, 128.0f);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_EDGE_RARE]);
+        }
+    }
+
+    // A skill slot: the cool-down sweep (on the quick bar also its time), else the charge sweep.
+    if ( GetSlotKind() == SLOT_KIND_SKILL_2
+         || (GetSlotKind() == SLOT_KIND_QUICKBAR && GetSubKind() == SLOT_KIND_SKILL_2)
+         || GetSubKind() == SLOT_KIND_SKILL )
+    {
+        CIFSkillPanelView* pSkillPanel =
+            static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+        const DWORD dwSkillId = GetHelpTargetId();
+        if ( !dwSkillId )
+            return;
+        CSkillData* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+        CSkillCoolTimeManager* pCoolTime = g_pCGInterface->m_pSkillCoolTime;   // 0x778BB0
+        float fRatio = 0.0f;
+        if ( (SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, dwSkillId)
+              || g_GlobalDataManager.IsItemOptSkill(dwSkillId) || pSkill)
+             && (fRatio = CSkillCoolTimeManager_GetCooldownRatio(pCoolTime, dwSkillId)) != 0.0f )
+        {
+            SetDelaySweepFrame(quad, fRatio);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_SKILL_DELAY]);
+            if ( GetSlotKind() == SLOT_KIND_QUICKBAR
+                 && (GetSubKind() == SLOT_KIND_SKILL_2 || GetSubKind() == SLOT_KIND_SKILL) )
+                RenderCooldown(CSkillCoolTimeManager_GetRemainTime(pCoolTime, dwSkillId));
+        }
+        else if ( SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, dwSkillId) )
+        {
+            // skill_charge.ddj: 16 frames of 16 pixels, 4 x 4 in 64 x 64.
+            float fCharge = CSkillCoolTimeManager_GetChargeRatio(pCoolTime, dwSkillId);
+            if ( fCharge != 0.0f )
+            {
+                SetSheetFrame(quad, (int)(15.0f - fCharge * 15.0f), 4, 16.0f, 64.0f, 64.0f);
+                DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_SKILL_CHARGE]);
+            }
+        }
+    }
+
+    const DWORD dwKind = GetSlotKind();
+    const DWORD dwSubKind = GetSubKind();
+
+    // An item slot with a reuse delay: the cool-down sweep of the item's delay kind / group.
+    if ( (dwKind == SLOT_KIND_REUSE_ITEM || dwKind == SLOT_KIND_REUSE_ITEM_2 || dwKind == SLOT_KIND_ITEM_51
+          || (dwKind == SLOT_KIND_QUICKBAR && (dwSubKind == SLOT_KIND_REUSE_ITEM || dwSubKind == SLOT_KIND_REUSE_ITEM_2))
+          || (dwKind == 140 && dwSubKind == SLOT_KIND_REUSE_ITEM)
+          || dwKind == 69 || dwKind == 19 || dwKind == 145 || dwKind == 33 || dwKind == 26)
+         && pItem && pItem->IsValid() )
+    {
+        float fRatio = 0.0f;
+        if ( GetReuseDelayRatio(pItem, &fRatio) && fRatio != 0.0f )
+        {
+            SetDelaySweepFrame(quad, fRatio);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_SKILL_DELAY]);
+            if ( dwKind == SLOT_KIND_QUICKBAR && dwSubKind == SLOT_KIND_REUSE_ITEM )
+                UpdateItemCooldown(pItem);
+        }
+    }
+
+    // An inventory / quick-bar item: the durability warning of a nearly worn-out piece, the
+    // requirement / disabled marks of an item the character cannot use.
+    if ( (dwKind == SLOT_KIND_REUSE_ITEM_2 || dwKind == SLOT_KIND_REUSE_ITEM || dwKind == SLOT_KIND_ITEM_51
+          || (dwKind == SLOT_KIND_QUICKBAR && (dwSubKind == SLOT_KIND_REUSE_ITEM || dwSubKind == SLOT_KIND_REUSE_ITEM_2))
+          || (dwKind == 140 && dwSubKind == SLOT_KIND_REUSE_ITEM))
+         && pItem && pItem->IsValid() )
+    {
+        SItemRecord* pRecord = pItem->GetRefObjData();
+        if ( pItem->CheckRequirements(kAllRequirements) || !pRecord->IsEquipment() )
+        {
+            // Equipment (not an accessory) with a max durability and 6 or less left: the warning
+            // frame m_nTooltipContext / 17 (16-pixel frames, 8 x 4 in 128 x 64).
+            if ( pRecord->IsEquipment() && !STypeID(pRecord->wTypeBits).IsAccessory()
+                 && pItem->GetStats()->nDurability && pItem->GetDurability() <= 6 )
+            {
+                SetSheetFrame(quad, (int)((float)m_nTooltipContext / 17.0f * 16.0f), 8, 16.0f, 128.0f, 64.0f);
+                DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_ITEM_WARNING]);
+            }
+        }
+        else
+        {
+            const bool bBroken = pItem->CheckRequirements(kRequirementsNoBit2)
+                                 || pItem->CheckRequirements(kRequirementsNoBit11);
+            DrawTexturedQuad(m_aVertices, m_apOverlayTex[bBroken ? OVERLAY_ITEM_BROKEN : OVERLAY_DISABLE]);
+        }
+        if ( !pItem->CanUseFortressItem(0xFF) )
+            DrawTexturedQuad(m_aVertices, m_apOverlayTex[OVERLAY_DISABLE]);
+    }
+
+    // The two flashes of a newly placed inventory item, drawn larger than the slot.
+    if ( (dwKind == SLOT_KIND_REUSE_ITEM || dwKind == SLOT_KIND_REUSE_ITEM_2 || dwKind == 140)
+         && pItem && pItem->IsValid() )
+    {
+        if ( m_nFlashTick1 > 0 )
+        {
+            // 72 pixels square from 20 pixels up and left; 20 frames, 8 x 4 of 32 in 256 x 128.
+            GrowQuad(quad, 20.0f, 72.0f);
+            SetSheetFrame(quad, 20 - m_nFlashTick1, 8, 32.0f, 256.0f, 128.0f);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_MALL_REPAIR]);
+        }
+        if ( m_nFlashTick2 > 0 )
+        {
+            // 48 pixels square from 8 pixels further up and left; 16 frames, 4 x 4 of 32 in 128 x 128.
+            GrowQuad(quad, 8.0f, 48.0f);
+            SetSheetFrame(quad, 16 - m_nFlashTick2, 4, 32.0f, 128.0f, 128.0f);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_MALL_TRANSGENDER]);
+        }
+    }
+
+    // Timer 5 of an inventory item: 8 frames of 32 pixels in a 256-pixel strip.
+    if ( (dwKind == SLOT_KIND_REUSE_ITEM || (dwKind == SLOT_KIND_QUICKBAR && dwSubKind == SLOT_KIND_REUSE_ITEM))
+         && pItem && pItem->IsValid() && m_nTick5 > 0 )
+    {
+        SetStripFrame(quad, 8 - m_nTick5, 32.0f, 256.0f);
+        DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_PET_LIFE]);
+    }
+
+    // The fortress portal action on the quick bar: the action window's cool-down sweep and time.
+    if ( dwKind == SLOT_KIND_QUICKBAR && dwSubKind == SLOT_KIND_ACTION
+         && m_nHelpKind == kFortressPortalHelpKind && m_dwHelpTargetId == kFortressPortalActionId )
+    {
+        float fRatio = CIFAction_GetCooldownRatio(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()));
+        int nSeconds = CIFAction_GetCooldown(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()));
+        if ( fRatio != 0.0f )
+        {
+            SetDelaySweepFrame(quad, fRatio);
+            DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_SKILL_DELAY]);
+            RenderCooldown(1000 * nSeconds);
+        }
+    }
+
+    // The pet edge of the kind-188 window, and of a slot with m_b596 set.
+    if ( dwKind == 188 && m_nEffectFrame > 0 )
+    {
+        SetStripFrame(quad, 9 - m_nEffectFrame, 32.0f, 288.0f);
+        DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_PET_EDGE]);
+    }
+    if ( m_b596 && m_nEffectFrame > 0 )
+    {
+        SetStripFrame(quad, 9 - m_nEffectFrame, 32.0f, 288.0f);
+        DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_PET_EDGE]);
+    }
+
+    // m_dw6B0: the darkening picture over the icon (the corners of the cool-down quad).
+    if ( m_dw6B0 )
+    {
+        SetQuadUV(quad, 0.0f, 0.0f, 1.0f, 1.0f);
+        quad[3].u = kCooldownCornerU;
+        DrawTexturedQuad(quad, m_apEffectTex[EFFECT_INT]);
+    }
+}
+
+// The reuse-delay part of 0x67CFB0: *pfRatio = the part still to run of pItem's delay kind, group or
+// own delay (the same item kinds as UpdateItemCooldown); false when the item kind draws no sweep.
+bool CIFSlotWithHelp::GetReuseDelayRatio(CSOItem* pItem, float* pfRatio)
+{
+    CItemReuseDelayManager* pDelays = g_pCGInterface->m_pItemReuseDelay;   // 0x778BC0
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    STypeID type(pRecord->wTypeBits);
+    const BYTE byTid4 = type.GetTID4();
+    DWORD dwDelayKind = 0;
+
+    if ( type.IsTypeId_3_3_1or2() )
+    {
+        if ( type.IsTypeId_3_3_1() )               // the potions
+        {
+            switch ( byTid4 )
+            {
+            case 1: dwDelayKind = 1; break;
+            case 2: dwDelayKind = 2; break;
+            case 3:
+                if ( pRecord->dwCoolTimeParamId )
+                {
+                    *pfRatio = GetGroupOrItemRatio(pDelays, pItem);
+                    return true;
+                }
+                dwDelayKind = 3;
+                break;
+            case 4: dwDelayKind = 4; break;
+            case 5: dwDelayKind = 5; break;
+            case 7: dwDelayKind = 6; break;
+            case 9: dwDelayKind = 7; break;
+            case 10:
+                *pfRatio = GetGroupOrItemRatio(pDelays, pItem);
+                return true;
+            default:
+                return false;
+            }
+        }
+        else if ( type.IsTypeId_3_3_2() )          // the cure pills
+        {
+            switch ( byTid4 )
+            {
+            case 1: dwDelayKind = 13; break;
+            case 6: dwDelayKind = 14; break;
+            case 7: dwDelayKind = 15; break;
+            default:
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+        *pfRatio = pDelays->GetRemainRate(dwDelayKind);
+        return true;
+    }
+
+    if ( type.IsJobSuit() )
+    {
+        *pfRatio = pDelays->GetRemainRate(16);
+        return true;
+    }
+    if ( pRecord->IsTypeId_3_3_3_2() )
+    {
+        if ( pItem->GetRefItemId() != g_dwAutoMobItemRefObjId )
+            return false;
+        *pfRatio = pDelays->GetRemainRate(17);
+        return true;
+    }
+    if ( type.IsTypeId_3_3_13() && !pRecord->dwCoolTimeParamId )
+    {
+        float fRatio = 0.0f;
+        switch ( byTid4 )
+        {
+        case 1:  fRatio = pDelays->GetRemainRate(19); break;
+        case 2:  fRatio = pDelays->GetRemainRate(20); break;
+        case 3:  fRatio = pDelays->GetRemainRate(21); break;
+        case 6:  fRatio = pDelays->GetRemainRate(22); break;
+        case 7:  fRatio = pDelays->GetRemainRate(23); break;
+        case 8:  fRatio = pDelays->GetRemainRate(24); break;
+        case 9:  fRatio = pDelays->GetRemainRate(25); break;
+        case 10: fRatio = pDelays->GetRemainRate(26); break;
+        case 11: fRatio = pDelays->GetRemainRate(27); break;
+        default: break;
+        }
+        // A charged pet summon scroll shows its charge fraction instead.
+        SItemRecord* pRefRecord = g_GlobalDataManager.GetItemData(pItem->GetRefItemId());
+        if ( pRefRecord->IsTypeId_3_3_13_15() && (pRefRecord->adwParamType[5] & kPetScrollChargeFlag) != 0 )
+            fRatio = m_fOverlayAlpha;
+        *pfRatio = fRatio;
+        return true;
+    }
+    if ( type.IsTypeId_3_3_12_3() )
+    {
+        *pfRatio = pDelays->GetRemainRate(29);
+        return true;
+    }
+    if ( type.IsTypeId_3_3_12_123() )
+    {
+        if ( byTid4 != 1 )
+            return false;
+        *pfRatio = pDelays->GetRemainRate(30);
+        return true;
+    }
+    if ( type.IsTypeId_3_3_6() && !type.IsTypeId_3_3_6_2() )
+    {
+        *pfRatio = pDelays->GetRemainRate(31);
+        return true;
+    }
+    *pfRatio = GetGroupOrItemRatio(pDelays, pItem);
+    return true;
+}
+
+// The item's cool-down group, else its own delay (part of 0x67CFB0).
+float CIFSlotWithHelp::GetGroupOrItemRatio(CItemReuseDelayManager* pDelays, CSOItem* pItem)
+{
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    if ( pRecord->byCoolTime )
+        return pDelays->GetGroupRemainRate(pRecord->byCoolTime);
+    return pDelays->GetItemRemainRate(pItem->GetRefItemId());
+}
+
+// 0x685E50 (vslot 13)
+int CIFSlotWithHelp::DispatchEnabledPhases()
+{
+    int nResult = CIFWnd::DispatchEnabledPhases();
+    if ( !m_bGachaAnimating )
+        RenderItemOverlays();
+    if ( CanRenderOverlapCount() )
+    {
+        // kinds 69 / 188 show their own count, the others the item's stack count
+        if ( GetSlotKind() == 69 || GetSlotKind() == 188 )
+            RenderOverlapCount(m_wOverlapCount);
+        else
+            RenderOverlapCount(m_pItem->GetOverlapCount());
+        if ( m_bShowDegree )
+            RenderEquipmentDegree();
+    }
+    if ( m_nShownNumber >= 0 )
+        RenderSlotNumber(m_nShownNumber);
+    return nResult;
+}
+
+// 0x685EE0 (vslot 33, the right button press): give up the capture; a kind-39 slot ignores the
+// click, a slot with an icon acts on it (OnRightClick).
+int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
+{
+    ReleaseCapture();
+    if ( GetSlotKind() == 39 )
+        return 0;
+    if ( !HasNoIcon() )
+        OnRightClick();
+    return 1;
+}
+
+// --- the right click / item use (OnRightClick, ActivateInventoryItem) ----------------------------
+// Unported callees (typed externs; the owners are not ported yet).
+class CNIFUnderMenuBar;
+// 0x60BB80 (CNIFUnderMenuBar, index ActivateShortcut): use the quick-bar entry nIndex.
+extern void  (__thiscall* CNIFUnderMenuBar_ActivateShortcut)(CNIFUnderMenuBar* pBar, int nIndex);   // 0x60BB80
+// 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
+extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
+// 0x793B00 (CGInterface, index OnHotkeyCommand): run the action nHelpKind / dwActionId.
+extern void  (__thiscall* CGInterface_OnHotkeyCommand)(CGInterface* pInterface, int nHelpKind,
+                                                       DWORD dwActionId);                           // 0x793B00
+// 0x779260 (CGInterface, index SetModeFlag): set m_nTargetingMode; 0 also clears the selection decal.
+extern void  (__thiscall* CGInterface_SetTargetingMode)(CGInterface* pInterface, int nMode);         // 0x779260
+// 0x7890C0 (CGInterface, index ClearPendingObjectList)
+extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);             // 0x7890C0
+// 0x796660 (CGInterface, index SendUseItemPacket): use the inventory item of slot nSlot.
+extern void  (__thiscall* CGInterface_SendUseItemPacket)(CGInterface* pInterface, int nSlot,
+                                                         int nTargetSlot, int nTargetKind);          // 0x796660
+// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
+extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
+// 0x6B3E50 (CIFInventory, index GetItemAt): the item of inventory slot nSlot.
+extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);              // 0x6B3E50
+// 0x6AEF80 (CIFInventory, index SetSelectedSlot)
+extern void  (__thiscall* CIFInventory_SetSelectedSlot)(CGWnd* pInventoryWnd, int nSlot);           // 0x6AEF80
+// 0x5892F0 (CNIFCollectionWnd, index GetSelectedThemeId): the collection window's message box.
+extern CNIFWnd* (__thiscall* CNIFCollectionWnd_GetMsgBox)(CNIFWnd* pCollectionWnd);                // 0x5892F0
+// 0x589130 (CNIFCollectionMsgBox, index ShowCollectionItem)
+extern void  (__thiscall* CNIFCollectionMsgBox_ShowCollectionItem)(CNIFWnd* pMsgBox, DWORD dwRefItemId,
+                                                                   int nSlot);                       // 0x589130
+
+namespace
+{
+    // The control ids of the CGInterface panels ActivateInventoryItem tests (FindValueByKey(id, 1)).
+    const int CONTROL_WINDOW_26          = 26;    // 0x798D30
+    const int CONTROL_WINDOW_33          = 33;    // 0x778A30
+    const int CONTROL_COS_MANAGER        = 39;    // 0x799360
+    const int CONTROL_DELAY_GAUGE_BOARD  = 40;    // 0x7994D0
+    const int CONTROL_WINDOW_167         = 167;   // 0x7995E0
+    const int CONTROL_COLLECTION         = 210;   // g_NInterfaceResource window
+    // The message boxes ActivateInventoryItem opens (CMessageBoxManager::CreateMessageBox types).
+    const int MSGBOX_CREST_GUILD_USER    = 21;
+    const int MSGBOX_CREST_GUILD_DELETE  = 22;
+    const int MSGBOX_CREST_UNION_USER    = 24;
+    const int MSGBOX_CREST_UNION_DELETE  = 25;
+    const int MSGBOX_3_3_12_3            = 28;
+    const int MSGBOX_PET_ITEM            = 31;
+    const int MSGBOX_3_3_3_3             = 33;
+    const int MSGBOX_INVENTORY_ADDITION  = 43;
+    const int MSGBOX_TIME_LIMITED        = 45;
+    const int MSGBOX_3_3_12_7            = 46;
+    // The client-side error message: 0xB04C {byte 2, WORD text id}.
+    const WORD  MSG_CLIENT_ERROR         = 0xB04C;
+    const WORD  ERROR_ITEM_IN_WINDOW     = 0x1835;   // 6197: an item window is open
+    const WORD  ERROR_ITEM_STATE         = 0x1889;   // 6281: the character state forbids it
+    // The system messages ActivateInventoryItem shows (CGInterface::ShowSystemMessage text ids).
+    const int   SYSMSG_SCROLL_IN_USE     = 0x18EA;   // 6378
+    const int   SYSMSG_COS_ACTIVE        = 0x18C9;   // 6345
+    const DWORD kSystemMessageColor      = 0xFFDBC99B;
+    // The cursor of the inventory slot selection (CGInterface::SetCursor).
+    const int   CURSOR_SELECT_SLOT       = 166;
+
+    // Post the client error message wTextId (0xB04C) to the current process's handlers.
+    void PostClientError(WORD wTextId)
+    {
+        CMsgStreamBuffer msg(MSG_CLIENT_ERROR);
+        BYTE byType = 2;
+        msg.WriteBytes(&byType, 1);
+        msg.WriteBytes(&wTextId, 2);
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+}
+
+// 0x682040: the right click of the slot (OnRightButtonDown): a pending cursor action is cancelled;
+// else by slot kind: run the quick-bar entry, cast the skill, give the COS command, use the
+// inventory item, open the related-item tooltip, run the action.
+char CIFSlotWithHelp::OnRightClick()
+{
+    if ( !g_pLocalPlayer )
+        return 0;
+    if ( g_pCGInterface->m_nCursorOverride >= 0 )
+    {
+        g_pCGInterface->SetCursor(-1);
+        return 0;
+    }
+    switch ( GetSlotKind() )
+    {
+    case SLOT_KIND_QUICKBAR:
+        CNIFUnderMenuBar_ActivateShortcut(g_pCGInterface->GetUnderMenuBar(), GetSourceIndex());
+        return 0;
+    case SLOT_KIND_SKILL:
+        if ( HasNoIcon() )
+            return 0;
+        g_InterfaceNetSender.RequestActionOnTarget(m_dwHelpTargetId, 0);
+        return 0;
+    case SLOT_KIND_COS_COMMAND:
+        CIFCOSManager_RelayCommand(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
+                                   (BYTE)m_dwHelpTargetId, 0xFF);
+        return 0;
+    case SLOT_KIND_REUSE_ITEM:
+        if ( CGWnd::s_pDragWindow || HasNoIcon() )
+            return 0;
+        return ActivateInventoryItem();
+    case SLOT_KIND_REUSE_ITEM_2:
+        ToggleRelatedItemTooltip();
+        return 0;
+    case SLOT_KIND_SKILL_2:
+        // not in the start-up mission (SClientSettings::bForceWindowed, 0x4F9C50), on an enabled slot
+        if ( g_Game.m_settings.bForceWindowed || !ReadSlotState() || HasNoIcon() )
+            return 0;
+        g_InterfaceNetSender.RequestActionOnTarget(m_dwHelpTargetId, 1);
+        return 0;
+    case SLOT_KIND_ACTION:
+        if ( g_Game.m_settings.bForceWindowed || !ReadSlotState() || HasNoIcon() )
+            return 0;
+        CGInterface_OnHotkeyCommand(g_pCGInterface, m_nHelpKind, m_dwHelpTargetId);
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+// 0x676570: use the inventory item of the slot (GetSourceIndex): the item kinds with a confirmation
+// open their message box, the fortress items go to UseItem, the rest send the use packet.
+char CIFSlotWithHelp::ActivateInventoryItem()
+{
+    CGWnd* pInventoryWnd = CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+    CSOItem* pItem = CIFInventory_GetItemAt(pInventoryWnd, GetSourceIndex());
+    if ( !pItem->IsValid() )
+        return 0;
+    STypeID type(pItem->GetRefObjData()->wTypeBits);
+    const BYTE byTid4 = type.GetTID4();
+
+    // not while the character waits out a team-event equipment delay
+    if ( g_pLocalPlayer && g_pLocalPlayer->m_byEventTeam != 0xFF && g_pLocalPlayer->GetEquipCooldownSeconds() )
+        return 0;
+
+    // a pending targeting mode ends (1 .. 4, 10; 2 and 3 also drop their delay gauges)
+    switch ( g_pCGInterface->m_nTargetingMode )
+    {
+    case 2:
+        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
+        {
+            CGInterface_ClearPendingObjectList(g_pCGInterface);
+            CIFDelayGaugeBoard_RemoveDelay(pBoard, 3);
+        }
+        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        break;
+    case 3:
+        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
+            CIFDelayGaugeBoard_RemoveDelay(pBoard, 4);
+        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        break;
+    case 1: case 4: case 10:
+        CGInterface_SetTargetingMode(g_pCGInterface, 0);
+        break;
+    default:
+        break;
+    }
+
+    // not while one of the item windows is open (or the 0x7B4 lock is set)
+    CIFWnd* pWnd33 = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_33, true);
+    if ( (pWnd33 && pWnd33->IsVisible())
+         || g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_26, true)->IsVisible()
+         || g_pCGInterface->m_by7B4
+         || g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_167, true) )
+    {
+        PostClientError(ERROR_ITEM_IN_WINDOW);
+        return 0;
+    }
+
+    CMessageBoxManager* pBoxes = g_pCGInterface->GetMessageBoxManager();
+    const int nSlot = GetSourceIndex();
+
+    // a 3/2/3/1 item without an amount: the pet item box
+    if ( type.IsTypeId_3_2_3_1() && pItem->m_dwGoldAmount == (DWORD)-1 )
+    {
+        if ( CIFMessageBox* pBox = pBoxes->CreateMessageBox(g_pCGInterface, MSGBOX_PET_ITEM, 1,
+                                                            g_dwLocalPlayerGID, LWString()) )
+            pBox->SetParam("1", nSlot);
+        return 1;
+    }
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    if ( !pRecord->byCanUse )
+        return 0;
+    if ( type.IsTypeId_3_3_12_123() && byTid4 == 1 )
+    {
+        g_pCGInterface->ShowSystemMessage(1, SYSMSG_SCROLL_IN_USE, kSystemMessageColor, 0, 1);
+        return 0;
+    }
+    // a character state forbids items (bit 0 of the active states), except the 3/3/13/6 items
+    if ( (g_pLocalPlayer->m_wActiveStates & 1) == 0 && !(type.IsTypeId_3_3_13() && byTid4 == 6) )
+    {
+        PostClientError(ERROR_ITEM_STATE);
+        return 0;
+    }
+    if ( (pRecord->byCanUse & 0x81) == 0x81 && type.IsTypeId_3_3_13() )
+    {
+        switch ( byTid4 )
+        {
+        case 8: case 12: case 15: case 16:
+            break;      // the slot selection below
+        default:
+            if ( CIFMessageBox* pBox = pBoxes->CreateMessageBox(g_pCGInterface, MSGBOX_PET_ITEM, 1,
+                                                                g_dwLocalPlayerGID, LWString()) )
+                pBox->SetParam("1", nSlot);
+            return 1;
+        }
+        return SelectInventorySlot(pInventoryWnd, nSlot);
+    }
+    if ( type.IsTypeId_3_3_3() )
+    {
+        switch ( byTid4 )
+        {
+        case 3:
+            pBoxes->CreateMessageBox(g_pCGInterface, MSGBOX_3_3_3_3, nSlot, g_dwLocalPlayerGID, LWString());
+            return 1;
+        case 5:
+            g_pCGInterface->ShowWholeChat(1, nSlot);
+            return 1;
+        case 6: case 7: case 8: case 9:
+            return UseItem();
+        default:
+            CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+            return 1;
+        }
+    }
+    if ( type.IsTypeId_3_3_6() )
+    {
+        if ( byTid4 == 2 )
+            return UseItem();
+        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        return 1;
+    }
+    if ( type.IsTypeId_3_3_1() )             // the potions
+    {
+        if ( byTid4 == 6 )
+            return SelectInventorySlot(pInventoryWnd, nSlot);
+        if ( byTid4 == 10 )
+            return UseItem();
+        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        return 1;
+    }
+    if ( type.IsTypeId_3_3_13() )
+    {
+        switch ( byTid4 )
+        {
+        case 9:
+            g_pCGInterface->ShowPlayerModelChange(1, nSlot);
+            return 1;
+        case 11:
+            return SelectInventorySlot(pInventoryWnd, nSlot);
+        case 17:
+            return OpenStorageExpansionBox(pRecord, nSlot);
+        default:
+            if ( pRecord->strCodeName == L"ITEM_MALL_SKILL_RESTORATION_POTION"
+                 || pRecord->strCodeName == L"ITEM_QNO_RM_OLDWOMAN_2_02" )
+            {
+                // the pending resource is the item record (CGInterface types it DWORD)
+                g_pCGInterface->SetPendingResource(reinterpret_cast<DWORD>(pRecord));
+                g_pCGInterface->ToggleSkillWithdrawalWnd(1, 3);
+                return 1;
+            }
+            CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+            return 1;
+        }
+    }
+
+    // the other consumables
+    int nBoxType = 0;
+    if ( type.IsTypeId_3_3_9() )
+    {
+        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        return 1;
+    }
+    if ( type.IsTypeId_3_3_12_2() )
+    {
+        // the guild / union crests
+        if ( pRecord->strCodeName == L"ITEM_ETC_GUILD_CREST_USER" )
+            nBoxType = MSGBOX_CREST_GUILD_USER;
+        else if ( pRecord->strCodeName == L"ITEM_ETC_GUILD_CREST_DELETE" )
+            nBoxType = MSGBOX_CREST_GUILD_DELETE;
+        else if ( pRecord->strCodeName == L"ITEM_ETC_UNION_CREST_USER" )
+            nBoxType = MSGBOX_CREST_UNION_USER;
+        else if ( pRecord->strCodeName == L"ITEM_ETC_UNION_CREST_DELETE" )
+            nBoxType = MSGBOX_CREST_UNION_DELETE;
+        else
+            return 1;
+    }
+    else if ( type.IsTypeId_3_3_12_3() )
+    {
+        nBoxType = MSGBOX_3_3_12_3;
+    }
+    else if ( type.IsTypeId_3_3_12_123() )
+    {
+        // a 3/3/12/1 scroll cannot be used while a COS of kind 4 is out
+        if ( byTid4 == 1 && g_pLocalPlayer->GetCosDataMgr()->HasCosOfType(4) )
+        {
+            g_pCGInterface->ShowSystemMessage(1, SYSMSG_COS_ACTIVE, kSystemMessageColor, 0, 1);
+            return 0;
+        }
+        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        return 1;
+    }
+    else if ( type.IsTypeId_3_1_14() )
+    {
+        if ( pItem->GetState() )
+            return 0;
+        nBoxType = MSGBOX_TIME_LIMITED;
+    }
+    else if ( type.IsTypeId_3_3_12_7() )
+    {
+        nBoxType = MSGBOX_3_3_12_7;
+    }
+    else if ( type.IsTypeId_3_3_12_5() )
+    {
+        CNIFWnd* pMsgBox = CNIFCollectionWnd_GetMsgBox(g_NInterfaceResource.GetInterface(CONTROL_COLLECTION));
+        CNIFCollectionMsgBox_ShowCollectionItem(pMsgBox, pItem->GetRefItemId(), nSlot);
+        return 1;
+    }
+    else
+    {
+        CGInterface_SendUseItemPacket(g_pCGInterface, nSlot, -1, -1);
+        return 1;
+    }
+    pBoxes->CreateMessageBox(g_pCGInterface, nBoxType, nSlot, g_dwLocalPlayerGID, LWString());
+    return 1;
+}
+
+// The slot-selection part of 0x676570 (LABEL_47): select the inventory slot nSlot and switch to the
+// slot-selection cursor. 1.
+char CIFSlotWithHelp::SelectInventorySlot(CGWnd* pInventoryWnd, int nSlot)
+{
+    CIFInventory_SetSelectedSlot(pInventoryWnd, nSlot);
+    g_pCGInterface->SetCursor(CURSOR_SELECT_SLOT);
+    return 1;
+}
+
+// The 3/3/13/17 part of 0x676570: the storage expansion confirmation (message box 43, simple box
+// type 11) of the inventory / warehouse addition item pRecord in slot nSlot. 1.
+char CIFSlotWithHelp::OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot)
+{
+    if ( g_pCGInterface->GetMessageBoxManager()->HasMessageBox(MSGBOX_INVENTORY_ADDITION) )
+        return 1;
+    SDisplayConfig* pDisplay = GetCurrentDisplayConfig();
+    const int nX = (pDisplay->nScreenWidth - 308) >> 1;
+    const int nY = (pDisplay->nScreenHeight - 144) >> 1;
+    RECT rc = { 0, 0, 400, 144 };
+    CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+        CGWnd::CreateWnd(g_pCGInterface, &g_CIFMessageBoxRuntimeClass, &rc, 102, 0));
+    pBox->MoveToAlias(nX, nY);
+    pBox->SetText(g_TextStringManager.GetText(L"UIIT_STT_CONFIRM_BOX")->c_str());
+    pBox->SwitchBoxType(1);
+    pBox->SetupMessageBox(MSGBOX_INVENTORY_ADDITION, 0);
+    pBox->m_apLabel[0]->SetVisible(1);
+    if ( pRecord->strCodeName == L"ITEM_MALL_INVENTORY_ADDITION" )
+        pBox->m_apLabel[0]->SetText(
+            g_TextStringManager.GetText(L"UIIT_STT_STORAGE_EXPANSION_INVENTORY_ADDITION_ITEM_USE")->c_str());
+    else if ( pRecord->strCodeName == L"ITEM_MALL_WAREHOUSE_ADDITION" )
+        pBox->m_apLabel[0]->SetText(
+            g_TextStringManager.GetText(L"UIIT_STT_STORAGE_EXPANSION_WAREHOUSE_ADDITION_ITEM_USE")->c_str());
+    else
+    {
+        if ( !BSAssertDialog(3059, "D:\\vss-od\\Silkroad\\Client\\client\\IFSlotWithHelp.cpp",
+                             "Invalid Tid(%x) ItemCheck MsgBox") )
+            __debugbreak();
+    }
+    pBox->SetParam("SLOT", nSlot);
+    pBox->SetParam("simple_msgbox_type", 11);
+    pBox->LayoutButtons();
+    return 1;
 }

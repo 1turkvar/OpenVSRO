@@ -24,6 +24,9 @@ struct SInterfaceNetSenderView
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
     // dwPartyId (bAccept 1 / 0).
     void SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept);
+    // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target
+    // (CIFSlotWithHelp::OnRightClick: 0 from the skill window, 1 from a quick-bar skill slot).
+    void RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar);
 };
 
 extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4
