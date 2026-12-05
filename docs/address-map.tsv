@@ -31658,3 +31658,14 @@ sro_client	0x65d0c0	sub_65D0C0	CIFEventGate::ReadQuotedColor
 sro_client	0x65d160	sub_65D160	CIFEventGate::ReadQuotedIntegerPair
 sro_client	0x65d1b0	sub_65D1B0	CIFEventGate::ReadQuotedIntegerQuad
 sro_client	0x65d770	sub_65D770	CIFEventGate::ReadQuotedEscapedText
+sro_client	0x539690	sub_539690	CIFConsoleObj::CIFConsoleObj
+sro_client	0x537b20	sub_537B20	CIFConsoleObj::~CIFConsoleObj
+sro_client	0x53b720	sub_53B720	CIFConsoleObj::CreateObject
+sro_client	0x537990	sub_537990	CIFConsoleObj::DestroyObject
+sro_client	0x537b40	sub_537B40	CIFConsoleObj::GetClassMetadataAddress
+sro_client	0x539680	sub_539680	CIFConsoleObj::GetClassMetadataValue
+sro_client	0x53cf00	sub_53CF00	CIFConsoleObj::OnCreate
+sro_client	0x537b50	sub_537B50	CIFConsoleObj::OnDestroy
+sro_client	0x537b90	sub_537B90	CIFConsoleObj::Update
+sro_client	0x5523e0	sub_5523E0	CIFConsoleObj::Render
+sro_client	0x539740	sub_539740	CIFConsoleObj::BuildBox

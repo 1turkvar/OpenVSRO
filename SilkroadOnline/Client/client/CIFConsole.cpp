@@ -6,6 +6,7 @@
 #include "CIFTextBox.h"                         // g_pScriptLogTextBox (CGScript.cpp)
 #include "CIFTreeCtrl.h"
 #include "CIFEventGate.h"
+#include "CIFConsoleObj.h"
 #include "CIFVerticalScroll.h"
 #include "CIFPopupListCtrl.h"
 #include "CICUser.h"
@@ -82,7 +83,6 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass;     // 0x00EE7818 CIFCameraDataWnd (unported)
 extern SGWndRuntimeClass g_CIFCameraDataMainWndRuntimeClass; // 0x00EE77F8 CIFCameraDataMainWnd (unported)
-extern SGWndRuntimeClass g_CIFConsoleObjRuntimeClass; // 0x00EE7888  CIFConsoleObj (unported)
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
 // IFConsole.cpp text helpers (unported): remove the comments of a narrow text in place; the value
