@@ -29239,3 +29239,5 @@ sro_client	0x60fbd0	sub_60FBD0	CNIFWorldMap::FindDungeonRegion
 sro_client	0x614170	sub_614170	CNIFWorldMap::FindMapContainingRegion
 sro_client	0x614280	sub_614280	CNIFWorldMap::FindDungeonMapForRegion
 sro_client	0x6143b0	sub_6143B0	CNIFWorldMap::FindDungeonFloorMap
+sro_client	0x5942f0	sub_5942F0	CNIFEnchantWnd::OnAlchemyTab
+sro_client	0x59e2d0	sub_59E2D0	CNIFEnchantWnd::OnSocketTab

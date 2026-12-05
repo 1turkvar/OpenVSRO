@@ -17,7 +17,8 @@ struct SGWndRuntimeClass;
 //   2 0x592140 ~CNIFEnchantWnd           3 0x591480 GetSharedDispatchMetadata
 //  43 0x5942A0 CloseWindow
 // Secondary (CNIFTextBoard, 0xD8ED34): 0 dtor thunk.
-// Message map 0xD8ECDC (stored by its dynamic initializer 0xD66EA0..): OnBindControls (0x592540).
+// Message map 0xD8ECDC (stored by its dynamic initializer 0xD66EA0..): OnBindControls (0x592540),
+// OnAlchemyTab (0x5942F0), OnSocketTab (0x59E2D0).
 class CNIFEnchantWnd : public CNIFMainFrame
 {
 public:
@@ -48,6 +49,12 @@ public:
     // 0x592540: at (50, screen height - 609); the alchemy page shown, the socket page hidden, the
     // caption and the tab tooltips; the inventory opens. 1.
     int  OnBindControls(const int* pInfo, const void* pArgument);
+    // 0x5942F0: the alchemy tab: the socket page stops (a running insert is cancelled), resets and
+    // hides; the alchemy page shows; the caption "UIIT_CTL_WK_ALCHEMY".
+    void OnAlchemyTab(const int* pInfo, const void* pArgument);
+    // 0x59E2D0: the socket tab (unless it already shows): the alchemy page stops its operation, hides
+    // and closes its message box; the socket page shows, empty; the caption "UIIT_CTL_SOCKET_TAP_TITLE".
+    void OnSocketTab(const int* pInfo, const void* pArgument);
 
     // 0x592650 (the reinforcement result packets 0x8729E0 / 0x872CD0): report the result of the item
     // in inventory slot bySlot: byFlags 0x10 success (unless s_bQuietSuccess), 0x20 failure (bit 0:
@@ -80,7 +87,7 @@ private:
 public:
     CNIFWnd*    m_pTabWnd;          // +0x798 control 5, the alchemy tab page
     CNIFWnd*    m_pSocketWnd;       // +0x79C control 72, CNIFSocketWnd
-    BYTE        m_by7A0;            // +0x7A0 (OnBindControls 0)
+    BYTE        m_by7A0;            // +0x7A0 1: the socket page shows (OnSocketTab; OnBindControls 0)
     BYTE        m_abyPad7A1[3];
 
 private:
