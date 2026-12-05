@@ -25348,3 +25348,58 @@ sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
 sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
 sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
 sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage
+sro_client	0x47aa40	sub_47AA40	CNIFEdit::GetClassMetadataAddress
+sro_client	0x47aa50	sub_47AA50	CNIFEdit::GetClassMetadataValue
+sro_client	0x47aa60	sub_47AA60	CNIFEdit::CreateObject
+sro_client	0x47aad0	sub_47AAD0	CNIFEdit::DestroyObject
+sro_client	0x47ab10	sub_47AB10	CNIFEdit::GetSharedDispatchMetadata
+sro_client	0x47ab20	sub_47AB20	CNIFEdit::CNIFEdit
+sro_client	0x47ac70	sub_47AC70	CNIFEdit::`scalar deleting destructor'
+sro_client	0x47ad10	sub_47AD10	CNIFEdit::~CNIFEdit
+sro_client	0x47ae00	sub_47AE00	CNIFEdit::OnCreate
+sro_client	0x47af00	sub_47AF00	CNIFEdit::OnDestroy
+sro_client	0x47af40	sub_47AF40	CNIFEdit::UpdateChildrenAndOrder
+sro_client	0x47afb0	sub_47AFB0	CNIFEdit::OnWndMessage
+sro_client	0x47b040	sub_47B040	CNIFEdit::GetCharacterPosition
+sro_client	0x47b280	sub_47B280	DrawDottedUnderline (CNIFEdit.cpp)
+sro_client	0x47b410	sub_47B410	DrawFilledRectangle (CNIFEdit.cpp)
+sro_client	0x47b5b0	sub_47B5B0	CNIFEdit::DispatchEnabledPhases
+sro_client	0x47bdd0	sub_47BDD0	CNIFEdit::DrawText
+sro_client	0x47be10	sub_47BE10	CNIFEdit::DispatchInputTree
+sro_client	0x47c640	sub_47C640	CNIFEdit::OnMove
+sro_client	0x47c670	sub_47C670	CNIFEdit::OnFocusChanged
+sro_client	0x47c6e0	sub_47C6E0	CNIFEdit::OnMouseWheel
+sro_client	0x47c750	sub_47C750	CNIFEdit::SetTextFormatted
+sro_client	0x47c7c0	sub_47C7C0	CNIFEdit::SetText
+sro_client	0x47cc20	sub_47CC20	CNIFEdit::SetNumberTextGrouped
+sro_client	0x47ccc0	sub_47CCC0	CNIFEdit::GetText
+sro_client	0x47cd10	sub_47CD10	CNIFEdit::EnsureCaretVisible
+sro_client	0x47cdb0	sub_47CDB0	CNIFEdit::ClearPlaceholder
+sro_client	0x47ce00	sub_47CE00	TruncateMultiByte (CNIFEdit.cpp)
+sro_client	0x47ce50	sub_47CE50	CNIFEdit::SyncTextFromBuffer
+sro_client	0x47d3f0	sub_47D3F0	CNIFEdit::IsFocused
+sro_client	0x47d430	sub_47D430	CNIFEdit::SetMinNumber
+sro_client	0x47d450	sub_47D450	CNIFEdit::SetMaxNumber
+sro_client	0x47d760	sub_47D760	CNIFEdit::SetMaxLength
+sro_client	0x47d7d0	sub_47D7D0	CNIFEdit::SetClampToMin
+sro_client	0x47d7e0	sub_47D7E0	CNIFEdit::SetClampToMax
+sro_client	0x47d810	sub_47D810	CNIFEdit::SetHighlighted
+sro_client	0x47d860	sub_47D860	CNIFEdit::SetEditStyle
+sro_client	0x47d930	sub_47D930	CNIFEdit::AddEditStyle
+sro_client	0x47d970	sub_47D970	CNIFEdit::RemoveEditStyle
+sro_client	0x47d990	sub_47D990	CNIFEdit::SetWidth
+sro_client	0x47d9d0	sub_47D9D0	CNIFEdit::StaticWndProc
+sro_client	0x47da00	sub_47DA00	CNIFEdit::RefreshImeText
+sro_client	0x47dac0	sub_47DAC0	CNIFEdit::BeginImeComposition
+sro_client	0x47db20	sub_47DB20	CNIFEdit::OnImeComposition
+sro_client	0x47ddc0	sub_47DDC0	CNIFEdit::InsertCompositionText
+sro_client	0x47deb0	sub_47DEB0	CNIFEdit::GetCharacterWidth
+sro_client	0x47def0	sub_47DEF0	CNIFEdit::PositionImeCandidateWindow
+sro_client	0x47dfd0	sub_47DFD0	CNIFEdit::ClearTextBuffer
+sro_client	0x47e020	sub_47E020	GetClipboardText (CNIFEdit.cpp)
+sro_client	0x47e150	sub_47E150	CNIFEdit::EditWndProc
+sro_client	0x47e740	sub_47E740	CNIFEdit::ShowScrollBar
+sro_client	0x47e760	sub_47E760	CNIFEdit::GetScrollMaximum
+sro_client	0x47e7a0	sub_47E7A0	CNIFEdit::SetScrollPositionAndCaret
+sro_client	0x47ef40	sub_47EF40	CNIFEdit::`vector deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x46d920	sub_46D920	SetNIFClippedViewport
