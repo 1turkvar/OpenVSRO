@@ -1812,6 +1812,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVScrollColumnView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SVScrollColumn.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
