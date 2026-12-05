@@ -1461,7 +1461,7 @@ void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
         s_byStartHour = byStartHour;
         s_byEndHour = byEndHour;
     }
-    g_pCGInterface->m_wInputState = wPlayTime;          // inline setter 0x777BB0
+    g_pCGInterface->m_wPlaySeconds = wPlayTime;          // inline setter 0x777BB0
     if ( g_Game.m_settings.dwLanguage == 1 && wPlayTime >= 60000 )   // the settings accessor 0x4F9CA0
         return;
 

@@ -11,7 +11,6 @@
 #include "SGInterfaceTextRowA.h"
 #include "SGInterfaceTextRowB.h"
 #include "SGInterfaceValuePair.h"
-#include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SGInterfaceAutoMatchQueue.h"
 #include "SChatMessage.h"
@@ -759,9 +758,9 @@ public:
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
     LMap<DWORD, SGuildRecord*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
                                                   //        guild manager; GetGuildEmblem, ClearGuilds)
-    LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
+    LList<LWString>::Type m_listConquerStrings;   // +0x4DC the queued fortress conquest lines (OnTimer 24)
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
-    DWORD  m_dw4EC;                               // +0x4EC OnTimer
+    int    m_nSlotFrame;                          // +0x4EC the slot warning frame 0..16 (OnTimer 3)
     DWORD  m_dwShownAbnormalMask;                 // +0x4F0 the abnormal states ApplyOptionMask last showed
     DWORD  m_dw4F4;                               // +0x4F4
     BYTE   m_by4F8;                               // +0x4F8
@@ -779,7 +778,7 @@ public:
     DWORD  m_dw61C;                               // +0x61C
     BYTE   m_by620;                               // +0x620
     BYTE   abyPad621[3];
-    DWORD  m_dw624;                               // +0x624
+    DWORD  m_dwHoverEntityId;                     // +0x624 the entity under the mouse (OnTimer 1 marks it)
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
     DWORD  m_dwTalkNpcId;                         // +0x62C the NPC the player talks with (SendNpcCloseRequest)
     DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
@@ -807,7 +806,7 @@ public:
     BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_bEventGatesCreated;                  // +0x704 the event gates / mall notice exist (InitializeGameWindows)
     BYTE   abyPad705[3];
-    DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
+    int    m_nCapeBlinkTicks;                     // +0x708 the ticks left of a free-PVP cape timer (RestartTimer; OnTimer 27..31)
     DWORD  m_dw70C;                               // +0x70C
     LMap<DWORD, POINT>::Type m_mapWndPositions;   // +0x710 the saved position of a window by control id
                                                   //        (SaveWndPosition; Setting\wndpos.dat)
@@ -843,7 +842,7 @@ public:
     BYTE   m_by7B5;                               // +0x7B5
     BYTE   m_by7B6;                               // +0x7B6
     BYTE   m_by7B7;                               // +0x7B7
-    WORD   m_wInputState;                         // +0x7B8 OnTimer
+    WORD   m_wPlaySeconds;                        // +0x7B8 the play time of the fatigue system (OnTimer 12; at most 60000)
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
     LMap<DWORD, CGWnd*>::Type m_mapSimpleMsgBox;  // +0x7BC the simple message boxes by id (CreateSimpleMsgBox 0x788270)
@@ -900,7 +899,7 @@ C_ASSERT(offsetof(CGInterface, m_listTransientItems)   == 0x4A0);
 C_ASSERT(offsetof(CGInterface, m_listQueuedActions)    == 0x4B8);
 C_ASSERT(offsetof(CGInterface, m_listPendingActions)   == 0x4C4);
 C_ASSERT(offsetof(CGInterface, m_mapGuilds)            == 0x4D0);
-C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
+C_ASSERT(offsetof(CGInterface, m_listConquerStrings)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);
 C_ASSERT(offsetof(CGInterface, m_set4FC)               == 0x4FC);
@@ -931,7 +930,7 @@ C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
 C_ASSERT(offsetof(CGInterface, m_listHoverWindows)     == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
-C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);
+C_ASSERT(offsetof(CGInterface, m_wPlaySeconds)          == 0x7B8);
 C_ASSERT(offsetof(CGInterface, m_mapSimpleMsgBox)      == 0x7BC);
 C_ASSERT(offsetof(CGInterface, m_f7D0)                 == 0x7D0);
 C_ASSERT(offsetof(CGInterface, m_adwArrowKey)          == 0x7E0);

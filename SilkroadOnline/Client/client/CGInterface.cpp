@@ -147,6 +147,9 @@
 #include "CIFEventGate.h"                       // g_CIFEventGateRuntimeClass
 #include "CIFMallNotifyWnd.h"                   // g_CIFMallNotifyWndRuntimeClass
 #include "SPendingQuickSlot.h"                  // g_bPendingQuickSlotsDiscarded
+#include "CNIFGuildWnd.h"                       // the hostile guild tab (OnTimer 13)
+#include "CNIFHostileGuild.h"
+#include "CNIFLetter.h"                         // the letter window (OnTimer 25)
 
 // Module statics of ICPlayer.cpp: the auto potion settings of the character (CNetProcessIn::
 // ReadCharacterOptionWords writes them).
@@ -359,7 +362,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_afCameraOffset[1] = 0.0f;
     m_bInterfaceOption = 0;
     m_afCameraOffset[2] = 0.0f;
-    m_dw4EC = 0;
+    m_nSlotFrame = 0;
     m_pMainPopupWnd = NULL;
     g_pCGInterface = this;
     m_f7D0 = 100.0f;
@@ -461,7 +464,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pWnd161 = NULL;
     m_pQuickStateWnd = NULL;
     m_pQuickStateHalfWnd = NULL;
-    m_wInputState = 0;
+    m_wPlaySeconds = 0;
     m_bEventGatesCreated = 0;
     m_nTargetingMode = 0;
     m_nTargetingContext = -1;
@@ -479,7 +482,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pOpenMarket = NULL;
     m_pOpenMarketRegister = NULL;
     m_pOpenMarketBalance = NULL;
-    m_dw708 = 0;
+    m_nCapeBlinkTicks = 0;
     m_dw70C = 0;
 }
 
@@ -1320,7 +1323,7 @@ LList<SGInterfaceTextRowB>::Type* CGInterface::GetTextRowListB(BYTE byList)
 void CGInterface::RestartTimer(BYTE byTimerId, BYTE byPeriod)
 {
     KillTimer(byTimerId);
-    m_dw708 = 1000 * byPeriod;
+    m_nCapeBlinkTicks = 1000 * byPeriod;
     // BUG(CL-1912): the timer runs with byPeriod milliseconds, not the byPeriod seconds kept at +0x708.
     AddTimer(byTimerId, byPeriod);
 }
@@ -1625,7 +1628,7 @@ char CGInterface::OnCreate(int nParam)
     UpdateCachedIndex();
     if (nParam == CREATE_AFTER_TELEPORT)
         g_pSoundBody->PlayUiSound(L"snd_warp");
-    m_wInputState = 0;
+    m_wPlaySeconds = 0;
     ArrangeWindows();
 
     // BUG(CL-1913): the start-up text is passed as the format string (a '%' in it is expanded).
@@ -7697,4 +7700,553 @@ void CGInterface::ShowGameGuideOrIcon(int nTopic, int /*nUnused*/)
                                                                 GUIDE_ICON_EVENT);
         static_cast<CIFEventGuide*>(pIcon)->SetGuideState(nTopic);
     }
+}
+
+// --- the interface timers (OnTimer) ---
+
+// 0x811B80 (CIFDurabilityErr, unported; window 34): the warning frame nFrame (0..16) of the
+// durability warning.
+extern void (__thiscall* CIFDurabilityErr_SetWarningState)(CIFWnd* pWnd, int nFrame);              // 0x811B80
+
+namespace
+{
+    // The cursors of the object under the mouse (SetBaseValue).
+    const int   CURSOR_ATTACK               = 151;
+    const int   CURSOR_TALK                 = 152;
+    const int   CURSOR_PICK_UP              = 153;
+    const int   CURSOR_PICK_UP_PRESSED      = 154;   // the left button is down
+    const int   CURSOR_PLAYER_ATTACK        = 160;   // a player that may be attacked
+    const int   CURSOR_TELEPORT             = 161;
+    const int   CURSOR_STALL                = 163;
+    // CCharacterDependentData::GetGuildRelationshipCode in a fortress war.
+    const int   GUILD_RELATION_ALLY_201     = 201;
+    const int   GUILD_RELATION_ENEMY_202    = 202;
+    const int   GUILD_RELATION_ALLY_203     = 203;
+    const int   GUILD_RELATION_ENEMY_204    = 204;
+    const BYTE  EVENT_TEAM_NONE             = 0xFF;
+    const BYTE  OBJECT_KIND_4               = 4;     // CICharactor::GetObjectKind of the local player
+    const DWORD DISPLAY_FLAG_HOVER          = 1;     // CIGIDObject::m_dwDisplayFlags under the mouse
+
+    const int   SLOT_FRAME_COUNT            = 17;    // TIMER_SLOT_FRAME cycles 0..16
+    const DWORD TIMER_SHAKE_START           = 4;     // StartCameraTween: the shake ends
+    const DWORD TIMER_SHAKE_STEP            = 5;     // the next shake offset
+    const DWORD TIMER_LOCAL_NAME            = 6;
+    const DWORD TIMER_LOGOUT_END            = 11;
+    const DWORD TIMER_AUTO_POTION_HP        = 14;
+    const DWORD TIMER_AUTO_POTION_MP        = 15;
+    const DWORD TIMER_AUTO_POTION_CURE      = 16;
+    const DWORD TIMER_SPECIAL_STATE_6       = 20;
+    const DWORD TIMER_64B                   = 21;
+    const DWORD TIMER_CONQUER_TEXT          = 24;
+    const DWORD TIMER_LETTER_SEND           = 25;
+    const int   SHAKE_MODE_BOTH             = 0;     // m_adwTimerState[0]: both axes shake
+    const int   SHAKE_MODE_Y                = 1;
+    const int   SHAKE_MODE_X                = 2;
+    const double SHAKE_UNITS_PER_OFFSET     = 100.0;
+    const int   CAPE_BLINK_PERIOD           = 30;    // ticks of one checked / unchecked cycle
+    const int   CAPE_BLINK_HALF             = 15;
+    const WORD  PLAY_TIME_LIMIT             = 60000; // the play seconds stop counting there
+    const int   SECONDS_PER_HOUR            = 3600;
+    const int   PLAY_TIME_NOTICE_PERIOD     = 1800;  // a notice every half hour
+    const int   PLAY_TIME_NOTICE_PERIOD_VN  = 900;   // language 1: every quarter hour when over time
+    const DWORD LANGUAGE_1                  = 1;
+    const DWORD LANGUAGE_5                  = 5;
+    const int   CONQUER_LIST_ASSERT_LINE    = 2426;
+    const char* const s_szConquerListEmpty  = "m_listConQuerStr.size() != 0";
+    const int   SYSMSG_TYPE_TIP             = 6;
+
+    // The cursor of a guild relation (201 / 203: the default one, 202 / 204: attack); 0 for others.
+    int CursorOfGuildRelation(int nRelation)
+    {
+        switch ( nRelation )
+        {
+        case GUILD_RELATION_ALLY_201:
+        case GUILD_RELATION_ALLY_203:
+            return CURSOR_DEFAULT_GAME;
+        case GUILD_RELATION_ENEMY_202:
+        case GUILD_RELATION_ENEMY_204:
+            return CURSOR_ATTACK;
+        default:
+            return 0;
+        }
+    }
+
+    // The fortress war relation of the guild of pUser (0 without a guild record or guild).
+    int GuildRelationOfUser(CICUser* pUser)
+    {
+        SGuildRecord* pGuild = pUser->GetGuild();
+        if ( !pGuild || !pGuild->dwGuildId )
+            return 0;
+        return g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId);
+    }
+
+    // One tick of a free-PVP cape timer: while ticks are left the cape box blinks (checked for the
+    // first half of every 30 ticks) and one tick is used.
+    template <typename TSetChecked>
+    void BlinkCape(CGInterface* pInterface, TSetChecked pfnSetChecked)
+    {
+        if ( pInterface->m_nCapeBlinkTicks > 0 )
+        {
+            const BYTE bChecked = (pInterface->m_nCapeBlinkTicks % CAPE_BLINK_PERIOD < CAPE_BLINK_HALF) ? 1 : 0;
+            if ( g_pCGInterface->GetFrPvpWnd() && g_pCGInterface->GetFrPvpWnd()->GetCapeButtons() )
+                (g_pCGInterface->GetFrPvpWnd()->GetCapeButtons()->*pfnSetChecked)(bChecked);
+            --pInterface->m_nCapeBlinkTicks;
+        }
+    }
+}
+
+// 0x789820 (slot 5)
+void CGInterface::OnTimer(DWORD dwTimerId)
+{
+    wchar_t szText[512];
+    switch ( dwTimerId )
+    {
+    case TIMER_CURSOR_PICK:
+    {
+        // The cursor follows the object under the mouse.
+        FindWindowsAtPoint(g_pControler->m_nMouseX, g_pControler->m_nMouseY, &m_listHoverWindows);
+        UpdateCameraCollision(0);
+        if ( CIEntity* pPrevious = g_pEntityManager->FindEntity(m_dwHoverEntityId) )
+            static_cast<CIGIDObject*>(pPrevious)->m_dwDisplayFlags = 0;
+        if ( CGWnd::GetHoverWindow() != this )
+        {
+            SetBaseValue(CURSOR_DEFAULT_GAME);
+            return;
+        }
+        CIGIDObject* pObject = PickObjectAtScreenPosition(g_pControler->m_nMouseX, g_pControler->m_nMouseY, 0);
+        if ( !pObject )
+        {
+            SetBaseValue(CURSOR_DEFAULT_GAME);
+            return;
+        }
+        m_dwHoverEntityId = pObject->m_dwEntityId;
+        pObject->m_dwDisplayFlags = DISPLAY_FLAG_HOVER;
+
+        const void* pClass = pObject->GetClassMetadataAddress();
+        if ( pClass == &g_CIItemRuntimeClass )
+        {
+            SetBaseValue(g_pControler->IsMouseButtonDown(0) ? CURSOR_PICK_UP_PRESSED : CURSOR_PICK_UP);
+            return;
+        }
+        if ( pClass == &g_CITeleportGateRuntimeClass )
+        {
+            SetBaseValue(CURSOR_TELEPORT);
+            return;
+        }
+        if ( pClass == &g_CICUserRuntimeClass )
+        {
+            CICUser* pUser = static_cast<CICUser*>(pObject);
+            const int bForce = GetKeyState(VK_MENU) & 0x8000;
+            int nCursor;
+            if ( !g_charDependentData.HasPartyMemberNamed(pUser->m_strName) && pUser->CanAttack(bForce) )
+                nCursor = CURSOR_PLAYER_ATTACK;
+            else
+                nCursor = pUser->m_byStance != kStanceStall ? CURSOR_DEFAULT_GAME : CURSOR_STALL;
+            if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+            {
+                if ( g_charDependentData.HasPartyMemberNamed(pUser->m_strName) )
+                    nCursor = CURSOR_DEFAULT_GAME;
+                else if ( const int nRelationCursor = CursorOfGuildRelation(GuildRelationOfUser(pUser)) )
+                    nCursor = nRelationCursor;
+            }
+            // in a team event the other team is attacked
+            if ( g_pLocalPlayer->m_byEventTeam != EVENT_TEAM_NONE )
+                nCursor = g_pLocalPlayer->m_byEventTeam != pUser->m_byEventTeam ? CURSOR_ATTACK : CURSOR_DEFAULT_GAME;
+            SetBaseValue(nCursor);
+            return;
+        }
+        if ( pClass == &g_CICMonsterRuntimeClass )
+        {
+            if ( !g_pLocalPlayer )
+                return;
+            CICMonster* pMonster = static_cast<CICMonster*>(pObject);
+            if ( !pMonster->IsSelectableForLocalJob()
+                 || pMonster->m_customFlags.find(kCustomFlagAttackable) == pMonster->m_customFlags.end() )
+            {
+                SetBaseValue(CURSOR_DEFAULT_GAME);
+                return;
+            }
+            // a job monster of the own side (job kind 4) is not attacked
+            if ( g_pLocalPlayer->GetObjectKind() == OBJECT_KIND_4 )
+            {
+                const STypeID typeId(pMonster->m_pCharRecord->wTypeBits);
+                if ( typeId.IsTypeId_1_2_1_2() || typeId.IsTypeId_1_2_1_3() )
+                {
+                    SetBaseValue(CURSOR_DEFAULT_GAME);
+                    return;
+                }
+            }
+            SetBaseValue(CURSOR_ATTACK);
+            return;
+        }
+        if ( pClass == &g_CICMonsterNPCRuntimeClass )
+        {
+            if ( !g_pLocalPlayer )
+                return;
+            CICMonsterNPC* pMonster = static_cast<CICMonsterNPC*>(pObject);
+            if ( pMonster->IsSelectableForLocalJob()
+                 && pMonster->m_customFlags.find(kCustomFlagAttackable) != pMonster->m_customFlags.end() )
+                SetBaseValue(CURSOR_ATTACK);
+            else
+                SetBaseValue(CURSOR_DEFAULT_GAME);
+            return;
+        }
+        if ( pClass == &g_CICCosRuntimeClass )
+        {
+            CICCos* pCos = static_cast<CICCos*>(pObject);
+            const int bForce = GetKeyState(VK_MENU) & 0x8000;
+            const SCOSInfo* pOwnCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(pCos->m_dwGID);
+            if ( g_pLocalPlayer )
+                SetBaseValue(!pOwnCos && pCos->CanAttack(bForce) ? CURSOR_PLAYER_ATTACK : CURSOR_DEFAULT_GAME);
+            // in a fortress war the owner's guild decides
+            CIGIDObject* pOwner = CIGIDObject::GetGidObject(pCos->m_dwOwnerGID);
+            if ( !pOwner || !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+                return;
+            if ( const int nRelationCursor = CursorOfGuildRelation(GuildRelationOfUser(static_cast<CICUser*>(pOwner))) )
+                SetBaseValue(nRelationCursor);
+            return;
+        }
+        if ( pClass == &g_CICNPCRuntimeClass )
+        {
+            SetBaseValue(CURSOR_TALK);
+            return;
+        }
+        if ( pClass == &g_CICATStructRuntimeClass )
+        {
+            CICATStruct* pStruct = static_cast<CICATStruct*>(pObject);
+            const STypeID typeId = g_GlobalDataManager.GetTIDFromObjectID(pStruct->m_dwRefObjId);
+            if ( !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) || !pStruct->m_dwUnknown450 )
+            {
+                SetBaseValue(CURSOR_DEFAULT_GAME);
+            }
+            else if ( const DWORD dwOwnGuildId = g_pLocalPlayer->GetGuildId() )
+            {
+                if ( g_charDependentData.IsSiegeGuild(dwOwnGuildId) )
+                {
+                    // the besiegers attack the fortress gates
+                    SetBaseValue(typeId.IsTypeId_1_2_5_5() ? CURSOR_ATTACK : CURSOR_DEFAULT_GAME);
+                }
+                else if ( !typeId.IsTypeId_1_2_5_5() )
+                {
+                    SetBaseValue(CURSOR_ATTACK);
+                }
+                else
+                {
+                    switch ( g_charDependentData.GetGuildRelationshipCode(pStruct->GetGuildId()) )
+                    {
+                    case GUILD_RELATION_ALLY_203:
+                        SetBaseValue(CURSOR_DEFAULT_GAME);
+                        return;
+                    case GUILD_RELATION_ENEMY_204:
+                        SetBaseValue(CURSOR_ATTACK);
+                        return;
+                    default:
+                        break;
+                    }
+                }
+            }
+            // an open or broken structure is no target
+            if ( pStruct->IsOpen() || pStruct->IsBroken() )
+            {
+                pStruct->m_dwDisplayFlags = 0;
+                SetBaseValue(CURSOR_DEFAULT_GAME);
+            }
+            return;
+        }
+        if ( pClass == &g_CICGuardRuntimeClass )
+        {
+            CICGuard* pGuard = static_cast<CICGuard*>(pObject);
+            g_GlobalDataManager.GetTIDFromObjectID(pGuard->m_dwRefObjId);   // (result unused)
+            if ( !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+            {
+                SetBaseValue(CURSOR_DEFAULT_GAME);
+                return;
+            }
+            if ( !g_pLocalPlayer->GetGuildId() )
+                return;
+            if ( const int nRelationCursor = CursorOfGuildRelation(g_charDependentData.GetGuildRelationshipCode(pGuard->GetGuildId())) )
+                SetBaseValue(nRelationCursor);
+        }
+        return;
+    }
+
+    case TIMER_MESSAGE_TIP:
+        // A tip line in the system message window (game option 0).
+        if ( g_Game.m_gameOptions.abOption00[0] )
+        {
+            const LWString strKey = m_pMessageTip->GetRandomText();
+            if ( !strKey.empty() )
+                ShowSystemMessageByType(SYSMSG_TYPE_TIP, g_TextStringManager.GetText(strKey)->c_str());
+        }
+        return;
+
+    case TIMER_SLOT_FRAME:
+        // The next frame of the slot warnings (durability, inventory, equipment, quick bar).
+        if ( ++m_nSlotFrame >= SLOT_FRAME_COUNT )
+            m_nSlotFrame = 0;
+        CIFDurabilityErr_SetWarningState(m_windows.FindValueByKey(WND_EQUIP_34, true), m_nSlotFrame);
+        GetMainPopup()->GetInventory()->SetSlotTooltipContext(m_nSlotFrame);
+        GetMainPopup()->GetEquipment()->SetSlotTooltipContext(m_nSlotFrame);
+        if ( GetUnderMenuBar() )
+            GetUnderMenuBar()->SetShortcutState(m_nSlotFrame);
+        return;
+
+    case TIMER_SHAKE_START:
+        // The camera shake ends.
+        KillTimer(TIMER_SHAKE_STEP);
+        KillTimer(TIMER_SHAKE_START);
+        m_f418 = 0.0f;
+        m_dw420 = 0;
+        m_f41C = 0.0f;
+        m_by424 = 0;
+        return;
+
+    case TIMER_SHAKE_STEP:
+    {
+        // The shake amplitude decays with the time since this timer last fired (the share of the
+        // shake duration); a random offset of it on the shaking axes.
+        const DWORD dwElapsed = g_dwFrameTime - CObjChild::s_pCurrentTimer->dwLastFireTime;
+        const float fProgress = (float)((double)dwElapsed / (double)m_adwTimerState[1]);
+        m_adwTimerState[3] -= (DWORD)(__int64)(fProgress * (double)m_dw420);
+        if ( m_adwTimerState[3] < 1 )
+            m_adwTimerState[3] = 1;
+        const DWORD dwAmplitude = m_adwTimerState[3];
+        switch ( m_adwTimerState[0] )
+        {
+        case SHAKE_MODE_BOTH:
+        {
+            const int nOffsetX = (int)(rand() % (2 * dwAmplitude) - dwAmplitude);
+            const int nOffsetY = (int)(rand() % (2 * dwAmplitude) - dwAmplitude);
+            m_f418 = (float)(nOffsetX / SHAKE_UNITS_PER_OFFSET);
+            m_f41C = (float)(nOffsetY / SHAKE_UNITS_PER_OFFSET);
+            break;
+        }
+        case SHAKE_MODE_Y:
+            m_f41C = (float)((int)(rand() % (2 * dwAmplitude) - dwAmplitude) / SHAKE_UNITS_PER_OFFSET);
+            break;
+        case SHAKE_MODE_X:
+            m_f418 = (float)((int)(rand() % (2 * dwAmplitude) - dwAmplitude) / SHAKE_UNITS_PER_OFFSET);
+            break;
+        }
+        return;
+    }
+
+    case TIMER_LOCAL_NAME:
+        KillTimer(TIMER_LOCAL_NAME);
+        g_charDependentData.SetLocalName(L"");
+        return;
+
+    case TIMER_HEADING_MOVE:
+        // The move along a heading ends when the approach has nothing to steer.
+        if ( !m_navDeadreckon.ComputeApproachDirection() )
+            KillTimer(TIMER_HEADING_MOVE);
+        return;
+
+    case TIMER_LOGOUT_COUNTDOWN:
+        if ( (int)m_dwCountdownDeadline > 0 )
+            --m_dwCountdownDeadline;
+        if ( !m_dwCountdownDeadline )
+            KillTimer(TIMER_LOGOUT_COUNTDOWN);
+        if ( (int)m_dwCountdownDeadline > 0 )
+        {
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_LOGOUT_REMAIN_TIME")->c_str(),
+                       m_dwCountdownDeadline);
+            const LWString strText(szText);
+            ShowNotificationIfNonEmpty(&strText);
+            ShowSystemMessageByType(0, szText);
+        }
+        return;
+
+    case TIMER_ITEM_MOVE_PENDING:
+        KillTimer(TIMER_ITEM_MOVE_PENDING);
+        g_pCGInterface->SetItemMovePending(0);
+        return;
+
+    case TIMER_LOGOUT_END:
+        KillTimer(TIMER_LOGOUT_END);
+        m_bCountdownActive = 1;
+        LeaveGame();
+        return;
+
+    case TIMER_SECOND:
+    {
+        // The item windows refresh their changed items (the durations).
+        GetMainPopup()->GetInventory()->RefreshChangedItems();
+        GetMainPopup()->GetEquipment()->RefreshChangedItems();
+        if ( GetUnderMenuBar() )
+            GetUnderMenuBar()->RefreshShortcutTooltips();
+        if ( m_windows.FindValueByKey(WND_STORAGE, true) )
+            static_cast<CIFStorageRoom*>(m_windows.FindValueByKey(WND_STORAGE, true))->RefreshChangedItems();
+        if ( m_windows.FindValueByKey(WND_STALL, true) )
+            static_cast<CIFStall*>(m_windows.FindValueByKey(WND_STALL, true))->ConsumeItemCharges();
+        if ( m_windows.FindValueByKey(WND_EXCHANGE, true) )
+            static_cast<CIFExchange*>(m_windows.FindValueByKey(WND_EXCHANGE, true))->ConsumeItemCharges();
+
+        // The play time notices of the fatigue system (Vietnam texts).
+        const WORD wSeconds = m_wPlaySeconds;
+        if ( wSeconds && wSeconds < PLAY_TIME_LIMIT )
+        {
+            LWString strWarning;
+            const int nHours = wSeconds / SECONDS_PER_HOUR;
+            const int nMinutes = wSeconds % SECONDS_PER_HOUR / 60;
+            const BYTE* pbyHours = GetFatigueThresholds();
+            const int nOverHours = pbyHours[1];
+            const int nFirstLimit = SECONDS_PER_HOUR * pbyHours[0];
+            const int nSecondLimit = SECONDS_PER_HOUR * pbyHours[1];
+            switch ( ClassifyFatigueTime(pbyHours, wSeconds) )
+            {
+            case 0:
+                if ( nFirstLimit != wSeconds && !(wSeconds % PLAY_TIME_NOTICE_PERIOD) )
+                {
+                    ShowSystemMessageFormat(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_PLAYTIME")->c_str(),
+                                            nHours, nMinutes);
+                    swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_PLAYTIME_WARNING")->c_str(),
+                               nHours, nMinutes);
+                    strWarning = szText;
+                }
+                break;
+            case 1:
+                if ( wSeconds == nFirstLimit + 60
+                     || (wSeconds != nSecondLimit && !(wSeconds % PLAY_TIME_NOTICE_PERIOD)) )
+                {
+                    ShowSystemMessageFormat(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_PLAYTIME_FOR_50")->c_str(),
+                                            nHours, nMinutes);
+                    swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_50_WARNING")->c_str(),
+                               nHours, nMinutes);
+                    strWarning = szText;
+                }
+                break;
+            case 2:
+            {
+                bool bNotice = false;
+                if ( g_Game.m_settings.dwLanguage == LANGUAGE_1 )
+                    bNotice = wSeconds == nSecondLimit + 60 || !(wSeconds % PLAY_TIME_NOTICE_PERIOD_VN);
+                else if ( g_Game.m_settings.dwLanguage == LANGUAGE_5 )
+                    bNotice = wSeconds == nSecondLimit + 60 || !(wSeconds % PLAY_TIME_NOTICE_PERIOD);
+                if ( bNotice )
+                {
+                    ShowSystemMessageFormat(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_OVERTIME")->c_str(),
+                                            nOverHours);
+                    swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_OVERTIME_WARNING")->c_str(),
+                               nOverHours);
+                    strWarning = szText;
+                }
+                break;
+            }
+            }
+            if ( !strWarning.empty() )
+                ShowNotificationIfNonEmpty(&strWarning);
+        }
+        if ( m_wPlaySeconds < PLAY_TIME_LIMIT )
+            ++m_wPlaySeconds;
+        return;
+    }
+
+    case TIMER_GUILD_WAR_END:
+        if ( m_bTimer13Active )
+            --m_bTimer13Active;
+        if ( !m_bTimer13Active )
+        {
+            KillTimer(TIMER_GUILD_WAR_END);
+            static_cast<CNIFGuildWnd*>(GetCommunityWnd())->GetHostileGuildWnd()->SetEndWarEnabled(1);
+        }
+        if ( m_bTimer13Active )
+        {
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_END_COUNTDOWN")->c_str(),
+                       m_bTimer13Active);
+            const LWString strText(szText);
+            ShowNotificationIfNonEmpty(&strText);
+        }
+        return;
+
+    case TIMER_AUTO_POTION_HP:
+        m_pAutoPotion->UpdateHealthPotion();
+        return;
+    case TIMER_AUTO_POTION_MP:
+        m_pAutoPotion->UpdateManaPotion();
+        return;
+    case TIMER_AUTO_POTION_CURE:
+        m_pAutoPotion->UpdateCurePotion();
+        return;
+
+    case TIMER_SPECIAL_STATE_6:
+        g_pCGInterface->SendMessageByType(6, 0, 0, 0, 0, 1, 0);
+        KillTimer(TIMER_SPECIAL_STATE_6);
+        return;
+
+    case TIMER_64B:
+        m_by64B = 0;
+        KillTimer(TIMER_64B);
+        return;
+
+    case TIMER_FORTRESS_REVIVE:
+        if ( (int)m_dwCountdownValue > 0 )
+            --m_dwCountdownValue;
+        if ( !m_dwCountdownValue )
+            KillTimer(TIMER_FORTRESS_REVIVE);
+        // BUG(CL-1979): the notice tests the logout countdown (+0x3A0), not the revive count.
+        if ( (int)m_dwCountdownDeadline > 0 )
+        {
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_REVIVE_COUNT")->c_str(),
+                       m_dwCountdownValue);
+            const LWString strText(szText);
+            ShowNotificationIfNonEmpty(&strText);
+        }
+        return;
+
+    case TIMER_23:
+        if ( !g_GlobalDataManager.DecrementCounters() )
+            SetTimer23(0);
+        return;
+
+    case TIMER_CONQUER_TEXT:
+    {
+        // The next queued fortress conquest line.
+        if ( m_listConquerStrings.empty()
+             && !BSAssertDialog(CONQUER_LIST_ASSERT_LINE, s_szSourceFile, s_szConquerListEmpty) )
+        {
+            __debugbreak();
+        }
+        const LWString strText = m_listConquerStrings.front();
+        m_listConquerStrings.pop_front();
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+        if ( m_listConquerStrings.empty() )
+            KillTimer(TIMER_CONQUER_TEXT);
+        return;
+    }
+
+    case TIMER_LETTER_SEND:
+        KillTimer(TIMER_LETTER_SEND);
+        static_cast<CNIFLetter*>(FindWnd177Child700())->EnableSendButtons(1);
+        return;
+
+    // The free-PVP cape timers: the box of the cape blinks; when the ticks ran out, the boxes are
+    // enabled again.
+    case TIMER_FR_PVP_FIRST:
+        BlinkCape(this, &CNIFFreeBattlePvpSlot::SetRedCapeChecked);
+        break;
+    case TIMER_FR_PVP_FIRST + 1:
+        BlinkCape(this, &CNIFFreeBattlePvpSlot::SetGrayCapeChecked);
+        break;
+    case TIMER_FR_PVP_FIRST + 2:
+        BlinkCape(this, &CNIFFreeBattlePvpSlot::SetBlueCapeChecked);
+        break;
+    case TIMER_FR_PVP_FIRST + 3:
+        BlinkCape(this, &CNIFFreeBattlePvpSlot::SetWhiteCapeChecked);
+        break;
+    case TIMER_FR_PVP_LAST:
+        BlinkCape(this, &CNIFFreeBattlePvpSlot::SetYellowCapeChecked);
+        break;
+
+    default:
+        return;
+    }
+
+    // (the cape timers only)
+    if ( m_nCapeBlinkTicks )
+        return;
+    KillTimer(dwTimerId);
+    if ( g_pCGInterface->GetFrPvpWnd() && g_pCGInterface->GetFrPvpWnd()->GetCapeButtons() )
+        g_pCGInterface->GetFrPvpWnd()->GetCapeButtons()->SetCapeChecksEnabled(1);
 }
