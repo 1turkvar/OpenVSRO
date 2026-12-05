@@ -36015,3 +36015,9 @@ sro_client	0xa28b40	sub_A28B40	SRefCache<DWORD,SBlockCache*>::~SRefCache
 sro_client	0xa28c60	sub_A28C60	SRefCache<LString,void*>::~SRefCache
 sro_client	0xa28ff0	sub_A28FF0	SRefCacheEx<DWORD,SIsBig*>::~SRefCacheEx
 sro_client	0xa29110	sub_A29110	SRefCacheEx<DWORD,SLOD*>::~SRefCacheEx
+sro_client	0x4f9470	sub_4F9470	CSimpleFTP::Connect
+sro_client	0x4f96a0	sub_4F96A0	CSimpleFTP::Close
+sro_client	0x4f9b70	sub_4F9B70	CSimpleFTP::GetFile
+sro_client	0x4fabb0	sub_4FABB0	CSimpleFTP::~CSimpleFTP
+sro_client	0x500950	sub_500950	AsyncTextureDownloadThread (AsyncTextureList.cpp)
+sro_client	0x4f9450	sub_4F9450	CSimpleFTP::CSimpleFTP (inline)

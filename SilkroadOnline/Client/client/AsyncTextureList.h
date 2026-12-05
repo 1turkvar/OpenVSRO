@@ -2,7 +2,7 @@
 
 // AsyncTextureList.h: the pictures (guild emblems) that are still being fetched by FTP: the request side of
 // the download thread (free functions and globals, sro_client 0x4FFAA0 .. 0x501120 and the globals 0xEE7604 /
-// 0xEE7634 / 0xEAEB74 ...; no names in the binary, names ours). The thread itself (0x500950) is not ported.
+// 0xEE7634 / 0xEAEB74 ...; no names in the binary, names ours) and the download thread (0x500950).
 
 #include <windows.h>
 
@@ -30,10 +30,14 @@ extern DWORD g_dwDownloadThreadId;
 extern LString g_strDownloadDir;
 // 0x00EAEB74: "ftp://" + the host, once a request found a host to download from.
 extern LString g_strFtpUrl;
-// 0x00EED6F8: the FTP host name (a member of an unported settings record; 0xEED718 is read by the thread).
+// 0x00EED6F8: the FTP host name (a member of an unported settings record).
 extern LString g_strFtpHost;
+// 0x00EED714: the remote folder of the pictures (a member of the same unported settings record).
+extern LString g_strFtpRemoteDir;
 
-// 0x500950 (the thread procedure of the downloads; unported).
+// 0x500950: the download thread: it takes the queued textures one by one; one without its picture is
+// fetched over FTP (the connection made on demand and dropped while the queue is empty) into the download
+// directory, converted to the cache file (WriteIndexedBmpWithTag) and loaded. The NULL request ends it.
 DWORD WINAPI AsyncTextureDownloadThread(LPVOID pParameter);
 
 // 0x4FFAA0 (cdecl, at shutdown): when the thread was started, empty the waiting set and the request list,

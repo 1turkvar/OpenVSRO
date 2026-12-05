@@ -6,6 +6,8 @@
 #include "CFTPRuntimeTexture.h"
 #include "CRStateMgr.h"             // g_RStateMgr (0x01112428): the D3D9 device
 #include "ClientFileHelpers.h"      // FileTailEquals / PrepareWorkingDirectory
+#include "CSimpleFTP.h"             // the download thread's FTP client
+#include "IndexedBitmap.h"          // WriteIndexedBmpWithTag (0x4FB2A0)
 
 namespace
 {
@@ -135,4 +137,73 @@ void ReleaseRequestObject(CFTPRuntimeTexture* pTexture)
     if (pTexture->ReleaseRef() <= 0)
         delete pTexture;
     LeaveCriticalSection(&g_asyncRequestQueue.m_cs);
+}
+
+// 0x500950
+DWORD WINAPI AsyncTextureDownloadThread(LPVOID /*pParameter*/)
+{
+    CSimpleFTP ftp;
+    BOOL bConnected = FALSE;
+    // The texture handle D3DXCreateTextureFromFileA fills (one variable for the whole thread, as the
+    // original's).
+    IDirect3DTexture9* pD3DTexture = NULL;
+    for (;;)
+    {
+        // Nothing queued: drop the connection until the next request.
+        LONG lPending = 0;
+        InterlockedExchange(&lPending, g_asyncRequestQueue.m_lPending);
+        if (!lPending)
+        {
+            bConnected = FALSE;
+            ftp.Close();
+            ResetEvent(g_asyncRequestQueue.m_hEvent);
+        }
+
+        EnterCriticalSection(&g_csDownloadThread);
+        CFTPRuntimeTexture* pTexture = NULL;
+        if (g_asyncRequestQueue.Pop(&pTexture))
+        {
+            // The NULL request (ShutdownAsyncObjects) ends the thread.
+            if (!pTexture)
+            {
+                LeaveCriticalSection(&g_csDownloadThread);
+                return 0;
+            }
+
+            if (!pTexture->GetTexture())
+            {
+                if (!bConnected && !g_strFtpUrl.empty())
+                    bConnected = ftp.Connect(g_strFtpUrl.c_str(), TRUE);
+                if (bConnected)
+                {
+                    const LString strName(pTexture->m_strName);
+                    const DWORD   dwRevision = pTexture->m_dwParam;
+                    LString strLocalFile(g_strDownloadDir);
+                    strLocalFile.append(strName);
+                    LString strRemoteFile(g_strFtpRemoteDir.c_str(), strlen(g_strFtpRemoteDir.c_str()));
+                    strRemoteFile.append("/", 1);
+                    strRemoteFile.append(strName.c_str(), strlen(strName.c_str()));
+                    if (ftp.GetFile(strLocalFile.c_str(), strRemoteFile.c_str(), TRUE))
+                    {
+                        // The cache file: the directory and the name cut at its last '_', plus ".rd"
+                        // (as RequestRemoteTexture looks for it).
+                        LString strCachePath(g_strDownloadDir);
+                        strCachePath.append(strName);
+                        strCachePath.resize(strCachePath.rfind('_'));
+                        strCachePath.append(".rd", 3);
+                        WriteIndexedBmpWithTag(strLocalFile, strCachePath, dwRevision);
+                        if (D3DXCreateTextureFromFileA(g_RStateMgr.m_pDevice, strCachePath.c_str(), &pD3DTexture) == D3D_OK)
+                            pTexture->SetLoadedTexture(pD3DTexture);
+                    }
+                }
+            }
+
+            // The thread's reference (taken by Pop).
+            EnterCriticalSection(&g_asyncRequestQueue.m_cs);
+            if (pTexture->ReleaseRef() <= 0)
+                delete pTexture;
+            LeaveCriticalSection(&g_asyncRequestQueue.m_cs);
+        }
+        LeaveCriticalSection(&g_csDownloadThread);
+    }
 }
