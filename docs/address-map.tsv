@@ -34802,3 +34802,21 @@ sro_client	0x7ee410	sub_7EE410	CIFChangePlayerModel::OnHeightChanged
 sro_client	0x7ee430	sub_7EE430	CIFChangePlayerModel::~CIFChangePlayerModel (scalar deleting)
 sro_client	0x7edc70	sub_7EDC70	CIFChangePlayerModel::SetInventorySlot
 sro_client	0x7edc80	sub_7EDC80	CIFChangePlayerModel::GetInventorySlot
+sro_client	0x7ef2b0	sub_7EF2B0	CIFWholeChat::CIFWholeChat
+sro_client	0x7ef300	sub_7EF300	CIFWholeChat::~CIFWholeChat
+sro_client	0x7ef4c0	sub_7EF4C0	CIFWholeChat::CreateObject
+sro_client	0x7ef270	sub_7EF270	CIFWholeChat::DestroyObject
+sro_client	0x7ef2f0	sub_7EF2F0	CIFWholeChat::GetClassMetadataAddress
+sro_client	0x7ef4b0	sub_7EF4B0	CIFWholeChat::GetClassMetadataValue
+sro_client	0x7ef2a0	sub_7EF2A0	CIFWholeChat::GetSharedDispatchMetadata
+sro_client	0x7ef6f0	sub_7EF6F0	CIFWholeChat::OnCreate
+sro_client	0x7ef3a0	sub_7EF3A0	CIFWholeChat::SetExtentAlias
+sro_client	0x7ef3c0	sub_7EF3C0	CIFWholeChat::CloseWindow
+sro_client	0x7ef320	sub_7EF320	CIFWholeChat::LayoutTitleControls
+sro_client	0x7ef400	sub_7EF400	CIFWholeChat::UpdateRemainingCount
+sro_client	0x7ef550	sub_7EF550	CIFWholeChat::SubmitMessage
+sro_client	0x7ef490	sub_7EF490	CIFWholeChat::OnCancel
+sro_client	0x7ef900	sub_7EF900	CIFWholeChat::OnKeyDown
+sro_client	0x7ef530	sub_7EF530	CIFWholeChat::~CIFWholeChat (scalar deleting)
+sro_client	0x7ef3e0	sub_7EF3E0	CIFWholeChat::SetInventorySlot
+sro_client	0x7ef3f0	sub_7EF3F0	CIFWholeChat::GetInventorySlot

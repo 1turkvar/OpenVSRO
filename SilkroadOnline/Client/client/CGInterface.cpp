@@ -27,6 +27,7 @@
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
+#include "CIFWholeChat.h"                        // the global chat window (56)
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
@@ -1843,8 +1844,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
 extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
 extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
-extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
-extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
@@ -2247,8 +2246,8 @@ void CGInterface::ShowWholeChat(BYTE bOpen, int nInventorySlot)
         if ( nInventorySlot < 0
              && !BSAssertDialog(WHOLE_CHAT_SLOT_LINE, s_szWndRelationFile, s_szUsedItemSlot, nInventorySlot) )
             __debugbreak();
-        CIFWholeChat_SetInventorySlot(pWnd, nInventorySlot);
-        CIFWholeChat_UpdateRemainingCount(pWnd, WHOLE_CHAT_COUNT_UNSET);
+        static_cast<CIFWholeChat*>(pWnd)->SetInventorySlot(nInventorySlot);
+        static_cast<CIFWholeChat*>(pWnd)->UpdateRemainingCount(WHOLE_CHAT_COUNT_UNSET);
     }
     else if ( pWnd )
     {
