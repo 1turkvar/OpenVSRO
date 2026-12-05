@@ -3022,6 +3022,33 @@ SItemOptLevelRecord* CGlobalDataManager::FindItemOptLevel(DWORD dwId)
     return it->second;
 }
 
+// 0x9372F0
+CMallItemMenuListData* CGlobalDataManager::FindMallItemMenu(WORD wId)
+{
+    LMap<WORD, CMallItemMenuListData*>::Type::iterator it = m_mapMallItemMenu.find(wId);
+    if (it == m_mapMallItemMenu.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x937D40
+CRefShopTabData* CGlobalDataManager::FindRefShopTab(DWORD dwTabId)
+{
+    LMap<DWORD, CRefShopTabData*>::Type::iterator it = m_mapRefShopTab.find(dwTabId);
+    if (it == m_mapRefShopTab.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x93FA10
+SRefShopTabData* CGlobalDataManager::GetRefShopTabRecord(DWORD dwTabId)
+{
+    CRefShopTabData* pTab = FindRefShopTab(dwTabId);
+    if (!pTab)
+        return NULL;
+    return &pTab->m_Data;   // 0x9849A0 (inline)
+}
+
 // 0x9372B0
 bool CGlobalDataManager::IsItemOptSkill(DWORD dwSkillId)
 {
