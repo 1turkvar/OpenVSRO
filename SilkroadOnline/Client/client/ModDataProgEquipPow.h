@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IModData.h"
+#include "BSLib/PoolStl.h"   // LString
 
 class CPrim;
 
@@ -20,6 +21,10 @@ struct ModDataProgEquipPow : public IModData
 
     // 0xC5B8F0: release the +0x2C primitive (CResourceMgr::ReleasePrimitiveRef) and clear it.
     void ReleaseResource();
+
+    // 0xC5D550: release the current texture, then acquire the texture primitive strPath (kind 4) from
+    // the resource manager into +0x2C; TRUE when it loaded.
+    BOOL LoadTexture(const LString& strPath);
 
     float         m_fScrollU;        // +0x24: texture scroll speed (units per 20 ms)
     float         m_fScrollV;        // +0x28

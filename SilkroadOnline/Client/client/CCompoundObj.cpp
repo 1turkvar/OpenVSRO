@@ -1072,18 +1072,16 @@ int CCompoundObj::QueryGeometryTransform(DWORD key, DWORD first, DWORD second, D
     return geom->SetMaterialPairOverride((unsigned)first, (unsigned)second, value);
 }
 
-// slot 50 (0xC2B260). Find geometry then forward nine effect words to ConfigureGeometryEffectData.
-int CCompoundObj::ConfigureGeometryEffect(int geometryKey, int modifierKey, int pair0, int pair1,
-                                          int resourceId, int triple0, int triple1, int triple2, int field50)
+// slot 50 (0xC2B260). Find the geometry, then forward the key and the eight glow arguments unchanged.
+int CCompoundObj::ConfigureGeometryEffect(int dwGeometryKey, const float* pfScroll, const LString* pTexturePath,
+                                          DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom,
+                                          const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest)
 {
-    CRTGeometry* geom = FindRuntimeGeometry((DWORD)geometryKey);
+    CRTGeometry* geom = FindRuntimeGeometry((DWORD)dwGeometryKey);
     if (!geom)
         return 0;
-    DWORD pair24[2] = { (DWORD)pair0, (DWORD)pair1 };
-    DWORD triple38[3] = { (DWORD)triple0, (DWORD)triple1, (DWORD)triple2 };
-    DWORD triple44[3] = { 0, 0, 0 };
-    return geom->ConfigureGeometryEffectData(modifierKey, pair24, resourceId,
-                                             0, 0, triple38, triple44, (DWORD)field50, 0);
+    return geom->ConfigureGeometryEffectData(dwGeometryKey, pfScroll, pTexturePath, dwStage0ColorOp,
+                                             dwStage1ColorOp, pfColorFrom, pfColorTo, dwPulsePeriod, bAlphaTest);
 }
 
 // slot 22 (0xC29BD0). Clear trail positions when suppressing; filter the resource category and set

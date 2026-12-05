@@ -790,12 +790,9 @@ void CCObjCharacter::ApplyItemVisualEffects(DWORD dwItemId, int nResource, BYTE 
         const SItemTypeNumberRecord* pGlow = g_GlobalEffectManager.FindItemTypeNumberRecord(dwItemId, byPlus);
         if (pGlow)
         {
-            // ICompoundObj slot 50 takes its pointer arguments as words.
-            m_pAnim->ConfigureGeometryEffect(nResource, reinterpret_cast<int>(pGlow->afColumn3),
-                                             reinterpret_cast<int>(&pGlow->strColumn4), pGlow->byColumn5,
-                                             pGlow->byColumn6, reinterpret_cast<int>(pGlow->afColumn7),
-                                             reinterpret_cast<int>(pGlow->afColumn8), (int)pGlow->dwColumn9,
-                                             pGlow->bColumn10);
+            m_pAnim->ConfigureGeometryEffect(nResource, pGlow->afColumn3, &pGlow->strColumn4, pGlow->byColumn5,
+                                             pGlow->byColumn6, pGlow->afColumn7, pGlow->afColumn8,
+                                             pGlow->dwColumn9, pGlow->bColumn10);
         }
     }
     BS_ASSERT_DIALOG(g_GlobalDataManager.GetItemData(dwItemId));   // "pItemData"

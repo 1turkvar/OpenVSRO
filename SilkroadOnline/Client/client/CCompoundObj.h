@@ -195,7 +195,7 @@ public:
     virtual void   QueueGeometryCommandTypeFive(void* geometry, DWORD parameter);         // slot 47
     virtual int    QueueWeightCommand(void* geometry, float weight);                      // slot 48
     virtual void   SetIndexedNodeWeight(unsigned int index, float weight);                // slot 49
-    virtual int    ConfigureGeometryEffect(int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10); // slot 50
+    virtual int    ConfigureGeometryEffect(int dwGeometryKey, const float* pfScroll, const LString* pTexturePath, DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pfColorFrom, const float* pfColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest); // slot 50
     virtual int    ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8);               // slot 51 (DEFERRED)
     virtual void   ClearPaletteModifiers();                                               // slot 52
     virtual float  GetYaw();                                                              // slot 53
