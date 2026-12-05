@@ -35069,3 +35069,16 @@ sro_client	0x6586c0	sub_6586C0	CIFVerticalSpinCtrl::SetRange
 sro_client	0x658650	sub_658650	CIFVerticalSpinCtrl::Decrement
 sro_client	0x658670	sub_658670	CIFVerticalSpinCtrl::Increment
 sro_client	0x6584e0	sub_6584E0	CIFVerticalSpinCtrl::GetValue (inline)
+sro_client	0x70c010	sub_70C010	CIFGuildPositionGrant::CIFGuildPositionGrant
+sro_client	0x70c050	sub_70C050	CIFGuildPositionGrant::~CIFGuildPositionGrant
+sro_client	0x70c210	sub_70C210	CIFGuildPositionGrant::CreateObject
+sro_client	0x70bfe0	sub_70BFE0	CIFGuildPositionGrant::DestroyObject
+sro_client	0x70c040	sub_70C040	CIFGuildPositionGrant::GetClassMetadataAddress
+sro_client	0x70c200	sub_70C200	CIFGuildPositionGrant::GetClassMetadataValue
+sro_client	0x70c000	sub_70C000	CIFGuildPositionGrant::GetSharedDispatchMetadata
+sro_client	0x70c180	sub_70C180	CIFGuildPositionGrant::CloseWindow
+sro_client	0x70c2a0	sub_70C2A0	CIFGuildPositionGrant::OnCreate
+sro_client	0x70c070	sub_70C070	CIFGuildPositionGrant::OnPositionSelected
+sro_client	0x70c190	sub_70C190	CIFGuildPositionGrant::SubmitPositionGrant
+sro_client	0x70c1d0	sub_70C1D0	CIFGuildPositionGrant::OnCancel
+sro_client	0x70c1e0	sub_70C1E0	CIFGuildPositionGrant::SetMemberId (inline)
