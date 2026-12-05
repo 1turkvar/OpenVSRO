@@ -31727,3 +31727,7 @@ sro_client	0xc71090	sub_C71090	CLayerEntity::ContainsObject
 sro_client	0xc72150	sub_C72150	CLayerEntity::AddObject
 sro_client	0xc71010	sub_C71010	CLayerEntity::RemoveObject
 sro_client	0xc72180	sub_C72180	CLayerEntity::Load
+sro_client	0x4ad250	sub_4AD250	CSession::PostEvent
+sro_client	0x4ad430	sub_4AD430	CSession::FindTask
+sro_client	0x4b2860	sub_4B2860	CSockListener::CreateSessionForAccepted
+sro_client	0x4b7200	sub_4B7200	CFileSystem::CloseFile
