@@ -84,8 +84,7 @@ extern bool (__cdecl* HasInventoryItemWithTypeMask)();                          
 // CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
 extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace

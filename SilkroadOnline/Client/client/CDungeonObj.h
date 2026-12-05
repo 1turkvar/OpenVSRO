@@ -28,7 +28,7 @@ struct SDunFileHeader
 {
     char  szSignature[12]; // +0x00  "JMXVDOF 0101"
     DWORD offBlocks;       // +0x0C  block section
-    DWORD reserved10;      // +0x10
+    DWORD offLayerLists;   // +0x10  the third object layer of every block (SaveLayerLists)
     DWORD offGrid;         // +0x14  cell-grid section (0 => absent)
     DWORD reserved18;      // +0x18
     DWORD offStrings;      // +0x1C  string-list section (0 => absent)
@@ -90,6 +90,11 @@ public:
     // 0xC24B90: deserialize the object from an opened ".dof" archive (bounds, blocks, cell grid and
     // the two string lists). Always returns 1 (no error handling in the original).
     int LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header);
+
+    // 0xC21ED0: writes the block count and, per block, the third object layer (m_aLayers[2], which
+    // LoadArchive does not read: count, then the object indices) to the archive; the archive position
+    // before it goes to header->offLayerLists. Always returns 1.
+    int SaveLayerLists(CJArchiveFm& ar, SDunFileHeader* header);
 
     // 0xC236A0: clear the blocks, then copy the packed type, name and two trailing dwords from src.
     int InitializeGeneralInfo(const ObjGeneralInfo* src);

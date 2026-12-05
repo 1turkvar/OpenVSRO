@@ -7,6 +7,7 @@
 #include "BSLib/file/IFile.h"
 #include "BSNet/IBSNet.h"
 #include "BSNet/Msg.h"
+#include "Common/Framework/MassiveMsg.h"     // g_pBSNet
 #include "GFXFileManager/GFXFileManager.h"
 
 int CUncompZlib::Uncompress(IFile* pFile, FILE_TRANS_ENTRY* pEntry)
@@ -155,6 +156,25 @@ BOOL CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront(IFile* pFile)
         return FALSE;
     m_Packer.Import(pFile);
     return TRUE;
+}
+
+// sro_client 0x4D0B60: unlike Init() the engine is not asserted and only receiving is enabled.
+// The result is the one of LoadPackFiles.
+template <>
+BOOL CFileTransMgr<CUncompZlib, CPackerFM>::InitializeTransferManager(const char* pszDir)
+{
+    m_pEngine = g_pBSNet;
+    m_dwFlags = FILETRANS_FLAG_RECV;
+    return LoadPackFiles(pszDir, &m_Packer.m_FileManager) != 0;
+}
+
+// sro_client 0x4D0D00
+template <>
+FILE_TRANS_ENTRY* CFileTransMgr<CUncompZlib, CPackerFM>::GetQueueFront()
+{
+    if (m_RecvQueue.empty())
+        return NULL;
+    return &m_RecvQueue.front();
 }
 
 // The pack file set (Launcher\AutoFileManager.cpp before the AutoFileManager merge).

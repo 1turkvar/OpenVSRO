@@ -4,6 +4,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEBAF8 (registered at 0xD70670): "CIFFortressBusiness", sizeof 0x8A8, base CIFMainFrame.
@@ -16,8 +17,6 @@ SGWndRuntimeClass g_CIFFortressBusinessRuntimeClass("CIFFortressBusiness",
 // 0xDB5E18: the CIFFortressBusiness message map (static data of the original).
 extern BYTE g_CIFFortressBusinessMessageMap_DB5E18;
 
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

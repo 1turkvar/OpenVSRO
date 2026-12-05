@@ -34,6 +34,9 @@ public:
     void SetWindowsVisible(BYTE bVisible);
     // 0x4DE550 (this unused): show / hide the interface's arena window (control 410) when it exists.
     static void SetArenaWindowVisible(BYTE bVisible);
+    // 0x4DE6A0 (this unused, retn 4): the hit number of an acquired arena score over the local player
+    // (a result record with only the damage and flag 1 set, spawned like a hit, delay 1.0).
+    void PlayArenaEffect(DWORD dwScore);
 
 public:
     DWORD    m_dwEndTime;      // +0x04 the arena end time (set by the 0x34D2 handlers, not by the manager)

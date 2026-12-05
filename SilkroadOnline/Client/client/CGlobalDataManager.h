@@ -372,6 +372,10 @@ public:
     // --- siege fortresses ---
     // 0x8CB9E0 (inline): the fortress records (+0x548).
     LMap<DWORD, SSiegeFortressRecord*>::Type* GetSiegeFortressMap() { return &m_mapSiegeFortress; } // 0x8CB9E0
+    // 0x901AD0 (index GetLocalizedTextByType; no data read): the title of the battle rank byRank (1 .. 6:
+    // SN_SKILL_ASSAULTING_SOILDER .. SN_SKILL_COMBAT_COMMANDER, run through FormatWString); empty for another
+    // rank (CIFPlayerMiniInfo's tooltip, CNetProcessSecond).
+    LWString                   GetBattleRankTitle(BYTE byRank);                    // 0x901AD0
     // 0x90B070 (index lib): the owner guilds of the fortresses are forgotten (packet 0x385F kind 0).
     void                       ClearFortressGuildNames();                          // 0x90B070
     // 0x9274C0 (index name GetMapCategoryNameById): the display name of the fortress dwFortressId;

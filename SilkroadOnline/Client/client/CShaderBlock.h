@@ -26,9 +26,17 @@ public:
     // 0xC56F40: look a parameter up by name; return its value string, or NULL when absent (tree lookup).
     const char* FindParameter(const LString& name);
 
+    // 0xC58010: the section of the shader source (m_str) that follows the marker "##<name>" and is
+    // delimited by the next '{' and '}'; its defines are resolved into *pOut. FALSE (with *pOut cleared)
+    // when the name is empty or the marker or a delimiter is missing.
+    BOOL ExtractSectionByName(const LString* pName, LString* pOut);
+    // 0xC57B50 (open unit L15, not ported yet): scans the section text for "#define" lines and appends the
+    // matching parameter values to *pOut.
+    BOOL ResolveDefines(const LString* pText, LString* pOut);
+
 public:
     ParamMap m_params;   // +0x04
-    LString  m_str;      // +0x10  vestigial in the ported methods (only cleared/destroyed)
+    LString  m_str;      // +0x10  the shader source text ExtractSectionByName searches
 };
 
 C_ASSERT(offsetof(CShaderBlock, m_params) == 0x04);

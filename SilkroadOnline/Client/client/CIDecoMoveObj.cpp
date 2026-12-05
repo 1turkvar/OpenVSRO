@@ -24,6 +24,7 @@
 #include "STrajectory.h"
 #include "stAbsorptionParticle.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- foreign globals ---------------------------------------------------------------------------------------
 extern WORD g_wOriginRegionId;                  // 0x00EEF68C the region the world coordinates start in
@@ -32,21 +33,6 @@ extern SGWndRuntimeClass g_CICUserRuntimeClass; // 0x00EF1BC0 CICUser
 extern CMemPool<0x5331303030320000ui64, stAbsorptionParticle, 100, 1> g_poolAbsorptionParticle;   // 0x00EF1AF0
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// 0x9ED6E0 (index MoveTowardPosition, free, cdecl): move pPlace fStep towards pTarget (the region normalised
-// by the region manager); at the target the place becomes *pTarget and 0 is returned, else 1.
-extern int MoveTowardPosition(NavPlace* pPlace, const NavPlace* pTarget, float fStep);
-// 0x9ECC70: the distance from pFrom to pTo in the XZ plane; pOutDelta gets the delta.
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B); pOutDelta (optional)
-// gets the delta.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// 0x9EC9A0 (index RandomInRange, free, cdecl): nMin + rand() % (nMax - nMin), nMin for an empty range.
-extern int RandomInRange(int nMin, int nMax);
-// The absorption trajectory (owner unresolved; STrajectory.h).
-extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
-                                                 float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
-extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
 
 // 0x0110A7B0 (registered at 0xD77110): "CIDecoMoveObj", sizeof 0x1C0, base CIDecoStopObj.
 SGWndRuntimeClass g_CIDecoMoveObjRuntimeClass("CIDecoMoveObj", CIDecoMoveObj::CreateObject,
@@ -215,7 +201,7 @@ void CIDecoMoveObj::UpdateParticleMovement()
     trajectory.vTarget.y = m_target.y + vTarget.y;
     trajectory.vTarget.z = m_target.z + vTarget.z;
 
-    if (STrajectory_Update(&trajectory, g_dwElapsedTime))
+    if (trajectory.Update(g_dwElapsedTime))
     {
         if (m_effect.pEffect)
             m_effect.pEffect->vfptr->SetPosition(m_effect.pEffect, &trajectory.vPos);
@@ -522,7 +508,7 @@ void CIDecoMoveObj::Initialize(CICharactor* pOwner, const SSkillEffectPhase* pPh
         vTo.y = m_target.y + vTo.y;
         vTo.z = m_target.z + vTo.z;
         const float fAngle = (float)(((double)(rand() % 120) - 60.0) * kDegreesToRadians);
-        STrajectory_Initialize(&m_pParticle->trajectory, &vFrom, &vTo, fAngle, 1.0f, 1.0f);
+        m_pParticle->trajectory.Initialize(&vFrom, &vTo, fAngle, 1.0f, 1.0f);
     }
 
     m_effect.pPhase = pPhase;

@@ -33136,3 +33136,398 @@ sro_client	0x6a1980	sub_6A1980	CIFDragableArea::StubReturnZero30
 sro_client	0x6a1a00	sub_6A1A00	CIFDragableArea::StubReturnZero29
 sro_client	0x6a1a30	sub_6A1A30	CIFDragableArea::DispatchInputTree
 sro_client	0x6a1b70	sub_6A1B70	CIFDragableArea::`scalar deleting destructor'
+sro_client	0x81ba10	sub_81BA10	SInterfaceNetSender::RequestActionOnTarget
+sro_client	0x9ec850	sub_9EC850	AngleToDirectionXZ
+sro_client	0x9ec9a0	sub_9EC9A0	RandomInRange
+sro_client	0x9ecc70	sub_9ECC70	ComputeRegionDistanceXZ
+sro_client	0x9ecdb0	sub_9ECDB0	ComputeRegionDistance3D
+sro_client	0x9ecf10	sub_9ECF10	ComputeWorldPositionDelta
+sro_client	0x9ed130	sub_9ED130	HeadingFromVector
+sro_client	0x9ed1e0	sub_9ED1E0	ComputeRegionDistanceSquared
+sro_client	0x9ed390	sub_9ED390	MoveTowardPositionStepwise
+sro_client	0x9ed6e0	sub_9ED6E0	MoveTowardPosition
+sro_client	0x9ed850	sub_9ED850	MoveTowardPositionHorizontal
+sro_client	0x9e18f0	sub_9E18F0	FindNearestItemId
+sro_client	0x9eaa60	sub_9EAA60	STrajectory::STrajectory
+sro_client	0x9eaaa0	sub_9EAAA0	STrajectory::Initialize
+sro_client	0x9eac50	sub_9EAC50	STrajectory::Update
+sro_client	0x9eb080	sub_9EB080	STrajectory::Translate
+sro_client	0x667cb0	sub_667CB0	SPackagePaymentData::HasDevice
+sro_client	0x8b00f0	sub_8B00F0	STimeCheck::InitTimer
+sro_client	0x8b0170	sub_8B0170	STimeCheck::UpdateTickCount
+sro_client	0x8b01b0	sub_8B01B0	STimeCheck::GetCurrentTime
+sro_client	0x7dd4f0	sub_7DD4F0	OpenBuySilkPage
+sro_client	0x7dd590	sub_7DD590	OpenCouponExchangePage
+sro_client	0x997f30	sub_997F30	CCharacterDependentData::IsGuildMemberWithRole8
+sro_client	0x997f60	sub_997F60	CCharacterDependentData::IsGuildMemberWithRole16
+sro_client	0x997f90	sub_997F90	CCharacterDependentData::IsGuildMemberWithRole32
+sro_client	0x989d20	sub_989D20	CCharacterDependentData::IsTrainingCampMaster
+sro_client	0x808f60	sub_808F60	STypeID::IsTypeId_3_1_13_4
+sro_client	0x835510	sub_835510	ApplyClientResolution
+sro_client	0x901ad0	sub_901AD0	CGlobalDataManager::GetBattleRankTitle
+sro_client	0x653a20	sub_653A20	FormatWString
+sro_client	0xcc19a0	sub_CC19A0	CEELinkedList<CEFController>::CEELinkedList
+sro_client	0xcc1a80	Append	CEELinkedList<CEFController>::Append
+sro_client	0xcc1b50	Remove	CEELinkedList<CEFController>::Remove
+sro_client	0xcc1ac0	InsertBefore	CEELinkedList<CEFController>::InsertBefore
+sro_client	0xcb8900	PopFront	CEELinkedList<CEFController>::PopFront
+sro_client	0xcc1d10	Destroy	CEELinkedList<CEFController>::~CEELinkedList
+sro_client	0xcc1d40	DeletingDestroy	CEELinkedList<CEFController>::scalar_deleting_dtor
+sro_client	0xc85ae0	PushBack	CEELinkedList<CEFGroup>::Append
+sro_client	0xc87360	AppendNode	CEELinkedList<CEFElement>::Append
+sro_client	0xc873a0	RemoveNode	CEELinkedList<CEFElement>::Remove
+sro_client	0xcc1a40	Append	CEELinkedList<CEFStoredObject>::Append
+sro_client	0xcc1db0	Remove	CEELinkedList<CEFStoredObject>::Remove
+sro_client	0xcc1d00	Destroy	CEELinkedList<CEFStoredObject>::~CEELinkedList
+sro_client	0xcc1d20	DeletingDestroy	CEELinkedList<CEFStoredObject>::scalar_deleting_dtor
+sro_client	0xcc1bc0	Append	CEELinkedList<CEFUpdater>::Append
+sro_client	0xc85cb0	ScalarDeletingDestructor	CEELinkedList<CEFUpdater>::scalar_deleting_dtor
+sro_client	0xc85c90	ScalarDeletingDestructor	CEELinkedList<CEFGroup>::scalar_deleting_dtor
+sro_client	0xc85bf0	Destructor	CEELinkedList<CEFElement>::~CEELinkedList
+sro_client	0xc85c70	ScalarDeletingDestructor	CEELinkedList<CEFElement>::scalar_deleting_dtor
+sro_client	0xc8fe80	ScalarDeletingDestructor	CEELinkedList<CEFEffect>::scalar_deleting_dtor
+sro_client	0xc859f0	sub_C859F0	CEELinkedList<CEFElement>::CEELinkedList
+sro_client	0xc8e820	sub_C8E820	CEELinkedList<CEFEffect>::CEELinkedList
+sro_client	0xcb9d70	nullsub_4133	CEFController::Save
+sro_client	0xcb9d80	nullsub_4134	CEFController::Load
+sro_client	0xcb9d90	nullsub_4135	CEFController::Init
+sro_client	0xcb9da0	nullsub_4136	CEFController::ApplyLinks
+sro_client	0xcb9db0	nullsub_4137	CEFController::Apply
+sro_client	0xe0f8ac	off_E0F8AC	CEFController::classCEFController
+sro_client	0xe0fbc0	off_E0FBC0	CEEObject::classCEEObject
+
+sro_client	0xc8fc50	IEECommand::IEECommand	IEECommand::IEECommand
+sro_client	0xc9a030	WriteStringToStream	IEESaveArchive::WriteString
+sro_client	0xca8080	RegisterParameterFactory	SEETypeRegistry::RegisterParameter
+sro_client	0xca8140	RegisterCommandFactory	SEETypeRegistry::RegisterCommand
+sro_client	0xca41e0	FindFactoryByName	SEETypeRegistry::FindParameterType
+sro_client	0xca4180	FindEntryInfoByName	SEETypeRegistry::FindCommandType
+sro_client	0xca4240	GetFirstParameter	CEEGlobalData::FindParameter
+sro_client	0xca39f0	ApplySources	CEEGlobalData::EvaluateParameters
+sro_client	0xca0f20	InitFromOwner	SEESourceRecord::SEESourceRecord
+sro_client	0xca5320	BindToEntryByName	SEESourceRecord::BindName
+sro_client	0xca10c0	SetFlagIfBound	SEESourceRecord::SetOption
+sro_client	0xca0f40	ComputeSampleRange	SEESourceRecord::GetFrameRange
+sro_client	0xca4470	CreateCommand	SEESourceRecord::CreateCommand
+sro_client	0xca29d0	Serialize	SEESourceRecord::Save
+sro_client	0xca5460	Deserialize	SEESourceRecord::Load
+sro_client	0xca1b50	Construct	CEESource::CEESource
+sro_client	0xca1b80	Destroy	CEESource::~CEESource
+sro_client	0xca10d0	EvaluateSource	CEESource::EvaluateSources
+sro_client	0xca5810	BindEntryAndSetFlag	CEESource::SetSource
+sro_client	0xca1bd0	Destroy	CEEStaticCommand::~CEEStaticCommand
+sro_client	0xca44e0	RebuildCommand	CEEStaticCommand::RebuildCommands
+sro_client	0xca3e20	Destroy	CEEOneCommand::~CEEOneCommand
+sro_client	0xca65e0	RebuildCommands	CEEOneCommand::RebuildCommands
+sro_client	0xca4510	Construct	CEESourceList::CEESourceList
+sro_client	0xca3a90	Destroy	CEESourceList::~CEESourceList
+sro_client	0xca2a90	EvaluateSources	CEESourceList::EvaluateSources
+sro_client	0xca1100	nullsub_4100	CEESourceList::RebuildCommands
+sro_client	0xca67f0	AddSource	CEESourceList::AddSource
+sro_client	0xca6910	AddTimedSource	CEESourceList::AddSourceWithRange
+sro_client	0xca6b70	CopySourcesTo	CEESourceList::CopySourcesTo
+sro_client	0xca6780	AddEntryFromReader	CEESourceList::LoadSource
+sro_client	0xca3290	DestroyAllEntries	CEESourceList::ClearSources
+sro_client	0xcc2a20	Constructor	CEEStaticProgram::CEEStaticProgram
+sro_client	0xca42b0	Destroy	CEEStaticProgram::~CEEStaticProgram
+sro_client	0xca6c70	RebuildProgram	CEEStaticProgram::RebuildCommands
+sro_client	0xcc3700	Constructor	CEEProgram::CEEProgram
+sro_client	0xca8960	Destroy	CEEProgram::~CEEProgram
+sro_client	0xca9070	RebuildFrameCommands	CEEProgram::RebuildCommands
+sro_client	0xcc47d0	Construct	CEEMemSaveArchive::CEEMemSaveArchive
+sro_client	0xcc46e0	Destroy	CEEMemSaveArchive::~CEEMemSaveArchive
+sro_client	0xcc4a00	Write	CEEMemSaveArchive::Write
+sro_client	0xcc4600	Clear	CEEMemSaveArchive::FreeChunks
+sro_client	0xcc4a60	MemoryStreamFlatten	CEEMemSaveArchive::Concatenate
+sro_client	0xcc48a0	Constructor	CEFFileSaveArchive::CEFFileSaveArchive
+sro_client	0xcc4bb0	MemoryStreamSaveToFile	CEFFileSaveArchive::SaveToFile
+sro_client	0xca2b00	SerializeEntryList	operator<<(IEESaveArchive&, CEESourceList&)
+sro_client	0xca7280	DeserializeEntryList	operator>>(CJArchiveFm&, CEESourceList&)
+sro_client	0xca2a70	SaveCommand	operator<<(IEESaveArchive&, CEESource&)
+sro_client	0xca57e0	LoadCommand	operator>>(CJArchiveFm&, CEESource&)
+sro_client	0xca2510	DeletingDestroy	CEESource::scalar_deleting_dtor
+sro_client	0xca2470	ScalarDeletingDestructor	CEEStaticCommand::scalar_deleting_dtor
+sro_client	0xca4120	DeletingDestroy	CEEOneCommand::scalar_deleting_dtor
+sro_client	0xca3ef0	DeletingDestroy	CEESourceList::scalar_deleting_dtor
+sro_client	0xca4430	DeletingDestroy	CEEStaticProgram::scalar_deleting_dtor
+sro_client	0xca8ec0	ScalarDeletingDestructor	CEEProgram::scalar_deleting_dtor
+sro_client	0xcc4770	DeletingDestroy	CEEMemSaveArchive::scalar_deleting_dtor
+sro_client	0xcc4930	DeletingDestroy	CEFFileSaveArchive::scalar_deleting_dtor
+sro_client	0x1119ea8	dword_1119EA8	g_pEFFileManager
+sro_client	0x1119e58	unk_1119E58	g_EETypeRegistry (SEETypeRegistry)
+sro_client	0xc8fc60	nullsub_2376	IEECommand::BindParameter0 (vslot 0)
+sro_client	0xc8fc70	nullsub_4072	IEECommand::BindParameter1 (vslot 1)
+sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
+sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
+sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
+sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)
+sro_client	0x535580	sub_535580	CIEventRuntimeObj::CIEventRuntimeObj
+sro_client	0x5354f0	sub_5354F0	CIEventRuntimeObj::~CIEventRuntimeObj
+sro_client	0x535640	sub_535640	CIEventRuntimeObj::CreateObject
+sro_client	0x5354d0	sub_5354D0	CIEventRuntimeObj::DestroyObject
+sro_client	0x535530	sub_535530	CIEventRuntimeObj::GetClassMetadataAddress
+sro_client	0x535550	sub_535550	CIEventRuntimeObj::GetClassMetadataValue
+sro_client	0x5356f0	sub_5356F0	CIEventRuntimeObj::Despawn
+sro_client	0x535980	sub_535980	CIEventRuntimeObj::ReadSpawnData
+sro_client	0x535750	sub_535750	CIEventRuntimeObj::UpdateVisualState
+sro_client	0x4f6cc0	sub_4F6CC0	CEScript::CEScript
+sro_client	0x4f6b50	sub_4F6B50	CEScript::~CEScript
+sro_client	0x4f6df0	sub_4F6DF0	CEScript::CreateObject
+sro_client	0x4f51b0	sub_4F51B0	CEScript::DestroyObject
+sro_client	0x4f6c90	sub_4F6C90	CEScript::GetClassMetadataAddress
+sro_client	0x4f6cb0	sub_4F6CB0	CEScript::GetClassMetadataValue
+sro_client	0x4f51d0	sub_4F51D0	CEScript::GetSharedDispatchMetadata
+sro_client	0x4f6840	sub_4F6840	CEScript::OnTimer
+sro_client	0x4f6250	sub_4F6250	CEScript::ClearObjects
+sro_client	0x7c62e0	sub_7C62E0	CItemMallUsePoint::CItemMallUsePoint
+sro_client	0x7c6310	sub_7C6310	CItemMallUsePoint::~CItemMallUsePoint
+sro_client	0x7c6350	sub_7C6350	CItemMallUsePoint::CreateObject
+sro_client	0x7c62b0	sub_7C62B0	CItemMallUsePoint::DestroyObject
+sro_client	0x7c6300	sub_7C6300	CItemMallUsePoint::GetClassMetadataAddress
+sro_client	0x7c6340	sub_7C6340	CItemMallUsePoint::GetClassMetadataValue
+sro_client	0x7c62d0	sub_7C62D0	CItemMallUsePoint::GetSharedDispatchMetadata
+sro_client	0x7c6560	sub_7C6560	CItemMallUsePoint::OnCreate
+sro_client	0x7c63e0	sub_7C63E0	CItemMallUsePoint::OnConfirm
+sro_client	0x82ff90	sub_82FF90	SGachaExprToken::Parse
+sro_client	0x82fc00	sub_82FC00	ConvertTextToFourCC
+sro_client	0x4b3b10	sub_4B3B10	CMsg::Write<BYTE>
+sro_client	0x4b3c00	sub_4B3C00	CMsg::Read<unsigned __int64>
+sro_client	0x4b3c60	sub_4B3C60	CMsg::Read<20-byte block>
+sro_client	0x4b3c90	sub_4B3C90	CMsg::Read<12-byte block>
+sro_client	0x4b3d00	sub_4B3D00	CMsg::PopBack<BYTE>
+sro_client	0x4b3da0	sub_4B3DA0	CMsg::PopBack<DWORD>
+sro_client	0x4b3e50	sub_4B3E50	CMsg::PopBack<unsigned __int64>
+sro_client	0x4b3eb0	sub_4B3EB0	CMsg::Read<20-byte block> (forward branch)
+sro_client	0x4b3f10	sub_4B3F10	CMsg::PopBack<20-byte block>
+sro_client	0x4b3fd0	sub_4B3FD0	CMsg::PopBack<12-byte block>
+sro_client	0x4cc920	sub_4CC920	CMsg::operator<<(const char*)
+sro_client	0x4d36a0	sub_4D36A0	CMsg::operator>>(std::string&) (the client skips the BSAssertFail in pop-back mode)
+sro_client	0x4b2d80	sub_4B2D80	CQueMT<T>::RecreateCompletionPort
+sro_client	0x4b2dc0	sub_4B2DC0	CQueMT<T>::Close
+sro_client	0x4b2e70	sub_4B2E70	CQueMT<T>::GetSize
+sro_client	0x4b2e90	sub_4B2E90	CQueMT<T>::IsEmpty
+sro_client	0x4b2ec0	sub_4B2EC0	CQueMT<T>::IsFull
+sro_client	0x4b2ed0	sub_4B2ED0	CQueMT<T>::Push
+sro_client	0x4b2fc0	sub_4B2FC0	CQueMT<T>::Pop
+sro_client	0x4b3140	sub_4B3140	CQueMT<T>::Stop
+sro_client	0x4b3200	sub_4B3200	CQueMT<T>::Start
+sro_client	0x4b3960	sub_4B3960	CQueMT<T>::~CQueMT (scalar deleting)
+sro_client	0x4c0ff0	sub_4C0FF0	CProactorEvent::TakeFreeEvent
+sro_client	0x4c1220	sub_4C1220	CProactorEvent::~CProactorEvent
+sro_client	0x4c14f0	sub_4C14F0	CProactorEvent::AssociateHandle
+sro_client	0x4c1640	sub_4C1640	CProactorEvent::GetSlotOverlapped
+sro_client	0x4c1710	sub_4C1710	CProactorEvent::CloseHandler
+sro_client	0x4c63c0	sub_4C63C0	CPeerProcessOverlapped::~CPeerProcessOverlapped
+sro_client	0x4c6560	sub_4C6560	CPeerProcessOverlapped::Run
+sro_client	0x4c67e0	sub_4C67E0	CPeerProcessOverlapped::AssociateHandle
+sro_client	0x4c68b0	sub_4C68B0	CPeerProcessOverlapped::GetSlotOverlapped
+sro_client	0x4d3860	sub_4D3860	CPeerTable::CPeerTable
+sro_client	0x4d38d0	sub_4D38D0	CPeerTable::~CPeerTable
+sro_client	0x4d3960	sub_4D3960	CPeerTable::Resize
+sro_client	0x4d39b0	sub_4D39B0	CPeerTable::Add
+sro_client	0x4d3a40	sub_4D3A40	CPeerTable::GetSlot
+sro_client	0x4d3a80	sub_4D3A80	CPeerTable::Remove
+sro_client	0x4d3b40	sub_4D3B40	CPeerTable::Begin
+sro_client	0x4c9e80	sub_4C9E80	CFileTransMgr<CUncompZlib, CPackerFM>::CFileTransMgr
+sro_client	0x4c9f00	sub_4C9F00	CFileTransMgr<CUncompZlib, CPackerFM>::~CFileTransMgr
+sro_client	0x4d0b60	sub_4D0B60	CFileTransMgr<CUncompZlib, CPackerFM>::InitializeTransferManager
+sro_client	0x4d0b90	sub_4D0B90	CFileTransMgr<CUncompZlib, CPackerFM>::StartRecv(DWORD, const FileTransEntryList*)
+sro_client	0x4d0c00	sub_4D0C00	CFileTransMgr<CUncompZlib, CPackerFM>::OnFileDone
+sro_client	0x4d0d00	sub_4D0D00	CFileTransMgr<CUncompZlib, CPackerFM>::GetQueueFront
+sro_client	0x4d1200	sub_4D1200	CFileTransMgr<CUncompZlib, CPackerFM>::SendFrontQueuedFile
+sro_client	0x4d1350	sub_4D1350	CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront
+sro_client	0x4cd060	sub_4CD060	CPackerFM::Import
+sro_client	0xb8dce0	sub_B8DCE0	CDDJFile::GetTextureFormat
+sro_client	0xb8ddc0	sub_B8DDC0	CDDJFile::CopyTextureLevels
+sro_client	0xb8eb60	sub_B8EB60	CDDJFile::LoadFromFile
+sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(pDevice, hWnd)
+sro_client	0x4b6650	sub_4B6650	CFileMM::Close
+sro_client	0x4b6730	sub_4B6730	CFileMM::Flush
+sro_client	0x4b6810	sub_4B6810	CFileMM::Open
+sro_client	0x4b6120	sub_4B6120	CFileLegacy::Close
+sro_client	0x4b61e0	sub_4B61E0	CFileLegacy::Flush
+sro_client	0x4b62d0	sub_4B62D0	CFileLegacy::Open
+sro_client	0x4c4b40	sub_4C4B40	CThreadManager::DestroyAllThreads
+sro_client	0x4c4cc0	sub_4C4CC0	CThreadManager::CreateThreads
+sro_client	0x4c7150	sub_4C7150	CSimpleThread::~CSimpleThread (scalar deleting)
+sro_client	0x4c7370	sub_4C7370	CThreadControl::Stop
+sro_client	0x4ae040	sub_4AE040	CSessionTable::CreateNewSession
+sro_client	0x4c4130	sub_4C4130	CKeyExchangeBase::CKeyExchangeBase
+sro_client	0x4c41c0	sub_4C41C0	CKeyExchangeBase::~CKeyExchangeBase (scalar deleting)
+sro_client	0x4c42b0	sub_4C42B0	CKeyExchangeBase::DeriveKey
+sro_client	0x4c4300	sub_4C4300	CKeyExchangeBase::ComputeValue
+sro_client	0x4c4330	sub_4C4330	CKeyExchangeBase::CheckValue
+sro_client	0x4c4570	sub_4C4570	CKeySender::MakeChallenge
+sro_client	0x4c45f0	sub_4C45F0	CKeyRepicient::AcceptServerParams
+sro_client	0x4c4650	sub_4C4650	CKeyRepicient::MakeResponse
+sro_client	0x4c4670	sub_4C4670	CKeyRepicient::CheckPeerValue
+sro_client	0x4d7190	sub_4D7190	CChunkAllocatorST<ServerFramework::CMassiveMsg>::Alloc
+sro_client	0x4d75e0	sub_4D75E0	CChunkAllocatorST<ServerFramework::CMassiveMsg>::Alloc (out-of-line refill path: AllocItemBlock, then PopFree)
+sro_client	0x4d7990	sub_4D7990	CChunkAllocatorST<ServerFramework::CMassiveMsg>::AllocItemBlock
+sro_client	0x43cf50	sub_43CF50	CAutoFileManager::~CAutoFileManager (scalar deleting)
+sro_client	0x4c7700	sub_4C7700	CPackFileManager::CPackFileManager
+sro_client	0x4c7760	sub_4C7760	CPackFileManager::~CPackFileManager
+sro_client	0xc58010	sub_C58010	CShaderBlock::ExtractSectionByName
+sro_client	0xc21ed0	sub_C21ED0	CDungeonObj::SaveLayerLists
+sro_client	0x4afc70	sub_4AFC70	CKeyRepicient::~CKeyRepicient
+sro_client	0x4c4590	sub_4C4590	CKeyRepicient::CKeyRepicient
+sro_client	0x4c4430	sub_4C4430	CKeySender::CKeySender
+sro_client	0x4c4490	sub_4C4490	CKeySender::GenerateServerParams
+sro_client	0x4c6fc0	sub_4C6FC0	KEYEXCHANGE_DH::GenerateBaseModulus
+sro_client	0x4c6ff0	sub_4C6FF0	KEYEXCHANGE_DH::GenerateServerPublic
+sro_client	0x4c7040	sub_4C7040	KEYEXCHANGE_DH::ComputeServerSecret
+sro_client	0x4c70c0	sub_4C70C0	KEYEXCHANGE_DH::ComputeClientSecret
+sro_client	0x4cca00	sub_4CCA00	CUncompZlib::Uncompress
+sro_client	0x4c23e0	sub_4C23E0	CMaintainer::SignalStop
+sro_client	0x4c4520	sub_4C4520	CKeySender::VerifyChallenge (corrects the earlier GenerateServerPublic row)
+sro_client	0x4c0e40	sub_4C0E40	CProactorIOCP::SignalStop
+sro_client	0x4c6ca0	sub_4C6CA0	CPeerProcessIOCP::SignalStop
+sro_client	0x4afe60	sub_4AFE60	CBaseSocket::~CBaseSocket (scalar deleting)
+sro_client	0x4afef0	sub_4AFEF0	CBaseSocket::Close
+sro_client	0x4b0840	sub_4B0840	CBaseSocket::GetLocalAddr
+sro_client	0x4c0290	sub_4C0290	CSockSystem::CSockSystem
+sro_client	0x4c02a0	sub_4C02A0	CSockSystem::~CSockSystem (scalar deleting)
+sro_client	0x4c02c0	sub_4C02C0	CSockSystem::~CSockSystem
+sro_client	0x4c02d0	sub_4C02D0	CSockSystem::Initialize
+sro_client	0x4c0650	sub_4C0650	CSockSystem::Startup
+sro_client	0x4a9c10	sub_4A9C10	CCriticalSectionBS::~CCriticalSectionBS
+sro_client	0x4a9c70	sub_4A9C70	CCriticalSectionBS::~CCriticalSectionBS (scalar deleting)
+sro_client	0x4a9c90	sub_4A9C90	CCriticalSectionBS::Lock
+sro_client	0x4a9cb0	sub_4A9CB0	CCriticalSectionBS::Unlock
+sro_client	0x4a9cc0	sub_4A9CC0	CCriticalSectionBS::IsCriticalSection
+sro_client	0x4bee40	sub_4BEE40	CCriticalSectionBS::CCriticalSectionBS
+sro_client	0x4a5570	sub_4A5570	CQue<T>::Pop
+sro_client	0x4c0910	sub_4C0910	CServiceObject::Initialize
+sro_client	0x4c0940	sub_4C0940	CServiceObject::~CServiceObject (scalar deleting)
+sro_client	0x4c48f0	sub_4C48F0	CServiceObject::GetRuntimeClass
+sro_client	0x4b5ec0	sub_4B5EC0	CFileMem::Open
+sro_client	0x4c0410	sub_4C0410	ResolveHostIPv4
+sro_client	0x4c0460	sub_4C0460	Winsock_LoadAcceptExFuncs
+sro_client	0x4c06f0	sub_4C06F0	CSockSystem::Cleanup
+sro_client	0x4c6ef0	sub_4C6EF0	KeyExchange_RandomPrime
+sro_client	0x4c6f60	sub_4C6F60	KeyExchange_FermatWitness
+sro_client	0x4c6f80	sub_4C6F80	KeyExchange_IsPrime
+sro_client	0x4c74a0	sub_4C74A0	CThreadControl::Run
+sro_client	0x4c7810	sub_4C7810	CPackFileManager::ReleaseAll
+sro_client	0x4c78f0	sub_4C78F0	GetPackFileTime
+sro_client	0x4c7b30	sub_4C7B30	CPackFileManager::Find
+sro_client	0x4c86d0	sub_4C86D0	CClientNetBase::GetPeerPairValue
+sro_client	0x4d3990	sub_4D3990	CPeerTable::Clear
+sro_client	0x4d5bf0	sub_4D5BF0	SplitPackPath
+sro_client	0x4d6060	sub_4D6060	ServerFramework::CMassiveMsg::Write (without the server's asserts)
+sro_client	0x4d6330	sub_4D6330	ServerFramework::CMassiveMsg::BeginNewPacket
+sro_client	0x4d6a20	sub_4D6A20	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::Alloc
+sro_client	0x4d6ac0	sub_4D6AC0	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::Free
+sro_client	0x4d7b10	sub_4D7B10	CQue<ServerFramework::CMassiveMsg*>::Pop
+sro_client	0x4de6a0	sub_4DE6A0	CBattleArenaMgr::PlayArenaEffect
+sro_client	0x4de7d0	sub_4DE7D0	NormalizeAngleDelta
+sro_client	0x4deac0	sub_4DEAC0	CCameraSlid::SetTurnTargetYawPitch
+sro_client	0x4deee0	sub_4DEEE0	UnwrapAngleSequence4
+sro_client	0xa579c0	sub_A579C0	CIDPMover::CIDPMover
+sro_client	0xa579f0	sub_A579F0	CIDPMover::~CIDPMover
+sro_client	0xa57a20	sub_A57A20	CIDPMover::CreateObject
+sro_client	0xa579a0	sub_A579A0	CIDPMover::DestroyObject
+sro_client	0xa579e0	sub_A579E0	CIDPMover::GetClassMetadataAddress
+sro_client	0xa57a10	sub_A57A10	CIDPMover::GetClassMetadataValue
+sro_client	0xa56a20	sub_A56A20	CIDPHawk::CIDPHawk
+sro_client	0xa56ae0	sub_A56AE0	CIDPHawk::~CIDPHawk
+sro_client	0xa57000	sub_A57000	CIDPHawk::CreateObject
+sro_client	0xa56a00	sub_A56A00	CIDPHawk::DestroyObject
+sro_client	0xa56ad0	sub_A56AD0	CIDPHawk::GetClassMetadataAddress
+sro_client	0xa56ff0	sub_A56FF0	CIDPHawk::GetClassMetadataValue
+sro_client	0xa56b00	sub_A56B00	CIDPHawk::OnCreate
+sro_client	0xa56b50	sub_A56B50	CIDPHawk::SetTargetYaw
+sro_client	0xa56ea0	sub_A56EA0	CIDPHawk::SetFlightState
+sro_client	0xa56fc0	sub_A56FC0	CIDPHawk::SetAttackTarget
+sro_client	0xa57090	sub_A57090	CIDPHawk::OnAnimationEvent
+sro_client	0xa57200	sub_A57200	CIDPHawk::OnRegionShift
+sro_client	0xa57280	sub_A57280	CIDPHawk::Update
+sro_client	0xa56be0	sub_A56BE0	ComputeHeadingFromDirection
+sro_client	0xa56cd0	sub_A56CD0	ApproachAngle
+sro_client	0xa55d30	sub_A55D30	TriggerFatalError
+sro_client	0xa56460	sub_A56460	IsSkillInstance
+sro_client	0xa565b0	sub_A565B0	FindSkillActionById
+sro_client	0xa56600	sub_A56600	GetSkillActionSkillId
+sro_client	0xa56620	sub_A56620	FinishSkillActionById
+sro_client	0xa56680	sub_A56680	HandleSkillActionPacket
+sro_client	0xa56720	sub_A56720	HandleSkillActionPacket2
+sro_client	0xa569b0	sub_A569B0	RegisterSkillInstance
+sro_client	0xa56570	sub_A56570	UnregisterSkillInstance
+sro_client	0xa5ade0	sub_A5ADE0	ScreenToWorldRay
+sro_client	0xa56230	sub_A56230	AttachHandleToActorActions
+sro_client	0xa560b0	sub_A560B0	SHealthUpdate::ReturnToPool
+sro_client	0x9eedf0	sub_9EEDF0	SRefCache<LString,CCompoundObj*>::FindValue
+sro_client	0x9eee50	sub_9EEE50	SRefCache<LString,CCompoundObj*>::ReleaseByName
+sro_client	0x9ef120	sub_9EF120	SRefCache<LString,CCompoundObj*>::AcquireByName
+sro_client	0x9ef0c0	sub_9EF0C0	AnimInstance_Release
+sro_client	0x9ef2f0	sub_9EF2F0	AnimInstance_Acquire
+sro_client	0xa4a680	sub_A4A680	ComputeSkillAttachmentTransform
+sro_client	0x411490	sub_411490	CRegionManagerBody::CRegionManagerBody
+sro_client	0x411610	sub_411610	CRegionManagerBody::~CRegionManagerBody (scalar deleting)
+sro_client	0x411860	sub_411860	CRegionManagerBody::~CRegionManagerBody
+sro_client	0x411960	sub_411960	CRegionManagerBody::Load
+sro_client	0x4119e0	sub_4119E0	CRegionManagerBody::Clear
+sro_client	0x411e10	sub_411E10	CRegionManagerBody::GetRegionMesh
+sro_client	0x411e20	sub_411E20	CRegionManagerBody::ReleaseAll
+sro_client	0x411ed0	sub_411ED0	CRegionManagerBody::VisitMeshes
+sro_client	0x411f00	sub_411F00	CRegionManagerBody::LoadRegion
+sro_client	0x411f30	sub_411F30	CRegionManagerBody::ReleaseRegion
+sro_client	0x412100	sub_412100	CRegionManagerBody::SetZoneCallback
+sro_client	0x412110	sub_412110	CRegionManagerBody::SetMemberCC
+sro_client	0x412340	sub_412340	CRegionManagerBody::CreateZoneObject
+sro_client	0x4124b0	sub_4124B0	CRegionManagerBody::SetObjectValue
+sro_client	0x412530	sub_412530	CRegionManagerBody::ResolveCell
+sro_client	0x412660	sub_412660	CRegionManagerBody::ResolveMove
+sro_client	0x412b90	sub_412B90	CRegionManagerBody::Slot14
+sro_client	0x412c00	sub_412C00	CRegionManagerBody::FindNearestHit
+sro_client	0x412e80	sub_412E80	CRegionManagerBody::GetRegionNav
+sro_client	0x412ea0	sub_412EA0	CRegionManagerBody::AcquireDungeon
+sro_client	0x412ed0	sub_412ED0	CRegionManagerBody::GetDungeonInfo
+sro_client	0x412ef0	sub_412EF0	CRegionManagerBody::FindRegionInfo
+sro_client	0x413080	sub_413080	SRegionInfo::SRegionInfo (implicit; inline in SetRegionInfo)
+sro_client	0x4131c0	sub_4131C0	CRegionManagerBody::AddRegionArea
+sro_client	0x413260	sub_413260	CRegionManagerBody::LoadRegionInfo
+sro_client	0x413ca0	sub_413CA0	CRegionManagerBody::LoadEventZones
+sro_client	0x411260	sub_411260	CRegionManagerBody::SetMemberC4
+sro_client	0x411270	sub_411270	CRegionManagerBody::GetMemberC4
+sro_client	0x411280	sub_411280	CRegionManagerBody::SetMemberD0
+sro_client	0x414560	sub_414560	CRegionManagerBody::IsTown
+sro_client	0x414600	sub_414600	CRegionManagerBody::GetAreaName
+sro_client	0x4147c0	sub_4147C0	CRegionManagerBody::GetRegionInfoName
+sro_client	0x4147f0	sub_4147F0	CRegionManagerBody::ActivateMeshes
+sro_client	0x414bf0	sub_414BF0	CRegionManagerBody::Slot28
+sro_client	0x414cf0	sub_414CF0	CRegionManagerBody::FindNearestZoneObject
+sro_client	0x415420	sub_415420	CRegionMeshCache::CRegionMeshCache
+sro_client	0x4154a0	sub_4154A0	CRegionMeshCache::~CRegionMeshCache (implicit)
+sro_client	0x415500	sub_415500	CRegionMeshCache (callback setter; inline in CRegionManagerBody::CRegionManagerBody)
+sro_client	0x415520	sub_415520	CRegionMeshCache::ForEach
+sro_client	0x4155a0	sub_4155A0	CRegionMeshCache::Clear
+sro_client	0x415600	sub_415600	CRegionMeshCache::Find
+sro_client	0x415660	sub_415660	CRegionMeshCache::Acquire
+sro_client	0x415760	sub_415760	CRegionMeshCache::Release
+sro_client	0x4158e0	sub_4158E0	CRegionMeshCache::FlushUnused
+sro_client	0x4260c0	sub_4260C0	CMapLoader::~CMapLoader (scalar deleting)
+sro_client	0x426270	sub_426270	CMapLoader::~CMapLoader
+sro_client	0x4263e0	sub_4263E0	CMapLoader::LoadMapInfo
+sro_client	0x426450	sub_426450	CMapLoader::LoadObjectInfo
+sro_client	0x426810	sub_426810	CMapLoader::LoadObjectExtInfo
+sro_client	0x426cf0	sub_426CF0	CMapLoader::FindNvmObject
+sro_client	0x426fe0	sub_426FE0	CMapLoader::LoadDungeonInfo
+sro_client	0x4277b0	sub_4277B0	CMapLoader::LoadTile2D
+sro_client	0x427cc0	sub_427CC0	CMapLoader::Initialize
+sro_client	0x428970	sub_428970	CMapLoader::InitDirectionTable
+sro_client	0x4289e0	sub_4289E0	CMapLoader::GetDirection
+sro_client	0x429340	sub_429340	CMapLoader::Clear
+sro_client	0x4295f0	sub_4295F0	CMapLoader::GetDungeonInfo(const std::string*)
+sro_client	0x429670	sub_429670	CMapLoader::GetDungeonInfo(WORD)
+sro_client	0x4296f0	sub_4296F0	CMapLoader::IsRegionBitSet
+sro_client	0x429780	sub_429780	CMapLoader::LoadTerrainMesh
+sro_client	0x4298e0	sub_4298E0	CMapLoader::AcquireDungeonMesh(WORD)
+sro_client	0x429960	sub_429960	CMapLoader::AcquireDungeonMesh(const std::string*, WORD, BOOL)
+sro_client	0x42b8b0	sub_42B8B0	CMapLoader::LoadInstance
+sro_client	0x42bab0	sub_42BAB0	CMapLoader::ReleaseInstance
+sro_client	0x42bc00	sub_42BC00	CMapLoader::LoadCompoundMesh
+sro_client	0x42bed0	sub_42BED0	CMapLoader::LoadDungeonMesh
+sro_client	0x42c4a0	sub_42C4A0	CMapLoader::LoadResourceMesh
+sro_client	0x42cbc0	sub_42CBC0	CMapLoader::LoadBmsMesh
+sro_client	0x42e020	sub_42E020	CNavObjMeshCache::AcquireEx

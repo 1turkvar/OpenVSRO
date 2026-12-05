@@ -1535,6 +1535,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildVote.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\MapLoader.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RegionManagerBody.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
@@ -1543,6 +1545,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavCellTri.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
+	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
@@ -1651,6 +1654,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NavPlaceMath.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ItemMallLinks.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientResolution.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFormat.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NearestItemSearch.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STrajectory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigationDeadreckon.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPreUseItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
@@ -1679,7 +1688,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DecoEffectPlacement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoMoveObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SkillManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPHawk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPMover.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWRain.obj \
@@ -1709,6 +1721,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICScriptObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIRuntimeStruct.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIEventRuntimeObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIItem.obj \
@@ -1878,6 +1891,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsoleObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
@@ -1990,6 +2004,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SkinedNavMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEMemSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEOneCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESource.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESourceList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFFileSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEESourceRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEETypeRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
@@ -2048,6 +2072,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.obj \
@@ -2119,6 +2144,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGachaFreeParam.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
@@ -2269,6 +2295,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SScriptCameraShake.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
@@ -2357,6 +2384,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
 	$(CL_OBJ)\Common\Framework\ClientNetBase.obj \
+	$(CL_OBJ)\Common\Framework\FileTransMgrFM.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \

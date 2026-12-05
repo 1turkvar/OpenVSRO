@@ -4,10 +4,9 @@
 #include "ICompoundObj.h"
 #include "CEntityManager.h"                     // g_pEntityManager: FindEntity / DeferEntityRemoval
 #include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime (0x0110F7FC), g_nFrameTickDelta (0x0110F7F4)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees ---------------------------------------------------------------------------------------
-// 0x9EC9A0 (index RandomInRange, free, cdecl; unported): nMin + rand() % (nMax - nMin), nMin for an empty range.
-extern int RandomInRange(int nMin, int nMax);
 
 // 0xA481F0
 void SActiveEffect::StartRandomizedFade()

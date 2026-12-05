@@ -35,6 +35,17 @@
 #include "SGuildMember.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "Data/CRefShopGroupData.h"
+#include "CICCos.h"                            // g_CICCosRuntimeClass, IsOwnerPartyMember
+#include "CICMonsterNPC.h"                      // g_CICMonsterNPCRuntimeClass
+#include "CIFSkill.h"                          // the learned skills (m_skillLists)
+#include "SkillCoolTimeManager.h"
+#include "Data/CSkillData.h"
+#include "CControler.h"                         // g_pControler: the mouse position
+#include "CNavigationDeadreckon.h"
+#include "NavPlaceMath.h"                       // MoveTowardPositionStepwise
+#include "Landscape/MapEngine/SWorld.h"         // g_World (accessor 0x9EDD60 inlined)
+#include <d3dx9math.h>                          // D3DXVec3Normalize
+#include "CCObjAnimation.h"              // ScreenToWorldRay (0xA5ADE0)
 
 // 0x00EECBF4: the sender (no data).
 SInterfaceNetSender g_InterfaceNetSender;
@@ -1927,4 +1938,229 @@ void SInterfaceNetSender::SendStallUpdate(BYTE byType, BYTE bySlot, BYTE byInven
         break;
     }
     Send(msg);
+}
+
+// --- using a skill (RequestActionOnTarget) ---
+
+namespace
+{
+    const BYTE  ITEM_ACTION_SKILL           = 4;        // OPCODE_ITEM_ACTION {1, 4, skill, bHasTarget[, target]}
+    const BYTE  VISIBILITY_HIDDEN_ACTION    = 2;        // CICharactor::m_byVisibilityMode: no skill use
+    const BYTE  ACTIVITY_LOCKED_WHEN_BUSY   = 2;        // SSkillRecord::byBasicActivity
+    const int   SKILL_MESSAGE_CHANNEL       = 4;
+    const int   TEXT_SKILL_HIDDEN           = 0x3020;
+    const int   TEXT_SKILL_COOLING_DOWN     = 0x3005;
+    const int   TEXT_SKILL_WHILE_FROZEN     = 0x3021;
+    const int   TEXT_SKILL_ON_PARTY_MEMBER  = 0x3022;
+    const int   TEXT_SKILL_INVALID_TARGET   = 0x3006;
+    const int   TEXT_SKILL_ON_PARTY_COS     = 0x3023;
+    const int   TEXT_SKILL_NEEDS_TARGET     = 0x3011;
+    const float TELEPORT_FALLBACK_DISTANCE  = 500.0f;   // a missed pick walks 500 along the ray
+    const float TELEPORT_STEP               = 5.0f;
+
+    // The highest relation bit of GetCombatRelationFlags (the inlined bit loop of 0x81BA10).
+    BYTE HighestRelationBit(BYTE byFlags)
+    {
+        BYTE byHighest = 0;
+        for ( int nBit = 0; nBit < 8; ++nBit )
+        {
+            if ( byFlags & (1 << nBit) )
+                byHighest = (BYTE)(1 << nBit);
+        }
+        return byHighest;
+    }
+
+    void ShowSkillMessage(int nTextId)
+    {
+        g_pCGInterface->ShowSystemMessage(SKILL_MESSAGE_CHANNEL, nTextId, SYSTEM_TEXT_COLOR, 0, 1);
+    }
+
+    // Request 0x7074 {1, 4, dwSkillId, 0} / {1, 4, dwSkillId, 1, dwTargetId}.
+    void SendSkillAction(DWORD dwSkillId, bool bWithTarget, DWORD dwTargetId)
+    {
+        if ( !BeginNetRequest(OPCODE_ITEM_ACTION, FALSE) )
+            return;
+        CMsgStreamBuffer msg(OPCODE_ITEM_ACTION);
+        msg.BeginWrite();
+        const BYTE bHasTarget = bWithTarget ? 1 : 0;
+        msg << ITEM_ACTION_KIND << ITEM_ACTION_SKILL << dwSkillId << bHasTarget;
+        if ( bWithTarget )
+            msg << dwTargetId;
+        Send(msg);
+    }
+
+    // The target checks of a skill on the selected object; false when the use is refused.
+    bool CheckSkillTarget(CIGIDObject* pTarget, CSkillData* pSkill, const SSkillRecord* pRecord)
+    {
+        if ( pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            CICUser* pUser = static_cast<CICUser*>(pTarget);
+            if ( pSkill->HasActiveEffects() )
+            {
+                if ( !pUser->CanAttack(GetKeyState(VK_MENU) & 0x8000) )
+                    return false;
+                if ( g_charDependentData.HasPartyMemberNamed(pUser->m_strName) )
+                {
+                    ShowSkillMessage(TEXT_SKILL_ON_PARTY_MEMBER);
+                    return false;
+                }
+                return true;
+            }
+            // A helping skill on another player: both must stand on the same side.
+            const BYTE byOwnRelation = HighestRelationBit(g_pLocalPlayer->GetCombatRelationFlags());
+            const BYTE byTargetRelation = HighestRelationBit(pUser->GetCombatRelationFlags());
+            if ( pRecord->byTargetRequired && !pRecord->byTargetTypeLand && !g_pLocalPlayer->GetAccountFlag0()
+                 && !g_charDependentData.HasPartyMemberNamed(pUser->m_strName) )
+            {
+                if ( byOwnRelation != byTargetRelation
+                     || (pUser->m_dwGID != g_pLocalPlayer->m_dwGID && pUser->CanAttack(0)) )
+                {
+                    ShowSkillMessage(TEXT_SKILL_INVALID_TARGET);
+                    return false;
+                }
+            }
+            return true;
+        }
+        if ( pTarget->IsKindOf(&g_CICCosRuntimeClass) )
+        {
+            if ( !pSkill->HasActiveEffects() )
+                return true;
+            if ( GetKeyState(VK_MENU) < 0 )
+            {
+                if ( static_cast<CICCos*>(pTarget)->IsOwnerPartyMember() )
+                {
+                    ShowSkillMessage(TEXT_SKILL_ON_PARTY_COS);
+                    return false;
+                }
+                return true;
+            }
+            return static_cast<CICharactor*>(pTarget)->CanAttack(0);
+        }
+        if ( pTarget->IsKindOf(&g_CICMonsterNPCRuntimeClass) && pSkill->HasActiveEffects() )
+            return static_cast<CICMonsterNPC*>(pTarget)->IsSelectableForLocalJob();
+        return true;
+    }
+}
+
+// 0x81BA10
+void SInterfaceNetSender::RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar)
+{
+    if ( g_pCGInterface->IsUiBlockingInput(0) )
+        return;
+    if ( g_pLocalPlayer->m_byVisibilityMode == VISIBILITY_HIDDEN_ACTION )
+    {
+        ShowSkillMessage(TEXT_SKILL_HIDDEN);
+        return;
+    }
+    NavPlace target;
+    target.dw00 = 0;
+    target.dw04 = 0;
+    target.wRegionID = 0;
+    target.x = target.y = target.z = 0.0f;
+
+    CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+    if ( g_pCGInterface->m_pSkillCoolTime->GetSkillRemainingTime(dwSkillId) )
+    {
+        ShowSkillMessage(TEXT_SKILL_COOLING_DOWN);
+        return;
+    }
+    // A quick-bar slot: the skill (or a higher one of its line) must be learned, or come from an item.
+    if ( bFromQuickBar
+         && !g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.IsSkillOrHigherKnown(dwSkillId)
+         && !g_GlobalDataManager.IsItemOptSkill(dwSkillId) )
+        return;
+    if ( g_pLocalPlayer->m_bMovementFrozen == 1 )
+    {
+        ShowSkillMessage(TEXT_SKILL_WHILE_FROZEN);
+        return;
+    }
+    const DWORD dwActionSkillId = dwSkillId;   // (inlined 0x9D4A80 returns its argument)
+    if ( !dwActionSkillId )
+        return;
+    const SSkillRecord* pRecord = pSkill->GetRecord();
+    if ( !pRecord->byBasicActivity )
+        return;
+
+    // The world point under the mouse (a teleport skill goes there).
+    D3DXVECTOR3 vNear;
+    D3DXVECTOR3 vFar;
+    ScreenToWorldRay(g_pControler->m_nMouseX, g_pControler->m_nMouseY, &vNear.x, &vFar.x);
+    const NavPlace playerPlace = g_pLocalPlayer->GetCurrentPlace();
+    D3DXVECTOR3 vHit;
+    const bool bPicked = g_World.IntersectWorldSegment(&playerPlace, vNear, vFar - vNear, &target.wRegionID, &vHit) != FALSE;
+    if ( bPicked )
+    {
+        target.x = vHit.x;
+        target.y = vHit.y;
+        target.z = vHit.z;
+    }
+
+    DWORD dwTargetId = g_pCGInterface->GetSelectedObjectId();
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( pTarget && !CheckSkillTarget(pTarget, pSkill, pRecord) )
+        return;
+
+    if ( dwTargetId == 0 && pRecord->byTargetRequired && pRecord->byTargetTypeAnimal && !pRecord->byTargetTypeLand
+         && !pRecord->byTargetTypeBuilding )
+    {
+        ShowSkillMessage(TEXT_SKILL_NEEDS_TARGET);
+        return;
+    }
+    // A skill with no target group goes to the player himself.
+    if ( !pRecord->byTargetGroupSelf && !pRecord->byTargetGroupDontCare && !pRecord->byTargetGroupEnemyM
+         && !pRecord->byTargetGroupEnemyP && !pRecord->byTargetGroupNeutral && !pRecord->byTargetEtcSelectDeadBody
+         && !pRecord->byTargetGroupAlly && !pRecord->byTargetGroupParty )
+        dwTargetId = g_dwLocalPlayerGID;
+
+    if ( g_pCGInterface->IsActionLocked() && pSkill->GetRecord()->byBasicActivity == ACTIVITY_LOCKED_WHEN_BUSY )
+        return;
+    g_pCGInterface->SetActionFlag(1);
+
+    CNavigationDeadreckon* pMovement = g_pCGInterface->GetMovementController();
+    if ( pSkill->m_params.pTele || pSkill->m_params.pTel2 )
+    {
+        // A teleport skill: walk the movement controller to the picked point (or 500 along the
+        // ray on the ground plane when nothing was hit) and use the skill there.
+        g_pCGInterface->SetActionFlag(0);
+        if ( !bPicked )
+        {
+            D3DXVECTOR3 vDirection = vFar - vNear;
+            vDirection.y = 0.0f;
+            D3DXVec3Normalize(&vDirection, &vDirection);   // Vector3::Normalize 0x410CD0
+            target = g_pLocalPlayer->GetCurrentPlace();
+            target.x += vDirection.x * TELEPORT_FALLBACK_DISTANCE;
+            target.y += vDirection.y * TELEPORT_FALLBACK_DISTANCE;
+            target.z += vDirection.z * TELEPORT_FALLBACK_DISTANCE;
+            g_pRegionManager->NormalizePlace(&target);
+        }
+        NavPlace step = g_pLocalPlayer->GetCurrentPlace();
+        MoveTowardPositionStepwise(&step, &target, TELEPORT_STEP);
+        target = step;
+        pMovement->MoveToPositionWithAction(&target.wRegionID, &target.pos, dwActionSkillId);
+        pMovement->SetSendDelay();
+        return;
+    }
+
+    if ( !pSkill->GetRecord()->byTargetRequired )
+        SendSkillAction(dwActionSkillId, false, 0);
+    else if ( pSkill->GetRecord()->dwChainRootID )
+        SendSkillAction(dwActionSkillId, true, dwTargetId);
+    else if ( !pSkill->m_params.apEfr[0] )
+        SendSkillAction(dwActionSkillId, pSkill->GetRecord()->byTargetRequired != 0, dwTargetId);
+    else
+    {
+        // The 'efr' kind: 5 needs no target, 1 .. 4 and 6 do; another kind sends nothing.
+        switch ( *pSkill->m_params.apEfr[0] )
+        {
+        case 1: case 2: case 3: case 4: case 6:
+            SendSkillAction(dwActionSkillId, true, dwTargetId);
+            break;
+        case 5:
+            SendSkillAction(dwActionSkillId, false, 0);
+            break;
+        default:
+            return;
+        }
+    }
+    pMovement->SetSendDelay();
 }

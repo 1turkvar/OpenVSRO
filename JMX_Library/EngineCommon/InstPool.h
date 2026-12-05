@@ -3,7 +3,7 @@
 #include "EngineCommon/AllocPool.h"
 
 // CInstPool<qwTypeName, T, nCount, nFlag> (IMemory.h): a CAllocPool of items holding one T behind a
-// 12-byte header; freed instances are not destroyed but reset and kept on a list of their own for
+// 12-byte header (padded up to the alignment of T: 16 for the 8-aligned CEFGroup / CEFEffect); freed instances are not destroyed but reset and kept on a list of their own for
 // reuse (their vftable saved in the header, the object poisoned). One RTTI class per
 // instantiation, e.g. .?AV?$CInstPool@$0EOFGENDADADBAAAA@VCRTNavMeshTerrain@@$09$00@@
 // = CInstPool<0x4E564D3030310000 ("NVM001"), CRTNavMeshTerrain, 10, 1>.
@@ -25,20 +25,37 @@ public:
         DWORD   dwVftable;  // +08 the vftable of the freed instance
     };
 
+    // The object follows the header at the alignment of T: +0C for the 4-aligned (and the packed)
+    // objects, +10 for the 8-aligned ones (CEFGroup 0x78 -> item 0x88, CEFEffect 0x2A8 -> item
+    // 0x2B8; CEFElement 0x23C stays at +0C -> item 0x248; pool constructors 0xC855A0 / 0xC85640 /
+    // 0xC855F0 store the header size in m_nObjOffset and Alloc returns item + 0x10 / + 0x0C).
+    enum { kObjOffset = (sizeof(Item) + __alignof(T) - 1) & ~(__alignof(T) - 1) };
+
+    // The instance inside an item and back.
+    static T* ObjectOf(Item* pItem)
+    {
+        return reinterpret_cast<T*>(reinterpret_cast<BYTE*>(pItem) + kObjOffset);
+    }
+    static Item* ItemOf(T* p)
+    {
+        return reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - kObjOffset);
+    }
+
     // 0x9AC5F1 (inline in the static constructor; client 0xA01F20): items of the header and the
-    // object, the object at +0C. The client rounds the item size up to 8 (SWorld's pools:
-    // SBlockCache 12 + 3300 = 3312, SIsBig 12 + 219 -> 232, SRegionCache 12 + 11139 -> 11152).
+    // object. The client rounds the item size up to 8 (SWorld's pools: SBlockCache 12 + 3300 =
+    // 3312, SIsBig 12 + 219 -> 232 (header still 12, 0xA01FC0), SRegionCache 12 + 11139 -> 11152;
+    // CEFGroup 16 + 120 = 136).
     CInstPool()
 #ifdef SRO_CLIENT
-        : CAllocPool(qwTypeName, (sizeof(Item) + sizeof(T) + 7) & ~7, nCount, nFlag, FALSE)
+        : CAllocPool(qwTypeName, (kObjOffset + sizeof(T) + 7) & ~7, nCount, nFlag, FALSE)
 #else
-        : CAllocPool(qwTypeName, sizeof(Item) + sizeof(T), nCount)
+        : CAllocPool(qwTypeName, kObjOffset + sizeof(T), nCount)
 #endif
     {
         m_pInstTail = NULL;
         m_pInstHead = NULL;
         m_nInst = 0;
-        m_nObjOffset = sizeof(Item);
+        m_nObjOffset = kObjOffset;
         m_nObjSize2 = sizeof(T);
     }
 
@@ -57,7 +74,7 @@ public:
             if (!pNext)
                 m_pInstTail = pNext;
             --m_nInst;
-            p = reinterpret_cast<T*>(pItem + 1);
+            p = ObjectOf(pItem);
             DWORD* pdwVftable = reinterpret_cast<DWORD*>(p);
             if (*pdwVftable == 0xFEEEFEEE)
                 *pdwVftable = pItem->dwVftable;
@@ -72,7 +89,7 @@ public:
             pItem = static_cast<Item*>(CAllocPool::Alloc());
             pItem->byInUse = 1;
             pItem->pNext = NULL;
-            p = new (pItem + 1) T;
+            p = new (ObjectOf(pItem)) T;
         }
         p->ResetForPool(1);
         return p;
@@ -84,7 +101,7 @@ public:
     // checked against the pool and appended to the freed instances.
     void Free(T* p)
     {
-        Item* pItem = reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - sizeof(Item));
+        Item* pItem = ItemOf(p);
         if (pItem->byInUse != 1)
             ReportBadInstanceFree(p, sizeof(T));
         pItem->byInUse = 0;
@@ -114,7 +131,7 @@ public:
             Item* pCur = pItem;
             pItem = pItem->pNext;
             CheckFree(pCur);
-            T* p = reinterpret_cast<T*>(pCur + 1);
+            T* p = ObjectOf(pCur);
             *reinterpret_cast<DWORD*>(p) = pCur->dwVftable;
             p->~T();
             ReleaseItem(pCur);

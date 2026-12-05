@@ -22,7 +22,7 @@
 #include "CIFCOSInventory.h"
 #include "CNIFBlockWnd.h"
 #include "CNIFUnderMenuBar.h"
-#include "SBufStatusEntry.h"              // LookupBufStatusByName
+#include "BUF_CHARACTER_STATUS.h"          // the COS inventory buff stream
 #include "StringConvert.h"               // MultiToWide
 #include <stdio.h>                      // swprintf_s
 #include "CSOItem.h"
@@ -68,17 +68,11 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
-extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
-// 0x4DE6A0 (CBattleArenaMgr, index PlayArenaEffect): the effect of an acquired score.
-extern void (__thiscall* CBattleArenaMgr_PlayArenaEffect)(CBattleArenaMgr* pArena, DWORD dwScore);  // 0x4DE6A0
 // CIFTimerWnd (the interface arena window, unported): its time range and its start.
 extern void (__thiscall* CIFTimerWnd_SetTimeRange)(CGWnd* pTimer, DWORD dwTime, DWORD dwStart);      // 0x566240
 extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                                         // 0x566970
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// 0x7A4FC0 (CIFCOSInfo, index ClearStatusSlots; usercall esi = the window): the status slots are deleted.
-extern void (__thiscall* CIFCOSInfo_ClearStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A4FC0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
@@ -1240,7 +1234,7 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
         {
             DWORD dwShownCos = 0;
             if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+                pCosWnd->GetInfoWnd()->BuildStatusSlots();
         }
     }
     pCosObject->AddTimer(TIMER_COS_EFFECT, 1000);
@@ -1268,10 +1262,11 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
         CItemData* pItem = g_GlobalDataManager.FindItemDataOnDemand(dwItemId);
         if ( !pItem->GetExtra() )
             return;
-        SBufStatusEntry* pBuff = LookupBufStatusByName(TIMED_EFFECT_PARAM_COS, &g_strCosInventoryBuffName);
+        BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
+            pItem->GetExtra()->FindStream(TIMED_EFFECT_PARAM_COS, g_strCosInventoryBuffName));
         if ( !pBuff )
             return;
-        pCos->dwItemCount -= pBuff->vecParams[0];
+        pCos->dwItemCount -= pBuff->m_vecStatus[0];
     }
     pCos->RemoveTimedEntry(byValue);
     pCos->RemoveCooldown(0, 0);
@@ -1283,7 +1278,7 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
     if ( *pCosWnd->GetCosId(&dwShownCos) != dwCosId )
         return;
     if ( pCosWnd->GetInfoWnd() )
-        CIFCOSInfo_ClearStatusSlots(pCosWnd->GetInfoWnd());
+        pCosWnd->GetInfoWnd()->ClearStatusSlots();
     if ( pCosWnd->GetInventoryWnd() )
         pCosWnd->GetInventoryWnd()->SetPet(dwCosId);
 }
@@ -1549,7 +1544,7 @@ void CNetProcessThird::OnBattleArenaExtended(BYTE byCode, CMsgStreamBuffer* pMsg
     {
         DWORD dwScore = 0;
         *pMsg >> dwScore;
-        CBattleArenaMgr_PlayArenaEffect(g_pCGInterface->GetOrCreateBattleArena(), dwScore);
+        g_pCGInterface->GetOrCreateBattleArena()->PlayArenaEffect(dwScore);
         swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_SCORE_ACQUISITION").c_str(), dwScore);
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         break;
@@ -1862,7 +1857,7 @@ void CNetProcessThird::OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg)
     {
         DWORD dwShownCos = 0;
         if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
-            CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+            pCosWnd->GetInfoWnd()->BuildStatusSlots();
     }
 }
 

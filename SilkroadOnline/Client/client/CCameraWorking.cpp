@@ -9,9 +9,9 @@ static const float kRegionSize = 1920.0f;
 CCameraWorking::CCameraWorking()
 {
     // The three angle channels (0..2) get the short-arc unwrapper; channel 3 (distance/FOV) does not.
-    scalarTrack[0].pfnPrepare = sub_4DEEE0;
-    scalarTrack[1].pfnPrepare = sub_4DEEE0;
-    scalarTrack[2].pfnPrepare = sub_4DEEE0;
+    scalarTrack[0].pfnPrepare = UnwrapAngleSequence4;
+    scalarTrack[1].pfnPrepare = UnwrapAngleSequence4;
+    scalarTrack[2].pfnPrepare = UnwrapAngleSequence4;
     baseRegionId = 0;
     regionId     = 0;
     Reset();

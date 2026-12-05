@@ -2,9 +2,6 @@
 #include <stdlib.h>               // free
 #include <new>                    // operator new
 
-// 0x82FF90 (owner unknown in the index, 592 bytes; not ported here): fill *pToken from the term text pstrTerm.
-extern void (__thiscall* SGachaExprToken_Parse)(SGachaExprToken* pToken, const LString* pstrTerm);
-
 namespace
 {
     // The text that marks a free-gacha expression, and the characters that open and close a term (.rdata
@@ -48,7 +45,7 @@ void CGachaFreeParam::ParseExpressionText(const LString* pstrText)
         LString strTerm = pstrText->substr(nStart, nClose - nStart);
 
         SGachaExprToken* pToken = static_cast<SGachaExprToken*>(operator new(sizeof(SGachaExprToken)));
-        SGachaExprToken_Parse(pToken, &strTerm);
+        pToken->Parse(&strTerm);
 
         bool bKnown = false;
         for (size_t i = 0; i < m_terms.size(); ++i)

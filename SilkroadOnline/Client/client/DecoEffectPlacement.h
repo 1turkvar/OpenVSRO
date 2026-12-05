@@ -25,3 +25,10 @@ SEffectInstanceView* CreateScaledEntityEffect(const LString* pFile, BYTE byScale
 // pTarget's offset scaled by fScale (<= 0: the owner's height / scale). Returns pvPosition.
 D3DXVECTOR3* ComputeAttachWorldPosition(CICharactor* pOwner, const SSkillEffectTarget* pTarget, WORD* pwRegion,
                                         D3DXVECTOR3* pvPosition, int bUseRide, float fScale);
+
+// 0xA4A680 (index ComputeSkillAttachmentTransform): the transform of the target column pTarget on pOwner's
+// model: the model's rotation (the node's transform with pTarget->pName, only its position unless the target
+// keeps the node rotation; a node the model lacks is looked up on the ride), moved by the scaled, turned
+// offset and (wKind bit 0) by the model height; its Y is relative to the owner's world height. Returns the
+// model's world Y (0 without node and offset, when the transform is just the model rotation).
+float ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEffectTarget* pTarget, D3DXMATRIX* pTransform);

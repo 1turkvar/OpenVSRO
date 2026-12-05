@@ -137,8 +137,6 @@ extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 
-// 0xA950A0: the id of the skill code name pszName (*pFound: found).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // CIFNotify (the notify windows of the interface): show a notice line.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 

@@ -93,6 +93,12 @@ public:
     // Launcher 0x40c940 (only defined for the launcher's instance): the same with the files
     // of pList and without the assertion.
     int StartRecv(DWORD dwSessionID, const FileTransEntryList* pList);
+    // sro_client 0x4D0B60 (only defined for the client's instance): takes the engine and enables
+    // receiving only (no sending), then loads the pack files of pszDir into the packer.
+    BOOL InitializeTransferManager(const char* pszDir);
+    // sro_client 0x4D0D00 (only defined for the client's instance): the receive queue front,
+    // NULL when the queue is empty.
+    FILE_TRANS_ENTRY* GetQueueFront();
     // 0x45ac70: requests the queue front if the queue is not empty, else returns 0.
     int SendNextQueuedFile();
     // FileXfer_SendFrontQueuedFile (0x45b140): prepares the session to receive the queue front

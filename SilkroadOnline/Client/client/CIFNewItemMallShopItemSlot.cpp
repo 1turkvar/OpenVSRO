@@ -27,6 +27,7 @@
 #include <stdio.h>                              // swprintf_s
 #include <string.h>                             // memset
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEC668 (registered at 0xD72F10): "CIFNewItemMallShopItemSlot", sizeof 0x5E0, base CIFWnd.
@@ -40,8 +41,6 @@ SGWndRuntimeClass g_CIFNewItemMallShopItemSlotRuntimeClass("CIFNewItemMallShopIt
 extern BYTE g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

@@ -839,6 +839,13 @@ bool CCharacterDependentData::IsGuildMemberWithRole16(const LWString& strName)
     return pMember && pMember->byAuthority == 16;
 }
 
+// 0x997F90
+bool CCharacterDependentData::IsGuildMemberWithRole32(const LWString& strName)
+{
+    const SGuildMember* pMember = FindGuildMemberByName(strName);
+    return pMember && pMember->byAuthority == 32;
+}
+
 int CCharacterDependentData::CountGuildMembersWithRole(BYTE byRole)
 {
     int nCount = 0;

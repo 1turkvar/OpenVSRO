@@ -2,25 +2,35 @@
 
 #include <windows.h>
 
-// IEECommand (RTTI .?AVIEECommand@@, vftable 0x00E0ED00, 5 slots). Root interface, no base, vptr only.
-// All five slots are trivial: three argument-discarding stubs (each a bare `retn 4`) and two that
-// return 0. Concrete easy-effect command classes derive from it. The standalone constructor in the
-// binary is dead (no callers); a default constructor installs the vftable, which is all it did.
+struct IEEParameter;
+
+// IEECommand (RTTI .?AVIEECommand@@, vftable 0x00E0ED00, 5 slots). Root of the easy-effect commands
+// (SEECommandP1<T>, SEECFuncP0<T>, SEECFuncP1<T,P>, ...): a command is made by the factory of its
+// command type (SEECommandType::m_pfnCreate), bound to one or two parameters
+// (SEESourceRecord::CreateCommand), numbered within its frame by the programs (m_nIndex) and run
+// against its target each frame (Execute). Commands are released with free() - no virtual destructor.
+// The derived classes keep their own members from +0x0C (SEECommandP1<T>::BindParameter0 0xC90C60
+// stores the bound value at +0x0C; SEECFuncP0<T> keeps its function at +0x0C). The constructor
+// (0xC8FC50, dead) only installs the vftable; neither field is initialised by it.
 class IEECommand
 {
 public:
     IEECommand();
 
-    // 0xC8FC60 (vslot 0): discard one argument. `retn 4`.
-    virtual void DiscardArgument0(int);
-    // 0xC8FC70 (vslot 1): discard one argument. `retn 4`.
-    virtual void DiscardArgument1(int);
-    // 0xC8FC80 (vslot 2): return 0. `xor eax,eax; retn`.
-    virtual int ReturnZeroPrimary();
-    // 0xC8FC90 (vslot 3): return 0. `xor eax,eax; retn`.
-    virtual int ReturnZeroSecondary();
-    // 0xC8FCA0 (vslot 4): discard one argument. `retn 4`.
-    virtual void DiscardArgument4(int);
+    // 0xC8FC60 (vslot 0): bind the first parameter (default: ignore it).
+    virtual void BindParameter0(IEEParameter* pParam);
+    // 0xC8FC70 (vslot 1): bind the second parameter (default: ignore it).
+    virtual void BindParameter1(IEEParameter* pParam);
+    // 0xC8FC80 (vslot 2): the bound first value (default NULL).
+    virtual void* GetParameter0();
+    // 0xC8FC90 (vslot 3): the bound second value (default NULL).
+    virtual void* GetParameter1();
+    // 0xC8FCA0 (vslot 4): run the command on its target (default: nothing).
+    virtual void Execute(void* pTarget);
+
+public:
+    DWORD   m_dw04;     // +04 not written by the analysed program code
+    int     m_nIndex;   // +08 position of the command within its frame (CEEProgram / CEEOneCommand)
 };
 
-C_ASSERT(sizeof(IEECommand) == 4);   // vptr only; no data member is accessed by any body
+C_ASSERT(sizeof(IEECommand) == 0x0C);

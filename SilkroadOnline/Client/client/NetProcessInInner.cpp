@@ -3,6 +3,7 @@
 #include "CNetProcessIn.h"
 #include "CIFChatViewer.h"
 #include "MsgStreamBuffer.h"
+#include "SkillManager.h"                // AttachHandleToActorActions (0xA56230)
 #include "CIGIDObject.h"
 #include "CICharactor.h"
 #include "CICUser.h"
@@ -64,9 +65,6 @@
 #include <intrin.h>                     // __debugbreak
 
 // --- unported callees ---
-// 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
-// for its running skill actions.
-extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase

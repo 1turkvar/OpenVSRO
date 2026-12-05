@@ -10,35 +10,18 @@
 #include <intrin.h>             // __debugbreak
 #include "SGWndRuntimeClass.h"
 #include "TypeID.h"             // STypeID::IsGold (0x871DE0)
+#include "CIGIDObject.h"        // CIGIDObject::GetGidObject (0x9C3220)
+#include "CIItem.h"             // g_CIItemRuntimeClass, CIItem::m_dwPickerGID
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // ---- globals (addresses in comments; real pooled std::map, real pool) ----------------------------
 CMemPool<0x5331303030310000ui64, stDropItemData, 100, 1> g_poolDropItemData;   // 0xEEDCC0
 CDropItemManager g_DropItemManager;                                            // 0xEEDD14
 
 // ---- foreign helpers (index names are sub_*; owner free/unported, typed externs for readability) --
-// Item-type predicates (free functions). Formulas documented from the analysis.
-extern bool ItemType_IsTypeID31(WORD wTypeId);    // 0x4E8DD0  typeID(3,1)
-
 // Party manager (0xEEEBD8) membership test. The original inlines a scan of the party member list
 // (member id at +0x44) when the party is active and in mode 1; modeled here as one typed membership
 // query because the party manager class is not yet ported.
-
-// World object table lookup by GID and the few foreign game-entity fields this manager reads. These
-// are offset views into the unported game-entity class (CIObject); they bind to real field reads when
-// that class is ported.
-extern void*       World_FindObjectById(DWORD dwGID);           // 0x9C3220  map @0xEEF5F8
-extern SGWndRuntimeClass g_CIItemRuntimeClass;                  // 0x00EF1C28 CIItem (CObj::IsKindOf argument)
-extern int         Entity_GetField28C(void* pObj);             // obj+0x28C
-extern DWORD       Entity_GetStateFlags65C(void* pObj);        // obj+0x65C
-extern WORD        Entity_GetRegion6BC(void* pObj);            // obj+0x6BC
-extern const float* Entity_GetPos6C0(void* pObj);             // obj+0x6C0 (world xyz)
-
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
-// pOutDelta (optional) gets the delta.
-struct Vector3;   // EngineCommon/EngineMath.h
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-
 
 // BSAssert dialog (ported) used where the original asserts dwGIDItem != 0.
 
@@ -92,7 +75,7 @@ void CDropItemManager::AddItem(DWORD dwGID, int nTimerMs, const SDropSpawnPos* p
         pRec->dwFlags = 0;
         if (STypeID(wTypeId).IsGold())
             pRec->dwFlags |= 0x8;
-        else if (ItemType_IsTypeID31(wTypeId))
+        else if (STypeID(wTypeId).IsItem() && STypeID(wTypeId).GetTID2() == 1)   // 0x4E8DD0 equipment
             pRec->dwFlags |= 0x10;
     }
     else
@@ -177,9 +160,9 @@ bool CDropItemManager::FindNearestPickupItem(BYTE byPickupMask, WORD wRegion, co
               ((byPickupMask & 0x4) && !(dwFlags & 0x18))))
             continue;
 
-        // Reject an item that is currently a live world object of the excluded class with a set +0x28C.
-        void* pObj = World_FindObjectById(it->first);
-        if (pObj && static_cast<CObj*>(pObj)->IsKindOf(&g_CIItemRuntimeClass) && Entity_GetField28C(pObj) != 0)
+        // Reject an item that some character is already picking up.
+        CIGIDObject* pObj = CIGIDObject::GetGidObject(it->first);
+        if (pObj && pObj->IsKindOf(&g_CIItemRuntimeClass) && static_cast<CIItem*>(pObj)->m_dwPickerGID != 0)
             continue;
 
         const float itemPos[3] = { pRec->fPosX, pRec->fPosY, pRec->fPosZ };
@@ -273,11 +256,11 @@ bool CDropItemManager::UpdatePetPickup(int nDtMs)
         // own last-seen region/pos (CICCos::Despawn).
         WORD  wRegion;
         const float* pSearchPos;
-        void* pObj = World_FindObjectById(pCos->dwRefId);   // COS game-object id
-        if (pObj && !(Entity_GetStateFlags65C(pObj) & 0x400))
+        CICharactor* pCosObj = static_cast<CICharactor*>(CIGIDObject::GetGidObject(pCos->dwRefId));   // COS game-object id
+        if (pCosObj && !(pCosObj->m_wActiveStates & 0x400))
         {
-            wRegion = Entity_GetRegion6BC(pObj);
-            pSearchPos = Entity_GetPos6C0(pObj);
+            wRegion = pCosObj->m_movement.serverPos.place.wRegionID;
+            pSearchPos = &pCosObj->m_movement.serverPos.place.x;
         }
         else
         {

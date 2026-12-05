@@ -27,12 +27,11 @@
 #include "Landscape/MapEngine/SDecalObj2.h"
 #include "EngineCommon/EngineMath.h"         // Vector3::TransformNormal, Matrix44
 #include "gfx/gfxmainframe/FrameTime.h"      // g_fElapsedTime (0x0110F7FC)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The X-Z distance from pFrom to pTo; pOutDelta (optional) gets the X-Z delta (free, unported).
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta); // 0x9ECC70
 
 namespace
 {
