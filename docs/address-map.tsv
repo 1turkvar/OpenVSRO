@@ -35058,3 +35058,44 @@ sro_client	0x707af0	sub_707AF0	CIFCommunity::OnCreate
 sro_client	0x707a50	sub_707A50	CIFStatRemovalBox::~CIFStatRemovalBox (scalar deleting)
 sro_client	0x65cff0	sub_65CFF0	CIFEInputChatBox::~CIFEInputChatBox (scalar deleting)
 sro_client	0x707b90	sub_707B90	CIFCommunity::~CIFCommunity (scalar deleting)
+sro_client	0x55da60	sub_55DA60	CIFPMLEx::CIFPMLEx
+sro_client	0x55daa0	sub_55DAA0	CIFPMLEx::~CIFPMLEx
+sro_client	0x55db20	sub_55DB20	CIFPMLEx::CreateObject
+sro_client	0x55da30	sub_55DA30	CIFPMLEx::DestroyObject
+sro_client	0x55da90	sub_55DA90	CIFPMLEx::GetClassMetadataAddress
+sro_client	0x55db10	sub_55DB10	CIFPMLEx::GetClassMetadataValue
+sro_client	0x55da50	sub_55DA50	CIFPMLEx::GetSharedDispatchMetadata
+sro_client	0x55dac0	sub_55DAC0	CIFPMLEx::OnCreate
+sro_client	0x55e060	sub_55E060	CIFQuickStateHalfWnd::CIFQuickStateHalfWnd
+sro_client	0x55e090	sub_55E090	CIFQuickStateHalfWnd::~CIFQuickStateHalfWnd
+sro_client	0x55e100	sub_55E100	CIFQuickStateHalfWnd::CreateObject
+sro_client	0x55e030	sub_55E030	CIFQuickStateHalfWnd::DestroyObject
+sro_client	0x55e080	sub_55E080	CIFQuickStateHalfWnd::GetClassMetadataAddress
+sro_client	0x55e0f0	sub_55E0F0	CIFQuickStateHalfWnd::GetClassMetadataValue
+sro_client	0x55e050	sub_55E050	CIFQuickStateHalfWnd::GetSharedDispatchMetadata
+sro_client	0x55e190	sub_55E190	CIFQuickStateHalfWnd::OnCreate
+sro_client	0x55e0b0	sub_55E0B0	CIFQuickStateHalfWnd::SetFill
+sro_client	0x55e280	sub_55E280	CIFQuickStateWnd::CIFQuickStateWnd
+sro_client	0x55e2b0	sub_55E2B0	CIFQuickStateWnd::~CIFQuickStateWnd
+sro_client	0x55e350	sub_55E350	CIFQuickStateWnd::CreateObject
+sro_client	0x55e250	sub_55E250	CIFQuickStateWnd::DestroyObject
+sro_client	0x55e2a0	sub_55E2A0	CIFQuickStateWnd::GetClassMetadataAddress
+sro_client	0x55e340	sub_55E340	CIFQuickStateWnd::GetClassMetadataValue
+sro_client	0x55e270	sub_55E270	CIFQuickStateWnd::GetSharedDispatchMetadata
+sro_client	0x55e3e0	sub_55E3E0	CIFQuickStateWnd::OnCreate
+sro_client	0x55e2d0	sub_55E2D0	CIFQuickStateWnd::SetPrimaryFill
+sro_client	0x55e300	sub_55E300	CIFQuickStateWnd::SetSecondaryFill
+sro_client	0x7bcd80	sub_7BCD80	CIFSkillWithdrawal::CIFSkillWithdrawal
+sro_client	0x7bcdc0	sub_7BCDC0	CIFSkillWithdrawal::~CIFSkillWithdrawal
+sro_client	0x7bcea0	sub_7BCEA0	CIFSkillWithdrawal::CreateObject
+sro_client	0x7bcd50	sub_7BCD50	CIFSkillWithdrawal::DestroyObject
+sro_client	0x7bcdb0	sub_7BCDB0	CIFSkillWithdrawal::GetClassMetadataAddress
+sro_client	0x7bce90	sub_7BCE90	CIFSkillWithdrawal::GetClassMetadataValue
+sro_client	0x7bcf30	sub_7BCF30	CIFSkillWithdrawal::OnCreate
+sro_client	0x7bcde0	sub_7BCDE0	CIFSkillWithdrawal::SetWithdrawalType
+sro_client	0x7bce40	sub_7BCE40	CIFSkillWithdrawal::OnConfirm
+sro_client	0x7bce60	sub_7BCE60	CIFSkillWithdrawal::GetSkillWindowType
+sro_client	0x55db90	sub_55DB90	CIFPMLEx::~CIFPMLEx (scalar deleting)
+sro_client	0x55e170	sub_55E170	CIFQuickStateHalfWnd::~CIFQuickStateHalfWnd (scalar deleting)
+sro_client	0x55e3c0	sub_55E3C0	CIFQuickStateWnd::~CIFQuickStateWnd (scalar deleting)
+sro_client	0x7bcf10	sub_7BCF10	CIFSkillWithdrawal::~CIFSkillWithdrawal (scalar deleting)

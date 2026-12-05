@@ -1781,6 +1781,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickStateHalfWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickStateWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotMain.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotSub.obj \
@@ -1848,6 +1850,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPML.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPMLEx.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchAuto.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
@@ -1866,6 +1869,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillWithdrawal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMastery.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMasteryWndManager.obj \

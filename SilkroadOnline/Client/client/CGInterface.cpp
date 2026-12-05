@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFSkillWithdrawal.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
@@ -1889,7 +1890,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 // The windows the section toggles hand their arguments to (all unported).
 extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
 extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
-extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
@@ -2238,7 +2238,7 @@ void CGInterface::ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "SkillWithdrawal", WND_SKILL_WITHDRAWAL);
-        CIFSkillWithdrawal_SetWithdrawalType(pWnd, nWithdrawalType);
+        static_cast<CIFSkillWithdrawal*>(pWnd)->SetWithdrawalType((BYTE)nWithdrawalType);
         CenterWndAndSavePosition(WND_SKILL_WITHDRAWAL, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
