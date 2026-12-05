@@ -36086,3 +36086,4 @@ sro_client	0x765c90	sub_765C90	CIFGameGuide::SetSidePanelState
 sro_client	0x799460	sub_799460	CGInterface::ToggleAchievementGuideIcon
 sro_client	0x799b90	sub_799B90	CGInterface::ToggleModeGuideIcon
 sro_client	0x799c00	sub_799C00	CGInterface::ShowOpenMarketIcon
+sro_client	0x7bcfa0	sub_7BCFA0	CIFSkillWithdrawal::CloseWindow

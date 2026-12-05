@@ -16,7 +16,7 @@ struct SGWndRuntimeClass;
 //
 // Primary vtable (CIFMainFrame's slots); overrides:
 //   0 0x7BCDB0 GetClassMetadataAddress   1 0x7BCE90 GetClassMetadataValue   2 0x7BCF10 ~CIFSkillWithdrawal
-//  10 0x7BCF30 OnCreate
+//  10 0x7BCF30 OnCreate   43 0x7BCFA0 CloseWindow
 // Secondary (CTextBoard): only the destructor thunk (0x7BCE80).
 class CIFSkillWithdrawal : public CIFMainFrame
 {
@@ -30,6 +30,9 @@ public:
     virtual ~CIFSkillWithdrawal();
     // slot 10 (0x7BCF30): CIFMainFrame's create, the layout, the skill page. AL=1.
     virtual char OnCreate(int nParam);
+    // slot 43 (0x7BCFA0): while the NPC talk offers skill withdrawal (talk option 2) the NPC talk is
+    // closed (0, the window stays); otherwise the window is closed through the interface (1).
+    virtual char CloseWindow();
 
 public:
     // 0x7BCD80
