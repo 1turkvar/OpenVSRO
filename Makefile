@@ -1990,6 +1990,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Audio.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Camera.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Input.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Quit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPageManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \

@@ -36042,3 +36042,20 @@ sro_client	0x55b640	sub_55B640	CIFGNGWCRank::RenderNumber
 sro_client	0x55b980	sub_55B980	CIFGNGWCRank::OnPhaseLast
 sro_client	0x55ba00	sub_55BA00	CIFGNGWCRank::SaveRankSnapshot
 sro_client	0x55c000	sub_55C000	CIFGNGWCRank::OnTimer
+sro_client	0x6f16f0	sub_6F16F0	CIFOption_Input::CIFOption_Input
+sro_client	0x6f1750	sub_6F1750	CIFOption_Input::~CIFOption_Input
+sro_client	0x6f18d0	sub_6F18D0	CIFOption_Input::CreateObject
+sro_client	0x6f1690	sub_6F1690	CIFOption_Input::DestroyObject
+sro_client	0x6f1740	sub_6F1740	CIFOption_Input::GetClassMetadataAddress
+sro_client	0x6f18c0	sub_6F18C0	CIFOption_Input::GetClassMetadataValue
+sro_client	0x6f16b0	sub_6F16B0	CIFOption_Input::GetSharedDispatchMetadata
+sro_client	0x6f16c0	sub_6F16C0	CIFOption_Input::ReturnMinusOneForArgument
+sro_client	0x6f1790	sub_6F1790	CIFOption_Input::SetVisible
+sro_client	0x6f17a0	sub_6F17A0	CIFOption_Input::ApplySettings
+sro_client	0x6f17e0	sub_6F17E0	CIFOption_Input::OnKeyDown
+sro_client	0x6f1840	sub_6F1840	CIFOption_Input::OnBindingClick
+sro_client	0x6f1960	sub_6F1960	CIFOption_Input::SetKeyLabel
+sro_client	0x6f1f70	sub_6F1F70	CIFOption_Input::LoadSettings
+sro_client	0x6f1ff0	sub_6F1FF0	CIFOption_Input::AssignSelectedKey
+sro_client	0x6f21a0	sub_6F21A0	CIFOption_Input::OnCreate
+sro_client	0x6f1fe0	sub_6F1FE0	CIFOption_Input::LoadSettings (RestoreSettings, a jump)
