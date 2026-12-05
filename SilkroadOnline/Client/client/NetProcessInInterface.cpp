@@ -123,11 +123,10 @@
 // --- unported callees ---
 // 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
-// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
-extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
+#include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
@@ -1742,7 +1741,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         LWString strNotice(szText);
         // inline 0x777BF0: the notify window (20) shows the text.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(&strNotice);
         g_charDependentData.ClearAllGuildData();
         pGuildWnd->RefreshGuildInfo();
         pGuildWnd->RebuildMemberList();
@@ -3860,7 +3859,7 @@ void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         LWString strNotice(szText, wcslen(szText));
         // inline 0x777BF0: the notify window (20) shows the text.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(&strNotice);
         g_pCGInterface->GetMainPopup()->m_pPartyWnd->RefreshParty();
     }
     else if ( byResult == 2 )
@@ -5314,7 +5313,7 @@ void CNetProcessIn::ShowChatMessage(BYTE byChatType, const LWString* pSender, DW
     case CHAT_NOTICE:
     {
         // A notice: the notification window and a GM-coloured line, no sender, no bubble.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_NOTIFY, true), &strText);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_NOTIFY, true))->ShowNotification(&strText);
         strText = ChatChannelLabel(L"UIIT_MSG_NOTIFY") + strText;
         g_pCGInterface->PrintChat(CHAT_GM, strText.c_str(), dwColor, CHAT_PRINT_ARG);
         return;

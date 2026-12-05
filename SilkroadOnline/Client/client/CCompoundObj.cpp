@@ -1072,18 +1072,17 @@ int CCompoundObj::QueryGeometryTransform(DWORD key, DWORD first, DWORD second, D
     return geom->SetMaterialPairOverride((unsigned)first, (unsigned)second, value);
 }
 
-// slot 50 (0xC2B260). Find geometry then forward nine effect words to ConfigureGeometryEffectData.
-int CCompoundObj::ConfigureGeometryEffect(int geometryKey, int modifierKey, int pair0, int pair1,
-                                          int resourceId, int triple0, int triple1, int triple2, int field50)
+// slot 50 (0xC2B260). Find the geometry of nKey, then hand all nine arguments (the key included: it is
+// also the modifier key) to ConfigureGeometryEffectData.
+int CCompoundObj::ConfigureGeometryEffect(int nKey, const float* pScroll, const LString* pTexture,
+                                          DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pColorFrom,
+                                          const float* pColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest)
 {
-    CRTGeometry* geom = FindRuntimeGeometry((DWORD)geometryKey);
+    CRTGeometry* geom = FindRuntimeGeometry((DWORD)nKey);
     if (!geom)
         return 0;
-    DWORD pair24[2] = { (DWORD)pair0, (DWORD)pair1 };
-    DWORD triple38[3] = { (DWORD)triple0, (DWORD)triple1, (DWORD)triple2 };
-    DWORD triple44[3] = { 0, 0, 0 };
-    return geom->ConfigureGeometryEffectData(modifierKey, pair24, resourceId,
-                                             0, 0, triple38, triple44, (DWORD)field50, 0);
+    return geom->ConfigureGeometryEffectData(nKey, pScroll, pTexture, dwStage0ColorOp, dwStage1ColorOp,
+                                             pColorFrom, pColorTo, dwPulsePeriod, bAlphaTest);
 }
 
 // slot 22 (0xC29BD0). Clear trail positions when suppressing; filter the resource category and set
@@ -2540,6 +2539,17 @@ CJArchiveFm& WriteCompoundFileHeader(CJArchiveFm& ar, const SCompoundFileHeader&
     for (int i = 0; i < 5; ++i)
         ar.WriteValue(header.field14[i]);
     return ar;
+}
+
+// 0x9F74C0
+void SCompoundBounds::Expand(const SCompoundVec3& pt)
+{
+    if (pt.x < min.x) min.x = pt.x;
+    if (pt.y < min.y) min.y = pt.y;
+    if (pt.z < min.z) min.z = pt.z;
+    if (pt.x > max.x) max.x = pt.x;
+    if (pt.y > max.y) max.y = pt.y;
+    if (pt.z > max.z) max.z = pt.z;
 }
 
 // 0xC26A40

@@ -9,7 +9,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/CItemData.h"                     // SItemRecord
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of an item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -33,7 +33,7 @@ namespace
     // The item slot a CIFSlotWithHelpEx host carries.
     CIFSlotWithHelp* HostSlot(CNIFWnd* pHost)
     {
-        return reinterpret_cast<SSlotWithHelpExView*>(pHost)->pSlot;
+        return static_cast<CIFSlotWithHelpEx*>(pHost)->m_pSlot;
     }
 
     // A new reward item object of dwRefItemId (MemCacheAlloc; the original does not test the

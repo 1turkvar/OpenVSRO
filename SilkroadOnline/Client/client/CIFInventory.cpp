@@ -1,4 +1,5 @@
 #include "CIFInventory.h"
+#include "CIFItemMallTrunk.h"
 #include "CIFDraggedStatic.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
@@ -51,8 +52,6 @@ extern BYTE g_CIFInventoryMessageMap_DA7650;
 // --- unported callees ---
 class CIFMainPopup;
 class CNIFWnd;
-// The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
-extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
 // CIFGrantMagicAttributeWnd (unported, window 156): the slot pSlot was taken away.
 extern void    (__thiscall* CIFGrantMagicAttributeWnd_OnItemRemoved)(CIFWnd* pWnd, CGWnd* pSlot);    // 0x80A6A0
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
@@ -1388,7 +1387,7 @@ void CIFInventory::SetSlotCount(BYTE bySlotCount)
     }
 
     if ( CIFWnd* pTrunk = ItemMallTrunk() )
-        static_cast<CIFItemMallInventory*>(CIFItemMallTrunk_GetInventoryWindow(pTrunk))->RefreshInventoryCapacity();
+        static_cast<CIFItemMallTrunk*>(pTrunk)->GetInventoryWindow()->RefreshInventoryCapacity();
 }
 
 // 0x6B7770
@@ -1465,7 +1464,7 @@ void CIFInventory::RefreshSlot(int nSlot, CSOItem* pItem)
     }
 
     if ( CIFWnd* pTrunk = ItemMallTrunk() )
-        static_cast<CIFItemMallInventory*>(CIFItemMallTrunk_GetInventoryWindow(pTrunk))->SetInventorySlot(nSlot, pSlotItem);
+        static_cast<CIFItemMallTrunk*>(pTrunk)->GetInventoryWindow()->SetInventorySlot(nSlot, pSlotItem);
     if ( CIFWnd* pGhaCha = InterfaceWindow(WND_GHACHA) )
         static_cast<CIFGhaCha*>(pGhaCha)->RefreshInventorySlot(nSlot);
 }

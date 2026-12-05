@@ -35,13 +35,12 @@
 #include <wchar.h>                      // wcslen
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "SkillManager.h"                // the skill action handlers (0xA56600 .. 0xA56720)
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 
 // --- unported callees ---
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
 extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
-// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
-extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -520,7 +519,7 @@ void CNetProcessIn::OnBuffsEnded(CMsgStreamBuffer* pMsg)
         if ( pSkill->m_params.pRpkt )
         {
             if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
-                CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_BUFF);
+                static_cast<CIFDelayGaugeBoard*>(pBoard)->RemoveDelay(DELAY_KIND_BUFF);
         }
     }
 }

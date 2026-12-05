@@ -4,6 +4,7 @@
 #include "SDisplayConfig.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFNumberWnd.h"   // the score digits, g_CIFNumberWndRuntimeClass
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
@@ -15,13 +16,6 @@ SGWndRuntimeClass g_CNIFBattleArenaScoreWndRuntimeClass("CNIFBattleArenaScoreWnd
 
 // 0xD8D554: the CNIFBattleArenaScoreWnd message map, walked by the unported dispatcher.
 extern BYTE g_CNIFBattleArenaScoreWndMessageMap_D8D554;
-
-// --- unported callees: CIFNumberWnd (a CIFStatic that draws a number from digit pictures) ---
-extern SGWndRuntimeClass g_CIFNumberWndRuntimeClass;   // 0x00EE7940 CIFNumberWnd (CIFStatic, 0x4BC)
-// The digit pictures "<*pPrefix><digit>.ddj" of cx x cy pixels; nVariant picks the colour set.
-extern void (__thiscall* CIFNumberWnd_ConfigureDigits)(CIFWnd* pWnd, const LString* pPrefix, int cx, int cy,
-                                                       int nArg4, int nArg5, int nVariant);            // 0x55CE10
-extern void (__thiscall* CIFNumberWnd_SetNumber)(CIFWnd* pWnd, int nNumber);                            // 0x55D5B0
 
 namespace
 {
@@ -105,8 +99,8 @@ void CNIFBattleArenaScoreWnd::SetScores(int nScoreA, int nScoreB)
 {
     m_nScoreA = nScoreA;
     m_nScoreB = nScoreB;
-    CIFNumberWnd_SetNumber(m_pTigerNumber, nScoreA);
-    CIFNumberWnd_SetNumber(m_pDragonNumber, nScoreB);
+    static_cast<CIFNumberWnd*>(m_pTigerNumber)->SetNumber(nScoreA);
+    static_cast<CIFNumberWnd*>(m_pDragonNumber)->SetNumber(nScoreB);
 }
 
 // 0x584F70
@@ -132,15 +126,15 @@ int CNIFBattleArenaScoreWnd::OnBindControls(const int* /*pInfo*/, const void* /*
                                                             &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                             CONTROL_DRAGON_NUMBER, 0));
     const LString strDigitPrefix(kDigitPrefix);
-    CIFNumberWnd_ConfigureDigits(m_pDragonNumber, &strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 0);
-    CIFNumberWnd_SetNumber(m_pDragonNumber, 0);
+    static_cast<CIFNumberWnd*>(m_pDragonNumber)->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 0);
+    static_cast<CIFNumberWnd*>(m_pDragonNumber)->SetNumber(0);
     static_cast<CNIFWnd*>(FindChildById(CONTROL_DRAGON_EMBLEM))->SetPrimaryTextureName(LString(kRedDragonTexture), 0, 0);
 
     m_pTigerNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(FindChildById(CONTROL_TIGER_NUMBER_HOST),
                                                            &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                            CONTROL_TIGER_NUMBER, 0));
-    CIFNumberWnd_ConfigureDigits(m_pTigerNumber, &strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 1);
-    CIFNumberWnd_SetNumber(m_pTigerNumber, 0);
+    static_cast<CIFNumberWnd*>(m_pTigerNumber)->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 1);
+    static_cast<CIFNumberWnd*>(m_pTigerNumber)->SetNumber(0);
     static_cast<CNIFWnd*>(FindChildById(CONTROL_TIGER_EMBLEM))->SetPrimaryTextureName(LString(kBlueTigerTexture), 0, 0);
     return 0;
 }

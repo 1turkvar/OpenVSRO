@@ -23,7 +23,7 @@
 #include "SGWndRuntimeClass.h"
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "SPendingQuickSlot.h"
-#include "SSlotWithHelpExView.h"
+#include "CIFSlotWithHelpEx.h"                // g_CIFSlotWithHelpExRuntimeClass, the quick-bar slot hosts
 #include "TypeID.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "BSLib/PoolStl.h"                      // LDeque / LWString
@@ -48,8 +48,6 @@ int                g_nPendingQuickSlotCount = 0;
 // --- unported callees ---
 class CIFAction;
 class CIFMainPopup;
-// 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
-extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
 // CIFAction::GetActionTooltip: the tooltip of action dwActionId.
 extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
 // CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
@@ -210,7 +208,7 @@ void* CNIFUnderMenuBar::GetSharedDispatchMetadata()
 
 CIFSlotWithHelp* CNIFUnderMenuBar::GetSlot(int nIndex) const
 {
-    return reinterpret_cast<SSlotWithHelpExView*>(m_apSlotHost[nIndex])->pSlot;
+    return static_cast<CIFSlotWithHelpEx*>(m_apSlotHost[nIndex])->m_pSlot;
 }
 
 // slot 11 (0x60AA60)

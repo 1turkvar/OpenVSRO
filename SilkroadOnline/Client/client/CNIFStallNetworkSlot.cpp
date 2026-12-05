@@ -1,7 +1,7 @@
 #include "CNIFStallNetworkSlot.h"
 #include "CNIFStallNetwork.h"                   // RegisterSlot
 #include "CIFSlotWithHelp.h"                    // the hosted item slot
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of the item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of the item slot
 #include "Data/CItemData.h"                     // SItemRecord::strAssocFileIcon
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -98,8 +98,8 @@ char CNIFStallNetworkSlot::OnCreate(int /*nParam*/)
 // 0x6CA5C0
 int CNIFStallNetworkSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    m_pItemSlotHost = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT));
-    m_pItemSlotHost->pSlot->SetFlag64(0);
+    m_pItemSlotHost = static_cast<CIFSlotWithHelpEx*>(FindChildById(CONTROL_ITEM_SLOT));
+    m_pItemSlotHost->m_pSlot->SetFlag64(0);
     static_cast<CNIFStallNetwork*>(GetParent())->RegisterSlot(this);
     return 0;
 }
@@ -129,7 +129,7 @@ void CNIFStallNetworkSlot::SetEntry(SStallNetworkEntry* pEntry)
     previewItem.SetQuantity(m_pEntry->dwPreviewQuantity);
     previewItem.SetRefItemId(m_pEntry->item.GetRefItemId());
 
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->m_slotItem.SetRefItemId(m_pEntry->item.GetRefItemId());
     pSlot->SetSlotObject(&pEntry->item);
     pSlot->SetPrimaryTextureName(m_pEntry->item.GetRefObjData()->strAssocFileIcon, 0, 0);
@@ -163,7 +163,7 @@ void CNIFStallNetworkSlot::ClearEntry()
     ChildWnd(this, CONTROL_PRICE)->SetText(L"");
     ChildWnd(this, CONTROL_BAR)->SetPrimaryTextureName(LString(s_szBar), 0, 0);
 
-    CIFSlotWithHelp* pSlot = m_pItemSlotHost->pSlot;
+    CIFSlotWithHelp* pSlot = m_pItemSlotHost->m_pSlot;
     pSlot->SetSlotObject(NULL);
     pSlot->m_slotItem.SetRefItemId(0);
     pSlot->SetPrimaryTextureName(LString(""), 0, 0);

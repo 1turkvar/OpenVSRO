@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IModData.h"
+#include "BSLib/PoolStl.h"   // LString (LoadTexture)
 
 class CPrim;
 
@@ -9,6 +10,9 @@ class CPrim;
 // Only the destructor is overridden (vslot 0); Serialize, DeserializePayload, CopyPayload and OnSlot1 are
 // inherited from IModData unchanged. The payload owns a pooled texture primitive at +0x2C that is
 // released at teardown. The fields from +0x24 are those CRTModProgEquipPow reads.
+// The modifier class id of the payload (category 7, variant 0; ModDataFactory.h).
+enum { PROG_EQUIP_POW_CLASS_ID = 0x70000 };
+
 struct ModDataProgEquipPow : public IModData
 {
     // 0xC03C40 (body) / 0xC03CA0 (scalar-deleting thunk): release the +0x2C resource, then the base
@@ -20,6 +24,9 @@ struct ModDataProgEquipPow : public IModData
 
     // 0xC5B8F0: release the +0x2C primitive (CResourceMgr::ReleasePrimitiveRef) and clear it.
     void ReleaseResource();
+    // 0xC5D550: drop the old texture, then acquire the texture *pPath (resource kind 4) into +0x2C;
+    // TRUE when a texture was produced.
+    BOOL LoadTexture(const LString* pPath);
 
     float         m_fScrollU;        // +0x24: texture scroll speed (units per 20 ms)
     float         m_fScrollV;        // +0x28

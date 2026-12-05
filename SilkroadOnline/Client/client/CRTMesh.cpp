@@ -1,5 +1,8 @@
 #include "CRTMesh.h"
 #include "CPrimMesh.h"         // the bound primitive (m_node254: its skinned navigation sub-mesh)
+#include "CCompoundObj.h"      // SCompoundBounds / SCompoundMatrix
+#include "EngineCommon/EngineMath.h"   // Vector3::TransformCoord (0x410C30), Matrix44
+#include <string.h>             // memcpy
 #include <stdlib.h>
 #include <new>
 
@@ -58,4 +61,32 @@ int CRTMesh::Initialize(CPrimMesh* primitive)
         m_bufferB = ::operator new(12 * static_cast<int>(navMesh->m_verts.size()));
     }
     return 1;
+}
+
+// 0x0C362C0. A primitive in the 80-byte format counts its 80-byte vertices but reads the 44-byte vector
+// (the original's checked index then fails when that vector is shorter).
+void CRTMesh::TransformVerticesIntoBounds(SCompoundBounds* pBounds, const SCompoundMatrix* pMatrix)
+{
+    CPrimMesh* pPrim = m_primitive;
+    if ( !pPrim || !pMatrix )
+        return;
+    const int nCount = pPrim->VertexCount();
+    const bool bLightmapFormat = (pPrim->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP) != 0;
+    Matrix44 rotation;
+    memcpy(&rotation, pMatrix, sizeof(rotation));
+    rotation._41 = 0.0f;
+    rotation._42 = 0.0f;
+    rotation._43 = 0.0f;
+    for ( int i = 0; i < nCount; ++i )
+    {
+        const float* pPos = bLightmapFormat ? pPrim->m_vec52[i].pos : pPrim->m_vec44[i].pos;
+        Vector3 vPos;
+        vPos.x = pPos[0];
+        vPos.y = pPos[1];
+        vPos.z = pPos[2];
+        Vector3 vOut;
+        Vector3::TransformCoord(&vOut, &vPos, &rotation);
+        const SCompoundVec3 pt = { vOut.x, vOut.y, vOut.z };
+        pBounds->Expand(pt);
+    }
 }

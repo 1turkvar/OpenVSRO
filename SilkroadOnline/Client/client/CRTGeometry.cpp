@@ -9,6 +9,8 @@
 #include "CPrimMtrl.h"       // the resource materials
 #include "CPrimTexture.h"    // SCRTGeometryRangeElem::GetLightmapTexture
 #include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
+#include "ModDataFactory.h"  // CreateModData / DestroyModData (0xC0B460 / 0xC061E0)
+#include "ModDataProgEquipPow.h"   // m_effectData: the equipment glow
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
@@ -33,11 +35,6 @@
 extern char g_batchPool_1114310;        // 0x1114310  SCRTGeometryBatchElem pool (0x80 objects)
 extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool (0x50 objects)
 
-// --- effect modifier-data factory / release (free __cdecl) and the per-effect / owner thiscalls. ---
-extern SCRTGeometryEffectElem* CreateGeometryEffectData_C0B460(int type);     // 0xC0B460
-extern int ReleaseGeometryEffectData_C061E0(SCRTGeometryEffectElem* effect);  // 0xC061E0
-extern BOOL (__thiscall* GeometryEffect_LoadResource_C5D550)(SCRTGeometryEffectElem* effect, int resourceId); // 0xC5D550
-
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
 
@@ -47,11 +44,6 @@ extern void (__thiscall* DestroyGeometryDataStream_C3A5B0)(SCRTGeometryBatchElem
 
 // --- named dual-hash cache record destruction (owner '?', on the cache view). ----------------------
 extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheElem* cache); // 0xC3BAE0
-
-// --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
-// 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
-// vertices placed by the matrix.
-extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -192,7 +184,7 @@ void CRTGeometry::Clear()
     // m_hasGeometryData (that is reset only by RebuildGeometryDataStreams).
     if (m_effectData)
     {
-        ReleaseGeometryEffectData_C061E0(m_effectData);
+        DestroyModData(m_effectData);
         m_effectData = NULL;
     }
 }
@@ -362,7 +354,7 @@ void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundM
     pOutBounds[4] = -kBoundsEmpty;
     pOutBounds[5] = -kBoundsEmpty;
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
-        CRTMesh_TransformVerticesIntoBounds(*it, pOutBounds, pMatrix);
+        (*it)->TransformVerticesIntoBounds(reinterpret_cast<SCompoundBounds*>(pOutBounds), pMatrix);   // the six floats
 }
 
 // 0xC392A0
@@ -527,43 +519,43 @@ BOOL CRTGeometry::SetMaterialPairOverride(unsigned first, unsigned second, DWORD
 }
 
 // 0xC350A0
-BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const DWORD* pair24, int resourceId,
-                                              DWORD field30, DWORD field34, const DWORD* triple38,
-                                              const DWORD* triple44, DWORD field50, DWORD field54)
+BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const float* pScroll, const LString* pTexture,
+                                              DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pColorFrom,
+                                              const float* pColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest)
 {
     // BUG: the old effect is released before the replacement is known to load/install successfully.
     if (m_effectData)
     {
-        ReleaseGeometryEffectData_C061E0(m_effectData);
+        DestroyModData(m_effectData);
         m_effectData = NULL;
     }
 
     // BUG: the factory result is dereferenced without a null check.
-    SCRTGeometryEffectElem* effect = CreateGeometryEffectData_C0B460(0x70000);
-    effect->type = 0x70000;
-    effect->pair24[0] = pair24[0];
-    effect->pair24[1] = pair24[1];
+    ModDataProgEquipPow* effect = static_cast<ModDataProgEquipPow*>(CreateModData(PROG_EQUIP_POW_CLASS_ID));
+    effect->m_header = PROG_EQUIP_POW_CLASS_ID;
+    effect->m_fScrollU = pScroll[0];
+    effect->m_fScrollV = pScroll[1];
 
-    if (!GeometryEffect_LoadResource_C5D550(effect, resourceId))
+    if (!effect->LoadTexture(pTexture))
     {
-        ReleaseGeometryEffectData_C061E0(effect);
+        DestroyModData(effect);
         return FALSE;
     }
 
-    effect->field30 = field30;
-    effect->field34 = field34;
-    effect->triple38[0] = triple38[0];
-    effect->triple38[1] = triple38[1];
-    effect->triple38[2] = triple38[2];
-    effect->triple44[0] = triple44[0];
-    effect->triple44[1] = triple44[1];
-    effect->triple44[2] = triple44[2];
-    effect->field50 = field50;
-    effect->field54 = field54;
+    effect->m_dwStage0ColorOp = dwStage0ColorOp;
+    effect->m_dwStage1ColorOp = dwStage1ColorOp;
+    effect->m_afColorFrom[0] = pColorFrom[0];
+    effect->m_afColorFrom[1] = pColorFrom[1];
+    effect->m_afColorFrom[2] = pColorFrom[2];
+    effect->m_afColorTo[0] = pColorTo[0];
+    effect->m_afColorTo[1] = pColorTo[1];
+    effect->m_afColorTo[2] = pColorTo[2];
+    effect->m_dwPulsePeriod = dwPulsePeriod;
+    effect->m_bAlphaTest = bAlphaTest;
 
-    if (!m_owner->SetResourceModifier((DWORD)modifierKey, 0x70000, effect))
+    if (!m_owner->SetResourceModifier((DWORD)modifierKey, PROG_EQUIP_POW_CLASS_ID, effect))
     {
-        ReleaseGeometryEffectData_C061E0(effect);
+        DestroyModData(effect);
         return FALSE;
     }
 

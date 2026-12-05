@@ -5,7 +5,7 @@
 #include "SMarketEntry.h"
 
 struct SGWndRuntimeClass;
-struct SSlotWithHelpExView;
+class CIFSlotWithHelpEx;
 
 // CNIFOpenMarketBalanceSlot (RTTI .?AVCNIFOpenMarketBalanceSlot@@, sriflib): one row of the open
 // market's settlement page (CNIFOpenMarketBalanceWnd): the row bar (control 9), the row number (10),
@@ -73,7 +73,7 @@ private:
 
 public:
     SMarketEntry            m_entryUnused;      // +0x348 constructed / destroyed only
-    SSlotWithHelpExView*    m_pItemSlotHost;    // +0x5A8 control 20
+    CIFSlotWithHelpEx*      m_pItemSlotHost;    // +0x5A8 control 20
     SMarketEntry*           m_pEntry;           // +0x5AC the shown page entry (ctor NULL)
     BYTE                    m_bHasEntry;        // +0x5B0 (ctor 0)
     BYTE                    m_bSelected;        // +0x5B1 (ctor 0; only cleared)
