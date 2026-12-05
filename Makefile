@@ -1993,12 +1993,22 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildGrantPowSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildIntroWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifySlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifyView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGoldSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildGrantPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemStoryWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserWnd.obj \
