@@ -139,12 +139,12 @@ namespace
         { 0xB05B, &CNetProcessIn::OnTransitionCancelResult },
         { 0x34B1, NULL },  // 0x871D50
         { 0xB060, &CNetProcessIn::OnCreatePartyAck },
-        { 0x3864, NULL },  // 0x886B10
-        { 0x3065, NULL },  // 0x883CC0
+        { 0x3864, &CNetProcessIn::OnPartyUpdate },  // 0x886B10
+        { 0x3065, &CNetProcessIn::OnPartyInfo },  // 0x883CC0
         { 0xB062, &CNetProcessIn::OnInvitePartyMemberAck },
         { 0xB067, &CNetProcessIn::OnJoinPartyAck },
-        { 0xB069, NULL },  // 0x883F90
-        { 0xB06A, NULL },  // 0x8840D0
+        { 0xB069, &CNetProcessIn::OnPartyMatchRegistered },  // 0x883F90
+        { 0xB06A, &CNetProcessIn::OnPartyMatchModified },  // 0x8840D0
         { 0xB06B, NULL },  // 0x8801E0
         { 0xB06C, NULL },  // 0x8841F0
         { 0x706D, NULL },  // 0x884660

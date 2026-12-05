@@ -76,6 +76,17 @@ void CCharacterDependentData::SetLocalName(const wchar_t* pszName)
     m_strLocalName.assign(pszName, wcslen(pszName));
 }
 
+// 0x986F60
+void CCharacterDependentData::SetPartySettings(BYTE bySetting1, BYTE bySetting2, BYTE bySetting4)
+{
+    m_party.dw08 = bySetting4;
+    m_party.bActive = 1;
+    m_party.nMemberCount = 0;
+    m_party.dw00 = bySetting1;
+    m_party.dw04 = bySetting2;
+    m_party.by0C = g_pLocalPlayer->GetObjectKind() != CICharactor::KIND_DEFAULT;
+}
+
 // 0x986FC0
 void CCharacterDependentData::SetDefaultCameraParameters()
 {

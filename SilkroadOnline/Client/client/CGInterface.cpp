@@ -2979,7 +2979,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
     m_windows.DestroyControlsFromLayout(LString("PartyMatch"));
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
-    if ( !g_charDependentData.m_partyReg.m_entry.raw10[0] )
+    if ( !(BYTE)g_charDependentData.m_partyReg.m_entry.dwRegId )
         CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 1);
 }
 

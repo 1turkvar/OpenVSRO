@@ -2084,6 +2084,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMarketEntry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPartyMemberPacket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaGuildWnd.obj \

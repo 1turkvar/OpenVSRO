@@ -246,6 +246,14 @@ public:
     // 0x8825D0 [0x3042]: the equipment cooldown of a user was cancelled; the own one restores the cape /
     // name effects and the free-PVP cape choice.
     void OnEquipCooldownCancelled(CMsgStreamBuffer* pMsg);
+    // 0x883CC0 [0x3065]: the own party: its id, leader and settings, its members.
+    void OnPartyInfo(CMsgStreamBuffer* pMsg);
+    // 0x883F90 [0xB069] / 0x8840D0 [0xB06A]: result 1 the own party match registration was made /
+    // changed, 2 an error (2).
+    void OnPartyMatchRegistered(CMsgStreamBuffer* pMsg);
+    void OnPartyMatchModified(CMsgStreamBuffer* pMsg);
+    // 0x886B10 [0x3864]: the party changed: disbanded, a member joined / left / changed, a new leader.
+    void OnPartyUpdate(CMsgStreamBuffer* pMsg);
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
     // set); the own guild window's name.
     void OnUserGuildInfo(CMsgStreamBuffer* pMsg);

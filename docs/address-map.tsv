@@ -29500,3 +29500,16 @@ sro_client	0x8822c0	sub_8822C0	CNetProcessIn::OnEquipCooldown
 sro_client	0x88a420	sub_88A420	CNetProcessIn::OnUserGuildInfo
 sro_client	0x886310	sub_886310	CNetProcessIn::OnMessengerNotice
 sro_client	0x8825d0	sub_8825D0	CNetProcessIn::OnEquipCooldownCancelled
+sro_client	0x883cc0	sub_883CC0	CNetProcessIn::OnPartyInfo
+sro_client	0x883f90	sub_883F90	CNetProcessIn::OnPartyMatchRegistered
+sro_client	0x8840d0	sub_8840D0	CNetProcessIn::OnPartyMatchModified
+sro_client	0x886b10	sub_886B10	CNetProcessIn::OnPartyUpdate
+sro_client	0x660010	sub_660010	SPartyMemberPacket::SPartyMemberPacket
+sro_client	0x883620	sub_883620	SPartyMemberPacket::Read
+sro_client	0x883400	sub_883400	SPartyMemberPacket::SPartyMemberPacket(copy)
+sro_client	0x883780	sub_883780	SPartyRegPacket::Read
+sro_client	0x97b950	sub_97B950	CPartyRegDataMgr::GetEntry
+sro_client	0x97c960	sub_97C960	CPartyRegDataMgr::SetEntry
+sro_client	0x740c30	sub_740C30	SPartyRegEntry::operator=
+sro_client	0x986f60	sub_986F60	CCharacterDependentData::SetPartySettings
+sro_client	0x986fb0	sub_986FB0	CCharacterDependentData::SetLocalPartyLeader
