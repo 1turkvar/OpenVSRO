@@ -1835,6 +1835,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \

@@ -31781,3 +31781,12 @@ sro_client	0x4f6cb0	sub_4F6CB0	CEScript::GetClassMetadataValue
 sro_client	0x4f51d0	sub_4F51D0	CEScript::GetSharedDispatchMetadata
 sro_client	0x4f6840	sub_4F6840	CEScript::OnTimer
 sro_client	0x4f6250	sub_4F6250	CEScript::ClearObjects
+sro_client	0x7c62e0	sub_7C62E0	CItemMallUsePoint::CItemMallUsePoint
+sro_client	0x7c6310	sub_7C6310	CItemMallUsePoint::~CItemMallUsePoint
+sro_client	0x7c6350	sub_7C6350	CItemMallUsePoint::CreateObject
+sro_client	0x7c62b0	sub_7C62B0	CItemMallUsePoint::DestroyObject
+sro_client	0x7c6300	sub_7C6300	CItemMallUsePoint::GetClassMetadataAddress
+sro_client	0x7c6340	sub_7C6340	CItemMallUsePoint::GetClassMetadataValue
+sro_client	0x7c62d0	sub_7C62D0	CItemMallUsePoint::GetSharedDispatchMetadata
+sro_client	0x7c6560	sub_7C6560	CItemMallUsePoint::OnCreate
+sro_client	0x7c63e0	sub_7C63E0	CItemMallUsePoint::OnConfirm
