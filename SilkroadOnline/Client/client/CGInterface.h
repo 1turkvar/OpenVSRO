@@ -402,6 +402,12 @@ public:
     // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
     // guard (else it is selected). A sitting player stands up instead.
     void  AttackTarget(DWORD dwTargetId);
+    // 0x7950B0 (index SendItemMovePacket): move nQuantity (-1: the whole stack / one equipment item) of
+    // the item in slot nSrcSlot of area nSrcArea to slot nDstSlot of area nDstArea through the item
+    // operation request 0x7034 (areas: 0 ground, 15 NPC shop, 19 storage, 26 exchange, 70 inventory,
+    // 71 equipment, 78 avatar, 122 COS, 145 guild storage). Refused while the exchange / stall /
+    // enchant / ghacha / grant-magic / open-market windows lock the slots. The last argument is unused.
+    void  SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, int nDstSlot, int nQuantity, int nUnused);
     // 0x796660 (index SendUseItemPacket): use the inventory item of slot nSlot (request 0x704C), on the
     // item nTargetSlot of area nTargetArea (70 inventory, 71 equipment, 78 avatar; -1: no target). The
     // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes

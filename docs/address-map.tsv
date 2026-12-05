@@ -26658,3 +26658,4 @@ sro_client	0x795020	sub_795020	SItemOperation::SItemOperation
 sro_client	0x790400	sub_790400	SItemOperation::~SItemOperation
 sro_client	0x7923a0	sub_7923A0	SItemOperation::Serialize
 sro_client	0x794f70	sub_794F70	SItemOperation::Reset
+sro_client	0x7950b0	sub_7950B0	CGInterface::SendItemMovePacket
