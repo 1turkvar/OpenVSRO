@@ -12,6 +12,11 @@ struct SInterfaceNetSenderView
     void SendOp74DF(int nArg1, int nArg2);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
+    // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
+    void SendPartySummonRequest(DWORD dwPlayerId);
+    // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
+    // dwPartyId (bAccept 1 / 0).
+    void SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept);
 };
 
 extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4
