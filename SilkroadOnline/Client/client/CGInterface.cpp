@@ -284,6 +284,9 @@ namespace
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
     const int  GUIDE_BEGINNER          = 30006;
+    const int  GUIDE_MODE_TOGGLE       = 165;
+    const int  GUIDE_ACHIEVEMENT       = 179;
+    const int  GUIDE_OPEN_MARKET       = 198;
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
@@ -1160,6 +1163,36 @@ void CGInterface::ToggleLetterAlarmIcon(BYTE bOn)
 void CGInterface::ShowBeginnerGuideIcon()
 {
     CAlramGuideMgrWnd_GetOrCreateGuideWindow(GetAlarmGuideManager(), GUIDE_BEGINNER);
+}
+
+// 0x799460
+void CGInterface::ToggleAchievementGuideIcon(BYTE bOn)
+{
+    CGWnd* pManager = m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true);
+    if ( bOn )
+        CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_ACHIEVEMENT);
+    else
+        CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_ACHIEVEMENT);
+}
+
+// 0x799B90
+void CGInterface::ToggleModeGuideIcon(BYTE bOn)
+{
+    CGWnd* pManager = GetAlarmGuideManager();
+    if ( bOn )
+        CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_MODE_TOGGLE);
+    else
+        CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_MODE_TOGGLE);
+}
+
+// 0x799C00
+void CGInterface::ShowOpenMarketIcon(BYTE bOn)
+{
+    CGWnd* pManager = GetAlarmGuideManager();
+    if ( bOn )
+        CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_OPEN_MARKET);
+    else
+        CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_OPEN_MARKET);
 }
 
 // 0x799C30

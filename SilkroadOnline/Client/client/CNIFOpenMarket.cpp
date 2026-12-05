@@ -20,11 +20,6 @@ SGWndRuntimeClass g_CNIFOpenMarketRuntimeClass("CNIFOpenMarket", CNIFOpenMarket:
 // 0xD944F0: the CNIFOpenMarket message map, walked by CObjChild::DispatchMessageToHandlers.
 extern BYTE g_CNIFOpenMarketMessageMap_D944F0;
 
-// --- unported callees ---
-// CGInterface (unported member): show (1) or hide (0) the open market icon (198) of the interface
-// window 158.
-extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
-
 namespace
 {
     const char s_szFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFOpenMarket.cpp";
@@ -115,7 +110,7 @@ void CNIFOpenMarket::OnTimer(DWORD dwTimerId)
         return;
     BYTE bWasOn = m_bIconOn;
     m_bIconOn = !bWasOn;
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, bWasOn ? 0 : 1);
+    g_pCGInterface->ShowOpenMarketIcon(bWasOn ? 0 : 1);
     if ( m_bStopIconBlink )
         StopIconBlink();
 }
@@ -132,7 +127,7 @@ char CNIFOpenMarket::CloseWindow()
 void CNIFOpenMarket::StopIconBlink()
 {
     KillTimer(TIMER_ICON_BLINK);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
+    g_pCGInterface->ShowOpenMarketIcon(0);
     m_bStopIconBlink = 0;
     m_bIconOn = 0;
 }

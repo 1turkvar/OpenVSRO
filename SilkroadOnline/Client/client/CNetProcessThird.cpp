@@ -66,18 +66,12 @@
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 
 // --- unported callees ---
-// 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
-extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYTE bShow);        // 0x799B90
 // CIFMagicStateBoard (unported; interface panel 22): the skill / item state maps (the original passes
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
-// 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
-extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
-// 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
-extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
 // 0x65C540 (CAlramGuideMgrWnd, unported): a guide window nControlId is shown.
 extern bool (__thiscall* CAlramGuideMgrWnd_HasGuideWindow)(CGWnd* pManager, int nControlId);     // 0x65C540
 
@@ -698,11 +692,11 @@ void CNetProcessThird::OnEventIconState(CMsgStreamBuffer* pMsg)
     *pMsg >> byState;
     if ( byState == 1 )
     {
-        CGInterface_ToggleIcon165(g_pCGInterface, 1);
+        g_pCGInterface->ToggleModeGuideIcon(1);
     }
     else if ( byState == 0 )
     {
-        CGInterface_ToggleIcon165(g_pCGInterface, 0);
+        g_pCGInterface->ToggleModeGuideIcon(0);
         g_GlobalDataManager.ClearEntryMap764();
     }
 }
@@ -932,7 +926,7 @@ void CNetProcessThird::OnOpenMarketTicketBegin(CMsgStreamBuffer* pMsg)
     *pMsg >> dwRefItemId;
     *pMsg >> dwValue;
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 1, dwValue, 0, 1, 0);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 1);
+    g_pCGInterface->ShowOpenMarketIcon(1);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
     CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
@@ -957,7 +951,7 @@ void CNetProcessThird::OnOpenMarketTicketEnd(CMsgStreamBuffer* pMsg)
     DWORD dwRefItemId = 0;
     *pMsg >> dwRefItemId;
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 0, 0, 0, 1, 0);
-    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
+    g_pCGInterface->ShowOpenMarketIcon(0);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
     CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
@@ -2724,7 +2718,7 @@ void CNetProcessThird::OnServerEventMission(CMsgStreamBuffer* pMsg)
                 {
                     DWORD dwMax = 0;
                     *pMsg >> dwMax;
-                    CGInterface_ToggleIcon179(g_pCGInterface, 1);
+                    g_pCGInterface->ToggleAchievementGuideIcon(1);
                     g_pCGInterface->ShowServerEventWnd(dwMissionId, dwProgress, dwMax);
                 }
                 else if ( byProgress == SERVER_EVENT_PROGRESS_SET )
@@ -2777,7 +2771,7 @@ void CNetProcessThird::OnServerEventMission(CMsgStreamBuffer* pMsg)
             DWORD dwMissionId = 0;
             *pMsg >> dwMissionId;
             g_pCGInterface->CloseServerEventWnd();
-            CGInterface_ToggleIcon179(g_pCGInterface, 0);
+            g_pCGInterface->ToggleAchievementGuideIcon(0);
             swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_END")->c_str(),
                        MissionName(dwMissionId));
             ShowServerEventLine(szText);

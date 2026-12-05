@@ -36083,3 +36083,6 @@ sro_client	0x657060	sub_657060	CIFCloseButton::GetClassMetadataAddress
 sro_client	0x6570a0	sub_6570A0	CIFCloseButton::GetClassMetadataValue
 sro_client	0x657140	sub_657140	CIFCloseButton::OnCreate
 sro_client	0x765c90	sub_765C90	CIFGameGuide::SetSidePanelState
+sro_client	0x799460	sub_799460	CGInterface::ToggleAchievementGuideIcon
+sro_client	0x799b90	sub_799B90	CGInterface::ToggleModeGuideIcon
+sro_client	0x799c00	sub_799C00	CGInterface::ShowOpenMarketIcon
