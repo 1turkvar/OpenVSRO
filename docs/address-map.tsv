@@ -31244,4 +31244,11 @@ sro_client	0xa47e60	sub_A47E60	CIDeco::GetClassMetadataValue
 sro_client	0xa47cb0	sub_A47CB0	CIDeco::IsRunning
 sro_client	0xa47cc0	sub_A47CC0	CIDeco::Draw
 sro_client	0xa47cd0	sub_A47CD0	CIDeco::OnRegionShift
+sro_client	0xa49020	sub_A49020	CIDecoDamageEffect::CIDecoDamageEffect
+sro_client	0xa48f20	sub_A48F20	CIDecoDamageEffect::~CIDecoDamageEffect
+sro_client	0xa49290	sub_A49290	CIDecoDamageEffect::InitializeDamageEffects
+sro_client	0xa49780	sub_A49780	CIDecoDamageEffect::PlayDamageSound
+sro_client	0xa49820	sub_A49820	CIDecoDamageEffect::IsRunning
+sro_client	0xa496e0	sub_A496E0	CIDecoDamageEffect::Draw
 sro_client	0xa48010	sub_A48010	CIDeco::ScalarDeletingDestructor
+sro_client	0xa48fc0	sub_A48FC0	CIDecoDamageEffect::ScalarDeletingDestructor
