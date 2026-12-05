@@ -165,11 +165,11 @@ namespace
         { 0x30B8, &CNetProcessIn::OnStallOpened },  // 0x873C10
         { 0xB0B2, &CNetProcessIn::OnStallCloseResult },  // 0x8720F0
         { 0x30B9, &CNetProcessIn::OnStallClosed },  // 0x8721B0
-        { 0x30B7, NULL },  // 0x87A260
-        { 0xB0B3, NULL },  // 0x873FF0
+        { 0x30B7, &CNetProcessIn::OnStallEvent },
+        { 0xB0B3, &CNetProcessIn::OnStallEntered },
         { 0xB0B5, &CNetProcessIn::OnStallLeaveResult },  // 0x872450
         { 0xB0B4, &CNetProcessIn::OnStallBuyResult },
-        { 0xB0BA, NULL },  // 0x878230
+        { 0xB0BA, &CNetProcessIn::OnStallUpdateResult },
         { 0x30BB, &CNetProcessIn::OnStallRenamed },  // 0x873D60
         { 0xB0A7, &CNetProcessIn::OnResultError26 },
         { 0xB010, NULL },  // 0x8743A0

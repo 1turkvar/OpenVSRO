@@ -14,6 +14,7 @@
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
@@ -5747,4 +5748,10 @@ void CGInterface::StartLogoutCountdown(BYTE byMode, int nSeconds)
     const LWString strText(szText);
     ShowNotificationIfNonEmpty(&strText);
     ShowSystemMessageByType(0, szText);
+}
+
+// 0x778A10
+void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor)
+{
+    static_cast<CIFChatModule*>(m_apWindowRef[byIndex])->AppendChatText(pszText, dwColor);
 }

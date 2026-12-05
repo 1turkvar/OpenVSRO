@@ -30326,3 +30326,9 @@ sro_client	0x872fa0	sub_872FA0	CNetProcessIn::OnSocketResult
 sro_client	0x873140	sub_873140	CNetProcessIn::OnItemRemainTime
 sro_client	0x873990	sub_873990	CNetProcessIn::OnPartyItemPickedUp
 sro_client	0x780fe0	sub_780FE0	CGInterface::StartLogoutCountdown
+sro_client	0x872290	sub_872290	CNetProcessIn::ReadStallItems
+sro_client	0x873ff0	sub_873FF0	CNetProcessIn::OnStallEntered
+sro_client	0x878230	sub_878230	CNetProcessIn::OnStallUpdateResult
+sro_client	0x87a260	sub_87A260	CNetProcessIn::OnStallEvent
+sro_client	0x8cbbc0	sub_8CBBC0	CGlobalDataManager::RequestStallGuide
+sro_client	0x778a10	sub_778A10	CGInterface::AppendWindowRefChat

@@ -139,6 +139,18 @@ public:
     void OnStallOpened(CMsgStreamBuffer* pMsg);
     // 0x873D60 [0x30BB]: a stall was renamed: the owner's title label, the stall window's title.
     void OnStallRenamed(CMsgStreamBuffer* pMsg);
+    // 0x873FF0 [0xB0B3]: the local player entered a stall: its owner, message, rows and visitors (the
+    // window opens; without it the stall is left again); 2 an error (10).
+    void OnStallEntered(CMsgStreamBuffer* pMsg);
+    // 0x878230 [0xB0BA]: the stall update answer: a row price, the rows again, the trading state (and the
+    // network registration), the message; 2 an error (10).
+    void OnStallUpdateResult(CMsgStreamBuffer* pMsg);
+    // 0x87A260 [0x30B7]: a stall event: a visitor left / entered, an item sold (also over the network:
+    // the fee), then the rows again; an emptied own stall is closed.
+    void OnStallEvent(CMsgStreamBuffer* pMsg);
+    // 0x872290 (stdcall): the stall rows again from the message (0xFF ends); the own stall disables the
+    // inventory slots of its items.
+    static void ReadStallItems(CMsgStreamBuffer* pMsg);
     // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
     void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).

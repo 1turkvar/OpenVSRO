@@ -124,6 +124,9 @@ public:
 
     // 0x7789F0: remember the window pWnd in reference slot byIndex (0 / 1).
     BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
+    // 0x778A10: the chat module remembered in reference slot byIndex (1: the stall chat) appends pszText
+    // in dwColor.
+    void  AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
