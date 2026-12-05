@@ -26780,3 +26780,15 @@ sro_client	0x7eda00	sub_7EDA00	CNIFSilkBuyList::CNIFSilkBuyList
 sro_client	0x7edac0	sub_7EDAC0	CNIFSilkBuyList::`scalar deleting destructor'
 sro_client	0x7edae0	sub_7EDAE0	CNIFSilkRecieveList::`scalar deleting destructor'
 sro_client	0x7edb00	sub_7EDB00	CNIFSilkBuyList::CreateObject
+sro_client	0x5beb50	sub_5BEB50	CNIFLetterSlot::DestroyObject
+sro_client	0x5bed40	sub_5BED40	CNIFLetterSlot::GetSharedDispatchMetadata
+sro_client	0x5bed50	sub_5BED50	CNIFLetterSlot::CNIFLetterSlot
+sro_client	0x5bed80	sub_5BED80	CNIFLetterSlot::GetClassMetadataAddress
+sro_client	0x5bed90	sub_5BED90	CNIFLetterSlot::~CNIFLetterSlot
+sro_client	0x5bedb0	sub_5BEDB0	CNIFLetterSlot::SetReadState
+sro_client	0x5bf650	sub_5BF650	CNIFLetterSlot::GetClassMetadataValue
+sro_client	0x5bf660	sub_5BF660	CNIFLetterSlot::CreateObject
+sro_client	0x5bf730	sub_5BF730	CNIFLetterSlot::`scalar deleting destructor'
+sro_client	0x5c13d0	sub_5C13D0	CNIFLetterSlot::SetLetter
+sro_client	0x5c2b10	sub_5C2B10	CNIFLetterSlot::DispatchInputTree
+sro_client	0x5c4110	sub_5C4110	CNIFLetterSlot::OnBindControls
