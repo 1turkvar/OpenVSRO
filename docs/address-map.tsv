@@ -25747,3 +25747,15 @@ sro_client	0x75b8b0	sub_75B8B0	CIFFortressMakeItemWndSlot::GetSharedDispatchMeta
 sro_client	0x75bb60	sub_75BB60	CIFFortressMakeItemWndSlot::OnCreate
 sro_client	0x75b900	sub_75B900	CIFFortressMakeItemWndSlot::SetMakeButtonEnabled
 sro_client	0x75ba30	sub_75BA30	CIFFortressMakeItemWndSlot::SetItem
+sro_client	0x711af0	sub_711AF0	CIFLetterSlot::CIFLetterSlot
+sro_client	0x711b30	sub_711B30	CIFLetterSlot::~CIFLetterSlot
+sro_client	0x711c70	sub_711C70	CIFLetterSlot::`scalar deleting destructor'
+sro_client	0x711be0	sub_711BE0	CIFLetterSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x711c00	sub_711C00	CIFLetterSlot::CreateObject
+sro_client	0x711ad0	sub_711AD0	CIFLetterSlot::DestroyObject
+sro_client	0x711b20	sub_711B20	CIFLetterSlot::GetClassMetadataAddress
+sro_client	0x711bf0	sub_711BF0	CIFLetterSlot::GetClassMetadataValue
+sro_client	0x711c90	sub_711C90	CIFLetterSlot::OnCreate
+sro_client	0x711b50	sub_711B50	CIFLetterSlot::ApplyReadStyle
+sro_client	0x711d20	sub_711D20	CIFLetterSlot::SetLetter
+sro_client	0x711fc0	sub_711FC0	CIFLetterSlot::SetSelected
