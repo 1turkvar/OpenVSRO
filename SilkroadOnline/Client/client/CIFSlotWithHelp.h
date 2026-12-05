@@ -28,11 +28,9 @@ struct SItemRecord;
 // Secondary (CTextBoard, 0xDA189C): 0 0x66B440 (dtor thunk), 13 0x670CE0 SetPrimaryTextureName.
 //
 // Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
-// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0), the other tooltip builders and the
-// ShowTooltip assemblers that call them, the item use / activation (UseItem 0x674B90,
-// ActivateInventoryItem 0x676570, OnRightClick 0x682040), the render passes (Render 0x685E50 and
-// RenderItemOverlays 0x67CFB0), OnSlotAction 0x680FA0, OnRightButtonDown 0x685EE0 and ShowTooltip
-// 0x686DB0. Until then the CIFWnd versions of slots 13, 29, 33 and 48 stay in the vtable.
+// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0), the per-kind tooltip builders the
+// assemblers call (declared below), UseItem 0x674B90, the related-item tooltip (0x680B20 / 0x680CF0)
+// and OnSlotAction 0x680FA0. Until then the CIFWnd version of slot 29 stays in the vtable.
 class CIFSlotWithHelp : public CIFWnd
 {
 public:
@@ -341,6 +339,42 @@ public:
     char  UseItem();
     // 0x680CF0 (not ported yet: unit C_CIFSlotWithHelp_3): open / close the related-item tooltip.
     void  ToggleRelatedItemTooltip();
+
+    // --- the tooltip assembly ---
+    // slot 48 (0x686DB0): the slot's help in the helper bubble next to the slot (text, skill,
+    // mastery, action or item help); the set / socket lines in the second bubble beside it.
+    virtual void ShowTooltip();
+    // 0x686C50: the item help of m_pItem (equipment / expendable / COS item builders, the alchemy
+    // yield, the rental terms).
+    void  AppendItemHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x685F20: the equipment builders by TypeID3; the set and socket lines in the second bubble.
+    void  AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble);
+    // The per-kind builders the assemblers call (the armor / shield / accessory / weapon / job suit
+    // ones are ported; the others not yet: units C_CIFSlotWithHelp_1 .. _3). The names follow the
+    // TypeID3 each one is called for.
+    void  AppendSkillDetails(CIFHelperBubbleWindow* pBubble);            // 0x67A970
+    void  AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble);        // 0x67A330
+    void  AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble);    // 0x67B460 (TypeID3 14)
+    void  AppendJobSuitHelp(CIFHelperBubbleWindow* pBubble);             // 0x6821F0 (TypeID3 7; index BuildEquipmentTooltip)
+    void  AppendAvatarItemHelp(CIFHelperBubbleWindow* pBubble);          // 0x682410 (TypeID3 13)
+    void  AppendArmorHelp(CIFHelperBubbleWindow* pBubble);               // 0x6827C0 (TypeID3 1-3, 9-11)
+    void  AppendAccessoryHelp(CIFHelperBubbleWindow* pBubble);           // 0x682BA0 (TypeID3 5 / 12; index AppendWeaponHelp)
+    void  AppendWeaponHelp(CIFHelperBubbleWindow* pBubble);              // 0x682DF0 (TypeID3 6; index AppendAccessoryHelp)
+    void  AppendShieldHelp(CIFHelperBubbleWindow* pBubble);              // 0x683040 (TypeID3 4)
+    void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
+    void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
+    void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, 3/2/3/1)
+    // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).
+    int   GetPreviewReinforcementLevel();
+    char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
+    void  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0
+    void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
+    void  AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble);           // 0x6784A0
+    void  AppendEquipmentStats(CIFHelperBubbleWindow* pBubble);          // 0x66C5B0
+    // Parts of the equipment builders: the item type line (szLine: 256 characters, kept for the
+    // armor position line); the common body of the armor / shield / accessory / weapon builders.
+    void  AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t* szLine);
+    void  AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor);
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)

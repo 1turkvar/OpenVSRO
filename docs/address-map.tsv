@@ -26641,3 +26641,16 @@ sro_client	0x78f240	sub_78F240	CMsgStreamBuffer::WriteBytes (256-byte crest imag
 sro_client	0x788270	sub_788270	CGInterface::CreateSimpleMsgBox
 sro_client	0x7884e0	sub_7884E0	CGInterface::CreateSimpleMsgBoxEx
 sro_client	0x78dc50	sub_78DC50	CGInterface::UpdateFollowCamera
+sro_client	0x686db0	sub_686DB0	CIFSlotWithHelp::ShowTooltip
+sro_client	0x686c50	sub_686C50	CIFSlotWithHelp::AppendItemHelp
+sro_client	0x685f20	sub_685F20	CIFSlotWithHelp::AppendEquipmentHelp
+sro_client	0x6827c0	sub_6827C0	CIFSlotWithHelp::AppendArmorHelp
+sro_client	0x682ba0	sub_682BA0	CIFSlotWithHelp::AppendAccessoryHelp
+sro_client	0x682df0	sub_682DF0	CIFSlotWithHelp::AppendWeaponHelp
+sro_client	0x683040	sub_683040	CIFSlotWithHelp::AppendShieldHelp
+sro_client	0x6821f0	sub_6821F0	CIFSlotWithHelp::AppendJobSuitHelp
+sro_client	0x67a570	sub_67A570	CIFSlotWithHelp::AppendItemName
+sro_client	0x682410	sub_682410	CIFSlotWithHelp::AppendAvatarItemHelp
+sro_client	0x685b80	sub_685B80	CIFSlotWithHelp::AppendSpecialConsumableHelp
+sro_client	0x679e40	sub_679E40	CIFSlotWithHelp::GetPreviewReinforcementLevel
+sro_client	0x66c5b0	sub_66C5B0	CIFSlotWithHelp::AppendEquipmentStats

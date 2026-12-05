@@ -23,6 +23,8 @@
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
 #include "Data/LevelData.h"                     // SLevelRecord
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
+#include "Data/CCharacterData.h"                // CCharacterData::GetRecord (the monster of a special consumable)
+#include "CGhachaItemSetData.h"                  // the gacha item sets (GetPreviewReinforcementLevel)
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -116,8 +118,6 @@ extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquip
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetAvatarSlotWnd)(CGWnd* pEquipmentWnd, int nIndex); // 0x6AB780
 // 0x00EEA518: the CIFSlotWithHelpForPackage runtime-class record (unported class).
 extern SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass;
-// 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
-extern DWORD g_dwAutoMobItemRefObjId;
 // --- free helpers not ported yet ---
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
@@ -2964,4 +2964,673 @@ char CIFSlotWithHelp::OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot)
     pBox->SetParam("simple_msgbox_type", 11);
     pBox->LayoutButtons();
     return 1;
+}
+
+// --- the tooltip assembly (ShowTooltip, AppendItemHelp, AppendEquipmentHelp) ---------------------
+namespace
+{
+    // The slot kinds whose tooltip is the item help (ShowTooltip).
+    bool IsItemHelpKind(DWORD dwKind)
+    {
+        switch ( dwKind )
+        {
+        case 15: case 19: case 26: case 33: case 51: case 53: case 69: case 70: case 71: case 78:
+        case 82: case 122: case 140: case 145: case 156: case 167: case 168: case 188: case 190:
+        case 192: case 304:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // The second helper bubble (control 103) next to the first one: the set / socket lines.
+    CIFHelperBubbleWindow* GetSecondBubble()
+    {
+        return static_cast<CIFHelperBubbleWindow*>(g_pCGInterface->GetWindow103());   // 0x798DC0
+    }
+
+    // The hovered window is a package slot (CIFSlotWithHelpForPackage).
+    bool IsHoverPackageSlot()
+    {
+        return CGWnd::s_pHoverWindow->GetClassMetadataAddress() == &g_CIFSlotWithHelpForPackageRuntimeClass;
+    }
+}
+
+// 0x686DB0 (vslot 48): fill the helper bubble for the slot (the tooltip text, the skill / mastery /
+// action / item help) and place it next to the slot; the second bubble (set and socket lines) goes
+// to its right.
+void CIFSlotWithHelp::ShowTooltip()
+{
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->m_pHelperBubble;   // 0x798DB0
+    CIFHelperBubbleWindow* pBubble2 = GetSecondBubble();
+    pBubble->SetVisible(1);
+    pBubble->m_pTextBox->SetExtentAlias(200, 1);
+    // a package slot under the cursor places the bubble at its own rectangle
+    RECT rcSlot;
+    if ( IsHoverPackageSlot() )
+        CGWnd::s_pHoverWindow->GetRect(&rcSlot);
+    else
+        GetRect(&rcSlot);
+    m_bTooltipShown = 0;
+    pBubble->m_pTargetWnd = this;
+    pBubble->ResetBubble();
+    pBubble2->ResetBubble();
+
+    const DWORD dwKind = GetSlotKind();
+    if ( dwKind != SLOT_KIND_QUICKBAR )
+    {
+        if ( m_wstrTooltip.empty() || dwKind == 168 )
+        {
+            if ( dwKind == SLOT_KIND_SKILL_2 || dwKind == SLOT_KIND_SKILL )
+            {
+                AppendSkillDetails(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_HOVER_TEXTURE )
+            {
+                if ( GetHelpTargetId() )
+                    AppendMasteryHelp(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_HOVER_TEXTURE_2 )
+            {
+                AppendHelpText(pBubble);
+            }
+            else if ( dwKind == SLOT_KIND_ACTION )
+            {
+                AppendFortressPortalCooldown(pBubble);
+            }
+            else if ( IsItemHelpKind(dwKind) || IsHoverPackageSlot() )
+            {
+                if ( dwKind != 168 || m_pItem )
+                    AppendItemHelp(pBubble);
+                else if ( m_wstrTooltip.empty() )
+                    pBubble->SetVisible(0);
+                else
+                    pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+            }
+        }
+        else
+        {
+            pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+        }
+        pBubble->ResizeToText();
+        pBubble->PositionNear(&rcSlot, 0);
+        pBubble->SetVisible(1);
+    }
+    else
+    {
+        const DWORD dwSubKind = GetSubKind();
+        if ( !m_wstrTooltip.empty() )
+        {
+            pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+        }
+        else if ( dwSubKind == SLOT_KIND_SKILL_2 || dwSubKind == SLOT_KIND_SKILL )
+        {
+            if ( GetHelpTargetId() )
+                AppendSkillDetails(pBubble);
+        }
+        else if ( dwSubKind == SLOT_KIND_ACTION )
+        {
+            AppendFortressPortalCooldown(pBubble);
+        }
+        else if ( dwSubKind == SLOT_KIND_REUSE_ITEM || dwSubKind == SLOT_KIND_REUSE_ITEM_2 || dwSubKind == 15
+                  || dwSubKind == 19 || dwSubKind == 145 || dwSubKind == SLOT_KIND_RENT_ITEM )
+        {
+            AppendItemHelp(pBubble);
+        }
+        pBubble->ResizeToText();
+        pBubble->PositionNear(&rcSlot, 0);
+    }
+
+    pBubble->RequestTailReorder();
+    if ( !pBubble->m_nTextWidth )
+        pBubble->SetVisible(0);
+    pBubble2->ResizeToText();
+    if ( !pBubble2->m_nTextWidth )
+    {
+        pBubble2->SetVisible(0);
+        return;
+    }
+    // the second bubble: right of the first one (the slot's width and 16 pixels further), not
+    // further left or up than the slot
+    RECT rcSecond;
+    pBubble->GetRect(&rcSecond);
+    rcSecond.right += rcSlot.right + 16;
+    if ( rcSecond.left >= rcSlot.left )
+        rcSecond.left = rcSlot.left;
+    if ( rcSecond.top >= rcSlot.top )
+        rcSecond.top = rcSlot.top;
+    pBubble2->PositionNear(&rcSecond, 0);
+    pBubble2->SetVisible(1);
+    pBubble2->RequestTailReorder();
+}
+
+// 0x686C50: the item help of m_pItem: equipment, expendables and COS items each with their
+// builders, then the alchemy yield and the rental terms.
+void CIFSlotWithHelp::AppendItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem || (m_pItem->GetObjectFlags() & 1) == 0 || !m_pItem->GetRefObjData() )
+        return;
+    STypeID type(m_pItem->GetRefObjData()->wTypeBits);
+    // the related-item tooltip shows the set bonus of the equipped pieces
+    const bool bRelated = GetSlotKind() == SLOT_KIND_REUSE_ITEM_2
+                          || (GetSlotKind() == SLOT_KIND_QUICKBAR && GetSubKind() == SLOT_KIND_REUSE_ITEM_2);
+    m_pItem->UpdateSetBonus(bRelated);
+    if ( !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 )   // equipment
+    {
+        AppendEquipmentHelp(pBubble);
+        AppendAlchemyRondoYield(pBubble);
+        AppendRentalInfo(pBubble);
+        return;
+    }
+    if ( type.IsExpendable() )
+    {
+        AppendMiscItemHelp(pBubble);
+        AppendAlchemyRondoYield(pBubble);
+        AppendRentalInfo(pBubble);
+        return;
+    }
+    if ( type.IsCosItem() )
+    {
+        if ( type.IsTypeId_3_2_1() )
+        {
+            AppendCosItemHelp(pBubble);
+            AppendRentalInfo(pBubble);
+            return;
+        }
+        if ( type.IsTypeId_3_2_2() )
+        {
+            AppendSpecialConsumableHelp(pBubble);
+            AppendRentalInfo(pBubble);
+            return;
+        }
+        if ( type.IsTypeId_3_2_3_1() )
+            AppendMiscItemHelp(pBubble);
+    }
+    AppendRentalInfo(pBubble);
+}
+
+// 0x685F20: the equipment help by TypeID3 (armor, shield, accessory, weapon, job suit, avatar,
+// time-limited); the second bubble gets the set lines of a high-rarity item and the sockets.
+void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const WORD wTypeBits = pRecord->wTypeBits;
+    if ( pRecord->dwSetId )
+        m_pItem->ApplyAllStatRolls(wTypeBits);
+    if ( GetSlotKind() == 188 )
+        m_pItem->ApplyAllStatRolls(wTypeBits);
+    STypeID type(wTypeBits);
+    switch ( type.GetTID3() )
+    {
+    case 1: case 2: case 3: case 9: case 10: case 11:
+        AppendArmorHelp(pBubble);
+        break;
+    case 4:
+        if ( type.GetTID4() == 1 || type.GetTID4() == 2 )
+            AppendShieldHelp(pBubble);
+        break;
+    case 5: case 12:
+        AppendAccessoryHelp(pBubble);
+        break;
+    case 6:
+        AppendWeaponHelp(pBubble);
+        break;
+    case 7:
+        AppendJobSuitHelp(pBubble);
+        break;
+    case 13:
+        AppendAvatarItemHelp(pBubble);
+        break;
+    case 14:
+        AppendSpecialEquipmentHelp(pBubble);
+        break;
+    default:
+        break;
+    }
+    CIFHelperBubbleWindow* pBubble2 = GetSecondBubble();
+    pBubble2->ResetBubble();
+    pBubble2->m_pTextBox->SetExtentAlias(200, 1);
+    if ( CSOItem::IsHighRarity(pRecord) )
+        AppendEquipmentSetHelp(pBubble2);
+    if ( GetSlotObject()->HasMagicOptions() )
+        AppendSocketHelp(pBubble2);
+}
+
+// --- the equipment builders (armor, shield, accessory, weapon, job suit) --------------------------
+// 0x941240 (CGlobalDataManager, index GetStringWithFallback): the text key of an item's type name
+// (type bits and code name) in *pOut.
+extern LWString* (__thiscall* CGlobalDataManager_GetItemTypeTextKey)(CGlobalDataManager* pMgr, LWString* pOut,
+                                                                     WORD wTypeBits,
+                                                                     const LWString* pCodeName); // 0x941240
+
+namespace
+{
+    // The colour of the type / position lines of the equipment help.
+    const DWORD kItemTypeLineColor = 0xFFEFDAA4;
+    // The blank separator line.
+    const wchar_t kBlankLine[] = L" ";
+    // UIIT_STT_ARMOR_POSITION_* by armor TypeID4 (1 .. 6).
+    const wchar_t* const kArmorPositionKeys[] =
+    {
+        L"UIIT_STT_ARMOR_POSITION_HEAD", L"UIIT_STT_ARMOR_POSITION_SHOULDER", L"UIIT_STT_ARMOR_POSITION_BREAST",
+        L"UIIT_STT_ARMOR_POSITION_LEG",  L"UIIT_STT_ARMOR_POSITION_HAND",     L"UIIT_STT_ARMOR_POSITION_FOOT",
+    };
+}
+
+// Part of the equipment builders: "<UIIT_STT_ITEM_TYPE>: <type name>" of m_pItem into szLine (256)
+// and as a line of the bubble.
+void CIFSlotWithHelp::AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t* szLine)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    LWString strTypeKey;
+    CGlobalDataManager_GetItemTypeTextKey(&g_GlobalDataManager, &strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
+    swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"),
+               Text(strTypeKey.c_str()));
+    pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+}
+
+// The common body of the shield / accessory / weapon builders (0x683040 / 0x682BA0 / 0x682DF0) and
+// the armor builder 0x6827C0 (bArmor: the position line after the type line).
+void CIFSlotWithHelp::AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemRarity(pBubble);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    if ( bArmor )
+    {
+        // "<UIIT_STT_ARMOR_POSITION>: <part>"; another TypeID4 adds the type line once more
+        const BYTE byTid4 = STypeID(m_pItem->GetRefObjData()->wTypeBits).GetTID4();
+        if ( byTid4 >= 1 && byTid4 <= 6 )
+            swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ARMOR_POSITION"),
+                       Text(kArmorPositionKeys[byTid4 - 1]));
+        pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+    }
+    AppendEquipmentClass(pBubble);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendEquipmentStats(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptionCapacity(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendSocketReinforcementStatus(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// 0x6827C0: an armor piece (TypeID3 1 .. 3, 9 .. 11).
+void CIFSlotWithHelp::AppendArmorHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, true);
+}
+
+// 0x682BA0 (index AppendWeaponHelp): an accessory (TypeID3 5 / 12).
+void CIFSlotWithHelp::AppendAccessoryHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x682DF0 (index AppendAccessoryHelp): a weapon (TypeID3 6).
+void CIFSlotWithHelp::AppendWeaponHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x683040: a shield (TypeID3 4, TypeID4 1 / 2).
+void CIFSlotWithHelp::AppendShieldHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x6821F0 (index BuildEquipmentTooltip): a job suit (TypeID3 7): no rarity, class, stats or sockets.
+void CIFSlotWithHelp::AppendJobSuitHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendMagicOptionCapacity(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// --- the stat lines (AppendEquipmentStats) ----------------------------------------------------------
+namespace
+{
+    // Where a rolled value lies in its record range [fLow, fHigh] (1.0 for an empty range); the
+    // ranged stats show the mean of their two ratios.
+    double RangeRatio(double fValue, double fLow, double fHigh)
+    {
+        if ( fHigh - fLow == 0.0 )
+            return 1.0;
+        return (fValue - fLow) / (fHigh - fLow);
+    }
+    // The same as a percentage of a single stat (100 for an empty range).
+    int RangePercent(double fValue, double fLow, double fHigh)
+    {
+        if ( fHigh - fLow == 0.0 )
+            return 100;
+        return (int)((fValue - fLow) / (fHigh - fLow) * 100.0);
+    }
+    // The mean of two ratios as a percentage.
+    int MeanPercent(double fRatio1, double fRatio2)
+    {
+        return (int)((fRatio2 + fRatio1) * 0.5 * 100.0);
+    }
+}
+
+// 0x66C5B0: the stat lines of a piece of equipment, each with the quality of its roll (the place of
+// the value in the record's range, the reinforcement bonus taken off first): attack, defence,
+// absorption, durability, range, hit / parry / critical / block rates and the reinforcement
+// specialisations. Nothing for a gacha preview slot (sub kind 140).
+void CIFSlotWithHelp::AppendEquipmentStats(CIFHelperBubbleWindow* pBubble)
+{
+    if ( GetSubKind() == 140 )
+        return;
+    CSOItem* pItem = m_pItem;
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    const CSOItem::SStats& stats = *pItem->GetStats();
+    // the reinforcement and set bonus levels the plus bonus of the record was added for
+    const int nPlus = pItem->GetOptLevel() + pItem->GetSetBonusLevel();
+    wchar_t szLine[258];
+
+    if ( stats.nPhyAtkMax )
+    {
+        int nMin = stats.nPhyAtkMin;
+        int nMax = stats.nPhyAtkMax;
+        if ( nPlus )
+        {
+            nMin -= (int)(__int64)(pRecord->fExt268 * (double)nPlus);
+            nMax -= (int)(__int64)(pRecord->fExt268 * (double)nPlus);
+        }
+        const double fRatioMin = RangeRatio((float)nMin, (int)pRecord->adwExt258[0], (int)pRecord->adwExt258[1]);
+        const double fRatioMax = RangeRatio((float)nMax, (int)pRecord->adwExt258[2], (int)pRecord->adwExt258[3]);
+        // the fortress weapons (TypeID3 6, TypeID4 16) name it the attack power of the structure
+        const STypeID type(pRecord->wTypeBits);
+        const bool bFortWeapon = !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 && type.GetTID3() == 6
+                                 && type.GetTID4() == 16;
+        swprintf_s(szLine, 256, L"%s %d ~ %d (+%d%%)",
+                   Text(bFortWeapon ? L"UIIT_STT_ITEM_FORMAT_FORT_ATTACKP" : L"PARAM_PA"),
+                   stats.nPhyAtkMin, stats.nPhyAtkMax, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    if ( stats.nMagAtkMax )
+    {
+        int nMin = stats.nMagAtkMin;
+        int nMax = stats.nMagAtkMax;
+        if ( nPlus )
+        {
+            nMin -= (int)(__int64)(pRecord->fExt27C * (double)nPlus);
+            nMax -= (int)(__int64)(pRecord->fExt27C * (double)nPlus);
+        }
+        const double fRatioMin = RangeRatio((float)nMin, (int)pRecord->adwExt26C[0], (int)pRecord->adwExt26C[1]);
+        const double fRatioMax = RangeRatio((float)nMax, (int)pRecord->adwExt26C[2], (int)pRecord->adwExt26C[3]);
+        swprintf_s(szLine, 256, L"%s %d ~ %d (+%d%%)", Text(L"PARAM_MA"), stats.nMagAtkMin, stats.nMagAtkMax,
+                   MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the defence / absorption floats: "<name> <value> (+<quality>%)"
+    struct SFloatStat
+    {
+        const wchar_t* pszKey;
+        float          fValue;
+        float          fLow, fHigh, fPerPlus;
+    };
+    const SFloatStat aFloatStats[] =
+    {
+        { L"PARAM_PD", stats.fPhyDef,    pRecord->fExt1E0,     pRecord->fExt1E4,     pRecord->fExt1E8 },
+        { L"PARAM_MD", stats.fMagDef,    pRecord->afExt20C[0], pRecord->afExt20C[1], pRecord->afExt20C[2] },
+        { L"PARAM_PR", stats.fPhyAbsorb, pRecord->fExt1F8,     pRecord->fExt1FC,     pRecord->fExt200 },
+        { L"PARAM_MR", stats.fMagAbsorb, pRecord->afExt20C[3], pRecord->afExt20C[4], pRecord->afExt20C[5] },
+    };
+    for ( int i = 0; i < _countof(aFloatStats); ++i )
+    {
+        const SFloatStat& stat = aFloatStats[i];
+        // (the original tests the physical defence with "> 0", the others with "!= 0")
+        if ( i == 0 ? !(stat.fValue > 0.0f) : stat.fValue == 0.0f )
+            continue;
+        float fBase = stat.fValue;
+        if ( nPlus )
+            fBase = (float)(fBase - stat.fPerPlus * (double)nPlus);
+        swprintf_s(szLine, 256, L"%s %.1f (+%d%%)", Text(stat.pszKey), (double)stat.fValue,
+                   RangePercent(fBase, stat.fLow, stat.fHigh));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    if ( stats.nDurability )
+    {
+        const int nQuality = (int)((double)stats.byRollDurability / 0.3100000023841858);
+        // the shop / preview slots show the full durability
+        const bool bShowMax = (GetSlotKind() == 15 && GetSubKind() != 190) || GetSlotKind() == 188;
+        swprintf_s(szLine, 256, L"%s %d/%d (+%d%%)", Text(L"PARAM_DUR"),
+                   bShowMax ? stats.nDurability : (int)pItem->GetDurability(), stats.nDurability, nQuality);
+        const bool bWhite = pItem->GetDurability() || GetSlotKind() == 15 || GetSlotKind() == 188;
+        pBubble->AddTextLine(LWString(szLine), 0, bWhite ? kColorWhite : kColorUnmet, 0, 1);
+    }
+    if ( pRecord->adwExt234[8] )   // +0x254 the attack range in decimetres
+    {
+        swprintf_s(szLine, 256, L"%s %.1f m", Text(L"PARAM_RANGE"), (double)(int)pRecord->adwExt234[8] / 10.0);
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the rates: "<name> <total> (+<quality>%)"
+    struct SIntStat
+    {
+        const wchar_t* pszKey;
+        int            nRolled;    // the rolled value the quality is taken of
+        int            nShown;     // the value shown (with the options)
+        DWORD          dwLow, dwHigh;
+    };
+    const SIntStat aIntStats[] =
+    {
+        { L"PARAM_HR",       stats.nHitRate,   stats.nHitRateTotal, pRecord->dwExt2A0, pRecord->dwExt2A4 },
+        { L"PARAM_ER",       stats.nParry,     stats.nParryTotal,   pRecord->dwExt1EC, pRecord->dwExt1F0 },
+        { L"PARAM_CRITICAL", stats.nCritical,  stats.nCritical,     pRecord->dwExt2AC, pRecord->dwExt2B0 },
+        { L"PARAM_BLOCKING", stats.nBlockRate, stats.nBlockRate,    pRecord->dwExt204, pRecord->dwExt208 },
+    };
+    for ( int i = 0; i < _countof(aIntStats); ++i )
+    {
+        const SIntStat& stat = aIntStats[i];
+        if ( !stat.nRolled )
+            continue;
+        swprintf_s(szLine, 256, L"%s %d (+%d%%)", Text(stat.pszKey), stat.nShown,
+                   RangePercent((float)stat.nRolled, (int)stat.dwLow, (int)stat.dwHigh));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the reinforcement specialisations: a weapon's range, else a shield / armor's single value
+    if ( stats.fPhyReinforceMin != 0.0f || stats.fPhyReinforceMax != 0.0f )
+    {
+        const double fRatioMin = RangeRatio(stats.fPhyReinforceMin, pRecord->afExt280[0], pRecord->afExt280[1]);
+        const double fRatioMax = RangeRatio(stats.fPhyReinforceMax, pRecord->afExt280[2], pRecord->afExt280[3]);
+        swprintf_s(szLine, 256, L"%s %.1f %% ~ %.1f %% (+%d%%)", Text(L"PARAM_PHYSICAL_SPECIALIZE"),
+                   stats.fPhyReinforceMin * 100.0, stats.fPhyReinforceMax * 100.0, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    else if ( stats.fPhyReinforce != 0.0f )
+    {
+        swprintf_s(szLine, 256, L"%s %.1f %% (+%d%%)", Text(L"PARAM_PHYSICAL_SPECIALIZE"), stats.fPhyReinforce * 100.0,
+                   RangePercent(stats.fPhyReinforce, pRecord->afExt224[0], pRecord->afExt224[1]));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    if ( stats.fMagReinforceMin != 0.0f || stats.fMagReinforceMax != 0.0f )
+    {
+        const double fRatioMin = RangeRatio(stats.fMagReinforceMin, pRecord->afExt280[4], pRecord->afExt280[5]);
+        const double fRatioMax = RangeRatio(stats.fMagReinforceMax, pRecord->afExt280[6], pRecord->afExt280[7]);
+        swprintf_s(szLine, 256, L"%s %.1f %% ~ %.1f %% (+%d%%)", Text(L"PARAM_MAGICAL_SPECIALIZE"),
+                   stats.fMagReinforceMin * 100.0, stats.fMagReinforceMax * 100.0, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    else if ( stats.fMagReinforce != 0.0f )
+    {
+        swprintf_s(szLine, 256, L"%s %.1f %% (+%d%%)", Text(L"PARAM_MAGICAL_SPECIALIZE"), stats.fMagReinforce * 100.0,
+                   RangePercent(stats.fMagReinforce, pRecord->afExt224[2], pRecord->afExt224[3]));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+}
+
+// --- the item name and the avatar / special consumable builders -----------------------------------
+namespace
+{
+    // The name colours of AppendItemName.
+    const DWORD kColorMagicItemName = 0xFF00EEFF;   // an item with magic parameters
+
+    // The text of a key built with a format (the "%s_0" / "%s_%d" grade names of AppendItemName).
+    const wchar_t* GradeText(wchar_t* szKey, const wchar_t* pszFormat, const wchar_t* pszBase, int nGrade)
+    {
+        swprintf_s(szKey, 128, pszFormat, pszBase, nGrade);
+        return Text(szKey);
+    }
+
+    // The +0x04 block of a free-gacha expression object (CGachaFreeParam, 0x14 bytes, unported):
+    // its parsed terms.
+    struct SGachaFreeParamTerm
+    {
+        BYTE  byKind;       // +0x00 1: a reinforcement / option term
+        BYTE  byCode;       // +0x01 'O' (the reinforcement level) / 'M' (a magic option)
+        BYTE  abyPad02[2];  // +0x02
+        DWORD dwOptionId;   // +0x04 the magic option id ('M')
+        DWORD dwValue;      // +0x08 the level / value
+    };
+    struct SGachaFreeParamView
+    {
+        DWORD                                     dwVftable;   // +0x00
+        LVector<SGachaFreeParamTerm*>::Type       vecTerms;    // +0x04
+    };
+    C_ASSERT(sizeof(SGachaFreeParamView) == 0x14);
+    C_ASSERT(offsetof(SGachaFreeParamTerm, dwValue) == 0x08);
+}
+
+// 0x679E40: the reinforcement level the free gacha shows for the item of a preview slot (kind 140):
+// the 'O' term of the gacha item set that gives m_pItem; 0 when there is none.
+int CIFSlotWithHelp::GetPreviewReinforcementLevel()
+{
+    if ( !m_pItem )
+        return 0;
+    LMultiMap<BYTE, CGhachaItemSetData*>::Type& sets = g_GlobalDataManager.m_mapGhachaItemSet;   // 0x8CB950
+    for ( LMultiMap<BYTE, CGhachaItemSetData*>::Type::iterator it = sets.begin(); it != sets.end(); ++it )
+    {
+        CGhachaItemSetData* pSet = it->second;
+        if ( m_pItem->GetRefItemId() != pSet->m_token08 )   // 0x7422B0
+            continue;
+        const SGachaFreeParamView* pParam = reinterpret_cast<const SGachaFreeParamView*>(pSet->m_pFreeParam);   // 0x742300
+        for ( size_t i = 0; i < pParam->vecTerms.size(); ++i )
+        {
+            const SGachaFreeParamTerm* pTerm = pParam->vecTerms[i];
+            if ( pTerm->byKind == 1 && pTerm->byCode == 'O' )
+                return (int)pTerm->dwValue;   // (the original also looks up the option name 0x926C50 and drops it)
+        }
+    }
+    return 0;
+}
+
+// 0x67A570: the name line of m_pItem with its reinforcement (+n), coloured by rarity / magic
+// parameters; 1 when a line was added.
+char CIFSlotWithHelp::AppendItemName(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return 0;
+    wchar_t szName[128];
+    memset(szName, 0, sizeof(szName));
+    const int nPlus = (GetSubKind() == 140) ? GetPreviewReinforcementLevel() : m_pItem->GetOptLevel();
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    const wchar_t* pszKey = pRecord->strNameStrID.c_str();
+    wchar_t szKey[128];
+    if ( !nPlus )
+    {
+        // the time-limited equipment keeps its names per grade: grade 0 is "<key>_0"
+        if ( type.IsTypeId_3_1_14() )
+            swprintf_s(szName, 128, L"%s", GradeText(szKey, L"%s_0", pszKey, 0));
+        else
+            swprintf_s(szName, 128, L"%s", Text(pRecord->strNameStrID));
+    }
+    else if ( type.IsTypeId_3_3_11_2() || type.IsTypeId_3_3_11_1() )
+    {
+        swprintf_s(szName, 128, L"%s", Text(pRecord->strNameStrID));
+    }
+    else if ( type.IsTypeId_3_1_14() )
+    {
+        // the highest grade name "<key>_<n>" (n <= the reinforcement) that has a text
+        for ( int nGrade = nPlus; nGrade >= 0; --nGrade )
+        {
+            const LWString strGrade(GradeText(szKey, L"%s_%d", pszKey, nGrade));
+            if ( !strGrade.empty() )
+            {
+                swprintf_s(szName, 128, L"%s (+%d)", strGrade.c_str(), nPlus);
+                break;
+            }
+        }
+    }
+    else
+    {
+        swprintf_s(szName, 128, L"%s (+%d)", Text(pRecord->strNameStrID), nPlus);
+    }
+
+    DWORD dwColor = kColorWhite;
+    if ( CSOItem::IsRarity2Or6(m_pItem->GetRefObjData()) )
+        dwColor = m_pItem->HasRepairParam() ? kColorSealRepair : kColorSeal;
+    else if ( m_pItem->GetMagicParamNum() )
+        dwColor = kColorMagicItemName;
+    pBubble->AddTextLine(LWString(szName), 0, dwColor, 1, 3);
+    return 1;
+}
+
+// 0x682410: an avatar item (TypeID3 13): name, rarity, type, description, the attach line of an
+// avatar attachment (TypeID4 2), the magic option capacity, stats, requirements, options and price.
+void CIFSlotWithHelp::AppendAvatarItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemRarity(pBubble);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    const STypeID type(m_pItem->GetRefObjData()->wTypeBits);
+    if ( type.IsTypeId_3_1_13() && type.GetTID4() == 2 )
+    {
+        // "<UIIT_STT_SILKMALL_ATTACH>: <wear / not wear>" (record +0x535)
+        swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_SILKMALL_ATTACH"),
+                   Text(pRecord->byExt535 ? L"UIIT_STT_AVATAR_WEAR" : L"UIIT_STT_AVATAR_NOT_WEAR"));
+        pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+    }
+    AppendMagicOptionCapacity(pBubble);
+    AppendEquipmentStats(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// 0x685B80: a COS item TypeID3 2 (the special consumables): name, type, description, the monster
+// it belongs to, requirements and price.
+void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);   // (a 128-character buffer in the original)
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    CCharacterData* pMonster = g_GlobalDataManager.FindCharacterDataOnDemand(m_pItem->GetCosRefObjId());
+    if ( pMonster )
+    {
+        swprintf_s(szLine, 127, L"%s : %s", Text(L"UIIT_STT_MONSTER"),
+                   Text(pMonster->GetRecord()->strNameStrID));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    AppendItemRequirements(pBubble);
+    AppendItemPriceInfo(pBubble);
 }
