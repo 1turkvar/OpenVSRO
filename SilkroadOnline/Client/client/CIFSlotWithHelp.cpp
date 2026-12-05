@@ -3786,3 +3786,81 @@ void CIFSlotWithHelp::AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble)
     AppendSetEquipmentList(pBubble, pSet, pModel, pRecord);
     AppendSetBonusTiers(pBubble, pSet, pModel);
 }
+
+// --- the quest and gacha item builders ---------------------------------------------------------------
+// 0x677980: the help of a quest item (expendable TypeID3 11): for a recipe (TypeID4 3) the items it
+// makes with their description, then the ingredients (TypeID4 5) the references ask for, with the
+// counts of the item's parameters. A TypeID4 5 item itself shows nothing.
+void CIFSlotWithHelp::AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return;
+    SItemRecord* pData = g_GlobalDataManager.GetItemData(m_pItem->GetRefItemId());
+    if ( !pData )
+        return;
+    const LWString strBlank(kBlankLine);
+    wchar_t szLine[2048];
+    // (the original reads the reference vector without a NULL test; quest items always have one)
+    LVector<SItemReferenceEntry>::Type* pRefs = pData->pSpecialItemRefs;
+    const STypeID own(m_pItem->GetRefObjData()->wTypeBits);
+    if ( !own.IsTypeId_3_3_11_4() )
+    {
+        if ( own.IsTypeId_3_3_11_5() )
+            return;
+        if ( own.IsTypeId_3_3_11_3() && pRefs )
+        {
+            for ( size_t i = 0; i < pRefs->size(); ++i )
+            {
+                SItemRecord* pMade = g_GlobalDataManager.GetItemData((*pRefs)[i].adwRefObjIds[4]);
+                const STypeID made(pMade->wTypeBits);
+                if ( !made.IsTypeId_3_3_11_2() && !made.IsTypeId_3_3_11_1() && !made.IsTypeId_3_3_11_7() )
+                    continue;
+                swprintf_s(szLine, 2048, L"%s: %s", Text(L"UIIT_STT_MAKE_ITEM"), Text(pMade->strNameStrID));
+                pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+                pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+                swprintf_s(szLine, 2048, L"%s", Text(pMade->strDescStrID));
+                pBubble->SetPmlText(LWString(szLine));
+            }
+        }
+    }
+    pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+    if ( !pRefs )
+        return;
+    const SItemRecord* pOwnRecord = m_pItem->GetRefObjData();
+    for ( size_t i = 0; i < pRefs->size(); ++i )
+    {
+        const SItemReferenceEntry& entry = (*pRefs)[i];
+        for ( int k = 0; k < 5; ++k )
+        {
+            if ( !entry.adwRefObjIds[k] )
+                continue;
+            SItemRecord* pIngredient = g_GlobalDataManager.GetItemData(entry.adwRefObjIds[k]);
+            const STypeID type(pIngredient->wTypeBits);
+            if ( !type.IsTypeId_3_3_11_5() )
+                continue;
+            // "<ingredient> <count> <unit>": the count is the item's parameter of the same column
+            swprintf_s(szLine, 2048, L"%s %d %s", Text(pIngredient->strNameStrID), (int)pOwnRecord->adwParamType[k],
+                       Text(L"UIIT_STT_UNIT"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        }
+    }
+}
+
+// 0x677E70: the prize of a gacha ticket (expendable TypeID3 14, TypeID4 2) with two magic
+// parameters: parameter 0 the prize item, parameter 1 its count.
+void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return;
+    CSOItem::MagicParamMap* pParams = m_pItem->GetMagicParams();
+    if ( pParams->size() != 2 )
+        return;
+    // (the original's checked iterators assert when a key is missing)
+    const DWORD dwPrizeId = pParams->find(0)->second;
+    const DWORD dwCount = pParams->find(1)->second;
+    CItemData* pPrize = g_GlobalDataManager.FindItemDataOnDemand(dwPrizeId);
+    wchar_t szLine[512];
+    swprintf_s(szLine, 512, Text(L"UIIT_STT_GACHA_WIN_ITEM"), Text(pPrize->GetRecord()->strNameStrID), dwCount);
+    pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
+}

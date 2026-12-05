@@ -26562,3 +26562,5 @@ sro_client	0x679fc0	sub_679FC0	AppendSetSummary
 sro_client	0x67a0f0	sub_67A0F0	AppendSetEquipmentList
 sro_client	0x67a250	sub_67A250	AppendSetBonusTiers
 sro_client	0x675b60	sub_675B60	AppendSetBonusTier
+sro_client	0x677980	sub_677980	CIFSlotWithHelp::AppendQuestItemHelp
+sro_client	0x677e70	sub_677E70	CIFSlotWithHelp::AppendGachaRewardHelp
