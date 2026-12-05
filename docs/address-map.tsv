@@ -30506,3 +30506,4 @@ sro_client	0x60fcb0	sub_60FCB0	SGuildMarkGroup::SetRegionId (inline)
 sro_client	0x60fcc0	sub_60FCC0	SGuildMarkGroup::SetWorldPosition (inline)
 sro_client	0x617eb0	sub_617EB0	CNIFWorldMap::OnToggleAutoMove
 sro_client	0x617ed0	sub_617ED0	CNIFWorldMap::OnToggleGuidePanel
+sro_client	0x6255c0	sub_6255C0	CNIFWorldMap::OnMonsterAreaToggle

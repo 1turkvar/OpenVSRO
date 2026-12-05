@@ -1,5 +1,6 @@
 #include "CNIFWorldMap.h"
 #include "CNIFWorldMapGuide.h"
+#include "CWorldMapGuideData.h"
 #include "CNIFVerticalSpinButtonCtrl.h"
 #include "CNIFCheckBox.h"
 #include "CNIFEdit.h"                           // SetNIFClippedViewport
@@ -648,6 +649,40 @@ void CNIFWorldMap::OnShowWorldOverview(const int* /*pInfo*/, const void* /*pArgu
     SelectMap(MAP_MODE_WORLD, 0);
     CenterOnPlayer();
     m_pFloorSelector->SetVisible(0);
+}
+
+// 0x6255C0
+void CNIFWorldMap::OnMonsterAreaToggle(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    // The tints of the monster areas near the player's level: 0 .. 3 levels above / 4 .. 6 above.
+    const DWORD kNearLevelColor = 0x80D9D2C6;
+    const DWORD kFarLevelColor  = 0x80B63143;
+    ClearCustomMapOverlays();
+    m_pGuide->ResetCategory();
+    if ( IsAutoMovePending() )   // 0x60FC00 / 0x60FC30 / 0x60FC10 (inline)
+    {
+        SetAutoMoveSuspended(1);
+        SetAutoMovePending(0);
+    }
+    if ( !m_pMonsterAreaCheck->IsChecked() )   // 0x482CF0 (inline)
+        return;
+    // The hunting guides, last to first.
+    for ( CNIFWorldMapGuide::GuideByKey::reverse_iterator it = m_pGuide->m_mapHunting.rbegin();
+          it != m_pGuide->m_mapHunting.rend(); ++it )
+    {
+        CWorldMapGuideData* pGuideData = it->second;
+        const int nLevelAbove = (int)pGuideData->m_monster.dwObjectParam - g_pLocalPlayer->m_byLevel;
+        if ( nLevelAbove <= 3 )
+        {
+            if ( nLevelAbove >= 0 )
+                AddMonsterAreaOverlay(pGuideData, 1, kNearLevelColor);
+        }
+        else if ( nLevelAbove <= 6 )
+        {
+            AddMonsterAreaOverlay(pGuideData, 1, kFarLevelColor);
+        }
+    }
+    m_bCustomMapActive = 1;
 }
 
 // 0x60F5F0

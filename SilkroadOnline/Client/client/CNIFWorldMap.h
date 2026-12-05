@@ -137,7 +137,8 @@ public:
     void OnToggleAutoMove();
     // 0x617ED0: the guide panel toggles.
     void OnToggleGuidePanel();
-    // 0x6255C0 (not ported yet)
+    // 0x6255C0: the monster areas of the hunting guides near the player's level are tinted on the
+    // map (when the check box is set); the auto move is suspended.
     void OnMonsterAreaToggle(const int* pInfo, const void* pArgument);
     // 0x60F5F0: the destination dwDestination was chosen: the pending destination message box (type
     // m_nDestinationBoxType) is answered; the map hides. 0.
