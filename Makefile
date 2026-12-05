@@ -2054,6 +2054,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaGuildWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRuleWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFConfirmReputation.obj \
