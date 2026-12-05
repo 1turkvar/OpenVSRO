@@ -511,6 +511,9 @@ public:
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590
+    // 0x780FE0: the logout countdown (timer 9, every second): byMode at +0x39C, nSeconds at +0x3A0, the
+    // remaining time as a notice and an error-type system message.
+    void  StartLogoutCountdown(BYTE byMode, int nSeconds);
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490

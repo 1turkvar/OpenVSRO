@@ -270,6 +270,7 @@ namespace
     const int   WND_GUILD_STORAGE          = 145;
     const int   WND_SUMMONED_MOB_TIMER     = 151;
     const int   WND_MENTOR_MATCH           = 153;
+    const DWORD TIMER_LOGOUT_COUNTDOWN     = 9;     // StartLogoutCountdown / OnTimer
     const int   WND_HONOR_RANK             = 154;
     const int   WND_APPRENTICESHIP_JUDGE   = 155;
     const int   WND_GRANT_MAGIC_ATTRIBUTE  = 156;
@@ -5732,4 +5733,18 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     default:
         break;
     }
+}
+
+// 0x780FE0
+void CGInterface::StartLogoutCountdown(BYTE byMode, int nSeconds)
+{
+    KillTimer(TIMER_LOGOUT_COUNTDOWN);
+    AddTimer(TIMER_LOGOUT_COUNTDOWN, 1000);
+    m_bCountdownActive = byMode;
+    m_dwCountdownDeadline = nSeconds;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_LOGOUT_REMAIN_TIME")->c_str(), nSeconds);
+    const LWString strText(szText);
+    ShowNotificationIfNonEmpty(&strText);
+    ShowSystemMessageByType(0, szText);
 }

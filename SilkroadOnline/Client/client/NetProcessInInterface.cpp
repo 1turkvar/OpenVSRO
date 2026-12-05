@@ -66,6 +66,10 @@
 #include "TypeID.h"
 #include "SDungeonEntry.h"
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "CNIFEnchantWnd.h"              // the alchemy window (NIF 168)
+#include "CNIFSocketWnd.h"
+#include "EngineCommon/MemPoolManager.h" // MemCacheAlloc / MemCacheFree
+#include <new>                          // placement new
 #include "CNIFUnderMenuBar.h"
 #include "CNIFEventWord.h"
 #include "CIFVerticalScroll.h"
@@ -98,6 +102,16 @@ extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);       
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
+// CNIFAlchemyWnd (the alchemy tab page of CNIFEnchantWnd, +0x798; unported): the result of the running
+// compound in inventory slot bySlot (CNIFEnchantWnd::ShowReinforceResult flags), the compound cancelled,
+// the failure effect.
+extern void (__thiscall* CNIFAlchemyWnd_OnAlchemyResult)(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags,
+                                                         int nPrevDurability, int nPrevOptLevel);   // 0x59EB20
+extern void (__thiscall* CNIFAlchemyWnd_CancelAlchemyProgress)(CNIFWnd* pPane);                   // 0x59C5D0
+extern void (__thiscall* CNIFAlchemyWnd_PlayFailEffect)(CNIFWnd* pPane);                          // 0x593350
+// 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
+// system messages.
+extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
@@ -3546,4 +3560,373 @@ void CNetProcessIn::OnDumpSentOpcodes(CMsgStreamBuffer* /*pMsg*/)
     }
     if ( !BSAssertDialog(ASSERT_LINE_DUMP_SENT_OPCODES, kSourceFile, "0") )
         __debugbreak();
+}
+
+// --- alchemy / socket / item answers (0x86DB40 .. 0x873990) ---
+
+namespace
+{
+    const int   SYSMSG_LOGOUT           = 15;       // CGInterface::ShowSystemMessage types
+    const int   SYSMSG_ALCHEMY          = 18;
+    const int   SYSMSG_SOCKET           = 33;
+    const int   MESSAGE_TYPE_ERROR      = 0;        // CGInterface::ShowSystemMessageByType
+    const int   MESSAGE_TYPE_PUNISHMENT = 5;
+    const int   SYSMSG_FORMAT_OWN       = 1;        // CGInterface::ShowSystemMessageFormat
+    const int   SYSMSG_FORMAT_PARTY     = 4;
+    const DWORD NIF_ENCHANT             = 168;      // g_NInterfaceResource: CNIFEnchantWnd
+    const int   INVENTORY_SLOT_BASE     = 13;       // the packets count the 13 equipment slots first
+    const BYTE  ALCHEMY_CANCELLED       = 1;        // the alchemy answers' kind byte
+    const BYTE  ALCHEMY_DONE            = 2;
+    const BYTE  REINFORCE_SUCCESS       = 0x10;     // CNIFEnchantWnd::ShowReinforceResult flags
+    const BYTE  REINFORCE_FAIL          = 0x20;
+    const BYTE  REINFORCE_FAIL_OPT_DOWN = 0x01;
+    const BYTE  REINFORCE_FAIL_DUR_DOWN = 0x02;
+    const BYTE  REINFORCE_BROKEN        = 0x40;
+    const BYTE  REINFORCE_ERROR         = 0x80;
+    const WORD  ERROR_ELIXIR_FAIL       = 0x5423;   // OnElixirResult: shown by the alchemy pane
+    const BYTE  SOCKET_RESULT_NONE      = 0xFF;     // CNIFSocketWnd::OnSocketResult: no slot
+    const BYTE  PUNISHMENT_CHAT         = 0;        // OnGmPunishment kinds
+    const BYTE  PUNISHMENT_TRADE        = 1;
+
+    CNIFEnchantWnd* EnchantWnd()
+    {
+        return static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(NIF_ENCHANT));   // 0x799580
+    }
+
+    // The alchemy tab page of the enchant window (0x5914E0), or NULL.
+    CNIFWnd* AlchemyPane()
+    {
+        CNIFEnchantWnd* pEnchant = EnchantWnd();
+        return pEnchant ? pEnchant->m_pTabWnd : NULL;
+    }
+
+    // The reinforcement result goes to the alchemy pane when it exists, else to the system messages.
+    void ReportReinforceResult(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
+    {
+        if ( pPane )
+            CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
+        else
+            CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);    // 0x592650
+    }
+
+    // The alchemy answers' kind 1: the running compound is cancelled.
+    void ReportAlchemyCancelled(CNIFWnd* pPane)
+    {
+        if ( pPane )
+            CNIFAlchemyWnd_CancelAlchemyProgress(pPane);                                          // 0x59C5D0
+        g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+            g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
+    }
+
+    // Equipment TypeID3 14 (the timed avatar items whose remaining time 0x3078 updates).
+    bool IsTimedEquipment(CSOItem* pItem)
+    {
+        const STypeID type(pItem->GetRefObjData()->wTypeBits);
+        return type.IsItem() && type.GetTID2() == 1 && type.GetTID3() == 14;
+    }
+}
+
+// 0x86DB40 [0xB005]
+void CNetProcessIn::OnLogoutCountdown(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE bySeconds = 0;
+        BYTE byMode = 0;
+        *pMsg >> bySeconds >> byMode;
+        g_pCGInterface->StartLogoutCountdown(byMode, bySeconds);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_LOGOUT, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x86E5B0 [0x3405]
+void CNetProcessIn::OnGmPunishment(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    DWORD dwPackedTime = 0;
+    *pMsg >> byKind >> dwPackedTime;
+    // The end time: bits 0-5 year - 2000, 6-9 month, 10-14 day, 15-19 hour, 20-25 minute; shown on a
+    // 12-hour clock (12 is afternoon, 13.. count from 1).
+    DWORD dwTime = dwPackedTime;
+    const DWORD dwHour = (dwPackedTime >> 15) & 0x1F;
+    bool bForenoon = true;
+    if ( dwHour >= 12 )
+    {
+        if ( dwHour > 12 )
+            dwTime = (dwPackedTime & ~0xF8000u) | (((dwHour - 12) & 0x1F) << 15);
+        bForenoon = false;
+    }
+    const wchar_t* pszFormat;
+    if ( byKind == PUNISHMENT_CHAT )
+        pszFormat = g_TextStringManager.GetText(L"UIIT_MSG_GM_PUNISHMENT_CHAT_BLOCK")->c_str();
+    else if ( byKind == PUNISHMENT_TRADE )
+        pszFormat = g_TextStringManager.GetText(L"UIIT_MSG_GM_PUNISHMENT_TRADE_BLOCK")->c_str();
+    else
+        return;
+    const wchar_t* pszHalfDay = g_TextStringManager.GetText(bForenoon ? L"UIIT_STT_LETTER_FORENOON"
+                                                                      : L"UIIT_STT_LETTER_AFTEMOON")->c_str();
+    wchar_t szText[0x1FF];
+    swprintf_s(szText, 0x1FF, pszFormat, (dwTime & 0x3F) + 2000, (dwTime >> 6) & 0xF, (dwTime >> 10) & 0x1F,
+               pszHalfDay, (dwTime >> 15) & 0x1F, (dwTime >> 20) & 0x3F);
+    const LWString strText(szText);
+    g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+    g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_PUNISHMENT, szText);
+}
+
+// 0x8729E0 [0xB150]
+void CNetProcessIn::OnReinforceResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFWnd* pPane = AlchemyPane();
+    if ( byResult == 1 )
+    {
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        if ( byKind == ALCHEMY_DONE )
+        {
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            BYTE bySuccess = 0;
+            BYTE bySlot = 0;
+            *pMsg >> bySuccess >> bySlot;
+            const BYTE bySlotIndex = (BYTE)(bySlot - INVENTORY_SLOT_BASE);
+            if ( bySuccess )
+            {
+                CSOItem item;
+                item.Read(pMsg, 1);
+                pInventory->RefreshSlot(bySlotIndex, &item);
+                ReportReinforceResult(pPane, bySlotIndex, REINFORCE_SUCCESS, 0, 0);
+                return;
+            }
+            BYTE byBroken = 0;
+            *pMsg >> byBroken;
+            if ( byBroken )
+            {
+                ReportReinforceResult(pPane, bySlotIndex, REINFORCE_BROKEN, 0, 0);
+                return;
+            }
+            // A failure: the flags tell whether the plus level / the durability went down.
+            CSOItem* pOld = pInventory->GetItemAt(bySlotIndex);
+            const BYTE byPrevOptLevel = pOld->GetOptLevel();
+            const int nPrevDurability = pInventory->GetItemAt(bySlotIndex)->GetStats()->nDurability;
+            CSOItem item;
+            item.Read(pMsg, 1);
+            pInventory->RefreshSlot(bySlotIndex, &item);
+            BYTE byFlags = REINFORCE_FAIL;
+            if ( byPrevOptLevel != item.GetOptLevel() )
+                byFlags = REINFORCE_FAIL | REINFORCE_FAIL_OPT_DOWN;
+            if ( nPrevDurability != item.GetStats()->nDurability )
+                byFlags |= REINFORCE_FAIL_DUR_DOWN;
+            ReportReinforceResult(pPane, bySlotIndex, byFlags, nPrevDurability, byPrevOptLevel);
+        }
+        else if ( byKind == ALCHEMY_CANCELLED )
+        {
+            ReportAlchemyCancelled(pPane);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x872CD0 [0xB151]
+void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFWnd* pPane = AlchemyPane();
+    if ( byResult == 1 )
+    {
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        if ( byKind == ALCHEMY_DONE )
+        {
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            BYTE bySuccess = 0;
+            BYTE bySlot = 0;
+            *pMsg >> bySuccess >> bySlot;
+            const BYTE bySlotIndex = (BYTE)(bySlot - INVENTORY_SLOT_BASE);
+            if ( bySuccess )
+            {
+                void* pMemory = MemCacheAlloc(sizeof(CSOItem));
+                CSOItem* pItem = pMemory ? new (pMemory) CSOItem : NULL;
+                pItem->Read(pMsg, 1);                       // not checked for NULL (as original)
+                pInventory->RefreshSlot(bySlotIndex, pItem);
+                if ( pPane )
+                {
+                    CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
+                    ShowItemStatChangeMessages(pItem);                                              // 0x594F40
+                    if ( pItem )
+                    {
+                        pItem->~CSOItem();
+                        MemCacheFree(pItem);
+                    }
+                }
+                else
+                {
+                    CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
+                    // BUG(CL-1944): without the alchemy pane the item copy is never deleted.
+                    ShowItemStatChangeMessages(pItem);
+                }
+            }
+            else
+            {
+                CSOItem item;
+                item.Read(pMsg, 1);
+                pInventory->RefreshSlot(bySlotIndex, &item);
+                ReportReinforceResult(pPane, bySlotIndex, REINFORCE_FAIL, 0, 0);
+            }
+        }
+        else if ( byKind == ALCHEMY_CANCELLED )
+        {
+            ReportAlchemyCancelled(pPane);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_ELIXIR_FAIL )
+        {
+            if ( pPane )
+                CNIFAlchemyWnd_OnAlchemyResult(pPane, 0, REINFORCE_ERROR, 0, 0);
+            else
+                g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+                    g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAIL")->c_str());
+            return;
+        }
+        if ( pPane )
+            CNIFAlchemyWnd_PlayFailEffect(pPane);                                                   // 0x593350
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x872FA0 [0xB16A]
+void CNetProcessIn::OnSocketResult(CMsgStreamBuffer* pMsg)
+{
+    // The socket page, while it shows.
+    CNIFSocketWnd* pSocket = NULL;
+    if ( CNIFEnchantWnd* pEnchant = EnchantWnd() )
+    {
+        pSocket = static_cast<CNIFSocketWnd*>(pEnchant->m_pSocketWnd);
+        if ( !pSocket->IsVisible() )
+            pSocket = NULL;
+    }
+    BYTE byResult = 0;
+    BYTE byKind = 0;
+    *pMsg >> byResult >> byKind;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_SOCKET, wError, kSystemMessageColor, 0, 1);
+        if ( pSocket && byKind != 1 )
+            pSocket->OnSocketResult(SOCKET_RESULT_NONE);
+        return;
+    }
+    if ( byKind == 1 )
+    {
+        BYTE byUnused = 0;
+        *pMsg >> byUnused;
+        if ( pSocket )
+            pSocket->OnSocketResult(SOCKET_RESULT_NONE);
+        return;
+    }
+    if ( byKind > 1 && byKind <= 4 )
+    {
+        BYTE bySlot = 0;
+        *pMsg >> bySlot;
+        CSOItem item;
+        item.Read(pMsg, 1);
+        g_pCGInterface->GetMainPopup()->GetInventory()->RefreshSlot(bySlot - INVENTORY_SLOT_BASE, &item);
+        if ( pSocket )
+            pSocket->OnSocketResult(bySlot);
+    }
+}
+
+// 0x873140 [0x3078]
+void CNetProcessIn::OnItemRemainTime(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    BYTE bySlot = byKind;
+    // BUG(CL-1945): for a kind other than 1..3 the original takes the kind byte as the slot and an
+    // uninitialised stack value as the seconds; 0 here.
+    DWORD dwSeconds = 0;
+    switch ( byKind )
+    {
+    case 1:
+        return;
+    case 2:
+        *pMsg >> bySlot >> dwSeconds;
+        break;
+    case 3:
+        *pMsg >> bySlot;
+        dwSeconds = 0;
+        break;
+    default:
+        break;      // the kind byte is taken as the slot
+    }
+    const __int64 n64RemainMs = 1000 * (__int64)dwSeconds;
+    CSOItem* pAvatar = g_pCGInterface->GetMainPopup()->GetEquipment()->GetAvatarSlotItem(bySlot);
+    if ( pAvatar && IsTimedEquipment(pAvatar) )
+    {
+        pAvatar->SetRemainTime(n64RemainMs);
+        return;
+    }
+    CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(bySlot - INVENTORY_SLOT_BASE);
+    if ( IsTimedEquipment(pItem) )      // not checked for NULL (as original)
+        pItem->SetRemainTime(n64RemainMs);
+}
+
+// 0x873990 [0x3068]
+void CNetProcessIn::OnPartyItemPickedUp(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwPlayerId = 0;
+    DWORD dwRefItemId = 0;
+    *pMsg >> dwPlayerId >> dwRefItemId;
+    // The party member who picked it up (not checked for NULL, as original).
+    SPartyMember* pMember = g_charDependentData.FindPartyPlayerById(dwPlayerId);
+    const SItemRecord* pRecord = g_GlobalDataManager.GetItemData(dwRefItemId);
+    const STypeID type(pRecord->wTypeBits);
+    if ( type.IsGold() )
+    {
+        unsigned __int64 n64Gold = 0;
+        *pMsg >> n64Gold;
+        g_pCGInterface->ShowSystemMessageFormat(SYSMSG_FORMAT_PARTY,
+            g_TextStringManager.GetText(L"UIIT_MSG_PARTYGET_GOLD")->c_str(), n64Gold, pMember->strName.c_str());
+        return;
+    }
+    // A consumable sends a WORD count, anything else a BYTE.
+    WORD wCount = 1;
+    if ( !type.Bionic() && type.IsItem() && type.GetTID2() == 3 )
+    {
+        *pMsg >> wCount;
+    }
+    else
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        wCount = byCount;
+    }
+    LWString strItemName;
+    strItemName.assign(*g_TextStringManager.GetText(pRecord->strNameStrID), 0, LWString::npos);   // 0x8C9BB0
+    if ( dwPlayerId == g_charDependentData.GetParty()->dw18 )
+        g_pCGInterface->ShowSystemMessageFormat(SYSMSG_FORMAT_OWN,
+            g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_ITEM_EXPENDABLE")->c_str(), strItemName.c_str(),
+            (int)wCount);
+    else
+        g_pCGInterface->ShowSystemMessageFormat(SYSMSG_FORMAT_PARTY,
+            g_TextStringManager.GetText(L"UIIT_MSG_PARTYGET_ITEM_EXPENDABLE")->c_str(), strItemName.c_str(),
+            (int)wCount, pMember->strName.c_str());
 }

@@ -32,10 +32,10 @@ namespace
         { 0x3027, &CNetProcessIn::OnLocalTime },
         { 0x3809, &CNetProcessIn::OnWeather },
         { 0x3055, &CNetProcessIn::OnResetClient },
-        { 0xB005, NULL },  // 0x86DB40
+        { 0xB005, &CNetProcessIn::OnLogoutCountdown },
         { 0xB006, &CNetProcessIn::OnActionCancelAck },  // 0x86DBD0
         { 0x300A, &CNetProcessIn::OnLeaveGame },
-        { 0x3405, NULL },  // 0x86E5B0
+        { 0x3405, &CNetProcessIn::OnGmPunishment },
         { 0x34B5, &CNetProcessIn::OnResetClientRequest },
         { 0x300C, NULL },  // 0x874EA0
         { 0x34A5, &CNetProcessIn::OnCharacterDataBegin },
@@ -116,7 +116,7 @@ namespace
         { 0xB03F, &CNetProcessIn::OnResultError13 },
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
         { 0xB04C, NULL },  // 0x87A7B0
-        { 0x3068, NULL },  // 0x873990
+        { 0x3068, &CNetProcessIn::OnPartyItemPickedUp },
         { 0x305C, NULL },  // 0x8735D0
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
         { 0x3040, &CNetProcessIn::OnItemChanged },
@@ -236,9 +236,9 @@ namespace
         { 0xB155, NULL },  // 0x872810
         { 0x3156, NULL },  // 0x872810
         { 0xB157, NULL },  // 0x872940
-        { 0xB150, NULL },  // 0x8729E0
-        { 0xB151, NULL },  // 0x872CD0
-        { 0xB16A, NULL },  // 0x872FA0
+        { 0xB150, &CNetProcessIn::OnReinforceResult },
+        { 0xB151, &CNetProcessIn::OnElixirResult },
+        { 0xB16A, &CNetProcessIn::OnSocketResult },
         { 0x3207, &CNetProcessIn::OnObjectTransform },  // 0x88A820
         { 0xB0ED, &CNetProcessIn::OnXmasEventResult },
         { 0x34BA, &CNetProcessIn::OnEventState },  // 0x8867A0
@@ -247,7 +247,7 @@ namespace
         { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
         { 0xB05E, NULL },  // 0x878B40
-        { 0x3078, NULL },  // 0x873140
+        { 0x3078, &CNetProcessIn::OnItemRemainTime },
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 219);
 }

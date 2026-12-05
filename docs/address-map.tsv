@@ -30318,3 +30318,11 @@ sro_client	0x890960	sub_890960	CNetProcessSecond::OnMentorMatchModified
 sro_client	0x890ab0	sub_890AB0	CNetProcessSecond::OnMentorMatchList
 sro_client	0x890fa0	sub_890FA0	CNetProcessSecond::OnMentorMatchJoinRequest
 sro_client	0x892c50	sub_892C50	CNetProcessSecond::OnMentorMatchJoinAnswer
+sro_client	0x86db40	sub_86DB40	CNetProcessIn::OnLogoutCountdown
+sro_client	0x86e5b0	sub_86E5B0	CNetProcessIn::OnGmPunishment
+sro_client	0x8729e0	sub_8729E0	CNetProcessIn::OnReinforceResult
+sro_client	0x872cd0	sub_872CD0	CNetProcessIn::OnElixirResult
+sro_client	0x872fa0	sub_872FA0	CNetProcessIn::OnSocketResult
+sro_client	0x873140	sub_873140	CNetProcessIn::OnItemRemainTime
+sro_client	0x873990	sub_873990	CNetProcessIn::OnPartyItemPickedUp
+sro_client	0x780fe0	sub_780FE0	CGInterface::StartLogoutCountdown

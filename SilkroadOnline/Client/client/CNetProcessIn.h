@@ -102,6 +102,21 @@ public:
     // 0x86DBD0 [0xB006]: result 1 the pending action is cancelled (the action state refreshed), 2 an
     // error (system message type 15).
     void OnActionCancelAck(CMsgStreamBuffer* pMsg);
+    // 0x86DB40 [0xB005]: result 1 the logout countdown starts (seconds, mode); 2 an error (15).
+    void OnLogoutCountdown(CMsgStreamBuffer* pMsg);
+    // 0x86E5B0 [0x3405]: a GM chat (0) / trade (1) block until the packed end time (notice + message 5).
+    void OnGmPunishment(CMsgStreamBuffer* pMsg);
+    // 0x8729E0 [0xB150]: the reinforcement answer: the item of the slot again, the result to the alchemy
+    // pane (or the system messages); kind 1 the compound cancelled; 2 an error (18).
+    void OnReinforceResult(CMsgStreamBuffer* pMsg);
+    // 0x872CD0 [0xB151]: the elixir / magic option answer, as OnReinforceResult (the stat changes shown).
+    void OnElixirResult(CMsgStreamBuffer* pMsg);
+    // 0x872FA0 [0xB16A]: the socket answer: the item of the slot again, the socket page told; 2 an error (33).
+    void OnSocketResult(CMsgStreamBuffer* pMsg);
+    // 0x873140 [0x3078]: the remaining time of a timed avatar item (equipment, else inventory).
+    void OnItemRemainTime(CMsgStreamBuffer* pMsg);
+    // 0x873990 [0x3068]: a party member (or the own character) picked up gold or an item: a system message.
+    void OnPartyItemPickedUp(CMsgStreamBuffer* pMsg);
     // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).
     void OnStatusMessage(CMsgStreamBuffer* pMsg);
     // 0x87FCB0 [0x3086]: the own exchange offer is locked.
