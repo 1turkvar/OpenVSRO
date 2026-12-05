@@ -33934,3 +33934,14 @@ sro_client	0x68d870	sub_68D870	CIFUnderBar::SetStatusText
 sro_client	0x68d990	sub_68D990	CIFUnderBar::RemapQuickSlots
 sro_client	0x68dd10	sub_68DD10	CIFUnderBar::DefaultReject
 sro_client	0x68cad0	sub_68CAD0	CIFUnderBar::~CIFUnderBar (scalar deleting)
+sro_client	0x6b8210	sub_6B8210	CIFPlayerInfo::CIFPlayerInfo
+sro_client	0x6b82f0	sub_6B82F0	CIFPlayerInfo::~CIFPlayerInfo
+sro_client	0x6b8450	sub_6B8450	CIFPlayerInfo::CreateObject
+sro_client	0x6b81c0	sub_6B81C0	CIFPlayerInfo::DestroyObject
+sro_client	0x6b82e0	sub_6B82E0	CIFPlayerInfo::GetClassMetadataAddress
+sro_client	0x6b8440	sub_6B8440	CIFPlayerInfo::GetClassMetadataValue
+sro_client	0x6b8200	sub_6B8200	CIFPlayerInfo::GetSharedDispatchMetadata
+sro_client	0x6b8310	sub_6B8310	CIFPlayerInfo::SetVisible
+sro_client	0x6b84e0	sub_6B84E0	CIFPlayerInfo::OnCreate
+sro_client	0x6b8910	sub_6B8910	CIFPlayerInfo::UpdateChildrenAndOrder
+sro_client	0x6b84c0	sub_6B84C0	CIFPlayerInfo::~CIFPlayerInfo (scalar deleting)
