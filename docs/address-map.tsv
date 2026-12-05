@@ -35222,3 +35222,18 @@ sro_client	0x64dd60	sub_64DD60	CIFStaticWithPictureClip::GetClassMetadataValue
 sro_client	0x64dc80	sub_64DC80	CIFStaticWithPictureClip::OnCreate
 sro_client	0x64de80	sub_64DE80	CIFStaticWithPictureClip::DispatchEnabledPhases
 sro_client	0x64de60	sub_64DE60	CIFStaticWithPictureClip::~CIFStaticWithPictureClip (scalar deleting)
+sro_client	0x6f4a80	sub_6F4A80	CIFSpin_Option::CIFSpin_Option
+sro_client	0x6f49e0	sub_6F49E0	CIFSpin_Option::~CIFSpin_Option
+sro_client	0x6f4d80	sub_6F4D80	CIFSpin_Option::CreateObject
+sro_client	0x6f4870	sub_6F4870	CIFSpin_Option::DestroyObject
+sro_client	0x6f4a20	sub_6F4A20	CIFSpin_Option::GetClassMetadataAddress
+sro_client	0x6f4a40	sub_6F4A40	CIFSpin_Option::GetClassMetadataValue
+sro_client	0x6f4890	sub_6F4890	CIFSpin_Option::GetSharedDispatchMetadata
+sro_client	0x6f4df0	sub_6F4DF0	CIFSpin_Option::OnCreate
+sro_client	0x6f49d0	sub_6F49D0	CIFSpin_Option::OnDestroy
+sro_client	0x6f48a0	sub_6F48A0	CIFSpin_Option::DispatchInputTree
+sro_client	0x6f4b30	sub_6F4B30	CIFSpin_Option::SetStyle
+sro_client	0x6f4e80	sub_6F4E80	CIFSpin_Option::RefreshText
+sro_client	0x6f4ef0	sub_6F4EF0	CIFSpin_Option::OnClickPrev
+sro_client	0x6f4f30	sub_6F4F30	CIFSpin_Option::OnClickNext
+sro_client	0x6f4b10	sub_6F4B10	CIFSpin_Option::~CIFSpin_Option (scalar deleting)

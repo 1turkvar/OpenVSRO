@@ -1875,6 +1875,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpin_Option.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillWithdrawal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMastery.obj \
