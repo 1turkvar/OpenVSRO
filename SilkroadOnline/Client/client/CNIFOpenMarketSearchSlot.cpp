@@ -27,9 +27,7 @@ SGWndRuntimeClass g_CNIFOpenMarketSearchSlotRuntimeClass("CNIFOpenMarketSearchSl
 extern BYTE g_CNIFOpenMarketSearchSlotMessageMap_D95808;
 
 // --- unported callees ---
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// not NULL) gets the colour of the amount.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

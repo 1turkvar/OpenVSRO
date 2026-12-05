@@ -31835,3 +31835,19 @@ sro_client	0x84ab10	sub_84AB10	CPSMission::SetState (inline)
 sro_client	0x5306c0	sub_5306C0	ClearRegisteredStructures
 sro_client	0x84b0a0	sub_84B0A0	SEnvironmentInfo::SEnvironmentInfo
 sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentInfo::~SEnvironmentInfo (compiler generated; also the head of SEnvironmentRecord::~SEnvironmentRecord)
+
+sro_client	0x8c0760	sub_8C0760	CStringCheck::AreCharsAllowed (wide)
+sro_client	0x8c14f0	sub_8C14F0	WStringReplaceAll
+sro_client	0x8c15e0	sub_8C15E0	SanitizeQuotesAndSemicolon
+sro_client	0x8c1930	sub_8C1930	GroupNumberString
+sro_client	0x8c1b40	sub_8C1B40	FormatInt
+sro_client	0x8c1d50	sub_8C1D50	FormatInt64Grouped
+sro_client	0x8c1fb0	sub_8C1FB0	WStringLessNoCase
+sro_client	0x8c3060	sub_8C3060	CStringCheck::ParseWords (wide)
+sro_client	0x8c3200	sub_8C3200	CStringCheck::ContainsForbiddenPart (wide)
+sro_client	0x8c38c0	sub_8C38C0	CStringCheck::SetWords (wide)
+sro_client	0x8c3ae0	sub_8C3AE0	CStringCheck::ContainsForbiddenWord (wide)
+sro_client	0x8c3cb0	sub_8C3CB0	CStringCheck::IsAllowedName (wide)
+sro_client	0x8c3de0	sub_8C3DE0	CStringCheck::IsAllowedGuildName
+sro_client	0x8c3f10	sub_8C3F10	CStringCheck::IsAllowedText
+sro_client	0x8c4020	sub_8C4020	CStringCheck::IsBannedText

@@ -30,8 +30,7 @@ SGWndRuntimeClass g_CIFGhaChaRuntimeClass("CIFGhaCha", CIFGhaCha::CreateObject, 
 // 0xDB47A8: the CIFGhaCha message map, walked by the dispatcher.
 extern BYTE g_CIFGhaChaMessageMap_DB47A8;
 
-// 0x8C1D50 (free, unported): nValue in decimal with a separator every nGroupDigits digits into *pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 BYTE CIFGhaCha::s_bDrawing     = 0;    // 0x00EEB9AC
 int  CIFGhaCha::s_nEffectTicks = 0;    // 0x00EEB9D0

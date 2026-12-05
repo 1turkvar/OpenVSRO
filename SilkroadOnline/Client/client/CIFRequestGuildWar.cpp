@@ -33,16 +33,14 @@ extern BYTE g_CIFRequestGuildWarMessageMap_DB1838;
 extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 // --- unported callees ---
-// 0x8C3DE0 (CStringCheck, unported): the name passes the abuse filter.
-extern bool (__thiscall* CStringCheck_IsNameAllowed)(CStringCheck* pCheck, const LWString* pName);     // 0x8C3DE0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 // 0x824A30 (SInterfaceNetSender, index SendGuildWarRequest; unported): the guild war request.
 extern void (__thiscall* SInterfaceNetSender_SendGuildWarRequest)(SInterfaceNetSenderView* pSender,
     const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod, __int64 n64Gold);         // 0x824A30
 // 0x820450 (SInterfaceNetSender, index SendGuildWarResponse; unported): the answer to a received request.
 extern void (__thiscall* SInterfaceNetSender_SendGuildWarResponse)(SInterfaceNetSenderView* pSender,
     DWORD dwOverlappedJobId, DWORD dwSenderJid, BYTE bAccept);                                       // 0x820450
-// 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {
@@ -640,7 +638,7 @@ void CIFRequestGuildWar::OnButtonClicked()
                 ShowError(s_szErrNameLength);
                 return;
             }
-            if ( !CStringCheck_IsNameAllowed(g_Game.m_pStringCheck, &strName) )
+            if ( !g_Game.m_pStringCheck->IsAllowedGuildName(strName) )
             {
                 ShowError(s_szErrInput);
                 return;

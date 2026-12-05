@@ -58,11 +58,8 @@ extern BYTE g_CPSCharacterSelectMessageMap_DD76B8;
 int g_bUnityServer = 0;
 
 // --- unported callees ---
-// 0x8C3CB0 (index IsNameAllowed): the name passes the client's name filter.
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
-// 0x8C15E0 (index SanitizeQuotesAndSemicolon, cdecl): *pOut = strIn with the quote and semicolon
-// characters replaced; returns pOut.
-extern LWString* (__cdecl* SanitizeQuotesAndSemicolon)(LWString* pOut, const LWString* pIn);        // 0x8C15E0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
+#include "TextUtil.h"                   // SanitizeQuotesAndSemicolon
 
 // --- statics ---
 BYTE CPSCharacterSelect::s_bySelectedCharacter = CPSCharacterSelect::NO_SELECTION;   // 0xEC2D60
@@ -390,7 +387,7 @@ bool CPSCharacterSelect::ValidateNewCharacterName()
         ShowLocalizedMessageBox(L"UIO_MSG_ERROR_CHARACTER_NAME");
         return false;
     }
-    if ( CStringCheck_IsAllowedNameW(pFilter, &strName) )
+    if ( pFilter->IsAllowedName(strName) )
         return true;
     m_nState = STATE_FOCUSED;
     ShowLocalizedMessageBox(L"UIO_MSG_ERROR_CHARACTER_WRONGSTRING");
@@ -420,7 +417,7 @@ void CPSCharacterSelect::RequestRenameValidation()
     }
     else if ( m_nRenameReason == RENAME_GUILD )
     {
-        if ( !CStringCheck_IsAllowedNameW(pFilter, &strName) )
+        if ( !pFilter->IsAllowedName(strName) )
         {
             m_nState = STATE_FOCUSED;
             ShowLocalizedMessageBox(L"UIIT_MSG_GUILD_NOT_CREATE");
@@ -1897,8 +1894,7 @@ void CPSCharacterSelect::OnConfirmRename()
             BYTE byAction = RENAME_CHARACTER_NAME;
             msg << byAction;
             msg << WideToLString(GetSelectedCharacter()->m_entry.strName);
-            LWString strSanitized;
-            strNewName.assign(*SanitizeQuotesAndSemicolon(&strSanitized, &strNewName), 0, LWString::npos);
+            strNewName = SanitizeQuotesAndSemicolon(strNewName);
             msg << WideToLString(strNewName);
             SendNetMessage(&msg);
         }
@@ -1907,7 +1903,7 @@ void CPSCharacterSelect::OnConfirmRename()
     {
         CStringCheck* pFilter = g_Game.m_pStringCheck;   // 0x4F9C90 (inline)
         LWString strCheck(FindControl(CONTROL_RENAME_EDIT)->GetText());
-        if ( !CStringCheck_IsAllowedNameW(pFilter, &strCheck) )
+        if ( !pFilter->IsAllowedName(strCheck) )
         {
             m_nState = STATE_FOCUSED;
             ShowLocalizedMessageBox(L"UIIT_MSG_GUILD_NOT_CREATE");
@@ -1919,8 +1915,7 @@ void CPSCharacterSelect::OnConfirmRename()
             BYTE byAction = RENAME_GUILD_NAME;
             msg << byAction;
             msg << WideToLString(GetSelectedCharacter()->m_entry.strName);
-            LWString strSanitized;
-            strNewName.assign(*SanitizeQuotesAndSemicolon(&strSanitized, &strNewName), 0, LWString::npos);
+            strNewName = SanitizeQuotesAndSemicolon(strNewName);
             msg << WideToLString(strNewName);
             SendNetMessage(&msg);
         }

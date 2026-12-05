@@ -38,8 +38,7 @@ extern BYTE g_CIFStallMessageMap_DA7CAC;
 class CIFMainPopup;
 class CStringCheck;
 class CNIFWnd;
-// CStringCheck (client wide-string member, not ported): the text has no forbidden word.
-extern bool (__thiscall* CStringCheck_IsTextAllowed)(CStringCheck* pCheck, const LWString* pText);        // 0x8C3F10
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 // The dimmed-slot list ResetAllSlotAlpha restores (index InsertListFront).
 extern void (__thiscall* CIFSlotWithHelp_AddToDimmedList)(CIFSlotWithHelp* pThis, CIFSlotWithHelp* pSlot); // 0x674AC0
 extern void (__cdecl* ResetAllSlotAlpha)();                                                               // 0x674B00
@@ -601,7 +600,7 @@ int CIFStall::OnInputBoxResult(CIFMessageBox* pBox, int nResult)
         {
             LWString strTitle(reinterpret_cast<const wchar_t*>(pBox->GetParam("string")));
             CStringCheck* pCheck = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90
-            if ( !CStringCheck_IsTextAllowed(pCheck, &strTitle) )
+            if ( !pCheck->IsAllowedText(strTitle) )
             {
                 g_pCGInterface->ShowSystemMessage(10, SYSMSG_TITLE_NOT_ALLOWED, SYSMSG_COLOR, 0, 1);
                 DestroyInputBox();

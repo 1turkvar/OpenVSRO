@@ -21,8 +21,7 @@ SGWndRuntimeClass g_CNIFGuildIntroWndRuntimeClass("CNIFGuildIntroWnd", CNIFGuild
 extern BYTE g_CNIFGuildIntroWndMessageMap_D92368;
 
 // --- unported callees ---
-// CStringCheck (the main frame's abuse filter): the text holds a banned word.
-extern bool (__thiscall* CStringCheck_IsTextBanned)(CStringCheck* pCheck, const LWString* pText);   // 0x8C4020
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 // 0x5B3E60
 CNIFGuildIntroWnd::CNIFGuildIntroWnd()   // : CNIFMainFrame() (0x4799C0)
@@ -116,7 +115,7 @@ void CNIFGuildIntroWnd::OnConfirmClicked()
         strText.clear();   // only spaces (leading spaces of a real text are kept)
 
     CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-    if ( CStringCheck_IsTextBanned(pFilter, &strText) )
+    if ( pFilter->IsBannedText(strText) )
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_CHATWND_MESSAGE_FILTER")->c_str());
     else
         g_InterfaceNetSender.SendUIEvent(m_pEventInfo);

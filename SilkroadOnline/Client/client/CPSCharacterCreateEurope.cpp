@@ -40,8 +40,7 @@ SGWndRuntimeClass g_CPSCharacterCreateEuropeRuntimeClass("CPSCharacterCreateEuro
 extern BYTE g_CPSCharacterCreateEuropeMessageMap_DD6048;
 
 // --- unported callees ---
-// 0x8C3CB0 (index IsNameAllowed): the name passes the client's name filter.
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
 {
@@ -502,7 +501,7 @@ bool CPSCharacterCreateEurope::ValidateCharacterName()
         ShowLocalizedMessageBox(L"UIO_MSG_ERROR_CHARACTER_NAME_STRING");
         return false;
     }
-    if ( CStringCheck_IsAllowedNameW(pFilter, &strName) )
+    if ( pFilter->IsAllowedName(strName) )
         return true;
     m_nState = STATE_EDIT;
     ShowLocalizedMessageBox(L"UIO_MSG_ERROR_CHARACTER_WRONGSTRING");

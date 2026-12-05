@@ -42,8 +42,7 @@ SGWndRuntimeClass g_CIFSpecialtyDealRuntimeClass("CIFSpecialtyDeal", CIFSpecialt
 extern BYTE g_CIFSpecialtyDealMessageMap_DB585C;
 
 // --- unported callees ---
-// 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

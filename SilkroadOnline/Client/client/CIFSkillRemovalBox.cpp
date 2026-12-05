@@ -32,8 +32,7 @@ extern BYTE g_CIFSkillRemovalBoxMessageMap_DAF554;
 // 0x7BCE60 (CIFSkillWithdrawal, interface window 43, index GetSkillWindowType): the window type (its
 // +0x7BC child's +0x384 byte; 0 without the child).
 extern BYTE (__thiscall* CIFSkillWithdrawal_GetSkillWindowType)(CIFWnd* pWithdrawal);               // 0x7BCE60
-// 0x8C1D50 (free, index FormatInt64Grouped): nValue in decimal with a separator every nGroupDigits digits.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

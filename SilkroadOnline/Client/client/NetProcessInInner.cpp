@@ -69,9 +69,7 @@
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// given) the colour of the amount.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);   // 0x8C1D50
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x7B15A0 (CIFDelayGaugeBoard, index AddDelay; panel 40): a gauge of kind byKind for dwOperationId.
 extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
                                                        DWORD dwTime, int nArg);                    // 0x7B15A0

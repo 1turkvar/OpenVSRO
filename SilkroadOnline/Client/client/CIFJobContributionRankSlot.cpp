@@ -4,9 +4,7 @@
 #include <new>                                  // placement new
 
 // --- free text helpers (unported) ---
-// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue with a ',' every nGroupDigits
-// digits from the right.
-extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 // --- runtime-class record ---
 // 0x00EEBA34 (registered at 0xD70390): "CIFJobContributionRankSlot", sizeof 0x508, base CIFBarWnd.
