@@ -4,6 +4,7 @@
 #include <stddef.h>               // offsetof
 #include <d3dx9math.h>            // D3DXVECTOR3 / D3DXMATRIX
 #include "BSLib/PoolStl.h"        // LString / LVector / LHashMap
+#include "SSegmentHit.h"          // IntersectSegment's result
 #include "IResObject.h"           // the five-slot abstract root
 #include "ObjGeneralInfo.h"       // m_generalInfo (+0x0C)
 #include "CRTGeometry.h"          // SCRTGeometryMaterialSlotElem: the render-batch slots (+0x5C / +0xB0)
@@ -120,7 +121,7 @@ public:
     void RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes);
     // 0xBD3C50: the first mesh (in list order, with serialized data) whose bounds the segment pStart..pEnd
     // crosses and whose triangles it hits; the hit into pHit. TRUE on a hit.
-    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);
+    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit);
     // 0xBD2CD0 (CCompoundObj::RefreshResourceAnimations): recompute m_dwMeshKinds from the meshes, as
     // LoadMesh adds them: PASS_LIGHTMAP for a lightmap mesh, PASS_MESH for any other one unless it is a
     // cloth mesh drawn as skinned.

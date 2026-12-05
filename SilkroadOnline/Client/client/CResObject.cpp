@@ -610,11 +610,8 @@ void CResObject::RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes)
 }
 
 // 0xBD3C50 (reached through the forwarder 0xC337F0)
-BOOL CResObject::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit)
+BOOL CResObject::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
 {
-    // BUG(CL-2059): the mesh tests also store the hit distance at pHit + 0x10, past the 12-byte vector
-    // the callers pass.
-    CPrimMesh::SegmentHit* pSegmentHit = reinterpret_cast<CPrimMesh::SegmentHit*>(pHit);
     PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
     for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
     {
@@ -622,8 +619,8 @@ BOOL CResObject::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* 
         if (!AabbIntersectsSegment_9FC580(&pMesh->m_boundMinX, pStart, pEnd) || !pMesh->m_serializedFlag)
             continue;
         const int nResult = (pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
-                                ? pMesh->FindSegmentHit52(pStart, pEnd, pSegmentHit)    // 0xC15180
-                                : pMesh->FindSegmentHit44(pStart, pEnd, pSegmentHit);   // 0xC14F10
+                                ? pMesh->FindSegmentHit52(pStart, pEnd, pHit)    // 0xC15180
+                                : pMesh->FindSegmentHit44(pStart, pEnd, pHit);   // 0xC14F10
         if (nResult == 1)
             return TRUE;
     }

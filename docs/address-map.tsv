@@ -35006,3 +35006,4 @@ sro_client	0xc66100	sub_C66100	CWaveFile::Read
 sro_client	0xc66260	sub_C66260	CWaveFile::ReadFromData
 sro_client	0xc66290	sub_C66290	CWaveFile::Close
 sro_client	0xc66580	sub_C66580	CWaveFile::~CWaveFile
+sro_client	0xbbdf60	sub_BBDF60	SSegmentHit::SSegmentHit

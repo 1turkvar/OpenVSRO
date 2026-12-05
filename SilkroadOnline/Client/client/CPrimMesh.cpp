@@ -579,7 +579,7 @@ namespace
     template <class TVertex>
     int FindNearestSegmentHit(const LVector<CPrimMesh::Elem6>::Type& triangles,
                               const typename LVector<TVertex>::Type& vertices,
-                              const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, CPrimMesh::SegmentHit* pHit)
+                              const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
     {
         pHit->distance = -1.0f;
         for (LVector<CPrimMesh::Elem6>::Type::const_iterator it = triangles.begin(); it != triangles.end(); ++it)
@@ -619,13 +619,13 @@ namespace
 }
 
 // 0xC14F10
-int CPrimMesh::FindSegmentHit44(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SegmentHit* pHit)
+int CPrimMesh::FindSegmentHit44(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
 {
     return FindNearestSegmentHit<Elem44>(m_vec6a, m_vec44, pStart, pEnd, pHit);
 }
 
 // 0xC15180
-int CPrimMesh::FindSegmentHit52(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SegmentHit* pHit)
+int CPrimMesh::FindSegmentHit52(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
 {
     return FindNearestSegmentHit<Elem52>(m_vec6a, m_vec52, pStart, pEnd, pHit);
 }

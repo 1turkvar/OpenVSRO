@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 #include <d3dx9math.h> // D3DXVECTOR3 (the segment tests)
+#include "SSegmentHit.h" // the segment tests' result
 #include "CPrim.h"           // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
 #include "GeoSubBlock.h"     // GeoSubBlock (+0x13C), GeoVec3
 #include "MeshBlock.h"       // MeshBlock (+0x204), MeshBlockVertex / MeshBlockSkin
@@ -143,18 +144,10 @@ public:
     // 0xC13860: release and/or (re)acquire the skinned-format vertex-buffer resource named by m_str3.
     void EnsureVertexBuffer(int bRelease);
 
-    // The result of the segment tests below: the hit point and its distance from the segment start. The
-    // callers (CResObject::IntersectSegment and up) hand in a plain D3DXVECTOR3, see BUG(CL-2059).
-    struct SegmentHit {
-        D3DXVECTOR3 point;            // +0x00  the hit nearest to the segment start
-        float       field0C;          // +0x0C  not written
-        float       distance;         // +0x10  -1 while nothing is hit, then the distance
-    };
-
     // 0xC14F10 / 0xC15180: the hit of the segment pStart -> pEnd with the mesh triangles (m_vec6a) over
     // the 44- / 52-byte vertices that lies nearest to pStart. 1 on a hit, else 0.
-    int FindSegmentHit44(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SegmentHit* pHit);
-    int FindSegmentHit52(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SegmentHit* pHit);
+    int FindSegmentHit44(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit);
+    int FindSegmentHit52(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit);
 
     // 0xC1BA00 (sole caller 0xBD34D0 CResObject::PrepareWeightedResourceMeshes): bind a skeleton and
     // (re)build the MeshBlock vertices/indices, then the two-influence skin weights.
