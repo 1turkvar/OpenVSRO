@@ -44,6 +44,8 @@ struct SObjectDefinition
     bool IsWeapon() const { return IsEquipment() && GetTID3() == 6; }
     // 0x666D40 (__thiscall on the type word): not bionic, TypeID1 3, TypeID2 3, TypeID3 8.
     bool IsTypeId_3_3_8() const { return !Bionic() && GetTID1() == 3 && GetTID2() == 3 && GetTID3() == 8; }
+    // 0x5DD660 (__thiscall on the type word): not bionic, TypeID1 3, a cash item.
+    bool IsCashTypeId1_3() const { return !Bionic() && GetTID1() == 3 && CashItem(); }
     // 0x666DA0
     bool IsTypeId_3_3_3_2() const
     {

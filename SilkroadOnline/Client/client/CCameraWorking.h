@@ -31,6 +31,9 @@ public:
     // distance); the duration becomes the last key time of track 0. The first position key also sets
     // the sampled state. Returns the position key's index.
     int AddKey(float fTime, const float* pPosition, const float* pTrack);
+    // 0x4E68C0 (index AddCameraKeyRegionAdjusted): AddKey with pPosition (relative to the region
+    // wRegionId) moved to baseRegionId's coordinates first (1920 units per sector of difference).
+    int AddKeyInRegion(float fTime, WORD wRegionId, const float* pPosition, const float* pTrack);
     // 0x4E5BF0 (index name UpdateCameraPath): advance the time by fSeconds (wrapping when looping, else
     // stopping at the duration) and sample every track; the position is then carried into the region it
     // lies in (regionId) when the base region is a field region.

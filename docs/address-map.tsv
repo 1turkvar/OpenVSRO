@@ -27588,6 +27588,301 @@ sro_client	0x6bbd80	sub_6BBD80	CIFStall::UpdateChildrenAndOrder
 sro_client	0x6bbe80	sub_6BBE80	CIFStall::RemoveChatUser
 sro_client	0x6bbff0	sub_6BBFF0	CIFStall::RemoveRow
 sro_client	0x6bc0c0	sub_6BC0C0	CIFStall::ShowRowItem
+sro_client	0x7b1fc0	sub_7B1FC0	CIFExchange::DestroyObject
+sro_client	0x7b1fe0	sub_7B1FE0	CIFExchange::GetSharedDispatchMetadata
+sro_client	0x7b1ff0	sub_7B1FF0	CIFExchange::CIFExchange
+sro_client	0x7b20e0	sub_7B20E0	CIFExchange::GetClassMetadataAddress
+sro_client	0x7b20f0	sub_7B20F0	CIFExchange::~CIFExchange
+sro_client	0x7b21b0	sub_7B21B0	CIFExchange::OnPhaseLast
+sro_client	0x7b2210	sub_7B2210	CIFExchange::UpdateChildrenAndOrder
+sro_client	0x7b2270	sub_7B2270	CIFExchange::IsTrustedPartner
+sro_client	0x7b2300	sub_7B2300	CIFExchange::IsSelfLocked
+sro_client	0x7b2310	sub_7B2310	CIFExchange::IsPartnerLocked
+sro_client	0x7b2320	sub_7B2320	CIFExchange::GetItem
+sro_client	0x7b2350	sub_7B2350	CIFExchange::SetSelfGold
+sro_client	0x7b23a0	sub_7B23A0	CIFExchange::SetPartnerGold
+sro_client	0x7b2410	sub_7B2410	CIFExchange::SetConfirmed
+sro_client	0x7b2420	sub_7B2420	CIFExchange::IsConfirmed
+sro_client	0x7b2430	sub_7B2430	CIFExchange::ConsumeItemCharges
+sro_client	0x7b2480	sub_7B2480	CIFExchange::HasOffer
+sro_client	0x7b24d0	sub_7B24D0	CIFExchange::OnCancelClicked
+sro_client	0x7b2500	sub_7B2500	CIFExchange::OnGoldClicked
+sro_client	0x7b2530	sub_7B2530	CIFExchange::SetKeepWhileHidden
+sro_client	0x7b2540	sub_7B2540	CIFExchange::IsKeepWhileHidden
+sro_client	0x7b2560	sub_7B2560	CIFExchange::GetClassMetadataValue
+sro_client	0x7b2570	sub_7B2570	CIFExchange::CreateObject
+sro_client	0x7b25e0	sub_7B25E0	CIFExchange::~CIFExchange (scalar deleting)
+sro_client	0x7b2600	sub_7B2600	CIFExchange::DefaultReject
+sro_client	0x7b2660	sub_7B2660	CIFExchange::CloseWindow
+sro_client	0x7b2670	sub_7B2670	CIFExchange::SetSelfLocked
+sro_client	0x7b2700	sub_7B2700	CIFExchange::SetPartnerLocked
+sro_client	0x7b27d0	sub_7B27D0	CIFExchange::OnCreate
+sro_client	0x7b2a20	sub_7B2A20	CIFExchange::RefreshPreviews
+sro_client	0x7b2d00	sub_7B2D00	CIFExchange::RefreshNames
+sro_client	0x7b3180	sub_7B3180	CIFExchange::SetPartner
+sro_client	0x7b31a0	sub_7B31A0	CIFExchange::GetPartnerName
+sro_client	0x7b32a0	sub_7B32A0	CIFExchange::ClearAllSlots
+sro_client	0x7b3380	sub_7B3380	CIFExchange::ClearPartnerSlots
+sro_client	0x7b3400	sub_7B3400	CIFExchange::ClearSelfSlots
+sro_client	0x7b3480	sub_7B3480	CIFExchange::OnConfirmClicked
+sro_client	0x7b36b0	sub_7B36B0	CIFExchange::Reset
+sro_client	0x7b3790	sub_7B3790	CIFExchange::SetVisible
+sro_client	0x7b3ad0	sub_7B3AD0	CIFExchange::SetSlotItem
+sro_client	0x64cb50	sub_64CB50	CIFSelectableArea::DestroyObject
+sro_client	0x64cb80	sub_64CB80	CIFSelectableArea::DispatchInputTree (vslot 17)
+sro_client	0x64cbb0	sub_64CBB0	CIFSelectableArea::OnWndMessage (vslot 19)
+sro_client	0x64cc20	sub_64CC20	CIFSelectableArea::SetUserData
+sro_client	0x64cc30	sub_64CC30	CIFSelectableArea::SetSelected
+sro_client	0x64ccb0	sub_64CCB0	CIFSelectableArea::SetDisabled
+sro_client	0x64cd20	sub_64CD20	CIFSelectableArea::CIFSelectableArea
+sro_client	0x64ce00	sub_64CE00	CIFSelectableArea::GetClassMetadataAddress (vslot 0)
+sro_client	0x64ce10	sub_64CE10	CIFSelectableArea::~CIFSelectableArea (CTextBoard thunk)
+sro_client	0x64ce20	sub_64CE20	CIFSelectableArea::GetClassMetadataValue (vslot 1)
+sro_client	0x64ce30	sub_64CE30	CIFSelectableArea::SetStateTextures
+sro_client	0x64d0a0	sub_64D0A0	CIFSelectableArea::CreateObject
+sro_client	0x64d110	sub_64D110	CIFSelectableArea::~CIFSelectableArea
+sro_client	0x64d2f0	sub_64D2F0	CIFSelectableArea::`scalar deleting destructor' (vslot 2)
+sro_client	0x64d310	sub_64D310	CIFSelectableAreaWithDeco::DestroyObject
+sro_client	0x64d330	sub_64D330	CIFSelectableAreaWithDeco::CIFSelectableAreaWithDeco
+sro_client	0x64d350	sub_64D350	CIFSelectableAreaWithDeco::GetClassMetadataAddress (vslot 0)
+sro_client	0x64d360	sub_64D360	CIFSelectableAreaWithDeco::~CIFSelectableAreaWithDeco
+sro_client	0x64d380	sub_64D380	CIFSelectableAreaWithDeco::OnWndMessage (vslot 19)
+sro_client	0x64d3c0	sub_64D3C0	CIFSelectableAreaWithDeco::~CIFSelectableAreaWithDeco (CTextBoard thunk)
+sro_client	0x64d3d0	sub_64D3D0	CIFSelectableAreaWithDeco::GetClassMetadataValue (vslot 1)
+sro_client	0x64d3e0	sub_64D3E0	CIFSelectableAreaWithDeco::CreateObject
+sro_client	0x64d450	sub_64D450	CIFSelectableAreaWithDeco::`scalar deleting destructor' (vslot 2)
+sro_client	0x812360	sub_812360	CIFScrollManager::DestroyObject
+sro_client	0x812380	sub_812380	CIFScrollManager::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x812390	nullsub_2276	CIFScrollManager::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x8123a0	sub_8123A0	CIFScrollManager::OnMouseWheel (vslot 36)
+sro_client	0x8123e0	sub_8123E0	CIFScrollManager::ResetScroll
+sro_client	0x8123f0	sub_8123F0	CIFScrollManager::SetVisibleItemCount
+sro_client	0x812420	sub_812420	CIFScrollManager::ConfigureMargins
+sro_client	0x8124c0	sub_8124C0	CIFScrollManager::SetRowHeight
+sro_client	0x8124d0	sub_8124D0	CIFScrollManager::GetScrollBar
+sro_client	0x8124e0	sub_8124E0	CIFScrollManager::SetLayoutFlag
+sro_client	0x8124f0	sub_8124F0	CIFScrollManager::SetKeepItemVisibility
+sro_client	0x812500	sub_812500	CIFScrollManager::SetTopOffset
+sro_client	0x812510	sub_812510	CIFScrollManager::SetAlwaysShowScrollBar
+sro_client	0x812530	sub_812530	CIFScrollManager::SetColumnCount
+sro_client	0x812540	sub_812540	CIFScrollManager::SetColumnWidth
+sro_client	0x812560	sub_812560	CIFScrollManager::ClearItems
+sro_client	0x812580	sub_812580	CIFScrollManager::ClearItemList
+sro_client	0x8125a0	sub_8125A0	CIFScrollManager::~CIFScrollManager
+sro_client	0x8125e0	sub_8125E0	CIFScrollManager::GetClassMetadataAddress (vslot 0)
+sro_client	0x8125f0	sub_8125F0	CIFScrollManager::~CIFScrollManager (CTextBoard thunk)
+sro_client	0x812600	sub_812600	CIFScrollManager::GetClassMetadataValue (vslot 1)
+sro_client	0x812610	sub_812610	CIFScrollManager::`scalar deleting destructor' (vslot 2)
+sro_client	0x812630	sub_812630	CIFScrollManager::CIFScrollManager
+sro_client	0x8126f0	sub_8126F0	CIFScrollManager::CreateObject
+sro_client	0x812760	sub_812760	CIFScrollManager::OnCreate (vslot 10)
+sro_client	0x812820	sub_812820	CIFScrollManager::OnScrollChanged
+sro_client	0x812970	sub_812970	CIFScrollManager::ArrangeItems
+sro_client	0x812bb0	sub_812BB0	CIFScrollManager::SetVisible (vslot 23)
+sro_client	0x812c20	sub_812C20	CIFScrollManager::InsertItem
+sro_client	0x812ed0	sub_812ED0	CIFScrollManager::RemoveItem
+sro_client	0x65ac10	sub_65AC10	CIFChatModule::DestroyObject
+sro_client	0x65ac40	sub_65AC40	CIFChatModule::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x65ac50	sub_65AC50	CIFChatModule::CIFChatModule
+sro_client	0x65aca0	sub_65ACA0	CIFChatModule::GetClassMetadataAddress (vslot 0)
+sro_client	0x65acb0	sub_65ACB0	CIFChatModule::~CIFChatModule
+sro_client	0x65acd0	sub_65ACD0	CIFChatModule::OnChatScrollChanged
+sro_client	0x65ad00	sub_65AD00	CIFChatModule::OnMouseWheel (vslot 36)
+sro_client	0x65ad40	sub_65AD40	CIFChatModule::InitChatScrollBar
+sro_client	0x65ad50	sub_65AD50	CIFChatModule::InitUserScrollBar
+sro_client	0x65ad60	sub_65AD60	CIFChatModule::ReturnFocusToGame
+sro_client	0x65ad90	sub_65AD90	CIFChatModule::SetChatType
+sro_client	0x65ada0	sub_65ADA0	CIFChatModule::AddUser
+sro_client	0x65ae10	sub_65AE10	CIFChatModule::GetClassMetadataValue (vslot 1)
+sro_client	0x65ae20	sub_65AE20	CIFChatModule::CreateObject
+sro_client	0x65ae90	sub_65AE90	CIFChatModule::`scalar deleting destructor' (vslot 2)
+sro_client	0x65b040	sub_65B040	CIFChatModule::RemoveUser
+sro_client	0x65b2b0	sub_65B2B0	CIFChatModule::ClearChat
+sro_client	0x65b370	sub_65B370	CIFChatModule::AppendChatText
+sro_client	0x65b510	sub_65B510	CIFChatModule::OnCreate (vslot 10)
+sro_client	0x65b720	sub_65B720	CIFChatModule::OnChatKey
+sro_client	0x65ba30	sub_65BA30	CIFChatModule::CollectUsers
+sro_client	0x79f780	sub_79F780	CIFCOS::DestroyObject
+sro_client	0x79f7b0	sub_79F7B0	CIFCOS::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x79f7c0	sub_79F7C0	CIFCOS::CIFCOS
+sro_client	0x79f800	sub_79F800	CIFCOS::GetClassMetadataAddress (vslot 0)
+sro_client	0x79f810	sub_79F810	CIFCOS::~CIFCOS
+sro_client	0x79f830	sub_79F830	CIFCOS::CloseWindow (vslot 43)
+sro_client	0x79f870	sub_79F870	CIFCOS::IsInventoryWindowVisible
+sro_client	0x79f890	sub_79F890	CIFCOS::IsSetupWindowVisible
+sro_client	0x79f8b0	sub_79F8B0	CIFCOS::GetInfoWnd
+sro_client	0x79f8c0	sub_79F8C0	CIFCOS::GetInventoryWnd
+sro_client	0x79f8d0	sub_79F8D0	CIFCOS::GetSetupWnd
+sro_client	0x79f8e0	sub_79F8E0	CIFCOS::GetCosId
+sro_client	0x79f8f0	sub_79F8F0	CIFCOS::~CIFCOS (CTextBoard thunk)
+sro_client	0x79f900	sub_79F900	CIFCOS::GetClassMetadataValue (vslot 1)
+sro_client	0x79f910	sub_79F910	CIFCOS::CreateObject
+sro_client	0x79f980	sub_79F980	CIFCOS::`scalar deleting destructor' (vslot 2)
+sro_client	0x79f9a0	sub_79F9A0	CIFCOS::OnCreate (vslot 10)
+sro_client	0x79fc20	sub_79FC20	CIFCOS::ShowInfoWindow
+sro_client	0x79fcd0	sub_79FCD0	CIFCOS::ShowInventoryWindow
+sro_client	0x79fd80	sub_79FD80	CIFCOS::ShowSetupWindow
+sro_client	0x79fe10	sub_79FE10	CIFCOS::SelectTab
+sro_client	0x79ff10	sub_79FF10	CIFCOS::OnTabClicked
+sro_client	0x79ff50	sub_79FF50	CIFCOS::SetCosId
+sro_client	0x687e70	sub_687E70	CIFSlotWithHelpForPackage::DestroyObject
+sro_client	0x687ed0	sub_687ED0	CIFSlotWithHelpForPackage::SetParentWindowKind
+sro_client	0x687ee0	sub_687EE0	CIFSlotWithHelpForPackage::GetParentWindowKind
+sro_client	0x687ef0	sub_687EF0	CIFSlotWithHelpForPackage::SetSlotMode
+sro_client	0x687f00	sub_687F00	CIFSlotWithHelpForPackage::SetItemId
+sro_client	0x687f10	_DllMain@12_19	CIFSlotWithHelpForPackage::StubReturnZero32 (vslot 32)
+sro_client	0x687f20	_DllMain@12_20	CIFSlotWithHelpForPackage::StubReturnZero33 (vslot 33)
+sro_client	0x687f30	sub_687F30	CIFSlotWithHelpForPackage::DefaultReject (vslot 28)
+sro_client	0x687f60	sub_687F60	CIFSlotWithHelpForPackage::OnDragEnd (vslot 26)
+sro_client	0x687f80	sub_687F80	CIFSlotWithHelpForPackage::GetPackage
+sro_client	0x687f90	sub_687F90	CIFSlotWithHelpForPackage::GetItemId
+sro_client	0x687fa0	sub_687FA0	CIFSlotWithHelpForPackage::StartBadgeAnimation
+sro_client	0x687ff0	sub_687FF0	CIFSlotWithHelpForPackage::OnTimer (vslot 5)
+sro_client	0x688070	sub_688070	CIFSlotWithHelpForPackage::StartSparkleTimer
+sro_client	0x6880a0	sub_6880A0	CIFSlotWithHelpForPackage::SetSlotFlags
+sro_client	0x6880c0	sub_6880C0	CIFSlotWithHelpForPackage::SetInteractionEnabled
+sro_client	0x688320	sub_688320	CIFSlotWithHelpForPackage::HasNoIcon
+sro_client	0x688510	sub_688510	CIFSlotWithHelpForPackage::OnDragBegin (vslot 25)
+sro_client	0x6887d0	sub_6887D0	CIFSlotWithHelpForPackage::OnCreate (vslot 10)
+sro_client	0x688950	sub_688950	CIFSlotWithHelpForPackage::SetPrimaryTextureName (CTextBoard vslot 13)
+sro_client	0x688a20	sub_688A20	CIFSlotWithHelpForPackage::AppendPackagePaymentType
+sro_client	0x688cb0	sub_688CB0	CIFSlotWithHelpForPackage::AppendPackagePrice
+sro_client	0x6893b0	sub_6893B0	CIFSlotWithHelpForPackage::AppendPackageDescription
+sro_client	0x6895a0	sub_6895A0	CIFSlotWithHelpForPackage::AppendPackageName
+sro_client	0x68a6c0	sub_68A6C0	CIFSlotWithHelpForPackage::StubReturnZero29 (vslot 29)
+sro_client	0x68a900	sub_68A900	CIFSlotWithHelpForPackage::OnWndMessage (vslot 19)
+sro_client	0x68aab0	sub_68AAB0	CIFSlotWithHelpForPackage::AppendPackageItemDetails
+sro_client	0x68aea0	sub_68AEA0	CIFSlotWithHelpForPackage::SetPackage
+sro_client	0x68b0c0	sub_68B0C0	CIFSlotWithHelpForPackage::AppendPackageContents
+sro_client	0x68b920	sub_68B920	CIFSlotWithHelpForPackage::RenderRarityAnimation
+sro_client	0x68bae0	sub_68BAE0	CIFSlotWithHelpForPackage::RenderItemBadges
+sro_client	0x68beb0	sub_68BEB0	CIFSlotWithHelpForPackage::DispatchEnabledPhases (vslot 13)
+sro_client	0x68bed0	sub_68BED0	CIFSlotWithHelpForPackage::BuildPackageTooltip
+sro_client	0x68bfb0	sub_68BFB0	CIFSlotWithHelpForPackage::~CIFSlotWithHelpForPackage
+sro_client	0x68c170	sub_68C170	CIFSlotWithHelpForPackage::GetClassMetadataAddress (vslot 0)
+sro_client	0x68c180	sub_68C180	CIFSlotWithHelpForPackage::~CIFSlotWithHelpForPackage (CTextBoard thunk)
+sro_client	0x68c190	sub_68C190	CIFSlotWithHelpForPackage::GetClassMetadataValue (vslot 1)
+sro_client	0x68c1a0	sub_68C1A0	CIFSlotWithHelpForPackage::ShowTooltip (vslot 48)
+sro_client	0x68c260	sub_68C260	CIFSlotWithHelpForPackage::CIFSlotWithHelpForPackage
+sro_client	0x68c360	sub_68C360	CIFSlotWithHelpForPackage::`scalar deleting destructor' (vslot 2)
+sro_client	0x68c380	sub_68C380	CIFSlotWithHelpForPackage::CreateObject
+sro_client	0x4fa0b0	sub_4FA0B0	CalculateAtlasCoordinates
+sro_client	0x5dd660	sub_5DD660	SObjectDefinition::IsCashTypeId1_3
+sro_client	0x4e6e30	sub_4E6E30	CCameraScenario::CCameraScenario
+sro_client	0x4e7cb0	sub_4E7CB0	CCameraScenario::~CCameraScenario
+sro_client	0x4df0b0	sub_4DF0B0	CCameraScenario::SetSubdivisions
+sro_client	0x4df0d0	sub_4DF0D0	CCameraScenario::GetFrames
+sro_client	0x4df0e0	sub_4DF0E0	CCameraScenario::GetCurrentFrameMatrix
+sro_client	0x4e7000	sub_4E7000	CCameraScenario::Clear
+sro_client	0x4e6f90	sub_4E6F90	CCameraScenario::ClearEntries
+sro_client	0x4e6f20	sub_4E6F20	CCameraScenario::ClearFrames
+sro_client	0x4e6940	sub_4E6940	CCameraScenario::Rebuild
+sro_client	0x4e7d60	sub_4E7D60	CCameraScenario::AddEntry
+sro_client	0x4e75f0	sub_4E75F0	CCameraScenario::RemoveCurrentEntry
+sro_client	0x4e5e00	sub_4E5E00	CCameraScenario::Evaluate
+sro_client	0x4e7030	sub_4E7030	CCameraScenario::BuildFrame
+sro_client	0x4e72a0	sub_4E72A0	CCameraScenario::RebuildFrames
+sro_client	0x4dff90	sub_4DFF90	RelocateRegionPosition
+sro_client	0x4e68c0	sub_4E68C0	CCameraWorking::AddKeyInRegion
+sro_client	0x504a00	sub_504A00	SScriptCameraShake::Update
+sro_client	0x506ad0	sub_506AD0	CGScript::EndCinematicMode
+sro_client	0x503d10	sub_503D10	CGScript::SetCameraTrackEnabled
+sro_client	0x504120	sub_504120	NormalizeAngle2Pi
+sro_client	0x50ad90	sub_50AD90	CGScript::Parse_S_CameraCreate
+sro_client	0x504370	sub_504370	CGScript::Parse_S_CameraRelease
+sro_client	0x50aea0	sub_50AEA0	CGScript::Parse_S_CameraInsert
+sro_client	0x5043a0	sub_5043A0	CGScript::Parse_S_CameraStart
+sro_client	0x50b1a0	sub_50B1A0	CGScript::Parse_S_CameraTeleport
+sro_client	0x50b460	sub_50B460	CGScript::Parse_S_CameraShake
+sro_client	0x50eb10	sub_50EB10	CGScript::Process_S_CameraCreate
+sro_client	0x504400	sub_504400	CGScript::Process_S_CameraRelease
+sro_client	0x504440	sub_504440	CGScript::Process_S_CameraInsert
+sro_client	0x506f40	sub_506F40	CGScript::Process_S_CameraStart
+sro_client	0x507000	sub_507000	CGScript::Process_S_CameraTeleport
+sro_client	0x5070f0	sub_5070F0	CGScript::Process_S_CameraShake
+sro_client	0x503880	sub_503880	SC_CameraCreate::SC_CameraCreate
+sro_client	0x506550	sub_506550	SC_CameraCreate::~SC_CameraCreate
+sro_client	0x506250	sub_506250	SC_CameraTeleport::SC_CameraTeleport
+sro_client	0x5062f0	sub_5062F0	SC_CameraTeleport::~SC_CameraTeleport
+sro_client	0x5037f0	sub_5037F0	SC_CameraShake::SC_CameraShake
+sro_client	0x5064f0	sub_5064F0	SC_CameraShake::~SC_CameraShake
+sro_client	0x520f40	sub_520F40	CGScript::Parse_S_Start
+sro_client	0x51ac50	sub_51AC50	CGScript::Process_S_Start
+sro_client	0x50a860	sub_50A860	CGScript::Parse_S_End
+sro_client	0x508020	sub_508020	CGScript::Process_S_End
+sro_client	0x521270	sub_521270	CGScript::Parse_S_ChatPlayer
+sro_client	0x51ad30	sub_51AD30	CGScript::Process_S_ChatPlayer
+sro_client	0x5119e0	sub_5119E0	CGScript::Parse_S_ChatNotice
+sro_client	0x50ead0	sub_50EAD0	CGScript::Process_S_ChatNotice
+sro_client	0x50f1b0	sub_50F1B0	CGScript::SetupScriptCharacterView
+sro_client	0x526b70	sub_526B70	CGScript::Parse_S_ObjectCreate
+sro_client	0x521810	sub_521810	CGScript::Parse_S_ObjectCreateIndex
+sro_client	0x51ada0	sub_51ADA0	CGScript::Process_S_ObjectCreate
+sro_client	0x51af60	sub_51AF60	CGScript::Process_S_ObjectCreateIndex
+sro_client	0x50ebe0	sub_50EBE0	CGScript::BuildRandomItemCodes
+sro_client	0x5287a0	sub_5287A0	CGScript::BuildArmorItemCodes
+sro_client	0x522070	sub_522070	CGScript::Parse_S_ObjectEquipSetIndex
+sro_client	0x5290d0	sub_5290D0	CGScript::Process_S_ObjectEquipSetIndex
+sro_client	0x522850	sub_522850	CGScript::Parse_S_EffectCreate
+sro_client	0x5163a0	sub_5163A0	CGScript::Process_S_EffectCreate
+sro_client	0x522c50	sub_522C50	CGScript::Parse_S_EffectRelease
+sro_client	0x516330	sub_516330	CGScript::FindObjectHandle
+sro_client	0x51efd0	sub_51EFD0	CGScript::Process_S_EffectRelease
+sro_client	0x522d40	sub_522D40	CGScript::Parse_S_DecoEftAdd
+sro_client	0x51b4a0	sub_51B4A0	CGScript::Process_S_DecoEftAdd
+sro_client	0x5231f0	sub_5231F0	CGScript::Parse_S_DecoEftClear
+sro_client	0x51b5a0	sub_51B5A0	CGScript::Process_S_DecoEftClear
+sro_client	0x526150	sub_526150	CGScript::Parse_S_Teleport
+sro_client	0x51c1f0	sub_51C1F0	CGScript::Process_S_Teleport
+sro_client	0x503fd0	sub_503FD0	CGScript::FitSizeToScreenAspect
+sro_client	0x5263d0	sub_5263D0	CGScript::Parse_S_TextureFade
+sro_client	0x5143b0	sub_5143B0	CGScript::Process_S_TextureFade
+sro_client	0x50a9d0	sub_50A9D0	CGScript::Parse_S_Lighting
+sro_client	0x514260	sub_514260	CGScript::Process_S_Lighting
+sro_client	0x5279f0	sub_5279F0	CGScript::Parse_S_NonCharacterCreate
+sro_client	0x5164b0	sub_5164B0	CGScript::Process_S_NonCharacterCreate
+sro_client	0x527da0	sub_527DA0	CGScript::Parse_S_DecoSkillTarget
+sro_client	0x51f050	sub_51F050	CGScript::Process_S_DecoSkillTarget
+sro_client	0x51c2a0	sub_51C2A0	CGScript::Process_S_DecoSkillTargetFire
+sro_client	0x527fb0	sub_527FB0	CGScript::Parse_S_Ride
+sro_client	0x51c320	sub_51C320	CGScript::Process_S_Ride
+sro_client	0x518370	sub_518370	CGScript::SaveGameData
+sro_client	0x507210	sub_507210	sSLightingTime::sSLightingTime
+sro_client	0x504860	sub_504860	sSLightingTime::ResetTimings
+sro_client	0x504890	sub_504890	sSLightingTime::Update
+sro_client	0x503910	sub_503910	SC_Start::SC_Start
+sro_client	0x5065b0	sub_5065B0	SC_Start::~SC_Start
+sro_client	0x5038b0	sub_5038B0	SC_End::SC_End
+sro_client	0x506570	sub_506570	SC_End::~SC_End
+sro_client	0x50a390	sub_50A390	SC_ChatPlayer::SC_ChatPlayer
+sro_client	0x50bfb0	sub_50BFB0	SC_ChatPlayer::~SC_ChatPlayer
+sro_client	0x50a970	sub_50A970	SC_ChatNotice::SC_ChatNotice
+sro_client	0x50c210	sub_50C210	SC_ChatNotice::~SC_ChatNotice
+sro_client	0x506650	sub_506650	SC_ObjectCreate::~SC_ObjectCreate
+sro_client	0x506430	sub_506430	SC_ObjectCreateIndex::~SC_ObjectCreateIndex
+sro_client	0x503730	sub_503730	SC_ObjectEquipSetIndex::SC_ObjectEquipSetIndex
+sro_client	0x5063b0	sub_5063B0	SC_ObjectEquipSetIndex::~SC_ObjectEquipSetIndex
+sro_client	0x50bf60	sub_50BF60	SC_EffectCreate::~SC_EffectCreate
+sro_client	0x504220	sub_504220	SC_EffectRelease::SC_EffectRelease
+sro_client	0x506e40	sub_506E40	SC_EffectRelease::~SC_EffectRelease
+sro_client	0x50a2b0	sub_50A2B0	SC_DecoEftAdd::~SC_DecoEftAdd
+sro_client	0x50bf40	sub_50BF40	SC_DecoEftAdd::~SC_DecoEftAdd(deleting)
+sro_client	0x504250	sub_504250	SC_DecoEftClear::SC_DecoEftClear
+sro_client	0x506e60	sub_506E60	SC_DecoEftClear::~SC_DecoEftClear
+sro_client	0x5064b0	sub_5064B0	SC_Teleport::~SC_Teleport
+sro_client	0x50b820	sub_50B820	SC_Fade::SC_Fade
+sro_client	0x50c2b0	sub_50C2B0	SC_Fade::~SC_Fade
+sro_client	0x5065f0	sub_5065F0	SC_Lighting::~SC_Lighting
+sro_client	0x50c0f0	sub_50C0F0	SC_NonCharacterCreate::~SC_NonCharacterCreate
+sro_client	0x503a20	sub_503A20	SC_DecoSkillTarget::SC_DecoSkillTarget
+sro_client	0x5066b0	sub_5066B0	SC_DecoSkillTarget::~SC_DecoSkillTarget
+sro_client	0x5044f0	sub_5044F0	SC_DecoSkillTargetFire::SC_DecoSkillTargetFire
+sro_client	0x5071d0	sub_5071D0	SC_DecoSkillTargetFire::~SC_DecoSkillTargetFire
+sro_client	0x503a50	sub_503A50	SC_Ride::SC_Ride
+sro_client	0x5066d0	sub_5066D0	SC_Ride::~SC_Ride
+sro_client	0x51ea20	sub_51EA20	CGScript::RenderLighting
+sro_client	0x51d890	sub_51D890	CGScript::RenderLetterbox
+sro_client	0x529580	sub_529580	CGScript::RegisterScriptFunctions
 sro_client	0x5f6380	sub_5F6380	CNIFOption::GetSharedDispatchMetadata (vslot 3)
 sro_client	0x5f6390	sub_5F6390	CNIFOption::OnCreate (vslot 10)
 sro_client	0x5f63a0	sub_5F63A0	CNIFOption::OnTabChanged
@@ -27732,3 +28027,11 @@ sro_client	0x5a4e70	sub_5A4E70	CNIFFreeBattlePvp::GetClassMetadataValue (vslot 1
 sro_client	0x5a4e80	sub_5A4E80	CNIFFreeBattlePvp::CreateObject
 sro_client	0x5a4ef0	sub_5A4EF0	CNIFFreeBattlePvp::~CNIFFreeBattlePvp (scalar deleting, vslot 2)
 sro_client	0x5a4f10	sub_5A4F10	CNIFFreeBattlePvp::OnToggleClicked
+sro_client	0x506710	sub_506710	CGScript::IsLineWalkable
+sro_client	0x5068f0	sub_5068F0	CGScript::PickRandomWalkablePoint
+sro_client	0x506bf0	sub_506BF0	CGScript::RandomizeCharacterLook
+sro_client	0x507f30	sub_507F30	CGScript::LoadUtf16TextFile
+sro_client	0x518920	sub_518920	CGScript::SpawnRandomObjects
+sro_client	0x519900	sub_519900	CGScript::SpawnRandomObjects2
+sro_client	0x51dba0	sub_51DBA0	CGScript::SpawnChinaJanganObjects
+sro_client	0x51dea0	sub_51DEA0	CGScript::SpawnEuropeIntroObjects

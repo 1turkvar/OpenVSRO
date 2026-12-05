@@ -14,6 +14,23 @@
 // D3DTOP_SELECTARG1 / D3DTA_TEXTURE through the cache.
 void RestoreTextureAlphaModes();
 
+// 0x4FA0B0 (index CalculateAtlasCoordinates): the texture coordinates of cell (nColumn, nRow) of an atlas
+// fAtlasWidth x fAtlasHeight pixels cut into fCellWidth x fCellHeight cells, written as {u, v} to the four
+// corners (top left, top right, bottom right, bottom left).
+inline void CalculateAtlasCoordinates(float fAtlasWidth, float fAtlasHeight, float fCellWidth, float fCellHeight,
+                                      int nColumn, int nRow, float* pTopLeft, float* pTopRight,
+                                      float* pBottomRight, float* pBottomLeft)
+{
+    const float fLeft   = (float)nColumn * fCellWidth / fAtlasWidth;
+    const float fTop    = (float)nRow * fCellHeight / fAtlasHeight;
+    const float fRight  = fCellWidth * (float)(nColumn + 1) / fAtlasWidth;
+    const float fBottom = fCellHeight * (float)(nRow + 1) / fAtlasHeight;
+    pTopLeft[0] = fLeft;      pTopLeft[1] = fTop;
+    pTopRight[0] = fRight;    pTopRight[1] = fTop;
+    pBottomRight[0] = fRight; pBottomRight[1] = fBottom;
+    pBottomLeft[0] = fLeft;   pBottomLeft[1] = fBottom;
+}
+
 namespace IFDraw
 {
     const DWORD IF_FVF = D3DFVF_XYZRHW | D3DFVF_TEX1;   // 0x104

@@ -9,6 +9,8 @@
 #include "SScriptCameraShake.h"
 #include "SScriptLetterbox.h"
 #include "SScriptLoopVar.h"
+#include "SScriptSpawnArea.h"
+#include "TypeID.h"                // STypeID (RandomizeCharacterLook)
 
 class CStringLineReaderW;
 class IFileManager;
@@ -16,7 +18,10 @@ class CIEntity;
 class CIObject;
 class CICharactor;
 class CIFWnd;
-class CCameraWorking;
+class CCameraScenario;
+class CCharacterData;
+class CICUser;
+struct sSLightingTime;
 struct sIFStaticFade;
 struct SGWndRuntimeClass;
 
@@ -75,13 +80,63 @@ public:
     // 0x503D30: aim the script camera at m_pCameraTarget, lifted by the local player's height for the
     // game camera's zoom (whose distance it takes).
     void  UpdateCameraTarget();
-    // 0x506BC0: move the script camera along the camera track m_pCameraTrack.
+    // 0x506BC0: move the script camera along the camera scenario m_pCameraTrack.
     void  UpdateCameraPath();
+    // 0x506AD0: drop the camera scenario and give the game camera back: its distance kept
+    // (FLAG_END_KEEP_CAMERA, S_End) or the camera saved when the script camera took over restored.
+    void  EndCinematicMode();
+    // 0x503D10 (inline): bit FLAG_CAMERA_TRACK of m_dwFlags.
+    void  SetCameraTrackEnabled(BOOL bEnabled)
+    {
+        if ( bEnabled )
+            m_dwFlags |= FLAG_CAMERA_TRACK;
+        else
+            m_dwFlags &= ~FLAG_CAMERA_TRACK;
+    }
+    // (inline in 0x506F40 / 0x507000) the script camera takes over the game camera; the game camera
+    // and the world's region are kept for EndCinematicMode.
+    void  BeginScriptCamera();
+
+    // m_dwFlags
+    enum
+    {
+        FLAG_CAMERA_TRACK    = 0x01,   // the camera follows m_pCameraTrack
+        FLAG_END_KEEP_CAMERA = 0x02,   // S_End: the game camera stays where the script left it
+    };
     // 0x503C70 (cdecl; the script argument is unused): bActive 1 hides the interface windows (unless the
     // status bars are already hidden) and locks the input; 0 shows them and unlocks it.
     void  SetUiModeActive(int bActive);
     // 0x5161F0 (stdcall): show (bVisible 1) or hide the local player's COS objects.
     void  SetPlayerObjectsVisible(BYTE bVisible);
+    // 0x516330: the entity id of the effect object dwObjectId (m_mapStopEffects); -1 (logged) when there
+    // is none.
+    DWORD FindObjectHandle(DWORD dwObjectId);
+    // 0x518370 (S_Start): a CICUser clone of the local player (its equipment, avatar items, place, name,
+    // speeds and model) stands in for it as the script object dwObjectId and the camera target; the
+    // player and its COS objects are hidden and the script camera takes over (at the game camera).
+    void  SaveGameData(DWORD dwObjectId);
+    // 0x50F1B0 (cdecl): a new character of dwRefObjId at the place (angle in degrees) for the script, its
+    // model updated once and named; NULL without the character data.
+    static CICharactor* SetupScriptCharacterView(DWORD dwRefObjId, const WORD* pwRegionId,
+                                                 const D3DXVECTOR3* pvPosition, float fAngleDegrees, float fScale);
+    // 0x50EBE0 (usercall; S_ObjectEquipSetIndex): the weapon and shield item code names of the country
+    // byCountry (0 / 3 China, 1 Europe) at the degree of nLevel; a weapon kind outside the country's range
+    // is picked at random (a shield only for the one-handed kinds 2, 3, 7, 15).
+    static void BuildRandomItemCodes(LWString* pstrWeapon, LWString* pstrShield, BYTE byCountry, DWORD dwGender,
+                                     int nLevel, int nWeaponKind, BYTE bRare);
+    // 0x5287A0 (cdecl): the six armor item code names (clothes / light / heavy) of the country, gender and
+    // degree of nLevel appended to *pCodes.
+    static void BuildArmorItemCodes(LVector<LWString>::Type* pCodes, BYTE byCountry, DWORD dwGender, int nLevel,
+                                    int nArmorType);
+    // 0x503FD0: nWidth x nHeight scaled to the screen size of OnCreate, keeping the aspect. Returns pSize.
+    SIZE* FitSizeToScreenAspect(SIZE* pSize, UINT nWidth, UINT nHeight);
+
+    // S_Start's hide flags (SC_Start::m_dwHideFlags).
+    enum
+    {
+        HIDE_PLAYER = 0x01,   // INVISIBLE_PLAYER: the camera target (the player clone)
+        HIDE_USERS  = 0x02,   // INVISIBLE_USER: every other player character
+    };
 
     // 0x503E50: the 800 x 600 script coordinates (x, y) on the screen size of OnCreate.
     void  ScaleScreenCoordinates(int x, int y, int* px, int* py);
@@ -155,23 +210,47 @@ public:
     void* LoadAnimation(const LWString& strName);
 
     // --- the parse handlers (the function table's "<token>" entries) ---
+    // S_CameraRelease (0x504370) and S_CameraStart (0x5043A0) take no arguments: a plain CScriptCommandBase.
+    void  Parse_S_CameraRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x504370
+    void  Parse_S_CameraStart(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);         // 0x5043A0
     void  Parse_S_SetWorldTime(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50A750
+    void  Parse_S_End(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);                 // 0x50A860
+    void  Parse_S_Lighting(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);            // 0x50A9D0
+    void  Parse_S_CameraCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50AD90
+    void  Parse_S_CameraInsert(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50AEA0
+    void  Parse_S_CameraTeleport(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x50B1A0
+    void  Parse_S_CameraShake(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);         // 0x50B460
     void  Parse_S_CameraSetState(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x50B600
     void  Parse_S_ViewSightRanger(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x50B710
     void  Parse_S_SubTitle(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);            // 0x50B880
+    void  Parse_S_ChatNotice(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x5119E0
     void  Parse_S_SoundPlay(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);           // 0x511BF0
     void  Parse_S_SetBGM(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);              // 0x511E20
+    void  Parse_S_Start(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);               // 0x520F40
+    void  Parse_S_ChatPlayer(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x521270
+    void  Parse_S_ObjectCreateIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);   // 0x521810
+    void  Parse_S_ObjectEquipSetIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators); // 0x522070
     void  Parse_S_ObjectRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x522280
     void  Parse_S_ObjectMoveTo(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x522370
     void  Parse_S_ObjectTurn(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x5225A0
     void  Parse_S_ObjectMotionState(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);   // 0x522720
+    void  Parse_S_EffectCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x522850
+    void  Parse_S_EffectRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x522C50
+    void  Parse_S_DecoEftAdd(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x522D40
+    void  Parse_S_DecoEftClear(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x5231F0
     void  Parse_S_ObjectOptionSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x521520
+    void  Parse_S_Teleport(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);            // 0x526150
+    void  Parse_S_TextureFade(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);         // 0x5263D0
+    void  Parse_S_ObjectCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x526B70
     void  Parse_S_ObjectEquipSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x526E50
     void  Parse_S_ObjectAniToName(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x526FD0
     void  Parse_S_ObjectAniToNameDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);  // 0x5272A0
     void  Parse_S_ObjectAniToIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x5274D0
     void  Parse_S_ObjectAniToIndexDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators); // 0x527730
     void  Parse_S_ObjectAniStopAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x527900
+    void  Parse_S_NonCharacterCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);  // 0x5279F0
+    void  Parse_S_DecoSkillTarget(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x527DA0
+    void  Parse_S_Ride(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);                // 0x527FB0
     void  Parse_S_StaticCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x5232E0
     void  Parse_S_StaticCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x523700
     void  Parse_S_StaticRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x523F40
@@ -189,12 +268,28 @@ public:
 
     // --- the execute handlers (the function table's "Process_<token>" entries; see PFN_SCRIPT_PROCESS) ---
     int   Process_S_SetWorldTime(CScriptCommandBase* pCommand);          // 0x5041B0
+    int   Process_S_CameraRelease(CScriptCommandBase* pCommand);         // 0x504400
+    int   Process_S_CameraInsert(CScriptCommandBase* pCommand);          // 0x504440
     int   Process_S_CameraSetState(CScriptCommandBase* pCommand);        // 0x504480
     int   Process_S_ViewSightRanger(CScriptCommandBase* pCommand);       // 0x5044A0
+    int   Process_S_CameraStart(CScriptCommandBase* pCommand);           // 0x506F40
+    int   Process_S_CameraTeleport(CScriptCommandBase* pCommand);        // 0x507000
+    int   Process_S_CameraShake(CScriptCommandBase* pCommand);           // 0x5070F0
     int   Process_S_SubTitle(CScriptCommandBase* pCommand);              // 0x507190
+    int   Process_S_End(CScriptCommandBase* pCommand);                   // 0x508020
     int   Process_S_SoundPlay(CScriptCommandBase* pCommand);             // 0x5098C0
     int   Process_S_SetBGM(CScriptCommandBase* pCommand);                // 0x509950
+    int   Process_S_ChatNotice(CScriptCommandBase* pCommand);            // 0x50EAD0
+    int   Process_S_CameraCreate(CScriptCommandBase* pCommand);          // 0x50EB10
+    int   Process_S_Lighting(CScriptCommandBase* pCommand);              // 0x514260
+    int   Process_S_TextureFade(CScriptCommandBase* pCommand);           // 0x5143B0
+    int   Process_S_EffectCreate(CScriptCommandBase* pCommand);          // 0x5163A0
+    int   Process_S_NonCharacterCreate(CScriptCommandBase* pCommand);    // 0x5164B0
+    int   Process_S_Start(CScriptCommandBase* pCommand);                 // 0x51AC50
+    int   Process_S_ChatPlayer(CScriptCommandBase* pCommand);            // 0x51AD30
+    int   Process_S_ObjectCreate(CScriptCommandBase* pCommand);          // 0x51ADA0
     int   Process_S_ObjectOptionSet(CScriptCommandBase* pCommand);       // 0x51AE40
+    int   Process_S_ObjectCreateIndex(CScriptCommandBase* pCommand);     // 0x51AF60
     int   Process_S_ObjectEquipSet(CScriptCommandBase* pCommand);        // 0x51B000
     int   Process_S_ObjectRelease(CScriptCommandBase* pCommand);         // 0x51B0A0
     int   Process_S_ObjectMoveTo(CScriptCommandBase* pCommand);          // 0x51B0E0
@@ -204,6 +299,8 @@ public:
     int   Process_S_ObjectAniStopAll(CScriptCommandBase* pCommand);      // 0x51B2E0
     int   Process_S_ObjectTurn(CScriptCommandBase* pCommand);            // 0x51B330
     int   Process_S_ObjectMotionState(CScriptCommandBase* pCommand);     // 0x51B410
+    int   Process_S_DecoEftAdd(CScriptCommandBase* pCommand);            // 0x51B4A0
+    int   Process_S_DecoEftClear(CScriptCommandBase* pCommand);          // 0x51B5A0
     int   Process_S_StaticCreate(CScriptCommandBase* pCommand);          // 0x51B5D0
     int   Process_S_StaticCreateEx(CScriptCommandBase* pCommand);        // 0x51B6C0
     int   Process_S_StaticRelease(CScriptCommandBase* pCommand);         // 0x51B810
@@ -218,10 +315,19 @@ public:
     int   Process_S_TextBoxAniRelease(CScriptCommandBase* pCommand);     // 0x51BEE0
     int   Process_S_TextBoxAniAdd(CScriptCommandBase* pCommand);         // 0x51BF50
     int   Process_S_TextBoxAniDelAll(CScriptCommandBase* pCommand);      // 0x51C190
+    int   Process_S_Teleport(CScriptCommandBase* pCommand);              // 0x51C1F0
+    int   Process_S_DecoSkillTargetFire(CScriptCommandBase* pCommand);   // 0x51C2A0
+    int   Process_S_Ride(CScriptCommandBase* pCommand);                  // 0x51C320
     int   Process_S_ObjectAniToName(CScriptCommandBase* pCommand);       // 0x51EEA0
+    int   Process_S_EffectRelease(CScriptCommandBase* pCommand);         // 0x51EFD0
+    int   Process_S_DecoSkillTarget(CScriptCommandBase* pCommand);       // 0x51F050
+    int   Process_S_ObjectEquipSetIndex(CScriptCommandBase* pCommand);   // 0x5290D0
 
     // 0x51CBE0 (cdecl): the function table's entry for strName (both handlers NULL when it is missing).
     static UScriptFunction FindScriptFunction(const LWString& strName);
+    // 0x529580 (cdecl; the first constructor): fill s_hashScriptFunctions once with the 54 script tokens
+    // and their parse handlers and the 55 "Process_<token>" names and their execute handlers.
+    static void RegisterScriptFunctions();
     // 0x507E40 (stdcall): the UTF-16 file strPath from pFileManager into a new buffer *ppszText of
     // *pnChars characters (its byte-order mark replaced by the terminator at the end).
     static BOOL LoadPackFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath,
@@ -231,11 +337,38 @@ public:
     // 0x528690 (stdcall): the body lines up to the "}" line into *pBody.
     static void ReadLoopBody(CStringLineReaderW* pReader, LVector<LWString>::Type* pBody);
 
-    // --- not ported yet (bodies in the CGScript units; see the queue release notes) ---
-    void  RenderLighting();                     // 0x51EA20
-    void  RenderLetterbox();                    // 0x51D890
-    void  SpawnChinaJanganObjects();            // 0x51DBA0
-    void  SpawnEuropeIntroObjects();            // 0x51DEA0
+    // 0x51EA20: advance and draw the S_Lighting overlays over the screen (a finished one is deleted).
+    void  RenderLighting();
+    // 0x51D890: slide the black cinema bars (m_nBarHeight towards m_nBarTargetHeight) and draw them at the
+    // top and the bottom of the back buffer.
+    void  RenderLetterbox();
+
+    // --- the random crowds of the intro scripts ("|EUROP_INTRO" / "|CHINA_JANGAN") ---
+    // 0x506710 (cdecl): pTo in wToRegion lies less than one region (1920) from pFrom in wFromRegion on X and
+    // Z and the navigation mesh lets a character walk from pFrom straight to it. FALSE when pFrom has no
+    // navigation cell.
+    static BOOL IsLineWalkable(WORD wFromRegion, const D3DXVECTOR3* pFrom, WORD wToRegion, const D3DXVECTOR3* pTo);
+    // 0x5068F0 (cdecl): a random point of the circle nRadius around pCenter in wRegion that IsLineWalkable
+    // reaches from the centre, into *pwOutRegion / *pvOut (at most 50 tries; FALSE when none was found).
+    static BOOL PickRandomWalkablePoint(WORD wRegion, const D3DXVECTOR3* pCenter, int nRadius, WORD* pwOutRegion,
+                                        D3DXVECTOR3* pvOut);
+    // 0x506BF0 (stdcall): a player-type character gets random gear of its country (a random degree, armor
+    // class and weapon kind; CICharactor::EquipGearByLevel).
+    static void  RandomizeCharacterLook(STypeID type, CICharactor* pCharactor);
+    // 0x507F30 (cdecl): the UTF-16 disk file strPath into a new buffer *ppszText (delete[]) of *pnChars
+    // characters (its byte-order mark replaced by the terminator at the end); FALSE when it does not open or
+    // is empty.
+    static BOOL  LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);
+    // 0x518920: nCount random players and COS mounts (with a rider) in the nAreas circles of pAreas, each
+    // walking a random route through the circles (their manager keys go to m_lstScriptObjKeys).
+    void  SpawnRandomObjects(int nCount, int nAreas, const SScriptSpawnArea* pAreas);
+    // 0x519900: a byte-identical copy of SpawnRandomObjects (SpawnChinaJanganObjects calls this one).
+    void  SpawnRandomObjects2(int nCount, int nAreas, const SScriptSpawnArea* pAreas);
+    // 0x51DBA0: 1000 crowd characters in ten circles of Jangan (regions 24999 .. 25001). 1.
+    int   SpawnChinaJanganObjects();
+    // 0x51DEA0: load the Constantinople regions 26959 / 26960 with their neighbours, then 150 crowd
+    // characters in 19 circles there. 1.
+    int   SpawnEuropeIntroObjects();
 
 public:
     // A loaded animation file of the script (S_ObjectAniToName): the animation handle of its last play
@@ -247,7 +380,7 @@ public:
         void* pPrimitive;
     };
 
-    DWORD  m_dwFlags;                               // +0x084 bit 0: the camera follows the camera track
+    DWORD  m_dwFlags;                               // +0x084 FLAG_*
     BYTE   m_bGameStateSaved;                       // +0x088 SaveGameData ran (the destructor restores)
     BYTE   abyPad089[3];
     LHashMap<LString, SAnimation>::Type m_hashAnimations;    // +0x08C the animation files by name
@@ -256,36 +389,47 @@ public:
     LHashMap<LWString, DWORD>::Type m_hashObjectNames;       // +0x0C4 the object names -> ids
     LMap<DWORD, CICharactor*>::Type m_mapObject;    // +0x0EC the script characters by id (removed
                                                     //        through the entity manager)
-    LMap<DWORD, DWORD>::Type m_map0F8;              // +0x0F8 (only emptied by the destructor)
+    LMap<DWORD, CIEntity*>::Type m_mapDecoSkills;   // +0x0F8 the skill decos of S_DecoSkillTarget by id (only
+                                                    //        emptied by the destructor)
     LMap<DWORD, DWORD>::Type m_mapScriptObjects;    // +0x104 the script objects by id (manager keys)
-    LMap<DWORD, CScriptCommandBase*>::Type m_mapDeferredCommands;   // +0x110 owned commands kept by id
+    LMap<DWORD, CCharacterData*>::Type m_mapCharacterData;   // +0x110 the owned character data of the
+                                                    //        S_NonCharacterCreate objects by id
     LMap<DWORD, CIFWnd*>::Type m_mapIFWnd;          // +0x11C the windows by id (child windows)
-    LMap<DWORD, DWORD>::Type m_mapStopEffects;      // +0x128 the stop effects by id (entity ids, -1:
-                                                    //        none; finished by ClearAll)
+    LMap<DWORD, DWORD>::Type m_mapStopEffects;      // +0x128 the effect objects (CIDecoStopObj) by id
+                                                    //        (m_mapParticle: entity ids, -1: none;
+                                                    //        finished by ClearAll)
     DWORD  m_dwScriptTimeMs;                        // +0x134 the script time
     LList<CScriptCommandBase*>::Type m_lstParsed;   // +0x138 the commands in script order (ParseCommand)
     LList<CScriptCommandBase*>::Type m_lstQueue;    // +0x144 the commands to run, by time
-    CCameraWorking* m_pCameraTrack;                 // +0x150 the camera track (UpdateCameraPath)
+    CCameraScenario* m_pCameraTrack;                // +0x150 the camera scenario (S_CameraCreate; UpdateCameraPath)
     int    m_nSavedViewRange;                       // +0x154 the world's view range (SWorld option 8)
                                                     //        before S_ViewSightRanger (-1: unchanged)
     BYTE   m_bCustomCamera;                         // +0x158 the camera does not follow m_pCameraTarget
     BYTE   abyPad159[3];
     DWORD  m_bCameraActive;                         // +0x15C 1: the script camera drives the game camera
-    DWORD  m_adwSavedState[8];                      // +0x160 the game state SaveGameData keeps
+    D3DXVECTOR3 m_vSavedLookAt;                     // +0x160 the game camera when the script camera took
+    float  m_fSavedPitch;                           // +0x16C over (BeginScriptCamera; EndCinematicMode
+    float  m_fSavedYaw;                             // +0x170 restores it)
+    float  m_fSavedRoll;                            // +0x174
+    float  m_fSavedDistance;                        // +0x178
+    WORD   m_wSavedRegionId;                        // +0x17C the world's current region then
+    WORD   wPad17E;
     D3DXVECTOR3 m_vCameraLookAt;                    // +0x180 the script camera: look-at point,
     float  m_fCameraPitch;                          // +0x18C pitch,
     float  m_fCameraYaw;                            // +0x190 yaw,
     float  m_fCameraRoll;                           // +0x194 roll
     float  m_fCameraDistance;                       // +0x198 and distance
     SScriptCameraShake m_cameraShake;               // +0x19C
-    BYTE   m_by1B8;                                 // +0x1B8
+    BYTE   m_byBarSpeed;                            // +0x1B8 the black cinema bars (RenderLetterbox): the
+                                                    //        slide speed (pixels per 30 ms),
     BYTE   abyPad1B9[3];
-    DWORD  m_dw1BC;                                 // +0x1BC
-    DWORD  m_dw1C0;                                 // +0x1C0
+    int    m_nBarHeight;                            // +0x1BC the height
+    int    m_nBarTargetHeight;                      // +0x1C0 and the height it slides to
     SScriptLetterbox m_letterbox;                   // +0x1C4 the cinema bars
     int    m_nScreenWidth;                          // +0x2B8 the display mode's size (OnCreate)
     int    m_nScreenHeight;                         // +0x2BC
-    LList<DWORD>::Type m_lst2C0;                    // +0x2C0
+    LList<sSLightingTime*>::Type m_lstLightings;    // +0x2C0 the running S_Lighting overlays (owned;
+                                                    //        RenderLighting deletes a finished one)
     LList<sIFStaticFade*>::Type m_lstStaticFades;   // +0x2CC the running static fades (owned)
     DWORD  m_bObjectsHidden;                        // +0x2D8 the world objects are hidden (ClearAll
                                                     //        shows them again)
@@ -311,9 +455,9 @@ C_ASSERT(offsetof(CGScript, m_lstScriptObjKeys)    == 0x0B4);
 C_ASSERT(offsetof(CGScript, m_dwNextObjectId)      == 0x0C0);
 C_ASSERT(offsetof(CGScript, m_hashObjectNames)     == 0x0C4);
 C_ASSERT(offsetof(CGScript, m_mapObject)           == 0x0EC);
-C_ASSERT(offsetof(CGScript, m_map0F8)              == 0x0F8);
+C_ASSERT(offsetof(CGScript, m_mapDecoSkills)       == 0x0F8);
 C_ASSERT(offsetof(CGScript, m_mapScriptObjects)    == 0x104);
-C_ASSERT(offsetof(CGScript, m_mapDeferredCommands) == 0x110);
+C_ASSERT(offsetof(CGScript, m_mapCharacterData)    == 0x110);
 C_ASSERT(offsetof(CGScript, m_mapIFWnd)            == 0x11C);
 C_ASSERT(offsetof(CGScript, m_mapStopEffects)      == 0x128);
 C_ASSERT(offsetof(CGScript, m_dwScriptTimeMs)      == 0x134);
@@ -323,14 +467,20 @@ C_ASSERT(offsetof(CGScript, m_pCameraTrack)        == 0x150);
 C_ASSERT(offsetof(CGScript, m_nSavedViewRange)     == 0x154);
 C_ASSERT(offsetof(CGScript, m_bCustomCamera)       == 0x158);
 C_ASSERT(offsetof(CGScript, m_bCameraActive)       == 0x15C);
+C_ASSERT(offsetof(CGScript, m_vSavedLookAt)        == 0x160);
+C_ASSERT(offsetof(CGScript, m_fSavedPitch)         == 0x16C);
+C_ASSERT(offsetof(CGScript, m_fSavedDistance)      == 0x178);
+C_ASSERT(offsetof(CGScript, m_wSavedRegionId)      == 0x17C);
 C_ASSERT(offsetof(CGScript, m_vCameraLookAt)       == 0x180);
 C_ASSERT(offsetof(CGScript, m_fCameraPitch)        == 0x18C);
 C_ASSERT(offsetof(CGScript, m_fCameraDistance)     == 0x198);
 C_ASSERT(offsetof(CGScript, m_cameraShake)         == 0x19C);
-C_ASSERT(offsetof(CGScript, m_by1B8)               == 0x1B8);
+C_ASSERT(offsetof(CGScript, m_byBarSpeed)          == 0x1B8);
+C_ASSERT(offsetof(CGScript, m_nBarHeight)          == 0x1BC);
+C_ASSERT(offsetof(CGScript, m_nBarTargetHeight)    == 0x1C0);
 C_ASSERT(offsetof(CGScript, m_letterbox)           == 0x1C4);
 C_ASSERT(offsetof(CGScript, m_nScreenWidth)        == 0x2B8);
-C_ASSERT(offsetof(CGScript, m_lst2C0)              == 0x2C0);
+C_ASSERT(offsetof(CGScript, m_lstLightings)        == 0x2C0);
 C_ASSERT(offsetof(CGScript, m_lstStaticFades)      == 0x2CC);
 C_ASSERT(offsetof(CGScript, m_bObjectsHidden)      == 0x2D8);
 C_ASSERT(offsetof(CGScript, m_pCameraTarget)       == 0x2DC);
