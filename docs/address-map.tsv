@@ -35099,3 +35099,13 @@ sro_client	0x55db90	sub_55DB90	CIFPMLEx::~CIFPMLEx (scalar deleting)
 sro_client	0x55e170	sub_55E170	CIFQuickStateHalfWnd::~CIFQuickStateHalfWnd (scalar deleting)
 sro_client	0x55e3c0	sub_55E3C0	CIFQuickStateWnd::~CIFQuickStateWnd (scalar deleting)
 sro_client	0x7bcf10	sub_7BCF10	CIFSkillWithdrawal::~CIFSkillWithdrawal (scalar deleting)
+sro_client	0x7d33f0	sub_7D33F0	CIFItemMallTrunk::CIFItemMallTrunk
+sro_client	0x7d3430	sub_7D3430	CIFItemMallTrunk::~CIFItemMallTrunk
+sro_client	0x7d3490	sub_7D3490	CIFItemMallTrunk::CreateObject
+sro_client	0x7d33d0	sub_7D33D0	CIFItemMallTrunk::DestroyObject
+sro_client	0x7d3420	sub_7D3420	CIFItemMallTrunk::GetClassMetadataAddress
+sro_client	0x7d3480	sub_7D3480	CIFItemMallTrunk::GetClassMetadataValue
+sro_client	0x7d3520	sub_7D3520	CIFItemMallTrunk::OnCreate
+sro_client	0x7d3500	sub_7D3500	CIFItemMallTrunk::~CIFItemMallTrunk (scalar deleting)
+sro_client	0x7d3450	sub_7D3450	CIFItemMallTrunk::GetInventoryWindow
+sro_client	0x7d3600	sub_7D3600	CIFItemMallTrunkExpandBar::DestroyObject (the registered deleter; twin of 0x7D3B60)
