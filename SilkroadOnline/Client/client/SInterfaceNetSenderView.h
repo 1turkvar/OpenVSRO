@@ -38,6 +38,9 @@ struct SInterfaceNetSenderView
     // 0x824C30 (index SendOp7302StringAndClose): request 0x7302, ask *pName to be a friend
     // (CNIFFriendWnd).
     void SendFriendRequest(const LWString* pName);
+    // 0x824DD0 (index SendOp730DByteAndString): request 0x730D, byOp 1 blocks / 2 unblocks the chat of
+    // strName on the server (CNIFBlockWnd).
+    void SendChatBlockRequest(BYTE byOp, LWString strName);
     // 0x820A60 (index SendOp7304): request 0x7304, delete the friend dwFriendId (CNIFFriendWnd).
     void SendDeleteFriend(DWORD dwFriendId);
     // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target

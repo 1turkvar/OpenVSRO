@@ -1,4 +1,5 @@
 #include "CNIFBlockSlot.h"
+#include "CNIFBlockWnd.h"
 #include "CNIFStatic.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -14,12 +15,6 @@ SGWndRuntimeClass g_CNIFBlockSlotRuntimeClass("CNIFBlockSlot", CNIFBlockSlot::Cr
 // OnBindControls (0x588320), stored by the dynamic initializer 0xD66810; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFBlockSlotMessageMap_D8D6DC;
-
-// --- foreign (unported): CNIFBlockWnd, the row's parent ---
-// Make pSlot the selected row.
-extern void (__thiscall* CNIFBlockWnd_SetSelectedSlot)(CGWnd* pBlockWnd, CNIFBlockSlot* pSlot);       // 0x587080
-// Take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFBlockWnd_RegisterSlot)(CGWnd* pBlockWnd, CNIFBlockSlot* pSlot);          // 0x588210
 
 namespace
 {
@@ -86,7 +81,7 @@ void* CNIFBlockSlot::GetSharedDispatchMetadata()
 char CNIFBlockSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && !m_strName.empty() )
-        CNIFBlockWnd_SetSelectedSlot(GetParent(), this);
+        static_cast<CNIFBlockWnd*>(GetParent())->SetSelectedSlot(this);
     return 1;
 }
 
@@ -96,7 +91,7 @@ int CNIFBlockSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*
     m_pIcon = static_cast<CNIFStatic*>(FindChildById(CONTROL_ICON));
     m_pName = static_cast<CNIFStatic*>(FindChildById(CONTROL_NAME));
     m_pIcon->SetPrimaryTextureName(LString(kIconTexture), 0, 0);
-    CNIFBlockWnd_RegisterSlot(GetParent(), this);
+    static_cast<CNIFBlockWnd*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
