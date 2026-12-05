@@ -35034,3 +35034,27 @@ sro_client	0x7c7530	sub_7C7530	CIFItemMallAvata::~CIFItemMallAvata (scalar delet
 sro_client	0x7c7b70	sub_7C7B70	CIFItemMallConsumption::~CIFItemMallConsumption (scalar deleting)
 sro_client	0x7cb3c0	sub_7CB3C0	CIFItemMallPet::~CIFItemMallPet (scalar deleting)
 sro_client	0x7cb8b0	sub_7CB8B0	CIFItemMallPremium::~CIFItemMallPremium (scalar deleting)
+sro_client	0x707970	sub_707970	CIFStatRemovalBox::CIFStatRemovalBox
+sro_client	0x7079a0	sub_7079A0	CIFStatRemovalBox::~CIFStatRemovalBox
+sro_client	0x7079e0	sub_7079E0	CIFStatRemovalBox::CreateObject
+sro_client	0x707950	sub_707950	CIFStatRemovalBox::DestroyObject
+sro_client	0x707990	sub_707990	CIFStatRemovalBox::GetClassMetadataAddress
+sro_client	0x7079d0	sub_7079D0	CIFStatRemovalBox::GetClassMetadataValue
+sro_client	0x65cee0	sub_65CEE0	CIFEInputChatBox::CIFEInputChatBox
+sro_client	0x65cf10	sub_65CF10	CIFEInputChatBox::~CIFEInputChatBox
+sro_client	0x65cf80	sub_65CF80	CIFEInputChatBox::CreateObject
+sro_client	0x65cec0	sub_65CEC0	CIFEInputChatBox::DestroyObject
+sro_client	0x65cf00	sub_65CF00	CIFEInputChatBox::GetClassMetadataAddress
+sro_client	0x65cf70	sub_65CF70	CIFEInputChatBox::GetClassMetadataValue
+sro_client	0x65cf30	sub_65CF30	CIFEInputChatBox::OnCreate
+sro_client	0x707aa0	sub_707AA0	CIFCommunity::CIFCommunity
+sro_client	0x707ad0	sub_707AD0	CIFCommunity::~CIFCommunity
+sro_client	0x707b20	sub_707B20	CIFCommunity::CreateObject
+sro_client	0x707a70	sub_707A70	CIFCommunity::DestroyObject
+sro_client	0x707ac0	sub_707AC0	CIFCommunity::GetClassMetadataAddress
+sro_client	0x707b10	sub_707B10	CIFCommunity::GetClassMetadataValue
+sro_client	0x707a90	sub_707A90	CIFCommunity::GetSharedDispatchMetadata
+sro_client	0x707af0	sub_707AF0	CIFCommunity::OnCreate
+sro_client	0x707a50	sub_707A50	CIFStatRemovalBox::~CIFStatRemovalBox (scalar deleting)
+sro_client	0x65cff0	sub_65CFF0	CIFEInputChatBox::~CIFEInputChatBox (scalar deleting)
+sro_client	0x707b90	sub_707B90	CIFCommunity::~CIFCommunity (scalar deleting)

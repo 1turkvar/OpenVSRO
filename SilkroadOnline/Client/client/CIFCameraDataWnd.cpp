@@ -1,4 +1,5 @@
 #include "CIFCameraDataWnd.h"
+#include "CIFEInputChatBox.h"                 // g_CIFEInputChatBoxRuntimeClass
 #include "CIObject.h"
 #include "CCameraScenario.h"
 #include "CCamerWorkingObject.h"
@@ -25,7 +26,6 @@ SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass("CIFCameraDataWnd",
 extern BYTE g_CIFCameraDataWndMessageMap_D87404;
 
 // --- unported classes and callees ---
-extern SGWndRuntimeClass g_CIFEInputChatBoxRuntimeClass;      // 0x00EE99E8 CIFEInputChatBox (unported)
 
 namespace
 {

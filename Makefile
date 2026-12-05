@@ -1765,6 +1765,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatRemovalBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client$C.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableAreaWithDeco.obj \
@@ -1816,6 +1817,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBuffViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInventory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCommunity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
@@ -1969,6 +1971,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEInputChatBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipSkillSlotWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipment.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainPopup.obj \
