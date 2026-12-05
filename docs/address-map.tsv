@@ -35150,3 +35150,19 @@ sro_client	0x731c60	sub_731C60	CIFQuestInfoSlot::GetClassMetadataValue
 sro_client	0x731dd0	sub_731DD0	CIFQuestInfoSlot::OnCreate
 sro_client	0x731d00	sub_731D00	CIFQuestInfoSlot::SetQuestText
 sro_client	0x7305f0	sub_7305F0	CIFQuestInfo::~CIFQuestInfo (CTextBoard thunk)
+sro_client	0x4f7800	sub_4F7800	CIFTimeDrivenWnd::CIFTimeDrivenWnd
+sro_client	0x4f7870	sub_4F7870	CIFTimeDrivenWnd::~CIFTimeDrivenWnd
+sro_client	0x4f7980	sub_4F7980	CIFTimeDrivenWnd::CreateObject
+sro_client	0x4f6e80	sub_4F6E80	CIFTimeDrivenWnd::DestroyObject
+sro_client	0x4f7840	sub_4F7840	CIFTimeDrivenWnd::GetClassMetadataAddress
+sro_client	0x4f7860	sub_4F7860	CIFTimeDrivenWnd::GetClassMetadataValue
+sro_client	0x4f6eb0	sub_4F6EB0	CIFTimeDrivenWnd::GetSharedDispatchMetadata
+sro_client	0x4f6ec0	sub_4F6EC0	CIFTimeDrivenWnd::CloseWindow
+sro_client	0x4f6ee0	sub_4F6EE0	CIFTimeDrivenWnd::OnTimeExpired
+sro_client	0x4f7ce0	sub_4F7CE0	CIFTimeDrivenWnd::OnCreate
+sro_client	0x4f6f00	sub_4F6F00	CIFTimeDrivenWnd::EnsureCountdownTimer
+sro_client	0x4f7690	sub_4F7690	CIFTimeDrivenWnd::OnTimer
+sro_client	0x4f74f0	sub_4F74F0	CIFTimeDrivenWnd::UpdateTimeText
+sro_client	0x4f7d80	sub_4F7D80	CIFTimeDrivenWnd::UpdateLayout
+sro_client	0x4f8010	sub_4F8010	CIFTimeDrivenWnd::SetCountdown
+sro_client	0x4f6ef0	sub_4F6EF0	CIFTimeDrivenWnd::OnTimeExpired (message-map jump to slot 43)

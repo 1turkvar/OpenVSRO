@@ -30,6 +30,7 @@
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
 #include "CIFPrevJobInfo.h"                      // the previous job levels (66)
 #include "CIFQuestInfo.h"                        // the quest report window
+#include "CIFTimeDrivenWnd.h"                    // the timed message box
 #include "CIFGuildNotifyWrite.h"                 // the notice editor (47)
 #include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
@@ -6000,8 +6001,6 @@ extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, W
 // 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
 extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
-// 0x00EE75A0: the open timed message box (CIFTimeDrivenWnd), NULL for none.
-extern CGWnd* g_pCIFTimeDrivenWnd;                                                                    // 0x00EE75A0
 
 namespace
 {
@@ -6533,7 +6532,7 @@ void CGInterface::OnTargetChanged(DWORD dwTargetId)
     static_cast<CIFTargetWindow*>(m_windows.FindValueByKey(WND_TARGET, true))->SetTarget(dwTargetId);
     static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true))->m_dwTargetGid = dwTargetId;   // inline 0x6D9610
     // The dead local player selected: the revive box (unless a timed box or one of its kind is open).
-    if ( dwTargetId == g_dwLocalPlayerGID && !g_pCIFTimeDrivenWnd && !(g_pLocalPlayer->m_wActiveStates & 1)
+    if ( dwTargetId == g_dwLocalPlayerGID && !CIFTimeDrivenWnd::s_pInstance && !(g_pLocalPlayer->m_wActiveStates & 1)
          && !m_msgBoxManager.HasMessageBox(MSGBOX_REVIVE) )
     {
         m_msgBoxManager.CreateMessageBox(g_pCGInterface, MSGBOX_REVIVE, g_pCGInterface->m_by648, g_dwLocalPlayerGID,
@@ -7107,8 +7106,8 @@ void CGInterface::InitializeGameWindows()
     }
     m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true)->SetVisible(TRUE);
     static_cast<CNIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
-    if ( g_pCIFTimeDrivenWnd )
-        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
+    if ( CIFTimeDrivenWnd::s_pInstance )
+        static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();   // slot 43
     m_windows.FindValueByKey(WND_DELAY_GAUGE, true)->RequestHeadReorder();
 }
 
@@ -7164,8 +7163,8 @@ void CGInterface::CloseInterfaceWindows()
         ToggleGrantMagicAttributeWnd(0);
     SetVisible(0);
     CIFCOSManager_ClearCOSInterfaces(GetCosManagerWnd());
-    if ( g_pCIFTimeDrivenWnd )
-        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();
+    if ( CIFTimeDrivenWnd::s_pInstance )
+        static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();
     g_DropItemManager.ClearAll();
     g_NInterfaceResource.ReconcileWindows();
     ClearOwnedData();
