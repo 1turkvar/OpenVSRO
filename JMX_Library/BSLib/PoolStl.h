@@ -1,5 +1,6 @@
 #pragma once
 
+#include <deque>
 #include <functional>
 #include <hash_map>
 #include <hash_set>
@@ -36,6 +37,12 @@ template <class T>
 struct LList
 {
     typedef std::list<T, POOLSTL_ALLOCATOR<T> > Type;
+};
+
+template <class T>
+struct LDeque
+{
+    typedef std::deque<T, POOLSTL_ALLOCATOR<T> > Type;
 };
 
 template <class K, class V, class Pr = std::less<K> >

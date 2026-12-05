@@ -27651,3 +27651,45 @@ sro_client	0x798cf0	sub_798CF0	CGInterface::GetQuickPartyWnd
 sro_client	0x799360	sub_799360	CGInterface::GetCosManagerWnd
 sro_client	0x777be0	sub_777BE0	CGInterface::GetCameraMode
 sro_client	0x778c00	sub_778C00	CGInterface::GetPrimaryKeyBindings
+sro_client	0x60a530	sub_60A530	CNIFUnderMenuBar::DestroyObject
+sro_client	0x60a590	sub_60A590	CNIFUnderMenuBar::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x60a5a0	sub_60A5A0	CNIFUnderMenuBar::CNIFUnderMenuBar
+sro_client	0x60a5e0	sub_60A5E0	CNIFUnderMenuBar::GetClassMetadataAddress (vslot 0)
+sro_client	0x60a5f0	sub_60A5F0	CNIFUnderMenuBar::~CNIFUnderMenuBar
+sro_client	0x60a610	sub_60A610	CNIFUnderMenuBar::SetMenuVisible
+sro_client	0x60a620	sub_60A620	CNIFUnderMenuBar::InitializeButtonTooltips
+sro_client	0x60a700	sub_60A700	CNIFUnderMenuBar::ToggleMenuVisible
+sro_client	0x60a730	sub_60A730	CNIFUnderMenuBar::SetShortcutPage
+sro_client	0x60a7e0	sub_60A7E0	CNIFUnderMenuBar::NextShortcutPage
+sro_client	0x60a800	sub_60A800	CNIFUnderMenuBar::PrevShortcutPage
+sro_client	0x60a820	sub_60A820	CNIFUnderMenuBar::ShowShortcutActivation
+sro_client	0x60a900	sub_60A900	CNIFUnderMenuBar::SetShortcutState
+sro_client	0x60a940	sub_60A940	CNIFUnderMenuBar::RefreshShortcutsForSkill
+sro_client	0x60a9d0	sub_60A9D0	CNIFUnderMenuBar::RefreshMatchingSkillShortcuts
+sro_client	0x60aa20	sub_60AA20	CNIFUnderMenuBar::RefreshSkillShortcuts
+sro_client	0x60aa60	sub_60AA60	CNIFUnderMenuBar::OnDestroy (vslot 11)
+sro_client	0x60aa90	sub_60AA90	CNIFUnderMenuBar::SetQuickSlotData
+sro_client	0x60aec0	sub_60AEC0	CNIFUnderMenuBar::GetClassMetadataValue (vslot 1)
+sro_client	0x60aed0	sub_60AED0	CNIFUnderMenuBar::CreateObject
+sro_client	0x60afc0	sub_60AFC0	CNIFUnderMenuBar::~CNIFUnderMenuBar (scalar deleting, vslot 2)
+sro_client	0x60afe0	sub_60AFE0	CNIFUnderMenuBar::ResizeMenuToFitText
+sro_client	0x60b1d0	sub_60B1D0	CNIFUnderMenuBar::CanUseItemShortcut
+sro_client	0x60b260	sub_60B260	CNIFUnderMenuBar::ApplyPendingQuickSlots
+sro_client	0x60b440	sub_60B440	CNIFUnderMenuBar::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x60b850	sub_60B850	CNIFUnderMenuBar::UseShortcutSlot
+sro_client	0x60bb80	sub_60BB80	CNIFUnderMenuBar::ActivateShortcut
+sro_client	0x60bea0	sub_60BEA0	CNIFUnderMenuBar::SendQuickSlotSave
+sro_client	0x60c1b0	sub_60C1B0	CNIFUnderMenuBar::OnDragEnd (vslot 26)
+sro_client	0x60c230	sub_60C230	CNIFUnderMenuBar::UpdateSkillShortcuts
+sro_client	0x60c430	sub_60C430	CNIFUnderMenuBar::RefreshItemShortcuts
+sro_client	0x60c600	sub_60C600	CNIFUnderMenuBar::UpdateActionShortcutIcons
+sro_client	0x60cab0	sub_60CAB0	CNIFUnderMenuBar::RefreshShortcutTooltips
+sro_client	0x60cc00	sub_60CC00	CNIFUnderMenuBar::UpdateModeTooltip
+sro_client	0x60cd10	sub_60CD10	CNIFUnderMenuBar::OnMenuButtonClick
+sro_client	0x60d020	sub_60D020	GetVirtualKeyText (CNIFUnderMenuBar.cpp)
+sro_client	0x60d5f0	sub_60D5F0	CNIFUnderMenuBar::UpdateHotkeyLabels
+sro_client	0x60df30	sub_60DF30	CNIFUnderMenuBar::OnBindControls
+sro_client	0x60e540	sub_60E540	CNIFUnderMenuBar::RemapShortcutReferences
+sro_client	0x60e950	sub_60E950	CNIFUnderMenuBar::DefaultReject (vslot 28)
+sro_client	0x799840	sub_799840	CGInterface::GetExtQuickSlotWnd
+sro_client	0x7995e0	sub_7995E0	CGInterface::GetNewItemMallWnd

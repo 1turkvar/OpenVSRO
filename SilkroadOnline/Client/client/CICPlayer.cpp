@@ -30,6 +30,8 @@
 #include "SInteriorManagerView.h"
 #include "SGameProcessView.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
+#include "CNIFUnderMenuBar.h"
+#include "SPendingQuickSlot.h"                  // g_pPendingQuickSlots
 #include "DistanceIndexes.h"
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
@@ -55,8 +57,8 @@ extern ULONGLONG g_qwGold;                       // 0x00EF1AE8
 // The name of the bone the absorption particles fly to (an LString global of the client).
 extern LString g_strAbsorptionBone;              // 0x00EC4E0C
 // Module statics of ICPlayer.cpp that OnDestroy / the constructor reset (no other reader in the dumps).
-extern void* g_pPlayerScratch;                   // 0x00EF1B68  malloc'd; freed by OnDestroy
-extern DWORD g_dwPlayerScratchSize;              // 0x00EF1B6C
+// (The pending quick-bar list g_pPendingQuickSlots 0x00EF1B68 / g_nPendingQuickSlotCount 0x00EF1B6C is in
+// SPendingQuickSlot.h.)
 extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
 extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
@@ -71,7 +73,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
-class CNIFUnderMenuBar;
 class CAutoPotion;
 // CIFMainPopup panels (each asserts its panel exists; IFMainPopup.cpp 282 / 294 / 300).
 extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
@@ -80,7 +81,6 @@ extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPop
 extern void (__thiscall* CIFInventory_InitializeInventory)(CIFInventory* pInv, BYTE bySize, ULONGLONG qwGold); // 0x6B6620
 extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-extern void (__thiscall* CNIFUnderMenuBar_UpdateActionShortcutIcons)(CNIFUnderMenuBar* pBar, int nEvent); // 0x60C600
 // The cape buttons of the free-PVP window (free; receiver = SFrPvpWndView::pCapeButtons).
 extern void (__thiscall* SetGameMenuBtnState0)(void* pButtons, BYTE bOn);                       // 0x5A5330
 extern void (__thiscall* SetGameMenuBtnState1)(void* pButtons, BYTE bOn);                       // 0x5A5350
@@ -291,12 +291,12 @@ void CICPlayer::OnDestroy()
         delete m_pCosDataMgr;   // scalar deleting destructor (slot 0, flags 1)
         m_pCosDataMgr = NULL;
     }
-    if (g_pPlayerScratch)
+    if (g_pPendingQuickSlots)
     {
-        free(g_pPlayerScratch);
-        g_pPlayerScratch = NULL;
+        free(g_pPendingQuickSlots);
+        g_pPendingQuickSlots = NULL;
     }
-    g_dwPlayerScratchSize   = 0;
+    g_nPendingQuickSlotCount = 0;
     g_wPlayerUnknownEF1B74  = 0;
     g_wPlayerUnknownEF1B72  = 0;
     g_wPlayerUnknownEF1B70  = 0;
@@ -1293,7 +1293,7 @@ void CICPlayer::SetFreePvpIcons(int nIcon)
 {
     CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), nIcon);
     if (g_pCGInterface->GetUnderMenuBar())
-        CNIFUnderMenuBar_UpdateActionShortcutIcons(g_pCGInterface->GetUnderMenuBar(), nIcon);
+        g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
 }
 
 void CICPlayer::SetCapeMenuButton(BYTE byCape)
@@ -1321,7 +1321,7 @@ void CICPlayer::ToggleFreePvpMode()
         m_bFreePvpMode = 0;
         CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), kIconFreePvpOff);
         // BUG(CL-1025): unlike every other caller, no null check of the under-menu bar.
-        CNIFUnderMenuBar_UpdateActionShortcutIcons(g_pCGInterface->GetUnderMenuBar(), kIconFreePvpOff);
+        g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)kIconFreePvpOff);
         g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);
         return;
     }

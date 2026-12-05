@@ -2018,6 +2018,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \

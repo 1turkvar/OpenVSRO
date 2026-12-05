@@ -31,7 +31,7 @@ class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
 class CIFMainPopup;            // unported
-class CNIFUnderMenuBar;        // unported
+class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
@@ -85,6 +85,8 @@ public:
     CIFWnd*           GetWnd301();                          // 0x799750
     CIFWnd*           GetWnd304();                          // 0x7997D0
     CIFWnd*           GetCosManagerWnd();                   // 0x799360 (id 39, CIFCOSManager)
+    CIFWnd*           GetNewItemMallWnd();                  // 0x7995E0 (id 167)
+    CIFWnd*           GetExtQuickSlotWnd();                 // 0x799840 (id 133, CIFExtQuickSlot)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
     CIFWnd*           FindWindow98();                       // 0x798D10

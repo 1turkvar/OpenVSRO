@@ -7,6 +7,7 @@
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
+#include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
@@ -591,6 +592,18 @@ CIFWnd* CGInterface::GetCosManagerWnd()
     return m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
 }
 
+// 0x7995E0
+CIFWnd* CGInterface::GetNewItemMallWnd()
+{
+    return m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true);
+}
+
+// 0x799840
+CIFWnd* CGInterface::GetExtQuickSlotWnd()
+{
+    return m_windows.FindValueByKey(WND_EXT_QUICK_SLOT, true);
+}
+
 // 0x799900
 CGWnd* CGInterface::GetAlarmGuideManager()
 {
@@ -862,8 +875,8 @@ CIFMainPopup* CGInterface::GetMainPopup()
 // 0x7994E0
 CNIFUnderMenuBar* CGInterface::GetUnderMenuBar()
 {
-    // A CNIFUnderMenuBar (unported) registered as NIF interface 175.
-    return reinterpret_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+    // The CNIFUnderMenuBar registered as NIF interface 175.
+    return static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
 }
 
 // 0x799A10
