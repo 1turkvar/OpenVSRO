@@ -10,15 +10,16 @@
 // DefualtBlend<float>> (the character window's model preview)): a value that moves from a start to a
 // target over a duration; Update advances the elapsed time and blends the current value.
 //
-// Layout (T = unsigned char: target +4, start +5, current +6, duration +8, elapsed +0xC, rate +0x10;
-// T = float: +4 / +8 / +0xC, duration +0x10, elapsed +0x14, rate +0x18). The constructor is inlined
-// into the owners (duration and elapsed 0, rate 1; the values are left as they are); the destructor
+// Layout (T = unsigned char: target +4, start +5, current +6, duration +8, elapsed +0xC, default
+// duration +0x10; T = float: +4 / +8 / +0xC, duration +0x10, elapsed +0x14, default duration +0x18).
+// The constructor is inlined into the owners (duration and elapsed 0, default duration 1; the values
+// are left as they are); the destructor
 // body only sets the vftable (0x854AD0 / 0x7EDE10, scalar deleting 0x7EDE50).
 template <class T, class TCopy = DefualtCopy<T>, class TBlend = DefualtBlend<T> >
 class BlendVariable
 {
 public:
-    BlendVariable() : m_fDuration(0.0f), m_fElapsed(0.0f), m_fRate(1.0f) {}
+    BlendVariable() : m_fDuration(0.0f), m_fElapsed(0.0f), m_fDefaultDuration(1.0f) {}
     virtual ~BlendVariable() {}
 
     // 0x855350 (unsigned char): blend from the current value to target over fDuration seconds; a
@@ -62,6 +63,11 @@ public:
         }
         return fSeconds;
     }
+    // Inline in the callers (CIFCharacterWnd::SetAppearance): SetTarget over the default duration.
+    void SetTargetDefault(const T& target)
+    {
+        SetTarget(target, m_fDefaultDuration);
+    }
     // Inline in the callers: start and current jump to value; the remaining time of a running blend
     // becomes the new duration.
     void Restart(T value)
@@ -80,12 +86,14 @@ public:
     T       m_current;      // the blended value
     float   m_fDuration;    // seconds
     float   m_fElapsed;     // seconds
-    float   m_fRate;        // 1 (constructor); not read by any body
+    float   m_fDefaultDuration; // the duration of SetTargetDefault (1 by the constructor)
+    DWORD   m_adwReserved[4];   // never touched (every owner leaves these 16 bytes before its next member)
 };
 
-C_ASSERT(sizeof(BlendVariable<unsigned char>) == 0x14);
+C_ASSERT(sizeof(BlendVariable<unsigned char>) == 0x24);
+C_ASSERT(sizeof(BlendVariable<float>)         == 0x2C);
 C_ASSERT(FIELD_OFFSET(BlendVariable<unsigned char>, m_target)    == 0x04);
 C_ASSERT(FIELD_OFFSET(BlendVariable<unsigned char>, m_current)   == 0x06);
 C_ASSERT(FIELD_OFFSET(BlendVariable<unsigned char>, m_fDuration) == 0x08);
-C_ASSERT(FIELD_OFFSET(BlendVariable<unsigned char>, m_fRate)     == 0x10);
+C_ASSERT(FIELD_OFFSET(BlendVariable<unsigned char>, m_fDefaultDuration) == 0x10);
 C_ASSERT(FIELD_OFFSET(BlendVariable<float>, m_fDuration)         == 0x10);

@@ -1547,6 +1547,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDropItemManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjCharacter.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCustomInfoManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \
@@ -1812,6 +1813,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \

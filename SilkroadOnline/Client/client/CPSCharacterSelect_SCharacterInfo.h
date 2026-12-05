@@ -30,9 +30,7 @@ struct CPSCharacterSelect::SCharacterInfo : public CCObjCharacter
     BYTE                        m_bVisible;          // +0x290 set when the list is read
     BYTE                        abReserved291[3];
     BlendVariable<BYTE>         m_modelAlpha;        // +0x294 the model's opacity
-    DWORD                       m_adwReserved2A8[4]; // +0x2A8 not touched
     BlendVariable<BYTE>         m_labelAlpha;        // +0x2B8 the name label's opacity
-    DWORD                       m_adwReserved2CC[4]; // +0x2CC not touched
     CGFontTexture               m_nameLabel;         // +0x2DC
     float                       m_fHpRatio;          // +0x344 HP / (10 * STR)
     float                       m_fMpRatio;          // +0x348 MP / (10 * INT)

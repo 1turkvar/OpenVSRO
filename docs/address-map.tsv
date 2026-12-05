@@ -31302,3 +31302,23 @@ sro_client	0x854c20	sub_854C20	DefualtBlend<unsigned char>::Blend
 sro_client	0x7ede10	sub_7EDE10	BlendVariable<float>::~BlendVariable
 sro_client	0x7ede50	sub_7EDE50	BlendVariable<float>::`scalar deleting destructor'
 sro_client	0x7edf30	sub_7EDF30	BlendVariable<float>::Update
+sro_client	0x80c090	sub_80C090	CIFCharacterWnd::CIFCharacterWnd
+sro_client	0x80c350	sub_80C350	CIFCharacterWnd::CreateObject
+sro_client	0x80bda0	sub_80BDA0	CIFCharacterWnd::DestroyObject
+sro_client	0x80bde0	sub_80BDE0	CIFCharacterWnd::~CIFCharacterWnd
+sro_client	0x80bfc0	sub_80BFC0	CIFCharacterWnd::`scalar deleting destructor'
+sro_client	0x80be70	sub_80BE70	CIFCharacterWnd::GetClassMetadataAddress
+sro_client	0x80bea0	sub_80BEA0	CIFCharacterWnd::GetClassMetadataValue
+sro_client	0x80bdc0	sub_80BDC0	CIFCharacterWnd::SetModelRotation
+sro_client	0x80bf80	sub_80BF80	CIFCharacterWnd::SetModelTransform
+sro_client	0x80bfe0	sub_80BFE0	CIFCharacterWnd::UpdateChildrenAndOrder
+sro_client	0x80c250	sub_80C250	CIFCharacterWnd::SetAppearance
+sro_client	0x80c3c0	sub_80C3C0	CIFCharacterWnd::DispatchEnabledPhases
+sro_client	0x80bd00	sub_80BD00	CCustomInfoManager::CCustomInfoManager
+sro_client	0x80b8f0	sub_80B8F0	CCustomInfoManager::~CCustomInfoManager
+sro_client	0x80b960	sub_80B960	CCustomInfoManager::`scalar deleting destructor'
+sro_client	0x80b980	sub_80B980	CCustomInfoManager::BuildItemLists
+sro_client	0x80b860	sub_80B860	CCustomInfoManager::ReleasePreviewResources
+sro_client	0x80b440	sub_80B440	CCustomInfoManager::SelectItem
+sro_client	0x80b6a0	sub_80B6A0	CCustomInfoManager::GetItemType
+sro_client	0x80ad90	sub_80AD90	CCustomInfoManager::SetAppearance
