@@ -1965,7 +1965,6 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
