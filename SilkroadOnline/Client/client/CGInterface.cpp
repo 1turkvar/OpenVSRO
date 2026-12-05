@@ -3129,3 +3129,35 @@ void CGInterface::HandleEscape()
     m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->SetVisible(1);
     OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
 }
+
+// 0x79E620
+void CGInterface::SaveWindowPositions()
+{
+    char szPath[512];
+    sprintf_s(szPath, sizeof(szPath), "%s\\Setting\\wndpos.dat", g_pMainFrame->m_szProgramDir);
+    FILE* pFile = NULL;
+    fopen_s(&pFile, szPath, "wb+");
+    if (!pFile)
+        return;
+
+    DWORD dwVersion = WNDPOS_FILE_VERSION;
+    fwrite(&dwVersion, sizeof(dwVersion), 1, pFile);
+    DWORD dwCount = _countof(s_anSavedWndIds);   // the dword LoadWindowPositions skips
+    fwrite(&dwCount, sizeof(dwCount), 1, pFile);
+    int nWidth = GetCurrentDisplayConfig()->nScreenWidth;
+    int nHeight = GetCurrentDisplayConfig()->nScreenHeight;
+    fwrite(&nWidth, sizeof(nWidth), 1, pFile);
+    fwrite(&nHeight, sizeof(nHeight), 1, pFile);
+
+    for (int i = 0; i < _countof(s_anSavedWndIds); ++i)
+    {
+        POINT pt = { 0, 0 };
+        if (CIFWnd* pWnd = m_windows.FindValueByKey(s_anSavedWndIds[i], true))
+            pWnd->GetPosition(&pt);
+        else
+            GetSavedWndPosition(s_anSavedWndIds[i], &pt, TRUE);
+        fwrite(&pt.x, sizeof(pt.x), 1, pFile);
+        fwrite(&pt.y, sizeof(pt.y), 1, pFile);
+    }
+    fclose(pFile);
+}

@@ -250,6 +250,9 @@ public:
     // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
     // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
     void  LoadWindowPositions();
+    // 0x79E620: write Setting\wndpos.dat: version 3, the window count, the resolution, then the position
+    // of each movable window (a closed one: its saved position).
+    void  SaveWindowPositions();
 
     // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
     // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
@@ -366,7 +369,6 @@ public:
     static LVector<CGWnd*>::Type s_vecHiddenWindows;
 
     // --- not ported yet (bodies in later units; see the queue release notes) ---
-    void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
     void  UpdateFollowCamera();                                             // 0x78DC50
