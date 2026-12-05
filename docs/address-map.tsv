@@ -25688,3 +25688,17 @@ sro_client	0x5cc020	sub_5CC020	CNIFMultiLetterSlot::OnBindControls
 sro_client	0x5cb680	sub_5CB680	CNIFMultiLetterSlot::OnCheckToggled
 sro_client	0x5c9890	sub_5C9890	CNIFMultiLetterSlot::SetAllianceGuild
 sro_client	0x5ca320	sub_5CA320	CNIFMultiLetterSlot::SetGuildMember
+sro_client	0x6075c0	sub_6075C0	CNIFSummonPartyUserSlot::CNIFSummonPartyUserSlot
+sro_client	0x607600	sub_607600	CNIFSummonPartyUserSlot::~CNIFSummonPartyUserSlot
+sro_client	0x607c00	sub_607C00	CNIFSummonPartyUserSlot::`scalar deleting destructor'
+sro_client	0x607b70	sub_607B70	CNIFSummonPartyUserSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x607b90	sub_607B90	CNIFSummonPartyUserSlot::CreateObject
+sro_client	0x607560	sub_607560	CNIFSummonPartyUserSlot::DestroyObject
+sro_client	0x6075f0	sub_6075F0	CNIFSummonPartyUserSlot::GetClassMetadataAddress
+sro_client	0x607b80	sub_607B80	CNIFSummonPartyUserSlot::GetClassMetadataValue
+sro_client	0x6075b0	sub_6075B0	CNIFSummonPartyUserSlot::GetSharedDispatchMetadata
+sro_client	0x607c50	sub_607C50	CNIFSummonPartyUserSlot::OnTimer
+sro_client	0x609a80	sub_609A80	CNIFSummonPartyUserSlot::DispatchInputTree
+sro_client	0x60a100	sub_60A100	CNIFSummonPartyUserSlot::OnBindControls
+sro_client	0x607c20	sub_607C20	CNIFSummonPartyUserSlot::StartSummonCooldown
+sro_client	0x608780	sub_608780	CNIFSummonPartyUserSlot::SetEntry
