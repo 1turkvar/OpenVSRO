@@ -55,7 +55,7 @@ public:
     // slot 2 (0xBE6010): the general info block.
     virtual const void*  GetGeneralInfo();
     // slot 3 (0xBE6020): no attachment block (CResAttachable overrides).
-    virtual const void*  GetAttachmentInfo();
+    virtual const SAttachmentInfo* GetAttachmentInfo();
     // slot 4 (0xBD3BF0): prepare every animation for playback.
     virtual void         ResetAnimations();
     // slot 5 (0xBD8C20): copy the packed type, the name and both trailing fields; returns 1.

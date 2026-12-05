@@ -14,7 +14,7 @@ CResAttachable::~CResAttachable()
 }
 
 // slot 3 (0xBE60E0)
-const void* CResAttachable::GetAttachmentInfo()
+const SAttachmentInfo* CResAttachable::GetAttachmentInfo()
 {
     return &m_attachInfo;
 }

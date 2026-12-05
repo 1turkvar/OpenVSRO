@@ -191,10 +191,10 @@ int CCObjAnimation::AttachResource(void* pResource)
     return 0;
 }
 
-void CCObjAnimation::DetachResource(void* pRequest)
+void CCObjAnimation::DetachResource(DWORD dwKey)
 {
     if (m_pAnim)
-        m_pAnim->ReturnZeroForRequestC(pRequest);                      // slot 61 (quirk 1 on the null path)
+        m_pAnim->RemoveResourceByKey(dwKey);                           // slot 61 (quirk 1 on the null path)
 }
 
 void CCObjAnimation::SetModelPosition(const D3DXVECTOR3* pPosition)

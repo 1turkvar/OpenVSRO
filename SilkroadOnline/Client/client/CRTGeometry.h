@@ -31,6 +31,7 @@ struct SCRTGeometryBranchElem;
 struct SCRTGeometryMaterialResourceElem;
 struct SCRTGeometryResourceElem;
 struct SCRTGeometryEffectElem;
+class CResObject;
 
 // --------------------------------------------------------------------------------------------------
 // Owned container element value types (stored by value, so they need a complete definition).
@@ -280,6 +281,11 @@ public:
     int  CountGeometryTriangles() const;                     // 0xC39050
     int  CountGeometryVertices() const;                      // 0xC390C0
     void ApplyMeshState(int enabled);                        // 0xC392A0
+    // 0xC35050 (index owner CRTGeometry): enable / disable mesh nIndex (out of range: nothing).
+    void SetMeshState(int nIndex, int enabled);
+    // The resource object m_resource views (SCRTGeometryResourceElem is the CResObject layout; the
+    // view retires when CRTGeometry / CObjRendererVS switch to CResObject).
+    CResObject* GetResourceObject() const    { return reinterpret_cast<CResObject*>(m_resource); }
     CRTMesh* FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) const; // 0xC39300
     // 0xC337C0 (index owner CRTMesh, but the body reads CRTGeometry's +0x04 / +0x28): the owner's level
     // of detail when the resource's classification is 0, 1 or 5, else 0 (the slot of apIndexBuffer).

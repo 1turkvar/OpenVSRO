@@ -25113,3 +25113,18 @@ sro_client	0xbfa0f0	sub_BFA0F0	CPrimBranch::WriteToArchive
 sro_client	0xbfad90	sub_BFAD90	CPrimBranch::ReadFromArchive
 sro_client	0xc124c0	sub_C124C0	CPrimMesh::WriteToArchive
 sro_client	0xc12510	sub_C12510	CPrimMesh::ReadFromArchive
+sro_client	0xc1f080	sub_C1F080	CCompChar::CCompChar
+sro_client	0xc1f170	sub_C1F170	CCompChar::~CCompChar
+sro_client	0xc1f2e0	sub_C1F2E0	CCompChar::`scalar deleting destructor'
+sro_client	0xc1f1d0	sub_C1F1D0	CCompChar::DispatchResourceOperation
+sro_client	0xc1f560	sub_C1F560	CCompChar::FindResourceKeyByKind
+sro_client	0xc1f600	sub_C1F600	CCompChar::RemoveResourceByKind
+sro_client	0xc1fa00	sub_C1FA00	CCompChar::RemoveResourceByKey
+sro_client	0xc1fa80	sub_C1FA80	CCompChar::RefreshResourceAnimations
+sro_client	0xc1fa90	sub_C1FA90	CCompChar::AddResource
+sro_client	0xc1f790	sub_C1F790	CCompChar::HideOverlappingMeshes
+sro_client	0xc1f890	sub_C1F890	CCompChar::UpdateMeshVisibility
+sro_client	0xc35050	sub_C35050	CRTGeometry::SetMeshState
+sro_client	0xc1fbb0	sub_C1FBB0	ICompoundObj::FindResourceKeyByKind
+sro_client	0xc1fbc0	sub_C1FBC0	ICompoundObj::RemoveResourceByKind
+sro_client	0xc1fbd0	sub_C1FBD0	ICompoundObj::RemoveResourceByKey

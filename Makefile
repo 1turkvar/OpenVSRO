@@ -1675,6 +1675,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCompChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGEffSound.obj \

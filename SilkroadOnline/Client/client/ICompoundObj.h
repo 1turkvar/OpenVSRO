@@ -16,7 +16,7 @@
 // every one of them while giving CCompoundObj a slot to override. Argument/return types that are not a
 // primitive are modelled with the neutral ABI word (void*, int, float, DWORD, char) because the typed
 // record definitions live in CCompoundObj.h; CCompoundObj's overrides use the same neutral spelling and
-// cast to the typed records inside their bodies. Slots 59..61 are the concrete ReturnZeroForRequest
+// cast to the typed records inside their bodies. Slots 59..61 are the concrete return-0 resource
 // operations; slot 0 is the (virtual) destructor.
 class ICompoundObj
 {
@@ -143,12 +143,14 @@ public:
     // slot 58 (0xC1F160) store and return the behavior byte.
     virtual char SetBehaviorByte(char value) = 0;
 
-    // slot 59 (+0xEC) 0xC1FBB0: xor eax,eax; ret 4. Return 0, ignore the argument.
-    virtual int ReturnZeroForRequestA(void* request);
-    // slot 60 (+0xF0) 0xC1FBC0: identical body, distinct slot.
-    virtual int ReturnZeroForRequestB(void* request);
-    // slot 61 (+0xF4) 0xC1FBD0: identical body, distinct slot.
-    virtual int ReturnZeroForRequestC(void* request);
+    // slot 59 (+0xEC) 0xC1FBB0: the key of the resource with attachment kind nAttachKind (CCompChar);
+    // the base returns 0.
+    virtual int FindResourceKeyByKind(int nAttachKind);
+    // slot 60 (+0xF0) 0xC1FBC0: remove the resource with attachment kind nAttachKind (CCompChar); the
+    // base returns 0.
+    virtual int RemoveResourceByKind(int nAttachKind);
+    // slot 61 (+0xF4) 0xC1FBD0: remove the resource of key dwKey (CCompChar); the base returns 0.
+    virtual int RemoveResourceByKey(DWORD dwKey);
 
     // slot 62 (0xC2A1B0) sum CountGeometryVertices over the geometry (historical name differs).
     virtual int CountGeometryPrimitives() = 0;

@@ -10,19 +10,19 @@ ICompoundObj::~ICompoundObj()
 }
 
 // 0xC1FBB0 (slot 59): xor eax,eax; ret 4. Return 0, ignore the argument, touch no object state.
-int ICompoundObj::ReturnZeroForRequestA(void* /*request*/)
+int ICompoundObj::FindResourceKeyByKind(int /*nAttachKind*/)
 {
     return 0;
 }
 
 // 0xC1FBC0 (slot 60): identical body, distinct interface operation.
-int ICompoundObj::ReturnZeroForRequestB(void* /*request*/)
+int ICompoundObj::RemoveResourceByKind(int /*nAttachKind*/)
 {
     return 0;
 }
 
 // 0xC1FBD0 (slot 61): identical body, distinct interface operation.
-int ICompoundObj::ReturnZeroForRequestC(void* /*request*/)
+int ICompoundObj::RemoveResourceByKey(DWORD /*dwKey*/)
 {
     return 0;
 }

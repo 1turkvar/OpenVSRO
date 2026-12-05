@@ -140,7 +140,7 @@ const void* CResObject::GetGeneralInfo()
 }
 
 // slot 3 (0xBE6020)
-const void* CResObject::GetAttachmentInfo()
+const SAttachmentInfo* CResObject::GetAttachmentInfo()
 {
     return 0;
 }

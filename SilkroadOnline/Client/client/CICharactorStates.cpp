@@ -305,7 +305,7 @@ void CICharactor::State2_Enter(int /*nPrevStates*/)
     type = STypeID(m_pCharRecord->wTypeBits);
     if (type.IsPlayer() || type.IsTypeId_1_2_1_2() || type.IsTypeId_1_2_3_5())
     {
-        int nShieldKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(kPartShield));
+        int nShieldKey = pModel->FindResourceKeyByKind(kPartShield);
         if (nShieldKey != -1)
         {
             const SSkillAfterimage* pImage = HighestAfterimage(this);
@@ -314,7 +314,7 @@ void CICharactor::State2_Enter(int /*nPrevStates*/)
                                              reinterpret_cast<DWORD>(pImage->pTexture), pImage->dwColor,
                                              pImage->dwBlend, 0);
         }
-        int nWeaponKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(kPartWeapon));
+        int nWeaponKey = pModel->FindResourceKeyByKind(kPartWeapon);
         if (nWeaponKey != -1)
         {
             const SSkillAfterimage* pImage = HighestAfterimage(this);

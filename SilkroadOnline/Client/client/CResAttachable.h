@@ -15,7 +15,7 @@ public:
     virtual ~CResAttachable();
 
     // slot 3 (0xBE60E0): the attachment block.
-    virtual const void* GetAttachmentInfo();
+    virtual const SAttachmentInfo* GetAttachmentInfo();
     // slot 6 (0xBE4B80): CResObject::Clear.
     virtual void        Clear();
     // slot 7 (0xBE4B90): the resource sections, then the attachment block (three ids and the entries).
