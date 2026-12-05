@@ -1,4 +1,5 @@
 #include "CNIFOpenMarketRegistrationCancelMsgBox.h"
+#include "CNIFDragableArea.h"                   // g_CNIFDragableAreaRuntimeClass (0x0115E0B0)
 #include "CNIFOpenMarket.h"
 #include "CNIFOpenMarketRegistrationWnd.h"
 #include "CNIFStatic.h"
@@ -21,8 +22,6 @@ SGWndRuntimeClass g_CNIFOpenMarketRegistrationCancelMsgBoxRuntimeClass("CNIFOpen
 // CObjChild::DispatchMessageToHandlers.
 extern BYTE g_CNIFOpenMarketRegistrationCancelMsgBoxMessageMap_D94BC8;
 
-// 0x0115E0B0: the CNIFDragableArea runtime-class record (unported).
-extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;
 
 namespace
 {

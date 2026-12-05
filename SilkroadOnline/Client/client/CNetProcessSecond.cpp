@@ -39,6 +39,7 @@
 #include "Data/CCharacterData.h"           // SCharacterRecord (byCountry)
 #include "gfx/gfxmainframe/FrameTime.h"     // g_dwFrameTime
 #include "CNIFFreeBattlePvp.h"
+#include "CIFFortressWarApplyWnd.h"
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CNIFUnderMenuBar.h"
 #include "SFortressGuildInfo.h"         // the fortress owner guild (0x385F)
@@ -88,8 +89,6 @@ extern void (__thiscall* CGInterface_RequestStopMovement)(CGInterface* pInterfac
 // CIFRegionView (unported, window 83): the region title of wRegionId exists / is shown.
 extern char (__thiscall* CIFRegionView_HasRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);           // 0x6659F0
 extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);        // 0x665D00
-// 0x761FD0 (CIFFortressWarApplyWnd, index RefreshApplications; window 303).
-extern void (__thiscall* CIFFortressWarApplyWnd_RefreshApplications)(CIFWnd* pWnd);                   // 0x761FD0
 // 0x622A90 (CNIFWorldMap, index lib): the fortress owner markers of the world map again.
 extern void (__thiscall* CNIFWorldMap_RefreshFortressGuilds)(CGWnd* pWorldMap);                        // 0x622A90
 // 0x531D60 (CICATStruct, index lib): the structure flags wFlags (the open / broken animation).
@@ -2041,8 +2040,8 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
     {
         const BOOL bBegin = byKind == FORTRESS_REQUEST_PERIOD_BEGIN;
         if ( g_pCGInterface->m_by7B7 )   // inline 0x799340: the war application window is up
-            CIFFortressWarApplyWnd_RefreshApplications(
-                g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true));
+            static_cast<CIFFortressWarApplyWnd*>(
+                g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true))->RefreshApplications();
         g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_REQUEST_PERIOD, bBegin);
         if ( FortressDebugOn() )
             g_pCGInterface->ShowSystemMessageByType(0, bBegin ? kDebugRequestBegin : kDebugRequestEnd);

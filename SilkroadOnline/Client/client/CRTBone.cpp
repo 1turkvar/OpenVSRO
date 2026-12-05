@@ -1,5 +1,6 @@
 #include "client/CRTBone.h"
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
+#include "client/CGlobalObj.h"   // g_GlobalObj.m_pBlock192 (the shared scratch matrix)
 #include "client/CPrimNode.h"   // the source primitive's real type (its pose triple at +0x20)
 
 // --- shared transform helpers (free functions / foreign-owner methods; unresolved externs in the FAST
@@ -12,9 +13,6 @@ extern void (__thiscall* QuatSlerp)(float* pSelfQuat, const float* pOtherQuat, f
 // STransform7::Interpolate 0xBFC280: lerp the receiver's translation and slerp its quaternion toward
 // `pOther` by `t` (uses 0xBFC120 for the quaternion), in place.
 extern void (__thiscall* Transform7_Interpolate)(STransform7* pSelf, float t, const STransform7* pOther);
-
-// 0x111316C: a shared 64-byte scratch matrix (slot 0 of the stride-64 matrix array CFrustum.cpp documents).
-extern D3DXMATRIX g_sharedScratchMatrix;
 
 // D3DXMatrixMultiply (d3dx9) is the library routine the import thunk 0xAA37F1 forwards to: out = M1 * M2.
 
@@ -143,12 +141,15 @@ void CRTBone::ComputePoseAttached()
         BuildQuatPose(m_pPose[0], m_transformA);
 
     // BUG(CL-1005): m_pParent is dereferenced unconditionally here -- attach mode assumes a parent socket.
-    g_sharedScratchMatrix = m_pParent->m_pPose[2];                 // parent skin pose...
-    g_sharedScratchMatrix.m[3][0] = m_pParent->m_pPose[1].m[3][0]; // ...with the parent model translation
-    g_sharedScratchMatrix.m[3][1] = m_pParent->m_pPose[1].m[3][1];
-    g_sharedScratchMatrix.m[3][2] = m_pParent->m_pPose[1].m[3][2];
+    // The parent pose goes through the shared scratch block of the render context (0x111316C =
+    // g_GlobalObj.m_pBlock192, its first 64 bytes).
+    D3DXMATRIX& parentPose = *static_cast<D3DXMATRIX*>(g_GlobalObj.m_pBlock192);
+    parentPose = m_pParent->m_pPose[2];                 // parent skin pose...
+    parentPose.m[3][0] = m_pParent->m_pPose[1].m[3][0]; // ...with the parent model translation
+    parentPose.m[3][1] = m_pParent->m_pPose[1].m[3][1];
+    parentPose.m[3][2] = m_pParent->m_pPose[1].m[3][2];
 
-    D3DXMatrixMultiply(&m_pPose[1], &m_pPose[0], &g_sharedScratchMatrix);
+    D3DXMatrixMultiply(&m_pPose[1], &m_pPose[0], &parentPose);
     D3DXMatrixMultiply(&m_pPose[2], &pPrim->m_pPose[2], &m_pPose[1]);
 }
 

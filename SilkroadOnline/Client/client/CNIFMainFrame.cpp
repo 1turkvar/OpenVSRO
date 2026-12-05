@@ -1,4 +1,5 @@
 #include "CNIFMainFrame.h"
+#include "CNIFDragableArea.h"                   // g_CNIFDragableAreaRuntimeClass (0x0115E0B0)
 #include "SGWndRuntimeClass.h"
 #include "CNIFButton.h"                         // the close button (g_CNIFButtonRuntimeClass)
 #include "CNGFontCharManager.h"                 // g_NGFontCharManager.m_fonts: the default font
@@ -10,7 +11,6 @@
 SGWndRuntimeClass g_CNIFMainFrameRuntimeClass("CNIFMainFrame", CNIFMainFrame::CreateObject, CNIFMainFrame::DestroyObject,
                                               &g_CNIFFrameRuntimeClass, sizeof(CNIFMainFrame), 0);
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;   // 0x0115E090  CNIFStatic (registered 0xD64A10)
-extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;   // 0x0115E0B0  CNIFDragableArea
 
 // 0xE15F20: the CNIFMainFrame message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE5EB8}: one entry
 // {1, 0, control 0xFFFD .. 0xFFFD, 0x0C, handler 0x479E20 OnCloseButtonClicked} - the close button's

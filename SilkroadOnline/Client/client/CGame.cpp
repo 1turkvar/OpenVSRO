@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
+#include "AsyncTextureList.h"                    // ShutdownAsyncObjects
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSNet/security/BlowFish.h"            // CBlowFish (sv.t)
@@ -29,6 +30,7 @@
 #include "IFDrawHelpers.h"                      // ISNGDynVB (g_pFontDynVB_EECD74)
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
+#include "CPSMission.h"                         // UiRenderStateCallback (0x84C700): the world render-phase hook
 #include "CGWnd.h"
 #include "CGEffSoundBody.h"
 #include "CGFontTexture.h"
@@ -131,7 +133,6 @@ extern DWORD               g_dwAnimationTypeVersion;
 // Audio.
 
 // Shut-down of the data managers.
-extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
@@ -139,8 +140,6 @@ static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE 
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
 // 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
-// 0x84C700: the world's render-phase hook (phase 1: the interface render states).
-extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
 // Pack files and text tables.
 

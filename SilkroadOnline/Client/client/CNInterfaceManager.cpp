@@ -1,4 +1,5 @@
 #include "CNInterfaceManager.h"
+#include "CRuntimeClassRegistry.h"               // g_RuntimeClassRegistry.FindClass (0xB9B6A0)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SNInterfaceRecord.h"
 #include "SNInterfaceFileRecord.h"
@@ -32,9 +33,6 @@ extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFC
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 
-// 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.
-extern SGWndRuntimeClass* (__cdecl* FindRuntimeClassByName)(const LString* pName);         // 0xB9B6A0
-
 // The name/text table (unported) and its lookup by a wide key.
 
 // --- the sriflib window classes CreateInterfaceWindow configures (unported) ---
@@ -52,7 +50,7 @@ namespace
         LString strClass;
         if ( pszClassName )
             strClass = pszClassName;
-        SGWndRuntimeClass* pClass = FindRuntimeClassByName(&strClass);
+        SGWndRuntimeClass* pClass = g_RuntimeClassRegistry.FindClass(strClass);
         return static_cast<CNIFWnd*>(CGWnd::CreateWnd(pParent, pClass ? pClass : pDefault, pRect, nControlId, 0));
     }
 

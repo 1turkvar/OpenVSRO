@@ -17,9 +17,21 @@
 //   0 GetClassMetadataAddress 0xA46930 (override)    9 Update  0xA465A0 (override)
 //   1 GetClassMetadataValue   0xA46940 (override)   10 Render  0xA46350 (override: RenderBillboard)
 //   2 ~CIDamageText / scalar  0xA46BE0 (override)
+class CICharactor;
+struct SSkillResult;
+
 class CIDamageText : public CIOBillboard
 {
 public:
+    // Values of m_byKind: the mark quad shown before the digits (SHitMarkTextures).
+    enum
+    {
+        KIND_NORMAL   = 0,   // the damage digits only
+        KIND_CRITICAL = 1,   // "critical" + the digits
+        KIND_BLOCKING = 2,   // "blocking" only
+        KIND_RESIST   = 3,   // "resist" only (a flag 0x10 hit without the second value)
+    };
+
     // 0xA46930 (slot 0): the CIDamageText runtime-class record 0x0110A730.
     virtual void* GetClassMetadataAddress();
     // 0xA46940 (slot 1): the record's +0x0C dword, its base-class link.
@@ -50,18 +62,26 @@ public:
     // its target; the blend then restarts towards the moved target).
     void OffsetVerticalAnimation(float fOffset);
 
+    // 0xA47720 (SpawnHitNumberEffect): the number of pResult over pVictim: the kind (KIND_*), the colour
+    // (bAttackerNotCharacter / byDirection / a user victim), the victim's position (byDirection 1: half its
+    // model height higher, else 20 higher), the blends (rise by 50; scale 1 over 1 s, blocking / resist 2 over
+    // 3 s; alpha 2 to 0 over 1 s) and one quad for the mark (kinds 1..3) plus one per damage digit (kinds
+    // 0 / 1, the least significant digit rightmost).
+    void InitFloatingNumber(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
+                            BYTE byDirection);
+
     // 0xA46590: the current vertical offset of the blend.
     float GetVerticalOffset() const { return m_vertical.vCurrent; }
-    // 0xA46340: the byte at +0x1E4 (never set after the constructor).
-    BYTE GetByte1E4() const { return m_byUnknown1E4; }
+    // 0xA46340: the kind of the number (KIND_*).
+    BYTE GetKind() const { return m_byKind; }
 
 public:
     CClassLink<CIDamageText>  m_link;           // +0x170 entry in the CIDamageText object list (statics 0xEC5C3C..)
     SInterpFloat              m_vertical;       // +0x180 the vertical offset (in 1600 x 1200 screen units)
     SInterpFloat              m_scale;          // +0x1A0 the size factor
     SInterpFloat              m_alpha;          // +0x1C0 the opacity 0 .. 1
-    DWORD                     m_dwUnknown1E0;   // +0x1E0 0 after the constructor
-    BYTE                      m_byUnknown1E4;   // +0x1E4 0 after the constructor (GetByte1E4)
+    CICharactor*              m_pVictim;        // +0x1E0 the character the number shows over (InitFloatingNumber)
+    BYTE                      m_byKind;         // +0x1E4 KIND_* (InitFloatingNumber)
     BYTE                      m_byDirection;    // +0x1E5 1: the text rises, else it sinks
     BYTE                      m_abyPadding1E6[2]; // +0x1E6
 
@@ -75,10 +95,16 @@ C_ASSERT(offsetof(CIDamageText, m_link)          == 0x170);
 C_ASSERT(offsetof(CIDamageText, m_vertical)      == 0x180);
 C_ASSERT(offsetof(CIDamageText, m_scale)         == 0x1A0);
 C_ASSERT(offsetof(CIDamageText, m_alpha)         == 0x1C0);
-C_ASSERT(offsetof(CIDamageText, m_dwUnknown1E0)  == 0x1E0);
-C_ASSERT(offsetof(CIDamageText, m_byUnknown1E4)  == 0x1E4);
+C_ASSERT(offsetof(CIDamageText, m_pVictim)       == 0x1E0);
+C_ASSERT(offsetof(CIDamageText, m_byKind)        == 0x1E4);
 C_ASSERT(offsetof(CIDamageText, m_byDirection)   == 0x1E5);
 
 // 0x0110A730: the CIDamageText runtime-class record (defined in CIDamageText.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CIDamageTextRuntimeClass;
+
+// 0xA47BF0 (cdecl; CIDecoDamageEffect, CIDecoMoveObj's hits, the battle arena): over a victim with a
+// GID, a CIDamageText owned by the weather manager (its creator id) showing pResult (InitFloatingNumber);
+// a blocked hit also plays "snd_blocking" on the victim.
+void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
+                          BYTE byDirection);

@@ -174,3 +174,7 @@ C_ASSERT(offsetof(CPSMission, m_byWeatherIntensity) == 0x12E);
 C_ASSERT(offsetof(CPSMission, m_pEnvironments)    == 0x130);
 C_ASSERT(offsetof(CPSMission, m_pNetProcessSecond) == 0x134);
 C_ASSERT(offsetof(CPSMission, m_pNetProcessThird) == 0x138);
+
+// 0x84C700 (cdecl; defined in CPSMission.cpp): the world's render-phase hook CGame::InitializeGame installs
+// (phase 1: the weather + the interface render states; phase 2: the distance indexes to the world).
+int __cdecl UiRenderStateCallback(int nPhase);

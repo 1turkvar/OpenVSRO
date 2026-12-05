@@ -1004,3 +1004,130 @@ void SNavMeshInst::Free(SNavMeshInst* pInst)
 {
     g_poolNavMeshInst.Delete(pInst);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The event objects of the region meshes (client only: the navmesh builder's terrain geometry
+// path; the functions are dead in the game server)
+
+// 0x429CB0
+void CMapLoader::TransformObjectPlacement(SNavMeshInst* pInst, SEventObjMarker* pMarker,
+                                          CMapLoader* pLoader)
+{
+    pMarker->fYaw = 0.0f;
+    pMarker->dwID = 0xFFFFFFFF;
+    pMarker->dw1C = 0;
+
+    // "name_r<degrees>": the degrees turn the instance further.
+    std::string strName(pMarker->strName.c_str());
+    int nDegrees = CRegionManagerBody::CutRotationSuffix(&strName);
+    if (nDegrees >= 0)
+        pMarker->fYaw = (float)(nDegrees * 0.01745329238474369) + pInst->m_fYaw;
+    pMarker->strName.assign(strName.c_str());
+
+    // The first ID (n | 0xFFFF0000) no placed marker has.
+    DWORD dwID;
+    for (DWORD n = 1;; ++n)
+    {
+        dwID = n | 0xFFFF0000;
+        std::map<std::string, SEventObjMarker>::iterator it = pLoader->m_mapObjectMarker.begin();
+        for (; it != pLoader->m_mapObjectMarker.end(); ++it)
+        {
+            if (it->second.dwID == dwID)
+                break;
+        }
+        if (it == pLoader->m_mapObjectMarker.end())
+            break;
+    }
+    pMarker->dwID = dwID;
+
+    // The instance-space position into the region (the instance matrix, then the normalised
+    // place of the marker's region).
+    NavPlace place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = pMarker->wRegionID;
+    Vector3 vInstancePos = pMarker->vPos;
+    Vector3::TransformCoord(&place.pos, &vInstancePos, &pInst->m_matWorld);
+    g_RegionManagerBody.NormalizePlace(&place);
+    pMarker->wRegionID = place.wRegionID;
+    pMarker->vPos = place.pos;
+}
+
+// 0x429F50
+void CMapLoader::CollectObjectMarkers(CMapLoader* pLoader, SNavMeshInst* pInst, WORD wRegionID)
+{
+    CRTNavMeshObj* pMesh = static_cast<CRTNavMeshObj*>(pInst->m_pMesh);
+    std::map<std::string, Vector3> mapCentre;
+
+    // The named event cells: the centre of the three corners (a name seen before: the mean with
+    // the earlier centre).
+    for (std::vector<CRTNavCellTri>::iterator itCell = pMesh->m_vecCell.begin();
+         itCell != pMesh->m_vecCell.end(); ++itCell)
+    {
+        BYTE byEvent = itCell->m_by8B;
+        if (!(byEvent & 0xC0))
+            continue;
+        const std::string& strName = pMesh->m_vecEventName[byEvent & 0x3F];
+        if (strName.compare("event") == 0 || strName.compare("EVENT") == 0)
+            continue;
+        Vector3 vCentre;
+        const Vector3* pV0 = itCell->GetVertex(0);
+        const Vector3* pV1 = itCell->GetVertex(1);
+        const Vector3* pV2 = itCell->GetVertex(2);
+        vCentre.x = (float)((pV0->x + pV1->x + pV2->x) / 3.0);
+        vCentre.y = (float)((pV0->y + pV1->y + pV2->y) / 3.0);
+        vCentre.z = (float)((pV0->z + pV1->z + pV2->z) / 3.0);
+        std::map<std::string, Vector3>::iterator it = mapCentre.find(strName);
+        if (it == mapCentre.end())
+        {
+            mapCentre[strName] = vCentre;
+        }
+        else
+        {
+            it->second.x = (it->second.x + vCentre.x) * 0.5f;
+            it->second.y = (it->second.y + vCentre.y) * 0.5f;
+            it->second.z = (it->second.z + vCentre.z) * 0.5f;
+        }
+    }
+
+    // The named event inner edges: the middle of the two corners (a name seen before is kept).
+    std::vector<SNavBuildRecord3C>& vecEdge = pMesh->m_avecEdge[1];
+    for (std::vector<SNavBuildRecord3C>::iterator itEdge = vecEdge.begin(); itEdge != vecEdge.end();
+         ++itEdge)
+    {
+        BYTE byEvent = itEdge->byUsed;
+        if (!(byEvent & 0xC0))
+            continue;
+        const std::string& strName = pMesh->m_vecEventName[byEvent & 0x3F];
+        if (strName.compare("event") == 0 || strName.compare("EVENT") == 0)
+            continue;
+        const Vector3* pV0 = itEdge->GetVertex(0);
+        const Vector3* pV1 = itEdge->GetVertex(1);
+        Vector3 vMiddle;
+        vMiddle.x = (pV0->x + pV1->x) * 0.5f;
+        vMiddle.y = (pV0->y + pV1->y) * 0.5f;
+        vMiddle.z = (pV0->z + pV1->z) * 0.5f;
+        if (mapCentre.find(strName) == mapCentre.end())
+            mapCentre[strName] = vMiddle;
+    }
+
+    // Each name not placed yet: placed in the region and entered.
+    SEventObjMarker marker;
+    for (std::map<std::string, Vector3>::iterator it = mapCentre.begin(); it != mapCentre.end(); ++it)
+    {
+        std::string strKey(it->first);
+        if (pLoader->m_mapObjectMarker.find(strKey) != pLoader->m_mapObjectMarker.end())
+            continue;
+        marker.wRegionID = wRegionID;
+        marker.vPos = it->second;
+        marker.strName.assign(it->first);
+        TransformObjectPlacement(pInst, &marker, pLoader);
+        SEventObjMarker& entry = pLoader->m_mapObjectMarker[strKey];
+        entry.strName.assign(marker.strName);
+        entry.dw1C      = marker.dw1C;
+        entry.wRegionID = marker.wRegionID;
+        entry.vPos      = marker.vPos;
+        entry.fYaw      = marker.fYaw;
+        entry.dwID      = marker.dwID;
+    }
+}

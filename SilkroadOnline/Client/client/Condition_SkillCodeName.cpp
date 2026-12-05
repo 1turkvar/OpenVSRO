@@ -2,12 +2,7 @@
 
 #include "CICharactor.h"       // the character the visual change applies to
 #include "CIDecoSkill.h"
-
-
-// 0xA950A0: resolve a wide code name to a numeric id (scans the global name maps 0x110AB28 / 0x110AB2C /
-// 0x110ABC8, with a numeric fallback). Free __cdecl; owner unresolved in the index, so the sub_ name is
-// kept. The second argument is an optional "found" out-pointer; the condition parsers pass null.
-extern int __cdecl sub_A950A0(const wchar_t* pName, int* pFound);   // 0xA950A0
+#include "GlobalEffectManager.h"   // ResolveNameToId (0xA950A0)
 
 // 0x4E8070
 CharacterVisualChange::Condition_SkillCodeName::Condition_SkillCodeName()
@@ -45,11 +40,11 @@ bool CharacterVisualChange::Condition_SkillCodeName::LoadArguments(
 
     const LWString& strSkill = (*pTokens)[0];
     if (!strSkill.empty())
-        m_dwSkillId = sub_A950A0(strSkill.c_str(), 0);
+        m_dwSkillId = ResolveNameToId(strSkill.c_str(), NULL);
 
     const LWString& strResource = (*pTokens)[1];
     if (!strResource.empty())
-        m_dwResourceId = sub_A950A0(strResource.c_str(), 0);
+        m_dwResourceId = ResolveNameToId(strResource.c_str(), NULL);
 
     return m_dwSkillId != 0;   // quirk: succeeds only when the skill code name resolved
 }

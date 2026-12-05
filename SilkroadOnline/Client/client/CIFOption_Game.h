@@ -73,6 +73,9 @@ public:
     // 0x6EFE00 (CIFGameOptionSlot 0x6ECCB0 / 0x6ECD00): the sound warning is enabled while the HP or
     // the MP warning is on.
     void UpdateDependentOptions();
+    // 0x6EFE60 (CIFOption 0x6EE330; also through the jump 0x6F04D0; IDA has no function there): the
+    // switches from g_Game.m_gameOptions (the beginner mark from the local player's name flag).
+    void LoadSettings();
     // 0x6F0210 (CIFOption 0x6EEDC0): the switches into g_Game.m_gameOptions; the quick party window
     // is refreshed and a changed window mode applied.
     void ApplySettings();

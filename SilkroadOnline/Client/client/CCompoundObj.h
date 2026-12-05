@@ -22,6 +22,7 @@
 
 class CResObject;   // foreign resource descriptor (unported); only borrowed pointers are stored here
 class CAniMixer;    // foreign animation mixer (unported); pool-owned, stored at +0xF8
+class CRTModParticle; // the particle render modifier (m_paletteModifiers values)
 class CRTAnimation; // foreign runtime animation (unported); returned by FindOrCreateAnimation
 // The archive parameter of Load/SaveCompoundArchive is the ported CJArchiveFm; those two slots are
 // deferred, so the signature carries it as void* here to avoid pulling the file-manager header until
@@ -299,7 +300,7 @@ public:
     SCompoundVec3*       m_pEmissionDirection;  // +0x190 optional override
     int                  m_emissionRemainder;   // +0x194 50 ms accumulator
     LList<SCompoundCallbackView*>::Type m_callbacks;       // +0x198
-    LMap<DWORD, CRTModPalette*>::Type   m_paletteModifiers;// +0x1A4
+    LMap<DWORD, CRTModParticle*>::Type  m_paletteModifiers;// +0x1A4 the per-resource particle modifiers (pool 0x11149E8)
     float                m_animationSpeed;      // +0x1B0 ctor 1
     float                m_yaw;                 // +0x1B4
     BYTE                 m_behaviorByte;        // +0x1B8 ctor 1
@@ -377,7 +378,7 @@ extern LSet<CCompoundObj*>::Type g_liveCompounds;
 
 C_ASSERT((sizeof(LMap<DWORD, CResObject*>::Type) == 0xC));
 C_ASSERT((sizeof(LMap<DWORD, CRTGeometry*>::Type) == 0xC));
-C_ASSERT((sizeof(LMap<DWORD, CRTModPalette*>::Type) == 0xC));
+C_ASSERT((sizeof(LMap<DWORD, CRTModParticle*>::Type) == 0xC));
 C_ASSERT(sizeof(LList<SCompoundCallbackView*>::Type) == 0xC);
 C_ASSERT(sizeof(LList<SCCompoundObjCommandElem>::Type) == 0xC);
 C_ASSERT(sizeof(LVector<SCCompoundObjWordElem>::Type) == 0x10);

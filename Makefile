@@ -1551,6 +1551,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncRequestQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
@@ -1709,6 +1710,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIOBillboard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SBillboardElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIODecal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
@@ -1829,6 +1831,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPML.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchAuto.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
@@ -1880,6 +1883,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
@@ -1897,12 +1901,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Audio.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Camera.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Quit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1912,6 +1920,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
@@ -1933,6 +1946,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallNotifyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
@@ -2152,7 +2166,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DDeviceInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DAdapterInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNLinkedScroll.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Action.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_ShowMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_SpawnGObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Job.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
@@ -2307,6 +2323,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalSpinButtonCtrl.obj \

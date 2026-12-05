@@ -93,13 +93,6 @@ static LWString s_strCurrentEffectName;
 
 CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 
-// ---------------------------------------------------------------------------------------------
-// Foreign functions (unported).
-
-// The pack file of pszPath exists (nArchive 1: Data.pk2, 2 / 4: Media.pk2 ...); otherwise a
-// "File Not Found" message box (pack mode only). Returns nonzero when it exists.
-extern int CheckFileExistsOrReportError(const char* pszPath, int nArchive, int nReserved);   // 0x83A330
-
 // The file-scope functions of GlobalEffectManager.cpp defined below.
 static void ReadCharacterEffectRecord(CStringProcessW** ppLine);     // 0xA9AE80
 static void ReadSkillEffectRecord(CStringProcessW** ppLine);         // 0xA9C470
@@ -207,6 +200,34 @@ namespace
 }
 
 // ---------------------------------------------------------------------------------------------
+
+// 0xA76DD0
+IDirect3DTexture9* CGlobalEffectManager::GetHitMarkTextures(BYTE byKind, IDirect3DTexture9** ppMark)
+{
+    // The block is four {shadow, mark} pairs indexed by the kind (pair 0 is never loaded).
+    switch ( byKind )
+    {
+    case 1:
+        *ppMark = g_pHitMarkTextures->pCritical;
+        return g_pHitMarkTextures->pCriticalShadow;
+    case 2:
+        *ppMark = g_pHitMarkTextures->pBlocking;
+        return g_pHitMarkTextures->pBlockingShadow;
+    case 3:
+        *ppMark = g_pHitMarkTextures->pResist;
+        return g_pHitMarkTextures->pResistShadow;
+    default:
+        *ppMark = g_pHitMarkTextures->apReserved[1];
+        return g_pHitMarkTextures->apReserved[0];
+    }
+}
+
+// 0xA76E00
+IDirect3DTexture9* CGlobalEffectManager::GetHitDigitTextures(BYTE byDigit, IDirect3DTexture9** ppDigit)
+{
+    *ppDigit = g_paHitDigitTextures[byDigit].pDigit;
+    return g_paHitDigitTextures[byDigit].pShadow;
+}
 
 // 0xA7B2F0
 void GlobalEffectAssert(const char* pszExpression)
@@ -613,7 +634,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
     {
         LowercaseToken(strToken);
         pData->pRideModelFile = InternName(WideToLString(strToken).c_str());
-        CheckFileExistsOrReportError(pData->pRideModelFile->c_str(), 1, 0);
+        CheckFileExistsOrReportError(pData->pRideModelFile->c_str(), 1, NULL);
     }
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
@@ -625,7 +646,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
     {
         LowercaseToken(strToken);
         pData->pModelFile28 = InternName(WideToLString(strToken.c_str()).c_str());
-        CheckFileExistsOrReportError(pData->pModelFile28->c_str(), 1, 0);
+        CheckFileExistsOrReportError(pData->pModelFile28->c_str(), 1, NULL);
     }
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
@@ -657,7 +678,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
         wcscat_s(szPath, 512, strToken.c_str());
         wcscat_s(szPath, 512, L".efp");
         pData->pHitEffectFile = InternName(WideToLString(szPath).c_str());
-        CheckFileExistsOrReportError(pData->pHitEffectFile->c_str(), 2, 0);
+        CheckFileExistsOrReportError(pData->pHitEffectFile->c_str(), 2, NULL);
 
         wcscpy_s(szPath, 512, L"hiteffect\\");
         strToken.assign(L"hit_2_greenblood", 16);
@@ -666,7 +687,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
         wcscat_s(szPath, 512, L".efp");
         pData->pHitEffectFile2 = InternName(WideToLString(szPath).c_str());
         // BUG(CL-2001): checks the first hit effect file again instead of the second.
-        CheckFileExistsOrReportError(pData->pHitEffectFile->c_str(), 2, 0);
+        CheckFileExistsOrReportError(pData->pHitEffectFile->c_str(), 2, NULL);
     }
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
@@ -790,7 +811,7 @@ static void ReadOptionalEffectTexture(CStringProcessW* pLine, STRING_SEPARATORS_
     wcscpy_s(szPath, 512, L"textures\\");
     wcscat_s(szPath, 512, strToken.c_str());
     pAfterimage->pTextureName = InternName(WideToLString(szPath).c_str());
-    CheckFileExistsOrReportError(pAfterimage->pTextureName->c_str(), 2, 0);
+    CheckFileExistsOrReportError(pAfterimage->pTextureName->c_str(), 2, NULL);
     pAfterimage->pTexture = AcquireParticleTexture(*pAfterimage->pTextureName);
 }
 
@@ -911,7 +932,7 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pDef->pFileE4 = ReadEffectFileToken(strToken, true);
     if ( pDef->pFileE4 )
-        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, 0);
+        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, NULL);
 
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     if ( strToken == L"none" )
@@ -921,7 +942,7 @@ static void ReadSkillEffectRecord(CStringProcessW** ppLine)
     else
     {
         LowercaseToken(strToken);
-        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, 0);
+        CheckFileExistsOrReportError(WideToLString(strToken).c_str(), 2, NULL);
         pDef->pFileE8 = InternName(WideToLString(strToken).c_str());
     }
 
@@ -1173,7 +1194,7 @@ static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine)
         }
         entry.pResourceFile = pFile;
         LowercaseInternedName(pFile);
-        CheckFileExistsOrReportError(pFile->c_str(), byKind, 0);
+        CheckFileExistsOrReportError(pFile->c_str(), byKind, NULL);
     }
 
     // The two target columns, each followed by its offset vector.
@@ -1223,7 +1244,7 @@ static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine)
         LowercaseToken(strToken);
         LString* pFile = InternName(WideToLString(strToken).c_str());
         entry.pFile74 = pFile;
-        CheckFileExistsOrReportError(pFile->c_str(), FindResourceKind(strToken), 0);
+        CheckFileExistsOrReportError(pFile->c_str(), FindResourceKind(strToken), NULL);
     }
 
     // The angle: up to 360 as it is, up to 720 and above as whole turns plus the rest.

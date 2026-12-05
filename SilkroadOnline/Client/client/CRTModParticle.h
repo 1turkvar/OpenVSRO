@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CRTMod.h"
+#include "EngineCommon/MemPool.h"   // CMemPool (g_modParticlePool)
 #include "CEffectParticle.h"   // the pooled per-source particle entry element (real ported ctor/dtor/type)
 #include "BSLib/PoolStl.h"     // LVector (pooled std::vector)
 
@@ -70,3 +71,7 @@ public:
 
 C_ASSERT(offsetof(CRTModParticle, m_entries) == 0x40);
 C_ASSERT(sizeof(CRTModParticle) == 0x50);
+
+// 0x11149E8 ("S00013"; defined in CRTModParticle.cpp): the pool of the compound objects' particle
+// modifiers (CCompoundObj::m_paletteModifiers; New 0xC28360).
+extern CMemPool<0x5330303031330000ui64, CRTModParticle, 1000, 1> g_modParticlePool;

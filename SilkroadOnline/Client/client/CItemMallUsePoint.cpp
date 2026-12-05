@@ -1,8 +1,11 @@
 #include "CItemMallUsePoint.h"
 #include "SGWndRuntimeClass.h"
 #include "CIFEdit.h"
+#include "CIFItemMallConfirmSlot.h"              // g_CIFItemMallConfirmSlotRuntimeClass, OnPointAmountSelected (0x7C20D0)
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass (0x00EE95A0), SetMaximumQuantity
 #include "CIFNewItemMallMessageBox.h"           // g_CIFNewItemMallMessageBoxRuntimeClass (0x00EEC628), SetPointsToUse
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass (0x00EEA6BC)
+#include "CIFItemMallConfirmSlot.h"             // g_CIFItemMallConfirmSlotRuntimeClass (0x00EEC308), OnPointAmountSelected
 #include "CIFNewItemMallConfirmSlot.h"          // g_CIFNewItemMallConfirmSlotRuntimeClass (0x00EEC608), ConfirmPoints
 #include "CGInterface.h"                        // g_pCGInterface (0x0110F80C)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -19,12 +22,6 @@ SGWndRuntimeClass g_CItemMallUsePointRuntimeClass("CItemMallUsePoint", CItemMall
 // 0x00DC96F0 (off_DC96F0): the CItemMallUsePoint message map (unported data).
 extern BYTE g_CItemMallUsePointMessageMap_DC96F0;
 
-// 0x00EEA6BC: the CIFDragableArea runtime-class record (unported class).
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;
-// 0x00EEC308: the CIFItemMallConfirmSlot runtime-class record (unported class) and its handler for
-// the amount the player chose (0x7C20D0; thiscall on the parent window).
-extern SGWndRuntimeClass g_CIFItemMallConfirmSlotRuntimeClass;
-extern void (__thiscall* CIFItemMallConfirmSlot_OnPointAmountSelected)(CGWnd* pSlot, int nPoints);   // 0x7C20D0
 
 namespace
 {
@@ -133,7 +130,7 @@ void CItemMallUsePoint::OnConfirm()
     CGWnd* pParent = GetParent();
     if (pParent->IsKindOf(&g_CIFItemMallConfirmSlotRuntimeClass))
     {
-        CIFItemMallConfirmSlot_OnPointAmountSelected(pParent, nPoints);
+        static_cast<CIFItemMallConfirmSlot*>(pParent)->OnPointAmountSelected(nPoints);
     }
     else if (pParent->IsKindOf(&g_CIFMessageBoxRuntimeClass))
     {

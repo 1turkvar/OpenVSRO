@@ -1,6 +1,8 @@
 #include "CIFMessageBox.h"
+#include "CIFPML.h"
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
+#include "CPMLParser.h"                         // CPMLParser::IsSml2Text (0x9B3AA0)
 #include "CIFCheckBox.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
 #include "CIFTextBox.h"                         // the simple layout's text box
@@ -34,7 +36,6 @@ SGWndRuntimeClass g_CIFMessageBoxRuntimeClass("CIFMessageBox", CIFMessageBox::Cr
                                               CIFMessageBox::DestroyObject, &g_CIFFrameRuntimeClass,
                                               sizeof(CIFMessageBox), 0);
 extern SGWndRuntimeClass g_CIFStaticRuntimeClass;          // 0x00EE9720  CIFStatic
-extern SGWndRuntimeClass g_CIFPMLRuntimeClass;             // 0x00EE9634  CIFPML
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;            // 0x00EED894  CPSQuit
 
 // The CIFMessageBox object list (statics 0xEB5E2C auto-link (1), 0xEB5E30 count, 0xEB5E34 head,
@@ -49,15 +50,7 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 
-// --- unported controls of the layouts (CIFPML) ---
-// CIFPML slot 49: vswprintf_s of the format, then the markup text.
-extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* pszFormat, ...);         // 0x649B50
 
-
-// --- game data (unported) ---
-// printf into a function-static wide string; returns its text.
-// True for a text in "<sml2>...</sml2>" markup.
-extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
 
 // --- more of the game interface ---
 // The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
@@ -72,8 +65,6 @@ extern void (__thiscall* CIFTimeDrivenWnd_SetCountdown)(CGWnd* pWnd, DWORD dwMil
 extern void (__thiscall* EnsureTimer10000)(CGWnd* pWnd);                                                // 0x4F6F00
 
 // --- more unported controls ---
-// CIFPML: resize the window to its laid-out text.
-extern void (__thiscall* CIFPML_FitToText)(CIFWnd* pPml);                                              // 0x649BE0
 
 namespace
 {
@@ -1590,7 +1581,7 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
                                                              CONTROL_EXTRA_TEXT, 0));
         m_pExtraText->MoveTo(pos.x + 14, pos.y + 59);
         m_pExtraText->SetLayoutValue1(1);
-        CIFPML_SetFormattedText(m_pExtraText, UIText(L"UIIT_STT_TC_JOIN_REQUEST"), m_wstrName.c_str());
+        static_cast<CIFPML*>(m_pExtraText)->SetFormattedText(UIText(L"UIIT_STT_TC_JOIN_REQUEST"), m_wstrName.c_str());
         m_apLabel[1]->SetText(UIText(L"UIIT_CTL_WARENETWORK_RESULT_LEVEL"));
         m_apLabel[1]->MoveTo(pos.x + 15, pos.y + 121);
         m_apLabel[1]->SetExtentAlias(58, 11);
@@ -1948,7 +1939,7 @@ void CIFMessageBox::SetFortressActionMessage(LWString strName, int nValue1, int 
 // 0x643250
 void CIFMessageBox::SetMessageText(LWString strText, DWORD dwColor, int nLineOption)
 {
-    if ( IsSml2Text(&strText) )
+    if ( CPMLParser::IsSml2Text(strText) )
     {
         SetListMessageText(strText);
         return;
@@ -1975,7 +1966,7 @@ void CIFMessageBox::SetListMessageText(const LWString& strText)
     m_pExtraText->SetLayoutValue1(m_pTextBox->m_layoutValue1);
     m_pExtraText->SetLayoutValue2(m_pTextBox->m_layoutValue2);
     m_pExtraText->SetText(strText.c_str());
-    CIFPML_FitToText(m_pExtraText);
+    static_cast<CIFPML*>(m_pExtraText)->FitToText();
 
     // Blank text-box lines reserve its height, so that LayoutListMessageBox sizes the box for it.
     SIZE sizeText;

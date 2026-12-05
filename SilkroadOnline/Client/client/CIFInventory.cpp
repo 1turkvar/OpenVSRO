@@ -10,6 +10,7 @@
 #include "CIFMessageBox.h"                      // the item dialog, g_CIFMessageBoxRuntimeClass
 #include "CIFStoreForPackage.h"                 // the specialty store (window 15)
 #include "CIFItemMall.h"                        // the item mall (window 50), its trunk
+#include "CIFItemMallInventory.h"               // the trunk's inventory pane
 #include "CIFStall.h"                           // the stall (window 33)
 #include "CIFGhaCha.h"                          // the gacha window (140)
 #include "CIFStallSlot.h"
@@ -52,8 +53,6 @@ class CIFMainPopup;
 class CNIFWnd;
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
-extern void    (__thiscall* CIFItemMallInventory_SetInventorySlot)(CIFWnd* pList, int nSlot, CSOItem* pItem);  // 0x7D23D0
-extern void    (__thiscall* CIFItemMallInventory_RefreshInventoryCapacity)(CIFWnd* pList);           // 0x7D2B60
 // CIFGrantMagicAttributeWnd (unported, window 156): the slot pSlot was taken away.
 extern void    (__thiscall* CIFGrantMagicAttributeWnd_OnItemRemoved)(CIFWnd* pWnd, CGWnd* pSlot);    // 0x80A6A0
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
@@ -1391,7 +1390,7 @@ void CIFInventory::SetSlotCount(BYTE bySlotCount)
     }
 
     if ( CIFWnd* pTrunk = ItemMallTrunk() )
-        CIFItemMallInventory_RefreshInventoryCapacity(CIFItemMallTrunk_GetInventoryWindow(pTrunk));
+        static_cast<CIFItemMallInventory*>(CIFItemMallTrunk_GetInventoryWindow(pTrunk))->RefreshInventoryCapacity();
 }
 
 // 0x6B7770
@@ -1468,7 +1467,7 @@ void CIFInventory::RefreshSlot(int nSlot, CSOItem* pItem)
     }
 
     if ( CIFWnd* pTrunk = ItemMallTrunk() )
-        CIFItemMallInventory_SetInventorySlot(CIFItemMallTrunk_GetInventoryWindow(pTrunk), nSlot, pSlotItem);
+        static_cast<CIFItemMallInventory*>(CIFItemMallTrunk_GetInventoryWindow(pTrunk))->SetInventorySlot(nSlot, pSlotItem);
     if ( CIFWnd* pGhaCha = InterfaceWindow(WND_GHACHA) )
         static_cast<CIFGhaCha*>(pGhaCha)->RefreshInventorySlot(nSlot);
 }

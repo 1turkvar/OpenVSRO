@@ -1,5 +1,6 @@
 #include "CIFEventGate.h"
 #include "CIFTextBox.h"
+#include "ScriptText.h"                         // ParseDateTime (0x4FAC00)
 #include "CGInterface.h"                        // g_pCGInterface (CenterWndOnScreen)
 #include "CGFXMainFrame.h"                      // g_pMainFrame (fonts)
 #include "CGame.h"                              // g_Game (media pack, media path, server time)
@@ -23,10 +24,6 @@ SGWndRuntimeClass g_CIFEventGateRuntimeClass("CIFEventGate",
 
 // 0xDA00AC: the CIFEventGate message map (static data of the original).
 extern BYTE g_CIFEventGateMessageMap_DA00AC;
-
-// --- unported callees ---
-// The quoted date "yyyy-mm-dd hh:mm" of a line as a time; 1 when it was read.
-extern int  (__cdecl* ParseDateTime)(CStringProcessW* pLine, __time32_t* ptOut);                          // 0x4FAC00
 
 namespace
 {
