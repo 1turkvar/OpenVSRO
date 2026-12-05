@@ -199,7 +199,7 @@ void CNIFPopupListCtrl::CommitSelection()
 {
     const int nRow = GetList()->m_nSelectedRow;
     // +0x7A0 holds the opener's window id (CNIFComboBox::OpenDropDown stores GetWindowId() there).
-    CGWnd* pOpener = CGWnd::GetWindowById(static_cast<DWORD>(reinterpret_cast<DWORD_PTR>(m_pOwner)));
+    CGWnd* pOpener = CGWnd::GetWindowById(m_dwOwnerId);
     if ( pOpener )
     {
         int nArgument;                    // passed unset

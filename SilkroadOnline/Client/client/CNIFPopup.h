@@ -44,11 +44,12 @@ public:
     // 0x49BD50: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CNIFPopup* pObject);
 
-    // 0x49BE40 (no callers): the window that owns the popup.
-    void SetPopupOwner(CGWnd* pOwner) { m_pOwner = pOwner; }
+    // 0x49BE40 (no callers): the window id of the opener (CNIFComboBox::OpenDropDown stores
+    // GetWindowId(); CNIFPopupListCtrl reads it back through CGWnd::GetWindowById).
+    void SetPopupOwner(DWORD dwOwnerId) { m_dwOwnerId = dwOwnerId; }
 
 public:
-    CGWnd* m_pOwner;          // +0x7A0 (not initialised by the constructor)
+    DWORD  m_dwOwnerId;       // +0x7A0 the opener's window id (not initialised by the constructor)
     BOOL   m_bDispatching;    // +0x7A4 inside DispatchInputTree
 
 private:
@@ -57,7 +58,7 @@ private:
 };
 
 C_ASSERT(sizeof(CNIFPopup) == 0x7A8);
-C_ASSERT(offsetof(CNIFPopup, m_pOwner)       == 0x7A0);
+C_ASSERT(offsetof(CNIFPopup, m_dwOwnerId)    == 0x7A0);
 C_ASSERT(offsetof(CNIFPopup, m_bDispatching) == 0x7A4);
 
 // 0x0115E2E0: the CNIFPopup runtime-class record (defined in CNIFPopup.cpp).
