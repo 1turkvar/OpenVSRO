@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFAction.h"
 #include "CIFMainPopup.h"
 #include "CEntityManager.h"
 #include "CGWorld.h"                    // g_pGWorld (the region loader)
@@ -78,8 +79,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 // CGInterface members (unported; receiver = g_pCGInterface).
 class CIFMainPopup;
 class CIFInventory;
-class CIFAction;
-extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 #include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
@@ -1273,7 +1272,7 @@ BYTE CICPlayer::QuerySiegeFortress()
 
 void CICPlayer::SetFreePvpIcons(int nIcon)
 {
-    CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), nIcon);
+    g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(nIcon);
     if (g_pCGInterface->GetUnderMenuBar())
         g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
 }
@@ -1301,7 +1300,7 @@ void CICPlayer::ToggleFreePvpMode()
         if (!pFrPvp || !g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons)
             return;
         m_bFreePvpMode = 0;
-        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), kIconFreePvpOff);
+        g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(kIconFreePvpOff);
         // BUG(CL-1025): unlike every other caller, no null check of the under-menu bar.
         g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)kIconFreePvpOff);
         g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);

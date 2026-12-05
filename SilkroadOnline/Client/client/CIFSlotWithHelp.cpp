@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
+#include "CIFAction.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
@@ -94,10 +95,6 @@
 #include "SSkillListEntry.h"            // the mastery levels
 
 // --- the main popup panels ---
-class CIFAction;
-// CIFAction (unported): the action slot of an action id, the running cool-down.
-extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
-extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
@@ -424,7 +421,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
         else
             KillTimer(TIMER_ACTION);
         CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-        if ( CIFAction_GetCooldown(pAction) <= 0 )
+        if ( pAction->GetCooldown() <= 0 )
         {
             KillTimer(TIMER_ACTION);
             ShowTooltip();
@@ -780,7 +777,7 @@ char CIFSlotWithHelp::LoadSlotIconAndTooltip()
 {
     DWORD dwActionId = GetHelpTargetId();
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-    CIFWnd* pActionSlot = CIFAction_FindActionSlot(pAction, dwActionId);
+    CIFWnd* pActionSlot = pAction->FindActionSlot(dwActionId);
     if ( !pActionSlot )
         return 0;
     SetPrimaryTextureName(pActionSlot->m_primaryTextureName, 0, 0);
@@ -931,7 +928,7 @@ void CIFSlotWithHelp::AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubbl
     if ( m_nHelpKind != 100 || m_dwHelpTargetId != 1015 )
         return;
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
-    int nCooldown = CIFAction_GetCooldown(pAction);
+    int nCooldown = pAction->GetCooldown();
     SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(1015);
     LWString strName(pRecord->strUIITStrID);
     pBubble->AddTextLine(*g_TextStringManager.GetText(strName), 0, kColorWhite, 0, 1);
@@ -2204,8 +2201,6 @@ void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
 }
 
 // --- the overlay pass (RenderItemOverlays) ------------------------------------------------------
-// 0x6A2B70: the part of the action window's cool-down still to run.
-extern float (__thiscall* CIFAction_GetCooldownRatio)(CIFAction* pAction);                       // 0x6A2B70
 
 namespace
 {
@@ -2446,8 +2441,8 @@ void CIFSlotWithHelp::RenderItemOverlays()
     if ( dwKind == SLOT_KIND_QUICKBAR && dwSubKind == SLOT_KIND_ACTION
          && m_nHelpKind == kFortressPortalHelpKind && m_dwHelpTargetId == kFortressPortalActionId )
     {
-        float fRatio = CIFAction_GetCooldownRatio(g_pCGInterface->GetMainPopup()->GetActionWnd());
-        int nSeconds = CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd());
+        float fRatio = g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldownRatio();
+        int nSeconds = g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldown();
         if ( fRatio != 0.0f )
         {
             SetDelaySweepFrame(quad, fRatio);

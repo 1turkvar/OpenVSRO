@@ -29,6 +29,7 @@
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFWholeChat.h"                        // the global chat window (56)
 #include "CIFTargetWindow.h"                     // the target window (16)
+#include "CIFAction.h"                           // the action panel (main popup 74)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
@@ -5117,9 +5118,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
-// 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
-class CIFAction;
-extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 
 namespace
 {
@@ -5370,7 +5368,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
             const DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(strGuildName);
             if ( dwFortressId )
             {
-                if ( CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd()) <= 0 )
+                if ( g_pCGInterface->GetMainPopup()->GetActionWnd()->GetCooldown() <= 0 )
                 {
                     g_InterfaceNetSender.SendOp705D(dwFortressId);
                     break;
@@ -6896,8 +6894,6 @@ namespace
     const float CAMERA_NEAR_CLEARANCE      = 5.0f;  // UpdateCameraCollision
 }
 
-// 0x6A3FB0 (CIFAction, unported; the main popup's action panel 74): show the action icon nIcon.
-extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 
 namespace
 {
@@ -7041,8 +7037,8 @@ void CGInterface::InitializeGameWindows()
     for ( LList<SBuffToken>::Type::iterator it = listBuffs.begin(); it != listBuffs.end(); ++it )
         pStateBoard->AddSkillState(it->dwSkillId, it->dwToken, 0, 0, it->dwUnused, LString(""), 0);
 
-    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_WALK);
-    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_SIT);
+    GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_WALK);
+    GetMainPopup()->GetActionWnd()->SetActionIcon(ACTION_ICON_SIT);
     GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_WALK);
     GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_SIT);
     m_pAutoPotion->ApplyPackedSettings(g_wPlayerUnknownEF1B70, g_wPlayerUnknownEF1B72, g_wPlayerUnknownEF1B74,

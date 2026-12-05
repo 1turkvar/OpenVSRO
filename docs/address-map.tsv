@@ -34910,3 +34910,17 @@ sro_client	0x569dd0	sub_569DD0	CIFTradeInfoWnd::RequestQuotations
 sro_client	0x569aa0	sub_569AA0	CIFTradeInfoWnd::OnStoreScroll
 sro_client	0x569ae0	sub_569AE0	CIFTradeInfoWnd::OnQuotationScroll
 sro_client	0x568080	sub_568080	CIFTradeInfoWndQuotationSlot::SetQuotation
+sro_client	0x6a4f90	sub_6A4F90	CIFAction::CIFAction
+sro_client	0x6a4e30	sub_6A4E30	CIFAction::~CIFAction
+sro_client	0x6a5060	sub_6A5060	CIFAction::CreateObject
+sro_client	0x6a29c0	sub_6A29C0	CIFAction::DestroyObject
+sro_client	0x6a4f60	sub_6A4F60	CIFAction::GetClassMetadataAddress
+sro_client	0x6a4f80	sub_6A4F80	CIFAction::GetClassMetadataValue
+sro_client	0x6a2ba0	sub_6A2BA0	CIFAction::OnTimer
+sro_client	0x6a4870	sub_6A4870	CIFAction::OnCreate
+sro_client	0x6a29e0	sub_6A29E0	CIFAction::FindActionSlot
+sro_client	0x6a2b40	sub_6A2B40	CIFAction::StartCooldown
+sro_client	0x6a2b70	sub_6A2B70	CIFAction::GetCooldownRatio
+sro_client	0x6a3fb0	sub_6A3FB0	CIFAction::SetActionIcon
+sro_client	0x6a4320	sub_6A4320	CIFAction::RefreshActionCaptions
+sro_client	0x6a4760	sub_6A4760	CIFAction::GetActionTooltip

@@ -1,4 +1,5 @@
 #include "CNIFUnderMenuBar.h"
+#include "CIFAction.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
@@ -46,12 +47,9 @@ SPendingQuickSlot* g_pPendingQuickSlots = NULL;
 int                g_nPendingQuickSlotCount = 0;
 
 // --- unported callees ---
-class CIFAction;
 class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-// CIFAction::GetActionTooltip: the tooltip of action dwActionId.
-extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
 // CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
 extern void (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
 // CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
@@ -951,8 +949,7 @@ void CNIFUnderMenuBar::RefreshShortcutTooltips()
         if ( pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_ACTION )
         {
             LWString strTooltip;
-            strTooltip = *CIFAction_GetActionTooltip(g_pCGInterface->GetMainPopup()->GetActionWnd(),
-                                                     pSlot->GetHelpTargetId());
+            strTooltip = *g_pCGInterface->GetMainPopup()->GetActionWnd()->GetActionTooltip(pSlot->GetHelpTargetId());
             pSlot->SetTooltipText(&strTooltip);
         }
     }

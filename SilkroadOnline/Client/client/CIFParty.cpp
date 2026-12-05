@@ -1,4 +1,5 @@
 #include "CIFParty.h"
+#include "CIFAction.h"
 #include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFPartySlot.h"
 #include "CIFStatic.h"
@@ -34,9 +35,6 @@ SGWndRuntimeClass g_CIFPartyRuntimeClass("CIFParty", CIFParty::CreateObject, CIF
 extern BYTE g_CIFPartyMessageMap_DA8E90;
 
 // --- unported callees ---
-class CIFAction;
-// CIFAction (main popup panel 74, unported): the tooltip text of an action (copied from CNIFUnderMenuBar).
-extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
 
 namespace
 {
@@ -213,8 +211,7 @@ void CIFParty::UpdateChildrenAndOrder()
     }
 
     LWString strTooltip;
-    strTooltip.assign(*CIFAction_GetActionTooltip(g_pCGInterface->GetMainPopup()->GetActionWnd(),
-                                                   ACTION_PARTY_MATCH), 0, LWString::npos);
+    strTooltip.assign(*g_pCGInterface->GetMainPopup()->GetActionWnd()->GetActionTooltip(ACTION_PARTY_MATCH), 0, LWString::npos);
     m_resource.FindValueByKey(CONTROL_PARTY_MATCH, true)->SetTooltipText(&strTooltip);
 }
 
