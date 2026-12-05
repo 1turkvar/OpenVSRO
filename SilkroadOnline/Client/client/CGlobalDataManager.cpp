@@ -193,7 +193,8 @@ namespace
     const int SKILLDATA_KEY        = 0x8C1F;
     const int SKILLDATA_PLAIN_TAIL = 22;
 
-    // The event-guide category of an opened window (RequestWindowGuide).
+    // The event-guide categories of an item (RequestItemGuide) and an opened window (RequestWindowGuide).
+    const DWORD GUIDE_CATEGORY_ITEM   = 4;
     const DWORD GUIDE_CATEGORY_WINDOW = 8;
 
     // The service column of most tables: rows with 0 are skipped.
@@ -3452,6 +3453,14 @@ SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCo
     if (it == m_hashNpcCustomization.end())
         return NULL;
     return it->second;
+}
+
+// 0x8CBA60
+int CGlobalDataManager::RequestItemGuide(DWORD dwRefItemId)
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_ITEM, dwRefItemId);
 }
 
 // 0x8CBAC0

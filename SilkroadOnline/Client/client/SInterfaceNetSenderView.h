@@ -55,6 +55,9 @@ struct SInterfaceNetSenderView
     // leave the stall of another player.
     void SendStallClose();
     void SendStallLeave();
+    // 0x81E2F0 (index SendOp70B4): request 0x70B4 {byRow}, buy the row byRow of the stall of another
+    // player (CIFInventory::OnItemDialogResult).
+    void SendStallBuy(BYTE byRow);
     // 0x81E3B0 (index SendOp70BAMultiAction, stdcall): request 0x70BA, the stall update byType: 1 the
     // price and quantity of row bySlot, 2 a new item (byInventorySlot), 3 remove a row, 4 byArg8, 5 open
     // (bOpen) / close, 6 the owner message pszMessage, 7 the title pszTitle; wFlags (4: network stall).
@@ -119,6 +122,9 @@ struct SInterfaceNetSenderView
     // 0x825490 (index SendMemoToRecipients): request 0x730C {byKind, count, names, text}, the guild
     // (byKind 1) or union (2) letter to every name of *pNames.
     void SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind);
+    // 0x825F50 (index SendItemMoveByKinds): request 0x7034, move n64Gold gold from the area nSrcArea to
+    // nDstArea (inventory 70, storage 19, guild storage 145, exchange 26, 0 the ground).
+    void SendItemMoveByKinds(int nSrcArea, int nDstArea, __int64 n64Gold);
     // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
     // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
     void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);

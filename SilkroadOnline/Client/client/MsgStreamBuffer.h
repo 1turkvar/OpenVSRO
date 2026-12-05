@@ -55,6 +55,15 @@ public:
         }
     }
 
+    // Rewind both offsets to the head without changing the mode (inlined by the chunk handlers of
+    // CNetProcessIn, e.g. 0x8A6580, before BeginWrite).
+    void ResetCursors()
+    {
+        m_pCur = m_pHead;
+        m_nRead = 0;
+        m_nWritten = 0;
+    }
+
     // 0x4F7220: read nSize bytes into pDest (NULL skips them), advancing R across nodes. Returns
     // nSize on the accepted path, 0 after an overflow assert. A non-positive size returns it unchanged.
     int ReadBytes(void* pDest, int nSize);

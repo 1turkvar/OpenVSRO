@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFInventory.h"
 #include "CGInterface.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -3219,8 +3220,6 @@ void CGInterface::SaveWindowPositions()
 // The input / packet paths (InterfaceNetwork of the original)
 // =====================================================================================================
 
-// CIFInventory (unported): the item of inventory slot nSlot.
-extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);            // 0x6B3E50
 
 namespace
 {
@@ -3335,8 +3334,8 @@ void CGInterface::SendPetItemAction(int nAction, int nArea, BYTE bySlot)
 // 0x7901C0
 char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
 {
-    CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
-    CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nSlot);
+    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
+    CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
 
@@ -3514,11 +3513,10 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
-// CIFEquipment / CIFInventory / CIFMagicStateBoard / CNIFWorldMap (unported).
+// CIFEquipment / CIFMagicStateBoard / CNIFWorldMap (unported).
 extern CSOItem* (__thiscall* CIFEquipment_GetAvatarSlotItem)(CIFWnd* pEquipment, int nSlot);      // 0x6AB800
 extern BYTE     (__thiscall* CIFEquipment_AreAvatarSlotsEmpty)(CIFWnd* pEquipment);               // 0x6AB7A0
 extern int      (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);            // 0x6ABD50
-extern int      (__thiscall* CIFInventory_SumQuantityOfMatchingItems)(CGWnd* pInventory);         // 0x6B6050
 extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
 extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
 
@@ -3574,9 +3572,9 @@ namespace
 // 0x796660
 char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
 {
-    CGWnd*  pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
+    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
     CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
-    CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nSlot);
+    CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
 
@@ -3652,7 +3650,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                     ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
                     return 0;
                 }
-                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                CSOItem* pScroll = pInventory->GetItemAt(nTargetSlot);
                 if ( !STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
                 {
                     ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
@@ -3716,7 +3714,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 break;
             case 7:
-                if ( !(CIFEquipment_SumEquipmentRepairCost(pEquipment) + CIFInventory_SumQuantityOfMatchingItems(pInventory)) )
+                if ( !(CIFEquipment_SumEquipmentRepairCost(pEquipment) + pInventory->SumRepairCost()) )
                 {
                     PostClientError(6280);
                     return 0;
@@ -3730,7 +3728,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 if ( nTargetArea != kInventoryArea )
                     return 0;
-                if ( !STypeID(CIFInventory_GetItemAt(pInventory, nTargetSlot)->GetRefObjData()->wTypeBits).IsArmor() )
+                if ( !STypeID(pInventory->GetItemAt(nTargetSlot)->GetRefObjData()->wTypeBits).IsArmor() )
                 {
                     PostClientError(6276);
                     return 0;
@@ -3779,7 +3777,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                     ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
                     return 0;
                 }
-                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                CSOItem* pScroll = pInventory->GetItemAt(nTargetSlot);
                 CCharacterData* pCosData = NULL;
                 if ( STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
                     pCosData = g_GlobalDataManager.FindCharacterDataOnDemand(pScroll->GetCosRefObjId());
@@ -3795,7 +3793,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 // the pet skill items: the param flags select the COS kind they fit
                 if ( nTargetArea != kInventoryArea )
                     break;
-                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                CSOItem* pScroll = pInventory->GetItemAt(nTargetSlot);
                 if ( !STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
                     break;
                 CCharacterData* pCosData = g_GlobalDataManager.FindCharacterDataOnDemand(pScroll->GetCosRefObjId());
@@ -3815,7 +3813,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 // the avatar extension: only on an extendable avatar (TypeID3 14)
                 if ( nTargetArea == kInventoryArea )
                 {
-                    if ( !STypeID(CIFInventory_GetItemAt(pInventory, nTargetSlot)->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+                    if ( !STypeID(pInventory->GetItemAt(nTargetSlot)->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
                     {
                         ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
                         return 0;
@@ -4046,8 +4044,7 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
 extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
-// CIFInventory / CIFStorageRoom / the COS window / SCOSInfo (unported members).
-extern BYTE     (__thiscall* CIFInventory_GetItemListSize)(CGWnd* pInventoryWnd);                     // 0x6AF600
+// CIFStorageRoom / the COS window / SCOSInfo (unported members).
 extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
 extern BYTE     (__thiscall* CIFStorageRoom_FindEmptySlotInTab)(CIFWnd* pStorage, int nSlot);         // 0x6CCE10
 extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
@@ -4123,7 +4120,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         return;
     }
 
-    CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
+    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
     const BYTE kInv = kEquipmentSlotCount;      // inventory slot numbers follow the equipment slots
 
     SItemOperation op;
@@ -4175,7 +4172,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             op.bySlotTo = (BYTE)nDstSlot;
             op.byOperation = 1;
         }
-        else if ( nDstArea == kAreaInventory && nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+        else if ( nDstArea == kAreaInventory && nDstSlot < pInventory->GetItemListSize() )
         {
             op.bySlotFrom = (BYTE)nSrcSlot;
             op.bySlotTo = (BYTE)(nDstSlot + kInv);
@@ -4203,7 +4200,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         switch ( nDstArea )
         {
         case kAreaGround:
-            CIFInventory_GetItemAt(pInventory, nSrcSlot);        // read but unused by the original
+            pInventory->GetItemAt(nSrcSlot);        // read but unused by the original
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
             op.byOperation = 7;
             bSend = TRUE;
@@ -4231,14 +4228,14 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             break;
         case kAreaInventory:
         {
-            const int nInventorySize = CIFInventory_GetItemListSize(pInventory);
+            const int nInventorySize = pInventory->GetItemListSize();
             if ( nSrcSlot >= nInventorySize || nDstSlot >= nInventorySize )
                 break;
-            CSOItem* pSource = CIFInventory_GetItemAt(pInventory, nSrcSlot);
+            CSOItem* pSource = pInventory->GetItemAt(nSrcSlot);
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
             op.bySlotTo = (BYTE)(nDstSlot + kInv);
             op.byOperation = 0;
-            CSOItem* pTarget = CIFInventory_GetItemAt(pInventory, nDstSlot);
+            CSOItem* pTarget = pInventory->GetItemAt(nDstSlot);
             SItemRecord* pSourceRec = pSource->GetRefObjData();
             // two summon scrolls of the same kind (param 9) merge (operation 39)
             if ( pTarget->IsValid() )
@@ -4268,7 +4265,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             // a flagged 3/3/13/15 stack is not moved onto a stack of the same item
             SItemRecord* pRec = pSource->GetRefObjData();
             if ( !pRec->IsTypeId_3_3_13_15() || !(pRec->adwParamType[5] & 2)
-                 || CIFInventory_GetItemAt(pInventory, nDstSlot)->GetRefItemId() != pSource->GetRefItemId() )
+                 || pInventory->GetItemAt(nDstSlot)->GetRefItemId() != pSource->GetRefItemId() )
                 bSend = TRUE;
             break;
         }
@@ -4335,7 +4332,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         }
         else if ( nDstArea == kAreaInventory )
         {
-            if ( nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+            if ( nDstSlot < pInventory->GetItemListSize() )
             {
                 op.bySlotFrom = (BYTE)nSrcSlot;
                 op.bySlotTo = (BYTE)(nDstSlot + kInv);
@@ -4355,7 +4352,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
     case kAvatarArea:
         if ( nDstArea == kAreaInventory )
         {
-            const int nInventorySize = CIFInventory_GetItemListSize(pInventory);
+            const int nInventorySize = pInventory->GetItemListSize();
             CIFMainPopup_GetSecondPanel(GetMainPopup());          // read but unused by the original
             if ( nSrcSlot < nInventorySize && nDstSlot < nInventorySize )
             {
@@ -4393,7 +4390,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             bSend = TRUE;
             break;
         case kAreaInventory:
-            if ( nDstSlot >= CIFInventory_GetItemListSize(pInventory) || !pCos || pCos->byType != kCosTypePet )
+            if ( nDstSlot >= pInventory->GetItemListSize() || !pCos || pCos->byType != kCosTypePet )
                 break;
             op.dwObjectId = dwCosId;
             op.bySlotFrom = (BYTE)nSrcSlot;
@@ -4423,7 +4420,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
     case kAreaGuildStorage:
     {
         CIFWnd* pGuildStorage = m_windows.FindValueByKey(WND_GUILD_STORAGE, true);
-        if ( nDstArea == kAreaInventory && nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+        if ( nDstArea == kAreaInventory && nDstSlot < pInventory->GetItemListSize() )
         {
             op.bySlotFrom = (BYTE)nSrcSlot;
             op.bySlotTo = (BYTE)(nDstSlot + kInv);
@@ -5150,8 +5147,6 @@ extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInte
 extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
 // 0x7AB470 (CIFChatViewer, index SetWhisperPrefix): start a whisper line to *pName.
 extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
-// 0x6B6230 (CIFInventory, index CountEmptySlots): the empty slots of the inventory.
-extern int   (__thiscall* CIFInventory_CountEmptySlots)(CGWnd* pInventoryWnd);                        // 0x6B6230
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
 struct SMallItemView;
@@ -5508,7 +5503,7 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
     if ( nMallKind != kMallKindItemMall )
         return 0;
 
-    if ( CIFInventory_CountEmptySlots(CIFMainPopup_GetInventoryWnd(GetMainPopup())) < nQuantity )
+    if ( static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()))->CountEmptySlots() < nQuantity )
     {
         PostItemOperationError(kTextMallNoSlots);
         return 0;

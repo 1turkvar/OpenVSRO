@@ -1,5 +1,6 @@
 #include "CCOSDataMgr.h"
 #include "CGInterface.h"                      // g_pCGInterface (the main popup, window 25)
+#include "CIFInventory.h"                     // the job / trade COS summon item
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager.GetCharacterData (0x93F630)
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
@@ -84,13 +85,9 @@ struct SCosEntityView
 };
 C_ASSERT(FIELD_OFFSET(SCosEntityView, dwField454) == 0x454);
 
-// 0x6A1D20: the main popup's base slot (CIFMainPopup, unported).
-extern DWORD (__thiscall* UiPopup_GetBaseSlot)(CIFMainPopup* pMainPopup);    // 0x6A1D20
+// 0x6A1D20: the inventory panel of the main popup (CIFMainPopup, unported).
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);    // 0x6A1D20
 
-// 0x6B43E0 -- CIFInventory (index name UpdateItemOptions): the job/trade-COS popup notifier. The call
-// site passes the COS name by value, which the decompiler renders as a 10-int call; the symbol is kept
-// (not wired to a named CIFInventory method) because the full signature is unverified at the call site.
-extern void sub_6B43E0(BYTE byPopupSlot, DWORD dwCosId, DWORD dwRefId, LWString strName);
 
 // ===================================================================================================
 
@@ -243,11 +240,12 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
         // Job / trade COS (type 2 or 3): raise the inventory-options popup.
         if (pCos->byType == 2 || pCos->byType == 3)
         {
-            UiPopup_GetBaseSlot(g_pCGInterface->GetMainPopup());   // for its assert side effect; result unused
+            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
             BYTE byPopupSlot = 0;
             pMsg->ReadBytes(&byPopupSlot, 1);
             byPopupSlot -= 13;
-            sub_6B43E0(byPopupSlot, pCos->dwCosId, pCos->dwRefId, pCos->strName);
+            // The summon item of the inventory slot (packet slot - 13) learns its COS (0x6B43E0).
+            pInventory->SetPetItemInfo(byPopupSlot, pCos->dwCosId, pCos->dwRefId, pCos->strName);
         }
     }
     // quirk: for an already-known id the item list and the fields above are NOT re-consumed (the reads

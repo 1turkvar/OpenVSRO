@@ -359,6 +359,8 @@ public:
     // characters (its byte-order mark replaced by the terminator at the end); FALSE when it does not open or
     // is empty.
     static BOOL  LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);
+    // 0x515FC0 (cdecl): schedule every live script window for deletion and forget them all.
+    static void  DestroyAllScripts();
     // 0x518920: nCount random players and COS mounts (with a rider) in the nAreas circles of pAreas, each
     // walking a random route through the circles (their manager keys go to m_lstScriptObjKeys).
     void  SpawnRandomObjects(int nCount, int nAreas, const SScriptSpawnArea* pAreas);

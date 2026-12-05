@@ -1637,6 +1637,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GlobalEffectManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessIn.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \
@@ -1757,6 +1762,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \

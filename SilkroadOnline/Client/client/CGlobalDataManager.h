@@ -346,6 +346,9 @@ public:
     // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
     // manager (the character's login data).
     void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
+    // 0x8CBA60 (index NotifyKind4, free): ask the event guide manager for the guide of the item
+    // dwRefItemId (category 4); 0 without a manager.
+    int                        RequestItemGuide(DWORD dwRefItemId);                // 0x8CBA60
     // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
     // window dwWndId (category 8); 0 without a manager.
     int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0

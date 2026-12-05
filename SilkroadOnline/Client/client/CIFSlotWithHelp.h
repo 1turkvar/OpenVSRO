@@ -394,7 +394,10 @@ public:
     int                  m_nSourceSlot;          // +0x378 (ctor -1; SetSourceSlot / GetSourceSlot)
     int                  m_nSlotIndex;           // +0x37C (ctor -1; GetSlotIndex)
     short                m_wOverlapCount;        // +0x380 the stack count drawn over the icon
-    BYTE                 m_ab382[0x0E];          // +0x382 .. +0x38F
+    BYTE                 m_ab382[2];             // +0x382
+    CIFSlotWithHelp*     m_pDragOrigin;          // +0x384 a storage slot dropped on the inventory: the slot it
+                                                 //        came from (CIFInventory::DefaultReject 0x6B5B80)
+    BYTE                 m_ab388[8];             // +0x388 .. +0x38F
     CSOItem*             m_pItem;                // +0x390 the item shown (ctor NULL)
     DWORD                m_dw394;                // +0x394
     CSOItem              m_slotItem;             // +0x398 the slot's own item object
@@ -456,6 +459,7 @@ C_ASSERT(offsetof(CIFSlotWithHelp, m_dwSlotKind)        == 0x36C);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_dwSubKind)         == 0x370);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_nSlotIndex)        == 0x37C);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_wOverlapCount)     == 0x380);
+C_ASSERT(offsetof(CIFSlotWithHelp, m_pDragOrigin)       == 0x384);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_pItem)             == 0x390);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_slotItem)          == 0x398);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_pPackageObject)    == 0x568);

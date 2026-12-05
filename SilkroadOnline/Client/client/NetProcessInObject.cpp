@@ -1,0 +1,1086 @@
+// NetProcessInObject.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInObject.cpp): the CNetProcessIn handlers
+// of the object spawns and the multi-message transfers collected in the chunk stream.
+#include "Landscape/MapEngine/SWorld.h"   // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "CNetProcessIn.h"
+#include "MsgStreamBuffer.h"
+#include "CIGIDObject.h"
+#include "CICharactor.h"
+#include "CIItem.h"
+#include "CDropItemManager.h"           // g_DropItemManager
+#include "CGlobalDataManager.h"         // g_GlobalDataManager: the object records
+#include "Data/SObjectDefinition.h"
+#include "CICPlayer.h"                  // g_pLocalPlayer
+#include "CICCos.h"                     // g_CICCosRuntimeClass
+#include "CCOSDataMgr.h"
+#include "CIFCOS.h"
+#include "CIFInventory.h"
+#include "CGEffSoundBody.h"             // g_pSoundBody
+#include "CICUser.h"                    // g_CICUserRuntimeClass
+#include "Data/CCharacterData.h"        // SCharacterRecord
+#include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
+#include "TypeID.h"
+#include "CGInterface.h"                // g_pCGInterface
+#include "CGScript.h"                   // the quest scripts
+#include "CGFXMainFrame.h"              // g_pMainFrame: the current process
+#include "CProcess.h"
+#include "CGame.h"                      // g_Game: the media pack
+#include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
+#include "SGameProcessView.h"           // g_pGameProcess / the current mission's time and weather
+#include "CCharacterDependentData.h"     // g_guildWarMap
+#include "SPendingQuickSlot.h"           // g_pPendingQuickSlots
+#include "SCameraData.h"
+#include "SGFXCamera.h"
+#include "CSOItem.h"
+#include "CNIFWnd.h"
+#include "CNIFBlockWnd.h"
+#include "CNInterfaceResource.h"         // g_NInterfaceResource
+#include "CTextStringManager.h"          // g_TextStringManager
+#include "StringConvert.h"               // MultiToWide
+#include "Data/EventData.h"              // SEventData
+#include "STimeCheck.h"
+#include "GFXFileManager/FileManager.h"  // IFileManager (config\cameradata.txt)
+#include "BSLib/Util/StringCheck.h"      // CStringLineReader / CStringProcess / STRING_SEPARATORS
+#include <stdlib.h>                     // atol / atof / free
+#include <time.h>                       // _mktime32
+#include <string.h>                     // _strlwr_s
+
+// --- unported callees ---
+// 0x6CC470 (CIFStorageRoom, index SetGold): the storage window's gold.
+extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold);              // 0x6CC470
+// The skill decoration factory (data-section function pointer) and the skill action starter on it.
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
+extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
+// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
+extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
+class CIFMainPopup;                     // unported
+// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
+extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
+// 0x6CE720 (CIFStorageRoom, index SetSlotCount): the usable slot count.
+extern void (__thiscall* CIFStorageRoom_SetSlotCount)(CIFWnd* pStorage, int nSlots);            // 0x6CE720
+// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
+extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
+
+namespace
+{
+    const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInObject.cpp";
+
+    const DWORD REFOBJ_SKILL_OBJECT = 0xFFFFFFFF;   // SpawnObject: a skill object (type word follows)
+    const DWORD REFOBJ_NONE         = 0xFFFFFFFE;   //              no object of its own (DWORD + type)
+    const WORD  MSG_OBJECT_LIST     = 0x3019;       // the message id of a group spawn stream
+    const WORD  OBJECT_LIST_SERVER  = 0;            // the one list key the handlers use
+    const BYTE  OBJECT_LIST_SPAWN   = 1;            // ProcessObjectList kinds
+    const BYTE  OBJECT_LIST_DESPAWN = 2;
+    const UINT  CONTROL_STORAGE     = 19;           // CGInterface panel: CIFStorageRoom
+    const DWORD kSystemMessageColor = 0xFFDBC99B;
+    const BYTE  SLOT_COUNT_INVENTORY = 1;           // OnSlotCount kinds
+    const BYTE  SLOT_COUNT_STORAGE   = 2;
+    const int   EQUIPMENT_SLOT_COUNT = 13;          // the inventory count includes the equipment slots
+    const DWORD SKILL_LEVEL_UP_COS  = 0x80000022;   // the level-up effects (system skills)
+    const DWORD SKILL_LEVEL_UP      = 0x80000006;
+    const DWORD EFFECT_SELECTED_BLESS = 0x80000020;   // OnSelectedObjectEffect
+    const BYTE  STATE_TURN          = 10;           // CICharactor::TryEnterState
+    const BYTE  STATE_ACTION_USER   = 13;
+    const BYTE  STATE_ACTION        = 7;
+    const BYTE  RIDE_STATE_OFF      = 0;            // OnRideStateResult
+    const BYTE  RIDE_STATE_ON       = 1;
+    const WORD  ERROR_RETRY_TARGET  = 0x1C0E;       // OnTargetRequestError: send the request again
+    const WORD  MSG_TARGET_REQUEST  = 0x703C;
+    const double kByteAngleUnits    = 255.0;        // the 8-bit heading of 0x3036
+    const double kDegreesPerCircle  = 360.0;
+    const double kDegreesToRadians  = 0.01745329238474369;
+
+    // 0xD879D0 (EUC-KR): "***** Big trouble. Told to destroy My Player."
+    const char kDespawnOwnPlayer[] =
+        "***** \xC5\xAB\xC0\xCF\xB3\xB5\xB4\xD9. My Player\xB8\xA6 \xBC\xD2\xB8\xEA\xC7\xCF\xB6\xF3\xB0\xED "
+        "\xBF\xD4\xB4\xD9.";
+}
+
+// --- unported callees of the own character's entry, the local time and the storage list ---
+// 0x84AB50 (CPSMission, index ResetSoundAndSetFlag): reset the sound sequence (0x84AB20), flag +0xE5.
+extern void (__thiscall* CPSMission_ResetSoundAndSetFlag)(SGameProcessView* pMission);              // 0x84AB50
+// 0x93AB90 / 0x93ABF0 (CGlobalDataManager, index FindValueAt2912 / GetFlagBit0OfRecordAt2912): the
+// eventdata.txt record of dwEventId (NULL when none) / whether that event runs.
+extern SEventData* (__thiscall* CGlobalDataManager_FindEventData)(CGlobalDataManager* pData, DWORD dwEventId); // 0x93AB90
+extern BOOL (__thiscall* CGlobalDataManager_IsEventActive)(CGlobalDataManager* pData, DWORD dwEventId);       // 0x93ABF0
+// 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
+// read the clock's day, hour and minute.
+struct SLocalClock;
+extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
+                                               DWORD dwMinute, int nSecond);                       // 0x8B00F0
+extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
+// 0x77CB80 (CGInterface, index ToggleGlobalWndWithText; ECX unused): mode 1 plays the music file
+// *pstrFile (NULL: resumes), any other mode stops it.
+extern void (__thiscall* CGInterface_ToggleGlobalWndWithText)(CGInterface* pInterface, int nMode,
+                                                              const LString* pstrFile);             // 0x77CB80
+// 0x6CCBF0 / 0x6CDA30 / 0x6CC050 (CIFStorageRoom, index ClearAllSlots / SetItem / SetByteField0x7BC).
+extern void (__thiscall* CIFStorageRoom_ClearAllSlots)(CIFWnd* pStorage);                           // 0x6CCBF0
+extern void (__thiscall* CIFStorageRoom_SetItem)(CIFWnd* pStorage, int nPage, int nSlot, CSOItem* pItem); // 0x6CDA30
+extern void (__thiscall* CIFStorageRoom_SetLoaded)(CIFWnd* pStorage, BYTE bLoaded);                 // 0x6CC050
+// 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
+// the local player is in no event team. Always 1.
+extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
+// 0x9ECDB0: the 3D distance from pFrom to pTo; pOutDelta optional.
+extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
+
+// The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
+BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
+// The renderer flag set while the local player object is created (setter 0xBBDA70 on 0x011123CC).
+extern DWORD g_bCreatingLocalPlayer;             // 0x01113164
+// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
+extern int g_nOuterScreenFlag;
+// Module statics of ICPlayer.cpp (ReadCharacterOptionWords writes them; CICPlayer resets them).
+extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
+extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
+extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
+extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
+// Per-zone state values (EventZoneCallback.cpp); the receiver of 0x4F6F40.
+extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
+
+// The day, hour and minute of the local-time clock (0x8B01B0 fills it).
+struct SLocalClock
+{
+    WORD wDay;
+    BYTE byHour;
+    BYTE byMinute;
+};
+
+namespace
+{
+    const DWORD LOCAL_TIME_INTERVAL     = 30;       // OnPlayerGidAndLocalTime: the timer interval
+    const int   ASSERT_LINE_LOCAL_TIME_GID = 1134;  // the InitTimer asserts of 0x8A6DC0 / 0x8A6E80
+    const int   ASSERT_LINE_LOCAL_TIME  = 1147;
+    const BYTE  WEATHER_CLEAR           = 1;        // SGameProcessView::byWeatherType
+    const BYTE  WEATHER_RAIN            = 2;
+    const BYTE  WEATHER_SNOW            = 3;
+    const int   SNOW_EVENT_INTENSITY    = 20;
+    const UINT  WORLD_OPTION_WEATHER_TYPE      = 3; // SWorld::SetOption
+    const UINT  WORLD_OPTION_WEATHER_INTENSITY = 4;
+    const DWORD EVENT_SNOW              = 1;        // eventdata.txt: the snow event
+    const WORD  OPTION_DEFAULT_EF1B70   = 0x3211;   // ReadCharacterOptionWords: the defaults
+    const WORD  OPTION_DEFAULT_EF1B72   = 0x3212;
+    const WORD  OPTION_DEFAULT_EF1B74   = 0x13;
+    const BYTE  OPTION_DEFAULT_EF1B76   = 0x8A;
+    const BYTE  QUICK_SLOT_LIST_VALID   = 7;        // ReadPendingQuickSlots: other markers discard the list
+    const BYTE  CAMERA_DEFAULT_REGION_X = 0xFF;     // cameradata.txt: the default preset
+    const UINT  CONTROL_COS             = 120;      // CGInterface panel: CIFCOS (0x799350)
+    const BYTE  COS_TAB_SUMMONED        = 3;        // CIFCOS::SetCosId
+    const int   COMMUNITY_CONTROL_BLOCK = 0x3B;     // the block window in the community tab window
+    const int   STORAGE_SLOTS_PER_PAGE  = 30;
+    const DWORD INTERFACE_STATE_STORAGE_OPEN = 2;   // CGInterface::m_dw644 after the storage list
+    const WORD  MSG_STORAGE_OPEN_ACK    = 0x7046;   // the answer of HandleStorageItemList
+    const BYTE  STORAGE_ACTION_OPENED   = 3;
+    const DWORD MSG_CHARACTER_DATA      = 0x3013;   // the own character's data (sub_4F6F40)
+
+    // The process the local-time / weather handlers write (the current one: the CPSMission).
+    SGameProcessView* GetCurrentMission()
+    {
+        return reinterpret_cast<SGameProcessView*>(g_pMainFrame->m_pProcess);
+    }
+
+    // Restart the local-time clock with the mission's time (asserts on failure).
+    void StartLocalTimer(const SGameProcessView* pMission, int nAssertLine)
+    {
+        if ( !STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pMission->dwLocalRealTime, pMission->wLocalDay,
+                                   pMission->byLocalHour, pMission->byLocalMinute, 0)
+             && !BSAssertDialog(nAssertLine, kSourceFile,
+                                "Fun_GetCfgGame()->m_LocalTime.InitTimer(pM->dwRealTime,pM->m_wDay,pM->m_byHour,pM->m_byMin,0)") )
+            __debugbreak();
+    }
+
+    // 0x8A6560 (cdecl): degrees to radians.
+    float DegreesToRadians(int nDegrees)
+    {
+        return static_cast<float>(static_cast<double>(nDegrees) * kDegreesToRadians);
+    }
+
+    // The next token of pLine (ReadToken 0x4018D0) as an integer / a real number.
+    long ReadTokenLong(CStringProcess* pLine, LString* pstrToken, STRING_SEPARATORS* pSeparators)
+    {
+        pLine->ReadToken(pstrToken, pSeparators, true, false);
+        return atol(pstrToken->c_str());
+    }
+    double ReadTokenDouble(CStringProcess* pLine, LString* pstrToken, STRING_SEPARATORS* pSeparators)
+    {
+        pLine->ReadToken(pstrToken, pSeparators, true, false);
+        return atof(pstrToken->c_str());
+    }
+
+    // The last three columns of a cameradata.txt line: pitch and yaw in degrees, the distance.
+    void ReadCameraColumns(CStringProcess* pLine, LString* pstrToken, STRING_SEPARATORS* pSeparators,
+                           SCameraData* pCamera)
+    {
+        pCamera->fPitch    = DegreesToRadians(ReadTokenLong(pLine, pstrToken, pSeparators));
+        pCamera->fYaw      = DegreesToRadians(ReadTokenLong(pLine, pstrToken, pSeparators));
+        pCamera->fDistance = static_cast<float>(ReadTokenDouble(pLine, pstrToken, pSeparators));
+    }
+}
+
+// 0x8ABF60
+CMsgStreamBuffer* CNetProcessIn::FindObjList(WORD wServer)
+{
+    for ( LList<SNetObjectList>::Type::iterator it = m_lstObjectLists.begin(); it != m_lstObjectLists.end(); ++it )
+    {
+        if ( it->wServer == wServer )
+            return it->pStream;
+    }
+    return NULL;
+}
+
+// 0x8ABFA0
+CMsgStreamBuffer* CNetProcessIn::CreateObjList(WORD wServer)
+{
+    if ( FindObjList(wServer) && !BSAssertDialog(1895, kSourceFile, "FindObjList(wSvr) == NULL (%d)", wServer) )
+        __debugbreak();
+    SNetObjectList list;
+    list.wServer = wServer;
+    list.wPad02 = 0;
+    list.pStream = new CMsgStreamBuffer(MSG_OBJECT_LIST);
+    m_lstObjectLists.push_back(list);
+    return list.pStream;
+}
+
+// 0x8AC340
+void CNetProcessIn::RemoveObjList(WORD wServer)
+{
+    for ( LList<SNetObjectList>::Type::iterator it = m_lstObjectLists.begin(); it != m_lstObjectLists.end(); ++it )
+    {
+        if ( it->wServer == wServer )
+        {
+            delete it->pStream;
+            m_lstObjectLists.erase(it);
+            return;
+        }
+    }
+    if ( !BSAssertDialog(1917, kSourceFile, "0") )
+        __debugbreak();
+}
+
+// 0x8AC070
+void CNetProcessIn::ClearObjectLists()
+{
+    for ( LList<SNetObjectList>::Type::iterator it = m_lstObjectLists.begin(); it != m_lstObjectLists.end(); ++it )
+    {
+        CMsgStreamBuffer* pStream = it->pStream;
+        pStream->m_nRead = pStream->m_nWritten;     // no "not fully read" assert from the destructor
+        delete pStream;
+    }
+    m_lstObjectLists.clear();
+}
+
+// 0x8A6D20
+void CNetProcessIn::ProcessObjectList(CMsgStreamBuffer* pList)
+{
+    BYTE byKind = 0;
+    *pList >> byKind;
+    switch ( byKind )
+    {
+    case OBJECT_LIST_SPAWN:
+    {
+        WORD wCount = 0;
+        *pList >> wCount;
+        for ( ; wCount; --wCount )
+            SpawnObject(pList, FALSE);
+        break;
+    }
+    case OBJECT_LIST_DESPAWN:
+    {
+        WORD wCount = 0;
+        *pList >> wCount;
+        for ( ; wCount; --wCount )
+            OnObjectDespawn(pList);
+        break;
+    }
+    case 0:
+        if ( !BSAssertDialog(1116, kSourceFile, "byListSub") )
+            __debugbreak();
+        break;
+    }
+}
+
+// 0x8A6BD0
+void CNetProcessIn::SpawnObject(CMsgStreamBuffer* pMsg, int bSingle)
+{
+    DWORD dwRefObjId = 0;
+    *pMsg >> dwRefObjId;
+    CIGIDObject* pObject;
+    if ( dwRefObjId == REFOBJ_SKILL_OBJECT )
+    {
+        WORD wType = 0;
+        *pMsg >> wType;
+        const STypeID type(wType);
+        if ( type.GetTID1() != 5 || type.GetTID2() != 2 )
+        {
+            // BUG(CL-1926): the original goes on with the bSingle flag as the object pointer.
+            return;
+        }
+        pObject = CIGIDObject::CreateGidObjectOfClass(&g_CISkillObjRuntimeClass, REFOBJ_SKILL_OBJECT);
+    }
+    else if ( dwRefObjId == REFOBJ_NONE )
+    {
+        DWORD dwUnused = 0;
+        WORD wType = 0;
+        *pMsg >> dwUnused;
+        *pMsg >> wType;
+        // BUG(CL-1926): as above, the original goes on with the bSingle flag as the object pointer.
+        return;
+    }
+    else
+    {
+        pObject = CIGIDObject::CreateIGIDObjectByType(dwRefObjId);
+    }
+    if ( !bSingle )
+        pObject->m_bSpawnedNew = 1;
+    pObject->ReadSpawnData(pMsg);
+    if ( bSingle )
+        pObject->ReadSpawnType(pMsg);
+}
+
+// 0x8AB590
+BOOL CNetProcessIn::LoadQuestScript(const LString& strName)
+{
+    if ( strName.empty() )
+        return FALSE;
+    CGScript::DestroyAllScripts();
+    const RECT rcEmpty = { 0, 0, 0, 0 };
+    CGScript* pScript = static_cast<CGScript*>(
+        CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CGScriptRuntimeClass, &rcEmpty, 0, 0));
+    LString strPath = LString("script\\q_script\\") + strName + ".txt";
+    _strlwr_s(&strPath[0], strPath.size() + 1);
+    return pScript->ExecuteScriptFile(strPath, g_Game.m_pMediaFM) ? TRUE : FALSE;
+}
+
+// 0x87FCD0
+void CNetProcessIn::OnGuildInfoBegin(CMsgStreamBuffer* /*pMsg*/)
+{
+    m_pChunkStream->ResetCursors();
+    m_pChunkStream->BeginWrite();
+}
+
+// 0x887300
+void CNetProcessIn::OnGuildInfoEnd(CMsgStreamBuffer* /*pMsg*/)
+{
+    m_pChunkStream->BeginRead();
+    ApplyGuildInfoBlock(m_pChunkStream);
+}
+
+// 0x8A6580
+void CNetProcessIn::OnCharacterDataBegin(CMsgStreamBuffer* /*pMsg*/)
+{
+    m_pChunkStream->ResetCursors();
+    m_pChunkStream->BeginWrite();
+}
+
+// 0x8A6CA0
+void CNetProcessIn::OnObjectSpawn(CMsgStreamBuffer* pMsg)
+{
+    SpawnObject(pMsg, TRUE);
+}
+
+// 0x8A6CC0
+void CNetProcessIn::OnObjectDespawn(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    *pMsg >> dwGID;
+    if ( g_pLocalPlayer && g_pLocalPlayer->m_dwGID == dwGID )
+        BSDebugOutput(kDespawnOwnPlayer);
+    CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 1087)->Despawn(0);
+}
+
+// 0x8A74F0
+void CNetProcessIn::OnStorageBegin(CMsgStreamBuffer* pMsg)
+{
+    m_pChunkStream->ResetCursors();
+    m_pChunkStream->BeginWrite();
+    __int64 nGold = 0;
+    *pMsg >> nGold;
+    CIFStorageRoom_SetGold(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), nGold);
+}
+
+// 0x8A7870
+void CNetProcessIn::OnNpcRecordsEnd(CMsgStreamBuffer* /*pMsg*/)
+{
+    BYTE byCount = 0;
+    *m_pChunkStream >> byCount;
+    for ( ; byCount; --byCount )
+    {
+        // 0x8A7820 (inline): a record of three DWORDs and a byte (all dropped); each one sends the NPC
+        // close request.
+        DWORD dwValue = 0;
+        BYTE  byValue = 0;
+        *m_pChunkStream >> dwValue;
+        *m_pChunkStream >> dwValue;
+        *m_pChunkStream >> dwValue;
+        *m_pChunkStream >> byValue;
+        g_pCGInterface->SendNpcCloseRequest();
+    }
+}
+
+// 0x8A8C00 / 0x8A8C10 / 0x8A9000 / 0x883060
+void CNetProcessIn::OnAppendChunk(CMsgStreamBuffer* pMsg)
+{
+    m_pChunkStream->AppendRemaining(pMsg);
+}
+
+// 0x8A8FC0
+void CNetProcessIn::OnNpcRecordsBegin(CMsgStreamBuffer* pMsg)
+{
+    BYTE byFlag = 0;
+    *pMsg >> byFlag;
+    if ( byFlag )
+    {
+        m_pChunkStream->ResetCursors();
+        m_pChunkStream->WriteBytes(&byFlag, sizeof(byFlag));
+    }
+}
+
+// 0x8A9100
+void CNetProcessIn::OnStorageEnd(CMsgStreamBuffer* /*pMsg*/)
+{
+    m_pChunkStream->BeginRead();
+    HandleStorageItemList(m_pChunkStream);
+}
+
+// 0x8ABBA0
+void CNetProcessIn::OnCharacterDataEnd(CMsgStreamBuffer* /*pMsg*/)
+{
+    m_pChunkStream->BeginRead();
+    OnMyCharacterEntered(m_pChunkStream);
+}
+
+// 0x8ABCC0
+void CNetProcessIn::OnQuestScript(CMsgStreamBuffer* pMsg)
+{
+    LString strName;
+    DWORD dwValue = 0;
+    *pMsg >> strName;
+    *pMsg >> dwValue;
+    LoadQuestScript(strName);
+}
+
+// 0x8AC0E0
+void CNetProcessIn::OnGroupSpawnBegin(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    WORD wCount = 0;
+    *pMsg >> byKind;
+    *pMsg >> wCount;
+    if ( !byKind && !BSAssertDialog(1969, kSourceFile, "byListSub") )
+        __debugbreak();
+    CMsgStreamBuffer* pList = CreateObjList(OBJECT_LIST_SERVER);
+    pList->BeginWrite();
+    pList->WriteBytes(&byKind, sizeof(byKind));
+    pList->WriteBytes(&wCount, sizeof(wCount));
+}
+
+// 0x8AC170
+void CNetProcessIn::OnGroupSpawnData(CMsgStreamBuffer* pMsg)
+{
+    FindObjList(OBJECT_LIST_SERVER)->AppendRemaining(pMsg);
+}
+
+// 0x8AC3D0
+void CNetProcessIn::OnGroupSpawnEnd(CMsgStreamBuffer* /*pMsg*/)
+{
+    CMsgStreamBuffer* pList = FindObjList(OBJECT_LIST_SERVER);
+    pList->BeginRead();
+    pList->m_wMsgID = MSG_OBJECT_LIST;
+    ProcessObjectList(pList);
+    RemoveObjList(OBJECT_LIST_SERVER);
+}
+
+// 0x8A75C0 [0x304D]
+void CNetProcessIn::OnItemOwnerReleased(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    *pMsg >> dwGID;
+    CIItem* pItem = static_cast<CIItem*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 2649));
+    pItem->m_dwOwnerId = 0;
+    pItem->m_bHasOwner = 0;
+    // The drop is listed again without an owner, with the decay time of its record.
+    const SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(pItem->m_dwRefObjId);
+    SDropSpawnPos place;
+    place.reserved00 = pItem->m_dwUnknown74;
+    place.reserved04 = pItem->m_dwUnknown78;
+    place.wRegionID  = pItem->m_wRegionId;
+    place.reserved0A = pItem->m_wPad7E;
+    place.fPosX      = pItem->m_vLocalPos.x;
+    place.fPosY      = pItem->m_vLocalPos.y;
+    place.fPosZ      = pItem->m_vLocalPos.z;
+    g_DropItemManager.AddItem(dwGID, (int)pRecord->dwDecayTime, &place, pRecord->wTypeBits, 0);
+}
+
+// 0x8A7630 [0x30DF]
+void CNetProcessIn::OnHwanMode(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byMode = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byMode;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 2685));
+    if ( pCharactor )
+        pCharactor->SetHwanMode(byMode);
+}
+
+// 0x8A7A20 [0xB0A7]
+void CNetProcessIn::OnResultError26(CMsgStreamBuffer* pMsg)
+{
+    ShowResultError(pMsg, 26);
+}
+
+// 0x8A7A70 [0xB0C6]
+void CNetProcessIn::OnResultError12(CMsgStreamBuffer* pMsg)
+{
+    ShowResultError(pMsg, 12);
+}
+
+// 0x8A7AC0 [0xB0C7]
+void CNetProcessIn::OnSlotAlphaResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    ResetAllSlotAlpha();
+    if ( byResult == 1 )
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A7B30 [0xB116]
+void CNetProcessIn::OnResultError12Only2(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A7020 [0x3054]
+void CNetProcessIn::OnLevelUpEffect(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    *pMsg >> dwGID;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !pCharactor )
+        return;
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    bool bOwn;
+    if ( pCharactor->IsExactKindOf(&g_CICCosRuntimeClass) )
+    {
+        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
+        bOwn = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID) != NULL;
+    }
+    else
+    {
+        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
+        bOwn = CICPlayer::IsLocalPlayer(pCharactor);
+    }
+    if ( bOwn )
+        g_pSoundBody->PlayDispatchedSound(L"snd_levup", pCharactor, 0);
+    pCharactor->AddAttachedEntity(pDeco);
+}
+
+// 0x8A7690 [0x30CA]
+void CNetProcessIn::OnObjectKindAndPk(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byFlags = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byFlags;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( byFlags & 1 )
+    {
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        pCharactor->SetObjectKind(byKind);
+    }
+    if ( byFlags & 2 )
+    {
+        BYTE byPkState = 0;
+        *pMsg >> byPkState;
+        pCharactor->SetPkState(byPkState);
+    }
+}
+
+// 0x8A7720 [0xB0CB]
+void CNetProcessIn::OnRideStateResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwGID = 0;
+        BYTE  byState = 0;
+        DWORD dwValue = 0;
+        *pMsg >> dwGID;
+        *pMsg >> byState;
+        *pMsg >> dwValue;
+        CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+        pCharactor->SetRideState(byState);
+        if ( byState == RIDE_STATE_OFF )
+        {
+            pCharactor->DetachRide();
+        }
+        else if ( byState == RIDE_STATE_ON )
+        {
+            pCharactor->m_dwUnknown2A4 = dwValue;
+            pCharactor->PlayAnimation(0, 0, 0, 0, 1.0f, 1.0f);
+        }
+        CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 1);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(14, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A78B0 [0x3036]
+void CNetProcessIn::OnObjectHeadingByte(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byAngle = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byAngle;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !pCharactor || pCharactor->GetRideObject() )
+        return;
+    const float fRadians = (float)((double)byAngle / kByteAngleUnits * kDegreesPerCircle * kDegreesToRadians);
+    pCharactor->SetAngle(CIGIDObject::NormalizeAnglePlusHalfPi(fRadians));
+    pCharactor->TryEnterState(STATE_TURN, 0);
+}
+
+// 0x8A7950 [0x3091]
+void CNetProcessIn::OnObjectActionState(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byParam = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byParam;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 3058));
+    if ( pCharactor->IsKindOf(&g_CICUserRuntimeClass) )
+    {
+        pCharactor->TryEnterState(STATE_ACTION_USER, byParam);
+        return;
+    }
+    if ( !pCharactor->IsKindOf(&g_CICCosRuntimeClass) )
+    {
+        pCharactor->TryEnterState(STATE_ACTION, byParam);
+        return;
+    }
+    // A COS of TypeID4 3 / 4 takes the user state for parameter 1.
+    const SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(pCharactor->m_dwRefObjId);
+    if ( byParam == 1 && STypeID(pRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
+        pCharactor->TryEnterState(STATE_ACTION_USER, 0);
+    else
+        pCharactor->TryEnterState(STATE_ACTION, byParam);
+}
+
+// 0x8A7EE0 [0x30DC]
+void CNetProcessIn::OnSelectedObjectEffect(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwValue = 0;
+    BYTE  byFlag = 0;
+    *pMsg >> dwValue;
+    *pMsg >> byFlag;
+    if ( byFlag != 1 )
+        return;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());
+    if ( pObject && pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        static_cast<CICharactor*>(pObject)->SetAttachedEffect(EFFECT_SELECTED_BLESS);
+}
+
+// 0x8A8EA0 [0xB03C]
+void CNetProcessIn::OnTargetRequestError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 2 )
+        return;
+    WORD wError = 0;
+    *pMsg >> wError;
+    if ( wError != ERROR_RETRY_TARGET || !BeginNetRequest(MSG_TARGET_REQUEST, FALSE) )
+        return;
+    CMsgStreamBuffer msgRequest(MSG_TARGET_REQUEST);
+    msgRequest.BeginWrite();
+    const DWORD dwTarget = g_pCGInterface->GetSelectedObjectId();
+    const BYTE  byOne = 1;
+    msgRequest.WriteBytes(&dwTarget, sizeof(dwTarget));
+    msgRequest.WriteBytes(&byOne, sizeof(byOne));
+    msgRequest.BeginRead();
+    SendNetMessage(&msgRequest);
+}
+
+// 0x8A7550 [0x3092]
+void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    BYTE byCount = 0;
+    *pMsg >> byKind;
+    *pMsg >> byCount;
+    if ( byKind == SLOT_COUNT_INVENTORY )
+        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetSlotCount(
+            static_cast<BYTE>(byCount - EQUIPMENT_SLOT_COUNT));
+    else if ( byKind == SLOT_COUNT_STORAGE )
+        CIFStorageRoom_SetSlotCount(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), byCount);
+}
+
+// 0x8A6DC0 [0x3020]
+void CNetProcessIn::OnPlayerGidAndLocalTime(CMsgStreamBuffer* pMsg)
+{
+    SGameProcessView* pMission = GetCurrentMission();
+    DWORD dwNewGID = 0;
+    *pMsg >> dwNewGID;
+    *pMsg >> pMission->wLocalDay;
+    *pMsg >> pMission->byLocalHour;
+    *pMsg >> pMission->byLocalMinute;
+    pMission->dwLocalRealTime = LOCAL_TIME_INTERVAL;
+    g_pLocalPlayer->ChangeGID(dwNewGID);
+    StartLocalTimer(pMission, ASSERT_LINE_LOCAL_TIME_GID);
+}
+
+// 0x8A6E80 [0x3027]
+void CNetProcessIn::OnLocalTime(CMsgStreamBuffer* pMsg)
+{
+    SGameProcessView* pMission = GetCurrentMission();
+    *pMsg >> pMission->wLocalDay;
+    *pMsg >> pMission->byLocalHour;
+    *pMsg >> pMission->byLocalMinute;
+    if ( g_pCGInterface->m_by7CD )               // the interface holds the local time
+        return;
+    SLocalClock clock;
+    clock.wDay = 0;
+    clock.byHour = 0;
+    clock.byMinute = 0;
+    STimeCheck_GetCurrentTime(&g_Game.m_settings.timeCheck, &clock);   // (the result is not used)
+    StartLocalTimer(pMission, ASSERT_LINE_LOCAL_TIME);
+}
+
+// 0x8A6F50 [0x3809]
+void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
+{
+    if ( g_pCGInterface->m_by7CC )               // the interface holds the weather: skip the message
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;
+        return;
+    }
+    SGameProcessView* pMission = GetCurrentMission();
+    *pMsg >> pMission->byWeatherType;
+    *pMsg >> pMission->byWeatherIntensity;
+    BYTE byType = pMission->byWeatherType;
+    if ( byType != WEATHER_SNOW && byType != WEATHER_RAIN && byType != WEATHER_CLEAR )
+        pMission->byWeatherType = WEATHER_CLEAR;
+    if ( CGlobalDataManager_IsEventActive(&g_GlobalDataManager, EVENT_SNOW) )
+    {
+        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
+        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
+    }
+    else
+    {
+        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
+        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
+    }
+}
+
+// 0x8A7BD0
+void CNetProcessIn::ReadCharacterOptionWords(CMsgStreamBuffer* pMsg)
+{
+    *pMsg >> g_wPlayerUnknownEF1B70;
+    *pMsg >> g_wPlayerUnknownEF1B72;
+    *pMsg >> g_wPlayerUnknownEF1B74;
+    *pMsg >> g_byPlayerUnknownEF1B76;
+    if ( !g_byPlayerUnknownEF1B76 )
+    {
+        g_wPlayerUnknownEF1B70 = OPTION_DEFAULT_EF1B70;
+        g_wPlayerUnknownEF1B72 = OPTION_DEFAULT_EF1B72;
+        g_wPlayerUnknownEF1B74 = OPTION_DEFAULT_EF1B74;
+        g_byPlayerUnknownEF1B76 = OPTION_DEFAULT_EF1B76;
+    }
+    if ( !LOBYTE(g_wPlayerUnknownEF1B70) )
+        g_wPlayerUnknownEF1B70 = OPTION_DEFAULT_EF1B70;
+}
+
+// 0x8A7C50
+void CNetProcessIn::ReadPendingQuickSlots(CMsgStreamBuffer* pMsg)
+{
+    BYTE byMarker = 0;
+    *pMsg >> byMarker;
+    g_bPendingQuickSlotsDiscarded = (byMarker != QUICK_SLOT_LIST_VALID);
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    g_nPendingQuickSlotCount = byCount;
+    if ( g_pPendingQuickSlots )
+    {
+        free(g_pPendingQuickSlots);
+        g_pPendingQuickSlots = NULL;
+    }
+    if ( g_nPendingQuickSlotCount > 0 )
+    {
+        // operator new maps to malloc in this CRT; CNIFUnderMenuBar / CICPlayer free the list with free().
+        g_pPendingQuickSlots = static_cast<SPendingQuickSlot*>(::operator new(sizeof(SPendingQuickSlot) * g_nPendingQuickSlotCount));
+        pMsg->ReadBytes(g_pPendingQuickSlots, sizeof(SPendingQuickSlot) * g_nPendingQuickSlotCount);
+    }
+    if ( g_bPendingQuickSlotsDiscarded )
+    {
+        g_nPendingQuickSlotCount = 0;
+        if ( g_pPendingQuickSlots )
+        {
+            free(g_pPendingQuickSlots);
+            g_pPendingQuickSlots = NULL;
+        }
+    }
+}
+
+// 0x8A85B0
+SCameraData* CNetProcessIn::LoadCameraData(NavPlace place)
+{
+    IFileManager* pFM = g_Game.m_pMediaFM;                                 // 0x4F9C70
+    HANDLE hFile = pFM->Open("config\\cameradata.txt", GENERIC_READ, 0);   // slot 11
+    if ( hFile == INVALID_HANDLE_VALUE )
+        return NULL;
+    DWORD dwSize = pFM->GetFileSize(hFile, NULL);                         // slot 35
+    // operator new maps to the CRT malloc in this build: the buffer is released with free().
+    char* pszText = static_cast<char*>(::operator new(dwSize + 1));
+    pszText[dwSize] = 0;
+    DWORD dwRead = 0;
+    pFM->Read(hFile, pszText, dwSize, &dwRead);                           // slot 18
+    pFM->Close(hFile);                                                    // slot 17
+
+    CStringLineReader reader(TRUE, TRUE);
+    reader.Attach(pszText, dwSize);
+    LString strToken;
+    STRING_SEPARATORS separators;
+    separators.Add('\t', 0);
+    separators.Add(' ', 0);
+
+    // A line: region x, region z, x, y, z, radius, pitch, yaw (degrees), distance. Region x 0xFF is the
+    // default preset (any place); another line applies when the place is in its region within its radius.
+    NavPlace linePlace;
+    linePlace.dw00 = 0;
+    linePlace.dw04 = 0;
+    linePlace.wRegionID = 0;
+    linePlace.x = 0.0f;
+    linePlace.y = 0.0f;
+    linePlace.z = 0.0f;
+    SCameraData* pCamera = NULL;
+    while ( CStringProcess* pLine = reader.NextNonEmptyLine() )
+    {
+        BYTE byRegionX = static_cast<BYTE>(ReadTokenLong(pLine, &strToken, &separators));
+        if ( byRegionX == CAMERA_DEFAULT_REGION_X )
+        {
+            pLine->ReadToken(&strToken, &separators, true, false);
+            if ( strToken.empty() )
+                continue;
+            linePlace.wRegionID = MAKEWORD(byRegionX, static_cast<BYTE>(atol(strToken.c_str())));
+            linePlace.x = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+            linePlace.y = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+            linePlace.z = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+            ReadTokenDouble(pLine, &strToken, &separators);                  // the radius (not used)
+            // BUG(CL-1927): a second default line, or a matching line after it, leaks the earlier preset.
+            pCamera = new SCameraData();
+            ReadCameraColumns(pLine, &strToken, &separators, pCamera);
+            continue;
+        }
+        BYTE byRegionZ = static_cast<BYTE>(ReadTokenLong(pLine, &strToken, &separators));
+        linePlace.wRegionID = MAKEWORD(byRegionX, byRegionZ);
+        if ( linePlace.wRegionID != place.wRegionID )
+            continue;
+        linePlace.x = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+        linePlace.y = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+        linePlace.z = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+        float fRadius = static_cast<float>(ReadTokenDouble(pLine, &strToken, &separators));
+        if ( fRadius < ComputeRegionDistance3D(&place, &linePlace, NULL) )
+            continue;
+        pCamera = new SCameraData();
+        ReadCameraColumns(pLine, &strToken, &separators, pCamera);
+        break;
+    }
+    free(pszText);
+    return pCamera;
+}
+
+// 0x8A8C20
+void CNetProcessIn::HandleStorageItemList(CMsgStreamBuffer* pMsg)
+{
+    CIFWnd* pStorage = g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true);   // 0x7994C0
+    CIFStorageRoom_ClearAllSlots(pStorage);
+    BYTE bySlotCount = 0;
+    *pMsg >> bySlotCount;
+    CIFStorageRoom_SetSlotCount(pStorage, bySlotCount);
+    BYTE byItemCount = 0;
+    *pMsg >> byItemCount;
+    for ( int nLeft = byItemCount; nLeft > 0; --nLeft )
+    {
+        BYTE bySlot = 0;
+        *pMsg >> bySlot;
+        CSOItem item;
+        item.m_bValid = 1;
+        item.Read(pMsg, 1);
+        CIFStorageRoom_SetItem(pStorage, bySlot / STORAGE_SLOTS_PER_PAGE, bySlot % STORAGE_SLOTS_PER_PAGE, &item);
+    }
+    CIFStorageRoom_SetLoaded(pStorage, 1);
+    g_pCGInterface->m_dw644 = INTERFACE_STATE_STORAGE_OPEN;               // inline setter 0x778C10
+    if ( BeginNetRequest(MSG_STORAGE_OPEN_ACK, FALSE) )
+    {
+        CMsgStreamBuffer msgAck(MSG_STORAGE_OPEN_ACK);
+        msgAck.BeginWrite();
+        DWORD dwNpcGID = g_pCGInterface->GetSelectedObjectId();
+        BYTE  byAction = STORAGE_ACTION_OPENED;
+        msgAck << dwNpcGID;
+        msgAck << byAction;
+        msgAck.BeginRead();
+        SendNetMessage(&msgAck);
+    }
+}
+
+// 0x8AAAF0
+void CNetProcessIn::ReadBlockedNames(CMsgStreamBuffer* pMsg)
+{
+    LString  strName;
+    LWString strWideName;
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        *pMsg >> strName;
+        MultiToWide(strName.c_str(), &strWideName);
+        if ( !g_pCGInterface->GetCommunityWnd() )
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\guild.2dt", g_pCGInterface, false);
+        // 0x58EEB0: the block window, child 0x3B of the community tab window.
+        CNIFWnd* pCommunityTab = static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityTabWnd());
+        CNIFBlockWnd* pBlockWnd = static_cast<CNIFBlockWnd*>(pCommunityTab->FindChildById(COMMUNITY_CONTROL_BLOCK));
+        pBlockWnd->AddSessionName(strWideName);
+    }
+}
+
+// 0x8AB0E0
+void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
+{
+    BSDebugOutput("OnMyCharacterEntered - Start");
+
+    // The server date: year (6 bits, from 2000), month (4), day (5), hour (5), minute (6), second (6).
+    DWORD dwServerDate = 0;
+    *pMsg >> dwServerDate;
+    if ( !g_Game.m_by931 )                       // inline getter 0x834DE0
+    {
+        struct tm tmServer;
+        memset(&tmServer, 0, sizeof(tmServer));
+        tmServer.tm_year = (dwServerDate & 0x3F) + 100;
+        tmServer.tm_mon  = ((dwServerDate >> 6) & 0xF) - 1;
+        tmServer.tm_mday = (dwServerDate >> 10) & 0x1F;
+        tmServer.tm_hour = (dwServerDate >> 15) & 0x1F;
+        tmServer.tm_min  = (dwServerDate >> 20) & 0x3F;
+        tmServer.tm_sec  = dwServerDate >> 26;
+        _mktime32(&tmServer);
+        if ( g_Game.m_bServerTimeValid )         // inline getter 0x834DB0
+        {
+            g_Game.SetServerTimeBase(&tmServer);
+            g_Game.UpdateServerTimeDrift();
+        }
+        else
+        {
+            g_Game.SetServerTimeBase(&tmServer);
+            g_Game.ResetServerTimeBase();
+            g_Game.m_bServerTimeValid = 1;       // inline setter 0x834DC0
+        }
+    }
+
+    // The local player object and its spawn data.
+    g_nOuterScreenFlag = 0;                      // setter 0x849C50
+    g_bCreatingLocalPlayer = 1;                  // setter 0xBBDA70
+    g_World.SetObjectContext(1);
+    DWORD dwRefObjId = 0;
+    *pMsg >> dwRefObjId;
+    CIGIDObject* pPlayer = CIGIDObject::CreateGidObjectOfClass(&g_CICPlayerRuntimeClass, dwRefObjId);
+    pPlayer->ReadSpawnData(pMsg);
+    CPSMission_ResetSoundAndSetFlag(g_pGameProcess);
+    g_World.SetObjectContext(0);
+    g_bCreatingLocalPlayer = 0;
+    g_nOuterScreenFlag = 1;
+
+    ReadPendingQuickSlots(pMsg);
+    ReadCharacterOptionWords(pMsg);
+    ReadBlockedNames(pMsg);
+    DWORD dwAreaId = 0;
+    *pMsg >> dwAreaId;
+    static_cast<CICPlayer*>(pPlayer)->m_dwAreaId = dwAreaId;   // inline setter 0x9D4D80
+
+    // The running events; event 1 (snow) also sets the weather and announces itself.
+    BYTE byEventCount = 0;
+    *pMsg >> byEventCount;
+    LWString strEventText;
+    for ( ; byEventCount; --byEventCount )
+    {
+        DWORD dwEventId = 0;
+        *pMsg >> dwEventId;
+        SEventData* pEvent = CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId);
+        if ( !pEvent )
+            continue;
+        pEvent->dwID = 1;                        // the event is running
+        if ( dwEventId == EVENT_SNOW )
+        {
+            g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
+            g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
+            strEventText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_START"), 0, LWString::npos);
+            g_pCGInterface->ShowSystemMessageByType(0, strEventText.c_str());
+        }
+    }
+    pPlayer->RefreshModel();
+
+    // The camera preset of the place.
+    NavPlace place;
+    place.dw00 = 0;
+    place.dw04 = 0;
+    place.wRegionID = pPlayer->m_wRegionId;
+    place.x = pPlayer->m_vWorldPos.x;
+    place.y = pPlayer->m_vWorldPos.y;
+    place.z = pPlayer->m_vWorldPos.z;
+    if ( SCameraData* pCamera = LoadCameraData(place) )
+    {
+        SGFXCamera& camera = g_pMainFrame->m_Camera;
+        camera.fPitch    = pCamera->fPitch;
+        camera.fYaw      = pCamera->fYaw;
+        camera.fRoll     = 0.0f;
+        camera.fDistance = pCamera->fDistance;
+        g_pCGInterface->SetCameraDistanceBoth(pCamera->fDistance);
+        delete pCamera;
+    }
+
+    // The fortress war music while the war of the own fortress runs.
+    BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
+    if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
+    {
+        LString strMusic("fortress_war.ogg");
+        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, 1, &strMusic);
+    }
+    else
+    {
+        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, -1, NULL);
+    }
+
+    sub_4F6F40(&g_mapEventZoneState, MSG_CHARACTER_DATA, 0);
+    g_guildWarMap.clear();
+    BSDebugOutput("OnMyCharacterEntered - End");
+}
+
+// 0x8A6650 [0x30C8]
+void CNetProcessIn::OnCosAdded(CMsgStreamBuffer* pMsg)
+{
+    CIFCOSManager_AddCOS(g_pCGInterface->GetCosManagerWnd(), pMsg);
+    if ( CIFCOS* pCos = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
+        pCos->SetCosId(g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId, COS_TAB_SUMMONED);   // 0x99DE40
+}

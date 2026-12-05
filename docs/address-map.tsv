@@ -27806,6 +27806,66 @@ sro_client	0x506250	sub_506250	SC_CameraTeleport::SC_CameraTeleport
 sro_client	0x5062f0	sub_5062F0	SC_CameraTeleport::~SC_CameraTeleport
 sro_client	0x5037f0	sub_5037F0	SC_CameraShake::SC_CameraShake
 sro_client	0x5064f0	sub_5064F0	SC_CameraShake::~SC_CameraShake
+sro_client	0x6aee90	sub_6AEE90	CIFInventory::DestroyObject
+sro_client	0x6aef10	sub_6AEF10	CIFInventory::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6aef20	sub_6AEF20	CIFInventory::DestroyItemDialog
+sro_client	0x6aef80	sub_6AEF80	CIFInventory::SetSelectedSlot (inlined)
+sro_client	0x6aef90	sub_6AEF90	CIFInventory::GetSelectedSlot (inlined)
+sro_client	0x6aefa0	sub_6AEFA0	CIFInventory::CacheGuildStorageWnd
+sro_client	0x6af4e0	sub_6AF4E0	CIFInventory::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6af530	sub_6AF530	CIFInventory::CreateItemDialog
+sro_client	0x6af5b0	sub_6AF5B0	CIFInventory::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6af5e0	sub_6AF5E0	CIFInventory::GetTabCount (inlined)
+sro_client	0x6af600	sub_6AF600	CIFInventory::GetItemListSize
+sro_client	0x6af620	sub_6AF620	CIFInventory::GetSlotCount (inlined)
+sro_client	0x6b03a0	sub_6B03A0	CIFInventory::SetGold
+sro_client	0x6b0520	sub_6B0520	CIFInventory::OpenBuybackDialog
+sro_client	0x6b07d0	sub_6B07D0	CIFInventory::OpenSellDialog
+sro_client	0x6b0e90	sub_6B0E90	CIFInventory::OpenStorageDepositDialog
+sro_client	0x6b15b0	sub_6B15B0	CIFInventory::OpenStorageWithdrawDialog
+sro_client	0x6b1980	sub_6B1980	CIFInventory::OpenExchangeDialog
+sro_client	0x6b1ce0	sub_6B1CE0	CIFInventory::OpenStallSellDialog
+sro_client	0x6b2070	sub_6B2070	CIFInventory::OpenStallBuyDialog
+sro_client	0x6b2440	sub_6B2440	CIFInventory::OnCreate (vslot 10)
+sro_client	0x6b24c0	sub_6B24C0	CIFInventory::ShowBuyConfirmation
+sro_client	0x6b2570	sub_6B2570	CIFInventory::PreparePackagePurchase
+sro_client	0x6b2620	sub_6B2620	CIFInventory::OpenGoldDropDialog
+sro_client	0x6b2800	sub_6B2800	CIFInventory::OpenGoldDepositDialog
+sro_client	0x6b29f0	sub_6B29F0	CIFInventory::OpenGoldWithdrawDialog
+sro_client	0x6b2c30	sub_6B2C30	CIFInventory::OpenExchangeGoldDialog
+sro_client	0x6b2e10	sub_6B2E10	CIFInventory::OnGoldButtonClicked
+sro_client	0x6b3d00	sub_6B3D00	CIFInventory::SetCurrentTab
+sro_client	0x6b3df0	sub_6B3DF0	CIFInventory::SetSlotTooltipContext
+sro_client	0x6b3e50	sub_6B3E50	CIFInventory::GetItemAt
+sro_client	0x6b3ea0	sub_6B3EA0	CIFInventory::GetSlotWnd
+sro_client	0x6b3f00	sub_6B3F00	CIFInventory::SetSlotEnabled
+sro_client	0x6b3f40	sub_6B3F40	CIFInventory::SetAllSlotsEnabled
+sro_client	0x6b3fa0	sub_6B3FA0	CIFInventory::OpenSplitStackDialog
+sro_client	0x6b4390	sub_6B4390	CIFInventory::ApplySlotStateAt
+sro_client	0x6b43e0	sub_6B43E0	CIFInventory::SetPetItemInfo
+sro_client	0x6b44a0	sub_6B44A0	CIFInventory::FlashSlot1
+sro_client	0x6b44d0	sub_6B44D0	CIFInventory::FlashSlot2
+sro_client	0x6b4500	sub_6B4500	CIFInventory::StartSlotTimer5
+sro_client	0x6b4530	sub_6B4530	CIFInventory::RefreshChangedItems
+sro_client	0x6b45b0	sub_6B45B0	CIFInventory::OnTabClicked
+sro_client	0x6b4610	sub_6B4610	CIFInventory::OnItemDialogResult
+sro_client	0x6b5770	sub_6B5770	CIFInventory::CIFInventory
+sro_client	0x6b5860	sub_6B5860	CIFInventory::GetClassMetadataAddress (vslot 0)
+sro_client	0x6b5880	sub_6B5880	CIFInventory::GetClassMetadataValue (vslot 1)
+sro_client	0x6b5890	sub_6B5890	CIFInventory::~CIFInventory
+sro_client	0x6b5b80	sub_6B5B80	CIFInventory::DefaultReject (vslot 28)
+sro_client	0x6b6050	sub_6B6050	CIFInventory::SumRepairCost
+sro_client	0x6b6130	sub_6B6130	CIFInventory::CountItemQuantity
+sro_client	0x6b61b0	sub_6B61B0	CIFInventory::FindItemByCosUniqueId
+sro_client	0x6b6230	sub_6B6230	CIFInventory::CountEmptySlots
+sro_client	0x6b6280	sub_6B6280	CIFInventory::FindFirstEmptySlotIndex
+sro_client	0x6b62d0	sub_6B62D0	CIFInventory::OnSplitStackConfirmed
+sro_client	0x6b6590	sub_6B6590	CIFInventory::CreateObject
+sro_client	0x6b6620	sub_6B6620	CIFInventory::InitializeInventory
+sro_client	0x6b7020	sub_6B7020	CIFInventory::SetSlotCount
+sro_client	0x6b7770	sub_6B7770	CIFInventory::RefreshSlot
+sro_client	0x6b8020	sub_6B8020	CIFInventory::RefreshInventory
+sro_client	0x8cba60	sub_8CBA60	CGlobalDataManager::RequestItemGuide
 sro_client	0x520f40	sub_520F40	CGScript::Parse_S_Start
 sro_client	0x51ac50	sub_51AC50	CGScript::Process_S_Start
 sro_client	0x50a860	sub_50A860	CGScript::Parse_S_End
@@ -28218,3 +28278,103 @@ sro_client	0x485e00	sub_485E00	CNIFPageManager::OnPageButton6Clicked (inline)
 sro_client	0x485e10	sub_485E10	CNIFPageManager::OnPageButton7Clicked (inline)
 sro_client	0x485e20	sub_485E20	CNIFPageManager::OnPageButton8Clicked (inline)
 sro_client	0x485e30	sub_485E30	CNIFPageManager::OnPageButton9Clicked (inline)
+sro_client	0x871800	sub_871800	CNetProcessIn::CNetProcessIn
+sro_client	0x86f270	sub_86F270	CNetProcessIn::~CNetProcessIn
+sro_client	0x86fbb0	sub_86FBB0	CNetProcessIn::RegisterPacketHandlers
+sro_client	0x84c860	sub_84C860	CNetProcessIn::Dispatch
+sro_client	0x86d550	loc_86D550	CNetProcessIn::OnLeaveGame
+sro_client	0x86dab0	sub_86DAB0	CNetProcessIn::OnResetClient
+sro_client	0x86e100	sub_86E100	CNetProcessIn::OnResetClientRequest
+sro_client	0x87fcd0	sub_87FCD0	CNetProcessIn::OnGuildInfoBegin
+sro_client	0x887300	sub_887300	CNetProcessIn::OnGuildInfoEnd
+sro_client	0x8a6580	sub_8A6580	CNetProcessIn::OnCharacterDataBegin
+sro_client	0x8a6bd0	sub_8A6BD0	CNetProcessIn::SpawnObject
+sro_client	0x8a6ca0	sub_8A6CA0	CNetProcessIn::OnObjectSpawn
+sro_client	0x8a6cc0	sub_8A6CC0	CNetProcessIn::OnObjectDespawn
+sro_client	0x8a6d20	sub_8A6D20	CNetProcessIn::ProcessObjectList
+sro_client	0x8a74f0	sub_8A74F0	CNetProcessIn::OnStorageBegin
+sro_client	0x8a7870	sub_8A7870	CNetProcessIn::OnNpcRecordsEnd
+sro_client	0x8a8c00	sub_8A8C00	CNetProcessIn::OnAppendChunk
+sro_client	0x8a8c10	sub_8A8C10	CNetProcessIn::OnAppendChunk
+sro_client	0x8a9000	sub_8A9000	CNetProcessIn::OnAppendChunk
+sro_client	0x883060	sub_883060	CNetProcessIn::OnAppendChunk
+sro_client	0x8a8fc0	sub_8A8FC0	CNetProcessIn::OnNpcRecordsBegin
+sro_client	0x8a9100	loc_8A9100	CNetProcessIn::OnStorageEnd
+sro_client	0x8abba0	sub_8ABBA0	CNetProcessIn::OnCharacterDataEnd
+sro_client	0x8abcc0	sub_8ABCC0	CNetProcessIn::OnQuestScript
+sro_client	0x8ab590	sub_8AB590	CNetProcessIn::LoadQuestScript
+sro_client	0x8abf60	sub_8ABF60	CNetProcessIn::FindObjList
+sro_client	0x8abfa0	sub_8ABFA0	CNetProcessIn::CreateObjList
+sro_client	0x8ac340	sub_8AC340	CNetProcessIn::RemoveObjList
+sro_client	0x8ac070	sub_8AC070	CNetProcessIn::ClearObjectLists
+sro_client	0x8ac0e0	sub_8AC0E0	CNetProcessIn::OnGroupSpawnBegin
+sro_client	0x8ac170	loc_8AC170	CNetProcessIn::OnGroupSpawnData
+sro_client	0x8ac3d0	loc_8AC3D0	CNetProcessIn::OnGroupSpawnEnd
+sro_client	0x515fc0	sub_515FC0	CGScript::DestroyAllScripts
+sro_client	0x8a4960	sub_8A4960	CNetProcessIn::OnSkillAction
+sro_client	0x8a4ec0	sub_8A4EC0	CNetProcessIn::OnObjectTurn
+sro_client	0x8a4f80	sub_8A4F80	CNetProcessIn::OnObjectStop
+sro_client	0x8a51e0	sub_8A51E0	CNetProcessIn::OnResultError14
+sro_client	0x8a5230	sub_8A5230	CNetProcessIn::OnUserNameFlags
+sro_client	0x8a5280	sub_8A5280	CNetProcessIn::OnObjectSpeed
+sro_client	0x8a52f0	sub_8A52F0	CNetProcessIn::OnObjectHwanSpeed
+sro_client	0x8a75c0	sub_8A75C0	CNetProcessIn::OnItemOwnerReleased
+sro_client	0x8a7630	sub_8A7630	CNetProcessIn::OnHwanMode
+sro_client	0x8a7a20	sub_8A7A20	CNetProcessIn::OnResultError26
+sro_client	0x8a7a70	sub_8A7A70	CNetProcessIn::OnResultError12
+sro_client	0x8a7ac0	sub_8A7AC0	CNetProcessIn::OnSlotAlphaResult
+sro_client	0x8a7b30	sub_8A7B30	CNetProcessIn::OnResultError12Only2
+sro_client	0x8a7020	sub_8A7020	CNetProcessIn::OnLevelUpEffect
+sro_client	0x8a7690	sub_8A7690	CNetProcessIn::OnObjectKindAndPk
+sro_client	0x880970	sub_880970	CNetProcessIn::OnCosGrade
+sro_client	0x8809d0	sub_8809D0	CNetProcessIn::OnResult2Error13
+sro_client	0x880a70	sub_880A70	CNetProcessIn::OnResultError13
+sro_client	0x881280	sub_881280	CNetProcessIn::OnQuestRemoved
+sro_client	0x881670	sub_881670	CNetProcessIn::OnSkipDword
+sro_client	0x881950	sub_881950	CNetProcessIn::OnResult2Error16ClearWait
+sro_client	0x8819b0	sub_8819B0	CNetProcessIn::OnGuildDataReleased
+sro_client	0x881f30	sub_881F30	CNetProcessIn::OnResult2Error16
+sro_client	0x882280	sub_882280	CNetProcessIn::OnEquipmentSlot7
+sro_client	0x882de0	sub_882DE0	CNetProcessIn::OnInterfaceValues4AC
+sro_client	0x880430	sub_880430	CNetProcessIn::OnExchangePartnerLocked
+sro_client	0x8804a0	sub_8804A0	CNetProcessIn::OnExchangeConfirmed
+sro_client	0x880520	sub_880520	CNetProcessIn::OnExchangeClosed
+sro_client	0x880ac0	sub_880AC0	CNetProcessIn::OnStatPointUsed
+sro_client	0x880b60	sub_880B60	CNetProcessIn::OnActionLockMode
+sro_client	0x880010	sub_880010	CNetProcessIn::OnCreatePartyAck
+sro_client	0x8800b0	sub_8800B0	CNetProcessIn::OnInvitePartyMemberAck
+sro_client	0x880120	sub_880120	CNetProcessIn::OnJoinPartyAck
+sro_client	0x8814b0	sub_8814B0	CNetProcessIn::OnQuestAbortResult
+sro_client	0x881570	sub_881570	CNetProcessIn::OnQuestRewardResult
+sro_client	0x8a7720	sub_8A7720	CNetProcessIn::OnRideStateResult
+sro_client	0x8a78b0	sub_8A78B0	CNetProcessIn::OnObjectHeadingByte
+sro_client	0x8a7950	sub_8A7950	CNetProcessIn::OnObjectActionState
+sro_client	0x8a7ee0	sub_8A7EE0	CNetProcessIn::OnSelectedObjectEffect
+sro_client	0x8a8ea0	sub_8A8EA0	CNetProcessIn::OnTargetRequestError
+sro_client	0x8a7550	sub_8A7550	CNetProcessIn::OnSlotCount
+sro_client	0x872010	sub_872010	CNetProcessIn::OnChatCooldown
+sro_client	0x872500	sub_872500	CNetProcessIn::OnStallBuyResult
+sro_client	0x8726e0	sub_8726E0	CNetProcessIn::OnSkipDwordByte
+sro_client	0x872710	sub_872710	CNetProcessIn::OnInterfaceByte648
+sro_client	0x872740	sub_872740	CNetProcessIn::OnHealthChange
+sro_client	0x8727a0	sub_8727A0	CNetProcessIn::OnTransitionCancelResult
+sro_client	0x885550	ApplyGuildInfoBlock	CNetProcessIn::ApplyGuildInfoBlock
+sro_client	0x8a6560	sub_8A6560	CNetProcessIn::DegreesToRadians (file-local)
+sro_client	0x8a6dc0	OnPacketSetLocalTimeFields	CNetProcessIn::OnPlayerGidAndLocalTime
+sro_client	0x8a6e80	OnPacketInitLocalTime	CNetProcessIn::OnLocalTime
+sro_client	0x8a6f50	OnPacketDayNightWeather	CNetProcessIn::OnWeather
+sro_client	0x8a7bd0	sub_8A7BD0	CNetProcessIn::ReadCharacterOptionWords
+sro_client	0x8a7c50	sub_8A7C50	CNetProcessIn::ReadPendingQuickSlots
+sro_client	0x8a85b0	LoadCameraData	CNetProcessIn::LoadCameraData
+sro_client	0x8a8c20	HandleStorageItemList	CNetProcessIn::HandleStorageItemList
+sro_client	0x8aaaf0	sub_8AAAF0	CNetProcessIn::ReadBlockedNames
+sro_client	0x8ab0e0	sub_8AB0E0	CNetProcessIn::OnMyCharacterEntered
+sro_client	0x8a4990	sub_8A4990	CNetProcessIn::OnSkillActionUpdate
+sro_client	0x8a4a30	OnPacketMonsterCapture	CNetProcessIn::OnMonsterCapture
+sro_client	0x8a4b00	OnPacketSkillCastEvent	CNetProcessIn::OnSkillEvent
+sro_client	0x8a4de0	OnPacketRemoveEntities	CNetProcessIn::OnBuffsEnded
+sro_client	0x8a50e0	OnPacketEntityTeleport	CNetProcessIn::OnSkillObjectPosition
+sro_client	0x8a6650	OnPacketSelectEntityRefresh	CNetProcessIn::OnCosAdded
+sro_client	0x8a5360	OnPacketBuffStateUpdate	CNetProcessIn::OnBuffStateUpdate
+sro_client	0x8a59e0	OnPacketSkillBeginCast	CNetProcessIn::OnSkillCast
+sro_client	0x8a5da0	OnPacketSkillCastResult	CNetProcessIn::OnOwnBuffStarted

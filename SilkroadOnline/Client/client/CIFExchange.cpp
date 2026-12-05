@@ -1,4 +1,5 @@
 #include "CIFExchange.h"
+#include "CIFInventory.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"
@@ -37,12 +38,8 @@ class CIFMainPopup;
 extern void (__cdecl* sub_4FFC50)(CGWnd* pOwner, CIFWnd* pFrame, ICompoundObj* pModel, const RECT* pInset, int nArg);
 // 0x5D3DF0 (free, index GetGoldAmountColor): the colour of a gold amount (by its size).
 extern DWORD (__cdecl* GetGoldAmountColor)(__int64 n64Gold);                                          // 0x5D3DF0
-// CIFMainPopup / CIFInventory (unported): the inventory panel; its slots released (1); the exchange
-// dialog of an inventory slot; the gold input box of the exchange.
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
-extern void   (__thiscall* CIFInventory_SetAllSlotWndValue)(CGWnd* pInventory, int nValue);           // 0x6B3F40
-extern void   (__thiscall* CIFInventory_OpenExchangeDialog)(CGWnd* pInventory, CGWnd* pSlot, int nSlot);   // 0x6B1980
-extern void   (__thiscall* CIFInventory_OpenGoldInputDialogType8)(CGWnd* pInventory);                 // 0x6B2C30
+// CIFMainPopup (unported): the inventory panel.
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                 // 0x6A1D20
 
 namespace
 {
@@ -63,9 +60,9 @@ namespace
         return g_TextStringManager.GetText(pszKey)->c_str();
     }
 
-    CGWnd* InventoryWnd()
+    CIFInventory* InventoryWnd()
     {
-        return CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
     }
 
     void AddLogLine(CIFTextBox* pLog, const LWString& strText, DWORD dwColor)
@@ -216,7 +213,7 @@ bool CIFExchange::HasOffer()
 // 0x7B24D0
 void CIFExchange::OnCancelClicked()
 {
-    CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
+    InventoryWnd()->SetAllSlotsEnabled(1);
     CGWnd::SetDragWindow(NULL);
     g_InterfaceNetSender.SendExchangeCancel();
 }
@@ -225,7 +222,7 @@ void CIFExchange::OnCancelClicked()
 void CIFExchange::OnGoldClicked()
 {
     if ( !IsPartnerLocked() )
-        CIFInventory_OpenGoldInputDialogType8(InventoryWnd());
+        InventoryWnd()->OpenExchangeGoldDialog();
 }
 
 // slot 28 (0x7B2600): the target and the depth are not used.
@@ -235,7 +232,7 @@ char CIFExchange::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDepth*/)
     {
         CIFSlotWithHelp* pSlot = static_cast<CIFSlotWithHelp*>(pSource);
         if ( pSlot->GetSlotKind() == SLOT_KIND_INVENTORY && pSlot->GetSlotObject()->CanTrade(1) == 1 )
-            CIFInventory_OpenExchangeDialog(InventoryWnd(), pSource, pSlot->GetSourceIndex());
+            InventoryWnd()->OpenExchangeDialog(pSlot, pSlot->GetSourceIndex());
     }
     return 1;
 }
@@ -520,7 +517,7 @@ void CIFExchange::Reset()
     m_pConfirmButton->SetText(Text(L"UIIT_CTL_CONFIRM"));
     m_pConfirmButton->SetEnabled(true);
     m_bConfirmed = 0;
-    CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
+    InventoryWnd()->SetAllSlotsEnabled(1);
     CGWnd::SetDragWindow(NULL);
 }
 
@@ -569,7 +566,7 @@ int CIFExchange::SetVisible(unsigned char bVisible)
     }
     else
     {
-        CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
+        InventoryWnd()->SetAllSlotsEnabled(1);
         CGWnd::SetDragWindow(NULL);
         m_pLog->Clear();
     }
