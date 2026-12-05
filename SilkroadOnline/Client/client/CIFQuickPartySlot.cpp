@@ -4,6 +4,7 @@
 #include "CIFSelectableArea.h"
 #include "CBufRender.h"
 #include "CGInterface.h"                        // g_pCGInterface
+#include "CIFPlayerMiniInfo.h"                   // the warning blink clock (window 11)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CICharactor.h"                        // g_CICharactorRuntimeClass, CollectAttachedEffectInfos
 #include "CIGIDObject.h"                        // GetGidObjectByName / GetGidByName
@@ -37,16 +38,6 @@ SGWndRuntimeClass g_CIFQuickPartySlotRuntimeClass("CIFQuickPartySlot", CIFQuickP
 
 // 0xDA9314: the CIFQuickPartySlot message map, walked by the unported dispatcher.
 extern BYTE g_CIFQuickPartySlotMessageMap_DA9314;
-
-// --- unported callees ---
-// CIFPlayerMiniInfo (interface window 11, unported): the warning blink clock of its own gauges; the
-// quick party warnings seek to it so that every warning blinks in step.
-struct SPlayerMiniInfoBlinkView
-{
-    BYTE    reserved_000[0x460];
-    DWORD   dwBlinkTime;        // +0x460
-};
-C_ASSERT(offsetof(SPlayerMiniInfoBlinkView, dwBlinkTime) == 0x460);
 
 namespace
 {
@@ -240,8 +231,9 @@ void CIFQuickPartySlot::UpdateChildrenAndOrder()
     if ( m_bFaceDirty )
         RenderFace();
 
-    SPlayerMiniInfoBlinkView* pMiniInfo =
-        reinterpret_cast<SPlayerMiniInfoBlinkView*>(g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO));
+    // The player mini info's warning blink clock: every warning blinks in step with it.
+    CIFPlayerMiniInfo* pMiniInfo =
+        static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO));
     if ( !pMiniInfo )
         return;
 
@@ -255,7 +247,7 @@ void CIFQuickPartySlot::UpdateChildrenAndOrder()
     {
         if ( !m_bHPWarning )
             m_bHPWarning = 1;
-        m_pHPWarning->SeekAnimationTime(pMiniInfo->dwBlinkTime);
+        m_pHPWarning->SeekAnimationTime(pMiniInfo->m_dwBlinkTime);
     }
     if ( m_pMPGauge->m_fTarget >= WARNING_RATIO || m_bDead )
     {
@@ -266,7 +258,7 @@ void CIFQuickPartySlot::UpdateChildrenAndOrder()
     {
         if ( !m_bMPWarning )
             m_bMPWarning = 1;
-        m_pMPWarning->SeekAnimationTime(pMiniInfo->dwBlinkTime);
+        m_pMPWarning->SeekAnimationTime(pMiniInfo->m_dwBlinkTime);
     }
 
     // Out of range: no warnings. Otherwise a blinking warning is shown when its option is on.
