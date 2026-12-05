@@ -28791,3 +28791,9 @@ sro_client	0x89a760	sub_89A760	CNetProcessThird::OnResultError1
 sro_client	0x89a7b0	sub_89A7B0	CNetProcessThird::OnEventObjectState
 sro_client	0x89a9a0	sub_89A9A0	CNetProcessThird::OnOpenMarketClosed
 sro_client	0x89afa0	sub_89AFA0	CNetProcessThird::OnOpenMarketTicketTime
+sro_client	0x899cf0	sub_899CF0	CNetProcessThird::OnCosTimedEffectAdded
+sro_client	0x899e60	sub_899E60	CNetProcessThird::OnCosTimedEffectDuration
+sro_client	0x899f40	sub_899F40	CNetProcessThird::OnItemGranted
+sro_client	0x89a0d0	sub_89A0D0	CNetProcessThird::OnItemParamTimerStarted
+sro_client	0x89a1a0	sub_89A1A0	CNetProcessThird::OnItemParamTimerEnded
+sro_client	0x89a250	sub_89A250	CNetProcessThird::OnServerDate

@@ -84,6 +84,18 @@ public:
     void OnOpenMarketClosed(CMsgStreamBuffer* pMsg);
     // 0x89AFA0 [0x3531]: the time of a consignment ticket item (interface message 13).
     void OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg);
+    // 0x899CF0 [0x325C]: a timed effect of an own COS (its item and the COS window follow).
+    void OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg);
+    // 0x899E60 [0x325D]: the duration of an own COS's timed effect.
+    void OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg);
+    // 0x899F40 [0x34AA]: result 1 an avatar item with a new magic option, 2 an error (32).
+    void OnItemGranted(CMsgStreamBuffer* pMsg);
+    // 0x89A0D0 [0x325F]: a timed item parameter starts.
+    void OnItemParamTimerStarted(CMsgStreamBuffer* pMsg);
+    // 0x89A1A0 [0x3261]: a timed item parameter ends.
+    void OnItemParamTimerEnded(CMsgStreamBuffer* pMsg);
+    // 0x89A250 [0x34BE]: the server date re-bases the server clock.
+    void OnServerDate(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

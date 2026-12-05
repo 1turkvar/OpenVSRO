@@ -7,6 +7,18 @@
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIGIDObject.h"
 #include "BSLib/BSDebug.h"              // BSDebugOutput
+#include "CICPlayer.h"                  // g_pLocalPlayer
+#include "CCOSDataMgr.h"
+#include "CIFInventory.h"
+#include "CIFSlotWithHelp.h"
+#include "CIFCOS.h"
+#include "CSOItem.h"
+#include "CGame.h"                      // g_Game: the server clock
+#include "Data/CItemData.h"
+#include "EngineCommon/MemPoolManager.h"   // MemCacheAlloc / MemCacheFree
+#include <new>                          // placement new
+#include <string.h>                     // memset
+#include <time.h>                       // _mktime32
 
 // --- unported callees ---
 // 0x777F20 (CGInterface, index SendMessageByType).
@@ -26,6 +38,18 @@ extern void (__thiscall* CIFMagicStateBoard_RefreshSkillStateCount)(CIFWnd* pBoa
                                                                     DWORD dwSecond);              // 0x805480
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
+class CIFMainPopup;                     // unported
+// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
+// SCOSInfo (unported members): the timed entries of a COS.
+extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYTE byValue, DWORD dwSeconds); // 0x9A0970
+extern void (__thiscall* SCOSInfo_SetTimedEntryDuration)(SCOSInfo* pCos, BYTE byValue, DWORD dwSeconds);     // 0x9A09D0
+// 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
+extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
+// 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
+extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
+// 0x800030 (CIFMagicStateBoard, index HasState).
+extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);   // 0x800030
 
 namespace
 {
@@ -40,6 +64,17 @@ namespace
     const int   INTERFACE_MESSAGE_TICKET = 13;
     const WORD  ERROR_TRAINING_CAMP_WITH_VALUE = 0x681D;
     const BYTE  EVENT_OBJECT_STATE      = 16;
+    const int   CONTROL_COS             = 120;      // CGInterface panels: CIFCOS
+    const int   CONTROL_GRANT_MAGIC_ATTRIBUTE = 156;    // CIFGrantMagicAttributeWnd (0x7998C0)
+    const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
+    const BYTE  TIMED_EFFECT_KIND_COS   = 5;        // CSOItem::SetTimedEffect
+    const DWORD TIMED_EFFECT_PARAM_COS  = 0x42435331;
+    const DWORD TIMER_SLOT_EFFECT       = 16;       // CObjChild timers
+    const DWORD TIMER_COS_EFFECT        = 1001;
+    const int   INTERFACE_MESSAGE_ITEM_TIMER = 10;
+    const DWORD ITEM_PARAM_CODE_THP     = 0x00706874;   // the timed item parameter codes (four characters)
+    const DWORD ITEM_PARAM_CODE_PREU    = 0x70657275;
+    const DWORD ITEM_PARAM_CODE_PRSU    = 0x70737275;
 
     CIFWnd* MagicStateBoard()
     {
@@ -92,8 +127,8 @@ namespace
         { 0x3161, &CNetProcessThird::OnSkillStateCount },  // 0x899420
         { 0xB15F, NULL },  // 0x89B660
         { 0xB160, &CNetProcessThird::OnSkipResultB160 },  // 0x899580
-        { 0x325C, NULL },  // 0x899CF0
-        { 0x325D, NULL },  // 0x899E60
+        { 0x325C, &CNetProcessThird::OnCosTimedEffectAdded },  // 0x899CF0
+        { 0x325D, &CNetProcessThird::OnCosTimedEffectDuration },  // 0x899E60
         { 0x325E, NULL },  // 0x89F710
         { 0xB121, &CNetProcessThird::OnStockQuantityUpdate },
         { 0xB30D, NULL },  // 0x89C3A0
@@ -114,10 +149,10 @@ namespace
         { 0xB483, NULL },  // 0x89B7B0
         { 0x3C87, NULL },  // 0x89BAE0
         { 0x3122, NULL },  // 0x8999B0
-        { 0x34AA, NULL },  // 0x899F40
-        { 0x325F, NULL },  // 0x89A0D0
-        { 0x3261, NULL },  // 0x89A1A0
-        { 0x34BE, NULL },  // 0x89A250
+        { 0x34AA, &CNetProcessThird::OnItemGranted },  // 0x899F40
+        { 0x325F, &CNetProcessThird::OnItemParamTimerStarted },  // 0x89A0D0
+        { 0x3261, &CNetProcessThird::OnItemParamTimerEnded },  // 0x89A1A0
+        { 0x34BE, &CNetProcessThird::OnServerDate },  // 0x89A250
         { 0x34D2, NULL },  // 0x89F860
         { 0xB4DF, NULL },  // 0x89A310
         { 0xB4E0, NULL },  // 0x89A4C0
@@ -473,4 +508,168 @@ void CNetProcessThird::OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg)
     *pMsg >> dwId;
     *pMsg >> dwValue;
     CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwId, 1, dwValue, 0, 1, 0);
+}
+
+// 0x899CF0 [0x325C]: a timed effect of a COS (its item in the inventory and the COS window follow);
+// the COS object's timer 1001 restarts.
+void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwCosId = 0;
+    DWORD dwEffectId = 0;
+    int   nSeconds = 0;
+    BYTE  byValue = 0;
+    *pMsg >> dwCosId;
+    *pMsg >> dwEffectId;
+    *pMsg >> nSeconds;
+    *pMsg >> byValue;
+    CIGIDObject* pCosObject = CIGIDObject::GetGidObject(dwCosId);
+    if ( !pCosObject || nSeconds <= 0 )
+        return;
+    SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CSOItem* pCosItem = pInventory->FindItemByCosUniqueId(dwCosId);
+    if ( pCos )
+    {
+        SCOSInfo_AddTimedEntry(pCos, dwEffectId, byValue, nSeconds);
+        if ( pCosItem )
+        {
+            pCosItem->SetTimedEffect(TIMED_EFFECT_KIND_COS, dwEffectId, 1000 * nSeconds, TIMED_EFFECT_PARAM_COS, byValue);
+            if ( CIFSlotWithHelp* pSlot = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->GetSlotWnd(pCosItem->GetSlot()) )
+                pSlot->AddTimer(TIMER_SLOT_EFFECT, 1000);
+        }
+        if ( CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
+        {
+            DWORD dwShownCos = 0;
+            if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
+                CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+        }
+    }
+    pCosObject->AddTimer(TIMER_COS_EFFECT, 1000);
+}
+
+// 0x899E60 [0x325D]: the duration of a COS's timed effect (the COS window follows).
+void CNetProcessThird::OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwCosId = 0;
+    DWORD dwUnused = 0;
+    DWORD dwSeconds = 0;
+    BYTE  byValue = 0;
+    *pMsg >> dwCosId;
+    *pMsg >> dwUnused;
+    *pMsg >> dwSeconds;
+    *pMsg >> byValue;
+    if ( !CIGIDObject::GetGidObject(dwCosId) )
+        return;
+    SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+    if ( !pCos )
+        return;
+    SCOSInfo_SetTimedEntryDuration(pCos, byValue, dwSeconds);
+    if ( CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
+    {
+        DWORD dwShownCos = 0;
+        if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
+            CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+    }
+}
+
+// 0x899F40 [0x34AA]: result 1 an avatar item with a new magic option in its inventory slot (the magic
+// attribute window follows), 2 an error (32).
+void CNetProcessThird::OnItemGranted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());     // the result is not used
+        BYTE bHasItem = 0;
+        BYTE bySlot = 0;
+        *pMsg >> bHasItem;
+        *pMsg >> bySlot;
+        if ( !bHasItem )
+            return;
+        void* pMemory = MemCacheAlloc(sizeof(CSOItem));
+        CSOItem* pItem = pMemory ? new (pMemory) CSOItem : NULL;
+        pItem->Read(pMsg, 1);
+        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->RefreshSlot((BYTE)(bySlot - EQUIPMENT_SLOT_COUNT), pItem);
+        if ( CIFWnd* pAttributeWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GRANT_MAGIC_ATTRIBUTE, true) )
+        {
+            CIFGrantMagicAttributeWnd_OnAttributeRemoved(pAttributeWnd, pItem->GetRefItemId());
+            g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_AVATAR_MAGICOPTION_ADD")->c_str());
+        }
+        if ( pItem )
+        {
+            // The deleting destructor (slot 2, flags 1): ~CSOItem, then MemCacheFree.
+            pItem->~CSOItem();
+            MemCacheFree(pItem);
+        }
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(32, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x89A0D0 [0x325F]: a timed item parameter starts (the "thp" code keeps its value in the local
+// player; an item whose parameter type 3 is 1 shows interface message 10).
+void CNetProcessThird::OnItemParamTimerStarted(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwUnused = 0;
+    DWORD dwItemId = 0;
+    DWORD dwCode = 0;
+    DWORD dwValue = 0;
+    int   nSeconds = 0;
+    *pMsg >> dwUnused;
+    *pMsg >> dwItemId;
+    *pMsg >> dwCode;
+    *pMsg >> dwValue;
+    *pMsg >> nSeconds;
+    if ( dwCode == ITEM_PARAM_CODE_THP && nSeconds > 0 )
+        g_pLocalPlayer->SetUnknown20F8(dwValue);
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);
+    if ( pItem && pItem->adwParamType[3] == 1 && nSeconds > 0 )
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 1, nSeconds, 0, 1, 0);
+}
+
+// 0x89A1A0 [0x3261]: a timed item parameter ended.
+void CNetProcessThird::OnItemParamTimerEnded(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwUnused = 0;
+    DWORD dwItemId = 0;
+    DWORD dwCode = 0;
+    *pMsg >> dwUnused;
+    *pMsg >> dwItemId;
+    *pMsg >> dwCode;
+    if ( dwCode == ITEM_PARAM_CODE_THP )
+    {
+        g_pLocalPlayer->SetUnknown20F8(0);
+        return;
+    }
+    if ( dwCode == ITEM_PARAM_CODE_PREU || dwCode == ITEM_PARAM_CODE_PRSU )
+    {
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_ITEM_TIMER, dwItemId) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 0, 0, 0, 1, 0);
+    }
+}
+
+// 0x89A250 [0x34BE]: the server date (packed as in the character data) re-bases the server clock,
+// unless the game holds it.
+void CNetProcessThird::OnServerDate(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwServerDate = 0;
+    *pMsg >> dwServerDate;
+    if ( g_Game.m_by931 )                       // inline getter 0x834DE0
+        return;
+    struct tm tmServer;
+    memset(&tmServer, 0, sizeof(tmServer));
+    tmServer.tm_year = (dwServerDate & 0x3F) + 100;
+    tmServer.tm_mon  = ((dwServerDate >> 6) & 0xF) - 1;
+    tmServer.tm_mday = (dwServerDate >> 10) & 0x1F;
+    tmServer.tm_hour = (dwServerDate >> 15) & 0x1F;
+    tmServer.tm_min  = (dwServerDate >> 20) & 0x3F;
+    tmServer.tm_sec  = dwServerDate >> 26;
+    _mktime32(&tmServer);
+    g_Game.SetServerTimeBase(&tmServer);
+    g_Game.UpdateServerTimeDrift();
 }
