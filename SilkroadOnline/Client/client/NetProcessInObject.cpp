@@ -13,6 +13,7 @@
 #include "CICCos.h"                     // g_CICCosRuntimeClass
 #include "CCOSDataMgr.h"
 #include "CIFCOS.h"
+#include "CIFInventory.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -55,11 +56,9 @@ extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffe
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
 class CIFMainPopup;                     // unported
-class CIFInventory;                     // unported
 // 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
 extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
-// 0x6B7020 / 0x6CE720 (CIFInventory / CIFStorageRoom, index SetSlotCount): the usable slot count.
-extern void (__thiscall* CIFInventory_SetSlotCount)(CIFInventory* pInventory, int nSlots);      // 0x6B7020
+// 0x6CE720 (CIFStorageRoom, index SetSlotCount): the usable slot count.
 extern void (__thiscall* CIFStorageRoom_SetSlotCount)(CIFWnd* pStorage, int nSlots);            // 0x6CE720
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
@@ -734,8 +733,8 @@ void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
     *pMsg >> byKind;
     *pMsg >> byCount;
     if ( byKind == SLOT_COUNT_INVENTORY )
-        CIFInventory_SetSlotCount(CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup()),
-                                  byCount - EQUIPMENT_SLOT_COUNT);
+        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetSlotCount(
+            static_cast<BYTE>(byCount - EQUIPMENT_SLOT_COUNT));
     else if ( byKind == SLOT_COUNT_STORAGE )
         CIFStorageRoom_SetSlotCount(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), byCount);
 }

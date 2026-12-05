@@ -103,7 +103,7 @@ namespace
         { 0xB072, &CNetProcessIn::OnBuffsEnded },
         { 0x30A6, &CNetProcessIn::OnIgnore },  // nullsub_7
         { 0x30D1, &CNetProcessIn::OnSkillActionUpdate },
-        { 0x3206, NULL },  // 0x8A5360
+        { 0x3206, &CNetProcessIn::OnBuffStateUpdate },
         { 0xB0A1, NULL },  // 0x880BE0
         { 0xB0A2, NULL },  // 0x880CC0
         { 0xB203, NULL },  // 0x880E90

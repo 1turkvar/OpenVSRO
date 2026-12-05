@@ -18,6 +18,11 @@
 #include "SSkillEffectDef.h"
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the skills
 #include "Data/CSkillData.h"
+#include "CIFInventory.h"
+#include "CIFSlotWithHelp.h"
+#include "CIFCOS.h"
+#include "CSOItem.h"
+#include "BSLib/BSDebug.h"              // BSDebugOutput
 
 // --- unported callees ---
 // 0xA56680 (free, index HandleSkillActionPacket): a skill action state change (type, action id).
@@ -52,6 +57,24 @@ extern void (__thiscall* CSkillRunTimeManager_SetSkillPosition)(CSkillRunTimeMan
 extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
+class CIFMainPopup;                     // unported
+// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
+// 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
+extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
+// 0x804AB0 / 0x803E70 (CIFMagicStateBoard, index UpdateSkillStateTime / SetPremiumStateFlag).
+extern void (__thiscall* CIFMagicStateBoard_UpdateSkillStateTime)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken,
+                                                                  DWORD dwRemainMs);             // 0x804AB0
+extern void (__thiscall* CIFMagicStateBoard_SetPremiumStateFlag)(CIFWnd* pBoard, BYTE byKind, DWORD dwFlag,
+                                                                 int nArg);                      // 0x803E70
+// 0x777F20 (CGInterface, index SendMessageByType).
+extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
+                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
+                                                        BYTE byKind);                            // 0x777F20
+// 0x9A07C0 (SCOSInfo, index SetCooldown): the cooldown of the COS skill dwId.
+extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
+// 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
+extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -80,6 +103,18 @@ namespace
     const int   CONTROL_MAGIC_STATE_BOARD = 22;  // CGInterface panels (0x799860 / 0x7994D0)
     const int   CONTROL_DELAY_GAUGE_BOARD = 40;
     const BYTE  DELAY_KIND_BUFF         = 4;     // CIFDelayGaugeBoard::RemoveDelay
+    const BYTE  BUFF_UPDATE_PREMIUM     = 3;     // OnBuffStateUpdate kinds (others: a buff's remaining time)
+    const BYTE  BUFF_UPDATE_COS_SKILL   = 8;
+    const BYTE  BUFF_UPDATE_PREMIUM_2   = 9;
+    const BYTE  BUFF_PREMIUM_STATE      = 1;     // the sub kinds of 3 / 9
+    const BYTE  BUFF_PREMIUM_ERROR      = 2;
+    const int   INTERFACE_MESSAGE_PREMIUM = 3;   // CGInterface_SendMessageByType
+    const BYTE  COS_TYPE_TIMED_SKILL    = 3;     // SCOSInfo::byType whose object gets the skill timer
+    const DWORD TIMER_COS_SKILL         = 1001;  // CObjChild::AddTimer ids
+    const DWORD TIMER_SLOT_REFRESH      = 16;
+    const DWORD kOneSecondMs            = 1000;
+    const UINT  CONTROL_COS             = 120;   // CGInterface panel: CIFCOS (0x799350)
+    const DWORD kSystemMessageColor     = 0xFFDBC99B;
 
     // Delete a decoration that was not attached (its deleting destructor, vtable slot 2).
     void DeleteDeco(CIEntity* pDeco)
@@ -385,4 +420,89 @@ void CNetProcessIn::OnSkillObjectPosition(CMsgStreamBuffer* pMsg)
         SMovementCtl_ReconcilePosition(&pCharactor->GetDisplayCharacter()->m_movement, &wRegionId, &vPos, 0);
     }
     CSkillRunTimeManager_SetSkillPosition(g_pCGInterface->m_pSkillRunTime, dwGID, wRegionId, vPos, fAngle);
+}
+
+// 0x8A5360 [0x3206]
+void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    if ( byKind == BUFF_UPDATE_PREMIUM || byKind == BUFF_UPDATE_PREMIUM_2 )
+    {
+        BYTE bySubKind = 0;
+        *pMsg >> bySubKind;
+        if ( bySubKind == BUFF_PREMIUM_STATE )
+        {
+            DWORD dwId = 0;
+            DWORD dwValue1 = 0;
+            DWORD dwValue2 = 0;
+            *pMsg >> dwId;
+            *pMsg >> dwValue1;
+            *pMsg >> dwValue2;
+            if ( dwValue1 || dwValue2 )
+            {
+                BYTE byValue = 0;
+                *pMsg >> byValue;
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_PREMIUM, dwId, 1, dwValue1, dwValue2,
+                                              byValue, byKind);
+            }
+            else
+            {
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_PREMIUM, dwId, 0, 0, 0, 1, 0);
+            }
+        }
+        else if ( bySubKind == BUFF_PREMIUM_ERROR )
+        {
+            WORD wError = 0;
+            *pMsg >> wError;
+            g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+            DWORD dwFlag = 0;
+            *pMsg >> dwFlag;
+            CIFMagicStateBoard_SetPremiumStateFlag(
+                g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true), byKind, dwFlag, 0);
+        }
+        return;
+    }
+    if ( byKind == BUFF_UPDATE_COS_SKILL )
+    {
+        DWORD dwCosGID = 0;
+        DWORD dwToken = 0;
+        DWORD dwRemainMs = 0;
+        *pMsg >> dwCosGID;
+        *pMsg >> dwToken;
+        *pMsg >> dwRemainMs;
+        CIGIDObject* pCosObject = CIGIDObject::GetGidObject(dwCosGID);
+        if ( !pCosObject )
+            return;
+        SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosGID);
+        if ( !pCos )
+            return;
+        SCOSInfo_SetCooldown(pCos, GetSkillActionSkillId(dwToken), dwRemainMs);
+        if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
+            pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
+        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        if ( CSOItem* pItem = pInventory->FindItemByCosUniqueId(dwCosGID) )
+        {
+            pItem->SetTimedEffect(0, dwToken, dwRemainMs, 0, 0);
+            if ( CIFSlotWithHelp* pSlot = pInventory->GetSlotWnd(pItem->GetSlot()) )
+                pSlot->AddTimer(TIMER_SLOT_REFRESH, kOneSecondMs);
+        }
+        CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true));
+        if ( !pCosWnd )
+            return;
+        DWORD dwShownCosId = 0;
+        if ( *pCosWnd->GetCosId(&dwShownCosId) == dwCosGID && pCosWnd->GetInfoWnd() )
+            CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+        return;
+    }
+    // The remaining time of a buff.
+    DWORD dwToken = 0;
+    DWORD dwRemainMs = 0;
+    *pMsg >> dwToken;
+    *pMsg >> dwRemainMs;
+    if ( DWORD dwSkillId = GetSkillActionSkillId(dwToken) )
+        CIFMagicStateBoard_UpdateSkillStateTime(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+                                                dwSkillId, dwToken, dwRemainMs);
+    else
+        BSDebugOutput("OnRefreshBuffRemaintime:%d", dwToken);
 }
