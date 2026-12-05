@@ -26841,3 +26841,6 @@ sro_client	0x6780c0	sub_6780C0	CIFSlotWithHelp::AppendMagicOptions
 sro_client	0x6784a0	sub_6784A0	CIFSlotWithHelp::AppendItemPriceInfo
 sro_client	0x9384c0	sub_9384C0	CGlobalDataManager::FindSiegeItemForge
 sro_client	0x7527a0	sub_7527A0	SSiegeItemForgeRecord::FindEntry
+sro_client	0x67b460	sub_67B460	CIFSlotWithHelp::AppendSpecialEquipmentHelp
+sro_client	0x937250	sub_937250	CGlobalDataManager::FindItemOptLevel
+sro_client	0x8bf680	sub_8BF680	SItemOptAbilityRecord::FindSlotAtOrBelow

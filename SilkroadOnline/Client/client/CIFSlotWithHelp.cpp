@@ -37,6 +37,8 @@
 #include "Data/SPackagePaymentData.h"
 #include "CCharacterDependentData.h"             // g_charDependentData (guild roles, party)
 #include "SPartyInfo.h"
+#include "SItemOptAbilityRecord.h"              // the option levels of a devil spirit
+#include "SItemOptLevelRecord.h"
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -4652,4 +4654,116 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
         strLine = szPayment;
         pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
     }
+}
+
+// --- the devil spirit builder (AppendSpecialEquipmentHelp) -------------------------------------------
+namespace
+{
+    const DWORD kColorNasrunHeader = 0xFFEFDAA4;   // the section headers and the awake time title
+    const DWORD kColorNasrunAdd    = 0xFF6CE675;   // the additional option lines
+
+    // The section headers of the option tiers of a devil spirit (tier 0 basic, 1 additional,
+    // 2 magic) and the colour of their lines.
+    const wchar_t* const kNasrunTierKey[3] =
+    {
+        L"UIIT_STT_NASRUN_BASIC_OPTION", L"UIIT_STT_NASRUN_ADD_OPTION", L"UIIT_STT_NASRUN_MAGIC_OPTION"
+    };
+    const DWORD kNasrunTierColor[3] = { kColorWhite, kColorNasrunAdd, kColorMagicOption };
+}
+
+// 0x67B460: the help of a devil spirit (equipment TypeID3 14): name, type, description; the option
+// lines of its option level by tier (basic / additional / magic: a magic option when the entry's
+// text is "xxx", else the entry's text); its own magic options; the awake time (the record's
+// period when it is not awake or shown in the shop / alchemy slot, else the remaining time).
+void CIFSlotWithHelp::AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strLine;
+    LWString strBlank(L" ");
+    wchar_t szLine[256];   // (AppendItemTypeLine leaves the type line in it; see the awake time)
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    const DWORD dwRefItemId = pItem->GetRefItemId();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemTypeLine(pBubble, szLine);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    // the options of the item's option level, by tier (the original does not test the ability
+    // record for NULL)
+    SItemOptAbilityRecord* pAbility = g_GlobalDataManager.FindItemOptAbility(dwRefItemId);
+    SItemOptLevelRecord* pLevel =
+        g_GlobalDataManager.FindItemOptLevel(pAbility->FindSlotAtOrBelow(pItem->GetOptLevel())->dwValue);
+    if ( pLevel )
+    {
+        for ( BYTE byTier = 0; byTier < 3; ++byTier )
+        {
+            bool bFirst = true;
+            DWORD dwColor = 0;
+            for ( size_t i = 0; i < pLevel->vecEntries.size(); ++i )
+            {
+                const SItemOptMagicEntry entry = pLevel->vecEntries[i];   // (copied by the original)
+                CMagicOptionData* pOption = g_GlobalDataManager.FindMagicOption(entry.wValue00);
+                if ( entry.byValue04 != byTier )
+                    continue;
+                if ( bFirst )
+                {
+                    pBubble->AddTextLine(*g_TextStringManager.GetText(kNasrunTierKey[byTier]), 0, kColorNasrunHeader,
+                                         0, 1);
+                    dwColor = kNasrunTierColor[byTier];
+                    bFirst = false;
+                }
+                if ( entry.strText08 == L"xxx" )
+                    AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, 1, pOption->GetData(), 0, 0,
+                                          entry.wValue02, dwColor);
+                else
+                {
+                    strLine = *g_TextStringManager.GetText(entry.strText08);
+                    pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+                }
+            }
+            if ( !bFirst )
+                pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        }
+    }
+
+    if ( pItem->GetMagicParamNum() )
+    {
+        pBubble->AddTextLine(*g_TextStringManager.GetText(L"UIIT_STT_NASRUN_MAGIC_OPTION"), 0, kColorNasrunHeader, 0, 1);
+        AppendMagicOptions(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+
+    // the awake time
+    if ( !pItem->GetState() || GetSlotKind() == 167 || GetSlotKind() == 52 )
+    {
+        swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIME"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorNasrunHeader, 0, 2);
+        const int nPeriod = (int)pItem->GetRefObjData()->adwParamType[0];   // Param1: the period in seconds, -1: none
+        if ( nPeriod != -1 )
+            swprintf_s(szLine, 255, L"%d%s", nPeriod / 86400, Text(L"PARAM_DAY"));
+        else
+            swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_NOT_AWAKE"));
+    }
+    else if ( pItem->GetState() == 1 )
+    {
+        swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIME"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorNasrunHeader, 0, 2);
+        const __int64 n64Seconds = pItem->GetRemainTime() / 1000;
+        if ( n64Seconds )
+        {
+            const DWORD dwRest = (DWORD)(n64Seconds % 86400);
+            swprintf_s(szLine, 255, L"%d%s %d%s %d%s", (DWORD)(n64Seconds / 86400), Text(L"PARAM_DAY"),
+                       dwRest / 3600, Text(L"PARAM_HOUR"), dwRest % 3600 / 60, Text(L"PARAM_MINUTE"));
+        }
+        else
+            swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIMEOVER"));
+    }
+    // (any other state shows the item type line again: it is still in the buffer)
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
 }

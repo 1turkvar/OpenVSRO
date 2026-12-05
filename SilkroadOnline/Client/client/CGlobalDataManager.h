@@ -276,6 +276,8 @@ public:
     // 0x9371F0 (index FindRecordAt1644): the itemoptability record of dwId (m_mapItemOptAbility);
     // NULL if none.
     SItemOptAbilityRecord*     FindItemOptAbility(DWORD dwId);                     // 0x9371F0
+    // 0x937250 (index FindRecordAt1656): the option level record dwId (m_mapItemOptLevel); NULL if none.
+    SItemOptLevelRecord*       FindItemOptLevel(DWORD dwId);                       // 0x937250
     // 0x937E00: the leveldata.txt row object of byLevel (m_mapLevel); NULL if none.
     CLevelData*                FindLevelData(BYTE byLevel);                        // 0x937E00
     // 0x937F20: FindLevelData(byLevel)->GetData().

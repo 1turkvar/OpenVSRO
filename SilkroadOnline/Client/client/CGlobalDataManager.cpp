@@ -2931,6 +2931,15 @@ SItemOptAbilityRecord* CGlobalDataManager::FindItemOptAbility(DWORD dwId)
     return it->second;
 }
 
+// 0x937250
+SItemOptLevelRecord* CGlobalDataManager::FindItemOptLevel(DWORD dwId)
+{
+    LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwId);
+    if (it == m_mapItemOptLevel.end())
+        return NULL;
+    return it->second;
+}
+
 // 0x9372B0
 bool CGlobalDataManager::IsItemOptSkill(DWORD dwSkillId)
 {
