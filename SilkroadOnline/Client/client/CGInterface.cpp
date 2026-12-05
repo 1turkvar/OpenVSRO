@@ -3490,12 +3490,7 @@ namespace
     const WORD kOpPetInventoryAction  = 0x703E;
     const WORD kOpPetInventoryDrop    = 0x703F;
     const WORD kOpSelectObject        = 0x7045;
-    const WORD kOpStatStrengthUp      = 0x7050;
-    const WORD kOpStatIntellectUp     = 0x7051;
     const WORD kOpNameEffects         = 0x7402;
-    const int  kStatPointKind         = 75;     // SendStatPointRequest
-    const int  kStatStrength          = 1;
-    const int  kStatIntellect         = 2;
     const WORD kOpNpcClose            = 0x704B;
     const WORD kOpUseItem             = 0x704C;
     const WORD kOpChat                = 0x7025;
@@ -3513,25 +3508,6 @@ namespace
     // The chat lines: at most 100 characters; the sequence numbers run 0..250.
     const size_t kMaxChatLength       = 100;
     const BYTE kMaxChatSequence       = 250;
-}
-
-// 0x78F4E0
-void CGInterface::SendStatPointRequest(int nKind, int nStat, int /*nUnused1*/, int /*nUnused2*/)
-{
-    if ( nKind != kStatPointKind )
-        return;
-    WORD wOpcode;
-    if ( nStat == kStatStrength )
-        wOpcode = kOpStatStrengthUp;
-    else if ( nStat == kStatIntellect )
-        wOpcode = kOpStatIntellectUp;
-    else
-        return;
-    if ( !BeginNetRequest(wOpcode, FALSE) )
-        return;
-    CMsgStreamBuffer msg(wOpcode);
-    msg.BeginRead();
-    SendNetMessage(&msg);
 }
 
 // 0x78F5F0

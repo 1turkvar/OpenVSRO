@@ -35954,3 +35954,4 @@ sro_client	0xa4d820	sub_A4D820	Matrix44 rotation about Z (inline helper; ports c
 sro_client	0x78f4e0	sub_78F4E0	CGInterface::SendStatPointRequest
 sro_client	0x78f700	sub_78F700	CGInterface::SendNameEffects
 sro_client	0x78ee20	sub_78EE20	PickObjectAtScreenPosition
+sro_client	0x78f4e0	sub_78F4E0	CGInterface::SendStatIncrease
