@@ -25172,3 +25172,20 @@ sro_client	0x49d4d0	sub_49D4D0	CNIFSpinButtonCtrl::UpdateLabel
 sro_client	0x49d580	sub_49D580	CNIFSpinButtonCtrl::OnLeftArrow
 sro_client	0x49d5c0	sub_49D5C0	CNIFSpinButtonCtrl::OnRightArrow
 sro_client	0x49d600	sub_49D600	CNIFSpinButtonCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60ed10	sub_60ED10	CNIFVerticalSpinButtonCtrl::DestroyObject
+sro_client	0x60ed30	sub_60ED30	CNIFVerticalSpinButtonCtrl::GetSharedDispatchMetadata
+sro_client	0x60ed40	sub_60ED40	CNIFVerticalSpinButtonCtrl::CNIFVerticalSpinButtonCtrl
+sro_client	0x60ed90	sub_60ED90	CNIFVerticalSpinButtonCtrl::GetClassMetadataAddress
+sro_client	0x60eda0	sub_60EDA0	CNIFVerticalSpinButtonCtrl::~CNIFVerticalSpinButtonCtrl
+sro_client	0x60edc0	sub_60EDC0	CNIFVerticalSpinButtonCtrl::OnCreate
+sro_client	0x60edd0	sub_60EDD0	CNIFVerticalSpinButtonCtrl::UpdateLabel
+sro_client	0x60ef10	DeletingDestructorThunk	CNIFVerticalSpinButtonCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60ef20	sub_60EF20	CNIFVerticalSpinButtonCtrl::GetClassMetadataValue
+sro_client	0x60ef30	sub_60EF30	CNIFVerticalSpinButtonCtrl::CreateObject
+sro_client	0x60efa0	sub_60EFA0	CNIFVerticalSpinButtonCtrl::`scalar deleting destructor'
+sro_client	0x60efc0	sub_60EFC0	CNIFVerticalSpinButtonCtrl::OnDownButton
+sro_client	0x60f080	sub_60F080	CNIFVerticalSpinButtonCtrl::OnUpButton
+sro_client	0x60f210	sub_60F210	CNIFVerticalSpinButtonCtrl::BindControls
+sro_client	0x60fc00	GetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 getter)
+sro_client	0x60fc10	SetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 setter)
+sro_client	0x60fc30	SetByteField0x229AC	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x229AC setter)
