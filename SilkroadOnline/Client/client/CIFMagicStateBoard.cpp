@@ -42,8 +42,6 @@ SGWndRuntimeClass g_CIFMagicStateBoardRuntimeClass("CIFMagicStateBoard", CIFMagi
                                                    sizeof(CIFMagicStateBoard), 0);
 
 // --- unported callees ---
-// 0x77BA50 (free, index GetTimeThresholds): the two hour thresholds of the Vietnam fatigue condition.
-extern const BYTE* (__cdecl* GetTimeThresholds)();                                         // 0x77BA50
 // The data CGInterface::FindOwnedData keeps for a special state of kind 12, a server event mission
 // (owner unresolved).
 struct SOwnedTimerData
@@ -1259,12 +1257,12 @@ void CIFMagicStateBoard::UpdateSpecialState(BYTE byKind, DWORD dwId, BYTE bAdd, 
         {
             if ( dwId == 0 )
             {
-                state.llDuration = (__int64)GetTimeThresholds()[0] * ONE_HOUR_MS;
+                state.llDuration = (__int64)CGInterface::GetFatigueThresholds()[0] * ONE_HOUR_MS;
                 state.llElapsed = state.llDuration - 1000LL * dwRemaining;
             }
             else if ( dwId == 1 )
             {
-                state.llDuration = ((__int64)GetTimeThresholds()[1] - (__int64)GetTimeThresholds()[0]) * ONE_HOUR_MS;
+                state.llDuration = ((__int64)CGInterface::GetFatigueThresholds()[1] - (__int64)CGInterface::GetFatigueThresholds()[0]) * ONE_HOUR_MS;
                 state.llElapsed = state.llDuration - 1000LL * dwRemaining;
             }
         }

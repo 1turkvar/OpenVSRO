@@ -186,6 +186,11 @@ public:
     BYTE QuerySiegeFortress();
     // 0x9D7100: the free PVP hotkey: off, or on when the area allows it (with the cape buttons).
     void ToggleFreePvpMode();
+    // 0x9D7830 / 0x9D7880 (this unused): the text keys of the current interior (dungeon) block - its
+    // dungeon name / its floor label ("1F", "B2", ...) from the current dungeon's string lists; NULL
+    // without a dungeon or a block index.
+    const LString* GetInteriorNameKey();
+    const LString* GetInteriorFloorKey();
     // 0x9D7F30 / 0x9D8000: delete every item of the temporary inventory / the avatar items.
     void ClearTemporaryInventory();
     void ClearAvatarItems();

@@ -19,11 +19,11 @@ extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);   // 0x75CB6
 
 // 0x5A4BE0
 CNIFFortressMapFrame::CNIFFortressMapFrame()   // : CNIFWorldMap() (0x620C80)
-    : m_dwLastSelection(0)
+    : m_pLastSelection(NULL)
 {
-    m_b9998 = 0;
-    m_b9999 = 0;
-    m_b7B3 = 1;
+    m_byEffectFrameU = 0;
+    m_byEffectFrameV = 0;
+    m_bShowMarkers9840 = 1;
 }
 
 // 0x5A4B10: the map frees itself; then ~CNIFWorldMap (0x621ED0).
@@ -94,10 +94,10 @@ int CNIFFortressMapFrame::DispatchEnabledPhases()
 char CNIFFortressMapFrame::DispatchInputTree(MSG* pMsg)
 {
     CNIFWorldMap::DispatchInputTree(pMsg);
-    if ( m_dw9808 != m_dwLastSelection )
+    if ( m_pSelectedMarker != m_pLastSelection )
     {
         RefreshSelectedInfo(GetParent());
-        m_dwLastSelection = m_dw9808;
+        m_pLastSelection = m_pSelectedMarker;
     }
     return 1;
 }
@@ -108,7 +108,7 @@ int CNIFFortressMapFrame::SetVisible(unsigned char bVisible)
     const int nResult = CNIFWorldMap::SetVisible(bVisible);
     if ( !bVisible )
         SetRefreshTimerEnabled(0);
-    else if ( m_b7B5 )
+    else if ( m_bShowSelectedMarker )
         SetRefreshTimerEnabled(1);
     return nResult;
 }

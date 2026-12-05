@@ -11,6 +11,7 @@
 #include "CNIFUnderMenuBar.h"
 #include "CGInterface.h"                        // g_pCGInterface: the two tooltip bubbles, the delay managers, GetMainPopup
 #include "ItemReuseDelayManager.h"              // CItemReuseDelayManager
+#include "SkillCoolTimeManager.h"               // CSkillCoolTimeManager
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.FindSkillDataOnDemand
 #include "Data/CSkillData.h"                    // CSkillData (record, 'lnks' parameter)
 #include "Data/CItemData.h"                     // SItemRecord
@@ -2123,16 +2124,6 @@ void CIFSlotWithHelp::UpdateItemCooldown(CSOItem* pItem)
 }
 
 // --- the overlay pass (RenderItemOverlays) ------------------------------------------------------
-// CSkillCoolTimeManager (g_pCGInterface->m_pSkillCoolTime, unported; SkillCoolTimeManager.cpp).
-// 0x9BB9C0: the part of the skill's cool-down still to run (1 .. 0; 0 when none runs).
-extern float (__thiscall* CSkillCoolTimeManager_GetCooldownRatio)(CSkillCoolTimeManager* pManager,
-                                                                  DWORD dwSkillId);              // 0x9BB9C0
-// 0x9BBA90: the milliseconds left of the skill's cool-down.
-extern int   (__thiscall* CSkillCoolTimeManager_GetRemainTime)(CSkillCoolTimeManager* pManager,
-                                                               DWORD dwSkillId);                 // 0x9BBA90
-// 0x9BBB60: the part of the skill's charge still to run.
-extern float (__thiscall* CSkillCoolTimeManager_GetChargeRatio)(CSkillCoolTimeManager* pManager,
-                                                                DWORD dwSkillId);                // 0x9BBB60
 // 0x6A2B70: the part of the action window's cool-down still to run.
 extern float (__thiscall* CIFAction_GetCooldownRatio)(CIFAction* pAction);                       // 0x6A2B70
 
@@ -2274,18 +2265,18 @@ void CIFSlotWithHelp::RenderItemOverlays()
         float fRatio = 0.0f;
         if ( (skillLists.IsSkillOrHigherKnown(dwSkillId)
               || g_GlobalDataManager.IsItemOptSkill(dwSkillId) || pSkill)
-             && (fRatio = CSkillCoolTimeManager_GetCooldownRatio(pCoolTime, dwSkillId)) != 0.0f )
+             && (fRatio = pCoolTime->GetSkillCooldownRatio(dwSkillId)) != 0.0f )
         {
             SetDelaySweepFrame(quad, fRatio);
             DrawTexturedQuad(quad, m_apOverlayTex[OVERLAY_SKILL_DELAY]);
             if ( GetSlotKind() == SLOT_KIND_QUICKBAR
                  && (GetSubKind() == SLOT_KIND_SKILL_2 || GetSubKind() == SLOT_KIND_SKILL) )
-                RenderCooldown(CSkillCoolTimeManager_GetRemainTime(pCoolTime, dwSkillId));
+                RenderCooldown(pCoolTime->GetSkillRemainingTime(dwSkillId));
         }
         else if ( skillLists.IsSkillOrHigherKnown(dwSkillId) )
         {
             // skill_charge.ddj: 16 frames of 16 pixels, 4 x 4 in 64 x 64.
-            float fCharge = CSkillCoolTimeManager_GetChargeRatio(pCoolTime, dwSkillId);
+            float fCharge = pCoolTime->GetSkillCooldownTailRatio(dwSkillId);
             if ( fCharge != 0.0f )
             {
                 SetSheetFrame(quad, (int)(15.0f - fCharge * 15.0f), 4, 16.0f, 64.0f, 64.0f);

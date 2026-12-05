@@ -107,8 +107,6 @@ extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                  
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
-// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
-extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
 // system messages.
 extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
@@ -604,7 +602,7 @@ void CNetProcessIn::OnStatPointUsed(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         --g_pLocalPlayer->m_wStatPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -948,7 +946,7 @@ void CNetProcessIn::OnStatPointReturned(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         --g_pLocalPlayer->m_wStatPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -3358,7 +3356,7 @@ void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
                                 "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.LearnSkill(dwSkillId);
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
     }
     else if ( byResult == 2 )
@@ -3385,7 +3383,7 @@ void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -3412,7 +3410,7 @@ void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
             g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, 0);
         else
             g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
     }
     else if ( byResult == 2 )
@@ -3439,7 +3437,7 @@ void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -4570,4 +4568,95 @@ void CNetProcessIn::OnChatMessage(CMsgStreamBuffer* pMsg)
     if ( strWideText.empty() )
         MultiToWide(strMessage.c_str(), &strWideText);
     ShowChatMessage(byChatType, &strWideSender, dwBubbleGid, &strWideText, bOwn);
+}
+
+// 0x87FDD0 [0x3305]
+void CNetProcessIn::OnFriendList(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ClearFriends();
+    g_charDependentData.ReadFriends(pMsg);
+    FriendWnd()->RebuildFriendList();
+}
+
+// 0x87FE00 [0x3204]
+void CNetProcessIn::OnSkillWithdrawalPotion(CMsgStreamBuffer* /*pMsg*/)
+{
+    const int WITHDRAWAL_TYPE_POTION = 2;
+    g_pCGInterface->LoadPendingResource(L"ITEM_QSP_ALL_POTION_1_01");
+    g_pCGInterface->GetNpcWindow()->SetVisible(0);
+    g_pCGInterface->ToggleSkillWithdrawalWnd(1, WITHDRAWAL_TYPE_POTION);
+}
+
+// 0x87FFD0 [0xB0C0]
+void CNetProcessIn::OnResultSkipError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+}
+
+// 0x88BB50 [0x3087]
+void CNetProcessIn::OnExchangeCompleted(CMsgStreamBuffer* /*pMsg*/)
+{
+    const int EXCHANGE_SLOT_COUNT = 12;
+    CIFExchange* pExchange = GetExchangeWnd();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    CNIFEventWord* pEventWord = static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD));
+
+    // The partner's items come into the inventory (a free slot each) with their letters.
+    for ( int i = 0; i < EXCHANGE_SLOT_COUNT; ++i )
+    {
+        CSOItem* pOffered = pExchange->GetItem(true, i);
+        if ( !pOffered->m_bValid )
+            continue;
+        CSOItem item(*pOffered);
+        item.m_bValid = 1;
+        pInventory->RefreshSlot(-1, &item);
+        pEventWord->AddLetterByCodeName(item.GetRefObjData()->strCodeName);
+    }
+
+    // The own items leave the inventory: a stack keeps what was not given, anything else empties its
+    // slot; the shortcuts follow and the letters go.
+    for ( int i = 0; i < EXCHANGE_SLOT_COUNT; ++i )
+    {
+        CSOItem* pGiven = pExchange->GetItem(false, i);
+        if ( !pGiven->m_bValid )
+            continue;
+        const int nSlot = (int)pGiven->GetSlot();
+        if ( STypeID(pGiven->GetRefObjData()->wTypeBits).IsExpendable()
+             && pInventory->GetItemAt(nSlot)->GetOverlapCount() != pGiven->GetOverlapCount() )
+        {
+            CSOItem* pStack = pInventory->GetItemAt(nSlot);
+            pStack->SetQuantity(pStack->GetOverlapCount() - pGiven->GetOverlapCount());
+        }
+        else
+        {
+            CSOItem empty;
+            empty.m_bValid = 0;
+            pInventory->RefreshSlot(nSlot, &empty);
+        }
+        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+            ->RefreshItemShortcuts(nSlot, pGiven->GetRefItemId(), 0);
+        pEventWord->RemoveLetterByCodeName(pGiven->GetRefObjData()->strCodeName);
+    }
+
+    // The window closes (kept for the partner's name meanwhile); the end message and notice.
+    if ( g_pCGInterface->m_bHideStatusBars )        // +0x71C, the hide-all-windows mode (inline 0x798DA0)
+        CGInterface::ForgetHiddenWindow(GetExchangeWnd()->GetWindowId());
+    if ( !GetExchangeWnd()->IsKeepWhileHidden() )
+        GetExchangeWnd()->SetKeepWhileHidden(1);
+    g_pCGInterface->ToggleExchangeWnd(0);
+    wchar_t szText[128];
+    {
+        LWString strPartner;
+        GetExchangeWnd()->GetPartnerName(&strPartner);
+        swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_EXCHANGE_END")->c_str(), strPartner.c_str());
+    }
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_STGRERR_ITEM_EXCHANGE_SUCCEED"));
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
+    GetExchangeWnd()->SetKeepWhileHidden(0);
 }

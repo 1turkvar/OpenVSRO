@@ -198,6 +198,19 @@ void SetNIFClippedViewport(const RECT* pRect)
     g_RStateMgr.m_pDevice->SetViewport(&viewport);
 }
 
+// 0x46D9A0
+void ResetViewport()
+{
+    D3DVIEWPORT9 viewport;
+    viewport.X = 0;
+    viewport.Y = 0;
+    viewport.Width = g_nBackBufferWidth;
+    viewport.Height = g_nBackBufferHeight;
+    viewport.MinZ = 0.0f;
+    viewport.MaxZ = 1.0f;
+    g_RStateMgr.m_pDevice->SetViewport(&viewport);
+}
+
 // 0x47AB20
 CNIFEdit::CNIFEdit()   // : CNIFStatic() (0x481F20); m_caretTimer (0xBA9CC0), m_strMultiByte empty
 {

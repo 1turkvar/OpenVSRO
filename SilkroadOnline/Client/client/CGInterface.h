@@ -25,9 +25,9 @@ class CIGIDObject;
 class CIODecal;
 class CMessageTipManager;
 class CItemReuseDelayManager;
-class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
+class CSkillCoolTimeManager;   // SkillCoolTimeManager.h
 class CSkillRunTimeManager;    // unported
-class CAutoPotion;             // unported
+class CAutoPotion;             // AutoPotion.h
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
 class CIFMainPopup;
@@ -36,6 +36,7 @@ class CIFMessageBox;
 class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
+struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
 struct SQuestInfo;
 
@@ -129,6 +130,9 @@ public:
     void  AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
+    // 0x779340: the pending item record becomes the item of the code name pszCodeName unless one is
+    // pending or the name is empty; 1 when taken.
+    BOOL  LoadPendingResource(LPCWSTR pszCodeName);
     // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
     BOOL  SetPendingResource(const SItemRecord* pRecord);
     // 0x7793C0: the battle arena manager, created on the first call.
@@ -146,10 +150,23 @@ public:
     void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
     // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
     void  SetTargetingMode(int nMode);
+    // 0x778910 (CNetProcessIn::OnSkillActionResult): the skill dwSkillId starts its cool down; a skill
+    // with a cool-time group delays the items of that group as well (its full reuse delay).
+    void  ApplySkillReuseDelay(DWORD dwSkillId);
+    // 0x778960: a reuse delay of nTime ms: dwKind other than REUSE_DELAY_KIND_ITEM directly; an item kind
+    // delays the item pItem (or its cool-time group, also on the skill cooldowns).
+    void  AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem);
+    // 0x778F90: interface message 14 (timed job) for dwItemId with dwValue and its configured cool time.
+    void  SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue);
+    // 0x7792E0: timer 23 every second on (bOn) / off.
+    void  SetTimer23(BYTE bOn);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x7780C0 (ECX unused): the colour tier of a level byLevel against the local player's: 0 seven or
+    // more below, 1 four to six below, 2 up to equal, 3 one to five above, 4 more than five above.
+    static int GetLevelDiffTier(BYTE byLevel);
     // 0x778210 (cdecl varargs): a formatted ShowSystemMessageByType line of channel nType.
     void __cdecl ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...);
     // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
@@ -157,14 +174,29 @@ public:
     void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
     // 0x778190: dispatch the system message nTextId of type nType to the system message window.
     void  ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5);
+    // 0x778860: the skill pages follow a change: the skill panel (shown: its points, else a refresh
+    // later), the skill withdrawal window (43) and the skill removal box (31) when shown.
+    void  RefreshHudAfterAction();
+    // 0x778AC0 (ECX unused): with five Hwan orbs the local player releases the Hwan gauge (0x70A7).
+    static void ReleaseHwanIfFull();
     // 0x778AE0: show the Hwan gauge count byHwanCount (stored in the local player) on the player info
     // window (control 11); bForce animates it even at 0.
     void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
     // 0x778DA0: clear the countdown value and stop timer 22.
     void  StopTimer22();
+    // 0x777F20: the magic state board (control 22) shows / refreshes (bAdd) or removes the special state
+    // byKind (3..14) of dwId; each kind takes only its own arguments (CIFMagicStateBoard::UpdateSpecialState),
+    // then the board lays its icons out again (also for other kinds).
+    void  SendMessageByType(BYTE byKind, DWORD dwId, BYTE bAdd, DWORD dwRemaining, DWORD dwParam,
+                            BYTE bPaused, BYTE byCategory);
     // 0x777EC0: remember the cursor resource nValue; while no override is set (m_nCursorOverride == -1) a changed
     // value goes to the controller at once.
     void  SetBaseValue(int nValue);
+    // 0x77B6A0 (static, CPreUseItem's targeting): the ground point under the cursor of pMsg, seen from
+    // the place pFrom: the world segment of the cursor ray (SWorld slot 34) gives *pTo, the region
+    // manager must accept the move pFrom -> pTo; *pfDistanceSq gets the squared distance. FALSE when
+    // the ray hits nothing or the point is off the mesh.
+    static BOOL PickWorldPosition(const MSG* pMsg, const NavPlace* pFrom, float* pfDistanceSq, NavPlace* pTo);
     // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
     void  ShowNotificationIfNonEmpty(const LWString* pText);
     void  ShowNotificationIfNonEmpty42(const LWString* pText);
@@ -283,6 +315,15 @@ public:
     // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
     // name asserts. FALSE when the file does not open.
     bool  LoadCommandDefinitions();
+    // 0x77BA50 (free): the two hour thresholds of the fatigue condition (a function-local pair, zero
+    // until written).
+    static BYTE* GetFatigueThresholds();
+    // 0x77CB80 (ECX unused): the event music: mode 1 plays *pstrFile on music priority 1 (NULL: clears
+    // it), any other mode clears the priority playing; nothing when the mode is already set.
+    static void PlayEventMusic(int nMode, const LString* pstrFile);
+    // 0x79A200: a window that is gone is no longer one the hide-all-windows mode restores (its id in
+    // s_vecHiddenWindows is cleared).
+    static void ForgetHiddenWindow(DWORD dwWindowId);
     // 0x79A620: bring the overlay windows to the top: 98 (and 32 while 98 is shown), 97, 20, 35, 42,
     // then every message box child.
     void  RaiseOverlayWindows();
@@ -508,9 +549,9 @@ public:
     // m_afFollowLookAt / m_afFollowAngles.
     void  UpdateFollowCamera();
 
-    // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
-    // 0x79E1A0); empty while the mode is off.
-    static LVector<CGWnd*>::Type s_vecHiddenWindows;
+    // 0x00EEC038: the ids (CGWnd::GetWindowId) of the windows the hide-all-windows mode hid
+    // (SetHideAllWndsMode 0x79DFF0 looks them up by id / ToggleAllWindows 0x79E1A0); empty while the mode is off.
+    static LVector<DWORD>::Type s_vecHiddenWindows;
 
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030

@@ -3528,6 +3528,13 @@ namespace
     }
 }
 
+// 0x9ECFD0
+void ComputeRegionPositionDelta(const WORD* pwRegion, const D3DXVECTOR3* pPos, D3DXVECTOR3* pOut)
+{
+    g_World.GetOffsetFromCurrentRegion(*pwRegion, pOut);
+    *pOut = *pPos - *pOut;
+}
+
 // 0x9EF640
 BOOL SWorld::FindShadowNeighbourhood(DWORD* pdwKey, SBlockCacheHandle* pHandle, const D3DXVECTOR3* pPos)
 {

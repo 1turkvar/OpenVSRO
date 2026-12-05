@@ -723,3 +723,7 @@ C_ASSERT(sizeof(LHashMap<DWORD, DWORD>::Type) == 0x28);
 
 // 0x01101950 (constructor 0xA2F370 from the static initialiser 0xD768F0; accessor 0x9EDD60 inlined).
 extern SWorld g_World;
+
+// 0x9ECFD0 (cdecl, free; the world map / minimap markers): the position *pPos of region *pwRegion
+// relative to the current region (g_World.GetOffsetFromCurrentRegion), into *pOut.
+void ComputeRegionPositionDelta(const WORD* pwRegion, const D3DXVECTOR3* pPos, D3DXVECTOR3* pOut);

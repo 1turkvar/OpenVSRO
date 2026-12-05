@@ -26,11 +26,13 @@
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CCharacterDependentData.h"
 #include "CGInterface.h"
+#include "AutoPotion.h"                 // CAutoPotion::UpdatePotionThreshold
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
+#include "CDungeonObj.h"                        // IDungeonObj / CRTDunBlock (GetInteriorNameKey)
 #include "SGameProcessView.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "CNIFUnderMenuBar.h"
@@ -76,10 +78,7 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
-class CAutoPotion;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// CAutoPotion::UpdatePotionThreshold (unported; nKind 0 = HP, 1 = MP).
-extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
 // The movement-mode request (free, cdecl).
 extern void SendPacket704F(BYTE byMode);                                                        // 0x81E750
 // The absorption trajectory (owner unresolved; STrajectory.h).
@@ -855,7 +854,7 @@ DWORD CICPlayer::SetMaxHealth(DWORD dwMaxHealth)
 {
     m_dwMaxHealth = dwMaxHealth;
     if (g_pCGInterface && g_pCGInterface->m_pAutoPotion)
-        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->m_pAutoPotion, 0);
+        g_pCGInterface->m_pAutoPotion->UpdatePotionThreshold(AUTO_POTION_HEALTH);
     return dwMaxHealth;
 }
 
@@ -864,7 +863,7 @@ DWORD CICPlayer::SetMaxMana(DWORD dwMaxMana)
 {
     m_dwMaxMana = dwMaxMana;
     if (g_pCGInterface && g_pCGInterface->m_pAutoPotion)
-        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->m_pAutoPotion, 1);
+        g_pCGInterface->m_pAutoPotion->UpdatePotionThreshold(AUTO_POTION_MANA);
     return dwMaxMana;
 }
 
@@ -1325,4 +1324,32 @@ void CICPlayer::ToggleFreePvpMode()
     if (g_pLocalPlayer->GetEquipCooldownSeconds())
         return;
     SetCapeMenuButton(g_pLocalPlayer->GetPvpCape());
+}
+
+// 0x9D7830
+const LString* CICPlayer::GetInteriorNameKey()
+{
+    IDungeonObj* pDungeon = g_World.m_pDungeon;
+    if ( !pDungeon )
+        return NULL;
+    CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
+    LVector<LString>::Type* pNames = pDungeon->GetStringListA();
+    const int nIndex = pBlock->vtbl->GetNameIndex(pBlock);
+    if ( nIndex < 0 )
+        return NULL;
+    return &(*pNames)[nIndex];
+}
+
+// 0x9D7880
+const LString* CICPlayer::GetInteriorFloorKey()
+{
+    IDungeonObj* pDungeon = g_World.m_pDungeon;
+    if ( !pDungeon )
+        return NULL;
+    CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
+    LVector<LString>::Type* pLabels = pDungeon->GetStringListB();
+    const int nIndex = pBlock->vtbl->GetFloorIndex(pBlock);
+    if ( nIndex < 0 )
+        return NULL;
+    return &(*pLabels)[nIndex];
 }

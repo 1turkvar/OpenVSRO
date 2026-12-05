@@ -13,6 +13,10 @@
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
+#include "SkillCoolTimeManager.h"
+#include "AutoPotion.h"
+#include "SGroupWorldConfig.h"
+#include "ReuseDelay.h"                         // REUSE_DELAY_KIND_ITEM
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
@@ -35,6 +39,8 @@
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
+#include "Data/CSkillData.h"                    // SSkillRecord (ApplySkillReuseDelay)
+#include "Landscape/MapEngine/SWorld.h"         // g_World (accessor 0x9EDD60 inlined; PickWorldPosition)
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "ClientOptions.h"                      // FillDefaultHotkeyVKs / LoadClientOptions
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
@@ -64,6 +70,8 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
+#include "CIFSkill.h"                           // RefreshHudAfterAction
+#include "CIFSkillRemovalBox.h"
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)
 #include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
@@ -99,17 +107,18 @@
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
-extern CSkillCoolTimeManager* (__thiscall* CSkillCoolTimeManager_Construct)(void* pMemory);        // 0x9BB080
-extern void (__thiscall* CSkillCoolTimeManager_ScalarDelete)(CSkillCoolTimeManager* p, unsigned int nFlags); // 0x9BB020
 extern CSkillRunTimeManager* (__thiscall* CSkillRunTimeManager_Construct)(void* pMemory);          // 0x9C0320
 extern void (__thiscall* CSkillRunTimeManager_ScalarDelete)(CSkillRunTimeManager* p, unsigned int nFlags);   // 0x9C03C0
-extern CAutoPotion* (__thiscall* CAutoPotion_Construct)(void* pMemory);                            // 0x82D010
 extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
 extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
-extern void ToggleGlobalWndWithText(int nWnd, const wchar_t* pszText);                             // 0x77CB80
+// 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
+extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
+// 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
+extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
+                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
@@ -378,9 +387,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_bCountdownActive = 0;
     m_dwCountdownDeadline = 0x7FFFFFFF;
 
-    m_pSkillCoolTime = NULL;
-    if ( void* pMemory = operator new(0x14) )
-        m_pSkillCoolTime = CSkillCoolTimeManager_Construct(pMemory);
+    m_pSkillCoolTime = new CSkillCoolTimeManager();
     m_pItemReuseDelay = new CItemReuseDelayManager();
     m_pSkillRunTime = NULL;
     if ( void* pMemory = operator new(0x24) )
@@ -409,9 +416,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_adwArrowKey[0] = 0;
     m_adwArrowKey[1] = 0;
     m_adwArrowKey[2] = 0;
-    m_pAutoPotion = NULL;
-    if ( void* pMemory = operator new(0x3C) )
-        m_pAutoPotion = CAutoPotion_Construct(pMemory);
+    m_pAutoPotion = new CAutoPotion();
     for ( int i = 0; i < 3; ++i )
         m_alistTextA[i].clear();
     for ( int i = 0; i < 3; ++i )
@@ -448,16 +453,13 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
 // 0x78C210 (scalar deleting 0x78D870, CTextBoard thunk 0x78C8F0)
 CGInterface::~CGInterface()
 {
-    ToggleGlobalWndWithText(-1, NULL);
+    PlayEventMusic(-1, NULL);
     g_pSoundBody->SelectEnvironmentSoundSet(NULL);
     delete m_pCameraWorking;
     g_pCGInterface = NULL;
 
-    if ( m_pSkillCoolTime )
-    {
-        CSkillCoolTimeManager_ScalarDelete(m_pSkillCoolTime, 1);
-        m_pSkillCoolTime = NULL;
-    }
+    delete m_pSkillCoolTime;
+    m_pSkillCoolTime = NULL;
     delete m_pItemReuseDelay;
     m_pItemReuseDelay = NULL;
     if ( m_pSkillRunTime )
@@ -651,6 +653,66 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
         m_pMessageBox = NULL;
 }
 
+// 0x778910
+void CGInterface::ApplySkillReuseDelay(DWORD dwSkillId)
+{
+    m_pSkillCoolTime->AddSkillCooldown(dwSkillId);
+    SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+    if ( pSkill->byCoolTimeGroup )
+        m_pItemReuseDelay->AddGroupDelay(pSkill->byCoolTimeGroup, pSkill->nActionReuseDelay,
+                                         pSkill->nActionReuseDelay);
+}
+
+// 0x778960
+void CGInterface::AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem)
+{
+    if ( dwKind != REUSE_DELAY_KIND_ITEM )
+    {
+        m_pItemReuseDelay->AddDelay(dwKind, nTime);
+        return;
+    }
+    if ( !pItem )
+        return;
+    // An item with a cool-time group delays the whole group (also on the skill side), else itself.
+    if ( pItem->byCoolTime )
+    {
+        m_pItemReuseDelay->AddGroupDelay(pItem->byCoolTime, nTime, nTime);
+        m_pSkillCoolTime->AddGroupCooldown(pItem->byCoolTime, nTime, nTime);
+    }
+    else
+    {
+        m_pItemReuseDelay->AddItemDelay(pItem->dwID, nTime, nTime);
+    }
+}
+
+// 0x778F90
+void CGInterface::SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue)
+{
+    const int INTERFACE_MESSAGE_TIMED_JOB = 14;
+    if ( SGroupWorldConfig* pConfig = g_GlobalDataManager.FindRecordAt2132(dwItemId) )
+        SendMessageByType(INTERFACE_MESSAGE_TIMED_JOB, dwItemId, 1, dwValue, pConfig->dwCoolTime,
+                                      1, 0);
+}
+
+// 0x7792E0
+void CGInterface::SetTimer23(BYTE bOn)
+{
+    const DWORD TIMER_23 = 23;
+    if ( bOn )
+        AddTimer(TIMER_23, 1000);
+    else
+        KillTimer(TIMER_23);
+}
+
+// 0x779340
+BOOL CGInterface::LoadPendingResource(LPCWSTR pszCodeName)
+{
+    if ( m_pPendingItemRecord || !wcslen(pszCodeName) )
+        return FALSE;
+    m_pPendingItemRecord = g_GlobalDataManager.FindItemDataByWideName(pszCodeName)->GetRecord();
+    return TRUE;
+}
+
 // 0x779390
 BOOL CGInterface::SetPendingResource(const SItemRecord* pRecord)
 {
@@ -764,6 +826,19 @@ void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int n
         CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
 }
 
+// 0x7780C0
+int CGInterface::GetLevelDiffTier(BYTE byLevel)
+{
+    const int nDiff = (int)byLevel - (int)g_pLocalPlayer->m_byLevel;
+    if ( nDiff <= -7 )
+        return 0;
+    if ( nDiff <= -4 )
+        return 1;
+    if ( nDiff <= 0 )
+        return 2;
+    return nDiff > 5 ? 4 : 3;
+}
+
 // 0x778210: printf-style ShowSystemMessageByType (1024-character buffer).
 void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...)
 {
@@ -773,6 +848,36 @@ void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszF
     vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
     va_end(args);
     ShowSystemMessageByType(nType, szText);
+}
+
+// 0x778860
+void CGInterface::RefreshHudAfterAction()
+{
+    const int WND_SKILL_WITHDRAWAL_43 = 43;
+    const int WND_SKILL_REMOVAL_31    = 31;
+    const int SKILL_BOARD_ALL         = 3;
+    // The skill withdrawal window keeps its skill panel at +0x7BC (window class unported).
+    struct SSkillWithdrawalView { BYTE abyFrame[0x7BC]; CIFSkill* pSkill; };
+
+    CIFSkill* pSkillPanel = static_cast<CIFSkill*>(GetMainPopup()->GetSkillWnd());
+    if ( pSkillPanel->IsVisible() )
+        pSkillPanel->UpdateSkillPoints(SKILL_BOARD_ALL);
+    else
+        pSkillPanel->SetRefreshPending(1);
+    CIFWnd* pWithdrawal = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL_43, true);
+    if ( pWithdrawal && pWithdrawal->IsVisible() )
+        reinterpret_cast<SSkillWithdrawalView*>(pWithdrawal)->pSkill->RefreshSkills();   // inline 0x7BCE30
+    CIFWnd* pRemoval = m_windows.FindValueByKey(WND_SKILL_REMOVAL_31, true);
+    if ( pRemoval && pRemoval->IsVisible() && pRemoval->IsKindOf(&g_CIFSkillRemovalBoxRuntimeClass) )
+        static_cast<CIFSkillRemovalBox*>(pRemoval)->Refresh();
+}
+
+// 0x778AC0
+void CGInterface::ReleaseHwanIfFull()
+{
+    const BYTE HWAN_COUNT_FULL = 5;
+    if ( g_pLocalPlayer && g_pLocalPlayer->m_byHwanCount >= HWAN_COUNT_FULL )
+        g_InterfaceNetSender.SendHwanRelease(1);
 }
 
 // 0x778280
@@ -802,6 +907,33 @@ void CGInterface::ShowNotificationIfNonEmpty42(const LWString* pText)
     if ( pText->empty() )
         return;
     CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), pText);
+}
+
+// 0x77B6A0. The cursor ray runs from the near to the far point of the screen position; its hit
+// region lands in pTo's region (pTo's cell fields are the caller's). The move check is the region
+// manager's slot 12 with the caller's places (out-of-mesh bit only).
+BOOL CGInterface::PickWorldPosition(const MSG* pMsg, const NavPlace* pFrom, float* pfDistanceSq, NavPlace* pTo)
+{
+    const DWORD MOVE_OUT_OF_MESH = 0x10000000;
+
+    D3DXVECTOR3 vNear;
+    D3DXVECTOR3 vFar;
+    ScreenToWorldRay(pMsg->pt.x, pMsg->pt.y, &vNear.x, &vFar.x);
+    const D3DXVECTOR3 vDirection = vFar - vNear;
+
+    WORD        wHitRegion;
+    D3DXVECTOR3 vHit;
+    if ( !g_World.IntersectWorldSegment(pFrom, vNear, vDirection, &wHitRegion, &vHit) )
+        return FALSE;
+    pTo->x = vHit.x;
+    pTo->y = vHit.y;
+    pTo->z = vHit.z;
+    pTo->wRegionID = wHitRegion;
+
+    if ( g_pRegionManager->ResolveMove(1, 1, const_cast<NavPlace*>(pFrom), pTo, NULL, NULL) & MOVE_OUT_OF_MESH )
+        return FALSE;
+    *pfDistanceSq = ComputeRegionDistanceSquared(&pFrom->wRegionID, &pFrom->x, &pTo->wRegionID, &pTo->x, NULL);
+    return TRUE;
 }
 
 // 0x778AE0: the count goes into the local player; the gauge animates when forced, else a nonzero
@@ -834,6 +966,34 @@ void CGInterface::SetBaseValue(int nValue)
     if ( m_nCursorOverride == -1 && m_nDefaultCursor != nValue )
         g_pControler->SetCursorResource(nValue);
     m_nDefaultCursor = nValue;
+}
+
+// 0x777F20. The kinds pass on: 3 every argument; 4..10 and 13 the id and the remaining time
+// (not paused, category 0); 11 only bAdd; 12 the id; 14 also dwParam. Any other kind only
+// re-lays the icons.
+void CGInterface::SendMessageByType(BYTE byKind, DWORD dwId, BYTE bAdd, DWORD dwRemaining, DWORD dwParam,
+                                    BYTE bPaused, BYTE byCategory)
+{
+    CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+    switch ( byKind )
+    {
+    case 3:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, dwParam, bPaused, byCategory);
+        break;
+    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 13:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, 0, 1, 0);
+        break;
+    case 11:
+        pBoard->UpdateSpecialState(byKind, 0, bAdd, 0, 0, 1, 0);
+        break;
+    case 12:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, 0, 0, 1, 0);
+        break;
+    case 14:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, dwParam, 1, 0);
+        break;
+    }
+    static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->LayoutStateIcons();
 }
 
 // 0x78DB50: restart timers 4 and 5 with the new periods; the tween progress starts at 0.
@@ -1240,6 +1400,45 @@ bool CGInterface::LoadCommandDefinitions()
     }
     free(pszText);
     return true;
+}
+
+// 0x77BA50
+BYTE* CGInterface::GetFatigueThresholds()
+{
+    static BYTE s_abyHours[2] = { 0, 0 };
+    return s_abyHours;
+}
+
+// 0x77CB80
+void CGInterface::PlayEventMusic(int nMode, const LString* pstrFile)
+{
+    const UINT EVENT_MUSIC_PRIORITY = 1;
+    static int s_nPlaying = -1;      // 0x00EBE348
+    if ( s_nPlaying == nMode )
+        return;
+    if ( nMode == 1 )
+    {
+        if ( pstrFile )
+            g_pSoundBody->SetMusicPriority(pstrFile->c_str(), EVENT_MUSIC_PRIORITY, 1);
+        else
+            g_pSoundBody->ClearMusicPriority(FALSE, EVENT_MUSIC_PRIORITY);
+        s_nPlaying = 1;
+    }
+    else
+    {
+        g_pSoundBody->ClearMusicPriority(FALSE, s_nPlaying);
+        s_nPlaying = -1;
+    }
+}
+
+// 0x79A200
+void CGInterface::ForgetHiddenWindow(DWORD dwWindowId)
+{
+    for ( LVector<DWORD>::Type::iterator it = s_vecHiddenWindows.begin(); it != s_vecHiddenWindows.end(); ++it )
+    {
+        if ( *it == dwWindowId )
+            *it = 0;
+    }
 }
 
 // 0x79A620
@@ -2648,7 +2847,7 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // --- trade windows, the stall / open market / COS / storage / party match toggles ---
 
 // 0x00EEC038
-LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
+LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.
