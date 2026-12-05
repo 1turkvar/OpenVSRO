@@ -1720,6 +1720,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRenderStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
@@ -1733,6 +1734,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBuffViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExchange.obj \
@@ -1760,6 +1762,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetwork.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStateSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
