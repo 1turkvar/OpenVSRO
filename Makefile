@@ -1808,6 +1808,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMenu.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriend.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
