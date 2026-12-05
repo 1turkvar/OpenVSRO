@@ -26,7 +26,9 @@
 #include "CIFStoreForPackage.h"
 #include "SServerNotice.h"
 #include "CSOItem.h"
+#include "CIFEquipment.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CGlobalDataManager.h"         // g_GlobalDataManager
 #include "SCharacterDerivedStats.h"
 #include <stdio.h>                      // swprintf_s
@@ -59,21 +61,12 @@
 #include <string.h>                     // memset
 
 // --- unported callees ---
-class CIFMainPopup;                     // unported
-// 0x6A1D50 (CIFMainPopup): its second panel, the equipment window.
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// 0x6AB830 (CIFEquipment, index CopySlot7To): the equipment window's slot 7 value.
-extern void (__thiscall* CIFEquipment_CopySlot7To)(CIFWnd* pEquipment, WORD wValue);              // 0x6AB830
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
-// 0x6AE4E0 (CIFEquipment, index ConsumeEquippedItem).
-extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
-// 0x6A1EA0 (CIFMainPopup): refresh its party panel (+0x7CC, CIFParty::RefreshParty 0x6D6640).
-extern void (__thiscall* CIFMainPopup_RefreshParty)(CIFMainPopup* pPopup);                         // 0x6A1EA0
+// 0x6D6640 (CIFParty, unported): the party panel is refreshed.
+extern void (__thiscall* CIFParty_RefreshParty)(CIFWnd* pParty);                               // 0x6D6640
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
 extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
 // 0x8CBAA0 (CGlobalDataManager, index NotifyKind3): the selected NPC's reference id.
@@ -82,12 +75,6 @@ extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pDa
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
-// CIFEquipment (unported; the main popup's second panel): the item of slot nSlot, its update and flash.
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
-extern void (__thiscall* CIFEquipment_UpdateEquipSlot)(CIFWnd* pEquipment, int nSlot, CSOItem* pItem); // 0x6AE1B0
-extern void (__thiscall* CIFEquipment_StartSlotFlash2)(CIFWnd* pEquipment, int nSlot);            // 0x6AB8C0
-// 0x6A1D80 (CIFMainPopup, index GetThirdPanel): the skill window (CIFSkill, unported).
-extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
 // 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
 extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
 // 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
@@ -456,9 +443,9 @@ void CNetProcessIn::OnEquipmentSlot7(CMsgStreamBuffer* pMsg)
 {
     WORD wValue = 0;
     *pMsg >> wValue;
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-    CIFEquipment_CopySlot7To(pEquipment, wValue);
-    CIFEquipment_ConsumeEquippedItem(pEquipment, 0);
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    pEquipment->SetAmmunitionQuantity(wValue);
+    pEquipment->ConsumeAmmunition(0);
 }
 
 // 0x882DE0 [0x3153]
@@ -480,7 +467,7 @@ void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
     g_charDependentData.ReadGuildData(pMsg);
     static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
     static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
-    CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+    CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
 
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
     SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(g_pLocalPlayer->GetCharName());
@@ -846,7 +833,7 @@ void CNetProcessIn::OnGuildDataRefresh(CMsgStreamBuffer* pMsg)
         g_charDependentData.RecomputeGuildMemberRanks();
         static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
         static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
-        CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
     }
     else if ( byResult == 2 )
     {
@@ -1073,7 +1060,7 @@ void CNetProcessIn::OnExchangeItems(CMsgStreamBuffer* pMsg)
     *pMsg >> dwGID;
     *pMsg >> byCount;
     CIFExchange* pExchange = GetExchangeWnd();
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     // The own character's list carries the inventory slot of each item (the slots are locked).
     bool bOwnList;
     if ( dwGID == g_dwLocalPlayerGID )
@@ -1154,7 +1141,7 @@ void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
         LWString strNotice(szText, wcslen(szText));
         // inline 0x777BF0: the notify window (20) shows the text.
         CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
-        CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
     }
     else if ( byResult == 2 )
     {
@@ -1401,8 +1388,8 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
     BYTE byMask = 0;
     *pMsg >> bySlot;
     *pMsg >> byMask;
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     CSOItem item;
     CIFWnd* pGhaCha = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GHACHA, true);    // inlined 0x799660
     // Slots below 13 are the equipment, the others the inventory (slot - 13).
@@ -1444,35 +1431,35 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
         }
         else
         {
-            item = *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+            item = *pEquipment->GetEquipSlotObject(bySlot);
             item.SetRefItemId(dwRefItemId);
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
-            CIFEquipment_StartSlotFlash2(pEquipment, bySlot);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+            pEquipment->StartSlotFlash2(bySlot);
         }
     }
     if ( byMask & ITEM_CHANGE_OPT_LEVEL )
     {
         BYTE byOptLevel = 0;
         *pMsg >> byOptLevel;
-        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
         item.SetOptLevel(byOptLevel);
         item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
         if ( bInventory )
             pInventory->RefreshSlot(nInventorySlot, &item);
         else
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
     }
     if ( byMask & ITEM_CHANGE_VARIANCE )
     {
         unsigned __int64 qwVariance = 0;
         *pMsg >> qwVariance;
-        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
         item.SetVariance(qwVariance);
         item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
         if ( bInventory )
             pInventory->RefreshSlot(nInventorySlot, &item);
         else
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
     }
     if ( byMask & ITEM_CHANGE_QUANTITY )
     {
@@ -1503,33 +1490,33 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
         }
         else
         {
-            item = *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+            item = *pEquipment->GetEquipSlotObject(bySlot);
             item.SetQuantity(wQuantity);
             if ( !wQuantity )
                 item.m_bValid = 0;
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
         }
     }
     if ( byMask & ITEM_CHANGE_DURABILITY )
     {
         DWORD dwDurability = 0;
         *pMsg >> dwDurability;
-        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
         item.SetDurability(dwDurability);
         if ( bInventory )
             pInventory->RefreshSlot(nInventorySlot, &item);
         else
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
     }
     if ( byMask & ITEM_CHANGE_MAGIC_PARAMS )
     {
-        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
         item.ReadMagicParams(pMsg);
         item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
         if ( bInventory )
             pInventory->RefreshSlot(nInventorySlot, &item);
         else
-            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
     }
     if ( byMask & ITEM_CHANGE_STATE )
     {
@@ -1568,11 +1555,11 @@ void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
     {
         DWORD dwSkillId = 0;
         *pMsg >> dwSkillId;
-        if ( CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.IsSkillOrHigherKnown(dwSkillId)
+        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.IsSkillOrHigherKnown(dwSkillId)
              && !BSAssertDialog(ASSERT_LINE_SKILL_LEARNED, kSourceFile,
                                 "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
             __debugbreak();
-        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.LearnSkill(dwSkillId);
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.LearnSkill(dwSkillId);
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
     }
@@ -1595,11 +1582,11 @@ void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
         BYTE  byLevel = 0;
         *pMsg >> dwMasteryId;
         *pMsg >> byLevel;
-        if ( !CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.HasMastery(dwMasteryId)
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
              && !BSAssertDialog(ASSERT_LINE_MASTERY_LEVEL_UP, kSourceFile,
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
-        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
     }
     else if ( byResult == 2 )
@@ -1621,12 +1608,12 @@ void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
         DWORD dwSkillId = 0;
         *pMsg >> dwSkillId;
         SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
-        SPlayerSkillLists& lists = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists;
+        SPlayerSkillLists& lists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists;
         const DWORD dwLearnedSkillId = lists.FindSkillByGroup(pSkill->dwGroupID);
         if ( dwLearnedSkillId == dwSkillId )
-            CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.ReplaceSkill(dwLearnedSkillId, 0);
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, 0);
         else
-            CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
     }
@@ -1649,11 +1636,11 @@ void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
         BYTE  byLevel = 0;
         *pMsg >> dwMasteryId;
         *pMsg >> byLevel;
-        if ( !CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.HasMastery(dwMasteryId)
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
              && !BSAssertDialog(ASSERT_LINE_MASTERY_WITHDRAWN, kSourceFile,
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
-        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
         CGInterface_RefreshHudAfterAction(g_pCGInterface);
     }
     else if ( byResult == 2 )

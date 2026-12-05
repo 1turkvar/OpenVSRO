@@ -10,6 +10,7 @@
 #include "CICPlayer.h"                  // g_pLocalPlayer
 #include "CCOSDataMgr.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
 #include "CSOItem.h"
@@ -48,9 +49,6 @@ extern void (__thiscall* CIFMagicStateBoard_RefreshSkillStateCount)(CIFWnd* pBoa
                                                                     DWORD dwSecond);              // 0x805480
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-class CIFMainPopup;                     // unported
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // SCOSInfo (unported members): the timed entries of a COS.
 extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYTE byValue, DWORD dwSeconds); // 0x9A0970
 extern void (__thiscall* SCOSInfo_SetTimedEntryDuration)(SCOSInfo* pCos, BYTE byValue, DWORD dwSeconds);     // 0x9A09D0
@@ -69,8 +67,8 @@ extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManag
                                                                 const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
-// 0x6A1EB0 (CIFMainPopup, inline: its panel +0x7D8, CIFApprenticeShip::RefreshMembers 0x6E9B00).
-extern void (__thiscall* CIFMainPopup_RefreshApprenticeShip)(CIFMainPopup* pPopup);             // 0x6A1EB0
+// 0x6E9B00 (CIFApprenticeShip, unported): the apprenticeship panel refreshes its members.
+extern void (__thiscall* CIFApprenticeShip_RefreshMembers)(CIFWnd* pApprenticeShip);           // 0x6E9B00
 // 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
 extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
 
@@ -574,7 +572,7 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
     if ( !pCosObject || nSeconds <= 0 )
         return;
     SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     CSOItem* pCosItem = pInventory->FindItemByCosUniqueId(dwCosId);
     if ( pCos )
     {
@@ -582,7 +580,7 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
         if ( pCosItem )
         {
             pCosItem->SetTimedEffect(TIMED_EFFECT_KIND_COS, dwEffectId, 1000 * nSeconds, TIMED_EFFECT_PARAM_COS, byValue);
-            if ( CIFSlotWithHelp* pSlot = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->GetSlotWnd(pCosItem->GetSlot()) )
+            if ( CIFSlotWithHelp* pSlot = g_pCGInterface->GetMainPopup()->GetInventory()->GetSlotWnd(pCosItem->GetSlot()) )
                 pSlot->AddTimer(TIMER_SLOT_EFFECT, 1000);
         }
         if ( CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
@@ -628,7 +626,7 @@ void CNetProcessThird::OnItemGranted(CMsgStreamBuffer* pMsg)
     *pMsg >> byResult;
     if ( byResult == RESULT_OK )
     {
-        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());     // the result is not used
+        g_pCGInterface->GetMainPopup()->GetInventory();     // the result is not used
         BYTE bHasItem = 0;
         BYTE bySlot = 0;
         *pMsg >> bHasItem;
@@ -638,7 +636,7 @@ void CNetProcessThird::OnItemGranted(CMsgStreamBuffer* pMsg)
         void* pMemory = MemCacheAlloc(sizeof(CSOItem));
         CSOItem* pItem = pMemory ? new (pMemory) CSOItem : NULL;
         pItem->Read(pMsg, 1);
-        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->RefreshSlot((BYTE)(bySlot - EQUIPMENT_SLOT_COUNT), pItem);
+        g_pCGInterface->GetMainPopup()->GetInventory()->RefreshSlot((BYTE)(bySlot - EQUIPMENT_SLOT_COUNT), pItem);
         if ( CIFWnd* pAttributeWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GRANT_MAGIC_ATTRIBUTE, true) )
         {
             CIFGrantMagicAttributeWnd_OnAttributeRemoved(pAttributeWnd, pItem->GetRefItemId());
@@ -856,7 +854,7 @@ void CNetProcessThird::OnTrainingCampData(CMsgStreamBuffer* pMsg)
 {
     g_charDependentData.ResetTrainingCampState();
     g_charDependentData.ReadTrainingCampData(pMsg);
-    CIFMainPopup_RefreshApprenticeShip(g_pCGInterface->GetMainPopup());
+    CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
     if ( g_charDependentData.GetTrainingCamp()->byValue20 )
     {
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
@@ -875,7 +873,7 @@ void CNetProcessThird::OnTrainingCampOpened(CMsgStreamBuffer* pMsg)
         g_charDependentData.ReadTrainingCampData(pMsg);
         static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
         g_pCGInterface->ShowPanel77();
-        CIFMainPopup_RefreshApprenticeShip(g_pCGInterface->GetMainPopup());
+        CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_OPEN_SUCCESS")->c_str());
     }

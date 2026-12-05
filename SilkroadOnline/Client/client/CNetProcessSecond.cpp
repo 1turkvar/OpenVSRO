@@ -19,6 +19,7 @@
 #include "CICPlayer.h"                  // g_pLocalPlayer
 #include "CSOItem.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFStorageRoom.h"
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
@@ -30,15 +31,10 @@
 #include "ItemReuseDelayManager.h"
 
 // --- unported callees ---
-class CIFMainPopup;                     // unported
 class CIFAction;                        // unported
 class CSkillCoolTimeManager;            // unported (SkillCoolTimeManager.cpp)
 class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
-// 0x6A1DB0 (CIFMainPopup): the action panel of the main popup.
-extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);            // 0x6A1DB0
 // 0x6A2B40 (CIFAction, index StartCooldown): the cool down seconds (+0x390) and its timer 10.
 extern void (__thiscall* CIFAction_StartCooldown)(CIFAction* pAction, int nSeconds);            // 0x6A2B40
 // 0x748270 (CIFGhaCha, index ShowDrawResult): the draw outcome byResult in the gacha window.
@@ -564,7 +560,7 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
     case REUSE_ERROR_ACTION:
         *pMsg >> nSeconds;
         if ( nSeconds > 0 )
-            CIFAction_StartCooldown(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), nSeconds);
+            CIFAction_StartCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd(), nSeconds);
         break;
     default:
         break;
@@ -739,7 +735,7 @@ void CNetProcessSecond::OnGuildStorageOpened(CMsgStreamBuffer* pMsg)
     if ( byResult == RESULT_OK )
     {
         g_pCGInterface->ToggleGuildStorageRoomWnd(1);
-        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->CacheGuildStorageWnd();
+        g_pCGInterface->GetMainPopup()->GetInventory()->CacheGuildStorageWnd();
         g_pCGInterface->ShowInventoryPanel();
         g_pCGInterface->m_by7B6 = 1;            // inline setter 0x799310
         static_cast<CIFStorageRoom*>(InterfaceWindow(CONTROL_GUILD_STORAGE))->m_dw7C8 =

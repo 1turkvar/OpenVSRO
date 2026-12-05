@@ -11,6 +11,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "StringConvert.h"                      // MultiToLWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -32,14 +33,11 @@ BYTE CIFStallNetwork::s_bSearchRequested = 0;
 SStallNetworkEntry CIFStallNetwork::s_buyEntry;
 
 // --- unported callees ---
-class CIFMainPopup;
 // CIFPageManager (control 80, unported): set up the page buttons; show the buttons around nPage of
 // nPageCount.
 extern void   (__thiscall* CIFPageManager_ConfigurePageButtons)(CIFWnd* pPages, int nArg1, BYTE byArg2,
                                                                 int nArg3);                           // 0x648A80
 extern void   (__thiscall* CIFPageManager_SetPages)(CIFWnd* pPages, int nPage, int nPageCount);        // 0x6490F0
-// CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
 // CIFChatViewer (the chat viewer, interface 1).
 extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // The viewer's input line (its +0x4A0 child).
@@ -398,7 +396,7 @@ void CIFStallNetwork::OnSortClicked(const int* /*pInfo*/, const void* /*pArgumen
 // 0x6BEDD0
 void CIFStallNetwork::UpdateGold()
 {
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     LWString strGold;
     FormatInt64Grouped(&strGold, pInventory->m_n64Gold, 3, NULL);
     m_pGoldLabel->SetTextFormatted(L"%s %s", strGold.c_str(), g_TextStringManager.GetText(s_szTextGold)->c_str());
@@ -622,7 +620,7 @@ BYTE CIFStallNetwork::SetSearchPending(BYTE bPending)
 // 0x6BC950
 void CIFStallNetwork::ShowBoughtItemInInventory()
 {
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     s_buyEntry.item.m_bValid = 1;
     pInventory->RefreshSlot(-1, &s_buyEntry.item);
 }

@@ -19,6 +19,7 @@
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the skills
 #include "Data/CSkillData.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
 #include "CSOItem.h"
@@ -75,9 +76,6 @@ extern void (__thiscall* CSkillRunTimeManager_SetSkillPosition)(CSkillRunTimeMan
 extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-class CIFMainPopup;                     // unported
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
 extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
 // 0x804AB0 / 0x803E70 (CIFMagicStateBoard, index UpdateSkillStateTime / SetPremiumStateFlag).
@@ -682,7 +680,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
         SCOSInfo_SetCooldown(pCos, GetSkillActionSkillId(dwToken), dwRemainMs);
         if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
             pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         if ( CSOItem* pItem = pInventory->FindItemByCosUniqueId(dwCosGID) )
         {
             pItem->SetTimedEffect(0, dwToken, dwRemainMs, 0, 0);
