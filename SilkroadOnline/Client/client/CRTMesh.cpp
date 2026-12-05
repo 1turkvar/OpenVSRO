@@ -1,4 +1,5 @@
 #include "CRTMesh.h"
+#include "CPrimMesh.h"         // the bound primitive (m_node254: its skinned navigation sub-mesh)
 #include <stdlib.h>
 #include <new>
 
@@ -33,19 +34,17 @@ CRTMesh::~CRTMesh()
 
 // 0x0C34DA0 (vftable slot 1): bind the primitive and allocate the two per-vertex buffers from its vertex
 // count. Returns 1 when a primitive is supplied, else 0.
-int CRTMesh::Initialize(SMeshPrimitive* primitive)
+int CRTMesh::Initialize(CPrimMesh* primitive)
 {
     if ( !primitive )
         return 0;
 
     m_primitive = primitive;
-    SMeshVertexVector* vertexVector = primitive->vertexVector;
-    if ( vertexVector )
+    // The buffers follow the primitive's skinned navigation sub-mesh (CPrimMesh +0x254), when it has one.
+    const SkinedNavMesh* navMesh = primitive->m_node254;
+    if ( navMesh )
     {
-        char* begin = vertexVector->begin;
-        int vertexCount = 0;
-        if ( begin )
-            vertexCount = (int)((vertexVector->end - begin) / 12);
+        int vertexCount = static_cast<int>(navMesh->m_verts.size());
 
         int wordCount = 2 * vertexCount;
         m_bufferA = ::operator new(8 * vertexCount);
@@ -53,11 +52,7 @@ int CRTMesh::Initialize(SMeshPrimitive* primitive)
         for ( int i = 0; i < wordCount; ++i )
             words[i] = 0;
 
-        char* begin2 = vertexVector->begin;
-        int vertexCount2 = 0;
-        if ( begin2 )
-            vertexCount2 = (int)((vertexVector->end - begin2) / 12);
-        m_bufferB = ::operator new(12 * vertexCount2);
+        m_bufferB = ::operator new(12 * static_cast<int>(navMesh->m_verts.size()));
     }
     return 1;
 }

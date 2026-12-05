@@ -244,7 +244,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
 
             // Virtual slot 1 = Initialize(primitive); the dynamic override is dispatched for a dynamic
             // mesh. On failure release only this mesh (BUG: earlier appended meshes/batches are kept).
-            if (!mesh->Initialize(reinterpret_cast<SMeshPrimitive*>(primitive)))
+            if (!mesh->Initialize(primitive))
             {
                 ReleaseRuntimeMesh_C38F20(mesh);
                 return FALSE;
@@ -376,7 +376,7 @@ CRTMesh* CRTGeometry::FindMeshByPrimitive(CPrimMesh* primitive) const
     for (LVector<CRTMesh*>::Type::const_iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
     {
         CRTMesh* mesh = *it;
-        if (reinterpret_cast<void*>(mesh->m_primitive) == reinterpret_cast<void*>(primitive))
+        if (mesh->m_primitive == primitive)
             return mesh;
     }
     return NULL;

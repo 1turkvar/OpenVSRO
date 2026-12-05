@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include "BSLib/PoolStl.h"   // LVector / LList / LMap / LHashMap / LString over the pooled allocator
-#include "CRTMesh.h"         // CRTMesh (ported, sizeof 0x20) + SMeshPrimitive; CRTMeshDynamic derives from it
+#include "CRTMesh.h"         // CRTMesh (ported, sizeof 0x20); CRTMeshDynamic derives from it
 
 // CRTGeometry (RTTI .?AVCRTGeometry@@; primary vftable 0xE0D888, slot 0 = scalar-deleting dtor 0xC40F80).
 // Root polymorphic class, no base, sizeof 0xC8. It is the runtime-geometry node of the render tree: it

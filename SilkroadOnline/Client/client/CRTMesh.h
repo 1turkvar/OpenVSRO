@@ -18,28 +18,14 @@
 // unported type; they are left for the wave that ports that primitive class. The dead body 0xC36D40 is
 // not ported.
 
-// Minimal typed view of the primitive's vertex vector at primitive+0x254 (a checked-vector control
-// whose begin/end bound 12-byte vertex records). Only the accessed fields are modelled.
-struct SMeshVertexVector
-{
-    void* allocatorOrFirst;      // +0x00
-    char* begin;                 // +0x04
-    char* end;                   // +0x08
-};
-
-struct SMeshPrimitive
-{
-    unsigned char gap_00[0x254];
-    SMeshVertexVector* vertexVector;  // +0x254 - pointer to the vertex vector control
-};
-C_ASSERT(offsetof(SMeshPrimitive, vertexVector) == 0x254);
+class CPrimMesh;   // the borrowed mesh primitive (CPrimMesh.h)
 
 class CRTMesh
 {
 public:
     CRTMesh();                                   // 0x0C336F0
     virtual ~CRTMesh();                          // vftable slot 0 (dtor body 0x0C33720; scalar-deleting thunk 0x0C34D80)
-    virtual int Initialize(SMeshPrimitive* primitive);  // vftable slot 1 (0x0C34DA0)
+    virtual int Initialize(CPrimMesh* primitive);       // vftable slot 1 (0x0C34DA0)
 
     // Deferred geometry/skinning members (non-virtual; bodies left for the primitive-layout wave):
     void TransformVerticesIntoBounds();          // 0x0C362C0
@@ -48,7 +34,7 @@ public:
     int  FindSkinnedNavigationTriangle();        // 0x0C3B630
 
     // vptr occupies +0x00.
-    SMeshPrimitive* m_primitive;   // +0x04 - borrowed; not released by the destructor
+    CPrimMesh*      m_primitive;   // +0x04 - borrowed; not released by the destructor
     int             m_field08;     // +0x08
     int             m_field0C;     // +0x0C
     int             m_field10;     // +0x10 - constructed to 1
