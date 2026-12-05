@@ -27557,3 +27557,33 @@ sro_client	0x64d3c0	sub_64D3C0	CIFSelectableAreaWithDeco::~CIFSelectableAreaWith
 sro_client	0x64d3d0	sub_64D3D0	CIFSelectableAreaWithDeco::GetClassMetadataValue (vslot 1)
 sro_client	0x64d3e0	sub_64D3E0	CIFSelectableAreaWithDeco::CreateObject
 sro_client	0x64d450	sub_64D450	CIFSelectableAreaWithDeco::`scalar deleting destructor' (vslot 2)
+sro_client	0x812360	sub_812360	CIFScrollManager::DestroyObject
+sro_client	0x812380	sub_812380	CIFScrollManager::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x812390	nullsub_2276	CIFScrollManager::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x8123a0	sub_8123A0	CIFScrollManager::OnMouseWheel (vslot 36)
+sro_client	0x8123e0	sub_8123E0	CIFScrollManager::ResetScroll
+sro_client	0x8123f0	sub_8123F0	CIFScrollManager::SetVisibleItemCount
+sro_client	0x812420	sub_812420	CIFScrollManager::ConfigureMargins
+sro_client	0x8124c0	sub_8124C0	CIFScrollManager::SetRowHeight
+sro_client	0x8124d0	sub_8124D0	CIFScrollManager::GetScrollBar
+sro_client	0x8124e0	sub_8124E0	CIFScrollManager::SetLayoutFlag
+sro_client	0x8124f0	sub_8124F0	CIFScrollManager::SetKeepItemVisibility
+sro_client	0x812500	sub_812500	CIFScrollManager::SetTopOffset
+sro_client	0x812510	sub_812510	CIFScrollManager::SetAlwaysShowScrollBar
+sro_client	0x812530	sub_812530	CIFScrollManager::SetColumnCount
+sro_client	0x812540	sub_812540	CIFScrollManager::SetColumnWidth
+sro_client	0x812560	sub_812560	CIFScrollManager::ClearItems
+sro_client	0x812580	sub_812580	CIFScrollManager::ClearItemList
+sro_client	0x8125a0	sub_8125A0	CIFScrollManager::~CIFScrollManager
+sro_client	0x8125e0	sub_8125E0	CIFScrollManager::GetClassMetadataAddress (vslot 0)
+sro_client	0x8125f0	sub_8125F0	CIFScrollManager::~CIFScrollManager (CTextBoard thunk)
+sro_client	0x812600	sub_812600	CIFScrollManager::GetClassMetadataValue (vslot 1)
+sro_client	0x812610	sub_812610	CIFScrollManager::`scalar deleting destructor' (vslot 2)
+sro_client	0x812630	sub_812630	CIFScrollManager::CIFScrollManager
+sro_client	0x8126f0	sub_8126F0	CIFScrollManager::CreateObject
+sro_client	0x812760	sub_812760	CIFScrollManager::OnCreate (vslot 10)
+sro_client	0x812820	sub_812820	CIFScrollManager::OnScrollChanged
+sro_client	0x812970	sub_812970	CIFScrollManager::ArrangeItems
+sro_client	0x812bb0	sub_812BB0	CIFScrollManager::SetVisible (vslot 23)
+sro_client	0x812c20	sub_812C20	CIFScrollManager::InsertItem
+sro_client	0x812ed0	sub_812ED0	CIFScrollManager::RemoveItem

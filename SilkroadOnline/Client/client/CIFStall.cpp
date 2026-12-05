@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager->IsTown, NavPlace (winsock2.h before windows.h)
 #include "CIFStall.h"
 #include "CIFSelectableArea.h"
+#include "CIFScrollManager.h"
 #include "CIFStallSlot.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFMessageBox.h"                      // GetParam, SwitchBoxType, g_CIFMessageBoxRuntimeClass
@@ -43,15 +44,6 @@ extern void (__thiscall* CIFChatModule_ClearChat)(CIFWnd* pChat);               
 extern void (__thiscall* CIFChatModule_AddUser)(CIFWnd* pChat, const LWString* pName);                    // 0x65ADA0
 extern void (__thiscall* CIFChatModule_RemoveUser)(CIFWnd* pChat, const LWString* pName);                 // 0x65B040
 extern void (__thiscall* CIFChatModule_CollectUsers)(CIFWnd* pChat, LVector<LWString>::Type* pOut);       // 0x65BA30
-// CIFScrollManager (control 12, unported): the row list.
-extern void (__thiscall* CIFScrollManager_ResetScroll)(CIFWnd* pList);                                    // 0x8123E0
-extern void (__thiscall* CIFScrollManager_ConfigureMargins)(CIFWnd* pList, int nX, int nY);               // 0x812420
-extern void (__thiscall* CIFScrollManager_SetScrollManagerWord)(CIFWnd* pList, int nValue);              // 0x8124C0
-extern void (__thiscall* CIFScrollManager_SetColumnCount)(CIFWnd* pList, int nCount);                     // 0x812530
-extern void (__thiscall* CIFScrollManager_SetColumnSpacing)(CIFWnd* pList, int nSpacing);                 // 0x812540
-extern void (__thiscall* CIFScrollManager_SetAlwaysShowScrollBar)(CIFWnd* pList, BYTE bShow);             // 0x812510
-extern void (__thiscall* CIFScrollManager_SetAuxiliaryWord)(CIFWnd* pList, int nValue);                   // 0x8123F0
-extern void (__thiscall* CIFScrollManager_InsertItem)(CIFWnd* pList, CGWnd* pItem, int nArg2, int nArg3); // 0x812C20
 // CIFMainPopup / CIFInventory (unported): the inventory panel; its slots released (1); the item of a
 // slot; the stall sell dialog of an inventory slot; show an item in a slot (-1: the info view).
 extern CGWnd*   (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
@@ -605,7 +597,7 @@ void CIFStall::SetOwner(DWORD dwOwnerGID)
 // 0x6BAFB0
 void CIFStall::ResetStall()
 {
-    CIFScrollManager_ResetScroll(m_pRowList);
+    m_pRowList->ResetScroll();
     for ( int i = 0; i < ROW_COUNT; ++i )
         m_apRows[i]->Clear();
     m_listItems.clear();
@@ -685,16 +677,16 @@ char CIFStall::OnCreate(int nParam)
 
     m_pTitleText   = m_resource.FindValueByKey(CONTROL_TITLE, true);
     m_pMessageText = m_resource.FindValueByKey(CONTROL_MESSAGE, true);
-    m_pRowList     = m_resource.FindValueByKey(CONTROL_ROW_LIST, true);
+    m_pRowList     = static_cast<CIFScrollManager*>(m_resource.FindValueByKey(CONTROL_ROW_LIST, true));
     m_pStateText   = m_resource.FindValueByKey(CONTROL_STATE_TEXT, true);
     m_pStateIcon   = m_resource.FindValueByKey(CONTROL_STATE_ICON, true);
 
-    CIFScrollManager_ConfigureMargins(m_pRowList, 6, 6);
-    CIFScrollManager_SetScrollManagerWord(m_pRowList, 41);
-    CIFScrollManager_SetColumnCount(m_pRowList, 2);
-    CIFScrollManager_SetColumnSpacing(m_pRowList, 206);
-    CIFScrollManager_SetAlwaysShowScrollBar(m_pRowList, 0);
-    CIFScrollManager_SetAuxiliaryWord(m_pRowList, 10);
+    m_pRowList->ConfigureMargins(6, 6);
+    m_pRowList->SetRowHeight(41);
+    m_pRowList->SetColumnCount(2);
+    m_pRowList->SetColumnWidth(206);
+    m_pRowList->SetAlwaysShowScrollBar(0);
+    m_pRowList->SetVisibleItemCount(10);
 
     RECT rcRow = { 0, 0, 208, 44 };
     for ( int i = 0; i < ROW_COUNT; ++i )
@@ -703,7 +695,7 @@ char CIFStall::OnCreate(int nParam)
             CGWnd::CreateWnd(this, &g_CIFStallSlotRuntimeClass, &rcRow, CONTROL_ROW + i, 0));
         m_apRows[i]->SetPrimaryTextureName(LString(s_szRowPicture), 0, 0);
         m_apRows[i]->SetSlotIndex(i);
-        CIFScrollManager_InsertItem(m_pRowList, m_apRows[i], 1, 0);
+        m_pRowList->InsertItem(m_apRows[i], CIFScrollManager::INSERT_BACK, 0);
     }
     m_pSellRow = static_cast<CIFStallSlot*>(
         CGWnd::CreateWnd(this, &g_CIFStallSlotRuntimeClass, &rcRow, CONTROL_ROW + ROW_COUNT, 0));

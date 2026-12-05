@@ -8,6 +8,7 @@
 struct SGWndRuntimeClass;
 class CIFStallSlot;
 class CIFSelectableArea;
+class CIFScrollManager;
 class CIFSlotWithHelp;
 class CIFMessageBox;
 class CIFButton;
@@ -186,7 +187,7 @@ public:
     CIFWnd*             m_pStateIcon;           // +0x818 control 15
     CIFWnd*             m_pStateText;           // +0x81C control 14
     CIFWnd*             m_pChat;                // +0x820 control 3 (CIFChatModule)
-    CIFWnd*             m_pRowList;             // +0x824 control 12 (CIFScrollManager)
+    CIFScrollManager*   m_pRowList;             // +0x824 control 12
     CIFStallSlot*       m_apRows[ROW_COUNT];    // +0x828 controls 200 .. 209
     CIFStallSlot*       m_pSellRow;             // +0x850 control 210 (hidden): the item being priced
     LList<SStallItem>::Type m_listItems;        // +0x854
