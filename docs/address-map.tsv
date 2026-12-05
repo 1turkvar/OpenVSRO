@@ -33330,3 +33330,7 @@ sro_client	0x4ffb50	sub_4FFB50	UpdateAsyncObjects
 sro_client	0x4f2240	sub_4F2240	RegisterScriptKeyword
 sro_client	0x4f2350	sub_4F2350	LookupScriptKeyword
 sro_client	0x43ce60	sub_43CE60	CJArchiveFm::ReadValue (12-byte file signature instantiation, CMapLoader 0x429780)
+sro_client	0xc0b060	sub_C0B060	CModPalette::GetOrCreateSet
+sro_client	0xc0b5a0	sub_C0B5A0	CModDataSet::CloneModifiersFrom
+sro_client	0x410d50	sub_410D50	Vector3::Cross (sro_client COMDAT copy, thiscall on pA)
+sro_client	0x4c4740	sub_4C4740	CRuntimeClass::CreateObject
