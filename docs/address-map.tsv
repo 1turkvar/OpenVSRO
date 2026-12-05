@@ -25372,3 +25372,85 @@ sro_client	0x814920	sub_814920	CIFBarWnd::LoadTextures
 sro_client	0x814630	sub_814630	CIFBarWnd::ResetTextureCoordinates
 sro_client	0x814810	sub_814810	CIFBarWnd::ResetBarParts
 sro_client	0x8148d0	sub_8148D0	CIFBarWnd::ReleaseTextures
+sro_client	0x764ff0	sub_764FF0	CIFEventGuide::CIFEventGuide
+sro_client	0x765030	sub_765030	CIFEventGuide::~CIFEventGuide
+sro_client	0x7651e0	sub_7651E0	CIFEventGuide::`scalar deleting destructor'
+sro_client	0x765150	sub_765150	CIFEventGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x765170	sub_765170	CIFEventGuide::CreateObject
+sro_client	0x764fd0	sub_764FD0	CIFEventGuide::DestroyObject
+sro_client	0x765020	sub_765020	CIFEventGuide::GetClassMetadataAddress
+sro_client	0x765160	sub_765160	CIFEventGuide::GetClassMetadataValue
+sro_client	0x765200	sub_765200	CIFEventGuide::OnCreate
+sro_client	0x765090	sub_765090	CIFEventGuide::RebuildGeometry
+sro_client	0x765050	sub_765050	CIFEventGuide::StubReturnZero29
+sro_client	0x7650a0	sub_7650A0	CIFEventGuide::SetGuideState
+sro_client	0x7652b0	sub_7652B0	CIFEventGuideSecond::CIFEventGuideSecond
+sro_client	0x7652e0	sub_7652E0	CIFEventGuideSecond::~CIFEventGuideSecond
+sro_client	0x765430	sub_765430	CIFEventGuideSecond::`scalar deleting destructor'
+sro_client	0x7653a0	sub_7653A0	CIFEventGuideSecond::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7653c0	sub_7653C0	CIFEventGuideSecond::CreateObject
+sro_client	0x765290	sub_765290	CIFEventGuideSecond::DestroyObject
+sro_client	0x7652d0	sub_7652D0	CIFEventGuideSecond::GetClassMetadataAddress
+sro_client	0x7653b0	sub_7653B0	CIFEventGuideSecond::GetClassMetadataValue
+sro_client	0x765450	sub_765450	CIFEventGuideSecond::OnCreate
+sro_client	0x765320	sub_765320	CIFEventGuideSecond::RebuildGeometry
+sro_client	0x765300	sub_765300	CIFEventGuideSecond::StubReturnZero29
+sro_client	0x731a00	sub_731A00	CIFQuestInfoGuide::CIFQuestInfoGuide
+sro_client	0x731a30	sub_731A30	CIFQuestInfoGuide::~CIFQuestInfoGuide
+sro_client	0x731b30	sub_731B30	CIFQuestInfoGuide::`scalar deleting destructor'
+sro_client	0x731aa0	sub_731AA0	CIFQuestInfoGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x731ac0	sub_731AC0	CIFQuestInfoGuide::CreateObject
+sro_client	0x7319e0	sub_7319E0	CIFQuestInfoGuide::DestroyObject
+sro_client	0x731a20	sub_731A20	CIFQuestInfoGuide::GetClassMetadataAddress
+sro_client	0x731ab0	sub_731AB0	CIFQuestInfoGuide::GetClassMetadataValue
+sro_client	0x731b50	sub_731B50	CIFQuestInfoGuide::OnCreate
+sro_client	0x731a50	sub_731A50	CIFQuestInfoGuide::RebuildGeometry
+sro_client	0x731a60	sub_731A60	CIFQuestInfoGuide::StubReturnZero29
+sro_client	0x7118b0	sub_7118B0	CIFLetterAlarmGuide::CIFLetterAlarmGuide
+sro_client	0x7118e0	sub_7118E0	CIFLetterAlarmGuide::~CIFLetterAlarmGuide
+sro_client	0x711a20	sub_711A20	CIFLetterAlarmGuide::`scalar deleting destructor'
+sro_client	0x711990	sub_711990	CIFLetterAlarmGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7119b0	sub_7119B0	CIFLetterAlarmGuide::CreateObject
+sro_client	0x711890	sub_711890	CIFLetterAlarmGuide::DestroyObject
+sro_client	0x7118d0	sub_7118D0	CIFLetterAlarmGuide::GetClassMetadataAddress
+sro_client	0x7119a0	sub_7119A0	CIFLetterAlarmGuide::GetClassMetadataValue
+sro_client	0x711a40	sub_711A40	CIFLetterAlarmGuide::OnCreate
+sro_client	0x711920	sub_711920	CIFLetterAlarmGuide::RebuildGeometry
+sro_client	0x711930	sub_711930	CIFLetterAlarmGuide::StubReturnZero29
+sro_client	0x711900	sub_711900	CIFLetterAlarmGuide::CloseWindow
+sro_client	0x55d840	sub_55D840	CIFOpenMarketAlramGuide::CIFOpenMarketAlramGuide
+sro_client	0x55d870	sub_55D870	CIFOpenMarketAlramGuide::~CIFOpenMarketAlramGuide
+sro_client	0x55d980	sub_55D980	CIFOpenMarketAlramGuide::`scalar deleting destructor'
+sro_client	0x55d8f0	sub_55D8F0	CIFOpenMarketAlramGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x55d910	sub_55D910	CIFOpenMarketAlramGuide::CreateObject
+sro_client	0x55d820	sub_55D820	CIFOpenMarketAlramGuide::DestroyObject
+sro_client	0x55d860	sub_55D860	CIFOpenMarketAlramGuide::GetClassMetadataAddress
+sro_client	0x55d900	sub_55D900	CIFOpenMarketAlramGuide::GetClassMetadataValue
+sro_client	0x55d9a0	sub_55D9A0	CIFOpenMarketAlramGuide::OnCreate
+sro_client	0x55d8d0	sub_55D8D0	CIFOpenMarketAlramGuide::RebuildGeometry
+sro_client	0x55d890	sub_55D890	CIFOpenMarketAlramGuide::StubReturnZero29
+sro_client	0x55d8e0	sub_55D8E0	CIFOpenMarketAlramGuide::CloseWindow
+sro_client	0x7fa540	sub_7FA540	CIFServerEventGuide::CIFServerEventGuide
+sro_client	0x7fa570	sub_7FA570	CIFServerEventGuide::~CIFServerEventGuide
+sro_client	0x7fa650	sub_7FA650	CIFServerEventGuide::`scalar deleting destructor'
+sro_client	0x7fa5c0	sub_7FA5C0	CIFServerEventGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7fa5e0	sub_7FA5E0	CIFServerEventGuide::CreateObject
+sro_client	0x7fa520	sub_7FA520	CIFServerEventGuide::DestroyObject
+sro_client	0x7fa560	sub_7FA560	CIFServerEventGuide::GetClassMetadataAddress
+sro_client	0x7fa5d0	sub_7FA5D0	CIFServerEventGuide::GetClassMetadataValue
+sro_client	0x7fa670	sub_7FA670	CIFServerEventGuide::OnCreate
+sro_client	0x7fa5b0	sub_7FA5B0	CIFServerEventGuide::RebuildGeometry
+sro_client	0x7fa590	sub_7FA590	CIFServerEventGuide::StubReturnZero29
+sro_client	0x537680	sub_537680	CIFConfirmReputationGuide::CIFConfirmReputationGuide
+sro_client	0x5376b0	sub_5376B0	CIFConfirmReputationGuide::~CIFConfirmReputationGuide
+sro_client	0x537790	sub_537790	CIFConfirmReputationGuide::`scalar deleting destructor'
+sro_client	0x537700	sub_537700	CIFConfirmReputationGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x537720	sub_537720	CIFConfirmReputationGuide::CreateObject
+sro_client	0x537650	sub_537650	CIFConfirmReputationGuide::DestroyObject
+sro_client	0x5376a0	sub_5376A0	CIFConfirmReputationGuide::GetClassMetadataAddress
+sro_client	0x537710	sub_537710	CIFConfirmReputationGuide::GetClassMetadataValue
+sro_client	0x5377b0	sub_5377B0	CIFConfirmReputationGuide::OnCreate
+sro_client	0x5376e0	sub_5376E0	CIFConfirmReputationGuide::RebuildGeometry
+sro_client	0x537670	sub_537670	CIFConfirmReputationGuide::GetSharedDispatchMetadata
+sro_client	0x5376d0	sub_5376D0	CIFConfirmReputationGuide::CloseWindow
+sro_client	0x5376f0	loc_5376F0	CIFConfirmReputationGuide::OnReputationButton

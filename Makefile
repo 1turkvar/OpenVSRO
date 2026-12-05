@@ -1714,6 +1714,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuideSecond.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterAlarmGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
