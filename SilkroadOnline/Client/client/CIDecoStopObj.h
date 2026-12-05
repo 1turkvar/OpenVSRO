@@ -47,7 +47,7 @@ public:
     // 0xA55C10 (slot 9): count the start sound down (and play it), advance the model, and advance the effect:
     // FinishEffect once it reports the end.
     virtual void Update();
-    // 0xA553F0 (slot 10): CIObject::Render, then queue the model (unless m_bHideModel), draw the effect and its
+    // 0xA553F0 (slot 10): CIObject::Render, then queue the model (unless m_bStopped), draw the effect and its
     // children.
     virtual void Render();
     // 0xA55500 (slot 15): POSITION: move the world position by m_vOffset and place the model and the effect
@@ -90,7 +90,7 @@ public:
     int                      m_nSoundDelay;      // +0xE0 ms until the start sound
     SActiveEffect            m_effect;           // +0xE4 the effect (pEffect) or model (pModel)
     D3DXVECTOR3              m_vOffset;          // +0x120 added to the world position of the effect
-    DWORD                    m_bHideModel;       // +0x12C nonzero: the model is not queued for rendering
+    DWORD                    m_bStopped;       // +0x12C nonzero: stopped (CIDecoMoveObj: arrived); the model is not queued for rendering
     const SSkillEffectPhase* m_pPhase;           // +0x130 the skill effect entry (InitializeSkillEffect; NULL)
 
 private:
@@ -104,7 +104,7 @@ C_ASSERT(offsetof(CIDecoStopObj, m_bSoundPending)  == 0xDD);
 C_ASSERT(offsetof(CIDecoStopObj, m_nSoundDelay)    == 0xE0);
 C_ASSERT(offsetof(CIDecoStopObj, m_effect)         == 0xE4);
 C_ASSERT(offsetof(CIDecoStopObj, m_vOffset)        == 0x120);
-C_ASSERT(offsetof(CIDecoStopObj, m_bHideModel)     == 0x12C);
+C_ASSERT(offsetof(CIDecoStopObj, m_bStopped)     == 0x12C);
 C_ASSERT(offsetof(CIDecoStopObj, m_pPhase)         == 0x130);
 
 // 0x0110A8A8: the CIDecoStopObj runtime-class record (defined in CIDecoStopObj.cpp).

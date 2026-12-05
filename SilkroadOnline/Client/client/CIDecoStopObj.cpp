@@ -90,7 +90,7 @@ CIDecoStopObj::CIDecoStopObj()
     m_bSoundPending    = 1;
     m_vOffset          = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
     m_nSoundDelay      = 0;
-    m_bHideModel       = 0;
+    m_bStopped         = 0;
     m_pPhase           = NULL;
 }
 
@@ -141,7 +141,7 @@ int CIDecoStopObj::GetClassMetadataValue()
 void CIDecoStopObj::Render()
 {
     CIObject::Render();
-    if (m_effect.pModel && !m_bHideModel)
+    if (m_effect.pModel && !m_bStopped)
         g_GlobalObj.GetRenderer()->QueueRenderItem(m_effect.pModel, NULL);   // accessor 0xBBDA90
     if (m_effect.pEffect)
         m_effect.pEffect->vfptr->Render(m_effect.pEffect);

@@ -13,7 +13,7 @@ struct SSkillEffectPhase;
 // 0x44 bytes. The fields after the slot are named by the functions that use them.
 struct SActiveEffect : public SEffectSlot
 {
-    // 0xA481F0: pick the start delay (a random value in the entry's [wColumn12, wColumn14)) and fade in over
+    // 0xA481F0: pick the random value (in the entry's [wColumn12, wColumn14)) and fade in over
     // the entry's wColumn0A milliseconds.
     void StartRandomizedFade();
     // 0xA48690: fade this effect and every child out over the entry's wColumn0A milliseconds. Returns 0.
@@ -28,11 +28,13 @@ struct SActiveEffect : public SEffectSlot
     void RenderChildEffects();
     // 0xA488F0: remove the owned entity, release every child effect and free the child vector.
     void ClearChildEffects();
+    // 0xA4BC60: create the (empty) child vector when there is none.
+    void EnsureChildStorage();
 
     const SSkillEffectPhase*    pPhase;         // +0x28 the skill effect entry (fade time wColumn0A, start delay
                                                 //       range wColumn12 / wColumn14)
     WORD                        w2C;            // +0x2C
-    WORD                        wStartDelay;    // +0x2E StartRandomizedFade: the random start delay
+    WORD                        wRandomValue;   // +0x2E StartRandomizedFade: the random value (CIDecoMoveObj: its speed per second)
     BYTE                        byFlag30;       // +0x30 0 (CIDecoDamageEffect); 1 (CIDecoStopObj)
     BYTE                        abyPad31[3];    // +0x31
     DWORD                       dw34;           // +0x34 0 (CIDecoStopObj)
@@ -43,7 +45,7 @@ C_ASSERT(sizeof(LVector<SEffectSlot>::Type) == 0x10);
 C_ASSERT(sizeof(SActiveEffect) == 0x3C);
 C_ASSERT(offsetof(SActiveEffect, pPhase)      == 0x28);
 C_ASSERT(offsetof(SActiveEffect, w2C)         == 0x2C);
-C_ASSERT(offsetof(SActiveEffect, wStartDelay) == 0x2E);
+C_ASSERT(offsetof(SActiveEffect, wRandomValue) == 0x2E);
 C_ASSERT(offsetof(SActiveEffect, byFlag30)    == 0x30);
 C_ASSERT(offsetof(SActiveEffect, dw34)        == 0x34);
 C_ASSERT(offsetof(SActiveEffect, pChildren)   == 0x38);

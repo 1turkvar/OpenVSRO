@@ -12,7 +12,7 @@ extern int RandomInRange(int nMin, int nMax);
 // 0xA481F0
 void SActiveEffect::StartRandomizedFade()
 {
-    wStartDelay = (WORD)RandomInRange(pPhase->wColumn12, pPhase->wColumn14);
+    wRandomValue = (WORD)RandomInRange(pPhase->wColumn12, pPhase->wColumn14);
     FadeIn(pPhase->wColumn0A);
 }
 
@@ -115,4 +115,11 @@ void SActiveEffect::ClearChildEffects()
         delete pChildren;   // the vector's buffer (0x402AE0), then the vector object (free)
         pChildren = NULL;
     }
+}
+
+// 0xA4BC60
+void SActiveEffect::EnsureChildStorage()
+{
+    if (!pChildren)
+        pChildren = new LVector<SEffectSlot>::Type;   // operator new(0x10); NULL when it fails
 }

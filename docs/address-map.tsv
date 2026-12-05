@@ -32244,3 +32244,26 @@ sro_client	0xa55bd0	sub_A55BD0	CIDecoStopObj::OnAnimationEvent
 sro_client	0xa55c10	sub_A55C10	CIDecoStopObj::Update
 sro_client	0xa48d10	sub_A48D10	SEffectSlot::SEffectSlot (identical copy)
 sro_client	0xa47ee0	sub_A47EE0	ComputeAttachedEffectTransform
+sro_client	0xa4c290	sub_A4C290	CIDecoMoveObj::CIDecoMoveObj
+sro_client	0xa4b0d0	sub_A4B0D0	CIDecoMoveObj::~CIDecoMoveObj
+sro_client	0xa4cc00	sub_A4CC00	CIDecoMoveObj::CreateObject
+sro_client	0xa49cc0	sub_A49CC0	CIDecoMoveObj::DestroyObject
+sro_client	0xa4b1b0	sub_A4B1B0	CIDecoMoveObj::GetClassMetadataAddress
+sro_client	0xa4b1c0	sub_A4B1C0	CIDecoMoveObj::GetClassMetadataValue
+sro_client	0xa49cf0	sub_A49CF0	CIDecoMoveObj::UpdateEffects
+sro_client	0xa49d50	sub_A49D50	CIDecoMoveObj::UpdateArcOffset
+sro_client	0xa4bcf0	sub_A4BCF0	CIDecoMoveObj::UpdateParticleMovement
+sro_client	0xa4bdd0	sub_A4BDD0	CIDecoMoveObj::ApplyHitEffects
+sro_client	0xa4bf00	sub_A4BF00	CIDecoMoveObj::HandleImpact
+sro_client	0xa4c380	sub_A4C380	CIDecoMoveObj::UpdateSingleTargetMovement
+sro_client	0xa4c8f0	sub_A4C8F0	CIDecoMoveObj::UpdateMultipleTargetMovement
+sro_client	0xa4cc70	sub_A4CC70	CIDecoMoveObj::Initialize
+sro_client	0xa4d1a0	sub_A4D1A0	CIDecoMoveObj::Update
+sro_client	0xa4d370	sub_A4D370	CIDecoMoveObj::SetHitTargets
+sro_client	0xa4d430	sub_A4D430	CIDecoMoveObj::SetParticipants
+sro_client	0xa4bc60	sub_A4BC60	SActiveEffect::EnsureChildStorage
+sro_client	0xa4a410	sub_A4A410	CClassLink<CIDecoMoveObj>::CClassLink
+sro_client	0xa4a470	sub_A4A470	CClassLink<CIDecoMoveObj>::~CClassLink
+sro_client	0xa49e70	sub_A49E70	CClassLink<CIDecoMoveObj>::Unlink
+sro_client	0xa4a480	sub_A4A480	CClassLink<CIDecoMoveObj>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa4b3d0	sub_A4B3D0	CIDecoMoveObj::~CIDecoMoveObj scalar deleting destructor (vslot 2)
