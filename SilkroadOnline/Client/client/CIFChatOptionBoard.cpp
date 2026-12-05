@@ -17,8 +17,8 @@ extern BYTE g_CIFChatOptionBoardMessageMap_DBB584;
 
 namespace
 {
-    const char* const s_szLayout      = "resinfo\ifchatoptionboard.txt";
-    const char* const s_szOptionsPath = "%s\Setting\chop.dat";
+    const char* const s_szLayout      = "resinfo\\ifchatoptionboard.txt";
+    const char* const s_szOptionsPath = "%s\\Setting\\chop.dat";
 }
 
 // 0x7A93B0

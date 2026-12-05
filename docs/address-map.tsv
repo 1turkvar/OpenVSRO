@@ -33071,3 +33071,17 @@ sro_client	0x763b00	sub_763B00	CIFFortressWarApplyWndSlot::OnSimpleMsgBoxResult
 sro_client	0x762830	sub_762830	CIFFortressWarApplyWnd::`scalar deleting destructor'
 sro_client	0x7639f0	sub_7639F0	CIFFortressWarApplyWndSlot::`scalar deleting destructor'
 sro_client	0x60d020	sub_60D020	VirtualKeyToText
+sro_client	0x7c1920	sub_7C1920	CIFItemMallConfirmSlot::CIFItemMallConfirmSlot
+sro_client	0x7c1960	sub_7C1960	CIFItemMallConfirmSlot::~CIFItemMallConfirmSlot
+sro_client	0x7c19f0	sub_7C19F0	CIFItemMallConfirmSlot::CreateObject
+sro_client	0x7c18f0	sub_7C18F0	CIFItemMallConfirmSlot::DestroyObject
+sro_client	0x7c1950	sub_7C1950	CIFItemMallConfirmSlot::GetClassMetadataAddress
+sro_client	0x7c19e0	sub_7C19E0	CIFItemMallConfirmSlot::GetClassMetadataValue
+sro_client	0x7c1910	sub_7C1910	CIFItemMallConfirmSlot::GetSharedDispatchMetadata
+sro_client	0x7c1f30	sub_7C1F30	CIFItemMallConfirmSlot::OnCreate
+sro_client	0x7c1980	sub_7C1980	CIFItemMallConfirmSlot::SetValue
+sro_client	0x7c1a80	sub_7C1A80	CIFItemMallConfirmSlot::SetRow
+sro_client	0x7c2030	sub_7C2030	CIFItemMallConfirmSlot::ShowConfirmPoint
+sro_client	0x7c20d0	sub_7C20D0	CIFItemMallConfirmSlot::OnPointAmountSelected
+sro_client	0x7c2100	sub_7C2100	CIFItemMallConfirmSlot::OnPointButton
+sro_client	0x7c1a60	sub_7C1A60	CIFItemMallConfirmSlot::`scalar deleting destructor'
