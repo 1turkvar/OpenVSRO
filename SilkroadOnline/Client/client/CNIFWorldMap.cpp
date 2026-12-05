@@ -1,4 +1,5 @@
 #include "Landscape/MapEngine/SWorld.h"          // g_World, ComputeRegionPositionDelta (first: winsock2.h)
+#include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (the event zones' objects)
 #include "CNIFWorldMap.h"
 #include "CNIFWorldMapGuide.h"
 #include "CWorldMapGuideData.h"
@@ -28,6 +29,10 @@
 #include "SMapOverlay.h"
 #include "SCustomMapTile.h"
 #include "SGuildMarkGroup.h"
+#include "WorldMapMapData.h"
+#include "Data/CCharacterData.h"
+#include "SStructNameRecord.h"
+#include "SEventZoneRecord.h"
 #include "WorldMapDungeonData.h"
 #include "WorldMapInstanceData.h"
 #include "CGFontTexture.h"
@@ -88,6 +93,9 @@ extern void (__thiscall* CGlobalDataManager_BuildMapDisplayRecords)(CGlobalDataM
 // CGlobalDataManager 0x938260 (index GetNpcPosData): the place of the NPC dwNpcId (npcpos.txt), NULL
 // when unknown.
 extern NavPlace* (__thiscall* CGlobalDataManager_GetNpcPosData)(CGlobalDataManager* pManager, DWORD dwNpcId);   // 0x938260
+// CGlobalDataManager 0x946B90: the event zones filed under strName (the multimap at +0x560).
+extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
+    CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
 // CGlobalDataManager 0x9418D0 (index FindRecordByCodeName4): the QUEST guides of the quest code name
 // strCodeName (m_hashQuestGuides, +0x808); NULL when none.
 extern LVector<CWorldMapGuideData*>::Type* (__thiscall* CGlobalDataManager_FindQuestGuides)(CGlobalDataManager* pManager, LWString strCodeName);   // 0x9418D0
@@ -146,6 +154,11 @@ namespace
     const int kTooltipWidth    = 200;   // the overlay / structure tooltips
     const DWORD kUntintedTexel = 0xFFFFFF;   // a monster area tile's cell left untinted
     const float kRegionUnits = 1920.0f;   // world units per region
+    const WORD kStructureMarkerSize = 24;   // the fortress structure markers (RefreshMapMarkers)
+    const wchar_t s_szBarricadeZone[] = L"BARRICADE";         // 0xD99A90: SEventZoneRecord::strZoneType
+    const wchar_t s_szHeadquartersZone[] = L"HEADQUARTERS";   // 0xD9954C
+    const char s_szGateTexture[] = "interface\\worldmap\\map\\gate.ddj";
+    const char s_szAnimatedGateTexture[] = "interface\\worldmap\\map\\gate_ani.ddj";
     const int kDungeonQuadColumnBase = 124;   // DrawPlayerAndPartyMarkers: the dungeon row base quad's column origin
     const DWORD kQuestMonsterAreaColor = 0x80E9C624;   // the monster areas of a quest's targets (ShowTargetLocations)
     const wchar_t s_szQuestIcon[] = L"interface\\worldmap\\wmap_quest_icon.ddj";
@@ -2075,6 +2088,218 @@ void CNIFWorldMap::DrawMapTiles()
     {
         for ( int nRow = 0; nRow < WORLD_TILE_ROWS; ++nRow )
             DrawQuad(m_aapWorldTileTex[nColumn][nRow], &m_aaWorldTileQuads[nColumn][nRow]);
+    }
+}
+
+// 0x61DD30
+void CNIFWorldMap::RefreshFortressMap()
+{
+    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    if ( !pInfo )
+        return;
+    LVector<SEventZoneRecord*>::Type vecZones;
+    CollectFortressZones(pInfo, &vecZones);
+    for ( LVector<SEventZoneRecord*>::Type::iterator it = vecZones.begin(); it != vecZones.end(); ++it )
+    {
+        const SEventZoneRecord* pZone = *it;   // 0x750040 (identity)
+        if ( pZone->strZoneType == s_szHeadquartersZone || pZone->strZoneType == s_szBarricadeZone )
+            continue;
+        // (No NULL check of the structure record in the original.)
+        const SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)pZone->dwID);
+        if ( !pStruct->adwValue00[0] )
+            continue;
+        const SCharacterRecord* pCharacter = g_GlobalDataManager.GetCharacterData(pStruct->adwValue00[0]);
+        if ( !pCharacter )
+            continue;
+        SMapMarker* pMarker = FindMarkerById(&m_listStructureMarkers, pZone->dwID);
+        if ( !pMarker )
+            continue;
+
+        // The structure's pictures again (its icon and the "_d" / "_r" damaged frames).
+        if ( pMarker->pTexNormal )
+            ReleaseCachedTextureByName(pMarker->strTexture);
+        if ( pMarker->strTexture.size() > 4 )
+        {
+            const LString strDamaged = MakeVariantName(pMarker->strTexture, "_d");
+            if ( pMarker->apTexAlt[0] )
+                ReleaseCachedTextureByName(strDamaged);
+            const LString strRuined = MakeVariantName(pMarker->strTexture, "_r");
+            if ( pMarker->apTexAlt[1] )
+                ReleaseCachedTextureByName(strRuined);
+        }
+        const LString& strIcon = pCharacter->strAssocFileIcon;
+        pMarker->strTexture.assign(strIcon, 0, LString::npos);
+        pMarker->pTexNormal = AcquireCachedTextureByName(pMarker->strTexture);
+        if ( strIcon.size() > 4 )
+            pMarker->apTexAlt[0] = AcquireCachedTextureByName(MakeVariantName(strIcon, "_d"));
+        if ( strIcon.size() > 4 )
+            pMarker->apTexAlt[1] = AcquireCachedTextureByName(MakeVariantName(strIcon, "_r"));
+        SelectStructurePicture(pMarker, pStruct, &strIcon);
+        if ( m_pSelectedMarker && m_pSelectedMarker->dwID == pMarker->dwID )
+            m_pSelectedMarker = pMarker;
+    }
+}
+
+// 0x6205B0
+void CNIFWorldMap::RefreshMapMarkers()
+{
+    if ( m_dwMapId < kLocalMapIdLast || m_dwMapId > (DWORD)DUNGEON_MAP_ID_FIRST )
+        return;
+    ClearMapMarkers();
+    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    if ( !pInfo )
+        return;
+    LVector<SEventZoneRecord*>::Type vecZones;
+    CollectFortressZones(pInfo, &vecZones);
+    for ( LVector<SEventZoneRecord*>::Type::iterator it = vecZones.begin(); it != vecZones.end(); ++it )
+    {
+        const SEventZoneRecord* pZone = *it;   // 0x750040 (identity)
+        if ( pZone->strZoneType == s_szBarricadeZone )
+        {
+            // A barricade: a gate marker at its zone.
+            SMapMarker* pMarker = new SMapMarker;
+            pMarker->dwID = pZone->dwID;
+            pMarker->strName.assign(pZone->strZoneType, 0, LWString::npos);
+            SetMarkerPlace(pMarker, pZone);
+            pMarker->strTexture.assign(s_szGateTexture);
+            pMarker->pTexture = AcquireCachedTextureByName(pMarker->strTexture);
+            m_listMarkers9840.push_back(pMarker);
+            continue;
+        }
+        // (No NULL check of the structure record in the original.)
+        const SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)pZone->dwID);
+        if ( !pStruct->adwValue00[0] )
+            continue;   // (the original prints "EventZoneID <id>" through a disabled debug output)
+        const SCharacterRecord* pCharacter = g_GlobalDataManager.GetCharacterData(pStruct->adwValue00[0]);
+        if ( !pCharacter )
+            continue;
+        // A structure: its icon and the "_d" / "_r" damaged frames, 24 x 24.
+        SMapMarker* pMarker = new SMapMarker;
+        pMarker->strName.assign(pZone->strZoneType, 0, LWString::npos);
+        pMarker->dwID = pZone->dwID;
+        SetMarkerPlace(pMarker, pZone);
+        pMarker->wWidth = kStructureMarkerSize;
+        pMarker->wHeight = kStructureMarkerSize;
+        const LString& strIcon = pCharacter->strAssocFileIcon;
+        if ( !pMarker->pTexNormal )
+        {
+            pMarker->strTexture.assign(strIcon, 0, LString::npos);
+            pMarker->pTexNormal = AcquireCachedTextureByName(pMarker->strTexture);
+        }
+        if ( !pMarker->apTexAlt[0] && strIcon.size() > 4 )
+            pMarker->apTexAlt[0] = AcquireCachedTextureByName(MakeVariantName(strIcon, "_d"));
+        if ( !pMarker->apTexAlt[1] && strIcon.size() > 4 )
+            pMarker->apTexAlt[1] = AcquireCachedTextureByName(MakeVariantName(strIcon, "_r"));
+        SelectStructurePicture(pMarker, pStruct, &strIcon);
+        if ( m_pSelectedMarker && m_pSelectedMarker->dwID == pMarker->dwID )
+            m_pSelectedMarker = pMarker;
+        m_listStructureMarkers.push_back(pMarker);
+    }
+}
+
+// 0x624A50
+void CNIFWorldMap::OnRegionChanged()
+{
+    if ( !m_bMapInitialized && g_pLocalPlayer )
+        InitializeCurrentMap();
+    if ( m_dwMapId < kLocalMapIdLast || m_dwMapId > (DWORD)DUNGEON_MAP_ID_FIRST )
+        return;
+    RefreshFortressMap();
+    if ( !CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId) )
+        return;
+    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    LVector<SEventZoneRecord*>::Type vecZones;
+    CollectFortressZones(pInfo, &vecZones);
+    for ( LVector<SEventZoneRecord*>::Type::iterator it = vecZones.begin(); it != vecZones.end(); ++it )
+    {
+        const SEventZoneRecord* pZone = *it;   // 0x750040 (identity)
+        const SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)pZone->dwID);
+        if ( !pStruct )
+            continue;
+        if ( pZone->strZoneType == s_szBarricadeZone )
+        {
+            // A barricade of the player's union's fortress: an intact one shows the animated gate
+            // (moved to the animated markers), a broken one the plain gate.
+            if ( !m_bUnionHoldsFortress )
+                continue;
+            const bool bIntact = (int)pStruct->adwValue00[3] > 0;
+            LList<SMapMarker*>::Type* pFrom = bIntact ? &m_listMarkers9840 : &m_listAnimatedMarkers;
+            LList<SMapMarker*>::Type* pTo   = bIntact ? &m_listAnimatedMarkers : &m_listMarkers9840;
+            for ( LList<SMapMarker*>::Type::iterator itMarker = pFrom->begin(); itMarker != pFrom->end(); ++itMarker )
+            {
+                SMapMarker* pMarker = *itMarker;
+                if ( pMarker->dwID != pZone->dwID )
+                    continue;
+                pFrom->erase(itMarker);
+                pMarker->strTexture.assign(bIntact ? s_szAnimatedGateTexture : s_szGateTexture);
+                pMarker->pTexture = AcquireCachedTextureByName(LString(pMarker->strTexture.c_str()));
+                pTo->push_back(pMarker);
+                break;
+            }
+            continue;
+        }
+        // A structure: its picture by its state; it blinks while damaged but not destroyed.
+        SMapMarker* pMarker = FindMarkerById(&m_listStructureMarkers, pZone->dwID);
+        if ( !pMarker )
+            continue;
+        if ( g_GlobalDataManager.GetCharacterData(pStruct->adwValue00[0]) )
+            SelectStructurePicture(pMarker, pStruct, NULL);
+        const int nCurrent = (int)pStruct->adwValue00[3];
+        pMarker->bBlink = ( nCurrent > 0 && (int)pStruct->adwValue00[4] > nCurrent
+                            && (int)pStruct->adwValue00[2] > nCurrent ) ? 1 : 0;
+    }
+    AddTimer(TIMER_BLINK, kMarkerFrameIntervalMs);
+}
+
+// 0x61DD30 / 0x6205B0 / 0x624A50 (part): the event zones named by the fortress map's Option1 column.
+void CNIFWorldMap::CollectFortressZones(CWorldMap_MapInfo* pInfo, LVector<SEventZoneRecord*>::Type* pZones)
+{
+    LWString strZoneName;
+    strZoneName.assign(pInfo->m_Data.strOption1, 0, LWString::npos);
+    if ( strZoneName.empty() )
+        return;
+    LVector<SEventZoneRecord*>::Type vecFound;
+    *pZones = *CGlobalDataManager_CollectEventZonesByName(&g_GlobalDataManager, &vecFound, strZoneName);
+}
+
+// 0x61DD30 / 0x624A50 (part): the marker of pList whose id is dwID; NULL when none.
+SMapMarker* CNIFWorldMap::FindMarkerById(LList<SMapMarker*>::Type* pList, DWORD dwID)
+{
+    for ( LList<SMapMarker*>::Type::iterator it = pList->begin(); it != pList->end(); ++it )
+    {
+        if ( (*it)->dwID == dwID )
+            return *it;
+    }
+    return NULL;
+}
+
+// 0x6205B0 (part): the marker at the place of the zone pZone's object.
+void CNIFWorldMap::SetMarkerPlace(SMapMarker* pMarker, const SEventZoneRecord* pZone)
+{
+    const SNavCallBack* pZoneObject = pZone->pZoneObject;
+    pMarker->wRegion = pZoneObject->m_wRegionID;
+    pMarker->vPos = D3DXVECTOR3(pZoneObject->m_fX, pZoneObject->m_fY, pZoneObject->m_fZ);
+}
+
+// 0x61DD30 / 0x6205B0 / 0x624A50 (part): the picture of a structure marker by the structure's
+// state: intact (current == maximum) the icon (pstrIcon, when given, is set as the picture name
+// again), destroyed (current <= 0) the "_d" frame, otherwise the "_r" frame.
+void CNIFWorldMap::SelectStructurePicture(SMapMarker* pMarker, const SStructNameRecord* pStruct, const LString* pstrIcon)
+{
+    const int nCurrent = (int)pStruct->adwValue00[3];
+    if ( pStruct->adwValue00[2] == pStruct->adwValue00[3] )
+    {
+        if ( pstrIcon )
+            pMarker->strTexture.assign(*pstrIcon, 0, LString::npos);
+        pMarker->pTexture = pMarker->pTexNormal;
+    }
+    else if ( nCurrent <= 0 )
+    {
+        pMarker->pTexture = pMarker->apTexAlt[0];
+    }
+    else
+    {
+        pMarker->pTexture = pMarker->apTexAlt[1];
     }
 }
 

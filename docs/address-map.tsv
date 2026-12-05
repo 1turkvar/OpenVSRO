@@ -30661,3 +30661,6 @@ sro_client	0x9c03c0	sub_9C03C0	CSkillRunTimeManager::`scalar deleting destructor
 sro_client	0x9be240	sub_9BE240	SSkillRunTimeEntry::SSkillRunTimeEntry
 sro_client	0x61be40	sub_61BE40	CNIFWorldMap::DrawHuntingPointMarkers
 sro_client	0x61eec0	sub_61EEC0	CNIFWorldMap::DrawPlayerAndPartyMarkers
+sro_client	0x61dd30	sub_61DD30	CNIFWorldMap::RefreshFortressMap
+sro_client	0x6205b0	sub_6205B0	CNIFWorldMap::RefreshMapMarkers
+sro_client	0x624a50	sub_624A50	CNIFWorldMap::OnRegionChanged

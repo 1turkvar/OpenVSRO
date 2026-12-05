@@ -244,7 +244,8 @@ public:
     void DrawStructureMarkers();
     // 0x61D700: the selected marker with the strut effect over it.
     void DrawSelectedMarker();
-    // 0x61DD30 (not ported yet): the markers of the current fortress map.
+    // 0x61DD30: the structure markers of the current fortress map take their structures' icons
+    // again and the picture of their state.
     void RefreshFortressMap();
     // 0x61E270: the destination markers (the hovered one takes the animated destination frame).
     void DrawDestinationMarkers();
@@ -265,7 +266,8 @@ public:
     bool IsCursorOnMarker(const SMapQuad& quad) const;
     // 0x620400: the map picture (dungeon tiles, one picture or the world overview tiles).
     void DrawMapTiles();
-    // 0x6205B0 (not ported yet): the markers of the current fortress map.
+    // 0x6205B0: the markers of the current fortress map (ids 1000 .. 2000): a gate per barricade zone,
+    // a structure marker (24 x 24, the picture of its state) per structure zone.
     void RefreshMapMarkers();
     // 0x620C10: the guild marks (on the world overview).
     void DrawGuildMarks();
@@ -284,8 +286,15 @@ public:
     // 0x622F00: the map of strMapName at (nX, nY) (on the world overview: region (nRegionX,
     // nRegionZ)) becomes the current one with that point at the centre.
     void CenterOnMapLocation(LWString strMapName, int nRegionX, int nRegionZ, int nX, int nY);
-    // 0x624A50 (not ported yet): the region of the player changed.
+    // 0x624A50: the region of the player changed: on a fortress map the structure markers follow
+    // their structures (blinking while damaged), the gates of the player's union's fortress follow
+    // their barricades; the blink timer runs.
     void OnRegionChanged();
+    // RefreshFortressMap / RefreshMapMarkers / OnRegionChanged parts (ours).
+    void CollectFortressZones(CWorldMap_MapInfo* pInfo, LVector<SEventZoneRecord*>::Type* pZones);
+    static SMapMarker* FindMarkerById(LList<SMapMarker*>::Type* pList, DWORD dwID);
+    static void SetMarkerPlace(SMapMarker* pMarker, const SEventZoneRecord* pZone);
+    static void SelectStructurePicture(SMapMarker* pMarker, const SStructNameRecord* pStruct, const LString* pstrIcon);
     // 0x624F40: the monster area of the MONSTER guide pGuideData: its icon (the monster's name as
     // the tooltip) on its map, the map centred on it, and its tiles with the area's cells tinted
     // dwColor (cells an earlier area tinted stay). Without bKeepOthers the earlier areas are cleared
