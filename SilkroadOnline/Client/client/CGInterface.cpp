@@ -39,6 +39,7 @@
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)
+#include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
 #include "CICNPC.h"                             // g_CICNPCRuntimeClass
@@ -4040,9 +4041,7 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
 extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
-// CIFStorageRoom / the COS window / SCOSInfo (unported members).
-extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
-extern BYTE     (__thiscall* CIFStorageRoom_FindEmptySlotInTab)(CIFWnd* pStorage, int nSlot);         // 0x6CCE10
+// The COS window / SCOSInfo (unported members).
 extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
 extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
@@ -4177,7 +4176,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         else
             break;
         op.dwObjectId = m_dwTalkNpcId;
-        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pStorage, nSrcSlot / kStorageTabSlots,
+        op.wQuantity = (WORD)static_cast<CIFStorageRoom*>(pStorage)->GetItem(nSrcSlot / kStorageTabSlots,
                                                      nSrcSlot % kStorageTabSlots)->GetOverlapCount();
         bSend = TRUE;
         break;
@@ -4210,8 +4209,8 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             break;
         case kAreaStorage:
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
-            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(m_windows.FindValueByKey(WND_STORAGE, true),
-                                                            nDstSlot);
+            op.bySlotTo = (BYTE)static_cast<CIFStorageRoom*>(m_windows.FindValueByKey(WND_STORAGE, true))
+                              ->FindEmptySlotNear(nDstSlot);
             op.byOperation = 2;
             op.dwObjectId = m_dwTalkNpcId;
             bSend = TRUE;
@@ -4307,7 +4306,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
                 break;
             }
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
-            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(pGuildStorage, nDstSlot);
+            op.bySlotTo = (BYTE)static_cast<CIFStorageRoom*>(pGuildStorage)->FindEmptySlotNear(nDstSlot);
             op.byOperation = 30;
             op.dwObjectId = m_dwTalkNpcId;
             bSend = TRUE;
@@ -4431,7 +4430,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         else
             break;
         op.dwObjectId = m_dwTalkNpcId;
-        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pGuildStorage, nSrcSlot / kStorageTabSlots,
+        op.wQuantity = (WORD)static_cast<CIFStorageRoom*>(pGuildStorage)->GetItem(nSrcSlot / kStorageTabSlots,
                                                      nSrcSlot % kStorageTabSlots)->GetOverlapCount();
         bSend = TRUE;
         break;

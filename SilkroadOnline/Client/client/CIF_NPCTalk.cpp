@@ -6,6 +6,7 @@
 #include "CIFVerticalScroll.h"
 #include "CIFMessageBox.h"                   // g_CIFMessageBoxRuntimeClass
 #include "CIFInventory.h"
+#include "CIFStorageRoom.h"
 #include "CGInterface.h"                     // g_pCGInterface
 #include "CMessageBoxManager.h"
 #include "CICPlayer.h"                       // g_pLocalPlayer, g_dwLocalPlayerGID
@@ -75,8 +76,6 @@ extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopu
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                       // 0x6A1D50
 // CIFEquipment (unported): the repair costs of the equipment.
 extern int  (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);                    // 0x6ABD50
-// CIFStorageRoom (unported): the storage window takes the items (its tab data arrived).
-extern bool (__thiscall* CIFStorageRoom_IsActive)(CIFWnd* pStorage);                                  // 0x6CC040
 // CIFFortressMap (unported, window 301): show the fortress state of the request block pInfo.
 extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SUIEventInfo* pInfo);   // 0x75D740
 // 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
@@ -2137,7 +2136,7 @@ char CIF_NPCTalk::OnSelectOption()
 
     case OPTION_STORAGE:
         GetNpcWindow()->SetVisible(0);
-        if ( CIFStorageRoom_IsActive(InterfaceWindow(WND_STORAGE)) )
+        if ( static_cast<CIFStorageRoom*>(InterfaceWindow(WND_STORAGE))->IsActive() )
         {
             g_pCGInterface->m_dw644 = 2;   // inlined 0x778C10
             SendNpcRequest(OPCODE_NPC_SELECT, dwNpcId, SELECT_STORAGE);

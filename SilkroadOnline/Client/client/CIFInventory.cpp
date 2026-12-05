@@ -10,6 +10,7 @@
 #include "CIFStallSlot.h"
 #include "CIFCOS.h"                             // the COS window (120)
 #include "CIFCOSInventory.h"
+#include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CIF_NPCWindow.h"                      // the NPC window (30) and its talk panel
 #include "CIF_NPCTalk.h"
 #include "CGInterface.h"                        // g_pCGInterface
@@ -48,21 +49,6 @@ extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopu
 extern int (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                  // 0x634A40
 // CIFEquipment (unported, index GetAvatarItemIndex): the avatar slot (0 .. 4) holding pItem, -1.
 extern int (__thiscall* CIFEquipment_GetAvatarItemIndex)(CGWnd* pEquipment, CSOItem* pItem);          // 0x6AB7D0
-// CIFStorageRoom (unported): the item of storage tab nTab, slot nSlot.
-extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
-// The storage windows (CIFStorageRoom 19 / the guild storage 145, unported): the fields read here.
-struct SIFStorageRoomView
-{
-    BYTE    abyReserved[0x7C0];
-    __int64 n64Gold;            // +0x7C0 the gold in the storage
-    BYTE    abyReserved7C8[0x14];
-    int     nPage;              // +0x7DC the page shown ("DraggedPage")
-    DWORD   dwReserved7E0;
-    int     nTab;               // +0x7E4 the tab shown ("StorageRoomPage")
-};
-C_ASSERT(offsetof(SIFStorageRoomView, n64Gold) == 0x7C0);
-C_ASSERT(offsetof(SIFStorageRoomView, nPage)   == 0x7DC);
-C_ASSERT(offsetof(SIFStorageRoomView, nTab)    == 0x7E4);
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
 extern CIFWnd* (__thiscall* CIFItemMall_GetTrunk)(CIFWnd* pItemMall);                                 // 0x7BD330
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
@@ -546,9 +532,9 @@ void CIFInventory::OpenStorageDepositDialog(CIFSlotWithHelp* pSlot, CIFSlotWithH
     __int64 n64Fee;
     if ( pTarget->GetSlotKind() == (DWORD)AREA_STORAGE )
     {
-        SIFStorageRoomView* pStorage = reinterpret_cast<SIFStorageRoomView*>(InterfaceWindow(WND_STORAGE));
+        CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(WND_STORAGE));
         m_pItemDialog->SetParam(s_szDraggedItemIndex, pSlot->GetSourceIndex());
-        m_pItemDialog->SetParam(s_szStorageRoomPage, pStorage->nTab);
+        m_pItemDialog->SetParam(s_szStorageRoomPage, pStorage->m_nCurTab);
         m_pItemDialog->SetParam(s_szDroppedItemIndex, pTarget->GetSourceIndex());
         m_pItemDialog->SetMessageType(CIFMessageBox::STOREMSG_DEPOSIT);
         m_pItemDialog->SetUnitPrice((__int64)pRecord->qwPrice);
@@ -559,9 +545,9 @@ void CIFInventory::OpenStorageDepositDialog(CIFSlotWithHelp* pSlot, CIFSlotWithH
     }
     else if ( pTarget->GetSlotKind() == (DWORD)AREA_GUILD_STORAGE )
     {
-        SIFStorageRoomView* pStorage = reinterpret_cast<SIFStorageRoomView*>(InterfaceWindow(WND_GUILD_STORAGE));
+        CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(WND_GUILD_STORAGE));
         m_pItemDialog->SetParam(s_szDraggedItemIndex, pSlot->GetSourceIndex());
-        m_pItemDialog->SetParam(s_szStorageRoomPage, pStorage->nTab);
+        m_pItemDialog->SetParam(s_szStorageRoomPage, pStorage->m_nCurTab);
         m_pItemDialog->SetParam(s_szDroppedItemIndex, pTarget->GetSourceIndex());
         m_pItemDialog->SetMessageType(CIFMessageBox::STOREMSG_DEPOSIT2);
         m_pItemDialog->SetUnitPrice((__int64)pRecord->qwPrice);
@@ -623,9 +609,8 @@ void CIFInventory::OpenStorageDepositDialog(CIFSlotWithHelp* pSlot, CIFSlotWithH
         pStorageWnd = m_pGuildStorage;
     else
         return;
-    CSOItem* pTargetItem = CIFStorageRoom_GetItem(pStorageWnd,
-                                                  reinterpret_cast<SIFStorageRoomView*>(pStorageWnd)->nTab,
-                                                  pTarget->GetSourceIndex());
+    CIFStorageRoom* pStorageRoom = static_cast<CIFStorageRoom*>(pStorageWnd);
+    CSOItem* pTargetItem = pStorageRoom->GetItem(pStorageRoom->m_nCurTab, pTarget->GetSourceIndex());
     if ( !pTargetItem || !pTargetItem->IsValid() || !pTargetItem->IsSameItem(pItem) )
         return;
     const int nMaxStack = (int)pRecord->dwExt1C0;
@@ -657,14 +642,14 @@ void CIFInventory::OpenStorageWithdrawDialog(CIFSlotWithHelp* pSlot, CIFSlotWith
     swprintf_s(szBuffer, 256, L"%d", 0);
 
     // BUG(CL-2131): a slot of neither storage reads the target slot as the storage window.
-    SIFStorageRoomView* pStorage;
+    CIFStorageRoom* pStorage;
     if ( pSlot->GetSlotKind() == (DWORD)AREA_STORAGE )
-        pStorage = reinterpret_cast<SIFStorageRoomView*>(InterfaceWindow(WND_STORAGE));
+        pStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(WND_STORAGE));
     else if ( pSlot->GetSlotKind() == (DWORD)AREA_GUILD_STORAGE )
-        pStorage = reinterpret_cast<SIFStorageRoomView*>(InterfaceWindow(WND_GUILD_STORAGE));
+        pStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(WND_GUILD_STORAGE));
     else
-        pStorage = reinterpret_cast<SIFStorageRoomView*>(pTarget);
-    m_pItemDialog->SetParam(s_szDraggedPage, pStorage->nPage);
+        pStorage = reinterpret_cast<CIFStorageRoom*>(pTarget);
+    m_pItemDialog->SetParam(s_szDraggedPage, pStorage->m_nDragTab);
     m_pItemDialog->SetParam(s_szDraggedItemIndex, pSlot->GetSourceIndex());
     m_pItemDialog->SetParam(s_szDroppedItemIndex, pTarget->GetSourceIndex());
     // The price is set and at once replaced by 0 (no fee to take an item out).
@@ -944,7 +929,7 @@ void CIFInventory::OpenGoldWithdrawDialog()
     SetSlotTexture(m_pItemDialog->m_pStoreIcon, s_szGoldIcon);
     CIFWnd* pStorage = InterfaceWindow(WND_GUILD_STORAGE) ? m_pGuildStorage : m_pStorageRoom;
     m_pItemDialog->m_pQuantityEdit->SetMaxNumber(
-        LimitGold(reinterpret_cast<SIFStorageRoomView*>(pStorage)->n64Gold, GOLD_TRANSFER_MAX));
+        LimitGold(static_cast<CIFStorageRoom*>(pStorage)->m_n64Gold, GOLD_TRANSFER_MAX));
 }
 
 // 0x6B2C30 (CIFExchange): only while the exchange is open.

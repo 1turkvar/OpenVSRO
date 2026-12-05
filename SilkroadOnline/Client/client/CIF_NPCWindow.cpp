@@ -1,5 +1,6 @@
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
+#include "CIFStorageRoom.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -25,16 +26,6 @@ SGWndRuntimeClass g_CIF_NPCWindowRuntimeClass("CIF_NPCWindow", CIF_NPCWindow::Cr
                                               sizeof(CIF_NPCWindow), 0);
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFStorageRoomRuntimeClass;   // 0x00EEAD70  CIFStorageRoom
-// CIFStorageRoom (unported): hide the page (tab / spin) controls of a single-server storage.
-extern void (__thiscall* CIFStorageRoom_HidePageControls)(CIFWnd* pStorage);                        // 0x6CC120
-// The server id of a CIFStorageRoom (the field the NPC window sets right after creating it).
-struct SStorageRoomServerView
-{
-    BYTE reserved_000[0x7EA];
-    WORD wServerId;             // +0x7EA
-};
-C_ASSERT(offsetof(SStorageRoomServerView, wServerId) == 0x7EA);
 // CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
 extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
 
@@ -223,10 +214,10 @@ void CIF_NPCWindow::CreateStorageWindow(WORD wServerId)
 {
     RECT rcStorage = { 0, 0, 254, 317 };
     RECT rcMargins = { 0, 0, 0, 0 };
-    CIFWnd* pStorage = static_cast<CIFWnd*>(CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pCGInterface),
-                                                              &g_CIFStorageRoomRuntimeClass, &rcStorage,
-                                                              CONTROL_STORAGE_ROOM, 0));
-    reinterpret_cast<SStorageRoomServerView*>(pStorage)->wServerId = wServerId;
+    CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pCGInterface),
+                                                                              &g_CIFStorageRoomRuntimeClass, &rcStorage,
+                                                                              CONTROL_STORAGE_ROOM, 0));
+    pStorage->m_wServerId = wServerId;
     pStorage->SetClientMargins(&rcMargins);
     pStorage->SetFontHandle(g_pMainFrame->GetFontHandle(0));
     pStorage->SetLayoutValue1(1);
@@ -249,7 +240,7 @@ void CIF_NPCWindow::CreateStorageWindow(WORD wServerId)
     GetRect(&rcThis);
     pStorage->MoveTo(rcThis.left + 50, rcThis.top);
     pStorage->SetVisible(0);
-    CIFStorageRoom_HidePageControls(pStorage);
+    pStorage->HidePageControls();
     pStorage->FontTexture().SetColorSlot(3, 0xFFB4B4B4);
     pStorage->SetUVRect(0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f);
     pStorage->InitVertexUVs();

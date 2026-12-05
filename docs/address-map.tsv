@@ -28160,3 +28160,32 @@ sro_client	0x93a390	sub_93A390	CGlobalDataManager::FindSiegeBlessBuffs
 sro_client	0x93a3f0	sub_93A3F0	CGlobalDataManager::FindGameWorldData
 sro_client	0x93a550	sub_93A550	CGlobalDataManager::GetMap5E4Value
 sro_client	0x93fa50	sub_93FA50	CGlobalDataManager::FindShopTabGroupData
+sro_client	0x6cbfb0	sub_6CBFB0	CIFStorageRoom::DestroyObject
+sro_client	0x6cc000	sub_6CC000	CIFStorageRoom::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6cc010	sub_6CC010	CIFStorageRoom::DispatchEnabledPhases (vslot 13)
+sro_client	0x6cc030	sub_6CC030	CIFStorageRoom::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6cc040	sub_6CC040	CIFStorageRoom::IsActive (inlined)
+sro_client	0x6cc060	sub_6CC060	CIFStorageRoom::OnGoldButtonClicked
+sro_client	0x6cc080	sub_6CC080	CIFStorageRoom::CloseWindow (vslot 43)
+sro_client	0x6cc120	sub_6CC120	CIFStorageRoom::HidePageControls
+sro_client	0x6cc190	sub_6CC190	CIFStorageRoom::CanStoreItem
+sro_client	0x6cc470	sub_6CC470	CIFStorageRoom::SetGold
+sro_client	0x6cc600	sub_6CC600	CIFStorageRoom::~CIFStorageRoom
+sro_client	0x6cc690	sub_6CC690	CIFStorageRoom::GetClassMetadataAddress (vslot 0)
+sro_client	0x6cc6a0	sub_6CC6A0	CIFStorageRoom::~CIFStorageRoom (CTextBoard deleting thunk)
+sro_client	0x6cc6b0	sub_6CC6B0	CIFStorageRoom::GetClassMetadataValue (vslot 1)
+sro_client	0x6cc6c0	sub_6CC6C0	CIFStorageRoom::~CIFStorageRoom (scalar deleting, vslot 2)
+sro_client	0x6cc6e0	sub_6CC6E0	CIFStorageRoom::OnDragBegin (vslot 25)
+sro_client	0x6cc780	sub_6CC780	CIFStorageRoom::OnCreate (vslot 10)
+sro_client	0x6ccbf0	sub_6CCBF0	CIFStorageRoom::ClearAllSlots
+sro_client	0x6ccd00	sub_6CCD00	CIFStorageRoom::GetItem
+sro_client	0x6ccd60	sub_6CCD60	CIFStorageRoom::FindEmptySlot
+sro_client	0x6cce10	sub_6CCE10	CIFStorageRoom::FindEmptySlotNear
+sro_client	0x6ccf00	sub_6CCF00	CIFStorageRoom::RefreshChangedItems
+sro_client	0x6ccf80	sub_6CCF80	CIFStorageRoom::OnTabChanged
+sro_client	0x6cd220	sub_6CD220	CIFStorageRoom::IsEmpty
+sro_client	0x6cd350	sub_6CD350	CIFStorageRoom::DefaultReject (vslot 28)
+sro_client	0x6cd780	sub_6CD780	CIFStorageRoom::CIFStorageRoom
+sro_client	0x6cd820	sub_6CD820	CIFStorageRoom::CreateObject
+sro_client	0x6cda30	sub_6CDA30	CIFStorageRoom::SetItem
+sro_client	0x6ce720	sub_6CE720	CIFStorageRoom::SetSlotCount
