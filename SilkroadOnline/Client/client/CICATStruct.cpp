@@ -661,6 +661,12 @@ int CountRegisteredStructures(DWORD dwStructId)
     return (int)it->second.size();
 }
 
+// 0x5306C0
+void ClearRegisteredStructures()
+{
+    g_mapStructureGroup.clear();
+}
+
 // 0x531890
 int UpdateStructureAnimation(DWORD dwFortressId, DWORD dwStructId, int nDirection, WORD wFlags)
 {

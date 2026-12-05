@@ -73,7 +73,7 @@
 #include "CIFExchange.h"                          // the exchange window (26)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
+#include "CPSMission.h"                         // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
 #include "CIFSkill.h"                           // RefreshHudAfterAction
 #include "CIFSkillRemovalBox.h"
@@ -1495,7 +1495,7 @@ char CGInterface::OnCreate(int nParam)
 
     // The 1600x1200 black fade window over the game process.
     RECT rcRoot = { 0, 0, ROOT_WIDTH, ROOT_HEIGHT };
-    m_pRootWnd = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pGameProcess), &g_CIFFadeRuntimeClass, &rcRoot,
+    m_pRootWnd = CGWnd::CreateWnd(g_pGameProcess, &g_CIFFadeRuntimeClass, &rcRoot,
                                   ROOT_CONTROL_ID, 0);
     reinterpret_cast<SIFFadeView*>(m_pRootWnd)->dwColor = ROOT_FADE_COLOR;
     m_pRootWnd->SetVisible(0);

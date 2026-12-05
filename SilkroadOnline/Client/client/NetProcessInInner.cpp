@@ -34,7 +34,7 @@
 #include "CGFXMainFrame.h"              // g_pMainFrame
 #include "CGame.h"                      // GetCurrentDisplayConfig, g_dwAutoMobItemRefObjId
 #include "SDisplayConfig.h"
-#include "SGameProcessView.h"           // g_pGameProcess
+#include "CPSMission.h"                 // g_pGameProcess
 #include "gfx/gfxmainframe/FrameTime.h" // g_dwFrameTime
 #include "CCharacterDependentData.h"    // g_charDependentData
 #include "SCollectionBookItem.h"
@@ -1140,7 +1140,7 @@ namespace
     const int   ASSERT_LINE_CURE_COUNTRY    = 1796;
     const BYTE  DELAY_GAUGE_TELEPORT        = 0;        // CIFDelayGaugeBoard::AddDelay kinds
     const BYTE  DELAY_GAUGE_RECOVERY        = 4;
-    const int   GAME_PROCESS_TELEPORT_CAST  = 2;        // g_pGameProcess->nState (inline setter 0x84AB10)
+    const int   GAME_PROCESS_TELEPORT_CAST  = 2;        // CPSMission::SetState (inline setter 0x84AB10)
     const int   GAME_PROCESS_STATE_6        = 6;
     const DWORD ABNORMAL_BIT_21             = 0x00200000;   // CICharactor::m_dwAbnormalMask: the HP /
     const DWORD ABNORMAL_BIT_22             = 0x00400000;   // MP potion delay gets 4 s more
@@ -1318,7 +1318,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
                 CSOItem* pScroll = pInventory->GetItemAt(nSlot);
                 CIFWnd* pGauge = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
                 CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_TELEPORT, pScroll->GetRefItemId(), 0, 0);
-                g_pGameProcess->nState = GAME_PROCESS_TELEPORT_CAST;      // inline setter 0x84AB10
+                g_pGameProcess->SetState(GAME_PROCESS_TELEPORT_CAST);     // inline setter 0x84AB10
             }
             break;
         case 2:
@@ -1363,7 +1363,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
             case 7:  g_pCGInterface->AddReuseDelayByType(23, 1000, NULL); break;
             case 8:  g_pCGInterface->AddReuseDelayByType(24, 1000, NULL); break;
             case 9:
-                g_pGameProcess->nState = GAME_PROCESS_STATE_6;           // inline setter 0x84AB10
+                g_pGameProcess->SetState(GAME_PROCESS_STATE_6);          // inline setter 0x84AB10
                 g_pCGInterface->AddReuseDelayByType(25, 1000, NULL);
                 break;
             case 10: g_pCGInterface->AddReuseDelayByType(26, 1000, NULL); break;

@@ -69,6 +69,8 @@ void RegisterStructure(CICATStruct* pStruct);
 BOOL UnregisterStructure(CICATStruct* pStruct);
 // 0x5316F0: the number of structures registered under dwStructId.
 int CountRegisteredStructures(DWORD dwStructId);
+// 0x5306C0: forget every registered structure (the map's clear; CPSMission::ShowRegionLoadingScreen).
+void ClearRegisteredStructures();
 // 0x531890: the gate models of (dwFortressId, dwStructId) bound to the world (FindBoundControl, both
 // sides): stop their animations; unless a structure of dwStructId is still registered, play the
 // open animation (wFlags bit 1: animation 61) of side wFlags bit 0 when nDirection > 0, or when

@@ -28,7 +28,7 @@
 #include "SInterfaceNetSenderView.h"         // g_InterfaceNetSender
 #include "SInteriorManagerView.h"            // g_pInteriorManager
 #include "SNavCellView.h"
-#include "SGameProcessView.h"                // g_pGameProcess
+#include "CPSMission.h"                      // g_pGameProcess
 #include "SGuildView.h"
 #include "SGuildInfo.h"
 #include "SAllianceGuild.h"
@@ -2444,7 +2444,7 @@ char CIF_NPCTalk::OnSelectOption()
     case OPTION_RUNTIME_TELEPORT:
         g_pCGInterface->SendNpcCloseRequest();
         BSDebugOutput("Runtime Teleport ( instance quest dungeon ): ");
-        g_pGameProcess->nState = 2;   // inlined 0x84AB10
+        g_pGameProcess->SetState(2);   // inlined 0x84AB10
         if ( BeginNetRequest(OPCODE_RUNTIME_TELEPORT, FALSE) )
         {
             CMsgStreamBuffer msg(OPCODE_RUNTIME_TELEPORT);

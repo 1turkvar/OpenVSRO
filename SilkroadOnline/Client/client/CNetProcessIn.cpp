@@ -3,7 +3,7 @@
 #include "CGame.h"                      // BeginNetRequest / SendNetMessage
 #include "CGInterface.h"                // g_pCGInterface
 #include "CGWnd.h"                      // SetDragWindow
-#include "SGameProcessView.h"           // g_pGameProcess (the CPSMission)
+#include "CPSMission.h"                 // g_pGameProcess
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 
 // --- unported callees ---
@@ -12,8 +12,6 @@ extern void (__thiscall* CGInterface_LeaveGame)(CGInterface* pInterface);       
 // 0x77B540 / 0x787860 (CGInterface, index CloseInteractionWindows / CloseInterfaceWindows).
 extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
 extern void (__thiscall* CGInterface_CloseInterfaceWindows)(CGInterface* pInterface);           // 0x787860
-// 0x84B6E0 (CPSMission, index ShowRegionLoadingScreen): the loading screen of region wRegionId.
-extern void (__thiscall* CPSMission_ShowRegionLoadingScreen)(SGameProcessView* pProcess, WORD wRegionId); // 0x84B6E0
 
 namespace
 {
@@ -321,7 +319,7 @@ void CNetProcessIn::OnResetClient(CMsgStreamBuffer* pMsg)
     BSDebugOutput("OnResetClient : %d", wRegionId);
     CGInterface_CloseInteractionWindows(g_pCGInterface);
     CGInterface_CloseInterfaceWindows(g_pCGInterface);
-    CPSMission_ShowRegionLoadingScreen(g_pGameProcess, wRegionId);
+    g_pGameProcess->ShowRegionLoadingScreen(wRegionId);
     ClearObjectLists();
     m_pChunkStream->ResetCursors();
     BSDebugOutput("OnResetClient - End");

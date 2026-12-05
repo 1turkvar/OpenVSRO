@@ -31810,3 +31810,28 @@ sro_client	0xc254b0	sub_C254B0	CCompoundObj::DeactivateModSet (renamed from Forw
 
 sro_client	0xc2ab60	sub_C2AB60	SSplinePath::ErasePoint
 sro_client	0xc2c970	sub_C2C970	SCCompoundObjAfterimageElem::SCCompoundObjAfterimageElem
+sro_client	0x84b5b0	sub_84B5B0	CPSMission::CPSMission
+sro_client	0x84c4b0	sub_84C4B0	CPSMission::CreateObject
+sro_client	0x84aae0	sub_84AAE0	CPSMission::DestroyObject
+sro_client	0x84b240	sub_84B240	CPSMission::GetClassMetadataAddress
+sro_client	0x84b250	sub_84B250	CPSMission::GetClassMetadataValue
+sro_client	0x84ac30	sub_84AC30	CPSMission::OnTimer
+sro_client	0x84ab20	sub_84AB20	CPSMission::ResetSound
+sro_client	0x84ab50	sub_84AB50	CPSMission::ResetSoundAndMarkLoaded
+sro_client	0x84ab70	sub_84AB70	CPSMission::OnDestroy
+sro_client	0x84ac40	sub_84AC40	CPSMission::DispatchInputTree
+sro_client	0x84ac70	sub_84AC70	CPSMission::DispatchEnabledPhases
+sro_client	0x84ac90	sub_84AC90	CPSMission::UpdateWorldTimeOfDay
+sro_client	0x84b6e0	sub_84B6E0	CPSMission::ShowRegionLoadingScreen
+sro_client	0x84c060	sub_84C060	CPSMission::UpdateLoadingProgress
+sro_client	0x84c300	sub_84C300	CPSMission::UpdateChildrenAndOrder
+sro_client	0x84c8d0	sub_84C8D0	CPSMission::OnCreate
+sro_client	0x84cab0	sub_84CAB0	CPSMission::ReturnZeroForArgument
+sro_client	0x84ae90	sub_84AE90	CPSMission::ShowQuitDialog
+sro_client	0x84b190	sub_84B190	CPSMission::~CPSMission
+sro_client	0x84b260	sub_84B260	CPSMission::`scalar deleting destructor'
+sro_client	0x84c700	sub_84C700	UiRenderStateCallback
+sro_client	0x84ab10	sub_84AB10	CPSMission::SetState (inline)
+sro_client	0x5306c0	sub_5306C0	ClearRegisteredStructures
+sro_client	0x84b0a0	sub_84B0A0	SEnvironmentInfo::SEnvironmentInfo
+sro_client	0x84b0d0	DestroyMissionRecord	SEnvironmentInfo::~SEnvironmentInfo (compiler generated; also the head of SEnvironmentRecord::~SEnvironmentRecord)

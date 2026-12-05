@@ -33,7 +33,7 @@
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
 #include "CDungeonObj.h"                        // IDungeonObj / CRTDunBlock (GetInteriorNameKey)
-#include "SGameProcessView.h"
+#include "CPSMission.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "CNIFUnderMenuBar.h"
 #include "SPendingQuickSlot.h"                  // g_pPendingQuickSlots
@@ -86,7 +86,7 @@ extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vecto
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
 extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
 extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVECTOR3* pOffset); // 0x9EB080
-// The weather objects follow a region change (free; receiver = g_pGameProcess->pWeatherObjects).
+// The weather objects follow a region change (free; receiver = g_pGameProcess->m_pWeather).
 extern void (__thiscall* TranslateWeatherObjects)(void* pWeather, const D3DXVECTOR3* pOffset);  // 0xA42D70
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
@@ -583,7 +583,7 @@ void CICPlayer::UpdateQuestState(BYTE byKind, DWORD dwQuestId, SQuestStateRecord
 void CICPlayer::ApplySpawnPosition()
 {
     g_pGWorld->LoadRegionWithNeighbours(m_wSpawnRegionId, true);
-    if (g_pGameProcess->nState != kGameStateNoArea)
+    if (g_pGameProcess->m_nState != kGameStateNoArea)
     {
         D3DXVECTOR3 vExtent(kAreaExtent, 0.0f, kAreaExtent);
         g_World.PrepareRegionArea(m_wSpawnRegionId, &vExtent);
@@ -823,7 +823,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
             pObject->OnRegionShift(&vOffset);
             pObject->UpdateWorldPosition(1);
         }
-        TranslateWeatherObjects(g_pGameProcess->pWeatherObjects, &vOffset);
+        TranslateWeatherObjects(g_pGameProcess->m_pWeather, &vOffset);
     }
     if (pPlace->wRegionID & kRegionDungeonBit)
     {

@@ -38,9 +38,7 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 
 // The game interface singleton (the local character g_pLocalPlayer is declared in CICPlayer.h).
 
-// The record a CICMonster takes the interface's substitute ref object for (CPSMission's ctor sets it to
-// the record of a fixed id).
-extern SObjectDefinition* g_pSubstituteMonsterRecord;   // 0x00EF1A7C
+#include "CPSMission.h"   // g_pSubstituteMonsterRecord (0x00EF1A7C; CPSMission's ctor sets it)
 
 // The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
 // the vectors at +0x294 (Chinese) and +0x2BC (European).

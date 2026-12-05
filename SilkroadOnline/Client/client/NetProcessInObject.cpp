@@ -44,7 +44,7 @@
 #include "CGlobalObj.h"                 // g_GlobalObj (the local-player flag)
 #include "CGame.h"                      // g_Game: the media pack
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
-#include "SGameProcessView.h"           // g_pGameProcess / the current mission's time and weather
+#include "CPSMission.h"                 // g_pGameProcess / the current mission's time and weather
 #include "CCharacterDependentData.h"     // g_guildWarMap
 #include "SPendingQuickSlot.h"           // g_pPendingQuickSlots
 #include "SCameraData.h"
@@ -57,6 +57,7 @@
 #include "StringConvert.h"               // MultiToWide
 #include "Data/EventData.h"              // SEventData
 #include "STimeCheck.h"
+#include "SLocalClock.h"
 #include "GFXFileManager/FileManager.h"  // IFileManager (config\cameradata.txt)
 #include "BSLib/Util/StringCheck.h"      // CStringLineReader / CStringProcess / STRING_SEPARATORS
 #include <stdlib.h>                     // atol / atof / free
@@ -149,11 +150,8 @@ namespace
 }
 
 // --- unported callees of the own character's entry, the local time and the storage list ---
-// 0x84AB50 (CPSMission, index ResetSoundAndSetFlag): reset the sound sequence (0x84AB20), flag +0xE5.
-extern void (__thiscall* CPSMission_ResetSoundAndSetFlag)(SGameProcessView* pMission);              // 0x84AB50
 // 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
 // read the clock's day, hour and minute.
-struct SLocalClock;
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
 extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
@@ -176,20 +174,12 @@ extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
 // Per-zone state values (EventZoneCallback.cpp); the receiver of 0x4F6F40.
 extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
 
-// The day, hour and minute of the local-time clock (0x8B01B0 fills it).
-struct SLocalClock
-{
-    WORD wDay;
-    BYTE byHour;
-    BYTE byMinute;
-};
-
 namespace
 {
     const DWORD LOCAL_TIME_INTERVAL     = 30;       // OnPlayerGidAndLocalTime: the timer interval
     const int   ASSERT_LINE_LOCAL_TIME_GID = 1134;  // the InitTimer asserts of 0x8A6DC0 / 0x8A6E80
     const int   ASSERT_LINE_LOCAL_TIME  = 1147;
-    const BYTE  WEATHER_CLEAR           = 1;        // SGameProcessView::byWeatherType
+    const BYTE  WEATHER_CLEAR           = 1;        // CPSMission::m_byWeatherType
     const BYTE  WEATHER_RAIN            = 2;
     const BYTE  WEATHER_SNOW            = 3;
     const int   SNOW_EVENT_INTENSITY    = 20;
@@ -369,16 +359,16 @@ namespace
     }
 
     // The process the local-time / weather handlers write (the current one: the CPSMission).
-    SGameProcessView* GetCurrentMission()
+    CPSMission* GetCurrentMission()
     {
-        return reinterpret_cast<SGameProcessView*>(g_pMainFrame->m_pProcess);
+        return static_cast<CPSMission*>(g_pMainFrame->m_pProcess);
     }
 
     // Restart the local-time clock with the mission's time (asserts on failure).
-    void StartLocalTimer(const SGameProcessView* pMission, int nAssertLine)
+    void StartLocalTimer(const CPSMission* pMission, int nAssertLine)
     {
-        if ( !STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pMission->dwLocalRealTime, pMission->wLocalDay,
-                                   pMission->byLocalHour, pMission->byLocalMinute, 0)
+        if ( !STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pMission->m_dwLocalRealTime, pMission->m_wLocalDay,
+                                   pMission->m_byLocalHour, pMission->m_byLocalMinute, 0)
              && !BSAssertDialog(nAssertLine, kSourceFile,
                                 "Fun_GetCfgGame()->m_LocalTime.InitTimer(pM->dwRealTime,pM->m_wDay,pM->m_byHour,pM->m_byMin,0)") )
             __debugbreak();
@@ -936,13 +926,13 @@ void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
 // 0x8A6DC0 [0x3020]
 void CNetProcessIn::OnPlayerGidAndLocalTime(CMsgStreamBuffer* pMsg)
 {
-    SGameProcessView* pMission = GetCurrentMission();
+    CPSMission* pMission = GetCurrentMission();
     DWORD dwNewGID = 0;
     *pMsg >> dwNewGID;
-    *pMsg >> pMission->wLocalDay;
-    *pMsg >> pMission->byLocalHour;
-    *pMsg >> pMission->byLocalMinute;
-    pMission->dwLocalRealTime = LOCAL_TIME_INTERVAL;
+    *pMsg >> pMission->m_wLocalDay;
+    *pMsg >> pMission->m_byLocalHour;
+    *pMsg >> pMission->m_byLocalMinute;
+    pMission->m_dwLocalRealTime = LOCAL_TIME_INTERVAL;
     g_pLocalPlayer->ChangeGID(dwNewGID);
     StartLocalTimer(pMission, ASSERT_LINE_LOCAL_TIME_GID);
 }
@@ -950,10 +940,10 @@ void CNetProcessIn::OnPlayerGidAndLocalTime(CMsgStreamBuffer* pMsg)
 // 0x8A6E80 [0x3027]
 void CNetProcessIn::OnLocalTime(CMsgStreamBuffer* pMsg)
 {
-    SGameProcessView* pMission = GetCurrentMission();
-    *pMsg >> pMission->wLocalDay;
-    *pMsg >> pMission->byLocalHour;
-    *pMsg >> pMission->byLocalMinute;
+    CPSMission* pMission = GetCurrentMission();
+    *pMsg >> pMission->m_wLocalDay;
+    *pMsg >> pMission->m_byLocalHour;
+    *pMsg >> pMission->m_byLocalMinute;
     if ( g_pCGInterface->m_by7CD )               // the interface holds the local time
         return;
     SLocalClock clock;
@@ -972,12 +962,12 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
         pMsg->m_nRead = pMsg->m_nWritten;
         return;
     }
-    SGameProcessView* pMission = GetCurrentMission();
-    *pMsg >> pMission->byWeatherType;
-    *pMsg >> pMission->byWeatherIntensity;
-    BYTE byType = pMission->byWeatherType;
+    CPSMission* pMission = GetCurrentMission();
+    *pMsg >> pMission->m_byWeatherType;
+    *pMsg >> pMission->m_byWeatherIntensity;
+    BYTE byType = pMission->m_byWeatherType;
     if ( byType != WEATHER_SNOW && byType != WEATHER_RAIN && byType != WEATHER_CLEAR )
-        pMission->byWeatherType = WEATHER_CLEAR;
+        pMission->m_byWeatherType = WEATHER_CLEAR;
     if ( g_GlobalDataManager.IsEventActive(EVENT_SNOW) )
     {
         g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
@@ -985,8 +975,8 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
     }
     else
     {
-        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
-        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
+        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->m_byWeatherType);
+        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->m_byWeatherIntensity);
     }
 }
 
@@ -1005,9 +995,9 @@ void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
         if ( dwEventId == EVENT_SNOW )
         {
             // The weather of the mission again.
-            SGameProcessView* pMission = GetCurrentMission();
-            g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
-            g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
+            CPSMission* pMission = GetCurrentMission();
+            g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->m_byWeatherType);
+            g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->m_byWeatherIntensity);
             strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_END"), 0, LWString::npos);      // 0xDDBFEC
         }
     }
@@ -1232,7 +1222,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     *pMsg >> dwRefObjId;
     CIGIDObject* pPlayer = CIGIDObject::CreateGidObjectOfClass(&g_CICPlayerRuntimeClass, dwRefObjId);
     pPlayer->ReadSpawnData(pMsg);
-    CPSMission_ResetSoundAndSetFlag(g_pGameProcess);
+    g_pGameProcess->ResetSoundAndMarkLoaded();
     g_World.SetObjectContext(0);
     g_GlobalObj.SetOption1B4(0);
     g_nOuterScreenFlag = 1;
@@ -1588,7 +1578,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         {
             if ( bOwn )
             {
-                g_pGameProcess->nState = 1;                                   // inline setter 0x84AB10
+                g_pGameProcess->SetState(1);                                  // inline setter 0x84AB10
                 CGInterface_ResetInteractionWindows(g_pCGInterface);
             }
             pCharactor->AddTimer(TIMER_DEAD_BODY, DEAD_BODY_MS);
@@ -1618,7 +1608,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             if ( byValue && bOwn )
             {
                 const float afColor[4] = { 255.0f, 255.0f, 255.0f, 128.0f };
-                StartColorFade(g_pGameProcess->pWeatherObjects, afColor, 0.2f, 0.5f);
+                StartColorFade(g_pGameProcess->m_pWeather, afColor, 0.2f, 0.5f);
             }
         }
         if ( bOwn && byValue == 1 )
