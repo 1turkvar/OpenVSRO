@@ -71,6 +71,12 @@ public:
     // or when the container does not open (the manager is released again).
     IFileManager* CreateObject(DWORD dwOption, AUTOFM_STRING strName, DWORD dwType, int nMode,
                                const char* pszKey);
+#ifdef SRO_CLIENT
+    // sro_client (CPackFileManager::ReleaseAll 0x4C7810): the launcher's two helpers, used by the
+    // shared Common\Framework\FileTransMgrFM.cpp. Not in the server build.
+    bool FreeDll();
+    void ReleaseObject(IFileManager* pObject);
+#endif
 #endif
 
 public:

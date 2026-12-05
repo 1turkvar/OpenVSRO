@@ -6,6 +6,9 @@
 // binary has it (the scalar deleting destructor is slot 24, not slot 0). Argument shapes and return widths
 // come from CResourceMgr's bodies; names are ours. The base constructor (0xBBDD70) and destructor
 // (0xBBDD80) only write / restore this vptr.
+
+#include <windows.h>    // UINT
+
 class IResourceMgr
 {
 public:

@@ -118,7 +118,7 @@ public:
     // m_pAnimation is a CCObjCharacter (CCObjCharacter::GetEquipPlus 0xA5BB90).
     int GetEquipmentVariant(int nSlot);
 
-protected:
+public:     // CGScript reads the model of an object
     // The engine model behind m_pAnimation (CCObjAnimation::m_pAnim, an ICompoundObj).
     ICompoundObj* GetCompoundObj() const { return m_pAnimation->m_pAnim; }
 

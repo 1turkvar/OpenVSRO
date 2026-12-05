@@ -124,4 +124,32 @@ IFileManager* CAutoFileManager::CreateObject(DWORD dwOption, AUTOFM_STRING strNa
     return NULL;
 }
 
+#ifdef SRO_CLIENT
+bool CAutoFileManager::FreeDll()
+{
+    if (m_hDll)
+    {
+        if (m_nRef)
+        {
+            MessageBoxA(NULL, "Ref != 0", "FreeDll Fail!", MB_OK);
+            return false;
+        }
+        FreeLibrary(m_hDll);
+        m_hDll = NULL;
+    }
+    return true;
+}
+
+void CAutoFileManager::ReleaseObject(IFileManager* pObject)
+{
+    if (m_hDll)
+    {
+        PFN_GFXDLL_RELEASE_OBJECT pfnRelease =
+            (PFN_GFXDLL_RELEASE_OBJECT)GetProcAddress(m_hDll, "GFXDllReleaseObject");
+        pfnRelease(pObject);
+        --m_nRef;
+    }
+}
+#endif
+
 #endif

@@ -135,6 +135,7 @@ private:
     void ShowShortcutActivation(int nPageSlot);
     // 0x60B850: use quick-bar slot nIndex by its kind (equipment skill, item, skill, action, COS
     // command).
+public:   // CAutoPotion uses a slot
     void UseShortcutSlot(int nIndex);
 public:   // CGInterface saves the default quick slots
     // 0x60BEA0: send quick-bar slot byIndex to the server (request 0x7158).
