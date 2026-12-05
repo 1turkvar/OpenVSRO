@@ -228,6 +228,9 @@ public:
     void OnPetStateUpdate(CMsgStreamBuffer* pMsg);
     // 0x8A7EE0 [0x30DC]: flag 1 shows the bless effect on the selected character.
     void OnSelectedObjectEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A80A0 [0x30BF]: a character state: 0 life (revival / death), 1 motion mode, 4 visibility, 7 PK,
+    // 8 combat, 11 scroll (teleport) mode.
+    void OnCharacterStateRefresh(CMsgStreamBuffer* pMsg);
     // 0x8A85B0 (cdecl): the camera preset of config\cameradata.txt for place (operator new; the caller
     // frees it); NULL when the file is missing or no line matches.
     static SCameraData* LoadCameraData(NavPlace place);

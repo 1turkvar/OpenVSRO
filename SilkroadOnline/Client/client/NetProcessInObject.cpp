@@ -19,6 +19,8 @@
 #include "CItemEffect.h"
 #include "SAbnormalState.h"
 #include "SGWndRuntimeClass.h"
+#include "CNIFUnderMenuBar.h"
+#include "CIFWnd.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -71,6 +73,19 @@ extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, D
                                                       LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
 // 0x8CBAE0 (CGlobalDataManager, index NotifyKind6).
 extern void (__thiscall* CGlobalDataManager_NotifyKind6)(CGlobalDataManager* pData, int nArg);      // 0x8CBAE0
+// The interface's state windows touched by OnCharacterStateRefresh.
+extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
+extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
+class CIFAction;                        // unported
+extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                  // 0x6A1DB0
+extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
+// 0xA42D20 (index StartColorFade): a screen colour fade of the weather objects.
+extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
+                                         float fHold);                                         // 0xA42D20
+// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
+extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
+// The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
+extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -213,6 +228,29 @@ namespace
     const DWORD ABNORMAL_STATES_WITH_LEVEL = 0x17FEFC0;   // states whose WORD is their level
     const DWORD DURABILITY_DANGER       = 6;        // OnItemDurability: the warning sound
     const BYTE  INVENTORY_SLOT_END      = 0x70;     // OnItemDurability: slots 13 .. 111 are the inventory
+    const BYTE  STATE_REFRESH_LIFE      = 0;        // OnCharacterStateRefresh kinds
+    const BYTE  STATE_REFRESH_MOTION    = 1;
+    const BYTE  STATE_REFRESH_VISIBILITY = 4;
+    const BYTE  STATE_REFRESH_PK        = 7;
+    const BYTE  STATE_REFRESH_COMBAT    = 8;
+    const BYTE  STATE_REFRESH_SCROLL    = 11;
+    const BYTE  LIFE_STATE_ALIVE        = 1;        // SICharInfo::lifeState
+    const BYTE  LIFE_STATE_DEAD         = 2;
+    const BYTE  STATE_ALIVE_IDLE        = 3;        // CICharactor::TryEnterState after a revival
+    const DWORD TIMER_DEAD_BODY         = 14;       // CObjChild timer of a dead character
+    const DWORD DEAD_BODY_MS            = 5000;
+    const DWORD NIF_UNDER_MENU_BAR      = 175;      // CNInterfaceResource::GetInterface
+    const int   CONTROL_DELAY_GAUGE_BOARD = 40;     // CGInterface panel: CIFDelayGaugeBoard (0x7994D0)
+    const int   ASSERT_LINE_STATE_LIFE  = 2704;     // the GetGidObjectChecked lines of 0x30BF
+    const int   ASSERT_LINE_STATE_MOTION = 2773;
+    const int   ASSERT_LINE_STATE_VISIBILITY = 2789;
+    const int   ASSERT_LINE_STATE_PK    = 2827;
+    const int   ASSERT_LINE_STATE_SCROLL = 2856;
+    const int   ASSERT_LINE_STATE_COMBAT = 2880;
+
+    // CIFDelayGaugeBoard (unported): the number of running gauges (+0x370).
+    struct SDelayGaugeBoardView { BYTE abyIFWnd[0x370]; DWORD dwActiveGauges; };
+
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
 
@@ -1383,5 +1421,117 @@ void CNetProcessIn::OnItemDurability(CMsgStreamBuffer* pMsg)
         }
         item.SetDurability(dwDurability);
         pInventory->RefreshSlot(nSlot, &item);
+    }
+}
+
+// 0x8A80A0 [0x30BF]
+void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byKind = 0;
+    BYTE  byValue = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byKind;
+    *pMsg >> byValue;
+    const bool bOwn = (dwGID == g_dwLocalPlayerGID);
+    switch ( byKind )
+    {
+    case STATE_REFRESH_LIFE:
+    {
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_LIFE));
+        pCharactor->lifeState = byValue;
+        if ( byValue == LIFE_STATE_ALIVE )
+        {
+            pCharactor->m_byUnknown2A8 = 0;
+            pCharactor->KillTimer(TIMER_DEAD_BODY);
+            pCharactor->TryEnterState(0, 0);
+            pCharactor->TryEnterState(STATE_ALIVE_IDLE, 0);
+            if ( bOwn )
+            {
+                if ( g_pCIFTimeDrivenWnd )
+                    static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
+                CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 0);
+                CGInterface_CloseInteractionWindows(g_pCGInterface);
+            }
+        }
+        else if ( byValue == LIFE_STATE_DEAD )
+        {
+            if ( bOwn )
+            {
+                g_pGameProcess->nState = 1;                                   // inline setter 0x84AB10
+                CGInterface_ResetInteractionWindows(g_pCGInterface);
+            }
+            pCharactor->AddTimer(TIMER_DEAD_BODY, DEAD_BODY_MS);
+        }
+        break;
+    }
+    case STATE_REFRESH_MOTION:
+    {
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_MOTION));
+        pCharactor->GetDisplayCharacter()->SetMotionMode(byValue);
+        CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), byValue);
+        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+            ->UpdateActionShortcutIcons(byValue);
+        break;
+    }
+    case STATE_REFRESH_VISIBILITY:
+    {
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_VISIBILITY));
+        if ( pCharactor )
+        {
+            BYTE byStealthKind = 0;
+            if ( byValue == 1 )
+                *pMsg >> byStealthKind;
+            pCharactor->SetVisibilityMode(byValue, 0, byStealthKind);
+            if ( byValue && bOwn )
+            {
+                const float afColor[4] = { 255.0f, 255.0f, 255.0f, 128.0f };
+                StartColorFade(g_pGameProcess->pWeatherObjects, afColor, 0.2f, 0.5f);
+            }
+        }
+        if ( bOwn && byValue == 1 )
+            g_pCGInterface->SetAutoFlagNotifyWnd11(0, 1);
+        break;
+    }
+    case STATE_REFRESH_PK:
+    {
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_PK));
+        pCharactor->SetPkState(byValue);
+        // 0x4E9530: the name the local player last attacked is this character's.
+        if ( *g_charDependentData.GetLocalName() == pCharactor->m_strName && !byValue )
+            g_charDependentData.SetLocalName(L"");
+        break;
+    }
+    case STATE_REFRESH_COMBAT:
+    {
+        CICUser* pUser = static_cast<CICUser*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_COMBAT));
+        pUser->SetInCombat(byValue);
+        break;
+    }
+    case STATE_REFRESH_SCROLL:
+    {
+        CICUser* pUser = static_cast<CICUser*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_SCROLL));
+        pUser->SetScrollMode(byValue);
+        if ( !bOwn )
+            break;
+        BSDebugOutput("OnRefreshCharacterState : Teleport (%d)", byValue);
+        if ( byValue )
+            break;
+        // The teleport (scroll) was cancelled: its delay gauges go away.
+        CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
+        if ( reinterpret_cast<SDelayGaugeBoardView*>(pBoard)->dwActiveGauges )
+            g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TRANSITION_CANCEL_RESULT")->c_str());
+        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 0);
+        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 2);
+        break;
+    }
+    default:
+        break;
     }
 }

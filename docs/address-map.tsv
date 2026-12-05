@@ -28202,3 +28202,4 @@ sro_client	0x8a9260	OnPacketEquipItemSetEffect	CNetProcessIn::OnItemEquipped
 sro_client	0x8a9560	OnPacketUnequipItem	CNetProcessIn::OnItemUnequipped
 sro_client	0x8add60	OnPacketStatBonusFlags	CNetProcessIn::OnOwnAbnormalStates
 sro_client	0x8adf50	OnPacketItemDurabilityUpdate	CNetProcessIn::OnItemDurability
+sro_client	0x8a80a0	OnPacketCharacterStateRefresh	CNetProcessIn::OnCharacterStateRefresh

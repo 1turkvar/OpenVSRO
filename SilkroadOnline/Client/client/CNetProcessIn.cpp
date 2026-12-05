@@ -51,7 +51,7 @@ namespace
         { 0x3015, &CNetProcessIn::OnObjectSpawn },
         { 0x3016, &CNetProcessIn::OnObjectDespawn },
         { 0x3076, &CNetProcessIn::OnIgnore },  // nullsub_8
-        { 0x30BF, NULL },  // 0x8A80A0
+        { 0x30BF, &CNetProcessIn::OnCharacterStateRefresh },
         { 0xB0CB, &CNetProcessIn::OnRideStateResult },
         { 0xB03C, &CNetProcessIn::OnTargetRequestError },
         { 0x3092, &CNetProcessIn::OnSlotCount },
