@@ -15,3 +15,5 @@ JMX_Library/BSNet/security/SecurityConstants.inl
 JMX_CommonServers/GatewayServer/CertifyConstants.inl
 # generated from the original binary by tools/gen_silk_constants.py (silk data hash key)
 SilkroadOnline/Server/ServerCommon/CgiSilkConstants.inl
+# generated from the original binary by tools/gen_launcher_constants.py (pack file key)
+SilkroadOnline/Client/Launcher/LauncherConstants.inl
