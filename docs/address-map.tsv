@@ -35672,3 +35672,9 @@ sro_client	0xcc9320	sub_CC9320	jpeg_set_quality (libjpeg, library)
 sro_client	0xcc99e0	sub_CC99E0	jpeg_set_defaults (libjpeg, library)
 sro_client	0xcc9bc0	sub_CC9BC0	jpeg_stdio_dest (libjpeg, library)
 sro_client	0xcc9d90	sub_CC9D90	jpeg_std_error (libjpeg, library)
+sro_client	0x4045f0	sub_4045F0	CRTNavMeshTerrain::HitsCellInstance
+sro_client	0x405370	sub_405370	CRTNavMeshTerrain::FindNearestObjectHit
+sro_client	0x447810	sub_447810	CRTNavCellQuad::RemoveNonInternalEdges
+sro_client	0x44a690	sub_44A690	CRTNavMeshObj::ContainsPoint
+sro_client	0x44c540	sub_44C540	NavBuild_IsEdgeClear
+sro_client	0x45ec80	sub_45EC80	CRTNavMesh::IsSameEdge
