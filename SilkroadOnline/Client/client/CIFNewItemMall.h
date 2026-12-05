@@ -10,6 +10,7 @@ class CIFEdit;
 class CIFRenderStatic;
 class CSOItem;
 class CMallItemData;
+class CIFNewItemSlotPopupWnd;
 
 // CIFNewItemMall (RTTI .?AVCIFNewItemMall@@, IFNewItemMall.cpp): the new item mall window
 // (resinfo\ifnewitemmall.txt sections "Create" and "MyInfo", interface window 167): the shop panel
@@ -165,7 +166,7 @@ public:
     BYTE                m_byPad7CB;             // +0x7CB
     CIFWnd*             m_pShopSlot;            // +0x7CC control 105, a CIFNewItemMallShopSlot
     CIFWnd*             m_pActiveDialog;        // +0x7D0 the shown buy / item information dialog
-    CIFWnd*             m_pSlotPopup;           // +0x7D4 control 100, a CIFNewItemSlotPopupWnd
+    CIFNewItemSlotPopupWnd* m_pSlotPopup;       // +0x7D4 control 100
     CIFWnd*             m_pPurchaseAllDialog;   // +0x7D8 control 122, a CIFNewItemMallMessageBox
     DWORD               m_dwPendingPurchase;    // +0x7DC items whose buy answer is pending (the lock)
     __int64             m_llRemainingPoints;    // +0x7E0 silk points left for the next items

@@ -1,5 +1,6 @@
 #include "CIFNewItemMall.h"
 #include "CIFEdit.h"
+#include "CIFNewItemSlotPopupWnd.h"
 #include "CIFButton.h"                          // SetEnabled of the history buttons
 #include "CIFStatic.h"                          // the caption's font style
 #include "CIFRenderStatic.h"
@@ -61,8 +62,6 @@ extern void (__thiscall* CIFNewItemMallShopSlot_SelectSubcategory)(CIFWnd* pShop
 // CIFNewItemMallMessageBox: the lump-buy summary of the selected items.
 extern void (__thiscall* CIFNewItemMallMessageBox_ShowPurchaseAllSummary)(CIFWnd* pBox,
                                                                           CIFNewItemMall::PurchaseList* pList); // 0x7DB490
-// CIFNewItemSlotPopupWnd: the item tile the popup belongs to (NULL: none).
-extern void (__thiscall* CIFNewItemSlotPopupWnd_SetSourceSlot)(CIFWnd* pPopup, CIFWnd* pSlot);            // 0x7E68A0
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
 // The quoted date "yyyy-mm-dd hh:mm" of a notice line as a time; 1 when it was read.
@@ -283,7 +282,7 @@ char CIFNewItemMall::OnCreate(int nParam)
     m_pShopSlot = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFNewItemMallShopSlotRuntimeClass,
                                                         &kShopSlotRect, CONTROL_SHOP_SLOT, 0));
     m_pPreviewArea = m_resource.FindValueByKey(CONTROL_PREVIEW_AREA, true);
-    m_pSlotPopup = m_resource.FindValueByKey(CONTROL_SLOT_POPUP, true);
+    m_pSlotPopup = static_cast<CIFNewItemSlotPopupWnd*>(m_resource.FindValueByKey(CONTROL_SLOT_POPUP, true));
     m_pSlotPopup->RequestTailReorder();
     m_pSlotPopup->SetVisible(0);
     m_pEventButton = m_resource.FindValueByKey(CONTROL_EVENT_BUTTON, true);
@@ -640,7 +639,7 @@ void CIFNewItemMall::SearchItems()
     LWString strKeyword(m_pSearchEdit->GetText());
     if ( m_pSlotPopup->IsVisible() )
     {
-        CIFNewItemSlotPopupWnd_SetSourceSlot(m_pSlotPopup, NULL);
+        m_pSlotPopup->SetSourceSlot(NULL);
         m_pSlotPopup->SetVisible(0);
     }
     CIFNewItemMallShopSlot_SearchItems(m_pShopSlot, strKeyword);
@@ -816,7 +815,7 @@ char CIFNewItemMall::RefreshPreview()
         m_pActiveDialog->CloseWindow();
     if ( m_pSlotPopup->IsVisible() )
     {
-        CIFNewItemSlotPopupWnd_SetSourceSlot(m_pSlotPopup, NULL);
+        m_pSlotPopup->SetSourceSlot(NULL);
         m_pSlotPopup->SetVisible(0);
     }
     ResetCharacterPreview();
