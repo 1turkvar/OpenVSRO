@@ -135,11 +135,23 @@ public:
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
     // arrived (0x0110A7D0).
     void OnSkillAction(CMsgStreamBuffer* pMsg);
+    // 0x8A4990 [0x30D1]: the second skill action message (HandleSkillActionPacket2 0xA56720).
+    void OnSkillActionUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8A4A30 [0x330F]: a monster capture: the trap skill object's effect (deleted at once), else the
+    // capture effect on the caster.
+    void OnMonsterCapture(CMsgStreamBuffer* pMsg);
+    // 0x8A4B00 [0xB0BC]: a skill event: 1 health changes (and a knock-down), 2 a skill effect on a target,
+    // 3 the effect of a skill object, 4 the warlock blood explosion.
+    void OnSkillEvent(CMsgStreamBuffer* pMsg);
+    // 0x8A4DE0 [0xB072]: buffs that ended: their icons, running-skill entries and delay gauges removed.
+    void OnBuffsEnded(CMsgStreamBuffer* pMsg);
     // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
     void OnObjectTurn(CMsgStreamBuffer* pMsg);
     // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
     // monster / COS); an own COS waits 3 s before it moves again.
     void OnObjectStop(CMsgStreamBuffer* pMsg);
+    // 0x8A50E0 [0x3028]: the position of a running skill (and of the character, unless it rides).
+    void OnSkillObjectPosition(CMsgStreamBuffer* pMsg);
     // 0x8A51E0 [0xB04F]: a result; an error is shown as system message 14.
     void OnResultError14(CMsgStreamBuffer* pMsg);
     // 0x8A5230 [0xB402]: the hostile / name flags of a user.
@@ -150,6 +162,8 @@ public:
     void OnObjectHwanSpeed(CMsgStreamBuffer* pMsg);
     // 0x8A6580 [0x34A5]: rewind the chunk stream for the own character's data.
     void OnCharacterDataBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A6650 [0x30C8]: a COS of the local player (the COS manager window; the COS window shows it).
+    void OnCosAdded(CMsgStreamBuffer* pMsg);
     // 0x8A6CA0 [0x3015]: one object appears (SpawnObject, single).
     void OnObjectSpawn(CMsgStreamBuffer* pMsg);
     // 0x8A6CC0 [0x3016] (cdecl in the original; also the despawn record of a group): the object of the

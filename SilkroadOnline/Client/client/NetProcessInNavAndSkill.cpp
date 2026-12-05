@@ -11,6 +11,13 @@
 #include "CCOSDataMgr.h"
 #include "SMovementCtl.h"               // g_pLocalMovementOwner
 #include "CGInterface.h"                // g_pCGInterface: the system messages
+#include "CISkillObj.h"
+#include "CIEntity.h"
+#include "SDecoSkillView.h"               // CIDecoSkill (unported) fields
+#include "GlobalEffectManager.h"        // g_GlobalEffectManager
+#include "SSkillEffectDef.h"
+#include "CGlobalDataManager.h"         // g_GlobalDataManager: the skills
+#include "Data/CSkillData.h"
 
 // --- unported callees ---
 // 0xA56680 (free, index HandleSkillActionPacket): a skill action state change (type, action id).
@@ -18,6 +25,33 @@ extern void (__stdcall* HandleSkillActionPacket)(CMsgStreamBuffer* pMsg);       
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
 extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
+// 0xA56720 (free, index HandleSkillActionPacket2): the second skill action message (0x30D1).
+extern void (__stdcall* HandleSkillActionPacket2)(CMsgStreamBuffer* pMsg);                      // 0xA56720
+// 0xA56620 (free, index FinishSkillActionById): end the skill action dwToken; *pdwSkillId gets its skill.
+// Bit 1 of the result: the action was a buff shown in the interface.
+extern DWORD (__cdecl* FinishSkillActionById)(DWORD dwToken, DWORD* pdwSkillId);                  // 0xA56620
+// 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
+// for its running skill actions.
+extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
+// The skill decoration factory (data-section function pointer) and the CIDecoSkill members used here.
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+extern void (__thiscall* CIDecoSkill_ReadSkillResults)(CIEntity* pDeco, CMsgStreamBuffer* pMsg, DWORD dwSkillId,
+                                                       int nArg);                                // 0xA548E0
+extern void (__thiscall* CIDecoSkill_PlaySkillPhase)(CIEntity* pDeco, DWORD dwSkillId, int nPhase);  // 0xA530D0
+extern void (__thiscall* CIDecoSkill_SetOptionalPosition)(CIEntity* pDeco, const D3DXVECTOR3* pPos); // 0xA4D730
+// 0xA950A0: the id of the skill code name pszName (*pFound: found).
+extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
+// CSkillRunTimeManager (CGInterface +0x780, unported): the running skills of the interface.
+extern void (__thiscall* CSkillRunTimeManager_RefreshSkillCount)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BFB90
+extern void (__thiscall* CSkillRunTimeManager_RemoveSkillById)(CSkillRunTimeManager* pManager, DWORD dwToken);     // 0x9BFED0
+extern void (__thiscall* CSkillRunTimeManager_SetSkillPosition)(CSkillRunTimeManager* pManager, DWORD dwGID,
+                                                                WORD wRegionId, D3DXVECTOR3 vPos, float fAngle); // 0x9BFF40
+// 0x804B30 (CIFMagicStateBoard, index RemoveSkillState): drop the buff icon of dwSkillId / dwToken.
+extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
+// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
+extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -31,6 +65,28 @@ namespace
     const double kDegreesToRadians = 0.01745329238474369;
     const DWORD  kCosMoveDelayMs   = 3000;                  // SCOSInfo::dwField163D0 after a move
     const BYTE   LIFE_STATE_DEAD   = 2;                     // SICharInfo::lifeState
+    const BYTE  SKILL_EVENT_HEALTH      = 1;     // OnSkillEvent kinds
+    const BYTE  SKILL_EVENT_EFFECT      = 2;
+    const BYTE  SKILL_EVENT_SKILL_OBJECT = 3;
+    const BYTE  SKILL_EVENT_BLOOD_EXPLOSION = 4;
+    const BYTE  SKILL_EVENT_FLAG_KNOCKED = 0x80;   // the character falls (state 1) and stops
+    const BYTE  STATE_KNOCKED           = 1;     // CICharactor::TryEnterState
+    const int   SKILL_PHASE_TARGET      = 2;     // CIDecoSkill::PlaySkillPhase
+    const int   SKILL_PHASE_END         = 9;
+    const int   EFFECT_PHASE_TARGET     = 2;     // SSkillEffectDef::apPhaseTables
+    const int   ASSERT_LINE_SKILL_HEALTH = 450;  // the GetGidObjectChecked lines of OnSkillEvent
+    const int   ASSERT_LINE_BLOOD_EXPLOSION = 552;
+    const DWORD BUFF_RESULT_SHOWN       = 2;     // FinishSkillActionById: the buff had an icon
+    const int   CONTROL_MAGIC_STATE_BOARD = 22;  // CGInterface panels (0x799860 / 0x7994D0)
+    const int   CONTROL_DELAY_GAUGE_BOARD = 40;
+    const BYTE  DELAY_KIND_BUFF         = 4;     // CIFDelayGaugeBoard::RemoveDelay
+
+    // Delete a decoration that was not attached (its deleting destructor, vtable slot 2).
+    void DeleteDeco(CIEntity* pDeco)
+    {
+        if ( pDeco )
+            delete pDeco;
+    }
 
     // The message heading (0 .. 65535 for a full turn) in radians, as the objects keep it.
     float HeadingFromMessage(WORD wAngle)
@@ -146,4 +202,187 @@ void CNetProcessIn::OnObjectHwanSpeed(CMsgStreamBuffer* pMsg)
     CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 983));
     const float fRatio = 100.0f / fHwanSpeed;
     pCharactor->GetDisplayCharacter()->m_fHwanSpeedRatio = fRatio;
+}
+
+// 0x8A4990 [0x30D1]
+void CNetProcessIn::OnSkillActionUpdate(CMsgStreamBuffer* pMsg)
+{
+    HandleSkillActionPacket2(pMsg);
+}
+
+// 0x8A4A30 [0x330F]
+void CNetProcessIn::OnMonsterCapture(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwSkillObjectGID = 0;
+    DWORD dwCasterGID = 0;
+    *pMsg >> dwSkillObjectGID;
+    *pMsg >> dwCasterGID;
+    CICharactor* pCaster = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwCasterGID));
+    if ( pCaster )
+        pCaster->m_movement.ClearPendingAction();
+    CISkillObj* pSkillObject = static_cast<CISkillObj*>(CIGIDObject::GetGidObject(dwSkillObjectGID));
+    if ( pSkillObject )
+    {
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        StartSkillActionById(pDeco, 0, pCaster, pSkillObject->m_dwSkillId, 0, 1, 0);
+        // BUG(CL-1928): the effect of the trap skill is deleted right after it starts (never attached).
+        DeleteDeco(pDeco);
+    }
+    else if ( pCaster )
+    {
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        StartSkillActionById(pDeco, 0, pCaster, ResolveNameToId(L"SYSTEM_MONSTER_CAPTURE", NULL), 0, 1, 0);
+        pCaster->AddAttachedEntity(pDeco);
+    }
+}
+
+// 0x8A4B00 [0xB0BC]
+void CNetProcessIn::OnSkillEvent(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    switch ( byKind )
+    {
+    case SKILL_EVENT_HEALTH:
+    {
+        DWORD dwUnused = 0;
+        BYTE  byFlags = 0;
+        DWORD dwGID = 0;
+        BYTE  byCount = 0;
+        *pMsg >> dwUnused;
+        *pMsg >> byFlags;
+        *pMsg >> dwGID;
+        *pMsg >> byCount;
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_SKILL_HEALTH));
+        for ( int nLeft = byCount; nLeft > 0; --nLeft )
+        {
+            DWORD dwDelta = 0;
+            pMsg->ReadBytes(&dwDelta, 3);         // a 24-bit value
+            if ( pCharactor )
+                AttachHandleToActorActions(pCharactor, pCharactor->m_dwUnknown450, dwDelta);
+        }
+        if ( (byFlags & SKILL_EVENT_FLAG_KNOCKED) && pCharactor )
+        {
+            pCharactor->TryEnterState(STATE_KNOCKED, 0);
+            pCharactor->m_movement.ClearMovementState();
+        }
+        break;
+    }
+    case SKILL_EVENT_EFFECT:
+    {
+        DWORD dwTargetGID = 0;
+        DWORD dwSkillId = 0;
+        *pMsg >> dwTargetGID;
+        *pMsg >> dwSkillId;
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        SSkillEffectDef* pEffect = g_GlobalEffectManager.FindSkillEffectDef(dwSkillId);
+        if ( pEffect && pEffect->apPhaseTables[EFFECT_PHASE_TARGET] && pEffect->byKeyEntryCount )
+        {
+            CICharactor* pTarget = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwTargetGID));
+            SDecoSkillView::From(pDeco)->pCaster = pTarget;
+            CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
+            CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_TARGET);
+            pTarget->AddAttachedEntity(pDeco);
+        }
+        else
+        {
+            SDecoSkillView::From(pDeco)->pCaster = g_pLocalPlayer;
+            CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
+            CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_END);
+            delete pDeco;
+        }
+        break;
+    }
+    case SKILL_EVENT_SKILL_OBJECT:
+    {
+        DWORD dwGID = 0;
+        *pMsg >> dwGID;
+        CISkillObj* pSkillObject = static_cast<CISkillObj*>(CIGIDObject::GetGidObject(dwGID));
+        if ( !pSkillObject )
+        {
+            pMsg->m_nRead = pMsg->m_nWritten;      // skip the rest of the message
+            break;
+        }
+        DWORD dwSkillId = pSkillObject->m_dwSkillId;
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
+        CIDecoSkill_SetOptionalPosition(pDeco, &pSkillObject->m_vWorldPos);
+        CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_END);
+        DeleteDeco(pDeco);
+        break;
+    }
+    case SKILL_EVENT_BLOOD_EXPLOSION:
+    {
+        BYTE  byFlags = 0;
+        DWORD dwGID = 0;
+        WORD  wDelta = 0;
+        *pMsg >> byFlags;
+        *pMsg >> dwGID;
+        *pMsg >> wDelta;
+        CICharactor* pCharactor = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_BLOOD_EXPLOSION));
+        AttachHandleToActorActions(pCharactor, pCharactor->m_dwUnknown450, wDelta);
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        DWORD dwEffectId = ResolveNameToId(L"SKILL_EU_WARLOCK_BLOODA_EXPLOSION_A", NULL);
+        SDecoSkillView::From(pDeco)->pCaster = pCharactor;
+        CIDecoSkill_PlaySkillPhase(pDeco, dwEffectId, SKILL_PHASE_END);
+        pCharactor->AddAttachedEntity(pDeco);
+        if ( byFlags & SKILL_EVENT_FLAG_KNOCKED )
+        {
+            pCharactor->TryEnterState(STATE_KNOCKED, 0);
+            pCharactor->m_movement.ClearMovementState();
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+// 0x8A4DE0 [0xB072]
+void CNetProcessIn::OnBuffsEnded(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    while ( byCount )
+    {
+        --byCount;
+        DWORD dwToken = 0;
+        *pMsg >> dwToken;
+        DWORD dwSkillId = 0;
+        if ( !(FinishSkillActionById(dwToken, &dwSkillId) & BUFF_RESULT_SHOWN) )
+            continue;
+        CIFMagicStateBoard_RemoveSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+                                            dwSkillId, dwToken);
+        CSkillRunTimeManager_RefreshSkillCount(g_pCGInterface->m_pSkillRunTime, dwSkillId);   // getter 0x778BD0
+        CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+        if ( pSkill->m_params.pHntp )
+            CSkillRunTimeManager_RemoveSkillById(g_pCGInterface->m_pSkillRunTime, dwToken);
+        if ( pSkill->m_params.pRpkt )
+        {
+            if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
+                CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_BUFF);
+        }
+    }
+}
+
+// 0x8A50E0 [0x3028]
+void CNetProcessIn::OnSkillObjectPosition(CMsgStreamBuffer* pMsg)
+{
+    WORD wRegionId = 0;
+    SMsgPosition position;
+    DWORD dwGID = 0;
+    *pMsg >> wRegionId;
+    pMsg->ReadBytes(&position, sizeof(position));
+    *pMsg >> dwGID;
+    D3DXVECTOR3 vPos = position.vPos;
+    float fAngle = HeadingFromMessage(position.wAngle);
+    if ( CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID)) )
+    {
+        if ( pCharactor->m_bMovementFrozen )
+            return;
+        SMovementCtl_ReconcilePosition(&pCharactor->GetDisplayCharacter()->m_movement, &wRegionId, &vPos, 0);
+    }
+    CSkillRunTimeManager_SetSkillPosition(g_pCGInterface->m_pSkillRunTime, dwGID, wRegionId, vPos, fAngle);
 }

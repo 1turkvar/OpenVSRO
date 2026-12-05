@@ -62,7 +62,7 @@ namespace
         { 0x30C1, &CNetProcessIn::OnNpcRecordsBegin },
         { 0x30C2, &CNetProcessIn::OnAppendChunk },
         { 0x30C3, &CNetProcessIn::OnNpcRecordsEnd },
-        { 0x30C8, NULL },  // 0x8A6650
+        { 0x30C8, &CNetProcessIn::OnCosAdded },
         { 0xB0C6, &CNetProcessIn::OnResultError12 },
         { 0x30C9, NULL },  // 0x8AA340
         { 0x30E7, NULL },  // 0x883B10
@@ -90,19 +90,19 @@ namespace
         { 0xB021, NULL },  // 0x8A5750
         { 0xB024, &CNetProcessIn::OnObjectTurn },
         { 0xB023, &CNetProcessIn::OnObjectStop },
-        { 0x3028, NULL },  // 0x8A50E0
+        { 0x3028, &CNetProcessIn::OnSkillObjectPosition },
         { 0xB04F, &CNetProcessIn::OnResultError14 },
         { 0x30D0, &CNetProcessIn::OnObjectSpeed },
         { 0x3200, &CNetProcessIn::OnObjectHwanSpeed },
         { 0xB070, NULL },  // 0x8A5FD0
         { 0xB071, &CNetProcessIn::OnSkillAction },
         { 0xB0BD, NULL },  // 0x8A59E0
-        { 0x330F, NULL },  // 0x8A4A30
+        { 0x330F, &CNetProcessIn::OnMonsterCapture },
         { 0xB0BE, NULL },  // 0x8A5DA0
-        { 0xB0BC, NULL },  // 0x8A4B00
-        { 0xB072, NULL },  // 0x8A4DE0
+        { 0xB0BC, &CNetProcessIn::OnSkillEvent },
+        { 0xB072, &CNetProcessIn::OnBuffsEnded },
         { 0x30A6, &CNetProcessIn::OnIgnore },  // nullsub_7
-        { 0x30D1, NULL },  // 0x8A4990
+        { 0x30D1, &CNetProcessIn::OnSkillActionUpdate },
         { 0x3206, NULL },  // 0x8A5360
         { 0xB0A1, NULL },  // 0x880BE0
         { 0xB0A2, NULL },  // 0x880CC0

@@ -28186,3 +28186,9 @@ sro_client	0x8a85b0	LoadCameraData	CNetProcessIn::LoadCameraData
 sro_client	0x8a8c20	HandleStorageItemList	CNetProcessIn::HandleStorageItemList
 sro_client	0x8aaaf0	sub_8AAAF0	CNetProcessIn::ReadBlockedNames
 sro_client	0x8ab0e0	sub_8AB0E0	CNetProcessIn::OnMyCharacterEntered
+sro_client	0x8a4990	sub_8A4990	CNetProcessIn::OnSkillActionUpdate
+sro_client	0x8a4a30	OnPacketMonsterCapture	CNetProcessIn::OnMonsterCapture
+sro_client	0x8a4b00	OnPacketSkillCastEvent	CNetProcessIn::OnSkillEvent
+sro_client	0x8a4de0	OnPacketRemoveEntities	CNetProcessIn::OnBuffsEnded
+sro_client	0x8a50e0	OnPacketEntityTeleport	CNetProcessIn::OnSkillObjectPosition
+sro_client	0x8a6650	OnPacketSelectEntityRefresh	CNetProcessIn::OnCosAdded

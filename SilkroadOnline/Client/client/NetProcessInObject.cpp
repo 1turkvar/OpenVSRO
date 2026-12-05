@@ -12,6 +12,7 @@
 #include "CICPlayer.h"                  // g_pLocalPlayer
 #include "CICCos.h"                     // g_CICCosRuntimeClass
 #include "CCOSDataMgr.h"
+#include "CIFCOS.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -49,6 +50,8 @@ extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
+extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
 class CIFMainPopup;                     // unported
@@ -163,6 +166,8 @@ namespace
     const BYTE  OPTION_DEFAULT_EF1B76   = 0x8A;
     const BYTE  QUICK_SLOT_LIST_VALID   = 7;        // ReadPendingQuickSlots: other markers discard the list
     const BYTE  CAMERA_DEFAULT_REGION_X = 0xFF;     // cameradata.txt: the default preset
+    const UINT  CONTROL_COS             = 120;      // CGInterface panel: CIFCOS (0x799350)
+    const BYTE  COS_TAB_SUMMONED        = 3;        // CIFCOS::SetCosId
     const int   COMMUNITY_CONTROL_BLOCK = 0x3B;     // the block window in the community tab window
     const int   STORAGE_SLOTS_PER_PAGE  = 30;
     const DWORD INTERFACE_STATE_STORAGE_OPEN = 2;   // CGInterface::m_dw644 after the storage list
@@ -1071,4 +1076,12 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     sub_4F6F40(&g_mapEventZoneState, MSG_CHARACTER_DATA, 0);
     g_guildWarMap.clear();
     BSDebugOutput("OnMyCharacterEntered - End");
+}
+
+// 0x8A6650 [0x30C8]
+void CNetProcessIn::OnCosAdded(CMsgStreamBuffer* pMsg)
+{
+    CIFCOSManager_AddCOS(g_pCGInterface->GetCosManagerWnd(), pMsg);
+    if ( CIFCOS* pCos = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
+        pCos->SetCosId(g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId, COS_TAB_SUMMONED);   // 0x99DE40
 }
