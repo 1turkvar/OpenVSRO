@@ -33707,3 +33707,17 @@ sro_client	0x5002d0	sub_5002D0	SAsyncRequestQueue::RemoveAll
 sro_client	0x4ffaa0	sub_4FFAA0	ShutdownAsyncObjects
 sro_client	0x501120	sub_501120	RequestRemoteTexture
 sro_client	0x500590	sub_500590	ReleaseRequestObject
+sro_client	0x7d2560	sub_7D2560	CIFItemMallInventory::CIFItemMallInventory
+sro_client	0x7d2690	sub_7D2690	CIFItemMallInventory::~CIFItemMallInventory
+sro_client	0x7d2620	sub_7D2620	CIFItemMallInventory::CreateObject
+sro_client	0x7d22a0	sub_7D22A0	CIFItemMallInventory::DestroyObject
+sro_client	0x7d25f0	sub_7D25F0	CIFItemMallInventory::GetClassMetadataAddress
+sro_client	0x7d2610	sub_7D2610	CIFItemMallInventory::GetClassMetadataValue
+sro_client	0x7d22c0	sub_7D22C0	CIFItemMallInventory::GetSharedDispatchMetadata
+sro_client	0x7d22d0	sub_7D22D0	CIFItemMallInventory::ReturnMinusOneForArgument
+sro_client	0x7d27d0	sub_7D27D0	CIFItemMallInventory::OnCreate
+sro_client	0x7d2340	sub_7D2340	CIFItemMallInventory::ShowInventoryPage
+sro_client	0x7d23d0	sub_7D23D0	CIFItemMallInventory::SetInventorySlot
+sro_client	0x7d2540	sub_7D2540	CIFItemMallInventory::RefreshSelectedPage
+sro_client	0x7d2b60	sub_7D2B60	CIFItemMallInventory::RefreshInventoryCapacity
+sro_client	0x7d27b0	sub_7D27B0	CIFItemMallInventory::`scalar deleting destructor'
