@@ -34724,3 +34724,42 @@ sro_client	0xc6b3b0	sub_C6B3B0	SDunBlockObject::SDunBlockObject (copy; compiler)
 sro_client	0xc6b560	sub_C6B560	SDunBlockObject::operator= (compiler)
 sro_client	0xc6b490	sub_C6B490	SLight::SLight (copy; compiler)
 sro_client	0xc6b5f0	sub_C6B5F0	SLight::operator= (compiler)
+sro_client	0xc52990	sub_C52990	CAniMixer::BindCompoundObject
+sro_client	0xc529d0	sub_C529D0	CAniMixer::SyncToCycleAndFadeOut
+sro_client	0xc52a30	sub_C52A30	CAniMixer::GetAniTypeList
+sro_client	0xc52a70	sub_C52A70	CAniMixer::SetFrameSkipLevel
+sro_client	0xc53a60	sub_C53A60	CAniMixer::ReleaseAnimation
+sro_client	0xc53a90	sub_C53A90	CAniMixer::BindAnimationTargets
+sro_client	0xc53ae0	sub_C53AE0	CAniMixer::RemoveAnimation
+sro_client	0xc53bf0	sub_C53BF0	CAniMixer::StopOneShot
+sro_client	0xc53c90	sub_C53C90	CAniMixer::StopAnimations
+sro_client	0xc53dc0	sub_C53DC0	CAniMixer::IsPlaying
+sro_client	0xc53e20	sub_C53E20	CAniMixer::UpdateAnimationLayers
+sro_client	0xc53e80	sub_C53E80	CAniMixer::Update
+sro_client	0xc54200	sub_C54200	CAniMixer::ApplyAnimations
+sro_client	0xc54630	sub_C54630	CAniMixer::Clear
+sro_client	0xc549f0	sub_C549F0	CAniMixer::CAniMixer
+sro_client	0xc54860	sub_C54860	CAniMixer::~CAniMixer
+sro_client	0xc550d0	sub_C550D0	CAniMixer::CreatePrimitiveAnimation
+sro_client	0xc551a0	sub_C551A0	CAniMixer::CreateAnimation
+sro_client	0xc55360	sub_C55360	CAniMixer::PlayCyclic
+sro_client	0xc554e0	sub_C554E0	CAniMixer::PlayOneShot
+sro_client	0xc75c80	sub_C75C80	CRTAniCyclic::CRTAniCyclic
+sro_client	0xc74f70	sub_C74F70	CRTAniCyclic::InitializeBound
+sro_client	0xc74240	sub_C74240	CRTAniCyclic::Reset
+sro_client	0xc74790	sub_C74790	CRTAniCyclic::Update
+sro_client	0xc73170	sub_C73170	CRTAniCyclic::InitializeUnbound
+sro_client	0xc731a0	sub_C731A0	CRTAniCyclic::SetBlendTarget
+sro_client	0xc74540	sub_C74540	CRTAniCyclic::FireRegisteredEvents
+sro_client	0xc74610	sub_C74610	CRTAniCyclic::AdvanceCycle
+sro_client	0xc731c0	sub_C731C0	CRTAnimation::SetFrameRange
+sro_client	0xc758f0	sub_C758F0	CRTAnimation::BindAnimationTargets
+sro_client	0xc4c120	sub_C4C120	CRTBranch::FlushSocketBlends
+sro_client	0xc4c180	sub_C4C180	CRTBranch::ResetSocketBlends
+sro_client	0xc4c320	sub_C4C320	CRTSkeleton::EvaluateRootBranches
+sro_client	0xc4c370	sub_C4C370	CRTSkeleton::FlushBlends
+sro_client	0xc4c3f0	sub_C4C3F0	CRTSkeleton::ResetBlends
+sro_client	0xbfc620	sub_BFC620	EvaluateBlendCurve (PrimAniGroup.cpp)
+sro_client	0xc528c0	sub_C528C0	CPrimAnimation::GetDuration
+sro_client	0xc72fd0	sub_C72FD0	CRTAnimation::SetPlaybackRate
+sro_client	0xc549b0	sub_C549B0	CAniMixer::`scalar deleting destructor' (compiler)

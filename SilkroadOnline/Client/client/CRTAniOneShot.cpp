@@ -1,10 +1,8 @@
 #include "client/CRTAniOneShot.h"
+#include "client/CPrimAnimation.h"   // the played animation (GetDuration 0xC528C0)
 
 #include "BSLib/PoolStl.h"   // LString (InitializeBound signature), CRTAnimationTargetMap iteration
 
-// The animation resource's frame-count accessor (0xC528C0): lazy-loads the resource and returns its
-// frame count. Not a member (this = the resource); declared as a typed extern on the resource.
-extern DWORD (__thiscall* GetAnimationFrameCount)(SCRTAnimationResourceView* pResource);   // 0xC528C0
 
 // 0xC75CE0
 CRTAniOneShot::CRTAniOneShot()
@@ -28,7 +26,7 @@ void CRTAniOneShot::Reset()
 }
 
 // 0xC74FC0 (slot 0)
-int CRTAniOneShot::InitializeBound(DWORD field04, DWORD bindingKey, SCRTAnimationBindingView* binding,
+int CRTAniOneShot::InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
                                    SCRTAnimationTargetSetView* targets, const LString& name, int bindingId)
 {
     if (CRTAnimation::InitializeBound(field04, bindingKey, binding, targets, name, bindingId))
@@ -40,7 +38,7 @@ int CRTAniOneShot::InitializeBound(DWORD field04, DWORD bindingKey, SCRTAnimatio
 }
 
 // 0xC73280 (slot 4)
-int CRTAniOneShot::InitializeUnbound(DWORD field04, DWORD bindingKey, SCRTAnimationResourceView* resource)
+int CRTAniOneShot::InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimation* resource)
 {
     if (CRTAnimation::InitializeUnbound(field04, bindingKey, resource))
     {
@@ -53,9 +51,9 @@ int CRTAniOneShot::InitializeUnbound(DWORD field04, DWORD bindingKey, SCRTAnimat
 // 0xC73340 (slot 3): the stored frame cursor, clamped to the resource's last frame.
 DWORD CRTAniOneShot::GetStatus()
 {
-    DWORD frameCount = GetAnimationFrameCount(m_resource);
+    DWORD frameCount = m_resource->GetDuration();
     if (m_status >= frameCount)
-        return GetAnimationFrameCount(m_resource) - 1;
+        return m_resource->GetDuration() - 1;
     return m_status;
 }
 
@@ -123,7 +121,7 @@ int CRTAniOneShot::Update(int delta, float* output, DWORD context)
             if (m_fadeOutRemaining > dt)
             {
                 m_fadeOutRemaining -= dt;
-                m_status = GetAnimationFrameCount(m_resource);
+                m_status = m_resource->GetDuration();
                 m_blendWeight = static_cast<float>(
                     static_cast<double>(m_fadeOutRemaining) / static_cast<double>(m_fadeOutTotal));
                 return 3;
@@ -166,7 +164,7 @@ int CRTAniOneShot::Update(int delta, float* output, DWORD context)
 
         if (step >= 0)
         {
-            DWORD frameCount = GetAnimationFrameCount(m_resource);
+            DWORD frameCount = m_resource->GetDuration();
             if (m_lastFrame <= frameCount)
             {
                 FireRegisteredEvents(m_lastFrame, GetStatus());
@@ -182,7 +180,7 @@ int CRTAniOneShot::Update(int delta, float* output, DWORD context)
     case 4:
         {
             // Playing steady: keep going until the cursor reaches the end.
-            if (m_status < GetAnimationFrameCount(m_resource))
+            if (m_status < m_resource->GetDuration())
                 return status;
 
             SetState(5);
@@ -191,7 +189,7 @@ int CRTAniOneShot::Update(int delta, float* output, DWORD context)
 
             if (m_fadeOutRemaining)
             {
-                DWORD overrun = m_status - GetAnimationFrameCount(m_resource);
+                DWORD overrun = m_status - m_resource->GetDuration();
                 if (m_fadeOutRemaining < overrun)
                 {
                     m_fadeOutRemaining = 0;
@@ -200,7 +198,7 @@ int CRTAniOneShot::Update(int delta, float* output, DWORD context)
                 {
                     m_fadeOutRemaining -= overrun;
                     status |= 2;
-                    m_status = GetAnimationFrameCount(m_resource);
+                    m_status = m_resource->GetDuration();
                 }
             }
             return m_fadeOutRemaining ? status : (status & ~2);

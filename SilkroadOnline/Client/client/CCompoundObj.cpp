@@ -13,6 +13,8 @@
 #include "IResObject.h"
 #include "SAttachmentInfo.h"              // GetAttachmentInfo (the attachment kind)
 #include "CPrimAnimation.h"               // a resource's animations (m_loaded)
+#include "CAniMixer.h"                   // m_pMixer (g_poolAniMixer)
+#include "CRTAniCyclic.h"
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
@@ -113,9 +115,6 @@ extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;
 // The particle modifiers of m_paletteModifiers: g_modParticlePool (CRTModParticle.h; Delete inlined in
 // 0xC2BD20 / 0xC29050).
 
-extern char g_aniMixerPool;   // 0x11141B0  CMemPool<...,CAniMixer,1000,1> block
-extern CAniMixer* (__thiscall* PoolAllocAniMixer)(void* pool);                 // 0xC28280
-extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  // 0xC28EF0
 
 // --------------------------------------------------------------------------------------------------
 // Other foreign bindings (typed __thiscall function pointers; the raw pool-return/manager helpers are
@@ -125,9 +124,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 
-extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
-extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
-extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
 
 
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
@@ -143,19 +139,12 @@ extern void (__thiscall* Cmd_ApplyType0)(CCompoundObj* self, CRTGeometry* geom, 
 extern void (__thiscall* Cmd_ApplyType1)(CCompoundObj* self, CRTGeometry* geom, DWORD param0, DWORD param1, float blend, DWORD flags); // 0xC25780
 extern void (__thiscall* Cmd_ApplyType6)(CCompoundObj* self, CRTGeometry* geom, float weight);                                       // 0xC256A0
 extern void (__thiscall* Cmd_ApplyType7)(CCompoundObj* self, DWORD resource, CRTGeometry* geom, float range, DWORD mode, float blend, DWORD flags); // 0xC256D0
-extern void (__thiscall* Mixer_ApplyType2)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC529D0
-extern void (__thiscall* Mixer_ApplyType5)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC53BF0
-extern void (__thiscall* Mixer_ApplyType3)(CAniMixer* mixer, int stopFilter, DWORD resourceFilter); // 0xC53C90
 
 // --------------------------------------------------------------------------------------------------
 // Additional foreign bindings used by the 17 heavy methods below.
 // --------------------------------------------------------------------------------------------------
 
 // Animation mixer creation / binding (receiver m_pMixer).
-extern void* (__thiscall* Mixer_CreateAnimationByName)(CAniMixer* mixer, DWORD key, const LString& name, int arg4, CRTSkeleton* skeleton); // 0xC551A0
-extern void* (__thiscall* Mixer_CreateAnimationFromPrimitive)(CAniMixer* mixer, DWORD key, void* primitive, CRTSkeleton* skeleton);      // 0xC550D0
-extern void  (__thiscall* Mixer_BindAnimationSockets)(CAniMixer* mixer, CRTSkeleton* skeleton);    // 0xC53A90
-extern void  (__thiscall* Mixer_RemoveAnimation)(CAniMixer* mixer, DWORD key, void* animation);    // 0xC53AE0
 
 // FX manager (receiver &m_fxManager).
 extern BOOL (__thiscall* FxMgr_InitializeFxModManager)(CFxModManager* mgr, CCompoundObj* owner);   // 0xC80050
@@ -341,7 +330,7 @@ void CCompoundObj::Clear()
     }
     if (m_pMixer)
     {
-        PoolFreeAniMixer(&g_aniMixerPool, m_pMixer);
+        g_poolAniMixer.Delete(m_pMixer);
         m_pMixer = NULL;
     }
     if (m_pModDriver)
@@ -481,11 +470,12 @@ void CCompoundObj::SetNormalizedLod(float normalized, int forced)
     float clamped = normalized;
     if (clamped < 0.0f) clamped = 0.0f;
     if (clamped > 1.0f) clamped = 1.0f;
-    int newIndex = (int)(clamped * 4.0f);
-    if (forced || newIndex != m_lodIndex)
+    if (forced || clamped != m_lodNormalized)
     {
         m_lodNormalized = clamped;
-        m_lodIndex = newIndex;
+        m_lodIndex = (int)(clamped * 4.0f);
+        if (m_pMixer)
+            m_pMixer->SetFrameSkipLevel(m_lodIndex);   // 0xC52A70
     }
 }
 
@@ -768,7 +758,7 @@ CResObject* CCompoundObj::FindResourceByName(const LString& name, DWORD* outKey)
 BOOL CCompoundObj::CreateModDriver()
 {
     m_pModDriver = g_modDriverPool.New();
-    if (!m_pModDriver->SetModDriverSources(&m_fxManager, reinterpret_cast<CRTAniMixer*>(m_pMixer)))
+    if (!m_pModDriver->SetModDriverSources(&m_fxManager, m_pMixer))
     {
         g_modDriverPool.Delete(m_pModDriver);
         m_pModDriver = NULL;
@@ -798,8 +788,8 @@ int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
     bool needMixer = !vecAnimations.empty() && resource->m_pSkeleton && !m_pMixer;
     if (needMixer)
     {
-        m_pMixer = PoolAllocAniMixer(&g_aniMixerPool);
-        Mixer_InitializePhysique(m_pMixer, this);
+        m_pMixer = g_poolAniMixer.New();
+        m_pMixer->BindCompoundObject(this);
         // The original treats init failure as the only path that releases the mixer; the recovered
         // helper has no distinct false return in the dump body, so initialization is taken to succeed.
     }
@@ -828,7 +818,7 @@ int CCompoundObj::ReleaseEmptyAnimationControllers()
     }
     if (m_pMixer && !m_pSkeleton)
     {
-        PoolFreeAniMixer(&g_aniMixerPool, m_pMixer);
+        g_poolAniMixer.Delete(m_pMixer);
         m_pMixer = NULL;
     }
     RefreshResourceFlags();
@@ -1112,9 +1102,10 @@ void CCompoundObj::ProcessQueuedCommands()
         {
         case 0: Cmd_ApplyType0(this, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
         case 1: Cmd_ApplyType1(this, c.geometry, c.field0C, c.field10, c.blendOrWeight, c.flags); break;
-        case 2: Mixer_ApplyType2(m_pMixer, c.geometry, c.field0C); break;
-        case 3: Mixer_ApplyType3(m_pMixer, c.stopFilter, c.resourceFilter); break;
-        case 5: Mixer_ApplyType5(m_pMixer, c.geometry, c.field0C); break;
+        // Commands 2 and 5 carry the animation in the geometry slot.
+        case 2: m_pMixer->SyncToCycleAndFadeOut(reinterpret_cast<CRTAniCyclic*>(c.geometry), c.field0C); break;
+        case 3: m_pMixer->StopAnimations(c.stopFilter, c.resourceFilter); break;
+        case 5: m_pMixer->StopOneShot(reinterpret_cast<CRTAnimation*>(c.geometry), c.field0C); break;
         case 6: Cmd_ApplyType6(this, c.geometry, c.blendOrWeight); break;
         case 7: Cmd_ApplyType7(this, c.resourceFilter, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
         default: break;
@@ -1522,10 +1513,10 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
             double stepDelta = 0.0;
             if (m_pMixer)
             {
-                stepDelta = (double)Mixer_Update(m_pMixer, step);
+                stepDelta = (double)m_pMixer->Update(step);
                 if (active)
                 {
-                    Mixer_UpdateTransform(m_pMixer, step, intermediate);
+                    m_pMixer->ApplyAnimations(step, intermediate);
                     UpdateAfterimages(step);
                 }
             }
@@ -1647,7 +1638,7 @@ void CCompoundObj::RefreshGeometryAndAnimation()
     SetNormalizedLod(m_savedLod, 1);
 
     if (m_pSkeleton && m_pMixer)
-        Mixer_BindAnimationSockets(m_pMixer, m_pSkeleton);
+        m_pMixer->BindAnimationTargets(m_pSkeleton);
 
     BindAfterimageEndpoints();
 
@@ -1693,7 +1684,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
             if (animation->m_loaded)
             {
                 RemoveQueuedCommandsForResource(dwKey, animation);
-                Mixer_RemoveAnimation(m_pMixer, dwKey, animation);
+                m_pMixer->RemoveAnimation(dwKey, animation);
             }
         }
     }
@@ -1750,7 +1741,7 @@ void* CCompoundObj::FindOrCreateAnimation(DWORD key, const LString& name, int ar
     DWORD animation = geom->FindNamedGeometryValueA(name, (DWORD)arg4);
     if (!animation)
     {
-        animation = reinterpret_cast<DWORD>(Mixer_CreateAnimationByName(m_pMixer, key, name, arg4, m_pSkeleton));
+        animation = reinterpret_cast<DWORD>(m_pMixer->CreateAnimation(key, name, (DWORD)arg4, m_pSkeleton));
         if (animation)
             geom->SetNamedGeometryCacheValueA(name, (DWORD)arg4, animation);
     }
@@ -1766,7 +1757,7 @@ void* CCompoundObj::SetGeometryAnimation(DWORD key, void* primitive)
     CRTGeometry* geom = FindRuntimeGeometry(key);
     if (!geom)
         return NULL;
-    return Mixer_CreateAnimationFromPrimitive(m_pMixer, key, primitive, m_pSkeleton);
+    return m_pMixer->CreatePrimitiveAnimation(key, static_cast<CPrimAnimation*>(primitive), m_pSkeleton);
 }
 
 // slot 41 (0xC2F460). Clear, copy the general-info fields (flags, name, two ints), then initialize the

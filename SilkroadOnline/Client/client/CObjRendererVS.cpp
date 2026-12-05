@@ -8,6 +8,7 @@
 #include "CFrustum.h"            // g_matrixPool64_1112F10 (the 64-byte matrix pool)
 #include "CVertexShader.h"
 #include "CShaderBlockManager.h"
+#include "CAniMixer.h"
 #include "CCompoundObj.h"
 #include "CRTGeometry.h"
 #include "CResObject.h"          // the geometry's resource: render passes, buffers, batch slots, materials
@@ -26,7 +27,6 @@ extern void (__thiscall* CCompoundObj_ApplyFogState)(CCompoundObj* pModel, DWORD
 extern void (__thiscall* CCompoundObj_RenderOverlays)(CCompoundObj* pModel);                                       // 0xC30FA0
 extern void (__thiscall* CCompoundObj_RenderProjectedOverlays)(CCompoundObj* pModel);                              // 0xC30D50
 extern void (__thiscall* CRTSocket_SetScale)(CRTSocket* pSocket, float fScale);                                    // 0xC4AAF0
-extern void (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate);                     // 0xC54200
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
 // The shader-block cache (CShaderBlockManager is ported; these two members are not).
 extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CShaderBlockManager* pManager,
@@ -750,7 +750,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
                 CRTSocket_SetScale(pSocket, pSocket->m_scale * fScale);
             }
         }
-        Mixer_UpdateTransform(pMixer, 0, 0);
+        pMixer->ApplyAnimations(0, 0);   // 0xC54200
         if (g_GlobalObj.IsDynamicBatchEnabled())
         {
             CCompoundObj* pCurrent = static_cast<CCompoundObj*>(m_pCurrentObject);
@@ -795,7 +795,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
             for (LVector<CRTSocket*>::Type::iterator it = sockets.begin(); it != sockets.end(); ++it, ++nSocket)
                 CRTSocket_SetScale(*it, afSavedScale[nSocket]);
         }
-        Mixer_UpdateTransform(pMixer, 0, 0);
+        pMixer->ApplyAnimations(0, 0);   // 0xC54200
         if (g_GlobalObj.IsDynamicBatchEnabled())
         {
             CCompoundObj* pCurrent = static_cast<CCompoundObj*>(m_pCurrentObject);

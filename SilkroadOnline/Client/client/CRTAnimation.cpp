@@ -1,4 +1,6 @@
 #include "CRTAnimation.h"
+#include "CPrimAnimation.h"   // the played animation (GetDuration, its tracks)
+#include "CRTSkeleton.h"     // BindAnimationTargets: the branch and its sockets
 
 // ==================================================================================================
 // CRTAnimation (G910 seed: ctor 0xC75BC0, dtor 0xC75AC0, GetStatus 0xC75BB0, InitializeUnbound 0xC72FE0,
@@ -50,7 +52,7 @@ DWORD CRTAnimation::GetStatus()
 }
 
 // 0xC72FE0 (slot 4)
-int CRTAnimation::InitializeUnbound(DWORD field04, DWORD bindingKey, SCRTAnimationResourceView* resource)
+int CRTAnimation::InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimation* resource)
 {
     m_field04 = field04;
     m_resource = resource;
@@ -64,12 +66,12 @@ int CRTAnimation::InitializeUnbound(DWORD field04, DWORD bindingKey, SCRTAnimati
 }
 
 // 0xC74F10 (slot 0)
-int CRTAnimation::InitializeBound(DWORD field04, DWORD bindingKey, SCRTAnimationBindingView* binding,
+int CRTAnimation::InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
                                   SCRTAnimationTargetSetView* targets, const LString& name, int bindingId)
 {
     m_field04 = field04;
     m_bindingKey = bindingKey;
-    m_resource = binding->resource;   // borrowed binding dereferenced without a null check (caller contract)
+    m_resource = binding->pAnimation;   // borrowed binding dereferenced without a null check (caller contract)
     m_targetSet = targets;
     m_hasRegisteredTargets = 0;
     m_binding = binding;
@@ -146,22 +148,9 @@ void CRTAnimation::ResetRegisteredTargets()
 }
 
 // ==================================================================================================
-// Per-frame helpers the derived animations' Update calls. They were part of the original CRTAnimation
-// but unported until a derived class (CRTAniOneShot) needed them. SetState is self-contained; SampleRange
-// and ApplyRange drive the (unported) binding object's keyframe track and interpolator through the
-// binding's own helper thunks, declared here as typed externs.
+// Per-frame helpers the derived animations' Update calls. SampleRange evaluates the bound animation
+// type's blend curve (EvaluateBlendCurve 0xBFC620); ApplyRange walks its event map.
 // ==================================================================================================
-
-// Keyframe-track lower_bound / iterator-advance helpers the binding owns (0xBFD850 / 0xBFBD50). The
-// original's checked-iterator validation (__invalid_parameter_noinfo per step) is _SECURE_SCL bloat and
-// is dropped; the half-open range walk below is behaviour-equivalent.
-extern void  (__thiscall* TrackLowerBound)(void* pTrack, SRTAnimationTrackIterator* pOut, const DWORD* pKey); // 0xBFD850
-extern void  (__thiscall* TrackIterAdvance)(SRTAnimationTrackIterator* pIter);                                // 0xBFBD50
-// The binding interpolator sampler (0xBFC620): returns the track value at a normalized time.
-extern float SampleBindingTrack(void* pSampler, float normalizedTime);                                        // 0xBFC620
-// The animation resource's frame-count accessor (0xC528C0): lazy-loads the resource, returns its frame
-// count. Not a CRTAnimation member (this = the resource), so it is a typed extern on the resource.
-extern DWORD (__thiscall* GetAnimationFrameCount)(SCRTAnimationResourceView* pResource);                      // 0xC528C0
 
 // 0xC73140
 void CRTAnimation::SetState(int state)
@@ -178,16 +167,16 @@ float CRTAnimation::SampleRange(DWORD fromFrame, DWORD toFrame)
     if (fromFrame >= toFrame || !m_field3C || !m_binding)
         return 0.0f;
 
-    void* pSampler = &m_binding->sampler;
+    const SAniTypeEntry::CurveVector& curve = m_binding->vecCurve;
 
-    DWORD frameCount = GetAnimationFrameCount(m_resource);
+    DWORD frameCount = m_resource->GetDuration();
     float normFrom = static_cast<float>(static_cast<double>(fromFrame) / static_cast<double>(frameCount));
-    float sampleFrom = SampleBindingTrack(pSampler, normFrom);
+    float sampleFrom = EvaluateBlendCurve(curve, normFrom);
 
     // The original re-runs the resource lazy-load guard before the second sample.
-    frameCount = GetAnimationFrameCount(m_resource);
+    frameCount = m_resource->GetDuration();
     float normTo = static_cast<float>(static_cast<double>(toFrame) / static_cast<double>(frameCount));
-    float sampleTo = SampleBindingTrack(pSampler, normTo);
+    float sampleTo = EvaluateBlendCurve(curve, normTo);
 
     return static_cast<float>(m_blendWeight * (sampleTo - sampleFrom));
 }
@@ -199,21 +188,58 @@ int CRTAnimation::ApplyRange(DWORD fromFrame, DWORD toFrame, SRTAnimationApplySi
         return 0;
     if (!m_binding)
         return 0;
-    if (!m_binding->trackCount)        // empty track: nothing to apply
+    SAniTypeEntry::EventMap& events = m_binding->mapEvents;
+    if (events.empty())                // no events: nothing to apply
         return 0;
 
-    void* pTrack = &m_binding->trackContainer[0];
-
-    SRTAnimationTrackIterator itFrom;
-    SRTAnimationTrackIterator itTo;
-    TrackLowerBound(pTrack, &itFrom, &fromFrame);
-    TrackLowerBound(pTrack, &itTo, &toFrame);
-
-    for (SRTAnimationTrackIterator it = itFrom; it.node != itTo.node; TrackIterAdvance(&it))
+    // The events in [fromFrame, toFrame) (0xBFD850 lower_bound / 0xBFBD50 ++); each records how far
+    // past it the range ends (dw10) and goes to the sink with its dw04.
+    SAniTypeEntry::EventMap::iterator itEnd = events.lower_bound(toFrame);
+    for (SAniTypeEntry::EventMap::iterator it = events.lower_bound(fromFrame); it != itEnd; ++it)
     {
-        SRTAnimationTrackNode* pNode = it.node;
-        pNode->value20 = toFrame - pNode->key;
-        pSink->vptr->Apply(pSink, pNode->value14, this, &pNode->value10);
+        it->second.dw10 = toFrame - it->first;
+        pSink->vptr->Apply(pSink, it->second.dw04, this, &it->second);
     }
     return 1;
+}
+
+// 0xC731C0
+void CRTAnimation::SetFrameRange(DWORD nCycleTime, DWORD nCycleLength)
+{
+    if (m_state == 1)
+        return;
+    if (nCycleLength)
+    {
+        m_playbackRate = static_cast<float>(static_cast<double>(m_resource->GetDuration()) / static_cast<double>(nCycleLength));
+        m_status = static_cast<DWORD>(static_cast<__int64>(m_playbackRate * static_cast<double>(nCycleTime)));
+    }
+    else
+    {
+        m_playbackRate = 1.0f;
+        m_status = 0;
+    }
+    SetState(1);
+}
+
+// 0xC758F0
+void CRTAnimation::BindAnimationTargets(CRTSkeleton* pSkeleton)
+{
+    if (!m_socketBindings.empty())
+        return;
+
+    const LVector<AnimationTrack>::Type& tracks = m_resource->m_animation.m_tracks;
+    const DWORD nTracks = static_cast<DWORD>(tracks.size());
+    for (DWORD nTrack = 0; nTrack < nTracks; ++nTrack)
+    {
+        // The branch is looked up again for every track (the original's inlined map find).
+        CRTSkeleton::BranchMap::iterator itBranch = pSkeleton->m_branches.find(static_cast<int>(m_bindingKey));
+        if (itBranch == pSkeleton->m_branches.end() || !itBranch->second)
+            continue;
+        CRTSocket* pSocket = itBranch->second->FindSocket(tracks[nTrack].strBoneName);   // 0xC2C820
+        if (pSocket)
+        {
+            SCRTAnimationSocketBindingElem binding = { pSocket, nTrack };
+            m_socketBindings.push_back(binding);   // 0xC757E0
+        }
+    }
 }

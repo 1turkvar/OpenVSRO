@@ -57,6 +57,11 @@ private:
     // primitive/owner/attachmentSocket. Called by the destructor and by CreateSockets.
     void ReleaseSocketState();
 
+    // 0xC4C120: every socket's FlushBlend (slot 5) with bOnlyDirty.
+    void FlushSocketBlends(int bOnlyDirty);
+    // 0xC4C180: every socket's ResetBlend (slot 4) with bOnlyDirty.
+    void ResetSocketBlends(int bOnlyDirty);
+
     // 0xBCE230: the socket whose primitive's name equals name (case-insensitive); *pnIndex (when given)
     // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
     CRTSocket* FindSocketByName(const LString* name, int* pnIndex);

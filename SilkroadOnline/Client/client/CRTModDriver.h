@@ -23,11 +23,9 @@
 // machinery (the ~21 std:: template thunks in the dump) is re-inlined by the compiler and never written
 // by hand.
 
-// CFxModManager and CRTModPalette are ported, so the driver calls their real members. CRTAniMixer is
-// still opaque and reached through the typed __thiscall extern in CRTModDriver.cpp (VC2005 forbids free
-// __thiscall functions).
+// CFxModManager, CRTModPalette and CAniMixer are ported; the driver calls their real members.
 #include "CFxModManager.h"   // brings the real CFxModManager and CRTModPalette
-struct CRTAniMixer;          // opaque; animation mixer, *(CCompoundObj+0xF8)
+class CAniMixer;            // the animation mixer, *(CCompoundObj+0xF8)
 struct SCompoundMaterial;    // CCompoundObj.h: the model's D3DMATERIAL9-shaped material (CCompoundObj+0x04)
 
 class CRTModDriver
@@ -42,7 +40,7 @@ public:
     virtual ~CRTModDriver();
 
     // 0xC437B0: store the two FX / animation sources; always returns TRUE.
-    BOOL SetModDriverSources(CFxModManager* pModSource, CRTAniMixer* pAniMixer);
+    BOOL SetModDriverSources(CFxModManager* pModSource, CAniMixer* pAniMixer);
 
     // 0xC475E0: m_namedValues[name]=value, then across every palette find the set named `name`, stamp
     // name+value, and (unless it is already active) activate it into m_activeSets.
@@ -109,7 +107,7 @@ public:
     LVector<CRTModSet*>::Type  m_aniSets;      // +0x10  sets driven by the mixer (16B: proxy, first +0x14, last +0x18, end +0x1C)
     LMap<LString, DWORD>::Type m_namedValues;  // +0x20  name -> value (12B: proxy, head +0x24, size +0x28; 48B nodes)
     CFxModManager*             m_pModSource;   // +0x2C  FX source (CCompoundObj+0xFC)
-    CRTAniMixer*               m_pAniMixer;    // +0x30  animation mixer (*(CCompoundObj+0xF8))
+    CAniMixer*                 m_pAniMixer;    // +0x30  animation mixer (*(CCompoundObj+0xF8))
 };
 
 C_ASSERT(sizeof(CRTModDriver) == 0x34);

@@ -3,6 +3,11 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LVector / LList / LMap / LString over the pooled allocator
+#include "PrimAniGroup.h"    // SAniTypeEntry: the animation type an animation is bound to
+
+class CPrimAnimation;        // the played animation resource (CPrimAnimation.h)
+class CRTSocket;             // a bound skeleton socket (CRTSocket.h)
+class CRTSkeleton;           // BindAnimationTargets
 
 // CRTAnimation (RTTI .?AVCRTAnimation@@; primary vftable 0xE0E4C0). Abstract polymorphic ROOT of the
 // runtime-animation node hierarchy (CRTAniCyclic / CRTAniOneShot derive from it, each with its own
@@ -33,31 +38,6 @@
 // modelled). Sizes are the minimal pointer-identity prefix the eight seed methods dereference, not a
 // claim about the foreign object's complete allocation.
 // --------------------------------------------------------------------------------------------------
-
-// A resource object; only its pointer identity (and, for InitializeBound, its +0x00 word read through a
-// binding) is touched by the seeds. Derived animation methods read further resource offsets.
-struct SCRTAnimationResourceView { DWORD field00; };
-C_ASSERT(sizeof(SCRTAnimationResourceView) == 0x04);
-
-// A binding object; InitializeBound reads its first field (the resource pointer) into m_resource. The
-// derived animations' Update also walks a keyframe track the binding owns (ApplyRange) and samples an
-// interpolator it owns (SampleRange), so the borrowed prefix names those sub-objects too.
-struct SCRTAnimationBindingView
-{
-    SCRTAnimationResourceView* resource;       // +0x00  copied into m_resource by InitializeBound
-    DWORD                      trackContainer[2];  // +0x04  keyframe-track container head (ApplyRange)
-    DWORD                      trackCount;     // +0x0C  keyframe count (0 => nothing to apply)
-    DWORD                      sampler;        // +0x10  interpolator sub-object (SampleRange samples here)
-};
-C_ASSERT(sizeof(SCRTAnimationBindingView) == 0x14);
-C_ASSERT(offsetof(SCRTAnimationBindingView, resource)   == 0x00);
-C_ASSERT(offsetof(SCRTAnimationBindingView, trackCount) == 0x0C);
-C_ASSERT(offsetof(SCRTAnimationBindingView, sampler)    == 0x10);
-
-// The socket object a socket binding refers to. The owned binding vector copies the pointer by value; no
-// socket byte is dereferenced by the eight seeds, so a single named word preserves pointer identity.
-struct SCRTAnimationSocketView { DWORD field00; };
-C_ASSERT(sizeof(SCRTAnimationSocketView) == 0x04);
 
 // Foreign animation-target object, declared ahead of the structures that reference it (circular: the
 // vtable names the target, the registry map's value names the target, the target names the vtable).
@@ -121,7 +101,7 @@ C_ASSERT(offsetof(SCRTAnimationTargetSetView, targets) == 0x08);
 // --------------------------------------------------------------------------------------------------
 struct SCRTAnimationSocketBindingElem
 {
-    SCRTAnimationSocketView* socket;   // +0x00  non-null lookup result
+    CRTSocket* socket;                 // +0x00  the skeleton socket named like the track
     DWORD trackIndex;                  // +0x04  source 44-byte-record index
 };
 C_ASSERT(sizeof(SCRTAnimationSocketBindingElem) == 0x08);
@@ -131,37 +111,11 @@ C_ASSERT(offsetof(SCRTAnimationSocketBindingElem, trackIndex) == 0x04);
 typedef LVector<SCRTAnimationSocketBindingElem>::Type CRTAnimationSocketBindings;
 
 // --------------------------------------------------------------------------------------------------
-// Foreign binding keyframe-track views. The derived animations' per-frame Update advances a keyframe
-// range on the (unported) binding object the animation is bound to (m_binding). The binding owns the
-// track and its iteration; CRTAnimation::ApplyRange / SampleRange only drive it through the binding's
-// own helper thunks (typed externs in the .cpp). Only the node fields ApplyRange touches are named;
-// node storage belongs to the binding class.
+// The per-frame event sink. The derived animations' Update walks the events of the bound animation
+// type (m_binding->mapEvents) in the frame range just played (ApplyRange) and hands each to the sink.
 // --------------------------------------------------------------------------------------------------
 
 class CRTAnimation;   // referenced by the apply-sink vtable below
-
-// One keyframe node of the binding's ordered track (links + key + payload). ApplyRange reads the key
-// and writes value20 = (toFrame - key); value10/value14 are handed to the apply sink.
-struct SRTAnimationTrackNode
-{
-    SRTAnimationTrackNode* left;      // +0x00
-    SRTAnimationTrackNode* parent;    // +0x04
-    SRTAnimationTrackNode* right;     // +0x08
-    DWORD                  key;       // +0x0C  keyframe, compared against the [from,to) range
-    DWORD                  value10;   // +0x10  payload start (passed by address to the apply sink)
-    DWORD                  value14;   // +0x14  payload word (passed by value to the apply sink)
-    DWORD                  value18;   // +0x18  (the track's color/nil bookkeeping bytes live here)
-    DWORD                  value1C;   // +0x1C
-    DWORD                  value20;   // +0x20  ApplyRange writes (toFrame - key) here
-};
-
-// The binding's checked iterator over the track (node pointer + owning container), as produced by the
-// lower_bound helper and advanced by the increment helper.
-struct SRTAnimationTrackIterator
-{
-    SRTAnimationTrackNode* node;        // +0x00
-    void*                  container;   // +0x04
-};
 
 // The apply sink is Update's context argument: the object ApplyRange drives once per keyframe in range.
 struct SRTAnimationApplySink;
@@ -184,7 +138,7 @@ public:
     ~CRTAnimation();                                    // 0xC75AC0 (NON-virtual, per vtable analysis)
 
     // slot 0 (0xC74F10): bind to a resolved binding/target-set, copy the name, then BindTargets.
-    virtual int InitializeBound(DWORD field04, DWORD bindingKey, SCRTAnimationBindingView* binding,
+    virtual int InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
                                 SCRTAnimationTargetSetView* targets, const LString& name, int bindingId);
 
     // slot 1 (0xC74170): reset playback scalars; if a target set is bound, Reset40 then Reset28 each target.
@@ -197,7 +151,7 @@ public:
     virtual DWORD GetStatus();
 
     // slot 4 (0xC72FE0): bind to a resource without a target set.
-    virtual int InitializeUnbound(DWORD field04, DWORD bindingKey, SCRTAnimationResourceView* resource);
+    virtual int InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimation* resource);
 
     // 0xC741F0 (non-virtual): hand &m_registeredTargets to every bound target via BindRegistry36, then set
     // m_hasRegisteredTargets when the registry became non-empty.
@@ -219,10 +173,22 @@ public:
     // bound binding track; stamps each node's (toFrame - key). Returns 0 when there is nothing to apply.
     int ApplyRange(DWORD fromFrame, DWORD toFrame, SRTAnimationApplySink* pSink);
 
+    // 0xC731C0 (non-virtual; CAniMixer's command 2): unless state 1, sync the playback to a mixer cycle:
+    // nCycleLength 0 plays at rate 1 from frame 0, otherwise the rate maps nCycleLength onto the
+    // animation and the frame is nCycleTime scaled likewise; then state 1.
+    void SetFrameRange(DWORD nCycleTime, DWORD nCycleLength);
+
+    // 0xC72FD0 (inlined accessor): the playback rate (frames per ms).
+    void SetPlaybackRate(float fRate)   { m_playbackRate = fRate; }
+
+    // 0xC758F0 (non-virtual): once (while no socket is bound), bind every track to the socket of the same
+    // name in pSkeleton's branch m_bindingKey.
+    void BindAnimationTargets(CRTSkeleton* pSkeleton);
+
 public:
     // vptr occupies +0x00.
     DWORD                        m_field04;               // +0x04  first initialization argument
-    SCRTAnimationResourceView*   m_resource;              // +0x08  borrowed (binding->resource when bound)
+    CPrimAnimation*              m_resource;              // +0x08  borrowed: the played animation (binding->pAnimation when bound)
     int                          m_animationKind;         // +0x0C  ctor -1; derived resets write 0/1
     DWORD                        m_state;                 // +0x10  Reset writes 3
     int                          m_field14;               // +0x14  Reset writes -1
@@ -238,7 +204,7 @@ public:
     CRTAnimationTargetMap        m_registeredTargets;     // +0x48  owned (base +0x48, head +0x4C, size +0x50)
     DWORD                        m_blendElapsed;          // +0x54  Reset 0
     DWORD                        m_blendDuration;         // +0x58  Reset 0
-    SCRTAnimationBindingView*    m_binding;               // +0x5C  borrowed (NOT ctor-initialized)
+    SAniTypeEntry*               m_binding;               // +0x5C  borrowed animation type: events + blend curve (NOT ctor-initialized)
     float                        m_field60;               // +0x60  Reset 0
     LString                      m_name;                  // +0x64  owned pooled narrow string
     int                          m_bindingId;             // +0x80  ctor/unbound -1, bound sixth argument

@@ -224,3 +224,17 @@ CRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
     }
     return NULL;
 }
+
+// 0xC4C120
+void CRTBranch::FlushSocketBlends(int bOnlyDirty)
+{
+    for (LVector<CRTSocket*>::Type::iterator it = m_sockets.begin(); it != m_sockets.end(); ++it)
+        (*it)->FlushBlend((char)bOnlyDirty);
+}
+
+// 0xC4C180
+void CRTBranch::ResetSocketBlends(int bOnlyDirty)
+{
+    for (LVector<CRTSocket*>::Type::iterator it = m_sockets.begin(); it != m_sockets.end(); ++it)
+        (*it)->ResetBlend((char)bOnlyDirty);
+}
