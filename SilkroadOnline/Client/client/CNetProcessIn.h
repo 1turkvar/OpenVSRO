@@ -200,6 +200,14 @@ public:
     void OnSilkResult(CMsgStreamBuffer* pMsg);
     // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
     void OnServerNotice(CMsgStreamBuffer* pMsg);
+    // 0x881690 [0xB0EA]: result 1 the controller flags (QWORD) and the local player value of its highest bit.
+    void OnControllerFlags(CMsgStreamBuffer* pMsg);
+    // 0x8830F0 [0xB0E5]: result 1 the job donation (kind 0 the NPC talk outcome, 1 done: notice); 2 an error (24).
+    void OnJobDonationResult(CMsgStreamBuffer* pMsg);
+    // 0x883520 [0xB059]: result 1 the rebirth point was set (a message and a notice).
+    void OnRebirthPointSet(CMsgStreamBuffer* pMsg);
+    // 0x883B10 [0x30E7]: too far from the trade cart (1) / the quest monster (2): a notice and a message.
+    void OnTooFarError(CMsgStreamBuffer* pMsg);
     // 0x884A30 [0x30EC]: the text of a quest talk key as a notice (a key repeated while NPC talk windows
     // are open is shown once); SN_TALK_COMMON_END plays the quest-end sound.
     void OnQuestTalkNotice(CMsgStreamBuffer* pMsg);

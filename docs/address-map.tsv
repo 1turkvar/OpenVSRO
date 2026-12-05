@@ -29110,3 +29110,7 @@ sro_client	0x89b7b0	sub_89B7B0	CNetProcessThird::OnTrainingCampMemberBuffs
 sro_client	0x8999b0	sub_8999B0	CNetProcessThird::OnFatigueTime
 sro_client	0x89f860	sub_89F860	CNetProcessThird::OnBattleArena
 sro_client	0x89c940	sub_89C940	CNetProcessThird::OnBattleArenaExtended
+sro_client	0x881690	sub_881690	CNetProcessIn::OnControllerFlags
+sro_client	0x8830f0	sub_8830F0	CNetProcessIn::OnJobDonationResult
+sro_client	0x883520	sub_883520	CNetProcessIn::OnRebirthPointSet
+sro_client	0x883b10	sub_883B10	CNetProcessIn::OnTooFarError

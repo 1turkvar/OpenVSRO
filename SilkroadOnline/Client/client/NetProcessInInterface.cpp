@@ -10,6 +10,7 @@
 #include "CIFCOS.h"
 #include "CIFCOSInventory.h"
 #include "CIFExchange.h"
+#include "CIFWnd.h"                     // FormatToStaticWString
 #include "CIFButton.h"
 #include "CCharacterDependentData.h"     // g_charDependentData: the party
 #include "SPartyInfo.h"
@@ -80,6 +81,12 @@ extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pDa
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
+// 0x8CBC40 (CGlobalDataManager, index OrControllerFlags): the controller (+0xB6C) ORs the QWORD flags.
+extern void (__thiscall* CGlobalDataManager_OrControllerFlags)(CGlobalDataManager* pData, DWORD dwLow, DWORD dwHigh); // 0x8CBC40
+// 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
+extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
+// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
+extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);                          // 0x8C1B40
 // 0x79A200 (CGInterface, index ClearModalEntry): the modal window list (0xEEC03C) drops dwWindowId.
 extern void (__thiscall* CGInterface_ClearModalEntry)(CGInterface* pInterface, DWORD dwWindowId);   // 0x79A200
 // 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
@@ -99,6 +106,10 @@ namespace
     const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInterface.cpp";
     const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
     const int   ASSERT_LINE_JOB_TYPE = 3092;           // OnJobExpUpdate
+    const BYTE  JOB_DONATION_MENU = 0;                 // OnJobDonationResult kinds
+    const BYTE  JOB_DONATION_DONE = 1;
+    const BYTE  TOO_FAR_FROM_TRADE_CART = 1;           // OnTooFarError kinds
+    const BYTE  TOO_FAR_FROM_MONSTER    = 2;
     const BYTE  JOB_TYPE_TRADER = 1;                   // CICUser::GetJobType
     const BYTE  JOB_TYPE_THIEF  = 2;
     const BYTE  JOB_TYPE_HUNTER = 3;
@@ -1277,6 +1288,115 @@ void CNetProcessIn::OnJobExpUpdate(CMsgStreamBuffer* pMsg)
         return;
     }
     g_pCGInterface->ShowSystemMessageByType(1, szText);
+}
+
+// 0x881690 [0xB0EA]
+void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        return;
+    }
+    DWORD dwFlagsLow = 0;
+    DWORD dwFlagsHigh = 0;
+    *pMsg >> dwFlagsLow;
+    *pMsg >> dwFlagsHigh;
+    CGlobalDataManager_OrControllerFlags(&g_GlobalDataManager, dwFlagsLow, dwFlagsHigh);
+    if ( !g_pLocalPlayer )
+        return;
+    // The number of the highest set flag bit (1-based; 0 for no flag).
+    // BUG(CL-1936): an arithmetic shift: with bit 63 set the value never reaches 0 (endless loop).
+    __int64 nFlags = (__int64)(((unsigned __int64)dwFlagsHigh << 32) | dwFlagsLow);
+    DWORD dwBits = 0;
+    while ( nFlags )
+    {
+        nFlags >>= 1;
+        ++dwBits;
+    }
+    sub_9D4C80(g_pLocalPlayer, dwBits + 50000);
+}
+
+// 0x8830F0 [0xB0E5]
+void CNetProcessIn::OnJobDonationResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byKind = 0;
+        int  nValue = 0;
+        *pMsg >> byKind;
+        *pMsg >> nValue;
+        if ( byKind == JOB_DONATION_MENU )
+        {
+            CIF_NPCWindow* pNpcWnd = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow());
+            if ( pNpcWnd->GetTalk() )                   // inline 0x703FC0
+            {
+                int nIndex = 1;
+                pNpcWnd->GetTalk()->ShowJobOutcome(&nIndex, nValue);
+            }
+        }
+        else if ( byKind == JOB_DONATION_DONE )
+        {
+            g_pLocalPlayer->SetJobData2(nValue);
+            g_pCGInterface->GetNpcWindow()->CloseWindow();
+            const LWString strValue = FormatInt(nValue, 3, 0);
+            g_pCGInterface->ShowSystemMessageByType(5, FormatToStaticWString(
+                g_TextStringManager.GetText(L"UIIT_MSG_OUTCOM_COMPLETE")->c_str(), strValue.c_str()));
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byUnused = 0;
+        *pMsg >> wError;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x883520 [0xB059]
+void CNetProcessIn::OnRebirthPointSet(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        return;
+    }
+    LWString strText;
+    strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_STATE_REBIRTH_POINT_APPOINT"), 0, LWString::npos);
+    g_pCGInterface->ShowSystemMessageByType(5, strText.c_str());
+    // The original looks the already translated text up as a key once more for the notice.
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strText));
+}
+
+// 0x883B10 [0x30E7]
+void CNetProcessIn::OnTooFarError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    wchar_t szText[512];
+    LWString strText;
+    if ( byKind == TOO_FAR_FROM_TRADE_CART )
+        swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_COSERR_TOO_FAR_FROM_TRADECART")->c_str(), 100);
+    else if ( byKind == TOO_FAR_FROM_MONSTER )
+        swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_MONSTER")->c_str(), 30);
+    else
+        return;
+    strText.assign(szText, wcslen(szText));
+    if ( !strText.empty() )
+    {
+        // The original looks the formatted text up as a key once more for the notice.
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strText));
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+    }
 }
 
 // 0x8852C0 [0xB0F0]

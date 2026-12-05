@@ -65,7 +65,7 @@ namespace
         { 0x30C8, &CNetProcessIn::OnCosAdded },
         { 0xB0C6, &CNetProcessIn::OnResultError12 },
         { 0x30C9, &CNetProcessIn::OnCosUpdate },
-        { 0x30E7, NULL },  // 0x883B10
+        { 0x30E7, &CNetProcessIn::OnTooFarError },
         { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
         { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
@@ -131,11 +131,11 @@ namespace
         { 0xB050, &CNetProcessIn::OnStatPointUsed },
         { 0xB051, &CNetProcessIn::OnStatPointReturned },
         { 0xB0C5, NULL },  // 0x872590
-        { 0xB059, NULL },  // 0x883520
+        { 0xB059, &CNetProcessIn::OnRebirthPointSet },
         { 0xB05A, &CNetProcessIn::OnResult2Error13 },
         { 0xB074, &CNetProcessIn::OnActionLockMode },
         { 0x30EB, &CNetProcessIn::OnSkipDword },
-        { 0xB0EA, NULL },  // 0x881690
+        { 0xB0EA, &CNetProcessIn::OnControllerFlags },
         { 0xB05B, &CNetProcessIn::OnTransitionCancelResult },
         { 0x34B1, NULL },  // 0x871D50
         { 0xB060, &CNetProcessIn::OnCreatePartyAck },
@@ -188,7 +188,7 @@ namespace
         { 0xB0E2, &CNetProcessIn::OnJobGuildLeft },
         { 0xB0E3, NULL },  // 0x889370
         { 0xB0E4, NULL },  // 0x88A130
-        { 0xB0E5, NULL },  // 0x8830F0
+        { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, &CNetProcessIn::OnGuildCreated },
         { 0x38F5, NULL },  // 0x887330
