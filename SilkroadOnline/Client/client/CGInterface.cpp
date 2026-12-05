@@ -4800,3 +4800,303 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     if ( pBox )
         pBox->SetParam("simple_msgbox_type", kSimpleMsgBoxTradeShop);
 }
+
+// --- the hotkey commands (config\command.txt ids) ---
+
+// 0x8CBB00 (free, index NotifyKind7; __thiscall on g_GlobalDataManager): note the hotkey command dwCommandId.
+extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
+// 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
+extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
+// 0x6D5970 (free, index SyncPartySetting): the party panel (main popup panel 72) re-sends its setting.
+extern void  (__thiscall* CIFParty_SyncPartySetting)(CGWnd* pPartyPanel);                            // 0x6D5970
+// 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
+extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
+// 0x7FDAA0 (CIFMagicStateBoard, inline GetItemStateMap): the item states of the board (window 22).
+struct SMagicItemStateView
+{
+    DWORD dwKind;          // +0x00
+    DWORD dwRefItemId;     // +0x04 the item that gives the state
+};
+extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
+// 0x6B9AF0 / 0x6BAFB0 / 0x6BAEB0 (CIFStall): the stall is busy (inline, +0x7BC) / reset the stall / set its
+// owner dwOwnerGID.
+extern BYTE  (__thiscall* CIFStall_IsBusy)(CIFWnd* pStall);                                         // 0x6B9AF0
+extern void  (__thiscall* CIFStall_Reset)(CIFWnd* pStall);                                          // 0x6BAFB0
+extern void  (__thiscall* CIFStall_SetOwner)(CIFWnd* pStall, DWORD dwOwnerGID);                     // 0x6BAEB0
+// 0x6A1DB0 / 0x6A2B60 (CIFMainPopup / CIFAction): the fourth panel of the main popup / its cooldown.
+class CIFAction;
+extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
+extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
+// 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
+extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
+
+namespace
+{
+    // The hotkey command ids (config\command.txt).
+    enum
+    {
+        HOTKEY_SIT                 = 1000,
+        HOTKEY_WALK_RUN            = 1001,
+        HOTKEY_ATTACK_SELECTED     = 1002,
+        HOTKEY_TRACE_SELECTED      = 1003,
+        HOTKEY_SELECT_NEAR_MONSTER = 1005,
+        HOTKEY_EXCHANGE            = 1006,
+        HOTKEY_PARTY_SETTING       = 1007,
+        HOTKEY_PICK_UP_ITEM        = 1008,
+        HOTKEY_STALL               = 1009,
+        HOTKEY_ENCHANT             = 1010,
+        HOTKEY_NAME_EFFECT         = 1011,
+        HOTKEY_AUTO_POTION         = 1012,
+        HOTKEY_PANEL_77            = 1014,
+        HOTKEY_FORTRESS_RETURN     = 1015,
+        HOTKEY_PARTY_MATCH         = 1016,
+        HOTKEY_FREE_PVP            = 1017,
+        HOTKEY_EMOTION_FIRST       = 4000,   // 4000 .. 4006 and 4011: the emotions (request 0x3091)
+        HOTKEY_EMOTION_LAST        = 4011,
+        HOTKEY_PET_COMMAND         = 5000
+    };
+    const WORD kOpEmotion              = 0x3091;
+    const BYTE kActionExecute          = 1;
+    const BYTE kActionPickUp           = 2;
+    const BYTE kActionTrace            = 3;
+    const BYTE kActionTargetEntity     = 1;
+    const BYTE kCosCommandHotkey       = 11;
+    const WORD kCosStateNoCommand      = 0x2000;   // CICharactor::m_wActiveStates: the COS takes no command
+    const BYTE kNameEffectHidden       = 0x02;     // CICUser::GetNameEffects
+    const BYTE kObjectKindStallable    = 4;        // GetObjectKind of a player that may open a stall
+    const WORD kObjectStateNoPickUp    = 0x0400;   // CICharactor::m_wActiveStates
+    const WORD kObjectStateShowPickUp  = 0x0001;
+    const int  PICK_UP_LOOKUP_LINE_1   = 3649;     // GInterfaceSend.cpp lines of GetGidObjectChecked
+    const int  PICK_UP_LOOKUP_LINE_2   = 3658;
+    const char* const s_szInterfaceSendFile = "D:\\vss-od\\Silkroad\\Client\\client\\GInterfaceSend.cpp";
+    const int  kSimpleMsgBoxAvatarShop = 3;
+
+    // The emotion byte of the commands 4000 .. 4011 (-1: none).
+    int EmotionOfHotkey(DWORD dwCommandId)
+    {
+        switch ( dwCommandId )
+        {
+        case 4000: return 0;
+        case 4001: return 6;
+        case 4002: return 1;
+        case 4003: return 5;
+        case 4004: return 2;
+        case 4005: return 3;
+        case 4006: return 4;
+        case 4011: return 0;
+        default:   return -1;
+        }
+    }
+}
+
+// 0x793B00
+void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
+{
+    if ( IsUiBlockingInput(0) )
+        return;
+    CGlobalDataManager_NotifyKind7(&g_GlobalDataManager, dwCommandId);
+
+    if ( dwCommandId >= HOTKEY_EMOTION_FIRST )
+    {
+        if ( dwCommandId == HOTKEY_PET_COMMAND )
+        {
+            // the summoned pet takes the hotkey command
+            if ( !g_pLocalPlayer )
+                return;
+            CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
+            SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
+            if ( !pCos || !SCOSInfo_IsStateTwoOrThree(pCos) )
+                return;
+            CIGIDObject* pCosObject = CIGIDObject::GetGidObject(pCos->dwCosId);
+            if ( !pCosObject || (static_cast<CICharactor*>(pCosObject)->m_wActiveStates & kCosStateNoCommand)
+                 || !BeginNetRequest(kOpCosAction, FALSE) )
+                return;
+            CMsgStreamBuffer msg(kOpCosAction);
+            msg.BeginWrite();
+            msg << pCos->dwCosId << kCosCommandHotkey;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+            return;
+        }
+        const int nEmotion = (dwCommandId <= HOTKEY_EMOTION_LAST) ? EmotionOfHotkey(dwCommandId) : -1;
+        if ( nEmotion < 0 || !BeginNetRequest(kOpEmotion, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpEmotion);
+        msg.BeginWrite();
+        msg << (BYTE)nEmotion;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+        return;
+    }
+
+    switch ( dwCommandId )
+    {
+    case HOTKEY_SIT:
+        g_pLocalPlayer->RequestSitToggle();
+        break;
+    case HOTKEY_WALK_RUN:
+        g_pLocalPlayer->RequestMotionToggle();
+        break;
+    case HOTKEY_ATTACK_SELECTED:
+        if ( CIGIDObject* pTarget = CIGIDObject::GetGidObject(m_dwSelectedObjectId) )
+            HandleObjectInteraction(pTarget);
+        break;
+    case HOTKEY_TRACE_SELECTED:
+        if ( !IsActionLocked() )
+        {
+            SetActionFlag(1);
+            if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+            {
+                CMsgStreamBuffer msg(kOpPlayerAction);
+                msg.BeginWrite();
+                msg << kActionExecute << kActionTrace << kActionTargetEntity << m_dwSelectedObjectId;
+                msg.BeginRead();
+                SendNetMessage(&msg);
+            }
+        }
+        break;
+    case HOTKEY_SELECT_NEAR_MONSTER:
+    {
+        const DWORD dwMonsterId = CICMonster::FindNearestMonsterGID();
+        if ( dwMonsterId && !m_bSelectRequested )
+            SendSelectTargetPacket(dwMonsterId);
+        break;
+    }
+    case HOTKEY_EXCHANGE:
+        g_InterfaceNetSender.SendExchangeRequest(0);
+        break;
+    case HOTKEY_PARTY_SETTING:
+        CIFParty_SyncPartySetting(CIFMainPopup_GetFifthPanel(GetMainPopup()));
+        break;
+    case HOTKEY_PICK_UP_ITEM:
+    {
+        const DWORD dwItemId = FindNearestItemId();
+        if ( !dwItemId )
+            break;
+        CIItem* pFirst = static_cast<CIItem*>(
+            CIGIDObject::GetGidObjectChecked(dwItemId, s_szInterfaceSendFile, PICK_UP_LOOKUP_LINE_1));
+        if ( (pFirst && pFirst->m_dwOwnerId == (DWORD)-1)
+             || (g_pLocalPlayer->m_wActiveStates & kObjectStateNoPickUp) || IsUiBlockingInput(0) )
+            break;
+        CIItem* pItem = static_cast<CIItem*>(
+            CIGIDObject::GetGidObjectChecked(dwItemId, s_szInterfaceSendFile, PICK_UP_LOOKUP_LINE_2));
+        // A free item, one of a party member while in a party, or the own one.
+        if ( !pItem->m_bHasOwner
+             || (g_charDependentData.IsPartyActive() && g_charDependentData.HasPartyMember(pItem->m_dwOwnerId))
+             || pItem->m_dwOwnerId == g_pLocalPlayer->GetAccountId() )
+        {
+            if ( !IsActionLocked() )
+            {
+                SetActionFlag(1);
+                if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+                {
+                    CMsgStreamBuffer msg(kOpPlayerAction);
+                    msg.BeginWrite();
+                    msg << kActionExecute << kActionPickUp << kActionTargetEntity << pItem->m_dwGID;
+                    msg.BeginRead();
+                    SendNetMessage(&msg);
+                }
+            }
+        }
+        else if ( g_pLocalPlayer->m_wActiveStates & kObjectStateShowPickUp )
+        {
+            ShowSystemMessage(1, 6162, kSystemMessageColor, 0, 1);
+        }
+        break;
+    }
+    case HOTKEY_STALL:
+    {
+        // A premium avatar shop state (consumable TypeID 3/3/3/4) on the magic state board asks first.
+        LMap<DWORD, SMagicItemStateView*>::Type* pStates =
+            CIFMagicStateBoard_GetItemStateMap(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+        bool bAvatarShop = false;
+        for ( LMap<DWORD, SMagicItemStateView*>::Type::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        {
+            const SItemRecord* pRecord = g_GlobalDataManager.GetItemData(it->second->dwRefItemId);
+            if ( STypeID(pRecord->wTypeBits).IsTypeId_3_3_3(4) )
+            {
+                bAvatarShop = true;
+                break;
+            }
+        }
+        if ( bAvatarShop )
+        {
+            if ( !s_vecHiddenWindows.empty() )
+                break;
+            CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(
+                g_pCGInterface, *g_TextStringManager.GetText(L"UIIT_MSG_PREMIUM_AVATAR_SHOP_USE"),
+                LWString(L"UIIT_STT_CONFIRM_BOX"), 1, NULL);
+            if ( pBox )
+            {
+                pBox->SetParam("simple_msgbox_type", kSimpleMsgBoxAvatarShop);
+                pBox->SetVisible(1);
+            }
+            break;
+        }
+        if ( g_pLocalPlayer->GetObjectKind() != kObjectKindStallable )
+        {
+            ShowSystemMessage(10, 15419, kSystemMessageColor, 0, 1);
+            break;
+        }
+        if ( !g_pCGInterface->ToggleStallWnd(1) )
+            break;
+        CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true);
+        CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
+        if ( pEnchant && pEnchant->IsVisible() )
+            ShowSystemMessage(18, 21526, kSystemMessageColor, 0, 1);
+        else if ( g_pLocalPlayer->GetEquipCooldownSeconds() )
+            ShowSystemMessage(1, 6196, kSystemMessageColor, 0, 1);
+        else if ( !pStall->IsVisible() && !CIFStall_IsBusy(pStall) )
+        {
+            CIFStall_Reset(pStall);
+            CIFStall_SetOwner(pStall, g_dwLocalPlayerGID);
+        }
+        break;
+    }
+    case HOTKEY_ENCHANT:
+        g_pCGInterface->ToggleEnchantWnd(g_NInterfaceResource.GetInterface(NIF_ENCHANT) ? 0 : 1);
+        break;
+    case HOTKEY_NAME_EFFECT:
+    {
+        const BYTE byEffects = g_pLocalPlayer->GetNameEffects();
+        CGInterface_SendNameEffects(this, (byEffects & kNameEffectHidden) ? (BYTE)(byEffects & ~kNameEffectHidden)
+                                                                          : (BYTE)(byEffects | kNameEffectHidden));
+        break;
+    }
+    case HOTKEY_AUTO_POTION:
+        ToggleAutoPotionWnd(1);
+        break;
+    case HOTKEY_PANEL_77:
+        g_pCGInterface->ShowPanel77();
+        break;
+    case HOTKEY_FORTRESS_RETURN:
+    {
+        // Return to the fortress the own guild holds (unless the fourth panel's cooldown runs).
+        LWString strGuildName = g_charDependentData.GetGuild()->strName;
+        int nTextId = 31751;   // no fortress
+        if ( !strGuildName.empty() )
+        {
+            const DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(strGuildName);
+            if ( dwFortressId )
+            {
+                if ( CIFAction_GetCooldown(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup())) <= 0 )
+                {
+                    g_InterfaceNetSender.SendOp705D(dwFortressId);
+                    break;
+                }
+                nTextId = 31752;   // still cooling down
+            }
+        }
+        ShowSystemMessage(31, nTextId, kSystemMessageColor, 0, 1);
+        break;
+    }
+    case HOTKEY_PARTY_MATCH:
+        g_pCGInterface->TogglePartyMatchWnd(m_windows.FindValueByKey(WND_PARTY_MATCH, true) ? 0 : 1);
+        break;
+    case HOTKEY_FREE_PVP:
+        g_pLocalPlayer->ToggleFreePvpMode();
+        break;
+    default:
+        break;
+    }
+}

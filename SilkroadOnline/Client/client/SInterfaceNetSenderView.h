@@ -14,6 +14,12 @@ struct SInterfaceNetSenderView
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // 0x81D790 (index SendExchangeRequest): ask the selected player for an exchange (CGInterface hotkey
+    // 1006 passes 0).
+    void SendExchangeRequest(DWORD dwArg);
+    // 0x822970 (index SendOp705D): request 0x705D for the fortress dwFortressId (the guild's fortress
+    // return, CGInterface hotkey 1015).
+    void SendOp705D(DWORD dwFortressId);
     // 0x8201B0 (index SendOp70FBTargetId): request 0x70FB, invite the selected target's guild into the
     // alliance (CNIFAllianceGuild button 51).
     void SendAllianceInvite();

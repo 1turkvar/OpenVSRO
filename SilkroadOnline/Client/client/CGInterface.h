@@ -427,6 +427,13 @@ public:
     // window 16), structures and guards only in a fortress war by guild relation. 1 when an attack
     // started.
     char  HandleObjectInteraction(CIGIDObject* pObject);
+    // 0x793B00: run the hotkey command dwCommandId (config\command.txt ids): 1000 sit, 1001 walk / run,
+    // 1002 attack the selection, 1003 trace it, 1005 select the nearest monster, 1006 exchange, 1007 party
+    // setting, 1008 pick up the nearest item, 1009 stall (asks first with a premium avatar shop state),
+    // 1010 enchant, 1011 name effect, 1012 auto potion, 1014 panel 77, 1015 return to the guild's
+    // fortress, 1016 party match, 1017 free PVP, 4000-4011 the emotions (request 0x3091), 5000 the pet
+    // command (request 0x70C5 {COS, 11}). The first argument is unused.
+    void  OnHotkeyCommand(int nUnused, DWORD dwCommandId);
     // 0x7950B0 (index SendItemMovePacket): move nQuantity (-1: the whole stack / one equipment item) of
     // the item in slot nSrcSlot of area nSrcArea to slot nDstSlot of area nDstArea through the item
     // operation request 0x7034 (areas: 0 ground, 15 NPC shop, 19 storage, 26 exchange, 70 inventory,

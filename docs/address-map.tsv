@@ -26714,3 +26714,4 @@ sro_client	0x778120	sub_778120	CGInterface::HandleObjectInteraction (inlined win
 sro_client	0x7992d0	sub_7992D0	CGInterface::m_by7B4 (inlined setter)
 sro_client	0x7992f0	sub_7992F0	CGInterface::m_by7B5 (inlined setter)
 sro_client	0x799310	sub_799310	CGInterface::m_by7B6 (inlined setter)
+sro_client	0x793b00	sub_793B00	CGInterface::OnHotkeyCommand
