@@ -7,10 +7,6 @@
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428)
 #include "CNGFontTexture.h"                     // the text board's embedded font texture
 
-// 0x4771A0 (eax = the font texture, esi = pScreen): draw the laid-out text centred on *pScreen at its z
-// (CNGFontTexture::RenderAtPosition, unported).
-extern void (__thiscall* CNGFontTexture_RenderAtPosition)(CNGFontTexture* pFont, const D3DXVECTOR3* pScreen);
-
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x0115E2A0: "CNIFStretchWnd", sizeof 0x7A0, base CNIFWnd.
 SGWndRuntimeClass g_CNIFStretchWndRuntimeClass("CNIFStretchWnd", CNIFStretchWnd::CreateObject,
@@ -271,7 +267,7 @@ void CNIFStretchWnd::RenderAtPosition(const D3DXVECTOR3* pScreen)
         UpdateVerticesAtPosition(pScreen->x, pScreen->y, pScreen->z);
         m_vLastScreenPos = *pScreen;
     }
-    CNGFontTexture_RenderAtPosition(&m_font, pScreen);
+    m_font.RenderAtPosition(pScreen);
 }
 
 // slot 41 (0x49B220)

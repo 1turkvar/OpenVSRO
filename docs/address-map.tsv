@@ -24797,6 +24797,113 @@ sro_client	0xa592f0	sub_A592F0	CICharactor::UpdateLoopMotion
 sro_client	0x9c7570	sub_9C7570	CICharactor::SetActionDelay
 sro_client	0x9edd70	sub_9EDD70	SDecalObj2::MirrorU
 sro_client	0xbbe700	sub_BBE700	SAnimationEventKey::SAnimationEventKey
+sro_client	0x6576c0	sub_6576C0	CIFRadioButton::DestroyObject
+sro_client	0x6576e0	sub_6576E0	CIFRadioButton::GetSharedDispatchMetadata
+sro_client	0x6576f0	sub_6576F0	CIFRadioButton::CIFRadioButton
+sro_client	0x657770	sub_657770	CIFRadioButton::GetClassMetadataAddress
+sro_client	0x657780	sub_657780	CIFRadioButton::~CIFRadioButton
+sro_client	0x6577e0	sub_6577E0	CIFRadioButton::OnCreate
+sro_client	0x657890	sub_657890	CIFRadioButton::SetButtonEnabled
+sro_client	0x657910	sub_657910	CIFRadioButton::SetOrigin
+sro_client	0x657930	sub_657930	CIFRadioButton::SetUnitSpacing
+sro_client	0x657940	sub_657940	CIFRadioButton::SetLabelOffset
+sro_client	0x657950	sub_657950	CIFRadioButton::SetLabelLayout
+sro_client	0x657960	sub_657960	CIFRadioButton::SetLabelWidth
+sro_client	0x657970	sub_657970	CIFRadioButton::CheckUnitCount
+sro_client	0x6579a0	sub_6579A0	CIFRadioButton::ShowTitle
+sro_client	0x6579b0	sub_6579B0	CIFRadioButton::SelectButton
+sro_client	0x657a10	sub_657A10	CIFRadioButton::GetSelectedIndex
+sro_client	0x657a20	sub_657A20	CIFRadioButton::~CIFRadioButton (CTextBoard thunk)
+sro_client	0x657a30	sub_657A30	CIFRadioButton::GetClassMetadataValue
+sro_client	0x657a40	sub_657A40	CIFRadioButton::CreateObject
+sro_client	0x657ab0	sub_657AB0	CIFRadioButton::~CIFRadioButton (scalar deleting)
+sro_client	0x657ad0	sub_657AD0	CIFRadioButton::OnButtonPressed
+sro_client	0x657ba0	sub_657BA0	CIFRadioButton::SetButtonTexts
+sro_client	0x657c10	sub_657C10	CIFRadioButton::SetTitleText
+sro_client	0x657c40	sub_657C40	CIFRadioButton::CreateButtons
+sro_client	0xa5b9d0	sub_A5B9D0	CCObjCharacter::HasSelectedAttachment
+sro_client	0x471490	sub_471490	CNIFButton::GetClassMetadataAddress
+sro_client	0x4714a0	sub_4714A0	CNIFButton::GetClassMetadataValue
+sro_client	0x4714b0	sub_4714B0	CNIFButton::CreateObject
+sro_client	0x471520	sub_471520	CNIFButton::DestroyObject
+sro_client	0x471540	sub_471540	CNIFButton::GetSharedDispatchMetadata
+sro_client	0x471550	sub_471550	CNIFButton::CNIFButton
+sro_client	0x471630	sub_471630	CNIFButton::~CNIFButton (scalar deleting)
+sro_client	0x471650	sub_471650	CNIFButton::~CNIFButton
+sro_client	0x4717a0	sub_4717A0	CNIFButton::OnCreate
+sro_client	0x4717b0	sub_4717B0	CNIFButton::SetPrimaryTextureName
+sro_client	0x471c40	sub_471C40	CNIFButton::SetPressedTexture
+sro_client	0x471d00	sub_471D00	CNIFButton::SetDisabledTexture
+sro_client	0x471dc0	sub_471DC0	CNIFButton::SetEnabled
+sro_client	0x471e20	sub_471E20	CNIFButton::UpdateChildrenAndOrder
+sro_client	0x471e50	sub_471E50	CNIFButton::DispatchEnabledPhases
+sro_client	0x471ea0	sub_471EA0	CNIFButton::DispatchInputTree
+sro_client	0x472100	sub_472100	CNIFButton::OnTimer
+sro_client	0x472140	sub_472140	CNIFButton::OnWndMessage
+sro_client	0x4721f0	sub_4721F0	CNIFButton::SetVisible
+sro_client	0x4723b0	sub_4723B0	CNIFButton::~CNIFButton (CNIFTextBoard thunk)
+sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SetState
+sro_client	0x4884d0	sub_4884D0	CNIFSliderCtrl::GetClassMetadataAddress
+sro_client	0x4884e0	sub_4884E0	CNIFSliderCtrl::GetClassMetadataValue
+sro_client	0x4884f0	sub_4884F0	CNIFSliderCtrl::CreateObject
+sro_client	0x488560	sub_488560	CNIFSliderCtrl::DestroyObject
+sro_client	0x488580	sub_488580	CNIFSliderCtrl::GetSharedDispatchMetadata
+sro_client	0x488590	sub_488590	CNIFSliderCtrl::CNIFSliderCtrl
+sro_client	0x488620	sub_488620	CNIFSliderCtrl::~CNIFSliderCtrl (scalar deleting)
+sro_client	0x488640	sub_488640	CNIFSliderCtrl::~CNIFSliderCtrl
+sro_client	0x4886e0	sub_4886E0	CNIFSliderCtrl::OnCreate
+sro_client	0x488800	sub_488800	CNIFSliderCtrl::SetPrimaryTextureName
+sro_client	0x488f40	sub_488F40	CNIFSliderCtrl::SetTrackTexture
+sro_client	0x489000	sub_489000	CNIFSliderCtrl::SetExtentAlias
+sro_client	0x489470	sub_489470	CNIFSliderCtrl::SetTrackLength
+sro_client	0x489490	sub_489490	CNIFSliderCtrl::DispatchEnabledPhases
+sro_client	0x4894c0	sub_4894C0	CNIFSliderCtrl::SetPos
+sro_client	0x489600	sub_489600	CNIFSliderCtrl::SetRange
+sro_client	0x489670	sub_489670	CNIFSliderCtrl::SetAlpha
+sro_client	0x489680	sub_489680	CNIFSliderCtrl::Decrement
+sro_client	0x4896a0	sub_4896A0	CNIFSliderCtrl::Increment
+sro_client	0x4896c0	sub_4896C0	CNIFSliderCtrl::UpdateThumbDrag
+sro_client	0x4897c0	sub_4897C0	CNIFSliderCtrl::~CNIFSliderCtrl (CNIFTextBoard thunk)
+sro_client	0x478670	sub_478670	CNIFScrollBar::GetClassMetadataAddress
+sro_client	0x478680	sub_478680	CNIFScrollBar::GetClassMetadataValue
+sro_client	0x478690	sub_478690	CNIFScrollBar::CreateObject
+sro_client	0x478720	sub_478720	CNIFScrollBar::DestroyObject
+sro_client	0x478770	sub_478770	CNIFScrollBar::~CNIFScrollBar (scalar deleting)
+sro_client	0x4787c0	sub_4787C0	CNIFScrollBar::OnCreate
+sro_client	0x478830	sub_478830	CNIFScrollBar::SetButtons
+sro_client	0x478920	nullsub_628	CNIFScrollBar::UpdateChildrenAndOrder
+sro_client	0x478930	sub_478930	CNIFScrollBar::DispatchEnabledPhases
+sro_client	0x478960	sub_478960	CNIFScrollBar::SetPos
+sro_client	0x478aa0	sub_478AA0	CNIFScrollBar::DispatchInputTree
+sro_client	0x478ab0	sub_478AB0	CNIFScrollBar::SetRange
+sro_client	0x478cc0	sub_478CC0	CNIFScrollBar::~CNIFScrollBar (CNIFTextBoard thunk)
+sro_client	0x4794d0	sub_4794D0	CNIFScrollBar::ScrollBackward
+sro_client	0x4794f0	sub_4794F0	CNIFScrollBar::ScrollForward
+sro_client	0x478cd0	sub_478CD0	CNIFVerticalScroll::GetClassMetadataAddress
+sro_client	0x478ce0	sub_478CE0	CNIFVerticalScroll::GetClassMetadataValue
+sro_client	0x478cf0	sub_478CF0	CNIFVerticalScroll::CreateObject
+sro_client	0x478d90	sub_478D90	CNIFVerticalScroll::DestroyObject
+sro_client	0x478db0	sub_478DB0	CNIFVerticalScroll::GetSharedDispatchMetadata
+sro_client	0x478df0	sub_478DF0	CNIFVerticalScroll::~CNIFVerticalScroll (scalar deleting)
+sro_client	0x478e40	sub_478E40	CNIFVerticalScroll::OnCreate
+sro_client	0x479080	sub_479080	CNIFVerticalScroll::SetButtonsEnabled
+sro_client	0x4790c0	sub_4790C0	CNIFVerticalScroll::ScrollUp
+sro_client	0x4790e0	sub_4790E0	CNIFVerticalScroll::ScrollDown
+sro_client	0x479100	sub_479100	CNIFVerticalScroll::ScrollToMouse
+sro_client	0x4791c0	sub_4791C0	CNIFVerticalScroll::SetupVertical
+sro_client	0x479370	sub_479370	CNIFVerticalScroll::DrawPrimaryTexture
+sro_client	0x479810	sub_479810	CNIFVerticalScroll::SetExtentAlias
+sro_client	0x4798b0	sub_4798B0	CNIFVerticalScroll::~CNIFVerticalScroll (CNIFTextBoard thunk)
+sro_client	0x47f6c0	sub_47F6C0	CNIFSlot::GetClassMetadataAddress
+sro_client	0x47f6d0	sub_47F6D0	CNIFSlot::GetClassMetadataValue
+sro_client	0x47f6e0	sub_47F6E0	CNIFSlot::CreateObject
+sro_client	0x47f750	sub_47F750	CNIFSlot::DestroyObject
+sro_client	0x47f770	sub_47F770	CNIFSlot::CNIFSlot
+sro_client	0x47f790	sub_47F790	CNIFSlot::~CNIFSlot (scalar deleting)
+sro_client	0x47f7c0	sub_47F7C0	CNIFSlot::~CNIFSlot
+sro_client	0x47f7e0	sub_47F7E0	CNIFSlot::StubReturnZero29
+sro_client	0x47f800	sub_47F800	CNIFSlot::StubReturnZero31
+sro_client	0x47f820	sub_47F820	CNIFSlot::~CNIFSlot (CNIFTextBoard thunk)
 sro_client	0xbeac40	sub_BEAC40	CResourceMgr::FindPrimitive
 sro_client	0xbeacc0	sub_BEACC0	CResourceMgr::FindResObject
 sro_client	0xbed860	sub_BED860	CResourceMgr::LoadPrimitive
@@ -24873,3 +24980,29 @@ sro_client	0xc1efd0	sub_C1EFD0	CResChar::ReadFromArchive
 sro_client	0xc1f040	sub_C1F040	CResChar::WriteToArchive
 sro_client	0xbc1010	?GetNumberOfBoundContexts@SchedulerBase@details@Concurrency@@IBEKXZ_0	CGlobalObj::GetProgramType
 sro_client	0xbc1000	sub_BC1000	CGlobalObj::SetProgramType
+sro_client	0x475c20	sub_475C20	CNGFontTexture::ClearGlyphs
+sro_client	0x475ce0	sub_475CE0	CNGFontTexture::SetAllColorSlots
+sro_client	0x475d10	sub_475D10	CNGFontTexture::SetColorSlot
+sro_client	0x475e70	sub_475E70	CNGFontTexture::MeasureText
+sro_client	0x476170	sub_476170	CNGFontTexture::RefreshText
+sro_client	0x476230	sub_476230	CNGFontTexture::GetFaceHeight
+sro_client	0x4762a0	sub_4762A0	CNGFontTexture::MeasureGlyph
+sro_client	0x476350	sub_476350	CNGFontTexture::SetText
+sro_client	0x476430	sub_476430	CNGFontTexture::SetTruncatedText
+sro_client	0x476580	sub_476580	CNGFontTexture::LayoutText
+sro_client	0x476960	sub_476960	CNGFontTexture::SetTextAnsi
+sro_client	0x476af0	sub_476AF0	CNGFontTexture::Render
+sro_client	0x476c80	sub_476C80	CNGFontTexture::DrawTextAt
+sro_client	0x4771a0	sub_4771A0	CNGFontTexture::RenderAtPosition
+sro_client	0x477430	sub_477430	CNGFontTexture::SetMaskSlot
+sro_client	0x4774f0	sub_4774F0	CNGFontTexture::AddMaskSlot
+sro_client	0x477690	sub_477690	CNGFontTexture::ClearMaskSlot
+sro_client	0x477750	sub_477750	CNGFontTexture::GetTextAnsi
+sro_client	0x477800	sub_477800	CNGFontTexture::GetText
+sro_client	0x497d50	sub_497D50	WideToMulti (sriflib copy of 0x4FC870)
+sro_client	0x475ad0	sub_475AD0	CNGFontTexture::CNGFontTexture(SNGFont*)
+sro_client	0x475bb0	sub_475BB0	CNGFontTexture::ResetStyle
+sro_client	0x475e40	sub_475E40	CNGFontTexture::SetMaxWidth
+sro_client	0x476090	sub_476090	CNGFontTexture::UpdateTextExtent
+sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasMaskInSlot
+sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SelectState

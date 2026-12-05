@@ -60,8 +60,6 @@ extern CGuildManager g_guildManager;             // 0x00EEEF70
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CCObjCharacter::HasSelectedAttachment (inline 0xA5B9D0, body not dumped; receiver = m_pAnimation).
-extern BOOL  (__thiscall* CCObjCharacter_HasSelectedAttachment)(CCObjAnimation* pModel);        // 0xA5B9D0
 // CGuildManager members (unported; receiver = g_guildManager).
 extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
                                                             DWORD dwGuildId);                   // 0x9A4F40
@@ -1147,7 +1145,7 @@ void CICUser::UpdateEquipmentColor()
         ApplySiegeAttachment();
         return;
     }
-    if (CCObjCharacter_HasSelectedAttachment(m_pAnimation))
+    if (static_cast<CCObjCharacter*>(m_pAnimation)->HasSelectedAttachment())
         static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_NONE);
 }
 

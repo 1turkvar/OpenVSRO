@@ -1,154 +1,175 @@
 #pragma once
 
 #include <windows.h>
-#include <stddef.h>
+#include <stddef.h>          // offsetof
+#include <d3dx9math.h>       // D3DXVECTOR3
+#include "BSLib/PoolStl.h"   // LList / LString / LWString
 
-// CNGFontTexture (RTTI .?AVCNGFontTexture@@, vftable 0x00E17A4C, 1 slot = scalar deleting destructor).
-// Root class, no base. A text-layout object: it holds an external font/metrics provider, wrap/spacing
-// configuration, five flag masks, cached line dimensions, and an embedded circular doubly-linked glyph
-// list. Object extent is at least 0x6C bytes (a DWORD store ends at +0x6B); the exact allocation size
-// is not proven by the constructors, so no sizeof is asserted here, only the proven field offsets.
-//
-// Several compiler-optimized members use non-standard register conventions in the binary (the two
-// constructors are __stdcall with the object passed on the stack; InitializeFromProvider is a custom
-// ESI=object/ECX=provider body). They are expressed here as ordinary C++ members with the same argument
-// count and behaviour; the optimizer's exact register shape is not reproducible in portable C++.
+struct SNGFont;
+struct SNGFontChar;
 
-// One node of the embedded glyph list (12 bytes): next, previous, and a glyph payload pointer.
-struct SNGListNode
-{
-    SNGListNode* next;      // +0x00
-    SNGListNode* prev;      // +0x04
-    void*        payload;   // +0x08  glyph record (its RTTI is not established)
-};
-C_ASSERT(sizeof(SNGListNode) == 0x0C);
-
-// The embedded list control block at CNGFontTexture +0x44. Iteration runs from sentinel->next to
-// sentinel; the sentinel is a self-linked 12-byte node allocated at construction.
-struct SNGList
-{
-    void*        field_00;  // +0x00 (CNGFontTexture +0x44) leading control word, not initialized by ctor
-    SNGListNode* sentinel;  // +0x04 (CNGFontTexture +0x48) owned circular-list sentinel
-    unsigned     count;     // +0x08 (CNGFontTexture +0x4C) element count
-};
-C_ASSERT(sizeof(SNGList) == 0x0C);
-
-// Fields a measured glyph payload exposes (only +0x00/+0x08/+0x38 are observed; the rest is opaque).
-// Named struct rather than raw offset math; its real class/RTTI is unknown.
-struct SNGGlyph
-{
-    short  width;           // +0x00  signed glyph width
-    short  field_02;        // +0x02
-    short  field_04;        // +0x04
-    short  field_06;        // +0x06
-    short  code;            // +0x08  character code (compared to 10 = newline)
-    short  field_0A[23];    // +0x0A..+0x37 (0x2E bytes)
-    short  advance;         // +0x38  signed advance/spacing
-};
-C_ASSERT(offsetof(SNGGlyph, code) == 0x08);
-C_ASSERT(offsetof(SNGGlyph, advance) == 0x38);
-
-// Two-WORD output of MeasureGlyphLines: final-line width, then cached total height.
-struct SNGMeasure
-{
-    unsigned short lineWidth;   // +0x00
-    unsigned short totalHeight; // +0x02
-};
-
+// CNGFontTexture (RTTI .?AVCNGFontTexture@@, vftable 0x00E17A4C, 1 slot = scalar deleting destructor
+// 0x475A70; sizeof 0x6C -- the NIF text boards embed it at +0x0C). A laid-out line of text of the NIF
+// font path, the twin of CGFontTexture (CGFontTexture.h) with one more field (+0x40, the wide
+// background box): the glyphs of the text (acquired from the glyph cache of g_NGFontCharManager
+// 0x0115E170) in a list, the wrap width / line spacing, the text extent, a colour and a style word per
+// window state (normal / hover / selected / disabled) and the current colour / style. The style
+// selects the face of the font (bold / italic) and the shadow of the glyph draw; changing it lays the
+// text out again. DrawTextAt draws the glyphs (on an optional background box), RenderAtPosition draws
+// a label centred on a screen position, Render highlights a glyph range (the IME conversion target).
 class CNGFontTexture
 {
 public:
-    // 0x4759D0: default constructor. Allocates the list sentinel and sets the documented defaults
-    // (line count 1, wrap width -1, spacing 5, mode 4, scale 1.0, five config DWORDs -1).
+    // The style word bits (m_nStyle, m_adwMaskSlot).
+    enum
+    {
+        STYLE_SHADOW = 0x01,   // the glyphs are drawn with a shadow (CNGFontCharManager::DrawScaledGlyph)
+        STYLE_BOLD   = 0x02,   // the bold face of the font
+        STYLE_ITALIC = 0x40    // the italic face of the font
+    };
+    // The slots of SetColorSlot / SetMaskSlot / AddMaskSlot / ClearMaskSlot / HasMaskInSlot / SelectState.
+    enum
+    {
+        SLOT_NORMAL   = 0,     // also the current one (SetColorSlot)
+        SLOT_HOVER    = 1,
+        SLOT_SELECTED = 2,
+        SLOT_DISABLED = 3,
+        SLOT_CURRENT  = 4,     // the current colour / style only
+        SLOT_ALL      = 5      // every state slot and the current one
+    };
+    // The extent of a text (MeasureText / UpdateTextExtent).
+    struct SExtent16 { short cx; short cy; };
+
+    // 0x4759D0: an empty glyph list, the defaults of ResetStyle(NULL).
     CNGFontTexture();
-    // 0x475AD0: provider constructor. Installs the vptr, allocates the sentinel, then InitializeFromProvider.
-    explicit CNGFontTexture(void* provider);
-    // 0x475B30: destructor. Recovers font contents, clears the glyph list, frees the sentinel.
-    // Virtual: the single vtable slot (0xE17A4C) is its scalar deleting destructor.
+    // 0x475AD0: an empty glyph list, ResetStyle(pFont).
+    explicit CNGFontTexture(SNGFont* pFont);
+    // 0x475B30 (vtable slot 0 = scalar deleting destructor 0x475A70): the glyphs back to the glyph
+    // cache; the list frees its nodes.
     virtual ~CNGFontTexture();
 
-    // 0x475A70 (vslot 0): scalar deleting destructor — runs ~CNGFontTexture, then frees the outer
-    // object through the CRT when flags bit 0 is set, and returns the original object.
-    void* ScalarDeletingDestructor(unsigned char flags);
+    // 0x475BB0: the defaults (scale 1, one line, no wrap, line spacing 5, every colour -1, no background,
+    // small box, empty extent), the font pFont; with a font every style word 0 (and the text laid out
+    // again), without one the style words cleared directly. Underline off.
+    void ResetStyle(SNGFont* pFont);
 
-    // 0x475BB0: reset defaults, store the provider, then either InitializeFontFlags(5,0) for a non-null
-    // provider or clear the five masks for a null one. Returns -1 when the provider is null.
-    int InitializeFromProvider(void* provider);
+    SNGFont* GetFont() const { return m_pFont; }
+    // 0x475CC0 (dead in the original): the font of the following layouts.
+    void SetFont(SNGFont* pFont) { m_pFont = pFont; }
+    // 0x475D00 (dead in the original): the colour of the box drawn behind the text (0 = none).
+    void SetBackColor(DWORD dwColor) { m_dwBackColor = dwColor; }
+    // 0x475E40: the wrap width of the following layouts (-1 = no wrap); no layout is redone.
+    void SetMaxWidth(int nWidth);
+    // 0x475E60 (dead in the original): the pixels between two laid-out lines.
+    void SetLineSpacing(int nSpacing) { m_nLineSpacing = nSpacing; }
+    // 0x4773D0 (dead in the original): nonzero underlines the drawn glyphs.
+    void SetUnderline(DWORD dwUnderline) { m_dwUnderline = dwUnderline; }
+    int  GetLineCount() const { return m_nLineCount; }
+    // 0x477740 (inlined accessor): the laid-out text size in pixels.
+    short GetTextWidth() const  { return m_nTextWidth; }
+    short GetTextHeight() const { return m_nTextHeight; }
+    bool  HasText() const       { return !m_listGlyphs.empty(); }
+    // 0x476230: the face height of the current style (the font's text metrics).
+    int  GetFaceHeight();
 
-    // 0x475E40: store the wrap-width limit (+0x2C) without recomputing any cached measurement.
-    int SetWrapWidth(int width);
+    // 0x475CE0: every colour slot and the current colour to dwColor.
+    void SetAllColorSlots(DWORD dwColor);
+    // 0x475D10: the colour of slot nSlot (SLOT_NORMAL also sets the current one).
+    void SetColorSlot(int nSlot, DWORD dwColor);
+    // 0x477430 / 0x4774F0 / 0x477690: set / add / remove style bits of slot nSlot; a change of the
+    // current style lays the text out again. BUG(CL-1312): ClearMaskSlot ignores SLOT_CURRENT (as the
+    // CGFontTexture twin).
+    void SetMaskSlot(int nSlot, DWORD dwMask);
+    void AddMaskSlot(int nSlot, DWORD dwMask);
+    void ClearMaskSlot(int nSlot, DWORD dwMask);
+    // 0x4775B0: any of the bits dwMask set in slot nSlot (SLOT_ALL: in every state slot).
+    bool HasMaskInSlot(int nSlot, DWORD dwMask) const;
+    // 0x475DD0: the colour and style of state nState (0..3) become the current ones; another value is
+    // taken as the style itself (BUG(CL-2008)). The text is laid out again when the style changed.
+    void SelectState(int nState);
 
-    // 0x476090: measure the glyph list into {final-line width, total height}; returns the output pointer.
-    SNGMeasure* MeasureGlyphLines(SNGMeasure* out);
+    // 0x475C20: drop the laid-out glyphs (each back to the glyph cache); the extent 0.
+    void ClearGlyphs();
+    // 0x476350: lay out pszText (nothing without a font).
+    void SetText(const wchar_t* pszText);
+    // 0x476960: lay out the narrow text strText (converted to wide). 1.
+    char SetTextAnsi(const LString& strText);
+    // 0x476170: lay the current text out again (after a style change).
+    void RefreshText();
+    // 0x476580: lay out pszText up to the wrap width: the first line only. Without bBreakAnywhere the
+    // line ends after its last space. Returns where the next line starts, NULL when the whole text fitted.
+    const wchar_t* LayoutText(const wchar_t* pszText, int bBreakAnywhere);
+    // 0x476430: lay out pszText cut to nWidth pixels with "..." appended when it did not fit (with
+    // bReplaceTail the last three laid-out characters make room for it). Returns where the cut text went
+    // on (NULL when it fitted).
+    const wchar_t* SetTruncatedText(const wchar_t* pszText, int nWidth, int nUnused, int bReplaceTail);
+    // 0x477800: the laid-out text into *pOut.
+    void GetText(LWString* pOut);
+    // 0x477750: the laid-out text, converted to narrow, into *pOut.
+    void GetTextAnsi(LString* pOut);
 
-    // 0x476430: build glyphs from the input text under a temporary wrap width; on a non-empty result,
-    // optionally replace the tail with an ellipsis, then rebuild. Returns the first build's result.
-    int SetTextWithEllipsis(int inputText, int tempWidth, int unusedArg, int trimPrefix);
+    // 0x4762A0: the extent of the glyph ch in the face of the style nStyle: the width in the high word,
+    // the height in the low word (0 when the glyph cannot be made).
+    DWORD MeasureGlyph(int nStyle, wchar_t ch);
+    // 0x475E70: the position {cx, cy} after the first nGlyphs laid-out glyphs (wrapped at m_nMaxWidth,
+    // char 10 breaks a line).
+    SExtent16* MeasureText(SExtent16* pOut, int nGlyphs);
+    // 0x476090: recount the lines and the text extent of the laid-out glyphs; *pOut = the width of the
+    // last line and the text height.
+    SExtent16* UpdateTextExtent(SExtent16* pOut);
 
-    // 0x4775B0: test a flag mask by selector. Selectors 0..4 test the matching mask; selector 5 is the
-    // AND of selectors 0..3 only (4 is excluded); any other selector returns false.
-    bool HasFlagMask(unsigned char selector, int mask);
-
-    // 0x476350: rebuild the glyph list from a wide text string. Called by the text-board SetText path;
-    // its body (text -> glyph build + ellipsis handling) lands in a later wave (unresolved in FAST).
-    int SetGlyphText(const wchar_t* text);
-
-    // 0x475C20: tear down the current glyph contents (used by the text-board empty-text path and the
-    // destructor). Public so embedding text boards can drive it; body deferred to a later wave.
-    void RecoverFontContents();              // 0x475C20
-
-private:
-    // Own members reached by the above but not yet analysed (their bodies land in a later wave). Declared
-    // so the call sites name the real owner instead of an opaque sub_. Each keeps its binary address.
-    int  InitializeFontFlags(int a, int b);  // 0x477430
-    int  BuildTextGlyphs(int inputText, int flag); // 0x476580
-    void CopyGlyphTextToString();            // 0x477800
+    // 0x476C80: draw the laid-out text with its top-left at (x, y): the background box first (when it
+    // has a colour), then every glyph in the current colour with the alpha byAlpha (underlined on demand).
+    void DrawTextAt(int x, int y, BYTE byAlpha);
+    // 0x476AF0: draw the glyphs nFirst..nLast-1 highlighted at (x, y) (the IME conversion target).
+    void Render(int x, int y, int nFirst, int nLast);
+    // 0x4771A0: draw the text as a label centred on the screen position *pScreen (alpha-blended, at its
+    // depth, opaque), when there is text.
+    void RenderAtPosition(const D3DXVECTOR3* pScreen);
 
 public:
-    void*          m_provider;      // +0x04 external font/metrics provider; measurement reads [provider+4]
-    unsigned char  m_mode;          // +0x08 mode byte, init 4
-    unsigned char  m_pad09[3];      // +0x09..0x0B unobserved
-    int            m_config0C;      // +0x0C config value, init 0
-    int            m_config10;      // +0x10 config value, init -1
-    int            m_config14;      // +0x14 config value, init -1
-    int            m_config18;      // +0x18 config value, init -1
-    int            m_config1C;      // +0x1C config value, init -1
-    int            m_config20;      // +0x20 config value, init -1
-    int            m_pad24;         // +0x24 unobserved
-    int            m_lineCount;     // +0x28 line count, init 1
-    unsigned       m_wrapWidth;     // +0x2C wrap-width limit (unsigned compare), init -1
-    int            m_lineSpacing;   // +0x30 line spacing (only low WORD consumed), init 5
-    int            m_pad34[2];      // +0x34..0x3B unobserved
-    float          m_scale;         // +0x3C init 1.0
-    int            m_state40;       // +0x40 init 0
-    SNGList        m_list;          // +0x44 embedded glyph list control block
-    short          m_maxLineWidth;  // +0x50 cached maximum line width (WORD)
-    short          m_totalHeight;   // +0x52 cached total height (WORD)
-    int            m_flagMask0;     // +0x54
-    int            m_flagMask1;     // +0x58
-    int            m_flagMask2;     // +0x5C
-    int            m_flagMask3;     // +0x60
-    int            m_flagMask4;     // +0x64
-    int            m_state68;       // +0x68 init 0
+    SNGFont*                    m_pFont;           // +0x04 the font (an SNGFont of g_NGFontCharManager)
+    BYTE                        m_by08;            // +0x08 4 after ResetStyle (never read)
+    BYTE                        m_ab09[3];         // +0x09
+    DWORD                       m_dwBackColor;     // +0x0C colour of the box behind the text (0 = none)
+    DWORD                       m_dwDefaultColor;  // +0x10 the current colour
+    DWORD                       m_adwColorSlot[4]; // +0x14 colour per state (normal, hover, selected, disabled)
+    DWORD                       m_dw24;            // +0x24 not used
+    int                         m_nLineCount;      // +0x28 laid-out lines
+    int                         m_nMaxWidth;       // +0x2C wrap width (unsigned compare: -1 = no wrap)
+    int                         m_nLineSpacing;    // +0x30 pixels between laid-out lines
+    BYTE                        m_ab34[8];         // +0x34 not used
+    float                       m_fScale;          // +0x3C glyph scale of DrawTextAt
+    DWORD                       m_bWideBackBox;    // +0x40 nonzero: the background box reaches 8 / 6 pixels
+                                                   //       beyond the text (the tooltip box), else 1
+    LList<SNGFontChar*>::Type   m_listGlyphs;      // +0x44 the laid-out glyphs (NULL for a missing one)
+    short                       m_nTextWidth;      // +0x50 laid-out text width
+    short                       m_nTextHeight;     // +0x52 laid-out text height
+    DWORD                       m_adwMaskSlot[4];  // +0x54 style word per state
+    DWORD                       m_nStyle;          // +0x64 the current style word (STYLE_*)
+    DWORD                       m_dwUnderline;     // +0x68 nonzero: underline the glyphs
+
+private:
+    CNGFontTexture(const CNGFontTexture&);              // not defined
+    CNGFontTexture& operator=(const CNGFontTexture&);   // not defined
 };
+C_ASSERT(sizeof(CNGFontTexture) == 0x6C);
+C_ASSERT(offsetof(CNGFontTexture, m_pFont)          == 0x04);
+C_ASSERT(offsetof(CNGFontTexture, m_dwBackColor)    == 0x0C);
+C_ASSERT(offsetof(CNGFontTexture, m_dwDefaultColor) == 0x10);
+C_ASSERT(offsetof(CNGFontTexture, m_adwColorSlot)   == 0x14);
+C_ASSERT(offsetof(CNGFontTexture, m_nLineCount)     == 0x28);
+C_ASSERT(offsetof(CNGFontTexture, m_nMaxWidth)      == 0x2C);
+C_ASSERT(offsetof(CNGFontTexture, m_nLineSpacing)   == 0x30);
+C_ASSERT(offsetof(CNGFontTexture, m_fScale)         == 0x3C);
+C_ASSERT(offsetof(CNGFontTexture, m_bWideBackBox)   == 0x40);
+C_ASSERT(offsetof(CNGFontTexture, m_listGlyphs)     == 0x44);
+C_ASSERT(offsetof(CNGFontTexture, m_nTextWidth)     == 0x50);
+C_ASSERT(offsetof(CNGFontTexture, m_adwMaskSlot)    == 0x54);
+C_ASSERT(offsetof(CNGFontTexture, m_nStyle)         == 0x64);
+C_ASSERT(offsetof(CNGFontTexture, m_dwUnderline)    == 0x68);
 
-C_ASSERT(offsetof(CNGFontTexture, m_provider)     == 0x04);
-C_ASSERT(offsetof(CNGFontTexture, m_mode)         == 0x08);
-C_ASSERT(offsetof(CNGFontTexture, m_config0C)     == 0x0C);
-C_ASSERT(offsetof(CNGFontTexture, m_config20)     == 0x20);
-C_ASSERT(offsetof(CNGFontTexture, m_lineCount)    == 0x28);
-C_ASSERT(offsetof(CNGFontTexture, m_wrapWidth)    == 0x2C);
-C_ASSERT(offsetof(CNGFontTexture, m_lineSpacing)  == 0x30);
-C_ASSERT(offsetof(CNGFontTexture, m_scale)        == 0x3C);
-C_ASSERT(offsetof(CNGFontTexture, m_state40)      == 0x40);
-C_ASSERT(offsetof(CNGFontTexture, m_list)         == 0x44);
-C_ASSERT(offsetof(CNGFontTexture, m_maxLineWidth) == 0x50);
-C_ASSERT(offsetof(CNGFontTexture, m_totalHeight)  == 0x52);
-C_ASSERT(offsetof(CNGFontTexture, m_flagMask0)    == 0x54);
-C_ASSERT(offsetof(CNGFontTexture, m_flagMask4)    == 0x64);
-C_ASSERT(offsetof(CNGFontTexture, m_state68)      == 0x68);
-
-// 0x475870 (colour in EAX; CNGFontTexture::Render and CNIFEdit::Render: the underline and the caret):
+// 0x475870 (colour in EAX; CNGFontTexture::DrawTextAt and CNIFEdit::Render: the underline and the caret):
 // one pre-transformed line (x1, y1) - (x2, y2) at depth fZ in dwColor (the texture factor), untextured
 // (stage 0 colour = the factor), through the render-state cache.
 void DrawLine(DWORD dwColor, int nX1, int nY1, int nX2, int nY2, float fZ);

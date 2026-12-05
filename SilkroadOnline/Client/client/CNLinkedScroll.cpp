@@ -1,7 +1,5 @@
 #include "CNLinkedScroll.h"
-
-// The linked scroll bar (CNIFScrollBar, unported; thiscall member as a typed pointer).
-extern void (__thiscall* CNIFScrollBar_SetPosition)(SScrollLinkTarget* pScrollBar, int nPosition);   // 0x478960
+#include "CNIFScrollBar.h"
 
 // 0x479510
 CNLinkedScroll::CNLinkedScroll()
@@ -17,16 +15,16 @@ CNLinkedScroll::~CNLinkedScroll()
 }
 
 // 0x479530
-int CNLinkedScroll::SetLinkedScroll(SScrollLinkTarget* pLinked)
+int CNLinkedScroll::SetLinkedScroll(CNIFScrollBar* pLinked)
 {
-    SScrollLinkTarget* pOld = m_pLinked;
+    CNIFScrollBar* pOld = m_pLinked;
     // Only clear the old target's back-reference when this is an unlink (new target is null).
     if ( pOld && !pLinked )
-        pOld->backRef = 0;
+        pOld->m_pLinkedScroll = 0;
     m_pLinked = pLinked;
     if ( pLinked )
     {
-        pLinked->backRef = this;
+        pLinked->m_pLinkedScroll = this;
         UpdateScrollRange();
         return 0;
     }
@@ -41,14 +39,6 @@ void CNLinkedScroll::UpdateScrollRange()
     const int nVisible = GetVisibleExtent();
     const int nContent = GetContentExtent();
     const int nRange = nContent - nVisible;
-    const int nMax = nRange < 0 ? 0 : nRange;
-    int nPosition = m_pLinked->nPosition;
-    if (nPosition < 0)
-        nPosition = 0;
-    m_pLinked->nRangeMin = 0;
-    m_pLinked->nRangeMax = nMax;
-    m_pLinked->nPageSize = nMax;
-    m_pLinked->nPosition = nPosition;
-    CNIFScrollBar_SetPosition(m_pLinked, 0);
-    CNIFScrollBar_SetPosition(m_pLinked, nRange);
+    m_pLinked->SetRange(0, nRange, m_pLinked->m_nLineStep);   // inlined in the original
+    m_pLinked->SetPos(nRange);
 }

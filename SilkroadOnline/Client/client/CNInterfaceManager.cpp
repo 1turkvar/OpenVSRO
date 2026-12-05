@@ -5,6 +5,8 @@
 #include "SNIFTextBoxView.h"
 #include "CNIFWnd.h"
 #include "CNIFTileWnd.h"
+#include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
+#include "CNIFSlot.h"               // g_CNIFSlotRuntimeClass (0x0115E030)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
 #include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
@@ -17,11 +19,9 @@
 // --- runtime-class records of the sriflib window classes (built by the unported registration code) ---
 extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;       // 0x0115DFA8  CNIFMainFrame
 extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFFrame
-extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;          // 0x0115DEC0  CNIFButton
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFTextBoxRuntimeClass;         // 0x0115E070  CNIFTextBox
-extern SGWndRuntimeClass g_CNIFSlotRuntimeClass;            // 0x0115E030  CNIFSlot
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFCheckBoxRuntimeClass;        // 0x0115E0D0  CNIFCheckBox
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
@@ -40,15 +40,6 @@ extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta); 
 
 // The name/text table (unported) and its lookup by a wide key.
 
-// --- the embedded CNGFontTexture of the text board (unported members) ---
-// 0x4774F0 / 0x477690: set / clear state-flag mask nMask of state nState (5 = all four states).
-extern void (__thiscall* CNGFontTexture_AddStateFlags)(CNGFontTexture* pFont, unsigned char nState,
-                                                       int nMask);                         // 0x4774F0
-extern void (__thiscall* CNGFontTexture_RemoveStateFlags)(CNGFontTexture* pFont, unsigned char nState,
-                                                          int nMask);                      // 0x477690
-extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, int nState,
-                                                       DWORD dwColor);                     // 0x475D10
-
 // --- the sriflib window classes CreateInterfaceWindow configures (unported) ---
 // 0x47A4E0 (window in ESI, name by value): the tab button's texture set from one base name.
 extern void (__thiscall* CNIFTabButton_SetTextureSetFromBaseName)(CNIFWnd* pTab, LString strBaseName); // 0x47A4E0
@@ -64,8 +55,6 @@ extern void (__thiscall* CNIFTextBox_ResetAndAddLine)(CNIFWnd* pTextBox, DWORD d
 
 namespace
 {
-    // The font-state selector that addresses all four states of a CNGFontTexture.
-    const unsigned char FONT_STATE_ALL = 5;
     // CNIFTextBox line height used when the layout entry gives none.
     const int TEXTBOX_DEFAULT_LINE_HEIGHT = 23;
 
@@ -336,21 +325,21 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         // Text style: the font provider (checked access: an out-of-range index is a range failure,
         // 0x4942B0), the two state flags on all four font states, and the m_state68 switch.
         const SNInterfaceTextStyle& style = pFile->style;
-        pWnd->m_font.m_provider = g_NGFontCharManager.m_fonts[style.byFontIndex];
+        pWnd->m_font.SetFont(g_NGFontCharManager.m_fonts[style.byFontIndex]);
         if ( style.byStyle2 )
-            CNGFontTexture_AddStateFlags(&pWnd->m_font, FONT_STATE_ALL, 2);
+            pWnd->m_font.AddMaskSlot(CNGFontTexture::SLOT_ALL, CNGFontTexture::STYLE_BOLD);
         else
-            CNGFontTexture_RemoveStateFlags(&pWnd->m_font, FONT_STATE_ALL, 2);
+            pWnd->m_font.ClearMaskSlot(CNGFontTexture::SLOT_ALL, CNGFontTexture::STYLE_BOLD);
         if ( style.byStyle1 )
-            CNGFontTexture_AddStateFlags(&pWnd->m_font, FONT_STATE_ALL, 1);
+            pWnd->m_font.AddMaskSlot(CNGFontTexture::SLOT_ALL, CNGFontTexture::STYLE_SHADOW);
         else
-            CNGFontTexture_RemoveStateFlags(&pWnd->m_font, FONT_STATE_ALL, 1);
-        pWnd->m_font.m_state68 = style.bState68 ? 1 : 0;
+            pWnd->m_font.ClearMaskSlot(CNGFontTexture::SLOT_ALL, CNGFontTexture::STYLE_SHADOW);
+        pWnd->m_font.SetUnderline(style.bState68 ? 1 : 0);
 
         pWnd->m_dw94 = pFile->dwTextColor;
-        CNGFontTexture_SetStateColor(&pWnd->m_font, 0, pFile->dwTextColor);
+        pWnd->m_font.SetColorSlot(CNGFontTexture::SLOT_NORMAL, pFile->dwTextColor);
         pWnd->m_dw98 = pFile->dwBackColor;
-        pWnd->m_font.m_config0C = (int)pFile->dwBackColor;
+        pWnd->m_font.SetBackColor(pFile->dwBackColor);
 
         // The window text: the text-table entry of the layout's text key.
         LWString wstrKey = MultiToLWString(pFile->szTextKey);

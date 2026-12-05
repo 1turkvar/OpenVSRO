@@ -3,16 +3,13 @@
 #include <wchar.h>        // wcslen
 #include <string.h>       // strlen
 #include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
+#include "CNGFontCharManager.h"              // g_NGFontCharManager.m_fonts: the default font
 
 // CNIFTextBoard is the NIF twin of CTextBoard; the texture-cache adapters, the cached render-state
 // setter and the stage-state cache globals are the SAME shared symbols CTextBoard.cpp already externs
 // (re-declared here, not redefined). The embedded font is the real ported CNGFontTexture, so its
 // ctor/dtor and the glyph helpers are the real member calls. The three pooled strings are the real
 // LString / LWString, so their ctor/dtor/assign/clear are the inlined pool ops.
-
-// 0x115E1F0: the module's font-provider table; the constructor reads element [0] as the default font
-// provider (an empty table triggers the _SECURE_SCL range-failure path). Owner/creation unresolved.
-extern LVector<void*>::Type g_vecFonts_115E1F0;
 
 // COM-style Release through the texture resource's vtable slot +0x08 (stdcall, pointer on the stack).
 static void ReleaseTextureResource(void* pTexture)
@@ -36,10 +33,11 @@ CNIFTextBoard::CNIFTextBoard()
     m_fadeElapsed = 0.0f;
     m_textureFactorColor = 0;
 
-    // Default font provider is element [0] of the module table (checked access, as in the original).
-    void* provider = g_vecFonts_115E1F0[0];
-    m_fontContextHandle = (DWORD)provider;
-    m_font.m_provider = provider;
+    // The default font is element [0] of the font manager's list (g_NGFontCharManager.m_fonts at
+    // 0x115E1F0; checked access, as in the original).
+    SNGFont* pFont = g_NGFontCharManager.m_fonts[0];
+    m_fontContextHandle = (DWORD)pFont;
+    m_font.SetFont(pFont);
 
     m_dw94 = 0xFFFFFFFF;
     m_dw98 = 0;
@@ -129,7 +127,7 @@ void CNIFTextBoard::Render()
         }
     }
 
-    if (m_font.m_list.count)        // embedded font has laid-out glyphs (font +0x4C)
+    if (m_font.HasText())
         DrawText();                 // virtual slot 4
 
     RestoreTextRenderState();       // tail: reset the alpha texture-stage states
@@ -163,10 +161,11 @@ int CNIFTextBoard::SetText(const wchar_t* text)
     if (text)
     {
         m_text.assign(text, wcslen(text));
-        return m_font.SetGlyphText(m_text.c_str());   // 0x476350
+        m_font.SetText(m_text.c_str());
+        return 0;   // the original returns what the layout leaves in eax (no defined value)
     }
     m_text.clear();
-    m_font.RecoverFontContents();                     // 0x475C20
+    m_font.ClearGlyphs();
     return 0;
 }
 
