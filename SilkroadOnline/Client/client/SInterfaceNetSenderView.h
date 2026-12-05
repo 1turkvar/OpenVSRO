@@ -11,6 +11,8 @@ struct SMentorRegPacket;
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
 struct SInterfaceNetSenderView
 {
+    // 0x81E690 (index SendPacket70A7): request 0x70A7 {byArg}, release the Hwan (berserk) gauge.
+    void SendHwanRelease(BYTE byArg);
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
     void SendGuideShownMask(unsigned __int64 qwMask);
     // 0x81F030 (index SendRestartRequest): request 0x7005 {byType}: back to the character selection (2)

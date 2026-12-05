@@ -149,10 +149,15 @@ public:
     void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
     // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
     void  SetTargetingMode(int nMode);
+    // 0x7792E0: timer 23 every second on (bOn) / off.
+    void  SetTimer23(BYTE bOn);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x7780C0 (ECX unused): the colour tier of a level byLevel against the local player's: 0 seven or
+    // more below, 1 four to six below, 2 up to equal, 3 one to five above, 4 more than five above.
+    static int GetLevelDiffTier(BYTE byLevel);
     // 0x778210 (cdecl varargs): a formatted ShowSystemMessageByType line of channel nType.
     void __cdecl ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...);
     // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
@@ -160,6 +165,11 @@ public:
     void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
     // 0x778190: dispatch the system message nTextId of type nType to the system message window.
     void  ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5);
+    // 0x778860: the skill pages follow a change: the skill panel (shown: its points, else a refresh
+    // later), the skill withdrawal window (43) and the skill removal box (31) when shown.
+    void  RefreshHudAfterAction();
+    // 0x778AC0 (ECX unused): with five Hwan orbs the local player releases the Hwan gauge (0x70A7).
+    static void ReleaseHwanIfFull();
     // 0x778AE0: show the Hwan gauge count byHwanCount (stored in the local player) on the player info
     // window (control 11); bForce animates it even at 0.
     void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
@@ -286,6 +296,12 @@ public:
     // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
     // name asserts. FALSE when the file does not open.
     bool  LoadCommandDefinitions();
+    // 0x77BA50 (free): the two hour thresholds of the fatigue condition (a function-local pair, zero
+    // until written).
+    static BYTE* GetFatigueThresholds();
+    // 0x77CB80 (ECX unused): the event music: mode 1 plays *pstrFile on music priority 1 (NULL: clears
+    // it), any other mode clears the priority playing; nothing when the mode is already set.
+    static void PlayEventMusic(int nMode, const LString* pstrFile);
     // 0x79A200: a window that is gone is no longer one the hide-all-windows mode restores (its id in
     // s_vecHiddenWindows is cleared).
     static void ForgetHiddenWindow(DWORD dwWindowId);

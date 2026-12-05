@@ -30571,3 +30571,9 @@ sro_client	0x87ffd0	loc_87FFD0	CNetProcessIn::OnResultSkipError
 sro_client	0x779340	sub_779340	CGInterface::LoadPendingResource
 sro_client	0x88bb50	sub_88BB50	CNetProcessIn::OnExchangeCompleted
 sro_client	0x79a200	sub_79A200	CGInterface::ForgetHiddenWindow
+sro_client	0x7780c0	sub_7780C0	CGInterface::GetLevelDiffTier
+sro_client	0x778860	sub_778860	CGInterface::RefreshHudAfterAction
+sro_client	0x778ac0	sub_778AC0	CGInterface::ReleaseHwanIfFull
+sro_client	0x7792e0	sub_7792E0	CGInterface::SetTimer23
+sro_client	0x77ba50	sub_77BA50	CGInterface::GetFatigueThresholds
+sro_client	0x77cb80	sub_77CB80	CGInterface::PlayEventMusic

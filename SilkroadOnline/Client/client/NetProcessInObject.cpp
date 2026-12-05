@@ -85,8 +85,6 @@ extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pCo
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
-// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
-extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
@@ -179,10 +177,6 @@ struct SLocalClock;
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
 extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
-// 0x77CB80 (CGInterface, index ToggleGlobalWndWithText; ECX unused): mode 1 plays the music file
-// *pstrFile (NULL: resumes), any other mode stops it.
-extern void (__thiscall* CGInterface_ToggleGlobalWndWithText)(CGInterface* pInterface, int nMode,
-                                                              const LString* pstrFile);             // 0x77CB80
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
@@ -1322,11 +1316,11 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
     {
         LString strMusic("fortress_war.ogg");
-        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, 1, &strMusic);
+        CGInterface::PlayEventMusic(1, &strMusic);
     }
     else
     {
-        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, -1, NULL);
+        CGInterface::PlayEventMusic(-1, NULL);
     }
 
     sub_4F6F40(&g_mapEventZoneState, MSG_CHARACTER_DATA, 0);
@@ -1748,7 +1742,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
         if ( g_pLocalPlayer->m_dwSkillPoints < dwSkillPoints )
             CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, NOTIFY_SKILL_POINTS_GAINED);
         g_pLocalPlayer->m_dwSkillPoints = dwSkillPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         break;
     }
     case POINTS_STAT:
@@ -2053,7 +2047,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_LEVEL")->c_str(), pPlayer->m_byLevel);
             LWString strNotice(szText, wcslen(szText));
             g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
-            CGInterface_RefreshHudAfterAction(g_pCGInterface);
+            g_pCGInterface->RefreshHudAfterAction();
             CGlobalDataManager_NotifyKind1(&g_GlobalDataManager, pPlayer->m_byLevel);
             g_pCGInterface->UpdateQuestAlarmIcon(1);
         }

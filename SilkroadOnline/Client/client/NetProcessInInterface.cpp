@@ -107,8 +107,6 @@ extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                  
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
-// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
-extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
 // system messages.
 extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
@@ -604,7 +602,7 @@ void CNetProcessIn::OnStatPointUsed(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         --g_pLocalPlayer->m_wStatPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -948,7 +946,7 @@ void CNetProcessIn::OnStatPointReturned(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         --g_pLocalPlayer->m_wStatPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -3358,7 +3356,7 @@ void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
                                 "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.LearnSkill(dwSkillId);
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
     }
     else if ( byResult == 2 )
@@ -3385,7 +3383,7 @@ void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {
@@ -3412,7 +3410,7 @@ void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
             g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, 0);
         else
             g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
     }
     else if ( byResult == 2 )
@@ -3439,7 +3437,7 @@ void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
                                 "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
             __debugbreak();
         g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwMasteryId)->byLevel = byLevel;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
     }
     else if ( byResult == 2 )
     {

@@ -63,6 +63,8 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
+#include "CIFSkill.h"                           // RefreshHudAfterAction
+#include "CIFSkillRemovalBox.h"
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)
 #include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
@@ -108,7 +110,6 @@ extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pN
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
-extern void ToggleGlobalWndWithText(int nWnd, const wchar_t* pszText);                             // 0x77CB80
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
@@ -447,7 +448,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
 // 0x78C210 (scalar deleting 0x78D870, CTextBoard thunk 0x78C8F0)
 CGInterface::~CGInterface()
 {
-    ToggleGlobalWndWithText(-1, NULL);
+    PlayEventMusic(-1, NULL);
     g_pSoundBody->SelectEnvironmentSoundSet(NULL);
     delete m_pCameraWorking;
     g_pCGInterface = NULL;
@@ -650,6 +651,16 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
         m_pMessageBox = NULL;
 }
 
+// 0x7792E0
+void CGInterface::SetTimer23(BYTE bOn)
+{
+    const DWORD TIMER_23 = 23;
+    if ( bOn )
+        AddTimer(TIMER_23, 1000);
+    else
+        KillTimer(TIMER_23);
+}
+
 // 0x779340
 BOOL CGInterface::LoadPendingResource(LPCWSTR pszCodeName)
 {
@@ -772,6 +783,19 @@ void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int n
         CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
 }
 
+// 0x7780C0
+int CGInterface::GetLevelDiffTier(BYTE byLevel)
+{
+    const int nDiff = (int)byLevel - (int)g_pLocalPlayer->m_byLevel;
+    if ( nDiff <= -7 )
+        return 0;
+    if ( nDiff <= -4 )
+        return 1;
+    if ( nDiff <= 0 )
+        return 2;
+    return nDiff > 5 ? 4 : 3;
+}
+
 // 0x778210: printf-style ShowSystemMessageByType (1024-character buffer).
 void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...)
 {
@@ -781,6 +805,36 @@ void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszF
     vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
     va_end(args);
     ShowSystemMessageByType(nType, szText);
+}
+
+// 0x778860
+void CGInterface::RefreshHudAfterAction()
+{
+    const int WND_SKILL_WITHDRAWAL_43 = 43;
+    const int WND_SKILL_REMOVAL_31    = 31;
+    const int SKILL_BOARD_ALL         = 3;
+    // The skill withdrawal window keeps its skill panel at +0x7BC (window class unported).
+    struct SSkillWithdrawalView { BYTE abyFrame[0x7BC]; CIFSkill* pSkill; };
+
+    CIFSkill* pSkillPanel = static_cast<CIFSkill*>(GetMainPopup()->GetSkillWnd());
+    if ( pSkillPanel->IsVisible() )
+        pSkillPanel->UpdateSkillPoints(SKILL_BOARD_ALL);
+    else
+        pSkillPanel->SetRefreshPending(1);
+    CIFWnd* pWithdrawal = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL_43, true);
+    if ( pWithdrawal && pWithdrawal->IsVisible() )
+        reinterpret_cast<SSkillWithdrawalView*>(pWithdrawal)->pSkill->RefreshSkills();   // inline 0x7BCE30
+    CIFWnd* pRemoval = m_windows.FindValueByKey(WND_SKILL_REMOVAL_31, true);
+    if ( pRemoval && pRemoval->IsVisible() && pRemoval->IsKindOf(&g_CIFSkillRemovalBoxRuntimeClass) )
+        static_cast<CIFSkillRemovalBox*>(pRemoval)->Refresh();
+}
+
+// 0x778AC0
+void CGInterface::ReleaseHwanIfFull()
+{
+    const BYTE HWAN_COUNT_FULL = 5;
+    if ( g_pLocalPlayer && g_pLocalPlayer->m_byHwanCount >= HWAN_COUNT_FULL )
+        g_InterfaceNetSender.SendHwanRelease(1);
 }
 
 // 0x778280
@@ -1248,6 +1302,35 @@ bool CGInterface::LoadCommandDefinitions()
     }
     free(pszText);
     return true;
+}
+
+// 0x77BA50
+BYTE* CGInterface::GetFatigueThresholds()
+{
+    static BYTE s_abyHours[2] = { 0, 0 };
+    return s_abyHours;
+}
+
+// 0x77CB80
+void CGInterface::PlayEventMusic(int nMode, const LString* pstrFile)
+{
+    const UINT EVENT_MUSIC_PRIORITY = 1;
+    static int s_nPlaying = -1;      // 0x00EBE348
+    if ( s_nPlaying == nMode )
+        return;
+    if ( nMode == 1 )
+    {
+        if ( pstrFile )
+            g_pSoundBody->SetMusicPriority(pstrFile->c_str(), EVENT_MUSIC_PRIORITY, 1);
+        else
+            g_pSoundBody->ClearMusicPriority(FALSE, EVENT_MUSIC_PRIORITY);
+        s_nPlaying = 1;
+    }
+    else
+    {
+        g_pSoundBody->ClearMusicPriority(FALSE, s_nPlaying);
+        s_nPlaying = -1;
+    }
 }
 
 // 0x79A200
