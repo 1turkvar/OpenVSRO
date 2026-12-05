@@ -26662,3 +26662,9 @@ sro_client	0x675b60	sub_675B60	AppendSetBonusTier
 sro_client	0x677980	sub_677980	CIFSlotWithHelp::AppendQuestItemHelp
 sro_client	0x677e70	sub_677E70	CIFSlotWithHelp::AppendGachaRewardHelp
 sro_client	0x6771c0	sub_6771C0	CIFSlotWithHelp::AppendPetHelp
+sro_client	0x96b150	sub_96B150	CSkillData::AppendAccumulatedEffectDescription
+sro_client	0x96d0e0	sub_96D0E0	CSkillData::BuildMasterySummaryRows
+sro_client	0x96d7e0	sub_96D7E0	CSkillData::AppendSkillRequirementText
+sro_client	0x96e480	sub_96E480	CSkillData::BuildSkillTooltip
+sro_client	0x67a3f0	sub_67A3F0	SSkillTooltipInfo::SSkillTooltipInfo
+sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
