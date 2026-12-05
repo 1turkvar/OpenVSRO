@@ -19,6 +19,9 @@ struct SPackagePaymentData
     // 0x78ECE0 (index FindFirstKind3SlotValue): the price of the first set device of kind 3
     // (GetPaymentDeviceKinds); 0 when there is none.
     __int64 GetKind3Price() const;
+    // 0x78F140 (index SetActionParameter): device nDevice can pay nPrice - unless it is a kind-3 device
+    // and a kind-3 price is already set.
+    void SetPrice(int nDevice, __int64 nPrice);
 
     DWORD   dwDeviceMask;                       // +00
     DWORD   dwPad04;                            // +04 never written

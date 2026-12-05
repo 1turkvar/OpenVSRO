@@ -1,6 +1,7 @@
 #include "CIFNewItemMall.h"
 #include "CIFEdit.h"
 #include "CIFNewItemSlotPopupWnd.h"
+#include "CIFNewItemMallMessageBox.h"
 #include "CIFButton.h"                          // SetEnabled of the history buttons
 #include "CIFStatic.h"                          // the caption's font style
 #include "CIFRenderStatic.h"
@@ -51,7 +52,6 @@ extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
 // --- unported callees ---
 // The children of the new item mall (unported classes): their runtime-class records and members.
 extern SGWndRuntimeClass g_CIFNewItemMallShopSlotRuntimeClass;      // 0x00EEC6A8
-extern SGWndRuntimeClass g_CIFNewItemMallMessageBoxRuntimeClass;    // 0x00EEC628
 extern SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass;      // 0x00EEC708
 // CIFNewItemMallShopSlot: the items whose name holds strKeyword / the category column / the main
 // category / the sub-category shown.
@@ -59,9 +59,6 @@ extern void (__thiscall* CIFNewItemMallShopSlot_SearchItems)(CIFWnd* pShopSlot, 
 extern void (__thiscall* CIFNewItemMallShopSlot_CreateCategoryItemColumn)(CIFWnd* pShopSlot, int nCategory); // 0x7E4070
 extern void (__thiscall* CIFNewItemMallShopSlot_SelectMainCategory)(CIFWnd* pShopSlot, int nCategory);    // 0x7E4660
 extern void (__thiscall* CIFNewItemMallShopSlot_SelectSubcategory)(CIFWnd* pShopSlot, int nSubcategory);  // 0x7E4840
-// CIFNewItemMallMessageBox: the lump-buy summary of the selected items.
-extern void (__thiscall* CIFNewItemMallMessageBox_ShowPurchaseAllSummary)(CIFWnd* pBox,
-                                                                          CIFNewItemMall::PurchaseList* pList); // 0x7DB490
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
 // The quoted date "yyyy-mm-dd hh:mm" of a notice line as a time; 1 when it was read.
@@ -99,15 +96,6 @@ namespace
     const float       kPreviewFar      = 500.0f;
     const D3DXVECTOR3 kLeftModelPosition(-5.5f, 0.0f, -2.5f);
     const D3DXVECTOR3 kRightModelPosition(4.5f, 0.0f, -2.5f);
-
-    // The lump-buy box's silk points (CIFNewItemMallMessageBox +0x9F8; a view until that class is
-    // ported).
-    struct SNewItemMallMessageBoxView : public CIFMainFrame
-    {
-        BYTE    abyUnported7BC[0x9F8 - 0x7BC];
-        __int64 llSilkPoints;               // +0x9F8
-    };
-    C_ASSERT(offsetof(SNewItemMallMessageBoxView, llSilkPoints) == 0x9F8);
 
     // The selection of the shop panel (CIFNewItemMallShopSlot +0x374 / +0x378; a view until that class
     // is ported).
@@ -425,7 +413,7 @@ void CIFNewItemMall::ShowPurchaseAllDialog()
                                                                  &kPurchaseAllRect, CONTROL_PURCHASE_ALL, 0));
     g_pCGInterface->CenterWndOnScreen(m_pPurchaseAllDialog, 0);
     m_pPurchaseAllDialog->RequestTailReorder();
-    CIFNewItemMallMessageBox_ShowPurchaseAllSummary(m_pPurchaseAllDialog, &m_listPurchases);
+    static_cast<CIFNewItemMallMessageBox*>(m_pPurchaseAllDialog)->ShowPurchaseAllSummary(&m_listPurchases);
     static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->m_bModalActive = 1;
 }
 
@@ -454,7 +442,7 @@ void CIFNewItemMall::PurchaseItems(int nCount, __int64 llTotal)
     CMallItemData* pItem = m_listPurchases.front();
     const SMallItemSlotKey* pKey = pItem->GetSlotKey();
     const __int64 llPrice = PackageOf(pItem)->GetPaymentData().allPrice[kSilkDevice];
-    const __int64 llPoints = static_cast<SNewItemMallMessageBoxView*>(m_pPurchaseAllDialog)->llSilkPoints;
+    const __int64 llPoints = static_cast<CIFNewItemMallMessageBox*>(m_pPurchaseAllDialog)->m_llPointsToUse;
     __int64 llPointPrice;
     if ( llPoints <= llPrice )
     {

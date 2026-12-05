@@ -11,8 +11,7 @@ SUIEventInfo::SUIEventInfo()   // entries, strText: compiler-emitted constructio
     dwFieldA4 = 0;
     wFieldA8 = 0;
     byFieldAA = 0;
-    dwFieldB0 = 0;
-    dwFieldB4 = 0;
+    nValueB0 = 0;
     abyFieldC4[0] = 0;
     abyFieldC4[1] = 0;
     abyFieldC4[2] = 0;
@@ -34,7 +33,7 @@ void SUIEventInfo::Reset()
     byField21 = 0;
     dwField24 = 0;
     byField28 = 0;
-    memset(szField2A, 0, sizeof(szField2A));
+    memset(aSchedule, 0, sizeof(aSchedule));
     byField7A = 0xFF;
     entries.clear();
     dwTargetId = 0;

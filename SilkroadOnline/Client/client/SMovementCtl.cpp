@@ -298,7 +298,7 @@ int SMovementCtl::BeginMoveToPosition(WORD wRegion, const D3DXVECTOR3* pDest)
     HeadingFromVector(&vOwnerDelta, &fHeading);
     TurnTowards(fHeading, 0);
     if (bLocalControl)
-        g_pCGInterface->m_navDeadreckon.fLastSentHeading = fHeading;
+        g_pCGInterface->m_navDeadreckon.m_fLastSentHeading = fHeading;
 
     // The owner covers its (longer) way in the time the server position needs.
     if (fServerDistance >= fOwnerDistance)
@@ -506,7 +506,7 @@ void SMovementCtl::UpdateMovementHeading()
 
     if (bLocalControl || !bCorrecting)
         SetHeadingImmediate(fHeading);
-    if (!bLocalControl || !g_pCGInterface->m_navDeadreckon.dwTurnSendState)
+    if (!bLocalControl || !g_pCGInterface->m_navDeadreckon.m_bApproaching)
         SetTargetHeading(fHeading);
 }
 

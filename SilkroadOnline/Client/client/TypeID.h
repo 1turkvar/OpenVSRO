@@ -47,6 +47,9 @@ struct STypeID
     bool IsTeleportPortal() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 5; }
     // 0x52DC30 (index IsTeleportGate): structure TypeID4 5 (the fortress gates).
     bool IsTypeId_1_2_5_5() const { return IsTeleportPortal() && GetTID4() == 5; }
+    // 0x871D60 / 0x871DA0: structure TypeID4 2 / 4 (the fortress towers / camps).
+    bool IsTypeId_1_2_5_2() const { return IsTeleportPortal() && GetTID4() == 2; }
+    bool IsTypeId_1_2_5_4() const { return IsTeleportPortal() && GetTID4() == 4; }
 
     // The key of a packed type word read from a record (SObjectDefinition::wTypeBits, an item's type
     // id parameter, ...).

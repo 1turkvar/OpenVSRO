@@ -136,6 +136,10 @@ public:
     void OnServerDate(CMsgStreamBuffer* pMsg);
     // 0x89A310 [0xB4DF]: kind 0 the two reputation entries (the reputation window opens), 1 a notice.
     void OnReputationInfo(CMsgStreamBuffer* pMsg);
+    // 0x89DBF0 [0x34F2]: the server event missions: progress (the event window), a cleared mission's
+    // line and reward (an experience reward runs as special state 12), start / end, the running
+    // rewards after a login.
+    void OnServerEventMission(CMsgStreamBuffer* pMsg);
     // 0x89A4C0 [0xB4E0]: the values of the two reputation entries.
     void OnReputationValues(CMsgStreamBuffer* pMsg);
     // 0x89A590 [0xB519]: result 1 the party members a summon reaches (the summon window), else an error (13).

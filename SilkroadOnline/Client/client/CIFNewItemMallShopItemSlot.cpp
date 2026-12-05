@@ -1,4 +1,5 @@
 #include "CIFNewItemMallShopItemSlot.h"
+#include "CIFNewItemMallMessageBox.h"
 #include "CIFNewItemMall.h"
 #include "CIFNewItemSlotPopupWnd.h"
 #include "CIFButton.h"
@@ -39,14 +40,9 @@ extern BYTE g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
 
 // --- unported callees ---
 // The dialogs of the new item mall (unported classes): their runtime-class records and members.
-extern SGWndRuntimeClass g_CIFNewItemMallMessageBoxRuntimeClass;    // 0x00EEC628
 extern SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass;      // 0x00EEC708
 // CNewItemMallConfirmBuy: the item to buy.
 extern void (__thiscall* CNewItemMallConfirmBuy_SetItem)(CIFWnd* pDialog, CMallItemData* pItem);          // 0x7E91C0
-// CIFNewItemMallMessageBox: the item information of a package / the basket question (bAdd: add).
-extern void (__thiscall* CIFNewItemMallMessageBox_ShowItemInformation)(CIFWnd* pBox, CMallItemData* pItem); // 0x7DCB10
-extern void (__thiscall* CIFNewItemMallMessageBox_ShowBasketItem)(CIFWnd* pBox, CMallItemData* pItem,
-                                                                  BYTE bAdd);                              // 0x7DA4B0
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
@@ -83,15 +79,6 @@ namespace
     const char* const s_szBadgeSale      = "interface\\mall\\mall_icon_sale.ddj";
     const char* const s_szBadgePopular   = "interface\\mall\\mall_icon_popular.ddj";
     const char* const s_szBadgeRecommend = "interface\\mall\\mall_icon_recommendation .ddj";
-
-    // The source tile of an information dialog (CIFNewItemMallMessageBox +0x9B0; a view until that
-    // class is ported).
-    struct SNewItemMallMessageBoxView : public CIFMainFrame
-    {
-        BYTE    abyUnported7BC[0x9B0 - 0x7BC];
-        CIFNewItemMallShopItemSlot* pSourceSlot;    // +0x9B0
-    };
-    C_ASSERT(offsetof(SNewItemMallMessageBoxView, pSourceSlot) == 0x9B0);
 
     CIFNewItemMall* ItemMall()   // 0x7995E0 (inline)
     {
@@ -244,11 +231,11 @@ int CIFNewItemMallShopItemSlot::StubReturnZero30(int /*nArg1*/, int /*nArg2*/, i
     CIFNewItemMall* pMall = ItemMall();
     if ( pMall->m_bModalActive || pMall->m_dwPendingPurchase )
         return 0;
-    CIFWnd* pDialog = CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kInformationRect,
-                                       CONTROL_INFO_DOUBLECLICK);
+    CIFNewItemMallMessageBox* pDialog = static_cast<CIFNewItemMallMessageBox*>(
+        CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kInformationRect, CONTROL_INFO_DOUBLECLICK));
     pDialog->RequestTailReorder();
-    CIFNewItemMallMessageBox_ShowItemInformation(pDialog, m_pSlotData);
-    static_cast<SNewItemMallMessageBoxView*>(pDialog)->pSourceSlot = this;
+    pDialog->ShowItemInformation(m_pSlotData);
+    pDialog->m_pSourceSlot = this;
     ItemMall()->m_bModalActive = 1;
     return 1;
 }
@@ -579,11 +566,11 @@ void CIFNewItemMallShopItemSlot::ShowPackageInformation()
     CIFNewItemMall* pMall = ItemMall();
     if ( pMall->m_bModalActive || pMall->m_dwPendingPurchase )
         return;
-    CIFWnd* pDialog = CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kInformationRect,
-                                       CONTROL_PACKAGE_INFO);
+    CIFNewItemMallMessageBox* pDialog = static_cast<CIFNewItemMallMessageBox*>(
+        CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kInformationRect, CONTROL_PACKAGE_INFO));
     pDialog->RequestTailReorder();
-    CIFNewItemMallMessageBox_ShowItemInformation(pDialog, m_pSlotData);
-    static_cast<SNewItemMallMessageBoxView*>(pDialog)->pSourceSlot = this;
+    pDialog->ShowItemInformation(m_pSlotData);
+    pDialog->m_pSourceSlot = this;
     ItemMall()->m_bModalActive = 1;
 }
 
@@ -593,11 +580,11 @@ void CIFNewItemMallShopItemSlot::ShowAddToBasketDialog()
     CIFNewItemMall* pMall = ItemMall();
     if ( pMall->m_bModalActive || pMall->m_dwPendingPurchase )
         return;
-    CIFWnd* pDialog = CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kBasketDialogRect,
-                                       CONTROL_BASKET_ADD);
+    CIFNewItemMallMessageBox* pDialog = static_cast<CIFNewItemMallMessageBox*>(
+        CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kBasketDialogRect, CONTROL_BASKET_ADD));
     // BUG(CL-2153): the tile instead of the new dialog is brought to the front.
     RequestTailReorder();
-    CIFNewItemMallMessageBox_ShowBasketItem(pDialog, m_pSlotData, 1);
+    pDialog->ShowBasketItem(m_pSlotData, 1);
     ItemMall()->m_bModalActive = 1;
 }
 
@@ -607,10 +594,10 @@ void CIFNewItemMallShopItemSlot::ShowRemoveFromBasketDialog()
     CIFNewItemMall* pMall = ItemMall();
     if ( pMall->m_bModalActive || pMall->m_dwPendingPurchase )
         return;
-    CIFWnd* pDialog = CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kBasketDialogRect,
-                                       CONTROL_BASKET_REMOVE);
+    CIFNewItemMallMessageBox* pDialog = static_cast<CIFNewItemMallMessageBox*>(
+        CreateMallDialog(&g_CIFNewItemMallMessageBoxRuntimeClass, &kBasketDialogRect, CONTROL_BASKET_REMOVE));
     pDialog->RequestTailReorder();
-    CIFNewItemMallMessageBox_ShowBasketItem(pDialog, m_pSlotData, 0);
+    pDialog->ShowBasketItem(m_pSlotData, 0);
     ItemMall()->m_bModalActive = 1;
 }
 

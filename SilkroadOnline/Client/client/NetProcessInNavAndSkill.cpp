@@ -43,9 +43,6 @@ extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement
 // pOutDelta (optional) gets the delta.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// 0x9EB8E0 (CNavigationDeadreckon, index ComputeApproachDirection): the interface's mouse-move
-// controller still approaches its target.
-extern int (__thiscall* SNavDeadreckonView_ComputeApproachDirection)(SNavDeadreckonView* pNav);   // 0x9EB8E0
 // 0x8CBB40 / 0x8CBB60 (CGlobalDataManager, index NotifyKind9Sub2 / NotifyKind9Sub3): the local
 // player moved (the controller notifications).
 extern void (__thiscall* CGlobalDataManager_NotifyKind9Sub2)(CGlobalDataManager* pData);         // 0x8CBB40
@@ -371,7 +368,7 @@ void CNetProcessIn::OnObjectMove(CMsgStreamBuffer* pMsg)
         if ( dwGID == g_pLocalMovementOwner->m_dwGID )
         {
             // The own controlled character: the interface's turn timer follows the mouse-move controller.
-            if ( SNavDeadreckonView_ComputeApproachDirection(&g_pCGInterface->m_navDeadreckon) )
+            if ( g_pCGInterface->m_navDeadreckon.ComputeApproachDirection() )
                 g_pCGInterface->AddTimer(TIMER_INTERFACE_TURN, TIMER_INTERFACE_TURN_MS);     // inline 0x777B90
             else
                 g_pCGInterface->KillTimer(TIMER_INTERFACE_TURN);                            // inline 0x777BA0

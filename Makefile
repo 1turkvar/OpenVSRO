@@ -1647,6 +1647,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigationDeadreckon.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPreUseItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \
@@ -1687,6 +1689,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EquipGearByLevel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SNavMoveCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMoveDestination.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
@@ -1810,6 +1813,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
@@ -1820,6 +1828,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVScrollColumnView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SVScrollColumn.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \

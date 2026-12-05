@@ -11,6 +11,8 @@
 class CMsgStreamBuffer;
 struct SCameraData;
 struct SCOSInfo;
+struct SItemOperation;
+class CIFStoreForPackage;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -132,6 +134,9 @@ public:
     // 0x87A7B0 [0xB04C]: the answer to the own item use: the reuse delays of the item kind, casting
     // gauges, special item windows / sounds; the inventory slot shows the count left (or is emptied).
     void OnItemUseResult(CMsgStreamBuffer* pMsg);
+    // 0x87F370 [0xB034] (stdcall): the item move answer: result 1 the move (SItemOperation::Read) into
+    // the slot windows, the purchases slot by slot, the item amounts, the buy-back list; 2 an error (1).
+    void OnItemMoveResult(CMsgStreamBuffer* pMsg);
     // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
     // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
     // messages and / or the notice window; an unknown kind shows system message 17.
@@ -182,6 +187,10 @@ public:
     // 0x873FF0 [0xB0B3]: the local player entered a stall: its owner, message, rows and visitors (the
     // window opens; without it the stall is left again); 2 an error (10).
     void OnStallEntered(CMsgStreamBuffer* pMsg);
+    // 0x878B40 [0xB05E]: the fortress answer (m_uiEventInfo): the tax manager, the business and war
+    // application windows, the structures, the item forge, the guild introduction, the GP history, the
+    // fortress buff / dungeon; result 2 an error (30).
+    void OnFortressAnswer(CMsgStreamBuffer* pMsg);
     // 0x878230 [0xB0BA]: the stall update answer: a row price, the rows again, the trading state (and the
     // network registration), the message; 2 an error (10).
     void OnStallUpdateResult(CMsgStreamBuffer* pMsg);
@@ -385,6 +394,10 @@ public:
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x887330 [0x38F5] (stdcall): a guild notice: refresh, disbanded, a member joined / left / changed,
+    // the alliance (joined / changed / left), granted rights, the guild war (started / end count / ended /
+    // kills / values / renamed hostile guild / request answers).
+    void OnGuildNotice(CMsgStreamBuffer* pMsg);
     // 0x888DA0 [0x2000]: a debug dump of the sent-message history, then an assert.
     void OnDumpSentOpcodes(CMsgStreamBuffer* pMsg);
     // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).
@@ -573,6 +586,9 @@ public:
     SUIEventInfo      m_uiEventInfo;                // +0x078
 
 private:
+    // 0x87F370, the purchases (operations 8 / 0x13 / 0x18 / 0x2B) of OnItemMoveResult.
+    void ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation& op, CIFStoreForPackage* pStore);
+
     CNetProcessIn(const CNetProcessIn&);              // not defined
     CNetProcessIn& operator=(const CNetProcessIn&);   // not defined
 };

@@ -37,6 +37,9 @@
 #include "SMentorJoinRequest.h"
 #include "Data/CCharacterData.h"           // SCharacterRecord (byCountry)
 #include "gfx/gfxmainframe/FrameTime.h"     // g_dwFrameTime
+#include "CNIFFreeBattlePvp.h"
+#include "CNIFFreeBattlePvpSlot.h"
+#include "CNIFUnderMenuBar.h"
 
 // --- unported callees ---
 class CIFAction;                        // unported
@@ -44,6 +47,8 @@ class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x6A2B40 (CIFAction, index StartCooldown): the cool down seconds (+0x390) and its timer 10.
 extern void (__thiscall* CIFAction_StartCooldown)(CIFAction* pAction, int nSeconds);            // 0x6A2B40
+// 0x6A3FB0 (CIFAction, unported): the action window's icon.
+extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 // 0x748270 (CIFGhaCha, index ShowDrawResult): the draw outcome byResult in the gacha window.
 extern void (__thiscall* CIFGhaCha_ShowDrawResult)(CIFWnd* pGhaCha, BYTE byResult);           // 0x748270
 // 0x65FDA0 (CIFGuildSummonReq, index SetSummonRequest): the request's three values.
@@ -113,6 +118,22 @@ namespace
     const BYTE  SAFE_TRADE_STARTED      = 1;
     const BYTE  SAFE_TRADE_PROGRESS     = 80;
     const BYTE  SAFE_TRADE_ERROR_COUNT_LIMIT = 65;
+
+    const WORD  ERROR_FRPVP_ON                 = 0x8006;   // OnFreePvpCapeAnswer errors
+    const WORD  ERROR_FRPVP_JOB_STATE          = 0x8007;
+    const WORD  ERROR_FRPVP_OFF                = 0x8008;
+    const WORD  ERROR_FRPVP_OFF_CANCEL         = 0x8009;
+    const WORD  ERROR_FRPVP_CHANGE_TEAM        = 0x800A;
+    const WORD  ERROR_FRPVP_CANCEL_CHANGE_TEAM = 0x800B;
+    const DWORD FREE_PVP_CAPE_COUNT     = 5;        // the free-PVP capes 1 .. 5
+    const BYTE  TIMER_FREE_PVP_CAPE_FIRST = 27;     // CGInterface timer of cape 1
+    const BYTE  PVP_CAPE_NONE           = 0;        // CICUser::GetPvpCape
+    const BYTE  PVP_CAPE_NONE_SPAWN     = 0xFF;
+    const int   EFFECT_PVP_CAPE_FIRST   = (int)0x8000002C;   // CICharactor::SetAttachedEffect, cape 1
+    const int   EFFECT_NAME_GUILD_WAR   = (int)0x80000028;
+    const int   EFFECT_NAME_HOSTILE     = (int)0x8000001E;
+    const int   ACTION_ICON_FREE_PVP_OFF = 84;      // CIFAction icons
+    const int   ACTION_ICON_FREE_PVP_ON  = 85;
 
     const BYTE  EMBLEM_GUILD            = 1;        // OnGuildEmblemChanged kinds
     const BYTE  EMBLEM_UNION            = 2;
@@ -234,7 +255,7 @@ namespace
         { 0x3077, &CNetProcessSecond::OnCooldownList },
         { 0xB4D4, &CNetProcessSecond::OnTradeQuotations },
         { 0x34D5, &CNetProcessSecond::OnSafeTradeState },
-        { 0xB516, NULL },  // 0x891250
+        { 0xB516, &CNetProcessSecond::OnFreePvpCapeAnswer },
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 39);
 }
@@ -1091,6 +1112,170 @@ void CNetProcessSecond::OnSafeTradeState(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_SAFETRADE_NUMBER_ERR_LIMIT")->c_str());
     }
 }
+
+namespace
+{
+    // The cape check boxes of the free-PVP window (NULL without the window or its boxes).
+    CNIFFreeBattlePvpSlot* FreePvpCapeButtons()
+    {
+        CNIFFreeBattlePvp* pFreePvp = g_pCGInterface->GetFrPvpWnd();
+        return pFreePvp ? pFreePvp->GetCapeButtons() : NULL;
+    }
+
+    // The five cape checks: only cape byCape (1 .. 5; 0 none) checked.
+    void SetCapeChecks(CNIFFreeBattlePvpSlot* pCapes, BYTE byCape)
+    {
+        pCapes->SetRedCapeChecked(byCape == 1);
+        pCapes->SetGrayCapeChecked(byCape == 2);
+        pCapes->SetBlueCapeChecked(byCape == 3);
+        pCapes->SetWhiteCapeChecked(byCape == 4);
+        pCapes->SetYellowCapeChecked(byCape == 5);
+    }
+
+    // The name effect of byFlags on pUser: guild war, else hostile, else none.
+    void ApplyNameEffect(CICUser* pUser, BYTE byFlags)
+    {
+        if ( byFlags & CICUser::NAME_GUILD_WAR )
+            pUser->SetAttachedEffect(EFFECT_NAME_GUILD_WAR);
+        else if ( byFlags & CICUser::NAME_HOSTILE )
+            pUser->SetAttachedEffect(EFFECT_NAME_HOSTILE);
+        else
+            pUser->ClearAttachedEffect();
+    }
+
+    // The action window's icon and the under-menu bar's action shortcuts.
+    void SetFreePvpActionIcon(int nIcon)
+    {
+        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), nIcon);
+        g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
+    }
+
+    // The own character's cape byCape (0x891250, result 1).
+    void ApplyOwnPvpCape(BYTE byCape)
+    {
+        g_pLocalPlayer->SetPvpCape(byCape);
+        CNIFFreeBattlePvpSlot* pCapes = FreePvpCapeButtons();
+        if ( pCapes )
+        {
+            pCapes->SetCapeChecksEnabled(1);
+            pCapes->m_bCapeTakenOff = 0;                                        // inline 0x5A5430
+        }
+        g_pCGInterface->m_dw70C = 0;                                            // inline 0x7796C0
+        if ( byCape == PVP_CAPE_NONE || byCape == PVP_CAPE_NONE_SPAWN )
+        {
+            // The cape is off: the free-PVP action icon goes, the checks clear, the window follows the mode,
+            // the name effects of the spawn come back.
+            if ( !g_pLocalPlayer->IsFreePvpMode() )
+                SetFreePvpActionIcon(ACTION_ICON_FREE_PVP_OFF);
+            if ( (pCapes = FreePvpCapeButtons()) != NULL )
+                SetCapeChecks(pCapes, 0);
+            g_pCGInterface->ToggleFrPvpWnd(g_pLocalPlayer->IsFreePvpMode());
+            CICUser::s_bySpawnNameFlags = (BYTE)(g_pLocalPlayer->GetNameEffects() & ~CICUser::NAME_PVP_CAPE);
+            g_pLocalPlayer->ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
+            ApplyNameEffect(g_pLocalPlayer, CICUser::s_bySpawnNameFlags);
+            g_pLocalPlayer->SetUnknown828(0);
+            return;
+        }
+        if ( byCape > FREE_PVP_CAPE_COUNT )
+        {
+            g_pLocalPlayer->SetUnknown828(0);
+            return;
+        }
+        // Cape 1 .. 5: the free-PVP action icon, the cape timer stops, only its check stays, its effect.
+        if ( g_pLocalPlayer->IsFreePvpMode() == 1 )
+            SetFreePvpActionIcon(ACTION_ICON_FREE_PVP_ON);
+        g_pCGInterface->KillTimer((BYTE)(TIMER_FREE_PVP_CAPE_FIRST + (byCape - 1)));
+        if ( (pCapes = FreePvpCapeButtons()) != NULL )
+        {
+            for ( int nCape = 1; nCape <= (int)FREE_PVP_CAPE_COUNT; ++nCape )
+                pCapes->SetCapeRequested(nCape, FALSE);
+            SetCapeChecks(pCapes, byCape);
+        }
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_PVP_CAPE_FIRST + (byCape - 1));
+        g_pLocalPlayer->SetUnknown828(0);
+    }
+
+    // The cape byCape of the user dwGID (0x891250, result 1).
+    void ApplyUserPvpCape(DWORD dwGID, BYTE byCape)
+    {
+        // (The original does not check the object for NULL.)
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID);
+        if ( !pObject->IsKindOf(&g_CICUserRuntimeClass) )
+            return;
+        CICUser* pUser = static_cast<CICUser*>(pObject);
+        pUser->SetPvpCape(byCape);
+        if ( byCape == PVP_CAPE_NONE || byCape == PVP_CAPE_NONE_SPAWN )
+        {
+            CICUser::s_bySpawnNameFlags = (BYTE)(pUser->GetNameEffects() & ~CICUser::NAME_PVP_CAPE);
+            pUser->ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
+            ApplyNameEffect(pUser, CICUser::s_bySpawnNameFlags);
+        }
+        else if ( byCape <= FREE_PVP_CAPE_COUNT )
+        {
+            pUser->SetAttachedEffect(EFFECT_PVP_CAPE_FIRST + (byCape - 1));
+        }
+    }
+}
+
+// 0x891250 [0xB516] (stdcall in the original)
+void CNetProcessSecond::OnFreePvpCapeAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwGID = 0;
+        BYTE byCape = 0;
+        *pMsg >> dwGID;
+        *pMsg >> byCape;
+        if ( g_pLocalPlayer->m_dwGID == dwGID )
+            ApplyOwnPvpCape(byCape);
+        else
+            ApplyUserPvpCape(dwGID, byCape);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        LWString strKey;
+        switch ( wError )
+        {
+        case ERROR_FRPVP_ON:                 strKey = L"UIIT_MGS_ERR_FRPVP_ON";                break;   // 0xDDCB88
+        case ERROR_FRPVP_JOB_STATE:          strKey = L"UIIT_MGS_ERR_FRPVP_JOB_STATE";         break;   // 0xD91678
+        case ERROR_FRPVP_OFF:                strKey = L"UIIT_MGS_ERR_FRPVP_OFF";               break;   // 0xD91704
+        case ERROR_FRPVP_OFF_CANCEL:         strKey = L"UIIT_MGS_ERR_FRPVP_OFF_CANCEL";        break;   // 0xDDB7BC
+        case ERROR_FRPVP_CHANGE_TEAM:        strKey = L"UIIT_MGS_ERR_FRPVP_CHANGE_TEAM";       break;   // 0xDDCB48
+        case ERROR_FRPVP_CANCEL_CHANGE_TEAM:
+            strKey = L"UIIT_MGS_ERR_FRPVP_CANCEL_CHANGE_TEAM";                                          // 0xDDB770
+            g_pLocalPlayer->StartEquipCooldown(0);
+            break;
+        }
+        wchar_t szText[128];
+        swprintf_s(szText, 128, g_TextStringManager.GetText(strKey)->c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+
+        CNIFFreeBattlePvpSlot* pCapes = FreePvpCapeButtons();
+        if ( pCapes )
+        {
+            for ( int nCape = 1; nCape <= (int)FREE_PVP_CAPE_COUNT; ++nCape )
+                pCapes->SetCapeRequested(nCape, FALSE);
+        }
+        g_pLocalPlayer->SetUnknown828(0);
+        for ( BYTE byTimer = TIMER_FREE_PVP_CAPE_FIRST; byTimer < TIMER_FREE_PVP_CAPE_FIRST + FREE_PVP_CAPE_COUNT; ++byTimer )
+            g_pCGInterface->KillTimer(byTimer);
+        pCapes = FreePvpCapeButtons();
+        if ( pCapes )
+            pCapes->SetCapeChecksEnabled(1);
+        // The checks follow the cape the own character wears.
+        const BYTE byCape = g_pLocalPlayer->GetPvpCape();
+        if ( byCape == PVP_CAPE_NONE || byCape == PVP_CAPE_NONE_SPAWN || byCape <= FREE_PVP_CAPE_COUNT )
+        {
+            if ( (pCapes = FreePvpCapeButtons()) != NULL )
+                SetCapeChecks(pCapes, byCape == PVP_CAPE_NONE_SPAWN ? 0 : byCape);
+        }
+    }
+}
+
 
 // 0x892C50 [0xB47E]
 void CNetProcessSecond::OnMentorMatchJoinAnswer(CMsgStreamBuffer* pMsg)

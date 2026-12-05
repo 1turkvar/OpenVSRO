@@ -25,3 +25,13 @@ __int64 SPackagePaymentData::GetKind3Price() const
     }
     return 0;
 }
+
+// 0x78F140
+void SPackagePaymentData::SetPrice(int nDevice, __int64 nPrice)
+{
+    if ( GetPaymentDeviceKinds()[nDevice] == 3 && GetKind3Price() )
+        return;
+    dwDeviceMask |= 1 << nDevice;
+    if ( nDevice < PAYMENT_DEVICE_COUNT )
+        allPrice[nDevice] = nPrice;
+}

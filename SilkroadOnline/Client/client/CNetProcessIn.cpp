@@ -108,7 +108,7 @@ namespace
         { 0xB0A2, &CNetProcessIn::OnMasteryLevelUp },
         { 0xB203, &CNetProcessIn::OnMasteryWithdrawn },
         { 0xB202, &CNetProcessIn::OnSkillWithdrawn },
-        { 0xB034, NULL },  // 0x87F370
+        { 0xB034, &CNetProcessIn::OnItemMoveResult },
         { 0x3038, &CNetProcessIn::OnItemEquipped },
         { 0x3039, &CNetProcessIn::OnItemUnequipped },
         { 0x3036, &CNetProcessIn::OnObjectHeadingByte },
@@ -191,7 +191,7 @@ namespace
         { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, &CNetProcessIn::OnGuildCreated },
-        { 0x38F5, NULL },  // 0x887330
+        { 0x38F5, &CNetProcessIn::OnGuildNotice },
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
         { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
@@ -246,7 +246,7 @@ namespace
         { 0x0FFC, &CNetProcessIn::OnServerNotice },
         { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
-        { 0xB05E, NULL },  // 0x878B40
+        { 0xB05E, &CNetProcessIn::OnFortressAnswer },
         { 0x3078, &CNetProcessIn::OnItemRemainTime },
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 219);

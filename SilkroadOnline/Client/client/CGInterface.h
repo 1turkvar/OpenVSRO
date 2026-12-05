@@ -7,7 +7,7 @@
 #include "CIFWnd.h"
 #include "CInterfaceResource.h"
 #include "CMessageBoxManager.h"
-#include "SNavDeadreckonView.h"
+#include "CNavigationDeadreckon.h"
 #include "SGInterfaceTextRowA.h"
 #include "SGInterfaceTextRowB.h"
 #include "SGInterfaceValuePair.h"
@@ -17,6 +17,7 @@
 #include "SGuildView.h"
 
 class CObj;
+class CPreUseItem;
 class CGWnd;
 class CSOItem;
 class CQuestData;
@@ -93,6 +94,9 @@ public:
     CIFWnd*           GetExtQuickSlotWnd();                 // 0x799840 (id 133, CIFExtQuickSlot)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
+    // 0x7999C0: an item move waits for its answer (the item operation lock 0xEE9B10; timer 10 ends
+    // the wait after 3 s) or not.
+    void              SetItemMovePending(BYTE bPending);
     CIFWnd*           FindWindow98();                       // 0x798D10
     CIFWnd*           GetNpcWindow();                       // 0x798D40 (id 30, CIF_NPCWindow)
     CIFWnd*           GetWindow99();                        // 0x798D50
@@ -108,7 +112,7 @@ public:
     CGWnd* GetWindow103()         { return m_pWnd103; }              // 0x798DC0
     CAutoPotion* GetAutoPotionManager() { return m_pAutoPotion; }    // 0x741300
     DWORD GetSubstituteRefObjId() { return m_dwSubstituteRefObjId; } // 0x778E00
-    SNavDeadreckonView* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
+    CNavigationDeadreckon* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
     CMessageBoxManager* GetMessageBoxManager() { return &m_msgBoxManager; }     // 0x778B90
     DWORD GetSelectedObjectId()   { return m_dwSelectedObjectId; }   // 0x778B70
     int   GetCameraMode()         { return m_nCameraMode; }         // 0x777BE0
@@ -119,7 +123,7 @@ public:
     LList<SGInterfaceValuePair>::Type* GetPendingActionList() { return &m_listPendingActions; }  // 0x778EC0
     BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
     int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
-    CObj* GetTargetingObject()    { return m_pTargetingObject; }     // 0x7792D0
+    CPreUseItem* GetTargetingObject() { return m_pTargetingObject; }  // 0x7792D0
     LList<CQuestData*>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
     int   GetQuestInfoEntryCount() { return m_nQuestInfoCount; }     // 0x72FEF0
     void  SetScreenCoordinates(int x, int y) { m_nScreenX = x; m_nScreenY = y; }   // 0x799370
@@ -663,8 +667,7 @@ public:
                                                               //        (LoadCommandDefinitions)
     LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
     DWORD  m_nChatHistoryCount;                   // +0x6A8
-    SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
-    DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
+    CNavigationDeadreckon m_navDeadreckon;        // +0x6AC (ctor 0x9EB200, dtor 0x9EB110)
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
     BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_by704;                               // +0x704
@@ -722,7 +725,7 @@ public:
     DWORD  m_adwArrowKey[3];                      // +0x7E0 UpdateArrowKeyMovement 0x77B070
     int    m_nTargetingMode;                      // +0x7EC
     int    m_nTargetingContext;                   // +0x7F0 -1
-    CObj*  m_pTargetingObject;                    // +0x7F4 owned CPreUseItem (MemCacheAlloc 0x20, ctor 0x629ED0)
+    CPreUseItem* m_pTargetingObject;              // +0x7F4 owned (MemCacheAlloc 0x20, ctor 0x629ED0)
     LList<CQuestData*>::Type m_listQuestInfo;     // +0x7F8 GetQuestInfoEntries
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
