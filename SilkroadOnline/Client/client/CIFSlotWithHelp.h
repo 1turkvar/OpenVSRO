@@ -31,7 +31,7 @@ class CSOPackageItem;
 //
 // Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
 // (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0), the per-kind tooltip builders the
-// assemblers call (declared below), UseItem 0x674B90 and OnSlotAction 0x680FA0. Until then the CIFWnd version of slot 29 stays in the vtable.
+// assemblers call (declared below).
 class CIFSlotWithHelp : public CIFWnd
 {
 public:
@@ -133,6 +133,11 @@ public:
     virtual void OnDragEnd(int nParam);
     // slot 28 (0x666560): forwarded to the parent with this slot and one more depth.
     virtual char DefaultReject(CGWnd* pSource, int arg2, int nDepth);
+    // slot 29 (0x680FA0, the left button released): the item actions of a click - under a cursor mode
+    // (slot selection 166, repair 150, socket 174 / 175) the mode's action; Ctrl with a store open the
+    // quick sale / purchase; Shift on an inventory slot the stack split; Alt the move to the open
+    // storage / pet / exchange / alchemy window; else the exchange / socket selection marks.
+    virtual int StubReturnZero29(int nFlags, int x, int y);
     // slot 32 (0x6665B0): take the mouse capture; handled.
     virtual int StubReturnZero32(int arg1, int arg2, int arg3);
     // slot 13 (0x685E50): CIFWnd's draw, then the overlays (unless the gacha mark runs), the stack
@@ -173,6 +178,12 @@ public:
     int   SetTooltipContext(int nContext)     { m_nTooltipContext = nContext; return nContext; }
     // 0x6667A0: set the package object when pObject is not NULL.
     void  SetPackageObject(CSOPackageItem* pObject) { if ( pObject ) m_pPackageObject = pObject; }
+    // 0x674AC0: pSlot joins the dimmed slots (the exchange / socket selection marks).
+    static void AddToDimmedList(CIFSlotWithHelp* pSlot);
+    // 0x674B00: every dimmed slot is opaque again (alpha 255); the list is emptied.
+    static void ResetAllSlotAlpha();
+    // 0x666850 (index SetBlinkTimer200): nOn 1 starts TIMER_REMAIN_200 (every second), else stops it.
+    void  SetRemainTimer(int nOn);
     // 0x666820
     BYTE  ReadSlotState() const               { return m_bSlotEnabled; }
     // 0x666830: the exchange-window mark (com_item_exchange overlay).
@@ -379,7 +390,7 @@ public:
     // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).
     int   GetPreviewReinforcementLevel();
     char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
-    char  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0 (1: a line was added; not ported yet)
+    char  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0 (1: a strength / intellect / gender / country line was added)
     void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
     // 0x670DD0: the line of one magic option (pOption, value dwValue in nMin..nMax) of an item of
     // TypeID wTypeBits and degree byDegree, in dwColor.
@@ -454,8 +465,9 @@ public:
     // 0x00EE9B14: the hovered slot rebuilds its tooltip (set after an equipment change; CGInterface
     // 0x77B140 refreshes the hover window and clears it).
     static BOOL                s_bRefreshHoverTooltip;
-    // 0x00EE9B08: a list shared by all slots (12-byte nodes), created by the first constructor.
-    static LList<DWORD>::Type* s_pSharedList;
+    // 0x00EE9B08: the dimmed slots (12-byte nodes; AddToDimmedList, ResetAllSlotAlpha), created by the
+    // first constructor.
+    static LList<CIFSlotWithHelp*>::Type* s_pSharedList;
 
 private:
     CIFSlotWithHelp(const CIFSlotWithHelp&);            // not defined

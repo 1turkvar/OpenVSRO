@@ -8,10 +8,7 @@
 #include <string.h>   // _stricmp
 
 // ==================================================================================================
-// The runtime sockets are the real CRTSocket (CRTBone / CRTDummy from their pools). The socket-name
-// lookup of a branch (0xC2C820) is reached through a typed __thiscall function pointer (VC2005 forbids
-// declaring a free __thiscall function, so the ECX receiver is the first pointer parameter); it is an
-// unresolved extern in the FAST client_lib and resolves when its owner lands. m_primitive is a REAL
+// The runtime sockets are the real CRTSocket (CRTBone / CRTDummy from their pools). m_primitive is a REAL
 // (ported) CPrimBranch, so its socket source is reached by member.
 // ==================================================================================================
 
@@ -25,9 +22,6 @@ static void ReleaseRuntimeSocket(CRTSocket* socket)
     case 2: g_runtimeDummyPool.Delete(static_cast<CRTDummy*>(socket)); break;   // 0xC4AFF0
     }
 }
-
-// --- the skeleton branch-registry lookup: `name` in one branch's socket name map, or NULL. ---------
-extern CRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);                 // 0xC2C820
 
 
 // Source compiland named by the original's failure diagnostic.
@@ -126,7 +120,7 @@ int CRTBranch::ResolveAttachment()
     m_attachmentBranch = containingBranch;
 
     // Second (redundant, per the original) lookup of the socket inside the containing branch.
-    m_attachmentSocket = FindBranchSocket(containingBranch, &m_primitive->m_meshName);
+    m_attachmentSocket = containingBranch->FindSocket(m_primitive->m_meshName);
 
     // BUG("ResolveAttachment can append duplicate branch links"): this is pushed with no de-duplication.
     m_attachmentBranch->m_childBranches.push_back(this);
@@ -204,6 +198,13 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
     // STL out-of-range handler and the original still proceeds toward the dereference.
     m_sockets.front()->ResolveSocketHierarchy();   // 0xC4FB00
     return 1;
+}
+
+// 0xC2C820
+CRTSocket* CRTBranch::FindSocket(const LString& name)
+{
+    LHashMap<LString, CRTSocket*>::Type::iterator it = m_socketByName.find(name);
+    return it == m_socketByName.end() ? NULL : it->second;
 }
 
 // 0xBCE230 (objengine\ResObject.cpp): a linear walk of the sockets comparing each primitive's name

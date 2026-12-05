@@ -23,6 +23,12 @@ void CDx3DSoundListener::Release()
     }
 }
 
+// 0xC5AA40 (a chunk reached by the CDxSound adjustor thunk 0xBF7980)
+BOOL CDx3DSoundListener::CommitDeferredSettings()
+{
+    return m_p3DListener && m_p3DListener->CommitDeferredSettings() == DS_OK;   // slot 17
+}
+
 // 0xC5AA60
 void CDx3DSoundListener::SetPosition(const D3DXVECTOR3* pPos, DWORD dwApply)
 {

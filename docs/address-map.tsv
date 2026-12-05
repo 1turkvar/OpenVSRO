@@ -34675,6 +34675,53 @@ sro_client	0x564b50	sub_564B50	STypeID::IsTypeId_1_2_5_6
 sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
 sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)
 sro_client	0x683290	sub_683290	CIFSlotWithHelp::AppendAlchemyItemHelp
+sro_client	0x78bea0	sub_78BEA0	CGInterface::ResolveSlashCommand
+sro_client	0x78f8d0	sub_78F8D0	CGInterface::MovePlayerFromMouse
+sro_client	0x799440	sub_799440	CGInterface::ShowBeginnerGuideIcon
+sro_client	0x786f30	sub_786F30	CGInterface::InitializeGameWindows
+sro_client	0x789820	sub_789820	CGInterface::OnTimer
+sro_client	0x77c260	sub_77C260	CGInterface::DispatchInputTree
+sro_client	0x799120	sub_799120	CGInterface::ToggleGuildWindow
+sro_client	0x780610	sub_780610	CGInterface::OnKeyDown
+sro_client	0x788840	sub_788840	CGInterface::HandleMessageBoxResult
+sro_client	0x79f030	sub_79F030	CGInterface::ArrangeWindows
+sro_client	0xbfce70	sub_BFCE70	CPrimAnimation::SampleTrackKeyframe
+sro_client	0xbfdfe0	sub_BFDFE0	CPrimAnimation::FindKeyframeSpan
+sro_client	0xc2c820	sub_C2C820	CRTBranch::FindSocket
+sro_client	0xbf0580	sub_BF0580	CRTSkeleton::FindBranch
+sro_client	0xc4c2e0	sub_C4C2E0	CRTSkeleton::GetPrimaryBranch
+sro_client	0xc4fe80	sub_C4FE80	CRTSkeleton::RemoveBranch
+sro_client	0xbbda80	sub_BBDA80	CGlobalObj::AdvanceFrameClock
+sro_client	0xc5aa40	sub_C5AA40	CDx3DSoundListener::CommitDeferredSettings
+sro_client	0xbfa7b0	sub_BFA7B0	CPrimBranch::FindChildIndexByName
+sro_client	0xbd68e0	sub_BD68E0	CResObject::FindAnimGroup
+sro_client	0xbd3c50	sub_BD3C50	CResObject::IntersectSegment
+sro_client	0xbd2cd0	sub_BD2CD0	CResObject::UpdateMeshKinds
+sro_client	0xbfcfb0	sub_BFCFB0	ValidateAnimationFileHeader (CPrimAnimation.cpp)
+sro_client	0xcb1790	sub_CB1790	SampleAnimationPositions (EFGlobal.cpp)
+sro_client	0xcb7330	sub_CB7330	BuildAnimationSampleMatrices (EFGlobal.cpp)
+sro_client	0xbf7d60	sub_BF7D60	LogDirectSoundError (CDxSound.cpp)
+sro_client	0xbaa2a0	sub_BAA2A0	FormatUnsignedNumber (NumberFormat.cpp)
+sro_client	0xbf7980	sub_BF7980	CDxSound::CommitDeferredSettings
+sro_client	0xbe3ea0	sub_BE3EA0	SCRTGeometryMaterialSlotElem::~SCRTGeometryMaterialSlotElem
+sro_client	0xbe50b0	sub_BE50B0	SCRTGeometryMaterialSlotElem::SCRTGeometryMaterialSlotElem (copy; compiler)
+sro_client	0xbd4d60	sub_BD4D60	SCRTGeometryRangeElem::~SCRTGeometryRangeElem (compiler)
+sro_client	0xbde550	sub_BDE550	SCRTGeometryRangeElem::SCRTGeometryRangeElem (copy; compiler)
+sro_client	0xbdea60	sub_BDEA60	SCRTGeometryRangeElem::SCRTGeometryRangeElem
+sro_client	0xbbdb10	sub_BBDB10	CGlobalObj::SetOption19C (thunk)
+sro_client	0xbfea70	sub_BFEA70	AnimationTrack::~AnimationTrack (compiler)
+sro_client	0xbfb280	sub_BFB280	BoneData::~BoneData (compiler)
+sro_client	0xbd5da0	sub_BD5DA0	MeshDataBlock::Clear (tail)
+sro_client	0xbc2d50	sub_BC2D50	STexData::FreeRegion (inlined free-run lookup)
+sro_client	0xbbd9d0	sub_BBD9D0	FogParameter::FogParameter
+sro_client	0xbf9e60	sub_BF9E60	CPrimNode::SetBoneData
+sro_client	0xc847f0	sub_C847F0	CRTModProgEquipPow::CRTModProgEquipPow
+sro_client	0xc844c0	sub_C844C0	CRTModProgEquipPow::~CRTModProgEquipPow
+sro_client	0xc844d0	sub_C844D0	CRTModProgEquipPow::Initialize
+sro_client	0xc845d0	sub_C845D0	CRTModProgEquipPow::Reserved02
+sro_client	0xc848a0	sub_C848A0	CRTModProgEquipPow::Reserved04
+sro_client	0xc84b00	sub_C84B00	CRTModProgEquipPow::Reserved05
+sro_client	0xc845b0	sub_C845B0	CRTModProgEquipPow::`scalar deleting destructor' (compiler)
 sro_client	0x698a60	sub_698A60	CIFTargetWindow::CIFTargetWindow
 sro_client	0x698ac0	sub_698AC0	CIFTargetWindow::~CIFTargetWindow
 sro_client	0x698c70	sub_698C70	CIFTargetWindow::CreateObject
@@ -34832,3 +34879,12 @@ sro_client	0x6ee060	sub_6EE060	CIFKeyOptionSlot::SetSelected
 sro_client	0x6ed9a0	sub_6ED9A0	CIFKeyOptionSlot::~CIFKeyOptionSlot (scalar deleting)
 sro_client	0x6ed730	sub_6ED730	CIFKeyOptionSlot::SetActionLabel
 sro_client	0x6ed740	sub_6ED740	CIFKeyOptionSlot::GetKeyControl
+sro_client	0x674ac0	sub_674AC0	CIFSlotWithHelp::AddToDimmedList
+sro_client	0x674b00	sub_674B00	CIFSlotWithHelp::ResetAllSlotAlpha
+sro_client	0x680fa0	sub_680FA0	CIFSlotWithHelp::StubReturnZero29
+sro_client	0x684740	sub_684740	CIFSlotWithHelp::AppendCosItemHelp
+
+sro_client	0x67eec0	sub_67EEC0	CIFSlotWithHelp::AppendItemRequirements
+sro_client	0x666850	sub_666850	CIFSlotWithHelp::SetRemainTimer
+sro_client	0x669e20	sub_669E20	FindAvatarAttributeDescription
+sro_client	0x66a8c0	sub_66A8C0	FormatAvatarAttributeDescription

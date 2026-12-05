@@ -60,6 +60,12 @@ public:
     // 0xBC13D0: replace the object renderer by a new CObjRendererVS (slot 1 creates it). FALSE (and
     // no renderer) when it cannot be created.
     BOOL CreateObjectRenderer();
+    // 0xBC1490 (reached only through the thunk 0xBBDA80; CPSMission / CPSOuterInterface each frame):
+    // count the frame (+0x188), commit the deferred 3D-listener settings of the audio device, then
+    // advance the effect clock by nElapsedMs: the remainder (+0x168, reset by a negative time)
+    // collects the milliseconds and m_dwEffectTime receives the whole 50 ms ticks taken from it
+    // (0 when less than one tick); the time itself is kept at +0x1D8.
+    void AdvanceFrameClock(int nElapsedMs);
     // 0xBC1690 (thunk 0xBBDBD0): the view and projection of the frame: to the effect manager, the
     // render-state cache's transform block and the device; the view kept, view * projection
     // computed. 0.

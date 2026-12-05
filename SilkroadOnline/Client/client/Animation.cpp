@@ -4,13 +4,13 @@
 // 0xC00D90: the name, both vectors and the tracks construct empty (the original assigns the name a
 // zero-length copy of an empty literal).
 Animation::Animation()
-    : m_dwHeader20(0)
+    : m_dwDuration(0)
     , m_dwHeader24(0)
     , m_dwHeader28(1)
 {
 }
 
-// 0xC01550: the original erases the tracks, frees the handle vector, tidies the track vector and frees
+// 0xC01550: the original erases the tracks, frees the key-time vector, tidies the track vector and frees
 // the name; the members' own destructors do the same.
 Animation::~Animation()
 {
@@ -32,16 +32,16 @@ int Animation::GetTrackCount() const
 void Animation::ReadFromArchive(CJArchiveFm& ar)
 {
     ar.ReadString(m_strName);
-    ar.ReadValue(m_dwHeader20);
+    ar.ReadValue(m_dwDuration);
     ar.ReadValue(m_dwHeader24);
     ar.ReadValue(m_dwHeader28);
 
-    int nBones;
-    ar.ReadValue(nBones);
-    m_vecBoneHandles.reserve(nBones);
-    m_vecBoneHandles.resize(nBones, 0);
-    if (nBones > 0)
-        ar.Read(reinterpret_cast<char*>(&m_vecBoneHandles[0]), 4 * nBones);
+    int nKeys;
+    ar.ReadValue(nKeys);
+    m_vecKeyTimes.reserve(nKeys);
+    m_vecKeyTimes.resize(nKeys, 0);
+    if (nKeys > 0)
+        ar.Read(reinterpret_cast<char*>(&m_vecKeyTimes[0]), 4 * nKeys);
 
     int nTracks;
     ar.ReadValue(nTracks);

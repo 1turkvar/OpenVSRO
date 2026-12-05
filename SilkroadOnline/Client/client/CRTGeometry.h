@@ -83,6 +83,10 @@ struct SCRTGeometryMaterialSlotElem
     // The default element of the original's resizes (all zero).
     SCRTGeometryMaterialSlotElem() : triangleCount(0), field14(0), field18(0) {}
 
+    // 0xBE3EA0: Clear(), then the members' own destruction (the copy constructor 0xBE50B0 is the
+    // compiler's).
+    ~SCRTGeometryMaterialSlotElem() { Clear(); }
+
     // 0xBE1DC0: reset the triangle count and empty both vectors.
     void Clear()
     {

@@ -39,9 +39,6 @@ class CIFMainPopup;
 class CStringCheck;
 class CNIFWnd;
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// The dimmed-slot list ResetAllSlotAlpha restores (index InsertListFront).
-extern void (__thiscall* CIFSlotWithHelp_AddToDimmedList)(CIFSlotWithHelp* pThis, CIFSlotWithHelp* pSlot); // 0x674AC0
-extern void (__cdecl* ResetAllSlotAlpha)();                                                               // 0x674B00
 
 namespace
 {
@@ -180,7 +177,7 @@ void CIFStall::ResetRows()
     for ( int i = 0; i < ROW_COUNT; ++i )
         m_apRows[i]->Clear();
     InventoryWnd()->SetAllSlotsEnabled(1);
-    ResetAllSlotAlpha();
+    CIFSlotWithHelp::ResetAllSlotAlpha();
 }
 
 // slot 23 (0x6B9730)
@@ -314,7 +311,7 @@ char CIFStall::PlaceItem(CIFSlotWithHelp* pSource, int nRow)
          && m_pRowList->ContainsPoint(g_pControler->m_nMouseX, g_pControler->m_nMouseY)
          && !m_apRows[nRow]->HasItem() )
     {
-        CIFSlotWithHelp_AddToDimmedList(pSource, pSource);
+        CIFSlotWithHelp::AddToDimmedList(pSource);
         m_pSellRow->TakeItemFromSlot(pSource);
         InventoryWnd()->OpenStallSellDialog(pSource, 0, (BYTE)nRow);
         CGWnd::SetDragWindow(NULL);
