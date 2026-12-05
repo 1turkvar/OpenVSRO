@@ -25216,3 +25216,30 @@ sro_client	0x6589e0	GetRuntimeClass	CIFHorizontalScroll::GetClassMetadataAddress
 sro_client	0x658bc0	GetRuntimeClassValue	CIFHorizontalScroll::GetClassMetadataValue (vslot 1)
 sro_client	0x658c60	OnCreate	CIFHorizontalScroll::OnCreate (vslot 10)
 sro_client	0x658e30	Render	CIFHorizontalScroll::DrawPrimaryTexture (CTextBoard vslot 11)
+sro_client	0x634350	Construct	CIFDecoratedStatic::CIFDecoratedStatic
+sro_client	0x634550	Destruct	CIFDecoratedStatic::~CIFDecoratedStatic
+sro_client	0x634620	ScalarDeletingDestructor	CIFDecoratedStatic::~CIFDecoratedStatic (scalar deleting)
+sro_client	0x6343e0	AdjustThisAndDelete	CIFDecoratedStatic::~CIFDecoratedStatic (CTextBoard thunk)
+sro_client	0x634400	CreateCIFDecoratedStatic	CIFDecoratedStatic::CreateObject
+sro_client	0x6338f0	sub_6338F0	CIFDecoratedStatic::DestroyObject
+sro_client	0x6343d0	GetRuntimeClass	CIFDecoratedStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x6343f0	GetRuntimeClassId	CIFDecoratedStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x633c80	OnCreate	CIFDecoratedStatic::OnCreate (vslot 10)
+sro_client	0x633920	OnUpdate	CIFDecoratedStatic::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x634640	Render	CIFDecoratedStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x633bd0	UpdateDecorationGeometry	CIFDecoratedStatic::RebuildGeometry (vslot 41)
+sro_client	0x633bb0	ReturnFalse	CIFDecoratedStatic::VirtualHook52 (vslot 52)
+sro_client	0x633990	CopyDecorationVertices	CIFDecoratedStatic::CopyDecorationVertices
+sro_client	0x633ca0	UpdateDecorationUVs	CIFDecoratedStatic::UpdateDecorationUVs
+sro_client	0x634300	AdvanceFrame	CIFDecoratedStatic::AdvanceFrame
+sro_client	0x634330	SetDecorationProgress	CIFDecoratedStatic::SetDecorationProgress
+sro_client	0x634470	SetDecorationTexture	CIFDecoratedStatic::SetDecorationTexture
+sro_client	0x633940	GetDecorationTextureName	CIFDecoratedStatic::GetDecorationTextureName
+sro_client	0x633980	GetCurrentFrame	CIFDecoratedStatic::GetCurrentFrame
+sro_client	0x633910	SetByteField0x388	CIFDecoratedStatic::SetBlendMode (inline)
+sro_client	0x633950	SetByteField0x39C	CIFDecoratedStatic::SetCellGrid (inline)
+sro_client	0x633960	SetByteField0x39D	CIFDecoratedStatic::SetFlag39D (inline)
+sro_client	0x633970	SetField0x394	CIFDecoratedStatic::SetFrameCount (inline)
+sro_client	0x633b90	SetDecorationCellSize	CIFDecoratedStatic::SetDecorationCellSize
+sro_client	0x633bc0	SetAnimationDuration	CIFDecoratedStatic::SetAnimationDuration
+sro_client	0x633c70	SetByteField0x380	CIFDecoratedStatic::SetFollowGeometry (inline)
