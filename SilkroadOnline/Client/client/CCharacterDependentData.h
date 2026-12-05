@@ -186,7 +186,7 @@ public:
     void          RemoveVote(DWORD dwVoteId);                                           // 0x99D8A0
     DWORD         GetPendingVoteValue();                                                // 0x99DA70
     SGuildVote*   FindVote(DWORD dwVoteId);                                             // 0x99DA90
-    void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
+    char          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0 (the new count)
     SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
 
     // --- guild positions ------------------------------------------------------------------------

@@ -71,7 +71,7 @@ namespace
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
         { 0xB117, &CNetProcessIn::OnResultError12Only2 },  // 0x8A7B80 (a copy of 0x8A7B30)
         { 0xB420, &CNetProcessIn::OnPetStateUpdate },
-        { 0x30D4, NULL },  // 0x889D90
+        { 0x30D4, &CNetProcessIn::OnQuestTalk },  // 0x889D90
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, &CNetProcessIn::OnExperienceGain },
         { 0x304E, &CNetProcessIn::OnCharacterPoints },
@@ -186,8 +186,8 @@ namespace
         { 0x30E6, &CNetProcessIn::OnJobExpUpdate },
         { 0xB0E1, &CNetProcessIn::OnJobGuildJoined },
         { 0xB0E2, &CNetProcessIn::OnJobGuildLeft },
-        { 0xB0E3, NULL },  // 0x889370
-        { 0xB0E4, NULL },  // 0x88A130
+        { 0xB0E3, &CNetProcessIn::OnJobAliasResult },  // 0x889370
+        { 0xB0E4, &CNetProcessIn::OnJobRanking },  // 0x88A130
         { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, &CNetProcessIn::OnGuildCreated },
@@ -209,7 +209,7 @@ namespace
         { 0xB104, &CNetProcessIn::OnResult2Error16 },  // 0x881CB0 (a copy)
         { 0xB105, &CNetProcessIn::OnMasterReleaseVote },
         { 0xB106, &CNetProcessIn::OnGuildVoteResult },
-        { 0x3908, NULL },  // 0x8897C0
+        { 0x3908, &CNetProcessIn::OnGuildVote },  // 0x8897C0
         { 0xB107, &CNetProcessIn::OnResult2Error21 },
         { 0xB0FB, &CNetProcessIn::OnResult2Error16 },  // 0x881DD0 (a copy)
         { 0x3102, NULL },  // 0x87FD00

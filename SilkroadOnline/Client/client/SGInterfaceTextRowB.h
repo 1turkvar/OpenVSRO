@@ -6,12 +6,18 @@
 
 // SGInterfaceTextRowB: the element of CGInterface's three lists at +0x47C / +0x488 / +0x494 (list
 // node 48 bytes: the clear 0x7813E0 frees the narrow string at element +0x04 and then the node).
-// Producers not ported yet; only the string is named.
+// The rows of a job's contribution ranking (window 65): the answer 0xB0E4 (CNetProcessIn::
+// OnJobRanking, list kind 1) fills them in the message's order.
 struct SGInterfaceTextRowB
 {
-    DWORD   dwKey;          // +0x00
-    LString strText;        // +0x04
-    DWORD   adw20[2];       // +0x20 .. +0x27
+    BYTE    byRank;         // +0x00
+    BYTE    abyPad01[3];
+    LString strText;        // +0x04 the character name
+    BYTE    by20;           // +0x20
+    BYTE    abyPad21[3];
+    DWORD   dw24;           // +0x24
 };
 C_ASSERT(sizeof(SGInterfaceTextRowB) == 0x28);
 C_ASSERT(offsetof(SGInterfaceTextRowB, strText) == 0x04);
+C_ASSERT(offsetof(SGInterfaceTextRowB, by20) == 0x20);
+C_ASSERT(offsetof(SGInterfaceTextRowB, dw24) == 0x24);

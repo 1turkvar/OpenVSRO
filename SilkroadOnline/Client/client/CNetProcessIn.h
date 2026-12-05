@@ -230,6 +230,16 @@ public:
     // 0x888E30 [0xB046]: result 1 an NPC function opened (locks, the store / storage / gacha / guild
     // storage / magic option / open market windows), 2 an error (13).
     void OnNpcFunctionOpened(CMsgStreamBuffer* pMsg);
+    // 0x889370 [0xB0E3]: result 1 the job alias was checked (the alias window) or set (a system line),
+    // 2 an error (24).
+    void OnJobAliasResult(CMsgStreamBuffer* pMsg);
+    // 0x88A130 [0xB0E4]: result 1 the rows of a job ranking (active or contribution; the window opens),
+    // 2 an error (24).
+    void OnJobRanking(CMsgStreamBuffer* pMsg);
+    // 0x889D90 [0x30D4]: the talk of a quest / script (CIF_NPCTalk::SetupTalkMenu).
+    void OnQuestTalk(CMsgStreamBuffer* pMsg);
+    // 0x8897C0 [0x3908]: a guild master vote started / ended / changed its counts / its time.
+    void OnGuildVote(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

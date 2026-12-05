@@ -29492,3 +29492,7 @@ sro_client	0x8867a0	sub_8867A0	CNetProcessIn::OnEventState
 sro_client	0x88a820	sub_88A820	CNetProcessIn::OnObjectTransform
 sro_client	0x888e30	sub_888E30	CNetProcessIn::OnNpcFunctionOpened
 sro_client	0x787bd0	sub_787BD0	CGInterface::AddLock
+sro_client	0x889370	sub_889370	CNetProcessIn::OnJobAliasResult
+sro_client	0x88a130	sub_88A130	CNetProcessIn::OnJobRanking
+sro_client	0x889d90	sub_889D90	CNetProcessIn::OnQuestTalk
+sro_client	0x8897c0	sub_8897C0	CNetProcessIn::OnGuildVote

@@ -1072,12 +1072,12 @@ SGuildVote* CCharacterDependentData::FindVote(DWORD dwVoteId)
 }
 
 // 0x99DAF0: BUG(CL-2014): no check for a missing vote (NULL dereference).
-void CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
+char CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
 {
     SGuildVote* pVote = FindVote(dwVoteId);
     if (nOldIndex != -1)
         pVote->DecrementVoteCount(nOldIndex);
-    pVote->IncrementVoteCount(nNewIndex);
+    return pVote->IncrementVoteCount(nNewIndex);
 }
 
 // 0x99DB20

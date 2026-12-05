@@ -106,6 +106,11 @@ class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
 extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
+// 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
+extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
+// CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
+extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
+extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
 
 namespace
 {
@@ -139,6 +144,34 @@ namespace
     const BYTE  NPC_FUNCTION_11         = 11;       // OnNpcFunctionOpened: NPC functions without a FUNC_ name
     const BYTE  NPC_FUNCTION_13         = 13;
     const int   NPC_KIND_STORAGE        = 5;        // CGInterface::ToggleNpcTradeWnd: the storage
+    const BYTE  JOB_ALIAS_CHECKED       = 0;        // OnJobAliasResult modes
+    const BYTE  JOB_ALIAS_SET           = 1;
+    const UINT  CONTROL_JOB_ALIAS       = 63;       // CGInterface panel: CIFJobAlias
+    const BYTE  JOB_RANKING_ACTIVE      = 0;        // OnJobRanking kinds
+    const BYTE  JOB_RANKING_CONTRIBUTION = 1;
+    const BYTE  QUEST_TALK_QUEST_LIST   = 4;        // CIF_NPCTalk::SetupTalkMenu kinds with a quest list
+    const BYTE  QUEST_TALK_QUEST_LIST_ITEM = 5;     //   (5: and an item name)
+    const BYTE  GUILD_VOTE_STARTED      = 1;        // OnGuildVote actions
+    const BYTE  GUILD_VOTE_ENDED        = 3;
+    const BYTE  GUILD_VOTE_CHOICE_CHANGED = 4;
+    const BYTE  GUILD_VOTE_TIME         = 5;
+    const BYTE  GUILD_VOTE_ELECTED      = 1;        // GUILD_VOTE_ENDED outcomes
+    const BYTE  GUILD_VOTE_BROKEN       = 2;
+    const UINT  CONTROL_GUILD_MASTER_ELECTION = 57; // CGInterface panel: CIFGuildMasterElection
+    const int   ASSERT_LINE_GUILD_VOTE_RESULT = 4928;
+    const int   ASSERT_LINE_GUILD_VOTE_COUNT  = 4960;
+    const int   ASSERT_LINE_GUILD_VOTE_ACTION = 4982;
+
+    // The talk of a guild NPC (window shown) shows its menu again.
+    void RefreshGuildNpcMenu()
+    {
+        CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
+        if ( !pNpcWindow->IsVisible() )
+            return;
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk();
+        if ( pTalk->HasFunction(CIF_NPCTalk::FUNC_GUILD) )
+            pTalk->ShowNpcMenu();
+    }
 
     // 0x7994B0: the specialty store (shop) window.
     CIFStoreForPackage* SpecialtyStore()
@@ -1641,6 +1674,234 @@ void CNetProcessIn::OnNpcFunctionOpened(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(13, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889370 [0xB0E3]
+void CNetProcessIn::OnJobAliasResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byMode = 0;
+        LString strAliasNarrow;
+        *pMsg >> byMode;
+        *pMsg >> strAliasNarrow;
+        LWString strAlias;
+        strAlias.assign(MultiToLWString(strAliasNarrow), 0, LWString::npos);
+        if ( byMode == JOB_ALIAS_CHECKED )
+        {
+            if ( CIFWnd* pAliasWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_JOB_ALIAS, true) )   // 0x7998A0
+                CIFJobAlias_OnAliasValidated(pAliasWnd, strAlias);
+        }
+        else if ( byMode == JOB_ALIAS_SET )
+        {
+            const bool bCreated = g_pLocalPlayer->GetJobAlias().size() == 0;
+            const wchar_t* pszKey = bCreated ? L"UIIT_MSG_ALIAS_CREATE_COMPLETE"     // 0xDDC4FC
+                                             : L"UIIT_MSG_ALIAS_MODIFY_COMPLETE";   // 0xDDC4BC
+            g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(pszKey)->c_str());
+            g_pLocalPlayer->SetJobAlias(strAlias);
+        }
+        // The talk of a job NPC shows its menu again.
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+        const LSet<BYTE>::Type& setFunctions = pTalk->m_setNpcFunctions;
+        if ( setFunctions.find(CIF_NPCTalk::FUNC_JOB_TRADER) != setFunctions.end()
+             || pTalk->HasFunction(CIF_NPCTalk::FUNC_JOB_THIEF)
+             || pTalk->HasFunction(CIF_NPCTalk::FUNC_JOB_HUNTER) )
+            pTalk->ShowNpcMenu();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byMode = 0;
+        LString strAliasNarrow;                     // read, not used
+        *pMsg >> wError;
+        *pMsg >> byMode;
+        *pMsg >> strAliasNarrow;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x88A130 [0xB0E4]
+void CNetProcessIn::OnJobRanking(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byJobType = 0;
+        BYTE byRanking = 0;
+        BYTE byRowCount = 0;
+        *pMsg >> byJobType;
+        *pMsg >> byRanking;
+        *pMsg >> byRowCount;
+        // BUG(CL-1938): a job type outside 1 .. 3 has no list (NULL), which the original dereferences.
+        if ( byRanking == JOB_RANKING_ACTIVE )
+        {
+            LList<SGInterfaceTextRowA>::Type* pRows = g_pCGInterface->GetTextRowListA(byJobType);
+            pRows->clear();
+            for ( int nRow = 0; nRow < byRowCount; ++nRow )
+            {
+                SGInterfaceTextRowA row;
+                *pMsg >> row.byRank;
+                *pMsg >> row.strText;
+                *pMsg >> row.by20;
+                *pMsg >> row.dw24;
+                *pMsg >> row.by28;
+                pRows->push_back(row);
+            }
+            g_pCGInterface->ToggleJobActiveRankWnd(1, byJobType);
+        }
+        else if ( byRanking == JOB_RANKING_CONTRIBUTION )
+        {
+            LList<SGInterfaceTextRowB>::Type* pRows = g_pCGInterface->GetTextRowListB(byJobType);
+            pRows->clear();
+            for ( int nRow = 0; nRow < byRowCount; ++nRow )
+            {
+                SGInterfaceTextRowB row;
+                *pMsg >> row.byRank;
+                *pMsg >> row.strText;
+                *pMsg >> row.by20;
+                *pMsg >> row.dw24;
+                pRows->push_back(row);
+            }
+            g_pCGInterface->ToggleJobContributionRankWnd(1, byJobType);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byUnused = 0;
+        *pMsg >> wError;
+        *pMsg >> byUnused;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889D90 [0x30D4]
+void CNetProcessIn::OnQuestTalk(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    LString strKeyNarrow;
+    *pMsg >> byKind;
+    *pMsg >> strKeyNarrow;
+    LWString strTextKey = MultiToLWString(strKeyNarrow);
+    LList<LWString>::Type listQuests;
+    LWString strItemCodeName;
+    DWORD dwUnused = 0;
+    if ( byKind >= QUEST_TALK_QUEST_LIST && byKind <= QUEST_TALK_QUEST_LIST_ITEM )
+    {
+        BYTE byQuestCount = 0;
+        *pMsg >> byQuestCount;
+        for ( int nQuest = 0; nQuest < byQuestCount; ++nQuest )
+        {
+            LString strQuestNarrow;
+            *pMsg >> strQuestNarrow;
+            listQuests.push_back(MultiToLWString(strQuestNarrow));
+        }
+        if ( byKind == QUEST_TALK_QUEST_LIST_ITEM )
+        {
+            LString strItemNarrow;
+            *pMsg >> strItemNarrow;
+            *pMsg >> dwUnused;
+            strItemCodeName.assign(MultiToLWString(strItemNarrow), 0, LWString::npos);
+        }
+    }
+    static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetupTalkMenu(
+        &strTextKey, byKind, &listQuests, &strItemCodeName, dwUnused);
+}
+
+// 0x8897C0 [0x3908]
+void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
+{
+    BYTE byAction = 0;
+    *pMsg >> byAction;
+    switch ( byAction )
+    {
+    case GUILD_VOTE_STARTED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byType = 0;
+        DWORD dwValue = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byType;
+        *pMsg >> dwValue;
+        g_charDependentData.AddVote(dwVoteId, byType, dwValue);
+        RefreshGuildNpcMenu();
+        break;
+    }
+    case GUILD_VOTE_ENDED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byOutcome = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byOutcome;
+        if ( byOutcome == GUILD_VOTE_ELECTED )
+        {
+            DWORD dwMemberId = 0;
+            *pMsg >> dwMemberId;
+            const LWString& strGuild = g_charDependentData.GetGuild()->strName;
+            const LWString* pMember = g_charDependentData.GetGuildMemberName(dwMemberId);
+            wchar_t szText[256];
+            swprintf_s(szText, 255, g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_BEELETED")->c_str(),   // 0xDDC5C4
+                       strGuild.c_str(), pMember->c_str());
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szText), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        else if ( byOutcome == GUILD_VOTE_BROKEN )
+        {
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, *g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_BROKEN"),   // 0xDDC590
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        else if ( !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_RESULT, kSourceFile,
+                                  "\xc0\xdf\xb8\xf8\xb5\xc8 \xb0\xe1\xb0\xfa [%d]", byOutcome) )   // "wrong result [%d]" (EUC-KR)
+        {
+            __debugbreak();
+        }
+        g_charDependentData.RemoveVote(dwVoteId);
+        RefreshGuildNpcMenu();
+        if ( g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )   // 0x799880
+            g_pCGInterface->ToggleGuildMasterElectionWnd(0, 0, -1);
+        break;
+    }
+    case GUILD_VOTE_CHOICE_CHANGED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byOldIndex = 0;
+        BYTE byNewIndex = 0;
+        BYTE byExpectedCount = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byOldIndex;
+        *pMsg >> byNewIndex;
+        *pMsg >> byExpectedCount;
+        if ( !g_charDependentData.FindVote(dwVoteId)->byState )
+            break;
+        if ( g_charDependentData.ChangeVoteChoice(dwVoteId, byOldIndex, byNewIndex) != (char)byExpectedCount
+             && !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_COUNT, kSourceFile,
+                                "\xc5\xf5\xc7\xa5\xb0\xa1 \xc0\xcc\xbb\xf3\xc7\xd8.") )   // "the vote is strange." (EUC-KR)
+        {
+            __debugbreak();
+        }
+        if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
+            CIFGuildMasterElection_RefreshListItems(pElection);
+        break;
+    }
+    case GUILD_VOTE_TIME:
+    {
+        DWORD dwVoteId = 0;
+        DWORD dwRemaining = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> dwRemaining;
+        g_charDependentData.SetVoteValue0C(dwVoteId, dwRemaining);
+        if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
+            CIFGuildMasterElection_SetRemainingTime(pElection, dwRemaining);
+        break;
+    }
+    default:
+        if ( !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_ACTION, kSourceFile, "FALSE") )
+            __debugbreak();
+        break;
     }
 }
 
