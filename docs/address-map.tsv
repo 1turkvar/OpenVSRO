@@ -30205,3 +30205,21 @@ sro_client	0x7063d0	sub_7063D0	CIFSkillPracticeBox::SetPracticeData
 sro_client	0x706870	sub_706870	CIFSkillPracticeBox::OnCreate
 sro_client	0x706a20	sub_706A20	CIFSkillPracticeBox::OnConfirm
 sro_client	0x706b30	sub_706B30	CIFSkillPracticeBox::OnChar
+sro_client	0x706b60	sub_706B60	CIFSkillRemovalBox::DestroyObject
+sro_client	0x706b80	sub_706B80	CIFSkillRemovalBox::GetSharedDispatchMetadata
+sro_client	0x706b90	sub_706B90	CIFSkillRemovalBox::CIFSkillRemovalBox
+sro_client	0x706bc0	sub_706BC0	CIFSkillRemovalBox::GetClassMetadataAddress
+sro_client	0x706bd0	sub_706BD0	CIFSkillRemovalBox::~CIFSkillRemovalBox
+sro_client	0x706bf0	sub_706BF0	CIFSkillRemovalBox::SetLayoutType
+sro_client	0x706e20	sub_706E20	CIFSkillRemovalBox::OnConfirm
+sro_client	0x706eb0	sub_706EB0	CIFSkillRemovalBox::OnCancel
+sro_client	0x706ec0	sub_706EC0	CIFSkillRemovalBox::~CIFSkillRemovalBox (CTextBoard thunk)
+sro_client	0x706f10	sub_706F10	CIFSkillRemovalBox::GetClassMetadataValue
+sro_client	0x706f20	sub_706F20	CIFSkillRemovalBox::CreateObject
+sro_client	0x706f90	sub_706F90	CIFSkillRemovalBox::~CIFSkillRemovalBox (scalar deleting, vslot 2)
+sro_client	0x706fb0	sub_706FB0	CIFSkillRemovalBox::Refresh
+sro_client	0x707380	sub_707380	CIFSkillRemovalBox::OnIncrease
+sro_client	0x7073a0	sub_7073A0	CIFSkillRemovalBox::OnDecrease
+sro_client	0x7073c0	sub_7073C0	CIFSkillRemovalBox::SetRemovalLimits
+sro_client	0x707600	sub_707600	CIFSkillRemovalBox::SetRemovalData
+sro_client	0x7077c0	sub_7077C0	CIFSkillRemovalBox::OnCreate

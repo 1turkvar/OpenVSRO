@@ -1770,6 +1770,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMastery.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMasteryWndManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillPracticeBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillRemovalBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \

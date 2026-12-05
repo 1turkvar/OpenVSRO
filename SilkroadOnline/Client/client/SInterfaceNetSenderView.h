@@ -200,6 +200,10 @@ struct SInterfaceNetSenderView
     void SendLetterRead(BYTE byIndex);
     // 0x820D70 (index SendPacket730A): request 0x730A {byIndex}, delete the letter byIndex.
     void SendLetterDelete(BYTE byIndex);
+    // 0x820E30 / 0x820F10 (index SendPacket7202 / SendPacket7203): request 0x7202 / 0x7203 {dwScrollItemId,
+    // dwTargetId, byNewLevel}, withdraw the skill / mastery dwTargetId down to byNewLevel with the scroll.
+    void SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillId, BYTE byNewLevel);
+    void SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMasteryId, BYTE byNewLevel);
     // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
     // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
     void SendLetter(LWString* pAddressee, LWString* pText);

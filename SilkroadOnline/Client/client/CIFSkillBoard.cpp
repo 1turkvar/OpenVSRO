@@ -1,5 +1,6 @@
 #include "CIFSkillBoard.h"
 #include "CIFSkillPracticeBox.h"
+#include "CIFSkillRemovalBox.h"
 #include "CIFSkillGroup.h"
 #include "CIFSkillSlot.h"
 #include "CIFSkill.h"                           // the skill window's lists
@@ -35,11 +36,6 @@ extern BYTE g_CIFSkillBoardMessageMap_DA5AEC;
 // CGInterface (unported member): create the message box child (id 31) of type nType (0 / 3: the skill
 // practice box, 1 / 4: the skill removal box), show it and return it.
 extern CIFWnd* (__thiscall* CGInterface_CreateMessageBox)(CGInterface* pInterface, int nType);   // 0x782620
-// CIFSkillRemovalBox (unported): the removal box (slot 51; nMode 1: a mastery), its level and how many
-// levels can be withdrawn.
-extern void (__thiscall* CIFSkillRemovalBox_SetRemovalData)(CIFWnd* pBox, int nMode, DWORD dwSkillId); // 0x707600
-extern void (__thiscall* CIFSkillRemovalBox_SetRemovalLimits)(CIFWnd* pBox, BYTE byLevel,
-                                                              int nWithdrawable);              // 0x7073C0
 
 namespace
 {
@@ -186,9 +182,9 @@ void CIFSkillBoard::OpenMasteryDialog()
         CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_REMOVAL);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
-        CIFSkillRemovalBox_SetRemovalData(pBox, PRACTICE_MASTERY, m_dwMasteryId);
+        static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalData(PRACTICE_MASTERY, m_dwMasteryId);
         const int nWithdrawable = PlayerSkillLists().GetWithdrawableMasteryLevelCount(m_dwMasteryId);
-        CIFSkillRemovalBox_SetRemovalLimits(pBox, m_byMasteryLevel, nWithdrawable);
+        static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalLimits(m_byMasteryLevel, (BYTE)nWithdrawable);
     }
 }
 
