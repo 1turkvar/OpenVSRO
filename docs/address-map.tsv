@@ -31250,3 +31250,30 @@ sro_client	0x98b200	sub_98B200	CCharacterDependentData::ClearSiegeGuilds
 sro_client	0x9981f0	sub_9981F0	CCharacterDependentData::AddSiegeGuild
 sro_client	0x88f5a0	sub_88F5A0	SFortressGuildInfo::SFortressGuildInfo
 sro_client	0x88ed60	sub_88ED60	SFortressGuildInfo::~SFortressGuildInfo (implicit)
+sro_client	0x7267f0	sub_7267F0	CIFAlchemyProcess::CIFAlchemyProcess
+sro_client	0x726720	sub_726720	CIFAlchemyProcess::~CIFAlchemyProcess
+sro_client	0x7268a0	sub_7268A0	CIFAlchemyProcess::`scalar deleting destructor'
+sro_client	0x7268c0	sub_7268C0	CIFAlchemyProcess::CreateObject
+sro_client	0x723850	sub_723850	CIFAlchemyProcess::DestroyObject
+sro_client	0x7267c0	sub_7267C0	CIFAlchemyProcess::GetClassMetadataAddress
+sro_client	0x7267e0	sub_7267E0	CIFAlchemyProcess::GetClassMetadataValue
+sro_client	0x723870	sub_723870	CIFAlchemyProcess::GetSharedDispatchMetadata
+sro_client	0x723880	sub_723880	CIFAlchemyProcess::UpdatePageText
+sro_client	0x723910	sub_723910	CIFAlchemyProcess::UpdateProcessableCount
+sro_client	0x723bb0	sub_723BB0	CIFAlchemyProcess::SetQuantityControlsVisible
+sro_client	0x723c70	sub_723C70	CIFAlchemyProcess::OnKeyTabEnter
+sro_client	0x723ea0	sub_723EA0	CIFAlchemyProcess::OnPrevPage
+sro_client	0x723ed0	sub_723ED0	CIFAlchemyProcess::OnNextPage
+sro_client	0x724080	sub_724080	CIFAlchemyProcess::CheckInventorySpace
+sro_client	0x724420	sub_724420	CIFAlchemyProcess::SendProcessRequest
+sro_client	0x724750	sub_724750	CIFAlchemyProcess::OnProcessAllClicked
+sro_client	0x724ac0	sub_724AC0	CIFAlchemyProcess::OnCreate
+sro_client	0x724e60	sub_724E60	CIFAlchemyProcess::ReadProcessQuantity
+sro_client	0x724fc0	sub_724FC0	CIFAlchemyProcess::RefreshItemSlots
+sro_client	0x7250b0	sub_7250B0	CIFAlchemyProcess::OnStartClicked
+sro_client	0x725580	sub_725580	CIFAlchemyProcess::OnTimer
+sro_client	0x725740	sub_725740	CIFAlchemyProcess::SetVisible
+sro_client	0x726130	sub_726130	CIFAlchemyProcess::ClearItemCache
+sro_client	0x7263f0	sub_7263F0	CIFAlchemyProcess::ResetProcess
+sro_client	0x726650	sub_726650	CIFAlchemyProcess::OnStopClicked
+sro_client	0x726930	sub_726930	CIFAlchemyProcess::DefaultReject
