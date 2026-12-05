@@ -1,4 +1,5 @@
 #include "CIFPartyJoinProgress.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CIFGauge.h"
 #include "CIFPartyMatch.h"
@@ -17,7 +18,6 @@ SGWndRuntimeClass g_CIFPartyJoinProgressRuntimeClass("CIFPartyJoinProgress", CIF
                                                      sizeof(CIFPartyJoinProgress), 0);
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 namespace
 {

@@ -12,6 +12,7 @@
 #include "SEffectInstanceView.h"
 #include "SSkillEffectTarget.h"
 #include "SGWndRuntimeClass.h"
+#include "EngineCommon/EngineMath.h"            // Vector3::TransformCoord (0x410C30)
 
 namespace
 {
@@ -133,4 +134,116 @@ D3DXVECTOR3* ComputeAttachWorldPosition(CICharactor* pOwner, const SSkillEffectT
     // The height is taken relative to the placed model's own height.
     pvPosition->y = fModelHeight - pOwner->m_vLocalPos.y + pvPosition->y;
     return pvPosition;
+}
+
+namespace
+{
+    // SSkillEffectTarget::wKind bit 0: the target sits at the top of the model (m_fModelHeight added).
+    const WORD kTargetAtModelTop = 0x01;
+
+    // The model transform of pModel without its translation.
+    void GetRotationTransform(ICompoundObj* pModel, D3DXMATRIX* pTransform)
+    {
+        *pTransform = *static_cast<const D3DXMATRIX*>(pModel->GetTransform());
+        pTransform->_41 = 0.0f;
+        pTransform->_42 = 0.0f;
+        pTransform->_43 = 0.0f;
+    }
+}
+
+// 0xA4A680
+float ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEffectTarget* pTarget, D3DXMATRIX* pTransform)
+{
+    if (!pTarget->pName && !pTarget->pOffset)
+    {
+        // No node and no offset: the model's (the ride's model's) rotation, the identity without a model.
+        ICompoundObj* pModel = NULL;
+        if (CICharactor* pRide = pOwner->GetRideObject())
+            pModel = pRide->m_pAnimation->m_pAnim;
+        else if (pOwner->m_pAnimation)
+            pModel = pOwner->m_pAnimation->m_pAnim;
+        if (pModel)
+            GetRotationTransform(pModel, pTransform);
+        else
+            D3DXMatrixIdentity(pTransform);
+        if (pTarget->wKind & kTargetAtModelTop)
+            pTransform->_42 += pOwner->m_fModelHeight;
+        return 0.0f;
+    }
+
+    for (;;)
+    {
+        ICompoundObj* pModel = pOwner->m_pAnimation->m_pAnim;
+        *pTransform = *static_cast<const D3DXMATRIX*>(pModel->GetTransform());
+        const float fModelY = pTransform->_42;
+        pTransform->_41 = 0.0f;
+        pTransform->_42 = 0.0f;
+        pTransform->_43 = 0.0f;
+
+        // The offset, scaled by the owner and turned with the model.
+        Vector3 vOffset;
+        if (pTarget->pOffset)
+        {
+            Vector3 vScaled;
+            vScaled.x = pTarget->pOffset->x * pOwner->m_fScale;
+            vScaled.y = pTarget->pOffset->y * pOwner->m_fScale;
+            vScaled.z = pTarget->pOffset->z * pOwner->m_fScale;
+            Vector3::TransformCoord(&vOffset, &vScaled, reinterpret_cast<const Matrix44*>(pTransform));
+        }
+
+        if (pTarget->pName)
+        {
+            const D3DXMATRIX* pNode = static_cast<const D3DXMATRIX*>(pModel->FindNodeTransform(*pTarget->pName));
+            if (!pNode)
+            {
+                // A node the model lacks is looked up on the ride.
+                CICharactor* pRide = pOwner->GetRideObject();
+                if (pRide)
+                {
+                    pOwner = pRide;
+                    continue;
+                }
+            }
+            else
+            {
+                // ICompoundObj slot 8 is the model's scale here: the node matrix is unscaled by it.
+                const float fScale = pModel->GetAnimationSpeed();
+                if (fScale <= 0.0f || fScale == 1.0f)
+                {
+                    *pTransform = *pNode * *pTransform;
+                }
+                else
+                {
+                    D3DXMATRIX matNode;
+                    D3DXMatrixScaling(&matNode, 1.0f / fScale, 1.0f / fScale, 1.0f / fScale);   // 0xA49FA0
+                    matNode *= *pNode;                                                        // 0x9EC9D0
+                    matNode._41 = pNode->_41;
+                    matNode._42 = pNode->_42;
+                    matNode._43 = pNode->_43;
+                    *pTransform = matNode * *pTransform;
+                }
+                if (!(pTarget->wKind & SSkillEffectTarget::KIND_KEEP_NODE_ROTATION))
+                {
+                    // Only the node's position: the rotation part becomes the identity.
+                    const float fX = pTransform->_41, fY = pTransform->_42, fZ = pTransform->_43;
+                    D3DXMatrixIdentity(pTransform);
+                    pTransform->_41 = fX;
+                    pTransform->_42 = fY;
+                    pTransform->_43 = fZ;
+                }
+            }
+        }
+
+        if (pTarget->pOffset)
+        {
+            pTransform->_41 += vOffset.x;
+            pTransform->_42 += vOffset.y;
+            pTransform->_43 += vOffset.z;
+        }
+        if (pTarget->wKind & kTargetAtModelTop)
+            pTransform->_42 += pOwner->m_fModelHeight;
+        // Relative to the owner's world height.
+        pTransform->_42 = fModelY - pOwner->m_vWorldPos.y + pTransform->_42;
+        return fModelY;
+    }
 }

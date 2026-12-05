@@ -32997,6 +32997,145 @@ sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPrevEntry
 sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveScript
 sro_client	0x4e01c0	sub_4E01C0	CCamerWorkingObject::~CCamerWorkingObject (scalar deleting destructor)
 sro_client	0x4df180	sub_4DF180	CCamerWorkingObject::GetScenario (inline accessor)
+sro_client	0x75a9d0	sub_75A9D0	CIFFortressMakeItemWnd::CIFFortressMakeItemWnd
+sro_client	0x75a630	sub_75A630	CIFFortressMakeItemWnd::~CIFFortressMakeItemWnd
+sro_client	0x75ac70	sub_75AC70	CIFFortressMakeItemWnd::CreateObject
+sro_client	0x755840	sub_755840	CIFFortressMakeItemWnd::DestroyObject
+sro_client	0x75a7a0	sub_75A7A0	CIFFortressMakeItemWnd::GetClassMetadataAddress
+sro_client	0x75a7c0	sub_75A7C0	CIFFortressMakeItemWnd::GetClassMetadataValue
+sro_client	0x755860	sub_755860	CIFFortressMakeItemWnd::GetSharedDispatchMetadata
+sro_client	0x755870	sub_755870	CIFFortressMakeItemWnd::CloseWindow
+sro_client	0x755890	sub_755890	CIFFortressMakeItemWnd::ReleaseTabButtons
+sro_client	0x7558c0	sub_7558C0	CIFFortressMakeItemWnd::OnTabClicked
+sro_client	0x755920	sub_755920	CIFFortressMakeItemWnd::SelectTab
+sro_client	0x755990	sub_755990	CIFFortressMakeItemWnd::CloseQuantityDialog
+sro_client	0x7559d0	sub_7559D0	CIFFortressMakeItemWnd::SendCraftRequest
+sro_client	0x755a20	sub_755A20	CIFFortressMakeItemWnd::OnQuantityDialogResult
+sro_client	0x756220	sub_756220	CIFFortressMakeItemWnd::ShowQuantityDialog
+sro_client	0x756340	sub_756340	CIFFortressMakeItemWnd::OnCancelClicked
+sro_client	0x758f70	sub_758F70	CIFFortressMakeItemWnd::TrimRecipeSlots
+sro_client	0x759060	sub_759060	CIFFortressMakeItemWnd::FindUnusedSlotId
+sro_client	0x7590e0	sub_7590E0	CIFFortressMakeItemWnd::SetRecipeButtonsEnabled
+sro_client	0x759150	sub_759150	CIFFortressMakeItemWnd::UpdateActionAvailability
+sro_client	0x7593d0	sub_7593D0	CIFFortressMakeItemWnd::AddRecipeSlot
+sro_client	0x7594d0	sub_7594D0	CIFFortressMakeItemWnd::FillEmptyRecipeSlots
+sro_client	0x759590	sub_759590	CIFFortressMakeItemWnd::ClearCraftingInfo
+sro_client	0x759680	sub_759680	CIFFortressMakeItemWnd::RefreshCraftingInfo
+sro_client	0x7599e0	sub_7599E0	CIFFortressMakeItemWnd::OnTimer
+sro_client	0x75a010	sub_75A010	CIFFortressMakeItemWnd::OnCreate
+sro_client	0x75a220	sub_75A220	CIFFortressMakeItemWnd::SetRecipeCategory
+sro_client	0x75ab80	sub_75AB80	CIFFortressMakeItemWnd::OnCraftingResponse
+sro_client	0x75afc0	sub_75AFC0	CIFFortressMakeItemWnd::AddRecipeToCategory
+sro_client	0x759e10	sub_759E10	CIFFortressMakeItemWnd::SubtractCount
+sro_client	0x75b330	sub_75B330	CIFFortressMakeItemWnd::CreateTabButtons
+sro_client	0x75b5b0	sub_75B5B0	CIFFortressMakeItemWnd::SetModeAndFillTabs
+sro_client	0x752d80	sub_752D80	SSiegeItemForgeRecord::SortItemIdsByLevel
+sro_client	0x997f30	sub_997F30	CCharacterDependentData::IsGuildMemberWithRole8
+sro_client	0x997f60	sub_997F60	CCharacterDependentData::IsGuildMemberWithRole16
+sro_client	0x755ae0	sub_755AE0	CIFFortressMakeItemWnd::GetItemCount
+sro_client	0x75ab60	sub_75AB60	CIFFortressMakeItemWnd::`scalar deleting destructor'
+sro_client	0x762730	sub_762730	CIFFortressWarApplyWnd::CIFFortressWarApplyWnd
+sro_client	0x762560	sub_762560	CIFFortressWarApplyWnd::~CIFFortressWarApplyWnd
+sro_client	0x7628c0	sub_7628C0	CIFFortressWarApplyWnd::CreateObject
+sro_client	0x75ea70	sub_75EA70	CIFFortressWarApplyWnd::DestroyObject
+sro_client	0x762690	sub_762690	CIFFortressWarApplyWnd::GetClassMetadataAddress
+sro_client	0x7626b0	sub_7626B0	CIFFortressWarApplyWnd::GetClassMetadataValue
+sro_client	0x75ea90	sub_75EA90	CIFFortressWarApplyWnd::GetSharedDispatchMetadata
+sro_client	0x75eaa0	sub_75EAA0	CIFFortressWarApplyWnd::CloseWindow
+sro_client	0x75fb30	sub_75FB30	CIFFortressWarApplyWnd::FormatApplicationTime
+sro_client	0x760480	sub_760480	CIFFortressWarApplyWnd::OnCreate
+sro_client	0x761a90	sub_761A90	CIFFortressWarApplyWnd::TrimApplicationSlots
+sro_client	0x761b80	sub_761B80	CIFFortressWarApplyWnd::FindUnusedSlotId
+sro_client	0x761d40	sub_761D40	CIFFortressWarApplyWnd::AddApplicationSlot
+sro_client	0x761e50	sub_761E50	CIFFortressWarApplyWnd::FillEmptyApplicationSlots
+sro_client	0x761fd0	sub_761FD0	CIFFortressWarApplyWnd::RefreshApplications
+sro_client	0x762350	sub_762350	CIFFortressWarApplyWnd::OnApplicationInfoReceived
+sro_client	0x762930	sub_762930	CIFFortressWarApplyWnd::SortApplications
+sro_client	0x762f30	sub_762F30	CIFFortressWarApplyWnd::OnSortClicked
+sro_client	0x763a60	sub_763A60	CIFFortressWarApplyWndSlot::CIFFortressWarApplyWndSlot
+sro_client	0x763990	sub_763990	CIFFortressWarApplyWndSlot::~CIFFortressWarApplyWndSlot
+sro_client	0x763cc0	sub_763CC0	CIFFortressWarApplyWndSlot::CreateObject
+sro_client	0x762f70	sub_762F70	CIFFortressWarApplyWndSlot::DestroyObject
+sro_client	0x7639c0	sub_7639C0	CIFFortressWarApplyWndSlot::GetClassMetadataAddress
+sro_client	0x7639e0	sub_7639E0	CIFFortressWarApplyWndSlot::GetClassMetadataValue
+sro_client	0x762f90	sub_762F90	CIFFortressWarApplyWndSlot::GetSharedDispatchMetadata
+sro_client	0x7638a0	sub_7638A0	CIFFortressWarApplyWndSlot::OnCreate
+sro_client	0x762fa0	sub_762FA0	CIFFortressWarApplyWndSlot::CloseMessageBox
+sro_client	0x763030	sub_763030	CIFFortressWarApplyWndSlot::SetFortressId
+sro_client	0x7632f0	sub_7632F0	CIFFortressWarApplyWndSlot::ShowApplicationConfirmation
+sro_client	0x763760	sub_763760	CIFFortressWarApplyWndSlot::GetGuildName
+sro_client	0x763800	sub_763800	CIFFortressWarApplyWndSlot::GetFortressName
+sro_client	0x763940	sub_763940	CIFFortressWarApplyWndSlot::OnApplyClicked
+sro_client	0x763a10	sub_763A10	CIFFortressWarApplyWndSlot::SetApplicationInfo
+sro_client	0x763b00	sub_763B00	CIFFortressWarApplyWndSlot::OnSimpleMsgBoxResult
+sro_client	0x762830	sub_762830	CIFFortressWarApplyWnd::`scalar deleting destructor'
+sro_client	0x7639f0	sub_7639F0	CIFFortressWarApplyWndSlot::`scalar deleting destructor'
+sro_client	0x60d020	sub_60D020	VirtualKeyToText
+sro_client	0x7c1920	sub_7C1920	CIFItemMallConfirmSlot::CIFItemMallConfirmSlot
+sro_client	0x7c1960	sub_7C1960	CIFItemMallConfirmSlot::~CIFItemMallConfirmSlot
+sro_client	0x7c19f0	sub_7C19F0	CIFItemMallConfirmSlot::CreateObject
+sro_client	0x7c18f0	sub_7C18F0	CIFItemMallConfirmSlot::DestroyObject
+sro_client	0x7c1950	sub_7C1950	CIFItemMallConfirmSlot::GetClassMetadataAddress
+sro_client	0x7c19e0	sub_7C19E0	CIFItemMallConfirmSlot::GetClassMetadataValue
+sro_client	0x7c1910	sub_7C1910	CIFItemMallConfirmSlot::GetSharedDispatchMetadata
+sro_client	0x7c1f30	sub_7C1F30	CIFItemMallConfirmSlot::OnCreate
+sro_client	0x7c1980	sub_7C1980	CIFItemMallConfirmSlot::SetValue
+sro_client	0x7c1a80	sub_7C1A80	CIFItemMallConfirmSlot::SetRow
+sro_client	0x7c2030	sub_7C2030	CIFItemMallConfirmSlot::ShowConfirmPoint
+sro_client	0x7c20d0	sub_7C20D0	CIFItemMallConfirmSlot::OnPointAmountSelected
+sro_client	0x7c2100	sub_7C2100	CIFItemMallConfirmSlot::OnPointButton
+sro_client	0x7c1a60	sub_7C1A60	CIFItemMallConfirmSlot::`scalar deleting destructor'
+sro_client	0x562e20	sub_562E20	CIFSupporterChatWnd::CIFSupporterChatWnd
+sro_client	0x562e80	sub_562E80	CIFSupporterChatWnd::~CIFSupporterChatWnd
+sro_client	0x563670	sub_563670	CIFSupporterChatWnd::CreateObject
+sro_client	0x562de0	sub_562DE0	CIFSupporterChatWnd::DestroyObject
+sro_client	0x562e70	sub_562E70	CIFSupporterChatWnd::GetClassMetadataAddress
+sro_client	0x563660	sub_563660	CIFSupporterChatWnd::GetClassMetadataValue
+sro_client	0x562e10	sub_562E10	CIFSupporterChatWnd::GetSharedDispatchMetadata
+sro_client	0x562ea0	sub_562EA0	CIFSupporterChatWnd::OnTransparencyChanged
+sro_client	0x562f00	sub_562F00	CIFSupporterChatWnd::ResizeLayout
+sro_client	0x563520	sub_563520	CIFSupporterChatWnd::ToggleExpanded
+sro_client	0x563560	sub_563560	CIFSupporterChatWnd::OnMouseWheel
+sro_client	0x5635a0	sub_5635A0	CIFSupporterChatWnd::RestoreGameFocus
+sro_client	0x563700	sub_563700	CIFSupporterChatWnd::OnResized
+sro_client	0x563730	sub_563730	CIFSupporterChatWnd::SendChatLine
+sro_client	0x563990	sub_563990	CIFSupporterChatWnd::OnCreate
+sro_client	0x564160	sub_564160	CIFSupporterChatWnd::AppendChatMessage
+sro_client	0x564370	sub_564370	CIFSupporterChatWnd::RefreshSupporterList
+sro_client	0x564410	sub_564410	CIFSupporterChatWnd::OnKeyDown
+sro_client	0x5636e0	sub_5636E0	CIFSupporterChatWnd::`scalar deleting destructor'
+sro_client	0x6ee2b0	sub_6EE2B0	CIFOption::CIFOption
+sro_client	0x6ee2f0	sub_6EE2F0	CIFOption::~CIFOption
+sro_client	0x6eeb90	sub_6EEB90	CIFOption::CreateObject
+sro_client	0x6ee250	sub_6EE250	CIFOption::DestroyObject
+sro_client	0x6ee2e0	sub_6EE2E0	CIFOption::GetClassMetadataAddress
+sro_client	0x6eeb80	sub_6EEB80	CIFOption::GetClassMetadataValue
+sro_client	0x6ee270	sub_6EE270	CIFOption::GetSharedDispatchMetadata
+sro_client	0x6ee330	sub_6EE330	CIFOption::SetVisible
+sro_client	0x6ee3b0	sub_6EE3B0	CIFOption::CloseWindow
+sro_client	0x6ee3d0	sub_6EE3D0	CIFOption::CancelChanges
+sro_client	0x6ee450	sub_6EE450	CIFOption::OnKeyDown
+sro_client	0x6ee470	sub_6EE470	CIFOption::OnCancel
+sro_client	0x6ee490	sub_6EE490	CIFOption::OnTabClick
+sro_client	0x6eeb30	sub_6EEB30	CIFOption::OnCloseButton
+sro_client	0x6eeb50	sub_6EEB50	CIFOption::OnVideoPresetChanged
+sro_client	0x6eec20	sub_6EEC20	CIFOption::SaveOptions
+sro_client	0x6eedc0	sub_6EEDC0	CIFOption::ApplyChanges
+sro_client	0x6eee40	sub_6EEE40	CIFOption::OnApply
+sro_client	0x6eee60	sub_6EEE60	CIFOption::OnCreate
+sro_client	0x6eec00	sub_6EEC00	CIFOption::`scalar deleting destructor'
+sro_client	0x6eeb70	sub_6EEB70	CIFOption::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6a18a0	sub_6A18A0	CIFDragableArea::CIFDragableArea
+sro_client	0x6a1920	sub_6A1920	CIFDragableArea::~CIFDragableArea
+sro_client	0x6a1b00	sub_6A1B00	CIFDragableArea::CreateObject
+sro_client	0x6a1910	sub_6A1910	CIFDragableArea::GetClassMetadataAddress
+sro_client	0x6a1af0	sub_6A1AF0	CIFDragableArea::GetClassMetadataValue
+sro_client	0x6a1940	sub_6A1940	CIFDragableArea::OnCreate
+sro_client	0x6a1950	sub_6A1950	CIFDragableArea::UpdateChildrenAndOrder
+sro_client	0x6a1980	sub_6A1980	CIFDragableArea::StubReturnZero30
+sro_client	0x6a1a00	sub_6A1A00	CIFDragableArea::StubReturnZero29
+sro_client	0x6a1a30	sub_6A1A30	CIFDragableArea::DispatchInputTree
+sro_client	0x6a1b70	sub_6A1B70	CIFDragableArea::`scalar deleting destructor'
 sro_client	0x81ba10	sub_81BA10	SInterfaceNetSender::RequestActionOnTarget
 sro_client	0x9ec850	sub_9EC850	AngleToDirectionXZ
 sro_client	0x9ec9a0	sub_9EC9A0	RandomInRange
@@ -33122,6 +33261,105 @@ sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
 sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
 sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
 sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)
+
+sro_client	0xca56c0	CreateObjectByName	CEEGlobalData::GetValue
+sro_client	0xcc4b90	MemoryStreamWriteTo	CEEMemSaveArchive::WriteTo
+sro_client	0xcbcc70	ResourceHandleSetReleaseAll	SEFRenderData::SResource::ReleaseHandles
+sro_client	0xcc2a90	Destroy	SEFRenderData::~SEFRenderData
+sro_client	0xcbceb0	ResourceBatchReset	SEFRenderData::Reset
+sro_client	0xcc3760	CEFStoredObjectCtor	CEFStoredObject::CEFStoredObject
+sro_client	0xcc2b00	Destroy	CEFStoredObject::~CEFStoredObject
+sro_client	0xcc1e20	Reset	CEFStoredObject::Reset
+sro_client	0xcc1e80	DetachAndRelease	CEFStoredObject::DetachAndRelease
+sro_client	0xcc1ef0	ApplyControllers	CEFStoredObject::ApplyControllers
+sro_client	0xcc28f0	ResetPrograms	CEFStoredObject::ResetPrograms
+sro_client	0xcc2510	Save	CEFStoredObject::SavePrograms
+sro_client	0xcc3500	Load	CEFStoredObject::LoadPrograms
+sro_client	0xcc18f0	EvaluatePrograms	CEFStoredObject::EvaluatePrograms
+sro_client	0xcc3a10	sub_CC3A10	CEFStoredObject::AddChild
+sro_client	0xcc3a40	Load	CEFStoredObject::Load
+sro_client	0xcc27e0	Save	CEFStoredObject::SaveTree
+sro_client	0xcc2f30	LoadController	CEFStoredObject::LoadController
+sro_client	0xcc2640	FindController	CEFStoredObject::FindController
+sro_client	0xcc2c30	RemoveController	CEFStoredObject::RemoveController
+sro_client	0xcc3e10	CreateController	CEFStoredObject::AddController
+sro_client	0xcbb060	sub_CBB060	CEFCNormalTimeLife::CreateObject
+sro_client	0xcb92d0	GetRuntimeType	CEFCNormalTimeLife::GetRuntimeClass
+sro_client	0xcb92e0	Apply	CEFCNormalTimeLife::Apply
+sro_client	0xcbb030	sub_CBB030	CEFCNormalTimeLoopLife::CreateObject
+sro_client	0xcb92a0	GetRuntimeType	CEFCNormalTimeLoopLife::GetRuntimeClass
+sro_client	0xcb92b0	Apply	CEFCNormalTimeLoopLife::Apply
+sro_client	0xcba510	sub_CBA510	CEFCStaticEmit::CEFCStaticEmit
+sro_client	0xcbb090	sub_CBB090	CEFCStaticEmit::CreateObject
+sro_client	0xcb9300	GetRuntimeType	CEFCStaticEmit::GetRuntimeClass
+sro_client	0xcba570	Save	CEFCStaticEmit::Save
+sro_client	0xcbb0b0	Load	CEFCStaticEmit::Load
+sro_client	0xcb9310	Apply	CEFCStaticEmit::Apply
+sro_client	0xcba590	sub_CBA590	CEFCLinkMode::CEFCLinkMode
+sro_client	0xcbb0d0	sub_CBB0D0	CEFCLinkMode::CreateObject
+sro_client	0xcb9360	GetRuntimeType	CEFCLinkMode::GetRuntimeClass
+sro_client	0xcba5e0	Save	CEFCLinkMode::Save
+sro_client	0xcbb0f0	Load	CEFCLinkMode::Load
+sro_client	0xcb9370	Apply	CEFCLinkMode::ApplyLinks
+sro_client	0xcba630	sub_CBA630	CEFCProgram::CEFCProgram
+sro_client	0xcb9460	Destroy	CEFCProgram::~CEFCProgram
+sro_client	0xcbb1a0	sub_CBB1A0	CEFCProgram::CreateObject
+sro_client	0xcb9450	GetRuntimeType	CEFCProgram::GetRuntimeClass
+sro_client	0xcb9540	Save	CEFCProgram::Save
+sro_client	0xcb9560	Save	CEFCProgram::Load
+sro_client	0xcb94c0	CreateSourceList	CEFCProgram::Init
+sro_client	0xcbc240	Apply	CEFCProgram::Apply
+sro_client	0xcbe190	Constructor	CEFCViewMode::CEFCViewMode
+sro_client	0xcbe750	NewObject0x30	CEFCViewMode::CreateObject
+sro_client	0xcb95b0	GetRuntimeType	CEFCViewMode::GetRuntimeClass
+sro_client	0xcbb850	Save	CEFCViewMode::Save
+sro_client	0xcbe290	Save	CEFCViewMode::Load
+sro_client	0xcbb1c0	Apply	CEFCViewMode::Apply
+sro_client	0xcc2440	GetControllerMetadata	GetControllerName (CEFStoredObject.cpp)
+sro_client	0xcc2780	CreateController	CreateRegisteredController (CEFStoredObject.cpp)
+sro_client	0xcc2710	WriteRegisteredObject	SaveController (CEFStoredObject.cpp)
+sro_client	0xcc2380	SaveRenderState	operator<<(IEESaveArchive&, SEFRenderData&)
+sro_client	0xcc3400	LoadRenderState	operator>>(CJArchiveFm&, SEFRenderData&)
+sro_client	0xcc2270	SaveMeshReferences	operator<<(IEESaveArchive&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc21c0	SaveStoredObjectReference	operator<<(IEESaveArchive&, SEFRenderData&) (object name, inline)
+sro_client	0xcc32b0	LoadMeshReferences	operator>>(CJArchiveFm&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc2de0	LoadStoredObjectReference	operator>>(CJArchiveFm&, SEFRenderData&) (object name, inline)
+sro_client	0xcbcdc0	ResourceHandleSetClear	SEFRenderData::SResource::~SResource
+sro_client	0xcc33c0	InitRenderStates	SEFRenderData::SEFRenderData
+sro_client	0xca45f0	SaveSourceList	operator<<(IEESaveArchive&, CEEGlobalData&)
+sro_client	0xca85f0	LoadSourceList	operator>>(CJArchiveFm&, CEEGlobalData&)
+sro_client	0xcc4c20	CallStoredCallback0x8	SEERuntimeClass::CreateObject
+sro_client	0xcc2dc0	ScalarDeletingDestructor	CEFStoredObject::scalar_deleting_dtor
+sro_client	0xcb8d30	ReleaseToPool	CEFChunkObj<CEFStoredObject,512>::Recycle
+sro_client	0xcc3940	Allocate	CEFChunkObj<CEFStoredObject,512>::Allocate (CInstPool::Alloc)
+sro_client	0xcc3a00	sub_CC3A00	CEFChunkObj<CEFStoredObject,512>::Allocate (pool-binding wrapper)
+sro_client	0xcb8a00	Delete	CInstPool<CEFStoredObject>::Free
+sro_client	0xcba490	sub_CBA490	CEFCNormalTimeLoopLife::CEFCNormalTimeLoopLife
+sro_client	0xcba4b0	ScalarDeletingDestructor	CEFCNormalTimeLoopLife::scalar_deleting_dtor
+sro_client	0xcba4d0	sub_CBA4D0	CEFCNormalTimeLife::CEFCNormalTimeLife
+sro_client	0xcba4f0	ScalarDeletingDestructor	CEFCNormalTimeLife::scalar_deleting_dtor
+sro_client	0xcba550	ScalarDeletingDestructor	CEFCStaticEmit::scalar_deleting_dtor
+sro_client	0xcba5c0	ScalarDeletingDestructor	CEFCLinkMode::scalar_deleting_dtor
+sro_client	0xcba650	ScalarDeletingDestructor	CEFCProgram::scalar_deleting_dtor
+sro_client	0xcbe240	DeletingDestroy	CEFCViewMode::scalar_deleting_dtor
+sro_client	0xe0f8bc	off_E0F8BC	CEFCNormalTimeLoopLife::classCEFCNormalTimeLoopLife
+sro_client	0xe0f8cc	off_E0F8CC	CEFCNormalTimeLife::classCEFCNormalTimeLife
+sro_client	0xe0f8dc	off_E0F8DC	CEFCStaticEmit::classCEFCStaticEmit
+sro_client	0xe0f8ec	off_E0F8EC	CEFCLinkMode::classCEFCLinkMode
+sro_client	0xe0f8fc	off_E0F8FC	CEFCProgram::classCEFCProgram
+sro_client	0xe0f93c	off_E0F93C	CEFCViewMode::classCEFCViewMode
+sro_client	0x1119e28	dword_1119E28	g_EFControllerRegistry (SEFControllerRegistry)
+sro_client	0x1119eac	dword_1119EAC	g_bEFControllerMode
+sro_client	0x1114f40	dword_1114F40	CEFChunkObj<CEFStoredObject,512>::ms_pool
+sro_client	0xcbe4f0	GetParameterValueByName	CEEGlobalData::GetOrCreateValue
+sro_client	0xcbeda0	Construct	CEFCBAN::CEFCBAN
+sro_client	0xcbf5c0	NewObject0x24	CEFCBAN::CreateObject
+sro_client	0xcb95a0	GetTypeDescriptor	CEFCBAN::GetRuntimeClass
+sro_client	0xcbb780	Save	CEFCBAN::Save
+sro_client	0xcc0b70	Load	CEFCBAN::Load
+sro_client	0xcbee10	Apply	CEFCBAN::ApplyLinks
+sro_client	0xcbf630	DeletingDestroy	CEFCBAN::scalar_deleting_dtor
+sro_client	0xe0f92c	off_E0F92C	CEFCBAN::classCEFCBAN
 sro_client	0x535580	sub_535580	CIEventRuntimeObj::CIEventRuntimeObj
 sro_client	0x5354f0	sub_5354F0	CIEventRuntimeObj::~CIEventRuntimeObj
 sro_client	0x535640	sub_535640	CIEventRuntimeObj::CreateObject
@@ -33364,6 +33602,84 @@ sro_client	0xa56680	sub_A56680	HandleSkillActionPacket
 sro_client	0xa56720	sub_A56720	HandleSkillActionPacket2
 sro_client	0xa569b0	sub_A569B0	RegisterSkillInstance
 sro_client	0xa56570	sub_A56570	UnregisterSkillInstance
+sro_client	0xa5ade0	sub_A5ADE0	ScreenToWorldRay
+sro_client	0xa56230	sub_A56230	AttachHandleToActorActions
+sro_client	0xa560b0	sub_A560B0	SHealthUpdate::ReturnToPool
+sro_client	0x9eedf0	sub_9EEDF0	SRefCache<LString,CCompoundObj*>::FindValue
+sro_client	0x9eee50	sub_9EEE50	SRefCache<LString,CCompoundObj*>::ReleaseByName
+sro_client	0x9ef120	sub_9EF120	SRefCache<LString,CCompoundObj*>::AcquireByName
+sro_client	0x9ef0c0	sub_9EF0C0	AnimInstance_Release
+sro_client	0x9ef2f0	sub_9EF2F0	AnimInstance_Acquire
+sro_client	0xa4a680	sub_A4A680	ComputeSkillAttachmentTransform
+sro_client	0x411490	sub_411490	CRegionManagerBody::CRegionManagerBody
+sro_client	0x411610	sub_411610	CRegionManagerBody::~CRegionManagerBody (scalar deleting)
+sro_client	0x411860	sub_411860	CRegionManagerBody::~CRegionManagerBody
+sro_client	0x411960	sub_411960	CRegionManagerBody::Load
+sro_client	0x4119e0	sub_4119E0	CRegionManagerBody::Clear
+sro_client	0x411e10	sub_411E10	CRegionManagerBody::GetRegionMesh
+sro_client	0x411e20	sub_411E20	CRegionManagerBody::ReleaseAll
+sro_client	0x411ed0	sub_411ED0	CRegionManagerBody::VisitMeshes
+sro_client	0x411f00	sub_411F00	CRegionManagerBody::LoadRegion
+sro_client	0x411f30	sub_411F30	CRegionManagerBody::ReleaseRegion
+sro_client	0x412100	sub_412100	CRegionManagerBody::SetZoneCallback
+sro_client	0x412110	sub_412110	CRegionManagerBody::SetMemberCC
+sro_client	0x412340	sub_412340	CRegionManagerBody::CreateZoneObject
+sro_client	0x4124b0	sub_4124B0	CRegionManagerBody::SetObjectValue
+sro_client	0x412530	sub_412530	CRegionManagerBody::ResolveCell
+sro_client	0x412660	sub_412660	CRegionManagerBody::ResolveMove
+sro_client	0x412b90	sub_412B90	CRegionManagerBody::Slot14
+sro_client	0x412c00	sub_412C00	CRegionManagerBody::FindNearestHit
+sro_client	0x412e80	sub_412E80	CRegionManagerBody::GetRegionNav
+sro_client	0x412ea0	sub_412EA0	CRegionManagerBody::AcquireDungeon
+sro_client	0x412ed0	sub_412ED0	CRegionManagerBody::GetDungeonInfo
+sro_client	0x412ef0	sub_412EF0	CRegionManagerBody::FindRegionInfo
+sro_client	0x413080	sub_413080	SRegionInfo::SRegionInfo (implicit; inline in SetRegionInfo)
+sro_client	0x4131c0	sub_4131C0	CRegionManagerBody::AddRegionArea
+sro_client	0x413260	sub_413260	CRegionManagerBody::LoadRegionInfo
+sro_client	0x413ca0	sub_413CA0	CRegionManagerBody::LoadEventZones
+sro_client	0x411260	sub_411260	CRegionManagerBody::SetMemberC4
+sro_client	0x411270	sub_411270	CRegionManagerBody::GetMemberC4
+sro_client	0x411280	sub_411280	CRegionManagerBody::SetMemberD0
+sro_client	0x414560	sub_414560	CRegionManagerBody::IsTown
+sro_client	0x414600	sub_414600	CRegionManagerBody::GetAreaName
+sro_client	0x4147c0	sub_4147C0	CRegionManagerBody::GetRegionInfoName
+sro_client	0x4147f0	sub_4147F0	CRegionManagerBody::ActivateMeshes
+sro_client	0x414bf0	sub_414BF0	CRegionManagerBody::Slot28
+sro_client	0x414cf0	sub_414CF0	CRegionManagerBody::FindNearestZoneObject
+sro_client	0x415420	sub_415420	CRegionMeshCache::CRegionMeshCache
+sro_client	0x4154a0	sub_4154A0	CRegionMeshCache::~CRegionMeshCache (implicit)
+sro_client	0x415500	sub_415500	CRegionMeshCache (callback setter; inline in CRegionManagerBody::CRegionManagerBody)
+sro_client	0x415520	sub_415520	CRegionMeshCache::ForEach
+sro_client	0x4155a0	sub_4155A0	CRegionMeshCache::Clear
+sro_client	0x415600	sub_415600	CRegionMeshCache::Find
+sro_client	0x415660	sub_415660	CRegionMeshCache::Acquire
+sro_client	0x415760	sub_415760	CRegionMeshCache::Release
+sro_client	0x4158e0	sub_4158E0	CRegionMeshCache::FlushUnused
+sro_client	0x4260c0	sub_4260C0	CMapLoader::~CMapLoader (scalar deleting)
+sro_client	0x426270	sub_426270	CMapLoader::~CMapLoader
+sro_client	0x4263e0	sub_4263E0	CMapLoader::LoadMapInfo
+sro_client	0x426450	sub_426450	CMapLoader::LoadObjectInfo
+sro_client	0x426810	sub_426810	CMapLoader::LoadObjectExtInfo
+sro_client	0x426cf0	sub_426CF0	CMapLoader::FindNvmObject
+sro_client	0x426fe0	sub_426FE0	CMapLoader::LoadDungeonInfo
+sro_client	0x4277b0	sub_4277B0	CMapLoader::LoadTile2D
+sro_client	0x427cc0	sub_427CC0	CMapLoader::Initialize
+sro_client	0x428970	sub_428970	CMapLoader::InitDirectionTable
+sro_client	0x4289e0	sub_4289E0	CMapLoader::GetDirection
+sro_client	0x429340	sub_429340	CMapLoader::Clear
+sro_client	0x4295f0	sub_4295F0	CMapLoader::GetDungeonInfo(const std::string*)
+sro_client	0x429670	sub_429670	CMapLoader::GetDungeonInfo(WORD)
+sro_client	0x4296f0	sub_4296F0	CMapLoader::IsRegionBitSet
+sro_client	0x429780	sub_429780	CMapLoader::LoadTerrainMesh
+sro_client	0x4298e0	sub_4298E0	CMapLoader::AcquireDungeonMesh(WORD)
+sro_client	0x429960	sub_429960	CMapLoader::AcquireDungeonMesh(const std::string*, WORD, BOOL)
+sro_client	0x42b8b0	sub_42B8B0	CMapLoader::LoadInstance
+sro_client	0x42bab0	sub_42BAB0	CMapLoader::ReleaseInstance
+sro_client	0x42bc00	sub_42BC00	CMapLoader::LoadCompoundMesh
+sro_client	0x42bed0	sub_42BED0	CMapLoader::LoadDungeonMesh
+sro_client	0x42c4a0	sub_42C4A0	CMapLoader::LoadResourceMesh
+sro_client	0x42cbc0	sub_42CBC0	CMapLoader::LoadBmsMesh
+sro_client	0x42e020	sub_42E020	CNavObjMeshCache::AcquireEx
 sro_client	0xc5f1b0	sub_C5F1B0	SndTrack::~SndTrack
 sro_client	0xc5ad30	sub_C5AD30	SndTrack::SetAttenuation
 sro_client	0xc5ad50	sub_C5AD50	SndTrack::SetDistanceRange

@@ -91,6 +91,57 @@ struct SRefCache
         return it->second.value;
     }
 
+    // 0x9EF120 (the resource cache's copy for the model instances; index CacheAcquire): Acquire by a
+    // narrow name, reporting *pnRefCount (the count after the call; -1 when the loader failed) and
+    // *pbWasRetired (1 when a cached key came back from the retired list). For the LString-keyed cache.
+    V AcquireByName(const char* pszKey, int* pnRefCount, int* pbWasRetired)
+    {
+        const K key(pszKey);
+        typename EntryMap::iterator it = m_map.find(key);
+        if ( it != m_map.end() )
+        {
+            SEntry& entry = it->second;
+            if ( entry.nRefCount )
+            {
+                *pbWasRetired = 0;
+            }
+            else
+            {
+                m_listRetired.erase(entry.itRetired);
+                *pbWasRetired = 1;
+            }
+            *pnRefCount = ++entry.nRefCount;
+            return entry.value;
+        }
+        *pbWasRetired = 0;
+        V value = V();
+        if ( !m_pfnLoad(m_pOwner, key, &value) )
+        {
+            *pnRefCount = -1;
+            return V();
+        }
+        InsertEntry(key, value);
+        *pnRefCount = 1;
+        return value;
+    }
+
+    // 0x9EEDF0 (the resource cache's copy; index CacheFind): the cached value of key whatever its
+    // reference count; none when the key is not cached. No reference is taken.
+    V FindValue(const K& key)
+    {
+        typename EntryMap::iterator it = m_map.find(key);
+        if ( it == m_map.end() )
+            return V();
+        return it->second.value;
+    }
+
+    // 0x9EEE50 (the resource cache's copy; index CacheRelease): Release by a narrow name. For the
+    // LString-keyed cache.
+    int ReleaseByName(const char* pszKey)
+    {
+        return Release(K(pszKey));
+    }
+
     // 0xA15040 (region) / 0xA15320 (block) / 0xA155B0 (object) / 0xA34D40 (dungeon) / 0xA15950
     // (resource): one reference of the cached key less; the remaining count. The key must be cached
     // (the original's checked iterator asserts otherwise).

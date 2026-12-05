@@ -1,5 +1,8 @@
 #include "CEEGlobalData.h"
 
+#include "IEESaveArchive.h"
+#include "GFXFileManager/JArchiveFm.h"
+
 #include <stdlib.h>   // free (0xB42C7C) - the mapped values are released with free(), not delete
 
 // 0x0CA8280
@@ -65,4 +68,54 @@ void CEEGlobalData::EvaluateParameters()
 {
     for (LMap<LString, IEEParameter*>::Type::iterator it = m_mapParam.begin(); it != m_mapParam.end(); ++it)
         it->second->Evaluate(this);
+}
+
+// 0x0CA56C0
+void* CEEGlobalData::GetValue(const char* name)
+{
+    LMap<LString, IEEParameter*>::Type::iterator it = m_mapParam.find(LString(name));
+    if (it == m_mapParam.end())
+        return 0;
+    return it->second->GetValue();
+}
+
+// 0x0CA45F0
+IEESaveArchive& operator<<(IEESaveArchive& archive, CEEGlobalData& globalData)
+{
+    archive.Write(&globalData.m_nFrameCount, 4);
+    DWORD dwCount = (DWORD)globalData.m_mapParam.size();
+    archive.Write(&dwCount, 4);
+    for (LMap<LString, IEEParameter*>::Type::iterator it = globalData.m_mapParam.begin();
+         it != globalData.m_mapParam.end(); ++it)
+    {
+        LString name(it->first);
+        DWORD dwLength = (DWORD)name.size();
+        archive.Write(&dwLength, 4);
+        archive.Write(name.c_str(), dwLength);
+        if (dwLength)
+            it->second->Save(&archive);
+    }
+    return archive;
+}
+
+// 0x0CA85F0
+CJArchiveFm& operator>>(CJArchiveFm& archive, CEEGlobalData& globalData)
+{
+    archive.ReadValue(globalData.m_nFrameCount);
+    globalData.FreeAllValues();
+    DWORD dwCount;
+    archive.ReadValue(dwCount);
+    for (; dwCount; --dwCount)
+    {
+        LString name;
+        archive.ReadString(name);
+        globalData.GetOrCreate(name)->Load(&archive);
+    }
+    return archive;
+}
+
+// 0x0CBE4F0
+void* CEEGlobalData::GetOrCreateValue(const char* name)
+{
+    return GetOrCreate(LString(name))->GetValue();
 }

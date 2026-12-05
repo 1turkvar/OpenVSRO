@@ -7,6 +7,13 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer (0x00EEF5EC)
 #include "CIDecoSkill.h"
 #include "CIDPHawk.h"
+#include "CIDecoMoveObj.h"
+#include "SHealthUpdate.h"                      // g_poolHealthUpdate (0x0110A8D8)
+#include "SSkillResult.h"
+
+// 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim.
+extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
+                                 float fDelay);
 
 // 0x0110A8C8
 SkillInstanceMap g_mapSkillInstances;
@@ -24,6 +31,27 @@ namespace
     // FinishSkillActionById results.
     const DWORD FINISH_FOUND        = 1;
     const DWORD FINISH_LOCAL_PLAYER = 3;
+
+    typedef CClassLink<CIDecoMoveObj> MoveObjLink;
+
+    // The projectile of a CIDecoMoveObj list link (CIDecoMoveObj::m_link at +0x134).
+    CIDecoMoveObj* MoveObjFromLink(MoveObjLink* pLink)
+    {
+        return reinterpret_cast<CIDecoMoveObj*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CIDecoMoveObj, m_link));
+    }
+
+    // Every hit of vecHits on dwVictimGID that holds no health update yet takes a reference on pUpdate.
+    void AttachUpdateToHits(LVector<SSkillResult>::Type& vecHits, DWORD dwVictimGID, SHealthUpdate* pUpdate)
+    {
+        for (LVector<SSkillResult>::Type::iterator it = vecHits.begin(); it != vecHits.end(); ++it)
+        {
+            if (it->dwTargetGID == dwVictimGID && !it->pRef)
+            {
+                it->pRef = pUpdate;
+                ++pUpdate->nPendingHits;
+            }
+        }
+    }
 }
 
 // 0xA55D30
@@ -147,4 +175,40 @@ void RegisterSkillInstance(DWORD dwInstanceId, CIDecoSkill* pDeco)
 void UnregisterSkillInstance(DWORD dwInstanceId)
 {
     g_mapSkillInstances.erase(dwInstanceId);
+}
+
+// 0xA56230
+void AttachHandleToActorActions(CICharactor* pCharactor, int nHealth, int nDelta)
+{
+    if (nDelta)
+    {
+        SSkillResult hit;
+        hit.dwTargetGID = 0;
+        hit.byKilled    = 0;
+        hit.byType      = 0;
+        hit.byFlags     = 1;
+        hit.nDamage     = nDelta;
+        hit.pRef        = NULL;
+        SpawnHitNumberEffect(pCharactor, &hit, 1, 0.0f);
+    }
+
+    SHealthUpdate* pUpdate = g_poolHealthUpdate.AllocRaw();
+    pUpdate->dwHealth     = (DWORD)nHealth;
+    pUpdate->nPendingHits = 0;
+    pUpdate->dwOwnerGID   = pCharactor->m_dwGID;
+    const DWORD dwVictimGID = pCharactor->m_dwGID;
+
+    // The result groups of the running skill decorations.
+    for (SkillInstanceMap::iterator it = g_mapSkillInstances.begin(); it != g_mapSkillInstances.end(); ++it)
+    {
+        LVector<LVector<SSkillResult>::Type>::Type& vecGroups = it->second->m_vecResultGroups;
+        for (LVector<LVector<SSkillResult>::Type>::Type::iterator itGroup = vecGroups.begin();
+             itGroup != vecGroups.end(); ++itGroup)
+            AttachUpdateToHits(*itGroup, dwVictimGID, pUpdate);
+    }
+    // The hits the flying projectiles still carry.
+    for (MoveObjLink* pLink = MoveObjLink::IterFirst(); pLink; pLink = MoveObjLink::IterNext())
+        AttachUpdateToHits(MoveObjFromLink(pLink)->m_vecHits, dwVictimGID, pUpdate);
+
+    pCharactor->QueueHealthUpdate(pUpdate);
 }

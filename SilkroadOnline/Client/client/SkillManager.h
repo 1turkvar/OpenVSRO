@@ -4,6 +4,7 @@
 #include "BSLib/PoolStl.h"   // LMap
 
 class CIDecoSkill;
+class CICharactor;
 class CMsgStreamBuffer;
 
 // SkillManager.cpp (the original's client\SkillManager.cpp; free cdecl functions, names from the index): the
@@ -15,6 +16,11 @@ extern SkillInstanceMap g_mapSkillInstances;
 
 // 0xA55D30 (index TriggerFatalError): write to address 0 - the deliberate crash of a broken invariant.
 void TriggerFatalError();
+// 0xA56230: the server changed pCharactor's health by nDelta to nHealth: the hit number of nDelta (when not
+// 0) is shown, and a pending health update (nHealth) is handed to the character; every hit on it that the
+// running skill decorations and projectiles still have to show takes a reference on the update, so the
+// health only changes once they have played.
+void AttachHandleToActorActions(CICharactor* pCharactor, int nHealth, int nDelta);
 // 0xA56460: TRUE when dwInstanceId is registered already - which the caller asserts against; the names of
 // both casters are formatted (for a debugger) and TriggerFatalError crashes the client first.
 BOOL IsSkillInstance(DWORD dwInstanceId, CIDecoSkill* pDeco);

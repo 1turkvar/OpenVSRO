@@ -20,11 +20,9 @@
 #include "StringConvert.h"                      // MultiToLWString (0x4FC780)
 #include "Data/CItemData.h"                     // SItemRecord (strModelFile)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime (0x0110F7F8), g_nFrameTickDelta (0x0110F7F4)
+#include "Landscape/MapEngine/ModelResourceCache.h" // the model instances (0x9EF0C0 / 0x9EF2F0)
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// The model instance cache (free; also used by CCObjAnimation).
-extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
-extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
 
 // 0x0110A8A8 (registered at 0xD771B0): "CIDecoStopObj", sizeof 0x134, base CIObject.
 SGWndRuntimeClass g_CIDecoStopObjRuntimeClass("CIDecoStopObj", CIDecoStopObj::CreateObject,

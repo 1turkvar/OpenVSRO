@@ -35,6 +35,9 @@ public:
     // written the list is emptied and NULL returned.
     SChunk* Concatenate();
 
+    // 0xCC4B90: join the bytes and write them to another archive (nothing when empty).
+    void WriteTo(IEESaveArchive* pArchive);
+
 public:
     LList<SChunk>::Type m_chunks;       // +04
     size_t              m_nTotalSize;   // +10

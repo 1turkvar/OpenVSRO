@@ -109,21 +109,10 @@ namespace
         { 0xC0, L"`" }, { 0xDB, L"[" }, { 0xDC, L"\\" }, { 0xDD, L"]" }, { 0xDE, L"'" },
     };
 
-    LWString GetVirtualKeyText(DWORD dwVirtualKey)
-    {
-        for ( size_t i = 0; i < sizeof(kKeyNames) / sizeof(kKeyNames[0]); ++i )
-        {
-            if ( kKeyNames[i].dwVirtualKey == dwVirtualKey )
-                return LWString(kKeyNames[i].pszName);
-        }
-        const wchar_t szKey[2] = { (wchar_t)(BYTE)dwVirtualKey, 0 };
-        return LWString(szKey);
-    }
-
     // The caption pszFormatKey (a text with one %s) filled with the key's text, into szOut.
     void FormatHotkeyCaption(wchar_t* szOut, size_t cchOut, const wchar_t* pszFormatKey, DWORD dwVirtualKey)
     {
-        const LWString strKey = GetVirtualKeyText(dwVirtualKey);
+        const LWString strKey = VirtualKeyToText(dwVirtualKey);
         swprintf_s(szOut, cchOut, g_TextStringManager.GetText(pszFormatKey)->c_str(), strKey.c_str());
     }
 
@@ -154,6 +143,18 @@ namespace
         { 0x54, kActionFreePvp,  "icon\\action\\icon_cha_frpvp_on.ddj",    L"UIIT_STT_FRPVP_ON" },
         { 0x55, kActionFreePvp,  "icon\\action\\icon_cha_frpvp_off.ddj",   L"UIIT_STT_FRPVP_OFF" },
     };
+}
+
+// 0x60D020 (declared in CNIFUnderMenuBar.h; also used by CIFCOSCommand)
+LWString VirtualKeyToText(DWORD dwVirtualKey)
+{
+    for ( size_t i = 0; i < sizeof(kKeyNames) / sizeof(kKeyNames[0]); ++i )
+    {
+        if ( kKeyNames[i].dwVirtualKey == dwVirtualKey )
+            return LWString(kKeyNames[i].pszName);
+    }
+    const wchar_t szKey[2] = { (wchar_t)(BYTE)dwVirtualKey, 0 };
+    return LWString(szKey);
 }
 
 // 0x60A5A0
