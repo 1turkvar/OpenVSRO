@@ -31904,3 +31904,28 @@ sro_client	0x6ecee0	sub_6ECEE0	CIFGameOptionSlot::~CIFGameOptionSlot (scalar del
 sro_client	0x6ecdb0	sub_6ECDB0	CIFGameOptionSlot::~CIFGameOptionSlot (CTextBoard thunk)
 sro_client	0x6ecc90	sub_6ECC90	CIFGameOptionSlot::IsOptionEnabled
 sro_client	0x6ecca0	sub_6ECCA0	CIFGameOptionSlot::SetOptionId
+sro_client	0x719550	sub_719550	CIFGuildWar::CIFGuildWar
+sro_client	0x719300	sub_719300	CIFGuildWar::~CIFGuildWar
+sro_client	0x719790	sub_719790	CIFGuildWar::CreateObject
+sro_client	0x712890	sub_712890	CIFGuildWar::DestroyObject
+sro_client	0x7193d0	sub_7193D0	CIFGuildWar::GetClassMetadataAddress
+sro_client	0x7193f0	sub_7193F0	CIFGuildWar::GetClassMetadataValue
+sro_client	0x7128c0	sub_7128C0	CIFGuildWar::GetSharedDispatchMetadata
+sro_client	0x7128d0	sub_7128D0	CIFGuildWar::ReturnMinusOneForArgument
+sro_client	0x718170	sub_718170	CIFGuildWar::OnTimer
+sro_client	0x718c80	sub_718C80	CIFGuildWar::OnCreate
+sro_client	0x716910	sub_716910	CIFGuildWar::ClearHostileGuildSlots
+sro_client	0x716c10	sub_716C10	CIFGuildWar::FindFreeHostileSlotId
+sro_client	0x71a0b0	sub_71A0B0	CIFGuildWar::AddHostileGuildSlot
+sro_client	0x719df0	sub_719DF0	CIFGuildWar::SortHostileGuildsByName
+sro_client	0x71a010	sub_71A010	CIFGuildWar::EnableHostileGuildNameSort
+sro_client	0x718880	sub_718880	CIFGuildWar::OnHostileGuildSelected
+sro_client	0x716ac0	sub_716AC0	CIFGuildWar::UpdateWarCountdowns
+sro_client	0x718210	sub_718210	CIFGuildWar::RefreshWarDetails
+sro_client	0x7169e0	sub_7169E0	CIFGuildWar::ClearContributionSlots
+sro_client	0x716ca0	sub_716CA0	CIFGuildWar::FindFreeContributionSlotId
+sro_client	0x718180	sub_718180	CIFGuildWar::AddContributionSlot
+sro_client	0x719800	sub_719800	CIFGuildWar::SortContributors
+sro_client	0x71a030	sub_71A030	CIFGuildWar::OnContributionSortSelected
+sro_client	0x719620	sub_719620	CIFGuildWar::~CIFGuildWar (scalar deleting)
+sro_client	0x7193e0	sub_7193E0	CIFGuildWar::~CIFGuildWar (CTextBoard thunk)
