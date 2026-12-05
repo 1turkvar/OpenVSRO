@@ -81,6 +81,8 @@ template <> int CFileTransMgr<CUncompZlib, CPackerFM>::OnFileDone(IFile* pFile,
                                                                 DWORD dwSessionID);
 template <> int CFileTransMgr<CUncompZlib, CPackerFM>::OnFileFailed(DWORD dwSessionID);
 template <> BOOL CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront(IFile* pFile);
+template <> BOOL CFileTransMgr<CUncompZlib, CPackerFM>::InitializeTransferManager(const char* pszDir);
+template <> FILE_TRANS_ENTRY* CFileTransMgr<CUncompZlib, CPackerFM>::GetQueueFront();
 
 // 0x406c20: splits a client file path into the container and the path inside it. A path with a
 // drive or a UNC path is a plain file: "WINDOWS_FILE_SYSTEM" and the whole path. Otherwise the

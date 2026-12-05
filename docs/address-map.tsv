@@ -31830,3 +31830,12 @@ sro_client	0x4d39b0	sub_4D39B0	CPeerTable::Add
 sro_client	0x4d3a40	sub_4D3A40	CPeerTable::GetSlot
 sro_client	0x4d3a80	sub_4D3A80	CPeerTable::Remove
 sro_client	0x4d3b40	sub_4D3B40	CPeerTable::Begin
+sro_client	0x4c9e80	sub_4C9E80	CFileTransMgr<CUncompZlib, CPackerFM>::CFileTransMgr
+sro_client	0x4c9f00	sub_4C9F00	CFileTransMgr<CUncompZlib, CPackerFM>::~CFileTransMgr
+sro_client	0x4d0b60	sub_4D0B60	CFileTransMgr<CUncompZlib, CPackerFM>::InitializeTransferManager
+sro_client	0x4d0b90	sub_4D0B90	CFileTransMgr<CUncompZlib, CPackerFM>::StartRecv(DWORD, const FileTransEntryList*)
+sro_client	0x4d0c00	sub_4D0C00	CFileTransMgr<CUncompZlib, CPackerFM>::OnFileDone
+sro_client	0x4d0d00	sub_4D0D00	CFileTransMgr<CUncompZlib, CPackerFM>::GetQueueFront
+sro_client	0x4d1200	sub_4D1200	CFileTransMgr<CUncompZlib, CPackerFM>::SendFrontQueuedFile
+sro_client	0x4d1350	sub_4D1350	CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront
+sro_client	0x4cd060	sub_4CD060	CPackerFM::Import
