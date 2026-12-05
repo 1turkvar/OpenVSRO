@@ -1,4 +1,5 @@
 #include "CIFPractice.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CGInterface.h"                        // g_pCGInterface (ClearMessageBoxReference)
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the font)
@@ -12,7 +13,6 @@ SGWndRuntimeClass g_CIFPracticeRuntimeClass("CIFPractice", CIFPractice::CreateOb
                                             &g_CIFFrameRuntimeClass, sizeof(CIFPractice), 0);
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 namespace
 {

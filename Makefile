@@ -1520,6 +1520,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOperation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeItemForgeRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IFTText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \
@@ -1774,6 +1775,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotMain.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotSub.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSupporterChatWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
@@ -1801,6 +1803,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCosInfoSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataWnd.obj \
@@ -1859,7 +1862,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
@@ -1891,6 +1897,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1899,6 +1906,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \

@@ -20,6 +20,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "ClientOptions.h"                      // SaveClientOptions
+#include "SSilkCfgRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "D3DAdapterInfo.h"                     // the adapters' display modes
 #include "SGWndRuntimeClass.h"
@@ -158,18 +159,6 @@ namespace
         GAME_CAMERA_METHOD1 = 14,
         GAME_CAMERA_METHOD2 = 15,
     };
-
-    // SilkCfg's registry copy (HKLM\<registry key>\Option, REG_BINARY): m_dw530 .. the option bytes.
-#pragma pack(push, 1)
-    struct SSilkCfgRecord
-    {
-        DWORD dw530;
-        int   nRequestedWidth;
-        int   nRequestedHeight;
-        BYTE  abOption[CGame::SILKCFG_OPTION_COUNT];
-    };
-#pragma pack(pop)
-    C_ASSERT(sizeof(SSilkCfgRecord) == 0x13);
 }
 
 // 0x5FD3F0

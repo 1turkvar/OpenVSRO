@@ -1,4 +1,5 @@
 #include "CIFPartyMatchReqJoin.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the font)
@@ -23,7 +24,6 @@ SGWndRuntimeClass g_CIFPartyMatchReqJoinRuntimeClass("CIFPartyMatchReqJoin", CIF
 extern BYTE g_CIFPartyMatchReqJoinMessageMap_DB40E4;
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 namespace
 {

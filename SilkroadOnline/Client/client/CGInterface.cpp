@@ -79,6 +79,7 @@
 #include "CIFSkill.h"                           // RefreshHudAfterAction
 #include "CIFSkillRemovalBox.h"
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)
+#include "CIFFortressMakeItemWnd.h"                // the fortress item-making window (304)
 #include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
@@ -1823,7 +1824,6 @@ extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);    
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
-extern void (__thiscall* CIFFortressMakeItemWnd_SetModeAndFillTabs)(CIFWnd* pWnd, int nMode);    // 0x75B5B0
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2658,7 +2658,7 @@ void CGInterface::ToggleFortressMakeItemWnd(BYTE bOpen, int nMode)
             CenterWndAndSavePosition(WND_FORTRESS_MAKE_ITEM, NULL);
             pWnd->SetVisible(1);
         }
-        CIFFortressMakeItemWnd_SetModeAndFillTabs(pWnd, nMode);
+        static_cast<CIFFortressMakeItemWnd*>(pWnd)->SetModeAndFillTabs((BYTE)nMode);
     }
     else if ( pWnd )
     {

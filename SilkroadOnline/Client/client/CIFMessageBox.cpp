@@ -1,4 +1,5 @@
 #include "CIFMessageBox.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CIFCheckBox.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
@@ -33,7 +34,6 @@ SGWndRuntimeClass g_CIFMessageBoxRuntimeClass("CIFMessageBox", CIFMessageBox::Cr
                                               CIFMessageBox::DestroyObject, &g_CIFFrameRuntimeClass,
                                               sizeof(CIFMessageBox), 0);
 extern SGWndRuntimeClass g_CIFStaticRuntimeClass;          // 0x00EE9720  CIFStatic
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 extern SGWndRuntimeClass g_CIFPMLRuntimeClass;             // 0x00EE9634  CIFPML
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;            // 0x00EED894  CPSQuit
 

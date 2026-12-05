@@ -15,11 +15,11 @@ SGWndRuntimeClass g_CIFFriendSlotRuntimeClass("CIFFriendSlot", CIFFriendSlot::Cr
 
 namespace
 {
-    const char* const s_szLayout      = "resinfo\iffriendslot.txt";
-    const char* const s_szOnline      = "interface\guild\gil_contact_on.ddj";
-    const char* const s_szOffline     = "interface\guild\gil_contact_off.ddj";
-    const char* const s_szBarSelect   = "interface\guild\gil_bar02_select.ddj";
-    const char* const s_szBarDeselect = "interface\guild\gil_bar02_deselect.ddj";
+    const char* const s_szLayout      = "resinfo\\iffriendslot.txt";
+    const char* const s_szOnline      = "interface\\guild\\gil_contact_on.ddj";
+    const char* const s_szOffline     = "interface\\guild\\gil_contact_off.ddj";
+    const char* const s_szBarSelect   = "interface\\guild\\gil_bar02_select.ddj";
+    const char* const s_szBarDeselect = "interface\\guild\\gil_bar02_deselect.ddj";
     const char* const s_szNoPicture   = "";     // 0xE16204
 
     const int   KINDRED_ICON_OPTION   = 1;
