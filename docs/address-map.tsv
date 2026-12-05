@@ -34691,3 +34691,10 @@ sro_client	0x4489b0	sub_4489B0	CRTNavMeshObj::Load
 sro_client	0x44b270	sub_44B270	CRTNavMeshObj::EnterByEdge
 sro_client	0x44ba90	sub_44BA90	CRTNavMeshObj::Activate
 sro_client	0xc0f300	sub_C0F300	SAniTypeEntry::~SAniTypeEntry (implicit)
+sro_client	0x425f50	sub_425F50	CMapLoader::CMapLoader
+sro_client	0x429570	sub_429570	SDungeonInfo::~SDungeonInfo (implicit)
+sro_client	0x42bad0	sub_42BAD0	CMapLoader::LoadObjMesh
+sro_client	0x42c130	sub_42C130	MakeDirectoryPath
+sro_client	0x42ddd0	sub_42DDD0	CNavObjMeshCache::CNavObjMeshCache
+sro_client	0x42ded0	sub_42DED0	CNavObjMeshCache::Acquire
+sro_client	0x42e1b0	sub_42E1B0	CNavObjMeshCache::FlushUnused
