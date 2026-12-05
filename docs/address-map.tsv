@@ -30446,3 +30446,28 @@ sro_client	0x7ad400	sub_7AD400	CIFChatViewer::OnKeyDownSubmitChat
 sro_client	0x7adf70	sub_7ADF70	CIFChatViewer::ProcessChatCommand
 sro_client	0x987140	sub_987140	CCharacterDependentData::HasTrainingCamp
 sro_client	0x7aa2f0	sub_7AA2F0	SWhisperLine::SWhisperLine
+sro_client	0x7a9800	sub_7A9800	CIFChatModeViewer::CIFChatModeViewer
+sro_client	0x7a9840	sub_7A9840	CIFChatModeViewer::~CIFChatModeViewer
+sro_client	0x7a9ef0	sub_7A9EF0	CIFChatModeViewer::`scalar deleting destructor'
+sro_client	0x7a9e80	sub_7A9E80	CIFChatModeViewer::CreateObject
+sro_client	0x7a97b0	sub_7A97B0	CIFChatModeViewer::DestroyObject
+sro_client	0x7a9830	sub_7A9830	CIFChatModeViewer::GetClassMetadataAddress
+sro_client	0x7a9e70	sub_7A9E70	CIFChatModeViewer::GetClassMetadataValue
+sro_client	0x7a97f0	sub_7A97F0	CIFChatModeViewer::GetSharedDispatchMetadata
+sro_client	0x7ab850	sub_7AB850	CIFChatModeViewer::OnCreate
+sro_client	0x7a9860	sub_7A9860	CIFChatModeViewer::UpdateLayout
+sro_client	0x7aa0b0	sub_7AA0B0	CIFChatModeViewer::AppendModeLine
+sro_client	0x7aa380	sub_7AA380	CIFChatModeViewer::OnModeLineClicked
+sro_client	0x7bc790	sub_7BC790	CIFWhisperList::CIFWhisperList
+sro_client	0x7bc7d0	sub_7BC7D0	CIFWhisperList::~CIFWhisperList
+sro_client	0x7bc8f0	sub_7BC8F0	CIFWhisperList::`scalar deleting destructor'
+sro_client	0x7bc880	sub_7BC880	CIFWhisperList::CreateObject
+sro_client	0x7bc760	sub_7BC760	CIFWhisperList::DestroyObject
+sro_client	0x7bc7c0	sub_7BC7C0	CIFWhisperList::GetClassMetadataAddress
+sro_client	0x7bc870	sub_7BC870	CIFWhisperList::GetClassMetadataValue
+sro_client	0x7bc780	sub_7BC780	CIFWhisperList::GetSharedDispatchMetadata
+sro_client	0x7bcc30	sub_7BCC30	CIFWhisperList::OnCreate
+sro_client	0x7bc820	sub_7BC820	CIFWhisperList::OnMouseWheel
+sro_client	0x7bc910	sub_7BC910	CIFWhisperList::AddWhisperContact
+sro_client	0x7bc7f0	sub_7BC7F0	CIFWhisperList::OnListScrollChanged
+sro_client	0x7bcb70	sub_7BCB70	CIFWhisperList::OnContactClicked

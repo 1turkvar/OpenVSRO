@@ -11,6 +11,8 @@ class CIFEdit;
 class CIFStatic;
 class CIFSelectableArea;
 class CIFVerticalScroll;
+class CIFChatModeViewer;
+class CIFWhisperList;
 
 // CIFChatViewer (RTTI .?AVCIFChatViewer@@, IFChatViewer.cpp): the chat window (interface control 1):
 // five chat boards (CIFTextBox: all / party / guild / union / training camp) behind five tab buttons,
@@ -172,8 +174,8 @@ public:
     BYTE                            m_bPinned;              // +0x48C
     BYTE                            m_abyPad48D[3];         // +0x48D
     CIFWnd*                         m_pModeButton;          // +0x490 control 41
-    CIFWnd*                         m_pModeViewer;          // +0x494 control 42, a CIFChatModeViewer
-    CIFWnd*                         m_pWhisperList;         // +0x498 control 51, a CIFWhisperList
+    CIFChatModeViewer*              m_pModeViewer;          // +0x494 control 42
+    CIFWhisperList*                 m_pWhisperList;         // +0x498 control 51
     CIFVerticalScroll*              m_pScrollBar;           // +0x49C control 24
     CIFEdit*                        m_pInputEdit;           // +0x4A0 control 11
     CIFSelectableArea**             m_ppTabButtons;         // +0x4A4 operator new array (ids 100..104)

@@ -1,4 +1,6 @@
 #include "CIFChatViewer.h"
+#include "CIFChatModeViewer.h"
+#include "CIFWhisperList.h"
 #include "CIFTextBox.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -62,10 +64,6 @@ extern int (__cdecl* CIFConsole_SplitCommandLine)(const wchar_t* pszLine, LVecto
 // CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
 extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                 BYTE byArg);                 // 0x811310
-// CIFChatModeViewer (unported, control 42): one more menu line.
-extern void (__thiscall* CIFChatModeViewer_AppendModeLine)(CIFWnd* pModeViewer, LWString strLine);  // 0x7AA0B0
-// CIFWhisperList (unported, control 51): a whisper partner joins the list.
-extern void (__thiscall* CIFWhisperList_AddWhisperContact)(CIFWnd* pList, const LWString* pName);  // 0x7BC910
 
 namespace
 {
@@ -354,7 +352,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
 {
     m_resource.SetResourceNameAndHash(s_szLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
-    m_pWhisperList = m_resource.FindValueByKey(51, true);
+    m_pWhisperList = static_cast<CIFWhisperList*>(m_resource.FindValueByKey(51, true));
 
     // The five tab buttons (71 x 20, 70 pixels apart): "all" selected.
     static const wchar_t* const s_aszTabNames[TAB_COUNT] =
@@ -383,7 +381,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
     m_pSettingButton     = m_resource.FindValueByKey(15, true);
     m_pInputEdit         = static_cast<CIFEdit*>(m_resource.FindValueByKey(11, true));
     m_pModeButton        = m_resource.FindValueByKey(41, true);
-    m_pModeViewer        = m_resource.FindValueByKey(42, true);
+    m_pModeViewer        = static_cast<CIFChatModeViewer*>(m_resource.FindValueByKey(42, true));
     m_pModeViewer->RequestTailReorder();
 
     // The chat mode menu.
@@ -394,7 +392,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
         L"UIIT_STT_CHAT_COMMAND_WHISPER1",
     };
     for ( int i = 0; i < (int)(sizeof(s_aszModeLines) / sizeof(s_aszModeLines[0])); ++i )
-        CIFChatModeViewer_AppendModeLine(m_pModeViewer, *g_TextStringManager.GetText(s_aszModeLines[i]));
+        m_pModeViewer->AppendModeLine(*g_TextStringManager.GetText(s_aszModeLines[i]));
 
     // The boards: only "all" visible; 100 lines kept, 4 rows a height step.
     static const int s_anBoardIds[TAB_COUNT] = { 16, 17, 18, 19, 30 };
@@ -1377,6 +1375,6 @@ void CIFChatViewer::RememberWhisperTarget(const LWString* pName)
         return;
     if ( *pName == g_pLocalPlayer->GetCharName() )
         return;
-    CIFWhisperList_AddWhisperContact(m_pWhisperList, pName);
+    m_pWhisperList->AddWhisperContact(pName);
     UpdateWhisperTarget(pName);
 }
