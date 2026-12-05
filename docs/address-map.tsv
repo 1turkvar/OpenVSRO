@@ -25295,3 +25295,45 @@ sro_client	0x633970	SetField0x394	CIFDecoratedStatic::SetFrameCount (inline)
 sro_client	0x633b90	SetDecorationCellSize	CIFDecoratedStatic::SetDecorationCellSize
 sro_client	0x633bc0	SetAnimationDuration	CIFDecoratedStatic::SetAnimationDuration
 sro_client	0x633c70	SetByteField0x380	CIFDecoratedStatic::SetFollowGeometry (inline)
+sro_client	0x6326b0	sub_6326B0	CIFComboBox::CIFComboBox
+sro_client	0x632ef0	sub_632EF0	CIFComboBox::~CIFComboBox
+sro_client	0x633570	sub_633570	CIFComboBox::`scalar deleting destructor'
+sro_client	0x632760	sub_632760	CIFComboBox::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x632780	sub_632780	CIFComboBox::CreateObject
+sro_client	0x632140	sub_632140	CIFComboBox::DestroyObject
+sro_client	0x632750	sub_632750	CIFComboBox::GetClassMetadataAddress
+sro_client	0x632770	sub_632770	CIFComboBox::GetClassMetadataValue
+sro_client	0x632160	sub_632160	CIFComboBox::GetSharedDispatchMetadata
+sro_client	0x6327f0	sub_6327F0	CIFComboBox::OnCreate
+sro_client	0x632180	sub_632180	CIFComboBox::DispatchEnabledPhases
+sro_client	0x632190	sub_632190	CIFComboBox::OnPhaseLast
+sro_client	0x6321e0	sub_6321E0	CIFComboBox::SetLayoutValue1
+sro_client	0x633590	sub_633590	CIFComboBox::OpenDropDown
+sro_client	0x633840	sub_633840	CIFComboBox::OnDropDownSelect
+sro_client	0x6321a0	sub_6321A0	CIFComboBox::SetMaxVisibleItems
+sro_client	0x633020	sub_633020	CIFComboBox::SetCurrentSelection
+sro_client	0x6333a0	sub_6333A0	CIFComboBox::SetSelection
+sro_client	0x6331d0	sub_6331D0	CIFComboBox::InsertItem
+sro_client	0x633380	sub_633380	CIFComboBox::AppendItem
+sro_client	0x633860	sub_633860	CIFComboBox::RemoveItem
+sro_client	0x632230	sub_632230	CIFComboBox::SetDropDownColor
+sro_client	0x64c9b0	sub_64C9B0	CIFPopupListCtrl::CIFPopupListCtrl
+sro_client	0x64ca30	sub_64CA30	CIFPopupListCtrl::~CIFPopupListCtrl
+sro_client	0x64cb30	sub_64CB30	CIFPopupListCtrl::`scalar deleting destructor'
+sro_client	0x64ca10	sub_64CA10	CIFPopupListCtrl::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x64cac0	sub_64CAC0	CIFPopupListCtrl::CreateObject
+sro_client	0x64c580	sub_64C580	CIFPopupListCtrl::DestroyObject
+sro_client	0x64ca00	sub_64CA00	CIFPopupListCtrl::GetClassMetadataAddress
+sro_client	0x64ca20	sub_64CA20	CIFPopupListCtrl::GetClassMetadataValue
+sro_client	0x64c5a0	sub_64C5A0	CIFPopupListCtrl::GetSharedDispatchMetadata
+sro_client	0x64c5b0	sub_64C5B0	CIFPopupListCtrl::OnCreate
+sro_client	0x64c6b0	sub_64C6B0	CIFPopupListCtrl::OnDestroy
+sro_client	0x64c910	sub_64C910	CIFPopupListCtrl::DispatchInputTree
+sro_client	0x64c820	sub_64C820	CIFPopupListCtrl::SetExtent
+sro_client	0x64c700	sub_64C700	CIFPopupListCtrl::OnMouseWheel
+sro_client	0x64c740	sub_64C740	CIFPopupListCtrl::UpdateScrollBar
+sro_client	0x64c890	sub_64C890	CIFPopupListCtrl::CommitSelection
+sro_client	0x64c990	sub_64C990	CIFPopupListCtrl::OnListActivated
+sro_client	0x64c9a0	sub_64C9A0	CIFPopupListCtrl::OnListSelected
+sro_client	0x64c6d0	sub_64C6D0	CIFPopupListCtrl::GetScrollBar
+sro_client	0x64c4c0	SetNotificationTarget	CIFPopup::SetOwnerId
