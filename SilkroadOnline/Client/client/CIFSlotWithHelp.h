@@ -364,6 +364,7 @@ public:
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
     void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, 3/2/3/1)
+    char  AppendPetHelp(CIFHelperBubbleWindow* pBubble);                 // 0x6771C0 (summon scrolls; 1: lines added)
     void  AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble);           // 0x677980 (expendable TypeID3 11)
     void  AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble);         // 0x677E70 (expendable TypeID3 14, TypeID4 2)
     // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).

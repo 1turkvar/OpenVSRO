@@ -3846,6 +3846,89 @@ void CIFSlotWithHelp::AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble)
     }
 }
 
+// 0x6771C0 (index AppendPetHelp): the help of a summon scroll (expendable TypeID3 3, TypeID4 2): the
+// COS it summons (the reference of the player's level) with its kind, HP, speed and slots; for the
+// other scrolls their cool-down. 1 when lines were added.
+char CIFSlotWithHelp::AppendPetHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    wchar_t szLine[256];
+    if ( type.IsTypeId_3_3_3(2) )
+    {
+        CItemData* pData = g_GlobalDataManager.FindItemDataOnDemand(m_pItem->GetRefItemId());
+        if ( !pData )
+            return 0;
+        const SItemRecord* pDataRecord = pData->GetRecord();
+        const LVector<SItemReferenceEntry>::Type& refs = *pDataRecord->pSpecialItemRefs;
+        DWORD dwCosId = 0;
+        if ( pDataRecord->astrParam[1].empty() )
+        {
+            dwCosId = refs.at(0).dwRefObjId;
+        }
+        else
+        {
+            // the last reference the player's level reaches (the first one at least)
+            for ( size_t i = 0; i < refs.size(); ++i )
+                if ( refs[i].byReqLevel <= g_pLocalPlayer->m_byLevel || i == 0 )
+                    dwCosId = refs[i].dwRefObjId;
+        }
+        const SCharacterRecord* pCos = g_GlobalDataManager.GetCharacterData(dwCosId);
+        const STypeID cos(pCos->wTypeBits);
+        if ( cos.IsCos() )
+        {
+            if ( cos.GetTID4() == 1 )
+                swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_SUMMON"), Text(L"SN_TAB_VEHICLE"));
+            else if ( cos.IsTypeId_1_2_3_2() )
+                swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_SUMMON"), Text(L"SN_TAB_CART"));
+            else
+                szLine[0] = L'\0';
+            pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+            swprintf_s(szLine, 256, L"%s %d", Text(L"PARAM_HP"), (int)pCos->dwExt1C8);
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            // the speed in decimetres: "<n.n> m", a whole number with the distance unit
+            if ( (int)pCos->dwSpeed2 % 10 )
+                swprintf_s(szLine, 256, L"%s %0.1f m", Text(L"PARAM_HSTE"), (double)(int)pCos->dwSpeed2 / 10.0);
+            else
+                swprintf_s(szLine, 256, L"%s %d %s", Text(L"PARAM_HSTE"), (int)pCos->dwSpeed2 / 10,
+                           Text(L"UIIT_STT_DISTANCE_UNIT"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            if ( cos.GetTID4() == 2 )
+            {
+                swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_SLOT_AMOUNT"), pCos->byExt1D0);
+                pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            }
+            return 1;
+        }
+    }
+
+    switch ( type.GetTID4() )
+    {
+    case 1:
+        // BUG(CL-2117): the recall time line ("PARAM_RECALL_TIME <n> s" of parameter 0) is formatted
+        // but never added; nothing is shown.
+        return 0;
+    case 6: case 7: case 8: case 9: case 11:
+    {
+        // the cool-down: the remaining time of the group / item delay (re-shown every second), else
+        // the full cool-down of the record
+        CItemReuseDelayManager* pDelays = g_pCGInterface->m_pItemReuseDelay;   // 0x778BC0
+        int nRemainMs = pRecord->byCoolTime ? pDelays->GetGroupRemainTime(pRecord->byCoolTime)
+                                            : pDelays->GetItemRemainTime(m_pItem->GetRefItemId());
+        if ( nRemainMs )
+            AddTimer(15, 1000);
+        else if ( !(nRemainMs = (int)pRecord->dwCoolTimeParamId) )
+            return 0;
+        swprintf_s(szLine, 256, L"%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_COOLTIME"), nRemainMs / 1000,
+                   Text(L"PARAM_SECOND"));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        return 1;
+    }
+    default:
+        return 0;
+    }
+}
+
 // 0x677E70: the prize of a gacha ticket (expendable TypeID3 14, TypeID4 2) with two magic
 // parameters: parameter 0 the prize item, parameter 1 its count.
 void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
