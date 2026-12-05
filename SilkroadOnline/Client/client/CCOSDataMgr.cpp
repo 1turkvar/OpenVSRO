@@ -1,4 +1,5 @@
 #include "CCOSDataMgr.h"
+#include "CGInterface.h"                      // g_pCGInterface (the main popup, window 25)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager.GetCharacterData (0x93F630)
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
@@ -83,11 +84,8 @@ struct SCosEntityView
 };
 C_ASSERT(FIELD_OFFSET(SCosEntityView, dwField454) == 0x454);
 
-// 0x798D00 / 0x6A1D20: the inventory/job popup path. g_pUiManager is the UI manager singleton pointer
-// read from 0x110F80C.
-extern void* g_pUiManager;   // 0x110F80C
-extern void* (__thiscall* UiMgr_GetWindowGroup)(void* pUiManager);     // 0x798D00
-extern DWORD (__thiscall* UiPopup_GetBaseSlot)(void* pWindowGroup);    // 0x6A1D20
+// 0x6A1D20: the main popup's base slot (CIFMainPopup, unported).
+extern DWORD (__thiscall* UiPopup_GetBaseSlot)(CIFMainPopup* pMainPopup);    // 0x6A1D20
 
 // 0x6B43E0 -- CIFInventory (index name UpdateItemOptions): the job/trade-COS popup notifier. The call
 // site passes the COS name by value, which the decompiler renders as a 10-int call; the symbol is kept
@@ -245,8 +243,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
         // Job / trade COS (type 2 or 3): raise the inventory-options popup.
         if (pCos->byType == 2 || pCos->byType == 3)
         {
-            void* pWindowGroup = UiMgr_GetWindowGroup(g_pUiManager);
-            UiPopup_GetBaseSlot(pWindowGroup);   // called for its assert side effect; result unused
+            UiPopup_GetBaseSlot(g_pCGInterface->GetMainPopup());   // for its assert side effect; result unused
             BYTE byPopupSlot = 0;
             pMsg->ReadBytes(&byPopupSlot, 1);
             byPopupSlot -= 13;
