@@ -49,9 +49,6 @@ extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheEle
 
 // --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
 extern DWORD (__thiscall* Material_GetHandle_BF8280)(SCRTGeometryMaterialResourceElem* material); // 0xBF8280
-// 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
-// vertices placed by the matrix.
-extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -363,7 +360,7 @@ void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundM
     pOutBounds[4] = -kBoundsEmpty;
     pOutBounds[5] = -kBoundsEmpty;
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
-        CRTMesh_TransformVerticesIntoBounds(*it, pOutBounds, pMatrix);
+        (*it)->TransformVerticesIntoBounds(reinterpret_cast<SCompoundBounds*>(pOutBounds), pMatrix);   // the six floats
 }
 
 // 0xC392A0

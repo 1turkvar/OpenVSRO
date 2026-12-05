@@ -2361,6 +2361,17 @@ CJArchiveFm& WriteCompoundFileHeader(CJArchiveFm& ar, const SCompoundFileHeader&
     return ar;
 }
 
+// 0x9F74C0
+void SCompoundBounds::Expand(const SCompoundVec3& pt)
+{
+    if (pt.x < min.x) min.x = pt.x;
+    if (pt.y < min.y) min.y = pt.y;
+    if (pt.z < min.z) min.z = pt.z;
+    if (pt.x > max.x) max.x = pt.x;
+    if (pt.y > max.y) max.y = pt.y;
+    if (pt.z > max.z) max.z = pt.z;
+}
+
 // 0xC26A40
 void SCompoundBounds::Merge(const SCompoundBounds& src)
 {

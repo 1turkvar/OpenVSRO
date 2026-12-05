@@ -37,6 +37,8 @@ struct SCompoundMatrix { float m[16]; };
 struct SCompoundBounds
 {
     SCompoundVec3 min, max;
+    // 0x9F74C0 (index BoundingBoxExpand): grow this box to contain pt.
+    void Expand(const SCompoundVec3& pt);
     // 0xC26A40: grow this box to contain src.
     void Merge(const SCompoundBounds& src);
 };

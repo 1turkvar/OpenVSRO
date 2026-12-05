@@ -34710,3 +34710,5 @@ sro_client	0xc02620	sub_C02620	IVBStatic::~IVBStatic (scalar deleting)
 sro_client	0xc16920	sub_C16920	MeshBlock::~MeshBlock (scalar deleting)
 sro_client	0x4aac70	sub_4AAC70	CUdpPingBase::~CUdpPingBase (scalar deleting)
 sro_client	0x4ed040	sub_4ED040	CharacterVisualChange::Condition::ParseArguments
+sro_client	0xc362c0	sub_C362C0	CRTMesh::TransformVerticesIntoBounds
+sro_client	0x9f74c0	sub_9F74C0	SCompoundBounds::Expand
