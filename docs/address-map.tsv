@@ -34898,3 +34898,14 @@ sro_client	0x7b07a0	sub_7B07A0	CIFDelayGaugeBoard::GetDelayState (inline)
 sro_client	0x7b1a90	sub_7B1A90	CIFDelayInfo::GetDelayKind (inline)
 sro_client	0x7b1aa0	sub_7B1AA0	CIFDelayInfo::SetDuration (inline)
 sro_client	0x7b1ab0	sub_7B1AB0	CIFDelayInfo::SetRemainingTime (inline)
+sro_client	0x7b4190	sub_7B4190	CIFPetMiniInfo::CIFPetMiniInfo
+sro_client	0x7b43d0	sub_7B43D0	CIFPetMiniInfo::~CIFPetMiniInfo
+sro_client	0x7b4360	sub_7B4360	CIFPetMiniInfo::CreateObject
+sro_client	0x7b4170	sub_7B4170	CIFPetMiniInfo::DestroyObject
+sro_client	0x7b41e0	sub_7B41E0	CIFPetMiniInfo::GetClassMetadataAddress
+sro_client	0x7b4350	sub_7B4350	CIFPetMiniInfo::GetClassMetadataValue
+sro_client	0x7b4490	sub_7B4490	CIFPetMiniInfo::OnCreate
+sro_client	0x7b41f0	sub_7B41F0	CIFPetMiniInfo::UpdateChildrenAndOrder
+sro_client	0x7b4650	sub_7B4650	CIFPetMiniInfo::OnTimer
+sro_client	0x7b4730	sub_7B4730	CIFPetMiniInfo::UpdateStatusEffects
+sro_client	0x7b4800	sub_7B4800	CIFPetMiniInfo::BindPet
