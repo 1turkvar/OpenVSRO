@@ -2207,6 +2207,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMeshDynamic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClothSimulation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshDataBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MtlMeshDataBatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \

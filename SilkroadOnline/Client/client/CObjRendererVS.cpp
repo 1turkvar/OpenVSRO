@@ -10,6 +10,7 @@
 #include "CShaderBlockManager.h"
 #include "CAniMixer.h"
 #include "CCompoundObj.h"
+#include "ClothSimulation.h"   // UpdateMeshBlendedVertices (0xC526E0)
 #include "CRTGeometry.h"
 #include "CResObject.h"          // the geometry's resource: render passes, buffers, batch slots, materials
 #include "CPrimMtrl.h"           // the resource materials
@@ -24,7 +25,6 @@ class IFileManager;
 
 // Unported callees of the object passes (VC2005 has no free __thiscall declaration: the receiver is the
 // first parameter).
-extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
 // The shader-block cache (CShaderBlockManager is ported; this member is not).
 extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
                                                              LString* pSource);                          // 0xC57B50
@@ -746,7 +746,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
         if (g_GlobalObj.IsDynamicBatchEnabled())
         {
             CCompoundObj* pCurrent = static_cast<CCompoundObj*>(m_pCurrentObject);
-            UpdateCompoundPhysiqueState_C526E0(pCurrent, pCurrent->m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
+            UpdateMeshBlendedVertices(pCurrent, pCurrent->m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
         }
     }
     else
@@ -791,7 +791,7 @@ void CObjRendererVS::RenderScaledObject(ICompoundObj* pModel, float fScale, D3DC
         if (g_GlobalObj.IsDynamicBatchEnabled())
         {
             CCompoundObj* pCurrent = static_cast<CCompoundObj*>(m_pCurrentObject);
-            UpdateCompoundPhysiqueState_C526E0(pCurrent, pCurrent->m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
+            UpdateMeshBlendedVertices(pCurrent, pCurrent->m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
         }
     }
     else

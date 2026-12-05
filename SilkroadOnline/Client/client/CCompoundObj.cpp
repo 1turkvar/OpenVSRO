@@ -21,6 +21,7 @@
 #include "CRTAniOneShot.h"
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
+#include "ClothSimulation.h"            // UpdateAllClothInObject (0xC0D720): the cloth step
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
 #include <string.h>                   // memset / memcpy / _stricmp (CRT, re-inlined)
 #include <stdlib.h>                   // free (CRT) for the raw-allocated trail blocks
@@ -130,8 +131,6 @@ extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;
 
 
 
-extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
-extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
 
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
 
@@ -1592,7 +1591,7 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
         {
             BOOL belowThreshold = (m_lodIndex < g_GlobalObj.GetBlendLodThreshold());
             if (m_resourceFlags0 == 1 && m_pSkeleton)
-                UpdateCompoundPhysiqueState_C526E0(this, belowThreshold);
+                UpdateMeshBlendedVertices(this, belowThreshold);
             if (belowThreshold && (m_resourceFlags1 || m_resourceFlags0))
             {
                 m_emissionRemainder += remaining;
@@ -1608,7 +1607,7 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
                     int emitCount = m_emissionRemainder / 50;
                     m_emissionRemainder %= 50;
                     if (emitCount > 0)
-                        EmitCompoundParticles_C0D720(emitCount, this, &m_geometry, 0, emissionScale);
+                        UpdateAllClothInObject(emitCount, this, &m_geometry, 0, emissionScale);   // 0xC0D720
                 }
             }
         }

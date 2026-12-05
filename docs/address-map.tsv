@@ -35292,3 +35292,4 @@ sro_client	0xc81130	sub_C81130	CEffectParticle::RenderVisibleRuntime
 sro_client	0xc81180	sub_C81180	CEffectParticle::TickVisibilityAlpha
 sro_client	0xc59650	sub_C59650	CShaderBlockManager::GetOrLoadShaderBlock
 sro_client	0xc5d550	sub_C5D550	ModDataProgEquipPow::LoadTexture
+
