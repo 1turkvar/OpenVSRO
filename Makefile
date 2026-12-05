@@ -1795,6 +1795,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCountBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGhaCha.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGhachaSelectWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildSummonReq.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildPointUp.obj \

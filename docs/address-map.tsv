@@ -36059,3 +36059,19 @@ sro_client	0x6f1f70	sub_6F1F70	CIFOption_Input::LoadSettings
 sro_client	0x6f1ff0	sub_6F1FF0	CIFOption_Input::AssignSelectedKey
 sro_client	0x6f21a0	sub_6F21A0	CIFOption_Input::OnCreate
 sro_client	0x6f1fe0	sub_6F1FE0	CIFOption_Input::LoadSettings (RestoreSettings, a jump)
+sro_client	0x749e80	sub_749E80	CIFGhachaSelectWnd::CIFGhachaSelectWnd
+sro_client	0x749da0	sub_749DA0	CIFGhachaSelectWnd::~CIFGhachaSelectWnd
+sro_client	0x749f00	sub_749F00	CIFGhachaSelectWnd::CreateObject
+sro_client	0x749ce0	sub_749CE0	CIFGhachaSelectWnd::DestroyObject
+sro_client	0x749e30	sub_749E30	CIFGhachaSelectWnd::GetClassMetadataAddress
+sro_client	0x749e50	sub_749E50	CIFGhachaSelectWnd::GetClassMetadataValue
+sro_client	0x749d20	sub_749D20	CIFGhachaSelectWnd::GetSharedDispatchMetadata
+sro_client	0x749d30	sub_749D30	CIFGhachaSelectWnd::OnGradeChanged
+sro_client	0x749d60	sub_749D60	CIFGhachaSelectWnd::CloseWindow
+sro_client	0x749f70	sub_749F70	CIFGhachaSelectWnd::PopulateGrades
+sro_client	0x74a180	sub_74A180	CIFGhachaSelectWnd::OnSubcategoryChanged
+sro_client	0x74a2b0	sub_74A2B0	CIFGhachaSelectWnd::OnConfirmSelection
+sro_client	0x74a420	sub_74A420	CIFGhachaSelectWnd::PopulateCategories
+sro_client	0x74a530	sub_74A530	CIFGhachaSelectWnd::PopulateSubcategories
+sro_client	0x74a780	sub_74A780	CIFGhachaSelectWnd::OnCategoryChanged
+sro_client	0x74a7c0	sub_74A7C0	CIFGhachaSelectWnd::OnCreate
