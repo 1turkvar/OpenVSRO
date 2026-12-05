@@ -31763,3 +31763,12 @@ sro_client	0x9c3cc0	sub_9C3CC0	CImitationObj::StopSelectionPulse
 sro_client	0x9c3d00	sub_9C3D00	CImitationObj::StartSelectionPulse
 sro_client	0x9c3d90	sub_9C3D90	CImitationObj::ApplySpawnPosition
 sro_client	0x9c3c30	sub_9C3C30	CImitationObj::IntersectRay
+sro_client	0x535580	sub_535580	CIEventRuntimeObj::CIEventRuntimeObj
+sro_client	0x5354f0	sub_5354F0	CIEventRuntimeObj::~CIEventRuntimeObj
+sro_client	0x535640	sub_535640	CIEventRuntimeObj::CreateObject
+sro_client	0x5354d0	sub_5354D0	CIEventRuntimeObj::DestroyObject
+sro_client	0x535530	sub_535530	CIEventRuntimeObj::GetClassMetadataAddress
+sro_client	0x535550	sub_535550	CIEventRuntimeObj::GetClassMetadataValue
+sro_client	0x5356f0	sub_5356F0	CIEventRuntimeObj::Despawn
+sro_client	0x535980	sub_535980	CIEventRuntimeObj::ReadSpawnData
+sro_client	0x535750	sub_535750	CIEventRuntimeObj::UpdateVisualState
