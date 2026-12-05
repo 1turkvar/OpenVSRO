@@ -33,7 +33,7 @@ namespace
         { 0x3809, &CNetProcessIn::OnWeather },
         { 0x3055, &CNetProcessIn::OnResetClient },
         { 0xB005, NULL },  // 0x86DB40
-        { 0xB006, NULL },  // 0x86DBD0
+        { 0xB006, &CNetProcessIn::OnActionCancelAck },  // 0x86DBD0
         { 0x300A, &CNetProcessIn::OnLeaveGame },
         { 0x3405, NULL },  // 0x86E5B0
         { 0x34B5, &CNetProcessIn::OnResetClientRequest },
@@ -137,7 +137,7 @@ namespace
         { 0x30EB, &CNetProcessIn::OnSkipDword },
         { 0xB0EA, &CNetProcessIn::OnControllerFlags },
         { 0xB05B, &CNetProcessIn::OnTransitionCancelResult },
-        { 0x34B1, NULL },  // 0x871D50
+        { 0x34B1, &CNetProcessIn::OnStatusMessage },  // 0x871D50
         { 0xB060, &CNetProcessIn::OnCreatePartyAck },
         { 0x3864, &CNetProcessIn::OnPartyUpdate },  // 0x886B10
         { 0x3065, &CNetProcessIn::OnPartyInfo },  // 0x883CC0
@@ -156,7 +156,7 @@ namespace
         { 0xB083, &CNetProcessIn::OnExchangeConfirmed },
         { 0xB084, &CNetProcessIn::OnExchangeClosed },
         { 0x3089, &CNetProcessIn::OnExchangeOwnOffer },
-        { 0x3086, NULL },  // 0x87FCB0
+        { 0x3086, &CNetProcessIn::OnExchangeSelfLocked },  // 0x87FCB0
         { 0x3087, NULL },  // 0x88BB50
         { 0x3088, &CNetProcessIn::OnExchangeFailed },
         { 0x30E8, &CNetProcessIn::OnCosGrade },
@@ -212,10 +212,10 @@ namespace
         { 0x3908, &CNetProcessIn::OnGuildVote },  // 0x8897C0
         { 0xB107, &CNetProcessIn::OnResult2Error21 },
         { 0xB0FB, &CNetProcessIn::OnResult2Error16 },  // 0x881DD0 (a copy)
-        { 0x3102, NULL },  // 0x87FD00
+        { 0x3102, &CNetProcessIn::OnAllianceGuilds },  // 0x87FD00
         { 0xB0FC, &CNetProcessIn::OnResult2Error16 },  // 0x881E20 (a copy)
         { 0xB0FD, &CNetProcessIn::OnResult2Error16 },  // 0x881E70 (a copy)
-        { 0x3109, NULL },  // 0x87FD90
+        { 0x3109, &CNetProcessIn::OnHostileGuilds },  // 0x87FD90
         { 0x7110, &CNetProcessIn::OnGuildWarRequest },
         { 0xB110, &CNetProcessIn::OnHostileGuildResult },
         { 0xB112, &CNetProcessIn::OnResult2Error16 },

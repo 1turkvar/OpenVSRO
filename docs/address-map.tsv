@@ -30165,3 +30165,8 @@ sro_client	0x889cc0	sub_889CC0	SInstanceEnterRequest::Read
 sro_client	0x88a9d0	sub_88A9D0	SInstanceEnterRequest::SInstanceEnterRequest
 sro_client	0x97bfe0	sub_97BFE0	g_poolPartyRegData (static constructor)
 sro_client	0x97c000	sub_97C000	g_poolPartyRegData (static destructor)
+sro_client	0x86dbd0	sub_86DBD0	CNetProcessIn::OnActionCancelAck
+sro_client	0x871d50	sub_871D50	CNetProcessIn::OnStatusMessage
+sro_client	0x87fcb0	sub_87FCB0	CNetProcessIn::OnExchangeSelfLocked
+sro_client	0x87fd00	sub_87FD00	CNetProcessIn::OnAllianceGuilds
+sro_client	0x87fd90	sub_87FD90	CNetProcessIn::OnHostileGuilds

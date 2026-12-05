@@ -99,6 +99,18 @@ public:
     // invitation (refused at once when the options say so), a resurrection, a guild / union invitation,
     // a quest instance, a rebirth mutation, a training camp join request, or a guild war request.
     void OnQuestionRequest(CMsgStreamBuffer* pMsg);
+    // 0x86DBD0 [0xB006]: result 1 the pending action is cancelled (the action state refreshed), 2 an
+    // error (system message type 15).
+    void OnActionCancelAck(CMsgStreamBuffer* pMsg);
+    // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).
+    void OnStatusMessage(CMsgStreamBuffer* pMsg);
+    // 0x87FCB0 [0x3086]: the own exchange offer is locked.
+    void OnExchangeSelfLocked(CMsgStreamBuffer* pMsg);
+    // 0x87FD00 [0x3102]: the alliance guilds: the alliance window and the guild name colours follow, the
+    // local player takes the guild again.
+    void OnAllianceGuilds(CMsgStreamBuffer* pMsg);
+    // 0x87FD90 [0x3109]: the hostile guilds: the guild war window and every name colour follow.
+    void OnHostileGuilds(CMsgStreamBuffer* pMsg);
     // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
     void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).

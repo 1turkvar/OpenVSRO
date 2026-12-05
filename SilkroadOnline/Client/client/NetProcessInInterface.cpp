@@ -73,6 +73,7 @@
 #include "CIFQuickPartyWnd.h"
 #include "SInstanceEnterRequest.h"
 #include "SGuildView.h"
+#include "CNIFAllianceGuild.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
@@ -86,6 +87,11 @@
 // --- unported callees ---
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
+// 0x77F150 (CGInterface, index ClearPendingActionAndNotify; unported): the pending player action is
+// dropped and reported.
+extern void (__thiscall* CGInterface_ClearPendingActionAndNotify)(CGInterface* pInterface);         // 0x77F150
+// 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
+extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
@@ -362,6 +368,60 @@ namespace
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(nType, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// 0x86DBD0 [0xB006]
+void CNetProcessIn::OnActionCancelAck(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CGInterface_ClearPendingActionAndNotify(g_pCGInterface);
+        g_pCGInterface->RefreshPlayerActionState(0);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(15, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x871D50 [0x34B1]
+void CNetProcessIn::OnStatusMessage(CMsgStreamBuffer* pMsg)
+{
+    HandleStatusMessagePacket(pMsg);
+}
+
+// 0x87FCB0 [0x3086]
+void CNetProcessIn::OnExchangeSelfLocked(CMsgStreamBuffer* /*pMsg*/)
+{
+    GetExchangeWnd()->SetSelfLocked(1);
+}
+
+// 0x87FD00 [0x3102]
+void CNetProcessIn::OnAllianceGuilds(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ReadAllianceGuilds(pMsg);
+    CNIFAllianceGuild* pAlliance = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetAllianceGuildWnd();
+    pAlliance->RebuildGuildIdList();
+    pAlliance->UpdateAllianceInfo(0);
+    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    SGuildInfo* pGuild = g_charDependentData.GetGuild();
+    g_pLocalPlayer->SetGuildByName(&pGuild->strName, pGuild->dwGuildId, pGuild->dw08,
+                                   g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
+}
+
+// 0x87FD90 [0x3109]
+void CNetProcessIn::OnHostileGuilds(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ReadHostileGuilds(pMsg);
+    CNIFGuildWar* pGuildWar = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetGuildWarWnd();
+    if ( pGuildWar )
+        pGuildWar->OnGuildWarChanged();
+    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    CICUser::UpdateAllUserNameColors();
 }
 
 // 0x880010 [0xB060]
