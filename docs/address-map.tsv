@@ -26668,3 +26668,6 @@ sro_client	0x96d7e0	sub_96D7E0	CSkillData::AppendSkillRequirementText
 sro_client	0x96e480	sub_96E480	CSkillData::BuildSkillTooltip
 sro_client	0x67a3f0	sub_67A3F0	SSkillTooltipInfo::SSkillTooltipInfo
 sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
+sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
+sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
+sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
