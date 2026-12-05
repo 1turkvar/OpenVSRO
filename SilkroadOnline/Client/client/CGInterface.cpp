@@ -154,6 +154,7 @@
 #include "BSNet/CClassLink.h"                   // the CICharactor list (FindNextTarget)
 #include "SAbnormalState.h"
 #include "CIFEventGuide.h"                      // ShowGameGuideOrIcon
+#include "CIFExtQuickSlot.h"
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "IndexedBitmap.h"                   // BmpToPaletteIndices
@@ -6858,8 +6859,6 @@ void CGInterface::MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArri
     }
 }
 
-// 0x65EEF0 (CIFExtQuickSlot, unported; window 133): drop the textures of the linked slots.
-extern void (__thiscall* CIFExtQuickSlot_ClearLinkedSlotTextures)(CIFWnd* pWnd);                  // 0x65EEF0
 
 namespace
 {
@@ -7119,7 +7118,7 @@ void CGInterface::CloseInterfaceWindows()
     if ( m_windows.FindValueByKey(WND_AUTO_POTION, true) )
         ToggleAutoPotionWnd(0);
     if ( GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ClearLinkedSlotTextures(GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(GetExtQuickSlotWnd())->ClearLinkedSlotTextures();
     if ( m_windows.FindValueByKey(WND_PARTY_MATCH, true) )
         TogglePartyMatchWnd(0);
     if ( m_windows.FindValueByKey(WND_STALL_NETWORK_150, true) )

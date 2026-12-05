@@ -30,6 +30,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "BSLib/PoolStl.h"                      // LDeque / LWString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFExtQuickSlot.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
 #include <stdlib.h>                             // free
@@ -51,8 +52,6 @@ int                g_nPendingQuickSlotCount = 0;
 class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-// CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
-extern void (__thiscall* CIFExtQuickSlot_ApplyOptions)(CIFWnd* pExtQuickSlot);                   // 0x65F390
 
 namespace
 {
@@ -671,7 +670,7 @@ void CNIFUnderMenuBar::ApplyPendingQuickSlots()
     }
     g_nPendingQuickSlotCount = 0;
     if ( g_pCGInterface->GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ApplyOptions(g_pCGInterface->GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(g_pCGInterface->GetExtQuickSlotWnd())->ApplyOptions();
 }
 
 // 0x60B850

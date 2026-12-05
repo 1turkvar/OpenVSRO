@@ -22,6 +22,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "BSLib/PoolStl.h"                      // LDeque / LWString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFExtQuickSlot.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // free
 
@@ -34,8 +35,6 @@ SGWndRuntimeClass g_CIFUnderBarRuntimeClass("CIFUnderBar", CIFUnderBar::CreateOb
 extern BYTE g_CIFUnderBarMessageMap_DA4D3C;
 
 // --- unported callees ---
-// CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
-extern void (__thiscall* CIFExtQuickSlot_ApplyOptions)(CIFWnd* pExtQuickSlot);                   // 0x65F390
 
 namespace
 {
@@ -225,7 +224,7 @@ void CIFUnderBar::ApplyPendingQuickSlots()
     }
     g_nPendingQuickSlotCount = 0;
     if ( g_pCGInterface->GetExtQuickSlotWnd() )
-        CIFExtQuickSlot_ApplyOptions(g_pCGInterface->GetExtQuickSlotWnd());
+        static_cast<CIFExtQuickSlot*>(g_pCGInterface->GetExtQuickSlotWnd())->ApplyOptions();
 }
 
 // 0x68C870

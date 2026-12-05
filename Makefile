@@ -1827,6 +1827,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExchange.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExtQuickSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExtQuickSlotOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExtQuickSlotSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \

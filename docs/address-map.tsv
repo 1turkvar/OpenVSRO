@@ -35374,3 +35374,55 @@ sro_client	0x7fa070	sub_7FA070	CIFEventGather::DispatchEnabledPhases
 sro_client	0x7fa120	sub_7FA120	CIFEventGather::OnCreate
 sro_client	0x7f88e0	sub_7F88E0	SEventGatherItem::SEventGatherItem
 sro_client	0x7f9a70	sub_7F9A70	CIFEventGather::~CIFEventGather (scalar deleting)
+sro_client	0x65e870	sub_65E870	CIFExtQuickSlot::CIFExtQuickSlot
+sro_client	0x65ead0	sub_65EAD0	CIFExtQuickSlot::~CIFExtQuickSlot
+sro_client	0x65e940	sub_65E940	CIFExtQuickSlot::CreateObject
+sro_client	0x65e840	sub_65E840	CIFExtQuickSlot::DestroyObject
+sro_client	0x65e8c0	sub_65E8C0	CIFExtQuickSlot::GetClassMetadataAddress
+sro_client	0x65e930	sub_65E930	CIFExtQuickSlot::GetClassMetadataValue
+sro_client	0x65e860	sub_65E860	CIFExtQuickSlot::GetSharedDispatchMetadata
+sro_client	0x65e9b0	sub_65E9B0	CIFExtQuickSlot::SaveOptions
+sro_client	0x65eb10	sub_65EB10	CIFExtQuickSlot::ShowOptions
+sro_client	0x65ecd0	sub_65ECD0	CIFExtQuickSlot::SetExpanded
+sro_client	0x65eef0	sub_65EEF0	CIFExtQuickSlot::ClearLinkedSlotTextures
+sro_client	0x65ef70	sub_65EF70	CIFExtQuickSlot::RebuildSlotLayout
+sro_client	0x65f390	sub_65F390	CIFExtQuickSlot::ApplyOptions
+sro_client	0x65f580	sub_65F580	CIFExtQuickSlot::LoadOptions
+sro_client	0x65f720	sub_65F720	CIFExtQuickSlot::OnCreate
+sro_client	0x65f790	sub_65F790	CIFExtQuickSlotOption::CIFExtQuickSlotOption
+sro_client	0x65f7c0	sub_65F7C0	CIFExtQuickSlotOption::~CIFExtQuickSlotOption
+sro_client	0x65f920	sub_65F920	CIFExtQuickSlotOption::CreateObject
+sro_client	0x65f760	sub_65F760	CIFExtQuickSlotOption::DestroyObject
+sro_client	0x65f7b0	sub_65F7B0	CIFExtQuickSlotOption::GetClassMetadataAddress
+sro_client	0x65f910	sub_65F910	CIFExtQuickSlotOption::GetClassMetadataValue
+sro_client	0x65f780	sub_65F780	CIFExtQuickSlotOption::GetSharedDispatchMetadata
+sro_client	0x65f9d0	sub_65F9D0	CIFExtQuickSlotOption::OnCreate
+sro_client	0x65f7e0	sub_65F7E0	CIFExtQuickSlotOption::CloseWindow
+sro_client	0x65f800	sub_65F800	CIFExtQuickSlotOption::SetOptionChecks
+sro_client	0x65f870	sub_65F870	CIFExtQuickSlotOption::ApplyOptionChecks
+sro_client	0x65f9b0	sub_65F9B0	CIFExtQuickSlotOption::ApplyAndClose
+sro_client	0x65fa50	sub_65FA50	CIFExtQuickSlotSlot::CIFExtQuickSlotSlot
+sro_client	0x65fad0	sub_65FAD0	CIFExtQuickSlotSlot::~CIFExtQuickSlotSlot
+sro_client	0x65fce0	sub_65FCE0	CIFExtQuickSlotSlot::CreateObject
+sro_client	0x65fa30	sub_65FA30	CIFExtQuickSlotSlot::DestroyObject
+sro_client	0x65fac0	sub_65FAC0	CIFExtQuickSlotSlot::GetClassMetadataAddress
+sro_client	0x65fcd0	sub_65FCD0	CIFExtQuickSlotSlot::GetClassMetadataValue
+sro_client	0x65faf0	sub_65FAF0	CIFExtQuickSlotSlot::OnCreate
+sro_client	0x65fb00	sub_65FB00	CIFExtQuickSlotSlot::DispatchEnabledPhases
+sro_client	0x65fb50	sub_65FB50	CIFExtQuickSlotSlot::DefaultReject
+sro_client	0x65fb90	sub_65FB90	CIFExtQuickSlotSlot::OnWndMessage
+sro_client	0x65fbf0	sub_65FBF0	CIFExtQuickSlotSlot::OnDragBegin
+sro_client	0x65fc10	sub_65FC10	CIFExtQuickSlotSlot::StubReturnZero32
+sro_client	0x65fc20	sub_65FC20	CIFExtQuickSlotSlot::StubReturnZero33
+sro_client	0x65fc70	sub_65FC70	CIFExtQuickSlotSlot::SetLinkedSlot
+sro_client	0x65fcb0	sub_65FCB0	CIFExtQuickSlotSlot::GetLinkedSlot
+sro_client	0x65e8d0	sub_65E8D0	CIFExtQuickSlot::SetVerticalLayout
+sro_client	0x65e8e0	sub_65E8E0	CIFExtQuickSlot::SetTransparentBackground
+sro_client	0x65e8f0	sub_65E8F0	CIFExtQuickSlot::SetSlotInteractionLocked
+sro_client	0x65e900	sub_65E900	CIFExtQuickSlot::SetWindowMovementLocked
+sro_client	0x65e910	sub_65E910	CIFExtQuickSlot::SetTwoRowLayout
+sro_client	0x65eaf0	sub_65EAF0	CIFExtQuickSlot::~CIFExtQuickSlot (scalar deleting)
+sro_client	0x65f990	sub_65F990	CIFExtQuickSlotOption::~CIFExtQuickSlotOption (scalar deleting)
+sro_client	0x65fd50	sub_65FD50	CIFExtQuickSlotSlot::~CIFExtQuickSlotSlot (scalar deleting)
+sro_client	0x65eea0	sub_65EEA0	CIFExtQuickSlot::ToggleOptions
+sro_client	0x65eed0	sub_65EED0	CIFExtQuickSlot::ToggleExpanded
