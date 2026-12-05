@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFCOSManager.h"
 #include "CIFJobAlias.h"
+#include "CIFJobContributionRank.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
@@ -1887,7 +1888,6 @@ extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nN
 extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
-extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
@@ -2536,7 +2536,7 @@ void CGInterface::ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobContributionRank", WND_JOB_CONTRIBUTION_RANK);
-        CIFJobContributionRank_SetJobType(pWnd, byJobType);
+        static_cast<CIFJobContributionRank*>(pWnd)->SetJobType(byJobType);
         CenterWndAndSavePosition(WND_JOB_CONTRIBUTION_RANK, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);

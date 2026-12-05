@@ -35022,3 +35022,15 @@ sro_client	0x74ae10	sub_74AE10	CIFJobAlias::OnValidateAlias
 sro_client	0x74afe0	sub_74AFE0	CIFJobAlias::OnAliasTextChanged
 sro_client	0x74b110	sub_74B110	CIFJobAlias::OnConfirmAlias
 sro_client	0x74ac80	sub_74AC80	CIFJobAlias::OnConfirmationResult
+sro_client	0x74b990	sub_74B990	CIFJobContributionRank::CIFJobContributionRank
+sro_client	0x74ba10	sub_74BA10	CIFJobContributionRank::~CIFJobContributionRank
+sro_client	0x74bab0	sub_74BAB0	CIFJobContributionRank::CreateObject
+sro_client	0x74b960	sub_74B960	CIFJobContributionRank::DestroyObject
+sro_client	0x74ba00	sub_74BA00	CIFJobContributionRank::GetClassMetadataAddress
+sro_client	0x74baa0	sub_74BAA0	CIFJobContributionRank::GetClassMetadataValue
+sro_client	0x74b980	sub_74B980	CIFJobContributionRank::GetSharedDispatchMetadata
+sro_client	0x74bc70	sub_74BC70	CIFJobContributionRank::OnCreate
+sro_client	0x74ba30	sub_74BA30	CIFJobContributionRank::CloseWindow
+sro_client	0x74be50	sub_74BE50	CIFJobContributionRank::RefreshRankPage
+sro_client	0x74c100	sub_74C100	CIFJobContributionRank::SetJobType
+sro_client	0x74c0f0	sub_74C0F0	CIFJobContributionRank::OnPageChanged
