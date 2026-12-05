@@ -1,4 +1,5 @@
 #include "CIFApprenticeShip.h"
+#include "CIFGuildNotifyContents.h"
 #include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFApprenticeShipSlot.h"
 #include "CIFStatic.h"
@@ -39,8 +40,6 @@ SGWndRuntimeClass g_CIFApprenticeShipRuntimeClass("CIFApprenticeShip", CIFAppren
 extern BYTE g_CIFApprenticeShipMessageMap_DAA840;
 
 // --- unported callees ---
-// 0x70B050 (CIFGuildNotifyContents, unported): the notice contents window shows *pText.
-extern void (__thiscall* CIFGuildNotifyContents_SetNoticeText)(CIFWnd* pContents, const LWString* pText); // 0x70B050
 
 namespace
 {
@@ -297,7 +296,7 @@ void CIFApprenticeShip::OnClickNotice()
     else
     {
         m_resource.CreateControlsFromLayout(LString(s_szNotifyContents), this);
-        CIFGuildNotifyContents_SetNoticeText(m_resource.FindValueByKey(CONTROL_NOTICE_CONTENTS, true),
+        static_cast<CIFGuildNotifyContents*>(m_resource.FindValueByKey(CONTROL_NOTICE_CONTENTS, true))->SetNoticeText(
                                              &g_charDependentData.GetTrainingCamp()->strText54);
     }
 }
@@ -494,7 +493,7 @@ void CIFApprenticeShip::RefreshMembers()
         m_pNotice->SetText(Text(L"UIIT_MSG_GUILD_COMMON_NOTEXIST"));
     m_pNotice->RebuildGeometry();
     if ( CIFWnd* pContents = m_resource.FindValueByKey(CONTROL_NOTICE_CONTENTS, true) )
-        CIFGuildNotifyContents_SetNoticeText(pContents, &pCamp->strText54);
+        static_cast<CIFGuildNotifyContents*>(pContents)->SetNoticeText(&pCamp->strText54);
 
     // The master (the member carrying the camp's name).
     if ( STrainingCampMember* pGuardian = g_charDependentData.FindTrainingCampMemberByName(pCamp->strName) )

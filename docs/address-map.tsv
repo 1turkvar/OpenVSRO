@@ -35166,3 +35166,14 @@ sro_client	0x4f74f0	sub_4F74F0	CIFTimeDrivenWnd::UpdateTimeText
 sro_client	0x4f7d80	sub_4F7D80	CIFTimeDrivenWnd::UpdateLayout
 sro_client	0x4f8010	sub_4F8010	CIFTimeDrivenWnd::SetCountdown
 sro_client	0x4f6ef0	sub_4F6EF0	CIFTimeDrivenWnd::OnTimeExpired (message-map jump to slot 43)
+sro_client	0x70afc0	sub_70AFC0	CIFGuildNotifyContents::CIFGuildNotifyContents
+sro_client	0x70aff0	sub_70AFF0	CIFGuildNotifyContents::~CIFGuildNotifyContents
+sro_client	0x70b180	sub_70B180	CIFGuildNotifyContents::CreateObject
+sro_client	0x70af90	sub_70AF90	CIFGuildNotifyContents::DestroyObject
+sro_client	0x70afe0	sub_70AFE0	CIFGuildNotifyContents::GetClassMetadataAddress
+sro_client	0x70b170	sub_70B170	CIFGuildNotifyContents::GetClassMetadataValue
+sro_client	0x70afb0	sub_70AFB0	CIFGuildNotifyContents::GetSharedDispatchMetadata
+sro_client	0x70b210	sub_70B210	CIFGuildNotifyContents::OnCreate
+sro_client	0x70b010	sub_70B010	CIFGuildNotifyContents::OnMouseWheel
+sro_client	0x70b050	sub_70B050	CIFGuildNotifyContents::SetNoticeText
+sro_client	0x70b100	sub_70B100	CIFGuildNotifyContents::OnClose
