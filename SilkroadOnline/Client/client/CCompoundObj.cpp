@@ -8,7 +8,7 @@
 #include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
 #include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
 #include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
-#include "SResObjectCacheView.h"        // CResObject's cache reference count (CResObject unported)
+#include "CResObject.h"                 // the resource objects (cache reference count)
 #include "IResObject.h"
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
@@ -2336,8 +2336,8 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
                 return 0;
             }
         }
-        ++reinterpret_cast<SResObjectCacheView*>(pFound)->nCacheRefCount;     // 0xBE7C50
-        CResObject* resource = reinterpret_cast<CResObject*>(pFound);   // CResObject derives from IResObject at +0
+        CResObject* resource = static_cast<CResObject*>(pFound);
+        ++resource->m_nCacheRefCount;     // 0xBE7C50
         if (AddResource(resource, lod, 0) < 0)
         {
             success = 0;

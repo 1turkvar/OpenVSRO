@@ -16,14 +16,14 @@ public:
     // returns the original this.
     virtual ~IResObject();
 
-    // slots 1..4 (0xB436FD __purecall): four distinct abstract virtuals. Slots 1 / 2 from their caller
-    // SWorld::LoadObjectModel (0x9FE760): the packed type the resource manager makes a compound of
-    // (CreateCompoundByType) and the general info the compound applies (ApplyGeneralInfo); slots 3 / 4
-    // unknown.
+    // slots 1..4 (0xB436FD __purecall): four distinct abstract virtuals (CResObject implements them):
+    // the packed type the resource manager makes a compound of (CreateCompoundByType), the general info
+    // the compound applies (ApplyGeneralInfo), the attachment block (NULL unless attachable) and the
+    // animation reset.
     virtual int         GetPackedType() = 0;
     virtual const void* GetGeneralInfo() = 0;
-    virtual void ResObjectVFunc3() = 0;
-    virtual void ResObjectVFunc4() = 0;
+    virtual const void* GetAttachmentInfo() = 0;
+    virtual void        ResetAnimations() = 0;
 };
 
 C_ASSERT(sizeof(IResObject) == 0x04);

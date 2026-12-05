@@ -24938,6 +24938,48 @@ sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-
 sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
 sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
 sro_client	0xc5b8f0	sub_C5B8F0	ModDataProgEquipPow::ReleaseResource
+sro_client	0xbe6210	sub_BE6210	CResObject::CResObject
+sro_client	0xbe5d70	sub_BE5D70	CResObject::~CResObject
+sro_client	0xbe6600	sub_BE6600	CResObject::`scalar deleting destructor'
+sro_client	0xbe6000	sub_BE6000	CResObject::GetPackedType
+sro_client	0xbe6010	sub_BE6010	CResObject::GetGeneralInfo
+sro_client	0xbe6020	sub_BE6020	CResObject::GetAttachmentInfo
+sro_client	0xbd3bf0	sub_BD3BF0	CResObject::ResetAnimations
+sro_client	0xbd8c20	sub_BD8C20	CResObject::SetGeneralInfo
+sro_client	0xbe3f20	sub_BE3F20	CResObject::Clear
+sro_client	0xbe41d0	sub_BE41D0	CResObject::ReadFromArchive
+sro_client	0xbd2da0	sub_BD2DA0	CResObject::RemovePrimitive
+sro_client	0xbc7f90	sub_BC7F90	CResObject::FindMaterialIndex
+sro_client	0xbd04e0	sub_BD04E0	CResObject::LoadMaterialSet
+sro_client	0xbcb2d0	sub_BCB2D0	CResObject::ReleaseMaterialSet
+sro_client	0xbcb370	sub_BCB370	CResObject::ReleaseMaterialSets
+sro_client	0xbcb1a0	sub_BCB1A0	CResObject::FindPrimitiveIndex
+sro_client	0xbe3fb0	sub_BE3FB0	CResObject::LoadMesh
+sro_client	0xbe04b0	sub_BE04B0	CResObject::ClearMeshes
+sro_client	0xbd0460	sub_BD0460	CResObject::LoadSkeleton
+sro_client	0xbcb290	sub_BCB290	CResObject::ReleaseSkeleton
+sro_client	0xbd2ad0	sub_BD2AD0	CResObject::FindMeshGroupByMesh
+sro_client	0xbe2430	sub_BE2430	CResObject::FindOrCreateMeshGroup
+sro_client	0xbe3f60	sub_BE3F60	CResObject::AssignMeshToGroup
+sro_client	0xbcb4f0	sub_BCB4F0	CResObject::HasResourceRenderEntries
+sro_client	0xbc6a60	sub_BC6A60	PrimGroup::AddPrimitive
+sro_client	0xbbe9f0	sub_BBE9F0	SAttachmentInfo::SAttachmentInfo
+sro_client	0xbbe8b0	sub_BBE8B0	SAttachmentInfo::Reset
+sro_client	0xbbda10	sub_BBDA10	SAttachmentEntry::SAttachmentEntry
+sro_client	0xbe6620	sub_BE6620	CResAttachable::CResAttachable
+sro_client	0xbe6030	sub_BE6030	CResAttachable::~CResAttachable
+sro_client	0xbe6680	sub_BE6680	CResAttachable::`scalar deleting destructor'
+sro_client	0xbe60e0	sub_BE60E0	CResAttachable::GetAttachmentInfo
+sro_client	0xbe4b80	sub_BE4B80	CResAttachable::Clear
+sro_client	0xbe4b90	sub_BE4B90	CResAttachable::ReadFromArchive
+sro_client	0xbd56c0	sub_BD56C0	CResAttachable::RemovePrimitive
+sro_client	0xc1ef10	sub_C1EF10	CResChar::CResChar
+sro_client	0xc1ef50	sub_C1EF50	CResChar::~CResChar
+sro_client	0xc1ef40	sub_C1EF40	CResChar::Clear
+sro_client	0xc1efd0	sub_C1EFD0	CResChar::ReadFromArchive
+sro_client	0xc1f040	sub_C1F040	CResChar::WriteToArchive
+sro_client	0xbc1010	?GetNumberOfBoundContexts@SchedulerBase@details@Concurrency@@IBEKXZ_0	CGlobalObj::GetProgramType
+sro_client	0xbc1000	sub_BC1000	CGlobalObj::SetProgramType
 sro_client	0x475c20	sub_475C20	CNGFontTexture::ClearGlyphs
 sro_client	0x475ce0	sub_475CE0	CNGFontTexture::SetAllColorSlots
 sro_client	0x475d10	sub_475D10	CNGFontTexture::SetColorSlot
@@ -24998,3 +25040,73 @@ sro_client	0x4878e0	sub_4878E0	CNIFComboBox::SetDropDownColor
 sro_client	0x4878f0	sub_4878F0	CNIFComboBox::SetSelection
 sro_client	0x487a70	sub_487A70	CNIFComboBox::SetExtentAlias
 sro_client	0x4884c0	sub_4884C0	CNIFComboBox::~CNIFComboBox (CNIFTextBoard thunk)
+sro_client	0x776930	sub_776930	CIFHelperBubbleWindow::CIFHelperBubbleWindow
+sro_client	0x776980	sub_776980	CIFHelperBubbleWindow::~CIFHelperBubbleWindow
+sro_client	0x776b90	sub_776B90	CIFHelperBubbleWindow::`scalar deleting destructor'
+sro_client	0x776b00	sub_776B00	CIFHelperBubbleWindow::~CIFHelperBubbleWindow (CTextBoard thunk)
+sro_client	0x776970	sub_776970	CIFHelperBubbleWindow::GetClassMetadataAddress
+sro_client	0x776b10	sub_776B10	CIFHelperBubbleWindow::GetClassMetadataValue
+sro_client	0x776b20	sub_776B20	CIFHelperBubbleWindow::CreateObject
+sro_client	0x776910	sub_776910	CIFHelperBubbleWindow::DestroyObject
+sro_client	0x7769a0	sub_7769A0	CIFHelperBubbleWindow::SetTipText
+sro_client	0x776a00	sub_776A00	CIFHelperBubbleWindow::ResetBubble
+sro_client	0x776a60	sub_776A60	CIFHelperBubbleWindow::SetItemSignsVisible
+sro_client	0x776aa0	sub_776AA0	CIFHelperBubbleWindow::SetMarksVisible
+sro_client	0x776bb0	sub_776BB0	CIFHelperBubbleWindow::DispatchEnabledPhases
+sro_client	0x776c00	sub_776C00	CIFHelperBubbleWindow::PositionNear
+sro_client	0x776d20	AddTextLinePadded	CIFHelperBubbleWindow::AddTextLine
+sro_client	0x776ea0	sub_776EA0	CIFHelperBubbleWindow::OnCreate
+sro_client	0x777020	sub_777020	CIFHelperBubbleWindow::ResizeToText
+sro_client	0x7771e0	sub_7771E0	CIFHelperBubbleWindow::AddDiamondTextLine
+sro_client	0x777390	sub_777390	CIFHelperBubbleWindow::SetPmlText
+sro_client	0x483030	GetRuntimeClass	CNIFListCtrl::GetClassMetadataAddress
+sro_client	0x483040	GetClassId	CNIFListCtrl::GetClassMetadataValue
+sro_client	0x483050	sub_483050	CNIFListCtrl::CreateObject
+sro_client	0x4830c0	sub_4830C0	CNIFListCtrl::DestroyObject
+sro_client	0x483130	InitializeItemText	SNIFListItem::CreateText
+sro_client	0x483200	CNIFListCtrl	CNIFListCtrl::CNIFListCtrl
+sro_client	0x483330	ScalarDeletingDestructor	CNIFListCtrl::`scalar deleting destructor'
+sro_client	0x483390	~CNIFListCtrl	CNIFListCtrl::~CNIFListCtrl
+sro_client	0x483440	OnCreate	CNIFListCtrl::OnCreate
+sro_client	0x483460	Render	CNIFListCtrl::DispatchEnabledPhases
+sro_client	0x483a70	DrawRowBackground	CNIFListCtrl::RenderSelectionRect
+sro_client	0x483dd0	SetItemHighlight	CNIFListCtrl::SetItemGroupState
+sro_client	0x483f20	OnMouseMessage	CNIFListCtrl::DispatchInputTree
+sro_client	0x4841a0	GetVisibleRowCount	CNIFListCtrl::GetVisibleExtent
+sro_client	0x484240	GetItemText	CNIFListCtrl::GetItemText
+sro_client	0x4842b0	GetItemData	CNIFListCtrl::GetItemData
+sro_client	0x484310	SetSelection	CNIFListCtrl::SetSelectedRow
+sro_client	0x484340	InsertItem	CNIFListCtrl::InsertItem
+sro_client	0x4845a0	InsertItem	CNIFListCtrl::AddItem
+sro_client	0x4846e0	RemoveFirstItem	CNIFListCtrl::RemoveFirstItem
+sro_client	0x4847f0	sub_4847F0	CNIFListCtrl::DeleteAllItems
+sro_client	0x484890	SetRowHeight	CNIFListCtrl::SetRowHeight
+sro_client	0x4849f0	ClearHover	CNIFListCtrl::ClearHover
+sro_client	0x484a10	HitTestItem	CNIFListCtrl::HitTestItem
+sro_client	0x484b60	OnMessage	CNIFListCtrl::OnWndMessage
+sro_client	0x484bc0	SetFirstVisibleItem	CNIFListCtrl::OnScrollPos
+sro_client	0x484c00	GetItemCount	CNIFListCtrl::GetContentExtent
+sro_client	0x4854b0	ScalarDeletingDestructorThunk	CNIFListCtrl::~CNIFListCtrl (CNIFTextBoard thunk)
+sro_client	0x4802a0	GetRuntimeClass	CNIFTextBox::GetClassMetadataAddress
+sro_client	0x4802b0	GetClassId	CNIFTextBox::GetClassMetadataValue
+sro_client	0x4802c0	sub_4802C0	CNIFTextBox::CreateObject
+sro_client	0x480330	sub_480330	CNIFTextBox::DestroyObject
+sro_client	0x480350	GetMessageMap	CNIFTextBox::GetSharedDispatchMetadata
+sro_client	0x480360	CNIFTextBox	CNIFTextBox::CNIFTextBox
+sro_client	0x480400	ScalarDeletingDestructor	CNIFTextBox::`scalar deleting destructor'
+sro_client	0x480460	~CNIFTextBox	CNIFTextBox::~CNIFTextBox
+sro_client	0x4804f0	OnCreate	CNIFTextBox::OnCreate
+sro_client	0x480510	SetSizeUpdateScrollbar	CNIFTextBox::SetExtent
+sro_client	0x480560	OnSize	CNIFTextBox::SetExtentAlias
+sro_client	0x480590	Render	CNIFTextBox::DispatchEnabledPhases
+sro_client	0x4805a0	nullsub_637	CNIFTextBox::VirtualHook51
+sro_client	0x4805b0	OnMouseMessage	CNIFTextBox::DispatchInputTree
+sro_client	0x4805c0	RebuildLines	CNIFTextBox::RebuildLines
+sro_client	0x480620	AppendFormattedText	CNIFTextBox::SetTextFormatted
+sro_client	0x4806a0	SetText	CNIFTextBox::SetText
+sro_client	0x4807a0	ResetAndAddLine	CNIFTextBox::SetTextColored
+sro_client	0x480820	AppendLineWrapped	CNIFTextBox::AppendWrappedLine
+sro_client	0x480f80	AddLine	CNIFTextBox::AddLine
+sro_client	0x4810c0	AddTextLine	CNIFTextBox::AddTextW
+sro_client	0x481210	Clear	CNIFTextBox::Clear
+sro_client	0x481e30	ScalarDeletingDestructorThunk	CNIFTextBox::~CNIFTextBox (CNIFTextBoard thunk)

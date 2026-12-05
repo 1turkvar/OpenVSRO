@@ -4,7 +4,8 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
 #include "SGInterfaceView.h"
-#include "SIFHelperBubbleView.h"
+#include "CIFHelperBubbleWindow.h"              // the tooltip bubble
+#include "CIFTextBox.h"
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CNInterfaceManager.h"                 // RefreshContainedWindows
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
@@ -42,14 +43,6 @@ extern void (__thiscall* CGInterface_ToggleEnchantWnd)(SGInterfaceView* pInterfa
 extern void (__thiscall* CGInterface_ShowQuestInfo)(SGInterfaceView* pInterface, int bShow);           // 0x79B270
 extern void (__thiscall* CGInterface_ToggleNewItemMallWnd)(SGInterfaceView* pInterface, int bShow);    // 0x79B580
 extern void (__thiscall* CGInterface_OnWndToggled)(SGInterfaceView* pInterface, CIFWnd* pWnd);         // 0x79A7E0
-
-// --- the tooltip bubble (CIFHelperBubbleWindow, unported) ---
-extern void (__thiscall* CIFHelperBubbleWindow_ResetHelperBubble)(SIFHelperBubbleView* pBubble);       // 0x776A00
-extern void (__thiscall* CIFHelperBubbleWindow_ClearHelperBubbleDecorations)(SIFHelperBubbleView* pBubble,
-                         const LWString* pText, int nPos, int nCount, int nFlag);                     // 0x7769A0
-extern void (__thiscall* CIFHelperBubbleWindow_ResizeHelperBubble)(SIFHelperBubbleView* pBubble);      // 0x777020
-extern void (__thiscall* CIFHelperBubbleWindow_PositionHelperBubble)(SIFHelperBubbleView* pBubble,
-                         const RECT* pTargetRect, DWORD dwAnchor);                                     // 0x776C00
 
 // --- the resizer child (CIFWndResizer, unported) ---
 extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
@@ -529,18 +522,18 @@ void CIFWnd::VirtualHook47(int /*nParam*/)
 // slot 48 (0x6528C0)
 void CIFWnd::ShowTooltip()
 {
-    SIFHelperBubbleView* pBubble = g_pCGInterface->pHelperBubble;   // inlined getter 0x798DB0
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->pHelperBubble;   // inlined getter 0x798DB0
     if ( !pBubble )
         return;
     pBubble->SetVisible(1);
-    pBubble->pTextWnd->SetExtentAlias(200, 1);
-    pBubble->pTargetWnd = this;
-    CIFHelperBubbleWindow_ResetHelperBubble(pBubble);
-    CIFHelperBubbleWindow_ClearHelperBubbleDecorations(pBubble, &m_wstrTooltip, 0, -1, 1);
-    CIFHelperBubbleWindow_ResizeHelperBubble(pBubble);
+    pBubble->m_pTextBox->SetExtentAlias(200, 1);
+    pBubble->m_pTargetWnd = this;
+    pBubble->ResetBubble();
+    pBubble->SetTipText(m_wstrTooltip, 0, 0xFFFFFFFF, 1);
+    pBubble->ResizeToText();
     RECT rc;
     GetRect(&rc);
-    CIFHelperBubbleWindow_PositionHelperBubble(pBubble, &rc, m_dwTooltipAnchor);
+    pBubble->PositionNear(&rc, m_dwTooltipAnchor);
     pBubble->RequestTailReorder();
 }
 

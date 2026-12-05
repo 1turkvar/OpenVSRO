@@ -2,7 +2,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "SNInterfaceRecord.h"
 #include "SNInterfaceFileRecord.h"
-#include "SNIFTextBoxView.h"
+#include "CNIFTextBox.h"          // g_CNIFTextBoxRuntimeClass (0x0115E070)
 #include "CNIFWnd.h"
 #include "CNIFTileWnd.h"
 #include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
@@ -21,7 +21,6 @@ extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;       // 0x0115DFA8  CNIFM
 extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFFrame
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
-extern SGWndRuntimeClass g_CNIFTextBoxRuntimeClass;         // 0x0115E070  CNIFTextBox
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFCheckBoxRuntimeClass;        // 0x0115E0D0  CNIFCheckBox
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
@@ -45,13 +44,6 @@ extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta); 
 extern void (__thiscall* CNIFTabButton_SetTextureSetFromBaseName)(CNIFWnd* pTab, LString strBaseName); // 0x47A4E0
 // 0x485EE0: create the page manager's page buttons.
 extern void (__thiscall* CNIFPageManager_InitializePageButtons)(CNIFWnd* pPageManager);    // 0x485EE0
-extern void (__thiscall* CNIFListCtrl_ClearItems)(CNIFWnd* pList);                         // 0x4847F0
-// 0x4813E0: the inlined clear of the list control's line list (+0x3AC, passed in EBX).
-extern void (__thiscall* CNIFListCtrl_ClearLineList)(CNIFWnd* pList);                      // 0x4813E0
-// 0x4807A0 (text box in EDI, colour in ESI): clear the box (the two calls above again) and add the
-// text as its one line with the style flags.
-extern void (__thiscall* CNIFTextBox_ResetAndAddLine)(CNIFWnd* pTextBox, DWORD dwColor, const LWString* pText,
-                                                     int nFlags);                           // 0x4807A0
 
 namespace
 {
@@ -365,12 +357,12 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
 
             // The original stores the default back into the caller's layout buffer.
             int nLineHeight = pFile->nLineHeight ? pFile->nLineHeight : TEXTBOX_DEFAULT_LINE_HEIGHT;
-            static_cast<SNIFTextBoxView*>(pWnd)->nLineHeight = nLineHeight;
+            CNIFTextBox* pTextBox = static_cast<CNIFTextBox*>(pWnd);
+            pTextBox->SetRowHeight(nLineHeight);
             if ( !wstrText.empty() )
             {
-                CNIFListCtrl_ClearItems(pWnd);
-                CNIFListCtrl_ClearLineList(pWnd);
-                CNIFTextBox_ResetAndAddLine(pWnd, pFile->dwTextColor, &wstrText, nFlags);
+                pTextBox->Clear();
+                pTextBox->SetTextColored(wstrText, pFile->dwTextColor, nFlags);
             }
         }
     }
