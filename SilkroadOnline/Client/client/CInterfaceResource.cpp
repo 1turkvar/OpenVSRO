@@ -2,6 +2,7 @@
 #include "CIFWnd.h"
 #include "CIFStatic.h"                 // g_CIFStaticRuntimeClass
 #include "CIFTileWnd.h"                // g_CIFTileWndRuntimeClass
+#include "CIFStretchWnd.h"             // g_CIFStretchWndRuntimeClass, LoadFrameTextures
 #include "CGFXMainFrame.h"             // g_pMainFrame: the interface fonts
 #include "SGWndRuntimeClass.h"
 #include "CRuntimeClassRegistry.h"     // the class-name lookup (0xB9B6A0)
@@ -10,11 +11,8 @@
 #include <d3d9.h>                      // IDirect3DTexture9 / D3DSURFACE_DESC
 
 // --- unported window classes the layout configures ---
-// 0xEECB94 / 0xEE9B18: the CIFStretchWnd and CIFSlotWithHelp runtime-class records.
-extern SGWndRuntimeClass g_CIFStretchWndRuntimeClass;
+// 0xEE9B18: the CIFSlotWithHelp runtime-class record.
 extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;
-// 0x819C00: CIFStretchWnd::LoadFrameTextures(LString strPath) (non-virtual): the stretch pieces.
-extern void (__thiscall* CIFStretchWnd_LoadFrameTextures)(CIFWnd* pWnd, LString strPath);
 // 0x66C3C0: CIFSlotWithHelp::SetHelpTarget(DWORD dwCommandId).
 extern void (__thiscall* CIFSlotWithHelp_SetHelpTarget)(CIFWnd* pWnd, DWORD dwCommandId);
 
@@ -127,7 +125,7 @@ char CInterfaceResource::CreateControlsFromLayout(LString strSection, CGWnd* pPa
                                                    &g_CIFStretchWndRuntimeClass) )
         {
             if ( !pRes->m_strDDJ.empty() )
-                CIFStretchWnd_LoadFrameTextures(pWnd, pRes->m_strDDJ);
+                static_cast<CIFStretchWnd*>(pWnd)->LoadFrameTextures(pRes->m_strDDJ);
             pWnd->VirtualHook47(pRes->m_dwStretchType);   // slot 47: the stretch type
         }
         else

@@ -24619,6 +24619,140 @@ sro_client	0x84a230	sub_84A230	CAvlTree<unsigned long,unsigned long>::RebalanceA
 sro_client	0x837280	sub_837280	fast_multi_map<unsigned long,unsigned long>::~fast_multi_map
 sro_client	0x83a330	sub_83A330	CheckFileExistsOrReportError
 sro_client	0x8f0860	sub_8F0860	SEventData::`scalar deleting destructor'
+sro_client	0x96f0b0	sub_96F0B0	CWorldMap_LocalInfo::GetData (COMDAT copy)
+sro_client	0xa58010	sub_A58010	CNavigatedObject::`scalar deleting destructor'
+sro_client	0x8ba070	sub_8BA070	CQuestManager::CQuestManager
+sro_client	0x8b9e80	sub_8B9E80	CQuestManager::~CQuestManager
+sro_client	0x8ba160	sub_8BA160	CQuestManager::`scalar deleting destructor'
+sro_client	0x8b8f00	sub_8B8F00	CQuestManager::ClearQuests
+sro_client	0x8b9070	sub_8B9070	CQuestManager::RebuildActiveQuestIndex
+sro_client	0x8b9150	sub_8B9150	CQuestManager::FindActiveQuest
+sro_client	0x8b91b0	sub_8B91B0	CQuestManager::RemoveQuestEntry
+sro_client	0x8b9290	sub_8B9290	CQuestManager::FindQuest
+sro_client	0x8b9820	sub_8B9820	CQuestManager::AddQuestState
+sro_client	0x8b98a0	sub_8B98A0	CQuestManager::RemoveQuestState
+sro_client	0x8b9b00	sub_8B9B00	CQuestManager::UpdateQuestState
+sro_client	0x8b9910	sub_8B9910	CQuestManager::AddObjectiveId
+sro_client	0x8ba1f0	sub_8BA1F0	CQuestManager::AddQuest
+sro_client	0x8b5dd0	sub_8B5DD0	CQuestManager::GetNpcQuests
+sro_client	0x8b5de0	sub_8B5DE0	CQuestManager::GetQuestStates
+sro_client	0x8b5df0	sub_8B5DF0	CQuestManager::GetQuests
+sro_client	0x8b5e00	sub_8B5E00	CQuestManager::GetQuestList
+sro_client	0x8b94d0	sub_8B94D0	SQuestInfo::ReadFromPacket
+sro_client	0x8b6ed0	sub_8B6ED0	__SQuestContents::ReadFromPacket
+sro_client	0x8163b0	sub_8163B0	CIFLattice::CIFLattice
+sro_client	0x8163d0	sub_8163D0	CIFLattice::GetClassMetadataAddress
+sro_client	0x8163e0	sub_8163E0	CIFLattice::~CIFLattice
+sro_client	0x816410	sub_816410	CIFLattice::GetClassMetadataValue
+sro_client	0x816420	sub_816420	CIFLattice::CreateObject
+sro_client	0x816490	sub_816490	CIFLattice::`scalar deleting destructor'
+sro_client	0x8164b0	sub_8164B0	CIFLattice::LoadFrameTextures
+sro_client	0x8165a0	sub_8165A0	CIFLattice::DispatchEnabledPhases
+sro_client	0x817320	sub_817320	CIFNormalTile::CIFNormalTile
+sro_client	0x817340	sub_817340	CIFNormalTile::GetClassMetadataAddress
+sro_client	0x817350	sub_817350	CIFNormalTile::DefaultAccept
+sro_client	0x817360	sub_817360	CIFNormalTile::~CIFNormalTile
+sro_client	0x817380	sub_817380	CIFNormalTile::OnCreate
+sro_client	0x8173a0	sub_8173A0	CIFNormalTile::GetClassMetadataValue
+sro_client	0x8173b0	sub_8173B0	CIFNormalTile::CreateObject
+sro_client	0x817420	sub_817420	CIFNormalTile::`scalar deleting destructor'
+sro_client	0x817440	sub_817440	CIFNormalTile::DispatchEnabledPhases
+sro_client	0x49be60	GetRuntimeClass	CNIFNormalTile::GetClassMetadataAddress
+sro_client	0x49be70	GetClassId	CNIFNormalTile::GetClassMetadataValue
+sro_client	0x49be80	sub_49BE80	CNIFNormalTile::CreateObject
+sro_client	0x49bef0	sub_49BEF0	CNIFNormalTile::DestroyObject
+sro_client	0x49bf30	sub_49BF30	CNIFNormalTile::`scalar deleting destructor'
+sro_client	0x49bf80	sub_49BF80	CNIFNormalTile::DispatchEnabledPhases
+sro_client	0x49c7f0	sub_49C7F0	CNIFNormalTile::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x49c800	GetRuntimeClass	CNIFLattice::GetClassMetadataAddress
+sro_client	0x49c810	GetClassId	CNIFLattice::GetClassMetadataValue
+sro_client	0x49c820	sub_49C820	CNIFLattice::CreateObject
+sro_client	0x49c890	sub_49C890	CNIFLattice::DestroyObject
+sro_client	0x49c8d0	sub_49C8D0	CNIFLattice::`scalar deleting destructor'
+sro_client	0x49c920	sub_49C920	CNIFLattice::DispatchEnabledPhases
+sro_client	0x49d030	sub_49D030	CNIFLattice::LoadFrameTextures
+sro_client	0x49d140	sub_49D140	CNIFLattice::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x817c80	sub_817C80	CIFStretchWnd::VirtualHook40
+sro_client	0x817c90	sub_817C90	CIFStretchWnd::SetCornerTexCoords0
+sro_client	0x817cf0	sub_817CF0	CIFStretchWnd::SetCornerTexCoords1
+sro_client	0x817d50	sub_817D50	CIFStretchWnd::SetCornerTexCoords2
+sro_client	0x817db0	sub_817DB0	CIFStretchWnd::SetCornerTexCoords3
+sro_client	0x817ed0	sub_817ED0	CIFStretchWnd::SetEdgeTexCoords0
+sro_client	0x817f30	sub_817F30	CIFStretchWnd::SetEdgeTexCoords1
+sro_client	0x817f90	sub_817F90	CIFStretchWnd::SetEdgeTexCoords2
+sro_client	0x817ff0	sub_817FF0	CIFStretchWnd::SetEdgeTexCoords3
+sro_client	0x8181a0	sub_8181A0	CIFStretchWnd::SetAllCornerSizes
+sro_client	0x818200	sub_818200	CIFStretchWnd::SetTopEdgeSize
+sro_client	0x818220	sub_818220	CIFStretchWnd::SetRightEdgeSize
+sro_client	0x818240	sub_818240	CIFStretchWnd::SetBottomEdgeSize
+sro_client	0x818260	sub_818260	CIFStretchWnd::SetLeftEdgeSize
+sro_client	0x818280	sub_818280	CIFStretchWnd::SetAllEdgeSizes
+sro_client	0x8182e0	sub_8182E0	CIFStretchWnd::UpdateVerticesAtPosition
+sro_client	0x8185e0	sub_8185E0	CIFStretchWnd::SetStretchSize
+sro_client	0x818600	sub_818600	CIFStretchWnd::OnCreate
+sro_client	0x818690	sub_818690	CIFStretchWnd::MoveTo
+sro_client	0x8186a0	sub_8186A0	CIFStretchWnd::RebuildGeometry
+sro_client	0x8189f0	sub_8189F0	CIFStretchWnd::SetCenteredPosition
+sro_client	0x818a50	sub_818A50	CIFStretchWnd::SetCornerOrientation
+sro_client	0x818d30	sub_818D30	CIFStretchWnd::SetEdgeOrientation
+sro_client	0x819040	sub_819040	CIFStretchWnd::RenderAtPosition
+sro_client	0x8190d0	sub_8190D0	CIFStretchWnd::MoveToAlias
+sro_client	0x8190f0	sub_8190F0	CIFStretchWnd::ApplyRotatedLayout
+sro_client	0x819110	sub_819110	CIFStretchWnd::VirtualHook47
+sro_client	0x819120	sub_819120	CIFStretchWnd::CIFStretchWnd
+sro_client	0x8192b0	sub_8192B0	CIFStretchWnd::~CIFStretchWnd
+sro_client	0x8193d0	sub_8193D0	CIFStretchWnd::LoadCornerTextures
+sro_client	0x819690	sub_819690	CIFStretchWnd::LoadEdgeTextures
+sro_client	0x819950	sub_819950	CIFStretchWnd::CreateObject
+sro_client	0x8199c0	sub_8199C0	CIFStretchWnd::`scalar deleting destructor'
+sro_client	0x8199e0	sub_8199E0	CIFStretchWnd::LoadSharedCornerTexture
+sro_client	0x819af0	sub_819AF0	CIFStretchWnd::LoadSharedEdgeTexture
+sro_client	0x819c00	sub_819C00	CIFStretchWnd::LoadFrameTextures
+sro_client	0x819d80	sub_819D80	CIFStretchWnd::RenderWithOpacity
+sro_client	0x81a450	sub_81A450	CIFStretchWnd::DispatchEnabledPhases
+sro_client	0x81a470	sub_81A470	CIFStretchWnd::DestroyObject
+sro_client	0x498d70	GetRuntimeClass	CNIFStretchWnd::GetClassMetadataAddress
+sro_client	0x498d80	GetClassId	CNIFStretchWnd::GetClassMetadataValue
+sro_client	0x498d90	sub_498D90	CNIFStretchWnd::CreateObject
+sro_client	0x498e00	sub_498E00	CNIFStretchWnd::DestroyObject
+sro_client	0x498e20	sub_498E20	CNIFStretchWnd::CNIFStretchWnd
+sro_client	0x498fb0	sub_498FB0	CNIFStretchWnd::`scalar deleting destructor'
+sro_client	0x498fd0	sub_498FD0	CNIFStretchWnd::~CNIFStretchWnd
+sro_client	0x4990f0	sub_4990F0	CNIFStretchWnd::VirtualHook40
+sro_client	0x499460	sub_499460	CNIFStretchWnd::LoadSharedCornerTexture
+sro_client	0x499590	sub_499590	CNIFStretchWnd::LoadSharedEdgeTexture
+sro_client	0x4996c0	sub_4996C0	CNIFStretchWnd::LoadCornerTextures
+sro_client	0x499980	sub_499980	CNIFStretchWnd::LoadEdgeTextures
+sro_client	0x499db0	sub_499DB0	CNIFStretchWnd::SetCenteredPosition
+sro_client	0x499e10	sub_499E10	CNIFStretchWnd::UpdateVerticesAtPosition
+sro_client	0x49a140	sub_49A140	CNIFStretchWnd::SetCornerOrientation
+sro_client	0x49a410	sub_49A410	CNIFStretchWnd::SetEdgeOrientation
+sro_client	0x49a7d0	sub_49A7D0	CNIFStretchWnd::RenderWithOpacity
+sro_client	0x49aea0	sub_49AEA0	CNIFStretchWnd::OnCreate
+sro_client	0x49aeb0	sub_49AEB0	CNIFStretchWnd::DispatchEnabledPhases
+sro_client	0x49aef0	sub_49AEF0	CNIFStretchWnd::RenderAtPosition
+sro_client	0x49afe0	sub_49AFE0	CNIFStretchWnd::MoveToAlias
+sro_client	0x49b010	sub_49B010	CNIFStretchWnd::MoveTo
+sro_client	0x49b040	sub_49B040	CNIFStretchWnd::LoadFrameTextures
+sro_client	0x49b1e0	sub_49B1E0	CNIFStretchWnd::VirtualHook49
+sro_client	0x49b220	sub_49B220	CNIFStretchWnd::RebuildGeometry
+sro_client	0x49b560	sub_49B560	CNIFStretchWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x817c60	sub_817C60	CIFStretchWnd::DestroyObject
+sro_client	0x816390	sub_816390	CIFLattice::DestroyObject
+sro_client	0x817300	sub_817300	CIFNormalTile::DestroyObject
+sro_client	0x81a470	sub_81A470	CIFSubFrame::DestroyObject
+
+sro_client	0x7775d0	sub_7775D0	CIFStretchWnd::GetClassMetadataAddress
+sro_client	0x777610	sub_777610	CIFStretchWnd::GetClassMetadataValue
+sro_client	0x81a490	sub_81A490	CIFSubFrame::CIFSubFrame
+sro_client	0x81a500	sub_81A500	CIFSubFrame::GetClassMetadataAddress
+sro_client	0x81a510	sub_81A510	CIFSubFrame::~CIFSubFrame
+sro_client	0x81a530	sub_81A530	CIFSubFrame::OnCreate
+sro_client	0x81a610	sub_81A610	CIFSubFrame::SetText
+sro_client	0x81a620	sub_81A620	CIFSubFrame::IsTitleHovered
+sro_client	0x81a660	sub_81A660	CIFSubFrame::GetClassMetadataValue
+sro_client	0x81a670	sub_81A670	CIFSubFrame::CreateObject
+sro_client	0x81a6e0	sub_81A6E0	CIFSubFrame::`scalar deleting destructor'
 sro_client	0xa59cc0	sub_A59CC0	CICharactor::State1_Enter
 sro_client	0xa59e30	sub_A59E30	CICharactor::State1_AnimEvent
 sro_client	0xa59400	sub_A59400	CICharactor::State1_Leave
@@ -24770,3 +24904,37 @@ sro_client	0x47f7c0	sub_47F7C0	CNIFSlot::~CNIFSlot
 sro_client	0x47f7e0	sub_47F7E0	CNIFSlot::StubReturnZero29
 sro_client	0x47f800	sub_47F800	CNIFSlot::StubReturnZero31
 sro_client	0x47f820	sub_47F820	CNIFSlot::~CNIFSlot (CNIFTextBoard thunk)
+sro_client	0xbeac40	sub_BEAC40	CResourceMgr::FindPrimitive
+sro_client	0xbeacc0	sub_BEACC0	CResourceMgr::FindResObject
+sro_client	0xbed860	sub_BED860	CResourceMgr::LoadPrimitive
+sro_client	0xbcf590	sub_BCF590	CResourceMgr::AcquirePrimitive
+sro_client	0xbebb20	sub_BEBB20	CResourceMgr::ReleasePrimitiveRef
+sro_client	0xbed8d0	sub_BED8D0	CResourceMgr::LoadResObject
+sro_client	0xbedba0	sub_BEDBA0	CResourceMgr::AcquireResObject
+sro_client	0xbebbd0	sub_BEBBD0	CResourceMgr::ReleaseResObjectRef
+sro_client	0xbea840	sub_BEA840	CResourceMgr::NotifyAllRegisteredObjects
+sro_client	0xbe9250	sub_BE9250	CreateResObjectByType
+sro_client	0xbea480	sub_BEA480	DestroyPrimitive
+sro_client	0xbea510	sub_BEA510	DestroyResObject
+sro_client	0xbea580	sub_BEA580	DestroyCompound
+sro_client	0xbebc60	sub_BEBC60	LoadCompoundFile
+sro_client	0xbec690	sub_BEC690	AcquireCompoundByType
+sro_client	0xbebee0	sub_BEBEE0	LoadDungeonFile
+sro_client	0xbeafd0	sub_BEAFD0	ExtractFileName
+sro_client	0xbeb090	sub_BEB090	ExtractDirectory
+sro_client	0xbce3b0	sub_BCE3B0	ReadAndValidateResourceHeader
+sro_client	0xbcfd10	sub_BCFD10	WriteResourceHeader
+sro_client	0xc27fd0	sub_C27FD0	ReadAndValidateCompoundHeader
+sro_client	0xc209a0	sub_C209A0	ReadAndValidateDofHeader
+sro_client	0xbc4a40	sub_BC4A40	CPrim::GetFileName
+sro_client	0xbc4a60	sub_BC4A60	CPrim::GetDirectory
+sro_client	0xbc49d0	sub_BC49D0	CPrim::AddRef (inline)
+sro_client	0xbc49e0	sub_BC49E0	CPrim::Release (inline)
+sro_client	0xbc4a00	sub_BC4A00	CPrim::GetKind (inline)
+sro_client	0xbc4a10	sub_BC4A10	CPrim::GetKey (inline)
+sro_client	0xbe7c40	sub_BE7C40	CResourceMgr::AcquirePrimitive (inlined CPrim::AddRef call)
+sro_client	0xbe7c50	sub_BE7C50	CResourceMgr::AcquireResObject (inlined reference increment, SResObjectCacheView)
+sro_client	0xbe7c70	sub_BE7C70	AcquireCompoundByType (inlined disabled compound-cache lookup)
+sro_client	0xbe8fe0	sub_BE8FE0	LoadDungeonFile (g_poolDungeonObj.New, CMemPool<S00076,CDungeonObj>::New)
+sro_client	0xbea0e0	sub_BEA0E0	LoadDungeonFile (g_poolDungeonObj.Delete, CMemPool<S00076,CDungeonObj>::Delete)
+sro_client	0xc5b8f0	sub_C5B8F0	ModDataProgEquipPow::ReleaseResource

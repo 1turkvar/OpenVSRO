@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <stddef.h>
 #include "BSLib/PoolStl.h"      // LMap / LVector : the client's pooled (allocator_nonthread) std:: containers
+
+class CMsgStreamBuffer;
 #include "__SQuestContents.h"   // owning value type of m_contents (complete type: ctor + virtual dtor + Assign)
 
 // SQuestInfo (RTTI .?AUSQuestInfo@@, a global-scope struct). vftable 0x00DDF224, one virtual slot
@@ -35,6 +37,12 @@ public:
 
     // 0x008B8D80 (retn 4): return the __SQuestContents for key, creating and inserting one if absent.
     __SQuestContents* GetOrCreateContents(DWORD key);
+
+    // 0x008B94D0 (retn 4): the rest of a quest-info packet record (the caller has read m_questId):
+    // the three bytes, then the optional fields m_flags selects (0x04 m_param0C, 0x08 m_byte10,
+    // 0x10 contents, 0x40 ids). Without 0x04, m_param0C stays -1 unless the quest's data has
+    // m_byFlagC set (then 0), and the id vector is emptied.
+    void ReadFromPacket(CMsgStreamBuffer* pMsg);
 
 public:
     DWORD      m_questId;        // +0x04  quest id (key of CQuestManager maps; arg of the quest-data lookup)

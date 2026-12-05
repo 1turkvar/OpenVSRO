@@ -1,5 +1,9 @@
 #include "SQuestInfo.h"
 
+#include "MsgStreamBuffer.h"      // CMsgStreamBuffer
+#include "CGlobalDataManager.h"   // g_GlobalDataManager (FindQuest 0x938140)
+#include "CQuestData.h"           // m_byFlagC (GetData 0x97E460 + 0xB2)
+
 // 0x008B9FC0
 SQuestInfo::SQuestInfo()
     : m_questId(0)
@@ -71,4 +75,50 @@ SQuestInfo& SQuestInfo::Assign(const SQuestInfo& src)
         m_ids.push_back(*id);
 
     return *this;
+}
+
+// 0x008B94D0 (retn 4)
+void SQuestInfo::ReadFromPacket(CMsgStreamBuffer* pMsg)
+{
+    pMsg->ReadBytes(&m_byte08, 1);
+    pMsg->ReadBytes(&m_byte09, 1);
+    pMsg->ReadBytes(&m_flags, 1);
+    if ( m_flags & 0x04 )
+        pMsg->ReadBytes(&m_param0C, 4);
+
+    // The quest is looked up unconditionally (no NULL check in the original).
+    CQuestData* pQuestData = g_GlobalDataManager.FindQuest(m_questId);
+    if ( m_param0C == (DWORD)-1 && pQuestData->m_byFlagC )
+        m_param0C = 0;
+
+    if ( m_flags & 0x08 )
+        pMsg->ReadBytes(&m_byte10, 1);
+
+    if ( m_flags & 0x10 )
+    {
+        pMsg->ReadBytes(&m_contentCount, 1);
+        for ( int i = 0; i < m_contentCount; ++i )
+        {
+            BYTE byIndex;
+            pMsg->ReadBytes(&byIndex, 1);
+            __SQuestContents* pContents = GetOrCreateContents(byIndex);
+            if ( pContents )
+                pContents->ReadFromPacket(pMsg);
+        }
+    }
+
+    if ( !(m_flags & 0x04) )
+        m_ids.clear();
+
+    if ( m_flags & 0x40 )
+    {
+        BYTE byCount;
+        pMsg->ReadBytes(&byCount, 1);
+        for ( int i = 0; i < byCount; ++i )
+        {
+            DWORD dwId;
+            pMsg->ReadBytes(&dwId, 4);
+            m_ids.push_back(dwId);
+        }
+    }
 }

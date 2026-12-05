@@ -20,9 +20,9 @@ public:
     // 3  slot 3  acquire a dungeon object by key string; out pointer, int status.
     virtual int   AcquireDungeonObject(void* pszKey, int nContext, void** ppOut) = 0;
     // 4  slot 4  acquire a resource object by key string; out pointer, int status.
-    virtual int   AcquireResourceObject(void* pszKey, int nOption, void** ppOut) = 0;
+    virtual int   AcquireResourceObject(void* pszKey, void* pLoadAux, void** ppOut) = 0;
     // 5  slot 5  acquire a compound object by key string; out pointer, int status.
-    virtual int   AcquireCompoundObject(void* pszKey, int nContext, void** ppOut) = 0;
+    virtual int   AcquireCompoundObject(void* pszKey, const int* pnLod, void** ppOut) = 0;
     // 6  slot 6  acquire (and optionally initialize) an animation primitive.
     virtual void* AcquireAnimation(void* pszKey, int bInitialize) = 0;
     // 7  slot 7  release one reference of a primitive.
