@@ -26,6 +26,7 @@
 #include "CIFStoreForPackage.h"
 #include "SServerNotice.h"
 #include "CSOItem.h"
+#include "CIFInventory.h"
 #include "CGlobalDataManager.h"         // g_GlobalDataManager
 #include "SCharacterDerivedStats.h"
 #include <stdio.h>                      // swprintf_s
@@ -44,6 +45,8 @@ extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterf
 extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
 // 0x6A1EA0 (CIFMainPopup): refresh its party panel (+0x7CC, CIFParty::RefreshParty 0x6D6640).
 extern void (__thiscall* CIFMainPopup_RefreshParty)(CIFMainPopup* pPopup);                         // 0x6A1EA0
+// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
 extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
 // The NPC window (CIF_NPCWindow, interface 30) and its talk panel (CIF_NPCTalk).
@@ -92,6 +95,8 @@ namespace
         }
     }
     const BYTE  EXCHANGE_OFFER_ITEM     = 1;        // OnExchangeOwnOffer kinds
+    const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
+    const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
     const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
     const BYTE  GUILD_WAR_LIST_REMOVE   = 1;
@@ -979,4 +984,75 @@ void CNetProcessIn::OnGuildLeft(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// 0x8806B0 [0x308C]
+void CNetProcessIn::OnExchangeItems(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byCount = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byCount;
+    CIFExchange* pExchange = GetExchangeWnd();
+    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    // The own character's list carries the inventory slot of each item (the slots are locked).
+    bool bOwnList;
+    if ( dwGID == g_dwLocalPlayerGID )
+    {
+        bOwnList = true;
+        pInventory->SetAllSlotsEnabled(1);
+        pExchange->ClearPartnerSlots();
+    }
+    else
+    {
+        bOwnList = false;
+        pExchange->ClearSelfSlots();
+    }
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        int nInventorySlot = 0;
+        if ( bOwnList )
+        {
+            BYTE bySlot = 0;
+            *pMsg >> bySlot;
+            nInventorySlot = static_cast<BYTE>(bySlot - EQUIPMENT_SLOT_COUNT);
+            pInventory->SetSlotEnabled(nInventorySlot, 0);
+        }
+        BYTE byIndex = 0;
+        *pMsg >> byIndex;
+        CSOItem item;
+        item.Read(pMsg, 1);
+        item.SetSlot(nInventorySlot);
+        pExchange->SetSlotItem(bOwnList, byIndex, &item);
+    }
+}
+
+// 0x882E50 [0x3154]
+void CNetProcessIn::OnSilkResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byKind = 0;
+    BYTE  byUnused = 0;
+    DWORD dwAmount = 0;
+    *pMsg >> byKind;
+    *pMsg >> byUnused;
+    *pMsg >> dwAmount;
+    if ( byKind == SILK_RESULT_FAILURE )
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_TRADE_FAILURE")->c_str());
+        return;
+    }
+    static const wchar_t* const s_apszSilkTexts[] =
+    {
+        L"UIIT_STT_SILK_BUY_RESULT",          // 0
+        L"UIIT_STT_SILK_BUY_CANCLE",          // 1
+        L"UIIT_STT_SILK_BUY_RECEIVE",         // 2
+        L"UIIT_STT_SILK_SEND_RESULT",         // 3
+        L"UIIT_STT_SILK_POINT_BUY_RECEIVE",   // 4
+        L"UIIT_STT_SILK_POINT_USE_RECEIVE",   // 5
+    };
+    if ( byKind >= sizeof(s_apszSilkTexts) / sizeof(s_apszSilkTexts[0]) )
+        return;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(s_apszSilkTexts[byKind])->c_str(), dwAmount);
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
 }

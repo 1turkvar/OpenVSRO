@@ -124,7 +124,7 @@ namespace
         { 0x3041, NULL },  // 0x8822C0
         { 0x3042, NULL },  // 0x8825D0
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
-        { 0x3154, NULL },  // 0x882E50
+        { 0x3154, &CNetProcessIn::OnSilkResult },
         { 0xB046, NULL },  // 0x888E30
         { 0xB04B, &CNetProcessIn::OnEscapeResult },
         { 0xB0C0, NULL },  // 0x87FFD0
@@ -160,7 +160,7 @@ namespace
         { 0x3087, NULL },  // 0x88BB50
         { 0x3088, NULL },  // 0x880840
         { 0x30E8, &CNetProcessIn::OnCosGrade },
-        { 0x308C, NULL },  // 0x8806B0
+        { 0x308C, &CNetProcessIn::OnExchangeItems },
         { 0xB0B1, NULL },  // 0x872040
         { 0x30B8, NULL },  // 0x873C10
         { 0xB0B2, NULL },  // 0x8720F0

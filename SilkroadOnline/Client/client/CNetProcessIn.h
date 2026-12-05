@@ -105,6 +105,8 @@ public:
     void OnExchangeClosed(CMsgStreamBuffer* pMsg);
     // 0x880590 [0x3089]: an item (1) or the gold (2) of the own exchange offer.
     void OnExchangeOwnOffer(CMsgStreamBuffer* pMsg);
+    // 0x8806B0 [0x308C]: the item list of one side of the exchange (the own list locks its inventory slots).
+    void OnExchangeItems(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
@@ -175,6 +177,8 @@ public:
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
     void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x882E50 [0x3154]: a silk purchase / transfer result (system message of its kind; 0xFF a failure).
+    void OnSilkResult(CMsgStreamBuffer* pMsg);
     // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
     void OnServerNotice(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

@@ -28253,3 +28253,5 @@ sro_client	0x885ae0	sub_885AE0	CNetProcessIn::OnGuildWarCompensation
 sro_client	0x8890b0	sub_8890B0	CNetProcessIn::OnJobGuildJoined
 sro_client	0x889210	sub_889210	CNetProcessIn::OnJobGuildLeft
 sro_client	0x889680	sub_889680	CNetProcessIn::OnGuildLeft
+sro_client	0x8806b0	sub_8806B0	CNetProcessIn::OnExchangeItems
+sro_client	0x882e50	sub_882E50	CNetProcessIn::OnSilkResult
