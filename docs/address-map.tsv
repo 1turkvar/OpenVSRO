@@ -33085,3 +33085,22 @@ sro_client	0x7c2030	sub_7C2030	CIFItemMallConfirmSlot::ShowConfirmPoint
 sro_client	0x7c20d0	sub_7C20D0	CIFItemMallConfirmSlot::OnPointAmountSelected
 sro_client	0x7c2100	sub_7C2100	CIFItemMallConfirmSlot::OnPointButton
 sro_client	0x7c1a60	sub_7C1A60	CIFItemMallConfirmSlot::`scalar deleting destructor'
+sro_client	0x562e20	sub_562E20	CIFSupporterChatWnd::CIFSupporterChatWnd
+sro_client	0x562e80	sub_562E80	CIFSupporterChatWnd::~CIFSupporterChatWnd
+sro_client	0x563670	sub_563670	CIFSupporterChatWnd::CreateObject
+sro_client	0x562de0	sub_562DE0	CIFSupporterChatWnd::DestroyObject
+sro_client	0x562e70	sub_562E70	CIFSupporterChatWnd::GetClassMetadataAddress
+sro_client	0x563660	sub_563660	CIFSupporterChatWnd::GetClassMetadataValue
+sro_client	0x562e10	sub_562E10	CIFSupporterChatWnd::GetSharedDispatchMetadata
+sro_client	0x562ea0	sub_562EA0	CIFSupporterChatWnd::OnTransparencyChanged
+sro_client	0x562f00	sub_562F00	CIFSupporterChatWnd::ResizeLayout
+sro_client	0x563520	sub_563520	CIFSupporterChatWnd::ToggleExpanded
+sro_client	0x563560	sub_563560	CIFSupporterChatWnd::OnMouseWheel
+sro_client	0x5635a0	sub_5635A0	CIFSupporterChatWnd::RestoreGameFocus
+sro_client	0x563700	sub_563700	CIFSupporterChatWnd::OnResized
+sro_client	0x563730	sub_563730	CIFSupporterChatWnd::SendChatLine
+sro_client	0x563990	sub_563990	CIFSupporterChatWnd::OnCreate
+sro_client	0x564160	sub_564160	CIFSupporterChatWnd::AppendChatMessage
+sro_client	0x564370	sub_564370	CIFSupporterChatWnd::RefreshSupporterList
+sro_client	0x564410	sub_564410	CIFSupporterChatWnd::OnKeyDown
+sro_client	0x5636e0	sub_5636E0	CIFSupporterChatWnd::`scalar deleting destructor'

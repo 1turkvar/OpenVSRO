@@ -1762,6 +1762,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotMain.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotSub.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSupporterChatWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
