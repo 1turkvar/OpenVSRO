@@ -1900,6 +1900,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowSpecialMob.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
+	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \

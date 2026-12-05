@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include "BSLib/PoolStl.h"    // LWString
 #include "CIFSlot.h"
 
 struct SGWndRuntimeClass;
@@ -36,6 +37,12 @@ public:
     static CIFTradeInfoWndQuotationSlot* CreateObject();
     // 0x566F70: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFTradeInfoWndQuotationSlot* pObject);
+
+    // 0x568080: the item name (text key strItemNameKey, control 11), the store title (control 12) and
+    // the price rate "%d%%" (control 13).
+    void SetQuotation(LWString strItemNameKey, LWString strStoreTitle, WORD wPriceRate);
+
+    enum { CONTROL_ITEM = 11, CONTROL_STORE = 12, CONTROL_RATE = 13 };
 
 private:
     CIFTradeInfoWndQuotationSlot(const CIFTradeInfoWndQuotationSlot&);            // not defined
