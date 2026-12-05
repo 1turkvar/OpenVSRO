@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFCOSManager.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
@@ -177,8 +178,6 @@ struct SIFFadeView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
-extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // CAlramGuideMgrWnd (control 158): the guide icons by control id.
@@ -1360,9 +1359,9 @@ void CGInterface::SetSelectedTarget(CIGIDObject* pTarget)
         return;
     CIFWnd* pCosPanel = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);   // 0x799360 inlined
     if (pCosData->FindCos(dwGID)->byType == COS_TYPE_4)                        // 0x99DDB0 inlined
-        CIFCOSManager_SetActiveCOS(pCosPanel, pCosData->m_dwField14);
+        static_cast<CIFCOSManager*>(pCosPanel)->SetActiveCOS(pCosData->m_dwField14);
     else
-        CIFCOSManager_SetActiveCOS(pCosPanel, dwGID);
+        static_cast<CIFCOSManager*>(pCosPanel)->SetActiveCOS(dwGID);
 }
 
 // 0x777E70
@@ -4803,11 +4802,6 @@ void CGInterface::UpdateFollowCamera()
 // 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
 // grid); nFlags 1 also picks the objects marked unpickable.
 extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
-// 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
-// active COS the command byCommand with the argument byArg.
-extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
-extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
-                                                                  BYTE byArg);                      // 0x811310
 
 namespace
 {
@@ -5065,9 +5059,8 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             {
                 // the trade COS trades with the NPC
                 CIFWnd* pCosManager = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
-                if ( CIFCOSManager_SelectCOSByType(pCosManager, kCosTypeTradeCos) )
-                    CIFCOSManager_RelayToActiveCOSControl(m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
-                                                          0, 0xFF);
+                if ( static_cast<CIFCOSManager*>(pCosManager)->SelectCOSByType(kCosTypeTradeCos) )
+                    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(CONTROL_COS_MANAGER, true))->RelayToActiveCOSControl(0, 0xFF);
             }
             else if ( m_set4FC.find(kTalkOptionShop) != m_set4FC.end() )
             {
@@ -5987,8 +5980,6 @@ void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWOR
 
 // 0x7B1300 (CIFDelayGaugeBoard, unported; window 40): drop every delay gauge.
 extern void (__thiscall* CIFDelayGaugeBoard_ClearDelays)(CIFWnd* pWnd);                              // 0x7B1300
-// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
-extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag);    // 0x8113D0
 // 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
 extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
@@ -6382,7 +6373,7 @@ void CGInterface::ResetInteractionWindows()
     static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(1);
     static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
     CIFDelayGaugeBoard_ClearDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
-    CIFCOSManager_RelayFlagToActiveCOSControl(GetCosManagerWnd(), 0);
+    static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayFlagToActiveCOSControl(0);
     for ( int nGroup = 0; nGroup < ITEM_REUSE_GROUP_COUNT; ++nGroup )
         m_pItemReuseDelay->RemoveDelay(nGroup);
 }
@@ -6874,8 +6865,6 @@ void CGInterface::MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArri
 
 // 0x65EEF0 (CIFExtQuickSlot, unported; window 133): drop the textures of the linked slots.
 extern void (__thiscall* CIFExtQuickSlot_ClearLinkedSlotTextures)(CIFWnd* pWnd);                  // 0x65EEF0
-// 0x8103E0 (CIFCOSManager, unported; window 39): close every COS interface.
-extern void (__thiscall* CIFCOSManager_ClearCOSInterfaces)(CIFWnd* pManager);                      // 0x8103E0
 
 namespace
 {
@@ -7153,7 +7142,7 @@ void CGInterface::CloseInterfaceWindows()
     if ( m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true) )   // inlined 0x7998C0
         ToggleGrantMagicAttributeWnd(0);
     SetVisible(0);
-    CIFCOSManager_ClearCOSInterfaces(GetCosManagerWnd());
+    static_cast<CIFCOSManager*>(GetCosManagerWnd())->ClearCOSInterfaces();
     if ( g_pCIFTimeDrivenWnd )
         static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();
     g_DropItemManager.ClearAll();
@@ -7564,10 +7553,6 @@ int CGInterface::OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
     return 1;
 }
 
-// 0x811350 / 0x811200 (CIFCOSManager, unported; window 39): the active COS's action on / off; the next
-// own COS becomes the active one.
-extern void (__thiscall* CIFCOSManager_ToggleActiveCOSAction)(CIFWnd* pManager);                    // 0x811350
-extern void (__thiscall* CIFCOSManager_SelectNextCOS)(CIFWnd* pManager);                            // 0x811200
 
 // 0x00EEF5F6 / 0x00EEF5F7: the siege allies / enemies (guild relation 201 / 203 / 202 / 204) are not
 // drawn (CICUser / CICCos / CICGuard); hotkey commands 0x801F / 0x8020 flip them.
@@ -7677,22 +7662,22 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         ReleaseHwanIfFull();
         break;
     case COMMAND_COS_ACTION:
-        CIFCOSManager_ToggleActiveCOSAction(GetCosManagerWnd());
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->ToggleActiveCOSAction();
         break;
     case COMMAND_COS_COMMAND_6:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 6, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(6, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_2:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 2, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(2, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_1:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 1, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(1, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_0:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 0, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(0, COS_ARG_NONE);
         break;
     case COMMAND_COS_COMMAND_3:
-        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 3, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->RelayToActiveCOSControl(3, COS_ARG_NONE);
         break;
     case 'A':
         ToggleWindow74();
@@ -7750,7 +7735,7 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
         g_bCaptureMode = 1;
         break;
     case COMMAND_NEXT_COS:
-        CIFCOSManager_SelectNextCOS(GetCosManagerWnd());
+        static_cast<CIFCOSManager*>(GetCosManagerWnd())->SelectNextCOS();
         break;
     case COMMAND_FIRST_SHORTCUT:
         GetUnderMenuBar()->ActivateShortcut(0);
@@ -8006,10 +7991,6 @@ int CGInterface::HandleMessageBoxResult(DWORD dwBox, int nAnswer)
     return 1;
 }
 
-// 0x810660 / 0x811410 (CIFCOSManager, unported; window 39): lay the COS status windows out / lay the
-// COS command cells out leftwards from the under menu bar.
-extern void (__thiscall* CIFCOSManager_ArrangeStatusWindows)(CIFWnd* pManager);                      // 0x810660
-extern void (__thiscall* CIFCOSManager_RefreshCOSControls)(CIFWnd* pManager);                        // 0x811410
 // 0x7B1470 (CIFDelayGaugeBoard, unported; window 40): lay the delay gauges out.
 extern void (__thiscall* CIFDelayGaugeBoard_LayoutDelays)(CIFWnd* pBoard);                           // 0x7B1470
 
@@ -8073,8 +8054,8 @@ void CGInterface::ArrangeWindows()
     if ( g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD) )
         static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(ARRANGE_NIF_EVENT_WORD))->CenterHorizontally();
     static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(ARRANGE_SYSTEM_MESSAGE, true))->Layout();
-    CIFCOSManager_ArrangeStatusWindows(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
-    CIFCOSManager_RefreshCOSControls(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true));
+    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true))->ArrangeStatusWindows();
+    static_cast<CIFCOSManager*>(m_windows.FindValueByKey(ARRANGE_COS_MANAGER, true))->RefreshCOSControls();
     static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true))->MoveTo(nScreenWidth - 200, 74);
     static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_ALARM_GUIDE, true))->MoveTo(nScreenWidth - 6, 180);
 

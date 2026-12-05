@@ -1,4 +1,5 @@
 #include "CNIFUnderMenuBar.h"
+#include "CIFCOSManager.h"
 #include "CIFAction.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
@@ -50,8 +51,6 @@ int                g_nPendingQuickSlotCount = 0;
 class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-// CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
-extern void (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
 // CIFExtQuickSlot (interface 133): re-apply its options after the quick bar was filled.
 extern void (__thiscall* CIFExtQuickSlot_ApplyOptions)(CIFWnd* pExtQuickSlot);                   // 0x65F390
 
@@ -739,7 +738,7 @@ void CNIFUnderMenuBar::UseShortcutSlot(int nIndex)
         break;
 
     case CIFSlotWithHelp::SLOT_KIND_COS_COMMAND:
-        CIFCOSManager_RelayCommand(g_pCGInterface->GetCosManagerWnd(), (BYTE)pSlot->GetHelpTargetId(), 0xFF);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl((BYTE)pSlot->GetHelpTargetId(), 0xFF);
         break;
     }
 }

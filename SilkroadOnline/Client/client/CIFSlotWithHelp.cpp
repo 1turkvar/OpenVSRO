@@ -1,4 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
+#include "CIFCOSManager.h"
+#include "CIFCOSStatus.h"
 #include "CIFAction.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
@@ -2628,8 +2630,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 
 // --- the right click / item use (OnRightClick, ActivateInventoryItem) ----------------------------
 // Unported callees (typed externs; the owners are not ported yet).
-// 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
-extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 
@@ -2698,8 +2698,7 @@ char CIFSlotWithHelp::OnRightClick()
         g_InterfaceNetSender.RequestActionOnTarget(m_dwHelpTargetId, 0);
         return 0;
     case SLOT_KIND_COS_COMMAND:
-        CIFCOSManager_RelayCommand(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
-                                   (BYTE)m_dwHelpTargetId, 0xFF);
+        static_cast<CIFCOSManager*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS_MANAGER, true))->RelayToActiveCOSControl((BYTE)m_dwHelpTargetId, 0xFF);
         return 0;
     case SLOT_KIND_REUSE_ITEM:
         if ( CGWnd::s_pDragWindow || HasNoIcon() )
@@ -5628,8 +5627,6 @@ namespace
 
 // 0x00EEA4D0: the CIFSlotWithHelpEx runtime-class record (the class is not ported yet).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
-extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
 // 0x7A6D00 (thiscall on the pet inventory window, not ported yet): pItem may go into the pet
 // inventory (its record's +0xA7 high bit).
 extern char (__thiscall* CIFCOSInventory_CanStoreItem)(CIFCOSInventory* pThis, CSOItem* pItem);           // 0x7A6D00
@@ -5820,13 +5817,13 @@ int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
                 SetAlpha(255);
                 return 1;
             }
-            CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(FindInterfaceWnd(WND_COS_MANAGER), pCos->dwCosId);
+            CIFWnd* pStatus = static_cast<CIFCOSManager*>(FindInterfaceWnd(WND_COS_MANAGER))->FindCOSWindowByCOSId(pCos->dwCosId);
             if ( pStatus )
             {
                 SCharacterRecord* pChar = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
                 if ( pChar && pChar->byCanSell )
                 {
-                    CIFCOSStatus_ShowPetDetails(pStatus);
+                    static_cast<CIFCOSStatus*>(pStatus)->ShowPetDetails();
                     return 1;
                 }
             }

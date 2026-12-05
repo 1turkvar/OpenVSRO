@@ -1,4 +1,5 @@
 #include "CIFChatViewer.h"
+#include "CIFCOSManager.h"
 #include "CIFChatModeViewer.h"
 #include "CIFWhisperList.h"
 #include "CIFTextBox.h"
@@ -54,9 +55,6 @@ extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
 // --- unported callees ---
 class CStringCheck;
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
-extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
-                                                                BYTE byArg);                 // 0x811310
 
 namespace
 {
@@ -939,20 +937,20 @@ bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
         }
     }
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_ATTACK") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_ATTACK, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_ATTACK, COS_ARG_NONE);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_RETURN") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_RETURN, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_RETURN, COS_ARG_NONE);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_RIDING")
            || IsCommand(strCommand, L"UIIT_KEY_COS_DISMOUNT") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_RIDE, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_RIDE, COS_ARG_NONE);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_LEAVEOUT") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_LEAVE, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_LEAVE, COS_ARG_NONE);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_FOLLOW") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_FOLLOW, COS_ARG_NONE);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_FOLLOW, COS_ARG_NONE);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_AGGRESSIVE") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_STANCE, 1);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_STANCE, 1);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_DEFENSIVE") )
-        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_STANCE, 0);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayToActiveCOSControl(COS_COMMAND_STANCE, 0);
     else if ( IsCommand(strCommand, L"UIIT_KEY_COS_CHARM") )
         g_pCGInterface->OnHotkeyCommand(HOTKEY_GROUP_COS, HOTKEY_COS_CHARM);
     else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_FRIEND_INVITE1")
