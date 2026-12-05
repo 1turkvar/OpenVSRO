@@ -19,7 +19,7 @@
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGWorld.h"                            // g_pGWorld
-#include "CIEntity.h"                           // the weather manager's interface
+#include "CGWeatherManager.h"                   // the weather manager (g_CGWeatherManagerRuntimeClass)
 #include "CIGIDObject.h"                        // CIGIDObject::ReleaseAllGidObjects
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CNetProcessIn.h"
@@ -52,10 +52,6 @@ int                g_nRegionLoadCount = 0;              // 0x0110A7D4
 static SObjectDefinition* s_pAutoMobItemRecord = NULL;
 // 0x00EECEC9: 1 while a game process exists (written by the constructor / destructor only).
 static BYTE s_bGameProcessAlive = 0;
-
-// The CGWeatherManager runtime-class record (0x0110A2BC, registered at 0xD769A0: sizeof 0xD8, base
-// CIEntity); OnCreate makes the weather manager through its create entry (+0x18, 0x0110A2D4).
-extern SGWndRuntimeClass g_CGWeatherManagerRuntimeClass;
 
 extern BYTE g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
@@ -565,7 +561,7 @@ char CPSMission::OnCreate(int nParam)
                       g_Game.m_displaySettings.GetSelectedConfig().current.abLevel[DISPLAY_LEVEL_WORLD_OPTION_8]);
     g_charDependentData.ResetCharacterData();
 
-    m_pWeather = static_cast<CIEntity*>(g_CGWeatherManagerRuntimeClass.pfnCreateObject());
+    m_pWeather = static_cast<CGWeatherManager*>(g_CGWeatherManagerRuntimeClass.pfnCreateObject());
     m_pWeather->OnCreate(NULL);   // slot 7
 
     void* pBlock = MemCacheAlloc(sizeof(CNetProcessIn));

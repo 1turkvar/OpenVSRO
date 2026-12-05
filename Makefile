@@ -1675,6 +1675,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoDisappear.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoMoveObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRain.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRainWave.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRainWaveSplash.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWSnow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWSnow2.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGWeatherManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
@@ -1699,6 +1707,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIItem.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client${C}.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EquipGearByLevel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
@@ -1730,6 +1739,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client$C.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableAreaWithDeco.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
@@ -2039,6 +2049,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCOSInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideDataManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CLayerEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestRewardData.obj \
@@ -2086,6 +2097,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGachaFreeParam.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \

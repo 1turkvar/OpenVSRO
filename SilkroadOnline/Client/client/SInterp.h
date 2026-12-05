@@ -11,6 +11,8 @@
 //   float       (FR19 "float interpolator"): Step 0x9C7BC0, Reset 0x9C9670, SetTarget 0x9C7B90
 //   D3DXVECTOR2 (CICharactor +0x328, scale):  Step 0x9C8C40, Reset 0x9C8E50
 //   D3DXVECTOR3 (CICharactor +0x2E8, normal): Step 0x9C8B30, Reset 0x9C96C0, SetTarget 0x9C8AC0
+//   D3DXVECTOR4 (CGWeatherManager +0x74, the r, g, b, a screen colour fade; 0x50 bytes): Step 0xA423A0, SetDuration
+//   0xA41F00, SetTarget 0xA42280 / 0xA42310, Reset(v, d) 0xA42F40
 // CICharactor keeps one of each kind, plus three float blends for the point-light fade and one for
 // the animation speed; CIGIDObject keeps a float blend at +0x22C.
 template <class T>
@@ -93,6 +95,7 @@ struct SInterp
 typedef SInterp<float>       SInterpFloat;
 typedef SInterp<D3DXVECTOR2> SInterpVec2;
 typedef SInterp<D3DXVECTOR3> SInterpVec3;
+typedef SInterp<D3DXVECTOR4> SInterpVec4;
 
 C_ASSERT(sizeof(SInterpFloat) == 0x20);
 C_ASSERT(sizeof(SInterpVec2)  == 0x30);
@@ -104,3 +107,6 @@ C_ASSERT(offsetof(SInterpVec2, fDuration) == 0x28);
 C_ASSERT(offsetof(SInterpVec3, vDelta) == 0x24);
 C_ASSERT(offsetof(SInterpVec3, bDone)  == 0x30);
 C_ASSERT(offsetof(SInterpVec3, fDuration) == 0x38);
+C_ASSERT(sizeof(SInterpVec4)  == 0x50);
+C_ASSERT(offsetof(SInterpVec4, bDone)  == 0x40);
+C_ASSERT(offsetof(SInterpVec4, fRate)  == 0x4C);

@@ -14,6 +14,7 @@
 #include "SSkillAfterimage.h"
 #include "SNavCellView.h"
 #include "CPSMission.h"                      // g_pGameProcess (0x00EED870)
+#include "CGWeatherManager.h"                 // StartColorFade (0xA42D20)
 #include "CGInterface.h"
 #include "ICompoundObj.h"
 #include "CCObjAnimation.h"
@@ -40,10 +41,6 @@ extern void (__thiscall* StartSkillAction)(CIEntity* pDeco, DWORD dwToken, CICha
 extern void (__thiscall* CIDecoSkill_ExecuteNextEffectGroup)(SDecoSkillView* pDeco);           // 0xA52FE0
 extern int  (__thiscall* CIDecoSkill_AdvanceSkillPhase)(SDecoSkillView* pDeco);               // 0xA534D0
 extern void (__thiscall* CIDecoSkill_AutoCancelSkillAction)(SDecoSkillView* pDeco);           // 0xA50A00
-// The screen colour fade of the weather objects (free; receiver = g_pGameProcess->m_pWeather):
-// blend to the a,r,g,b colour pColor (0 .. 255) over fSeconds, hold it fHold.
-extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
-                                         float fHold);                                         // 0xA42D20
 // The X-Z distance from pFrom to pTo; pOutDelta (optional) gets the X-Z delta (free, unported).
 extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta); // 0x9ECC70
 
@@ -263,8 +260,8 @@ void CICharactor::State1_AnimEvent(int nZero, int nKind, int /*nParam*/, int /*n
         // DEFFECT_FLASH: a white flash of the screen.
         if (m_pLodData->byDisplayEffect)
         {
-            const float afColor[4] = { 255.0f, 255.0f, 255.0f, 128.0f };
-            StartColorFade(g_pGameProcess->m_pWeather, afColor, 0.2f, 0.5f);
+            const D3DXVECTOR4 vColor(255.0f, 255.0f, 255.0f, 128.0f);
+            g_pGameProcess->m_pWeather->StartColorFade(&vColor, 0.2f, 0.5f);
         }
     }
     else if (nKind == EVENT_END)
