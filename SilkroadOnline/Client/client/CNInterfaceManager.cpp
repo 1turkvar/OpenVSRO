@@ -9,6 +9,7 @@
 #include "CNIFSlot.h"               // g_CNIFSlotRuntimeClass (0x0115E030)
 #include "CNIFCheckBox.h"           // g_CNIFCheckBoxRuntimeClass (0x0115E0D0)
 #include "CNIFBothSidesGauge.h"     // g_CNIFBothSidesGaugeRuntimeClass (0x0115E050)
+#include "CNIFSpinButtonCtrl.h"     // g_CNIFSpinButtonCtrlRuntimeClass (0x0115E368)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
 #include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
@@ -30,7 +31,6 @@ extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFP
 extern SGWndRuntimeClass g_CNIFBarWndRuntimeClass;          // 0x0115DF08  CNIFBarWnd
 extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;       // 0x0115DFC8  CNIFTabButton
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
-extern SGWndRuntimeClass g_CNIFSpinButtonCtrlRuntimeClass;  // 0x0115E368  CNIFSpinButtonCtrl
 
 // 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.
 extern SGWndRuntimeClass* (__cdecl* FindRuntimeClassByName)(const LString* pName);         // 0xB9B6A0
