@@ -21,6 +21,8 @@
 #include "SGWndRuntimeClass.h"
 #include "CNIFUnderMenuBar.h"
 #include "CIFWnd.h"
+#include "CICNPC.h"                      // g_CICNPCRuntimeClass
+#include <stdio.h>                      // swprintf_s
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -86,6 +88,8 @@ extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pCo
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
+// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
+extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -250,6 +254,21 @@ namespace
 
     // CIFDelayGaugeBoard (unported): the number of running gauges (+0x370).
     struct SDelayGaugeBoardView { BYTE abyIFWnd[0x370]; DWORD dwActiveGauges; };
+
+    const BYTE  POINTS_GOLD             = 1;        // OnCharacterPoints kinds
+    const BYTE  POINTS_SKILL            = 2;
+    const BYTE  POINTS_STAT             = 3;
+    const BYTE  POINTS_HWAN             = 4;
+    const BYTE  POINTS_EGYPT_AP         = 16;
+    const __int64 kMaxShownGoldGain     = 0x7FFFFFFF;
+    const int   NOTIFY_SKILL_POINTS_GAINED = 4;     // CGlobalDataManager_NotifyKind6
+    const BYTE  HWAN_COUNT_MAX          = 5;
+
+    // The CICharactor of a CClassLink<CICharactor> entry.
+    CICharactor* CharactorFromLink(CClassLink<CICharactor>* pLink)
+    {
+        return reinterpret_cast<CICharactor*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
+    }
 
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
@@ -1533,5 +1552,127 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
     }
     default:
         break;
+    }
+}
+
+// 0x8A70D0 [0x304E]
+void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    switch ( byKind )
+    {
+    case POINTS_GOLD:
+    {
+        __int64 n64Gold = 0;
+        BYTE    bShowGain = 0;
+        *pMsg >> n64Gold;
+        *pMsg >> bShowGain;
+        if ( bShowGain )
+        {
+            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+            __int64 n64Gain = n64Gold - pInventory->m_n64Gold;
+            if ( n64Gain >= kMaxShownGoldGain )
+            {
+                // BUG(CL-1931): the original clamps the shown gain by clearing the high dword of the new
+                // gold itself, so the inventory gets the truncated amount.
+                n64Gain = kMaxShownGoldGain;
+                n64Gold &= 0xFFFFFFFF;
+            }
+            if ( n64Gain > 0 )
+                g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GAIN_GOLD")->c_str(),
+                                                        static_cast<int>(n64Gain));
+        }
+        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetGold(n64Gold);
+        break;
+    }
+    case POINTS_SKILL:
+    {
+        DWORD dwSkillPoints = 0;
+        BYTE  bShowChange = 0;
+        *pMsg >> dwSkillPoints;
+        *pMsg >> bShowChange;
+        if ( bShowChange )
+        {
+            int nLoss = static_cast<int>(g_pLocalPlayer->m_dwSkillPoints - dwSkillPoints);
+            wchar_t szText[256];
+            if ( nLoss <= 0 )
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_STT_SKILL_POINT_RECOVER_RESULT")->c_str(), -nLoss);
+            else
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_JSERR_SINCE_YOU_DIE_IN_MURDERER_SP_DEPRIVED_BY_SERVER")->c_str(),
+                           nLoss);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        if ( g_pLocalPlayer->m_dwSkillPoints < dwSkillPoints )
+            CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, NOTIFY_SKILL_POINTS_GAINED);
+        g_pLocalPlayer->m_dwSkillPoints = dwSkillPoints;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        break;
+    }
+    case POINTS_STAT:
+        *pMsg >> g_pLocalPlayer->m_wStatPoints;
+        break;
+    case POINTS_HWAN:
+        ReadHwanCount(pMsg);
+        break;
+    case POINTS_EGYPT_AP:
+    {
+        DWORD dwPoints = 0;
+        *pMsg >> dwPoints;
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_STT_EGYPT_AP_POINT_RECOVER_RESULT")->c_str(), dwPoints);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    }
+    default:
+        break;
+    }
+    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+}
+
+// (part of 0x8A70D0, kind 4): the Hwan count; orbs fly from the source object to the local player.
+void CNetProcessIn::ReadHwanCount(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byCount = 0;
+    DWORD dwSourceGID = 0;
+    *pMsg >> byCount;
+    *pMsg >> dwSourceGID;
+    BYTE byCurrent = g_pLocalPlayer->m_byHwanCountTarget;
+    bool bDone = false;
+    if ( byCount > byCurrent )
+    {
+        BYTE byGain = static_cast<BYTE>(byCount - byCurrent);
+        CICharactor* pSource = dwSourceGID ? static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwSourceGID)) : NULL;
+        if ( pSource && pSource->IsKindOf(&g_CICharactorRuntimeClass) )
+        {
+            pSource->m_abyPendingHit[2] += byGain;                                  // inline 0x9C7550
+            g_pLocalPlayer->m_byHwanOrbsInFlight += byGain;
+            if ( pSource->IsKindOf(&g_CICNPCRuntimeClass) )
+                pSource->SpawnPendingHitEffects();
+            bDone = true;
+        }
+    }
+    else if ( !byCount && byCurrent == HWAN_COUNT_MAX && g_pLocalPlayer->m_byHwanCount == HWAN_COUNT_MAX )
+    {
+        g_pCGInterface->SetAutoFlagNotifyWnd11(0, 0);
+        bDone = true;
+    }
+    if ( !bDone )
+    {
+        // No orbs fly: drop the flying ones and show the count at once.
+        g_pLocalPlayer->RemoveVioletParticles();
+        g_pLocalPlayer->m_byHwanOrbsInFlight = 0;
+        for ( CClassLink<CICharactor>* pLink = CClassLink<CICharactor>::IterFirst(); pLink;
+              pLink = CClassLink<CICharactor>::IterNext() )
+            CharactorFromLink(pLink)->m_abyPendingHit[2] = 0;                       // inline 0x9C7560
+        g_pCGInterface->SetAutoFlagNotifyWnd11(byCount, 0);
+    }
+    g_pLocalPlayer->m_byHwanCountTarget = byCount;
+    if ( g_Game.m_settings.bLodDebug )
+    {
+        // "\uD658\uAD6C\uC2AC\uC744 \uC5BB\uC5C8\uC2B5\uB2C8\uB2E4. [%d]": "got Hwan orbs [%d]".
+        wchar_t szText[256];
+        swprintf_s(szText, 256, L"\uD658\uAD6C\uC2AC\uC744 \uC5BB\uC5C8\uC2B5\uB2C8\uB2E4. [%d]", byCount);
+        g_pCGInterface->ShowSystemMessageByType(1, szText);
     }
 }

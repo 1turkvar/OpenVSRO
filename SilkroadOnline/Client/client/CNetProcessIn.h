@@ -189,6 +189,11 @@ public:
     void OnWeather(CMsgStreamBuffer* pMsg);
     // 0x8A7020 [0x3054]: the level-up effect on a character or COS; the own ones also play "snd_levup".
     void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A70D0 [0x304E]: the own character's points: 1 gold, 2 skill points, 3 stat points, 4 Hwan count
+    // (ReadHwanCount), 16 the Egypt AP gain.
+    void OnCharacterPoints(CMsgStreamBuffer* pMsg);
+    // (part of 0x8A70D0): the Hwan count and the orbs flying from its source.
+    void ReadHwanCount(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
     void OnStorageBegin(CMsgStreamBuffer* pMsg);
     // 0x8A7550 [0x3092]: the usable slot count of the inventory (kind 1, without the 13 equipment slots) or

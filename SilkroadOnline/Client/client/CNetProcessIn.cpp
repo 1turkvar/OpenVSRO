@@ -74,7 +74,7 @@ namespace
         { 0x30D4, NULL },  // 0x889D90
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, NULL },  // 0x8A97C0
-        { 0x304E, NULL },  // 0x8A70D0
+        { 0x304E, &CNetProcessIn::OnCharacterPoints },
         { 0x3052, &CNetProcessIn::OnItemDurability },
         { 0x3057, NULL },  // 0x8A9E30
         { 0xB045, NULL },  // 0x88B200
