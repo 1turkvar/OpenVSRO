@@ -2073,6 +2073,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType1.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType2.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \

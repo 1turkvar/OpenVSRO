@@ -18,6 +18,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
+#include "CNIFAlchemyWnd.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFOpenMarket.h"
 #include "CNIFOpenMarketSearchWnd.h"
@@ -2644,8 +2645,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
-extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
-extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
 // CIFQuestReward (38, record 0x00EEAEB4, unported).
 extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
@@ -2664,12 +2663,6 @@ namespace
     const int   SYSMSG_TYPE_NOTICE     = 10;
     const DWORD SYSMSG_COLOR           = 0xFFDBC99B;
 
-    // Its tab page: +0x7AC is set while a tab operation runs.
-    struct SNIFEnchantTabView
-    {
-        BYTE abyNIFWnd[0x7AC];
-        BYTE bOperationActive; // +0x7AC
-    };
     // The guild storage window (CIFGuildStorage, unported): the value its close request sends.
     struct SGuildStorageWndView
     {
@@ -3020,9 +3013,9 @@ void CGInterface::ToggleEnchantWnd(int bShow)
     if ( pEnchant )
     {
         CNIFEnchantWnd* pView = static_cast<CNIFEnchantWnd*>(pEnchant);
-        CNIFWnd* pTab = pView->m_pTabWnd;
-        if ( pTab && reinterpret_cast<SNIFEnchantTabView*>(pTab)->bOperationActive && !CallActiveTabVfn248(pTab) )
-            CallActiveTabVfn160(pTab);
+        CNIFAlchemyWnd* pTab = pView->m_pTabWnd;
+        if ( pTab && pTab->m_bBusy && !pTab->IsActiveProcessing() )
+            pTab->SendActiveCancelRequest();
         CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {

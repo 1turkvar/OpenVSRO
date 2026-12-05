@@ -67,6 +67,7 @@
 #include "SDungeonEntry.h"
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CNIFEnchantWnd.h"              // the alchemy window (NIF 168)
+#include "CNIFAlchemyWnd.h"              // its alchemy pane
 #include "CNIFSocketWnd.h"
 #include "CCOSDataMgr.h"
 #include "CDropItemManager.h"             // g_DropItemManager
@@ -104,13 +105,6 @@ extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);       
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
-// CNIFAlchemyWnd (the alchemy tab page of CNIFEnchantWnd, +0x798; unported): the result of the running
-// compound in inventory slot bySlot (CNIFEnchantWnd::ShowReinforceResult flags), the compound cancelled,
-// the failure effect.
-extern void (__thiscall* CNIFAlchemyWnd_OnAlchemyResult)(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags,
-                                                         int nPrevDurability, int nPrevOptLevel);   // 0x59EB20
-extern void (__thiscall* CNIFAlchemyWnd_CancelAlchemyProgress)(CNIFWnd* pPane);                   // 0x59C5D0
-extern void (__thiscall* CNIFAlchemyWnd_PlayFailEffect)(CNIFWnd* pPane);                          // 0x593350
 // 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
 // system messages.
 extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
@@ -3570,6 +3564,7 @@ namespace
 {
     const int   SYSMSG_LOGOUT           = 15;       // CGInterface::ShowSystemMessage types
     const int   SYSMSG_ALCHEMY          = 18;
+    const int   SYSMSG_ALCHEMY_COMPOUND = 23;
     const int   SYSMSG_SOCKET           = 33;
     const int   MESSAGE_TYPE_ERROR      = 0;        // CGInterface::ShowSystemMessageByType
     const int   MESSAGE_TYPE_PUNISHMENT = 5;
@@ -3596,26 +3591,26 @@ namespace
     }
 
     // The alchemy tab page of the enchant window (0x5914E0), or NULL.
-    CNIFWnd* AlchemyPane()
+    CNIFAlchemyWnd* AlchemyPane()
     {
         CNIFEnchantWnd* pEnchant = EnchantWnd();
         return pEnchant ? pEnchant->m_pTabWnd : NULL;
     }
 
     // The reinforcement result goes to the alchemy pane when it exists, else to the system messages.
-    void ReportReinforceResult(CNIFWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
+    void ReportReinforceResult(CNIFAlchemyWnd* pPane, BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
     {
         if ( pPane )
-            CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
+            pPane->OnAlchemyResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);   // 0x59EB20
         else
             CNIFEnchantWnd::ShowReinforceResult(bySlot, byFlags, nPrevDurability, nPrevOptLevel);    // 0x592650
     }
 
     // The alchemy answers' kind 1: the running compound is cancelled.
-    void ReportAlchemyCancelled(CNIFWnd* pPane)
+    void ReportAlchemyCancelled(CNIFAlchemyWnd* pPane)
     {
         if ( pPane )
-            CNIFAlchemyWnd_CancelAlchemyProgress(pPane);                                          // 0x59C5D0
+            pPane->CancelAlchemyProgress();                                                       // 0x59C5D0
         g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
             g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
     }
@@ -3682,12 +3677,85 @@ void CNetProcessIn::OnGmPunishment(CMsgStreamBuffer* pMsg)
     g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_PUNISHMENT, szText);
 }
 
+// 0x872810 [0xB155, 0x3156]
+void CNetProcessIn::OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFEnchantWnd* pEnchant = EnchantWnd();
+    if ( byResult == 1 )
+    {
+        DWORD dwQuantity = 0;
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        if ( byKind == ALCHEMY_CANCELLED )
+        {
+            if ( pEnchant )
+            {
+                g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
+                    g_TextStringManager.GetText(L"UIIT_MSG_ALCHEMY_CANCELED_COMPOUND")->c_str());
+                if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                    pPane->OnOperationResult();                                     // 0x59D350
+            }
+            return;
+        }
+        if ( byKind == ALCHEMY_DONE )
+        {
+            BYTE byUnused = 0;
+            *pMsg >> byUnused >> dwQuantity;
+        }
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_STARTED, (int)dwQuantity);   // 0x59C680
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x872940 [0xB157]
+void CNetProcessIn::OnAlchemyReinforceAnswer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFEnchantWnd* pEnchant = EnchantWnd();
+    if ( byResult == 1 )
+    {
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_STARTED, 0);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( pEnchant )
+        {
+            if ( CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd )
+                pPane->OnAlchemyStart(CNIFAlchemyWnd::RESULT_FAILED, 0);
+        }
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY_COMPOUND, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
 // 0x8729E0 [0xB150]
 void CNetProcessIn::OnReinforceResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    CNIFWnd* pPane = AlchemyPane();
+    CNIFAlchemyWnd* pPane = AlchemyPane();
     if ( byResult == 1 )
     {
         BYTE byKind = 0;
@@ -3746,7 +3814,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    CNIFWnd* pPane = AlchemyPane();
+    CNIFAlchemyWnd* pPane = AlchemyPane();
     if ( byResult == 1 )
     {
         BYTE byKind = 0;
@@ -3766,7 +3834,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 pInventory->RefreshSlot(bySlotIndex, pItem);
                 if ( pPane )
                 {
-                    CNIFAlchemyWnd_OnAlchemyResult(pPane, bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
+                    pPane->OnAlchemyResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
                     ShowItemStatChangeMessages(pItem);                                              // 0x594F40
                     if ( pItem )
                     {
@@ -3801,14 +3869,14 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
         if ( wError == ERROR_ELIXIR_FAIL )
         {
             if ( pPane )
-                CNIFAlchemyWnd_OnAlchemyResult(pPane, 0, REINFORCE_ERROR, 0, 0);
+                pPane->OnAlchemyResult(0, REINFORCE_ERROR, 0, 0);
             else
                 g_pCGInterface->ShowSystemMessageByType(MESSAGE_TYPE_ERROR,
                     g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAIL")->c_str());
             return;
         }
         if ( pPane )
-            CNIFAlchemyWnd_PlayFailEffect(pPane);                                                   // 0x593350
+            pPane->PlayFailEffect();                                                                // 0x593350
         g_pCGInterface->ShowSystemMessage(SYSMSG_ALCHEMY, wError, kSystemMessageColor, 0, 1);
     }
 }

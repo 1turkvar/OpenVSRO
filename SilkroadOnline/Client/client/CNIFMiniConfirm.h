@@ -55,6 +55,11 @@ public:
     // 0x592940 (the alchemy window): MODE_DISMANTLING / MODE_REINFORCE titles, the ok text and the
     // notice; another mode only stores it.
     void SetMode(BYTE byMode);
+    // 0x5917A0 (inline): the window that opened the box (CNIFAlchemyWnd::OnActionClicked).
+    void SetOwner(CNIFWnd* pOwner) { m_pOwner = pOwner; }
+    // 0x59EFA0 (CNIFAlchemyWnd::OnActionClicked): the item slot shows a copy of pSource's item (stack,
+    // reference id, source slot, tooltip, icon, kinds, help target); the notice shows "<name> + <plus>".
+    void ShowAlchemyItem(CIFSlotWithHelp* pSource);
 
     enum { MODE_DISMANTLING = 1, MODE_REINFORCE = 3 };
     enum { CMD_MSGBOX_RESULT = 0x8074 };
@@ -66,7 +71,7 @@ private:
 public:
     CIFSlotWithHelp* m_pSlot;          // +0x798 control 9's item slot (ctor NULL)
     DWORD            m_adw79C[3];      // +0x79C (not touched)
-    DWORD            m_dw7A8;          // +0x7A8 ctor 0, never read
+    CNIFWnd*         m_pOwner;         // +0x7A8 the alchemy pane that opened the box (ctor NULL; SetOwner)
     CNIFTextBox*     m_pNotice;        // +0x7AC control 8
     BYTE             m_byMode;         // +0x7B0 MODE_*
     BYTE             abyReserved7B1[3];
@@ -78,7 +83,7 @@ private:
 
 C_ASSERT(sizeof(CNIFMiniConfirm) == 0x7B4);
 C_ASSERT(offsetof(CNIFMiniConfirm, m_pSlot)   == 0x798);
-C_ASSERT(offsetof(CNIFMiniConfirm, m_dw7A8)   == 0x7A8);
+C_ASSERT(offsetof(CNIFMiniConfirm, m_pOwner)  == 0x7A8);
 C_ASSERT(offsetof(CNIFMiniConfirm, m_pNotice) == 0x7AC);
 C_ASSERT(offsetof(CNIFMiniConfirm, m_byMode)  == 0x7B0);
 

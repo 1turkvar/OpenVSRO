@@ -236,10 +236,11 @@ struct SInterfaceNetSenderView
     // 0x821D80 (index SendOp7121): request 0x7121 {wShopGroupId}, the stock of the item mall shop.
     void SendItemMallStockRequest(WORD wShopGroupId);
     // The alchemy requests of the CAlchemyMgr pages (pSlots: the inventory slots of the loaded items).
-    // 0x8210F0 (index SendAlchemyStart): the reinforce kind byKind (0 elixir, 1 attribute stone,
-    // 2 magic stone) of the loaded ingredient (CAlchemyMgrReinforce::SendPrepareRequest).
-    void SendAlchemyReinforceKind(BYTE byKind);
-    // 0x825830 (index SendAccessoryDecompositionSlots): byMode 2 disjoint *pSlots, 1 cancel (NULL).
+    // 0x8210F0 (index SendAlchemyStart): cancel the reinforcement: byKind 0 (elixir) request 0x7150
+    // {1}, 1 / 2 (attribute / magic stone) request 0x7151 {1} (CAlchemyMgrReinforce::SendCancelRequest).
+    void SendAlchemyCancel(BYTE byKind);
+    // 0x825830 (index SendAccessoryDecompositionSlots): request 0x7155 {byMode}: 2 disjoint *pSlots
+    // (count, slots + 13), 1 cancel (NULL).
     void SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots);
     // 0x8259A0 (index SendEquipmentDecompositionSlots): dismantle *pSlots.
     void SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots);

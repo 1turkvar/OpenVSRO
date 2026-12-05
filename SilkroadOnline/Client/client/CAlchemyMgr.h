@@ -37,8 +37,9 @@ public:
     virtual void StartOperation() = 0;
     // slot 39: empty the slot pSlot (the main slot empties the whole page).
     virtual void ResetSlot(CIFSlotWithHelp* pSlot) = 0;
-    // slot 40: the request the pane sends before the operation (the page's preparation request).
-    virtual void SendPrepareRequest() = 0;
+    // slot 40: cancel the page's operation on the server (the pane calls it when the page is left or
+    // the game is exited while no result is shown).
+    virtual void SendCancelRequest() = 0;
     // slot 41: empty every slot of the page and restore its help pictures / tooltips.
     virtual void ResetSlots() = 0;
     // slot 42: the page becomes active: empty the slots, the action button text / state / tooltip,
@@ -114,10 +115,11 @@ public:
     static int CountRondo02Items();
     static CIFSlotWithHelp* FindRondo02Slot();
 
-protected:
     // The item slot of the slot index byIndex (the page's host is created by the map when absent, as
     // the original's operator[] 0x5766E0 does).
     CIFSlotWithHelp* GetSlot(BYTE byIndex);
+
+protected:
     // The item slot of a slot host of the map.
     static CIFSlotWithHelp* SlotOf(CNIFWnd* pHost);
     // The inventory panel (CGInterface main popup -> inventory; inlined in the original).

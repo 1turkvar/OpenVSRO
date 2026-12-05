@@ -9,7 +9,7 @@
 // (CNIFAlchemyWnd's ctor 0x59E390 allocates 432 bytes). Base CAlchemyMgr.
 //
 // Vtable 0xD8BDC4 (slots 38..54 implemented, the rest inherited):
-//  38 0x577630 StartOperation    39 0x577730 ResetSlot           40 0x56F010 SendPrepareRequest (empty)
+//  38 0x577630 StartOperation    39 0x577730 ResetSlot           40 0x56F010 SendCancelRequest (empty)
 //  41 0x575060 ResetSlots        42 0x570800 InitializeOperation 43 0x577A80 OnSlotLoaded
 //  44 0x5708A0 SetIdleButtonText 45 0x56F020 OnOperationAnswer   46 0x56F030 ResetOperation
 //  47 0x577790 UpdateEffectPosition  48 0x56F070 CompleteOperation  49 0x56F080 Activate
@@ -23,7 +23,7 @@ public:
 
     virtual void StartOperation();                          // slot 38 (0x577630)
     virtual void ResetSlot(CIFSlotWithHelp* pSlot);         // slot 39 (0x577730)
-    virtual void SendPrepareRequest();                      // slot 40 (0x56F010)
+    virtual void SendCancelRequest();                      // slot 40 (0x56F010)
     virtual void ResetSlots();                              // slot 41 (0x575060)
     virtual void InitializeOperation();                     // slot 42 (0x570800)
     virtual void OnSlotLoaded(CIFSlotWithHelp* pSlot);      // slot 43 (0x577A80)

@@ -5,6 +5,7 @@
 #include "CIFInventory.h"
 #include "CSOItem.h"
 #include "CNIFSocketWnd.h"
+#include "CNIFAlchemyWnd.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -22,13 +23,6 @@ extern BYTE g_CNIFEnchantWndMessageMap_D8ECDC;
 // 0x00EE82D0
 BYTE CNIFEnchantWnd::s_bQuietSuccess;
 
-// --- unported callees ---
-// CNIFAlchemyWnd (the alchemy page, unported): busy (+0x7AC), stop the operation, reset the active
-// page, close its message box.
-extern BYTE (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                          // 0x591520
-extern void (__thiscall* CNIFAlchemyWnd_CancelOperation)(CNIFWnd* pPane);                             // 0x59D940
-extern void (__thiscall* CNIFAlchemyWnd_ResetActiveSubwindow)(CNIFWnd* pPane);                        // 0x59DC70
-extern void (__thiscall* CNIFAlchemyWnd_CloseSubWnd)(CNIFWnd* pPane);                                 // 0x591550
 
 namespace
 {
@@ -180,11 +174,11 @@ void CNIFEnchantWnd::OnSocketTab(const int* /*pInfo*/, const void* /*pArgument*/
 {
     if ( m_pSocketWnd->IsVisible() && m_by7A0 == 1 )
         return;
-    if ( GetByteField0x7AC(m_pTabWnd) == 1 )
-        CNIFAlchemyWnd_CancelOperation(m_pTabWnd);
+    if ( m_pTabWnd->m_bBusy == 1 )
+        m_pTabWnd->CancelOperation();
     m_pTabWnd->SetVisible(0);
-    CNIFAlchemyWnd_ResetActiveSubwindow(m_pTabWnd);
-    CNIFAlchemyWnd_CloseSubWnd(m_pTabWnd);
+    m_pTabWnd->ResetActiveSubwindow();
+    m_pTabWnd->CloseConfirmBox();
     CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(m_pSocketWnd);
     pSocket->SetVisible(1);
     pSocket->ResetUi();

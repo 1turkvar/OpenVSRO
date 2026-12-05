@@ -1,5 +1,6 @@
 #include "CNIFAlchemySubWndType1.h"
 #include "CAlchemyMgr.h"
+#include "CNIFAlchemyWnd.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -24,15 +25,7 @@ const int CNIFAlchemySubWndType1::s_anSlotHostIds[SLOT_COUNT] = { 17, 26, 27, 28
 
 namespace
 {
-    // The alchemy pane (CNIFAlchemyWnd, unported, the page's parent): its managers by page index.
-    struct SNIFAlchemyWndManagersView
-    {
-        BYTE                                abyReserved[0x78C];
-        LMap<BYTE, CAlchemyMgr*>::Type      mapManagers;    // +0x78C
-    };
-    C_ASSERT(offsetof(SNIFAlchemyWndManagersView, mapManagers) == 0x78C);
-
-    const BYTE kDisjointingManager = 0;
+    const BYTE kDisjointingManager = CNIFAlchemyWnd::PAGE_DISJOINTING;
 }
 
 // (the factory 0x59EA40 inlines it)
@@ -112,8 +105,8 @@ void CNIFAlchemySubWndType1::ResetDisjointingSlots()
         pSlot->ClearSlot();
         pSlot->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_ALCHEMYBOX_TIP_DISJOINTING_BYPRODUCT_SLOT"));
     }
-    SNIFAlchemyWndManagersView* pPane = reinterpret_cast<SNIFAlchemyWndManagersView*>(GetParent());
-    CAlchemyMgr* pManager = pPane->mapManagers[kDisjointingManager];
+    CNIFAlchemyWnd* pPane = static_cast<CNIFAlchemyWnd*>(GetParent());
+    CAlchemyMgr* pManager = pPane->m_mapManagers[kDisjointingManager];
     if ( CAlchemyMgr::CountRondo01Items() )
         pManager->TryLoadItem(CAlchemyMgr::FindRondo01Slot());
     m_pGauge->m_fCurrent = 0.0f;
