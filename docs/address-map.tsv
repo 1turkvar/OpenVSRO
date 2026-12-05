@@ -35717,3 +35717,21 @@ sro_client	0x755a70	sub_755A70	CIFFortressMakeItemWnd::ShowJobItemInInventory
 sro_client	0x75b8c0	sub_75B8C0	CIFFortressMakeItemWndSlot::CloseQuantityBox
 sro_client	0x75b910	sub_75B910	CIFFortressMakeItemWndSlot::OpenQuantityBox
 sro_client	0x75b9f0	sub_75B9F0	CIFFortressMakeItemWndSlot::OnMakeClicked
+sro_client	0x4a24b0	sub_4A24B0	CChunkAllocatorMT<CSockStream>::Alloc
+sro_client	0x4a2550	sub_4A2550	CChunkAllocatorMT<CSockStream>::Free
+sro_client	0x4a27f0	sub_4A27F0	CChunkAllocatorMT<CSockDatagram>::Free
+sro_client	0x4a39b0	sub_4A39B0	CChunkAllocatorST<CSockStream>::Alloc
+sro_client	0x4a6370	sub_4A6370	CChunkAllocatorST<CSockStream>::AllocItemBlock
+sro_client	0x4a64d0	sub_4A64D0	CChunkAllocatorST<CSockStream>::PopFree
+sro_client	0x4ae6d0	sub_4AE6D0	CChunkAllocatorST<CSession>::Alloc
+sro_client	0x4ae970	sub_4AE970	CChunkAllocatorST<CSession>::AllocItemBlock
+sro_client	0x4aeac0	sub_4AEAC0	CChunkAllocatorST<CSession>::PopFree
+sro_client	0x4bf280	sub_4BF280	CChunkAllocatorST<CSockDatagram>::AllocItemBlock
+sro_client	0x4bf3e0	sub_4BF3E0	CChunkAllocatorST<CSockDatagram>::PopFree
+sro_client	0x4d46f0	sub_4D46F0	CChunkAllocatorST<PEER_ENTRY>::AllocItemBlock
+sro_client	0x4d4840	sub_4D4840	CChunkAllocatorST<PEER_ENTRY>::PopFree
+sro_client	0x4d6ba0	sub_4D6BA0	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::GetStats (g_MassiveMsgPool 0x115E888)
+sro_client	0x4d6fc0	sub_4D6FC0	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::~CChunkAllocatorMT (g_MassiveMsgPool)
+sro_client	0x4d7060	sub_4D7060	CChunkAllocatorST<ServerFramework::CMassiveMsg>::CChunkAllocatorST (g_MassiveMsgPool)
+sro_client	0x4d7100	sub_4D7100	CChunkAllocatorST<ServerFramework::CMassiveMsg>::~CChunkAllocatorST (g_MassiveMsgPool)
+sro_client	0x4d7660	sub_4D7660	CChunkAllocatorST<ServerFramework::CMassiveMsg>::FreeAllBlocks (g_MassiveMsgPool)
