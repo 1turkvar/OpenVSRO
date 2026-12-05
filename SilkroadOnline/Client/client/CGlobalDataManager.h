@@ -218,6 +218,11 @@ public:
     SMagicOptionRecord*        GetMagicOptionRecord(DWORD dwId);                   // 0x938120
     // 0x926A20: the record of the magic option strName (a linear search of +0x458); NULL if none.
     SMagicOptionRecord*        FindMagicOptionByName(const LWString& strName);     // 0x926A20
+    // 0x926B30: the magic option strName of level nLevel (a linear search of +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByNameAndLevel(const LWString& strName, int nLevel); // 0x926B30
+    // 0x926C50 (index FindMagicOptionById): the magic option whose Param1 is nParam1 (a linear search of
+    // +0x458); NULL if none.
+    SMagicOptionRecord*        FindMagicOptionByParam1(int nParam1);               // 0x926C50
     // 0x926CD0 (index FindRecordByBytePair): the magicoptionassign.txt row of the item kind byTID3 /
     // byTID4 (list +0x620); NULL if none.
     SMagicOptionAssign*        FindMagicOptionAssign(BYTE byTID3, BYTE byTID4);    // 0x926CD0
@@ -271,6 +276,8 @@ public:
     // 0x9371F0 (index FindRecordAt1644): the itemoptability record of dwId (m_mapItemOptAbility);
     // NULL if none.
     SItemOptAbilityRecord*     FindItemOptAbility(DWORD dwId);                     // 0x9371F0
+    // 0x937250 (index FindRecordAt1656): the option level record dwId (m_mapItemOptLevel); NULL if none.
+    SItemOptLevelRecord*       FindItemOptLevel(DWORD dwId);                       // 0x937250
     // 0x937E00: the leveldata.txt row object of byLevel (m_mapLevel); NULL if none.
     CLevelData*                FindLevelData(BYTE byLevel);                        // 0x937E00
     // 0x937F20: FindLevelData(byLevel)->GetData().
@@ -346,6 +353,9 @@ public:
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.
     SEventZoneRecord*          FindEventZone(BYTE byZoneId);                       // 0x9383E0
+    // 0x9384C0 (index FindRecordAt1436): the item forge of the siege fortress byFortressId (map +0x59C);
+    // NULL if none.
+    SSiegeItemForgeRecord*     FindSiegeItemForge(BYTE byFortressId);              // 0x9384C0
     // 0x938A10 (index name FindRecordAt1412): the structure of the event zone byZoneId (map +0x584);
     // NULL if none.
     SStructNameRecord*         FindStructure(BYTE byZoneId);                       // 0x938A10

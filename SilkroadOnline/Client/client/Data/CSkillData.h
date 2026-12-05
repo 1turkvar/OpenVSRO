@@ -9,12 +9,10 @@
 // lists), ParseRecord (the record columns), ClearEffects 0x95FC40 (+0x9E0 / +0xA40) and the
 // inline accessors 0x95F4D0 (record), 0x95F4E0 (+0x9DC), 0x95F4F0 (+0xAB8).
 //
-// PARTIAL PORT: the members the skill-index builders of CGlobalDataManager need (ctor, dtor,
-// ParseRecord, the record, the level lists, ClearEffects) and the tooltip builders
-// (AppendAccumulatedEffectDescription 0x96B150, BuildMasterySummaryRows 0x96D0E0,
-// AppendSkillRequirementText 0x96D7E0, BuildSkillTooltip 0x96E480). Declared, still unported:
-// HasActiveEffects 0x95F510, AccumulateEffects 0x95F690, AppendEffectDescription 0x960B50 (42 KB).
-// The parameter pointer block
+// Members: ctor, dtor, ParseRecord, the record, the level lists, ClearEffects, HasActiveEffects,
+// AccumulateEffects and the tooltip builders (AppendEffectDescription 0x960B50,
+// AppendAccumulatedEffectDescription 0x96B150, BuildMasterySummaryRows 0x96D0E0,
+// AppendSkillRequirementText 0x96D7E0, BuildSkillTooltip 0x96E480). The parameter pointer block
 // (+0x004) is filled by the free BindSkillParameterPointers 0x9BBCA0 (CSkillData.cpp).
 
 #include <windows.h>
@@ -433,10 +431,13 @@ public:
     void AddNextLevel(CSkillData* pSkill);
     // 0x95FC40: clear the accumulated effects (+0x3BC block, +0x9E0, +0xA40).
     void ClearEffects();
-    // 0x95F690 (unported): add the effect values of pLevelParams (one level of the chain) into
+    // 0x95F510: a skill that hurts its target (not passive, needs a target, an attack / imbue /
+    // abnormal-state / damage code).
+    BOOL HasActiveEffects() const;
+    // 0x95F690: add the effect values of pLevelParams (one level of the chain) into
     // pAccumulated and the effect slots (+0x9E0 / +0xA40).
     void AccumulateEffects(const SSkillParamPointers* pLevelParams, SSkillParamPointers* pAccumulated);
-    // 0x960B50 (unported, 42 KB): append the effect lines of this skill to *pText.
+    // 0x960B50: append the effect lines of this skill to *pText.
     void AppendEffectDescription(LWString* pText, BYTE bExtended);
     // 0x96B150: append the abnormal-state / imbue lines of the accumulated effect slots to *pText.
     void AppendAccumulatedEffectDescription(LWString* pText, const SSkillParamPointers* pAccumulated);

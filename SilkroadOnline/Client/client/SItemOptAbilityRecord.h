@@ -32,6 +32,16 @@ struct SItemOptAbilityRecord
         aSlots[byIndex] = *pSlot;
     }
 
+    // 0x8BF680 (index GetLastNonEmptyEntry): the highest slot at or below byLevel with a value; slot 0
+    // when there is none.
+    const SSlot* FindSlotAtOrBelow(BYTE byLevel) const
+    {
+        for ( BYTE byIndex = byLevel; byIndex > 0; --byIndex )
+            if ( aSlots[byIndex].dwValue )
+                return &aSlots[byIndex];
+        return &aSlots[0];
+    }
+
     LString                 strText00;      // +00
     LList<void*>::Type      list1C;         // +1C plain pointers (destructor 0x8C05D0)
     LVector<DWORD>::Type    vec28;          // +28

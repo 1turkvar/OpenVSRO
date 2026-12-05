@@ -1718,6 +1718,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
@@ -1733,6 +1734,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
@@ -2042,6 +2047,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \

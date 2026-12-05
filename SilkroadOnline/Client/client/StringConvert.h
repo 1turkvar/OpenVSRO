@@ -23,3 +23,6 @@ LWString MultiToLWString(const LString& str);
 LString WideToLString(LPCWSTR psz);
 // 0x4FC950
 LString WideToLString(const LWString& str);
+// 0x4FCB90: the UTF-8 text psz converted (code page 65001); the length comes from a first counting
+// call.
+LWString Utf8ToLWString(LPCSTR psz);

@@ -29,6 +29,8 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
 #include "CIFHelperBubbleWindow.h"
+#include "CIFStoreForPackage.h"                   // the NPC store (window 15)
+#include "CIFStall.h"                             // the stall window (33)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
@@ -225,7 +227,7 @@ namespace
 
     // The window ids: m_windows keys (CGInterface::FindValueByKey) and the g_NInterfaceResource panels.
     const int   WND_EVENT_VALUE_16         = 16;   // the window whose value some scrolls send (GetWnd16Value)
-    const int   WND_NPC_STORE              = 15;   // CIFStore
+    const int   WND_NPC_STORE              = 15;   // CIFStoreForPackage
     const int   WND_STORAGE                = 19;   // CIFStorageRoom
     const int   WND_MAGIC_STATE_22         = 22;   // CIFMagicStateBoard
     const int   WND_23                     = 23;
@@ -1095,6 +1097,13 @@ void CGInterface::UpdateCachedIndex()
 {
     CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
     m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->bHasItem != 0);
+}
+
+// 0x777C30
+void CGInterface::PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg)
+{
+    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
+                                    pszText, 0, nArg);
 }
 
 // 0x777C60
@@ -2586,8 +2595,6 @@ extern void (__thiscall* CNIFServerEvent_SetEventProgress)(CNIFWnd* pWnd, int nE
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // CIFCOS (120): the COS the window shows.
 extern void (__thiscall* CIFCOS_SetCosId)(CIFWnd* pWnd, DWORD dwCosId, int nArg);   // 0x79FF50
-// CIFStall (33): clear the stall.
-extern void (__thiscall* CIFStall_ResetStall)(CIFWnd* pWnd);   // 0x6B96D0
 // CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
 extern void (__thiscall* CNIFStallNetwork_SetUiMode18)(CNIFWnd* pWnd, BYTE bOn);   // 0x6BC710
 // CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
@@ -2896,7 +2903,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
         g_pCGInterface->CenterWndAndSavePosition(WND_STALL, NULL);
         LiftTradeWindow(pWnd);
         pWnd->SetVisible(0);
-        CIFStall_ResetStall(pWnd);
+        static_cast<CIFStall*>(pWnd)->ResetRows();
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
             CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 0);
     }
@@ -4512,10 +4519,6 @@ void CGInterface::UpdateFollowCamera()
 extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
 // 0x704050 (CIF_NPCWindow, index GetNpcName): the localized name of the NPC the window talks with.
 extern const LWString* (__thiscall* CIF_NPCWindow_GetNpcName)(CGWnd* pNpcWnd);                     // 0x704050
-// 0x6D2A90 (CIFStore, index SetTitleText): the store's title text.
-extern void  (__thiscall* CIFStore_SetTitleText)(CIFWnd* pStore, const LWString* pstrTitle);       // 0x6D2A90
-// 0x6D4670 (CIFStore, index UpdateSellAllButtonForCos): leave the COS trade mode of the store.
-extern void  (__thiscall* CIFStore_LeaveCosTrade)(CIFWnd* pStore);                                  // 0x6D4670
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -4546,8 +4549,6 @@ namespace
 
     // Window 16's dword at +0x36C (inline 0x778120): clicking the selected target attacks it.
     struct SClickOptionWnd16View { BYTE abyIFWnd[0x36C]; DWORD bAttackOnReselect; };
-    // CIFStore's (window 15) COS trade fields (inline 0x6D29C0 / 0x6D29D0).
-    struct SStoreTradeView { BYTE abyIFWnd[0x25F0]; BYTE bCosTradeMode; BYTE abyPad[3]; DWORD dwCosTradeId; };
 
     // The local player wears a PVP cape (GetPvpCape not 0xFF / 0).
     bool LocalPlayerHasPvpCape()
@@ -4794,7 +4795,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
             pTradeWnd->SetVisible(1);
-            CIFStore_SetTitleText(pTradeWnd, CIF_NPCWindow_GetNpcName(m_pWnd30));
+            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*CIF_NPCWindow_GetNpcName(m_pWnd30));
             POINT pt;
             pTradeWnd->GetPosition(&pt);
             pTradeWnd->MoveToAlias(pt.x, pt.y);
@@ -4806,15 +4807,14 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     }
 
     // Close: a trade COS still trading at the shop keeps it open behind the trade-shop warning.
-    CIFWnd* pStore = m_windows.FindValueByKey(WND_NPC_STORE, true);
-    SStoreTradeView* pStoreView = reinterpret_cast<SStoreTradeView*>(pStore);
+    CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(m_windows.FindValueByKey(WND_NPC_STORE, true));
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-    if ( !pCos || !pStoreView->dwCosTradeId || !pStoreView->bCosTradeMode || !SCOSInfo_GetInventoryFlag(pCos)
+    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
          || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
                                         kMagicStateTradeMode, 0) )
     {
-        CIFStore_LeaveCosTrade(pStore);
+        pStore->UpdateSellAllButtonForCos();
         SendNpcCloseRequest();
         return;
     }
@@ -4844,11 +4844,6 @@ struct SMagicItemStateView
     DWORD dwRefItemId;     // +0x04 the item that gives the state
 };
 extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
-// 0x6B9AF0 / 0x6BAFB0 / 0x6BAEB0 (CIFStall): the stall is busy (inline, +0x7BC) / reset the stall / set its
-// owner dwOwnerGID.
-extern BYTE  (__thiscall* CIFStall_IsBusy)(CIFWnd* pStall);                                         // 0x6B9AF0
-extern void  (__thiscall* CIFStall_Reset)(CIFWnd* pStall);                                          // 0x6BAFB0
-extern void  (__thiscall* CIFStall_SetOwner)(CIFWnd* pStall, DWORD dwOwnerGID);                     // 0x6BAEB0
 // 0x6A1DB0 / 0x6A2B60 (CIFMainPopup / CIFAction): the fourth panel of the main popup / its cooldown.
 class CIFAction;
 extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
@@ -5066,16 +5061,16 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         }
         if ( !g_pCGInterface->ToggleStallWnd(1) )
             break;
-        CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true);
+        CIFStall* pStall = static_cast<CIFStall*>(m_windows.FindValueByKey(WND_STALL, true));
         CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
         if ( pEnchant && pEnchant->IsVisible() )
             ShowSystemMessage(18, 21526, kSystemMessageColor, 0, 1);
         else if ( g_pLocalPlayer->GetEquipCooldownSeconds() )
             ShowSystemMessage(1, 6196, kSystemMessageColor, 0, 1);
-        else if ( !pStall->IsVisible() && !CIFStall_IsBusy(pStall) )
+        else if ( !pStall->IsVisible() && !pStall->GetInputKind() )
         {
-            CIFStall_Reset(pStall);
-            CIFStall_SetOwner(pStall, g_dwLocalPlayerGID);
+            pStall->ResetStall();
+            pStall->SetOwner(g_dwLocalPlayerGID);
         }
         break;
     }
