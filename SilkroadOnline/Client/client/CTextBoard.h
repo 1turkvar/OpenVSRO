@@ -94,6 +94,8 @@ public:
     int ClearFlags();
     // 0x655420: return whether any requested flag bit is set in +0xF8 (AL-only in the original).
     bool HasAnyFlags(int mask);
+    // 0x655430: the shadow style (CGFontTexture::STYLE_SHADOW) on every state slot, or off.
+    void SetShadow(unsigned char bShadow);
 
 public:
     // Layout. Opaque spans are kept as exact-width raw storage so no field is invented; see the G34

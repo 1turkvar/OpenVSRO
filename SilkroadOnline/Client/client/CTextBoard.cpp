@@ -392,3 +392,12 @@ bool CTextBoard::HasAnyFlags(int mask)
 {
     return (mask & m_flags) != 0;
 }
+
+// 0x655430 (index SetFontEffect5) - the shadow style on every state slot of the text (on / off).
+void CTextBoard::SetShadow(unsigned char bShadow)
+{
+    if (bShadow)
+        m_fontTexture.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_SHADOW);
+    else
+        m_fontTexture.ClearMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_SHADOW);
+}

@@ -9,6 +9,7 @@
 #include "CIFEdit.h"
 #include "CIFMessageBox.h"                      // the item dialog, g_CIFMessageBoxRuntimeClass
 #include "CIFStoreForPackage.h"                 // the specialty store (window 15)
+#include "CIFItemMall.h"                        // the item mall (window 50), its trunk
 #include "CIFStall.h"                           // the stall (window 33)
 #include "CIFStallSlot.h"
 #include "CIFCOS.h"                             // the COS window (120)
@@ -46,7 +47,6 @@ extern BYTE g_CIFInventoryMessageMap_DA7650;
 class CIFMainPopup;
 class CNIFWnd;
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
-extern CIFWnd* (__thiscall* CIFItemMall_GetTrunk)(CIFWnd* pItemMall);                                 // 0x7BD330
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
 extern void    (__thiscall* CIFItemMallInventory_SetInventorySlot)(CIFWnd* pList, int nSlot, CSOItem* pItem);  // 0x7D23D0
 extern void    (__thiscall* CIFItemMallInventory_RefreshInventoryCapacity)(CIFWnd* pList);           // 0x7D2B60
@@ -188,7 +188,7 @@ namespace
     {
         if ( !InterfaceWindow(WND_ITEM_MALL) )
             return NULL;
-        return CIFItemMall_GetTrunk(InterfaceWindow(WND_ITEM_MALL));
+        return static_cast<CIFItemMall*>(InterfaceWindow(WND_ITEM_MALL))->GetTrunk();
     }
 
     bool IsSpecialtyTradeOn()
