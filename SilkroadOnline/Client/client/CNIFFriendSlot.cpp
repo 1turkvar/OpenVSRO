@@ -1,5 +1,6 @@
 #include "CNIFFriendSlot.h"
 #include "CNIFStatic.h"
+#include "CNIFFriendWnd.h"                      // the row's parent
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (0xEEDF08)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (country)
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
@@ -18,12 +19,6 @@ SGWndRuntimeClass g_CNIFFriendSlotRuntimeClass("CNIFFriendSlot", CNIFFriendSlot:
 // OnBindControls (0x5A9400), stored by the dynamic initializer 0xD67820; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFFriendSlotMessageMap_D91754;
-
-// --- foreign (unported) ---
-// CNIFFriendWnd (the friend list, the row's parent): select the friend dwFriendId.
-extern void (__thiscall* CNIFFriendWnd_SelectFriend)(CGWnd* pList, DWORD dwFriendId);               // 0x5A8700
-// CNIFFriendWnd: take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFFriendWnd_RegisterFriendSlot)(CGWnd* pList, CNIFFriendSlot* pSlot);    // 0x5A92B0
 
 namespace
 {
@@ -96,7 +91,7 @@ void* CNIFFriendSlot::GetSharedDispatchMetadata()
 char CNIFFriendSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_dwFriendId )
-        CNIFFriendWnd_SelectFriend(GetParent(), m_dwFriendId);
+        static_cast<CNIFFriendWnd*>(GetParent())->SelectFriend(m_dwFriendId);
     return 1;
 }
 
@@ -106,7 +101,7 @@ int CNIFFriendSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument
     m_pStatusIcon  = static_cast<CNIFStatic*>(FindChildById(CONTROL_STATUS_ICON));
     m_pName        = static_cast<CNIFStatic*>(FindChildById(CONTROL_NAME));
     m_pKindredIcon = static_cast<CNIFStatic*>(FindChildById(CONTROL_KINDRED_ICON));
-    CNIFFriendWnd_RegisterFriendSlot(GetParent(), this);
+    static_cast<CNIFFriendWnd*>(GetParent())->RegisterFriendSlot(this);
     return 0;
 }
 
