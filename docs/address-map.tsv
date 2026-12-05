@@ -30170,3 +30170,10 @@ sro_client	0x871d50	sub_871D50	CNetProcessIn::OnStatusMessage
 sro_client	0x87fcb0	sub_87FCB0	CNetProcessIn::OnExchangeSelfLocked
 sro_client	0x87fd00	sub_87FD00	CNetProcessIn::OnAllianceGuilds
 sro_client	0x87fd90	sub_87FD90	CNetProcessIn::OnHostileGuilds
+sro_client	0x872040	sub_872040	CNetProcessIn::OnStallOpenResult
+sro_client	0x8720f0	sub_8720F0	CNetProcessIn::OnStallCloseResult
+sro_client	0x8721b0	sub_8721B0	CNetProcessIn::OnStallClosed
+sro_client	0x872450	sub_872450	CNetProcessIn::OnStallLeaveResult
+sro_client	0x873c10	sub_873C10	CNetProcessIn::OnStallOpened
+sro_client	0x873d60	sub_873D60	CNetProcessIn::OnStallRenamed
+sro_client	0x9dafd0	sub_9DAFD0	CICharactor::SetStance

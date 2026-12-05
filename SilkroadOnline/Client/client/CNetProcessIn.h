@@ -111,6 +111,19 @@ public:
     void OnAllianceGuilds(CMsgStreamBuffer* pMsg);
     // 0x87FD90 [0x3109]: the hostile guilds: the guild war window and every name colour follow.
     void OnHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x872040 [0xB0B1]: the own stall opened (its chat greets the local player, the window shows) or an
+    // error.
+    void OnStallOpenResult(CMsgStreamBuffer* pMsg);
+    // 0x8720F0 [0xB0B2]: the own stall closed (the window closes, the stance ends) or an error.
+    void OnStallCloseResult(CMsgStreamBuffer* pMsg);
+    // 0x8721B0 [0x30B9]: the stall of a player closed (the stall window when it shows that stall).
+    void OnStallClosed(CMsgStreamBuffer* pMsg);
+    // 0x872450 [0xB0B5]: the local player left a stall, or an error; the stall window closes.
+    void OnStallLeaveResult(CMsgStreamBuffer* pMsg);
+    // 0x873C10 [0x30B8]: a player opened a stall: its title, the stall stance and model.
+    void OnStallOpened(CMsgStreamBuffer* pMsg);
+    // 0x873D60 [0x30BB]: a stall was renamed: the owner's title label, the stall window's title.
+    void OnStallRenamed(CMsgStreamBuffer* pMsg);
     // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
     void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
