@@ -4571,3 +4571,32 @@ void CNetProcessIn::OnChatMessage(CMsgStreamBuffer* pMsg)
         MultiToWide(strMessage.c_str(), &strWideText);
     ShowChatMessage(byChatType, &strWideSender, dwBubbleGid, &strWideText, bOwn);
 }
+
+// 0x87FDD0 [0x3305]
+void CNetProcessIn::OnFriendList(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ClearFriends();
+    g_charDependentData.ReadFriends(pMsg);
+    FriendWnd()->RebuildFriendList();
+}
+
+// 0x87FE00 [0x3204]
+void CNetProcessIn::OnSkillWithdrawalPotion(CMsgStreamBuffer* /*pMsg*/)
+{
+    const int WITHDRAWAL_TYPE_POTION = 2;
+    g_pCGInterface->LoadPendingResource(L"ITEM_QSP_ALL_POTION_1_01");
+    g_pCGInterface->GetNpcWindow()->SetVisible(0);
+    g_pCGInterface->ToggleSkillWithdrawalWnd(1, WITHDRAWAL_TYPE_POTION);
+}
+
+// 0x87FFD0 [0xB0C0]
+void CNetProcessIn::OnResultSkipError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+}

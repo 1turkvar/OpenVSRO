@@ -129,6 +129,9 @@ public:
     void  AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
+    // 0x779340: the pending item record becomes the item of the code name pszCodeName unless one is
+    // pending or the name is empty; 1 when taken.
+    BOOL  LoadPendingResource(LPCWSTR pszCodeName);
     // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
     BOOL  SetPendingResource(const SItemRecord* pRecord);
     // 0x7793C0: the battle arena manager, created on the first call.

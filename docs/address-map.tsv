@@ -30565,3 +30565,7 @@ sro_client	0x876810	sub_876810	CNetProcessIn::ShowChatMessage
 sro_client	0x877340	sub_877340	CNetProcessIn::OnChatAnswer
 sro_client	0x877810	sub_877810	CNetProcessIn::OnChatMessage
 sro_client	0x787db0	sub_787DB0	CGInterface::TakePendingChat
+sro_client	0x87fdd0	loc_87FDD0	CNetProcessIn::OnFriendList
+sro_client	0x87fe00	loc_87FE00	CNetProcessIn::OnSkillWithdrawalPotion
+sro_client	0x87ffd0	loc_87FFD0	CNetProcessIn::OnResultSkipError
+sro_client	0x779340	sub_779340	CGInterface::LoadPendingResource

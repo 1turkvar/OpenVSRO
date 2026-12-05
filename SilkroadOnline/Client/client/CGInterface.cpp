@@ -650,6 +650,15 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
         m_pMessageBox = NULL;
 }
 
+// 0x779340
+BOOL CGInterface::LoadPendingResource(LPCWSTR pszCodeName)
+{
+    if ( m_pPendingItemRecord || !wcslen(pszCodeName) )
+        return FALSE;
+    m_pPendingItemRecord = g_GlobalDataManager.FindItemDataByWideName(pszCodeName)->GetRecord();
+    return TRUE;
+}
+
 // 0x779390
 BOOL CGInterface::SetPendingResource(const SItemRecord* pRecord)
 {

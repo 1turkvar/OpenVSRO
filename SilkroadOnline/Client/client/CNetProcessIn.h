@@ -149,6 +149,13 @@ public:
     void OnAllianceGuilds(CMsgStreamBuffer* pMsg);
     // 0x87FD90 [0x3109]: the hostile guilds: the guild war window and every name colour follow.
     void OnHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x87FDD0 [0x3305]: the friend list again (the friend window rebuilds its rows).
+    void OnFriendList(CMsgStreamBuffer* pMsg);
+    // 0x87FE00 [0x3204]: the skill withdrawal with the all-potion item (ITEM_QSP_ALL_POTION_1_01): the
+    // NPC window hides and the withdrawal window (type 2) opens. The message carries nothing read.
+    void OnSkillWithdrawalPotion(CMsgStreamBuffer* pMsg);
+    // 0x87FFD0 [0xB0C0]: result 2 carries an error code (dropped); nothing is shown.
+    void OnResultSkipError(CMsgStreamBuffer* pMsg);
     // 0x872040 [0xB0B1]: the own stall opened (its chat greets the local player, the window shows) or an
     // error.
     void OnStallOpenResult(CMsgStreamBuffer* pMsg);

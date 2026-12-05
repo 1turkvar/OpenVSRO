@@ -127,7 +127,7 @@ namespace
         { 0x3154, &CNetProcessIn::OnSilkResult },
         { 0xB046, &CNetProcessIn::OnNpcFunctionOpened },  // 0x888E30
         { 0xB04B, &CNetProcessIn::OnEscapeResult },
-        { 0xB0C0, NULL },  // 0x87FFD0
+        { 0xB0C0, &CNetProcessIn::OnResultSkipError },  // 0x87FFD0
         { 0xB050, &CNetProcessIn::OnStatPointUsed },
         { 0xB051, &CNetProcessIn::OnStatPointReturned },
         { 0xB0C5, &CNetProcessIn::OnCosCommandResult },
@@ -223,7 +223,7 @@ namespace
         { 0xB113, &CNetProcessIn::OnResult2Error16 },  // 0x881F80 (a copy)
         { 0xB501, &CNetProcessIn::OnGuildPointHistory },
         { 0x30EF, &CNetProcessIn::OnGuildWarListChange },
-        { 0x3305, NULL },  // 0x87FDD0
+        { 0x3305, &CNetProcessIn::OnFriendList },  // 0x87FDD0
         { 0xB302, &CNetProcessIn::OnFriendRequestResult },
         { 0xB304, &CNetProcessIn::OnResultDwordError19 },
         { 0x7302, &CNetProcessIn::OnFriendRequestReceived },  // 0x886000
@@ -232,7 +232,7 @@ namespace
         { 0xB309, &CNetProcessIn::OnLetterSent },
         { 0xB30A, &CNetProcessIn::OnLetterDeleted },
         { 0x3B07, &CNetProcessIn::OnMessengerNotice },  // 0x886310
-        { 0x3204, NULL },  // 0x87FE00
+        { 0x3204, &CNetProcessIn::OnSkillWithdrawalPotion },  // 0x87FE00
         { 0xB155, &CNetProcessIn::OnAlchemyCompoundAnswer },  // 0x872810
         { 0x3156, &CNetProcessIn::OnAlchemyCompoundAnswer },  // 0x872810
         { 0xB157, &CNetProcessIn::OnAlchemyReinforceAnswer },  // 0x872940
