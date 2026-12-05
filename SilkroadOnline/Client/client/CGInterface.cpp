@@ -16,6 +16,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
+#include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free
@@ -98,6 +99,15 @@ namespace
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
+    const int  TEXT_ROW_LIST_COUNT     = 3;
+    const DWORD NIF_QUEST_LIST         = 76;
+    const DWORD NIF_REPUTATION         = 166;
+    const DWORD NIF_WINDOW_177         = 177;
+    const DWORD NIF_QUEST_RE           = 188;
+    const int  WND177_CHILD_646        = 646;
+    const int  WND177_CHILD_700        = 700;
+
+    const char* const s_szSourceFile   = "D:\\vss-od\\Silkroad\\Client\\client\\GInterface.cpp";
 
     const int   SYSTEM_MESSAGE_ALPHA   = 0xFF;
     const int   SYSTEM_MESSAGE_NOTICE  = 6;
@@ -793,4 +803,229 @@ void CGInterface::DestroyWindow522()
         MemCacheFree(m_pOpenMarketBalance);
         m_pOpenMarketBalance = NULL;
     }
+}
+
+// --- small state members ---
+
+// 0x777A00
+void CGInterface::HideWnd161()
+{
+    m_pWnd161->SetVisible(0);
+}
+
+// 0x778C40
+void CGInterface::SetActionFlag(BYTE bOn)
+{
+    if ( bOn )
+        m_dw4F4 = GetTickCount();
+    m_by4F8 = bOn;
+}
+
+// 0x778E50
+void CGInterface::SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC)
+{
+    m_dw4AC = dwA;
+    m_dw4B0 = dwB;
+    m_dw4B4 = dwC;
+}
+
+// 0x778EF0
+LList<SGInterfaceTextRowA>::Type* CGInterface::GetTextRowListA(BYTE byList)
+{
+    if ( byList < 1 || byList > TEXT_ROW_LIST_COUNT )
+        return NULL;
+    return &m_alistTextA[byList - 1];
+}
+
+// 0x778F20
+LList<SGInterfaceTextRowB>::Type* CGInterface::GetTextRowListB(BYTE byList)
+{
+    if ( byList < 1 || byList > TEXT_ROW_LIST_COUNT )
+        return NULL;
+    return &m_alistTextB[byList - 1];
+}
+
+// 0x779680
+void CGInterface::RestartTimer(BYTE byTimerId, BYTE byPeriod)
+{
+    KillTimer(byTimerId);
+    m_dw708 = 1000 * byPeriod;
+    // BUG(CL-1912): the timer runs with byPeriod milliseconds, not the byPeriod seconds kept at +0x708.
+    AddTimer(byTimerId, byPeriod);
+}
+
+// --- queued actions ---
+
+// 0x783B70
+void CGInterface::AddQueuedAction(int nAction, int nParam)
+{
+    SGInterfaceValuePair entry;
+    entry.nFirst = nAction;
+    entry.nSecond = nParam;
+    m_listQueuedActions.push_back(entry);
+}
+
+// 0x783CB0: every entry of nAction takes nParam.
+void CGInterface::UpdateQueuedAction(int nAction, int nParam)
+{
+    for ( LList<SGInterfaceValuePair>::Type::iterator it = m_listQueuedActions.begin();
+          it != m_listQueuedActions.end(); ++it )
+    {
+        if ( it->nFirst == nAction )
+            it->nSecond = nParam;
+    }
+}
+
+// 0x784F70: the first entry of nAction only.
+void CGInterface::RemoveQueuedAction(int nAction)
+{
+    for ( LList<SGInterfaceValuePair>::Type::iterator it = m_listQueuedActions.begin();
+          it != m_listQueuedActions.end(); ++it )
+    {
+        if ( it->nFirst == nAction )
+        {
+            m_listQueuedActions.erase(it);
+            return;
+        }
+    }
+}
+
+// --- transient items ---
+
+// 0x783D00
+CSOItem* CGInterface::GetTransientItem(BYTE byIndex)
+{
+    int nIndex = 0;
+    for ( LList<CSOItem*>::Type::iterator it = m_listTransientItems.begin();
+          it != m_listTransientItems.end(); ++it, ++nIndex )
+    {
+        if ( nIndex == byIndex )
+            return *it;
+    }
+    return NULL;
+}
+
+// 0x784FE0: a NULL entry stays in the list.
+void CGInterface::DeleteTransientItem(BYTE byIndex)
+{
+    int nIndex = 0;
+    for ( LList<CSOItem*>::Type::iterator it = m_listTransientItems.begin();
+          it != m_listTransientItems.end(); ++it, ++nIndex )
+    {
+        if ( nIndex == byIndex )
+        {
+            if ( CSOItem* pItem = *it )
+            {
+                m_listTransientItems.erase(it);
+                delete pItem;   // ~CSOItem (0x8BEDD0) + free
+            }
+            return;
+        }
+    }
+}
+
+// --- camera ---
+
+// 0x78DB20
+void CGInterface::SetCameraDistanceBoth(float fDistance)
+{
+    m_fCameraDistance = fDistance;
+    m_fCameraZoom = fDistance;
+}
+
+// --- panels ---
+
+// 0x799140
+BOOL CGInterface::IsWndVisible(int nId)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(nId, true);
+    return pWnd && pWnd->IsVisible();
+}
+
+// 0x7992C0
+void CGInterface::HideMainPopupWnd()
+{
+    m_pMainPopupWnd->SetVisible(0);
+}
+
+// 0x799520
+CGWndBase* CGInterface::FindWnd177Child646()
+{
+    return g_NInterfaceResource.GetInterface(NIF_WINDOW_177)->FindChildById(WND177_CHILD_646);
+}
+
+// 0x799540 (the inlined 0x58EEA0)
+CGWndBase* CGInterface::FindWnd177Child700()
+{
+    return g_NInterfaceResource.GetInterface(NIF_WINDOW_177)->FindChildById(WND177_CHILD_700);
+}
+
+// 0x799B70
+void CGInterface::CloseServerEventWnd()
+{
+    if ( g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT) )
+        g_NInterfaceResource.RemoveInterface(NIF_SERVER_EVENT);
+}
+
+// 0x799BC0
+void CGInterface::ToggleReputationWnd(BYTE bOpen)
+{
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_REPUTATION);   // inlined 0x799970
+    if ( bOpen )
+    {
+        if ( !pWnd )
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\reputation.2dt", this, false);
+    }
+    else if ( pWnd )
+    {
+        g_NInterfaceResource.RemoveInterface(NIF_REPUTATION);
+    }
+}
+
+// 0x799C80
+void CGInterface::ToggleQuestReWnd(BYTE bOpen)
+{
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_QUEST_RE);   // inlined 0x7995B0
+    if ( bOpen )
+    {
+        if ( !pWnd )
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\quest_re.2dt", this, false);
+    }
+    else if ( pWnd )
+    {
+        g_NInterfaceResource.RemoveInterface(NIF_QUEST_RE);
+    }
+}
+
+// 0x7990E0
+void CGInterface::ToggleQuestListWindow()
+{
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST)->IsVisible() )
+        g_NInterfaceResource.GetInterface(NIF_QUEST_LIST)->SetVisible(0);
+    else
+        g_NInterfaceResource.GetInterface(NIF_QUEST_LIST)->SetVisible(1);
+}
+
+// --- simple message boxes ---
+
+// 0x7887E0
+CGWnd* CGInterface::GetSimpleMsgBox(BYTE byKind)
+{
+    LMap<BYTE, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(byKind);
+    if ( it == m_mapSimpleMsgBox.end() )
+        return NULL;
+    return it->second;
+}
+
+// 0x788750
+void CGInterface::CloseSimpleMsgBox(BYTE byKind)
+{
+    LMap<BYTE, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(byKind);
+    if ( it == m_mapSimpleMsgBox.end() )
+    {
+        if ( !BSAssertDialog(5826, s_szSourceFile, "it != m_mapSimpleMsgBox.end()") )
+            __debugbreak();
+    }
+    CGWnd::ScheduleWindowDelete(it->second);
+    m_mapSimpleMsgBox.erase(it);
 }

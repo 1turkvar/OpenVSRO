@@ -156,6 +156,45 @@ public:
     void  PositionFrPvpWnd();
     // 0x79E5E0: when the server-event window (NIF 180) exists, toggle it and bring it up.
     void  FocusServerEventWnd();
+    // 0x777A00: hide the window of control 161.
+    void  HideWnd161();
+    // 0x778C40: set the action flag (+0x4F8); a set flag also stamps the tick count (IsActionLocked
+    // drops it after 20 s).
+    void  SetActionFlag(BYTE bOn);
+    // 0x778E50: the three values at +0x4AC.
+    void  SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC);
+    // 0x778EF0 / 0x778F20: text row list n (1..3) of the A / B sets; NULL for another n.
+    LList<SGInterfaceTextRowA>::Type* GetTextRowListA(BYTE byList);
+    LList<SGInterfaceTextRowB>::Type* GetTextRowListB(BYTE byList);
+    // 0x779680: restart timer byTimerId with byPeriod (+0x708 keeps byPeriod * 1000).
+    void  RestartTimer(BYTE byTimerId, BYTE byPeriod);
+    // 0x783B70 / 0x783CB0 / 0x784F70: the queued actions {nAction, nParam}.
+    void  AddQueuedAction(int nAction, int nParam);
+    void  UpdateQueuedAction(int nAction, int nParam);
+    void  RemoveQueuedAction(int nAction);
+    // 0x783D00 / 0x784FE0: transient item byIndex (NULL past the end) / delete it.
+    CSOItem* GetTransientItem(BYTE byIndex);
+    void  DeleteTransientItem(BYTE byIndex);
+    // 0x78DB20
+    void  SetCameraDistanceBoth(float fDistance);
+    // 0x799140 (stdcall): the panel nId exists and is visible.
+    BOOL  IsWndVisible(int nId);
+    // 0x7992C0: hide the main popup (control 25).
+    void  HideMainPopupWnd();
+    // 0x799520 / 0x799540: the children 646 / 700 of NIF window 177.
+    CGWndBase* FindWnd177Child646();
+    CGWndBase* FindWnd177Child700();
+    // 0x799B70: remove the server-event window (NIF 180) when it exists.
+    void  CloseServerEventWnd();
+    // 0x799BC0 / 0x799C80: load / remove the reputation (166) / quest_re (188) interfaces.
+    void  ToggleReputationWnd(BYTE bOpen);
+    void  ToggleQuestReWnd(BYTE bOpen);
+    // 0x7990E0: flip the visibility of the quest list (NIF 76).
+    void  ToggleQuestListWindow();
+    // 0x7887E0 / 0x788750: the simple message box of kind byKind (NULL when none) / schedule its delete
+    // and forget it (asserts that it exists).
+    CGWnd* GetSimpleMsgBox(BYTE byKind);
+    void  CloseSimpleMsgBox(BYTE byKind);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.
@@ -211,8 +250,8 @@ public:
     BYTE   m_bWheelEnabled;                       // +0x3CF 1: OnMouseWheel zooms
     float  m_afCameraMotion[5];                   // +0x3D0 UpdateCameraMotion 0x78E0E0
     int    m_nCameraMode;                         // +0x3E4 0..2 (SetCameraMode 0x780420 / CycleCameraMode 0x780590)
-    float  m_fScaleX;                             // +0x3E8 the ui scale (OnCreate)
-    float  m_fCameraZoom;                         // +0x3EC also the ui scale y (OnCreate); wheel / collision
+    float  m_fCameraDistance;                     // +0x3E8 the camera distance applied (OnCreate: the engine's)
+    float  m_fCameraZoom;                         // +0x3EC the wheel's target distance (10 .. 150)
     float  m_f3F0;                                // +0x3F0
     BYTE   m_by3F4;                               // +0x3F4 UpdateCameraCollision
     BYTE   abyPad3F5[3];
@@ -327,7 +366,7 @@ public:
     WORD   m_wInputState;                         // +0x7B8 OnTimer
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
-    LMap<DWORD, DWORD>::Type m_map7BC;            // +0x7BC
+    LMap<BYTE, CGWnd*>::Type m_mapSimpleMsgBox;   // +0x7BC the simple message boxes by kind (CreateSimpleMsgBox 0x788270)
     DWORD  m_dw7C8;                               // +0x7C8
     BYTE   m_by7CC;                               // +0x7CC
     BYTE   m_by7CD;                               // +0x7CD
@@ -409,7 +448,7 @@ C_ASSERT(offsetof(CGInterface, m_list784)              == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
 C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);
-C_ASSERT(offsetof(CGInterface, m_map7BC)               == 0x7BC);
+C_ASSERT(offsetof(CGInterface, m_mapSimpleMsgBox)      == 0x7BC);
 C_ASSERT(offsetof(CGInterface, m_f7D0)                 == 0x7D0);
 C_ASSERT(offsetof(CGInterface, m_adwArrowKey)          == 0x7E0);
 C_ASSERT(offsetof(CGInterface, m_pTargetingObject)     == 0x7F4);
