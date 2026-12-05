@@ -135,7 +135,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 
-extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
 extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
@@ -148,7 +147,6 @@ extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* g
 
 extern int   (__thiscall* FxMgr_EnsureRuntimeModPalette)(CFxModManager* mgr, DWORD key, CResObject* res); // 0xC80140
 
-extern void  (__thiscall* Geometry_ResetBuffers)(CRTGeometry* geom);               // 0xC405C0
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
 extern void  (__thiscall* Geometry_ComputeTransformedBounds)(CRTGeometry* geom, float* out, const SCompoundMatrix* m); // 0xC391E0
 
@@ -200,8 +198,6 @@ extern void QuaternionFromEuler(float* out, float x, float y, float z);         
 extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
 
 
-// Archive string reader (receiver the archive) and the raw header writer.
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
 
 // The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
 // the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
@@ -900,7 +896,7 @@ void CCompoundObj::ResetResourceAndGeometryBuffers()
     if (m_pSkeleton)
     {
         for (LMap<DWORD, CRTGeometry*>::Type::iterator g = m_geometry.begin(); g != m_geometry.end(); ++g)
-            Geometry_ResetBuffers(g->second);
+            g->second->ClearMaterialCoverage();
     }
 }
 
@@ -913,10 +909,10 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     resource->GetPackedType();
 
     // Validate the LOD, falling back to 0.
-    if (!ValidateLod_BD04E0(lod, 0))
+    if (!resource->LoadMaterialSet(lod, 0))      // 0xBD04E0
     {
         lod = 0;
-        ValidateLod_BD04E0(0, 0);
+        resource->LoadMaterialSet(0, 0);
     }
 
     // Save the current LOD and force it to 0 while the resource set changes.
@@ -1651,7 +1647,7 @@ void CCompoundObj::RebuildResourceBuffers()
     if (primary)
     {
         if (m_geometry.size() == 1)
-            Geometry_ResetBuffers(primary);
+            primary->ClearMaterialCoverage();
         else if (m_geometry.size() > 1)
             primary->BuildMaterialCoverage();
     }
@@ -1669,7 +1665,7 @@ void CCompoundObj::RefreshGeometryAndAnimation()
     if (primary)
     {
         if (m_geometry.size() == 1)
-            Geometry_ResetBuffers(primary);
+            primary->ClearMaterialCoverage();
         else if (m_geometry.size() > 1)
             primary->BuildMaterialCoverage();
     }
@@ -2249,7 +2245,7 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
     // Object-name section.
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, (LONG)header->nameOffset, FILE_BEGIN);
-    ReadArchiveString(archive, &m_name);
+    archive->ReadString(m_name);
 
     // Resource section: count, then each path.
     archive->Flush();
@@ -2267,7 +2263,7 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
     {
         LString name;
         void* cacheAux = NULL;
-        ReadArchiveString(archive, &name);
+        archive->ReadString(name);
 
         // The inlined AcquireResObject template of ResourceMgr.h (packed type -1).
         CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();

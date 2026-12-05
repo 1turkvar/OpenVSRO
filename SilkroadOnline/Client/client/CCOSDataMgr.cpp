@@ -14,6 +14,11 @@
 #include "client/MsgStreamBuffer.h" // CMsgStreamBuffer (ReadBytes 0x4F7220, already ported)
 #include "client/StringConvert.h"   // MultiToWide (0x4FC700, already ported)
 #include "client/TypeID.h"           // STypeID: the COS type predicates (0x666C40 / 0x666C00 / 0x69A470)
+#include "client/CIGIDObject.h"      // GetGidObject (0x9C3220)
+#include "client/CICharactor.h"      // the COS object (health / mana)
+#include "client/CGame.h"            // g_Game.m_settings
+#include "client/Data/CSkillData.h"  // CSkillData::m_params
+#include "client/Data/LevelData.h"   // SLevelRecord
 
 // ===================================================================================================
 // Foreign dependencies (owners not yet ported; typed views / externs, address in a comment). Each is
@@ -26,62 +31,16 @@
 extern CMemPool<0x434F533030310000ui64, SCOSInfo, 1, 1> g_poolCosInfo;   // 0xEEEF18
 
 
-// --- The global game-data manager (sro_client 0xEEDF08); CMessageTipManager views its +0x44C map.
-// Owner not yet ported; the three table lookups COS uses are typed __thiscall externs at their
-// addresses. (ecx = &the object, confirmed from the call-site asm.)
-extern char g_gameDataManager;   // 0xEEDF08
-
-// An item-data record (its stat flags and two contributing values).
-struct SItemDataRecord
+// The 'att' parameter block of a COS skill (CSkillData::m_params.pAtt, five values): the stat kind
+// bits and the two values RefreshCosStats takes.
+struct SCosSkillAttParam
 {
     DWORD dwFlags;    // +00  bit 2 (0x4) -> dwField38/3C, bit 3 (0x8) -> dwField40/44
-    DWORD field04;    // +04
+    DWORD dwValue1;   // +04
     DWORD dwValue2;   // +08
     DWORD dwValue3;   // +0C
+    DWORD dwValue4;   // +10
 };
-// The item-data table entry; its record pointer lives at +0x04.
-struct SItemDataEntry
-{
-    DWORD            field00;   // +00
-    SItemDataRecord* pRecord;   // +04
-};
-// A COS-type table row; only +0x08/+0x0C are read (into dwField58/dwField5C).
-struct SCosTypeRow
-{
-    DWORD field00;    // +00
-    DWORD field04;    // +04
-    DWORD dwValue2;   // +08
-    DWORD dwValue3;   // +0C
-};
-
-// 0x93F250: item-data entry by id. 0x937F20: COS-type row by byte (the character record is
-// g_GlobalDataManager.GetCharacterData 0x93F630). Both are __thiscall on the game-data manager
-// (index names are sub_*, owner resolved).
-extern SItemDataEntry*  (__thiscall* GameData_GetItemData)(void* pMgr, DWORD dwItemId);   // 0x93F250
-extern SCosTypeRow*     (__thiscall* GameData_GetCosTypeRow)(void* pMgr, BYTE byIndex);   // 0x937F20
-
-// 0x8C9BB0: default display name from the name/text table (sro_client unk_EEDE90) given a name-ref.
-
-
-// 0x4F9CA0: the client display-config singleton; +0x160 selects the display mode (3 = fixed rate).
-struct SClientDisplayConfig
-{
-    BYTE  _pad[0x160];
-    DWORD dwMode;   // +160
-};
-extern SClientDisplayConfig* (__cdecl* ClientConfig_Get)();   // 0x4F9CA0
-
-// 0x9C3220: entity-by-id lookup (sro_client entity map unk_EEF5F8); NULL when absent. The two setters
-// take the packet's dwField08 value; +0x454 takes dwField0C.
-extern void* (__cdecl* Entity_FindById)(DWORD dwId);                         // 0x9C3220
-extern void  (__thiscall* Entity_SetField450)(void* pEntity, DWORD dwValue); // 0x9C7870
-extern void  (__thiscall* Entity_SetField460)(void* pEntity, DWORD dwValue); // 0x9C78A0
-struct SCosEntityView
-{
-    BYTE  _pad[0x454];
-    DWORD dwField454;   // +454
-};
-C_ASSERT(FIELD_OFFSET(SCosEntityView, dwField454) == 0x454);
 
 
 
@@ -205,9 +164,10 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
         pCos->dwField54    = dwQwordHi;
         if (byType == 3)
         {
-            SCosTypeRow* pRow = GameData_GetCosTypeRow(&g_gameDataManager, byField12);
-            pCos->dwField58 = pRow->dwValue2;
-            pCos->dwField5C = pRow->dwValue3;
+            // The experience of the COS level byField12 (CGlobalDataManager::GetLevelData 0x937F20).
+            SLevelRecord* pLevel = g_GlobalDataManager.GetLevelData(byField12);
+            pCos->dwField58 = (DWORD)pLevel->nExp_C;
+            pCos->dwField5C = (DWORD)(pLevel->nExp_C >> 32);
         }
 
         m_mapCos.insert(std::make_pair(*pCosIdOut, pCos));
@@ -250,11 +210,11 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
 
     SetCosRefId(*pCosIdOut, dwRefId);
 
-    if (void* pEntity = Entity_FindById(*pCosIdOut))
+    if (CICharactor* pCosObject = static_cast<CICharactor*>(CIGIDObject::GetGidObject(*pCosIdOut)))
     {
-        Entity_SetField450(pEntity, dwField08);
-        Entity_SetField460(pEntity, dwField08);
-        static_cast<SCosEntityView*>(pEntity)->dwField454 = dwField0C;
+        pCosObject->m_dwUnknown450 = dwField08;     // inline setter 0x9C7870
+        pCosObject->SetHealth(dwField08);
+        pCosObject->m_dwMana = dwField0C;
     }
 
     return pCosIdOut;
@@ -364,7 +324,9 @@ void CCOSDataMgr::RefreshCosStats(DWORD dwCosId)
     bool bFoundFlag8 = false;
     for (int i = 0; i < 10 && pCharData->adwItemList[i] != 0; ++i)
     {
-        SItemDataRecord* pRecord = GameData_GetItemData(&g_gameDataManager, pCharData->adwItemList[i])->pRecord;
+        // The COS skills (FindSkillDataOnDemand 0x93F250) and their 'att' parameter blocks.
+        const SCosSkillAttParam* pRecord = reinterpret_cast<const SCosSkillAttParam*>(
+            g_GlobalDataManager.FindSkillDataOnDemand(pCharData->adwItemList[i])->m_params.pAtt);
         if (pRecord)
         {
             if ((pRecord->dwFlags & 4) != 0)
@@ -391,7 +353,7 @@ void CCOSDataMgr::RefreshCosStats(DWORD dwCosId)
 
     if (pCharData->adwExt264[3] != 0)
     {
-        if (ClientConfig_Get()->dwMode == 3)
+        if (g_Game.m_settings.dwLanguage == 3)   // the settings accessor 0x4F9CA0 (+0x160)
             pCos->fHungerRate = 1.0f;
         else
             pCos->fHungerRate = 100.0f / (float)(60 * pCharData->adwExt264[3]);
