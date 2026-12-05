@@ -1534,6 +1534,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildVote.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\MapLoader.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RegionManagerBody.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
@@ -1542,6 +1544,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavCellTri.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
+	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \

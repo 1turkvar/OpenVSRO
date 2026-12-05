@@ -33323,3 +33323,47 @@ sro_client	0x9ef120	sub_9EF120	SRefCache<LString,CCompoundObj*>::AcquireByName
 sro_client	0x9ef0c0	sub_9EF0C0	AnimInstance_Release
 sro_client	0x9ef2f0	sub_9EF2F0	AnimInstance_Acquire
 sro_client	0xa4a680	sub_A4A680	ComputeSkillAttachmentTransform
+sro_client	0x411490	sub_411490	CRegionManagerBody::CRegionManagerBody
+sro_client	0x411610	sub_411610	CRegionManagerBody::~CRegionManagerBody (scalar deleting)
+sro_client	0x411860	sub_411860	CRegionManagerBody::~CRegionManagerBody
+sro_client	0x411960	sub_411960	CRegionManagerBody::Load
+sro_client	0x4119e0	sub_4119E0	CRegionManagerBody::Clear
+sro_client	0x411e10	sub_411E10	CRegionManagerBody::GetRegionMesh
+sro_client	0x411e20	sub_411E20	CRegionManagerBody::ReleaseAll
+sro_client	0x411ed0	sub_411ED0	CRegionManagerBody::VisitMeshes
+sro_client	0x411f00	sub_411F00	CRegionManagerBody::LoadRegion
+sro_client	0x411f30	sub_411F30	CRegionManagerBody::ReleaseRegion
+sro_client	0x412100	sub_412100	CRegionManagerBody::SetZoneCallback
+sro_client	0x412110	sub_412110	CRegionManagerBody::SetMemberCC
+sro_client	0x412340	sub_412340	CRegionManagerBody::CreateZoneObject
+sro_client	0x4124b0	sub_4124B0	CRegionManagerBody::SetObjectValue
+sro_client	0x412530	sub_412530	CRegionManagerBody::ResolveCell
+sro_client	0x412660	sub_412660	CRegionManagerBody::ResolveMove
+sro_client	0x412b90	sub_412B90	CRegionManagerBody::Slot14
+sro_client	0x412c00	sub_412C00	CRegionManagerBody::FindNearestHit
+sro_client	0x412e80	sub_412E80	CRegionManagerBody::GetRegionNav
+sro_client	0x412ea0	sub_412EA0	CRegionManagerBody::AcquireDungeon
+sro_client	0x412ed0	sub_412ED0	CRegionManagerBody::GetDungeonInfo
+sro_client	0x412ef0	sub_412EF0	CRegionManagerBody::FindRegionInfo
+sro_client	0x413080	sub_413080	SRegionInfo::SRegionInfo (implicit; inline in SetRegionInfo)
+sro_client	0x4131c0	sub_4131C0	CRegionManagerBody::AddRegionArea
+sro_client	0x413260	sub_413260	CRegionManagerBody::LoadRegionInfo
+sro_client	0x413ca0	sub_413CA0	CRegionManagerBody::LoadEventZones
+sro_client	0x411260	sub_411260	CRegionManagerBody::SetMemberC4
+sro_client	0x411270	sub_411270	CRegionManagerBody::GetMemberC4
+sro_client	0x411280	sub_411280	CRegionManagerBody::SetMemberD0
+sro_client	0x414560	sub_414560	CRegionManagerBody::IsTown
+sro_client	0x414600	sub_414600	CRegionManagerBody::GetAreaName
+sro_client	0x4147c0	sub_4147C0	CRegionManagerBody::GetRegionInfoName
+sro_client	0x4147f0	sub_4147F0	CRegionManagerBody::ActivateMeshes
+sro_client	0x414bf0	sub_414BF0	CRegionManagerBody::Slot28
+sro_client	0x414cf0	sub_414CF0	CRegionManagerBody::FindNearestZoneObject
+sro_client	0x415420	sub_415420	CRegionMeshCache::CRegionMeshCache
+sro_client	0x4154a0	sub_4154A0	CRegionMeshCache::~CRegionMeshCache (implicit)
+sro_client	0x415500	sub_415500	CRegionMeshCache (callback setter; inline in CRegionManagerBody::CRegionManagerBody)
+sro_client	0x415520	sub_415520	CRegionMeshCache::ForEach
+sro_client	0x4155a0	sub_4155A0	CRegionMeshCache::Clear
+sro_client	0x415600	sub_415600	CRegionMeshCache::Find
+sro_client	0x415660	sub_415660	CRegionMeshCache::Acquire
+sro_client	0x415760	sub_415760	CRegionMeshCache::Release
+sro_client	0x4158e0	sub_4158E0	CRegionMeshCache::FlushUnused
