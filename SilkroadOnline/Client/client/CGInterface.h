@@ -40,6 +40,7 @@ class CIFHelperBubbleWindow;
 class CIFCameraDataWnd;
 class CIFCameraDataMainWnd;
 class CICharactor;
+struct SAbnormalState;
 struct SItemRecord;
 struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
@@ -583,8 +584,9 @@ public:
     BOOL  HandleTargetingMouseInput(const MSG* pMsg);
     // 0x7791A0: the wheel zoom while targeting; FALSE when not targeting.
     BOOL  HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y);
-    // 0x7796D0 (unported)
-    void  RefreshPlayerActionState(int nParam);
+    // 0x7796D0: stop the free-PVP cape timers (27..31), reset the cape boxes, then show the local
+    // player's cape (its box checked; with bShowEffect its effect) or, without one, its name effects.
+    void  RefreshPlayerActionState(int bShowEffect);
     // 0x77B000: clear the magic states, the Hwan animation, the delay gauges, the COS controls and the
     // item reuse delays (a teleport / a new character).
     void  ResetInteractionWindows();
@@ -593,6 +595,12 @@ public:
     // 0x77B5E0: select the player under the cursor of pMsg (Shift: also an unpickable one); FALSE when
     // the local player is dead or no player is there.
     BOOL  SelectPlayerUnderCursor(const MSG* pMsg);
+    // 0x77C9F0: the Tab target: the next player beyond the selection's distance, else the nearest one;
+    // 0 for none.
+    DWORD FindNextTarget();
+    // 0x77D8D0 (message map, WM_KEYUP): the released arrows stop the movement, 'V' / 'Z' end the
+    // capture mode / the item names; the debug camera keys (NumPad 1..4, F8) while m_bCameraFlag3CE.
+    int   OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags);
     // 0x77B660: start the item reuse delay and the skill cooldown of group byGroup.
     void  UpdateActionControllers(BYTE byGroup, int nRemainTime, int nTotalTime);
     // 0x77B7D0: turn the camera towards the object dwTargetId.
@@ -618,9 +626,15 @@ public:
     void  SetFortressReviveCount(int nCount);
     // 0x781250 (index StartTimer13): the guild war end countdown (timer 13) from bySeconds.
     void  StartGuildWarEndCountdown(BYTE bySeconds);
+    // 0x782620 (index CreateMessageBox): replace window 31 by a new skill practice (kinds 0 / 3) or
+    // skill removal box (1 / 4), raise and centre it; the window.
+    CIFWnd* CreatePracticeBox(int nKind);
     // 0x783610: move the follow look-at point and the camera working positions by *pOffset; the region
     // title follows the local player's region.
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);
+    // 0x7836D0: the local player's abnormal states become dwMask (pSlots: the state of each bit): the
+    // magic state board follows, a state that came or went is announced.
+    void  ApplyOptionMask(DWORD dwMask, int nUnused, const LVector<SAbnormalState>::Type* pSlots);
     // 0x7851E0 (index ClearInterfaceOwnedTree): free every owned data block and empty the map.
     void  ClearOwnedData();
     // 0x787860: leaving the game world: stop the music, close every game window and COS interface,
@@ -635,9 +649,9 @@ public:
     void  ClearTargetHighlights();
     // 0x78AE00: a key released while targeting: Escape ends the targeting mode. FALSE when not targeting.
     BOOL  HandleTargetingKeyUp(int nChar, int nRepCnt, DWORD dwFlags);
-    // 0x78B660 (message map, WM_KEYUP): F15 toggles the console; Enter focuses the console or the chat
+    // 0x78B660 (message map, WM_CHAR): '~' toggles the console; Enter focuses the console or the chat
     // input, Escape runs HandleEscape (keys that are no hotkey).
-    int   OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags);
+    int   OnChar(int nChar, int nRepCnt, DWORD dwFlags);
     // 0x78B710 (index ClearItemListReturn): a copy of the transient item list.
     LList<CSOItem*>::Type GetTransientItemList();
     // 0x78D900: keep a copy of pItem with wQuantity in the transient (buy-back) list (at most five, the
@@ -645,6 +659,9 @@ public:
     void  AddTransientEffect(BYTE byIndex, const CSOItem* pItem, WORD wQuantity);
     // 0x78DEF0: pull the camera in front of the world geometry between the look-at point and the eye.
     void  UpdateCameraCollision(BYTE bUnused);
+    // 0x78E0E0: the debug camera paths: m_bCameraFlag3CD plays the camera data scenario,
+    // m_bCameraFlag3CE flies the camera with the keys.
+    void  UpdateCameraMotion();
     // 0x78E5D0: the socket cursors (174 / 175) cancel the socket operation of the enchant window.
     void  CancelTargetMenuAction();
     // 0x78EAE0: the Tab key may select pTarget: alive, not selected, attackable (in a fortress war: a
@@ -713,7 +730,7 @@ public:
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer
-    DWORD  m_dw4F0;                               // +0x4F0
+    DWORD  m_dwShownAbnormalMask;                 // +0x4F0 the abnormal states ApplyOptionMask last showed
     DWORD  m_dw4F4;                               // +0x4F4
     BYTE   m_by4F8;                               // +0x4F8
     BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
@@ -769,7 +786,7 @@ public:
     CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
     CGWnd* m_pWnd30;                              // +0x724 control 30
     CGWnd* m_pMainPopupWnd;                       // +0x728 control 25
-    CIFMessageBox* m_pMessageBox;                 // +0x72C control 31 (CreateMessageBox 0x782620)
+    CIFWnd* m_pMessageBox;                        // +0x72C control 31: the layout's box, replaced by a practice box (CreatePracticeBox 0x782620)
     CIFHelperBubbleWindow* m_pHelperBubble;       // +0x730 the tooltip bubble (control 97)
     CGWnd* m_pWnd103;                             // +0x734 control 103
     DWORD  m_dw738;                               // +0x738

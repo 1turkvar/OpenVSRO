@@ -34135,3 +34135,15 @@ sro_client	0x787860	sub_787860	CGInterface::CloseInterfaceWindows
 sro_client	0x7890c0	sub_7890C0	CGInterface::ClearTargetHighlights
 sro_client	0x78def0	sub_78DEF0	CGInterface::UpdateCameraCollision
 sro_client	0x78d870	sub_78D870	CGInterface::`scalar deleting destructor'
+sro_client	0x7796d0	sub_7796D0	CGInterface::RefreshPlayerActionState
+sro_client	0x77b140	sub_77B140	CGInterface::UpdateChildrenAndOrder
+sro_client	0x77c9f0	sub_77C9F0	CGInterface::FindNextTarget
+sro_client	0x77d8d0	sub_77D8D0	CGInterface::OnKeyUp
+sro_client	0x782620	sub_782620	CGInterface::CreatePracticeBox
+sro_client	0x7836d0	sub_7836D0	CGInterface::ApplyOptionMask
+sro_client	0x78abe0	sub_78ABE0	CGInterface::DefaultReject
+sro_client	0x78e0e0	sub_78E0E0	CGInterface::UpdateCameraMotion
+sro_client	0x4dedd0	sub_4DEDD0	CCameraSlid::UpdateTurn
+sro_client	0x78da50	sub_78DA50	UpdateAxisVelocity
+sro_client	0x78dc00	sub_78DC00	RotateVectorAroundYAxis
+sro_client	0x78b660	sub_78B660	CGInterface::OnChar

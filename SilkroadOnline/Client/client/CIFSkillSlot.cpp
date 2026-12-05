@@ -27,11 +27,6 @@ SGWndRuntimeClass g_CIFSkillSlotRuntimeClass("CIFSkillSlot", CIFSkillSlot::Creat
 // 0xDA61A4: the CIFSkillSlot message map (control 2 -> OnUpgradeClicked), walked by the dispatcher.
 extern BYTE g_CIFSkillSlotMessageMap_DA61A4;
 
-// --- unported callees ---
-// CGInterface (unported member): create the message box child (id 31) of type nType (0 / 3: the skill
-// practice box, 1 / 4: the skill removal box), show it and return it.
-extern CIFWnd* (__thiscall* CGInterface_CreateMessageBox)(CGInterface* pInterface, int nType);   // 0x782620
-
 namespace
 {
     const char* const s_szLayout        = "resinfo\\ifskill_slot.txt";
@@ -165,7 +160,7 @@ void CIFSkillSlot::OnUpgradeClicked()
 {
     if ( m_bySlotKind == SLOT_KIND_WITHDRAW )
     {
-        CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_REMOVAL);
+        CIFWnd* pBox = g_pCGInterface->CreatePracticeBox(MSGBOX_SKILL_REMOVAL);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
         static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalData(0, m_dwSkillId);
@@ -174,7 +169,7 @@ void CIFSkillSlot::OnUpgradeClicked()
     }
     else
     {
-        CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_PRACTICE);
+        CIFWnd* pBox = g_pCGInterface->CreatePracticeBox(MSGBOX_SKILL_PRACTICE);
         static_cast<CIFSkillPracticeBox*>(pBox)->SetPracticeData(CIFSkillPracticeBox::MODE_SKILL, m_dwUpgradeSkillId, 0);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
