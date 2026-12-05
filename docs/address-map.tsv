@@ -24964,3 +24964,37 @@ sro_client	0x475e40	sub_475E40	CNGFontTexture::SetMaxWidth
 sro_client	0x476090	sub_476090	CNGFontTexture::UpdateTextExtent
 sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasMaskInSlot
 sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SelectState
+sro_client	0x49bca0	sub_49BCA0	CNIFPopup::GetClassMetadataAddress
+sro_client	0x49bcb0	sub_49BCB0	CNIFPopup::GetClassMetadataValue
+sro_client	0x49bcc0	sub_49BCC0	CNIFPopup::CreateObject
+sro_client	0x49bd50	sub_49BD50	CNIFPopup::DestroyObject
+sro_client	0x49bd70	sub_49BD70	CNIFPopup::GetSharedDispatchMetadata
+sro_client	0x49bdb0	sub_49BDB0	CNIFPopup::~CNIFPopup (scalar deleting)
+sro_client	0x49bdd0	sub_49BDD0	CNIFPopup::OnCreate
+sro_client	0x49bde0	sub_49BDE0	CNIFPopup::DispatchInputTree
+sro_client	0x49be10	sub_49BE10	CNIFPopup::UpdateChildrenAndOrder
+sro_client	0x49be40	sub_49BE40	CNIFPopup::SetOwnerWindowId (dead)
+sro_client	0x49be50	sub_49BE50	CNIFPopup::~CNIFPopup (CNIFTextBoard thunk)
+sro_client	0x4869c0	sub_4869C0	CNIFComboBox::GetClassMetadataAddress
+sro_client	0x4869d0	sub_4869D0	CNIFComboBox::GetClassMetadataValue
+sro_client	0x4869e0	sub_4869E0	CNIFComboBox::CreateObject
+sro_client	0x486a50	sub_486A50	CNIFComboBox::DestroyObject
+sro_client	0x486a70	sub_486A70	CNIFComboBox::GetSharedDispatchMetadata
+sro_client	0x486a80	sub_486A80	CNIFComboBox::CNIFComboBox
+sro_client	0x486b20	sub_486B20	CNIFComboBox::~CNIFComboBox (scalar deleting)
+sro_client	0x486b80	sub_486B80	CNIFComboBox::~CNIFComboBox
+sro_client	0x486d30	sub_486D30	CNIFComboBox::OnCreate
+sro_client	0x486f40	sub_486F40	CNIFComboBox::DispatchEnabledPhases
+sro_client	0x486f50	sub_486F50	CNIFComboBox::OpenDropDown
+sro_client	0x487260	sub_487260	CNIFComboBox::OnDropDownSelect
+sro_client	0x487280	sub_487280	CNIFComboBox::SetMaxVisibleItems
+sro_client	0x4872b0	sub_4872B0	CNIFComboBox::SetCurrentSelection
+sro_client	0x487480	sub_487480	CNIFComboBox::InsertItem
+sro_client	0x487680	sub_487680	CNIFComboBox::AppendItem
+sro_client	0x4876a0	sub_4876A0	CNIFComboBox::RemoveItem
+sro_client	0x4877b0	sub_4877B0	CNIFComboBox::ClearItems
+sro_client	0x4878a0	sub_4878A0	CNIFComboBox::SetLayoutValue1
+sro_client	0x4878e0	sub_4878E0	CNIFComboBox::SetDropDownColor
+sro_client	0x4878f0	sub_4878F0	CNIFComboBox::SetSelection
+sro_client	0x487a70	sub_487A70	CNIFComboBox::SetExtentAlias
+sro_client	0x4884c0	sub_4884C0	CNIFComboBox::~CNIFComboBox (CNIFTextBoard thunk)
