@@ -246,7 +246,7 @@ namespace
         { 0x0FFC, &CNetProcessIn::OnServerNotice },
         { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
-        { 0xB05E, NULL },  // 0x878B40
+        { 0xB05E, &CNetProcessIn::OnFortressAnswer },
         { 0x3078, &CNetProcessIn::OnItemRemainTime },
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 219);

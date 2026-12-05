@@ -88,6 +88,9 @@
 #include "SAllianceGuild.h"
 #include "SHostileGuildWar.h"
 #include "SGuildWarDef.h"
+#include "SStructNameRecord.h"
+#include "CNIFWorldMap.h"
+#include "Data/CCharacterData.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
@@ -103,6 +106,7 @@
 #include "SParticleObjCreateParam.h"
 #include "Data/CSkillData.h"
 #include <string.h>                     // memset
+#include <stdlib.h>                     // _i64tow
 
 // --- unported callees ---
 // The skill decoration factory (data-section function pointer) and its start member (0x305C).
@@ -171,6 +175,28 @@ extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, 
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
 // 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
 extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
+// The fortress windows (unported): the tax manager (300), the business (302), the war application
+// (303) and the item forge (304) take the fortress answer (m_uiEventInfo).
+extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
+extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
+extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
+extern void (__thiscall* CIFFortressBusiness_OnBusinessInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);  // 0x755590
+extern void (__thiscall* CIFFortressWarApplyWnd_OnApplicationInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo); // 0x762350
+extern void (__thiscall* CIFFortressMakeItemWnd_OnCraftingResponse)(CIFWnd* pWnd, SUIEventInfo* pInfo);   // 0x75AB80
+extern void (__thiscall* CIFFortressMakeItemWnd_RefreshCraftingInfo)(CIFWnd* pWnd, int nMode);           // 0x759680
+extern void (__thiscall* CIFFortressMakeItemWnd_SubtractCount)(CIFWnd* pWnd, WORD wCount);               // 0x759E10
+extern WORD (__thiscall* CIFFortressMakeItemWnd_GetItemCount)(CIFWnd* pWnd);                             // 0x755AE0
+// 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
+extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
+// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
+// (+0x7C8, CIFWorldMap) is refreshed.
+extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
+// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
+extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
+// 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
+extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
+// CGlobalDataManager 0x938520 (index ResolveRemappedId): the structure upgrade of dwStructId (+0x5D8).
+extern DWORD (__thiscall* CGlobalDataManager_ResolveStructUpgrade)(CGlobalDataManager* pManager, DWORD dwStructId, int nStep);   // 0x938520
 
 namespace
 {
@@ -334,6 +360,41 @@ namespace
     const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
     const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
     const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    // OnFortressAnswer (0xB05E) kinds (SUIEventInfo::byType).
+    const BYTE  FORTRESS_TAX_INFO               = 0;
+    const BYTE  FORTRESS_TAX_RATE               = 1;
+    const BYTE  FORTRESS_TAX_COLLECTED          = 2;
+    const BYTE  FORTRESS_STATE                  = 3;
+    const BYTE  FORTRESS_STATE_NPC_MENU         = 4;
+    const BYTE  FORTRESS_BUSINESS_INFO          = 5;
+    const BYTE  FORTRESS_WAR_APPLY_INFO         = 6;
+    const BYTE  FORTRESS_WAR_APPLIED            = 7;
+    const BYTE  FORTRESS_WAR_APPLY_CANCELLED    = 8;
+    const BYTE  FORTRESS_STRUCT_BUILT           = 10;
+    const BYTE  FORTRESS_STRUCT_UPGRADED        = 11;
+    const BYTE  FORTRESS_STRUCT_REPAIRED        = 12;
+    const BYTE  FORTRESS_FORGE_OPEN             = 13;
+    const BYTE  FORTRESS_FORGE_MADE             = 14;
+    const BYTE  FORTRESS_FORGE_CANCELLED        = 15;
+    const BYTE  FORTRESS_FORGE_DEALT            = 16;
+    const BYTE  FORTRESS_FORGE_OPEN2            = 17;
+    const BYTE  FORTRESS_FORGE_MADE2            = 18;
+    const BYTE  FORTRESS_FORGE_CANCELLED2       = 19;
+    const BYTE  FORTRESS_FORGE_DEALT2           = 20;
+    const BYTE  FORTRESS_STRUCT_STATE           = 21;
+    const BYTE  FORTRESS_DISMISSED              = 22;
+    const BYTE  FORTRESS_STRUCT_DESTROYED       = 23;
+    const BYTE  FORTRESS_STRUCT_VALUES          = 24;
+    const BYTE  FORTRESS_GUILD_INTRODUCTION     = 25;
+    const BYTE  FORTRESS_INTRODUCTION_CHANGED   = 26;
+    const BYTE  FORTRESS_GP_HISTORY             = 27;
+    const BYTE  FORTRESS_BUFF                   = 28;
+    const BYTE  FORTRESS_DUNGEON_INFO           = 29;
+    const BYTE  FORTRESS_NPC_MENU               = 30;
+    const int   FORTRESS_OPTION_DUNGEON         = '3';  // CIF_NPCTalk::AddFortressOptions
+    const UINT  CONTROL_GUILD_INTRO             = 185;  // CGInterface panel: CNIFGuildIntroWnd (0x7997F0)
+    const UINT  CONTROL_FORTRESS_BUSINESS       = 302;  // CGInterface panel: CIFFortressBusiness (0x799790)
+    const UINT  CONTROL_FORTRESS_WAR_APPLY      = 303;  // CGInterface panel: CIFFortressWarApplyWnd (0x7997B0)
     // OnGuildNotice (0x38F5) kinds.
     const BYTE  GUILD_NOTICE_REFRESH            = 0;
     const BYTE  GUILD_NOTICE_DISBANDED          = 1;
@@ -1268,6 +1329,426 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
     }
     // (The original also assigns "" to an unused local string here.)
+}
+
+namespace
+{
+    // The fortress answer's one-byte schedule fields are stored as words (SYSTEMTIME).
+    WORD ReadByteAsWord(CMsgStreamBuffer* pMsg)
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+        return byValue;
+    }
+
+    // The display name of the structure model dwRefObjId.
+    const LWString* StructureName(DWORD dwRefObjId)
+    {
+        return g_TextStringManager.GetText(g_GlobalDataManager.GetCharacterData(dwRefObjId)->strNameStrID);
+    }
+
+    // 0x878B40, first part: the fields of the answer kind byKind into info (CNetProcessIn::m_uiEventInfo).
+    void ReadFortressAnswer(SUIEventInfo& info, CMsgStreamBuffer* pMsg, BYTE byKind)
+    {
+        switch ( byKind )
+        {
+        case FORTRESS_TAX_INFO:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.wField0C;
+            *pMsg >> info.nValue18;
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxInfoReceived(pTax, &info);
+            break;
+        case FORTRESS_TAX_RATE:
+            *pMsg >> info.wField0C;
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxRateChanged(pTax, info.wField0C);
+            break;
+        case FORTRESS_TAX_COLLECTED:
+        {
+            *pMsg >> info.nValue10;
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxCollected(pTax, info.nValue10);
+            wchar_t szAmount[256];
+            _i64tow(info.nValue10, szAmount, 10);
+            g_pCGInterface->ShowSystemMessageFormat(0,
+                g_TextStringManager.GetText(L"UIIT_MSG_FORT_MANAGER_TAXLEVY_COMPLETE")->c_str(), szAmount);   // 0xDDA828
+            break;
+        }
+        case FORTRESS_STATE:
+            *pMsg >> info.byField20;
+            break;
+        case FORTRESS_STATE_NPC_MENU:
+            *pMsg >> info.byField20;
+            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+            break;
+        case FORTRESS_BUSINESS_INFO:
+            // Two schedules: month, day, day of week, hour, minute (one byte each).
+            for ( int i = 0; i < 2; ++i )
+            {
+                SYSTEMTIME& time = info.aSchedule[i];
+                time.wMonth     = ReadByteAsWord(pMsg);
+                time.wDay       = ReadByteAsWord(pMsg);
+                time.wDayOfWeek = ReadByteAsWord(pMsg);
+                time.wHour      = ReadByteAsWord(pMsg);
+                time.wMinute    = ReadByteAsWord(pMsg);
+            }
+            *pMsg >> info.byField7A;
+            break;
+        case FORTRESS_WAR_APPLY_INFO:
+            // Four schedules (1 .. 4): month, day, hour, minute.
+            for ( int i = 1; i < 5; ++i )
+            {
+                SYSTEMTIME& time = info.aSchedule[i];
+                time.wMonth  = ReadByteAsWord(pMsg);
+                time.wDay    = ReadByteAsWord(pMsg);
+                time.wHour   = ReadByteAsWord(pMsg);
+                time.wMinute = ReadByteAsWord(pMsg);
+            }
+            *pMsg >> info.byField21;
+            if ( info.byField21 )
+            {
+                *pMsg >> info.dwField24;
+                *pMsg >> info.byField28;
+            }
+            break;
+        case FORTRESS_WAR_APPLIED:
+            info.byField21 = 1;
+            *pMsg >> info.dwField24;
+            *pMsg >> info.byField28;
+            break;
+        case FORTRESS_WAR_APPLY_CANCELLED:
+            info.byField21 = 0;
+            *pMsg >> info.dwField24;
+            *pMsg >> info.byField28;
+            break;
+        case FORTRESS_STRUCT_BUILT:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            break;
+        case FORTRESS_STRUCT_UPGRADED:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            *pMsg >> info.byField98;
+            break;
+        case FORTRESS_STRUCT_REPAIRED:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            *pMsg >> info.dwField94;
+            break;
+        case FORTRESS_FORGE_OPEN:
+        case FORTRESS_FORGE_OPEN2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.byFieldA0;
+            if ( info.byFieldA0 )
+            {
+                *pMsg >> info.dwFieldA4;
+                *pMsg >> info.wFieldA8;
+                *pMsg >> info.byFieldAA;
+                *pMsg >> info.nValueB0;
+            }
+            break;
+        case FORTRESS_FORGE_MADE:
+        case FORTRESS_FORGE_MADE2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            *pMsg >> info.wFieldA8;
+            *pMsg >> info.nValueB0;
+            break;
+        case FORTRESS_FORGE_CANCELLED:
+        case FORTRESS_FORGE_CANCELLED2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            break;
+        case FORTRESS_FORGE_DEALT:
+        case FORTRESS_FORGE_DEALT2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            *pMsg >> info.wFieldA8;
+            break;
+        case FORTRESS_STRUCT_STATE:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldB8;
+            *pMsg >> info.wFieldC2;
+            g_pCGInterface->GetNpcWindow()->CloseWindow();
+            break;
+        case FORTRESS_STRUCT_DESTROYED:
+            *pMsg >> info.dwFieldB8;
+            break;
+        case FORTRESS_STRUCT_VALUES:
+        {
+            *pMsg >> info.dwSenderId;
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            for ( BYTE i = 0; i < byCount; ++i )
+            {
+                DWORD dwZoneId = 0;
+                DWORD dwValue = 0;
+                *pMsg >> dwZoneId;
+                *pMsg >> dwValue;
+                g_GlobalDataManager.FindStructure((BYTE)dwZoneId)->dwValue1C = dwValue;
+            }
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk() )
+                pTalk->OpenFortressMap();
+            break;
+        }
+        case FORTRESS_GUILD_INTRODUCTION:
+        {
+            *pMsg >> info.dwSenderId;
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            MultiToWide(strNarrow.c_str(), &info.strText);
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            CNIFWnd* pIntro = static_cast<CNIFWnd*>(static_cast<CGWnd*>(
+                g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_INTRO, true)));   // inline 0x7997F0
+            if ( pIntro )
+            {
+                CGInterface::CenterNifWndOnScreen(pIntro);
+                pIntro->SetVisible(1);
+                pIntro->RequestTailReorder();
+                CNIFGuildIntroWnd_SetEventInfo(pIntro, &info);
+            }
+            break;
+        }
+        case FORTRESS_GP_HISTORY:
+        {
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+            if ( !pPanel )
+                break;
+            CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+            CGInterface::CenterNifWndOnScreen(pHistory);
+            pHistory->SetVisible(1);
+            pHistory->RequestTailReorder();
+            for ( BYTE i = 0; i < byCount; ++i )
+            {
+                __time32_t tTime = 0;
+                DWORD      dwPoints = 0;
+                BYTE       byCategory = 0;
+                LString    strName;
+                LWString   strWideName;
+                *pMsg >> tTime;
+                *pMsg >> strName;
+                *pMsg >> dwPoints;
+                *pMsg >> byCategory;
+                MultiToWide(strName.c_str(), &strWideName);
+                pHistory->AddHistoryEntry(tTime, strWideName, dwPoints, byCategory);
+            }
+            break;
+        }
+        }
+    }
+
+    // 0x878B40, second part: the windows and the messages of the answer kind byKind.
+    void ShowFortressAnswer(SUIEventInfo& info, CMsgStreamBuffer* pMsg, BYTE byKind)
+    {
+        wchar_t szText[256];
+        switch ( byKind )
+        {
+        case FORTRESS_TAX_INFO:
+        case FORTRESS_TAX_RATE:
+        case FORTRESS_TAX_COLLECTED:
+            g_pCGInterface->ToggleTaxManagementWnd(1);
+            break;
+        case FORTRESS_STATE:
+        case FORTRESS_STATE_NPC_MENU:
+            g_charDependentData.SetDw310(info.byField20);
+            break;
+        case FORTRESS_BUSINESS_INFO:
+            g_pCGInterface->ToggleFortressBusinessWnd(1);
+            if ( CIFWnd* pBusiness = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_BUSINESS, true) )   // inline 0x799790
+                CIFFortressBusiness_OnBusinessInfoReceived(pBusiness, &info);
+            break;
+        case FORTRESS_WAR_APPLY_INFO:
+        case FORTRESS_WAR_APPLIED:
+        case FORTRESS_WAR_APPLY_CANCELLED:
+            g_pCGInterface->ToggleFortressWarApplyWnd(1);
+            if ( CIFWnd* pApply = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true) )   // inline 0x7997B0
+                CIFFortressWarApplyWnd_OnApplicationInfoReceived(pApply, &info);
+            break;
+        case FORTRESS_STRUCT_BUILT:
+        {
+            SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90);
+            if ( !pStruct || !pStruct->adwValue00[0] )
+                break;
+            LWString strText = *StructureName(pStruct->adwValue00[0]);
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE")->c_str(),   // 0xDDA7C8
+                       strText.c_str());
+            strText = szText;
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            break;
+        }
+        case FORTRESS_STRUCT_UPGRADED:
+        {
+            SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90);
+            if ( !pStruct )
+                break;
+            // The upgrade step of a gate tower (TypeID 1/2/5/2) of state 1 picks the target model.
+            STypeID type = g_GlobalDataManager.GetTIDFromObjectID(pStruct->adwValue00[0]);
+            int nStep = -1;
+            if ( type.IsTypeId_1_2_5_2() && pStruct->byValue18 == 1 )
+            {
+                switch ( info.byField98 )
+                {
+                case 1: nStep = 0x40000000; break;
+                case 2: nStep = (int)0x80000000; break;
+                case 3: nStep = (int)0xC0000000; break;
+                }
+            }
+            const DWORD dwNextId = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], nStep);
+            if ( g_GlobalDataManager.GetCharacterData(dwNextId) )
+                pStruct->dwValue1C = g_GlobalDataManager.GetCharacterData(dwNextId)->adwExt264[2];
+            LWString strText = *StructureName(pStruct->adwValue00[0]);
+            const wchar_t* pszKey;
+            if ( type.IsTypeId_1_2_5_5() )
+            {
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE";                    // 0xDDA7C8
+            }
+            else if ( !type.IsTypeId_1_2_5_4() || pStruct->byValue18 )
+            {
+                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_UPGRADE_COMPLETE";                         // 0xDDA770
+            }
+            else
+            {
+                // A camp (TypeID 1/2/5/4) of state 0 becomes its built form: named after the new model.
+                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                strText.assign(*StructureName(pStruct->adwValue00[0]), 0, LWString::npos);
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE";                    // 0xDDA7C8
+            }
+            swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strText.c_str());
+            strText = szText;
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            break;
+        }
+        case FORTRESS_STRUCT_REPAIRED:
+        {
+            if ( SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90) )
+            {
+                pStruct->adwValue00[3] = info.dwField94;
+                LWString strText = *StructureName(pStruct->adwValue00[0]);
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_BATTLEAIDE_REPAIR_COMPLETE")->c_str(),   // 0xDDA718
+                           strText.c_str());
+                strText = szText;
+                g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            }
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( g_pCGInterface->GetWnd301() )
+            {
+                FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
+                RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+            }
+            break;
+        }
+        case FORTRESS_FORGE_OPEN:
+        case FORTRESS_FORGE_OPEN2:
+        {
+            g_pCGInterface->ToggleFortressMakeItemWnd(1, byKind == FORTRESS_FORGE_OPEN ? 1 : 2);
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            CIFWnd* pForge = g_pCGInterface->GetWnd304();
+            CIFFortressMakeItemWnd_OnCraftingResponse(pForge, &info);
+            int nMode = 0;
+            if ( info.byFieldA0 )
+                nMode = info.byFieldAA ? 1 : 2;
+            CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+            break;
+        }
+        case FORTRESS_FORGE_MADE:
+        case FORTRESS_FORGE_MADE2:
+            if ( g_pCGInterface->GetWnd304() )
+            {
+                info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+                CIFFortressMakeItemWnd_OnCraftingResponse(g_pCGInterface->GetWnd304(), &info);
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 2);
+            }
+            break;
+        case FORTRESS_FORGE_CANCELLED:
+        case FORTRESS_FORGE_CANCELLED2:
+            if ( g_pCGInterface->GetWnd304() )
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 0);
+            break;
+        case FORTRESS_FORGE_DEALT:
+        case FORTRESS_FORGE_DEALT2:
+            if ( CIFWnd* pForge = g_pCGInterface->GetWnd304() )
+            {
+                CIFFortressMakeItemWnd_SubtractCount(pForge, info.wFieldA8);
+                const int nMode = CIFFortressMakeItemWnd_GetItemCount(g_pCGInterface->GetWnd304()) != 0 ? 1 : 0;
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+            }
+            SetupCurrentDealItem(info.wFieldA8);
+            break;
+        case FORTRESS_DISMISSED:
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORT_COMMON_DISMISS_COMPLETE"))->c_str());   // 0xDDA6C8
+            break;
+        case FORTRESS_STRUCT_DESTROYED:
+            // (The original does not check the structure for NULL.)
+            g_GlobalDataManager.FindStructure((BYTE)info.dwFieldB8)->adwValue00[3] = 0;
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            break;
+        case FORTRESS_INTRODUCTION_CHANGED:
+            g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_GUILD_INTRODUCE_CHANGE"));   // 0xDDA658
+            break;
+        case FORTRESS_BUFF:
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORTRESS_BUFF"))->c_str());   // 0xDDA698
+            // (The original does not check the talk panel for NULL here.)
+            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+            break;
+        case FORTRESS_DUNGEON_INFO:
+        {
+            BYTE byRemaining = 0, byState = 0, byLevel = 0, byField = 0;
+            *pMsg >> byRemaining;
+            *pMsg >> byState;
+            if ( byState == 1 )
+                *pMsg >> byLevel;
+            *pMsg >> byField;
+            CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+            SUIEventInfo* pRequest = pTalk->GetRequest();
+            pRequest->abyFieldC4[0] = byRemaining;
+            pRequest->abyFieldC4[1] = byLevel;
+            pRequest->abyFieldC4[2] = byState;
+            pRequest->abyFieldC4[3] = byField;
+            int nIndex = 1;
+            pTalk->AddFortressOptions(&nIndex, FORTRESS_OPTION_DUNGEON, 3);
+            break;
+        }
+        case FORTRESS_NPC_MENU:
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk() )
+                pTalk->ShowNpcMenu();
+            break;
+        }
+    }
+}
+
+// 0x878B40 [0xB05E]
+void CNetProcessIn::OnFortressAnswer(CMsgStreamBuffer* pMsg)
+{
+    // (The original also constructs and destroys an unused local text record, 0x874E30.)
+    BYTE byKind = 0;
+    BYTE byResult = 0;
+    *pMsg >> byKind;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(30, wError, kSystemMessageColor, 0, 1);
+        return;
+    }
+    if ( byResult != 1 )
+        return;
+
+    m_uiEventInfo.Reset();
+    m_uiEventInfo.byType = byKind;
+    ReadFortressAnswer(m_uiEventInfo, pMsg, byKind);
+    ShowFortressAnswer(m_uiEventInfo, pMsg, byKind);
 }
 
 // 0x887330 [0x38F5] (stdcall in the original)

@@ -56,6 +56,8 @@ public:
     // 0x987140: the local player has a training camp (its +0x20 byte).
     bool                     HasTrainingCamp()          { return GetTrainingCamp()->byValue20 != 0; }
     void                     SetTrainingCampHonorLevel(BYTE byLevel) { m_camp.byValue34 = byLevel; } // 0x987150
+    // 0x987180: the fortress state byte of the fortress answer (kinds 3 / 4).
+    void                     SetDw310(BYTE byValue)     { m_dw310 = byValue; }
     // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
     bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
     // 0x988A50: the guild belongs to an alliance (mapAllianceGuilds not empty).

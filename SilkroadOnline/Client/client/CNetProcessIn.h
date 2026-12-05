@@ -182,6 +182,10 @@ public:
     // 0x873FF0 [0xB0B3]: the local player entered a stall: its owner, message, rows and visitors (the
     // window opens; without it the stall is left again); 2 an error (10).
     void OnStallEntered(CMsgStreamBuffer* pMsg);
+    // 0x878B40 [0xB05E]: the fortress answer (m_uiEventInfo): the tax manager, the business and war
+    // application windows, the structures, the item forge, the guild introduction, the GP history, the
+    // fortress buff / dungeon; result 2 an error (30).
+    void OnFortressAnswer(CMsgStreamBuffer* pMsg);
     // 0x878230 [0xB0BA]: the stall update answer: a row price, the rows again, the trading state (and the
     // network registration), the message; 2 an error (10).
     void OnStallUpdateResult(CMsgStreamBuffer* pMsg);
