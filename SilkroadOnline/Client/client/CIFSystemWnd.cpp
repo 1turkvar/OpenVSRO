@@ -22,8 +22,6 @@ extern BYTE g_CIFSystemWndMessageMap_DAC468;
 // --- unported callees ---
 // CGInterface (unported member): the help window (32) toggled.
 extern void (__thiscall* CGInterface_ToggleHelpWindow)(CGInterface* pInterface);                     // 0x79F690
-// CGlobalDataManager (+0xB6C controller, owner unresolved): the controller is switched off.
-extern void (__thiscall* CGlobalDataManager_ClearControllerEnabled)(CGlobalDataManager* pMgr);       // 0x8CBC60
 
 namespace
 {
@@ -186,7 +184,7 @@ void CIFSystemWnd::OnHelpButton()
 // 0x6F51F0 (control 13)
 void CIFSystemWnd::OnRestartButton()
 {
-    CGlobalDataManager_ClearControllerEnabled(&g_GlobalDataManager);
+    g_GlobalDataManager.DisableEventGuides();
     StopRunningEnchant();
     SetVisible(0);
     g_InterfaceNetSender.SendRestartRequest(RESTART_TO_SELECT);

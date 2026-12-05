@@ -416,18 +416,38 @@ public:
     LWString                   GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName); // 0x938A70
     // 0x93F460 (index name FindRecordByCodeName): the event_npc_look.txt row of strCodeName; NULL.
     SNpcCustomizationRecord*   FindNpcCustomization(LWString strCodeName);         // 0x93F460
-    // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
-    // manager (the character's login data).
-    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
-    // 0x8CBA60 (index NotifyKind4, free): ask the event guide manager for the guide of the item
-    // dwRefItemId (category 4); 0 without a manager.
+    // 0x8CB890 (index GetSlotStruct): the usable character ids of the country byCountry (0 China
+    // +0x294, 1 Europe +0x2BC); NULL for another country.
+    LVector<DWORD>::Type*      GetUsableCharacterObjects(BYTE byCountry);          // 0x8CB890
+    // The event guide manager's guide of category / argument (its slot 1); 0 without a manager:
+    // 0x8CBA20 category 1 (the level reached), 0x8CBA40 5 (the job), 0x8CBA60 4 (the item
+    // dwRefItemId), 0x8CBA80 2 (the quest), 0x8CBAA0 3 (the targeted object's ref id), 0x8CBAC0 8 (the
+    // opened window dwWndId), 0x8CBAE0 6 (a status event), 0x8CBB00 7 (the hotkey command), 0x8CBB20
+    // any. Category 9 (the actions): 0x8CBB80 entry 1, 0x8CBB40 2 / 0x8CBB60 3 (the local player
+    // moves), 0x8CBBA0 4, 0x8CBBC0 5 (the stall), 0x8CBBE0 6 (the mentor match window).
+    int                        RequestLevelGuide(DWORD dwLevel);                   // 0x8CBA20
+    int                        RequestJobGuide(DWORD dwJobType);                   // 0x8CBA40
     int                        RequestItemGuide(DWORD dwRefItemId);                // 0x8CBA60
-    // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
-    // window dwWndId (category 8); 0 without a manager.
+    int                        RequestQuestGuide(DWORD dwQuestId);                 // 0x8CBA80
+    int                        RequestTargetGuide(DWORD dwRefObjId);               // 0x8CBAA0
     int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
-    // 0x8CBBC0 (index NotifyKind9Sub5, free): ask the event guide manager for the stall guide (category
-    // 9, entry 5); 0 without a manager.
+    int                        RequestStatusGuide(DWORD dwEvent);                  // 0x8CBAE0
+    int                        RequestHotkeyGuide(DWORD dwCommandId);              // 0x8CBB00
+    int                        RequestGuide(DWORD dwCategory, DWORD dwArgument);   // 0x8CBB20
+    int                        RequestMoveGuide();                                 // 0x8CBB40
+    int                        RequestMoveGuide2();                                // 0x8CBB60
+    int                        RequestActionGuide1();                              // 0x8CBB80
+    int                        RequestActionGuide4();                              // 0x8CBBA0
     int                        RequestStallGuide();                                // 0x8CBBC0
+    int                        RequestMentorGuide();                               // 0x8CBBE0
+    // 0x8CBC00 / 0x8CBC20 / 0x8CBC40: the already-shown guide bits of the event guide manager (the
+    // character's login data): read (0 without a manager) / set / or in (dwLow, dwHigh).
+    ULONGLONG                  GetShownGuideMask();                                // 0x8CBC00
+    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
+    void                       AddShownGuideMask(DWORD dwLow, DWORD dwHigh);       // 0x8CBC40
+    // 0x8CBC60 / 0x8CBC80: the event guides off (the restart button) / on (the rebirth answer).
+    void                       DisableEventGuides();                               // 0x8CBC60
+    void                       EnableEventGuides();                                // 0x8CBC80
 
     // --- the window lookups (shops, maps, quests, events, trade scales), by address ---
     // 0x8D83F0 / 0x90B0B0: the number of maxtradescaledata.txt rows (+0x754) / the limit of row

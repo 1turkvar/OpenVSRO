@@ -136,14 +136,10 @@ extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                 
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
 extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
-// 0x8CBAA0 (CGlobalDataManager, index NotifyKind3): the selected NPC's reference id.
-extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pData, DWORD dwRefObjId); // 0x8CBAA0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
-// 0x8CBC40 (CGlobalDataManager, index OrControllerFlags): the controller (+0xB6C) ORs the QWORD flags.
-extern void (__thiscall* CGlobalDataManager_OrControllerFlags)(CGlobalDataManager* pData, DWORD dwLow, DWORD dwHigh); // 0x8CBC40
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 // 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
@@ -152,10 +148,6 @@ extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);           
 extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
                                                            DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
 extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
-// 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
-extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
-// 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
-extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
 extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 class CGuildManager;                    // unported
@@ -2384,7 +2376,7 @@ void CNetProcessIn::OnJobGuildJoined(CMsgStreamBuffer* pMsg)
         g_pLocalPlayer->SetJobType(byJobType);
         g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobData);
         ShowNpcJobMenu();
-        CGlobalDataManager_NotifyKind5(&g_GlobalDataManager, byJobType);
+        g_GlobalDataManager.RequestJobGuide(byJobType);
         g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_JOIN_COMPELET")->c_str());
     }
     else if ( byResult == 2 )
@@ -2646,7 +2638,7 @@ void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
     DWORD dwFlagsHigh = 0;
     *pMsg >> dwFlagsLow;
     *pMsg >> dwFlagsHigh;
-    CGlobalDataManager_OrControllerFlags(&g_GlobalDataManager, dwFlagsLow, dwFlagsHigh);
+    g_GlobalDataManager.AddShownGuideMask(dwFlagsLow, dwFlagsHigh);
     if ( !g_pLocalPlayer )
         return;
     // The number of the highest set flag bit (1-based; 0 for no flag).
@@ -3972,7 +3964,7 @@ void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
         CICharactor* pChar = static_cast<CICharactor*>(pObject);
         g_pCGInterface->SetSelectedTarget(pObject);
         if ( SObjectDefinition* pRef = pChar->GetEffectiveReferenceData() )
-            CGlobalDataManager_NotifyKind3(&g_GlobalDataManager, pRef->dwID);
+            g_GlobalDataManager.RequestTargetGuide(pRef->dwID);
         // A summoned COS of TypeID4 3 / 4 only becomes the target.
         if ( pObject->IsKindOf(&g_CICCosRuntimeClass) && STypeID(pChar->m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
         {
@@ -4455,7 +4447,7 @@ void CNetProcessIn::OnQuestUpdate(CMsgStreamBuffer* pMsg)
         info.ReadFromPacket(pMsg);
         BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
         g_pCGInterface->AddQuest(&info);
-        CGlobalDataManager_NotifyKind2(&g_GlobalDataManager, dwQuestId);
+        g_GlobalDataManager.RequestQuestGuide(dwQuestId);
         break;
     }
     case QUEST_UPDATE_CHANGE:

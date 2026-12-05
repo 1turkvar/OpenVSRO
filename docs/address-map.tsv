@@ -31598,3 +31598,20 @@ sro_client	0x863ad0	sub_863AD0	CPSQuickStart::ReturnZeroForArgument
 sro_client	0x8631e0	sub_8631E0	CMsgStreamBuffer::WriteWideString
 sro_client	0x862b80	sub_862B80	CPSQuickStart::~CPSQuickStart
 sro_client	0x862e70	sub_862E70	CPSQuickStart::`scalar deleting destructor'
+sro_client	0x8cb890	sub_8CB890	CGlobalDataManager::GetUsableCharacterObjects
+sro_client	0x8cba20	sub_8CBA20	CGlobalDataManager::RequestLevelGuide
+sro_client	0x8cba40	sub_8CBA40	CGlobalDataManager::RequestJobGuide
+sro_client	0x8cba80	sub_8CBA80	CGlobalDataManager::RequestQuestGuide
+sro_client	0x8cbaa0	sub_8CBAA0	CGlobalDataManager::RequestTargetGuide
+sro_client	0x8cbae0	sub_8CBAE0	CGlobalDataManager::RequestStatusGuide
+sro_client	0x8cbb00	sub_8CBB00	CGlobalDataManager::RequestHotkeyGuide
+sro_client	0x8cbb20	sub_8CBB20	CGlobalDataManager::RequestGuide
+sro_client	0x8cbb40	sub_8CBB40	CGlobalDataManager::RequestMoveGuide
+sro_client	0x8cbb60	sub_8CBB60	CGlobalDataManager::RequestMoveGuide2
+sro_client	0x8cbb80	sub_8CBB80	CGlobalDataManager::RequestActionGuide1
+sro_client	0x8cbba0	sub_8CBBA0	CGlobalDataManager::RequestActionGuide4
+sro_client	0x8cbbe0	sub_8CBBE0	CGlobalDataManager::RequestMentorGuide
+sro_client	0x8cbc00	sub_8CBC00	CGlobalDataManager::GetShownGuideMask
+sro_client	0x8cbc40	sub_8CBC40	CGlobalDataManager::AddShownGuideMask
+sro_client	0x8cbc60	sub_8CBC60	CGlobalDataManager::DisableEventGuides
+sro_client	0x8cbc80	sub_8CBC80	CGlobalDataManager::EnableEventGuides

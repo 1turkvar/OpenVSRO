@@ -75,8 +75,6 @@ extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterfac
 // 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
 extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, DWORD dwMask, int nArg,
                                                       LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
-// 0x8CBAE0 (CGlobalDataManager, index NotifyKind6).
-extern void (__thiscall* CGlobalDataManager_NotifyKind6)(CGlobalDataManager* pData, int nArg);      // 0x8CBAE0
 // The interface's state windows touched by OnCharacterStateRefresh.
 extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
 extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
@@ -97,8 +95,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
-extern void (__thiscall* CGlobalDataManager_NotifyKind1)(CGlobalDataManager* pData, DWORD dwLevel); // 0x8CBA20
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
 extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
@@ -265,7 +261,7 @@ namespace
     const BYTE  POINTS_HWAN             = 4;
     const BYTE  POINTS_EGYPT_AP         = 16;
     const __int64 kMaxShownGoldGain     = 0x7FFFFFFF;
-    const int   NOTIFY_SKILL_POINTS_GAINED = 4;     // CGlobalDataManager_NotifyKind6
+    const int   NOTIFY_SKILL_POINTS_GAINED = 4;     // CGlobalDataManager::RequestStatusGuide
     const BYTE  HWAN_COUNT_MAX          = 5;
 
     // The CICharactor of a CClassLink<CICharactor> entry.
@@ -1499,7 +1495,7 @@ void CNetProcessIn::OnOwnAbnormalStates(CMsgStreamBuffer* pMsg)
     }
     g_pLocalPlayer->RefreshAbnormalStates(dwMask);
     CGInterface_ApplyOptionMask(g_pCGInterface, dwMask, 1, &g_pLocalPlayer->m_abnormalStates);   // 0x9C7820
-    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+    g_GlobalDataManager.RequestStatusGuide(0);
     if ( pMsg->m_nRead != pMsg->m_nWritten )
     {
         // The inlined "not fully read" check of MsgStreamBuffer.h.
@@ -1718,7 +1714,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessageByType(0, szText);
         }
         if ( g_pLocalPlayer->m_dwSkillPoints < dwSkillPoints )
-            CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, NOTIFY_SKILL_POINTS_GAINED);
+            g_GlobalDataManager.RequestStatusGuide(NOTIFY_SKILL_POINTS_GAINED);
         g_pLocalPlayer->m_dwSkillPoints = dwSkillPoints;
         g_pCGInterface->RefreshHudAfterAction();
         break;
@@ -1741,7 +1737,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
     default:
         break;
     }
-    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+    g_GlobalDataManager.RequestStatusGuide(0);
 }
 
 // (part of 0x8A70D0, kind 4): the Hwan count; orbs fly from the source object to the local player.
@@ -1905,7 +1901,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         }
     }
     if ( pCharactor->IsKindOf(&g_CICPlayerRuntimeClass) == 1 )
-        CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+        g_GlobalDataManager.RequestStatusGuide(0);
 }
 
 // (inline in 0x8A9E30): the hunger of the COS dwCosGID (pCos NULL: read and dropped); a COS that stops
@@ -2026,7 +2022,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             LWString strNotice(szText, wcslen(szText));
             g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
             g_pCGInterface->RefreshHudAfterAction();
-            CGlobalDataManager_NotifyKind1(&g_GlobalDataManager, pPlayer->m_byLevel);
+            g_GlobalDataManager.RequestLevelGuide(pPlayer->m_byLevel);
             g_pCGInterface->UpdateQuestAlarmIcon(1);
         }
     }

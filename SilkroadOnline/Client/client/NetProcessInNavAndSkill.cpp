@@ -44,10 +44,6 @@ extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement
 // pOutDelta (optional) gets the delta.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// 0x8CBB40 / 0x8CBB60 (CGlobalDataManager, index NotifyKind9Sub2 / NotifyKind9Sub3): the local
-// player moved (the controller notifications).
-extern void (__thiscall* CGlobalDataManager_NotifyKind9Sub2)(CGlobalDataManager* pData);         // 0x8CBB40
-extern void (__thiscall* CGlobalDataManager_NotifyKind9Sub3)(CGlobalDataManager* pData);         // 0x8CBB60
 // 0xA56720 (free, index HandleSkillActionPacket2): the second skill action message (0x30D1).
 extern void (__stdcall* HandleSkillActionPacket2)(CMsgStreamBuffer* pMsg);                      // 0xA56720
 // 0xA56620 (free, index FinishSkillActionById): end the skill action dwToken; *pdwSkillId gets its skill.
@@ -312,8 +308,8 @@ void CNetProcessIn::OnObjectMove(CMsgStreamBuffer* pMsg)
         *pMsg >> wRegionId;
         if ( pDisplay->IsKindOf(&g_CICPlayerRuntimeClass) == true )
         {
-            CGlobalDataManager_NotifyKind9Sub2(&g_GlobalDataManager);
-            CGlobalDataManager_NotifyKind9Sub3(&g_GlobalDataManager);
+            g_GlobalDataManager.RequestMoveGuide();
+            g_GlobalDataManager.RequestMoveGuide2();
         }
         int   nX = 0;
         float fY = 0.0f;

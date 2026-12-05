@@ -202,10 +202,24 @@ namespace
     const int SKILLDATA_PLAIN_TAIL = 22;
 
     // The event-guide categories of an item (RequestItemGuide) and an opened window (RequestWindowGuide).
+    const DWORD GUIDE_CATEGORY_LEVEL  = 1;
+    const DWORD GUIDE_CATEGORY_QUEST  = 2;
+    const DWORD GUIDE_CATEGORY_TARGET = 3;
     const DWORD GUIDE_CATEGORY_ITEM   = 4;
+    const DWORD GUIDE_CATEGORY_JOB    = 5;
+    const DWORD GUIDE_CATEGORY_STATUS = 6;
+    const DWORD GUIDE_CATEGORY_HOTKEY = 7;
     const DWORD GUIDE_CATEGORY_WINDOW = 8;
-    const DWORD GUIDE_CATEGORY_STALL  = 9;
+    const DWORD GUIDE_CATEGORY_STALL  = 9;    // the actions
+    const DWORD GUIDE_ACTION_1        = 1;
+    const DWORD GUIDE_ACTION_MOVE     = 2;
+    const DWORD GUIDE_ACTION_MOVE_2   = 3;
+    const DWORD GUIDE_ACTION_4        = 4;
     const DWORD GUIDE_STALL_ENTERED   = 5;
+    const DWORD GUIDE_ACTION_MENTOR   = 6;
+    // The country of the usable character lists (GetUsableCharacterObjects).
+    const BYTE  COUNTRY_CHINA         = 0;
+    const BYTE  COUNTRY_EUROPE        = 1;
 
     // The service column of most tables: rows with 0 are skipped.
     int ReadIntColumn(CStringProcessW* pLine)
@@ -3772,12 +3786,46 @@ SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCo
     return it->second;
 }
 
+// 0x8CB890
+LVector<DWORD>::Type* CGlobalDataManager::GetUsableCharacterObjects(BYTE byCountry)
+{
+    if (byCountry == COUNTRY_CHINA)
+        return &m_vecUsableCharacterObj;
+    if (byCountry == COUNTRY_EUROPE)
+        return &m_vecUsableCharacterObjEurope;
+    return NULL;
+}
+
+// 0x8CBA20
+int CGlobalDataManager::RequestLevelGuide(DWORD dwLevel)
+{
+    return RequestGuide(GUIDE_CATEGORY_LEVEL, dwLevel);
+}
+
+// 0x8CBA40
+int CGlobalDataManager::RequestJobGuide(DWORD dwJobType)
+{
+    return RequestGuide(GUIDE_CATEGORY_JOB, dwJobType);
+}
+
 // 0x8CBA60
 int CGlobalDataManager::RequestItemGuide(DWORD dwRefItemId)
 {
     if (!m_pEventGuideManager)
         return 0;
     return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_ITEM, dwRefItemId);
+}
+
+// 0x8CBA80
+int CGlobalDataManager::RequestQuestGuide(DWORD dwQuestId)
+{
+    return RequestGuide(GUIDE_CATEGORY_QUEST, dwQuestId);
+}
+
+// 0x8CBAA0
+int CGlobalDataManager::RequestTargetGuide(DWORD dwRefObjId)
+{
+    return RequestGuide(GUIDE_CATEGORY_TARGET, dwRefObjId);
 }
 
 // 0x8CBAC0
@@ -3788,6 +3836,50 @@ int CGlobalDataManager::RequestWindowGuide(DWORD dwWndId)
     return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_WINDOW, dwWndId);
 }
 
+// 0x8CBAE0
+int CGlobalDataManager::RequestStatusGuide(DWORD dwEvent)
+{
+    return RequestGuide(GUIDE_CATEGORY_STATUS, dwEvent);
+}
+
+// 0x8CBB00
+int CGlobalDataManager::RequestHotkeyGuide(DWORD dwCommandId)
+{
+    return RequestGuide(GUIDE_CATEGORY_HOTKEY, dwCommandId);
+}
+
+// 0x8CBB20
+int CGlobalDataManager::RequestGuide(DWORD dwCategory, DWORD dwArgument)
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->GetGuide(dwCategory, dwArgument);
+}
+
+// 0x8CBB40
+int CGlobalDataManager::RequestMoveGuide()
+{
+    return RequestGuide(GUIDE_CATEGORY_STALL, GUIDE_ACTION_MOVE);
+}
+
+// 0x8CBB60
+int CGlobalDataManager::RequestMoveGuide2()
+{
+    return RequestGuide(GUIDE_CATEGORY_STALL, GUIDE_ACTION_MOVE_2);
+}
+
+// 0x8CBB80
+int CGlobalDataManager::RequestActionGuide1()
+{
+    return RequestGuide(GUIDE_CATEGORY_STALL, GUIDE_ACTION_1);
+}
+
+// 0x8CBBA0
+int CGlobalDataManager::RequestActionGuide4()
+{
+    return RequestGuide(GUIDE_CATEGORY_STALL, GUIDE_ACTION_4);
+}
+
 // 0x8CBBC0
 int CGlobalDataManager::RequestStallGuide()
 {
@@ -3796,11 +3888,46 @@ int CGlobalDataManager::RequestStallGuide()
     return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_STALL, GUIDE_STALL_ENTERED);
 }
 
+// 0x8CBBE0
+int CGlobalDataManager::RequestMentorGuide()
+{
+    return RequestGuide(GUIDE_CATEGORY_STALL, GUIDE_ACTION_MENTOR);
+}
+
+// 0x8CBC00
+ULONGLONG CGlobalDataManager::GetShownGuideMask()
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->qwMask;
+}
+
 // 0x8CBC20
 void CGlobalDataManager::SetShownGuideMask(ULONGLONG qwMask)
 {
     if (m_pEventGuideManager)
         m_pEventGuideManager->qwMask = qwMask;
+}
+
+// 0x8CBC40
+void CGlobalDataManager::AddShownGuideMask(DWORD dwLow, DWORD dwHigh)
+{
+    if (m_pEventGuideManager)
+        m_pEventGuideManager->qwMask |= ((ULONGLONG)dwHigh << 32) | dwLow;
+}
+
+// 0x8CBC60
+void CGlobalDataManager::DisableEventGuides()
+{
+    if (m_pEventGuideManager)
+        m_pEventGuideManager->nState = 0;
+}
+
+// 0x8CBC80
+void CGlobalDataManager::EnableEventGuides()
+{
+    if (m_pEventGuideManager)
+        m_pEventGuideManager->nState = 1;
 }
 
 // ============================================================================================

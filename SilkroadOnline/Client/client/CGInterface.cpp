@@ -5052,8 +5052,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x8CBB00 (free, index NotifyKind7; __thiscall on g_GlobalDataManager): note the hotkey command dwCommandId.
-extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
 // 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
@@ -5126,7 +5124,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
 {
     if ( IsUiBlockingInput(0) )
         return;
-    CGlobalDataManager_NotifyKind7(&g_GlobalDataManager, dwCommandId);
+    g_GlobalDataManager.RequestHotkeyGuide(dwCommandId);
 
     if ( dwCommandId >= HOTKEY_EMOTION_FIRST )
     {
@@ -5346,8 +5344,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x8CBC80 (index SetControllerEnabled): re-enable the game controller.
-extern void  (__thiscall* CGlobalDataManager_SetControllerEnabled)(CGlobalDataManager* pData);        // 0x8CBC80
 // 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
 // indices of the closest colours of the 256-colour palette abyPalette; 0 done, 1 open failed, 2 bad
 // format, 3 no output buffer.
@@ -5719,7 +5715,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     {
     case CIFMessageBox::MSGBOX_REBIRTH:
         if ( nAnswer == 1 )
-            CGlobalDataManager_SetControllerEnabled(&g_GlobalDataManager);
+            g_GlobalDataManager.EnableEventGuides();
         // 1: at the rebirth point; 2: in place (only up to level 10)
         if ( nAnswer == 1 )
             SendByte(kOpRebirth, 1);
