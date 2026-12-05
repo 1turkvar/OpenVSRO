@@ -24816,3 +24816,31 @@ sro_client	0x776ea0	sub_776EA0	CIFHelperBubbleWindow::OnCreate
 sro_client	0x777020	sub_777020	CIFHelperBubbleWindow::ResizeToText
 sro_client	0x7771e0	sub_7771E0	CIFHelperBubbleWindow::AddDiamondTextLine
 sro_client	0x777390	sub_777390	CIFHelperBubbleWindow::SetPmlText
+sro_client	0x483030	GetRuntimeClass	CNIFListCtrl::GetClassMetadataAddress
+sro_client	0x483040	GetClassId	CNIFListCtrl::GetClassMetadataValue
+sro_client	0x483050	sub_483050	CNIFListCtrl::CreateObject
+sro_client	0x4830c0	sub_4830C0	CNIFListCtrl::DestroyObject
+sro_client	0x483130	InitializeItemText	SNIFListItem::CreateText
+sro_client	0x483200	CNIFListCtrl	CNIFListCtrl::CNIFListCtrl
+sro_client	0x483330	ScalarDeletingDestructor	CNIFListCtrl::`scalar deleting destructor'
+sro_client	0x483390	~CNIFListCtrl	CNIFListCtrl::~CNIFListCtrl
+sro_client	0x483440	OnCreate	CNIFListCtrl::OnCreate
+sro_client	0x483460	Render	CNIFListCtrl::DispatchEnabledPhases
+sro_client	0x483a70	DrawRowBackground	CNIFListCtrl::RenderSelectionRect
+sro_client	0x483dd0	SetItemHighlight	CNIFListCtrl::SetItemGroupState
+sro_client	0x483f20	OnMouseMessage	CNIFListCtrl::DispatchInputTree
+sro_client	0x4841a0	GetVisibleRowCount	CNIFListCtrl::GetVisibleExtent
+sro_client	0x484240	GetItemText	CNIFListCtrl::GetItemText
+sro_client	0x4842b0	GetItemData	CNIFListCtrl::GetItemData
+sro_client	0x484310	SetSelection	CNIFListCtrl::SetSelectedRow
+sro_client	0x484340	InsertItem	CNIFListCtrl::InsertItem
+sro_client	0x4845a0	InsertItem	CNIFListCtrl::AddItem
+sro_client	0x4846e0	RemoveFirstItem	CNIFListCtrl::RemoveFirstItem
+sro_client	0x4847f0	sub_4847F0	CNIFListCtrl::DeleteAllItems
+sro_client	0x484890	SetRowHeight	CNIFListCtrl::SetRowHeight
+sro_client	0x4849f0	ClearHover	CNIFListCtrl::ClearHover
+sro_client	0x484a10	HitTestItem	CNIFListCtrl::HitTestItem
+sro_client	0x484b60	OnMessage	CNIFListCtrl::OnWndMessage
+sro_client	0x484bc0	SetFirstVisibleItem	CNIFListCtrl::OnScrollPos
+sro_client	0x484c00	GetItemCount	CNIFListCtrl::GetContentExtent
+sro_client	0x4854b0	ScalarDeletingDestructorThunk	CNIFListCtrl::~CNIFListCtrl (CNIFTextBoard thunk)
