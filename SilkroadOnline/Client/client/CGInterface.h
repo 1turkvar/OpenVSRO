@@ -7,7 +7,7 @@
 #include "CIFWnd.h"
 #include "CInterfaceResource.h"
 #include "CMessageBoxManager.h"
-#include "SNavDeadreckonView.h"
+#include "CNavigationDeadreckon.h"
 #include "SGInterfaceTextRowA.h"
 #include "SGInterfaceTextRowB.h"
 #include "SGInterfaceValuePair.h"
@@ -110,7 +110,7 @@ public:
     CGWnd* GetWindow103()         { return m_pWnd103; }              // 0x798DC0
     CAutoPotion* GetAutoPotionManager() { return m_pAutoPotion; }    // 0x741300
     DWORD GetSubstituteRefObjId() { return m_dwSubstituteRefObjId; } // 0x778E00
-    SNavDeadreckonView* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
+    CNavigationDeadreckon* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
     CMessageBoxManager* GetMessageBoxManager() { return &m_msgBoxManager; }     // 0x778B90
     DWORD GetSelectedObjectId()   { return m_dwSelectedObjectId; }   // 0x778B70
     int   GetCameraMode()         { return m_nCameraMode; }         // 0x777BE0
@@ -665,8 +665,7 @@ public:
                                                               //        (LoadCommandDefinitions)
     LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
     DWORD  m_nChatHistoryCount;                   // +0x6A8
-    SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
-    DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
+    CNavigationDeadreckon m_navDeadreckon;        // +0x6AC (ctor 0x9EB200, dtor 0x9EB110)
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
     BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_by704;                               // +0x704

@@ -109,8 +109,6 @@
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
-extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
-extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
 // 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
@@ -320,8 +318,8 @@ namespace
 // 0x78D050
 CGInterface::CGInterface()   // : CIFWnd() (0x654520)
 {
-    // The containers (+0x458 .. +0x848) construct themselves; the original then clears a few again.
-    CNavigationDeadreckon_Construct(&m_navDeadreckon);
+    // The containers (+0x458 .. +0x848) and m_navDeadreckon (0x9EB200) construct themselves; the
+    // original then clears a few again.
 
     m_afCameraOffset[0] = 0.0f;
     m_byChatSequence = 0;
@@ -487,8 +485,8 @@ CGInterface::~CGInterface()
     }
     m_listTransientItems.clear();
 
-    CNavigationDeadreckon_Destruct(&m_navDeadreckon);
-    // The remaining containers, the message box manager, m_windows and CIFWnd destruct implicitly.
+    // m_navDeadreckon (0x9EB110), the remaining containers, the message box manager, m_windows and CIFWnd
+    // destruct implicitly.
 }
 
 // 0x78D890

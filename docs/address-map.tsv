@@ -31044,3 +31044,28 @@ sro_client	0x78f140	sub_78F140	SPackagePaymentData::SetPrice
 sro_client	0x7999c0	sub_7999C0	CGInterface::SetItemMovePending
 sro_client	0x873560	sub_873560	CMsgStreamBuffer::operator>>(LString&) (copy)
 sro_client	0x982350	sub_982350	CRefScrapOfPackageItemData::m_Data (inlined accessor)
+sro_client	0x9eb200	sub_9EB200	CNavigationDeadreckon::CNavigationDeadreckon
+sro_client	0x9eb110	sub_9EB110	CNavigationDeadreckon::~CNavigationDeadreckon
+sro_client	0x9eb240	sub_9EB240	CNavigationDeadreckon::`scalar deleting destructor'
+sro_client	0x9eb120	sub_9EB120	CNavigationDeadreckon::ClearPendingTarget
+sro_client	0x9eb140	sub_9EB140	CNavigationDeadreckon::CanSendMovement
+sro_client	0x9eb160	sub_9EB160	CNavigationDeadreckon::ClearTurnSendState (inline)
+sro_client	0x9eb180	sub_9EB180	CNavigationDeadreckon::ClearPendingMovement (inline)
+sro_client	0x9eb2a0	sub_9EB2A0	CNavigationDeadreckon::ShouldSendDestination
+sro_client	0x9eb3a0	sub_9EB3A0	CNavigationDeadreckon::HasSignificantMovementChange
+sro_client	0x9eb470	sub_9EB470	CNavigationDeadreckon::SendHeadingIfChanged
+sro_client	0x9eb6e0	sub_9EB6E0	CNavigationDeadreckon::SendCurrentHeading
+sro_client	0x9eb8e0	sub_9EB8E0	CNavigationDeadreckon::ComputeApproachDirection
+sro_client	0x9ebb90	sub_9EBB90	CNavigationDeadreckon::ClearMovementFlags
+sro_client	0x9ebbf0	sub_9EBBF0	SNavMoveCommand::Serialize
+sro_client	0x9ebd10	sub_9EBD10	CNavigationDeadreckon::SendMoveCommand
+sro_client	0x9ebec0	sub_9EBEC0	CNavigationDeadreckon::SendHeading
+sro_client	0x9ebf40	sub_9EBF40	CNavigationDeadreckon::SetMovementFlags
+sro_client	0x9ec080	sub_9EC080	CNavigationDeadreckon::SendPendingDestination
+sro_client	0x9ec240	sub_9EC240	CNavigationDeadreckon::FlushPendingMovement
+sro_client	0x9ec380	sub_9EC380	CNavigationDeadreckon::Update
+sro_client	0x9ec570	sub_9EC570	CNavigationDeadreckon::MoveToPosition
+sro_client	0x9ec660	sub_9EC660	CNavigationDeadreckon::MoveToPositionWithAction
+sro_client	0x9ec6b0	sub_9EC6B0	CNavigationDeadreckon::ApproachTarget
+sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (CNavigationDeadreckon.cpp)
+sro_client	0x9eb130	sub_9EB130	CNavigationDeadreckon::SetSendDelay (inline)
