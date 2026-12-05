@@ -35166,3 +35166,17 @@ sro_client	0x80c730	sub_80C730	CIFFade::GetClassMetadataValue
 sro_client	0x80c710	sub_80C710	CIFFade::OnCreate
 sro_client	0x80c7d0	sub_80C7D0	CIFFade::DispatchEnabledPhases
 sro_client	0x80c7b0	sub_80C7B0	CIFFade::~CIFFade (scalar deleting)
+sro_client	0x7b3c40	sub_7B3C40	CIFNotify::CIFNotify
+sro_client	0x7b3c90	sub_7B3C90	CIFNotify::~CIFNotify
+sro_client	0x7b3d90	sub_7B3D90	CIFNotify::CreateObject
+sro_client	0x7b3c10	sub_7B3C10	CIFNotify::DestroyObject
+sro_client	0x7b3c80	sub_7B3C80	CIFNotify::GetClassMetadataAddress
+sro_client	0x7b3d80	sub_7B3D80	CIFNotify::GetClassMetadataValue
+sro_client	0x7b3fe0	sub_7B3FE0	CIFNotify::OnCreate
+sro_client	0x7b3e20	sub_7B3E20	CIFNotify::UpdateChildrenAndOrder
+sro_client	0x7b3cb0	sub_7B3CB0	CIFNotify::DispatchEnabledPhases
+sro_client	0x7b3d10	sub_7B3D10	CIFNotify::SetTextColor
+sro_client	0x7b3d40	sub_7B3D40	CIFNotify::SetVerticalPosition
+sro_client	0x7b3d50	sub_7B3D50	CIFNotify::SetActive
+sro_client	0x7b3eb0	sub_7B3EB0	CIFNotify::ShowNotification
+sro_client	0x7b3e00	sub_7B3E00	CIFNotify::~CIFNotify (scalar deleting)

@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFNotify.h"
 #include "CIFTimerSummonedMob.h"
 #include "CIFSkillWithdrawal.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
@@ -181,13 +182,8 @@ struct SMainFrameHolderView
     BYTE           abyIFWnd[0x38C];
     CGFXMainFrame* pMainFrame;  // +0x38C
 };
-// CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
-extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
-extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
-// CIFNotify (controls 35 / 42): show a notice line.
-extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // CAlramGuideMgrWnd (control 158): the guide icons by control id.
 extern CGWnd* (__thiscall* CAlramGuideMgrWnd_GetOrCreateGuideWindow)(CGWnd* pManager, int nControlId); // 0x65C6F0
 extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);        // 0x65C870
@@ -949,7 +945,7 @@ void CGInterface::ShowNotificationIfNonEmpty(const LWString* pText)
 {
     if ( pText->empty() )
         return;
-    CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY, true), pText);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(pText);
 }
 
 // 0x77B5B0
@@ -957,7 +953,7 @@ void CGInterface::ShowNotificationIfNonEmpty42(const LWString* pText)
 {
     if ( pText->empty() )
         return;
-    CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), pText);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->ShowNotification(pText);
 }
 
 // 0x77B6A0. The cursor ray runs from the near to the far point of the screen position; its hit
@@ -1602,22 +1598,22 @@ char CGInterface::OnCreate(int nParam)
     m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetVisible(0);
 
     // The three notice lines: positions, frames and text colours.
-    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true), NOTIFY_20_Y);
-    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true), 128, 45, 67);
-    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_NOTIFY, true), NOTIFY_35_Y);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true))->SetVerticalPosition(NOTIFY_20_Y);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_OVERLAY_20, true))->SetTextColor(128, 45, 67);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->SetVerticalPosition(NOTIFY_35_Y);
     static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->LoadEdgeTextures(
         LString("interface\\ifcommon\\com_warning_edge2.ddj"), LString("interface\\ifcommon\\com_warning_edge.ddj"),
         LString("interface\\ifcommon\\com_warning_edge2.ddj"), LString("interface\\ifcommon\\com_warning_edge.ddj"));
     static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->LoadSharedCornerTexture(
         LString("interface\\ifcommon\\com_warning_corner.ddj"));
-    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_NOTIFY, true), 0, 52, 92);
-    CIFNotify_SetVerticalPosition(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), NOTIFY_42_Y);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY, true))->SetTextColor(0, 52, 92);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->SetVerticalPosition(NOTIFY_42_Y);
     static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->LoadEdgeTextures(
         LString("interface\\ifcommon\\com_quest_edge2.ddj"), LString("interface\\ifcommon\\com_quest_edge.ddj"),
         LString("interface\\ifcommon\\com_quest_edge2.ddj"), LString("interface\\ifcommon\\com_quest_edge.ddj"));
     static_cast<CIFStretchWnd*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->LoadSharedCornerTexture(
         LString("interface\\ifcommon\\com_quest_corner.ddj"));
-    CIFNotify_SetTextColor(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), 0, 91, 66);
+    static_cast<CIFNotify*>(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true))->SetTextColor(0, 91, 66);
 
     m_pWnd161 = m_windows.FindValueByKey(CONTROL_WINDOW_161, true);
     m_pWnd161->SetVisible(0);
