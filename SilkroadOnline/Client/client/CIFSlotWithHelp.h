@@ -349,8 +349,9 @@ public:
     void  AppendItemHelp(CIFHelperBubbleWindow* pBubble);
     // 0x685F20: the equipment builders by TypeID3; the set and socket lines in the second bubble.
     void  AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble);
-    // The builders the assemblers call that are not ported yet (units C_CIFSlotWithHelp_2 / _3;
-    // the names follow the TypeID3 each one is called for).
+    // The per-kind builders the assemblers call (the armor / shield / accessory / weapon / job suit
+    // ones are ported; the others not yet: units C_CIFSlotWithHelp_1 .. _3). The names follow the
+    // TypeID3 each one is called for.
     void  AppendSkillDetails(CIFHelperBubbleWindow* pBubble);            // 0x67A970
     void  AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble);        // 0x67A330
     void  AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble);    // 0x67B460 (TypeID3 14)
@@ -363,6 +364,15 @@ public:
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
     void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, 3/2/3/1)
+    char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
+    void  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0
+    void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
+    void  AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble);           // 0x6784A0
+    void  AppendEquipmentStats(CIFHelperBubbleWindow* pBubble);          // 0x66C5B0
+    // Parts of the equipment builders: the item type line (szLine: 256 characters, kept for the
+    // armor position line); the common body of the armor / shield / accessory / weapon builders.
+    void  AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t* szLine);
+    void  AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor);
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)

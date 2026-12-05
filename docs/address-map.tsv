@@ -26395,3 +26395,8 @@ sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7
 sro_client	0x686db0	sub_686DB0	CIFSlotWithHelp::ShowTooltip
 sro_client	0x686c50	sub_686C50	CIFSlotWithHelp::AppendItemHelp
 sro_client	0x685f20	sub_685F20	CIFSlotWithHelp::AppendEquipmentHelp
+sro_client	0x6827c0	sub_6827C0	CIFSlotWithHelp::AppendArmorHelp
+sro_client	0x682ba0	sub_682BA0	CIFSlotWithHelp::AppendAccessoryHelp
+sro_client	0x682df0	sub_682DF0	CIFSlotWithHelp::AppendWeaponHelp
+sro_client	0x683040	sub_683040	CIFSlotWithHelp::AppendShieldHelp
+sro_client	0x6821f0	sub_6821F0	CIFSlotWithHelp::AppendJobSuitHelp

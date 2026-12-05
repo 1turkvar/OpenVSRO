@@ -3196,3 +3196,107 @@ void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
     if ( GetSlotObject()->HasMagicOptions() )
         AppendSocketHelp(pBubble2);
 }
+
+// --- the equipment builders (armor, shield, accessory, weapon, job suit) --------------------------
+// 0x941240 (CGlobalDataManager, index GetStringWithFallback): the text key of an item's type name
+// (type bits and code name) in *pOut.
+extern LWString* (__thiscall* CGlobalDataManager_GetItemTypeTextKey)(CGlobalDataManager* pMgr, LWString* pOut,
+                                                                     WORD wTypeBits,
+                                                                     const LWString* pCodeName); // 0x941240
+
+namespace
+{
+    // The colour of the type / position lines of the equipment help.
+    const DWORD kItemTypeLineColor = 0xFFEFDAA4;
+    // The blank separator line.
+    const wchar_t kBlankLine[] = L" ";
+    // UIIT_STT_ARMOR_POSITION_* by armor TypeID4 (1 .. 6).
+    const wchar_t* const kArmorPositionKeys[] =
+    {
+        L"UIIT_STT_ARMOR_POSITION_HEAD", L"UIIT_STT_ARMOR_POSITION_SHOULDER", L"UIIT_STT_ARMOR_POSITION_BREAST",
+        L"UIIT_STT_ARMOR_POSITION_LEG",  L"UIIT_STT_ARMOR_POSITION_HAND",     L"UIIT_STT_ARMOR_POSITION_FOOT",
+    };
+}
+
+// Part of the equipment builders: "<UIIT_STT_ITEM_TYPE>: <type name>" of m_pItem into szLine (256)
+// and as a line of the bubble.
+void CIFSlotWithHelp::AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t* szLine)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    LWString strTypeKey;
+    CGlobalDataManager_GetItemTypeTextKey(&g_GlobalDataManager, &strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
+    swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"),
+               Text(strTypeKey.c_str()));
+    pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+}
+
+// The common body of the shield / accessory / weapon builders (0x683040 / 0x682BA0 / 0x682DF0) and
+// the armor builder 0x6827C0 (bArmor: the position line after the type line).
+void CIFSlotWithHelp::AppendGearHelp(CIFHelperBubbleWindow* pBubble, bool bArmor)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemRarity(pBubble);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    if ( bArmor )
+    {
+        // "<UIIT_STT_ARMOR_POSITION>: <part>"; another TypeID4 adds the type line once more
+        const BYTE byTid4 = STypeID(m_pItem->GetRefObjData()->wTypeBits).GetTID4();
+        if ( byTid4 >= 1 && byTid4 <= 6 )
+            swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ARMOR_POSITION"),
+                       Text(kArmorPositionKeys[byTid4 - 1]));
+        pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+    }
+    AppendEquipmentClass(pBubble);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendEquipmentStats(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptionCapacity(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendSocketReinforcementStatus(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// 0x6827C0: an armor piece (TypeID3 1 .. 3, 9 .. 11).
+void CIFSlotWithHelp::AppendArmorHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, true);
+}
+
+// 0x682BA0 (index AppendWeaponHelp): an accessory (TypeID3 5 / 12).
+void CIFSlotWithHelp::AppendAccessoryHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x682DF0 (index AppendAccessoryHelp): a weapon (TypeID3 6).
+void CIFSlotWithHelp::AppendWeaponHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x683040: a shield (TypeID3 4, TypeID4 1 / 2).
+void CIFSlotWithHelp::AppendShieldHelp(CIFHelperBubbleWindow* pBubble)
+{
+    AppendGearHelp(pBubble, false);
+}
+
+// 0x6821F0 (index BuildEquipmentTooltip): a job suit (TypeID3 7): no rarity, class, stats or sockets.
+void CIFSlotWithHelp::AppendJobSuitHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendMagicOptionCapacity(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
