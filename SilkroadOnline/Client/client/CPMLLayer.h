@@ -4,8 +4,12 @@
 #include <stddef.h>   // offsetof
 
 #include "BSLib/PoolStl.h"   // LList / LMap : the client's pooled (allocator_nonthread) std::list / std::map
+#include "EngineCommon/MemPool.h"   // CMemPool
 
+struct __PML_TAG_BASIC;
 struct __PML_TAG_COMMAND;
+struct SPMLDocument;
+class CIFWnd;
 
 // CPMLLayer (RTTI .?AVCPMLLayer@@, vftable 0xDE183C). A PML (markup) layout layer: root class, no base.
 // It has exactly ONE virtual - the scalar deleting destructor in slot 0 (0x9B1260) generated from the
@@ -30,6 +34,12 @@ public:
     // The four words form one style record copied whole by a push; no RTTI-exact field names recovered.
     struct SFontStyle
     {
+        // 0x9A61D0: Reset. (CIFPML::RebuildLayout fills it from its text board: the font height, the back
+        // colour, the text colour and the style word of its CGFontTexture.)
+        SFontStyle() { Reset(); }
+        // 0x9A5250: {0, 0, 0xFFFFFFFF, 0}. Returns 0.
+        int Reset() { word0 = 0; word1 = 0; word2 = 0xFFFFFFFF; word3 = 0; return 0; }
+
         DWORD word0;   // +0x00
         DWORD word1;   // +0x04
         DWORD word2;   // +0x08
@@ -40,6 +50,12 @@ public:
     // low byte of alignWord carries the line alignment (G20 analysis).
     struct SSpacingStyle
     {
+        // 0x9A61C0: Reset.
+        SSpacingStyle() { Reset(); }
+        // 0x9A5240: the spacing 0 and the alignment byte 0 (the original leaves the other three bytes of
+        // alignWord alone).
+        void Reset() { word0 = 0; alignWord = 0; }
+
         DWORD word0;     // +0x00 spacing metric
         DWORD alignWord; // +0x04 low byte = alignment
     };
@@ -56,6 +72,17 @@ public:
     // 0x9B0A50 (scalar deleting destructor 0x9B1260, vtable slot 0): drop the owned child layers and the
     // in-progress resources, then the std:: members free their own nodes.
     virtual ~CPMLLayer();
+
+    // 0x9A52C0 (body shared with __PML_TABLE_DATA::__TD): the layer's origin. Returns x.
+    int   SetOrigin(int x, int y) { m_originX = x; m_originY = y; return x; }
+    // 0x9A52E0: {origin x, origin y, width, height}.
+    RECT* GetRectangle(RECT* pOut) const
+    {
+        pOut->left = m_originX; pOut->top = m_originY; pOut->right = m_widthLimit; pOut->bottom = m_finalHeight;
+        return pOut;
+    }
+    // 0x9A5300 (body shared with __PML_TABLE_DATA::__TD): {width, height}.
+    SIZE* GetSize(SIZE* pOut) const { pOut->cx = m_widthLimit; pOut->cy = m_finalHeight; return pOut; }
 
     // ---- Wave-1 members (defined) ------------------------------------------------------------------
 
@@ -95,11 +122,15 @@ public:
     int   CreateImageEntity(int nArg2, int nArg3, int nArg4, int nArg5);   // 0x9A9280
     void  ClearSeparateLayers();                               // 0x9ACC60
     void  ClearKeyedLayers();                                  // 0x9ACE00
-    void  Draw(int nArg2, int nArg3);                                // 0x9ADA40 (recursive)
+    void  Draw(int nScrollY);                                  // 0x9ADA40 (recursive; CIFPML: the scroll position)
     void  DrawTable(int nArg2, int nArg3, int nArg4);                   // 0x9ADC90 (recursive)
     void  AppendTableRow(int nArg2);                              // 0x9ADF20
     void  ComputeTableLayout(int nArg2);                          // 0x9AE050 (EH, ~2.3KB)
     void* ApplyLineAlignment();                                // 0x9AF180
+    // 0x9B1280: lay out the tags from *pTag of pDocument in pArea for pOwner with the base text style
+    // pText and paragraph style pParagraph (nDepth 0 for the root layer).
+    void  Layout(CIFWnd* pOwner, RECT* pArea, SFontStyle* pText, SSpacingStyle* pParagraph, SPMLDocument* pDocument,
+                 LList<__PML_TAG_BASIC*>::Type::iterator* pTag, int nDepth);
     void  AppendTextTag(int nArg2, int nArg3);                       // 0x9AF330
     void  AppendImageTag(int nArg2, int nArg3, int nArg4);              // 0x9AF500 (EH)
     void  AttachChildLayer(int nArg2);                            // 0x9AF810
@@ -166,4 +197,7 @@ C_ASSERT(offsetof(CPMLLayer, m_lineResourceList)  == 0x58);
 C_ASSERT(offsetof(CPMLLayer, m_keyedChildLayers)  == 0x64);
 C_ASSERT(offsetof(CPMLLayer, m_separateChildList) == 0x70);
 // 0x7C is the reconstructed size candidate (md: not allocation-proven); it locks this layout only.
-C_ASSERT(sizeof(CPMLLayer) == 0x7C);
+C_ASSERT(sizeof(CPMLLayer) == 0x7C);   // also the object size of its pool (0xEEEFB8)
+
+// 0x00EEEFB8 (static ctor 0xD75E00): the layer pool, "PML006" (defined in CPMLLayer.cpp).
+extern CMemPool<0x504D4C3030360000ui64, CPMLLayer, 100, 1> g_pmlLayerPool;

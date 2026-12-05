@@ -1,4 +1,5 @@
 #include "CIFGameGuide.h"
+#include "CIFPML.h"
 #include "CIFGGMenu.h"
 #include "CIFVerticalScroll.h"
 #include "CIFTextBox.h"
@@ -20,10 +21,6 @@ SGWndRuntimeClass g_CIFGameGuideRuntimeClass("CIFGameGuide",
 extern BYTE g_CIFGameGuideMessageMap_DB7A54;
 
 // --- unported callees ---
-// CIFPML (unported): quoted markup unescaping on / off (inlined setter); the scroll bar of its
-// scroll-link sub-object (+0x36C, virtual slot 0; the implementing address is not resolved yet).
-extern void (__thiscall* CIFPML_SetQuotedMarkupUnescaping)(CIFWnd* pPml, BYTE bUnescape);           // 0x649C20
-extern void (__thiscall* CIFPML_SetScrollBar)(CIFWnd* pPml, CIFVerticalScroll* pScroll);           // +0x36C slot 0
 
 namespace
 {
@@ -106,7 +103,7 @@ char CIFGameGuide::OnCreate(int nParam)
     m_pMenu = static_cast<CIFGGMenu*>(m_resource.FindValueByKey(CONTROL_MENU, true));
     m_pSideButton = m_resource.FindValueByKey(CONTROL_SIDE_BUTTON, true);
     m_pContent = m_resource.FindValueByKey(CONTROL_CONTENT, true);
-    CIFPML_SetQuotedMarkupUnescaping(m_pContent, 1);
+    static_cast<CIFPML*>(m_pContent)->SetQuotedMarkupUnescaping(1);
     m_pScroll = static_cast<CIFVerticalScroll*>(m_resource.FindValueByKey(CONTROL_SCROLL, true));
     m_pScroll->SetPrimaryTextureName(LString(""), 0, 0);
     m_pScroll->Initialize(CREATE_TRACK_LENGTH, 0, 0, 0);
@@ -178,7 +175,7 @@ void CIFGameGuide::SetGuideContent(const wchar_t* pszText)
 {
     m_pContent->SetText(pszText);
     m_pScroll->SetPos(0);
-    CIFPML_SetScrollBar(m_pContent, m_pScroll);
+    static_cast<CIFPML*>(m_pContent)->SetScrollBar(m_pScroll);     // CLinkedScroll slot 0
 }
 
 // 0x7656E0
