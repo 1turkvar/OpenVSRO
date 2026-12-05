@@ -1920,6 +1920,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMapFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \

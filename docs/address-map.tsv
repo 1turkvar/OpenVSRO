@@ -35612,3 +35612,20 @@ sro_client	0x755a70	sub_755A70	CIFFortressMakeItemWnd::ShowJobItemInInventory
 sro_client	0x75b8c0	sub_75B8C0	CIFFortressMakeItemWndSlot::CloseQuantityBox
 sro_client	0x75b910	sub_75B910	CIFFortressMakeItemWndSlot::OpenQuantityBox
 sro_client	0x75b9f0	sub_75B9F0	CIFFortressMakeItemWndSlot::OnMakeClicked
+sro_client	0x75e940	sub_75E940	CIFFortressMapFrame::CIFFortressMapFrame
+sro_client	0x75e870	sub_75E870	CIFFortressMapFrame::~CIFFortressMapFrame
+sro_client	0x75ea00	sub_75EA00	CIFFortressMapFrame::CreateObject
+sro_client	0x75d760	sub_75D760	CIFFortressMapFrame::DestroyObject
+sro_client	0x75e910	sub_75E910	CIFFortressMapFrame::GetClassMetadataAddress
+sro_client	0x75e930	sub_75E930	CIFFortressMapFrame::GetClassMetadataValue
+sro_client	0x75d780	sub_75D780	CIFFortressMapFrame::GetSharedDispatchMetadata
+sro_client	0x75dd50	sub_75DD50	CIFFortressMapFrame::OnCreate
+sro_client	0x75d7a0	sub_75D7A0	CIFFortressMapFrame::UpdateChildrenAndOrder
+sro_client	0x75d810	sub_75D810	CIFFortressMapFrame::DispatchEnabledPhases
+sro_client	0x75d890	sub_75D890	CIFFortressMapFrame::DispatchInputTree
+sro_client	0x75d7d0	sub_75D7D0	CIFFortressMapFrame::SetVisible
+sro_client	0x75d840	sub_75D840	CIFFortressMapFrame::UpdateViewport
+sro_client	0x75e9e0	sub_75E9E0	CIFFortressMapFrame::~CIFFortressMapFrame (scalar deleting)
+sro_client	0x75e920	sub_75E920	CIFFortressMapFrame::~CIFFortressMapFrame (CTextBoard thunk)
+sro_client	0x75d830	sub_75D830	CIFFortressMapFrame::OnTimer (jump thunk to CIFWorldMap::OnTimer)
+sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to CIFWorldMap)
