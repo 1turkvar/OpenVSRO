@@ -2147,7 +2147,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DDeviceInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DAdapterInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNLinkedScroll.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Action.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_ShowMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_SpawnGObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Job.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \
