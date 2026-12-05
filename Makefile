@@ -1920,6 +1920,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriend.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \

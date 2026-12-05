@@ -62,6 +62,7 @@
 #include "CNIFSilkRecieveList.h"
 #include "CIFTimerWnd.h"
 #include "CIFCompositeItemWnd.h"
+#include "CIFGrantMagicAttributeWnd.h"
 
 // --- unported callees ---
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
@@ -74,8 +75,6 @@ extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject,
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
-// 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
-extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
 // 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
@@ -1875,7 +1874,7 @@ void CNetProcessThird::OnItemGranted(CMsgStreamBuffer* pMsg)
         g_pCGInterface->GetMainPopup()->GetInventory()->RefreshSlot((BYTE)(bySlot - EQUIPMENT_SLOT_COUNT), pItem);
         if ( CIFWnd* pAttributeWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GRANT_MAGIC_ATTRIBUTE, true) )
         {
-            CIFGrantMagicAttributeWnd_OnAttributeRemoved(pAttributeWnd, pItem->GetRefItemId());
+            static_cast<CIFGrantMagicAttributeWnd*>(pAttributeWnd)->OnAttributeRemoved(pItem->GetRefItemId());
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_AVATAR_MAGICOPTION_ADD")->c_str());
         }
         if ( pItem )

@@ -35426,3 +35426,23 @@ sro_client	0x65f990	sub_65F990	CIFExtQuickSlotOption::~CIFExtQuickSlotOption (sc
 sro_client	0x65fd50	sub_65FD50	CIFExtQuickSlotSlot::~CIFExtQuickSlotSlot (scalar deleting)
 sro_client	0x65eea0	sub_65EEA0	CIFExtQuickSlot::ToggleOptions
 sro_client	0x65eed0	sub_65EED0	CIFExtQuickSlot::ToggleExpanded
+sro_client	0x80ac40	sub_80AC40	CIFGrantMagicAttributeWnd::CIFGrantMagicAttributeWnd
+sro_client	0x80ab70	sub_80AB70	CIFGrantMagicAttributeWnd::~CIFGrantMagicAttributeWnd
+sro_client	0x80acf0	sub_80ACF0	CIFGrantMagicAttributeWnd::CreateObject
+sro_client	0x808c30	sub_808C30	CIFGrantMagicAttributeWnd::DestroyObject
+sro_client	0x80ac10	sub_80AC10	CIFGrantMagicAttributeWnd::GetClassMetadataAddress
+sro_client	0x80ac30	sub_80AC30	CIFGrantMagicAttributeWnd::GetClassMetadataValue
+sro_client	0x808c50	sub_808C50	CIFGrantMagicAttributeWnd::GetSharedDispatchMetadata
+sro_client	0x808c60	sub_808C60	CIFGrantMagicAttributeWnd::ReturnMinusOneForArgument
+sro_client	0x808c90	sub_808C90	CIFGrantMagicAttributeWnd::CloseWindow
+sro_client	0x808cb0	sub_808CB0	CIFGrantMagicAttributeWnd::OnCancel
+sro_client	0x808cc0	sub_808CC0	CIFGrantMagicAttributeWnd::OnKeyDown
+sro_client	0x8092f0	sub_8092F0	CIFGrantMagicAttributeWnd::RefreshItemDescription
+sro_client	0x809c10	sub_809C10	CIFGrantMagicAttributeWnd::ClearAttributeSlots
+sro_client	0x80a190	sub_80A190	CIFGrantMagicAttributeWnd::OnCreate
+sro_client	0x80a320	sub_80A320	CIFGrantMagicAttributeWnd::DefaultReject
+sro_client	0x80a6a0	sub_80A6A0	CIFGrantMagicAttributeWnd::OnItemRemoved
+sro_client	0x80a6f0	sub_80A6F0	CIFGrantMagicAttributeWnd::OnAttributeRemoved
+sro_client	0x80a810	sub_80A810	CIFGrantMagicAttributeWnd::OnAttributeSelected
+sro_client	0x80a8c0	sub_80A8C0	CIFGrantMagicAttributeWnd::RequestAttributeGrant
+sro_client	0x80acd0	sub_80ACD0	CIFGrantMagicAttributeWnd::~CIFGrantMagicAttributeWnd (scalar deleting)
