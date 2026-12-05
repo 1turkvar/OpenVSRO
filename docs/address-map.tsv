@@ -35180,3 +35180,14 @@ sro_client	0x7b3d40	sub_7B3D40	CIFNotify::SetVerticalPosition
 sro_client	0x7b3d50	sub_7B3D50	CIFNotify::SetActive
 sro_client	0x7b3eb0	sub_7B3EB0	CIFNotify::ShowNotification
 sro_client	0x7b3e00	sub_7B3E00	CIFNotify::~CIFNotify (scalar deleting)
+sro_client	0x561fa0	sub_561FA0	CIFSimpleMsgBox::CIFSimpleMsgBox
+sro_client	0x561e70	sub_561E70	CIFSimpleMsgBox::~CIFSimpleMsgBox
+sro_client	0x562020	sub_562020	CIFSimpleMsgBox::CreateObject
+sro_client	0x5619e0	sub_5619E0	CIFSimpleMsgBox::DestroyObject
+sro_client	0x561eb0	sub_561EB0	CIFSimpleMsgBox::GetClassMetadataAddress
+sro_client	0x561ed0	sub_561ED0	CIFSimpleMsgBox::GetClassMetadataValue
+sro_client	0x561a60	sub_561A60	CIFSimpleMsgBox::GetSharedDispatchMetadata
+sro_client	0x562280	sub_562280	CIFSimpleMsgBox::OnCreate
+sro_client	0x561a90	sub_561A90	CIFSimpleMsgBox::CloseWindow
+sro_client	0x561a70	sub_561A70	CIFSimpleMsgBox::SendResultCommand
+sro_client	0x561f40	sub_561F40	CIFSimpleMsgBox::~CIFSimpleMsgBox (scalar deleting)
