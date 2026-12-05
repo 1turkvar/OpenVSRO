@@ -28006,6 +28006,87 @@ sro_client	0x798cf0	sub_798CF0	CGInterface::GetQuickPartyWnd
 sro_client	0x799360	sub_799360	CGInterface::GetCosManagerWnd
 sro_client	0x777be0	sub_777BE0	CGInterface::GetCameraMode
 sro_client	0x778c00	sub_778C00	CGInterface::GetPrimaryKeyBindings
+sro_client	0x60a530	sub_60A530	CNIFUnderMenuBar::DestroyObject
+sro_client	0x60a590	sub_60A590	CNIFUnderMenuBar::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x60a5a0	sub_60A5A0	CNIFUnderMenuBar::CNIFUnderMenuBar
+sro_client	0x60a5e0	sub_60A5E0	CNIFUnderMenuBar::GetClassMetadataAddress (vslot 0)
+sro_client	0x60a5f0	sub_60A5F0	CNIFUnderMenuBar::~CNIFUnderMenuBar
+sro_client	0x60a610	sub_60A610	CNIFUnderMenuBar::SetMenuVisible
+sro_client	0x60a620	sub_60A620	CNIFUnderMenuBar::InitializeButtonTooltips
+sro_client	0x60a700	sub_60A700	CNIFUnderMenuBar::ToggleMenuVisible
+sro_client	0x60a730	sub_60A730	CNIFUnderMenuBar::SetShortcutPage
+sro_client	0x60a7e0	sub_60A7E0	CNIFUnderMenuBar::NextShortcutPage
+sro_client	0x60a800	sub_60A800	CNIFUnderMenuBar::PrevShortcutPage
+sro_client	0x60a820	sub_60A820	CNIFUnderMenuBar::ShowShortcutActivation
+sro_client	0x60a900	sub_60A900	CNIFUnderMenuBar::SetShortcutState
+sro_client	0x60a940	sub_60A940	CNIFUnderMenuBar::RefreshShortcutsForSkill
+sro_client	0x60a9d0	sub_60A9D0	CNIFUnderMenuBar::RefreshMatchingSkillShortcuts
+sro_client	0x60aa20	sub_60AA20	CNIFUnderMenuBar::RefreshSkillShortcuts
+sro_client	0x60aa60	sub_60AA60	CNIFUnderMenuBar::OnDestroy (vslot 11)
+sro_client	0x60aa90	sub_60AA90	CNIFUnderMenuBar::SetQuickSlotData
+sro_client	0x60aec0	sub_60AEC0	CNIFUnderMenuBar::GetClassMetadataValue (vslot 1)
+sro_client	0x60aed0	sub_60AED0	CNIFUnderMenuBar::CreateObject
+sro_client	0x60afc0	sub_60AFC0	CNIFUnderMenuBar::~CNIFUnderMenuBar (scalar deleting, vslot 2)
+sro_client	0x60afe0	sub_60AFE0	CNIFUnderMenuBar::ResizeMenuToFitText
+sro_client	0x60b1d0	sub_60B1D0	CNIFUnderMenuBar::CanUseItemShortcut
+sro_client	0x60b260	sub_60B260	CNIFUnderMenuBar::ApplyPendingQuickSlots
+sro_client	0x60b440	sub_60B440	CNIFUnderMenuBar::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x60b850	sub_60B850	CNIFUnderMenuBar::UseShortcutSlot
+sro_client	0x60bb80	sub_60BB80	CNIFUnderMenuBar::ActivateShortcut
+sro_client	0x60bea0	sub_60BEA0	CNIFUnderMenuBar::SendQuickSlotSave
+sro_client	0x60c1b0	sub_60C1B0	CNIFUnderMenuBar::OnDragEnd (vslot 26)
+sro_client	0x60c230	sub_60C230	CNIFUnderMenuBar::UpdateSkillShortcuts
+sro_client	0x60c430	sub_60C430	CNIFUnderMenuBar::RefreshItemShortcuts
+sro_client	0x60c600	sub_60C600	CNIFUnderMenuBar::UpdateActionShortcutIcons
+sro_client	0x60cab0	sub_60CAB0	CNIFUnderMenuBar::RefreshShortcutTooltips
+sro_client	0x60cc00	sub_60CC00	CNIFUnderMenuBar::UpdateModeTooltip
+sro_client	0x60cd10	sub_60CD10	CNIFUnderMenuBar::OnMenuButtonClick
+sro_client	0x60d020	sub_60D020	GetVirtualKeyText (CNIFUnderMenuBar.cpp)
+sro_client	0x60d5f0	sub_60D5F0	CNIFUnderMenuBar::UpdateHotkeyLabels
+sro_client	0x60df30	sub_60DF30	CNIFUnderMenuBar::OnBindControls
+sro_client	0x60e540	sub_60E540	CNIFUnderMenuBar::RemapShortcutReferences
+sro_client	0x60e950	sub_60E950	CNIFUnderMenuBar::DefaultReject (vslot 28)
+sro_client	0x799840	sub_799840	CGInterface::GetExtQuickSlotWnd
+sro_client	0x7995e0	sub_7995E0	CGInterface::GetNewItemMallWnd
+
+sro_client	0x7fa700	sub_7FA700	CNIFServerEvent::DestroyObject
+sro_client	0x7fa720	sub_7FA720	CNIFServerEvent::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7fa730	sub_7FA730	CNIFServerEvent::CNIFServerEvent
+sro_client	0x7fa760	sub_7FA760	CNIFServerEvent::GetClassMetadataAddress (vslot 0)
+sro_client	0x7fa770	sub_7FA770	CNIFServerEvent::~CNIFServerEvent
+sro_client	0x7fa790	sub_7FA790	CNIFServerEvent::OnBindControls
+sro_client	0x7fa830	sub_7FA830	CNIFServerEvent::SetEventTooltip
+sro_client	0x7fa8b0	sub_7FA8B0	CNIFServerEvent::SetEventProgress
+sro_client	0x7fa9b0	sub_7FA9B0	CNIFServerEvent::UpdateProgress
+sro_client	0x7faa90	sub_7FAA90	CNIFServerEvent::CloseWindow (vslot 43)
+sro_client	0x7faaa0	sub_7FAAA0	CNIFServerEvent::OnCloseClicked
+sro_client	0x7faab0	sub_7FAAB0	CNIFServerEvent::~CNIFServerEvent (CNIFTextBoard thunk)
+sro_client	0x7faac0	sub_7FAAC0	CNIFServerEvent::GetClassMetadataValue (vslot 1)
+sro_client	0x7faad0	sub_7FAAD0	CNIFServerEvent::CreateObject
+sro_client	0x7fab40	sub_7FAB40	CNIFServerEvent::~CNIFServerEvent (scalar deleting, vslot 2)
+sro_client	0x5913d0	sub_5913D0	CNIFEnchantWnd::DestroyObject
+sro_client	0x591480	sub_591480	CNIFEnchantWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x591490	sub_591490	CNIFEnchantWnd::CNIFEnchantWnd
+sro_client	0x5914b0	sub_5914B0	CNIFEnchantWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x5914c0	sub_5914C0	CNIFEnchantWnd::~CNIFEnchantWnd
+sro_client	0x5920c0	sub_5920C0	CNIFEnchantWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x5920d0	sub_5920D0	CNIFEnchantWnd::CreateObject
+sro_client	0x592140	sub_592140	CNIFEnchantWnd::~CNIFEnchantWnd (scalar deleting, vslot 2)
+sro_client	0x592540	sub_592540	CNIFEnchantWnd::OnBindControls
+sro_client	0x592650	sub_592650	CNIFEnchantWnd::ShowReinforceResult
+sro_client	0x5942a0	sub_5942A0	CNIFEnchantWnd::CloseWindow (vslot 43)
+sro_client	0x5a4d10	sub_5A4D10	CNIFFreeBattlePvp::DestroyObject
+sro_client	0x5a4d30	sub_5A4D30	CNIFFreeBattlePvp::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x5a4d40	sub_5A4D40	CNIFFreeBattlePvp::CNIFFreeBattlePvp
+sro_client	0x5a4d70	sub_5A4D70	CNIFFreeBattlePvp::GetClassMetadataAddress (vslot 0)
+sro_client	0x5a4d80	sub_5A4D80	CNIFFreeBattlePvp::~CNIFFreeBattlePvp
+sro_client	0x5a4da0	sub_5A4DA0	CNIFFreeBattlePvp::OnCreate (vslot 10)
+sro_client	0x5a4dc0	sub_5A4DC0	CNIFFreeBattlePvp::CloseWindow (vslot 43)
+sro_client	0x5a4de0	sub_5A4DE0	CNIFFreeBattlePvp::OnBindControls
+sro_client	0x5a4e70	sub_5A4E70	CNIFFreeBattlePvp::GetClassMetadataValue (vslot 1)
+sro_client	0x5a4e80	sub_5A4E80	CNIFFreeBattlePvp::CreateObject
+sro_client	0x5a4ef0	sub_5A4EF0	CNIFFreeBattlePvp::~CNIFFreeBattlePvp (scalar deleting, vslot 2)
+sro_client	0x5a4f10	sub_5A4F10	CNIFFreeBattlePvp::OnToggleClicked
 sro_client	0x506710	sub_506710	CGScript::IsLineWalkable
 sro_client	0x5068f0	sub_5068F0	CGScript::PickRandomWalkablePoint
 sro_client	0x506bf0	sub_506BF0	CGScript::RandomizeCharacterLook
@@ -28189,3 +28270,64 @@ sro_client	0x6cd780	sub_6CD780	CIFStorageRoom::CIFStorageRoom
 sro_client	0x6cd820	sub_6CD820	CIFStorageRoom::CreateObject
 sro_client	0x6cda30	sub_6CDA30	CIFStorageRoom::SetItem
 sro_client	0x6ce720	sub_6CE720	CIFStorageRoom::SetSlotCount
+sro_client	0x880430	sub_880430	CNetProcessIn::OnExchangePartnerLocked
+sro_client	0x8804a0	sub_8804A0	CNetProcessIn::OnExchangeConfirmed
+sro_client	0x880520	sub_880520	CNetProcessIn::OnExchangeClosed
+sro_client	0x880ac0	sub_880AC0	CNetProcessIn::OnStatPointUsed
+sro_client	0x880b60	sub_880B60	CNetProcessIn::OnActionLockMode
+sro_client	0x880010	sub_880010	CNetProcessIn::OnCreatePartyAck
+sro_client	0x8800b0	sub_8800B0	CNetProcessIn::OnInvitePartyMemberAck
+sro_client	0x880120	sub_880120	CNetProcessIn::OnJoinPartyAck
+sro_client	0x8814b0	sub_8814B0	CNetProcessIn::OnQuestAbortResult
+sro_client	0x881570	sub_881570	CNetProcessIn::OnQuestRewardResult
+sro_client	0x8a7720	sub_8A7720	CNetProcessIn::OnRideStateResult
+sro_client	0x8a78b0	sub_8A78B0	CNetProcessIn::OnObjectHeadingByte
+sro_client	0x8a7950	sub_8A7950	CNetProcessIn::OnObjectActionState
+sro_client	0x8a7ee0	sub_8A7EE0	CNetProcessIn::OnSelectedObjectEffect
+sro_client	0x8a8ea0	sub_8A8EA0	CNetProcessIn::OnTargetRequestError
+sro_client	0x8a7550	sub_8A7550	CNetProcessIn::OnSlotCount
+sro_client	0x872010	sub_872010	CNetProcessIn::OnChatCooldown
+sro_client	0x872500	sub_872500	CNetProcessIn::OnStallBuyResult
+sro_client	0x8726e0	sub_8726E0	CNetProcessIn::OnSkipDwordByte
+sro_client	0x872710	sub_872710	CNetProcessIn::OnInterfaceByte648
+sro_client	0x872740	sub_872740	CNetProcessIn::OnHealthChange
+sro_client	0x8727a0	sub_8727A0	CNetProcessIn::OnTransitionCancelResult
+sro_client	0x885550	ApplyGuildInfoBlock	CNetProcessIn::ApplyGuildInfoBlock
+sro_client	0x8a6560	sub_8A6560	CNetProcessIn::DegreesToRadians (file-local)
+sro_client	0x8a6dc0	OnPacketSetLocalTimeFields	CNetProcessIn::OnPlayerGidAndLocalTime
+sro_client	0x8a6e80	OnPacketInitLocalTime	CNetProcessIn::OnLocalTime
+sro_client	0x8a6f50	OnPacketDayNightWeather	CNetProcessIn::OnWeather
+sro_client	0x8a7bd0	sub_8A7BD0	CNetProcessIn::ReadCharacterOptionWords
+sro_client	0x8a7c50	sub_8A7C50	CNetProcessIn::ReadPendingQuickSlots
+sro_client	0x8a85b0	LoadCameraData	CNetProcessIn::LoadCameraData
+sro_client	0x8a8c20	HandleStorageItemList	CNetProcessIn::HandleStorageItemList
+sro_client	0x8aaaf0	sub_8AAAF0	CNetProcessIn::ReadBlockedNames
+sro_client	0x8ab0e0	sub_8AB0E0	CNetProcessIn::OnMyCharacterEntered
+sro_client	0x8a4990	sub_8A4990	CNetProcessIn::OnSkillActionUpdate
+sro_client	0x8a4a30	OnPacketMonsterCapture	CNetProcessIn::OnMonsterCapture
+sro_client	0x8a4b00	OnPacketSkillCastEvent	CNetProcessIn::OnSkillEvent
+sro_client	0x8a4de0	OnPacketRemoveEntities	CNetProcessIn::OnBuffsEnded
+sro_client	0x8a50e0	OnPacketEntityTeleport	CNetProcessIn::OnSkillObjectPosition
+sro_client	0x8a6650	OnPacketSelectEntityRefresh	CNetProcessIn::OnCosAdded
+sro_client	0x8a5360	OnPacketBuffStateUpdate	CNetProcessIn::OnBuffStateUpdate
+sro_client	0x8a59e0	OnPacketSkillBeginCast	CNetProcessIn::OnSkillCast
+sro_client	0x8a5da0	OnPacketSkillCastResult	CNetProcessIn::OnOwnBuffStarted
+sro_client	0x8a5fd0	OnPacketSkillResult	CNetProcessIn::OnSkillActionResult
+sro_client	0x8a4920	GetOtherPartyMemberId	CNetProcessIn::GetChainRootSkillId (file-local)
+sro_client	0x8a7d20	OnPacketPetStateUpdate	CNetProcessIn::OnPetStateUpdate
+sro_client	0x8a9260	OnPacketEquipItemSetEffect	CNetProcessIn::OnItemEquipped
+sro_client	0x8a9560	OnPacketUnequipItem	CNetProcessIn::OnItemUnequipped
+sro_client	0x8add60	OnPacketStatBonusFlags	CNetProcessIn::OnOwnAbnormalStates
+sro_client	0x8adf50	OnPacketItemDurabilityUpdate	CNetProcessIn::OnItemDurability
+sro_client	0x8a80a0	OnPacketCharacterStateRefresh	CNetProcessIn::OnCharacterStateRefresh
+sro_client	0x8a70d0	OnPacketCharacterExpStats	CNetProcessIn::OnCharacterPoints
+sro_client	0x8a9e30	OnPacketEntityHpMpStatus	CNetProcessIn::OnHealthManaUpdate
+sro_client	0x8a97c0	OnPacketExpSpGain	CNetProcessIn::OnExperienceGain
+sro_client	0x8a65b0	QuantizeScale	CNetProcessIn::QuantizeOrbCount (file-local)
+sro_client	0x8aa340	sub_8AA340	CNetProcessIn::OnCosUpdate
+sro_client	0x8a4820	sub_8A4820	CNetProcessThird::CNetProcessThird
+sro_client	0x89c2c0	sub_89C2C0	CNetProcessThird::~CNetProcessThird
+sro_client	0x89c380	sub_89C380	CNetProcessThird::~CNetProcessThird (deleting)
+sro_client	0x8a1b10	sub_8A1B10	CNetProcessThird::ReturnZeroForArgument (dispatch)
+sro_client	0x8a4010	RegisterPacketHandlers	CNetProcessThird::RegisterPacketHandlers
+sro_client	0x8a1360	OnPacketUpdateListEntryValue	CNetProcessThird::OnStockQuantityUpdate

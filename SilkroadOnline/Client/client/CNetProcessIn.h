@@ -6,8 +6,11 @@
 #include "CGObj.h"
 #include "SNetObjectList.h"
 #include "SUIEventInfo.h"
+#include "NavMesh_new/RegionID.h"   // NavPlace
 
 class CMsgStreamBuffer;
+struct SCameraData;
+struct SCOSInfo;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -69,16 +72,50 @@ public:
     void OnResetClient(CMsgStreamBuffer* pMsg);
     // 0x86E100 [0x34B5]: answer the reset request (0x34B6), then OnResetClient.
     void OnResetClientRequest(CMsgStreamBuffer* pMsg);
+    // 0x872010 [0x302D]: the chat input waits the seconds of the message.
+    void OnChatCooldown(CMsgStreamBuffer* pMsg);
+    // 0x872500 [0xB0B4]: the stall purchase answer: result 1 the bought row is shown, 2 an error (message 10).
+    void OnStallBuyResult(CMsgStreamBuffer* pMsg);
+    // 0x8726E0 [0x30CF]: a DWORD and a byte, dropped.
+    void OnSkipDwordByte(CMsgStreamBuffer* pMsg);
+    // 0x872710 [0x3011]: the interface byte +0x648.
+    void OnInterfaceByte648(CMsgStreamBuffer* pMsg);
+    // 0x872740 [0x3058]: a health change of a character for its running skill actions.
+    void OnHealthChange(CMsgStreamBuffer* pMsg);
+    // 0x8727A0 [0xB05B]: result 1 shows the transition-cancel text; 2 an error code (dropped).
+    void OnTransitionCancelResult(CMsgStreamBuffer* pMsg);
     // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
+    // 0x880010 [0xB060]: the party creation answer: result 1 the party number, 2 an error (message 2).
+    void OnCreatePartyAck(CMsgStreamBuffer* pMsg);
+    // 0x8800B0 [0xB062]: the party invitation answer: result 2 an error (message 2).
+    void OnInvitePartyMemberAck(CMsgStreamBuffer* pMsg);
+    // 0x880120 [0xB067]: the party join answer: result 1 the party number, 2 an error (0x2C10 closes the
+    // invitation box).
+    void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
+    // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
+    void OnExchangePartnerLocked(CMsgStreamBuffer* pMsg);
+    // 0x8804A0 [0xB083]: the exchange is confirmed; result 1 disables the confirm button, 2 an error.
+    void OnExchangeConfirmed(CMsgStreamBuffer* pMsg);
+    // 0x880520 [0xB084]: result 1 closes the exchange window; 2 an error.
+    void OnExchangeClosed(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
     void OnResult2Error13(CMsgStreamBuffer* pMsg);
     // 0x880A70 [0xB03F]: a result; an error is shown as system message 13.
     void OnResultError13(CMsgStreamBuffer* pMsg);
+    // 0x880AC0 [0xB050]: result 1 a stat point was spent (the character window is refreshed).
+    void OnStatPointUsed(CMsgStreamBuffer* pMsg);
+    // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
+    // result 3 shows an error (system message 25).
+    void OnActionLockMode(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x8814B0 [0xB0D9]: the quest abort answer: error 4 / 5 shows its text.
+    void OnQuestAbortResult(CMsgStreamBuffer* pMsg);
+    // 0x881570 [0xB515]: the quest reward answer: error 2 shows its text.
+    void OnQuestRewardResult(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
     // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
@@ -91,16 +128,31 @@ public:
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
     void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
+    // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
+    void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
     // arrived (0x0110A7D0).
     void OnSkillAction(CMsgStreamBuffer* pMsg);
+    // 0x8A4990 [0x30D1]: the second skill action message (HandleSkillActionPacket2 0xA56720).
+    void OnSkillActionUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8A4A30 [0x330F]: a monster capture: the trap skill object's effect (deleted at once), else the
+    // capture effect on the caster.
+    void OnMonsterCapture(CMsgStreamBuffer* pMsg);
+    // 0x8A4B00 [0xB0BC]: a skill event: 1 health changes (and a knock-down), 2 a skill effect on a target,
+    // 3 the effect of a skill object, 4 the warlock blood explosion.
+    void OnSkillEvent(CMsgStreamBuffer* pMsg);
+    // 0x8A4DE0 [0xB072]: buffs that ended: their icons, running-skill entries and delay gauges removed.
+    void OnBuffsEnded(CMsgStreamBuffer* pMsg);
     // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
     void OnObjectTurn(CMsgStreamBuffer* pMsg);
     // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
     // monster / COS); an own COS waits 3 s before it moves again.
     void OnObjectStop(CMsgStreamBuffer* pMsg);
+    // 0x8A50E0 [0x3028]: the position of a running skill (and of the character, unless it rides).
+    void OnSkillObjectPosition(CMsgStreamBuffer* pMsg);
     // 0x8A51E0 [0xB04F]: a result; an error is shown as system message 14.
     void OnResultError14(CMsgStreamBuffer* pMsg);
     // 0x8A5230 [0xB402]: the hostile / name flags of a user.
@@ -109,40 +161,120 @@ public:
     void OnObjectSpeed(CMsgStreamBuffer* pMsg);
     // 0x8A52F0 [0x3200]: the Hwan speed of an object (stored as 100 / speed).
     void OnObjectHwanSpeed(CMsgStreamBuffer* pMsg);
+    // 0x8A5360 [0x3206]: buff state updates: the premium states (3 / 9), a COS skill cooldown (8), else
+    // the remaining time of a buff.
+    void OnBuffStateUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8A59E0 [0xB0BD]: a skill cast: an own skill on a target selects it and is announced; the own buff
+    // icon; the cast effect on the caster.
+    void OnSkillCast(CMsgStreamBuffer* pMsg);
+    // 0x8A5DA0 [0xB0BE]: an own buff started: its effect on the local player, its icon and running entry.
+    void OnOwnBuffStarted(CMsgStreamBuffer* pMsg);
+    // 0x8A5FD0 [0xB070]: the result of a skill action: the cast (or the continued chain), the own COS
+    // flags, the own reuse delay, the last attacked user and the attack orders of the pets.
+    void OnSkillActionResult(CMsgStreamBuffer* pMsg);
     // 0x8A6580 [0x34A5]: rewind the chunk stream for the own character's data.
     void OnCharacterDataBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A6650 [0x30C8]: a COS of the local player (the COS manager window; the COS window shows it).
+    void OnCosAdded(CMsgStreamBuffer* pMsg);
     // 0x8A6CA0 [0x3015]: one object appears (SpawnObject, single).
     void OnObjectSpawn(CMsgStreamBuffer* pMsg);
     // 0x8A6CC0 [0x3016] (cdecl in the original; also the despawn record of a group): the object of the
     // GID disappears (CIGIDObject::Despawn); logged when it is the own character.
     void OnObjectDespawn(CMsgStreamBuffer* pMsg);
+    // 0x8A6DC0 [0x3020]: the own character's new GID and the local time (day, hour, minute) for the timer.
+    void OnPlayerGidAndLocalTime(CMsgStreamBuffer* pMsg);
+    // 0x8A6E80 [0x3027]: the local time (day, hour, minute); restarts the timer unless the interface holds it.
+    void OnLocalTime(CMsgStreamBuffer* pMsg);
+    // 0x8A6F50 [0x3809]: the weather type and intensity (an active event 1 forces type 3 / intensity 20);
+    // skipped while the interface holds the weather.
+    void OnWeather(CMsgStreamBuffer* pMsg);
     // 0x8A7020 [0x3054]: the level-up effect on a character or COS; the own ones also play "snd_levup".
     void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A70D0 [0x304E]: the own character's points: 1 gold, 2 skill points, 3 stat points, 4 Hwan count
+    // (ReadHwanCount), 16 the Egypt AP gain.
+    void OnCharacterPoints(CMsgStreamBuffer* pMsg);
+    // (part of 0x8A70D0): the Hwan count and the orbs flying from its source.
+    void ReadHwanCount(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
     void OnStorageBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A7550 [0x3092]: the usable slot count of the inventory (kind 1, without the 13 equipment slots) or
+    // the storage (kind 2).
+    void OnSlotCount(CMsgStreamBuffer* pMsg);
     // 0x8A75C0 [0x304D]: a dropped item loses its owner; listed again in the drop item manager.
     void OnItemOwnerReleased(CMsgStreamBuffer* pMsg);
     // 0x8A7630 [0x30DF]: the Hwan mode of a character.
     void OnHwanMode(CMsgStreamBuffer* pMsg);
     // 0x8A7690 [0x30CA]: flag 1 the object kind, flag 2 the PK state of a character.
     void OnObjectKindAndPk(CMsgStreamBuffer* pMsg);
+    // 0x8A7720 [0xB0CB]: result 1 the ride state of a character (0 off: detached; 1 on: the ride value and
+    // the default animation), then the COS control; 2 an error (system message 14).
+    void OnRideStateResult(CMsgStreamBuffer* pMsg);
     // 0x8A7870 [0x30C3]: the collected NPC records (count byte, then the records; 0x8A7820 each).
     void OnNpcRecordsEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A78B0 [0x3036]: a character that does not ride turns to the 8-bit heading of the message.
+    void OnObjectHeadingByte(CMsgStreamBuffer* pMsg);
+    // 0x8A7950 [0x3091]: the action state of a character (users 13, others 7; a COS of TypeID4 3 / 4 13
+    // for parameter 1).
+    void OnObjectActionState(CMsgStreamBuffer* pMsg);
     // 0x8A7A20 [0xB0A7]: a result; an error is shown as system message 26.
     void OnResultError26(CMsgStreamBuffer* pMsg);
     // 0x8A7A70 [0xB0C6]: a result; an error is shown as system message 12.
     void OnResultError12(CMsgStreamBuffer* pMsg);
     // 0x8A7AC0 [0xB0C7]: every slot opaque again; result 1 carries a byte, 2 an error (system message 12).
     void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
-    // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
+    // 0x8A7B30 [0xB116], 0x8A7B80 [0xB117] (two copies): result 2 carries an error (system message 12);
+    // other results nothing.
     void OnResultError12Only2(CMsgStreamBuffer* pMsg);
+    // 0x8A7BD0 (part of OnMyCharacterEntered): three WORD options and a byte of the own character
+    // (all-zero byte: the defaults 0x3211 / 0x3212 / 0x13 / 0x8A).
+    void ReadCharacterOptionWords(CMsgStreamBuffer* pMsg);
+    // 0x8A7C50 (part of OnMyCharacterEntered): the quick-bar list for the under-menu bar; a marker byte
+    // other than 7 discards it.
+    void ReadPendingQuickSlots(CMsgStreamBuffer* pMsg);
+    // 0x8A7D20 [0xB420]: a pet state: the cash pet's flags (its setup page follows) or the gold pet's state.
+    void OnPetStateUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8A7EE0 [0x30DC]: flag 1 shows the bless effect on the selected character.
+    void OnSelectedObjectEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A80A0 [0x30BF]: a character state: 0 life (revival / death), 1 motion mode, 4 visibility, 7 PK,
+    // 8 combat, 11 scroll (teleport) mode.
+    void OnCharacterStateRefresh(CMsgStreamBuffer* pMsg);
+    // 0x8A85B0 (cdecl): the camera preset of config\cameradata.txt for place (operator new; the caller
+    // frees it); NULL when the file is missing or no line matches.
+    static SCameraData* LoadCameraData(NavPlace place);
     // 0x8A8C00 [0x3013], 0x8A8C10 [0x3049], 0x8A9000 [0x30C2], 0x883060 [0x3101] (four copies): append the
     // message to the chunk stream.
     void OnAppendChunk(CMsgStreamBuffer* pMsg);
+    // 0x8A8C20: the collected storage items (slot count, then the items by slot); then the storage is
+    // marked loaded and the storage NPC is answered (0x7046).
+    void HandleStorageItemList(CMsgStreamBuffer* pMsg);
+    // 0x8A8EA0 [0xB03C]: error 0x1C0E sends the target request (0x703C) for the selected object again.
+    void OnTargetRequestError(CMsgStreamBuffer* pMsg);
     // 0x8A8FC0 [0x30C1]: a non-zero byte rewinds the chunk stream for NPC records and keeps the byte.
     void OnNpcRecordsBegin(CMsgStreamBuffer* pMsg);
     // 0x8A9100 [0x3048]: read the collected storage items (0x8A8C20).
     void OnStorageEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A9260 [0x3038]: a user equipped an item: its model, the item effect, the set-item effect and,
+    // for the own character, the equipment window's preview.
+    void OnItemEquipped(CMsgStreamBuffer* pMsg);
+    // 0x8A9560 [0x3039]: a user took an item off (the same steps).
+    void OnItemUnequipped(CMsgStreamBuffer* pMsg);
+    // 0x8A97C0 [0x3056]: experience / skill experience gained or lost (levels, the training camp values,
+    // the messages, the orbs flying from the killed object).
+    void OnExperienceGain(CMsgStreamBuffer* pMsg);
+    // 0x8A9E30 [0x3057]: health / mana / abnormal states / COS hunger of an object (an own COS out of sight
+    // keeps its values), with the auto-potion checks of the own character.
+    void OnHealthManaUpdate(CMsgStreamBuffer* pMsg);
+    // (inline in 0x8A9E30): the hunger of an own COS.
+    void ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD dwCosGID);
+    // 0x8AA340 [0x30C9]: an own COS changed: 1 removed, 2 its items, 3 experience, 4 hunger, 5 name,
+    // 7 reference object.
+    void OnCosUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8AAAF0 (part of OnMyCharacterEntered): the names of the block list (into the community block window).
+    void ReadBlockedNames(CMsgStreamBuffer* pMsg);
+    // 0x8AB0E0: the collected own character's data: the server date, the local player object and its
+    // spawn data, the options, quick bar and block list, the active events, the camera preset and the
+    // fortress war music.
+    void OnMyCharacterEntered(CMsgStreamBuffer* pMsg);
     // 0x8ABBA0 [0x34A6]: read the collected own character's data (OnMyCharacterEntered 0x8AB0E0).
     void OnCharacterDataEnd(CMsgStreamBuffer* pMsg);
     // 0x8ABCC0 [0x3CA2] (stdcall in the original): run the quest script of the message (name, DWORD).
@@ -153,6 +285,10 @@ public:
     void OnGroupSpawnData(CMsgStreamBuffer* pMsg);
     // 0x8AC3D0 [0x3018]: process list 0 and delete it.
     void OnGroupSpawnEnd(CMsgStreamBuffer* pMsg);
+    // 0x8ADD60 [0x30D2]: the own character's abnormal states (mask, then per bit time / total / value).
+    void OnOwnAbnormalStates(CMsgStreamBuffer* pMsg);
+    // 0x8ADF50 [0x3052]: the durability of an equipped (slot < 13) or inventory item, with its sounds.
+    void OnItemDurability(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x020 opcode -> handler

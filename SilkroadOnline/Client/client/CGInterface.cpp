@@ -9,6 +9,10 @@
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
+#include "CNIFEnchantWnd.h"
+#include "CNIFFreeBattlePvp.h"
+#include "CNIFServerEvent.h"
+#include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
@@ -26,7 +30,6 @@
 #include "CICCos.h"                             // g_CICCosRuntimeClass
 #include "CICUser.h"                            // g_CICUserRuntimeClass
 #include "CICMonsterNPC.h"                      // g_CICMonsterNPCRuntimeClass
-#include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
@@ -116,13 +119,8 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
-struct SEquipSlotObjectView
-{
-    BYTE abyReserved[0x28];
-    BYTE bHasItem;          // +0x28
-};
-extern SEquipSlotObjectView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot); // 0x6AB6E0
+// CIFEquipment: the item of equipment slot nSlot (its m_bValid is set while an item is in it).
+extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
 // CIFChatViewer (control 1): append a chat line.
 extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
                                                           const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
@@ -595,6 +593,18 @@ CIFWnd* CGInterface::GetCosManagerWnd()
     return m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
 }
 
+// 0x7995E0
+CIFWnd* CGInterface::GetNewItemMallWnd()
+{
+    return m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true);
+}
+
+// 0x799840
+CIFWnd* CGInterface::GetExtQuickSlotWnd()
+{
+    return m_windows.FindValueByKey(WND_EXT_QUICK_SLOT, true);
+}
+
 // 0x799900
 CGWnd* CGInterface::GetAlarmGuideManager()
 {
@@ -866,15 +876,15 @@ CIFMainPopup* CGInterface::GetMainPopup()
 // 0x7994E0
 CNIFUnderMenuBar* CGInterface::GetUnderMenuBar()
 {
-    // A CNIFUnderMenuBar (unported) registered as NIF interface 175.
-    return reinterpret_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+    // The CNIFUnderMenuBar registered as NIF interface 175.
+    return static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
 }
 
 // 0x799A10
-SFrPvpWndView* CGInterface::GetFrPvpWnd()
+CNIFFreeBattlePvp* CGInterface::GetFrPvpWnd()
 {
-    // The free-PVP window (unported) registered as NIF interface 187.
-    return reinterpret_cast<SFrPvpWndView*>(g_NInterfaceResource.GetInterface(NIF_FR_PVP));
+    // The free-PVP window registered as NIF interface 187.
+    return static_cast<CNIFFreeBattlePvp*>(g_NInterfaceResource.GetInterface(NIF_FR_PVP));
 }
 
 // 0x7994F0: the tab window of the community window (no NULL test, as the original).
@@ -1113,7 +1123,7 @@ void CGInterface::SetCursor(int nCursor)
 void CGInterface::UpdateCachedIndex()
 {
     CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
-    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->bHasItem != 0);
+    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->IsValid() != 0);
 }
 
 // 0x777C30
@@ -2605,9 +2615,6 @@ BYTE g_bStallNetworkRequested = 0;
 extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
                                                                    BYTE byCountry, LList<DWORD>::Type* pList,
                                                                    int nMax);   // 0x940210
-// CNIFServerEvent (NIF 180): its progress display.
-extern void (__thiscall* CNIFServerEvent_SetEventProgress)(CNIFWnd* pWnd, int nEventId, int nProgress,
-                                                           int nMax);   // 0x7FA8B0
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
@@ -2645,13 +2652,6 @@ namespace
     const int   SYSMSG_TYPE_NOTICE     = 10;
     const DWORD SYSMSG_COLOR           = 0xFFDBC99B;
 
-    // The enchant window's two sub-objects (CNIFEnchantWnd is unported).
-    struct SNIFEnchantWndView
-    {
-        BYTE     abyNIFWnd[0x798];
-        CNIFWnd* pTabWnd;      // +0x798
-        CNIFWnd* pSocketWnd;   // +0x79C
-    };
     // Its tab page: +0x7AC is set while a tab operation runs.
     struct SNIFEnchantTabView
     {
@@ -2809,7 +2809,8 @@ void CGInterface::ShowServerEventWnd(int nEventId, int nProgress, int nMax)
         CNIFWnd* pWnd = g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifserverevent.2dt", this, false);
         pWnd->MoveTo(GetCurrentDisplayConfig()->nScreenWidth - SERVER_EVENT_RIGHT, SERVER_EVENT_Y);   // slot 38
     }
-    CNIFServerEvent_SetEventProgress(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT), nEventId, nProgress, nMax);
+    static_cast<CNIFServerEvent*>(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT))
+        ->SetEventProgress(nEventId, nProgress, nMax);
 }
 
 // 0x799EC0
@@ -3015,11 +3016,11 @@ void CGInterface::ToggleEnchantWnd(int bShow)
     CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);
     if ( pEnchant )
     {
-        SNIFEnchantWndView* pView = reinterpret_cast<SNIFEnchantWndView*>(pEnchant);
-        CNIFWnd* pTab = pView->pTabWnd;
+        CNIFEnchantWnd* pView = static_cast<CNIFEnchantWnd*>(pEnchant);
+        CNIFWnd* pTab = pView->m_pTabWnd;
         if ( pTab && reinterpret_cast<SNIFEnchantTabView*>(pTab)->bOperationActive && !CallActiveTabVfn248(pTab) )
             CallActiveTabVfn160(pTab);
-        CNIFWnd* pSocket = pView->pSocketWnd;
+        CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {
             CNIFSocketWnd_CancelOperation(pSocket);

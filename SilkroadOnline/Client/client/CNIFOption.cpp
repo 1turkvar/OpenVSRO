@@ -5,6 +5,7 @@
 #include "CNIFKeyOptionSlot.h"
 #include "CNIFScrollBar.h"
 #include "CNIFSliderCtrl.h"
+#include "CNIFUnderMenuBar.h"
 #include "CNIFTabButton.h"
 #include "CNIFVideoOptionSlot.h"
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::m_dwCurrentCosId
@@ -35,11 +36,8 @@ extern BYTE g_CNIFOptionMessageMap_D96094;
 // --- unported callees ---
 class CIFAction;
 class CIFMainPopup;
-class CNIFUnderMenuBar;
 // CIFSystemWnd::ToggleOptionWnd (the system menu; bShow 0 removes the option window, interface 98).
 extern int  (__thiscall* CIFSystemWnd_ToggleOptionWnd)(CGWnd* pSystemWnd, char bShow);                // 0x6F5100
-// CNIFUnderMenuBar::UpdateHotkeyLabels: the quick bar's hotkey captions after a rebinding.
-extern void (__thiscall* CNIFUnderMenuBar_UpdateHotkeyLabels)(CNIFUnderMenuBar* pBar);               // 0x60D5F0
 extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                      // 0x6A1DB0
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
@@ -326,7 +324,7 @@ void CNIFOption::ResetCurrentTab()
 // the summoned COS's command window follow the bindings.
 static void RefreshHotkeyCaptions()
 {
-    CNIFUnderMenuBar_UpdateHotkeyLabels(g_pCGInterface->GetUnderMenuBar());
+    g_pCGInterface->GetUnderMenuBar()->UpdateHotkeyLabels();
     CIFAction_RefreshActionCaptions(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()));
     // (The original looks the command window up twice.)
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)
