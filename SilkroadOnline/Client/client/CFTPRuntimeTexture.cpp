@@ -4,7 +4,7 @@
 // scalar fields are cleared. m_strName self-constructs empty.
 CFTPRuntimeTexture::CFTPRuntimeTexture()
 {
-    m_dw54    = 0;
+    m_lRefCount = 0;
     m_dwParam = 0;
     m_dwTimeoutMs = 0;
 }

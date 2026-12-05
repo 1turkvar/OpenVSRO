@@ -1551,6 +1551,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncRequestQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
@@ -1882,6 +1883,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
@@ -1920,6 +1922,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
@@ -1941,6 +1946,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallNotifyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
