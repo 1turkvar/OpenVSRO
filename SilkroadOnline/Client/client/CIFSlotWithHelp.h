@@ -364,6 +364,8 @@ public:
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
     void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, 3/2/3/1)
+    // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).
+    int   GetPreviewReinforcementLevel();
     char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
     void  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0
     void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0

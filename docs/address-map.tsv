@@ -26552,3 +26552,7 @@ sro_client	0x682ba0	sub_682BA0	CIFSlotWithHelp::AppendAccessoryHelp
 sro_client	0x682df0	sub_682DF0	CIFSlotWithHelp::AppendWeaponHelp
 sro_client	0x683040	sub_683040	CIFSlotWithHelp::AppendShieldHelp
 sro_client	0x6821f0	sub_6821F0	CIFSlotWithHelp::AppendJobSuitHelp
+sro_client	0x67a570	sub_67A570	CIFSlotWithHelp::AppendItemName
+sro_client	0x682410	sub_682410	CIFSlotWithHelp::AppendAvatarItemHelp
+sro_client	0x685b80	sub_685B80	CIFSlotWithHelp::AppendSpecialConsumableHelp
+sro_client	0x679e40	sub_679E40	CIFSlotWithHelp::GetPreviewReinforcementLevel

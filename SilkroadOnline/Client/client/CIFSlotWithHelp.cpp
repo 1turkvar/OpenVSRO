@@ -23,6 +23,8 @@
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
 #include "Data/LevelData.h"                     // SLevelRecord
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
+#include "Data/CCharacterData.h"                // CCharacterData::GetRecord (the monster of a special consumable)
+#include "CGhachaItemSetData.h"                  // the gacha item sets (GetPreviewReinforcementLevel)
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -3296,5 +3298,164 @@ void CIFSlotWithHelp::AppendJobSuitHelp(CIFHelperBubbleWindow* pBubble)
     AppendMagicOptionCapacity(pBubble);
     AppendItemRequirements(pBubble);
     AppendMagicOptions(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// --- the item name and the avatar / special consumable builders -----------------------------------
+namespace
+{
+    // The name colours of AppendItemName.
+    const DWORD kColorMagicItemName = 0xFF00EEFF;   // an item with magic parameters
+
+    // The text of a key built with a format (the "%s_0" / "%s_%d" grade names of AppendItemName).
+    const wchar_t* GradeText(wchar_t* szKey, const wchar_t* pszFormat, const wchar_t* pszBase, int nGrade)
+    {
+        swprintf_s(szKey, 128, pszFormat, pszBase, nGrade);
+        return Text(szKey);
+    }
+
+    // The +0x04 block of a free-gacha expression object (CGachaFreeParam, 0x14 bytes, unported):
+    // its parsed terms.
+    struct SGachaFreeParamTerm
+    {
+        BYTE  byKind;       // +0x00 1: a reinforcement / option term
+        BYTE  byCode;       // +0x01 'O' (the reinforcement level) / 'M' (a magic option)
+        BYTE  abyPad02[2];  // +0x02
+        DWORD dwOptionId;   // +0x04 the magic option id ('M')
+        DWORD dwValue;      // +0x08 the level / value
+    };
+    struct SGachaFreeParamView
+    {
+        DWORD                                     dwVftable;   // +0x00
+        LVector<SGachaFreeParamTerm*>::Type       vecTerms;    // +0x04
+    };
+    C_ASSERT(sizeof(SGachaFreeParamView) == 0x14);
+    C_ASSERT(offsetof(SGachaFreeParamTerm, dwValue) == 0x08);
+}
+
+// 0x679E40: the reinforcement level the free gacha shows for the item of a preview slot (kind 140):
+// the 'O' term of the gacha item set that gives m_pItem; 0 when there is none.
+int CIFSlotWithHelp::GetPreviewReinforcementLevel()
+{
+    if ( !m_pItem )
+        return 0;
+    LMultiMap<BYTE, CGhachaItemSetData*>::Type& sets = g_GlobalDataManager.m_mapGhachaItemSet;   // 0x8CB950
+    for ( LMultiMap<BYTE, CGhachaItemSetData*>::Type::iterator it = sets.begin(); it != sets.end(); ++it )
+    {
+        CGhachaItemSetData* pSet = it->second;
+        if ( m_pItem->GetRefItemId() != pSet->m_token08 )   // 0x7422B0
+            continue;
+        const SGachaFreeParamView* pParam = reinterpret_cast<const SGachaFreeParamView*>(pSet->m_pFreeParam);   // 0x742300
+        for ( size_t i = 0; i < pParam->vecTerms.size(); ++i )
+        {
+            const SGachaFreeParamTerm* pTerm = pParam->vecTerms[i];
+            if ( pTerm->byKind == 1 && pTerm->byCode == 'O' )
+                return (int)pTerm->dwValue;   // (the original also looks up the option name 0x926C50 and drops it)
+        }
+    }
+    return 0;
+}
+
+// 0x67A570: the name line of m_pItem with its reinforcement (+n), coloured by rarity / magic
+// parameters; 1 when a line was added.
+char CIFSlotWithHelp::AppendItemName(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return 0;
+    wchar_t szName[128];
+    memset(szName, 0, sizeof(szName));
+    const int nPlus = (GetSubKind() == 140) ? GetPreviewReinforcementLevel() : m_pItem->GetOptLevel();
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    const wchar_t* pszKey = pRecord->strNameStrID.c_str();
+    wchar_t szKey[128];
+    if ( !nPlus )
+    {
+        // the time-limited equipment keeps its names per grade: grade 0 is "<key>_0"
+        if ( type.IsTypeId_3_1_14() )
+            swprintf_s(szName, 128, L"%s", GradeText(szKey, L"%s_0", pszKey, 0));
+        else
+            swprintf_s(szName, 128, L"%s", Text(pRecord->strNameStrID));
+    }
+    else if ( type.IsTypeId_3_3_11_2() || type.IsTypeId_3_3_11_1() )
+    {
+        swprintf_s(szName, 128, L"%s", Text(pRecord->strNameStrID));
+    }
+    else if ( type.IsTypeId_3_1_14() )
+    {
+        // the highest grade name "<key>_<n>" (n <= the reinforcement) that has a text
+        for ( int nGrade = nPlus; nGrade >= 0; --nGrade )
+        {
+            const LWString strGrade(GradeText(szKey, L"%s_%d", pszKey, nGrade));
+            if ( !strGrade.empty() )
+            {
+                swprintf_s(szName, 128, L"%s (+%d)", strGrade.c_str(), nPlus);
+                break;
+            }
+        }
+    }
+    else
+    {
+        swprintf_s(szName, 128, L"%s (+%d)", Text(pRecord->strNameStrID), nPlus);
+    }
+
+    DWORD dwColor = kColorWhite;
+    if ( CSOItem::IsRarity2Or6(m_pItem->GetRefObjData()) )
+        dwColor = m_pItem->HasRepairParam() ? kColorSealRepair : kColorSeal;
+    else if ( m_pItem->GetMagicParamNum() )
+        dwColor = kColorMagicItemName;
+    pBubble->AddTextLine(LWString(szName), 0, dwColor, 1, 3);
+    return 1;
+}
+
+// 0x682410: an avatar item (TypeID3 13): name, rarity, type, description, the attach line of an
+// avatar attachment (TypeID4 2), the magic option capacity, stats, requirements, options and price.
+void CIFSlotWithHelp::AppendAvatarItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemRarity(pBubble);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    const STypeID type(m_pItem->GetRefObjData()->wTypeBits);
+    if ( type.IsTypeId_3_1_13() && type.GetTID4() == 2 )
+    {
+        // "<UIIT_STT_SILKMALL_ATTACH>: <wear / not wear>" (record +0x535)
+        swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_SILKMALL_ATTACH"),
+                   Text(pRecord->byExt535 ? L"UIIT_STT_AVATAR_WEAR" : L"UIIT_STT_AVATAR_NOT_WEAR"));
+        pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+    }
+    AppendMagicOptionCapacity(pBubble);
+    AppendEquipmentStats(pBubble);
+    AppendItemRequirements(pBubble);
+    AppendMagicOptions(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
+
+// 0x685B80: a COS item TypeID3 2 (the special consumables): name, type, description, the monster
+// it belongs to, requirements and price.
+void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(kBlankLine);
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);   // (a 128-character buffer in the original)
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    CCharacterData* pMonster = g_GlobalDataManager.FindCharacterDataOnDemand(m_pItem->GetCosRefObjId());
+    if ( pMonster )
+    {
+        swprintf_s(szLine, 127, L"%s : %s", Text(L"UIIT_STT_MONSTER"),
+                   Text(pMonster->GetRecord()->strNameStrID));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    AppendItemRequirements(pBubble);
     AppendItemPriceInfo(pBubble);
 }
