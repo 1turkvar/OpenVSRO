@@ -15,7 +15,7 @@ class IPrimSound;
 // world's weather option, spawns rain drops (CWRain) or snow flakes (CWSnow / CWSnow2) around the player,
 // lets the lightning flash (OnTimer) and ages every weather particle and every floating damage text
 // (CIDamageText); Render draws all of them with the weather render states and the screen colour fade
-// (DrawWeatherOverlay). g_pGameProcess->pWeatherObjects points at the instance.
+// (DrawWeatherOverlay). g_pGameProcess->m_pWeather points at the instance.
 //
 // vftable (declaration order is slot order; slots 3-4, 6, 8, 11-13 are inherited):
 //   0 GetClassMetadataAddress 0xA427A0 (override)    7 OnCreate 0xA430D0 (override; creates the lightning sounds)
@@ -55,7 +55,7 @@ public:
     // 0xA41EB0: factory destroy entry: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CGWeatherManager* pObject);
 
-    // 0xA42D20 (free in the index; receiver g_pGameProcess->pWeatherObjects): blend the screen colour to
+    // 0xA42D20 (free in the index; receiver g_pGameProcess->m_pWeather): blend the screen colour to
     // *pColor (r, g, b, a, 0 .. 255) over fSeconds; fHold is how long the colour is kept before Update fades
     // it back out.
     void StartColorFade(const D3DXVECTOR4* pColor, float fSeconds, float fHold);

@@ -26,9 +26,7 @@ SGWndRuntimeClass g_CNIFBlockWndRuntimeClass("CNIFBlockWnd", CNIFBlockWnd::Creat
 extern BYTE g_CNIFBlockWndMessageMap_D8D6D4;
 
 // --- unported callees ---
-// CStringCheck (client wide-string member, not ported): the name has only allowed characters and no
-// forbidden part or word.
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName);   // 0x8C3CB0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
 {
@@ -46,7 +44,7 @@ namespace
 
     bool IsAllowedName(const LWString& strName)
     {
-        return CStringCheck_IsAllowedNameW(NameFilter(), &strName);
+        return NameFilter()->IsAllowedName(strName);
     }
 
     void ShowTextMessage(const wchar_t* pszKey)

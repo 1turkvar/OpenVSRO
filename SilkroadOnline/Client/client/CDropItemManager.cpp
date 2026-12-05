@@ -10,6 +10,7 @@
 #include <intrin.h>             // __debugbreak
 #include "SGWndRuntimeClass.h"
 #include "TypeID.h"             // STypeID::IsGold (0x871DE0)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // ---- globals (addresses in comments; real pooled std::map, real pool) ----------------------------
 CMemPool<0x5331303030310000ui64, stDropItemData, 100, 1> g_poolDropItemData;   // 0xEEDCC0
@@ -33,11 +34,6 @@ extern DWORD       Entity_GetStateFlags65C(void* pObj);        // obj+0x65C
 extern WORD        Entity_GetRegion6BC(void* pObj);            // obj+0x6BC
 extern const float* Entity_GetPos6C0(void* pObj);             // obj+0x6C0 (world xyz)
 
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
-// pOutDelta (optional) gets the delta.
-struct Vector3;   // EngineCommon/EngineMath.h
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 
 
 // BSAssert dialog (ported) used where the original asserts dwGIDItem != 0.

@@ -18,6 +18,7 @@
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
+#include "CIDecoDisappear.h"
 
 // --- statics of icscriptobj.cpp -----------------------------------------------------------------------
 // 0xEF1D38: the pool of the queued move commands (CMemPool<"S10003", SMoveCommand, 100, 1>).
@@ -28,7 +29,6 @@ CMemPool<0x5331303030330000ui64, SMoveCommand, 100, 1> g_poolMoveCommand;
 // 0x00EF1D8C (registered at 0xD76880): "CICScriptObj", sizeof 0x84C, base CICUser.
 SGWndRuntimeClass g_CICScriptObjRuntimeClass("CICScriptObj", CICScriptObj::CreateObject, CICScriptObj::DestroyObject,
                                              &g_CICUserRuntimeClass, sizeof(CICScriptObj), 0);
-extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 
 
 
@@ -37,8 +37,6 @@ extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoD
 // The text table (unported).
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // The text table lookup (free; receiver = the table).
 
 namespace
@@ -163,7 +161,7 @@ void CICScriptObj::Despawn(int bImmediate)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-        SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, kDespawnFadeSeconds);
         return;
     }
     if (g_pEntityManager->FindEntity(m_dwEntityId))

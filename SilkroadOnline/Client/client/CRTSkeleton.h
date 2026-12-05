@@ -2,7 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>          // offsetof
-#include "CRTBranch.h"       // ported CRTBranch + its LMap/LList/LString/CPrimBranch/SRTSocket deps
+#include "CRTBranch.h"       // ported CRTBranch + its LMap/LList/LString/CPrimBranch/CRTSocket deps
 
 // CRTSkeleton (RTTI .?AVCRTSkeleton@@; vftable 0xE0DC08, slot 0 = scalar-deleting dtor 0xC507A0).
 // Root polymorphic class (no base subobject, a single virtual slot: the destructor). It is the branch-tree
@@ -14,7 +14,7 @@
 // DestroyBranches 0xC4C920, InvalidateSocketChain 0xC4D1A0, RebuildBranchHierarchy 0xC4FD70,
 // CreateBranch 0xC52080.
 
-struct SRTSocket;   // runtime bone/dummy socket (CRTSocket base); fwd-declared in CRTBranch.h, only passed
+class CRTSocket;    // runtime bone/dummy socket (CRTSocket.h); fwd-declared in CRTBranch.h, only passed
                     // as an opaque pointer here (never dereferenced by skeleton code).
 
 class CRTSkeleton
@@ -35,7 +35,7 @@ public:
     // 0xC2C890: walk the registry in signed-key order; for each branch look the name up in that branch's
     // socket map, write the result to the optional outSocket, and return the first branch that owns a
     // matching socket, else NULL.
-    CRTBranch* FindBranchContainingSocket(const LString& name, SRTSocket** outSocket);
+    CRTBranch* FindBranchContainingSocket(const LString& name, CRTSocket** outSocket);
 
     // 0xC47AC0: store the owner handle and return TRUE (the argument is never dereferenced).
     BOOL SetOwner(DWORD owner);

@@ -1,4 +1,5 @@
 #include "CRTGeometry.h"
+#include "SMaterialTextureSource.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
 #include "CPrimMesh.h"       // the resource's mesh primitives
@@ -48,6 +49,9 @@ extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheEle
 
 // --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
 extern DWORD (__thiscall* Material_GetHandle_BF8280)(SCRTGeometryMaterialResourceElem* material); // 0xBF8280
+// 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
+// vertices placed by the matrix.
+extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -348,11 +352,46 @@ int CRTGeometry::CountGeometryVertices() const
     return total;
 }
 
+// 0xC391E0
+void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundMatrix* pMatrix)
+{
+    const float kBoundsEmpty = 9.9999997e37f;
+    pOutBounds[0] = kBoundsEmpty;
+    pOutBounds[1] = kBoundsEmpty;
+    pOutBounds[3] = -kBoundsEmpty;
+    pOutBounds[2] = kBoundsEmpty;
+    pOutBounds[4] = -kBoundsEmpty;
+    pOutBounds[5] = -kBoundsEmpty;
+    for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
+        CRTMesh_TransformVerticesIntoBounds(*it, pOutBounds, pMatrix);
+}
+
 // 0xC392A0
 void CRTGeometry::ApplyMeshState(int enabled)
 {
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
         CRTMesh_SetEnabled(*it, enabled);     // writes mesh+0x10; no rebuild
+}
+
+// 0xC39F70
+IDirect3DBaseTexture9* CRTGeometry::GetMaterialTexture(DWORD dwMaterialId)
+{
+    if (!m_materialOverrides.empty())
+    {
+        const DWORD dwKey = ((DWORD)(WORD)m_materialSet << 16) | (WORD)dwMaterialId;
+        LHashMap<DWORD, DWORD>::Type::iterator it = m_materialOverrides.find(dwKey);
+        if (it != m_materialOverrides.end())
+        {
+            // The payload is the override object (stored as a DWORD).
+            SMaterialTextureSource* pSource = reinterpret_cast<SMaterialTextureSource*>(it->second);
+            if (pSource->vfptr->GetTexture(pSource))
+                return pSource->vfptr->GetTexture(pSource);
+        }
+    }
+    SCRTGeometryMaterialResourceElem* pMaterial = m_resource->GetMaterial(m_materialSet, dwMaterialId);
+    if (!pMaterial)
+        return NULL;
+    return reinterpret_cast<IDirect3DBaseTexture9*>(Material_GetHandle_BF8280(pMaterial));
 }
 
 // 0xC35050

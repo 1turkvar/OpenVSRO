@@ -21,6 +21,9 @@ class CICharactor;
 fast_multi_map<DWORD, DWORD> g_distanceToPlayerIndex;    // 0x00EC24C0
 fast_multi_map<DWORD, DWORD> g_distanceToCameraIndex;    // 0x00EC24E4
 
+// 0x00EED310 (setter 0x849C50): the outer-screen flag (CPSilkroad.h).
+int g_nOuterScreenFlag = 0;
+
 // The renderer's crowd flag (inlined setter 0xBBDB00 on 0x011123CC).
 extern DWORD g_bManyCharacters;                      // 0x01113194
 

@@ -289,3 +289,12 @@ CMsgStreamBuffer& CMsgStreamBuffer::WriteString(const char* psz)
     WriteBytes(psz, nLength);
     return *this;
 }
+
+// 0x8631E0
+CMsgStreamBuffer& CMsgStreamBuffer::WriteWideString(const wchar_t* psz)
+{
+    WORD wLength = (WORD)wcslen(psz);
+    WriteBytes(&wLength, 2);
+    WriteBytes(psz, 2 * (short)wLength);
+    return *this;
+}

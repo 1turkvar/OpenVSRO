@@ -3,5 +3,13 @@
 // 0xCC4050
 IEESaveArchive::IEESaveArchive()
 {
-    // Only the vftable store at +0x00 (mov [this], &off_E0FB98; return this). No data members.
+}
+
+// 0xC9A030
+IEESaveArchive& IEESaveArchive::WriteString(const LString& str)
+{
+    DWORD dwLength = (DWORD)str.size();
+    Write(&dwLength, sizeof(dwLength));
+    Write(str.c_str(), dwLength);
+    return *this;
 }

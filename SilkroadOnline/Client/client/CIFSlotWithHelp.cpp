@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
@@ -6,7 +7,7 @@
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
-#include "SBufStatusEntry.h"               // LookupBufStatusByName (0x82F2B0)
+#include "BUF_CHARACTER_STATUS.h"          // the pet inventory buff stream
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
 #include "CNIFUnderMenuBar.h"
@@ -71,25 +72,18 @@
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- the main popup panels ---
 class CIFAction;
 // CIFAction (unported): the action slot of an action id, the running cool-down.
 extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// CGlobalDataManager::GetActionWndRecord (unported member; the CActionWndData of an action id).
-extern SActionWndRecord* (__thiscall* CGlobalDataManager_GetActionWndRecord)(CGlobalDataManager* pMgr,
-                                                                              DWORD dwActionId); // 0x938090
-// CIFCOSCommand (unported, free helpers): the icon path / tooltip of a pet command.
-extern const char* CIFCOSCommand_GetCommandIconPath(DWORD dwCosId, DWORD dwCommandId);         // 0x7A0210
-extern LWString    CIFCOSCommand_GetCommandTooltip(DWORD dwCosId, DWORD dwCommandId);          // 0x7A0F90
 
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
 // --- the source windows of a quick-bar item (unported) ---
 // --- free helpers not ported yet ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {
@@ -113,7 +107,7 @@ namespace
     const DWORD kColorRequirement    = 0xFFEFDAA4;    // the next-level requirement lines
     const DWORD kColorUnmet          = 0xFFFF4A4A;    // a requirement the player does not meet
 
-    const DWORD kPetInventoryBuffCode = 0x42435331;   // passed to LookupBufStatusByName (unused there)
+    const DWORD kPetInventoryBuffCode = 0x42435331;   // passed to SItemExtraData::FindStream (unused there)
 }
 
 // --- runtime-class record ---
@@ -809,13 +803,13 @@ void CIFSlotWithHelp::SetHelpTarget(DWORD dwTargetId)
     {
         DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // inlined 0x99DE40
         if ( dwCosId )
-            SetPrimaryTextureName(LString(CIFCOSCommand_GetCommandIconPath(dwCosId, dwTargetId)), 0, 0);
+            SetPrimaryTextureName(LString(CIFCOSCommand::GetCommandIconPath(dwCosId, dwTargetId)), 0, 0);
         return;
     }
 
     case SLOT_KIND_ACTION:
     {
-        SActionWndRecord* pRecord = CGlobalDataManager_GetActionWndRecord(&g_GlobalDataManager, dwTargetId);
+        SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(dwTargetId);
         if ( pRecord )
             SetPrimaryTextureName(pRecord->strIconPath, 0, 0);
         return;
@@ -830,8 +824,8 @@ void CIFSlotWithHelp::RefreshSlotIconFromPlayer()
         return;
     DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // inlined 0x99DE40
     DWORD dwCommandId = (BYTE)GetHelpTargetId();
-    SetPrimaryTextureName(LString(CIFCOSCommand_GetCommandIconPath(dwCosId, dwCommandId)), 0, 0);
-    LWString strTooltip = CIFCOSCommand_GetCommandTooltip(dwCosId, dwCommandId);
+    SetPrimaryTextureName(LString(CIFCOSCommand::GetCommandIconPath(dwCosId, dwCommandId)), 0, 0);
+    LWString strTooltip = CIFCOSCommand::GetCommandTooltip(dwCosId, dwCommandId);
     SetTooltipText(&strTooltip);
 }
 
@@ -919,7 +913,7 @@ void CIFSlotWithHelp::AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubbl
         return;
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
     int nCooldown = CIFAction_GetCooldown(pAction);
-    SActionWndRecord* pRecord = CGlobalDataManager_GetActionWndRecord(&g_GlobalDataManager, 1015);
+    SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(1015);
     LWString strName(pRecord->strUIITStrID);
     pBubble->AddTextLine(*g_TextStringManager.GetText(strName), 0, kColorWhite, 0, 1);
     if ( nCooldown )
@@ -1176,16 +1170,17 @@ void CIFSlotWithHelp::AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble)
 {
     CSOItem* pItem = m_pItem;
     SItemRecord* pRecord = pItem->GetRefObjData();
-    g_GlobalDataManager.FindItemDataOnDemand(pItem->GetRefItemId());   // read on demand (result unused)
+    CItemData* pItemData = g_GlobalDataManager.FindItemDataOnDemand(pItem->GetRefItemId());
     wchar_t szLine[512];
 
     // Param6 bit 1: the scroll extends the pet inventory for a while.
     if ( pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2) )
     {
-        SBufStatusEntry* pBuff = LookupBufStatusByName(kPetInventoryBuffCode, &g_strPetInventoryBuffName);
+        BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
+            pItemData->GetExtra()->FindStream(kPetInventoryBuffCode, g_strPetInventoryBuffName));
         if ( !pBuff )
             return;
-        int nBonus = pBuff->vecParams[0];
+        int nBonus = pBuff->m_vecStatus[0];
         swprintf_s(szLine, 511, L"%s %d%s", Text(L"UIIT_STT_COS_INVENTORY"), nBonus, Text(L"PARAM_INCREASE"));
         pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
 
@@ -3125,11 +3120,6 @@ void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
 }
 
 // --- the equipment builders (armor, shield, accessory, weapon, job suit) --------------------------
-// 0x941240 (CGlobalDataManager, index GetStringWithFallback): the text key of an item's type name
-// (type bits and code name) in *pOut.
-extern LWString* (__thiscall* CGlobalDataManager_GetItemTypeTextKey)(CGlobalDataManager* pMgr, LWString* pOut,
-                                                                     WORD wTypeBits,
-                                                                     const LWString* pCodeName); // 0x941240
 
 namespace
 {
@@ -3151,7 +3141,7 @@ void CIFSlotWithHelp::AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t
 {
     SItemRecord* pRecord = m_pItem->GetRefObjData();
     LWString strTypeKey;
-    CGlobalDataManager_GetItemTypeTextKey(&g_GlobalDataManager, &strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
+    g_GlobalDataManager.GetItemGroupingText(&strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
     swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"),
                Text(strTypeKey.c_str()));
     pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);

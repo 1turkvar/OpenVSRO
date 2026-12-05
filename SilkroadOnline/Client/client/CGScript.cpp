@@ -4,6 +4,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (IsLineWalkable)
 #include "CGScript.h"
 #include "ScriptText.h"                       // StripScriptComments
+#include "CIDecoStopObj.h"                 // the S_EffectCreate / S_EffectRelease effect objects
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
@@ -106,6 +107,7 @@
 #include <stdlib.h>                             // _wtof / _wtol / _itow_s / rand
 #include <string.h>                             // wcsncmp / wcsncpy_s / wcscpy_s / strcmp
 #include <math.h>                               // fabs / sinf / cosf
+#include "CIDecoSkill.h"
 
 // --- runtime-class record (built by the unported class-registration code) ---
 SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
@@ -134,24 +136,6 @@ extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 
-// 0xA55B70 (CIDecoStopObj, index FinishEffect): play the end effect and release the object.
-extern void (__thiscall* CIDecoStopObj_FinishEffect)(CIEntity* pStopObj);                           // 0xA55B70
-// 0x0110A8A8: the CIDecoStopObj runtime-class record (sizeof 0x134, base CIObject; unported).
-extern SGWndRuntimeClass g_CIDecoStopObjRuntimeClass;                                                // 0x0110A8A8
-// 0xA55450 (CIDecoStopObj, index InitializeEffectAtPosition): load the effect strEffect and place the
-// object at *pvPosition of region wRegionId, turned by fAngle (radians).
-extern void (__thiscall* CIDecoStopObj_InitializeEffect)(CIEntity* pStopObj, const LString* pstrEffect,
-                                                          WORD wRegionId, const D3DXVECTOR3* pvPosition,
-                                                          float fAngle);                            // 0xA55450
-// 0x0110A820: the CIDecoSkill factory (a function pointer).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                                 // 0x110A820
-// 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
-// action parameters pParams (five arguments at every call site: 0x51F1FE, 0x8A6164, 0x9DD803).
-extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
-                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
-                                                        CIGIDObject* pTarget);                      // 0xA54F00
-// 0xA53090 (CIDecoSkill, index ExecuteFinalEffectGroup): the shot of a ready - wait - shot skill.
-extern void (__thiscall* CIDecoSkill_ExecuteFinalEffectGroup)(CIEntity* pDeco);                     // 0xA53090
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // CIFNotify (the notify windows of the interface): show a notice line.
@@ -202,28 +186,6 @@ namespace
     const float kRiderHeightScale  = 0.25f;
     const float kWalkerHeightDrop  = 3.8f;
 
-    // CIDecoStopObj (unported; RTTI .?AVCIDecoStopObj@@, sizeof 0x134): its effect at +0xE4 (an
-    // unidentified interface; slot 4 plays (1) or stops (0) it, slot 10 scales it).
-    struct SStopEffectView
-    {
-        virtual void Slot0() = 0;
-        virtual void Slot1() = 0;
-        virtual void Slot2() = 0;
-        virtual void Slot3() = 0;
-        virtual void SetPlay(int bPlay) = 0;
-        virtual void Slot5() = 0;
-        virtual void Slot6() = 0;
-        virtual void Slot7() = 0;
-        virtual void Slot8() = 0;
-        virtual void Slot9() = 0;
-        virtual void SetScale(float fScale) = 0;
-    };
-    struct SDecoStopObjView
-    {
-        BYTE             abyObject[0xE4];
-        SStopEffectView* pEffect;          // +0xE4
-    };
-    C_ASSERT(offsetof(SDecoStopObjView, pEffect) == 0xE4);
 }
 
 // 0x52C960
@@ -402,11 +364,12 @@ void CGScript::ClearAll(int bImmediate)
     {
         if ( it->second == STOP_EFFECT_NONE )
             continue;
-        CIEntity* pStopObj = g_pEntityManager->FindEntity(it->second);
+        CIDecoStopObj* pStopObj = static_cast<CIDecoStopObj*>(g_pEntityManager->FindEntity(it->second));
         if ( pStopObj )
         {
-            reinterpret_cast<SDecoStopObjView*>(pStopObj)->pEffect->SetPlay(0);
-            CIDecoStopObj_FinishEffect(pStopObj);
+            SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
+            pEffect->vfptr->SetLoop(pEffect, 0);
+            pStopObj->FinishEffect();
         }
     }
     m_mapStopEffects.clear();
@@ -3609,13 +3572,14 @@ void CGScript::Parse_S_EffectCreate(CScriptCommandBase** ppCommand, CStringProce
 int CGScript::Process_S_EffectCreate(CScriptCommandBase* pCommandBase)
 {
     SC_EffectCreate* pCommand = static_cast<SC_EffectCreate*>(pCommandBase);
-    CIEntity* pStopObj = g_pEntityManager->CreateEntity(&g_CIDecoStopObjRuntimeClass, NULL);
+    CIDecoStopObj* pStopObj =
+        static_cast<CIDecoStopObj*>(g_pEntityManager->CreateEntity(&g_CIDecoStopObjRuntimeClass, NULL));
     const LString strEffect = WideToLString(pCommand->m_strEffect);
-    CIDecoStopObj_InitializeEffect(pStopObj, &strEffect, pCommand->m_wRegionId, &pCommand->m_vPosition,
-                                   (float)(pCommand->m_fAngle * kDegreesToRadians));
-    SStopEffectView* pEffect = reinterpret_cast<SDecoStopObjView*>(pStopObj)->pEffect;
-    pEffect->SetScale(pCommand->m_fScale);
-    pEffect->SetPlay(pCommand->m_bPlay);
+    pStopObj->InitializeEffectAtPosition(&strEffect, pCommand->m_wRegionId, &pCommand->m_vPosition,
+                                         (float)(pCommand->m_fAngle * kDegreesToRadians));
+    SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
+    pEffect->vfptr->SetScale(pEffect, pCommand->m_fScale);
+    pEffect->vfptr->SetLoop(pEffect, pCommand->m_bPlay);
     m_mapStopEffects.insert(LMap<DWORD, DWORD>::Type::value_type(pCommand->m_dwObjectId, pStopObj->m_dwEntityId));
     return 1;
 }
@@ -3653,12 +3617,12 @@ int CGScript::Process_S_EffectRelease(CScriptCommandBase* pCommandBase)
         DebugLog(L"%s", L"Process_SCREffectRelease, dwObjID == SCR_INVALID_VALUE");
         return 0;
     }
-    CIEntity* pStopObj = g_pEntityManager->FindEntity(dwEntityId);
+    CIDecoStopObj* pStopObj = static_cast<CIDecoStopObj*>(g_pEntityManager->FindEntity(dwEntityId));
     if ( pStopObj )
     {
-        SStopEffectView* pEffect = reinterpret_cast<SDecoStopObjView*>(pStopObj)->pEffect;
+        SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
         if ( pEffect )
-            pEffect->SetPlay(0);
+            pEffect->vfptr->SetLoop(pEffect, 0);
     }
     m_mapStopEffects.erase(pCommand->m_dwObjectId);
     return 1;
@@ -4108,8 +4072,8 @@ int CGScript::Process_S_DecoSkillTarget(CScriptCommandBase* pCommandBase)
     }
     params.BeginRead();
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    CIDecoSkill_BeginSkillAction(pDeco, 0, pSource, pCommand->m_dwSkillId, &params, pTarget);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->BeginSkillAction(0, pSource, pCommand->m_dwSkillId, &params, pTarget);
     m_mapDecoSkills.insert(LMap<DWORD, CIEntity*>::Type::value_type(pCommand->m_dwObjectId, pDeco));
     if ( !pCommand->m_dwFireDelayMs )
         return 1;
@@ -4137,7 +4101,7 @@ int CGScript::Process_S_DecoSkillTargetFire(CScriptCommandBase* pCommandBase)
         DebugLog(L"%s", L"Process_S_DecoSkillTargetFire, p->m_dwScriptID >= m_vecDecoSkill.size()");
         return 0;
     }
-    CIDecoSkill_ExecuteFinalEffectGroup(it->second);
+    static_cast<CIDecoSkill*>(it->second)->ExecuteFinalEffectGroup();
     return 1;
 }
 

@@ -1,13 +1,8 @@
 #include "Condition_Time.h"
 
 #include "CICharactor.h"       // the character the visual change applies to
+#include "CIDecoSkill.h"
 
-// The skill decoration factory (data-section function pointer at 0x110A820) and the skill action
-// starter on the decoration (free in the index; receiver = the decoration). The character adopts the
-// started decoration with CICharactor::AddAttachedEntity. Same externs as CICharactor.cpp.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 
 // 0xA950A0: resolve a wide code name to a numeric id (see Condition_SkillCodeName.cpp). Free __cdecl,
 // owner unresolved, sub_ name kept; the second argument is an optional out-pointer, passed null here.
@@ -121,10 +116,10 @@ int CharacterVisualChange::Condition_Time::ApplyVisualResource(CICharactor* pCha
         return 0;
     if (!nResourceId)
         return 0;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     if (!pDeco)
         return 0;
-    StartSkillActionById(pDeco, 0, pChar, nResourceId, 0, 0, 0);
+    pDeco->StartSkillActionById(0, pChar, nResourceId, 0, 0, 0);
     pChar->AddAttachedEntity(pDeco);
     return 1;
 }

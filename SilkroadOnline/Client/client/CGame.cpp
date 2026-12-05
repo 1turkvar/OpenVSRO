@@ -101,7 +101,7 @@ ISNGDynVB*  g_pFontDynVB_EECD74 = NULL;      // 0x00EECD74 the interface vertex 
 BYTE                              g_bQueueNetMessages = 0;     // 0x00EECD50
 static LList<CMsgStreamBuffer*>::Type s_listQueuedNetMessages; // 0x00EECE64 copies waiting for the flush
 static LList<SSentOpcode>::Type   s_listSentOpcodes;           // 0x00EECD78 the last 500 sent opcodes
-static int                        s_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (no writer)
+int                               g_bShowSentOpcodes = 0;      // 0x00EECD68 print each sent opcode (the console's "MsgShow")
 static DWORD                      s_dwSentOpcodeLine = 0;      // 0x00EECD6C line number of that print (0..999)
 
 // The per-second message statistics of the debug mode (g_bDebugMode; SendNetMessageNow 0x841590 counts
@@ -137,14 +137,6 @@ extern void ShutdownAsyncObjects();                                             
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
-// The siege fortress lookups of the game-data manager (CGlobalDataManager members, unported).
-// 0x939030: the name of the map object strRefType (L"REF_SIEGE_FORTRESS") of the fortress strCodeName;
-// L"" when there is none.
-extern LWString* (__thiscall* CGlobalDataManager_FindMapCodeName)(CGlobalDataManager* pManager,
-    LWString* pResult, LWString strCodeName, LWString strRefType);                                    // 0x939030
-// 0x946B90: the event zones filed under strName (the multimap at +0x560).
-extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
-    CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
 // 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
 // 0x84C700: the world's render-phase hook (phase 1: the interface render states).
@@ -1449,7 +1441,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 
     WORD wOpcode = pMsg->m_wMsgID;
     CMsg* pNetMsg = g_pClientNet->AllocMsg(wOpcode, wOpcode == 0x704C);
-    if ( s_bShowSentOpcodes )
+    if ( g_bShowSentOpcodes )
     {
         if ( g_pCGInterface )
         {
@@ -2223,14 +2215,12 @@ static void InitializeSiegeFortressObjects()
         SSiegeFortressRecord* pFortress = itFortress->second;
         DWORD dwFortressId = pFortress->dwID;
 
-        LWString strZoneName;
-        CGlobalDataManager_FindMapCodeName(&g_GlobalDataManager, &strZoneName, pFortress->strCodeName,
-                                           LWString(L"REF_SIEGE_FORTRESS"));
+        const LWString strZoneName = g_GlobalDataManager.FindGameWorldByConfigValue(pFortress->strCodeName,
+                                                                                  LWString(L"REF_SIEGE_FORTRESS"));
         if ( strZoneName.empty() && !BSAssertDialog(2860, kGameSourceFile, "SiegeFortress.txt") )
             __debugbreak();
 
-        LVector<SEventZoneRecord*>::Type zones;
-        CGlobalDataManager_CollectEventZonesByName(&g_GlobalDataManager, &zones, strZoneName);
+        const LVector<SEventZoneRecord*>::Type zones = g_GlobalDataManager.CollectEventZonesByName(strZoneName);
         for ( size_t i = 0; i < zones.size(); ++i )
         {
             SEventZoneRecord* pZone = zones[i];

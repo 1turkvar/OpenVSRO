@@ -31,6 +31,8 @@ struct SEffectInstanceView
         // slot 9 (+0x24): the effect's alpha (255 = opaque); CIDecoDamageEffect::IsRunning sets 255 every frame,
         // CIDecoSkill::UpdateActiveEffects passes the byte at SActiveEffect +0x10.
         void (__thiscall* SetAlpha)(SEffectInstanceView* pEffect, int nAlpha);
+        // slot 10 (+0x28): the effect's scale (CIDecoStopObj::LoadEffect passes the owner's scale).
+        void (__thiscall* SetScale)(SEffectInstanceView* pEffect, float fScale);
     };
     const Vtbl* vfptr;   // +0x00
 };

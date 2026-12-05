@@ -391,6 +391,8 @@ int GetDefineValue(const char* pszName);
 
 // 0x00EECD50: queue the outgoing messages instead of sending them (no writer in Game.cpp).
 extern BYTE g_bQueueNetMessages;
+// 0x00EECD68: log the opcode of every sent message (the console's "MsgShow" toggles it).
+extern int g_bShowSentOpcodes;
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (LoadGameData publishes it; the slot widgets
 // read it for the auto-mob item's reuse delay).

@@ -7,6 +7,13 @@ const DWORD* GetPaymentDeviceKinds()
     return s_adwKinds;
 }
 
+// 0x667CB0
+DWORD SPackagePaymentData::HasDevice(int nDevice) const
+{
+    GetPaymentDeviceKinds();
+    return dwDeviceMask & (1 << nDevice);
+}
+
 // 0x78EC50
 void SPackagePaymentData::Reset()
 {

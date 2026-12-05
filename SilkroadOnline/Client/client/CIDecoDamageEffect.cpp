@@ -17,17 +17,11 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "SEffectManagerView.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_nFrameTickDelta
+#include "CIDecoSkill.h"
 
 // --- foreign globals and unported callees (typed externs with their addresses) ---------------------------
 // The skill decoration factory (data-section function pointer) and the skill action starter on it (free in
 // the index).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// CIDecoSkill::BeginSkillMovement (unported): start a skill motion of the decoration towards *pDest.
-extern void (__thiscall* CIDecoSkill_BeginSkillMovement)(CIEntity* pSkill, WORD wMoveType,
-                                                         const D3DXVECTOR3* pDest, float fSpeed,
-                                                         float fElapsed);                         // 0xA51320
 // 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim, and
 // the "snd_blocking" cue of a blocked hit.
 extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
@@ -111,15 +105,9 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
 
             // The list element: the engine effect plus its fixed start values (the rest stays unset, as in
             // the original). The victim's own effect below reuses the same record.
-            SActiveEffect effect;
-            effect.dw0C       = 0;
-            effect.awParam[0] = 255;
-            effect.awParam[2] = 255;
-            effect.awParam[1] = 255;
-            effect.awParam[3] = 0;
-            effect.dwFlag18   = 1;
-            effect.fValue1C   = 1.0f;
-            effect.byFlag30   = 0;
+            SActiveEffect effect;                // the opaque, finished fade (inline 0xA48D10)
+            effect.pTarget  = NULL;
+            effect.byFlag30 = 0;
 
             SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
             pEffects->vfptr->CreateEffect(pEffects, pEffectFile, &effect.pEffect);
@@ -154,7 +142,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
                                                     : pVictim->m_pLodData->pHitEffectFile2;
                 if (pHitEffectFile)
                 {
-                    effect.dw0C = 0;
+                    effect.pTarget = NULL;
                     pEffects = g_GlobalObj.GetEffectManager();
                     pEffects->vfptr->CreateEffect(pEffects, pHitEffectFile, &effect.pEffect);
                     if (pEffectPos)
@@ -179,9 +167,9 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
     else if (pResult->byType == SSkillResult::TYPE_PUSH)
     {
         // A skill decoration with the client side effect 29 pushes the victim towards the push position.
-        CIEntity* pSkillDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pSkillDeco, 0, pVictim, kPushEffectId, 0, 0, 0);
-        CIDecoSkill_BeginSkillMovement(pSkillDeco, pResult->wPushRegion, &pResult->vPushPos, kPushSpeed,
+        CIDecoSkill* pSkillDeco = CIDecoSkill::CreateObject();
+        pSkillDeco->StartSkillActionById(0, pVictim, kPushEffectId, 0, 0, 0);
+        pSkillDeco->BeginSkillMovement(pResult->wPushRegion, &pResult->vPushPos, kPushSpeed,
                                        kPushElapsed);
         pVictim->AddAttachedEntity(pSkillDeco);
     }

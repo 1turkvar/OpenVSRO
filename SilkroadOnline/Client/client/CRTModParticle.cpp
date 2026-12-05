@@ -4,6 +4,10 @@
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pool that backs the entry objects
 #include <new>                         // placement new over the pool block (the mapped entry ctor)
 #include <string.h>
+#include <d3dx9math.h>                 // D3DXMatrixMultiply (the operator* COMDAT 0x55EBD0)
+#include "CEffectParticle.h"            // CEffectParticle::ReleaseRuntime (0xC80EF0)
+#include "CCompoundObj.h"               // CCompoundObj::AddAttachmentCallback (the detach sink)
+#include "CRTDunBlock.h"                // BuildEulerRotationMatrix (0xC67500)
 
 // ==================================================================================================
 // Foreign subsystem views reached from here. The particle-effect runtime at entry+0x54, the particle
@@ -111,16 +115,7 @@ extern char g_particleEntryPool_1114830;       // 0x1114830
 // --- attachment lookup + matrix helpers + the compound-object detach sink (free index names). -------
 extern void*               (__thiscall* ParticleAttachmentSet_FindSelector)(void* attachmentSet, char selector);      // 0xBF0580
 extern SParticleAttachment* (__thiscall* ParticleAttachmentCollection_FindName)(void* collection, const LString* name); // 0xC2C820
-extern void                (__thiscall* ParticleMatrix_SetEuler)(float* matrix, const float* eulerXYZ);               // 0xC67500
-extern const float*        (__thiscall* ParticleMatrix_Multiply)(const float* lhs, float* out, const float* rhs);     // 0x55EBD0
-extern void                (__thiscall* CCompoundObj_AddAttachmentCallback)(void* context, SParticleRuntime* runtime); // 0xC31F80
 
-// --- two helpers whose owning class is still '?' in the index: kept as opaque typed __thiscall externs
-//     (the same binding CEffectParticle.cpp already uses for ReleaseOwnedObject). -------------------
-extern void (__thiscall* ReleaseOwnedObject)(CEffectParticle* entry);   // 0xC80EF0 owner '?' - drop the referenced runtime
-extern BOOL (__thiscall* InitializeParticleRuntimeEffect)(              // 0xC816C0 owner '?' - build one runtime effect
-    CEffectParticle* entry, int selector, const LString* effect, const LString* attachment,
-    const float* xyz, int enabled, float scale, DWORD delay);
 
 static void MakeIdentityMatrix(float m[16])
 {
@@ -189,9 +184,9 @@ struct ParticleEntry
     DWORD              runtimeValue;     // +0xC8
     DWORD              registryKey;      // +0xCC
 
-    // Per-entry operations (CEffectParticle methods the index files under the particle modifier). The
-    // two owner-'?' helpers InitializeParticleRuntimeEffect / ReleaseOwnedObject stay external; the
-    // rest are ported here against the runtime/context/attachment views above.
+    // Per-entry operations (CEffectParticle methods the index files under the particle modifier), ported
+    // here against the runtime/context/attachment views above (the runtime release 0xC80EF0 is
+    // CEffectParticle::ReleaseRuntime).
     int  SetRuntimeValue(DWORD value);                        // 0xC80ED0
     void StopRuntime();                                       // 0xC80FA0
     void ReleaseIfDisabled();                                 // 0xC80FE0
@@ -207,6 +202,8 @@ struct ParticleEntry
     void UpdateTransform();                                   // 0xC81190
     BOOL InitDirect(const ParticleDescriptor* source, DWORD delay);                               // 0xC81820
     BOOL InitAttached(int selector, const LString* attachment, const ParticleDescriptor* source, DWORD delay); // 0xC818C0
+    BOOL InitRuntimeEffect(int selector, const LString* effect, const LString* attachment, const float* xyz,
+                           int enabled, float scale, DWORD delay);                               // 0xC816C0
 };
 C_ASSERT(offsetof(ParticleEntry, owner)          == 0x04);
 C_ASSERT(offsetof(ParticleEntry, rotation)       == 0x0C);
@@ -315,7 +312,7 @@ void ParticleEntry::ReleaseOrDetach()
         if (runtime->vtbl->Status(runtime) == 1)
             runtime->vtbl->Stop(runtime);
         else
-            CCompoundObj_AddAttachmentCallback(reinterpret_cast<void*>(owner->m_context08), runtime);
+            reinterpret_cast<CCompoundObj*>(owner->m_context08)->AddAttachmentCallback(reinterpret_cast<SCompoundCallbackView*>(runtime));
         runtime = NULL;
     }
 }
@@ -440,7 +437,8 @@ void ParticleEntry::UpdateTransform()
     if (attachment)
     {
         const float* contextMat = desc.context->vtbl->GetMatrix(desc.context);
-        ParticleMatrix_Multiply(attachment->frame->matrix, product, contextMat);
+        D3DXMatrixMultiply(reinterpret_cast<D3DXMATRIX*>(product), reinterpret_cast<const D3DXMATRIX*>(attachment->frame->matrix),
+                           reinterpret_cast<const D3DXMATRIX*>(contextMat));
     }
     else
     {
@@ -450,7 +448,8 @@ void ParticleEntry::UpdateTransform()
         localMatrix[13] = scale * localOffset[1];
         localMatrix[14] = scale * localOffset[2];
         const float* contextMat = desc.context->vtbl->GetMatrix(desc.context);
-        ParticleMatrix_Multiply(localMatrix, product, contextMat);
+        D3DXMatrixMultiply(reinterpret_cast<D3DXMATRIX*>(product), reinterpret_cast<const D3DXMATRIX*>(localMatrix),
+                           reinterpret_cast<const D3DXMATRIX*>(contextMat));
     }
     memcpy(worldMatrix, product, sizeof(worldMatrix));
 
@@ -466,7 +465,8 @@ void ParticleEntry::UpdateTransform()
         worldMatrix[12] = 0.0f;
         worldMatrix[13] = 0.0f;
         worldMatrix[14] = 0.0f;
-        ParticleMatrix_Multiply(rotation, product, worldMatrix);
+        D3DXMatrixMultiply(reinterpret_cast<D3DXMATRIX*>(product), reinterpret_cast<const D3DXMATRIX*>(rotation),
+                           reinterpret_cast<const D3DXMATRIX*>(worldMatrix));
         memcpy(worldMatrix, product, sizeof(worldMatrix));
         worldMatrix[12] = savedX;
         worldMatrix[13] = savedY;
@@ -532,7 +532,7 @@ BOOL ParticleEntry::InitDirect(const ParticleDescriptor* source, DWORD delay)
     localOffset[2] = source->offsetZ;
 
     scale = desc.context->vtbl->GetScale(desc.context);
-    localOffset[1] = scale * localOffset[1];      // BUG: Y pre-scaled, then scaled again in UpdateTransform
+    localOffset[1] = scale * localOffset[1];      // BUG(CL-1961): Y pre-scaled, then scaled again in UpdateTransform
     contextMatrix = source->context->vtbl->GetMatrix(source->context);
     registryKey = source->registryKey;
     startStamp = g_GlobalObj.GetOption188();
@@ -555,13 +555,61 @@ BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
     attachment = ParticleAttachmentCollection_FindName(collection, attachmentName);
     if (!attachment)
     {
-        ReleaseOwnedObject(reinterpret_cast<CEffectParticle*>(this));
+        reinterpret_cast<CEffectParticle*>(this)->ReleaseRuntime();
         return FALSE;
     }
 
     scale = desc.context->vtbl->GetScale(desc.context);
     contextMatrix = source->context->vtbl->GetMatrix(source->context);
     registryKey = source->registryKey;
+    startStamp = g_GlobalObj.GetOption188();
+    delayRemaining = delay;
+    return TRUE;
+}
+
+// 0xC816C0: build an effect from explicit values (CRTModParticle::CreateParticleRuntimeEffect): no
+// attachment name (or "none") places it at the scaled local offset, else it follows the named attachment
+// of the context's attachment set.
+BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, const LString* attachmentName,
+                                      const float* xyz, int enabledFlag, float scaleValue, DWORD delay)
+{
+    if (!g_GlobalObj.GetEffectManager())
+        return FALSE;
+
+    desc.context = reinterpret_cast<SParticleContext*>(owner->m_context08);
+    desc.effectName.assign(*effectName, 0, LString::npos);
+    desc.field2C = enabledFlag;
+    desc.registryKey = 0;
+    desc.deferredRender = 0;
+    desc.offsetX = xyz[0];
+    desc.offsetY = xyz[1];
+    desc.offsetZ = xyz[2];
+    scale = scaleValue;
+    desc.requireRenderGate = 0;
+    enabled = enabledFlag;
+
+    // CompareStringA flags 0x10001: NORM_IGNORECASE | NORM_IGNOREKANATYPE, the user locale.
+    static const char s_szNone[] = "none";
+    if (attachmentName->empty()
+        || CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, attachmentName->c_str(),
+                          lstrlenA(attachmentName->c_str()), s_szNone, lstrlenA(s_szNone)) == CSTR_EQUAL)
+    {
+        localOffset[0] = xyz[0];
+        localOffset[1] = xyz[1];
+        localOffset[2] = xyz[2];
+        // BUG(CL-1961): only the Y offset is scaled by the context scale (and again in UpdateTransform).
+        localOffset[1] = desc.context->vtbl->GetScale(desc.context) * localOffset[1];
+    }
+    else
+    {
+        if (!desc.context->attachments)
+            return FALSE;
+        void* collection = ParticleAttachmentSet_FindSelector(desc.context->attachments, static_cast<char>(selector));
+        attachment = ParticleAttachmentCollection_FindName(collection, attachmentName);
+        if (!attachment)
+            return FALSE;
+    }
+    contextMatrix = desc.context->vtbl->GetMatrix(desc.context);
     startStamp = g_GlobalObj.GetOption188();
     delayRemaining = delay;
     return TRUE;
@@ -670,7 +718,7 @@ int CRTModParticle::Initialize(int param0C, int context08, int param10, int para
         if (source.m_hasExtra)                                 // hasRotation
         {
             entry->hasRotation = 1;
-            ParticleMatrix_SetEuler(entry->rotation, reinterpret_cast<const float*>(&source.m_dw54));
+            BuildEulerRotationMatrix(reinterpret_cast<D3DXMATRIX*>(entry->rotation), reinterpret_cast<const D3DXVECTOR3*>(&source.m_dw54));
         }
 
         *slot = raw;
@@ -687,7 +735,7 @@ int CRTModParticle::CreateParticleRuntimeEffect(int selector, const LString* eff
     CEffectParticle* raw = CreateParticleEntry();
     AsEntry(raw)->owner = this;
 
-    if (InitializeParticleRuntimeEffect(raw, selector, effect, attachment, xyz, enabled, scale, delay))
+    if (AsEntry(raw)->InitRuntimeEffect(selector, effect, attachment, xyz, enabled, scale, delay))
     {
         AsEntry(raw)->Notify(1);
         m_entries.push_back(raw);

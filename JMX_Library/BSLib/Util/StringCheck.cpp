@@ -1004,6 +1004,145 @@ BOOL CStringCheck::LoadFromFile(const char* pszFile, IFileManager* pFileManager)
 }
 #endif
 
+#ifdef SRO_CLIENT
+// Client 0x8C1660
+void AssignLowercase(LWString* pstrOut, const wchar_t* psz)
+{
+    pstrOut->clear();
+    for ( ; *psz; ++psz )
+    {
+        wchar_t ch = *psz;
+        if ( ch >= L'A' && ch <= L'Z' )
+            ch += L'a' - L'A';
+        pstrOut->append(1, ch);
+    }
+}
+
+// Client 0x8C0760
+BOOL CStringCheck::AreCharsAllowed(const wchar_t* psz)
+{
+    for ( ; *psz; ++psz )
+    {
+        const WORD wCode = (WORD)*psz;
+        if (m_byCharTable[wCode >> 3] & (1 << (wCode & 7)))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// Client 0x8C3060
+BOOL CStringCheck::ParseWords(const wchar_t* psz, CWordList* pList)
+{
+    if (!pList)
+        pList = &m_WordList;
+    wchar_t szWord[0x400];
+    memset(szWord, 0, sizeof(szWord));
+    if (psz)
+    {
+        // BUG(CL-2042): a word of 1024 characters or more overruns szWord (as the servers' FW11-029).
+        wchar_t* pszOut = szWord;
+        while (*psz != L' ' && *psz)
+            *pszOut++ = *psz++;
+    }
+    pList->m_listWord.push_back(LWString(szWord, wcslen(szWord)));
+    ++pList->m_nCount;
+    if (!psz)
+        return TRUE;
+    while (*psz == L' ')
+        ++psz;
+    if (!*psz)
+        return TRUE;
+    return ParseWords(psz, pList);
+}
+
+// Client 0x8C3200
+bool CStringCheck::ContainsForbiddenPart(StringCheckList& listPart, const LWString& strName)
+{
+    if (strName.size() == 0)
+        return false;
+    for (StringCheckList::iterator it = listPart.begin(); it != listPart.end(); ++it)
+    {
+        if (strName.find(it->c_str(), 0, it->size()) != LWString::npos)
+            return true;
+    }
+    return false;
+}
+
+// Client 0x8C38C0
+CStringCheck::CWordList* CStringCheck::SetWords(const LWString& strText)
+{
+    m_WordList.Clear();
+    ParseWords(strText.c_str(), NULL);
+    return &m_WordList;
+}
+
+// Client 0x8C3AE0
+bool CStringCheck::ContainsForbiddenWord(const LWString& strName, StringCheckWordMap& mapWord)
+{
+    if (strName.size() == 0)
+        return false;
+    SetWords(strName);
+    for (StringCheckList::iterator it = m_WordList.m_listWord.begin(); it != m_WordList.m_listWord.end(); ++it)
+    {
+        if (mapWord.find(*it) != mapWord.end())
+            return true;
+    }
+    return false;
+}
+
+// Client 0x8C3CB0
+bool CStringCheck::IsAllowedName(const LWString& strName)
+{
+    LWString strLower;
+    AssignLowercase(&strLower, strName.c_str());
+    if (!AreCharsAllowed(strLower.c_str()))
+        return false;
+    if (ContainsForbiddenPart(m_listForbiddenPart[0], strLower))
+        return false;
+    if (ContainsForbiddenWord(strLower, m_mapForbiddenWord[0]))
+        return false;
+    return true;
+}
+
+// Client 0x8C3DE0
+bool CStringCheck::IsAllowedGuildName(const LWString& strName)
+{
+    LWString strLower;
+    AssignLowercase(&strLower, strName.c_str());
+    if (!AreCharsAllowed(strLower.c_str()))
+        return false;
+    if (ContainsForbiddenPart(m_listForbiddenPart[2], strLower))
+        return false;
+    if (ContainsForbiddenWord(strLower, m_mapForbiddenWord[2]))
+        return false;
+    return true;
+}
+
+// Client 0x8C3F10
+bool CStringCheck::IsAllowedText(const LWString& strText)
+{
+    LWString strLower;
+    AssignLowercase(&strLower, strText.c_str());
+    if (ContainsForbiddenPart(m_listForbiddenPart[3], strLower))
+        return false;
+    if (ContainsForbiddenWord(strLower, m_mapForbiddenWord[3]))
+        return false;
+    return true;
+}
+
+// Client 0x8C4020
+bool CStringCheck::IsBannedText(const LWString& strText)
+{
+    LWString strLower;
+    AssignLowercase(&strLower, strText.c_str());
+    if (ContainsForbiddenWord(strLower, m_mapForbiddenWord[1]))
+        return true;
+    if (ContainsForbiddenPart(m_listForbiddenPart[1], strLower))
+        return true;
+    return false;
+}
+#endif
+
 #ifndef SRO_CLIENT
 CStringCheck* CStringCheck::SetLanguage(int nLanguage)
 {

@@ -5,7 +5,8 @@
 #include <d3dx9math.h>       // D3DXMATRIX (pose + world matrices)
 #include "BSLib/PoolStl.h"   // LList, LMap, LString
 
-class CRTBranch;             // owning render branch (ported); touched only as an opaque pointer here
+class CRTBranch;
+class CPrimNode;             // owning render branch (ported); touched only as an opaque pointer here
 
 // CRTSocket (RTTI .?AVCRTSocket@@, vftable 0xE0DC10, 7 slots). sizeof 0x98, NO base, ABSTRACT: slots
 // 2..6 are __purecall, implemented by the derived runtime-socket classes CRTBone (sizeof 0xB4, kind 1)
@@ -49,16 +50,6 @@ struct AniState
 };
 C_ASSERT(sizeof(AniState) == 0x0C);
 
-// The source socket primitive (a CPrimNode: CPrimBone/CPrimDummy). CRTSocket reads only its name through
-// vtable slot 2; modelled as the minimal prefix view (the same shape CRTBranch.cpp calls SPrimSocketDesc)
-// so this file stays independent of the CPrimNode cluster. Replaced by the real CPrimNode once the
-// socket/primitive classes are unified.
-struct SPrimSocketDesc
-{
-    void** vftable;   // +0x00; slot 2 (+0x08) = const LString* GetName()
-    DWORD  kind;      // +0x04
-};
-C_ASSERT(offsetof(SPrimSocketDesc, kind) == 0x04);
 
 class CRTSocket
 {
@@ -76,7 +67,7 @@ public:
 
     // slot 1 (0xC50A40): bind the branch and source primitive, then flag a bracket-name socket when the
     // primitive's name begins with '['. Returns 1.
-    virtual int BindPrimitiveSocket(CRTBranch* pBranch, SPrimSocketDesc* pPrimitive);
+    virtual int BindPrimitiveSocket(CRTBranch* pBranch, CPrimNode* pPrimitive);
 
     // slots 2..6 (0xB436FD __purecall): five abstract virtuals implemented by CRTBone (sizeof 0xB4,
     // kind 1) and CRTDummy (sizeof 0x98, kind 2). The signatures below were recovered by those derived
@@ -92,12 +83,12 @@ public:
     void SetDirty(char bDirty);
 
     // 0xC4FB00 (non-virtual): rebuild this socket's parent/child links from the source primitive's
-    // hierarchy, recursing into each child. DOCUMENTED STUB -- see CRTSocket.cpp (the available analysis
-    // does not pin its foreign helper contracts confidently).
+    // hierarchy (the branch sockets of the parent bone name and of the child primitives' names),
+    // recursing into each child.
     void ResolveSocketHierarchy();
 
 public:
-    SPrimSocketDesc* m_pPrimitive;                 // +0x04  source socket primitive (CPrimNode)
+    CPrimNode*       m_pPrimitive;                 // +0x04  source socket primitive (CPrimBone / CPrimDummy)
     CRTBranch*       m_pBranch;                     // +0x08  owning render branch
     CRTSocket*       m_pParent;                     // +0x0C  attachment parent socket
     LList<CRTSocket*>::Type       m_children;       // +0x10  child sockets (non-owning links)

@@ -119,7 +119,7 @@ void CRTBone::FlushBlend(char bOnlyDirty)
 // 0xC49F20: attach mode 0 -- committed local transform, chained through the attachment parent's model.
 void CRTBone::ComputePoseNormal()
 {
-    CPrimNode* pPrim = reinterpret_cast<CPrimNode*>(m_pPrimitive);
+    CPrimNode* pPrim = m_pPrimitive;
     if (m_animWeight == 0.0f)
         m_pPose[0] = pPrim->m_pPose[0];             // no committed animation: the primitive's rest local
     else
@@ -136,7 +136,7 @@ void CRTBone::ComputePoseNormal()
 // 0xC48FE0: attach mode 1 -- attached to an external socket; chains through the parent's skin pose.
 void CRTBone::ComputePoseAttached()
 {
-    CPrimNode* pPrim = reinterpret_cast<CPrimNode*>(m_pPrimitive);
+    CPrimNode* pPrim = m_pPrimitive;
     if (m_animWeight == 0.0f)
         m_pPose[0] = pPrim->m_pPose[0];
     else
@@ -161,14 +161,12 @@ void CRTBone::ApplyScale()
         const char* name = "";
         if (m_pPrimitive)
         {
-            typedef const LString* (__thiscall* FnGetName)(SPrimSocketDesc* self);
-            FnGetName getName = reinterpret_cast<FnGetName>(m_pPrimitive->vftable[2]);
-            name = getName(m_pPrimitive)->c_str();
+            name = m_pPrimitive->GetName()->c_str();
         }
         BSAssertDialog(492, "RTSkeleton.cpp", "(%s) - %d, %f", name, m_flags, m_scale);
     }
 
-    CPrimNode* pPrim = reinterpret_cast<CPrimNode*>(m_pPrimitive);
+    CPrimNode* pPrim = m_pPrimitive;
     D3DXMATRIX scaled = m_pPose[1];                 // the model pose, scaled by m_scale on its axes
     for (int row = 0; row < 3; ++row)
     {
@@ -223,7 +221,7 @@ void CRTBone::UpdateTransformScaled(char bOnlyDirty, float scale, char bRecurse)
     }
     else
     {
-        CPrimNode* pPrim = reinterpret_cast<CPrimNode*>(m_pPrimitive);
+        CPrimNode* pPrim = m_pPrimitive;
         if (m_animWeight == 0.0f)
             m_pPose[0] = pPrim->m_pPose[0];
         else
@@ -254,3 +252,5 @@ void CRTBone::UpdateTransformScaled(char bOnlyDirty, float scale, char bRecurse)
             (*it)->UpdateTransformRecursive(bOnlyDirty);
     }
 }
+
+CMemPool<0x5330303035330000ui64, CRTBone, 1000, 1> g_runtimeBonePool;     // 0x1114468

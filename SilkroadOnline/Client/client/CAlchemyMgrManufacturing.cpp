@@ -8,9 +8,8 @@
 #include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
 #include "TypeID.h"
 #include "Data/CItemData.h"             // SItemRecord, SItemReferenceEntry
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

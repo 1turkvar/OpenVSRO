@@ -19,12 +19,6 @@ SGWndRuntimeClass g_CNIFCollectionMsgBoxRuntimeClass("CNIFCollectionMsgBox",
 // 0xD8DD34: the CNIFCollectionMsgBox message map, walked by the unported dispatcher.
 extern BYTE g_CNIFCollectionMsgBoxMessageMap_D8DD34;
 
-// --- unported callees ---
-// CGlobalDataManager: the collection book item filed under the object id (its +0x848 map); NULL when
-// there is none.
-extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
-                                                                                  DWORD dwObjectId);   // 0x937350
-
 // 0x588F80
 CNIFCollectionMsgBox::CNIFCollectionMsgBox()   // : CNIFMainFrame() (0x4799C0)
     : m_pIcon(NULL)
@@ -108,7 +102,7 @@ int CNIFCollectionMsgBox::OnKeyDown(int nKey, int /*nArg2*/, int /*nArg3*/)
 // 0x589130
 void CNIFCollectionMsgBox::ShowCollectionItem(DWORD dwObjectId, int nSlot)
 {
-    const SCollectionBookItem* pItem = CGlobalDataManager_FindCollectionBookItem(&g_GlobalDataManager, dwObjectId);
+    const SCollectionBookItem* pItem = g_GlobalDataManager.FindCollectionBookItem(dwObjectId);
     if ( !pItem )
         return;
     const SItemRecord* pItemData = g_GlobalDataManager.GetItemData(pItem->dwObjectID);

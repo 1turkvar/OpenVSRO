@@ -1,27 +1,33 @@
 #include "IEECommand.h"
 
-// Installs the vftable only. The binary's standalone constructor body is dead (no callers); this
-// default constructor reproduces the one thing it would do - the vptr store.
+// 0xC8FC50 (dead): installs the vftable only.
 IEECommand::IEECommand()
 {
 }
 
 // 0xC8FC60
-void IEECommand::DiscardArgument0(int) {}
+void IEECommand::BindParameter0(IEEParameter* /*pParam*/)
+{
+}
+
 // 0xC8FC70
-void IEECommand::DiscardArgument1(int) {}
+void IEECommand::BindParameter1(IEEParameter* /*pParam*/)
+{
+}
 
 // 0xC8FC80
-int IEECommand::ReturnZeroPrimary()
+void* IEECommand::GetParameter0()
 {
-    return 0;
+    return NULL;
 }
 
 // 0xC8FC90
-int IEECommand::ReturnZeroSecondary()
+void* IEECommand::GetParameter1()
 {
-    return 0;
+    return NULL;
 }
 
 // 0xC8FCA0
-void IEECommand::DiscardArgument4(int) {}
+void IEECommand::Execute(void* /*pTarget*/)
+{
+}

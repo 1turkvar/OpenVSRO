@@ -1,25 +1,46 @@
 #include "CEFController.h"
 
-// The static runtime-class descriptor for CEFController (data at 0x00E0F8AC; its first word points at the
-// name string "CEFController"). It is a separate .rdata object owned by the easy-effect runtime-class
-// machinery, not a CEFController member; declared here so GetRuntimeClass can return its address. Modeled
-// exactly like CEEObject's g_CEEObjectRuntimeClass (0x00E0FBC0).
-extern char* g_CEFControllerRuntimeClass;   // 0x00E0F8AC CEFController runtime-class descriptor
+// 0x00E0F8AC (name string 0x00E0F89C)
+const SEERuntimeClass CEFController::classCEFController =
+    { "CEFController", sizeof(CEFController), NULL, &CEEObject::classCEEObject };
 
-// 0xCBA460: installs the vftable only; empty body (no own members, base CEEObject ctor is trivial/dead).
+// 0xCBA460: installs the vftable only; the four fields are left to the creator and the owner's list.
 CEFController::CEFController()
 {
 }
 
-// 0xCB9290: destructor body installs the vftable and performs no teardown; empty (no own members, base
-// dtor trivial/dead). The compiler generates the 0xCBA470 scalar-deleting destructor (vslot 1) from this
-// declaration: it calls this body and, when flags&1, free(this) (operator delete == CRT free here).
+// 0xCB9290
 CEFController::~CEFController()
 {
 }
 
-// 0xCB9270 (vslot 0): override of CEEObject::GetRuntimeClass.
-void* CEFController::GetRuntimeClass()
+// 0xCB9270
+const SEERuntimeClass* CEFController::GetRuntimeClass()
 {
-    return &g_CEFControllerRuntimeClass;
+    return &classCEFController;
+}
+
+// 0xCB9D70
+void CEFController::Save(IEESaveArchive* /*pArchive*/)
+{
+}
+
+// 0xCB9D80
+void CEFController::Load(CJArchiveFm* /*pArchive*/)
+{
+}
+
+// 0xCB9D90
+void CEFController::Init()
+{
+}
+
+// 0xCB9DA0
+void CEFController::ApplyLinks()
+{
+}
+
+// 0xCB9DB0
+void CEFController::Apply()
+{
 }

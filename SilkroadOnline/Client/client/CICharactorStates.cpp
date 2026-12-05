@@ -9,11 +9,11 @@
 #include <math.h>                            // sqrt, fabs
 #include "SStateHandler.h"
 #include "SAnimationEventKey.h"
-#include "SDecoSkillView.h"
+#include "CIDecoSkill.h"
 #include "SSkillEffectDef.h"
 #include "SSkillAfterimage.h"
 #include "SNavCellView.h"
-#include "SGameProcessView.h"                // g_pGameProcess (0x00EED870)
+#include "CPSMission.h"                      // g_pGameProcess (0x00EED870)
 #include "CGWeatherManager.h"                 // StartColorFade (0xA42D20)
 #include "CGInterface.h"
 #include "ICompoundObj.h"
@@ -27,22 +27,11 @@
 #include "Landscape/MapEngine/SDecalObj2.h"
 #include "EngineCommon/EngineMath.h"         // Vector3::TransformNormal, Matrix44
 #include "gfx/gfxmainframe/FrameTime.h"      // g_fElapsedTime (0x0110F7FC)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The skill decoration factory (data-section function pointer; the result is the CIDeco that the
-// character adopts with AddAttachedEntity) and the skill action starter on it (free in the index).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillAction)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                           const SSkillEffectDef* pDef, int nArg3, int nArg4, int nArg5); // 0xA53850
-// CIDecoSkill (unported): run the next effect group of the cast / advance the cast to its next phase
-// (1 while it goes on) / cancel the cast when the caster leaves the cast state.
-extern void (__thiscall* CIDecoSkill_ExecuteNextEffectGroup)(SDecoSkillView* pDeco);           // 0xA52FE0
-extern int  (__thiscall* CIDecoSkill_AdvanceSkillPhase)(SDecoSkillView* pDeco);               // 0xA534D0
-extern void (__thiscall* CIDecoSkill_AutoCancelSkillAction)(SDecoSkillView* pDeco);           // 0xA50A00
-// The X-Z distance from pFrom to pTo; pOutDelta (optional) gets the X-Z delta (free, unported).
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta); // 0x9ECC70
 
 namespace
 {
@@ -95,15 +84,15 @@ namespace
     }
 
     // The skill row of a cast (the decoration's row is an SSkillEffectDef).
-    const SSkillEffectDef* CastSkillDef(const SDecoSkillView* pDeco)
+    const SSkillEffectDef* CastSkillDef(const CIDecoSkill* pDeco)
     {
-        return pDeco->pSkillRow;
+        return pDeco->m_pEffectDef;
     }
 
     // The cast decoration a state-2 slot keeps as its entry parameter.
-    SDecoSkillView* CastDeco(const SStateHandlerSlot* pSlot)
+    CIDecoSkill* CastDeco(const SStateHandlerSlot* pSlot)
     {
-        return reinterpret_cast<SDecoSkillView*>(pSlot->nParam);
+        return reinterpret_cast<CIDecoSkill*>(pSlot->nParam);
     }
 
     // Bring fAngle into (-PI, PI] (the binary's two-step loops).
@@ -252,16 +241,16 @@ void CICharactor::State1_AnimEvent(int nZero, int nKind, int /*nParam*/, int /*n
         // Column 7 of the record: the skill effect played on the character.
         if (m_pLodData->pName2C)
         {
-            CIEntity* pDeco = g_pfnCreateSkillDeco();
+            CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
             const SSkillEffectDef* pDef = g_GlobalEffectManager.FindSkillEffectDefByName(*m_pLodData->pName2C);
-            StartSkillAction(pDeco, 0, this, pDef, 0, 1, 0);
+            pDeco->StartSkillAction(0, this, pDef, 0, 1, 0);
             AddAttachedEntity(pDeco);
         }
         // DEFFECT_FLASH: a white flash of the screen.
         if (m_pLodData->byDisplayEffect)
         {
             const D3DXVECTOR4 vColor(255.0f, 255.0f, 255.0f, 128.0f);
-            g_pGameProcess->pWeatherObjects->StartColorFade(&vColor, 0.2f, 0.5f);
+            g_pGameProcess->m_pWeather->StartColorFade(&vColor, 0.2f, 0.5f);
         }
     }
     else if (nKind == EVENT_END)
@@ -283,10 +272,10 @@ void CICharactor::State1_Leave()
 void CICharactor::State2_Enter(int /*nPrevStates*/)
 {
     m_movement.ClearMovementState();
-    SDecoSkillView* pDeco = CastDeco(m_pCurrentStateSlot);
+    CIDecoSkill* pDeco = CastDeco(m_pCurrentStateSlot);
 
     STypeID type(m_pCharRecord->wTypeBits);
-    if ((type.IsPlayer() || type.IsCos()) && pDeco->n138 < 0)
+    if ((type.IsPlayer() || type.IsCos()) && pDeco->m_anAnimation[CIDecoSkill::PHASE_ACTION] < 0)
     {
         SetActionDelay(5000);
         UpdateLoopMotion(0);
@@ -331,7 +320,7 @@ void CICharactor::State2_Enter(int /*nPrevStates*/)
 // 0xA59970
 void CICharactor::State2_AnimEvent(int nZero, int nKind, int nParam, int /*nExtra*/)
 {
-    SDecoSkillView* pDeco = CastDeco(m_pCurrentStateSlot);
+    CIDecoSkill* pDeco = CastDeco(m_pCurrentStateSlot);
     if (!pDeco)
     {
         ClearState(STATE_CAST);
@@ -341,12 +330,12 @@ void CICharactor::State2_AnimEvent(int nZero, int nKind, int nParam, int /*nExtr
         return;
     if (nKind == EVENT_HIT)
     {
-        if ((DWORD)nParam == pDeco->dwAnimHandle)
-            CIDecoSkill_ExecuteNextEffectGroup(pDeco);
+        if ((DWORD)nParam == pDeco->m_dwAnimHandle)
+            pDeco->ExecuteNextEffectGroup();
     }
-    else if (nKind == EVENT_END && (DWORD)nParam == pDeco->dwAnimHandle)
+    else if (nKind == EVENT_END && (DWORD)nParam == pDeco->m_dwAnimHandle)
     {
-        if (CIDecoSkill_AdvanceSkillPhase(pDeco) != 1)
+        if (pDeco->AdvanceSkillPhase() != 1)
             ClearState(STATE_CAST);
     }
 }
@@ -354,10 +343,10 @@ void CICharactor::State2_AnimEvent(int nZero, int nKind, int nParam, int /*nExtr
 // 0xA599D0
 void CICharactor::State2_Leave()
 {
-    SDecoSkillView* pDeco = CastDeco(m_pCurrentStateSlot);
+    CIDecoSkill* pDeco = CastDeco(m_pCurrentStateSlot);
     m_pCurrentStateSlot->nParam = 0;
     if (pDeco)
-        CIDecoSkill_AutoCancelSkillAction(pDeco);
+        pDeco->AutoCancelSkillAction();
     GetCompoundObj()->ClearAllAfterimagePositions();
 }
 

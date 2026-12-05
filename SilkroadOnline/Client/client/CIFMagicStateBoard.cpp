@@ -10,7 +10,7 @@
 #include "STrainingCampValue.h"
 #include "STrainingCampInfo.h"
 #include "SGroupWorldConfig.h"
-#include "SBufStatusEntry.h"                    // LookupBufStatusByName
+#include "UsedObjectLimit.h"                   // the skill state stream (UIL / USL / UQL)
 #include "CGame.h"                              // g_Game (its settings' language)
 #include "Data/SSkillTooltipInfo.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID
@@ -54,7 +54,7 @@ namespace
     const __int64        ONE_HOUR_MS         = 3600000;
     const __int64        ONE_DAY_MS          = 86400000;
     const __int64        TEN_MINUTES_MS      = 600000;
-    const DWORD          BUFF_STATUS_CODE    = 0x55493031;        // passed to LookupBufStatusByName (unused)
+    const DWORD          BUFF_STATUS_CODE    = 0x55493031;        // passed to SItemExtraData::FindStream (unused)
     const int            MSGBOX_CONFIRM_CANCEL_BUFF = 32;          // CMessageBoxManager type
     const int            SIMPLE_MSGBOX_TC_PASS  = 9;               // "simple_msgbox_type" of the boxes
     const int            SIMPLE_MSGBOX_GOLDTIME = 10;
@@ -1387,15 +1387,14 @@ void CIFMagicStateBoard::RefreshSkillStateCount(DWORD dwRefItemId, DWORD dwKeyIt
         return;
     const LString strCode = WideToLString(pKeyItem->GetRecord()->strCodeName);
     const LString strName(strCode.c_str());
-    pItem->GetExtra();
-    SBufStatusEntry* pStatus = LookupBufStatusByName(BUFF_STATUS_CODE, &strName);
+    UsedObjectLimit* pStatus = static_cast<UsedObjectLimit*>(pItem->GetExtra()->FindStream(BUFF_STATUS_CODE, strName));
     if ( !pStatus )
         return;
     SkillStateMap::iterator it = m_mapSkillStates.find(dwKeyItemId);
-    // BUG(CL-2148): the count is the first byte of the entry's parameter vector object (+0x2C, the
-    // low byte of its iterator proxy pointer), not one of its parameters.
+    // BUG(CL-2148): the count is the byte at +0x2C of the stream: the low byte of a UsedObjectLimit's
+    // second value (the uses), but the iterator proxy of a BUF_CHARACTER_STATUS's vector.
     if ( it != m_mapSkillStates.end() )
-        it->second->byCount = *reinterpret_cast<const BYTE*>(&pStatus->vecParams);
+        it->second->byCount = (BYTE)pStatus->m_nValue2;
 }
 
 // 0x7FDA70

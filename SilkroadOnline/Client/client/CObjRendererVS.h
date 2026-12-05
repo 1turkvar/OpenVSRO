@@ -10,7 +10,7 @@
 class CVertexShader;
 class CRTGeometry;
 class CRTSocket;
-struct SRTSocket;
+class CRTSocket;
 
 // CObjRendererVS (RTTI .?AVCObjRendererVS@@, vftable 0xE0BC74, 39 slots) : public CObjRenderer. The
 // vertex-shader object renderer (source "TOOLS & PLUGINS\SimpleViewer\objengine\ObjRendererVS.cpp"), the
@@ -131,7 +131,7 @@ protected:
     void SelectVertexShader(int nTechnique, int nLight, int nTexCoord);
     // 0xBF0310: the bone palette of a skinned mesh (the sockets pBoneIndices selects) from register 29, 3
     // registers a bone; skipped for the set uploaded last.
-    void UploadBoneMatrices(const LVector<SRTSocket*>::Type* pBones, const LVector<WORD>::Type* pBoneIndices);
+    void UploadBoneMatrices(const LVector<CRTSocket*>::Type* pBones, const LVector<WORD>::Type* pBoneIndices);
 
     // The object constants of the passes (shared by RenderObject .. RenderObjects): the point light
     // position and the light direction in object space (over the scratch inverse world), then the

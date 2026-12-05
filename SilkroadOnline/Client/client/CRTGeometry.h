@@ -30,8 +30,10 @@ struct IDirect3DTexture9;
 struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
 struct SCRTGeometryMaterialResourceElem;
+struct IDirect3DBaseTexture9;
 struct SCRTGeometryEffectElem;
 class CResObject;
+struct SCompoundMatrix;                 // CCompoundObj.h: a 4x4 float matrix
 
 // --------------------------------------------------------------------------------------------------
 // Owned container element value types (stored by value, so they need a complete definition).
@@ -208,7 +210,13 @@ public:
     // Queries.
     int  CountGeometryTriangles() const;                     // 0xC39050
     int  CountGeometryVertices() const;                      // 0xC390C0
+    // 0xC391E0: the bounds (min.xyz, max.xyz) of every runtime mesh's vertices placed by pMatrix
+    // (empty bounds first).
+    void CalculateTransformedBounds(float* pOutBounds, const SCompoundMatrix* pMatrix);
     void ApplyMeshState(int enabled);                        // 0xC392A0
+    // 0xC39F70: the texture of material dwMaterialId: the m_materialOverrides object of (m_materialSet << 16 |
+    // dwMaterialId) when it has one, else the resource material's (0xBF8280); NULL without a material.
+    IDirect3DBaseTexture9* GetMaterialTexture(DWORD dwMaterialId);
     // 0xC35050 (index owner CRTGeometry): enable / disable mesh nIndex (out of range: nothing).
     void SetMeshState(int nIndex, int enabled);
     CRTMesh* FindMeshByPrimitive(CPrimMesh* primitive) const; // 0xC39300

@@ -15,9 +15,6 @@ SGWndRuntimeClass g_CIFEventGuideSecondRuntimeClass("CIFEventGuideSecond", CIFEv
 
 // --- foreign (unported) callees ---
 // CGInterface::ToggleMentorMatchWnd: open (1) / close (0) the mentor matching window.
-// CGlobalDataManager (inlined accessor, index QueryModeSix): the object at +0xB6C asked (9, 6) through
-// its slot 1; 0 without one.
-extern int (__thiscall* CGlobalDataManager_QueryModeSix)(CGlobalDataManager* pManager);  // 0x8CBBE0
 
 namespace
 {
@@ -92,6 +89,6 @@ void CIFEventGuideSecond::RebuildGeometry()
 int CIFEventGuideSecond::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
     g_pCGInterface->ToggleMentorMatchWnd(1);
-    CGlobalDataManager_QueryModeSix(&g_GlobalDataManager);   // result unused
+    g_GlobalDataManager.RequestMentorGuide();   // result unused
     return 1;
 }

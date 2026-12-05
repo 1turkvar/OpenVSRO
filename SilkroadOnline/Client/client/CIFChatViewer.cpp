@@ -28,6 +28,7 @@
 #include "SPartyMember.h"
 #include "SChatMessage.h"
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CIFConsole.h"                         // CIFConsole::SplitCommandLine
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CProcess.h"                           // CProcess::DispatchToHandlers
 #include "StringConvert.h"                      // WideToMulti / WideToLString
@@ -52,15 +53,11 @@ extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
 
 // --- unported callees ---
 class CStringCheck;
-// CStringCheck (the main frame's abuse filter): the text holds a banned word / the name is allowed.
-extern bool (__thiscall* CStringCheck_IsTextBanned)(CStringCheck* pCheck, const LWString* pText);   // 0x8C4020
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 // CGInterface (unported member): the debug-mode slash commands (only with g_bDebugMode); >= 0 when
 // pszLine was one.
 extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
                                                          int* pnCommand, LVector<LWString>::Type* pArgs); // 0x78BEA0
-// CIFConsole (unported): pszLine split at the blanks into *pArgs; the argument count.
-extern int (__cdecl* CIFConsole_SplitCommandLine)(const wchar_t* pszLine, LVector<LWString>::Type* pArgs); // 0x557930
 // CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
 extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                 BYTE byArg);                 // 0x811310
@@ -716,7 +713,7 @@ int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*
 
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
         const LWString strChecked(pszText);
-        if ( CStringCheck_IsTextBanned(pFilter, &strChecked) )
+        if ( pFilter->IsBannedText(strChecked) )
         {
             AppendWideText(Text(L"UIIT_MSG_CHATWND_MESSAGE_FILTER"), COLOR_FILTER, 1);
             m_pInputEdit->SetText(L"");
@@ -807,7 +804,7 @@ int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*
 bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
 {
     LVector<LWString>::Type vecArgs;
-    const int nArgs = CIFConsole_SplitCommandLine(pszLine, &vecArgs);
+    const int nArgs = CIFConsole::SplitCommandLine(pszLine, &vecArgs);
     bool bHandled = false;
 
     // The developer camera tween: "/cs a b c d".
@@ -993,7 +990,7 @@ bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
         if ( nArgs >= 2 )
         {
             CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-            if ( CStringCheck_IsAllowedNameW(pFilter, &vecArgs[1]) )
+            if ( pFilter->IsAllowedName(vecArgs[1]) )
                 g_InterfaceNetSender.SendChatBlockRequest(1, vecArgs[1]);
             else
                 g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_GENERAL, Text(L"UIO_MSG_ERROR_CHARACTER_WRONGSTRING"));

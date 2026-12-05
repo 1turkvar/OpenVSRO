@@ -4,6 +4,7 @@
 #include <stddef.h>          // offsetof
 #include <d3dx9math.h>       // D3DXMATRIX
 #include "client/CRTSocket.h" // base (ported)
+#include "EngineCommon/MemPool.h" // CMemPool (g_runtimeBonePool)
 
 // CRTBone (RTTI .?AVCRTBone@@, vftable 0xE0DC38, 7 slots) : public CRTSocket. sizeof 0xB4, kind 1.
 //
@@ -83,3 +84,6 @@ C_ASSERT(offsetof(CRTBone, m_fieldA8)       == 0xA8);
 C_ASSERT(offsetof(CRTBone, m_fieldAC)       == 0xAC);
 C_ASSERT(offsetof(CRTBone, m_fieldB0)       == 0xB0);
 C_ASSERT(sizeof(CRTBone) == 0xB4);
+
+// 0x1114468 ("S00053"): the pool every runtime bone comes from (New 0xC51D30, Delete 0xC4AEE0).
+extern CMemPool<0x5330303035330000ui64, CRTBone, 1000, 1> g_runtimeBonePool;

@@ -90,6 +90,9 @@ struct STypeID
     // 0x6ABB30 (index IsItemTypeGroup2800): equipment TypeID3 7, TypeID4 5 (the free-battle suit
     // CIFEquipment::DefaultReject checks against the summoned COS).
     bool IsTypeId_3_1_7_5() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 5; }
+    // 0x808F60 (index IsGrantMagicAttributeItem): equipment TypeID3 13, TypeID4 4 (the magic attribute
+    // grant items, CIFSlotWithHelp / 0xA5C540).
+    bool IsTypeId_3_1_13_4() const { return IsItem() && GetTID2() == 1 && GetTID3() == 13 && GetTID4() == 4; }
     // 0x871E20 / 0x871E60 / 0x871EA0 (index IsTypeIdItem_3_3_1_1 / _2 / _3): consumable (TypeID2 3)
     // TypeID3 1 (potion) with TypeID4 1, 2 or 3.
     bool IsTypeId_3_3_1_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 1; }

@@ -2,6 +2,8 @@
 
 #include <windows.h>
 #include <stddef.h>           // offsetof
+class CMsgStreamBuffer;
+
 #include "BSLib/PoolStl.h"    // LString
 
 // SPartyMatchRegistration: the body of the party match registration requests 0x7069 (new) / 0x706A
@@ -14,6 +16,10 @@ struct SPartyMatchRegistration
         : dwRegId(0), dwReserved04(0), byPartyMode(0), byPurpose(0), byMinLevel(0), byMaxLevel(0)
     {
     }
+
+    // 0x823C20 (InterfaceNetSender.cpp): the request body: the two DWORDs, the bytes, then the text
+    // (zero-terminated, a 16-bit length first).
+    void Write(CMsgStreamBuffer& msg) const;
 
     DWORD   dwRegId;        // +0x00 the registration being edited (0: a new one)
     DWORD   dwReserved04;   // +0x04 always 0

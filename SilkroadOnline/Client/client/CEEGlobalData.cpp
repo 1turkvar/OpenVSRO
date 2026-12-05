@@ -3,12 +3,12 @@
 #include <stdlib.h>   // free (0xB42C7C) - the mapped values are released with free(), not delete
 
 // 0x0CA8280
-CEEGlobalData::CEEGlobalData(CEEParameterRegistry* pRegistry)
+CEEGlobalData::CEEGlobalData(SEETypeRegistry* pRegistry)
     : m_pRegistry(pRegistry)
 {
     // The compiler installs the vptr and default-constructs m_mapParam (the original's head-sentinel
     // alloc 0xCA3D00 + size=0). Only the trailing scalar is zeroed here.
-    m_field04 = 0;
+    m_nFrameCount = 0;
 }
 
 // 0x0CA7A60
@@ -39,14 +39,30 @@ IEEParameter* CEEGlobalData::GetOrCreate(const LString& name)
     if (it != m_mapParam.end())
         return it->second;
 
-    // 2. Otherwise look the name up in the creator registry; miss -> nothing to build.
-    CEEParameterRegistry::iterator itCreator = m_pRegistry->find(name);
-    if (itCreator == m_pRegistry->end())
+    // 2. Otherwise look the name up in the registry's parameter factories; miss -> nothing to build.
+    LMap<LString, SEETypeRegistry::PFN_CreateParameter>::Type::iterator itCreator =
+        m_pRegistry->m_parameterTypes.find(name);
+    if (itCreator == m_pRegistry->m_parameterTypes.end())
         return 0;
 
     // 3. Build the value through the registered creator and store it under the same name.
-    PFN_CreateEEParameter creator = itCreator->second;
+    SEETypeRegistry::PFN_CreateParameter creator = itCreator->second;
     IEEParameter* pParam = creator(0);
     m_mapParam[name] = pParam;
     return pParam;
+}
+
+// 0x0CA4240
+IEEParameter* CEEGlobalData::FindParameter(const LString& name)
+{
+    if (name.empty())
+        return 0;
+    return m_mapParam.find(name)->second;
+}
+
+// 0x0CA39F0
+void CEEGlobalData::EvaluateParameters()
+{
+    for (LMap<LString, IEEParameter*>::Type::iterator it = m_mapParam.begin(); it != m_mapParam.end(); ++it)
+        it->second->Evaluate(this);
 }

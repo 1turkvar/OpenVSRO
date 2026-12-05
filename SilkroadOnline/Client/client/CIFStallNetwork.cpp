@@ -39,9 +39,7 @@ SStallNetworkEntry CIFStallNetwork::s_buyEntry;
 extern void   (__thiscall* CIFPageManager_ConfigurePageButtons)(CIFWnd* pPages, int nArg1, BYTE byArg2,
                                                                 int nArg3);                           // 0x648A80
 extern void   (__thiscall* CIFPageManager_SetPages)(CIFWnd* pPages, int nPage, int nPageCount);        // 0x6490F0
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// not NULL) gets the colour of the amount.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

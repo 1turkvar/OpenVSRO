@@ -11,7 +11,6 @@
 extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
                                  float fDelay);
 // 0xA56130 (index ReleaseHandle, thiscall; unported): drops one reference of a result's handle.
-extern void (__thiscall* SkillHandle_Release)(void* pHandle);        // 0xA56130
 
 namespace
 {
@@ -118,8 +117,7 @@ void CBattleArenaMgr::PlayArenaEffect(DWORD dwScore)
     result.byFlags = SSkillResult::FLAG_UNKNOWN_1;
     result.nDamage = dwScore;
     SpawnHitNumberEffect(g_pLocalPlayer, &result, 0, 1.0f);
-    if ( result.pHandle )
-        SkillHandle_Release(result.pHandle);
+    // the original releases result's health-update reference here (0xA56130); ~SSkillResult does it.
 }
 
 // 0x4DE550

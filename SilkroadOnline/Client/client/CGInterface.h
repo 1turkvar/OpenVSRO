@@ -20,6 +20,7 @@ class CObj;
 class CPreUseItem;
 class CGWnd;
 class CSOItem;
+class CQuestData;
 class CCameraWorking;
 class CCameraSlid;
 class CIGIDObject;
@@ -36,6 +37,8 @@ class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
+class CIFCameraDataWnd;
+class CIFCameraDataMainWnd;
 struct SItemRecord;
 struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
@@ -123,7 +126,7 @@ public:
     BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
     int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
     CPreUseItem* GetTargetingObject() { return m_pTargetingObject; }  // 0x7792D0
-    LList<DWORD>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
+    LList<CQuestData*>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
     int   GetQuestInfoEntryCount() { return m_nQuestInfoCount; }     // 0x72FEF0
     void  SetScreenCoordinates(int x, int y) { m_nScreenX = x; m_nScreenY = y; }   // 0x799370
 
@@ -168,6 +171,9 @@ public:
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x777C10 (unported): pszText in the system message window in colour dwColor (the debug console's
+    // "IsAttack" results).
+    void  ShowColoredSystemMessage(const wchar_t* pszText, DWORD dwColor, int nArg);
     // 0x7780C0 (ECX unused): the colour tier of a level byLevel against the local player's: 0 seven or
     // more below, 1 four to six below, 2 up to equal, 3 one to five above, 4 more than five above.
     static int GetLevelDiffTier(BYTE byLevel);
@@ -415,8 +421,8 @@ public:
     // 0x77C9B0 (index IsActionLocked): no new action now: the interface blocks input, or m_by620 is 2 or
     // more. An action flag older than 20 s is dropped on the way.
     BOOL  IsActionLocked();
-    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
-    // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
+    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (up to
+    // level 40 only those of the player's country); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
     void  UpdateQuestAlarmIcon(BYTE bShow);
     // 0x799020: open the stall network (NIF 150, res_ui\stallnetwork.2dt) in a town unless the interface
     // blocks it or a stall is open; close it (cancelling a pending stall network request first).
@@ -596,8 +602,8 @@ public:
     BYTE   abyPad3F5[3];
     float  m_f3F8;                                // +0x3F8 50.0
     CCameraWorking* m_pCameraWorking;             // +0x3FC owned (operator new 0x118)
-    DWORD  m_dw400;                               // +0x400
-    DWORD  m_dw404;                               // +0x404
+    CIFCameraDataWnd*     m_pCameraDataWnd;       // +0x400 the console's "Camera" key window
+    CIFCameraDataMainWnd* m_pCameraDataMainWnd;   // +0x404 its main window
     DWORD  m_adwTimerState[4];                    // +0x408 .. +0x414 OnTimer
     float  m_f418;                                // +0x418
     float  m_f41C;                                // +0x41C
@@ -725,7 +731,7 @@ public:
     int    m_nTargetingMode;                      // +0x7EC
     int    m_nTargetingContext;                   // +0x7F0 -1
     CPreUseItem* m_pTargetingObject;              // +0x7F4 owned (MemCacheAlloc 0x20, ctor 0x629ED0)
-    LList<DWORD>::Type m_listQuestInfo;           // +0x7F8 GetQuestInfoEntries
+    LList<CQuestData*>::Type m_listQuestInfo;     // +0x7F8 GetQuestInfoEntries
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
     DWORD  m_dw814;                               // +0x814

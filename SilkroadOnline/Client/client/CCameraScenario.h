@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include <d3dx9math.h>            // D3DXVECTOR3, D3DXMATRIX
-#include "BSLib/PoolStl.h"        // LList
+#include "BSLib/PoolStl.h"        // LList, LWString
 #include "SCameraScenarioEntry.h"
 #include "SCameraScenarioFrame.h"
 
@@ -61,16 +61,15 @@ public:
     // span; m_matCurrent from the current key.
     void  RebuildFrames();
 
-    // 0x4E4CC0: the time of the last key (0 without keys).
+    // 0x4E4CC0: the time of the last key, 0 without keys.
     float GetLastEntryTime();
-    // 0x4E4CF0: the key after the current one becomes current and m_matCurrent follows it (the current
-    // key is kept when it is the last one or is not in the list).
+    // 0x4E4CF0 / 0x4E4DD0: the key after / before the current one made current (nothing at the end /
+    // start), m_matCurrent its frame orientation scaled by 1.5.
     void  SelectNextEntry();
-    // 0x4E4DD0: the same for the key before the current one.
-    void  SelectPreviousEntry();
-    // 0x4E4EB0: writes the keys to the file strPath as a UTF-16 script of "S_CameraInsert" lines (the
-    // format CGScript / CIntro read). Nothing when the file cannot be created.
-    void  SaveCameraScript(const LWString& strPath);
+    void  SelectPrevEntry();
+    // 0x4E4EB0: the keys written to *pstrPath as a UTF-16 camera script (one S_CameraInsert line each).
+    // FALSE when the file cannot be created.
+    BOOL  SaveScript(const LWString* pstrPath);
 
     // The frame kinds of BuildFrame.
     enum { FRAME_KEY = 1, FRAME_BETWEEN = 2 };
