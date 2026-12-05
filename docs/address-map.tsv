@@ -28017,3 +28017,8 @@ sro_client	0x8804a0	sub_8804A0	CNetProcessIn::OnExchangeConfirmed
 sro_client	0x880520	sub_880520	CNetProcessIn::OnExchangeClosed
 sro_client	0x880ac0	sub_880AC0	CNetProcessIn::OnStatPointUsed
 sro_client	0x880b60	sub_880B60	CNetProcessIn::OnActionLockMode
+sro_client	0x880010	sub_880010	CNetProcessIn::OnCreatePartyAck
+sro_client	0x8800b0	sub_8800B0	CNetProcessIn::OnInvitePartyMemberAck
+sro_client	0x880120	sub_880120	CNetProcessIn::OnJoinPartyAck
+sro_client	0x8814b0	sub_8814B0	CNetProcessIn::OnQuestAbortResult
+sro_client	0x881570	sub_881570	CNetProcessIn::OnQuestRewardResult

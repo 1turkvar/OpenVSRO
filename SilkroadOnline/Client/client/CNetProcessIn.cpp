@@ -138,11 +138,11 @@ namespace
         { 0xB0EA, NULL },  // 0x881690
         { 0xB05B, NULL },  // 0x8727A0
         { 0x34B1, NULL },  // 0x871D50
-        { 0xB060, NULL },  // 0x880010
+        { 0xB060, &CNetProcessIn::OnCreatePartyAck },
         { 0x3864, NULL },  // 0x886B10
         { 0x3065, NULL },  // 0x883CC0
-        { 0xB062, NULL },  // 0x8800B0
-        { 0xB067, NULL },  // 0x880120
+        { 0xB062, &CNetProcessIn::OnInvitePartyMemberAck },
+        { 0xB067, &CNetProcessIn::OnJoinPartyAck },
         { 0xB069, NULL },  // 0x883F90
         { 0xB06A, NULL },  // 0x8840D0
         { 0xB06B, NULL },  // 0x8801E0
@@ -177,10 +177,10 @@ namespace
         { 0x30D7, &CNetProcessIn::OnQuestRemoved },
         { 0x30D5, NULL },  // 0x8812B0
         { 0xB0D8, NULL },  // 0x881450
-        { 0xB0D9, NULL },  // 0x8814B0
+        { 0xB0D9, &CNetProcessIn::OnQuestAbortResult },
         { 0x30EC, NULL },  // 0x884A30
         { 0x30DC, NULL },  // 0x8A7EE0
-        { 0xB515, NULL },  // 0x881570
+        { 0xB515, &CNetProcessIn::OnQuestRewardResult },
         { 0x3514, NULL },  // 0x884CA0
         { 0x3CA2, &CNetProcessIn::OnQuestScript },
         { 0x30E6, NULL },  // 0x884DD0

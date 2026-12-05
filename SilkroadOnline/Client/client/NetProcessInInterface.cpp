@@ -10,6 +10,11 @@
 #include "CIFCOSInventory.h"
 #include "CIFExchange.h"
 #include "CIFButton.h"
+#include "CCharacterDependentData.h"     // g_charDependentData: the party
+#include "SPartyInfo.h"
+#include "CMessageBoxManager.h"
+#include "CTextStringManager.h"         // g_TextStringManager
+#include "BSLib/BSDebug.h"              // BSDebugOutput
 
 // --- unported callees ---
 class CIFMainPopup;                     // unported
@@ -27,6 +32,8 @@ namespace
     const DWORD kSystemMessageColor = 0xFFDBC99B;
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
     const UINT  CONTROL_EXCHANGE    = 26;       // CGInterface panel: CIFExchange
+    const WORD  ERROR_PARTY_JOIN_CANCELLED = 0x2C10;   // OnJoinPartyAck: closes the invitation box instead
+    const int   MSGBOX_PARTY_INVITATION    = 6;        // CMessageBoxManager::CloseMessageBox
     const BYTE  ACTION_LOCK_MODE    = 2;        // CGInterface::m_by620 values from 2 keep the action flag
 
     CIFExchange* GetExchangeWnd()
@@ -45,6 +52,67 @@ namespace
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(nType, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880010 [0xB060]
+void CNetProcessIn::OnCreatePartyAck(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput("OnCreatePartyAck[%d]", byResult);
+    g_pCGInterface->m_by509 = 0;                 // inline setter 0x777BD0
+    if ( byResult == 1 )
+    {
+        DWORD dwPartyNumber = 0;
+        *pMsg >> dwPartyNumber;
+        g_charDependentData.GetParty()->dw18 = dwPartyNumber;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8800B0 [0xB062]
+void CNetProcessIn::OnInvitePartyMemberAck(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput("OnInvitePartymemberAck[%d]", byResult);
+    if ( byResult == 2 )
+    {
+        g_pCGInterface->m_by509 = 0;
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880120 [0xB067]
+void CNetProcessIn::OnJoinPartyAck(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput("OnJoinPartyAck[%d]", byResult);
+    if ( g_charDependentData.IsLocalPartyLeader() )
+        g_pCGInterface->m_by509 = 0;
+    if ( byResult == 1 )
+    {
+        DWORD dwPartyNumber = 0;
+        *pMsg >> dwPartyNumber;
+        g_charDependentData.GetParty()->dw18 = dwPartyNumber;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_PARTY_JOIN_CANCELLED )
+            g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(MSGBOX_PARTY_INVITATION);
+        else
+            g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
     }
 }
 
@@ -164,6 +232,40 @@ void CNetProcessIn::OnQuestRemoved(CMsgStreamBuffer* pMsg)
     DWORD dwQuestId = 0;
     *pMsg >> dwQuestId;
     g_pLocalPlayer->UpdateQuestState(QUEST_STATE_REMOVED, dwQuestId, NULL);
+}
+
+// 0x8814B0 [0xB0D9]
+void CNetProcessIn::OnQuestAbortResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwQuestId = 0;
+        *pMsg >> dwQuestId;                      // dropped
+        return;
+    }
+    if ( byResult != 2 )
+        return;
+    BYTE byError = 0;
+    *pMsg >> byError;
+    if ( byError == 4 )
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_SR_ABORT_QUEST_ERROR_NOT_ALLOWED")->c_str());
+    else if ( byError == 5 )
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_STT_QUEST_GIVEUP_1")->c_str());
+}
+
+// 0x881570 [0xB515]
+void CNetProcessIn::OnQuestRewardResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 2 )
+        return;
+    BYTE byError = 0;
+    *pMsg >> byError;
+    if ( byError == 2 )
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_STT_QUESTREWARD_ERROR")->c_str());
 }
 
 // 0x881670 [0x30EB]

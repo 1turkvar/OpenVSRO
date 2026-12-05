@@ -71,6 +71,13 @@ public:
     void OnResetClientRequest(CMsgStreamBuffer* pMsg);
     // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
+    // 0x880010 [0xB060]: the party creation answer: result 1 the party number, 2 an error (message 2).
+    void OnCreatePartyAck(CMsgStreamBuffer* pMsg);
+    // 0x8800B0 [0xB062]: the party invitation answer: result 2 an error (message 2).
+    void OnInvitePartyMemberAck(CMsgStreamBuffer* pMsg);
+    // 0x880120 [0xB067]: the party join answer: result 1 the party number, 2 an error (0x2C10 closes the
+    // invitation box).
+    void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
     void OnExchangePartnerLocked(CMsgStreamBuffer* pMsg);
     // 0x8804A0 [0xB083]: the exchange is confirmed; result 1 disables the confirm button, 2 an error.
@@ -90,6 +97,10 @@ public:
     void OnActionLockMode(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x8814B0 [0xB0D9]: the quest abort answer: error 4 / 5 shows its text.
+    void OnQuestAbortResult(CMsgStreamBuffer* pMsg);
+    // 0x881570 [0xB515]: the quest reward answer: error 2 shows its text.
+    void OnQuestRewardResult(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
     // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
