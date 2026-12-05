@@ -24,7 +24,9 @@ SGWndRuntimeClass g_CIFAlchemyEnchantMagicRuntimeClass("CIFAlchemyEnchantMagic",
 
 // 0xDB2844: the CIFAlchemyEnchantMagic message map (OnEnchantClicked 0x723460), walked by the
 // dispatcher.
-extern BYTE g_CIFAlchemyEnchantMagicMessageMap_DB2844;
+BEGIN_MSGMAP(CIFAlchemyEnchantMagic, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFAlchemyEnchantMagic::OnEnchantClicked)   // 0x723460
+END_MSGMAP()
 
 namespace
 {
@@ -154,7 +156,7 @@ int CIFAlchemyEnchantMagic::GetClassMetadataValue()
 // slot 3 (0x722C10)
 void* CIFAlchemyEnchantMagic::GetSharedDispatchMetadata()
 {
-    return &g_CIFAlchemyEnchantMagicMessageMap_DB2844;
+    return &g_CIFAlchemyEnchantMagicMessageMap;
 }
 
 // slot 10 (0x722CA0)

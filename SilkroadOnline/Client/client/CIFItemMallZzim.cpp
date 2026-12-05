@@ -30,8 +30,11 @@ SGWndRuntimeClass g_CIFItemMallZzimRuntimeClass("CIFItemMallZzim", CIFItemMallZz
                                                 CIFItemMallZzim::DestroyObject, &g_CIFItemMallShopRuntimeClass,
                                                 sizeof(CIFItemMallZzim), 0);
 
-// 0xDCACE4: the CIFItemMallZzim message map, walked by the unported dispatcher.
-extern BYTE g_CIFItemMallZzimMessageMap_DCACE4;
+// 0xDCACE4: the CIFItemMallZzim message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFItemMallZzim, CIFItemMallShop)
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CIFItemMallZzim::OnLumpBuyClicked)                      // 0x7D0650
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMallZzim::OnConfirmationResult)   // 0x7D0660
+END_MSGMAP()
 
 namespace
 {
@@ -166,7 +169,7 @@ int CIFItemMallZzim::GetClassMetadataValue()
 // slot 3 (0x7CFD70)
 void* CIFItemMallZzim::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallZzimMessageMap_DCACE4;
+    return &g_CIFItemMallZzimMessageMap;
 }
 
 // slot 49 (0x7CFDB0)

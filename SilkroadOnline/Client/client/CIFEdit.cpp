@@ -27,7 +27,11 @@ SGWndRuntimeClass g_CIFEditRuntimeClass("CIFEdit", CIFEdit::CreateObject, CIFEdi
 // 0xD9ADE4: the CIFEdit message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB5D00}: 0x4006 -> OnMove
 // (0x634C80), 0x4008 -> OnFocusChanged (0x634CB0), command 2 from control 1 -> OnScrollBarCommand
 // (0x634D10); filled by the dynamic initializer 0xD6A740.
-extern BYTE g_CIFEditMessageMap_D9ADE4;
+BEGIN_MSGMAP(CIFEdit, CIFWnd)
+    MSGMAP_ENTRY(0x4006, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFEdit::OnMove)           // 0x634C80
+    MSGMAP_ENTRY(0x4008, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFEdit::OnFocusChanged)   // 0x634CB0
+    MSGMAP_ENTRY(0x2, 0x1, 1, 1, MSGSIG_V_MESSAGE_HWND, CIFEdit::OnScrollBarCommand)   // 0x634D10
+END_MSGMAP()
 
 DWORD CIFEdit::s_dwLastEditStyle = 0;   // 0x00EE9538
 int   CIFEdit::s_bSyncingText = 0;      // 0x00EE953C
@@ -228,7 +232,7 @@ int CIFEdit::GetClassMetadataValue()
 // slot 3 (0x634BA0)
 void* CIFEdit::GetSharedDispatchMetadata()
 {
-    return &g_CIFEditMessageMap_D9ADE4;
+    return &g_CIFEditMessageMap;
 }
 
 // slot 10 (0x637A60)

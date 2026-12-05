@@ -40,7 +40,10 @@ SGWndRuntimeClass g_CIFNewItemMallShopSlotRuntimeClass("CIFNewItemMallShopSlot",
                                                        sizeof(CIFNewItemMallShopSlot), 0);
 
 // 0xDCCD44: the CIFNewItemMallShopSlot message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallShopSlotMessageMap_DCCD44;
+BEGIN_MSGMAP(CIFNewItemMallShopSlot, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806C, 304, 304, MSGSIG_V_MESSAGE_HWND, CIFNewItemMallShopSlot::OnMainSlotClicked)   // 0x7E4A50
+    MSGMAP_ENTRY(0x2, 0x806D, 304, 304, MSGSIG_V_MESSAGE_HWND, CIFNewItemMallShopSlot::OnSubSlotClicked)    // 0x7E4A70
+END_MSGMAP()
 
 
 namespace
@@ -192,7 +195,7 @@ int CIFNewItemMallShopSlot::GetClassMetadataValue()
 // slot 3 (0x7E04C0)
 void* CIFNewItemMallShopSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallShopSlotMessageMap_DCCD44;
+    return &g_CIFNewItemMallShopSlotMessageMap;
 }
 
 // slot 4 (0x7E04D0)
@@ -233,13 +236,13 @@ char CIFNewItemMallShopSlot::OnCreate(int /*nParam*/)
 }
 
 // 0x7E4A50
-void CIFNewItemMallShopSlot::OnMainSlotClicked()
+void CIFNewItemMallShopSlot::OnMainSlotClicked(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     SelectMainCategory(CGWnd::GetMessageSenderControlId());
 }
 
 // 0x7E4A70
-void CIFNewItemMallShopSlot::OnSubSlotClicked()
+void CIFNewItemMallShopSlot::OnSubSlotClicked(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     SelectSubcategory(CGWnd::GetMessageSenderControlId());
 }

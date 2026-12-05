@@ -8,7 +8,7 @@
 #include "CGame.h"                              // m_pStringCheck
 #include "CGFXMainFrame.h"                      // g_pMainFrame, m_szProgramDir
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // WideToLString / MultiToLWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -22,8 +22,17 @@ SGWndRuntimeClass g_CNIFBlockWndRuntimeClass("CNIFBlockWnd", CNIFBlockWnd::Creat
                                              CNIFBlockWnd::DestroyObject, &g_CNIFFrameRuntimeClass,
                                              sizeof(CNIFBlockWnd), 0);
 
-// 0xD8D6D4: the CNIFBlockWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFBlockWndMessageMap_D8D6D4;
+// 0xD8D6D4: the CNIFBlockWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFBlockWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBlockWnd::OnBindControls)         // 0x587A50
+    MSGMAP_ENTRY(0x1, 0x0, 395, 395, MSGSIG_V, CNIFBlockWnd::OnTabClicked)                        // 0x587830
+    MSGMAP_ENTRY(0x1, 0x0, 396, 396, MSGSIG_V, CNIFBlockWnd::OnTabClicked)                        // 0x587830
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFBlockWnd::OnAddClicked)                          // 0x5855E0
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFBlockWnd::OnDeleteClicked)                       // 0x585F90
+    MSGMAP_ENTRY(0x2, 0x1, 338, 338, MSGSIG_V_MESSAGE_HWND, CNIFBlockWnd::OnScrollChanged)        // 0x587550
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBlockWnd::OnInputBoxResult)       // 0x588AC0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBlockWnd::OnSimpleMsgBoxResult)   // 0x5880D0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
@@ -109,7 +118,7 @@ int CNIFBlockWnd::GetClassMetadataValue()
 // slot 3 (0x5852F0)
 void* CNIFBlockWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFBlockWndMessageMap_D8D6D4;
+    return &g_CNIFBlockWndMessageMap;
 }
 
 // slot 36 (0x587740): only the low word of nDelta is tested.

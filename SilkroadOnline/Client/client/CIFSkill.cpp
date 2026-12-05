@@ -24,7 +24,11 @@ SGWndRuntimeClass g_CIFSkillRuntimeClass("CIFSkill", CIFSkill::CreateObject, CIF
                                          &g_CIFWndRuntimeClass, sizeof(CIFSkill), 0);
 
 // 0xDA6BA4: the CIFSkill message map (tabs 200..202 -> OnCategoryTabClicked), walked by the dispatcher.
-extern BYTE g_CIFSkillMessageMap_DA6BA4;
+BEGIN_MSGMAP(CIFSkill, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFSkill::OnCategoryTabClicked)   // 0x6A9DE0
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFSkill::OnCategoryTabClicked)   // 0x6A9DE0
+    MSGMAP_ENTRY(0x1, 0x0, 202, 202, MSGSIG_V, CIFSkill::OnCategoryTabClicked)   // 0x6A9DE0
+END_MSGMAP()
 
 namespace
 {
@@ -158,7 +162,7 @@ int CIFSkill::GetClassMetadataValue()
 // slot 3 (0x6A5100)
 void* CIFSkill::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillMessageMap_DA6BA4;
+    return &g_CIFSkillMessageMap;
 }
 
 // slot 10 (0x6A6E00)

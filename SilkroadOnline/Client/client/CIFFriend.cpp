@@ -12,7 +12,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // swprintf_s
@@ -25,7 +25,15 @@ SGWndRuntimeClass g_CIFFriendRuntimeClass("CIFFriend", CIFFriend::CreateObject, 
                                           &g_CIFFrameRuntimeClass, sizeof(CIFFriend), 0);
 
 // 0xDB0D6C: the CIFFriend message map, walked by the dispatcher.
-extern BYTE g_CIFFriendMessageMap_DB0D6C;
+BEGIN_MSGMAP(CIFFriend, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFFriend::OpenSelectedFriendChat)                   // 0x70D0D0
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CIFFriend::AddTargetAsFriend)                        // 0x70E510
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CIFFriend::DeleteSelectedFriend)                     // 0x70E660
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFFriend::OnSortSelected)                           // 0x710F70
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFFriend::OnFriendSelected)                       // 0x7103C0
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFFriend::OnAddFriendDialogResult)   // 0x70E680
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFFriend::OnDeleteConfirmResult)     // 0x70D110
+END_MSGMAP()
 
 // 0x00EF1BC0: the CICUser runtime-class record.
 extern SGWndRuntimeClass g_CICUserRuntimeClass;
@@ -119,7 +127,7 @@ int CIFFriend::GetClassMetadataValue()
 // slot 3 (0x70D040)
 void* CIFFriend::GetSharedDispatchMetadata()
 {
-    return &g_CIFFriendMessageMap_DB0D6C;
+    return &g_CIFFriendMessageMap;
 }
 
 // slot 4 (0x70D050)

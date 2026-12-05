@@ -1,7 +1,7 @@
 #include "CIFApprenticeShipJudge.h"
 #include "CIFRadioButton.h"
 #include "CGInterface.h"                        // g_pCGInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -15,8 +15,12 @@ SGWndRuntimeClass g_CIFApprenticeShipJudgeRuntimeClass("CIFApprenticeShipJudge",
                                                        &g_CIFMainFrameRuntimeClass,
                                                        sizeof(CIFApprenticeShipJudge), 0);
 
-// 0xDD0B30: the CIFApprenticeShipJudge message map, walked by the unported dispatcher.
-extern BYTE g_CIFApprenticeShipJudgeMessageMap_DD0B30;
+// 0xDD0B30: the CIFApprenticeShipJudge message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFApprenticeShipJudge, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFApprenticeShipJudge::OnClickOk)            // 0x8085C0
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFApprenticeShipJudge::OnClickCancel)        // 0x8085F0
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFApprenticeShipJudge::OnAppraisalChanged)   // 0x808620
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +84,7 @@ int CIFApprenticeShipJudge::GetClassMetadataValue()
 // slot 3 (0x808540)
 void* CIFApprenticeShipJudge::GetSharedDispatchMetadata()
 {
-    return &g_CIFApprenticeShipJudgeMessageMap_DD0B30;
+    return &g_CIFApprenticeShipJudgeMessageMap;
 }
 
 // slot 10 (0x808740)

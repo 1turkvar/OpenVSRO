@@ -18,8 +18,12 @@ SGWndRuntimeClass g_CNIFMiniConfirmRuntimeClass("CNIFMiniConfirm", CNIFMiniConfi
                                                 CNIFMiniConfirm::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                                 sizeof(CNIFMiniConfirm), 0);
 
-// 0xD8ED04: the CNIFMiniConfirm message map, walked by the unported dispatcher.
-extern BYTE g_CNIFMiniConfirmMessageMap_D8ED04;
+// 0xD8ED04: the CNIFMiniConfirm message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFMiniConfirm, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMiniConfirm::OnBindControls)   // 0x592840
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CNIFMiniConfirm::OnOkClicked)                       // 0x591760
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFMiniConfirm::OnCancelClicked)                   // 0x591780
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +82,7 @@ int CNIFMiniConfirm::GetClassMetadataValue()
 // slot 3 (0x5916D0)
 void* CNIFMiniConfirm::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMiniConfirmMessageMap_D8ED04;
+    return &g_CNIFMiniConfirmMessageMap;
 }
 
 // slot 43 (0x591740): the command goes to this box's own map (the parent is not involved here).

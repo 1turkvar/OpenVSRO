@@ -18,7 +18,9 @@ SGWndRuntimeClass g_CNIFFriendSlotRuntimeClass("CNIFFriendSlot", CNIFFriendSlot:
 // 0xD91754: the CNIFFriendSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB1FA0): one handler,
 // OnBindControls (0x5A9400), stored by the dynamic initializer 0xD67820; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFFriendSlotMessageMap_D91754;
+BEGIN_MSGMAP(CNIFFriendSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFriendSlot::OnBindControls)   // 0x5A9400
+END_MSGMAP()
 
 namespace
 {
@@ -84,7 +86,7 @@ int CNIFFriendSlot::GetClassMetadataValue()
 // slot 3 (0x5A6390)
 void* CNIFFriendSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFFriendSlotMessageMap_D91754;
+    return &g_CNIFFriendSlotMessageMap;
 }
 
 // slot 17 (0x5A8880)

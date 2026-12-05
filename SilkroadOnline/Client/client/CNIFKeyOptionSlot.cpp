@@ -12,8 +12,10 @@ SGWndRuntimeClass g_CNIFKeyOptionSlotRuntimeClass("CNIFKeyOptionSlot", CNIFKeyOp
                                                   CNIFKeyOptionSlot::DestroyObject, &g_CNIFSlotRuntimeClass,
                                                   sizeof(CNIFKeyOptionSlot), 0);
 
-// 0xDAB3C4: the CNIFKeyOptionSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFKeyOptionSlotMessageMap_DAB3C4;
+// 0xDAB3C4: the CNIFKeyOptionSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFKeyOptionSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFKeyOptionSlot::OnBindControls)   // 0x6ED7C0
+END_MSGMAP()
 
 namespace
 {
@@ -121,7 +123,7 @@ int CNIFKeyOptionSlot::GetClassMetadataValue()
 // slot 3 (0x6ED750)
 void* CNIFKeyOptionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFKeyOptionSlotMessageMap_DAB3C4;
+    return &g_CNIFKeyOptionSlotMessageMap;
 }
 
 // slot 17 (0x6ED820)

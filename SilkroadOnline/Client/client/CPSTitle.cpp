@@ -58,9 +58,27 @@ extern SGWndRuntimeClass g_CPSQuitRuntimeClass;              // 0x00EED894
 extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 
 // 0xDD8A68: the CPSTitle message map {base map 0xE08E2C (CObjChild's), entries 0xEC34E0}; the entry
-// table is filled by the dynamic initializer 0xD75890 and walked by the unported dispatcher 0xB92790
+// table is filled by the dynamic initializer 0xD75890 and walked by CObjChild::DispatchMessageToHandlers (0xB92790)
 // (entries listed in CPSTitle.h).
-extern BYTE g_CPSTitleMessageMap_DD8A68;
+BEGIN_MSGMAP(CPSTitle, CObjChild)
+    MSGMAP_ENTRY(0x1, 0x0, 57, 57, MSGSIG_V, CPSTitle::UpdateSelectedChannel)                    // 0x865490
+    MSGMAP_ENTRY(0x1, 0x0, 58, 58, MSGSIG_V, CPSTitle::SelectFirstChannel)                       // 0x866D90
+    MSGMAP_ENTRY(0x1, 0x0, 59, 59, MSGSIG_V, CPSTitle::SelectSecondChannel)                      // 0x866E20
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CPSTitle::ShowChannelSelection)                     // 0x865750
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CPSTitle::HandleKey)           // 0x86AE50
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CPSTitle::OnServerListOpen)                         // 0x864C80
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CPSTitle::SubmitLogin)                              // 0x869460
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CPSTitle::OnQuitClicked)                            // 0x864C90
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CPSTitle::ConfirmServerSelection)                   // 0x866EB0
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CPSTitle::OnServerListClose)                        // 0x864CA0
+    MSGMAP_ENTRY(0x8064, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CPSTitle::HandleLoginConfirmation)   // 0x865210
+    MSGMAP_ENTRY(0x2, 0x806D, 51, 51, MSGSIG_V_MESSAGE_HWND, CPSTitle::OnServerListRowNotify)    // 0x864CB0
+    MSGMAP_ENTRY(0x2, 0x806E, 51, 51, MSGSIG_V_MESSAGE_HWND, CPSTitle::HandleServerSelection)    // 0x866F80
+    MSGMAP_ENTRY(0x2, 0x806B, 54, 54, MSGSIG_V_MESSAGE_HWND, CPSTitle::OnServerSliderScrolled)   // 0x864CE0
+    MSGMAP_ENTRY(0x2, 0x806B, 76, 76, MSGSIG_V_MESSAGE_HWND, CPSTitle::OnUnitySliderScrolled)    // 0x864D10
+    MSGMAP_ENTRY(0x1, 0x0, 800, 800, MSGSIG_V, CPSTitle::OnBlockDetailClicked)                   // 0x865CC0
+    MSGMAP_NULL_ENTRY(0x1, 0x2, 41, 41, MSGSIG_V)
+END_MSGMAP()
 
 // 0x00EED9B8: the unity-server window is active (LoadServerList found event\unity_server.txt).
 extern int g_bUnityServer;
@@ -138,7 +156,7 @@ int CPSTitle::GetClassMetadataValue()
 // slot 3 (0x864800)
 void* CPSTitle::GetSharedDispatchMetadata()
 {
-    return &g_CPSTitleMessageMap_DD8A68;
+    return &g_CPSTitleMessageMap;
 }
 
 CIFWnd* CPSTitle::FindControl(int nControlId)

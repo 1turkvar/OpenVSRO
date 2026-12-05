@@ -14,8 +14,10 @@ SGWndRuntimeClass g_CNIFSilkRecieveListSlotRuntimeClass("CNIFSilkRecieveListSlot
                                                         &g_CNIFBarWndRuntimeClass,
                                                         sizeof(CNIFSilkRecieveListSlot), 0);
 
-// 0xDCD4CC: the CNIFSilkRecieveListSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFSilkRecieveListSlotMessageMap_DCD4CC;
+// 0xDCD4CC: the CNIFSilkRecieveListSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFSilkRecieveListSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSilkRecieveListSlot::OnBindControls)   // 0x7ED4E0
+END_MSGMAP()
 
 // 0x7E9C30
 CNIFSilkRecieveListSlot::CNIFSilkRecieveListSlot()   // : CNIFBarWnd() (0x472480)
@@ -62,7 +64,7 @@ int CNIFSilkRecieveListSlot::GetClassMetadataValue()
 // slot 3 (0x7E9C20)
 void* CNIFSilkRecieveListSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSilkRecieveListSlotMessageMap_DCD4CC;
+    return &g_CNIFSilkRecieveListSlotMessageMap;
 }
 
 // 0x7ED4E0

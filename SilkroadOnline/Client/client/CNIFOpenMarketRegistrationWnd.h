@@ -76,20 +76,20 @@ public:
     // rows (110 .. 119, indices 0 .. 9) emptied. 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5E69F0: a sort button (the sender) was clicked: refresh the page sorted by its key (1 .. 5).
-    void OnSortClicked(const int* pInfo, const void* pArgument);
+    void OnSortClicked();
     // 0x5E6A30: the page control moved to page pInfo[3]: show it; a later page than the filled ones
     // is refused ("UIIT_STT_OPEN_MARKET_ENTER_PAGE_ERROR"); a page past the last shows nothing.
     void OnPageChanged(const int* pInfo, const void* pArgument);
     // 0x5E17A0: a row was clicked: it becomes the selected row (when it shows something); clicking
     // the selected row deselects it.
-    void OnRowClicked(const int* pInfo, const void* pArgument);
+    void OnRowClicked();
     // 0x5E34C0: "register": unless the enchant window is open, the confirmation box (NIF 196) shows the
     // fee of the waiting items (1 % of every price of at least 1 000 000).
-    void OnRegisterClicked(const int* pInfo, const void* pArgument);
+    void OnRegisterClicked();
     // 0x5DFAD0: "cancel": the cancel box (NIF 195) asks for the selected row (registration: mode 3,
     // waiting item: mode 4) or, without a selection, for every waiting item (mode 1) or every
     // registration (mode 2).
-    void OnCancelClicked(const int* pInfo, const void* pArgument);
+    void OnCancelClicked();
 
     // --- members (also called by the market packet handlers, the boxes and CNIFOpenMarket) ---
     // 0x5DCA70: every row drops its waiting item.

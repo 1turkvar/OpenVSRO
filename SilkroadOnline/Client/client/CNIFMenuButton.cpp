@@ -12,7 +12,9 @@ SGWndRuntimeClass g_CNIFMenuButtonRuntimeClass("CNIFMenuButton", CNIFMenuButton:
 
 // 0xD98380: the CNIFMenuButton message map {base map 0xE15F30 (CNIFButton's), entries 0xEB53B8}:
 // message 0x8065 -> OnChildrenCreated (0x60AC20); filled by the dynamic initializer 0xD6A020.
-extern BYTE g_CNIFMenuButtonMessageMap_D98380;
+BEGIN_MSGMAP(CNIFMenuButton, CNIFButton)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMenuButton::OnChildrenCreated)   // 0x60AC20
+END_MSGMAP()
 
 // 0x60ABC0
 CNIFMenuButton::CNIFMenuButton()   // : CNIFButton() (0x471550)
@@ -61,7 +63,7 @@ int CNIFMenuButton::GetClassMetadataValue()
 // slot 3 (0x60ABB0)
 void* CNIFMenuButton::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMenuButtonMessageMap_D98380;
+    return &g_CNIFMenuButtonMessageMap;
 }
 
 // slot 47 (0x60AC40)

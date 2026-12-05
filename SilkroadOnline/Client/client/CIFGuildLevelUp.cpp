@@ -6,7 +6,7 @@
 #include "SGuildInfo.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CGInterface.h"                        // g_pCGInterface: ToggleGuildLevelUpWnd
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -18,7 +18,10 @@ SGWndRuntimeClass g_CIFGuildLevelUpRuntimeClass("CIFGuildLevelUp", CIFGuildLevel
                                                 sizeof(CIFGuildLevelUp), 0);
 
 // 0xDAFA40: the CIFGuildLevelUp message map, walked by the dispatcher.
-extern BYTE g_CIFGuildLevelUpMessageMap_DAFA40;
+BEGIN_MSGMAP(CIFGuildLevelUp, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFGuildLevelUp::OnConfirm)   // 0x707CC0
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFGuildLevelUp::OnCancel)    // 0x707CE0
+END_MSGMAP()
 
 namespace
 {
@@ -98,7 +101,7 @@ int CIFGuildLevelUp::GetClassMetadataValue()
 // slot 3 (0x707BD0)
 void* CIFGuildLevelUp::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildLevelUpMessageMap_DAFA40;
+    return &g_CIFGuildLevelUpMessageMap;
 }
 
 // slot 21 (0x707C90)

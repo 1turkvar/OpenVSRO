@@ -160,6 +160,10 @@ public:
     int ResetPendingAction();
     // 0x9D4AD0: nCount Hwan orbs arrived; the gauge shown grows towards the server's count.
     void ConsumeHwanOrbs(int nCount);
+    // 0x9D4C80: the game guide code dwGuideCode (50000 + the topic; CNetProcessIn::OnControllerFlags)
+    // opens the topic in the interface (CGInterface::ShowGameGuideOrIcon). 0 without an interface or
+    // for code 0.
+    BOOL ShowGameGuide(DWORD dwGuideCode);
     // 0x9D4CD0: the job level and the first job dword (packet 0x30E6).
     void UpdateJobLevel(BYTE byJobLevel, DWORD dwJobData0);
     // 0x9D4D50: the highest level reached follows the level; returns the previous value.

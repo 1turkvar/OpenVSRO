@@ -29,8 +29,14 @@ SGWndRuntimeClass g_CIFCOSInventoryRuntimeClass("CIFCOSInventory", CIFCOSInvento
                                                 CIFCOSInventory::DestroyObject, &g_CIFFrameRuntimeClass,
                                                 sizeof(CIFCOSInventory), 0);
 
-// 0xDBADE4: the CIFCOSInventory message map, walked by the unported dispatcher.
-extern BYTE g_CIFCOSInventoryMessageMap_DBADE4;
+// 0xDBADE4: the CIFCOSInventory message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFCOSInventory, CIFWnd)
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSInventory::OnQuantityBoxResult)           // 0x7A6AF0
+    MSGMAP_ENTRY(0x8076, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSInventory::OnQuantityToInventoryResult)   // 0x7A6C40
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSInventory::OnSimpleMsgBoxResult)          // 0x7A7600
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFCOSInventory::OnPageChanged)                                // 0x7A8050
+    MSGMAP_ENTRY(0x1, 0x0, 35, 35, MSGSIG_V, CIFCOSInventory::OnSellAllClicked)                             // 0x7A79F0
+END_MSGMAP()
 
 extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // 0x00EE9B18  CIFSlotWithHelp
 
@@ -182,7 +188,7 @@ int CIFCOSInventory::GetClassMetadataValue()
 // slot 3 (0x7A6750)
 void* CIFCOSInventory::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSInventoryMessageMap_DBADE4;
+    return &g_CIFCOSInventoryMessageMap;
 }
 
 // slot 5 (0x7A6DD0)

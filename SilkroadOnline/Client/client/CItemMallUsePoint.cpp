@@ -19,8 +19,10 @@ SGWndRuntimeClass g_CItemMallUsePointRuntimeClass("CItemMallUsePoint", CItemMall
                                                   CItemMallUsePoint::DestroyObject, &g_CIFFrameRuntimeClass,
                                                   sizeof(CItemMallUsePoint), 0);
 
-// 0x00DC96F0 (off_DC96F0): the CItemMallUsePoint message map (unported data).
-extern BYTE g_CItemMallUsePointMessageMap_DC96F0;
+// 0x00DC96F0 (off_DC96F0): the CItemMallUsePoint message map.
+BEGIN_MSGMAP(CItemMallUsePoint, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CItemMallUsePoint::OnConfirm)   // 0x7C63E0
+END_MSGMAP()
 
 
 namespace
@@ -82,7 +84,7 @@ int CItemMallUsePoint::GetClassMetadataValue()
 // 0x7C62D0 (slot 3)
 void* CItemMallUsePoint::GetSharedDispatchMetadata()
 {
-    return &g_CItemMallUsePointMessageMap_DC96F0;
+    return &g_CItemMallUsePointMessageMap;
 }
 
 // 0x7C6560 (slot 10)

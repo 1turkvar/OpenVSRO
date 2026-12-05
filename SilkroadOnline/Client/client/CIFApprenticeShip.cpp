@@ -12,7 +12,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "STrainingCampInfo.h"
 #include "STrainingCampMember.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "MsgStreamBuffer.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
@@ -36,8 +36,17 @@ SGWndRuntimeClass g_CIFApprenticeShipRuntimeClass("CIFApprenticeShip", CIFAppren
                                                   CIFApprenticeShip::DestroyObject, &g_CIFWndRuntimeClass,
                                                   sizeof(CIFApprenticeShip), 0);
 
-// 0xDAA840: the CIFApprenticeShip message map, walked by the unported dispatcher.
-extern BYTE g_CIFApprenticeShipMessageMap_DAA840;
+// 0xDAA840: the CIFApprenticeShip message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFApprenticeShip, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 48, 48, MSGSIG_V, CIFApprenticeShip::OnClickDissolve)                     // 0x6E8DA0
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFApprenticeShip::OnClickInvite)                       // 0x6E89B0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFApprenticeShip::OnClickMentorMatch)                  // 0x6E8770
+    MSGMAP_ENTRY(0x1, 0x0, 61, 61, MSGSIG_V, CIFApprenticeShip::OnClickNotice)                       // 0x6E9690
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CIFApprenticeShip::OnClickWriteNotice)                  // 0x6E8A90
+    MSGMAP_ENTRY(0x801, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShip::OnDeviceLost)          // 0x6E8780
+    MSGMAP_ENTRY(0x802, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShip::OnDeviceReset)         // 0x6E87E0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFApprenticeShip::OnMessageBoxResult)   // 0x6E8830
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -204,7 +213,7 @@ int CIFApprenticeShip::GetClassMetadataValue()
 // slot 3 (0x6E8680)
 void* CIFApprenticeShip::GetSharedDispatchMetadata()
 {
-    return &g_CIFApprenticeShipMessageMap_DAA840;
+    return &g_CIFApprenticeShipMessageMap;
 }
 
 // slot 10 (0x6E9770)

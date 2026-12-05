@@ -12,8 +12,11 @@ SGWndRuntimeClass g_CNIFFreeBattlePvpRuntimeClass("CNIFFreeBattlePvp", CNIFFreeB
                                                   CNIFFreeBattlePvp::DestroyObject, &g_CNIFWndRuntimeClass,
                                                   sizeof(CNIFFreeBattlePvp), 0);
 
-// 0xD912E4: the CNIFFreeBattlePvp message map, walked by the unported dispatcher.
-extern BYTE g_CNIFFreeBattlePvpMessageMap_D912E4;
+// 0xD912E4: the CNIFFreeBattlePvp message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFFreeBattlePvp, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFreeBattlePvp::OnBindControls)   // 0x5A4DE0
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFFreeBattlePvp::OnToggleClicked)                   // 0x5A4F10
+END_MSGMAP()
 
 
 // 0x5A4D40
@@ -63,7 +66,7 @@ int CNIFFreeBattlePvp::GetClassMetadataValue()
 // slot 3 (0x5A4D30)
 void* CNIFFreeBattlePvp::GetSharedDispatchMetadata()
 {
-    return &g_CNIFFreeBattlePvpMessageMap_D912E4;
+    return &g_CNIFFreeBattlePvpMessageMap;
 }
 
 // slot 10 (0x5A4DA0)

@@ -57,8 +57,9 @@
 #include "CNIFWnd.h"
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager
 #include "SCharLodData.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CProcess.h"
+#include "EventActionScript.h"                  // LoadEventActionScript (0x4F3310)
 #include <algorithm>                            // std::transform
 #include <time.h>
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
@@ -71,8 +72,12 @@ SGWndRuntimeClass g_CIFConsoleRuntimeClass("CIFConsole", CIFConsole::CreateObjec
                                            &g_CIFWndRuntimeClass, sizeof(CIFConsole), 0);
 
 // 0xD877BC: the CIFConsole message map (base CIFWnd's 0xD9E6CC, entries 0xEAF790: OnKeyDown,
-// OnSpecialKeyDown, OnCompletionRowSelected), walked by the unported dispatcher.
-extern BYTE g_CIFConsoleMessageMap_D877BC;
+// OnSpecialKeyDown, OnCompletionRowSelected), walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFConsole, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFConsole::OnKeyDown)          // 0x5585D0
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFConsole::OnSpecialKeyDown)   // 0x556CA0
+    MSGMAP_ENTRY(0x2, 0x806D, 1, 1, MSGSIG_V_MESSAGE_HWND, CIFConsole::OnCompletionRowSelected)   // 0x551250
+END_MSGMAP()
 
 // --- console globals (IFConsole.cpp) ---
 // 0x00EE7860: the script characters of "Script_Object_Create" / "Add_TempPos": name -> the key of the
@@ -89,8 +94,6 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
-// The event action script file pszFile sent to the server (EventOn); non-zero when sent.
-extern int  LoadEventActionScript(const char* pszFile, void* pScratch);                             // 0x4F3310
 // nCount ghost users (random players) within fRadius of the local player.
 extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
 // The forced object LOD of "PLOD" (level 0 = off, distance).
@@ -302,7 +305,7 @@ int CIFConsole::GetClassMetadataValue()
 // slot 3 (0x537BB0)
 void* CIFConsole::GetSharedDispatchMetadata()
 {
-    return &g_CIFConsoleMessageMap_D877BC;
+    return &g_CIFConsoleMessageMap;
 }
 
 // slot 10 (0x559D40)
@@ -2018,8 +2021,7 @@ int CIFConsole::CmdEventOn(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 2 || vecArgs[1].empty() )
         return 0;
-    BYTE abyScratch[4];
-    const int bSent = LoadEventActionScript(WideToLString(vecArgs[1].c_str()).c_str(), abyScratch);
+    const int bSent = LoadEventActionScript(WideToLString(vecArgs[1].c_str()).c_str());
     wchar_t szText[512];
     swprintf_s(szText, 512, bSent ? L"EventScript Regist : %s -> Send Ok" : L"EventScript Regist : %s -> Send Failed.",
                Arg(vecArgs, 1));

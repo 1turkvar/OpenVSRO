@@ -11,8 +11,11 @@ SGWndRuntimeClass g_CNIFGuildNotifyViewRuntimeClass("CNIFGuildNotifyView", CNIFG
                                                     CNIFGuildNotifyView::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                     sizeof(CNIFGuildNotifyView), 0);
 
-// 0xD91A24: the CNIFGuildNotifyView message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildNotifyViewMessageMap_D91A24;
+// 0xD91A24: the CNIFGuildNotifyView message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildNotifyView, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildNotifyView::OnBindControls)   // 0x5A9D00
+    MSGMAP_ENTRY(0x1, 0x0, 153, 153, MSGSIG_V, CNIFGuildNotifyView::OnCloseClicked)                // 0x5A9D90
+END_MSGMAP()
 
 // 0x5A9CB0
 CNIFGuildNotifyView::CNIFGuildNotifyView()   // : CNIFFrame() (0x473600)
@@ -59,7 +62,7 @@ int CNIFGuildNotifyView::GetClassMetadataValue()
 // slot 3 (0x5A9CA0)
 void* CNIFGuildNotifyView::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildNotifyViewMessageMap_D91A24;
+    return &g_CNIFGuildNotifyViewMessageMap;
 }
 
 // 0x5A9D00

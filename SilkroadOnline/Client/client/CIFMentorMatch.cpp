@@ -14,7 +14,7 @@
 #include "CMentorRegDataMgr.h"
 #include "STrainingCampInfo.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"                      // WideToLString
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

@@ -11,7 +11,7 @@
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (country)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -24,8 +24,16 @@ SGWndRuntimeClass g_CNIFAllianceGuildRuntimeClass("CNIFAllianceGuild", CNIFAllia
                                                   CNIFAllianceGuild::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                   sizeof(CNIFAllianceGuild), 0);
 
-// 0xD8C428: the CNIFAllianceGuild message map, walked by the unported dispatcher.
-extern BYTE g_CNIFAllianceGuildMessageMap_D8C428;
+// 0xD8C428: the CNIFAllianceGuild message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFAllianceGuild, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAllianceGuild::OnBindControls)         // 0x57DD10
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFAllianceGuild::OnSortButtonClicked)                   // 0x580470
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CNIFAllianceGuild::OnSortButtonClicked)                   // 0x580470
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CNIFAllianceGuild::OnButtonClicked)                       // 0x57D060
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CNIFAllianceGuild::OnButtonClicked)                       // 0x57D060
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CNIFAllianceGuild::OnButtonClicked)                       // 0x57D060
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAllianceGuild::OnSimpleMsgBoxResult)   // 0x57AC10
+END_MSGMAP()
 
 namespace
 {
@@ -105,7 +113,7 @@ int CNIFAllianceGuild::GetClassMetadataValue()
 // slot 3 (0x57ABA0)
 void* CNIFAllianceGuild::GetSharedDispatchMetadata()
 {
-    return &g_CNIFAllianceGuildMessageMap_D8C428;
+    return &g_CNIFAllianceGuildMessageMap;
 }
 
 // slot 4 (0x57ABB0)

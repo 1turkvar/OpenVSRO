@@ -14,8 +14,10 @@ SGWndRuntimeClass g_CIFButtonRuntimeClass("CIFButton", CIFButton::CreateObject, 
 
 // 0xD9E8D0: the CIFButton message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB6B00}: command 0x4007
 // (capture changed) -> OnCaptureChanged 0x656060. The entry's handler is stored by a dynamic
-// initializer (0xD6B250); the dispatcher is the unported 0xB92790.
-extern BYTE g_CIFButtonMessageMap_D9E8D0;
+// initializer (0xD6B250); the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFButton, CIFWnd)
+    MSGMAP_ENTRY(0x4007, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFButton::OnCaptureChanged)   // 0x656060
+END_MSGMAP()
 
 // --- the game interface (unported; only its presence matters here) ---
 
@@ -94,7 +96,7 @@ int CIFButton::GetClassMetadataValue()
 // slot 3 (0x655E80)
 void* CIFButton::GetSharedDispatchMetadata()
 {
-    return &g_CIFButtonMessageMap_D9E8D0;
+    return &g_CIFButtonMessageMap;
 }
 
 // slot 5 (0x655F40)

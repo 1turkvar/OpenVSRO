@@ -294,3 +294,6 @@ C_ASSERT(offsetof(CNIFWnd, m_dw344)              == 0x344);
 // 0x0115DEA0: the CNIFWnd runtime-class record (defined in CNIFWnd.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CNIFWndRuntimeClass;
+
+// 0x00E15F38: the CNIFWnd message map (CNIFWnd.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFWndMessageMap;

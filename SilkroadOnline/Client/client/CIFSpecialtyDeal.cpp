@@ -38,8 +38,13 @@ SGWndRuntimeClass g_CIFSpecialtyDealRuntimeClass("CIFSpecialtyDeal", CIFSpecialt
                                                  CIFSpecialtyDeal::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                  sizeof(CIFSpecialtyDeal), 0);
 
-// 0xDB585C: the CIFSpecialtyDeal message map, walked by the unported dispatcher.
-extern BYTE g_CIFSpecialtyDealMessageMap_DB585C;
+// 0xDB585C: the CIFSpecialtyDeal message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSpecialtyDeal, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CIFSpecialtyDeal::OnOkClicked)                           // 0x74FBF0
+    MSGMAP_ENTRY(0x1, 0x2, 30, 30, MSGSIG_V, CIFSpecialtyDeal::OnQuantityChanged)                     // 0x74E9E0
+    MSGMAP_ENTRY(0x2, 0x806F, 34, 34, MSGSIG_V_MESSAGE_HWND, CIFSpecialtyDeal::OnTradeScaleChanged)   // 0x74FCE0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFSpecialtyDeal::OnMessageBoxResult)     // 0x74E350
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -182,7 +187,7 @@ int CIFSpecialtyDeal::GetClassMetadataValue()
 // slot 3 (0x74E030)
 void* CIFSpecialtyDeal::GetSharedDispatchMetadata()
 {
-    return &g_CIFSpecialtyDealMessageMap_DB585C;
+    return &g_CIFSpecialtyDealMessageMap;
 }
 
 // slot 5 (0x74E490)

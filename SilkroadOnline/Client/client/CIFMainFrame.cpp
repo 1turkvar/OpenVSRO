@@ -14,8 +14,10 @@ extern SGWndRuntimeClass g_CIFCloseButtonRuntimeClass;   // 0x00EE9868  CIFClose
 
 // 0xDD1ED0: the CIFMainFrame message map {base map 0xD9E6CC (CIFWnd's), entries 0xEC2188}: one entry
 // {1, 0, control 2 .. 2, 0x0C, handler 0x817240 OnCloseButtonClicked} - the close button's click. The
-// entry's handler is stored by a dynamic initializer (0xD741F0); the dispatcher is the unported 0xB92790.
-extern BYTE g_CIFMainFrameMessageMap_DD1ED0;
+// entry's handler is stored by a dynamic initializer (0xD741F0); the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFMainFrame, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFMainFrame::OnCloseButtonClicked)   // 0x817240
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +80,7 @@ int CIFMainFrame::GetClassMetadataValue()
 // slot 3 (0x816F10)
 void* CIFMainFrame::GetSharedDispatchMetadata()
 {
-    return &g_CIFMainFrameMessageMap_DD1ED0;
+    return &g_CIFMainFrameMessageMap;
 }
 
 // 0x817240

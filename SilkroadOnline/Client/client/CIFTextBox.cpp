@@ -16,7 +16,9 @@ SGWndRuntimeClass g_CIFTextBoxRuntimeClass("CIFTextBox", CIFTextBox::CreateObjec
 // 0xD9E310: the CIFTextBox message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB68D8}: message 5 ->
 // RefreshStoredText (0x64F570), filled by the dynamic initializer 0xD6B050 and walked by the unported
 // dispatcher.
-extern BYTE g_CIFTextBoxMessageMap_D9E310;
+BEGIN_MSGMAP(CIFTextBox, CIFWnd)
+    MSGMAP_ENTRY(0x5, 0x0, 0, 0, MSGSIG_V_WPARAM_POINT, CIFTextBox::RefreshStoredText)   // 0x64F570
+END_MSGMAP()
 
 namespace
 {
@@ -88,7 +90,7 @@ int CIFTextBox::GetClassMetadataValue()
 // slot 3 (0x64E2E0)
 void* CIFTextBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFTextBoxMessageMap_D9E310;
+    return &g_CIFTextBoxMessageMap;
 }
 
 // slot 10 (0x64F190)

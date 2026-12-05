@@ -15,7 +15,9 @@ SGWndRuntimeClass g_CIFItemMallConfirmSlotRuntimeClass("CIFItemMallConfirmSlot",
                                                        sizeof(CIFItemMallConfirmSlot), 0);
 
 // 0xDC9120: the CIFItemMallConfirmSlot message map, walked by the dispatcher.
-extern BYTE g_CIFItemMallConfirmSlotMessageMap_DC9120;
+BEGIN_MSGMAP(CIFItemMallConfirmSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFItemMallConfirmSlot::OnPointButton)   // 0x7C2100
+END_MSGMAP()
 
 namespace
 {
@@ -82,7 +84,7 @@ int CIFItemMallConfirmSlot::GetClassMetadataValue()
 // slot 3 (0x7C1910)
 void* CIFItemMallConfirmSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallConfirmSlotMessageMap_DC9120;
+    return &g_CIFItemMallConfirmSlotMessageMap;
 }
 
 // slot 10 (0x7C1F30)

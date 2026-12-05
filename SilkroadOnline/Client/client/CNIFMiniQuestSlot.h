@@ -58,7 +58,7 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5C8C60: the button was clicked: close an open list (objectives hidden, collapsed size) or open a
     // closed one (objectives shown, expanded size); the parent lays its slots out again.
-    int  OnToggleQuestList(const int* pInfo, const void* pArgument);
+    int  OnToggleQuestList();
 
 private:
     enum

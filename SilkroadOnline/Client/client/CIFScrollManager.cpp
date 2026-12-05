@@ -11,7 +11,9 @@ SGWndRuntimeClass g_CIFScrollManagerRuntimeClass("CIFScrollManager", CIFScrollMa
 
 // 0xDD1A18: the CIFScrollManager message map (entries 0xEC2060: OnScrollChanged), walked by the
 // unported dispatcher.
-extern BYTE g_CIFScrollManagerMessageMap_DD1A18;
+BEGIN_MSGMAP(CIFScrollManager, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x1, 10, 10, MSGSIG_V_MESSAGE_HWND, CIFScrollManager::OnScrollChanged)   // 0x812820
+END_MSGMAP()
 
 namespace
 {
@@ -81,7 +83,7 @@ int CIFScrollManager::GetClassMetadataValue()
 // slot 3 (0x812380)
 void* CIFScrollManager::GetSharedDispatchMetadata()
 {
-    return &g_CIFScrollManagerMessageMap_DD1A18;
+    return &g_CIFScrollManagerMessageMap;
 }
 
 // slot 10 (0x812760)

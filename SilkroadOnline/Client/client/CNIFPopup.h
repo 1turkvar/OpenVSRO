@@ -64,3 +64,6 @@ C_ASSERT(offsetof(CNIFPopup, m_bDispatching) == 0x7A4);
 // 0x0115E2E0: the CNIFPopup runtime-class record (defined in CNIFPopup.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CNIFPopupRuntimeClass;
+
+// 0x00E15EC0: the CNIFPopup message map (CNIFPopup.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFPopupMessageMap;

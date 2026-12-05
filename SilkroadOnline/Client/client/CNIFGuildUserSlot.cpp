@@ -20,7 +20,9 @@ SGWndRuntimeClass g_CNIFGuildUserSlotRuntimeClass("CNIFGuildUserSlot", CNIFGuild
 // 0xD92358: the CNIFGuildUserSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB2968): one handler,
 // OnBindControls (0x5B9870), stored by the dynamic initializer 0xD67F70; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFGuildUserSlotMessageMap_D92358;
+BEGIN_MSGMAP(CNIFGuildUserSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildUserSlot::OnBindControls)   // 0x5B9870
+END_MSGMAP()
 
 namespace
 {
@@ -95,7 +97,7 @@ int CNIFGuildUserSlot::GetClassMetadataValue()
 // slot 3 (0x5B3D60)
 void* CNIFGuildUserSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildUserSlotMessageMap_D92358;
+    return &g_CNIFGuildUserSlotMessageMap;
 }
 
 // slot 17 (0x5B8790)

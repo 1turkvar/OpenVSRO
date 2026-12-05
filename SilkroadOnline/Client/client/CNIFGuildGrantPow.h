@@ -70,7 +70,7 @@ public:
     // panel and shows the guild window's buttons.
     void OnButtonClicked();
     // 0x5AC9B0: the scroll position changed: refresh the rows.
-    void OnScrollChanged();
+    void OnScrollChanged(const int* pInfo, const void* pArgument);
 
 private:
     enum

@@ -19,6 +19,13 @@
 #include "client/CGame.h"            // g_Game.m_settings
 #include "client/Data/CSkillData.h"  // CSkillData::m_params
 #include "client/Data/LevelData.h"   // SLevelRecord
+#include "client/CICPlayer.h"        // g_pLocalPlayer (OnCosHungerChanged)
+#include "client/CIFCOS.h"           // the COS window and its info page (OnCosHungerChanged)
+
+namespace
+{
+    const int WND_COS = 120;   // CIFCOS (0x799350)
+}
 
 // ===================================================================================================
 // Foreign dependencies (owners not yet ported; typed views / externs, address in a comment). Each is
@@ -363,6 +370,24 @@ void CCOSDataMgr::RefreshCosStats(DWORD dwCosId)
         pCos->fHungerRate = 0.0f;
     }
     pCos->fHungerAccum = 0.0f;
+}
+
+// 0x9a0d70 (callers pass the local player's manager in ECX; the body fetches it again itself)
+void CCOSDataMgr::OnCosHungerChanged(DWORD dwCosId, BYTE bHungry)
+{
+    if ( bHungry )
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_COSPETERR_HGP_30LOW")->c_str());
+    g_pLocalPlayer->GetCosDataMgr()->RefreshCosStats(dwCosId);
+
+    // The COS window showing this COS redraws its info page's stats.
+    CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(WND_COS, true));   // 0x799350
+    if ( !pCosWnd )
+        return;
+    DWORD dwShownCosId;
+    if ( *pCosWnd->GetCosId(&dwShownCosId) != dwCosId )
+        return;
+    if ( pCosWnd->GetInfoWnd() )
+        pCosWnd->GetInfoWnd()->UpdateStatTexts();
 }
 
 // 0x9a0e00

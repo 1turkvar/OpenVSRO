@@ -50,6 +50,12 @@ public:
     // 0x6B81C0: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFPlayerInfo* pObject);
 
+    // --- message-map handlers (0xDA7A14) ---
+    // 0x6B83F0 / 0x6B8410: the STR / INT button: a stat point into STR / INT
+    // (CGInterface::SendStatIncrease from window 75).
+    void OnIncreaseStr();
+    void OnIncreaseInt();
+
     enum
     {
         CONTROL_NAME          = 1,

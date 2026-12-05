@@ -15,7 +15,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "CPartyRegDataMgr.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // _snprintf_s
@@ -30,8 +30,22 @@ SGWndRuntimeClass g_CIFPartyMatchRuntimeClass("CIFPartyMatch", CIFPartyMatch::Cr
                                               CIFPartyMatch::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                               sizeof(CIFPartyMatch), 0);
 
-// 0xDB3740: the CIFPartyMatch message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartyMatchMessageMap_DB3740;
+// 0xDB3740: the CIFPartyMatch message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPartyMatch, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CIFPartyMatch::OnRefreshButton)                     // 0x732A80
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CIFPartyMatch::OnSearchButton)                      // 0x73BB80
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFPartyMatch::OnJoinButton)                        // 0x739500
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFPartyMatch::OnWhisperButton)                     // 0x7386E0
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFPartyMatch::OnAutoMatchButton)                   // 0x7396E0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFPartyMatch::OnRegisterButton)                    // 0x7397B0
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CIFPartyMatch::OnEditButton)                        // 0x739900
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFPartyMatch::OnDeleteButton)                      // 0x738A30
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFPartyMatch::OnSortColumn)                        // 0x73E050
+    MSGMAP_ENTRY(0x1, 0x0, 70, 70, MSGSIG_V, CIFPartyMatch::OnSelectRow)                         // 0x73AAB0
+    MSGMAP_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V, CIFPartyMatch::OnPageChanged)                       // 0x732630
+    MSGMAP_ENTRY(0x2, 0x1, 26, 26, MSGSIG_V_MESSAGE_HWND, CIFPartyMatch::OnScroll)               // 0x73AB40
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFPartyMatch::OnMessageBoxResult)   // 0x732680
+END_MSGMAP()
 
 // 0x00EEB8C8
 BYTE CIFPartyMatch::s_bDeleteForReRegister = 0;
@@ -203,7 +217,7 @@ int CIFPartyMatch::GetClassMetadataValue()
 // slot 3 (0x7325A0)
 void* CIFPartyMatch::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartyMatchMessageMap_DB3740;
+    return &g_CIFPartyMatchMessageMap;
 }
 
 // slot 4 (0x7325B0)

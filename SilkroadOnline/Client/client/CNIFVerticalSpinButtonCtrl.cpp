@@ -21,7 +21,10 @@ SGWndRuntimeClass g_CNIFVerticalSpinButtonCtrlRuntimeClass("CNIFVerticalSpinButt
 // 0xEB5468}: control 24 code 1 command 0 MSGSIG_V: OnDownButton; control 22 code 1 command 0:
 // OnUpButton; the end entry. The handler pointers are stored by the dynamic initializer 0xD6A0A0; the
 // dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFVerticalSpinButtonCtrlMessageMap_D98F00;
+BEGIN_MSGMAP(CNIFVerticalSpinButtonCtrl, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 24, 24, MSGSIG_V, CNIFVerticalSpinButtonCtrl::OnDownButton)   // 0x60EFC0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CNIFVerticalSpinButtonCtrl::OnUpButton)     // 0x60F080
+END_MSGMAP()
 
 namespace
 {
@@ -93,7 +96,7 @@ int CNIFVerticalSpinButtonCtrl::GetClassMetadataValue()
 // slot 3 (0x60ED30)
 void* CNIFVerticalSpinButtonCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CNIFVerticalSpinButtonCtrlMessageMap_D98F00;
+    return &g_CNIFVerticalSpinButtonCtrlMessageMap;
 }
 
 // slot 10 (0x60EDC0)

@@ -16,8 +16,9 @@ SGWndRuntimeClass g_CIFTimerWndRuntimeClass("CIFTimerWnd",
                                             &g_CIFWndRuntimeClass,
                                             sizeof(CIFTimerWnd), 0);
 
-// 0xD8A544: the CIFTimerWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFTimerWndMessageMap_D8A544;
+// 0xD8A544: the CIFTimerWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFTimerWnd, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -110,7 +111,7 @@ int CIFTimerWnd::GetClassMetadataValue()
 // slot 3 (0x566160)
 void* CIFTimerWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFTimerWndMessageMap_D8A544;
+    return &g_CIFTimerWndMessageMap;
 }
 
 // slot 5 (0x566D40)

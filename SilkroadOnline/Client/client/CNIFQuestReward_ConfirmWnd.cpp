@@ -19,7 +19,12 @@ SGWndRuntimeClass g_CNIFQuestReward_ConfirmWndRuntimeClass("CNIFQuestReward_Conf
 
 // 0xD97714: the CNIFQuestReward_ConfirmWnd message map, walked by CObjChild::DispatchMessageToHandlers
 // (0xB92790).
-extern BYTE g_CNIFQuestReward_ConfirmWndMessageMap_D97714;
+BEGIN_MSGMAP(CNIFQuestReward_ConfirmWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFQuestReward_ConfirmWnd::OnCreate)          // 0x602330
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFQuestReward_ConfirmWnd::OnAccept)                           // 0x602170
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFQuestReward_ConfirmWnd::OnCancel)                           // 0x600A60
+    MSGMAP_ENTRY(0x2, 0x1, 204, 204, MSGSIG_V_MESSAGE_HWND, CNIFQuestReward_ConfirmWnd::OnScrollChanged)   // 0x601EE0
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +85,7 @@ int CNIFQuestReward_ConfirmWnd::GetClassMetadataValue()
 // slot 3 (0x600A50)
 void* CNIFQuestReward_ConfirmWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFQuestReward_ConfirmWndMessageMap_D97714;
+    return &g_CNIFQuestReward_ConfirmWndMessageMap;
 }
 
 // slot 36 (0x601F00)

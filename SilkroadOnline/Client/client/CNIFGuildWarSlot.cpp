@@ -16,7 +16,9 @@ SGWndRuntimeClass g_CNIFGuildWarSlotRuntimeClass("CNIFGuildWarSlot", CNIFGuildWa
 // 0xD91E14: the CNIFGuildWarSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB24B8): one handler,
 // OnBindControls (0x5B2FA0), stored by the dynamic initializer 0xD67C00; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFGuildWarSlotMessageMap_D91E14;
+BEGIN_MSGMAP(CNIFGuildWarSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildWarSlot::OnBindControls)   // 0x5B2FA0
+END_MSGMAP()
 
 namespace
 {
@@ -75,7 +77,7 @@ int CNIFGuildWarSlot::GetClassMetadataValue()
 // slot 3 (0x5AD850)
 void* CNIFGuildWarSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildWarSlotMessageMap_D91E14;
+    return &g_CNIFGuildWarSlotMessageMap;
 }
 
 // slot 17 (0x5B1880)

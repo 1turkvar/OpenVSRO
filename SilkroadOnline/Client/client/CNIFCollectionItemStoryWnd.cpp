@@ -16,8 +16,12 @@ SGWndRuntimeClass g_CNIFCollectionItemStoryWndRuntimeClass("CNIFCollectionItemSt
                                                            &g_CNIFMainFrameRuntimeClass,
                                                            sizeof(CNIFCollectionItemStoryWnd), 0);
 
-// 0xD8DBF8: the CNIFCollectionItemStoryWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFCollectionItemStoryWndMessageMap_D8DBF8;
+// 0xD8DBF8: the CNIFCollectionItemStoryWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFCollectionItemStoryWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFCollectionItemStoryWnd::OnKeyDown)   // 0x588DB0
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCollectionItemStoryWnd::OnBindControls)    // 0x588D20
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CNIFCollectionItemStoryWnd::OnCloseClicked)                     // 0x588DA0
+END_MSGMAP()
 
 // 0x588CC0
 CNIFCollectionItemStoryWnd::CNIFCollectionItemStoryWnd()   // : CNIFMainFrame() (0x4799C0)
@@ -66,7 +70,7 @@ int CNIFCollectionItemStoryWnd::GetClassMetadataValue()
 // slot 3 (0x588CB0)
 void* CNIFCollectionItemStoryWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCollectionItemStoryWndMessageMap_D8DBF8;
+    return &g_CNIFCollectionItemStoryWndMessageMap;
 }
 
 // 0x588D20

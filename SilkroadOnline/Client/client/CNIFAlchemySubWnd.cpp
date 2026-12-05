@@ -13,8 +13,10 @@ SGWndRuntimeClass g_CNIFAlchemySubWndRuntimeClass("CNIFAlchemySubWnd", CNIFAlche
                                                   CNIFAlchemySubWnd::DestroyObject, &g_CNIFWndRuntimeClass,
                                                   sizeof(CNIFAlchemySubWnd), 0);
 
-// 0xD8ECEC: the CNIFAlchemySubWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFAlchemySubWndMessageMap_D8ECEC;
+// 0xD8ECEC: the CNIFAlchemySubWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFAlchemySubWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAlchemySubWnd::OnBindControls)   // 0x591670
+END_MSGMAP()
 
 namespace
 {
@@ -72,7 +74,7 @@ int CNIFAlchemySubWnd::GetClassMetadataValue()
 // slot 3 (0x591660)
 void* CNIFAlchemySubWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFAlchemySubWndMessageMap_D8ECEC;
+    return &g_CNIFAlchemySubWndMessageMap;
 }
 
 // 0x591670

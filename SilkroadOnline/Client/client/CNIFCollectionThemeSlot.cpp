@@ -17,7 +17,9 @@ SGWndRuntimeClass g_CNIFCollectionThemeSlotRuntimeClass("CNIFCollectionThemeSlot
 // 0xD8DE78: the CNIFCollectionThemeSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB0FE0): one
 // handler, OnBindControls (0x58E890), stored by the dynamic initializer 0xD66B00; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFCollectionThemeSlotMessageMap_D8DE78;
+BEGIN_MSGMAP(CNIFCollectionThemeSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCollectionThemeSlot::OnBindControls)   // 0x58E890
+END_MSGMAP()
 
 namespace
 {
@@ -71,7 +73,7 @@ int CNIFCollectionThemeSlot::GetClassMetadataValue()
 // slot 3 (0x589390)
 void* CNIFCollectionThemeSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCollectionThemeSlotMessageMap_D8DE78;
+    return &g_CNIFCollectionThemeSlotMessageMap;
 }
 
 // slot 17 (0x58DCC0)

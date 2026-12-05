@@ -19,7 +19,9 @@ SGWndRuntimeClass g_CNIFSummonPartyUserSlotRuntimeClass("CNIFSummonPartyUserSlot
 // 0xD97EE4: the CNIFSummonPartyUserSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB4D28): one
 // handler, OnBindControls (0x60A100), stored by the dynamic initializer 0xD69B10; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFSummonPartyUserSlotMessageMap_D97EE4;
+BEGIN_MSGMAP(CNIFSummonPartyUserSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSummonPartyUserSlot::OnBindControls)   // 0x60A100
+END_MSGMAP()
 
 namespace
 {
@@ -98,7 +100,7 @@ int CNIFSummonPartyUserSlot::GetClassMetadataValue()
 // slot 3 (0x6075B0)
 void* CNIFSummonPartyUserSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSummonPartyUserSlotMessageMap_D97EE4;
+    return &g_CNIFSummonPartyUserSlotMessageMap;
 }
 
 // slot 5 (0x607C50)

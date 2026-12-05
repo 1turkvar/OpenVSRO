@@ -16,7 +16,15 @@ SGWndRuntimeClass g_CIFOption_AudioRuntimeClass("CIFOption_Audio", CIFOption_Aud
                                                 sizeof(CIFOption_Audio), 0);
 
 // 0xDAB88C: the CIFOption_Audio message map, walked by the dispatcher.
-extern BYTE g_CIFOption_AudioMessageMap_DAB88C;
+BEGIN_MSGMAP(CIFOption_Audio, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Audio::OnKeyUp)   // 0x6EF4D0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFOption_Audio::OnMusicVolume)                  // 0x6EF520
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFOption_Audio::OnEffectVolume)                 // 0x6EF570
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFOption_Audio::OnEnvironmentVolume)            // 0x6EF5C0
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFOption_Audio::ToggleMusicMute)                // 0x6EF610
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFOption_Audio::ToggleEffectMute)               // 0x6EF680
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFOption_Audio::ToggleEnvironmentMute)          // 0x6EF6F0
+END_MSGMAP()
 
 namespace
 {
@@ -83,7 +91,7 @@ int CIFOption_Audio::GetClassMetadataValue()
 // slot 3 (0x6EF1E0)
 void* CIFOption_Audio::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_AudioMessageMap_DAB88C;
+    return &g_CIFOption_AudioMessageMap;
 }
 
 // slot 10 (0x6EF810)

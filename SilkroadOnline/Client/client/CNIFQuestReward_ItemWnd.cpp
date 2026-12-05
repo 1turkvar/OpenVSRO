@@ -24,7 +24,11 @@ SGWndRuntimeClass g_CNIFQuestReward_ItemWndRuntimeClass("CNIFQuestReward_ItemWnd
 
 // 0xD97D04: the CNIFQuestReward_ItemWnd message map, walked by CObjChild::DispatchMessageToHandlers
 // (0xB92790).
-extern BYTE g_CNIFQuestReward_ItemWndMessageMap_D97D04;
+BEGIN_MSGMAP(CNIFQuestReward_ItemWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFQuestReward_ItemWnd::OnCreate)        // 0x607110
+    MSGMAP_ENTRY(0x2, 0x1, 40, 40, MSGSIG_V_MESSAGE_HWND, CNIFQuestReward_ItemWnd::OnScrollChanged)   // 0x606FC0
+    MSGMAP_ENTRY(0x1, 0x0, 301, 301, MSGSIG_V, CNIFQuestReward_ItemWnd::OnSlotClicked)                // 0x607510
+END_MSGMAP()
 
 namespace
 {
@@ -105,7 +109,7 @@ int CNIFQuestReward_ItemWnd::GetClassMetadataValue()
 // slot 3 (0x605A30)
 void* CNIFQuestReward_ItemWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFQuestReward_ItemWndMessageMap_D97D04;
+    return &g_CNIFQuestReward_ItemWndMessageMap;
 }
 
 // slot 4 (0x605A40)

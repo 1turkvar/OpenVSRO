@@ -15,8 +15,12 @@ SGWndRuntimeClass g_CNIFMultiLetterRuntimeClass("CNIFMultiLetter", CNIFMultiLett
                                                 CNIFMultiLetter::DestroyObject, &g_CNIFWndRuntimeClass,
                                                 sizeof(CNIFMultiLetter), 0);
 
-// 0xD94244: the CNIFMultiLetter message map, walked by the unported dispatcher.
-extern BYTE g_CNIFMultiLetterMessageMap_D94244;
+// 0xD94244: the CNIFMultiLetter message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFMultiLetter, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMultiLetter::OnBindControls)    // 0x5C9080
+    MSGMAP_ENTRY(0x2, 0x1, 117, 117, MSGSIG_V_MESSAGE_HWND, CNIFMultiLetter::OnScrollChanged)   // 0x5CB5B0
+    MSGMAP_ENTRY(0x1, 0x0, 115, 115, MSGSIG_V, CNIFMultiLetter::ToggleSelectAll)                // 0x5CB620
+END_MSGMAP()
 
 // 0x5CBB50
 CNIFMultiLetter::CNIFMultiLetter()   // : CNIFWnd() (0x46C3D0)
@@ -65,7 +69,7 @@ int CNIFMultiLetter::GetClassMetadataValue()
 // slot 3 (0x5C9070)
 void* CNIFMultiLetter::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMultiLetterMessageMap_D94244;
+    return &g_CNIFMultiLetterMessageMap;
 }
 
 // slot 36 (0x5CB5D0): only the low word of nDelta is tested; no wheel movement still refreshes.
@@ -100,7 +104,7 @@ void CNIFMultiLetter::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgum
 }
 
 // 0x5CB620
-void CNIFMultiLetter::ToggleSelectAll(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFMultiLetter::ToggleSelectAll()
 {
     m_bSelectAll = !m_bSelectAll;
     for ( size_t i = 0; i < m_vecRecipients.size(); ++i )

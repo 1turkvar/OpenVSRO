@@ -47,7 +47,13 @@ SGWndRuntimeClass g_CIFPlayerMiniInfoRuntimeClass("CIFPlayerMiniInfo", CIFPlayer
                                                   sizeof(CIFPlayerMiniInfo), 0);
 
 // 0xDBD474: the CIFPlayerMiniInfo message map, walked by the dispatcher.
-extern BYTE g_CIFPlayerMiniInfoMessageMap_DBD474;
+BEGIN_MSGMAP(CIFPlayerMiniInfo, CIFWnd)
+    MSGMAP_ENTRY(0x801, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFPlayerMiniInfo::OnDeviceLost)       // 0x7B4B20
+    MSGMAP_ENTRY(0x802, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFPlayerMiniInfo::OnDeviceRestored)   // 0x7B4B80
+    MSGMAP_ENTRY(0x1, 0x0, 34, 34, MSGSIG_V, CIFPlayerMiniInfo::OnStatPointsClicked)              // 0x7B4C10
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFPlayerMiniInfo::OnAbilityToggleClicked)           // 0x7B4C60
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFPlayerMiniInfo::OnHwanButtonClicked)              // 0x7B4F00
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -256,7 +262,7 @@ int CIFPlayerMiniInfo::GetClassMetadataValue()
 // slot 3 (0x7B49F0)
 void* CIFPlayerMiniInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFPlayerMiniInfoMessageMap_DBD474;
+    return &g_CIFPlayerMiniInfoMessageMap;
 }
 
 // slot 13 (0x7B4B10)

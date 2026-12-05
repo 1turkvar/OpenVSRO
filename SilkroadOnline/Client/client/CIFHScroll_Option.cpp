@@ -19,7 +19,11 @@ SGWndRuntimeClass g_CIFHScroll_OptionRuntimeClass("CIFHScroll_Option", CIFHScrol
 // decrement arrow DecreaseValue (0x6ED230), the increment arrow IncreaseValue (0x6ED250), the thumb
 // UpdateValueFromCursor (0x6ED320); the end entry. The handler pointers are stored by the dynamic
 // initializer 0xD6DBC0; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CIFHScroll_OptionMessageMap_DAB278;
+BEGIN_MSGMAP(CIFHScroll_Option, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 0, 0, MSGSIG_V, CIFHScroll_Option::DecreaseValue)           // 0x6ED230
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFHScroll_Option::IncreaseValue)           // 0x6ED250
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFHScroll_Option::UpdateValueFromCursor)   // 0x6ED320
+END_MSGMAP()
 
 namespace
 {
@@ -82,7 +86,7 @@ int CIFHScroll_Option::GetClassMetadataValue()
 // slot 3 (0x6ED120)
 void* CIFHScroll_Option::GetSharedDispatchMetadata()
 {
-    return &g_CIFHScroll_OptionMessageMap_DAB278;
+    return &g_CIFHScroll_OptionMessageMap;
 }
 
 // slot 10 (0x6ED3C0)

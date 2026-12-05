@@ -24,7 +24,10 @@ SGWndRuntimeClass g_CNIFOpenMarketAlramSlotRuntimeClass("CNIFOpenMarketAlramSlot
                                                         sizeof(CNIFOpenMarketAlramSlot), 0);
 
 // 0xD95820: the CNIFOpenMarketAlramSlot message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketAlramSlotMessageMap_D95820;
+BEGIN_MSGMAP(CNIFOpenMarketAlramSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketAlramSlot::OnBindControls)   // 0x5F3B70
+    MSGMAP_ENTRY(0x1, 0x0, 58, 58, MSGSIG_V, CNIFOpenMarketAlramSlot::OnToggleClicked)                 // 0x5F6070
+END_MSGMAP()
 
 namespace
 {
@@ -107,7 +110,7 @@ int CNIFOpenMarketAlramSlot::GetClassMetadataValue()
 // slot 3 (0x5F3AD0)
 void* CNIFOpenMarketAlramSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketAlramSlotMessageMap_D95820;
+    return &g_CNIFOpenMarketAlramSlotMessageMap;
 }
 
 // slot 10 (0x5F3B60)
@@ -124,7 +127,7 @@ int CNIFOpenMarketAlramSlot::OnBindControls(const int* /*pInfo*/, const void* /*
 }
 
 // 0x5F6070
-void CNIFOpenMarketAlramSlot::OnToggleClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketAlramSlot::OnToggleClicked()
 {
     CNIFOpenMarketAlramWnd* pAlarmWnd = static_cast<CNIFOpenMarketAlramWnd*>(g_NInterfaceResource.GetInterface(NIF_ALARM_WND));   // inlined 0x7999A0
     CNIFButton* pToggle = static_cast<CNIFButton*>(ChildWnd(this, CONTROL_TOGGLE));

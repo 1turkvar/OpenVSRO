@@ -13,8 +13,11 @@ SGWndRuntimeClass g_CNIFServerEventRuntimeClass("CNIFServerEvent", CNIFServerEve
                                                 CNIFServerEvent::DestroyObject, &g_CNIFWndRuntimeClass,
                                                 sizeof(CNIFServerEvent), 0);
 
-// 0xDCF3E4: the CNIFServerEvent message map, walked by the unported dispatcher.
-extern BYTE g_CNIFServerEventMessageMap_DCF3E4;
+// 0xDCF3E4: the CNIFServerEvent message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFServerEvent, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFServerEvent::OnBindControls)   // 0x7FA790
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFServerEvent::OnCloseClicked)                    // 0x7FAAA0
+END_MSGMAP()
 
 // 0x0115E0B0: the CNIFDragableArea runtime-class record (unported).
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;
@@ -65,7 +68,7 @@ int CNIFServerEvent::GetClassMetadataValue()
 // slot 3 (0x7FA720)
 void* CNIFServerEvent::GetSharedDispatchMetadata()
 {
-    return &g_CNIFServerEventMessageMap_DCF3E4;
+    return &g_CNIFServerEventMessageMap;
 }
 
 // slot 43 (0x7FAA90)

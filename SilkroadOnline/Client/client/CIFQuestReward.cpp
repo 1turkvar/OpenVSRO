@@ -1,4 +1,4 @@
-#include "client/ClientNet.h"                 // winsock2.h before windows.h (SInterfaceNetSenderView.h)
+#include "client/ClientNet.h"                 // winsock2.h before windows.h (CInterfaceNetSender.h)
 #include "CIFQuestReward.h"
 #include "CIFPML.h"
 #include "CIFVerticalScroll.h"
@@ -7,7 +7,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: the quests
 #include "CQuestData.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -21,7 +21,11 @@ SGWndRuntimeClass g_CIFQuestRewardRuntimeClass("CIFQuestReward", CIFQuestReward:
                                                sizeof(CIFQuestReward), 0);
 
 // 0xDA9E78: the CIFQuestReward message map, walked by the dispatcher.
-extern BYTE g_CIFQuestRewardMessageMap_DA9E78;
+BEGIN_MSGMAP(CIFQuestReward, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFQuestReward::OnActionClick)                         // 0x6E4EC0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFQuestReward::Close)                                 // 0x6E4A70
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFQuestReward::OnConfirmationResult)   // 0x6E4A80
+END_MSGMAP()
 
 namespace
 {
@@ -88,7 +92,7 @@ int CIFQuestReward::GetClassMetadataValue()
 // slot 3 (0x6E4930)
 void* CIFQuestReward::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuestRewardMessageMap_DA9E78;
+    return &g_CIFQuestRewardMessageMap;
 }
 
 // slot 10 (0x6E4F20)

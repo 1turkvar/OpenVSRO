@@ -10,8 +10,11 @@
 SGWndRuntimeClass g_CIFSimpleMsgBoxRuntimeClass("CIFSimpleMsgBox", CIFSimpleMsgBox::CreateObject, CIFSimpleMsgBox::DestroyObject,
                                    &g_CIFMainFrameRuntimeClass, sizeof(CIFSimpleMsgBox), 0);
 
-// 0xD89E2C: the CIFSimpleMsgBox message map, walked by the unported dispatcher.
-extern BYTE g_CIFSimpleMsgBoxMessageMap_D89E2C;
+// 0xD89E2C: the CIFSimpleMsgBox message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSimpleMsgBox, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V_ID, CIFSimpleMsgBox::SendResultCommand)   // 0x561A70
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V_ID, CIFSimpleMsgBox::SendResultCommand)   // 0x561A70
+END_MSGMAP()
 
 namespace
 {
@@ -67,7 +70,7 @@ int CIFSimpleMsgBox::GetClassMetadataValue()
 // slot 3 (0x561A60)
 void* CIFSimpleMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFSimpleMsgBoxMessageMap_D89E2C;
+    return &g_CIFSimpleMsgBoxMessageMap;
 }
 
 // slot 10 (0x562280)

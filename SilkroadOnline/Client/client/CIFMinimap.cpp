@@ -45,7 +45,11 @@ SGWndRuntimeClass g_CIFMinimapRuntimeClass("CIFMinimap", CIFMinimap::CreateObjec
                                            &g_CIFWndRuntimeClass, sizeof(CIFMinimap), 0);
 
 // 0xDA0B54: the CIFMinimap message map, walked by the dispatcher.
-extern BYTE g_CIFMinimapMessageMap_DA0B54;
+BEGIN_MSGMAP(CIFMinimap, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFMinimap::OnZoomIn)           // 0x660620
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFMinimap::OnZoomOut)          // 0x660660
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CIFMinimap::OnToggleWorldMap)   // 0x6606A0
+END_MSGMAP()
 
 namespace
 {
@@ -235,7 +239,7 @@ int CIFMinimap::GetClassMetadataValue()
 // slot 3 (0x660610)
 void* CIFMinimap::GetSharedDispatchMetadata()
 {
-    return &g_CIFMinimapMessageMap_DA0B54;
+    return &g_CIFMinimapMessageMap;
 }
 
 // 0x660620

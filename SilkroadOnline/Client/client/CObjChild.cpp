@@ -15,7 +15,10 @@
 // 0x0110F818 (registered at 0xD78D1D): "CObjChild", sizeof 0x20, base CObj.
 SGWndRuntimeClass g_CObjChildRuntimeClass("CObjChild", CObjChild::CreateObject, CObjChild::DestroyObject,
                                           &g_CObjRuntimeClass, sizeof(CObjChild), 0);
-extern BYTE  g_unk_E08E2C;          // 0x00E08E2C
+// 0x00E08E2C: the root message map (no base map). Its entry table (0x0110F838, .bss) holds only the
+// end entry, whose null handler the dynamic initializer 0xD78D90 stores.
+BEGIN_ROOT_MSGMAP(CObjChild)
+END_MSGMAP()
 
 STimerListNode* CObjChild::s_pTimerObjects = NULL;   // 0x0110F7C0
 STimerEntry*    CObjChild::s_pCurrentTimer = NULL;   // 0x0110F808
@@ -89,7 +92,7 @@ int CObjChild::GetClassMetadataValue()
 // 0xB924F0 (slot 3)
 void* CObjChild::GetSharedDispatchMetadata()
 {
-    return &g_unk_E08E2C;
+    return &g_CObjChildMessageMap;
 }
 
 // 0x46FDA0 (slot 4)
@@ -326,11 +329,11 @@ typedef int  (__thiscall* PFN_MSG_I_MSG_U)(void* pThis, MSG* pMsg, UINT n);
 // 0xB92540
 int InvokeMessageHandler(CObjChild* pTarget, UINT nId, const SMsgMapEntry* pEntry, const MSG* pMsg)
 {
-    if ( !pEntry->pfnHandler )
+    if ( !pEntry->handler.pfn )
         return 1;
 
-    void* pThis = reinterpret_cast<BYTE*>(pTarget) + pEntry->nThisAdjust;
-    void* pfn = pEntry->pfnHandler;
+    void* pThis = reinterpret_cast<BYTE*>(pTarget) + pEntry->handler.nThisAdjust;
+    void* pfn = pEntry->handler.pfn;
     // The signatures 44..47 pass the message itself; 44 / 45 use its +0x14 field (pt.x) as the
     // handler's "not handled" mark.
     MSG* pMutableMsg = const_cast<MSG*>(pMsg);

@@ -12,8 +12,10 @@ SGWndRuntimeClass g_CNIFGoldSlotRuntimeClass("CNIFGoldSlot", CNIFGoldSlot::Creat
                                              CNIFGoldSlot::DestroyObject, &g_CNIFWndRuntimeClass,
                                              sizeof(CNIFGoldSlot), 0);
 
-// 0xD979A8: the CNIFGoldSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGoldSlotMessageMap_D979A8;
+// 0xD979A8: the CNIFGoldSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGoldSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGoldSlot::OnBindControls)   // 0x605620
+END_MSGMAP()
 
 // 0x602450
 CNIFGoldSlot::CNIFGoldSlot()   // : CNIFWnd() (0x46C3D0)
@@ -60,7 +62,7 @@ int CNIFGoldSlot::GetClassMetadataValue()
 // slot 3 (0x602440)
 void* CNIFGoldSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGoldSlotMessageMap_D979A8;
+    return &g_CNIFGoldSlotMessageMap;
 }
 
 // 0x605620

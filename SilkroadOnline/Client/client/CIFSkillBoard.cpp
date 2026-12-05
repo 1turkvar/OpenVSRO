@@ -30,7 +30,9 @@ SGWndRuntimeClass g_CIFSkillBoardRuntimeClass("CIFSkillBoard", CIFSkillBoard::Cr
                                               sizeof(CIFSkillBoard), 0);
 
 // 0xDA5AEC: the CIFSkillBoard message map (control 14 -> OpenMasteryDialog).
-extern BYTE g_CIFSkillBoardMessageMap_DA5AEC;
+BEGIN_MSGMAP(CIFSkillBoard, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFSkillBoard::OpenMasteryDialog)   // 0x69BCA0
+END_MSGMAP()
 
 namespace
 {
@@ -136,7 +138,7 @@ int CIFSkillBoard::GetClassMetadataValue()
 // slot 3 (0x69BAF0)
 void* CIFSkillBoard::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillBoardMessageMap_DA5AEC;
+    return &g_CIFSkillBoardMessageMap;
 }
 
 // slot 10 (0x69C4E0)

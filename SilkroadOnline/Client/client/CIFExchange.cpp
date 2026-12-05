@@ -13,7 +13,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.GetCharacterData
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender: the exchange requests
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender: the exchange requests
 #include "CGFXMainFrame.h"                      // g_pMainFrame->m_pProcess
 #include "CProcess.h"                           // DispatchToHandlers
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
@@ -28,8 +28,12 @@
 SGWndRuntimeClass g_CIFExchangeRuntimeClass("CIFExchange", CIFExchange::CreateObject, CIFExchange::DestroyObject,
                                             &g_CIFMainFrameRuntimeClass, sizeof(CIFExchange), 0);
 
-// 0xDBCDE8: the CIFExchange message map, walked by the unported dispatcher.
-extern BYTE g_CIFExchangeMessageMap_DBCDE8;
+// 0xDBCDE8: the CIFExchange message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFExchange, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFExchange::OnConfirmClicked)   // 0x7B3480
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFExchange::OnCancelClicked)    // 0x7B24D0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFExchange::OnGoldClicked)      // 0x7B2500
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMainPopup;
@@ -130,7 +134,7 @@ int CIFExchange::GetClassMetadataValue()
 // slot 3 (0x7B1FE0)
 void* CIFExchange::GetSharedDispatchMetadata()
 {
-    return &g_CIFExchangeMessageMap_DBCDE8;
+    return &g_CIFExchangeMessageMap;
 }
 
 // slot 15 (0x7B21B0)

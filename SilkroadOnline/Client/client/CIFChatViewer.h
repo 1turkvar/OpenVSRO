@@ -88,7 +88,7 @@ public:
     void OnChatTabClicked();
     // 0x7AC310: a click on a board line: the sender name before ':' (without a known "(...)" tag)
     // starts a whisper to it.
-    void OnChatLineClicked();
+    void OnChatLineClicked(const int* pInfo, const void* pArgument);
     // 0x7AD400: the keys of the input line (Enter sends, Esc leaves, Tab is eaten): the first character
     // selects the chat type ($ # @ / % &), lines without a prefix count for the anti-spam cooldown, the
     // "/" lines run ProcessChatCommand; afterwards the input keeps the prefix of the type / board.

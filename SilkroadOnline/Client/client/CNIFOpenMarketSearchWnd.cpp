@@ -15,7 +15,7 @@
 #include "Data/StallNetworkData.h"              // CStallNetworkData, SFmnCategoryTreeRecord
 #include "FmnCategoryTreeRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // MultiToLWString / WideToLString
 #include "client/MsgStreamBuffer.h"             // CMsgStreamBuffer
 #include "SGWndRuntimeClass.h"
@@ -32,7 +32,24 @@ SGWndRuntimeClass g_CNIFOpenMarketSearchWndRuntimeClass("CNIFOpenMarketSearchWnd
                                                         sizeof(CNIFOpenMarketSearchWnd), 0);
 
 // 0xD9542C: the CNIFOpenMarketSearchWnd message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketSearchWndMessageMap_D9542C;
+BEGIN_MSGMAP(CNIFOpenMarketSearchWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketSearchWnd::OnBindControls)          // 0x5EFCC0
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOpenMarketSearchWnd::OnKeyDown)         // 0x5F34F0
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x1, 0x0, 45, 45, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSortClicked)                          // 0x5F0B60
+    MSGMAP_ENTRY(0x2, 0x8071, 60, 60, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketSearchWnd::OnPageChanged)          // 0x5F0BA0
+    MSGMAP_ENTRY(0x2, 0x8070, 80, 80, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketSearchWnd::OnCategoryChanged)      // 0x5EF960
+    MSGMAP_ENTRY(0x2, 0x8070, 81, 81, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketSearchWnd::OnSubcategoryChanged)   // 0x5ED200
+    MSGMAP_ENTRY(0x2, 0x8070, 82, 82, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketSearchWnd::OnClassChanged)         // 0x5E78B0
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CNIFOpenMarketSearchWnd::OnSearchClicked)                        // 0x5F2CE0
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CNIFOpenMarketSearchWnd::OnRowClicked)                         // 0x5ED280
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CNIFOpenMarketSearchWnd::OnWhisperClicked)                       // 0x5EA7C0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CNIFOpenMarketSearchWnd::OnBuyClicked)                           // 0x5F1150
+END_MSGMAP()
 
 // 0x00EE8E90
 BYTE CNIFOpenMarketSearchWnd::s_bSearchRequested = 0;
@@ -116,7 +133,7 @@ int CNIFOpenMarketSearchWnd::GetClassMetadataValue()
 // slot 3 (0x5E7880)
 void* CNIFOpenMarketSearchWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketSearchWndMessageMap_D9542C;
+    return &g_CNIFOpenMarketSearchWndMessageMap;
 }
 
 // slot 4 (0x5E7890)
@@ -190,12 +207,12 @@ int CNIFOpenMarketSearchWnd::OnKeyDown(int nKey, int /*nArg2*/, int /*nArg3*/)
         return 0;
     CNIFButton* pSearch = static_cast<CNIFButton*>(ChildWnd(this, CONTROL_SEARCH_GROUP)->FindChildById(CONTROL_SEARCH));
     if ( pSearch->m_bButtonEnabled )   // inlined 0x471E10
-        OnSearchClicked(NULL, NULL);
+        OnSearchClicked();
     return 1;
 }
 
 // 0x5F0B60
-void CNIFOpenMarketSearchWnd::OnSortClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchWnd::OnSortClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderId();
     for ( int nKey = 1; nKey <= SORT_KEY_COUNT; ++nKey )
@@ -280,7 +297,7 @@ void CNIFOpenMarketSearchWnd::OnClassChanged(const int* /*pInfo*/, const void* /
 }
 
 // 0x5F2CE0
-void CNIFOpenMarketSearchWnd::OnSearchClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchWnd::OnSearchClicked()
 {
     m_pCategoryCombo->GetSelection();   // (read and dropped)
     int nSubcategory = m_pSubcategoryCombo->GetSelection();
@@ -337,7 +354,7 @@ void CNIFOpenMarketSearchWnd::OnSearchClicked(const int* /*pInfo*/, const void* 
 }
 
 // 0x5ED280
-void CNIFOpenMarketSearchWnd::OnRowClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchWnd::OnRowClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderControlId();
     for ( int nRow = 0; nRow < SLOT_COUNT; ++nRow )
@@ -364,7 +381,7 @@ void CNIFOpenMarketSearchWnd::OnRowClicked(const int* /*pInfo*/, const void* /*p
 }
 
 // 0x5EA7C0
-void CNIFOpenMarketSearchWnd::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchWnd::OnWhisperClicked()
 {
     if ( !m_pSelectedSlot )
         return;
@@ -375,7 +392,7 @@ void CNIFOpenMarketSearchWnd::OnWhisperClicked(const int* /*pInfo*/, const void*
 }
 
 // 0x5F1150
-void CNIFOpenMarketSearchWnd::OnBuyClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchWnd::OnBuyClicked()
 {
     if ( !m_pSelectedSlot )
         return;

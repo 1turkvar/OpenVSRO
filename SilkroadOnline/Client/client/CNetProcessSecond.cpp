@@ -7,7 +7,7 @@
 #include "WStringFromQuotedLine.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CGInterface.h"                // g_pCGInterface
-#include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"    // g_InterfaceNetSender
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CGlobalDataManager.h"         // g_GlobalDataManager
 #include "Data/CItemData.h"

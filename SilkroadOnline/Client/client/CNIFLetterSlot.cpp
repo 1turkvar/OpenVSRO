@@ -13,8 +13,10 @@ SGWndRuntimeClass g_CNIFLetterSlotRuntimeClass("CNIFLetterSlot", CNIFLetterSlot:
                                                CNIFLetterSlot::DestroyObject, &g_CNIFBarWndRuntimeClass,
                                                sizeof(CNIFLetterSlot), 0);
 
-// 0xD939D8: the CNIFLetterSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFLetterSlotMessageMap_D939D8;
+// 0xD939D8: the CNIFLetterSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFLetterSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFLetterSlot::OnBindControls)   // 0x5C4110
+END_MSGMAP()
 
 
 // 0x5BED50
@@ -64,7 +66,7 @@ int CNIFLetterSlot::GetClassMetadataValue()
 // slot 3 (0x5BED40)
 void* CNIFLetterSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFLetterSlotMessageMap_D939D8;
+    return &g_CNIFLetterSlotMessageMap;
 }
 
 // slot 17 (0x5C2B10)

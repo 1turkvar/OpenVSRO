@@ -25,7 +25,11 @@ SGWndRuntimeClass g_CIFGuildMasterLeaveRuntimeClass("CIFGuildMasterLeave", CIFGu
 
 // 0xDB000C: the CIFGuildMasterLeave message map (OnConfirm 0x70A170, OnCancel 0x709B40,
 // OnMemberSelectionChanged 0x70A6D0), walked by the dispatcher.
-extern BYTE g_CIFGuildMasterLeaveMessageMap_DB000C;
+BEGIN_MSGMAP(CIFGuildMasterLeave, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFGuildMasterLeave::OnConfirm)                    // 0x70A170
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFGuildMasterLeave::OnCancel)                     // 0x709B40
+    MSGMAP_ENTRY(0x1, 0x0, 301, 301, MSGSIG_V, CIFGuildMasterLeave::OnMemberSelectionChanged)   // 0x70A6D0
+END_MSGMAP()
 
 namespace
 {
@@ -88,7 +92,7 @@ int CIFGuildMasterLeave::GetClassMetadataValue()
 // slot 3 (0x709A80)
 void* CIFGuildMasterLeave::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildMasterLeaveMessageMap_DB000C;
+    return &g_CIFGuildMasterLeaveMessageMap;
 }
 
 // slot 21 (0x709B10)

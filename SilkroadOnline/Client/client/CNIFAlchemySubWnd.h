@@ -80,3 +80,6 @@ C_ASSERT(offsetof(CNIFAlchemySubWnd, m_pGauge)       == 0x35C);
 
 // 0x00EE84E8: the CNIFAlchemySubWnd runtime-class record (defined in CNIFAlchemySubWnd.cpp).
 extern SGWndRuntimeClass g_CNIFAlchemySubWndRuntimeClass;
+
+// 0x00D8ECEC: the CNIFAlchemySubWnd message map (CNIFAlchemySubWnd.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFAlchemySubWndMessageMap;

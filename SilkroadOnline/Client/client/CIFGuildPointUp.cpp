@@ -5,7 +5,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer (the skill points)
 #include "CCharacterDependentData.h"            // g_charDependentData (the guild name)
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include <stdlib.h>                             // _wtoi
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -16,8 +16,12 @@
 SGWndRuntimeClass g_CIFGuildPointUpRuntimeClass("CIFGuildPointUp", CIFGuildPointUp::CreateObject, CIFGuildPointUp::DestroyObject,
                                    &g_CIFFrameRuntimeClass, sizeof(CIFGuildPointUp), 0);
 
-// 0xDB0688: the CIFGuildPointUp message map, walked by the unported dispatcher.
-extern BYTE g_CIFGuildPointUpMessageMap_DB0688;
+// 0xDB0688: the CIFGuildPointUp message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFGuildPointUp, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 604, 604, MSGSIG_V, CIFGuildPointUp::OnOkButton)                  // 0x70BCD0
+    MSGMAP_ENTRY(0x1, 0x0, 605, 605, MSGSIG_V, CIFGuildPointUp::OnCancelButton)              // 0x70BD10
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFGuildPointUp::OnChar)   // 0x70BD20
+END_MSGMAP()
 
 namespace
 {
@@ -77,7 +81,7 @@ int CIFGuildPointUp::GetClassMetadataValue()
 // slot 3 (0x70BC70)
 void* CIFGuildPointUp::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildPointUpMessageMap_DB0688;
+    return &g_CIFGuildPointUpMessageMap;
 }
 
 // slot 10 (0x70BDF0)

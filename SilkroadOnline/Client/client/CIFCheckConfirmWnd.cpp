@@ -13,7 +13,11 @@ SGWndRuntimeClass g_CIFCheckConfirmWndRuntimeClass("CIFCheckConfirmWnd", CIFChec
                                                    sizeof(CIFCheckConfirmWnd), 0);
 
 // 0xDB5CC8: the CIFCheckConfirmWnd message map, walked by the dispatcher.
-extern BYTE g_CIFCheckConfirmWndMessageMap_DB5CC8;
+BEGIN_MSGMAP(CIFCheckConfirmWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 720, 720, MSGSIG_V, CIFCheckConfirmWnd::OnOptionClicked)   // 0x754270
+    MSGMAP_ENTRY(0x1, 0x0, 704, 704, MSGSIG_V, CIFCheckConfirmWnd::SubmitSelection)   // 0x7543A0
+    MSGMAP_ENTRY(0x1, 0x0, 705, 705, MSGSIG_V, CIFCheckConfirmWnd::OnConfirm)         // 0x753540
+END_MSGMAP()
 
 namespace
 {
@@ -87,7 +91,7 @@ int CIFCheckConfirmWnd::GetClassMetadataValue()
 // slot 3 (0x753530)
 void* CIFCheckConfirmWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFCheckConfirmWndMessageMap_DB5CC8;
+    return &g_CIFCheckConfirmWndMessageMap;
 }
 
 // slot 4 (0x753720)

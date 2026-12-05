@@ -22,7 +22,12 @@ SGWndRuntimeClass g_CNIFOpenMarketRegistrationConfirmationMsgBoxRuntimeClass("CN
 
 // 0xD94BD0: the CNIFOpenMarketRegistrationConfirmationMsgBox message map, walked by
 // CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketRegistrationConfirmationMsgBoxMessageMap_D94BD0;
+BEGIN_MSGMAP(CNIFOpenMarketRegistrationConfirmationMsgBox, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketRegistrationConfirmationMsgBox::OnBindControls)    // 0x5DCDF0
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOpenMarketRegistrationConfirmationMsgBox::OnKeyDown)   // 0x5E4160
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CNIFOpenMarketRegistrationConfirmationMsgBox::OnConfirmClicked)                 // 0x5E3DB0
+    MSGMAP_ENTRY(0x1, 0x0, 24, 24, MSGSIG_V, CNIFOpenMarketRegistrationConfirmationMsgBox::OnCancelClicked)                  // 0x5DCEB0
+END_MSGMAP()
 
 // 0x0115E0B0: the CNIFDragableArea runtime-class record (unported).
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;
@@ -87,7 +92,7 @@ int CNIFOpenMarketRegistrationConfirmationMsgBox::GetClassMetadataValue()
 // slot 3 (0x5DCD70)
 void* CNIFOpenMarketRegistrationConfirmationMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketRegistrationConfirmationMsgBoxMessageMap_D94BD0;
+    return &g_CNIFOpenMarketRegistrationConfirmationMsgBoxMessageMap;
 }
 
 // slot 43 (0x5DCEA0)

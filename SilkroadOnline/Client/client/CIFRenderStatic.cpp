@@ -29,7 +29,8 @@ SGWndRuntimeClass g_CIFRenderStaticRuntimeClass("CIFRenderStatic", CIFRenderStat
                                                 sizeof(CIFRenderStatic), 0);
 
 // 0xD89CA0: the CIFRenderStatic message map (no entries of its own).
-extern BYTE g_CIFRenderStaticMessageMap_D89CA0;
+BEGIN_MSGMAP(CIFRenderStatic, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -184,7 +185,7 @@ int CIFRenderStatic::GetClassMetadataValue()
 // slot 3 (0x55E5A0)
 void* CIFRenderStatic::GetSharedDispatchMetadata()
 {
-    return &g_CIFRenderStaticMessageMap_D89CA0;
+    return &g_CIFRenderStaticMessageMap;
 }
 
 // slot 10 (0x55E7C0)

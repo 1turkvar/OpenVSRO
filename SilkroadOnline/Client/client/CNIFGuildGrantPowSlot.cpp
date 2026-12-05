@@ -17,8 +17,15 @@ SGWndRuntimeClass g_CNIFGuildGrantPowSlotRuntimeClass("CNIFGuildGrantPowSlot",
                                                       &g_CNIFBarWndRuntimeClass,
                                                       sizeof(CNIFGuildGrantPowSlot), 0);
 
-// 0xD91A1C: the CNIFGuildGrantPowSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildGrantPowSlotMessageMap_D91A1C;
+// 0xD91A1C: the CNIFGuildGrantPowSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildGrantPowSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 105, 105, MSGSIG_V, CNIFGuildGrantPowSlot::OnCheckBoxClicked)             // 0x5AC490
+    MSGMAP_ENTRY(0x1, 0x0, 106, 106, MSGSIG_V, CNIFGuildGrantPowSlot::OnCheckBoxClicked)             // 0x5AC490
+    MSGMAP_ENTRY(0x1, 0x0, 107, 107, MSGSIG_V, CNIFGuildGrantPowSlot::OnCheckBoxClicked)             // 0x5AC490
+    MSGMAP_ENTRY(0x1, 0x0, 108, 108, MSGSIG_V, CNIFGuildGrantPowSlot::OnCheckBoxClicked)             // 0x5AC490
+    MSGMAP_ENTRY(0x1, 0x0, 109, 109, MSGSIG_V, CNIFGuildGrantPowSlot::OnCheckBoxClicked)             // 0x5AC490
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildGrantPowSlot::OnBindControls)   // 0x5AD290
+END_MSGMAP()
 
 // 0x5A9B60
 CNIFGuildGrantPowSlot::CNIFGuildGrantPowSlot()   // : CNIFBarWnd() (0x472480)
@@ -71,7 +78,7 @@ int CNIFGuildGrantPowSlot::GetClassMetadataValue()
 // slot 3 (0x5A9B50)
 void* CNIFGuildGrantPowSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildGrantPowSlotMessageMap_D91A1C;
+    return &g_CNIFGuildGrantPowSlotMessageMap;
 }
 
 // 0x5AD290

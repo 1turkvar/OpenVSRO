@@ -15,7 +15,10 @@ SGWndRuntimeClass g_CIFCASRequestServiceRuntimeClass("CIFCASRequestService", CIF
                                                      &g_CIFMainFrameRuntimeClass, sizeof(CIFCASRequestService), 0);
 
 // 0xDCE7B0: the CIFCASRequestService message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFCASRequestServiceMessageMap_DCE7B0;
+BEGIN_MSGMAP(CIFCASRequestService, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFCASRequestService::OnTabClicked)   // 0x7F5F10
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFCASRequestService::OnTabClicked)   // 0x7F5F10
+END_MSGMAP()
 
 namespace
 {
@@ -86,7 +89,7 @@ int CIFCASRequestService::GetClassMetadataValue()
 // slot 3 (0x7F5DC0)
 void* CIFCASRequestService::GetSharedDispatchMetadata()
 {
-    return &g_CIFCASRequestServiceMessageMap_DCE7B0;
+    return &g_CIFCASRequestServiceMessageMap;
 }
 
 // slot 10 (0x7F6030)

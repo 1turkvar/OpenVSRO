@@ -124,3 +124,6 @@ C_ASSERT(offsetof(CNIFButton, m_strPressedName)   == 0x3A0);
 
 // 0x0115DEC0: the CNIFButton runtime-class record (defined in CNIFButton.cpp).
 extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;
+
+// 0x00E15F30: the CNIFButton message map (CNIFButton.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFButtonMessageMap;

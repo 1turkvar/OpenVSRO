@@ -24,7 +24,10 @@ SGWndRuntimeClass g_CNIFOpenMarketSearchSlotRuntimeClass("CNIFOpenMarketSearchSl
                                                          sizeof(CNIFOpenMarketSearchSlot), 0);
 
 // 0xD95808: the CNIFOpenMarketSearchSlot message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketSearchSlotMessageMap_D95808;
+BEGIN_MSGMAP(CNIFOpenMarketSearchSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketSearchSlot::OnBindControls)   // 0x5F3760
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CNIFOpenMarketSearchSlot::OnDetailsClicked)                // 0x5F5870
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -93,7 +96,7 @@ int CNIFOpenMarketSearchSlot::GetClassMetadataValue()
 // slot 3 (0x5F3740)
 void* CNIFOpenMarketSearchSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketSearchSlotMessageMap_D95808;
+    return &g_CNIFOpenMarketSearchSlotMessageMap;
 }
 
 // slot 10 (0x5F3750)
@@ -121,7 +124,7 @@ int CNIFOpenMarketSearchSlot::OnBindControls(const int* /*pInfo*/, const void* /
 }
 
 // 0x5F5870
-void CNIFOpenMarketSearchSlot::OnDetailsClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketSearchSlot::OnDetailsClicked()
 {
     if ( !m_bHasEntry )
     {

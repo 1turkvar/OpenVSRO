@@ -20,7 +20,11 @@ SGWndRuntimeClass g_CNIFOpenMarketAlramWndRuntimeClass("CNIFOpenMarketAlramWnd",
                                                        sizeof(CNIFOpenMarketAlramWnd), 0);
 
 // 0xD94888: the CNIFOpenMarketAlramWnd message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketAlramWndMessageMap_D94888;
+BEGIN_MSGMAP(CNIFOpenMarketAlramWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketAlramWnd::OnBindControls)   // 0x5D3D80
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CNIFOpenMarketAlramWnd::OnIgnoredMessage)                // 0x5CCD00
+    MSGMAP_ENTRY(0x2, 0x1, 80, 80, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketAlramWnd::OnScrolled)         // 0x5D2310
+END_MSGMAP()
 
 // --- unported callees ---
 // CGInterface (unported member): show (1) or hide (0) the open market icon (198) of the interface
@@ -117,7 +121,7 @@ int CNIFOpenMarketAlramWnd::GetClassMetadataValue()
 // slot 3 (0x5CCCC0)
 void* CNIFOpenMarketAlramWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketAlramWndMessageMap_D94888;
+    return &g_CNIFOpenMarketAlramWndMessageMap;
 }
 
 // slot 4 (0x5CCCD0)

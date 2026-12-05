@@ -709,6 +709,20 @@ void CIFMessageBox::OnButtonCancel2()
     SetVisible(0);
 }
 
+// 0x63C150
+void CIFMessageBox::OnSelectFirstMentorOption()
+{
+    static_cast<CIFCheckBox*>(m_pMentorRadio1)->SetChecked(1);
+    static_cast<CIFCheckBox*>(m_pMentorRadio2)->SetChecked(0);
+}
+
+// 0x63C170
+void CIFMessageBox::OnSelectSecondMentorOption()
+{
+    static_cast<CIFCheckBox*>(m_pMentorRadio1)->SetChecked(0);
+    static_cast<CIFCheckBox*>(m_pMentorRadio2)->SetChecked(1);
+}
+
 // 0x6434A0
 void CIFMessageBox::ConfirmAction()
 {

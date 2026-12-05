@@ -15,8 +15,10 @@ SGWndRuntimeClass g_CIFStallSlotRuntimeClass("CIFStallSlot", CIFStallSlot::Creat
                                              CIFStallSlot::DestroyObject, &g_CIFWndRuntimeClass,
                                              sizeof(CIFStallSlot), 0);
 
-// 0xDA87B4: the CIFStallSlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFStallSlotMessageMap_DA87B4;
+// 0xDA87B4: the CIFStallSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStallSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFStallSlot::OnPriceButtonClicked)   // 0x6CB820
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -95,7 +97,7 @@ int CIFStallSlot::GetClassMetadataValue()
 // slot 3 (0x6CB540)
 void* CIFStallSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFStallSlotMessageMap_DA87B4;
+    return &g_CIFStallSlotMessageMap;
 }
 
 // slot 28 (0x6CB5C0)

@@ -74,7 +74,7 @@ public:
     // 0x5CB5B0: the scroll position changed: refresh the rows.
     void OnScrollChanged(const int* pInfo, const void* pArgument);
     // 0x5CB620: flip "select all", apply it to every recipient, refresh the rows.
-    void ToggleSelectAll(const int* pInfo, const void* pArgument);
+    void ToggleSelectAll();
 
     enum { LIST_GUILD_MEMBERS = 0, LIST_ALLIANCE_GUILDS = 1 };
     enum { NAMES_GUILD_MEMBERS = 1, NAMES_ALLIANCE_MASTERS = 2 };

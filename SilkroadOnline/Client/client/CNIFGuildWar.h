@@ -94,7 +94,7 @@ public:
     // 0x5B3930: button 248 sorts by name, 247 by rank, 63 by donated points; another copies unsorted.
     void OnSortButtonClicked();
     // 0x5B1520: fill the member rows from the scroll position.
-    void RefreshVisibleContributions();
+    void RefreshVisibleContributions(const int* pInfo, const void* pArgument);
 
 private:
     enum

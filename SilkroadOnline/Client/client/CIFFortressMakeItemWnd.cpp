@@ -14,7 +14,7 @@
 #include "CIFInventory.h"                       // RefreshSlot
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SSiegeItemForgeRecord.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "SGWndRuntimeClass.h"
@@ -33,7 +33,14 @@ SGWndRuntimeClass g_CIFFortressMakeItemWndRuntimeClass("CIFFortressMakeItemWnd",
                                                        sizeof(CIFFortressMakeItemWnd), 0);
 
 // 0xDB6438: the CIFFortressMakeItemWnd message map (entries 0xEBD628, filled by a dynamic initializer).
-extern BYTE g_CIFFortressMakeItemWndMessageMap_DB6438;
+BEGIN_MSGMAP(CIFFortressMakeItemWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 300, 300, MSGSIG_V, CIFFortressMakeItemWnd::OnTabClicked)                          // 0x7558C0
+    MSGMAP_ENTRY(0x1, 0x0, 301, 301, MSGSIG_V, CIFFortressMakeItemWnd::OnTabClicked)                          // 0x7558C0
+    MSGMAP_ENTRY(0x1, 0x0, 302, 302, MSGSIG_V, CIFFortressMakeItemWnd::OnTabClicked)                          // 0x7558C0
+    MSGMAP_ENTRY(0x1, 0x0, 215, 215, MSGSIG_V, CIFFortressMakeItemWnd::OnCancelClicked)                       // 0x756340
+    MSGMAP_ENTRY(0x1, 0x0, 214, 214, MSGSIG_V, CIFFortressMakeItemWnd::SendCraftRequest)                      // 0x7559D0
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFFortressMakeItemWnd::OnQuantityDialogResult)   // 0x755A20
+END_MSGMAP()
 
 // 0x00EEBBA8
 CSOItem CIFFortressMakeItemWnd::s_jobItem;
@@ -120,7 +127,7 @@ int CIFFortressMakeItemWnd::GetClassMetadataValue()
 // slot 3 (0x755860)
 void* CIFFortressMakeItemWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressMakeItemWndMessageMap_DB6438;
+    return &g_CIFFortressMakeItemWndMessageMap;
 }
 
 // slot 43 (0x755870)

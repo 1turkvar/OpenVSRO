@@ -18,7 +18,9 @@ SGWndRuntimeClass g_CIFChatModeViewerRuntimeClass("CIFChatModeViewer", CIFChatMo
                                                   sizeof(CIFChatModeViewer), 0);
 
 // 0xDBB6E8: the CIFChatModeViewer message map, walked by the dispatcher.
-extern BYTE g_CIFChatModeViewerMessageMap_DBB6E8;
+BEGIN_MSGMAP(CIFChatModeViewer, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806D, 20, 20, MSGSIG_V_MESSAGE_HWND, CIFChatModeViewer::OnModeLineClicked)   // 0x7AA380
+END_MSGMAP()
 
 namespace
 {
@@ -87,7 +89,7 @@ int CIFChatModeViewer::GetClassMetadataValue()
 // slot 3 (0x7A97F0)
 void* CIFChatModeViewer::GetSharedDispatchMetadata()
 {
-    return &g_CIFChatModeViewerMessageMap_DBB6E8;
+    return &g_CIFChatModeViewerMessageMap;
 }
 
 // slot 10 (0x7AB850)

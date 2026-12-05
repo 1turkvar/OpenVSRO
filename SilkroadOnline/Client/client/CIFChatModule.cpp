@@ -19,8 +19,11 @@ SGWndRuntimeClass g_CIFChatModuleRuntimeClass("CIFChatModule", CIFChatModule::Cr
                                               sizeof(CIFChatModule), 0);
 
 // 0xD9F8EC: the CIFChatModule message map (entries 0xEB71C8: WM_CHAR OnChatKey, scroll bar 3
-// OnChatScrollChanged), walked by the unported dispatcher.
-extern BYTE g_CIFChatModuleMessageMap_D9F8EC;
+// OnChatScrollChanged), walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFChatModule, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFChatModule::OnChatKey)   // 0x65B720
+    MSGMAP_ENTRY(0x2, 0x1, 3, 3, MSGSIG_V_MESSAGE_HWND, CIFChatModule::OnChatScrollChanged)   // 0x65ACD0
+END_MSGMAP()
 
 // --- unported callees ---
 class CStringCheck;
@@ -105,7 +108,7 @@ int CIFChatModule::GetClassMetadataValue()
 // slot 3 (0x65AC40)
 void* CIFChatModule::GetSharedDispatchMetadata()
 {
-    return &g_CIFChatModuleMessageMap_D9F8EC;
+    return &g_CIFChatModuleMessageMap;
 }
 
 // slot 10 (0x65B510)

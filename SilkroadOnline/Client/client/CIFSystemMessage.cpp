@@ -23,7 +23,10 @@ SGWndRuntimeClass g_CIFSystemMessageRuntimeClass("CIFSystemMessage", CIFSystemMe
                                                  sizeof(CIFSystemMessage), 0);
 
 // 0xDBDA78: the CIFSystemMessage message map, walked by the dispatcher.
-extern BYTE g_CIFSystemMessageMessageMap_DBDA78;
+BEGIN_MSGMAP(CIFSystemMessage, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFSystemMessage::OnSizeButton)     // 0x7B89C0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFSystemMessage::OnFilterButton)   // 0x7B8680
+END_MSGMAP()
 
 namespace
 {
@@ -95,7 +98,7 @@ int CIFSystemMessage::GetClassMetadataValue()
 // slot 3 (0x7B8440)
 void* CIFSystemMessage::GetSharedDispatchMetadata()
 {
-    return &g_CIFSystemMessageMessageMap_DBDA78;
+    return &g_CIFSystemMessageMessageMap;
 }
 
 // slot 10 (0x7BC150)

@@ -1,4 +1,4 @@
-#include "client/ClientNet.h"                 // winsock2.h before windows.h (SInterfaceNetSenderView.h)
+#include "client/ClientNet.h"                 // winsock2.h before windows.h (CInterfaceNetSender.h)
 #include "CIFGuildNotifyWrite.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -6,7 +6,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGFXMainFrame.h"                      // g_pMainFrame
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -18,7 +18,11 @@ SGWndRuntimeClass g_CIFGuildNotifyWriteRuntimeClass("CIFGuildNotifyWrite", CIFGu
                                                     sizeof(CIFGuildNotifyWrite), 0);
 
 // 0xDB048C: the CIFGuildNotifyWrite message map, walked by the dispatcher.
-extern BYTE g_CIFGuildNotifyWriteMessageMap_DB048C;
+BEGIN_MSGMAP(CIFGuildNotifyWrite, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFGuildNotifyWrite::OnTabKey)   // 0x70B5A0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFGuildNotifyWrite::OnConfirm)                       // 0x70BA30
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFGuildNotifyWrite::OnCancel)                        // 0x70B5F0
+END_MSGMAP()
 
 namespace
 {
@@ -90,7 +94,7 @@ int CIFGuildNotifyWrite::GetClassMetadataValue()
 // slot 3 (0x70B4A0)
 void* CIFGuildNotifyWrite::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildNotifyWriteMessageMap_DB048C;
+    return &g_CIFGuildNotifyWriteMessageMap;
 }
 
 // slot 21 (0x70B580)

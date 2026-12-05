@@ -55,6 +55,9 @@ public:
     SCOSInfo* FindCos(DWORD dwCosId);
     // 0x9a0be0: recompute the type-3 COS's derived stats from its CharData.
     void RefreshCosStats(DWORD dwCosId);
+    // 0x9a0d70 (index HandleCosRemoved): the COS dwCosId's hunger state changed: bHungry prints
+    // UIIT_MSG_COSPETERR_HGP_30LOW; the stats are refreshed and the COS window showing it redraws them.
+    void OnCosHungerChanged(DWORD dwCosId, BYTE bHungry);
     // 0x9a0e00: re-seed dwField08/dwField0C (and type-3 hunger) of dwCosId's SCOSInfo from CharData.
     void ResetCosFromCharData(DWORD dwCosId);
     // 0x9a0e50: whether the current COS (m_dwCurrentCosId) has byType == byType.

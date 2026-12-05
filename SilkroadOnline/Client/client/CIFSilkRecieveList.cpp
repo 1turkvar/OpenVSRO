@@ -16,8 +16,12 @@ SGWndRuntimeClass g_CIFSilkRecieveListRuntimeClass("CIFSilkRecieveList", CIFSilk
                                                    CIFSilkRecieveList::DestroyObject, &g_CIFItemMallShopRuntimeClass,
                                                    sizeof(CIFSilkRecieveList), 0);
 
-// 0xDCBC28: the CIFSilkRecieveList message map, walked by the unported dispatcher.
-extern BYTE g_CIFSilkRecieveListMessageMap_DCBC28;
+// 0xDCBC28: the CIFSilkRecieveList message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSilkRecieveList, CIFItemMallShop)
+    MSGMAP_ENTRY(0x1, 0x0, 28, 28, MSGSIG_V, CIFSilkRecieveList::RequestSelectedPeriod)   // 0x7D5EA0
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 27, 27, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 60, 60, MSGSIG_V_MESSAGE_HWND)
+END_MSGMAP()
 
 namespace
 {
@@ -100,7 +104,7 @@ int CIFSilkRecieveList::GetClassMetadataValue()
 // slot 3 (0x7D5C90)
 void* CIFSilkRecieveList::GetSharedDispatchMetadata()
 {
-    return &g_CIFSilkRecieveListMessageMap_DCBC28;
+    return &g_CIFSilkRecieveListMessageMap;
 }
 
 // 0x7D5EA0

@@ -13,8 +13,10 @@ SGWndRuntimeClass g_CNIFCollectionItemSlotRuntimeClass("CNIFCollectionItemSlot",
                                                        &g_CNIFSlotRuntimeClass,
                                                        sizeof(CNIFCollectionItemSlot), 0);
 
-// 0xD8DE80: the CNIFCollectionItemSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFCollectionItemSlotMessageMap_D8DE80;
+// 0xD8DE80: the CNIFCollectionItemSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFCollectionItemSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCollectionItemSlot::OnBindControls)   // 0x58E8B0
+END_MSGMAP()
 
 namespace
 {
@@ -74,7 +76,7 @@ int CNIFCollectionItemSlot::GetClassMetadataValue()
 // slot 3 (0x589400)
 void* CNIFCollectionItemSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCollectionItemSlotMessageMap_D8DE80;
+    return &g_CNIFCollectionItemSlotMessageMap;
 }
 
 void CNIFCollectionItemSlot::ShowHighlightFrame(int nFrame)

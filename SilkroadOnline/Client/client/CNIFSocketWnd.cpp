@@ -13,7 +13,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CSOItem.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
@@ -30,8 +30,13 @@ SGWndRuntimeClass g_CNIFSocketWndRuntimeClass("CNIFSocketWnd", CNIFSocketWnd::Cr
                                               CNIFSocketWnd::DestroyObject, &g_CNIFFrameRuntimeClass,
                                               sizeof(CNIFSocketWnd), 0);
 
-// 0xD8ED14: the CNIFSocketWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFSocketWndMessageMap_D8ED14;
+// 0xD8ED14: the CNIFSocketWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFSocketWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSocketWnd::OnBindControls)         // 0x593760
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFSocketWnd::OnMakeClicked)                         // 0x592BE0
+    MSGMAP_ENTRY(0x1, 0x0, 57, 57, MSGSIG_V, CNIFSocketWnd::OnRemoveClicked)                       // 0x592C30
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSocketWnd::OnSimpleMsgBoxResult)   // 0x5939C0
+END_MSGMAP()
 
 namespace
 {
@@ -171,7 +176,7 @@ int CNIFSocketWnd::GetClassMetadataValue()
 // slot 3 (0x591820)
 void* CNIFSocketWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSocketWndMessageMap_D8ED14;
+    return &g_CNIFSocketWndMessageMap;
 }
 
 // 0x5918A0
@@ -321,7 +326,7 @@ void CNIFSocketWnd::CancelOperation()
 }
 
 // 0x592BE0
-void CNIFSocketWnd::OnMakeClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFSocketWnd::OnMakeClicked()
 {
     if ( m_nState == STATE_IDLE && !m_pItemSlot->HasNoIcon() && g_pCGInterface->m_nCursorOverride < 0 )
     {
@@ -332,7 +337,7 @@ void CNIFSocketWnd::OnMakeClicked(const int* /*pInfo*/, const void* /*pArgument*
 }
 
 // 0x592C30
-void CNIFSocketWnd::OnRemoveClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFSocketWnd::OnRemoveClicked()
 {
     if ( !m_pRemoveButton->m_bButtonEnabled )
         return;

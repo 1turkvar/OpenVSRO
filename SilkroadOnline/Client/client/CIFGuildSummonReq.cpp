@@ -2,7 +2,7 @@
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CGInterface.h"                        // g_pCGInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -14,8 +14,11 @@ SGWndRuntimeClass g_CIFGuildSummonReqRuntimeClass("CIFGuildSummonReq", CIFGuildS
                                                   CIFGuildSummonReq::DestroyObject, &g_CIFFrameRuntimeClass,
                                                   sizeof(CIFGuildSummonReq), 0);
 
-// 0xDA08C4: the CIFGuildSummonReq message map, walked by the unported dispatcher.
-extern BYTE g_CIFGuildSummonReqMessageMap_DA08C4;
+// 0xDA08C4: the CIFGuildSummonReq message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFGuildSummonReq, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 252, 252, MSGSIG_V, CIFGuildSummonReq::OnAcceptButton)   // 0x65FDD0
+    MSGMAP_ENTRY(0x1, 0x0, 253, 253, MSGSIG_V, CIFGuildSummonReq::OnRefuseButton)   // 0x65FE20
+END_MSGMAP()
 
 namespace
 {
@@ -83,7 +86,7 @@ int CIFGuildSummonReq::GetClassMetadataValue()
 // slot 3 (0x65FD90)
 void* CIFGuildSummonReq::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildSummonReqMessageMap_DA08C4;
+    return &g_CIFGuildSummonReqMessageMap;
 }
 
 // slot 5 (0x65FE60)

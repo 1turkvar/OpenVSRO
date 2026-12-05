@@ -60,8 +60,13 @@
 SGWndRuntimeClass g_CIFWorldMapRuntimeClass("CIFWorldMap", CIFWorldMap::CreateObject, CIFWorldMap::DestroyObject,
                                             &g_CIFMainFrameRuntimeClass, sizeof(CIFWorldMap), 0);
 
-// 0xDA4EE0: the CIFWorldMap message map, walked by the unported dispatcher.
-extern BYTE g_CIFWorldMapMessageMap_DA4EE0;
+// 0xDA4EE0: the CIFWorldMap message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFWorldMap, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CIFWorldMap::OnToggleSize)                              // 0x692BB0
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFWorldMap::OnShowWorldOverview)                       // 0x697120
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFWorldMap::OnToggleAutoMove)                        // 0x68EC00
+    MSGMAP_ENTRY(0x807A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFWorldMap::OnDestinationConfirmed)   // 0x68E3A0
+END_MSGMAP()
 
 namespace
 {
@@ -286,7 +291,7 @@ int CIFWorldMap::GetClassMetadataValue()
 // slot 3 (0x68E0F0)
 void* CIFWorldMap::GetSharedDispatchMetadata()
 {
-    return &g_CIFWorldMapMessageMap_DA4EE0;
+    return &g_CIFWorldMapMessageMap;
 }
 
 // slot 5 (0x692060)

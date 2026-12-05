@@ -41,7 +41,21 @@ SGWndRuntimeClass g_CIFNewItemMallMessageBoxRuntimeClass("CIFNewItemMallMessageB
                                                          sizeof(CIFNewItemMallMessageBox), 0);
 
 // 0xDCC3EC: the CIFNewItemMallMessageBox message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallMessageBoxMessageMap_DCC3EC;
+BEGIN_MSGMAP(CIFNewItemMallMessageBox, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 1609, 1609, MSGSIG_V, CIFNewItemMallMessageBox::OnBasketConfirm)                        // 0x7D9C10
+    MSGMAP_ENTRY(0x1, 0x0, 1608, 1608, MSGSIG_V, CIFNewItemMallMessageBox::OnBasketCancel)                         // 0x7D9C90
+    MSGMAP_ENTRY(0x1, 0x0, 1704, 1704, MSGSIG_V, CIFNewItemMallMessageBox::OnInfoAddToBasket)                      // 0x7D9CA0
+    MSGMAP_ENTRY(0x1, 0x0, 1703, 1703, MSGSIG_V, CIFNewItemMallMessageBox::OnInfoPreview)                          // 0x7D9CD0
+    MSGMAP_ENTRY(0x1, 0x0, 1702, 1702, MSGSIG_V, CIFNewItemMallMessageBox::OnInfoBuy)                              // 0x7D9D00
+    MSGMAP_ENTRY(0x1, 0x0, 1818, 1818, MSGSIG_V, CIFNewItemMallMessageBox::OnPurchaseAll)                          // 0x7D9D70
+    MSGMAP_ENTRY(0x1, 0x0, 1817, 1817, MSGSIG_V, CIFNewItemMallMessageBox::OnPurchaseAllCancel)                    // 0x7D9DB0
+    MSGMAP_ENTRY(0x1, 0x0, 1900, 1900, MSGSIG_V, CIFNewItemMallMessageBox::OnBasketUsePoints)                      // 0x7DA850
+    MSGMAP_ENTRY(0x1, 0x0, 2016, 2016, MSGSIG_V, CIFNewItemMallMessageBox::OnBasketPurchaseCancel)                 // 0x7D9D30
+    MSGMAP_ENTRY(0x1, 0x0, 2017, 2017, MSGSIG_V, CIFNewItemMallMessageBox::OnBasketPurchase)                       // 0x7DB450
+    MSGMAP_ENTRY(0x1, 0x0, 1804, 1804, MSGSIG_V, CIFNewItemMallMessageBox::OnUsePoints)                            // 0x7DA3B0
+    MSGMAP_ENTRY(0x2, 0x806B, 1800, 1800, MSGSIG_V_MESSAGE_HWND, CIFNewItemMallMessageBox::OnListSliderScrolled)   // 0x7D9D40
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFNewItemMallMessageBox::OnKey)                 // 0x7D9E20
+END_MSGMAP()
 
 namespace
 {
@@ -201,7 +215,7 @@ int CIFNewItemMallMessageBox::GetClassMetadataValue()
 // slot 3 (0x7D9AB0)
 void* CIFNewItemMallMessageBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallMessageBoxMessageMap_DCC3EC;
+    return &g_CIFNewItemMallMessageBoxMessageMap;
 }
 
 // slot 10 (0x7DA170)

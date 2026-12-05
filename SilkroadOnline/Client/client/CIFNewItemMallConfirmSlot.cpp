@@ -15,7 +15,9 @@ SGWndRuntimeClass g_CIFNewItemMallConfirmSlotRuntimeClass("CIFNewItemMallConfirm
                                                           sizeof(CIFNewItemMallConfirmSlot), 0);
 
 // 0xDCC208: the CIFNewItemMallConfirmSlot message map, walked by the dispatcher.
-extern BYTE g_CIFNewItemMallConfirmSlotMessageMap_DCC208;
+BEGIN_MSGMAP(CIFNewItemMallConfirmSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFNewItemMallConfirmSlot::OnPointButton)   // 0x7D9A50
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -78,7 +80,7 @@ int CIFNewItemMallConfirmSlot::GetClassMetadataValue()
 // slot 3 (0x7D92C0)
 void* CIFNewItemMallConfirmSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFNewItemMallConfirmSlotMessageMap_DCC208;
+    return &g_CIFNewItemMallConfirmSlotMessageMap;
 }
 
 // slot 10 (0x7D9880)

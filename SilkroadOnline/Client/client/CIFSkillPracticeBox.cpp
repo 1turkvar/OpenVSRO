@@ -10,7 +10,7 @@
 #include "Data/CSkillData.h"                    // CSkillData / SSkillRecord
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
 #include "Data/LevelData.h"                     // CLevelData / SLevelRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -23,8 +23,12 @@ SGWndRuntimeClass g_CIFSkillPracticeBoxRuntimeClass("CIFSkillPracticeBox", CIFSk
                                                     CIFSkillPracticeBox::DestroyObject, &g_CIFPracticeRuntimeClass,
                                                     sizeof(CIFSkillPracticeBox), 0);
 
-// 0xDAF2E0: the CIFSkillPracticeBox message map, walked by the unported dispatcher.
-extern BYTE g_CIFSkillPracticeBoxMessageMap_DAF2E0;
+// 0xDAF2E0: the CIFSkillPracticeBox message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSkillPracticeBox, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFSkillPracticeBox::OnChar)   // 0x706B30
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CIFSkillPracticeBox::OnConfirm)                     // 0x706A20
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFSkillPracticeBox::OnCancel)                      // 0x7061D0
+END_MSGMAP()
 
 namespace
 {
@@ -93,7 +97,7 @@ int CIFSkillPracticeBox::GetClassMetadataValue()
 // slot 3 (0x706160)
 void* CIFSkillPracticeBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillPracticeBoxMessageMap_DAF2E0;
+    return &g_CIFSkillPracticeBoxMessageMap;
 }
 
 // slot 10 (0x706870)

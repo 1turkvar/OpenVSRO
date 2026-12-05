@@ -22,8 +22,11 @@ SGWndRuntimeClass g_CIFStorageRoomRuntimeClass("CIFStorageRoom", CIFStorageRoom:
                                                CIFStorageRoom::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                sizeof(CIFStorageRoom), 0);
 
-// 0xDA8960: the CIFStorageRoom message map, walked by the unported dispatcher.
-extern BYTE g_CIFStorageRoomMessageMap_DA8960;
+// 0xDA8960: the CIFStorageRoom message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStorageRoom, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFStorageRoom::OnGoldButtonClicked)   // 0x6CC060
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFStorageRoom::OnTabChanged)          // 0x6CCF80
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMainPopup;
@@ -132,7 +135,7 @@ int CIFStorageRoom::GetClassMetadataValue()
 // slot 3 (0x6CC000)
 void* CIFStorageRoom::GetSharedDispatchMetadata()
 {
-    return &g_CIFStorageRoomMessageMap_DA8960;
+    return &g_CIFStorageRoomMessageMap;
 }
 
 // slot 10 (0x6CC780)

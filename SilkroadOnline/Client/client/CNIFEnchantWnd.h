@@ -54,10 +54,10 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5942F0: the alchemy tab: the socket page stops (a running insert is cancelled), resets and
     // hides; the alchemy page shows; the caption "UIIT_CTL_WK_ALCHEMY".
-    void OnAlchemyTab(const int* pInfo, const void* pArgument);
+    void OnAlchemyTab();
     // 0x59E2D0: the socket tab (unless it already shows): the alchemy page stops its operation, hides
     // and closes its message box; the socket page shows, empty; the caption "UIIT_CTL_SOCKET_TAP_TITLE".
-    void OnSocketTab(const int* pInfo, const void* pArgument);
+    void OnSocketTab();
 
     // 0x592650 (the reinforcement result packets 0x8729E0 / 0x872CD0): report the result of the item
     // in inventory slot bySlot: byFlags 0x10 success (unless s_bQuietSuccess), 0x20 failure (bit 0:

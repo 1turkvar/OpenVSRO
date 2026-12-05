@@ -16,8 +16,9 @@ SGWndRuntimeClass g_CIFFortressMapFrameRuntimeClass("CIFFortressMapFrame", CIFFo
                                                     CIFFortressMapFrame::DestroyObject, &g_CIFFrameRuntimeClass,
                                                     sizeof(CIFFortressMapFrame), 0);
 
-// 0xDB6B8C: the CIFFortressMapFrame message map, walked by the unported dispatcher.
-extern BYTE g_CIFFortressMapFrameMessageMap_DB6B8C;
+// 0xDB6B8C: the CIFFortressMapFrame message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFFortressMapFrame, CIFWnd)
+END_MSGMAP()
 
 // --- unported callees ---
 // 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window (the frame's parent)
@@ -76,7 +77,7 @@ int CIFFortressMapFrame::GetClassMetadataValue()
 // slot 3 (0x75D780)
 void* CIFFortressMapFrame::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressMapFrameMessageMap_DB6B8C;
+    return &g_CIFFortressMapFrameMessageMap;
 }
 
 // slot 10 (0x75DD50)

@@ -1,4 +1,5 @@
 #include "CIFCOS.h"
+#include "CIFCOSSetup.h"
 #include "CIFSelectableArea.h"
 #include "CIFCOSInfo.h"
 #include "CIFCOSInventory.h"
@@ -17,11 +18,13 @@ SGWndRuntimeClass g_CIFCOSRuntimeClass("CIFCOS", CIFCOS::CreateObject, CIFCOS::D
 
 // 0xDBA074: the CIFCOS message map (entries 0xEBE390: tabs 100..102 OnTabClicked), walked by the
 // unported dispatcher.
-extern BYTE g_CIFCOSMessageMap_DBA074;
+BEGIN_MSGMAP(CIFCOS, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+    MSGMAP_ENTRY(0x1, 0x0, 102, 102, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+END_MSGMAP()
 
 // --- unported callees ---
-// CIFCOSSetup (control 123): show the COS dwCosId.
-extern void   (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);   // 0x7A8290
 
 namespace
 {
@@ -93,7 +96,7 @@ int CIFCOS::GetClassMetadataValue()
 // slot 3 (0x79F7B0)
 void* CIFCOS::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSMessageMap_DBA074;
+    return &g_CIFCOSMessageMap;
 }
 
 // slot 10 (0x79F9A0)
@@ -202,7 +205,7 @@ void CIFCOS::ShowSetupWindow(BYTE bShow)
         m_resource.CreateControlsFromLayout(LString("COSSetupWnd"), this);
         m_pSetupWnd = m_resource.FindValueByKey(CONTROL_SETUP, true);
     }
-    CIFCOSSetup_SetPet(m_pSetupWnd, m_dwCosId);
+    static_cast<CIFCOSSetup*>(m_pSetupWnd)->SetPet(m_dwCosId);
 }
 
 // 0x79FE10

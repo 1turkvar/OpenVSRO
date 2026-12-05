@@ -37,8 +37,13 @@ SGWndRuntimeClass g_CIFStoreForPackageRuntimeClass("CIFStoreForPackage", CIFStor
                                                    CIFStoreForPackage::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                    sizeof(CIFStoreForPackage), 0);
 
-// 0xDA8D58: the CIFStoreForPackage message map, walked by the unported dispatcher.
-extern BYTE g_CIFStoreForPackageMessageMap_DA8D58;
+// 0xDA8D58: the CIFStoreForPackage message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStoreForPackage, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFStoreForPackage::OnTabClicked)       // 0x6D34D0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFStoreForPackage::OnSellClicked)        // 0x6D28D0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFStoreForPackage::OnRepairAllClicked)   // 0x6D36C0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFStoreForPackage::OnPageChanged)        // 0x6D3790
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMainPopup;
@@ -185,7 +190,7 @@ int CIFStoreForPackage::GetClassMetadataValue()
 // slot 3 (0x6D2740)
 void* CIFStoreForPackage::GetSharedDispatchMetadata()
 {
-    return &g_CIFStoreForPackageMessageMap_DA8D58;
+    return &g_CIFStoreForPackageMessageMap;
 }
 
 // slot 4 (0x6D2750)

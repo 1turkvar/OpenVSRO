@@ -10,7 +10,7 @@
 #include "SPartyInfo.h"
 #include "CPartyRegData.h"                      // SPartyRegEntry
 #include "SPartyMatchRegistration.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "StringConvert.h"                      // WideToLString
 #include "SGWndRuntimeClass.h"
@@ -25,8 +25,13 @@ SGWndRuntimeClass g_CIFPartyMatchRegisterRuntimeClass("CIFPartyMatchRegister", C
                                                       CIFPartyMatchRegister::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                       sizeof(CIFPartyMatchRegister), 0);
 
-// 0xDB3DC8: the CIFPartyMatchRegister message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartyMatchRegisterMessageMap_DB3DC8;
+// 0xDB3DC8: the CIFPartyMatchRegister message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPartyMatchRegister, CIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFPartyMatchRegister::OnChar)   // 0x73EF60
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFPartyMatchRegister::OnRegisterButton)              // 0x73F370
+    MSGMAP_ENTRY(0x1, 0x0, 61, 61, MSGSIG_V, CIFPartyMatchRegister::OnCancelButton)                // 0x73EF50
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CIFPartyMatchRegister::OnPurposeChanged)              // 0x73F610
+END_MSGMAP()
 
 namespace
 {
@@ -118,7 +123,7 @@ int CIFPartyMatchRegister::GetClassMetadataValue()
 // slot 3 (0x73EE80)
 void* CIFPartyMatchRegister::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartyMatchRegisterMessageMap_DB3DC8;
+    return &g_CIFPartyMatchRegisterMessageMap;
 }
 
 // slot 10 (0x73F820)

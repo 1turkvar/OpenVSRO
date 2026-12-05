@@ -15,7 +15,8 @@ SGWndRuntimeClass g_CIFFortressBusinessRuntimeClass("CIFFortressBusiness",
                                                     sizeof(CIFFortressBusiness), 0);
 
 // 0xDB5E18: the CIFFortressBusiness message map (static data of the original).
-extern BYTE g_CIFFortressBusinessMessageMap_DB5E18;
+BEGIN_MSGMAP(CIFFortressBusiness, CIFMainFrame)
+END_MSGMAP()
 
 
 namespace
@@ -79,7 +80,7 @@ int CIFFortressBusiness::GetClassMetadataValue()
 // slot 3 (0x754CF0)
 void* CIFFortressBusiness::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressBusinessMessageMap_DB5E18;
+    return &g_CIFFortressBusinessMessageMap;
 }
 
 // slot 10 (0x755190)

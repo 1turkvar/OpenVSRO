@@ -9,8 +9,9 @@
 SGWndRuntimeClass g_CIFQuickStateWndRuntimeClass("CIFQuickStateWnd", CIFQuickStateWnd::CreateObject, CIFQuickStateWnd::DestroyObject,
                                    &g_CIFWndRuntimeClass, sizeof(CIFQuickStateWnd), 0);
 
-// 0xD89B38: the CIFQuickStateWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFQuickStateWndMessageMap_D89B38;
+// 0xD89B38: the CIFQuickStateWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFQuickStateWnd, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -62,7 +63,7 @@ int CIFQuickStateWnd::GetClassMetadataValue()
 // slot 3 (0x55E270)
 void* CIFQuickStateWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuickStateWndMessageMap_D89B38;
+    return &g_CIFQuickStateWndMessageMap;
 }
 
 // slot 10 (0x55E3E0)

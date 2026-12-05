@@ -99,17 +99,17 @@ public:
     void OnPageChanged(const int* pInfo, const void* pArgument);
     // 0x6C20D0: a result row was clicked: it becomes the selected row (when it shows an entry); the
     // whisper button and the seller follow.
-    void OnRowClicked(const int* pInfo, const void* pArgument);
+    void OnRowClicked();
     // 0x6C83B0: "buy": the selected row's entry is copied to s_buyEntry and the centred confirmation
     // box shows it.
-    void OnBuyClicked(const int* pInfo, const void* pArgument);
+    void OnBuyClicked();
     // 0x6C9D70: "search": with a sub category (and a class where it has classes) the pages are
     // dropped and the first page is asked for (mode 1 the first time in the session, then 2).
-    void OnSearchClicked(const int* pInfo, const void* pArgument);
+    void OnSearchClicked();
     // 0x6BF560: "whisper": the chat input gets the selected seller as whisper target and the focus.
-    void OnWhisperClicked(const int* pInfo, const void* pArgument);
+    void OnWhisperClicked();
     // 0x6C71F0: a sort button (the sender) was clicked: refresh the page sorted by its key (1 .. 5).
-    void OnSortClicked(const int* pInfo, const void* pArgument);
+    void OnSortClicked();
 
     // --- members (also called by the packet handlers 0x88DCA0 / 0x88DEC0 and CGInterface) ---
     // 0x6BECB0: the gold label: the inventory gold (digit groups of 3) and "UIIT_STT_GOLD".
@@ -255,3 +255,6 @@ C_ASSERT(sizeof(CNIFStallNetwork) == 0x850);
 
 // 0x00EEA82C: the CNIFStallNetwork runtime-class record (defined in CNIFStallNetwork.cpp).
 extern SGWndRuntimeClass g_CNIFStallNetworkRuntimeClass;
+
+// 0x00DA8090: the CNIFStallNetwork message map (CNIFStallNetwork.cpp), the base map of its derived classes' maps.
+extern SMsgMap g_CNIFStallNetworkMessageMap;

@@ -18,7 +18,9 @@ SGWndRuntimeClass g_CIFQuestRuntimeClass("CIFQuest", CIFQuest::CreateObject, CIF
                                          &g_CIFWndRuntimeClass, sizeof(CIFQuest), 0);
 
 // 0xDA9B24: the CIFQuest message map, walked by the dispatcher.
-extern BYTE g_CIFQuestMessageMap_DA9B24;
+BEGIN_MSGMAP(CIFQuest, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFQuest::OnSlotClicked)   // 0x6E2B10
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +80,7 @@ int CIFQuest::GetClassMetadataValue()
 // slot 3 (0x6DBEB0)
 void* CIFQuest::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuestMessageMap_DA9B24;
+    return &g_CIFQuestMessageMap;
 }
 
 // slot 4 (0x6DBEC0)

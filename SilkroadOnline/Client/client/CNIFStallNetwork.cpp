@@ -12,7 +12,7 @@
 #include "Data/StallNetworkData.h"              // CStallNetworkData, SFmnCategoryTreeRecord
 #include "FmnCategoryTreeRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CIFInventory.h"
 #include "CIFMainPopup.h"
 #include "StringConvert.h"                      // MultiToLWString
@@ -28,8 +28,23 @@ SGWndRuntimeClass g_CNIFStallNetworkRuntimeClass("CNIFStallNetwork", CNIFStallNe
                                                  CNIFStallNetwork::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                                  sizeof(CNIFStallNetwork), 0);
 
-// 0xDA8090: the CNIFStallNetwork message map, walked by the unported dispatcher.
-extern BYTE g_CNIFStallNetworkMessageMap_DA8090;
+// 0xDA8090: the CNIFStallNetwork message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFStallNetwork, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFStallNetwork::OnBindControls)        // 0x6C5140
+    MSGMAP_ENTRY(0x2, 0x8070, 6, 6, MSGSIG_V_MESSAGE_HWND, CNIFStallNetwork::OnCategoryChanged)      // 0x6C4830
+    MSGMAP_ENTRY(0x2, 0x8070, 7, 7, MSGSIG_V_MESSAGE_HWND, CNIFStallNetwork::OnSubcategoryChanged)   // 0x6C2050
+    MSGMAP_ENTRY(0x2, 0x8070, 8, 8, MSGSIG_V_MESSAGE_HWND, CNIFStallNetwork::OnClassChanged)         // 0x6BC660
+    MSGMAP_ENTRY(0x2, 0x8071, 16, 16, MSGSIG_V_MESSAGE_HWND, CNIFStallNetwork::OnPageChanged)        // 0x6C70D0
+    MSGMAP_ENTRY(0x1, 0x0, 120, 120, MSGSIG_V, CNIFStallNetwork::OnRowClicked)                       // 0x6C20D0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CNIFStallNetwork::OnBuyClicked)                         // 0x6C83B0
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFStallNetwork::OnSearchClicked)                        // 0x6C9D70
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CNIFStallNetwork::OnWhisperClicked)                     // 0x6BF560
+    MSGMAP_ENTRY(0x1, 0x0, 1397, 1397, MSGSIG_V, CNIFStallNetwork::OnSortClicked)                    // 0x6C71F0
+    MSGMAP_ENTRY(0x1, 0x0, 1393, 1393, MSGSIG_V, CNIFStallNetwork::OnSortClicked)                    // 0x6C71F0
+    MSGMAP_ENTRY(0x1, 0x0, 1394, 1394, MSGSIG_V, CNIFStallNetwork::OnSortClicked)                    // 0x6C71F0
+    MSGMAP_ENTRY(0x1, 0x0, 1398, 1398, MSGSIG_V, CNIFStallNetwork::OnSortClicked)                    // 0x6C71F0
+    MSGMAP_ENTRY(0x1, 0x0, 1395, 1395, MSGSIG_V, CNIFStallNetwork::OnSortClicked)                    // 0x6C71F0
+END_MSGMAP()
 
 // 0x00EEA828
 BYTE CNIFStallNetwork::s_bSearchRequested = 0;
@@ -118,7 +133,7 @@ int CNIFStallNetwork::GetClassMetadataValue()
 // slot 3 (0x6BC590)
 void* CNIFStallNetwork::GetSharedDispatchMetadata()
 {
-    return &g_CNIFStallNetworkMessageMap_DA8090;
+    return &g_CNIFStallNetworkMessageMap;
 }
 
 // slot 4 (0x6BC5A0)
@@ -269,7 +284,7 @@ void CNIFStallNetwork::OnPageChanged(const int* pInfo, const void* /*pArgument*/
 }
 
 // 0x6C20D0
-void CNIFStallNetwork::OnRowClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetwork::OnRowClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderControlId();
     for ( int nRow = 0; nRow < SLOT_COUNT; ++nRow )
@@ -295,7 +310,7 @@ void CNIFStallNetwork::OnRowClicked(const int* /*pInfo*/, const void* /*pArgumen
 }
 
 // 0x6C83B0
-void CNIFStallNetwork::OnBuyClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetwork::OnBuyClicked()
 {
     if ( !m_pSelectedSlot )
         return;
@@ -314,7 +329,7 @@ void CNIFStallNetwork::OnBuyClicked(const int* /*pInfo*/, const void* /*pArgumen
 }
 
 // 0x6C9D70
-void CNIFStallNetwork::OnSearchClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetwork::OnSearchClicked()
 {
     int nSubcategory = m_pSubcategoryCombo->GetSelection();
     int nClass       = m_pClassCombo->GetSelection();
@@ -354,7 +369,7 @@ void CNIFStallNetwork::OnSearchClicked(const int* /*pInfo*/, const void* /*pArgu
 }
 
 // 0x6BF560
-void CNIFStallNetwork::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetwork::OnWhisperClicked()
 {
     if ( !m_pSelectedSlot )
         return;
@@ -365,7 +380,7 @@ void CNIFStallNetwork::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArg
 }
 
 // 0x6C71F0
-void CNIFStallNetwork::OnSortClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetwork::OnSortClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderId();
     for ( int nKey = 1; nKey <= SORT_KEY_COUNT; ++nKey )

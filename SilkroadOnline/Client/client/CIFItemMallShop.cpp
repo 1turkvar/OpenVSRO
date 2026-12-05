@@ -3,7 +3,7 @@
 #include "CIFSelectableArea.h"
 #include "CGInterface.h"                        // g_pCGInterface (the queued / pending actions)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (the shops, the stock keys)
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender (the stock request)
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender (the stock request)
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CMallItemData.h"
 #include "CSOItem.h"
@@ -28,7 +28,10 @@ SGWndRuntimeClass g_CIFItemMallShopRuntimeClass("CIFItemMallShop",
                                                 sizeof(CIFItemMallShop), 0);
 
 // 0xDCA968: the CIFItemMallShop message map, walked by the dispatcher.
-extern BYTE g_CIFItemMallShopMessageMap_DCA968;
+BEGIN_MSGMAP(CIFItemMallShop, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFItemMallShop::SelectTabByFocus)              // 0x7CBE00
+    MSGMAP_ENTRY(0x2, 0x8070, 74, 74, MSGSIG_V_MESSAGE_HWND, CIFItemMallShop::OnPageChanged)   // 0x7CBD80
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -113,7 +116,7 @@ int CIFItemMallShop::GetClassMetadataValue()
 // slot 3 (0x7CBD20)
 void* CIFItemMallShop::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallShopMessageMap_DCA968;
+    return &g_CIFItemMallShopMessageMap;
 }
 
 // slot 4 (0x7CBD30)

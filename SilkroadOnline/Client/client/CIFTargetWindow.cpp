@@ -33,7 +33,9 @@ SGWndRuntimeClass g_CIFTargetWindowRuntimeClass("CIFTargetWindow",
                                                 &g_CIFWndRuntimeClass, sizeof(CIFTargetWindow), 0);
 
 // 0x00DA5054: the message map (data; its entry is built by the dynamic initializer at 0xD6C020).
-extern BYTE g_CIFTargetWindowMessageMap_DA5054;
+BEGIN_MSGMAP(CIFTargetWindow, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFTargetWindow::OnClose)   // 0x698BE0
+END_MSGMAP()
 
 namespace
 {
@@ -154,7 +156,7 @@ int CIFTargetWindow::GetClassMetadataValue()
 // slot 3 (0x698A50)
 void* CIFTargetWindow::GetSharedDispatchMetadata()
 {
-    return &g_CIFTargetWindowMessageMap_DA5054;
+    return &g_CIFTargetWindowMessageMap;
 }
 
 // slot 10 (0x699080)

@@ -67,10 +67,10 @@ public:
     // hidden). 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5DAB50: a sort button (the sender) was clicked: refresh the page sorted by its key (1 .. 5).
-    void OnSortClicked(const int* pInfo, const void* pArgument);
+    void OnSortClicked();
     // 0x5D92E0: "settle": request 0x750B with the ids of every entry of every page; the settle button
     // is disabled for a second (timer 1).
-    void OnSettleClicked(const int* pInfo, const void* pArgument);
+    void OnSettleClicked();
     // 0x5DAB90: the page control moved to page pInfo[3]: show it (every fourth page extends the page
     // control); a page past the last shows nothing.
     void OnPageChanged(const int* pInfo, const void* pArgument);

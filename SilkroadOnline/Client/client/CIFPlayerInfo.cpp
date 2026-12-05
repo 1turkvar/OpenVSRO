@@ -3,6 +3,7 @@
 #include "CIFGauge.h"
 #include "CIFStatic.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CGInterface.h"                        // g_pCGInterface->SendStatIncrease
 #include "CCharacterDependentData.h"            // g_charDependentData: derived stats, training camp
 #include "SCharacterDerivedStats.h"
 #include "STrainingCampMember.h"
@@ -22,8 +23,11 @@ SGWndRuntimeClass g_CIFPlayerInfoRuntimeClass("CIFPlayerInfo", CIFPlayerInfo::Cr
                                               CIFPlayerInfo::DestroyObject, &g_CIFWndRuntimeClass,
                                               sizeof(CIFPlayerInfo), 0);
 
-// 0xDA7A14: the CIFPlayerInfo message map, walked by the unported dispatcher.
-extern BYTE g_CIFPlayerInfoMessageMap_DA7A14;
+// 0xDA7A14: the CIFPlayerInfo message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPlayerInfo, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFPlayerInfo::OnIncreaseStr)   // 0x6B83F0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFPlayerInfo::OnIncreaseInt)   // 0x6B8410
+END_MSGMAP()
 
 namespace
 {
@@ -33,6 +37,10 @@ namespace
     const wchar_t* const s_szNoneKey         = L"UIIT_STT_NONE";                // 0xD96EB0
     const wchar_t* const s_szGradeKey        = L"UIIT_STT_GRADE";               // 0xDA1DF8
     const int            BALANCE_CAP         = 120;
+    // The stat buttons' request to the interface: this window's id and the stat.
+    const int            WND_PLAYER_INFO     = 75;
+    const int            STAT_STR            = 1;
+    const int            STAT_INT            = 2;
 
     // The job pictures and the job name keys (by the character's country: 0 the Chinese, 1 the
     // European name), one per job type 1 .. 3.
@@ -118,6 +126,18 @@ void CIFPlayerInfo::DestroyObject(CIFPlayerInfo* pObject)
     }
 }
 
+// 0x6B83F0
+void CIFPlayerInfo::OnIncreaseStr()
+{
+    g_pCGInterface->SendStatIncrease(WND_PLAYER_INFO, STAT_STR, 0, 1);
+}
+
+// 0x6B8410
+void CIFPlayerInfo::OnIncreaseInt()
+{
+    g_pCGInterface->SendStatIncrease(WND_PLAYER_INFO, STAT_INT, 0, 1);
+}
+
 // slot 0 (0x6B82E0)
 void* CIFPlayerInfo::GetClassMetadataAddress()
 {
@@ -133,7 +153,7 @@ int CIFPlayerInfo::GetClassMetadataValue()
 // slot 3 (0x6B8200)
 void* CIFPlayerInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFPlayerInfoMessageMap_DA7A14;
+    return &g_CIFPlayerInfoMessageMap;
 }
 
 // slot 23 (0x6B8310): the start values divide the health by ten times the strength / intellect.

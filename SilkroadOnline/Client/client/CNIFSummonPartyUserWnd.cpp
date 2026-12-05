@@ -5,7 +5,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CCharacterDependentData.h"            // g_charDependentData (the party)
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // MultiToLWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -20,8 +20,13 @@ SGWndRuntimeClass g_CNIFSummonPartyUserWndRuntimeClass("CNIFSummonPartyUserWnd",
                                                        &g_CNIFMainFrameRuntimeClass,
                                                        sizeof(CNIFSummonPartyUserWnd), 0);
 
-// 0xD97EEC: the CNIFSummonPartyUserWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFSummonPartyUserWndMessageMap_D97EEC;
+// 0xD97EEC: the CNIFSummonPartyUserWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFSummonPartyUserWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFSummonPartyUserWnd::OnKeyDown)        // 0x607780
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSummonPartyUserWnd::OnSummonClicked)        // 0x607660
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFSummonPartyUserWnd::SummonSelectedUser)                      // 0x607C80
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSummonPartyUserWnd::OnSummonConfirmation)   // 0x6076D0
+END_MSGMAP()
 
 // 0x609C90
 CNIFSummonPartyUserWnd::CNIFSummonPartyUserWnd()   // : CNIFMainFrame() (0x4799C0)
@@ -72,7 +77,7 @@ int CNIFSummonPartyUserWnd::GetClassMetadataValue()
 // slot 3 (0x607650)
 void* CNIFSummonPartyUserWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSummonPartyUserWndMessageMap_D97EEC;
+    return &g_CNIFSummonPartyUserWndMessageMap;
 }
 
 // slot 5 (0x607680)

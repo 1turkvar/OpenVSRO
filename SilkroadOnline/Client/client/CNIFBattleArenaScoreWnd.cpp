@@ -14,8 +14,11 @@ SGWndRuntimeClass g_CNIFBattleArenaScoreWndRuntimeClass("CNIFBattleArenaScoreWnd
                                                         CNIFBattleArenaScoreWnd::DestroyObject,
                                                         &g_CNIFWndRuntimeClass, sizeof(CNIFBattleArenaScoreWnd), 0);
 
-// 0xD8D554: the CNIFBattleArenaScoreWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFBattleArenaScoreWndMessageMap_D8D554;
+// 0xD8D554: the CNIFBattleArenaScoreWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFBattleArenaScoreWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBattleArenaScoreWnd::OnBindControls)   // 0x585040
+    MSGMAP_ENTRY(0x80A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBattleArenaScoreWnd::OnMoveRequest)     // 0x584F10
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +81,7 @@ int CNIFBattleArenaScoreWnd::GetClassMetadataValue()
 // slot 3 (0x584E00)
 void* CNIFBattleArenaScoreWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFBattleArenaScoreWndMessageMap_D8D554;
+    return &g_CNIFBattleArenaScoreWndMessageMap;
 }
 
 // slot 38 (0x584EF0)

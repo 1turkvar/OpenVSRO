@@ -18,7 +18,13 @@ SGWndRuntimeClass g_CNIFOpenMarketRuntimeClass("CNIFOpenMarket", CNIFOpenMarket:
                                                sizeof(CNIFOpenMarket), 0);
 
 // 0xD944F0: the CNIFOpenMarket message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketMessageMap_D944F0;
+BEGIN_MSGMAP(CNIFOpenMarket, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarket::OnBindControls)    // 0x5CCB10
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOpenMarket::OnKeyDown)   // 0x5CC540
+    MSGMAP_ENTRY(0x1, 0x0, 94, 94, MSGSIG_V, CNIFOpenMarket::ShowSearchPage)                   // 0x5CC6E0
+    MSGMAP_ENTRY(0x1, 0x0, 95, 95, MSGSIG_V, CNIFOpenMarket::ShowRegistrationPage)             // 0x5CC770
+    MSGMAP_ENTRY(0x1, 0x0, 96, 96, MSGSIG_V, CNIFOpenMarket::ShowBalancePage)                  // 0x5CC800
+END_MSGMAP()
 
 // --- unported callees ---
 // CGInterface (unported member): show (1) or hide (0) the open market icon (198) of the interface
@@ -105,7 +111,7 @@ int CNIFOpenMarket::GetClassMetadataValue()
 // slot 3 (0x5CC4B0)
 void* CNIFOpenMarket::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketMessageMap_D944F0;
+    return &g_CNIFOpenMarketMessageMap;
 }
 
 // slot 5 (0x5CC5E0)

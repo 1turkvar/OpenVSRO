@@ -12,7 +12,9 @@ SGWndRuntimeClass g_CIFGuildMasterLeaveSlotRuntimeClass("CIFGuildMasterLeaveSlot
 
 // 0xDB01E0: the CIFGuildMasterLeaveSlot message map (OnSelectionClick 0x70AE20), walked by the
 // dispatcher.
-extern BYTE g_CIFGuildMasterLeaveSlotMessageMap_DB01E0;
+BEGIN_MSGMAP(CIFGuildMasterLeaveSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFGuildMasterLeaveSlot::OnSelectionClick)   // 0x70AE20
+END_MSGMAP()
 
 namespace
 {
@@ -69,7 +71,7 @@ int CIFGuildMasterLeaveSlot::GetClassMetadataValue()
 // slot 3 (0x70ACC0)
 void* CIFGuildMasterLeaveSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildMasterLeaveSlotMessageMap_DB01E0;
+    return &g_CIFGuildMasterLeaveSlotMessageMap;
 }
 
 // slot 10 (0x70AEE0)

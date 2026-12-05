@@ -12,7 +12,9 @@ SGWndRuntimeClass g_CIFVideoOptionSlotRuntimeClass("CIFVideoOptionSlot", CIFVide
                                                    sizeof(CIFVideoOptionSlot), 0);
 
 // 0xDAC5DC: the CIFVideoOptionSlot message map, walked by the dispatcher.
-extern BYTE g_CIFVideoOptionSlotMessageMap_DAC5DC;
+BEGIN_MSGMAP(CIFVideoOptionSlot, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806F, 2, 2, MSGSIG_V_MESSAGE_HWND, CIFVideoOptionSlot::OnSelectionChanged)   // 0x6F6DD0
+END_MSGMAP()
 
 namespace
 {
@@ -69,7 +71,7 @@ int CIFVideoOptionSlot::GetClassMetadataValue()
 // slot 3 (0x6F6D60)
 void* CIFVideoOptionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFVideoOptionSlotMessageMap_DAC5DC;
+    return &g_CIFVideoOptionSlotMessageMap;
 }
 
 // slot 10 (0x6F6FA0)
@@ -85,7 +87,7 @@ char CIFVideoOptionSlot::OnCreate(int /*nParam*/)
 }
 
 // 0x6F6DD0
-void CIFVideoOptionSlot::OnSelectionChanged()
+void CIFVideoOptionSlot::OnSelectionChanged(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     const int nSelection = m_pCombo->GetSelection();
     if ( nSelection == -1 )

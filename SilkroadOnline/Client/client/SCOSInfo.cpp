@@ -7,8 +7,6 @@
 #include "CICPlayer.h"              // g_pLocalPlayer, GetCosDataMgr
 
 // --- unported callees ---
-// 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
-extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 
 namespace
 {
@@ -273,6 +271,6 @@ BOOL SCOSInfo::UpdateResourceDecay(float fElapsed, int /*nUnused*/)
     fHungerAccum = fAccum - (float)(unsigned int)n64Drain;
     wHunger = (WORD)(wOldHunger - n64Drain);
     if ( wOldHunger >= HUNGER_HUNGRY_BELOW && wHunger < HUNGER_HUNGRY_BELOW )
-        CCOSDataMgr_HandleCosRemoved(g_pLocalPlayer->GetCosDataMgr(), dwCosId, 1);
+        g_pLocalPlayer->GetCosDataMgr()->OnCosHungerChanged(dwCosId, 1);
     return TRUE;
 }

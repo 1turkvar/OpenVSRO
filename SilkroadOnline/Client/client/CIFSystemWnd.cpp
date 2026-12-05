@@ -5,7 +5,7 @@
 #include "CNIFEnchantWnd.h"
 #include "CNIFAlchemyWnd.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

@@ -11,7 +11,7 @@
 #include "SGuildInfo.h"
 #include "SStoredEntry.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // swprintf_s
@@ -22,8 +22,25 @@
 SGWndRuntimeClass g_CNIFLetterRuntimeClass("CNIFLetter", CNIFLetter::CreateObject, CNIFLetter::DestroyObject,
                                            &g_CNIFFrameRuntimeClass, sizeof(CNIFLetter), 0);
 
-// 0xD939D0: the CNIFLetter message map, walked by the unported dispatcher.
-extern BYTE g_CNIFLetterMessageMap_D939D0;
+// 0xD939D0: the CNIFLetter message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFLetter, CNIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFLetter::OnKeyDown)     // 0x5C49D0
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFLetter::OnBindControls)      // 0x5C4A70
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CNIFLetter::OnWriteClicked)                     // 0x5BFA30
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFLetter::OpenSelectedLetter)                 // 0x5C0D60
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFLetter::OnDeleteClicked)                    // 0x5C12D0
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFLetter::SelectGuildLetter)                  // 0x5BEC10
+    MSGMAP_ENTRY(0x1, 0x0, 57, 57, MSGSIG_V, CNIFLetter::SelectUnionLetter)                  // 0x5BEC40
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CNIFLetter::OnSendClicked)                    // 0x5C4B90
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CNIFLetter::CloseDetail)                      // 0x5C49A0
+    MSGMAP_ENTRY(0x1, 0x0, 118, 118, MSGSIG_V, CNIFLetter::OnReplyClicked)                   // 0x5BFC40
+    MSGMAP_ENTRY(0x1, 0x0, 119, 119, MSGSIG_V, CNIFLetter::OnDetailDeleteClicked)            // 0x5C49C0
+    MSGMAP_ENTRY(0x1, 0x0, 120, 120, MSGSIG_V, CNIFLetter::CloseDetail)                      // 0x5C49A0
+    MSGMAP_ENTRY(0x1, 0x0, 114, 114, MSGSIG_V, CNIFLetter::OnSortButtonClicked)              // 0x5C47B0
+    MSGMAP_ENTRY(0x1, 0x0, 113, 113, MSGSIG_V, CNIFLetter::OnSortButtonClicked)              // 0x5C47B0
+    MSGMAP_ENTRY(0x2, 0x1, 338, 338, MSGSIG_V_MESSAGE_HWND, CNIFLetter::OnScrollChanged)     // 0x5C3540
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFLetter::OnDeleteBoxResult)   // 0x5C2AA0
+END_MSGMAP()
 
 namespace
 {
@@ -91,7 +108,7 @@ int CNIFLetter::GetClassMetadataValue()
 // slot 3 (0x5BEB90)
 void* CNIFLetter::GetSharedDispatchMetadata()
 {
-    return &g_CNIFLetterMessageMap_D939D0;
+    return &g_CNIFLetterMessageMap;
 }
 
 // 0x5BEBA0 (inline)

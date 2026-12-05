@@ -92,10 +92,10 @@ public:
     // (CIFDecoratedStatic 82, 128 x 128, 24 frames), the button tooltips. 1.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x592BE0: "make": with an item and no cursor action, choose a socket to punch (cursor 174).
-    void OnMakeClicked(const int* pInfo, const void* pArgument);
+    void OnMakeClicked();
     // 0x592C30: "remove" (enabled only): during an insert it cancels it; idle with an item and no
     // cursor action, choose a socket to empty (cursor 175).
-    void OnRemoveClicked(const int* pInfo, const void* pArgument);
+    void OnRemoveClicked();
     // 0x5939C0: the confirmation box answered: job 2 starts the removal, job 3 sends the insert; a
     // refusal cancels. The box is closed. 1.
     int  OnSimpleMsgBoxResult(DWORD wParam, int nResult);

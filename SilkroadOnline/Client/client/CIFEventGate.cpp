@@ -23,7 +23,10 @@ SGWndRuntimeClass g_CIFEventGateRuntimeClass("CIFEventGate",
                                              sizeof(CIFEventGate), 0);
 
 // 0xDA00AC: the CIFEventGate message map (static data of the original).
-extern BYTE g_CIFEventGateMessageMap_DA00AC;
+BEGIN_MSGMAP(CIFEventGate, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFEventGate::OnKeyChar)   // 0x65D070
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFEventGate::OnOkClicked)                      // 0x65D060
+END_MSGMAP()
 
 namespace
 {
@@ -92,7 +95,7 @@ int CIFEventGate::GetClassMetadataValue()
 // slot 3 (0x65D030)
 void* CIFEventGate::GetSharedDispatchMetadata()
 {
-    return &g_CIFEventGateMessageMap_DA00AC;
+    return &g_CIFEventGateMessageMap;
 }
 
 // slot 10 (0x65D970)

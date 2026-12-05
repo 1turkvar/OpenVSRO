@@ -11,7 +11,8 @@ SGWndRuntimeClass g_CIFVScrollColumnViewRuntimeClass("CIFVScrollColumnView", CIF
                                                      sizeof(CIFVScrollColumnView), 0);
 
 // 0xD9A66C: the CIFVScrollColumnView message map, walked by the dispatcher.
-extern BYTE g_CIFVScrollColumnViewMessageMap_D9A66C;
+BEGIN_MSGMAP(CIFVScrollColumnView, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -72,7 +73,7 @@ int CIFVScrollColumnView::GetClassMetadataValue()
 // slot 3 (0x62DD10)
 void* CIFVScrollColumnView::GetSharedDispatchMetadata()
 {
-    return &g_CIFVScrollColumnViewMessageMap_D9A66C;
+    return &g_CIFVScrollColumnViewMessageMap;
 }
 
 // slot 10 (0x62DD20)

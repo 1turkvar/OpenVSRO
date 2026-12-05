@@ -35,7 +35,7 @@
 #include "WStringFromQuotedLine.h"
 #include "StringConvert.h"                      // MultiToWide / WideToLString
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -49,8 +49,28 @@ SGWndRuntimeClass g_CNIFGuildWndRuntimeClass("CNIFGuildWnd", CNIFGuildWnd::Creat
                                              CNIFGuildWnd::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                              sizeof(CNIFGuildWnd), 0);
 
-// 0xD92350: the CNIFGuildWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildWndMessageMap_D92350;
+// 0xD92350: the CNIFGuildWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFGuildWnd::OnKeyDown)       // 0x5B3CC0
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildWnd::OnBindControls)        // 0x5B57C0
+    MSGMAP_ENTRY(0x1, 0x0, 220, 220, MSGSIG_V, CNIFGuildWnd::ShowGuildView)                      // 0x5B48E0
+    MSGMAP_ENTRY(0x1, 0x0, 221, 221, MSGSIG_V, CNIFGuildWnd::ShowCommunityView)                  // 0x5B4930
+    MSGMAP_ENTRY(0x1, 0x0, 37, 37, MSGSIG_V, CNIFGuildWnd::OnMemberButtonClicked)                // 0x5B63E0
+    MSGMAP_ENTRY(0x1, 0x0, 38, 38, MSGSIG_V, CNIFGuildWnd::OnMemberButtonClicked)                // 0x5B63E0
+    MSGMAP_ENTRY(0x1, 0x0, 39, 39, MSGSIG_V, CNIFGuildWnd::OnMemberButtonClicked)                // 0x5B63E0
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFGuildWnd::OnMemberButtonClicked)                // 0x5B63E0
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFGuildWnd::OnMemberButtonClicked)                // 0x5B63E0
+    MSGMAP_ENTRY(0x1, 0x0, 400, 400, MSGSIG_V, CNIFGuildWnd::OnSortButtonClicked)                // 0x5BAAE0
+    MSGMAP_ENTRY(0x1, 0x0, 401, 401, MSGSIG_V, CNIFGuildWnd::OnSortButtonClicked)                // 0x5BAAE0
+    MSGMAP_ENTRY(0x1, 0x0, 402, 402, MSGSIG_V, CNIFGuildWnd::OnSortButtonClicked)                // 0x5BAAE0
+    MSGMAP_ENTRY(0x1, 0x0, 403, 403, MSGSIG_V, CNIFGuildWnd::OnSortButtonClicked)                // 0x5BAAE0
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CNIFGuildWnd::OnNameColumnClicked)                  // 0x5BA970
+    MSGMAP_ENTRY(0x1, 0x0, 250, 250, MSGSIG_V, CNIFGuildWnd::OpenGuildPointUpWnd)                // 0x5B68A0
+    MSGMAP_ENTRY(0x1, 0x0, 81, 81, MSGSIG_V, CNIFGuildWnd::OpenNoticeWriteWnd)                   // 0x5B3CB0
+    MSGMAP_ENTRY(0x2, 0x1, 21, 21, MSGSIG_V_MESSAGE_HWND, CNIFGuildWnd::OnScrollChanged)         // 0x5B8720
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildWnd::OnNicknameBoxResult)   // 0x5B69B0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildWnd::OnExpelBoxResult)      // 0x5B4630
+END_MSGMAP()
 
 // --- unported callees ---
 // The guild dialogs created by the member buttons.
@@ -214,7 +234,7 @@ int CNIFGuildWnd::GetClassMetadataValue()
 // slot 3 (0x5B3B50)
 void* CNIFGuildWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildWndMessageMap_D92350;
+    return &g_CNIFGuildWndMessageMap;
 }
 
 // --- page helpers ---------------------------------------------------------------------------

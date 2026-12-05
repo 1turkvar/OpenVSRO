@@ -16,7 +16,10 @@ SGWndRuntimeClass g_CNIFSpinButtonCtrlRuntimeClass("CNIFSpinButtonCtrl", CNIFSpi
 // control 1 code 1 command 0 MSGSIG_V: OnLeftArrow; control 2 code 1 command 0: OnRightArrow; the end
 // entry. The handler pointers are stored by the dynamic initializer 0xD65020; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFSpinButtonCtrlMessageMap_E15EB8;
+BEGIN_MSGMAP(CNIFSpinButtonCtrl, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CNIFSpinButtonCtrl::OnLeftArrow)    // 0x49D580
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CNIFSpinButtonCtrl::OnRightArrow)   // 0x49D5C0
+END_MSGMAP()
 
 namespace
 {
@@ -85,7 +88,7 @@ int CNIFSpinButtonCtrl::GetClassMetadataValue()
 // slot 3 (0x49D240)
 void* CNIFSpinButtonCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSpinButtonCtrlMessageMap_E15EB8;
+    return &g_CNIFSpinButtonCtrlMessageMap;
 }
 
 // slot 10 (0x49D2E0)

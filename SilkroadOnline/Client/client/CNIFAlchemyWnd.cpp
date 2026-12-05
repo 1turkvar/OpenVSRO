@@ -30,8 +30,16 @@ SGWndRuntimeClass g_CNIFAlchemyWndRuntimeClass("CNIFAlchemyWnd", CNIFAlchemyWnd:
                                                CNIFAlchemyWnd::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                sizeof(CNIFAlchemyWnd), 0);
 
-// 0xD8ECE4: the CNIFAlchemyWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFAlchemyWndMessageMap_D8ECE4;
+// 0xD8ECE4: the CNIFAlchemyWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFAlchemyWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAlchemyWnd::OnBindControls)    // 0x59D3A0
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFAlchemyWnd::OnDisjointingTab)                   // 0x59D980
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFAlchemyWnd::OnDismantlingTab)                 // 0x59DA30
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFAlchemyWnd::OnManufacturingTab)                 // 0x59DAF0
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFAlchemyWnd::OnStrengtheningTab)                 // 0x59DBB0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CNIFAlchemyWnd::OnActionClicked)                  // 0x59F910
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAlchemyWnd::OnConfirmResult)   // 0x59CA70
+END_MSGMAP()
 
 BYTE     CNIFAlchemyWnd::s_byActivePage = CNIFAlchemyWnd::PAGE_STRENGTHENING;    // 0x00EB1428
 CSOItem  CNIFAlchemyWnd::s_reinforceItem;                                         // 0x00EE8318
@@ -130,7 +138,7 @@ int CNIFAlchemyWnd::GetClassMetadataValue()
 // slot 3 (0x591510)
 void* CNIFAlchemyWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFAlchemyWndMessageMap_D8ECE4;
+    return &g_CNIFAlchemyWndMessageMap;
 }
 
 CAlchemyMgr* CNIFAlchemyWnd::GetActiveManager()

@@ -14,7 +14,8 @@ SGWndRuntimeClass g_CIFButtonTreeRuntimeClass("CIFButtonTree",
                                               sizeof(CIFButtonTree), 0);
 
 // 0xD9E460: the CIFButtonTree message map (static data of the original).
-extern BYTE g_CIFButtonTreeMessageMap_D9E460;
+BEGIN_MSGMAP(CIFButtonTree, CIFButton)
+END_MSGMAP()
 
 namespace
 {
@@ -77,7 +78,7 @@ int CIFButtonTree::GetClassMetadataValue()
 // slot 3 (0x64FBE0)
 void* CIFButtonTree::GetSharedDispatchMetadata()
 {
-    return &g_CIFButtonTreeMessageMap_D9E460;
+    return &g_CIFButtonTreeMessageMap;
 }
 
 // slot 13 (0x64FF90)

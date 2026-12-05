@@ -12,8 +12,11 @@ SGWndRuntimeClass g_CNIFVideoOptionSlotRuntimeClass("CNIFVideoOptionSlot", CNIFV
                                                     CNIFVideoOptionSlot::DestroyObject, &g_CNIFSlotRuntimeClass,
                                                     sizeof(CNIFVideoOptionSlot), 0);
 
-// 0xDAC5D4: the CNIFVideoOptionSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFVideoOptionSlotMessageMap_DAC5D4;
+// 0xDAC5D4: the CNIFVideoOptionSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFVideoOptionSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFVideoOptionSlot::OnBindControls)          // 0x6F6C50
+    MSGMAP_ENTRY(0x2, 0x8070, 217, 217, MSGSIG_V_MESSAGE_HWND, CNIFVideoOptionSlot::OnSelectionChanged)   // 0x6F6CC0
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +76,7 @@ int CNIFVideoOptionSlot::GetClassMetadataValue()
 // slot 3 (0x6F6BD0)
 void* CNIFVideoOptionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFVideoOptionSlotMessageMap_DAC5D4;
+    return &g_CNIFVideoOptionSlotMessageMap;
 }
 
 // slot 10 (0x6F6C40)

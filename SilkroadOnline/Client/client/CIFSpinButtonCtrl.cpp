@@ -10,8 +10,11 @@ SGWndRuntimeClass g_CIFSpinButtonCtrlRuntimeClass("CIFSpinButtonCtrl", CIFSpinBu
                                                   CIFSpinButtonCtrl::DestroyObject, &g_CIFWndRuntimeClass,
                                                   sizeof(CIFSpinButtonCtrl), 0);
 
-// 0xD9F094: the CIFSpinButtonCtrl message map, walked by the unported dispatcher.
-extern BYTE g_CIFSpinButtonCtrlMessageMap_D9F094;
+// 0xD9F094: the CIFSpinButtonCtrl message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSpinButtonCtrl, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFSpinButtonCtrl::OnDecrement)   // 0x658120
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFSpinButtonCtrl::OnIncrement)   // 0x658160
+END_MSGMAP()
 
 namespace
 {
@@ -71,7 +74,7 @@ int CIFSpinButtonCtrl::GetClassMetadataValue()
 // slot 3 (0x657F20)
 void* CIFSpinButtonCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFSpinButtonCtrlMessageMap_D9F094;
+    return &g_CIFSpinButtonCtrlMessageMap;
 }
 
 // slot 17 (0x657FA0)

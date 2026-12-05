@@ -14,7 +14,10 @@ SGWndRuntimeClass g_CNIFGPHistoryWndRuntimeClass("CNIFGPHistoryWnd", CNIFGPHisto
                                                  sizeof(CNIFGPHistoryWnd), 0);
 
 // 0xD92370: the CNIFGPHistoryWnd message map, walked by CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFGPHistoryWndMessageMap_D92370;
+BEGIN_MSGMAP(CNIFGPHistoryWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGPHistoryWnd::OnCreate)   // 0x5BA0D0
+    MSGMAP_ENTRY(0x1, 0x0, 954, 954, MSGSIG_V, CNIFGPHistoryWnd::HideAndClearHistory)     // 0x5B3EF0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -82,7 +85,7 @@ int CNIFGPHistoryWnd::GetClassMetadataValue()
 // slot 3 (0x5B3EA0)
 void* CNIFGPHistoryWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGPHistoryWndMessageMap_D92370;
+    return &g_CNIFGPHistoryWndMessageMap;
 }
 
 // slot 36 (0x5B3EB0)
