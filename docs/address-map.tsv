@@ -25352,3 +25352,23 @@ sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
 sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
 sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
 sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor
+sro_client	0x8146e0	sub_8146E0	CIFBarWnd::CIFBarWnd
+sro_client	0x814b60	sub_814B60	CIFBarWnd::~CIFBarWnd
+sro_client	0x814cb0	sub_814CB0	CIFBarWnd::`scalar deleting destructor'
+sro_client	0x814780	sub_814780	CIFBarWnd::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x8147a0	sub_8147A0	CIFBarWnd::CreateObject
+sro_client	0x814440	sub_814440	CIFBarWnd::DestroyObject
+sro_client	0x814770	sub_814770	CIFBarWnd::GetClassMetadataAddress
+sro_client	0x814790	sub_814790	CIFBarWnd::GetClassMetadataValue
+sro_client	0x814be0	sub_814BE0	CIFBarWnd::OnCreate
+sro_client	0x814da0	sub_814DA0	CIFBarWnd::DispatchEnabledPhases
+sro_client	0x814460	sub_814460	CIFBarWnd::VirtualHook40
+sro_client	0x814470	sub_814470	CIFBarWnd::RebuildGeometry
+sro_client	0x8145b0	sub_8145B0	CIFBarWnd::SetText
+sro_client	0x814cd0	sub_814CD0	CIFBarWnd::SetPrimaryTextureName
+sro_client	0x8145c0	sub_8145C0	CIFBarWnd::SetTextAlignment
+sro_client	0x814600	sub_814600	CIFBarWnd::AddTextStyle
+sro_client	0x814920	sub_814920	CIFBarWnd::LoadTextures
+sro_client	0x814630	sub_814630	CIFBarWnd::ResetTextureCoordinates
+sro_client	0x814810	sub_814810	CIFBarWnd::ResetBarParts
+sro_client	0x8148d0	sub_8148D0	CIFBarWnd::ReleaseTextures
