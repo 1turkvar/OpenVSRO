@@ -35955,3 +35955,12 @@ sro_client	0x78f4e0	sub_78F4E0	CGInterface::SendStatPointRequest
 sro_client	0x78f700	sub_78F700	CGInterface::SendNameEffects
 sro_client	0x78ee20	sub_78EE20	PickObjectAtScreenPosition
 sro_client	0x78f4e0	sub_78F4E0	CGInterface::SendStatIncrease
+sro_client	0x62bc70	sub_62BC70	STrackedSizePool::STrackedSizePool
+sro_client	0x62ba80	sub_62BA80	STrackedSizePool::~STrackedSizePool
+sro_client	0x4e6420	sub_4E6420	STrackedSizePool::Allocate
+sro_client	0x4e65a0	sub_4E65A0	STrackedSizePool::AllocateTracked
+sro_client	0x4e6b30	sub_4E6B30	STrackedSizePool::ReturnToBucket
+sro_client	0x4e6ba0	sub_4E6BA0	STrackedSizePool::Free
+sro_client	0x4e65e0	sub_4E65E0	TrackedSizePool_Allocate
+sro_client	0x4e63c0	sub_4E63C0	STrackedSizePool::Allocate (the new bucket: LVector<void*> reserve(50), inline)
+sro_client	0x62b870	sub_62B870	STrackedSizePool::~STrackedSizePool (a bucket's blocks freed, inline)

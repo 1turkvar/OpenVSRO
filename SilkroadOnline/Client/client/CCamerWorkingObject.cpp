@@ -7,14 +7,7 @@
 #include <new>                                  // placement new
 #include <string.h>                             // memcpy
 
-// --- the tracked size-class pool (unported; accessor 0x62ACC0 inlined; see CCameraScenario.cpp) ---
-struct STrackedSizePool;
-extern STrackedSizePool g_TrackedSizePool;                                                         // 0x00EE93BC
-// 0x4E65E0 (index PoolAllocateTrackedGlobal; inlined here as 0x4E6420 + the live-block record): a cb-byte
-// block of g_TrackedSizePool.
-extern void* TrackedSizePool_Allocate(size_t cb);                                                  // 0x4E65E0
-// 0x4E6BA0 (index FreeAllocation): the live block p back to its size's free list.
-extern void (__thiscall* STrackedSizePool_Free)(STrackedSizePool* pPool, void* p);                 // 0x4E6BA0
+#include "STrackedSizePool.h"                   // g_TrackedSizePool, TrackedSizePool_Allocate
 
 // 0x00EE73A0 (registered at 0xD65140): "CCamerWorkingObject", sizeof 0x18C, base CIObject.
 SGWndRuntimeClass g_CCamerWorkingObjectRuntimeClass("CCamerWorkingObject", CCamerWorkingObject::CreateObject,
@@ -226,7 +219,7 @@ void CCamerWorkingObject::Render()
         g_RStateMgr.SetFVF(kVertexFVF);
         for (UINT i = 0; i + 1 < nFrames; ++i)
             g_RStateMgr.DrawPrimitiveUP(D3DPT_LINELIST, 1, &pLine[i], sizeof(SConsoleDebugVertex));
-        STrackedSizePool_Free(&g_TrackedSizePool, pLine);
+        g_TrackedSizePool.Free(pLine);
     }
 
     // Restore.

@@ -1548,6 +1548,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STransform7.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STrackedSizePool.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
