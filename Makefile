@@ -1708,6 +1708,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \

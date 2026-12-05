@@ -25161,3 +25161,13 @@ sro_client	0x62f620	OnCreate	CIFBubbleWindow::OnCreate (vslot 10)
 sro_client	0x630d30	Render	CIFBubbleWindow::DispatchEnabledPhases (vslot 13)
 sro_client	0x62fba0	Resize	CIFBubbleWindow::MoveToAlias (vslot 39)
 sro_client	0x62f6b0	Resize	CIFBubbleWindow::MoveToAlias jump to CIFWnd::MoveTo
+sro_client	0x64d490	sub_64D490	CIFSlot::CIFSlot
+sro_client	0x64d4c0	sub_64D4C0	CIFSlot::~CIFSlot
+sro_client	0x64d5b0	ScalarDeletingDestructor	CIFSlot::~CIFSlot (scalar deleting)
+sro_client	0x64d520	ScalarDeletingDestructorThunk	CIFSlot::~CIFSlot (CTextBoard thunk)
+sro_client	0x64d540	sub_64D540	CIFSlot::CreateObject
+sro_client	0x64d470	sub_64D470	CIFSlot::DestroyObject
+sro_client	0x64d4b0	sub_64D4B0	CIFSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x64d530	sub_64D530	CIFSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x64d4e0	sub_64D4E0	CIFSlot::StubReturnZero29 (vslot 29)
+sro_client	0x64d500	sub_64D500	CIFSlot::StubReturnZero31 (vslot 31)
