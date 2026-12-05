@@ -51,11 +51,32 @@ public:
     // register the row with the guild window (CNIFGuildWnd::RegisterUserSlot). 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
 
+    // 0x5B4A00: the name column (68) shows the member's name, nickname or fortress title
+    // (CNIFGuildWnd::NAME_COLUMN_*); nothing for an empty row or another mode.
+    void ShowNameColumn(BYTE byNameColumn);
+    // 0x5B6B40: show member dwMemberId (0: an empty row, the columns hidden): the colours by position
+    // (the master's gold), the online / offline icon and text state, the kindred icon, the name column
+    // byNameColumn, the level, the position title and the points (SGuildMember::dw28).
+    void SetMember(DWORD dwMemberId, BYTE byNameColumn);
+    // 0x5B7090: the row is selected when it shows dwSelectedId (non-zero): the highlighted bar, else
+    // the plain one.
+    void SetSelected(DWORD dwSelectedId);
+
     enum { COLUMN_COUNT = 6 };
+    // m_apColumn indices.
+    enum
+    {
+        COLUMN_STATUS_ICON  = 0,  // control 64
+        COLUMN_KINDRED_ICON = 1,  // control 231
+        COLUMN_NAME         = 2,  // control 68
+        COLUMN_LEVEL        = 3,  // control 69
+        COLUMN_POSITION     = 4,  // control 70
+        COLUMN_POINTS       = 5,  // control 71
+    };
 
 public:
     DWORD       m_dwMemberId;                 // +0x4E4 0: an empty row (the guild window sets it)
-    DWORD       m_dwValue4E8;                 // +0x4E8 0 (ctor); written by the guild window
+    BOOL        m_bSelected;                  // +0x4E8 0 (ctor); SetSelected
     CNIFStatic* m_apColumn[COLUMN_COUNT];     // +0x4EC controls 64, 231, 68, 69, 70, 71 (in this order)
 
 private:
@@ -65,7 +86,7 @@ private:
 
 C_ASSERT(sizeof(CNIFGuildUserSlot) == 0x504);
 C_ASSERT(offsetof(CNIFGuildUserSlot, m_dwMemberId) == 0x4E4);
-C_ASSERT(offsetof(CNIFGuildUserSlot, m_dwValue4E8) == 0x4E8);
+C_ASSERT(offsetof(CNIFGuildUserSlot, m_bSelected)  == 0x4E8);
 C_ASSERT(offsetof(CNIFGuildUserSlot, m_apColumn)   == 0x4EC);
 
 // 0x00EE8770: the CNIFGuildUserSlot runtime-class record (defined in CNIFGuildUserSlot.cpp).

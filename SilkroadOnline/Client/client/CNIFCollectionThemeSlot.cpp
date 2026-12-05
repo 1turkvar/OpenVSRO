@@ -1,4 +1,5 @@
 #include "CNIFCollectionThemeSlot.h"
+#include "CNIFCollectionWnd.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SCollectionBookTheme.h"
 #include "SGWndRuntimeClass.h"
@@ -17,14 +18,6 @@ SGWndRuntimeClass g_CNIFCollectionThemeSlotRuntimeClass("CNIFCollectionThemeSlot
 // handler, OnBindControls (0x58E890), stored by the dynamic initializer 0xD66B00; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFCollectionThemeSlotMessageMap_D8DE78;
-
-// --- foreign (unported): CNIFCollectionWnd, the row's grandparent ---
-// Make pSlot the selected theme row.
-extern void (__thiscall* CNIFCollectionWnd_SelectThemeSlot)(CGWnd* pCollectionWnd,
-                                                            CNIFCollectionThemeSlot* pSlot);          // 0x58D950
-// Take pSlot as one of the theme list's rows.
-extern void (__thiscall* CNIFCollectionWnd_RegisterThemeSlot)(CGWnd* pCollectionWnd,
-                                                              CNIFCollectionThemeSlot* pSlot);        // 0x58E470
 
 namespace
 {
@@ -85,14 +78,14 @@ void* CNIFCollectionThemeSlot::GetSharedDispatchMetadata()
 char CNIFCollectionThemeSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_pTheme )
-        CNIFCollectionWnd_SelectThemeSlot(GetParent()->GetParent(), this);
+        static_cast<CNIFCollectionWnd*>(GetParent()->GetParent())->SelectThemeSlot(this);
     return 1;
 }
 
 // 0x58E890
 int CNIFCollectionThemeSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    CNIFCollectionWnd_RegisterThemeSlot(GetParent()->GetParent(), this);
+    static_cast<CNIFCollectionWnd*>(GetParent()->GetParent())->RegisterThemeSlot(this);
     return 0;
 }
 

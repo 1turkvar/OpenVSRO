@@ -1993,18 +1993,36 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkBuyList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildGrantPowSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildIntroWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifySlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifyView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGoldSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildGrantPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetterSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetter.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEventWord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTargetMenu.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCommunityWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGameOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemStoryWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserWnd.obj \
@@ -2023,6 +2041,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \

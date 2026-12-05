@@ -79,6 +79,9 @@ public:
     // 0x4F7A70: a narrow string with a 16-bit length: the length, then that many bytes into str
     // (resized to the length).
     CMsgStreamBuffer& operator>>(LString& str);
+    // 0x5B5E50 (a copy next to its user, CNIFGuildWnd): a wide string with a 16-bit character count:
+    // the count, then that many characters into str (resized to the count).
+    CMsgStreamBuffer& operator>>(LWString& str);
 
     // The packet writers (out-of-line copy 0x509560 <DWORD>; the other sizes are inlined):
     // WriteBytes(&value, sizeof(T)).

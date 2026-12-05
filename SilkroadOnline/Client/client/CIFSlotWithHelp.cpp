@@ -53,6 +53,8 @@
 #include "BSLib/BSDebug.h"                     // BSAssertDialog
 #include <intrin.h>                            // __debugbreak
 #include <new>                                  // placement new
+#include "CNIFCollectionWnd.h"
+#include "CNIFCollectionMsgBox.h"
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
@@ -2631,11 +2633,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE b
 extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);              // 0x6B3E50
 // 0x6AEF80 (CIFInventory, index SetSelectedSlot)
 extern void  (__thiscall* CIFInventory_SetSelectedSlot)(CGWnd* pInventoryWnd, int nSlot);           // 0x6AEF80
-// 0x5892F0 (CNIFCollectionWnd, index GetSelectedThemeId): the collection window's message box.
-extern CNIFWnd* (__thiscall* CNIFCollectionWnd_GetMsgBox)(CNIFWnd* pCollectionWnd);                // 0x5892F0
-// 0x589130 (CNIFCollectionMsgBox, index ShowCollectionItem)
-extern void  (__thiscall* CNIFCollectionMsgBox_ShowCollectionItem)(CNIFWnd* pMsgBox, DWORD dwRefItemId,
-                                                                   int nSlot);                       // 0x589130
 
 namespace
 {
@@ -2921,8 +2918,9 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     }
     else if ( type.IsTypeId_3_3_12_5() )
     {
-        CNIFWnd* pMsgBox = CNIFCollectionWnd_GetMsgBox(g_NInterfaceResource.GetInterface(CONTROL_COLLECTION));
-        CNIFCollectionMsgBox_ShowCollectionItem(pMsgBox, pItem->GetRefItemId(), nSlot);
+        CNIFCollectionMsgBox* pMsgBox =
+            static_cast<CNIFCollectionWnd*>(g_NInterfaceResource.GetInterface(CONTROL_COLLECTION))->GetMsgBox();
+        pMsgBox->ShowCollectionItem(pItem->GetRefItemId(), nSlot);
         return 1;
     }
     else

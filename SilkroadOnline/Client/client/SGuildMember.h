@@ -12,7 +12,7 @@ struct SGuildMember
 {
     // 0x98AE90
     SGuildMember()
-        : dwMemberId(0), dwRefObjId(0), by24(1), by25(0), by26(0), by27(0), dw28(0), dw2C(0),
+        : dwMemberId(0), dwRefObjId(0), byLevel(1), byPosition(0), byStatus(0), bConnectNoticed(0), dw28(0), dw2C(0),
           dwDonatedPoints(0), dwWarKills(0), dwWarDeaths(0), dwRank(0), byAuthority(0)
     {
     }
@@ -20,10 +20,10 @@ struct SGuildMember
     DWORD    dwMemberId;        // +0x00 the map key
     LWString strName;           // +0x04
     DWORD    dwRefObjId;        // +0x20 the character model (its country picks the kindred icon)
-    BYTE     by24;              // +0x24 1 (AddGuildMember: its fourth argument)
-    BYTE     by25;              // +0x25
-    BYTE     by26;              // +0x26
-    BYTE     by27;              // +0x27 AddGuildMember: 1 while by26 is 0
+    BYTE     byLevel;           // +0x24 the character level (AddGuildMember: its fourth argument)
+    BYTE     byPosition;        // +0x25 0 the guild master, 5 staff, 10 a member (CNIFGuildWnd)
+    BYTE     byStatus;          // +0x26 0 online, 1 offline
+    BYTE     bConnectNoticed;   // +0x27 the connect message was shown (AddGuildMember: 1 while online)
     DWORD    dw28;              // +0x28
     DWORD    dwGrantRights;     // +0x2C the granted rights bits 0x01..0x10 (CNIFGuildGrantPow; 0x04 is the limited one)
     DWORD    dwDonatedPoints;   // +0x30 shown by CNIFContributionSlot (control 505); the rank key
@@ -41,7 +41,7 @@ struct SGuildMember
 C_ASSERT(sizeof(SGuildMember) == 0x7C);
 C_ASSERT(offsetof(SGuildMember, strName)         == 0x04);
 C_ASSERT(offsetof(SGuildMember, dwRefObjId)      == 0x20);
-C_ASSERT(offsetof(SGuildMember, by24)            == 0x24);
+C_ASSERT(offsetof(SGuildMember, byLevel)         == 0x24);
 C_ASSERT(offsetof(SGuildMember, dwDonatedPoints) == 0x30);
 C_ASSERT(offsetof(SGuildMember, dwRank)          == 0x3C);
 C_ASSERT(offsetof(SGuildMember, strNickName)     == 0x40);

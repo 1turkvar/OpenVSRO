@@ -1,5 +1,6 @@
 #include "CIntro.h"
 #include "CGWnd.h"                              // CGWnd::CreateWnd (the script window)
+#include "CGScript.h"                           // g_CGScriptRuntimeClass, ClearAll
 #include "SGWndRuntimeClass.h"
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -11,17 +12,6 @@
 
 // 0x00EE7BE8 (constructed by 0xD660B0, destructor registered with atexit: 0xD7C140)
 CIntro g_Intro;
-
-// 0x00EE767C: the CGScript runtime-class record (registered at 0xD654F0; CGScript unported).
-extern SGWndRuntimeClass g_CGScriptRuntimeClass;
-
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGScript (unported): drop everything the script created (nFlags 1).
-extern void (__thiscall* CGScript_ClearAll)(CGWnd* pScript, int nFlags);                         // 0x51CD10
-// CGScript (unported): parse and start the script text pszText (nLength characters).
-extern void (__thiscall* CGScript_ParseScript)(CGWnd* pScript, const wchar_t* pszText, int nLength); // 0x52CDB0
-// CGScript (unported): the script's region-entry handling for the area strArea.
-extern void (__thiscall* CGScript_HandleRegionTransition)(CGWnd* pScript, const LString* pstrArea); // 0x520580
 
 // Free functions (unported).
 // 0x516080: release every registered client script.
@@ -103,7 +93,7 @@ void CIntro::ReleaseScript()
 {
     if ( m_pScriptWnd )
     {
-        CGScript_ClearAll(m_pScriptWnd, 1);
+        static_cast<CGScript*>(m_pScriptWnd)->ClearAll(1);
         UnregisterObject(m_pScriptWnd);
         m_pScriptWnd = NULL;
     }
@@ -118,9 +108,11 @@ void CIntro::StartScriptPlayback()
     // Off screen, no parent: {x, y, cx, cy}.
     RECT rcHidden = { -10000, -10000, 0, 0 };
     m_pScriptWnd = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(-1), &g_CGScriptRuntimeClass, &rcHidden, 0, 0);
-    CGScript_ParseScript(m_pScriptWnd, m_strScript.c_str(), (int)m_strScript.size());
+    CGScript* pScript = static_cast<CGScript*>(m_pScriptWnd);
+    // The script text is parsed in place (the line reader cuts the lines in the string's buffer).
+    pScript->ParseScript(const_cast<wchar_t*>(m_strScript.c_str()), (int)m_strScript.size());
     LString strArea = WideToLString(m_strArea);
-    CGScript_HandleRegionTransition(m_pScriptWnd, &strArea);
+    pScript->HandleRegionTransition(strArea);
 }
 
 // 0x56BE40

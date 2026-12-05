@@ -1,5 +1,6 @@
 #include "CNIFGuildGrantPow.h"
 #include "CNIFGuildGrantPowSlot.h"
+#include "CNIFGuildWnd.h"
 #include "CNIFScrollBar.h"
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "SGuildMember.h"
@@ -20,10 +21,6 @@ SGWndRuntimeClass g_CNIFGuildGrantPowRuntimeClass("CNIFGuildGrantPow", CNIFGuild
 
 // 0xD91A14: the CNIFGuildGrantPow message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGuildGrantPowMessageMap_D91A14;
-
-// --- unported callees ---
-// CNIFGuildWnd (the panel's grandparent): show (1) or hide its member buttons.
-extern void (__thiscall* CNIFGuildWnd_ShowGuildButtons)(CGWnd* pGuildWnd, BYTE bShow);   // 0x5B5480
 
 // 0x5ACBE0
 CNIFGuildGrantPow::CNIFGuildGrantPow()   // : CNIFWnd() (0x46C3D0)
@@ -103,7 +100,7 @@ void CNIFGuildGrantPow::OnButtonClicked()
     if ( CGWnd::GetMessageSenderControlId() == CONTROL_APPLY )
         SendChangedRights();
     SetVisible(0);
-    CNIFGuildWnd_ShowGuildButtons(GetParent()->GetParent(), 1);
+    static_cast<CNIFGuildWnd*>(GetParent()->GetParent())->ShowMemberButtons(1);
 }
 
 // 0x5AC9B0

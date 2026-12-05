@@ -1,7 +1,9 @@
 #pragma once
 
 #include <windows.h>
-#include "BSLib/PoolStl.h"    // LWString
+#include "BSLib/PoolStl.h"    // LVector, LWString
+
+struct SUIEventInfo;
 
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
@@ -9,11 +11,18 @@ struct SInterfaceNetSenderView
 {
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
     void SendGuideShownMask(unsigned __int64 qwMask);
+    // 0x8223A0 (index SendOp705EItemAction): send the interface request pEvent (CNIFGuildIntroWnd: type
+    // 26, the guild introduction text).
+    void SendUIEvent(SUIEventInfo* pEvent);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // 0x81C6D0 / 0x81C8F0 (index SendPartyCreateRequest / SendPartyInviteRequest): request 0x7060
+    // create a party with / 0x7062 invite the character dwTargetId (0: the selected one).
+    void SendPartyCreateRequest(DWORD dwTargetId);
+    void SendPartyInviteRequest(DWORD dwTargetId);
     // The message box answers (CGInterface::OnMessageBoxResult), in address order:
     // 0x81C5B0 (index SendActionRequestSubtype5): request 0x7074 {1, 5, dwSlot, [dwArg,] 0}, the answer of
     // the silk-mall item cancel box (MSGBOX_SILKMALL_ITEM_CANCEL) for the item dwSlot.
@@ -59,6 +68,9 @@ struct SInterfaceNetSenderView
     void SendGuildLeave();
     // 0x81F890 (index SendOp7256): request 0x7256 {dwMemberId, *pName}, grant the guild nickname.
     void SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName);
+    // 0x81FB70 (index SendOp70F3TargetId): request 0x70F3, invite dwTargetId into the guild (0: the
+    // interface's selected object, a COS target its owner).
+    void SendGuildInvite(DWORD dwTargetId);
     // 0x822970 (index SendOp705D): request 0x705D for the fortress dwFortressId (the guild's fortress
     // return, CGInterface hotkey 1015).
     void SendOp705D(DWORD dwFortressId);
@@ -81,6 +93,19 @@ struct SInterfaceNetSenderView
     // 0x820B20 (index SendOp3303AndClose): request 0x3303 {dwRequestA, dwRequestB, bAccept}, answer the
     // friend request.
     void SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
+    // The mail box (CNIFLetter), in address order:
+    // 0x820C10 (index SendPacket730B): request 0x730B, the letter list.
+    void SendLetterListRequest();
+    // 0x820CB0 (index SendPacket7308): request 0x7308 {byIndex}, the text of the letter byIndex.
+    void SendLetterRead(BYTE byIndex);
+    // 0x820D70 (index SendPacket730A): request 0x730A {byIndex}, delete the letter byIndex.
+    void SendLetterDelete(BYTE byIndex);
+    // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
+    // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
+    void SendLetter(LWString* pAddressee, LWString* pText);
+    // 0x825490 (index SendMemoToRecipients): request 0x730C {byKind, count, names, text}, the guild
+    // (byKind 1) or union (2) letter to every name of *pNames.
+    void SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind);
     // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
     // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
     void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);
@@ -91,6 +116,9 @@ struct SInterfaceNetSenderView
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
     // dwPartyId (bAccept 1 / 0).
     void SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept);
+    // 0x824190 (index SendOp70F4NameString): request 0x70F4 with the narrow name of the guild member
+    // dwMemberId, expel it (text 19487 for an invalid name).
+    void SendGuildExpel(DWORD dwMemberId);
     // 0x824C30 (index SendOp7302StringAndClose): request 0x7302, ask *pName to be a friend
     // (CNIFFriendWnd).
     void SendFriendRequest(const LWString* pName);
