@@ -33775,3 +33775,21 @@ sro_client	0x5669c0	sub_5669C0	CIFTimerWnd::Stop
 sro_client	0x566ed0	sub_566ED0	CIFTimerWnd::StopTimer
 sro_client	0x5665d0	sub_5665D0	CIFTimerWnd::UpdateTimeDisplay
 sro_client	0x566a50	sub_566A50	CIFTimerWnd::ShowCountdownStage
+
+sro_client	0xa62340	sub_A62340	SBillboardElement::SetCenteredRect
+sro_client	0xa623d0	sub_A623D0	SBillboardElement::SBillboardElement
+sro_client	0xa47720	sub_A47720	CIDamageText::InitFloatingNumber
+sro_client	0xa76dd0	sub_A76DD0	CGlobalEffectManager::GetHitMarkTextures
+sro_client	0xa76e00	sub_A76E00	CGlobalEffectManager::GetHitDigitTextures
+sro_client	0xa47bf0	sub_A47BF0	SpawnHitNumberEffect
+sro_client	0x4f29f0	sub_4F29F0	ED_Job::ED_Job
+sro_client	0x4f2dc0	sub_4F2DC0	ED_Job::~ED_Job
+sro_client	0x4f24e0	sub_4F24E0	ED_Job::Clear
+sro_client	0x4f2c00	sub_4F2C00	ED_Job::Write
+sro_client	0x4f2e60	sub_4F2E60	ED_Job::Read
+sro_client	0x4f1fb0	sub_4F1FB0	EDA_ShowMsg::Write
+sro_client	0x4f4490	sub_4F4490	EDA_ShowMsg::Read
+sro_client	0x4ee840	sub_4EE840	EDA_SpawnGObj::Write
+sro_client	0x4eed80	sub_4EED80	EDA_SpawnGObj::Read
+sro_client	0x4ee5b0	sub_4EE5B0	EDA_SpawnGObj::EDA_SpawnGObj
+sro_client	0x4f1e60	sub_4F1E60	EDA_ShowMsg::EDA_ShowMsg
