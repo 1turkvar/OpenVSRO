@@ -1,5 +1,6 @@
 #include "CPrimMesh.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "ResourceMgr.h"  // CResourceMgr::AcquirePrimitive / ReleasePrimitiveRef (the texture primitive)
 #include "BSLib/BSDebug.h"   // BSDebugOutput (0x49D640)
 #include <new>                            // placement new over a pooled SkinedNavMesh block
 #include <string.h>                       // memset / memcpy
@@ -16,12 +17,6 @@
 // -- archive string reader (pooled LString COMDAT copy; archive bound in ECX) --------------------------
 extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);   // 0xA09210
 
-
-// -- resource manager (the vertex-buffer resource for the skinned format) ------------------------------
-extern void   (__thiscall* ReleaseResourceEntry)(void* mgrSlot, int handle);   // 0xBEBB20
-extern int    (__thiscall* LoadResourceAcquireA)(void* mgr, int type, const LString* name,
-                                                 void* flags, int* out);       // 0xBCF590
-extern void*  (__thiscall* ReturnThis)(void* flags);                           // 0xBC49B0 identity scratch
 
 // -- dev diagnostics -----------------------------------------------------------------------------------
 
@@ -106,7 +101,7 @@ CPrimMesh::CPrimMesh()
 
     m_field1A4       = 0;
     m_serializedFlag = 1;
-    m_node1FC        = 0;
+    m_pTexture       = 0;
     m_field200       = 0;
     m_node254        = 0;
 }
@@ -200,11 +195,10 @@ void CPrimMesh::ClearElements()
     CPrim::ClearElements();
     m_field1A4 = 0;
 
-    if (m_node1FC)
+    if (m_pTexture)
     {
-        void* mgr = g_GlobalObj.GetResourceManager();
-        ReleaseResourceEntry(&mgr, (int)m_node1FC);
-        m_node1FC = 0;
+        g_GlobalObj.GetResourceManager()->ReleasePrimitiveRef(m_pTexture);
+        m_pTexture = 0;
     }
 
     for (int i = 0; i < 5; ++i)
@@ -504,22 +498,21 @@ void CPrimMesh::BuildVertexBounds()
     }
 }
 
-// 0xC13860. Release and/or (re)acquire the skinned vertex-buffer resource named by m_str3 (type 4).
+// 0xC13860. Release and/or (re)acquire the texture primitive named by m_str3 (cache kind 4).
 void CPrimMesh::EnsureVertexBuffer(int bRelease)
 {
-    void* mgr = g_GlobalObj.GetResourceManager();
+    CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();
 
-    if (bRelease && m_node1FC)
+    if (bRelease && m_pTexture)
     {
-        ReleaseResourceEntry(&mgr, (int)m_node1FC);
-        m_node1FC = 0;
+        pResourceMgr->ReleasePrimitiveRef(m_pTexture);
+        m_pTexture = 0;
     }
 
-    if (!m_node1FC && !m_str3.empty())
+    if (!m_pTexture && !m_str3.empty())
     {
-        BYTE flags;
-        ReturnThis(&flags);   // hands the address of the scratch flags word
-        LoadResourceAcquireA(mgr, 4, &m_str3, &flags, (int*)&m_node1FC);
+        BYTE byLoadContext;     // the original's empty constructor (0xBC49B0) leaves it unset
+        pResourceMgr->AcquirePrimitive(4, m_str3, &byLoadContext, &m_pTexture);
     }
 }
 

@@ -2,6 +2,8 @@
 
 #include "IModData.h"
 
+class CPrim;
+
 // ModDataProgEquipPow (RTTI .?AUModDataProgEquipPow@@; vftable 0xE0C4C8). An IModData payload for a
 // "programmed equipment power" modifier. Only the destructor is overridden (vslot 0); Serialize,
 // DeserializePayload, CopyPayload and OnSlot1 are inherited from IModData unchanged. The payload owns a
@@ -13,8 +15,11 @@ struct ModDataProgEquipPow : public IModData
     // vptr reset (compiler-emitted).
     virtual ~ModDataProgEquipPow();
 
+    // 0xC5B8F0: release the +0x2C primitive (CResourceMgr::ReleasePrimitiveRef) and clear it.
+    void ReleaseResource();
+
     unsigned char m_reserved24[8];   // +0x24: not referenced by the ported methods
-    void*         m_resource;        // +0x2C: pooled resource, released at teardown via 0xC5B8F0
+    CPrim*        m_pResource;       // +0x2C: pooled primitive, released at teardown via 0xC5B8F0
 };
 
-C_ASSERT(offsetof(ModDataProgEquipPow, m_resource) == 0x2C);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_pResource) == 0x2C);

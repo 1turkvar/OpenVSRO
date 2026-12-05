@@ -1,5 +1,7 @@
 #include "CNIFMainFrame.h"
 #include "SGWndRuntimeClass.h"
+#include "CNIFButton.h"                         // the close button (g_CNIFButtonRuntimeClass)
+#include "CNGFontCharManager.h"                 // g_NGFontCharManager.m_fonts: the default font
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
@@ -9,16 +11,12 @@ SGWndRuntimeClass g_CNIFMainFrameRuntimeClass("CNIFMainFrame", CNIFMainFrame::Cr
                                               &g_CNIFFrameRuntimeClass, sizeof(CNIFMainFrame), 0);
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;   // 0x0115E090  CNIFStatic (registered 0xD64A10)
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;   // 0x0115E0B0  CNIFDragableArea
-extern SGWndRuntimeClass g_CNIFButtonRuntimeClass;   // 0x0115DEC0  CNIFButton
 
 // 0xE15F20: the CNIFMainFrame message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE5EB8}: one entry
 // {1, 0, control 0xFFFD .. 0xFFFD, 0x0C, handler 0x479E20 OnCloseButtonClicked} - the close button's
 // click. The entry's handler is stored by a dynamic initializer (0xD647D0); the dispatcher is the
 // unported 0xB92790.
 extern BYTE g_CNIFMainFrameMessageMap_E15F20;
-
-// 0x115E1F0: the module's font-provider table (element [0] is the default font).
-extern LVector<void*>::Type g_vecFonts_115E1F0;
 
 namespace
 {
@@ -27,9 +25,9 @@ namespace
     {
         pChild->SetContentMargins(pNoMargins);
         // The default font (checked access: an empty table is a range failure, 0x4942B0).
-        void* pFont = g_vecFonts_115E1F0[0];
+        SNGFont* pFont = g_NGFontCharManager.m_fonts[0];
         pChild->m_fontContextHandle = (DWORD)pFont;
-        pChild->m_font.m_provider = pFont;
+        pChild->m_font.SetFont(pFont);
         pChild->SetLayoutValue1(1);
         pChild->SetLayoutValue2(0);
     }

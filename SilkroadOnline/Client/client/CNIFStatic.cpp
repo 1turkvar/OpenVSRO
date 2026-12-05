@@ -10,14 +10,6 @@
 SGWndRuntimeClass g_CNIFStaticRuntimeClass("CNIFStatic", CNIFStatic::CreateObject, CNIFStatic::DestroyObject,
                                            &g_CNIFWndRuntimeClass, sizeof(CNIFStatic), 0);
 
-// --- the embedded CNGFontTexture (unported members) ---
-// 0x475D10: colour of state nState (0 normal, also the current colour; 1 hover; 2 pressed; 3 disabled;
-// 4 the current colour only; 5 states 0..3).
-extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, int nState, DWORD dwColor); // 0x475D10
-// 0x476C80: draw the laid-out text (font in EDI).
-extern void (__thiscall* CNGFontTexture_Render)(CNGFontTexture* pFont, int x, int y,
-                                                unsigned char byAlpha);                                // 0x476C80
-
 // 0x0111A000: text width above which an expanded (hovered) label is right-aligned. The data holds -1
 // and its only writer (0x4977D0, which also sets 0x111A004) is dead, so every expanded text is
 // right-aligned. (The unreferenced 0x482610 compares a label's text width against it too.)
@@ -42,7 +34,7 @@ CNIFStatic::CNIFStatic()   // : CNIFWnd() (0x46C3D0)
     m_dwOverlayColor = 0;
     m_bConsumeMouse = 0;
     m_dw94 = 0xFFFFFFFF;
-    CNGFontTexture_SetStateColor(&m_font, 0, TEXT_COLOR_DEFAULT);
+    m_font.SetColorSlot(CNGFontTexture::SLOT_NORMAL, TEXT_COLOR_DEFAULT);
     m_nSavedHAlign = m_layoutValue1;
     m_nClipMode = 0;
     m_bExpanded = 0;
@@ -97,10 +89,10 @@ char CNIFStatic::OnCreate(int /*nParam*/)
 int CNIFStatic::DispatchEnabledPhases()
 {
     CNIFWnd::DispatchEnabledPhases();
-    if ( m_font.m_list.count )
+    if ( m_font.HasText() )
     {
         unsigned char byAlpha = GetAlpha();   // CNIFTextBoard slot 8
-        CNGFontTexture_Render(&m_font, (int)m_fTextLeft, (int)m_fTextTop, byAlpha);
+        m_font.DrawTextAt((int)m_fTextLeft, (int)m_fTextTop, byAlpha);
         RestoreTextRenderState();
     }
     if ( m_dwOverlayColor )
@@ -111,10 +103,10 @@ int CNIFStatic::DispatchEnabledPhases()
 // secondary slot 4 (0x482400)
 void CNIFStatic::DrawText()
 {
-    if ( m_font.m_list.count )
+    if ( m_font.HasText() )
     {
         unsigned char byAlpha = GetAlpha();   // virtual slot 8
-        CNGFontTexture_Render(&m_font, (int)m_fTextLeft, (int)m_fTextTop, byAlpha);
+        m_font.DrawTextAt((int)m_fTextLeft, (int)m_fTextTop, byAlpha);
     }
 }
 
@@ -134,20 +126,20 @@ void CNIFStatic::OnWndMessage(const MSG* pMsg)
         m_bExpanded = 1;
         RequestTailReorder();
         CNIFWnd::SetText(m_text.c_str());
-        if ( (m_dwStyle & STYLE_TOOLTIP) || m_font.m_maxLineWidth > g_nNIFStaticExpandAlignWidth )
+        if ( (m_dwStyle & STYLE_TOOLTIP) || m_font.m_nTextWidth > g_nNIFStaticExpandAlignWidth )
             SetLayoutValue1(ALIGN_RIGHT);
         else
             SetLayoutValue1(ALIGN_LEFT);
-        m_font.m_config0C = (int)HOVER_BACKGROUND_COLOR;
-        m_font.m_state40 = 1;
+        m_font.m_dwBackColor = HOVER_BACKGROUND_COLOR;
+        m_font.m_bWideBackBox = 1;
     }
     else if ( pMsg->message == MSG_HOVER_LEAVE )
     {
         m_bExpanded = 0;
         SetLayoutValue1(m_nSavedHAlign);
         SetTextAndClip(m_text.c_str(), m_nClipMode);
-        m_font.m_config0C = 0;
-        m_font.m_state40 = 0;
+        m_font.m_dwBackColor = 0;
+        m_font.m_bWideBackBox = 0;
     }
 }
 
@@ -177,7 +169,7 @@ void CNIFStatic::MoveToAlias(int x, int y)
 // slot 42 (0x4820B0)
 void CNIFStatic::OnContentChanged()
 {
-    if ( !m_font.m_list.count )
+    if ( !m_font.HasText() )
         return;
 
     RECT rc;
@@ -191,7 +183,7 @@ void CNIFStatic::OnContentChanged()
     m_fTextRight  = fRight;
     m_fTextBottom = fBottom;
 
-    float fWidth = (float)m_font.m_maxLineWidth;
+    float fWidth = (float)m_font.m_nTextWidth;
     switch ( m_layoutValue1 )   // horizontal
     {
     case 0:   // left
@@ -206,7 +198,7 @@ void CNIFStatic::OnContentChanged()
         break;
     }
 
-    double dHeight = (double)m_font.m_totalHeight;
+    double dHeight = (double)m_font.m_nTextHeight;
     switch ( m_layoutValue2 )   // vertical
     {
     case 0:   // top
@@ -257,12 +249,11 @@ int CNIFStatic::SetTextAndClip(const wchar_t* pszText, int nClipMode)
     SIZE size;
     GetSize(&size);
     m_nSavedHAlign = m_layoutValue1;
-    if ( !size.cx || m_font.m_maxLineWidth <= size.cx )
+    if ( !size.cx || m_font.m_nTextWidth <= size.cx )
         return 1;
 
     // Re-lay the text out cut to the label width with an ellipsis (the last argument is the clip mode).
-    const wchar_t* pszCut = reinterpret_cast<const wchar_t*>(
-        m_font.SetTextWithEllipsis(reinterpret_cast<int>(pszText), size.cx, 1, m_nClipMode));
+    const wchar_t* pszCut = m_font.SetTruncatedText(pszText, size.cx, 1, m_nClipMode);
     if ( !pszCut || !*pszCut )
         return 1;
     OnContentChanged();

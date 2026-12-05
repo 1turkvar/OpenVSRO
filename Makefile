@@ -1702,6 +1702,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
@@ -1728,6 +1729,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRStateMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResAttachable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \
@@ -1926,6 +1930,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \

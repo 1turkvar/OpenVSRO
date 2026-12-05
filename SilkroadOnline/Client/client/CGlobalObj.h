@@ -86,7 +86,8 @@ public:
     DWORD                GetEffectTime() const               { return m_dwEffectTime; }        // 0xBC1100
     BYTE*                GetScratchBuffer() const            { return m_pScratchBuffer; }      // 0xBC0FC0
     DWORD                GetOption188() const                { return m_dwOption188; }         // 0xBC0FF0
-    void SetOption190(DWORD dwValue)                         { m_dwOption190 = dwValue; }      // 0xBC1000
+    void SetProgramType(DWORD dwValue)                         { m_dwProgramType = dwValue; }      // 0xBC1000
+    DWORD GetProgramType() const                             { return m_dwProgramType; }       // 0xBC1010 (0: PROGRAM_CLIENT)
     DWORD                GetOption1A8() const                { return m_dwOption1A8; }         // 0xBC0FD0
     void SetOption1A8(DWORD dwValue)                         { m_dwOption1A8 = dwValue; }      // 0xBC0FE0 (thunk 0xBBDBF0; SWorld::UpdateWorld: 1 at night)
     // 0xBC1240 (CObjRenderer::RestoreDeviceObjects): whether the device created the occlusion query.
@@ -143,7 +144,7 @@ public:
     D3DXVECTOR3          m_vObjectLightDirection;                 // +0x17C (0x0111312C) not set by the constructor
     DWORD                m_dwOption188;                           // +0x188
     BYTE*                m_pScratchBuffer;                        // +0x18C SCRATCH_BUFFER_SIZE bytes (operator new)
-    DWORD                m_dwOption190;                           // +0x190
+    DWORD                m_dwProgramType;                         // +0x190 0: the client (PROGRAM_CLIENT); the tools set it
     int                  m_nDetailLevel;                          // +0x194 SetDetailLevel
     DWORD                m_dw198;                                 // +0x198
     DWORD                m_dw19C;                                 // +0x19C 1

@@ -8,6 +8,7 @@
 #include "CRTSkeleton.h"       // ported: skeleton branch-tree (m_pSkeleton)
 #include "CRTModDriver.h"      // ported: named modifier-set activation (m_pModDriver)
 #include "CFxModManager.h"     // ported: per-object palette registry (m_fxManager) + CRTModPalette
+#include "ObjGeneralInfo.h"     // ported: the embedded general info (m_generalInfo)
 
 // CCompoundObj (RTTI .?AVCCompoundObj@@, vftable 0xE0D4F4, 80 slots). Direct base ICompoundObj at +0
 // (shared vptr). It overrides interface slots 0..58 and 62..66 (inheriting the three
@@ -38,19 +39,6 @@ C_ASSERT(sizeof(SCompoundVec4) == 0x10);
 C_ASSERT(sizeof(SCompoundMatrix) == 0x40);
 C_ASSERT(sizeof(SCompoundBounds) == 0x18);
 C_ASSERT(sizeof(SCompoundMaterial) == 0x44);
-
-// Embedded ObjGeneralInfo subobject (foreign, 0x2C). vptr + flags + pooled name + two ints. Modelled as
-// a plain record with a real LString so the compiler re-inlines the name ctor/dtor; the ctor sets vptr.
-struct SCompoundGeneralInfo
-{
-    void*   vptr;       // +0x00  ObjGeneralInfo vftable
-    DWORD   flags;      // +0x04  ctor 0x3FFFF
-    LString name;       // +0x08  pooled narrow string
-    int     field24;    // +0x24  ctor -1
-    int     field28;    // +0x28  ctor -1
-};
-C_ASSERT(sizeof(SCompoundGeneralInfo) == 0x2C);
-C_ASSERT(offsetof(SCompoundGeneralInfo, name) == 8);
 
 // Borrowed attachment callback (foreign; only the vptr is read here). Virtuals: +0 Poll(DWORD tick),
 // +4 OnReady(), +8 Cancel(), +0x18 OnRegionShift(const D3DXVECTOR3*).
@@ -309,7 +297,7 @@ public:
     SCompoundVec3        m_forward;             // +0xA0  ctor (0,0,-1)
     SCompoundMatrix*     m_pTransform;          // +0xAC  pooled 0x40-byte matrix
     SCompoundBounds      m_bounds;              // +0xB0  +/-1e38 empty bounds
-    SCompoundGeneralInfo m_generalInfo;         // +0xC8
+    ObjGeneralInfo       m_generalInfo;         // +0xC8
     CRTSkeleton*         m_pSkeleton;           // +0xF4  pool-owned
     CAniMixer*           m_pMixer;              // +0xF8  pool-owned; callback at pointee+0x14
     CFxModManager        m_fxManager;           // +0xFC
@@ -394,6 +382,9 @@ C_ASSERT(offsetof(CCompoundObj, m_dwSavedStage1ColorOp)        == 0x25C);
 C_ASSERT(offsetof(CCompoundObj, m_dwLightmapColorOp)        == 0x260);
 C_ASSERT(offsetof(CCompoundObj, m_rotations)       == 0x264);
 C_ASSERT(sizeof(CCompoundObj) == 0x270);
+
+// The registry of every live compound object (0x111414C; CCompoundObj.cpp).
+extern LSet<CCompoundObj*>::Type g_liveCompounds;
 
 C_ASSERT((sizeof(LMap<DWORD, CResObject*>::Type) == 0xC));
 C_ASSERT((sizeof(LMap<DWORD, CRTGeometry*>::Type) == 0xC));

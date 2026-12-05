@@ -2,6 +2,7 @@
 #include <string.h>   // memmove_s
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm (Write/Refill); pulls in IFileManager
 #include "EngineCommon/AllocPool.h"      // real CAllocPool (CheckFree/FreeAll)
+#include "ResourceMgr.h"                     // ExtractFileName / ExtractDirectory (0xBEAFD0 / 0xBEB090)
 #include "BSLib/PoolAlloc.h"             // real CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 
 // Foreign callees, resolved through the sro_client coverage index. The owning classes that are not
@@ -91,7 +92,7 @@ CPrim::CPrim()
     // vptr installed by the compiler. m_name and m_elements default-construct empty (their proxy words
     // at +0x0C / +0x28 are left untouched, as the original). Only the two scalars remain to set.
     m_formatType = 0xFFFF;
-    m_dw04 = 0;
+    m_nRefCount = 0;
 }
 
 // 0xBC63F0 (scalar deleting destructor thunk 0xBC64A0)
@@ -424,4 +425,16 @@ unsigned int** CPrim::InsertOne(ElementVector* vec, unsigned int** pOutIter, int
     pOutIter[1] = (unsigned int*)(vec->first + index);
     pOutIter[0] = (unsigned int*)vec;
     return pOutIter;
+}
+
+// 0xBC4A40
+void CPrim::GetFileName(LString& strOut) const
+{
+    ExtractFileName(m_name, strOut);
+}
+
+// 0xBC4A60
+void CPrim::GetDirectory(LString& strOut) const
+{
+    ExtractDirectory(m_name, strOut);
 }
