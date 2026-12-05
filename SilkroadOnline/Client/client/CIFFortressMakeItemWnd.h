@@ -107,6 +107,9 @@ public:
     char RefreshCraftingInfo(char nState);
     // 0x759E10 (fortress answer 0xB05E): wCount items of the job made; the job shown as ready.
     void SubtractCount(WORD wCount);
+    // 0x755A70 (cdecl; fortress answer 0xB05E): the job item, wCount of it, handed to the inventory's
+    // RefreshSlot (slot -1); its own count is kept.
+    static void ShowJobItemInInventory(WORD wCount);
     // 0x755AE0: the items of the job left.
     WORD GetItemCount() const { return m_info.wFieldA8; }
 

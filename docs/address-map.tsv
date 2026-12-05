@@ -35608,3 +35608,7 @@ sro_client	0x70d110	sub_70D110	CIFFriend::OnDeleteConfirmResult
 sro_client	0x707cc0	sub_707CC0	CIFGuildLevelUp::OnConfirm
 sro_client	0x707ce0	sub_707CE0	CIFGuildLevelUp::OnCancel
 sro_client	0x70b130	sub_70B130	CIFGuildNotifyContents::OnScrollMessage
+sro_client	0x755a70	sub_755A70	CIFFortressMakeItemWnd::ShowJobItemInInventory
+sro_client	0x75b8c0	sub_75B8C0	CIFFortressMakeItemWndSlot::CloseQuantityBox
+sro_client	0x75b910	sub_75B910	CIFFortressMakeItemWndSlot::OpenQuantityBox
+sro_client	0x75b9f0	sub_75B9F0	CIFFortressMakeItemWndSlot::OnMakeClicked

@@ -7,6 +7,7 @@
 
 class CIFButton;
 class CSOItem;
+class CIFMessageBox;
 class CIFSlotWithHelp;
 struct SGWndRuntimeClass;
 
@@ -47,12 +48,22 @@ public:
     // 0x75B880: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFFortressMakeItemWndSlot* pObject);
 
+    // 0x75B8C0: the open quantity box (control BOX_ID) closed. FALSE when the box open is another one.
+    char CloseQuantityBox();
+    // 0x75B910 (only when no box is open or it could be closed): the make-item quantity box of
+    // nType (BOX_TYPE_*) for the shown item, centred. 0.
+    char OpenQuantityBox(int nType);
+    // 0x75B9F0 (message map): the make button clicked: the quantity box of the forge window's mode.
+    char OnMakeClicked();
     // 0x75B900: enable / disable the make button.
     void SetMakeButtonEnabled(bool bEnabled);
     // 0x75BA30: show the item dwRefItemId: its name, the preview item (id, kind flag 1, the stat rolls
     // of its type bits, the durability of its stats) in the icon slot with the item's icon, and the
     // make button. Only the id is stored while the layout has no name control. AL=1.
     char SetItem(DWORD dwRefItemId);
+
+    // The quantity box: its control id, and its "type" for the two forge modes.
+    enum { BOX_ID = 100, BOX_TYPE_SMITH = 100, BOX_TYPE_TRAINING = 101 };
 
     enum { CONTROL_ICON = 11, CONTROL_NAME = 12, CONTROL_MAKE = 13, CONTROL_EXTRA_A = 14,
            CONTROL_EXTRA_B = 15 };
@@ -64,7 +75,7 @@ public:
     CIFWnd*      m_pExtraB;        // +0x378 control 15 (hidden)
     CIFWnd*      m_pName;          // +0x37C control 12
     CIFSlotWithHelp* m_pIconSlot;  // +0x380 control 11
-    DWORD        m_dw384;          // +0x384 (ctor 0)
+    CIFMessageBox* m_pQuantityBox; // +0x384 the open quantity box (ctor 0)
     SUIEventInfo m_request;        // +0x388 the make request
     DWORD        m_dwRefItemId;    // +0x470 the item shown (SetItem)
     DWORD        m_dw474;          // +0x474 (not initialized)

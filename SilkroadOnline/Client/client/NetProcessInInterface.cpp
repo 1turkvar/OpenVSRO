@@ -136,8 +136,6 @@ extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, 
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
 extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
-// 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
-extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
 // 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
 // (+0x7C8, CIFWorldMap) is refreshed.
 extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
@@ -1650,7 +1648,7 @@ namespace
                 const int nMode = static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->GetItemCount() != 0 ? 1 : 0;
                 static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(nMode);
             }
-            SetupCurrentDealItem(info.wFieldA8);
+            CIFFortressMakeItemWnd::ShowJobItemInInventory(info.wFieldA8);
             break;
         case FORTRESS_DISMISSED:
             g_pCGInterface->ShowSystemMessageByType(0,
