@@ -35177,3 +35177,13 @@ sro_client	0x70b210	sub_70B210	CIFGuildNotifyContents::OnCreate
 sro_client	0x70b010	sub_70B010	CIFGuildNotifyContents::OnMouseWheel
 sro_client	0x70b050	sub_70B050	CIFGuildNotifyContents::SetNoticeText
 sro_client	0x70b100	sub_70B100	CIFGuildNotifyContents::OnClose
+sro_client	0x707be0	sub_707BE0	CIFGuildLevelUp::CIFGuildLevelUp
+sro_client	0x707c20	sub_707C20	CIFGuildLevelUp::~CIFGuildLevelUp
+sro_client	0x707d10	sub_707D10	CIFGuildLevelUp::CreateObject
+sro_client	0x707bb0	sub_707BB0	CIFGuildLevelUp::DestroyObject
+sro_client	0x707c10	sub_707C10	CIFGuildLevelUp::GetClassMetadataAddress
+sro_client	0x707d00	sub_707D00	CIFGuildLevelUp::GetClassMetadataValue
+sro_client	0x707bd0	sub_707BD0	CIFGuildLevelUp::GetSharedDispatchMetadata
+sro_client	0x707c90	sub_707C90	CIFGuildLevelUp::SetExtentAlias
+sro_client	0x707c40	sub_707C40	CIFGuildLevelUp::LayoutControls
+sro_client	0x707da0	sub_707DA0	CIFGuildLevelUp::OnCreate
