@@ -2,7 +2,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
-#include "SGInterfaceView.h"                    // the two tooltip bubbles, the delay managers
+#include "CGInterface.h"                        // g_pCGInterface: the two tooltip bubbles, the delay managers, GetMainPopup
 #include "ItemReuseDelayManager.h"              // CItemReuseDelayManager
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.FindSkillDataOnDemand
 #include "Data/CSkillData.h"                    // CSkillData (record, 'lnks' parameter)
@@ -19,12 +19,8 @@
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) ---
-extern SGInterfaceView*   g_pCGInterface;       // 0x0110F80C
-class CIFMainPopup;
+// --- the main popup panels ---
 class CIFAction;
-// Window 25 of the interface (the main popup; inlined 0x798D00 = FindValueByKey(25, 1)).
-extern CIFMainPopup* (__thiscall* CGInterface_GetMainPopup)(SGInterfaceView* pIface);          // 0x798D00
 // CIFMainPopup panels (unported).
 extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
 extern CGWnd*        (__thiscall* CIFMainPopup_GetEquipmentWnd)(CIFMainPopup* pPopup);        // 0x6A1D50
@@ -41,7 +37,7 @@ struct SSkillRunTime
     DWORD dwValue04;         // +0x04 OnTimer shows dwValue04 - dwValue08
     DWORD dwValue08;         // +0x08 SetHelpTarget shows dwValue08
 };
-extern SSkillRunTime* (__thiscall* CSkillRunTimeManager_FindSkill)(void* pManager, DWORD dwSkillId); // 0x9BFCB0
+extern SSkillRunTime* (__thiscall* CSkillRunTimeManager_FindSkill)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BFCB0
 // CGlobalDataManager::GetActionWndRecord (unported member; the CActionWndData of an action id).
 extern SActionWndRecord* (__thiscall* CGlobalDataManager_GetActionWndRecord)(CGlobalDataManager* pMgr,
                                                                               DWORD dwActionId); // 0x938090
@@ -320,7 +316,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
 
     case TIMER_SKILL_LINK:
     {
-        SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->pSkillRunTimeManager,
+        SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->m_pSkillRunTime,
                                                                  GetHelpTargetId());
         // BUG(CL-2114): the original tests the skill's parameter block (skill + 4), never NULL, so an
         // unknown skill id that is not running reads the 'lnks' pointer of a NULL skill.
@@ -343,7 +339,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
             ShowTooltip();
         else
             KillTimer(TIMER_ACTION);
-        CIFAction* pAction = CIFMainPopup_GetActionWnd(CGInterface_GetMainPopup(g_pCGInterface));
+        CIFAction* pAction = CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup());
         if ( CIFAction_GetCooldown(pAction) <= 0 )
         {
             KillTimer(TIMER_ACTION);
@@ -366,7 +362,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
             ShowTooltip();
         else
             KillTimer(TIMER_REUSE_DELAY);
-        CItemReuseDelayManager* pDelays = g_pCGInterface->pItemReuseDelayManager;
+        CItemReuseDelayManager* pDelays = g_pCGInterface->m_pItemReuseDelay;
         if ( pDelays->GetGroupRemainTime(pItem->GetRefObjData()->byCoolTime) <= 0
              && pDelays->GetItemRemainTime(pItem->GetRefItemId()) <= 0 )
         {
@@ -459,7 +455,7 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
         {
             KillTimer(TIMER_REMAIN_200);
             if ( GetSlotKind() == SLOT_KIND_RENT_ITEM )
-                CIFEquipment_ShowEquipSkills(CIFMainPopup_GetEquipmentWnd(CGInterface_GetMainPopup(g_pCGInterface)), 0);
+                CIFEquipment_ShowEquipSkills(CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup()), 0);
         }
         break;
     }
@@ -492,8 +488,8 @@ void CIFSlotWithHelp::OnWndMessage(const MSG* pMsg)
     }
     else if ( pMsg->message == 0x400A )
     {
-        g_pCGInterface->pHelperBubble->SetVisible(0);
-        g_pCGInterface->pHelperBubble2->SetVisible(0);
+        g_pCGInterface->m_pHelperBubble->SetVisible(0);
+        g_pCGInterface->m_pWnd103->SetVisible(0);      // the second bubble (control 103)
     }
     CIFWnd::OnWndMessage(pMsg);
 }
@@ -699,7 +695,7 @@ void CIFSlotWithHelp::ApplySlotState(BYTE byState)
 char CIFSlotWithHelp::LoadSlotIconAndTooltip()
 {
     DWORD dwActionId = GetHelpTargetId();
-    CIFAction* pAction = CIFMainPopup_GetActionWnd(CGInterface_GetMainPopup(g_pCGInterface));
+    CIFAction* pAction = CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup());
     CIFWnd* pActionSlot = CIFAction_FindActionSlot(pAction, dwActionId);
     if ( !pActionSlot )
         return 0;
@@ -731,7 +727,7 @@ void CIFSlotWithHelp::SetHelpTarget(DWORD dwTargetId)
         const DWORD* pLinks = pSkill->m_params.pLnks;
         if ( pLinks && pLinks[2] )
         {
-            SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->pSkillRunTimeManager,
+            SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->m_pSkillRunTime,
                                                                      dwTargetId);
             SetShownNumber(pRunning ? (int)pRunning->dwValue08 : (int)pLinks[2]);
             AddTimer(TIMER_SKILL_LINK, 1000);
