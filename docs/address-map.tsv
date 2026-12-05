@@ -34820,3 +34820,15 @@ sro_client	0x7ef900	sub_7EF900	CIFWholeChat::OnKeyDown
 sro_client	0x7ef530	sub_7EF530	CIFWholeChat::~CIFWholeChat (scalar deleting)
 sro_client	0x7ef3e0	sub_7EF3E0	CIFWholeChat::SetInventorySlot
 sro_client	0x7ef3f0	sub_7EF3F0	CIFWholeChat::GetInventorySlot
+sro_client	0x6ed690	sub_6ED690	CIFKeyOptionSlot::CIFKeyOptionSlot
+sro_client	0x6ed6d0	sub_6ED6D0	CIFKeyOptionSlot::~CIFKeyOptionSlot
+sro_client	0x6ed8b0	sub_6ED8B0	CIFKeyOptionSlot::CreateObject
+sro_client	0x6ed650	sub_6ED650	CIFKeyOptionSlot::DestroyObject
+sro_client	0x6ed6c0	sub_6ED6C0	CIFKeyOptionSlot::GetClassMetadataAddress
+sro_client	0x6ed8a0	sub_6ED8A0	CIFKeyOptionSlot::GetClassMetadataValue
+sro_client	0x6edff0	sub_6EDFF0	CIFKeyOptionSlot::OnCreate
+sro_client	0x6ed6f0	sub_6ED6F0	CIFKeyOptionSlot::DispatchInputTree
+sro_client	0x6ee060	sub_6EE060	CIFKeyOptionSlot::SetSelected
+sro_client	0x6ed9a0	sub_6ED9A0	CIFKeyOptionSlot::~CIFKeyOptionSlot (scalar deleting)
+sro_client	0x6ed730	sub_6ED730	CIFKeyOptionSlot::SetActionLabel
+sro_client	0x6ed740	sub_6ED740	CIFKeyOptionSlot::GetKeyControl

@@ -1941,6 +1941,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallZzim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallEventPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
