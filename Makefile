@@ -1698,6 +1698,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
@@ -1706,6 +1707,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
@@ -1926,7 +1931,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \
@@ -1935,6 +1942,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \

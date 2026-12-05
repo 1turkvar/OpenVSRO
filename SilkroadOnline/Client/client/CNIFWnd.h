@@ -8,7 +8,7 @@
 #include "SIFVertex.h"
 #include "SIFUvQuad.h"
 
-struct SNIFHelperBubbleView;
+class CNIFHelperBubbleWindow;
 
 // CNIFWnd (RTTI .?AVCNIFWnd@@, source sriflib NIFWnd.cpp): the base of every CNIF* interface window,
 // the sriflib twin of CIFWnd. Bases CGWnd at +0 (primary vftable 0xE1734C, 50 slots: CGWnd's 38 + 12
@@ -207,7 +207,7 @@ public:
 
     // 0x0111A030: the helper-bubble window shared by every CNIFWnd tooltip (created on the first
     // ShowTooltip; any CNIFWnd destructor schedules its deletion and clears it).
-    static SNIFHelperBubbleView* s_pTooltipWnd;
+    static CNIFHelperBubbleWindow* s_pTooltipWnd;
 
 public:
     // +0x84 .. +0x187 CNIFTextBoard sub-object

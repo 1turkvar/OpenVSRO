@@ -5,6 +5,7 @@
 #include "BSLib/PoolStl.h"    // LWString
 
 class CNGFontTexture;
+struct SNGFont;
 
 // SNIFListItem: one row of a CNIFListCtrl (sriflib; the NIF twin of SIFListItem without the image row
 // fields). No RTTI; name ours. 0x1C bytes (the list nodes are 36 bytes). The list owns the text
@@ -18,10 +19,10 @@ struct SNIFListItem
         pad02[1] = 0;
     }
 
-    // 0x483130 (dwColor in ESI): give the row a heap CNGFontTexture with the font
-    // provider pProvider, all colour slots dwColor, the state flags dwStateFlags (state 5 = all) and the
+    // 0x483130 (dwColor in ESI): give the row a heap CNGFontTexture with the window's font
+    // pWindowFont, all colour slots dwColor, the style word dwStateFlags (slot 5 = all) and the
     // text strText.
-    void CreateText(void* pProvider, DWORD dwColor, LWString strText, DWORD dwStateFlags);
+    void CreateText(SNGFont* pWindowFont, DWORD dwColor, LWString strText, DWORD dwStateFlags);
 
     enum
     {

@@ -19,21 +19,6 @@ extern BYTE g_CNIFTextBoxMessageMap_E15F08;
 // a space); the IF box uses SClientSettings::by12C.
 extern BYTE g_byNIFBreakAnywhere;
 
-// --- the embedded / rows' CNGFontTexture (unported members) ---
-// 0x475D10: colour of state nState (0 normal; 1 hover; 2 pressed; 3 disabled).
-extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, int nState, DWORD dwColor); // 0x475D10
-// 0x477430: the state flags of state nState (5: all).
-extern void (__thiscall* CNGFontTexture_InitializeFontFlags)(CNGFontTexture* pFont, int nState,
-                                                             DWORD dwFlags);                         // 0x477430
-// 0x4762A0 (font in EAX): the packed extent of the glyph ' ' in style nStyle: width in the high word.
-extern DWORD (__thiscall* CNGFontTexture_MeasureSpace)(CNGFontTexture* pFont, int nStyle);             // 0x4762A0
-// 0x476580 (font and the option pushed): lay out pszText up to the wrap width, the first line only;
-// returns where the next line starts, NULL when the whole text fitted.
-extern const wchar_t* (__thiscall* CNGFontTexture_LayoutText)(CNGFontTexture* pFont, const wchar_t* pszText,
-                                                              int bBreakAnywhere);                   // 0x476580
-// 0x477800 (font pushed, the string in EBX): the laid-out text as a wide string.
-extern void (__thiscall* CNGFontTexture_GetText)(CNGFontTexture* pFont, LWString* pOut);                // 0x477800
-
 namespace
 {
     const size_t FORMAT_BUFFER_CHARS   = 0x400;       // SetTextFormatted's stack buffer (wide characters)
@@ -42,14 +27,6 @@ namespace
     const DWORD  kDisabledTextColor    = 0xFFB4B4B4;  // the rows' colour slot 3
     const DWORD  kSetTextMaskValue     = 1;           // SetText's state slot 5 value
 
-    enum
-    {
-        COLOR_SLOT_NORMAL   = 0,
-        COLOR_SLOT_HOVER    = 1,
-        COLOR_SLOT_SELECTED = 2,
-        COLOR_SLOT_DISABLED = 3,
-        STATE_ALL           = 5,
-    };
 }
 
 // 0x480360
@@ -152,7 +129,7 @@ char CNIFTextBox::SetText(const wchar_t* pszText)
     LWString strText(pszText);
     if ( !strText.empty() )
     {
-        const DWORD dwColor = (DWORD)m_font.m_config10;   // the window's text colour
+        const DWORD dwColor = m_font.m_dwDefaultColor;   // the window's text colour
         Clear();
         AddTextW(strText, 0, dwColor, dwColor, dwColor, 0, kSetTextMaskValue);
     }
@@ -231,7 +208,7 @@ char CNIFTextBox::AddLine(const SIFTextBoxLine& source)
     line.dwMaskValue = source.dwMaskValue;
     line.dwHoverColor = source.dwColor;
     line.dwSelectedColor = source.dwColor;
-    line.dw30 = (DWORD)m_font.m_provider;   // stored, not read
+    line.dw30 = (DWORD)m_font.GetFont();   // stored, not read
     return StoreAndAppendLine(line);
 }
 
@@ -247,8 +224,8 @@ char CNIFTextBox::SetTextColored(const LWString& strText, DWORD dwColor, DWORD d
 char CNIFTextBox::AppendWrappedLine(const SIFTextBoxLine* pLine)
 {
     CNGFontTexture& font = m_font;
-    font.RecoverFontContents();
-    CNGFontTexture_InitializeFontFlags(&font, STATE_ALL, pLine->dwMaskValue);
+    font.ClearGlyphs();
+    font.SetMaskSlot(CNGFontTexture::SLOT_ALL, pLine->dwMaskValue);
 
     int nWidth = kUnboundedWidth;
     if ( m_bWrapToWidth )
@@ -257,9 +234,9 @@ char CNIFTextBox::AppendWrappedLine(const SIFTextBoxLine* pLine)
         GetSize(&size);
         nWidth = size.cx;
     }
-    font.m_wrapWidth = (unsigned)nWidth;
+    font.SetMaxWidth(nWidth);
     // The indent: as many spaces as make up 20 pixels (at least one).
-    const int nSpaceWidth = (int)(CNGFontTexture_MeasureSpace(&font, font.m_flagMask4) >> 16);
+    const int nSpaceWidth = (int)(font.MeasureGlyph(font.m_nStyle, L' ') >> 16);
     int nIndentSpaces = kIndentPixels / nSpaceWidth;
     if ( nIndentSpaces < 1 )
         nIndentSpaces = 1;
@@ -311,28 +288,28 @@ char CNIFTextBox::AppendWrappedLine(const SIFTextBoxLine* pLine)
             const wchar_t* pszRest;
             if ( m_bIndentWrappedLines && !bFirstRow )
             {
-                font.m_wrapWidth = (unsigned)(nWidth - nSpaceWidth * nIndentSpaces);
-                pszRest = CNGFontTexture_LayoutText(&font, pszRow, g_byNIFBreakAnywhere);
-                CNGFontTexture_GetText(&font, &strRow);
+                font.SetMaxWidth(nWidth - nSpaceWidth * nIndentSpaces);
+                pszRest = font.LayoutText(pszRow, g_byNIFBreakAnywhere);
+                font.GetText(&strRow);
                 for ( int i = 0; i < nIndentSpaces; ++i )
                     strRow.insert(strRow.begin(), L' ');
             }
             else
             {
-                font.m_wrapWidth = (unsigned)nWidth;
-                pszRest = CNGFontTexture_LayoutText(&font, pszRow, g_byNIFBreakAnywhere);
-                CNGFontTexture_GetText(&font, &strRow);
+                font.SetMaxWidth(nWidth);
+                pszRest = font.LayoutText(pszRow, g_byNIFBreakAnywhere);
+                font.GetText(&strRow);
             }
 
             SNIFListItem item;
-            item.CreateText(reinterpret_cast<void*>(m_fontContextHandle), pLine->dwColor, strRow,
+            item.CreateText(reinterpret_cast<SNGFont*>(m_fontContextHandle), pLine->dwColor, strRow,
                             pLine->dwMaskValue);
             item.dwData = pLine->dwData;
             item.byId = bFirstRow ? (BYTE)SNIFListItem::ID_GROUP_START : 0;
-            CNGFontTexture_SetStateColor(item.pFont, COLOR_SLOT_NORMAL, pLine->dwColor);
-            CNGFontTexture_SetStateColor(item.pFont, COLOR_SLOT_HOVER, pLine->dwHoverColor);
-            CNGFontTexture_SetStateColor(item.pFont, COLOR_SLOT_SELECTED, pLine->dwSelectedColor);
-            CNGFontTexture_SetStateColor(item.pFont, COLOR_SLOT_DISABLED, kDisabledTextColor);
+            item.pFont->SetColorSlot(CNGFontTexture::SLOT_NORMAL, pLine->dwColor);
+            item.pFont->SetColorSlot(CNGFontTexture::SLOT_HOVER, pLine->dwHoverColor);
+            item.pFont->SetColorSlot(CNGFontTexture::SLOT_SELECTED, pLine->dwSelectedColor);
+            item.pFont->SetColorSlot(CNGFontTexture::SLOT_DISABLED, kDisabledTextColor);
             InsertItem(-1, &item);
 
             bFirstRow = false;
