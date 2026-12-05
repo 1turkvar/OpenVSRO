@@ -24,6 +24,8 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CTextStringManager.h"                // g_TextStringManager (the UIIT_ / PARAM_ texts)
 #include "CNInterfaceResource.h"               // g_NInterfaceResource.GetInterface (window 168)
+#include "CNIFEnchantWnd.h"                    // window 168
+#include "CNIFAlchemyWnd.h"                    // s_byActivePage
 #include "CPMLParser.h"                        // IsSml2Text
 #include "CIFStatic.h"                         // g_CIFStaticRuntimeClass (the effect child)
 #include "CObjChild.h"                         // g_CObjChildRuntimeClass
@@ -88,11 +90,6 @@ extern SActionWndRecord* (__thiscall* CGlobalDataManager_GetActionWndRecord)(CGl
 extern const char* CIFCOSCommand_GetCommandIconPath(DWORD dwCosId, DWORD dwCommandId);         // 0x7A0210
 extern LWString    CIFCOSCommand_GetCommandTooltip(DWORD dwCosId, DWORD dwCommandId);          // 0x7A0F90
 
-// --- the alchemy window (CNIFAlchemyWnd, interface window 168, unported) ---
-// 0x00EB1428: the alchemy window's current tab (0 disjoint, 1 dismantle, 2 manufacture, 3 strengthen).
-extern BYTE g_byAlchemyTab;
-// 0x591500 (index GetByteField0x7A0, owner unresolved): the byte at +0x7A0 of the alchemy window.
-extern BYTE (__thiscall* GetByteField0x7A0)(CNIFWnd* pWnd);
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
 // --- the source windows of a quick-bar item (unported) ---
@@ -890,11 +887,11 @@ void CIFSlotWithHelp::AppendAlchemyRondoYield(CIFHelperBubbleWindow* pBubble)
 {
     if ( GetSlotKind() != 168 )
         return;
-    CNIFWnd* pAlchemyWnd = g_NInterfaceResource.GetInterface(168);   // inlined 0x799580
-    if ( GetByteField0x7A0(pAlchemyWnd) )
+    CNIFEnchantWnd* pAlchemyWnd = static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(168));   // inlined 0x799580
+    if ( pAlchemyWnd->m_by7A0 )
         return;
     // (the original also reads the window's +0x798 here, 0x5914E0, and drops the value)
-    if ( g_byAlchemyTab > 1 )      // only the disjoint / dismantle tabs
+    if ( CNIFAlchemyWnd::s_byActivePage > 1 )      // only the disjoint / dismantle tabs
         return;
     CSOItem* pItem = m_pItem;
     if ( !pItem )
@@ -1870,7 +1867,7 @@ bool CIFSlotWithHelp::CanRenderOverlapCount()
             return false;
         return STypeID(m_pItem->GetRefObjData()->wTypeBits).IsExpendable();
     case 168:
-        if ( GetByteField0x7A0(g_NInterfaceResource.GetInterface(168)) )
+        if ( static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(168))->m_by7A0 )
             return false;
         return STypeID(m_pItem->GetRefObjData()->wTypeBits).IsExpendable();
     default:

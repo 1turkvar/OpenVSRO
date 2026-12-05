@@ -233,9 +233,9 @@ namespace
         { 0xB30A, &CNetProcessIn::OnLetterDeleted },
         { 0x3B07, &CNetProcessIn::OnMessengerNotice },  // 0x886310
         { 0x3204, NULL },  // 0x87FE00
-        { 0xB155, NULL },  // 0x872810
-        { 0x3156, NULL },  // 0x872810
-        { 0xB157, NULL },  // 0x872940
+        { 0xB155, &CNetProcessIn::OnAlchemyCompoundAnswer },  // 0x872810
+        { 0x3156, &CNetProcessIn::OnAlchemyCompoundAnswer },  // 0x872810
+        { 0xB157, &CNetProcessIn::OnAlchemyReinforceAnswer },  // 0x872940
         { 0xB150, &CNetProcessIn::OnReinforceResult },
         { 0xB151, &CNetProcessIn::OnElixirResult },
         { 0xB16A, &CNetProcessIn::OnSocketResult },

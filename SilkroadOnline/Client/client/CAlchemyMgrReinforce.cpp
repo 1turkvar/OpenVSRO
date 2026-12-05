@@ -177,8 +177,8 @@ void CAlchemyMgrReinforce::ResetSlot(CIFSlotWithHelp* pSlot)
     }
 }
 
-// slot 40 (0x578090): tell the server the kind of the loaded ingredient.
-void CAlchemyMgrReinforce::SendPrepareRequest()
+// slot 40 (0x578090): cancel the reinforcement of the loaded ingredient's kind.
+void CAlchemyMgrReinforce::SendCancelRequest()
 {
     CIFSlotWithHelp* pIngredientSlot = GetSlot(1);
     if ( pIngredientSlot->HasNoIcon() )
@@ -190,7 +190,7 @@ void CAlchemyMgrReinforce::SendPrepareRequest()
         m_byReinforceKind = KIND_MAGIC_STONE;
     else if ( type.IsTypeId_3_3_11_1() || type.IsTypeId_3_3_11_7() )
         m_byReinforceKind = KIND_ATTRIBUTE_STONE;
-    g_InterfaceNetSender.SendAlchemyReinforceKind(m_byReinforceKind);
+    g_InterfaceNetSender.SendAlchemyCancel(m_byReinforceKind);
 }
 
 // slot 41 (0x5757A0): every slot empty with the empty-slot picture; the equipment slot without a

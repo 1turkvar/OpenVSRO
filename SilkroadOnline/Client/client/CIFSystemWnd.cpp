@@ -2,6 +2,8 @@
 #include "CGInterface.h"                        // g_pCGInterface, CenterNifWnd
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CNIFWnd.h"
+#include "CNIFEnchantWnd.h"
+#include "CNIFAlchemyWnd.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
@@ -22,12 +24,6 @@ extern BYTE g_CIFSystemWndMessageMap_DAC468;
 extern void (__thiscall* CGInterface_ToggleHelpWindow)(CGInterface* pInterface);                     // 0x79F690
 // CGlobalDataManager (+0xB6C controller, owner unresolved): the controller is switched off.
 extern void (__thiscall* CGlobalDataManager_ClearControllerEnabled)(CGlobalDataManager* pMgr);       // 0x8CBC60
-// The enchant window (NIF 168, unported; copied from CIFInventory): its busy flag, the enchant pane,
-// the pane's busy flag and the pane's slot 40 (stop).
-extern BYTE     (__thiscall* GetByteField0x7A0)(CNIFWnd* pWnd);                                    // 0x591500
-extern CNIFWnd* (__thiscall* GetField0x798)(CNIFWnd* pWnd);                                        // 0x5914E0
-extern BYTE     (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                   // 0x591520
-extern void     (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);                                  // 0x59C640 (owner free)
 
 namespace
 {
@@ -46,12 +42,12 @@ namespace
     // A running enchant (NIF 168) is stopped.
     void StopRunningEnchant()
     {
-        CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
-        if ( !pEnchant || GetByteField0x7A0(pEnchant) )
+        CNIFEnchantWnd* pEnchant = static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(NIF_ENCHANT));   // inlined 0x799580
+        if ( !pEnchant || pEnchant->m_by7A0 )
             return;
-        CNIFWnd* pPane = GetField0x798(pEnchant);
-        if ( pPane && GetByteField0x7AC(pPane) )
-            CallActiveTabVfn160(pPane);
+        CNIFAlchemyWnd* pPane = pEnchant->m_pTabWnd;
+        if ( pPane && pPane->m_bBusy )
+            pPane->SendActiveCancelRequest();
     }
 }
 

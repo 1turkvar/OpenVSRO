@@ -1,6 +1,8 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
+#include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
+#include "CIFApprenticeShipHonorRanking.h"
 #include "CIFPartyMatch.h"
 #include "CIFQuickPartyWnd.h"
 #include "CIFEquipment.h"
@@ -18,6 +20,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
+#include "CNIFAlchemyWnd.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFOpenMarket.h"
 #include "CNIFOpenMarketSearchWnd.h"
@@ -758,6 +761,17 @@ void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int n
 {
     if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
         CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
+}
+
+// 0x778210: printf-style ShowSystemMessageByType (1024-character buffer).
+void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...)
+{
+    wchar_t szText[SYSTEM_MESSAGE_FORMAT_CHARS];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
+    va_end(args);
+    ShowSystemMessageByType(nType, szText);
 }
 
 // 0x778280
@@ -1609,7 +1623,6 @@ extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE b
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
 extern void (__thiscall* CIFFortressMakeItemWnd_SetModeAndFillTabs)(CIFWnd* pWnd, int nMode);    // 0x75B5B0
-extern void (__thiscall* CIFApprenticeShipHonorRanking_RefreshRanking)(CIFWnd* pWnd);            // 0x807E30
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2514,7 +2527,7 @@ void CGInterface::ToggleApprenticeShipHonorRankWnd(BYTE bOpen)
         if ( m_windows.FindValueByKey(WND_HONOR_RANK, true) )
             return;
         CIFWnd* pWnd = CreateSectionWindow(this, "ApprenticeShipHonorRankWnd", WND_HONOR_RANK);
-        CIFApprenticeShipHonorRanking_RefreshRanking(pWnd);
+        static_cast<CIFApprenticeShipHonorRanking*>(pWnd)->RefreshRanking();
         g_pCGInterface->CenterWndAndSavePosition(WND_HONOR_RANK, NULL);
         pWnd->SetVisible(1);
         g_pCGInterface->OnWndToggled(pWnd);
@@ -2644,8 +2657,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
-extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
-extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
 // CIFQuestReward (38, record 0x00EEAEB4, unported).
 extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
@@ -2664,12 +2675,6 @@ namespace
     const int   SYSMSG_TYPE_NOTICE     = 10;
     const DWORD SYSMSG_COLOR           = 0xFFDBC99B;
 
-    // Its tab page: +0x7AC is set while a tab operation runs.
-    struct SNIFEnchantTabView
-    {
-        BYTE abyNIFWnd[0x7AC];
-        BYTE bOperationActive; // +0x7AC
-    };
     // The guild storage window (CIFGuildStorage, unported): the value its close request sends.
     struct SGuildStorageWndView
     {
@@ -3020,9 +3025,9 @@ void CGInterface::ToggleEnchantWnd(int bShow)
     if ( pEnchant )
     {
         CNIFEnchantWnd* pView = static_cast<CNIFEnchantWnd*>(pEnchant);
-        CNIFWnd* pTab = pView->m_pTabWnd;
-        if ( pTab && reinterpret_cast<SNIFEnchantTabView*>(pTab)->bOperationActive && !CallActiveTabVfn248(pTab) )
-            CallActiveTabVfn160(pTab);
+        CNIFAlchemyWnd* pTab = pView->m_pTabWnd;
+        if ( pTab && pTab->m_bBusy && !pTab->IsActiveProcessing() )
+            pTab->SendActiveCancelRequest();
         CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {

@@ -39,6 +39,8 @@
 #include "CCharacterDependentData.h"     // g_charDependentData: the training camp
 #include "STrainingCampInfo.h"
 #include "STrainingCampMember.h"
+#include "CIFApprenticeShip.h"
+#include "CIFMentorMatch.h"              // DeleteRegistrationIfCampFull
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
 #include "CNIFOpenMarket.h"
@@ -100,8 +102,8 @@ extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManag
                                                                 const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
-// 0x6E9B00 (CIFApprenticeShip, unported): the apprenticeship panel refreshes its members.
-extern void (__thiscall* CIFApprenticeShip_RefreshMembers)(CIFWnd* pApprenticeShip);           // 0x6E9B00
+// 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
+extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
 extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
@@ -382,7 +384,7 @@ namespace
         { 0xB476, &CNetProcessThird::OnResult2Error29 },  // 0x8998F0
         { 0xB477, &CNetProcessThird::OnTrainingCampNoticeUpdated },  // 0x899940
         { 0xB478, &CNetProcessThird::OnTrainingCampInvitations },
-        { 0x3C80, NULL },  // 0x8A2110
+        { 0x3C80, &CNetProcessThird::OnTrainingCampEvent },  // 0x8A2110
         { 0x3C82, &CNetProcessThird::OnTrainingCampBuff },  // 0x89BCC0
         { 0x3C86, &CNetProcessThird::OnTrainingCampBuffTime },  // 0x89BF00
         { 0xB483, &CNetProcessThird::OnTrainingCampMemberBuffs },
@@ -2066,7 +2068,7 @@ void CNetProcessThird::OnTrainingCampData(CMsgStreamBuffer* pMsg)
 {
     g_charDependentData.ResetTrainingCampState();
     g_charDependentData.ReadTrainingCampData(pMsg);
-    CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
+    g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd->RefreshMembers();   // inline 0x6A1EB0
     if ( g_charDependentData.GetTrainingCamp()->byValue20 )
     {
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
@@ -2085,7 +2087,7 @@ void CNetProcessThird::OnTrainingCampOpened(CMsgStreamBuffer* pMsg)
         g_charDependentData.ReadTrainingCampData(pMsg);
         static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
         g_pCGInterface->ShowPanel77();
-        CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
+        g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd->RefreshMembers();   // inline 0x6A1EB0
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_OPEN_SUCCESS")->c_str());
     }
@@ -2161,4 +2163,295 @@ void CNetProcessThird::OnTrainingCampBuffTime(CMsgStreamBuffer* pMsg)
         return;
     STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
     CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
+}
+
+// --- 0x8A2110 [0x3C80]: the training camp events ---
+
+namespace
+{
+    const BYTE  CAMP_EVENT_DISSOLVED      = 1;      // OnTrainingCampEvent kinds
+    const BYTE  CAMP_EVENT_MEMBER_JOINED  = 2;
+    const BYTE  CAMP_EVENT_MEMBER_LEFT    = 3;
+    const BYTE  CAMP_EVENT_GRADUATED      = 4;
+    const BYTE  CAMP_EVENT_MEMBER_UPDATE  = 5;
+    const BYTE  CAMP_EVENT_NOTICE         = 7;
+    const BYTE  CAMP_EVENT_JOINED         = 10;
+    const BYTE  CAMP_EVENT_HONOR_LEVEL    = 12;
+    const BYTE  CAMP_EVENT_MEMBER_VALUES  = 13;
+    const BYTE  CAMP_LEAVE_SELF           = 1;      // CAMP_EVENT_MEMBER_LEFT reasons
+    const BYTE  CAMP_LEAVE_EXPELLED       = 2;
+    const BYTE  CAMP_LEAVE_REMOVED        = 3;
+    const BYTE  CAMP_GRADUATION_0         = 0;      // CAMP_EVENT_GRADUATED kinds (handled alike)
+    const BYTE  CAMP_GRADUATION_1         = 1;
+    const int   TRAINING_CAMP_MESSAGE_TYPE = 29;    // CGInterface::ShowSystemMessage
+
+    // The apprenticeship panel of the main popup shows the camp again (inline 0x6A1EB0).
+    void RefreshApprenticeShipPanel()
+    {
+        g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd->RefreshMembers();
+    }
+
+    // The local character left the camp (dissolved, left, expelled, graduated): no camp data, the panel
+    // empty, window 161 hidden, no mentor registration, the beginner guide icon.
+    void ResetLocalTrainingCamp()
+    {
+        g_charDependentData.ResetTrainingCampState();
+        RefreshApprenticeShipPanel();
+        g_pCGInterface->HideWnd161();               // the original passes 0
+        g_charDependentData.m_mentorReg.SetEntry(NULL);
+        CGInterface_ShowIcon30006(g_pCGInterface);
+    }
+
+    // The honor buff states (interface message 8) of every camp value are dropped with the values.
+    void RemoveTrainingCampHonorBuffs()
+    {
+        LMap<DWORD, STrainingCampValue*>::Type mapValues;
+        g_charDependentData.CopyTrainingCampValues(mapValues);
+        for ( LMap<DWORD, STrainingCampValue*>::Type::iterator it = mapValues.begin(); it != mapValues.end(); ++it )
+        {
+            const DWORD dwKey = it->second->dwKey;
+            if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
+            {
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
+                g_charDependentData.EraseTrainingCampValue(dwKey);
+            }
+        }
+    }
+
+    // Another member left the camp: the message pszTextKey with his name, the member removed with his
+    // honor buff, then (as for the local character) his camp buff state.
+    void RemoveOtherMember(DWORD dwMemberId, const STrainingCampMember* pMember, const wchar_t* pszTextKey)
+    {
+        g_pCGInterface->ShowSystemMessageFormat(0, g_TextStringManager.GetText(pszTextKey)->c_str(),
+                                                pMember->strName.c_str());
+        g_charDependentData.RemoveTrainingCampMember(dwMemberId);
+        RefreshApprenticeShipPanel();
+        CGInterface_RefreshWnd161(g_pCGInterface);
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId) )
+        {
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId, 0, 0, 0, 1, 0);
+            g_charDependentData.EraseTrainingCampValue(dwMemberId);
+        }
+    }
+
+    // The camp buff state (interface message 7) of the member dwMemberId is dropped.
+    void RemoveCampBuffState(DWORD dwMemberId)
+    {
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId, 0, 0, 0, 1, 0);
+    }
+
+    bool IsLocalMember(const STrainingCampMember* pMember)
+    {
+        return g_pLocalPlayer->GetCharName() == pMember->strName;   // 0x4E9530
+    }
+}
+
+// 0x8A2110 [0x3C80]
+void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
+{
+    BYTE byEvent;
+    *pMsg >> byEvent;
+    switch ( byEvent )
+    {
+    case CAMP_EVENT_DISSOLVED:
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_TC_DISSOLUTION_SUCCESS"));
+        ResetLocalTrainingCamp();
+        RemoveTrainingCampHonorBuffs();
+        break;
+
+    case CAMP_EVENT_MEMBER_JOINED:
+    {
+        DWORD dwValue00, dwMemberId, dwModelId;
+        LString strName;
+        BYTE byKind, byValue46;
+        DWORD dwValue48, dwValue4C, dwValue50, dwValue54;
+        BYTE byValue58, byLevel;
+        DWORD dwValue5C;
+        BYTE byStatus;
+        DWORD dwValue78;
+        WORD wValue7C, wValue7E, wValue80, wValue82;
+        LString strText;
+        *pMsg >> dwValue00;
+        *pMsg >> dwMemberId;
+        *pMsg >> dwModelId;
+        *pMsg >> strName;
+        *pMsg >> byKind;
+        *pMsg >> byValue46;
+        *pMsg >> dwValue48;
+        *pMsg >> dwValue4C;
+        *pMsg >> dwValue50;
+        *pMsg >> dwValue54;
+        *pMsg >> byValue58;
+        *pMsg >> byLevel;
+        *pMsg >> dwValue5C;
+        *pMsg >> byStatus;
+        *pMsg >> dwValue78;
+        *pMsg >> wValue7C;
+        *pMsg >> wValue7E;
+        *pMsg >> wValue80;
+        *pMsg >> wValue82;
+        *pMsg >> strText;
+        LWString strWideName;
+        LWString strWideText;
+        MultiToWide(strName.c_str(), &strWideName);
+        MultiToWide(strText.c_str(), &strWideText);
+        g_charDependentData.AddTrainingCampMember(dwValue00, dwMemberId, dwModelId, strWideName, byKind, byValue46,
+                                                  dwValue48, dwValue4C, dwValue50, dwValue54, byValue58, byLevel,
+                                                  dwValue5C, byStatus, dwValue78, wValue7C, wValue7E, wValue80,
+                                                  wValue82, strWideText);
+        g_pCGInterface->ShowSystemMessageFormat(0,
+            g_TextStringManager.GetText(L"UIIT_MSG_TC_MACHING_JOINING_MEMBER")->c_str(), strWideName.c_str());
+        g_pCGInterface->m_by509 = 0;                // inline setter 0x777BD0
+        RefreshApprenticeShipPanel();
+        CGInterface_RefreshWnd161(g_pCGInterface);
+        CIFMentorMatch::DeleteRegistrationIfCampFull();
+        break;
+    }
+
+    case CAMP_EVENT_MEMBER_LEFT:
+    {
+        DWORD dwMemberId;
+        BYTE byReason;
+        *pMsg >> dwMemberId;
+        *pMsg >> byReason;
+        STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByKey(dwMemberId);
+        if ( byReason == CAMP_LEAVE_SELF || byReason == CAMP_LEAVE_EXPELLED )
+        {
+            const bool bExpelled = byReason == CAMP_LEAVE_EXPELLED;
+            if ( IsLocalMember(pMember) )
+            {
+                ResetLocalTrainingCamp();
+                g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(
+                    bExpelled ? L"UIIT_MSG_TC_EXPULSION_RESULT_ANNOUNCE" : L"UIIT_STT_TC_OUT_TRAININGCAMP_ANNOUNCE"));
+                RemoveTrainingCampHonorBuffs();
+            }
+            else
+            {
+                RemoveOtherMember(dwMemberId, pMember,
+                                  bExpelled ? L"UIIT_MSG_TC_EXPULSION_RESULT" : L"UIIT_STT_TC_OUT_TRAININGCAMP_OTHER_USER");
+            }
+            RemoveCampBuffState(dwMemberId);
+        }
+        else if ( byReason == CAMP_LEAVE_REMOVED )
+        {
+            // Only the record of another member goes; the local character's is kept.
+            if ( !IsLocalMember(pMember) )
+            {
+                g_charDependentData.RemoveTrainingCampMember(dwMemberId);
+                RefreshApprenticeShipPanel();
+                CGInterface_RefreshWnd161(g_pCGInterface);
+            }
+        }
+        break;
+    }
+
+    case CAMP_EVENT_GRADUATED:
+    {
+        DWORD dwMemberId;
+        BYTE byKind;
+        *pMsg >> dwMemberId;
+        *pMsg >> byKind;
+        STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByKey(dwMemberId);
+        if ( byKind != CAMP_GRADUATION_0 && byKind != CAMP_GRADUATION_1 )
+            break;
+        if ( IsLocalMember(pMember) )
+        {
+            ResetLocalTrainingCamp();
+            g_pCGInterface->ShowNotificationIfNonEmpty(
+                g_TextStringManager.GetText(L"UIIT_STT_TC_GRADUATION_CONGRATULATIONS"));
+            RemoveTrainingCampHonorBuffs();
+        }
+        else
+        {
+            RemoveOtherMember(dwMemberId, pMember, L"UIIT_STT_TC_GRADUATION_ANNOUNCE");
+        }
+        RemoveCampBuffState(dwMemberId);
+        break;
+    }
+
+    case CAMP_EVENT_MEMBER_UPDATE:
+    {
+        DWORD dwMemberId = 0;
+        BYTE byUpdateType = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> byUpdateType;
+        g_pCGInterface->GetMainPopup()->GetApprenticeShipWnd()->OnMemberUpdate(dwMemberId, byUpdateType, pMsg);
+        RefreshApprenticeShipPanel();
+        CGInterface_RefreshWnd161(g_pCGInterface);
+        break;
+    }
+
+    case CAMP_EVENT_NOTICE:
+    {
+        LString strTitle;
+        LString strText;
+        *pMsg >> strTitle >> strText;
+        LWString strWideTitle;
+        LWString strWideText;
+        MultiToWide(strTitle.c_str(), &strWideTitle);
+        MultiToWide(strText.c_str(), &strWideText);
+        g_charDependentData.SetTrainingCampNotice(strWideTitle, strWideText);
+        g_pCGInterface->ShowNotificationIfNonEmpty(
+            g_TextStringManager.GetText(L"UIIT_MSG_TC_COMMON_KNOW_REMIND_UPDATE"));
+        RefreshApprenticeShipPanel();
+        break;
+    }
+
+    case CAMP_EVENT_JOINED:
+    {
+        BYTE byResult;
+        *pMsg >> byResult;
+        if ( byResult == RESULT_OK )
+        {
+            g_charDependentData.ResetTrainingCampState();
+            g_charDependentData.ReadTrainingCampData(pMsg);
+            g_pCGInterface->ShowPanel77();
+            RefreshApprenticeShipPanel();
+            g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
+            CGInterface_RefreshWnd161(g_pCGInterface);
+            CGInterface_ShowIcon30006(g_pCGInterface);
+            g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_TC_JOIN_ANNOUNCE"));
+        }
+        else if ( byResult == RESULT_ERROR )
+        {
+            WORD wError;
+            *pMsg >> wError;
+            g_pCGInterface->ShowSystemMessage(TRAINING_CAMP_MESSAGE_TYPE, wError, kSystemMessageColor, 0, 1);
+        }
+        break;
+    }
+
+    case CAMP_EVENT_HONOR_LEVEL:
+    {
+        BYTE byLevel = 0;
+        *pMsg >> byLevel;
+        g_charDependentData.SetTrainingCampHonorLevel(byLevel);
+        RefreshApprenticeShipPanel();
+        break;
+    }
+
+    case CAMP_EVENT_MEMBER_VALUES:
+    {
+        DWORD dwMemberId;
+        LString strText;
+        DWORD dwValue78;
+        WORD wValue7C, wValue7E, wValue80, wValue82;
+        *pMsg >> dwMemberId;
+        *pMsg >> strText;
+        *pMsg >> dwValue78;
+        *pMsg >> wValue7C;
+        *pMsg >> wValue7E;
+        *pMsg >> wValue80;
+        *pMsg >> wValue82;
+        LWString strWideText;
+        MultiToWide(strText.c_str(), &strWideText);
+        g_charDependentData.UpdateTrainingCampMember(dwMemberId, strWideText, wValue7C, wValue7E, wValue80,
+                                                     wValue82, dwValue78);
+        break;
+    }
+
+    default:
+        break;
+    }
 }

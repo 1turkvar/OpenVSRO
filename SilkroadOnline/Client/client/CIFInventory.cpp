@@ -18,6 +18,8 @@
 #include "CIF_NPCWindow.h"                      // the NPC window (30) and its talk panel
 #include "CIF_NPCTalk.h"
 #include "CNIFSocketWnd.h"                      // the alchemy window's socket pane
+#include "CNIFEnchantWnd.h"                     // the alchemy window (NIF 168)
+#include "CNIFAlchemyWnd.h"                     // its alchemy pane
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CSOItem.h"
@@ -55,16 +57,6 @@ extern void    (__thiscall* CIFItemMallInventory_RefreshInventoryCapacity)(CIFWn
 extern void    (__thiscall* CIFGhaCha_RefreshInventorySlot)(CIFWnd* pGhaCha, int nSlot);              // 0x749030
 // CIFGrantMagicAttributeWnd (unported, window 156): the slot pSlot was taken away.
 extern void    (__thiscall* CIFGrantMagicAttributeWnd_OnItemRemoved)(CIFWnd* pWnd, CGWnd* pSlot);    // 0x80A6A0
-// The alchemy window (CNIFAlchemyWnd, interface window 168, unported) and its two panes.
-// 0x591500 (index GetByteField0x7A0, owner unresolved): the byte at +0x7A0 of the alchemy window.
-extern BYTE    (__thiscall* GetByteField0x7A0)(CNIFWnd* pWnd);                                        // 0x591500
-// 0x5914E0 / 0x5914F0 (index GetField0x798 / GetField0x79C): the enchant pane / the socket pane.
-extern CNIFWnd* (__thiscall* GetField0x798)(CNIFWnd* pWnd);                                           // 0x5914E0
-extern CNIFWnd* (__thiscall* GetField0x79C)(CNIFWnd* pWnd);                                           // 0x5914F0
-// 0x591520 (index GetByteField0x7AC): the enchant pane is busy.
-extern BYTE    (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                       // 0x591520
-// CNIFAlchemyWnd (unported): the enchant pane takes pSlot's item.
-extern void    (__thiscall* CNIFAlchemyWnd_OnItemUpdated)(CNIFWnd* pPane, CGWnd* pSlot);              // 0x59E130
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
 extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface, BYTE byRestoreIndex); // 0x78FF90
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
@@ -1576,19 +1568,19 @@ char CIFInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
 
     case AREA_ALCHEMY:
     {
-        CNIFWnd* pAlchemy = g_NInterfaceResource.GetInterface(NIF_ALCHEMY);   // inlined 0x799580
-        if ( !GetByteField0x7A0(pAlchemy) )
+        CNIFEnchantWnd* pAlchemy = static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(NIF_ALCHEMY));   // inlined 0x799580
+        if ( !pAlchemy->m_by7A0 )
         {
-            CNIFWnd* pEnchantPane = GetField0x798(pAlchemy);
-            if ( GetByteField0x7AC(pEnchantPane) == 1 )
+            CNIFAlchemyWnd* pEnchantPane = pAlchemy->m_pTabWnd;      // 0x5914E0
+            if ( pEnchantPane->m_bBusy == 1 )
                 return 1;
-            CNIFAlchemyWnd_OnItemUpdated(pEnchantPane, pSource);
+            pEnchantPane->OnItemUpdated(static_cast<CIFSlotWithHelp*>(pSource));
             pSlot->ClearSlot();
             pSlot->SetAlpha(255);
         }
-        if ( GetByteField0x7A0(pAlchemy) == 1 )
+        if ( pAlchemy->m_by7A0 == 1 )
         {
-            CNIFSocketWnd* pSocketPane = static_cast<CNIFSocketWnd*>(GetField0x79C(pAlchemy));
+            CNIFSocketWnd* pSocketPane = static_cast<CNIFSocketWnd*>(pAlchemy->m_pSocketWnd);     // 0x5914F0
             if ( pSocketPane->m_bBusy )
                 return 1;
             pSocketPane->ResetUi();

@@ -106,6 +106,12 @@ public:
     void OnLogoutCountdown(CMsgStreamBuffer* pMsg);
     // 0x86E5B0 [0x3405]: a GM chat (0) / trade (1) block until the packed end time (notice + message 5).
     void OnGmPunishment(CMsgStreamBuffer* pMsg);
+    // 0x872810 [0xB155, 0x3156]: the disjointing / dismantling / manufacturing answer: result 1 with
+    // kind 2 (a byte and the answered quantity) or another kind starts the pane's effect, kind 1 the
+    // compound was cancelled; 2 an error (system message 23, the pane's fail effect).
+    void OnAlchemyCompoundAnswer(CMsgStreamBuffer* pMsg);
+    // 0x872940 [0xB157]: the strengthening start answer: 1 the pane's effect starts, 2 an error (23).
+    void OnAlchemyReinforceAnswer(CMsgStreamBuffer* pMsg);
     // 0x8729E0 [0xB150]: the reinforcement answer: the item of the slot again, the result to the alchemy
     // pane (or the system messages); kind 1 the compound cancelled; 2 an error (18).
     void OnReinforceResult(CMsgStreamBuffer* pMsg);
