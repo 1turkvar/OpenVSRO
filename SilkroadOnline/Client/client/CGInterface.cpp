@@ -2523,10 +2523,13 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
 
-// The open market's mode byte (0x00EE8E90, GetOpenMarketMode 0x5E78E0 / SetOpenMarketMode 0x5E78F0) and
-// the stall network's pending-request byte (0x00EEA828, 0x6BC690 / 0x6BC6A0); both unported modules.
-extern BYTE g_byOpenMarketMode;          // 0x00EE8E90
-extern BYTE g_bStallNetworkRequested;    // 0x00EEA828
+// 0x00EE8E90: the open market mode (inline accessors 0x5E78E0 / 0x5E78F0 of the unported open market
+// windows; CNIFOpenMarketSearchWnd::OnSearchButtonClicked 0x5F2CE0 sets it). Defined here until those
+// windows are ported.
+BYTE g_byOpenMarketMode = 0;
+// 0x00EEA828: a stall network request is pending (inline accessors 0x6BC690 / 0x6BC6A0; the unported
+// CNIFStallNetwork::OnSearchClicked 0x6C9D70 sets it). Defined here until CNIFStallNetwork is ported.
+BYTE g_bStallNetworkRequested = 0;
 
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.
