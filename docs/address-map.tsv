@@ -29139,3 +29139,27 @@ sro_client	0x5939c0	sub_5939C0	CNIFSocketWnd::OnSimpleMsgBoxResult
 sro_client	0x593cb0	sub_593CB0	CNIFSocketWnd::OnSocketResult
 sro_client	0x59f250	sub_59F250	CNIFSocketWnd::CopySlotItem
 sro_client	0x59f3e0	sub_59F3E0	CNIFSocketWnd::DefaultReject
+sro_client	0x625ca0	sub_625CA0	CNIFWorldMapGuide::DestroyObject
+sro_client	0x625cd0	sub_625CD0	CNIFWorldMapGuide::GetSharedDispatchMetadata
+sro_client	0x625ce0	sub_625CE0	CNIFWorldMapGuide::ReturnMinusOneForArgument
+sro_client	0x625d20	sub_625D20	CNIFWorldMapGuide::OnCreate
+sro_client	0x627540	sub_627540	CNIFWorldMapGuide::ClearGuideEntries
+sro_client	0x627670	sub_627670	CNIFWorldMapGuide::CollapseExpandedEntries
+sro_client	0x6279a0	sub_6279A0	CNIFWorldMapGuide::CreateCategoryButtons
+sro_client	0x627ec0	sub_627EC0	CNIFWorldMapGuide::BuildGuideIndexes
+sro_client	0x628070	sub_628070	CNIFWorldMapGuide::CreateLocationEntries
+sro_client	0x628360	sub_628360	CNIFWorldMapGuide::CreateHuntingEntries
+sro_client	0x628850	sub_628850	CNIFWorldMapGuide::OnEntryExpand
+sro_client	0x628a20	sub_628A20	CNIFWorldMapGuide::FocusLocationOnMap
+sro_client	0x628d30	sub_628D30	CNIFWorldMapGuide::FocusHuntingAreaOnMap
+sro_client	0x628e10	sub_628E10	CNIFWorldMapGuide::SelectCategory
+sro_client	0x628e40	sub_628E40	CNIFWorldMapGuide::OnCategorySelected
+sro_client	0x628ec0	sub_628EC0	CNIFWorldMapGuide::ResetCategory
+sro_client	0x628f10	sub_628F10	CNIFWorldMapGuide::OnEntrySelected
+sro_client	0x6290d0	sub_6290D0	CNIFWorldMapGuide::OnBindControls
+sro_client	0x629230	sub_629230	CNIFWorldMapGuide::~CNIFWorldMapGuide
+sro_client	0x629390	sub_629390	CNIFWorldMapGuide::GetClassMetadataAddress
+sro_client	0x6293b0	sub_6293B0	CNIFWorldMapGuide::GetClassMetadataValue
+sro_client	0x6293c0	sub_6293C0	CNIFWorldMapGuide::CNIFWorldMapGuide
+sro_client	0x629510	sub_629510	CNIFWorldMapGuide::`scalar deleting destructor'
+sro_client	0x629530	sub_629530	CNIFWorldMapGuide::CreateObject

@@ -2008,6 +2008,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
