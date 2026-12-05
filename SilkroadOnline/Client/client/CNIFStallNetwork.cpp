@@ -12,7 +12,7 @@
 #include "FmnCategoryTreeRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
-#include "SIFInventoryView.h"                   // the inventory gold (CIFInventory unported)
+#include "CIFInventory.h"
 #include "StringConvert.h"                      // MultiToLWString
 #include "client/MsgStreamBuffer.h"             // CMsgStreamBuffer
 #include "SGWndRuntimeClass.h"
@@ -37,8 +37,7 @@ SStallNetworkEntry CNIFStallNetwork::s_buyEntry;
 // --- unported callees ---
 class CIFMainPopup;
 // CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
-extern void   (__thiscall* CIFInventory_RefreshSlot)(CGWnd* pInventory, int nSlot, CSOItem* pItem);   // 0x6B7770
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
 // CIFChatViewer (the chat viewer, interface 1).
 extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // The viewer's input line (its +0x4A0 child).
@@ -388,10 +387,9 @@ void CNIFStallNetwork::OnSortClicked(const int* /*pInfo*/, const void* /*pArgume
 // 0x6BECB0
 void CNIFStallNetwork::UpdateGold()
 {
-    SIFInventoryView* pInventory =
-        reinterpret_cast<SIFInventoryView*>(CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup()));
+    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
     LWString strGold;
-    FormatInt64Grouped(&strGold, pInventory->n64Gold, 3, NULL);
+    FormatInt64Grouped(&strGold, pInventory->m_n64Gold, 3, NULL);
     m_pGoldLabel->SetTextFormatted(L"%s %s", strGold.c_str(), g_TextStringManager.GetText(s_szTextGold)->c_str());
 }
 
@@ -647,9 +645,9 @@ void CNIFStallNetwork::OnBuySucceeded()
     if ( !m_pCurrentPage )
     {
         // No page (the window was reopened): only the inventory view.
-        CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
         s_buyEntry.item.m_bValid = 1;
-        CIFInventory_RefreshSlot(pInventory, -1, &s_buyEntry.item);
+        pInventory->RefreshSlot(-1, &s_buyEntry.item);
         return;
     }
 
@@ -666,9 +664,9 @@ void CNIFStallNetwork::OnBuySucceeded()
     {
         if ( m_pSelectedSlot->m_pEntry == &*it )
         {
-            CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
             it->item.m_bValid = 1;
-            CIFInventory_RefreshSlot(pInventory, -1, &it->item);
+            pInventory->RefreshSlot(-1, &it->item);
             m_pCurrentPage->erase(it);
             break;
         }
