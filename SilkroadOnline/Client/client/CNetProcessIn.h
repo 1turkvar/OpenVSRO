@@ -121,11 +121,33 @@ public:
     void OnSocketResult(CMsgStreamBuffer* pMsg);
     // 0x873140 [0x3078]: the remaining time of a timed avatar item (equipment, else inventory).
     void OnItemRemainTime(CMsgStreamBuffer* pMsg);
+    // 0x8735D0 [0x305C]: a character used an item: its use effect (item effect table, the built-in
+    // scroll / potion / cure effects, the effect named like the item, or a particle object).
+    void OnItemUseEffect(CMsgStreamBuffer* pMsg);
     // 0x873990 [0x3068]: a party member (or the own character) picked up gold or an item: a system message.
     void OnPartyItemPickedUp(CMsgStreamBuffer* pMsg);
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
     // trigger action) on the system messages or the console.
     void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x87A7B0 [0xB04C]: the answer to the own item use: the reuse delays of the item kind, casting
+    // gauges, special item windows / sounds; the inventory slot shows the count left (or is emptied).
+    void OnItemUseResult(CMsgStreamBuffer* pMsg);
+    // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
+    // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
+    // messages and / or the notice window; an unknown kind shows system message 17.
+    void OnGameNotify(CMsgStreamBuffer* pMsg);
+    // 0x876810 (stdcall, no this): the chat line *pText of *pSender in the chat of byChatType (1 all,
+    // 2 whisper, 3 GM, 4 party, 5 guild, 6 global, 7 notice, 9 stall, 10 ask, 11 union, 13 text key,
+    // 16 training camp): blocked senders dropped, backslash-n pairs / line feeds removed, the type's colour and
+    // label; the speaking character (dwGid, else the one named *pSender) shows it as a bubble.
+    // bOwn: the local player's own line (never blocked; a whisper is "to" instead of "from").
+    static void ShowChatMessage(BYTE byChatType, const LWString* pSender, DWORD dwGid, const LWString* pText,
+                                BYTE bOwn);
+    // 0x877340 [0xB025]: the answer to the own chat line: result 1 it is shown, 2 an error (system message).
+    void OnChatAnswer(CMsgStreamBuffer* pMsg);
+    // 0x877810 [0x3026]: a chat line of another character (or a text key, 13), shown unless it is the
+    // local player's own.
+    void OnChatMessage(CMsgStreamBuffer* pMsg);
     // 0x872590 [0xB0C5]: the answer to a COS command: dismiss (2) / pick up (8) results and errors (12).
     void OnCosCommandResult(CMsgStreamBuffer* pMsg);
     // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).
@@ -137,6 +159,13 @@ public:
     void OnAllianceGuilds(CMsgStreamBuffer* pMsg);
     // 0x87FD90 [0x3109]: the hostile guilds: the guild war window and every name colour follow.
     void OnHostileGuilds(CMsgStreamBuffer* pMsg);
+    // 0x87FDD0 [0x3305]: the friend list again (the friend window rebuilds its rows).
+    void OnFriendList(CMsgStreamBuffer* pMsg);
+    // 0x87FE00 [0x3204]: the skill withdrawal with the all-potion item (ITEM_QSP_ALL_POTION_1_01): the
+    // NPC window hides and the withdrawal window (type 2) opens. The message carries nothing read.
+    void OnSkillWithdrawalPotion(CMsgStreamBuffer* pMsg);
+    // 0x87FFD0 [0xB0C0]: result 2 carries an error code (dropped); nothing is shown.
+    void OnResultSkipError(CMsgStreamBuffer* pMsg);
     // 0x872040 [0xB0B1]: the own stall opened (its chat greets the local player, the window shows) or an
     // error.
     void OnStallOpenResult(CMsgStreamBuffer* pMsg);
@@ -177,6 +206,10 @@ public:
     // 0x880840 [0x3088]: the exchange failed: an open exchange is cancelled, the window and the exchange /
     // party boxes close, the error and the failure notice are shown.
     void OnExchangeFailed(CMsgStreamBuffer* pMsg);
+    // 0x88BB50 [0x3087]: the exchange completed: the partner's items come into the inventory, the own
+    // given items leave it (shortcuts and event word letters follow); the window closes with the end
+    // message and notice.
+    void OnExchangeCompleted(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).

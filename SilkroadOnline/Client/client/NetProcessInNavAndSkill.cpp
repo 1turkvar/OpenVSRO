@@ -79,10 +79,6 @@ extern void (__thiscall* CIFMagicStateBoard_UpdateSkillStateTime)(CIFWnd* pBoard
                                                                   DWORD dwRemainMs);             // 0x804AB0
 extern void (__thiscall* CIFMagicStateBoard_SetPremiumStateFlag)(CIFWnd* pBoard, BYTE byKind, DWORD dwFlag,
                                                                  int nArg);                      // 0x803E70
-// 0x777F20 (CGInterface, index SendMessageByType).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
 // 0x9A07C0 (SCOSInfo, index SetCooldown): the cooldown of the COS skill dwId.
 extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
 // 0xA53FC0 (CIDecoSkill, index InitializeSkill): set up the skill dwSkillId of pOwner (token dwToken).
@@ -106,8 +102,6 @@ extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dw
                                                         CIGIDObject* pTarget);                      // 0xA54F00
 extern CIGIDObject* (__thiscall* CIDecoSkill_FindUserTarget)(CIEntity* pDeco);                    // 0xA50BF0
 extern CIGIDObject* (__thiscall* CIDecoSkill_GetTarget)(CIEntity* pDeco);                         // 0xA4D5D0
-// 0x778910 (CGInterface, index ApplyItemReuseDelay): the group reuse delay of the skill dwSkillId.
-extern void (__thiscall* CGInterface_ApplyItemReuseDelay)(CGInterface* pInterface, DWORD dwSkillId);  // 0x778910
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
@@ -151,7 +145,7 @@ namespace
     const BYTE  BUFF_UPDATE_PREMIUM_2   = 9;
     const BYTE  BUFF_PREMIUM_STATE      = 1;     // the sub kinds of 3 / 9
     const BYTE  BUFF_PREMIUM_ERROR      = 2;
-    const int   INTERFACE_MESSAGE_PREMIUM = 3;   // CGInterface_SendMessageByType
+    const int   INTERFACE_MESSAGE_PREMIUM = 3;   // CGInterface::SendMessageByType
     const BYTE  COS_TYPE_TIMED_SKILL    = 3;     // SCOSInfo::byType whose object gets the skill timer
     const DWORD TIMER_COS_SKILL         = 1001;  // CObjChild::AddTimer ids
     const DWORD TIMER_SLOT_REFRESH      = 16;
@@ -635,12 +629,12 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
             {
                 BYTE byValue = 0;
                 *pMsg >> byValue;
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_PREMIUM, dwId, 1, dwValue1, dwValue2,
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_PREMIUM, dwId, 1, dwValue1, dwValue2,
                                               byValue, byKind);
             }
             else
             {
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_PREMIUM, dwId, 0, 0, 0, 1, 0);
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_PREMIUM, dwId, 0, 0, 0, 1, 0);
             }
         }
         else if ( bySubKind == BUFF_PREMIUM_ERROR )
@@ -868,7 +862,7 @@ void CNetProcessIn::OnSkillActionResult(CMsgStreamBuffer* pMsg)
         }
         if ( dwCasterGID == g_dwLocalPlayerGID )
         {
-            CGInterface_ApplyItemReuseDelay(g_pCGInterface, dwSkillId);
+            g_pCGInterface->ApplySkillReuseDelay(dwSkillId);
             if ( pDeco )
             {
                 // An attack on a user: remember the name and restart the 20 s timer 6 of the interface.

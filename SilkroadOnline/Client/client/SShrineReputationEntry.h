@@ -5,7 +5,7 @@
 
 // SShrineReputationEntry: the reputation state of one Egypt shrine, a value of
 // CGlobalDataManager::m_map764 (keyed 0 / 1, the values freed with free; read by
-// CNIFConfirmReputation::RefreshReputation 0x5901F0). Only the fields the window reads; no sizeof claim.
+// CNIFConfirmReputation::RefreshReputation 0x5901F0). Allocated with 0x14 bytes by CGlobalDataManager::SetShrineSchedule / SetShrineUnionKind.
 struct SShrineReputationEntry
 {
     BYTE  byUnionKind;          // +0x00 0 none, 1 merchants / hunters, 2 thieves, 3 all
@@ -18,3 +18,4 @@ struct SShrineReputationEntry
 C_ASSERT(offsetof(SShrineReputationEntry, abyPeriodStart) == 0x05);
 C_ASSERT(offsetof(SShrineReputationEntry, dwReputationA)  == 0x0C);
 C_ASSERT(offsetof(SShrineReputationEntry, dwReputationB)  == 0x10);
+C_ASSERT(sizeof(SShrineReputationEntry) == 0x14);

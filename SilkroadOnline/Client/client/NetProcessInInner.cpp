@@ -21,6 +21,26 @@
 #include "CNIFEventWord.h"
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include "CIFStoreForPackage.h"         // the trade goods store (0x300C kind 0x0C0A)
+#include "CNIFConfirmReputation.h"      // the shrine reputation window (0x300C)
+#include "Data/CCharacterData.h"       // SCharacterRecord::strNameStrID
+#include "CNIFUnderMenuBar.h"           // the shortcut slots (0xB04C)
+#include "CIFSlotWithHelp.h"            // the hovered item slot
+#include "CGWnd.h"                      // CGWnd::s_pHoverWindow / CreateWnd
+#include "CGEffSoundBody.h"             // g_pSoundBody
+#include "CIFMessageBox.h"
+#include "CMessageBoxManager.h"
+#include "CGFXMainFrame.h"              // g_pMainFrame
+#include "CGame.h"                      // GetCurrentDisplayConfig, g_dwAutoMobItemRefObjId
+#include "SDisplayConfig.h"
+#include "SGameProcessView.h"           // g_pGameProcess
+#include "gfx/gfxmainframe/FrameTime.h" // g_dwFrameTime
+#include "CCharacterDependentData.h"    // g_charDependentData
+#include "SCollectionBookItem.h"
+#include "CNIFCollectionWnd.h"
+#include "ReuseDelay.h"                 // REUSE_DELAY_KIND_ITEM
+#include "Data/CSkillData.h"            // CSkillData::GetRecord
+#include "Data/SObjectDefinition.h"     // byCountry
 #include <stdio.h>                      // swprintf_s
 
 // --- unported callees ---
@@ -34,6 +54,17 @@ extern void  (__cdecl* ResetAllSlotAlpha)();                                    
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // given) the colour of the amount.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);   // 0x8C1D50
+// 0x7B15A0 (CIFDelayGaugeBoard, index AddDelay; panel 40): a gauge of kind byKind for dwOperationId.
+extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
+                                                       DWORD dwTime, int nArg);                    // 0x7B15A0
+// 0x7EF400 (CIFWholeChat, index UpdateRemainingCount; panel 56): the global chat items left.
+extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
+// 0x666850 (CIFSlotWithHelp, index SetBlinkTimer200): the slot blinks (timer 200).
+extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSlot, BYTE bOn);        // 0x666850
+// CGlobalDataManager: the collection book item filed under the object id (its +0x848 map); NULL when
+// there is none.
+extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
+                                                                                  DWORD dwObjectId);   // 0x937350
 
 namespace
 {
@@ -433,6 +464,409 @@ void CNetProcessIn::OnStallEntered(CMsgStreamBuffer* pMsg)
     }
 }
 
+// --- 0x874EA0 [0x300C]: the game notices ---------------------------------------------------------
+
+namespace
+{
+    // The sub kinds of 0x300C (the first WORD).
+    enum
+    {
+        GAME_NOTIFY_UNIQUE_APPEAR       = 0x0C05,   // a unique monster appeared (its ref ID)
+        GAME_NOTIFY_UNIQUE_KILLED       = 0x0C06,   // a unique monster was killed (ref ID, killer name)
+        GAME_NOTIFY_BADGE_GAIN          = 0x0C07,   // the 2005 event badge (kind, name)
+        GAME_NOTIFY_SPECIALTY_CLOSE     = 0x0C0A,   // the trade goods store closes (then the default)
+        GAME_NOTIFY_TELEPORT_OPEN       = 0x0C10,   // the Qin-Shi tomb floor 4 teleport
+        GAME_NOTIFY_TELEPORT_CLOSE      = 0x0C11,
+        GAME_NOTIFY_ROC_APPEAR          = 0x0C12,   // the Roc quest
+        GAME_NOTIFY_ROC_DISAPPEAR       = 0x0C13,
+        GAME_NOTIFY_ROC_BERSERKER       = 0x0C14,   // a count (0 start, 0xFF again)
+        GAME_NOTIFY_ROC_BYEBYE          = 0x0C15,   // a count
+        GAME_NOTIFY_TEXT_KEY            = 0x0C16,   // a text key (narrow)
+        GAME_NOTIFY_SHRINE_ENTRANCE     = 0x0C17,   // the Egypt shrine opens (shrine, count)
+        GAME_NOTIFY_SHRINE_UNION        = 0x0C18,   // the union of a shrine (shrine, union, schedules)
+        GAME_NOTIFY_SHRINE_UNION_KIND   = 0x0C19,   // only the union kind of a shrine
+        GAME_NOTIFY_DUNGEON_DESTROY     = 0x0C1A,   // the Egypt dungeon closes (minutes)
+        GAME_NOTIFY_TOMB_CONDITION      = 0x0C1B,   // the pharaoh tomb's entrance condition (game world)
+        GAME_NOTIFY_SERVER_TEXT         = 0x0C1C,   // a text key for the notice (1) / system messages (2)
+    };
+
+    const int   SHRINE_FIRST                = 0;        // Egypt shrine indexes (CNIFConfirmReputation rows)
+    const int   SHRINE_SECOND               = 1;
+    const int   SHRINE_THIRD                = 2;
+    const BYTE  SHRINE_UNION_NONE           = 0;        // SShrineReputationEntry::byUnionKind
+    const BYTE  SHRINE_UNION_MERCHANT_HUNTER = 1;
+    const BYTE  SHRINE_UNION_THIEF          = 2;
+    const BYTE  SHRINE_UNION_ALL            = 3;
+    const BYTE  ROC_BERSERKER_AGAIN         = 0xFF;
+    const BYTE  SERVER_TEXT_NOTICE          = 1;
+    const BYTE  SERVER_TEXT_SYSTEM          = 2;
+    const int   SYSMSG_GAME_NOTIFY          = 17;       // ShowSystemMessage type of an unknown kind
+    const UINT  CONTROL_SPECIALTY_STORE     = 15;       // CGInterface panel: CIFStoreForPackage
+    const DWORD NIF_REPUTATION              = 166;      // CNInterfaceResource: CNIFConfirmReputation
+    const int   ASSERT_LINE_WRONG_SHRINE    = 517;
+    const int   ASSERT_LINE_UNKNOWN_SHRINE  = 518;
+
+    // The unique monsters of 0x0C05 / 0x0C06: the NameStrID of the ref record, the appear text, the
+    // "killed by" text and the text without a known killer ("???").
+    struct SUniqueNotice
+    {
+        const wchar_t*  pszNameStrId;
+        const wchar_t*  pszAppear;
+        const wchar_t*  pszKilledBy;
+        const wchar_t*  pszKilled;
+    };
+    const SUniqueNotice kUniqueNotices[] =
+    {
+        { L"SN_MOB_CH_TIGERWOMAN", L"UIIT_MSG_APPEAR_TIGER_GIRL", L"UIIT_MSG_ANYONE_DEAD_TIGER_GIRL", L"UIIT_MSG_DEAD_TIGER_GIRL" },
+        { L"SN_MOB_KK_ISYUTARU",   L"UIIT_MSG_APPEAR_IYUTARU",    L"UIIT_MSG_ANYONE_DEAD_IYUTARU",    L"UIIT_MSG_DEAD_IYUTARU" },
+        { L"SN_MOB_OA_URUCHI",     L"UIIT_MSG_APPEAR_URRUCHI",    L"UIIT_MSG_ANYONE_DEAD_URRUCHI",    L"UIIT_MSG_DEAD_URRUCHI" },
+        { L"SN_MOB_TK_BONELORD",   L"UIIT_MSG_APPEAR_BONELORD",   L"UIIT_MSG_ANYONE_DEAD_BONELORD",   L"UIIT_MSG_DEAD_BONELORD" },
+    };
+    // Tahomet (SN_MOB_RM_TAHOMET) has its own appear text, but its "killed" line without a killer is
+    // the generic UIIT_MSG_DEAD_UNIC with its name; other uniques use UIIT_MSG_APPEAR_UNIC /
+    // UIIT_MSG_ANYONE_DEAD_UNIC / UIIT_MSG_DEAD_UNIC with their name.
+    const wchar_t kTahometNameStrId[] = L"SN_MOB_RM_TAHOMET";
+    const wchar_t kUnknownKiller[]    = L"???";
+
+    const wchar_t* NoticeText(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+
+    // The line on the system messages (channel 0) and in the notice window.
+    void ShowNoticeAndSystemMessage(const wchar_t* pszText)
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, pszText);
+        LWString strText(pszText);
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+    }
+
+    // The two-part zone name of a shrine ("<first>]/[<second>"); empty for an unknown shrine.
+    LWString ShrineZoneName(BYTE byShrine)
+    {
+        if ( byShrine == SHRINE_FIRST )
+            return LWString(NoticeText(L"SN_ZONE_21837_2")) + L"]/[" + *g_TextStringManager.GetText(L"SN_ZONE_21836_2");
+        if ( byShrine == SHRINE_SECOND )
+            return *g_TextStringManager.GetText(L"SN_ZONE_21836_4");
+        if ( byShrine == SHRINE_THIRD )
+            return LWString(NoticeText(L"SN_ZONE_21835_3")) + L"]/[" + *g_TextStringManager.GetText(L"SN_ZONE_21835_5");
+        return LWString();
+    }
+
+    void RefreshShrineReputationWnd()
+    {
+        if ( g_NInterfaceResource.GetInterface(NIF_REPUTATION) )   // 0x799970
+            static_cast<CNIFConfirmReputation*>(g_NInterfaceResource.GetInterface(NIF_REPUTATION))->RefreshReputation();
+    }
+}
+
+// 0x874EA0 [0x300C]. Every line is formatted into a 512-character buffer.
+void CNetProcessIn::OnGameNotify(CMsgStreamBuffer* pMsg)
+{
+    wchar_t szText[512];
+    WORD wKind = 0;
+    *pMsg >> wKind;
+    switch ( wKind )
+    {
+    case GAME_NOTIFY_UNIQUE_APPEAR:
+        {
+            DWORD dwRefObjId = 0;
+            *pMsg >> dwRefObjId;
+            const LWString& strName = g_GlobalDataManager.GetCharacterData(dwRefObjId)->strNameStrID;
+            for ( int i = 0; i < _countof(kUniqueNotices); ++i )
+            {
+                if ( strName == kUniqueNotices[i].pszNameStrId )
+                {
+                    g_pCGInterface->ShowSystemMessageByType(0, NoticeText(kUniqueNotices[i].pszAppear));
+                    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(kUniqueNotices[i].pszAppear));
+                    return;
+                }
+            }
+            if ( strName == kTahometNameStrId )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, NoticeText(L"UIIT_MSG_APPEAR_TAHOMET"));
+                g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_APPEAR_TAHOMET"));
+                return;
+            }
+            swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_APPEAR_UNIC"),
+                       g_TextStringManager.GetText(strName)->c_str());
+            ShowNoticeAndSystemMessage(szText);
+        }
+        return;
+
+    case GAME_NOTIFY_UNIQUE_KILLED:
+        {
+            DWORD   dwRefObjId = 0;
+            LString strKiller;
+            *pMsg >> dwRefObjId;
+            *pMsg >> strKiller;
+            LWString strKillerW;
+            MultiToWide(strKiller.c_str(), &strKillerW);
+            const bool bUnknownKiller = (strKillerW == kUnknownKiller);
+            const LWString& strName = g_GlobalDataManager.GetCharacterData(dwRefObjId)->strNameStrID;
+            for ( int i = 0; i < _countof(kUniqueNotices); ++i )
+            {
+                if ( strName == kUniqueNotices[i].pszNameStrId )
+                {
+                    if ( bUnknownKiller )
+                        swprintf_s(szText, _countof(szText), NoticeText(kUniqueNotices[i].pszKilled));
+                    else
+                        swprintf_s(szText, _countof(szText), NoticeText(kUniqueNotices[i].pszKilledBy), strKillerW.c_str());
+                    ShowNoticeAndSystemMessage(szText);
+                    return;
+                }
+            }
+            if ( strName == kTahometNameStrId )
+            {
+                if ( bUnknownKiller )
+                    swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_DEAD_UNIC"),
+                               NoticeText(kTahometNameStrId));
+                else
+                    swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_ANYONE_DEAD_TAHOMET"), strKillerW.c_str());
+            }
+            else if ( bUnknownKiller )
+            {
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_DEAD_UNIC"),
+                           g_TextStringManager.GetText(strName)->c_str());
+            }
+            else
+            {
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_ANYONE_DEAD_UNIC"), strKillerW.c_str(),
+                           g_TextStringManager.GetText(strName)->c_str());
+            }
+            ShowNoticeAndSystemMessage(szText);
+        }
+        return;
+
+    case GAME_NOTIFY_BADGE_GAIN:
+        {
+            BYTE    byBadge = 0;
+            LString strName;
+            *pMsg >> byBadge;
+            *pMsg >> strName;
+            LWString strNameW;
+            MultiToWide(strName.c_str(), &strNameW);
+            // BUG(CL-1954): the original hands the LWString object itself to the format (by value
+            // through the varargs: the line shows a garbage / null name), and an unknown badge shows
+            // the uninitialized buffer. The name's text and an empty line here.
+            const wchar_t* pszFormat = NULL;
+            if ( byBadge == 1 )
+                pszFormat = NoticeText(L"UIIT_MSG_EVENT_051021_BADGEGAIN_BLUEDRAGON");
+            else if ( byBadge == 2 )
+                pszFormat = NoticeText(L"UIIT_MSG_EVENT_051021_BADGEGAIN_PHOENIX");
+            else if ( byBadge == 3 )
+                pszFormat = NoticeText(L"UIIT_MSG_EVENT_051021_BADGEGAIN_WHITETIGER");
+            else if ( byBadge == 4 )
+                pszFormat = NoticeText(L"UIIT_MSG_EVENT_051021_BADGEGAIN_TURTLE");
+            szText[0] = L'\0';
+            if ( pszFormat )
+                swprintf_s(szText, _countof(szText), pszFormat, strNameW.c_str());
+            LWString strText(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        }
+        return;
+
+    case GAME_NOTIFY_SPECIALTY_CLOSE:
+        {
+            CIFStoreForPackage* pStore =
+                static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));
+            if ( g_pCGInterface->m_by7B5 && pStore->IsCosTradeMode() && pStore->HasTradeGoods() )
+                g_pCGInterface->ToggleNpcTradeWnd(0, 0);
+        }
+        break;      // and the default line
+
+    case GAME_NOTIFY_TELEPORT_OPEN:
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_TQ_F4_TELEPORT_OPEN"));
+        g_pCGInterface->ShowSystemMessageByType(0, NoticeText(L"UIIT_TQ_F4_TELEPORT_OPEN"));
+        return;
+
+    case GAME_NOTIFY_TELEPORT_CLOSE:
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_TQ_F4_TELEPORT_CLOSE"));
+        g_pCGInterface->ShowSystemMessageByType(0, NoticeText(L"UIIT_TQ_F4_TELEPORT_CLOSE"));
+        return;
+
+    case GAME_NOTIFY_ROC_APPEAR:
+    case GAME_NOTIFY_ROC_DISAPPEAR:
+        {
+            LWString strText(*g_TextStringManager.GetText(wKind == GAME_NOTIFY_ROC_APPEAR ? L"UIIT_MSG_QUEST_ROC_APPEAR"
+                                                                                        : L"UIIT_MSG_QUEST_ROC_DISAPPEAR"));
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        }
+        return;
+
+    case GAME_NOTIFY_ROC_BERSERKER:
+        {
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            if ( byCount == 0 )
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_QUEST_ROC_BERSERKER_START"), 0);
+            else if ( byCount == ROC_BERSERKER_AGAIN )
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_QUEST_ROC_BERSERKER_AGAIN"));
+            else
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_QUEST_ROC_BERSERKER"), byCount);
+            ShowNoticeAndSystemMessage(szText);
+        }
+        return;
+
+    case GAME_NOTIFY_ROC_BYEBYE:
+        {
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_QUEST_ROC_BYEBYE"), byCount);
+            ShowNoticeAndSystemMessage(szText);
+        }
+        return;
+
+    case GAME_NOTIFY_TEXT_KEY:
+        {
+            LString strKey;
+            *pMsg >> strKey;
+            LWString strKeyW = MultiToLWString(strKey.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, NoticeText(strKeyW.c_str()));
+            g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strKeyW.c_str()));
+        }
+        return;
+
+    case GAME_NOTIFY_SHRINE_ENTRANCE:
+        {
+            BYTE byShrine = 0;
+            BYTE byCount = 0;
+            *pMsg >> byShrine;
+            *pMsg >> byCount;
+            if ( byShrine > SHRINE_THIRD )
+                return;
+            LWString strZone = ShrineZoneName(byShrine);
+            swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_EGYPT_SHRINE_ENTRANCE_ALARM"), strZone.c_str(),
+                       byCount);
+            LWString strText(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        return;
+
+    case GAME_NOTIFY_SHRINE_UNION:
+        {
+            BYTE byShrine = 0;
+            BYTE byUnion = 0;
+            *pMsg >> byShrine;
+            *pMsg >> byUnion;
+            LWString strZone = ShrineZoneName(byShrine);
+            LWString strUnion;
+            if ( byUnion == SHRINE_UNION_NONE )
+                strUnion = *g_TextStringManager.GetText(L"UIIT_STT_EGYPT_SHRINE_ENTRANCE_UNION_EMPTY");
+            else if ( byUnion == SHRINE_UNION_MERCHANT_HUNTER )
+                strUnion = LWString(NoticeText(L"UIIT_PAG_COMPANY_MERCHANT")) + L" / "
+                           + *g_TextStringManager.GetText(L"UIIT_PAG_COMPANY_HENTER");
+            else if ( byUnion == SHRINE_UNION_THIEF )
+                strUnion = *g_TextStringManager.GetText(L"UIIT_PAG_COMPANY_THIEF");
+            else if ( byUnion == SHRINE_UNION_ALL )
+                strUnion = *g_TextStringManager.GetText(L"UIIT_STT_EGYPT_SHRINE_ENTRANCE_UNION_ALL");
+
+            if ( byShrine == SHRINE_SECOND && byUnion == SHRINE_UNION_NONE )
+            {
+                strUnion = *g_TextStringManager.GetText(L"UIIT_STT_EGYPT_SHRINE_ENTRANCE_UNION_ALL");
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_EGYPT_SHRINE_ENTRANCE_UNION_ALARM_04"),
+                           strUnion.c_str(), strZone.c_str());
+            }
+            else
+            {
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_EGYPT_SHRINE_ENTRANCE_UNION_ALARM_01"),
+                           strUnion.c_str(), strZone.c_str());
+            }
+            LWString strText(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+
+            if ( byShrine <= SHRINE_SECOND )
+            {
+                BYTE abyPeriodStart[4] = { 0, 0, 0, 0 };
+                BYTE abyEntranceTime[4] = { 0, 0, 0, 0 };
+                for ( int i = 0; i < 4; ++i )
+                    *pMsg >> abyPeriodStart[i];
+                for ( int i = 0; i < 4; ++i )
+                    *pMsg >> abyEntranceTime[i];
+                g_GlobalDataManager.SetShrineSchedule(byShrine, byUnion, abyEntranceTime, abyPeriodStart);
+                RefreshShrineReputationWnd();
+            }
+        }
+        return;
+
+    case GAME_NOTIFY_SHRINE_UNION_KIND:
+        {
+            BYTE byShrine = 0;
+            BYTE byUnion = 0;
+            *pMsg >> byShrine;
+            *pMsg >> byUnion;
+            if ( byShrine == SHRINE_THIRD )
+            {
+                // "The server sent the wrong shrine!!" (EUC-KR, 0xDD99B4)
+                if ( !BSAssertDialog(ASSERT_LINE_WRONG_SHRINE, kInnerSourceFile,
+                                     "\xBC\xAD\xB9\xF6\xBF\xA1\xBC\xAD \xBC\xBA\xBC\xD2\xB8\xA6 \xC0\xDF\xB8\xF8 \xBA\xB8\xB3\xBB\xC1\xE1\xB4\xD9!!") )
+                    __debugbreak();
+            }
+            else if ( byShrine > SHRINE_THIRD )
+            {
+                // "The server sent a shrine that does not exist!!" (EUC-KR, 0xDD9994)
+                if ( !BSAssertDialog(ASSERT_LINE_UNKNOWN_SHRINE, kInnerSourceFile,
+                                     "\xBC\xAD\xB9\xF6\xBF\xA1\xBC\xAD \xBE\xF8\xB4\xC2 \xBC\xBA\xBC\xD2\xB8\xA6 \xBA\xB8\xB3\xBB\xC1\xE1\xB4\xD9!!") )
+                    __debugbreak();
+            }
+            g_GlobalDataManager.SetShrineUnionKind(byShrine, byUnion);
+            RefreshShrineReputationWnd();
+        }
+        return;
+
+    case GAME_NOTIFY_DUNGEON_DESTROY:
+        {
+            BYTE byMinutes = 0;
+            *pMsg >> byMinutes;
+            swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_EGYPT_DUNGEON_DESTROY_ALARM"), byMinutes);
+            LWString strText(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        return;
+
+    case GAME_NOTIFY_TOMB_CONDITION:
+        {
+            WORD wWorldId = 0;
+            *pMsg >> wWorldId;
+            LWString strWorld = g_GlobalDataManager.GetGameWorldCodeName(wWorldId);
+            const wchar_t* pszZone = NULL;
+            if ( strWorld == L"INS_PHARAOH_NOVICE" )
+                pszZone = L"SN_ZONE_21836_10";
+            else if ( strWorld == L"INS_PHARAOH_EXPERT" )
+                pszZone = L"SN_ZONE_21836_11";
+            else if ( strWorld == L"INS_PHARAOH_MASTER" )
+                pszZone = L"SN_ZONE_21836_12";
+            // BUG(CL-1955): another game world shows the uninitialized buffer in the original; an
+            // empty line here.
+            szText[0] = L'\0';
+            if ( pszZone )
+                swprintf_s(szText, _countof(szText), NoticeText(L"UIIT_MSG_EGYPT_TOMB_ENTRANCE_CONDITION_ERROR_04"),
+                           NoticeText(pszZone));
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        return;
+
+    case GAME_NOTIFY_SERVER_TEXT:
+        {
+            BYTE    byTarget = 0;
+            LString strKey;
+            *pMsg >> byTarget;
+            *pMsg >> strKey;
+            LWString strKeyW = MultiToLWString(strKey);
+            if ( byTarget == SERVER_TEXT_NOTICE )
+                g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strKeyW));
+            else if ( byTarget == SERVER_TEXT_SYSTEM )
+                g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(strKeyW)->c_str());
+        }
+        return;
+    }
+    g_pCGInterface->ShowSystemMessage(SYSMSG_GAME_NOTIFY, wKind, kSystemMessageColor, 0, 1);
+}
+
 // 0x878230 [0xB0BA]
 void CNetProcessIn::OnStallUpdateResult(CMsgStreamBuffer* pMsg)
 {
@@ -635,4 +1069,365 @@ void CNetProcessIn::OnStallEvent(CMsgStreamBuffer* pMsg)
     ReadStallItems(pMsg);
     if ( pStall->IsOwnStall() && pStall->IsEmpty() )
         g_InterfaceNetSender.SendStallClose();
+}
+
+// --- 0x87A7B0 [0xB04C]: the item use answer ------------------------------------------------------
+
+namespace
+{
+    const int   SYSMSG_ITEM_USE             = 1;        // ShowSystemMessage type of a failed use
+    const UINT  CONTROL_DELAY_GAUGE_BOARD   = 40;       // CGInterface panels: CIFDelayGaugeBoard
+    const UINT  CONTROL_WHOLE_CHAT          = 56;       //                     CIFWholeChat
+    const DWORD NIF_UNDER_MENU_BAR          = 175;      // CNInterfaceResource: CNIFUnderMenuBar
+    const DWORD NIF_COLLECTION              = 210;      //                      CNIFCollectionWnd
+    const int   ASSERT_LINE_POTION_COUNTRY  = 1666;
+    const int   ASSERT_LINE_CURE_COUNTRY    = 1796;
+    const BYTE  DELAY_GAUGE_TELEPORT        = 0;        // CIFDelayGaugeBoard::AddDelay kinds
+    const BYTE  DELAY_GAUGE_RECOVERY        = 4;
+    const int   GAME_PROCESS_TELEPORT_CAST  = 2;        // g_pGameProcess->nState (inline setter 0x84AB10)
+    const int   GAME_PROCESS_STATE_6        = 6;
+    const DWORD ABNORMAL_BIT_21             = 0x00200000;   // CICharactor::m_dwAbnormalMask: the HP /
+    const DWORD ABNORMAL_BIT_22             = 0x00400000;   // MP potion delay gets 4 s more
+    const BYTE  COUNTRY_CHINESE             = 0;        // SObjectDefinition::byCountry
+    const BYTE  COUNTRY_EUROPEAN            = 1;
+    const BYTE  TID4_RECOVERY_KIT           = 10;       // potion TypeID4 of the recovery structure kit
+    const int   MSGBOX_WIDTH                = 308;      // the 3/3/12/4 message box (CPSOuterInterface's size)
+    const int   MSGBOX_HEIGHT               = 144;
+
+    // "(m_byCountry : %d)" with a EUC-KR text in front (0xDCD9D0): an unknown country of the player.
+    const char kUnknownCountry[] =
+        "\xB3\xBB \xC4\xB3\xB8\xAF\xC5\xCD\xB0\xA1 \xC0\xAF\xB7\xB4\xB5\xB5 \xC1\xDF\xB1\xB9\xB5\xB5 "
+        "\xBE\xC6\xB4\xCF\xB4\xD9..\xA4\xD1.\xA4\xD1 (m_byCountry : %d)";
+
+    // The local player's country (its effective reference record's Country).
+    BYTE LocalPlayerCountry()
+    {
+        return g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
+    }
+
+    // The slot under the cursor when it is a CIFSlotWithHelp (asked once for the inventory and once
+    // for the under menu bar, each only when that window exists); NULL otherwise.
+    CIFSlotWithHelp* HoveredItemSlot(CIFInventory* pInventory, CNIFUnderMenuBar* pUnderBar)
+    {
+        CIFSlotWithHelp* pSlot = NULL;
+        if ( pInventory && CGWnd::s_pHoverWindow->IsExactKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+            pSlot = static_cast<CIFSlotWithHelp*>(CGWnd::s_pHoverWindow);
+        if ( pUnderBar && CGWnd::s_pHoverWindow->IsExactKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+            pSlot = static_cast<CIFSlotWithHelp*>(CGWnd::s_pHoverWindow);
+        return pSlot;
+    }
+
+    void PlayUiFileSound(const char* pszFile)
+    {
+        LString strFile(pszFile);
+        g_pSoundBody->PlayOneShotSound(strFile, reinterpret_cast<const Vector3*>(&g_pLocalPlayer->m_vWorldPos), 1.0f);
+    }
+}
+
+// 0x87A7B0 [0xB04C]. The answer carries the inventory slot, the stack count left and the type word
+// of the used item: the reuse delays of the item kind start (potions by the player's country and
+// state), casting items start their gauge, special items open their windows; then the slot shows
+// the count left (or is emptied, the shortcuts follow).
+void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_ITEM_USE, wError, kSystemMessageColor, 0, 1);
+        return;
+    }
+
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    BYTE byInvenSlot = 0;
+    WORD wCount = 0;
+    WORD wTypeBits = 0;
+    *pMsg >> byInvenSlot;
+    *pMsg >> wCount;
+    *pMsg >> wTypeBits;
+    const int nSlot = byInvenSlot - INVENTORY_SLOT_BASE;
+    const STypeID typeId(wTypeBits);
+
+    CSOItem* pItem = pInventory->GetItemAt(nSlot);
+    if ( pItem->GetRefObjData()->dwCoolTimeParamId )
+        g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_KIND_ITEM, pItem->GetRefObjData()->dwCoolTimeParamId,
+                                            pItem->GetRefObjData());
+
+    const BOOL bBionic = typeId.Bionic();
+    bool bHandled = false;
+    if ( !bBionic && typeId.GetTID1() == 3 && typeId.GetTID2() == 3
+         && (typeId.GetTID3() == 1 || typeId.GetTID3() == 2) )
+    {
+        bHandled = true;
+        CSOItem* pUsed = pInventory->GetItemAt(nSlot);
+        SItemRecord* pRecord = g_GlobalDataManager.GetItemData(pUsed->GetRefItemId());
+        int nDelay = 0;
+        const BYTE byCountry = LocalPlayerCountry();
+        if ( byCountry == COUNTRY_CHINESE )
+            nDelay = 1000;
+        else if ( byCountry == COUNTRY_EUROPEAN )
+            nDelay = 15000;
+        else if ( !BSAssertDialog(ASSERT_LINE_POTION_COUNTRY, kInnerSourceFile, kUnknownCountry, LocalPlayerCountry()) )
+            __debugbreak();
+
+        if ( typeId.GetTID3() == 1 )
+        {
+            if ( pRecord->adwParamType[1] || pRecord->adwParamType[3] )
+                nDelay = 4000;
+            switch ( typeId.GetTID4() )
+            {
+            case 1:
+                if ( g_pLocalPlayer->m_dwAbnormalMask & ABNORMAL_BIT_21 )
+                    nDelay += 4000;
+                g_pCGInterface->AddReuseDelayByType(1, nDelay, NULL);
+                break;
+            case 2:
+                if ( g_pLocalPlayer->m_dwAbnormalMask & ABNORMAL_BIT_22 )
+                    nDelay += 4000;
+                g_pCGInterface->AddReuseDelayByType(2, nDelay, NULL);
+                break;
+            case 3:
+                if ( !pUsed->GetRefObjData()->dwCoolTimeParamId )
+                    g_pCGInterface->AddReuseDelayByType(3, nDelay, NULL);
+                break;
+            case 4:
+                g_pCGInterface->AddReuseDelayByType(4, 1000, NULL);
+                break;
+            case 5:
+                g_pCGInterface->AddReuseDelayByType(5, 1000, NULL);
+                break;
+            case 7:
+                g_pCGInterface->AddReuseDelayByType(6, 1000, NULL);
+                break;
+            case 9:
+                g_pCGInterface->AddReuseDelayByType(7, 1000, NULL);
+                break;
+            case TID4_RECOVERY_KIT:
+                {
+                    BSDebugOutput("Recovery Structure Casting Start");
+                    CIFWnd* pGauge = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
+                    // The skill of the kit's first special reference is looked up (loaded on demand);
+                    // the result is not used.
+                    g_GlobalDataManager.FindSkillDataOnDemand(pRecord->pSpecialItemRefs->begin()->dwLinkedId)->GetRecord();
+                    CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_RECOVERY, pUsed->GetRefItemId(), 0, 0);
+                    CIFInventory* pInventoryNow = g_pCGInterface->GetMainPopup()->GetInventory();
+                    CNIFUnderMenuBar* pUnderBar =
+                        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+                    CIFSlotWithHelp* pSlot = HoveredItemSlot(pInventoryNow, pUnderBar);
+                    if ( pSlot && pSlot->GetSlotObject() )
+                    {
+                        const STypeID hoveredType(pSlot->GetSlotObject()->GetRefObjData()->wTypeBits);
+                        if ( hoveredType.IsTypeId_3_3_1() && hoveredType.GetTID4() == TID4_RECOVERY_KIT )
+                            pSlot->ShowTooltip();
+                    }
+                }
+                break;
+            default:
+                break;
+            }
+        }
+        else if ( typeId.IsTypeId_3_3_2() )
+        {
+            if ( LocalPlayerCountry() <= COUNTRY_EUROPEAN )
+                nDelay = 1000;
+            else if ( !BSAssertDialog(ASSERT_LINE_CURE_COUNTRY, kInnerSourceFile, kUnknownCountry, LocalPlayerCountry()) )
+                __debugbreak();
+            switch ( typeId.GetTID4() )
+            {
+            case 1:
+                g_pCGInterface->AddReuseDelayByType(13, 20000, NULL);
+                break;
+            case 6:
+                g_pCGInterface->AddReuseDelayByType(14, nDelay, NULL);
+                break;
+            case 7:
+                g_pCGInterface->AddReuseDelayByType(15, 1000, NULL);
+                break;
+            }
+        }
+        g_pSoundBody->PlayUiSound(L"snd_potion");     // slot 10
+    }
+    else if ( !bBionic && typeId.GetTID1() == 3 && typeId.GetTID2() == 3 && typeId.GetTID3() == 3 )
+    {
+        bHandled = true;
+        switch ( typeId.GetTID4() )
+        {
+        case 1:
+        case 3:
+            {
+                if ( typeId.GetTID4() == 1 )
+                    BSDebugOutput("Teleport Casting Start");
+                CSOItem* pScroll = pInventory->GetItemAt(nSlot);
+                CIFWnd* pGauge = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
+                CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_TELEPORT, pScroll->GetRefItemId(), 0, 0);
+                g_pGameProcess->nState = GAME_PROCESS_TELEPORT_CAST;      // inline setter 0x84AB10
+            }
+            break;
+        case 2:
+            if ( pInventory->GetItemAt(nSlot)->GetRefItemId() == g_dwAutoMobItemRefObjId )
+                g_pCGInterface->AddReuseDelayByType(17, 3600000, NULL);
+            break;
+        case 4:
+            {
+                SItemRecord* pScrollRecord = pInventory->GetItemAt(nSlot)->GetRefObjData();
+                wchar_t szText[255];
+                swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_ITEMB_STSTALL_CHAINGE")->c_str(),
+                           g_TextStringManager.GetText(pScrollRecord->strNameStrID)->c_str());
+                LWString strText(szText);
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            }
+            break;
+        case 5:
+            if ( CIFWnd* pWholeChat = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WHOLE_CHAT, true) )
+                CIFWholeChat_UpdateRemainingCount(pWholeChat, wCount);
+            break;
+        case 8:
+            pInventory->GetItemAt(nSlot);       // no effect
+            break;
+        default:
+            break;
+        }
+    }
+
+    if ( !bHandled )
+    {
+        if ( typeId.IsTypeId_3_3_13() && !pItem->GetRefObjData()->dwCoolTimeParamId )
+        {
+            switch ( typeId.GetTID4() )
+            {
+            case 1:  g_pCGInterface->AddReuseDelayByType(19, 1000, NULL); break;
+            case 2:  g_pCGInterface->AddReuseDelayByType(20, 1000, NULL); break;
+            case 3:  g_pCGInterface->AddReuseDelayByType(21, 1000, NULL); break;
+            case 6:
+                g_pCGInterface->AddReuseDelayByType(22, 1000, NULL);
+                g_pCGInterface->StopTimer22();
+                break;
+            case 7:  g_pCGInterface->AddReuseDelayByType(23, 1000, NULL); break;
+            case 8:  g_pCGInterface->AddReuseDelayByType(24, 1000, NULL); break;
+            case 9:
+                g_pGameProcess->nState = GAME_PROCESS_STATE_6;           // inline setter 0x84AB10
+                g_pCGInterface->AddReuseDelayByType(25, 1000, NULL);
+                break;
+            case 10: g_pCGInterface->AddReuseDelayByType(26, 1000, NULL); break;
+            case 11: g_pCGInterface->AddReuseDelayByType(27, 1000, NULL); break;
+            case 16:
+                {
+                    // The awakening of a pet: the item's +0x38 is the inventory slot of the pet item
+                    // here; that item restarts its clock and its slot blinks.
+                    CSOItem* pPetItem = pInventory->GetItemAt(pItem->GetCosRefObjId());
+                    pPetItem->SetState(1);
+                    pPetItem->m_dwRemainStamp = g_dwFrameTime;
+                    if ( CIFSlotWithHelp* pPetSlot = pInventory->GetSlotWnd(pItem->GetCosRefObjId()) )
+                        CIFSlotWithHelp_SetBlinkTimer200(pPetSlot, 1);
+                    g_pCGInterface->ShowSystemMessageByType(0,
+                        g_TextStringManager.GetText(L"UIIT_MSG_NASRUN_AWAKE_RENEW")->c_str());
+                }
+                break;
+            default:
+                break;
+            }
+        }
+        else if ( typeId.IsTypeId_3_3_12_3() )
+        {
+            g_pCGInterface->AddReuseDelayByType(29, 3600000, NULL);
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, *g_TextStringManager.GetText(L"UIIT_MSG_GUILD_RECALL_CONFIRM"),
+                                               LWString(L"UIIT_STT_CONFIRM_BOX"), 0, NULL);
+        }
+        else if ( typeId.IsTypeId_3_3_12_2() )
+        {
+            const LWString& strCode = pInventory->GetItemAt(nSlot)->GetRefObjData()->strCodeName;
+            if ( strCode == L"ITEM_ETC_GUILD_CREST_USER" )
+                g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, 26, 0, g_dwLocalPlayerGID, LWString(L""));
+            else if ( strCode == L"ITEM_ETC_GUILD_CREST_DELETE" )
+                g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                                                   *g_TextStringManager.GetText(L"UIIT_MSG_GUILD_CREST_DELETE_COMPLETE"),
+                                                   LWString(L"UIIT_STT_CONFIRM_BOX"), 0, NULL);
+            else if ( strCode == L"ITEM_ETC_UNION_CREST_USER" )
+                g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, 27, 0, g_dwLocalPlayerGID, LWString(L""));
+            else if ( strCode == L"ITEM_ETC_UNION_CREST_DELETE" )
+                g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                                                   *g_TextStringManager.GetText(L"UIIT_MSG_UNION_CREST_DELETE_COMPLETE"),
+                                                   LWString(L"UIIT_STT_CONFIRM_BOX"), 0, NULL);
+        }
+        else if ( typeId.IsTypeId_3_3_6() )
+        {
+            g_pCGInterface->AddReuseDelayByType(31, 1000, NULL);
+            if ( typeId.IsTypeId_3_3_6_2() )
+            {
+                CIFInventory* pInventoryNow = g_pCGInterface->GetMainPopup()->GetInventory();
+                CNIFUnderMenuBar* pUnderBar =
+                    static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+                CIFSlotWithHelp* pSlot = HoveredItemSlot(pInventoryNow, pUnderBar);
+                if ( pSlot && pSlot->GetSlotObject()
+                     && STypeID(pSlot->GetSlotObject()->GetRefObjData()->wTypeBits).IsTypeId_3_3_6_2() )
+                    pSlot->ShowTooltip();
+            }
+        }
+        else if ( typeId.IsTypeId_3_1_14() )
+        {
+            const __int64 n64Seconds = (int)pItem->GetRefObjData()->adwParamType[0];
+            pItem->SetState(1);
+            pItem->m_dwRemainStamp = g_dwFrameTime;
+            pItem->SetRemainTime(n64Seconds * 1000);
+        }
+        else if ( typeId.IsTypeId_3_3_9() )
+        {
+        }
+        else if ( typeId.IsTypeId_3_3_12_7() )
+        {
+            PlayUiFileSound("prim\\snd\\ui\\gacha_change_2.wav");
+        }
+        else if ( typeId.IsTypeId_3_3_12_5() )
+        {
+            // A collection book item: its bit (1-based index dwValue24) in the theme's flags.
+            SCollectionBookItem* pBookItem = CGlobalDataManager_FindCollectionBookItem(&g_GlobalDataManager,
+                                                                                       pItem->GetRefItemId());
+            const DWORD dwIndex = pBookItem->dwValue24;
+            DWORD dwWord = dwIndex >> 5;
+            if ( (dwIndex & 0x1F) == 0 )
+                --dwWord;
+            g_charDependentData.SetReferenceFlags(pBookItem->dwValue20, dwWord, 1 << (dwIndex - 32 * dwWord - 1));
+            CNIFCollectionWnd* pCollection =
+                static_cast<CNIFCollectionWnd*>(g_NInterfaceResource.GetInterface(NIF_COLLECTION));
+            pCollection->SetVisible(1);
+            pCollection->RequestTailReorder();
+            pCollection->ShowTheme(pBookItem->dwValue20, pBookItem->dwValue24);
+            PlayUiFileSound("prim\\snd\\ui\\eventcomplete1.wav");
+        }
+    }
+
+    // The tail for every answer.
+    if ( !bBionic && typeId.GetTID1() == 3 && typeId.GetTID2() == 3 && typeId.GetTID3() == 12 && typeId.GetTID4() == 4 )
+    {
+        RECT rcBox;   // {x, y, cx, cy} as CGWnd::CreateWnd takes it
+        rcBox.left = GetCurrentDisplayConfig()->nScreenWidth / 2 - 150;
+        rcBox.top = GetCurrentDisplayConfig()->nScreenHeight / 2 - 72;
+        rcBox.right = MSGBOX_WIDTH;
+        rcBox.bottom = MSGBOX_HEIGHT;
+        CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+            CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0));
+        pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+        pBox->SetupMessageBox(CIFMessageBox::MSGBOX_FLAGWAR_JOIN, 0);
+    }
+    if ( !bBionic && typeId.GetTID1() == 3 && typeId.GetTID2() == 2 )
+        pInventory->GetItemAt(nSlot)->SetSlot(nSlot);
+
+    if ( wCount )
+    {
+        CSOItem itemLeft(*pInventory->GetItemAt(nSlot));
+        itemLeft.SetQuantity(wCount);
+        pInventory->RefreshSlot(nSlot, &itemLeft);
+    }
+    else
+    {
+        DWORD dwRefItemId = pInventory->GetItemAt(nSlot)->GetRefItemId();
+        CSOItem itemEmpty;
+        itemEmpty.m_bValid = 0;
+        itemEmpty.SetQuantity(0);
+        pInventory->RefreshSlot(nSlot, &itemEmpty);
+        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+            ->RefreshItemShortcuts(nSlot, dwRefItemId, 1);
+    }
 }

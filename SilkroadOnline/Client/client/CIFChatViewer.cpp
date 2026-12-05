@@ -1,4 +1,6 @@
 #include "CIFChatViewer.h"
+#include "CIFChatModeViewer.h"
+#include "CIFWhisperList.h"
 #include "CIFTextBox.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -10,13 +12,32 @@
 #include "CGFXMainFrame.h"                      // g_pMainFrame
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
-#include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID
+#include "CICUser.h"                            // g_CICUserRuntimeClass
+#include "CIGIDObject.h"                        // GetGidByName / GetGidObject
+#include "CCOSDataMgr.h"                        // SCOSInfo
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "CGInterface.h"                        // g_pCGInterface
+#include "CCharacterDependentData.h"            // g_charDependentData
+#include "CGlobalDataManager.h"                 // g_GlobalDataManager
+#include "CIFMagicStateBoard.h"
+#include "SMagicSkillState.h"
+#include "CIFMessageBox.h"
+#include "CNIFWnd.h"
+#include "CNIFBlockWnd.h"
+#include "SPartyMember.h"
+#include "SChatMessage.h"
+#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
+#include "CProcess.h"                           // CProcess::DispatchToHandlers
+#include "StringConvert.h"                      // WideToMulti / WideToLString
+#include "client.h"                             // g_bDevMode / g_bDebugMode
+#include "gfx/gfxmainframe/FrameTime.h"         // g_dwFrameTime
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // swprintf_s
-#include <stdlib.h>                             // free
+#include <stdlib.h>                             // free, _wtol
 #include <string.h>                             // wcscpy_s
 #include <new>                                  // placement new, operator new
 
@@ -30,14 +51,19 @@ SGWndRuntimeClass g_CIFChatViewerRuntimeClass("CIFChatViewer", CIFChatViewer::Cr
 extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
 
 // --- unported callees ---
-// 0x7AD400 (2766 bytes, not ported yet): the input line keys (OnKeyDownSubmitChat; it also runs the
-// chat commands 0x7ADF70).
-extern int (__thiscall* CIFChatViewer_OnKeyDownSubmitChat)(CIFChatViewer* pViewer, int nKey, int nParam2,
-                                                           int nParam3);                     // 0x7AD400
-// CIFChatModeViewer (unported, control 42): one more menu line.
-extern void (__thiscall* CIFChatModeViewer_AppendModeLine)(CIFWnd* pModeViewer, LWString strLine);  // 0x7AA0B0
-// CIFWhisperList (unported, control 51): a whisper partner joins the list.
-extern void (__thiscall* CIFWhisperList_AddWhisperContact)(CIFWnd* pList, const LWString* pName);  // 0x7BC910
+class CStringCheck;
+// CStringCheck (the main frame's abuse filter): the text holds a banned word / the name is allowed.
+extern bool (__thiscall* CStringCheck_IsTextBanned)(CStringCheck* pCheck, const LWString* pText);   // 0x8C4020
+extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
+// CGInterface (unported member): the debug-mode slash commands (only with g_bDebugMode); >= 0 when
+// pszLine was one.
+extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
+                                                         int* pnCommand, LVector<LWString>::Type* pArgs); // 0x78BEA0
+// CIFConsole (unported): pszLine split at the blanks into *pArgs; the argument count.
+extern int (__cdecl* CIFConsole_SplitCommandLine)(const wchar_t* pszLine, LVector<LWString>::Type* pArgs); // 0x557930
+// CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
+extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
+                                                                BYTE byArg);                 // 0x811310
 
 namespace
 {
@@ -92,6 +118,127 @@ namespace
     CLinkedScroll* LinkOf(CIFTextBox* pBoard)
     {
         return pBoard;
+    }
+
+    // --- the input line (OnKeyDownSubmitChat / ProcessChatCommand) ---
+    const int   KEY_TAB    = 9;
+    const int   KEY_ENTER  = 13;
+    const int   KEY_ESCAPE = 27;
+
+    // The chat types (m_byChatMode, SChatMessage::byChatType) the input prefix selects.
+    const BYTE  CHAT_ALL           = 1;
+    const BYTE  CHAT_WHISPER       = 2;     // '$'
+    const BYTE  CHAT_GM            = 3;     // no prefix, GM account
+    const BYTE  CHAT_PARTY         = 4;     // '#'
+    const BYTE  CHAT_GUILD         = 5;     // '@'
+    const BYTE  CHAT_GLOBAL        = 6;
+    const BYTE  CHAT_UNION         = 11;    // '%'
+    const BYTE  CHAT_TRAINING_CAMP = 16;    // '&'
+    const BYTE  CHAT_COMMAND       = 0xFE;  // '/': ProcessChatCommand, not sent
+
+    const WORD  OP_CHAT             = 0x7025;
+    const int   SYSMSG_TYPE_GENERAL = 0;    // CGInterface::ShowSystemMessageByType channels
+    const int   SYSMSG_TYPE_CHAT    = 4;
+    const DWORD COLOR_FILTER        = 0xFFFF0000;
+    const DWORD COLOR_ECHO          = 0xFFFFFFFF;
+
+    // The anti-spam window: 4 lines in 4 s or 6 lines in 10 s start a 10 s cooldown.
+    const BYTE  SPAM_COUNT_SHORT    = 4;
+    const DWORD SPAM_WINDOW_SHORT   = 4000;
+    const BYTE  SPAM_COUNT_LONG     = 6;
+    const DWORD SPAM_WINDOW_LONG    = 10000;
+    const int   SPAM_COOLDOWN_S     = 10;
+
+    // The client-side error message: 0xB04C {byte 2, WORD text id}.
+    const WORD  MSG_CLIENT_ERROR       = 0xB04C;
+    const WORD  ERROR_RIDING_COS       = 6238;
+    const WORD  ERROR_MURDERER         = 6261;
+    const WORD  ERROR_STILL_ALIVE      = 6279;
+    const WORD  ERROR_ITEM_STATE       = 6281;  // the character state forbids it
+    const WORD  ERROR_SCROLL_USED_UP   = 6342;
+    const WORD  ERROR_NO_SCROLL_STATE  = 6348;
+
+    const WORD  STATE_ALIVE_BIT        = 0x0001;    // CICharactor::m_wActiveStates, state 0
+    const BYTE  PK_STATE_MURDERER      = 2;         // CICharactor::m_byPkState
+    const BYTE  COS_TYPE_RIDING        = 1;         // SCOSInfo::byType (0x99DDA0)
+    const int   MSGBOX_REVERSE_RETURN  = 36;
+    const DWORD PARTY_ANYONE_INVITES   = 1;         // SPartyInfo::dw08
+
+    const int   CONTROL_MAGIC_STATE_BOARD = 22;     // CGInterface panel (0x799860)
+    const int   COMMUNITY_CONTROL_BLOCK   = 0x3B;   // the block window in the community tab window
+
+    // The commands to the active COS (CIFCOSManager::RelayToActiveCOSControl).
+    const BYTE  COS_COMMAND_RIDE       = 1;
+    const BYTE  COS_COMMAND_ATTACK     = 2;
+    const BYTE  COS_COMMAND_FOLLOW     = 3;
+    const BYTE  COS_COMMAND_RETURN     = 4;
+    const BYTE  COS_COMMAND_LEAVE      = 5;
+    const BYTE  COS_COMMAND_STANCE     = 6;
+    const BYTE  COS_ARG_NONE           = 255;
+
+    // The hot-key commands (CGInterface::OnHotkeyCommand) a chat command runs.
+    const int   HOTKEY_GROUP_STALL     = 100;
+    const DWORD HOTKEY_OPEN_STALL      = 1009;
+    const int   HOTKEY_GROUP_COS       = 103;
+    const DWORD HOTKEY_COS_CHARM       = 5000;
+
+    // Post the client error message wTextId (0xB04C) to the current process's handlers.
+    void PostClientError(WORD wTextId)
+    {
+        CMsgStreamBuffer msg(MSG_CLIENT_ERROR);
+        msg.BeginWrite();
+        BYTE byType = 2;
+        msg.WriteBytes(&byType, 1);
+        msg.WriteBytes(&wTextId, 2);
+        msg.BeginRead();
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    // args[0] is the chat command of the text key pszKey.
+    bool IsCommand(const LWString& strArg, const wchar_t* pszKey)
+    {
+        return strArg == *g_TextStringManager.GetText(pszKey);
+    }
+
+    CIFMagicStateBoard* MagicStateBoard()
+    {
+        return static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true));
+    }
+
+    // 0x58EEB0 (inline): the block window, child 0x3B of the community tab window.
+    CNIFBlockWnd* BlockWnd()
+    {
+        CNIFWnd* pCommunityTab = static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityTabWnd());
+        return static_cast<CNIFBlockWnd*>(pCommunityTab->FindChildById(COMMUNITY_CONTROL_BLOCK));
+    }
+
+    // The scroll the local player may use (return / reverse return): the checks common to both; the
+    // error is posted and false returned when one fails.
+    bool CanUseReturnScroll(const SMagicSkillState* pState)
+    {
+        if ( !pState->byCount )
+        {
+            PostClientError(ERROR_SCROLL_USED_UP);
+            return false;
+        }
+        if ( !(g_pLocalPlayer->m_wActiveStates & STATE_ALIVE_BIT) )
+        {
+            PostClientError(ERROR_ITEM_STATE);
+            return false;
+        }
+        CCOSDataMgr* pCosMgr = g_pLocalPlayer->GetCosDataMgr();
+        SCOSInfo* pCos = pCosMgr->FindCos(pCosMgr->m_dwCurrentCosId);
+        if ( pCos && pCos->byType == COS_TYPE_RIDING )
+        {
+            PostClientError(ERROR_RIDING_COS);
+            return false;
+        }
+        if ( g_pLocalPlayer->m_byPkState == PK_STATE_MURDERER )
+        {
+            PostClientError(ERROR_MURDERER);
+            return false;
+        }
+        return true;
     }
 }
 
@@ -205,7 +352,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
 {
     m_resource.SetResourceNameAndHash(s_szLayout);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
-    m_pWhisperList = m_resource.FindValueByKey(51, true);
+    m_pWhisperList = static_cast<CIFWhisperList*>(m_resource.FindValueByKey(51, true));
 
     // The five tab buttons (71 x 20, 70 pixels apart): "all" selected.
     static const wchar_t* const s_aszTabNames[TAB_COUNT] =
@@ -234,7 +381,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
     m_pSettingButton     = m_resource.FindValueByKey(15, true);
     m_pInputEdit         = static_cast<CIFEdit*>(m_resource.FindValueByKey(11, true));
     m_pModeButton        = m_resource.FindValueByKey(41, true);
-    m_pModeViewer        = m_resource.FindValueByKey(42, true);
+    m_pModeViewer        = static_cast<CIFChatModeViewer*>(m_resource.FindValueByKey(42, true));
     m_pModeViewer->RequestTailReorder();
 
     // The chat mode menu.
@@ -245,7 +392,7 @@ char CIFChatViewer::OnCreate(int /*nParam*/)
         L"UIIT_STT_CHAT_COMMAND_WHISPER1",
     };
     for ( int i = 0; i < (int)(sizeof(s_aszModeLines) / sizeof(s_aszModeLines[0])); ++i )
-        CIFChatModeViewer_AppendModeLine(m_pModeViewer, *g_TextStringManager.GetText(s_aszModeLines[i]));
+        m_pModeViewer->AppendModeLine(*g_TextStringManager.GetText(s_aszModeLines[i]));
 
     // The boards: only "all" visible; 100 lines kept, 4 rows a height step.
     static const int s_anBoardIds[TAB_COUNT] = { 16, 17, 18, 19, 30 };
@@ -452,9 +599,449 @@ void CIFChatViewer::OnChatLineClicked()
 }
 
 // 0x7AD400
-int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int nParam2, int nParam3)
+int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*/)
 {
-    return CIFChatViewer_OnKeyDownSubmitChat(this, nKey, nParam2, nParam3);
+    if ( !m_bCanChat )
+    {
+        m_pInputEdit->SetText(L"");
+        wchar_t szBuffer[64];
+        swprintf_s(szBuffer, 64, Text(L"UIIT_MSG_CANT_CHATTING"));   // the text is the format
+        g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_GENERAL, szBuffer);
+        return 0;
+    }
+    if ( !m_pInputEdit->IsFocused() || !g_pLocalPlayer )
+        return 0;
+    if ( nKey == KEY_TAB )
+        return 1;
+    if ( nKey == KEY_ESCAPE )
+    {
+        RestoreGameFocus();
+        return 1;
+    }
+    if ( nKey != KEY_ENTER )
+        return 0;
+
+    LWString strInput;
+    LWString strWhisperTarget;
+    strInput = m_pInputEdit->GetText();
+    if ( strInput.empty() )
+    {
+        RestoreGameFocus();
+        return 1;
+    }
+
+    // The first character selects the chat type; lines without a prefix count for the anti-spam.
+    switch ( strInput[0] )
+    {
+    case L'$': m_byChatMode = CHAT_WHISPER;        break;
+    case L'#': m_byChatMode = CHAT_PARTY;          break;
+    case L'@': m_byChatMode = CHAT_GUILD;          break;
+    case L'/': m_byChatMode = CHAT_COMMAND;        break;
+    case L'%': m_byChatMode = CHAT_UNION;          break;
+    case L'&': m_byChatMode = CHAT_TRAINING_CAMP;  break;
+    default:
+        m_byChatMode = g_pLocalPlayer->GetAccountFlag0() ? CHAT_GM : CHAT_ALL;
+        for ( int i = _countof(m_adwSendTimes) - 1; i > 0; --i )
+            m_adwSendTimes[i] = m_adwSendTimes[i - 1];
+        m_adwSendTimes[0] = g_dwFrameTime;
+        if ( ++m_byRecentSendCount > SPAM_COUNT_LONG )
+            m_byRecentSendCount = SPAM_COUNT_LONG;
+        if ( (m_byRecentSendCount >= SPAM_COUNT_SHORT
+              && g_dwFrameTime - m_adwSendTimes[SPAM_COUNT_SHORT - 1] < SPAM_WINDOW_SHORT)
+          || (m_byRecentSendCount >= SPAM_COUNT_LONG
+              && g_dwFrameTime - m_adwSendTimes[SPAM_COUNT_LONG - 1] < SPAM_WINDOW_LONG) )
+        {
+            StartChatCooldown(SPAM_COOLDOWN_S);
+            return 0;
+        }
+        break;
+    }
+
+    const wchar_t* pszText = strInput.c_str();
+    LVector<LWString>::Type vecDebugArgs;
+    int nDebugCommand = 0;
+    if ( g_bDebugMode
+      && CGInterface_ResolveSlashCommand(g_pCGInterface, pszText, &nDebugCommand, &vecDebugArgs) >= 0 )
+    {
+        m_pInputEdit->SetText(L"");
+        return 1;
+    }
+
+    SWhisperLine whisper;
+    // Not in the start-up mission (SClientSettings::bForceWindowed, 0x4F9C50).
+    if ( !g_Game.m_settings.bForceWindowed )
+    {
+        const BYTE byMode = m_byChatMode;
+        if ( byMode == CHAT_WHISPER )
+        {
+            whisper = SeparateWhisperName(LWString(pszText));
+            if ( whisper.nMessageLength == 0 || whisper.nNameLength == 0 )
+            {
+                RestoreGameFocus();
+                return 1;
+            }
+        }
+        else if ( byMode == CHAT_COMMAND )
+        {
+            if ( !ProcessChatCommand(pszText) )
+                m_pInputEdit->SetText(L"");
+            return 1;
+        }
+        else if ( byMode != CHAT_ALL && byMode != CHAT_GM && byMode != CHAT_GLOBAL )
+        {
+            ++pszText;   // past the prefix character
+            if ( strInput.size() == 1 )
+            {
+                RestoreGameFocus();
+                return 1;
+            }
+            const wchar_t* pszError = NULL;
+            if ( byMode == CHAT_PARTY && !g_charDependentData.IsPartyActive() )
+                pszError = L"UIIT_MSG_PARTYERR_CANT_FIND_PARTY";
+            else if ( byMode == CHAT_GUILD && !g_charDependentData.IsGuildByte04Set() )
+                pszError = L"UIIT_MSG_GUILD_NON_EXISTING";
+            else if ( byMode == CHAT_TRAINING_CAMP && !g_charDependentData.HasTrainingCamp() )
+                pszError = L"UIIT_MSG_TC_ERROR_NOT_POSITION";
+            if ( pszError )
+            {
+                g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_CHAT, Text(pszError));
+                m_pInputEdit->SetText(L"");
+                return 1;
+            }
+        }
+
+        strWhisperTarget.assign(whisper.strName, 0, LWString::npos);
+        if ( whisper.strMessage.empty() )
+            whisper.strMessage.assign(pszText);
+
+        CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
+        const LWString strChecked(pszText);
+        if ( CStringCheck_IsTextBanned(pFilter, &strChecked) )
+        {
+            AppendWideText(Text(L"UIIT_MSG_CHATWND_MESSAGE_FILTER"), COLOR_FILTER, 1);
+            m_pInputEdit->SetText(L"");
+            return 1;
+        }
+
+        SChatMessage chat;
+        chat.byChatType = m_byChatMode;
+        chat.strReceiver.assign(whisper.strName, 0, LWString::npos);
+        chat.strMessage.assign(whisper.strMessage, 0, LWString::npos);
+        // The union chat starts with "-<guild name>): ".
+        if ( m_byChatMode == CHAT_UNION && g_pLocalPlayer && g_charDependentData.HasAllianceGuilds() )
+        {
+            LWString strPrefix(*g_pLocalPlayer->GetGuildName());
+            wchar_t szPrefix[256];
+            swprintf_s(szPrefix, 256, L"-%s): ", strPrefix.c_str());
+            strPrefix = szPrefix;
+            chat.strMessage.assign(strPrefix + chat.strMessage, 0, LWString::npos);
+        }
+        g_pCGInterface->QueueChatMessage(&chat);
+        if ( BeginNetRequest(OP_CHAT, FALSE) )
+        {
+            CMsgStreamBuffer msg(OP_CHAT);
+            msg.BeginWrite();
+            msg << chat.byChatType << chat.bySequence;
+            LString strNarrowText;
+            WideToMulti(chat.strMessage.c_str(), &strNarrowText);
+            switch ( chat.byChatType )
+            {
+            case CHAT_ALL:
+            case CHAT_GM:
+            case CHAT_PARTY:
+            case CHAT_GUILD:
+            case CHAT_GLOBAL:
+            case CHAT_UNION:
+            case CHAT_TRAINING_CAMP:
+                msg << strNarrowText;
+                break;
+            case CHAT_WHISPER:
+                msg << WideToLString(chat.strReceiver) << strNarrowText;
+                break;
+            default:
+                break;
+            }
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+    }
+
+    // The start-up mission only echoes the line and keeps it in the history.
+    if ( g_Game.m_settings.bForceWindowed )
+    {
+        AppendWideText(pszText, COLOR_ECHO, 1);
+        m_listHistory.push_front(LWString(pszText));
+    }
+
+    // The input keeps the prefix of the chat type just used ...
+    switch ( m_byChatMode )
+    {
+    case CHAT_GM:
+        m_pInputEdit->SetText(strInput[0] == L';' ? L";" : L"");
+        break;
+    case CHAT_ALL:
+    case CHAT_GLOBAL:
+        m_pInputEdit->SetText(L"");
+        break;
+    case CHAT_WHISPER:
+        RememberWhisperTarget(&strWhisperTarget);
+        strWhisperTarget = L"$" + strWhisperTarget;
+        strWhisperTarget += L" ";
+        m_pInputEdit->SetText(strWhisperTarget.c_str());
+        break;
+    case CHAT_PARTY:         m_pInputEdit->SetText(L"#"); break;
+    case CHAT_GUILD:         m_pInputEdit->SetText(L"@"); break;
+    case CHAT_UNION:         m_pInputEdit->SetText(L"%"); break;
+    case CHAT_TRAINING_CAMP: m_pInputEdit->SetText(L"&"); break;
+    default:
+        break;
+    }
+    // ... or, on a channel board, the prefix of that board.
+    if ( m_nCurrentTab >= 1 && m_nCurrentTab < TAB_COUNT )
+        m_pInputEdit->SetText(s_aszTabPrefix[m_nCurrentTab]);
+    return 1;
+}
+
+// 0x7ADF70: the "/" chat commands (the command words are text keys); true when the command was
+// carried out. The input line is cleared (except after the reply commands).
+bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
+{
+    LVector<LWString>::Type vecArgs;
+    const int nArgs = CIFConsole_SplitCommandLine(pszLine, &vecArgs);
+    bool bHandled = false;
+
+    // The developer camera tween: "/cs a b c d".
+    if ( g_bDevMode && vecArgs[0] == L"/cs" && nArgs >= 5 )
+    {
+        g_pCGInterface->StartCameraTween(_wtol(vecArgs[1].c_str()), _wtol(vecArgs[2].c_str()),
+                                         _wtol(vecArgs[3].c_str()), _wtol(vecArgs[4].c_str()));
+    }
+
+    const LWString& strCommand = vecArgs[0];
+    if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_FINDUSER") )
+    {
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_TRADE")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_TRADE2") )
+    {
+        if ( nArgs >= 2 )
+        {
+            const DWORD dwTargetId = CIGIDObject::GetGidByName(vecArgs[1]);
+            CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+            if ( pTarget && pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+            {
+                bHandled = true;
+                g_InterfaceNetSender.SendExchangeRequest(dwTargetId);
+            }
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_PVP_PROPOSAL") )
+    {
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_PARTY_INVITE") )
+    {
+        if ( nArgs >= 2 )
+        {
+            const DWORD dwTargetId = CIGIDObject::GetGidByName(vecArgs[1]);
+            CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+            if ( pTarget && pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+            {
+                bHandled = true;
+                if ( !g_charDependentData.IsPartyActive() )
+                    g_InterfaceNetSender.SendPartyCreateRequest(dwTargetId);
+                else if ( g_charDependentData.IsLocalPartyLeader()
+                       || g_charDependentData.GetParty()->dw08 == PARTY_ANYONE_INVITES )
+                    g_InterfaceNetSender.SendPartyInviteRequest(dwTargetId);
+            }
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_PARTY_EXPEL") )
+    {
+        if ( g_charDependentData.IsPartyActive() && g_charDependentData.IsLocalPartyLeader() )
+        {
+            // BUG(CL-2151): no argument count test: "/expel" alone reads past the arguments.
+            SPartyMember* pMember = g_charDependentData.FindPartyPlayerByName(vecArgs[1]);
+            if ( pMember )
+            {
+                bHandled = true;
+                g_InterfaceNetSender.SendPartyBanRequest(pMember->dwPlayerId);
+            }
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_SECRET_TALK") )
+    {
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_STREETSTORE") )
+    {
+        g_pCGInterface->OnHotkeyCommand(HOTKEY_GROUP_STALL, HOTKEY_OPEN_STALL);
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_PARTY_EXIT") )
+    {
+        if ( g_charDependentData.IsPartyActive() )
+        {
+            bHandled = true;
+            g_InterfaceNetSender.SendPartyLeaveRequest();
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_PREMIUM_COMMAND_RETURN_HIGH_SPEED") )
+    {
+        CIFMagicStateBoard::SkillStateMap* pStates = MagicStateBoard()->GetSkillStateMap();
+        if ( pStates->empty() )
+            PostClientError(ERROR_NO_SCROLL_STATE);
+        for ( CIFMagicStateBoard::SkillStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        {
+            SMagicSkillState* pState = it->second;
+            if ( pState->dwKey != g_GlobalDataManager.GetItemIdByWideName(L"ITEM_MALL_RETURN_SCROLL_HIGH_SPEED") )
+                continue;
+            if ( !CanUseReturnScroll(pState) )
+                break;
+            g_InterfaceNetSender.SendReverseReturn(pState->dwValue, pState->dwKey, 0);
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_PREMIUM_COMMAND_REVERSE_RETURN") )
+    {
+        CIFMagicStateBoard::SkillStateMap* pStates = MagicStateBoard()->GetSkillStateMap();
+        if ( pStates->empty() )
+            PostClientError(ERROR_NO_SCROLL_STATE);
+        for ( CIFMagicStateBoard::SkillStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        {
+            SMagicSkillState* pState = it->second;
+            if ( pState->dwKey != g_GlobalDataManager.GetItemIdByWideName(L"ITEM_MALL_REVERSE_RETURN_SCROLL") )
+                continue;
+            if ( !CanUseReturnScroll(pState) )
+                break;
+            // The destination is chosen in the message box.
+            CIFMessageBox* pBox = g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+                g_pCGInterface, MSGBOX_REVERSE_RETURN, 2, g_dwLocalPlayerGID, LWString(L""));
+            if ( pBox )
+            {
+                pBox->SetParam("1", pState->dwValue);
+                pBox->SetParam("2", pState->dwKey);
+                break;
+            }
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_PREMIUM_COMMAND_RESURRECTION_100%") )
+    {
+        CIFMagicStateBoard::SkillStateMap* pStates = MagicStateBoard()->GetSkillStateMap();
+        if ( pStates->empty() )
+            PostClientError(ERROR_NO_SCROLL_STATE);
+        for ( CIFMagicStateBoard::SkillStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        {
+            SMagicSkillState* pState = it->second;
+            const DWORD dwItemId = pState->dwKey;
+            if ( dwItemId != g_GlobalDataManager.GetItemIdByWideName(L"ITEM_MALL_RESURRECTION_100P_SCROLL") )
+                continue;
+            if ( !pState->byCount )
+            {
+                PostClientError(ERROR_SCROLL_USED_UP);
+                break;
+            }
+            if ( g_pLocalPlayer->m_wActiveStates & STATE_ALIVE_BIT )
+            {
+                PostClientError(ERROR_STILL_ALIVE);
+                break;
+            }
+            g_InterfaceNetSender.SendReverseReturn(pState->dwValue, dwItemId, 0);
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_ATTACK") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_ATTACK, COS_ARG_NONE);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_RETURN") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_RETURN, COS_ARG_NONE);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_RIDING")
+           || IsCommand(strCommand, L"UIIT_KEY_COS_DISMOUNT") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_RIDE, COS_ARG_NONE);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_LEAVEOUT") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_LEAVE, COS_ARG_NONE);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_FOLLOW") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_FOLLOW, COS_ARG_NONE);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_AGGRESSIVE") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_STANCE, 1);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_DEFENSIVE") )
+        CIFCOSManager_RelayToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_COMMAND_STANCE, 0);
+    else if ( IsCommand(strCommand, L"UIIT_KEY_COS_CHARM") )
+        g_pCGInterface->OnHotkeyCommand(HOTKEY_GROUP_COS, HOTKEY_COS_CHARM);
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_FRIEND_INVITE1")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_FRIEND_INVITE2") )
+    {
+        if ( nArgs >= 2 )
+            g_InterfaceNetSender.SendFriendRequest(&vecArgs[1]);
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_GUILD_INVITE1")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_GUILD_INVITE2") )
+    {
+        if ( nArgs >= 2 )
+        {
+            const DWORD dwTargetId = CIGIDObject::GetGidByName(vecArgs[1]);
+            if ( dwTargetId )
+                g_InterfaceNetSender.SendGuildInvite(dwTargetId);
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_BLOCK") )
+    {
+        if ( nArgs >= 2 )
+            BlockWnd()->AddPermanentName(vecArgs[1]);
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_ADMISSION") )
+    {
+        if ( nArgs >= 2 )
+            BlockWnd()->RemovePermanentName(vecArgs[1]);
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER_BLOCK") )
+    {
+        if ( nArgs >= 2 )
+        {
+            CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
+            if ( CStringCheck_IsAllowedNameW(pFilter, &vecArgs[1]) )
+                g_InterfaceNetSender.SendChatBlockRequest(1, vecArgs[1]);
+            else
+                g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_GENERAL, Text(L"UIO_MSG_ERROR_CHARACTER_WRONGSTRING"));
+        }
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER_ADMISSION") )
+    {
+        if ( nArgs >= 2 )
+            g_InterfaceNetSender.SendChatBlockRequest(2, vecArgs[1]);
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_REPLY1")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_REPLY2")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_REPLY3")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_REPLY4") )
+    {
+        // The input starts a whisper to the last partner (and keeps it).
+        LWString strTarget = GetLastWhisperTarget();
+        if ( !strTarget.empty() )
+            SetWhisperPrefix(&strTarget);
+        return true;
+    }
+    else if ( IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER1")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER2")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER3")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER4")
+           || IsCommand(strCommand, L"UIIT_STT_CHAT_COMMAND_WHISPER5") )
+    {
+        // "/w name words..." is sent as "$name words...".
+        if ( nArgs >= 3 )
+        {
+            LWString strMessage;
+            for ( int i = 2; i < nArgs; ++i )
+            {
+                strMessage.append(vecArgs[i], 0, LWString::npos);
+                strMessage.append(L" ");
+            }
+            LWString strLine(L"$");
+            strLine.append(vecArgs[1], 0, LWString::npos);
+            strLine.append(L" ");
+            strLine.append(strMessage, 0, LWString::npos);
+            m_pInputEdit->SetText(strLine.c_str());
+            OnKeyDownSubmitChat(KEY_ENTER, 0, 0);
+            bHandled = true;
+        }
+    }
+
+    m_pInputEdit->SetText(L"");
+    return bHandled;
 }
 
 // 0x7A9A40
@@ -707,9 +1294,11 @@ SWhisperLine CIFChatViewer::SeparateWhisperName(LWString strLine)
     const wchar_t* p = szRest;
     while ( *p != L' ' && *p != L'\0' )
         line.strName.append(1, *p++);
+    line.nNameLength = (int)line.strName.size();
     if ( *p != L'\0' )
         ++p;
     line.strMessage.assign(p);
+    line.nMessageLength = (int)line.strMessage.size();
     return line;
 }
 
@@ -786,6 +1375,6 @@ void CIFChatViewer::RememberWhisperTarget(const LWString* pName)
         return;
     if ( *pName == g_pLocalPlayer->GetCharName() )
         return;
-    CIFWhisperList_AddWhisperContact(m_pWhisperList, pName);
+    m_pWhisperList->AddWhisperContact(pName);
     UpdateWhisperTarget(pName);
 }

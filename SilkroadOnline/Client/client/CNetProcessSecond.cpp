@@ -29,6 +29,7 @@
 #include "CNIFEventWord.h"
 #include "CNIFLetter.h"
 #include "ItemReuseDelayManager.h"
+#include "SkillCoolTimeManager.h"
 #include "CIFMentorMatch.h"
 #include "CIFMessageBox.h"
 #include "CMessageBoxManager.h"
@@ -39,7 +40,6 @@
 
 // --- unported callees ---
 class CIFAction;                        // unported
-class CSkillCoolTimeManager;            // unported (SkillCoolTimeManager.cpp)
 class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x6A2B40 (CIFAction, index StartCooldown): the cool down seconds (+0x390) and its timer 10.
@@ -58,22 +58,9 @@ extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE b
 extern void (__thiscall* CIFTradeInfoWnd_AddQuotation)(CIFWnd* pWnd, DWORD dwItemId, WORD wPrice);  // 0x56A3C0
 extern void (__thiscall* CIFTradeInfoWnd_UpdateQuotationScroll)(CIFWnd* pWnd);                    // 0x5676C0
 extern void (__thiscall* CIFTradeInfoWnd_FillStoreSlots)(CIFWnd* pWnd);                           // 0x5696C0
-// 0x778960 (CGInterface, index AddReuseDelayByType): a new delay of dwKind (CItemReuseDelayManager).
-extern void (__thiscall* CGInterface_AddReuseDelayByType)(CGInterface* pInterface, DWORD dwKind, int nTime,
-                                                          DWORD dwItemId);                       // 0x778960
-// 0x778F90 (CGInterface, index SendMessageType14ForItem): interface message 14 for the item dwItemId.
-extern void (__thiscall* CGInterface_SendMessageType14ForItem)(CGInterface* pInterface, DWORD dwItemId,
-                                                               DWORD dwValue);                    // 0x778F90
-// 0x777F20 (CGInterface, index SendMessageByType).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
 // 0x77B660 (CGInterface, index UpdateActionControllers): the group delay byGroup of the items and skills.
 extern void (__thiscall* CGInterface_UpdateActionControllers)(CGInterface* pInterface, BYTE byGroup,
                                                               int nRemainTime, int nTotalTime);   // 0x77B660
-// 0x9BB4F0 (CSkillCoolTimeManager, index AddSkillCooldownWithRemaining).
-extern void (__thiscall* CSkillCoolTimeManager_AddSkillCooldownWithRemaining)(CSkillCoolTimeManager* pManager,
-                                                                              DWORD dwSkillId, int nRemainTime); // 0x9BB4F0
 // 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
 extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
@@ -113,7 +100,7 @@ namespace
     const DWORD TIMER_CHAT_DELAY        = 20;       // CGInterface timers
     const DWORD TIMER_ERROR_DELAY       = 21;
     const DWORD TIMER_LETTER_SEND       = 25;
-    const int   INTERFACE_MESSAGE_CHAT_DELAY = 6;   // CGInterface_SendMessageByType
+    const int   INTERFACE_MESSAGE_CHAT_DELAY = 6;   // CGInterface::SendMessageByType
     const int   INTERFACE_MESSAGE_SAFE_TRADE = 11;
 
     const WORD  ERROR_GUILD_STORAGE_IN_USE = 0x4C48;    // OnGuildStorageOpened: the user's name follows
@@ -537,7 +524,7 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
         if ( nSeconds > 0 )
         {
             g_pCGInterface->AddTimer(TIMER_CHAT_DELAY, 1000 * nSeconds);
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CHAT_DELAY, 0, 1, nSeconds, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CHAT_DELAY, 0, 1, nSeconds, 0, 1, 0);
         }
         return;
     }
@@ -548,7 +535,7 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
         *pMsg >> dwItemId;
         *pMsg >> nValue;
         if ( nValue > 0 )
-            CGInterface_SendMessageType14ForItem(g_pCGInterface, dwItemId, nValue);
+            g_pCGInterface->SendMessageType14ForItem(dwItemId, nValue);
         return;
     }
     if ( byKind != REUSE_INFO_ERROR )
@@ -564,14 +551,14 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
         if ( nSeconds <= 0 )
             return;
         if ( !g_pCGInterface->m_pItemReuseDelay->HasDelay(REUSE_DELAY_KIND_30) )
-            CGInterface_AddReuseDelayByType(g_pCGInterface, REUSE_DELAY_KIND_30, REUSE_DELAY_KIND_30_MS, 0);
+            g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_KIND_30, REUSE_DELAY_KIND_30_MS, NULL);
         g_pCGInterface->m_pItemReuseDelay->SetRemainTime(REUSE_DELAY_KIND_30, 1000 * nSeconds);
         break;
     case REUSE_ERROR_KIND_3:
         *pMsg >> nSeconds;
         if ( nSeconds <= 0 )
             return;
-        CGInterface_AddReuseDelayByType(g_pCGInterface, REUSE_DELAY_KIND_29, REUSE_DELAY_KIND_29_MS, 0);
+        g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_KIND_29, REUSE_DELAY_KIND_29_MS, NULL);
         g_pCGInterface->m_pItemReuseDelay->SetRemainTime(REUSE_DELAY_KIND_29, 1000 * nSeconds);
         break;
     case REUSE_ERROR_KIND_11:
@@ -737,12 +724,11 @@ void CNetProcessSecond::OnCooldownList(CMsgStreamBuffer* pMsg)
         *pMsg >> dwSkillId;
         *pMsg >> nRemainTime;
         SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
-        // The cool-down group of a skill is the byte +0x8B of its record (the high byte of Action_Overlap).
-        const BYTE byGroup = HIBYTE(HIWORD(pSkill->dwActionOverlap));
+        const BYTE byGroup = pSkill->byCoolTimeGroup;
         if ( byGroup )
             CGInterface_UpdateActionControllers(g_pCGInterface, byGroup, nRemainTime, pSkill->nActionReuseDelay);
         else
-            CSkillCoolTimeManager_AddSkillCooldownWithRemaining(g_pCGInterface->m_pSkillCoolTime, dwSkillId, nRemainTime);
+            g_pCGInterface->m_pSkillCoolTime->AddSkillCooldownWithRemaining(dwSkillId, nRemainTime);
     }
 }
 
@@ -1080,7 +1066,7 @@ void CNetProcessSecond::OnSafeTradeState(CMsgStreamBuffer* pMsg)
     *pMsg >> byState;
     if ( byState == SAFE_TRADE_STARTED )
     {
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_SAFE_TRADE, 0, 1, 0, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_SAFE_TRADE, 0, 1, 0, 0, 1, 0);
         BYTE byKind = 0;
         BYTE byValue1 = 0;
         BYTE byValue2 = 0;
@@ -1100,7 +1086,7 @@ void CNetProcessSecond::OnSafeTradeState(CMsgStreamBuffer* pMsg)
     {
         BYTE byError = 0;
         *pMsg >> byError;
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_SAFE_TRADE, 0, 0, 0, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_SAFE_TRADE, 0, 0, 0, 0, 1, 0);
         if ( byError == SAFE_TRADE_ERROR_COUNT_LIMIT )
             g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_SAFETRADE_NUMBER_ERR_LIMIT")->c_str());
     }

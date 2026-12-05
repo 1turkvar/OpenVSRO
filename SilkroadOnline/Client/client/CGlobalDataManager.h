@@ -162,6 +162,12 @@ public:
     void                       ReleaseAllData();
     // 0x927740 (index ClearWStringList5FC): free the force_addobject.txt rows (+0x5FC).
     void                       ClearForceAddObjects();
+    // 0x93ADB0 (index AddOrUpdateEntryAt1892; packet 0x300C / 0x89A310): the shrine byShrine's union
+    // kind and its two 4-number schedules in the map at +0x764 (an entry is created on first use).
+    void                       SetShrineSchedule(BYTE byShrine, BYTE byUnionKind, const BYTE* abyEntranceTime,
+                                                 const BYTE* abyPeriodStart);
+    // 0x93AEF0 (index AddOrUpdateEntryByteAt1892; packet 0x300C): only the union kind of the shrine.
+    void                       SetShrineUnionKind(BYTE byShrine, BYTE byUnionKind);
     // 0x93AFB0 (index ClearEntryMapAt1892): free the values of the map at +0x764.
     void                       ClearEntryMap764();
 
@@ -355,6 +361,9 @@ public:
     // 0x9274C0 (index name GetMapCategoryNameById): the display name of the fortress dwFortressId;
     // L"" when unknown.
     LWString                   GetSiegeFortressName(DWORD dwFortressId);           // 0x9274C0
+    // 0x9399B0 (index GetMapEntryNameByKey): the code name of the game world wWorldId (map +0x590);
+    // L"" when unknown.
+    LWString                   GetGameWorldCodeName(WORD wWorldId);                // 0x9399B0
     // 0x939A60 (index name GetFlagBit0At1460): bit 0 of the fortress state (a fortress war is on).
     BYTE                       IsFortressWarActive(DWORD dwFortressId);            // 0x939A60
     // 0x939F70 (index name GetWStringAt1448): the owner guild of the fortress; L"" when none.

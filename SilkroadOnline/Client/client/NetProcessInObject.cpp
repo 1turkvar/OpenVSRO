@@ -34,6 +34,7 @@
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
 #include "CGInterface.h"                // g_pCGInterface
+#include "AutoPotion.h"                // CAutoPotion (CGInterface +0x6FC)
 #include "CIFStorageRoom.h"             // the storage window's gold
 #include "CGScript.h"                   // the quest scripts
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
@@ -85,28 +86,14 @@ extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pCo
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
-// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
-extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x780EE0 / 0x7890C0 (CGInterface, index OnTargetChanged / ClearPendingObjectList).
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// CAutoPotion (CGInterface +0x6FC, unported): slot nSlot (0 health, 1 mana, 2 cure) is enabled / busy;
-// the potion checks after a value change.
-class CAutoPotion;
-extern bool (__thiscall* CAutoPotion_IsSlotEnabled)(CAutoPotion* pPotion, int nSlot);            // 0x82CE70
-extern bool (__thiscall* CAutoPotion_IsSlotBusy)(CAutoPotion* pPotion, int nSlot);               // 0x82CE80
-extern void (__thiscall* CAutoPotion_UpdateHealthPotion)(CAutoPotion* pPotion);                  // 0x82D0E0
-extern void (__thiscall* CAutoPotion_UpdateManaPotion)(CAutoPotion* pPotion);                    // 0x82D160
-extern void (__thiscall* CAutoPotion_UpdateCurePotion)(CAutoPotion* pPotion);                    // 0x82D1D0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x777F20 (CGInterface, index SendMessageByType).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
 // 0x800030 (CIFMagicStateBoard, index HasState).
 extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);  // 0x800030
 // 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
@@ -179,10 +166,6 @@ struct SLocalClock;
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
 extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
-// 0x77CB80 (CGInterface, index ToggleGlobalWndWithText; ECX unused): mode 1 plays the music file
-// *pstrFile (NULL: resumes), any other mode stops it.
-extern void (__thiscall* CGInterface_ToggleGlobalWndWithText)(CGInterface* pInterface, int nMode,
-                                                              const LString* pstrFile);             // 0x77CB80
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
@@ -310,14 +293,11 @@ namespace
     const int   TARGETING_FORTRESS_ITEM = 11;       // CGInterface::m_nTargetingMode
     const BYTE  DELAY_KIND_FORTRESS_ITEM = 3;       // CIFDelayGaugeBoard::RemoveDelay
     const DWORD ABNORMAL_STATE_TARGET_LOST = 0x200;
-    const int   AUTO_POTION_HEALTH      = 0;        // CAutoPotion slots
-    const int   AUTO_POTION_MANA        = 1;
-    const int   AUTO_POTION_CURE        = 2;
     const WORD  COS_HUNGRY_LIMIT        = 3000;     // SCOSInfo::wHunger at or below: hungry
 
     const BYTE  EXP_FLAG_CAMP_VALUE     = 1;        // OnExperienceGain flag nibbles
     const BYTE  EXP_FLAG_CAMP_MEMBER    = 0x10;
-    const int   INTERFACE_MESSAGE_CAMP  = 8;        // CGInterface_SendMessageByType / HasState kind
+    const int   INTERFACE_MESSAGE_CAMP  = 8;        // CGInterface::SendMessageByType / HasState kind
     const int   CONTROL_MAGIC_STATE_BOARD = 22;     // CGInterface panel: CIFMagicStateBoard (0x799860)
     const BYTE  LEVEL_MAX               = 110;
     const BYTE  LEVEL_GUIDE_ICON_LIMIT  = 40;       // below it a level-up shows the guide icon
@@ -1322,11 +1302,11 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
     {
         LString strMusic("fortress_war.ogg");
-        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, 1, &strMusic);
+        CGInterface::PlayEventMusic(1, &strMusic);
     }
     else
     {
-        CGInterface_ToggleGlobalWndWithText(g_pCGInterface, -1, NULL);
+        CGInterface::PlayEventMusic(-1, NULL);
     }
 
     sub_4F6F40(&g_mapEventZoneState, MSG_CHARACTER_DATA, 0);
@@ -1748,7 +1728,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
         if ( g_pLocalPlayer->m_dwSkillPoints < dwSkillPoints )
             CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, NOTIFY_SKILL_POINTS_GAINED);
         g_pLocalPlayer->m_dwSkillPoints = dwSkillPoints;
-        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->RefreshHudAfterAction();
         break;
     }
     case POINTS_STAT:
@@ -1886,8 +1866,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_HEALTH) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_HEALTH) )
-                CAutoPotion_UpdateHealthPotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_HEALTH) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_HEALTH) )
+                pAutoPotion->UpdateHealthPotion();
         }
         else if ( pCos )
         {
@@ -1902,8 +1882,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_MANA) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_MANA) )
-                CAutoPotion_UpdateManaPotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_MANA) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_MANA) )
+                pAutoPotion->UpdateManaPotion();
         }
         else if ( pCos )
         {
@@ -1928,8 +1908,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_CURE) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_CURE) )
-                CAutoPotion_UpdateCurePotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_CURE) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_CURE) )
+                pAutoPotion->UpdateCurePotion();
         }
     }
     if ( pCharactor->IsKindOf(&g_CICPlayerRuntimeClass) == 1 )
@@ -1979,13 +1959,13 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             if ( !g_charDependentData.SetTrainingCampMemberValue(dwMemberId, dwValue) )
             {
                 g_charDependentData.AddTrainingCampMemberValue(dwMemberId, dwValue);
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
             }
         }
         else if ( CIFMagicStateBoard_HasState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
                                               INTERFACE_MESSAGE_CAMP, dwMemberId) )
         {
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);
             g_charDependentData.EraseTrainingCampValue(dwMemberId);
         }
     }
@@ -2053,7 +2033,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_LEVEL")->c_str(), pPlayer->m_byLevel);
             LWString strNotice(szText, wcslen(szText));
             g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
-            CGInterface_RefreshHudAfterAction(g_pCGInterface);
+            g_pCGInterface->RefreshHudAfterAction();
             CGlobalDataManager_NotifyKind1(&g_GlobalDataManager, pPlayer->m_byLevel);
             g_pCGInterface->UpdateQuestAlarmIcon(1);
         }

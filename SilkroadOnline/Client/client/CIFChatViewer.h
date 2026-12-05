@@ -11,6 +11,8 @@ class CIFEdit;
 class CIFStatic;
 class CIFSelectableArea;
 class CIFVerticalScroll;
+class CIFChatModeViewer;
+class CIFWhisperList;
 
 // CIFChatViewer (RTTI .?AVCIFChatViewer@@, IFChatViewer.cpp): the chat window (interface control 1):
 // five chat boards (CIFTextBox: all / party / guild / union / training camp) behind five tab buttons,
@@ -87,8 +89,9 @@ public:
     // 0x7AC310: a click on a board line: the sender name before ':' (without a known "(...)" tag)
     // starts a whisper to it.
     void OnChatLineClicked();
-    // 0x7AD400 (not ported yet: typed extern): the keys of the input line (Enter sends, Esc leaves,
-    // Tab); the chat mode prefixes, the anti-spam cooldown, the history.
+    // 0x7AD400: the keys of the input line (Enter sends, Esc leaves, Tab is eaten): the first character
+    // selects the chat type ($ # @ / % &), lines without a prefix count for the anti-spam cooldown, the
+    // "/" lines run ProcessChatCommand; afterwards the input keeps the prefix of the type / board.
     int  OnKeyDownSubmitChat(int nKey, int nParam2, int nParam3);
 
     // --- window state ---
@@ -130,8 +133,9 @@ public:
     void AppendChatMessage(int nType, DWORD dwColor, const wchar_t* pszText, int nUnused, DWORD dwMaskValue);
     // 0x7ACFD0: a whisper partner: into the whisper list, the last target.
     void RememberWhisperTarget(const LWString* pName);
-    // (0x7ADF70 ProcessChatCommand, the "/" chat commands, is reached only from OnKeyDownSubmitChat and
-    // is not ported yet.)
+    // 0x7ADF70: the "/" chat commands (trade, party, return scrolls, COS, friend / guild invite, block,
+    // reply, whisper); true when one was carried out.
+    bool ProcessChatCommand(const wchar_t* pszLine);
 
     enum
     {
@@ -170,8 +174,8 @@ public:
     BYTE                            m_bPinned;              // +0x48C
     BYTE                            m_abyPad48D[3];         // +0x48D
     CIFWnd*                         m_pModeButton;          // +0x490 control 41
-    CIFWnd*                         m_pModeViewer;          // +0x494 control 42, a CIFChatModeViewer
-    CIFWnd*                         m_pWhisperList;         // +0x498 control 51, a CIFWhisperList
+    CIFChatModeViewer*              m_pModeViewer;          // +0x494 control 42
+    CIFWhisperList*                 m_pWhisperList;         // +0x498 control 51
     CIFVerticalScroll*              m_pScrollBar;           // +0x49C control 24
     CIFEdit*                        m_pInputEdit;           // +0x4A0 control 11
     CIFSelectableArea**             m_ppTabButtons;         // +0x4A4 operator new array (ids 100..104)

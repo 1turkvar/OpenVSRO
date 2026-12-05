@@ -53,6 +53,8 @@ public:
     LWString*                GetLocalName()             { return &m_strLocalName; }     // 0x9870F0
     DWORD                    GetAllianceMasterGuildId() const { return m_dwAllianceMasterGuildId; } // 0x987110
     STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
+    // 0x987140: the local player has a training camp (its +0x20 byte).
+    bool                     HasTrainingCamp()          { return GetTrainingCamp()->byValue20 != 0; }
     void                     SetTrainingCampHonorLevel(BYTE byLevel) { m_camp.byValue34 = byLevel; } // 0x987150
     // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
     bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
