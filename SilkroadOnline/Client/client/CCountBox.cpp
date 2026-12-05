@@ -19,13 +19,6 @@ SGWndRuntimeClass g_CCountBoxRuntimeClass("CCountBox", CCountBox::CreateObject, 
 // 0x00D821C0 (off_D821C0): the CCountBox message map (unported data).
 extern BYTE g_CCountBoxMessageMap_D821C0;
 
-// --- the main frame's state getters (free, thiscall on g_pMainFrame, constant stubs; unported) ---
-extern int (__thiscall* ReturnZero_835620)(CGFXMainFrame* pMainFrame);    // 0x835620  battery part available
-extern int (__thiscall* ReturnZero_835630)(CGFXMainFrame* pMainFrame);    // 0x835630  a battery is in use
-extern int (__thiscall* ReturnHundred)(CGFXMainFrame* pMainFrame);        // 0x835640  battery level, percent
-extern int (__thiscall* ReturnZero_835660)(CGFXMainFrame* pMainFrame);    // 0x835660  power indicator available
-extern int (__thiscall* ReturnMinusOne)(CGFXMainFrame* pMainFrame);       // 0x835670  power value
-
 namespace
 {
     const char* const kBatteryTextureFormat = "icon\\item\\etc\\battery_%01d.ddj";
@@ -169,7 +162,7 @@ void CCountBox::OnTimer(DWORD dwTimerId)
     if (dwTimerId == TIMER_POWER)
     {
         // The power picture: the atlas row of the power value.
-        m_nPowerValue = ReturnMinusOne(g_pMainFrame);
+        m_nPowerValue = g_pMainFrame->GetPowerValue();
         float afTopLeft[2];
         float afTopRight[2];
         float afBottomRight[2];
@@ -214,8 +207,8 @@ void CCountBox::OnTimer(DWORD dwTimerId)
     if (!m_dwHasBatteryUi)
         return;
 
-    m_dwBatteryActive = ReturnZero_835630(g_pMainFrame);
-    m_wBatteryLevel   = (WORD)ReturnHundred(g_pMainFrame);
+    m_dwBatteryActive = g_pMainFrame->IsBatteryInUse();
+    m_wBatteryLevel   = (WORD)g_pMainFrame->GetBatteryLevelPercent();
     if (!m_dwBatteryActive)
     {
         m_wBatteryLevel = 100;
@@ -265,8 +258,8 @@ char CCountBox::OnCreate(int /*nParam*/)
 
     m_resource.SetResourceNameAndHash(kLayoutFile);
     m_resource.CreateControlsFromLayout(LString("Create"), this);
-    m_dwHasPowerIndicator = ReturnZero_835660(g_pMainFrame);
-    m_dwHasBatteryUi      = ReturnZero_835620(g_pMainFrame);
+    m_dwHasPowerIndicator = g_pMainFrame->IsPowerIndicatorAvailable();
+    m_dwHasBatteryUi      = g_pMainFrame->IsBatteryPartAvailable();
     if (m_dwHasPowerIndicator)
     {
         AddTimer(TIMER_POWER, kPollIntervalMs);
@@ -278,8 +271,8 @@ char CCountBox::OnCreate(int /*nParam*/)
     if (m_dwHasBatteryUi)
     {
         m_resource.CreateControlsFromLayout(LString("BatteryNum"), m_resource.FindValueByKey(CONTROL_FRAME, true));
-        m_wBatteryLevel   = (WORD)ReturnHundred(g_pMainFrame);
-        m_dwBatteryActive = ReturnZero_835630(g_pMainFrame);
+        m_wBatteryLevel   = (WORD)g_pMainFrame->GetBatteryLevelPercent();
+        m_dwBatteryActive = g_pMainFrame->IsBatteryInUse();
         if (!m_dwBatteryActive)
             m_resource.FindValueByKey(CONTROL_FRAME, true)->SetVisible(0);
         if (!g_Game.m_pMediaFM->Access(kBatteryFormTexture, 0))

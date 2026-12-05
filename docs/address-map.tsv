@@ -31284,3 +31284,8 @@ sro_client	0x9a4650	sub_9A4650	CGuildManager::ReleaseGuild
 sro_client	0x9a4780	sub_9A4780	CGuildManager::UpdateGuildEmblems
 sro_client	0x9a4450	sub_9A4450	CGuildManager::UpdateGuildNameColors
 sro_client	0x9a4430	sub_9A4430	CGuildManager::ScalarDeletingDestructor
+sro_client	0x835620	sub_835620	CGFXMainFrame::IsBatteryPartAvailable
+sro_client	0x835630	sub_835630	CGFXMainFrame::IsBatteryInUse
+sro_client	0x835640	sub_835640	CGFXMainFrame::GetBatteryLevelPercent
+sro_client	0x835660	sub_835660	CGFXMainFrame::IsPowerIndicatorAvailable
+sro_client	0x835670	sub_835670	CGFXMainFrame::GetPowerValue
