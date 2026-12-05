@@ -1,5 +1,6 @@
 #pragma once
 
+#include <windows.h>   // DWORD
 #include <stddef.h>
 
 #include "BSLib/PoolStl.h"

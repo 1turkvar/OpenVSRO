@@ -6,6 +6,7 @@
 #include "client/CGlobalObj.h"                  // g_GlobalObj (0x01112FB0): the resource manager
 #include "client/CCompoundObj.h"
 #include "client/CDungeonObj.h"                 // CRTDunBlock
+#include <float.h>                              // FLT_MAX
 #include <math.h>                               // sin, cos
 #include <stdlib.h>                             // rand
 #include <string.h>                             // memset
@@ -235,8 +236,8 @@ void SBlockCache::FitTerrainHeightPlanes()
     SolveTerrainHeightCoefficients(sums, &fSlopeX, &fSlopeZ, &fMeanX, &fMeanY, &fMeanZ);
 
     // The vertices' heights with the slope taken out: their spread around the plane's base.
-    float fMin = 3.4028235e38f;
-    float fMax = -3.4028235e38f;
+    float fMin = FLT_MAX;
+    float fMax = -FLT_MAX;
     for ( int nRow = 0; nRow < kGridSide; ++nRow )
     {
         float fRowTerm = g_afBlockGridCoord[nRow] * fSlopeZ;
@@ -699,8 +700,7 @@ void SBlockCache::UpdateObjectBounds(BYTE byMask)
             if ( pDungeon->pBlock )
             {
                 // Vector3 (the nav mesh's xyz) has the layout of D3DXVECTOR3.
-                pDungeon->pBlock->vtbl->SetPosition(pDungeon->pBlock,
-                                                    reinterpret_cast<const Vector3*>(&pDungeon->vWorldPosition));
+                pDungeon->pBlock->SetPosition(reinterpret_cast<const Vector3*>(&pDungeon->vWorldPosition));
             }
         }
     }

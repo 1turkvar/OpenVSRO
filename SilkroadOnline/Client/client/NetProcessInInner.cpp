@@ -537,7 +537,6 @@ namespace
     const BYTE  SERVER_TEXT_NOTICE          = 1;
     const BYTE  SERVER_TEXT_SYSTEM          = 2;
     const int   SYSMSG_GAME_NOTIFY          = 17;       // ShowSystemMessage type of an unknown kind
-    const UINT  CONTROL_SPECIALTY_STORE     = 15;       // CGInterface panel: CIFStoreForPackage
     const DWORD NIF_REPUTATION              = 166;      // CNInterfaceResource: CNIFConfirmReputation
     const int   ASSERT_LINE_WRONG_SHRINE    = 517;
     const int   ASSERT_LINE_UNKNOWN_SHRINE  = 518;

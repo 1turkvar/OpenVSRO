@@ -585,7 +585,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
         if ( !pCos )
             return;
         pCos->SetCooldown(GetSkillActionSkillId(dwToken), dwRemainMs);
-        if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
+        if ( pCos->byType == COS_TYPE_ATTACK_PET )                     // inline 0x99DD70
             pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
         CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         if ( CSOItem* pItem = pInventory->FindItemByCosUniqueId(dwCosGID) )

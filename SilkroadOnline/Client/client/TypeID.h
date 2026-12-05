@@ -163,6 +163,8 @@ struct STypeID
     bool IsTypeId_3_1_13_3() const { return IsTypeId_3_1_13() && GetTID4() == 3; }
     // 0x55EDF0 (index TestTypeFlags): equipment TypeID3 14 (the time-limited equipment).
     bool IsTypeId_3_1_14() const { return IsItem() && GetTID2() == 1 && GetTID3() == 14; }
+    // Equipment TypeID3 6 (a weapon; the same test as SObjectDefinition::IsWeapon).
+    bool IsWeapon() const { return IsItem() && GetTID2() == 1 && GetTID3() == 6; }
     // 0x56FB00 (index IsTypeId3_1_6_16): weapon TypeID4 16.
     bool IsTypeId_3_1_6_16() const { return IsItem() && GetTID2() == 1 && GetTID3() == 6 && GetTID4() == 16; }
     // 0x8BAC40 (index RefObjIsEquipCategory1or9): equipment TypeID3 1 or 9 (the garments).

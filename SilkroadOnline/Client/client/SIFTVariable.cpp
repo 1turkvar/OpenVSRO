@@ -190,7 +190,7 @@ char* SIFTVariable::ReadQuotedValue(char* psz)
 LString SIFTVariable::ToString()
 {
     LString strResult;
-    strResult.assign("", 0);
+    strResult.clear();
 
     float afValue[4];
     switch (m_nType)

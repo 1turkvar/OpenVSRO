@@ -3,6 +3,7 @@
 #include "SMaterialTextureSource.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
 #include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
+#include "CIBStatic.h"       // CIBStatic<unsigned short> : IIndexBuffer (the resource index buffers)
 #include "CPrimMesh.h"       // the resource's mesh primitives
 #include "CRTMeshDynamic.h"  // g_poolRTMeshDynamic / g_poolRTMesh (the runtime mesh pools)
 #include "PrimGroup.h"       // the resource's mesh groups

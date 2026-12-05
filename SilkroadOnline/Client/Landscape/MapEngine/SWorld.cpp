@@ -303,7 +303,7 @@ namespace
     const char* const s_szDynamicShadowFile = "D:\\vss-od\\Silkroad\\Client\\Landscape\\MapEngine\\DynamicShadow.cpp";
 
     // The vertices of a block's 17x17 grid (the device buffers of OnDeviceCreated).
-    const int kBlockBlockGridVertexCount = 17 * 17;
+    const int kBlockGridVertexCount = 17 * 17;
 
     // OnDeviceCreated: grid step nStep (0 .. 96) of a region's 6x6 blocks as a coordinate of the region
     // texture: nStep / 96, squeezed to 1/1024 .. 1 - 1/1024.
@@ -375,7 +375,7 @@ namespace
 
 // 0xA2F370
 SWorld::SWorld()
-    : m_regionCache(0), m_blockCache(2048), m_largeObjectCache(256), m_lodObjectCache(64), m_resourceCache(256)
+    : m_regionCache(0), m_blockCache(2048), m_objectCache(256), m_dungeonCache(64), m_resourceCache(256)
 {
     m_visibleSlots.nWidth = 0;
     m_visibleSlots.nHeight = 0;
@@ -753,7 +753,7 @@ int SWorld::UpdateWorld(SGFXCamera* pCamera)
     DWORD dwGeneration = ++m_nTextureLodGeneration;
     typedef fast_set<DWORD>::SNode RegionNode;
     for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
-          pNode = RegionNode::Next(pNode) )
+          pNode = fast_set<DWORD>::Next(pNode) )
     {
         SRegionCache* pRegion = reinterpret_cast<SRegionCache*>(pNode->key);
         for ( LHashMap<DWORD, SIsBig*>::Type::iterator it = pRegion->mapLargeObjects.begin();
@@ -2601,7 +2601,7 @@ void SWorld::DrawDungeonWorld()
                 SNavCellView* pCell = reinterpret_cast<SNavCellView*>(pObject->m_dwUnknown74);
                 if ( pCell )
                 {
-                    int nInterior = pCell->GetInteriorIndex(pObject->m_dwUnknown78);
+                    int nInterior = pCell->vfptr->GetInteriorIndex(pCell, pObject->m_dwUnknown78);
                     CRTDunBlock* pObjectBlock = m_pDungeon->GetBlock(nInterior);
                     SLight* pNearest = pObjectBlock->FindNearestLight(&pObject->m_vLocalPos, NULL);
                     // The model keeps the light as its auxiliary value.
@@ -2690,7 +2690,7 @@ void SWorld::RenderVisibleObjects()
     // The large objects of the sorted regions.
     typedef fast_set<DWORD>::SNode RegionNode;
     for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
-          pNode = RegionNode::Next(pNode) )
+          pNode = fast_set<DWORD>::Next(pNode) )
     {
         SRegionCache* pRegion = reinterpret_cast<SRegionCache*>(pNode->key);
         for ( LHashMap<DWORD, SIsBig*>::Type::iterator it = pRegion->mapLargeObjects.begin();
@@ -4691,7 +4691,7 @@ float SWorld::GetRegionLightFactor(WORD wRegionId, const Vector3* pPos)
     if ( !pRegion )
         return 1.0f;
     int nCell = (int)(pPos->x / 20.0) - 96 * (int)(pPos->z / -20.0);
-    return (float)((double)pRegion->m_abLightMap[nCell] / 384.0);
+    return (float)((double)pRegion->abLightMap[nCell] / 384.0);
 }
 
 // slot 42 (0xA30310)
@@ -6117,7 +6117,7 @@ void SWorld::PrepareVisibleBlocks()
     m_nSortedBlocks = 0;
     typedef fast_multi_map<DWORD, SBlockCache*>::SNode BlockNode;
     for ( BlockNode* pNode = s_mapBlocksByDistance.First(); pNode != s_mapBlocksByDistance.End();
-          pNode = BlockNode::Next(pNode) )
+          pNode = fast_multi_map<DWORD, SBlockCache*>::Next(pNode) )
     {
         SBlockCache* pBlock = pNode->value;
         m_ppSortedBlocks[m_nSortedBlocks++] = pBlock;
@@ -6126,7 +6126,7 @@ void SWorld::PrepareVisibleBlocks()
 
     typedef fast_set<DWORD>::SNode RegionNode;
     for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
-          pNode = RegionNode::Next(pNode) )
+          pNode = fast_set<DWORD>::Next(pNode) )
         reinterpret_cast<SRegionCache*>(pNode->key)->LoadTerrainTexture(m_dwObjectContext);
 
     for ( int i = 0; i < m_nTerrainBlocks; ++i )
@@ -6147,7 +6147,7 @@ void SWorld::PrepareVisibleBlocks()
     }
 
     for ( RegionNode* pNode = s_setSortedRegions.First(); pNode != s_setSortedRegions.End();
-          pNode = RegionNode::Next(pNode) )
+          pNode = fast_set<DWORD>::Next(pNode) )
         reinterpret_cast<SRegionCache*>(pNode->key)->PrepareRegionObjects();
 }
 
@@ -6256,7 +6256,7 @@ void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
     // The blocks of the cells: acquired into the new buffer, their layer by distance (option 23: the
     // terrain LOD; the finer layers released), the ones in the frustum sorted by distance.
     typedef fast_set<DWORD>::SNode CellNode;
-    for ( CellNode* pNode = s_setVisibleCells.First(); pNode != s_setVisibleCells.End(); pNode = CellNode::Next(pNode) )
+    for ( CellNode* pNode = s_setVisibleCells.First(); pNode != s_setVisibleCells.End(); pNode = fast_set<DWORD>::Next(pNode) )
     {
         DWORD dwKey = CellToBlockKey(pNode->key);
         SBlockCache* pBlock = m_blockCache.Acquire(dwKey);
@@ -6282,7 +6282,7 @@ void SWorld::CollectVisibleWorldBlocks(float fX, float fY, float fZ)
     // Nearest first: the horizon quads, then the edges stitched to the neighbours' layers.
     typedef fast_multi_map<DWORD, SBlockCache*>::SNode BlockNode;
     for ( BlockNode* pNode = s_mapBlocksByDistance.First(); pNode != s_mapBlocksByDistance.End();
-          pNode = BlockNode::Next(pNode) )
+          pNode = fast_multi_map<DWORD, SBlockCache*>::Next(pNode) )
     {
         SBlockCache* pBlock = pNode->value;
         const STerrainHeightPlane& plane = pBlock->heightPlane;

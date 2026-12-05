@@ -273,6 +273,8 @@ namespace
         return *pCosWnd->GetCosId(&dwShownCosId) == dwCosId ? pCosWnd : NULL;
     }
 
+    const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
+
     // The pet mini information of the player window (11) shows the pet dwCosId.
     void BindPetMiniInfo(DWORD dwCosId)
     {
@@ -287,7 +289,6 @@ namespace
     const BYTE  COS_UPDATE_NAME         = 5;
     const BYTE  COS_UPDATE_UNUSED       = 6;
     const BYTE  COS_UPDATE_REFERENCE    = 7;
-    const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
 
 
     // An avatar / time-limited equipment (TypeID 3-1-13 / 3-1-14): it only changes the item visuals.

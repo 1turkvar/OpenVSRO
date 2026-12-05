@@ -106,23 +106,23 @@ C_ASSERT(sizeof(SObjInfo) == 0x20);
 
 // A tile of "navmesh\tile2d.ifo" (0x20 bytes; CMapLoader::m_vecTile2D). The name is
 // lower-cased.
-struct STile2DInfo
+struct SNavTile2DInfo
 {
     std::string strName;    // +00
     DWORD       dwID;       // +1C
 };
 
-C_ASSERT(sizeof(STile2DInfo) == 0x20);
+C_ASSERT(sizeof(SNavTile2DInfo) == 0x20);
 
 // The two names of an object of "navmesh\objext.ifo" (0x38 bytes; the implicit constructor
 // sub_9A8740 and copy constructor sub_9AE540 are the compiler's).
-struct SObjExtInfo
+struct SNavObjExtInfo
 {
     std::string strName1;   // +00
     std::string strName2;   // +1C
 };
 
-C_ASSERT(sizeof(SObjExtInfo) == 0x38);
+C_ASSERT(sizeof(SNavObjExtInfo) == 0x38);
 
 // An entrance of a dungeon (0x94 bytes; SDungeonInfo::m_sEnterPos): the region, the rotation
 // about Y, the position and the two matrices sub_9A8B10 (chunk 62) builds from them.
@@ -232,7 +232,7 @@ class CRTNavMeshDungeon;    // NavMesh_new/RTNavMeshDungeon.h
 class CMapLoader : public CSingletonT<CMapLoader>
 {
 public:
-    typedef std::map<DWORD, SObjExtInfo> ObjExtInfoMap;
+    typedef std::map<DWORD, SNavObjExtInfo> ObjExtInfoMap;
     typedef std::map<WORD, SDungeonInfo*> DungeonInfoMap;
     typedef stdext::hash_map<std::string, SDungeonInfo*> DungeonInfoNameMap;
 
@@ -374,7 +374,7 @@ public:
     static void CollectObjectMarkers(CMapLoader* pLoader, SNavMeshInst* pInst, WORD wRegionID);
 
 public:
-    std::vector<STile2DInfo>    m_vecTile2D;        // +0004
+    std::vector<SNavTile2DInfo>    m_vecTile2D;        // +0004
     // +0014: 1 (constructor, Initialize): the mesh names are opened as they are, else relative
     // to "data\\".
     DWORD                       m_dw14;             // +0014 1

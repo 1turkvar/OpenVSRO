@@ -10,7 +10,7 @@
 #include <stddef.h>          // offsetof
 #include "CRTAnimation.h"
 
-class LString;               // BSLib/PoolStl.h; InitializeBound takes the bound name by reference
+#include "BSLib/PoolStl.h"   // LString: InitializeBound takes the bound name by reference
 
 class CRTAniOneShot : public CRTAnimation
 {

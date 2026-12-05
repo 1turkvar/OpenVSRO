@@ -857,7 +857,7 @@ void CICharactor::SetWorldPosition(const NavPlace* pPlace)
     // check of the model (exact).
     float fLight = g_pGWorld->GetRegionLightFactor(pPlace->wRegionID, &pPlace->pos);
     SNavCellView* pCell = AsNavCell(m_dwUnknown74);
-    float fFactor = (pCell && pCell->Slot02()) ? fLight : kNoLightFactor;
+    float fFactor = (pCell && pCell->vfptr->Slot02(pCell)) ? fLight : kNoLightFactor;
     GetCompoundObj()->SetColorComponents(fFactor, fFactor, fFactor);
 
     m_dwUnknown74 = pPlace->dw00;

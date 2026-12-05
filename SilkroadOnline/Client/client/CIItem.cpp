@@ -110,7 +110,7 @@ namespace
 CIItem::CIItem()
 {
     m_wTypeId = 0;
-    m_strOwnerName.assign(L"", 0);
+    m_strOwnerName.clear();
     m_pAnimation = new CCObjAnimation();
     m_pSound = NULL;
     m_pDroppedModel = NULL;

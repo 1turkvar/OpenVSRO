@@ -3,6 +3,12 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 
+// <winbase.h> keeps the 16-bit GetCurrentTime() as a macro for GetTickCount(); it would rename the
+// member below.
+#ifdef GetCurrentTime
+#undef GetCurrentTime
+#endif
+
 struct SLocalClock;
 
 // STimeCheck: the local game clock of the client settings (SClientSettings+0xF8; CGame's start-up

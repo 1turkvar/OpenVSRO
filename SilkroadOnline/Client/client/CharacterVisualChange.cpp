@@ -268,7 +268,7 @@ BOOL CharacterVisualChange::Condition::ParseArguments(CStringProcessW* pStr, STR
     {
         pStr->ReadToken(&strToken, pStrEnd, true, false);
         if ( strToken == L"xxx" )      // the empty-field sentinel
-            strToken.assign(L"", 0);
+            strToken.clear();
         vecTokens.push_back(strToken);
     }
     return LoadArguments(&vecInts, &vecTokens) == true;

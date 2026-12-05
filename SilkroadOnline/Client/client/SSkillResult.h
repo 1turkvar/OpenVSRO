@@ -25,6 +25,7 @@ struct SSkillResult
     // Bits of byFlags.
     enum
     {
+        FLAG_UNKNOWN_1 = 1,    // set alone by CBattleArenaMgr::PlayArenaEffect (the score number)
         FLAG_CRITICAL  = 2,    // "snd_cridmg" instead of "snd_dmg"
     };
 

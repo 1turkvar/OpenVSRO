@@ -191,7 +191,7 @@ float CITeleportGate::IntersectRay(const D3DXVECTOR3* pOrigin, const D3DXVECTOR3
 void CITeleportGate::BuildTooltip(LVector<LWString>::Type* pLines)
 {
     LWString strBlank;
-    strBlank.assign(L"", 0);
+    strBlank.clear();
     LWString strTitle(*g_TextStringManager.GetText(s_szGateTitle), 0, LWString::npos);
     LWString strFooter(*g_TextStringManager.GetText(s_szGateFooter), 0, LWString::npos);
 

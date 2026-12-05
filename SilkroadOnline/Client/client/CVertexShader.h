@@ -11,7 +11,7 @@
 
 #include "CShader.h"
 
-class LString;                  // BSLib/PoolStl.h (narrow SSO string); Create takes the source text by ref
+#include "BSLib/PoolStl.h"      // LString (narrow SSO string); Create takes the source text by ref
 
 class CVertexShader : public CShader
 {

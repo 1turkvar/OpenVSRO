@@ -322,7 +322,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
 
         pWnd->m_dw94 = pFile->dwTextColor;
         pWnd->m_font.SetColorSlot(CNGFontTexture::SLOT_NORMAL, pFile->dwTextColor);
-        pWnd->m_dw98 = pFile->dwBackColor;
+        pWnd->m_dwBackColor = pFile->dwBackColor;
         pWnd->m_font.SetBackColor(pFile->dwBackColor);
 
         // The window text: the text-table entry of the layout's text key.

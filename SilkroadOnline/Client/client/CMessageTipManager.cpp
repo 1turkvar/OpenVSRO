@@ -37,7 +37,7 @@ const LWString& CMessageTipManager::GetRandomText()
     {
         if (!g_pLocalPlayer)
         {
-            m_strTip.assign(L"", 0);
+            m_strTip.clear();
             return m_strTip;
         }
         InitializePlayerFilter();
@@ -46,7 +46,7 @@ const LWString& CMessageTipManager::GetRandomText()
     DWORD nCount = static_cast<DWORD>(m_mapEligible.size());
     if (nCount == 0)
     {
-        m_strTip.assign(L"", 0);
+        m_strTip.clear();
         return m_strTip;
     }
 

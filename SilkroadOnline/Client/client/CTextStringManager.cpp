@@ -269,7 +269,7 @@ char CTextStringManager::LoadTextStrings(const char* pszPath, DWORD dwLanguage, 
         if ( nSlash >= 0 )
             strFolder.resize(nSlash + 1);
         else
-            strFolder.assign("", 0);
+            strFolder.clear();
     }
 
     for ( CStringProcessW* pLine = reader.NextNonEmptyLine(); pLine; pLine = reader.NextNonEmptyLine() )

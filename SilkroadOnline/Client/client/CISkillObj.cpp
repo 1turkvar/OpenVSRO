@@ -173,7 +173,7 @@ void CISkillObj::OnTransformChanged(int nKind, int /*nParam*/)
 {
     if (nKind != TRANSFORM_POSITION || !m_pEffect)
         return;
-    Vector3 vPos;
+    D3DXVECTOR3 vPos;
     vPos.x = m_vWorldPos.x;
     vPos.y = m_vWorldPos.y + kEffectHeight;
     vPos.z = m_vWorldPos.z;

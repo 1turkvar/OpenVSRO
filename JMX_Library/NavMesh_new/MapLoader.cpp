@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
-#include "BSLib/Util/StringCheck.h"             // CStringLineReader, CStringProcess
+#include "NavMesh_new/CNavTextReader.h"        // CNavTextReader, NavLine_ReadInt / NavLine_ReadToken
 #include "GFXFileManager/GFXFileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/RegionManagerBody.h"     // SNavCallBack / SNavCallBack2 (the pools)
@@ -60,7 +60,7 @@ void InitQuoteSeparators(STRING_SEPARATORS* pSeparators)
 {
     pSeparators->nCount = 0;
     pSeparators->chLast = 0;
-    StringSeparators_Add(pSeparators, '"');
+    NavSeparators_Add(pSeparators, '"');
 }
 
 // The inline skip of a file header (FindNvmObject): a buffered read of nSize bytes without the
@@ -197,20 +197,20 @@ void CMapLoader::LoadObjectInfo(HANDLE hSrc)
     }
     int nSize;
     char* pBuffer = ReadWholeFile(m_pFileManager, hSrc, &nSize, true);
-    CStringLineReader reader;
+    CNavTextReader reader;
     std::string strToken;
     STRING_SEPARATORS separators;
     InitQuoteSeparators(&separators);
     AttachIfoText(&reader, pBuffer, nSize);
-    reader.NextNonEmptyLine()->ReadInt();       // the count (not used)
+    NavLine_ReadInt(reader.NextNonEmptyLine());       // the count (not used)
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
-        pLine->ReadInt();
+        NavLine_ReadInt(pLine);
         DWORD dwID = 0;
         sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwID);
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         SObjInfo info;
         info.dwID = dwID;
         info.strName.assign(strToken.c_str());
@@ -229,26 +229,26 @@ void CMapLoader::LoadObjectExtInfo(HANDLE hSrc)
     }
     int nSize;
     char* pBuffer = ReadWholeFile(m_pFileManager, hSrc, &nSize, true);
-    CStringLineReader reader;
+    CNavTextReader reader;
     std::string strToken;
     STRING_SEPARATORS separators;
     InitQuoteSeparators(&separators);
     AttachIfoText(&reader, pBuffer, nSize);
-    int nObjSize = reader.NextNonEmptyLine()->ReadInt();
+    int nObjSize = NavLine_ReadInt(reader.NextNonEmptyLine());
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
         DWORD dwID = 0;
         sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwID);
-        SObjExtInfo info;
+        SNavObjExtInfo info;
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         info.strName1.assign(strToken.c_str());
         pLine->SkipPast('"');
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         info.strName2.assign(strToken.c_str());
-        SObjExtInfo& rInfo = m_sObjExtInfo[dwID];
+        SNavObjExtInfo& rInfo = m_sObjExtInfo[dwID];
         rInfo.strName1.assign(info.strName1, 0, std::string::npos);
         rInfo.strName2.assign(info.strName2, 0, std::string::npos);
     }
@@ -269,30 +269,30 @@ void CMapLoader::LoadTile2D(IFileManager* pFileManager, HANDLE hSrc)
     }
     int nSize;
     char* pBuffer = ReadWholeFile(pFileManager, hSrc, &nSize, false);
-    CStringLineReader reader;
+    CNavTextReader reader;
     std::string strToken;
     STRING_SEPARATORS separators;
     InitQuoteSeparators(&separators);
     AttachIfoText(&reader, pBuffer, nSize);
-    reader.NextNonEmptyLine()->ReadInt();       // the count (not used)
+    NavLine_ReadInt(reader.NextNonEmptyLine());       // the count (not used)
     // The path is built for every tile and never used.
     std::string strPath;
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
-        pLine->ReadInt();
+        NavLine_ReadInt(pLine);
         DWORD dwID = 0;
         sscanf_s(pLine->m_pszLine + pLine->m_nPos, "%x", &dwID);
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         if (pLine->GetData() != '"'
             && !BSAssertDialog(299, s_szMapLoaderFile, "pStr->GetData() == '\"'"))
         {
             DebugBreak();
         }
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
-        STile2DInfo info;
+        NavLine_ReadToken(pLine, &strToken, &separators);
+        SNavTile2DInfo info;
         info.dwID = dwID;
         info.strName.assign(strToken.c_str());
         _strlwr_s(&info.strName[0], info.strName.size() + 1);
@@ -444,7 +444,7 @@ void CMapLoader::LoadDungeonInfo(HANDLE hSrc)
     }
     int nSize;
     char* pBuffer = ReadWholeFile(m_pFileManager, hSrc, &nSize, true);
-    CStringLineReader reader;
+    CNavTextReader reader;
     std::string strToken;
     STRING_SEPARATORS separators;
     InitQuoteSeparators(&separators);
@@ -456,9 +456,9 @@ void CMapLoader::LoadDungeonInfo(HANDLE hSrc)
          pLine = reader.NextNonEmptyLine())
     {
         // Only the low byte of the flag is tested.
-        if (!(BYTE)pLine->ReadInt())
+        if (!(BYTE)NavLine_ReadInt(pLine))
             continue;
-        UINT nRid = (UINT)pLine->ReadInt();
+        UINT nRid = (UINT)NavLine_ReadInt(pLine);
         if (nRid >= 0x8000
             && !BSAssertDialog(205, s_szMapLoaderFile, "iRid >= 0 && iRid <= 0x7FFF"))
         {
@@ -466,7 +466,7 @@ void CMapLoader::LoadDungeonInfo(HANDLE hSrc)
         }
         WORD wDungeonID = (WORD)(nRid | 0x8000);
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         _strlwr_s(const_cast<char*>(strToken.c_str()), strToken.size() + 1);
         SDungeonInfo* pDI = new SDungeonInfo;
         pDI->wDungeonID = wDungeonID;

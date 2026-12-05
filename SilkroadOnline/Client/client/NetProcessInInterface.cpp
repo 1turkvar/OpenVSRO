@@ -130,6 +130,9 @@
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 #include "CIFTaxManagement.h"
 
+// 0x541DB0 (free, not ported yet): a formatted line on the debug console window.
+extern int ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);
+
 namespace
 {
     const DWORD kSystemMessageColor = 0xFFDBC99B;

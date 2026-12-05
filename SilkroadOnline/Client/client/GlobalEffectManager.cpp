@@ -1119,7 +1119,7 @@ static void ReadSkillObjectEffectRecord(CStringProcessW** ppLine)
     entry.byColumn07 = (BYTE)pLine->ReadInt(NULL, true);
     entry.byColumn08 = (BYTE)pLine->ReadInt(NULL, true);
     pLine->SkipBlanks();
-    entry.byColumn09 = (BYTE)pLine->ReadInt(NULL, true);
+    entry.byRepeatCount = (BYTE)pLine->ReadInt(NULL, true);
     pLine->SkipBlanks();
     entry.wColumn0A = (WORD)pLine->ReadInt(NULL, true);
     ExpectComma(pLine, "pStr->GetData() == ','");

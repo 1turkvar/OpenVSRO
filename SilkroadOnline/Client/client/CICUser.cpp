@@ -16,6 +16,7 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
+#include "Data/CCharacterData.h"               // SCharacterRecord (m_pCharRecord) : SObjectDefinition
 #include "SGuildRecord.h"
 #include "CFTPRuntimeTexture.h"
 #include "CGuildManager.h"

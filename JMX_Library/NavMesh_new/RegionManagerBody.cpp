@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "BSLib/BSDebug.h"
-#include "BSLib/Util/StringCheck.h"             // CStringLineReader, ReadToken
+#include "NavMesh_new/CNavTextReader.h"        // CNavTextReader, NavLine_ReadInt / NavLine_ReadToken
 #include "GFXFileManager/GFXFileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
 #include "NavMesh_new/MapLoader.h"
@@ -819,7 +819,7 @@ const char* CRegionManagerBody::GetRegionInfoName(const NavPlace* pPlace)
 #define REGIONINFO_READ_TOKEN(nLine)                                                    \
     do                                                                                  \
     {                                                                                   \
-        pLine->ReadToken(&strToken, &separators);                                       \
+        NavLine_ReadToken(pLine, &strToken, &separators);                                       \
         if (!strToken.size()                                                            \
             && !BSAssertDialog(nLine, s_szRegionManagerBodyFile, "str.size() > 0"))     \
         {                                                                               \
@@ -843,7 +843,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
     pFileManager->Close(hFile);
 
     // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
-    CStringLineReader reader;
+    CNavTextReader reader;
     reader.m_bSingleBreaks = TRUE;
     reader.m_bSkipBlanks = TRUE;
     reader.Attach(pszText, nSize);
@@ -852,14 +852,14 @@ BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
     STRING_SEPARATORS separators;
     separators.nCount = 0;
     separators.chLast = 0;
-    StringSeparators_Add(&separators, '\t');
+    NavSeparators_Add(&separators, '\t');
 
     BYTE byType = 0;
     int nIndexName = -1;
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         if (!_stricmp(strToken.c_str(), "#TOWN"))
         {
             strName.assign("", (size_t)0);
@@ -914,7 +914,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
             continue;
         }
         // The name of the town / field follows its key.
-        pLine->ReadToken(&strName, &separators);
+        NavLine_ReadToken(pLine, &strName, &separators);
     }
     ::operator delete(pszText);
     return TRUE;
@@ -925,7 +925,7 @@ BOOL CRegionManagerBody::LoadRegionInfo(IFileManager* pFileManager)
 BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZoneObjects)
 {
     // sub_989A60(reader, 1, 1): single line breaks and leading blanks skipped.
-    CStringLineReader reader;
+    CNavTextReader reader;
     reader.m_bSingleBreaks = TRUE;
     reader.m_bSkipBlanks = TRUE;
     CJArchiveFm ar;
@@ -933,7 +933,7 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
     STRING_SEPARATORS separators;
     separators.nCount = 0;
     separators.chLast = 0;
-    StringSeparators_Add(&separators, '"');
+    NavSeparators_Add(&separators, '"');
     if (!pFileManager->OpenArchive(&ar, "navmesh\\objectstring.ifo", GENERIC_READ, 0))
         return FALSE;
 
@@ -951,7 +951,7 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
 
     // A 12-byte file header, then the number of definitions (not used) and one line each.
     reader.Attach(pszText + 12, (int)nSize - 12);
-    reader.NextNonEmptyLine()->ReadInt();
+    NavLine_ReadInt(reader.NextNonEmptyLine());
     for (CStringProcess* pLine = reader.NextNonEmptyLine(); pLine;
          pLine = reader.NextNonEmptyLine())
     {
@@ -964,7 +964,7 @@ BOOL CRegionManagerBody::LoadEventZones(IFileManager* pFileManager, BOOL bNoZone
                  (DWORD*)&def.fRadius);
         def.wRegionID = MAKEWORD((BYTE)nRegionX, (BYTE)nRegionZ);
         pLine->SkipPast('"');
-        pLine->ReadToken(&strToken, &separators);
+        NavLine_ReadToken(pLine, &strToken, &separators);
         def.strName.assign(strToken.c_str());
         _strlwr_s(&def.strName[0], def.strName.size() + 1);
         pLine->SkipPast('"');

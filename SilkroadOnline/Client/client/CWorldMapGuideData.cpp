@@ -108,9 +108,7 @@ LWString* CWorldMapGuideData::Parse(LWString* pOutKey, CStringProcessW* pLine,
     pLine->ReadToken(&strToken, pSeparators, true, false);
     if (strToken == kMain)
     {
-        LWString strText;
-        g_GlobalDataManager.GetNamedRecordText(&strText, m_monster.strName);
-        m_monster.strText = strText;
+        m_monster.strText = g_GlobalDataManager.GetNamedRecordText(m_monster.strName);
         bSub = false;
     }
     else if (strToken == kSub)
