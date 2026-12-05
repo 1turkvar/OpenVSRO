@@ -58,6 +58,8 @@ public:
 
     // 0x482D00: enable / disable the toggling; a disabled box is drawn half transparent (alpha 128).
     void SetEnabled(bool bEnabled);
+    // 0x482CB0: check / uncheck the box (only while enabled; no report), showing or hiding the mark.
+    void SetChecked(unsigned char bChecked);
     bool IsChecked() const { return m_bChecked != 0; }
 
 protected:

@@ -25850,3 +25850,79 @@ sro_client	0x7893f0	sub_7893F0	CGInterface::FindOwnedData
 sro_client	0x789450	sub_789450	CGInterface::RemoveOwnedData
 sro_client	0x789300	sub_789300	CGInterface::GetActionBindingValue
 sro_client	0x7781b0	sub_7781B0	CGInterface::ShowSystemMessageByType
+sro_client	0x5ad860	sub_5AD860	CNIFGuildWarSlot::CNIFGuildWarSlot
+sro_client	0x5ad8a0	sub_5AD8A0	CNIFGuildWarSlot::~CNIFGuildWarSlot
+sro_client	0x5ae230	sub_5AE230	CNIFGuildWarSlot::`scalar deleting destructor'
+sro_client	0x5ae110	sub_5AE110	CNIFGuildWarSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ae130	sub_5AE130	CNIFGuildWarSlot::CreateObject
+sro_client	0x5ad730	sub_5AD730	CNIFGuildWarSlot::DestroyObject
+sro_client	0x5ad890	sub_5AD890	CNIFGuildWarSlot::GetClassMetadataAddress
+sro_client	0x5ae120	sub_5AE120	CNIFGuildWarSlot::GetClassMetadataValue
+sro_client	0x5ad850	sub_5AD850	CNIFGuildWarSlot::GetSharedDispatchMetadata
+sro_client	0x5b1880	sub_5B1880	CNIFGuildWarSlot::DispatchInputTree
+sro_client	0x5b2fa0	sub_5B2FA0	CNIFGuildWarSlot::OnBindControls
+sro_client	0x5b0a20	sub_5B0A20	CNIFGuildWarSlot::UpdateSelection
+sro_client	0x5ad8d0	sub_5AD8D0	CNIFContributionSlot::CNIFContributionSlot
+sro_client	0x5ad900	sub_5AD900	CNIFContributionSlot::~CNIFContributionSlot
+sro_client	0x5ae250	sub_5AE250	CNIFContributionSlot::`scalar deleting destructor'
+sro_client	0x5ae100	sub_5AE100	CNIFContributionSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ae1b0	sub_5AE1B0	CNIFContributionSlot::CreateObject
+sro_client	0x5ad750	sub_5AD750	CNIFContributionSlot::DestroyObject
+sro_client	0x5ad8f0	sub_5AD8F0	CNIFContributionSlot::GetClassMetadataAddress
+sro_client	0x5ae1a0	sub_5AE1A0	CNIFContributionSlot::GetClassMetadataValue
+sro_client	0x5ad8c0	sub_5AD8C0	CNIFContributionSlot::GetSharedDispatchMetadata
+sro_client	0x5b2fe0	sub_5B2FE0	CNIFContributionSlot::OnBindControls
+sro_client	0x5ae590	sub_5AE590	CNIFContributionSlot::SetMember
+sro_client	0x585ce0	sub_585CE0	CNIFBlockSlot::CNIFBlockSlot
+sro_client	0x585d50	sub_585D50	CNIFBlockSlot::~CNIFBlockSlot
+sro_client	0x585ef0	sub_585EF0	CNIFBlockSlot::`scalar deleting destructor'
+sro_client	0x585d30	sub_585D30	CNIFBlockSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x585e60	sub_585E60	CNIFBlockSlot::CreateObject
+sro_client	0x5852d0	sub_5852D0	CNIFBlockSlot::DestroyObject
+sro_client	0x585d20	sub_585D20	CNIFBlockSlot::GetClassMetadataAddress
+sro_client	0x585d40	sub_585D40	CNIFBlockSlot::GetClassMetadataValue
+sro_client	0x585330	sub_585330	CNIFBlockSlot::GetSharedDispatchMetadata
+sro_client	0x587300	sub_587300	CNIFBlockSlot::DispatchInputTree
+sro_client	0x588320	sub_588320	CNIFBlockSlot::OnBindControls
+sro_client	0x585f50	sub_585F50	CNIFBlockSlot::GetBlockedName
+sro_client	0x586130	sub_586130	CNIFBlockSlot::SetBlockedName
+sro_client	0x5893a0	sub_5893A0	CNIFCollectionThemeSlot::CNIFCollectionThemeSlot
+sro_client	0x5893e0	sub_5893E0	CNIFCollectionThemeSlot::~CNIFCollectionThemeSlot
+sro_client	0x589fc0	sub_589FC0	CNIFCollectionThemeSlot::`scalar deleting destructor'
+sro_client	0x589e20	sub_589E20	CNIFCollectionThemeSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x589f40	sub_589F40	CNIFCollectionThemeSlot::CreateObject
+sro_client	0x589280	sub_589280	CNIFCollectionThemeSlot::DestroyObject
+sro_client	0x5893d0	sub_5893D0	CNIFCollectionThemeSlot::GetClassMetadataAddress
+sro_client	0x589f30	sub_589F30	CNIFCollectionThemeSlot::GetClassMetadataValue
+sro_client	0x589390	sub_589390	CNIFCollectionThemeSlot::GetSharedDispatchMetadata
+sro_client	0x58dcc0	sub_58DCC0	CNIFCollectionThemeSlot::DispatchInputTree
+sro_client	0x58e890	sub_58E890	CNIFCollectionThemeSlot::OnBindControls
+sro_client	0x58b790	sub_58B790	CNIFCollectionThemeSlot::SetTheme
+sro_client	0x482cb0	sub_482CB0	CNIFCheckBox::SetChecked
+sro_client	0x5c9100	sub_5C9100	CNIFMultiLetterSlot::CNIFMultiLetterSlot
+sro_client	0x5c9140	sub_5C9140	CNIFMultiLetterSlot::~CNIFMultiLetterSlot
+sro_client	0x5c9610	sub_5C9610	CNIFMultiLetterSlot::`scalar deleting destructor'
+sro_client	0x5c9580	sub_5C9580	CNIFMultiLetterSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5c95a0	sub_5C95A0	CNIFMultiLetterSlot::CreateObject
+sro_client	0x5c9050	sub_5C9050	CNIFMultiLetterSlot::DestroyObject
+sro_client	0x5c9130	sub_5C9130	CNIFMultiLetterSlot::GetClassMetadataAddress
+sro_client	0x5c9590	sub_5C9590	CNIFMultiLetterSlot::GetClassMetadataValue
+sro_client	0x5c90f0	sub_5C90F0	CNIFMultiLetterSlot::GetSharedDispatchMetadata
+sro_client	0x5cc020	sub_5CC020	CNIFMultiLetterSlot::OnBindControls
+sro_client	0x5cb680	sub_5CB680	CNIFMultiLetterSlot::OnCheckToggled
+sro_client	0x5c9890	sub_5C9890	CNIFMultiLetterSlot::SetAllianceGuild
+sro_client	0x5ca320	sub_5CA320	CNIFMultiLetterSlot::SetGuildMember
+sro_client	0x6075c0	sub_6075C0	CNIFSummonPartyUserSlot::CNIFSummonPartyUserSlot
+sro_client	0x607600	sub_607600	CNIFSummonPartyUserSlot::~CNIFSummonPartyUserSlot
+sro_client	0x607c00	sub_607C00	CNIFSummonPartyUserSlot::`scalar deleting destructor'
+sro_client	0x607b70	sub_607B70	CNIFSummonPartyUserSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x607b90	sub_607B90	CNIFSummonPartyUserSlot::CreateObject
+sro_client	0x607560	sub_607560	CNIFSummonPartyUserSlot::DestroyObject
+sro_client	0x6075f0	sub_6075F0	CNIFSummonPartyUserSlot::GetClassMetadataAddress
+sro_client	0x607b80	sub_607B80	CNIFSummonPartyUserSlot::GetClassMetadataValue
+sro_client	0x6075b0	sub_6075B0	CNIFSummonPartyUserSlot::GetSharedDispatchMetadata
+sro_client	0x607c50	sub_607C50	CNIFSummonPartyUserSlot::OnTimer
+sro_client	0x609a80	sub_609A80	CNIFSummonPartyUserSlot::DispatchInputTree
+sro_client	0x60a100	sub_60A100	CNIFSummonPartyUserSlot::OnBindControls
+sro_client	0x607c20	sub_607C20	CNIFSummonPartyUserSlot::StartSummonCooldown
+sro_client	0x608780	sub_608780	CNIFSummonPartyUserSlot::SetEntry
