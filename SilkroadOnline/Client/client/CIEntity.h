@@ -66,6 +66,12 @@ public:
     // entries when full). Returns the queued copy.
     SEntityEvent* QueueEvent(const SEntityEvent* pEvent);
 
+    // The removal the weather particles, the damage texts and CGWeatherManager request when they are finished
+    // (the IEntity.h:114 body, inlined at each use): an entity the manager registered (nonzero m_dwEntityId)
+    // must not be removed this way (assertion, then a debug break when the dialog is dismissed with abort); an
+    // unregistered one is handed to CEntityManager::DeferEntityRemoval (g_pEntityManager).
+    void RequestRemoval();
+
 public:
     CClassLink<CIEntity>           m_link;            // +0x20  entry in the CIEntity object list
     DWORD                          m_dwEntityId;      // +0x30  manager-assigned unique id
