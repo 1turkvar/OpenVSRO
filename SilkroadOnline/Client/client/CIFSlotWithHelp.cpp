@@ -1,9 +1,12 @@
+#include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
 #include "CIFSlotWithHelp.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
+#include "CIFPopupWnd.h"                        // the magic-option skill popup (0x680B20)
+#include "CICUser.h"                           // GetEquipSlotFromTypeId (0x9DB5E0)
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
@@ -73,6 +76,10 @@
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CImitationObj.h"                      // the fortress structure previews (UseItem)
+#include "CEntityManager.h"                     // g_pEntityManager->CreateEntity
+#include "CNIFWorldMap.h"                       // the world map's markers (UseItem)
+#include "SEventZoneRecord.h"                   // the fortress zones (UseItem)
 
 // --- the main popup panels ---
 class CIFAction;
@@ -224,7 +231,7 @@ CIFSlotWithHelp::CIFSlotWithHelp()   // : CIFWnd() (0x654520), m_slotItem (0x8BE
     m_byGachaFrame = 0;
     m_pEffectWnd = NULL;
     m_bShowDegree = 1;
-    m_pRelatedTooltip = NULL;
+    m_bRelatedTooltipShown = FALSE;
     m_dwSlotWindowKind = 0;
 }
 
@@ -548,7 +555,7 @@ void CIFSlotWithHelp::OnWndMessage(const MSG* pMsg)
 
     if ( pMsg->message == 0x4009 )
     {
-        if ( !m_pRelatedTooltip )
+        if ( !m_bRelatedTooltipShown )
             ShowTooltip();
     }
     else if ( pMsg->message == 0x400A )
@@ -654,7 +661,7 @@ char CIFSlotWithHelp::AppendHelpText(CIFHelperBubbleWindow* pBubble)
 void CIFSlotWithHelp::HideHelpOverlay()
 {
     static_cast<CIFEquipment*>(m_pParent)->GetHelpOverlay()->SetVisible(0);
-    m_pRelatedTooltip = NULL;
+    m_bRelatedTooltipShown = FALSE;
 }
 
 // 0x666A00
@@ -1828,6 +1835,80 @@ namespace
     const float kCooldownCornerU = 0.1f;
 }
 
+// 0x00EB7940: the entry class of the magic-option skill popup (a static local of 0x680B20; its guard
+// 0x00EEA4C8 also zeroes the two dwords after it, 0xEB7948 / 0xEB794C, never read).
+static SGWndRuntimeClass* const s_pRelatedEntryClass = &g_CIFSlotWithHelpRuntimeClass;
+
+// 0x680B20
+BOOL CIFSlotWithHelp::BuildRelatedItemTooltip()
+{
+    // The equipment window's popup lists the skills the item's magic option slots carry.
+    CIFPopupWnd* pPopup = static_cast<CIFPopupWnd*>(static_cast<CIFEquipment*>(GetParent())->GetHelpOverlay());
+    pPopup->ClearPopupEntries();
+    pPopup->m_ppEntryClass = &s_pRelatedEntryClass;
+
+    RECT rcEntry = { 0, 0, 32, 32 };
+    for ( int i = 0; i < CSOItem::MAGIC_OPTION_SLOT_COUNT; ++i )
+    {
+        CSOItem::SMagicOptionSlot* pOption = m_slotItem.GetMagicOptionSlot(i);
+        if ( !pOption->dwId || pOption->dwId == 0xFFFFFFFF )
+            continue;
+        CIFSlotWithHelp* pEntry = static_cast<CIFSlotWithHelp*>(pPopup->CreatePopupEntry(&rcEntry));
+        if ( !pEntry )
+            continue;
+
+        DWORD dwKind;
+        DWORD dwSkillId = m_slotItem.GetMagicOptionSlot(i)->dwValue;
+        if ( dwSkillId )
+        {
+            pEntry->m_nSourceIndex = GetEquipSlotFromTypeId(m_slotItem.GetRefObjData()->wTypeBits);   // inline 0x6667D0
+            SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+            pEntry->SetHelpTarget(dwSkillId);
+            pEntry->SetSlotWindowKind(pOption->dwId);
+            pEntry->SetPrimaryTextureName(pSkill->strUIIconFile, 0, 0);
+            pEntry->SetFlag64(pSkill->byBasicActivity != 0);
+            pEntry->SetSubKind(SLOT_KIND_SKILL);
+            dwKind = SLOT_KIND_SKILL;
+        }
+        else
+        {
+            pEntry->ClearSlot();
+            pEntry->SetFlag64(0);
+            dwKind = SLOT_KIND_SKILL_2;
+        }
+        pEntry->SetSlotKind(dwKind);
+    }
+
+    if ( pPopup->m_vecEntries.empty() )
+        return FALSE;
+    pPopup->SetPopupAnchor(this);
+    return TRUE;
+}
+
+// 0x680CF0
+void CIFSlotWithHelp::ToggleRelatedItemTooltip()
+{
+    CGWnd* pPopup = static_cast<CIFEquipment*>(GetParent())->GetHelpOverlay();
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->GetHelperBubble();
+    CIFHelperBubbleWindow* pBubble2 = static_cast<CIFHelperBubbleWindow*>(g_pCGInterface->GetWindow103());
+    if ( m_bRelatedTooltipShown )
+    {
+        HideHelpOverlay();
+        ShowTooltip();
+    }
+    else
+    {
+        m_bRelatedTooltipShown = BuildRelatedItemTooltip();
+    }
+
+    // The bubbles that hold a text step aside while the popup is open.
+    if ( pBubble->m_nTextWidth )
+        pBubble->SetVisible(m_bRelatedTooltipShown == 0);
+    if ( pBubble2->m_nTextWidth )
+        pBubble2->SetVisible(m_bRelatedTooltipShown == 0);
+    pPopup->SetVisible(m_bRelatedTooltipShown != 0);
+}
+
 // 0x680DA0
 bool CIFSlotWithHelp::CanRenderOverlapCount()
 {
@@ -2636,6 +2717,310 @@ char CIFSlotWithHelp::OnRightClick()
     }
 }
 
+// --- the fortress items (UseItem) -------------------------------------------------------------------
+namespace
+{
+    // The text ids of the 0xB04C client errors UseItem posts.
+    const WORD  ERROR_FORT_NO_PLACE          = 0x18D8;   // 6360: no free fortress zone near the player
+    const WORD  ERROR_FORT_RESTRICTED        = 0x18E0;   // 6368: the guild role may not use the item
+    const WORD  ERROR_FORT_NO_FORTRESS       = 0x18E1;   // 6369: the player is in no fortress area
+    const WORD  ERROR_FORT_NOT_IN_WAR        = 0x18E2;   // 6370: the fortress war is not on
+    const WORD  ERROR_FORT_SIEGE_GUILD       = 0x18E3;   // 6371: the guild already besieges (battle camp)
+    const WORD  ERROR_FORT_BARRICADE_OWNER   = 0x18E4;   // 6372: only the owner guild builds barricades
+    const WORD  ERROR_FORT_NOT_OWNER         = 0x18E5;   // 6373: only the owner guild uses the item
+    const WORD  ERROR_FORT_IN_WAR            = 0x18EE;   // 6382: not during the fortress war
+    // The 0xB070 skill action result (CNetProcessIn::OnSkillActionResult) UseItem posts: {byte 2 = failed,
+    // WORD error}; 0x3011 = no target selected.
+    const WORD  MSG_SKILL_ACTION_RESULT      = 0xB070;
+    const WORD  SKILL_ERROR_NO_TARGET        = 0x3011;
+    // The message boxes of the fortress manuals (CMessageBoxManager::CreateMessageBox types).
+    const int   MSGBOX_FORT_MANUAL_OWNER     = 37;
+    const int   MSGBOX_FORT_MANUAL_WAR       = 38;
+    // The targeting modes the manuals start (CGInterface::SetTargetingMode).
+    const int   TARGETING_FORT_ITEM          = 1;
+    const int   TARGETING_FORT_STRUCTURE     = 2;
+    const int   TARGETING_FORT_WAR_ITEM      = 4;
+    // The TypeID4 of the fortress items: 3/3/3 (scrolls) 6 .. 9, 3/3/6/2, 3/3/1-2/10.
+    const BYTE  FORT_SCROLL_WAR              = 6;
+    const BYTE  FORT_SCROLL_OWNER            = 7;
+    const BYTE  FORT_SCROLL_MANUAL           = 8;
+    const BYTE  FORT_SCROLL_FLAG             = 9;
+    const BYTE  FORT_TARGET_ITEM             = 2;
+    const BYTE  FORT_TARGET_POTION           = 10;
+    // The pulse of a placed structure preview (CImitationObj::SetPulseTimer).
+    const DWORD kPreviewPulseTimer           = 20;
+    const DWORD kPreviewPulseIntervalMs      = 20;
+    const BYTE  kPreviewPulseStep            = 2;
+    // The interface window that shows the selected target (CIFTargetWindow, unported).
+    const int   CONTROL_TARGET_WINDOW        = 16;
+
+    // The selected target of window 16 (CIFTargetWindow, unported: its dword +0x370; inline 0x778140).
+    struct STargetWindowView { BYTE abyIFWnd[0x370]; DWORD dwTargetId; };
+    DWORD GetSelectedTargetId()
+    {
+        return reinterpret_cast<STargetWindowView*>(
+            g_pCGInterface->m_windows.FindValueByKey(CONTROL_TARGET_WINDOW, true))->dwTargetId;
+    }
+
+    // Post the skill action failure wError (0xB070 {byte 2, WORD error}) to the current process's handlers.
+    void PostSkillActionFailure(WORD wError)
+    {
+        CMsgStreamBuffer msg(MSG_SKILL_ACTION_RESULT);
+        BYTE byResult = 2;
+        msg.WriteBytes(&byResult, 1);
+        msg.WriteBytes(&wError, 2);
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    // 0x668AA0 (stdcall): whether the guild member strName holds one of the roles in the low six bits of
+    // the item's restriction parameter (adwParamType[4]: 1, 2, 4, 8, 16, 32 -> the guild role tests).
+    // FALSE for a NULL record.
+    char MatchesItemRestriction(const SItemRecord* pRecord, LWString strName)
+    {
+        if ( !pRecord )
+            return 0;
+        const BYTE byRoles = (BYTE)pRecord->adwParamType[4];
+        if ( ((byRoles & 0x01) && g_charDependentData.IsGuildMemberWithRole1(strName))
+             || ((byRoles & 0x02) && g_charDependentData.IsGuildMemberWithRole2(strName))
+             || ((byRoles & 0x04) && g_charDependentData.IsGuildMemberWithRole4(strName))
+             || ((byRoles & 0x08) && g_charDependentData.IsGuildMemberWithRole8(strName))
+             || ((byRoles & 0x10) && g_charDependentData.IsGuildMemberWithRole16(strName))
+             || ((byRoles & 0x20) && g_charDependentData.IsGuildMemberWithRole32(strName)) )
+            return 1;
+        return 0;
+    }
+
+    // Part of 0x674B90: a pulsing preview of the fortress structure of pZone (the model file of pRecord)
+    // for the manual in inventory slot nSlot; its id goes into the interface's highlight list.
+    void PlaceStructurePreview(SEventZoneRecord* pZone, const SCharacterRecord* pRecord, int nSlot)
+    {
+        LString strModel(pRecord->strModelFile);
+        CImitationObj* pPreview = static_cast<CImitationObj*>(
+            g_pEntityManager->CreateEntity(&g_CImitationObjRuntimeClass, NULL));
+        const SNavCallBack* pZoneObject = pZone->pZoneObject;
+        pPreview->InitializeModelAndPosition(&strModel, pZoneObject->m_fRadius, pZoneObject->m_wRegionID,
+                                             reinterpret_cast<const D3DXVECTOR3*>(&pZoneObject->m_fX));
+        pPreview->m_pEventZone = pZone;
+        pPreview->m_nItemSlot  = nSlot;
+        pPreview->SetPulseTimer(kPreviewPulseTimer, kPreviewPulseIntervalMs, kPreviewPulseStep);
+        g_pCGInterface->m_listTargetHighlights.push_back(pPreview->m_dwEntityId);   // 0x783D60
+    }
+}
+
+// 0x674B90: use one of the fortress items of the slot's inventory item (only during the player's
+// fortress conditions): the war scrolls / owner scrolls open their confirmation box, the battle camp /
+// barricade manuals preview the free zones around the player and start the structure targeting, the
+// targeted items need a selected target. Every refusal posts its client error. 1 when the item was used
+// (or its targeting started).
+char CIFSlotWithHelp::UseItem()
+{
+    CIFInventory* pInventoryWnd = g_pCGInterface->GetMainPopup()->GetInventory();
+    CSOItem* pItem = pInventoryWnd->GetItemAt(GetSourceIndex());
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    if ( !pRecord )
+        return 0;
+    const STypeID type(pRecord->wTypeBits);
+    const DWORD dwFortress = g_pLocalPlayer->QuerySiegeFortress();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
+    if ( !pGuild )
+        return 0;
+    if ( !dwFortress )
+    {
+        PostClientError(ERROR_FORT_NO_FORTRESS);
+        return 0;
+    }
+
+    // not while the item (or its cool-down group) still waits
+    int nRemainMs;
+    if ( pRecord->byCoolTime )
+        nRemainMs = g_pCGInterface->m_pItemReuseDelay->GetGroupRemainTime(pRecord->byCoolTime);
+    else
+        nRemainMs = g_pCGInterface->m_pItemReuseDelay->GetItemRemainTime(pItem->GetRefItemId());
+    if ( nRemainMs )
+        return 0;
+
+    const BYTE byTid4 = type.GetTID4();
+    if ( !type.IsTypeId_3_3_3() )
+    {
+        if ( type.IsTypeId_3_3_6() )
+        {
+            // 3/3/6/2: used on the selected target during the war, not while riding
+            if ( byTid4 != FORT_TARGET_ITEM )
+                return 0;
+            if ( g_pLocalPlayer->m_bMovementFrozen == 1 )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_SKILL_USE_FAIL_CANT_USEITEM_IN_RIDESTATE"));
+                return 0;
+            }
+            if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+            {
+                PostClientError(ERROR_FORT_NOT_IN_WAR);
+                return 0;
+            }
+            if ( !GetSelectedTargetId() )
+            {
+                PostSkillActionFailure(SKILL_ERROR_NO_TARGET);
+                return 0;
+            }
+            g_pCGInterface->SendUseItemPacket(GetSourceIndex(), -1, -1);
+            return 1;
+        }
+        // 3/3/1-2/10: the same with a targeting object
+        if ( !type.IsTypeId_3_3_1or2() || byTid4 != FORT_TARGET_POTION )
+            return 0;
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !GetSelectedTargetId() )
+        {
+            PostSkillActionFailure(SKILL_ERROR_NO_TARGET);
+            return 0;
+        }
+        if ( !g_pCGInterface->GetTargetingObject() )
+            return 0;
+        g_pCGInterface->SendUseItemPacket(GetSourceIndex(), -1, -1);
+        return 1;
+    }
+
+    switch ( byTid4 )
+    {
+    case FORT_SCROLL_WAR:
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();      // inline 0x7792B0
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_WAR_ITEM);
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_FORT_MANUAL_WAR,
+                                                                 GetSourceIndex(), g_dwLocalPlayerGID, LWString(L""));
+        return 1;
+
+    case FORT_SCROLL_OWNER:
+        // only out of the war, and only for the guild that holds the fortress
+        if ( g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_IN_WAR);
+            return 0;
+        }
+        if ( !(g_GlobalDataManager.GetFortressGuildName(g_pLocalPlayer->QuerySiegeFortress()) == pGuild->strName) )
+        {
+            PostClientError(ERROR_FORT_NOT_OWNER);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_ITEM);
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_FORT_MANUAL_OWNER,
+                                                                 GetSourceIndex(), g_dwLocalPlayerGID, LWString(L""));
+        return 1;
+
+    case FORT_SCROLL_MANUAL:
+    {
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd());
+        const float fRadius = (float)(int)pRecord->adwExt234[8];      // the manual's build radius
+        LList<SEventZoneRecord*>::Type listZones;
+        if ( pRecord->strCodeName == L"ITEM_FORT_MANUAL_BATTLECAMP" )
+        {
+            // the battle camp: a besieging guild only, on a free headquarters zone
+            if ( g_charDependentData.IsSiegeGuild(pGuild->dwGuildId) )
+            {
+                PostClientError(ERROR_FORT_SIEGE_GUILD);
+                return 0;
+            }
+            if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+            {
+                PostClientError(ERROR_FORT_RESTRICTED);
+                return 0;
+            }
+            if ( !g_GlobalDataManager.CollectNearbyHeadquarters(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            {
+                PostClientError(ERROR_FORT_NO_PLACE);
+                return 0;
+            }
+            // each zone shows the structure the manual builds there (its first upgrade step down)
+            for ( LList<SEventZoneRecord*>::Type::iterator it = listZones.begin(); it != listZones.end(); ++it )
+            {
+                SEventZoneRecord* pZone = *it;
+                g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0]);   // result unused
+                const SCharacterRecord* pZoneRecord =
+                    g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0])->GetRecord();
+                const DWORD dwStructId = g_GlobalDataManager.ResolveStructUpgrade(pZoneRecord->dwID, -1);
+                PlaceStructurePreview(pZone, g_GlobalDataManager.FindCharacterDataOnDemand(dwStructId)->GetRecord(),
+                                      GetSourceIndex());
+            }
+        }
+        else if ( pRecord->strCodeName == L"ITEM_FORT_MANUAL_BARRICADE" )
+        {
+            // the barricade: the owner guild only, on a free barricade zone
+            if ( !(g_GlobalDataManager.GetFortressGuildName(g_pLocalPlayer->QuerySiegeFortress()) == pGuild->strName) )
+            {
+                PostClientError(ERROR_FORT_BARRICADE_OWNER);
+                return 0;
+            }
+            if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+            {
+                PostClientError(ERROR_FORT_RESTRICTED);
+                return 0;
+            }
+            if ( !g_GlobalDataManager.CollectNearbyBarricades(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            {
+                PostClientError(ERROR_FORT_NO_PLACE);
+                return 0;
+            }
+            for ( LList<SEventZoneRecord*>::Type::iterator it = listZones.begin(); it != listZones.end(); ++it )
+            {
+                SEventZoneRecord* pZone = *it;
+                PlaceStructurePreview(pZone,
+                                      g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0])->GetRecord(),
+                                      GetSourceIndex());
+            }
+        }
+        else
+        {
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_STRUCTURE);
+        return 1;
+    }
+
+    case FORT_SCROLL_FLAG:
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_ITEM);
+        return 1;
+
+    default:
+        return 0;
+    }
+}
+
 // 0x676570: use the inventory item of the slot (GetSourceIndex): the item kinds with a confirmation
 // open their message box, the fortress items go to UseItem, the rest send the use packet.
 char CIFSlotWithHelp::ActivateInventoryItem()
@@ -2915,6 +3300,126 @@ namespace
     {
         return CGWnd::s_pHoverWindow->GetClassMetadataAddress() == &g_CIFSlotWithHelpForPackageRuntimeClass;
     }
+}
+
+// --- the alchemy stones (AppendAlchemyItemHelp) -----------------------------------------------------
+namespace
+{
+    // The item groups an alchemy stone applies to and the text of each in the "target item" line, in
+    // the line's order (the stone's targets come from its option's AvailItemGroup columns or from its
+    // fourth parameter).
+    struct SAlchemyTargetGroup
+    {
+        const wchar_t* pszGroup;     // the AvailItemGroup name
+        const wchar_t* pszTextKey;   // its text
+    };
+    const SAlchemyTargetGroup s_aAlchemyTargetGroups[] =
+    {
+        { L"weapon",                L"UIIT_STT_WEAPON_TYPE" },
+        { L"armor",                 L"UIIT_STT_ARMOR_TYPE" },
+        { L"shield",                L"UIIT_STT_SHIELD" },
+        { L"accessory",             L"UIIT_STT_ACCESSARY_TYPE" },
+        { L"helm",                  L"UIIT_STT_ARMOR_POSITION_HEAD" },
+        { L"shoulderguard",         L"UIIT_STT_ARMOR_POSITION_SHOULDER" },
+        { L"mail",                  L"UIIT_STT_ARMOR_POSITION_BREAST" },
+        { L"pants",                 L"UIIT_STT_ARMOR_POSITION_LEG" },
+        { L"gauntlet",              L"UIIT_STT_ARMOR_POSITION_HAND" },
+        { L"boots",                 L"UIIT_STT_ARMOR_POSITION_FOOT" },
+        { L"earring",               L"UIIT_STT_ACCESSARY_EARRING" },
+        { L"necklace",              L"UIIT_STT_ACCESSARY_NECKLACE" },
+        { L"ring",                  L"UIIT_STT_ACCESSARY_RING" },
+        { L"honor",                 L"UIIT_STT_HONOR_TYPE" },
+        { L"avatar_special_armlet", L"PARAM_NASRUN" },
+    };
+    // The group of the avatar armlet stones: they have no degree line.
+    const wchar_t kAvatarArmletGroup[] = L"avatar_special_armlet";
+    // The magic stone option whose targets are its fourth parameter (as for the attribute stones).
+    const wchar_t kRepairOptionName[]  = L"MATTR_REPAIR";
+}
+
+// 0x683290: the help of an alchemy stone (expendable 3/3/11: the attribute stone /2, the magic stones /1
+// and /7): its kind, the item kinds it applies to, the degree it needs (not for the avatar armlet stones)
+// and its assimilation probability.
+void CIFSlotWithHelp::AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    const LWString strBlank(L" ");
+    LWString strLine;
+    LWString strDelimiters;     // between the target groups of the stone (none for other items)
+    LWString strTargets;        // the target groups
+    wchar_t szLine[512];
+
+    const SItemRecord* pRecord = pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    if ( type.IsTypeId_3_3_11_2() )
+    {
+        // the attribute stone: its targets are its fourth parameter, comma separated
+        strDelimiters = L",";
+        swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"), Text(L"UIIT_STT_ITEM_TYPE_ALCHEMY_ATTRSTONE"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        strTargets = pItem->GetRefObjData()->astrParam[3];
+    }
+    else if ( type.IsTypeId_3_3_11_1() || type.IsTypeId_3_3_11_7() )
+    {
+        // the magic stones: the item groups of the option they carry, space separated
+        strDelimiters = L" ";
+        swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"), Text(L"UIIT_STT_ITEM_TYPE_ALCHEMY_MAGICSTONE"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        const LWString strOptionName(pItem->GetRefObjData()->astrParam[0]);
+        LWString strGroups;
+        const SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOptionByName(strOptionName);
+        for ( int i = 0; i < 10; ++i )
+        {
+            if ( pOption )
+            {
+                strGroups.append(pOption->astrAvailItemGroup[i]);
+                strGroups.append(L" ");
+            }
+        }
+        strTargets = strGroups;
+        if ( strOptionName == kRepairOptionName )
+            strTargets = pItem->GetRefObjData()->astrParam[3];
+    }
+
+    LSet<LWString>::Type setTargets;
+    size_t nPos = 0;
+    LWString strToken;
+    while ( SplitToken(strTargets, &strToken, strDelimiters.c_str(), &nPos) )
+        setTargets.insert(strToken);
+
+    // "<target item>: " followed by the text of every group the stone applies to
+    swprintf_s(szLine, 512, L"%s: ", Text(L"UIIT_STT_TARGET_ITEM"));
+    strLine = szLine;
+    for ( int i = 0; i < _countof(s_aAlchemyTargetGroups); ++i )
+    {
+        if ( setTargets.find(LWString(s_aAlchemyTargetGroups[i].pszGroup)) != setTargets.end() )
+        {
+            strLine.append(Text(s_aAlchemyTargetGroups[i].pszTextKey));
+            strLine.append(L" ");
+        }
+    }
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+
+    if ( setTargets.find(LWString(kAvatarArmletGroup)) == setTargets.end() )
+    {
+        // "<target item degree>: <n><degree>"
+        swprintf_s(szLine, 512, L"%s: %d%s", Text(L"UIIT_STT_TARGET_ITEM_CLASS"),
+                   (BYTE)pItem->GetRefObjData()->adwParamType[0], Text(L"UIIT_STT_CLASS"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+    }
+
+    // "<assimilation><probability>: <n>%" (the stone's option level)
+    const BYTE byProbability = pItem->GetOptLevel();
+    swprintf_s(szLine, 512, L"%s%s: %d%%", Text(L"PARAM_ATTR_ASSIMILATION"), Text(L"UIIT_STT_PROBABILITY"),
+               byProbability);
+    strLine = szLine;
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
 }
 
 // 0x686DB0 (vslot 48): fill the helper bubble for the slot (the tooltip text, the skill / mastery /

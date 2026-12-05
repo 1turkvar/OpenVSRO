@@ -25,10 +25,6 @@ SGWndRuntimeClass g_CIF_NPCWindowRuntimeClass("CIF_NPCWindow", CIF_NPCWindow::Cr
                                               CIF_NPCWindow::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                               sizeof(CIF_NPCWindow), 0);
 
-// --- unported callees ---
-// CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
-extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
-
 namespace
 {
     const char* const s_szLayout     = "resinfo\\if_npcwindow.txt";
@@ -140,7 +136,7 @@ int CIF_NPCWindow::SetVisible(unsigned char bVisible)
         if ( InterfaceWindow(WND_186) )                        // inlined 0x799800
             InterfaceWindow(WND_186)->CloseWindow();
         if ( InterfaceWindow(WND_TRADE_INFO_159) )             // inlined 0x799930
-            CGInterface_ToggleTradeInfoWnd(g_pCGInterface, 0);
+            g_pCGInterface->ToggleTradeInfoWnd(0);
         if ( g_NInterfaceResource.GetInterface(NIF_INTERFACE_214) )
             g_NInterfaceResource.GetInterface(NIF_INTERFACE_214)->SetVisible(0);
     }

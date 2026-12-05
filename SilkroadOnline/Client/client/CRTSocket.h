@@ -4,6 +4,7 @@
 #include <stddef.h>          // offsetof
 #include <d3dx9math.h>       // D3DXMATRIX (pose + world matrices)
 #include "BSLib/PoolStl.h"   // LList, LMap, LString
+#include "client/STransform7.h" // the local transforms
 
 class CRTBranch;
 class CPrimNode;             // owning render branch (ported); touched only as an opaque pointer here
@@ -23,14 +24,7 @@ class CPrimNode;             // owning render branch (ported); touched only as a
 // the real CRTSocket agree on every shared offset; it is left in place (minimal touch) and unified when
 // the runtime-socket cluster is finished.
 
-// One local transform: a quaternion (x,y,z,w) plus a translation. The ctor sets the quaternion to the
-// identity (0,0,0,1) and leaves the translation uninitialised (quirk).
-struct STransform7
-{
-    float quat[4];    // +0x00
-    float trans[3];   // +0x10
-};
-C_ASSERT(sizeof(STransform7) == 0x1C);
+// STransform7 (one local transform: quaternion + translation) lives in its own header.
 
 // One entry of an AniState's own animation-blend map. Its exact fields are not produced by the socket
 // obj range (only the destructor walks the map); modelled as a 32-byte record so the map node is the

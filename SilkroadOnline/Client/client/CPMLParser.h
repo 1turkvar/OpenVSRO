@@ -2,30 +2,22 @@
 
 #include <windows.h>
 #include <stddef.h>
-#include "BSLib/PoolStl.h"   // LWString
+#include "BSLib/PoolStl.h"   // LWString / LList
 
 class CStringProcessW;
-// CPMLParser (RTTI .?AVCPMLParser@@, vftable 0x00DE1A64, 1 slot = scalar deleting destructor
-// 0x9B38F0). Polymorphic root, no base. Object size 0x20. It owns two intrusive list control
-// blocks (+0x04 and +0x10), each a self-linked sentinel plus a count; the sentinels are created by
-// list-factory helpers in the constructor and freed (12-byte pool blocks) in the destructor. The
-// list element type is not needed here (only the sentinels and the clear helpers are touched), so
-// it is not modelled. The dword at +0x1C is zero-initialised.
-struct SPMLListCtrl
-{
-    DWORD  header;     // +0x00 of the block; set by the factory helper
-    void*  sentinel;   // +0x04 of the block; the self-linked list sentinel node (12 bytes)
-    DWORD  count;      // +0x08 of the block; element count
-};
+struct __PML_TAG_COMMAND;
+struct __PML_DATA_OUTPUT;
 
+// CPMLParser (RTTI .?AVCPMLParser@@, vftable 0x00DE1A64, 1 slot = scalar deleting destructor
+// 0x9B38F0). Polymorphic root, no base. Object size 0x20. It cuts a PML markup text into tags and text
+// runs and appends them to a __PML_DATA_OUTPUT, matching every closing tag to its opening one (the
+// open-tag stack) and counting the rows / cells of every <table> (the table stack).
 class CPMLParser
 {
 public:
-    // 0x9B3A30: install the vftable, create both list sentinels, zero both counts and +0x1C. The
-    // original wraps this in exception-cleanup EH that releases the first sentinel if the second
-    // factory throws.
+    // 0x9B3A30: install the vftable; both lists start empty, no document.
     CPMLParser();
-    // 0x9B2D60: reset the vftable, clear both lists and free both sentinels.
+    // 0x9B2D60: reset the vftable, forget the document; the lists free their nodes.
     virtual ~CPMLParser();
 
     // --- markup lexer helpers (free functions of the parser's source file; static here) ---------
@@ -39,6 +31,11 @@ public:
     static int ClassifyTag(const LWString& strName, BYTE* pbyKind, DWORD* pdwTagId);
     // 0x9B23E0: the attribute id (2..24) of an attribute name on a tag id; 0 when not allowed there.
     static int ClassifyAttribute(DWORD dwTagId, const LWString& strName);
+
+    // 0x9B2DC0: read the name="value" attributes of pTag from pReader (each value parsed by the tag's
+    // ParseAttribute). FALSE on a malformed attribute; an unknown name ends the list (TRUE).
+    BOOL ParseAttributes(__PML_TAG_COMMAND* pTag, CStringProcessW* pReader);
+
     // 0x9B3090: the font style flags of a '|'-separated style value (shadow 0x01, bold 0x02,
     // blur 0x04, outline 0x08, underline 0x10, glow 0x20, italic 0x40), read up to the closing '"'.
     static DWORD ParseFontStyle(CStringProcessW* pReader);
@@ -51,13 +48,32 @@ public:
     // without a tag is moved whole.
     static BOOL ExtractNextMarkupToken(LWString* pstrText, LWString* pstrToken);
 
+    // 0x9B4BD0: a text run tag with the next id appended to the document. Its id; 0 for no text.
+    DWORD AddTextTag(const LWString* pText);
+    // 0x9B4C90: a <tr> / </tr>: the table's next row (opening) or its column count (closing).
+    void  ProcessTableRow(const __PML_TAG_COMMAND* pTag);
+    // 0x9B4D60: a <td>: count the cell (and the cells its colspan / rowspan cover) in its rows.
+    void  ProcessTableCell(const __PML_TAG_COMMAND* pTag);
+    // 0x9B4F70: an opening tag onto the open-tag stack.
+    void  PushOpenTag(__PML_TAG_COMMAND* pTag);
+    // 0x9B5070: the innermost open tag taken off the stack, NULL when none is open.
+    __PML_TAG_COMMAND* PopOpenTag();
+    // 0x9B5600: a tag token ("name attr=..." or "/name"): the tag made, parsed and appended to the
+    // document. Its id; 0 when the tag is unknown or malformed.
+    DWORD ParseMarkupTag(const LWString* pToken);
+    // 0x9B59A0: parse the markup *pText (normalized in place) into pDocument's tags. FALSE when the text
+    // is no <sml2> document or a token does not parse.
+    char  ParseDocument(LWString* pText, __PML_DATA_OUTPUT* pDocument);
+    // 0x9B5EE0: a <table> (its counters created, onto the table stack) or </table> (off the stack).
+    void  ProcessTableTag(const __PML_TAG_COMMAND* pTag);
+
 public:
-    SPMLListCtrl m_list1;     // +0x04
-    SPMLListCtrl m_list2;     // +0x10
-    DWORD        m_dword1C;   // +0x1C
+    LList<DWORD>::Type                  m_tableStack;   // +0x04 ids of the open <table>s, front = innermost
+    LList<__PML_TAG_COMMAND*>::Type     m_openTags;     // +0x10 open tags, front = innermost
+    __PML_DATA_OUTPUT*                  m_pDocument;    // +0x1C the document being filled
 };
 
 C_ASSERT(sizeof(CPMLParser) == 0x20);
-C_ASSERT(offsetof(CPMLParser, m_list1)   == 0x04);
-C_ASSERT(offsetof(CPMLParser, m_list2)   == 0x10);
-C_ASSERT(offsetof(CPMLParser, m_dword1C) == 0x1C);
+C_ASSERT(offsetof(CPMLParser, m_tableStack) == 0x04);
+C_ASSERT(offsetof(CPMLParser, m_openTags)   == 0x10);
+C_ASSERT(offsetof(CPMLParser, m_pDocument)  == 0x1C);

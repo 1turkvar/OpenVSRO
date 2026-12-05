@@ -1547,6 +1547,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STransform7.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
@@ -1955,6 +1956,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGInterfaceAutoMatchQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
@@ -2010,10 +2012,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCBAN.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCDiffuseGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCScaleGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCShape.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
@@ -2200,7 +2204,6 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLTableInfo.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
@@ -2209,6 +2212,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDDRAW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LVIDEO.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_DATA_OUTPUT.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_COMMAND.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_IMAGE.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_LAYER.obj \
@@ -2359,7 +2363,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EESerialize.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Matrix.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \

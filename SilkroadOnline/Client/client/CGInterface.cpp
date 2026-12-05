@@ -139,6 +139,7 @@
 #include "ClientMsg.h"                          // DispatchOptionalClientCallback
 #include "BSNet/CClassLink.h"                   // the CICharactor list (FindNextTarget)
 #include "SAbnormalState.h"
+#include "CIFEventGuide.h"                      // ShowGameGuideOrIcon
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "IndexedBitmap.h"                   // BmpToPaletteIndices
@@ -7184,4 +7185,174 @@ void CGInterface::UpdateCameraMotion()
     m_afCameraMotion[4] = UpdateAxisVelocity(g_pControler->IsKeyDown('Q'), g_pControler->IsKeyDown('E'),
                                              m_afCameraMotion[4]);
     camera.fRoll += m_afCameraMotion[4] * g_fElapsedTime + m_afCameraMotion[4] * g_fElapsedTime;
+}
+
+// --- the window modes and the game guide (unit C_CGInterface_3) ---
+
+// 0x00EEA57C: CIFTargetWindow (unported, window 16).
+extern SGWndRuntimeClass g_CIFTargetWindowRuntimeClass;                                             // 0x00EEA57C
+// 0x765C90 (CIFGameGuide, index SetSidePanelState): open the side panel at topic byTopic.
+extern void (__thiscall* CIFGameGuide_SetSidePanelState)(CIFWnd* pGuide, BYTE byTopic, int bShow);   // 0x765C90
+
+namespace
+{
+    const int   WND_TRADE_INFO             = 159;
+    const int   GUIDE_ICON_EVENT           = 41;    // the alarm guide icon of the event guide
+}
+
+// 0x77A220 (index ClassifyElapsedTime; thiscall on the threshold pair): 0 up to pbyHours[0] hours of
+// wSeconds, 1 up to pbyHours[1] hours, 2 beyond.
+int CGInterface::ClassifyFatigueTime(const BYTE* pbyHours, WORD wSeconds)
+{
+    if ( wSeconds <= 3600 * pbyHours[0] )
+        return 0;
+    return (wSeconds > 3600 * pbyHours[1]) + 1;
+}
+
+// 0x79DFF0: bHide hides every visible child window of the interface (remembering all but the target
+// window in s_vecHiddenWindows); off shows the remembered ones again.
+void CGInterface::SetHideAllWndsMode(BYTE bHide)
+{
+    if ( !bHide )
+    {
+        m_bHideStatusBars = 0;
+        for ( LVector<DWORD>::Type::iterator it = s_vecHiddenWindows.begin(); it != s_vecHiddenWindows.end(); ++it )
+        {
+            if ( CGWnd* pWnd = CGWnd::GetWindowById(*it) )
+                pWnd->SetVisible(1);
+        }
+        s_vecHiddenWindows.clear();
+        return;
+    }
+    m_bHideStatusBars = 1;
+    s_vecHiddenWindows.clear();
+    LVector<DWORD>::Type vecIds;
+    CollectChildWindowIds(&vecIds);
+    for ( LVector<DWORD>::Type::iterator it = vecIds.begin(); it != vecIds.end(); ++it )
+    {
+        CGWnd* pWnd = CGWnd::GetWindowById(*it);
+        if ( !pWnd->IsVisible() )
+            continue;
+        pWnd->SetVisible(0);
+        if ( !pWnd->IsKindOf(&g_CIFTargetWindowRuntimeClass) )
+            s_vecHiddenWindows.push_back(*it);
+    }
+}
+
+// 0x79E1A0: flip the hide-all-windows mode (the body of SetHideAllWndsMode, inlined).
+void CGInterface::ToggleAllWindows()
+{
+    SetHideAllWndsMode(m_bHideStatusBars == 0);
+}
+
+// 0x79E350: close the window an escape closes: the target window's click mode, the storage or the NPC
+// store opened from the NPC talk, the NPC window, or the skill withdrawal window (with its removal box);
+// then the interface state set and the inventory-store mode end.
+void CGInterface::OnEscapeCloseWnds()
+{
+    CIFWnd* pTarget = m_windows.FindValueByKey(WND_TARGET, true);
+    if ( reinterpret_cast<SClickOptionWnd16View*>(pTarget)->bAttackOnReselect )   // inline 0x778120
+        pTarget->CloseWindow();
+
+    if ( m_by7B6 || m_by7B5 )
+    {
+        // The storage (19) or the NPC store (15) of the talk.
+        const int nId = m_by7B6 ? WND_STORAGE : WND_NPC_STORE;
+        m_windows.FindValueByKey(nId, true)->SetVisible(0);
+        if ( m_by7B6 )
+            m_by7B6 = 0;   // inline 0x799310
+        else
+            m_by7B5 = 0;   // inline 0x7992F0
+        ForgetHiddenWindow(m_windows.FindValueByKey(nId, true)->GetWindowId());
+    }
+    else
+    {
+        CIFWnd* pNpcWindow = GetNpcWindow();
+        if ( pNpcWindow->IsVisible() )
+        {
+            pNpcWindow->SetVisible(0);
+        }
+        else if ( m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL, true) )   // inlined 0x799570
+        {
+            ToggleSkillWithdrawalWnd(0, 0);
+            CIFWnd* pBox = m_windows.FindValueByKey(CONTROL_MESSAGE_BOX, true);
+            if ( pBox && pBox->IsKindOf(&g_CIFSkillRemovalBoxRuntimeClass) && pBox->IsVisible() )
+                pBox->SetVisible(0);
+        }
+    }
+    m_set4FC.clear();
+    m_by7B4 = 0;   // inline 0x7992D0
+}
+
+// 0x79E490: open the game guide (created hidden the first time) at topic nTopic; bShow shows it.
+void CGInterface::ShowGameGuideTopic(int nTopic, int bShow)
+{
+    if ( !m_windows.FindValueByKey(WND_GAME_GUIDE, true) )
+    {
+        ToggleGameGuideWnd(1);
+        m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(0);
+    }
+    CIFGameGuide_SetSidePanelState(m_windows.FindValueByKey(WND_GAME_GUIDE, true), (BYTE)nTopic, 1);
+    m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(bShow != 0);
+}
+
+// 0x79E510: create (layout section "TradeInfo") and show the trade information window (159) centred;
+// close it and destroy its controls.
+void CGInterface::ToggleTradeInfoWnd(BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_TRADE_INFO, true) )   // inlined 0x799930
+            return;
+        m_windows.CreateControlsFromLayout(LString("TradeInfo"), this);
+        CIFWnd* pWnd = m_windows.FindValueByKey(WND_TRADE_INFO, true);
+        CenterWndAndSavePosition(WND_TRADE_INFO, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else
+    {
+        OnWndToggled(m_windows.FindValueByKey(WND_TRADE_INFO, true));
+        m_windows.DestroyControlsFromLayout(LString("TradeInfo"));
+    }
+}
+
+// 0x79F690: the help key: close the game guide (and toggle the system menu's state) or open it.
+void CGInterface::ToggleHelpWindow()
+{
+    CIFWnd* pWnd;
+    if ( m_windows.FindValueByKey(WND_GAME_GUIDE, true) )
+    {
+        ToggleGameGuideWnd(0);
+        pWnd = m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
+    }
+    else
+    {
+        ToggleGameGuideWnd(1);
+        pWnd = m_windows.FindValueByKey(WND_GAME_GUIDE, true);
+    }
+    OnWndToggled(pWnd);
+}
+
+// 0x79F6F0: create the game guide hidden when missing; a topic nTopic opens it there (game option 0x19)
+// or shows the event guide icon of the alarm guide manager at that state.
+void CGInterface::ShowGameGuideOrIcon(int nTopic, int /*nUnused*/)
+{
+    if ( !m_windows.FindValueByKey(WND_GAME_GUIDE, true) )
+    {
+        ToggleGameGuideWnd(1);
+        m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(0);
+    }
+    if ( !nTopic )
+        return;
+    if ( g_Game.m_gameOptions.byOption19 == 1 )
+    {
+        ShowGameGuideTopic(nTopic, 1);
+    }
+    else
+    {
+        CGWnd* pIcon = CAlramGuideMgrWnd_GetOrCreateGuideWindow(m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true),
+                                                                GUIDE_ICON_EVENT);
+        static_cast<CIFEventGuide*>(pIcon)->SetGuideState(nTopic);
+    }
 }

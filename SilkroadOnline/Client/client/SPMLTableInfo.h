@@ -5,7 +5,7 @@
 #include "BSLib/PoolStl.h"   // LMap
 
 // SPMLTableInfo: the layout counters of one <table> of a PML document (the value of
-// SPMLDocument::m_mapTables; 0x14 bytes, no vptr, no RTTI, name ours). CPMLParser::ProcessTableTag
+// __PML_DATA_OUTPUT::m_mapTables; 0x14 bytes, no vptr, no RTTI, name ours). CPMLParser::ProcessTableTag
 // (0x9B5EE0) creates it for an opening <table>, ProcessTableRow (0x9B4C90) and ProcessTableCell
 // (0x9B4D60) count the rows and cells, CPMLLayer::ComputeTableLayout (0x9AE050) reads it back.
 struct SPMLTableInfo

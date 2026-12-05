@@ -23,6 +23,8 @@ struct SEFResourceCaches
     typedef SRefCache<LString, CEFMesh*>            MeshCache;
     typedef SRefCache<LString, CPrimAnimation*>     AnimationCache;
 
+    // The compiler-generated cache destructors: 0xCB7FD0 / 0xCB80F0 / 0xCB8210 (textures / meshes /
+    // animations).
     // 0xCB86D0: the three caches (0xCB7F40 / 0xCB8060 / 0xCB8180: 256 retained each) and their
     // callbacks.
     SEFResourceCaches();

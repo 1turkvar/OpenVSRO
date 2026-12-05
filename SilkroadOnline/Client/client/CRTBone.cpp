@@ -8,11 +8,7 @@
 // 0xBF9CC0: build a rotation matrix from a quaternion (upper 3x3 + identity row3). CPrimBranch.cpp keeps
 // the same routine under its decompiler name sub_BF9CC0; here it is used with its recovered signature.
 extern void QuatToMatrix(D3DXMATRIX* pOut, const float quat[4]);
-// 0xBFC120: slerp the receiver quaternion toward another (shortest arc, eps 1e-6), in place.
-extern void (__thiscall* QuatSlerp)(float* pSelfQuat, const float* pOtherQuat, float t);
-// STransform7::Interpolate 0xBFC280: lerp the receiver's translation and slerp its quaternion toward
-// `pOther` by `t` (uses 0xBFC120 for the quaternion), in place.
-extern void (__thiscall* Transform7_Interpolate)(STransform7* pSelf, float t, const STransform7* pOther);
+// 0xBFC120 QuaternionSlerp / 0xBFC280 STransform7::Interpolate: client/STransform7.h (via CRTSocket.h).
 
 // D3DXMatrixMultiply (d3dx9) is the library routine the import thunk 0xAA37F1 forwards to: out = M1 * M2.
 
@@ -71,7 +67,7 @@ void CRTBone::BlendTransform(float weight, const STransform7* pTransform)
         m_transformB.trans[0] += (pTransform->trans[0] - m_transformB.trans[0]) * f;
         m_transformB.trans[1] += (pTransform->trans[1] - m_transformB.trans[1]) * f;
         m_transformB.trans[2] += (pTransform->trans[2] - m_transformB.trans[2]) * f;
-        QuatSlerp(m_transformB.quat, pTransform->quat, f);   // 0xBFC120 slerp toward the new layer
+        QuaternionSlerp(m_transformB.quat, pTransform->quat, f);   // 0xBFC120 slerp toward the new layer
         m_pendingWeight += weight;
     }
 }
@@ -102,7 +98,7 @@ void CRTBone::FlushBlend(char bOnlyDirty)
             }
             else
             {
-                Transform7_Interpolate(&m_transformA, pending / (m_animWeight + pending), &m_transformB);
+                m_transformA.Interpolate(pending / (m_animWeight + pending), m_transformB);
                 m_animWeight += pending;
             }
             m_pendingWeight = 0.0f;

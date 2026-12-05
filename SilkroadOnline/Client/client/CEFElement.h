@@ -13,7 +13,7 @@
 #include "SEFRenderData.h"
 
 class CEFStoredEffect;
-class IEECommand;
+struct IEECommand;
 
 
 // CEFElement (RTTI .?AVCEFElement@@, base CEFChunkRefObj<CEFElement,8192>; vftable 0xE0EBFC, 5 slots,

@@ -1,44 +1,67 @@
 #include "CPMLParser.h"
-#include "BSLib/PoolAlloc.h"   // CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
 #include "gfx/gfxmainframe/StringProcessW.h"
 #include "gfx/gfxmainframe/StringLineReaderW.h"
+#include "__PML_DATA_OUTPUT.h"
+#include "PMLTagPools.h"      // the tag pools and the tag types
 #include <stdlib.h>   // _countof
-
-// List helpers that live in other batches. VC8 forbids __thiscall on a free function, so each
-// __thiscall callee is a function pointer of the exact __thiscall type (first parameter is the ECX
-// receiver = the list control block). They are unresolved externs in the FAST client_lib.
-extern void* (__thiscall* AllocateListHeadNode)(SPMLListCtrl* pList);     // 0x509AF0: allocate the first list head/sentinel node
-extern void  (__thiscall* ClearListNodes12)(SPMLListCtrl* pList);        // 0x47E9C0: clear a list, freeing its 12-byte nodes
-extern void  (__thiscall* ClearListNodes12B)(SPMLListCtrl* pList);       // 0x9B2740: sibling clear helper (12-byte nodes)
-extern void* CreateSecondListSentinel(void);                             // 0x9B3710: create the second list sentinel (no args)
 
 // 0x9B3A30
 CPMLParser::CPMLParser()
+    : m_pDocument(NULL)
 {
-    // vptr installed by the compiler. Original store order preserved. The first factory receives
-    // &m_list1 as its receiver and returns the sentinel into m_list1.sentinel.
-    m_list1.sentinel = AllocateListHeadNode(&m_list1);
-    m_list1.count = 0;
-    m_list2.sentinel = CreateSecondListSentinel();
-    m_list2.count = 0;
-    m_dword1C = 0;
+    // The vftable and the two list sentinels are made by the compiler / the list constructors.
 }
 
 // 0x9B2D60
 CPMLParser::~CPMLParser()
 {
-    // Reset the vftable (compiler), then the original clears list1, clears list2 (helper called
-    // twice), frees list2's sentinel, clears list1 a second time, and frees list1's sentinel. The
-    // redundant repeat clears are preserved exactly.
-    m_dword1C = 0;
-    ClearListNodes12(&m_list1);
-    ClearListNodes12B(&m_list2);
-    ClearListNodes12B(&m_list2);
-    CPoolAlloc<false>::Deallocate(m_list2.sentinel, 12);
-    m_list2.sentinel = 0;
-    ClearListNodes12(&m_list1);
-    CPoolAlloc<false>::Deallocate(m_list1.sentinel, 12);
-    m_list1.sentinel = 0;
+    // The original empties both lists (the open-tag list twice) and frees their sentinels: the list
+    // destructors do that.
+    m_pDocument = NULL;
+}
+
+// 0x9B2DC0
+BOOL CPMLParser::ParseAttributes(__PML_TAG_COMMAND* pTag, CStringProcessW* pReader)
+{
+    // One set for the whole loop: from the second attribute on, re-adding the separators sets chLast
+    // to '=' before each name is read (as in the original).
+    STRING_SEPARATORS_W separators;
+    while (pReader->m_nPos < pReader->m_nLen)
+    {
+        separators.AddSeparator(L'\0').AddSeparator(L' ').AddSeparator(L'=');
+        LWString strName;
+        pReader->ReadToken(&strName, &separators, false, false);
+        if (separators.chLast != L' ' && separators.chLast != L'=')
+            return separators.chLast == 0;   // the end of the tag: TRUE; anything else: malformed
+
+        // Over to the opening quote of the value.
+        for (;;)
+        {
+            int nPos = pReader->m_nPos;
+            if (nPos >= pReader->m_nLen || pReader->m_pszLine[nPos] == 0)
+                return FALSE;
+            if (pReader->m_pszLine[nPos] == L'"')
+                break;
+            pReader->m_nPos = nPos + 1;
+        }
+        if (pReader->m_nPos < pReader->m_nLen)
+            ++pReader->m_nPos;
+
+        int nAttrId = ClassifyAttribute(pTag->m_dwTagId, strName);
+        if (!nAttrId)
+            return TRUE;   // an attribute the tag does not take ends the list
+        pTag->ParseAttribute(this, nAttrId, pReader);
+
+        // Over the blanks before the next attribute.
+        int nBlanks = pReader->CountConsecutiveCharacter(L' ');
+        if (nBlanks)
+        {
+            pReader->m_nPos += nBlanks;
+            if (pReader->m_nPos >= pReader->m_nLen)
+                pReader->m_nPos = 0;
+        }
+    }
+    return TRUE;
 }
 
 // 0x9B20F0
@@ -245,4 +268,226 @@ BOOL CPMLParser::ExtractNextMarkupToken(LWString* pstrText, LWString* pstrToken)
     *pstrToken = *pstrText;
     pstrText->clear();
     return FALSE;
+}
+
+// The id the next tag of the document gets: one after the last tag's, 1 for the first.
+static DWORD NextTagId(const __PML_DATA_OUTPUT* pDocument)
+{
+    if (pDocument->m_listTags.empty())
+        return 1;
+    return pDocument->m_listTags.back()->m_dwId + 1;
+}
+
+// 0x9B4BD0
+DWORD CPMLParser::AddTextTag(const LWString* pText)
+{
+    if (pText->empty())
+        return 0;
+
+    __PML_TAG_STRING* pTag = g_pmlStringTagPool.New();   // the pool's New leaves the BASIC words to us
+    pTag->m_btType = 1;
+    pTag->m_dwId = 0;
+    pTag->m_strText.assign(*pText, 0, LWString::npos);
+    pTag->m_dwId = NextTagId(m_pDocument);
+    m_pDocument->m_listTags.push_back(pTag);
+    return pTag->m_dwId;
+}
+
+// 0x9B4C90
+void CPMLParser::ProcessTableRow(const __PML_TAG_COMMAND* pTag)
+{
+    if (m_pDocument->m_mapTables.empty())
+        return;
+    SPMLTableInfo* pInfo = m_pDocument->FindTable((char)m_tableStack.front());
+    if (!pInfo)
+        return;
+
+    if (pTag->m_btClosing)
+    {
+        // </tr>: the widest row so far gives the column count.
+        LMap<short, short>::Type::iterator it = pInfo->mapRowCells.find(pInfo->nCurrentRow);
+        if (it != pInfo->mapRowCells.end() && pInfo->nColumnCount < it->second)
+            pInfo->nColumnCount = it->second;
+    }
+    else
+    {
+        // <tr>: the next row, no cells yet.
+        ++pInfo->nCurrentRow;
+        pInfo->mapRowCells.insert(std::make_pair(pInfo->nCurrentRow, (short)0));
+    }
+}
+
+// 0x9B4D60
+void CPMLParser::ProcessTableCell(const __PML_TAG_COMMAND* pTag)
+{
+    if (m_pDocument->m_mapTables.empty())
+        return;
+    SPMLTableInfo* pInfo = m_pDocument->FindTable((char)m_tableStack.front());
+    if (!pInfo || pTag->m_btClosing)
+        return;
+
+    int nColSpan = 1;
+    int nRowSpan = 1;
+    LMap<DWORD, DWORD>::Type::const_iterator itAttr = pTag->m_mapAttrs.find(19);
+    if (itAttr != pTag->m_mapAttrs.end())
+        nColSpan = itAttr->second;
+    itAttr = pTag->m_mapAttrs.find(20);
+    if (itAttr != pTag->m_mapAttrs.end())
+        nRowSpan = itAttr->second;
+
+    LMap<short, short>::Type::iterator itRow = pInfo->mapRowCells.find(pInfo->nCurrentRow);
+    if (itRow == pInfo->mapRowCells.end())
+        return;
+    ++itRow->second;   // the cell itself
+
+    if (nColSpan > 1 || nRowSpan > 1)
+    {
+        // Every further cell the spans cover counts in its row (rows below are made on demand).
+        unsigned short nRow = (unsigned short)pInfo->nCurrentRow;
+        for (int r = 0; r < nRowSpan; ++r, ++nRow)
+        {
+            LMap<short, short>::Type::iterator itSpan = pInfo->mapRowCells.find((short)nRow);
+            if (itSpan == pInfo->mapRowCells.end())
+            {
+                pInfo->mapRowCells.insert(std::make_pair((short)nRow, (short)0));
+                itSpan = pInfo->mapRowCells.find((short)nRow);
+            }
+            for (int c = 0; c < nColSpan; ++c)
+                if (r || c)
+                    ++itSpan->second;
+        }
+    }
+}
+
+// 0x9B4F70
+void CPMLParser::PushOpenTag(__PML_TAG_COMMAND* pTag)
+{
+    m_openTags.push_front(pTag);
+}
+
+// 0x9B5070
+__PML_TAG_COMMAND* CPMLParser::PopOpenTag()
+{
+    if (m_openTags.empty())
+        return NULL;
+    __PML_TAG_COMMAND* pTag = m_openTags.front();
+    m_openTags.pop_front();
+    return pTag;
+}
+
+// 0x9B5600
+DWORD CPMLParser::ParseMarkupTag(const LWString* pToken)
+{
+    if (pToken->empty())
+        return 0;
+
+    // The tag name: up to the first blank (the blanks after it skipped).
+    LWString strName;
+    CStringProcessW reader;
+    STRING_SEPARATORS_W separators;
+    separators.AddSeparator(L'\0').AddSeparator(L' ');
+    reader.Attach(const_cast<wchar_t*>(pToken->c_str()));
+    reader.ReadToken(&strName, &separators, false, false);
+    if (separators.chLast == L' ')
+    {
+        reader.m_nPos += reader.CountRepeatedCharacter();
+        if (reader.m_nPos >= reader.m_nLen)
+            reader.m_nPos = 0;
+    }
+
+    BOOL bClosing = FALSE;
+    if (!strName.empty() && strName[0] == L'/')
+    {
+        bClosing = TRUE;
+        strName = strName.substr(1);
+    }
+
+    BYTE byKind = 0;
+    DWORD dwTagId = 0;
+    if (ClassifyTag(strName, &byKind, &dwTagId) != 2)
+        return 0;
+
+    __PML_TAG_COMMAND* pTag;
+    switch (byKind)
+    {
+    case 0:  pTag = g_pmlCommandTagPool.New(); break;
+    case 1:  pTag = g_pmlImageTagPool.New();   break;
+    case 2:  pTag = g_pmlLayerTagPool.New();   break;
+    default: return 0;
+    }
+    pTag->m_dwId = NextTagId(m_pDocument);
+
+    if (!pTag->ParseCommand(this, dwTagId, bClosing, &reader))
+    {
+        pTag->Destroy(TRUE);   // 0x9B5180 with the free flag (the pool block goes to CRT free)
+        return 0;
+    }
+
+    if (pTag->m_btClosing == 0)
+    {
+        PushOpenTag(pTag);
+    }
+    else if (pTag->m_btClosing == 1)
+    {
+        // A closing tag records the id of the tag it closes (attribute 1) - the innermost open one,
+        // whatever its name.
+        __PML_TAG_COMMAND* pOpenTag = PopOpenTag();
+        if (!pOpenTag)
+            return 0;   // BUG(CL-2220): the closing tag is neither appended nor given back
+        pTag->m_mapAttrs[1] = pOpenTag->m_dwId;
+    }
+    m_pDocument->m_listTags.push_back(pTag);
+    return pTag->m_dwId;
+}
+
+// 0x9B59A0
+char CPMLParser::ParseDocument(LWString* pText, __PML_DATA_OUTPUT* pDocument)
+{
+    if (!pDocument)
+        return 0;
+    m_pDocument = pDocument;
+    if (!IsSml2Text(*pText))
+        return 0;
+    NormalizeMarkupWhitespace(pText);
+
+    LWString strRest(*pText);
+    m_openTags.clear();
+    m_tableStack.clear();
+    LWString strToken;
+    while (!strRest.empty())
+    {
+        DWORD dwId;
+        if (ExtractNextMarkupToken(&strRest, &strToken))
+        {
+            dwId = ParseMarkupTag(&strToken);
+        }
+        else
+        {
+            if (strToken.empty())
+                return 0;
+            dwId = AddTextTag(&strToken);
+        }
+        if (!dwId)
+            return 0;
+    }
+    return 1;
+}
+
+// 0x9B5EE0
+void CPMLParser::ProcessTableTag(const __PML_TAG_COMMAND* pTag)
+{
+    if (pTag->m_btClosing)
+    {
+        m_tableStack.pop_front();
+        return;
+    }
+    // BUG(CL-2219): the table is looked up by its TAG id (always 10, <table>) but stored by its own id,
+    // so any table whose id truncates to the char 10 makes every later <table> be skipped.
+    if (m_pDocument->FindTable((char)pTag->m_dwTagId))
+        return;
+
+    SPMLTableInfo info;
+    info.dwTagId = pTag->m_dwId;
+    m_pDocument->m_mapTables.insert(std::make_pair((char)pTag->m_dwId, info));
+    m_tableStack.push_front(pTag->m_dwId);
 }

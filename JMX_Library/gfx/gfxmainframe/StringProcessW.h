@@ -85,6 +85,28 @@ public:
             m_nPos = nPos + 1;
         }
     }
+    // 0x9B1B80 (inline COMDAT placed with CPMLParser): how many times the character at the position
+    // repeats from there (0 at the end); the position is kept.
+    int CountRepeatedCharacter() const
+    {
+        int nCount = 0;
+        if (m_nPos < m_nLen)
+        {
+            const wchar_t ch = m_pszLine[m_nPos];
+            for (int nPos = m_nPos; nPos < m_nLen && m_pszLine[nPos] == ch; ++nPos)
+                ++nCount;
+        }
+        return nCount;
+    }
+    // 0x9B1BB0 (inline COMDAT placed with CPMLParser): how many ch follow in a row from the position;
+    // the position is kept.
+    int CountConsecutiveCharacter(wchar_t ch) const
+    {
+        int nCount = 0;
+        for (int nPos = m_nPos; nPos < m_nLen && m_pszLine[nPos] == ch; ++nPos)
+            ++nCount;
+        return nCount;
+    }
 
     // 0xB9CBB0: steps over blanks (space and 1..0x10); TRUE when it moved.
     bool SkipBlanks();
