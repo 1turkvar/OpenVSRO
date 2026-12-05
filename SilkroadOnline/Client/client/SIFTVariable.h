@@ -7,17 +7,8 @@
 // SetType 0xB36380). The index misfiles SetType as a free function.
 
 #include "client/IInterfaceVariable.h"
-#include "EngineCommon/EngineMath.h"        // Vector2, Vector3
+#include "EngineCommon/EngineMath.h"        // Vector2, Vector3, Vector4 (the RECT variant element)
 
-// The RECT variant element (4 floats); not defined elsewhere in the engine headers.
-struct Vector4
-{
-    float x;
-    float y;
-    float z;
-    float w;
-};
-C_ASSERT(sizeof(Vector4) == 0x10);
 
 // Variant type tags (base m_nType). The type-name table off_ED0A00 confirms the order.
 enum EIFTVarType

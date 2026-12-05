@@ -23,7 +23,7 @@ struct SNavEventArea;       // NavMesh_new/RTNavMeshTerrain.h
 struct SNavMeshInst;        // NavMesh_new/RTNavMeshTerrain.h
 class __single_inheritance CRegionManagerBody;
 
-// RegionManagerBody.h: the region manager of the navigation data (JMX_Library\NavMesh_new\
+// RegionManagerBody.h: the region manager of the navigation data "(JMX_Library\NavMesh_new\"
 // RegionManagerBody.cpp). IRegionManager (vftable 0xB42F94, slots 1 .. 30 pure) is the
 // interface the game server uses through g_pRegionManager (0xCC387C, set by the interface's
 // constructor); CRegionManagerBody (vftable 0xB431FC, 32 slots) is its only implementation, the

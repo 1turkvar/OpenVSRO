@@ -118,8 +118,7 @@ protected:
     // lowest atom plus half the space left below it in prcView (0 when the text has no atom).
     static int Layout(CDC* pDC, const CString& strText, CHTMLFont* pFont, LPCRECT prcView,
                       WORD wAlign, CObArray* pLines, CObArray* pLinks);
-    // 0x44ee00: the atoms of strText (one per run between tags, "
-" atoms for the line
+    // 0x44ee00: the atoms of strText (one per run between tags, "\n" atoms for the line
     // breaks), in the fonts the tags give.
     static void Tokenize(const CString& strText, CHTMLFont* pFont, CObArray* pAtoms, WORD wAlign);
     // 0x44cee0: applies the tag strTag (trimmed in place): font changes to *pFont (<font> pushes

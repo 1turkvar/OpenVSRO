@@ -9,7 +9,7 @@
 
 #include "BSLib/PoolStl.h"          // LString, LList
 
-struct Vector4;
+class Vector4;
 struct IInterfaceVariable;
 
 struct IInterfaceControl

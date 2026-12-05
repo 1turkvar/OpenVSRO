@@ -1,6 +1,6 @@
 #pragma once
 
-// ICScriptObjManager.h: CICScriptObjManager. Original obj: D:\vss-od\Silkroad\Client\client\
+// ICScriptObjManager.h: CICScriptObjManager. Original obj: "D:\vss-od\Silkroad\Client\client\"
 // icscriptobj.cpp (0x9E2320..0x9E9B60; the manager's create / delete 0x9E36F0 / 0x9E48C0 lie inside
 // the anchored range, its constructor and table 0x9E5240..0x9E9AB0 right after it). One class per
 // file: the script object class itself gets ICScriptObj.h.

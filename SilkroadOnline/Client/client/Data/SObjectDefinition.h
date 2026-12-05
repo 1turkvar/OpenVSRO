@@ -106,8 +106,8 @@ struct SObjectDefinition
     DWORD       dwEventID;          // +11C EventID
     DWORD       dwLinkID;           // +120 resolved link object id (parse step 6)
     LString     strModelFile;       // +124 first path of AssocFileObj128 (the main model file)
-    LString     strAssocFileDrop;   // +140 AssocFileDrop128, lowercased, folder res\
-    LString     strAssocFileIcon;   // +15C AssocFileIcon128, lowercased, folder icon\
+    LString     strAssocFileDrop;   // +140 AssocFileDrop128, lowercased, folder "res\"
+    LString     strAssocFileIcon;   // +15C AssocFileIcon128, lowercased, folder "icon\"
     LString     strAssocFile1;      // +178 AssocFile1_128, NOT lowercased, folder 0 (link key)
     LString     strAssocFile2;      // +194 AssocFile2_128, NOT lowercased, folder 0
     LVector<LString*>::Type m_vecAssocFileObj;  // +1B0 AssocFileObj128 comma list; each a new LString

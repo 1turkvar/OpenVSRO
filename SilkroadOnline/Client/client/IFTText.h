@@ -11,7 +11,7 @@
 
 class IFileManager;
 struct Vector2;
-struct Vector4;
+class Vector4;
 
 // Preprocessor directive kinds (ClassifyDirective). Names after the original assert "EN_IFDEF".
 enum EIFTDirective

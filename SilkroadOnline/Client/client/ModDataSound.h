@@ -6,7 +6,7 @@
 
 struct SndSet;
 
-// ModDataSound (RTTI .?AUModDataSound@@; vftable 0xE0C6C8, 5 slots) : public IModData. Source objengine\
+// ModDataSound (RTTI .?AUModDataSound@@; vftable 0xE0C6C8, 5 slots) : public IModData. Source "objengine\"
 // IResModData.cpp. The sound modifier of a model palette: the sound sets of its animations by name, and the
 // description every sound of them is loaded with. The sets are owned (g_poolSndSet). Created by the
 // modifier factory (0xC0B3F0: pool slot, then the constructor).

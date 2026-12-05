@@ -12,7 +12,7 @@ struct SGuildMember
 {
     // 0x98AE90
     SGuildMember()
-        : dwMemberId(0), dwRefObjId(0), byLevel(1), byPosition(0), byStatus(0), bConnectNoticed(0), dw28(0), dw2C(0),
+        : dwMemberId(0), dwRefObjId(0), byLevel(1), byPosition(0), byStatus(0), bConnectNoticed(0), dw28(0), dwGrantRights(0),
           dwDonatedPoints(0), dwWarKills(0), dwWarDeaths(0), dwRank(0), byAuthority(0)
     {
     }

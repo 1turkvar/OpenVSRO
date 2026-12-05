@@ -10,7 +10,7 @@ class CIFSlotWithHelp;
 class CIFSpinButtonCtrl;
 class CIFStatic;
 
-// CIFStorageRoom (RTTI .?AVCIFStorageRoom@@, IFStorageRoom.cpp): the storage window (resinfo\
+// CIFStorageRoom (RTTI .?AVCIFStorageRoom@@, IFStorageRoom.cpp): the storage window "(resinfo\"
 // ifstorageroom.txt): pages ("tabs", the spin control 13) of 30 item slots (controls 100..129) over
 // the storage's items, the gold line (10) and the gold button (11, take gold out). The same class
 // serves the NPC storage (interface window 19), the guild storage (145) and the storages of the
