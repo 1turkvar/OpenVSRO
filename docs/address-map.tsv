@@ -33315,3 +33315,5 @@ sro_client	0xa56720	sub_A56720	HandleSkillActionPacket2
 sro_client	0xa569b0	sub_A569B0	RegisterSkillInstance
 sro_client	0xa56570	sub_A56570	UnregisterSkillInstance
 sro_client	0xa5ade0	sub_A5ADE0	ScreenToWorldRay
+sro_client	0xa56230	sub_A56230	AttachHandleToActorActions
+sro_client	0xa560b0	sub_A560B0	SHealthUpdate::ReturnToPool
