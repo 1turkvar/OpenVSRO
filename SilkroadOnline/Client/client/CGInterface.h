@@ -278,6 +278,26 @@ public:
     void  ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg);             // 0x79C850 (63)
     void  ToggleJobActiveRankWnd(BYTE bOpen, int nJobType);                 // 0x79C930 (64)
     void  ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType);         // 0x79CA10 (65)
+    void  TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, int nB, BYTE byC, int nC);  // 0x79CAF0 (66)
+    void  ToggleTaxManagementWnd(BYTE bOpen);                               // 0x79CD80 (300)
+    void  ToggleFortressMapWnd(BYTE bOpen);                                 // 0x79CF10 (301)
+    void  ToggleFortressBusinessWnd(BYTE bOpen);                            // 0x79CBF0 (302)
+    void  ToggleFortressWarApplyWnd(BYTE bOpen);                            // 0x79CCB0 (303)
+    void  ToggleFortressMakeItemWnd(BYTE bOpen, int nMode);                 // 0x79CE40 (304)
+    CIFWnd* ShowCheckConfirm(BYTE bOpen);                                   // 0x79CFD0 (101)
+    CIFWnd* ShowSpecialtyDeal(BYTE bOpen);                                  // 0x79D0A0 (67)
+    void  ToggleApprenticeShipHonorRankWnd(BYTE bOpen);                     // 0x79D180 (154)
+    void  ShowApprenticeshipJudge(BYTE bOpen);                              // 0x79D290 (155)
+    void  ToggleCompositeItemWnd(BYTE bOpen, int nArg);                     // 0x79D390 (36)
+    void  ToggleGrantMagicAttributeWnd(BYTE bOpen);                         // 0x79D4A0 (156)
+    void  ToggleWindow74();                                                 // 0x79D5B0 (panel 74)
+    void  ToggleExtQuickSlotWnd(BYTE bOpen);                                // 0x79C600 (133)
+    // 0x799330: the fortress war application window is shown (m_by7B7).
+    void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
+private:
+    // The shared body of the three plain fortress toggles (300 / 301 / 302).
+    void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
+public:
 
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  SaveWindowPositions();                                            // 0x79E620

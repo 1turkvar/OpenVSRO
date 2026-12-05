@@ -1462,6 +1462,11 @@ extern BYTE (__thiscall* CIFMentorMatch_IsWnd200Open)(CIFWnd* pWnd);            
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
+extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
+                                                        BYTE byC, int nC);                       // 0x74D8E0
+extern void (__thiscall* CIFFortressMakeItemWnd_SetModeAndFillTabs)(CIFWnd* pWnd, int nMode);    // 0x75B5B0
+extern void (__thiscall* CIFApprenticeShipHonorRanking_RefreshRanking)(CIFWnd* pWnd);            // 0x807E30
+extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
 {
@@ -1495,6 +1500,21 @@ namespace
     const int  WND_JOB_ALIAS           = 63;
     const int  WND_JOB_ACTIVE_RANK     = 64;
     const int  WND_JOB_CONTRIBUTION_RANK = 65;
+    const int  WND_PREV_JOB_INFO       = 66;
+    const int  WND_SPECIALTY_DEAL      = 67;
+    const int  WND_COMPOSITE_ITEM      = 36;
+    const int  PANEL_74                = 74;
+    const int  WND_EXT_QUICK_SLOT      = 133;
+    const int  EXT_QUICK_SLOT_RIGHT    = 26;    // default place: right edge - width - 26, y 181
+    const int  EXT_QUICK_SLOT_Y        = 181;
+    const int  WND_HONOR_RANK          = 154;
+    const int  WND_APPRENTICESHIP_JUDGE = 155;
+    const int  WND_GRANT_MAGIC_ATTRIBUTE = 156;
+    const int  WND_TAX_MANAGEMENT      = 300;
+    const int  WND_FORTRESS_MAP        = 301;
+    const int  WND_FORTRESS_BUSINESS   = 302;
+    const int  WND_FORTRESS_WAR_APPLY  = 303;
+    const int  WND_FORTRESS_MAKE_ITEM  = 304;
     const int  WND_PARTY_MATCH_REQ_JOIN = 131;
     const int  WND_GUILD_SUMMON_REQ    = 132;
     const int  WND_AUTO_POTION         = 135;
@@ -2117,5 +2137,282 @@ void CGInterface::ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType)
         pWnd->SetVisible(0);
         OnWndToggled(pWnd);
         DestroySection(this, "JobContributionRank");
+    }
+}
+
+// 0x79CAF0
+void CGInterface::TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, int nB, BYTE byC, int nC)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_PREV_JOB_INFO, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "PrevJobInfo", WND_PREV_JOB_INFO);
+        CIFPrevJobInfo_SetJobProgress(pWnd, byA, nA, byB, nB, byC, nC);
+        CenterWndAndSavePosition(WND_PREV_JOB_INFO, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "PrevJobInfo");
+    }
+}
+
+// --- the fortress windows (no open / close sound, no restack) ---
+
+// 0x79CD80 (300) / 0x79CF10 (301) / 0x79CBF0 (302): the shared body.
+void CGInterface::ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(nId, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, pszSection, nId);
+        CenterWndAndSavePosition(nId, NULL);
+        pWnd->SetVisible(1);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        DestroySection(this, pszSection);
+    }
+}
+
+// 0x79CD80
+void CGInterface::ToggleTaxManagementWnd(BYTE bOpen)
+{
+    ToggleFortressSectionWnd(bOpen, "TaxManagement", WND_TAX_MANAGEMENT);
+}
+
+// 0x79CF10
+void CGInterface::ToggleFortressMapWnd(BYTE bOpen)
+{
+    ToggleFortressSectionWnd(bOpen, "FortressMap", WND_FORTRESS_MAP);
+}
+
+// 0x79CBF0
+void CGInterface::ToggleFortressBusinessWnd(BYTE bOpen)
+{
+    ToggleFortressSectionWnd(bOpen, "FortressBusiness", WND_FORTRESS_BUSINESS);
+}
+
+// 0x79CCB0
+void CGInterface::ToggleFortressWarApplyWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_FORTRESS_WAR_APPLY, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "FortressWarApplyWnd", WND_FORTRESS_WAR_APPLY);
+        CenterWndAndSavePosition(WND_FORTRESS_WAR_APPLY, NULL);
+        pWnd->SetVisible(1);
+        SetFortressWarApplyShown(1);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        SetFortressWarApplyShown(0);
+        DestroySection(this, "FortressWarApplyWnd");
+    }
+}
+
+// 0x79CE40: an open window only switches to the mode nMode.
+void CGInterface::ToggleFortressMakeItemWnd(BYTE bOpen, int nMode)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_FORTRESS_MAKE_ITEM, true);
+    if ( bOpen )
+    {
+        if ( !pWnd )
+        {
+            pWnd = CreateSectionWindow(this, "FortressMakeItem", WND_FORTRESS_MAKE_ITEM);
+            CenterWndAndSavePosition(WND_FORTRESS_MAKE_ITEM, NULL);
+            pWnd->SetVisible(1);
+        }
+        CIFFortressMakeItemWnd_SetModeAndFillTabs(pWnd, nMode);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        DestroySection(this, "FortressMakeItem");
+    }
+}
+
+// 0x79CFD0: the opened window (made top-level, no restack); NULL otherwise.
+CIFWnd* CGInterface::ShowCheckConfirm(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_CHECK_CONFIRM, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return NULL;
+        pWnd = CreateSectionWindow(this, "CheckConfirmWnd", CONTROL_CHECK_CONFIRM);
+        CenterWndAndSavePosition(CONTROL_CHECK_CONFIRM, NULL);
+        pWnd->SetVisible(1);
+        pWnd->AddToTopLevelList();
+        return pWnd;
+    }
+    if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "CheckConfirmWnd");
+    }
+    return NULL;
+}
+
+// 0x79D0A0: the opened window (made top-level); NULL otherwise.
+CIFWnd* CGInterface::ShowSpecialtyDeal(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_SPECIALTY_DEAL, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return pWnd;
+        pWnd = CreateSectionWindow(this, "SpecialtyDeal", WND_SPECIALTY_DEAL);
+        CenterWndAndSavePosition(WND_SPECIALTY_DEAL, NULL);
+        pWnd->SetVisible(1);
+        pWnd->AddToTopLevelList();
+        OnWndToggled(pWnd);
+        return pWnd;
+    }
+    if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "SpecialtyDeal");
+    }
+    return NULL;
+}
+
+// --- the apprenticeship / composite / grant windows: their close branch does not test the window ---
+
+// 0x79D180
+void CGInterface::ToggleApprenticeShipHonorRankWnd(BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_HONOR_RANK, true) )
+            return;
+        CIFWnd* pWnd = CreateSectionWindow(this, "ApprenticeShipHonorRankWnd", WND_HONOR_RANK);
+        CIFApprenticeShipHonorRanking_RefreshRanking(pWnd);
+        g_pCGInterface->CenterWndAndSavePosition(WND_HONOR_RANK, NULL);
+        pWnd->SetVisible(1);
+        g_pCGInterface->OnWndToggled(pWnd);
+        return;
+    }
+    // BUG(CL-1914): closing without the window open dereferences NULL (as the other three below).
+    m_windows.FindValueByKey(WND_HONOR_RANK, true)->SetVisible(0);
+    PlayCloseSound();
+    DestroySection(this, "ApprenticeShipHonorRankWnd");
+}
+
+// 0x79D290
+void CGInterface::ShowApprenticeshipJudge(BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true) )
+            return;
+        CreateSectionWindow(this, "ApprenticeShipJudge", WND_APPRENTICESHIP_JUDGE);
+        CenterWndAndSavePosition(WND_APPRENTICESHIP_JUDGE, NULL);
+        m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true)->SetVisible(1);
+        OnWndToggled(m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true));
+        return;
+    }
+    m_windows.FindValueByKey(WND_APPRENTICESHIP_JUDGE, true)->SetVisible(0);   // BUG(CL-1914)
+    PlayCloseSound();
+    DestroySection(this, "ApprenticeShipJudge");
+}
+
+// 0x79D390
+void CGInterface::ToggleCompositeItemWnd(BYTE bOpen, int nArg)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true) )
+            return;
+        CreateSectionWindow(this, "CompositeItem", WND_COMPOSITE_ITEM);
+        g_pCGInterface->CenterWndAndSavePosition(WND_COMPOSITE_ITEM, NULL);
+        CIFCompositeItemWnd_PopulateCompositeChoices(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true), nArg);
+        m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true)->SetVisible(1);
+        g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true));
+        return;
+    }
+    m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true)->SetVisible(0);   // BUG(CL-1914)
+    PlayCloseSound();
+    DestroySection(this, "CompositeItem");
+}
+
+// 0x79D4A0
+void CGInterface::ToggleGrantMagicAttributeWnd(BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true) )
+            return;
+        CreateSectionWindow(this, "GrantMagicAttribute", WND_GRANT_MAGIC_ATTRIBUTE);
+        g_pCGInterface->CenterWndAndSavePosition(WND_GRANT_MAGIC_ATTRIBUTE, NULL);
+        m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true)->SetVisible(1);
+        g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true));
+        return;
+    }
+    m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true)->SetVisible(0);   // BUG(CL-1914)
+    PlayCloseSound();
+    DestroySection(this, "GrantMagicAttribute");
+}
+
+// 0x79D5B0: hide the main popup when it shows panel 74, else show it on panel 74.
+void CGInterface::ToggleWindow74()
+{
+    CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    if ( m_pMainPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, PANEL_74) )
+    {
+        m_pMainPopupWnd->SetVisible(0);
+    }
+    else
+    {
+        m_pMainPopupWnd->SetVisible(1);
+        CIFMainPopup_ShowPanel(pPopup, PANEL_74);
+    }
+    OnWndToggled(m_pMainPopupWnd);
+}
+
+// 0x79C600: the extension quick slot opens at its saved place, else at the right edge.
+void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_EXT_QUICK_SLOT, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "ExtQuickSlot", WND_EXT_QUICK_SLOT);
+        POINT pt;
+        if ( GetSavedWndPosition(WND_EXT_QUICK_SLOT, &pt, TRUE) )
+        {
+            pWnd->MoveTo(pt.x, pt.y);   // slot 38
+        }
+        else
+        {
+            SIZE size;
+            pWnd->GetSize(&size);
+            pWnd->MoveTo(GetCurrentDisplayConfig()->nScreenWidth - size.cx - EXT_QUICK_SLOT_RIGHT, EXT_QUICK_SLOT_Y);
+        }
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        POINT pt;
+        pWnd->GetPosition(&pt);
+        SaveWndPosition(WND_EXT_QUICK_SLOT, pt.x, pt.y);
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "ExtQuickSlot");
     }
 }
