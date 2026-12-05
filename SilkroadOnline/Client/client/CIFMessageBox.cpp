@@ -46,8 +46,6 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
-// Hands the answer and the box's name argument to the game's message handler, then closes the box.
-extern void (__stdcall* ExecuteActionAndClose)(CIFMessageBox* pBox, int bResult, LWString* pName);     // 0x777DD0
 
 // --- unported controls of the layouts (CIFCheckBox, CIFPML) ---
 extern void    (__thiscall* CIFCheckBox_SetChecked)(CIFWnd* pCheckBox, BYTE bChecked);                 // 0x656D50
@@ -280,7 +278,7 @@ void CIFMessageBox::OnTimer(DWORD dwTimerId)
         return;
     KillTimer(TIMER_CLOSE);
     if ( m_nMsgType == MSGBOX_PARTYMATCH_JOIN )
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
     else
         CGWnd::ScheduleWindowDelete(this);
 }
@@ -765,10 +763,10 @@ void CIFMessageBox::CancelMessageBox()
         GetParent()->SendCommandMessage(CMD_MSGBOX_YES, (int)this, 0);
         break;
     case MSGBOX_SET_REBIRTH_POINT:
-        ExecuteActionAndClose(this, 0, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 0, &m_wstrName);
         break;
     case MSGBOX_PARTYMATCH_JOIN:
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     case MSGBOX_FORT_AIDE_REPAIR:
     case MSGBOX_FORT_STRUCTURE:
@@ -778,7 +776,7 @@ void CIFMessageBox::CancelMessageBox()
         break;
     default:
         BSDebugOutput("\xc5\xb8\xc0\xce\xc0\xc7 \xb1\xb8\xc1\xb6\xb8\xa6 \xb1\xe2\xb4\xd9\xb8\xb3\xb4\xcf\xb4\xd9.");   // "waiting for the other's rescue" (Korean, CP949)
-        ExecuteActionAndClose(this, 0, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 0, &m_wstrName);
         break;
     }
 }
@@ -848,7 +846,7 @@ void CIFMessageBox::HandleAlternateAction()
 {
     m_nAnswer = 2;
     if ( g_pCGInterface )
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
     switch ( m_nMsgType )
     {
     case MSGBOX_NETOFF:
@@ -879,11 +877,11 @@ void CIFMessageBox::AcceptMessageBox()
         break;
     case MSGBOX_SET_REBIRTH_POINT:
     case MSGBOX_PARTYMATCH_JOIN:
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     case MSGBOX_REPAIR_ALL:
         g_pCGInterface->SendPetItemAction(2, -1, -1);
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     case MSGBOX_FORT_AIDE_REPAIR:
     case MSGBOX_FORT_STRUCTURE:
@@ -894,10 +892,10 @@ void CIFMessageBox::AcceptMessageBox()
     case MSGBOX_NO_ACCOUNT:
     case MSGBOX_SKILL_RESURRECTION:
         g_pCGInterface->StopTimer22();
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     default:
-        ExecuteActionAndClose(this, 1, &m_wstrName);
+        g_pCGInterface->ExecuteActionAndClose(this, 1, &m_wstrName);
         if ( m_nMsgType != MSGBOX_REBIRTH )
             break;
         BSDebugOutput("\xc1\xf6\xc1\xa4\xc6\xf7\xc0\xce\xc6\xae\xbf\xa1\xbc\xad \xba\xce\xc8\xb0\xc7\xd5\xb4\xcf\xb4\xd9.");   // "revive at the appointed point" (Korean, CP949)
