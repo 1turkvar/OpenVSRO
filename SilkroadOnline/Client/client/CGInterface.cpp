@@ -143,6 +143,17 @@
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "IndexedBitmap.h"                   // BmpToPaletteIndices
+#include "CNIFEventWord.h"                      // NIF 178 (InitializeGameWindows)
+#include "CIFEventGate.h"                       // g_CIFEventGateRuntimeClass
+#include "CIFMallNotifyWnd.h"                   // g_CIFMallNotifyWndRuntimeClass
+#include "SPendingQuickSlot.h"                  // g_bPendingQuickSlotsDiscarded
+
+// Module statics of ICPlayer.cpp: the auto potion settings of the character (CNetProcessIn::
+// ReadCharacterOptionWords writes them).
+extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
+extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
+extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
+extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
@@ -254,6 +265,7 @@ namespace
     const int  CONTROL_NOTIFY          = 35;
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
+    const int  GUIDE_BEGINNER          = 30006;
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
@@ -450,7 +462,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pQuickStateWnd = NULL;
     m_pQuickStateHalfWnd = NULL;
     m_wInputState = 0;
-    m_by704 = 0;
+    m_bEventGatesCreated = 0;
     m_nTargetingMode = 0;
     m_nTargetingContext = -1;
     m_by7B7 = 0;
@@ -1124,6 +1136,12 @@ void CGInterface::ToggleLetterAlarmIcon(BYTE bOn)
         CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_LETTER_ALARM);
     else
         CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_LETTER_ALARM);
+}
+
+// 0x799440 (inline in most callers): the beginner guide icon (30006) on the alarm guide manager.
+void CGInterface::ShowBeginnerGuideIcon()
+{
+    CAlramGuideMgrWnd_GetOrCreateGuideWindow(GetAlarmGuideManager(), GUIDE_BEGINNER);
 }
 
 // 0x799C30
@@ -6678,6 +6696,225 @@ namespace
     const float CAMERA_NEAR_CLEARANCE      = 5.0f;  // UpdateCameraCollision
 }
 
+// 0x6A3FB0 (CIFAction, unported; the main popup's action panel 74): show the action icon nIcon.
+extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
+
+namespace
+{
+    const DWORD NIF_GUILD_INTRO            = 185;
+    const DWORD NIF_GUILD_GP               = 186;
+    const DWORD NIF_COLLECTION             = 210;
+    const DWORD NIF_SUMMON_PARTY_USER      = 214;
+    const DWORD NIF_EVENT_WORD             = 178;
+    const DWORD TIMER_CURSOR_PICK          = 1;     // OnTimer: the cursor follows the object under the mouse
+    const DWORD TIMER_MESSAGE_TIP          = 2;     // the next tip line
+    const DWORD TIMER_SLOT_FRAME           = 3;     // the slot animation frame (0..16)
+    const DWORD TIMER_SECOND               = 12;    // the once-a-second refreshes
+    const DWORD CURSOR_PICK_PERIOD_MS      = 250;
+    const DWORD MESSAGE_TIP_PERIOD_MS      = 60000;
+    const DWORD SLOT_FRAME_PERIOD_MS       = 80;
+    const DWORD SECOND_PERIOD_MS           = 1000;
+    const float SELECTION_DECAL_SIZE       = 12.0f;
+    const int   ACTION_ICON_SIT            = 0;     // CIFAction / CNIFUnderMenuBar action icon events
+    const int   ACTION_ICON_WALK           = 3;
+    const BYTE  SETTINGS_KIND_QUICK_SLOTS  = 0;     // request 0x7158 {kind, value}
+    const BYTE  QUICK_SLOTS_RESET          = 7;
+    const WORD  kOpClientSettings          = 0x7158;
+    const int   CONTROL_EVENT_GATE         = 30000; // CIFEventGate (event interface 0)
+    const int   CONTROL_EVENT_GATE_ACCOUNT = 30005; // CIFEventGate (event interface 1, account flag 1)
+    const int   CONTROL_MALL_NOTIFY        = 30007; // CIFMallNotifyWnd
+    const BYTE  BEGINNER_GUIDE_MAX_LEVEL   = 40;    // below it the beginner guide icon shows
+    const int   UNDER_BAR_BOTTOM_MARGIN    = 68;
+    const int   UNDER_BAR_WIDTH            = 800;
+    const int   CHAT_VIEWER_LEFT           = 2;
+    const int   DEFAULT_QUICK_SLOT_COUNT   = 4;
+
+    // 0x00EBE248: the quick-bar slots a reset character starts with.
+    struct SDefaultQuickSlot
+    {
+        BYTE  byIndex;
+        BYTE  bySubKind;
+        DWORD dwData;
+    };
+    const SDefaultQuickSlot s_aDefaultQuickSlots[DEFAULT_QUICK_SLOT_COUNT] =
+    {
+        { 1, 0x4A, 0x640003EA },
+        { 2, 0x4A, 0x640003F0 },
+        { 3, 0x4A, 0x640003EE },
+        { 4, 0x4A, 0x640003F8 },
+    };
+}
+
+// 0x786F30 (CPSMission, when the game world is entered)
+void CGInterface::InitializeGameWindows()
+{
+    m_dwShownAbnormalMask = 0;
+    m_pSkillRunTime->GetEntries().clear();
+
+    // The equipment and inventory panels show the local player's items.
+    CIFEquipment* pEquipment = GetMainPopup()->GetEquipment();
+    pEquipment->UpdateCharacterPreview();
+    pEquipment->ClearEquipment();
+    for ( int nSlot = 0; nSlot < CICPlayer::EQUIP_SLOT_COUNT; ++nSlot )
+        pEquipment->UpdateEquipSlot(nSlot, &g_pLocalPlayer->m_aEquipItems[g_pLocalPlayer->m_abyEquipSlotIndex[nSlot]]);
+    GetMainPopup()->GetInventory()->RefreshInventory();
+    pEquipment->RefreshAvatarEquipment();
+
+    // The NIF panels; the hidden ones are created once.
+    g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifundermenubar.2dt", this, false);
+    g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifeventword.2dt", this, false);
+    if ( !g_NInterfaceResource.GetInterface(NIF_COMMUNITY) )
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\guild.2dt", this, false);
+    if ( !g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\questlist.2dt", this, false);
+    if ( !g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND) )
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\open_market_main.2dt", this, false);
+    if ( !g_NInterfaceResource.GetInterface(NIF_GUILD_INTRO) )
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\guild_intro.2dt", this, false);
+        g_NInterfaceResource.GetInterface(NIF_GUILD_INTRO)->SetVisible(FALSE);
+    }
+    if ( !g_NInterfaceResource.GetInterface(NIF_GUILD_GP) )
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\guild_gp.2dt", this, false);
+        g_NInterfaceResource.GetInterface(NIF_GUILD_GP)->SetVisible(FALSE);
+    }
+    if ( !g_NInterfaceResource.GetInterface(NIF_COLLECTION) )
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifcollectionwnd.2dt", this, false);
+        g_NInterfaceResource.GetInterface(NIF_COLLECTION)->SetVisible(FALSE);
+    }
+    if ( !g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER) )
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifsummonpartyuserwnd.2dt", this, false);
+        g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER)->SetVisible(FALSE);
+    }
+    // The quests tracked before the world was entered go into the mini quest list.
+    if ( !m_vecTrackedQuestIds.empty() )
+    {
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.LoadInterfaceFile("res_ui\\questminilist.2dt", this, false))
+            ->AddTrackedQuests(m_vecTrackedQuestIds);
+        m_vecTrackedQuestIds.clear();
+    }
+    ToggleExtQuickSlotWnd(1);
+
+    // The under menu bar sits at the bottom centre, the chat viewer above it at the left.
+    const int nScreenWidth = GetCurrentDisplayConfig()->nScreenWidth;
+    const int nScreenHeight = GetCurrentDisplayConfig()->nScreenHeight;
+    g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)->MoveTo((nScreenWidth - UNDER_BAR_WIDTH) / 2,
+                                                                  nScreenHeight - UNDER_BAR_BOTTOM_MARGIN);
+    SIZE sizeUnderBar;
+    g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR)->GetSize(&sizeUnderBar);
+    SIZE sizeChat;
+    m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true)->GetSize(&sizeChat);
+    static_cast<CIFWnd*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->MoveTo(CHAT_VIEWER_LEFT, nScreenHeight - sizeUnderBar.cy - sizeChat.cy);
+
+    static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))->RebuildFromInventory();
+    SetFocusWindow();
+    CommunityBlockWnd()->LoadPermanentList();   // 0x7779A0
+    AddTimer(TIMER_CURSOR_PICK, CURSOR_PICK_PERIOD_MS);
+    AddTimer(TIMER_MESSAGE_TIP, MESSAGE_TIP_PERIOD_MS);
+    AddTimer(TIMER_SLOT_FRAME, SLOT_FRAME_PERIOD_MS);
+    AddTimer(TIMER_SECOND, SECOND_PERIOD_MS);
+    RefreshQuickSlotBar();
+    HideWnd34AndRefreshEquipState();
+
+    // The selection marker under the selected object.
+    m_pSelectionDecal = static_cast<CIODecal*>(g_pEntityManager->CreateEntity(&g_CIODecalRuntimeClass, NULL));
+    m_pSelectionDecal->m_fSize = SELECTION_DECAL_SIZE;
+    m_pSelectionDecal->SetTextureSlot(0, "effect\\select_01.ddj");
+    m_pSelectionDecal->SetTextureSlot(1, "effect\\select_02.ddj");
+    m_pSelectionDecal->SetTextureSlot(2, "effect\\select_03.ddj");
+    m_pSelectionDecal->SetTextureSlot(3, "effect\\select_04.ddj");
+    SetSelectedTarget(NULL);
+    HideMainPopupWindows();
+    m_dw644 = 0;
+    SetVisible(TRUE);
+    RequestHeadReorder();
+    m_windows.FindValueByKey(WND_NPC, true)->SetVisible(FALSE);
+    m_navDeadreckon.ClearPendingTarget();
+
+    // The local player's own token buffs get their icons back.
+    CIFMagicStateBoard* pStateBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+    LList<SBuffToken>::Type& listBuffs = g_pLocalPlayer->m_listBuffTokens;
+    for ( LList<SBuffToken>::Type::iterator it = listBuffs.begin(); it != listBuffs.end(); ++it )
+        pStateBoard->AddSkillState(it->dwSkillId, it->dwToken, 0, 0, it->dwUnused, LString(""), 0);
+
+    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_WALK);
+    CIFAction_SetActionIcon(GetMainPopup()->GetActionWnd(), ACTION_ICON_SIT);
+    GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_WALK);
+    GetUnderMenuBar()->UpdateActionShortcutIcons(ACTION_ICON_SIT);
+    m_pAutoPotion->ApplyPackedSettings(g_wPlayerUnknownEF1B70, g_wPlayerUnknownEF1B72, g_wPlayerUnknownEF1B74,
+                                       g_byPlayerUnknownEF1B76);
+    // The server dropped the quick-bar list: tell it the bar was reset.
+    if ( g_bPendingQuickSlotsDiscarded )
+    {
+        const BYTE byKind = SETTINGS_KIND_QUICK_SLOTS;
+        const BYTE byValue = QUICK_SLOTS_RESET;
+        if ( BeginNetRequest(kOpClientSettings, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpClientSettings);
+            msg.BeginWrite();
+            msg << byKind << byValue;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+    }
+
+    CIFWnd* pRegionView = static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
+    const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
+    if ( !wRegionId )
+        return;
+    if ( !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    {
+        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
+    }
+    m_pSkillRunTime->ResetSkillCounts();
+
+    // The event gates and the mall notice, created once.
+    if ( !m_bEventGatesCreated )
+    {
+        RECT rcGate = { 0, 0, 540, 232 };
+        static_cast<CIFEventGate*>(CGWnd::CreateWnd(this, &g_CIFEventGateRuntimeClass, &rcGate, CONTROL_EVENT_GATE, 0))
+            ->LoadEventInterface(0);
+        RECT rcNotify = { 0, 0, 232, 188 };
+        CIFWnd* pNotify = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFMallNotifyWndRuntimeClass, &rcNotify,
+                                                                CONTROL_MALL_NOTIFY, 0));
+        CTextBoard* pBoard = pNotify;
+        pBoard->SetPrimaryTextureName(LString("interface\\mall\\mall_communicate.ddj"), 0, 0);   // slot 13
+        if ( g_pLocalPlayer && g_pLocalPlayer->GetAccountFlag1() )
+        {
+            static_cast<CIFEventGate*>(CGWnd::CreateWnd(this, &g_CIFEventGateRuntimeClass, &rcGate,
+                                                        CONTROL_EVENT_GATE_ACCOUNT, 0))->LoadEventInterface(1);
+        }
+        m_bEventGatesCreated = 1;
+    }
+    g_GlobalDataManager.RequestActionGuide1();
+    g_GlobalDataManager.RequestActionGuide4();
+    if ( !g_charDependentData.HasTrainingCamp() && g_pLocalPlayer->m_byLevel < BEGINNER_GUIDE_MAX_LEVEL )
+        g_pCGInterface->ShowBeginnerGuideIcon();
+
+    // A reset character gets the default quick-bar slots (each one saved to the server).
+    if ( g_pLocalPlayer->m_byUnknown20D9 )
+    {
+        for ( BYTE bySaved = 0; bySaved < DEFAULT_QUICK_SLOT_COUNT; )
+        {
+            const SDefaultQuickSlot& slot = s_aDefaultQuickSlots[bySaved];
+            GetUnderMenuBar()->SetQuickSlotData(slot.byIndex, slot.bySubKind, slot.dwData);
+            ++bySaved;
+            GetUnderMenuBar()->SendQuickSlotSave(bySaved);
+        }
+        GetUnderMenuBar();   // 0x777F10: the lookup, then an empty call on it
+    }
+    m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true)->SetVisible(TRUE);
+    static_cast<CNIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
+    if ( g_pCIFTimeDrivenWnd )
+        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
+    m_windows.FindValueByKey(WND_DELAY_GAUGE, true)->RequestHeadReorder();
+}
+
 // 0x787860
 void CGInterface::CloseInterfaceWindows()
 {
@@ -6700,7 +6937,7 @@ void CGInterface::CloseInterfaceWindows()
     ToggleCOSWnd(0, 0, 0);
     ToggleExtQuickSlotWnd(0);
     if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
-        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->GetTrackedQuestIds(m_vec838);
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->GetTrackedQuestIds(m_vecTrackedQuestIds);
     m_bDragMoved = 0;
     g_pControler->ShowCursor(true);
     static_cast<CIFStorageRoom*>(m_windows.FindValueByKey(WND_STORAGE, true))->m_bActive = 0;   // inline 0x6CC050

@@ -222,6 +222,8 @@ public:
     void  StartCameraTween(int nKind, int nRange, int nTimer4Period, int nTimer5Period);
     // 0x798FE0: add / remove the letter alarm guide icon (55) on the alarm guide manager.
     void  ToggleLetterAlarmIcon(BYTE bOn);
+    // 0x799440: show the beginner guide icon (30006) on the alarm guide manager.
+    void  ShowBeginnerGuideIcon();
     // 0x799C30: load / remove the open-market interface (197, res_ui\open_market_2.2dt).
     void  ToggleOpenMarketResources(BYTE bOpen);
     // 0x799CC0: load (and place) / remove the free-PVP interface (187, res_uirpvp.2dt).
@@ -645,6 +647,10 @@ public:
     void  ApplyOptionMask(DWORD dwMask, int nUnused, const LVector<SAbnormalState>::Type* pSlots);
     // 0x7851E0 (index ClearInterfaceOwnedTree): free every owned data block and empty the map.
     void  ClearOwnedData();
+    // 0x786F30 (CPSMission, entering the game world): the in-game windows: the equipment / inventory
+    // panels, the NIF panels, the layout of the under menu bar and the chat, the timers 1 / 2 / 3 / 12,
+    // the selection marker, the buff icons, the region title, the event gates and the default quick bar.
+    void  InitializeGameWindows();
     // 0x787860: leaving the game world: stop the music, close every game window and COS interface,
     // clear the drop items and the owned data.
     void  CloseInterfaceWindows();
@@ -799,7 +805,7 @@ public:
     CNavigationDeadreckon m_navDeadreckon;        // +0x6AC (ctor 0x9EB200, dtor 0x9EB110)
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
     BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
-    BYTE   m_by704;                               // +0x704
+    BYTE   m_bEventGatesCreated;                  // +0x704 the event gates / mall notice exist (InitializeGameWindows)
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
     DWORD  m_dw70C;                               // +0x70C
@@ -870,7 +876,7 @@ public:
     BYTE   abyPad82E[2];
     int    m_nDragX;                              // +0x830
     int    m_nDragY;                              // +0x834
-    LVector<DWORD>::Type m_vec838;                // +0x838
+    LVector<DWORD>::Type m_vecTrackedQuestIds;    // +0x838 the mini quest list's quests kept over CloseInterfaceWindows
     LMap<DWORD, void*>::Type m_mapOwnedData;      // +0x848 Register / Find / RemoveOwnedData (malloc'ed blocks)
 
 private:
@@ -938,7 +944,7 @@ C_ASSERT(offsetof(CGInterface, m_pPendingItemRecord)   == 0x818);
 C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
 C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
 C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);
-C_ASSERT(offsetof(CGInterface, m_vec838)               == 0x838);
+C_ASSERT(offsetof(CGInterface, m_vecTrackedQuestIds)               == 0x838);
 C_ASSERT(offsetof(CGInterface, m_mapOwnedData)         == 0x848);
 
 // 0x0110F80C: the interface (set by the constructor, cleared by the destructor).

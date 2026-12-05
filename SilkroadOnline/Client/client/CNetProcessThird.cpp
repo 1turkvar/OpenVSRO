@@ -79,8 +79,6 @@ extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* p
 extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
 // 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
-// 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
-extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
 extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
 // 0x65C540 (CAlramGuideMgrWnd, unported): a guide window nControlId is shown.
@@ -2224,7 +2222,7 @@ namespace
         RefreshApprenticeShipPanel();
         g_pCGInterface->HideWnd161();               // the original passes 0
         g_charDependentData.m_mentorReg.SetEntry(NULL);
-        CGInterface_ShowIcon30006(g_pCGInterface);
+        g_pCGInterface->ShowBeginnerGuideIcon();
     }
 
     // The honor buff states (interface message 8) of every camp value are dropped with the values.
@@ -2435,7 +2433,7 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
             RefreshApprenticeShipPanel();
             g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
             g_pCGInterface->RefreshWnd161();
-            CGInterface_ShowIcon30006(g_pCGInterface);
+            g_pCGInterface->ShowBeginnerGuideIcon();
             g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_TC_JOIN_ANNOUNCE"));
         }
         else if ( byResult == RESULT_ERROR )
