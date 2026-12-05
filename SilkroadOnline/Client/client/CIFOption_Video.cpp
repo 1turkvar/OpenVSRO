@@ -1,4 +1,5 @@
 #include "CIFOption_Video.h"
+#include "CIFOption.h"                          // g_CIFOptionRuntimeClass (the parent window)
 #include "CIFVideoOptionSlot.h"
 #include "CIFComboBox.h"
 #include "CIFScrollManager.h"
@@ -24,7 +25,6 @@ SGWndRuntimeClass g_CIFOption_VideoRuntimeClass("CIFOption_Video", CIFOption_Vid
 // 0xDAC064: the CIFOption_Video message map, walked by the dispatcher.
 extern BYTE g_CIFOption_VideoMessageMap_DAC064;
 
-extern SGWndRuntimeClass g_CIFOptionRuntimeClass;          // 0x00EEB038  CIFOption (unported)
 
 // --- unported callees ---
 // ApplyClientResolution (free): switch the screen to pMode.

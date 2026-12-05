@@ -33104,3 +33104,24 @@ sro_client	0x564160	sub_564160	CIFSupporterChatWnd::AppendChatMessage
 sro_client	0x564370	sub_564370	CIFSupporterChatWnd::RefreshSupporterList
 sro_client	0x564410	sub_564410	CIFSupporterChatWnd::OnKeyDown
 sro_client	0x5636e0	sub_5636E0	CIFSupporterChatWnd::`scalar deleting destructor'
+sro_client	0x6ee2b0	sub_6EE2B0	CIFOption::CIFOption
+sro_client	0x6ee2f0	sub_6EE2F0	CIFOption::~CIFOption
+sro_client	0x6eeb90	sub_6EEB90	CIFOption::CreateObject
+sro_client	0x6ee250	sub_6EE250	CIFOption::DestroyObject
+sro_client	0x6ee2e0	sub_6EE2E0	CIFOption::GetClassMetadataAddress
+sro_client	0x6eeb80	sub_6EEB80	CIFOption::GetClassMetadataValue
+sro_client	0x6ee270	sub_6EE270	CIFOption::GetSharedDispatchMetadata
+sro_client	0x6ee330	sub_6EE330	CIFOption::SetVisible
+sro_client	0x6ee3b0	sub_6EE3B0	CIFOption::CloseWindow
+sro_client	0x6ee3d0	sub_6EE3D0	CIFOption::CancelChanges
+sro_client	0x6ee450	sub_6EE450	CIFOption::OnKeyDown
+sro_client	0x6ee470	sub_6EE470	CIFOption::OnCancel
+sro_client	0x6ee490	sub_6EE490	CIFOption::OnTabClick
+sro_client	0x6eeb30	sub_6EEB30	CIFOption::OnCloseButton
+sro_client	0x6eeb50	sub_6EEB50	CIFOption::OnVideoPresetChanged
+sro_client	0x6eec20	sub_6EEC20	CIFOption::SaveOptions
+sro_client	0x6eedc0	sub_6EEDC0	CIFOption::ApplyChanges
+sro_client	0x6eee40	sub_6EEE40	CIFOption::OnApply
+sro_client	0x6eee60	sub_6EEE60	CIFOption::OnCreate
+sro_client	0x6eec00	sub_6EEC00	CIFOption::`scalar deleting destructor'
+sro_client	0x6eeb70	sub_6EEB70	CIFOption::`scalar deleting destructor' (CTextBoard thunk)
