@@ -71,6 +71,8 @@
 #include "CIFVerticalScroll.h"
 #include "CIFSkill.h"
 #include "CIFQuickPartyWnd.h"
+#include "SInstanceEnterRequest.h"
+#include "SGuildView.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
@@ -84,6 +86,8 @@
 // --- unported callees ---
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
+// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
+extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
@@ -132,6 +136,25 @@ namespace
     const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInterface.cpp";
     const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
     const int   ASSERT_LINE_JOB_TYPE = 3092;           // OnJobExpUpdate
+    const int   ASSERT_LINE_QUESTION_EXCHANGE = 1609;  // OnQuestionRequest: GetGidObjectChecked
+    const int   ASSERT_LINE_QUESTION_KIND = 1677;      // OnQuestionRequest: a party kind other than 2 / 3
+    // OnQuestionRequest: the question kinds of packet 0x3080.
+    const BYTE  QUESTION_EXCHANGE           = 1;
+    const BYTE  QUESTION_PARTY_INVITE       = 2;
+    const BYTE  QUESTION_PARTY_INVITE2      = 3;
+    const BYTE  QUESTION_RESURRECTION       = 4;
+    const BYTE  QUESTION_GUILD_INVITE       = 5;
+    const BYTE  QUESTION_UNION_INVITE       = 6;
+    const BYTE  QUESTION_ENTER_INSTANCE     = 7;
+    const BYTE  QUESTION_REBIRTH_MUTATION   = 8;
+    const BYTE  QUESTION_TRAINING_CAMP_JOIN = 9;
+    const BYTE  QUESTION_GUILD_WAR          = 10;
+    const int   OPTION_ACCEPT_PARTY     = 1;           // SGameOptions::abOption00 switches
+    const int   OPTION_ACCEPT_EXCHANGE  = 2;
+    const DWORD TIMER_REBIRTH_ASK       = 15;          // the local player's rebirth question timer
+    const int   SIMPLE_MSGBOX_REBIRTH_MUTATION   = 2;  // "simple_msgbox_type" of the boxes
+    const int   SIMPLE_MSGBOX_ENTER_INSTANCE     = 4;
+    const int   SIMPLE_MSGBOX_TRAINING_CAMP_JOIN = 8;
     const BYTE  JOB_DONATION_MENU = 0;                 // OnJobDonationResult kinds
     const BYTE  JOB_DONATION_DONE = 1;
     const BYTE  TOO_FAR_FROM_TRADE_CART = 1;           // OnTooFarError kinds
@@ -686,6 +709,151 @@ void CNetProcessIn::OnExchangeStarted(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x88AA60 [0x3080]
+void CNetProcessIn::OnQuestionRequest(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byKind = 0;
+    DWORD dwSenderGid = 0;
+    *pMsg >> byKind >> dwSenderGid;
+    CIGIDObject* pSender = CIGIDObject::GetGidObject(dwSenderGid);
+    const SGameOptions& options = g_Game.m_gameOptions;
+    CMessageBoxManager* pBoxes = g_pCGInterface->GetMessageBoxManager();
+    switch ( byKind )
+    {
+    case QUESTION_EXCHANGE:
+        // The exchange option off: refused at once.
+        if ( !options.abOption00[OPTION_ACCEPT_EXCHANGE] )
+        {
+            g_InterfaceNetSender.SendExchangeAnswer(0);
+            break;
+        }
+        if ( pSender && pSender->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            pBoxes->CloseGameplayMessageBoxes();
+            pBoxes->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_DEAL_ASK, 0, dwSenderGid,
+                                     pSender->m_strName);
+            CICharactor* pPartner = static_cast<CICharactor*>(
+                CIGIDObject::GetGidObjectChecked(dwSenderGid, kSourceFile, ASSERT_LINE_QUESTION_EXCHANGE));
+            if ( pPartner )
+                GetExchangeWnd()->SetPartner(pPartner);
+        }
+        break;
+
+    case QUESTION_PARTY_INVITE:
+    case QUESTION_PARTY_INVITE2:
+    {
+        BYTE bySettings = 0;
+        *pMsg >> bySettings;
+        if ( !options.abOption00[OPTION_ACCEPT_PARTY] )
+        {
+            // The party option off: refused at once.
+            if ( byKind == QUESTION_PARTY_INVITE )
+                g_InterfaceNetSender.SendPartyInviteRefuse();
+            else if ( byKind == QUESTION_PARTY_INVITE2 )
+                g_InterfaceNetSender.SendPartyInvite2Refuse();
+            else if ( !BSAssertDialog(ASSERT_LINE_QUESTION_KIND, kSourceFile, "false") )
+                __debugbreak();
+            break;
+        }
+        // The proposal box gets the settings as (bit 2 << 2) | (bit 0 << 1) | bit 1.
+        const BYTE bExpShared  = (bySettings & 1) ? 1 : 0;
+        const BYTE bItemShared = (bySettings & 2) ? 1 : 0;
+        const BYTE bSetting4   = (bySettings & 4) ? 1 : 0;
+        if ( pSender && pSender->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            pBoxes->CloseGameplayMessageBoxes();
+            const DWORD dwParam = ((bSetting4 * 2) | bExpShared) * 2 | bItemShared;
+            pBoxes->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_PARTY_PROPOSAL, dwParam, dwSenderGid,
+                                     pSender->m_strName);
+        }
+        break;
+    }
+
+    case QUESTION_RESURRECTION:
+        // A resurrection offer replaces the rebirth boxes.
+        g_pLocalPlayer->KillTimer(TIMER_REBIRTH_ASK);
+        pBoxes->CloseMessageBox(CIFMessageBox::MSGBOX_REBIRTH);
+        pBoxes->CloseMessageBox(CIFMessageBox::MSGBOX_SKILL_RESURRECTION);
+        pBoxes->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_SKILL_RESURRECTION, 0, dwSenderGid, LWString(L""));
+        break;
+
+    case QUESTION_GUILD_INVITE:
+    case QUESTION_UNION_INVITE:
+        if ( pSender && pSender->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            SGuildView* pGuild = static_cast<CICUser*>(pSender)->GetGuild();
+            if ( pGuild )
+            {
+                pBoxes->CloseGameplayMessageBoxes();
+                const int nType = (byKind == QUESTION_GUILD_INVITE) ? CIFMessageBox::MSGBOX_GUILD_JOIN_REQUEST
+                                                                     : CIFMessageBox::MSGBOX_GUILD_ALLY_JOIN;
+                pBoxes->CreateMessageBox(g_pCGInterface, nType, 0, dwSenderGid, pGuild->strName);
+            }
+        }
+        break;
+
+    case QUESTION_ENTER_INSTANCE:
+    {
+        // The request body is read and dropped; the NPC window closes for the question.
+        SInstanceEnterRequest request;
+        request.Read(pMsg);
+        if ( g_pCGInterface->GetNpcWindow() )
+            g_pCGInterface->GetNpcWindow()->CloseWindow();
+        CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(
+            g_pCGInterface, LWString(g_TextStringManager.GetText(L"UIIT_MSG_QUEST_ENTER_INSTANCE")->c_str()),
+            LWString(L"UIIT_STT_CONFIRM_BOX"), 1, NULL);
+        if ( pBox )
+        {
+            pBox->SetParam("simple_msgbox_type", SIMPLE_MSGBOX_ENTER_INSTANCE);
+            pBox->SetVisible(1);
+            pBox->StartAutoCloseTimer();
+        }
+        break;
+    }
+
+    case QUESTION_REBIRTH_MUTATION:
+    {
+        g_pLocalPlayer->KillTimer(TIMER_REBIRTH_ASK);
+        pBoxes->CloseMessageBox(CIFMessageBox::MSGBOX_REBIRTH);
+        // (No NULL test of the box in the original.)
+        CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(
+            NULL, *g_TextStringManager.GetText(L"UIIT_MSG_MSGBOX_ASK_REBIRTH_MUTATION"),
+            LWString(L"UIIT_STT_AGREEMENT_BOX"), 1, NULL);
+        pBox->SetParam("simple_msgbox_type", SIMPLE_MSGBOX_REBIRTH_MUTATION);
+        pBox->StartAutoCloseTimer();
+        break;
+    }
+
+    case QUESTION_TRAINING_CAMP_JOIN:
+    {
+        LString strNarrowName;
+        *pMsg >> strNarrowName;
+        LWString strName;
+        strName.assign(MultiToLWString(strNarrowName), 0, LWString::npos);
+        CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(
+            g_pCGInterface, LWString(L""), LWString(L"UIIT_PAG_PARTYMATCH_JOINREQUEST"), 1, NULL);
+        if ( pBox )
+        {
+            LWString strText;
+            LWString strFormatted;
+            strText.assign(*FormatWString(&strFormatted, g_TextStringManager.GetText(L"UIIT_STT_TC_JOIN_REQUEST")->c_str(),
+                                          strName.c_str()), 0, LWString::npos);
+            pBox->SetMessageText(strText, 0xFFFFFFFF, 1);
+            pBox->SetLayoutValue1(1);
+            pBox->SetLayoutValue2(1);
+            pBox->SetParam("simple_msgbox_type", SIMPLE_MSGBOX_TRAINING_CAMP_JOIN);
+            pBox->SetVisible(1);
+            pBox->StartAutoCloseTimer();
+        }
+        break;
+    }
+
+    case QUESTION_GUILD_WAR:
+        OnGuildWarRequest(pMsg);
+        break;
     }
 }
 

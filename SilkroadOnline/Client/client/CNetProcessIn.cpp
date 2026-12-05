@@ -150,7 +150,7 @@ namespace
         { 0x706D, &CNetProcessIn::OnPartyMatchJoinRequest },  // 0x884660
         { 0xB06D, &CNetProcessIn::OnPartyMatchJoinAnswer },  // 0x8847D0
         { 0xB081, &CNetProcessIn::OnExchangeStarted },
-        { 0x3080, NULL },  // 0x88AA60
+        { 0x3080, &CNetProcessIn::OnQuestionRequest },  // 0x88AA60
         { 0x3085, &CNetProcessIn::OnExchangeRequested },
         { 0xB082, &CNetProcessIn::OnExchangePartnerLocked },
         { 0xB083, &CNetProcessIn::OnExchangeConfirmed },

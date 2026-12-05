@@ -95,6 +95,10 @@ public:
     void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
     // 0x880330 [0xB081]: the exchange answer: result 1 the partner (the exchange window opens), 2 an error.
     void OnExchangeStarted(CMsgStreamBuffer* pMsg);
+    // 0x88AA60 [0x3080]: a question from another player (kind byte + sender id): an exchange, a party
+    // invitation (refused at once when the options say so), a resurrection, a guild / union invitation,
+    // a quest instance, a rebirth mutation, a training camp join request, or a guild war request.
+    void OnQuestionRequest(CMsgStreamBuffer* pMsg);
     // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
     void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).

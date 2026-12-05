@@ -30160,3 +30160,8 @@ sro_client	0x6db960	sub_6DB960	CIFSetPartyMode::SetExtentAlias
 sro_client	0x6db980	sub_6DB980	CIFSetPartyMode::OnCreate
 sro_client	0x656d50	sub_656D50	CIFCheckBox::SetChecked
 sro_client	0x656db0	sub_656DB0	CIFCheckBox::IsChecked
+sro_client	0x88aa60	sub_88AA60	CNetProcessIn::OnQuestionRequest
+sro_client	0x889cc0	sub_889CC0	SInstanceEnterRequest::Read
+sro_client	0x88a9d0	sub_88A9D0	SInstanceEnterRequest::SInstanceEnterRequest
+sro_client	0x97bfe0	sub_97BFE0	g_poolPartyRegData (static constructor)
+sro_client	0x97c000	sub_97C000	g_poolPartyRegData (static destructor)
