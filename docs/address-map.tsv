@@ -25735,3 +25735,15 @@ sro_client	0x807ff0	sub_807FF0	CIFApprenticeShipHonorSlot::GetClassMetadataValue
 sro_client	0x808090	sub_808090	CIFApprenticeShipHonorSlot::OnCreate
 sro_client	0x808100	sub_808100	CIFApprenticeShipHonorSlot::SetRow
 sro_client	0x808440	sub_808440	CIFApprenticeShipHonorSlot::ClearRow
+sro_client	0x75bd10	sub_75BD10	CIFFortressMakeItemWndSlot::CIFFortressMakeItemWndSlot
+sro_client	0x75bc40	sub_75BC40	CIFFortressMakeItemWndSlot::~CIFFortressMakeItemWndSlot
+sro_client	0x75bcf0	sub_75BCF0	CIFFortressMakeItemWndSlot::`scalar deleting destructor'
+sro_client	0x75bcd0	sub_75BCD0	CIFFortressMakeItemWndSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x75bdf0	sub_75BDF0	CIFFortressMakeItemWndSlot::CreateObject
+sro_client	0x75b880	sub_75B880	CIFFortressMakeItemWndSlot::DestroyObject
+sro_client	0x75bcc0	sub_75BCC0	CIFFortressMakeItemWndSlot::GetClassMetadataAddress
+sro_client	0x75bce0	sub_75BCE0	CIFFortressMakeItemWndSlot::GetClassMetadataValue
+sro_client	0x75b8b0	sub_75B8B0	CIFFortressMakeItemWndSlot::GetSharedDispatchMetadata
+sro_client	0x75bb60	sub_75BB60	CIFFortressMakeItemWndSlot::OnCreate
+sro_client	0x75b900	sub_75B900	CIFFortressMakeItemWndSlot::SetMakeButtonEnabled
+sro_client	0x75ba30	sub_75BA30	CIFFortressMakeItemWndSlot::SetItem
