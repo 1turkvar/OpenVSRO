@@ -30999,3 +30999,4 @@ sro_client	0x7e9930	sub_7E9930	CNewItemMallConfirmBuy::GetClassMetadataValue
 sro_client	0x7e9940	sub_7E9940	CNewItemMallConfirmBuy::CNewItemMallConfirmBuy
 sro_client	0x7e9a80	sub_7E9A80	CNewItemMallConfirmBuy::ScalarDeletingDestructor
 sro_client	0x7e9aa0	sub_7E9AA0	CNewItemMallConfirmBuy::CreateObject
+sro_client	0x8990c0	sub_8990C0	CNetProcessThird::OnSilkHistory

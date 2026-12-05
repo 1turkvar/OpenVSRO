@@ -42,6 +42,10 @@ public:
     void OnInterfaceIconSet(CMsgStreamBuffer* pMsg);
     // 0x899060 [0x320B]: interface message 4 clears the icon of an id.
     void OnInterfaceIconCleared(CMsgStreamBuffer* pMsg);
+    // 0x8990C0 [0xB11A]: the silk history of the new item mall: list 1 the purchases
+    // (CNIFSilkBuyList), any other list the receipts of that kind (CNIFSilkRecieveList): the lines
+    // {amount, date} replace the shown ones ("not inquired" without lines).
+    void OnSilkHistory(CMsgStreamBuffer* pMsg);
     // 0x8992B0 [0x3159]: a skill state joins the magic state board (and interface message 5).
     void OnSkillStateAdded(CMsgStreamBuffer* pMsg);
     // 0x899350 [0x315A]: three DWORDs and a byte, dropped.
