@@ -3,6 +3,7 @@
 #include "CIFEquipment.h"
 #include "CIFParty.h"
 #include "CIFSkill.h"
+#include "CIFApprenticeShip.h"
 #include "CIFButton.h"                          // AddButtonFlags
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
@@ -120,7 +121,7 @@ char CIFMainPopup::OnCreate(int nParam)
     m_pPartyWnd          = static_cast<CIFParty*>(m_resource.FindValueByKey(PANEL_PARTY, true));
     m_pPlayerInfoWnd     = m_resource.FindValueByKey(PANEL_PLAYER_INFO, true);
     m_pQuestWnd          = m_resource.FindValueByKey(PANEL_QUEST, true);
-    m_pApprenticeShipWnd = m_resource.FindValueByKey(PANEL_APPRENTICESHIP, true);
+    m_pApprenticeShipWnd = static_cast<CIFApprenticeShip*>(m_resource.FindValueByKey(PANEL_APPRENTICESHIP, true));
     m_pInventoryTab      = m_resource.FindValueByKey(CONTROL_TAB_INVENTORY, true);
     m_pSkillTab          = m_resource.FindValueByKey(CONTROL_TAB_SKILL, true);
     m_pActionTab         = m_resource.FindValueByKey(CONTROL_TAB_ACTION, true);
@@ -354,7 +355,7 @@ CIFWnd* CIFMainPopup::GetQuestWnd()
 }
 
 // 0x6A1E70
-CIFWnd* CIFMainPopup::GetApprenticeShipWnd()
+CIFApprenticeShip* CIFMainPopup::GetApprenticeShipWnd()
 {
     AssertPanel(m_pApprenticeShipWnd, 325, "Mainpop\xbf\xa1 \xbc\xbc\xc6\xc3\xb5\xc8 ApprenticeShip\xc0\xcc \xc0\xcc\xbb\xf3\xc7\xcf\xb4\xd9");
     return m_pApprenticeShipWnd;

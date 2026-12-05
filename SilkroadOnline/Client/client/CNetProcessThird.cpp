@@ -39,6 +39,7 @@
 #include "CCharacterDependentData.h"     // g_charDependentData: the training camp
 #include "STrainingCampInfo.h"
 #include "STrainingCampMember.h"
+#include "CIFApprenticeShip.h"
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
 #include "CNIFOpenMarket.h"
@@ -100,8 +101,6 @@ extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManag
                                                                 const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
-// 0x6E9B00 (CIFApprenticeShip, unported): the apprenticeship panel refreshes its members.
-extern void (__thiscall* CIFApprenticeShip_RefreshMembers)(CIFWnd* pApprenticeShip);           // 0x6E9B00
 // 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
 extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
@@ -2066,7 +2065,7 @@ void CNetProcessThird::OnTrainingCampData(CMsgStreamBuffer* pMsg)
 {
     g_charDependentData.ResetTrainingCampState();
     g_charDependentData.ReadTrainingCampData(pMsg);
-    CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
+    g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd->RefreshMembers();   // inline 0x6A1EB0
     if ( g_charDependentData.GetTrainingCamp()->byValue20 )
     {
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
@@ -2085,7 +2084,7 @@ void CNetProcessThird::OnTrainingCampOpened(CMsgStreamBuffer* pMsg)
         g_charDependentData.ReadTrainingCampData(pMsg);
         static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
         g_pCGInterface->ShowPanel77();
-        CIFApprenticeShip_RefreshMembers(g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd);
+        g_pCGInterface->GetMainPopup()->m_pApprenticeShipWnd->RefreshMembers();   // inline 0x6A1EB0
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_OPEN_SUCCESS")->c_str());
     }

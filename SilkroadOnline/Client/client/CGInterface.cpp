@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
+#include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
 #include "CIFPartyMatch.h"
 #include "CIFQuickPartyWnd.h"
 #include "CIFEquipment.h"

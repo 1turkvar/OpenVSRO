@@ -30488,3 +30488,46 @@ sro_client	0x56ef90	sub_56EF90	CAlchemyMgrDecompEquipment::SendCancelRequest
 sro_client	0x56f010	sub_56F010	CAlchemyMgrManufacturing::SendCancelRequest
 sro_client	0x578090	sub_578090	CAlchemyMgrReinforce::SendCancelRequest
 sro_client	0x778210	sub_778210	CGInterface::ShowSystemMessageFormat
+sro_client	0x6ea530	sub_6EA530	CIFApprenticeShipSlot::DestroyObject
+sro_client	0x6ea550	sub_6EA550	CIFApprenticeShipSlot::GetSharedDispatchMetadata
+sro_client	0x6ea560	sub_6EA560	CIFApprenticeShipSlot::CIFApprenticeShipSlot
+sro_client	0x6ea610	sub_6EA610	CIFApprenticeShipSlot::GetClassMetadataAddress
+sro_client	0x6ea620	sub_6EA620	CIFApprenticeShipSlot::OnDeviceReset
+sro_client	0x6ea670	sub_6EA670	CIFApprenticeShipSlot::OnDeviceLost
+sro_client	0x6ea6e0	sub_6EA6E0	CIFApprenticeShipSlot::SetFaceDirty
+sro_client	0x6ea6f0	sub_6EA6F0	CIFApprenticeShipSlot::OnMessageBoxResult
+sro_client	0x6ea810	sub_6EA810	CIFApprenticeShipSlot::GetClassMetadataValue
+sro_client	0x6ea820	sub_6EA820	CIFApprenticeShipSlot::CreateObject
+sro_client	0x6ea890	sub_6EA890	CIFApprenticeShipSlot::LoadFaceModel
+sro_client	0x6ea920	sub_6EA920	CIFApprenticeShipSlot::~CIFApprenticeShipSlot
+sro_client	0x6eaa10	sub_6EAA10	CIFApprenticeShipSlot::Clear
+sro_client	0x6eab30	sub_6EAB30	CIFApprenticeShipSlot::SetMember
+sro_client	0x6eb0f0	sub_6EB0F0	CIFApprenticeShipSlot::OnClickAction
+sro_client	0x6eb570	sub_6EB570	CIFApprenticeShipSlot::~CIFApprenticeShipSlot (scalar deleting, vslot 2)
+sro_client	0x6eb590	sub_6EB590	CIFApprenticeShipSlot::OnCreate
+sro_client	0x6eb740	sub_6EB740	CIFApprenticeShipSlot::RenderFace
+sro_client	0x6ebb60	sub_6EBB60	CIFApprenticeShipSlot::UpdateChildrenAndOrder
+sro_client	0x6e8640	sub_6E8640	CIFApprenticeShip::DestroyObject
+sro_client	0x6e8680	sub_6E8680	CIFApprenticeShip::GetSharedDispatchMetadata
+sro_client	0x6e8690	sub_6E8690	CIFApprenticeShip::CIFApprenticeShip
+sro_client	0x6e8760	sub_6E8760	CIFApprenticeShip::GetClassMetadataAddress
+sro_client	0x6e8770	sub_6E8770	CIFApprenticeShip::OnClickMentorMatch
+sro_client	0x6e8780	sub_6E8780	CIFApprenticeShip::OnDeviceLost
+sro_client	0x6e87e0	sub_6E87E0	CIFApprenticeShip::OnDeviceReset
+sro_client	0x6e8830	sub_6E8830	CIFApprenticeShip::OnMessageBoxResult
+sro_client	0x6e8890	sub_6E8890	CIFApprenticeShip::GetClassMetadataValue
+sro_client	0x6e88a0	sub_6E88A0	CIFApprenticeShip::CreateObject
+sro_client	0x6e8910	sub_6E8910	CIFApprenticeShip::LoadPortraitModel
+sro_client	0x6e89b0	sub_6E89B0	CIFApprenticeShip::OnClickInvite
+sro_client	0x6e8a90	sub_6E8A90	CIFApprenticeShip::OnClickWriteNotice
+sro_client	0x6e8b40	sub_6E8B40	CIFApprenticeShip::~CIFApprenticeShip
+sro_client	0x6e8c30	sub_6E8C30	CIFApprenticeShip::ClearMembers
+sro_client	0x6e8da0	sub_6E8DA0	CIFApprenticeShip::OnClickDissolve
+sro_client	0x6e8ed0	sub_6E8ED0	CIFApprenticeShip::OnMemberUpdate
+sro_client	0x6e9690	sub_6E9690	CIFApprenticeShip::OnClickNotice
+sro_client	0x6e9750	sub_6E9750	CIFApprenticeShip::~CIFApprenticeShip (scalar deleting, vslot 2)
+sro_client	0x6e9770	sub_6E9770	CIFApprenticeShip::OnCreate
+sro_client	0x6e9b00	sub_6E9B00	CIFApprenticeShip::RefreshMembers
+sro_client	0x6ea0c0	sub_6EA0C0	CIFApprenticeShip::RenderPortrait
+sro_client	0x6ea510	sub_6EA510	CIFApprenticeShip::UpdateChildrenAndOrder
+sro_client	0x6a1eb0	sub_6A1EB0	CIFMainPopup::RefreshApprenticeShip (inline: m_pApprenticeShipWnd->RefreshMembers)

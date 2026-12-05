@@ -124,6 +124,15 @@ struct SInterfaceNetSenderView
     void RequestWinterEventExchange();
     // 0x821E40 (index SendOp7470): open the training camp.
     void SendTrainingCampOpen(DWORD dwNpcId);
+    // 0x821F00 (index SendTCProposalRequest): request 0x7472, invite the selected character (or the
+    // owner of the selected pet) into the training camp; prints UIIT_STT_TC_PROPOSAL_PENDING.
+    void SendTrainingCampProposal(DWORD dwArg);
+    // 0x8220E0 (index SendOp7471): request 0x7471, dissolve the training camp.
+    void SendTrainingCampDissolve();
+    // 0x822180 (index SendPacket7475): request 0x7475 {byArg}, graduate from the training camp.
+    void SendTrainingCampGraduate(BYTE byArg);
+    // 0x822240 (index SendPacket7474): request 0x7474, leave the training camp.
+    void SendTrainingCampLeave();
     // 0x8222E0 (index SendOp7478): the training camp honor ranking.
     void SendTrainingCampRanking(DWORD dwNpcId);
     // 0x81DF20 (index SendOp70B1NameString): request 0x70B1 with the stall title *pTitle (ANSI).
@@ -266,6 +275,12 @@ struct SInterfaceNetSenderView
     // 0x824DD0 (index SendOp730DByteAndString): request 0x730D, byOp 1 blocks / 2 unblocks the chat of
     // strName on the server (CNIFBlockWnd).
     void SendChatBlockRequest(BYTE byOp, LWString strName);
+    // 0x824F80 (index SendAcademyInvitation): request 0x7473 {name}, the camp master bans the member
+    // *pName from the training camp.
+    void SendTrainingCampBan(const LWString* pName);
+    // 0x825100 (index SendAcademyBan): request 0x7476 {name}, the camp master graduates the member
+    // *pName by force.
+    void SendTrainingCampForceGraduation(const LWString* pName);
     // 0x820A60 (index SendOp7304): request 0x7304, delete the friend dwFriendId (CNIFFriendWnd).
     void SendDeleteFriend(DWORD dwFriendId);
     // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target
