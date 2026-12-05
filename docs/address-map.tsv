@@ -25403,3 +25403,15 @@ sro_client	0x47e760	sub_47E760	CNIFEdit::GetScrollMaximum
 sro_client	0x47e7a0	sub_47E7A0	CNIFEdit::SetScrollPositionAndCaret
 sro_client	0x47ef40	sub_47EF40	CNIFEdit::`vector deleting destructor' (CNIFTextBoard thunk)
 sro_client	0x46d920	sub_46D920	SetNIFClippedViewport
+sro_client	0x60a550	sub_60A550	CNIFMenuButton::DestroyObject
+sro_client	0x60abb0	sub_60ABB0	CNIFMenuButton::GetSharedDispatchMetadata
+sro_client	0x60abc0	sub_60ABC0	CNIFMenuButton::CNIFMenuButton
+sro_client	0x60abf0	sub_60ABF0	CNIFMenuButton::GetClassMetadataAddress
+sro_client	0x60ac00	sub_60AC00	CNIFMenuButton::~CNIFMenuButton
+sro_client	0x60ac20	sub_60AC20	CNIFMenuButton::OnChildrenCreated
+sro_client	0x60ac40	sub_60AC40	CNIFMenuButton::SetText
+sro_client	0x60ac70	sub_60AC70	CNIFMenuButton::GetCaptionOverflow
+sro_client	0x60ae00	sub_60AE00	CNIFMenuButton::`vector deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60af40	sub_60AF40	CNIFMenuButton::GetClassMetadataValue
+sro_client	0x60af50	sub_60AF50	CNIFMenuButton::CreateObject
+sro_client	0x60b320	sub_60B320	CNIFMenuButton::`scalar deleting destructor'
