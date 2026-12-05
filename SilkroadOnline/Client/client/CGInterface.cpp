@@ -432,7 +432,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pPendingItemRecord = NULL;
     m_pWnd410 = NULL;
     m_bInputLock = 0;
-    m_dw400 = 0;
+    m_pCameraDataWnd = NULL;
     m_bDragging = 0;
     m_bDragMoved = 0;
     m_nDragX = 0;

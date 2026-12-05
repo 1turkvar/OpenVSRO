@@ -206,6 +206,12 @@ public:
     // --- ref-object finders by code name ---
     // 0x9461A0: the shared record of the character, item or teleport building strCodeName; NULL.
     SObjectDefinition*         FindObjectRecordByCodeName(const LWString& strCodeName);
+    // 0x9463E0 / 0x9465C0 / 0x946930 (unported; the console's F2 / F3 / Ctrl+F2 completion): the
+    // character / item-and-quest / skill records whose code name contains pszPattern into *pmapOut
+    // (code name -> display line).
+    void                       ListCharacterDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
+    void                       ListItemAndQuestDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
+    void                       ListSkillDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
     // 0x945AE0: the character record strCodeName (ANSI key, on demand); NULL if none.
     CCharacterData*            FindCharacterDataByCodeName(const LWString& strCodeName);
 
@@ -414,6 +420,11 @@ public:
     LWString                   GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName); // 0x938A70
     // 0x93F460 (index name FindRecordByCodeName): the event_npc_look.txt row of strCodeName; NULL.
     SNpcCustomizationRecord*   FindNpcCustomization(LWString strCodeName);         // 0x93F460
+    // 0x8CBB20 (index Notify, free): forward (nKind, nParam) to the event guide manager (slot 1); 0
+    // without a manager (the console's "EventGuideTest").
+    int                        NotifyEventGuide(int nKind, int nParam);            // 0x8CBB20
+    // 0x8CBC00 (index GetControllerFlags, free): the already-shown guide bits; 0 without a manager.
+    ULONGLONG                  GetShownGuideMask();                                // 0x8CBC00
     // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
     // manager (the character's login data).
     void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
