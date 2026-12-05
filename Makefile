@@ -1684,7 +1684,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DecoEffectPlacement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoMoveObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SkillManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPHawk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPMover.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWRain.obj \
