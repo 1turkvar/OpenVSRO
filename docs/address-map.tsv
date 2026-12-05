@@ -34741,3 +34741,31 @@ sro_client	0x7f69a0	sub_7F69A0	CIFCASUserAnswer::~CIFCASUserAnswer (scalar delet
 sro_client	0x7f2490	sub_7F2490	CIFCASUserAnswer::SetSubject
 sro_client	0x7f2500	sub_7F2500	CIFCASUserAnswer::SetContents
 sro_client	0x7f5610	sub_7F5610	CIFCASRequestResult::~CIFCASRequestResult (scalar deleting)
+sro_client	0x7f0490	sub_7F0490	CIFCASRequestHelp::CIFCASRequestHelp
+sro_client	0x7f0520	sub_7F0520	CIFCASRequestHelp::~CIFCASRequestHelp
+sro_client	0x7f05f0	sub_7F05F0	CIFCASRequestHelp::CreateObject
+sro_client	0x7f0390	sub_7F0390	CIFCASRequestHelp::DestroyObject
+sro_client	0x7f04f0	sub_7F04F0	CIFCASRequestHelp::GetClassMetadataAddress
+sro_client	0x7f0510	sub_7F0510	CIFCASRequestHelp::GetClassMetadataValue
+sro_client	0x7f03b0	sub_7F03B0	CIFCASRequestHelp::GetSharedDispatchMetadata
+sro_client	0x7f0860	sub_7F0860	CIFCASRequestHelp::OnCreate
+sro_client	0x7f0470	sub_7F0470	CIFCASRequestHelp::SetExtentAlias
+sro_client	0x7f03c0	sub_7F03C0	CIFCASRequestHelp::CloseWindow
+sro_client	0x7f03d0	sub_7F03D0	CIFCASRequestHelp::LayoutTitleControls
+sro_client	0x7f0680	sub_7F0680	CIFCASRequestHelp::ShowRequestConfirmation
+sro_client	0x7f0e00	sub_7F0E00	CIFCASRequestHelp::OnKeyDown
+sro_client	0x7f0a60	sub_7F0A60	CIFCASRequestHelp::ValidateAndSubmitRequest
+sro_client	0x7f0450	sub_7F0450	CIFCASRequestHelp::OnCancel
+sro_client	0x7f5dd0	sub_7F5DD0	CIFCASRequestService::CIFCASRequestService
+sro_client	0x7f5e10	sub_7F5E10	CIFCASRequestService::~CIFCASRequestService
+sro_client	0x7f5fa0	sub_7F5FA0	CIFCASRequestService::CreateObject
+sro_client	0x7f5da0	sub_7F5DA0	CIFCASRequestService::DestroyObject
+sro_client	0x7f5e00	sub_7F5E00	CIFCASRequestService::GetClassMetadataAddress
+sro_client	0x7f5f90	sub_7F5F90	CIFCASRequestService::GetClassMetadataValue
+sro_client	0x7f5dc0	sub_7F5DC0	CIFCASRequestService::GetSharedDispatchMetadata
+sro_client	0x7f6030	sub_7F6030	CIFCASRequestService::OnCreate
+sro_client	0x7f5f70	sub_7F5F70	CIFCASRequestService::CloseWindow
+sro_client	0x7f5e30	sub_7F5E30	CIFCASRequestService::SelectTab
+sro_client	0x7f5f10	sub_7F5F10	CIFCASRequestService::OnTabClicked
+sro_client	0x7f0660	sub_7F0660	CIFCASRequestHelp::~CIFCASRequestHelp (scalar deleting)
+sro_client	0x7f6010	sub_7F6010	CIFCASRequestService::~CIFCASRequestService (scalar deleting)
