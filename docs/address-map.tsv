@@ -26559,3 +26559,5 @@ sro_client	0x778140	sub_778140	CGInterface.cpp GetWnd16Value (inline helper)
 sro_client	0x78e870	sub_78E870	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/3 test)
 sro_client	0x78e8b0	sub_78E8B0	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/10 test)
 sro_client	0x78f240	sub_78F240	CMsgStreamBuffer::WriteBytes (256-byte crest image, inlined)
+sro_client	0x788270	sub_788270	CGInterface::CreateSimpleMsgBox
+sro_client	0x7884e0	sub_7884E0	CGInterface::CreateSimpleMsgBoxEx

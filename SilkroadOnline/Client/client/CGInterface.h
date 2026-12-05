@@ -205,10 +205,21 @@ public:
     void  ToggleQuestReWnd(BYTE bOpen);
     // 0x7990E0: flip the visibility of the quest list (NIF 76).
     void  ToggleQuestListWindow();
-    // 0x7887E0 / 0x788750: the simple message box of kind byKind (NULL when none) / schedule its delete
-    // and forget it (asserts that it exists).
-    CGWnd* GetSimpleMsgBox(BYTE byKind);
-    void  CloseSimpleMsgBox(BYTE byKind);
+    // 0x788270: create a simple message box (CIFMessageBox, layout 9: text dialog 360 x 151) under
+    // pParent (NULL: the interface) with the text strText, the title text key strTitleKey and the buttons
+    // byListButtons; its buttons notify pNotifyTarget (NULL: the parent). It is centred, gets the next
+    // simple box id (its control id is the id + 10000, kept in m_dwPayloadWndId) and is remembered in
+    // m_mapSimpleMsgBox. NULL when the window cannot be created.
+    CIFMessageBox* CreateSimpleMsgBox(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                      BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7884E0: as CreateSimpleMsgBox, but pParent is taken as it is (the original's NIF windows pass
+    // themselves).
+    CIFMessageBox* CreateSimpleMsgBoxEx(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                        BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7887E0 / 0x788750: the simple message box dwBoxId (NULL when none) / schedule its delete and
+    // forget it (asserts that it exists).
+    CGWnd* GetSimpleMsgBox(DWORD dwBoxId);
+    void  CloseSimpleMsgBox(DWORD dwBoxId);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.
@@ -312,6 +323,9 @@ public:
     // 0x799330: the fortress war application window is shown (m_by7B7).
     void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
 private:
+    // The shared body of CreateSimpleMsgBox / CreateSimpleMsgBoxEx (the original has two copies).
+    CIFMessageBox* CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                           BYTE byListButtons, CGWnd* pNotifyTarget, int nAssertLine);
     // The shared body of the three plain fortress toggles (300 / 301 / 302).
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
@@ -548,8 +562,8 @@ public:
     WORD   m_wInputState;                         // +0x7B8 OnTimer
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
-    LMap<BYTE, CGWnd*>::Type m_mapSimpleMsgBox;   // +0x7BC the simple message boxes by kind (CreateSimpleMsgBox 0x788270)
-    DWORD  m_dw7C8;                               // +0x7C8
+    LMap<DWORD, CGWnd*>::Type m_mapSimpleMsgBox;  // +0x7BC the simple message boxes by id (CreateSimpleMsgBox 0x788270)
+    DWORD  m_dwLastSimpleMsgBoxId;                // +0x7C8 the id the next simple message box gets (0, 1, ...)
     BYTE   m_by7CC;                               // +0x7CC
     BYTE   m_by7CD;                               // +0x7CD
     BYTE   abyPad7CE[2];

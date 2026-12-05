@@ -319,7 +319,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
         m_pTargetingObject = CPreUseItem_Construct(pMemory);
     m_f63C = 20.0f;
     m_f638 = 40.0f;
-    m_dw7C8 = 0;
+    m_dwLastSimpleMsgBoxId = 0;
     m_bTimer13Active = 0;
     m_pHelperBubble = NULL;
     m_pWnd103 = NULL;
@@ -1430,18 +1430,18 @@ void CGInterface::ToggleQuestListWindow()
 // --- simple message boxes ---
 
 // 0x7887E0
-CGWnd* CGInterface::GetSimpleMsgBox(BYTE byKind)
+CGWnd* CGInterface::GetSimpleMsgBox(DWORD dwBoxId)
 {
-    LMap<BYTE, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(byKind);
+    LMap<DWORD, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(dwBoxId);
     if ( it == m_mapSimpleMsgBox.end() )
         return NULL;
     return it->second;
 }
 
 // 0x788750
-void CGInterface::CloseSimpleMsgBox(BYTE byKind)
+void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 {
-    LMap<BYTE, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(byKind);
+    LMap<DWORD, CGWnd*>::Type::iterator it = m_mapSimpleMsgBox.find(dwBoxId);
     if ( it == m_mapSimpleMsgBox.end() )
     {
         if ( !BSAssertDialog(5826, s_szSourceFile, "it != m_mapSimpleMsgBox.end()") )
@@ -3887,4 +3887,48 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
     msg.BeginRead();
     SendNetMessage(&msg);
     return 1;
+}
+
+// --- the simple message boxes ---
+
+// 0x788270
+CIFMessageBox* CGInterface::CreateSimpleMsgBox(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                               BYTE byListButtons, CGWnd* pNotifyTarget)
+{
+    if ( !pParent )
+        pParent = this;
+    return CreateSimpleMsgBoxUnder(pParent, strText, strTitleKey, byListButtons, pNotifyTarget, 5781);
+}
+
+// 0x7884E0
+CIFMessageBox* CGInterface::CreateSimpleMsgBoxEx(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                                 BYTE byListButtons, CGWnd* pNotifyTarget)
+{
+    return CreateSimpleMsgBoxUnder(pParent, strText, strTitleKey, byListButtons, pNotifyTarget, 5808);
+}
+
+CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                                    BYTE byListButtons, CGWnd* pNotifyTarget, int nAssertLine)
+{
+    const int  kSimpleBoxControlBase = 10000;
+    const BYTE kLayoutTextDialog = 9;
+    RECT rcBox = { 0, 0, 280, 144 };    // {x, y, cx, cy}
+    CIFMessageBox* pBox = static_cast<CIFMessageBox*>(CGWnd::CreateWnd(pParent, &g_CIFMessageBoxRuntimeClass,
+        &rcBox, m_dwLastSimpleMsgBoxId + kSimpleBoxControlBase, 0));
+    if ( !pBox )
+        return NULL;
+
+    ++m_dwLastSimpleMsgBoxId;
+    pBox->SwitchBoxType(kLayoutTextDialog);
+    pBox->ConfigureTextDialog(strText, strTitleKey, byListButtons, 360, 151);
+    pBox->SetVisible(1);
+    pBox->SetNotifyTarget(pNotifyTarget ? pNotifyTarget : pParent);
+    pBox->m_dwPayloadWndId = m_dwLastSimpleMsgBoxId;
+    CenterWndOnScreen(pBox, 0);
+    if ( m_mapSimpleMsgBox.find(m_dwLastSimpleMsgBoxId) != m_mapSimpleMsgBox.end()
+         && !BSAssertDialog(nAssertLine, s_szSourceFile,
+                            "m_mapSimpleMsgBox.find(m_dwLastSimpleMsgBoxID) == m_mapSimpleMsgBox.end()") )
+        __debugbreak();
+    m_mapSimpleMsgBox.insert(std::make_pair(m_dwLastSimpleMsgBoxId, static_cast<CGWnd*>(pBox)));
+    return pBox;
 }
