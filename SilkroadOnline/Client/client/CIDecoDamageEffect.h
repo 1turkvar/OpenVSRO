@@ -8,6 +8,7 @@
 #include "SActiveEffect.h"
 
 class CICharactor;
+class CIObject;
 struct SSkillEffectDef;
 struct SSkillResult;
 
@@ -25,7 +26,7 @@ class CIDecoDamageEffect : public CIDeco
 {
 public:
     // 0xA48F20 (the list of effects is cleared, its head freed, then ~CIDeco); scalar deleting thunk
-    // 0xA48FC0 (slot 2, frees via MemCacheFree 0xB96130). The effects themselves are not released here.
+    // 0xA48FC0 (slot 2, frees via MemCacheFree 0xB96130). The effects themselves are not released here: BUG(CL-2201).
     virtual ~CIDecoDamageEffect();
 
     // 0xA49820 (slot 14): until the sound is played, count the frame time and play it once more than
@@ -48,14 +49,14 @@ public:
     // health and its state is changed (dead 1, hit 11) with the hit number spawned.
     // pSkillRow: the skill effect row (its light), NULL for none; nSoundParam is the cue parameter of the
     // damage sound; nSoundMode selects the cue source (see PlayDamageSound).
-    void InitializeDamageEffects(const SSkillEffectDef* pSkillRow, CICharactor* pAttacker, CICharactor* pVictim,
+    void InitializeDamageEffects(const SSkillEffectDef* pSkillRow, CIObject* pAttacker, CICharactor* pVictim,
                                  const LString* pEffectFile, const SSkillResult* pResult, int nSoundParam,
                                  int nSoundMode, int bCharacterHitEffect, const D3DXVECTOR3* pEffectPos);
 
     // 0xA49780: mark the sound as played and play it: with nSoundMode 0 "snd_cridmg" (critical hits, then
     // "snd_dmg" when that cue does not exist) or "snd_dmg" on the attacker, else "snd_ddmg" on the
-    // victim. The sound manager's result (0 when the object is gone).
-    int PlayDamageSound();
+    // victim.
+    void PlayDamageSound();
 
 public:
     LList<SActiveEffect>::Type m_listEffects;   // +0x54 the running effects

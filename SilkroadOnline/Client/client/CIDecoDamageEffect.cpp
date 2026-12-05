@@ -1,5 +1,6 @@
 #include "CIDecoDamageEffect.h"
 #include "CICharactor.h"
+#include "CIObject.h"                           // the attacker (m_pAnimation, m_vWorldPos)
 #include "CICPlayer.h"                          // g_pLocalPlayer (0x00EEF5EC)
 #include "CIGIDObject.h"
 #include "CCObjAnimation.h"                     // the attacker's model (m_pAnimation->m_pAnim)
@@ -81,11 +82,12 @@ CIDecoDamageEffect::CIDecoDamageEffect()
 CIDecoDamageEffect::~CIDecoDamageEffect()
 {
     // The vptr is set, the effect list cleared and its head node freed (the member destructor), then
-    // ~CIDeco runs. The running effects are not released (exact).
+    // ~CIDeco runs.
+    // BUG(CL-2201): the running effects (the engine effect objects of m_listEffects) are never released.
 }
 
 // 0xA49290
-void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRow, CICharactor* pAttacker,
+void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRow, CIObject* pAttacker,
                                                  CICharactor* pVictim, const LString* pEffectFile,
                                                  const SSkillResult* pResult, int nSoundParam, int nSoundMode,
                                                  int bCharacterHitEffect, const D3DXVECTOR3* pEffectPos)
@@ -141,7 +143,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
                 const SSkillLight* pLight = pSkillRow->pLight;
                 pVictim->StartColorEffect(&vOrigin, pLight);
                 if (bAttackerIsCharacter)
-                    pAttacker->StartColorEffect(&vOrigin, pLight);
+                    static_cast<CICharactor*>(pAttacker)->StartColorEffect(&vOrigin, pLight);
             }
 
             if (bCharacterHitEffect)
@@ -228,40 +230,33 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
 }
 
 // 0xA49780
-int CIDecoDamageEffect::PlayDamageSound()
+void CIDecoDamageEffect::PlayDamageSound()
 {
-    int nResult;
     m_dwSoundPlayed = 1;
     if (m_dwSoundMode == 0)
     {
         CIEntity* pAttacker = g_pEntityManager->FindEntity(m_dwAttackerId);
-        nResult = (int)pAttacker;
         if (pAttacker)
         {
             if (m_byHitFlags & SSkillResult::FLAG_CRITICAL)
             {
-                nResult = g_pSoundBody->PlayDispatchedSound(L"snd_cridmg", static_cast<CIGIDObject*>(pAttacker),
-                                                            m_dwSoundParam);
-                if (!nResult)
-                    nResult = g_pSoundBody->PlayDispatchedSound(L"snd_dmg", static_cast<CIGIDObject*>(pAttacker),
-                                                                m_dwSoundParam);
+                if (!g_pSoundBody->PlayDispatchedSound(L"snd_cridmg", static_cast<CIGIDObject*>(pAttacker),
+                                                       m_dwSoundParam))
+                    g_pSoundBody->PlayDispatchedSound(L"snd_dmg", static_cast<CIGIDObject*>(pAttacker),
+                                                      m_dwSoundParam);
             }
             else
             {
-                nResult = g_pSoundBody->PlayDispatchedSound(L"snd_dmg", static_cast<CIGIDObject*>(pAttacker),
-                                                            m_dwSoundParam);
+                g_pSoundBody->PlayDispatchedSound(L"snd_dmg", static_cast<CIGIDObject*>(pAttacker), m_dwSoundParam);
             }
         }
     }
     else
     {
         CIEntity* pVictim = g_pEntityManager->FindEntity(m_dwVictimId);
-        nResult = (int)pVictim;
         if (pVictim)
-            nResult = g_pSoundBody->PlayDispatchedSound(L"snd_ddmg", static_cast<CIGIDObject*>(pVictim),
-                                                        m_dwSoundParam);
+            g_pSoundBody->PlayDispatchedSound(L"snd_ddmg", static_cast<CIGIDObject*>(pVictim), m_dwSoundParam);
     }
-    return nResult;
 }
 
 // 0xA49820 (slot 14)
