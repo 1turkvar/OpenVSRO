@@ -22,6 +22,7 @@ class CSOItem;
 class CCameraWorking;
 class CCameraSlid;
 class CIGIDObject;
+class CIODecal;
 class CMessageTipManager;
 class CItemReuseDelayManager;
 class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
@@ -133,7 +134,7 @@ public:
     void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
     // 0x778DA0: clear the countdown value and stop timer 22.
     void  StopTimer22();
-    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_n50C == -1) a changed
+    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_nCursorOverride == -1) a changed
     // value goes to the controller at once.
     void  SetBaseValue(int nValue);
     // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
@@ -214,11 +215,34 @@ public:
     // 0x789300: the bound value of an action (nSide 0 primary, 1 secondary); 0 when unbound.
     DWORD GetActionBindingValue(int nSide, WORD wActionId);
 
+    // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
+    void  SetSelectedTarget(CIGIDObject* pTarget);
+    // 0x777E70: force the cursor resource nCursor (-1: back to the default cursor m_nDefaultCursor);
+    // g_bClickToDrag is set only while the default cursor shows.
+    void  SetCursor(int nCursor);
+    // 0x777B50: m_dw61C = 46 when the equipment window's slot 6 holds an item, else 47.
+    void  UpdateCachedIndex();
+    // 0x777C60 (cdecl, varargs): format pszFormat into the chat viewer (control 1) with the alpha
+    // nAlpha, the colour dwColor and the channel argument nArg.
+    void  PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const wchar_t* pszFormat, ...);
+    // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
+    // name asserts. FALSE when the file does not open.
+    bool  LoadCommandDefinitions();
+    // 0x79A620: bring the overlay windows to the top: 98 (and 32 while 98 is shown), 97, 20, 35, 42,
+    // then every message box child.
+    void  RaiseOverlayWindows();
+
+    // 0x79A840: remember (x, y) as the saved position of window nControlId.
+    void  SaveWndPosition(DWORD nControlId, int x, int y);
+    // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
+    // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
+    void  LoadWindowPositions();
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
+    void  SaveWindowPositions();                                            // 0x79E620
+    void  ArrangeWindows();                                                 // 0x79F030
     void  ClearEntryMap();                                                  // 0x785060
-    void  SetSelectedTarget(CIGIDObject* pTarget);                          // 0x778650 (NULL: none)
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  RaiseOverlayWindows();                                            // 0x79A620 (OnWndToggled)
     void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
@@ -293,8 +317,8 @@ public:
     BYTE   m_by509;                               // +0x509
     BYTE   m_by50A;                               // +0x50A
     BYTE   abyPad50B;
-    int    m_n50C;                                // +0x50C -1
-    DWORD  m_dw510;                               // +0x510
+    int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)
+    int    m_nDefaultCursor;                      // +0x510 the default cursor resource (SetBaseValue)
     DWORD  m_adwPrimaryKeyBinding[33];            // +0x514 FillDefaultHotkeyVKs, then LoadControlSettings
     DWORD  m_adwSecondaryKeyBinding[33];          // +0x598
     DWORD  m_dw61C;                               // +0x61C
@@ -303,11 +327,13 @@ public:
     DWORD  m_dw624;                               // +0x624
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
     DWORD  m_dw62C;                               // +0x62C
-    DWORD  m_dw630;                               // +0x630
+    DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
+                                                  //        updated when an item is selected)
     DWORD  m_dw634;                               // +0x634
     float  m_f638;                                // +0x638 40.0
     float  m_f63C;                                // +0x63C 20.0
-    DWORD  m_dw640;                               // +0x640
+    CIODecal* m_pSelectionDecal;                  // +0x640 the selection marker under the selected object
+                                                  //        (InitializeGameWindows 0x786F30 creates it)
     DWORD  m_dw644;                               // +0x644
     BYTE   m_by648;                               // +0x648 0xFF (CICPlayer::OnTimer's death message box)
     BYTE   m_by649;                               // +0x649
@@ -319,7 +345,8 @@ public:
     BYTE   m_by664;                               // +0x664
     BYTE   abyPad665[3];
     LMap<BYTE, SGInterfaceCommandDef>::Type m_mapCommands;    // +0x668 config\command.txt
-    LHashMap<DWORD, SGInterfaceRecord1C>::Type m_hashBindings; // +0x674
+    LHashMap<LWString, DWORD>::Type m_hashCommandIds;         // +0x674 config\command.txt: command name -> id
+                                                              //        (LoadCommandDefinitions)
     LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
     DWORD  m_nChatHistoryCount;                   // +0x6A8
     SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
@@ -330,7 +357,8 @@ public:
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
     DWORD  m_dw70C;                               // +0x70C
-    LMap<DWORD, SGInterfaceValuePair>::Type m_map710;   // +0x710
+    LMap<DWORD, POINT>::Type m_mapWndPositions;   // +0x710 the saved position of a window by control id
+                                                  //        (SaveWndPosition; Setting\wndpos.dat)
     BYTE   m_bHideStatusBars;                     // +0x71C no status bar is drawn over characters while set
     BYTE   abyPad71D[3];
     CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
@@ -347,7 +375,7 @@ public:
     CSkillCoolTimeManager*  m_pSkillCoolTime;     // +0x778 owned (operator new 0x14)
     CItemReuseDelayManager* m_pItemReuseDelay;    // +0x77C owned (operator new 0x28)
     CSkillRunTimeManager*   m_pSkillRunTime;      // +0x780 owned (operator new 0x24)
-    LList<DWORD>::Type m_list784;                 // +0x784 OnTimer
+    LList<CGWndBase*>::Type m_listHoverWindows;   // +0x784 the windows under the mouse (OnCreate, OnTimer)
     DWORD  m_dw790;                               // +0x790
     int    m_nScreenX;                            // +0x794 200 (SetScreenCoordinates)
     int    m_nScreenY;                            // +0x798 200
@@ -423,20 +451,23 @@ C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);
 C_ASSERT(offsetof(CGInterface, m_set4FC)               == 0x4FC);
-C_ASSERT(offsetof(CGInterface, m_n50C)                 == 0x50C);
+C_ASSERT(offsetof(CGInterface, m_nCursorOverride)      == 0x50C);
+C_ASSERT(offsetof(CGInterface, m_nDefaultCursor)       == 0x510);
 C_ASSERT(offsetof(CGInterface, m_adwPrimaryKeyBinding) == 0x514);
 C_ASSERT(offsetof(CGInterface, m_adwSecondaryKeyBinding) == 0x598);
 C_ASSERT(offsetof(CGInterface, m_dwSelectedObjectId)   == 0x628);
+C_ASSERT(offsetof(CGInterface, m_dwPrevSelectedObjectId) == 0x630);
 C_ASSERT(offsetof(CGInterface, m_f638)                 == 0x638);
+C_ASSERT(offsetof(CGInterface, m_pSelectionDecal)      == 0x640);
 C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
 C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
 C_ASSERT(offsetof(CGInterface, m_by664)                == 0x664);
 C_ASSERT(offsetof(CGInterface, m_mapCommands)          == 0x668);
-C_ASSERT(offsetof(CGInterface, m_hashBindings)         == 0x674);
+C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
 C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
 C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
 C_ASSERT(offsetof(CGInterface, m_pAutoPotion)          == 0x6FC);
-C_ASSERT(offsetof(CGInterface, m_map710)               == 0x710);
+C_ASSERT(offsetof(CGInterface, m_mapWndPositions)      == 0x710);
 C_ASSERT(offsetof(CGInterface, m_bHideStatusBars)      == 0x71C);
 C_ASSERT(offsetof(CGInterface, m_pRootWnd)             == 0x720);
 C_ASSERT(offsetof(CGInterface, m_pHelperBubble)        == 0x730);
@@ -444,7 +475,7 @@ C_ASSERT(offsetof(CGInterface, m_apWindowRef)          == 0x740);
 C_ASSERT(offsetof(CGInterface, m_msgBoxManager)        == 0x748);
 C_ASSERT(offsetof(CGInterface, m_pMessageTip)          == 0x774);
 C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
-C_ASSERT(offsetof(CGInterface, m_list784)              == 0x784);
+C_ASSERT(offsetof(CGInterface, m_listHoverWindows)     == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
 C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);

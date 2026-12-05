@@ -25,8 +25,9 @@ class CIFHelperBubbleWindow;
 //  32 0x6665B0 StubReturnZero32        33 0x685EE0 OnRightButtonDown      48 0x686DB0 ShowTooltip
 // Secondary (CTextBoard, 0xDA189C): 0 0x66B440 (dtor thunk), 13 0x670CE0 SetPrimaryTextureName.
 //
-// Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the tooltip builders
-// (Append*Help / Append*), the item use / activation (UseItem 0x674B90, ActivateInventoryItem
+// Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
+// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0) and the ShowTooltip assemblers that
+// call the builders, the item use / activation (UseItem 0x674B90, ActivateInventoryItem
 // 0x676570), the render passes (Render 0x685E50 and RenderItemOverlays 0x67CFB0 with the number /
 // cool-down helpers), OnSlotAction 0x680FA0, OnRightButtonDown 0x685EE0, ShowTooltip 0x686DB0 and the
 // slot-object setters (SetSlotObject 0x6871D0 ...). Until then the CIFWnd versions of slots 13, 29,
@@ -213,6 +214,53 @@ public:
     void  SetHelpTarget(DWORD dwTargetId);
     // 0x670BE0: the icon and tooltip of the summoned pet's command m_dwHelpTargetId.
     void  RefreshSlotIconFromPlayer();
+    // 0x6725E0: drop the effect child; a CObjChild-exact item that cannot be repaired gets a new
+    // CIFStatic child (control 20, the slot's size) showing the window_all.ddj warning frame.
+    void  RefreshItemOverlay();
+
+    // --- tooltip builders (each adds its lines to the bubble pBubble) ---
+    // 0x66E030: "<max magic options>: <n><unit>" of an avatar item (record +0x534).
+    void  AppendMagicOptionCapacity(CIFHelperBubbleWindow* pBubble);
+    // 0x66EC40 (index AppendSalePrice): in the alchemy window (slot kind 168) on its disjoint /
+    // dismantle tab: the rondo yield of the item (price / 20000 + 1 rondo 02 for equipment, price /
+    // 1000 + 1 rondo 01 for the 3/3/11/4 stones), times the stack count.
+    void  AppendAlchemyRondoYield(CIFHelperBubbleWindow* pBubble);
+    // 0x66EEA0: the fortress portal action (help kind 100, action 1015): its name and the remaining
+    // cool-down of the action window (timer 14 refreshes it).
+    void  AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubble);
+    // 0x66F0C0: "class <n>" of an item with a degree ((degree - 1) / 3 + 1).
+    void  AppendEquipmentClass(CIFHelperBubbleWindow* pBubble);
+    // 0x66F210: the item's (or its cool-down group's) remaining reuse time (timer 15 refreshes it), or
+    // the record's cool-down when none runs.
+    void  AppendItemCooldown(CIFHelperBubbleWindow* pBubble);
+    // 0x66F400: a god item: its level range, class, party summon count and cool-down.
+    void  AppendGodItemProperties(CIFHelperBubbleWindow* pBubble);
+    // 0x66F850: the item description (the "<desc>_<plus>" text of the highest plus level that exists
+    // for 3/1/14 items); PML text goes to the PML child. 0 when there is none.
+    char  AppendItemDescription(CIFHelperBubbleWindow* pBubble);
+    // 0x66FA60: the rare (seal) grade line and the set name of a set item. 1 when a line was added.
+    char  AppendItemRarity(CIFHelperBubbleWindow* pBubble);
+    // 0x66FD60: the socket reinforcement (advanced) level, or the "not used" line. 1.
+    char  AppendSocketReinforcementStatus(CIFHelperBubbleWindow* pBubble);
+    // 0x66FEB0: the max stack size and the amount line of the stacking slot kinds. 1 when the amount
+    // line was added.
+    char  AppendItemQuantity(CIFHelperBubbleWindow* pBubble);
+    // 0x672740: the three sockets (stone name and level, or empty) and the socket help line.
+    void  AppendSocketHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x673E80: a pet summon scroll (3/3/13/15): the inventory size bonus and its duration, the
+    // summon duration in seconds.
+    void  AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x66E220 (index AppendItemUsageRestrictions): the effect lines of a consumable: the HP / MP
+    // heal amounts of a potion (or its group cool-down), the cure grades of a cure pill, the cured
+    // abnormal states (Param1 .. Param6) of the other items.
+    void  AppendConsumableEffects(CIFHelperBubbleWindow* pBubble);
+    // 0x6703A0 (index AppendSkillHelp): the mastery help of the help target (a mastery id): name and
+    // level, description, the weapon / mastery attack bonus, and below level 120 the next level's
+    // character level and SP requirement (red when the player lacks them).
+    void  AppendMasteryHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x672990 (index AppendBindingRestrictions): the rental terms of the item: the period, the time
+    // left, the end date, "deleted when over", "renewable".
+    void  AppendRentalInfo(CIFHelperBubbleWindow* pBubble);
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)
