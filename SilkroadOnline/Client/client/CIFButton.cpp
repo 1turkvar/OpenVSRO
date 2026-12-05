@@ -1,6 +1,6 @@
 #include "CIFButton.h"
 #include "SGWndRuntimeClass.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_button_click)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -18,7 +18,6 @@ SGWndRuntimeClass g_CIFButtonRuntimeClass("CIFButton", CIFButton::CreateObject, 
 extern BYTE g_CIFButtonMessageMap_D9E8D0;
 
 // --- the game interface (unported; only its presence matters here) ---
-extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
 
 // --- the texture cache (unported) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX

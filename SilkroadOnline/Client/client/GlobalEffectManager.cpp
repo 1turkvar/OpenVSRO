@@ -27,6 +27,7 @@
 #include "client/SSkillLight.h"
 #include "client/StringConvert.h"                  // MultiToLWString
 #include "client/Data/CItemData.h"                 // CItemData::GetRecord
+#include "CGInterface.h"                         // g_pCGInterface
 #include "client/Data/CSkillData.h"                // CSkillData::GetRecord, SSkillRecord
 #include "client/Data/RefShopLookups.h"            // g_GlobalDataManager (the item records)
 
@@ -99,11 +100,8 @@ CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // "File Not Found" message box (pack mode only). Returns nonzero when it exists.
 extern int CheckFileExistsOrReportError(const char* pszPath, int nArchive, int nReserved);   // 0x83A330
 // The system-message window of the interface: a formatted line in nChannel / color.
-extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChannel, DWORD dwColor, int nFlag,
+extern void ShowSystemMessageColorFormat(CGInterface* pInterface, int nChannel, DWORD dwColor, int nFlag,
                                          const wchar_t* pszFormat, ...);                    // 0x778280
-// The game interface (CGInterface, unported).
-struct SGInterfaceView;
-extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
 // The file-scope functions of GlobalEffectManager.cpp defined below.
 static void ReadCharacterEffectRecord(CStringProcessW** ppLine);     // 0xA9AE80

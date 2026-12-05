@@ -11,7 +11,7 @@
 #include "IResourceMgr.h"                       // CreateSoundInterface / DestroySoundInterface
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SPrimSoundDesc.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CStreamingMusicPlayer.h"              // PlayStreamingMusic / StopStreamingMusic / SetStreamingMusicVolume
 #include "SNavCellView.h"                       // the ground under a character (footsteps)
 #include "Data/CSkillData.h"                   // SSkillRecord: the skill code names of the cues
@@ -101,12 +101,10 @@ const SSoundDispatchEntry CGEffSoundBody::s_dispatchTable[CGEffSoundBody::DISPAT
 
 // The render context (0x01112FB0): its resource manager (the inlined accessor 0xBBDA50) creates and
 // destroys the sound primitives; the effect-sound volume is published in it (inlined setter 0xBBDB30).
-// The game interface (CGInterface, unported).
-extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
 // Foreign functions (free, cdecl).
 // The system-message window of the interface: a formatted line in nChannel / color.
-extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChannel, DWORD dwColor, int nFlag,
+extern void ShowSystemMessageColorFormat(CGInterface* pInterface, int nChannel, DWORD dwColor, int nFlag,
                                          const wchar_t* pszFormat, ...);                    // 0x778280
 // A formatted line in the debug console window (CIFConsole) pConsole.
 extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0

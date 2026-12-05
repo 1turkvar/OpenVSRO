@@ -7,7 +7,7 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "CGWnd.h"                              // the quick-state window
 #include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICMonsterNPC (data of the class registration).
@@ -16,7 +16,6 @@ SGWndRuntimeClass g_CICMonsterNPCRuntimeClass("CICMonsterNPC", CICMonsterNPC::Cr
                                               &g_CICMonsterRuntimeClass, sizeof(CICMonsterNPC), 0);
 
 // The game interface singleton.
-extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The quick-state window helper (unported CIFQuickStateHalfWnd member).
@@ -118,7 +117,7 @@ void CICMonsterNPC::DrawStatusBars()
 {
     if (!(m_byNpcFlags & NPC_SHOW_HEALTH))
         return;
-    CGWnd* pWnd = g_pCGInterface->pQuickStateHalfWnd;
+    CGWnd* pWnd = g_pCGInterface->m_pQuickStateHalfWnd;
     if (!pWnd)
         return;
 

@@ -64,6 +64,7 @@
 #include <string.h>                             // strlen, strcat_s, memset, memcpy
 #include <time.h>                               // _mktime32
 #include <new>                                  // placement new
+#include "CGInterface.h"                       // g_pCGInterface
 #include <intrin.h>                             // __debugbreak
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
@@ -128,12 +129,6 @@ extern DWORD               g_dwAnimationTypeVersion;
 
 // Text tables.
 
-// The world callbacks: the interface's action binding value (CGInterface, unported; receiver =
-// g_pCGInterface).
-struct SGInterfaceView;
-extern DWORD (__thiscall* CGInterface_GetActionBindingValue)(SGInterfaceView* pInterface, int nSide,
-                                                             WORD wActionId);                    // 0x789300
-
 // Audio.
 
 // Shut-down of the data managers.
@@ -163,10 +158,6 @@ extern int __cdecl UiRenderStateCallback(int nPhase);                           
 extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
 
 // The game interface (CGInterface) and the world / player objects.
-struct SGInterfaceView;
-extern SGInterfaceView* g_pCGInterface;                                                              // 0x0110F80C
-extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
-                                                              const wchar_t* pszText);              // 0x7781B0
 extern DWORD g_dwAutoMobItemRefObjId;          // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
 
 // The debug overlay (RenderOverlay).
@@ -1460,7 +1451,7 @@ void SendNetMessageNow(CMsgStreamBuffer* pMsg)
         {
             wchar_t szLine[100];
             swprintf_s(szLine, 100, L"(%03d) Message : 0x%04x", s_dwSentOpcodeLine, pMsg->m_wMsgID);
-            CGInterface_ShowSystemMessageByType(g_pCGInterface, 0, szLine);
+            g_pCGInterface->ShowSystemMessageByType(0, szLine);
         }
         if ( ++s_dwSentOpcodeLine > 999 )
             s_dwSentOpcodeLine = 0;
@@ -2363,7 +2354,7 @@ void SetViewportAndNotifyGlobalWindows(const D3DDISPLAYMODE* pMode)
     g_pCamera->SetResolution(nWidth, nHeight);   // slot 20
     // CGInterface is a CIFWnd: its CGWnd slot 21 takes the new extent.
     if ( g_pCGInterface )
-        reinterpret_cast<CGWnd*>(g_pCGInterface)->SetExtentAlias((int)nWidth, (int)nHeight);
+        g_pCGInterface->SetExtentAlias((int)nWidth, (int)nHeight);
 }
 
 // 0x841F30
@@ -2514,15 +2505,12 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, CGInterface_GetActionBindingValue(g_pCGInterface,
-                                                                                                 bySide, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(bySide, wActionId));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, CGInterface_GetActionBindingValue(g_pCGInterface,
-                                                                                                 0, wActionId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, CGInterface_GetActionBindingValue(g_pCGInterface,
-                                                                                                 1, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(0, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetActionBindingValue(1, wActionId));
             }
         }
         else if (dwKind == 1)

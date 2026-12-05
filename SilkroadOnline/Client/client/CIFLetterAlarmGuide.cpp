@@ -1,5 +1,5 @@
 #include "CIFLetterAlarmGuide.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -12,16 +12,12 @@ SGWndRuntimeClass g_CIFLetterAlarmGuideRuntimeClass("CIFLetterAlarmGuide", CIFLe
                                                     sizeof(CIFLetterAlarmGuide), 0);
 
 // --- foreign (unported) callees ---
-extern SGInterfaceView* g_pCGInterface;                                                  // 0x0110F80C
 // CGInterface (inlined getters): the community window (NIF interface 176) and its tab window (+0x7A4).
-extern CGWnd* (__thiscall* CGInterface_GetCommunityWnd)(SGInterfaceView* pInterface);      // 0x799510
-extern CGWnd* (__thiscall* CGInterface_GetCommunityTabWnd)(SGInterfaceView* pInterface);   // 0x7994F0
 // CIFCommunity::ToggleCommunityWindow: show / hide the community window.
 extern void (__thiscall* CIFCommunity_ToggleCommunityWindow)(CGWnd* pCommunity);          // 0x5B49C0
 // CNIFCommunityWnd::OpenCommunityTab: select tab nTab.
 extern void (__thiscall* CNIFCommunityWnd_OpenCommunityTab)(CGWnd* pTabWnd, int nTab);    // 0x58EEC0
 // CGInterface (index ToggleIcon55): icon 55 (the letter alarm) of the alarm-guide bar on / off.
-extern void (__thiscall* CGInterface_ToggleLetterAlarmIcon)(SGInterfaceView* pInterface, BYTE bOn);  // 0x798FE0
 
 namespace
 {
@@ -96,15 +92,15 @@ void CIFLetterAlarmGuide::RebuildGeometry()
 char CIFLetterAlarmGuide::CloseWindow()
 {
     CIFDecoratedStatic::CloseWindow();
-    CGInterface_ToggleLetterAlarmIcon(g_pCGInterface, 0);
+    g_pCGInterface->ToggleLetterAlarmIcon(0);
     return 1;
 }
 
 // slot 29 (0x711930)
 int CIFLetterAlarmGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
-    if ( !CGInterface_GetCommunityTabWnd(g_pCGInterface)->IsVisible() )
-        CIFCommunity_ToggleCommunityWindow(CGInterface_GetCommunityWnd(g_pCGInterface));
-    CNIFCommunityWnd_OpenCommunityTab(CGInterface_GetCommunityTabWnd(g_pCGInterface), TAB_LETTER);
+    if ( !g_pCGInterface->GetCommunityTabWnd()->IsVisible() )
+        CIFCommunity_ToggleCommunityWindow(g_pCGInterface->GetCommunityWnd());
+    CNIFCommunityWnd_OpenCommunityTab(g_pCGInterface->GetCommunityTabWnd(), TAB_LETTER);
     return (unsigned char)CloseWindow();
 }

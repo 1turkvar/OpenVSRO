@@ -5,10 +5,9 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428)
-#include "SGInterfaceView.h"                    // the game interface (CGInterface, unported)
+#include "CGInterface.h"                    // the game interface (g_pCGInterface)
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) ---
-extern SGInterfaceView* g_pCGInterface;   // 0x0110F80C
+// --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EECB94: "CIFStretchWnd", sizeof 0x7C4, base CIFWnd.
