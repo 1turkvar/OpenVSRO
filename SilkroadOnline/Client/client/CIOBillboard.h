@@ -64,8 +64,8 @@ public:
 public:
     union
     {
-        SBillboardVertexXYZ     aXyz[4];       // +0x0DC the quad's corners for FVF_XYZ_TEX1
-        SBillboardVertexXYZRHW  aXyzRhw[4];    // +0x0DC the quad's corners for FVF_XYZRHW_TEX1
+        SBillboardVertexXYZ     m_aXyz[4];       // +0x0DC the quad's corners for FVF_XYZ_TEX1
+        SBillboardVertexXYZRHW  m_aXyzRhw[4];    // +0x0DC the quad's corners for FVF_XYZRHW_TEX1
     };
     DWORD                         m_dwFVF;        // +0x13C FVF_* (SetVertexFormat)
     LVector<SBillboardElement>::Type m_elements;  // +0x140 the quads
@@ -81,8 +81,8 @@ private:
 
 C_ASSERT(sizeof(CIOBillboard) == 0x170);
 C_ASSERT(sizeof(LVector<SBillboardElement>::Type) == 0x10);
-C_ASSERT(offsetof(CIOBillboard, aXyz)       == 0x0DC);
-C_ASSERT(offsetof(CIOBillboard, aXyzRhw)    == 0x0DC);
+C_ASSERT(offsetof(CIOBillboard, m_aXyz)       == 0x0DC);
+C_ASSERT(offsetof(CIOBillboard, m_aXyzRhw)    == 0x0DC);
 C_ASSERT(offsetof(CIOBillboard, m_dwFVF)    == 0x13C);
 C_ASSERT(offsetof(CIOBillboard, m_elements) == 0x140);
 C_ASSERT(offsetof(CIOBillboard, m_dw150)    == 0x150);

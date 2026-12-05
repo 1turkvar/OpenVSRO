@@ -3,7 +3,6 @@
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "CGFXVideo3d.h"                        // g_pCamera (0x0110F7EC): ProjectVertices
 #include <new>                                  // placement new
-#include <string.h>                             // memset
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 
 // 0x0110AA98 (registered at 0xD77970): "CIOBillboard", sizeof 0x170, base CIObject.
@@ -96,29 +95,29 @@ void CIOBillboard::SetVertexFormat(DWORD dwFormat)
 
     if (dwFormat == FVF_XYZ_TEX1)
     {
-        aXyz[0].u = 0.0f;
-        aXyz[0].v = 0.0f;
-        aXyz[1].u = 1.0f;
-        aXyz[1].v = 0.0f;
-        aXyz[2].u = 1.0f;
-        aXyz[2].v = 1.0f;
-        aXyz[3].u = 0.0f;
-        aXyz[3].v = 1.0f;
+        m_aXyz[0].u = 0.0f;
+        m_aXyz[0].v = 0.0f;
+        m_aXyz[1].u = 1.0f;
+        m_aXyz[1].v = 0.0f;
+        m_aXyz[2].u = 1.0f;
+        m_aXyz[2].v = 1.0f;
+        m_aXyz[3].u = 0.0f;
+        m_aXyz[3].v = 1.0f;
     }
     else if (dwFormat == FVF_XYZRHW_TEX1)
     {
-        aXyzRhw[0].rhw = kScreenRhw;
-        aXyzRhw[0].u   = 0.0f;
-        aXyzRhw[0].v   = 0.0f;
-        aXyzRhw[1].rhw = kScreenRhw;
-        aXyzRhw[1].u   = 1.0f;
-        aXyzRhw[1].v   = 0.0f;
-        aXyzRhw[2].rhw = kScreenRhw;
-        aXyzRhw[2].u   = 1.0f;
-        aXyzRhw[2].v   = 1.0f;
-        aXyzRhw[3].rhw = kScreenRhw;
-        aXyzRhw[3].u   = 0.0f;
-        aXyzRhw[3].v   = 1.0f;
+        m_aXyzRhw[0].rhw = kScreenRhw;
+        m_aXyzRhw[0].u   = 0.0f;
+        m_aXyzRhw[0].v   = 0.0f;
+        m_aXyzRhw[1].rhw = kScreenRhw;
+        m_aXyzRhw[1].u   = 1.0f;
+        m_aXyzRhw[1].v   = 0.0f;
+        m_aXyzRhw[2].rhw = kScreenRhw;
+        m_aXyzRhw[2].u   = 1.0f;
+        m_aXyzRhw[2].v   = 1.0f;
+        m_aXyzRhw[3].rhw = kScreenRhw;
+        m_aXyzRhw[3].u   = 0.0f;
+        m_aXyzRhw[3].v   = 1.0f;
     }
 }
 
@@ -133,14 +132,8 @@ char CIOBillboard::RenderBillboard()
     {
         vPos = m_vWorldPos;
 
-        // The view matrix last given to the device (the identity first, then the copy, as the original).
-        D3DMATRIX matView;
-        memset(&matView, 0, sizeof(matView));
-        matView._11 = 1.0f;
-        matView._22 = 1.0f;
-        matView._33 = 1.0f;
-        matView._44 = 1.0f;
-        matView = g_RStateMgr.m_pTransformCache->matView;
+        // The view matrix last given to the device.
+        D3DMATRIX matView = g_RStateMgr.m_pTransformCache->matView;
 
         vRight.x = matView._11;
         vRight.y = matView._21;
@@ -169,45 +162,45 @@ char CIOBillboard::RenderBillboard()
             float fX = it->vPosition.x + vPos.x;
             float fY = it->vPosition.y + vPos.y;
             float fZ = it->vPosition.z + vPos.z;
-            aXyz[0].x = fX;
-            aXyz[0].y = fY;
-            aXyz[0].z = fZ;
-            aXyz[1].x = fX;
-            aXyz[1].y = fY;
-            aXyz[1].z = fZ;
+            m_aXyz[0].x = fX;
+            m_aXyz[0].y = fY;
+            m_aXyz[0].z = fZ;
+            m_aXyz[1].x = fX;
+            m_aXyz[1].y = fY;
+            m_aXyz[1].z = fZ;
 
             float fWidth  = it->fScaledWidth;
             float fRightX = vRight.x * fWidth;
             float fRightY = vRight.y * fWidth;
             float fRightZ = vRight.z * fWidth;
-            aXyz[1].x = aXyz[1].x + fRightX;
-            aXyz[1].y = aXyz[1].y + fRightY;
-            aXyz[1].z = aXyz[1].z + fRightZ;
-            aXyz[2].x = aXyz[1].x;
-            aXyz[2].y = aXyz[1].y;
-            aXyz[2].z = aXyz[1].z;
+            m_aXyz[1].x = m_aXyz[1].x + fRightX;
+            m_aXyz[1].y = m_aXyz[1].y + fRightY;
+            m_aXyz[1].z = m_aXyz[1].z + fRightZ;
+            m_aXyz[2].x = m_aXyz[1].x;
+            m_aXyz[2].y = m_aXyz[1].y;
+            m_aXyz[2].z = m_aXyz[1].z;
 
             float fHeight = it->fScaledHeight;
             float fDownX  = vNegUp.x * fHeight;
             float fDownY  = vNegUp.y * fHeight;
             float fDownZ  = vNegUp.z * fHeight;
-            aXyz[2].x = aXyz[2].x + fDownX;
-            aXyz[2].y = aXyz[2].y + fDownY;
-            aXyz[2].z = aXyz[2].z + fDownZ;
-            aXyz[3].x = aXyz[0].x;
-            aXyz[3].y = aXyz[0].y;
-            aXyz[3].z = aXyz[0].z;
-            aXyz[3].x = aXyz[3].x + fDownX;
-            aXyz[3].y = fDownY + aXyz[3].y;
-            aXyz[3].z = aXyz[3].z + fDownZ;
+            m_aXyz[2].x = m_aXyz[2].x + fDownX;
+            m_aXyz[2].y = m_aXyz[2].y + fDownY;
+            m_aXyz[2].z = m_aXyz[2].z + fDownZ;
+            m_aXyz[3].x = m_aXyz[0].x;
+            m_aXyz[3].y = m_aXyz[0].y;
+            m_aXyz[3].z = m_aXyz[0].z;
+            m_aXyz[3].x = m_aXyz[3].x + fDownX;
+            m_aXyz[3].y = fDownY + m_aXyz[3].y;
+            m_aXyz[3].z = m_aXyz[3].z + fDownZ;
 
             g_RStateMgr.SetTexture(0, it->pTextureFirst);
             g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_dwColor & 0xFF000000);
-            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, aXyz, sizeof(SBillboardVertexXYZ));
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, m_aXyz, sizeof(SBillboardVertexXYZ));
 
             g_RStateMgr.SetTexture(0, it->pTextureSecond);
             g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_dwColor);
-            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, aXyz, sizeof(SBillboardVertexXYZ));
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, m_aXyz, sizeof(SBillboardVertexXYZ));
         }
         return 1;
     }
@@ -222,29 +215,29 @@ char CIOBillboard::RenderBillboard()
             float fX = vPos.x + it->vPosition.x;
             float fY = it->vPosition.y + vPos.y;
             float fZ = it->vPosition.z + vPos.z;
-            aXyzRhw[1].x = fX;
-            aXyzRhw[1].y = fY;
-            aXyzRhw[0].x = fX;
-            aXyzRhw[0].y = fY;
-            aXyzRhw[1].z = fZ;
-            aXyzRhw[0].z = fZ;
-            aXyzRhw[1].x = it->fScaledWidth + aXyzRhw[1].x;
-            aXyzRhw[2].x = aXyzRhw[1].x;
-            aXyzRhw[2].y = aXyzRhw[1].y;
-            aXyzRhw[2].z = aXyzRhw[1].z;
-            aXyzRhw[3].x = fX;
-            aXyzRhw[3].y = fY;
-            aXyzRhw[3].z = fZ;
-            aXyzRhw[2].y = aXyzRhw[2].y + it->fScaledHeight;
-            aXyzRhw[3].y = aXyzRhw[3].y + it->fScaledHeight;
+            m_aXyzRhw[1].x = fX;
+            m_aXyzRhw[1].y = fY;
+            m_aXyzRhw[0].x = fX;
+            m_aXyzRhw[0].y = fY;
+            m_aXyzRhw[1].z = fZ;
+            m_aXyzRhw[0].z = fZ;
+            m_aXyzRhw[1].x = it->fScaledWidth + m_aXyzRhw[1].x;
+            m_aXyzRhw[2].x = m_aXyzRhw[1].x;
+            m_aXyzRhw[2].y = m_aXyzRhw[1].y;
+            m_aXyzRhw[2].z = m_aXyzRhw[1].z;
+            m_aXyzRhw[3].x = fX;
+            m_aXyzRhw[3].y = fY;
+            m_aXyzRhw[3].z = fZ;
+            m_aXyzRhw[2].y = m_aXyzRhw[2].y + it->fScaledHeight;
+            m_aXyzRhw[3].y = m_aXyzRhw[3].y + it->fScaledHeight;
 
             g_RStateMgr.SetTexture(0, it->pTextureFirst);
             g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_dwColor & 0xFF000000);
-            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, aXyzRhw, sizeof(SBillboardVertexXYZRHW));
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, m_aXyzRhw, sizeof(SBillboardVertexXYZRHW));
 
             g_RStateMgr.SetTexture(0, it->pTextureSecond);
             g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, m_dwColor);
-            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, aXyzRhw, sizeof(SBillboardVertexXYZRHW));
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, kQuadTriangles, m_aXyzRhw, sizeof(SBillboardVertexXYZRHW));
         }
     }
     return 1;
