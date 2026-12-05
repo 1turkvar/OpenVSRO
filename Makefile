@@ -1953,6 +1953,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGInterfaceAutoMatchQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \

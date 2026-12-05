@@ -13,6 +13,7 @@
 #include "SGInterfaceValuePair.h"
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
+#include "SGInterfaceAutoMatchQueue.h"
 #include "SChatMessage.h"
 #include "SGuildRecord.h"
 
@@ -778,9 +779,7 @@ public:
     BYTE   m_by649;                               // +0x649
     BYTE   m_by64A;                               // +0x64A
     BYTE   m_by64B;                               // +0x64B
-    DWORD  m_dw64C;                               // +0x64C the command queue (constructor 0x7897B0): two dwords
-    DWORD  m_dw650;                               // +0x650
-    LVector<DWORD>::Type m_vecCommandQueue;       // +0x654 and a vector
+    SGInterfaceAutoMatchQueue m_autoMatchQueue;   // +0x64C the party-match auto-match queue (constructor 0x7897B0)
     BYTE   m_byChatSequence;                      // +0x664 the next chat sequence number (0..250, QueueChatMessage)
     BYTE   abyPad665[3];
     LMap<BYTE, SChatMessage>::Type m_mapPendingChats;         // +0x668 the sent chat lines by sequence number
@@ -899,7 +898,7 @@ C_ASSERT(offsetof(CGInterface, m_dwPrevSelectedObjectId) == 0x630);
 C_ASSERT(offsetof(CGInterface, m_f638)                 == 0x638);
 C_ASSERT(offsetof(CGInterface, m_pSelectionDecal)      == 0x640);
 C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
-C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
+C_ASSERT(offsetof(CGInterface, m_autoMatchQueue)       == 0x64C);
 C_ASSERT(offsetof(CGInterface, m_byChatSequence)       == 0x664);
 C_ASSERT(offsetof(CGInterface, m_mapPendingChats)      == 0x668);
 C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
