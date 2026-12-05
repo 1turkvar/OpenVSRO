@@ -22,6 +22,9 @@
 #include "CNIFUnderMenuBar.h"
 #include "CIFWnd.h"
 #include "CICNPC.h"                      // g_CICNPCRuntimeClass
+#include "Data/LevelData.h"               // SLevelRecord
+#include "SPartyInfo.h"
+#include "STrainingCampInfo.h"
 #include <stdio.h>                      // swprintf_s
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
@@ -106,6 +109,16 @@ extern void (__thiscall* CAutoPotion_UpdateManaPotion)(CAutoPotion* pPotion);   
 extern void (__thiscall* CAutoPotion_UpdateCurePotion)(CAutoPotion* pPotion);                    // 0x82D1D0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
+// 0x777F20 (CGInterface, index SendMessageByType).
+extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
+                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
+                                                        BYTE byKind);                            // 0x777F20
+// 0x800030 (CIFMagicStateBoard, index HasState).
+extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);  // 0x800030
+// 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
+extern void (__thiscall* CGlobalDataManager_NotifyKind1)(CGlobalDataManager* pData, DWORD dwLevel); // 0x8CBA20
+// 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
+extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -301,6 +314,40 @@ namespace
     const int   AUTO_POTION_MANA        = 1;
     const int   AUTO_POTION_CURE        = 2;
     const WORD  COS_HUNGRY_LIMIT        = 3000;     // SCOSInfo::wHunger at or below: hungry
+
+    const BYTE  EXP_FLAG_CAMP_VALUE     = 1;        // OnExperienceGain flag nibbles
+    const BYTE  EXP_FLAG_CAMP_MEMBER    = 0x10;
+    const int   INTERFACE_MESSAGE_CAMP  = 8;        // CGInterface_SendMessageByType / HasState kind
+    const int   CONTROL_MAGIC_STATE_BOARD = 22;     // CGInterface panel: CIFMagicStateBoard (0x799860)
+    const BYTE  LEVEL_MAX               = 110;
+    const BYTE  LEVEL_GUIDE_ICON_LIMIT  = 40;       // below it a level-up shows the guide icon
+    const DWORD SKILL_EXP_PER_POINT     = 400;
+
+    // 0x8A65B0 (cdecl): the number of orbs (1 .. 10) for a gain of fScale times the reference.
+    int QuantizeOrbCount(float fScale)
+    {
+        int nCount;
+        if ( fScale >= 1.0 )
+        {
+            nCount = 10;
+            double dLimit = 64.0;
+            do
+            {
+                if ( dLimit <= fScale )
+                    break;
+                --nCount;
+                dLimit *= 0.5;
+            }
+            while ( nCount > 3 );
+        }
+        else
+        {
+            nCount = 3 - static_cast<int>((1.0 - fScale) * 5.0);
+        }
+        if ( nCount < 1 )
+            return 1;
+        return nCount < 10 ? nCount : 10;
+    }
 
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
@@ -1839,4 +1886,146 @@ void CNetProcessIn::ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD 
     bool bHungry = pCos->wHunger <= COS_HUNGRY_LIMIT;
     if ( bWasHungry && !bHungry )
         CCOSDataMgr_HandleCosRemoved(g_pLocalPlayer->GetCosDataMgr(), dwCosGID, bHungry);
+}
+
+// 0x8A97C0 [0x3056]
+void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwSourceGID = 0;
+    __int64 n64Exp = 0;
+    __int64 n64SkillExp = 0;
+    BYTE    byFlags = 0;
+    *pMsg >> dwSourceGID;
+    *pMsg >> n64Exp;
+    *pMsg >> n64SkillExp;
+    *pMsg >> byFlags;
+    if ( (byFlags & 0x0F) == EXP_FLAG_CAMP_VALUE )
+    {
+        DWORD dwValue = 0;
+        *pMsg >> dwValue;
+        g_charDependentData.m_dw300 = dwValue;                                   // inline setter 0x987160
+    }
+    if ( (byFlags & 0xF0) == EXP_FLAG_CAMP_MEMBER )
+    {
+        DWORD dwMemberId = 0;
+        DWORD dwValue = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> dwValue;
+        if ( dwValue )
+        {
+            if ( !g_charDependentData.SetTrainingCampMemberValue(dwMemberId, dwValue) )
+            {
+                g_charDependentData.AddTrainingCampMemberValue(dwMemberId, dwValue);
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
+            }
+        }
+        else if ( CIFMagicStateBoard_HasState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+                                              INTERFACE_MESSAGE_CAMP, dwMemberId) )
+        {
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);
+            g_charDependentData.EraseTrainingCampValue(dwMemberId);
+        }
+    }
+
+    CICPlayer* pPlayer = g_pLocalPlayer;
+    bool bLevelUp = false;
+    if ( n64Exp < 0 )
+    {
+        // Experience lost: down the levels while the offset is negative.
+        __int64 n64Offset = static_cast<__int64>(pPlayer->m_qwExpOffset) + n64Exp;
+        if ( n64Offset < 0 )
+        {
+            BYTE byLevel = pPlayer->m_byLevel;
+            do
+            {
+                --byLevel;
+                n64Offset += g_GlobalDataManager.GetLevelData(byLevel)->nExp_C;
+            }
+            while ( n64Offset < 0 );
+            pPlayer->m_byLevel = byLevel;
+            pPlayer->m_qwExpOffset = n64Offset;
+            if ( g_charDependentData.IsPartyActive() )
+                g_charDependentData.SetPartyMemberLevel(g_charDependentData.GetParty()->dw18, pPlayer->m_byLevel);
+        }
+        else
+        {
+            pPlayer->m_qwExpOffset = n64Offset;
+        }
+        g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_LOSE_EXP")->c_str(), -n64Exp);
+    }
+    else if ( n64Exp > 0 )
+    {
+        SLevelRecord* pLevel = g_GlobalDataManager.GetLevelData(pPlayer->m_byLevel);
+        __int64 n64Offset = static_cast<__int64>(pPlayer->m_qwExpOffset) + n64Exp;
+        if ( pLevel->nExp_C > n64Offset )
+        {
+            pPlayer->m_qwExpOffset = n64Offset;
+        }
+        else
+        {
+            // Level up: the new stat points come with the message.
+            *pMsg >> pPlayer->m_wStatPoints;
+            BYTE byLevel = pPlayer->m_byLevel;
+            bLevelUp = true;
+            while ( pLevel->nExp_C <= n64Offset )
+            {
+                if ( byLevel == LEVEL_MAX )
+                {
+                    n64Offset = pLevel->nExp_C - 1;
+                    break;
+                }
+                n64Offset -= pLevel->nExp_C;
+                pLevel = g_GlobalDataManager.GetLevelData(++byLevel);
+            }
+            pPlayer->m_byLevel = byLevel;
+            pPlayer->UpdateMaxLevel();
+            pPlayer->m_qwExpOffset = n64Offset;
+            if ( g_charDependentData.IsPartyActive() )
+                g_charDependentData.SetPartyMemberLevel(g_charDependentData.GetParty()->dw18, pPlayer->m_byLevel);
+        }
+        g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GAIN_EXP")->c_str(), n64Exp);
+        if ( bLevelUp )
+        {
+            wchar_t szText[128];
+            swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_LEVEL")->c_str(), pPlayer->m_byLevel);
+            LWString strNotice(szText, wcslen(szText));
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+            CGInterface_RefreshHudAfterAction(g_pCGInterface);
+            CGlobalDataManager_NotifyKind1(&g_GlobalDataManager, pPlayer->m_byLevel);
+            g_pCGInterface->UpdateQuestAlarmIcon(1);
+        }
+    }
+
+    // The skill experience (400 per skill point).
+    pPlayer->m_dwSkillExpOffset += static_cast<DWORD>(n64SkillExp);
+    if ( pPlayer->m_dwSkillExpOffset >= SKILL_EXP_PER_POINT )
+        pPlayer->m_dwSkillExpOffset %= SKILL_EXP_PER_POINT;
+    if ( n64SkillExp > 0 )
+        g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_SKILL_EXP")->c_str(),
+                                                n64SkillExp);
+
+    // The experience orbs fly from the killed object.
+    if ( dwSourceGID )
+    {
+        CICharactor* pSource = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwSourceGID));
+        if ( pSource && pSource->IsKindOf(&g_CICharactorRuntimeClass) )
+        {
+            if ( n64Exp > 0 )
+            {
+                float fScale = static_cast<float>(static_cast<double>(n64Exp)
+                                                  / static_cast<double>(static_cast<DWORD>(
+                                                        g_GlobalDataManager.GetLevelData(pPlayer->m_byLevel)->nGUST_Mob_Exp)));
+                pSource->m_abyPendingHit[0] += static_cast<BYTE>(QuantizeOrbCount(fScale));   // inline 0x9C7510
+            }
+            if ( n64SkillExp > 0 )
+            {
+                float fScale = static_cast<float>(static_cast<double>(n64SkillExp) / 100.0);
+                pSource->m_abyPendingHit[1] += static_cast<BYTE>(QuantizeOrbCount(fScale));   // inline 0x9C7540
+            }
+            if ( pSource->IsKindOf(&g_CICNPCRuntimeClass) )
+                pSource->SpawnPendingHitEffects();
+        }
+    }
+    if ( bLevelUp && pPlayer->m_byLevel < LEVEL_GUIDE_ICON_LIMIT && !g_charDependentData.m_camp.byValue20 )
+        CGInterface_ShowIcon30006(g_pCGInterface);
 }

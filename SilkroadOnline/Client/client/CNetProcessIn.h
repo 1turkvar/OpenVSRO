@@ -257,6 +257,9 @@ public:
     void OnItemEquipped(CMsgStreamBuffer* pMsg);
     // 0x8A9560 [0x3039]: a user took an item off (the same steps).
     void OnItemUnequipped(CMsgStreamBuffer* pMsg);
+    // 0x8A97C0 [0x3056]: experience / skill experience gained or lost (levels, the training camp values,
+    // the messages, the orbs flying from the killed object).
+    void OnExperienceGain(CMsgStreamBuffer* pMsg);
     // 0x8A9E30 [0x3057]: health / mana / abnormal states / COS hunger of an object (an own COS out of sight
     // keeps its values), with the auto-potion checks of the own character.
     void OnHealthManaUpdate(CMsgStreamBuffer* pMsg);
