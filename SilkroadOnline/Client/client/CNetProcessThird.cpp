@@ -32,6 +32,12 @@
 #include <string.h>                     // memset
 #include <time.h>                       // _mktime32
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "CNIFServerEvent.h"            // the server event window (0x34F2)
+#include "CGEffSoundBody.h"            // g_pSoundBody
+#include "SOwnedTimerData.h"
+#include "Data/CSkillData.h"           // CSkillData::m_params
+#include "Data/CCharacterData.h"       // SCharacterRecord
+#include <stdlib.h>                    // free
 #include "CNIFConfirmReputation.h"
 #include "CNIFSummonPartyUserWnd.h"
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
@@ -93,6 +99,8 @@ extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind,
 extern void (__thiscall* CIFMagicStateBoard_DecrementSkillStateCount)(CIFWnd* pBoard, DWORD dwItemId); // 0x805430
 // 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
 extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
+// 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
+extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
 // CGlobalDataManager (unported member of the map +0x764): the values of the two reputation entries.
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
@@ -392,7 +400,7 @@ namespace
         { 0xB4DF, &CNetProcessThird::OnReputationInfo },  // 0x89A310
         { 0xB4E0, &CNetProcessThird::OnReputationValues },  // 0x89A4C0
         { 0x34E1, &CNetProcessThird::OnEventIconState },  // 0x89A540
-        { 0x34F2, NULL },  // 0x89DBF0
+        { 0x34F2, &CNetProcessThird::OnServerEventMission },
         { 0xB519, &CNetProcessThird::OnPartySummonUsers },  // 0x89A590
         { 0x751A, &CNetProcessThird::OnPartySummonRequest },  // 0x89F010
         { 0xB51A, &CNetProcessThird::OnResultError35 },  // 0x89A6C0
@@ -2449,3 +2457,356 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
         break;
     }
 }
+
+// --- 0x89DBF0 [0x34F2]: the server event missions -------------------------------------------------
+
+namespace
+{
+    enum
+    {
+        SERVER_EVENT_MISSION_RESULT     = 1,    // a mission is cleared (progress, reward)
+        SERVER_EVENT_MISSION_LIST       = 2,    // the progress of several missions
+        SERVER_EVENT_MISSION_PROGRESS   = 3,
+        SERVER_EVENT_START              = 5,
+        SERVER_EVENT_END                = 6,
+        SERVER_EVENT_REWARD_LIST        = 7,    // the running experience rewards (after a login)
+        SERVER_EVENT_REWARD_END         = 8,
+    };
+    const BYTE  SERVER_EVENT_WINNER_NAMED   = 2;    // the clear line names the winner
+    const BYTE  SERVER_EVENT_PROGRESS_SET   = 1;    // the event window's progress only
+    const BYTE  SERVER_EVENT_PROGRESS_SHOW  = 3;    // the event window with progress and maximum
+    const BYTE  SERVER_EVENT_REWARD_EXP     = 1;    // the reward kinds of a cleared mission
+    const BYTE  SERVER_EVENT_REWARD_SKILL   = 2;
+    const BYTE  SERVER_EVENT_REWARD_RECALL  = 3;
+    const BYTE  SPECIAL_STATE_SERVER_EVENT  = 12;   // CGInterface::SendMessageByType kind
+    const DWORD NIF_SERVER_EVENT            = 180;  // CNInterfaceResource: CNIFServerEvent
+    const DWORD SKILL_DURATION_PER_MINUTE   = 60000;
+
+    // The text key of the mission dwMissionId ("SN_SERVER_EVENT_MISSION_<id>") resolved.
+    const wchar_t* MissionName(DWORD dwMissionId)
+    {
+        wchar_t szKey[512];
+        swprintf_s(szKey, _countof(szKey), L"SN_SERVER_EVENT_MISSION_%d", dwMissionId);
+        return g_TextStringManager.GetText(szKey)->c_str();
+    }
+
+    void ShowServerEventLine(const wchar_t* pszText)
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, pszText);
+        LWString strText(pszText);
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+    }
+
+    void PlayEventSound(const char* pszFile)
+    {
+        LString strFile(pszFile);
+        g_pSoundBody->PlayOneShotSound(strFile, reinterpret_cast<const Vector3*>(&g_pLocalPlayer->m_vWorldPos), 1.0f);
+    }
+
+    CNIFServerEvent* ServerEventWnd()
+    {
+        return static_cast<CNIFServerEvent*>(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT));   // 0x799490
+    }
+
+    // A new reward block (operator new 0x18: malloc in this CRT, freed with free) registered as the
+    // owned data of dwStateKey; the magic state board shows it (special state 12). Dropped when the
+    // key is taken.
+    void RegisterExpReward(DWORD dwMissionId, DWORD dwStateKey, DWORD dwDuration, DWORD dwRemaining,
+                           float fJobExp, float fSkillExp)
+    {
+        SOwnedTimerData* pData = static_cast<SOwnedTimerData*>(operator new(sizeof(SOwnedTimerData)));
+        pData->dwMissionId = dwMissionId;
+        pData->dwStateKey = dwStateKey;
+        pData->dwRewardType = SERVER_EVENT_REWARD_EXP;
+        pData->dwDurationSeconds = dwDuration;
+        pData->dwRemainingSeconds = dwRemaining;
+        pData->byJobExpPercent = (BYTE)(int)(fJobExp * 100.0);
+        pData->bySkillExpPercent = (BYTE)(int)(100.0 * fSkillExp);
+        if ( !g_pCGInterface->RegisterOwnedData(dwStateKey, pData) )
+        {
+            free(pData);
+            return;
+        }
+        g_pCGInterface->SendMessageByType(SPECIAL_STATE_SERVER_EVENT, dwStateKey, 1, 0, 0, 1, 0);
+    }
+}
+
+// 0x89DBF0 [0x34F2]. The cleared mission line is "<mission> ... <minutes> ... <reward>" (the
+// winner in front for mode 2); an experience reward also runs as a timed state.
+void CNetProcessThird::OnServerEventMission(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    wchar_t szText[512];
+    switch ( byKind )
+    {
+    case SERVER_EVENT_MISSION_RESULT:
+        {
+            wchar_t szReward[512];
+            memset(szReward, 0, sizeof(szReward));
+            DWORD dwMissionId = 0;
+            BYTE  byMode = 0;
+            *pMsg >> dwMissionId;
+            *pMsg >> byMode;
+            LWString strWinner;
+            if ( byMode == SERVER_EVENT_WINNER_NAMED )
+            {
+                LString strName;
+                *pMsg >> strName;
+                MultiToWide(strName.c_str(), &strWinner);
+            }
+            BYTE byProgress = 0;
+            *pMsg >> byProgress;
+            if ( byProgress == SERVER_EVENT_PROGRESS_SET )
+            {
+                DWORD dwProgress = 0;
+                *pMsg >> dwProgress;
+                if ( ServerEventWnd() )
+                    ServerEventWnd()->UpdateProgress(dwProgress);
+            }
+            else if ( byProgress == SERVER_EVENT_PROGRESS_SHOW )
+            {
+                DWORD dwProgress = 0;
+                DWORD dwMax = 0;
+                *pMsg >> dwProgress;
+                *pMsg >> dwMax;
+                g_pCGInterface->ShowServerEventWnd(dwMissionId, dwProgress, dwMax);
+            }
+            DWORD dwStateKey = 0;
+            BYTE  byReward = 0;
+            *pMsg >> dwStateKey;
+            *pMsg >> byReward;
+
+            if ( byReward == SERVER_EVENT_REWARD_EXP )
+            {
+                DWORD dwSeconds = 0;
+                float fJobExp = 0.0f;
+                float fSkillExp = 0.0f;
+                *pMsg >> dwSeconds;
+                *pMsg >> fJobExp;
+                *pMsg >> fSkillExp;
+                LWString strReward;
+                wchar_t szPart[512];
+                if ( fJobExp > 0.0f )
+                {
+                    swprintf_s(szPart, _countof(szPart), L"%s %.0f",
+                               g_TextStringManager.GetText(L"UIIT_STT_JOBEXP")->c_str(), fJobExp * 100.0);
+                    strReward.append(szPart);
+                }
+                if ( fSkillExp > 0.0f )
+                {
+                    swprintf_s(szPart, _countof(szPart), fJobExp <= 0.0f ? L"%s %.0f" : L" %s %.0f",
+                               g_TextStringManager.GetText(L"PARAM_SEXP")->c_str(), fSkillExp * 100.0);
+                    strReward.append(szPart);
+                }
+                swprintf_s(szReward, _countof(szReward), L"%s", strReward.c_str());
+                swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_CLEAR")->c_str(),
+                           MissionName(dwMissionId), dwSeconds / 60, szReward);
+                SOwnedTimerData* pData = static_cast<SOwnedTimerData*>(operator new(sizeof(SOwnedTimerData)));
+                pData->dwMissionId = dwMissionId;
+                pData->dwStateKey = dwStateKey;
+                pData->dwRewardType = SERVER_EVENT_REWARD_EXP;
+                pData->dwDurationSeconds = dwSeconds;
+                pData->dwRemainingSeconds = dwSeconds;
+                pData->byJobExpPercent = (BYTE)(int)(fJobExp * 100.0);
+                pData->bySkillExpPercent = (BYTE)(int)(100.0 * fSkillExp);
+                if ( g_pCGInterface->RegisterOwnedData(dwStateKey, pData) )
+                {
+                    PlayEventSound("prim\\snd\\eu_mob\\event_completion.wav");
+                    g_pCGInterface->SendMessageByType(SPECIAL_STATE_SERVER_EVENT, pData->dwStateKey, 1, 0, 0, 1, 0);
+                    ShowServerEventLine(szText);
+                }
+                else
+                {
+                    free(pData);
+                }
+            }
+            else if ( byReward == SERVER_EVENT_REWARD_SKILL )
+            {
+                DWORD dwSkillId = 0;
+                *pMsg >> dwSkillId;
+                g_GlobalDataManager.GetSkillData(dwSkillId);
+                CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+                DWORD dwMinutes = 0;
+                if ( pSkill )
+                {
+                    const SSkillParamPointers& params = pSkill->m_params;
+                    dwMinutes = *params.pDura / SKILL_DURATION_PER_MINUTE;
+                    if ( params.pHste )
+                        swprintf_s(szReward, _countof(szReward), L"%s %d",
+                                   g_TextStringManager.GetText(L"PARAM_HSTE")->c_str(), *params.pHste);
+                    const wchar_t* pszParam = NULL;
+                    const DWORD*   pValue = NULL;
+                    if ( params.pGdr )
+                        { pszParam = L"PARAM_GOLD_DROP"; pValue = params.pGdr; }
+                    else if ( params.pSpi )
+                        { pszParam = L"PARAM_SP"; pValue = params.pSpi; }
+                    else if ( params.pAlcu )
+                        { pszParam = L"PARAM_ALCU"; pValue = params.pAlcu; }
+                    else if ( params.pLuck )
+                        { pszParam = L"PARAM_LUCK"; pValue = params.pLuck; }
+                    if ( pszParam )
+                    {
+                        swprintf_s(szReward, _countof(szReward), L"%s %d",
+                                   g_TextStringManager.GetText(pszParam)->c_str(), *pValue);
+                    }
+                    else if ( params.pExpu )
+                    {
+                        // 'expu': the job and the skill experience.
+                        LWString strReward;
+                        wchar_t szPart[512];
+                        if ( params.pExpu[0] )
+                        {
+                            swprintf_s(szPart, _countof(szPart), L"%s %d",
+                                       g_TextStringManager.GetText(L"UIIT_STT_JOBEXP")->c_str(), params.pExpu[0]);
+                            strReward.append(szPart);
+                        }
+                        if ( params.pExpu[1] )
+                        {
+                            swprintf_s(szPart, _countof(szPart), params.pExpu[0] ? L" %s %d" : L"%s %d",
+                                       g_TextStringManager.GetText(L"PARAM_SEXP")->c_str(), params.pExpu[1]);
+                            strReward.append(szPart);
+                        }
+                        swprintf_s(szReward, _countof(szReward), L"%s", strReward.c_str());
+                    }
+                }
+                if ( byMode == SERVER_EVENT_WINNER_NAMED )
+                    swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_WINER")->c_str(),
+                               strWinner.c_str(), MissionName(dwMissionId), dwMinutes, szReward);
+                else
+                    swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_CLEAR")->c_str(),
+                               MissionName(dwMissionId), dwMinutes, szReward);
+                ShowServerEventLine(szText);
+            }
+            else if ( byReward == SERVER_EVENT_REWARD_RECALL )
+            {
+                DWORD dwRefObjId = 0;
+                *pMsg >> dwRefObjId;
+                SCharacterRecord* pMonster = g_GlobalDataManager.GetCharacterData(dwRefObjId);
+                PlayEventSound("prim\\snd\\eu_mob\\event_becoming.wav");
+                swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_CLEAR_RECALL")->c_str(),
+                           MissionName(dwMissionId), g_TextStringManager.GetText(pMonster->strNameStrID)->c_str());
+                ShowServerEventLine(szText);
+            }
+        }
+        break;
+
+    case SERVER_EVENT_MISSION_LIST:
+        {
+            BYTE  byProgress = 0;
+            DWORD dwCount = 0;
+            *pMsg >> byProgress;
+            *pMsg >> dwCount;
+            for ( DWORD i = 0; i < dwCount; ++i )
+            {
+                DWORD dwMissionId = 0;
+                DWORD dwProgress = 0;
+                *pMsg >> dwMissionId;
+                *pMsg >> dwProgress;
+                if ( byProgress == SERVER_EVENT_PROGRESS_SHOW )
+                {
+                    DWORD dwMax = 0;
+                    *pMsg >> dwMax;
+                    CGInterface_ToggleIcon179(g_pCGInterface, 1);
+                    g_pCGInterface->ShowServerEventWnd(dwMissionId, dwProgress, dwMax);
+                }
+                else if ( byProgress == SERVER_EVENT_PROGRESS_SET )
+                {
+                    ServerEventWnd()->UpdateProgress(dwProgress);     // not checked for NULL (as original)
+                }
+            }
+        }
+        break;
+
+    case SERVER_EVENT_MISSION_PROGRESS:
+        {
+            DWORD dwMissionId = 0;
+            BYTE  byProgress = 0;
+            *pMsg >> dwMissionId;
+            *pMsg >> byProgress;
+            if ( byProgress == 2 )
+            {
+                DWORD dwMax = 0;
+                *pMsg >> dwMax;
+                g_pCGInterface->ShowServerEventWnd(dwMissionId, 0, dwMax);
+            }
+            else if ( byProgress == 0 && ServerEventWnd() )
+            {
+                ServerEventWnd()->UpdateProgress(0);
+            }
+        }
+        break;
+
+    case SERVER_EVENT_START:
+        {
+            DWORD dwMissionId = 0;
+            BYTE  bShow = 0;
+            *pMsg >> dwMissionId;
+            *pMsg >> bShow;
+            if ( bShow )
+            {
+                DWORD dwMax = 0;
+                *pMsg >> dwMax;
+                g_pCGInterface->ShowServerEventWnd(dwMissionId, 0, dwMax);
+            }
+            swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_START")->c_str(),
+                       MissionName(dwMissionId));
+            ShowServerEventLine(szText);
+        }
+        break;
+
+    case SERVER_EVENT_END:
+        {
+            DWORD dwMissionId = 0;
+            *pMsg >> dwMissionId;
+            g_pCGInterface->CloseServerEventWnd();
+            CGInterface_ToggleIcon179(g_pCGInterface, 0);
+            swprintf_s(szText, _countof(szText), g_TextStringManager.GetText(L"UIIT_MSG_SERVER_EVENT_END")->c_str(),
+                       MissionName(dwMissionId));
+            ShowServerEventLine(szText);
+        }
+        break;
+
+    case SERVER_EVENT_REWARD_LIST:
+        {
+            DWORD dwCount = 0;
+            *pMsg >> dwCount;
+            for ( DWORD i = 0; i < dwCount; ++i )
+            {
+                DWORD dwMissionId = 0;
+                DWORD dwStateKey = 0;
+                BYTE  byReward = 0;
+                *pMsg >> dwMissionId;
+                *pMsg >> dwStateKey;
+                *pMsg >> byReward;
+                if ( byReward != SERVER_EVENT_REWARD_EXP )
+                    continue;
+                DWORD dwDuration = 0;
+                float fJobExp = 0.0f;
+                float fSkillExp = 0.0f;
+                DWORD dwRemaining = 0;
+                *pMsg >> dwDuration;
+                *pMsg >> fJobExp;
+                *pMsg >> fSkillExp;
+                *pMsg >> dwRemaining;
+                RegisterExpReward(dwMissionId, dwStateKey, dwDuration, dwRemaining, fJobExp, fSkillExp);
+            }
+        }
+        break;
+
+    case SERVER_EVENT_REWARD_END:
+        {
+            DWORD dwMissionId = 0;
+            DWORD dwStateKey = 0;
+            *pMsg >> dwMissionId;
+            *pMsg >> dwStateKey;
+            g_pCGInterface->SendMessageByType(SPECIAL_STATE_SERVER_EVENT, dwStateKey, 0, 0, 0, 1, 0);
+            g_pCGInterface->RemoveOwnedData(dwStateKey);
+        }
+        break;
+
+    default:
+        break;
+    }
+}
+
