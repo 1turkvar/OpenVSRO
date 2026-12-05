@@ -26840,3 +26840,26 @@ sro_client	0x5048f0	sub_5048F0	sIFStaticFade::~sIFStaticFade
 sro_client	0x504900	sub_504900	sIFStaticFade::ResetTimings
 sro_client	0x504910	sub_504910	sIFStaticFade::OnFinished
 sro_client	0x504930	sub_504930	sIFStaticFade::Update
+sro_client	0x52c960	sub_52C960	CGScript::CGScript
+sro_client	0x528d10	sub_528D10	CGScript::~CGScript
+sro_client	0x529560	sub_529560	CGScript::`scalar deleting destructor'
+sro_client	0x52cfc0	sub_52CFC0	CGScript::CreateObject
+sro_client	0x503ab0	sub_503AB0	CGScript::DestroyObject
+sro_client	0x5290b0	sub_5290B0	CGScript::GetClassMetadataAddress
+sro_client	0x5290c0	sub_5290C0	CGScript::GetClassMetadataValue
+sro_client	0x503cc0	sub_503CC0	CGScript::GetSharedDispatchMetadata
+sro_client	0x506db0	sub_506DB0	CGScript::OnTimer
+sro_client	0x503cd0	sub_503CD0	CGScript::OnCreate
+sro_client	0x503d00	sub_503D00	CGScript::OnDestroy
+sro_client	0x51d6b0	sub_51D6B0	CGScript::UpdateChildrenAndOrder
+sro_client	0x520560	sub_520560	CGScript::DispatchEnabledPhases
+sro_client	0x503e30	sub_503E30	CGScript::DispatchInputTree
+sro_client	0x51cd10	sub_51CD10	CGScript::ClearAll
+sro_client	0x5162a0	sub_5162A0	CGScript::RestoreGameState
+sro_client	0x518770	sub_518770	CGScript::ExecuteCommands
+sro_client	0x503d30	sub_503D30	CGScript::UpdateCameraTarget
+sro_client	0x506bc0	sub_506BC0	CGScript::UpdateCameraPath
+sro_client	0x507250	sub_507250	SScriptCameraShake::SScriptCameraShake
+sro_client	0x5049e0	sub_5049E0	SScriptCameraShake::Reset
+sro_client	0x5071f0	sub_5071F0	SScriptLetterbox::SScriptLetterbox
+sro_client	0x504520	sub_504520	SScriptLetterbox::Reset

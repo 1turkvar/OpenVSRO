@@ -1,0 +1,177 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>               // offsetof
+#include <d3dx9math.h>            // D3DXVECTOR3
+#include "BSLib/PoolStl.h"        // LHashMap / LList / LMap / LSet / LWString
+#include "CGWnd.h"
+#include "CScriptCommandBase.h"
+#include "SScriptCameraShake.h"
+#include "SScriptLetterbox.h"
+
+class CIEntity;
+class CIObject;
+class CIFWnd;
+class CCameraWorking;
+struct sIFStaticFade;
+struct SGWndRuntimeClass;
+
+// CGScript (RTTI .?AVCGScript@@, source D:\vss-od\Silkroad\Client\client\GScript.cpp): the client script
+// VM - a window that parses a cut-scene script (lines `<seconds> <token> args...`) into SC_* commands
+// (CScriptCommandBase), runs them by script time every frame, and owns the scene state the commands
+// build: script objects and effects, text boxes, fades, the script camera (with its shake) and the
+// cinema bars. Base CGWnd at +0 (primary vftable 0xD8590C, 38 slots). sizeof 0x2E0: the factory 0x52CFC0
+// allocates 736 bytes. Every instance is kept in s_setInstances; the token table s_hashScriptFunctions
+// is filled once (RegisterScriptFunctions) by the first constructor.
+//
+// Overridden slots: 0, 1, 2 (deleting 0x529560), 3 (message map 0xD82F84), 5 OnTimer 0x506DB0,
+// 10 OnCreate 0x503CD0, 11 OnDestroy 0x503D00, 12 Update 0x51D6B0, 13 Render 0x520560,
+// 17 DispatchInputTree 0x503E30; the rest are CGWnd's.
+class CGScript : public CGWnd
+{
+public:
+    // --- slot overrides ---
+    virtual void* GetClassMetadataAddress();           // slot 0  (0x5290B0)
+    virtual int GetClassMetadataValue();               // slot 1  (0x5290C0)
+    virtual ~CGScript();                               // slot 2  (0x528D10; deleting 0x529560)
+    virtual void* GetSharedDispatchMetadata();         // slot 3  (0x503CC0)
+    // slot 5 (0x506DB0): timer 1 ends the camera timers 1 and 2 and the shake; timer 2 advances the
+    // running shake.
+    virtual void OnTimer(DWORD dwTimerId);
+    // slot 10 (0x503CD0): remember the screen size of the display mode. 1.
+    virtual char OnCreate(int nParam);
+    // slot 11 (0x503D00): 1.
+    virtual char OnDestroy();
+    // slot 12 (0x51D6B0, Update): advance the script time and run the due commands, advance the static
+    // fades (a finished one is deleted) and the cinema bars; while the script camera is on, aim it
+    // (camera track, following the target, plus the shake) and hand it to the game camera.
+    virtual void UpdateChildrenAndOrder();
+    // slot 13 (0x520560, Render): the lighting, the bars' frame and the bars.
+    virtual int DispatchEnabledPhases();
+    // slot 17 (0x503E30): no input. 0.
+    virtual char DispatchInputTree(MSG* pMsg);
+
+public:
+    // 0x52C960
+    CGScript();
+
+    // 0x52CFC0 / 0x503AB0 (the runtime-class factory and deleter)
+    static CGScript* CreateObject();
+    static void DestroyObject(CGScript* pObject);
+
+    // 0x51CD10: drop everything the script created: the script objects (bImmediate: at once, else
+    // faded), the queued commands, the stop effects, the animations (their primitives released), the
+    // hidden-objects mode, the text boxes, the static fades, the effects and the deferred commands.
+    void  ClearAll(int bImmediate);
+    // 0x5162A0: show the local player and the script's player objects again and leave the cinema mode.
+    void  RestoreGameState();
+    // 0x518770: run the queued commands due before dwNowMs (only when time advanced from dwPrevMs); a
+    // command is deleted after it ran. -1 from a command stops the script, 2 ends this run.
+    void  ExecuteCommands(DWORD dwPrevMs, DWORD dwNowMs);
+    // 0x503D30: aim the script camera at m_pCameraTarget, lifted by the local player's height for the
+    // game camera's zoom (whose distance it takes).
+    void  UpdateCameraTarget();
+    // 0x506BC0: move the script camera along the camera track m_pCameraTrack.
+    void  UpdateCameraPath();
+
+    // --- not ported yet (bodies in the CGScript units; see the queue release notes) ---
+    void  RenderLighting();                     // 0x51EA20
+    void  RenderLetterbox();                    // 0x51D890
+
+public:
+    // A loaded animation of the script (S_ObjectAniToName): its id and the animation primitive
+    // (released through the resource manager by ClearAll).
+    struct SAnimation
+    {
+        DWORD dwId;
+        void* pPrimitive;
+    };
+
+    DWORD  m_dwFlags;                               // +0x084 bit 0: the camera follows the camera track
+    BYTE   m_bGameStateSaved;                       // +0x088 SaveGameData ran (the destructor restores)
+    BYTE   abyPad089[3];
+    LHashMap<LWString, SAnimation>::Type m_hashAnimations;   // +0x08C the animations by name
+    LList<DWORD>::Type m_lstScriptObjKeys;          // +0x0B4 the script objects (CICScriptObjManager keys)
+    DWORD  m_dwNextObjectId;                        // +0x0C0 the id RegisterObjectName hands out next
+    LHashMap<LWString, DWORD>::Type m_hashObjectNames;       // +0x0C4 the object names -> ids
+    LMap<DWORD, CIEntity*>::Type m_mapEffects;      // +0x0EC the effects by id (removed through the
+                                                    //        entity manager)
+    LMap<DWORD, DWORD>::Type m_map0F8;              // +0x0F8 (only emptied by the destructor)
+    LMap<DWORD, DWORD>::Type m_mapScriptObjects;    // +0x104 the script objects by id (manager keys)
+    LMap<DWORD, CScriptCommandBase*>::Type m_mapDeferredCommands;   // +0x110 owned commands kept by id
+    LMap<DWORD, CIFWnd*>::Type m_mapTextBoxes;      // +0x11C the text boxes by id (child windows)
+    LMap<DWORD, DWORD>::Type m_mapStopEffects;      // +0x128 the stop effects by id (entity ids, -1:
+                                                    //        none; finished by ClearAll)
+    DWORD  m_dwScriptTimeMs;                        // +0x134 the script time
+    LList<CScriptCommandBase*>::Type m_lstParsed;   // +0x138 the commands in script order (ParseCommand)
+    LList<CScriptCommandBase*>::Type m_lstQueue;    // +0x144 the commands to run, by time
+    CCameraWorking* m_pCameraTrack;                 // +0x150 the camera track (UpdateCameraPath)
+    int    m_nBgmHandle;                            // +0x154 the background music (-1: none)
+    BYTE   m_bCustomCamera;                         // +0x158 the camera does not follow m_pCameraTarget
+    BYTE   abyPad159[3];
+    DWORD  m_bCameraActive;                         // +0x15C 1: the script camera drives the game camera
+    DWORD  m_adwSavedState[8];                      // +0x160 the game state SaveGameData keeps
+    D3DXVECTOR3 m_vCameraLookAt;                    // +0x180 the script camera: look-at point,
+    float  m_fCameraPitch;                          // +0x18C pitch,
+    float  m_fCameraYaw;                            // +0x190 yaw,
+    float  m_fCameraRoll;                           // +0x194 roll
+    float  m_fCameraDistance;                       // +0x198 and distance
+    SScriptCameraShake m_cameraShake;               // +0x19C
+    BYTE   m_by1B8;                                 // +0x1B8
+    BYTE   abyPad1B9[3];
+    DWORD  m_dw1BC;                                 // +0x1BC
+    DWORD  m_dw1C0;                                 // +0x1C0
+    SScriptLetterbox m_letterbox;                   // +0x1C4 the cinema bars
+    int    m_nScreenWidth;                          // +0x2B8 the display mode's size (OnCreate)
+    int    m_nScreenHeight;                         // +0x2BC
+    LList<DWORD>::Type m_lst2C0;                    // +0x2C0
+    LList<sIFStaticFade*>::Type m_lstStaticFades;   // +0x2CC the running static fades (owned)
+    DWORD  m_bObjectsHidden;                        // +0x2D8 the world objects are hidden (ClearAll
+                                                    //        shows them again)
+    CIObject* m_pCameraTarget;                      // +0x2DC the object the camera follows
+
+    // 0x00EE7648: every live script (the constructor inserts, the destructor erases).
+    static LSet<CGScript*>::Type s_setInstances;
+    // 0x00EE7654 (g_GScriptFunction): the script tokens -> their parse handlers and "Process_<token>"
+    // -> their PFN_SCRIPT_PROCESS (RegisterScriptFunctions 0x529580).
+    static LHashMap<LWString, void*>::Type s_hashScriptFunctions;
+
+private:
+    CGScript(const CGScript&);              // not defined
+    CGScript& operator=(const CGScript&);   // not defined
+};
+
+C_ASSERT(offsetof(CGScript, m_dwFlags)             == 0x084);
+C_ASSERT(offsetof(CGScript, m_bGameStateSaved)     == 0x088);
+C_ASSERT(offsetof(CGScript, m_hashAnimations)      == 0x08C);
+C_ASSERT(offsetof(CGScript, m_lstScriptObjKeys)    == 0x0B4);
+C_ASSERT(offsetof(CGScript, m_dwNextObjectId)      == 0x0C0);
+C_ASSERT(offsetof(CGScript, m_hashObjectNames)     == 0x0C4);
+C_ASSERT(offsetof(CGScript, m_mapEffects)          == 0x0EC);
+C_ASSERT(offsetof(CGScript, m_map0F8)              == 0x0F8);
+C_ASSERT(offsetof(CGScript, m_mapScriptObjects)    == 0x104);
+C_ASSERT(offsetof(CGScript, m_mapDeferredCommands) == 0x110);
+C_ASSERT(offsetof(CGScript, m_mapTextBoxes)        == 0x11C);
+C_ASSERT(offsetof(CGScript, m_mapStopEffects)      == 0x128);
+C_ASSERT(offsetof(CGScript, m_dwScriptTimeMs)      == 0x134);
+C_ASSERT(offsetof(CGScript, m_lstParsed)           == 0x138);
+C_ASSERT(offsetof(CGScript, m_lstQueue)            == 0x144);
+C_ASSERT(offsetof(CGScript, m_pCameraTrack)        == 0x150);
+C_ASSERT(offsetof(CGScript, m_nBgmHandle)          == 0x154);
+C_ASSERT(offsetof(CGScript, m_bCustomCamera)       == 0x158);
+C_ASSERT(offsetof(CGScript, m_bCameraActive)       == 0x15C);
+C_ASSERT(offsetof(CGScript, m_vCameraLookAt)       == 0x180);
+C_ASSERT(offsetof(CGScript, m_fCameraPitch)        == 0x18C);
+C_ASSERT(offsetof(CGScript, m_fCameraDistance)     == 0x198);
+C_ASSERT(offsetof(CGScript, m_cameraShake)         == 0x19C);
+C_ASSERT(offsetof(CGScript, m_by1B8)               == 0x1B8);
+C_ASSERT(offsetof(CGScript, m_letterbox)           == 0x1C4);
+C_ASSERT(offsetof(CGScript, m_nScreenWidth)        == 0x2B8);
+C_ASSERT(offsetof(CGScript, m_lst2C0)              == 0x2C0);
+C_ASSERT(offsetof(CGScript, m_lstStaticFades)      == 0x2CC);
+C_ASSERT(offsetof(CGScript, m_bObjectsHidden)      == 0x2D8);
+C_ASSERT(offsetof(CGScript, m_pCameraTarget)       == 0x2DC);
+C_ASSERT(sizeof(CGScript) == 0x2E0);
+
+// 0x00EE767C: "CGScript", sizeof 0x2E0, base CGWnd.
+extern SGWndRuntimeClass g_CGScriptRuntimeClass;

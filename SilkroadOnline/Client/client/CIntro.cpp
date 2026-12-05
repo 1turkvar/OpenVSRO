@@ -1,5 +1,6 @@
 #include "CIntro.h"
 #include "CGWnd.h"                              // CGWnd::CreateWnd (the script window)
+#include "CGScript.h"                           // g_CGScriptRuntimeClass, ClearAll
 #include "SGWndRuntimeClass.h"
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -12,12 +13,7 @@
 // 0x00EE7BE8 (constructed by 0xD660B0, destructor registered with atexit: 0xD7C140)
 CIntro g_Intro;
 
-// 0x00EE767C: the CGScript runtime-class record (registered at 0xD654F0; CGScript unported).
-extern SGWndRuntimeClass g_CGScriptRuntimeClass;
-
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGScript (unported): drop everything the script created (nFlags 1).
-extern void (__thiscall* CGScript_ClearAll)(CGWnd* pScript, int nFlags);                         // 0x51CD10
 // CGScript (unported): parse and start the script text pszText (nLength characters).
 extern void (__thiscall* CGScript_ParseScript)(CGWnd* pScript, const wchar_t* pszText, int nLength); // 0x52CDB0
 // CGScript (unported): the script's region-entry handling for the area strArea.
@@ -103,7 +99,7 @@ void CIntro::ReleaseScript()
 {
     if ( m_pScriptWnd )
     {
-        CGScript_ClearAll(m_pScriptWnd, 1);
+        static_cast<CGScript*>(m_pScriptWnd)->ClearAll(1);
         UnregisterObject(m_pScriptWnd);
         m_pScriptWnd = NULL;
     }
