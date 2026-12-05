@@ -33,6 +33,7 @@
 #include "SICharInfo.h"                 // SMoveDestination
 #include <stdio.h>                      // swprintf_s
 #include <wchar.h>                      // wcslen
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees ---
 // 0xA56680 (free, index HandleSkillActionPacket): a skill action state change (type, action id).
@@ -40,10 +41,6 @@ extern void (__stdcall* HandleSkillActionPacket)(CMsgStreamBuffer* pMsg);       
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
 extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
-// pOutDelta (optional) gets the delta.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 // 0xA56720 (free, index HandleSkillActionPacket2): the second skill action message (0x30D1).
 extern void (__stdcall* HandleSkillActionPacket2)(CMsgStreamBuffer* pMsg);                      // 0xA56720
 // 0xA56620 (free, index FinishSkillActionById): end the skill action dwToken; *pdwSkillId gets its skill.

@@ -7,6 +7,7 @@
 #include "CObjChild.h"                      // CObjChild::KillTimer (CGInterface's base)
 #include "CGInterface.h"
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 CICharactor* g_pLocalMovementOwner = NULL;   // 0x00EEF5F0
 
@@ -16,21 +17,6 @@ extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (th
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 
 // --- foreign functions --------------------------------------------------------------------------------
-// The free navigation helpers of this .obj (unported, __cdecl). The region distances bring pTo into
-// the region of pFrom (the world's region offset) before subtracting.
-// 0x9EC850: the X-Z direction of a heading: (sin, 0, -cos).
-extern void  AngleToDirectionXZ(float fAngle, Vector3* pOutDir);
-// 0x9ED130: the heading of a direction (acos(-z / length), mirrored for x < 0); *pfHeading is left
-// alone for a (near) zero vector.
-extern void  HeadingFromVector(const Vector3* pDir, float* pfHeading);
-// 0x9ECC70: the X-Z distance from pFrom to pTo; pOutDelta (optional) gets the X-Z delta (y = 0).
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
-// 0x9ECDB0: the 3D distance from pFrom to pTo; pOutDelta optional.
-extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
-// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
-// pOutDelta (optional) gets the delta.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 
 namespace
 {

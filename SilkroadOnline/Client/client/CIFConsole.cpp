@@ -102,9 +102,6 @@ extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszVa
 extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
 // CClientMsg (the game object's message queue, ECX g_Game): pMsg handled as a received message later.
 extern void (__thiscall* CClientMsg_QueueMessage)(CGame* pGame, CMsgStreamBuffer* pMsg);            // 0x8348A0
-// 0x8B00F0 (STimeCheck, index InitTimer): start the local-time clock.
-extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
-                                               DWORD dwMinute, int nSecond);                       // 0x8B00F0
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58
@@ -2788,7 +2785,7 @@ int CIFConsole::CmdTime(LVector<LWString>::Type& vecArgs)
     else if ( fHours > 24.0f )
         fHours = 24.0f;
     const SProcessClockView* pProcess = reinterpret_cast<const SProcessClockView*>(g_pMainFrame->m_pProcess);
-    STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pProcess->dwLocalRealTime, pProcess->wLocalDay,
+    g_Game.m_settings.timeCheck.InitTimer(pProcess->dwLocalRealTime, pProcess->wLocalDay,
                          (int)fHours, (int)(60.0f * fHours) % 60, 0);
     return 1;
 }

@@ -81,11 +81,6 @@ class CIFInventory;
 class CIFAction;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 #include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
-// The absorption trajectory (owner unresolved; STrajectory.h).
-extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
-                                                 float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
-extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
-extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVECTOR3* pOffset); // 0x9EB080
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
 namespace
@@ -785,7 +780,7 @@ void CICPlayer::OnRegionShift(const D3DXVECTOR3* pOffset)
     for (ParticleVector::iterator it = m_vecAbsorptionParticles.begin(); it != m_vecAbsorptionParticles.end(); ++it)
     {
         stAbsorptionParticle* pParticle = *it;
-        STrajectory_Translate(&pParticle->trajectory, pOffset);
+        pParticle->trajectory.Translate(pOffset);
         pParticle->pEffect->vfptr->Translate(pParticle->pEffect, pOffset);
     }
 }
@@ -935,7 +930,7 @@ void CICPlayer::CreateAbsorptionParticles(const Vector3* pFrom, BYTE byGreen, BY
             pParticle->pEffect->vfptr->SetLoop(pParticle->pEffect, 1);
             pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, pFrom);
             float fAngle = ((float)(rand() % 120) - 60.0f) * 0.01745329238474369f;   // +-60 degrees
-            STrajectory_Initialize(&pParticle->trajectory, pFrom, &vTarget, fAngle, 1.0f, 1.0f);
+            pParticle->trajectory.Initialize(pFrom, &vTarget, fAngle, 1.0f, 1.0f);
             pParticle->byState     = stAbsorptionParticle::STATE_FLYING;
             pParticle->byColor     = (BYTE)nColor;
             pParticle->dwTargetGID = dwTarget;
@@ -970,7 +965,7 @@ void CICPlayer::UpdateAbsorptionParticles()
             }
             pParticle->trajectory.vTarget = vTarget;
 
-            if (STrajectory_Update(&pParticle->trajectory, g_dwElapsedTime))
+            if (pParticle->trajectory.Update(g_dwElapsedTime))
             {
                 pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
                 pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime);

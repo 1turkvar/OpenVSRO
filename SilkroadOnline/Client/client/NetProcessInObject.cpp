@@ -65,6 +65,7 @@
 #include <time.h>                       // _mktime32
 #include <string.h>                     // _strlwr_s
 #include "CIDecoSkill.h"
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
@@ -145,18 +146,11 @@ namespace
 }
 
 // --- unported callees of the own character's entry, the local time and the storage list ---
-// 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
-// read the clock's day, hour and minute.
-extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
-                                               DWORD dwMinute, int nSecond);                       // 0x8B00F0
-extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
-// 0x9ECDB0: the 3D distance from pFrom to pTo; pOutDelta optional.
-extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
@@ -362,7 +356,7 @@ namespace
     // Restart the local-time clock with the mission's time (asserts on failure).
     void StartLocalTimer(const CPSMission* pMission, int nAssertLine)
     {
-        if ( !STimeCheck_InitTimer(&g_Game.m_settings.timeCheck, pMission->m_dwLocalRealTime, pMission->m_wLocalDay,
+        if ( !g_Game.m_settings.timeCheck.InitTimer(pMission->m_dwLocalRealTime, pMission->m_wLocalDay,
                                    pMission->m_byLocalHour, pMission->m_byLocalMinute, 0)
              && !BSAssertDialog(nAssertLine, kSourceFile,
                                 "Fun_GetCfgGame()->m_LocalTime.InitTimer(pM->dwRealTime,pM->m_wDay,pM->m_byHour,pM->m_byMin,0)") )
@@ -945,7 +939,7 @@ void CNetProcessIn::OnLocalTime(CMsgStreamBuffer* pMsg)
     clock.wDay = 0;
     clock.byHour = 0;
     clock.byMinute = 0;
-    STimeCheck_GetCurrentTime(&g_Game.m_settings.timeCheck, &clock);   // (the result is not used)
+    g_Game.m_settings.timeCheck.GetCurrentTime(&clock);   // (the result is not used)
     StartLocalTimer(pMission, ASSERT_LINE_LOCAL_TIME);
 }
 

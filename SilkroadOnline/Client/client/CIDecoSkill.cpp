@@ -47,6 +47,7 @@
 #include "DecoEffectPlacement.h"                // ShouldDisplayEntityEffect / CreateScaledEntityEffect /
                                                 // ComputeAttachWorldPosition
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
 // The model instance cache (free; also used by CCObjAnimation / CIDecoStopObj).
@@ -61,11 +62,6 @@ extern void ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEff
                                             D3DXMATRIX* pTransform);
 // 0xA56CD0 (index ApproachAngle, free; unported): fCurrent turned towards fTarget by at most fStep (radians).
 extern float ApproachAngle(float fCurrent, float fTarget, float fStep);
-// The free navigation helpers (NavPlaceMath, 0x9EC850 .. 0x9ED850).
-extern void  HeadingFromVector(const Vector3* pDir, float* pfHeading);                                  // 0x9ED130
-extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);   // 0x9ECC70
-extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);   // 0x9ECDB0
-extern BOOL  MoveTowardPositionHorizontal(NavPlace* pPlace, const NavPlace* pTarget, float fStep);      // 0x9ED850
 
 // --- globals ------------------------------------------------------------------------------------------------
 // 0x0110A808 (registered at 0xD77160): "CIDecoSkill", sizeof 0x190, base CIDeco.

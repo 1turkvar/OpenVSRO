@@ -113,15 +113,13 @@
 #include <stdarg.h>
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
 // --- other unported callees ---
 // 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
 extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
-// 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView

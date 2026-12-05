@@ -58,10 +58,6 @@ extern BYTE g_soundManager;                              // 0x011123CC (receiver
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
 extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
-// 0x8B0170 (STimeCheck, index UpdateTickCount): count the GetTickCount wrap-arounds.
-extern void (__thiscall* STimeCheck_UpdateTickCount)(STimeCheck* pTimer);                      // 0x8B0170
-// 0x8B01B0 (STimeCheck, index GetCurrentTime): the local clock's day, hour, minute and second.
-extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalClock* pClock);       // 0x8B01B0
 // 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
 // changes are matched against; refreshes the time probe when it changes.
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
@@ -315,12 +311,12 @@ int CPSMission::DispatchEnabledPhases()
 // 0x84AC90
 void CPSMission::UpdateWorldTimeOfDay(int /*nUnused*/)
 {
-    STimeCheck_UpdateTickCount(&g_Game.m_settings.timeCheck);
+    g_Game.m_settings.timeCheck.UpdateTickCount();
     SLocalClock clock;
     clock.wDay = 0;
     clock.byHour = 0;
     clock.byMinute = 0;
-    STimeCheck_GetCurrentTime(&g_Game.m_settings.timeCheck, &clock);
+    g_Game.m_settings.timeCheck.GetCurrentTime(&clock);
     if ( g_pCGInterface->m_by7CD )       // the interface holds the local time
         return;
 

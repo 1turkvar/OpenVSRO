@@ -14,6 +14,7 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- runtime-class record ---
 // 0x00EEAE30: "CIFQuickPartyWnd", sizeof 0x388, base CIFWnd (deleter 0x6D95C0, factory 0x6DB220).
@@ -25,10 +26,6 @@ SGWndRuntimeClass g_CIFQuickPartyWndRuntimeClass("CIFQuickPartyWnd", CIFQuickPar
 extern BYTE g_CIFQuickPartyWndMessageMap_DA961C;
 
 // --- unported callees ---
-// 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
-struct Vector3;   // EngineCommon/EngineMath.h
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 

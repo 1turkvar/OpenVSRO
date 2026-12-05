@@ -116,6 +116,7 @@
 #include "client/GlobalEffectManager.h"         // GetSkillIdByCodeNameMap
 #include <stdio.h>                               // swprintf_s
 #include "client/WStringFormat.h"                // FormatWString
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- the data loader's free helpers --------------------------------------------------------------
 
@@ -4017,10 +4018,6 @@ void CGlobalDataManager::EnableEventGuides()
 // The window lookups (shops, maps, quests, events, trade scales).
 // ============================================================================================
 
-// 0x9ED1E0 (free, unported): the squared 3D distance from (region A, position A) to (region B,
-// position B); pOutDelta (optional) gets the delta.
-extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
-                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 
 namespace
 {
