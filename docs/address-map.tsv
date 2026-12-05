@@ -29700,3 +29700,67 @@ sro_client	0x740870	sub_740870	CIFPartyMatchSlot::SetRaceText
 sro_client	0x740910	sub_740910	CIFPartyMatchSlot::SetPurposeText
 sro_client	0x740ca0	sub_740CA0	CIFPartyMatchSlot::SetSelected
 sro_client	0x740d30	sub_740D30	CIFPartyMatchSlot::SetEntry
+sro_client	0x73a630	sub_73A630	CIFPartyMatch::CIFPartyMatch
+sro_client	0x737690	sub_737690	CIFPartyMatch::~CIFPartyMatch
+sro_client	0x738090	sub_738090	CIFPartyMatch::~CIFPartyMatch (scalar deleting, vslot 2)
+sro_client	0x737750	sub_737750	CIFPartyMatch::~CIFPartyMatch (CTextBoard thunk, compiler)
+sro_client	0x73ae20	sub_73AE20	CIFPartyMatch::CreateObject
+sro_client	0x732510	sub_732510	CIFPartyMatch::DestroyObject
+sro_client	0x737740	sub_737740	CIFPartyMatch::GetClassMetadataAddress (vslot 0)
+sro_client	0x737760	sub_737760	CIFPartyMatch::GetClassMetadataValue (vslot 1)
+sro_client	0x7325a0	sub_7325A0	CIFPartyMatch::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7325b0	sub_7325B0	CIFPartyMatch::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x73ab60	sub_73AB60	CIFPartyMatch::OnTimer (vslot 5)
+sro_client	0x73ae90	sub_73AE90	CIFPartyMatch::OnCreate (vslot 10)
+sro_client	0x732a20	sub_732A20	CIFPartyMatch::OnMouseWheel (vslot 36)
+sro_client	0x7333f0	sub_7333F0	CIFPartyMatch::CloseWindow (vslot 43)
+sro_client	0x732610	sub_732610	CIFPartyMatch::RequestListPage
+sro_client	0x732630	sub_732630	CIFPartyMatch::OnPageChanged
+sro_client	0x732680	sub_732680	CIFPartyMatch::OnMessageBoxResult
+sro_client	0x7326e0	sub_7326E0	CIFPartyMatch ModeLess (file-local sort order)
+sro_client	0x732750	sub_732750	CIFPartyMatch ModeGreater (file-local sort order)
+sro_client	0x7327c0	sub_7327C0	CIFPartyMatch RaceLess (file-local sort order)
+sro_client	0x732820	sub_732820	CIFPartyMatch RaceGreater (file-local sort order)
+sro_client	0x732880	sub_732880	CIFPartyMatch MasterLess (file-local sort order)
+sro_client	0x7328f0	sub_7328F0	CIFPartyMatch MasterGreater (file-local sort order)
+sro_client	0x732960	sub_732960	CIFPartyMatch PurposeLess (file-local sort order)
+sro_client	0x7329c0	sub_7329C0	CIFPartyMatch PurposeGreater (file-local sort order)
+sro_client	0x73bc50	sub_73BC50	CIFPartyMatch MembersLess (file-local sort order)
+sro_client	0x73be50	sub_73BE50	CIFPartyMatch MembersGreater (file-local sort order)
+sro_client	0x73c050	sub_73C050	CIFPartyMatch LevelsLess (file-local sort order)
+sro_client	0x73c230	sub_73C230	CIFPartyMatch LevelsGreater (file-local sort order)
+sro_client	0x732a70	sub_732A70	CIFPartyMatch::GetSelectedPage
+sro_client	0x732a80	sub_732A80	CIFPartyMatch::OnRefreshButton
+sro_client	0x732ae0	sub_732AE0	CIFPartyMatch::IsJoinProgressOpen
+sro_client	0x7384a0	sub_7384A0	CIFPartyMatch::RefreshButtonStates
+sro_client	0x7386e0	sub_7386E0	CIFPartyMatch::OnWhisperButton
+sro_client	0x7387c0	sub_7387C0	CIFPartyMatch::ReRegisterOwnParty
+sro_client	0x738890	sub_738890	CIFPartyMatch::SetButtonsDisabled
+sro_client	0x738940	sub_738940	CIFPartyMatch::ShowDeleteConfirmation
+sro_client	0x738a30	sub_738A30	CIFPartyMatch::OnDeleteButton
+sro_client	0x7390b0	sub_7390B0	CIFPartyMatch::ShowJoinProgress
+sro_client	0x7392c0	sub_7392C0	CIFPartyMatch::ShowRegistrationDialog
+sro_client	0x739400	sub_739400	CIFPartyMatch::ShowAutoMatchDialog
+sro_client	0x739500	sub_739500	CIFPartyMatch::OnJoinButton
+sro_client	0x7396e0	sub_7396E0	CIFPartyMatch::OnAutoMatchButton
+sro_client	0x7397b0	sub_7397B0	CIFPartyMatch::OnRegisterButton
+sro_client	0x739900	sub_739900	CIFPartyMatch::OnEditButton
+sro_client	0x73a700	sub_73A700	CIFPartyMatch::RemovePartyId
+sro_client	0x73a770	sub_73A770	CIFPartyMatch::RefreshMemberRows
+sro_client	0x73a980	sub_73A980	CIFPartyMatch::UpdatePartySlot
+sro_client	0x73aa40	sub_73AA40	CIFPartyMatch::ClearPartyLists
+sro_client	0x73aab0	sub_73AAB0	CIFPartyMatch::OnSelectRow
+sro_client	0x73ab40	sub_73AB40	CIFPartyMatch::OnScroll
+sro_client	0x73b4d0	sub_73B4D0	CIFPartyMatch::AppendPartyId
+sro_client	0x73b5b0	sub_73B5B0	CIFPartyMatch::RefreshPartyList
+sro_client	0x73b780	sub_73B780	CIFPartyMatch::FilterPartyList
+sro_client	0x73bb80	sub_73BB80	CIFPartyMatch::OnSearchButton
+sro_client	0x73e050	sub_73E050	CIFPartyMatch::OnSortColumn
+sro_client	0x97b920	sub_97B920	CPartyRegData::GetEntries
+sro_client	0x97dca0	sub_97DCA0	CPartyRegData::AddEntry
+sro_client	0x97dd40	sub_97DD40	CPartyRegData::RemoveEntry
+sro_client	0x97dd90	sub_97DD90	CPartyRegData::FindEntry
+sro_client	0x97b930	sub_97B930	CPartyRegDataMgr::SetPageInfo
+sro_client	0x97ddf0	sub_97DDF0	CPartyRegDataMgr::SetPageRegistrations
+sro_client	0x97df00	sub_97DF00	CPartyRegDataMgr::FindPageRegistrations
+sro_client	0x987050	sub_987050	CCharacterDependentData::IsPartyFull

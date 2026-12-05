@@ -42,6 +42,10 @@ public:
     // local character's object kind is the default one.
     void                     SetPartySettings(BYTE bySetting1, BYTE bySetting2, BYTE bySetting4);
     BYTE                     SetLocalPartyLeader(BYTE bLeader) { m_party.bLocalIsLeader = bLeader; return bLeader; } // 0x986FB0
+    // 0x987050: the party is full: 4 members in a party keeping its experience (dw00 0), 8 in one
+    // sharing it (dw00 1).
+    bool                     IsPartyFull() const        { return (m_party.dw00 == 0 && m_party.nMemberCount == 4)
+                                                                 || (m_party.dw00 == 1 && m_party.nMemberCount == 8); }
     bool                     IsPartyActive() const      { return m_party.bActive != 0; } // 0x987070
     bool                     IsLocalPartyLeader() const { return m_party.bLocalIsLeader != 0; } // 0x987080
     SCharacterDerivedStats*  GetDerivedStats()          { return &m_derivedStats; }     // 0x987090

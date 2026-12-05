@@ -103,8 +103,8 @@ void CPartyRegDataMgr::SetEntry(const SPartyRegEntry* pEntry)
 // 0x97D160
 void CPartyRegDataMgr::ClearRegistrations()
 {
-    m_bReserved04 = 0;
-    m_bReserved05 = 0;
+    m_byPage = 0;
+    m_byPageCount = 0;
     m_entry.Reset();                  // 0x97C3B0
 
     for (RegistrationMap::iterator it = m_mapRegistrations.begin();
@@ -115,4 +115,30 @@ void CPartyRegDataMgr::ClearRegistrations()
         g_poolPartyRegData.Delete(it->second);
     }
     m_mapRegistrations.clear();
+}
+
+// 0x97DDF0
+void CPartyRegDataMgr::SetPageRegistrations(BYTE byPage, CPartyRegData* pRegData)
+{
+    RegistrationMap::iterator it = m_mapRegistrations.find(byPage);
+    if ( it != m_mapRegistrations.end() )
+    {
+        g_poolPartyRegData.Delete(it->second);   // 0x97C050
+        m_mapRegistrations.erase(it);
+    }
+    if ( !pRegData )
+    {
+        m_entry.Reset();                      // 0x97C3B0
+        return;
+    }
+    m_mapRegistrations.insert(RegistrationMap::value_type(byPage, pRegData));
+}
+
+// 0x97DF00
+CPartyRegData* CPartyRegDataMgr::FindPageRegistrations(BYTE byPage)
+{
+    RegistrationMap::iterator it = m_mapRegistrations.find(byPage);
+    if ( it == m_mapRegistrations.end() )
+        return NULL;
+    return it->second;
 }

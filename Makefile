@@ -1750,6 +1750,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartySlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \

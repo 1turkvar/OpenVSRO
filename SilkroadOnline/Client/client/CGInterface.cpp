@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
+#include "CIFPartyMatch.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
@@ -2640,8 +2641,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CIFPartyMatch (130): a join request window is open (owner free in the index).
-extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
@@ -2969,7 +2968,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
         GetMainPopup()->GetPartyWnd()->DestroySettingsDialog();
         return;
     }
-    if ( !pWnd || IsJoinProgressWndOpen(pWnd) )
+    if ( !pWnd || static_cast<CIFPartyMatch*>(pWnd)->IsJoinProgressOpen() )
         return;
     g_pSoundBody->PlayUiSound(L"snd_window_close");
     pWnd->SetVisible(0);

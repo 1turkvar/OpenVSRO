@@ -18,6 +18,7 @@
 #include "SPartyMemberPacket.h"
 #include "CPartyRegDataMgr.h"
 #include "CIFParty.h"
+#include "CIFPartyMatch.h"
 #include "CMessageBoxManager.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIFMessageBox.h"              // MSGBOX_*
@@ -114,13 +115,6 @@ extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMg
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 // 0x6DA450 (CIFQuickPartyWnd, unported).
 extern void (__thiscall* CIFQuickPartyWnd_SetMoveLocked)(CIFWnd* pQuickParty, BYTE bLocked);      // 0x6DA450
-// CIFPartyMatch (unported; panel 130): the registered parties.
-extern void (__thiscall* CIFPartyMatch_RefreshMemberRows)(CIFWnd* pWnd);                          // 0x73A770
-extern void (__thiscall* CIFPartyMatch_RefreshButtonStates)(CIFWnd* pWnd);                        // 0x7384A0
-extern void (__thiscall* CIFPartyMatch_RemovePartyId)(CIFWnd* pWnd, DWORD dwRegId);               // 0x73A700
-extern void (__thiscall* CIFPartyMatch_UpdatePartySlot)(CIFWnd* pWnd, DWORD dwRegId);             // 0x73A980
-// 0x7387C0 (free): register the own party for the party match again when it was registered.
-extern void RegisterCurrentUserIfEligible();                                                       // 0x7387C0
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
@@ -211,9 +205,9 @@ namespace
     const UINT  CONTROL_PARTY_MATCH     = 130;      // CGInterface panel: CIFPartyMatch (0x799680)
 
     // 0x799680: the party match window (NULL when not created).
-    CIFWnd* PartyMatchWnd()
+    CIFPartyMatch* PartyMatchWnd()
     {
-        return g_pCGInterface->m_windows.FindValueByKey(CONTROL_PARTY_MATCH, true);
+        return static_cast<CIFPartyMatch*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_PARTY_MATCH, true));
     }
 
     // The five cape checks of the free-PVP window: only cape byCape (1 .. 5; 0 none) checked.
@@ -2259,10 +2253,10 @@ void CNetProcessIn::OnPartyInfo(CMsgStreamBuffer* pMsg)
         CICUser::UpdateListedNameColors();
     }
     g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();     // 0x6A1EA0
-    if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+    if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
     {
-        CIFPartyMatch_RefreshMemberRows(pPartyMatch);
-        CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+        pPartyMatch->RefreshMemberRows();
+        pPartyMatch->RefreshButtonStates();
     }
 }
 
@@ -2276,10 +2270,10 @@ void CNetProcessIn::OnPartyMatchRegistered(CMsgStreamBuffer* pMsg)
         SPartyRegPacket registration;
         registration.Read(pMsg);
         g_charDependentData.m_partyReg.SetRegistration(&registration);
-        if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+        if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
         {
-            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
-            CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+            pPartyMatch->RefreshMemberRows();
+            pPartyMatch->RefreshButtonStates();
         }
         if ( CIFParty* pPartyWnd = g_pCGInterface->GetMainPopup()->GetPartyWnd() )
             pPartyWnd->SetSettingsButtonEnabled(0);
@@ -2303,10 +2297,10 @@ void CNetProcessIn::OnPartyMatchModified(CMsgStreamBuffer* pMsg)
         SPartyRegPacket registration;
         registration.Read(pMsg);
         g_charDependentData.m_partyReg.SetRegistration(&registration);
-        if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+        if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
         {
-            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
-            CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+            pPartyMatch->RefreshMemberRows();
+            pPartyMatch->RefreshButtonStates();
         }
         g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_MODIFY_COMPLETE"));   // 0xDDBAF8
     }
@@ -2335,12 +2329,12 @@ void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
         g_pCGInterface->GetMainPopup()->GetPartyWnd()->ClearParty();
         g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_BROKEN")->c_str());   // 0xDDC088
         const DWORD dwRegId = pRegEntry->dwRegId;
-        CIFWnd* pPartyMatch = PartyMatchWnd();
+        CIFPartyMatch* pPartyMatch = PartyMatchWnd();
         g_charDependentData.m_partyReg.SetEntry(NULL);
         if ( pPartyMatch && dwRegId )
         {
-            CIFPartyMatch_RemovePartyId(pPartyMatch, dwRegId);
-            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+            pPartyMatch->RemovePartyId(dwRegId);
+            pPartyMatch->RefreshMemberRows();
         }
         break;
     }
@@ -2354,15 +2348,15 @@ void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
         g_pCGInterface->m_by509 = 0;            // inline setter 0x777BD0
         LWString strName = MultiToLWString(member.strName);
         CICUser::UpdateNameColorByName(strName);
-        RegisterCurrentUserIfEligible();
+        CIFPartyMatch::ReRegisterOwnParty();
         BSDebugOutput("PARTY_JOB_ADD_MEMBER %X", member.dwPlayerId);
         g_pCGInterface->ShowSystemMessageByType(4, FormatToStaticWString(
             g_TextStringManager.GetText(L"UIIT_MSG_PARTY_JOIN")->c_str(), strName.c_str()));   // 0xDDC1A0
-        CIFWnd* pPartyMatch = PartyMatchWnd();
+        CIFPartyMatch* pPartyMatch = PartyMatchWnd();
         if ( pPartyMatch && pRegEntry->dwRegId )
         {
             pRegEntry->byMemberCount = (BYTE)g_charDependentData.GetParty()->nMemberCount;
-            CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+            pPartyMatch->UpdatePartySlot(pRegEntry->dwRegId);
         }
         break;
     }
@@ -2411,20 +2405,20 @@ void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
             g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();
             CICUser::UpdateNameColorByName(strName);
         }
-        CIFWnd* pPartyMatch = PartyMatchWnd();
+        CIFPartyMatch* pPartyMatch = PartyMatchWnd();
         if ( pPartyMatch && pRegEntry->dwRegId )
         {
             if ( !g_charDependentData.IsPartyActive() )
             {
                 const DWORD dwRegId = pRegEntry->dwRegId;
                 g_charDependentData.m_partyReg.SetEntry(NULL);
-                CIFPartyMatch_RemovePartyId(pPartyMatch, dwRegId);
-                CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+                pPartyMatch->RemovePartyId(dwRegId);
+                pPartyMatch->RefreshMemberRows();
             }
             else
             {
                 pRegEntry->byMemberCount = (BYTE)g_charDependentData.GetParty()->nMemberCount;
-                CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+                pPartyMatch->UpdatePartySlot(pRegEntry->dwRegId);
             }
         }
         break;
@@ -2467,19 +2461,19 @@ void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
                    pLeader->strName.c_str());
         g_pCGInterface->ShowSystemMessageByType(4, szText);
         g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();
-        CIFWnd* pPartyMatch = PartyMatchWnd();
+        CIFPartyMatch* pPartyMatch = PartyMatchWnd();
         if ( pPartyMatch && pRegEntry->dwRegId )
         {
             pRegEntry->strTitle.assign(pLeader->strName, 0, LWString::npos);
-            CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+            pPartyMatch->UpdatePartySlot(pRegEntry->dwRegId);
         }
         break;
     }
     default:
         break;
     }
-    if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
-        CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+    if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
+        pPartyMatch->RefreshButtonStates();
 }
 
 // 0x8852C0 [0xB0F0]

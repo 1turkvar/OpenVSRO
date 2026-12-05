@@ -58,6 +58,12 @@ struct SInterfaceNetSenderView
     // 0x81CE00 / 0x81CEF0: the same for the second party invitation box (refuse: text 0x2C17).
     void SendPartyInvite2Accept();
     void SendPartyInvite2Refuse();
+    // 0x81CFD0 / 0x81D090 / 0x81D150 (index SendOp706B / SendOp706C / SendOp706D): the party match:
+    // request 0x706B {dwRegId} delete the own registration, 0x706C {byPage} the list page byPage,
+    // 0x706D {dwRegId} ask to join the party of registration dwRegId.
+    void SendPartyMatchDelete(DWORD dwRegId);
+    void SendPartyMatchListRequest(BYTE byPage);
+    void SendPartyMatchJoinRequest(DWORD dwRegId);
     // 0x81D530 (index SendOp347F): request 0x347F {dwRequestA, dwRequestB, bAccept}, answer the party
     // match join request.
     void SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);

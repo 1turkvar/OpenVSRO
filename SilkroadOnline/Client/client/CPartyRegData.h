@@ -67,8 +67,17 @@ public:
     // 0x97E210 (scalar deleting dtor 0x97E390, vtable slot 0)
     virtual ~CPartyRegData();                                           // slot 0
 
+    // 0x97B920: the registrations of the page.
+    EntryMap* GetEntries() { return &m_mapEntries; }
+    // 0x97DCA0: a copy of *pEntry under its id, unless the id is listed already (then false).
+    bool AddEntry(const SPartyRegEntry* pEntry);
+    // 0x97DD40: the registration dwRegId is removed (if listed).
+    void RemoveEntry(DWORD dwRegId);
+    // 0x97DD90: the registration dwRegId, or NULL.
+    SPartyRegEntry* FindEntry(DWORD dwRegId);
+
 public:
-    // +04: written 0 by the ctor, never read by these methods. Semantic name unknown.
+    // +04: written 0 by the ctor; the party-match list answer stores the frame time it arrived.
     DWORD    m_dwReserved04;    // +04
     EntryMap m_mapEntries;      // +08 (0x0C)
 };
