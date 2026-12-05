@@ -34345,3 +34345,8 @@ sro_client	0xc93570	sub_C93570	CreateSetShapeRotVelCommand
 sro_client	0xc94e80	sub_C94E80	SEECommandType::~SEECommandType (compiler-generated)
 sro_client	0xc9f870	sub_C9F870	SEETypeRegistry::SEETypeRegistry (compiler-generated)
 sro_client	0xc9f910	sub_C9F910	SEETypeRegistry::~SEETypeRegistry (compiler-generated)
+sro_client	0xcb7fd0	sub_CB7FD0	SRefCache<LString,IDirect3DTexture9*>::~SRefCache (compiler-generated)
+sro_client	0xcb80f0	sub_CB80F0	SRefCache<LString,CEFMesh*>::~SRefCache (compiler-generated)
+sro_client	0xcb8210	sub_CB8210	SRefCache<LString,CPrimAnimation*>::~SRefCache (compiler-generated)
+sro_client	0xd7bc90	sub_D7BC90	CharacterVisualChange::CDataManager::~CDataManager (static destructor of the 0xEE73C0 instance)
+sro_client	0x9c8ab0	sub_9C8AB0	CClassLink<CICharactor>::~CClassLink
