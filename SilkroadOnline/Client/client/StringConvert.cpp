@@ -59,3 +59,13 @@ LString WideToLString(const LWString& str)
     WideToMulti(str.c_str(), &strOut);
     return strOut;
 }
+
+// 0x4FCB90
+LWString Utf8ToLWString(LPCSTR psz)
+{
+    LWString str;
+    const int nLen = MultiByteToWideChar(CP_UTF8, 0, psz, -1, NULL, 0) - 1;
+    str.resize(nLen);
+    MultiByteToWideChar(CP_UTF8, 0, psz, -1, &str[0], nLen);
+    return str;
+}

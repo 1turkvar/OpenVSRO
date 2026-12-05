@@ -1084,6 +1084,13 @@ void CGInterface::UpdateCachedIndex()
     m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->bHasItem != 0);
 }
 
+// 0x777C30
+void CGInterface::PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg)
+{
+    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
+                                    pszText, 0, nArg);
+}
+
 // 0x777C60
 void CGInterface::PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const wchar_t* pszFormat, ...)
 {

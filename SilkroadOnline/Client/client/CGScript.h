@@ -3,12 +3,15 @@
 #include <windows.h>
 #include <stddef.h>               // offsetof
 #include <d3dx9math.h>            // D3DXVECTOR3
-#include "BSLib/PoolStl.h"        // LHashMap / LList / LMap / LSet / LWString
+#include "BSLib/PoolStl.h"        // LHashMap / LList / LMap / LSet / LVector / LString / LWString
 #include "CGWnd.h"
 #include "CScriptCommandBase.h"
 #include "SScriptCameraShake.h"
 #include "SScriptLetterbox.h"
+#include "SScriptLoopVar.h"
 
+class CStringLineReaderW;
+class IFileManager;
 class CIEntity;
 class CIObject;
 class CIFWnd;
@@ -74,9 +77,63 @@ public:
     // 0x506BC0: move the script camera along the camera track m_pCameraTrack.
     void  UpdateCameraPath();
 
+    // 0x503E50: the 800 x 600 script coordinates (x, y) on the screen size of OnCreate.
+    void  ScaleScreenCoordinates(int x, int y, int* px, int* py);
+
+    // --- the script text (GScript.cpp) ---
+    // 0x52D200: run the script file strPath (from pFileManager's pack, else from the disk); "|EUROP_INTRO"
+    // and "|CHINA_JANGAN" build the intro scenes instead. The script time restarts at 0.
+    BOOL  ExecuteScriptFile(const LString& strPath, IFileManager* pFileManager);
+    // 0x52D030: load, strip the comments of and parse the script file; the object names are forgotten
+    // afterwards.
+    BOOL  LoadScript(const LString& strPath, IFileManager* pFileManager);
+    // 0x52CDB0: parse every line of the script text (changed in place: the lines are cut there), then
+    // queue the parsed commands by time. FALSE at the first line that does not parse.
+    BOOL  ParseScript(wchar_t* pszText, int nLength);
+    // 0x52CD00: an "SS_LOOP" header starts a loop block (ParseLoopBlock); any other line is a command.
+    BOOL  ParseStatement(CStringLineReaderW* pReader, CStringProcessW* pLine);
+    // 0x52CC00: after one or more "SS_LOOP" headers, the "{" ... "}" body: every line is parsed once per
+    // combination of the loop variables (ExpandLoop).
+    BOOL  ParseLoopBlock(CStringLineReaderW* pReader, LVector<SScriptLoopVar>::Type* pVars);
+    // 0x520E70: run the loop variable *pnDepth - 1 over its range; the innermost one parses the body.
+    BOOL  ExpandLoop(LVector<SScriptLoopVar>::Type* pVars, int* pnDepth, LVector<LWString>::Type* pBody);
+    // 0x5205E0: parse the body lines with the loop variables' current values written in.
+    BOOL  ExpandLoopBody(LVector<SScriptLoopVar>::Type* pVars, int* pnDepth, LVector<LWString>::Type* pBody);
+    // 0x51E4C0: parse one command line `<seconds> <token> args...` into m_lstParsed: the token's parse
+    // handler builds the command, its "Process_<token>" handler runs it.
+    BOOL  ParseCommand(CStringProcessW* pLine);
+    // 0x513810: the rest of pLine with "#rand(<min>,<max>)" replaced by a random value and
+    // "#party(<n>)" by the name of party member n. FALSE when "#party(" is used outside a party.
+    BOOL  ExpandExpressions(CStringProcessW* pLine, LWString* pstrOut);
+    // 0x510F40: a text argument: the quotes removed, "*<key>" replaced by the key's text, and every
+    // "%s" / "%d" by the argument after the first comma.
+    void  ExpandText(LWString& strText);
+    // 0x50E9A0 (cdecl, varargs): "===> <text>" into the script log text box (when there is one).
+    void  DebugLog(const wchar_t* pszFormat, ...);
+
+    // 0x520260: the id of the object name strName (a new one when it is unknown).
+    DWORD RegisterObjectName(const LWString& strName);
+    // 0x520370: the id of the object name strName (registered when it is unknown).
+    DWORD ResolveObjectName(const LWString& strName);
+    // 0x520580: entering the area strArea ("EUROP_CONSTANTINOPLE": the Europe intro objects). 1.
+    int   HandleRegionTransition(const LString& strArea);
+
+    // 0x51CBE0 (cdecl): the function table's entry for strName (both handlers NULL when it is missing).
+    static UScriptFunction FindScriptFunction(const LWString& strName);
+    // 0x507E40 (stdcall): the UTF-16 file strPath from pFileManager into a new buffer *ppszText of
+    // *pnChars characters (its byte-order mark replaced by the terminator at the end).
+    static BOOL LoadPackFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath,
+                             IFileManager* pFileManager);
+    // 0x52C730 (stdcall): the loop variable of the header `SS_LOOP <from> <to> <step> <name>` into *pVars.
+    static void ParseLoopHeader(CStringProcessW* pLine, LVector<SScriptLoopVar>::Type* pVars);
+    // 0x528690 (stdcall): the body lines up to the "}" line into *pBody.
+    static void ReadLoopBody(CStringLineReaderW* pReader, LVector<LWString>::Type* pBody);
+
     // --- not ported yet (bodies in the CGScript units; see the queue release notes) ---
     void  RenderLighting();                     // 0x51EA20
     void  RenderLetterbox();                    // 0x51D890
+    void  SpawnChinaJanganObjects();            // 0x51DBA0
+    void  SpawnEuropeIntroObjects();            // 0x51DEA0
 
 public:
     // A loaded animation of the script (S_ObjectAniToName): its id and the animation primitive
@@ -133,8 +190,10 @@ public:
     // 0x00EE7648: every live script (the constructor inserts, the destructor erases).
     static LSet<CGScript*>::Type s_setInstances;
     // 0x00EE7654 (g_GScriptFunction): the script tokens -> their parse handlers and "Process_<token>"
-    // -> their PFN_SCRIPT_PROCESS (RegisterScriptFunctions 0x529580).
-    static LHashMap<LWString, void*>::Type s_hashScriptFunctions;
+    // -> their execute handlers (RegisterScriptFunctions 0x529580).
+    static LHashMap<LWString, UScriptFunction>::Type s_hashScriptFunctions;
+    // 0x00EE7644: script errors are also written to the chat window.
+    static int s_bEchoErrorsToChat;
 
 private:
     CGScript(const CGScript&);              // not defined

@@ -251,6 +251,9 @@ public:
     void  SetCursor(int nCursor);
     // 0x777B50: m_dw61C = 46 when the equipment window's slot 6 holds an item, else 47.
     void  UpdateCachedIndex();
+    // 0x777C30: the line pszText in the chat viewer (control 1) with the alpha nAlpha, the colour dwColor
+    // and the channel argument nArg.
+    void  PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg);
     // 0x777C60 (cdecl, varargs): format pszFormat into the chat viewer (control 1) with the alpha
     // nAlpha, the colour dwColor and the channel argument nArg.
     void  PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const wchar_t* pszFormat, ...);

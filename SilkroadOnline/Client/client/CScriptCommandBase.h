@@ -3,12 +3,30 @@
 #include <windows.h>
 #include <stddef.h>
 
-class CGScript;
+// CGScript derives from CGWnd alone: its member pointers are one code address (the original stores the
+// handlers' plain addresses in its function table).
+class __single_inheritance CGScript;
 class CScriptCommandBase;
+class CStringProcessW;
+struct STRING_SEPARATORS_W;
 
 // The execute handler of a script command ("Process_<token>" in CGScript's function table): runs pCommand
-// on pScript. -1 stops the script, 2 ends this frame's run after the command, anything else continues.
-typedef int (__thiscall* PFN_SCRIPT_PROCESS)(CGScript* pScript, CScriptCommandBase* pCommand);
+// on the script. -1 stops the script, 2 ends this frame's run after the command, anything else continues.
+typedef int (CGScript::*PFN_SCRIPT_PROCESS)(CScriptCommandBase* pCommand);
+// The parse handler of a script token ("<token>" in CGScript's function table): allocates the token's
+// SC_* command into *ppCommand and reads its arguments from the rest of pLine.
+typedef void (CGScript::*PFN_SCRIPT_PARSE)(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                            STRING_SEPARATORS_W* pSeparators);
+
+// A value of CGScript's function table: the parse handler of a token or the execute handler of
+// "Process_<token>" (one code address either way).
+union UScriptFunction
+{
+    PFN_SCRIPT_PARSE   pfnParse;
+    PFN_SCRIPT_PROCESS pfnProcess;
+};
+C_ASSERT(sizeof(PFN_SCRIPT_PROCESS) == 4);
+C_ASSERT(sizeof(UScriptFunction) == 4);
 
 // CScriptCommandBase (RTTI .?AVCScriptCommandBase@@, vftable 0xD82FA0 with one slot: the virtual
 // destructor). The base of the 53 SC_* script commands a CGScript parses from a script line

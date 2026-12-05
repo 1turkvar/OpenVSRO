@@ -16,6 +16,17 @@
 #include "IResourceMgr.h"
 #include "CIFTextBox.h"                         // the script log window
 #include "sIFStaticFade.h"
+#include "CTextStringManager.h"                 // g_TextStringManager: the "*<key>" texts
+#include "CCharacterDependentData.h"            // g_charDependentData: the party ("#party(")
+#include "StringConvert.h"                      // Utf8ToLWString
+#include "GFXFileManager/FileManager.h"         // IFileManager
+#include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
+#include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW
+#include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
+#include "BSLib/BSDebug.h"                      // BSDebugOutput / BSAssertDialog
+#include <stdio.h>                              // swprintf_s / vswprintf_s / sprintf_s
+#include <stdlib.h>                             // _wtof / _wtol / _itow_s / rand
+#include <string.h>                             // wcsncmp / wcsncpy_s / wcscpy_s / strcmp
 
 // --- runtime-class record (built by the unported class-registration code) ---
 SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
@@ -24,8 +35,9 @@ SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
                                          &g_CGWndRuntimeClass,
                                          sizeof(CGScript), 0);
 
-LSet<CGScript*>::Type CGScript::s_setInstances;               // 0x00EE7648
-LHashMap<LWString, void*>::Type CGScript::s_hashScriptFunctions;   // 0x00EE7654
+LSet<CGScript*>::Type CGScript::s_setInstances;                         // 0x00EE7648
+LHashMap<LWString, UScriptFunction>::Type CGScript::s_hashScriptFunctions;   // 0x00EE7654
+int CGScript::s_bEchoErrorsToChat = 0;                                  // 0x00EE7644
 
 // 0x00EE785C: the text box every run command is echoed to ("Time : N, FunName: Name"); none by default.
 CIFTextBox* g_pScriptLogTextBox = NULL;
@@ -44,6 +56,12 @@ extern void (__thiscall* CGScript_SetPlayerObjectsVisible)(CGScript* pScript, BY
 extern void (__thiscall* CGScript_EndCinematicMode)(CGScript* pScript);                             // 0x506AD0
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
+// 0x4EFC00: blank out the /* */ and // comments of the script text in place; 0 on an unclosed comment.
+extern int  StripScriptComments(wchar_t* pszText);                                                 // 0x4EFC00
+// 0x507F30 (free, index LoadUtf16TextFile): the UTF-16 disk file strPath into a new buffer *ppszText of
+// *pnChars characters (its byte-order mark replaced by the terminator at the end); FALSE when it does
+// not open or is empty.
+extern BOOL LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);         // 0x507F30
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 // 0x4E5E00 (CCameraWorking, index EvaluateCameraTrack): the track's camera at fTime into *pvLookAt and
@@ -63,6 +81,34 @@ namespace
     const DWORD STOP_EFFECT_NONE   = (DWORD)-1;
     const int   SCRIPT_STOP        = -1;    // PFN_SCRIPT_PROCESS results
     const int   SCRIPT_YIELD       = 2;
+
+    // The script text.
+    const int   kExpandBufferChars = 2048;          // ExpandExpressions / ExpandLoopBody line buffer
+    const int   kLoopKeywordChars  = 7;             // "SS_LOOP"
+    const wchar_t kLoopKeyword[]   = L"SS_LOOP";    // 0xD86C80
+    const wchar_t kBlockBegin[]    = L"{";          // 0xD86C90
+    const wchar_t kBlockEnd[]      = L"}";          // 0xD8581C
+    const wchar_t kLoopValue[]     = L"#loop(";     // 0xD855D0 "#loop(<n>,<name>)": n + the value
+    const int   kLoopValueChars    = 6;
+    const wchar_t kRandValue[]     = L"#rand(";     // 0xD8394C "#rand(<min>,<max>)"
+    const int   kRandValueChars    = 6;
+    const wchar_t kPartyValue[]    = L"#party(";    // 0xD83930 "#party(<n>)": the name of party member n
+    const int   kPartyValueChars   = 7;
+    const wchar_t kProcessPrefix[] = L"Process_";   // 0xD85254
+    const wchar_t kNotFound[]      = L" <= Not Find";
+    // 0xD8390C: "the value is past the party member count, set by force" (Korean).
+    const wchar_t kPartyIndexClamped[] =
+        L"\uD30C\uD2F0\uC6D0\uC218\uB97C \uB118\uC5B4\uAC14\uC74C \uAC15\uC81C\uB85C \uC14B\uD305";
+    // 0xD838F4: "not in party mode now" (Korean).
+    const wchar_t kNotPartyMode[]  = L"\uD604\uC7AC\uD30C\uD2F0\uBAA8\uB4DC\uAC00 \uC544\uB2D8";
+    // 0xD838C4: "SCR_Valist: cannot find ','" (Korean).
+    const wchar_t kNoFormatArgument[] = L"SCR_Valist,  ,\uB97C \uCC3E\uC744\uC218 \uC5C6\uC74C";
+    const DWORD kErrorColor        = 0xFFFF0000;
+    const int   kRandTextChars     = 16;
+    const int   kLoopValueTextChars = 22;
+    const float kDesignWidth       = 800.0f;        // ScaleScreenCoordinates: the script's screen
+    const float kDesignHeight      = 600.0f;
+    const char  kScriptSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\GScript.cpp";
 
     // UpdateCameraTarget: the camera lift for the game camera's zoom.
     const float kLiftBase          = 14.2f;
@@ -337,7 +383,7 @@ void CGScript::ExecuteCommands(DWORD dwPrevMs, DWORD dwNowMs)
         if ( g_pScriptLogTextBox )
             g_pScriptLogTextBox->AddTextW(FormatScriptCommand(pCommand), 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 1);
 
-        const int nResult = pCommand->m_pfnProcess(this, pCommand);
+        const int nResult = (this->*pCommand->m_pfnProcess)(pCommand);
         if ( nResult == SCRIPT_STOP )
         {
             CGWnd::ScheduleWindowDelete(this);   // inline 0x5041A0
@@ -377,4 +423,584 @@ void CGScript::UpdateCameraPath()
     CGScript* pScript = this;
     CCameraWorking_EvaluateCameraTrack(m_pCameraTrack, g_fElapsedTime, &pScript, &m_vCameraLookAt,
                                        &m_fCameraPitch);
+}
+
+// 0x503E50
+void CGScript::ScaleScreenCoordinates(int x, int y, int* px, int* py)
+{
+    const float fScaleY = (float)y / kDesignHeight;
+    const float fScreenY = fScaleY * (float)m_nScreenHeight;
+    const float fScaleX = (float)x / kDesignWidth;
+    const float fScreenX = fScaleX * (float)m_nScreenWidth;
+    *px = (int)fScreenX;
+    *py = (int)fScreenY;
+}
+
+// --- the script text ---
+
+namespace
+{
+    // The separators of every script token: tab and blank.
+    void InitScriptSeparators(STRING_SEPARATORS_W& separators)
+    {
+        separators.AddSeparator(L'\t').AddSeparator(L' ');
+    }
+
+    // A script error: echoed to the chat window when enabled, always to the script log.
+    void ReportScriptError(CGScript* pScript, const wchar_t* pszText)
+    {
+        if ( CGScript::s_bEchoErrorsToChat == 1 )
+            g_pCGInterface->PrintChat(1, pszText, kErrorColor, 1);
+        pScript->DebugLog(L"%s", pszText);
+    }
+}
+
+// 0x52D200
+BOOL CGScript::ExecuteScriptFile(const LString& strPath, IFileManager* pFileManager)
+{
+    if ( strPath.empty() )
+        return TRUE;
+    if ( strPath[0] == '|' )
+    {
+        if ( !strcmp(strPath.c_str(), "|EUROP_INTRO") )
+        {
+            BSDebugOutput("Script : Europ Intro Create Start");
+            SpawnEuropeIntroObjects();
+            BSDebugOutput("Script : Europ Intro Create End");
+        }
+        if ( !strcmp(strPath.c_str(), "|CHINA_JANGAN") )
+        {
+            BSDebugOutput("Script : China Jangan Create Start");
+            const DWORD dwStart = GetTickCount();
+            SpawnChinaJanganObjects();
+            const DWORD dwEnd = GetTickCount();
+            BSDebugOutput("Script : China Jangan Create End");
+            char szText[100];
+            sprintf_s(szText, sizeof(szText), "Script : China Jangan Create Time -> %.3f\r\n",
+                      (double)(dwEnd - dwStart) / 1000.0);
+            OutputDebugStringA(szText);
+            if ( g_Game.m_settings.bLodDebug && g_pCGInterface )
+                g_pCGInterface->ShowSystemMessageByType(0, Utf8ToLWString(szText).c_str());
+        }
+        m_dwScriptTimeMs = 0;
+        return TRUE;
+    }
+    BSDebugOutput("Script File : %s Start", strPath.c_str());
+    if ( !LoadScript(strPath, pFileManager) )
+        return FALSE;
+    m_dwScriptTimeMs = 0;
+    return TRUE;
+}
+
+// 0x52D030
+BOOL CGScript::LoadScript(const LString& strPath, IFileManager* pFileManager)
+{
+    wchar_t* pszText = NULL;
+    DWORD nChars = 0;
+    if ( pFileManager )
+    {
+        if ( !LoadPackFile(&pszText, &nChars, strPath, pFileManager) )
+        {
+            DebugLog(L"%s", L"LoadAndRunScriptFile - LoadPackFile(FALSE)");
+            return FALSE;
+        }
+    }
+    else if ( !LoadUtf16TextFile(&pszText, &nChars, strPath) )
+    {
+        return FALSE;
+    }
+
+    if ( !StripScriptComments(pszText) )
+    {
+        DebugLog(L"%s", L"LoadAndRunScriptFile - Util_RemoveComment(FALSE)");
+        delete[] pszText;
+        return FALSE;
+    }
+    if ( !ParseScript(pszText, (int)nChars) )
+    {
+        DebugLog(L"%s", L"LoadAndRunScriptFile - CommandDataPushing(FALSE)");
+        delete[] pszText;
+        return FALSE;
+    }
+    delete[] pszText;
+    m_hashObjectNames.clear();
+    return TRUE;
+}
+
+// 0x507E40
+BOOL CGScript::LoadPackFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath,
+                            IFileManager* pFileManager)
+{
+    HANDLE hFile = pFileManager->Open(strPath.c_str(), GENERIC_READ, 0);
+    if ( hFile == INVALID_HANDLE_VALUE )
+    {
+        if ( !BSAssertDialog(2234, kScriptSourceFile, "File Not Find. (LoadData) : \"%s\"", strPath.c_str()) )
+            __debugbreak();
+        return FALSE;
+    }
+    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator.
+    const DWORD nChars = pFileManager->GetFileSize(hFile, NULL) >> 1;
+    wchar_t* pszText = new wchar_t[nChars];
+    *ppszText = pszText;
+    pszText[nChars - 1] = 0;
+    DWORD dwByteOrderMark = 0;
+    DWORD dwRead = 0;
+    pFileManager->Read(hFile, &dwByteOrderMark, sizeof(wchar_t), &dwRead);
+    pFileManager->Read(hFile, pszText, 2 * nChars - 2, &dwRead);
+    pFileManager->Close(hFile);
+    *pnChars = nChars;
+    return TRUE;
+}
+
+// 0x52CDB0
+BOOL CGScript::ParseScript(wchar_t* pszText, int nLength)
+{
+    CStringLineReaderW reader(TRUE, TRUE);
+    reader.Attach(pszText, nLength);
+    while ( CStringProcessW* pLine = reader.NextNonEmptyLine() )
+    {
+        // A line that fails as a statement is tried once more as a plain command.
+        if ( !ParseStatement(&reader, pLine) && !ParseCommand(pLine) )
+            return FALSE;
+    }
+
+    // Queue the parsed commands by time (a selection sort; equal times keep the script order).
+    while ( !m_lstParsed.empty() )
+    {
+        LList<CScriptCommandBase*>::Type::iterator itFirst = m_lstParsed.begin();
+        LList<CScriptCommandBase*>::Type::iterator it = itFirst;
+        for ( ++it; it != m_lstParsed.end(); ++it )
+        {
+            if ( (*itFirst)->m_dwTimeMs > (*it)->m_dwTimeMs )
+                itFirst = it;
+        }
+        m_lstQueue.push_back(*itFirst);
+        m_lstParsed.erase(itFirst);
+    }
+    return TRUE;
+}
+
+// 0x52CD00
+BOOL CGScript::ParseStatement(CStringLineReaderW* pReader, CStringProcessW* pLine)
+{
+    if ( wcsncmp(pLine->m_pszLine, kLoopKeyword, kLoopKeywordChars) )
+        return ParseCommand(pLine);
+    LVector<SScriptLoopVar>::Type vars;
+    ParseLoopHeader(pLine, &vars);
+    return ParseLoopBlock(pReader, &vars);
+}
+
+// 0x52CC00
+BOOL CGScript::ParseLoopBlock(CStringLineReaderW* pReader, LVector<SScriptLoopVar>::Type* pVars)
+{
+    // BUG(CL-1918): the end of the text (no line) is not checked here.
+    CStringProcessW* pLine = pReader->NextNonEmptyLine();
+    const wchar_t* pszLine = pLine->m_pszLine;
+    if ( !wcsncmp(pszLine, kBlockBegin, 1) )
+    {
+        LVector<LWString>::Type body;
+        int nDepth = (int)pVars->size();
+        ReadLoopBody(pReader, &body);
+        return ExpandLoop(pVars, &nDepth, &body);
+    }
+    if ( !wcsncmp(pszLine, kLoopKeyword, kLoopKeywordChars) )
+    {
+        ParseLoopHeader(pLine, pVars);
+        return ParseLoopBlock(pReader, pVars);
+    }
+    return FALSE;
+}
+
+// 0x52C730
+void CGScript::ParseLoopHeader(CStringProcessW* pLine, LVector<SScriptLoopVar>::Type* pVars)
+{
+    SScriptLoopVar var;
+    LWString strToken;
+    STRING_SEPARATORS_W separators;
+    InitScriptSeparators(separators);
+    pLine->ReadToken(&strToken, &separators, true, false);     // "SS_LOOP"
+    pLine->ReadToken(&strToken, &separators, true, false);
+    var.nFrom = _wtol(strToken.c_str());
+    var.nCur = var.nFrom;
+    pLine->ReadToken(&strToken, &separators, true, false);
+    var.nTo = _wtol(strToken.c_str());
+    pLine->ReadToken(&strToken, &separators, true, false);
+    var.nStep = _wtol(strToken.c_str());
+    pLine->ReadToken(&strToken, &separators, true, false);
+    var.strName.assign(strToken, 0, LWString::npos);
+    var.nNameLength = (int)strToken.size();
+    pVars->push_back(var);
+}
+
+// 0x528690
+void CGScript::ReadLoopBody(CStringLineReaderW* pReader, LVector<LWString>::Type* pBody)
+{
+    // BUG(CL-1918): a body without its "}" line reads past the end of the text.
+    const wchar_t* pszLine = pReader->NextNonEmptyLine()->m_pszLine;
+    while ( wcsncmp(pszLine, kBlockEnd, 1) )
+    {
+        pBody->push_back(LWString(pszLine));
+        pszLine = pReader->NextNonEmptyLine()->m_pszLine;
+    }
+}
+
+// 0x520E70
+BOOL CGScript::ExpandLoop(LVector<SScriptLoopVar>::Type* pVars, int* pnDepth, LVector<LWString>::Type* pBody)
+{
+    int nDepth = *pnDepth - 1;
+    for ( DWORD i = (DWORD)(*pVars)[nDepth].nFrom; i < (DWORD)(*pVars)[nDepth].nTo; ++i )
+    {
+        (*pVars)[nDepth].nCur = (int)i;
+        // A body line that does not parse is not reported (the result is dropped).
+        if ( nDepth )
+            ExpandLoop(pVars, &nDepth, pBody);
+        else
+            ExpandLoopBody(pVars, &nDepth, pBody);
+    }
+    return TRUE;
+}
+
+// 0x5205E0
+BOOL CGScript::ExpandLoopBody(LVector<SScriptLoopVar>::Type* pVars, int* /*pnDepth*/,
+                              LVector<LWString>::Type* pBody)
+{
+    LVector<SScriptLoopVar>::Type& vars = *pVars;
+    wchar_t szLine[kExpandBufferChars];
+    memset(szLine, 0, sizeof(szLine));
+    for ( size_t nBodyLine = 0; nBodyLine < pBody->size(); ++nBodyLine )
+    {
+        const LWString strBodyLine((*pBody)[nBodyLine]);
+        if ( strBodyLine.c_str()[0] == L'}' )
+            break;
+        LWString strSource(strBodyLine);
+
+        // "#loop(<n>,<name>)", the last one first: n plus the variable's value.
+        size_t nMark = strSource.rfind(kLoopValue, LWString::npos, kLoopValueChars);
+        while ( nMark != LWString::npos )
+        {
+            const size_t nNumber = nMark + kLoopValueChars;
+            const size_t nComma = strSource.find(L',', nNumber);
+            if ( nComma == LWString::npos )
+                break;
+            const size_t nClose = strSource.find(L')', nComma);
+            if ( nClose == LWString::npos )
+                break;
+            size_t nVar = 0;
+            while ( nVar < vars.size()
+                    && wcsncmp(vars[nVar].strName.c_str(), strSource.c_str() + nComma + 1, nClose - nComma - 1) )
+                ++nVar;
+            if ( nVar >= vars.size() )
+                break;
+
+            wchar_t szNumber[11] = { 0 };
+            wcsncpy_s(szNumber, 10, strSource.c_str() + nNumber, nComma - nNumber);
+            const int nValue = vars[nVar].nCur * vars[nVar].nStep + _wtol(szNumber);
+            wchar_t szValue[kLoopValueTextChars] = { 0 };
+            _itow_s(nValue, szValue, kLoopValueTextChars, 10);
+            LWString strExpanded = strSource.substr(0, nMark);
+            strExpanded.append(szValue, wcslen(szValue));
+            strExpanded.append(strSource.substr(nClose + 1, strSource.size() - nClose - 1), 0, LWString::npos);
+            strSource.assign(strExpanded, 0, LWString::npos);
+            nMark = strSource.rfind(kLoopValue, LWString::npos, kLoopValueChars);
+        }
+
+        // Every <name> of every variable: its value.
+        for ( size_t nVar = 0; nVar < vars.size(); ++nVar )
+        {
+            memset(szLine, 0, sizeof(szLine));
+            size_t nOut = 0;
+            for ( ;; )
+            {
+                const SScriptLoopVar& var = vars[nVar];
+                const wchar_t* pszName = var.strName.c_str();
+                const size_t nFound = strSource.find(pszName, 0, wcslen(pszName));
+                if ( nFound == LWString::npos )
+                    break;
+                wchar_t szValue[16] = { 0 };
+                _itow_s(var.nCur * var.nStep, szValue, 16, 10);
+                const size_t nValueLength = wcslen(szValue);
+                wcsncpy_s(&szLine[nOut], kExpandBufferChars - nOut, strSource.c_str(), nFound);
+                nOut += nFound;
+                wcsncpy_s(&szLine[nOut], kExpandBufferChars - nOut, szValue, nValueLength);
+                nOut += nValueLength;
+                const wchar_t* pszRest = strSource.c_str() + nFound + var.nNameLength;
+                strSource.assign(pszRest, wcslen(pszRest));
+            }
+            wcscpy_s(&szLine[nOut], kExpandBufferChars - nOut, strSource.c_str());
+            strSource.assign(szLine, wcslen(szLine));
+        }
+
+        CStringProcessW line;
+        line.Attach(const_cast<wchar_t*>(strSource.c_str()));
+        if ( !ParseCommand(&line) )
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// 0x51E4C0
+BOOL CGScript::ParseCommand(CStringProcessW* pSource)
+{
+    LWString strText;
+    ExpandExpressions(pSource, &strText);   // the result is not checked
+    CStringProcessW line;
+    line.Attach(const_cast<wchar_t*>(strText.c_str()));
+
+    LWString strToken;
+    STRING_SEPARATORS_W separators;
+    InitScriptSeparators(separators);
+    line.ReadToken(&strToken, &separators, true, false);
+    const float fSeconds = (float)_wtof(strToken.c_str());
+    const DWORD dwTimeMs = (DWORD)(__int64)(fSeconds * 1000.0);
+
+    line.ReadToken(&strToken, &separators, true, false);
+    const PFN_SCRIPT_PARSE pfnParse = FindScriptFunction(strToken).pfnParse;
+    if ( !pfnParse )
+    {
+        ReportScriptError(this, (strToken + kNotFound).c_str());
+        return FALSE;
+    }
+    CScriptCommandBase* pCommand = NULL;
+    (this->*pfnParse)(&pCommand, &line, &separators);
+
+    LWString strProcess(kProcessPrefix, wcslen(kProcessPrefix));
+    strProcess.append(strToken, 0, LWString::npos);
+    const PFN_SCRIPT_PROCESS pfnProcess = FindScriptFunction(strProcess).pfnProcess;
+    if ( !pfnProcess )
+    {
+        // BUG(CL-1917): the parsed command is leaked, and the message names the token instead of
+        // "Process_<token>".
+        ReportScriptError(this, (strToken + kNotFound).c_str());
+        return FALSE;
+    }
+    pCommand->m_pfnProcess = pfnProcess;
+    pCommand->m_dwTimeMs = dwTimeMs;
+    m_lstParsed.push_back(pCommand);
+    return TRUE;
+}
+
+// 0x513810
+BOOL CGScript::ExpandExpressions(CStringProcessW* pLine, LWString* pstrOut)
+{
+    STRING_SEPARATORS_W separators;
+    InitScriptSeparators(separators);
+    wchar_t szLine[kExpandBufferChars];
+    memset(szLine, 0, sizeof(szLine));
+    LWString strSource(pLine->m_pszLine + pLine->m_nPos);
+
+    // "#rand(<min>,<max>)": min plus a random whole number below max - min, as "%0.1f".
+    size_t nMark = strSource.find(kRandValue, 0, kRandValueChars);
+    while ( nMark != LWString::npos )
+    {
+        memset(szLine, 0, sizeof(szLine));
+        wcsncpy_s(szLine, kExpandBufferChars, strSource.c_str(), nMark);
+        LWString strToken;
+        LWString strValue = strSource.substr(nMark, strSource.size() - nMark);
+        CStringProcessW expression;
+        expression.Attach(const_cast<wchar_t*>(strValue.c_str()));
+        expression.ReadToken(&strToken, &separators, true, false);
+        const size_t nComma = strToken.find(L',', 0);
+        strValue = strToken.substr(kRandValueChars, nComma - kRandValueChars);
+        const double dMin = _wtof(strValue.c_str());
+        const size_t nClose = strToken.find(L')', 0);
+        strValue = strToken.substr(nComma + 1, nClose - nComma - 1);
+        const double dMax = _wtof(strValue.c_str());
+        const unsigned int nRange = (unsigned int)(__int64)(dMax - dMin);
+        const unsigned int nRandom = rand() % nRange;
+        wchar_t szValue[kRandTextChars + 1] = { 0 };
+        swprintf_s(szValue, kRandTextChars, L"%0.1f", (double)nRandom + dMin);
+        const size_t nValueLength = wcslen(szValue);
+        wcsncpy_s(&szLine[nMark], kExpandBufferChars - nMark, szValue, nValueLength);
+        wcscpy_s(&szLine[nMark + nValueLength], kExpandBufferChars - nValueLength - nMark,
+                 strSource.c_str() + nMark + nClose + 1);
+        strSource.assign(szLine, wcslen(szLine));
+        nMark = strSource.find(kRandValue, 0, kRandValueChars);
+    }
+
+    // "#party(<n>)": the name of party member n.
+    nMark = strSource.find(kPartyValue, 0, kPartyValueChars);
+    if ( nMark == LWString::npos )
+    {
+        pstrOut->assign(strSource, 0, LWString::npos);
+        return TRUE;
+    }
+    while ( g_charDependentData.IsPartyActive() )
+    {
+        memset(szLine, 0, sizeof(szLine));
+        wcsncpy_s(szLine, kExpandBufferChars, strSource.c_str(), nMark);
+        LWString strToken;
+        LWString strValue = strSource.substr(nMark, strSource.size() - nMark);
+        CStringProcessW expression;
+        expression.Attach(const_cast<wchar_t*>(strValue.c_str()));
+        expression.ReadToken(&strToken, &separators, true, false);
+        const size_t nClose = strToken.find(L')', 0);
+        strValue = strToken.substr(kPartyValueChars, nClose - kPartyValueChars);
+        const int nWanted = _wtol(strValue.c_str());
+
+        LList<SPartyMember>::Type& members = g_charDependentData.GetParty()->listMembers;
+        LList<SPartyMember>::Type::iterator it = members.begin();
+        int nIndex = 0;
+        for ( ; it != members.end(); ++it )
+        {
+            if ( nIndex == nWanted )
+                break;
+            ++nIndex;
+        }
+        if ( nIndex != nWanted )
+        {
+            // Past the last member: the last one.
+            DebugLog(kPartyIndexClamped);
+            --it;
+        }
+        // BUG(CL-1919): n equal to the member count dereferences the list's end (checked-iterator abort).
+        const LWString& strName = it->strName;
+        wcscpy_s(&szLine[nMark], kExpandBufferChars - nMark, strName.c_str());
+        wcscpy_s(&szLine[nMark + strName.size()], kExpandBufferChars - strName.size() - nMark,
+                 strSource.c_str() + nMark + nClose + 1);
+        strSource.assign(szLine, wcslen(szLine));
+        nMark = strSource.find(kPartyValue, 0, kPartyValueChars);
+        if ( nMark == LWString::npos )
+        {
+            pstrOut->assign(strSource, 0, LWString::npos);
+            return TRUE;
+        }
+    }
+    ReportScriptError(this, kNotPartyMode);
+    return FALSE;
+}
+
+// 0x510F40
+void CGScript::ExpandText(LWString& strText)
+{
+    LWString strWork;
+    if ( strText.c_str()[0] == L'"' )
+    {
+        const wchar_t* pszInner = strText.c_str() + 1;
+        strWork.assign(pszInner, wcslen(pszInner));
+    }
+    else
+    {
+        strWork.assign(strText, 0, LWString::npos);
+    }
+    if ( strWork.c_str()[strWork.size() - 1] == L'"' )
+        strWork.assign(strWork.substr(0, strWork.size() - 1), 0, LWString::npos);
+
+    // "*<key>,...": the text of the key (up to the comma, or to the end).
+    int nTextEnd = 0;
+    int nStar = (int)strWork.find(L'*', 0);
+    while ( nStar >= 0 )
+    {
+        LWString strHead;
+        LWString strTail;
+        const int nComma = (int)strWork.find(L',', nStar);
+        if ( nComma < 0 )
+        {
+            strHead = strWork.substr(0, nStar);
+            strTail = strWork.substr(nStar, strWork.size() - nStar - nTextEnd);
+            strTail.assign(g_TextStringManager.GetText(strTail.substr(1, strTail.size() - 1))->c_str());
+            strWork.assign(strHead, 0, LWString::npos);
+            strWork.append(strTail, 0, LWString::npos);
+            break;
+        }
+        strHead = strWork.substr(nTextEnd, nComma - nTextEnd);
+        strTail = strWork.substr(nComma, strWork.size() - nComma - nStar - nTextEnd);
+        strWork.assign(g_TextStringManager.GetText(strHead.substr(1, strHead.size() - 1))->c_str());
+        nTextEnd = (int)strWork.size();
+        strWork.append(strTail, 0, LWString::npos);
+        nStar = (int)strWork.find(L'*', nTextEnd);
+    }
+
+    // "...%s...,<argument>,...": every "%s" / "%d" takes the argument after the first comma.
+    if ( strWork.find(L',', 0) != LWString::npos )
+    {
+        int nFrom = 0;
+        int nPercent = (int)strWork.find(L'%', 0);
+        while ( nPercent >= 0 )
+        {
+            const wchar_t chType = strWork.c_str()[nPercent + 1];
+            if ( chType == L's' || chType == L'd' )
+            {
+                const LWString strBefore = strWork.substr(nFrom, nPercent - nFrom);
+                const int nArgument = (int)strWork.find(L',', 0) + 1;
+                if ( nArgument == -1 )
+                {
+                    DebugLog(L"%s", kNoFormatArgument);
+                    return;
+                }
+                int nArgumentEnd = (int)strWork.find(L',', nArgument);
+                if ( nArgumentEnd == -1 )
+                    nArgumentEnd = (int)strWork.size();
+                const LWString strAfter = strWork.substr(nPercent + 2, nArgument - nPercent - nFrom - 3);
+                const LWString strArgument = strWork.substr(nArgument, nArgumentEnd - nArgument);
+                const LWString strRest = strWork.substr(nArgumentEnd, strWork.size() - nArgumentEnd - nArgument - 1);
+                strWork.assign(strBefore, 0, LWString::npos);
+                strWork.append(strArgument, 0, LWString::npos);
+                strWork.append(strAfter, 0, LWString::npos);
+                strWork.append(strRest, 0, LWString::npos);
+                nFrom = 0;
+            }
+            else
+            {
+                nFrom = nPercent + 1;
+            }
+            nPercent = (int)strWork.find(L'%', nFrom);
+        }
+    }
+    strText.assign(strWork, 0, LWString::npos);
+}
+
+// 0x50E9A0
+void CGScript::DebugLog(const wchar_t* pszFormat, ...)
+{
+    if ( !g_pScriptLogTextBox )
+        return;
+    wchar_t szText[1024];
+    memset(szText, 0, sizeof(szText));
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szText, 1024, pszFormat, args);
+    va_end(args);
+    LWString strText(L"===> ", 5);
+    strText.append(szText, wcslen(szText));
+    g_pScriptLogTextBox->AddTextW(strText, 0, kErrorColor, (DWORD)-1, (DWORD)-1, 0, 1);
+}
+
+// 0x51CBE0
+UScriptFunction CGScript::FindScriptFunction(const LWString& strName)
+{
+    UScriptFunction function;
+    function.pfnProcess = NULL;
+    if ( s_hashScriptFunctions.empty() )
+        return function;
+    LHashMap<LWString, UScriptFunction>::Type::iterator it = s_hashScriptFunctions.find(strName);
+    if ( it != s_hashScriptFunctions.end() )
+        function = it->second;
+    return function;
+}
+
+// 0x520260
+DWORD CGScript::RegisterObjectName(const LWString& strName)
+{
+    LHashMap<LWString, DWORD>::Type::iterator it = m_hashObjectNames.find(strName);
+    if ( it != m_hashObjectNames.end() )
+        return it->second;
+    m_hashObjectNames.insert(LHashMap<LWString, DWORD>::Type::value_type(strName, m_dwNextObjectId));
+    return m_dwNextObjectId++;
+}
+
+// 0x520370
+DWORD CGScript::ResolveObjectName(const LWString& strName)
+{
+    LHashMap<LWString, DWORD>::Type::iterator it = m_hashObjectNames.find(strName);
+    if ( it == m_hashObjectNames.end() )
+        return RegisterObjectName(strName);
+    return it->second;
+}
+
+// 0x520580
+int CGScript::HandleRegionTransition(const LString& strArea)
+{
+    if ( strcmp(strArea.c_str(), "CHINA_WHARF") && !strcmp(strArea.c_str(), "EUROP_CONSTANTINOPLE") )
+        SpawnEuropeIntroObjects();
+    return 1;
 }
