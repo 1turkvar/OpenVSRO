@@ -57,6 +57,7 @@
 #include "TypeID.h"                             // STypeID
 #include "Data/CItemData.h"                     // SItemRecord
 #include "CSOPackageItem.h"                     // the package of a pending purchase
+#include "CMallItemData.h"                      // the mall item of a pending purchase
 #include "Data/CRefPackageItemData.h"            // its payment devices
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
@@ -5128,8 +5129,7 @@ extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int
 extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
-struct SMallItemView;
-extern SMallItemView* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
+extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
                                                                         BYTE byTab, BYTE bySlot);       // 0x7E28E0
 // CGlobalDataManager (unported members).
 // 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
@@ -5158,14 +5158,6 @@ struct SNewItemMallView
 };
 C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
 C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
-
-// A mall item of the shop slot window: its package item at +0x10 (inline 0x97FA90).
-struct SMallItemView
-{
-    BYTE            abyHead[0x10];
-    CSOPackageItem* pPackageItem;     // +0x10
-};
-C_ASSERT(offsetof(SMallItemView, pPackageItem) == 0x10);
 
 // The world map (CNIFWorldMap, NIF 28; unported): the auto-move flags of its inline accessors.
 struct SNIFWorldMapAutoMoveView
@@ -5505,8 +5497,8 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
 
     const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
     CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
-    SMallItemView* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
-    CSOPackageItem* pPackageItem = pMallItem->pPackageItem;
+    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
+    CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;
     op.by014 = byShopIndex;
