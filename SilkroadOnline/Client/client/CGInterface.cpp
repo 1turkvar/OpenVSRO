@@ -3496,7 +3496,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
     if ( type.IsTypeId_3_2_3_1() )
     {
         SItemOperation op;
-        op.bySourceSlot = (BYTE)(nSlot + kEquipmentSlotCount);
+        op.bySlotTo = (BYTE)(nSlot + kEquipmentSlotCount);    // operation 42 sends only the second slot
         op.byOperation = kItemOpUseSummon;
         if ( BeginNetRequest(kOpItemOperation, FALSE) )
         {
