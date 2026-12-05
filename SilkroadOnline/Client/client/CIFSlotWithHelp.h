@@ -11,6 +11,8 @@ struct SGWndRuntimeClass;
 class CIFHelperBubbleWindow;
 class CItemReuseDelayManager;
 struct SItemRecord;
+struct SMagicOptionRecord;
+class CSOPackageItem;
 
 // CIFSlotWithHelp (RTTI .?AVCIFSlotWithHelp@@; source IFSlotWithHelp.cpp): the item / skill slot
 // widget of the inventory, storage, shop, stall, quick-bar and skill windows - an icon with the
@@ -171,7 +173,7 @@ public:
     // 0x6665C0
     int   SetTooltipContext(int nContext)     { m_nTooltipContext = nContext; return nContext; }
     // 0x6667A0: set the package object when pObject is not NULL.
-    void  SetPackageObject(CSOItem* pObject)  { if ( pObject ) m_pPackageObject = pObject; }
+    void  SetPackageObject(CSOPackageItem* pObject) { if ( pObject ) m_pPackageObject = pObject; }
     // 0x666820
     BYTE  ReadSlotState() const               { return m_bSlotEnabled; }
     // 0x666830: the exchange-window mark (com_item_exchange overlay).
@@ -364,15 +366,20 @@ public:
     void  AppendShieldHelp(CIFHelperBubbleWindow* pBubble);              // 0x683040 (TypeID3 4)
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
-    void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, 3/2/3/1)
+    void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, TypeID2 3)
+    void  AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble);         // 0x683290 (expendable TypeID3 11 / TypeID4 1, 2, 7; not ported yet)
     char  AppendPetHelp(CIFHelperBubbleWindow* pBubble);                 // 0x6771C0 (summon scrolls; 1: lines added)
     void  AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble);           // 0x677980 (expendable TypeID3 11)
     void  AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble);         // 0x677E70 (expendable TypeID3 14, TypeID4 2)
     // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).
     int   GetPreviewReinforcementLevel();
     char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
-    void  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0
+    char  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0 (1: a line was added; not ported yet)
     void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
+    // 0x670DD0: the line of one magic option (pOption, value dwValue in nMin..nMax) of an item of
+    // TypeID wTypeBits and degree byDegree, in dwColor.
+    void  AppendMagicOptionHelp(CIFHelperBubbleWindow* pBubble, WORD wTypeBits, BYTE byDegree,
+                                SMagicOptionRecord* pOption, int nMax, int nMin, DWORD dwValue, DWORD dwColor);
     void  AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble);           // 0x6784A0
     void  AppendEquipmentStats(CIFHelperBubbleWindow* pBubble);          // 0x66C5B0
     // Parts of the equipment builders: the item type line (szLine: 256 characters, kept for the
@@ -391,7 +398,7 @@ public:
     CSOItem*             m_pItem;                // +0x390 the item shown (ctor NULL)
     DWORD                m_dw394;                // +0x394
     CSOItem              m_slotItem;             // +0x398 the slot's own item object
-    CSOItem*             m_pPackageObject;       // +0x568 (SetPackageObject; ctor NULL)
+    CSOPackageItem*      m_pPackageObject;       // +0x568 the package of a package slot (SetPackageObject; ctor NULL)
     int                  m_nIconWidth;           // +0x56C 64
     int                  m_nIconHeight;          // +0x570 64
     BYTE                 m_bSlotEnabled;         // +0x574 (ctor 1)

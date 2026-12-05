@@ -1718,9 +1718,9 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 SSiegeItemForgeEntry* pEntry = new SSiegeItemForgeEntry;
                 pEntry->dwFortressID = (DWORD)ReadIntColumn(pLine);
                 pEntry->dwItemID     = (DWORD)ReadIntColumn(pLine);
-                pEntry->n64Value08   = ReadIntColumn(pLine);
-                pEntry->dwValue10    = (DWORD)ReadIntColumn(pLine);
-                pEntry->dwValue14    = (DWORD)ReadIntColumn(pLine);
+                pEntry->n64MakePrice = ReadIntColumn(pLine);
+                pEntry->dwMakeGP     = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwMakeMinutes = (DWORD)ReadIntColumn(pLine);
                 // BUG(CL-1602): an unknown item ID is dereferenced (GetItemData asserts and returns NULL).
                 bool bTypeId3332 = GetItemData(pEntry->dwItemID)->IsTypeId_3_3_3_2();
                 LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
@@ -2608,6 +2608,31 @@ SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByName(const LWString& st
     return NULL;
 }
 
+// 0x926B30
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByNameAndLevel(const LWString& strName, int nLevel)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        SMagicOptionRecord* pRecord = it->second->GetData();
+        if (pRecord->strMOptName128 == strName && pRecord->nMLevel == nLevel)
+            return pRecord;
+    }
+    return NULL;
+}
+
+// 0x926C50
+SMagicOptionRecord* CGlobalDataManager::FindMagicOptionByParam1(int nParam1)
+{
+    for (LMap<DWORD, CMagicOptionData*>::Type::iterator it = m_mapMagicOption.begin();
+         it != m_mapMagicOption.end(); ++it)
+    {
+        if (it->second->GetData()->anParam[0] == nParam1)
+            return it->second->GetData();
+    }
+    return NULL;
+}
+
 // 0x926CD0
 SMagicOptionAssign* CGlobalDataManager::FindMagicOptionAssign(BYTE byTID3, BYTE byTID4)
 {
@@ -2680,6 +2705,13 @@ SEventZoneRecord* CGlobalDataManager::FindEventZone(BYTE byZoneId)
     if (it == m_mapEventZone.end())
         return NULL;
     return it->second;
+}
+
+// 0x9384C0
+SSiegeItemForgeRecord* CGlobalDataManager::FindSiegeItemForge(BYTE byFortressId)
+{
+    LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(byFortressId);
+    return it != m_mapSiegeItemForge.end() ? it->second : NULL;
 }
 
 // 0x938A10
@@ -2895,6 +2927,15 @@ SItemOptAbilityRecord* CGlobalDataManager::FindItemOptAbility(DWORD dwId)
 {
     LMap<DWORD, SItemOptAbilityRecord*>::Type::iterator it = m_mapItemOptAbility.find(dwId);
     if (it == m_mapItemOptAbility.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x937250
+SItemOptLevelRecord* CGlobalDataManager::FindItemOptLevel(DWORD dwId)
+{
+    LMap<DWORD, SItemOptLevelRecord*>::Type::iterator it = m_mapItemOptLevel.find(dwId);
+    if (it == m_mapItemOptLevel.end())
         return NULL;
     return it->second;
 }

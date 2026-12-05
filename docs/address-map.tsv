@@ -26953,6 +26953,21 @@ sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
 sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
 sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
 sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
+sro_client	0x95f510	sub_95F510	CSkillData::HasActiveEffects
+sro_client	0x95f690	sub_95F690	CSkillData::AccumulateEffects
+sro_client	0x960b50	sub_960B50	CSkillData::AppendEffectDescription
+sro_client	0x926b30	sub_926B30	CGlobalDataManager::FindMagicOptionByNameAndLevel
+sro_client	0x926c50	sub_926C50	CGlobalDataManager::FindMagicOptionByParam1
+sro_client	0x670dd0	sub_670DD0	CIFSlotWithHelp::AppendMagicOptionHelp
+sro_client	0x6780c0	sub_6780C0	CIFSlotWithHelp::AppendMagicOptions
+sro_client	0x6784a0	sub_6784A0	CIFSlotWithHelp::AppendItemPriceInfo
+sro_client	0x9384c0	sub_9384C0	CGlobalDataManager::FindSiegeItemForge
+sro_client	0x7527a0	sub_7527A0	SSiegeItemForgeRecord::FindEntry
+sro_client	0x67b460	sub_67B460	CIFSlotWithHelp::AppendSpecialEquipmentHelp
+sro_client	0x937250	sub_937250	CGlobalDataManager::FindItemOptLevel
+sro_client	0x8bf680	sub_8BF680	SItemOptAbilityRecord::FindSlotAtOrBelow
+sro_client	0x6860a0	sub_6860A0	CIFSlotWithHelp::AppendMiscItemHelp
+sro_client	0x66e180	sub_66E180	GetEquipmentTypeText (CIFSlotWithHelp.cpp)
 sro_client	0x777dd0	sub_777DD0	CGInterface::ExecuteActionAndClose
 sro_client	0x793570	sub_793570	CGInterface::HandleLeftClick
 sro_client	0x7978a0	sub_7978A0	CGInterface::SendBuyItemMallItem

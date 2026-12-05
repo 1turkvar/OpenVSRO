@@ -30,6 +30,15 @@
 #include "SRefSetItemGroup.h"                    // the set of an item (AppendEquipmentSetHelp)
 #include "SSetItemList.h"                       // the pieces of a set key
 #include "SMagicOptGroupRecord.h"               // the bonus option groups of a set tier
+#include "SSiegeItemForgeRecord.h"              // the fortress forge (AppendItemPriceInfo)
+#include "SSiegeItemForgeEntry.h"
+#include "CSOPackageItem.h"                      // the package object (AppendItemPriceInfo)
+#include "Data/CRefPackageItemData.h"
+#include "Data/SPackagePaymentData.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (guild roles, party)
+#include "SPartyInfo.h"
+#include "SItemOptAbilityRecord.h"              // the option levels of a devil spirit
+#include "SItemOptLevelRecord.h"
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -3805,10 +3814,6 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
 // The equipped set pieces of the local player's model (CCObjCharacter members, not ported yet).
 extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
 extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
-// 0x926B30 (CGlobalDataManager, not ported yet): the magic option of a code name at a level.
-extern SMagicOptionRecord* (__thiscall* CGlobalDataManager_FindMagicOptionByNameAndLevel)(CGlobalDataManager* pMgr,
-                                                                                          const LWString* pName,
-                                                                                          int nLevel);   // 0x926B30
 
 // The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
 // table; only these three strings are read here).
@@ -3889,8 +3894,8 @@ namespace
         {
             const SMagicOptGroupRecord* pGroup = *it;   // (0x97AF60 returns the node value itself)
             SMagicOptionRecord* pOption = g_GlobalDataManager.GetMagicOptionRecord(pGroup->dwValue24);
-            SMagicOptionRecord* pLevelled = CGlobalDataManager_FindMagicOptionByNameAndLevel(
-                &g_GlobalDataManager, &pOption->strMOptName128, pGroup->dwValue28);
+            SMagicOptionRecord* pLevelled = g_GlobalDataManager.FindMagicOptionByNameAndLevel(
+                pOption->strMOptName128, pGroup->dwValue28);
             const SMagicAttributeText* pText = FindAvatarAttributeDescription(pLevelled->strMOptName128);
             if ( pText->strAttrName.empty() )
                 continue;
@@ -4108,4 +4113,816 @@ void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
     swprintf_s(szLine, 512, Text(L"UIIT_STT_GACHA_WIN_ITEM"), Text(pPrize->GetRecord()->strNameStrID), dwCount);
     pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
     pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
+}
+
+// --- the magic option lines (AppendMagicOptionHelp, AppendMagicOptions) -----------------------------
+// 0x66A8C0 (free, cdecl, not ported yet): the avatar attribute line of the option strAttrName with
+// the value dwValue in the range wMin..wMax (bDetailed: with the percent); empty when the attribute
+// has no description.
+extern LWString __cdecl FormatAvatarAttributeDescription(LWString strAttrName, WORD wMax, WORD wMin,
+                                                         DWORD dwValue, bool bDetailed);   // 0x66A8C0
+
+namespace
+{
+    const DWORD kColorMagicOption = 0xFF00EEFF;   // the magic option lines of an item
+
+    // The value range of a magic option (inlined in 0x670DD0 / 0x6780C0): Param2..Param4 hold word
+    // pairs (high word first); the maximum is the last non-zero word of the run, the minimum the
+    // high word of Param2.
+    void GetMagicOptionRange(const SMagicOptionRecord* pOption, int* pnMax, int* pnMin)
+    {
+        int nMax = 0;
+        for ( int i = 1; i < 4; ++i )
+        {
+            const DWORD dwParam = (DWORD)pOption->anParam[i];
+            if ( !HIWORD(dwParam) )
+                break;
+            nMax = HIWORD(dwParam);
+            if ( !LOWORD(dwParam) )
+                break;
+            nMax = LOWORD(dwParam);
+        }
+        *pnMax = nMax;
+        *pnMin = HIWORD((DWORD)pOption->anParam[1]);
+    }
+}
+
+// 0x670DD0: the line of the magic option pOption with the value dwValue on an item of TypeID
+// wTypeBits and degree byDegree, in dwColor. nMax / nMin is the option's value range (the "+n%"
+// shown is the value's place in it); an option of another level than the item's class
+// ((degree - 1) / 3 + 1) is measured against the range of the option of that class. A bonus
+// option ('+' in AttrType) is formatted by its name (MATTR_*); job suit / avatar / devil spirit
+// items drop the "(+n%)" part, and avatar items get the attribute description line as well. A
+// penalty option ('-') is shown in red.
+void CIFSlotWithHelp::AppendMagicOptionHelp(CIFHelperBubbleWindow* pBubble, WORD wTypeBits, BYTE byDegree,
+                                            SMagicOptionRecord* pOption, int nMax, int nMin, DWORD dwValue,
+                                            DWORD dwColor)
+{
+    wchar_t szLine[128];
+    memset(szLine, 0, sizeof(szLine));
+    LWString strLine(L"");
+    if ( !pOption )
+        return;
+    const LWString& strName = pOption->strMOptName128;
+
+    if ( pOption->strAttrType.find(L'+') != LWString::npos )
+    {
+        const BYTE byClass = (BYTE)(((int)byDegree - 1) / 3 + 1);
+        if ( pOption->nMLevel != byClass )
+        {
+            SMagicOptionRecord* pClassOption = g_GlobalDataManager.FindMagicOptionByNameAndLevel(strName, byClass);
+            if ( !pClassOption )
+                return;
+            GetMagicOptionRange(pClassOption, &nMax, &nMin);
+        }
+        const double dMin   = (double)(WORD)nMin;
+        const double dRange = (double)(WORD)nMax - dMin;
+        int nPercent = (int)(((double)dwValue - dMin) / dRange * 100.0);
+        if ( nPercent < 0 )
+            nPercent = 0;
+        const int  nBaseStat     = HIWORD((DWORD)pOption->anParam[1]);   // the 3JOB options' fixed value
+        bool       bStripPercent = true;   // job suit / avatar / devil spirit items show no "(+n%)"
+
+        if ( strName == L"MATTR_STR" || strName == L"MATTR_STR_SET" )
+        {
+            if ( dwValue )
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_STR"), dwValue, Text(L"PARAM_INCREASE"),
+                           nPercent);
+            else
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_STR"), pOption->nMLevel,
+                           Text(L"PARAM_INCREASE"), (int)(((double)(DWORD)pOption->nMLevel - dMin) / dRange * 100.0));
+        }
+        else if ( strName == L"MATTR_INT" || strName == L"MATTR_INT_SET" )
+        {
+            if ( dwValue )
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_INT"), dwValue, Text(L"PARAM_INCREASE"),
+                           nPercent);
+            else
+                swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_INT"), pOption->nMLevel,
+                           Text(L"PARAM_INCREASE"), (int)(((double)(DWORD)pOption->nMLevel - dMin) / dRange * 100.0));
+        }
+        else if ( strName == L"MATTR_APE" )
+            swprintf_s(szLine, 128, L"%s: %d %s", Text(L"PARAM_ATTR_ASSIMILATION"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_RESIST_FROSTBITE" )
+            swprintf_s(szLine, 128, L"%s,%s%s %d%% %s (+%d%%)", Text(L"PARAM_FZ"), Text(L"PARAM_FB"),
+                       Text(L"PARAM_HOUR"), dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_ESHOCK" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_ES"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_BURN" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_BU"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_POISON" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_PS"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_ZOMBIE" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_ZB"), Text(L"PARAM_HOUR"), dwValue,
+                       Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_ATHANASIA" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_ATHANASIA"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_SOLID" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_SOLID"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_LUCK" || strName == L"MATTR_LUCK_SET" )
+            swprintf_s(szLine, 128, L"%s(%d%s)", Text(L"PARAM_LUCK"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_DUR" || strName == L"MATTR_DUR_SET" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_DUR"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_HR" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_HR"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_EVADE_BLOCK" )
+            swprintf_s(szLine, 128, L"%s %d (+%d%%)", Text(L"PARAM_IGNORE_BLOCKING"), dwValue, nPercent);
+        else if ( strName == L"MATTR_EVADE_CRITICAL" )
+            swprintf_s(szLine, 128, L"%s %d (+%d%%)", Text(L"PARAM_EVADE_CRITICAL"), dwValue, nPercent);
+        else if ( strName == L"MATTR_ER" || strName == L"MATTR_ER_SET" )
+            swprintf_s(szLine, 128, L"%s %d%% %s (+%d%%)", Text(L"PARAM_ER"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_HP" || strName == L"MATTR_HP_SET" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_HP"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_MP" || strName == L"MATTR_MP_SET" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_MP"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_ASTRAL" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_ASTRAL"), dwValue, Text(L"UIIT_STT_COUNT"));
+        else if ( strName == L"MATTR_REINFORCE_ITEM" )
+        {
+            // the reinforcement (+Param3) for a time in ms
+            if ( dwValue < 60000 )
+                swprintf_s(szLine, 128, L"+%d %s(%d%s)", pOption->anParam[2], Text(L"PARAM_REINFORCE"),
+                           dwValue / 1000, Text(L"PARAM_SECOND"));
+            else
+                swprintf_s(szLine, 128, L"+%d %s(%d%s %d%s)", pOption->anParam[2], Text(L"PARAM_REINFORCE"),
+                           dwValue / 60000, Text(L"PARAM_MINUTE"), dwValue % 60000 / 1000, Text(L"PARAM_SECOND"));
+        }
+        else if ( strName == L"MATTR_STR_3JOB" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_STR"), nBaseStat, Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_INT_3JOB" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_INT"), nBaseStat, Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_STR_AVATAR" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_STR"), dwValue ? dwValue : (DWORD)pOption->nMLevel,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_INT_AVATAR" )
+            swprintf_s(szLine, 128, L"%s %d %s", Text(L"PARAM_INT"), dwValue ? dwValue : (DWORD)pOption->nMLevel,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_REPAIR" )
+        {
+            // the repair count shown is one less (the lowered value also reaches the avatar line below)
+            dwValue = dwValue > 1 ? dwValue - 1 : 0;
+            swprintf_s(szLine, 128, L"%s (%d%s)", Text(L"PARAM_REPAIR"), dwValue, Text(L"UIIT_STT_COUNT"));
+        }
+        else if ( strName == L"MATTR_CRITICAL" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_CRITICAL"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_BLOCKRATE" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_BLOCKING"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+        else if ( strName == L"MATTR_RESIST_STUN" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_STUN"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_REGENHPMP" )
+            swprintf_s(szLine, 128, L"%s/%s %d%% %s (+%d%%)", Text(L"PARAM_HEAL_HP"), Text(L"PARAM_HEAL_MP"),
+                       dwValue, Text(L"PARAM_INCREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_CSMP" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_CURSIE_MP"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_DISEASE" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_DISEASE"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_SLEEP" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_SLEEP"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_RESIST_FEAR" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s (+%d%%)", Text(L"PARAM_FEAR"), Text(L"UIIT_STT_PROBABILITY"),
+                       dwValue, Text(L"PARAM_DECREASE"), nPercent);
+        else if ( strName == L"MATTR_NASRUN_HPNA" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s", Text(L"PARAM_MAX"), Text(L"PARAM_HP"), dwValue,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_NASRUN_MPNA" )
+            swprintf_s(szLine, 128, L"%s%s %d%% %s", Text(L"PARAM_MAX"), Text(L"PARAM_MP"), dwValue,
+                       Text(L"PARAM_INCREASE"));
+        else if ( strName == L"MATTR_NASRUN_UMDU" )
+        {
+            bStripPercent = false;
+            swprintf_s(szLine, 128, L"%d%% %s (+%d%%)", dwValue, Text(L"PARAM_NASRUN_UMDU"), nPercent);
+        }
+        else if ( strName == L"MATTR_NASRUN_BLOCKRATE" )
+            swprintf_s(szLine, 128, L"%s %d %s (+%d%%)", Text(L"PARAM_BLOCKING"), dwValue, Text(L"PARAM_INCREASE"),
+                       nPercent);
+
+        strLine.assign(szLine);
+        const int nPercentPos = (int)strLine.find(L"+") - 1;   // the blank before "(+n%)"
+        const STypeID type(wTypeBits);
+        if ( type.IsItem() && type.GetTID2() == 1
+             && (type.GetTID3() == 7 || type.GetTID3() == 13 || type.GetTID3() == 14)
+             && bStripPercent && nPercentPos > 0 )
+            strLine.resize(nPercentPos);
+        if ( !strLine.empty() )
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, dwColor == kColorWhite ? 1 : 3);
+        if ( STypeID(m_pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_13() )
+        {
+            strLine = FormatAvatarAttributeDescription(strName, (WORD)nMax, (WORD)nMin, dwValue, false);
+            if ( !strLine.empty() )
+                pBubble->AddTextLine(strLine, 0, dwColor, 0, 3);
+        }
+        return;
+    }
+
+    if ( pOption->strAttrType.find(L'-') == LWString::npos )
+        return;
+    if ( strName == L"MATTR_DEC_MAXDUR" )
+    {
+        // (an accessory gets an empty line)
+        if ( !STypeID(wTypeBits).IsAccessory() )
+            swprintf_s(szLine, 128, L"%s %d%% %s", Text(L"PARAM_MAX_DURABILITY"), dwValue, Text(L"PARAM_DECREASE"));
+    }
+    else if ( strName == L"MATTR_NOT_REPARABLE" )
+        swprintf_s(szLine, 128, L"%s (%s %d%% %s)", Text(L"PARAM_NOT_REPAIRABLE"), Text(L"PARAM_MAX_DURABILITY"),
+                   pOption->anParam[2], Text(L"PARAM_INCREASE"));
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorUnmet, 0, 3);
+}
+
+// 0x6780C0: the magic option lines of m_pItem (after a blank line, except on a devil spirit): its
+// magic parameters, or, for a free-gacha preview slot (kind 140), the 'M' terms of the gacha item
+// set that gives the item.
+void CIFSlotWithHelp::AppendMagicOptions(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    LWString strBlank(L" ");
+    if ( !pItem->GetMagicParamNum() && GetSubKind() != 140 )
+        return;
+    if ( !STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    if ( GetSubKind() == 140 )
+    {
+        LMultiMap<BYTE, CGhachaItemSetData*>::Type& sets = g_GlobalDataManager.m_mapGhachaItemSet;   // 0x8CB950
+        for ( LMultiMap<BYTE, CGhachaItemSetData*>::Type::iterator it = sets.begin(); it != sets.end(); ++it )
+        {
+            CGhachaItemSetData* pSet = it->second;
+            if ( pItem->GetRefItemId() != pSet->m_token08 )   // 0x7422B0
+                continue;
+            const SGachaFreeParamView* pParam = reinterpret_cast<const SGachaFreeParamView*>(pSet->m_pFreeParam);
+            for ( size_t i = 0; i < pParam->vecTerms.size(); ++i )
+            {
+                const SGachaFreeParamTerm* pTerm = pParam->vecTerms[i];
+                if ( pTerm->byKind != 1 || pTerm->byCode != 'M' )
+                    continue;
+                // an 'M' term names its option by the option's first parameter (0x926C50)
+                SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOptionByParam1(pTerm->dwOptionId);
+                int nMax, nMin;
+                GetMagicOptionRange(pOption, &nMax, &nMin);
+                AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, pItem->GetRefObjData()->byExt1D0,
+                                      pOption, nMax, nMin, pTerm->dwValue, kColorMagicOption);
+            }
+            break;
+        }
+        return;
+    }
+
+    CSOItem::MagicParamMap* pParams = pItem->GetMagicParams();
+    for ( CSOItem::MagicParamMap::iterator it = pParams->begin(); it != pParams->end(); ++it )
+    {
+        SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOption(it->first)->GetData();
+        int nMax, nMin;
+        GetMagicOptionRange(pOption, &nMax, &nMin);
+        AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, pItem->GetRefObjData()->byExt1D0,
+                              pOption, nMax, nMin, it->second, kColorMagicOption);
+    }
+}
+
+// --- the price lines (AppendItemPriceInfo) ----------------------------------------------------------
+// Unported window members (typed externs).
+class CIFNPCTalk;
+// 0x703FC0 (index GetField0x7C8, inline getter, owner unresolved): the NPC talk object of window 30.
+extern CIFNPCTalk* (__thiscall* GetField0x7C8)(CIFWnd* pWnd30);                                       // 0x703FC0
+// 0x6FC910 (CIFNPCTalk, index GetDiscountedPrice): n64Price changed by the talk's discount percent
+// (up with bIncrease, else down).
+extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __int64 n64Price,
+                                                           bool bIncrease);                           // 0x6FC910
+// 0x6B97E0 (CIFStall, index IsOwnStall): the stall belongs to the local player.
+extern bool (__thiscall* CIFStall_IsOwnStall)(CIFWnd* pStall);                                       // 0x6B97E0
+// 0x6D45A0 (CIFStoreForPackage, index FindItemPrice): the market price of the item dwRefObjId (map
+// +0x7C4); -1 when it has none.
+extern __int64 (__thiscall* CIFStoreForPackage_FindItemPrice)(CIFWnd* pStore, DWORD dwRefObjId);      // 0x6D45A0
+
+namespace
+{
+    const int CONTROL_WINDOW_15 = 15;   // the store of the market prices (0x7994B0)
+    const int CONTROL_WINDOW_30 = 30;   // the NPC window holding the talk (0x798D40)
+
+    // The interface input locks (CGInterface::m_set4FC; the test is 0x676390) the store prices read.
+    const BYTE INPUT_LOCK_12 = 12;
+    const BYTE INPUT_LOCK_13 = 13;
+
+    bool HasInputLock(BYTE byLock)
+    {
+        return g_pCGInterface->m_set4FC.find(byLock) != g_pCGInterface->m_set4FC.end();   // 0x676390
+    }
+
+    // The store price of the item (the parts of 0x6784A0 the input-lock branches share): an
+    // expendable sells by its stack (the window kind 69 by the slot's own count, the discount only
+    // raising it); other items by one sell price (discounted; the window kind 69 again only
+    // raising it when bRaiseOnly69), 1 when the item cannot be repaired.
+    __int64 GetStorePrice(CSOItem* pItem, const SItemRecord* pRecord, CIFNPCTalk* pTalk, int nKind,
+                          short wOverlapCount, bool bRaiseOnly69)
+    {
+        __int64 n64Price;
+        if ( STypeID(pRecord->wTypeBits).IsExpendable() )
+        {
+            if ( nKind == 69 )
+            {
+                n64Price = wOverlapCount * (__int64)pRecord->qwSellPrice;
+                if ( pTalk )
+                {
+                    const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+                    if ( n64Price <= n64Discounted )
+                        n64Price = n64Discounted;
+                }
+                return n64Price;
+            }
+            n64Price = (int)pItem->GetOverlapCount() * (__int64)pRecord->qwSellPrice;
+            if ( pTalk )
+                n64Price = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+            return n64Price;
+        }
+        n64Price = (__int64)pRecord->qwSellPrice;
+        if ( pTalk )
+        {
+            const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+            if ( !(bRaiseOnly69 && nKind == 69) || n64Price <= n64Discounted )
+                n64Price = n64Discounted;
+        }
+        if ( !pItem->IsRepairable() )
+            n64Price = 1;
+        return n64Price;
+    }
+
+    // The payment lines of a package (one per payment device of SPackagePaymentData).
+    struct SPaymentLine
+    {
+        const wchar_t* pszFormat;
+        const wchar_t* pszNameKey;
+        const wchar_t* pszUnitKey;
+    };
+    const SPaymentLine kPaymentLines[SPackagePaymentData::PAYMENT_DEVICE_COUNT] =
+    {
+        { L"%s : %I64d%s",  L"UIIT_STT_PRICE",                 L"UIIT_STT_GOLD"             },
+        { L"%s : %I64d %s", L"UIIT_STT_SILKMALL_SILK",         L"UIIT_STT_ROLL_OF_CLOTH"    },
+        { L"%s : %I64d%s",  L"UIIT_CTL_SILK_INQUIRY_GET_SILK", L"UIIT_STT_ROLL_OF_CLOTH"    },
+        { L"%s : %I64d%s",  L"UIIT_STT_GUILD_POINT",           L"UIIT_STT_GUILD_POINT_GP"   },
+        { L"%s : %I64d%s",  L"UIIT_MSG_GUILDWAR_POINTBAR",     L"UIIT_STT_SILKMALL_P_POINT" },
+        { L"%s : %I64d%s",  L"UIIT_STT_TC_HONOR_POINT",        L"UIIT_STT_SILKMALL_P_POINT" },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_01",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_02",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_03",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_04",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_ARENA_COIN",         L"UIIT_STT_UNIT"             },
+    };
+}
+
+// 0x6784A0: the price lines of m_pItem. Without a store (CGInterface m_by7B5 clear): the purchase
+// price in the local player's own visible stall, and in the fortress forge (slot kind 304) the
+// forge's gold / guild point / time cost (15% off with a guild member of the forge role). With a
+// store: the repair charge while the repair cursor is up, else the store price by the input
+// locks (13: sell, 12: the market price and condition of 3/3/8 items); then, in a package slot
+// (kind 15 or under the package slot), the package's price per payment device.
+void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strLine;
+    LWString strBlank(L" ");
+    wchar_t szLine[256];
+    memset(szLine, 0, sizeof(szLine));
+    CSOItem*           pItem   = m_pItem;
+    const STypeID      type(pItem->GetRefObjData()->wTypeBits);
+    const SItemRecord* pRecord = pItem->GetRefObjData();
+    CIFNPCTalk*        pTalk   = GetField0x7C8(g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_30, true));
+
+    if ( !g_pCGInterface->m_by7B5 )
+    {
+        CIFWnd* pStall = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_33, true);
+        if ( pStall && CIFStall_IsOwnStall(pStall) && pStall->IsVisible()
+             && (GetSlotKind() == 70 || GetSlotKind() == 71 || GetSlotKind() == 33) )
+        {
+            const __int64 n64Unit = pItem->IsRepairable() ? (__int64)pRecord->qwSellPrice : 1;
+            swprintf_s(szLine, 256, L"%s %d", Text(L"PARAM_STORE_PURCHASE_PRICE"),
+                       (int)((int)pItem->GetOverlapCount() * n64Unit));
+            strLine = szLine;
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
+        if ( GetSlotKind() != 304 )
+            return;
+
+        // the fortress forge
+        double dFactor = 1.0;
+        const DWORD dwRoleMember = pRecord->IsTypeId_3_3_3_2() ? g_charDependentData.FindGuildMemberWithRole16()
+                                                                : g_charDependentData.FindGuildMemberWithRole8();
+        if ( dwRoleMember )
+            dFactor = 0.85f;
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        // (the original does not test the forge record for NULL either)
+        SSiegeItemForgeRecord* pForge = g_GlobalDataManager.FindSiegeItemForge(g_pLocalPlayer->QuerySiegeFortress());
+        const SSiegeItemForgeEntry* pEntry = pForge->FindEntry(pItem->GetRefItemId());
+        if ( !pEntry )
+            return;
+        swprintf_s(szLine, 256, L"%s: %I64d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPRICE"),
+                   (unsigned __int64)((double)pEntry->n64MakePrice * dFactor), Text(L"UIIT_STT_GOLD"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        swprintf_s(szLine, 256, L"%s: %d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEGP"),
+                   (DWORD)(__int64)((double)pEntry->dwMakeGP * dFactor), Text(L"UIIT_STT_GUILD_POINT_GP"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        const __int64 n64Seconds = (__int64)((double)(DWORD)(60 * pEntry->dwMakeMinutes) * dFactor);
+        const __int64 n64RestSeconds = n64Seconds % 60;
+        const DWORD   dwMinutes = (DWORD)(n64Seconds / 60);
+        const DWORD   dwHours   = dwMinutes / 60;
+        const DWORD   dwDays    = dwHours / 24;
+        if ( dwDays )
+            // BUG(CL-2123): the minutes shown are the whole time in minutes, not the rest of the hour.
+            swprintf_s(szLine, 256, L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwDays,
+                       Text(L"PARAM_DAY"), dwHours % 24, Text(L"PARAM_HOUR"), dwMinutes, Text(L"PARAM_MINUTE"));
+        else if ( dwHours )
+            swprintf_s(szLine, 256, L"%s: %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwHours,
+                       Text(L"PARAM_HOUR"), dwMinutes - 60 * dwHours, Text(L"PARAM_MINUTE"));
+        else if ( dwMinutes )
+            swprintf_s(szLine, 256, L"%s: %d%s %I64d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwMinutes,
+                       Text(L"PARAM_MINUTE"), n64RestSeconds, Text(L"PARAM_SECOND"));
+        else
+            swprintf_s(szLine, 256, L"%s: %I64d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), n64RestSeconds,
+                       Text(L"PARAM_SECOND"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        return;
+    }
+
+    const int nKind = GetSlotKind();
+    if ( nKind == 12 )
+    {
+        if ( GetSubKind() != 70 && GetSubKind() != 71 )
+            return;
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_PRICE"),
+                   (int)((int)pItem->GetOverlapCount() * (__int64)pRecord->qwSellPrice));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        return;
+    }
+
+    if ( nKind == 71 || nKind == 70 || nKind == 122 || nKind == 69 )
+    {
+        const wchar_t* pszKey = L"UIIT_STT_PRICE";
+        __int64 n64Price;
+        if ( g_pCGInterface->m_nCursorOverride >= 0 && !type.IsExpendable() && !type.IsAccessory()
+             && pItem->IsRepairable() )
+        {
+            pszKey   = L"PARAM_REPAIRING_CHARGES";
+            n64Price = pItem->GetRepairCost();
+        }
+        else if ( HasInputLock(INPUT_LOCK_13) )
+        {
+            if ( nKind == 122 )
+            {
+                // a quarter off the price; split over the party (5% per further member)
+                const int nCount = (int)pItem->GetOverlapCount();
+                n64Price = (__int64)((double)nCount * ((double)(__int64)pRecord->qwPrice * 0.75));
+                if ( g_charDependentData.IsPartyActive() )
+                {
+                    const int nMembers = g_charDependentData.GetParty()->nMemberCount;
+                    n64Price = (__int64)(((double)(nMembers - 1) * 0.05f + 1.0) * (double)n64Price / (double)nMembers);
+                }
+            }
+            else
+                n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, false);
+        }
+        else if ( HasInputLock(INPUT_LOCK_12) )
+        {
+            if ( !pRecord->IsTypeId_3_3_8() )
+                n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, false);
+            else
+            {
+                // the market price and condition
+                CIFWnd* pStore = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
+                __int64 n64Unit = CIFStoreForPackage_FindItemPrice(pStore, pRecord->dwID);
+                if ( pTalk )
+                    n64Unit = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, n64Unit, false);
+                if ( n64Unit == -1 )
+                    return;
+                swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_PRICE"), (int)((int)pItem->GetOverlapCount() * n64Unit));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                swprintf_s(szLine, 256, L"%s %d%%", Text(L"PARAM_MARKET_CONDITION"),
+                           (int)(100 * n64Unit / (__int64)pRecord->qwPrice));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                return;
+            }
+        }
+        else
+        {
+            if ( pRecord->IsTypeId_3_3_8() )
+                return;
+            n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, true);
+        }
+        swprintf_s(szLine, 256, L"%s %d", Text(pszKey), (int)n64Price);
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+
+    // the package prices
+    if ( nKind != 15 && CGWnd::GetHoverWindow()->GetClassMetadataAddress() != &g_CIFSlotWithHelpForPackageRuntimeClass )
+        return;
+    if ( !m_pPackageObject )
+        return;
+    const SPackagePaymentData payment = m_pPackageObject->GetPackage()->GetPaymentData();
+    wchar_t szPayment[128];
+    for ( int nDevice = 0; nDevice < SPackagePaymentData::PAYMENT_DEVICE_COUNT; ++nDevice )
+    {
+        if ( !(payment.dwDeviceMask & (1 << nDevice)) )
+            continue;
+        __int64 n64Amount = payment.allPrice[nDevice];
+        if ( nDevice == 0 && pTalk )
+            n64Amount = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Amount, true);
+        const SPaymentLine& line = kPaymentLines[nDevice];
+        swprintf_s(szPayment, 128, line.pszFormat, Text(line.pszNameKey), n64Amount, Text(line.pszUnitKey));
+        strLine = szPayment;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+}
+
+// --- the devil spirit builder (AppendSpecialEquipmentHelp) -------------------------------------------
+namespace
+{
+    const DWORD kColorNasrunHeader = 0xFFEFDAA4;   // the section headers and the awake time title
+    const DWORD kColorNasrunAdd    = 0xFF6CE675;   // the additional option lines
+
+    // The section headers of the option tiers of a devil spirit (tier 0 basic, 1 additional,
+    // 2 magic) and the colour of their lines.
+    const wchar_t* const kNasrunTierKey[3] =
+    {
+        L"UIIT_STT_NASRUN_BASIC_OPTION", L"UIIT_STT_NASRUN_ADD_OPTION", L"UIIT_STT_NASRUN_MAGIC_OPTION"
+    };
+    const DWORD kNasrunTierColor[3] = { kColorWhite, kColorNasrunAdd, kColorMagicOption };
+}
+
+// 0x67B460: the help of a devil spirit (equipment TypeID3 14): name, type, description; the option
+// lines of its option level by tier (basic / additional / magic: a magic option when the entry's
+// text is "xxx", else the entry's text); its own magic options; the awake time (the record's
+// period when it is not awake or shown in the shop / alchemy slot, else the remaining time).
+void CIFSlotWithHelp::AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strLine;
+    LWString strBlank(L" ");
+    wchar_t szLine[256];   // (AppendItemTypeLine leaves the type line in it; see the awake time)
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    const DWORD dwRefItemId = pItem->GetRefItemId();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendItemTypeLine(pBubble, szLine);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    // the options of the item's option level, by tier (the original does not test the ability
+    // record for NULL)
+    SItemOptAbilityRecord* pAbility = g_GlobalDataManager.FindItemOptAbility(dwRefItemId);
+    SItemOptLevelRecord* pLevel =
+        g_GlobalDataManager.FindItemOptLevel(pAbility->FindSlotAtOrBelow(pItem->GetOptLevel())->dwValue);
+    if ( pLevel )
+    {
+        for ( BYTE byTier = 0; byTier < 3; ++byTier )
+        {
+            bool bFirst = true;
+            DWORD dwColor = 0;
+            for ( size_t i = 0; i < pLevel->vecEntries.size(); ++i )
+            {
+                const SItemOptMagicEntry entry = pLevel->vecEntries[i];   // (copied by the original)
+                CMagicOptionData* pOption = g_GlobalDataManager.FindMagicOption(entry.wValue00);
+                if ( entry.byValue04 != byTier )
+                    continue;
+                if ( bFirst )
+                {
+                    pBubble->AddTextLine(*g_TextStringManager.GetText(kNasrunTierKey[byTier]), 0, kColorNasrunHeader,
+                                         0, 1);
+                    dwColor = kNasrunTierColor[byTier];
+                    bFirst = false;
+                }
+                if ( entry.strText08 == L"xxx" )
+                    AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, 1, pOption->GetData(), 0, 0,
+                                          entry.wValue02, dwColor);
+                else
+                {
+                    strLine = *g_TextStringManager.GetText(entry.strText08);
+                    pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+                }
+            }
+            if ( !bFirst )
+                pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        }
+    }
+
+    if ( pItem->GetMagicParamNum() )
+    {
+        pBubble->AddTextLine(*g_TextStringManager.GetText(L"UIIT_STT_NASRUN_MAGIC_OPTION"), 0, kColorNasrunHeader, 0, 1);
+        AppendMagicOptions(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+
+    // the awake time
+    if ( !pItem->GetState() || GetSlotKind() == 167 || GetSlotKind() == 52 )
+    {
+        swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIME"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorNasrunHeader, 0, 2);
+        const int nPeriod = (int)pItem->GetRefObjData()->adwParamType[0];   // Param1: the period in seconds, -1: none
+        if ( nPeriod != -1 )
+            swprintf_s(szLine, 255, L"%d%s", nPeriod / 86400, Text(L"PARAM_DAY"));
+        else
+            swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_NOT_AWAKE"));
+    }
+    else if ( pItem->GetState() == 1 )
+    {
+        swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIME"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorNasrunHeader, 0, 2);
+        const __int64 n64Seconds = pItem->GetRemainTime() / 1000;
+        if ( n64Seconds )
+        {
+            const DWORD dwRest = (DWORD)(n64Seconds % 86400);
+            swprintf_s(szLine, 255, L"%d%s %d%s %d%s", (DWORD)(n64Seconds / 86400), Text(L"PARAM_DAY"),
+                       dwRest / 3600, Text(L"PARAM_HOUR"), dwRest % 3600 / 60, Text(L"PARAM_MINUTE"));
+        }
+        else
+            swprintf_s(szLine, 255, L"%s", Text(L"UIIT_STT_NASRUN_AWAKE_TIMEOVER"));
+    }
+    // (any other state shows the item type line again: it is still in the buffer)
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+}
+
+// --- the expendable builder (AppendMiscItemHelp) -----------------------------------------------------
+namespace
+{
+    // 0x66E180 (stdcall, index GetEquipmentTypeText): the tab name of the first equipment kind byte of
+    // dwKinds (most significant byte first, from byte nFirst) that names one; *pOut is left alone when
+    // none does. (The original's fifth step shifts by -8, which reads the top byte again.)
+    void GetEquipmentTypeText(DWORD dwKinds, LWString* pOut, int nFirst)
+    {
+        for ( int nByte = nFirst; ; ++nByte )
+        {
+            switch ( (BYTE)(dwKinds >> ((8 * (3 - nByte)) & 31)) )
+            {
+            case 1: case 2: case 3: case 10: case 11: case 12:
+                pOut->assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_STT_PROTECTOR"));
+                return;
+            case 4:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_SHIELD"));
+                return;
+            case 5:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_ACCESSORY_1"));
+                return;
+            case 6:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_WEAPON"));
+                return;
+            default:
+                if ( nByte >= 4 )
+                    return;
+            }
+        }
+    }
+}
+
+// 0x6860A0: the help of an expendable (TypeID 3/3): name and type; a socket stone's position and the
+// skills it carries ("Lv<n> : <name>", the name up to its ':' plus the record's Desc8 text of the
+// skill's Param<Param8>); a pick-up pet item's equipment kind; the description; the builder of the
+// kind (consumable effects, pet, item skill, quest, alchemy, gacha, cool-down, socket level, god
+// item); the requirements, quantity, pet inventory and price lines.
+void CIFSlotWithHelp::AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strBlank(L" ");
+    const SItemRecord* pRecord = m_pItem->GetRefObjData();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    const STypeID type(pRecord->wTypeBits);
+
+    if ( type.IsTypeId_3_3_11_8() )
+    {
+        // the socket stone: its position (Param2) and its skills
+        LWString strPosition;
+        if ( pRecord->adwParamType[1] == 1 )
+        {
+            swprintf_s(szLine, 256, L"%s : %s", Text(L"UIIT_STT_ARMOR_POSITION"), Text(L"SN_TAB_WEAPON"));
+            strPosition.assign(szLine);
+        }
+        else if ( pRecord->adwParamType[1] == 2 )
+        {
+            swprintf_s(szLine, 256, L"%s : %s", Text(L"UIIT_STT_ARMOR_POSITION"),
+                       Text(L"UIIT_STT_ARMOR_POSITION_BREAST"));
+            strPosition.assign(szLine);
+        }
+        if ( !strPosition.empty() )
+            pBubble->AddTextLine(strPosition, 0, kItemTypeLineColor, 0, 1);
+        const LVector<SItemReferenceEntry>::Type* pRefs = pRecord->pSpecialItemRefs;
+        if ( !pRefs->empty() )
+        {
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+            SSkillTooltipInfo info;   // (one for all the skills: the builder adds to it)
+            for ( LVector<SItemReferenceEntry>::Type::const_iterator it = pRefs->begin(); it != pRefs->end(); ++it )
+            {
+                CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(it->dwLinkedId);
+                pSkill->BuildSkillTooltip(2, &info, 0);
+                const LWString::size_type nColon = info.strEffect.find(L':');
+                LWString strName;
+                if ( nColon == LWString::npos )
+                    strName.assign(info.strEffect);
+                else
+                    strName.assign(info.strEffect.substr(0, nColon));
+                const int nParam = (int)pRecord->adwParamType[7];   // Param8: the skill parameter shown
+                if ( nParam != -1 && nParam != 0 && !pRecord->astrParam[7].empty() )
+                {
+                    wchar_t szValue[256];
+                    swprintf_s(szValue, 256, g_TextStringManager.GetText(pRecord->astrParam[7])->c_str(),
+                               pSkill->GetRecord()->anParam[nParam - 1]);
+                    if ( wcslen(szValue) )
+                        strName.append(szValue);
+                }
+                if ( !strName.empty() )
+                {
+                    wchar_t szSkill[256];
+                    swprintf_s(szSkill, 256, L"Lv%d : %s", pSkill->GetRecord()->byBasicLevel, strName.c_str());
+                    pBubble->AddTextLine(LWString(szSkill), 0, kColorWhite, 0, 1);
+                }
+            }
+        }
+    }
+    else if ( type.IsTypeId_3_3_10_4() )
+    {
+        // a pick-up pet item: the equipment kind it picks up (Param1, else Param5)
+        LWString strKind;
+        GetEquipmentTypeText(pRecord->adwParamType[0], &strKind, 0);
+        if ( strKind.empty() )
+            GetEquipmentTypeText(pRecord->adwParamType[4], &strKind, 0);
+        if ( !strKind.empty() )
+        {
+            swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_COSNEWUI_PICKUPITEM_ASSORTMENT"), strKind.c_str());
+            pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+        }
+    }
+
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    if ( type.IsTypeId_3_3_1or2() )
+    {
+        AppendConsumableEffects(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_3() )
+    {
+        if ( AppendPetHelp(pBubble) )
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( (pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2))
+              || (type.IsTypeId_3_3_13() && type.GetTID4() >= 1 && type.GetTID4() <= 3) )
+    {
+        AppendItemSkillHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_11_4() || type.IsTypeId_3_3_11_3() || type.IsTypeId_3_3_11_5() )
+    {
+        AppendQuestItemHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_11_2() || type.IsTypeId_3_3_11_1() || type.IsTypeId_3_3_11_7() )
+    {
+        AppendAlchemyItemHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_14_2() )
+    {
+        AppendGachaRewardHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_6_2() )
+        AppendItemCooldown(pBubble);
+    else if ( type.IsTypeId_3_3_11_8() )
+        pBubble->AddTextLine(*g_TextStringManager.GetText(L"UIIT_STT_SOCKET_SELECT_LEVEL"), 0, kColorWhite, 0, 1);
+    else if ( type.IsTypeId_3_3_12_7() )
+        AppendGodItemProperties(pBubble);
+
+    if ( AppendItemRequirements(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemQuantity(pBubble) && (HasInputLock(1) || HasInputLock(INPUT_LOCK_12)) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendPetInventoryHelp(pBubble);
+    AppendItemPriceInfo(pBubble);
 }
