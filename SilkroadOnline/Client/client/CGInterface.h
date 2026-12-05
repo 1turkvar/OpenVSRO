@@ -90,6 +90,7 @@ public:
     CIFWnd*           GetWindow99();                        // 0x798D50
     CIFWnd*           GetWindow55();                        // 0x799560
     CIFWnd*           GetQuestInfoWindow();                 // 0x7995A0 (id 45)
+    CIFWnd*           GetChatViewer();                      // 0x799630 (id 1, CIFChatViewer)
     CIFWnd*           GetCheckConfirmWindow();              // 0x7996E0
 
     // --- cached members ---

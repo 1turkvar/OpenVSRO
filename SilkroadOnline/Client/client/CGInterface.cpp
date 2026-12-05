@@ -552,6 +552,12 @@ CIFWnd* CGInterface::GetQuestInfoWindow()
     return m_windows.FindValueByKey(CONTROL_QUEST_INFO, true);
 }
 
+// 0x799630
+CIFWnd* CGInterface::GetChatViewer()
+{
+    return m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true);
+}
+
 // 0x7996E0
 CIFWnd* CGInterface::GetCheckConfirmWindow()
 {

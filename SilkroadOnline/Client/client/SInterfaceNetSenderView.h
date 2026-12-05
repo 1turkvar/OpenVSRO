@@ -19,6 +19,10 @@ struct SInterfaceNetSenderView
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // 0x81C6D0 / 0x81C8F0 (index SendPartyCreateRequest / SendPartyInviteRequest): request 0x7060
+    // create a party with / 0x7062 invite the character dwTargetId (0: the selected one).
+    void SendPartyCreateRequest(DWORD dwTargetId);
+    void SendPartyInviteRequest(DWORD dwTargetId);
     // The message box answers (CGInterface::OnMessageBoxResult), in address order:
     // 0x81C5B0 (index SendActionRequestSubtype5): request 0x7074 {1, 5, dwSlot, [dwArg,] 0}, the answer of
     // the silk-mall item cancel box (MSGBOX_SILKMALL_ITEM_CANCEL) for the item dwSlot.
