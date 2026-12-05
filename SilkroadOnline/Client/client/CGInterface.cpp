@@ -1436,3 +1436,686 @@ void CGInterface::CloseSimpleMsgBox(BYTE byKind)
     CGWnd::ScheduleWindowDelete(it->second);
     m_mapSimpleMsgBox.erase(it);
 }
+
+// =====================================================================================================
+// The panel windows (GInterfaceWndRelation.cpp of the original)
+// =====================================================================================================
+
+// CIFMainPopup (control 25, unported): which panel it shows, switching it, and the panels themselves.
+extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
+extern void   (__thiscall* CIFMainPopup_ShowPanel)(CIFMainPopup* pPopup, int nPanelId);           // 0x6A1F70
+extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20 (70)
+extern CGWnd* (__thiscall* CIFMainPopup_GetSkillWnd70A)(CIFMainPopup* pPopup);                   // 0x6A1D80 (73)
+extern CGWnd* (__thiscall* CIFMainPopup_GetFifthPanel)(CIFMainPopup* pPopup);                    // 0x6A1DE0 (72)
+extern CGWnd* (__thiscall* CIFMainPopup_GetQuestPanel)(CIFMainPopup* pPopup);                    // 0x6A1E10 (75)
+extern CGWnd* (__thiscall* CIFMainPopup_GetPanel77)(CIFMainPopup* pPopup);                       // 0x6A1E70 (77)
+// The windows the section toggles hand their arguments to (all unported).
+extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
+extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
+extern void (__thiscall* CIFSkillWithdrawal_SetWithdrawalType)(CIFWnd* pWnd, int nType);         // 0x7BCDE0
+extern void (__thiscall* CIFChangePlayerModel_SetInventorySlot)(CIFWnd* pWnd, int nSlot);        // 0x7EDC70
+extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
+extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
+extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
+extern BYTE (__thiscall* CIFRequestGuildWar_SetDialogMode)(CIFWnd* pWnd, BYTE byMode);           // 0x71B620
+extern BYTE (__thiscall* CIFMentorMatch_IsWnd200Open)(CIFWnd* pWnd);                             // 0x769530
+extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
+extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
+extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
+
+namespace
+{
+    const char* const s_szWndRelationFile = "D:\\vss-od\\Silkroad\\Client\\client\\GInterfaceWndRelation.cpp";
+    // byte_DB9E0C (CP949: "used item slot(%d)").
+    const char s_szUsedItemSlot[]      = "\xbb\xe7\xbf\xeb\xb5\xc8 \xbe\xc6\xc0\xcc\xc5\xdb \xbd\xbd\xb7\xd4(%d)";
+    // byte_DB9DA0 / byte_DB9D8C (CP949: "opened / closed the item mall.").
+    const char s_szItemMallOpened[]    = "\xbe\xc6\xc0\xcc\xc5\xdb\xb8\xf4\xc0\xbb \xbf\xad\xbe\xfa\xb4\xd9.";
+    const char s_szItemMallClosed[]    = "\xbe\xc6\xc0\xcc\xc5\xdb\xb8\xf4\xc0\xbb \xb4\xdd\xbe\xd2\xb4\xd9.";
+    const int  PLAYER_MODEL_SLOT_LINE  = 1165;   // GInterfaceWndRelation.cpp lines of the slot asserts
+    const int  WHOLE_CHAT_SLOT_LINE    = 1221;
+    const int  WHOLE_CHAT_COUNT_UNSET  = -1;
+
+    const DWORD NIF_WORLD_MAP_GUIDE    = 28;
+    const int  PANEL_INVENTORY         = 70;
+    const int  PANEL_72                = 72;
+    const int  PANEL_SKILL             = 73;
+    const int  PANEL_QUEST             = 75;
+    const int  PANEL_77                = 77;
+    const int  WND_GAME_GUIDE          = 32;
+    const int  GAME_GUIDE_X            = 230;
+    const int  GAME_GUIDE_Y            = 80;
+    const int  WND_SKILL_WITHDRAWAL    = 43;
+    const int  WND_GUILD_NOTIFY_WRITE  = 47;
+    const int  WND_GUILD_LEVEL_UP      = 49;
+    const int  WND_PLAYER_MODEL_CHANGE = 54;
+    const int  WND_WHOLE_CHAT          = 56;
+    const int  WND_GUILD_MASTER_ELECTION = 57;
+    const int  WND_GUILD_MASTER_LEAVE  = 58;
+    const int  WND_REQUEST_GUILD_WAR   = 59;
+    const int  WND_JOB_ALIAS           = 63;
+    const int  WND_JOB_ACTIVE_RANK     = 64;
+    const int  WND_JOB_CONTRIBUTION_RANK = 65;
+    const int  WND_PARTY_MATCH_REQ_JOIN = 131;
+    const int  WND_GUILD_SUMMON_REQ    = 132;
+    const int  WND_AUTO_POTION         = 135;
+    const int  WND_GHACHA              = 140;
+    const int  WND_MENTOR_MATCH        = 153;
+    const int  WND_NEW_ITEM_MALL       = 167;
+    const int  WND_ENCHANT             = 168;
+
+    // The main popup panel toggles: hide the popup when it already shows nPanelId, else show it and
+    // switch to that panel unless the panel is already visible.
+    void ToggleMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    {
+        CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
+        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
+        if ( pPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, nPanelId) )
+        {
+            pPopupWnd->SetVisible(0);
+        }
+        else
+        {
+            pPopupWnd->SetVisible(1);
+            if ( !pfnGetPanel(pPopup)->IsVisible() )
+                CIFMainPopup_ShowPanel(pPopup, nPanelId);
+        }
+        pInterface->OnWndToggled(pPopupWnd);
+    }
+
+    // The show-only variant (0x79AF20 / 0x79AF70).
+    void ShowMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    {
+        CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
+        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
+        pPopupWnd->SetVisible(1);
+        if ( !pfnGetPanel(pPopup)->IsVisible() )
+            CIFMainPopup_ShowPanel(pPopup, nPanelId);
+        pInterface->OnWndToggled(pPopupWnd);
+    }
+}
+
+// 0x79A8D0
+BOOL CGInterface::GetSavedWndPosition(int nId, POINT* pPos, BOOL bClamp)
+{
+    LMap<DWORD, POINT>::Type::iterator it = m_mapWndPositions.find(nId);
+    if ( it == m_mapWndPositions.end() )
+        return FALSE;
+    *pPos = it->second;
+    CIFWnd* pWnd = bClamp ? m_windows.FindValueByKey(nId, true) : NULL;
+    if ( pWnd )
+    {
+        const int nScreenWidth  = GetCurrentDisplayConfig()->nScreenWidth;
+        const int nScreenHeight = GetCurrentDisplayConfig()->nScreenHeight;
+        SIZE size;
+        pWnd->GetSize(&size);
+        if ( size.cx + pPos->x > nScreenWidth )
+            pPos->x = nScreenWidth - size.cx;
+        if ( size.cy + pPos->y > nScreenHeight )
+            pPos->y = nScreenHeight - size.cy;
+    }
+    return TRUE;
+}
+
+// 0x79AC50
+void CGInterface::CenterWndAndSavePosition(int nId, CGWnd* pParent)
+{
+    if ( !pParent )
+        pParent = g_pCGInterface;
+    const int nCenterX = GetCurrentDisplayConfig()->nScreenWidth / 2;
+    const int nCenterY = GetCurrentDisplayConfig()->nScreenHeight / 2;
+    CGWnd* pWnd = pParent->GetChildById(nId);
+    if ( !pWnd )
+        return;
+    RECT rc;
+    pWnd->GetRect(&rc);   // {x, y, cx, cy}
+    const int x = nCenterX - rc.right / 2;
+    const int y = nCenterY - rc.bottom / 2;
+    static_cast<CIFWnd*>(pWnd)->MoveToAlias(x, y);   // slot 39
+    SaveWndPosition(nId, x, y);
+}
+
+// 0x798C50
+void CGInterface::CenterNifWnd(DWORD dwNifId)
+{
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(dwNifId);
+    if ( !pWnd )
+        return;
+    const int nCenterX = GetCurrentDisplayConfig()->nScreenWidth / 2;
+    const int nCenterY = GetCurrentDisplayConfig()->nScreenHeight / 2;
+    RECT rc;
+    pWnd->GetRect(&rc);
+    pWnd->MoveToAlias(nCenterX - rc.right / 2, nCenterY - rc.bottom / 2);   // slot 39
+}
+
+// 0x79ABE0
+void CGInterface::ToggleWorldMapGuide()
+{
+    if ( GetWorldMapWnd() )
+    {
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE));   // the twin 0x79AB80
+    }
+    else
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
+    }
+    CenterNifWnd(NIF_WORLD_MAP_GUIDE);
+}
+
+// --- the main popup panels ---
+
+// 0x79B020
+void CGInterface::ToggleInventoryPanel()
+{
+    ToggleMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+}
+
+// 0x79AF20
+void CGInterface::ShowInventoryPanel()
+{
+    ShowMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+}
+
+// 0x79AE90
+void CGInterface::ToggleWindow72()
+{
+    ToggleMainPopupPanel(this, PANEL_72, CIFMainPopup_GetFifthPanel);
+    g_GlobalDataManager.RequestWindowGuide(PANEL_72);
+}
+
+// 0x79AE00
+void CGInterface::ToggleSkillPanel()
+{
+    ToggleMainPopupPanel(this, PANEL_SKILL, CIFMainPopup_GetSkillWnd70A);
+}
+
+// 0x79ACE0
+void CGInterface::ToggleQuestPanel()
+{
+    ToggleMainPopupPanel(this, PANEL_QUEST, CIFMainPopup_GetQuestPanel);
+}
+
+// 0x79B0B0
+void CGInterface::ToggleWindow77()
+{
+    ToggleMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    g_GlobalDataManager.RequestWindowGuide(PANEL_77);
+}
+
+// 0x79AF70
+void CGInterface::ShowPanel77()
+{
+    ShowMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    g_GlobalDataManager.RequestWindowGuide(PANEL_77);
+}
+
+// --- the section windows ---
+
+namespace
+{
+    // The inlined section steps: create the controls of pszSection under the interface (then its window
+    // nId), destroy them again, and the close sound.
+    CIFWnd* CreateSectionWindow(CGInterface* pInterface, const char* pszSection, int nId)
+    {
+        pInterface->m_windows.CreateControlsFromLayout(LString(pszSection), pInterface);
+        return pInterface->m_windows.FindValueByKey(nId, true);
+    }
+
+    void DestroySection(CGInterface* pInterface, const char* pszSection)
+    {
+        pInterface->m_windows.DestroyControlsFromLayout(LString(pszSection));
+    }
+
+    void PlayCloseSound()
+    {
+        g_pSoundBody->PlayUiSound(L"snd_window_close");
+    }
+}
+
+// 0x79B140
+void CGInterface::ToggleGameGuideWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GAME_GUIDE, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+        {
+            pWnd->SetVisible(1);
+            return;
+        }
+        pWnd = CreateSectionWindow(this, "GameGuide", WND_GAME_GUIDE);
+        pWnd->MoveTo(GAME_GUIDE_X, GAME_GUIDE_Y);   // slot 38
+        pWnd->SetVisible(1);
+        g_pCGInterface->OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        POINT pt;
+        pWnd->GetPosition(&pt);
+        SaveWndPosition(WND_GAME_GUIDE, pt.x, pt.y);
+        pWnd->SetVisible(0);
+        pWnd->GetParent()->SetFocusWindow();
+        g_pCGInterface->OnWndToggled(pWnd);
+        DestroySection(this, "GameGuide");
+    }
+}
+
+// 0x79B270
+void CGInterface::ShowQuestInfo(BYTE bOpen)
+{
+    if ( !bOpen )
+    {
+        PlayCloseSound();
+        DestroySection(this, "QuestInfo");
+        return;
+    }
+    if ( GetQuestInfoWindow() )
+    {
+        if ( !GetQuestInfoWindow()->IsVisible() )
+            return;
+        CIFQuestInfo_RebuildQuestEntries(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true));
+    }
+    else
+    {
+        CreateSectionWindow(this, "QuestInfo", CONTROL_QUEST_INFO);
+        CIFQuestInfo_RebuildQuestEntries(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true));
+        CenterWndAndSavePosition(CONTROL_QUEST_INFO, NULL);
+        m_windows.FindValueByKey(CONTROL_QUEST_INFO, true)->SetVisible(1);
+    }
+    OnWndToggled(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true));
+}
+
+// 0x79B380
+void CGInterface::ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true);   // inlined 0x7995C0
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        CreateSectionWindow(this, "GuildNotifyWrite", WND_GUILD_NOTIFY_WRITE);
+        CenterWndAndSavePosition(WND_GUILD_NOTIFY_WRITE, NULL);
+        m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true)->SetVisible(1);
+        OnWndToggled(m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true));
+        if ( CIFWnd* pNew = m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true) )
+            CIFGuildNotifyWrite_SetNoticeType(pNew, nNoticeType);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true)->SetVisible(0);
+        DestroySection(this, "GuildNotifyWrite");
+    }
+}
+
+// 0x79B490
+void CGInterface::ToggleGuildLevelUpWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_LEVEL_UP, true);   // inlined 0x7995D0
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        CreateSectionWindow(this, "GuildLevelUp", WND_GUILD_LEVEL_UP);
+        CenterWndAndSavePosition(WND_GUILD_LEVEL_UP, NULL);
+        m_windows.FindValueByKey(WND_GUILD_LEVEL_UP, true)->SetVisible(1);
+        OnWndToggled(m_windows.FindValueByKey(WND_GUILD_LEVEL_UP, true));
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        m_windows.FindValueByKey(WND_GUILD_LEVEL_UP, true)->SetVisible(0);
+        DestroySection(this, "GuildLevelUp");
+    }
+}
+
+// 0x79B580
+void CGInterface::ToggleNewItemMallWnd(int bShow)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true);   // inlined 0x7995E0
+    if ( bShow )
+    {
+        if ( pWnd )
+            return;
+        CreateSectionWindow(this, "NewItemMall", WND_NEW_ITEM_MALL);
+        CenterWndAndSavePosition(WND_NEW_ITEM_MALL, NULL);
+        m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true)->SetVisible(1);
+        OnWndToggled(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
+        BSDebugOutput(s_szItemMallOpened);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true)->SetVisible(0);
+        DestroySection(this, "NewItemMall");
+        BSDebugOutput(s_szItemMallClosed);
+    }
+}
+
+// 0x79B690
+void CGInterface::ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL, true);   // inlined 0x799570
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "SkillWithdrawal", WND_SKILL_WITHDRAWAL);
+        CIFSkillWithdrawal_SetWithdrawalType(pWnd, nWithdrawalType);
+        CenterWndAndSavePosition(WND_SKILL_WITHDRAWAL, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        pWnd->GetParent()->SetFocusWindow();
+        DestroySection(this, "SkillWithdrawal");
+        if ( m_dwPendingResource )
+            m_dwPendingResource = 0;
+    }
+}
+
+// 0x79B790
+void CGInterface::ShowPlayerModelChange(BYTE bOpen, int nInventorySlot)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_PLAYER_MODEL_CHANGE, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "ChangePlayerModel", WND_PLAYER_MODEL_CHANGE);
+        CenterWndAndSavePosition(WND_PLAYER_MODEL_CHANGE, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+        if ( nInventorySlot < 0
+             && !BSAssertDialog(PLAYER_MODEL_SLOT_LINE, s_szWndRelationFile, s_szUsedItemSlot, nInventorySlot) )
+            __debugbreak();
+        CIFChangePlayerModel_SetInventorySlot(pWnd, nInventorySlot);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "ChangePlayerModel");
+    }
+}
+
+// 0x79B8A0
+void CGInterface::ShowWholeChat(BYTE bOpen, int nInventorySlot)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_WHOLE_CHAT, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "WholeChat", WND_WHOLE_CHAT);
+        CenterWndAndSavePosition(WND_WHOLE_CHAT, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+        if ( nInventorySlot < 0
+             && !BSAssertDialog(WHOLE_CHAT_SLOT_LINE, s_szWndRelationFile, s_szUsedItemSlot, nInventorySlot) )
+            __debugbreak();
+        CIFWholeChat_SetInventorySlot(pWnd, nInventorySlot);
+        CIFWholeChat_UpdateRemainingCount(pWnd, WHOLE_CHAT_COUNT_UNSET);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "WholeChat");
+    }
+}
+
+// 0x79B9B0
+void CGInterface::ToggleGuildMasterElectionWnd(BYTE bOpen, int nArg, int nIndex)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_MASTER_ELECTION, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "GuildMasterElection", WND_GUILD_MASTER_ELECTION);
+        if ( !nArg || nIndex == -1 )
+        {
+            DestroySection(this, "GuildMasterElection");
+            return;
+        }
+        CIFGuildMasterElection_ResetListAndFill(pWnd, nArg, nIndex);
+        CenterWndAndSavePosition(WND_GUILD_MASTER_ELECTION, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "GuildMasterElection");
+    }
+}
+
+// 0x79BAD0
+void CGInterface::ToggleGuildMasterLeaveWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_MASTER_LEAVE, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "GuildMasterLeave", WND_GUILD_MASTER_LEAVE);
+        CenterWndAndSavePosition(WND_GUILD_MASTER_LEAVE, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "GuildMasterLeave");
+    }
+}
+
+// 0x79BBB0
+void CGInterface::ToggleRequestGuildWarWnd(BYTE bOpen, BYTE byDialogMode)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_REQUEST_GUILD_WAR, true);
+    if ( bOpen )
+    {
+        // An open dialog is closed and rebuilt for the new mode.
+        if ( pWnd )
+        {
+            pWnd->CloseWindow();   // slot 43
+            DestroySection(this, "RequestGuildWar");
+        }
+        pWnd = CreateSectionWindow(this, "RequestGuildWar", WND_REQUEST_GUILD_WAR);
+        if ( CIFRequestGuildWar_SetDialogMode(pWnd, byDialogMode) )
+        {
+            CenterWndAndSavePosition(WND_REQUEST_GUILD_WAR, NULL);
+            pWnd->SetVisible(1);
+            OnWndToggled(pWnd);
+            return;
+        }
+        pWnd = m_windows.FindValueByKey(WND_REQUEST_GUILD_WAR, true);
+    }
+    if ( pWnd )
+    {
+        pWnd->CloseWindow();
+        DestroySection(this, "RequestGuildWar");
+    }
+}
+
+// 0x79C060
+void CGInterface::ToggleGhachaWindow(BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_windows.FindValueByKey(WND_ENCHANT, true) )   // inlined 0x799580
+            ToggleEnchantWnd(0);
+        if ( m_windows.FindValueByKey(WND_GHACHA, true) )    // inlined 0x799660
+            return;
+        CreateSectionWindow(this, "Ghacha", WND_GHACHA);
+        CenterWndAndSavePosition(WND_GHACHA, NULL);
+        m_windows.FindValueByKey(WND_GHACHA, true)->SetVisible(0);   // created hidden
+        OnWndToggled(m_windows.FindValueByKey(WND_GHACHA, true));
+    }
+    else if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_GHACHA, true) )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "Ghacha");
+    }
+}
+
+// 0x79C330
+void CGInterface::TogglePartyMatchReqJoinWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_PARTY_MATCH_REQ_JOIN, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "PartyMatchReqJoin", WND_PARTY_MATCH_REQ_JOIN);
+        CenterWndAndSavePosition(WND_PARTY_MATCH_REQ_JOIN, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "PartyMatchReqJoin");
+    }
+}
+
+// 0x79C420
+void CGInterface::ToggleMentorMatchWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_MENTOR_MATCH, true);   // inlined 0x7996C0
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        CreateSectionWindow(this, "MentorMatch", WND_MENTOR_MATCH);
+        CenterWndAndSavePosition(WND_MENTOR_MATCH, NULL);
+        m_windows.FindValueByKey(WND_MENTOR_MATCH, true)->SetVisible(1);
+        OnWndToggled(m_windows.FindValueByKey(WND_MENTOR_MATCH, true));
+    }
+    else if ( pWnd && !CIFMentorMatch_IsWnd200Open(pWnd) )
+    {
+        // Not while its sub window 200 is open; the controls go without a hide.
+        PlayCloseSound();
+        DestroySection(this, "MentorMatch");
+    }
+}
+
+// 0x79C510
+void CGInterface::ToggleGuildSummonReqWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_SUMMON_REQ, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "GuildSummonReq", WND_GUILD_SUMMON_REQ);
+        CenterWndAndSavePosition(WND_GUILD_SUMMON_REQ, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        PlayCloseSound();
+        pWnd->SetVisible(0);
+        DestroySection(this, "GuildSummonReq");
+    }
+}
+
+// 0x79C750
+void CGInterface::ToggleAutoPotionWnd(BYTE bOpen)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_AUTO_POTION, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "AutoPotion", WND_AUTO_POTION);
+        CenterWndAndSavePosition(WND_AUTO_POTION, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        POINT pt;
+        pWnd->GetPosition(&pt);
+        SaveWndPosition(WND_AUTO_POTION, pt.x, pt.y);
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "AutoPotion");
+    }
+}
+
+// 0x79C850
+void CGInterface::ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_JOB_ALIAS, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "JobAlias", WND_JOB_ALIAS);
+        CIFJobAlias_SetMode(pWnd, byMode, nArg);
+        CenterWndAndSavePosition(WND_JOB_ALIAS, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "JobAlias");
+    }
+}
+
+// 0x79C930
+void CGInterface::ToggleJobActiveRankWnd(BYTE bOpen, int nJobType)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_JOB_ACTIVE_RANK, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "JobActiveRank", WND_JOB_ACTIVE_RANK);
+        CIFJobRank_SetJobType(pWnd, nJobType);
+        CenterWndAndSavePosition(WND_JOB_ACTIVE_RANK, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "JobActiveRank");
+    }
+}
+
+// 0x79CA10
+void CGInterface::ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType)
+{
+    CIFWnd* pWnd = m_windows.FindValueByKey(WND_JOB_CONTRIBUTION_RANK, true);
+    if ( bOpen )
+    {
+        if ( pWnd )
+            return;
+        pWnd = CreateSectionWindow(this, "JobContributionRank", WND_JOB_CONTRIBUTION_RANK);
+        CIFJobContributionRank_SetJobType(pWnd, byJobType);
+        CenterWndAndSavePosition(WND_JOB_CONTRIBUTION_RANK, NULL);
+        pWnd->SetVisible(1);
+        OnWndToggled(pWnd);
+    }
+    else if ( pWnd )
+    {
+        pWnd->SetVisible(0);
+        OnWndToggled(pWnd);
+        DestroySection(this, "JobContributionRank");
+    }
+}

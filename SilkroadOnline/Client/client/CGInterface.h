@@ -238,6 +238,47 @@ public:
     // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
     void  LoadWindowPositions();
 
+    // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
+    // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
+    // the window present the position is kept inside the screen.
+    BOOL  GetSavedWndPosition(int nId, POINT* pPos, BOOL bClamp);
+    // 0x79AC50: centre the window nId (a child of pParent; NULL: of the interface) on the screen and
+    // remember that position.
+    void  CenterWndAndSavePosition(int nId, CGWnd* pParent);
+    // 0x798C50 (stdcall, this unused): centre the NIF interface dwNifId on the screen.
+    static void CenterNifWnd(DWORD dwNifId);
+    // 0x79ABE0: toggle the world map guide (NIF 28), loading res_ui\worldmapguide.2dt the first time.
+    void  ToggleWorldMapGuide();
+    // The main popup panels: show the popup on panel n, or hide it when it already shows panel n.
+    void  ToggleInventoryPanel();                                           // 0x79B020 (70)
+    void  ShowInventoryPanel();                                             // 0x79AF20 (70)
+    void  ToggleWindow72();                                                 // 0x79AE90 (72)
+    void  ToggleSkillPanel();                                               // 0x79AE00 (73)
+    void  ToggleQuestPanel();                                               // 0x79ACE0 (75)
+    void  ToggleWindow77();                                                 // 0x79B0B0 (77)
+    void  ShowPanel77();                                                    // 0x79AF70 (77)
+    // The section windows: bOpen creates the section's controls (once) and shows the window; else the
+    // window is hidden and its controls destroyed.
+    void  ToggleGameGuideWnd(BYTE bOpen);                                   // 0x79B140 (32)
+    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270 (45)
+    void  ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType);           // 0x79B380 (47)
+    void  ToggleGuildLevelUpWnd(BYTE bOpen);                                // 0x79B490 (49)
+    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580 (167)
+    void  ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType);        // 0x79B690 (43)
+    void  ShowPlayerModelChange(BYTE bOpen, int nInventorySlot);            // 0x79B790 (54)
+    void  ShowWholeChat(BYTE bOpen, int nInventorySlot);                    // 0x79B8A0 (56)
+    void  ToggleGuildMasterElectionWnd(BYTE bOpen, int nArg, int nIndex);   // 0x79B9B0 (57)
+    void  ToggleGuildMasterLeaveWnd(BYTE bOpen);                            // 0x79BAD0 (58)
+    void  ToggleRequestGuildWarWnd(BYTE bOpen, BYTE byDialogMode);          // 0x79BBB0 (59)
+    void  ToggleGhachaWindow(BYTE bOpen);                                   // 0x79C060 (140)
+    void  TogglePartyMatchReqJoinWnd(BYTE bOpen);                           // 0x79C330 (131)
+    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420 (153)
+    void  ToggleGuildSummonReqWnd(BYTE bOpen);                              // 0x79C510 (132)
+    void  ToggleAutoPotionWnd(BYTE bOpen);                                  // 0x79C750 (135)
+    void  ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg);             // 0x79C850 (63)
+    void  ToggleJobActiveRankWnd(BYTE bOpen, int nJobType);                 // 0x79C930 (64)
+    void  ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType);         // 0x79CA10 (65)
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
@@ -249,9 +290,6 @@ public:
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
     void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
-    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270
-    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580
-    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
