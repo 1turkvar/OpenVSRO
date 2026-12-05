@@ -34952,3 +34952,12 @@ sro_client	0x687db0	sub_687DB0	CIFSlotWithHelpEx::OnDragEnd
 sro_client	0x687d80	sub_687D80	CIFSlotWithHelpEx::DefaultReject
 sro_client	0x687e50	sub_687E50	CIFSlotWithHelpEx::~CIFSlotWithHelpEx (scalar deleting)
 sro_client	0x7a6d00	sub_7A6D00	CIFCOSInventory::CanStoreItem
+sro_client	0x660420	sub_660420	CIFLoading::CIFLoading
+sro_client	0x660450	sub_660450	CIFLoading::~CIFLoading
+sro_client	0x660510	sub_660510	CIFLoading::CreateObject
+sro_client	0x660400	sub_660400	CIFLoading::DestroyObject
+sro_client	0x660440	sub_660440	CIFLoading::GetClassMetadataAddress
+sro_client	0x660500	sub_660500	CIFLoading::GetClassMetadataValue
+sro_client	0x660470	sub_660470	CIFLoading::OnCreate
+sro_client	0x660490	sub_660490	CIFLoading::DispatchInputTree
+sro_client	0x660580	sub_660580	CIFLoading::~CIFLoading (scalar deleting)

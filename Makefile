@@ -1838,6 +1838,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuideSecond.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterAlarmGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLoading.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Game.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
