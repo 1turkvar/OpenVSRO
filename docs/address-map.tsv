@@ -33125,3 +33125,14 @@ sro_client	0x6eee40	sub_6EEE40	CIFOption::OnApply
 sro_client	0x6eee60	sub_6EEE60	CIFOption::OnCreate
 sro_client	0x6eec00	sub_6EEC00	CIFOption::`scalar deleting destructor'
 sro_client	0x6eeb70	sub_6EEB70	CIFOption::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6a18a0	sub_6A18A0	CIFDragableArea::CIFDragableArea
+sro_client	0x6a1920	sub_6A1920	CIFDragableArea::~CIFDragableArea
+sro_client	0x6a1b00	sub_6A1B00	CIFDragableArea::CreateObject
+sro_client	0x6a1910	sub_6A1910	CIFDragableArea::GetClassMetadataAddress
+sro_client	0x6a1af0	sub_6A1AF0	CIFDragableArea::GetClassMetadataValue
+sro_client	0x6a1940	sub_6A1940	CIFDragableArea::OnCreate
+sro_client	0x6a1950	sub_6A1950	CIFDragableArea::UpdateChildrenAndOrder
+sro_client	0x6a1980	sub_6A1980	CIFDragableArea::StubReturnZero30
+sro_client	0x6a1a00	sub_6A1A00	CIFDragableArea::StubReturnZero29
+sro_client	0x6a1a30	sub_6A1A30	CIFDragableArea::DispatchInputTree
+sro_client	0x6a1b70	sub_6A1B70	CIFDragableArea::`scalar deleting destructor'

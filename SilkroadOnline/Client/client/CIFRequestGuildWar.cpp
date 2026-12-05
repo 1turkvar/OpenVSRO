@@ -1,4 +1,5 @@
 #include "CIFRequestGuildWar.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFButton.h"
 #include "CIFStatic.h"
 #include "CIFEdit.h"
@@ -30,7 +31,6 @@ SGWndRuntimeClass g_CIFRequestGuildWarRuntimeClass("CIFRequestGuildWar", CIFRequ
 // 0xDB1838: the CIFRequestGuildWar message map, walked by the dispatcher.
 extern BYTE g_CIFRequestGuildWarMessageMap_DB1838;
 
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
