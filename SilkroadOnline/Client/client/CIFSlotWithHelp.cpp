@@ -2852,8 +2852,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
             if ( pRecord->strCodeName == L"ITEM_MALL_SKILL_RESTORATION_POTION"
                  || pRecord->strCodeName == L"ITEM_QNO_RM_OLDWOMAN_2_02" )
             {
-                // the pending resource is the item record (CGInterface types it DWORD)
-                g_pCGInterface->SetPendingResource(reinterpret_cast<DWORD>(pRecord));
+                g_pCGInterface->SetPendingResource(pRecord);
                 g_pCGInterface->ToggleSkillWithdrawalWnd(1, 3);
                 return 1;
             }

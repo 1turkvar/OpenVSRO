@@ -26544,3 +26544,13 @@ sro_client	0x666d10	sub_666D10	STypeID::IsTypeId_3_3_9
 sro_client	0x666f00	sub_666F00	STypeID::IsTypeId_3_3_12_2
 sro_client	0x666f40	sub_666F40	STypeID::IsTypeId_3_3_12_5
 sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7
+sro_client	0x78f5f0	sub_78F5F0	CGInterface::SendSelectTargetPacket
+sro_client	0x78ff60	sub_78FF60	CGInterface::SelectTargetByKind
+sro_client	0x78fc20	sub_78FC20	CGInterface::SendNpcCloseRequest
+sro_client	0x78fcf0	sub_78FCF0	CGInterface::SendPetItemAction
+sro_client	0x7901c0	sub_7901C0	CGInterface::UseGlobalChatItem
+sro_client	0x791d40	sub_791D40	CGInterface::AttackTarget
+sro_client	0x53d8c0	sub_53D8C0	CMsgStreamBuffer::operator<<(const LString&)
+sro_client	0x53d880	sub_53D880	CMsgStreamBuffer::WriteString
+sro_client	0x509560	sub_509560	CMsgStreamBuffer::operator<< <DWORD>
+sro_client	0x9eb130	sub_9EB130	SNavDeadreckonView::SetSendDelay (inline)

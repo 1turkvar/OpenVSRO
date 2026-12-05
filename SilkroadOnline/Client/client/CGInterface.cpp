@@ -32,6 +32,12 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
+#include "SNPCWindowView.h"                     // the NPC window's talk target (control 30)
+#include "CICATStruct.h"                        // g_CICATStructRuntimeClass
+#include "CICGuard.h"                           // g_CICGuardRuntimeClass
+#include "Data/CCharacterData.h"                // SCharacterRecord (the ridden COS)
+#include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
+#include "StringConvert.h"                      // WideToLString
 #include <imm.h>                                // ImmGetContext / ImmSetConversionStatus
 #include "GFXFileManager/FileManager.h"         // IFileManager (config\command.txt)
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -285,7 +291,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_dw738 = 0;
     m_nDefaultCursor = 0;
     m_by509 = 0;
-    m_by50A = 0;
+    m_bSelectRequested = 0;
     m_pMessageBox = NULL;
     m_nScreenX = 200;
     m_nScreenY = 200;
@@ -346,7 +352,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_nTargetingContext = -1;
     m_by7B7 = 0;
     m_dw814 = 0;
-    m_dwPendingResource = 0;
+    m_pPendingItemRecord = NULL;
     m_pWnd410 = NULL;
     m_bInputLock = 0;
     m_dw400 = 0;
@@ -539,11 +545,11 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
 }
 
 // 0x779390
-BOOL CGInterface::SetPendingResource(DWORD dwResource)
+BOOL CGInterface::SetPendingResource(const SItemRecord* pRecord)
 {
-    if ( m_dwPendingResource || !dwResource )
+    if ( m_pPendingItemRecord || !pRecord )
         return FALSE;
-    m_dwPendingResource = dwResource;
+    m_pPendingItemRecord = pRecord;
     return TRUE;
 }
 
@@ -1834,8 +1840,8 @@ void CGInterface::ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType)
         pWnd->SetVisible(0);
         pWnd->GetParent()->SetFocusWindow();
         DestroySection(this, "SkillWithdrawal");
-        if ( m_dwPendingResource )
-            m_dwPendingResource = 0;
+        if ( m_pPendingItemRecord )
+            m_pPendingItemRecord = NULL;
     }
 }
 
@@ -3160,4 +3166,230 @@ void CGInterface::SaveWindowPositions()
         fwrite(&pt.y, sizeof(pt.y), 1, pFile);
     }
     fclose(pFile);
+}
+
+// =====================================================================================================
+// The input / packet paths (InterfaceNetwork of the original)
+// =====================================================================================================
+
+// CIFInventory (unported): the item of inventory slot nSlot.
+extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);            // 0x6B3E50
+
+namespace
+{
+    // The opcodes of the requests below.
+    const WORD kOpPetInventoryAction  = 0x703E;
+    const WORD kOpPetInventoryDrop    = 0x703F;
+    const WORD kOpSelectObject        = 0x7045;
+    const WORD kOpNpcClose            = 0x704B;
+    const WORD kOpUseItem             = 0x704C;
+    const WORD kOpPlayerAction        = 0x7074;
+    const WORD kOpTargetRequest       = 0x70B3;
+    const WORD kOpCosAction           = 0x70C5;
+
+    // The inventory slot numbers of the item requests start after the 13 equipment slots.
+    const int  kInventoryArea         = 70;
+    const BYTE kEquipmentSlotCount    = 13;
+
+    // CICMonster's custom flag: the character can be attacked.
+    const BYTE kCustomFlagAttackable  = 5;
+}
+
+// 0x78F5F0
+void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
+{
+    CGWnd* pNpcWnd = m_pWnd30;
+    if ( pNpcWnd->IsVisible()
+         && reinterpret_cast<SNPCWindowView*>(pNpcWnd)->dwTalkTargetId == dwTargetId )
+    {
+        SetActionFlag(0);
+        return;
+    }
+    m_bSelectRequested = 1;
+    if ( BeginNetRequest(kOpSelectObject, FALSE) )
+    {
+        CMsgStreamBuffer msg(kOpSelectObject);
+        msg.BeginWrite();
+        msg << dwTargetId;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+}
+
+// 0x78FF60
+void CGInterface::SelectTargetByKind(BYTE byKind, DWORD dwTargetId)
+{
+    if ( byKind == 0 )
+        SendSelectTargetPacket(dwTargetId);
+    else if ( byKind == 2 )
+        g_InterfaceNetSender.SendOp70B3(dwTargetId);
+}
+
+// 0x78FC20
+void CGInterface::SendNpcCloseRequest()
+{
+    if ( !CIGIDObject::GetGidObject(m_dwTalkNpcId) )
+        return;
+    if ( !BeginNetRequest(kOpNpcClose, FALSE) )
+        return;
+    CMsgStreamBuffer msg(kOpNpcClose);
+    msg.BeginWrite();
+    msg << m_dwTalkNpcId;
+    msg.BeginRead();
+    SendNetMessage(&msg);
+}
+
+// 0x78FCF0
+void CGInterface::SendPetItemAction(int nAction, int nArea, BYTE bySlot)
+{
+    if ( nAction == 1 )
+    {
+        if ( nArea == kInventoryArea )
+            bySlot += kEquipmentSlotCount;
+        if ( !BeginNetRequest(kOpPetInventoryAction, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpPetInventoryAction);
+        msg.BeginWrite();
+        BYTE byCommand = 1;
+        msg << m_dwTalkNpcId << byCommand << bySlot;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    else if ( nAction == 2 )
+    {
+        if ( !BeginNetRequest(kOpPetInventoryAction, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpPetInventoryAction);
+        msg.BeginWrite();
+        BYTE byCommand = 2;
+        msg << m_dwTalkNpcId << byCommand;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    else if ( nAction == 3 )
+    {
+        if ( nArea == kInventoryArea )
+            bySlot += kEquipmentSlotCount;
+        if ( !BeginNetRequest(kOpPetInventoryDrop, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpPetInventoryDrop);
+        msg.BeginWrite();
+        msg << m_dwTalkNpcId << bySlot;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+}
+
+// 0x7901C0
+char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
+{
+    CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
+    CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nSlot);
+    if ( !pItem->m_bValid )
+        return 0;
+
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    if ( pRecord->Bionic() || pRecord->GetTID1() != 3 || pRecord->GetTID2() != 3
+         || pRecord->GetTID3() != 3 || pRecord->GetTID4() != 5 )
+        return 0;
+
+    if ( BeginNetRequest(kOpUseItem, FALSE) )
+    {
+        CMsgStreamBuffer msg(kOpUseItem);
+        msg.BeginWrite();
+        BYTE bySlot = (BYTE)(nSlot + kEquipmentSlotCount);
+        msg << bySlot << pItem->GetRefObjData()->wTypeBits << WideToLString(strMessage);
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    return 1;
+}
+
+// 0x791D40
+void CGInterface::AttackTarget(DWORD dwTargetId)
+{
+    if ( IsUiBlockingInput(0) )
+        return;
+
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( !pTarget )
+    {
+        SetActionFlag(0);
+        return;
+    }
+    // a sitting player stands up first (state 6)
+    if ( g_pLocalPlayer->m_wActiveStates & 0x40 )
+    {
+        g_pLocalPlayer->RequestSitToggle();
+        return;
+    }
+    if ( !pTarget->IsKindOf(&g_CICharactorRuntimeClass) )
+    {
+        SetActionFlag(0);
+        return;
+    }
+
+    CICharactor* pCharTarget = static_cast<CICharactor*>(pTarget);
+    BYTE byCommand = 1;       // execute
+    BYTE byAction = 1;        // attack
+    BYTE byTargetType = 1;    // an entity
+    if ( !pTarget->IsKindOf(&g_CICUserRuntimeClass)
+         && pCharTarget->m_customFlags.find(kCustomFlagAttackable) == pCharTarget->m_customFlags.end() )
+    {
+        // not a user and not a monster: only an attackable structure or a guard is attacked
+        if ( !pTarget->IsKindOf(&g_CICATStructRuntimeClass) && !pTarget->IsKindOf(&g_CICGuardRuntimeClass) )
+        {
+            SendSelectTargetPacket(dwTargetId);
+            return;
+        }
+        if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpPlayerAction);
+            msg.BeginWrite();
+            msg << byCommand << byAction << byTargetType << pTarget->m_dwGID;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        m_navDeadreckon.SetSendDelay();
+        SetActionFlag(0);
+        return;
+    }
+
+    if ( g_pLocalPlayer->m_bMovementFrozen )
+    {
+        // riding: the ridden COS attacks, when its record allows it
+        CICharactor* pRide = g_pLocalPlayer->GetRideObject();
+        if ( !pRide
+             || !static_cast<SCharacterRecord*>(pRide->GetEffectiveReferenceData())->adwItemList[0] )
+        {
+            SetActionFlag(0);
+            return;
+        }
+        if ( BeginNetRequest(kOpCosAction, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpCosAction);
+            msg.BeginWrite();
+            BYTE byCosAttack = 2;
+            msg << pRide->m_dwGID << byCosAttack << pTarget->m_dwGID;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+    }
+    else
+    {
+        if ( g_pLocalPlayer->m_byVisibilityMode == 2 )
+        {
+            ShowSystemMessage(4, 12320, 0xFFDBC99B, 0, 1);
+            return;
+        }
+        if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpPlayerAction);
+            msg.BeginWrite();
+            msg << byCommand << byAction << byTargetType << pTarget->m_dwGID;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+    }
+    m_navDeadreckon.SetSendDelay();
 }

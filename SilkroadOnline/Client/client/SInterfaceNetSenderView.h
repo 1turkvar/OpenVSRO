@@ -10,6 +10,9 @@ struct SInterfaceNetSenderView
     void SendGuideShownMask(unsigned __int64 qwMask);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
+    // (0: the interface's selected object).
+    void SendOp70B3(DWORD dwTargetId);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
