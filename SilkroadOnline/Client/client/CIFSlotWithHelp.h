@@ -338,7 +338,8 @@ public:
     // expansion confirmation box of pRecord.
     char  SelectInventorySlot(CGWnd* pInventoryWnd, int nSlot);
     char  OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot);
-    // 0x674B90 (not ported yet: unit C_CIFSlotWithHelp_1): the fortress manuals.
+    // 0x674B90: the fortress items (war / owner scrolls, the battle camp and barricade manuals, the
+    // targeted items); 1 when used or its targeting started.
     char  UseItem();
     // 0x680B20: the equipment window's popup with one entry per magic option slot of the item (the
     // skill it carries, or an empty kind-73 entry), anchored at this slot. FALSE when it has none.

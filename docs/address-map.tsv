@@ -34181,3 +34181,5 @@ sro_client	0x787860	sub_787860	CGInterface::CloseInterfaceWindows
 sro_client	0x7890c0	sub_7890C0	CGInterface::ClearTargetHighlights
 sro_client	0x78def0	sub_78DEF0	CGInterface::UpdateCameraCollision
 sro_client	0x78d870	sub_78D870	CGInterface::`scalar deleting destructor'
+sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
+sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)

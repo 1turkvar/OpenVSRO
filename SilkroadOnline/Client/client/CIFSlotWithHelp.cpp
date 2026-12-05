@@ -1,3 +1,4 @@
+#include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
 #include "CIFSlotWithHelp.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
@@ -75,6 +76,10 @@
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CImitationObj.h"                      // the fortress structure previews (UseItem)
+#include "CEntityManager.h"                     // g_pEntityManager->CreateEntity
+#include "CNIFWorldMap.h"                       // the world map's markers (UseItem)
+#include "SEventZoneRecord.h"                   // the fortress zones (UseItem)
 
 // --- the main popup panels ---
 class CIFAction;
@@ -2707,6 +2712,310 @@ char CIFSlotWithHelp::OnRightClick()
             return 0;
         g_pCGInterface->OnHotkeyCommand(m_nHelpKind, m_dwHelpTargetId);
         return 0;
+    default:
+        return 0;
+    }
+}
+
+// --- the fortress items (UseItem) -------------------------------------------------------------------
+namespace
+{
+    // The text ids of the 0xB04C client errors UseItem posts.
+    const WORD  ERROR_FORT_NO_PLACE          = 0x18D8;   // 6360: no free fortress zone near the player
+    const WORD  ERROR_FORT_RESTRICTED        = 0x18E0;   // 6368: the guild role may not use the item
+    const WORD  ERROR_FORT_NO_FORTRESS       = 0x18E1;   // 6369: the player is in no fortress area
+    const WORD  ERROR_FORT_NOT_IN_WAR        = 0x18E2;   // 6370: the fortress war is not on
+    const WORD  ERROR_FORT_SIEGE_GUILD       = 0x18E3;   // 6371: the guild already besieges (battle camp)
+    const WORD  ERROR_FORT_BARRICADE_OWNER   = 0x18E4;   // 6372: only the owner guild builds barricades
+    const WORD  ERROR_FORT_NOT_OWNER         = 0x18E5;   // 6373: only the owner guild uses the item
+    const WORD  ERROR_FORT_IN_WAR            = 0x18EE;   // 6382: not during the fortress war
+    // The 0xB070 skill action result (CNetProcessIn::OnSkillActionResult) UseItem posts: {byte 2 = failed,
+    // WORD error}; 0x3011 = no target selected.
+    const WORD  MSG_SKILL_ACTION_RESULT      = 0xB070;
+    const WORD  SKILL_ERROR_NO_TARGET        = 0x3011;
+    // The message boxes of the fortress manuals (CMessageBoxManager::CreateMessageBox types).
+    const int   MSGBOX_FORT_MANUAL_OWNER     = 37;
+    const int   MSGBOX_FORT_MANUAL_WAR       = 38;
+    // The targeting modes the manuals start (CGInterface::SetTargetingMode).
+    const int   TARGETING_FORT_ITEM          = 1;
+    const int   TARGETING_FORT_STRUCTURE     = 2;
+    const int   TARGETING_FORT_WAR_ITEM      = 4;
+    // The TypeID4 of the fortress items: 3/3/3 (scrolls) 6 .. 9, 3/3/6/2, 3/3/1-2/10.
+    const BYTE  FORT_SCROLL_WAR              = 6;
+    const BYTE  FORT_SCROLL_OWNER            = 7;
+    const BYTE  FORT_SCROLL_MANUAL           = 8;
+    const BYTE  FORT_SCROLL_FLAG             = 9;
+    const BYTE  FORT_TARGET_ITEM             = 2;
+    const BYTE  FORT_TARGET_POTION           = 10;
+    // The pulse of a placed structure preview (CImitationObj::SetPulseTimer).
+    const DWORD kPreviewPulseTimer           = 20;
+    const DWORD kPreviewPulseIntervalMs      = 20;
+    const BYTE  kPreviewPulseStep            = 2;
+    // The interface window that shows the selected target (CIFTargetWindow, unported).
+    const int   CONTROL_TARGET_WINDOW        = 16;
+
+    // The selected target of window 16 (CIFTargetWindow, unported: its dword +0x370; inline 0x778140).
+    struct STargetWindowView { BYTE abyIFWnd[0x370]; DWORD dwTargetId; };
+    DWORD GetSelectedTargetId()
+    {
+        return reinterpret_cast<STargetWindowView*>(
+            g_pCGInterface->m_windows.FindValueByKey(CONTROL_TARGET_WINDOW, true))->dwTargetId;
+    }
+
+    // Post the skill action failure wError (0xB070 {byte 2, WORD error}) to the current process's handlers.
+    void PostSkillActionFailure(WORD wError)
+    {
+        CMsgStreamBuffer msg(MSG_SKILL_ACTION_RESULT);
+        BYTE byResult = 2;
+        msg.WriteBytes(&byResult, 1);
+        msg.WriteBytes(&wError, 2);
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    // 0x668AA0 (stdcall): whether the guild member strName holds one of the roles in the low six bits of
+    // the item's restriction parameter (adwParamType[4]: 1, 2, 4, 8, 16, 32 -> the guild role tests).
+    // FALSE for a NULL record.
+    char MatchesItemRestriction(const SItemRecord* pRecord, LWString strName)
+    {
+        if ( !pRecord )
+            return 0;
+        const BYTE byRoles = (BYTE)pRecord->adwParamType[4];
+        if ( ((byRoles & 0x01) && g_charDependentData.IsGuildMemberWithRole1(strName))
+             || ((byRoles & 0x02) && g_charDependentData.IsGuildMemberWithRole2(strName))
+             || ((byRoles & 0x04) && g_charDependentData.IsGuildMemberWithRole4(strName))
+             || ((byRoles & 0x08) && g_charDependentData.IsGuildMemberWithRole8(strName))
+             || ((byRoles & 0x10) && g_charDependentData.IsGuildMemberWithRole16(strName))
+             || ((byRoles & 0x20) && g_charDependentData.IsGuildMemberWithRole32(strName)) )
+            return 1;
+        return 0;
+    }
+
+    // Part of 0x674B90: a pulsing preview of the fortress structure of pZone (the model file of pRecord)
+    // for the manual in inventory slot nSlot; its id goes into the interface's highlight list.
+    void PlaceStructurePreview(SEventZoneRecord* pZone, const SCharacterRecord* pRecord, int nSlot)
+    {
+        LString strModel(pRecord->strModelFile);
+        CImitationObj* pPreview = static_cast<CImitationObj*>(
+            g_pEntityManager->CreateEntity(&g_CImitationObjRuntimeClass, NULL));
+        const SNavCallBack* pZoneObject = pZone->pZoneObject;
+        pPreview->InitializeModelAndPosition(&strModel, pZoneObject->m_fRadius, pZoneObject->m_wRegionID,
+                                             reinterpret_cast<const D3DXVECTOR3*>(&pZoneObject->m_fX));
+        pPreview->m_pEventZone = pZone;
+        pPreview->m_nItemSlot  = nSlot;
+        pPreview->SetPulseTimer(kPreviewPulseTimer, kPreviewPulseIntervalMs, kPreviewPulseStep);
+        g_pCGInterface->m_listTargetHighlights.push_back(pPreview->m_dwEntityId);   // 0x783D60
+    }
+}
+
+// 0x674B90: use one of the fortress items of the slot's inventory item (only during the player's
+// fortress conditions): the war scrolls / owner scrolls open their confirmation box, the battle camp /
+// barricade manuals preview the free zones around the player and start the structure targeting, the
+// targeted items need a selected target. Every refusal posts its client error. 1 when the item was used
+// (or its targeting started).
+char CIFSlotWithHelp::UseItem()
+{
+    CIFInventory* pInventoryWnd = g_pCGInterface->GetMainPopup()->GetInventory();
+    CSOItem* pItem = pInventoryWnd->GetItemAt(GetSourceIndex());
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    if ( !pRecord )
+        return 0;
+    const STypeID type(pRecord->wTypeBits);
+    const DWORD dwFortress = g_pLocalPlayer->QuerySiegeFortress();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
+    if ( !pGuild )
+        return 0;
+    if ( !dwFortress )
+    {
+        PostClientError(ERROR_FORT_NO_FORTRESS);
+        return 0;
+    }
+
+    // not while the item (or its cool-down group) still waits
+    int nRemainMs;
+    if ( pRecord->byCoolTime )
+        nRemainMs = g_pCGInterface->m_pItemReuseDelay->GetGroupRemainTime(pRecord->byCoolTime);
+    else
+        nRemainMs = g_pCGInterface->m_pItemReuseDelay->GetItemRemainTime(pItem->GetRefItemId());
+    if ( nRemainMs )
+        return 0;
+
+    const BYTE byTid4 = type.GetTID4();
+    if ( !type.IsTypeId_3_3_3() )
+    {
+        if ( type.IsTypeId_3_3_6() )
+        {
+            // 3/3/6/2: used on the selected target during the war, not while riding
+            if ( byTid4 != FORT_TARGET_ITEM )
+                return 0;
+            if ( g_pLocalPlayer->m_bMovementFrozen == 1 )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_SKILL_USE_FAIL_CANT_USEITEM_IN_RIDESTATE"));
+                return 0;
+            }
+            if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+            {
+                PostClientError(ERROR_FORT_NOT_IN_WAR);
+                return 0;
+            }
+            if ( !GetSelectedTargetId() )
+            {
+                PostSkillActionFailure(SKILL_ERROR_NO_TARGET);
+                return 0;
+            }
+            g_pCGInterface->SendUseItemPacket(GetSourceIndex(), -1, -1);
+            return 1;
+        }
+        // 3/3/1-2/10: the same with a targeting object
+        if ( !type.IsTypeId_3_3_1or2() || byTid4 != FORT_TARGET_POTION )
+            return 0;
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !GetSelectedTargetId() )
+        {
+            PostSkillActionFailure(SKILL_ERROR_NO_TARGET);
+            return 0;
+        }
+        if ( !g_pCGInterface->GetTargetingObject() )
+            return 0;
+        g_pCGInterface->SendUseItemPacket(GetSourceIndex(), -1, -1);
+        return 1;
+    }
+
+    switch ( byTid4 )
+    {
+    case FORT_SCROLL_WAR:
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();      // inline 0x7792B0
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_WAR_ITEM);
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_FORT_MANUAL_WAR,
+                                                                 GetSourceIndex(), g_dwLocalPlayerGID, LWString(L""));
+        return 1;
+
+    case FORT_SCROLL_OWNER:
+        // only out of the war, and only for the guild that holds the fortress
+        if ( g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_IN_WAR);
+            return 0;
+        }
+        if ( !(g_GlobalDataManager.GetFortressGuildName(g_pLocalPlayer->QuerySiegeFortress()) == pGuild->strName) )
+        {
+            PostClientError(ERROR_FORT_NOT_OWNER);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_ITEM);
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_FORT_MANUAL_OWNER,
+                                                                 GetSourceIndex(), g_dwLocalPlayerGID, LWString(L""));
+        return 1;
+
+    case FORT_SCROLL_MANUAL:
+    {
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd());
+        const float fRadius = (float)(int)pRecord->adwExt234[8];      // the manual's build radius
+        LList<SEventZoneRecord*>::Type listZones;
+        if ( pRecord->strCodeName == L"ITEM_FORT_MANUAL_BATTLECAMP" )
+        {
+            // the battle camp: a besieging guild only, on a free headquarters zone
+            if ( g_charDependentData.IsSiegeGuild(pGuild->dwGuildId) )
+            {
+                PostClientError(ERROR_FORT_SIEGE_GUILD);
+                return 0;
+            }
+            if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+            {
+                PostClientError(ERROR_FORT_RESTRICTED);
+                return 0;
+            }
+            if ( !g_GlobalDataManager.CollectNearbyHeadquarters(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            {
+                PostClientError(ERROR_FORT_NO_PLACE);
+                return 0;
+            }
+            // each zone shows the structure the manual builds there (its first upgrade step down)
+            for ( LList<SEventZoneRecord*>::Type::iterator it = listZones.begin(); it != listZones.end(); ++it )
+            {
+                SEventZoneRecord* pZone = *it;
+                g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0]);   // result unused
+                const SCharacterRecord* pZoneRecord =
+                    g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0])->GetRecord();
+                const DWORD dwStructId = g_GlobalDataManager.ResolveStructUpgrade(pZoneRecord->dwID, -1);
+                PlaceStructurePreview(pZone, g_GlobalDataManager.FindCharacterDataOnDemand(dwStructId)->GetRecord(),
+                                      GetSourceIndex());
+            }
+        }
+        else if ( pRecord->strCodeName == L"ITEM_FORT_MANUAL_BARRICADE" )
+        {
+            // the barricade: the owner guild only, on a free barricade zone
+            if ( !(g_GlobalDataManager.GetFortressGuildName(g_pLocalPlayer->QuerySiegeFortress()) == pGuild->strName) )
+            {
+                PostClientError(ERROR_FORT_BARRICADE_OWNER);
+                return 0;
+            }
+            if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+            {
+                PostClientError(ERROR_FORT_RESTRICTED);
+                return 0;
+            }
+            if ( !g_GlobalDataManager.CollectNearbyBarricades(&listZones, &pWorldMap->m_listAnimatedMarkers, fRadius) )
+            {
+                PostClientError(ERROR_FORT_NO_PLACE);
+                return 0;
+            }
+            for ( LList<SEventZoneRecord*>::Type::iterator it = listZones.begin(); it != listZones.end(); ++it )
+            {
+                SEventZoneRecord* pZone = *it;
+                PlaceStructurePreview(pZone,
+                                      g_GlobalDataManager.FindCharacterDataByCodeName(pZone->astrText50[0])->GetRecord(),
+                                      GetSourceIndex());
+            }
+        }
+        else
+        {
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_STRUCTURE);
+        return 1;
+    }
+
+    case FORT_SCROLL_FLAG:
+        if ( !g_GlobalDataManager.IsFortressWarActive(dwFortress) )
+        {
+            PostClientError(ERROR_FORT_NOT_IN_WAR);
+            return 0;
+        }
+        if ( !MatchesItemRestriction(pRecord, g_pLocalPlayer->GetCharName()) )
+        {
+            PostClientError(ERROR_FORT_RESTRICTED);
+            return 0;
+        }
+        g_pCGInterface->m_nTargetingContext = GetSourceIndex();
+        g_pCGInterface->SetTargetingMode(TARGETING_FORT_ITEM);
+        return 1;
+
     default:
         return 0;
     }
