@@ -25626,3 +25626,26 @@ sro_client	0x5bdee0	sub_5BDEE0	CNIFHostileSlot::DispatchInputTree
 sro_client	0x5be5f0	sub_5BE5F0	CNIFHostileSlot::OnBindControls
 sro_client	0x5bd740	sub_5BD740	CNIFHostileSlot::SetGuild
 sro_client	0x5bd850	sub_5BD850	CNIFHostileSlot::UpdateSelection
+sro_client	0x5ad860	sub_5AD860	CNIFGuildWarSlot::CNIFGuildWarSlot
+sro_client	0x5ad8a0	sub_5AD8A0	CNIFGuildWarSlot::~CNIFGuildWarSlot
+sro_client	0x5ae230	sub_5AE230	CNIFGuildWarSlot::`scalar deleting destructor'
+sro_client	0x5ae110	sub_5AE110	CNIFGuildWarSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ae130	sub_5AE130	CNIFGuildWarSlot::CreateObject
+sro_client	0x5ad730	sub_5AD730	CNIFGuildWarSlot::DestroyObject
+sro_client	0x5ad890	sub_5AD890	CNIFGuildWarSlot::GetClassMetadataAddress
+sro_client	0x5ae120	sub_5AE120	CNIFGuildWarSlot::GetClassMetadataValue
+sro_client	0x5ad850	sub_5AD850	CNIFGuildWarSlot::GetSharedDispatchMetadata
+sro_client	0x5b1880	sub_5B1880	CNIFGuildWarSlot::DispatchInputTree
+sro_client	0x5b2fa0	sub_5B2FA0	CNIFGuildWarSlot::OnBindControls
+sro_client	0x5b0a20	sub_5B0A20	CNIFGuildWarSlot::UpdateSelection
+sro_client	0x5ad8d0	sub_5AD8D0	CNIFContributionSlot::CNIFContributionSlot
+sro_client	0x5ad900	sub_5AD900	CNIFContributionSlot::~CNIFContributionSlot
+sro_client	0x5ae250	sub_5AE250	CNIFContributionSlot::`scalar deleting destructor'
+sro_client	0x5ae100	sub_5AE100	CNIFContributionSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ae1b0	sub_5AE1B0	CNIFContributionSlot::CreateObject
+sro_client	0x5ad750	sub_5AD750	CNIFContributionSlot::DestroyObject
+sro_client	0x5ad8f0	sub_5AD8F0	CNIFContributionSlot::GetClassMetadataAddress
+sro_client	0x5ae1a0	sub_5AE1A0	CNIFContributionSlot::GetClassMetadataValue
+sro_client	0x5ad8c0	sub_5AD8C0	CNIFContributionSlot::GetSharedDispatchMetadata
+sro_client	0x5b2fe0	sub_5B2FE0	CNIFContributionSlot::OnBindControls
+sro_client	0x5ae590	sub_5AE590	CNIFContributionSlot::SetMember
