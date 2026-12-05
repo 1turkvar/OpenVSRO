@@ -312,6 +312,53 @@ private:
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
 
+    // 0x77C8E0: an interface state that blocks opening another trade window: a pending input lock entry
+    // (m_set4FC), the enchant window (NIF 168), a visible stall (33), the Ghacha window (140), the stall
+    // network (NIF 150), a busy window 40, a visible exchange (26) or open market (NIF 190), and with
+    // bCheckHiddenWindows the hide-all-windows mode (s_vecHiddenWindows not empty).
+    BOOL  IsUiBlockingInput(BYTE bCheckHiddenWindows);
+    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
+    // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
+    void  UpdateQuestAlarmIcon(BYTE bShow);
+    // 0x799020: open the stall network (NIF 150, res_ui\stallnetwork.2dt) in a town unless the interface
+    // blocks it or a stall is open; close it (cancelling a pending stall network request first).
+    void  ToggleStallNetworkWnd(BYTE bOpen);
+    // 0x799170: show the open market (NIF 190) with its search, registration and balance pages reset and
+    // centred; hide it (leaving the market mode) and tell the server.
+    void  ShowOpenMarketWindow(BYTE bShow);
+    // 0x799260 (stdcall, this unused): show (raised and centred) / hide the open market interface (NIF 197).
+    static void ShowOpenMarketRegistration(BYTE bShow);
+    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists.
+    void  EnsureQuestRewardWnd();
+    // 0x799B10: load the server event window (NIF 180) the first time (placed at the screen's right),
+    // then hand it the event progress.
+    void  ShowServerEventWnd(int nEventId, int nProgress, int nMax);
+    // 0x799EC0 (stdcall): window 99's text board texture.
+    void  SetWindow99Texture(LString strTexture);
+    // 0x799F70: show (created on first use, at the screen's right) the summoned-monster timer (151) with
+    // nSeconds left; hide and destroy it.
+    void  ShowSummonedMobTimer(BYTE bShow, int nSeconds);
+    // 0x79A9B0: remember the current positions of the ten movable windows (s_anSavedWndIds).
+    void  SaveCommonWndPositions();
+    // 0x79BCD0: open the COS window (120) for the COS dwCosId; close it (saving its position).
+    void  ToggleCOSWnd(BYTE bOpen, DWORD dwCosId, int nArg);
+    // 0x79BE20: create the stall window (33, hidden; the stall network leaves its stall mode); close it.
+    // FALSE when the interface blocks opening it.
+    char  ToggleStallWnd(BYTE bOpen);
+    // 0x79BF40: open the guild storage (145); close it and tell the server.
+    void  ToggleGuildStorageRoomWnd(BYTE bOpen);
+    // 0x79C170: open the party match window (130); close it unless a join request is in progress.
+    void  TogglePartyMatchWnd(BYTE bOpen);
+    // 0x79DF10: show the exchange window (26) beside the inventory panel of the main popup; hide it.
+    void  ToggleExchangeWnd(BYTE bOpen);
+    // 0x798E20: load the enchant window (NIF 168, res_ui\nifenchantwnd.2dt) unless the interface blocks
+    // it; close it (and its socket window, NIF 172), cancelling a running operation.
+    void  ToggleEnchantWnd(int bShow);
+
+    // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
+    // 0x79E1A0); empty while the mode is off.
+    static LVector<CGWnd*>::Type s_vecHiddenWindows;
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
@@ -321,7 +368,6 @@ public:
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
-    void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -384,8 +430,8 @@ public:
     BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
     BYTE   abyPad4FA[2];
     LSet<BYTE>::Type m_set4FC;                    // +0x4FC
-    BYTE   m_by508;                               // +0x508
-    BYTE   m_by509;                               // +0x509
+    BYTE   m_by508;                               // +0x508 ToggleExchangeWnd: the exchange window is shown
+    BYTE   m_by509;                               // +0x509 ToggleExchangeWnd clears it
     BYTE   m_by50A;                               // +0x50A
     BYTE   abyPad50B;
     int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)

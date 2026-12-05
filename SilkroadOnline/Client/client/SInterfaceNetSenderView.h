@@ -12,6 +12,13 @@ struct SInterfaceNetSenderView
     void SendOp74DF(int nArg1, int nArg2);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
+    // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
+    void SendOpenMarketClose();
+    // 0x821BD0 (index SendOp7462): cancel the pending stall network request (CGInterface::ToggleStallNetworkWnd).
+    void SendOp7462();
+    // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
+    // sends the storage window's +0x7C8 value with 0 on close.
+    void SendOp7250Or7251(DWORD dwValue, int nOpen);
 };
 
 extern SInterfaceNetSenderView g_InterfaceNetSender;   // 0xEECBF4

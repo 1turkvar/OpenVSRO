@@ -26472,3 +26472,31 @@ sro_client	0x5cbf10	sub_5CBF10	CNIFMultiLetter::RegisterSlot
 sro_client	0x5cc1e0	sub_5CC1E0	CNIFMultiLetter::SetListMode
 sro_client	0x5cc0a0	sub_5CC0A0	CNIFMultiLetter::CollectSelectedNames
 sro_client	0x5cc1a0	sub_5CC1A0	CNIFMultiLetter::CountSelectedNames
+sro_client	0x77c8e0	sub_77C8E0	CGInterface::IsUiBlockingInput
+sro_client	0x798f60	sub_798F60	CGInterface::UpdateQuestAlarmIcon
+sro_client	0x799020	sub_799020	CGInterface::ToggleStallNetworkWnd
+sro_client	0x799170	sub_799170	CGInterface::ShowOpenMarketWindow
+sro_client	0x799260	sub_799260	CGInterface::ShowOpenMarketRegistration
+sro_client	0x799390	sub_799390	CGInterface::EnsureQuestRewardWnd
+sro_client	0x799b10	sub_799B10	CGInterface::ShowServerEventWnd
+sro_client	0x799ec0	sub_799EC0	CGInterface::SetWindow99Texture
+sro_client	0x799f70	sub_799F70	CGInterface::ShowSummonedMobTimer
+sro_client	0x79a9b0	sub_79A9B0	CGInterface::SaveCommonWndPositions
+sro_client	0x79bcd0	sub_79BCD0	CGInterface::ToggleCOSWnd
+sro_client	0x79be20	sub_79BE20	CGInterface::ToggleStallWnd
+sro_client	0x79bf40	sub_79BF40	CGInterface::ToggleGuildStorageRoomWnd
+sro_client	0x79c170	sub_79C170	CGInterface::TogglePartyMatchWnd
+sro_client	0x79df10	sub_79DF10	CGInterface::ToggleExchangeWnd
+sro_client	0x798e20	sub_798E20	CGInterface::ToggleEnchantWnd
+sro_client	0x7994d0	sub_7994D0	CGInterface::FindValueByKey(40) (inlined)
+sro_client	0x799580	sub_799580	CNInterfaceResource::GetInterface(168) (inlined)
+sro_client	0x799640	sub_799640	CGInterface::FindValueByKey(145) (inlined)
+sro_client	0x799660	sub_799660	CGInterface::FindValueByKey(140) (inlined)
+sro_client	0x799680	sub_799680	CGInterface::FindValueByKey(130) (inlined)
+sro_client	0x798d30	sub_798D30	CGInterface::FindValueByKey(26) (inlined)
+sro_client	0x799490	sub_799490	CNInterfaceResource::GetInterface(180) (inlined)
+sro_client	0x778a30	sub_778A30	CGInterface::FindValueByKey(33) (inlined)
+sro_client	0x778a40	sub_778A40	CNInterfaceResource::GetInterface(150) (inlined)
+sro_client	0x778ab0	sub_778AB0	CNInterfaceResource::GetInterface(190) (inlined)
+sro_client	0x777bd0	sub_777BD0	CGInterface::m_by509 (inlined setter)
+sro_client	0x777d60	sub_777D60	CGInterface::m_by508 (inlined setter)
