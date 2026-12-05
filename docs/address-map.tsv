@@ -34712,3 +34712,6 @@ sro_client	0x4aac70	sub_4AAC70	CUdpPingBase::~CUdpPingBase (scalar deleting)
 sro_client	0x4ed040	sub_4ED040	CharacterVisualChange::Condition::ParseArguments
 sro_client	0xc362c0	sub_C362C0	CRTMesh::TransformVerticesIntoBounds
 sro_client	0x9f74c0	sub_9F74C0	SCompoundBounds::Expand
+sro_client	0xc57b50	sub_C57B50	CShaderBlockManager::ResolveDefines
+sro_client	0xc58c70	sub_C58C70	CShaderBlock::LoadFromFile
+sro_client	0xc58010	sub_C58010	CShaderBlockManager::ExtractSectionByName

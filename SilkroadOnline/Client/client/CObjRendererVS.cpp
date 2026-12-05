@@ -28,12 +28,10 @@ extern void (__thiscall* CCompoundObj_RenderProjectedOverlays)(CCompoundObj* pMo
 extern void (__thiscall* CRTSocket_SetScale)(CRTSocket* pSocket, float fScale);                                    // 0xC4AAF0
 extern void (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate);                     // 0xC54200
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
-// The shader-block cache (CShaderBlockManager is ported; these two members are not).
+// The shader-block cache (CShaderBlockManager is ported; this member is not).
 extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CShaderBlockManager* pManager,
                                                                             IFileManager* pFileManager,
                                                                             const LString* pPath);       // 0xC59650
-extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
-                                                             LString* pSource);                          // 0xC57B50
 // Skeleton branch lookups (as in CCompoundObj.cpp).
 extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
 extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
@@ -349,7 +347,7 @@ void CObjRendererVS::CreateVertexShaders()
                         AppendDefine(strDefines, "#define VS_UV_%s_%s\r\n", pszTechnique, s_aszTexCoord[nTexCoord]);
                     AppendDefine(strDefines, "#define VS_FOG_%s_%s\r\n", pszTechnique, s_aszFog[nFog]);
 
-                    if (!CShaderBlockManager_ResolveDefines(&blockManager, &strDefines, &strSource))
+                    if (!blockManager.ResolveDefines(&strDefines, &strSource))
                     {
                         // quirk: the original skips the dialog while a reused stack word (the previous
                         // permutation's key) equals 1.
