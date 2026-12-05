@@ -213,6 +213,42 @@ public:
     void  SetHelpTarget(DWORD dwTargetId);
     // 0x670BE0: the icon and tooltip of the summoned pet's command m_dwHelpTargetId.
     void  RefreshSlotIconFromPlayer();
+    // 0x6725E0: drop the effect child; a CObjChild-exact item that cannot be repaired gets a new
+    // CIFStatic child (control 20, the slot's size) showing the window_all.ddj warning frame.
+    void  RefreshItemOverlay();
+
+    // --- tooltip builders (each adds its lines to the bubble pBubble) ---
+    // 0x66E030: "<max magic options>: <n><unit>" of an avatar item (record +0x534).
+    void  AppendMagicOptionCapacity(CIFHelperBubbleWindow* pBubble);
+    // 0x66EC40 (index AppendSalePrice): in the alchemy window (slot kind 168) on its disjoint /
+    // dismantle tab: the rondo yield of the item (price / 20000 + 1 rondo 02 for equipment, price /
+    // 1000 + 1 rondo 01 for the 3/3/11/4 stones), times the stack count.
+    void  AppendAlchemyRondoYield(CIFHelperBubbleWindow* pBubble);
+    // 0x66EEA0: the fortress portal action (help kind 100, action 1015): its name and the remaining
+    // cool-down of the action window (timer 14 refreshes it).
+    void  AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubble);
+    // 0x66F0C0: "class <n>" of an item with a degree ((degree - 1) / 3 + 1).
+    void  AppendEquipmentClass(CIFHelperBubbleWindow* pBubble);
+    // 0x66F210: the item's (or its cool-down group's) remaining reuse time (timer 15 refreshes it), or
+    // the record's cool-down when none runs.
+    void  AppendItemCooldown(CIFHelperBubbleWindow* pBubble);
+    // 0x66F400: a god item: its level range, class, party summon count and cool-down.
+    void  AppendGodItemProperties(CIFHelperBubbleWindow* pBubble);
+    // 0x66F850: the item description (the "<desc>_<plus>" text of the highest plus level that exists
+    // for 3/1/14 items); PML text goes to the PML child. 0 when there is none.
+    char  AppendItemDescription(CIFHelperBubbleWindow* pBubble);
+    // 0x66FA60: the rare (seal) grade line and the set name of a set item. 1 when a line was added.
+    char  AppendItemRarity(CIFHelperBubbleWindow* pBubble);
+    // 0x66FD60: the socket reinforcement (advanced) level, or the "not used" line. 1.
+    char  AppendSocketReinforcementStatus(CIFHelperBubbleWindow* pBubble);
+    // 0x66FEB0: the max stack size and the amount line of the stacking slot kinds. 1 when the amount
+    // line was added.
+    char  AppendItemQuantity(CIFHelperBubbleWindow* pBubble);
+    // 0x672740: the three sockets (stone name and level, or empty) and the socket help line.
+    void  AppendSocketHelp(CIFHelperBubbleWindow* pBubble);
+    // 0x673E80: a pet summon scroll (3/3/13/15): the inventory size bonus and its duration, the
+    // summon duration in seconds.
+    void  AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble);
 
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)
