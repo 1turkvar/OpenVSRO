@@ -17,6 +17,8 @@
 #include "CCObjCharacter.h"
 #include "SEquipmentWndView.h"            // CIFEquipment (unported): the preview model
 #include "CItemEffect.h"
+#include "SAbnormalState.h"
+#include "SGWndRuntimeClass.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -58,6 +60,17 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
 // 0x6A1D50 (CIFMainPopup): its second panel, the equipment window.
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
+// CIFEquipment (unported; the main popup's second panel): the item of slot nSlot, its flash and update.
+extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
+extern void (__thiscall* CIFEquipment_FlashSlot)(CIFWnd* pEquipment, int nSlot);                  // 0x6AB8A0
+extern void (__thiscall* CIFEquipment_UpdateEquipSlot)(CIFWnd* pEquipment, int nSlot, CSOItem* pItem); // 0x6AE1B0
+// 0x778B20 (CGInterface, index HideWnd34AndRefresh).
+extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
+// 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
+extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, DWORD dwMask, int nArg,
+                                                      LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
+// 0x8CBAE0 (CGlobalDataManager, index NotifyKind6).
+extern void (__thiscall* CGlobalDataManager_NotifyKind6)(CGlobalDataManager* pData, int nArg);      // 0x8CBAE0
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -195,6 +208,11 @@ namespace
     const BYTE  ITEM_EFFECT_EQUIP       = 0;        // CItemEffect::AttachEffect categories
     const BYTE  ITEM_EFFECT_UNEQUIP     = 1;
 
+    const int   ABNORMAL_STATE_BITS     = 32;       // OnOwnAbnormalStates
+    const DWORD ABNORMAL_STATES_WITH_VALUE = 0x3F;  // states whose WORD is their value
+    const DWORD ABNORMAL_STATES_WITH_LEVEL = 0x17FEFC0;   // states whose WORD is their level
+    const DWORD DURABILITY_DANGER       = 6;        // OnItemDurability: the warning sound
+    const BYTE  INVENTORY_SLOT_END      = 0x70;     // OnItemDurability: slots 13 .. 111 are the inventory
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
 
@@ -1275,4 +1293,95 @@ void CNetProcessIn::OnItemUnequipped(CMsgStreamBuffer* pMsg)
         preview.SetEquipVisual(bySlot, 0, 0, 0);
     preview.RefreshAnimation();
     preview.PlayNamedAnimationWithFallback(const_cast<LString*>(preview.GetAnimationSetName()), 0, 0, 0, 0, 1.0f, 1.0f);
+}
+
+// 0x8ADD60 [0x30D2]
+void CNetProcessIn::OnOwnAbnormalStates(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwMask = 0;
+    *pMsg >> dwMask;
+    // (The original also builds an unused 32-entry vector of empty states here.)
+    g_pLocalPlayer->m_abnormalStates.clear();                                   // 0x9CA8F0
+    DWORD dwBit = 1;
+    for ( int i = 0; i < ABNORMAL_STATE_BITS; ++i, dwBit <<= 1 )
+    {
+        if ( !(dwBit & dwMask) )
+            continue;
+        DWORD dwDuration = 0;
+        WORD  wTotal = 0;
+        WORD  wValue = 0;
+        *pMsg >> dwDuration;
+        *pMsg >> wTotal;
+        *pMsg >> wValue;
+        SAbnormalState state;
+        state.byFlag00 = static_cast<BYTE>(dwBit);
+        state.byPad01 = 0;
+        state.wValue02 = 0;
+        state.byLevel = 0;
+        if ( dwBit & ABNORMAL_STATES_WITH_VALUE )
+            state.wValue02 = wValue;
+        else if ( dwBit & ABNORMAL_STATES_WITH_LEVEL )
+            state.byLevel = static_cast<BYTE>(wValue);
+        state.dwValue08 = 100 * dwDuration;
+        state.dwValue0C = 100 * wTotal;
+        g_pLocalPlayer->SetAbnormalState(dwBit, &state);
+    }
+    g_pLocalPlayer->RefreshAbnormalStates(dwMask);
+    CGInterface_ApplyOptionMask(g_pCGInterface, dwMask, 1, &g_pLocalPlayer->m_abnormalStates);   // 0x9C7820
+    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+    if ( pMsg->m_nRead != pMsg->m_nWritten )
+    {
+        // The inlined "not fully read" check of MsgStreamBuffer.h.
+        pMsg->DumpContents();
+        const SGWndRuntimeClass* pClass =
+            static_cast<const SGWndRuntimeClass*>(g_pMainFrame->m_pProcess->GetClassMetadataAddress());
+        if ( !BSAssertDialog(186, "d:\\vss-od\\silkroad\\client\\client\\MsgStreamBuffer.h",
+                             "(%s) MSGID:0x%X,R(%d),W(%d),(\xb4\xfa\xbb\xaf\xc0\xbd)", pClass->pszName,
+                             pMsg->m_wMsgID, pMsg->m_nRead, pMsg->m_nWritten) )
+            __debugbreak();
+        pMsg->m_nRead = pMsg->m_nWritten;
+    }
+}
+
+// 0x8ADF50 [0x3052]
+void CNetProcessIn::OnItemDurability(CMsgStreamBuffer* pMsg)
+{
+    BYTE  bySlot = 0;
+    DWORD dwDurability = 0;
+    *pMsg >> bySlot;
+    *pMsg >> dwDurability;
+    if ( bySlot < EQUIPMENT_SLOT_COUNT )
+    {
+        CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
+        CSOItem item(*CIFEquipment_GetEquipSlotObject(pEquipment, bySlot));
+        if ( dwDurability > item.GetDurability() )
+        {
+            g_pSoundBody->PlayUiSound(item.GetDurability() ? L"snd_repair" : L"snd_revive");
+            CIFEquipment_FlashSlot(pEquipment, bySlot);
+        }
+        else if ( !dwDurability )
+        {
+            g_pSoundBody->PlayUiSound(L"snd_eqbreak");
+        }
+        else if ( dwDurability == DURABILITY_DANGER )
+        {
+            g_pSoundBody->PlayUiSound(L"snd_eqdanger");
+        }
+        item.SetDurability(dwDurability);
+        CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+        CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+    }
+    else if ( bySlot < INVENTORY_SLOT_END )
+    {
+        int nSlot = bySlot - EQUIPMENT_SLOT_COUNT;
+        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CSOItem item(*pInventory->GetItemAt(nSlot));
+        if ( dwDurability > item.GetDurability() )
+        {
+            g_pSoundBody->PlayUiSound(item.GetDurability() ? L"snd_repair" : L"snd_revive");
+            pInventory->FlashSlot1(nSlot);
+        }
+        item.SetDurability(dwDurability);
+        pInventory->RefreshSlot(nSlot, &item);
+    }
 }

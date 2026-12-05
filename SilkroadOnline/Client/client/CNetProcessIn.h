@@ -264,6 +264,10 @@ public:
     void OnGroupSpawnData(CMsgStreamBuffer* pMsg);
     // 0x8AC3D0 [0x3018]: process list 0 and delete it.
     void OnGroupSpawnEnd(CMsgStreamBuffer* pMsg);
+    // 0x8ADD60 [0x30D2]: the own character's abnormal states (mask, then per bit time / total / value).
+    void OnOwnAbnormalStates(CMsgStreamBuffer* pMsg);
+    // 0x8ADF50 [0x3052]: the durability of an equipped (slot < 13) or inventory item, with its sounds.
+    void OnItemDurability(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x020 opcode -> handler

@@ -75,11 +75,11 @@ namespace
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, NULL },  // 0x8A97C0
         { 0x304E, NULL },  // 0x8A70D0
-        { 0x3052, NULL },  // 0x8ADF50
+        { 0x3052, &CNetProcessIn::OnItemDurability },
         { 0x3057, NULL },  // 0x8A9E30
         { 0xB045, NULL },  // 0x88B200
         { 0x303D, NULL },  // 0x880F80
-        { 0x30D2, NULL },  // 0x8ADD60
+        { 0x30D2, &CNetProcessIn::OnOwnAbnormalStates },
         { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
         { 0x3011, &CNetProcessIn::OnInterfaceByte648 },
         { 0x3058, &CNetProcessIn::OnHealthChange },

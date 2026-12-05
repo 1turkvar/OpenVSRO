@@ -118,13 +118,8 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
-struct SEquipSlotObjectView
-{
-    BYTE abyReserved[0x28];
-    BYTE bHasItem;          // +0x28
-};
-extern SEquipSlotObjectView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot); // 0x6AB6E0
+// CIFEquipment: the item of equipment slot nSlot (its m_bValid is set while an item is in it).
+extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
 // CIFChatViewer (control 1): append a chat line.
 extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
                                                           const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
@@ -1127,7 +1122,7 @@ void CGInterface::SetCursor(int nCursor)
 void CGInterface::UpdateCachedIndex()
 {
     CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
-    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->bHasItem != 0);
+    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->IsValid() != 0);
 }
 
 // 0x777C30
