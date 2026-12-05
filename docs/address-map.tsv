@@ -24867,3 +24867,14 @@ sro_client	0x480f80	AddLine	CNIFTextBox::AddLine
 sro_client	0x4810c0	AddTextLine	CNIFTextBox::AddTextW
 sro_client	0x481210	Clear	CNIFTextBox::Clear
 sro_client	0x481e30	ScalarDeletingDestructorThunk	CNIFTextBox::~CNIFTextBox (CNIFTextBoard thunk)
+sro_client	0x4967b0	GetRuntimeClass	CNIFHelperBubbleWindow::GetClassMetadataAddress
+sro_client	0x4967c0	GetClassId	CNIFHelperBubbleWindow::GetClassMetadataValue
+sro_client	0x4967d0	CreateObject	CNIFHelperBubbleWindow::CreateObject
+sro_client	0x496860	DestroyGlobalObject_At0xD64DEC	CNIFHelperBubbleWindow::DestroyObject
+sro_client	0x4968c0	ScalarDeletingDestructor	CNIFHelperBubbleWindow::`scalar deleting destructor'
+sro_client	0x496910	OnCreate	CNIFHelperBubbleWindow::OnCreate
+sro_client	0x496c00	OnUpdate	CNIFHelperBubbleWindow::DispatchEnabledPhases
+sro_client	0x496c90	RecalcLayout	CNIFHelperBubbleWindow::ResizeToText
+sro_client	0x4972b0	ShowHelperBubble	CNIFHelperBubbleWindow::ShowText
+sro_client	0x497350	PositionHelperBubble	CNIFHelperBubbleWindow::PositionNear
+sro_client	0x4977b0	DeletingDestructorThunk	CNIFHelperBubbleWindow::~CNIFHelperBubbleWindow (CNIFTextBoard thunk)

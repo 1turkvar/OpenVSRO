@@ -1,6 +1,7 @@
 #include "CNIFWnd.h"
 #include "SGWndRuntimeClass.h"
-#include "SNIFHelperBubbleView.h"
+#include "CNIFHelperBubbleWindow.h"   // the tooltip bubble; g_CNIFHelperBubbleWindowRuntimeClass
+#include "CNIFTextBox.h"
 #include "SNIFTabButtonView.h"
 #include "CNInterfaceManager.h"
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
@@ -16,7 +17,6 @@
 // 0x0115DEA0 (registered at 0xD64563): "CNIFWnd", sizeof 0x348, base CGWnd, type id 1001.
 SGWndRuntimeClass g_CNIFWndRuntimeClass("CNIFWnd", CNIFWnd::CreateObject, CNIFWnd::DestroyObject,
                                         &g_CGWndRuntimeClass, sizeof(CNIFWnd), 1001);
-extern SGWndRuntimeClass g_CNIFHelperBubbleWindowRuntimeClass;    // 0x0115E260  CNIFHelperBubbleWindow
 extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;             // 0x0115DFC8  CNIFTabButton
 
 // 0xE15F38: the CNIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEE5DA0}: command
@@ -25,17 +25,6 @@ extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;             // 0x0115DFC8 
 extern BYTE g_CNIFWndMessageMap_E15F38;
 
 
-
-// --- the tooltip bubble (CNIFHelperBubbleWindow) and its text list (CNIFListCtrl), unported ---
-extern void (__thiscall* CNIFListCtrl_ClearItems)(CNIFWnd* pList);                                 // 0x4847F0
-// 0x4813E0: the inlined clear of the list control's line list (+0x3AC, passed in EBX).
-extern void (__thiscall* CNIFListCtrl_ClearLineList)(CNIFWnd* pList);                              // 0x4813E0
-// 0x4972B0: fill the bubble's text list with the tooltip text (list in ESI).
-extern void (__thiscall* ShowHelperBubble)(CNIFWnd* pList, const LWString* pText);                 // 0x4972B0
-extern void (__thiscall* CNIFHelperBubbleWindow_RecalcLayout)(SNIFHelperBubbleView* pBubble);     // 0x496C90
-// 0x497350: place the bubble next to the target rect {x, y, cx, cy} (bubble in ESI, rect in EAX).
-extern void (__thiscall* PositionHelperBubble)(SNIFHelperBubbleView* pBubble, const RECT* pTargetRect,
-                                               DWORD dwAnchor);                                     // 0x497350
 
 // --- the embedded CNGFontTexture: draw the laid-out text (font in EDI) ---
 extern void (__thiscall* CNGFontTexture_Render)(CNGFontTexture* pFont, int x, int y,
@@ -68,7 +57,7 @@ namespace
     const wchar_t s_emptyWide[] = L"";
 }
 
-SNIFHelperBubbleView* CNIFWnd::s_pTooltipWnd = NULL;   // 0x0111A030
+CNIFHelperBubbleWindow* CNIFWnd::s_pTooltipWnd = NULL;   // 0x0111A030
 
 // 0x46C3D0
 CNIFWnd::CNIFWnd()   // : CGWnd() (0xB9E270), CNIFTextBoard() (0x470400), then the members in order
@@ -431,20 +420,18 @@ void CNIFWnd::ShowTooltip()
     if ( !s_pTooltipWnd )
     {
         RECT rc = { 0, 0, TOOLTIP_INITIAL_SIZE, TOOLTIP_INITIAL_SIZE };   // {x, y, cx, cy}
-        s_pTooltipWnd = static_cast<SNIFHelperBubbleView*>(CGWnd::CreateWnd(m_pLayoutRoot->GetParent(),
+        s_pTooltipWnd = static_cast<CNIFHelperBubbleWindow*>(CGWnd::CreateWnd(m_pLayoutRoot->GetParent(),
             &g_CNIFHelperBubbleWindowRuntimeClass, &rc, TOOLTIP_CONTROL_ID, 0));
     }
     s_pTooltipWnd->SetVisible(1);
-    s_pTooltipWnd->pTextWnd->SetExtentAlias(TOOLTIP_TEXT_WIDTH, 1);
-    CNIFWnd* pTextWnd = s_pTooltipWnd->pTextWnd;
-    s_pTooltipWnd->pTargetWnd = this;
-    CNIFListCtrl_ClearItems(pTextWnd);
-    CNIFListCtrl_ClearLineList(pTextWnd);
-    ShowHelperBubble(pTextWnd, &m_wstrTooltip);
-    CNIFHelperBubbleWindow_RecalcLayout(s_pTooltipWnd);
+    s_pTooltipWnd->m_pTextBox->SetExtentAlias(TOOLTIP_TEXT_WIDTH, 1);
+    s_pTooltipWnd->m_pTargetWnd = this;
+    s_pTooltipWnd->m_pTextBox->Clear();
+    CNIFHelperBubbleWindow::ShowText(&m_wstrTooltip);
+    s_pTooltipWnd->ResizeToText();
     RECT rcWnd;
     GetRect(&rcWnd);
-    PositionHelperBubble(s_pTooltipWnd, &rcWnd, m_dwTooltipAnchor);
+    CNIFHelperBubbleWindow::PositionNear(&rcWnd, m_dwTooltipAnchor);
     s_pTooltipWnd->RequestTailReorder();
 }
 
