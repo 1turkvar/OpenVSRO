@@ -113,3 +113,9 @@ CJArchiveFm& operator>>(CJArchiveFm& archive, CEEGlobalData& globalData)
     }
     return archive;
 }
+
+// 0x0CBE4F0
+void* CEEGlobalData::GetOrCreateValue(const char* name)
+{
+    return GetOrCreate(LString(name))->GetValue();
+}

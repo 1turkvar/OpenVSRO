@@ -32206,3 +32206,12 @@ sro_client	0xe0f93c	off_E0F93C	CEFCViewMode::classCEFCViewMode
 sro_client	0x1119e28	dword_1119E28	g_EFControllerRegistry (SEFControllerRegistry)
 sro_client	0x1119eac	dword_1119EAC	g_bEFControllerMode
 sro_client	0x1114f40	dword_1114F40	CEFChunkObj<CEFStoredObject,512>::ms_pool
+sro_client	0xcbe4f0	GetParameterValueByName	CEEGlobalData::GetOrCreateValue
+sro_client	0xcbeda0	Construct	CEFCBAN::CEFCBAN
+sro_client	0xcbf5c0	NewObject0x24	CEFCBAN::CreateObject
+sro_client	0xcb95a0	GetTypeDescriptor	CEFCBAN::GetRuntimeClass
+sro_client	0xcbb780	Save	CEFCBAN::Save
+sro_client	0xcc0b70	Load	CEFCBAN::Load
+sro_client	0xcbee10	Apply	CEFCBAN::ApplyLinks
+sro_client	0xcbf630	DeletingDestroy	CEFCBAN::scalar_deleting_dtor
+sro_client	0xe0f92c	off_E0F92C	CEFCBAN::classCEFCBAN

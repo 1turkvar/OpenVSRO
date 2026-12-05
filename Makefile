@@ -1914,6 +1914,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCBAN.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \

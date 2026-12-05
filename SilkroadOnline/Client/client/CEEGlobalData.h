@@ -47,6 +47,10 @@ public:
     // 0x0CA56C0: the value of the parameter stored under name (IEEParameter::GetValue), NULL if none.
     void* GetValue(const char* name);
 
+    // 0x0CBE4F0: the value of the parameter stored under name, created when missing (the name must be
+    // a registered parameter type).
+    void* GetOrCreateValue(const char* name);
+
 public:
     // vptr occupies +0x00.
     int                   m_nFrameCount;  // +0x04 - frames of the effect (programs size their frame tables)
