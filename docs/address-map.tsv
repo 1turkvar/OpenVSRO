@@ -31733,3 +31733,7 @@ sro_client	0x4b2860	sub_4B2860	CSockListener::CreateSessionForAccepted
 sro_client	0x4b7200	sub_4B7200	CFileSystem::CloseFile
 sro_client	0x95e5f0	sub_95E5F0	CShopData::Read
 sro_client	0x95e790	sub_95E790	CShopData::LinkTabs
+sro_client	0x830720	sub_830720	CGachaFreeParam::CGachaFreeParam
+sro_client	0x8308f0	sub_8308F0	CGachaFreeParam::~CGachaFreeParam
+sro_client	0x830a70	sub_830A70	CGachaFreeParam::ParseExpressionText
+sro_client	0x830a50	sub_830A50	CGachaFreeParam::~CGachaFreeParam scalar deleting destructor (vslot 0)
