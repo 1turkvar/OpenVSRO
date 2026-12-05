@@ -57,6 +57,7 @@
 #include "SCharLodData.h"
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "CProcess.h"
+#include "EventActionScript.h"                  // LoadEventActionScript (0x4F3310)
 #include <algorithm>                            // std::transform
 #include <time.h>
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
@@ -91,8 +92,6 @@ extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.c
 extern BOOL ParseHexString(const LString& strHex, DWORD* pdwValue);                                 // 0x53B9B0
 // The wide twin: a "0x"-prefixed hex string into *pdwValue.
 extern BOOL ParsePrefixedWideHexString(LWString* pstrHex, DWORD* pdwValue);                         // 0x53B830
-// The event action script file pszFile sent to the server (EventOn); non-zero when sent.
-extern int  LoadEventActionScript(const char* pszFile, void* pScratch);                             // 0x4F3310
 // RegSetValueEx of a DWORD under hRoot\pszKey (created when missing).
 extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue); // 0xBB78C0
 // nCount ghost users (random players) within fRadius of the local player.
@@ -2022,8 +2021,7 @@ int CIFConsole::CmdEventOn(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 2 || vecArgs[1].empty() )
         return 0;
-    BYTE abyScratch[4];
-    const int bSent = LoadEventActionScript(WideToLString(vecArgs[1].c_str()).c_str(), abyScratch);
+    const int bSent = LoadEventActionScript(WideToLString(vecArgs[1].c_str()).c_str());
     wchar_t szText[512];
     swprintf_s(szText, 512, bSent ? L"EventScript Regist : %s -> Send Ok" : L"EventScript Regist : %s -> Send Failed.",
                Arg(vecArgs, 1));

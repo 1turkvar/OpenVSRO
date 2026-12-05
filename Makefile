@@ -1740,6 +1740,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SNavMoveCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMoveDestination.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EventZoneCallback.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EventActionScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\FlagWarStatus.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompSimple.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCompBldg.obj \
