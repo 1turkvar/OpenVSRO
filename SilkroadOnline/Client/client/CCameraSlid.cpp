@@ -1,5 +1,25 @@
 #include "CCameraSlid.h"
 
+#include <math.h>
+
+#include "SGFXCamera.h"
+
+namespace
+{
+    // 2pi and pi as the floats the original compares and subtracts with.
+    const double kTwoPi = 6.283185482025146;
+    const double kPi    = 3.141592741012573;
+
+    // The angle brought into 0..2pi (the quotient is truncated, one less for a negative angle).
+    float WrapAngle(float fAngle)
+    {
+        int nTurns = (int)(fAngle / kTwoPi);
+        if ( fAngle < 0.0 )
+            --nTurns;
+        return (float)(fAngle - kTwoPi * (double)nTurns);
+    }
+}
+
 // 0x004DE880
 CCameraSlid::CCameraSlid()
 {
@@ -7,9 +27,9 @@ CCameraSlid::CCameraSlid()
     // +0x28 byte exactly as the original (which interleaves the vptr store among the float zeroes).
     m_byte04  = 0;
     m_pCamera = NULL;
-    m_byte28  = 0;
-    m_float18 = 0.0f;
-    m_float1C = 0.0f;
+    m_byTurnFlags = 0;
+    m_fPitchStep = 0.0f;
+    m_fYawStep = 0.0f;
     m_float20 = 0.0f;
 }
 
@@ -17,4 +37,45 @@ CCameraSlid::CCameraSlid()
 CCameraSlid::~CCameraSlid()
 {
     // Reset the vftable only; no field cleanup and no free in the non-deleting destructor.
+}
+
+// 0x004DEAC0
+bool CCameraSlid::SetTurnTargetYawPitch(float fFromX, float /*fFromY*/, float fFromZ, float fToX,
+                                        float /*fToY*/, float fToZ, float fTargetPitch, DWORD dwDuration)
+{
+    float fDeltaX = fToX - fFromX;
+    float fDeltaZ = fToZ - fFromZ;
+    m_pCamera->fYaw = WrapAngle(m_pCamera->fYaw);
+    m_fTargetYaw = WrapAngle((float)atan2((double)fDeltaX, (double)fDeltaZ));
+    m_fTargetPitch = fTargetPitch;
+    if ( m_pCamera->fYaw != m_fTargetYaw )
+    {
+        m_byTurnFlags |= 2;
+        float fStep = (float)(NormalizeAngleDelta(&m_pCamera->fYaw, &m_fTargetYaw) / ((double)m_dwStepUnit * 5.0));
+        m_fYawStep = (float)(fStep * (double)dwDuration);
+    }
+    if ( fTargetPitch != 0.0f )
+    {
+        m_byTurnFlags |= 1;
+        float fStep = (float)(NormalizeAngleDelta(&m_pCamera->fPitch, &m_fTargetPitch) / ((double)m_dwStepUnit * 5.0));
+        m_fPitchStep = (float)(fStep * (double)dwDuration);
+    }
+    m_byte04 = 1;
+    return true;
+}
+
+// 0x004DE7D0
+float __stdcall NormalizeAngleDelta(float* pFrom, float* pTo)
+{
+    double dDelta = *pTo - *pFrom;
+    if ( dDelta <= kPi )
+    {
+        if ( dDelta < -kPi )
+            *pFrom = (float)(*pFrom - kTwoPi);
+    }
+    else
+    {
+        *pTo = (float)(*pTo - kTwoPi);
+    }
+    return (float)(*pTo - *pFrom);
 }

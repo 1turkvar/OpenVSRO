@@ -4,9 +4,9 @@
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindEventZone 0x9383E0)
 #include "SEventZoneRecord.h"
 #include "CICPlayer.h"                      // g_pLocalPlayer (its event team)
+#include "CIEventRuntimeObj.h"                // g_setActiveEventZones (0x00EE77CC)
 
 // The event zones currently entered (CIEventRuntimeObj::OnLeave 0x5356F0 erases its zone id).
-extern LSet<DWORD>::Type g_setActiveEventZones;         // 0x00EE77CC
 // Per-zone state values (filled by a CNetProcessIn packet handler, 0x871D50); 0 = enterable.
 extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
 

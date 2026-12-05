@@ -12,6 +12,36 @@ namespace
                        + (fP0 * 2.0f - fP1 * 5.0f + fP2 * 4.0f - fP3) * fT2
                        + (fP1 * 3.0f - fP0 - 3.0f * fP2 + fP3) * fT3);
     }
+
+    // 2pi and pi as the floats the original compares and adds with.
+    const double kTwoPi = 6.283185482025146;
+    const double kPi    = 3.141592741012573;
+
+    // Moves *pAngle by whole turns until it lies on the near side of *pPrevious: when the difference
+    // is further than half a turn the angle is lowered to (or raised to) the previous one.
+    void UnwrapAgainst(const float* pPrevious, float* pAngle)
+    {
+        float fDelta = *pAngle - *pPrevious;
+        bool bLower = (fDelta < 0.0) ? (fDelta > -kPi) : (fDelta > kPi);
+        if ( bLower )
+        {
+            while ( *pPrevious < *pAngle )
+                *pAngle = (float)(*pAngle - kTwoPi);
+        }
+        else
+        {
+            while ( *pPrevious > *pAngle )
+                *pAngle = (float)(*pAngle + kTwoPi);
+        }
+    }
+}
+
+// 0x4DEEE0
+void UnwrapAngleSequence4(float* p0, float* p1, float* p2, float* p3)
+{
+    UnwrapAgainst(p0, p1);
+    UnwrapAgainst(p1, p2);
+    UnwrapAgainst(p2, p3);
 }
 
 // 0x4E0920

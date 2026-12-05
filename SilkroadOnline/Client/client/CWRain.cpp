@@ -140,10 +140,10 @@ void CWRain::Render()
     matStreak._42 = m_vPos.y;
     matStreak._43 = m_vPos.z;
 
-    D3DXVECTOR3 vTop, vRight, vLeft;
-    D3DXVec3TransformCoord(&vTop,   &s_vStreakTop,   &matStreak);
-    D3DXVec3TransformCoord(&vRight, &s_vStreakRight, &matStreak);
-    D3DXVec3TransformCoord(&vLeft,  &s_vStreakLeft,  &matStreak);
+    D3DXVECTOR4 vTop, vRight, vLeft;   // 0x110A400 / 410 / 420 (D3DXVec3Transform: 4-component out, w unused)
+    D3DXVec3Transform(&vTop,   &s_vStreakTop,   &matStreak);
+    D3DXVec3Transform(&vRight, &s_vStreakRight, &matStreak);
+    D3DXVec3Transform(&vLeft,  &s_vStreakLeft,  &matStreak);
 
     for (int i = 0; i < kTileCount; ++i)
     {

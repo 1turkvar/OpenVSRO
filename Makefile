@@ -1714,6 +1714,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICScriptObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIRuntimeStruct.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIEventRuntimeObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIItem.obj \
@@ -1878,6 +1879,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsoleObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
@@ -2127,6 +2129,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFUpdater.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGhachaItemSetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGachaFreeParam.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
@@ -2277,6 +2280,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SScriptCameraShake.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
@@ -2365,6 +2369,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
 	$(CL_OBJ)\Common\Framework\ClientNetBase.obj \
+	$(CL_OBJ)\Common\Framework\FileTransMgrFM.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
