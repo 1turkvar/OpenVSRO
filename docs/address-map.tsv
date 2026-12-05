@@ -26529,3 +26529,27 @@ sro_client	0x5af760	sub_5AF760	CNIFGuildWar::OnGuildWarChanged
 sro_client	0x5b3c50	sub_5B3C50	GetHostileGuildWnd (CNIFGuildWar.cpp helper, thiscall on the community window)
 sro_client	0x5b0970	sub_5B0970	CNIFGuildWarSlot::SetGuild
 sro_client	0x5bbef0	sub_5BBEF0	CNIFHostileGuild::SetEndWarEnabled
+sro_client	0x5a9190	sub_5A9190	CNIFFriendWnd::CreateObject
+sro_client	0x5a62b0	sub_5A62B0	CNIFFriendWnd::DestroyObject
+sro_client	0x5a8fc0	sub_5A8FC0	CNIFFriendWnd::CNIFFriendWnd
+sro_client	0x5a73a0	sub_5A73A0	CNIFFriendWnd::~CNIFFriendWnd
+sro_client	0x5a7500	sub_5A7500	CNIFFriendWnd::`scalar deleting destructor'
+sro_client	0x5a7480	sub_5A7480	CNIFFriendWnd::GetClassMetadataAddress
+sro_client	0x5a74a0	sub_5A74A0	CNIFFriendWnd::GetClassMetadataValue
+sro_client	0x5a62f0	sub_5A62F0	CNIFFriendWnd::GetSharedDispatchMetadata
+sro_client	0x5a9a40	sub_5A9A40	CNIFFriendWnd::SetVisible
+sro_client	0x5a8830	sub_5A8830	CNIFFriendWnd::OnMouseWheel
+sro_client	0x5a9a00	sub_5A9A00	CNIFFriendWnd::OnBindControls
+sro_client	0x5a7570	sub_5A7570	CNIFFriendWnd::OnAddFriendClicked
+sro_client	0x5a76c0	sub_5A76C0	CNIFFriendWnd::OnDeleteFriendClicked
+sro_client	0x5a7840	sub_5A7840	CNIFFriendWnd::OnAddFriendBoxResult
+sro_client	0x5a87c0	sub_5A87C0	CNIFFriendWnd::OnSimpleMsgBoxResult
+sro_client	0x5a6320	sub_5A6320	CNIFFriendWnd::DestroyAddFriendBox
+sro_client	0x5a7160	sub_5A7160	CNIFFriendWnd::ShowAddFriendBox
+sro_client	0x5a8700	sub_5A8700	CNIFFriendWnd::SelectFriend
+sro_client	0x5a92b0	sub_5A92B0	CNIFFriendWnd::RegisterFriendSlot
+sro_client	0x5a86a0	sub_5A86A0	CNIFFriendWnd::RefreshFriendRow
+sro_client	0x5a85c0	sub_5A85C0	CNIFFriendWnd::RefreshVisibleFriends
+sro_client	0x5a94f0	sub_5A94F0	CNIFFriendWnd::SortFriends
+sro_client	0x5a97b0	sub_5A97B0	CNIFFriendWnd::RebuildFriendList
+sro_client	0x5a7490	sub_5A7490	CNIFFriendWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
