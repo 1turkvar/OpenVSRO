@@ -35009,3 +35009,17 @@ sro_client	0x754320	sub_754320	CIFCheckConfirmWnd::SelectFirstOption
 sro_client	0x754270	sub_754270	CIFCheckConfirmWnd::OnOptionClicked
 sro_client	0x7543a0	sub_7543A0	CIFCheckConfirmWnd::SubmitSelection
 sro_client	0x753540	sub_753540	CIFCheckConfirmWnd::OnConfirm
+sro_client	0x7f7a90	sub_7F7A90	CIFEvent2006WorldCup::CIFEvent2006WorldCup
+sro_client	0x7f75e0	sub_7F75E0	CIFEvent2006WorldCup::~CIFEvent2006WorldCup
+sro_client	0x7f7dd0	sub_7F7DD0	CIFEvent2006WorldCup::CreateObject
+sro_client	0x7f6c00	sub_7F6C00	CIFEvent2006WorldCup::DestroyObject
+sro_client	0x7f76e0	sub_7F76E0	CIFEvent2006WorldCup::GetClassMetadataAddress
+sro_client	0x7f7700	sub_7F7700	CIFEvent2006WorldCup::GetClassMetadataValue
+sro_client	0x7f6c50	sub_7F6C50	CIFEvent2006WorldCup::CloseWindow
+sro_client	0x7f6c20	sub_7F6C20	CIFEvent2006WorldCup::OnTimer
+sro_client	0x7f7e40	sub_7F7E40	CIFEvent2006WorldCup::OnCreate
+sro_client	0x7f8370	sub_7F8370	CIFEvent2006WorldCup::DispatchEnabledPhases
+sro_client	0x7f7b10	sub_7F7B10	CIFEvent2006WorldCup::HideLetterIcons
+sro_client	0x7f7b70	sub_7F7B70	CIFEvent2006WorldCup::SetCompleted
+sro_client	0x7f80d0	sub_7F80D0	CIFEvent2006WorldCup::CollectLetter
+sro_client	0x7f81f0	sub_7F81F0	CIFEvent2006WorldCup::RenderCompletionEffect

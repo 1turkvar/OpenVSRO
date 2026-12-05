@@ -1826,6 +1826,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEvent2006WorldCup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckConfirmWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallHotStore.obj \
