@@ -116,6 +116,7 @@ struct SItemRecord;                     // Data/CItemData.h
 struct SItemReferenceEntry;             // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
+struct SNPCChatRecord;                  // Data/NPCChatData.h
 struct STypeID;
 
 class CGlobalDataManager
@@ -239,6 +240,8 @@ public:
     void                       CollectMagicOptGroups(DWORD dwGroupId, LList<SMagicOptGroupRecord*>::Type* pOut); // 0x9412E0
     // 0x938140: the quest record of questId (map +0x464), NULL on a miss.
     CQuestData*                FindQuest(DWORD dwQuestId);                         // 0x938140
+    // 0x93B2D0 (index FindRecordAt2096): the quest reward record dwRewardId (map +0x830), NULL on a miss.
+    CQuestRewardData*          FindQuestReward(DWORD dwRewardId);                  // 0x93B2D0
     // 0x93F5F0: the record of the item dwRefItemId (read on demand); asserts (GlobalDataManager.cpp
     // line 4935) and returns NULL when there is none.
     SItemRecord*               GetItemData(DWORD dwRefItemId);                     // 0x93F5F0
@@ -260,6 +263,11 @@ public:
     DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);           // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
     STeleportBuildingRecord*   GetTeleportBuildingRecord(DWORD dwRefObjId);        // 0x937F80
+    // 0x937FA0: the npcchat.txt row object of the NPC dwRefObjId (m_mapNPCChat); NULL if none.
+    CNPCChatData*              FindNpcChatData(DWORD dwRefObjId);                  // 0x937FA0
+    // 0x938000 (index GetMessageTipData): the npcchat.txt record of dwRefObjId (its message tip keys);
+    // NULL if none.
+    SNPCChatRecord*            GetMessageTipData(DWORD dwRefObjId);                // 0x938000
     // 0x93F670: the packed TypeID word of dwRefObjId's record.
     STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);               // 0x93F670
 

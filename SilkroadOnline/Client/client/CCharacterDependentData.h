@@ -38,6 +38,10 @@ public:
 
     // --- inlined accessors (they take the global as ECX) -------------------------------------
     SPartyInfo*              GetParty()                 { return &m_party; }            // 0x986F50
+    // 0x986F60: a new party: the three setting bits, active, no members yet; by0C set unless the
+    // local character's object kind is the default one.
+    void                     SetPartySettings(BYTE bySetting1, BYTE bySetting2, BYTE bySetting4);
+    BYTE                     SetLocalPartyLeader(BYTE bLeader) { m_party.bLocalIsLeader = bLeader; return bLeader; } // 0x986FB0
     bool                     IsPartyActive() const      { return m_party.bActive != 0; } // 0x987070
     bool                     IsLocalPartyLeader() const { return m_party.bLocalIsLeader != 0; } // 0x987080
     SCharacterDerivedStats*  GetDerivedStats()          { return &m_derivedStats; }     // 0x987090
@@ -186,7 +190,7 @@ public:
     void          RemoveVote(DWORD dwVoteId);                                           // 0x99D8A0
     DWORD         GetPendingVoteValue();                                                // 0x99DA70
     SGuildVote*   FindVote(DWORD dwVoteId);                                             // 0x99DA90
-    void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
+    char          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0 (the new count)
     SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
 
     // --- guild positions ------------------------------------------------------------------------

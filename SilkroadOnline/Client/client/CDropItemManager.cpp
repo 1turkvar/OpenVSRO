@@ -33,8 +33,11 @@ extern DWORD       Entity_GetStateFlags65C(void* pObj);        // obj+0x65C
 extern WORD        Entity_GetRegion6BC(void* pObj);            // obj+0x6BC
 extern const float* Entity_GetPos6C0(void* pObj);             // obj+0x6C0 (world xyz)
 
-// Region-aware squared distance between two (region, xyz) points. Returns a double. 0x9ED1E0.
-extern double Region_SquaredDistance(WORD wRegionA, const float* pPosA, WORD wRegionB, const float* pPosB);
+// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
+// pOutDelta (optional) gets the delta.
+struct Vector3;   // EngineCommon/EngineMath.h
+extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
+                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 
 
 // BSAssert dialog (ported) used where the original asserts dwGIDItem != 0.
@@ -180,7 +183,7 @@ bool CDropItemManager::FindNearestPickupItem(BYTE byPickupMask, WORD wRegion, co
             continue;
 
         const float itemPos[3] = { pRec->fPosX, pRec->fPosY, pRec->fPosZ };
-        double fDist = Region_SquaredDistance(wRegion, pPos, pRec->wRegionID, itemPos);
+        double fDist = ComputeRegionDistanceSquared(&wRegion, pPos, &pRec->wRegionID, itemPos, NULL);
         if (fDist >= 250000.0)       // 500-unit pickup radius, squared
             continue;
 

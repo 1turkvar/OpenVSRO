@@ -1,5 +1,6 @@
 // NetProcessInInterface.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInterface.cpp): the CNetProcessIn
 // handlers that mostly drive interface windows.
+#include "client/ClientNet.h"            // g_pClientNet: the server notice (winsock2.h before windows.h)
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
@@ -9,42 +10,321 @@
 #include "CIFCOS.h"
 #include "CIFCOSInventory.h"
 #include "CIFExchange.h"
+#include "CIFWnd.h"                     // FormatToStaticWString
 #include "CIFButton.h"
 #include "CCharacterDependentData.h"     // g_charDependentData: the party
 #include "SPartyInfo.h"
+#include "SPartyMember.h"
+#include "SPartyMemberPacket.h"
+#include "CPartyRegDataMgr.h"
 #include "CMessageBoxManager.h"
 #include "CTextStringManager.h"         // g_TextStringManager
+#include "CIFMessageBox.h"              // MSGBOX_*
+#include "CNIFQuestReward.h"
+#include "SInterfaceNetSenderView.h"     // g_InterfaceNetSender
+#include "StringConvert.h"              // MultiToLWString
+#include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 #include "CNIFGuildWnd.h"
+#include "CNIFFreeBattlePvp.h"
+#include "CNIFFreeBattlePvpSlot.h"
+#include "CNIFFriendWnd.h"
+#include "SFriend.h"
+#include "CNIFGPHistoryWnd.h"
 #include "CNIFGuildWar.h"
 #include "SGuildInfo.h"
 #include "SGuildMember.h"
+#include "SGuildVote.h"
+#include "CNIFHostileGuild.h"
+#include "CNIFLetter.h"
+#include "CIFStoreForPackage.h"
+#include "SServerNotice.h"
+#include "CSOItem.h"
+#include "CIFEquipment.h"
+#include "CIFInventory.h"
+#include "CIFMainPopup.h"
+#include "CGlobalDataManager.h"         // g_GlobalDataManager
+#include "SCharacterDerivedStats.h"
+#include <stdio.h>                      // swprintf_s
+#include "CICharactor.h"
+#include "CGEffSoundBody.h"             // g_pSoundBody
+#include "CIF_NPCWindow.h"
+#include "CIF_NPCTalk.h"
+#include "SNPCTalkOption.h"
+#include "CICNPC.h"                     // g_CICNPCRuntimeClass
+#include "CICMonster.h"                 // g_CICMonsterRuntimeClass
+#include "CICCos.h"                     // g_CICCosRuntimeClass
+#include "CITeleportGate.h"             // g_CITeleportGateRuntimeClass
+#include "Data/CTeleportBuilding.h"
+#include "Data/CItemData.h"
+#include "Data/NPCChatData.h"
+#include "Data/SObjectDefinition.h"
+#include "TypeID.h"
+#include "SDungeonEntry.h"
+#include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "CNIFUnderMenuBar.h"
+#include "CNIFEventWord.h"
+#include "CIFVerticalScroll.h"
+#include "SSkillWndView.h"
+#include "SQuestStateRecord.h"
+#include "SQuestInfo.h"
+#include "SQuest.h"
+#include "CQuestManager.h"
+#include "SSentOpcode.h"
+#include "CGame.h"                      // GetSentOpcodeHistory
+#include "Data/CSkillData.h"
+#include <string.h>                     // memset
 
 // --- unported callees ---
-class CIFMainPopup;                     // unported
-// 0x6A1D50 (CIFMainPopup): its second panel, the equipment window.
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// 0x6AB830 (CIFEquipment, index CopySlot7To): the equipment window's slot 7 value.
-extern void (__thiscall* CIFEquipment_CopySlot7To)(CIFWnd* pEquipment, WORD wValue);              // 0x6AB830
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
-// 0x6AE4E0 (CIFEquipment, index ConsumeEquippedItem).
-extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
-// 0x6A1EA0 (CIFMainPopup): refresh its party panel (+0x7CC, CIFParty::RefreshParty 0x6D6640).
-extern void (__thiscall* CIFMainPopup_RefreshParty)(CIFMainPopup* pPopup);                         // 0x6A1EA0
+// 0x6D6640 (CIFParty, unported): the party panel is refreshed.
+extern void (__thiscall* CIFParty_RefreshParty)(CIFWnd* pParty);                               // 0x6D6640
+// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
+extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
+// 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
+extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
+// 0x8CBAA0 (CGlobalDataManager, index NotifyKind3): the selected NPC's reference id.
+extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pData, DWORD dwRefObjId); // 0x8CBAA0
+// 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
+extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
+// 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
+extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
+// 0x8CBC40 (CGlobalDataManager, index OrControllerFlags): the controller (+0xB6C) ORs the QWORD flags.
+extern void (__thiscall* CGlobalDataManager_OrControllerFlags)(CGlobalDataManager* pData, DWORD dwLow, DWORD dwHigh); // 0x8CBC40
+// 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
+extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
+// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
+extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);                          // 0x8C1B40
+// CIFRequestGuildWar (the guild war request window, control 59; unported): its details and parameters.
+extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
+                                                           DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
+extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
+// 0x79A200 (CGInterface, index ClearModalEntry): the modal window list (0xEEC03C) drops dwWindowId.
+extern void (__thiscall* CGInterface_ClearModalEntry)(CGInterface* pInterface, DWORD dwWindowId);   // 0x79A200
+// 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
+extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
+// 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
+extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
+// 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
+extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 class CGuildManager;                    // unported
 extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
 extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
+// 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
+// CIFParty (unported; the party panel of the main popup).
+extern void (__thiscall* CIFParty_UpdatePartySettingText)(CIFWnd* pParty);                        // 0x6D5EF0
+extern void (__thiscall* CIFParty_ClearParty)(CIFWnd* pParty);                                    // 0x6D6D00
+extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);                // 0x6D5AB0
+// 0x6DA450 (CIFQuickPartyWnd, unported).
+extern void (__thiscall* CIFQuickPartyWnd_SetMoveLocked)(CIFWnd* pQuickParty, BYTE bLocked);      // 0x6DA450
+// CIFPartyMatch (unported; panel 130): the registered parties.
+extern void (__thiscall* CIFPartyMatch_RefreshMemberRows)(CIFWnd* pWnd);                          // 0x73A770
+extern void (__thiscall* CIFPartyMatch_RefreshButtonStates)(CIFWnd* pWnd);                        // 0x7384A0
+extern void (__thiscall* CIFPartyMatch_RemovePartyId)(CIFWnd* pWnd, DWORD dwRegId);               // 0x73A700
+extern void (__thiscall* CIFPartyMatch_UpdatePartySlot)(CIFWnd* pWnd, DWORD dwRegId);             // 0x73A980
+// 0x7387C0 (free): register the own party for the party match again when it was registered.
+extern void RegisterCurrentUserIfEligible();                                                       // 0x7387C0
+extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
+// CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
+extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
+extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
 
 namespace
 {
     const DWORD kSystemMessageColor = 0xFFDBC99B;
+    const char  kSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInterface.cpp";
+    const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
+    const int   ASSERT_LINE_JOB_TYPE = 3092;           // OnJobExpUpdate
+    const BYTE  JOB_DONATION_MENU = 0;                 // OnJobDonationResult kinds
+    const BYTE  JOB_DONATION_DONE = 1;
+    const BYTE  TOO_FAR_FROM_TRADE_CART = 1;           // OnTooFarError kinds
+    const BYTE  TOO_FAR_FROM_MONSTER    = 2;
+    const UINT  CONTROL_REQUEST_GUILD_WAR = 59;        // CGInterface panel: CIFRequestGuildWar (0x799890)
+    const UINT  CONTROL_GP_HISTORY      = 186;         // CGInterface panel: CNIFGPHistoryWnd (0x799800)
+    const WORD  ERROR_FRIEND_REQUEST_ANSWER = 0x640B;  // OnFriendRequestResult: an answer byte follows
+    const BYTE  FRIEND_ANSWER_REFUSED   = 0;
+    const BYTE  FRIEND_ANSWER_CANCELLED = 2;
+    const BYTE  FRIEND_REQUEST_SENT     = 1;           // CNIFFriendWnd::m_byRequestState
+    const BYTE  FRIEND_REQUEST_ASKED    = 2;
+
+    // 0x799520: the friend window (child 646 of the NIF community window 177).
+    CNIFFriendWnd* FriendWnd()
+    {
+        return static_cast<CNIFFriendWnd*>(g_pCGInterface->FindWnd177Child646());
+    }
+    const BYTE  JOB_TYPE_TRADER = 1;                   // CICUser::GetJobType
+    const BYTE  JOB_TYPE_THIEF  = 2;
+    const BYTE  JOB_TYPE_HUNTER = 3;
+    const DWORD NIF_QUEST_RE    = 188;                 // g_NInterfaceResource: CNIFQuestReward
+    const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
+    const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
+    const BYTE  NPC_FUNCTION_11         = 11;       // OnNpcFunctionOpened: NPC functions without a FUNC_ name
+    const BYTE  NPC_FUNCTION_13         = 13;
+    const int   NPC_KIND_STORAGE        = 5;        // CGInterface::ToggleNpcTradeWnd: the storage
+    const BYTE  JOB_ALIAS_CHECKED       = 0;        // OnJobAliasResult modes
+    const BYTE  JOB_ALIAS_SET           = 1;
+    const UINT  CONTROL_JOB_ALIAS       = 63;       // CGInterface panel: CIFJobAlias
+    const BYTE  JOB_RANKING_ACTIVE      = 0;        // OnJobRanking kinds
+    const BYTE  JOB_RANKING_CONTRIBUTION = 1;
+    const BYTE  QUEST_TALK_QUEST_LIST   = 4;        // CIF_NPCTalk::SetupTalkMenu kinds with a quest list
+    const BYTE  QUEST_TALK_QUEST_LIST_ITEM = 5;     //   (5: and an item name)
+    const BYTE  GUILD_VOTE_STARTED      = 1;        // OnGuildVote actions
+    const BYTE  GUILD_VOTE_ENDED        = 3;
+    const BYTE  GUILD_VOTE_CHOICE_CHANGED = 4;
+    const BYTE  GUILD_VOTE_TIME         = 5;
+    const BYTE  GUILD_VOTE_ELECTED      = 1;        // GUILD_VOTE_ENDED outcomes
+    const BYTE  GUILD_VOTE_BROKEN       = 2;
+    const UINT  CONTROL_GUILD_MASTER_ELECTION = 57; // CGInterface panel: CIFGuildMasterElection
+    const int   ASSERT_LINE_GUILD_VOTE_RESULT = 4928;
+    const int   ASSERT_LINE_GUILD_VOTE_COUNT  = 4960;
+    const int   ASSERT_LINE_GUILD_VOTE_ACTION = 4982;
+    const BYTE  EQUIP_COOLDOWN_KIND     = 2;        // OnEquipCooldown
+    const BYTE  EQUIP_COOLDOWN_STARTED  = 1;
+    const BYTE  EQUIP_COOLDOWN_ENDED    = 2;
+    const DWORD FREE_PVP_CAPE_COUNT     = 5;        // CICUser::GetUnknown828: the free-PVP cape 1 .. 5
+    const int   EFFECT_FREE_PVP_CAPE_FIRST = (int)0x80000031;   // CICharactor::SetAttachedEffect, cape 1
+    const BYTE  TIMER_FREE_PVP_CAPE_FIRST = 27;     // CGInterface::RestartTimer, cape 1
+    const BYTE  GUILD_WAR_JOINED        = 0;        // OnUserGuildInfo: the guild war byte
+    const BYTE  GUILD_WAR_LEFT          = 1;
+    const BYTE  MESSENGER_FRIEND_ADDED  = 2;        // OnMessengerNotice jobs (MsgrJobNM)
+    const BYTE  MESSENGER_FRIEND_REMOVED = 3;
+    const BYTE  MESSENGER_FRIEND_STATUS = 4;
+    const BYTE  MESSENGER_LETTER_RECEIVED = 8;
+    const BYTE  MESSENGER_LETTER_UNKNOWN = 9;
+    const BYTE  FRIEND_ONLINE           = 0;        // SFriend::byStatus
+    const BYTE  FRIEND_OFFLINE          = 1;
+    const int   ASSERT_LINE_MESSENGER_JOB = 5667;
+    const BYTE  PVP_CAPE_NONE           = 0;        // CICUser::GetPvpCape
+    const BYTE  PVP_CAPE_NONE_SPAWN     = 0xFF;
+    const int   EFFECT_PVP_CAPE_FIRST   = (int)0x8000002C;   // CICharactor::SetAttachedEffect, cape 1
+    const int   EFFECT_NAME_GUILD_WAR   = (int)0x80000028;
+    const int   EFFECT_NAME_HOSTILE     = (int)0x8000001E;
+    const BYTE  PARTY_INFO_SETTINGS     = 0x01;     // OnPartyInfo parts
+    const BYTE  PARTY_INFO_MEMBERS      = 0x02;
+    const BYTE  PARTY_JOB_DISBANDED     = 1;        // OnPartyUpdate jobs
+    const BYTE  PARTY_JOB_MEMBER_JOINED = 2;
+    const BYTE  PARTY_JOB_MEMBER_LEFT   = 3;
+    const BYTE  PARTY_JOB_MEMBER_DATA   = 6;
+    const BYTE  PARTY_JOB_LEADER_CHANGED = 9;
+    const BYTE  PARTY_LEAVE_LOGOUT      = 1;        // PARTY_JOB_MEMBER_LEFT reasons
+    const BYTE  PARTY_LEAVE_SECEDE      = 2;
+    const BYTE  PARTY_LEAVE_SERVER_MIGRATION = 3;
+    const BYTE  PARTY_LEAVE_BOOTED      = 4;
+    const int   PARTY_GAUGE_STEPS       = 10;       // the health / mana nibbles of a party member
+    const UINT  CONTROL_PARTY_MATCH     = 130;      // CGInterface panel: CIFPartyMatch (0x799680)
+
+    // 0x799680: the party match window (NULL when not created).
+    CIFWnd* PartyMatchWnd()
+    {
+        return g_pCGInterface->m_windows.FindValueByKey(CONTROL_PARTY_MATCH, true);
+    }
+
+    // The five cape checks of the free-PVP window: only cape byCape (1 .. 5; 0 none) checked.
+    void SetCapeChecks(CNIFFreeBattlePvpSlot* pCapes, BYTE byCape)
+    {
+        pCapes->SetRedCapeChecked(byCape == 1);
+        pCapes->SetGrayCapeChecked(byCape == 2);
+        pCapes->SetBlueCapeChecked(byCape == 3);
+        pCapes->SetWhiteCapeChecked(byCape == 4);
+        pCapes->SetYellowCapeChecked(byCape == 5);
+    }
+
+    // The talk of a guild NPC (window shown) shows its menu again.
+    void RefreshGuildNpcMenu()
+    {
+        CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
+        if ( !pNpcWindow->IsVisible() )
+            return;
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk();
+        if ( pTalk->HasFunction(CIF_NPCTalk::FUNC_GUILD) )
+            pTalk->ShowNpcMenu();
+    }
+
+    // 0x7994B0: the specialty store (shop) window.
+    CIFStoreForPackage* SpecialtyStore()
+    {
+        return static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));
+    }
+    const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
+    const int   MSGBOX_GUILD_INVITATION = 15;       // CMessageBoxManager::CloseMessageBox
+    const WORD  ERROR_NOT_VOTE_TIME     = 0x4C33;   // OnMasterReleaseVote: a message box instead
+    const WORD  ERROR_GUILD_WAR_NO_COMPENSATION = 0x4C45;   // OnGuildWarCompensation: likewise
+    const BYTE  NPC_MENU_GUILD          = 15;       // CIF_NPCTalk menus
+    const BYTE  NPC_MENU_JOB_FIRST      = 20;       // the job menus 20 .. 22
+    const BYTE  NPC_MENU_JOB_LAST       = 22;
+
+    // The NPC talk menu again when the talk offers a job menu (20 .. 22; the original finds 20 in the
+    // talk's menu map inline, then asks HasMenu for 21 and 22).
+    void ShowNpcJobMenu()
+    {
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+        for ( BYTE byMenu = NPC_MENU_JOB_FIRST; byMenu <= NPC_MENU_JOB_LAST; ++byMenu )
+        {
+            if ( pTalk->HasFunction(byMenu) )
+            {
+                pTalk->ShowNpcMenu();
+                return;
+            }
+        }
+    }
+    const BYTE  EXCHANGE_OFFER_ITEM     = 1;        // OnExchangeOwnOffer kinds
+    const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
+    const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
+    const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    const WORD  ERROR_GUILD_SECESSION_PENALTY = 0x4C3C;   // OnGuildCreated: the remaining penalty follows
+    const BYTE  EXCHANGE_OFFER_GOLD     = 2;
+    const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
+    const BYTE  GUILD_WAR_LIST_REMOVE   = 1;
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
     const UINT  CONTROL_EXCHANGE    = 26;       // CGInterface panel: CIFExchange
     const WORD  ERROR_PARTY_JOIN_CANCELLED = 0x2C10;   // OnJoinPartyAck: closes the invitation box instead
     const int   MSGBOX_PARTY_INVITATION    = 6;        // CMessageBoxManager::CloseMessageBox
     const BYTE  ACTION_LOCK_MODE    = 2;        // CGInterface::m_by620 values from 2 keep the action flag
+
+    const BYTE  RESULT_ERROR_2      = 2;        // OnNpcSelected
+    const WORD  ERROR_CANT_SWAP_JOB_ITEM = 0x6007;
+    const BYTE  VITAL_INFO_HP       = 0x01;     // the vital mask of a selected non-user
+    const BYTE  VITAL_INFO_MP       = 0x02;
+    const BYTE  VITAL_INFO_ABNORMAL = 0x04;
+    const int   ASSERT_LINE_VITAL_MP       = 261;
+    const int   ASSERT_LINE_VITAL_ABNORMAL = 262;
+    const int   ASSERT_LINE_NPC_GATE       = 344;   // the GetGidObjectChecked lines of 0xB045
+    const int   ASSERT_LINE_NPC_RECORD     = 459;
+    const int   ASSERT_LINE_NPC_GATE_TIP   = 596;
+    const BYTE  NPC_FUNCTION_2          = 2;        // the server's NPC function ids (CIF_NPCTalk::HasFunction)
+    const BYTE  NPC_FUNCTION_STORE      = 4;
+    const BYTE  NPC_FUNCTION_5          = 5;
+    const BYTE  NPC_FUNCTION_JOB        = 12;
+    const BYTE  NPC_FUNCTION_TELEPORT   = 28;
+    const BYTE  NPC_FUNCTION_FORTRESS   = 31;
+    const BYTE  NPC_FUNCTION_ARENA      = 33;
+    const BYTE  JOB_STATE_NONE          = 4;        // a selected user without a job level
+    const int   NPC_OPTION_FLAG_WAR     = 0x38;     // CIF_NPCTalk option ids
+    const DWORD NPC_OPTION_ARENA        = 0x3A;
+    const int   CONTROL_GHACHA          = 140;      // CGInterface panel: CIFGhaCha
+    const DWORD NIF_UNDER_MENU_BAR      = 175;      // CNInterfaceResource ids
+    const DWORD NIF_EVENT_WORD          = 178;
+    const BYTE  ITEM_CHANGE_REF_ID      = 0x01;     // OnItemChanged mask bits
+    const BYTE  ITEM_CHANGE_OPT_LEVEL   = 0x02;
+    const BYTE  ITEM_CHANGE_VARIANCE    = 0x04;
+    const BYTE  ITEM_CHANGE_QUANTITY    = 0x08;
+    const BYTE  ITEM_CHANGE_DURABILITY  = 0x10;
+    const BYTE  ITEM_CHANGE_MAGIC_PARAMS = 0x20;
+    const BYTE  ITEM_CHANGE_STATE       = 0x40;
+    const BYTE  ITEM_CHANGE_REMAIN_TIME = 0x80;
+    const int   ASSERT_LINE_SKILL_LEARNED     = 2223;   // the skill / mastery answers
+    const int   ASSERT_LINE_MASTERY_LEVEL_UP  = 2247;
+    const int   ASSERT_LINE_MASTERY_WITHDRAWN = 2318;
+    const int   ASSERT_LINE_DUMP_SENT_OPCODES = 6295;
+    const BYTE  QUEST_STATE_ADDED       = 0;        // CICPlayer::UpdateQuestState kind
+    const BYTE  QUEST_UPDATE_ADD        = 1;        // OnQuestUpdate kinds
+    const BYTE  QUEST_UPDATE_CHANGE     = 2;
+    const BYTE  QUEST_UPDATE_REMOVE     = 3;
+    const BYTE  QUEST_UPDATE_REMOVE_2   = 4;
+    const WORD  XMAS_ERROR_SOCKS        = 3;        // OnXmasEventResult errors
+    const WORD  XMAS_ERROR_INVENTORY    = 4;
 
     CIFExchange* GetExchangeWnd()
     {
@@ -176,6 +456,28 @@ void CNetProcessIn::OnExchangeClosed(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
     }
+}
+
+// 0x880840 [0x3088]
+void CNetProcessIn::OnExchangeFailed(CMsgStreamBuffer* pMsg)
+{
+    WORD wError = 0;
+    *pMsg >> wError;
+    if ( g_pCGInterface->m_by508 )                      // inline 0x777D70: the exchange window is open
+        g_InterfaceNetSender.SendExchangeCancel();
+    if ( g_pCGInterface->m_bHideStatusBars )            // inline 0x798DA0
+        CGInterface_ClearModalEntry(g_pCGInterface, GetExchangeWnd()->GetWindowId());
+    // The window must not be kept while it is hidden now (restored at the end).
+    if ( !GetExchangeWnd()->IsKeepWhileHidden() )
+        GetExchangeWnd()->SetKeepWhileHidden(1);
+    g_pCGInterface->ToggleExchangeWnd(0);
+    g_pCGInterface->m_by509 = 0;                        // inline setter 0x777BD0
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_PARTY_PROPOSAL2);
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_PARTY_PROPOSAL);
+    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_DEAL_ASK);
+    g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_STRGERR_ITEM_EXCHANGE_FAILED"));
+    GetExchangeWnd()->SetKeepWhileHidden(0);
 }
 
 // 0x880970 [0x30E8]
@@ -317,9 +619,9 @@ void CNetProcessIn::OnEquipmentSlot7(CMsgStreamBuffer* pMsg)
 {
     WORD wValue = 0;
     *pMsg >> wValue;
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-    CIFEquipment_CopySlot7To(pEquipment, wValue);
-    CIFEquipment_ConsumeEquippedItem(pEquipment, 0);
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    pEquipment->SetAmmunitionQuantity(wValue);
+    pEquipment->ConsumeAmmunition(0);
 }
 
 // 0x882DE0 [0x3153]
@@ -341,7 +643,7 @@ void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
     g_charDependentData.ReadGuildData(pMsg);
     static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
     static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
-    CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+    CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
 
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
     SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(g_pLocalPlayer->GetCharName());
@@ -364,4 +666,2464 @@ void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
                                            LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
     }
     CGuildManager_UpdateGuildNameColors(&g_guildManager);
+}
+
+// 0x880330 [0xB081]
+void CNetProcessIn::OnExchangeStarted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    g_pCGInterface->m_by509 = 0;                 // inline setter 0x777BD0
+    if ( byResult == 1 )
+    {
+        DWORD dwPartnerGID = 0;
+        *pMsg >> dwPartnerGID;
+        CICharactor* pPartner = static_cast<CICharactor*>(
+            CIGIDObject::GetGidObjectChecked(dwPartnerGID, kSourceFile, ASSERT_LINE_EXCHANGE_PARTNER));
+        if ( pPartner )
+            GetExchangeWnd()->SetPartner(pPartner);
+        GetExchangeWnd()->SetKeepWhileHidden(1);
+        g_pCGInterface->ToggleExchangeWnd(1);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8803F0 [0x3085]
+void CNetProcessIn::OnExchangeRequested(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwRequesterGID = 0;
+    *pMsg >> dwRequesterGID;
+    GetExchangeWnd()->SetKeepWhileHidden(1);
+    g_pCGInterface->ToggleExchangeWnd(1);
+}
+
+// 0x880B10 [0xB051]
+void CNetProcessIn::OnStatPointReturned(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        --g_pLocalPlayer->m_wStatPoints;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+}
+
+// 0x881090 [0x30CD]
+void CNetProcessIn::OnPkPenaltyPoint(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwSeconds = 0;
+    *pMsg >> dwSeconds;
+    g_pLocalPlayer->SetPKPenaltyPoint(dwSeconds);
+    if ( !g_pCGInterface )
+        return;
+    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    if ( g_pLocalPlayer->GetAccountFlag0() )
+        g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PK Penalties:%dseconds", dwSeconds);
+}
+
+// 0x881100 [0x30CE]
+void CNetProcessIn::OnDailyPkCount(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    g_pLocalPlayer->SetDailyPK(byCount);
+    if ( !g_pCGInterface )
+        return;
+    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    if ( g_pLocalPlayer->GetAccountFlag0() )
+        g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PKCnt D:%d", byCount);
+}
+
+// 0x881170 [0x30D3]
+void CNetProcessIn::OnTotalPkCount(CMsgStreamBuffer* pMsg)
+{
+    WORD wCount = 0;
+    *pMsg >> wCount;
+    g_pLocalPlayer->SetTotalPK(wCount);
+    if ( !g_pCGInterface )
+        return;
+    CIFPlayerMiniInfo_RefreshPkPenaltyTooltip(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+    if ( g_pLocalPlayer->GetAccountFlag0() )
+        g_pCGInterface->ShowSystemMessageColorFormat(0xFF, kSystemMessageColor, 1, L"(Test_GM)PKLevel L:%d", wCount);
+}
+
+// 0x881450 [0xB0D8]
+void CNetProcessIn::OnQuestStarted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwQuestId = 0;
+        *pMsg >> dwQuestId;
+        g_pSoundBody->PlayUiSound(L"snd_quest");
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+}
+
+// 0x881820 [0xB0F1]
+void CNetProcessIn::OnGuildNpcMenuResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881A70 [0xB0F9]
+void CNetProcessIn::OnGuildNoticeUpdated(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_GUILD_COMMON_KNOW_REMIND_UPDATE"));
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881D00 [0xB106]
+void CNetProcessIn::OnGuildVoteResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ReadVoteResult(pMsg);
+        if ( SGuildVote* pVote = g_charDependentData.FindVoteByType(0) )
+            g_pCGInterface->ToggleGuildMasterElectionWnd(1, pVote->dwVoteId, pVote->dwValue0C);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(21, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881D80 [0xB107]
+void CNetProcessIn::OnResult2Error21(CMsgStreamBuffer* pMsg)
+{
+    ShowResult2Error(pMsg, 21);
+}
+
+// 0x881EC0 [0xB110]
+void CNetProcessIn::OnHostileGuildResult(CMsgStreamBuffer* pMsg)
+{
+    ShowResult2Error(pMsg, 16);
+    static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetHostileGuildWnd()->m_by78C = 0;   // setter 0x5BBF60
+}
+
+// 0x881FD0 [0xB304]
+void CNetProcessIn::OnResultDwordError19(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwValue = 0;
+        *pMsg >> dwValue;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(19, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x882030 [0xB30B]
+void CNetProcessIn::OnLetterList(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ClearStoredEntries();
+        g_charDependentData.ReadStoredEntries(pMsg);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->RebuildLetterList();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881600 [0x30E0]
+void CNetProcessIn::OnSpecialtyPrices(CMsgStreamBuffer* pMsg)
+{
+    CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(
+        g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));   // 0x7994B0
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        DWORD dwRefItemId = 0;
+        DWORD dwPrice = 0;
+        *pMsg >> dwRefItemId;
+        *pMsg >> dwPrice;
+        pStore->SetItemPrice(dwRefItemId, dwPrice);
+    }
+}
+
+// 0x8819E0 [0xB0F2], 0x881BD0 [0xB0FA] (two copies)
+void CNetProcessIn::OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        if ( CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow() )
+        {
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWnd)->GetTalk() )
+                pTalk->ShowNpcMenu();
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8820B0 [0xB309]
+void CNetProcessIn::OnLetterSent(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_LETTER_SENDOK"));
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+    else
+    {
+        return;
+    }
+    static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->UpdateGuildLetterButtons();
+}
+
+// 0x882130 [0xB30A]
+void CNetProcessIn::OnLetterDeleted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byIndex = 0;
+        *pMsg >> byIndex;
+        g_charDependentData.RemoveStoredEntry(byIndex);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->RebuildLetterList();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x886AC0 [0xB04B]
+void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CGInterface_OnEscapeCloseWnds(g_pCGInterface);
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+    }
+    // (The original also assigns "" to an unused local string here.)
+}
+
+// 0x881740 [0xB0E6]
+void CNetProcessIn::OnPrevJobInfo(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byJobA = 0, byJobC = 0, byJobB = 0;
+        int  nValueA = 0, nValueC = 0, nValueB = 0;
+        *pMsg >> byJobA;
+        *pMsg >> nValueA;
+        *pMsg >> byJobC;
+        *pMsg >> nValueC;
+        *pMsg >> byJobB;
+        *pMsg >> nValueB;
+        g_pCGInterface->TogglePrevJobInfoWnd(1, byJobA, nValueA, byJobB, nValueB, byJobC, nValueC);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881890 [0xB0F8]
+void CNetProcessIn::OnGuildDataRefresh(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ReadGuildData(pMsg);
+        g_charDependentData.RecomputeGuildMemberRanks();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_INVITATION_CLOSED )
+            g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(MSGBOX_GUILD_INVITATION);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8832A0 [0x0FFC]
+void CNetProcessIn::OnServerNotice(CMsgStreamBuffer* pMsg)
+{
+    pMsg->m_nRead = pMsg->m_nWritten;          // the message itself is not read
+    SServerNotice notice;
+    notice.byType = 0;
+    notice.byKind = 0;
+    notice.dwValue = 0;
+    g_pClientNet->GetServerNotice(&notice);
+    LWString strNotice = FormatTimeNoticeMessage(&notice);
+    if ( g_pCGInterface )
+        g_pCGInterface->ShowSystemMessageByType(0, strNotice.c_str());
+}
+
+// 0x88A770 [0x30EF]
+void CNetProcessIn::OnGuildWarListChange(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byOperation = 0;
+    DWORD dwGuildId = 0;
+    *pMsg >> byOperation;
+    *pMsg >> dwGuildId;
+    if ( byOperation == GUILD_WAR_LIST_ADD )
+        g_guildWarMap.insert(dwGuildId);
+    else if ( byOperation == GUILD_WAR_LIST_REMOVE )
+        g_guildWarMap.erase(dwGuildId);
+}
+
+// 0x880590 [0x3089]
+void CNetProcessIn::OnExchangeOwnOffer(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    if ( byKind == EXCHANGE_OFFER_ITEM )
+    {
+        CSOItem item;
+        BYTE bySlot = 0;
+        *pMsg >> bySlot;
+        item.Read(pMsg, 1);
+        GetExchangeWnd()->SetSlotItem(false, bySlot, &item);
+    }
+    else if ( byKind == EXCHANGE_OFFER_GOLD )
+    {
+        __int64 n64Gold = 0;
+        *pMsg >> n64Gold;
+        GetExchangeWnd()->SetSelfGold(n64Gold);
+    }
+}
+
+// 0x880F80 [0x303D]
+void CNetProcessIn::OnDerivedStats(CMsgStreamBuffer* pMsg)
+{
+    SCharacterDerivedStats* pStats = g_charDependentData.GetDerivedStats();
+    *pMsg >> pStats->dwValue00;
+    *pMsg >> pStats->dwValue04;
+    *pMsg >> pStats->dwValue08;
+    *pMsg >> pStats->dwValue0C;
+    pMsg->ReadBytes(&pStats->dwValue10, 8);      // four WORDs (+0x10 .. +0x16)
+    *pMsg >> pStats->dwMaxHealth;
+    *pMsg >> pStats->dwMaxMana;
+    *pMsg >> pStats->wStrength;
+    *pMsg >> pStats->wIntellect;
+    if ( !g_pLocalPlayer )
+        return;
+    g_pLocalPlayer->SetMaxHealth(pStats->dwMaxHealth);
+    g_pLocalPlayer->SetMaxMana(pStats->dwMaxMana);
+    g_pLocalPlayer->SetStrength(pStats->wStrength);
+    g_pLocalPlayer->SetIntellect(pStats->wIntellect);
+}
+
+// 0x881AE0 [0xB0F6]
+void CNetProcessIn::OnGuildPointsDonated(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwPoints = 0;
+        *pMsg >> dwPoints;
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_GP_SUBSCRIPION_RESULT")->c_str(), dwPoints);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8857B0 [0xB105]
+void CNetProcessIn::OnMasterReleaseVote(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_VOTING")),
+                                           LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_NOT_VOTE_TIME )
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                                               LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MRELEASEERR_NOTVOTETIME")),
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x885AE0 [0xB114]
+void CNetProcessIn::OnGuildWarCompensation(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwCount = 0;
+        *pMsg >> dwCount;
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowGuildWarCompensation(dwCount);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_WAR_NO_COMPENSATION )
+            g_pCGInterface->CreateSimpleMsgBox(NULL, LWString(*g_TextStringManager.GetText(L"UIIT_CTL_GUILDWAR_NOTCOMPENSATION")),
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8890B0 [0xB0E1]
+void CNetProcessIn::OnJobGuildJoined(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE  byJobType = 0;
+        BYTE  byJobLevel = 0;
+        DWORD dwJobData = 0;
+        *pMsg >> byJobType;
+        *pMsg >> byJobLevel;
+        *pMsg >> dwJobData;
+        g_pLocalPlayer->SetJobType(byJobType);
+        g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobData);
+        ShowNpcJobMenu();
+        CGlobalDataManager_NotifyKind5(&g_GlobalDataManager, byJobType);
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_JOIN_COMPELET")->c_str());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889210 [0xB0E2]
+void CNetProcessIn::OnJobGuildLeft(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pLocalPlayer->SetJobType(0);
+        g_pLocalPlayer->UpdateJobLevel(0, 0);
+        g_pLocalPlayer->SetJobAlias(LWString(L""));
+        ShowNpcJobMenu();
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_WITHD_COMPELET")->c_str());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889680 [0xB103]
+void CNetProcessIn::OnGuildLeft(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow();
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWnd)->GetTalk();
+        if ( pNpcWnd->IsVisible() && pTalk->HasFunction(NPC_MENU_GUILD) )
+            pTalk->ShowNpcMenu();
+        g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MLEAVE_SUCCESS")),
+                                           LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8806B0 [0x308C]
+void CNetProcessIn::OnExchangeItems(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byCount = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byCount;
+    CIFExchange* pExchange = GetExchangeWnd();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    // The own character's list carries the inventory slot of each item (the slots are locked).
+    bool bOwnList;
+    if ( dwGID == g_dwLocalPlayerGID )
+    {
+        bOwnList = true;
+        pInventory->SetAllSlotsEnabled(1);
+        pExchange->ClearPartnerSlots();
+    }
+    else
+    {
+        bOwnList = false;
+        pExchange->ClearSelfSlots();
+    }
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        int nInventorySlot = 0;
+        if ( bOwnList )
+        {
+            BYTE bySlot = 0;
+            *pMsg >> bySlot;
+            nInventorySlot = static_cast<BYTE>(bySlot - EQUIPMENT_SLOT_COUNT);
+            pInventory->SetSlotEnabled(nInventorySlot, 0);
+        }
+        BYTE byIndex = 0;
+        *pMsg >> byIndex;
+        CSOItem item;
+        item.Read(pMsg, 1);
+        item.SetSlot(nInventorySlot);
+        pExchange->SetSlotItem(bOwnList, byIndex, &item);
+    }
+}
+
+// 0x882E50 [0x3154]
+void CNetProcessIn::OnSilkResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byKind = 0;
+    BYTE  byUnused = 0;
+    DWORD dwAmount = 0;
+    *pMsg >> byKind;
+    *pMsg >> byUnused;
+    *pMsg >> dwAmount;
+    if ( byKind == SILK_RESULT_FAILURE )
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_TRADE_FAILURE")->c_str());
+        return;
+    }
+    static const wchar_t* const s_apszSilkTexts[] =
+    {
+        L"UIIT_STT_SILK_BUY_RESULT",          // 0
+        L"UIIT_STT_SILK_BUY_CANCLE",          // 1
+        L"UIIT_STT_SILK_BUY_RECEIVE",         // 2
+        L"UIIT_STT_SILK_SEND_RESULT",         // 3
+        L"UIIT_STT_SILK_POINT_BUY_RECEIVE",   // 4
+        L"UIIT_STT_SILK_POINT_USE_RECEIVE",   // 5
+    };
+    if ( byKind >= sizeof(s_apszSilkTexts) / sizeof(s_apszSilkTexts[0]) )
+        return;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(s_apszSilkTexts[byKind])->c_str(), dwAmount);
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
+}
+
+// 0x884A30 [0x30EC]
+void CNetProcessIn::OnQuestTalkNotice(CMsgStreamBuffer* pMsg)
+{
+    LString strKey;
+    *pMsg >> strKey;
+    LWString strWideKey;
+    strWideKey.assign(MultiToLWString(strKey), 0, LWString::npos);
+
+    // While NPC talk windows are open (m_set4FC, inline 0x7787D0) a key repeated in a row is shown once.
+    if ( !g_pCGInterface->m_set4FC.empty() )
+    {
+        if ( m_strLastTalkKey.compare(0, m_strLastTalkKey.size(), strKey.c_str(), strKey.size()) == 0 )
+            return;
+        m_strLastTalkKey.assign(strKey, 0, LString::npos);
+    }
+
+    const LWString* pText = g_TextStringManager.GetText(strWideKey);
+    LWString strText;
+    strText.assign(pText->c_str(), wcslen(pText->c_str()));
+    g_pCGInterface->ShowNotificationIfNonEmpty42(&strText);
+    if ( strKey.compare(0, strKey.size(), "SN_TALK_COMMON_END", 18) == 0 )
+        g_pSoundBody->PlayUiSound(L"snd_quest_end");
+}
+
+// 0x884CA0 [0x3514]
+void CNetProcessIn::OnQuestRewardWindow(CMsgStreamBuffer* pMsg)
+{
+    if ( CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow() )
+        pNpcWnd->SetVisible(0);
+
+    DWORD   dwRewardId = 0;
+    BYTE    byUnused = 0;                               // read, not used
+    LString strTextKey;
+    *pMsg >> dwRewardId;
+    *pMsg >> byUnused;
+    *pMsg >> strTextKey;
+    g_pCGInterface->ToggleQuestReWnd(1);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_RE) )        // inline 0x7995B0
+    {
+        CNIFQuestReward* pReward = static_cast<CNIFQuestReward*>(g_NInterfaceResource.GetInterface(NIF_QUEST_RE));
+        pReward->SetQuestRewards(pMsg, dwRewardId, MultiToLWString(strTextKey), 0);
+    }
+}
+
+// 0x884DD0 [0x30E6]
+void CNetProcessIn::OnJobExpUpdate(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byJobType = 0;
+    BYTE  byJobLevel = 0;
+    DWORD dwJobExp = 0;
+    *pMsg >> byJobType;
+    *pMsg >> byJobLevel;
+    *pMsg >> dwJobExp;
+
+    const BYTE  byOldLevel = g_pLocalPlayer->GetJobLevel();
+    const DWORD dwOldExp   = g_pLocalPlayer->GetJobData0();
+    if ( g_pLocalPlayer->GetJobType() != byJobType
+         && !BSAssertDialog(ASSERT_LINE_JOB_TYPE, kSourceFile, "g_pMyPlayerObj->GetJobType() == byJobType") )
+        __debugbreak();
+    g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobExp);
+
+    LWString strJob;
+    switch ( g_pLocalPlayer->GetJobType() )
+    {
+    case JOB_TYPE_TRADER: strJob.assign(L"MERCHANT", 8); break;
+    case JOB_TYPE_THIEF:  strJob.assign(L"THIEF", 5);    break;
+    case JOB_TYPE_HUNTER: strJob.assign(L"HUNTER", 6);   break;
+    }
+
+    wchar_t szKey[256];
+    wchar_t szText[512];
+    if ( byJobLevel > byOldLevel )
+    {
+        // The new class: its name, the level-up notice, then the experience gained over the old level.
+        wchar_t szClassKey[256] = L"";     // the original leaves it uninitialised for another race
+        wchar_t szLevelUpKey[256];
+        switch ( g_pLocalPlayer->GetEffectiveReferenceData()->byCountry )   // slot 36
+        {
+        case 0: swprintf_s(szClassKey, 256, L"UIIT_STT_CLASS_%s_%d", strJob.c_str(), byJobLevel);    break;
+        case 1: swprintf_s(szClassKey, 256, L"UIIT_STT_CLASS_EU_%s_%d", strJob.c_str(), byJobLevel); break;
+        }
+        swprintf_s(szLevelUpKey, 256, L"UIIT_STT_JOB_LVUP_%s_CLASS", strJob.c_str());
+        const wchar_t* pszClass = g_TextStringManager.GetText(szClassKey)->c_str();
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szLevelUpKey)->c_str(), pszClass);
+        LWString strNotice;
+        strNotice.assign(szText, wcslen(szText));
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_GET", strJob.c_str());
+        // BUG(CL-1935): the trader column whatever the job type.
+        SLevelRecord* pOldLevel = g_GlobalDataManager.GetLevelData(byOldLevel);
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szKey)->c_str(),
+                   dwJobExp + pOldLevel->nJobExp_Trader - dwOldExp);
+        g_pCGInterface->ShowSystemMessageByType(1, szText);
+        return;
+    }
+
+    if ( byJobLevel < byOldLevel )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_LOST", strJob.c_str());
+        // BUG(CL-1935): the robber column whatever the job type.
+        SLevelRecord* pNewLevel = g_GlobalDataManager.GetLevelData(byJobLevel);
+        swprintf_s(szText, 256, g_TextStringManager.GetText(szKey)->c_str(),
+                   dwOldExp + pNewLevel->nJobExp_Robber - dwJobExp);
+    }
+    else if ( dwJobExp > dwOldExp )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_GET", strJob.c_str());
+        swprintf_s(szText, 256, g_TextStringManager.GetText(szKey)->c_str(), dwJobExp - dwOldExp);
+    }
+    else if ( dwJobExp < dwOldExp )
+    {
+        swprintf_s(szKey, 256, L"UIIT_STT_JOB_EXP_%s_LOST", strJob.c_str());
+        swprintf_s(szText, 512, g_TextStringManager.GetText(szKey)->c_str(), dwOldExp - dwJobExp);
+    }
+    else
+    {
+        return;
+    }
+    g_pCGInterface->ShowSystemMessageByType(1, szText);
+}
+
+// 0x881690 [0xB0EA]
+void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        return;
+    }
+    DWORD dwFlagsLow = 0;
+    DWORD dwFlagsHigh = 0;
+    *pMsg >> dwFlagsLow;
+    *pMsg >> dwFlagsHigh;
+    CGlobalDataManager_OrControllerFlags(&g_GlobalDataManager, dwFlagsLow, dwFlagsHigh);
+    if ( !g_pLocalPlayer )
+        return;
+    // The number of the highest set flag bit (1-based; 0 for no flag).
+    // BUG(CL-1936): an arithmetic shift: with bit 63 set the value never reaches 0 (endless loop).
+    __int64 nFlags = (__int64)(((unsigned __int64)dwFlagsHigh << 32) | dwFlagsLow);
+    DWORD dwBits = 0;
+    while ( nFlags )
+    {
+        nFlags >>= 1;
+        ++dwBits;
+    }
+    sub_9D4C80(g_pLocalPlayer, dwBits + 50000);
+}
+
+// 0x8830F0 [0xB0E5]
+void CNetProcessIn::OnJobDonationResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byKind = 0;
+        int  nValue = 0;
+        *pMsg >> byKind;
+        *pMsg >> nValue;
+        if ( byKind == JOB_DONATION_MENU )
+        {
+            CIF_NPCWindow* pNpcWnd = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow());
+            if ( pNpcWnd->GetTalk() )                   // inline 0x703FC0
+            {
+                int nIndex = 1;
+                pNpcWnd->GetTalk()->ShowJobOutcome(&nIndex, nValue);
+            }
+        }
+        else if ( byKind == JOB_DONATION_DONE )
+        {
+            g_pLocalPlayer->SetJobData2(nValue);
+            g_pCGInterface->GetNpcWindow()->CloseWindow();
+            const LWString strValue = FormatInt(nValue, 3, 0);
+            g_pCGInterface->ShowSystemMessageByType(5, FormatToStaticWString(
+                g_TextStringManager.GetText(L"UIIT_MSG_OUTCOM_COMPLETE")->c_str(), strValue.c_str()));
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byUnused = 0;
+        *pMsg >> wError;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x883520 [0xB059]
+void CNetProcessIn::OnRebirthPointSet(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 1 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        return;
+    }
+    LWString strText;
+    strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_STATE_REBIRTH_POINT_APPOINT"), 0, LWString::npos);
+    g_pCGInterface->ShowSystemMessageByType(5, strText.c_str());
+    // The original looks the already translated text up as a key once more for the notice.
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strText));
+}
+
+// 0x883B10 [0x30E7]
+void CNetProcessIn::OnTooFarError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    wchar_t szText[512];
+    LWString strText;
+    if ( byKind == TOO_FAR_FROM_TRADE_CART )
+        swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_COSERR_TOO_FAR_FROM_TRADECART")->c_str(), 100);
+    else if ( byKind == TOO_FAR_FROM_MONSTER )
+        swprintf_s(szText, 512, g_TextStringManager.GetText(L"UIIT_MSG_QUEST_ERR_TOO_FAR_FROM_MONSTER")->c_str(), 30);
+    else
+        return;
+    strText.assign(szText, wcslen(szText));
+    if ( !strText.empty() )
+    {
+        // The original looks the formatted text up as a key once more for the notice.
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strText));
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+    }
+}
+
+// 0x885920 [0x7110] (also run by 0x88AA60)
+void CNetProcessIn::OnGuildWarRequest(CMsgStreamBuffer* pMsg)
+{
+    LString strName;
+    *pMsg >> strName;
+    const LWString strWideName = MultiToLWString(strName);
+    BYTE  byUnused = 0;
+    BYTE  byWarKind = 0;
+    DWORD dwValue1 = 0;
+    DWORD dwValue2 = 0;
+    *pMsg >> byUnused;
+    *pMsg >> dwValue1;
+    *pMsg >> byWarKind;
+    *pMsg >> dwValue2;
+    g_pCGInterface->ToggleRequestGuildWarWnd(1, 3);
+    if ( CIFWnd* pRequestWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_REQUEST_GUILD_WAR, true) )   // inline 0x799890
+    {
+        CIFRequestGuildWar_SetWarDetails(pRequestWnd, strWideName, byWarKind, dwValue1, dwValue2, 0);
+        CIFRequestGuildWar_SetParameter(pRequestWnd, "overlapped_job_id", 0);
+        CIFRequestGuildWar_SetParameter(pRequestWnd, "sender_jid", 0);
+    }
+    else
+    {
+        g_pCGInterface->ToggleRequestGuildWarWnd(0, 0);
+    }
+    static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetHostileGuildWnd()->m_by78C = 2;   // setter 0x5BBF60
+}
+
+// 0x885C20 [0xB501]
+void CNetProcessIn::OnGuildPointHistory(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+        if ( !pPanel )
+            return;
+        CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+        CGInterface::CenterNifWndOnScreen(pHistory);
+        pHistory->CloseWindow();                        // hidden and emptied
+        pHistory->SetVisible(1);
+        pHistory->RequestTailReorder();
+        LString  strName;
+        LWString strWideName;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            __time32_t tTime = 0;
+            DWORD      dwPoints = 0;
+            BYTE       byCategory = 0;
+            *pMsg >> tTime;
+            *pMsg >> strName;
+            *pMsg >> dwPoints;
+            *pMsg >> byCategory;
+            MultiToWide(strName.c_str(), &strWideName);
+            pHistory->AddHistoryEntry(tTime, strWideName, dwPoints, byCategory);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x885E50 [0xB302]
+void CNetProcessIn::OnFriendRequestResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError != ERROR_FRIEND_REQUEST_ANSWER )
+        {
+            g_pCGInterface->ShowSystemMessage(19, wError, kSystemMessageColor, 0, 1);
+        }
+        else
+        {
+            BYTE byAnswer = 0;
+            *pMsg >> byAnswer;
+            LString strName;                            // read, not used
+            if ( byAnswer == FRIEND_ANSWER_REFUSED )
+            {
+                *pMsg >> strName;
+                g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(LWString(L"UIIT_MSG_FRIENDERR_REFUSAL")));
+            }
+            else if ( byAnswer == FRIEND_ANSWER_CANCELLED )
+            {
+                *pMsg >> strName;
+                const BYTE byState = FriendWnd()->m_byRequestState;   // inline 0x5A6310
+                if ( byState == FRIEND_REQUEST_SENT )
+                    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(LWString(L"UIIT_MSG_FRIEND_SYSCANCEL")));
+                else if ( byState == FRIEND_REQUEST_ASKED )
+                    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_FRIEND_REQUEST);
+            }
+        }
+    }
+    FriendWnd()->m_byRequestState = 0;                  // inline 0x5A6300
+}
+
+// 0x886000 [0x7302]
+void CNetProcessIn::OnFriendRequestReceived(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwRequestId = 0;
+    DWORD dwRequesterId = 0;
+    LString strNameNarrow;
+    *pMsg >> dwRequestId;
+    *pMsg >> dwRequesterId;
+    *pMsg >> strNameNarrow;
+    LWString strName = MultiToLWString(strNameNarrow);
+    CIFMessageBox* pBox = g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+        g_pCGInterface, CIFMessageBox::MSGBOX_FRIEND_REQUEST, 2, g_dwLocalPlayerGID, strName);   // 0x77F0A0
+    if ( pBox )
+    {
+        pBox->SetParam("1", dwRequestId);
+        pBox->SetParam("2", dwRequesterId);
+    }
+    FriendWnd()->m_byRequestState = FRIEND_REQUEST_ASKED;      // inline 0x5A6300
+}
+
+// 0x886170 [0xB308]
+void CNetProcessIn::OnLetterText(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byIndex = 0;
+        LString strTextNarrow;
+        *pMsg >> byIndex;
+        *pMsg >> strTextNarrow;
+        LWString strText = MultiToLWString(strTextNarrow);
+        g_charDependentData.SetStoredEntryText(byIndex, strText);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->OpenLetterByIndex(byIndex);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x888E30 [0xB046]
+void CNetProcessIn::OnNpcFunctionOpened(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();   // inline 0x703FC0
+        BYTE byFunction = 0;
+        *pMsg >> byFunction;
+        g_pCGInterface->AddLock(byFunction);
+        // The NPC's functions 13 and 11 lock as well when it offers them.
+        const LSet<BYTE>::Type& setFunctions = pTalk->m_setNpcFunctions;
+        if ( setFunctions.find(NPC_FUNCTION_13) != setFunctions.end() )
+            g_pCGInterface->AddLock(NPC_FUNCTION_13);
+        if ( setFunctions.find(NPC_FUNCTION_11) != setFunctions.end() )
+            g_pCGInterface->AddLock(NPC_FUNCTION_11);
+
+        switch ( byFunction )
+        {
+        case CIF_NPCTalk::FUNC_SHOP:
+        {
+            // The store of the selected line's shop tab group (0x778810).
+            SNPCTalkOption* pOption = pTalk->GetSelectedOption();
+            SpecialtyStore()->LoadStoreData(pOption->dwValue, pOption->dwParam, 0);
+            g_pCGInterface->ToggleNpcTradeWnd(0, 1);
+            break;
+        }
+        case CIF_NPCTalk::FUNC_STORAGE:
+            g_pCGInterface->ToggleNpcTradeWnd(NPC_KIND_STORAGE, 1);
+            break;
+        case NPC_FUNCTION_11:
+        case CIF_NPCTalk::FUNC_GACHA_MACHINE:
+            g_pCGInterface->ToggleGhachaWindow(1);
+            break;
+        case CIF_NPCTalk::FUNC_SPECIAL_PRICE:
+        {
+            // The store again; the byte tells whether a trade pet trades here.
+            SNPCTalkOption* pOption = pTalk->GetSelectedOption();
+            BYTE bCosTrade = 0;
+            *pMsg >> bCosTrade;
+            SpecialtyStore()->SetCosTradeMode(bCosTrade != 0);
+            SpecialtyStore()->LoadStoreData(pOption->dwValue, pOption->dwParam, bCosTrade);
+            g_pCGInterface->ToggleNpcTradeWnd(0, 1);
+            break;
+        }
+        case CIF_NPCTalk::FUNC_GUILD:
+            g_InterfaceNetSender.SendOp7250Or7251(g_pCGInterface->GetSelectedObjectId(), 1);
+            break;
+        case CIF_NPCTalk::FUNC_MAGIC_OPTION:
+            g_pCGInterface->ToggleGrantMagicAttributeWnd(1);
+            g_pCGInterface->ShowInventoryPanel();
+            break;
+        case CIF_NPCTalk::FUNC_OPEN_MARKET:
+            g_pCGInterface->ShowOpenMarketWindow(1);
+            break;
+        default:
+            break;
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(13, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889370 [0xB0E3]
+void CNetProcessIn::OnJobAliasResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byMode = 0;
+        LString strAliasNarrow;
+        *pMsg >> byMode;
+        *pMsg >> strAliasNarrow;
+        LWString strAlias;
+        strAlias.assign(MultiToLWString(strAliasNarrow), 0, LWString::npos);
+        if ( byMode == JOB_ALIAS_CHECKED )
+        {
+            if ( CIFWnd* pAliasWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_JOB_ALIAS, true) )   // 0x7998A0
+                CIFJobAlias_OnAliasValidated(pAliasWnd, strAlias);
+        }
+        else if ( byMode == JOB_ALIAS_SET )
+        {
+            const bool bCreated = g_pLocalPlayer->GetJobAlias().size() == 0;
+            const wchar_t* pszKey = bCreated ? L"UIIT_MSG_ALIAS_CREATE_COMPLETE"     // 0xDDC4FC
+                                             : L"UIIT_MSG_ALIAS_MODIFY_COMPLETE";   // 0xDDC4BC
+            g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(pszKey)->c_str());
+            g_pLocalPlayer->SetJobAlias(strAlias);
+        }
+        // The talk of a job NPC shows its menu again.
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+        const LSet<BYTE>::Type& setFunctions = pTalk->m_setNpcFunctions;
+        if ( setFunctions.find(CIF_NPCTalk::FUNC_JOB_TRADER) != setFunctions.end()
+             || pTalk->HasFunction(CIF_NPCTalk::FUNC_JOB_THIEF)
+             || pTalk->HasFunction(CIF_NPCTalk::FUNC_JOB_HUNTER) )
+            pTalk->ShowNpcMenu();
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byMode = 0;
+        LString strAliasNarrow;                     // read, not used
+        *pMsg >> wError;
+        *pMsg >> byMode;
+        *pMsg >> strAliasNarrow;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x88A130 [0xB0E4]
+void CNetProcessIn::OnJobRanking(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byJobType = 0;
+        BYTE byRanking = 0;
+        BYTE byRowCount = 0;
+        *pMsg >> byJobType;
+        *pMsg >> byRanking;
+        *pMsg >> byRowCount;
+        // BUG(CL-1938): a job type outside 1 .. 3 has no list (NULL), which the original dereferences.
+        if ( byRanking == JOB_RANKING_ACTIVE )
+        {
+            LList<SGInterfaceTextRowA>::Type* pRows = g_pCGInterface->GetTextRowListA(byJobType);
+            pRows->clear();
+            for ( int nRow = 0; nRow < byRowCount; ++nRow )
+            {
+                SGInterfaceTextRowA row;
+                *pMsg >> row.byRank;
+                *pMsg >> row.strText;
+                *pMsg >> row.by20;
+                *pMsg >> row.dw24;
+                *pMsg >> row.by28;
+                pRows->push_back(row);
+            }
+            g_pCGInterface->ToggleJobActiveRankWnd(1, byJobType);
+        }
+        else if ( byRanking == JOB_RANKING_CONTRIBUTION )
+        {
+            LList<SGInterfaceTextRowB>::Type* pRows = g_pCGInterface->GetTextRowListB(byJobType);
+            pRows->clear();
+            for ( int nRow = 0; nRow < byRowCount; ++nRow )
+            {
+                SGInterfaceTextRowB row;
+                *pMsg >> row.byRank;
+                *pMsg >> row.strText;
+                *pMsg >> row.by20;
+                *pMsg >> row.dw24;
+                pRows->push_back(row);
+            }
+            g_pCGInterface->ToggleJobContributionRankWnd(1, byJobType);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        BYTE byUnused = 0;
+        *pMsg >> wError;
+        *pMsg >> byUnused;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889D90 [0x30D4]
+void CNetProcessIn::OnQuestTalk(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    LString strKeyNarrow;
+    *pMsg >> byKind;
+    *pMsg >> strKeyNarrow;
+    LWString strTextKey = MultiToLWString(strKeyNarrow);
+    LList<LWString>::Type listQuests;
+    LWString strItemCodeName;
+    DWORD dwUnused = 0;
+    if ( byKind >= QUEST_TALK_QUEST_LIST && byKind <= QUEST_TALK_QUEST_LIST_ITEM )
+    {
+        BYTE byQuestCount = 0;
+        *pMsg >> byQuestCount;
+        for ( int nQuest = 0; nQuest < byQuestCount; ++nQuest )
+        {
+            LString strQuestNarrow;
+            *pMsg >> strQuestNarrow;
+            listQuests.push_back(MultiToLWString(strQuestNarrow));
+        }
+        if ( byKind == QUEST_TALK_QUEST_LIST_ITEM )
+        {
+            LString strItemNarrow;
+            *pMsg >> strItemNarrow;
+            *pMsg >> dwUnused;
+            strItemCodeName.assign(MultiToLWString(strItemNarrow), 0, LWString::npos);
+        }
+    }
+    static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetupTalkMenu(
+        &strTextKey, byKind, &listQuests, &strItemCodeName, dwUnused);
+}
+
+// 0x8897C0 [0x3908]
+void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
+{
+    BYTE byAction = 0;
+    *pMsg >> byAction;
+    switch ( byAction )
+    {
+    case GUILD_VOTE_STARTED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byType = 0;
+        DWORD dwValue = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byType;
+        *pMsg >> dwValue;
+        g_charDependentData.AddVote(dwVoteId, byType, dwValue);
+        RefreshGuildNpcMenu();
+        break;
+    }
+    case GUILD_VOTE_ENDED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byOutcome = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byOutcome;
+        if ( byOutcome == GUILD_VOTE_ELECTED )
+        {
+            DWORD dwMemberId = 0;
+            *pMsg >> dwMemberId;
+            const LWString& strGuild = g_charDependentData.GetGuild()->strName;
+            const LWString* pMember = g_charDependentData.GetGuildMemberName(dwMemberId);
+            wchar_t szText[256];
+            swprintf_s(szText, 255, g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_BEELETED")->c_str(),   // 0xDDC5C4
+                       strGuild.c_str(), pMember->c_str());
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szText), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        else if ( byOutcome == GUILD_VOTE_BROKEN )
+        {
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, *g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_BROKEN"),   // 0xDDC590
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        else if ( !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_RESULT, kSourceFile,
+                                  "\xc0\xdf\xb8\xf8\xb5\xc8 \xb0\xe1\xb0\xfa [%d]", byOutcome) )   // "wrong result [%d]" (EUC-KR)
+        {
+            __debugbreak();
+        }
+        g_charDependentData.RemoveVote(dwVoteId);
+        RefreshGuildNpcMenu();
+        if ( g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )   // 0x799880
+            g_pCGInterface->ToggleGuildMasterElectionWnd(0, 0, -1);
+        break;
+    }
+    case GUILD_VOTE_CHOICE_CHANGED:
+    {
+        DWORD dwVoteId = 0;
+        BYTE byOldIndex = 0;
+        BYTE byNewIndex = 0;
+        BYTE byExpectedCount = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> byOldIndex;
+        *pMsg >> byNewIndex;
+        *pMsg >> byExpectedCount;
+        if ( !g_charDependentData.FindVote(dwVoteId)->byState )
+            break;
+        if ( g_charDependentData.ChangeVoteChoice(dwVoteId, byOldIndex, byNewIndex) != (char)byExpectedCount
+             && !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_COUNT, kSourceFile,
+                                "\xc5\xf5\xc7\xa5\xb0\xa1 \xc0\xcc\xbb\xf3\xc7\xd8.") )   // "the vote is strange." (EUC-KR)
+        {
+            __debugbreak();
+        }
+        if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
+            CIFGuildMasterElection_RefreshListItems(pElection);
+        break;
+    }
+    case GUILD_VOTE_TIME:
+    {
+        DWORD dwVoteId = 0;
+        DWORD dwRemaining = 0;
+        *pMsg >> dwVoteId;
+        *pMsg >> dwRemaining;
+        g_charDependentData.SetVoteValue0C(dwVoteId, dwRemaining);
+        if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
+            CIFGuildMasterElection_SetRemainingTime(pElection, dwRemaining);
+        break;
+    }
+    default:
+        if ( !BSAssertDialog(ASSERT_LINE_GUILD_VOTE_ACTION, kSourceFile, "FALSE") )
+            __debugbreak();
+        break;
+    }
+}
+
+// 0x8822C0 [0x3041]
+void CNetProcessIn::OnEquipCooldown(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE byKind = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byKind;
+    if ( byKind != EQUIP_COOLDOWN_KIND )
+        return;
+    BYTE byState = 0;
+    *pMsg >> byState;
+    if ( byState != EQUIP_COOLDOWN_STARTED && byState != EQUIP_COOLDOWN_ENDED )
+        return;
+    BYTE bySeconds = 0;
+    *pMsg >> bySeconds;
+    if ( g_pLocalPlayer->m_dwGID != dwGID )
+    {
+        // (The original does not check the object for NULL.)
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID);
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+            static_cast<CICUser*>(pObject)->StartEquipCooldown(bySeconds);
+        return;
+    }
+    g_pLocalPlayer->StartEquipCooldown(bySeconds);
+    if ( byState != EQUIP_COOLDOWN_STARTED || !bySeconds )
+        return;
+    // The free-PVP cape of the own character (1 .. 5): its effect, its timer; the cape choice locks.
+    for ( DWORD dwCape = 1; dwCape <= FREE_PVP_CAPE_COUNT; ++dwCape )
+    {
+        if ( g_pLocalPlayer->GetUnknown828() != dwCape )
+            continue;
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_FREE_PVP_CAPE_FIRST + (dwCape - 1));
+        g_pCGInterface->RestartTimer((BYTE)(TIMER_FREE_PVP_CAPE_FIRST + (dwCape - 1)), bySeconds);
+        CNIFFreeBattlePvp* pFreePvp = g_pCGInterface->GetFrPvpWnd();
+        if ( pFreePvp && pFreePvp->GetCapeButtons() )
+            pFreePvp->GetCapeButtons()->SetCapeChecksEnabled(0);
+    }
+}
+
+// 0x88A420 [0x30FF]
+void CNetProcessIn::OnUserGuildInfo(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    DWORD dwGuildId = 0;
+    LString strGuildNarrow;
+    *pMsg >> dwGID;
+    *pMsg >> dwGuildId;
+    *pMsg >> strGuildNarrow;
+    LWString strGuildName = MultiToLWString(strGuildNarrow);
+    // (The original casts the object to CICUser without a check.)
+    CICUser* pUser = static_cast<CICUser*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !strGuildNarrow.empty() )
+    {
+        LString strGrantNarrow;
+        DWORD dwCrestRevision = 0;
+        DWORD dwUnionId = 0;
+        DWORD dwUnionCrestRevision = 0;
+        BYTE bySiegeAuthority = 0;
+        BYTE byWarState = 0;
+        *pMsg >> strGrantNarrow;
+        *pMsg >> dwCrestRevision;
+        *pMsg >> dwUnionId;
+        *pMsg >> dwUnionCrestRevision;
+        *pMsg >> bySiegeAuthority;
+        pUser->SetSiegeAuthority(bySiegeAuthority);
+        *pMsg >> byWarState;
+        // The guilds at war with the local guild.
+        if ( dwGuildId && byWarState == GUILD_WAR_JOINED )
+            g_guildWarMap.insert(dwGuildId);
+        if ( byWarState == GUILD_WAR_LEFT )
+            g_guildWarMap.erase(dwGuildId);
+        pUser->SetGuildByName(&strGuildName, dwGuildId, dwCrestRevision, dwUnionId, dwUnionCrestRevision);
+        pUser->SetGrantName(MultiToLWString(strGrantNarrow));
+    }
+    if ( pUser->m_dwGID == g_pLocalPlayer->m_dwGID )
+    {
+        if ( CGWnd* pCommunity = g_pCGInterface->GetCommunityWnd() )
+            static_cast<CNIFGuildWnd*>(pCommunity)->SetGuildName(strGuildName);
+    }
+}
+
+// 0x886310 [0x3B07]
+void CNetProcessIn::OnMessengerNotice(CMsgStreamBuffer* pMsg)
+{
+    BYTE byJob = 0;
+    *pMsg >> byJob;
+    switch ( byJob )
+    {
+    case MESSENGER_FRIEND_ADDED:
+    {
+        DWORD dwFriendId = 0;
+        LString strNameNarrow;
+        DWORD dwRefObjId = 0;
+        *pMsg >> dwFriendId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> dwRefObjId;
+        LWString strName = MultiToLWString(strNameNarrow);
+        g_charDependentData.AddFriend(dwFriendId, strName, dwRefObjId, FRIEND_ONLINE);
+        FriendWnd()->RebuildFriendList();
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+            g_pCGInterface, CIFMessageBox::MSGBOX_FRIEND_CONCLUSION, 0, g_dwLocalPlayerGID, strName);   // 0x77F0A0
+        break;
+    }
+    case MESSENGER_FRIEND_REMOVED:
+    {
+        DWORD dwFriendId = 0;
+        *pMsg >> dwFriendId;
+        g_charDependentData.RemoveFriend(dwFriendId);
+        FriendWnd()->RebuildFriendList();
+        break;
+    }
+    case MESSENGER_FRIEND_STATUS:
+    {
+        DWORD dwFriendId = 0;
+        BYTE byStatus = 0xFF;
+        *pMsg >> dwFriendId;
+        *pMsg >> byStatus;
+        g_charDependentData.SetFriendStatus(dwFriendId, byStatus);
+        FriendWnd()->RefreshFriendRow(dwFriendId);
+        const SFriend* pFriend = g_charDependentData.FindFriend(dwFriendId);
+        // A friend of another name than the own character's logs in / out: a system line.
+        const wchar_t* pszKey = NULL;
+        if ( byStatus == FRIEND_ONLINE )
+            pszKey = L"UIIT_MSG_FRIEND_CONNECT";        // 0xDDBFBC
+        else if ( byStatus == FRIEND_OFFLINE )
+            pszKey = L"UIIT_MSG_FRIEND_DISCONNECT";     // 0xDDBF84
+        if ( pszKey && g_pLocalPlayer->GetCharName() != pFriend->strName )
+        {
+            wchar_t szText[128];
+            swprintf_s(szText, 128, g_TextStringManager.GetText(pszKey)->c_str(), pFriend->strName.c_str());
+            LWString strText(szText);
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+        }
+        break;
+    }
+    case MESSENGER_LETTER_RECEIVED:
+    {
+        LString strSenderNarrow;
+        DWORD dwValue = 0;
+        DWORD dwPackedTime = 0;
+        *pMsg >> strSenderNarrow;
+        *pMsg >> dwValue;
+        *pMsg >> dwPackedTime;
+        LWString strSender = MultiToLWString(strSenderNarrow);
+        g_charDependentData.AddStoredEntry(strSender, dwValue, dwPackedTime, 0);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->RebuildLetterList();
+        // The letter icon unless the letter page is in view.
+        if ( !g_pCGInterface->GetCommunityTabWnd()->IsVisible()
+             || !static_cast<CGWnd*>(g_pCGInterface->FindWnd177Child700())->IsVisible() )
+            g_pCGInterface->ToggleLetterAlarmIcon(1);
+        break;
+    }
+    case MESSENGER_LETTER_UNKNOWN:
+    {
+        BYTE byUnused = 0;
+        *pMsg >> byUnused;
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_LETTERERR_UNKNOWNLETTER"));   // 0xDDBF40
+        break;
+    }
+    default:
+        if ( !BSAssertDialog(ASSERT_LINE_MESSENGER_JOB, kSourceFile, "\xc0\xdf\xb8\xf8\xb5\xc8 MsgrJobNM (%d)", byJob) )   // "wrong MsgrJobNM (%d)" (EUC-KR)
+            __debugbreak();
+        break;
+    }
+}
+
+// 0x8825D0 [0x3042]
+void CNetProcessIn::OnEquipCooldownCancelled(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE byKind = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byKind;
+    if ( g_pLocalPlayer->m_dwGID != dwGID )
+    {
+        // (The original does not check the object for NULL.)
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID);
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+            static_cast<CICUser*>(pObject)->StartEquipCooldown(0);
+        return;
+    }
+    g_pLocalPlayer->StartEquipCooldown(0);
+    wchar_t szText[128];
+    if ( byKind != EQUIP_COOLDOWN_KIND )
+    {
+        swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_STRIP_CANCEL")->c_str());     // 0xDDB704
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        return;
+    }
+    // The free-PVP cape change was cancelled.
+    const wchar_t* pszKey;
+    const BYTE byCape = g_pLocalPlayer->GetPvpCape();
+    if ( g_pCGInterface->m_dw70C )                                          // inline 0x7796B0
+        pszKey = L"UIIT_MGS_ERR_FRPVP_OFF_CANCEL";                          // 0xDDB7BC
+    else if ( byCape != PVP_CAPE_NONE_SPAWN && byCape != PVP_CAPE_NONE )
+        pszKey = L"UIIT_MGS_ERR_FRPVP_CANCEL_CHANGE_TEAM";                  // 0xDDB770
+    else
+        pszKey = L"UIIT_MGS_ERR_FRPVP_ON_CANCEL";                           // 0xDDB730
+    swprintf_s(szText, 128, g_TextStringManager.GetText(pszKey)->c_str());
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
+
+    CNIFFreeBattlePvp* pFreePvp = g_pCGInterface->GetFrPvpWnd();
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+        pFreePvp->GetCapeButtons()->m_bCapeTakenOff = 0;                    // inline 0x5A5430
+    g_pCGInterface->m_dw70C = 0;                                            // inline 0x7796C0
+    for ( BYTE byTimer = TIMER_FREE_PVP_CAPE_FIRST; byTimer < TIMER_FREE_PVP_CAPE_FIRST + FREE_PVP_CAPE_COUNT; ++byTimer )
+        g_pCGInterface->KillTimer(byTimer);
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+    {
+        CNIFFreeBattlePvpSlot* pCapes = pFreePvp->GetCapeButtons();
+        pCapes->SetCapeChecksEnabled(1);
+        for ( int nCape = 1; nCape <= (int)FREE_PVP_CAPE_COUNT; ++nCape )
+            pCapes->SetCapeRequested(nCape, FALSE);
+        SetCapeChecks(pCapes, 0);
+    }
+
+    // The own cape again: its effect and its check; without one the name effects of the spawn.
+    const BYTE byNameEffects = g_pLocalPlayer->GetNameEffects();
+    if ( byCape != PVP_CAPE_NONE_SPAWN && byCape != PVP_CAPE_NONE )
+    {
+        if ( byCape <= FREE_PVP_CAPE_COUNT )
+        {
+            g_pLocalPlayer->SetAttachedEffect(EFFECT_PVP_CAPE_FIRST + (byCape - 1));
+            if ( pFreePvp && pFreePvp->GetCapeButtons() )
+                SetCapeChecks(pFreePvp->GetCapeButtons(), byCape);
+        }
+        g_pLocalPlayer->SetUnknown828(0);
+        return;
+    }
+    CICUser::s_bySpawnNameFlags &= ~CICUser::NAME_PVP_CAPE;
+    g_pLocalPlayer->ClearAttachedEffect();
+    g_pLocalPlayer->ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
+    BYTE byFlags = byNameEffects;
+    const bool bHostile = (byNameEffects & CICUser::NAME_HOSTILE) != 0;
+    if ( g_pLocalPlayer->HasHostileFlag() != bHostile || (g_pLocalPlayer->GetNameEffects() & CICUser::NAME_GUILD_WAR) )
+        byFlags = bHostile ? (BYTE)(byFlags | CICUser::NAME_HOSTILE) : (BYTE)(byFlags & ~CICUser::NAME_HOSTILE);
+    if ( g_pLocalPlayer->HasNameFlag() != (byFlags & CICUser::NAME_FLAG) )
+    {
+        byFlags = (CICUser::s_bySpawnNameFlags & CICUser::NAME_FLAG) ? (BYTE)(byFlags | CICUser::NAME_FLAG)
+                                                                    : (BYTE)(byFlags & ~CICUser::NAME_FLAG);
+    }
+    g_pLocalPlayer->ApplyHostileAndNameFlags(byFlags);
+    if ( byFlags & CICUser::NAME_GUILD_WAR )
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_NAME_GUILD_WAR);
+    else if ( byFlags & CICUser::NAME_HOSTILE )
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_NAME_HOSTILE);
+    else
+        g_pLocalPlayer->ClearAttachedEffect();
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+        SetCapeChecks(pFreePvp->GetCapeButtons(), 0);
+    g_pLocalPlayer->SetUnknown828(0);
+}
+
+// 0x883CC0 [0x3065]
+void CNetProcessIn::OnPartyInfo(CMsgStreamBuffer* pMsg)
+{
+    BYTE byParts = 0;
+    *pMsg >> byParts;
+    BSDebugOutput("OnPartyInfo[%d]", byParts);
+    SPartyInfo* pParty = g_charDependentData.GetParty();
+    *pMsg >> pParty->dwPartyId;
+    if ( byParts & PARTY_INFO_SETTINGS )
+    {
+        DWORD dwLeaderId = 0;
+        BYTE bySettings = 0;
+        *pMsg >> dwLeaderId;
+        *pMsg >> bySettings;
+        g_charDependentData.ClearPartyMembers();
+        pParty->dwLeaderId = dwLeaderId;
+        g_charDependentData.SetLocalPartyLeader(dwLeaderId == pParty->dw18);
+        g_charDependentData.SetPartySettings((bySettings & 1) != 0, (bySettings & 2) != 0, (bySettings & 4) != 0);
+        CIFParty_UpdatePartySettingText(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+        CIFQuickPartyWnd_SetMoveLocked(g_pCGInterface->GetQuickPartyWnd(), 0);
+    }
+    if ( byParts & PARTY_INFO_MEMBERS )
+    {
+        BYTE byMemberCount = 0;
+        *pMsg >> byMemberCount;
+        for ( int nMember = 0; nMember < byMemberCount; ++nMember )
+        {
+            SPartyMemberPacket member;
+            member.Read(pMsg);
+            if ( member.strName.empty() )
+                g_pCGInterface->ShowSystemMessageColorFormat(255, kSystemMessageColor, 1, L"Party  member name very short!!");
+            g_charDependentData.AddPartyMember(member);
+            g_charDependentData.FindPartyPlayerById(member.dwPlayerId)->dwModelId = member.dwModelId;
+        }
+        CICUser::UpdateListedNameColors();
+    }
+    CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());     // 0x6A1EA0
+    if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+    {
+        CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+        CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+    }
+}
+
+// 0x883F90 [0xB069]
+void CNetProcessIn::OnPartyMatchRegistered(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        SPartyRegPacket registration;
+        registration.Read(pMsg);
+        g_charDependentData.m_partyReg.SetRegistration(&registration);
+        if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+        {
+            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+            CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+        }
+        if ( CIFWnd* pPartyWnd = g_pCGInterface->GetMainPopup()->GetPartyWnd() )
+            CIFParty_SetCtrl21Visible(pPartyWnd, 0);
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_RECORD_COMPLETE"));   // 0xDDBAB0
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8840D0 [0xB06A]
+void CNetProcessIn::OnPartyMatchModified(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        SPartyRegPacket registration;
+        registration.Read(pMsg);
+        g_charDependentData.m_partyReg.SetRegistration(&registration);
+        if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+        {
+            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+            CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+        }
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_MODIFY_COMPLETE"));   // 0xDDBAF8
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x886B10 [0x3864]
+void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
+{
+    BYTE byJob = 0;
+    *pMsg >> byJob;
+    SPartyRegEntry* pRegEntry = g_charDependentData.m_partyReg.GetEntry();     // 0x97B950
+    switch ( byJob )
+    {
+    case PARTY_JOB_DISBANDED:
+    {
+        WORD wReason = 0;                       // read, not used
+        *pMsg >> wReason;
+        CICUser::UpdateListedNameColorsAndReset();
+        g_charDependentData.ClearPartyMembers();
+        CIFParty_ClearParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+        g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_BROKEN")->c_str());   // 0xDDC088
+        const DWORD dwRegId = pRegEntry->dwRegId;
+        CIFWnd* pPartyMatch = PartyMatchWnd();
+        g_charDependentData.m_partyReg.SetEntry(NULL);
+        if ( pPartyMatch && dwRegId )
+        {
+            CIFPartyMatch_RemovePartyId(pPartyMatch, dwRegId);
+            CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+        }
+        break;
+    }
+    case PARTY_JOB_MEMBER_JOINED:
+    {
+        SPartyMemberPacket member;
+        member.Read(pMsg);
+        g_charDependentData.AddPartyMember(member);
+        g_charDependentData.FindPartyPlayerById(member.dwPlayerId)->dwModelId = member.dwModelId;
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+        g_pCGInterface->m_by509 = 0;            // inline setter 0x777BD0
+        LWString strName = MultiToLWString(member.strName);
+        CICUser::UpdateNameColorByName(strName);
+        RegisterCurrentUserIfEligible();
+        BSDebugOutput("PARTY_JOB_ADD_MEMBER %X", member.dwPlayerId);
+        g_pCGInterface->ShowSystemMessageByType(4, FormatToStaticWString(
+            g_TextStringManager.GetText(L"UIIT_MSG_PARTY_JOIN")->c_str(), strName.c_str()));   // 0xDDC1A0
+        CIFWnd* pPartyMatch = PartyMatchWnd();
+        if ( pPartyMatch && pRegEntry->dwRegId )
+        {
+            pRegEntry->byMemberCount = (BYTE)g_charDependentData.GetParty()->nMemberCount;
+            CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+        }
+        break;
+    }
+    case PARTY_JOB_MEMBER_LEFT:
+    {
+        DWORD dwPlayerId = 0;
+        BYTE byReason = 0;
+        *pMsg >> dwPlayerId;
+        *pMsg >> byReason;
+        SPartyMember* pMember = g_charDependentData.FindPartyPlayerById(dwPlayerId);
+        switch ( byReason )
+        {
+        case PARTY_LEAVE_LOGOUT:
+            g_pCGInterface->ShowSystemMessageFormat(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_LOGOUT")->c_str(),   // 0xDDC174
+                                                    pMember->strName.c_str());
+            BSDebugOutput("LEAVE_PARTY_LOGOUT %X", dwPlayerId);
+            break;
+        case PARTY_LEAVE_SECEDE:
+            g_pCGInterface->ShowSystemMessageFormat(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_SECEDE")->c_str(),   // 0xDDC130
+                                                    pMember->strName.c_str());
+            BSDebugOutput("LEAVE_PARTY_SECEDE %X", dwPlayerId);
+            break;
+        case PARTY_LEAVE_SERVER_MIGRATION:
+            BSDebugOutput("LEAVE_PARTY_SERVER_MIGRATION %X", dwPlayerId);
+            break;
+        case PARTY_LEAVE_BOOTED:
+            g_pCGInterface->ShowSystemMessageFormat(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_BOOTED")->c_str(),   // 0xDDC0CC
+                                                    pMember->strName.c_str());
+            BSDebugOutput("LEAVE_PARTY_BOOTED %X", dwPlayerId);
+            break;
+        default:
+            break;
+        }
+        if ( dwPlayerId == g_charDependentData.GetParty()->dw18 )
+        {
+            // The own character left: the party is gone.
+            CICUser::UpdateListedNameColorsAndReset();
+            g_charDependentData.ClearPartyMembers();
+            CIFParty_ClearParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+            g_charDependentData.m_partyReg.SetEntry(NULL);
+        }
+        else
+        {
+            LWString strName(g_charDependentData.FindPartyPlayerById(dwPlayerId)->strName.c_str());
+            g_charDependentData.RemovePartyMember(dwPlayerId);
+            CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+            CICUser::UpdateNameColorByName(strName);
+        }
+        CIFWnd* pPartyMatch = PartyMatchWnd();
+        if ( pPartyMatch && pRegEntry->dwRegId )
+        {
+            if ( !g_charDependentData.IsPartyActive() )
+            {
+                const DWORD dwRegId = pRegEntry->dwRegId;
+                g_charDependentData.m_partyReg.SetEntry(NULL);
+                CIFPartyMatch_RemovePartyId(pPartyMatch, dwRegId);
+                CIFPartyMatch_RefreshMemberRows(pPartyMatch);
+            }
+            else
+            {
+                pRegEntry->byMemberCount = (BYTE)g_charDependentData.GetParty()->nMemberCount;
+                CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+            }
+        }
+        break;
+    }
+    case PARTY_JOB_MEMBER_DATA:
+    {
+        DWORD dwPlayerId = 0;
+        *pMsg >> dwPlayerId;
+        SPartyMemberPacket member;
+        const BYTE byMask = member.Read(pMsg);
+        if ( byMask & SPartyMemberPacket::FIELD_NAME )
+            g_charDependentData.SetPartyMemberModelId(dwPlayerId, member.dwModelId);
+        if ( byMask & SPartyMemberPacket::FIELD_LEVEL )
+            g_charDependentData.SetPartyMemberLevel(dwPlayerId, member.byLevel);
+        if ( byMask & SPartyMemberPacket::FIELD_VITALS )
+            g_charDependentData.SetPartyMemberVitals(dwPlayerId, member.byHealthMana & 0xF, PARTY_GAUGE_STEPS,
+                                                     member.byHealthMana >> 4, PARTY_GAUGE_STEPS);
+        if ( byMask & SPartyMemberPacket::FIELD_POSITION )
+            g_charDependentData.SetPartyMemberPosition(dwPlayerId, (short)member.wRegionId, (short)member.nPosX,
+                                                       (short)member.nPosY, (short)member.nPosZ, member.dwPositionExtra);
+        if ( byMask & SPartyMemberPacket::FIELD_GUILD )
+        {
+            LWString strGuildName(MultiToLWString(member.strGuildName).c_str());
+            g_charDependentData.SetPartyMemberGuildName(dwPlayerId, strGuildName);
+        }
+        if ( byMask & SPartyMemberPacket::FIELD_STATE )
+            g_charDependentData.SetPartyMemberState(dwPlayerId, member.dwState1, member.dwState2);
+        if ( byMask != SPartyMemberPacket::FIELD_POSITION )
+            CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+        break;
+    }
+    case PARTY_JOB_LEADER_CHANGED:
+    {
+        DWORD dwLeaderId = 0;
+        *pMsg >> dwLeaderId;
+        g_charDependentData.SetPartyLeader(dwLeaderId);
+        SPartyMember* pLeader = g_charDependentData.FindPartyPlayerById(dwLeaderId);
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_PARTY_HOST_ROLE_DELEGATED")->c_str(),   // 0xDDC040
+                   pLeader->strName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(4, szText);
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->GetPartyWnd());
+        CIFWnd* pPartyMatch = PartyMatchWnd();
+        if ( pPartyMatch && pRegEntry->dwRegId )
+        {
+            pRegEntry->strTitle.assign(pLeader->strName, 0, LWString::npos);
+            CIFPartyMatch_UpdatePartySlot(pPartyMatch, pRegEntry->dwRegId);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    if ( CIFWnd* pPartyMatch = PartyMatchWnd() )
+        CIFPartyMatch_RefreshButtonStates(pPartyMatch);
+}
+
+// 0x8852C0 [0xB0F0]
+void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ReadGuildData(pMsg);
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
+        wchar_t szText[256];
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_CREATE_RESULT")->c_str(),
+                   g_charDependentData.GetGuild()->strName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        LWString strNotice(szText, wcslen(szText));
+        // inline 0x777BF0: the notify window (20) shows the text.
+        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        CIFParty_RefreshParty(g_pCGInterface->GetMainPopup()->m_pPartyWnd);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_SECESSION_PENALTY )
+        {
+            // The remaining penalty time: days, hours, minutes.
+            DWORD dwSeconds = 0;
+            *pMsg >> dwSeconds;
+            DWORD dwHours = dwSeconds / 60 / 60;
+            wchar_t szText[256];
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_SECESSION_PENALTY")->c_str(),
+                       dwHours / 24, dwHours % 24, dwSeconds / 60 % 60);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        else
+        {
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+        }
+    }
+}
+
+// 0x88B200 [0xB045]
+void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
+{
+    BYTE byFlagWarKind = 0;
+    m_uiEventInfo.Reset();
+    BYTE bHasArena = 0;
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    g_pCGInterface->m_bSelectRequested = 0;     // inline 0x7787B0
+    if ( byResult == RESULT_ERROR_2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_CANT_SWAP_JOB_ITEM )
+            g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_CANT_SWAP_JOBITEM")->c_str());
+        return;
+    }
+    if ( byResult != 1 )
+        return;
+
+    DWORD dwObjectId = 0;
+    *pMsg >> dwObjectId;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(dwObjectId);
+    if ( !pObject )
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;       // the rest is skipped
+        return;
+    }
+    CIF_NPCWindow* pNpcWindow = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow());
+    CIF_NPCTalk* pTalk = pNpcWindow->GetTalk();
+    pTalk->m_setNpcFunctions.clear();
+
+    if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) && dwObjectId != g_dwLocalPlayerGID )
+    {
+        CICharactor* pChar = static_cast<CICharactor*>(pObject);
+        g_pCGInterface->SetSelectedTarget(pObject);
+        if ( SObjectDefinition* pRef = pChar->GetEffectiveReferenceData() )
+            CGlobalDataManager_NotifyKind3(&g_GlobalDataManager, pRef->dwID);
+        // A summoned COS of TypeID4 3 / 4 only becomes the target.
+        if ( pObject->IsKindOf(&g_CICCosRuntimeClass) && STypeID(pChar->m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
+        {
+            CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+            g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;     // inline 0x7789E0
+            return;
+        }
+        if ( !pObject->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            BYTE byVitalMask = 0;
+            *pMsg >> byVitalMask;
+            if ( byVitalMask & VITAL_INFO_HP )
+            {
+                DWORD dwHealth = 0;
+                *pMsg >> dwHealth;
+                pChar->m_dwUnknown450 = dwHealth;   // inline setter 0x9C7870
+                pChar->SetHealth(dwHealth);
+            }
+            if ( (byVitalMask & VITAL_INFO_MP) && !BSAssertDialog(ASSERT_LINE_VITAL_MP, kSourceFile, "!(byMask & VITAL_INFO_MP)") )
+                __debugbreak();
+            if ( (byVitalMask & VITAL_INFO_ABNORMAL)
+                 && !BSAssertDialog(ASSERT_LINE_VITAL_ABNORMAL, kSourceFile, "!(byMask & VITAL_INFO_ABNORMAL)") )
+                __debugbreak();
+        }
+        BYTE byFunctionCount = 0;
+        *pMsg >> byFunctionCount;
+        for ( int nLeft = byFunctionCount; nLeft > 0; --nLeft )
+        {
+            BYTE byFunction = 0;
+            *pMsg >> byFunction;
+            pTalk->m_setNpcFunctions.insert(byFunction);       // inline 0x6FCD00
+            if ( byFunction == NPC_FUNCTION_ARENA )
+                bHasArena = 1;
+        }
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            BYTE byJobState = 0;
+            *pMsg >> byJobState;
+            if ( byJobState != JOB_STATE_NONE )
+            {
+                BYTE byJobLevel = 0;
+                *pMsg >> byJobLevel;
+                static_cast<CICUser*>(pObject)->SetJobLevel(byJobLevel);
+            }
+        }
+    }
+    else if ( pObject->IsKindOf(&g_CITeleportGateRuntimeClass) )
+    {
+        CIGIDObject* pGate = CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_GATE);
+        if ( CTeleportBuilding* pBuilding = g_GlobalDataManager.FindTeleportBuilding(pGate->m_dwRefObjId) )
+        {
+            if ( pBuilding->GetRecord()->strCodeName == L"STORE_TOMB_GATE_IN" )
+            {
+                BYTE byEntry = 0;
+                *pMsg >> byEntry;
+                SDungeonEntry& entry = g_pLocalPlayer->m_aDungeon[0];
+                entry.byUnknown0 = byEntry;
+                entry.dwUnknown1 = 0;
+                entry.byUnknown5 = 0;
+            }
+            if ( pBuilding->GetRecord()->strCodeName == L"STORE_DESERT_MERCHANT_HUNTER_GATE"
+                 || pBuilding->GetRecord()->strCodeName == L"STORE_DESERT_THIEF_GATE" )
+            {
+                WORD wHunterSide = 0;
+                WORD wThiefSide = 0;
+                *pMsg >> wHunterSide;
+                *pMsg >> wThiefSide;
+                static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetGateUserCounts(wHunterSide, wThiefSide);
+            }
+            if ( pBuilding->GetRecord()->strCodeName == L"INS_TEMPLE_SETH_TELEPORT" )
+            {
+                BYTE byCurrent = 0;
+                BYTE byNext = 0;
+                *pMsg >> byCurrent;
+                *pMsg >> byNext;
+                static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetShrineEntrance(byCurrent, byNext);
+            }
+        }
+        BYTE byFunctionCount = 0;
+        *pMsg >> byFunctionCount;
+        for ( int nLeft = byFunctionCount; nLeft > 0; --nLeft )
+        {
+            BYTE byFunction = 0;
+            *pMsg >> byFunction;
+            pTalk->m_setNpcFunctions.insert(byFunction);
+        }
+    }
+
+    // The fortress / flag war / arena values of the NPC's functions.
+    if ( pTalk->HasFunction(NPC_FUNCTION_FORTRESS) )
+        *pMsg >> m_uiEventInfo.wFieldC2;
+    if ( pObject->IsExactKindOf(&g_CICNPCRuntimeClass) )
+        *pMsg >> byFlagWarKind;
+    WORD wArena = 0;
+    if ( pObject->IsExactKindOf(&g_CICNPCRuntimeClass) && bHasArena == 1 )
+        *pMsg >> wArena;
+    const DWORD dwRefObjId = CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_RECORD)->m_dwRefObjId;
+    SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwRefObjId);
+    g_GlobalDataManager.GetTIDFromObjectID(dwRefObjId);         // not used
+    if ( pRecord->dwLinkID )
+    {
+        WORD wLinkValue = 0;
+        *pMsg >> wLinkValue;
+        m_uiEventInfo.dwSenderId = pRecord->dwLinkID;
+        m_uiEventInfo.dwField00  = dwObjectId;
+        m_uiEventInfo.wField0C   = wLinkValue;
+    }
+    if ( pTalk )
+        pTalk->SetRequest(m_uiEventInfo);
+    pNpcWindow->SetVisible(0);
+
+    if ( pObject->IsKindOf(&g_CICNPCRuntimeClass) )
+    {
+        pNpcWindow->GetTalk()->ClearTalkLines();
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        // A job NPC tells a trader / hunter / thief the dungeon state.
+        if ( pTalk->HasFunction(NPC_FUNCTION_JOB) && g_pLocalPlayer->GetJobType() == 1 )
+        {
+            BYTE byState = 0;
+            *pMsg >> byState;
+            if ( byState )
+            {
+                g_pLocalPlayer->SetDungeonState(byState, 0, 0);
+            }
+            else
+            {
+                BYTE byValue1 = 0;
+                BYTE byValue2 = 0;
+                *pMsg >> byValue1;
+                *pMsg >> byValue2;
+                g_pLocalPlayer->SetDungeonState(0, byValue1, byValue2);
+            }
+        }
+        int nIndex = pTalk->BuildNpcMenu();
+        if ( byFlagWarKind )
+            nIndex = pTalk->AddFlagWarOption(nIndex, NPC_OPTION_FLAG_WAR, byFlagWarKind);
+        pTalk->FinishMenu(nIndex);
+        if ( bHasArena == 1 )
+        {
+            nIndex = pTalk->BuildNpcMenu();
+            if ( wArena )
+                nIndex = pTalk->AddArenaOption(nIndex, NPC_OPTION_ARENA, (short)wArena);
+            pTalk->FinishMenu(nIndex);
+        }
+        const int bStore = pTalk->HasFunction(NPC_FUNCTION_STORE) ? 1 : 0;
+        static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true))->SetPurchaseButtonsVisible(0);
+        static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true))->SetPurchaseButtonsVisible(bStore);
+    }
+    else if ( (pObject->IsKindOf(&g_CICMonsterRuntimeClass) || pObject->IsKindOf(&g_CICCosRuntimeClass))
+              && !pTalk->HasFunction(NPC_FUNCTION_5) && pTalk->HasFunction(NPC_FUNCTION_2) )
+    {
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        pNpcWindow->GetTalk()->FinishMenu(pNpcWindow->GetTalk()->BuildNpcMenu());
+    }
+    else if ( pObject->IsKindOf(&g_CITeleportGateRuntimeClass) )
+    {
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        const DWORD dwGateRefObjId =
+            CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_GATE_TIP)->m_dwRefObjId;
+        LWString strTip(L"");
+        if ( SNPCChatRecord* pChat = g_GlobalDataManager.GetMessageTipData(dwGateRefObjId) )
+            strTip.assign(*g_TextStringManager.GetText(pChat->strMsg1StrID), 0, LWString::npos);
+        pNpcWindow->GetTalk()->SetDialogText(strTip);
+        int nIndex = pNpcWindow->GetTalk()->BuildNpcMenu();
+        if ( pTalk->HasFunction(NPC_FUNCTION_TELEPORT) )
+            nIndex = pNpcWindow->GetTalk()->AppendTeleportOptions(pMsg, nIndex);
+        pNpcWindow->GetTalk()->FinishMenu(nIndex);
+    }
+
+    pNpcWindow->RequestTailReorder();
+    if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+    g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;
+}
+
+// 0x88BF30 [0x3040]
+void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
+{
+    BYTE bySlot = 0;
+    BYTE byMask = 0;
+    *pMsg >> bySlot;
+    *pMsg >> byMask;
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    CSOItem item;
+    CIFWnd* pGhaCha = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GHACHA, true);    // inlined 0x799660
+    // Slots below 13 are the equipment, the others the inventory (slot - 13).
+    const bool bInventory = bySlot >= EQUIPMENT_SLOT_COUNT;
+    const int  nInventorySlot = (BYTE)(bySlot - EQUIPMENT_SLOT_COUNT);
+
+    // A gacha exchange coupon (TypeID 3/3/14/2) of the slot: its prize (magic params 0 = item, 1 = count)
+    // is announced and the params are dropped.
+    if ( bInventory )
+    {
+        CSOItem* pSlotItem = pInventory->GetItemAt(nInventorySlot);
+        if ( STypeID(pSlotItem->GetRefObjData()->wTypeBits).IsTypeId_3_3_14_2() )
+        {
+            CSOItem::MagicParamMap* pParams = pSlotItem->GetMagicParams();
+            const DWORD dwPrizeItemId = pParams->find(0)->second;
+            const DWORD dwPrizeCount  = pParams->find(1)->second;
+            SItemRecord* pPrize = g_GlobalDataManager.FindItemDataOnDemand(dwPrizeItemId)->GetRecord();
+            wchar_t szText[256];
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GACHA_EXCHANGE")->c_str(),
+                       g_TextStringManager.GetText(pPrize->strNameStrID)->c_str(), dwPrizeCount);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            pSlotItem->ClearMagicParams();
+        }
+    }
+    if ( byMask & ITEM_CHANGE_REF_ID )
+    {
+        DWORD dwRefItemId = 0;
+        *pMsg >> dwRefItemId;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            item.SetRefItemId(dwRefItemId);
+            pInventory->RefreshSlot(nInventorySlot, &item);
+            pInventory->FlashSlot2(nInventorySlot);
+            if ( pGhaCha )
+                CIFGhaCha_ClearInventorySlot(pGhaCha, nInventorySlot);
+            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+                ->RefreshItemShortcuts(nInventorySlot, dwRefItemId, 0);
+        }
+        else
+        {
+            item = *pEquipment->GetEquipSlotObject(bySlot);
+            item.SetRefItemId(dwRefItemId);
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+            pEquipment->StartSlotFlash2(bySlot);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_OPT_LEVEL )
+    {
+        BYTE byOptLevel = 0;
+        *pMsg >> byOptLevel;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
+        item.SetOptLevel(byOptLevel);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_VARIANCE )
+    {
+        unsigned __int64 qwVariance = 0;
+        *pMsg >> qwVariance;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
+        item.SetVariance(qwVariance);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_QUANTITY )
+    {
+        WORD wQuantity = 0;
+        *pMsg >> wQuantity;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            const WORD wOldQuantity = (WORD)item.GetOverlapCount();
+            if ( wQuantity > wOldQuantity )
+            {
+                // A gained consumable (TypeID 3/3/11 4 / 5 / 3) is announced with the gained count.
+                SItemRecord* pRecord = g_GlobalDataManager.FindItemDataOnDemand(item.GetRefItemId())->GetRecord();
+                const STypeID type(pRecord->wTypeBits);
+                if ( type.IsTypeId_3_3_11_4() || type.IsTypeId_3_3_11_5() || type.IsTypeId_3_3_11_3() )
+                {
+                    wchar_t szText[256];
+                    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_ITEM_EXPENDABLE")->c_str(),
+                               g_TextStringManager.GetText(pRecord->strNameStrID)->c_str(), wQuantity - wOldQuantity);
+                    g_pCGInterface->ShowSystemMessageByType(0, szText);
+                }
+            }
+            item.SetQuantity(wQuantity);
+            if ( !wQuantity )
+                item.m_bValid = 0;
+            pInventory->RefreshSlot(nInventorySlot, &item);
+            static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))->RebuildFromInventory();
+        }
+        else
+        {
+            item = *pEquipment->GetEquipSlotObject(bySlot);
+            item.SetQuantity(wQuantity);
+            if ( !wQuantity )
+                item.m_bValid = 0;
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_DURABILITY )
+    {
+        DWORD dwDurability = 0;
+        *pMsg >> dwDurability;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
+        item.SetDurability(dwDurability);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_MAGIC_PARAMS )
+    {
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *pEquipment->GetEquipSlotObject(bySlot);
+        item.ReadMagicParams(pMsg);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            pEquipment->UpdateEquipSlot(bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_STATE )
+    {
+        BYTE byState = 0;
+        *pMsg >> byState;
+        if ( bInventory )
+        {
+            pInventory->ApplySlotStateAt(nInventorySlot, byState);
+            item = *pInventory->GetItemAt(nInventorySlot);
+            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+                ->RefreshShortcutsForSkill(nInventorySlot);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_REMAIN_TIME )
+    {
+        DWORD dwSeconds = 0;
+        *pMsg >> dwSeconds;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            const __int64 n64RemainMs = 1000LL * dwSeconds;
+            if ( item.GetRemainTime() > 0 && item.GetRemainTime() < n64RemainMs )
+                pInventory->StartSlotTimer5(nInventorySlot);
+            item.SetRemainTime(n64RemainMs);
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        }
+    }
+}
+
+// 0x880BE0 [0xB0A1]
+void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwSkillId = 0;
+        *pMsg >> dwSkillId;
+        if ( g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.IsSkillOrHigherKnown(dwSkillId)
+             && !BSAssertDialog(ASSERT_LINE_SKILL_LEARNED, kSourceFile,
+                                "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
+            __debugbreak();
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.LearnSkill(dwSkillId);
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(5, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880CC0 [0xB0A2]
+void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwMasteryId = 0;
+        BYTE  byLevel = 0;
+        *pMsg >> dwMasteryId;
+        *pMsg >> byLevel;
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
+             && !BSAssertDialog(ASSERT_LINE_MASTERY_LEVEL_UP, kSourceFile,
+                                "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
+            __debugbreak();
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(7, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880DB0 [0xB202]
+void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        // The skill id of the answer is the level that stays (the withdrawn first level: the learned one).
+        DWORD dwSkillId = 0;
+        *pMsg >> dwSkillId;
+        SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+        SPlayerSkillLists& lists = g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists;
+        const DWORD dwLearnedSkillId = lists.FindSkillByGroup(pSkill->dwGroupID);
+        if ( dwLearnedSkillId == dwSkillId )
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, 0);
+        else
+            g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(8, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880E90 [0xB203]
+void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwMasteryId = 0;
+        BYTE  byLevel = 0;
+        *pMsg >> dwMasteryId;
+        *pMsg >> byLevel;
+        if ( !g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.HasMastery(dwMasteryId)
+             && !BSAssertDialog(ASSERT_LINE_MASTERY_WITHDRAWN, kSourceFile,
+                                "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
+            __debugbreak();
+        g_pCGInterface->GetMainPopup()->GetSkillWnd()->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(8, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8811E0 [0x30D6]
+void CNetProcessIn::OnQuestStateChanged(CMsgStreamBuffer* pMsg)
+{
+    SQuestStateRecord record;
+    memset(&record, 0, sizeof(record));
+    DWORD dwQuestId = 0;
+    *pMsg >> dwQuestId;
+    *pMsg >> record.byFlags;
+    *pMsg >> record.byState;
+    *pMsg >> record.wValue;
+    pMsg->ReadBytes(record.adwPosition, sizeof(record.adwPosition));
+    if ( record.byFlags & SQuestStateRecord::FLAG_HAS_EXTRA )
+        *pMsg >> record.dwExtra;
+    g_pLocalPlayer->UpdateQuestState(QUEST_STATE_ADDED, dwQuestId, &record);
+}
+
+// 0x8812B0 [0x30D5]
+void CNetProcessIn::OnQuestUpdate(CMsgStreamBuffer* pMsg)
+{
+    // The debug lines are the original's (EUC-KR): "quest add / change / delete request : %d".
+    BYTE  byKind = 0;
+    DWORD dwQuestId = 0;
+    *pMsg >> byKind;
+    *pMsg >> dwQuestId;
+    switch ( byKind )
+    {
+    case QUEST_UPDATE_ADD:
+    {
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        SQuestInfo info;
+        info.m_questId = dwQuestId;
+        info.ReadFromPacket(pMsg);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
+        g_pCGInterface->AddQuest(&info);
+        CGlobalDataManager_NotifyKind2(&g_GlobalDataManager, dwQuestId);
+        break;
+    }
+    case QUEST_UPDATE_CHANGE:
+    {
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwQuestId);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d(\xb1\xe2\xc1\xb8 \xc1\xa4\xba\xb8 \xc8\xae\xc0\xce \xbc\xba\xb0\xf8)", dwQuestId);
+        pQuest->ReadFromPacket(pMsg);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
+        g_pCGInterface->RefreshQuest(pQuest);
+        break;
+    }
+    case QUEST_UPDATE_REMOVE:
+    case QUEST_UPDATE_REMOVE_2:
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbb\xe8\xc1\xa6 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        g_pCGInterface->RemoveQuest(dwQuestId);
+        g_pLocalPlayer->GetQuestManager()->AddObjectiveId(dwQuestId);
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x8821C0 [0xB0ED]
+void CNetProcessIn::OnXmasEventResult(CMsgStreamBuffer* pMsg)
+{
+    CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
+    CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk();
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    const LWString* pText = NULL;
+    if ( byResult == 1 )
+    {
+        pTalk->m_setNpcFunctions.clear();
+        pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_COMPENSATION");
+    }
+    else
+    {
+        if ( byResult != 2 )
+            return;
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == XMAS_ERROR_SOCKS )
+        {
+            pTalk->m_setNpcFunctions.clear();
+            pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_ERROR_SOCKS");
+        }
+        else if ( wError == XMAS_ERROR_INVENTORY )
+        {
+            pTalk->m_setNpcFunctions.clear();
+            pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_ERROR_INVENTORY");
+        }
+        else
+        {
+            return;
+        }
+    }
+    pTalk->SetDialogText(*pText);
+    pTalk->AddMenuOption(1, 0, 0);
+    pTalk->m_pScroll->SetPos(0);                // inline 0x6F73B0
+    pNpcWindow->SetVisible(1);
+}
+
+// 0x888DA0 [0x2000]
+void CNetProcessIn::OnDumpSentOpcodes(CMsgStreamBuffer* /*pMsg*/)
+{
+    // The sent-message history as "opcode minutes:seconds:hundredths" (the time is in 1/10 s), then
+    // an assert.
+    const LList<SSentOpcode>::Type& history = GetSentOpcodeHistory();
+    for ( LList<SSentOpcode>::Type::const_iterator it = history.begin(); it != history.end(); ++it )
+    {
+        const int nSeconds = it->wTime / 10;
+        BSDebugOutput("SMSG[0x%04X] %02d:%02d:%02d", it->wOpcode, nSeconds / 60, nSeconds % 60, (it->wTime % 10) * 10);
+    }
+    if ( !BSAssertDialog(ASSERT_LINE_DUMP_SENT_OPCODES, kSourceFile, "0") )
+        __debugbreak();
 }

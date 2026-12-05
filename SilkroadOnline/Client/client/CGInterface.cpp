@@ -13,7 +13,13 @@
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
 #include "CNIFFreeBattlePvp.h"
+#include "CNIFOpenMarket.h"
+#include "CNIFOpenMarketSearchWnd.h"
+#include "CNIFOpenMarketRegistrationWnd.h"
+#include "CNIFOpenMarketBalanceWnd.h"
 #include "CNIFServerEvent.h"
+#include "CNIFSocketWnd.h"
+#include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -23,6 +29,10 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
 #include "CControler.h"                         // g_pControler
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CQuestManager.h"
+#include "CNIFQuest.h"
+#include "CNIFMiniQuestWnd.h"
+#include "SQuestInfo.h"
 #include "CIODecal.h"                           // the selection marker
 #include "CBattleArenaMgr.h"                    // m_pBattleArena
 #include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime
@@ -269,6 +279,7 @@ namespace
 
     const DWORD NIF_WORLD_MAP              = 28;
     const DWORD NIF_QUEST_LIST             = 76;
+    const DWORD NIF_MINI_QUEST             = 173;
     const DWORD NIF_STALL_NETWORK          = 150;
     const DWORD NIF_REPUTATION             = 166;
     const DWORD NIF_ENCHANT                = 168;
@@ -1023,6 +1034,35 @@ void CGInterface::SetActionFlag(BYTE bOn)
     if ( bOn )
         m_dw4F4 = GetTickCount();
     m_by4F8 = bOn;
+}
+
+// 0x778C70
+void CGInterface::AddQuest(const SQuestInfo* pInfo)
+{
+    g_pLocalPlayer->GetQuestManager()->AddQuest(pInfo);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+}
+
+// 0x778CB0
+void CGInterface::RefreshQuest(const SQuestInfo* pQuest)
+{
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RefreshQuest(pQuest->m_questId);
+}
+
+// 0x778D10
+void CGInterface::RemoveQuest(DWORD dwQuestId)
+{
+    g_pLocalPlayer->GetQuestManager()->RemoveQuestEntry(dwQuestId);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RemoveActiveQuest(dwQuestId);
+    if ( dwQuestId == CNIFQuest::s_dwSelectedQuestId )
+        CNIFQuest::s_dwSelectedQuestId = 0;
 }
 
 // 0x778E50
@@ -2593,14 +2633,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
 
-// 0x00EE8E90: the open market mode (inline accessors 0x5E78E0 / 0x5E78F0 of the unported open market
-// windows; CNIFOpenMarketSearchWnd::OnSearchButtonClicked 0x5F2CE0 sets it). Defined here until those
-// windows are ported.
-BYTE g_byOpenMarketMode = 0;
-// 0x00EEA828: a stall network request is pending (inline accessors 0x6BC690 / 0x6BC6A0; the unported
-// CNIFStallNetwork::OnSearchClicked 0x6C9D70 sets it). Defined here until CNIFStallNetwork is ported.
-BYTE g_bStallNetworkRequested = 0;
-
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.
 extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
@@ -2608,23 +2640,14 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
-extern void (__thiscall* CNIFStallNetwork_SetUiMode18)(CNIFWnd* pWnd, BYTE bOn);   // 0x6BC710
 // CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
 extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);   // 0x6D5AB0
 extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
 // CIFPartyMatch (130): a join request window is open (owner free in the index).
 extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
-// The open market (NIF 190) and its pages.
-extern void (__thiscall* CNIFOpenMarketSearchWnd_ResetOpenMarketSearch)(CNIFWnd* pWnd);             // 0x5F30A0
-extern void (__thiscall* CNIFOpenMarketRegistrationWnd_ResetCurrentPage)(CNIFWnd* pWnd);           // 0x5E6B90
-extern void (__thiscall* CNIFOpenMarketBalanceWnd_ResetOpenMarketBalance)(CNIFWnd* pWnd);          // 0x5DAC70
-extern void (__thiscall* CNIFOpenMarket_ResetOpenMarketPanels)(CNIFWnd* pWnd);                     // 0x5CC6E0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
-extern void (__thiscall* CNIFSocketWnd_CancelOperation)(CNIFWnd* pSocket);   // 0x592B70
-extern void (__thiscall* FindWndById850)(CNIFWnd* pSocket);                  // 0x591A40 (owner free)
 // CIFQuestReward (38, record 0x00EEAEB4, unported).
 extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
@@ -2648,14 +2671,6 @@ namespace
     {
         BYTE abyNIFWnd[0x7AC];
         BYTE bOperationActive; // +0x7AC
-    };
-    // The open market (CNIFOpenMarket, unported) keeps its three pages.
-    struct SNIFOpenMarketView
-    {
-        BYTE     abyNIFWnd[0x79C];
-        CNIFWnd* pSearchWnd;         // +0x79C
-        CNIFWnd* pRegistrationWnd;   // +0x7A0
-        CNIFWnd* pBalanceWnd;        // +0x7A4
     };
     // The guild storage window (CIFGuildStorage, unported): the value its close request sends.
     struct SGuildStorageWndView
@@ -2739,10 +2754,10 @@ void CGInterface::ToggleStallNetworkWnd(BYTE bOpen)
         CenterNifWnd(NIF_STALL_NETWORK);
         return;
     }
-    if ( g_bStallNetworkRequested )
+    if ( CNIFStallNetwork::IsSearchRequested() )        // inlined 0x6BC690
     {
         g_InterfaceNetSender.SendOp7462();
-        g_bStallNetworkRequested = 0;
+        CNIFStallNetwork::SetSearchRequested(0);        // inlined 0x6BC6A0
     }
     g_NInterfaceResource.RemoveInterface(NIF_STALL_NETWORK);
 }
@@ -2752,19 +2767,18 @@ void CGInterface::ShowOpenMarketWindow(BYTE bShow)
 {
     if ( bShow )
     {
-        CNIFWnd* pMarket = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND);
+        CNIFOpenMarket* pMarket = static_cast<CNIFOpenMarket*>(g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND));
         pMarket->SetVisible(1);
         pMarket->RequestTailReorder();
-        SNIFOpenMarketView* pView = reinterpret_cast<SNIFOpenMarketView*>(pMarket);
-        CNIFOpenMarketSearchWnd_ResetOpenMarketSearch(pView->pSearchWnd);
-        CNIFOpenMarketRegistrationWnd_ResetCurrentPage(pView->pRegistrationWnd);
-        CNIFOpenMarketBalanceWnd_ResetOpenMarketBalance(pView->pBalanceWnd);
-        CNIFOpenMarket_ResetOpenMarketPanels(pMarket);
+        pMarket->m_pSearchWnd->ResetSearch();
+        pMarket->m_pRegistrationWnd->ResetPages();
+        pMarket->m_pBalanceWnd->ResetPages();
+        pMarket->ShowSearchPage();
         CenterNifWnd(NIF_OPEN_MARKET_WND);
         return;
     }
-    if ( g_byOpenMarketMode )
-        g_byOpenMarketMode = 0;
+    if ( CNIFOpenMarketSearchWnd::IsSearchRequested() )
+        CNIFOpenMarketSearchWnd::SetSearchRequested(0);
     g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND)->SetVisible(0);
     g_InterfaceNetSender.SendOpenMarketClose();
 }
@@ -2784,12 +2798,12 @@ void CGInterface::ShowOpenMarketRegistration(BYTE bShow)
 }
 
 // 0x799390
-void CGInterface::EnsureQuestRewardWnd()
+CGWnd* CGInterface::EnsureQuestRewardWnd()
 {
-    if ( GetChildById(WND_QUEST_REWARD) )
-        return;
+    if ( CGWnd* pWnd = GetChildById(WND_QUEST_REWARD) )
+        return pWnd;
     RECT rc = { m_nScreenX, m_nScreenY, QUEST_REWARD_CX, QUEST_REWARD_CY };   // {x, y, cx, cy}
-    CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
+    return CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
 }
 
 // 0x799B10
@@ -2896,7 +2910,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
             m_windows.DestroyControlsFromLayout(LString("IFStall"));
         }
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
-            CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 1);
+            static_cast<CNIFStallNetwork*>(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK))->SetStallButtonEnabled(1);
         return 1;
     }
     if ( IsUiBlockingInput(TRUE) )
@@ -2910,7 +2924,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
         pWnd->SetVisible(0);
         static_cast<CIFStall*>(pWnd)->ResetRows();
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
-            CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 0);
+            static_cast<CNIFStallNetwork*>(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK))->SetStallButtonEnabled(0);
     }
     return 1;
 }
@@ -2965,7 +2979,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
     m_windows.DestroyControlsFromLayout(LString("PartyMatch"));
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
-    if ( !g_charDependentData.m_partyReg.m_entry.raw10[0] )
+    if ( !(BYTE)g_charDependentData.m_partyReg.m_entry.dwRegId )
         CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 1);
 }
 
@@ -3014,8 +3028,8 @@ void CGInterface::ToggleEnchantWnd(int bShow)
         CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {
-            CNIFSocketWnd_CancelOperation(pSocket);
-            FindWndById850(pSocket);
+            static_cast<CNIFSocketWnd*>(pSocket)->CancelOperation();
+            static_cast<CNIFSocketWnd*>(pSocket)->RemoveInterface850();
         }
     }
     g_pSoundBody->PlayUiSound(L"snd_window_close");
@@ -3343,6 +3357,13 @@ char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
         SendNetMessage(&msg);
     }
     return 1;
+}
+
+// 0x787BD0
+void CGInterface::AddLock(BYTE byLock)
+{
+    // "Lock : %d" (the trace function of the original is empty)
+    m_set4FC.insert(byLock);
 }
 
 // 0x787C10

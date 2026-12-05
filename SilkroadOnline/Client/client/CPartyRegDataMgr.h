@@ -4,6 +4,7 @@
 #include <string>                   // std::string (the inbound packet's narrow name field)
 
 #include "BSLib/PoolStl.h"          // LMap<K,V>::Type
+class CMsgStreamBuffer;
 #include "client/CPartyRegData.h"   // SPartyRegEntry (the +0x08 entry), CPartyRegData (the map value)
 
 // SPartyRegPacket (0x28): the party-registration request the packet handlers build on their own stack
@@ -12,6 +13,10 @@
 // LString). Field names past the id are ours.
 struct SPartyRegPacket
 {
+    // 0x883780 (the registration answers 0xB069 / 0xB06A): the id, the reserved dword, the four bytes
+    // and the title.
+    void Read(CMsgStreamBuffer* pMsg);
+
     DWORD       dwId;        // +00  registration / party id
     DWORD       dwUnused04;  // +04  present but never read by SetRegistration
     BYTE        byte08;      // +08
@@ -39,9 +44,13 @@ public:
     // 0x97E2C0 (scalar deleting dtor 0x97E440, vtable slot 0).
     virtual ~CPartyRegDataMgr();                                            // slot 0
 
+    // 0x97B950 (inlined): the local character's own registration entry.
+    SPartyRegEntry* GetEntry() { return &m_entry; }
     // 0x97C530: fills m_entry from the request packet and the local character (a NULL packet just
     // resets the entry and keeps the map). The return value is unused by the callers.
     void SetRegistration(const SPartyRegPacket* pPacket);
+    // 0x97C960: m_entry becomes a copy of *pEntry (0x740C30), or is reset (0x97C3B0) for NULL.
+    void SetEntry(const SPartyRegEntry* pEntry);
     // 0x97D160: clears the two flag bytes and the entry, pool-deletes every mapped CPartyRegData and
     // empties the map.
     void ClearRegistrations();

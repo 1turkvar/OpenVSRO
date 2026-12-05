@@ -42,6 +42,8 @@ public:
 
     // 0x97B600. eax: dwOwnerID (the argument register reused; no caller reads it), void here.
     void SetOwnerID(DWORD dwOwnerID);
+    // 0x97B5F0 (folded "this + 4"): the record.
+    SNPCChatRecord* GetData() { return &m_Data; }
     // 0x97B6D0: the three string columns after the Service column. Returns the owner code name.
     LWString* Read(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
 

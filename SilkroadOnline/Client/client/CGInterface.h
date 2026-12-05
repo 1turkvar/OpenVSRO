@@ -36,6 +36,7 @@ class CIFMessageBox;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
 class CNIFFreeBattlePvp;
+struct SQuestInfo;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
 // in-game interface root. One instance, g_pCGInterface (0x0110F80C), set by the constructor and
@@ -183,6 +184,14 @@ public:
     // 0x778C40: set the action flag (+0x4F8); a set flag also stamps the tick count (IsActionLocked
     // drops it after 20 s).
     void  SetActionFlag(BYTE bOn);
+    // 0x778C70 (CNetProcessIn 0x30D5): the quest *pInfo joins the local player's quest manager; the
+    // quest list window is rebuilt.
+    void  AddQuest(const SQuestInfo* pInfo);
+    // 0x778CB0: pQuest changed: the quest list window is rebuilt and the mini quest window shows it again.
+    void  RefreshQuest(const SQuestInfo* pQuest);
+    // 0x778D10: the quest dwQuestId leaves the quest manager, the quest list window and the mini quest
+    // window; it is no longer the selected quest.
+    void  RemoveQuest(DWORD dwQuestId);
     // 0x778E50: the three values at +0x4AC.
     void  SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC);
     // 0x778EF0 / 0x778F20: text row list n (1..3) of the A / B sets; NULL for another n.
@@ -366,8 +375,8 @@ public:
     void  ShowOpenMarketWindow(BYTE bShow);
     // 0x799260 (stdcall, this unused): show (raised and centred) / hide the open market interface (NIF 197).
     static void ShowOpenMarketRegistration(BYTE bShow);
-    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists.
-    void  EnsureQuestRewardWnd();
+    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists; the window.
+    CGWnd* EnsureQuestRewardWnd();
     // 0x799B10: load the server event window (NIF 180) the first time (placed at the screen's right),
     // then hand it the event progress.
     void  ShowServerEventWnd(int nEventId, int nProgress, int nMax);
@@ -405,6 +414,9 @@ public:
     void  ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen);
 
     // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x787BD0 (index SetLocked): byLock joins m_set4FC (a "Lock : %d" trace; the NPC talk answer
+    // 0xB046 adds the talk kind and the NPC functions 13 / 11).
+    void  AddLock(BYTE byLock);
     // 0x787C10 (index AddEntryWithAutoId): give *pMessage the next chat sequence number and keep a copy in
     // m_mapPendingChats until the server answers; the number wraps after 250.
     void  QueueChatMessage(SChatMessage* pMessage);

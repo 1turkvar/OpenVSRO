@@ -155,6 +155,12 @@ public:
     unsigned char GetFlag1F4() const { return m_byFlag1F4; }
 
     // --- geometry / texture ---
+    // 0x46CB40 (this unused): pPoint inside the rect {x, y, cx, cy} (edges included).
+    bool  IsPointInRect(const POINT* pPoint, const RECT* pRect) const
+    {
+        return pPoint->x >= pRect->left && pPoint->y >= pRect->top
+            && pPoint->x <= pRect->left + pRect->right && pPoint->y <= pRect->top + pRect->bottom;
+    }
     // 0x46CC00: store the content margins {left, top, right, bottom}.
     int   SetContentMargins(const RECT* pMargins);
     // 0x46CC30: the window rect {x, y, cx, cy} shrunk by the content margins.

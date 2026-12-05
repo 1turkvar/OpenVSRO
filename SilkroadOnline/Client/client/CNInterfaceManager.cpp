@@ -16,6 +16,7 @@
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
 #include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
+#include "CNIFPageManager.h"      // g_CNIFPageManagerRuntimeClass (0x0115E110), InitializePageButtons
 #include "CNGFontCharManager.h"   // g_NGFontCharManager.m_fonts: the font providers
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"        // MultiToLWString
@@ -29,7 +30,6 @@ extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFS
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
-extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFPageManager
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 
 // 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.
@@ -40,8 +40,6 @@ extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta); 
 // The name/text table (unported) and its lookup by a wide key.
 
 // --- the sriflib window classes CreateInterfaceWindow configures (unported) ---
-// 0x485EE0: create the page manager's page buttons.
-extern void (__thiscall* CNIFPageManager_InitializePageButtons)(CNIFWnd* pPageManager);    // 0x485EE0
 
 namespace
 {
@@ -249,7 +247,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
     case WND_PAGEMANAGER:
         pRec->pWnd = CreateWindowOfClass(pParent, &g_CNIFPageManagerRuntimeClass, &rc, nId);
         pRec->strTypeName = "CNIFPageManager";
-        CNIFPageManager_InitializePageButtons(pRec->pWnd);
+        static_cast<CNIFPageManager*>(pRec->pWnd)->InitializePageButtons();
         break;
     case WND_BARWND:
         pRec->pWnd = CreateRegisteredWindow(pParent, pszClassName, &g_CNIFBarWndRuntimeClass, &rc, nId);

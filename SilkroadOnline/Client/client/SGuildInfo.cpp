@@ -3,7 +3,7 @@
 // 0x99BD90: the four names start empty and the four maps are built; the clears then reset the
 // scalars (guild id 0, +0x04 0, +0x05 1, +0x08 / +0x0C / +0x14 0; +0x10 is left as it is).
 SGuildInfo::SGuildInfo()
-    : dwGuildId(0), by04(0), byLevel(1), dw08(0), dwGuildPoints(0), dw10(0), dwFortressId(0)
+    : dwGuildId(0), by04(0), byLevel(1), dw08(0), dwGuildPoints(0), bySoldierAbilities(0), dwFortressId(0)
 {
     ClearMembers();
     ClearAllianceGuilds();

@@ -4,6 +4,8 @@
 #include <new>                                  // placement new
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "gfx/gfxmainframe/FrameTime.h"        // g_dwFrameTime
+#include "CGFXMainFrame.h"                     // g_pMainFrame: the current process
+#include "CProcess.h"                          // RegisterHandler / UnregisterHandler
 
 // The timer table is a real pooled LList<STimerEntry> (see CObjChild.h), so the original's list
 // insert (0x571A90) / size-check (0x5727C0) / sentinel free (0x402AE0) and the checked-iterator
@@ -105,6 +107,20 @@ void CObjChild::OnTimer(DWORD /*dwTimerId*/)
 int CObjChild::ReturnZeroForArgument(void* /*arg*/)
 {
     return 0;
+}
+
+// 0xB92970
+void CObjChild::RegisterWithCurrentProcess(int nArg)
+{
+    if ( CProcess* pProcess = g_pMainFrame->m_pProcess )
+        pProcess->RegisterHandler(this, nArg);
+}
+
+// 0xB92990
+void CObjChild::UnregisterFromCurrentProcess()
+{
+    if ( CProcess* pProcess = g_pMainFrame->m_pProcess )
+        pProcess->UnregisterHandler(this);
 }
 
 // 0xB93320

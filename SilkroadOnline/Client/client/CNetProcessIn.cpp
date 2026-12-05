@@ -56,29 +56,29 @@ namespace
         { 0xB03C, &CNetProcessIn::OnTargetRequestError },
         { 0x3092, &CNetProcessIn::OnSlotCount },
         { 0x30DF, &CNetProcessIn::OnHwanMode },
-        { 0x30CD, NULL },  // 0x881090
-        { 0x30CE, NULL },  // 0x881100
-        { 0x30D3, NULL },  // 0x881170
+        { 0x30CD, &CNetProcessIn::OnPkPenaltyPoint },
+        { 0x30CE, &CNetProcessIn::OnDailyPkCount },
+        { 0x30D3, &CNetProcessIn::OnTotalPkCount },
         { 0x30C1, &CNetProcessIn::OnNpcRecordsBegin },
         { 0x30C2, &CNetProcessIn::OnAppendChunk },
         { 0x30C3, &CNetProcessIn::OnNpcRecordsEnd },
         { 0x30C8, &CNetProcessIn::OnCosAdded },
         { 0xB0C6, &CNetProcessIn::OnResultError12 },
         { 0x30C9, &CNetProcessIn::OnCosUpdate },
-        { 0x30E7, NULL },  // 0x883B10
+        { 0x30E7, &CNetProcessIn::OnTooFarError },
         { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
         { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
         { 0xB117, &CNetProcessIn::OnResultError12Only2 },  // 0x8A7B80 (a copy of 0x8A7B30)
         { 0xB420, &CNetProcessIn::OnPetStateUpdate },
-        { 0x30D4, NULL },  // 0x889D90
+        { 0x30D4, &CNetProcessIn::OnQuestTalk },  // 0x889D90
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, &CNetProcessIn::OnExperienceGain },
         { 0x304E, &CNetProcessIn::OnCharacterPoints },
         { 0x3052, &CNetProcessIn::OnItemDurability },
         { 0x3057, &CNetProcessIn::OnHealthManaUpdate },
-        { 0xB045, NULL },  // 0x88B200
-        { 0x303D, NULL },  // 0x880F80
+        { 0xB045, &CNetProcessIn::OnNpcSelected },
+        { 0x303D, &CNetProcessIn::OnDerivedStats },
         { 0x30D2, &CNetProcessIn::OnOwnAbnormalStates },
         { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
         { 0x3011, &CNetProcessIn::OnInterfaceByte648 },
@@ -87,7 +87,7 @@ namespace
         { 0x3026, NULL },  // 0x877810
         { 0x3091, &CNetProcessIn::OnObjectActionState },
         { 0x302D, &CNetProcessIn::OnChatCooldown },
-        { 0xB021, NULL },  // 0x8A5750
+        { 0xB021, &CNetProcessIn::OnObjectMove },
         { 0xB024, &CNetProcessIn::OnObjectTurn },
         { 0xB023, &CNetProcessIn::OnObjectStop },
         { 0x3028, &CNetProcessIn::OnSkillObjectPosition },
@@ -104,63 +104,63 @@ namespace
         { 0x30A6, &CNetProcessIn::OnIgnore },  // nullsub_7
         { 0x30D1, &CNetProcessIn::OnSkillActionUpdate },
         { 0x3206, &CNetProcessIn::OnBuffStateUpdate },
-        { 0xB0A1, NULL },  // 0x880BE0
-        { 0xB0A2, NULL },  // 0x880CC0
-        { 0xB203, NULL },  // 0x880E90
-        { 0xB202, NULL },  // 0x880DB0
+        { 0xB0A1, &CNetProcessIn::OnSkillLearned },
+        { 0xB0A2, &CNetProcessIn::OnMasteryLevelUp },
+        { 0xB203, &CNetProcessIn::OnMasteryWithdrawn },
+        { 0xB202, &CNetProcessIn::OnSkillWithdrawn },
         { 0xB034, NULL },  // 0x87F370
         { 0x3038, &CNetProcessIn::OnItemEquipped },
         { 0x3039, &CNetProcessIn::OnItemUnequipped },
         { 0x3036, &CNetProcessIn::OnObjectHeadingByte },
-        { 0xB03E, NULL },  // 0x880A20
+        { 0xB03E, &CNetProcessIn::OnResultError13 },  // 0x880A20 (a copy)
         { 0xB03F, &CNetProcessIn::OnResultError13 },
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
         { 0xB04C, NULL },  // 0x87A7B0
         { 0x3068, NULL },  // 0x873990
         { 0x305C, NULL },  // 0x8735D0
-        { 0x30E0, NULL },  // 0x881600
-        { 0x3040, NULL },  // 0x88BF30
+        { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
+        { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
-        { 0x3041, NULL },  // 0x8822C0
-        { 0x3042, NULL },  // 0x8825D0
+        { 0x3041, &CNetProcessIn::OnEquipCooldown },  // 0x8822C0
+        { 0x3042, &CNetProcessIn::OnEquipCooldownCancelled },  // 0x8825D0
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
-        { 0x3154, NULL },  // 0x882E50
-        { 0xB046, NULL },  // 0x888E30
-        { 0xB04B, NULL },  // 0x886AC0
+        { 0x3154, &CNetProcessIn::OnSilkResult },
+        { 0xB046, &CNetProcessIn::OnNpcFunctionOpened },  // 0x888E30
+        { 0xB04B, &CNetProcessIn::OnEscapeResult },
         { 0xB0C0, NULL },  // 0x87FFD0
         { 0xB050, &CNetProcessIn::OnStatPointUsed },
-        { 0xB051, NULL },  // 0x880B10
+        { 0xB051, &CNetProcessIn::OnStatPointReturned },
         { 0xB0C5, NULL },  // 0x872590
-        { 0xB059, NULL },  // 0x883520
+        { 0xB059, &CNetProcessIn::OnRebirthPointSet },
         { 0xB05A, &CNetProcessIn::OnResult2Error13 },
         { 0xB074, &CNetProcessIn::OnActionLockMode },
         { 0x30EB, &CNetProcessIn::OnSkipDword },
-        { 0xB0EA, NULL },  // 0x881690
+        { 0xB0EA, &CNetProcessIn::OnControllerFlags },
         { 0xB05B, &CNetProcessIn::OnTransitionCancelResult },
         { 0x34B1, NULL },  // 0x871D50
         { 0xB060, &CNetProcessIn::OnCreatePartyAck },
-        { 0x3864, NULL },  // 0x886B10
-        { 0x3065, NULL },  // 0x883CC0
+        { 0x3864, &CNetProcessIn::OnPartyUpdate },  // 0x886B10
+        { 0x3065, &CNetProcessIn::OnPartyInfo },  // 0x883CC0
         { 0xB062, &CNetProcessIn::OnInvitePartyMemberAck },
         { 0xB067, &CNetProcessIn::OnJoinPartyAck },
-        { 0xB069, NULL },  // 0x883F90
-        { 0xB06A, NULL },  // 0x8840D0
+        { 0xB069, &CNetProcessIn::OnPartyMatchRegistered },  // 0x883F90
+        { 0xB06A, &CNetProcessIn::OnPartyMatchModified },  // 0x8840D0
         { 0xB06B, NULL },  // 0x8801E0
         { 0xB06C, NULL },  // 0x8841F0
         { 0x706D, NULL },  // 0x884660
         { 0xB06D, NULL },  // 0x8847D0
-        { 0xB081, NULL },  // 0x880330
+        { 0xB081, &CNetProcessIn::OnExchangeStarted },
         { 0x3080, NULL },  // 0x88AA60
-        { 0x3085, NULL },  // 0x8803F0
+        { 0x3085, &CNetProcessIn::OnExchangeRequested },
         { 0xB082, &CNetProcessIn::OnExchangePartnerLocked },
         { 0xB083, &CNetProcessIn::OnExchangeConfirmed },
         { 0xB084, &CNetProcessIn::OnExchangeClosed },
-        { 0x3089, NULL },  // 0x880590
+        { 0x3089, &CNetProcessIn::OnExchangeOwnOffer },
         { 0x3086, NULL },  // 0x87FCB0
         { 0x3087, NULL },  // 0x88BB50
-        { 0x3088, NULL },  // 0x880840
+        { 0x3088, &CNetProcessIn::OnExchangeFailed },
         { 0x30E8, &CNetProcessIn::OnCosGrade },
-        { 0x308C, NULL },  // 0x8806B0
+        { 0x308C, &CNetProcessIn::OnExchangeItems },
         { 0xB0B1, NULL },  // 0x872040
         { 0x30B8, NULL },  // 0x873C10
         { 0xB0B2, NULL },  // 0x8720F0
@@ -173,65 +173,65 @@ namespace
         { 0x30BB, NULL },  // 0x873D60
         { 0xB0A7, &CNetProcessIn::OnResultError26 },
         { 0xB010, NULL },  // 0x8743A0
-        { 0x30D6, NULL },  // 0x8811E0
+        { 0x30D6, &CNetProcessIn::OnQuestStateChanged },
         { 0x30D7, &CNetProcessIn::OnQuestRemoved },
-        { 0x30D5, NULL },  // 0x8812B0
-        { 0xB0D8, NULL },  // 0x881450
+        { 0x30D5, &CNetProcessIn::OnQuestUpdate },
+        { 0xB0D8, &CNetProcessIn::OnQuestStarted },
         { 0xB0D9, &CNetProcessIn::OnQuestAbortResult },
-        { 0x30EC, NULL },  // 0x884A30
+        { 0x30EC, &CNetProcessIn::OnQuestTalkNotice },
         { 0x30DC, &CNetProcessIn::OnSelectedObjectEffect },
         { 0xB515, &CNetProcessIn::OnQuestRewardResult },
-        { 0x3514, NULL },  // 0x884CA0
+        { 0x3514, &CNetProcessIn::OnQuestRewardWindow },
         { 0x3CA2, &CNetProcessIn::OnQuestScript },
-        { 0x30E6, NULL },  // 0x884DD0
-        { 0xB0E1, NULL },  // 0x8890B0
-        { 0xB0E2, NULL },  // 0x889210
-        { 0xB0E3, NULL },  // 0x889370
-        { 0xB0E4, NULL },  // 0x88A130
-        { 0xB0E5, NULL },  // 0x8830F0
-        { 0xB0E6, NULL },  // 0x881740
-        { 0xB0F0, NULL },  // 0x8852C0
+        { 0x30E6, &CNetProcessIn::OnJobExpUpdate },
+        { 0xB0E1, &CNetProcessIn::OnJobGuildJoined },
+        { 0xB0E2, &CNetProcessIn::OnJobGuildLeft },
+        { 0xB0E3, &CNetProcessIn::OnJobAliasResult },  // 0x889370
+        { 0xB0E4, &CNetProcessIn::OnJobRanking },  // 0x88A130
+        { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
+        { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
+        { 0xB0F0, &CNetProcessIn::OnGuildCreated },
         { 0x38F5, NULL },  // 0x887330
-        { 0xB0F1, NULL },  // 0x881820
-        { 0xB0F8, NULL },  // 0x881890
+        { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
+        { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
-        { 0x30FF, NULL },  // 0x88A420
+        { 0x30FF, &CNetProcessIn::OnUserGuildInfo },  // 0x88A420
         { 0x3100, &CNetProcessIn::OnGuildDataReleased },
-        { 0xB0F2, NULL },  // 0x8819E0
-        { 0xB0F4, NULL },  // 0x881C60
+        { 0xB0F2, &CNetProcessIn::OnGuildNpcMenuResultChecked },
+        { 0xB0F4, &CNetProcessIn::OnResult2Error16 },  // 0x881C60 (a copy)
         { 0x34B3, &CNetProcessIn::OnGuildInfoBegin },
         { 0x3101, &CNetProcessIn::OnAppendChunk },
         { 0x34B4, &CNetProcessIn::OnGuildInfoEnd },
-        { 0xB0F9, NULL },  // 0x881A70
-        { 0xB0F6, NULL },  // 0x881AE0
-        { 0xB0FA, NULL },  // 0x881BD0
-        { 0xB103, NULL },  // 0x889680
-        { 0xB104, NULL },  // 0x881CB0
-        { 0xB105, NULL },  // 0x8857B0
-        { 0xB106, NULL },  // 0x881D00
-        { 0x3908, NULL },  // 0x8897C0
-        { 0xB107, NULL },  // 0x881D80
-        { 0xB0FB, NULL },  // 0x881DD0
+        { 0xB0F9, &CNetProcessIn::OnGuildNoticeUpdated },
+        { 0xB0F6, &CNetProcessIn::OnGuildPointsDonated },
+        { 0xB0FA, &CNetProcessIn::OnGuildNpcMenuResultChecked },  // 0x881BD0 (a copy)
+        { 0xB103, &CNetProcessIn::OnGuildLeft },
+        { 0xB104, &CNetProcessIn::OnResult2Error16 },  // 0x881CB0 (a copy)
+        { 0xB105, &CNetProcessIn::OnMasterReleaseVote },
+        { 0xB106, &CNetProcessIn::OnGuildVoteResult },
+        { 0x3908, &CNetProcessIn::OnGuildVote },  // 0x8897C0
+        { 0xB107, &CNetProcessIn::OnResult2Error21 },
+        { 0xB0FB, &CNetProcessIn::OnResult2Error16 },  // 0x881DD0 (a copy)
         { 0x3102, NULL },  // 0x87FD00
-        { 0xB0FC, NULL },  // 0x881E20
-        { 0xB0FD, NULL },  // 0x881E70
+        { 0xB0FC, &CNetProcessIn::OnResult2Error16 },  // 0x881E20 (a copy)
+        { 0xB0FD, &CNetProcessIn::OnResult2Error16 },  // 0x881E70 (a copy)
         { 0x3109, NULL },  // 0x87FD90
-        { 0x7110, NULL },  // 0x885920
-        { 0xB110, NULL },  // 0x881EC0
+        { 0x7110, &CNetProcessIn::OnGuildWarRequest },
+        { 0xB110, &CNetProcessIn::OnHostileGuildResult },
         { 0xB112, &CNetProcessIn::OnResult2Error16 },
-        { 0xB114, NULL },  // 0x885AE0
-        { 0xB113, NULL },  // 0x881F80
-        { 0xB501, NULL },  // 0x885C20
-        { 0x30EF, NULL },  // 0x88A770
+        { 0xB114, &CNetProcessIn::OnGuildWarCompensation },
+        { 0xB113, &CNetProcessIn::OnResult2Error16 },  // 0x881F80 (a copy)
+        { 0xB501, &CNetProcessIn::OnGuildPointHistory },
+        { 0x30EF, &CNetProcessIn::OnGuildWarListChange },
         { 0x3305, NULL },  // 0x87FDD0
-        { 0xB302, NULL },  // 0x885E50
-        { 0xB304, NULL },  // 0x881FD0
-        { 0x7302, NULL },  // 0x886000
-        { 0xB30B, NULL },  // 0x882030
-        { 0xB308, NULL },  // 0x886170
-        { 0xB309, NULL },  // 0x8820B0
-        { 0xB30A, NULL },  // 0x882130
-        { 0x3B07, NULL },  // 0x886310
+        { 0xB302, &CNetProcessIn::OnFriendRequestResult },
+        { 0xB304, &CNetProcessIn::OnResultDwordError19 },
+        { 0x7302, &CNetProcessIn::OnFriendRequestReceived },  // 0x886000
+        { 0xB30B, &CNetProcessIn::OnLetterList },
+        { 0xB308, &CNetProcessIn::OnLetterText },  // 0x886170
+        { 0xB309, &CNetProcessIn::OnLetterSent },
+        { 0xB30A, &CNetProcessIn::OnLetterDeleted },
+        { 0x3B07, &CNetProcessIn::OnMessengerNotice },  // 0x886310
         { 0x3204, NULL },  // 0x87FE00
         { 0xB155, NULL },  // 0x872810
         { 0x3156, NULL },  // 0x872810
@@ -239,12 +239,12 @@ namespace
         { 0xB150, NULL },  // 0x8729E0
         { 0xB151, NULL },  // 0x872CD0
         { 0xB16A, NULL },  // 0x872FA0
-        { 0x3207, NULL },  // 0x88A820
-        { 0xB0ED, NULL },  // 0x8821C0
-        { 0x34BA, NULL },  // 0x8867A0
+        { 0x3207, &CNetProcessIn::OnObjectTransform },  // 0x88A820
+        { 0xB0ED, &CNetProcessIn::OnXmasEventResult },
+        { 0x34BA, &CNetProcessIn::OnEventState },  // 0x8867A0
         { 0xB402, &CNetProcessIn::OnUserNameFlags },
-        { 0x0FFC, NULL },  // 0x8832A0
-        { 0x2000, NULL },  // 0x888DA0
+        { 0x0FFC, &CNetProcessIn::OnServerNotice },
+        { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
         { 0xB05E, NULL },  // 0x878B40
         { 0x3078, NULL },  // 0x873140

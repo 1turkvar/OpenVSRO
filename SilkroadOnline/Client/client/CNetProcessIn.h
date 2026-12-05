@@ -93,12 +93,23 @@ public:
     // 0x880120 [0xB067]: the party join answer: result 1 the party number, 2 an error (0x2C10 closes the
     // invitation box).
     void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
+    // 0x880330 [0xB081]: the exchange answer: result 1 the partner (the exchange window opens), 2 an error.
+    void OnExchangeStarted(CMsgStreamBuffer* pMsg);
+    // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
+    void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
     void OnExchangePartnerLocked(CMsgStreamBuffer* pMsg);
     // 0x8804A0 [0xB083]: the exchange is confirmed; result 1 disables the confirm button, 2 an error.
     void OnExchangeConfirmed(CMsgStreamBuffer* pMsg);
     // 0x880520 [0xB084]: result 1 closes the exchange window; 2 an error.
     void OnExchangeClosed(CMsgStreamBuffer* pMsg);
+    // 0x880590 [0x3089]: an item (1) or the gold (2) of the own exchange offer.
+    void OnExchangeOwnOffer(CMsgStreamBuffer* pMsg);
+    // 0x8806B0 [0x308C]: the item list of one side of the exchange (the own list locks its inventory slots).
+    void OnExchangeItems(CMsgStreamBuffer* pMsg);
+    // 0x880840 [0x3088]: the exchange failed: an open exchange is cancelled, the window and the exchange /
+    // party boxes close, the error and the failure notice are shown.
+    void OnExchangeFailed(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
@@ -107,32 +118,180 @@ public:
     void OnResultError13(CMsgStreamBuffer* pMsg);
     // 0x880AC0 [0xB050]: result 1 a stat point was spent (the character window is refreshed).
     void OnStatPointUsed(CMsgStreamBuffer* pMsg);
+    // 0x880B10 [0xB051]: result 1 one stat point less (the character window is refreshed).
+    void OnStatPointReturned(CMsgStreamBuffer* pMsg);
     // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
     // result 3 shows an error (system message 25).
     void OnActionLockMode(CMsgStreamBuffer* pMsg);
+    // 0x880BE0 [0xB0A1]: result 1 a skill was learned (the skill window's list, the quick bar), 2 an
+    // error (system message 5).
+    void OnSkillLearned(CMsgStreamBuffer* pMsg);
+    // 0x880CC0 [0xB0A2]: result 1 a mastery level (the skill window's list), 2 an error (7).
+    void OnMasteryLevelUp(CMsgStreamBuffer* pMsg);
+    // 0x880DB0 [0xB202]: result 1 a skill level was withdrawn (the skill window's list, the quick bar),
+    // 2 an error (8).
+    void OnSkillWithdrawn(CMsgStreamBuffer* pMsg);
+    // 0x880E90 [0xB203]: result 1 a mastery level after a withdrawal, 2 an error (8).
+    void OnMasteryWithdrawn(CMsgStreamBuffer* pMsg);
+    // 0x880F80 [0x303D]: the own character's derived stats (max HP / MP, strength, intellect, ...).
+    void OnDerivedStats(CMsgStreamBuffer* pMsg);
+    // 0x881090 [0x30CD]: the PK penalty seconds (GM accounts also see them).
+    void OnPkPenaltyPoint(CMsgStreamBuffer* pMsg);
+    // 0x881100 [0x30CE]: the daily PK count.
+    void OnDailyPkCount(CMsgStreamBuffer* pMsg);
+    // 0x881170 [0x30D3]: the total PK count (PK level).
+    void OnTotalPkCount(CMsgStreamBuffer* pMsg);
+    // 0x8811E0 [0x30D6]: a quest state of the own character (CICPlayer::UpdateQuestState, added).
+    void OnQuestStateChanged(CMsgStreamBuffer* pMsg);
+    // 0x8812B0 [0x30D5]: a quest of the own character: 1 added, 2 changed, 3 / 4 removed.
+    void OnQuestUpdate(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x881450 [0xB0D8]: result 1 a quest started (snd_quest).
+    void OnQuestStarted(CMsgStreamBuffer* pMsg);
     // 0x8814B0 [0xB0D9]: the quest abort answer: error 4 / 5 shows its text.
     void OnQuestAbortResult(CMsgStreamBuffer* pMsg);
     // 0x881570 [0xB515]: the quest reward answer: error 2 shows its text.
     void OnQuestRewardResult(CMsgStreamBuffer* pMsg);
+    // 0x881600 [0x30E0]: the market prices of the specialty goods (the specialty store window).
+    void OnSpecialtyPrices(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
+    // 0x881740 [0xB0E6]: result 1 the previous job values (the window opens), 2 an error (system message 24).
+    void OnPrevJobInfo(CMsgStreamBuffer* pMsg);
+    // 0x881820 [0xB0F1]: result 1 the NPC talk menu again; 2 an error (system message 16).
+    void OnGuildNpcMenuResult(CMsgStreamBuffer* pMsg);
+    // 0x881890 [0xB0F8]: result 1 the guild data re-read (windows refreshed), 2 an error (0x4C10 closes the box).
+    void OnGuildDataRefresh(CMsgStreamBuffer* pMsg);
     // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
     void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
     // 0x8819B0 [0x3100]: a user's guild data is released.
     void OnGuildDataReleased(CMsgStreamBuffer* pMsg);
+    // 0x8819E0 [0xB0F2], 0x881BD0 [0xB0FA] (two copies): result 1 the NPC talk menu again (when the NPC
+    // window and its talk exist); 2 an error (system message 16).
+    void OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg);
+    // 0x881A70 [0xB0F9]: result 1 the guild notice was updated (notice text); 2 an error.
+    void OnGuildNoticeUpdated(CMsgStreamBuffer* pMsg);
+    // 0x881AE0 [0xB0F6]: result 1 the donated guild points (system message), 2 an error (16).
+    void OnGuildPointsDonated(CMsgStreamBuffer* pMsg);
+    // 0x881D00 [0xB106]: result 1 the vote result (the guild master election window); 2 an error (21).
+    void OnGuildVoteResult(CMsgStreamBuffer* pMsg);
+    // 0x881D80 [0xB107]: result 2 carries an error (system message 21).
+    void OnResult2Error21(CMsgStreamBuffer* pMsg);
+    // 0x881EC0 [0xB110]: result 2 an error (16); the hostile guild window's flag +0x78C is cleared.
+    void OnHostileGuildResult(CMsgStreamBuffer* pMsg);
     // 0x881F30 [0xB112]: result 2 carries an error (system message 16).
     void OnResult2Error16(CMsgStreamBuffer* pMsg);
+    // 0x881FD0 [0xB304]: result 1 a DWORD (dropped), 2 an error (system message 19).
+    void OnResultDwordError19(CMsgStreamBuffer* pMsg);
+    // 0x882030 [0xB30B]: result 1 the letter list (the letter window is rebuilt); 2 an error (20).
+    void OnLetterList(CMsgStreamBuffer* pMsg);
+    // 0x8820B0 [0xB309]: result 1 the letter was sent (notice), 2 an error (20); the letter buttons follow.
+    void OnLetterSent(CMsgStreamBuffer* pMsg);
+    // 0x882130 [0xB30A]: result 1 a stored letter was removed (the list is rebuilt), 2 an error (20).
+    void OnLetterDeleted(CMsgStreamBuffer* pMsg);
+    // 0x8821C0 [0xB0ED]: the Christmas event answer: the NPC talk shows its text.
+    void OnXmasEventResult(CMsgStreamBuffer* pMsg);
     // 0x882280 [0x3201]: the equipment window's slot 7 value.
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
     void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x882E50 [0x3154]: a silk purchase / transfer result (system message of its kind; 0xFF a failure).
+    void OnSilkResult(CMsgStreamBuffer* pMsg);
+    // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
+    void OnServerNotice(CMsgStreamBuffer* pMsg);
+    // 0x881690 [0xB0EA]: result 1 the controller flags (QWORD) and the local player value of its highest bit.
+    void OnControllerFlags(CMsgStreamBuffer* pMsg);
+    // 0x8830F0 [0xB0E5]: result 1 the job donation (kind 0 the NPC talk outcome, 1 done: notice); 2 an error (24).
+    void OnJobDonationResult(CMsgStreamBuffer* pMsg);
+    // 0x883520 [0xB059]: result 1 the rebirth point was set (a message and a notice).
+    void OnRebirthPointSet(CMsgStreamBuffer* pMsg);
+    // 0x883B10 [0x30E7]: too far from the trade cart (1) / the quest monster (2): a notice and a message.
+    void OnTooFarError(CMsgStreamBuffer* pMsg);
+    // 0x884A30 [0x30EC]: the text of a quest talk key as a notice (a key repeated while NPC talk windows
+    // are open is shown once); SN_TALK_COMMON_END plays the quest-end sound.
+    void OnQuestTalkNotice(CMsgStreamBuffer* pMsg);
+    // 0x884CA0 [0x3514]: the NPC window hides and the quest reward window (NIF 188) shows the rewards.
+    void OnQuestRewardWindow(CMsgStreamBuffer* pMsg);
+    // 0x884DD0 [0x30E6]: the new job level / experience of the local player with its notices.
+    void OnJobExpUpdate(CMsgStreamBuffer* pMsg);
+    // 0x885920 [0x7110]: a guild war request: the request window (59) shows it (also run by 0x88AA60).
+    void OnGuildWarRequest(CMsgStreamBuffer* pMsg);
+    // 0x885C20 [0xB501]: result 1 the guild point history (window 186 re-filled), 2 an error (16).
+    void OnGuildPointHistory(CMsgStreamBuffer* pMsg);
+    // 0x885E50 [0xB302]: result 2 a friend request error (19) or the answer (refused / cancelled).
+    void OnFriendRequestResult(CMsgStreamBuffer* pMsg);
+    // 0x886000 [0x7302]: another user asks to become a friend (message box 35; the friend window waits).
+    void OnFriendRequestReceived(CMsgStreamBuffer* pMsg);
+    // 0x886170 [0xB308]: result 1 the text of a stored letter (the letter window opens it), 2 an error (20).
+    void OnLetterText(CMsgStreamBuffer* pMsg);
+    // 0x8867A0 [0x34BA]: an event started / ended (the snow event also sets the weather).
+    void OnEventState(CMsgStreamBuffer* pMsg);
+    // 0x888E30 [0xB046]: result 1 an NPC function opened (locks, the store / storage / gacha / guild
+    // storage / magic option / open market windows), 2 an error (13).
+    void OnNpcFunctionOpened(CMsgStreamBuffer* pMsg);
+    // 0x889370 [0xB0E3]: result 1 the job alias was checked (the alias window) or set (a system line),
+    // 2 an error (24).
+    void OnJobAliasResult(CMsgStreamBuffer* pMsg);
+    // 0x88A130 [0xB0E4]: result 1 the rows of a job ranking (active or contribution; the window opens),
+    // 2 an error (24).
+    void OnJobRanking(CMsgStreamBuffer* pMsg);
+    // 0x889D90 [0x30D4]: the talk of a quest / script (CIF_NPCTalk::SetupTalkMenu).
+    void OnQuestTalk(CMsgStreamBuffer* pMsg);
+    // 0x8897C0 [0x3908]: a guild master vote started / ended / changed its counts / its time.
+    void OnGuildVote(CMsgStreamBuffer* pMsg);
+    // 0x8822C0 [0x3041]: kind 2: the equipment cooldown of a user starts / ends (the own free-PVP cape
+    // effect, timer and cape choice).
+    void OnEquipCooldown(CMsgStreamBuffer* pMsg);
+    // 0x8825D0 [0x3042]: the equipment cooldown of a user was cancelled; the own one restores the cape /
+    // name effects and the free-PVP cape choice.
+    void OnEquipCooldownCancelled(CMsgStreamBuffer* pMsg);
+    // 0x883CC0 [0x3065]: the own party: its id, leader and settings, its members.
+    void OnPartyInfo(CMsgStreamBuffer* pMsg);
+    // 0x883F90 [0xB069] / 0x8840D0 [0xB06A]: result 1 the own party match registration was made /
+    // changed, 2 an error (2).
+    void OnPartyMatchRegistered(CMsgStreamBuffer* pMsg);
+    void OnPartyMatchModified(CMsgStreamBuffer* pMsg);
+    // 0x886B10 [0x3864]: the party changed: disbanded, a member joined / left / changed, a new leader.
+    void OnPartyUpdate(CMsgStreamBuffer* pMsg);
+    // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
+    // set); the own guild window's name.
+    void OnUserGuildInfo(CMsgStreamBuffer* pMsg);
+    // 0x886310 [0x3B07]: the messenger: a friend added / removed / logged in or out, a letter arrived,
+    // an unknown letter.
+    void OnMessengerNotice(CMsgStreamBuffer* pMsg);
+    // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
+    void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
     // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
     void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
+    // 0x8857B0 [0xB105]: result 1 the master release vote started (message box), 2 an error (0x4C33: a box).
+    void OnMasterReleaseVote(CMsgStreamBuffer* pMsg);
+    // 0x885AE0 [0xB114]: result 1 the compensation count (NPC talk box), 2 an error (0x4C45: a box).
+    void OnGuildWarCompensation(CMsgStreamBuffer* pMsg);
+    // 0x886AC0 [0xB04B]: the windows an escape closes are closed; result 2 carries an error (dropped).
+    void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x888DA0 [0x2000]: a debug dump of the sent-message history, then an assert.
+    void OnDumpSentOpcodes(CMsgStreamBuffer* pMsg);
+    // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).
+    void OnJobGuildJoined(CMsgStreamBuffer* pMsg);
+    // 0x889210 [0xB0E2]: result 1 the job guild was left (job cleared), 2 an error (24).
+    void OnJobGuildLeft(CMsgStreamBuffer* pMsg);
+    // 0x889680 [0xB103]: result 1 the guild was left (NPC guild menu, message box), 2 an error (16).
+    void OnGuildLeft(CMsgStreamBuffer* pMsg);
+    // 0x88A770 [0x30EF]: a guild id enters (0) or leaves (1) the guild war set.
+    void OnGuildWarListChange(CMsgStreamBuffer* pMsg);
+    // 0x88A820 [0x3207]: an object transforms (players also get the equipment of the new look).
+    void OnObjectTransform(CMsgStreamBuffer* pMsg);
+    // 0x88B200 [0xB045]: the NPC / object selection answer: the NPC's functions, the vital values of a
+    // non-user, the gate / shrine values, then the NPC window's menu (talk, flag war, arena, store,
+    // teleport options) and the target windows; 2 an error (0x6007 the job item text).
+    void OnNpcSelected(CMsgStreamBuffer* pMsg);
+    // 0x88BF30 [0x3040]: an equipment / inventory item changed (mask: ref id, plus level, variance,
+    // quantity, durability, magic params, state, remaining time).
+    void OnItemChanged(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
     // arrived (0x0110A7D0).
     void OnSkillAction(CMsgStreamBuffer* pMsg);
@@ -148,6 +307,9 @@ public:
     void OnBuffsEnded(CMsgStreamBuffer* pMsg);
     // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
     void OnObjectTurn(CMsgStreamBuffer* pMsg);
+    // 0x8A5750 [0xB021]: an object moves: the destination (or the heading) and, when given, the server
+    // position it starts from; the own controlled character's turn timer follows.
+    void OnObjectMove(CMsgStreamBuffer* pMsg);
     // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
     // monster / COS); an own COS waits 3 s before it moves again.
     void OnObjectStop(CMsgStreamBuffer* pMsg);
@@ -294,7 +456,7 @@ public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x020 opcode -> handler
     LList<SNetObjectList>::Type m_lstObjectLists;   // +0x048 the group spawn lists
     CMsgStreamBuffer* m_pChunkStream;               // +0x054 the multi-message transfers (owned)
-    LString           m_str58;                      // +0x058 (empty; no handler of this unit uses it)
+    LString           m_strLastTalkKey;             // +0x058 the last quest talk key (OnQuestTalkNotice)
     DWORD             m_dw74;                       // +0x074 (not set by the constructor)
     SUIEventInfo      m_uiEventInfo;                // +0x078
 
@@ -306,6 +468,6 @@ private:
 C_ASSERT(offsetof(CNetProcessIn, m_hashHandlers)   == 0x020);
 C_ASSERT(offsetof(CNetProcessIn, m_lstObjectLists) == 0x048);
 C_ASSERT(offsetof(CNetProcessIn, m_pChunkStream)   == 0x054);
-C_ASSERT(offsetof(CNetProcessIn, m_str58)          == 0x058);
+C_ASSERT(offsetof(CNetProcessIn, m_strLastTalkKey) == 0x058);
 C_ASSERT(offsetof(CNetProcessIn, m_uiEventInfo)    == 0x078);
 C_ASSERT(sizeof(CNetProcessIn) == 0x160);

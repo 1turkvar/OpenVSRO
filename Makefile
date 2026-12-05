@@ -1638,6 +1638,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessIn.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessSecond.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPlayerSkillLists.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessThird.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
@@ -1757,6 +1759,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSystemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetwork.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStateSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
@@ -2007,9 +2011,21 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGPHistoryWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideMainSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \
@@ -2025,6 +2041,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType1.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAlchemySubWndType2.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
@@ -2048,13 +2067,37 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSocketWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarket.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationCancelMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationConfirmationMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationPriceMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchPriceMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvpSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEnchantWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFServerEvent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPageManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetwork.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMarketEntry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPartyMemberPacket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaGuildWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRuleWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFConfirmReputation.obj \

@@ -76,6 +76,17 @@ void CCharacterDependentData::SetLocalName(const wchar_t* pszName)
     m_strLocalName.assign(pszName, wcslen(pszName));
 }
 
+// 0x986F60
+void CCharacterDependentData::SetPartySettings(BYTE bySetting1, BYTE bySetting2, BYTE bySetting4)
+{
+    m_party.dw08 = bySetting4;
+    m_party.bActive = 1;
+    m_party.nMemberCount = 0;
+    m_party.dw00 = bySetting1;
+    m_party.dw04 = bySetting2;
+    m_party.by0C = g_pLocalPlayer->GetObjectKind() != CICharactor::KIND_DEFAULT;
+}
+
 // 0x986FC0
 void CCharacterDependentData::SetDefaultCameraParameters()
 {
@@ -1072,12 +1083,12 @@ SGuildVote* CCharacterDependentData::FindVote(DWORD dwVoteId)
 }
 
 // 0x99DAF0: BUG(CL-2014): no check for a missing vote (NULL dereference).
-void CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
+char CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
 {
     SGuildVote* pVote = FindVote(dwVoteId);
     if (nOldIndex != -1)
         pVote->DecrementVoteCount(nOldIndex);
-    pVote->IncrementVoteCount(nNewIndex);
+    return pVote->IncrementVoteCount(nNewIndex);
 }
 
 // 0x99DB20
@@ -1428,7 +1439,7 @@ void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
     pGuild->byLevel       = by05;
     pGuild->dwGuildPoints = dw0C;
     pGuild->dw08      = dw08;
-    pGuild->dw10      = by10;   // the original stores the byte only (the upper bytes keep their value)
+    pGuild->bySoldierAbilities = by10;
 
     for (BYTE byIndex = 0; byIndex < byMemberCount; ++byIndex)
     {

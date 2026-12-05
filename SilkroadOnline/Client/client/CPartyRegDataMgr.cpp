@@ -7,6 +7,7 @@
 #include "CCharacterDependentData.h"   // g_charDependentData (the local party)
 #include "CICPlayer.h"               // g_pLocalPlayer (the local character)
 #include "Data/SObjectDefinition.h" // SObjectDefinition::byCountry
+#include "client/MsgStreamBuffer.h"   // CMsgStreamBuffer
 
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
@@ -50,31 +51,53 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
 {
     if (!pPacket)
     {
-        m_entry.Reset();                  // 0x97C3B0: clear raw10 + both strings, keep the map
+        m_entry.Reset();                  // 0x97C3B0: clear the fields + both strings, keep the map
         return;
     }
 
-    DWORD dwRegId = pPacket->dwId;
-    memcpy(&m_entry.raw10[0x0], &dwRegId, sizeof(DWORD));   // +08 registration / party id
-    DWORD dwZero = 0;
-    memcpy(&m_entry.raw10[0x4], &dwZero, sizeof(DWORD));    // +0C always 0
+    m_entry.dwRegId = pPacket->dwId;
+    m_entry.dwReserved04 = 0;
 
-    m_entry.raw10[0x8] = g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
+    m_entry.byCountry = g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
 
     if (g_charDependentData.IsPartyActive())
-        m_entry.raw10[0x9] = (BYTE)g_charDependentData.GetParty()->nMemberCount;
+        m_entry.byMemberCount = (BYTE)g_charDependentData.GetParty()->nMemberCount;
     else
-        m_entry.raw10[0x9] = 1;
+        m_entry.byMemberCount = 1;
 
-    m_entry.raw10[0xA] = pPacket->byte09;   // note the +8/+9 swap into raw10[0xB]/[0xA]
-    m_entry.raw10[0xB] = pPacket->byte08;
-    m_entry.raw10[0xC] = pPacket->byte0A;
-    m_entry.raw10[0xD] = pPacket->byte0B;
+    m_entry.by0A = pPacket->byte09;   // note the +8/+9 swap into +0x0B / +0x0A
+    m_entry.by0B = pPacket->byte08;
+    m_entry.by0C = pPacket->byte0A;
+    m_entry.by0D = pPacket->byte0B;
 
     // First string = the local character's name (singleton +0x110); second = the party title text.
     // Field names (strTitle/strLeader) stay as declared in CPartyRegData.h; only the semantics differ.
     m_entry.strTitle.assign(g_pLocalPlayer->m_strName, 0, LWString::npos);   // 0x46ED50 wstring::assign
     MultiToWide(pPacket->strName.c_str(), &m_entry.strLeader);                // 0x4FC700
+}
+
+// 0x883780
+void SPartyRegPacket::Read(CMsgStreamBuffer* pMsg)
+{
+    *pMsg >> dwId;
+    *pMsg >> dwUnused04;
+    *pMsg >> byte08;
+    *pMsg >> byte09;
+    *pMsg >> byte0A;
+    *pMsg >> byte0B;
+    // (0x873560 reads straight into the std::string.)
+    LString strTitle;
+    *pMsg >> strTitle;
+    strName.assign(strTitle.c_str(), strTitle.size());
+}
+
+// 0x97C960
+void CPartyRegDataMgr::SetEntry(const SPartyRegEntry* pEntry)
+{
+    if (pEntry)
+        m_entry = *pEntry;
+    else
+        m_entry.Reset();
 }
 
 // 0x97D160
