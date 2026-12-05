@@ -19,8 +19,8 @@ class CNIFVerticalScroll;
 // CIFEdit's own members, 0x18 bytes lower (CNIFStatic is 0x368, CIFStatic 0x380). Runtime-class record
 // 0x115E010 (registered under CNIFStatic's 0x115E090).
 //
-// Differences from the CIF twin: the game language comes from the sriflib settings (g_byNIFLanguage)
-// and the composition branches test the sriflib IME language (g_byNIFImeLanguage); no input-language
+// Differences from the CIF twin: the game language comes from the sriflib settings (CNInterfaceResource::m_byLanguage)
+// and the composition branches test the sriflib IME language (CNInterfaceResource::m_byImeLanguage); no input-language
 // tracking of its own (WM_INPUTLANGCHANGE goes to the EDIT window; the code page and the IME properties
 // are CIFEdit's g_nImeCodePage / g_dwImeProperty); the number bounds are not clamped; a read-only box
 // takes no focus by a click; the clamp to the largest number has no 18-digit test; the mouse wheel

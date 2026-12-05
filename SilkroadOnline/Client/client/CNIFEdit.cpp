@@ -16,6 +16,7 @@
 #include <stdarg.h>                             // va_list
 #include <string.h>                             // memcpy / memmove / memset / wcslen / wcscpy_s
 #include <new>                                  // placement new
+#include "CNInterfaceResource.h"   // g_NInterfaceResource: the sriflib settings (0x115DD40)
 
 // --- runtime-class records ---
 // 0x0115E010 (registered at 0xD648A0): "CNIFEdit", sizeof 0xB468, base CNIFStatic.
@@ -28,12 +29,6 @@ extern BYTE g_CNIFEditMessageMap_E15F10;
 
 DWORD CNIFEdit::s_dwLastEditStyle = 0;   // 0x01119FE8
 int   CNIFEdit::s_bSyncingText = 0;      // 0x0111A034
-
-// The sriflib settings (unported): the game language (SClientSettings::dwLanguage of the interface
-// library; 4: no IME) and the IME language of the composition drawing (0 other, 1 simplified Chinese,
-// 2 traditional Chinese, 3 Japanese).
-extern BYTE g_byNIFLanguage;       // 0x0115DD71
-extern BYTE g_byNIFImeLanguage;    // 0x0115DD72
 
 // Free functions (unported).
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
@@ -66,7 +61,7 @@ namespace
         IME_LANGUAGE_CHS         = 1,
         IME_LANGUAGE_CHT         = 2,
         IME_LANGUAGE_JAPANESE    = 3,
-        GAME_LANGUAGE_NO_IME     = 4,    // g_byNIFLanguage with the IME off
+        GAME_LANGUAGE_NO_IME     = 4,    // g_NInterfaceResource.m_byLanguage with the IME off
         COMPOSITION_ATTR_INPUT   = 0,    // ATTR_INPUT
         COMPOSITION_ATTR_TARGET  = 1,    // ATTR_TARGET_CONVERTED
         NIFWND_STYLE_PASSWORD    = 0x02, // CNIFWnd::m_dwStyle: mask the text
@@ -293,7 +288,7 @@ char CNIFEdit::OnCreate(int /*nParam*/)
         ImmGetConversionStatus(hImc, &m_dwImeConversion, &m_dwImeSentence);
         ImmReleaseContext(m_hEdit, hImc);
     }
-    if ( g_byNIFLanguage == GAME_LANGUAGE_NO_IME && !m_hSavedImc )
+    if ( g_NInterfaceResource.m_byLanguage == GAME_LANGUAGE_NO_IME && !m_hSavedImc )
         m_hSavedImc = ImmAssociateContext(m_hEdit, NULL);
     m_caretTimer.SetFrameRate(kCaretBlinkRate);
     m_bCaretVisible = 0;
@@ -432,7 +427,7 @@ HIMC CNIFEdit::SetEditStyle(DWORD dwStyle)
             hResult = m_hSavedImc;
         }
     }
-    else if ( g_byNIFLanguage != GAME_LANGUAGE_NO_IME && m_hSavedImc )
+    else if ( g_NInterfaceResource.m_byLanguage != GAME_LANGUAGE_NO_IME && m_hSavedImc )
     {
         hResult = ImmAssociateContext(m_hEdit, m_hSavedImc);
         m_hSavedImc = NULL;
@@ -724,7 +719,7 @@ int CNIFEdit::OnImeComposition(LPARAM lParam)
                 m_nCompositionCursor = ImmGetCompositionStringW(hImc, GCS_CURSORPOS, NULL, 0);
             if ( lParam & GCS_COMPCLAUSE )
                 ImmGetCompositionStringW(hImc, GCS_COMPCLAUSE, m_adwCompositionClause, kImeClauseLength);
-            if ( g_byNIFImeLanguage == IME_LANGUAGE_CHT || g_byNIFImeLanguage == IME_LANGUAGE_CHS )
+            if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_CHT || g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_CHS )
             {
                 // The target clause: the run of converted characters from the cursor.
                 m_bShowCompositionTarget = 1;
@@ -743,9 +738,9 @@ int CNIFEdit::OnImeComposition(LPARAM lParam)
         {
             ClearPlaceholder();
             InsertCompositionText(&nInserted);
-            if ( g_byNIFImeLanguage == IME_LANGUAGE_JAPANESE )
+            if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_JAPANESE )
                 m_nCaret = m_nCursor + m_nCompositionBytes / 2;
-            else if ( g_byNIFImeLanguage != IME_LANGUAGE_OTHER )
+            else if ( g_NInterfaceResource.m_byImeLanguage != IME_LANGUAGE_OTHER )
                 m_nCaret = m_nCursor + m_nCompositionCursor;
         }
     }
@@ -770,7 +765,7 @@ void CNIFEdit::PositionImeCandidateWindow()
     POINT ptCaret;
     GetCharacterPosition(&ptCaret, m_nCaret);
     POINT ptTarget;
-    if ( g_byNIFImeLanguage == IME_LANGUAGE_JAPANESE )
+    if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_JAPANESE )
         GetCharacterPosition(&ptTarget, m_nCursor + m_nCompositionCursor);
     else
         GetCharacterPosition(&ptTarget, m_nTargetStart);
@@ -963,7 +958,7 @@ LRESULT CNIFEdit::EditWndProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lParam
         HIMC hImc = ImmGetContext(m_hEdit);
         if ( hImc )
         {
-            if ( m_bComposing && g_byNIFImeLanguage != IME_LANGUAGE_OTHER )
+            if ( m_bComposing && g_NInterfaceResource.m_byImeLanguage != IME_LANGUAGE_OTHER )
                 ImmNotifyIME(hImc, NI_COMPOSITIONSTR, CPS_COMPLETE, 0);
             ImmReleaseContext(m_hEdit, hImc);
         }
@@ -1045,16 +1040,16 @@ LRESULT CNIFEdit::EditWndProc(HWND hWnd, UINT nMsg, WPARAM wParam, LPARAM lParam
         if ( !(g_dwImeProperty & IME_PROP_AT_CARET) )
             break;
         m_bShowCompositionTarget = 0;
-        if ( g_byNIFImeLanguage == IME_LANGUAGE_OTHER )
+        if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_OTHER )
             memcpy(m_szText, m_szSaved, kTextCopyBytes);
         return 0;
 
     case WM_IME_COMPOSITION:
-        if ( g_byNIFImeLanguage == IME_LANGUAGE_CHT )
+        if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_CHT )
             PositionImeCandidateWindow();
         if ( OnImeComposition(lParam) )
             SyncTextFromBuffer();
-        if ( g_byNIFImeLanguage == IME_LANGUAGE_CHT )
+        if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_CHT )
             return 0;
         if ( g_dwImeProperty & IME_PROP_AT_CARET )
             return 0;
@@ -1439,13 +1434,13 @@ int CNIFEdit::DispatchEnabledPhases()
     // The IME composition underlines (an IME that leaves the composition to the box).
     POINT ptWindow;
     GetPosition(&ptWindow);
-    if ( m_bComposing && (g_dwImeProperty & IME_PROP_AT_CARET) && g_byNIFImeLanguage != IME_LANGUAGE_OTHER )
+    if ( m_bComposing && (g_dwImeProperty & IME_PROP_AT_CARET) && g_NInterfaceResource.m_byImeLanguage != IME_LANGUAGE_OTHER )
     {
         POINT ptStart;
         GetCharacterPosition(&ptStart, m_nCursor);
         int nLineLeft = ptStart.x + nShift;
         const int nFontHeight = m_font.m_pFont->tm[0].tmHeight;
-        if ( g_byNIFImeLanguage == IME_LANGUAGE_JAPANESE )
+        if ( g_NInterfaceResource.m_byImeLanguage == IME_LANGUAGE_JAPANESE )
         {
             // One line per clause: dashes for input, a thick bar for the converted target, a plain
             // line for the others.
