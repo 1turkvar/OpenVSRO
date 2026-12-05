@@ -25,6 +25,7 @@
 #include <stdio.h>                              // _snprintf_s
 #include <string.h>                             // memset, memcpy
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEAF78: "CIFApprenticeShipSlot", sizeof 0x544, base CIFWnd (deleter 0x6EA530, factory 0x6EA820).
@@ -38,8 +39,6 @@ SGWndRuntimeClass g_CIFApprenticeShipSlotRuntimeClass("CIFApprenticeShipSlot",
 extern BYTE g_CIFApprenticeShipSlotMessageMap_DAABF0;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

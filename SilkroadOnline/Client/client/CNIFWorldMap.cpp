@@ -69,6 +69,7 @@
 #include <wchar.h>                              // swprintf_s
 #include <math.h>                               // fabs
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EE933C: "CNIFWorldMap", sizeof 0x229EC, base CNIFMainFrame (registered at 0xD6A120).
@@ -80,8 +81,6 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
 extern BYTE g_CNIFWorldMapMessageMap_D99074;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

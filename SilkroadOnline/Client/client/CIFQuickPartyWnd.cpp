@@ -15,6 +15,7 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEAE30: "CIFQuickPartyWnd", sizeof 0x388, base CIFWnd (deleter 0x6D95C0, factory 0x6DB220).
@@ -26,8 +27,6 @@ SGWndRuntimeClass g_CIFQuickPartyWndRuntimeClass("CIFQuickPartyWnd", CIFQuickPar
 extern BYTE g_CIFQuickPartyWndMessageMap_DA961C;
 
 // --- unported callees ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 // 0x6DA060 / 0x6D9F90 / 0x6D9F10 / 0x6DAD70 / 0x6DAC70: the checked-iterator failures, insert and
 // reserve of the slot vector (library).

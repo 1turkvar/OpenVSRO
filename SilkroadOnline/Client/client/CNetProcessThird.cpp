@@ -22,7 +22,7 @@
 #include "CIFCOSInventory.h"
 #include "CNIFBlockWnd.h"
 #include "CNIFUnderMenuBar.h"
-#include "SBufStatusEntry.h"              // LookupBufStatusByName
+#include "BUF_CHARACTER_STATUS.h"          // the COS inventory buff stream
 #include "StringConvert.h"               // MultiToWide
 #include <stdio.h>                      // swprintf_s
 #include "CSOItem.h"
@@ -1266,10 +1266,11 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
         CItemData* pItem = g_GlobalDataManager.FindItemDataOnDemand(dwItemId);
         if ( !pItem->GetExtra() )
             return;
-        SBufStatusEntry* pBuff = LookupBufStatusByName(TIMED_EFFECT_PARAM_COS, &g_strCosInventoryBuffName);
+        BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
+            pItem->GetExtra()->FindStream(TIMED_EFFECT_PARAM_COS, g_strCosInventoryBuffName));
         if ( !pBuff )
             return;
-        pCos->dwItemCount -= pBuff->vecParams[0];
+        pCos->dwItemCount -= pBuff->m_vecStatus[0];
     }
     pCos->RemoveTimedEntry(byValue);
     pCos->RemoveCooldown(0, 0);

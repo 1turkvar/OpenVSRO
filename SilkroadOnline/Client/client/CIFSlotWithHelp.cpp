@@ -7,7 +7,7 @@
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
-#include "SBufStatusEntry.h"               // LookupBufStatusByName (0x82F2B0)
+#include "BUF_CHARACTER_STATUS.h"          // the pet inventory buff stream
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
 #include "CNIFUnderMenuBar.h"
@@ -72,6 +72,7 @@
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- the main popup panels ---
 class CIFAction;
@@ -83,8 +84,6 @@ extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);   
 extern LString g_strPetInventoryBuffName;
 // --- the source windows of a quick-bar item (unported) ---
 // --- free helpers not ported yet ---
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {
@@ -108,7 +107,7 @@ namespace
     const DWORD kColorRequirement    = 0xFFEFDAA4;    // the next-level requirement lines
     const DWORD kColorUnmet          = 0xFFFF4A4A;    // a requirement the player does not meet
 
-    const DWORD kPetInventoryBuffCode = 0x42435331;   // passed to LookupBufStatusByName (unused there)
+    const DWORD kPetInventoryBuffCode = 0x42435331;   // passed to SItemExtraData::FindStream (unused there)
 }
 
 // --- runtime-class record ---
@@ -1171,16 +1170,17 @@ void CIFSlotWithHelp::AppendPetInventoryHelp(CIFHelperBubbleWindow* pBubble)
 {
     CSOItem* pItem = m_pItem;
     SItemRecord* pRecord = pItem->GetRefObjData();
-    g_GlobalDataManager.FindItemDataOnDemand(pItem->GetRefItemId());   // read on demand (result unused)
+    CItemData* pItemData = g_GlobalDataManager.FindItemDataOnDemand(pItem->GetRefItemId());
     wchar_t szLine[512];
 
     // Param6 bit 1: the scroll extends the pet inventory for a while.
     if ( pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2) )
     {
-        SBufStatusEntry* pBuff = LookupBufStatusByName(kPetInventoryBuffCode, &g_strPetInventoryBuffName);
+        BUF_CHARACTER_STATUS* pBuff = static_cast<BUF_CHARACTER_STATUS*>(
+            pItemData->GetExtra()->FindStream(kPetInventoryBuffCode, g_strPetInventoryBuffName));
         if ( !pBuff )
             return;
-        int nBonus = pBuff->vecParams[0];
+        int nBonus = pBuff->m_vecStatus[0];
         swprintf_s(szLine, 511, L"%s %d%s", Text(L"UIIT_STT_COS_INVENTORY"), nBonus, Text(L"PARAM_INCREASE"));
         pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
 

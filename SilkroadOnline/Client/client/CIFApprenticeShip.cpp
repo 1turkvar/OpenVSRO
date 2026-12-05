@@ -27,6 +27,7 @@
 #include <stdio.h>                              // _snprintf_s
 #include <string.h>                             // memset, memcpy
 #include <new>                                  // placement new
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- runtime-class record ---
 // 0x00EEAF58: "CIFApprenticeShip", sizeof 0x564, base CIFWnd (deleter 0x6E8640, factory 0x6E88A0).
@@ -40,8 +41,6 @@ extern BYTE g_CIFApprenticeShipMessageMap_DAA840;
 // --- unported callees ---
 // 0x70B050 (CIFGuildNotifyContents, unported): the notice contents window shows *pText.
 extern void (__thiscall* CIFGuildNotifyContents_SetNoticeText)(CIFWnd* pContents, const LWString* pText); // 0x70B050
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
 namespace
 {

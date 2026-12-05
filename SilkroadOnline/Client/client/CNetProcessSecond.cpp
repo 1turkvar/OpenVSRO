@@ -52,6 +52,7 @@
 #include "TypeID.h"
 #include "Data/SSkillTooltipInfo.h"
 #include <wchar.h>                      // wcslen
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- unported callees ---
 class CIFAction;                        // unported
@@ -99,11 +100,6 @@ extern void (__thiscall* CIFFortressWarApplyWnd_RefreshApplications)(CIFWnd* pWn
 extern void (__thiscall* CNIFWorldMap_RefreshFortressGuilds)(CGWnd* pWorldMap);                        // 0x622A90
 // 0x531D60 (CICATStruct, index lib): the structure flags wFlags (the open / broken animation).
 extern void (__thiscall* CICATStruct_SetStructFlags)(CICATStruct* pStruct, WORD wFlags);               // 0x531D60
-// 0x901AD0 (CGlobalDataManager, index GetLocalizedTextByType): the text of the battle rank nType.
-extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedTextByType)(CGlobalDataManager* pManager,
-                                                                         LWString* pOut, int nType);  // 0x901AD0
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 // 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
 // (+0x7C8, CIFWorldMap) is refreshed.
 extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                        // 0x75C070
@@ -1856,10 +1852,8 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         }
         if ( !strName.empty() )
         {
-            LWString strRankText;
             LWString strRank;
-            strRank.assign(*CGlobalDataManager_GetLocalizedTextByType(&g_GlobalDataManager, &strRankText, byRank),
-                           0, LWString::npos);
+            strRank.assign(g_GlobalDataManager.GetBattleRankTitle(byRank), 0, LWString::npos);
             ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_BATTLERANK_GRANT"), strName.c_str(),
                                                      strRank.c_str()),
                                false);

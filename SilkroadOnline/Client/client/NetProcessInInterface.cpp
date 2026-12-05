@@ -111,6 +111,7 @@
 #include "Data/CSkillData.h"
 #include <string.h>                     // memset
 #include <stdlib.h>                     // _i64tow
+#include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- unported callees ---
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
@@ -122,8 +123,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern void (__thiscall* CGInterface_ClearPendingActionAndNotify)(CGInterface* pInterface);         // 0x77F150
 // 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
-// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
-extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
