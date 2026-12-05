@@ -59,3 +59,5 @@ void CRTDummy::FlushBlend(char /*bOnlyDirty*/)
 void CRTDummy::UpdateTransform()
 {
 }
+
+CMemPool<0x5330303035340000ui64, CRTDummy, 1000, 1> g_runtimeDummyPool;   // 0x11144C0

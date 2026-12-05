@@ -10,6 +10,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -22,6 +23,7 @@
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFMinimap.h"                         // the minimap (control 10)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFSystemMessage.h"                    // the system message window (68)
@@ -72,7 +74,7 @@
 #include "CIFExchange.h"                          // the exchange window (26)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
+#include "CPSMission.h"                         // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
 #include "CIFSkill.h"                           // RefreshHudAfterAction
 #include "CIFSkillRemovalBox.h"
@@ -120,7 +122,6 @@ extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);    
 // 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -529,7 +530,7 @@ char CGInterface::OnDestroy()
     ClearGuilds();
     delete m_pCameraSlid;   // vslot 0, flags 1; the pointer is not cleared
     g_charDependentData.ClearPartyMembers();
-    CGlobalDataManager_ResetEntryValues(&g_GlobalDataManager);
+    g_GlobalDataManager.ResetEventStates();
     m_windows.DestroyControlsFromLayout(LString(s_szCreateSection));
     return 1;
 }
@@ -795,19 +796,18 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
 }
 
 // 0x789300
-DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
+CFTPRuntimeTexture* CGInterface::GetGuildEmblem(int nSide, WORD wGuildId)
 {
     if ( !wGuildId )
-        return 0;
-    LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.find(wGuildId);
+        return NULL;
+    LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.find(wGuildId);
     if ( it == m_mapGuilds.end() )
-        return 0;
-    // The emblem pointer goes to the model as its DWORD texture argument (ICompoundObj slot 65).
+        return NULL;
     if ( nSide == 0 )
-        return reinterpret_cast<DWORD>(it->second->pGuildEmblem);
+        return it->second->pGuildEmblem;
     if ( nSide == 1 )
-        return reinterpret_cast<DWORD>(it->second->pUnionEmblem);
-    return 0;
+        return it->second->pUnionEmblem;
+    return NULL;
 }
 
 // 0x7781B0: a line in the system message window (control 68) when its channel nType is enabled;
@@ -1495,7 +1495,7 @@ char CGInterface::OnCreate(int nParam)
 
     // The 1600x1200 black fade window over the game process.
     RECT rcRoot = { 0, 0, ROOT_WIDTH, ROOT_HEIGHT };
-    m_pRootWnd = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pGameProcess), &g_CIFFadeRuntimeClass, &rcRoot,
+    m_pRootWnd = CGWnd::CreateWnd(g_pGameProcess, &g_CIFFadeRuntimeClass, &rcRoot,
                                   ROOT_CONTROL_ID, 0);
     reinterpret_cast<SIFFadeView*>(m_pRootWnd)->dwColor = ROOT_FADE_COLOR;
     m_pRootWnd->SetVisible(0);
@@ -2518,14 +2518,9 @@ void CGInterface::SetTargetingMode(int nMode)
 
 // --- the guild records / camera and world map refresh ---
 
-// CGuildManager (unported; receiver = g_guildManager 0xEEEF70): drop one reference of a guild record.
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
-extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
-// CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
-extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
+// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild (fortress) dwGuildId about the emblems
+// of its owner guild (ClearGuilds passes none).
+extern void NotifyBoundControls(DWORD dwGuildId, int nGuildEmblem, int nUnionEmblem);
 
 namespace
 {
@@ -2535,9 +2530,9 @@ namespace
 // 0x785060
 void CGInterface::ClearGuilds()
 {
-    for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
+    for ( LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, it->second);
+        g_guildManager.ReleaseGuild(it->second);
         NotifyBoundControls(it->first, 0, 0);
     }
     m_mapGuilds.clear();
@@ -2557,7 +2552,8 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     }
     if ( !bWorldMap )
         return;
-    CIFMinimap_UpdateMapRegion(m_windows.FindValueByKey(CONTROL_MINIMAP, true), 0);
+    // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
+    static_cast<CIFMinimap*>(m_windows.FindValueByKey(CONTROL_MINIMAP, true))->UpdateMapRegion(false);
     if ( !GetWorldMapWnd() )
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
@@ -2852,11 +2848,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
-// CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
-// take now, at most nMax into *pList; their number.
-extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
-                                                                   BYTE byCountry, LList<DWORD>::Type* pList,
-                                                                   int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
@@ -2866,7 +2857,7 @@ extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 namespace
 {
     const int   GUIDE_QUEST_ALARM      = 46;
-    const int   MAX_AVAILABLE_QUESTS   = 40;
+    const BYTE  QUEST_COUNTRY_LEVEL_LIMIT = 40;   // up to this level only the country's quests
     const int   QUEST_REWARD_CX        = 376;
     const int   QUEST_REWARD_CY        = 384;
     const int   SERVER_EVENT_RIGHT     = 244;
@@ -2921,9 +2912,9 @@ void CGInterface::UpdateQuestAlarmIcon(BYTE bShow)
     CGWnd* pGuideManager = m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true);
     if ( bShow )
     {
-        m_nQuestInfoCount = CGlobalDataManager_CollectAvailableQuests(&g_GlobalDataManager, g_pLocalPlayer->m_byLevel,
+        m_nQuestInfoCount = g_GlobalDataManager.CollectAvailableQuests(g_pLocalPlayer->m_byLevel,
                                                                       g_pLocalPlayer->m_pRefObj->byCountry,
-                                                                      &m_listQuestInfo, MAX_AVAILABLE_QUESTS);
+                                                                      &m_listQuestInfo, QUEST_COUNTRY_LEVEL_LIMIT);
         if ( m_nQuestInfoCount )
         {
             CAlramGuideMgrWnd_GetOrCreateGuideWindow(pGuideManager, GUIDE_QUEST_ALARM);
@@ -5057,8 +5048,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x8CBB00 (free, index NotifyKind7; __thiscall on g_GlobalDataManager): note the hotkey command dwCommandId.
-extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
 // 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
@@ -5131,7 +5120,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
 {
     if ( IsUiBlockingInput(0) )
         return;
-    CGlobalDataManager_NotifyKind7(&g_GlobalDataManager, dwCommandId);
+    g_GlobalDataManager.RequestHotkeyGuide(dwCommandId);
 
     if ( dwCommandId >= HOTKEY_EMOTION_FIRST )
     {
@@ -5351,14 +5340,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// CGlobalDataManager (unported members).
-// 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
-extern BYTE  (__thiscall* CGlobalDataManager_FindChildIndexByKey4)(CGlobalDataManager* pData, DWORD dwShopId); // 0x9379C0
-// 0x9262C0 (index FindFirstRecordWithFlag28): the first shop group of refshopgroup.txt with the item
-// mall flag (+0x28) set; NULL when none.
-extern CRefShopGroupData* (__thiscall* CGlobalDataManager_FindItemMallShopGroup)(CGlobalDataManager* pData); // 0x9262C0
-// 0x8CBC80 (index SetControllerEnabled): re-enable the game controller.
-extern void  (__thiscall* CGlobalDataManager_SetControllerEnabled)(CGlobalDataManager* pData);        // 0x8CBC80
 // 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
 // indices of the closest colours of the 256-colour palette abyPalette; 0 done, 1 open failed, 2 bad
 // format, 3 no output buffer.
@@ -5691,8 +5672,8 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
         return 0;
     }
 
-    const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
-    CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+    const BYTE byShopIndex = g_GlobalDataManager.FindShopIndexInGroup(dwShopId);
+    CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
     CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, byTab, bySlot);
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
@@ -5730,7 +5711,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     {
     case CIFMessageBox::MSGBOX_REBIRTH:
         if ( nAnswer == 1 )
-            CGlobalDataManager_SetControllerEnabled(&g_GlobalDataManager);
+            g_GlobalDataManager.EnableEventGuides();
         // 1: at the rebirth point; 2: in place (only up to level 10)
         if ( nAnswer == 1 )
             SendByte(kOpRebirth, 1);
@@ -5855,7 +5836,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
         if ( nAnswer == 1 )
         {
             // a shop with a limited stock asks the server for it first
-            CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+            CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
             const WORD wGroupId = pShopGroup->GetData()->wGroupID;
             if ( g_GlobalDataManager.m_setStockQuantityKey.find(wGroupId)
                  != g_GlobalDataManager.m_setStockQuantityKey.end() )

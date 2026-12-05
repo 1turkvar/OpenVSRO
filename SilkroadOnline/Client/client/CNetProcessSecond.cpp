@@ -1,5 +1,6 @@
 // CNetProcessSecond.cpp: the second handler set of the game server's messages (see CNetProcessSecond.h).
 #include "CNetProcessSecond.h"
+#include "CGuildManager.h"
 #include <stdio.h>                      // swprintf_s
 #include "MsgStreamBuffer.h"
 #include "StringConvert.h"              // MultiToWide / MultiToLWString
@@ -43,7 +44,7 @@
 #include "SFortressGuildInfo.h"         // the fortress owner guild (0x385F)
 #include "SStructNameRecord.h"
 #include "SStructureVisual.h"           // UpdateStructureAnimation
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CICATStruct.h"
 #include "CNIFWorldMap.h"
 #include "CIFWnd.h"                     // FormatToStaticWString
@@ -54,8 +55,6 @@
 
 // --- unported callees ---
 class CIFAction;                        // unported
-class CGuildManager;                    // unported
-extern CGuildManager g_guildManager;     // 0x00EEEF70
 // 0x6A2B40 (CIFAction, index StartCooldown): the cool down seconds (+0x390) and its timer 10.
 extern void (__thiscall* CIFAction_StartCooldown)(CIFAction* pAction, int nSeconds);            // 0x6A2B40
 // 0x6A3FB0 (CIFAction, unported): the action window's icon.
@@ -77,10 +76,6 @@ extern void (__thiscall* CIFTradeInfoWnd_FillStoreSlots)(CIFWnd* pWnd);         
 // 0x77B660 (CGInterface, index UpdateActionControllers): the group delay byGroup of the items and skills.
 extern void (__thiscall* CGInterface_UpdateActionControllers)(CGInterface* pInterface, BYTE byGroup,
                                                               int nRemainTime, int nTotalTime);   // 0x77B660
-// 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
 
 // --- the fortress war notification (0x895BB0) ---
 // CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
@@ -1400,7 +1395,7 @@ void CNetProcessSecond::OnGuildEmblemChanged(CMsgStreamBuffer* pMsg)
         *pMsg >> strName;
         *pMsg >> dwCrestRevision;
         MultiToWide(strName.c_str(), &strWideName);
-        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strWideName, dwGuildId, dwCrestRevision, NO_EMBLEM, NO_EMBLEM);
+        g_guildManager.UpdateGuildEmblems(&strWideName, dwGuildId, dwCrestRevision, NO_EMBLEM, NO_EMBLEM);
         SGuildInfo* pGuild = g_charDependentData.GetGuild();
         if ( pGuild->strName == strWideName )
             pGuild->dw08 = dwCrestRevision;
@@ -1425,7 +1420,7 @@ void CNetProcessSecond::OnGuildEmblemChanged(CMsgStreamBuffer* pMsg)
         if ( g_charDependentData.m_dw248 == dwUnionId )
             g_charDependentData.m_dwAllianceId = dwCrestRevision;
         for ( LVector<LWString>::Type::iterator it = vecGuildNames.begin(); it != vecGuildNames.end(); ++it )
-            CGuildManager_UpdateGuildEmblems(&g_guildManager, &*it, NO_EMBLEM, NO_EMBLEM, dwUnionId, dwCrestRevision);
+            g_guildManager.UpdateGuildEmblems(&*it, NO_EMBLEM, NO_EMBLEM, dwUnionId, dwCrestRevision);
     }
 }
 
@@ -1986,7 +1981,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         if ( g_pLocalPlayer )
         {
             const wchar_t* pszLine;
-            if ( SGuildView* pOwnGuild = g_pLocalPlayer->GetGuild() )
+            if ( SGuildRecord* pOwnGuild = g_pLocalPlayer->GetGuild() )
                 pszLine = g_charDependentData.IsSiegeGuild(pOwnGuild->dwGuildId) ? kDebugOwnGuildDefends
                                                                                  : kDebugOwnGuildAttacks;
             else

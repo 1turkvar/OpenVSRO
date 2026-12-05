@@ -16,10 +16,12 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
-#include "SGuildView.h"
+#include "SGuildRecord.h"
+#include "CFTPRuntimeTexture.h"
+#include "CGuildManager.h"
 #include "CCharacterDependentData.h"
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
-#include "SDecoSkillView.h"
+#include "CIDecoSkill.h"
 #include "SSkillEffectDef.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "Landscape/MapEngine/SWorld.h"
@@ -47,31 +49,12 @@ extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
 
-// The guild manager (CGuildManager, unported) that shares the guild records.
-class CGuildManager;
-extern CGuildManager g_guildManager;             // 0x00EEEF70
 
 
 // The text tables (unported): the name table.
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGuildManager members (unported; receiver = g_guildManager).
-extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
-                                                            DWORD dwGuildId);                   // 0x9A4F40
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// The skill decoration factory (data-section function pointer), the skill action starters on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
-// action parameters pParams (five arguments, retn 0x14).
-extern void (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
-                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
-                                                        CIGIDObject* pTarget);                      // 0xA54F00
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -609,7 +592,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kIconStep, quad[0].y, kIconSize);
-        g_RStateMgr.SetTexture(0, m_pGuild->pGuildEmblem->vfptr->GetTexture(m_pGuild->pGuildEmblem));
+        g_RStateMgr.SetTexture(0, m_pGuild->pGuildEmblem->GetTexture());
         DrawIconQuad(quad);
     }
     if (m_pGuild->pUnionEmblem)
@@ -617,7 +600,7 @@ void CICUser::DrawGuildLabel(const D3DXVECTOR3* pScreen)
         m_pGuild->pNameLabel->BuildBackgroundVertices(pScreen, quad);
         SetIconUV(quad);
         PlaceIcon(quad, quad[0].x - kUnionEmblemOffset, quad[0].y, kIconSize);
-        g_RStateMgr.SetTexture(0, m_pGuild->pUnionEmblem->vfptr->GetTexture(m_pGuild->pUnionEmblem));
+        g_RStateMgr.SetTexture(0, m_pGuild->pUnionEmblem->GetTexture());
         DrawIconQuad(quad);
     }
 
@@ -903,7 +886,7 @@ bool CICUser::CanAttack(int bForce)
     if (CICharactor::CanAttack(bForce))
         return true;
 
-    SGuildView* pGuild = m_pGuild;
+    SGuildRecord* pGuild = m_pGuild;
     if (IsLocalInSiegeFortress() && pGuild)
     {
         switch (g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId))
@@ -992,8 +975,8 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
         {
             return;
         }
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, dwEffect, 1, 0, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, this, dwEffect, 1, 0, 0);
         AddAttachedEntity(pDeco);
         m_dwWeaponAuraEffect = dwEffect;
     }
@@ -1116,7 +1099,7 @@ void CICUser::ReleaseGuildData()
 {
     if (m_pGuild)
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        g_guildManager.ReleaseGuild(m_pGuild);
         m_pGuild = NULL;
     }
 }
@@ -1157,7 +1140,7 @@ void CICUser::ApplySiegeAttachment()
         static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_NONE);
         return;
     }
-    SGuildView* pGuild = GetGuild();
+    SGuildRecord* pGuild = GetGuild();
     if (!pGuild || !g_pLocalPlayer->GetGuildId())
     {
         static_cast<CCObjCharacter*>(m_pAnimation)->SetSelectedAttachment(ATTACHMENT_SIEGE_ALLY);
@@ -1196,10 +1179,10 @@ void CICUser::SetStallName(const LWString* pName)
 void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCrestRevision, DWORD dwUnionId,
                              DWORD dwUnionCrestRevision)
 {
-    SGuildView* pOldGuild = m_pGuild;
+    SGuildRecord* pOldGuild = m_pGuild;
     m_pGuild = NULL;
-    m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, pName, dwGuildId);
-    CGuildManager_UpdateGuildEmblems(&g_guildManager, pName, dwGuildId, dwCrestRevision, dwUnionId,
+    m_pGuild = g_guildManager.AcquireGuild(pName, dwGuildId);
+    g_guildManager.UpdateGuildEmblems(pName, dwGuildId, dwCrestRevision, dwUnionId,
                                      dwUnionCrestRevision);
     m_strGuildName.assign(*pName);
     // BUG(CL-1023): the record is not null-checked for the local character.
@@ -1213,7 +1196,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
             RefreshModel();
     }
     if (pOldGuild)
-        CGuildManager_ReleaseGuild(&g_guildManager, pOldGuild);
+        g_guildManager.ReleaseGuild(pOldGuild);
 }
 
 // 0x9DC520
@@ -1330,14 +1313,14 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
         return;
     }
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    SDecoSkillView::From(pDeco)->dwFlagsFC |= 1;
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->m_dwFlags |= 1;
     if (!byLink)
     {
         if (!m_bHwanMode)
-            StartSkillActionById(pDeco, 0, this, kHwanEffectPlain, nParam, 0, 0);
+            pDeco->StartSkillActionById(0, this, kHwanEffectPlain, nParam, 0, 0);
         else
-            StartSkillActionById(pDeco, 0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2MODE", NULL), nParam, 0, 0);
+            pDeco->StartSkillActionById(0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2MODE", NULL), nParam, 0, 0);
     }
     else
     {
@@ -1356,11 +1339,11 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
             params.WriteBytes(&dwOwnGID, 4);
             params.WriteBytes(&byZero, 1);
             params.BeginRead();
-            CIEntity* pLinkDeco = g_pfnCreateSkillDeco();
-            CIDecoSkill_BeginSkillAction(pLinkDeco, 0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL),
-                                         &params, NULL);
+            CIDecoSkill* pLinkDeco = CIDecoSkill::CreateObject();
+            pLinkDeco->BeginSkillAction(0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL),
+                                        &params, NULL);
         }
-        StartSkillActionById(pDeco, 0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2LINKMODE", NULL), nParam, 0, 0);
+        pDeco->StartSkillActionById(0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2LINKMODE", NULL), nParam, 0, 0);
     }
     AddAttachedEntity(pDeco);
 }

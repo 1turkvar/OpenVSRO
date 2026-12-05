@@ -17,10 +17,6 @@ SGWndRuntimeClass g_CPSRestartRuntimeClass("CPSRestart", CPSRestart::CreateObjec
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;              // 0x00EED894
 extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
-
-
 namespace
 {
     const DWORD kFirstConnectError = 2;   // MSG_CONNECT_RESULT results 2..4: version / service time /

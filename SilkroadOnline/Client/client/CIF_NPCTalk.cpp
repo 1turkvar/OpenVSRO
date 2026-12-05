@@ -28,8 +28,8 @@
 #include "SInterfaceNetSenderView.h"         // g_InterfaceNetSender
 #include "SInteriorManagerView.h"            // g_pInteriorManager
 #include "SNavCellView.h"
-#include "SGameProcessView.h"                // g_pGameProcess
-#include "SGuildView.h"
+#include "CPSMission.h"                      // g_pGameProcess
+#include "SGuildRecord.h"
 #include "SGuildInfo.h"
 #include "SAllianceGuild.h"
 #include "SGuildVote.h"
@@ -83,13 +83,10 @@ extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SU
 extern bool (__cdecl* HasInventoryItemWithTypeMask)();                                                 // 0x745AB0
 // CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
 extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
-// CStringCheck (the main frame's abuse filter): the name may be used.
-extern bool (__thiscall* CStringCheck_IsNameAllowed)(CStringCheck* pCheck, const LWString* pName);     // 0x8C3DE0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
-// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue with a ',' every
-// nGroupDigits digits from the right.
-extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {
@@ -512,7 +509,7 @@ int CIF_NPCTalk::OnGuildNameEntered(CIFMessageBox* pBox, int nResult)
             return 0;   // the box stays open
         }
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-        if ( CStringCheck_IsNameAllowed(pFilter, &strName) )
+        if ( pFilter->IsAllowedGuildName(strName) )
             g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(reinterpret_cast<CGWnd*>(g_pCGInterface),
                                                                      CIFMessageBox::MSGBOX_GUILD_NAME_CONFIRM, 0,
                                                                      g_dwLocalPlayerGID, strName);
@@ -1088,7 +1085,7 @@ void CIF_NPCTalk::AddFortressOptions(int* pIndex, int nOption, BYTE bySub)
 {
     LWString strText;
     const DWORD dwFortressId = g_pLocalPlayer->QuerySiegeFortress();
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     const LWString strOwner = g_GlobalDataManager.GetFortressGuildName(dwFortressId);
     // The player's guild owns the fortress.
     const bool bOwner = pGuild && strOwner != L"" && pGuild->strName == strOwner;
@@ -1406,7 +1403,7 @@ BOOL CIF_NPCTalk::HandleFortressOption(const SNPCTalkOption* pOption)
         return FALSE;
     DWORD dwFortressId = g_pLocalPlayer->QuerySiegeFortress();
     const LWString strOwner = g_GlobalDataManager.GetFortressGuildName(dwFortressId);
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     if ( pOption->dwType == OPTION_FORTRESS_OFFICIAL )
     {
         // The war application: the fortress of the official NPC (its code name names it).
@@ -1928,7 +1925,7 @@ __int64 CIF_NPCTalk::GetDiscountedPrice(__int64 n64Price, bool bIncrease)
     CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());          // not used
     SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwNpcRefObjId);
     g_GlobalDataManager.GetMessageTipData(dwNpcRefObjId);                        // not used
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     short& nPercent = reinterpret_cast<short&>(m_request.wField0C);
     if ( pGuild && pRecord )
     {
@@ -2444,7 +2441,7 @@ char CIF_NPCTalk::OnSelectOption()
     case OPTION_RUNTIME_TELEPORT:
         g_pCGInterface->SendNpcCloseRequest();
         BSDebugOutput("Runtime Teleport ( instance quest dungeon ): ");
-        g_pGameProcess->nState = 2;   // inlined 0x84AB10
+        g_pGameProcess->SetState(2);   // inlined 0x84AB10
         if ( BeginNetRequest(OPCODE_RUNTIME_TELEPORT, FALSE) )
         {
             CMsgStreamBuffer msg(OPCODE_RUNTIME_TELEPORT);
@@ -2579,7 +2576,7 @@ char CIF_NPCTalk::OnSelectOption()
         break;
 
     case OPTION_PARTY_SUMMON:
-        g_InterfaceNetSender.SendPartySummonRequest(dwNpcId);
+        g_InterfaceNetSender.SendPartySummonByNpc(dwNpcId);
         break;
 
     case OPTION_DUNGEON_EXIT:

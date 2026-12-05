@@ -4,7 +4,7 @@
 #include "BSLib/PoolStl.h"        // LWString
 #include "CICNPC.h"
 
-struct SGuildView;
+struct SGuildRecord;
 
 // CICGuard (RTTI .?AVCICGuard@@; original ICGuard.cpp): a guard NPC that serves a guild (the fortress
 // guards of a siege). Base CICNPC @0 (ctor 0x9C6F40 calls CICNPC's 0x9D4420, dtor 0x9C6FA0 ends in
@@ -55,7 +55,7 @@ public:
 public:
     DWORD           m_dwGuildId;      // +0x7A0 the guild the guard serves (spawn packet; 0 = none)
     LWString        m_strGuildName;   // +0x7A4 its name (spawn packet)
-    SGuildView*     m_pGuild;         // +0x7C0 the shared guild record (CGuildManager::AcquireGuild)
+    SGuildRecord*     m_pGuild;         // +0x7C0 the shared guild record (CGuildManager::AcquireGuild)
 
 private:
     CICGuard(const CICGuard&);              // not defined

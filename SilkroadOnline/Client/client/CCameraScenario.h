@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include <d3dx9math.h>            // D3DXVECTOR3, D3DXMATRIX
-#include "BSLib/PoolStl.h"        // LList
+#include "BSLib/PoolStl.h"        // LList, LWString
 #include "SCameraScenarioEntry.h"
 #include "SCameraScenarioFrame.h"
 
@@ -60,6 +60,16 @@ public:
     // every key (its orientation copied to the key) and m_nSubdivisions - 1 in-between frames per
     // span; m_matCurrent from the current key.
     void  RebuildFrames();
+
+    // 0x4E4CC0: the time of the last key, 0 without keys.
+    float GetLastEntryTime();
+    // 0x4E4CF0 / 0x4E4DD0: the key after / before the current one made current (nothing at the end /
+    // start), m_matCurrent its frame orientation scaled by 1.5.
+    void  SelectNextEntry();
+    void  SelectPrevEntry();
+    // 0x4E4EB0: the keys written to *pstrPath as a UTF-16 camera script (one S_CameraInsert line each).
+    // FALSE when the file cannot be created.
+    BOOL  SaveScript(const LWString* pstrPath);
 
     // The frame kinds of BuildFrame.
     enum { FRAME_KEY = 1, FRAME_BETWEEN = 2 };

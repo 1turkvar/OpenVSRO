@@ -28,9 +28,7 @@ extern BYTE g_CNIFGuildWarMessageMap_D91E0C;
 
 // --- unported callees ---
 class CIFMessageBox;
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// not NULL) the colour of the amount. Returns pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

@@ -29,14 +29,10 @@ SGWndRuntimeClass g_CIFSkillRemovalBoxRuntimeClass("CIFSkillRemovalBox", CIFSkil
 extern BYTE g_CIFSkillRemovalBoxMessageMap_DAF554;
 
 // --- unported callees ---
-// 0x937670 (CGlobalDataManager, index GetDropGoldRecord): the drop-gold record of level byLevel.
-extern SDropGoldRecord* (__thiscall* CGlobalDataManager_GetDropGoldRecord)(CGlobalDataManager* pData,
-                                                                           BYTE byLevel);           // 0x937670
 // 0x7BCE60 (CIFSkillWithdrawal, interface window 43, index GetSkillWindowType): the window type (its
 // +0x7BC child's +0x384 byte; 0 without the child).
 extern BYTE (__thiscall* CIFSkillWithdrawal_GetSkillWindowType)(CIFWnd* pWithdrawal);               // 0x7BCE60
-// 0x8C1D50 (free, index FormatInt64Grouped): nValue in decimal with a separator every nGroupDigits digits.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {
@@ -288,8 +284,7 @@ void CIFSkillRemovalBox::Refresh()
     m_pCount->SetTextFormatted(L"%d", m_byCount);
 
     // The gold of a level: the drop gold of the character's highest level, scaled.
-    const int nDropGold = CGlobalDataManager_GetDropGoldRecord(&g_GlobalDataManager,
-                                                               g_pLocalPlayer->GetMaxLevel())->dwGoldMin;
+    const int nDropGold = g_GlobalDataManager.GetDropGoldRecord(g_pLocalPlayer->GetMaxLevel())->dwGoldMin;
     const double dGoldBase = (double)nDropGold / 0.8 * 80.0;
     DWORD dwSkillPoints = 0;
     __int64 n64GoldCost = 0;

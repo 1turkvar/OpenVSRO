@@ -33,7 +33,8 @@
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
 #include "CDungeonObj.h"                        // IDungeonObj / CRTDunBlock (GetInteriorNameKey)
-#include "SGameProcessView.h"
+#include "CPSMission.h"
+#include "CGWeatherManager.h"                 // TranslateWeatherObjects (0xA42D70)
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "CNIFUnderMenuBar.h"
 #include "SPendingQuickSlot.h"                  // g_pPendingQuickSlots
@@ -79,15 +80,12 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// The movement-mode request (free, cdecl).
-extern void SendPacket704F(BYTE byMode);                                                        // 0x81E750
+#include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
 // The absorption trajectory (owner unresolved; STrajectory.h).
 extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
 extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
 extern void (__thiscall* STrajectory_Translate)(STrajectory* pTraj, const D3DXVECTOR3* pOffset); // 0x9EB080
-// The weather objects follow a region change (free; receiver = g_pGameProcess->pWeatherObjects).
-extern void (__thiscall* TranslateWeatherObjects)(void* pWeather, const D3DXVECTOR3* pOffset);  // 0xA42D70
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
 namespace
@@ -583,7 +581,7 @@ void CICPlayer::UpdateQuestState(BYTE byKind, DWORD dwQuestId, SQuestStateRecord
 void CICPlayer::ApplySpawnPosition()
 {
     g_pGWorld->LoadRegionWithNeighbours(m_wSpawnRegionId, true);
-    if (g_pGameProcess->nState != kGameStateNoArea)
+    if (g_pGameProcess->m_nState != kGameStateNoArea)
     {
         D3DXVECTOR3 vExtent(kAreaExtent, 0.0f, kAreaExtent);
         g_World.PrepareRegionArea(m_wSpawnRegionId, &vExtent);
@@ -823,7 +821,7 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
             pObject->OnRegionShift(&vOffset);
             pObject->UpdateWorldPosition(1);
         }
-        TranslateWeatherObjects(g_pGameProcess->pWeatherObjects, &vOffset);
+        CGWeatherManager::TranslateWeatherObjects(&vOffset);
     }
     if (pPlace->wRegionID & kRegionDungeonBit)
     {
@@ -1146,16 +1144,16 @@ void CICPlayer::RefreshAllUserObjects(int bCheck)
 void CICPlayer::RequestMotionToggle()
 {
     if (moveDest.runFlag)
-        SendPacket704F(2);
+        g_InterfaceNetSender.SendRequest704F(2);
     else
-        SendPacket704F(3);
+        g_InterfaceNetSender.SendRequest704F(3);
 }
 
 // 0x9D4A20
 void CICPlayer::RequestSitToggle()
 {
     if (!(m_wActiveStates & kStateSitBit) && !m_pStallModel)
-        SendPacket704F(4);
+        g_InterfaceNetSender.SendRequest704F(4);
 }
 
 // 0x9D4A90

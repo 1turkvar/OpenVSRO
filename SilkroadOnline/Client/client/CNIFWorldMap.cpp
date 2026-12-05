@@ -23,7 +23,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "SGuildInfo.h"
 #include "SAllianceGuild.h"
-#include "SGuildEmblemView.h"
+#include "CFTPRuntimeTexture.h"
 #include "SSiegeFortressReward.h"
 #include "SMapMarker.h"
 #include "SMapOverlay.h"
@@ -80,51 +80,8 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
 extern BYTE g_CNIFWorldMapMessageMap_D99074;
 
 // --- unported callees ---
-// CGlobalDataManager 0x937550 / 0x9375B0: the world map info dwMapId (its map +0x1CC) / the instance
-// info of the region wRegion (its map +0x1E4), NULL when unknown.
-extern CWorldMap_MapInfo*      (__thiscall* CGlobalDataManager_FindWorldMapInfo)(CGlobalDataManager* pManager, DWORD dwMapId);    // 0x937550
-extern CWorldMap_InstanceInfo* (__thiscall* CGlobalDataManager_FindInstanceInfo)(CGlobalDataManager* pManager, WORD wRegion);     // 0x9375B0
-// CGlobalDataManager 0x927940 / 0x93AD50: the number of dungeon map infos / the dungeon map info nMapId
-// (its map +0x224), NULL when unknown.
-extern int                       (__thiscall* CGlobalDataManager_GetDungeonMapCount)(CGlobalDataManager* pManager);              // 0x927940
-extern CWorldMap_DungeonMapInfo* (__thiscall* CGlobalDataManager_FindDungeonMapInfo)(CGlobalDataManager* pManager, int nMapId);  // 0x93AD50
-// CGlobalDataManager 0x93B070 (index FindMapRecordValueByTypeName): the map id of the map named
-// strName (world, local or dungeon map); -1 when unknown.
-extern int  (__thiscall* CGlobalDataManager_FindMapRecordValueByTypeName)(CGlobalDataManager* pManager, LWString strName);  // 0x93B070
-// CGlobalDataManager 0x927850 (index BuildMapDisplayRecords): the destination markers into *pList.
-extern void (__thiscall* CGlobalDataManager_BuildMapDisplayRecords)(CGlobalDataManager* pManager, LList<SMapMarker*>::Type* pList);   // 0x927850
-// CGlobalDataManager 0x938260 (index GetNpcPosData): the place of the NPC dwNpcId (npcpos.txt), NULL
-// when unknown.
-extern NavPlace* (__thiscall* CGlobalDataManager_GetNpcPosData)(CGlobalDataManager* pManager, DWORD dwNpcId);   // 0x938260
-// CGlobalDataManager 0x938460 (index FindMapCategoryRecord): the siegefortress.txt row dwFortressId (+0x548);
-// NULL when none.
-extern SSiegeFortressRecord* (__thiscall* CGlobalDataManager_FindSiegeFortress)(CGlobalDataManager* pManager, DWORD dwFortressId);   // 0x938460
-// CGlobalDataManager 0x938520 (index ResolveRemappedId): the structure upgrade of dwStructId (+0x5D8: the
-// entry of dwStructId + nStep, nStep -1 meaning + 0x40000000, else of dwStructId; dwStructId when neither).
-extern DWORD (__thiscall* CGlobalDataManager_ResolveStructUpgrade)(CGlobalDataManager* pManager, DWORD dwStructId, int nStep);   // 0x938520
-// CGlobalDataManager 0x938C70 (index FindLocalizedMapName): the code name of the map object of type
-// strRefType for the map name strName into *pResult; returns pResult.
-extern LWString* (__thiscall* CGlobalDataManager_FindLocalizedMapName)(CGlobalDataManager* pManager, LWString* pResult,
-                                                                     LWString strName, LWString strRefType);   // 0x938C70
-// CGlobalDataManager 0x93A250 / 0x93A2F0 (index GetWStringAt2928 / GetStringById): the text of dwId in the
-// map +0xB70 (the fortress's guild master) / +0xB7C into *pResult (L"" when none); returns pResult.
-extern LWString* (__thiscall* CGlobalDataManager_GetStringB70)(CGlobalDataManager* pManager, LWString* pResult, DWORD dwId);    // 0x93A250
-extern LWString* (__thiscall* CGlobalDataManager_GetStringById)(CGlobalDataManager* pManager, LWString* pResult, DWORD dwId);   // 0x93A2F0
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
-// CGlobalDataManager 0x93AC50 (index FindMapDisplaySource): the refoptionalteleport.txt row byId (+0x690);
-// NULL when none.
-extern SOptionalTeleport* (__thiscall* CGlobalDataManager_FindOptionalTeleport)(CGlobalDataManager* pManager, BYTE byId);   // 0x93AC50
-// CGlobalDataManager 0x94D270 (index GetReferenceIds): the teleport ids of the region dwRegion (+0x69C) into
-// *pIds (untouched when the region has none).
-extern void (__thiscall* CGlobalDataManager_GetOptionalTeleportsByRegion)(CGlobalDataManager* pManager, DWORD dwRegion,
-                                                                         LVector<DWORD>::Type* pIds);   // 0x94D270
-// CGlobalDataManager 0x946B90: the event zones filed under strName (the multimap at +0x560).
-extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
-    CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
-// CGlobalDataManager 0x9418D0 (index FindRecordByCodeName4): the QUEST guides of the quest code name
-// strCodeName (m_hashQuestGuides, +0x808); NULL when none.
-extern LVector<CWorldMapGuideData*>::Type* (__thiscall* CGlobalDataManager_FindQuestGuides)(CGlobalDataManager* pManager, LWString strCodeName);   // 0x9418D0
 
 namespace
 {
@@ -712,7 +669,7 @@ char CNIFWorldMap::OnMapButtonUp(int x, int y)
             }
             pMarker->pTexture = pMarker->apTexAlt[1];
             pMarker->bBlink = 1;
-            SOptionalTeleport* pTeleport = CGlobalDataManager_FindOptionalTeleport(&g_GlobalDataManager, (BYTE)pMarker->dwID);
+            SOptionalTeleport* pTeleport = g_GlobalDataManager.FindOptionalTeleport((BYTE)pMarker->dwID);
             if ( pTeleport )
             {
                 // One button per teleport of the destination's region (the hidden ones left out), or
@@ -726,11 +683,10 @@ char CNIFWorldMap::OnMapButtonUp(int x, int y)
                 }
                 else
                 {
-                    CGlobalDataManager_GetOptionalTeleportsByRegion(&g_GlobalDataManager, pTeleport->dwRegion, &vecIds);
+                    g_GlobalDataManager.GetOptionalTeleportsByRegion(pTeleport->dwRegion, &vecIds);
                     for ( unsigned int i = 0; i < vecIds.size(); ++i )
                     {
-                        SOptionalTeleport* pEntry = CGlobalDataManager_FindOptionalTeleport(&g_GlobalDataManager,
-                                                                                            (BYTE)vecIds[i]);
+                        SOptionalTeleport* pEntry = g_GlobalDataManager.FindOptionalTeleport((BYTE)vecIds[i]);
                         if ( pEntry->byValue54 != 1 )
                             m_pDestinationPopup->AddPopupButton(kPopupButtonWidth, kPopupButtonHeight,
                                                                 pEntry->strName, pEntry->dwID);
@@ -974,7 +930,7 @@ void CNIFWorldMap::VirtualHook40()
 
     // The tiles of every dungeon map (2001 on; m_dwMapId counts them).
     m_dwMapId = kDungeonMapIdFirst;
-    m_pDungeonInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, kDungeonMapIdFirst);
+    m_pDungeonInfo = g_GlobalDataManager.FindDungeonMapInfo(kDungeonMapIdFirst);
     while ( m_pDungeonInfo )
     {
         const SWorldMapDungeonData* pDungeon = m_pDungeonInfo->GetData();
@@ -987,7 +943,7 @@ void CNIFWorldMap::VirtualHook40()
                 m_aapDungeonTileTex[nTileColumn][nTileRow] = AcquireCachedTextureByName(LString(szName));
             }
         }
-        m_pDungeonInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, ++m_dwMapId);
+        m_pDungeonInfo = g_GlobalDataManager.FindDungeonMapInfo(++m_dwMapId);
     }
     UpdatePlayerMapPosition(1);
 }
@@ -1211,7 +1167,7 @@ void CNIFWorldMap::ProjectDungeonEntrance(WORD wRegion, float* pX, float* pY)
 {
     if ( g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )   // 0x8D83E0 (inline)
         return;
-    CWorldMap_InstanceInfo* pInfo = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wRegion);
+    CWorldMap_InstanceInfo* pInfo = g_GlobalDataManager.FindInstanceInfo(wRegion);
     if ( !pInfo || !m_pMapInfo )
         return;
     const SWorldMapInstanceData* pInstance = pInfo->GetData();
@@ -1243,7 +1199,7 @@ void CNIFWorldMap::UpdatePlayerMapPosition(int /*nUnused*/)
     // In an instance region: the entrance of the instance on this map.
     if ( !g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )   // 0x8D83E0 (inline)
     {
-        CWorldMap_InstanceInfo* pInfo = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, g_pLocalPlayer->m_wRegionId);
+        CWorldMap_InstanceInfo* pInfo = g_GlobalDataManager.FindInstanceInfo(g_pLocalPlayer->m_wRegionId);
         if ( pInfo )
         {
             const SWorldMapInstanceData* pInstance = pInfo->GetData();
@@ -1282,7 +1238,7 @@ DWORD CNIFWorldMap::FindMapIdAtPosition(WORD wRegion, D3DXVECTOR3 vPos)
     const int nZ = HIBYTE(wRegion);
     for ( int nMapId = 1; nMapId < m_nLocalMapCount; ++nMapId )
     {
-        CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, nMapId);
+        CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(nMapId);
         if ( !pInfo )
             break;
         const SWorldMapMapData& map = pInfo->m_Data;   // GetData 0x96F4E0
@@ -1344,7 +1300,7 @@ bool CNIFWorldMap::ValidateMapDestination(DWORD dwQuestId)
     if ( pQuest->m_byte10 == kQuestKindTargetList )
         bHasPlace = !pQuest->m_ids.empty();
     else
-        bHasPlace = CGlobalDataManager_FindQuestGuides(&g_GlobalDataManager, pQuestData->m_strCodeName) != NULL;
+        bHasPlace = g_GlobalDataManager.FindQuestGuides(pQuestData->m_strCodeName) != NULL;
     if ( bHasPlace )
         return true;
     g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_MAP_ERR")->c_str());
@@ -1354,7 +1310,7 @@ bool CNIFWorldMap::ValidateMapDestination(DWORD dwQuestId)
 // 0x612FD0
 void CNIFWorldMap::UpdateMapTitle(int bLocal, DWORD dwMapId)
 {
-    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwMapId);
+    CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(dwMapId);
     if ( !pInfo )
         return;
     const SWorldMapMapData& map = pInfo->m_Data;   // GetData 0x96F4E0
@@ -1406,17 +1362,15 @@ void CNIFWorldMap::ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pM
     {
         // A fortress link of the world overview (dwId the fortress map): the fortress's name and
         // scale, its occupying guild with its master and its notice.
-        CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwId);
+        CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(dwId);
         if ( !pInfo )
             return;   // (the original logs "EventZoneID" through a disabled debug output)
-        LWString strCodeName;
-        strText.assign(*CGlobalDataManager_FindLocalizedMapName(&g_GlobalDataManager, &strCodeName,
-                                                                 LWString(pInfo->m_Data.strOption1),
-                                                                 LWString(L"REF_SIEGE_FORTRESS")),
+        strText.assign(g_GlobalDataManager.FindGameWorldConfigValue(LWString(pInfo->m_Data.strOption1),
+                                                                    LWString(L"REF_SIEGE_FORTRESS")),
                        0, LWString::npos);
         const DWORD dwFortressId = g_GlobalDataManager.FindMapCategoryIdByName(LWString(strText));
         strLine.assign(g_GlobalDataManager.GetSiegeFortressName(dwFortressId), 0, LWString::npos);
-        const SSiegeFortressRecord* pFortress = CGlobalDataManager_FindSiegeFortress(&g_GlobalDataManager, dwFortressId);
+        const SSiegeFortressRecord* pFortress = g_GlobalDataManager.FindSiegeFortress(dwFortressId);
         strText.assign(Text(pFortress->byValue90 ? L"UIIT_STT_FORT_SCALE_SMALL" : L"UIIT_STT_FORT_SCALE_BIG"),
                        0, LWString::npos);
         swprintf_s(szBuffer, 256, L"(%s)", strText.c_str());
@@ -1430,15 +1384,12 @@ void CNIFWorldMap::ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pM
             swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_STT_FORT_OFFICAL_OCCUPYGUILD").c_str(), strText.c_str());
             strLine = szBuffer;
             pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
-            LWString strMaster;
-            CGlobalDataManager_GetStringB70(&g_GlobalDataManager, &strMaster, dwFortressId);
+            const LWString strMaster = g_GlobalDataManager.GetStringB70(dwFortressId);
             LWString strFormatted;
             FormatWString(&strFormatted, Text(L"UIIT_STT_MAP_FORTRESS_GUILD_MASTER").c_str(), strMaster.c_str());
             strLine.assign(strFormatted, 0, LWString::npos);
             pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
-            LWString strNotice;
-            strLine.assign(*CGlobalDataManager_GetStringById(&g_GlobalDataManager, &strNotice, dwFortressId), 0,
-                           LWString::npos);
+            strLine.assign(g_GlobalDataManager.GetStringById(dwFortressId), 0, LWString::npos);
             if ( !strLine.empty() )
                 pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
         }
@@ -1497,7 +1448,7 @@ void CNIFWorldMap::ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pM
     // a structure other than the headquarters its state, rank, durability, defence, feature and the
     // next upgrade's conditions.
     strLine.assign(*g_TextStringManager.GetText(pStruct->strNameKey), 0, LWString::npos);
-    if ( !CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1) )
+    if ( !g_GlobalDataManager.ResolveStructUpgrade(pStruct->adwValue00[0], -1) )
     {
         const LWString strMax(Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE_MAX"));
         strLine.append(strMax, 0, LWString::npos);
@@ -1547,7 +1498,7 @@ void CNIFWorldMap::ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pM
         FinishTooltip(pBubble, &rcTarget);
         return;
     }
-    const DWORD dwNextId = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+    const DWORD dwNextId = g_GlobalDataManager.ResolveStructUpgrade(pStruct->adwValue00[0], -1);
     if ( !dwNextId )
     {
         FinishTooltip(pBubble, &rcTarget);
@@ -1601,7 +1552,7 @@ void CNIFWorldMap::FinishTooltip(CIFHelperBubbleWindow* pBubble, const RECT* pTa
 // 0x6145E0
 void CNIFWorldMap::UpdateDungeonMapTitle(DWORD dwMapId)
 {
-    CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, dwMapId);
+    CWorldMap_DungeonMapInfo* pInfo = g_GlobalDataManager.FindDungeonMapInfo(dwMapId);
     if ( !pInfo )
         return;
     const SWorldMapDungeonData* pDungeon = pInfo->GetData();
@@ -1853,7 +1804,7 @@ void CNIFWorldMap::ClearMapOverlays()
 // 0x6192F0
 void CNIFWorldMap::LoadDestinationMarkers()
 {
-    CGlobalDataManager_BuildMapDisplayRecords(&g_GlobalDataManager, &m_listDestinationMarkers);
+    g_GlobalDataManager.BuildMapDisplayRecords(&m_listDestinationMarkers);
     for ( LList<SMapMarker*>::Type::iterator it = m_listDestinationMarkers.begin(); it != m_listDestinationMarkers.end(); ++it )
     {
         SMapMarker* pMarker = *it;
@@ -1904,11 +1855,11 @@ void CNIFWorldMap::UpdateDungeonGeometry()
 void CNIFWorldMap::AddCustomMapOverlay(LWString strMapName, int nRegionX, int nRegionZ, int nX, int nY,
                                        LWString strTooltip, LWString strTexture)
 {
-    const int nMapId = CGlobalDataManager_FindMapRecordValueByTypeName(&g_GlobalDataManager, strMapName);
+    const int nMapId = g_GlobalDataManager.FindMapIdByGuideName(strMapName);
     if ( nMapId == -1 )
         return;
-    CWorldMap_MapInfo* pMapInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, nMapId);
-    if ( !pMapInfo && !CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId) )
+    CWorldMap_MapInfo* pMapInfo = g_GlobalDataManager.FindWorldMapInfo(nMapId);
+    if ( !pMapInfo && !g_GlobalDataManager.FindDungeonMapInfo(nMapId) )
         return;
 
     SMapOverlay* pOverlay = new SMapOverlay;
@@ -2022,7 +1973,7 @@ void CNIFWorldMap::DrawQuestNpcMarkers()
         return;
     for ( SQuestInfo::IdVector::iterator it = pQuest->m_ids.begin(); it != pQuest->m_ids.end(); ++it )
     {
-        NavPlace* pPlace = CGlobalDataManager_GetNpcPosData(&g_GlobalDataManager, *it);
+        NavPlace* pPlace = g_GlobalDataManager.GetNpcPosData(*it);
         if ( !pPlace )
             continue;
         float fX, fY;
@@ -2242,7 +2193,7 @@ void CNIFWorldMap::CenterOnPlayer()
     {
         // 0x8D83E0 (inline): the instance infos exist; an instance region on a dungeon map counts from
         // the dungeon tiles, on other maps from the instance position.
-        const bool bInstance = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wRegion) != NULL;
+        const bool bInstance = g_GlobalDataManager.FindInstanceInfo(wRegion) != NULL;
         if ( bInstance && m_nMapMode == MAP_MODE_DUNGEON )
             pOrigin = &m_aaDungeonTileQuads[0][0].aVertices[0];
         bInstancePosition = bInstance && m_nMapMode != MAP_MODE_DUNGEON;
@@ -2596,7 +2547,7 @@ bool CNIFWorldMap::LocateMemberMarker(WORD wRegionId, const D3DXVECTOR3& vPlace,
             ProjectDungeonEntrance(wPlayerRegion, &fBaseX, &fBaseY);
             if ( !g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )   // 0x8D83E0 (inline)
             {
-                CWorldMap_InstanceInfo* pInfo = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wPlayerRegion);
+                CWorldMap_InstanceInfo* pInfo = g_GlobalDataManager.FindInstanceInfo(wPlayerRegion);
                 if ( pInfo )
                 {
                     fX -= pInfo->GetData()->vPos.x;
@@ -2683,7 +2634,7 @@ void CNIFWorldMap::DrawMapTiles()
 // 0x61DD30
 void CNIFWorldMap::RefreshFortressMap()
 {
-    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(m_dwMapId);
     if ( !pInfo )
         return;
     LVector<SEventZoneRecord*>::Type vecZones;
@@ -2735,7 +2686,7 @@ void CNIFWorldMap::RefreshMapMarkers()
     if ( m_dwMapId < kLocalMapIdLast || m_dwMapId > (DWORD)DUNGEON_MAP_ID_FIRST )
         return;
     ClearMapMarkers();
-    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(m_dwMapId);
     if ( !pInfo )
         return;
     LVector<SEventZoneRecord*>::Type vecZones;
@@ -2794,9 +2745,9 @@ void CNIFWorldMap::OnRegionChanged()
     if ( m_dwMapId < kLocalMapIdLast || m_dwMapId > (DWORD)DUNGEON_MAP_ID_FIRST )
         return;
     RefreshFortressMap();
-    if ( !CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId) )
+    if ( !g_GlobalDataManager.FindWorldMapInfo(m_dwMapId) )
         return;
-    CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, m_dwMapId);
+    CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(m_dwMapId);
     LVector<SEventZoneRecord*>::Type vecZones;
     CollectFortressZones(pInfo, &vecZones);
     for ( LVector<SEventZoneRecord*>::Type::iterator it = vecZones.begin(); it != vecZones.end(); ++it )
@@ -2847,8 +2798,7 @@ void CNIFWorldMap::CollectFortressZones(CWorldMap_MapInfo* pInfo, LVector<SEvent
     strZoneName.assign(pInfo->m_Data.strOption1, 0, LWString::npos);
     if ( strZoneName.empty() )
         return;
-    LVector<SEventZoneRecord*>::Type vecFound;
-    *pZones = *CGlobalDataManager_CollectEventZonesByName(&g_GlobalDataManager, &vecFound, strZoneName);
+    *pZones = g_GlobalDataManager.CollectEventZonesByName(strZoneName);
 }
 
 // 0x61DD30 / 0x624A50 (part): the marker of pList whose id is dwID; NULL when none.
@@ -2982,7 +2932,7 @@ void CNIFWorldMap::LoadMapOverlays(DWORD dwMapId)
 // 0x6217E0
 void CNIFWorldMap::SelectDungeonMap(DWORD dwMapId)
 {
-    m_pDungeonInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, dwMapId);
+    m_pDungeonInfo = g_GlobalDataManager.FindDungeonMapInfo(dwMapId);
     if ( !m_pDungeonInfo && !BSAssertDialog(4392, s_szSourceFile, "Illigal Dungeon Map Index") )
         __debugbreak();
     m_nMapMode = MAP_MODE_DUNGEON;
@@ -3070,9 +3020,9 @@ void CNIFWorldMap::LoadGuildMarks()
           it != g_GlobalDataManager.m_mapSiegeFortressReward.end(); ++it )
     {
         const WORD wFortressId = (WORD)it->first;
-        const DWORD hGuildEmblem = g_pCGInterface->GetGuildEmblemHandle(0, wFortressId);
-        const DWORD hUnionEmblem = g_pCGInterface->GetGuildEmblemHandle(1, wFortressId);
-        if ( !hGuildEmblem && !hUnionEmblem )
+        CFTPRuntimeTexture* const pGuildEmblem = g_pCGInterface->GetGuildEmblem(0, wFortressId);
+        CFTPRuntimeTexture* const pUnionEmblem = g_pCGInterface->GetGuildEmblem(1, wFortressId);
+        if ( !pGuildEmblem && !pUnionEmblem )
             continue;
         SGuildMarkGroup* pGroup = new SGuildMarkGroup;
         const SSiegeFortressReward* pFortress = it->second;
@@ -3092,17 +3042,15 @@ void CNIFWorldMap::LoadGuildMarks()
         ptScreen.x = pGroup->GetMapPosition()->x + m_rcViewport.left;
         ptScreen.y = pGroup->GetMapPosition()->y + m_rcViewport.top;
         pGroup->SetScreenPosition(&ptScreen);
-        if ( hUnionEmblem )
+        if ( pUnionEmblem )
         {
-            SGuildEmblemView* pEmblem = reinterpret_cast<SGuildEmblemView*>(hUnionEmblem);
-            if ( IDirect3DBaseTexture9* pTexture = pEmblem->vfptr->GetTexture(pEmblem) )
-                pGroup->AddGuildMark(static_cast<IDirect3DTexture9*>(pTexture));
+            if ( IDirect3DTexture9* pTexture = pUnionEmblem->GetTexture() )
+                pGroup->AddGuildMark(pTexture);
         }
-        if ( hGuildEmblem )
+        if ( pGuildEmblem )
         {
-            SGuildEmblemView* pEmblem = reinterpret_cast<SGuildEmblemView*>(hGuildEmblem);
-            if ( IDirect3DBaseTexture9* pTexture = pEmblem->vfptr->GetTexture(pEmblem) )
-                pGroup->AddGuildMark(static_cast<IDirect3DTexture9*>(pTexture));
+            if ( IDirect3DTexture9* pTexture = pGuildEmblem->GetTexture() )
+                pGroup->AddGuildMark(pTexture);
         }
         m_vecGuildMarks.push_back(pGroup);
     }
@@ -3111,7 +3059,7 @@ void CNIFWorldMap::LoadGuildMarks()
 // 0x622B60
 void CNIFWorldMap::SelectMap(int bLocal, DWORD dwMapId)
 {
-    m_pMapInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwMapId);
+    m_pMapInfo = g_GlobalDataManager.FindWorldMapInfo(dwMapId);
     if ( !m_pMapInfo && !BSAssertDialog(2339, s_szSourceFile, "Illigal Map Index") )
         __debugbreak();
     m_nMapMode = bLocal;
@@ -3181,7 +3129,7 @@ void CNIFWorldMap::SetDestinationMode(int nMode, int nBoxType)
 // 0x622F00
 void CNIFWorldMap::CenterOnMapLocation(LWString strMapName, int nRegionX, int nRegionZ, int nX, int nY)
 {
-    const int nMapId = CGlobalDataManager_FindMapRecordValueByTypeName(&g_GlobalDataManager, strMapName);
+    const int nMapId = g_GlobalDataManager.FindMapIdByGuideName(strMapName);
     if ( nMapId == -1 )
         return;
     int x = nX;
@@ -3328,7 +3276,7 @@ void CNIFWorldMap::AddMonsterAreaOverlay(CWorldMapGuideData* pGuideData, BYTE bK
             pTile->nColumn = (nTileX - nOriginX) / nTileSize;
             pTile->nRow = (nOriginY - nTileY) / nTileSize;
             pTile->strName.assign(szPath);
-            pTile->dwMapId = CGlobalDataManager_FindMapRecordValueByTypeName(&g_GlobalDataManager, strMapName);
+            pTile->dwMapId = g_GlobalDataManager.FindMapIdByGuideName(strMapName);
             m_vecCustomTiles.push_back(pTile);
         }
         // The area's cells are tinted now; a later area leaves them.
@@ -3362,7 +3310,7 @@ void CNIFWorldMap::ShowTargetLocations(DWORD dwQuestId)
         // Every target NPC with a known place: its local map at it, or the field map at it.
         for ( SQuestInfo::IdVector::iterator it = pQuest->m_ids.begin(); it != pQuest->m_ids.end(); ++it )
         {
-            const NavPlace* pPlace = CGlobalDataManager_GetNpcPosData(&g_GlobalDataManager, *it);
+            const NavPlace* pPlace = g_GlobalDataManager.GetNpcPosData(*it);
             if ( !pPlace )
                 continue;
             const WORD wRegion = pPlace->wRegionID;
@@ -3400,7 +3348,7 @@ void CNIFWorldMap::ShowTargetLocations(DWORD dwQuestId)
     // The QUEST guides of the quest: a MONSTER guide's area per name (bFlag 0), else a quest icon
     // per name at the guide's place.
     LVector<CWorldMapGuideData*>::Type* pGuides =
-        CGlobalDataManager_FindQuestGuides(&g_GlobalDataManager, pQuestData->m_strCodeName);
+        g_GlobalDataManager.FindQuestGuides(pQuestData->m_strCodeName);
     if ( !pGuides )
         return;
     for ( LVector<CWorldMapGuideData*>::Type::iterator itGuide = pGuides->begin(); itGuide != pGuides->end(); ++itGuide )
@@ -3434,7 +3382,7 @@ CWorldMap_InstanceInfo* CNIFWorldMap::FindDungeonRegion(WORD wRegion)
     // 0x8D83E0 (inline): the instance infos exist.
     if ( g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )
         return NULL;
-    return CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wRegion);
+    return g_GlobalDataManager.FindInstanceInfo(wRegion);
 }
 
 // 0x614170
@@ -3447,7 +3395,7 @@ LWString CNIFWorldMap::FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 /*vPos*
     const DWORD dwEnd = kFortressMapIdFirst + (BYTE)g_GlobalDataManager.GetSiegeFortressMap()->size();
     for ( DWORD dwMapId = kFortressMapIdFirst; dwMapId < dwEnd; ++dwMapId )
     {
-        CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwMapId);
+        CWorldMap_MapInfo* pInfo = g_GlobalDataManager.FindWorldMapInfo(dwMapId);
         if ( !pInfo )
             break;
         const SWorldMapMapData& map = pInfo->m_Data;   // GetData 0x96F4E0
@@ -3464,10 +3412,10 @@ LWString CNIFWorldMap::FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 /*vPos*
 // 0x614280
 DWORD CNIFWorldMap::FindDungeonMapForRegion(WORD wRegion)
 {
-    const int nEnd = CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst;
+    const int nEnd = g_GlobalDataManager.GetDungeonMapCount() + kDungeonMapIdFirst;
     for ( int nMapId = kDungeonMapIdFirst; nMapId < nEnd; ++nMapId )
     {
-        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        CWorldMap_DungeonMapInfo* pInfo = g_GlobalDataManager.FindDungeonMapInfo(nMapId);
         if ( !pInfo )
             break;
         const SWorldMapDungeonData* pDungeon = pInfo->GetData();
@@ -3485,10 +3433,10 @@ DWORD CNIFWorldMap::FindDungeonFloorMap(DWORD dwMapId, int nFloor)
 {
     // The code name of the dungeon map dwMapId (the last match) ...
     LWString strCodeName;
-    const int nEnd = CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst;
+    const int nEnd = g_GlobalDataManager.GetDungeonMapCount() + kDungeonMapIdFirst;
     for ( int nMapId = kDungeonMapIdFirst; nMapId < nEnd; ++nMapId )
     {
-        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        CWorldMap_DungeonMapInfo* pInfo = g_GlobalDataManager.FindDungeonMapInfo(nMapId);
         if ( !pInfo )
             return 0;
         if ( (DWORD)pInfo->GetData()->nID == dwMapId )
@@ -3496,9 +3444,9 @@ DWORD CNIFWorldMap::FindDungeonFloorMap(DWORD dwMapId, int nFloor)
     }
     // ... then the map of the same code name on floor nFloor (byType: the floor of a dungeon map).
     for ( int nMapId = kDungeonMapIdFirst;
-          nMapId < CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst; ++nMapId )
+          nMapId < g_GlobalDataManager.GetDungeonMapCount() + kDungeonMapIdFirst; ++nMapId )
     {
-        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        CWorldMap_DungeonMapInfo* pInfo = g_GlobalDataManager.FindDungeonMapInfo(nMapId);
         if ( !pInfo )
             return 0;
         const SWorldMapDungeonData* pDungeon = pInfo->GetData();

@@ -22,6 +22,9 @@ struct SItemExtraData
 
     // 0x82F020: empty the A / P maps, delete every stream of mapAll, empty it.
     void ClearOwnedData();
+    // 0x82F2B0 (index LookupBufStatusByName): the stream named strName (NULL when none); dwTag, the
+    // stream tag the callers pass (UIU1, BCS1, ...), is not read.
+    sDataStream* FindStream(DWORD dwTag, const LString& strName);
     // 0x82F310: parse a "[TAG:...],[TAG:...]" parameter into stream objects and file them.
     void ParseExpressionObjects(const LString& strDesc);
 

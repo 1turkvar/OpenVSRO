@@ -5,7 +5,7 @@
 #include "CICharactor.h"
 
 class CCObjAnimation;
-struct SGuildView;
+struct SGuildRecord;
 struct SNGFontVertex;
 
 // CICUser (RTTI .?AVCICUser@@; original D:\vss-od\Silkroad\Client\client\ICUser.cpp): a player
@@ -129,7 +129,7 @@ public:
     LWString* GetStallName() { return &m_strStallName; }
     LWString* GetGuildName() { return &m_strGuildName; }
     // 0x9DB0F0: the guild record (NULL without a guild).
-    SGuildView* GetGuild() { return m_pGuild; }
+    SGuildRecord* GetGuild() { return m_pGuild; }
     // 0x9DAD40 / 0x9DAD30: the name-flag / hostile bits of m_byNameEffects.
     BYTE HasNameFlag() { return m_byNameEffects & NAME_FLAG; }
     bool HasHostileFlag() { return (m_byNameEffects & NAME_HOSTILE) != 0; }
@@ -255,7 +255,7 @@ public:
     BYTE            m_byJobLevel;           // +0x7BF spawn; 1 after ResetReferenceData
     BYTE            m_byScrollMode;         // +0x7C0 spawn
     BYTE            m_abyPad7C1[3];         // +0x7C1
-    SGuildView*     m_pGuild;               // +0x7C4 guild record (guild manager)
+    SGuildRecord*     m_pGuild;               // +0x7C4 guild record (guild manager)
     LWString        m_strGrantName;         // +0x7C8 shown as " * name" in the guild label (never written)
     LWString        m_strGuildName;         // +0x7E4
     LWString        m_strSiegeTitle;        // +0x800 text of the siege authority

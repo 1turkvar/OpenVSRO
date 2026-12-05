@@ -6,6 +6,8 @@
 #include "BSLib/PoolStl.h"    // LVector
 #include "CIFWnd.h"
 
+class CCamerWorkingObject;
+
 class CIObject;
 struct SGWndRuntimeClass;
 
@@ -85,7 +87,7 @@ public:
     // written into the fields with the path's last key time and the in-time.
     void SetCameraData(const WORD* pwRegionId, const D3DXVECTOR3* pvLookAt, const float* pafTrack);
     // 0x535D00: the tool camera.
-    CIObject* GetCameraObject() const { return m_pCameraObject; }
+    CCamerWorkingObject* GetCameraObject() const { return m_pCameraObject; }
 
 public:
     float                       m_fInTime;        // +0x36C (field 110)
@@ -95,7 +97,7 @@ public:
     D3DXVECTOR3                 m_vLookAt;        // +0x378 (103..105)
     float                       m_afTrack[4];     // +0x384 pitch, yaw, roll (106..108), distance (109)
     LVector<CIFWnd*>::Type      m_vecControls;    // +0x394 the captioned and input controls (OnCreate)
-    CIObject*                   m_pCameraObject;  // +0x3A4 the tool camera, a CCamerWorkingObject (owned
+    CCamerWorkingObject*        m_pCameraObject;  // +0x3A4 the tool camera (owned
                                                   //        through the entity manager)
 
 private:

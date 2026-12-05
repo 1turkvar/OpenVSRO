@@ -572,3 +572,33 @@ int CGFXMainFrame::GetFontHandle(UINT nIndex)
     // The client passes the face record around as an int "font handle" (CTextBoard, CIFWnd, ...).
     return reinterpret_cast<int>(m_fonts[nIndex]);
 }
+
+// 0x835620
+int CGFXMainFrame::IsBatteryPartAvailable()
+{
+    return 0;
+}
+
+// 0x835630
+int CGFXMainFrame::IsBatteryInUse()
+{
+    return 0;
+}
+
+// 0x835640
+int CGFXMainFrame::GetBatteryLevelPercent()
+{
+    return 100;
+}
+
+// 0x835660
+int CGFXMainFrame::IsPowerIndicatorAvailable()
+{
+    return 0;
+}
+
+// 0x835670
+int CGFXMainFrame::GetPowerValue()
+{
+    return -1;
+}

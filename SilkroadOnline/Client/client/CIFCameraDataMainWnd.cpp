@@ -1,5 +1,6 @@
 #include "CIFCameraDataMainWnd.h"
 #include "CCameraScenario.h"
+#include "CCamerWorkingObject.h"
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
 #include "SGWndRuntimeClass.h"
@@ -17,26 +18,6 @@ SGWndRuntimeClass g_CIFCameraDataMainWndRuntimeClass("CIFCameraDataMainWnd",
 // 0xD87278: the CIFCameraDataMainWnd message map (static data of the original).
 extern BYTE g_CIFCameraDataMainWndMessageMap_D87278;
 
-// --- unported callees ---
-// CCamerWorkingObject (unported, sizeof 0x18C, base CIObject): its camera path (+0x168, inlined
-// accessor).
-extern CCameraScenario* (__thiscall* CameraTool_GetScenario)(void* pCameraObject);                         // 0x4DF180
-// CCameraScenario members not ported yet: the next / previous key made current.
-extern void (__thiscall* CCameraScenario_SelectNextEntry)(CCameraScenario* pScenario);                     // 0x4E4CF0
-extern void (__thiscall* CCameraScenario_SelectPrevEntry)(CCameraScenario* pScenario);                     // 0x4E4DD0
-
-// The fields of the unported CCamerWorkingObject that OnDrawClicked reads (stand-in view until the
-// class is ported; CIObject is its base).
-struct SCamerWorkingObjectView
-{
-    BYTE    abCIObject[0xDC];   // +0x000 the CIObject base
-    void*   pDebugMesh0;        // +0x0DC the path's debug mesh buffers (CreateDebugMesh 0x4E01E0)
-    void*   pDebugMesh1;        // +0x0E0
-    BYTE    ab0E4[0x80];        // +0x0E4
-    BOOL    bDrawPath;          // +0x164 RenderDebugPath draws the path
-};
-C_ASSERT(offsetof(SCamerWorkingObjectView, pDebugMesh0) == 0xDC);
-C_ASSERT(offsetof(SCamerWorkingObjectView, bDrawPath)   == 0x164);
 
 namespace
 {
@@ -113,27 +94,27 @@ char CIFCameraDataMainWnd::OnCreate(int /*nParam*/)
 void CIFCameraDataMainWnd::OnNextClicked()
 {
     if ( m_pCameraObject )
-        CCameraScenario_SelectNextEntry(CameraTool_GetScenario(m_pCameraObject));
+        m_pCameraObject->GetScenario()->SelectNextEntry();
 }
 
 // 0x535AA0
 void CIFCameraDataMainWnd::OnPreviousClicked()
 {
     if ( m_pCameraObject )
-        CCameraScenario_SelectPrevEntry(CameraTool_GetScenario(m_pCameraObject));
+        m_pCameraObject->GetScenario()->SelectPrevEntry();
 }
 
 // 0x535AC0
 void CIFCameraDataMainWnd::OnDeleteClicked()
 {
     if ( m_pCameraObject )
-        CameraTool_GetScenario(m_pCameraObject)->RemoveCurrentEntry();
+        m_pCameraObject->GetScenario()->RemoveCurrentEntry();
 }
 
 // 0x535AE0
 void CIFCameraDataMainWnd::OnDrawClicked()
 {
-    SCamerWorkingObjectView* pObject = reinterpret_cast<SCamerWorkingObjectView*>(m_pCameraObject);
-    if ( pObject && pObject->pDebugMesh1 && pObject->pDebugMesh0 )
-        pObject->bDrawPath = !pObject->bDrawPath;
+    CCamerWorkingObject* pObject = m_pCameraObject;
+    if ( pObject && pObject->m_pIndexBuffer && pObject->m_pVertexBuffer )
+        pObject->m_bDrawPath = !pObject->m_bDrawPath;
 }

@@ -220,6 +220,10 @@ C_ASSERT(sizeof(CStringLineReader) == 0x3C);
 
 // Lower-cases A..Z of a multibyte string into *pstrOut, double-byte characters as they are.
 void String_ToLowerMbcs(const char* psz, std::string* pstrOut);                // 0x6df010
+#ifdef SRO_CLIENT
+// Client 0x8C1660 (cdecl): *pstrOut = psz with A..Z lower-cased (the wide twin of the above).
+void AssignLowercase(LWString* pstrOut, const wchar_t* psz);
+#endif
 
 // The containers of CStringCheck. The game client's copy (sro_client 0x8C2720..0x8C5330,
 // vftable 0xDDF324) has the same layout but wide strings in pooled containers: list node 0x24
@@ -267,6 +271,30 @@ public:
     // the server's LoadFromFile below, read as UTF-16 with CStringProcessW (no ANSI conversion, no
     // lower-casing); the character table holds UTF-16 code units. FALSE when the file does not open.
     BOOL LoadFromFile(const char* pszFile, IFileManager* pFileManager);
+#endif
+#ifdef SRO_CLIENT
+    // The client's name / text checks: wide strings, A..Z lower-cased first (AssignLowercase),
+    // one column of the filter file each (the server checks column 0 only, IsAllowedName below).
+    // Client 0x8C0760: no character of psz is outside the allowed character table.
+    BOOL AreCharsAllowed(const wchar_t* psz);
+    // Client 0x8C3060: the words of psz (split at spaces) into *pList (m_WordList for NULL).
+    BOOL ParseWords(const wchar_t* psz, CWordList* pList);
+    // Client 0x8C3200 (__stdcall, no object): strName contains one of the parts (case as stored).
+    static bool ContainsForbiddenPart(StringCheckList& listPart, const LWString& strName);
+    // Client 0x8C38C0: clears m_WordList and splits the text into it.
+    CWordList* SetWords(const LWString& strText);
+    // Client 0x8C3AE0: one of the words of strName is in mapWord (m_WordList is overwritten).
+    bool ContainsForbiddenWord(const LWString& strName, StringCheckWordMap& mapWord);
+    // Client 0x8C3CB0: a character name (column 0): allowed characters only, no forbidden part, no
+    // forbidden word.
+    bool IsAllowedName(const LWString& strName);
+    // Client 0x8C3DE0: a guild or guild nick name (column 2), the same checks.
+    bool IsAllowedGuildName(const LWString& strName);
+    // Client 0x8C3F10: a free text (column 3, the stall title): no forbidden part or word; any
+    // character.
+    bool IsAllowedText(const LWString& strText);
+    // Client 0x8C4020: a chat text (column 1) holds a forbidden word or part.
+    bool IsBannedText(const LWString& strText);
 #endif
 #ifndef SRO_CLIENT
     // The client reads and checks with wide-string versions of these (CStringProcessW, a later

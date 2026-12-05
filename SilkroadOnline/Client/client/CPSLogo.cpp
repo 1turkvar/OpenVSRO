@@ -22,11 +22,6 @@ SGWndRuntimeClass g_CPSLogoRuntimeClass("CPSLogo", CPSLogo::CreateObject, CPSLog
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;   // 0x00EEDBC4
 
-
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
-
-
 namespace
 {
     const char  kPreLogoTexture[] = "interface\\outer\\pre_logo.ddj";

@@ -14,12 +14,13 @@
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SChatMessage.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 
 class CObj;
 class CPreUseItem;
 class CGWnd;
 class CSOItem;
+class CQuestData;
 class CCameraWorking;
 class CCameraSlid;
 class CIGIDObject;
@@ -125,7 +126,7 @@ public:
     BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
     int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
     CPreUseItem* GetTargetingObject() { return m_pTargetingObject; }  // 0x7792D0
-    LList<DWORD>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
+    LList<CQuestData*>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
     int   GetQuestInfoEntryCount() { return m_nQuestInfoCount; }     // 0x72FEF0
     void  SetScreenCoordinates(int x, int y) { m_nScreenX = x; m_nScreenY = y; }   // 0x799370
 
@@ -302,7 +303,7 @@ public:
     void  RemoveOwnedData(DWORD dwKey);
     // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
     // handle a model's guild flag takes (CGame); 0 when the guild is not known.
-    DWORD GetGuildEmblemHandle(int nSide, WORD wGuildId);
+    CFTPRuntimeTexture* GetGuildEmblem(int nSide, WORD wGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
@@ -420,8 +421,8 @@ public:
     // 0x77C9B0 (index IsActionLocked): no new action now: the interface blocks input, or m_by620 is 2 or
     // more. An action flag older than 20 s is dropped on the way.
     BOOL  IsActionLocked();
-    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
-    // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
+    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (up to
+    // level 40 only those of the player's country); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
     void  UpdateQuestAlarmIcon(BYTE bShow);
     // 0x799020: open the stall network (NIF 150, res_ui\stallnetwork.2dt) in a town unless the interface
     // blocks it or a stall is open; close it (cancelling a pending stall network request first).
@@ -624,8 +625,8 @@ public:
     DWORD  m_dw4B4;                               // +0x4B4
     LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
-    LMap<DWORD, SGuildView*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
-                                                  //        guild manager; GetGuildEmblemHandle, ClearGuilds)
+    LMap<DWORD, SGuildRecord*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
+                                                  //        guild manager; GetGuildEmblem, ClearGuilds)
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer
@@ -730,7 +731,7 @@ public:
     int    m_nTargetingMode;                      // +0x7EC
     int    m_nTargetingContext;                   // +0x7F0 -1
     CPreUseItem* m_pTargetingObject;              // +0x7F4 owned (MemCacheAlloc 0x20, ctor 0x629ED0)
-    LList<DWORD>::Type m_listQuestInfo;           // +0x7F8 GetQuestInfoEntries
+    LList<CQuestData*>::Type m_listQuestInfo;     // +0x7F8 GetQuestInfoEntries
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
     DWORD  m_dw814;                               // +0x814

@@ -46,6 +46,7 @@
 #include "CIFEquipment.h"
 #include "CCObjCharacter.h"
 #include "CCameraScenario.h"
+#include "CCamerWorkingObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CControler.h"                         // g_pControler, g_nScreenShotJpegQuality
@@ -104,13 +105,6 @@ extern void (__thiscall* CClientMsg_QueueMessage)(CGame* pGame, CMsgStreamBuffer
 // 0x8B00F0 (STimeCheck, index InitTimer): start the local-time clock.
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
-// The camera tool's camera object (unported CCamerWorkingObject): its path (+0x168, inlined accessor)
-// and its region / focus point / angles; the path saved as a camera script (CCameraScenario member not
-// ported yet).
-extern CCameraScenario* (__thiscall* CameraTool_GetScenario)(void* pCameraObject);                         // 0x4DF180
-extern void             (__thiscall* CameraTool_GetRegionPositionRotation)(void* pCameraObject, WORD* pwRegionId,
-                                                                           D3DXVECTOR3* pvLookAt, float* pafAngles); // 0x4E0540
-extern BOOL             (__thiscall* CCameraScenario_SaveScript)(CCameraScenario* pScenario, const LWString* pstrPath); // 0x4E4EB0
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58
@@ -2659,7 +2653,7 @@ int CIFConsole::CmdScriptCWExport(LVector<LWString>::Type& vecArgs)
     if ( vecArgs.size() != 2 || vecArgs[1].empty() )
         return 0;
     if ( CIFCameraDataWnd* pDataWnd = g_pCGInterface->m_pCameraDataWnd )
-        CCameraScenario_SaveScript(CameraTool_GetScenario(pDataWnd->GetCameraObject()), &vecArgs[1]);
+        pDataWnd->GetCameraObject()->GetScenario()->SaveScript(&vecArgs[1]);
     return 1;
 }
 
@@ -2981,8 +2975,8 @@ int CIFConsole::CmdCamera(LVector<LWString>::Type& vecArgs)
     {
         // Back to the region the tool's camera is in, with the game camera there.
         WORD wRegionId = 0;
-        CameraTool_GetRegionPositionRotation(pDataWnd->GetCameraObject(), &wRegionId,
-                                             &g_pMainFrame->m_Camera.vLookAt, &g_pMainFrame->m_Camera.fPitch);
+        pDataWnd->GetCameraObject()->GetCameraPose(&wRegionId,
+                                                   &g_pMainFrame->m_Camera.vLookAt, &g_pMainFrame->m_Camera.fPitch);
         g_World.SetCurrentRegion(wRegionId);
         CGWnd::DestroyWnd(pDataWnd);
         pDataWnd = NULL;
@@ -3013,7 +3007,7 @@ int CIFConsole::CmdCWClear(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 1 )
         return 0;
-    CameraTool_GetScenario(g_pCGInterface->m_pCameraDataWnd->GetCameraObject())->Clear();
+    g_pCGInterface->m_pCameraDataWnd->GetCameraObject()->GetScenario()->Clear();
     g_pCGInterface->m_bCameraFlag3CD = 0;
     return 1;
 }
@@ -3023,7 +3017,7 @@ int CIFConsole::CmdCWGo(LVector<LWString>::Type& vecArgs)
 {
     if ( !g_pCGInterface->m_bCameraFlag3CE )
         return 0;
-    if ( !CameraTool_GetScenario(g_pCGInterface->m_pCameraDataWnd->GetCameraObject())->Rebuild() )
+    if ( !g_pCGInterface->m_pCameraDataWnd->GetCameraObject()->GetScenario()->Rebuild() )
         return 0;
     g_pCGInterface->m_bCameraFlag3CD = 1;
     return 1;
@@ -3223,7 +3217,7 @@ int CIFConsole::CmdEventGuideTest(LVector<LWString>::Type& vecArgs)
     if ( vecArgs.size() != 3 )
         return 0;
     const int nParam = _wtol(Arg(vecArgs, 2));
-    g_GlobalDataManager.NotifyEventGuide(_wtol(Arg(vecArgs, 1)), nParam);
+    g_GlobalDataManager.RequestGuide(_wtol(Arg(vecArgs, 1)), nParam);
     return 1;
 }
 

@@ -50,6 +50,13 @@ static sDataStream* CreateDataStream(DWORD dwTag)
     return NULL;
 }
 
+// 0x82F2B0 (thiscall, retn 8; index LookupBufStatusByName)
+sDataStream* SItemExtraData::FindStream(DWORD dwTag, const LString& strName)
+{
+    DataStreamMap::iterator it = m_mapAll.find(strName);
+    return it != m_mapAll.end() ? it->second : NULL;
+}
+
 // 0x82F310 (thiscall, retn 4). Unlike the server twin there are no asserts and a duplicate name is
 // silently kept (map insert).
 void SItemExtraData::ParseExpressionObjects(const LString& strDesc)

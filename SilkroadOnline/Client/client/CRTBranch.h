@@ -14,7 +14,7 @@
 // ResetResolvedAttachment 0xC4C1E0). sizeof 0xA8.
 
 class CRTSkeleton;   // owner / branch-registry root (0xC50710 ctor); not yet ported
-struct SRTSocket;    // runtime bone/dummy socket (CRTSocket base); typed view defined in CRTBranch.cpp
+class CRTSocket;     // runtime bone/dummy socket (CRTSocket.h; CRTBone / CRTDummy derive from it)
 
 // ---- record vectors (+0x58/+0x68/+0x78/+0x88). The seed bodies only clear/destroy these; no insertion
 //      body in this dump names their fields, so they are sized trivially-copied record models. --------
@@ -59,16 +59,16 @@ private:
 
     // 0xBCE230: the socket whose primitive's name equals name (case-insensitive); *pnIndex (when given)
     // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
-    SRTSocket* FindSocketByName(const LString* name, int* pnIndex);
+    CRTSocket* FindSocketByName(const LString* name, int* pnIndex);
 
 public:
     CRTSkeleton* m_owner;             // +0x04  owning skeleton (CreateSockets arg 1)
     CRTBranch*   m_attachmentBranch;  // +0x08  resolved containing branch
-    SRTSocket*   m_attachmentSocket;  // +0x0C  resolved attachment socket
+    CRTSocket*   m_attachmentSocket;  // +0x0C  resolved attachment socket
     LList<CRTBranch*>::Type m_childBranches;              // +0x10  non-owning child-branch links
     CPrimBranch* m_primitive;         // +0x1C  source primitive (CreateSockets arg 2)
-    LVector<SRTSocket*>::Type m_sockets;                  // +0x20  owned runtime sockets (pool-released)
-    LHashMap<LString, SRTSocket*>::Type m_socketByName;   // +0x30  socket name -> socket (non-owning)
+    LVector<CRTSocket*>::Type m_sockets;                  // +0x20  owned runtime sockets (pool-released)
+    LHashMap<LString, CRTSocket*>::Type m_socketByName;   // +0x30  socket name -> socket (non-owning)
     LVector<SCRTBranchRecord58Elem>::Type m_records58;    // +0x58
     LVector<SCRTBranchRecord68Elem>::Type m_records68;    // +0x68
     LVector<SCRTBranchRecord78Elem>::Type m_records78;    // +0x78
@@ -98,5 +98,5 @@ C_ASSERT(offsetof(CRTBranch, m_fieldA0)          == 0xA0);
 C_ASSERT(offsetof(CRTBranch, m_scale)            == 0xA4);
 C_ASSERT(sizeof(CRTBranch)                       == 0xA8);
 C_ASSERT(sizeof(LList<CRTBranch*>::Type)              == 0x0C);
-C_ASSERT(sizeof(LVector<SRTSocket*>::Type)            == 0x10);
-C_ASSERT(sizeof(LHashMap<LString, SRTSocket*>::Type)  == 0x28);
+C_ASSERT(sizeof(LVector<CRTSocket*>::Type)            == 0x10);
+C_ASSERT(sizeof(LHashMap<LString, CRTSocket*>::Type)  == 0x28);

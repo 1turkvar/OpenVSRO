@@ -31,9 +31,7 @@ DWORD CNIFEdit::s_dwLastEditStyle = 0;   // 0x01119FE8
 int   CNIFEdit::s_bSyncingText = 0;      // 0x0111A034
 
 // Free functions (unported).
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// not NULL) the colour of the amount. Returns pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
 {

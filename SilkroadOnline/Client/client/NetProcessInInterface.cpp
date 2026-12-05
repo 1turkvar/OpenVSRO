@@ -83,7 +83,8 @@
 #include "CIFSkill.h"
 #include "CIFQuickPartyWnd.h"
 #include "SInstanceEnterRequest.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
+#include "CGuildManager.h"
 #include "CNIFAllianceGuild.h"
 #include "SAllianceGuild.h"
 #include "SHostileGuildWar.h"
@@ -103,7 +104,7 @@
 #include "CProcess.h"                    // the current process window
 #include "CItemEffect.h"                // CItemEffect::AttachEffect (0x305C)
 #include "CIEntity.h"
-#include "SDecoSkillView.h"             // CIDecoSkill (unported) fields
+#include "CIDecoSkill.h"
 #include "CEntityManager.h"             // g_pEntityManager
 #include "CIParticleObj.h"              // g_CIParticleObjRuntimeClass
 #include "SParticleObjCreateParam.h"
@@ -112,10 +113,6 @@
 #include <stdlib.h>                     // _i64tow
 
 // --- unported callees ---
-// The skill decoration factory (data-section function pointer) and its start member (0x305C).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
@@ -136,44 +133,24 @@ extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                 
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
 extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
-// 0x8CBAA0 (CGlobalDataManager, index NotifyKind3): the selected NPC's reference id.
-extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pData, DWORD dwRefObjId); // 0x8CBAA0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
 extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
-// 0x8CBC40 (CGlobalDataManager, index OrControllerFlags): the controller (+0xB6C) ORs the QWORD flags.
-extern void (__thiscall* CGlobalDataManager_OrControllerFlags)(CGlobalDataManager* pData, DWORD dwLow, DWORD dwHigh); // 0x8CBC40
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
-// 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
-extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);                          // 0x8C1B40
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // CIFRequestGuildWar (the guild war request window, control 59; unported): its details and parameters.
 extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
                                                            DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
 extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
-// 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
-extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
-// 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
-extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
 extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
-class CGuildManager;                    // unported
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-// 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
-extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
-// 0x9A2E30 (CGuildManager): the name of the member that is joining (the guild window prints its
-// join message once and clears it).
-extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
-// 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
 // 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
 extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
 // The fortress windows (unported): the tax manager (300), the business (302), the war application
@@ -196,8 +173,6 @@ extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd); 
 extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
 // 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
 extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
-// CGlobalDataManager 0x938520 (index ResolveRemappedId): the structure upgrade of dwStructId (+0x5D8).
-extern DWORD (__thiscall* CGlobalDataManager_ResolveStructUpgrade)(CGlobalDataManager* pManager, DWORD dwStructId, int nStep);   // 0x938520
 
 namespace
 {
@@ -542,7 +517,7 @@ void CNetProcessIn::OnAllianceGuilds(CMsgStreamBuffer* pMsg)
     CNIFAllianceGuild* pAlliance = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetAllianceGuildWnd();
     pAlliance->RebuildGuildIdList();
     pAlliance->UpdateAllianceInfo(0);
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
     g_pLocalPlayer->SetGuildByName(&pGuild->strName, pGuild->dwGuildId, pGuild->dw08,
                                    g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
@@ -555,7 +530,7 @@ void CNetProcessIn::OnHostileGuilds(CMsgStreamBuffer* pMsg)
     CNIFGuildWar* pGuildWar = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetGuildWarWnd();
     if ( pGuildWar )
         pGuildWar->OnGuildWarChanged();
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
     CICUser::UpdateAllUserNameColors();
 }
 
@@ -900,7 +875,7 @@ void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
                                            LWString(*g_TextStringManager.GetText(L"UIIT_CTL_MASTERRELEASE_NOTICE")),
                                            LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
     }
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
 }
 
 // 0x880330 [0xB081]
@@ -1000,7 +975,7 @@ void CNetProcessIn::OnQuestionRequest(CMsgStreamBuffer* pMsg)
     case QUESTION_UNION_INVITE:
         if ( pSender && pSender->IsKindOf(&g_CICUserRuntimeClass) )
         {
-            SGuildView* pGuild = static_cast<CICUser*>(pSender)->GetGuild();
+            SGuildRecord* pGuild = static_cast<CICUser*>(pSender)->GetGuild();
             if ( pGuild )
             {
                 pBoxes->CloseGameplayMessageBoxes();
@@ -1620,7 +1595,7 @@ namespace
                 case 3: nStep = (int)0xC0000000; break;
                 }
             }
-            const DWORD dwNextId = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], nStep);
+            const DWORD dwNextId = g_GlobalDataManager.ResolveStructUpgrade(pStruct->adwValue00[0], nStep);
             if ( g_GlobalDataManager.GetCharacterData(dwNextId) )
                 pStruct->dwValue1C = g_GlobalDataManager.GetCharacterData(dwNextId)->adwExt264[2];
             LWString strText = *StructureName(pStruct->adwValue00[0]);
@@ -1631,13 +1606,13 @@ namespace
             }
             else if ( !type.IsTypeId_1_2_5_4() || pStruct->byValue18 )
             {
-                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                pStruct->adwValue00[0] = g_GlobalDataManager.ResolveStructUpgrade(pStruct->adwValue00[0], -1);
                 pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_UPGRADE_COMPLETE";                         // 0xDDA770
             }
             else
             {
                 // A camp (TypeID 1/2/5/4) of state 0 becomes its built form: named after the new model.
-                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                pStruct->adwValue00[0] = g_GlobalDataManager.ResolveStructUpgrade(pStruct->adwValue00[0], -1);
                 strText.assign(*StructureName(pStruct->adwValue00[0]), 0, LWString::npos);
                 pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE";                    // 0xDDA7C8
             }
@@ -1825,12 +1800,12 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         strName.assign(MultiToLWString(strNameNarrow), 0, LWString::npos);
         strNickName.assign(MultiToLWString(strNickNarrow), 0, LWString::npos);
         // The guild manager remembers the joining name (the guild window prints the join message once).
-        CGuildManager_SetGuildName(&g_guildManager, strName);
+        g_guildManager.SetGuildName(strName);
         // (The original reads the authority byte but passes 0.)
         pGuildWnd->AddMember(dwMemberId, strName, dwRefObjId, byLevel, byPosition, dw28, dwGrantRights,
                              byStatus, dwDonatedPoints, dwWarKills, dwWarDeaths, strNickName, 0);
         g_pCGInterface->m_by509 = 0;                                        // inline setter 0x777BD0
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -1865,7 +1840,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
                        strMemberName.c_str());
             g_pCGInterface->ShowSystemMessageByType(0, szText);
         }
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -1899,8 +1874,8 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         LWString strMasterName = MultiToLWString(strMasterNarrow);
         if ( pAlliance )
             pAlliance->OnAllianceGuildAdded(dwGuildId, byLevel, strName, strMasterName, dwMasterRefObjId, byMemberCount);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
-        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1,
+        g_guildManager.UpdateGuildNameColors();
+        g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1,
                                          g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
         break;
     }
@@ -1965,12 +1940,12 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
                 if ( g_charDependentData.GetAllianceMasterGuildId() == dwGuildId )
                     g_charDependentData.RefreshAllianceGuildDisplay();
                 else
-                    CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                    g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1, 0, 0);
                 pszKey = L"UIIT_MSG_GUILD_ALLY_EXIT_RESULT";                            // 0xDDC328
             }
             else
             {
-                CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1, 0, 0);
                 pszKey = L"UIIT_MSG_GUILD_RESPECT_ALLY_EXPEL_RESULT";                   // 0xDDC2D0
             }
             swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strName.c_str());
@@ -1992,7 +1967,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
             else
                 pAlliance->OnAllianceGuildRemoved(dwGuildId);
         }
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -2035,7 +2010,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         LWString strHostileName = MultiToLWString(strNarrow);
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarStarted(&def, &strHostileName);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         CICUser::UpdateAllUserNameColors();
         break;
     }
@@ -2088,7 +2063,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         }
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarEnded(dwWarId, dwWinnerGuildId);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         CICUser::UpdateAllUserNameColors();
         break;
     }
@@ -2133,7 +2108,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         g_charDependentData.FindHostileGuildById(dwGuildId)->strHostileGuildName.assign(strName, 0, LWString::npos);
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarChanged();
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -2386,7 +2361,7 @@ void CNetProcessIn::OnJobGuildJoined(CMsgStreamBuffer* pMsg)
         g_pLocalPlayer->SetJobType(byJobType);
         g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobData);
         ShowNpcJobMenu();
-        CGlobalDataManager_NotifyKind5(&g_GlobalDataManager, byJobType);
+        g_GlobalDataManager.RequestJobGuide(byJobType);
         g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_JOIN_COMPELET")->c_str());
     }
     else if ( byResult == 2 )
@@ -2648,7 +2623,7 @@ void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
     DWORD dwFlagsHigh = 0;
     *pMsg >> dwFlagsLow;
     *pMsg >> dwFlagsHigh;
-    CGlobalDataManager_OrControllerFlags(&g_GlobalDataManager, dwFlagsLow, dwFlagsHigh);
+    g_GlobalDataManager.AddShownGuideMask(dwFlagsLow, dwFlagsHigh);
     if ( !g_pLocalPlayer )
         return;
     // The number of the highest set flag bit (1-based; 0 for no flag).
@@ -3974,7 +3949,7 @@ void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
         CICharactor* pChar = static_cast<CICharactor*>(pObject);
         g_pCGInterface->SetSelectedTarget(pObject);
         if ( SObjectDefinition* pRef = pChar->GetEffectiveReferenceData() )
-            CGlobalDataManager_NotifyKind3(&g_GlobalDataManager, pRef->dwID);
+            g_GlobalDataManager.RequestTargetGuide(pRef->dwID);
         // A summoned COS of TypeID4 3 / 4 only becomes the target.
         if ( pObject->IsKindOf(&g_CICCosRuntimeClass) && STypeID(pChar->m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
         {
@@ -4457,7 +4432,7 @@ void CNetProcessIn::OnQuestUpdate(CMsgStreamBuffer* pMsg)
         info.ReadFromPacket(pMsg);
         BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
         g_pCGInterface->AddQuest(&info);
-        CGlobalDataManager_NotifyKind2(&g_GlobalDataManager, dwQuestId);
+        g_GlobalDataManager.RequestQuestGuide(dwQuestId);
         break;
     }
     case QUEST_UPDATE_CHANGE:
@@ -4968,7 +4943,7 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
                                                   pCharacter) )
         return;
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     bool  bBuiltin = false;
     DWORD dwBuiltinEffect = 0;
     if ( typeId.IsTypeId_3_3_3() )
@@ -5005,7 +4980,7 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
             bBuiltin = false;
     }
     if ( bBuiltin )
-        StartSkillActionById(pDeco, 0, pCharacter, dwBuiltinEffect, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharacter, dwBuiltinEffect, 0, 1, 0);
 
     if ( typeId.IsTypeId_3_3_6() )
     {
@@ -5016,16 +4991,16 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
     }
     else
     {
-        if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        if ( pDeco->m_pEffectDef )
         {
             pCharacter->AddAttachedEntity(pDeco);
             return;
         }
         int nEffectId = ResolveNameToId(pItem->strCodeName.c_str(), NULL);
         if ( nEffectId )
-            StartSkillActionById(pDeco, 0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
+            pDeco->StartSkillActionById(0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
     }
-    if ( SDecoSkillView::From(pDeco)->pSkillRow )
+    if ( pDeco->m_pEffectDef )
         pCharacter->AddAttachedEntity(pDeco);
     else
         delete pDeco;       // slot 2 (scalar deleting, flags 1)

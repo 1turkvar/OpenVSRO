@@ -104,6 +104,8 @@ public:
     CMsgStreamBuffer& operator<<(const LString& str);
     // 0x53D880: the zero-terminated psz with a 16-bit length (lstrlenA).
     CMsgStreamBuffer& WriteString(const char* psz);
+    // 0x8631E0: the zero-terminated wide psz with a 16-bit character count (wcslen), then its characters.
+    CMsgStreamBuffer& WriteWideString(const wchar_t* psz);
 
 private:
     // The pool allocation shared by every constructor and WriteBytes: one node with its pData set

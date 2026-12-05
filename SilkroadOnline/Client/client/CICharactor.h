@@ -18,7 +18,7 @@
 
 class CMsgStreamBuffer;
 struct SCharacterRecord;
-struct SPointLightParam;
+struct SSkillLight;
 struct SSkillAfterimage;
 struct SSkillEffectDef;
 
@@ -129,7 +129,8 @@ public:
     virtual BYTE GetObjectKind();
     virtual BYTE SetObjectKind(BYTE byKind);
     // 0x9CFA00 (slot 45): play a named animation on the ride, the rider (default name) and self.
-    virtual void SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
+    // Returns the play handle of the own model (CIDecoSkill keeps it).
+    virtual void* SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
                               float fBlend, float fRange);
     // 0x9CFAC0 (slot 46): set the animation of a handle on the ride, the rider and self.
     virtual void SetAnimationState(LString* pName, int nIndex, DWORD dwParam);
@@ -347,7 +348,7 @@ public:
     // 0x9C9400: apply the ground-normal and scale blends to the model rotation.
     void UpdateOrientation();
     // 0x9C9AC0: start the coloured point light at *pPos (nothing without pParam).
-    void StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam);
+    void StartColorEffect(const D3DXVECTOR3* pPos, const SSkillLight* pParam);
     // 0x9CF880: visibility mode byMode (1 invisible, 4 translucent). Always 1.
     BYTE SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3);
     // 0x9CE950: stealth: hidden / translucent / visible against the local character's detection.

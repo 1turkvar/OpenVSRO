@@ -63,9 +63,6 @@ extern DWORD (__thiscall* CIFItemMallShop_GetCategoryId)(CIFWnd* pShop);        
 extern BYTE  (__thiscall* CIFSilkBuyList_IsRequestPending)(CIFWnd* pList);                 // 0x7D3B90
 extern BYTE  (__thiscall* CIFSilkRecieveList_IsRequestPending)(CIFWnd* pList);             // 0x7D5D80
 extern void  (__thiscall* CIFSilkRecieveList_RequestSilkHistory)(CIFWnd* pList);           // 0x7D6000
-// CGlobalDataManager (unported member, copied from CGInterface.cpp): the first shop group of
-// refshopgroup.txt with the item mall flag (+0x28) set; NULL when none.
-extern CRefShopGroupData* (__thiscall* CGlobalDataManager_FindItemMallShopGroup)(CGlobalDataManager* pData); // 0x9262C0
 // CIFMallEventPopup (unported): take the event notice of mall_notify.txt.
 extern void  (__thiscall* CIFMallEventPopup_ApplyEventRecord)(CIFWnd* pPopup,
                                                               const SMallNotifyRecord* pRecord); // 0x7D1290
@@ -340,7 +337,7 @@ char CIFItemMall::OnCreate(int nParam)
     CreateConfirmationWindow();
 
     // The stock of the item mall shop group, when the stock table lists it.
-    CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+    CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
     if ( g_GlobalDataManager.m_setStockQuantityKey.find(pShopGroup->GetData()->wGroupID)
          != g_GlobalDataManager.m_setStockQuantityKey.end() )
         g_InterfaceNetSender.SendItemMallStockRequest(pShopGroup->GetData()->wGroupID);

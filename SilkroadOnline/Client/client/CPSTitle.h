@@ -349,3 +349,6 @@ C_ASSERT(offsetof(CPSTitle, m_servers)              == 0x1B0);
 C_ASSERT(offsetof(CPSTitle, m_pBlockDetailWnd)      == 0x1BC);
 C_ASSERT(offsetof(CPSTitle, m_bBlockLinkOpened)     == 0x1C0);
 C_ASSERT(offsetof(CPSTitle, m_bLoginPending)        == 0x1C1);
+
+// 0x00EED9BC: the shard of the last login request (CPSTitle::RequestLogin, CPSQuickStart).
+extern int g_nSelectedShardId;

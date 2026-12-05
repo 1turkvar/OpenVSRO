@@ -16,6 +16,10 @@ public:
     CEffectParticle();                           // 0x0C815B0
     virtual ~CEffectParticle();                  // 0x0C81530 (scalar deleting dtor 0x0C81650 = vftable slot 0)
 
+    // 0xC80EF0: the entry disabled, its particle-effect runtime stopped (runtime slot 2) and dropped, the
+    // context matrix and the attachment cleared.
+    void ReleaseRuntime();
+
     // vptr occupies +0x00.
     int            m_field04;        // +0x04
     unsigned char  m_flag08;         // +0x08

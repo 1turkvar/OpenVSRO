@@ -137,14 +137,6 @@ extern void ShutdownAsyncObjects();                                             
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
 static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE byOption);            // 0x840670
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
-// The siege fortress lookups of the game-data manager (CGlobalDataManager members, unported).
-// 0x939030: the name of the map object strRefType (L"REF_SIEGE_FORTRESS") of the fortress strCodeName;
-// L"" when there is none.
-extern LWString* (__thiscall* CGlobalDataManager_FindMapCodeName)(CGlobalDataManager* pManager,
-    LWString* pResult, LWString strCodeName, LWString strRefType);                                    // 0x939030
-// 0x946B90: the event zones filed under strName (the multimap at +0x560).
-extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
-    CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
 // 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
 // 0x84C700: the world's render-phase hook (phase 1: the interface render states).
@@ -2223,14 +2215,12 @@ static void InitializeSiegeFortressObjects()
         SSiegeFortressRecord* pFortress = itFortress->second;
         DWORD dwFortressId = pFortress->dwID;
 
-        LWString strZoneName;
-        CGlobalDataManager_FindMapCodeName(&g_GlobalDataManager, &strZoneName, pFortress->strCodeName,
-                                           LWString(L"REF_SIEGE_FORTRESS"));
+        const LWString strZoneName = g_GlobalDataManager.FindGameWorldByConfigValue(pFortress->strCodeName,
+                                                                                  LWString(L"REF_SIEGE_FORTRESS"));
         if ( strZoneName.empty() && !BSAssertDialog(2860, kGameSourceFile, "SiegeFortress.txt") )
             __debugbreak();
 
-        LVector<SEventZoneRecord*>::Type zones;
-        CGlobalDataManager_CollectEventZonesByName(&g_GlobalDataManager, &zones, strZoneName);
+        const LVector<SEventZoneRecord*>::Type zones = g_GlobalDataManager.CollectEventZonesByName(strZoneName);
         for ( size_t i = 0; i < zones.size(); ++i )
         {
             SEventZoneRecord* pZone = zones[i];
@@ -2507,14 +2497,15 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
                 return 0;
             const WORD wGuildId = (WORD)dwKey;
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+            // The slot takes the emblem texture object as a DWORD argument (value of slot 65, unported semantics).
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(bySide, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(bySide, wGuildId)));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(0, wGuildId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetGuildEmblemHandle(1, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(0, wGuildId)));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(1, wGuildId)));
             }
         }
         else if (dwKind == 1)

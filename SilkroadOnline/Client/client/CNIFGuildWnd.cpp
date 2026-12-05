@@ -1,4 +1,5 @@
 #include "CNIFGuildWnd.h"
+#include "CGuildManager.h"
 #include "CNIFGuildUserSlot.h"
 #include "CNIFGuildNotifyView.h"
 #include "CNIFGuildNotifySlot.h"
@@ -56,13 +57,7 @@ extern SGWndRuntimeClass g_CIFGuildPointUpRuntimeClass;        // 0x00EEB388 CIF
 extern SGWndRuntimeClass g_CIFGuildPositionGrantRuntimeClass;  // 0x00EEB3A8 CIFGuildPositionGrant (CIFMainFrame, 0x7DC)
 // 0x70C1E0 (inlined setter of CIFGuildPositionGrant): the member whose position the window grants.
 extern void (__thiscall* CIFGuildPositionGrant_SetMemberId)(CIFFrame* pWnd, DWORD dwMemberId);
-// CStringCheck (the main frame's abuse filter): the name may be used.
-extern bool (__thiscall* CStringCheck_IsNameAllowed)(CStringCheck* pCheck, const LWString* pName);   // 0x8C3DE0
-// The guild manager (CGuildManager, unported): the name of the guild that was just joined.
-class CGuildManager;
-extern CGuildManager g_guildManager;             // 0x00EEEF70
-extern LWString* (__thiscall* CGuildManager_GetGuildName)(CGuildManager* pMgr, LWString* pOut);   // 0x9A2D70
-extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
 {
@@ -722,7 +717,7 @@ int CNIFGuildWnd::OnNicknameBoxResult(CIFMessageBox* pBox, int nResult)
             return 0;   // the box stays open
         }
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-        if ( CStringCheck_IsNameAllowed(pFilter, &strNickName) )
+        if ( pFilter->IsAllowedGuildName(strNickName) )
             g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, MSGBOX_TYPE_GUILD_NICKNAME,
                                                                      m_dwSelectedMemberId, g_dwLocalPlayerGID,
                                                                      strNickName);
@@ -1125,13 +1120,13 @@ void CNIFGuildWnd::OnMemberUpdate(DWORD dwMemberId, BYTE byFlags, CMsgStreamBuff
         else
         {
             LWString strJoinedGuild;
-            CGuildManager_GetGuildName(&g_guildManager, &strJoinedGuild);
+            strJoinedGuild = g_guildManager.GetGuildName();
             if ( pMember->strName == strJoinedGuild )
             {
                 // The member just joined: the join message once, then the pending name is cleared.
                 swprintf_s(szText, 128, Text(L"UIIT_MSG_GUILD_JOIN_RESULT"), pMember->strName.c_str());
                 g_pCGInterface->ShowSystemMessageByType(0, szText);
-                CGuildManager_SetGuildName(&g_guildManager, LWString(L""));
+                g_guildManager.SetGuildName(LWString(L""));
                 pMember->bConnectNoticed = 1;
             }
             else

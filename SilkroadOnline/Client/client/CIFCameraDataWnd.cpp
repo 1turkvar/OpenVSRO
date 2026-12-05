@@ -1,6 +1,7 @@
 #include "CIFCameraDataWnd.h"
 #include "CIObject.h"
 #include "CCameraScenario.h"
+#include "CCamerWorkingObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the game camera)
 #include "CGame.h"                              // GetCurrentDisplayConfig
@@ -24,15 +25,7 @@ SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass("CIFCameraDataWnd",
 extern BYTE g_CIFCameraDataWndMessageMap_D87404;
 
 // --- unported classes and callees ---
-extern SGWndRuntimeClass g_CCamerWorkingObjectRuntimeClass;   // 0x00EE73A0 CCamerWorkingObject (unported)
 extern SGWndRuntimeClass g_CIFEInputChatBoxRuntimeClass;      // 0x00EE99E8 CIFEInputChatBox (unported)
-// CCamerWorkingObject (unported, sizeof 0x18C, base CIObject): its camera path (+0x168, inlined
-// accessor); its region / focus point / pitch-yaw-roll-distance set.
-extern CCameraScenario* (__thiscall* CameraTool_GetScenario)(void* pCameraObject);                         // 0x4DF180
-extern void             (__thiscall* CameraTool_SetCameraPose)(void* pCameraObject, const WORD* pwRegionId,
-                                                               const D3DXVECTOR3* pvLookAt, const float* pafTrack); // 0x4E04E0
-// CCameraScenario (member not ported yet): the time of the last key, 0 without keys.
-extern float (__thiscall* CCameraScenario_GetLastEntryTime)(CCameraScenario* pScenario);                   // 0x4E4CC0
 
 namespace
 {
@@ -133,10 +126,11 @@ char CIFCameraDataWnd::OnCreate(int /*nParam*/)
            GetCurrentDisplayConfig()->nScreenHeight - BOTTOM_OFFSET);
 
     // The tool camera, at the game camera's region, focus point and angles.
-    m_pCameraObject = static_cast<CIObject*>(g_pEntityManager->CreateEntity(&g_CCamerWorkingObjectRuntimeClass, NULL));
+    m_pCameraObject = static_cast<CCamerWorkingObject*>(
+        g_pEntityManager->CreateEntity(&g_CCamerWorkingObjectRuntimeClass, NULL));
     WORD wRegionId;
-    CameraTool_SetCameraPose(m_pCameraObject, g_World.GetCurrentRegion(&wRegionId), &g_pMainFrame->m_Camera.vLookAt,
-                             &g_pMainFrame->m_Camera.fPitch);
+    m_pCameraObject->SetCameraPose(g_World.GetCurrentRegion(&wRegionId), &g_pMainFrame->m_Camera.vLookAt,
+                                   &g_pMainFrame->m_Camera.fPitch);
     CloseWindow();
     return 1;
 }
@@ -158,7 +152,7 @@ void CIFCameraDataWnd::OnOkClicked()
     m_fTime = (float)_wtof(FieldText(m_resource.FindValueByKey(CONTROL_TIME, true)));
     m_fInTime = (float)_wtof(FieldText(m_resource.FindValueByKey(CONTROL_INTIME, true)));
     // (CCamerWorkingObject::AppendCameraKeyframe 0x4E7F00, inlined: its path's AddEntry.)
-    if ( !CameraTool_GetScenario(m_pCameraObject)->AddEntry(m_fInTime, m_fTime, &m_wRegionId, &m_vLookAt, m_afTrack) )
+    if ( !m_pCameraObject->GetScenario()->AddEntry(m_fInTime, m_fTime, &m_wRegionId, &m_vLookAt, m_afTrack) )
     {
         MessageBoxA(NULL, s_szSameTimeError, "Error", 0);
         return;
@@ -207,7 +201,7 @@ void CIFCameraDataWnd::SetCameraData(const WORD* pwRegionId, const D3DXVECTOR3* 
     m_vLookAt = *pvLookAt;
     for ( int i = 0; i < 4; ++i )
         m_afTrack[i] = pafTrack[i];
-    m_fTime = CCameraScenario_GetLastEntryTime(CameraTool_GetScenario(m_pCameraObject));
+    m_fTime = m_pCameraObject->GetScenario()->GetLastEntryTime();
 
     // (The original clears the 66-character buffer before each line: 128 bytes first, then 64.)
     wchar_t szText[FIELD_TEXT_LEN + 2] = { 0 };

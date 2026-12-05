@@ -53,9 +53,7 @@ extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
 
 // --- unported callees ---
 class CStringCheck;
-// CStringCheck (the main frame's abuse filter): the text holds a banned word / the name is allowed.
-extern bool (__thiscall* CStringCheck_IsTextBanned)(CStringCheck* pCheck, const LWString* pText);   // 0x8C4020
-extern bool (__thiscall* CStringCheck_IsAllowedNameW)(CStringCheck* pCheck, const LWString* pName); // 0x8C3CB0
+#include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 // CGInterface (unported member): the debug-mode slash commands (only with g_bDebugMode); >= 0 when
 // pszLine was one.
 extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
@@ -715,7 +713,7 @@ int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*
 
         CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
         const LWString strChecked(pszText);
-        if ( CStringCheck_IsTextBanned(pFilter, &strChecked) )
+        if ( pFilter->IsBannedText(strChecked) )
         {
             AppendWideText(Text(L"UIIT_MSG_CHATWND_MESSAGE_FILTER"), COLOR_FILTER, 1);
             m_pInputEdit->SetText(L"");
@@ -992,7 +990,7 @@ bool CIFChatViewer::ProcessChatCommand(const wchar_t* pszLine)
         if ( nArgs >= 2 )
         {
             CStringCheck* pFilter = static_cast<CGame*>(g_pMainFrame)->m_pStringCheck;   // 0x4F9C90 (inline)
-            if ( CStringCheck_IsAllowedNameW(pFilter, &vecArgs[1]) )
+            if ( pFilter->IsAllowedName(vecArgs[1]) )
                 g_InterfaceNetSender.SendChatBlockRequest(1, vecArgs[1]);
             else
                 g_pCGInterface->ShowSystemMessageByType(SYSMSG_TYPE_GENERAL, Text(L"UIO_MSG_ERROR_CHARACTER_WRONGSTRING"));

@@ -39,9 +39,7 @@ int   g_nImeLanguage = 0;               // 0x0110F9C8
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 
 // Free functions (unported).
-// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
-// not NULL) the colour of the amount. Returns pOut.
-extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
+#include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x841F30 / 0x842090: screen-space primitives in a colour (0x842230 in ScreenPrimitives.h).
 extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
 extern void DrawSegmentedHorizontalLine(int x1, int y, int x2, int nSegment, DWORD dwColor);

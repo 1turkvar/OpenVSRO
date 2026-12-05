@@ -117,6 +117,9 @@ public:
     int                  GetDetailLevel() const              { return m_nDetailLevel; }
     const D3DXMATRIX*    GetView() const                     { return m_pView; }
     DWORD                GetOption1B4() const                { return m_dwOption1B4; }         // 0xBC1120
+    // 0xBC1130 (thunk 0xBBDA70): 1 while the local player is created (CPSCharacterSelect /
+    // CPSCharacterCreate* preview, the character data packet), read by CPrimTexture.
+    void SetOption1B4(DWORD dwValue)                         { m_dwOption1B4 = dwValue; }
     DWORD                GetOption1D8() const                { return m_dwOption1D8; }         // 0xBC1110
     BOOL                 IsSoftwareSkinning() const          { return m_bSoftwareSkinning; }   // 0xBC0FB0
     // 0xBC1170: a copy of the object light direction.

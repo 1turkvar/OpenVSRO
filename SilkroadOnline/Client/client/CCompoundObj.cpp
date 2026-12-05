@@ -1408,7 +1408,7 @@ void CCompoundObj::SetNamedNodeWeight(const LString& name, float weight)
 {
     if (!m_pSkeleton)
         return;
-    SRTSocket* socket = NULL;
+    CRTSocket* socket = NULL;
     CRTBranch* branch = m_pSkeleton->FindBranchContainingSocket(name, &socket);
     if (branch)
         *reinterpret_cast<float*>(reinterpret_cast<char*>(branch) + 0xA4) = weight;
@@ -1427,7 +1427,7 @@ void* CCompoundObj::FindNodeTransform(const LString& name)
 {
     if (name.empty() || !m_pSkeleton)
         return NULL;
-    SRTSocket* socket = NULL;
+    CRTSocket* socket = NULL;
     if (!m_pSkeleton->FindBranchContainingSocket(name, &socket) || !socket)
         return NULL;
     return reinterpret_cast<char*>(socket) + 0x40;
@@ -1439,7 +1439,7 @@ int CCompoundObj::SetNodeRotation(const LString& name, float x, float y, float z
 {
     if (!m_pSkeleton)
         return FALSE;
-    SRTSocket* socket = NULL;
+    CRTSocket* socket = NULL;
     if (!m_pSkeleton->FindBranchContainingSocket(name, &socket) || !socket)
         return FALSE;
 
@@ -1470,7 +1470,7 @@ int CCompoundObj::StopNodeRotation(const LString& name, int immediate)
 {
     if (!m_pSkeleton)
         return FALSE;
-    SRTSocket* socket = NULL;
+    CRTSocket* socket = NULL;
     if (!m_pSkeleton->FindBranchContainingSocket(name, &socket) || !socket)
         return FALSE;
 

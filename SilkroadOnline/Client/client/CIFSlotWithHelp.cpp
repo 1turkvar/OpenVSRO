@@ -78,9 +78,6 @@ class CIFAction;
 // CIFAction (unported): the action slot of an action id, the running cool-down.
 extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// CGlobalDataManager::GetActionWndRecord (unported member; the CActionWndData of an action id).
-extern SActionWndRecord* (__thiscall* CGlobalDataManager_GetActionWndRecord)(CGlobalDataManager* pMgr,
-                                                                              DWORD dwActionId); // 0x938090
 
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
@@ -813,7 +810,7 @@ void CIFSlotWithHelp::SetHelpTarget(DWORD dwTargetId)
 
     case SLOT_KIND_ACTION:
     {
-        SActionWndRecord* pRecord = CGlobalDataManager_GetActionWndRecord(&g_GlobalDataManager, dwTargetId);
+        SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(dwTargetId);
         if ( pRecord )
             SetPrimaryTextureName(pRecord->strIconPath, 0, 0);
         return;
@@ -917,7 +914,7 @@ void CIFSlotWithHelp::AppendFortressPortalCooldown(CIFHelperBubbleWindow* pBubbl
         return;
     CIFAction* pAction = g_pCGInterface->GetMainPopup()->GetActionWnd();
     int nCooldown = CIFAction_GetCooldown(pAction);
-    SActionWndRecord* pRecord = CGlobalDataManager_GetActionWndRecord(&g_GlobalDataManager, 1015);
+    SActionWndRecord* pRecord = g_GlobalDataManager.GetActionWndRecord(1015);
     LWString strName(pRecord->strUIITStrID);
     pBubble->AddTextLine(*g_TextStringManager.GetText(strName), 0, kColorWhite, 0, 1);
     if ( nCooldown )
@@ -3123,11 +3120,6 @@ void CIFSlotWithHelp::AppendEquipmentHelp(CIFHelperBubbleWindow* pBubble)
 }
 
 // --- the equipment builders (armor, shield, accessory, weapon, job suit) --------------------------
-// 0x941240 (CGlobalDataManager, index GetStringWithFallback): the text key of an item's type name
-// (type bits and code name) in *pOut.
-extern LWString* (__thiscall* CGlobalDataManager_GetItemTypeTextKey)(CGlobalDataManager* pMgr, LWString* pOut,
-                                                                     WORD wTypeBits,
-                                                                     const LWString* pCodeName); // 0x941240
 
 namespace
 {
@@ -3149,7 +3141,7 @@ void CIFSlotWithHelp::AppendItemTypeLine(CIFHelperBubbleWindow* pBubble, wchar_t
 {
     SItemRecord* pRecord = m_pItem->GetRefObjData();
     LWString strTypeKey;
-    CGlobalDataManager_GetItemTypeTextKey(&g_GlobalDataManager, &strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
+    g_GlobalDataManager.GetItemGroupingText(&strTypeKey, pRecord->wTypeBits, &pRecord->strCodeName);
     swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"),
                Text(strTypeKey.c_str()));
     pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);

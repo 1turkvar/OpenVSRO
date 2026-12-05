@@ -42,12 +42,6 @@ SGWndRuntimeClass g_CIFNewItemMallShopSlotRuntimeClass("CIFNewItemMallShopSlot",
 // 0xDCCD44: the CIFNewItemMallShopSlot message map, walked by the dispatcher.
 extern BYTE g_CIFNewItemMallShopSlotMessageMap_DCCD44;
 
-// --- unported callees ---
-// CGlobalDataManager (unported members): the item mall's shop group (refshopgroup.txt, the mall flag)
-// and the stock period of the package dwPackageId (NULL if none).
-extern CRefShopGroupData* (__thiscall* CGlobalDataManager_FindItemMallShopGroup)(CGlobalDataManager* pData); // 0x9262C0
-extern CShopItemStockPeriod* (__thiscall* CGlobalDataManager_FindPackageData)(CGlobalDataManager* pData,
-                                                                              DWORD dwPackageId);          // 0x937EC0
 
 namespace
 {
@@ -270,7 +264,7 @@ bool CIFNewItemMallShopSlot::IsMallItemAvailable(CSOPackageItem* pPackageItem)
     struct tm tmEnd;
     memset(&tmBegin, 0, sizeof(tmBegin));
     memset(&tmEnd, 0, sizeof(tmEnd));
-    CShopItemStockPeriod* pPeriod = CGlobalDataManager_FindPackageData(&g_GlobalDataManager, pPackage->nID);
+    CShopItemStockPeriod* pPeriod = g_GlobalDataManager.FindStockPeriod(pPackage->nID);
     if ( pPeriod )
     {
         tmBegin = pPeriod->GetData()->tmBegin;
@@ -364,7 +358,7 @@ CMallItemData* CIFNewItemMallShopSlot::FindMallItem(DWORD dwShopId, BYTE byTab, 
 BOOL CIFNewItemMallShopSlot::IsCategoryAvailable()
 {
     LVector<CRefShopdata*>::Type* pShops =
-        CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager)->GetShops();
+        g_GlobalDataManager.FindItemMallShopGroup()->GetShops();
     for ( LVector<CRefShopdata*>::Type::iterator itShop = pShops->begin(); itShop != pShops->end(); ++itShop )
     {
         if ( (*itShop)->GetData()->nID != (int)m_dwShopId )
@@ -722,7 +716,7 @@ void CIFNewItemMallShopSlot::BuildSubcategoryItems(CIFNewItemMallShopMainSlot* p
     CRefShopdata* pShop = g_GlobalDataManager.FindShopByName(m_strShopName);
     if ( !pShop )
         return;
-    CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+    CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
     CRefShopTabGroupData* pTabGroup = pShop->GetTabGroups()->at(0);
     m_nLastSubTabId = 0;
     m_nSubIdCounter = 0;
