@@ -94,6 +94,15 @@ char CIFCheckBox::DispatchInputTree(MSG* pMsg)
     return 1;
 }
 
+// 0x656D50
+void CIFCheckBox::SetChecked(BYTE bChecked)
+{
+    if ( !m_bEnabled )
+        return;
+    m_bChecked = bChecked & 1;
+    m_resource.FindValueByKey(CONTROL_CHECK_MARK, true)->SetVisible(m_bChecked ? 1 : 0);
+}
+
 // 0x656DC0
 void CIFCheckBox::SetEnabled(bool bEnabled)
 {

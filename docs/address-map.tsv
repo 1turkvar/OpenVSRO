@@ -30140,3 +30140,23 @@ sro_client	0x73e6e0	sub_73E6E0	CIFPartyMatchAuto::CreateObject
 sro_client	0x73e770	sub_73E770	CIFPartyMatchAuto::~CIFPartyMatchAuto (scalar deleting, vslot 2)
 sro_client	0x73e790	sub_73E790	CIFPartyMatchAuto::OnCreate
 sro_client	0x73ebc0	sub_73EBC0	CIFPartyMatchAuto::OnStartButton
+sro_client	0x6db670	sub_6DB670	CIFSetPartyMode::DestroyObject
+sro_client	0x6db690	sub_6DB690	CIFSetPartyMode::GetSharedDispatchMetadata
+sro_client	0x6db6a0	sub_6DB6A0	CIFSetPartyMode::CIFSetPartyMode
+sro_client	0x6db6c0	sub_6DB6C0	CIFSetPartyMode::GetClassMetadataAddress
+sro_client	0x6db6d0	sub_6DB6D0	CIFSetPartyMode::~CIFSetPartyMode
+sro_client	0x6db6f0	sub_6DB6F0	CIFSetPartyMode::LayoutHeader
+sro_client	0x6db770	sub_6DB770	CIFSetPartyMode::SetPartyDistributionModes
+sro_client	0x6db7b0	sub_6DB7B0	CIFSetPartyMode::SetAutoJoin
+sro_client	0x6db7c0	sub_6DB7C0	CIFSetPartyMode::GetExperienceMode
+sro_client	0x6db7e0	sub_6DB7E0	CIFSetPartyMode::GetItemMode
+sro_client	0x6db800	sub_6DB800	CIFSetPartyMode::IsAutoJoinEnabled
+sro_client	0x6db850	sub_6DB850	CIFSetPartyMode::OnOkButton
+sro_client	0x6db880	sub_6DB880	CIFSetPartyMode::OnCancelButton
+sro_client	0x6db8c0	sub_6DB8C0	CIFSetPartyMode::GetClassMetadataValue
+sro_client	0x6db8d0	sub_6DB8D0	CIFSetPartyMode::CreateObject
+sro_client	0x6db940	sub_6DB940	CIFSetPartyMode::~CIFSetPartyMode (scalar deleting, vslot 2)
+sro_client	0x6db960	sub_6DB960	CIFSetPartyMode::SetExtentAlias
+sro_client	0x6db980	sub_6DB980	CIFSetPartyMode::OnCreate
+sro_client	0x656d50	sub_656D50	CIFCheckBox::SetChecked
+sro_client	0x656db0	sub_656DB0	CIFCheckBox::IsChecked

@@ -8,6 +8,7 @@
 #include "CBufRender.h"
 #include "CIFQuickPartyWnd.h"
 #include "CIFQuickPartySlot.h"
+#include "CIFSetPartyMode.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCharacterDependentData.h"            // g_charDependentData, GetKindredIconPath
@@ -37,14 +38,6 @@ class CIFAction;
 extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 // CIFAction (main popup panel 74, unported): the tooltip text of an action (copied from CNIFUnderMenuBar).
 extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
-// CIFSetPartyMode (the party-mode dialog, unported): its modes (0 share / 1 own for experience and
-// items) and the anyone-may-join check.
-extern SGWndRuntimeClass g_CIFSetPartyModeRuntimeClass;                                              // 0x00EEAE50
-extern void (__thiscall* CIFSetPartyMode_SetPartyDistributionModes)(CIFWnd* pDlg, int nExpMode, int nItemMode); // 0x6DB770
-extern void (__thiscall* CIFSetPartyMode_SetAutoJoin)(CIFWnd* pDlg, DWORD bAutoJoin);                  // 0x6DB7B0
-extern int  (__thiscall* CIFSetPartyMode_GetExperienceMode)(CIFWnd* pDlg);                             // 0x6DB7C0
-extern int  (__thiscall* CIFSetPartyMode_GetItemMode)(CIFWnd* pDlg);                                   // 0x6DB7E0
-extern BYTE (__thiscall* CIFSetPartyMode_IsAutoJoinEnabled)(CIFWnd* pDlg);                             // 0x6DB800
 
 namespace
 {
@@ -326,7 +319,7 @@ void CIFParty::UpdatePartySettingText()
 void CIFParty::OpenSettingsDialog()
 {
     RECT rcDialog = { 32, 85, 300, 200 };   // {x, y, cx, cy}
-    m_pSettingsDlg = static_cast<CIFWnd*>(CGWnd::CreateWnd(GetParent(), &g_CIFSetPartyModeRuntimeClass,
+    m_pSettingsDlg = static_cast<CIFSetPartyMode*>(CGWnd::CreateWnd(GetParent(), &g_CIFSetPartyModeRuntimeClass,
                                                            &rcDialog, CONTROL_SETTINGS_DLG, 0));
     m_pSettingsDlg->AddToTopLevelList();
 
@@ -336,8 +329,8 @@ void CIFParty::OpenSettingsDialog()
     const int nExpMode  = pParty->dw00 == 0 ? 1 : 0;
     const int nItemMode = pParty->dw04 == 0 ? 1 : 0;
     UpdatePartyInfoText();
-    CIFSetPartyMode_SetPartyDistributionModes(m_pSettingsDlg, nExpMode, nItemMode);
-    CIFSetPartyMode_SetAutoJoin(m_pSettingsDlg, g_charDependentData.GetParty()->dw08);
+    m_pSettingsDlg->SetPartyDistributionModes(nExpMode, nItemMode);
+    m_pSettingsDlg->SetAutoJoin(g_charDependentData.GetParty()->dw08);
 }
 
 // 0x6D6470 (message 200)
@@ -347,9 +340,9 @@ int CIFParty::OnSettingsDialogClosed(int /*wParam*/, int lParam)
         return 1;
     if ( lParam == 1 )
     {
-        const int  nExpMode  = CIFSetPartyMode_GetExperienceMode(m_pSettingsDlg);
-        const int  nItemMode = CIFSetPartyMode_GetItemMode(m_pSettingsDlg);
-        const BYTE bAutoJoin = CIFSetPartyMode_IsAutoJoinEnabled(m_pSettingsDlg);
+        const int  nExpMode  = m_pSettingsDlg->GetExperienceMode();
+        const int  nItemMode = m_pSettingsDlg->GetItemMode();
+        const BYTE bAutoJoin = m_pSettingsDlg->IsAutoJoinEnabled();
         if ( nExpMode == 0 )
             g_charDependentData.GetParty()->dw00 = 1;
         else if ( nExpMode == 1 )

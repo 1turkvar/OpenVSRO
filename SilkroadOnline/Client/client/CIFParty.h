@@ -9,6 +9,7 @@ class CIFStatic;
 class CIFGauge;
 class CIFButton;
 class CIFSelectableArea;
+class CIFSetPartyMode;
 
 // CIFParty (RTTI .?AVCIFParty@@, IFParty.cpp): the party panel of the main popup (panel 72,
 // resinfo\ifparty.txt): the leader's head (face, kindred icon, name, guild, level, HP / MP gauges),
@@ -134,7 +135,7 @@ public:
     CIFGauge*           m_pMPGauge;         // +0x3A4 control 47
     CIFWnd*             m_pIconFrame;       // +0x3A8 control 14
     CIFWnd*             m_pKindred;         // +0x3AC control 15
-    CIFWnd*             m_pSettingsDlg;     // +0x3B0 the open CIFSetPartyMode dialog (NULL: none)
+    CIFSetPartyMode*    m_pSettingsDlg;     // +0x3B0 the open CIFSetPartyMode dialog (NULL: none)
 
 private:
     CIFParty(const CIFParty&);              // not defined

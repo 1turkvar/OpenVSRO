@@ -1,5 +1,6 @@
 #include "CIFMessageBox.h"
 #include "CIFStatic.h"
+#include "CIFCheckBox.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
 #include "CIFTextBox.h"                         // the simple layout's text box
 #include "CIFEdit.h"                            // the quantity / input / coupon / mentor edits
@@ -48,9 +49,7 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 
-// --- unported controls of the layouts (CIFCheckBox, CIFPML) ---
-extern void    (__thiscall* CIFCheckBox_SetChecked)(CIFWnd* pCheckBox, BYTE bChecked);                 // 0x656D50
-extern BYTE    (__thiscall* CIFCheckBox_IsChecked)(CIFWnd* pCheckBox);                                  // 0x656DB0
+// --- unported controls of the layouts (CIFPML) ---
 // CIFPML slot 49: vswprintf_s of the format, then the markup text.
 extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* pszFormat, ...);         // 0x649B50
 
@@ -604,9 +603,9 @@ unsigned __int64 CIFMessageBox::CalculateTotalPrice() const
 // 0x63C1C0
 int CIFMessageBox::GetSelectedRadio()
 {
-    if ( CIFCheckBox_IsChecked(m_pMentorRadio1) )
+    if ( static_cast<CIFCheckBox*>(m_pMentorRadio1)->IsChecked() )
         return 1;
-    return CIFCheckBox_IsChecked(m_pMentorRadio2) ? 2 : 0;
+    return static_cast<CIFCheckBox*>(m_pMentorRadio2)->IsChecked() ? 2 : 0;
 }
 
 // --- button handlers ---------------------------------------------------------------------------------
@@ -1241,8 +1240,8 @@ void CIFMessageBox::CreateMentorMatchRegisterLayout()
     m_pMentorEdit->SetMaxLength(50);
     m_pMentorRadio1 = m_resource.FindValueByKey(507, true);
     m_pMentorRadio2 = m_resource.FindValueByKey(508, true);
-    CIFCheckBox_SetChecked(m_pMentorRadio1, 1);
-    CIFCheckBox_SetChecked(m_pMentorRadio2, 0);
+    static_cast<CIFCheckBox*>(m_pMentorRadio1)->SetChecked(1);
+    static_cast<CIFCheckBox*>(m_pMentorRadio2)->SetChecked(0);
 }
 
 // 0x640120
