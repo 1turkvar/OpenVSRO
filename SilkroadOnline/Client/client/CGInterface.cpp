@@ -149,15 +149,9 @@ namespace
     const int  CONTROL_SYSTEM_MESSAGE  = 68;
     const int  CONTROL_QUEST_INFO      = 45;
     const int  CONTROL_WINDOW_55       = 55;
-    const int  CONTROL_WINDOW_98       = 98;
     const int  CONTROL_WINDOW_99       = 99;
     const int  CONTROL_CHECK_CONFIRM   = 101;
     const int  CONTROL_ALARM_GUIDE     = 158;
-    const int  CONTROL_WINDOW_300      = 300;
-    const int  CONTROL_WINDOW_301      = 301;
-    const int  CONTROL_WINDOW_304      = 304;
-    const DWORD NIF_WORLD_MAP          = 28;
-    const DWORD NIF_COMMUNITY          = 176;
     const DWORD TIMER_11               = 11;
     const DWORD TIMER_CAMERA_TWEEN_A   = 4;
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
@@ -191,8 +185,6 @@ namespace
     const int  CONTROL_WINDOW_16       = 16;
     const int  CONTROL_WINDOW_19       = 19;
     const int  CONTROL_WINDOW_23       = 23;
-    const int  CONTROL_WINDOW_26       = 26;
-    const int  CONTROL_WINDOW_30       = 30;
     const int  CONTROL_MESSAGE_BOX     = 31;
     const int  CONTROL_WINDOW_83       = 83;
     const int  CONTROL_WINDOW_103      = 103;
@@ -211,18 +203,10 @@ namespace
     const int  CONTROL_NOTIFY          = 35;
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
-    const DWORD NIF_UNDER_MENU_BAR     = 175;
-    const DWORD NIF_SERVER_EVENT       = 180;
-    const DWORD NIF_FR_PVP             = 187;
-    const DWORD NIF_OPEN_MARKET        = 197;
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
     const int  TEXT_ROW_LIST_COUNT     = 3;
-    const DWORD NIF_QUEST_LIST         = 76;
-    const DWORD NIF_REPUTATION         = 166;
-    const DWORD NIF_WINDOW_177         = 177;
-    const DWORD NIF_QUEST_RE           = 188;
     const int  WND177_CHILD_646        = 646;
     const int  WND177_CHILD_700        = 700;
 
@@ -234,6 +218,68 @@ namespace
     const DWORD COLOR_DEFAULT          = 0xFFDBC99B;
 
     const char* const s_szCreateSection = "Create";
+
+    // The window ids: m_windows keys (CGInterface::FindValueByKey) and the g_NInterfaceResource panels.
+    const int   WND_EVENT_VALUE_16         = 16;   // the window whose value some scrolls send (GetWnd16Value)
+    const int   WND_STORE_19               = 19;
+    const int   WND_MAGIC_STATE_22         = 22;   // CIFMagicStateBoard
+    const int   WND_23                     = 23;
+    const int   WND_EXCHANGE               = 26;
+    const int   WND_NPC                    = 30;
+    const int   WND_GAME_GUIDE             = 32;
+    const int   WND_STALL                  = 33;
+    const int   WND_COMPOSITE_ITEM         = 36;
+    const int   WND_QUEST_REWARD           = 38;
+    const int   WND_BUSY_40                = 40;
+    const int   WND_SKILL_WITHDRAWAL       = 43;
+    const int   WND_GUILD_NOTIFY_WRITE     = 47;
+    const int   WND_GUILD_LEVEL_UP         = 49;
+    const int   WND_PLAYER_MODEL_CHANGE    = 54;
+    const int   WND_WHOLE_CHAT             = 56;
+    const int   WND_GUILD_MASTER_ELECTION  = 57;
+    const int   WND_GUILD_MASTER_LEAVE     = 58;
+    const int   WND_REQUEST_GUILD_WAR      = 59;
+    const int   WND_JOB_ALIAS              = 63;
+    const int   WND_JOB_ACTIVE_RANK        = 64;
+    const int   WND_JOB_CONTRIBUTION_RANK  = 65;
+    const int   WND_PREV_JOB_INFO          = 66;
+    const int   WND_SPECIALTY_DEAL         = 67;
+    const int   WND_SYSTEM_MENU            = 98;
+    const int   WND_COS                    = 120;
+    const int   WND_PARTY_MATCH            = 130;
+    const int   WND_PARTY_MATCH_REQ_JOIN   = 131;
+    const int   WND_GUILD_SUMMON_REQ       = 132;
+    const int   WND_EXT_QUICK_SLOT         = 133;
+    const int   WND_AUTO_POTION            = 135;
+    const int   WND_GHACHA                 = 140;
+    const int   WND_GUILD_STORAGE          = 145;
+    const int   WND_SUMMONED_MOB_TIMER     = 151;
+    const int   WND_MENTOR_MATCH           = 153;
+    const int   WND_HONOR_RANK             = 154;
+    const int   WND_APPRENTICESHIP_JUDGE   = 155;
+    const int   WND_GRANT_MAGIC_ATTRIBUTE  = 156;
+    const int   WND_NEW_ITEM_MALL          = 167;
+    const int   WND_TAX_MANAGEMENT         = 300;
+    const int   WND_FORTRESS_MAP           = 301;
+    const int   WND_FORTRESS_BUSINESS      = 302;
+    const int   WND_FORTRESS_WAR_APPLY     = 303;
+    const int   WND_FORTRESS_MAKE_ITEM     = 304;
+
+    const DWORD NIF_WORLD_MAP              = 28;
+    const DWORD NIF_QUEST_LIST             = 76;
+    const DWORD NIF_STALL_NETWORK          = 150;
+    const DWORD NIF_REPUTATION             = 166;
+    const DWORD NIF_ENCHANT                = 168;
+    const DWORD NIF_SOCKET                 = 172;
+    const DWORD NIF_UNDER_MENU_BAR         = 175;
+    const DWORD NIF_COMMUNITY              = 176;
+    const DWORD NIF_WINDOW_177             = 177;
+    const DWORD NIF_SERVER_EVENT           = 180;
+    const DWORD NIF_FR_PVP                 = 187;
+    const DWORD NIF_QUEST_RE               = 188;
+    const DWORD NIF_189                    = 189;
+    const DWORD NIF_OPEN_MARKET_WND        = 190;
+    const DWORD NIF_OPEN_MARKET            = 197;
 }
 
 // 0x78D050
@@ -474,7 +520,7 @@ char CGInterface::OnDestroy()
 // 0x798D10
 CIFWnd* CGInterface::FindWindow98()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_98, true);
+    return m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
 }
 
 // 0x798D50
@@ -504,19 +550,19 @@ CIFWnd* CGInterface::GetCheckConfirmWindow()
 // 0x799770
 CIFWnd* CGInterface::GetWnd300()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_300, true);
+    return m_windows.FindValueByKey(WND_TAX_MANAGEMENT, true);
 }
 
 // 0x799750
 CIFWnd* CGInterface::GetWnd301()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_301, true);
+    return m_windows.FindValueByKey(WND_FORTRESS_MAP, true);
 }
 
 // 0x7997D0
 CIFWnd* CGInterface::GetWnd304()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_304, true);
+    return m_windows.FindValueByKey(WND_FORTRESS_MAKE_ITEM, true);
 }
 
 // 0x799900
@@ -1094,8 +1140,8 @@ bool CGInterface::LoadCommandDefinitions()
 // 0x79A620
 void CGInterface::RaiseOverlayWindows()
 {
-    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->RequestTailReorder();
-    if (m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->IsVisible())
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->RequestTailReorder();
+    if (m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->IsVisible())
     {
         CIFWnd* pWnd32 = m_windows.FindValueByKey(CONTROL_OVERLAY_32, true);
         if (pWnd32 && pWnd32->IsVisible())
@@ -1149,7 +1195,7 @@ char CGInterface::OnCreate(int nParam)
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true);   // results unused
     m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true);
     m_pMainPopupWnd = m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true);
-    m_pWnd30        = m_windows.FindValueByKey(CONTROL_WINDOW_30, true);
+    m_pWnd30        = m_windows.FindValueByKey(WND_NPC, true);
     if (!m_pMainPopupWnd && !BSAssertDialog(MAIN_POPUP_ASSERT_LINE, s_szSourceFile, "Main Popup Window is not made"))
         __debugbreak();
     m_pMainPopupWnd->SetVisible(0);
@@ -1158,9 +1204,9 @@ char CGInterface::OnCreate(int nParam)
 
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true)->SetVisible(1);
     m_windows.FindValueByKey(CONTROL_WINDOW_16, true)->SetVisible(1);
-    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->SetVisible(0);
     m_windows.FindValueByKey(CONTROL_WINDOW_23, true)->SetVisible(0);
-    m_windows.FindValueByKey(CONTROL_WINDOW_26, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_EXCHANGE, true)->SetVisible(0);
 
     CIFMainPopup* pMainPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
     CIFWnd* pWnd15 = m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
@@ -1497,48 +1543,16 @@ namespace
     const int  WHOLE_CHAT_SLOT_LINE    = 1221;
     const int  WHOLE_CHAT_COUNT_UNSET  = -1;
 
-    const DWORD NIF_WORLD_MAP_GUIDE    = 28;
     const int  PANEL_INVENTORY         = 70;
     const int  PANEL_72                = 72;
     const int  PANEL_SKILL             = 73;
     const int  PANEL_QUEST             = 75;
     const int  PANEL_77                = 77;
-    const int  WND_GAME_GUIDE          = 32;
     const int  GAME_GUIDE_X            = 230;
     const int  GAME_GUIDE_Y            = 80;
-    const int  WND_SKILL_WITHDRAWAL    = 43;
-    const int  WND_GUILD_NOTIFY_WRITE  = 47;
-    const int  WND_GUILD_LEVEL_UP      = 49;
-    const int  WND_PLAYER_MODEL_CHANGE = 54;
-    const int  WND_WHOLE_CHAT          = 56;
-    const int  WND_GUILD_MASTER_ELECTION = 57;
-    const int  WND_GUILD_MASTER_LEAVE  = 58;
-    const int  WND_REQUEST_GUILD_WAR   = 59;
-    const int  WND_JOB_ALIAS           = 63;
-    const int  WND_JOB_ACTIVE_RANK     = 64;
-    const int  WND_JOB_CONTRIBUTION_RANK = 65;
-    const int  WND_PREV_JOB_INFO       = 66;
-    const int  WND_SPECIALTY_DEAL      = 67;
-    const int  WND_COMPOSITE_ITEM      = 36;
     const int  PANEL_74                = 74;
-    const int  WND_EXT_QUICK_SLOT      = 133;
     const int  EXT_QUICK_SLOT_RIGHT    = 26;    // default place: right edge - width - 26, y 181
     const int  EXT_QUICK_SLOT_Y        = 181;
-    const int  WND_HONOR_RANK          = 154;
-    const int  WND_APPRENTICESHIP_JUDGE = 155;
-    const int  WND_GRANT_MAGIC_ATTRIBUTE = 156;
-    const int  WND_TAX_MANAGEMENT      = 300;
-    const int  WND_FORTRESS_MAP        = 301;
-    const int  WND_FORTRESS_BUSINESS   = 302;
-    const int  WND_FORTRESS_WAR_APPLY  = 303;
-    const int  WND_FORTRESS_MAKE_ITEM  = 304;
-    const int  WND_PARTY_MATCH_REQ_JOIN = 131;
-    const int  WND_GUILD_SUMMON_REQ    = 132;
-    const int  WND_AUTO_POTION         = 135;
-    const int  WND_GHACHA              = 140;
-    const int  WND_MENTOR_MATCH        = 153;
-    const int  WND_NEW_ITEM_MALL       = 167;
-    const int  WND_ENCHANT             = 168;
 
     // The main popup panel toggles: hide the popup when it already shows nPanelId, else show it and
     // switch to that panel unless the panel is already visible.
@@ -1629,14 +1643,14 @@ void CGInterface::ToggleWorldMapGuide()
 {
     if ( GetWorldMapWnd() )
     {
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
-        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE));   // the twin 0x79AB80
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->ToggleVisible();
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP));   // the twin 0x79AB80
     }
     else
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
     }
-    CenterNifWnd(NIF_WORLD_MAP_GUIDE);
+    CenterNifWnd(NIF_WORLD_MAP);
 }
 
 // --- the main popup panels ---
@@ -1987,7 +2001,7 @@ void CGInterface::ToggleGhachaWindow(BYTE bOpen)
 {
     if ( bOpen )
     {
-        if ( m_windows.FindValueByKey(WND_ENCHANT, true) )   // inlined 0x799580
+        if ( g_NInterfaceResource.GetInterface(NIF_ENCHANT) )   // inlined 0x799580
             ToggleEnchantWnd(0);
         if ( m_windows.FindValueByKey(WND_GHACHA, true) )    // inlined 0x799660
             return;
@@ -2234,13 +2248,13 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     if ( !GetWorldMapWnd() )
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->ToggleVisible();
     }
     else if ( !GetWorldMapWnd() )
     {
         return;
     }
-    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE), 0);
+    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP), 0);
 }
 
 // 0x79CAF0
@@ -2571,22 +2585,8 @@ extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
 namespace
 {
-    const int   WND_EXCHANGE           = 26;
-    const int   WND_STALL              = 33;
-    const int   WND_QUEST_REWARD       = 38;
-    const int   WND_BUSY_40            = 40;
-    const int   WND_COS                = 120;
-    const int   WND_PARTY_MATCH        = 130;
-    const int   WND_GHACHA             = 140;
-    const int   WND_GUILD_STORAGE      = 145;
-    const int   WND_SUMMONED_MOB_TIMER = 151;
     const int   GUIDE_QUEST_ALARM      = 46;
     const int   MAX_AVAILABLE_QUESTS   = 40;
-    const DWORD NIF_STALL_NETWORK      = 150;
-    const DWORD NIF_ENCHANT            = 168;
-    const DWORD NIF_SOCKET             = 172;
-    const DWORD NIF_OPEN_MARKET_WND    = 190;
-    const DWORD NIF_OPEN_MARKET_REG    = 197;
     const int   QUEST_REWARD_CX        = 376;
     const int   QUEST_REWARD_CY        = 384;
     const int   SERVER_EVENT_RIGHT     = 244;
@@ -2734,15 +2734,15 @@ void CGInterface::ShowOpenMarketWindow(BYTE bShow)
 // 0x799260
 void CGInterface::ShowOpenMarketRegistration(BYTE bShow)
 {
-    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_REG);
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET);
     if ( !bShow )
     {
         pWnd->SetVisible(0);
         return;
     }
     pWnd->SetVisible(1);
-    g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_REG)->RequestTailReorder();
-    CenterNifWnd(NIF_OPEN_MARKET_REG);
+    g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET)->RequestTailReorder();
+    CenterNifWnd(NIF_OPEN_MARKET);
 }
 
 // 0x799390
@@ -2993,20 +2993,8 @@ extern void (__thiscall* CIF_NPCWindow_HideStorageWindows)(CIFWnd* pWnd);   // 0
 
 namespace
 {
-    const int   WND_SYSTEM_MENU        = 98;
-    const int   WND_GAME_GUIDE_32      = 32;
-    const int   WND_43                 = 43;
-    const int   WND_ITEM_MALL          = 167;
-    const int   WND_NPC                = 30;
-    const int   WND_STORE_19           = 19;
-    const int   WND_23                 = 23;
-    const int   WND_COMPOSITE_ITEM     = 36;
-    const int   WND_MENTOR_MATCH       = 153;
     const int   MSGBOX_TYPE_30         = 30;
     const int   CURSOR_SYSTEM_MENU     = 149;
-    const DWORD NIF_WORLD_MAP_GUIDE_28 = 28;
-    const DWORD NIF_188                = 188;
-    const DWORD NIF_189                = 189;
 }
 
 // 0x79D620
@@ -3024,7 +3012,7 @@ void CGInterface::HandleEscape()
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( !m_windows.FindValueByKey(WND_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
+    if ( !m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
     {
         m_msgBoxManager.CloseMessageBox(MSGBOX_TYPE_30);
         return;
@@ -3038,25 +3026,25 @@ void CGInterface::HandleEscape()
         return;
     }
 
-    CIFWnd* pGameGuide = m_windows.FindValueByKey(WND_GAME_GUIDE_32, true);
+    CIFWnd* pGameGuide = m_windows.FindValueByKey(WND_GAME_GUIDE, true);
     if ( pGameGuide && pGameGuide->IsVisible() )
     {
         pGameGuide->CloseWindow();
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->IsVisible() )
+    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->IsVisible() )
     {
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->SetVisible(0);
-        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28));   // the twin 0x79AB80
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->SetVisible(0);
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP));   // the twin 0x79AB80
         return;
     }
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_43, true) )
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL, true) )
     {
         pWnd->CloseWindow();
         return;
     }
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_ITEM_MALL, true) )
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) )
     {
         pWnd->CloseWindow();
         return;
@@ -3138,9 +3126,9 @@ void CGInterface::HandleEscape()
         g_NInterfaceResource.GetInterface(NIF_189)->CloseWindow();   // slot 43
         return;
     }
-    if ( g_NInterfaceResource.GetInterface(NIF_188) )
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_RE) )
     {
-        g_NInterfaceResource.GetInterface(NIF_188)->CloseWindow();
+        g_NInterfaceResource.GetInterface(NIF_QUEST_RE)->CloseWindow();
         return;
     }
     SetBaseValue(CURSOR_SYSTEM_MENU);
@@ -3427,9 +3415,6 @@ namespace
     const int  kAvatarArea         = 78;
     const BYTE kItemOpUseSummon    = 42;       // SItemOperation::byOperation of a summon scroll
 
-    const int  WND_EVENT_VALUE_16  = 16;       // the window whose value some scrolls send (GetWnd16Value)
-    const int  WND_MAGIC_STATE_22  = 22;       // CIFMagicStateBoard
-    const int  WND_BUSY_40_USE     = 40;
 
     // The param types (adwParamType[1]) of the TypeID3 3 / TypeID4 10 scrolls that cannot be stacked.
     const DWORD kParamTypeHwan     = 0x00706874;
@@ -3491,7 +3476,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
     CICPlayer* pPlayer = g_pLocalPlayer;
 
     if ( !type.IsTypeId_3_3_1or2()
-         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40_USE, true))->bBusy )
+         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40, true))->bBusy )
         return 1;
 
     // a summon scroll goes through the item operation request
@@ -4002,9 +3987,9 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             return;
         }
     }
-    CIFWnd* apLockingWnds[] =
+    CGWnd* apLockingWnds[] =
     {
-        m_windows.FindValueByKey(WND_ENCHANT, true),                 // 0x799580
+        g_NInterfaceResource.GetInterface(NIF_ENCHANT),              // 0x799580
         m_windows.FindValueByKey(WND_GHACHA, true),                  // 0x799660
         m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true),   // 0x7998C0
     };
