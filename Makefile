@@ -1801,6 +1801,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNotify.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNumberWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMultiLetterSlot.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \

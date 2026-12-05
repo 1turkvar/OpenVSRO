@@ -35237,3 +35237,14 @@ sro_client	0x6f4e80	sub_6F4E80	CIFSpin_Option::RefreshText
 sro_client	0x6f4ef0	sub_6F4EF0	CIFSpin_Option::OnClickPrev
 sro_client	0x6f4f30	sub_6F4F30	CIFSpin_Option::OnClickNext
 sro_client	0x6f4b10	sub_6F4B10	CIFSpin_Option::~CIFSpin_Option (scalar deleting)
+sro_client	0x7120e0	sub_7120E0	CIFMultiLetterSlot::CIFMultiLetterSlot
+sro_client	0x712150	sub_712150	CIFMultiLetterSlot::~CIFMultiLetterSlot
+sro_client	0x7121b0	sub_7121B0	CIFMultiLetterSlot::CreateObject
+sro_client	0x712010	sub_712010	CIFMultiLetterSlot::DestroyObject
+sro_client	0x712120	sub_712120	CIFMultiLetterSlot::GetClassMetadataAddress
+sro_client	0x712140	sub_712140	CIFMultiLetterSlot::GetClassMetadataValue
+sro_client	0x712030	sub_712030	CIFMultiLetterSlot::GetSharedDispatchMetadata
+sro_client	0x712280	sub_712280	CIFMultiLetterSlot::OnCreate
+sro_client	0x712240	sub_712240	CIFMultiLetterSlot::GetRecipientName
+sro_client	0x712320	sub_712320	CIFMultiLetterSlot::SetRecipient
+sro_client	0x712220	sub_712220	CIFMultiLetterSlot::~CIFMultiLetterSlot (scalar deleting)
