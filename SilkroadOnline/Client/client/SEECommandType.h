@@ -11,6 +11,7 @@ struct IEECommand;
 // can name ("StaticEmit", "ProgramUpdate", "SetRVelocity", ...), registered by
 // SEETypeRegistry::RegisterCommand (0xCA8140) during the easy-effect start-up (0xCA0500). A source
 // record binds to it by name (SEESourceRecord::BindName) and makes its commands through m_pfnCreate.
+// The compiler-generated destructor is 0xC94E80 (map node teardown of SEETypeRegistry::m_commandTypes).
 struct SEECommandType
 {
     typedef IEECommand* (__cdecl* PFN_CreateCommand)(BYTE byOption);

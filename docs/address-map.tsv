@@ -34342,3 +34342,6 @@ sro_client	0xc934e0	sub_C934E0	CreateSetGraphRandomScaleCommand
 sro_client	0xc93510	sub_C93510	CreateSetGraphDiffuseCommand
 sro_client	0xc93540	sub_C93540	CreateSetShapeRotCommand
 sro_client	0xc93570	sub_C93570	CreateSetShapeRotVelCommand
+sro_client	0xc94e80	sub_C94E80	SEECommandType::~SEECommandType (compiler-generated)
+sro_client	0xc9f870	sub_C9F870	SEETypeRegistry::SEETypeRegistry (compiler-generated)
+sro_client	0xc9f910	sub_C9F910	SEETypeRegistry::~SEETypeRegistry (compiler-generated)
