@@ -32013,3 +32013,9 @@ sro_client	0x8b0170	sub_8B0170	STimeCheck::UpdateTickCount
 sro_client	0x8b01b0	sub_8B01B0	STimeCheck::GetCurrentTime
 sro_client	0x7dd4f0	sub_7DD4F0	OpenBuySilkPage
 sro_client	0x7dd590	sub_7DD590	OpenCouponExchangePage
+sro_client	0x997f30	sub_997F30	CCharacterDependentData::IsGuildMemberWithRole8
+sro_client	0x997f60	sub_997F60	CCharacterDependentData::IsGuildMemberWithRole16
+sro_client	0x997f90	sub_997F90	CCharacterDependentData::IsGuildMemberWithRole32
+sro_client	0x989d20	sub_989D20	CCharacterDependentData::IsTrainingCampMaster
+sro_client	0x808f60	sub_808F60	STypeID::IsTypeId_3_1_13_4
+sro_client	0x835510	sub_835510	ApplyClientResolution

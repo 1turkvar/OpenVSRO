@@ -1651,6 +1651,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NavPlaceMath.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ItemMallLinks.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientResolution.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NearestItemSearch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STrajectory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigationDeadreckon.obj \
