@@ -31843,3 +31843,14 @@ sro_client	0xb8dce0	sub_B8DCE0	CDDJFile::GetTextureFormat
 sro_client	0xb8ddc0	sub_B8DDC0	CDDJFile::CopyTextureLevels
 sro_client	0xb8eb60	sub_B8EB60	CDDJFile::LoadFromFile
 sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(pDevice, hWnd)
+sro_client	0x4b6650	sub_4B6650	CFileMM::Close
+sro_client	0x4b6730	sub_4B6730	CFileMM::Flush
+sro_client	0x4b6810	sub_4B6810	CFileMM::Open
+sro_client	0x4b6120	sub_4B6120	CFileLegacy::Close
+sro_client	0x4b61e0	sub_4B61E0	CFileLegacy::Flush
+sro_client	0x4b62d0	sub_4B62D0	CFileLegacy::Open
+sro_client	0x4c4b40	sub_4C4B40	CThreadManager::DestroyAllThreads
+sro_client	0x4c4cc0	sub_4C4CC0	CThreadManager::CreateThreads
+sro_client	0x4c7150	sub_4C7150	CSimpleThread::~CSimpleThread (scalar deleting)
+sro_client	0x4c7370	sub_4C7370	CThreadControl::Stop
+sro_client	0x4ae040	sub_4AE040	CSessionTable::CreateNewSession
