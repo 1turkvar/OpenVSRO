@@ -1,6 +1,7 @@
 #include "CIFStateSlot.h"
 #include "CIFStatic.h"
 #include "CIFGauge.h"
+#include "CIFMagicStateBoard.h"
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
 #include "CRStateMgr.h"                         // g_RStateMgr
 #include "IFDrawHelpers.h"                      // CalculateAtlasCoordinates, IFDraw::DrawQuadFan
@@ -13,12 +14,6 @@
 SGWndRuntimeClass g_CIFStateSlotRuntimeClass("CIFStateSlot", CIFStateSlot::CreateObject,
                                              CIFStateSlot::DestroyObject, &g_CIFWndRuntimeClass,
                                              sizeof(CIFStateSlot), 0);
-
-// --- unported callees ---
-// CIFMagicStateBoard (unported; base CIFWnd): its runtime class and slot 49, the tooltip of the
-// hovered state.
-extern SGWndRuntimeClass g_CIFMagicStateBoardRuntimeClass;                                   // 0x00EEC928
-extern void (__thiscall* CIFMagicStateBoard_ShowTooltip)(CGWnd* pBoard);                     // 0x8051A0
 
 namespace
 {
@@ -184,7 +179,7 @@ void CIFStateSlot::ShowTooltip()
     CGWnd* pParent = GetParent();
     if ( pParent->IsKindOf(&g_CIFMagicStateBoardRuntimeClass) )
     {
-        CIFMagicStateBoard_ShowTooltip(GetParent());   // the board's slot 49
+        static_cast<CIFMagicStateBoard*>(GetParent())->ShowStateTooltip();   // the board's slot 49
         return;
     }
     // The rest is CIFWnd's slot 48 inlined.

@@ -5,6 +5,7 @@
 #include "CIFComboBox.h"
 #include "CIFButton.h"
 #include "CIFMessageBox.h"                      // GetParam / SetParam
+#include "CIFMagicStateBoard.h"                 // the magic state board (window 22)
 #include "CIFStoreForPackage.h"                 // the specialty store (window 15)
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
@@ -46,8 +47,6 @@ extern BYTE g_CIFSpecialtyDealMessageMap_DB585C;
 extern SLevelGoldRecord* (__thiscall* CGlobalDataManager_GetLevelGoldData)(CGlobalDataManager* pMgr, BYTE byLevel); // 0x938310
 extern int   (__thiscall* CGlobalDataManager_GetTradeScaleCount)(CGlobalDataManager* pMgr);                        // 0x8D83F0
 extern DWORD (__thiscall* CGlobalDataManager_GetTradeScaleLimit)(CGlobalDataManager* pMgr, int nIndex);             // 0x90B0B0
-// CIFMagicStateBoard (unported, interface window 22): a magic state of kind nKind is on.
-extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);                    // 0x800030
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
 
@@ -624,7 +623,7 @@ void CIFSpecialtyDeal::AddDealCount(int nAdded)
         dwStack = m_pItem->GetOverlapCount();
     else
         dwStack = m_pPackage->GetItems()->front()->GetOverlapCount();
-    const bool bRefused = CIFMagicStateBoard_HasState(InterfaceWindow(WND_MAGIC_STATE), MAGIC_STATE_KIND_6, 0)
+    const bool bRefused = static_cast<CIFMagicStateBoard*>(InterfaceWindow(WND_MAGIC_STATE))->HasState(MAGIC_STATE_KIND_6, 0)
                           && m_bBuying == 1 && pStore->HasTradeGoods();
     if ( bRefused )
     {

@@ -58,6 +58,7 @@
 #include "Data/CItemData.h"                     // SItemRecord
 #include "CSOPackageItem.h"                     // the package of a pending purchase
 #include "CMallItemData.h"                      // the mall item of a pending purchase
+#include "CIFMagicStateBoard.h"                  // the magic state board (window 22)
 #include "Data/CRefPackageItemData.h"            // its payment devices
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
@@ -3502,7 +3503,6 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
 // CIFEquipment / CIFMagicStateBoard / CNIFWorldMap (unported).
-extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
 extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
 
 namespace
@@ -3875,8 +3875,8 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         else if ( dwParamType == kParamTypeSpeedUp )
         {
             const DWORD dwRefId = pRecord->dwID;
-            CIFWnd* pBoard = m_windows.FindValueByKey(WND_MAGIC_STATE_22, true);
-            if ( CIFMagicStateBoard_HasState(pBoard, 10, dwRefId) )
+            CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+            if ( pBoard->HasState(10, dwRefId) )
             {
                 ShowTextMessage(this, 0, L"UIIT_MSG_MOVE_SPEED_UP_FAIL_OVERLAP");
                 return 0;
@@ -4800,8 +4800,8 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
     if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
-         || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
-                                        kMagicStateTradeMode, 0) )
+         || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
+                ->HasState(kMagicStateTradeMode, 0) )
     {
         pStore->UpdateSellAllButtonForCos();
         SendNpcCloseRequest();
@@ -4826,13 +4826,6 @@ extern DWORD (__cdecl* FindNearestItemId)();                                    
 extern void  (__thiscall* CIFParty_SyncPartySetting)(CGWnd* pPartyPanel);                            // 0x6D5970
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
-// 0x7FDAA0 (CIFMagicStateBoard, inline GetItemStateMap): the item states of the board (window 22).
-struct SMagicItemStateView
-{
-    DWORD dwKind;          // +0x00
-    DWORD dwRefItemId;     // +0x04 the item that gives the state
-};
-extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
@@ -5016,10 +5009,10 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
     case HOTKEY_STALL:
     {
         // A premium avatar shop state (consumable TypeID 3/3/3/4) on the magic state board asks first.
-        LMap<DWORD, SMagicItemStateView*>::Type* pStates =
-            CIFMagicStateBoard_GetItemStateMap(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+        CIFMagicStateBoard::ItemStateMap* pStates = static_cast<CIFMagicStateBoard*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->GetItemStateMap();
         bool bAvatarShop = false;
-        for ( LMap<DWORD, SMagicItemStateView*>::Type::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        for ( CIFMagicStateBoard::ItemStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
         {
             const SItemRecord* pRecord = g_GlobalDataManager.GetItemData(it->second->dwRefItemId);
             if ( STypeID(pRecord->wTypeBits).IsTypeId_3_3_3(4) )
