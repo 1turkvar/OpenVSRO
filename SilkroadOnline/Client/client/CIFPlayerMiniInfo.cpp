@@ -1,4 +1,5 @@
 #include "CIFPlayerMiniInfo.h"
+#include "CIFPetMiniInfo.h"
 #include "CIFButton.h"
 #include "CIFGauge.h"
 #include "CIFSelectableArea.h"
@@ -49,8 +50,6 @@ SGWndRuntimeClass g_CIFPlayerMiniInfoRuntimeClass("CIFPlayerMiniInfo", CIFPlayer
 extern BYTE g_CIFPlayerMiniInfoMessageMap_DBD474;
 
 // --- unported callees ---
-// 0x7B4800 (CIFPetMiniInfo, index BindPet; unported): the pet mini info shows the COS dwCosId.
-extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
 
 namespace
 {
@@ -395,7 +394,7 @@ void CIFPlayerMiniInfo::ShowPetMiniInfo(BYTE bShow, DWORD dwCosId)
     CIFWnd* pPetInfo = m_resource.FindValueByKey(CONTROL_PET_MINI_INFO, true);
     pPetInfo->SetVisible(bShow);
     if ( bShow )
-        CIFPetMiniInfo_BindPet(pPetInfo, dwCosId);
+        static_cast<CIFPetMiniInfo*>(pPetInfo)->BindPet(dwCosId);
 }
 
 // 0x7B5460

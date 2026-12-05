@@ -1798,6 +1798,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestHelp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestResult.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestService.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASResultSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASUserAnswer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChangePlayerModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
@@ -1820,6 +1826,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client$n.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayGaugeBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDurabilityErr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDraggedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
@@ -1887,6 +1897,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
@@ -2002,6 +2013,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMultiTexRev.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTGeometry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAniOneShot.obj \
@@ -2410,6 +2422,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STexData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STexDescEG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NumberFormat.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\security\BlowFish.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\BSDebug.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\thread\SynchObject.obj \

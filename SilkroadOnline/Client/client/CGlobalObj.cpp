@@ -6,6 +6,7 @@
 #include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
 #include "CObjRendererVS.h"                   // the object renderer CreateObjectRenderer makes
 #include "CTextureMgr.h"                       // g_TextureMgr (the texture page manager)
+#include "CDxSound.h"                          // the audio device (AdvanceFrameClock)
 #include <new>                                  // operator new
 #include <stdlib.h>                             // free
 #include <string.h>                             // memset
@@ -203,6 +204,28 @@ BOOL CGlobalObj::CreateObjectRenderer()
     delete m_pRenderer;
     m_pRenderer = NULL;
     return FALSE;
+}
+
+// 0xBBDA80 (the thunk loading ECX = &g_GlobalObj; the body 0xBC1490 is a chunk of it)
+void CGlobalObj::AdvanceFrameClock(int nElapsedMs)
+{
+    ++m_dwOption188;   // the frame counter
+    if (m_pAudioDevice)
+        static_cast<CDxSound*>(m_pAudioDevice)->CommitDeferredSettings();   // 0xBF7980 (non-virtual)
+
+    if (nElapsedMs < 0)
+    {
+        nElapsedMs = 0;
+        m_dw168 = 0;
+    }
+    m_dw168 += nElapsedMs;
+    m_dwOption1D8 = nElapsedMs;
+    m_dwEffectTime = 0;
+    if ((int)m_dw168 >= 50)
+    {
+        m_dwEffectTime = (DWORD)(int)((double)(int)m_dw168 / 50.0);
+        m_dw168 -= 50 * m_dwEffectTime;
+    }
 }
 
 // 0xBC1690

@@ -1,10 +1,11 @@
 #include "CDxSound.h"
-#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
+#include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490), BSDebugOutput (0x49D640)
+#include "CGlobalObj.h"      // g_GlobalObj: the audio device (LogDirectSoundError)
 #include <objbase.h>   // CoInitialize / CoUninitialize
+#include <strsafe.h>   // StringCchPrintfA (0x49EBF0)
 
 // Assert / log / stub helpers (static-linked in the exe).
 extern void SoundDebugPrint(const char* pszMsg);                                       // 0x49D620 nullsub_1 (no-op)
-extern void sub_BF7D60(int hr);                                                        // 0xBF7D60 free: log a DirectSound error
 
 static const char s_szDxSoundFile[] = "DxSound.cpp";
 
@@ -103,7 +104,7 @@ BOOL CDxSound::SetPrimaryBufferFormat(int nRateCode, WORD wBitsPerSample, WORD w
     HRESULT hr = pPrimary->SetFormat(&wf);
     if (hr < 0)
     {
-        sub_BF7D60(hr);
+        LogDirectSoundError(hr);
         pPrimary->Release();
         return FALSE;
     }
@@ -169,4 +170,38 @@ void CDxSound::SetListenerTransform(const D3DXVECTOR3* pPos, D3DXVECTOR3* pFront
 IDirectSound8* CDxSound::GetDirectSound()
 {
     return m_pDirectSound;
+}
+
+// 0xBF7D60
+void LogDirectSoundError(HRESULT hr)
+{
+    const char* pszName;
+    switch (hr)
+    {
+    case DSERR_ALLOCATED:          pszName = "DSERR_ALLOCATED";          break;
+    case DSERR_CONTROLUNAVAIL:     pszName = "DSERR_CONTROLUNAVAIL";     break;
+    case DSERR_INVALIDPARAM:       pszName = "DSERR_INVALIDPARAM";       break;
+    case DSERR_INVALIDCALL:        pszName = "DSERR_INVALIDCALL";        break;
+    case DSERR_GENERIC:            pszName = "DSERR_GENERIC";            break;
+    case DSERR_PRIOLEVELNEEDED:    pszName = "DSERR_PRIOLEVELNEEDED";    break;
+    case DSERR_OUTOFMEMORY:        pszName = "DSERR_OUTOFMEMORY";        break;
+    case DSERR_BADFORMAT:          pszName = "DSERR_BADFORMAT";          break;
+    case DSERR_UNSUPPORTED:        pszName = "DSERR_UNSUPPORTED";        break;
+    case DSERR_NODRIVER:           pszName = "DSERR_NODRIVER";           break;
+    case DSERR_ALREADYINITIALIZED: pszName = "DSERR_ALREADYINITIALIZED"; break;
+    case DSERR_NOAGGREGATION:      pszName = "DSERR_NOAGGREGATION";      break;
+    case DSERR_BUFFERLOST:         pszName = "DSERR_BUFFERLOST";         break;
+    case DSERR_OTHERAPPHASPRIO:    pszName = "DSERR_OTHERAPPHASPRIO";    break;
+    case DSERR_UNINITIALIZED:      pszName = "DSERR_UNINITIALIZED";      break;
+    default:                       pszName = "Unknown Error";            break;
+    }
+
+    char szBuffer[1024];
+    StringCchPrintfA(szBuffer, sizeof(szBuffer), pszName);   // the name is used as the format
+
+    const CDxSound* pDevice = static_cast<const CDxSound*>(g_GlobalObj.GetAudioDevice());
+    if (pDevice)
+        BSDebugOutput("DirectSound Error: %s (%d / %d)", szBuffer, pDevice->m_dw98, pDevice->m_dw94);
+    else
+        BSDebugOutput("DirectSound Error: %s", szBuffer);
 }

@@ -214,6 +214,12 @@ void CIFTargetWindowFortressStructure::SetTargetObject(DWORD dwTargetId)
     m_pActionButton->SetVisible(bShowAction ? 1 : 0);
 }
 
+// 0x5653E0
+void CIFTargetWindowFortressStructure::SetIconTexture(const LString& strIcon)
+{
+    m_resource.FindValueByKey(CONTROL_ICON, true)->SetPrimaryTextureName(strIcon, 0, 0);
+}
+
 // 0x565590
 CIFMessageBox* CIFTargetWindowFortressStructure::ShowSimpleMsgBox(BYTE byType)
 {

@@ -13,12 +13,18 @@
 // (the float), so 0x40 is the layout size.
 
 // The context object CRTMod points to (via m_context08) is a foreign, unported class; only its float at
-// +0x7C is read, by MeetsContextThreshold. Model just that field so the access is named, not raw offset.
+// +0x7C (MeetsContextThreshold) and the pass signature at +0x4C (the modifiers' render passes) are read.
+// Model just those fields so the accesses are named, not raw offsets.
 struct SRTModContext
 {
-    BYTE  _reserved[0x7C];   // +0x00 unknown foreign state
+    enum { SIGNATURE_RENDER = 0xFF000000 };   // the passes run only with this signature
+
+    BYTE  _reserved[0x4C];   // +0x00 unknown foreign state
+    DWORD signature4C;       // +0x4C SIGNATURE_RENDER while the modifiers' passes apply
+    BYTE  _reserved50[0x2C]; // +0x50
     float compareValue;      // +0x7C the float compared against m_threshold
 };
+C_ASSERT(offsetof(SRTModContext, signature4C)  == 0x4C);
 C_ASSERT(offsetof(SRTModContext, compareValue) == 0x7C);
 
 class CRTMod

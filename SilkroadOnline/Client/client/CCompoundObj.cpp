@@ -152,15 +152,6 @@ extern void (__thiscall* Mixer_ApplyType3)(CAniMixer* mixer, int stopFilter, DWO
 // Additional foreign bindings used by the 17 heavy methods below.
 // --------------------------------------------------------------------------------------------------
 
-// Skeleton branch lookups (receiver m_pSkeleton). FindBranch/GetPrimaryBranch are not on CRTSkeleton's
-// ported surface yet, so they are typed __thiscall externs; InvalidateSocketChain/RefreshBranchRoots/
-// CreateBranch are real CRTSkeleton members (called directly).
-extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
-extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
-extern void*      (__thiscall* Branch_FindSocket)(CRTBranch* branch, const LString& name);         // 0xC2C820
-extern void       (__thiscall* Skeleton_RemoveBranch)(CRTSkeleton* skeleton, DWORD branchId);      // 0xC4FE80
-
-
 // Animation mixer creation / binding (receiver m_pMixer).
 extern void* (__thiscall* Mixer_CreateAnimationByName)(CAniMixer* mixer, DWORD key, const LString& name, int arg4, CRTSkeleton* skeleton); // 0xC551A0
 extern void* (__thiscall* Mixer_CreateAnimationFromPrimitive)(CAniMixer* mixer, DWORD key, void* primitive, CRTSkeleton* skeleton);      // 0xC550D0
@@ -1072,15 +1063,21 @@ void CCompoundObj::SetAttachmentVisibility(int filter, int suppress)
         m_pModDriver->ReactivateAllModSets();
 }
 
-// slot 64 (0xC2B870). Refresh the flag aggregates; rebuild any geometry whose resource dirty flag is set.
+// slot 64 (0xC2B870). Refresh the flag aggregates; for every geometry whose resource has cloth meshes,
+// recompute the resource's mesh passes, rebuild its render buffers and the runtime geometry.
 void CCompoundObj::RefreshResourceAnimations()
 {
     RefreshResourceFlags();
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
     {
         SCompoundGeometryView* gv = reinterpret_cast<SCompoundGeometryView*>(it->second);
-        if (gv->resource && gv->resource->m_bHasClothMesh)
-            it->second->RebuildGeometryDataStreams();
+        CResObject* resource = gv->resource;
+        if (resource->m_bHasClothMesh)
+        {
+            resource->UpdateMeshKinds();                    // 0xBD2CD0
+            CreateResourceBuffer(it->first, resource, 0);   // 0xC2B050
+            it->second->BuildRuntimeGeometry();             // 0xC3F970
+        }
     }
 }
 
@@ -1599,9 +1596,9 @@ int CCompoundObj::CreateResourceBuffer(DWORD key, CResObject* resource, int forc
     CRTBranch* branch = NULL;
     if (m_pSkeleton)
     {
-        branch = Skeleton_FindBranch(m_pSkeleton, key);
+        branch = m_pSkeleton->FindBranch(key);
         if (!branch)
-            branch = Skeleton_GetPrimaryBranch(m_pSkeleton);
+            branch = m_pSkeleton->GetPrimaryBranch();
     }
     int ok = resource->BuildRenderBuffers(branch, force);
     if (!ok)
@@ -1685,7 +1682,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
 
     // Remove the skeleton branch for the geometry key.
     if (m_pSkeleton)
-        Skeleton_RemoveBranch(m_pSkeleton, dwKey);
+        m_pSkeleton->RemoveBranch(dwKey);
 
     // Drop queued commands and mixer animations for every animation this resource drives.
     if (m_pMixer)
@@ -1818,7 +1815,7 @@ int CCompoundObj::ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg
 // pose from its descriptor when first driven; erase a stopped entry once all three axes have arrived.
 void CCompoundObj::UpdateNodeRotations(int dt)
 {
-    if (!m_pSkeleton || !Skeleton_GetPrimaryBranch(m_pSkeleton) || m_rotations.empty())
+    if (!m_pSkeleton || !m_pSkeleton->GetPrimaryBranch() || m_rotations.empty())
         return;
 
     for (LMap<DWORD, SCCompoundObjRotationElem>::Type::iterator it = m_rotations.begin(); it != m_rotations.end(); )
@@ -1882,8 +1879,8 @@ void CCompoundObj::BindAfterimageEndpoints()
 
     if (m_resources.size() == 1)
     {
-        CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, 1);
-        if (branch && Branch_FindSocket(branch, aiEnd))
+        CRTBranch* branch = m_pSkeleton->FindBranch(1);
+        if (branch && branch->FindSocket(aiEnd))
             m_pSkeleton->InvalidateSocketChain(aiEnd, 1);
         return;
     }
@@ -1902,8 +1899,8 @@ void CCompoundObj::BindAfterimageEndpoints()
         DWORD classId = static_cast<DWORD>(category->nAttachKind);
         if (classId == 6)
         {
-            CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, key);
-            if (branch && Branch_FindSocket(branch, aiEnd))
+            CRTBranch* branch = m_pSkeleton->FindBranch(key);
+            if (branch && branch->FindSocket(aiEnd))
             {
                 leftHandKey = key;
                 anyFound = true;
@@ -1911,8 +1908,8 @@ void CCompoundObj::BindAfterimageEndpoints()
         }
         else if (classId == 7)
         {
-            CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, key);
-            if (branch && Branch_FindSocket(branch, aiEnd))
+            CRTBranch* branch = m_pSkeleton->FindBranch(key);
+            if (branch && branch->FindSocket(aiEnd))
             {
                 rightHandKey = key;
                 anyFound = true;
@@ -1956,11 +1953,11 @@ BOOL CCompoundObj::StartAfterimage(unsigned channel, DWORD resourceKey, DWORD li
     LString aiStart; aiStart.assign("ai_start", 8);
     LString aiEnd;   aiEnd.assign("ai_end", 6);
 
-    CRTBranch* branch = Skeleton_FindBranch(m_pSkeleton, resourceKey);
+    CRTBranch* branch = m_pSkeleton->FindBranch(resourceKey);
     if (!branch)
         return FALSE;
-    void* startSocket = Branch_FindSocket(branch, aiStart);
-    void* endSocket = Branch_FindSocket(branch, aiEnd);
+    CRTSocket* startSocket = branch->FindSocket(aiStart);
+    CRTSocket* endSocket = branch->FindSocket(aiEnd);
     if (!startSocket || !endSocket)
         return FALSE;
 

@@ -5,9 +5,7 @@
 
 // --- shared transform helpers (free functions / foreign-owner methods; unresolved externs in the FAST
 // --- client_lib, they resolve when their own objects are ported) ----------------------------------
-// 0xBF9CC0: build a rotation matrix from a quaternion (upper 3x3 + identity row3). CPrimBranch.cpp keeps
-// the same routine under its decompiler name sub_BF9CC0; here it is used with its recovered signature.
-extern void QuatToMatrix(D3DXMATRIX* pOut, const float quat[4]);
+// 0xBF9CC0 is d3dx's D3DXMatrixRotationQuaternion (upper 3x3 from the quaternion, translation 0, w 1).
 // 0xBFC120 QuaternionSlerp / 0xBFC280 STransform7::Interpolate: client/STransform7.h (via CRTSocket.h).
 
 // D3DXMatrixMultiply (d3dx9) is the library routine the import thunk 0xAA37F1 forwards to: out = M1 * M2.
@@ -16,7 +14,7 @@ extern void QuatToMatrix(D3DXMATRIX* pOut, const float quat[4]);
 // mode-0/mode-1 pose builders; factored here for readability.
 static void BuildQuatPose(D3DXMATRIX& out, const STransform7& transform)
 {
-    QuatToMatrix(&out, transform.quat);
+    D3DXMatrixRotationQuaternion(&out, reinterpret_cast<const D3DXQUATERNION*>(transform.quat));
     out.m[3][0] = transform.trans[0];
     out.m[3][1] = transform.trans[1];
     out.m[3][2] = transform.trans[2];

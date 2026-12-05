@@ -18,6 +18,7 @@
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGWorld.h"                            // g_pGWorld
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
+#include "CGlobalObj.h"                        // g_GlobalObj.AdvanceFrameClock (thunk 0xBBDA80)
 
 // 0x00EED954 (registered at 0xD750D0): "CPSOuterInterface", sizeof 0x10C, base CPSilkroad.
 SGWndRuntimeClass g_CPSOuterInterfaceRuntimeClass("CPSOuterInterface", CPSOuterInterface::CreateObject, CPSOuterInterface::DestroyObject,
@@ -28,11 +29,9 @@ extern SGWndRuntimeClass g_CPSQuitRuntimeClass;   // 0x00EED894
 extern SGWndRuntimeClass g_CPSRestartRuntimeClass;   // 0x00EED994
 extern SGWndRuntimeClass g_CPSVersionCheckRuntimeClass;   // 0x00EEDBE4
 
-extern BYTE  g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
-extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 
 namespace
 {
@@ -134,7 +133,7 @@ void CPSOuterInterface::UpdateChildrenAndOrder()
     if ( g_pGWorld )
         g_pGWorld->UpdateLoadedRegions();   // slot 9
     CPSilkroad::UpdateChildrenAndOrder();
-    FrameClock_Advance(&g_soundManager, g_dwElapsedTime);
+    g_GlobalObj.AdvanceFrameClock(g_dwElapsedTime);   // the thunk 0xBBDA80
 }
 
 // slot 13 (0x860ED0)

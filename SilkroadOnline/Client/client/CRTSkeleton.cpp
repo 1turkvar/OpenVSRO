@@ -10,10 +10,6 @@
 // and resolve when their owners land.
 // ==================================================================================================
 
-// --- one branch's socket name map lookup (CRTBranch method absent from CRTBranch.h). ECX = branch, one
-//     stack argument; returns the named socket or NULL. ----------------------------------------------
-extern CRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);   // 0xC2C820
-
 // --- socket-dirty traversal helpers (free, __cdecl, single socket pointer). -----------------------
 //     ClearSocketDirtyRecursive: clear the dirty bit on a socket and recurse through its children,
 //     stopping on a null or already-clean socket. MarkSocketAncestorsDirty: mark the socket dirty and
@@ -83,7 +79,7 @@ CRTBranch* CRTSkeleton::FindBranchContainingSocket(const LString& name, CRTSocke
     for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
     {
         CRTBranch* branch = it->second;
-        CRTSocket* socket = FindBranchSocket(branch, &name);
+        CRTSocket* socket = branch->FindSocket(name);
         if (outSocket)
             *outSocket = socket;
         if (socket)
@@ -120,9 +116,34 @@ void CRTSkeleton::InvalidateSocketChain(const LString& name, int branchId)
     BranchMap::iterator it = m_branches.find(branchId);
     if (it == m_branches.end())
         return;
-    CRTSocket* socket = FindBranchSocket(it->second, &name);
+    CRTSocket* socket = it->second->FindSocket(name);
     if (socket)
         MarkSocketAncestorsDirty(socket);
+}
+
+// 0xBF0580
+CRTBranch* CRTSkeleton::FindBranch(int branchId)
+{
+    BranchMap::iterator it = m_branches.find(branchId);
+    return it == m_branches.end() ? NULL : it->second;
+}
+
+// 0xC4C2E0
+CRTBranch* CRTSkeleton::GetPrimaryBranch()
+{
+    return m_roots.empty() ? NULL : m_roots.front();
+}
+
+// 0xC4FE80
+void CRTSkeleton::RemoveBranch(int branchId)
+{
+    BranchMap::iterator it = m_branches.find(branchId);
+    if (it != m_branches.end())
+    {
+        ReleaseBranch(&g_runtimeBranchPool, it->second);
+        m_branches.erase(it);
+    }
+    RebuildBranchHierarchy();
 }
 
 // --------------------------------------------------------------------------------------------------

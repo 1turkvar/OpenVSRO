@@ -60,6 +60,16 @@ public:
     // branch to the pool and return FALSE.
     BOOL CreateBranch(int branchId, CPrimBranch* primitive);
 
+    // 0xBF0580: the registered branch of that id, NULL when none.
+    CRTBranch* FindBranch(int branchId);
+
+    // 0xC4C2E0: the first root branch (the primary branch), NULL when there is none.
+    CRTBranch* GetPrimaryBranch();
+
+    // 0xC4FE80: release the branch of that id (when registered) to the branch pool and unregister it, then
+    // rebuild the hierarchy.
+    void RemoveBranch(int branchId);
+
     DWORD     m_owner;      // +0x04  owner handle (SetOwner); semantics unspecified by these bodies
     BranchMap m_branches;   // +0x08  signed branch id -> owned CRTBranch*
     RootList  m_roots;      // +0x14  non-owning ordered root branches (ascending id)

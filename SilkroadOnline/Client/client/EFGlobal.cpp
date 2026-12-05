@@ -9,7 +9,9 @@
 #include "CVBDynamic.h"             // g_DynamicVB (0x1119F58)
 #include "DDJTexture.h"             // LoadJmxDdjTextureFromFileSystem
 #include "EasyFx.h"                 // g_pEFFileManager
+#include "Matrix.h"
 #include "SEFControllerRegistry.h"  // g_bEFControllerMode
+#include "Vector.h"
 #include "GFXFileManager/FileManager.h"
 #include "GFXFileManager/JArchiveFm.h"
 
@@ -270,4 +272,80 @@ void ReleaseEFDeviceObjects()
 {
     g_EFDynamicIB.Release();
     g_DynamicVB.Release();
+}
+
+// ---- animation samples ---------------------------------------------------------------------------
+
+// 0xCB1790
+void SampleAnimationPositions(CPrimAnimation* pAnimation, LVector<Vector>::Type* pPositions, int nCount)
+{
+    if (!pAnimation->m_loaded)
+        pAnimation->IsResourceReady();
+
+    const DWORD dwDuration = pAnimation->m_animation.m_dwDuration;
+    if (!dwDuration)
+        return;
+
+    const float fStep = (float)((double)dwDuration / (double)nCount);
+    STransform7 key;
+    key.quat[0] = 0.0f;
+    key.quat[1] = 0.0f;
+    key.quat[2] = 0.0f;
+    key.quat[3] = 1.0f;
+
+    SAnimSampleCursor cursor;   // the key indices carry over when FindKeyframeSpan finds no span
+    float fTime = 0.0f;
+    for (int i = 0; i < nCount; ++i)
+    {
+        cursor.dwTime = (DWORD)(__int64)fTime;
+        pAnimation->FindKeyframeSpan(cursor);
+        pAnimation->SampleTrackKeyframe(cursor, 0, &key);
+
+        Vector& position = (*pPositions)[i];
+        position.x = key.trans[0];
+        position.y = key.trans[1];
+        position.z = key.trans[2];
+        fTime += fStep;
+    }
+}
+
+// 0xCB7330
+void BuildAnimationSampleMatrices(CPrimAnimation* pAnimation, LVector<Matrix>::Type* pMatrices, int nCount)
+{
+    if (!pAnimation->m_loaded)
+        pAnimation->IsResourceReady();
+
+    const DWORD dwDuration = pAnimation->m_animation.m_dwDuration;
+    if (!dwDuration)
+        return;
+
+    const float fStep = (float)((double)dwDuration / (double)nCount);
+    STransform7 key;
+    key.quat[0] = 0.0f;
+    key.quat[1] = 0.0f;
+    key.quat[2] = 0.0f;
+    key.quat[3] = 1.0f;
+
+    SAnimSampleCursor cursor;
+    float fTime = 0.0f;
+    for (int i = 0; i < nCount; ++i)
+    {
+        cursor.dwTime = (DWORD)(__int64)fTime;
+        pAnimation->FindKeyframeSpan(cursor);
+        pAnimation->SampleTrackKeyframe(cursor, 0, &key);
+
+        Matrix matKey;   // identity
+        D3DXMatrixRotationQuaternion(&matKey, reinterpret_cast<const D3DXQUATERNION*>(key.quat));
+        matKey._41 = key.trans[0];
+        matKey._42 = key.trans[1];
+        matKey._43 = key.trans[2];
+
+        Matrix& out = (*pMatrices)[i];
+        out = matKey;
+        // The original then zeroes the translation row it just stored: only the rotation is kept.
+        out._41 = 0.0f;
+        out._42 = 0.0f;
+        out._43 = 0.0f;
+        fTime += fStep;
+    }
 }

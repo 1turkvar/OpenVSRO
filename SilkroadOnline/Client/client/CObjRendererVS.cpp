@@ -32,9 +32,6 @@ extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicat
 extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CShaderBlockManager* pManager,
                                                                             IFileManager* pFileManager,
                                                                             const LString* pPath);       // 0xC59650
-// Skeleton branch lookups (as in CCompoundObj.cpp).
-extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
-extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
 
 namespace
 {
@@ -973,9 +970,9 @@ namespace
     // else of the skeleton's first branch (NULL without either).
     const LVector<CRTSocket*>::Type* GetBonePalette(CCompoundObj* pObject, DWORD dwBranchId)
     {
-        CRTBranch* pBranch = Skeleton_FindBranch(pObject->m_pSkeleton, dwBranchId);
+        CRTBranch* pBranch = pObject->m_pSkeleton->FindBranch(dwBranchId);
         if (!pBranch)
-            pBranch = Skeleton_GetPrimaryBranch(pObject->m_pSkeleton);
+            pBranch = pObject->m_pSkeleton->GetPrimaryBranch();
         return pBranch ? &pBranch->m_sockets : NULL;
     }
 

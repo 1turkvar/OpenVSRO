@@ -29,6 +29,8 @@ public:
     void SetOrientation(const D3DXVECTOR3* pFront, const D3DXVECTOR3* pTop, DWORD dwApply);
     // 0xC5ABF0: obtain the 3D listener from the owning CDxSound and seed its parameters.
     BOOL Create(CDxSound* pDxSound);
+    // 0xC5AA40: IDirectSound3DListener8::CommitDeferredSettings; TRUE only with a listener and DS_OK.
+    BOOL CommitDeferredSettings();
 
     DS3DLISTENER             m_params;        // +0x04 cached listener parameters (dwSize 0x40)
     IDirectSound3DListener8* m_p3DListener;   // +0x44 the DirectSound 3D listener (NULL when absent)

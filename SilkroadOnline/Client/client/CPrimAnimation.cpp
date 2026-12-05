@@ -3,18 +3,49 @@
 #include <string.h>   // memcpy / memset
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
-// Foreign callees resolved through the sro_client coverage index (named typed externs at their original
-// address; real symbols resolve at the final client link). Compiles into the client lib only. The archive
-// reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive.
-extern int   ValidateAnimationFileHeader(void* pArchive, void* pHeaderBuf20); // 0xBFCFB0
-extern void* AnimKeyList_Insert(void* pList, void* pOutIter, void* pSeed); // 0x452230 std::list::insert (foreign fill of the node value)
+#include "client/JmxvFileHeader.h"   // JmxvBigEndianTag; BSAssertDialog
+#include <intrin.h>                  // __debugbreak
 
-namespace {
+// The archive reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive.
 
-// 8-byte seed the insert helper expands into a 16-byte AnimKeyRef node value.
-struct AnimKeySeed { int boneHandle; int index; };
+static const char s_szPrimAnimationFile[] =
+    "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\PrimAnimation.cpp";
 
-} // namespace
+// 0xBFCFB0 (__stdcall(archive, header)): read the 20-byte .ban header and check it. A file shorter than
+// the header asserts and fails; a version other than "0102" asserts and fails after the tag check; a tag
+// other than "BAN " asserts and fails.
+static BOOL ValidateAnimationFileHeader(CJArchiveFm& ar, char (&header)[20])
+{
+    BOOL bResult = TRUE;
+    char szPath[1024];
+    ar.m_pFileManager->GetFileName(ar.m_hFile, szPath, sizeof(szPath));
+    if (ar.m_pFileManager->GetFileSize(ar.m_hFile, NULL) < sizeof(header))
+    {
+        if (!BSAssertDialog(188, s_szPrimAnimationFile, "%s, File Version Error.", szPath))
+            __debugbreak();
+        return FALSE;
+    }
+
+    ar.Read(header, sizeof(header));
+    const BOOL bTagOk = JmxvBigEndianTag(header + 4) == 'BAN ';
+    const DWORD dwFileVersion = JmxvBigEndianTag(header + 8);
+    if (dwFileVersion != '0102')
+    {
+        // "%s, File Version Error.\n[current version: %d - file version: %d]" (CP949)
+        if (!BSAssertDialog(199, s_szPrimAnimationFile,
+                            "%s, File Version Error.\n[\xC7\xF6\xC0\xE7 \xB9\xF6\xC0\xFC: %d - \xC8\xAD\xC0\xCF \xB9\xF6\xC0\xFC: %d]",
+                            szPath, '0102', dwFileVersion))
+            __debugbreak();
+        bResult = FALSE;
+    }
+    if (!bTagOk)
+    {
+        if (!BSAssertDialog(205, s_szPrimAnimationFile, "%s, File Version Error.", szPath))
+            __debugbreak();
+        return FALSE;
+    }
+    return bResult;
+}
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -23,7 +54,7 @@ struct AnimKeySeed { int boneHandle; int index; };
 // 0xC01950
 CPrimAnimation::CPrimAnimation()
 {
-    // CPrim::CPrim ran first; m_animation, m_name2 and m_animKeys are constructed by the compiler.
+    // CPrim::CPrim ran first; m_animation, m_name2 and m_keyTimeIndex are constructed by the compiler.
     m_loaded = 0;
     m_formatType = 3;   // "JMXVBAN" format selector for CheckFileSignature
 }
@@ -31,7 +62,7 @@ CPrimAnimation::CPrimAnimation()
 // 0xC01A00 (scalar-deleting thunk 0xC01AE0, compiler re-emitted)
 CPrimAnimation::~CPrimAnimation()
 {
-    // Release the base child handles; m_animKeys, m_name2 and m_animation are destroyed by the compiler
+    // Release the base child handles; m_keyTimeIndex, m_name2 and m_animation are destroyed by the compiler
     // afterwards (reverse member order), then CPrim::~CPrim.
     CPrim::ClearElements();
 }
@@ -71,17 +102,16 @@ int CPrimAnimation::Load(void* pFileManager, void* pPath)
     const char* path = ((LString*)pPath)->c_str();
 
     if (fm->OpenArchive(&ar, path, 0x80000000 /*GENERIC_READ*/, 0)
-        && ValidateAnimationFileHeader(&ar, header))
+        && ValidateAnimationFileHeader(ar, header))
     {
         m_animation.ReadFromArchive(ar);
 
-        int index = 0;
-        for (LVector<int>::Type::const_iterator bone = m_animation.m_vecBoneHandles.begin();
-             bone != m_animation.m_vecBoneHandles.end(); ++bone, ++index)
+        // Map each keyframe time to its index (0x452230 is the map's insert).
+        DWORD index = 0;
+        for (LVector<DWORD>::Type::const_iterator time = m_animation.m_vecKeyTimes.begin();
+             time != m_animation.m_vecKeyTimes.end(); ++time, ++index)
         {
-            AnimKeySeed seed = { *bone, index };
-            BYTE outIter[12];                           // std::list<AnimKeyRef>::iterator (discarded)
-            AnimKeyList_Insert(&m_animKeys, outIter, &seed);
+            m_keyTimeIndex.insert(KeyTimeIndexMap::value_type(*time, index));
         }
         m_loaded = 1;
     }
@@ -99,4 +129,51 @@ int CPrimAnimation::IsResourceReady()
     if (m_name2.empty())
         return 0;
     return Load(g_GlobalObj.GetFileManager(0), &m_name2);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Keyframe sampling
+// ------------------------------------------------------------------------------------------------
+
+// 0xBFCE70
+void CPrimAnimation::SampleTrackKeyframe(const SAnimSampleCursor& cursor, DWORD nTrack, STransform7* pOut) const
+{
+    const AnimationTrack& track = m_animation.m_tracks[nTrack];
+    *pOut = track.vecKeys[cursor.nKey0];
+    if (cursor.nKey0 == cursor.nKey1)
+        return;
+
+    const STransform7& next = track.vecKeys[cursor.nKey1];
+    const float t = cursor.fBlend;
+    pOut->trans[0] = (next.trans[0] - pOut->trans[0]) * t + pOut->trans[0];
+    pOut->trans[1] = (next.trans[1] - pOut->trans[1]) * t + pOut->trans[1];
+    pOut->trans[2] = (next.trans[2] - pOut->trans[2]) * t + pOut->trans[2];
+    QuaternionSlerp(pOut->quat, next.quat, t);
+}
+
+// 0xBFDFE0
+BOOL CPrimAnimation::FindKeyframeSpan(SAnimSampleCursor& cursor) const
+{
+    KeyTimeIndexMap::const_iterator after = m_keyTimeIndex.upper_bound(cursor.dwTime);
+    if (after == m_keyTimeIndex.end())
+        return FALSE;
+
+    KeyTimeIndexMap::const_iterator before = after;
+    if (before != m_keyTimeIndex.begin())
+        --before;
+
+    const DWORD dwSpan = after->first - before->first;
+    if (dwSpan == 0)
+    {
+        // The time precedes the first key: hold the first keyframe.
+        cursor.fBlend = 0.0f;
+        cursor.nKey1  = before->second;
+        cursor.nKey0  = before->second;
+        return TRUE;
+    }
+
+    cursor.nKey0  = before->second;
+    cursor.nKey1  = after->second;
+    cursor.fBlend = (float)((double)(cursor.dwTime - before->first) / (double)dwSpan);
+    return TRUE;
 }

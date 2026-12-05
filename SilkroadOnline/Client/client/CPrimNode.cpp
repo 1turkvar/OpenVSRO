@@ -72,3 +72,18 @@ void CPrimNode::Release()
     g_poseMatrixPool192_1113A70.Free(m_pPose);
     m_pPose = NULL;
 }
+
+// 0xBF9E60
+void CPrimNode::SetBoneData(BoneData* pRecord)
+{
+    m_pBoneData = pRecord;
+    const float* apTransforms[3] = { pRecord->transform0, pRecord->transform1, pRecord->transform2 };
+    for (int i = 0; i < 3; ++i)
+    {
+        // 0xBF9CC0 is d3dx's D3DXMatrixRotationQuaternion (it writes the whole matrix, translation 0).
+        D3DXMatrixRotationQuaternion(&m_pPose[i], reinterpret_cast<const D3DXQUATERNION*>(apTransforms[i]));
+        m_pPose[i]._41 = apTransforms[i][4];
+        m_pPose[i]._42 = apTransforms[i][5];
+        m_pPose[i]._43 = apTransforms[i][6];
+    }
+}

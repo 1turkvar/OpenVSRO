@@ -2,6 +2,7 @@
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include <string.h>   // memset, memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
+#include "client/CPrimNode.h"            // CPrimNode::SetBoneData (the bone / dummy children)
 #include "client/BoneData.h"             // BoneData (the promoted bone record; this TU keeps the CPrimBranchNode alias)
 #include "EngineCommon/MemPool.h"        // CMemPool (the bone record pool)
 
@@ -20,7 +21,6 @@ extern "C" size_t __cdecl _mbstrlen(const char* s);               // 0xCC8378
 extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
 
 // -- PrimSkeleton.obj free helpers (index owner 'free'; names still sub_XXXX, kept verbatim + comment) ----
-extern DWORD* sub_BF9CC0(int pSlot);          // 0xBF9CC0 initialise one runtime pose-slot (quaternion part)
 extern int   sub_BF9880(int pVector, int count, int fill);  // 0xBF9880 reserve/resize CPrim::m_elements
 extern DWORD* sub_BFA490(char one);           // 0xBFA490 std::_Tree::_Buynode raw allocate (lib:stl)
 extern int   sub_BFAC50(char one);             // 0xBFAC50 std::_Tree insert rebalance (lib:stl)
@@ -126,7 +126,7 @@ int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
                 goto done;
             }
 
-            ApplyRecordTransforms((DWORD*)child, (int)record);
+            static_cast<CPrimNode*>(static_cast<CSubPrim*>(child))->SetBoneData(record);
             m_elements[i] = (int)child;
         }
 
@@ -217,31 +217,6 @@ CJArchiveFm& CPrimBranch::ReadTransform(CJArchiveFm& ar, float* pTransform)
     return ar;
 }
 
-// 0xBF9E60
-int CPrimBranch::ApplyRecordTransforms(DWORD* pPlayer, int pRecord)
-{
-    CPrimBranchElement* elem = (CPrimBranchElement*)pPlayer;
-    elem->record = (void*)pRecord;
-
-    int result = 0;
-    int poseOffset = 0;
-    for (int i = 0; i < 84; i += 28)       // the three transforms (stride 28 bytes)
-    {
-        CPrimBranchNode* record = (CPrimBranchNode*)elem->record;
-        sub_BF9CC0((int)record + 60 + i);  // build the quaternion part of the pose slot
-
-        // Copy the 3-float translation (at record + 76 + i) into the runtime pose buffer slot.
-        int* translation = (int*)((char*)record + 76 + i);
-        int* poseSlot = (int*)((char*)elem->poseBufferProxy + poseOffset + 48);
-        poseSlot[0] = translation[0];
-        poseSlot[1] = translation[1];
-        result      = translation[2];
-        poseSlot[2] = result;
-        poseOffset += 64;
-    }
-    return result;
-}
-
 // ------------------------------------------------------------------------------------------------
 // Child lookup / hierarchy linking - 0xBFA720 / 0xBFAFD0
 // ------------------------------------------------------------------------------------------------
@@ -254,15 +229,24 @@ int CPrimBranch::FindChildByName(DWORD* pOwner, int pName)
 
     for (LVector<int>::Type::iterator it = owner->m_elements.begin(); it != owner->m_elements.end(); ++it)
     {
-        void* element = (void*)*it;
-        // element->vtable[2]() returns the element's name holder; its name is an LString at +0x04.
-        typedef void* (__thiscall* FnGetNameHolder)(void*);
-        char* holder = (char*)((FnGetNameHolder)(*(void***)element)[2])(element);
-        const char* name = (*(DWORD*)(holder + 24) < 0x10u) ? (holder + 4) : *(const char**)(holder + 4);
-        if (!_stricmp(name, wanted))
-            return (int)element;
+        CSubPrim* element = reinterpret_cast<CSubPrim*>(*it);
+        if (!_stricmp(element->GetName()->c_str(), wanted))   // slot 2
+            return *it;
     }
     return 0;
+}
+
+// 0xBFA7B0
+int CPrimBranch::FindChildIndexByName(const LString& name) const
+{
+    int nIndex = 0;
+    for (LVector<int>::Type::const_iterator it = m_elements.begin(); it != m_elements.end(); ++it, ++nIndex)
+    {
+        CSubPrim* element = reinterpret_cast<CSubPrim*>(*it);
+        if (element && !_stricmp(element->GetName()->c_str(), name.c_str()))   // slot 2
+            return nIndex;
+    }
+    return -1;
 }
 
 // 0xBFAFD0
