@@ -35309,3 +35309,12 @@ sro_client	0x7a85c0	sub_7A85C0	CIFCOSSetup::ApplySettings
 sro_client	0x7a8600	sub_7A8600	CIFCOSSetup::ResetSettings
 sro_client	0x7a86a0	sub_7A86A0	CIFCOSSetup::~CIFCOSSetup (scalar deleting)
 sro_client	0x7a83d0	sub_7A83D0	CIFCOSSetup::GetCosId
+sro_client	0x7ef9b0	sub_7EF9B0	CIFCASChatView::CIFCASChatView
+sro_client	0x7efa20	sub_7EFA20	CIFCASChatView::~CIFCASChatView
+sro_client	0x7efa80	sub_7EFA80	CIFCASChatView::CreateObject
+sro_client	0x7ef930	sub_7EF930	CIFCASChatView::DestroyObject
+sro_client	0x7ef9f0	sub_7EF9F0	CIFCASChatView::GetClassMetadataAddress
+sro_client	0x7efa10	sub_7EFA10	CIFCASChatView::GetClassMetadataValue
+sro_client	0x7ef950	sub_7EF950	CIFCASChatView::GetSharedDispatchMetadata
+sro_client	0x7f0140	sub_7F0140	CIFCASChatView::OnCreate
+sro_client	0x7efaf0	sub_7EFAF0	CIFCASChatView::~CIFCASChatView (scalar deleting)
