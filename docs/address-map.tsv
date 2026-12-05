@@ -26821,3 +26821,83 @@ sro_client	0x778120	sub_778120	CGInterface::HandleObjectInteraction (inlined win
 sro_client	0x7992d0	sub_7992D0	CGInterface::m_by7B4 (inlined setter)
 sro_client	0x7992f0	sub_7992F0	CGInterface::m_by7B5 (inlined setter)
 sro_client	0x799310	sub_799310	CGInterface::m_by7B6 (inlined setter)
+sro_client	0x588c90	sub_588C90	CNIFCollectionItemStoryWnd::DestroyObject
+sro_client	0x588cb0	sub_588CB0	CNIFCollectionItemStoryWnd::GetSharedDispatchMetadata
+sro_client	0x588cc0	sub_588CC0	CNIFCollectionItemStoryWnd::CNIFCollectionItemStoryWnd
+sro_client	0x588cf0	sub_588CF0	CNIFCollectionItemStoryWnd::GetClassMetadataAddress
+sro_client	0x588d00	sub_588D00	CNIFCollectionItemStoryWnd::~CNIFCollectionItemStoryWnd
+sro_client	0x588d20	sub_588D20	CNIFCollectionItemStoryWnd::OnBindControls
+sro_client	0x588da0	sub_588DA0	CNIFCollectionItemStoryWnd::OnCloseClicked
+sro_client	0x588db0	sub_588DB0	CNIFCollectionItemStoryWnd::OnKeyDown
+sro_client	0x588de0	sub_588DE0	CNIFCollectionItemStoryWnd::GetClassMetadataValue
+sro_client	0x588df0	sub_588DF0	CNIFCollectionItemStoryWnd::CreateObject
+sro_client	0x588e60	sub_588E60	CNIFCollectionItemStoryWnd::`scalar deleting destructor'
+sro_client	0x588e80	sub_588E80	CNIFCollectionItemStoryWnd::ShowItem
+sro_client	0x588f50	sub_588F50	CNIFCollectionMsgBox::DestroyObject
+sro_client	0x588f70	sub_588F70	CNIFCollectionMsgBox::GetSharedDispatchMetadata
+sro_client	0x588f80	sub_588F80	CNIFCollectionMsgBox::CNIFCollectionMsgBox
+sro_client	0x588fb0	sub_588FB0	CNIFCollectionMsgBox::GetClassMetadataAddress
+sro_client	0x588fc0	sub_588FC0	CNIFCollectionMsgBox::~CNIFCollectionMsgBox
+sro_client	0x588fe0	sub_588FE0	CNIFCollectionMsgBox::OnBindControls
+sro_client	0x589020	sub_589020	CNIFCollectionMsgBox::OnConfirmClicked
+sro_client	0x589050	sub_589050	CNIFCollectionMsgBox::OnCancelClicked
+sro_client	0x589060	sub_589060	CNIFCollectionMsgBox::OnKeyDown
+sro_client	0x589090	sub_589090	CNIFCollectionMsgBox::GetClassMetadataValue
+sro_client	0x5890a0	sub_5890A0	CNIFCollectionMsgBox::CreateObject
+sro_client	0x589110	sub_589110	CNIFCollectionMsgBox::`scalar deleting destructor'
+sro_client	0x589130	sub_589130	CNIFCollectionMsgBox::ShowCollectionItem
+sro_client	0x589200	sub_589200	CNIFCollectionThemeParent::DestroyObject
+sro_client	0x589220	sub_589220	CNIFCollectionItemParent::DestroyObject
+sro_client	0x589240	sub_589240	CNIFCollectionWnd::DestroyObject
+sro_client	0x5892b0	sub_5892B0	CNIFCollectionItemSlot::DestroyObject
+sro_client	0x5892e0	sub_5892E0	CNIFCollectionWnd::GetSharedDispatchMetadata
+sro_client	0x5892f0	sub_5892F0	CNIFCollectionWnd::GetMsgBox
+sro_client	0x589300	sub_589300	CNIFCollectionWnd::ShowItemStory
+sro_client	0x589340	sub_589340	CNIFCollectionWnd::OnCloseClicked
+sro_client	0x589370	sub_589370	CNIFCollectionWnd::OnKeyDown
+sro_client	0x589400	sub_589400	CNIFCollectionItemSlot::GetSharedDispatchMetadata
+sro_client	0x589410	sub_589410	CNIFCollectionItemSlot::~CNIFCollectionItemSlot
+sro_client	0x589430	sub_589430	CNIFCollectionItemSlot::GetClassMetadataAddress
+sro_client	0x589440	sub_589440	CNIFCollectionItemSlot::SetItem
+sro_client	0x589450	sub_589450	CNIFCollectionItemSlot::GetItem
+sro_client	0x589460	sub_589460	CNIFCollectionItemSlot::StartHighlightAnimation
+sro_client	0x589480	sub_589480	CNIFCollectionItemSlot::OnTimer
+sro_client	0x589520	sub_589520	CNIFCollectionItemSlot::DispatchInputTree
+sro_client	0x589550	sub_589550	CNIFCollectionThemeParent::GetSharedDispatchMetadata
+sro_client	0x589560	sub_589560	CNIFCollectionThemeParent::CNIFCollectionThemeParent
+sro_client	0x589580	sub_589580	CNIFCollectionThemeParent::GetClassMetadataAddress
+sro_client	0x589590	sub_589590	CNIFCollectionThemeParent::~CNIFCollectionThemeParent
+sro_client	0x5895c0	sub_5895C0	CNIFCollectionItemParent::GetSharedDispatchMetadata
+sro_client	0x5895d0	sub_5895D0	CNIFCollectionItemParent::CNIFCollectionItemParent
+sro_client	0x5895f0	sub_5895F0	CNIFCollectionItemParent::GetClassMetadataAddress
+sro_client	0x589600	sub_589600	CNIFCollectionItemParent::~CNIFCollectionItemParent
+sro_client	0x589e30	sub_589E30	CNIFCollectionThemeParent::GetClassMetadataValue
+sro_client	0x589e40	sub_589E40	CNIFCollectionThemeParent::CreateObject
+sro_client	0x589eb0	sub_589EB0	CNIFCollectionItemParent::GetClassMetadataValue
+sro_client	0x589ec0	sub_589EC0	CNIFCollectionItemParent::CreateObject
+sro_client	0x589fb0	sub_589FB0	CNIFCollectionItemSlot::GetClassMetadataValue
+sro_client	0x589fe0	sub_589FE0	CNIFCollectionItemSlot::CNIFCollectionItemSlot
+sro_client	0x58a020	sub_58A020	CNIFCollectionItemSlot::`scalar deleting destructor'
+sro_client	0x58a040	sub_58A040	CNIFCollectionThemeParent::`scalar deleting destructor'
+sro_client	0x58a060	sub_58A060	CNIFCollectionItemParent::`scalar deleting destructor'
+sro_client	0x58a430	sub_58A430	CNIFCollectionItemSlot::CreateObject
+sro_client	0x58b4c0	sub_58B4C0	CNIFCollectionWnd::~CNIFCollectionWnd
+sro_client	0x58b600	sub_58B600	CNIFCollectionWnd::GetClassMetadataAddress
+sro_client	0x58b620	sub_58B620	CNIFCollectionWnd::GetClassMetadataValue
+sro_client	0x58b670	sub_58B670	CNIFCollectionWnd::`scalar deleting destructor'
+sro_client	0x58b6d0	sub_58B6D0	CNIFCollectionItemSlot::SetPicture
+sro_client	0x58d0e0	sub_58D0E0	CNIFCollectionWnd::RefreshThemeRows
+sro_client	0x58d1c0	sub_58D1C0	CNIFCollectionWnd::RefreshItemRows
+sro_client	0x58d410	sub_58D410	CNIFCollectionWnd::OnItemScrollChanged
+sro_client	0x58d430	sub_58D430	CNIFCollectionItemParent::OnMouseWheel
+sro_client	0x58d950	sub_58D950	CNIFCollectionWnd::SelectThemeSlot
+sro_client	0x58dac0	sub_58DAC0	CNIFCollectionWnd::ShowTheme
+sro_client	0x58dc00	sub_58DC00	CNIFCollectionWnd::OnThemeScrollChanged
+sro_client	0x58dcf0	sub_58DCF0	CNIFCollectionThemeParent::OnMouseWheel
+sro_client	0x58dfa0	sub_58DFA0	CNIFCollectionWnd::CNIFCollectionWnd
+sro_client	0x58e2b0	sub_58E2B0	CNIFCollectionWnd::CreateObject
+sro_client	0x58e470	sub_58E470	CNIFCollectionWnd::RegisterThemeSlot
+sro_client	0x58e580	sub_58E580	CNIFCollectionWnd::RegisterItemSlot
+sro_client	0x58e690	sub_58E690	CNIFCollectionWnd::FillThemeList
+sro_client	0x58e8b0	sub_58E8B0	CNIFCollectionItemSlot::OnBindControls
+sro_client	0x58eaa0	sub_58EAA0	CNIFCollectionWnd::OnBindControls

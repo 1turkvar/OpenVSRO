@@ -1998,6 +1998,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemStoryWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeParent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserWnd.obj \
