@@ -31252,3 +31252,13 @@ sro_client	0xa49820	sub_A49820	CIDecoDamageEffect::IsRunning
 sro_client	0xa496e0	sub_A496E0	CIDecoDamageEffect::Draw
 sro_client	0xa48010	sub_A48010	CIDeco::ScalarDeletingDestructor
 sro_client	0xa48fc0	sub_A48FC0	CIDecoDamageEffect::ScalarDeletingDestructor
+sro_client	0xa62e90	sub_A62E90	CIOBillboard::CIOBillboard
+sro_client	0xa62500	sub_A62500	CIOBillboard::~CIOBillboard
+sro_client	0xa62f40	sub_A62F40	CIOBillboard::CreateObject
+sro_client	0xa62320	sub_A62320	CIOBillboard::DestroyObject
+sro_client	0xa62570	sub_A62570	CIOBillboard::GetClassMetadataAddress
+sro_client	0xa62580	sub_A62580	CIOBillboard::GetClassMetadataValue
+sro_client	0xa626f0	sub_A626F0	CIOBillboard::UpdateBillboardElements
+sro_client	0xa62790	sub_A62790	CIOBillboard::SetVertexFormat
+sro_client	0xa62860	sub_A62860	CIOBillboard::RenderBillboard
+sro_client	0xa62590	sub_A62590	CIOBillboard::ScalarDeletingDestructor
