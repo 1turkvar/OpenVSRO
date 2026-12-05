@@ -1785,6 +1785,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimAnimation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Animation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AnimationTrack.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimBranch.obj \

@@ -37,15 +37,6 @@ DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
 // The animation type version of section 3.
 DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 
-// The name at the head of CPrimAnimation's Animation sub-object (AnimationData +0x04; the sub-object is
-// still built by the foreign Animation constructor, so only this view names it).
-struct SAnimationNameView
-{
-    void*   vftable;   // +0x00 Animation vftable
-    LString strName;   // +0x04 the animation name: the key of its palette data set
-};
-C_ASSERT(offsetof(SAnimationNameView, strName) == 0x04);
-
 namespace
 {
     const char* const kResObjectCpp =
@@ -325,8 +316,7 @@ void CResObject::RemovePrimitive(short nKind, int /*nKey*/, CPrim* pPrimitive)
     int nList = (nKind != KIND_MESH) ? PRIMLIST_ANIMATION : PRIMLIST_MESH;
     if (nList == PRIMLIST_ANIMATION && m_pPalette)
     {
-        const AnimationData& anim = static_cast<CPrimAnimation*>(pPrimitive)->m_animation;
-        m_pPalette->RemoveDataSet(reinterpret_cast<const SAnimationNameView*>(&anim)->strName);
+        m_pPalette->RemoveDataSet(static_cast<CPrimAnimation*>(pPrimitive)->m_animation.m_strName);
     }
     g_GlobalObj.GetResourceManager()->ReleasePrimitiveRef(pPrimitive);
 
