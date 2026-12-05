@@ -158,7 +158,7 @@ public:
     void OnEntryRemoved(CMsgStreamBuffer* pMsg);
     // 0x5E77F0 (the market packet handler): byPageCount pages.
     void ResizePages(BYTE byPageCount);
-    // 0x5D39C0 (inlined into CNIFOpenMarketAlramWnd::RebuildMarketLists): a copy of the pages.
+    // 0x5D3990 (inlined into CNIFOpenMarketAlramWnd::RebuildMarketLists): a copy of the pages.
     LVector<MarketPage>::Type GetPages() const      { return m_vecPages; }
     // 0x5DCA50 (inlined)
     BYTE IsRegistrationLocked() const               { return m_bRegistrationLocked; }

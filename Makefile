@@ -2050,6 +2050,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarket.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketAlramWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationCancelMsgBox.obj \
