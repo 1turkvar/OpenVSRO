@@ -84,10 +84,16 @@ public:
     virtual void MoveTo(int x, int y);
     // slot 39 (0x621090): MoveTo.
     virtual void MoveToAlias(int x, int y);
-    // Not ported yet (the base versions stay in the vtable until they are): slot 5 0x6191D0 OnTimer
-    // (the marker animation), slot 13 0x624380 DispatchEnabledPhases (the draw of the map, markers and
-    // overlays), slot 17 0x623220 DispatchInputTree (hover / click / drag / wheel), slot 23 0x624550
-    // SetVisible, slot 40 0x6160D0 VirtualHook40 (LoadMapTextures).
+    // slot 5 (0x6191D0, not ported yet): the marker animation timers.
+    virtual void OnTimer(DWORD dwTimerId);
+    // slot 13 (0x624380, not ported yet): the draw of the map, the markers and the overlays.
+    virtual int DispatchEnabledPhases();
+    // slot 17 (0x623220, not ported yet): hover, click, drag and wheel on the map.
+    virtual char DispatchInputTree(MSG* pMsg);
+    // slot 23 (0x624550, not ported yet): show / hide the map.
+    virtual int SetVisible(unsigned char bVisible);
+    // slot 40 (0x6160D0, not ported yet): load the textures of the current map (LoadMapTextures).
+    virtual void VirtualHook40();
     // --- new virtual slot 51 ---
     // slot 51 (0x60F4D0): the view rectangle inside the window (by the size mode).
     virtual void UpdateViewport();
@@ -225,7 +231,7 @@ public:
     DWORD                       m_adw97E8[6];               // +0x97E8 .. +0x97FF
     DWORD                       m_dw9800;                   // +0x9800 (ctor 0)
     DWORD                       m_dw9804;                   // +0x9804 (ctor 0)
-    DWORD                       m_dw9808;                   // +0x9808 (ctor 0)
+    DWORD                       m_dw9808;                   // +0x9808 the selected marker (ctor 0; CNIFFortressMapFrame watches it)
     DWORD                       m_adw980C[2];               // +0x980C
     CNIFWnd*                    m_pWnd9814;                 // +0x9814
     CNIFWnd*                    m_pWnd9818;                 // +0x9818 shown by the map mode (UpdateAutoMoveControls)

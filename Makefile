@@ -2071,6 +2071,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvpSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFortressMapFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEnchantWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFServerEvent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPageManager.obj \

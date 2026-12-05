@@ -29215,3 +29215,19 @@ sro_client	0x621ed0	sub_621ED0	CNIFWorldMap::~CNIFWorldMap
 sro_client	0x622b40	sub_622B40	CNIFWorldMap::`scalar deleting destructor'
 sro_client	0x6231e0	sub_6231E0	CNIFWorldMap::OnShowWorldOverview
 sro_client	0x624360	sub_624360	CNIFWorldMap::UpdateChildrenAndOrder
+sro_client	0x5a3a20	sub_5A3A20	CNIFFortressMapFrame::DestroyObject
+sro_client	0x5a3a40	sub_5A3A40	CNIFFortressMapFrame::GetSharedDispatchMetadata
+sro_client	0x5a3a50	sub_5A3A50	CNIFFortressMapFrame::OnCreate
+sro_client	0x5a3a60	sub_5A3A60	CNIFFortressMapFrame::VirtualHook40 (thunk to CNIFWorldMap)
+sro_client	0x5a3a70	sub_5A3A70	CNIFFortressMapFrame::UpdateChildrenAndOrder
+sro_client	0x5a3a90	sub_5A3A90	CNIFFortressMapFrame::SetVisible
+sro_client	0x5a3ad0	sub_5A3AD0	CNIFFortressMapFrame::DispatchEnabledPhases
+sro_client	0x5a3af0	sub_5A3AF0	CNIFFortressMapFrame::OnTimer (thunk to CNIFWorldMap)
+sro_client	0x5a3b00	sub_5A3B00	CNIFFortressMapFrame::UpdateViewport
+sro_client	0x5a3b50	sub_5A3B50	CNIFFortressMapFrame::DispatchInputTree
+sro_client	0x5a4b10	sub_5A4B10	CNIFFortressMapFrame::~CNIFFortressMapFrame
+sro_client	0x5a4bb0	sub_5A4BB0	CNIFFortressMapFrame::GetClassMetadataAddress
+sro_client	0x5a4bd0	sub_5A4BD0	CNIFFortressMapFrame::GetClassMetadataValue
+sro_client	0x5a4be0	sub_5A4BE0	CNIFFortressMapFrame::CNIFFortressMapFrame
+sro_client	0x5a4c80	sub_5A4C80	CNIFFortressMapFrame::`scalar deleting destructor'
+sro_client	0x5a4ca0	sub_5A4CA0	CNIFFortressMapFrame::CreateObject
