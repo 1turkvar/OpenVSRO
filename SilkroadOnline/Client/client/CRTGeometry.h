@@ -231,9 +231,11 @@ public:
                                      DWORD field30, DWORD field34, const DWORD* triple38,
                                      const DWORD* triple44, DWORD field50, DWORD field54); // 0xC350A0
 
+    // 0xC405C0 (also called by CCompoundObj): the material coverage of the runtime meshes is dropped.
+    void ClearMaterialCoverage();
+
 private:
     void ClearRuntimeMeshes();                               // 0xC3ACF0
-    void ClearMaterialCoverage();                            // 0xC405C0
 
 public:
     // vptr occupies +0x00.

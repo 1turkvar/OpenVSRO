@@ -1334,7 +1334,7 @@ const LString* CICPlayer::GetInteriorNameKey()
         return NULL;
     CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
     LVector<LString>::Type* pNames = pDungeon->GetStringListA();
-    const int nIndex = pBlock->vtbl->GetNameIndex(pBlock);
+    const int nIndex = pBlock->GetNameIndex();
     if ( nIndex < 0 )
         return NULL;
     return &(*pNames)[nIndex];
@@ -1348,7 +1348,7 @@ const LString* CICPlayer::GetInteriorFloorKey()
         return NULL;
     CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
     LVector<LString>::Type* pLabels = pDungeon->GetStringListB();
-    const int nIndex = pBlock->vtbl->GetFloorIndex(pBlock);
+    const int nIndex = pBlock->GetFloorIndex();
     if ( nIndex < 0 )
         return NULL;
     return &(*pLabels)[nIndex];

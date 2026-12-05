@@ -9,9 +9,6 @@
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\DungeonObj.cpp";
 
-// 0xA09210: operator>>(CJArchiveFm&, LString&) - read one length-prefixed narrow string. Shared with
-// the other object-engine loaders; declared here as the real free symbol.
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);  // 0xA09210
 
 // The bbox sentinels the constructor writes (flt_E1B85C / flt_E1B858 = +/-9.9999997e37).
 static const float kBoundsMax =  9.9999997e37f;
@@ -77,11 +74,9 @@ void CDungeonObj::ClearBlocks()
     for (LVector<CRTDunBlock*>::Type::iterator it = m_blocks.begin(); it != m_blocks.end(); ++it)
     {
         CRTDunBlock* b = *it;
-        // Run ~CRTDunBlock through its vtable with flags=0 (destroy, do NOT free: the storage is
-        // pooled), then return the item to the pool (poison + free-list push).
-        b->vtbl->ScalarDeletingDtor(b, 0);
-        g_dunBlockPool.CheckFree(b);
-        g_dunBlockPool.PushFree(b);
+        // The block destroyed and its item returned to the pool (CheckFree, the virtual destructor,
+        // poison + free-list push).
+        g_dunBlockPool.Delete(b);
     }
 
     m_blocks.clear();
@@ -115,7 +110,7 @@ CRTDunBlock* CDungeonObj::FindBlockByName(const LString& name)
     for (LVector<CRTDunBlock*>::Type::iterator it = m_blocks.begin(); it != m_blocks.end(); ++it)
     {
         CRTDunBlock*   b = *it;
-        const LString* pszName = b->vtbl->GetName(b);
+        const LString* pszName = b->GetName();
         const char*    psz = pszName->c_str();
         // Case-sensitive comparison on the user locale, as the original (CompareStringA == CSTR_EQUAL).
         if (CompareStringA(LOCALE_USER_DEFAULT, 0, psz, lstrlenA(psz), pszWanted, cchWanted) == CSTR_EQUAL)
@@ -180,18 +175,18 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
         int nFlagged = 0;
         for (int i = 0; i < nBlocks; ++i)
         {
-            CRTDunBlock* b = DunBlockPool_New(&g_dunBlockPool);   // 0xC20BF0, no null check (as original)
-            b->owner = this;
-            CRTDunBlock_LoadArchive(b, &ar);
+            CRTDunBlock* b = g_dunBlockPool.New();   // 0xC20BF0, no null check (as original)
+            b->m_pOwner = this;
+            b->Load(&ar);
             m_blocks[i] = b;
-            if (b->flags & 1)
+            if (b->m_dwFlags & 1)
                 ++nFlagged;
         }
 
         m_flaggedBlockIndices.resize(nFlagged, 0);
         int w = 0;
         for (int i = 0; i < nBlocks; ++i)
-            if (m_blocks[i]->flags & 1)
+            if (m_blocks[i]->m_dwFlags & 1)
                 m_flaggedBlockIndices[w++] = (DWORD)i;
     }
 
@@ -237,7 +232,7 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
         {
             m_stringListA.resize(cnt1);
             for (int i = 0; i < cnt1; ++i)
-                ReadArchiveString(&ar, &m_stringListA[i]);
+                ar.ReadString(m_stringListA[i]);
         }
 
         int cnt2 = 0;
@@ -248,7 +243,7 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
             // runs cnt2 times. cnt2 > cnt1 reads past the end; cnt2 < cnt1 leaves a stale tail.
             m_stringListB.resize(cnt1);
             for (int i = 0; i < cnt2; ++i)
-                ReadArchiveString(&ar, &m_stringListB[i]);
+                ar.ReadString(m_stringListB[i]);
         }
     }
 

@@ -1,4 +1,5 @@
 #include "CIFPartySlot.h"
+#include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFStatic.h"
 #include "CIFGauge.h"
 #include "CIFSelectableArea.h"
@@ -28,8 +29,6 @@ SGWndRuntimeClass g_CIFPartySlotRuntimeClass("CIFPartySlot", CIFPartySlot::Creat
 extern BYTE g_CIFPartySlotMessageMap_DA917C;
 
 // --- unported callees ---
-// CIFPlayerMiniInfo (interface window 11, unported): the render buffer of the local character's face.
-extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 
 namespace
 {
@@ -158,7 +157,8 @@ void CIFPartySlot::UpdateFace(DWORD dwPlayerId)
 {
     if ( dwPlayerId == g_pLocalPlayer->GetAccountId() )
     {
-        CBufRender* pRender = CIFPlayerMiniInfo_GetFaceRender(g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO));
+        CBufRender* pRender = static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO))
+                                  ->GetFaceRender();
         m_pFace->SetTexture(pRender->m_pTexture);
         return;
     }

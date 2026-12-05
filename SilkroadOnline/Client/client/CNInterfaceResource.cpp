@@ -12,8 +12,6 @@
 #include <string.h>                        // strlen
 
 
-// IsExactKindOf (0xB94B70): pObject's class is exactly pClassMeta (NULL -> false).
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);   // 0xB94B70
 
 CNInterfaceResource g_NInterfaceResource;   // 0x115DD40 (dynamic-init ctor 0x4688E0, atexit dtor 0x468B30)
 
@@ -40,7 +38,7 @@ namespace
     // The values only CNIFTabButton windows take from a layout entry.
     void ApplyTabButtonValues(CNIFWnd* pWnd, const SNInterfaceFileRecord& rec)
     {
-        if ( IsExactKindOf(pWnd, &g_CNIFTabButtonRuntimeClass) )
+        if ( pWnd->IsExactKindOf(&g_CNIFTabButtonRuntimeClass) )
         {
             CNIFTabButton* pTab = static_cast<CNIFTabButton*>(pWnd);
             pTab->m_nGroupId = rec.nTabGroup;

@@ -3,6 +3,8 @@
 #include "CRTGeometry.h"              // CRTGeometry (ported): m_resource (the palette-descriptor holder)
 #include "CResObject.h"               // CResObject::m_pPalette
 #include "CRTMod.h"                   // CRTMod (ported): the modifier base whose slot 6/7 virtuals are driven here
+#include "CCompoundObj.h"              // FindRuntimeGeometry (0xC1F720)
+#include "CModDataSet.h"              // the temporary set descriptor
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag> : the engine's typed object pool
 #include <new>                        // placement new over a pool block (inlined by CMemPool::New)
 
@@ -15,10 +17,7 @@ extern CMemPool<0x5330303032310000ui64, CRTModPalette, 1000, 1> g_modPalettePool
 // Foreign members / descriptors reached from here (typed __thiscall function pointers; VC2005 forbids a
 // free __thiscall declaration, so the ECX receiver is the first pointer parameter).
 // --------------------------------------------------------------------------------------------------
-extern CRTGeometry* (__thiscall* CCompoundObj_FindRuntimeGeometry)(CCompoundObj* pOwner, DWORD dwKey); // 0xC1F720 (DWORD key)
 extern int          (__thiscall* CRTModSet_FindRuntimeModByPrimitive)(CRTModSet* pSet, DWORD dwPrimitiveId); // 0xC7B280
-extern void         (__thiscall* CModDataSet_Construct)(CModDataSet* pDesc);   // 0xC0ACE0 (fills a raw 0x3C descriptor)
-extern void         (__thiscall* CModDataSet_Destruct)(CModDataSet* pDesc);    // 0xC0A0A0
 
 // Name of the implicit "program modifier" set (12 chars; same constant CRTModDriver uses).
 static const char PROG_MODSET_NAME[] = "!prog_modset";
@@ -87,7 +86,7 @@ CRTModSet* CFxModManager::GetActiveSet(DWORD id)
 // 0xC801F0
 CRTModSet* CFxModManager::CreateProgramModifier(DWORD id, DWORD param)
 {
-    CRTGeometry* pGeom = CCompoundObj_FindRuntimeGeometry(m_pOwner, id);
+    CRTGeometry* pGeom = m_pOwner->FindRuntimeGeometry(id);
     if (!pGeom)
         return NULL;
 
@@ -122,14 +121,9 @@ CRTModSet* CFxModManager::CreateProgramModifier(DWORD id, DWORD param)
 
     if (!pSet)
     {
-        // Build the program set from a temporary descriptor. The 0x3C buffer is raw storage: its real
-        // ctor/dtor (0xC0ACE0/0xC0A0A0) construct and destroy the descriptor's map/string members, so it
-        // must not be a C++ auto-constructed local.
-        DWORD descStorage[sizeof(CModDataSet) / sizeof(DWORD)];   // 4-byte-aligned raw 0x3C buffer
-        CModDataSet* pTmpDesc = reinterpret_cast<CModDataSet*>(descStorage);
-        CModDataSet_Construct(pTmpDesc);
-        pSet = pPalette->CreateRuntimeModSet(id, name, pTmpDesc);
-        CModDataSet_Destruct(pTmpDesc);
+        // Build the program set from a temporary (empty) descriptor (ctor 0xC0ACE0 / dtor 0xC0A0A0).
+        CModDataSet tmpDesc;
+        pSet = pPalette->CreateRuntimeModSet(id, name, &tmpDesc);
     }
 
     CRTMod* pModifier = static_cast<CRTMod*>(

@@ -6,6 +6,7 @@
 struct SUIEventInfo;
 struct SPartyMatchRegistration;
 struct SMentorRegPacket;
+struct SAlchemyProcessSlot;
 
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
@@ -226,6 +227,16 @@ struct SInterfaceNetSenderView
     // dwTargetId, byNewLevel}, withdraw the skill / mastery dwTargetId down to byNewLevel with the scroll.
     void SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillId, BYTE byNewLevel);
     void SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMasteryId, BYTE byNewLevel);
+    // The alchemy processing requests (CIFAlchemyProcess; the inventory slots go out + 13):
+    // 0x820FF0 (index SendAlchemySlotPair): request 0x7157 {byCount, bySlotA, bySlotB}, dissolve the
+    // equipment piece bySlotB with the Rondo 02 bySlotA.
+    void SendAlchemySlotPair(BYTE byCount, BYTE bySlotA, BYTE bySlotB);
+    // 0x821250 (index SendAccessoryDecomposition): request 0x7155 {byMode}: mode 2 {2, 1, dwCount,
+    // byItemCount, the slots of the used entries of the nine} dissolves, 1 cancels.
+    void SendAccessoryDecomposition(BYTE byMode, DWORD dwCount, BYTE byItemCount, const SAlchemyProcessSlot* pSlots);
+    // 0x8213B0 (index SendManufacturing): request 0x7155 {byMode}: mode 2 {2, 2, dwCount, byItemCount,
+    // the slots of the first five entries} manufactures, 1 cancels.
+    void SendAlchemyManufacture(BYTE byMode, DWORD dwCount, BYTE byItemCount, const SAlchemyProcessSlot* pSlots);
     // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
     // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
     void SendLetter(LWString* pAddressee, LWString* pText);

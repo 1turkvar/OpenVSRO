@@ -1006,6 +1006,21 @@ bool CCharacterDependentData::IsHostileGuildName(const LWString& strName)
     return false;
 }
 
+// 0x98B200
+void CCharacterDependentData::ClearSiegeGuilds()
+{
+    m_setSiegeGuilds.clear();
+}
+
+// 0x9981F0
+bool CCharacterDependentData::AddSiegeGuild(DWORD dwGuildId)
+{
+    if (!dwGuildId)
+        return false;
+    m_setSiegeGuilds.insert(dwGuildId);
+    return true;
+}
+
 // 0x998230
 bool CCharacterDependentData::IsSiegeGuild(DWORD dwGuildId)
 {
