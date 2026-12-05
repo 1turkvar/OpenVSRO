@@ -32844,3 +32844,128 @@ sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPrevEntry
 sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveScript
 sro_client	0x4e01c0	sub_4E01C0	CCamerWorkingObject::~CCamerWorkingObject (scalar deleting destructor)
 sro_client	0x4df180	sub_4DF180	CCamerWorkingObject::GetScenario (inline accessor)
+sro_client	0x81ba10	sub_81BA10	SInterfaceNetSender::RequestActionOnTarget
+sro_client	0x9ec850	sub_9EC850	AngleToDirectionXZ
+sro_client	0x9ec9a0	sub_9EC9A0	RandomInRange
+sro_client	0x9ecc70	sub_9ECC70	ComputeRegionDistanceXZ
+sro_client	0x9ecdb0	sub_9ECDB0	ComputeRegionDistance3D
+sro_client	0x9ecf10	sub_9ECF10	ComputeWorldPositionDelta
+sro_client	0x9ed130	sub_9ED130	HeadingFromVector
+sro_client	0x9ed1e0	sub_9ED1E0	ComputeRegionDistanceSquared
+sro_client	0x9ed390	sub_9ED390	MoveTowardPositionStepwise
+sro_client	0x9ed6e0	sub_9ED6E0	MoveTowardPosition
+sro_client	0x9ed850	sub_9ED850	MoveTowardPositionHorizontal
+sro_client	0x9e18f0	sub_9E18F0	FindNearestItemId
+sro_client	0x9eaa60	sub_9EAA60	STrajectory::STrajectory
+sro_client	0x9eaaa0	sub_9EAAA0	STrajectory::Initialize
+sro_client	0x9eac50	sub_9EAC50	STrajectory::Update
+sro_client	0x9eb080	sub_9EB080	STrajectory::Translate
+sro_client	0x667cb0	sub_667CB0	SPackagePaymentData::HasDevice
+sro_client	0x8b00f0	sub_8B00F0	STimeCheck::InitTimer
+sro_client	0x8b0170	sub_8B0170	STimeCheck::UpdateTickCount
+sro_client	0x8b01b0	sub_8B01B0	STimeCheck::GetCurrentTime
+sro_client	0x7dd4f0	sub_7DD4F0	OpenBuySilkPage
+sro_client	0x7dd590	sub_7DD590	OpenCouponExchangePage
+sro_client	0x997f30	sub_997F30	CCharacterDependentData::IsGuildMemberWithRole8
+sro_client	0x997f60	sub_997F60	CCharacterDependentData::IsGuildMemberWithRole16
+sro_client	0x997f90	sub_997F90	CCharacterDependentData::IsGuildMemberWithRole32
+sro_client	0x989d20	sub_989D20	CCharacterDependentData::IsTrainingCampMaster
+sro_client	0x808f60	sub_808F60	STypeID::IsTypeId_3_1_13_4
+sro_client	0x835510	sub_835510	ApplyClientResolution
+sro_client	0x901ad0	sub_901AD0	CGlobalDataManager::GetBattleRankTitle
+sro_client	0x653a20	sub_653A20	FormatWString
+sro_client	0xcc19a0	sub_CC19A0	CEELinkedList<CEFController>::CEELinkedList
+sro_client	0xcc1a80	Append	CEELinkedList<CEFController>::Append
+sro_client	0xcc1b50	Remove	CEELinkedList<CEFController>::Remove
+sro_client	0xcc1ac0	InsertBefore	CEELinkedList<CEFController>::InsertBefore
+sro_client	0xcb8900	PopFront	CEELinkedList<CEFController>::PopFront
+sro_client	0xcc1d10	Destroy	CEELinkedList<CEFController>::~CEELinkedList
+sro_client	0xcc1d40	DeletingDestroy	CEELinkedList<CEFController>::scalar_deleting_dtor
+sro_client	0xc85ae0	PushBack	CEELinkedList<CEFGroup>::Append
+sro_client	0xc87360	AppendNode	CEELinkedList<CEFElement>::Append
+sro_client	0xc873a0	RemoveNode	CEELinkedList<CEFElement>::Remove
+sro_client	0xcc1a40	Append	CEELinkedList<CEFStoredObject>::Append
+sro_client	0xcc1db0	Remove	CEELinkedList<CEFStoredObject>::Remove
+sro_client	0xcc1d00	Destroy	CEELinkedList<CEFStoredObject>::~CEELinkedList
+sro_client	0xcc1d20	DeletingDestroy	CEELinkedList<CEFStoredObject>::scalar_deleting_dtor
+sro_client	0xcc1bc0	Append	CEELinkedList<CEFUpdater>::Append
+sro_client	0xc85cb0	ScalarDeletingDestructor	CEELinkedList<CEFUpdater>::scalar_deleting_dtor
+sro_client	0xc85c90	ScalarDeletingDestructor	CEELinkedList<CEFGroup>::scalar_deleting_dtor
+sro_client	0xc85bf0	Destructor	CEELinkedList<CEFElement>::~CEELinkedList
+sro_client	0xc85c70	ScalarDeletingDestructor	CEELinkedList<CEFElement>::scalar_deleting_dtor
+sro_client	0xc8fe80	ScalarDeletingDestructor	CEELinkedList<CEFEffect>::scalar_deleting_dtor
+sro_client	0xc859f0	sub_C859F0	CEELinkedList<CEFElement>::CEELinkedList
+sro_client	0xc8e820	sub_C8E820	CEELinkedList<CEFEffect>::CEELinkedList
+sro_client	0xcb9d70	nullsub_4133	CEFController::Save
+sro_client	0xcb9d80	nullsub_4134	CEFController::Load
+sro_client	0xcb9d90	nullsub_4135	CEFController::Init
+sro_client	0xcb9da0	nullsub_4136	CEFController::ApplyLinks
+sro_client	0xcb9db0	nullsub_4137	CEFController::Apply
+sro_client	0xe0f8ac	off_E0F8AC	CEFController::classCEFController
+sro_client	0xe0fbc0	off_E0FBC0	CEEObject::classCEEObject
+
+sro_client	0xc8fc50	IEECommand::IEECommand	IEECommand::IEECommand
+sro_client	0xc9a030	WriteStringToStream	IEESaveArchive::WriteString
+sro_client	0xca8080	RegisterParameterFactory	SEETypeRegistry::RegisterParameter
+sro_client	0xca8140	RegisterCommandFactory	SEETypeRegistry::RegisterCommand
+sro_client	0xca41e0	FindFactoryByName	SEETypeRegistry::FindParameterType
+sro_client	0xca4180	FindEntryInfoByName	SEETypeRegistry::FindCommandType
+sro_client	0xca4240	GetFirstParameter	CEEGlobalData::FindParameter
+sro_client	0xca39f0	ApplySources	CEEGlobalData::EvaluateParameters
+sro_client	0xca0f20	InitFromOwner	SEESourceRecord::SEESourceRecord
+sro_client	0xca5320	BindToEntryByName	SEESourceRecord::BindName
+sro_client	0xca10c0	SetFlagIfBound	SEESourceRecord::SetOption
+sro_client	0xca0f40	ComputeSampleRange	SEESourceRecord::GetFrameRange
+sro_client	0xca4470	CreateCommand	SEESourceRecord::CreateCommand
+sro_client	0xca29d0	Serialize	SEESourceRecord::Save
+sro_client	0xca5460	Deserialize	SEESourceRecord::Load
+sro_client	0xca1b50	Construct	CEESource::CEESource
+sro_client	0xca1b80	Destroy	CEESource::~CEESource
+sro_client	0xca10d0	EvaluateSource	CEESource::EvaluateSources
+sro_client	0xca5810	BindEntryAndSetFlag	CEESource::SetSource
+sro_client	0xca1bd0	Destroy	CEEStaticCommand::~CEEStaticCommand
+sro_client	0xca44e0	RebuildCommand	CEEStaticCommand::RebuildCommands
+sro_client	0xca3e20	Destroy	CEEOneCommand::~CEEOneCommand
+sro_client	0xca65e0	RebuildCommands	CEEOneCommand::RebuildCommands
+sro_client	0xca4510	Construct	CEESourceList::CEESourceList
+sro_client	0xca3a90	Destroy	CEESourceList::~CEESourceList
+sro_client	0xca2a90	EvaluateSources	CEESourceList::EvaluateSources
+sro_client	0xca1100	nullsub_4100	CEESourceList::RebuildCommands
+sro_client	0xca67f0	AddSource	CEESourceList::AddSource
+sro_client	0xca6910	AddTimedSource	CEESourceList::AddSourceWithRange
+sro_client	0xca6b70	CopySourcesTo	CEESourceList::CopySourcesTo
+sro_client	0xca6780	AddEntryFromReader	CEESourceList::LoadSource
+sro_client	0xca3290	DestroyAllEntries	CEESourceList::ClearSources
+sro_client	0xcc2a20	Constructor	CEEStaticProgram::CEEStaticProgram
+sro_client	0xca42b0	Destroy	CEEStaticProgram::~CEEStaticProgram
+sro_client	0xca6c70	RebuildProgram	CEEStaticProgram::RebuildCommands
+sro_client	0xcc3700	Constructor	CEEProgram::CEEProgram
+sro_client	0xca8960	Destroy	CEEProgram::~CEEProgram
+sro_client	0xca9070	RebuildFrameCommands	CEEProgram::RebuildCommands
+sro_client	0xcc47d0	Construct	CEEMemSaveArchive::CEEMemSaveArchive
+sro_client	0xcc46e0	Destroy	CEEMemSaveArchive::~CEEMemSaveArchive
+sro_client	0xcc4a00	Write	CEEMemSaveArchive::Write
+sro_client	0xcc4600	Clear	CEEMemSaveArchive::FreeChunks
+sro_client	0xcc4a60	MemoryStreamFlatten	CEEMemSaveArchive::Concatenate
+sro_client	0xcc48a0	Constructor	CEFFileSaveArchive::CEFFileSaveArchive
+sro_client	0xcc4bb0	MemoryStreamSaveToFile	CEFFileSaveArchive::SaveToFile
+sro_client	0xca2b00	SerializeEntryList	operator<<(IEESaveArchive&, CEESourceList&)
+sro_client	0xca7280	DeserializeEntryList	operator>>(CJArchiveFm&, CEESourceList&)
+sro_client	0xca2a70	SaveCommand	operator<<(IEESaveArchive&, CEESource&)
+sro_client	0xca57e0	LoadCommand	operator>>(CJArchiveFm&, CEESource&)
+sro_client	0xca2510	DeletingDestroy	CEESource::scalar_deleting_dtor
+sro_client	0xca2470	ScalarDeletingDestructor	CEEStaticCommand::scalar_deleting_dtor
+sro_client	0xca4120	DeletingDestroy	CEEOneCommand::scalar_deleting_dtor
+sro_client	0xca3ef0	DeletingDestroy	CEESourceList::scalar_deleting_dtor
+sro_client	0xca4430	DeletingDestroy	CEEStaticProgram::scalar_deleting_dtor
+sro_client	0xca8ec0	ScalarDeletingDestructor	CEEProgram::scalar_deleting_dtor
+sro_client	0xcc4770	DeletingDestroy	CEEMemSaveArchive::scalar_deleting_dtor
+sro_client	0xcc4930	DeletingDestroy	CEFFileSaveArchive::scalar_deleting_dtor
+sro_client	0x1119ea8	dword_1119EA8	g_pEFFileManager
+sro_client	0x1119e58	unk_1119E58	g_EETypeRegistry (SEETypeRegistry)
+sro_client	0xc8fc60	nullsub_2376	IEECommand::BindParameter0 (vslot 0)
+sro_client	0xc8fc70	nullsub_4072	IEECommand::BindParameter1 (vslot 1)
+sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
+sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
+sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
+sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)

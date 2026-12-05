@@ -1650,6 +1650,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NavPlaceMath.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ItemMallLinks.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientResolution.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFormat.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NearestItemSearch.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STrajectory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigationDeadreckon.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPreUseItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
@@ -1974,6 +1980,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SkinedNavMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEMemSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEOneCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESource.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESourceList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFFileSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEESourceRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEETypeRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \
