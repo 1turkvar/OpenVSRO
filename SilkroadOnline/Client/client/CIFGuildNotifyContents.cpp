@@ -12,7 +12,8 @@ SGWndRuntimeClass g_CIFGuildNotifyContentsRuntimeClass("CIFGuildNotifyContents",
                                                        CIFGuildNotifyContents::DestroyObject, &g_CIFFrameRuntimeClass,
                                                        sizeof(CIFGuildNotifyContents), 0);
 
-// 0xDB0338: the CIFGuildNotifyContents message map (OnClose 0x70B100), walked by the dispatcher.
+// 0xDB0338: the CIFGuildNotifyContents message map (OnClose 0x70B100, OnScrollMessage 0x70B130), walked by
+// the dispatcher.
 extern BYTE g_CIFGuildNotifyContentsMessageMap_DB0338;
 
 namespace
@@ -142,4 +143,13 @@ void CIFGuildNotifyContents::OnClose()
 {
     if ( GetParent()->IsKindOf(&g_CIFApprenticeShipRuntimeClass) )
         SetVisible(0);
+}
+
+// 0x70B130
+int CIFGuildNotifyContents::OnScrollMessage(const MSG* pMsg, int /*nParam*/)
+{
+    CIFTextBox* pText = static_cast<CIFTextBox*>(m_resource.FindValueByKey(CONTROL_TEXT, true));
+    if ( pText )
+        pText->OnScrollPos((int)pMsg->lParam);   // CLinkedScroll slot 1
+    return 0;
 }

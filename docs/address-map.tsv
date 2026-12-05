@@ -35603,3 +35603,8 @@ sro_client	0x411f60	sub_411F60	CRegionManagerBody::DispatchZoneEvent
 sro_client	0x4121e0	sub_4121E0	CRegionManagerBody::RegisterObjectInfo
 sro_client	0x414820	sub_414820	CRegionManagerBody::RegisterInstanceZone
 sro_client	0x415200	sub_415200	CNavObjMeshCache::Release
+
+sro_client	0x70d110	sub_70D110	CIFFriend::OnDeleteConfirmResult
+sro_client	0x707cc0	sub_707CC0	CIFGuildLevelUp::OnConfirm
+sro_client	0x707ce0	sub_707CE0	CIFGuildLevelUp::OnCancel
+sro_client	0x70b130	sub_70B130	CIFGuildNotifyContents::OnScrollMessage
