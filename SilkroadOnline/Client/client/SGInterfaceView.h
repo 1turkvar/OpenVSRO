@@ -7,7 +7,7 @@
 
 class CGWnd;
 class CAutoPotion;
-struct SIFHelperBubbleView;
+class CIFHelperBubbleWindow;
 
 // SGInterfaceView: a minimal view of the game interface singleton CGInterface (pointer global
 // 0x110F80C; unported). Only the fields the entity layer reads are named: the selected-object id
@@ -36,7 +36,7 @@ struct SGInterfaceView
     BYTE   reserved_700[0x1C];    // +0x700 .. +0x71B
     BYTE   bHideStatusBars;       // +0x71C  no status bar is drawn over characters while set
     BYTE   reserved_71D[0x13];    // +0x71D .. +0x72F
-    SIFHelperBubbleView* pHelperBubble; // +0x730  CIFHelperBubbleWindow, the tooltip bubble (inlined
+    CIFHelperBubbleWindow* pHelperBubble; // +0x730  the tooltip bubble (inlined
                                   //         getter 0x798DB0; CIFWnd::ShowTooltip / OnWndMessage)
     BYTE   reserved_734[0x14];    // +0x734 .. +0x747
     CMessageBoxManager msgBoxManager; // +0x748  the open message boxes (inlined getter 0x778B90)

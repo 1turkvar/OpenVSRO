@@ -1698,6 +1698,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
@@ -1921,6 +1922,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTileWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
@@ -1931,6 +1933,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \

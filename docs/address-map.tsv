@@ -25006,3 +25006,73 @@ sro_client	0x475e40	sub_475E40	CNGFontTexture::SetMaxWidth
 sro_client	0x476090	sub_476090	CNGFontTexture::UpdateTextExtent
 sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasMaskInSlot
 sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SelectState
+sro_client	0x776930	sub_776930	CIFHelperBubbleWindow::CIFHelperBubbleWindow
+sro_client	0x776980	sub_776980	CIFHelperBubbleWindow::~CIFHelperBubbleWindow
+sro_client	0x776b90	sub_776B90	CIFHelperBubbleWindow::`scalar deleting destructor'
+sro_client	0x776b00	sub_776B00	CIFHelperBubbleWindow::~CIFHelperBubbleWindow (CTextBoard thunk)
+sro_client	0x776970	sub_776970	CIFHelperBubbleWindow::GetClassMetadataAddress
+sro_client	0x776b10	sub_776B10	CIFHelperBubbleWindow::GetClassMetadataValue
+sro_client	0x776b20	sub_776B20	CIFHelperBubbleWindow::CreateObject
+sro_client	0x776910	sub_776910	CIFHelperBubbleWindow::DestroyObject
+sro_client	0x7769a0	sub_7769A0	CIFHelperBubbleWindow::SetTipText
+sro_client	0x776a00	sub_776A00	CIFHelperBubbleWindow::ResetBubble
+sro_client	0x776a60	sub_776A60	CIFHelperBubbleWindow::SetItemSignsVisible
+sro_client	0x776aa0	sub_776AA0	CIFHelperBubbleWindow::SetMarksVisible
+sro_client	0x776bb0	sub_776BB0	CIFHelperBubbleWindow::DispatchEnabledPhases
+sro_client	0x776c00	sub_776C00	CIFHelperBubbleWindow::PositionNear
+sro_client	0x776d20	AddTextLinePadded	CIFHelperBubbleWindow::AddTextLine
+sro_client	0x776ea0	sub_776EA0	CIFHelperBubbleWindow::OnCreate
+sro_client	0x777020	sub_777020	CIFHelperBubbleWindow::ResizeToText
+sro_client	0x7771e0	sub_7771E0	CIFHelperBubbleWindow::AddDiamondTextLine
+sro_client	0x777390	sub_777390	CIFHelperBubbleWindow::SetPmlText
+sro_client	0x483030	GetRuntimeClass	CNIFListCtrl::GetClassMetadataAddress
+sro_client	0x483040	GetClassId	CNIFListCtrl::GetClassMetadataValue
+sro_client	0x483050	sub_483050	CNIFListCtrl::CreateObject
+sro_client	0x4830c0	sub_4830C0	CNIFListCtrl::DestroyObject
+sro_client	0x483130	InitializeItemText	SNIFListItem::CreateText
+sro_client	0x483200	CNIFListCtrl	CNIFListCtrl::CNIFListCtrl
+sro_client	0x483330	ScalarDeletingDestructor	CNIFListCtrl::`scalar deleting destructor'
+sro_client	0x483390	~CNIFListCtrl	CNIFListCtrl::~CNIFListCtrl
+sro_client	0x483440	OnCreate	CNIFListCtrl::OnCreate
+sro_client	0x483460	Render	CNIFListCtrl::DispatchEnabledPhases
+sro_client	0x483a70	DrawRowBackground	CNIFListCtrl::RenderSelectionRect
+sro_client	0x483dd0	SetItemHighlight	CNIFListCtrl::SetItemGroupState
+sro_client	0x483f20	OnMouseMessage	CNIFListCtrl::DispatchInputTree
+sro_client	0x4841a0	GetVisibleRowCount	CNIFListCtrl::GetVisibleExtent
+sro_client	0x484240	GetItemText	CNIFListCtrl::GetItemText
+sro_client	0x4842b0	GetItemData	CNIFListCtrl::GetItemData
+sro_client	0x484310	SetSelection	CNIFListCtrl::SetSelectedRow
+sro_client	0x484340	InsertItem	CNIFListCtrl::InsertItem
+sro_client	0x4845a0	InsertItem	CNIFListCtrl::AddItem
+sro_client	0x4846e0	RemoveFirstItem	CNIFListCtrl::RemoveFirstItem
+sro_client	0x4847f0	sub_4847F0	CNIFListCtrl::DeleteAllItems
+sro_client	0x484890	SetRowHeight	CNIFListCtrl::SetRowHeight
+sro_client	0x4849f0	ClearHover	CNIFListCtrl::ClearHover
+sro_client	0x484a10	HitTestItem	CNIFListCtrl::HitTestItem
+sro_client	0x484b60	OnMessage	CNIFListCtrl::OnWndMessage
+sro_client	0x484bc0	SetFirstVisibleItem	CNIFListCtrl::OnScrollPos
+sro_client	0x484c00	GetItemCount	CNIFListCtrl::GetContentExtent
+sro_client	0x4854b0	ScalarDeletingDestructorThunk	CNIFListCtrl::~CNIFListCtrl (CNIFTextBoard thunk)
+sro_client	0x4802a0	GetRuntimeClass	CNIFTextBox::GetClassMetadataAddress
+sro_client	0x4802b0	GetClassId	CNIFTextBox::GetClassMetadataValue
+sro_client	0x4802c0	sub_4802C0	CNIFTextBox::CreateObject
+sro_client	0x480330	sub_480330	CNIFTextBox::DestroyObject
+sro_client	0x480350	GetMessageMap	CNIFTextBox::GetSharedDispatchMetadata
+sro_client	0x480360	CNIFTextBox	CNIFTextBox::CNIFTextBox
+sro_client	0x480400	ScalarDeletingDestructor	CNIFTextBox::`scalar deleting destructor'
+sro_client	0x480460	~CNIFTextBox	CNIFTextBox::~CNIFTextBox
+sro_client	0x4804f0	OnCreate	CNIFTextBox::OnCreate
+sro_client	0x480510	SetSizeUpdateScrollbar	CNIFTextBox::SetExtent
+sro_client	0x480560	OnSize	CNIFTextBox::SetExtentAlias
+sro_client	0x480590	Render	CNIFTextBox::DispatchEnabledPhases
+sro_client	0x4805a0	nullsub_637	CNIFTextBox::VirtualHook51
+sro_client	0x4805b0	OnMouseMessage	CNIFTextBox::DispatchInputTree
+sro_client	0x4805c0	RebuildLines	CNIFTextBox::RebuildLines
+sro_client	0x480620	AppendFormattedText	CNIFTextBox::SetTextFormatted
+sro_client	0x4806a0	SetText	CNIFTextBox::SetText
+sro_client	0x4807a0	ResetAndAddLine	CNIFTextBox::SetTextColored
+sro_client	0x480820	AppendLineWrapped	CNIFTextBox::AppendWrappedLine
+sro_client	0x480f80	AddLine	CNIFTextBox::AddLine
+sro_client	0x4810c0	AddTextLine	CNIFTextBox::AddTextW
+sro_client	0x481210	Clear	CNIFTextBox::Clear
+sro_client	0x481e30	ScalarDeletingDestructorThunk	CNIFTextBox::~CNIFTextBox (CNIFTextBoard thunk)
