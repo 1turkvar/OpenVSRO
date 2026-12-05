@@ -1306,10 +1306,6 @@ extern BYTE  g_actionSourceHideB;        // 0x00EC6424
 extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 
 // --- foreign functions used by part B -------------------------------------------------------------------
-// Runtime-class test variant (free in the index; receiver = the object).
-// The BSTrace logger (printf-style).
-// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // 0x9C75E0 (free): the effect id of a quest mark kind.
 int GetStateEffectId(BYTE byMarkState)
 {

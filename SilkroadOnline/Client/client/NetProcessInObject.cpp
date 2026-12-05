@@ -23,6 +23,8 @@
 #include "SGWndRuntimeClass.h"
 #include "CNIFUnderMenuBar.h"
 #include "CIFWnd.h"
+#include "CIFPlayerMiniInfo.h"
+#include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CICNPC.h"                      // g_CICNPCRuntimeClass
 #include "Data/LevelData.h"               // SLevelRecord
 #include "SPartyInfo.h"
@@ -97,11 +99,7 @@ extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);   
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
 extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
-extern void (__thiscall* CIFCOSInfo_UpdateHpAndLevelDisplay)(CIFWnd* pInfo, BYTE bLevelUp);       // 0x7A30A0
-extern void (__thiscall* CIFCOSInfo_RefreshPetInfo)(CIFWnd* pInfo);                               // 0x7A3E60
-extern void (__thiscall* CIFCOSInfo_RefreshPetName)(CIFWnd* pInfo);                               // 0x7A3F20
 extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
-extern CIFWnd* (__thiscall* CIFPlayerMiniInfo_GetVisiblePetMiniInfo)(CGWnd* pPlayerMiniInfo);      // 0x7B5460
 extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
@@ -149,8 +147,6 @@ namespace
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
-// 0xA950A0: the id of the skill code name pszName (*pFound: found).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
@@ -315,7 +311,7 @@ namespace
     // The pet mini information of the player window (11) shows the pet dwCosId.
     void BindPetMiniInfo(DWORD dwCosId)
     {
-        if ( CIFWnd* pMiniInfo = CIFPlayerMiniInfo_GetVisiblePetMiniInfo(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO)) )
+        if ( CIFWnd* pMiniInfo = static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->GetVisiblePetMiniInfo() )
             CIFPetMiniInfo_BindPet(pMiniInfo, dwCosId);
     }
 
@@ -2149,7 +2145,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
         {
             if ( pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_UpdateHpAndLevelDisplay(pCosWnd->GetInfoWnd(), bLevelUp);
+                pCosWnd->GetInfoWnd()->UpdateHpAndLevelDisplay(bLevelUp != 0);
         }
         if ( pCos->byType == COS_TYPE_GOLD_PET && bLevelUp )
             BindPetMiniInfo(dwCosId);
@@ -2170,7 +2166,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
             if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
             {
                 if ( pCosWnd->GetInfoWnd() )
-                    CIFCOSInfo_RefreshPetName(pCosWnd->GetInfoWnd());
+                    pCosWnd->GetInfoWnd()->RefreshPetName();
             }
             if ( CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(dwCosId) )
                 pItem->m_strName = LWString(strWideName);                       // 0x8BC050 (by value)
@@ -2207,7 +2203,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
         {
             if ( pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_RefreshPetInfo(pCosWnd->GetInfoWnd());
+                pCosWnd->GetInfoWnd()->RefreshPetInfo();
         }
         if ( CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(g_pCGInterface->GetCosManagerWnd(), dwCosId) )
             CIFCOSStatus_SetPet(pStatus, dwCosId);

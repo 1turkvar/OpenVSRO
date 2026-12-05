@@ -2,12 +2,11 @@
 
 #include "client/CICharactor.h"         // AddAttachedEntity
 #include "CIDecoSkill.h"
+#include "GlobalEffectManager.h"         // ResolveNameToId (0xA950A0)
 
 class CIEntity;
 
 // --- foreign (unported) entry points ----------------------------------------------------------------
-// The id of a code name (free; pFound is an optional out-pointer, passed NULL).
-extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 
 // 0x95E3D0
 CItemEffect::CItemEffect()

@@ -48,6 +48,8 @@
 #include "CICATStruct.h"
 #include "CNIFWorldMap.h"
 #include "CIFWnd.h"                     // FormatToStaticWString
+#include "CIFPlayerMiniInfo.h"
+#include "CIFGhaCha.h"
 #include "CGame.h"                      // g_Game (the debug option of the settings)
 #include "TypeID.h"
 #include "Data/SSkillTooltipInfo.h"
@@ -60,8 +62,6 @@ class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_StartCooldown)(CIFAction* pAction, int nSeconds);            // 0x6A2B40
 // 0x6A3FB0 (CIFAction, unported): the action window's icon.
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// 0x748270 (CIFGhaCha, index ShowDrawResult): the draw outcome byResult in the gacha window.
-extern void (__thiscall* CIFGhaCha_ShowDrawResult)(CIFWnd* pGhaCha, BYTE byResult);           // 0x748270
 // 0x65FDA0 (CIFGuildSummonReq, index SetSummonRequest): the request's three values.
 extern void (__thiscall* CIFGuildSummonReq_SetSummonRequest)(CIFWnd* pWnd, DWORD dwRequesterId,
                                                              DWORD dwGuildId, DWORD dwWaitTime); // 0x65FDA0
@@ -85,12 +85,6 @@ extern void (__thiscall* CGInterface_AddFortressGuild)(CGInterface* pInterface, 
                                                        SFortressGuildInfo* pGuild);                   // 0x7891F0
 extern void (__thiscall* CGInterface_RemoveFortressGuild)(CGInterface* pInterface, DWORD dwFortressId);  // 0x789290
 extern void (__thiscall* CGInterface_RequestStopMovement)(CGInterface* pInterface);                    // 0x78F7C0
-// CIFPlayerMiniInfo (unported, interface child 11).
-extern void (__thiscall* CIFPlayerMiniInfo_SetUpdateTimer3)(CGWnd* pMiniInfo, BYTE bOn);               // 0x7B53E0
-extern void (__thiscall* CIFPlayerMiniInfo_HidePkPenaltyIconA)(CGWnd* pMiniInfo);                      // 0x7B5DB0
-extern void (__thiscall* CIFPlayerMiniInfo_HidePkPenaltyIconB)(CGWnd* pMiniInfo);                      // 0x7B5E80
-extern void (__thiscall* CIFPlayerMiniInfo_BuildPkPenaltyTooltip)(CGWnd* pMiniInfo);                   // 0x7B62C0
-extern void (__thiscall* CIFPlayerMiniInfo_RefreshJobStatus)(CGWnd* pMiniInfo);                        // 0x7B69A0
 // CIFRegionView (unported, window 83): the region title of wRegionId exists / is shown.
 extern char (__thiscall* CIFRegionView_HasRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);           // 0x6659F0
 extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);        // 0x665D00
@@ -444,8 +438,8 @@ void CNetProcessSecond::OnGachaDrawResult(CMsgStreamBuffer* pMsg)
     *pMsg >> byValue;
     if ( byResult == RESULT_OK )
     {
-        if ( CIFWnd* pGhaCha = InterfaceWindow(CONTROL_GHACHA) )
-            CIFGhaCha_ShowDrawResult(pGhaCha, byValue);
+        if ( CIFGhaCha* pGhaCha = static_cast<CIFGhaCha*>(InterfaceWindow(CONTROL_GHACHA)) )
+            pGhaCha->ShowDrawResult(byValue);
         return;
     }
     g_pCGInterface->ShowSystemMessage(1, byValue, kSystemMessageColor, 0, 1);
@@ -1497,9 +1491,9 @@ namespace
     }
 
     // The player mini info (interface child 11).
-    CGWnd* PlayerMiniInfo()
+    CIFPlayerMiniInfo* PlayerMiniInfo()
     {
-        return g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO);
+        return static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
     }
 
     // The text pszText (used as a format without arguments, as the original does) as a system message
@@ -1592,12 +1586,12 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
             pGuild->dwFortressId = dwOwnFortressId;
             if ( byState & FORTRESS_STATE_WAR )
             {
-                CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+                PlayerMiniInfo()->RefreshFortressStatus();
                 if ( g_GlobalDataManager.GetMap5E4Value(dwOwnFortressId)
                      || g_GlobalDataManager.GetMap5F0Value(dwOwnFortressId) )
                 {
                     g_pCGInterface->SetTimer23(1);
-                    CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 1);
+                    PlayerMiniInfo()->SetFortressTimer(1);
                 }
                 if ( !g_pLocalPlayer )
                     return;
@@ -1631,7 +1625,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
     case FORTRESS_WAR_BEGIN:
         ShowFortressNotice(FortressText(L"UIIT_MSG_FORT_WAR_BEGIN"), true);
         g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_WAR, TRUE);
-        CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+        PlayerMiniInfo()->RefreshFortressStatus();
         if ( g_pLocalPlayer )
         {
             if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
@@ -1668,10 +1662,10 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         }
         ShowFortressNotice(FortressText(L"UIIT_MSG_FORT_WAR_END"), true);
         g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_WAR, FALSE);
-        CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 0);
+        PlayerMiniInfo()->SetFortressTimer(0);
         g_GlobalDataManager.ResetMap5E4And5F0Values();
-        CIFPlayerMiniInfo_HidePkPenaltyIconA(PlayerMiniInfo());
-        CIFPlayerMiniInfo_HidePkPenaltyIconB(PlayerMiniInfo());
+        PlayerMiniInfo()->HideFortressRank();
+        PlayerMiniInfo()->HideFortressStatus();
         if ( SGuildInfo* pGuild = g_charDependentData.GetGuild() )
             pGuild->dwFortressId = 0;
         if ( g_pLocalPlayer )
@@ -1725,7 +1719,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         }
         const LWString strText(szText);
         CGInterface_AddFortressNotice(g_pCGInterface, strText);
-        CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+        PlayerMiniInfo()->RefreshFortressStatus();
         g_GlobalDataManager.SetMapB70Text(dwFortressId, MultiToLWString(strB70Text));
         g_GlobalDataManager.SetStringById(dwFortressId, MultiToLWString(strB7CText));
         if ( CGWnd* pWorldMap = g_pCGInterface->GetWorldMapWnd() )
@@ -1743,7 +1737,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
         g_pCGInterface->SetTimer23(1);
         g_GlobalDataManager.SetMap5F0Value(dwFortressId, STRUCTURE_CANCEL_SECONDS);
-        CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 1);
+        PlayerMiniInfo()->SetFortressTimer(1);
         return;
     }
 
@@ -1997,7 +1991,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         {
             g_pLocalPlayer->SetUnknown20C0(dwPenaltyA);
             g_pLocalPlayer->SetUnknown20C4(dwPenaltyB);
-            CIFPlayerMiniInfo_BuildPkPenaltyTooltip(PlayerMiniInfo());
+            PlayerMiniInfo()->RefreshFortressRank();
         }
         return;
     }

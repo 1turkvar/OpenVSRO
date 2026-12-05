@@ -68,15 +68,11 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
-extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 // CIFTimerWnd (the interface arena window, unported): its time range and its start.
 extern void (__thiscall* CIFTimerWnd_SetTimeRange)(CGWnd* pTimer, DWORD dwTime, DWORD dwStart);      // 0x566240
 extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                                         // 0x566970
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// 0x7A4FC0 (CIFCOSInfo, index ClearStatusSlots; usercall esi = the window): the status slots are deleted.
-extern void (__thiscall* CIFCOSInfo_ClearStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A4FC0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
@@ -1238,7 +1234,7 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
         {
             DWORD dwShownCos = 0;
             if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
-                CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+                pCosWnd->GetInfoWnd()->BuildStatusSlots();
         }
     }
     pCosObject->AddTimer(TIMER_COS_EFFECT, 1000);
@@ -1282,7 +1278,7 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
     if ( *pCosWnd->GetCosId(&dwShownCos) != dwCosId )
         return;
     if ( pCosWnd->GetInfoWnd() )
-        CIFCOSInfo_ClearStatusSlots(pCosWnd->GetInfoWnd());
+        pCosWnd->GetInfoWnd()->ClearStatusSlots();
     if ( pCosWnd->GetInventoryWnd() )
         pCosWnd->GetInventoryWnd()->SetPet(dwCosId);
 }
@@ -1861,7 +1857,7 @@ void CNetProcessThird::OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg)
     {
         DWORD dwShownCos = 0;
         if ( *pCosWnd->GetCosId(&dwShownCos) == dwCosId && pCosWnd->GetInfoWnd() )
-            CIFCOSInfo_BuildStatusSlots(pCosWnd->GetInfoWnd());
+            pCosWnd->GetInfoWnd()->BuildStatusSlots();
     }
 }
 
