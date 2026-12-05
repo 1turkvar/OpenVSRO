@@ -34592,3 +34592,5 @@ sro_client	0xcc3d60	sub_CC3D60	SEFControllerRegistry::NameLists::operator[] (out
 sro_client	0x7897b0	sub_7897B0	SGInterfaceAutoMatchQueue::SGInterfaceAutoMatchQueue
 sro_client	0x786e20	sub_786E20	SGInterfaceAutoMatchQueue::Reset
 sro_client	0x786e70	sub_786E70	SGInterfaceAutoMatchQueue::ProcessNext
+sro_client	0xbfc120	sub_BFC120	QuaternionSlerp
+sro_client	0xbfc280	sub_BFC280	STransform7::Interpolate
