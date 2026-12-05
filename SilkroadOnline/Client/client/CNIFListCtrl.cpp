@@ -10,21 +10,6 @@
 #include <new>                                  // placement new
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428)
 
-// --- the rows' CNGFontTexture (unported members) ---
-// 0x475D10: colour of state nState (0 normal, also the current colour; 1 hover; 2 pressed; 3 disabled;
-// 4 the current colour only; 5 states 0..3).
-extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, int nState, DWORD dwColor); // 0x475D10
-// 0x475DD0: show the colour of state nState.
-extern void (__thiscall* CNGFontTexture_SelectState)(CNGFontTexture* pFont, int nState);               // 0x475DD0
-// 0x477800 (font pushed, the string in EBX): the laid-out text as a wide string.
-extern void (__thiscall* CNGFontTexture_GetText)(CNGFontTexture* pFont, LWString* pOut);                // 0x477800
-// 0x476C80: draw the laid-out text (font in EDI).
-extern void (__thiscall* CNGFontTexture_Render)(CNGFontTexture* pFont, int x, int y,
-                                                unsigned char byAlpha);                                // 0x476C80
-// 0x477430: the state flags of state nState (5: all).
-extern void (__thiscall* CNGFontTexture_InitializeFontFlags)(CNGFontTexture* pFont, int nState,
-                                                             DWORD dwFlags);                         // 0x477430
-
 // --- runtime-class records ---
 // 0x0115E0F0 (registered at 0xD64AC0): "CNIFListCtrl", sizeof 0x3A4, base CNIFWnd.
 SGWndRuntimeClass g_CNIFListCtrlRuntimeClass("CNIFListCtrl", CNIFListCtrl::CreateObject,
@@ -66,16 +51,12 @@ namespace
 }
 
 // 0x483130
-void SNIFListItem::CreateText(void* pProvider, DWORD dwColorAll, LWString strText, DWORD dwStateFlags)
+void SNIFListItem::CreateText(SNGFont* pFontFace, DWORD dwColorAll, LWString strText, DWORD dwStateFlags)
 {
-    pFont = new CNGFontTexture(pProvider);
-    pFont->m_config14 = dwColorAll;
-    pFont->m_config18 = dwColorAll;
-    pFont->m_config1C = dwColorAll;
-    pFont->m_config20 = dwColorAll;
-    pFont->m_config10 = dwColorAll;
-    CNGFontTexture_InitializeFontFlags(pFont, 5, dwStateFlags);
-    pFont->SetGlyphText(strText.c_str());
+    pFont = new CNGFontTexture(pFontFace);
+    pFont->SetAllColorSlots(dwColorAll);
+    pFont->SetMaskSlot(CNGFontTexture::SLOT_ALL, dwStateFlags);
+    pFont->SetText(strText.c_str());
 }
 
 // 0x483200
@@ -205,14 +186,14 @@ int CNIFListCtrl::DispatchEnabledPhases()
         // The window text, replaced by the first row's text when there is one.
         strText = GetText();
         if ( !m_items.empty() )
-            CNGFontTexture_GetText(m_items.front().pFont, &strText);
+            m_items.front().pFont->GetText(&strText);
         pWindowFont->MeasureWideString(&sizeText, &strText, SNGFont::STYLE_REGULAR);
         nRowTop += (m_nRowHeight - sizeText.cy) / 2;
         break;
     case VALIGN_BOTTOM:
         // The first row's text, then replaced by the window text (the order of the original).
         if ( !m_items.empty() )
-            CNGFontTexture_GetText(m_items.front().pFont, &strText);
+            m_items.front().pFont->GetText(&strText);
         strText = GetText();
         pWindowFont->MeasureWideString(&sizeText, &strText, SNGFont::STYLE_REGULAR);
         nRowTop += m_nRowHeight - sizeText.cy;
@@ -234,8 +215,8 @@ int CNIFListCtrl::DispatchEnabledPhases()
         if ( nRow < nFirst || nRow >= ClampToZero(nFirst) + m_nMaxVisibleRows )
             continue;
 
-        float fWidth = (float)item.pFont->m_maxLineWidth;
-        float fHeight = (float)item.pFont->m_totalHeight;
+        float fWidth = (float)item.pFont->GetTextWidth();
+        float fHeight = (float)item.pFont->GetTextHeight();
 
         // The horizontal alignment moves the row's left edge (kept for the next rows).
         switch ( m_layoutValue1 )
@@ -266,7 +247,7 @@ int CNIFListCtrl::DispatchEnabledPhases()
 
         float fTextX = (float)(nRowLeft + m_nTextOffsetX);
         float fTextY = (float)(nRowTop + m_nTextOffsetY);
-        CNGFontTexture_Render(item.pFont, (int)fTextX, (int)fTextY, GetAlpha());
+        item.pFont->DrawTextAt((int)fTextX, (int)fTextY, GetAlpha());
         RestoreTextureAlphaModes();
         nRowTop += m_nRowHeight;
     }
@@ -343,7 +324,7 @@ char CNIFListCtrl::DispatchInputTree(MSG* pMsg)
                 break;
             }
         }
-        if ( !m_bTextHitTest || x <= rcContent.left + item.pFont->m_maxLineWidth )
+        if ( !m_bTextHitTest || x <= rcContent.left + item.pFont->GetTextWidth() )
         {
             SetSelectedRow(nRow);
             int anInfo[NOTIFY_INFO_DWORDS];   // only the row is set
@@ -428,20 +409,16 @@ int CNIFListCtrl::AddItem(int nIndex, LWString strText, DWORD dwData, DWORD dwCo
     item.byType = 0;
     item.dwData = dwData;
     item.dwColor = dwColor;
-    item.pFont = new CNGFontTexture(reinterpret_cast<void*>(m_fontContextHandle));
-    item.pFont->m_config0C = 0;
-    item.pFont->m_config14 = dwColor;
-    item.pFont->m_config18 = dwColor;
-    item.pFont->m_config1C = dwColor;
-    item.pFont->m_config20 = dwColor;
-    item.pFont->m_config10 = dwColor;
-    item.pFont->SetGlyphText(strText.c_str());
+    item.pFont = new CNGFontTexture(reinterpret_cast<SNGFont*>(m_fontContextHandle));
+    item.pFont->SetBackColor(0);
+    item.pFont->SetAllColorSlots(dwColor);
+    item.pFont->SetText(strText.c_str());
     item.byId = SNIFListItem::ID_GROUP_START;
     if ( !dwColor )
     {
-        CNGFontTexture_SetStateColor(item.pFont, 5, m_dwDefaultTextColor);
-        CNGFontTexture_SetStateColor(item.pFont, 2, m_dwSelectedTextColor);
-        CNGFontTexture_SetStateColor(item.pFont, 1, m_dwHoverTextColor);
+        item.pFont->SetColorSlot(CNGFontTexture::SLOT_ALL, m_dwDefaultTextColor);
+        item.pFont->SetColorSlot(CNGFontTexture::SLOT_SELECTED, m_dwSelectedTextColor);
+        item.pFont->SetColorSlot(CNGFontTexture::SLOT_HOVER, m_dwHoverTextColor);
     }
     return InsertItem(nIndex, &item);
 }
@@ -539,7 +516,7 @@ char CNIFListCtrl::GetItemText(int nIndex, LWString* pOut)
     {
         if ( i == nIndex )
         {
-            CNGFontTexture_GetText(it->pFont, pOut);
+            it->pFont->GetText(pOut);
             return 1;
         }
     }
@@ -595,12 +572,12 @@ int CNIFListCtrl::SetItemGroupState(int nRow, int nState)
     }
 
     // The group start and its following rows up to the next group start.
-    CNGFontTexture_SelectState(itGroup->pFont, nState);
+    itGroup->pFont->SelectState(nState);
     for ( ++itGroup; itGroup != m_items.end(); ++itGroup )
     {
         if ( itGroup->byId == SNIFListItem::ID_GROUP_START )
             break;
-        CNGFontTexture_SelectState(itGroup->pFont, nState);
+        itGroup->pFont->SelectState(nState);
     }
     return 0;
 }
@@ -635,7 +612,7 @@ int CNIFListCtrl::HitTestItem(const MSG* pMsg)
         if ( i != nRow )
             continue;
         int nRight = m_bFullRowHitTest ? rcContent.left + rcContent.right
-                                       : rcContent.left + it->pFont->m_maxLineWidth;
+                                       : rcContent.left + it->pFont->GetTextWidth();
         return x <= nRight ? nRow : -1;
     }
     return -1;

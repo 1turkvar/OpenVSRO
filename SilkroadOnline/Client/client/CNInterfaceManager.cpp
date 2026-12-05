@@ -315,7 +315,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         pWnd->SetLayoutValue2(pFile->byVAlign);
 
         // Text style: the font provider (checked access: an out-of-range index is a range failure,
-        // 0x4942B0), the two state flags on all four font states, and the m_state68 switch.
+        // 0x4942B0), the two style bits on all four font states, and the underline switch (m_dwUnderline).
         const SNInterfaceTextStyle& style = pFile->style;
         pWnd->m_font.SetFont(g_NGFontCharManager.m_fonts[style.byFontIndex]);
         if ( style.byStyle2 )
