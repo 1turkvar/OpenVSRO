@@ -1,16 +1,21 @@
 #include "client/Data/CSkillData.h"
 
+#include <stdio.h>                              // swprintf_s
 #include <string.h>                             // memset
 
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW, STRING_SEPARATORS_W
 #include "client/RefDataString.h"               // SetRefDataString
 #include "client/StringConvert.h"               // WideToLString
+#include "client/CGlobalDataManager.h"          // g_GlobalDataManager (FindSkillDataOnDemand, FindMasteryData)
+#include "client/CTextStringManager.h"          // g_TextStringManager (the tooltip texts)
+#include "client/Data/MasteryData.h"            // CMasteryData, SMasteryRecord
+#include "client/Data/SSkillTooltipInfo.h"      // SSkillTooltipInfo, SSkillTooltipRow
 
 // 0x9609E0. The record's other members are written by ParseRecord.
 CSkillData::CSkillData()
 {
     memset(&m_params, 0, sizeof(m_params));
-    memset(m_adwAccumulated, 0, sizeof(m_adwAccumulated));
+    memset(&m_accumulatedParams, 0, sizeof(m_accumulatedParams));
 }
 
 // 0x960240 (scalar deleting dtor 0x960980): the level lists, then the record.
@@ -141,7 +146,526 @@ void CSkillData::ClearEffects()
         m_anEffectValue[i] = 0;
         m_abyEffectFlag[i] = 0;
     }
-    memset(m_adwAccumulated, 0, sizeof(m_adwAccumulated));
+    memset(&m_accumulatedParams, 0, sizeof(m_accumulatedParams));
+}
+
+// ================================================================================================
+// The tooltip builders (0x96B150 .. 0x96E480)
+// ================================================================================================
+
+namespace
+{
+    // The UI text of the text key pszKey.
+    const wchar_t* UiText(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+
+    // Append pszLine and a line break.
+    void AppendLine(LWString* pText, const wchar_t* pszLine)
+    {
+        pText->append(pszLine);
+        pText->append(1, L'\n');
+    }
+
+    // The name key of a weapon type of the skill / item tables (ReqCast_Weapon, 'reqi' second value);
+    // NULL for the others.
+    const wchar_t* WeaponTypeKey(DWORD dwWeaponType)
+    {
+        switch (dwWeaponType)
+        {
+        case 2:  return L"PARAM_WEAPON_SWORD";
+        case 3:  return L"PARAM_WEAPON_BLADE";
+        case 4:  return L"PARAM_WEAPON_SPEAR";
+        case 5:  return L"PARAM_WEAPON_TBLADE";
+        case 6:  return L"PARAM_WEAPON_BOW";
+        case 7:  return L"UIO_NEWCHAR_STT_EU_ONEHANDSWORD";
+        case 8:  return L"UIO_NEWCHAR_STT_EU_TWOHANDSWORD";
+        case 9:  return L"UIO_NEWCHAR_STT_EU_DUELAXE";
+        case 10: return L"UIO_NEWCHAR_STT_EU_DARKSTAFF";
+        case 11: return L"UIO_NEWCHAR_STT_EU_TWOHANDSTAFF";
+        case 12: return L"UIO_NEWCHAR_STT_EU_CROSSBOW";
+        case 13: return L"UIO_NEWCHAR_STT_EU_DAGGER";
+        case 14: return L"UIO_NEWCHAR_STT_EU_HARP";
+        case 15: return L"UIO_NEWCHAR_STT_EU_ONEHANDSTAFF";
+        }
+        return NULL;
+    }
+
+    // One accumulated effect line of AppendAccumulatedEffectDescription: the effect slot's name key
+    // and the parameter code whose values the line shows.
+    struct SEffectLine
+    {
+        const wchar_t*                      pszKey;
+        const DWORD* SSkillParamPointers::* pParam;
+    };
+
+    // Effect slots 0..4: the imbues (slot 3, 'bu', also shows its level).
+    const SEffectLine s_aImbueLines[5] =
+    {
+        { L"PARAM_FZ", &SSkillParamPointers::pColdImbue1 },
+        { L"PARAM_FB", &SSkillParamPointers::pColdImbue2 },
+        { L"PARAM_ES", &SSkillParamPointers::pLightningImbue },
+        { L"PARAM_BU", &SSkillParamPointers::pFireImbue },
+        { L"PARAM_PS", &SSkillParamPointers::pPs },
+    };
+    const int kFireImbueSlot = 3;
+
+    // Effect slots 5..20: the abnormal states (grade, probability, count, duration).
+    const SEffectLine s_aStateLines[16] =
+    {
+        { L"PARAM_SLEEP",     &SSkillParamPointers::pSe },
+        { L"PARAM_ROOT",      &SSkillParamPointers::pRt },
+        { L"PARAM_SLOW",      &SSkillParamPointers::pSl },
+        { L"PARAM_FEAR",      &SSkillParamPointers::pFe },
+        { L"PARAM_MYOPIA",    &SSkillParamPointers::pMy },
+        { L"PARAM_BLOOD",     &SSkillParamPointers::pBl },
+        { L"PARAM_DN",        &SSkillParamPointers::pDn },
+        { L"PARAM_STUN",      &SSkillParamPointers::pSt },
+        { L"PARAM_DISEASE",   &SSkillParamPointers::pDs },
+        { L"PARAM_CHAOS",     &SSkillParamPointers::pCa },
+        { L"PARAM_CURSE_STR", &SSkillParamPointers::pCssr },
+        { L"PARAM_CURSE_INT", &SSkillParamPointers::pCsit },
+        { L"PARAM_CURSE_PD",  &SSkillParamPointers::pCspd },
+        { L"PARAM_CURSE_MD",  &SSkillParamPointers::pCsmd },
+        { L"PARAM_CURSE_HP",  &SSkillParamPointers::pCshp },
+        { L"PARAM_CURSIE_MP", &SSkillParamPointers::pCsmp },
+    };
+    const int kFirstStateSlot = 5;
+    const int kTimeBombSlot   = 21;     // 'tb'
+    const int kKnockbackSlot  = 22;     // 'kb'
+    const int kKnockdownSlot  = 23;     // 'ko'
+
+    // Append one requirement row to pInfo->listRows.
+    void AddTooltipRow(SSkillTooltipInfo* pInfo, DWORD dwKind, DWORD dwValue, const wchar_t* pszText)
+    {
+        SSkillTooltipRow row;
+        row.dwKind  = dwKind;
+        row.dwValue = dwValue;
+        row.strText.assign(pszText);
+        pInfo->listRows.push_back(row);
+    }
+}
+
+// 0x96B150
+void CSkillData::AppendAccumulatedEffectDescription(LWString* pText, const SSkillParamPointers* pAccumulated)
+{
+    wchar_t szLine[256];
+
+    for (int nSlot = 0; nSlot < 5; ++nSlot)
+    {
+        if (!m_abyEffectFlag[nSlot])
+            continue;
+        const SEffectLine& line   = s_aImbueLines[nSlot];
+        const DWORD*       pValue = pAccumulated->*line.pParam;
+        if (nSlot == kFireImbueSlot)
+            swprintf_s(szLine, 256, L"%s%s %d%% (%d%s %s%d, %s %d)", UiText(line.pszKey),
+                       UiText(L"UIIT_STT_PROBABILITY"), m_anEffectValue[nSlot], m_abyEffectFlag[nSlot],
+                       UiText(L"UIIT_STT_COUNT"), UiText(L"PARAM_POWER"), pValue[0],
+                       UiText(L"UIIT_STT_LEVEL_LV"), pValue[2]);
+        else
+            swprintf_s(szLine, 256, L"%s%s %d%% (%d%s %s%d)", UiText(line.pszKey),
+                       UiText(L"UIIT_STT_PROBABILITY"), m_anEffectValue[nSlot], m_abyEffectFlag[nSlot],
+                       UiText(L"UIIT_STT_COUNT"), UiText(L"PARAM_POWER"), pValue[0]);
+        AppendLine(pText, szLine);
+    }
+
+    for (int i = 0; i < 16; ++i)
+    {
+        const int nSlot = kFirstStateSlot + i;
+        if (!m_abyEffectFlag[nSlot])
+            continue;
+        const DWORD* pValue = pAccumulated->*s_aStateLines[i].pParam;
+        swprintf_s(szLine, 256, L"%s %d%s (%s%d%% %d%s, %.1f%s)", UiText(s_aStateLines[i].pszKey),
+                   pValue[2], UiText(L"UIIT_STT_GRADE"), UiText(L"UIIT_STT_PROBABILITY"),
+                   m_anEffectValue[nSlot], m_abyEffectFlag[nSlot], UiText(L"UIIT_STT_COUNT"),
+                   (double)pValue[0] / 1000.0, UiText(L"PARAM_SECOND"));
+        AppendLine(pText, szLine);
+    }
+
+    if (m_abyEffectFlag[kTimeBombSlot])
+    {
+        swprintf_s(szLine, 256, L"%s %d%s (%s%d%% %d%s)", UiText(L"PARAM_TIME_BOMB"),
+                   pAccumulated->pTb[2], UiText(L"UIIT_STT_GRADE"), UiText(L"UIIT_STT_PROBABILITY"),
+                   m_anEffectValue[kTimeBombSlot], m_abyEffectFlag[kTimeBombSlot],
+                   UiText(L"UIIT_STT_COUNT"));
+        AppendLine(pText, szLine);
+    }
+    if (m_abyEffectFlag[kKnockbackSlot])
+    {
+        swprintf_s(szLine, 256, L"%s %d%% (%d%s)", UiText(L"PARAM_KB"), m_anEffectValue[kKnockbackSlot],
+                   m_abyEffectFlag[kKnockbackSlot], UiText(L"UIIT_STT_COUNT"));
+        AppendLine(pText, szLine);
+    }
+    if (m_abyEffectFlag[kKnockdownSlot])
+    {
+        swprintf_s(szLine, 256, L"%s %d%%(%d%s, %s %d)", UiText(L"PARAM_KO"), m_anEffectValue[kKnockdownSlot],
+                   m_abyEffectFlag[kKnockdownSlot], UiText(L"UIIT_STT_COUNT"),
+                   UiText(L"UIIT_STT_LEVEL_LV"), m_nKnockdownLevel);
+        AppendLine(pText, szLine);
+    }
+}
+
+// 0x96D0E0
+void CSkillData::BuildMasterySummaryRows(SSkillTooltipInfo* pInfo)
+{
+    wchar_t szRow[256];
+
+    CMasteryData* pMastery = g_GlobalDataManager.FindMasteryData(m_record.adwReqCommonMastery[0]);
+    if (pMastery)
+    {
+        pInfo->listRows.clear();
+        swprintf_s(szRow, 256, L"%s : %s Lv %d", UiText(L"PARAM_MASTERY_LEVEL"),
+                   g_TextStringManager.GetText(pMastery->GetData()->strNameCode)->c_str(),
+                   m_record.abyReqCommonMasteryLevel[0]);
+        AddTooltipRow(pInfo, SSkillTooltipRow::KIND_MASTERY, m_record.abyReqCommonMasteryLevel[0], szRow);
+    }
+    if (m_record.nReqCommonStr)
+    {
+        swprintf_s(szRow, 256, L"%s : %d", UiText(L"PARAM_STR"), m_record.nReqCommonStr);
+        AddTooltipRow(pInfo, SSkillTooltipRow::KIND_STR, m_record.nReqCommonStr, szRow);
+    }
+    if (m_record.nReqCommonInt)
+    {
+        swprintf_s(szRow, 256, L"%s : %d", UiText(L"PARAM_INT"), m_record.nReqCommonInt);
+        AddTooltipRow(pInfo, SSkillTooltipRow::KIND_INT, m_record.nReqCommonInt, szRow);
+    }
+
+    // The previous skills of another skill line, numbered by their place in the whole list.
+    bool bOtherLine = false;
+    for (LevelList::iterator it = m_listPreviousLevels.begin(); it != m_listPreviousLevels.end(); ++it)
+    {
+        if ((*it)->GetRecord()->dwGroupID != m_record.dwGroupID)
+        {
+            bOtherLine = true;
+            break;
+        }
+    }
+    if (bOtherLine)
+    {
+        int nIndex = 1;
+        for (LevelList::iterator it = m_listPreviousLevels.begin(); it != m_listPreviousLevels.end();
+             ++it, ++nIndex)
+        {
+            const SSkillRecord* pPrevious = (*it)->GetRecord();
+            if (pPrevious->dwGroupID == m_record.dwGroupID)
+                continue;
+            swprintf_s(szRow, 256, L"%s%d : %s %s %d", UiText(L"PARAM_REQ_PREV_SKILL"), nIndex,
+                       g_TextStringManager.GetText(pPrevious->strUISkillName)->c_str(),
+                       UiText(L"UIIT_STT_LEVEL_LV"), pPrevious->byBasicLevel);
+            AddTooltipRow(pInfo, SSkillTooltipRow::KIND_PREVIOUS, pPrevious->dwID, szRow);
+        }
+    }
+
+    if (m_record.dwReqLearnSP)
+    {
+        swprintf_s(szRow, 256, L"%s : %d", UiText(L"PARAM_REQ_SP"), m_record.dwReqLearnSP);
+        AddTooltipRow(pInfo, SSkillTooltipRow::KIND_SP, m_record.dwReqLearnSP, szRow);
+    }
+}
+
+// 0x96D7E0
+void CSkillData::AppendSkillRequirementText(SSkillTooltipInfo* pInfo)
+{
+    wchar_t   szLine[256];
+    LWString* pRequirements = &pInfo->strRequirements;
+
+    pRequirements->assign(L"");
+    if (m_record.nConsumeHP > 0)
+    {
+        swprintf_s(szLine, 256, UiText(L"PARAM_REQ_HP"), m_record.nConsumeHP);
+        AppendLine(pRequirements, szLine);
+    }
+    if (m_record.nConsumeMP > 0)
+    {
+        swprintf_s(szLine, 256, UiText(L"PARAM_REQ_MP"), m_record.nConsumeMP);
+        AppendLine(pRequirements, szLine);
+    }
+    if (m_record.wConsumeHPRatio)
+    {
+        swprintf_s(szLine, 256, UiText(L"PARAM_REQ_HP_RATIO"), m_record.wConsumeHPRatio);
+        AppendLine(pRequirements, szLine);
+    }
+    if (m_record.wConsumeMPRatio)
+    {
+        swprintf_s(szLine, 256, UiText(L"PARAM_REQ_MP_RATIO"), m_record.wConsumeMPRatio);
+        AppendLine(pRequirements, szLine);
+    }
+
+    // The original looks the mastery up here and drops the result.
+    g_GlobalDataManager.FindMasteryData(m_record.adwReqCommonMastery[0]);
+
+    // The two weapon types the skill can be cast with (255: none).
+    wchar_t aszWeapon[2][128];
+    for (int i = 0; i < 2; ++i)
+    {
+        const wchar_t* pszKey = WeaponTypeKey(m_record.adwReqCastWeapon[i]);
+        swprintf_s(aszWeapon[i], 128, L"%s", pszKey ? UiText(pszKey) : L"");
+    }
+    if (m_record.adwReqCastWeapon[0] != 255)
+    {
+        if (m_record.adwReqCastWeapon[1] == 255)
+            swprintf_s(szLine, 256, L"%s: %s\n", UiText(L"PARAM_REQ_WEAPON_TYPE"), aszWeapon[0]);
+        else
+            swprintf_s(szLine, 256, L"%s: %s, %s\n", UiText(L"PARAM_REQ_WEAPON_TYPE"), aszWeapon[0],
+                       aszWeapon[1]);
+        pRequirements->append(szLine);
+    }
+
+    // The required items ('reqi'); with 'reqn' all of them are needed.
+    LWString strHeader;
+    LWString strItems;
+    if (m_params.pReqn)
+    {
+        swprintf_s(szLine, 256, L"%s: ", UiText(L"UIIT_STT_EU_ESSENTIAL_ITEM"));
+        pInfo->bEssentialItem = 1;
+    }
+    else
+    {
+        swprintf_s(szLine, 256, L"%s: ", UiText(L"UIIT_STT_EU_REQUIRE_ITEM"));
+    }
+    strHeader.assign(szLine);
+
+    enum { ITEM_NONE, ITEM_WEAPON, ITEM_ARMOR, ITEM_SHIELD, ITEM_ACCESSORY };
+    int nItemKind = ITEM_NONE;      // kept from the previous row for an unknown TypeID3
+    for (int i = 0; i < 5; ++i)
+    {
+        const DWORD* pItem = m_params.apReqi[i];   // [0] TypeID3, [1] TypeID4 (0: any)
+        if (!pItem)
+            continue;
+        pInfo->vecRequiredItems.push_back((WORD)(((pItem[0] & 0xFF) << 8) | (pItem[1] & 0xFFFF)));
+        if (!strItems.empty())
+            strItems.append(L", ");
+
+        const wchar_t* pszKindKey = NULL;
+        switch (pItem[0])
+        {
+        case 1:  pszKindKey = L"UIO_NEWCHAR_STT_CLOTHES";         nItemKind = ITEM_ARMOR;     break;
+        case 2:  pszKindKey = L"UIO_NEWCHAR_STT_LIGHT_ARMOR";     nItemKind = ITEM_ARMOR;     break;
+        case 3:  pszKindKey = L"UIO_NEWCHAR_STT_HEAVY_ARMOR";     nItemKind = ITEM_ARMOR;     break;
+        case 4:  pszKindKey = L"SN_TAB_SHIELD";                   nItemKind = ITEM_SHIELD;    break;
+        case 5:  pszKindKey = L"UIIT_CTL_WNETWORK_CH_ACCESSORY";  nItemKind = ITEM_ACCESSORY; break;
+        case 6:  pszKindKey = L"SN_TAB_WEAPON";                   nItemKind = ITEM_WEAPON;    break;
+        case 9:  pszKindKey = L"UIO_NEWCHAR_STT_EU_ROBE";         nItemKind = ITEM_ARMOR;     break;
+        case 10: pszKindKey = L"UIO_NEWCHAR_STT_EU_LIGHT_ARMOR";  nItemKind = ITEM_ARMOR;     break;
+        case 11: pszKindKey = L"UIO_NEWCHAR_STT_EU_HEAVY_ARMOR";  nItemKind = ITEM_ARMOR;     break;
+        case 12: pszKindKey = L"UIIT_CTL_WNETWORK_EU_ACCESSORY";  nItemKind = ITEM_ACCESSORY; break;
+        }
+        // The kind name only when no TypeID4 narrows it (an armor row with a TypeID4 shows nothing).
+        if (pszKindKey && !pItem[1])
+            strItems.append(UiText(pszKindKey));
+        if (!pItem[1])
+            continue;
+
+        if (nItemKind == ITEM_WEAPON)
+        {
+            const wchar_t* pszWeaponKey = WeaponTypeKey(pItem[1]);
+            if (pszWeaponKey)
+                strItems.append(UiText(pszWeaponKey));
+        }
+        else if (nItemKind == ITEM_SHIELD && (pItem[1] == 1 || pItem[1] == 2))
+        {
+            strItems.append(UiText(L"UIIT_STT_SHIELD"));
+        }
+    }
+    if (!strItems.empty())
+    {
+        pInfo->strItemRequirements.append(strHeader + strItems);
+        pInfo->strItemRequirements.append(L"\n");
+    }
+}
+
+// 0x96E480
+void CSkillData::BuildSkillTooltip(BYTE nParts, SSkillTooltipInfo* pInfo, BYTE bExtended)
+{
+    if (nParts & 1)
+        AppendSkillRequirementText(pInfo);
+
+    if (nParts & 2)
+    {
+        LWString* pEffect = &pInfo->strEffect;
+        pEffect->assign(L"");
+
+        if (!m_record.dwBasicChainCode)
+        {
+            AppendEffectDescription(pEffect, bExtended);
+            // 'rmut': the effect lines of a related skill follow.
+            if (m_params.pRmut && *m_params.pRmut)
+            {
+                CSkillData* pRelated = g_GlobalDataManager.FindSkillDataOnDemand(*m_params.pRmut);
+                if (pRelated)
+                    pRelated->AppendEffectDescription(pEffect, bExtended);
+            }
+        }
+        else
+        {
+            // A chain skill: average the attack over the levels, count the hits, sum the effects.
+            wchar_t      szLine[128];
+            DWORD        dwRatioSum   = 0;
+            DWORD        dwMinSum     = 0;
+            DWORD        dwMaxSum     = 0;
+            DWORD        dwLevelCount = 0;
+            int          nHitCount    = 0;
+            bool         bHitMaximum  = false;
+            const DWORD* pAttack      = NULL;     // [0] flags, [1] ratio %, [2] min, [3] max
+            CSkillData*  pLast        = this;
+            szLine[0] = L'\0';
+
+            ClearEffects();
+            for (CSkillData* pLevel = this; pLevel; )
+            {
+                pLast   = pLevel;
+                pAttack = pLevel->m_params.pAtt;
+                dwRatioSum += pAttack[1];
+                dwMinSum   += pAttack[2];
+                dwMaxSum   += pAttack[3];
+                ++dwLevelCount;
+                if (m_params.pMc)
+                {
+                    if (pLevel->m_params.pMc)
+                    {
+                        if (pLevel->m_params.pKb || pLevel->m_params.pKo)
+                            bHitMaximum = true;
+                        nHitCount += pLevel->m_params.pMc[1];
+                    }
+                }
+                else
+                {
+                    ++nHitCount;
+                }
+                AccumulateEffects(&pLevel->m_params, &m_accumulatedParams);
+
+                const DWORD dwNext = pLevel->GetRecord()->dwBasicChainCode;
+                if (!dwNext)
+                    break;
+                pLevel = g_GlobalDataManager.FindSkillDataOnDemand(dwNext);
+            }
+
+            const wchar_t* pszAttackKey = NULL;
+            if (pAttack[0] & 4)
+                pszAttackKey = L"PARAM_PA";
+            else if (pAttack[0] & 8)
+                pszAttackKey = L"PARAM_MA";
+            if (pszAttackKey)
+            {
+                swprintf_s(szLine, 128, L"%s %d~%d (%d%%)", UiText(pszAttackKey), dwMinSum / dwLevelCount,
+                           dwMaxSum / dwLevelCount, dwRatioSum / dwLevelCount);
+                AppendLine(pEffect, szLine);
+            }
+
+            AppendAccumulatedEffectDescription(pEffect, &m_accumulatedParams);
+
+            if (nHitCount)
+            {
+                if (bHitMaximum)
+                    swprintf_s(szLine, 128, L"%s %s %d%s", UiText(L"PARAM_MAX"), UiText(L"PARAM_MC_COUNT"),
+                               nHitCount, UiText(L"UIIT_STT_COUNT"));
+                else
+                    swprintf_s(szLine, 128, L"%s %d%s", UiText(L"PARAM_MC_COUNT"), nHitCount,
+                               UiText(L"UIIT_STT_COUNT"));
+                AppendLine(pEffect, szLine);
+            }
+
+            // The area of the last level ('efr'); the Fire Trap A / B skills show none.
+            const DWORD*    pArea   = pLast->m_params.apEfr[0];
+            const LWString& strName = pLast->GetRecord()->strUISkillName;
+            if (pArea && !(pArea[0] == 3 && (strName == L"SN_SKILL_EU_WIZARD_FIREA_TRAP_A" ||
+                                             strName == L"SN_SKILL_EU_WIZARD_FIREA_TRAP_B")))
+            {
+                const wchar_t* pszAreaKey  = NULL;
+                const wchar_t* pszSizeKey  = NULL;
+                const wchar_t* pszCountKey = NULL;
+                switch (pArea[1])
+                {
+                case 1:
+                    pszAreaKey  = L"UIIT_STT_NEAR_RANGE";
+                    pszSizeKey  = L"UIIT_STT_RADIUS";
+                    pszCountKey = L"UIIT_STT_SAME_TIME_ATTACK";
+                    break;
+                case 2:
+                    pszAreaKey  = L"UIIT_STT_FRONT_RANGE";
+                    pszSizeKey  = L"UIIT_STT_RADIUS";
+                    pszCountKey = L"UIIT_STT_SAME_TIME_ATTACK";
+                    break;
+                case 6:
+                    pszAreaKey  = L"UIIT_STT_TRANSITION_RANGE";
+                    pszSizeKey  = L"UIIT_STT_DISTANCE";
+                    pszCountKey = L"UIIT_STT_TRANSITION_COUNT";
+                    break;
+                case 3:
+                case 4:
+                    if (pArea[4])
+                        swprintf_s(szLine, 128, L"%s (%s %d), %s %s -%d%%", UiText(L"UIIT_STT_PIERCING_RANGE"),
+                                   UiText(L"UIIT_STT_PIERCING_NUM"), pArea[3], UiText(L"UIIT_STT_DAMAGE"),
+                                   UiText(L"PARAM_DECREASE"), pArea[4]);
+                    else
+                        swprintf_s(szLine, 128, L"%s (%s %d)", UiText(L"UIIT_STT_PIERCING_RANGE"),
+                                   UiText(L"UIIT_STT_PIERCING_NUM"), pArea[3]);
+                    break;
+                case 5:
+                    swprintf_s(szLine, 128, L" ");
+                    break;
+                default:
+                    // BUG(CL-2119): an unknown area kind appends the line buffer as it is: the previous
+                    // line of the tooltip (uninitialised in the original when none was written).
+                    break;
+                }
+                if (pszAreaKey)
+                    swprintf_s(szLine, 128, L"%s %s %.1fm (%s %d)", UiText(pszAreaKey), UiText(pszSizeKey),
+                               (double)pArea[2] / 10.0, UiText(pszCountKey), pArea[3]);
+                AppendLine(pEffect, szLine);
+            }
+
+            const DWORD* pDamage = pLast->m_params.pDa;
+            if (pDamage && pDamage[0] != 100)
+            {
+                swprintf_s(szLine, 128, L"%s %d%% %s", UiText(L"PARAM_DA"), pDamage[0] - 100,
+                           UiText(L"PARAM_INCREASE"));
+                pEffect->append(szLine);
+                if (m_params.pReqc && *m_params.pReqc)
+                    pEffect->append(UiText(L"PARAM_SKILL_ABILITY_NST"));
+                pEffect->append(1, L'\n');
+            }
+
+            const DWORD* pCritical = pLast->m_params.pCr;
+            if (pCritical)
+            {
+                if (pCritical[0])
+                {
+                    swprintf_s(szLine, 128, L"%s %d %s", UiText(L"PARAM_CRITICAL"), pCritical[0],
+                               UiText(L"PARAM_INCREASE"));
+                    AppendLine(pEffect, szLine);
+                }
+                if (pCritical[1])
+                {
+                    swprintf_s(szLine, 128, L"%s %d%% %s", UiText(L"PARAM_CRITICAL"), pCritical[1],
+                               UiText(L"PARAM_INCREASE"));
+                    AppendLine(pEffect, szLine);
+                }
+            }
+
+            // BUG(CL-2118): the original tests the last level's 'tnt2' but reads this (the first)
+            // level's, which is NULL when only the later levels taunt.
+            const DWORD* pTaunt = m_params.pTnt2;
+            if (pLast->m_params.pTnt2 && pTaunt)
+            {
+                if (pTaunt[0])
+                {
+                    swprintf_s(szLine, 128, L"%s %d", UiText(L"UIIT_STT_EU_TAUNT"), pTaunt[0]);
+                    AppendLine(pEffect, szLine);
+                }
+                if (pTaunt[1])
+                {
+                    swprintf_s(szLine, 128, L"%s %d%% %s", UiText(L"PARAM_AGGRO"), pTaunt[1],
+                               UiText(L"PARAM_INCREASE"));
+                    AppendLine(pEffect, szLine);
+                }
+            }
+        }
+    }
+
+    if (nParts & 4)
+        BuildMasterySummaryRows(pInfo);
 }
 
 // ================================================================================================

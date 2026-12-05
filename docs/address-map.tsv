@@ -26822,3 +26822,12 @@ sro_client	0x7992d0	sub_7992D0	CGInterface::m_by7B4 (inlined setter)
 sro_client	0x7992f0	sub_7992F0	CGInterface::m_by7B5 (inlined setter)
 sro_client	0x799310	sub_799310	CGInterface::m_by7B6 (inlined setter)
 sro_client	0x793b00	sub_793B00	CGInterface::OnHotkeyCommand
+sro_client	0x96b150	sub_96B150	CSkillData::AppendAccumulatedEffectDescription
+sro_client	0x96d0e0	sub_96D0E0	CSkillData::BuildMasterySummaryRows
+sro_client	0x96d7e0	sub_96D7E0	CSkillData::AppendSkillRequirementText
+sro_client	0x96e480	sub_96E480	CSkillData::BuildSkillTooltip
+sro_client	0x67a3f0	sub_67A3F0	SSkillTooltipInfo::SSkillTooltipInfo
+sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
+sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
+sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
+sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel

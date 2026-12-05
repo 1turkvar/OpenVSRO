@@ -21,6 +21,8 @@
 #include "CIFStatic.h"                         // g_CIFStaticRuntimeClass (the effect child)
 #include "CObjChild.h"                         // g_CObjChildRuntimeClass
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
+#include "Data/SSkillTooltipInfo.h"             // SSkillTooltipInfo (CSkillData::BuildSkillTooltip)
+#include "SMasterySlotTable.h"                  // SMasterySlotTable::ContainsSkill
 #include "Data/LevelData.h"                     // SLevelRecord
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (the monster of a special consumable)
@@ -55,6 +57,10 @@ extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);   
 // CIFEquipment (unported; receiver = the equipment window): its help overlay window, the skill list.
 extern CGWnd*        (__thiscall* CIFEquipment_GetHelpOverlay)(CGWnd* pEquipmentWnd);         // 0x6ABA50
 extern void          (__thiscall* CIFEquipment_ShowEquipSkills)(CGWnd* pEquipmentWnd, BYTE bShow); // 0x6ABA20
+// 0x6ABF80 (index HasEquipmentType): an item of TypeID3 byTypeId3 (wItemKey: TypeID3 << 8 | TypeID4)
+// is equipped.
+extern bool          (__thiscall* CIFEquipment_HasEquipmentType)(CGWnd* pEquipmentWnd, BYTE byTypeId3,
+                                                                  WORD wItemKey);                 // 0x6ABF80
 // CSkillRunTimeManager (unported; CGInterface +0x780): the running cool-down of a skill.
 struct SSkillRunTime
 {
@@ -3524,6 +3530,173 @@ int CIFSlotWithHelp::GetPreviewReinforcementLevel()
         }
     }
     return 0;
+}
+
+// 0x67A480: the effect lines of the skill an item casts (the first entry of its special-item
+// references, SItemRecord +0x548).
+void CIFSlotWithHelp::AppendItemSkillHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const SItemRecord* pRecord   = g_GlobalDataManager.GetItemData(m_pItem->GetRefItemId());
+    const DWORD        dwSkillId = pRecord->pSpecialItemRefs->front().dwLinkedId;
+    CSkillData*        pSkill    = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+
+    SSkillTooltipInfo info;
+    pSkill->BuildSkillTooltip(2, &info, 0);
+    pBubble->AddTextLine(info.strEffect, 0, kColorRequirement, 0, 1);
+}
+
+namespace
+{
+    // The colour of a requirement row of a skill tooltip: white for the informational rows, the
+    // requirement colour when the local player meets it, red otherwise. A row of an unknown kind
+    // keeps dwPrevious (the original's colour variable is not reset per row).
+    DWORD RequirementRowColor(const SSkillTooltipRow& row, const SSkillRecord* pSkill,
+                              LMap<BYTE, SMasteryProgress*>::Type* pSkillTree, DWORD dwPrevious)
+    {
+        switch (row.dwKind)
+        {
+        case 0:
+        case 6:
+            return kColorWhite;
+        case SSkillTooltipRow::KIND_MASTERY:
+        {
+            // 0x9C1180: the map find of the skill window's mastery progress.
+            LMap<BYTE, SMasteryProgress*>::Type::iterator it =
+                pSkillTree->find((BYTE)pSkill->adwReqCommonMastery[0]);
+            const SMasteryProgress* pProgress = (it != pSkillTree->end()) ? it->second : NULL;
+            return (pProgress->byLevel < row.dwValue) ? kColorUnmet : kColorRequirement;
+        }
+        case SSkillTooltipRow::KIND_STR:
+            return (g_pLocalPlayer->m_wStrength < row.dwValue) ? kColorUnmet : kColorRequirement;
+        case SSkillTooltipRow::KIND_INT:
+            return (g_pLocalPlayer->m_wIntellect < row.dwValue) ? kColorUnmet : kColorRequirement;
+        case SSkillTooltipRow::KIND_SP:
+            return (g_pLocalPlayer->m_dwSkillPoints < row.dwValue) ? kColorUnmet : kColorRequirement;
+        case SSkillTooltipRow::KIND_PREVIOUS:
+            return SkillTree_IsSkillOrHigherKnown(pSkillTree, row.dwValue) ? kColorRequirement : kColorUnmet;
+        }
+        return dwPrevious;
+    }
+}
+
+// 0x67A970: the help of the skill GetHelpTargetId: name and level, active / passive, consumption,
+// required items (red when none is equipped, or not all of the essential ones), description and
+// effect lines; then the learn conditions (an unlearned first level) or the next level's
+// conditions, each row coloured by whether the local player meets it.
+void CIFSlotWithHelp::AppendSkillDetails(CIFHelperBubbleWindow* pBubble)
+{
+    if (!g_pLocalPlayer)
+        return;
+    const DWORD    dwSkillId = GetHelpTargetId();
+    const LWString strBlank(L" ");
+    if (!dwSkillId)
+        return;
+
+    wchar_t           szLine[128];
+    LWString          strLine;
+    SSkillTooltipInfo info;
+    CSkillData*       pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+    pSkill->BuildSkillTooltip(7, &info, 0);
+    pBubble->ResetBubble();
+
+    const SSkillRecord* pRecord = pSkill->GetRecord();
+    LWString strName(*g_TextStringManager.GetText(pRecord->strUISkillName));
+    if (strName.empty())
+        strName = pRecord->strBasicName;
+    swprintf_s(szLine, 128, L"%s %s %d\n ", strName.c_str(), Text(L"UIIT_STT_LEVEL_LV"),
+               pRecord->byBasicLevel);
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 1, 3);
+
+    swprintf_s(szLine, 128, L"%s",
+               Text(pRecord->byBasicActivity ? L"PARAM_ACTIVE_SKILL" : L"PARAM_PASSIVE_SKILL"));
+    strLine.assign(szLine);
+    pBubble->AddTextLine(strLine, 0, kColorRequirement, 0, 1);
+
+    if (!info.strRequirements.empty())
+        pBubble->AddTextLine(info.strRequirements, 0, kColorRequirement, 0, 1);
+
+    if (!info.strItemRequirements.empty())
+    {
+        // The required items: one equipped is enough, unless they are essential (all of them).
+        bool bAnyEquipped = false;
+        bool bMissing     = false;
+        for (size_t i = 0; i < info.vecRequiredItems.size(); ++i)
+        {
+            const WORD wItem      = info.vecRequiredItems[i];
+            CGWnd*     pEquipment = CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup());
+            if (CIFEquipment_HasEquipmentType(pEquipment, HIBYTE(wItem), wItem))
+            {
+                if (info.bEssentialItem != 1)
+                {
+                    bAnyEquipped = true;
+                    break;
+                }
+            }
+            else if (info.bEssentialItem == 1)
+            {
+                bMissing = true;
+                break;
+            }
+        }
+        const bool bMet = !bMissing && (info.bEssentialItem == 1 || bAnyEquipped);
+        pBubble->AddTextLine(info.strItemRequirements, 0, bMet ? kColorRequirement : kColorUnmet, 0, 1);
+    }
+
+    if (!pRecord->strUISkillToolTipDesc.empty())
+        pBubble->AddTextLine(*g_TextStringManager.GetText(pRecord->strUISkillToolTipDesc), 0, kColorWhite, 0, 1);
+    pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+    if (!info.strEffect.empty())
+        pBubble->AddTextLine(info.strEffect, 0, kColorRequirement, 0, 1);
+
+    // A quick-bar (kind 25) slot shows no conditions.
+    if (GetSlotKind() == 25 || GetSubKind() == 25)
+        return;
+
+    SMasterySlotTable* pSlotTable  = g_GlobalDataManager.FindMasterySlotTable(pRecord->adwReqCommonMastery[0]);
+    CIFSkillPanelView* pSkillPanel =
+        static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+    LMap<BYTE, SMasteryProgress*>::Type* pSkillTree = &pSkillPanel->m_mapMasteryProgress;
+    DWORD dwColor = kColorWhite;   // the original's colour variable starts at -1
+
+    if (pRecord->byBasicLevel != 1 || SkillTree_IsSkillOrHigherKnown(pSkillTree, dwSkillId))
+    {
+        // The last skill of its window line has no next level.
+        if (pSlotTable->ContainsSkill(dwSkillId))
+            return;
+
+        CSkillData* pNext = g_GlobalDataManager.FindSkillInGroupByLevel(pRecord->dwGroupID,
+                                                                          (BYTE)(pRecord->byBasicLevel + 1));
+        SSkillTooltipInfo nextInfo;
+        pNext->BuildSkillTooltip(7, &nextInfo, 0);
+        swprintf_s(szLine, 128, L"\n%s", L" ");
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        swprintf_s(szLine, 128, L"%s", Text(L"PARAM_CONDITION_OF_NEXT_LEVEL"));
+        strLine.assign(szLine);
+        pBubble->AddDiamondTextLine(strLine, 0, kColorWhite, 1, 1);
+        for (LList<SSkillTooltipRow>::Type::iterator it = nextInfo.listRows.begin();
+             it != nextInfo.listRows.end(); ++it)
+        {
+            dwColor = RequirementRowColor(*it, pNext->GetRecord(), pSkillTree, dwColor);
+            pBubble->AddTextLine(it->strText, 0, dwColor, 0, 1);
+        }
+        return;
+    }
+
+    // An unlearned first level: the learn conditions, when its mastery is in the skill window.
+    LMap<BYTE, SMasteryProgress*>::Type::iterator itMastery =
+        pSkillTree->find((BYTE)pRecord->adwReqCommonMastery[0]);
+    if (itMastery == pSkillTree->end() || !itMastery->second)
+        return;
+    swprintf_s(szLine, 128, L"%s", Text(L"PARAM_CONDITION_OF_LEARN"));
+    strLine.assign(szLine);
+    pBubble->AddDiamondTextLine(strLine, 0, kColorWhite, 1, 1);
+    for (LList<SSkillTooltipRow>::Type::iterator it = info.listRows.begin(); it != info.listRows.end(); ++it)
+    {
+        dwColor = RequirementRowColor(*it, pRecord, pSkillTree, dwColor);
+        pBubble->AddTextLine(it->strText, 0, dwColor, 0, 1);
+    }
 }
 
 // 0x67A570: the name line of m_pItem with its reinforcement (+n), coloured by rarity / magic
