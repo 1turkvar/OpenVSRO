@@ -17,8 +17,10 @@ SGWndRuntimeClass g_CNIFAlchemySubWndType1RuntimeClass("CNIFAlchemySubWndType1",
                                                        &g_CNIFAlchemySubWndRuntimeClass,
                                                        sizeof(CNIFAlchemySubWndType1), 0);
 
-// 0xD8ECF4: the CNIFAlchemySubWndType1 message map, walked by the unported dispatcher.
-extern BYTE g_CNIFAlchemySubWndType1MessageMap_D8ECF4;
+// 0xD8ECF4: the CNIFAlchemySubWndType1 message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFAlchemySubWndType1, CNIFAlchemySubWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFAlchemySubWndType1::OnBindControls)   // 0x59CC80
+END_MSGMAP()
 
 // 0x59CC80: hosts 17, 26 .. 29.
 const int CNIFAlchemySubWndType1::s_anSlotHostIds[SLOT_COUNT] = { 17, 26, 27, 28, 29 };
@@ -73,7 +75,7 @@ int CNIFAlchemySubWndType1::GetClassMetadataValue()
 // slot 3 (0x5916B0)
 void* CNIFAlchemySubWndType1::GetSharedDispatchMetadata()
 {
-    return &g_CNIFAlchemySubWndType1MessageMap_D8ECF4;
+    return &g_CNIFAlchemySubWndType1MessageMap;
 }
 
 // 0x59CC80

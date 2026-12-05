@@ -17,8 +17,11 @@ SGWndRuntimeClass g_CNIFGuildIntroWndRuntimeClass("CNIFGuildIntroWnd", CNIFGuild
                                                   CNIFGuildIntroWnd::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                                   sizeof(CNIFGuildIntroWnd), 0);
 
-// 0xD92368: the CNIFGuildIntroWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildIntroWndMessageMap_D92368;
+// 0xD92368: the CNIFGuildIntroWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildIntroWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildIntroWnd::OnBindControls)   // 0x5B9960
+    MSGMAP_ENTRY(0x1, 0x0, 1228, 1228, MSGSIG_V, CNIFGuildIntroWnd::OnConfirmClicked)            // 0x5B7210
+END_MSGMAP()
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
@@ -70,7 +73,7 @@ int CNIFGuildIntroWnd::GetClassMetadataValue()
 // slot 3 (0x5B3E50)
 void* CNIFGuildIntroWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildIntroWndMessageMap_D92368;
+    return &g_CNIFGuildIntroWndMessageMap;
 }
 
 // slot 12 (0x5B4AA0): the length is the edit's text in the IME code page (bytes).

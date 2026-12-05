@@ -19,7 +19,9 @@ SGWndRuntimeClass g_CIFPrevJobInfoRuntimeClass("CIFPrevJobInfo", CIFPrevJobInfo:
                                                sizeof(CIFPrevJobInfo), 0);
 
 // 0xDB5704: the CIFPrevJobInfo message map (OnConfirm 0x74D820), walked by the dispatcher.
-extern BYTE g_CIFPrevJobInfoMessageMap_DB5704;
+BEGIN_MSGMAP(CIFPrevJobInfo, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFPrevJobInfo::OnConfirm)   // 0x74D820
+END_MSGMAP()
 
 namespace
 {
@@ -139,7 +141,7 @@ int CIFPrevJobInfo::GetClassMetadataValue()
 // slot 3 (0x74D7A0)
 void* CIFPrevJobInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFPrevJobInfoMessageMap_DB5704;
+    return &g_CIFPrevJobInfoMessageMap;
 }
 
 // slot 10 (0x74DFB0)

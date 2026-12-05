@@ -30,7 +30,12 @@ SGWndRuntimeClass g_CIFSupporterChatWndRuntimeClass("CIFSupporterChatWnd",
                                                     sizeof(CIFSupporterChatWnd), 0);
 
 // 0xD89FF8: the CIFSupporterChatWnd message map, walked by the dispatcher.
-extern BYTE g_CIFSupporterChatWndMessageMap_D89FF8;
+BEGIN_MSGMAP(CIFSupporterChatWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFSupporterChatWnd::OnKeyDown)          // 0x564410
+    MSGMAP_ENTRY(0x5, 0x0, 0, 0, MSGSIG_V_WPARAM_POINT, CIFSupporterChatWnd::OnResized)                    // 0x563700
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFSupporterChatWnd::ToggleExpanded)                          // 0x563520
+    MSGMAP_ENTRY(0x2, 0x806B, 19, 19, MSGSIG_V_MESSAGE_HWND, CIFSupporterChatWnd::OnTransparencyChanged)   // 0x562EA0
+END_MSGMAP()
 
 
 namespace
@@ -159,7 +164,7 @@ int CIFSupporterChatWnd::GetClassMetadataValue()
 // slot 3 (0x562E10)
 void* CIFSupporterChatWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFSupporterChatWndMessageMap_D89FF8;
+    return &g_CIFSupporterChatWndMessageMap;
 }
 
 // 0x562EA0

@@ -24,7 +24,17 @@ SGWndRuntimeClass g_CNIFBattleArenaGuildWndRuntimeClass("CNIFBattleArenaGuildWnd
 
 // 0xD8C918: the CNIFBattleArenaGuildWnd message map, walked by CObjChild::DispatchMessageToHandlers
 // (0xB92790).
-extern BYTE g_CNIFBattleArenaGuildWndMessageMap_D8C918;
+BEGIN_MSGMAP(CNIFBattleArenaGuildWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFBattleArenaGuildWnd::LoadGuildMembers)     // 0x582B40
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFBattleArenaGuildWnd::AddSelectedArenaMember)              // 0x582600
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CNIFBattleArenaGuildWnd::RemoveSelectedArenaMember)           // 0x582790
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CNIFBattleArenaGuildWnd::OpenRuleSelection)                   // 0x580C80
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CNIFBattleArenaGuildWnd::CloseArenaGuildWindow)               // 0x5808F0
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CNIFBattleArenaGuildWnd::OnSelectGuildMember)               // 0x5822B0
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CNIFBattleArenaGuildWnd::OnSelectArenaMember)               // 0x582310
+    MSGMAP_ENTRY(0x2, 0x1, 6, 6, MSGSIG_V_MESSAGE_HWND, CNIFBattleArenaGuildWnd::OnGuildMembersScrolled)   // 0x582920
+    MSGMAP_ENTRY(0x2, 0x1, 7, 7, MSGSIG_V_MESSAGE_HWND, CNIFBattleArenaGuildWnd::OnArenaMembersScrolled)   // 0x582980
+END_MSGMAP()
 
 namespace
 {
@@ -96,7 +106,7 @@ int CNIFBattleArenaGuildWnd::GetClassMetadataValue()
 // slot 3 (0x580780)
 void* CNIFBattleArenaGuildWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFBattleArenaGuildWndMessageMap_D8C918;
+    return &g_CNIFBattleArenaGuildWndMessageMap;
 }
 
 // slot 4 (0x580790)

@@ -52,8 +52,18 @@ SGWndRuntimeClass g_CIFItemMallRuntimeClass("CIFItemMall", CIFItemMall::CreateOb
                                             CIFItemMall::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                             sizeof(CIFItemMall), 0);
 
-// 0xDC88E4: the CIFItemMall message map, walked by the unported dispatcher.
-extern BYTE g_CIFItemMallMessageMap_DC88E4;
+// 0xDC88E4: the CIFItemMall message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFItemMall, CIFMainFrame)
+    MSGMAP_ENTRY(0x809, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMall::OnMessage809)            // 0x7BD650
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFItemMall::OnCategoryClicked)                   // 0x7BD5B0
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFItemMall::ShowFeaturedCategory)                    // 0x7BD600
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CIFItemMall::OnExitClicked)                           // 0x7BD620
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFItemMall::ResetCharacterPreview)                   // 0x7C09C0
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFItemMall::ShowBasketConfirmList)                   // 0x7BF7C0
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFItemMall::OnSilkBuyClicked)                        // 0x7BD630
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CIFItemMall::OnSilkReceiveClicked)                    // 0x7BD640
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMall::OnConfirmationResult)   // 0x7C0490
+END_MSGMAP()
 
 // --- unported callees ---
 // CIFSilkBuyList (unported): a history request is outstanding.
@@ -226,7 +236,7 @@ int CIFItemMall::GetClassMetadataValue()
 // slot 3 (0x7BD0A0)
 void* CIFItemMall::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallMessageMap_DC88E4;
+    return &g_CIFItemMallMessageMap;
 }
 
 // slot 4 (0x7BD0B0)

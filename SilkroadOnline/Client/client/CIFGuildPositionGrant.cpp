@@ -18,7 +18,16 @@ SGWndRuntimeClass g_CIFGuildPositionGrantRuntimeClass("CIFGuildPositionGrant", C
                                                       sizeof(CIFGuildPositionGrant), 0);
 
 // 0xDB07D0: the CIFGuildPositionGrant message map, walked by the dispatcher.
-extern BYTE g_CIFGuildPositionGrantMessageMap_DB07D0;
+BEGIN_MSGMAP(CIFGuildPositionGrant, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 706, 706, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 707, 707, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 708, 708, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 709, 709, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 710, 710, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 711, 711, MSGSIG_V, CIFGuildPositionGrant::OnPositionSelected)    // 0x70C070
+    MSGMAP_ENTRY(0x1, 0x0, 704, 704, MSGSIG_V, CIFGuildPositionGrant::SubmitPositionGrant)   // 0x70C190
+    MSGMAP_ENTRY(0x1, 0x0, 705, 705, MSGSIG_V, CIFGuildPositionGrant::OnCancel)              // 0x70C1D0
+END_MSGMAP()
 
 namespace
 {
@@ -114,7 +123,7 @@ int CIFGuildPositionGrant::GetClassMetadataValue()
 // slot 3 (0x70C000)
 void* CIFGuildPositionGrant::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildPositionGrantMessageMap_DB07D0;
+    return &g_CIFGuildPositionGrantMessageMap;
 }
 
 // slot 43 (0x70C180)

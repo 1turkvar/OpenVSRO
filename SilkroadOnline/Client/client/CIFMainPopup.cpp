@@ -19,8 +19,16 @@ SGWndRuntimeClass g_CIFMainPopupRuntimeClass("CIFMainPopup", CIFMainPopup::Creat
                                              CIFMainPopup::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                              sizeof(CIFMainPopup), 0);
 
-// 0xDA65FC: the CIFMainPopup message map, walked by the unported dispatcher.
-extern BYTE g_CIFMainPopupMessageMap_DA65FC;
+// 0xDA65FC: the CIFMainPopup message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFMainPopup, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFMainPopup::OnPlayerInfoTab)       // 0x6A24F0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFMainPopup::OnInventoryTab)        // 0x6A2500
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFMainPopup::OnSkillTab)            // 0x6A2510
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFMainPopup::OnActionTab)           // 0x6A2520
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFMainPopup::OnPartyTab)            // 0x6A2530
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFMainPopup::OnQuestTab)            // 0x6A2540
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFMainPopup::OnApprenticeShipTab)   // 0x6A2550
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -104,7 +112,7 @@ int CIFMainPopup::GetClassMetadataValue()
 // slot 3 (0x6A1BB0)
 void* CIFMainPopup::GetSharedDispatchMetadata()
 {
-    return &g_CIFMainPopupMessageMap_DA65FC;
+    return &g_CIFMainPopupMessageMap;
 }
 
 // slot 10 (0x6A2560)

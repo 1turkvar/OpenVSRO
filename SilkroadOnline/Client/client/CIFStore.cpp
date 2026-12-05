@@ -25,8 +25,13 @@
 SGWndRuntimeClass g_CIFStoreRuntimeClass("CIFStore", CIFStore::CreateObject, CIFStore::DestroyObject,
                                          &g_CIFMainFrameRuntimeClass, sizeof(CIFStore), 0);
 
-// 0xDA8B78: the CIFStore message map, walked by the unported dispatcher.
-extern BYTE g_CIFStoreMessageMap_DA8B78;
+// 0xDA8B78: the CIFStore message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStore, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFStore::OnTabClicked)       // 0x6CF9E0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFStore::OnSellClicked)        // 0x6CEA60
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFStore::OnRepairAllClicked)   // 0x6CFC00
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFStore::OnPageChanged)        // 0x6CFCD0
+END_MSGMAP()
 
 // --- unported callees ---
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
@@ -167,7 +172,7 @@ int CIFStore::GetClassMetadataValue()
 // slot 3 (0x6CEA00)
 void* CIFStore::GetSharedDispatchMetadata()
 {
-    return &g_CIFStoreMessageMap_DA8B78;
+    return &g_CIFStoreMessageMap;
 }
 
 // slot 4 (0x6CEA10)

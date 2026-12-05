@@ -13,8 +13,11 @@ SGWndRuntimeClass g_CIFMallEventPopupRuntimeClass("CIFMallEventPopup", CIFMallEv
                                                   CIFMallEventPopup::DestroyObject, &g_CIFItemMallShopRuntimeClass,
                                                   sizeof(CIFMallEventPopup), 0);
 
-// 0xDCAF30: the CIFMallEventPopup message map, walked by the unported dispatcher.
-extern BYTE g_CIFMallEventPopupMessageMap_DCAF30;
+// 0xDCAF30: the CIFMallEventPopup message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFMallEventPopup, CIFItemMallShop)
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CIFMallEventPopup::OnOpenEventPopup)    // 0x7D0F70
+    MSGMAP_ENTRY(0x1, 0x0, 68, 68, MSGSIG_V, CIFMallEventPopup::OpenEventCategory)   // 0x7D0F90
+END_MSGMAP()
 
 namespace
 {
@@ -87,7 +90,7 @@ int CIFMallEventPopup::GetClassMetadataValue()
 // slot 3 (0x7D0F50)
 void* CIFMallEventPopup::GetSharedDispatchMetadata()
 {
-    return &g_CIFMallEventPopupMessageMap_DCAF30;
+    return &g_CIFMallEventPopupMessageMap;
 }
 
 // slot 11 (0x7D0F60)

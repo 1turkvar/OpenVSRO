@@ -16,8 +16,11 @@ SGWndRuntimeClass g_CNIFConfirmReputationRuntimeClass("CNIFConfirmReputation", C
                                                       &g_CNIFMainFrameRuntimeClass,
                                                       sizeof(CNIFConfirmReputation), 0);
 
-// 0xD8E71C: the CNIFConfirmReputation message map, walked by the unported dispatcher.
-extern BYTE g_CNIFConfirmReputationMessageMap_D8E71C;
+// 0xD8E71C: the CNIFConfirmReputation message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFConfirmReputation, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFConfirmReputation::OnKeyDown)   // 0x58F070
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFConfirmReputation::OnBindControls)    // 0x5905A0
+END_MSGMAP()
 
 namespace
 {
@@ -74,7 +77,7 @@ int CNIFConfirmReputation::GetClassMetadataValue()
 // slot 3 (0x58F010)
 void* CNIFConfirmReputation::GetSharedDispatchMetadata()
 {
-    return &g_CNIFConfirmReputationMessageMap_D8E71C;
+    return &g_CNIFConfirmReputationMessageMap;
 }
 
 // slot 5 (0x58F050)

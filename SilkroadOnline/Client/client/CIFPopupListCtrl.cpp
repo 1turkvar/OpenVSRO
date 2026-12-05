@@ -17,7 +17,11 @@ SGWndRuntimeClass g_CIFPopupListCtrlRuntimeClass("CIFPopupListCtrl", CIFPopupLis
 // 4 MSGSIG 0x26: OnListActivated; control 4 code 2 command 0x806D: OnListSelected; control 5 code 2
 // command 1: CIFPopup::OnListScrollMessage; the end entry. The handler pointers are stored by the
 // dynamic initializer 0xD6AEB0; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CIFPopupListCtrlMessageMap_D9DBFC;
+BEGIN_MSGMAP(CIFPopupListCtrl, CIFPopup)
+    MSGMAP_ENTRY(0x2, 0x806E, 4, 4, MSGSIG_V_MESSAGE_HWND, CIFPopupListCtrl::OnListActivated)   // 0x64C990
+    MSGMAP_ENTRY(0x2, 0x806D, 4, 4, MSGSIG_V_MESSAGE_HWND, CIFPopupListCtrl::OnListSelected)    // 0x64C9A0
+    MSGMAP_ENTRY(0x2, 0x1, 5, 5, MSGSIG_V_MESSAGE_HWND, CIFPopup::OnListScrollMessage)          // 0x64C6E0
+END_MSGMAP()
 
 namespace
 {
@@ -101,7 +105,7 @@ int CIFPopupListCtrl::GetClassMetadataValue()
 // slot 3 (0x64C5A0)
 void* CIFPopupListCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFPopupListCtrlMessageMap_D9DBFC;
+    return &g_CIFPopupListCtrlMessageMap;
 }
 
 // 0x64C6C0

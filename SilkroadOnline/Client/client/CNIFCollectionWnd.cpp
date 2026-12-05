@@ -24,8 +24,14 @@ SGWndRuntimeClass g_CNIFCollectionWndRuntimeClass("CNIFCollectionWnd", CNIFColle
                                                   &g_CNIFMainFrameRuntimeClass,
                                                   sizeof(CNIFCollectionWnd), 0);
 
-// 0xD8DE70: the CNIFCollectionWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFCollectionWndMessageMap_D8DE70;
+// 0xD8DE70: the CNIFCollectionWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFCollectionWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFCollectionWnd::OnKeyDown)        // 0x589370
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCollectionWnd::OnBindControls)         // 0x58EAA0
+    MSGMAP_ENTRY(0x2, 0x1, 145, 145, MSGSIG_V_MESSAGE_HWND, CNIFCollectionWnd::OnThemeScrollChanged)   // 0x58DC00
+    MSGMAP_ENTRY(0x2, 0x1, 983, 983, MSGSIG_V_MESSAGE_HWND, CNIFCollectionWnd::OnItemScrollChanged)    // 0x58D410
+    MSGMAP_ENTRY(0x1, 0x0, 992, 992, MSGSIG_V, CNIFCollectionWnd::OnCloseClicked)                      // 0x589340
+END_MSGMAP()
 
 namespace
 {
@@ -84,7 +90,7 @@ int CNIFCollectionWnd::GetClassMetadataValue()
 // slot 3 (0x5892E0)
 void* CNIFCollectionWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCollectionWndMessageMap_D8DE70;
+    return &g_CNIFCollectionWndMessageMap;
 }
 
 // 0x58EAA0

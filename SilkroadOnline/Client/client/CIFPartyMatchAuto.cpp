@@ -20,8 +20,11 @@ SGWndRuntimeClass g_CIFPartyMatchAutoRuntimeClass("CIFPartyMatchAuto", CIFPartyM
                                                   CIFPartyMatchAuto::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                   sizeof(CIFPartyMatchAuto), 0);
 
-// 0xDB3BD4: the CIFPartyMatchAuto message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartyMatchAutoMessageMap_DB3BD4;
+// 0xDB3BD4: the CIFPartyMatchAuto message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPartyMatchAuto, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFPartyMatchAuto::OnStartButton)    // 0x73EBC0
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CIFPartyMatchAuto::OnCancelButton)   // 0x73E6B0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -118,7 +121,7 @@ int CIFPartyMatchAuto::GetClassMetadataValue()
 // slot 3 (0x73E5F0)
 void* CIFPartyMatchAuto::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartyMatchAutoMessageMap_DB3BD4;
+    return &g_CIFPartyMatchAutoMessageMap;
 }
 
 // slot 10 (0x73E790)

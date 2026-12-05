@@ -31,8 +31,16 @@
 SGWndRuntimeClass g_CIFStallRuntimeClass("CIFStall", CIFStall::CreateObject, CIFStall::DestroyObject,
                                          &g_CIFMainFrameRuntimeClass, sizeof(CIFStall), 0);
 
-// 0xDA7CAC: the CIFStall message map, walked by the unported dispatcher.
-extern BYTE g_CIFStallMessageMap_DA7CAC;
+// 0xDA7CAC: the CIFStall message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStall, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFStall::OnStartEndClicked)                          // 0x6B9940
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFStall::OnTitleChangeClicked)                       // 0x6BA8F0
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFStall::OnMessageChangeClicked)                     // 0x6BA910
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFStall::OnRowPriceClicked)                      // 0x6BA930
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFStall::OnInputBoxResult)          // 0x6BB0D0
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFStall::OnPriceBoxResult)          // 0x6B99A0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFStall::OnNetworkQuestionResult)   // 0x6B9A20
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMainPopup;
@@ -145,7 +153,7 @@ int CIFStall::GetClassMetadataValue()
 // slot 3 (0x6B9660)
 void* CIFStall::GetSharedDispatchMetadata()
 {
-    return &g_CIFStallMessageMap_DA7CAC;
+    return &g_CIFStallMessageMap;
 }
 
 // slot 4 (0x6B9670)
