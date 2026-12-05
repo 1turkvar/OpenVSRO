@@ -14,7 +14,7 @@
 #include "CGInterface.h"                // g_pCGInterface: the system messages
 #include "CISkillObj.h"
 #include "CIEntity.h"
-#include "SDecoSkillView.h"               // CIDecoSkill (unported) fields
+#include "CIDecoSkill.h"
 #include "GlobalEffectManager.h"        // g_GlobalEffectManager
 #include "SSkillEffectDef.h"
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the skills
@@ -52,37 +52,16 @@ extern DWORD (__cdecl* FinishSkillActionById)(DWORD dwToken, DWORD* pdwSkillId);
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
-// The skill decoration factory (data-section function pointer) and the CIDecoSkill members used here.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-extern void (__thiscall* CIDecoSkill_ReadSkillResults)(CIEntity* pDeco, CMsgStreamBuffer* pMsg, DWORD dwSkillId,
-                                                       int nArg);                                // 0xA548E0
-extern void (__thiscall* CIDecoSkill_PlaySkillPhase)(CIEntity* pDeco, DWORD dwSkillId, int nPhase);  // 0xA530D0
-extern void (__thiscall* CIDecoSkill_SetOptionalPosition)(CIEntity* pDeco, const D3DXVECTOR3* pPos); // 0xA4D730
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
 extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
-// 0xA53FC0 (CIDecoSkill, index InitializeSkill): set up the skill dwSkillId of pOwner (token dwToken).
-extern void (__thiscall* CIDecoSkill_InitializeSkill)(CIEntity* pDeco, DWORD dwToken, CICharactor* pOwner,
-                                                      DWORD dwSkillId, int nArg3, int bNoToken, int nArg5,
-                                                      LString* pstrExtra);                       // 0xA53FC0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
 extern void  (__thiscall* CGInterface_TurnCameraToTarget)(CGInterface* pInterface, DWORD dwGID);      // 0x77B7D0
-// 0xA54BE0 / 0xA54F00 / 0xA50BF0 / 0xA4D5D0 (CIDecoSkill, index ApplyActionPacketState / BeginSkillAction /
-// FindUserTarget / GetTarget).
-extern void (__thiscall* CIDecoSkill_ApplyActionPacketState)(CIEntity* pDeco, CMsgStreamBuffer* pMsg, DWORD dwSkillId,
-                                                             int bNew);                          // 0xA54BE0
-extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
-                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
-                                                        CIGIDObject* pTarget);                      // 0xA54F00
-extern CIGIDObject* (__thiscall* CIDecoSkill_FindUserTarget)(CIEntity* pDeco);                    // 0xA50BF0
-extern CIGIDObject* (__thiscall* CIDecoSkill_GetTarget)(CIEntity* pDeco);                         // 0xA4D5D0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
@@ -425,15 +404,15 @@ void CNetProcessIn::OnMonsterCapture(CMsgStreamBuffer* pMsg)
     CISkillObj* pSkillObject = static_cast<CISkillObj*>(CIGIDObject::GetGidObject(dwSkillObjectGID));
     if ( pSkillObject )
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, pCaster, pSkillObject->m_dwSkillId, 0, 1, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, pCaster, pSkillObject->m_dwSkillId, 0, 1, 0);
         // BUG(CL-1928): the effect of the trap skill is deleted right after it starts (never attached).
         DeleteDeco(pDeco);
     }
     else if ( pCaster )
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, pCaster, ResolveNameToId(L"SYSTEM_MONSTER_CAPTURE", NULL), 0, 1, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, pCaster, ResolveNameToId(L"SYSTEM_MONSTER_CAPTURE", NULL), 0, 1, 0);
         pCaster->AddAttachedEntity(pDeco);
     }
 }
@@ -477,21 +456,21 @@ void CNetProcessIn::OnSkillEvent(CMsgStreamBuffer* pMsg)
         DWORD dwSkillId = 0;
         *pMsg >> dwTargetGID;
         *pMsg >> dwSkillId;
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
         SSkillEffectDef* pEffect = g_GlobalEffectManager.FindSkillEffectDef(dwSkillId);
         if ( pEffect && pEffect->apPhaseTables[EFFECT_PHASE_TARGET] && pEffect->byKeyEntryCount )
         {
             CICharactor* pTarget = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwTargetGID));
-            SDecoSkillView::From(pDeco)->pCaster = pTarget;
-            CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
-            CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_TARGET);
+            pDeco->m_pCaster = pTarget;
+            pDeco->ReadSkillResults(pMsg, dwSkillId, 1);
+            pDeco->PlaySkillPhase(dwSkillId, SKILL_PHASE_TARGET);
             pTarget->AddAttachedEntity(pDeco);
         }
         else
         {
-            SDecoSkillView::From(pDeco)->pCaster = g_pLocalPlayer;
-            CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
-            CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_END);
+            pDeco->m_pCaster = g_pLocalPlayer;
+            pDeco->ReadSkillResults(pMsg, dwSkillId, 1);
+            pDeco->PlaySkillPhase(dwSkillId, SKILL_PHASE_END);
             delete pDeco;
         }
         break;
@@ -507,10 +486,10 @@ void CNetProcessIn::OnSkillEvent(CMsgStreamBuffer* pMsg)
             break;
         }
         DWORD dwSkillId = pSkillObject->m_dwSkillId;
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        CIDecoSkill_ReadSkillResults(pDeco, pMsg, dwSkillId, 1);
-        CIDecoSkill_SetOptionalPosition(pDeco, &pSkillObject->m_vWorldPos);
-        CIDecoSkill_PlaySkillPhase(pDeco, dwSkillId, SKILL_PHASE_END);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->ReadSkillResults(pMsg, dwSkillId, 1);
+        pDeco->SetOptionalPosition(&pSkillObject->m_vWorldPos);
+        pDeco->PlaySkillPhase(dwSkillId, SKILL_PHASE_END);
         DeleteDeco(pDeco);
         break;
     }
@@ -525,10 +504,10 @@ void CNetProcessIn::OnSkillEvent(CMsgStreamBuffer* pMsg)
         CICharactor* pCharactor = static_cast<CICharactor*>(
             CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_BLOOD_EXPLOSION));
         AttachHandleToActorActions(pCharactor, pCharactor->m_dwUnknown450, wDelta);
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
         DWORD dwEffectId = ResolveNameToId(L"SKILL_EU_WARLOCK_BLOODA_EXPLOSION_A", NULL);
-        SDecoSkillView::From(pDeco)->pCaster = pCharactor;
-        CIDecoSkill_PlaySkillPhase(pDeco, dwEffectId, SKILL_PHASE_END);
+        pDeco->m_pCaster = pCharactor;
+        pDeco->PlaySkillPhase(dwEffectId, SKILL_PHASE_END);
         pCharactor->AddAttachedEntity(pDeco);
         if ( byFlags & SKILL_EVENT_FLAG_KNOCKED )
         {
@@ -711,8 +690,8 @@ void CNetProcessIn::OnSkillCast(CMsgStreamBuffer* pMsg)
                 CIGIDObject::GetGidObjectChecked(dwTargetGID, kSourceFile, ASSERT_LINE_CAST_TARGET));
             if ( !pTarget && !BSAssertDialog(ASSERT_LINE_CAST_TARGET + 1, kSourceFile, "pSendChar") )
                 __debugbreak();
-            CIEntity* pDeco = g_pfnCreateSkillDeco();
-            StartSkillActionById(pDeco, 0, pTarget, EFFECT_SKILL_EXECUTE, 0, 0, 0);
+            CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+            pDeco->StartSkillActionById(0, pTarget, EFFECT_SKILL_EXECUTE, 0, 0, 0);
             LWString strNotice;
             const wchar_t* pszSkillName = g_TextStringManager.GetText(pSkill->GetRecord()->strUISkillName)->c_str();
             wchar_t szText[256];
@@ -737,9 +716,9 @@ void CNetProcessIn::OnSkillCast(CMsgStreamBuffer* pMsg)
         CIGIDObject::GetGidObjectChecked(dwCasterGID, kSourceFile, ASSERT_LINE_CAST_CASTER));
     if ( !pCaster && !BSAssertDialog(ASSERT_LINE_CAST_CASTER + 1, kSourceFile, "pChar") )
         __debugbreak();
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    StartSkillActionById(pDeco, dwToken, pCaster, dwSkillId, 0, dwToken == 0, bCastKindOne);
-    SDecoSkillView::From(pDeco)->dwTargetGID = dwTargetGID;
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->StartSkillActionById(dwToken, pCaster, dwSkillId, 0, dwToken == 0, bCastKindOne);
+    pDeco->m_dwCastTargetGID = dwTargetGID;
     if ( pCaster->m_dwRefObjId == REFOBJ_ID_NONE )
         delete pDeco;
     else
@@ -762,9 +741,9 @@ void CNetProcessIn::OnOwnBuffStarted(CMsgStreamBuffer* pMsg)
     if ( pSkill->m_params.pGetvRPBU || pSkill->m_params.pGetvSTDU )
         *pMsg >> dwStateFlag;
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    CIDecoSkill_InitializeSkill(pDeco, dwToken, g_pLocalPlayer, dwSkillId, 0, dwToken == 0, 0, &strExtra);
-    SDecoSkillView::From(pDeco)->dwParamC8 = dwParam;
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->InitializeSkill(dwToken, g_pLocalPlayer, dwSkillId, 0, dwToken == 0, 0, &strExtra);
+    pDeco->m_dwParamC8 = dwParam;
     g_pLocalPlayer->AddAttachedEntity(pDeco);
 
     // A linked skill whose fourth 'lnks' value is 0 shows its state with the link mark.
@@ -810,25 +789,25 @@ void CNetProcessIn::OnSkillActionResult(CMsgStreamBuffer* pMsg)
 
     if ( wActionResult == ACTION_RESULT_BEGIN || wActionResult == ACTION_RESULT_CHAIN )
     {
-        CIEntity* pDeco = NULL;
+        CIDecoSkill* pDeco = NULL;
         if ( DWORD dwChainRootId = GetChainRootSkillId(dwSkillId) )
         {
             // A later skill of a chain continues the running decoration of its first skill.
-            pDeco = pCaster->FindEffectById(dwChainRootId);
+            pDeco = static_cast<CIDecoSkill*>(pCaster->FindEffectById(dwChainRootId));
             if ( !pDeco )
             {
-                CIEntity* pTemp = g_pfnCreateSkillDeco();
-                SDecoSkillView::From(pTemp)->pCaster = pCaster;
-                CIDecoSkill_ApplyActionPacketState(pTemp, pMsg, dwSkillId, 1);
+                CIDecoSkill* pTemp = CIDecoSkill::CreateObject();
+                pTemp->m_pCaster = pCaster;
+                pTemp->ApplyActionPacketState(pMsg, dwSkillId, 1);
                 delete pTemp;
                 return;
             }
-            CIDecoSkill_ApplyActionPacketState(pDeco, pMsg, dwSkillId, 0);
+            pDeco->ApplyActionPacketState(pMsg, dwSkillId, 0);
         }
         else
         {
-            pDeco = g_pfnCreateSkillDeco();
-            if ( !CIDecoSkill_BeginSkillAction(pDeco, dwToken, pCaster, dwSkillId, pMsg, NULL) )
+            pDeco = CIDecoSkill::CreateObject();
+            if ( !pDeco->BeginSkillAction(dwToken, pCaster, dwSkillId, pMsg, NULL) )
                 pDeco = NULL;
         }
 
@@ -843,7 +822,7 @@ void CNetProcessIn::OnSkillActionResult(CMsgStreamBuffer* pMsg)
             if ( pDeco )
             {
                 // An attack on a user: remember the name and restart the 20 s timer 6 of the interface.
-                CIGIDObject* pUser = CIDecoSkill_FindUserTarget(pDeco);
+                CIGIDObject* pUser = pDeco->FindUserTarget();
                 if ( pUser && g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId)->HasActiveEffects() )
                 {
                     g_charDependentData.SetLocalName(pUser->m_strName.c_str());
@@ -851,7 +830,7 @@ void CNetProcessIn::OnSkillActionResult(CMsgStreamBuffer* pMsg)
                     g_pCGInterface->AddTimer(TIMER_LAST_ATTACKED_USER, LAST_ATTACKED_USER_MS);
                 }
                 // The skill orders the attack pets to the target.
-                CIGIDObject* pTarget = CIDecoSkill_GetTarget(pDeco);
+                CIGIDObject* pTarget = pDeco->GetTarget();
                 if ( pTarget && g_GlobalEffectManager.FindSkillEffectDef(dwSkillId)->bColumnF9 )
                     CommandPetsToAttack(pTarget->m_dwGID);
             }

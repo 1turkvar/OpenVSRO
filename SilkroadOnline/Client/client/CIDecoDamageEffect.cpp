@@ -17,17 +17,11 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "SEffectManagerView.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_nFrameTickDelta
+#include "CIDecoSkill.h"
 
 // --- foreign globals and unported callees (typed externs with their addresses) ---------------------------
 // The skill decoration factory (data-section function pointer) and the skill action starter on it (free in
 // the index).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// CIDecoSkill::BeginSkillMovement (unported): start a skill motion of the decoration towards *pDest.
-extern void (__thiscall* CIDecoSkill_BeginSkillMovement)(CIEntity* pSkill, WORD wMoveType,
-                                                         const D3DXVECTOR3* pDest, float fSpeed,
-                                                         float fElapsed);                         // 0xA51320
 // 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim, and
 // the "snd_blocking" cue of a blocked hit.
 extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
@@ -173,9 +167,9 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
     else if (pResult->byType == SSkillResult::TYPE_PUSH)
     {
         // A skill decoration with the client side effect 29 pushes the victim towards the push position.
-        CIEntity* pSkillDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pSkillDeco, 0, pVictim, kPushEffectId, 0, 0, 0);
-        CIDecoSkill_BeginSkillMovement(pSkillDeco, pResult->wPushRegion, &pResult->vPushPos, kPushSpeed,
+        CIDecoSkill* pSkillDeco = CIDecoSkill::CreateObject();
+        pSkillDeco->StartSkillActionById(0, pVictim, kPushEffectId, 0, 0, 0);
+        pSkillDeco->BeginSkillMovement(pResult->wPushRegion, &pResult->vPushPos, kPushSpeed,
                                        kPushElapsed);
         pVictim->AddAttachedEntity(pSkillDeco);
     }

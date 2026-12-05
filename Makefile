@@ -1672,8 +1672,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SActiveEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEffectFade.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEffectSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SHealthUpdate.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSkillResult.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoDisappear.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\DecoEffectPlacement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoMoveObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \

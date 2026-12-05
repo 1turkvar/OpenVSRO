@@ -16,6 +16,7 @@
 #include "SDisplayConfig.h"
 #include "SSkillEffectPhase.h"
 #include "SEffectManagerView.h"
+#include "DecoEffectPlacement.h"              // ShouldDisplayEntityEffect (0xA50DC0)
 #include "StringConvert.h"                      // MultiToLWString (0x4FC780)
 #include "Data/CItemData.h"                     // SItemRecord (strModelFile)
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime (0x0110F7F8), g_nFrameTickDelta (0x0110F7F4)
@@ -24,9 +25,6 @@
 // The model instance cache (free; also used by CCObjAnimation).
 extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
 extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
-// 0xA50DC0 (index ShouldDisplayEntityEffect, free, cdecl; unported): whether the effects of the entity
-// dwEntityId are shown under the effect display option byDisplay (0 none, 1 only some classes, else all).
-extern bool ShouldDisplayEntityEffect(BYTE byDisplay, DWORD dwEntityId);
 
 // 0x0110A8A8 (registered at 0xD771B0): "CIDecoStopObj", sizeof 0x134, base CIObject.
 SGWndRuntimeClass g_CIDecoStopObjRuntimeClass("CIDecoStopObj", CIDecoStopObj::CreateObject,
@@ -80,7 +78,7 @@ namespace
 CIDecoStopObj::CIDecoStopObj()
 {
     // The CIObject base ctor (0x9C4860) runs first, then both vptrs; m_effect gets the opaque, finished fade.
-    m_effect.dw34      = 0;
+    m_effect.fHeightOffset = 0.0f;
     m_effect.byFlag30  = 1;
     m_effect.pModel    = NULL;
     m_effect.pEffect   = NULL;

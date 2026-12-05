@@ -106,6 +106,7 @@
 #include <stdlib.h>                             // _wtof / _wtol / _itow_s / rand
 #include <string.h>                             // wcsncmp / wcsncpy_s / wcscpy_s / strcmp
 #include <math.h>                               // fabs / sinf / cosf
+#include "CIDecoSkill.h"
 
 // --- runtime-class record (built by the unported class-registration code) ---
 SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
@@ -136,15 +137,6 @@ extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 
-// 0x0110A820: the CIDecoSkill factory (a function pointer).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                                 // 0x110A820
-// 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
-// action parameters pParams (five arguments at every call site: 0x51F1FE, 0x8A6164, 0x9DD803).
-extern BOOL (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
-                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
-                                                        CIGIDObject* pTarget);                      // 0xA54F00
-// 0xA53090 (CIDecoSkill, index ExecuteFinalEffectGroup): the shot of a ready - wait - shot skill.
-extern void (__thiscall* CIDecoSkill_ExecuteFinalEffectGroup)(CIEntity* pDeco);                     // 0xA53090
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // CIFNotify (the notify windows of the interface): show a notice line.
@@ -4081,8 +4073,8 @@ int CGScript::Process_S_DecoSkillTarget(CScriptCommandBase* pCommandBase)
     }
     params.BeginRead();
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    CIDecoSkill_BeginSkillAction(pDeco, 0, pSource, pCommand->m_dwSkillId, &params, pTarget);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->BeginSkillAction(0, pSource, pCommand->m_dwSkillId, &params, pTarget);
     m_mapDecoSkills.insert(LMap<DWORD, CIEntity*>::Type::value_type(pCommand->m_dwObjectId, pDeco));
     if ( !pCommand->m_dwFireDelayMs )
         return 1;
@@ -4110,7 +4102,7 @@ int CGScript::Process_S_DecoSkillTargetFire(CScriptCommandBase* pCommandBase)
         DebugLog(L"%s", L"Process_S_DecoSkillTargetFire, p->m_dwScriptID >= m_vecDecoSkill.size()");
         return 0;
     }
-    CIDecoSkill_ExecuteFinalEffectGroup(it->second);
+    static_cast<CIDecoSkill*>(it->second)->ExecuteFinalEffectGroup();
     return 1;
 }
 

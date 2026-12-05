@@ -64,12 +64,9 @@
 #include <stdlib.h>                     // atol / atof / free
 #include <time.h>                       // _mktime32
 #include <string.h>                     // _strlwr_s
+#include "CIDecoSkill.h"
 
 // --- unported callees ---
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
 // 0x778B20 (CGInterface, index HideWnd34AndRefresh).
@@ -350,8 +347,8 @@ namespace
     // The set-item effect on pUser (system skill pszEffect) with its interface sound.
     void PlaySetItemEffect(CICUser* pUser, const wchar_t* pszEffect, const wchar_t* pszSound)
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, pUser, ResolveNameToId(pszEffect, NULL), 0, 1, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, pUser, ResolveNameToId(pszEffect, NULL), 0, 1, 0);
         pUser->AddAttachedEntity(pDeco);
         g_pSoundBody->PlayUiSound(pszSound);
     }
@@ -758,16 +755,16 @@ void CNetProcessIn::OnLevelUpEffect(CMsgStreamBuffer* pMsg)
     CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
     if ( !pCharactor )
         return;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     bool bOwn;
     if ( pCharactor->IsExactKindOf(&g_CICCosRuntimeClass) )
     {
-        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharactor, SKILL_LEVEL_UP_COS, 0, 1, 0);
         bOwn = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID) != NULL;
     }
     else
     {
-        StartSkillActionById(pDeco, 0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharactor, SKILL_LEVEL_UP, 0, 1, 0);
         bOwn = CICPlayer::IsLocalPlayer(pCharactor);
     }
     if ( bOwn )

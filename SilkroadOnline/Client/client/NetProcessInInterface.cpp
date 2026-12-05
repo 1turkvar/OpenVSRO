@@ -104,7 +104,7 @@
 #include "CProcess.h"                    // the current process window
 #include "CItemEffect.h"                // CItemEffect::AttachEffect (0x305C)
 #include "CIEntity.h"
-#include "SDecoSkillView.h"             // CIDecoSkill (unported) fields
+#include "CIDecoSkill.h"
 #include "CEntityManager.h"             // g_pEntityManager
 #include "CIParticleObj.h"              // g_CIParticleObjRuntimeClass
 #include "SParticleObjCreateParam.h"
@@ -113,10 +113,6 @@
 #include <stdlib.h>                     // _i64tow
 
 // --- unported callees ---
-// The skill decoration factory (data-section function pointer) and its start member (0x305C).
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
@@ -4947,7 +4943,7 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
                                                   pCharacter) )
         return;
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
     bool  bBuiltin = false;
     DWORD dwBuiltinEffect = 0;
     if ( typeId.IsTypeId_3_3_3() )
@@ -4984,7 +4980,7 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
             bBuiltin = false;
     }
     if ( bBuiltin )
-        StartSkillActionById(pDeco, 0, pCharacter, dwBuiltinEffect, 0, 1, 0);
+        pDeco->StartSkillActionById(0, pCharacter, dwBuiltinEffect, 0, 1, 0);
 
     if ( typeId.IsTypeId_3_3_6() )
     {
@@ -4995,16 +4991,16 @@ void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
     }
     else
     {
-        if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        if ( pDeco->m_pEffectDef )
         {
             pCharacter->AddAttachedEntity(pDeco);
             return;
         }
         int nEffectId = ResolveNameToId(pItem->strCodeName.c_str(), NULL);
         if ( nEffectId )
-            StartSkillActionById(pDeco, 0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
+            pDeco->StartSkillActionById(0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
     }
-    if ( SDecoSkillView::From(pDeco)->pSkillRow )
+    if ( pDeco->m_pEffectDef )
         pCharacter->AddAttachedEntity(pDeco);
     else
         delete pDeco;       // slot 2 (scalar deleting, flags 1)

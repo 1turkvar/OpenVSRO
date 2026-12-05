@@ -129,7 +129,8 @@ public:
     virtual BYTE GetObjectKind();
     virtual BYTE SetObjectKind(BYTE byKind);
     // 0x9CFA00 (slot 45): play a named animation on the ride, the rider (default name) and self.
-    virtual void SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
+    // Returns the play handle of the own model (CIDecoSkill keeps it).
+    virtual void* SetAnimation(LString* pName, int nIndex, DWORD dwMode, DWORD dwParam5, DWORD dwFlags,
                               float fBlend, float fRange);
     // 0x9CFAC0 (slot 46): set the animation of a handle on the ride, the rider and self.
     virtual void SetAnimationState(LString* pName, int nIndex, DWORD dwParam);

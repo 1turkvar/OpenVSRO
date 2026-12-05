@@ -26,6 +26,7 @@
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "TypeID.h"                             // STypeID: the COS type predicates
 #include "CIDecoDisappear.h"
+#include "CIDecoSkill.h"
 
 // The runtime-class record and class id of CICCos (data of the class registration).
 // 0x00EEF6F0 (registered at 0xD76400): "CICCos", sizeof 0x838, base CICNonuser.
@@ -38,10 +39,6 @@ extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no COS of owners of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of relation 202 / 204 are drawn
 
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // The text table lookups (free; receiver = the table).
 
 namespace
@@ -400,8 +397,8 @@ void CICCos::ReadSpawnType(CMsgStreamBuffer* pMsg)
     CIGIDObject::ReadSpawnType(pMsg);
     if (m_bySpawnType != kSpawnSummoned || !STypeID(m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34())
         return;
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    StartSkillActionById(pDeco, 0, this, kSummonEffectId, 0, 1, 0);
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->StartSkillActionById(0, this, kSummonEffectId, 0, 1, 0);
     AddAttachedEntity(pDeco);
     g_pSoundBody->PlayDispatchedSound(s_szSummonSound, this, 0);   // slot 9
 }

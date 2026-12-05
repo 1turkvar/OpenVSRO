@@ -19,6 +19,8 @@
 #include "SSkillEffectDef.h"
 #include "SSkillEffectPhase.h"
 #include "SSkillEffectTarget.h"
+#include "DecoEffectPlacement.h"              // ComputeAttachWorldPosition / CreateScaledEntityEffect /
+                                                // ShouldDisplayEntityEffect
 #include "STrajectory.h"
 #include "stAbsorptionParticle.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
@@ -30,10 +32,6 @@ extern SGWndRuntimeClass g_CICUserRuntimeClass; // 0x00EF1BC0 CICUser
 extern CMemPool<0x5331303030320000ui64, stAbsorptionParticle, 100, 1> g_poolAbsorptionParticle;   // 0x00EF1AF0
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// 0xA4A140 (index ComputeAttachWorldPosition, free, cdecl): the region / region position of the node
-// pTarget->pName of pObject (moved by pTarget's offset).
-extern void ComputeAttachWorldPosition(CIObject* pObject, const SSkillEffectTarget* pTarget, WORD* pwOutRegion,
-                                       D3DXVECTOR3* pvOutPosition, int nMode, float fParam);
 // 0x9ED6E0 (index MoveTowardPosition, free, cdecl): move pPlace fStep towards pTarget (the region normalised
 // by the region manager); at the target the place becomes *pTarget and 0 is returned, else 1.
 extern int MoveTowardPosition(NavPlace* pPlace, const NavPlace* pTarget, float fStep);
@@ -43,19 +41,12 @@ extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo,
 // gets the delta.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// 0xA51120 (index CreateScaledEntityEffect, free, cdecl): start the effect pFile scaled for pEntity (mode 1 its
-// height, 2 its scale); NULL when the entity's effects are hidden.
-extern SEffectInstanceView* CreateScaledEntityEffect(const LString* pFile, BYTE byScaleMode, CIEntity* pEntity);
 // 0x9EC9A0 (index RandomInRange, free, cdecl): nMin + rand() % (nMax - nMin), nMin for an empty range.
 extern int RandomInRange(int nMin, int nMax);
-// 0xA50DC0 (index ShouldDisplayEntityEffect, free, cdecl): whether the effects of dwEntityId are shown.
-extern bool ShouldDisplayEntityEffect(BYTE byDisplay, DWORD dwEntityId);
 // The absorption trajectory (owner unresolved; STrajectory.h).
 extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
 extern int  (__thiscall* STrajectory_Update)(STrajectory* pTraj, DWORD dwElapsedMs);            // 0x9EAC50
-// 0xA56130 (index ReleaseHandle, free; unported): drop one reference of a hit's record (freed at 0).
-extern void (__thiscall* SSkillResultRef_Release)(SSkillResultRef* pRef);                       // 0xA56130
 
 // 0x0110A7B0 (registered at 0xD77110): "CIDecoMoveObj", sizeof 0x1C0, base CIDecoStopObj.
 SGWndRuntimeClass g_CIDecoMoveObjRuntimeClass("CIDecoMoveObj", CIDecoMoveObj::CreateObject,
@@ -160,14 +151,7 @@ CIDecoMoveObj::~CIDecoMoveObj()
         g_poolAbsorptionParticle.Delete(m_pParticle);   // 0x9D5FD0
     // The hits' element destructor (0xA4AE60): the references not released by ApplyHitEffects.
     for (LVector<SSkillResult>::Type::iterator it = m_vecHits.begin(); it != m_vecHits.end(); ++it)
-    {
-        if (it->pRef)
-        {
-            SSkillResultRef_Release(it->pRef);
-            it->pRef        = NULL;
-            it->dwTargetGID = 0;
-        }
-    }
+        it->ReleaseHealthUpdate();
     // m_vecHits' storage, then m_link (0xA4A470) and ~CIDecoStopObj (0xA55340) follow.
 }
 
@@ -260,12 +244,7 @@ void CIDecoMoveObj::ApplyHitEffects(SSkillResult* pHit)
                                          bCharacterHitEffect, pvEffectPos);
         pVictim->AddAttachedEntity(pDamage);
     }
-    if (pHit->pRef)
-    {
-        SSkillResultRef_Release(pHit->pRef);
-        pHit->pRef        = NULL;
-        pHit->dwTargetGID = 0;
-    }
+    pHit->ReleaseHealthUpdate();
 }
 
 // 0xA4BF00
@@ -439,8 +418,9 @@ void CIDecoMoveObj::UpdateMultipleTargetMovement()
             if (pVictim)
             {
                 m_pPendingHit = &*it;
-                ComputeAttachWorldPosition(pVictim, SSkillEffectTarget::ColumnB(m_pPhase), &m_target.wRegionID,
-                                           reinterpret_cast<D3DXVECTOR3*>(&m_target.pos), 1, 0.0f);
+                ComputeAttachWorldPosition(static_cast<CICharactor*>(pVictim), SSkillEffectTarget::ColumnB(m_pPhase),
+                                           &m_target.wRegionID, reinterpret_cast<D3DXVECTOR3*>(&m_target.pos), 1,
+                                           0.0f);
                 return;
             }
         }
@@ -598,7 +578,7 @@ void CIDecoMoveObj::Update()
         trail.dwEntityId = 0;
         trail.pTarget    = NULL;
         trail.pEffect = CreateScaledEntityEffect(m_pPhase->pResourceFile, m_pPhase->byBaseType,
-                                                 g_pEntityManager->FindEntity(m_dwAttackerId));
+                                                 static_cast<CICharactor*>(g_pEntityManager->FindEntity(m_dwAttackerId)));
         if (trail.pEffect)
         {
             trail.pEffect->vfptr->SetLoop(trail.pEffect, 1);

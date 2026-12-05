@@ -21,7 +21,7 @@
 #include "CGuildManager.h"
 #include "CCharacterDependentData.h"
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
-#include "SDecoSkillView.h"
+#include "CIDecoSkill.h"
 #include "SSkillEffectDef.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "Landscape/MapEngine/SWorld.h"
@@ -55,15 +55,6 @@ extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The skill decoration factory (data-section function pointer), the skill action starters on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-// 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
-// action parameters pParams (five arguments, retn 0x14).
-extern void (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
-                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
-                                                        CIGIDObject* pTarget);                      // 0xA54F00
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -984,8 +975,8 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
         {
             return;
         }
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, dwEffect, 1, 0, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, this, dwEffect, 1, 0, 0);
         AddAttachedEntity(pDeco);
         m_dwWeaponAuraEffect = dwEffect;
     }
@@ -1322,14 +1313,14 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
         return;
     }
 
-    CIEntity* pDeco = g_pfnCreateSkillDeco();
-    SDecoSkillView::From(pDeco)->dwFlagsFC |= 1;
+    CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+    pDeco->m_dwFlags |= 1;
     if (!byLink)
     {
         if (!m_bHwanMode)
-            StartSkillActionById(pDeco, 0, this, kHwanEffectPlain, nParam, 0, 0);
+            pDeco->StartSkillActionById(0, this, kHwanEffectPlain, nParam, 0, 0);
         else
-            StartSkillActionById(pDeco, 0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2MODE", NULL), nParam, 0, 0);
+            pDeco->StartSkillActionById(0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2MODE", NULL), nParam, 0, 0);
     }
     else
     {
@@ -1348,11 +1339,11 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
             params.WriteBytes(&dwOwnGID, 4);
             params.WriteBytes(&byZero, 1);
             params.BeginRead();
-            CIEntity* pLinkDeco = g_pfnCreateSkillDeco();
-            CIDecoSkill_BeginSkillAction(pLinkDeco, 0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL),
-                                         &params, NULL);
+            CIDecoSkill* pLinkDeco = CIDecoSkill::CreateObject();
+            pLinkDeco->BeginSkillAction(0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL),
+                                        &params, NULL);
         }
-        StartSkillActionById(pDeco, 0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2LINKMODE", NULL), nParam, 0, 0);
+        pDeco->StartSkillActionById(0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2LINKMODE", NULL), nParam, 0, 0);
     }
     AddAttachedEntity(pDeco);
 }

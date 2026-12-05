@@ -31,8 +31,14 @@ struct SSkillEffectTarget
         return reinterpret_cast<const SSkillEffectTarget*>(&pPhase->pTargetB);
     }
 
+    // A target of the code itself (CIDecoSkill::SpawnBoneEffects 0xEC5E78: node "Bone01", no offset).
+    SSkillEffectTarget(LString* pNodeName, WORD wTargetKind)
+        : pName(pNodeName), pOffset(NULL), wKind(wTargetKind), wReserved(0), vOffset(0.0f, 0.0f, 0.0f)
+    {
+    }
+
 private:
-    SSkillEffectTarget();   // a view only
+    SSkillEffectTarget();   // otherwise a view only
 };
 
 C_ASSERT(sizeof(SSkillEffectTarget) == 0x18);

@@ -39,6 +39,7 @@ extern SGWndRuntimeClass g_CICRideRuntimeClass;   // 0x00EF1B98  CICRide (slot 0
 // The game interface singleton (the local character g_pLocalPlayer is declared in CICPlayer.h).
 
 #include "CPSMission.h"   // g_pSubstituteMonsterRecord (0x00EF1A7C; CPSMission's ctor sets it)
+#include "CIDecoSkill.h"
 
 // The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
 // the vectors at +0x294 (Chinese) and +0x2BC (European).
@@ -64,10 +65,6 @@ extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_
 // The gear-by-level equip routine (free, cdecl; the character is the first argument).
 extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
                                  int nArg5, int nArg6);                                         // 0x9E3C40
-// The skill decoration factory (data-section function pointer) and the skill action starter on it.
-extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
-extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
-                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 
 namespace
 {
@@ -531,8 +528,8 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
 
     if (pSkill && pSkill->dwIdleEffectId)
     {
-        CIEntity* pDeco = g_pfnCreateSkillDeco();
-        StartSkillActionById(pDeco, 0, this, pSkill->dwIdleEffectId, 1, 0, 0);
+        CIDecoSkill* pDeco = CIDecoSkill::CreateObject();
+        pDeco->StartSkillActionById(0, this, pSkill->dwIdleEffectId, 1, 0, 0);
         AddAttachedEntity(pDeco);
     }
     RefreshModel();                             // slot 16
