@@ -33719,3 +33719,6 @@ sro_client	0x4ee840	sub_4EE840	EDA_SpawnGObj::Write
 sro_client	0x4eed80	sub_4EED80	EDA_SpawnGObj::Read
 sro_client	0x4ee5b0	sub_4EE5B0	EDA_SpawnGObj::EDA_SpawnGObj
 sro_client	0x4f1e60	sub_4F1E60	EDA_ShowMsg::EDA_ShowMsg
+sro_client	0x429cb0	sub_429CB0	CMapLoader::TransformObjectPlacement
+sro_client	0x429f50	sub_429F50	CMapLoader::CollectObjectMarkers
+sro_client	0x412120	sub_412120	CRegionManagerBody::CutRotationSuffix
