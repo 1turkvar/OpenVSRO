@@ -1,4 +1,5 @@
 #include "CNIFHostileSlot.h"
+#include "CNIFHostileGuild.h"                   // the parent list
 #include "CNIFStatic.h"
 #include "SHostileGuildInfo.h"
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
@@ -16,12 +17,6 @@ SGWndRuntimeClass g_CNIFHostileSlotRuntimeClass("CNIFHostileSlot", CNIFHostileSl
 // OnBindControls (0x5BE5F0), stored by the dynamic initializer 0xD68290; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFHostileSlotMessageMap_D93624;
-
-// --- foreign (unported) ---
-// CNIFHostileGuild (the hostile guild list, the row's parent): select the guild dwGuildId.
-extern void (__thiscall* CNIFHostileGuild_SelectGuild)(CGWnd* pList, DWORD dwGuildId);              // 0x5BDD40
-// CNIFHostileGuild: take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFHostileGuild_RegisterSlot)(CGWnd* pList, CNIFHostileSlot* pSlot);     // 0x5BE4E0
 
 namespace
 {
@@ -93,7 +88,7 @@ void* CNIFHostileSlot::GetSharedDispatchMetadata()
 char CNIFHostileSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_dwGuildId )
-        CNIFHostileGuild_SelectGuild(GetParent(), m_dwGuildId);
+        static_cast<CNIFHostileGuild*>(GetParent())->SelectGuild(m_dwGuildId);   // the row's parent list
     return 1;
 }
 
@@ -105,7 +100,7 @@ int CNIFHostileSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgumen
     m_pName->SetVisible(0);
     m_pSecondColumn->SetVisible(0);
     FindChildById(CONTROL_DECORATION)->SetVisible(0);
-    CNIFHostileGuild_RegisterSlot(GetParent(), this);
+    static_cast<CNIFHostileGuild*>(GetParent())->RegisterGuildSlot(this);
     return 0;
 }
 

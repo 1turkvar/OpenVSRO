@@ -26322,3 +26322,31 @@ sro_client	0x79a840	sub_79A840	CGInterface::SaveWndPosition
 sro_client	0x986fc0	sub_986FC0	CCharacterDependentData::SetDefaultCameraParameters
 sro_client	0x98cb60	sub_98CB60	CCharacterDependentData::SetTrainingCampName
 sro_client	0x98e120	sub_98E120	CCharacterDependentData::ComputeRankFromValue
+sro_client	0x5bcf50	sub_5BCF50	CNIFHostileGuild::GetClassMetadataAddress
+sro_client	0x5bcf70	sub_5BCF70	CNIFHostileGuild::GetClassMetadataValue
+sro_client	0x5bcfa0	sub_5BCFA0	CNIFHostileGuild::`scalar deleting destructor'
+sro_client	0x5bcf60	sub_5BCF60	CNIFHostileGuild::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5bce70	sub_5BCE70	CNIFHostileGuild::~CNIFHostileGuild
+sro_client	0x5bbdc0	sub_5BBDC0	CNIFHostileGuild::GetSharedDispatchMetadata
+sro_client	0x5bbdd0	sub_5BBDD0	CNIFHostileGuild::ReturnMinusOneForArgument
+sro_client	0x5beb00	sub_5BEB00	CNIFHostileGuild::SetVisible
+sro_client	0x5bde90	sub_5BDE90	CNIFHostileGuild::OnMouseWheel
+sro_client	0x5be260	sub_5BE260	CNIFHostileGuild::CNIFHostileGuild
+sro_client	0x5be400	sub_5BE400	CNIFHostileGuild::CreateObject
+sro_client	0x5bbd80	sub_5BBD80	CNIFHostileGuild::DestroyObject
+sro_client	0x5bdd40	sub_5BDD40	CNIFHostileGuild::SelectGuild
+sro_client	0x5be4e0	sub_5BE4E0	CNIFHostileGuild::RegisterGuildSlot
+sro_client	0x5bbde0	sub_5BBDE0	CNIFHostileGuild::OnBindControls
+sro_client	0x5be930	sub_5BE930	CNIFHostileGuild::OnSortButtonClicked
+sro_client	0x5bd180	sub_5BD180	CNIFHostileGuild::OnButtonClicked
+sro_client	0x5bbf80	sub_5BBF80	CNIFHostileGuild::OnSimpleMsgBoxResult
+sro_client	0x5bca80	sub_5BCA80	CNIFHostileGuild::UpdateActionButtons
+sro_client	0x5bcb80	sub_5BCB80	CNIFHostileGuild::RefreshHostileGuildPanel
+sro_client	0x5bddb0	sub_5BDDB0	CNIFHostileGuild::RefreshVisibleGuilds
+sro_client	0x5be660	sub_5BE660	CNIFHostileGuild::SortGuilds
+sro_client	0x5be960	sub_5BE960	CNIFHostileGuild::RebuildHostileGuildList
+sro_client	0x5bcfe0	sub_5BCFE0	CNIFHostileGuild::ShowEndWarConfirmMsgBox
+sro_client	0x5bbf10	sub_5BBF10	CNIFHostileGuild::DestroyMsgBox
+sro_client	0x9870e0	sub_9870E0	CCharacterDependentData::IsGuildByte04Set
+sro_client	0x988a70	sub_988A70	CCharacterDependentData::HasHostileGuilds
+sro_client	0x989ce0	sub_989CE0	CCharacterDependentData::IsGuildMaster

@@ -1971,6 +1971,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \

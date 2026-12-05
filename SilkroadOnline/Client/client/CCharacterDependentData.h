@@ -44,6 +44,12 @@ public:
     LWString*                GetLocalName()             { return &m_strLocalName; }     // 0x9870F0
     DWORD                    GetAllianceMasterGuildId() const { return m_dwAllianceMasterGuildId; } // 0x987110
     STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
+    // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
+    bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
+    // 0x988A70: the guild has guild wars (mapHostileGuilds not empty).
+    bool                     HasHostileGuilds()         { return GetGuild()->mapHostileGuilds.size() != 0; }
+    // 0x989CE0: strName is the guild master's name.
+    bool                     IsGuildMaster(const LWString& strName) { return GetGuild()->strMasterName == strName; }
     DWORD                    GetSiegeGuildCount() const { return (DWORD)m_setSiegeGuilds.size(); } // 0x988A90
 
     // 0x98C8E0: assign the local character name.
