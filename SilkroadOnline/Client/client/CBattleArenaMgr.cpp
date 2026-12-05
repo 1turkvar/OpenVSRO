@@ -1,4 +1,5 @@
 #include "CBattleArenaMgr.h"
+#include "CIDamageText.h"                        // SpawnHitNumberEffect (0xA47BF0)
 #include <string.h>
 #include "CGInterface.h"           // g_pCGInterface (the windows' parent, the arena window 410)
 #include "CNInterfaceResource.h"   // g_NInterfaceResource
@@ -6,10 +7,6 @@
 #include "CICPlayer.h"           // g_pLocalPlayer
 #include "SSkillResult.h"
 
-// 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim, and
-// the "snd_blocking" cue of a blocked hit.
-extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
-                                 float fDelay);
 // 0xA56130 (index ReleaseHandle, thiscall; unported): drops one reference of a result's handle.
 
 namespace
@@ -116,7 +113,7 @@ void CBattleArenaMgr::PlayArenaEffect(DWORD dwScore)
     memset(&result, 0, sizeof(result));
     result.byFlags = SSkillResult::FLAG_UNKNOWN_1;
     result.nDamage = dwScore;
-    SpawnHitNumberEffect(g_pLocalPlayer, &result, 0, 1.0f);
+    SpawnHitNumberEffect(g_pLocalPlayer, &result, 0, 1);
     // the original releases result's health-update reference here (0xA56130); ~SSkillResult does it.
 }
 

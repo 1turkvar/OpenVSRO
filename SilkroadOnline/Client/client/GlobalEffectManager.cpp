@@ -201,6 +201,34 @@ namespace
 
 // ---------------------------------------------------------------------------------------------
 
+// 0xA76DD0
+IDirect3DTexture9* CGlobalEffectManager::GetHitMarkTextures(BYTE byKind, IDirect3DTexture9** ppMark)
+{
+    // The block is four {shadow, mark} pairs indexed by the kind (pair 0 is never loaded).
+    switch ( byKind )
+    {
+    case 1:
+        *ppMark = g_pHitMarkTextures->pCritical;
+        return g_pHitMarkTextures->pCriticalShadow;
+    case 2:
+        *ppMark = g_pHitMarkTextures->pBlocking;
+        return g_pHitMarkTextures->pBlockingShadow;
+    case 3:
+        *ppMark = g_pHitMarkTextures->pResist;
+        return g_pHitMarkTextures->pResistShadow;
+    default:
+        *ppMark = g_pHitMarkTextures->apReserved[1];
+        return g_pHitMarkTextures->apReserved[0];
+    }
+}
+
+// 0xA76E00
+IDirect3DTexture9* CGlobalEffectManager::GetHitDigitTextures(BYTE byDigit, IDirect3DTexture9** ppDigit)
+{
+    *ppDigit = g_paHitDigitTextures[byDigit].pDigit;
+    return g_paHitDigitTextures[byDigit].pShadow;
+}
+
 // 0xA7B2F0
 void GlobalEffectAssert(const char* pszExpression)
 {

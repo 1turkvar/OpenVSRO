@@ -1,4 +1,5 @@
 #include "CIDecoDamageEffect.h"
+#include "CIDamageText.h"                        // SpawnHitNumberEffect (0xA47BF0)
 #include "CICharactor.h"
 #include "CIObject.h"                           // the attacker (m_pAnimation, m_vWorldPos)
 #include "CICPlayer.h"                          // g_pLocalPlayer (0x00EEF5EC)
@@ -22,10 +23,6 @@
 // --- foreign globals and unported callees (typed externs with their addresses) ---------------------------
 // The skill decoration factory (data-section function pointer) and the skill action starter on it (free in
 // the index).
-// 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim, and
-// the "snd_blocking" cue of a blocked hit.
-extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
-                                 float fDelay);
 extern BYTE g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn (also gates the hit numbers)
 
 namespace
@@ -212,7 +209,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
         if (pVictim->m_bVisible && (pVictim->m_fDistanceToPlayer < kHitNumberDistance || pAttacker == g_pLocalPlayer))
         {
             if (g_bShowCharacterLabels)
-                SpawnHitNumberEffect(pVictim, pResult, !bAttackerIsCharacter, 0.0f);
+                SpawnHitNumberEffect(pVictim, pResult, !bAttackerIsCharacter, 0);
         }
     }
 }

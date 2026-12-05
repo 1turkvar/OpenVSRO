@@ -33701,3 +33701,10 @@ sro_client	0xc63f30	sub_C63F30	ModDataSound::DeserializePayload
 sro_client	0xbbe470	sub_BBE470	SPrimSoundDesc::Write
 sro_client	0xbbe240	sub_BBE240	SPrimSoundDesc::Read
 sro_client	0x11149e8	dword_11149E8	g_modParticlePool
+
+sro_client	0xa62340	sub_A62340	SBillboardElement::SetCenteredRect
+sro_client	0xa623d0	sub_A623D0	SBillboardElement::SBillboardElement
+sro_client	0xa47720	sub_A47720	CIDamageText::InitFloatingNumber
+sro_client	0xa76dd0	sub_A76DD0	CGlobalEffectManager::GetHitMarkTextures
+sro_client	0xa76e00	sub_A76E00	CGlobalEffectManager::GetHitDigitTextures
+sro_client	0xa47bf0	sub_A47BF0	SpawnHitNumberEffect
