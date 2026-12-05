@@ -35082,3 +35082,15 @@ sro_client	0x70c070	sub_70C070	CIFGuildPositionGrant::OnPositionSelected
 sro_client	0x70c190	sub_70C190	CIFGuildPositionGrant::SubmitPositionGrant
 sro_client	0x70c1d0	sub_70C1D0	CIFGuildPositionGrant::OnCancel
 sro_client	0x70c1e0	sub_70C1E0	CIFGuildPositionGrant::SetMemberId (inline)
+sro_client	0x74d7b0	sub_74D7B0	CIFPrevJobInfo::CIFPrevJobInfo
+sro_client	0x74d7e0	sub_74D7E0	CIFPrevJobInfo::~CIFPrevJobInfo
+sro_client	0x74d850	sub_74D850	CIFPrevJobInfo::CreateObject
+sro_client	0x74d780	sub_74D780	CIFPrevJobInfo::DestroyObject
+sro_client	0x74d7d0	sub_74D7D0	CIFPrevJobInfo::GetClassMetadataAddress
+sro_client	0x74d840	sub_74D840	CIFPrevJobInfo::GetClassMetadataValue
+sro_client	0x74d7a0	sub_74D7A0	CIFPrevJobInfo::GetSharedDispatchMetadata
+sro_client	0x74dfb0	sub_74DFB0	CIFPrevJobInfo::OnCreate
+sro_client	0x74d800	sub_74D800	CIFPrevJobInfo::CloseWindow
+sro_client	0x74d820	sub_74D820	CIFPrevJobInfo::OnConfirm
+sro_client	0x74d8e0	sub_74D8E0	CIFPrevJobInfo::SetJobProgress
+sro_client	0x74d830	sub_74D830	CIFPrevJobInfo::~CIFPrevJobInfo (CTextBoard thunk)

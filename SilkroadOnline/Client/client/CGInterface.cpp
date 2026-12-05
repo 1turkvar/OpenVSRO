@@ -28,6 +28,7 @@
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
+#include "CIFPrevJobInfo.h"                      // the previous job levels (66)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
@@ -1896,8 +1897,6 @@ extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, 
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
-extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
-                                                        BYTE byC, int nC);                       // 0x74D8E0
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2647,7 +2646,7 @@ void CGInterface::TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, i
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "PrevJobInfo", WND_PREV_JOB_INFO);
-        CIFPrevJobInfo_SetJobProgress(pWnd, byA, nA, byB, nB, byC, nC);
+        static_cast<CIFPrevJobInfo*>(pWnd)->SetJobProgress(byA, nA, byB, nB, byC, nC);
         CenterWndAndSavePosition(WND_PREV_JOB_INFO, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
