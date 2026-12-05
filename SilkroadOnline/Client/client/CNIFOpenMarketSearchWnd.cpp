@@ -15,7 +15,7 @@
 #include "Data/StallNetworkData.h"              // CStallNetworkData, SFmnCategoryTreeRecord
 #include "FmnCategoryTreeRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // MultiToLWString / WideToLString
 #include "client/MsgStreamBuffer.h"             // CMsgStreamBuffer
 #include "SGWndRuntimeClass.h"

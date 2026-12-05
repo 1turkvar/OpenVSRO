@@ -1,4 +1,4 @@
-#include "client/ClientNet.h"                 // winsock2.h before windows.h (SInterfaceNetSenderView.h)
+#include "client/ClientNet.h"                 // winsock2.h before windows.h (CInterfaceNetSender.h)
 #include "CIFGuildNotifyWrite.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -6,7 +6,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGFXMainFrame.h"                      // g_pMainFrame
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

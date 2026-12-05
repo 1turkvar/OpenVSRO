@@ -12,7 +12,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "STrainingCampInfo.h"
 #include "STrainingCampMember.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "MsgStreamBuffer.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName

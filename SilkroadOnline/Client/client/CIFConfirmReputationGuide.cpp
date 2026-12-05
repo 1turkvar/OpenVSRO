@@ -1,7 +1,7 @@
 #include "CIFConfirmReputationGuide.h"
 #include "CIFButton.h"                          // the button (g_CIFButtonRuntimeClass)
 #include "CTextStringManager.h"                 // g_TextStringManager: the tooltip text
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

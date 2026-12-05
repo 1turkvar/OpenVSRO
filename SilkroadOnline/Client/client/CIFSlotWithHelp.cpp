@@ -65,7 +65,7 @@
 #include "CGFXMainFrame.h"                     // g_pMainFrame->m_pProcess
 #include "CMessageBoxManager.h"                // CreateMessageBox / HasMessageBox
 #include "CIFMessageBox.h"                     // g_CIFMessageBoxRuntimeClass, SetParam, SwitchBoxType
-#include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender.RequestActionOnTarget
+#include "CInterfaceNetSender.h"           // g_InterfaceNetSender.RequestActionOnTarget
 #include "SDisplayConfig.h"                    // GetCurrentDisplayConfig (screen size)
 #include "BSLib/BSDebug.h"                     // BSAssertDialog
 #include <intrin.h>                            // __debugbreak

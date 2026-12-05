@@ -10,7 +10,7 @@
 #include "SPartyInfo.h"
 #include "CPartyRegData.h"                      // SPartyRegEntry
 #include "SPartyMatchRegistration.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "StringConvert.h"                      // WideToLString
 #include "SGWndRuntimeClass.h"

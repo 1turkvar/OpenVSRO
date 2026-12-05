@@ -27,7 +27,7 @@
 #include "CNIFBlockWnd.h"
 #include "SPartyMember.h"
 #include "SChatMessage.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CIFConsole.h"                         // CIFConsole::SplitCommandLine
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CProcess.h"                           // CProcess::DispatchToHandlers

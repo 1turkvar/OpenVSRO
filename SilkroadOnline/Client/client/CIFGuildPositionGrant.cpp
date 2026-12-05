@@ -1,11 +1,11 @@
-#include "client/ClientNet.h"                 // winsock2.h before windows.h (SInterfaceNetSenderView.h)
+#include "client/ClientNet.h"                 // winsock2.h before windows.h (CInterfaceNetSender.h)
 #include "CIFGuildPositionGrant.h"
 #include "CIFCheckBox.h"
 #include "CCharacterDependentData.h"            // g_charDependentData: the guild
 #include "SGuildInfo.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: the fortresses
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // swprintf_s

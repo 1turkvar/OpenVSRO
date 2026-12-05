@@ -1,6 +1,7 @@
 // NetProcessInInterface.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInterface.cpp): the CNetProcessIn
 // handlers that mostly drive interface windows.
 #include "client/ClientNet.h"            // g_pClientNet: the server notice (winsock2.h before windows.h)
+#include "CIFGuildMasterElection.h"
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
@@ -32,7 +33,7 @@
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIFMessageBox.h"              // MSGBOX_*
 #include "CNIFQuestReward.h"
-#include "SInterfaceNetSenderView.h"     // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"     // g_InterfaceNetSender
 #include "StringConvert.h"              // MultiToLWString
 #include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
@@ -122,15 +123,10 @@
 #include "FlagWarStatus.h"               // HandleFlagWarStatusPacket (0x4F8890)
 
 // --- unported callees ---
-// 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
-extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
-// CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
-extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
-extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
 // The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
@@ -2604,7 +2600,7 @@ void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
         nFlags >>= 1;
         ++dwBits;
     }
-    sub_9D4C80(g_pLocalPlayer, dwBits + 50000);
+    g_pLocalPlayer->ShowGameGuide(dwBits + 50000);
 }
 
 // 0x8830F0 [0xB0E5]
@@ -3109,7 +3105,7 @@ void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
             __debugbreak();
         }
         if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
-            CIFGuildMasterElection_RefreshListItems(pElection);
+            static_cast<CIFGuildMasterElection*>(pElection)->RefreshListItems();
         break;
     }
     case GUILD_VOTE_TIME:
@@ -3120,7 +3116,7 @@ void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
         *pMsg >> dwRemaining;
         g_charDependentData.SetVoteValue0C(dwVoteId, dwRemaining);
         if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
-            CIFGuildMasterElection_SetRemainingTime(pElection, dwRemaining);
+            static_cast<CIFGuildMasterElection*>(pElection)->SetRemainingTime(dwRemaining);
         break;
     }
     default:

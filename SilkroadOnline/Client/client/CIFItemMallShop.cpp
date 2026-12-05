@@ -3,7 +3,7 @@
 #include "CIFSelectableArea.h"
 #include "CGInterface.h"                        // g_pCGInterface (the queued / pending actions)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (the shops, the stock keys)
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender (the stock request)
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender (the stock request)
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CMallItemData.h"
 #include "CSOItem.h"

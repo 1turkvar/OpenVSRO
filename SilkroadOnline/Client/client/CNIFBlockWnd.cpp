@@ -8,7 +8,7 @@
 #include "CGame.h"                              // m_pStringCheck
 #include "CGFXMainFrame.h"                      // g_pMainFrame, m_szProgramDir
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // WideToLString / MultiToLWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

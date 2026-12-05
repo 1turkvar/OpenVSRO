@@ -23,7 +23,7 @@
 #include "CD3DApplication.h"                    // g_fBackBufferWidth / g_fBackBufferHeight
 #include "CRStateMgr.h"                         // g_RStateMgr
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "IObjRenderer.h"
 #include "ICompoundObj.h"
 #include "SGFXCamera.h"

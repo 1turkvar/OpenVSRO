@@ -13,7 +13,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.GetCharacterData
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender: the exchange requests
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender: the exchange requests
 #include "CGFXMainFrame.h"                      // g_pMainFrame->m_pProcess
 #include "CProcess.h"                           // DispatchToHandlers
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer

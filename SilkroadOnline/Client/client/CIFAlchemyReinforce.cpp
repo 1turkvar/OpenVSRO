@@ -11,7 +11,7 @@
 #include "Data/CItemData.h"                     // SItemRecord
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord, CMagicOptionData
 #include "Data/SObjectDefinition.h"             // SplitToken
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free

@@ -6,7 +6,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "SPartyInfo.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

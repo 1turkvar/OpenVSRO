@@ -5,7 +5,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer (the skill points)
 #include "CCharacterDependentData.h"            // g_charDependentData (the guild name)
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include <stdlib.h>                             // _wtoi
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

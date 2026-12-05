@@ -6,7 +6,7 @@
 #include "SGuildInfo.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CGInterface.h"                        // g_pCGInterface: ToggleGuildLevelUpWnd
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

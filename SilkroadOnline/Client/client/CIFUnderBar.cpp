@@ -15,7 +15,7 @@
 #include "Data/CSkillData.h"                    // SSkillRecord / CSkillData
 #include "MsgStreamBuffer.h"
 #include "SGWndRuntimeClass.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SPendingQuickSlot.h"                  // g_pPendingQuickSlots / g_nPendingQuickSlotCount
 #include "TypeID.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog

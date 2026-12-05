@@ -5,7 +5,7 @@
 #include "CNIFButton.h"
 #include "CSOItem.h"
 #include "CTextStringManager.h"         // g_TextStringManager
-#include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"    // g_InterfaceNetSender
 #include "TypeID.h"
 #include "Data/CItemData.h"             // SItemRecord, SItemReferenceEntry
 #include "WStringFormat.h"               // FormatWString (0x653A20)

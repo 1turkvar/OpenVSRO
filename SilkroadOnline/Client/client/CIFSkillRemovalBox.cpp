@@ -12,7 +12,7 @@
 #include "Data/MasteryData.h"                   // SMasteryRecord
 #include "Data/LevelData.h"                     // CLevelData / SLevelRecord
 #include "Data/DropGoldData.h"                  // SDropGoldRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"

@@ -80,7 +80,7 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-#include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
+#include "CInterfaceNetSender.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
 namespace
@@ -105,6 +105,8 @@ namespace
 
     const DWORD kDeathMessageDelayMs = 3000;
     const DWORD kNameColorDelayMs    = 3000;
+    // ShowGameGuide: the guide codes are the guide topics + 50000.
+    const DWORD GAME_GUIDE_CODE_BASE = 50000;
     const BYTE  kTranslucentAlpha    = 80;      // visibility mode 4 / stealth
     const BYTE  kOpaqueAlpha         = 255;
     const BYTE  kStateDeathBit       = 0x02;    // m_wActiveStates bit of state 1
@@ -1158,6 +1160,15 @@ int CICPlayer::ResetPendingAction()
     m_adwPendingAction[2] = 0;
     m_adwPendingAction[0] = 0;
     return 0;
+}
+
+// 0x9D4C80
+BOOL CICPlayer::ShowGameGuide(DWORD dwGuideCode)
+{
+    if ( !g_pCGInterface || !dwGuideCode )
+        return FALSE;
+    g_pCGInterface->ShowGameGuideOrIcon(dwGuideCode - GAME_GUIDE_CODE_BASE, 0);
+    return TRUE;
 }
 
 // 0x9D4CD0

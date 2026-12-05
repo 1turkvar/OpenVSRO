@@ -1,6 +1,6 @@
 #include "client/CEventGuideManager.h"
 
-#include "client/SInterfaceNetSenderView.h"
+#include "client/CInterfaceNetSender.h"
 
 namespace
 {

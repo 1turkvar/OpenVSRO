@@ -1,5 +1,5 @@
 #include "SGInterfaceAutoMatchQueue.h"
-#include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender (0x00EECBF4)
+#include "CInterfaceNetSender.h"   // g_InterfaceNetSender (0x00EECBF4)
 
 // 0x7897B0
 SGInterfaceAutoMatchQueue::SGInterfaceAutoMatchQueue()

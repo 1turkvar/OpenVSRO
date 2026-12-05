@@ -11,7 +11,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData: the own guild
 #include "SGuildInfo.h"
 #include "CNIFOpenMarketBalanceWnd.h"           // GetGoldAmountColor
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CGame.h"                              // g_Game: the name filter
 #include "CGFXMainFrame.h"                      // g_pMainFrame: GetFontHandle
 #include "CTextStringManager.h"                 // g_TextStringManager

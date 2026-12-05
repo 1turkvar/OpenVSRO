@@ -10,7 +10,7 @@
 #include "CIF_NPCTalk.h"                        // GetDiscountedPrice
 #include "CGInterface.h"                        // g_pCGInterface (the silk, the windows, the messages)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (the stock quantities)
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender (the mall purchase)
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender (the mall purchase)
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CMallItemData.h"
 #include "CSOItem.h"
