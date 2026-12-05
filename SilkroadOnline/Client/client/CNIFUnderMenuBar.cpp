@@ -38,8 +38,31 @@ SGWndRuntimeClass g_CNIFUnderMenuBarRuntimeClass("CNIFUnderMenuBar", CNIFUnderMe
                                                  CNIFUnderMenuBar::DestroyObject, &g_CNIFWndRuntimeClass,
                                                  sizeof(CNIFUnderMenuBar), 0);
 
-// 0xD98378: the CNIFUnderMenuBar message map, walked by the unported dispatcher.
-extern BYTE g_CNIFUnderMenuBarMessageMap_D98378;
+// 0xD98378: the CNIFUnderMenuBar message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFUnderMenuBar, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFUnderMenuBar::OnBindControls)   // 0x60DF30
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFUnderMenuBar::ToggleMenuVisible)                 // 0x60A700
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CNIFUnderMenuBar::NextShortcutPage)                // 0x60A7E0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CNIFUnderMenuBar::PrevShortcutPage)                // 0x60A800
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)                 // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)                 // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)                 // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)                 // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 83, 83, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)               // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 93, 93, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)               // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 96, 96, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)               // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 99, 99, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)               // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 102, 102, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 105, 105, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 108, 108, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 111, 111, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 114, 114, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 104, 104, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 117, 117, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 120, 120, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 123, 123, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+    MSGMAP_ENTRY(0x1, 0x0, 126, 126, MSGSIG_V, CNIFUnderMenuBar::OnMenuButtonClick)             // 0x60CD10
+END_MSGMAP()
 
 // 0x00EF1B68 / 0x00EF1B6C: the quick-bar list received before the bar was bound.
 SPendingQuickSlot* g_pPendingQuickSlots = NULL;
@@ -203,7 +226,7 @@ int CNIFUnderMenuBar::GetClassMetadataValue()
 // slot 3 (0x60A590)
 void* CNIFUnderMenuBar::GetSharedDispatchMetadata()
 {
-    return &g_CNIFUnderMenuBarMessageMap_D98378;
+    return &g_CNIFUnderMenuBarMessageMap;
 }
 
 CIFSlotWithHelp* CNIFUnderMenuBar::GetSlot(int nIndex) const

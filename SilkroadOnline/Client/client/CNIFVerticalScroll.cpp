@@ -19,7 +19,11 @@ SGWndRuntimeClass g_CNIFVerticalScrollRuntimeClass("CNIFVerticalScroll", CNIFVer
 // ScrollUp, CONTROL_DOWN ScrollDown, CONTROL_THUMB ScrollToMouse, then the end entry; the handler
 // pointers are stored by the dynamic initializer 0xD64720. The dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFVerticalScrollMessageMap_E15F28;
+BEGIN_MSGMAP(CNIFVerticalScroll, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 0, 0, MSGSIG_V, CNIFVerticalScroll::ScrollUp)        // 0x4790C0
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CNIFVerticalScroll::ScrollDown)      // 0x4790E0
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CNIFVerticalScroll::ScrollToMouse)   // 0x479100
+END_MSGMAP()
 
 namespace
 {
@@ -81,7 +85,7 @@ int CNIFVerticalScroll::GetClassMetadataValue()
 // slot 3 (0x478DB0)
 void* CNIFVerticalScroll::GetSharedDispatchMetadata()
 {
-    return &g_CNIFVerticalScrollMessageMap_E15F28;
+    return &g_CNIFVerticalScrollMessageMap;
 }
 
 // slot 10 (0x478E40)

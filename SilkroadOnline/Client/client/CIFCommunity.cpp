@@ -8,8 +8,9 @@
 SGWndRuntimeClass g_CIFCommunityRuntimeClass("CIFCommunity", CIFCommunity::CreateObject, CIFCommunity::DestroyObject,
                                    &g_CIFMainFrameRuntimeClass, sizeof(CIFCommunity), 0);
 
-// 0xDAF910: the CIFCommunity message map, walked by the unported dispatcher.
-extern BYTE g_CIFCommunityMessageMap_DAF910;
+// 0xDAF910: the CIFCommunity message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFCommunity, CIFMainFrame)
+END_MSGMAP()
 
 // 0x707AA0
 CIFCommunity::CIFCommunity()   // : CIFMainFrame() (0x816F20)
@@ -56,7 +57,7 @@ int CIFCommunity::GetClassMetadataValue()
 // slot 3 (0x707A90)
 void* CIFCommunity::GetSharedDispatchMetadata()
 {
-    return &g_CIFCommunityMessageMap_DAF910;
+    return &g_CIFCommunityMessageMap;
 }
 
 // slot 10 (0x707AF0)

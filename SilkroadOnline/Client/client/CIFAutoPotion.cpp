@@ -17,7 +17,23 @@ SGWndRuntimeClass g_CIFAutoPotionRuntimeClass("CIFAutoPotion", CIFAutoPotion::Cr
                                               sizeof(CIFAutoPotion), 0);
 
 // 0xDB441C: the CIFAutoPotion message map, walked by the dispatcher.
-extern BYTE g_CIFAutoPotionMessageMap_DB441C;
+BEGIN_MSGMAP(CIFAutoPotion, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFAutoPotion::OnTogglePotion)                       // 0x741460
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CIFAutoPotion::OnTogglePotion)                       // 0x741460
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V)
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFAutoPotion::OnApply)                                // 0x741590
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFAutoPotion::OnCancel)                               // 0x7417C0
+    MSGMAP_ENTRY(0x2, 0x806B, 115, 115, MSGSIG_V_MESSAGE_HWND, CIFAutoPotion::OnThresholdChanged)   // 0x741540
+    MSGMAP_ENTRY(0x2, 0x806B, 215, 215, MSGSIG_V_MESSAGE_HWND, CIFAutoPotion::OnThresholdChanged)   // 0x741540
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 111, 111, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 113, 113, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 211, 211, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 213, 213, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 18, 18, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806F, 20, 20, MSGSIG_V_MESSAGE_HWND)
+    MSGMAP_NULL_ENTRY(0x2, 0x806B, 27, 27, MSGSIG_V_MESSAGE_HWND)
+END_MSGMAP()
 
 namespace
 {
@@ -115,7 +131,7 @@ int CIFAutoPotion::GetClassMetadataValue()
 // slot 3 (0x741310)
 void* CIFAutoPotion::GetSharedDispatchMetadata()
 {
-    return &g_CIFAutoPotionMessageMap_DB441C;
+    return &g_CIFAutoPotionMessageMap;
 }
 
 // slot 43 (0x7413B0)

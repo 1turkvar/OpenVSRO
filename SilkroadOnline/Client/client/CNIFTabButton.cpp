@@ -12,8 +12,9 @@ SGWndRuntimeClass g_CNIFTabButtonRuntimeClass("CNIFTabButton", CNIFTabButton::Cr
                                               CNIFTabButton::DestroyObject, &g_CNIFStaticRuntimeClass,
                                               sizeof(CNIFTabButton), 0);
 
-// 0xE15F18: the CNIFTabButton message map, walked by the unported dispatcher.
-extern BYTE g_CNIFTabButtonMessageMap_E15F18;
+// 0xE15F18: the CNIFTabButton message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFTabButton, CNIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -76,7 +77,7 @@ int CNIFTabButton::GetClassMetadataValue()
 // slot 3 (0x479EF0)
 void* CNIFTabButton::GetSharedDispatchMetadata()
 {
-    return &g_CNIFTabButtonMessageMap_E15F18;
+    return &g_CNIFTabButtonMessageMap;
 }
 
 // slot 10 (0x47A1E0)

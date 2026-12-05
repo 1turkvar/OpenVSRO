@@ -18,7 +18,9 @@ SGWndRuntimeClass g_CIFGameGuideRuntimeClass("CIFGameGuide",
                                              sizeof(CIFGameGuide), 0);
 
 // 0xDB7A54: the CIFGameGuide message map (static data of the original).
-extern BYTE g_CIFGameGuideMessageMap_DB7A54;
+BEGIN_MSGMAP(CIFGameGuide, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFGameGuide::ToggleSidePanel)   // 0x765C70
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -91,7 +93,7 @@ int CIFGameGuide::GetClassMetadataValue()
 // slot 3 (0x765510)
 void* CIFGameGuide::GetSharedDispatchMetadata()
 {
-    return &g_CIFGameGuideMessageMap_DB7A54;
+    return &g_CIFGameGuideMessageMap;
 }
 
 // slot 10 (0x765920)

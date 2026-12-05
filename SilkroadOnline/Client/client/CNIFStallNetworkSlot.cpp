@@ -14,8 +14,10 @@ SGWndRuntimeClass g_CNIFStallNetworkSlotRuntimeClass("CNIFStallNetworkSlot", CNI
                                                      CNIFStallNetworkSlot::DestroyObject, &g_CNIFSlotRuntimeClass,
                                                      sizeof(CNIFStallNetworkSlot), 0);
 
-// 0xDA8538: the CNIFStallNetworkSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFStallNetworkSlotMessageMap_DA8538;
+// 0xDA8538: the CNIFStallNetworkSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFStallNetworkSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFStallNetworkSlot::OnBindControls)   // 0x6CA5C0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -86,7 +88,7 @@ int CNIFStallNetworkSlot::GetClassMetadataValue()
 // slot 3 (0x6CA5A0)
 void* CNIFStallNetworkSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFStallNetworkSlotMessageMap_DA8538;
+    return &g_CNIFStallNetworkSlotMessageMap;
 }
 
 // slot 10 (0x6CA5B0)

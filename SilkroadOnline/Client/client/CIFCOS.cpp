@@ -18,7 +18,11 @@ SGWndRuntimeClass g_CIFCOSRuntimeClass("CIFCOS", CIFCOS::CreateObject, CIFCOS::D
 
 // 0xDBA074: the CIFCOS message map (entries 0xEBE390: tabs 100..102 OnTabClicked), walked by the
 // unported dispatcher.
-extern BYTE g_CIFCOSMessageMap_DBA074;
+BEGIN_MSGMAP(CIFCOS, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+    MSGMAP_ENTRY(0x1, 0x0, 102, 102, MSGSIG_V, CIFCOS::OnTabClicked)   // 0x79FF10
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -92,7 +96,7 @@ int CIFCOS::GetClassMetadataValue()
 // slot 3 (0x79F7B0)
 void* CIFCOS::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSMessageMap_DBA074;
+    return &g_CIFCOSMessageMap;
 }
 
 // slot 10 (0x79F9A0)

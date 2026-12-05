@@ -16,8 +16,11 @@ SGWndRuntimeClass g_CIFApprenticeShipHonorRankingRuntimeClass("CIFApprenticeShip
                                                               &g_CIFMainFrameRuntimeClass,
                                                               sizeof(CIFApprenticeShipHonorRanking), 0);
 
-// 0xDD083C: the CIFApprenticeShipHonorRanking message map, walked by the unported dispatcher.
-extern BYTE g_CIFApprenticeShipHonorRankingMessageMap_DD083C;
+// 0xDD083C: the CIFApprenticeShipHonorRanking message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFApprenticeShipHonorRanking, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFApprenticeShipHonorRanking::OnPageChanged)   // 0x807E20
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFApprenticeShipHonorRanking::OnClickClose)    // 0x8074B0
+END_MSGMAP()
 
 namespace
 {
@@ -71,7 +74,7 @@ int CIFApprenticeShipHonorRanking::GetClassMetadataValue()
 // slot 3 (0x807420)
 void* CIFApprenticeShipHonorRanking::GetSharedDispatchMetadata()
 {
-    return &g_CIFApprenticeShipHonorRankingMessageMap_DD083C;
+    return &g_CIFApprenticeShipHonorRankingMessageMap;
 }
 
 // slot 10 (0x8079C0)

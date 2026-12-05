@@ -12,8 +12,12 @@ SGWndRuntimeClass g_CNIFSimpleMsgBoxRuntimeClass("CNIFSimpleMsgBox", CNIFSimpleM
                                                  CNIFSimpleMsgBox::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                  sizeof(CNIFSimpleMsgBox), 0);
 
-// 0xD8ED0C: the CNIFSimpleMsgBox message map, walked by the unported dispatcher.
-extern BYTE g_CNIFSimpleMsgBoxMessageMap_D8ED0C;
+// 0xD8ED0C: the CNIFSimpleMsgBox message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFSimpleMsgBox, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSimpleMsgBox::OnBindControls)   // 0x5917C0
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CNIFSimpleMsgBox::OnYesClicked)                    // 0x5917E0
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CNIFSimpleMsgBox::OnNoClicked)                     // 0x591800
+END_MSGMAP()
 
 // 0x59E580
 CNIFSimpleMsgBox::CNIFSimpleMsgBox()   // : CNIFMainFrame() (0x4799C0)
@@ -61,7 +65,7 @@ int CNIFSimpleMsgBox::GetClassMetadataValue()
 // slot 3 (0x5917B0)
 void* CNIFSimpleMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSimpleMsgBoxMessageMap_D8ED0C;
+    return &g_CNIFSimpleMsgBoxMessageMap;
 }
 
 // 0x5917C0

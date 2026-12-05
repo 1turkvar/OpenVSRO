@@ -25,7 +25,12 @@ SGWndRuntimeClass g_CNIFQuestSlotRuntimeClass("CNIFQuestSlot", CNIFQuestSlot::Cr
 
 // 0xDAA15C: the CNIFQuestSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB98D0), walked by
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFQuestSlotMessageMap_DAA15C;
+BEGIN_MSGMAP(CNIFQuestSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFQuestSlot::OnBindControls)   // 0x6E5A10
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CNIFQuestSlot::OnSelect)                        // 0x6E51E0
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CNIFQuestSlot::OnClickReward)                   // 0x6E5290
+    MSGMAP_ENTRY(0x1, 0x0, 8, 8, MSGSIG_V, CNIFQuestSlot::OnToggleQuestTracking)             // 0x6E55D0
+END_MSGMAP()
 
 // 0x00EEAED4
 BYTE CNIFQuestSlot::s_byTrackedQuestCount = 0;
@@ -118,7 +123,7 @@ int CNIFQuestSlot::GetClassMetadataValue()
 // slot 3 (0x6E5140)
 void* CNIFQuestSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFQuestSlotMessageMap_DAA15C;
+    return &g_CNIFQuestSlotMessageMap;
 }
 
 // slot 10 (0x6E51D0)

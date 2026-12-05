@@ -28,7 +28,12 @@ SGWndRuntimeClass g_CIFGhaChaRuntimeClass("CIFGhaCha", CIFGhaCha::CreateObject, 
                                           &g_CIFMainFrameRuntimeClass, sizeof(CIFGhaCha), 0);
 
 // 0xDB47A8: the CIFGhaCha message map, walked by the dispatcher.
-extern BYTE g_CIFGhaChaMessageMap_DB47A8;
+BEGIN_MSGMAP(CIFGhaCha, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 500, 500, MSGSIG_V, CIFGhaCha::OnInventoryTabClicked)             // 0x747E30
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFGhaCha::OnPlayClicked)                       // 0x7459B0
+    MSGMAP_ENTRY(0xC8, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFGhaCha::OnRewardSlotSelected)   // 0x747DD0
+    MSGMAP_ENTRY(0x1, 0x0, 700, 700, MSGSIG_V, CIFGhaCha::OnRewardPageChanged)               // 0x749000
+END_MSGMAP()
 
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
@@ -174,7 +179,7 @@ int CIFGhaCha::GetClassMetadataValue()
 // slot 3 (0x7455E0)
 void* CIFGhaCha::GetSharedDispatchMetadata()
 {
-    return &g_CIFGhaChaMessageMap_DB47A8;
+    return &g_CIFGhaChaMessageMap;
 }
 
 // slot 4 (0x745950)

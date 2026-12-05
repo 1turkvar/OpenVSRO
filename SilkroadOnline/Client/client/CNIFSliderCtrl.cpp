@@ -16,8 +16,12 @@ SGWndRuntimeClass g_CNIFSliderCtrlRuntimeClass("CNIFSliderCtrl", CNIFSliderCtrl:
 // 0xE15EF0: the CNIFSliderCtrl message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE6278}: command 0
 // (code 1, signature 12) of child 10 -> Decrement 0x489680, child 11 -> Increment 0x4896A0, child 12 ->
 // UpdateThumbDrag 0x4896C0. The handlers are stored by a dynamic initializer; the dispatcher is the
-// unported 0xB92790.
-extern BYTE g_CNIFSliderCtrlMessageMap_E15EF0;
+// CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CNIFSliderCtrl, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFSliderCtrl::Decrement)         // 0x489680
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CNIFSliderCtrl::Increment)         // 0x4896A0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CNIFSliderCtrl::UpdateThumbDrag)   // 0x4896C0
+END_MSGMAP()
 
 namespace
 {
@@ -109,7 +113,7 @@ int CNIFSliderCtrl::GetClassMetadataValue()
 // slot 3 (0x488580)
 void* CNIFSliderCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSliderCtrlMessageMap_E15EF0;
+    return &g_CNIFSliderCtrlMessageMap;
 }
 
 // slot 10 (0x4886E0)

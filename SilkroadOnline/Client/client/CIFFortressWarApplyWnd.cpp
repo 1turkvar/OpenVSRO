@@ -22,7 +22,10 @@ SGWndRuntimeClass g_CIFFortressWarApplyWndRuntimeClass("CIFFortressWarApplyWnd",
                                                        sizeof(CIFFortressWarApplyWnd), 0);
 
 // 0xDB6CC4: the CIFFortressWarApplyWnd message map (filled by a dynamic initializer).
-extern BYTE g_CIFFortressWarApplyWndMessageMap_DB6CC4;
+BEGIN_MSGMAP(CIFFortressWarApplyWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 511, 511, MSGSIG_V, CIFFortressWarApplyWnd::OnSortClicked)   // 0x762F30
+    MSGMAP_ENTRY(0x1, 0x0, 512, 512, MSGSIG_V, CIFFortressWarApplyWnd::OnSortClicked)   // 0x762F30
+END_MSGMAP()
 
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
@@ -109,7 +112,7 @@ int CIFFortressWarApplyWnd::GetClassMetadataValue()
 // slot 3 (0x75EA90)
 void* CIFFortressWarApplyWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressWarApplyWndMessageMap_DB6CC4;
+    return &g_CIFFortressWarApplyWndMessageMap;
 }
 
 // slot 43 (0x75EAA0)

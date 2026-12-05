@@ -13,8 +13,10 @@ SGWndRuntimeClass g_CNIFTextBoxRuntimeClass("CNIFTextBox", CNIFTextBox::CreateOb
                                             &g_CNIFListCtrlRuntimeClass, sizeof(CNIFTextBox), 0);
 
 // 0xE15F08: the CNIFTextBox message map: message 5 -> RebuildLines (0x4805C0), filled by the dynamic
-// initializer 0xD649C0 and walked by the unported dispatcher.
-extern BYTE g_CNIFTextBoxMessageMap_E15F08;
+// initializer 0xD649C0 and walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFTextBox, CNIFWnd)
+    MSGMAP_ENTRY(0x5, 0x0, 0, 0, MSGSIG_V_WPARAM_POINT, CNIFTextBox::RebuildLines)   // 0x4805C0
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +80,7 @@ int CNIFTextBox::GetClassMetadataValue()
 // slot 3 (0x480350)
 void* CNIFTextBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFTextBoxMessageMap_E15F08;
+    return &g_CNIFTextBoxMessageMap;
 }
 
 // slot 10 (0x4804F0)
