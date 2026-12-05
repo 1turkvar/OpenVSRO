@@ -134,7 +134,7 @@ public:
     void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
     // 0x778DA0: clear the countdown value and stop timer 22.
     void  StopTimer22();
-    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_n50C == -1) a changed
+    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_nCursorOverride == -1) a changed
     // value goes to the controller at once.
     void  SetBaseValue(int nValue);
     // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
@@ -215,11 +215,26 @@ public:
     // 0x789300: the bound value of an action (nSide 0 primary, 1 secondary); 0 when unbound.
     DWORD GetActionBindingValue(int nSide, WORD wActionId);
 
+    // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
+    void  SetSelectedTarget(CIGIDObject* pTarget);
+    // 0x777E70: force the cursor resource nCursor (-1: back to the default cursor m_nDefaultCursor);
+    // g_bClickToDrag is set only while the default cursor shows.
+    void  SetCursor(int nCursor);
+    // 0x777B50: m_dw61C = 46 when the equipment window's slot 6 holds an item, else 47.
+    void  UpdateCachedIndex();
+    // 0x777C60 (cdecl, varargs): format pszFormat into the chat viewer (control 1) with the alpha
+    // nAlpha, the colour dwColor and the channel argument nArg.
+    void  PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const wchar_t* pszFormat, ...);
+    // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
+    // name asserts. FALSE when the file does not open.
+    bool  LoadCommandDefinitions();
+    // 0x79A620: bring the overlay windows to the top: 98 (and 32 while 98 is shown), 97, 20, 35, 42,
+    // then every message box child.
+    void  RaiseOverlayWindows();
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ClearEntryMap();                                                  // 0x785060
-    void  SetSelectedTarget(CIGIDObject* pTarget);                          // 0x778650 (NULL: none)
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  RaiseOverlayWindows();                                            // 0x79A620 (OnWndToggled)
     void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
@@ -294,8 +309,8 @@ public:
     BYTE   m_by509;                               // +0x509
     BYTE   m_by50A;                               // +0x50A
     BYTE   abyPad50B;
-    int    m_n50C;                                // +0x50C -1
-    DWORD  m_dw510;                               // +0x510
+    int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)
+    int    m_nDefaultCursor;                      // +0x510 the default cursor resource (SetBaseValue)
     DWORD  m_adwPrimaryKeyBinding[33];            // +0x514 FillDefaultHotkeyVKs, then LoadControlSettings
     DWORD  m_adwSecondaryKeyBinding[33];          // +0x598
     DWORD  m_dw61C;                               // +0x61C
@@ -322,7 +337,8 @@ public:
     BYTE   m_by664;                               // +0x664
     BYTE   abyPad665[3];
     LMap<BYTE, SGInterfaceCommandDef>::Type m_mapCommands;    // +0x668 config\command.txt
-    LHashMap<DWORD, SGInterfaceRecord1C>::Type m_hashBindings; // +0x674
+    LHashMap<LWString, DWORD>::Type m_hashCommandIds;         // +0x674 config\command.txt: command name -> id
+                                                              //        (LoadCommandDefinitions)
     LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
     DWORD  m_nChatHistoryCount;                   // +0x6A8
     SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
@@ -426,7 +442,8 @@ C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);
 C_ASSERT(offsetof(CGInterface, m_set4FC)               == 0x4FC);
-C_ASSERT(offsetof(CGInterface, m_n50C)                 == 0x50C);
+C_ASSERT(offsetof(CGInterface, m_nCursorOverride)      == 0x50C);
+C_ASSERT(offsetof(CGInterface, m_nDefaultCursor)       == 0x510);
 C_ASSERT(offsetof(CGInterface, m_adwPrimaryKeyBinding) == 0x514);
 C_ASSERT(offsetof(CGInterface, m_adwSecondaryKeyBinding) == 0x598);
 C_ASSERT(offsetof(CGInterface, m_dwSelectedObjectId)   == 0x628);
@@ -437,7 +454,7 @@ C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
 C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
 C_ASSERT(offsetof(CGInterface, m_by664)                == 0x664);
 C_ASSERT(offsetof(CGInterface, m_mapCommands)          == 0x668);
-C_ASSERT(offsetof(CGInterface, m_hashBindings)         == 0x674);
+C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
 C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
 C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
 C_ASSERT(offsetof(CGInterface, m_pAutoPotion)          == 0x6FC);

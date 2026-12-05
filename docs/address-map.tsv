@@ -26275,3 +26275,8 @@ sro_client	0xa632b0	sub_A632B0	CIODecal::~CIODecal
 sro_client	0xa633a0	sub_A633A0	CIODecal::SetTextureSlot
 sro_client	0xa63470	sub_A63470	CIODecal::`scalar deleting destructor'
 sro_client	0x778650	sub_778650	CGInterface::SetSelectedTarget
+sro_client	0x777e70	sub_777E70	CGInterface::SetCursor
+sro_client	0x777b50	sub_777B50	CGInterface::UpdateCachedIndex
+sro_client	0x777c60	sub_777C60	CGInterface::PrintFormattedChat
+sro_client	0x78bb50	sub_78BB50	CGInterface::LoadCommandDefinitions
+sro_client	0x79a620	sub_79A620	CGInterface::RaiseOverlayWindows

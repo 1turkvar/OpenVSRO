@@ -23,6 +23,10 @@
 #include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
+#include "GFXFileManager/FileManager.h"         // IFileManager (config\command.txt)
+#include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
+#include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW
+#include "gfx/gfxmainframe/StringSeparatorsW.h" // STRING_SEPARATORS_W
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free
@@ -52,6 +56,18 @@ extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, i
                                                                  int nArg5);                       // 0x7B89E0
 extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
+// CIFMainPopup (control 25): its second panel, the equipment window (CIFEquipment).
+extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
+// CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
+struct SEquipSlotObjectView
+{
+    BYTE abyReserved[0x28];
+    BYTE bHasItem;          // +0x28
+};
+extern SEquipSlotObjectView* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot); // 0x6AB6E0
+// CIFChatViewer (control 1): append a chat line.
+extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
+                                                          const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
@@ -67,6 +83,9 @@ extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, i
 extern BYTE g_CGInterfaceMessageMap_DB8D30;
 
 CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
+// 0x00EB6A48 (initially 1): a plain left click on a pick-up window makes it the drag window; only
+// while the default cursor shows (CGInterface::SetCursor).
+int g_bClickToDrag = 1;
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EEC014: "CGInterface", sizeof 0x854, base CIFWnd.
@@ -98,6 +117,17 @@ namespace
     const int  CONTROL_PLAYER_MINI_INFO = 11;
     const int  CONTROL_MAIN_POPUP      = 25;
     const int  CONTROL_COS_MANAGER     = 39;
+    const int  CONTROL_CHAT_VIEWER     = 1;
+    const int  CONTROL_OVERLAY_20      = 20;
+    const int  CONTROL_OVERLAY_32      = 32;
+    const int  CONTROL_OVERLAY_97      = 97;
+    const int  EQUIP_SLOT_6            = 6;
+    const DWORD CACHED_INDEX_EMPTY     = 47;   // m_dw61C without an item in equipment slot 6
+    const int  CHAT_FORMAT_CHARS       = 1024;
+    // byte_DB9520 (CP949: "the same command already exists (%d,%s)").
+    const char s_szDuplicateCommand[]  = "\xb0\xb0\xc0\xba \xc4\xbf\xb8\xc7\xb5\xe5\xb0\xa1 \xc1\xb8\xc0\xe7 "
+                                         "\xc7\xd1\xb4\xd9(%d,%s)";
+    const int  DUPLICATE_COMMAND_LINE  = 3946;   // GInterface.cpp line of that assert
     // The texture slots of the selection marker (InitializeGameWindows loads slots 0..3).
     const int  DECAL_SLOT_OBJECT       = 1;
     const int  DECAL_SLOT_USER         = 2;
@@ -177,7 +207,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_dw7A8 = 0;
     m_dw790 = 0;
     m_bHideStatusBars = 0;
-    m_n50C = -1;
+    m_nCursorOverride = -1;
     m_dw4F0 = 0;
     m_nMouseX = 0;
     m_nMouseY = 0;
@@ -193,7 +223,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_by7B6 = 0;
     m_by508 = 0;
     m_dw738 = 0;
-    m_dw510 = 0;
+    m_nDefaultCursor = 0;
     m_by509 = 0;
     m_by50A = 0;
     m_pMessageBox = NULL;
@@ -616,9 +646,9 @@ void CGInterface::StopTimer22()
 // 0x777EC0
 void CGInterface::SetBaseValue(int nValue)
 {
-    if ( m_n50C == -1 && (int)m_dw510 != nValue )
+    if ( m_nCursorOverride == -1 && m_nDefaultCursor != nValue )
         g_pControler->SetCursorResource(nValue);
-    m_dw510 = nValue;
+    m_nDefaultCursor = nValue;
 }
 
 // 0x78DB50: restart timers 4 and 5 with the new periods; the tween progress starts at 0.
@@ -903,6 +933,111 @@ void CGInterface::SetSelectedTarget(CIGIDObject* pTarget)
         CIFCOSManager_SetActiveCOS(pCosPanel, pCosData->m_dwField14);
     else
         CIFCOSManager_SetActiveCOS(pCosPanel, dwGID);
+}
+
+// 0x777E70
+void CGInterface::SetCursor(int nCursor)
+{
+    if (nCursor == -1)
+    {
+        g_pControler->SetCursorResource(m_nDefaultCursor);
+        g_bClickToDrag = 1;
+    }
+    else
+    {
+        g_pControler->SetCursorResource(nCursor);
+        g_bClickToDrag = 0;
+    }
+    m_nCursorOverride = nCursor;
+}
+
+// 0x777B50
+void CGInterface::UpdateCachedIndex()
+{
+    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
+    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->bHasItem != 0);
+}
+
+// 0x777C60
+void CGInterface::PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const wchar_t* pszFormat, ...)
+{
+    wchar_t szText[CHAT_FORMAT_CHARS];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szText, CHAT_FORMAT_CHARS, pszFormat, args);
+    va_end(args);
+    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
+                                    szText, 0, nArg);
+}
+
+// 0x78BB50
+bool CGInterface::LoadCommandDefinitions()
+{
+    IFileManager* pFM = g_Game.m_pMediaFM;   // 0x4F9C70
+    HANDLE hFile = pFM->Open("config\\command.txt", GENERIC_READ, 0);    // slot 11
+    if (hFile == INVALID_HANDLE_VALUE)
+        return false;
+
+    DWORD dwSize = pFM->GetFileSize(hFile, NULL);                         // slot 35
+    // operator new maps to the CRT malloc in this build, so both buffers are released with free().
+    char* pszAnsi = (char*)::operator new(dwSize + 1);
+    pszAnsi[dwSize] = 0;
+    DWORD dwRead = 0;
+    pFM->Read(hFile, pszAnsi, dwSize, &dwRead);                           // slot 18
+    pFM->Close(hFile);                                                    // slot 17
+
+    int nChars = MultiByteToWideChar(CP_ACP, 0, pszAnsi, -1, NULL, 0);
+    wchar_t* pszText = (wchar_t*)::operator new(2 * (nChars + 1));
+    MultiByteToWideChar(CP_ACP, 0, pszAnsi, -1, pszText, nChars);
+    pszText[nChars] = 0;
+    free(pszAnsi);
+
+    CStringLineReaderW reader(TRUE, TRUE);
+    reader.Attach(pszText, nChars);
+    STRING_SEPARATORS_W separators;
+    separators.Add(L'"', 0);
+    separators.Add(L' ', 0);
+    LWString strName;
+    while (CStringProcessW* pLine = reader.NextNonEmptyLine())
+    {
+        int nId = pLine->ReadInt(NULL, true);
+        pLine->SkipTo(L'"', true);
+        pLine->ReadToken(&strName, &separators, true, false);
+        pLine->SkipTo(L'"', true);
+        if (m_hashCommandIds.find(strName) != m_hashCommandIds.end()
+            && !BSAssertDialog(DUPLICATE_COMMAND_LINE, s_szSourceFile, s_szDuplicateCommand, nId, strName.c_str()))
+        {
+            __debugbreak();
+        }
+        m_hashCommandIds[strName] = (DWORD)nId;
+    }
+    free(pszText);
+    return true;
+}
+
+// 0x79A620
+void CGInterface::RaiseOverlayWindows()
+{
+    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->RequestTailReorder();
+    if (m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->IsVisible())
+    {
+        CIFWnd* pWnd32 = m_windows.FindValueByKey(CONTROL_OVERLAY_32, true);
+        if (pWnd32 && pWnd32->IsVisible())
+            pWnd32->RequestTailReorder();
+    }
+    m_windows.FindValueByKey(CONTROL_OVERLAY_97, true)->RequestTailReorder();
+    m_windows.FindValueByKey(CONTROL_OVERLAY_20, true)->RequestTailReorder();
+    m_windows.FindValueByKey(CONTROL_NOTIFY, true)->RequestTailReorder();
+    m_windows.FindValueByKey(CONTROL_NOTIFY_42, true)->RequestTailReorder();
+
+    LVector<int>::Type vecIds;
+    CollectChildControlIds(&vecIds);
+    for (LVector<int>::Type::iterator it = vecIds.begin(); it != vecIds.end(); ++it)
+    {
+        CGWnd* pChild = GetChildById(*it);
+        if (pChild && pChild->IsKindOf(&g_CIFMessageBoxRuntimeClass))
+            pChild->RequestTailReorder();
+    }
 }
 
 // --- queued actions ---
