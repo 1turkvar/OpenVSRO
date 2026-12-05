@@ -69,6 +69,18 @@ DWORD CharacterVisualChange::CDataManager::FindVisualForItem(DWORD dwItemId)
     return FindMatchingVisual(&m_condItem);
 }
 
+// 0x4E8890
+int CharacterVisualChange::CDataManager::SetGameTime(WORD wHour)
+{
+    if (wHour == m_wGameTime)
+        return 0;
+    m_wGameTime = wHour;
+    m_condGameTime.m_wStartHour = wHour;
+    m_condGameTime.m_wEndHour   = wHour;
+    m_condGameTime.m_dwItemId   = 0;
+    return ApplyVisualChanges(&m_condGameTime);
+}
+
 // 0x4EC2E0: query the GameTime probe for a character visual slot key, with the manager's current game
 // time as both the window start and end hour.
 DWORD CharacterVisualChange::CDataManager::FindVisualForGameTime(int nSlotKey)

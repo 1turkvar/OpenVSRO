@@ -24,6 +24,7 @@ class CQuestData;
 class CCameraWorking;
 class CCameraSlid;
 class CIGIDObject;
+struct SFortressGuildInfo;     // SFortressGuildInfo.h
 class CIODecal;
 class CMessageTipManager;
 class CItemReuseDelayManager;
@@ -153,6 +154,9 @@ public:
     // 0x785060: release every guild record of m_mapGuilds to the guild manager (and tell the bound
     // controls the guild is gone), then empty the map.
     void  ClearGuilds();
+    // 0x785130 (index lib): queue the fortress conquest line strText; the first queued line starts
+    // timer 24 (every 5 s, OnTimer shows the lines one by one).
+    void  AddConquerString(LWString strText);
     // 0x777A70: while the local player exists and no camera flag 3CE is set: bCamera updates the follow
     // camera (keeping the frame time), bWorldMap refreshes the minimap (10) and the world map guide (NIF
     // 28, loaded and shown the first time) with the player's position.
@@ -316,6 +320,12 @@ public:
     BOOL  RegisterOwnedData(DWORD dwKey, void* pData);
     void* FindOwnedData(DWORD dwKey);
     void  RemoveOwnedData(DWORD dwKey);
+    // 0x7891F0 (CNetProcessSecond, the fortress owners): fortress dwFortressId gets the owner guild
+    // *pGuild unless it has one: the guild record acquired from the guild manager (its emblems
+    // requested), kept in m_mapGuilds and shown on the controls bound to the fortress.
+    void  AddFortressGuild(DWORD dwFortressId, SFortressGuildInfo* pGuild);
+    // 0x789290 (index lib): fortress dwFortressId loses its owner guild (the record released).
+    void  RemoveFortressGuild(DWORD dwFortressId);
     // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
     // handle a model's guild flag takes (CGame); 0 when the guild is not known.
     CFTPRuntimeTexture* GetGuildEmblem(int nSide, WORD wGuildId);
@@ -521,6 +531,10 @@ public:
     // slot}, 2 request 0x703E {COS, 2}, 3 request 0x703F {COS, slot}; a slot of area 70 (the inventory)
     // is offset by the 13 equipment slots. The COS is m_dwTalkNpcId.
     void  SendPetItemAction(int nAction, int nArea, BYTE bySlot);
+    // 0x78FF90 (index SendPacket7168, marked dead: its only call is CIFInventory's message-box code
+    // 0x6B479B, which the analysis left outside a function): buy back the sold item byRestoreIndex from
+    // the NPC m_dwTalkNpcId (request 0x7168 {npc, index}).
+    void  SendItemBuyBack(BYTE byRestoreIndex);
     // 0x7901C0 (index SendNamedItemAction): use the global chatting item (consumable TypeID3 3, TypeID4 5) of
     // inventory slot nSlot with the text strMessage (request 0x704C); FALSE when the slot holds another
     // item. Called by the whole-chat window (0x7EF550).

@@ -13,8 +13,6 @@
 // addresses; owners not yet ported -> NOT reinvented, per the porting rules).
 // ===========================================================================
 
-// ---- SNGFont (font-face) foreign members (GDI font creation is out of scope) ----
-extern void  (__thiscall* InitializeFontObjectString)(SNGFont* self);       // 0x468A50 ctor-string init
 
 // ---- device DCs ------------------------------------------------------------
 HDC g_hFontDC_1119FFC = NULL;           // 0x1119FFC  CreateCompatibleDC(engine DC); font rasterisation
@@ -190,11 +188,9 @@ CNGFontCharManager::~CNGFontCharManager()
 // 0x4927B0
 int CNGFontCharManager::CreateAndRegisterFont(const char* name, int height, short pointSize)
 {
-    SNGFont* font = static_cast<SNGFont*>(::operator new(0x118));
-    if (font)
-        InitializeFontObjectString(font);
-    else
-        font = NULL;
+    // operator new(0x118) + the implicit constructor 0x468A50 (only the name string is constructed);
+    // NULL when the allocation fails.
+    SNGFont* font = new SNGFont;
 
     // quirk: CreateFaces runs even when allocation failed (font == NULL).
     if (font->CreateFaces(height, pointSize, name, 0, 1, 0))

@@ -8,6 +8,7 @@
 #include "Data/CShopItemStockQuantity.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIGIDObject.h"
+#include "CIEventRuntimeObj.h"          // SetVisualState (packet 0x351E)
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 #include "CICPlayer.h"                  // g_pLocalPlayer
 #include "CCOSDataMgr.h"
@@ -69,8 +70,6 @@
 // --- unported callees ---
 // CIFMagicStateBoard (unported; interface panel 22): the skill / item state maps (the original passes
 // the board in esi).
-// 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
-extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
 
 namespace
 {
@@ -728,7 +727,7 @@ void CNetProcessThird::OnEventObjectState(CMsgStreamBuffer* pMsg)
     if ( byKind != EVENT_OBJECT_STATE )
         return;
     if ( CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID) )
-        CIEventRuntimeObj_SetVisualState(pObject, byState);
+        static_cast<CIEventRuntimeObj*>(pObject)->SetVisualState(byState);   // no kind check (original)
 }
 
 // 0x89A9A0 [0xB507]: result 1 the open market interaction closed (a trace), 2 an error (34).

@@ -285,6 +285,12 @@ public:
     void ClearGuildMarks();
     // 0x622750: a guild mark for every fortress whose guild or union has an emblem.
     void LoadGuildMarks();
+    // 0x622A90 (index lib; CNetProcessSecond, a fortress changed owner): while a map is shown, the guild
+    // marks again, placed at the viewport and moved by the current scroll of the map picture.
+    void RefreshGuildMarks();
+    // 0x619EE0 (index lib): the scroll of the map picture: how far the quad of the first icon overlay
+    // with a picture stands from its map position; *pDelta stays when there is no such overlay.
+    void GetOverlayScroll(POINT* pDelta);
     // 0x622DD0: the destination mode (nMode 1: the world overview centred on the player, the
     // controls hidden, the destination box nBoxType waits); otherwise back to normal.
     void SetDestinationMode(int nMode, int nBoxType);

@@ -36623,3 +36623,30 @@ sro_client	0x4f9b70	sub_4F9B70	CSimpleFTP::GetFile
 sro_client	0x4fabb0	sub_4FABB0	CSimpleFTP::~CSimpleFTP
 sro_client	0x500950	sub_500950	AsyncTextureDownloadThread (AsyncTextureList.cpp)
 sro_client	0x4f9450	sub_4F9450	CSimpleFTP::CSimpleFTP (inline)
+sro_client	0x6763e0	sub_6763E0	CCObjCharacter::GetEquippedSetCount
+sro_client	0x676440	sub_676440	CCObjCharacter::GetEquippedSetMask
+sro_client	0x5359c0	sub_5359C0	CIEventRuntimeObj::SetVisualState
+sro_client	0x531d60	sub_531D60	CICATStruct::SetStructFlags
+sro_client	0x4e8890	sub_4E8890	CharacterVisualChange::CDataManager::SetGameTime
+sro_client	0x7eabe0	sub_7EABE0	CNIFSilkBuyList::CancelInquiry
+sro_client	0x7891f0	sub_7891F0	CGInterface::AddFortressGuild
+sro_client	0x789290	sub_789290	CGInterface::RemoveFortressGuild
+sro_client	0x78ff90	sub_78FF90	CGInterface::SendItemBuyBack
+sro_client	0x785130	sub_785130	CGInterface::AddConquerString
+sro_client	0x622a90	sub_622A90	CNIFWorldMap::RefreshGuildMarks
+sro_client	0x619ee0	sub_619EE0	CNIFWorldMap::GetOverlayScroll
+sro_client	0x504550	sub_504550	SScriptLetterbox::Update
+sro_client	0x51f320	sub_51F320	SScriptLetterbox::Draw
+sro_client	0xc337f0	sub_C337F0	CRTGeometry::IntersectSegment
+sro_client	0x4f6f40	sub_4F6F40	OnFlagWarMessage
+sro_client	0x4ffc50	loc_4FFC50	RenderModelPreview
+sro_client	0x6668d0	sub_6668D0	CIFSlotWithHelp::SetItemOperationLocked
+sro_client	0x6668e0	sub_6668E0	CIFSlotWithHelp::IsItemOperationLocked
+sro_client	0x7b4c00	sub_7B4C00	CIFPlayerMiniInfo::MarkPortraitDirty
+sro_client	0x8e1440	sub_8E1440	CGlobalDataManager::GetEventWordCount
+sro_client	0x9d4cb0	sub_9D4CB0	CGlobalDataManager::GetShownGuideMask (forwarder to 0x8CBC00 on g_GlobalDataManager)
+sro_client	0xc33760	sub_C33760	CRTMesh::SetState
+sro_client	0x468a50	sub_468A50	SNGFont::SNGFont
+sro_client	0xc51840	sub_C51840	CMemPool<0x5330303035350000,CRTBranch,1000,1>::New
+sro_client	0xc4b100	sub_C4B100	CMemPool<0x5330303035350000,CRTBranch,1000,1>::Delete
+sro_client	0xc1f6b0	sub_C1F6B0	LMap<DWORD,CRTGeometry*>::Type::find

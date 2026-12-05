@@ -62,8 +62,6 @@ BEGIN_MSGMAP(CIFNewItemMall, CIFMainFrame)
 END_MSGMAP()
 
 // --- unported callees ---
-// CNIFSilkBuyList (free in the index): the purchase history request sent again.
-extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
 
 namespace
 {
@@ -330,7 +328,7 @@ char CIFNewItemMall::CloseWindow()
         return 0;
     CNIFSilkBuyList* pPurchaseHistory = PurchaseHistoryWindow();
     if ( pPurchaseHistory && pPurchaseHistory->m_bBusy )
-        SendPacket711A_FF01(PurchaseHistoryWindow());
+        PurchaseHistoryWindow()->CancelInquiry();
     g_NInterfaceResource.RemoveInterface(WINDOW_PURCHASE_HISTORY);
     if ( m_dwPendingPurchase )
         return 0;

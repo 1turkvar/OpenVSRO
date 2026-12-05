@@ -57,8 +57,7 @@ END_MSGMAP()
 // --- unported callees ---
 class CIFMainPopup;
 class CNIFWnd;
-// 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
-extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface, BYTE byRestoreIndex); // 0x78FF90
+
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFGrantMagicAttributeWnd.h"
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
@@ -1764,7 +1763,7 @@ int CIFInventory::OnItemDialogResult(CIFMessageBox* pBox, int nResult)
                 MovedQuantity(MainInventory()->GetItemAt(nDraggedIndex), nQuantity), 0);
             break;
         case CIFMessageBox::STOREMSG_REBUY:
-            CGInterface_SendPacket7168(pInterface, byRestoreIdx);
+            pInterface->SendItemBuyBack(byRestoreIdx);
             break;
         case CIFMessageBox::STOREMSG_DEPOSIT:
             pInterface->SendItemMovePacket(AREA_INVENTORY, nDraggedIndex, AREA_STORAGE,

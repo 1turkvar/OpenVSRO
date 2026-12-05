@@ -108,6 +108,13 @@ void CIEventRuntimeObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     UpdateVisualState();
 }
 
+// 0x5359C0
+void CIEventRuntimeObj::SetVisualState(BYTE byMode)
+{
+    m_byUnknown261 = byMode;
+    UpdateVisualState();
+}
+
 // 0x535750
 void CIEventRuntimeObj::UpdateVisualState()
 {

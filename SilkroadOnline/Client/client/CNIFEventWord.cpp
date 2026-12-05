@@ -25,8 +25,7 @@ BEGIN_MSGMAP(CNIFEventWord, CNIFWnd)
 END_MSGMAP()
 
 // --- unported callees ---
-// CGlobalDataManager: the letter count of the event word (the byte at +0x23C, inside m_hashEventWord).
-extern BYTE (__thiscall* CGlobalDataManager_GetEventWordLength)(CGlobalDataManager* pManager);              // 0x8E1440 (inline)
+
 // The inventory panel of the main popup.
 class CIFMainPopup;
 
@@ -189,7 +188,7 @@ int CNIFEventWord::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*
         m_mapLetterTextures.insert(LMap<char, LString>::Type::value_type(chDigit, LString(szPath)));
     }
 
-    const BYTE byLength = CGlobalDataManager_GetEventWordLength(&g_GlobalDataManager);
+    const BYTE byLength = g_GlobalDataManager.GetEventWordCount();
     if ( !byLength )
         return 0;
 

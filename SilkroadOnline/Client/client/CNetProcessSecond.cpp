@@ -65,16 +65,6 @@
 
 // --- unported callees ---
 
-// --- the fortress war notification (0x895BB0) ---
-// CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
-extern void (__thiscall* CGInterface_AddFortressNotice)(CGInterface* pInterface, LWString strText);   // 0x785130
-extern void (__thiscall* CGInterface_AddFortressGuild)(CGInterface* pInterface, DWORD dwFortressId,
-                                                       SFortressGuildInfo* pGuild);                   // 0x7891F0
-extern void (__thiscall* CGInterface_RemoveFortressGuild)(CGInterface* pInterface, DWORD dwFortressId);  // 0x789290
-// 0x622A90 (CNIFWorldMap, index lib): the fortress owner markers of the world map again.
-extern void (__thiscall* CNIFWorldMap_RefreshFortressGuilds)(CGWnd* pWorldMap);                        // 0x622A90
-// 0x531D60 (CICATStruct, index lib): the structure flags wFlags (the open / broken animation).
-extern void (__thiscall* CICATStruct_SetStructFlags)(CICATStruct* pStruct, WORD wFlags);               // 0x531D60
 
 namespace
 {
@@ -1532,7 +1522,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
                 *pMsg >> dw5F0Value;
             g_GlobalDataManager.SetFortressInfo(dwFortressId, guild.strGuildName, 0, dw5E4Value, dw5F0Value,
                                                 MultiToLWString(strB70Text), MultiToLWString(strB7CText));
-            CGInterface_AddFortressGuild(g_pCGInterface, dwFortressId, &guild);
+            g_pCGInterface->AddFortressGuild(dwFortressId, &guild);
         }
         BYTE byState = 0;
         *pMsg >> byState;
@@ -1683,8 +1673,8 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         *pMsg >> guild.dwUnionCrestRevision;
         MultiToWide(strGuildName.c_str(), &guild.strGuildName);
         g_GlobalDataManager.SetFortressGuildName(dwFortressId, guild.strGuildName);
-        CGInterface_RemoveFortressGuild(g_pCGInterface, dwFortressId);
-        CGInterface_AddFortressGuild(g_pCGInterface, dwFortressId, &guild);
+        g_pCGInterface->RemoveFortressGuild(dwFortressId);
+        g_pCGInterface->AddFortressGuild(dwFortressId, &guild);
         wchar_t szText[512];
         {
             const LWString strFortress = g_GlobalDataManager.GetSiegeFortressName(dwFortressId);
@@ -1692,12 +1682,12 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
                                                           guild.strGuildName.c_str(), strFortress.c_str()));
         }
         const LWString strText(szText);
-        CGInterface_AddFortressNotice(g_pCGInterface, strText);
+        g_pCGInterface->AddConquerString(strText);
         PlayerMiniInfo()->RefreshFortressStatus();
         g_GlobalDataManager.SetMapB70Text(dwFortressId, MultiToLWString(strB70Text));
         g_GlobalDataManager.SetStringById(dwFortressId, MultiToLWString(strB7CText));
         if ( CGWnd* pWorldMap = g_pCGInterface->GetWorldMapWnd() )
-            CNIFWorldMap_RefreshFortressGuilds(pWorldMap);
+            static_cast<CNIFWorldMap*>(pWorldMap)->RefreshGuildMarks();
         return;
     }
 
@@ -1727,7 +1717,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         *pMsg >> wState;
         CIGIDObject* pObject = CIGIDObject::GetGidObject(dwObjectId);
         if ( pObject && pObject->IsExactKindOf(&g_CICATStructRuntimeClass) )
-            CICATStruct_SetStructFlags(static_cast<CICATStruct*>(pObject), wState);
+            static_cast<CICATStruct*>(pObject)->SetStructFlags(wState);
         SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)dwZoneId);
         if ( !pStruct )
             return;

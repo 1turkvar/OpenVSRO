@@ -99,6 +99,12 @@ public:
     void UpdateHealthVisuals();
 
 public:
+    // 0x531D60 (CNetProcessSecond, the fortress structure state): the structure flags wFlags. A gate that
+    // opens plays its opening animation (122) then the open one (61); one that closes its closing
+    // animation (81) then the closed one (0). Then the model and effect stages of the current HP.
+    void SetStructFlags(WORD wFlags);
+
+public:
     DWORD        m_dwStructId;        // +0x79C structure / zone id (spawn packet)
     WORD         m_wStructFlags;      // +0x7A0 STRUCT_* (spawn packet)
     WORD         m_wPad7A2;           // +0x7A2

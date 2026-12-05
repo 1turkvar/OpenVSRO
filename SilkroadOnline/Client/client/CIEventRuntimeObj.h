@@ -53,6 +53,9 @@ public:
     // load the model of the zone's character record, fade it in and place it at the spawn position.
     // MODE_HIDE: remove the zone from the set and hide the model.
     void UpdateVisualState();
+    // 0x5359C0 (CNetProcessThird::OnEventObjectState): the mode byte byMode (MODE_*), then
+    // UpdateVisualState.
+    void SetVisualState(BYTE byMode);
 
 public:
     DWORD           m_dwZoneId;         // +0x280 the event zone (CGlobalDataManager::FindEventZone key)

@@ -226,6 +226,10 @@ public:
     void RemoveEquipmentSetItem(DWORD dwItemId);
     // 0xA60220: every piece of dwItemId's set is worn.
     BOOL IsEquipmentSetComplete(DWORD dwItemId) const;
+    // 0x6763E0 / 0x676440 (the set help of CIFSlotWithHelp, CSOItem): the number of worn pieces / the
+    // slot bits of the worn pieces of item set dwSetId; 0 when none of it is worn.
+    int   GetEquippedSetCount(DWORD dwSetId);
+    DWORD GetEquippedSetMask(DWORD dwSetId);
     // 0xA5F330: forget every set (the trackers freed).
     void ClearEquipmentSets();
     // 0xA60C60: switch the models of the worn set pieces between their normal and complete-set files.

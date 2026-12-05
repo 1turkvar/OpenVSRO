@@ -79,6 +79,20 @@ namespace
     }
 }
 
+// 0x4F6F40
+int OnFlagWarMessage(DWORD dwMsgId, int /*nParam*/)
+{
+    const DWORD MSG_CHARACTER_DATA = 0x3013;
+    const BYTE  EVENT_TEAM_NONE    = 0xFF;
+    if ( dwMsgId == MSG_CHARACTER_DATA && g_pLocalPlayer && g_pLocalPlayer->m_byEventTeam == EVENT_TEAM_NONE
+         && g_pCGInterface )
+    {
+        if ( CGWnd* pTimer = g_pCGInterface->GetArenaWnd() )
+            pTimer->SetVisible(0);
+    }
+    return 1;
+}
+
 // 0x4F8890
 int HandleFlagWarStatusPacket(CMsgStreamBuffer* pMsg)
 {

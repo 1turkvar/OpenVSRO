@@ -172,6 +172,21 @@ void CNIFSilkBuyList::OnInquiryClicked()
     SendNetMessage(&msg);
 }
 
+// 0x7EABE0
+void CNIFSilkBuyList::CancelInquiry()
+{
+    if ( !BeginNetRequest(OPCODE_SILK_HISTORY, FALSE) )
+        return;
+    CMsgStreamBuffer msg((WORD)OPCODE_SILK_HISTORY);
+    msg.BeginWrite();
+    BYTE byKind = HISTORY_KIND_PURCHASE;
+    BYTE byPeriod = HISTORY_PERIOD_CANCEL;
+    msg.WriteBytes(&byKind, 1);
+    msg.WriteBytes(&byPeriod, 1);
+    msg.BeginRead();
+    SendNetMessage(&msg);
+}
+
 // 0x7ECB20
 void CNIFSilkBuyList::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
 {

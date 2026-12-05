@@ -69,8 +69,7 @@
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 #include "CIFWholeChat.h"
-// 0x7B4C00 (CIFPlayerMiniInfo, index MarkPortraitDirty; interface child 11): the portrait is redrawn.
-extern void (__thiscall* CIFPlayerMiniInfo_MarkPortraitDirty)(CGWnd* pMiniInfo);                    // 0x7B4C00
+#include "CIFPlayerMiniInfo.h"     // MarkPortraitDirty
 
 namespace
 {
@@ -1596,7 +1595,7 @@ namespace
     // equipment or avatar change).
     void RefreshAfterEquipmentChange()
     {
-        CIFPlayerMiniInfo_MarkPortraitDirty(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+        static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->MarkPortraitDirty();
         g_pCGInterface->UpdateCachedIndex();
     }
 

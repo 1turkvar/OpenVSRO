@@ -2469,6 +2469,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEScript.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SScriptCameraShake.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SScriptLetterbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \

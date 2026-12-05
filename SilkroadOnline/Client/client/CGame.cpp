@@ -60,6 +60,9 @@
 #include "SStructureVisual.h"                   // PlayModelAnimation (ICATStruct.cpp)
 #include "SStructNameRecord.h"                  // FindStructure's record (BindControl)
 #include "ICompoundObj.h"                       // the bound models (BindControl)
+#include "CIFWnd.h"                             // RenderModelPreview: the owner's clipped viewport
+#include "SGFXCamera.h"                         // RenderModelPreview: the preview camera
+#include "IObjRenderer.h"                       // RenderModelPreview: the model draw
 #include <d3dx9math.h>                          // D3DXVec3Normalize
 #include <imm.h>                                // ImmAssociateContext
 #include <stdio.h>                              // sprintf_s, swprintf_s
@@ -2570,6 +2573,90 @@ void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTP
             pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pGuildEmblem));
         }
     }
+}
+
+// 0x4FFC50
+int RenderModelPreview(CIFWnd* pOwner, CGWnd* pFrame, ICompoundObj* pModel, const RECT* pInset,
+                       BOOL bLookAtOrigin)
+{
+    if ( !pOwner || !pFrame || !pModel )
+        return 0;
+
+    // The frame's rect {x, y, cx, cy} inset by the four margins; drawn only inside the screen.
+    RECT rcArea;
+    pFrame->GetRect(&rcArea);
+    RECT rcPreview;
+    rcPreview.left   = rcArea.left + pInset->left;
+    rcPreview.top    = rcArea.top + pInset->top;
+    rcPreview.right  = rcArea.right - pInset->right;
+    rcPreview.bottom = rcArea.bottom - pInset->bottom;
+    if ( rcPreview.left < 0 || g_fBackBufferWidth < (float)(rcPreview.left + rcPreview.right)
+         || rcPreview.top < 0 || g_fBackBufferHeight < (float)(rcPreview.top + rcPreview.bottom) )
+        return 0;
+
+    // A grey directional light along +z.
+    D3DLIGHT9 light;
+    memset(&light, 0, sizeof(light));
+    light.Type       = D3DLIGHT_DIRECTIONAL;
+    light.Diffuse.r  = 0.7f;
+    light.Diffuse.g  = 0.7f;
+    light.Diffuse.b  = 0.7f;
+    light.Specular.r = 1.0f;
+    light.Specular.g = 1.0f;
+    light.Specular.b = 1.0f;
+    light.Ambient.r  = 0.3f;
+    light.Ambient.g  = 0.3f;
+    light.Ambient.b  = 0.3f;
+    const D3DXVECTOR3 vLight(0.0f, 0.0f, 1.0f);
+    D3DXVECTOR3 vDirection;
+    D3DXVec3Normalize(&vDirection, &vLight);   // 0x4FA840
+    light.Direction = vDirection;
+    light.Range     = 10000.0f;
+
+    pOwner->SetClippedViewport(&rcPreview);
+    g_RStateMgr.m_pDevice->Clear(0, NULL, D3DCLEAR_ZBUFFER, 0, 1.0f, 0);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.m_pDevice->SetLight(0, &light);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+
+    // A 30 degree camera 40 units in front of the look-at point.
+    SGFXCamera camera;
+    camera.vLookAt     = D3DXVECTOR3(0.0f, bLookAtOrigin ? 0.0f : 9.0f, 0.0f);
+    camera.fPitch      = 0.0f;
+    camera.fYaw        = 0.0f;
+    camera.fRoll       = 0.0f;
+    camera.fDistance   = 40.0f;
+    camera.fFovDegrees = 30.0f;
+    camera.UpdateMatrices(TRUE);
+    g_pCamera->ApplyCameraTransforms(&camera);
+    g_GlobalObj.SetViewProjectionMatrices(&camera.matView, &camera.matProj);
+
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    g_GlobalObj.GetRenderer()->QueueRenderItem(pModel, NULL);
+    g_GlobalObj.GetRenderer()->ResetAlphaTestState();
+    g_GlobalObj.GetRenderer()->RenderQueue();
+    g_GlobalObj.GetRenderer()->ResetQueue();
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+    pOwner->RestoreFullViewport();
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    return 1;
 }
 
 // 0x5004A0

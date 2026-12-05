@@ -29,6 +29,9 @@ public:
     virtual ~CRTMesh();                          // vftable slot 0 (dtor body 0x0C33720; scalar-deleting thunk 0x0C34D80)
     virtual int Initialize(CPrimMesh* primitive);       // vftable slot 1 (0x0C34DA0)
 
+    // 0xC33760: the mesh state (m_field10; CRTGeometry::ApplyMeshState / SetMeshState).
+    int SetState(int nState) { m_field10 = nState; return nState; }
+
     // 0x0C362C0: grow *pBounds by the primitive's vertices rotated / scaled by *pMatrix (no translation).
     void TransformVerticesIntoBounds(SCompoundBounds* pBounds, const SCompoundMatrix* pMatrix);
 

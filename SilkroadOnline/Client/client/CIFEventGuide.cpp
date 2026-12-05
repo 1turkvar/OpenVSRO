@@ -1,6 +1,7 @@
 #include "CIFEventGuide.h"
 #include "CAlramGuideMgrWnd.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CGlobalDataManager.h"                 // g_GlobalDataManager.GetShownGuideMask
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
@@ -17,8 +18,8 @@ SGWndRuntimeClass g_CIFEventGuideRuntimeClass("CIFEventGuide", CIFEventGuide::Cr
 // --- foreign (unported) callees ---
 // CGInterface::ShowGameGuideTopic: open the game-guide window at topic nState.
 // CGInterface (inlined getter): the alarm-guide bar (CAlramGuideMgrWnd, interface control 158).
-// The player's guide-state mask (receiver g_pLocalPlayer; reads the global data manager).
-extern unsigned __int64 (__thiscall* CICPlayer_GetGuideStateMask)(CICPlayer* pPlayer);  // 0x9D4CB0
+// The already-shown guide bits come from g_GlobalDataManager.GetShownGuideMask (the original reaches it
+// through the forwarder 0x9D4CB0).
 
 namespace
 {
@@ -103,14 +104,14 @@ int CIFEventGuide::SetGuideState(int nState)
     // BUG(CL-2113): the state bit is a 32-bit int sign-extended to the 64-bit mask, so state 32 also
     // tests bits 32..63 and states above 32 wrap around (x86 shift count mod 32).
     const __int64 qwBit = (__int64)(1 << (nState - 1));
-    if ( (CICPlayer_GetGuideStateMask(g_pLocalPlayer) & (unsigned __int64)qwBit) != 0 )
+    if ( (g_GlobalDataManager.GetShownGuideMask() & (unsigned __int64)qwBit) != 0 )
     {
         m_nGuideState = nState;
     }
     else
     {
         BSDebugOutput("Not Setted GuideState Call: %d < State : %x >", nState,
-                      CICPlayer_GetGuideStateMask(g_pLocalPlayer));
+                      g_GlobalDataManager.GetShownGuideMask());
         m_nGuideState = 0;
     }
 

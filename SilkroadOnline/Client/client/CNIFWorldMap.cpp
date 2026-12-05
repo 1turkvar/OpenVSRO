@@ -3101,6 +3101,39 @@ void CNIFWorldMap::SelectMap(int bLocal, DWORD dwMapId)
     m_pFloorSelector->SetVisible(0);
 }
 
+// 0x622A90
+void CNIFWorldMap::RefreshGuildMarks()
+{
+    if ( !m_pMapInfo )
+        return;
+    POINT delta = { 0, 0 };
+    GetOverlayScroll(&delta);
+    LoadGuildMarks();
+    for ( LVector<SGuildMarkGroup*>::Type::iterator it = m_vecGuildMarks.begin(); it != m_vecGuildMarks.end(); ++it )
+    {
+        if ( *it )
+        {
+            (*it)->UpdateFramePosition(&m_rcViewport);
+            (*it)->OffsetPosition(&delta);
+        }
+    }
+}
+
+// 0x619EE0
+void CNIFWorldMap::GetOverlayScroll(POINT* pDelta)
+{
+    for ( LList<SMapOverlay*>::Type::iterator it = m_listOverlays.begin(); it != m_listOverlays.end(); ++it )
+    {
+        const SMapOverlay* pOverlay = *it;
+        if ( pOverlay->nType == SMapOverlay::TYPE_ICON && pOverlay->pTexture )
+        {
+            pDelta->x = (int)(pOverlay->quad.aVertices[0].x - (float)(pOverlay->ptMap.x + m_rcViewport.left));
+            pDelta->y = (int)(pOverlay->quad.aVertices[0].y - (float)(pOverlay->ptMap.y + m_rcViewport.top));
+            return;
+        }
+    }
+}
+
 // 0x622DD0
 void CNIFWorldMap::SetDestinationMode(int nMode, int nBoxType)
 {

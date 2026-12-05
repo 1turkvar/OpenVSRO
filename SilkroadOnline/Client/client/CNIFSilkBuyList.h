@@ -81,6 +81,10 @@ public:
     // 0x7E9BA0: Escape closes the window (slot 43); other keys are not taken.
     int  OnKeyDown(int nKey, int nArg2, int nArg3);
 
+    // 0x7EABE0 (CIFNewItemMall::CloseWindow while an inquiry is pending): cancel the inquiry (request
+    // 0x711A: BYTE 1, BYTE 0xFF).
+    void CancelInquiry();
+
 private:
     enum
     {
@@ -92,7 +96,7 @@ private:
         CONTROL_TOTAL        = 401
     };
     enum { COMBO_VISIBLE_ITEMS = 4, MAX_PERIOD_SELECTION = 3 };
-    enum { OPCODE_SILK_HISTORY = 0x711A, HISTORY_KIND_PURCHASE = 1 };
+    enum { OPCODE_SILK_HISTORY = 0x711A, HISTORY_KIND_PURCHASE = 1, HISTORY_PERIOD_CANCEL = 0xFF };
 
     // 0x7EBB70: empty every row, zero the total, clear the status label.
     void ClearRows();

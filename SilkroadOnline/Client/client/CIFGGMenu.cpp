@@ -36,8 +36,6 @@ BEGIN_MSGMAP(CIFGGMenu, CIFWnd)
 END_MSGMAP()
 
 // --- unported callees ---
-// The player's event guide mask (bit n - 1 for event n).
-extern unsigned __int64 (__thiscall* CICPlayer_GetGuideStateMask)(CICPlayer* pPlayer);  // 0x9D4CB0
 
 namespace
 {
@@ -428,7 +426,7 @@ void CIFGGMenu::BuildEventGuideSlots()
         RECT rc = { 0, 0, ROW_WIDTH, ROW_HEIGHT };
         if ( pRecord->dwID <= EVENT_ID_BASE )
             continue;
-        const unsigned __int64 qwMask = CICPlayer_GetGuideStateMask(g_pLocalPlayer);
+        const unsigned __int64 qwMask = g_GlobalDataManager.GetShownGuideMask();
         if ( !(qwMask & EventMaskBit(pRecord->dwID - EVENT_ID_BASE)) )
             continue;
         CIFGGSubSlot* pEntry = static_cast<CIFGGSubSlot*>(
@@ -573,7 +571,7 @@ void CIFGGMenu::SelectEventGuide(DWORD nEvent)
             if ( m_mapSlots.find(i + EVENT_ID_BASE) != m_mapSlots.end() )
                 BSDebugOutput("eg%d ", i);
         }
-        const unsigned __int64 qwMask = CICPlayer_GetGuideStateMask(g_pLocalPlayer);
+        const unsigned __int64 qwMask = g_GlobalDataManager.GetShownGuideMask();
         BSDebugOutput(s_szLogEventMissing, nEvent, (DWORD)qwMask, (DWORD)(qwMask >> 32));
         return;
     }

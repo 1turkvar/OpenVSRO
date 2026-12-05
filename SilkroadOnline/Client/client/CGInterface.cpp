@@ -22,6 +22,7 @@
 #include "PickObjectAtScreenPosition.h"
 #include "CIFJobRank.h"
 #include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
+#include "SFortressGuildInfo.h"              // AddFortressGuild
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -204,8 +205,6 @@ CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
 // while the default cursor shows (CGInterface::SetCursor).
 int g_bClickToDrag = 1;
 
-// 0x6668D0 (cdecl): the item operation lock (byte 0xEE9B10; IsItemOperationLocked 0x6668E0 reads it).
-extern void (__cdecl* SetItemOperationLocked)(BYTE bLocked);                                          // 0x6668D0
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EEC014: "CGInterface", sizeof 0x854, base CIFWnd.
@@ -683,7 +682,7 @@ CGWnd* CGInterface::GetWorldMapWnd()
 // 0x7999C0
 void CGInterface::SetItemMovePending(BYTE bPending)
 {
-    SetItemOperationLocked(bPending);
+    CIFSlotWithHelp::SetItemOperationLocked(bPending);
     KillTimer(TIMER_ITEM_MOVE_PENDING);
     if ( bPending )
         AddTimer(TIMER_ITEM_MOVE_PENDING, ITEM_MOVE_PENDING_MS);
@@ -846,6 +845,28 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
         free(it->second);
         m_mapOwnedData.erase(it);
     }
+}
+
+// 0x7891F0
+void CGInterface::AddFortressGuild(DWORD dwFortressId, SFortressGuildInfo* pGuild)
+{
+    if ( m_mapGuilds.find(dwFortressId) != m_mapGuilds.end() )
+        return;
+    SGuildRecord* pRecord = g_guildManager.AcquireGuild(&pGuild->strGuildName, pGuild->dwGuildId);
+    g_guildManager.UpdateGuildEmblems(&pGuild->strGuildName, pGuild->dwGuildId, pGuild->dwCrestRevision,
+                                      pGuild->dwUnionId, pGuild->dwUnionCrestRevision);
+    m_mapGuilds.insert(LMap<DWORD, SGuildRecord*>::Type::value_type(dwFortressId, pRecord));
+    NotifyBoundControls(dwFortressId, pRecord->pGuildEmblem, pRecord->pUnionEmblem);
+}
+
+// 0x789290
+void CGInterface::RemoveFortressGuild(DWORD dwFortressId)
+{
+    LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.find(dwFortressId);
+    if ( it == m_mapGuilds.end() )
+        return;
+    g_guildManager.ReleaseGuild(it->second);
+    m_mapGuilds.erase(it);
 }
 
 // 0x789300
@@ -2619,9 +2640,6 @@ void CGInterface::SetTargetingMode(int nMode)
 
 // --- the guild records / camera and world map refresh ---
 
-// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild (fortress) dwGuildId about the emblems
-// of its owner guild (ClearGuilds passes none).
-extern void NotifyBoundControls(DWORD dwGuildId, int nGuildEmblem, int nUnionEmblem);
 
 namespace
 {
@@ -2634,7 +2652,7 @@ void CGInterface::ClearGuilds()
     for ( LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
         g_guildManager.ReleaseGuild(it->second);
-        NotifyBoundControls(it->first, 0, 0);
+        NotifyBoundControls(it->first, NULL, NULL);   // 0x4FEA80 (CGame.cpp)
     }
     m_mapGuilds.clear();
 }
@@ -3527,6 +3545,7 @@ namespace
     const WORD kOpPlayerAction        = 0x7074;
     const WORD kOpTargetRequest       = 0x70B3;
     const WORD kOpCosAction           = 0x70C5;
+    const WORD kOpItemBuyBack         = 0x7168;
 
     // The inventory slot numbers of the item requests start after the 13 equipment slots.
     const int  kInventoryArea         = 70;
@@ -3657,6 +3676,19 @@ void CGInterface::SendPetItemAction(int nAction, int nArea, BYTE bySlot)
         msg.BeginRead();
         SendNetMessage(&msg);
     }
+}
+
+// 0x78FF90
+void CGInterface::SendItemBuyBack(BYTE byRestoreIndex)
+{
+    const DWORD dwNpcId = m_dwTalkNpcId;
+    if ( !BeginNetRequest(kOpItemBuyBack, FALSE) )
+        return;
+    CMsgStreamBuffer msg(kOpItemBuyBack);
+    msg.BeginWrite();
+    msg << dwNpcId << byRestoreIndex;
+    msg.BeginRead();
+    SendNetMessage(&msg);
 }
 
 // 0x7901C0
@@ -4383,8 +4415,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 
 // --- moving an item between two slots (request 0x7034) ---
 
-// The free helpers of the slot windows (unported).
-extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
 
 namespace
 {
@@ -4447,7 +4477,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         }
     }
     if ( (nSrcArea == nDstArea && nSrcSlot == nDstSlot)
-         || IsItemOperationLocked()
+         || CIFSlotWithHelp::IsItemOperationLocked()
          || g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND)->IsVisible() )
     {
         CIFSlotWithHelp::ResetAllSlotAlpha();
@@ -8519,6 +8549,7 @@ namespace
     const DWORD TIMER_SPECIAL_STATE_6       = 20;
     const DWORD TIMER_64B                   = 21;
     const DWORD TIMER_CONQUER_TEXT          = 24;
+    const DWORD CONQUER_TEXT_PERIOD_MS      = 5000;  // AddConquerString: one queued line every 5 s
     const DWORD TIMER_LETTER_SEND           = 25;
     const int   SHAKE_MODE_BOTH             = 0;     // m_adwTimerState[0]: both axes shake
     const int   SHAKE_MODE_Y                = 1;
@@ -9030,4 +9061,12 @@ void CGInterface::OnTimer(DWORD dwTimerId)
     KillTimer(dwTimerId);
     if ( g_pCGInterface->GetFrPvpWnd() && g_pCGInterface->GetFrPvpWnd()->GetCapeButtons() )
         g_pCGInterface->GetFrPvpWnd()->GetCapeButtons()->SetCapeChecksEnabled(1);
+}
+
+// 0x785130
+void CGInterface::AddConquerString(LWString strText)
+{
+    m_listConquerStrings.push_back(strText);
+    if ( m_listConquerStrings.size() == 1 )
+        AddTimer(TIMER_CONQUER_TEXT, CONQUER_TEXT_PERIOD_MS);
 }

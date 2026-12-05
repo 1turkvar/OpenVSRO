@@ -304,7 +304,7 @@ void CGScript::UpdateChildrenAndOrder()
         }
     }
 
-    SScriptLetterbox_Update(&m_letterbox, g_dwElapsedTime);
+    m_letterbox.Update(g_dwElapsedTime);
     if ( m_bCameraActive != 1 )
         return;
 
@@ -331,7 +331,7 @@ int CGScript::DispatchEnabledPhases()
 {
     RenderLighting();
     RenderLetterbox();
-    SScriptLetterbox_Draw(&m_letterbox);
+    m_letterbox.Draw();
     return 0;
 }
 

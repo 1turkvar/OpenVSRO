@@ -134,7 +134,6 @@ CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x
 
 
 
-extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
 // compound object as receiver; types 2/3/5 take the animation mixer.
@@ -1018,7 +1017,8 @@ int CCompoundObj::IntersectGeometry(DWORD a, DWORD b, DWORD c, DWORD d)
 {
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
     {
-        if (Geometry_TestIntersection(it->second, (int)a, (int)b, (int)c, (int)d) == 1)
+        if (it->second->IntersectSegment(reinterpret_cast<const D3DXVECTOR3*>(a), reinterpret_cast<const D3DXVECTOR3*>(b),
+                                         reinterpret_cast<SSegmentHit*>(c), (int)d) == 1)
             return 1;
     }
     return 0;
@@ -1035,7 +1035,8 @@ int CCompoundObj::TestGeometryIntersection(int a, int b, int c)
             continue;
         if (!gv->resource->m_bHasSerializedMesh)
             continue;
-        if (Geometry_TestIntersection(it->second, a, b, c, 1) == 1)
+        if (it->second->IntersectSegment(reinterpret_cast<const D3DXVECTOR3*>(a), reinterpret_cast<const D3DXVECTOR3*>(b),
+                                         reinterpret_cast<SSegmentHit*>(c), 1) == 1)
             return 1;
     }
     return 0;

@@ -15,6 +15,7 @@
 #include "SRefSetItemGroup.h"
 #include "SMagicOptGroupRecord.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CCObjCharacter.h"                     // the equipped pieces of a set (the player's model)
 #include "CCOSDataMgr.h"                        // SCOSInfo, CCOSDataMgr::FindCos
 #include "CItemEffect.h"                        // the expiry effect of SetRemainTime
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
@@ -27,9 +28,6 @@
 // --- foreign (unported) entry points ----------------------------------------------------------------
 class CIFMainPopup;
 class CIFEquipment;
-// The equipped pieces of the set dwSetId on the character model (CCObjCharacter, owner unresolved;
-// the key is a byte in the original map).
-extern int  (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
 
 namespace
 {
@@ -891,7 +889,7 @@ void CSOItem::UpdateSetBonus(BOOL bApply)
 
     if (bApply)
     {
-        int nEquipped = CCObjCharacter_GetEquippedSetCount(g_pLocalPlayer->m_pAnimation, pRecord->dwSetId);
+        int nEquipped = static_cast<CCObjCharacter*>(g_pLocalPlayer->m_pAnimation)->GetEquippedSetCount(pRecord->dwSetId);
         // BUG(CL-1609): a set id without a refsetitemgroup.txt row is dereferenced.
         SRefSetItemGroup* pSet = g_GlobalDataManager.FindSetItemGroup(pRecord->dwSetId);
         if (nEquipped >= 2)

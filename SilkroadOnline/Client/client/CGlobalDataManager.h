@@ -596,6 +596,9 @@ public:
     // none) / that, else the GROUPING_TID text of wTypeBits (bit 0 cleared).
     LWString*                  GetItemGroupingByName(LWString* pOut, const LWString* pCodeName); // 0x9411D0
     LWString*                  GetItemGroupingText(LWString* pOut, WORD wTypeBits, const LWString* pCodeName); // 0x941240
+    // 0x8E1440: the number of eventword.txt words (the low byte of m_hashEventWord's size, the word
+    // the original reads at +0x23C).
+    BYTE                       GetEventWordCount() const { return (BYTE)m_hashEventWord.size(); }   // 0x8E1440
     // 0x9416B0: the eventword.txt code of *pCodeName (+0x230); 0 when none.
     WORD                       FindEventWordCode(const LWString* pCodeName);       // 0x9416B0
     // 0x9418D0 (index FindRecordByCodeName4): the QUEST guides of the quest strCodeName (+0x808);

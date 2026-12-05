@@ -23,6 +23,7 @@
 #include "ItemReuseDelayManager.h"              // CItemReuseDelayManager
 #include "SkillCoolTimeManager.h"               // CSkillCoolTimeManager
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.FindSkillDataOnDemand
+#include "CCObjCharacter.h"                     // the equipped set pieces of the set help
 #include "Data/CSkillData.h"                    // CSkillData (record, 'lnks' parameter)
 #include "Data/CItemData.h"                     // SItemRecord
 #include "Data/ActionWndData.h"                 // SActionWndRecord
@@ -137,6 +138,7 @@ SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass("CIFSlotWithHelp", CIFSlotWithHe
                                                 sizeof(CIFSlotWithHelp), 0);
 
 int                 CIFSlotWithHelp::s_nInstanceCount = 0;      // 0x00EE9B0C
+BYTE                CIFSlotWithHelp::s_bItemOperationLocked = 0;   // 0x00EE9B10
 BOOL                CIFSlotWithHelp::s_bRefreshHoverTooltip = FALSE;   // 0x00EE9B14
 LList<CIFSlotWithHelp*>::Type* CIFSlotWithHelp::s_pSharedList = NULL;   // 0x00EE9B08
 
@@ -4428,9 +4430,7 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
 }
 
 // --- the set help (AppendEquipmentSetHelp and its parts) -------------------------------------------
-// The equipped set pieces of the local player's model (CCObjCharacter members, not ported yet).
-extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
-extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
+// The equipped set pieces come from the local player's model (a CCObjCharacter).
 
 
 namespace
@@ -4444,7 +4444,7 @@ namespace
     {
         wchar_t szLine[64];
         swprintf_s(szLine, 64, L"%s (%d/%d)", Text(pSet->strSetName),
-                   CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID), pSet->CountEquipSlots());
+                   static_cast<CCObjCharacter*>(pModel)->GetEquippedSetCount(pSet->dwID), pSet->CountEquipSlots());
         pBubble->AddTextLine(LWString(szLine), 0, kColorSetName, 1, 3);
     }
 
@@ -4462,7 +4462,7 @@ namespace
         else
             dwKey = (pSet->dwID << 16) | (9 * dwGroup + 5);
         const SSetItemList* pList = g_GlobalDataManager.GetOrCreateSetItemList(dwKey);
-        const DWORD dwEquippedMask = CCObjCharacter_GetEquippedSetMask(pModel, pSet->dwID);
+        const DWORD dwEquippedMask = static_cast<CCObjCharacter*>(pModel)->GetEquippedSetMask(pSet->dwID);
         int nNextRingSlot = 11;   // the two rings share slot 11: the second one counts as 12
         for ( int i = 0; i < SSetItemList::ITEM_COUNT && pList->adwItem[i]; ++i )
         {
@@ -4525,7 +4525,7 @@ namespace
     // tiers below and above it in grey.
     void AppendSetBonusTiers(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel)
     {
-        const int nActive = FindTierDown(pSet, CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID));
+        const int nActive = FindTierDown(pSet, static_cast<CCObjCharacter*>(pModel)->GetEquippedSetCount(pSet->dwID));
         const int nBelow = (nActive - 1 > 0) ? FindTierDown(pSet, nActive - 1) : 0;
         int nAbove = 0;
         for ( int nTier = (nActive < 2 ? 1 : nActive) + 1; nTier < SRefSetItemGroup::BONUS_COUNT + 1; ++nTier )

@@ -35,12 +35,12 @@ BEGIN_MSGMAP(CIFExchange, CIFMainFrame)
     MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFExchange::OnGoldClicked)      // 0x7B2500
 END_MSGMAP()
 
+#include "CGame.h"   // RenderModelPreview (0x4FFC50)
+
 // --- unported callees ---
 class CIFMainPopup;
 
-// Code outside a function in the index (loc_4FFC50, cdecl): draw the model pModel into the window pFrame
-// of pOwner, inset by *pInset.
-extern void (__cdecl* sub_4FFC50)(CGWnd* pOwner, CIFWnd* pFrame, ICompoundObj* pModel, const RECT* pInset, int nArg);
+
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
 extern DWORD GetGoldAmountColor(__int64 n64Gold);
 
@@ -141,8 +141,8 @@ void* CIFExchange::GetSharedDispatchMetadata()
 int CIFExchange::OnPhaseLast()
 {
     RECT rcInset = { 2, 2, 4, 4 };
-    sub_4FFC50(this, m_pSelfPreviewFrame, m_selfPreview.m_pAnim, &rcInset, 0);
-    sub_4FFC50(this, m_pPartnerPreviewFrame, m_partnerPreview.m_pAnim, &rcInset, 0);
+    RenderModelPreview(this, m_pSelfPreviewFrame, m_selfPreview.m_pAnim, &rcInset, FALSE);
+    RenderModelPreview(this, m_pPartnerPreviewFrame, m_partnerPreview.m_pAnim, &rcInset, FALSE);
     return 0;
 }
 

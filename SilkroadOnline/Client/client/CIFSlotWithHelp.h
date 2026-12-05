@@ -192,6 +192,11 @@ public:
     BYTE  SetSlotState(BYTE bState)           { m_bSlotState = bState; return bState; }
     // 0x6668C0 (inlined): the number shown over the icon (-1: none).
     int   SetShownNumber(int nNumber)         { m_nShownNumber = nNumber; return nNumber; }
+    // 0x6668D0 / 0x6668E0 (cdecl): the item operation lock s_bItemOperationLocked (set while an item move
+    // waits for its answer, CGInterface::SetItemMovePending; CGInterface's item moves are refused while
+    // it is set).
+    static BYTE SetItemOperationLocked(BYTE bLocked) { s_bItemOperationLocked = bLocked; return bLocked; }
+    static BYTE IsItemOperationLocked()       { return s_bItemOperationLocked; }
     // 0x666900 / 0x666910
     DWORD SetSlotWindowKind(DWORD dwKind)     { m_dwSlotWindowKind = dwKind; return dwKind; }
     DWORD GetSlotWindowKind() const           { return m_dwSlotWindowKind; }
@@ -462,6 +467,8 @@ public:
 
     // 0x00EE9B0C: live slot count; the last destructor frees s_pSharedList.
     static int                 s_nInstanceCount;
+    // 0x00EE9B10: the item operation lock (SetItemOperationLocked / IsItemOperationLocked).
+    static BYTE                s_bItemOperationLocked;
     // 0x00EE9B14: the hovered slot rebuilds its tooltip (set after an equipment change; CGInterface
     // 0x77B140 refreshes the hover window and clears it).
     static BOOL                s_bRefreshHoverTooltip;

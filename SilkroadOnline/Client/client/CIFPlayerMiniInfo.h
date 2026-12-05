@@ -162,6 +162,9 @@ private:
     void RenderPortrait();
 
 public:
+    // 0x7B4C00: RenderPortrait on the next update.
+    void MarkPortraitDirty()                        { m_bPortraitDirty = 1; }
+
     CIFWnd*                 m_pTargetMarker;        // +0x380 control 200
     BYTE                    m_bStatsInitialized;    // +0x384 InitializePlayerStats ran
     BYTE                    m_abyPad385[3];

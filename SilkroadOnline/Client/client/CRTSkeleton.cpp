@@ -12,11 +12,8 @@
 // and resolve when their owners land.
 // ==================================================================================================
 
-// --- branch object pool (global @0x1114518). ConstructBranch = CAllocPool::Alloc + placement CRTBranch
-//     ctor (0xC513C0); ReleaseBranch = virtual-dtor(flag 0) + pool free-list push (index name
-//     ReleaseRuntimeSkeleton, but the call sites handle CRTBranch objects). Both take the pool as ECX. --
-extern CRTBranch* (__thiscall* ConstructBranch)(void* pool);                   // 0xC51840
-extern CRTBranch* (__thiscall* ReleaseBranch)(void* pool, CRTBranch* branch);  // 0xC4B100
+// --- branch object pool. New() is the original's 0xC51840 (pool Alloc + the CRTBranch constructor
+//     0xC513C0), Delete() its 0xC4B100 (destructor + free-list push). --
 CMemPool<0x5330303035350000ui64, CRTBranch, 1000, 1> g_runtimeBranchPool;   // 0x1114518 "S00055" (static initialiser 0xD7A690)
 
 // --------------------------------------------------------------------------------------------------
@@ -51,7 +48,7 @@ void CRTSkeleton::DestroyBranches()
     // The original inlines the pool-release contract (CheckFree + virtual dtor flag 0 + free-list push +
     // live-count decrement + backing-chunk release) at each node; it is the shared 0xC4B100 implementation.
     for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
-        ReleaseBranch(&g_runtimeBranchPool, it->second);
+        g_runtimeBranchPool.Delete(it->second);
     m_branches.clear();
     // BUG("DestroyBranches leaves root-list pointers dangling until a rebuild or destruction"): only the
     // registry is cleared; m_roots is intentionally left untouched.
@@ -131,7 +128,7 @@ void CRTSkeleton::RemoveBranch(int branchId)
     BranchMap::iterator it = m_branches.find(branchId);
     if (it != m_branches.end())
     {
-        ReleaseBranch(&g_runtimeBranchPool, it->second);
+        g_runtimeBranchPool.Delete(it->second);
         m_branches.erase(it);
     }
     RebuildBranchHierarchy();
@@ -169,12 +166,12 @@ BOOL CRTSkeleton::CreateBranch(int branchId, CPrimBranch* primitive)
     if (existing != m_branches.end() && existing->second != NULL)
         return FALSE;
 
-    CRTBranch* branch = ConstructBranch(&g_runtimeBranchPool);
+    CRTBranch* branch = g_runtimeBranchPool.New();
     // BUG("CreateBranch does not check pool allocation for NULL before CreateSockets"): a dry pool returns
     // NULL and CreateSockets is called on it immediately.
     if (!branch->CreateSockets(this, primitive, branchId))
     {
-        ReleaseBranch(&g_runtimeBranchPool, branch);
+        g_runtimeBranchPool.Delete(branch);
         return FALSE;
     }
 

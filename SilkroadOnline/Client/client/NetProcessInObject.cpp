@@ -115,9 +115,6 @@ namespace
 }
 
 // --- unported callees of the own character's entry, the local time and the storage list ---
-// 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
-// the local player is in no event team. Always 1.
-extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
@@ -158,7 +155,7 @@ namespace
     const DWORD INTERFACE_STATE_STORAGE_OPEN = 2;   // CGInterface::m_dw644 after the storage list
     const WORD  MSG_STORAGE_OPEN_ACK    = 0x7046;   // the answer of HandleStorageItemList
     const BYTE  STORAGE_ACTION_OPENED   = 3;
-    const DWORD MSG_CHARACTER_DATA      = 0x3013;   // the own character's data (sub_4F6F40)
+    const DWORD MSG_CHARACTER_DATA      = 0x3013;   // the own character's data (OnFlagWarMessage)
 
     const BYTE  PET_STATE_GOLD_PET      = 1;        // OnPetStateUpdate kinds
     const BYTE  PET_STATE_CASH_PET      = 2;
@@ -1238,7 +1235,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
         CGInterface::PlayEventMusic(-1, NULL);
     }
 
-    sub_4F6F40(&g_mapEventZoneState, MSG_CHARACTER_DATA, 0);
+    OnFlagWarMessage(MSG_CHARACTER_DATA, 0);
     g_guildWarMap.clear();
     BSDebugOutput("OnMyCharacterEntered - End");
 }

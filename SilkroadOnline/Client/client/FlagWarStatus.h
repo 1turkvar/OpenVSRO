@@ -19,3 +19,8 @@ extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;
 // master-key zones marked, the join box opened. Without the interface the packet is rewound for a
 // later retry: 0; else 1.
 int HandleFlagWarStatusPacket(CMsgStreamBuffer* pMsg);
+
+// 0x4F6F40 (a member of the 0x00EE75C4 object; NetProcessInObject 0x8AB0E0 passes 0x3013, the own
+// character's data): message 0x3013 hides the arena window while the local player is in no event team.
+// Always 1.
+int OnFlagWarMessage(DWORD dwMsgId, int nParam);

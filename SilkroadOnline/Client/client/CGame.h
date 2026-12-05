@@ -18,6 +18,8 @@
 
 class IFileManager;
 class CGWnd;
+class CIFWnd;
+class ICompoundObj;
 class CGFontTexture;
 class CGEffSoundBody;
 class CStringCheck;
@@ -390,6 +392,12 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel);
 // 0x4FEA80: the guild flags bound to dwGuildId (BindControl kind 0) show the new emblems: pGuildEmblem on side 0, pUnionEmblem
 // on side 1, both on side 2 (either may be NULL to clear).
 void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem);
+// 0x4FFC50 (code the analysis left outside a function; CIFExchange::OnPhaseLast): draw pModel lit by a
+// grey directional light, seen by a 30 degree camera 40 units in front of (0, 9, 0) ((0, 0, 0) with
+// bLookAtOrigin), into the rect of pFrame inset by *pInset {left, top, right, bottom}, through pOwner's
+// clipped viewport. 0 when an argument is NULL or the rect leaves the screen; else 1.
+int RenderModelPreview(CIFWnd* pOwner, CGWnd* pFrame, ICompoundObj* pModel, const RECT* pInset,
+                       BOOL bLookAtOrigin);
 // 0x5004A0: the config\define.txt value of pszName (g_Game.m_mapDefineValues); 0 when not defined.
 int GetDefineValue(const char* pszName);
 

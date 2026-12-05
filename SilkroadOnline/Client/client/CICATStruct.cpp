@@ -66,6 +66,8 @@ namespace
     const DWORD  kHealthTimerMs       = 1000;
     const int    kAnimationClosed     = 0;
     const int    kAnimationOpen       = 61;
+    const int    kAnimationClosing    = 81;
+    const int    kAnimationOpening    = 122;
     const DWORD  kAnimationParam      = 200;
     const int    kDebugBufferChars    = 128;
     const int    kPaletteChannel      = 1;
@@ -261,6 +263,28 @@ int CICATStruct::SetEffectStage(int nStage, int bForce)
     }
     m_nEffectStage = nStage;
     return 1;
+}
+
+// 0x531D60
+void CICATStruct::SetStructFlags(WORD wFlags)
+{
+    if (wFlags & STRUCT_OPEN)
+    {
+        if (!(m_wStructFlags & STRUCT_OPEN))
+        {
+            ResetAnimation();                                                                // slot 50
+            PlayAnimation(kAnimationOpening, 0, kAnimationParam, 0, 1.0f, 1.0f);              // slot 47
+            PlayAnimation(kAnimationOpen, 0, kAnimationParam, 0, 1.0f, 1.0f);
+        }
+    }
+    else if (m_wStructFlags & STRUCT_OPEN)
+    {
+        ResetAnimation();
+        PlayAnimation(kAnimationClosing, 0, kAnimationParam, 0, 1.0f, 1.0f);
+        PlayAnimation(kAnimationClosed, 0, kAnimationParam, 0, 1.0f, 1.0f);
+    }
+    m_wStructFlags = wFlags;
+    UpdateHealthVisuals();
 }
 
 // 0x531CA0

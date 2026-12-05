@@ -57,11 +57,6 @@ static SObjectDefinition* s_pAutoMobItemRecord = NULL;
 static BYTE s_bGameProcessAlive = 0;
 
 
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
-// 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
-// changes are matched against; refreshes the time probe when it changes.
-extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
 
 namespace
 {
@@ -315,7 +310,7 @@ void CPSMission::UpdateWorldTimeOfDay(int /*nUnused*/)
     const float fDayFraction = (float)((double)(clock.bySecond + 60 * (clock.byMinute + 60 * clock.byHour))
                                        / 86400.0);
     const float fHour = (float)(fDayFraction * 24.0);
-    CDataManager_SetGameTime(&g_charVisualChangeData, (WORD)(int)fHour);
+    g_charVisualChangeData.SetGameTime((WORD)(int)fHour);
 
     // The world's clock: 4 .. 20 h of the local time are 6 .. 18 h of the world, the night is stretched.
     float fWorldHour;

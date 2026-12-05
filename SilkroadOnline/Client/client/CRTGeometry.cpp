@@ -40,8 +40,6 @@
 CMemPool<0x5330303034380000ui64, SCRTGeometryBatchElem, 1000, 1> g_geometryBatchPool;   // 0x1114310
 CMemPool<0x5330303034390000ui64, SCRTGeometryCacheElem, 1000, 1> g_geometryCachePool;   // 0x1114368
 
-// --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
-extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -357,7 +355,7 @@ void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundM
 void CRTGeometry::ApplyMeshState(int enabled)
 {
     for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
-        CRTMesh_SetEnabled(*it, enabled);     // writes mesh+0x10; no rebuild
+        (*it)->SetState(enabled);             // no rebuild
 }
 
 // 0xC39F70
@@ -381,11 +379,18 @@ IDirect3DBaseTexture9* CRTGeometry::GetMaterialTexture(DWORD dwMaterialId)
     return pMaterial->GetTexture();   // 0xBF8280
 }
 
+// 0xC337F0
+BOOL CRTGeometry::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit,
+                                   int /*nUnused*/)
+{
+    return m_resource->IntersectSegment(pStart, pEnd, pHit);
+}
+
 // 0xC35050
 void CRTGeometry::SetMeshState(int nIndex, int enabled)
 {
     if (nIndex >= 0 && nIndex < (int)m_meshes.size())
-        CRTMesh_SetEnabled(m_meshes[nIndex], enabled);
+        m_meshes[nIndex]->SetState(enabled);
 }
 
 // 0xC39300

@@ -34,6 +34,8 @@ struct IDirect3DBaseTexture9;
 struct ModDataProgEquipPow;             // the equipment glow modifier data (ModDataProgEquipPow.h)
 class CResObject;
 struct SCompoundMatrix;                 // CCompoundObj.h: a 4x4 float matrix
+struct D3DXVECTOR3;
+struct SSegmentHit;                     // SSegmentHit.h: IntersectSegment's result
 
 // --------------------------------------------------------------------------------------------------
 // Owned container element value types (stored by value, so they need a complete definition).
@@ -192,6 +194,9 @@ public:
     // (empty bounds first).
     void CalculateTransformedBounds(float* pOutBounds, const SCompoundMatrix* pMatrix);
     void ApplyMeshState(int enabled);                        // 0xC392A0
+    // 0xC337F0: the segment pStart..pEnd against the resource's meshes (CResObject::IntersectSegment);
+    // the fourth argument is not used.
+    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit, int nUnused);
     // 0xC39F70: the texture of material dwMaterialId: the m_materialOverrides object of (m_materialSet << 16 |
     // dwMaterialId) when it has one, else the resource material's (0xBF8280); NULL without a material.
     IDirect3DBaseTexture9* GetMaterialTexture(DWORD dwMaterialId);

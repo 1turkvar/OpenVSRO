@@ -1,39 +1,19 @@
 #include "CRTModMtrl.h"
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
+#include "CCompoundObj.h" // the context model: its runtime geometries (slot 68 GetGeometryStorage)
+#include "CRTGeometry.h"  // a runtime geometry's material batches
 #include <string.h>
 
-// 0xC1F6B0: lower_bound on the context's material map (foreign map class). Index owner unresolved, so it
-// keeps its sub_ spelling. Fills an iterator {container, node}; key is the context-local id.
-struct MtrlMapIter { void* container; void* node; };
-extern void (__thiscall* sub_C1F6B0)(void* map, MtrlMapIter* out, const int* key);
-
-// The context object m_context08 points to. Initialize reaches its material map through vtable slot 68
-// (+0x110); Reserved04 reads a "lighting disabled" byte at +0x1EC. Two views over the same object.
-struct MtrlContextVtbl { void* _s[68]; void* (__thiscall* GetMaterialMap)(void* self); };   // slot 68 (+0x110)
-struct MtrlContext     { MtrlContextVtbl* vtbl; };
+// The context object m_context08 points to (the CCompoundObj the modifier animates). Reserved04 reads a
+// "lighting disabled" byte at +0x1EC.
 struct MtrlContextFlags { BYTE _r00[0x1EC]; BYTE noLighting; };
 C_ASSERT(offsetof(MtrlContextFlags, noLighting) == 0x1EC);
 
-// A node of the material map; its mapped value (+0x10) is a vector of material records.
-struct MtrlMapNode { BYTE _r00[0x10]; void* value; };
-C_ASSERT(offsetof(MtrlMapNode, value) == 0x10);
-
-// One material record: a mesh-id key, a 17-float colour/power block, and the render-mode word.
-struct MtrlRecord
-{
-    BYTE  _r00[0x30];
-    int   meshId;           // +0x30
-    float colorBlock[17];   // +0x34  (16 colour floats + specular power)
-    int   _r78;             // +0x78
-    int   flags48;          // +0x7C  material render mode
-};
-C_ASSERT(offsetof(MtrlRecord, meshId)     == 0x30);
-C_ASSERT(offsetof(MtrlRecord, colorBlock) == 0x34);
-C_ASSERT(offsetof(MtrlRecord, flags48)    == 0x7C);
-
-// The mapped value: a vector<MtrlRecord*> (proxy/first/last at +0x18/+0x1C/+0x20).
-struct MtrlRecordVec { BYTE _r00[0x1C]; MtrlRecord** first; MtrlRecord** last; };
-C_ASSERT(offsetof(MtrlRecordVec, first) == 0x1C);
+// The colour block Initialize copies from a batch: diffuse, ambient, specular, emissive (16 floats),
+// then the specular power.
+C_ASSERT(offsetof(SCRTGeometryBatchElem, field44)  == offsetof(SCRTGeometryBatchElem, diffuse) + 0x10);
+C_ASSERT(offsetof(SCRTGeometryBatchElem, specular) == offsetof(SCRTGeometryBatchElem, diffuse) + 0x20);
+C_ASSERT(offsetof(SCRTGeometryBatchElem, field64)  == offsetof(SCRTGeometryBatchElem, diffuse) + 0x30);
 
 // The mesh's colour / specular-power keyframe records.
 struct ColorKey { unsigned key; float c1, c2, c3, c4; };   // 0x14 stride
@@ -125,29 +105,26 @@ int CRTModMtrl::Initialize(int param0C, int context08, int param10, int param04,
     if (!result)
         return result;
 
-    MtrlContext* ctx = reinterpret_cast<MtrlContext*>(context08);
-    void* map = ctx->vtbl->GetMaterialMap(ctx);
+    // The runtime geometry param10 of the context model (map find 0xC1F6B0).
+    CCompoundObj* pModel = reinterpret_cast<CCompoundObj*>(context08);
+    LMap<DWORD, CRTGeometry*>::Type* pGeometries =
+        static_cast<LMap<DWORD, CRTGeometry*>::Type*>(pModel->GetGeometryStorage());
+    LMap<DWORD, CRTGeometry*>::Type::iterator itGeometry = pGeometries->find((DWORD)param10);
+    if (itGeometry == pGeometries->end())
+        return 0;   // no geometry for this id
 
-    MtrlMapIter iter;
-    sub_C1F6B0(map, &iter, &param10);
-
-    MtrlMapNode* endNode = *reinterpret_cast<MtrlMapNode**>(reinterpret_cast<char*>(map) + 4);
-    MtrlMapNode* node    = reinterpret_cast<MtrlMapNode*>(iter.node);
-    if (node == endNode)
-        return 0;   // no material set for this id
-
-    MtrlRecordVec* vec = reinterpret_cast<MtrlRecordVec*>(node->value);
+    const LVector<SCRTGeometryBatchElem*>::Type& batches = itGeometry->second->m_batches;
     const MtrlMeshView* mesh = reinterpret_cast<const MtrlMeshView*>(m_field04);
-    int meshId = (mesh->id != -1) ? mesh->id : 0;
+    DWORD dwMaterialId = (mesh->id != -1) ? (DWORD)mesh->id : 0;
 
-    for (MtrlRecord** p = vec->first; p != vec->last; ++p)
+    for (LVector<SCRTGeometryBatchElem*>::Type::const_iterator it = batches.begin(); it != batches.end(); ++it)
     {
-        MtrlRecord* rec = *p;
-        if (rec->meshId == meshId || (meshId == 0 && p == vec->first))
+        const SCRTGeometryBatchElem* pBatch = *it;
+        if (pBatch->materialId == dwMaterialId || (dwMaterialId == 0 && it == batches.begin()))
         {
-            m_flags48 = rec->flags48;
-            memcpy(m_colors, rec->colorBlock, sizeof(m_colors));   // 16 colour floats
-            m_power = rec->colorBlock[16];                          // 17th float = specular power
+            m_flags48 = (int)pBatch->dwMaterialFlags;
+            memcpy(m_colors, pBatch->diffuse, sizeof(m_colors));   // 16 colour floats
+            m_power = pBatch->power;
         }
     }
 

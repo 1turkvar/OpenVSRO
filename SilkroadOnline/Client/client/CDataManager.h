@@ -53,6 +53,11 @@ public:
     // current game time (m_wGameTime) as both window bounds.
     DWORD FindVisualForGameTime(int nSlotKey);
 
+    // 0x4E8890 (index SetRegion; CPSMission's clock): the game hour wHour. Unchanged: 0. Otherwise the
+    // GameTime probe takes the hour as its window and the visual changes of that hour are applied
+    // (ApplyVisualChanges, slot 1); its result.
+    int SetGameTime(WORD wHour);
+
     // 0x4ECD30: for every object matching skill id nValue, APPLY its visual to pEntity's owned character,
     // then refresh the character model. TRUE when applied, FALSE on a null/visual-less entity or no match.
     BOOL ApplyMatchingSkillVisuals(CIObject* pEntity, int nValue);

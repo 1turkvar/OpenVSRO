@@ -1263,6 +1263,24 @@ BOOL CCObjCharacter::IsEquipmentSetComplete(DWORD dwItemId) const
     return pGroup->CountEquipSlots() == (int)it->second->nCount;
 }
 
+// 0x6763E0
+int CCObjCharacter::GetEquippedSetCount(DWORD dwSetId)
+{
+    EquipSetMap::iterator it = m_mapEquipSets.find(dwSetId);
+    if (it == m_mapEquipSets.end())
+        return 0;
+    return (int)it->second->nCount;
+}
+
+// 0x676440
+DWORD CCObjCharacter::GetEquippedSetMask(DWORD dwSetId)
+{
+    EquipSetMap::iterator it = m_mapEquipSets.find(dwSetId);
+    if (it == m_mapEquipSets.end())
+        return 0;
+    return it->second->dwSlotMask;
+}
+
 // 0xA5F330
 void CCObjCharacter::ClearEquipmentSets()
 {
