@@ -35446,3 +35446,22 @@ sro_client	0x80a6f0	sub_80A6F0	CIFGrantMagicAttributeWnd::OnAttributeRemoved
 sro_client	0x80a810	sub_80A810	CIFGrantMagicAttributeWnd::OnAttributeSelected
 sro_client	0x80a8c0	sub_80A8C0	CIFGrantMagicAttributeWnd::RequestAttributeGrant
 sro_client	0x80acd0	sub_80ACD0	CIFGrantMagicAttributeWnd::~CIFGrantMagicAttributeWnd (scalar deleting)
+sro_client	0x764ac0	sub_764AC0	CIFTaxManagement::CIFTaxManagement
+sro_client	0x764470	sub_764470	CIFTaxManagement::~CIFTaxManagement
+sro_client	0x764d50	sub_764D50	CIFTaxManagement::CreateObject
+sro_client	0x763d30	sub_763D30	CIFTaxManagement::DestroyObject
+sro_client	0x7644a0	sub_7644A0	CIFTaxManagement::GetClassMetadataAddress
+sro_client	0x7644c0	sub_7644C0	CIFTaxManagement::GetClassMetadataValue
+sro_client	0x763d50	sub_763D50	CIFTaxManagement::GetSharedDispatchMetadata
+sro_client	0x763da0	sub_763DA0	CIFTaxManagement::CloseWindow
+sro_client	0x763dc0	sub_763DC0	CIFTaxManagement::CloseTaxDialog
+sro_client	0x763e40	sub_763E40	CIFTaxManagement::OnTaxDialogResult
+sro_client	0x763f00	sub_763F00	CIFTaxManagement::OnCreate
+sro_client	0x764590	sub_764590	CIFTaxManagement::RefreshTaxInfo
+sro_client	0x764870	sub_764870	CIFTaxManagement::OnTaxRateChanged
+sro_client	0x764990	sub_764990	CIFTaxManagement::OnTaxCollected
+sro_client	0x764dc0	sub_764DC0	CIFTaxManagement::ShowTaxDialog
+sro_client	0x764f50	sub_764F50	CIFTaxManagement::OnCollectTaxClicked
+sro_client	0x764f70	sub_764F70	CIFTaxManagement::OnChangeTaxClicked
+sro_client	0x764fa0	sub_764FA0	CIFTaxManagement::OnTaxInfoReceived
+sro_client	0x764540	sub_764540	CIFTaxManagement::~CIFTaxManagement (scalar deleting)

@@ -130,13 +130,10 @@ extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);        
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFFortressMap.h"
 #include "CIFJobAlias.h"
+#include "CIFTaxManagement.h"
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
-// The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
-extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
-extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
-extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
 // 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
 extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
 // 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
@@ -1323,18 +1320,18 @@ namespace
             *pMsg >> info.nValue18;
             info.dwField00 = g_pCGInterface->GetSelectedObjectId();
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxInfoReceived(pTax, &info);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxInfoReceived(&info);
             break;
         case FORTRESS_TAX_RATE:
             *pMsg >> info.wField0C;
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxRateChanged(pTax, info.wField0C);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxRateChanged(info.wField0C);
             break;
         case FORTRESS_TAX_COLLECTED:
         {
             *pMsg >> info.nValue10;
             if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
-                CIFTaxManagement_OnTaxCollected(pTax, info.nValue10);
+                static_cast<CIFTaxManagement*>(pTax)->OnTaxCollected(info.nValue10);
             wchar_t szAmount[256];
             _i64tow(info.nValue10, szAmount, 10);
             g_pCGInterface->ShowSystemMessageFormat(0,
