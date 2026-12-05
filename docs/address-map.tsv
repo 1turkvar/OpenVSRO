@@ -31034,3 +31034,15 @@ sro_client	0x7b87a0	sub_7B87A0	CIFSystemMessage::Layout
 sro_client	0x7b89c0	sub_7B89C0	CIFSystemMessage::OnSizeButton
 sro_client	0x7b89e0	sub_7B89E0	CIFSystemMessage::AppendFilteredMessage
 sro_client	0x7bc150	sub_7BC150	CIFSystemMessage::OnCreate
+sro_client	0x7113b0	sub_7113B0	CIFFriendSlot::DestroyObject
+sro_client	0x7113d0	sub_7113D0	CIFFriendSlot::CIFFriendSlot
+sro_client	0x711400	sub_711400	CIFFriendSlot::GetClassMetadataAddress
+sro_client	0x711410	sub_711410	CIFFriendSlot::~CIFFriendSlot
+sro_client	0x711430	sub_711430	CIFFriendSlot::DispatchInputTree
+sro_client	0x711480	sub_711480	CIFFriendSlot::GetClassMetadataValue
+sro_client	0x711490	sub_711490	CIFFriendSlot::CreateObject
+sro_client	0x711500	sub_711500	CIFFriendSlot::ScalarDeletingDestructor
+sro_client	0x711520	sub_711520	CIFFriendSlot::OnCreate
+sro_client	0x7115c0	sub_7115C0	CIFFriendSlot::SetOnlineState
+sro_client	0x711630	sub_711630	CIFFriendSlot::SetSelected
+sro_client	0x711680	sub_711680	CIFFriendSlot::SetFriend
