@@ -25454,3 +25454,46 @@ sro_client	0x5376e0	sub_5376E0	CIFConfirmReputationGuide::RebuildGeometry
 sro_client	0x537670	sub_537670	CIFConfirmReputationGuide::GetSharedDispatchMetadata
 sro_client	0x5376d0	sub_5376D0	CIFConfirmReputationGuide::CloseWindow
 sro_client	0x5376f0	loc_5376F0	CIFConfirmReputationGuide::OnReputationButton
+sro_client	0x567120	sub_567120	CIFTradeInfoWndStoreSlot::CIFTradeInfoWndStoreSlot
+sro_client	0x567160	sub_567160	CIFTradeInfoWndStoreSlot::~CIFTradeInfoWndStoreSlot
+sro_client	0x567730	sub_567730	CIFTradeInfoWndStoreSlot::`scalar deleting destructor'
+sro_client	0x5675b0	sub_5675B0	CIFTradeInfoWndStoreSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x5675d0	sub_5675D0	CIFTradeInfoWndStoreSlot::CreateObject
+sro_client	0x566f30	sub_566F30	CIFTradeInfoWndStoreSlot::DestroyObject
+sro_client	0x567150	sub_567150	CIFTradeInfoWndStoreSlot::GetClassMetadataAddress
+sro_client	0x5675c0	sub_5675C0	CIFTradeInfoWndStoreSlot::GetClassMetadataValue
+sro_client	0x568af0	sub_568AF0	CIFTradeInfoWndStoreSlot::OnCreate
+sro_client	0x567fe0	sub_567FE0	CIFTradeInfoWndStoreSlot::SetStore
+sro_client	0x568b70	sub_568B70	CIFTradeInfoWndStoreSlot::SetSelected
+sro_client	0x567180	sub_567180	CIFTradeInfoWndQuotationSlot::CIFTradeInfoWndQuotationSlot
+sro_client	0x5671b0	sub_5671B0	CIFTradeInfoWndQuotationSlot::~CIFTradeInfoWndQuotationSlot
+sro_client	0x567750	sub_567750	CIFTradeInfoWndQuotationSlot::`scalar deleting destructor'
+sro_client	0x5675a0	sub_5675A0	CIFTradeInfoWndQuotationSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x567650	sub_567650	CIFTradeInfoWndQuotationSlot::CreateObject
+sro_client	0x566f70	sub_566F70	CIFTradeInfoWndQuotationSlot::DestroyObject
+sro_client	0x5671a0	sub_5671A0	CIFTradeInfoWndQuotationSlot::GetClassMetadataAddress
+sro_client	0x567640	sub_567640	CIFTradeInfoWndQuotationSlot::GetClassMetadataValue
+sro_client	0x568be0	sub_568BE0	CIFTradeInfoWndQuotationSlot::OnCreate
+sro_client	0x7555e0	sub_7555E0	CIFFortressBusinessSlot::CIFFortressBusinessSlot
+sro_client	0x755610	sub_755610	CIFFortressBusinessSlot::~CIFFortressBusinessSlot
+sro_client	0x7556c0	sub_7556C0	CIFFortressBusinessSlot::`scalar deleting destructor'
+sro_client	0x755630	sub_755630	CIFFortressBusinessSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x755650	sub_755650	CIFFortressBusinessSlot::CreateObject
+sro_client	0x7555b0	sub_7555B0	CIFFortressBusinessSlot::DestroyObject
+sro_client	0x755600	sub_755600	CIFFortressBusinessSlot::GetClassMetadataAddress
+sro_client	0x755640	sub_755640	CIFFortressBusinessSlot::GetClassMetadataValue
+sro_client	0x7555d0	sub_7555D0	CIFFortressBusinessSlot::GetSharedDispatchMetadata
+sro_client	0x7557f0	sub_7557F0	CIFFortressBusinessSlot::OnCreate
+sro_client	0x808910	sub_808910	CIFGrantMagicAttributeSlot::CIFGrantMagicAttributeSlot
+sro_client	0x808980	sub_808980	CIFGrantMagicAttributeSlot::~CIFGrantMagicAttributeSlot
+sro_client	0x808a50	sub_808A50	CIFGrantMagicAttributeSlot::`scalar deleting destructor'
+sro_client	0x808960	sub_808960	CIFGrantMagicAttributeSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x8089e0	sub_8089E0	CIFGrantMagicAttributeSlot::CreateObject
+sro_client	0x8088b0	sub_8088B0	CIFGrantMagicAttributeSlot::DestroyObject
+sro_client	0x808950	sub_808950	CIFGrantMagicAttributeSlot::GetClassMetadataAddress
+sro_client	0x808970	sub_808970	CIFGrantMagicAttributeSlot::GetClassMetadataValue
+sro_client	0x808b70	sub_808B70	CIFGrantMagicAttributeSlot::OnCreate
+sro_client	0x8088d0	sub_8088D0	CIFGrantMagicAttributeSlot::DispatchInputTree
+sro_client	0x808a70	sub_808A70	CIFGrantMagicAttributeSlot::GetAttributeCode
+sro_client	0x808ab0	sub_808AB0	CIFGrantMagicAttributeSlot::SetAttributeText
+sro_client	0x808be0	sub_808BE0	CIFGrantMagicAttributeSlot::SetSelected
