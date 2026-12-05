@@ -35248,3 +35248,36 @@ sro_client	0x712280	sub_712280	CIFMultiLetterSlot::OnCreate
 sro_client	0x712240	sub_712240	CIFMultiLetterSlot::GetRecipientName
 sro_client	0x712320	sub_712320	CIFMultiLetterSlot::SetRecipient
 sro_client	0x712220	sub_712220	CIFMultiLetterSlot::~CIFMultiLetterSlot (scalar deleting)
+sro_client	0x708860	sub_708860	CIFGuildMasterElection::CIFGuildMasterElection
+sro_client	0x708730	sub_708730	CIFGuildMasterElection::~CIFGuildMasterElection
+sro_client	0x7088f0	sub_7088F0	CIFGuildMasterElection::CreateObject
+sro_client	0x708210	sub_708210	CIFGuildMasterElection::DestroyObject
+sro_client	0x708770	sub_708770	CIFGuildMasterElection::GetClassMetadataAddress
+sro_client	0x708790	sub_708790	CIFGuildMasterElection::GetClassMetadataValue
+sro_client	0x708240	sub_708240	CIFGuildMasterElection::GetSharedDispatchMetadata
+sro_client	0x708d50	sub_708D50	CIFGuildMasterElection::OnCreate
+sro_client	0x7082d0	sub_7082D0	CIFGuildMasterElection::SetExtentAlias
+sro_client	0x7082f0	sub_7082F0	CIFGuildMasterElection::CloseWindow
+sro_client	0x708250	sub_708250	CIFGuildMasterElection::LayoutControls
+sro_client	0x708310	sub_708310	CIFGuildMasterElection::OnVote
+sro_client	0x708370	sub_708370	CIFGuildMasterElection::OnCancel
+sro_client	0x708540	sub_708540	CIFGuildMasterElection::SetRemainingTime
+sro_client	0x708960	sub_708960	CIFGuildMasterElection::CreateCandidateSlot
+sro_client	0x709340	sub_709340	CIFGuildMasterElection::ResetListAndFill
+sro_client	0x709590	sub_709590	CIFGuildMasterElection::RefreshListItems
+sro_client	0x709600	sub_709600	CIFGuildMasterElection::UpdateSelectionIndex
+sro_client	0x709720	sub_709720	CIFGuildMasterElectionSlot::CIFGuildMasterElectionSlot
+sro_client	0x709770	sub_709770	CIFGuildMasterElectionSlot::~CIFGuildMasterElectionSlot
+sro_client	0x709810	sub_709810	CIFGuildMasterElectionSlot::CreateObject
+sro_client	0x7096f0	sub_7096F0	CIFGuildMasterElectionSlot::DestroyObject
+sro_client	0x709760	sub_709760	CIFGuildMasterElectionSlot::GetClassMetadataAddress
+sro_client	0x709800	sub_709800	CIFGuildMasterElectionSlot::GetClassMetadataValue
+sro_client	0x709710	sub_709710	CIFGuildMasterElectionSlot::GetSharedDispatchMetadata
+sro_client	0x709990	sub_709990	CIFGuildMasterElectionSlot::OnCreate
+sro_client	0x7097c0	sub_7097C0	CIFGuildMasterElectionSlot::SetVoteCount
+sro_client	0x7098a0	sub_7098A0	CIFGuildMasterElectionSlot::OnSelectionClick
+sro_client	0x7098d0	sub_7098D0	CIFGuildMasterElectionSlot::SetCandidateData
+sro_client	0x708800	sub_708800	CIFGuildMasterElection::~CIFGuildMasterElection (scalar deleting)
+sro_client	0x709880	sub_709880	CIFGuildMasterElectionSlot::~CIFGuildMasterElectionSlot (scalar deleting)
+sro_client	0x709790	sub_709790	CIFGuildMasterElectionSlot::IsChecked
+sro_client	0x7097a0	sub_7097A0	CIFGuildMasterElectionSlot::SetChecked

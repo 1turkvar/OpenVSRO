@@ -1,6 +1,7 @@
 // NetProcessInInterface.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInterface.cpp): the CNetProcessIn
 // handlers that mostly drive interface windows.
 #include "client/ClientNet.h"            // g_pClientNet: the server notice (winsock2.h before windows.h)
+#include "CIFGuildMasterElection.h"
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
@@ -130,9 +131,6 @@ extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);        
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
-// CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
-extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
-extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
 // The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
@@ -3113,7 +3111,7 @@ void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
             __debugbreak();
         }
         if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
-            CIFGuildMasterElection_RefreshListItems(pElection);
+            static_cast<CIFGuildMasterElection*>(pElection)->RefreshListItems();
         break;
     }
     case GUILD_VOTE_TIME:
@@ -3124,7 +3122,7 @@ void CNetProcessIn::OnGuildVote(CMsgStreamBuffer* pMsg)
         *pMsg >> dwRemaining;
         g_charDependentData.SetVoteValue0C(dwVoteId, dwRemaining);
         if ( CIFWnd* pElection = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_MASTER_ELECTION, true) )
-            CIFGuildMasterElection_SetRemainingTime(pElection, dwRemaining);
+            static_cast<CIFGuildMasterElection*>(pElection)->SetRemainingTime(dwRemaining);
         break;
     }
     default:
