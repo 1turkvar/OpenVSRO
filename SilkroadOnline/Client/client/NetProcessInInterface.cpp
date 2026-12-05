@@ -1,5 +1,6 @@
 // NetProcessInInterface.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInterface.cpp): the CNetProcessIn
 // handlers that mostly drive interface windows.
+#include "client/ClientNet.h"            // g_pClientNet: the server notice (winsock2.h before windows.h)
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
@@ -23,6 +24,7 @@
 #include "CNIFHostileGuild.h"
 #include "CNIFLetter.h"
 #include "CIFStoreForPackage.h"
+#include "SServerNotice.h"
 #include "CICharactor.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 
@@ -58,6 +60,10 @@ namespace
     const int   ASSERT_LINE_EXCHANGE_PARTNER = 1549;   // OnExchangeStarted: GetGidObjectChecked
     const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
     const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
+    const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
+    const int   MSGBOX_GUILD_INVITATION = 15;       // CMessageBoxManager::CloseMessageBox
+    const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
+    const BYTE  GUILD_WAR_LIST_REMOVE   = 1;
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
     const UINT  CONTROL_EXCHANGE    = 26;       // CGInterface panel: CIFExchange
     const WORD  ERROR_PARTY_JOIN_CANCELLED = 0x2C10;   // OnJoinPartyAck: closes the invitation box instead
@@ -687,4 +693,80 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
     }
     // (The original also assigns "" to an unused local string here.)
+}
+
+// 0x881740 [0xB0E6]
+void CNetProcessIn::OnPrevJobInfo(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byJobA = 0, byJobC = 0, byJobB = 0;
+        int  nValueA = 0, nValueC = 0, nValueB = 0;
+        *pMsg >> byJobA;
+        *pMsg >> nValueA;
+        *pMsg >> byJobC;
+        *pMsg >> nValueC;
+        *pMsg >> byJobB;
+        *pMsg >> nValueB;
+        g_pCGInterface->TogglePrevJobInfoWnd(1, byJobA, nValueA, byJobB, nValueB, byJobC, nValueC);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x881890 [0xB0F8]
+void CNetProcessIn::OnGuildDataRefresh(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_charDependentData.ReadGuildData(pMsg);
+        g_charDependentData.RecomputeGuildMemberRanks();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
+        static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
+        CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_INVITATION_CLOSED )
+            g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(MSGBOX_GUILD_INVITATION);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8832A0 [0x0FFC]
+void CNetProcessIn::OnServerNotice(CMsgStreamBuffer* pMsg)
+{
+    pMsg->m_nRead = pMsg->m_nWritten;          // the message itself is not read
+    SServerNotice notice;
+    notice.byType = 0;
+    notice.byKind = 0;
+    notice.dwValue = 0;
+    g_pClientNet->GetServerNotice(&notice);
+    LWString strNotice = FormatTimeNoticeMessage(&notice);
+    if ( g_pCGInterface )
+        g_pCGInterface->ShowSystemMessageByType(0, strNotice.c_str());
+}
+
+// 0x88A770 [0x30EF]
+void CNetProcessIn::OnGuildWarListChange(CMsgStreamBuffer* pMsg)
+{
+    BYTE  byOperation = 0;
+    DWORD dwGuildId = 0;
+    *pMsg >> byOperation;
+    *pMsg >> dwGuildId;
+    if ( byOperation == GUILD_WAR_LIST_ADD )
+        g_guildWarMap.insert(dwGuildId);
+    else if ( byOperation == GUILD_WAR_LIST_REMOVE )
+        g_guildWarMap.erase(dwGuildId);
 }

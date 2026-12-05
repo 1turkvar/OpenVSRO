@@ -134,8 +134,12 @@ public:
     void OnSpecialtyPrices(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
+    // 0x881740 [0xB0E6]: result 1 the previous job values (the window opens), 2 an error (system message 24).
+    void OnPrevJobInfo(CMsgStreamBuffer* pMsg);
     // 0x881820 [0xB0F1]: result 1 the NPC talk menu again; 2 an error (system message 16).
     void OnGuildNpcMenuResult(CMsgStreamBuffer* pMsg);
+    // 0x881890 [0xB0F8]: result 1 the guild data re-read (windows refreshed), 2 an error (0x4C10 closes the box).
+    void OnGuildDataRefresh(CMsgStreamBuffer* pMsg);
     // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
     void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
     // 0x8819B0 [0x3100]: a user's guild data is released.
@@ -165,6 +169,8 @@ public:
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
     void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x8832A0 [0x0FFC]: the client network's server notice as a system message (the message is skipped).
+    void OnServerNotice(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
     // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
     void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
@@ -172,6 +178,8 @@ public:
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x88A770 [0x30EF]: a guild id enters (0) or leaves (1) the guild war set.
+    void OnGuildWarListChange(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
     // arrived (0x0110A7D0).
     void OnSkillAction(CMsgStreamBuffer* pMsg);

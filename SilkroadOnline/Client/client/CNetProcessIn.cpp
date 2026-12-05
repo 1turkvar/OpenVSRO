@@ -189,11 +189,11 @@ namespace
         { 0xB0E3, NULL },  // 0x889370
         { 0xB0E4, NULL },  // 0x88A130
         { 0xB0E5, NULL },  // 0x8830F0
-        { 0xB0E6, NULL },  // 0x881740
+        { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, NULL },  // 0x8852C0
         { 0x38F5, NULL },  // 0x887330
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
-        { 0xB0F8, NULL },  // 0x881890
+        { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
         { 0x30FF, NULL },  // 0x88A420
         { 0x3100, &CNetProcessIn::OnGuildDataReleased },
@@ -222,7 +222,7 @@ namespace
         { 0xB114, NULL },  // 0x885AE0
         { 0xB113, &CNetProcessIn::OnResult2Error16 },  // 0x881F80 (a copy)
         { 0xB501, NULL },  // 0x885C20
-        { 0x30EF, NULL },  // 0x88A770
+        { 0x30EF, &CNetProcessIn::OnGuildWarListChange },
         { 0x3305, NULL },  // 0x87FDD0
         { 0xB302, NULL },  // 0x885E50
         { 0xB304, &CNetProcessIn::OnResultDwordError19 },
@@ -243,7 +243,7 @@ namespace
         { 0xB0ED, NULL },  // 0x8821C0
         { 0x34BA, NULL },  // 0x8867A0
         { 0xB402, &CNetProcessIn::OnUserNameFlags },
-        { 0x0FFC, NULL },  // 0x8832A0
+        { 0x0FFC, &CNetProcessIn::OnServerNotice },
         { 0x2000, NULL },  // 0x888DA0
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
         { 0xB05E, NULL },  // 0x878B40

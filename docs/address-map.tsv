@@ -28241,3 +28241,7 @@ sro_client	0x881bd0	sub_881BD0	CNetProcessIn::OnGuildNpcMenuResultChecked (copy)
 sro_client	0x8820b0	sub_8820B0	CNetProcessIn::OnLetterSent
 sro_client	0x882130	sub_882130	CNetProcessIn::OnLetterDeleted
 sro_client	0x886ac0	sub_886AC0	CNetProcessIn::OnEscapeResult
+sro_client	0x881740	sub_881740	CNetProcessIn::OnPrevJobInfo
+sro_client	0x881890	sub_881890	CNetProcessIn::OnGuildDataRefresh
+sro_client	0x8832a0	sub_8832A0	CNetProcessIn::OnServerNotice
+sro_client	0x88a770	sub_88A770	CNetProcessIn::OnGuildWarListChange
