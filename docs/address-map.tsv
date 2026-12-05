@@ -33903,3 +33903,34 @@ sro_client	0x6d1970	sub_6D1970	CIFStore::RefreshBuybackItems
 sro_client	0x6d1ff0	sub_6D1FF0	CIFStore::SetItem
 sro_client	0x6d1f60	sub_6D1F60	CIFStore::~CIFStore (scalar deleting)
 sro_client	0x6d1e50	sub_6D1E50	CIFStore::~CIFStore (CTextBoard thunk)
+sro_client	0x68c420	sub_68C420	CIFUnderBar::CIFUnderBar
+sro_client	0x68c480	sub_68C480	CIFUnderBar::~CIFUnderBar
+sro_client	0x68ca60	sub_68CA60	CIFUnderBar::CreateObject
+sro_client	0x68c3f0	sub_68C3F0	CIFUnderBar::DestroyObject
+sro_client	0x68c470	sub_68C470	CIFUnderBar::GetClassMetadataAddress
+sro_client	0x68ca50	sub_68CA50	CIFUnderBar::GetClassMetadataValue
+sro_client	0x68c410	sub_68C410	CIFUnderBar::GetSharedDispatchMetadata
+sro_client	0x68d540	sub_68D540	CIFUnderBar::OnCreate
+sro_client	0x68d570	sub_68D570	CIFUnderBar::OnDestroy
+sro_client	0x68c5f0	sub_68C5F0	CIFUnderBar::UpdateChildrenAndOrder
+sro_client	0x68d980	sub_68D980	CIFUnderBar::DispatchEnabledPhases
+sro_client	0x68c860	sub_68C860	CIFUnderBar::OnWndMessage
+sro_client	0x68c850	sub_68C850	CIFUnderBar::SetVisible
+sro_client	0x68c4d0	sub_68C4D0	CIFUnderBar::SetQuickSlotPage
+sro_client	0x68c600	sub_68C600	CIFUnderBar::SetQuickSlotData
+sro_client	0x68c740	sub_68C740	CIFUnderBar::ApplyPendingQuickSlots
+sro_client	0x68c870	sub_68C870	CIFUnderBar::ShowQuickSlotHighlight
+sro_client	0x68caf0	sub_68CAF0	CIFUnderBar::PrevQuickSlotPage
+sro_client	0x68cb00	sub_68CB00	CIFUnderBar::NextQuickSlotPage
+sro_client	0x68cb10	sub_68CB10	CIFUnderBar::CanUseQuickSlotItem
+sro_client	0x68cb90	sub_68CB90	CIFUnderBar::ActivateQuickSlot
+sro_client	0x68ce70	sub_68CE70	CIFUnderBar::ActivatePageQuickSlot
+sro_client	0x68cec0	sub_68CEC0	CIFUnderBar::SaveQuickSlot
+sro_client	0x68d140	sub_68D140	CIFUnderBar::OnDragEnd
+sro_client	0x68d200	sub_68D200	CIFUnderBar::UpdateSkillQuickSlots
+sro_client	0x68d3a0	sub_68D3A0	CIFUnderBar::UpdateItemQuickSlots
+sro_client	0x68d580	sub_68D580	CIFUnderBar::OnItemMallClicked
+sro_client	0x68d870	sub_68D870	CIFUnderBar::SetStatusText
+sro_client	0x68d990	sub_68D990	CIFUnderBar::RemapQuickSlots
+sro_client	0x68dd10	sub_68DD10	CIFUnderBar::DefaultReject
+sro_client	0x68cad0	sub_68CAD0	CIFUnderBar::~CIFUnderBar (scalar deleting)
