@@ -73,9 +73,6 @@ extern "C" {
 extern CCompoundObj* (__thiscall* CompCharPool_New)(CCompCharPool* pPool);               // 0xBE8E90
 // pool.Delete(p) of the same classes.
 extern void (__thiscall* CompCharPool_Delete)(CCompCharPool* pPool, CCompoundObj* pObj);         // 0xBE9DC0
-
-// CPrimAnimation (ported class, this member not yet): prepare the loaded animation for playback.
-extern void (__thiscall* CPrimAnimation_IsResourceReady)(CPrimAnimation* pAnimation);   // 0xC02050
 }
 
 namespace
@@ -657,7 +654,7 @@ void* CResourceMgr::AcquireAnimation(void* pszKey, int bInitialize)
         return 0;
     CPrimAnimation* pAnimation = static_cast<CPrimAnimation*>(pPrim);
     if (bInitialize)
-        CPrimAnimation_IsResourceReady(pAnimation);
+        pAnimation->IsResourceReady();
     return pAnimation;
 }
 

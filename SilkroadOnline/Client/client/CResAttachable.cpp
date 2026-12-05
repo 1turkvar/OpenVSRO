@@ -50,6 +50,28 @@ int CResAttachable::ReadFromArchive(CJArchiveFm* pAr, const SResFileHeader* pHea
     return 1;
 }
 
+// slot 8 (0xBDA070): the resource sections, then the attachment block as ReadFromArchive reads it.
+int CResAttachable::WriteToArchive(CJArchiveFm* pAr)
+{
+    int nResult = CResObject::WriteToArchive(pAr);
+    if (!nResult)
+        return nResult;
+
+    CJArchiveFm& ar = *pAr;
+    ar.WriteValue(m_attachInfo.nAttachType);
+    ar.WriteValue(m_attachInfo.nAttachKind);
+    ar.WriteValue(m_attachInfo.dwFlags);
+    LVector<SAttachmentEntry>::Type& vecEntries = m_attachInfo.vecEntries;
+    int nEntries = (int)vecEntries.size();
+    ar.WriteValue(nEntries);
+    for (int i = 0; i < nEntries; ++i)
+    {
+        ar.WriteValue(vecEntries[i].nSlot);
+        ar.WriteValue(vecEntries[i].nPrimitiveKey);
+    }
+    return 1;
+}
+
 // slot 9 (0xBD56C0)
 void CResAttachable::RemovePrimitive(short nKind, int nKey, CPrim* pPrimitive)
 {

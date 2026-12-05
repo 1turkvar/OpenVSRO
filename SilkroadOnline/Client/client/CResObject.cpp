@@ -1,5 +1,8 @@
 #include "CResObject.h"
 #include "PrimGroup.h"
+#include "PrimAniGroup.h"                  // PrimAniGroup / g_poolPrimAniGroup
+#include "CVBStatic.h"
+#include "CIBStatic.h"
 #include "CGlobalObj.h"                    // g_GlobalObj (0x01112FB0): the resource manager, the program type
 #include "ResourceMgr.h"                   // CResourceMgr::AcquirePrimitive / ReleasePrimitiveRef
 #include "SResFileHeader.h"                // the .bsr section offsets
@@ -12,17 +15,21 @@
 #include "EngineCommon/MemPool.h"          // CMemPool<tag,T,count,flag>
 #include "GFXFileManager/FileManager.h"    // IFileManager (Seek slot 38, GetFileName slot 34)
 #include "GFXFileManager/JArchiveFm.h"     // CJArchiveFm
-#include <string.h>                        // strlen
+#include <string.h>                        // strlen / memset / memcpy
+#include <stdlib.h>                        // _mbstrlen
 
 // The pools of the resource object's owned parts (static initialisers 0xD79290 / 0xD79390).
 CMemPool<0x5330303035370000ui64, PrimGroup,   1000, 1> g_poolPrimGroup;    // 0x1113370 "S00057"
 CMemPool<0x5330303036310000ui64, CModPalette, 1000, 1> g_poolModPalette;   // 0x11134D0 "S00061"
 
-// The opaque-mesh gate of LoadMesh (a cloth mesh counts as static only while it is 0).
-extern DWORD g_dwClothMeshAsSkinned;   // 0x0111314C
+// The render buffer pools (ReleaseRenderBuffers; the builders allocate from them).
+CMemPool<0x5330303036300000ui64, CVBStatic,                 1000, 1> g_poolVBStatic;       // 0x1113478 "S00060"
+CMemPool<0x5330303036330000ui64, CIBStatic<unsigned short>, 1000, 1> g_poolIBStaticWord;   // 0x1113580 "S00063"
 
-// CPrimAnimation (ported class, this member not yet): prepare the loaded animation for playback.
-extern void (__thiscall* CPrimAnimation_IsResourceReady)(CPrimAnimation* pAnimation);   // 0xC02050
+// The opaque-mesh gate of LoadMesh (a cloth mesh counts as static only while it is 0).
+DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
+// The animation type version of section 3.
+DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 
 // The name at the head of CPrimAnimation's Animation sub-object (AnimationData +0x04; the sub-object is
 // still built by the foreign Animation constructor, so only this view names it).
@@ -43,6 +50,22 @@ namespace
     {
         ar.Flush();
         ar.m_pFileManager->Seek(ar.m_hFile, (LONG)dwOffset, FILE_BEGIN);
+    }
+
+    // The current file position (the flush-and-tell every section write starts with).
+    DWORD TellSection(CJArchiveFm& ar)
+    {
+        ar.Flush();
+        return ar.m_pFileManager->Seek(ar.m_hFile, 0, FILE_CURRENT);
+    }
+
+    // A name as the .bsr sections store it: its multibyte character count, then its bytes.
+    void WriteArchiveName(CJArchiveFm& ar, const LString& str)
+    {
+        const char* psz = str.c_str();
+        UINT nLength = (UINT)_mbstrlen(psz);
+        ar.Write(reinterpret_cast<const char*>(&nLength), sizeof(nLength));
+        ar.Write(psz, nLength);
     }
 
     // The .bsr header's section indices (SResFileHeader::adwSectionOffset).
@@ -86,8 +109,8 @@ CResObject::CResObject()
     D3DXMatrixIdentity(&m_matLocal);
 
     m_pPalette = g_poolModPalette.New();
-    // The palette's context is the owning resource object (it reads m_dwFileVersion at +0x08).
-    m_pPalette->m_pContext = reinterpret_cast<SModPaletteContext*>(this);
+    // The palette's context is the owning resource object (it reads m_dwFileVersion).
+    m_pPalette->m_pContext = this;
     m_generalInfo.packedType = 0x2FFFF;
 }
 
@@ -127,7 +150,7 @@ void CResObject::ResetAnimations()
 {
     PrimitiveVector& vecAnimations = m_avecPrimitives[PRIMLIST_ANIMATION];
     for (PrimitiveVector::iterator it = vecAnimations.begin(); it != vecAnimations.end(); ++it)
-        CPrimAnimation_IsResourceReady(static_cast<CPrimAnimation*>(*it));
+        static_cast<CPrimAnimation*>(*it)->IsResourceReady();
 }
 
 // slot 5 (0xBD8C20)
@@ -202,7 +225,7 @@ int CResObject::ReadFromArchive(CJArchiveFm* pAr, const SResFileHeader* pHeader,
             ar.ReadString(strName);
             CPrimMesh* pMesh = LoadMesh(strGroup, strName, FALSE);
             // CPrim slot 4 reads the primitive's payload (bit0 of the file flags: keep the data).
-            if (!pMesh || !pMesh->OnValidate(reinterpret_cast<int>(&ar), m_dwFileFlags & 1))
+            if (!pMesh || !pMesh->ReadFromArchive(&ar, m_dwFileFlags & 1))
                 bResult = FALSE;
             else if (pMesh->m_serializedFlag)
                 m_bHasSerializedMesh = 1;
@@ -226,7 +249,7 @@ int CResObject::ReadFromArchive(CJArchiveFm* pAr, const SResFileHeader* pHeader,
         if (bHasSkeleton)
         {
             ar.ReadString(strName);
-            if (!LoadSkeleton(strName) || !m_pSkeleton->OnValidate(reinterpret_cast<int>(&ar), 0))
+            if (!LoadSkeleton(strName) || !m_pSkeleton->ReadFromArchive(&ar, FALSE))
                 bResult = FALSE;
         }
     }
@@ -527,7 +550,7 @@ PrimGroup* CResObject::AssignMeshToGroup(int /*nKind*/, const LString& strGroup,
             }
         }
         if (vecOld.empty())
-            RemoveMeshGroup(pOld, FALSE);
+            RemoveMeshGroup(pOld->strName, FALSE);
     }
     PrimGroup* pGroup = FindOrCreateMeshGroup(strGroup, TRUE);
     pGroup->AddPrimitive(pMesh);
@@ -542,4 +565,347 @@ PrimGroup* CResObject::AssignMeshToGroup(int /*nKind*/, const LString& strGroup,
 BOOL CResObject::HasResourceRenderEntries() const
 {
     return m_pPalette->m_named.size() + m_pPalette->m_geometrySets.size() > 0;
+}
+
+// ==================================================================================================
+// Mesh groups / mesh flags
+// ==================================================================================================
+
+// 0xBD8C60. The group leaves the map and the list; with bReleaseMeshes 1 its meshes are removed from
+// the object (slot 9) as well; the group returns to its pool.
+void CResObject::RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes)
+{
+    MeshGroupMap::iterator itMap = m_hashMeshGroups.find(strName);
+    if (itMap == m_hashMeshGroups.end())
+        return;
+    PrimGroup* pGroup = itMap->second;
+    m_hashMeshGroups.erase(itMap);
+
+    for (MeshGroupVector::iterator it = m_vecMeshGroups.begin(); it != m_vecMeshGroups.end(); ++it)
+    {
+        if (*it == pGroup)
+        {
+            m_vecMeshGroups.erase(it);
+            break;
+        }
+    }
+
+    if (bReleaseMeshes == TRUE)
+    {
+        LVector<CPrimMesh*>::Type& vecMeshes = pGroup->vecMeshes;
+        for (LVector<CPrimMesh*>::Type::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+        {
+            CPrimMesh* pMesh = *it;
+            RemovePrimitive(KIND_MESH, FindPrimitiveIndex(PRIMLIST_MESH, pMesh), pMesh);
+        }
+    }
+    g_poolPrimGroup.Delete(pGroup);
+}
+
+// 0xBD3130
+void CResObject::UpdateMeshFlags()
+{
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+    {
+        if (!static_cast<CPrimMesh*>(*it)->m_serializedFlag)
+        {
+            m_dwFileFlags |= 1;
+            return;
+        }
+    }
+    m_dwFileFlags &= ~1u;
+}
+
+// 0xBD2E70
+BOOL CResObject::HasWeightedGeometry(int nWhich)
+{
+    if (nWhich == 0)
+    {
+        PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+        for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+        {
+            if (static_cast<CPrimMesh*>(*it)->HasClothData())
+                return TRUE;
+        }
+        return FALSE;
+    }
+    if (nWhich == 1 && m_pSkeleton)
+        return m_pSkeleton->HasVertexAndIndexData();
+    return FALSE;
+}
+
+// ==================================================================================================
+// Animations
+// ==================================================================================================
+
+// 0xBDEB50
+int CResObject::FindOrAddAnimation(const LString& strName, BOOL bReuse)
+{
+    BYTE byLoadContext;     // the original's empty constructor (0xBC49B0) leaves it unset
+    CPrim* pPrim = 0;
+    if (!g_GlobalObj.GetResourceManager()->AcquirePrimitive(3, strName, &byLoadContext, &pPrim) || !pPrim)
+        return -1;
+
+    PrimitiveVector& vecAnimations = m_avecPrimitives[PRIMLIST_ANIMATION];
+    if (bReuse)
+    {
+        // BUG(CL-1908): the reused animation keeps the extra reference AcquirePrimitive just took.
+        for (unsigned int i = 0; i < vecAnimations.size(); ++i)
+        {
+            if (vecAnimations[i] == pPrim)
+                return (int)i;
+        }
+    }
+    int nIndex = (int)vecAnimations.size();
+    vecAnimations.push_back(pPrim);
+    return nIndex;
+}
+
+// 0xBDECF0. Lines 1565 / 1573: a different animation type version, user-defined animation types.
+BOOL CResObject::ReadAnimations(CJArchiveFm* pAr)
+{
+    CJArchiveFm& ar = *pAr;
+    DWORD dwVersion = 0;
+    ar.ReadValue(dwVersion);
+    if (dwVersion != g_dwAnimationTypeVersion)
+    {
+        // "The animation type version differs. (Tool Version : %d , Data File Version : %d) Stopping."
+        if (!BSAssertDialog(1565, kResObjectCpp,
+                "Animation Type\xC0\xC7 Version\xC0\xCC \xB4\xD9\xB8\xA5\xB4\xCF\xB4\xD9.\r\n"
+                "( Tool Version : %d , Data File Version : %d )\r\n\xC1\xDF\xC1\xF6\xC7\xD5\xB4\xCF\xB4\xD9.",
+                g_dwAnimationTypeVersion, dwVersion))
+            __debugbreak();
+        return FALSE;
+    }
+
+    int nUserDefined = 0;
+    ar.ReadValue(nUserDefined);
+    if (nUserDefined)
+    {
+        // "User-defined animation types were used. Please ask. Stopping."
+        if (!BSAssertDialog(1573, kResObjectCpp,
+                "User Define Animation Type\xC0\xBB \xBB\xE7\xBF\xEB \xC7\xCF\xBF\xB4\xBD\xC0\xB4\xCF\xB4\xD9.\r\n"
+                "\xB9\xAE\xC0\xC7 \xB9\xD9\xB6\xF8\xB4\xCF\xB4\xD9.\r\n\xC3\xB3\xB8\xAE\xB8\xA6 \xC1\xDF\xC1\xF6\xC7\xD5\xB4\xCF\xB4\xD9."))
+            __debugbreak();
+        return FALSE;
+    }
+
+    int nAnimations = 0;
+    ar.ReadValue(nAnimations);
+    LString strName;
+    for (int i = 0; i < nAnimations; ++i)
+    {
+        ar.ReadString(strName);
+        int nIndex = FindOrAddAnimation(strName, FALSE);
+        if (nIndex == -1)
+            return FALSE;
+        CPrimAnimation* pAnimation = static_cast<CPrimAnimation*>(m_avecPrimitives[PRIMLIST_ANIMATION][nIndex]);
+        if (!pAnimation->ReadFromArchive(pAr))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// 0xBCE2E0
+BOOL CResObject::WriteAnimations(CJArchiveFm* pAr)
+{
+    CJArchiveFm& ar = *pAr;
+    PrimitiveVector& vecAnimations = m_avecPrimitives[PRIMLIST_ANIMATION];
+    int nAnimations = (int)vecAnimations.size();
+    ar.WriteValue(g_dwAnimationTypeVersion);
+    ar.WriteValue((int)0);   // no user-defined animation types
+    ar.WriteValue(nAnimations);
+    for (int i = 0; i < nAnimations; ++i)
+        static_cast<CPrimAnimation*>(vecAnimations[i])->WriteToArchive(pAr);
+    return TRUE;
+}
+
+// 0xBE2700. Line 1680 asserts the group list is empty.
+BOOL CResObject::ReadAnimationGroups(CJArchiveFm* pAr)
+{
+    CJArchiveFm& ar = *pAr;
+    int nGroups = 0;
+    ar.ReadValue(nGroups);
+    if (m_vecAnimGroups.size() != 0
+        && !BSAssertDialog(1680, kResObjectCpp, "m_PrimAniGroups.size() == 0"))
+        __debugbreak();
+    m_vecAnimGroups.resize(nGroups, 0);
+    for (int i = 0; i < nGroups; ++i)
+    {
+        PrimAniGroup* pGroup = g_poolPrimAniGroup.New();
+        ar.ReadString(pGroup->strName);
+        m_hashAnimGroups[pGroup->strName] = pGroup;
+        m_vecAnimGroups[i] = pGroup;
+        pGroup->ReadAnimationTypes(pAr, m_avecPrimitives[PRIMLIST_ANIMATION]);
+    }
+    return TRUE;
+}
+
+// 0xBD2F80
+BOOL CResObject::WriteAnimationGroups(CJArchiveFm* pAr)
+{
+    pAr->WriteValue((int)m_vecAnimGroups.size());
+    for (AnimGroupVector::iterator it = m_vecAnimGroups.begin(); it != m_vecAnimGroups.end(); ++it)
+    {
+        WriteArchiveName(*pAr, (*it)->strName);
+        (*it)->WriteAnimationTypes(pAr, m_avecPrimitives[PRIMLIST_ANIMATION]);
+    }
+    return TRUE;
+}
+
+// 0xBE1E40
+BOOL CResObject::ClearAnimations()
+{
+    PrimitiveVector& vecAnimations = m_avecPrimitives[PRIMLIST_ANIMATION];
+    for (PrimitiveVector::iterator it = vecAnimations.begin(); it != vecAnimations.end(); ++it)
+        g_GlobalObj.GetResourceManager()->ReleasePrimitiveRef(*it);
+    vecAnimations.erase(vecAnimations.begin(), vecAnimations.end());
+
+    for (AnimGroupVector::iterator it = m_vecAnimGroups.begin(); it != m_vecAnimGroups.end(); ++it)
+        g_poolPrimAniGroup.Delete(*it);
+    m_vecAnimGroups.erase(m_vecAnimGroups.begin(), m_vecAnimGroups.end());
+    m_hashAnimGroups.clear();
+    return TRUE;
+}
+
+// ==================================================================================================
+// Render buffers
+// ==================================================================================================
+
+// 0xBD2900
+void CResObject::ReleaseRenderBuffers(unsigned int nWhich)
+{
+    if (nWhich <= 1 && m_pVertexBuffer)
+    {
+        g_poolVBStatic.Delete(m_pVertexBuffer);
+        m_pVertexBuffer = 0;
+    }
+    if ((nWhich == 0 || nWhich == 2) && m_pLightmapVertexBuffer)
+    {
+        g_poolVBStatic.Delete(m_pLightmapVertexBuffer);
+        m_pLightmapVertexBuffer = 0;
+    }
+    for (int i = 0; i < MATERIALSET_MAXCOUNT; ++i)
+    {
+        if (m_apIndexBuffer[i])
+        {
+            g_poolIBStaticWord.Delete(m_apIndexBuffer[i]);
+            m_apIndexBuffer[i] = 0;
+        }
+    }
+    if (m_pLightmapIndexBuffer)
+    {
+        g_poolIBStaticWord.Delete(m_pLightmapIndexBuffer);
+        m_pLightmapIndexBuffer = 0;
+    }
+}
+
+// ==================================================================================================
+// Saving
+// ==================================================================================================
+
+// slot 8 (0xBD9040). The header is written last: a 64-byte gap, the general info and ten reserved
+// words come first, then the sections in the order general, materials, meshes, animations, skeleton,
+// mesh groups, animation groups, palette; the header (each section's offset) then goes to the start
+// and the file name becomes the cache key.
+int CResObject::WriteToArchive(CJArchiveFm* pAr)
+{
+    CJArchiveFm& ar = *pAr;
+    SResFileHeader header;
+    memset(&header, 0, sizeof(header));
+    memcpy(header.szSignature, "JMXVRES 0109", sizeof(header.szSignature));
+    DWORD* adwSection = header.adwSectionOffset;
+
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, sizeof(SResFileHeader), FILE_BEGIN);
+    m_generalInfo.Write(pAr);
+    UpdateMeshFlags();
+    adwSection[FIELD_FILEFLAGS]   = m_dwFileFlags;
+    adwSection[FIELD_FILEVERSION] = 0;
+    for (int i = 0; i < 10; ++i)
+        ar.WriteValue((DWORD)0);
+
+    // General: the path, the bounds, the local matrix.
+    adwSection[SECTION_GENERAL] = TellSection(ar);
+    WriteArchiveName(ar, m_strPath);
+    m_bSectionsRead = 1;
+    ar.Write(reinterpret_cast<const char*>(&m_vBoundMin), 2 * sizeof(D3DXVECTOR3));
+    ar.Write(reinterpret_cast<const char*>(&m_vBoundMin2), 2 * sizeof(D3DXVECTOR3));
+    ar.WriteValue(m_bHasLocalMatrix);
+    if (m_bHasLocalMatrix)
+        ar.Write(reinterpret_cast<const char*>(&m_matLocal), sizeof(m_matLocal));
+
+    // Materials: the named material sets.
+    adwSection[SECTION_MATERIALS] = TellSection(ar);
+    int nSets = 0;
+    for (int i = 0; i < MATERIALSET_MAXCOUNT; ++i)
+    {
+        if (m_astrMaterialSetNames[i].size())
+            ++nSets;
+    }
+    ar.WriteValue(nSets);
+    for (int i = 0; i < MATERIALSET_MAXCOUNT; ++i)
+    {
+        if (m_astrMaterialSetNames[i].size())
+        {
+            ar.WriteValue(i);
+            WriteArchiveName(ar, m_astrMaterialSetNames[i]);
+        }
+    }
+
+    // Meshes (bit0 of the file flags: with their serialized flag).
+    adwSection[SECTION_MESHES] = TellSection(ar);
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    int nMeshes = (int)vecMeshes.size();
+    ar.WriteValue(nMeshes);
+    for (int i = 0; i < nMeshes; ++i)
+        vecMeshes[i]->WriteToArchive(pAr, m_dwFileFlags & 1);
+
+    adwSection[SECTION_ANIMATIONS] = TellSection(ar);
+    WriteAnimations(pAr);
+
+    // Skeleton.
+    adwSection[SECTION_SKELETON] = TellSection(ar);
+    if (!m_pSkeleton)
+    {
+        ar.WriteValue((int)0);
+    }
+    else
+    {
+        ar.WriteValue((int)1);
+        m_pSkeleton->WriteToArchive(pAr, 0);
+    }
+
+    // Mesh groups: a name and the indices of its meshes.
+    adwSection[SECTION_MESHGROUPS] = TellSection(ar);
+    ar.WriteValue((int)m_vecMeshGroups.size());
+    for (MeshGroupVector::iterator it = m_vecMeshGroups.begin(); it != m_vecMeshGroups.end(); ++it)
+    {
+        PrimGroup* pGroup = *it;
+        WriteArchiveName(ar, pGroup->strName);
+        LVector<CPrimMesh*>::Type& vecGroupMeshes = pGroup->vecMeshes;
+        ar.WriteValue((int)vecGroupMeshes.size());
+        for (LVector<CPrimMesh*>::Type::iterator m = vecGroupMeshes.begin(); m != vecGroupMeshes.end(); ++m)
+            ar.WriteValue(FindPrimitiveIndex(PRIMLIST_MESH, *m));
+    }
+
+    adwSection[SECTION_ANIMGROUPS] = TellSection(ar);
+    WriteAnimationGroups(pAr);
+
+    adwSection[SECTION_PALETTE] = TellSection(ar);
+    m_pPalette->WriteToArchive(pAr);
+
+    // The header goes to the start, then back to the end of the file.
+    DWORD dwEnd = TellSection(ar);
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, 0, FILE_BEGIN);
+    WriteResourceHeader(ar, header);
+    ar.Flush();
+    ar.m_pFileManager->Seek(ar.m_hFile, (LONG)dwEnd, FILE_BEGIN);
+
+    char szFileName[1024];
+    ar.m_pFileManager->GetFileName(ar.m_hFile, szFileName, sizeof(szFileName));
+    m_strCacheKey.assign(szFileName, strlen(szFileName));
+    return 1;
 }

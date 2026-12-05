@@ -1,4 +1,5 @@
 #include "CPrimAnimation.h"
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): file manager 0
 #include <string.h>   // memcpy / memset
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
@@ -94,4 +95,14 @@ int CPrimAnimation::Load(void* pFileManager, void* pPath)
     int result = m_loaded;
     ar.Flush();            // flush, then the stack object's destructor flushes again and closes the file
     return result;
+}
+
+// 0xC02050
+int CPrimAnimation::IsResourceReady()
+{
+    if (m_loaded)
+        return 1;
+    if (m_name2.empty())
+        return 0;
+    return Load(g_GlobalObj.GetFileManager(0), &m_name2);
 }

@@ -43,7 +43,7 @@ BOOL CModDataSet::WriteToArchive(CJArchiveFm* ar)
     ar->WriteValue((DWORD)m_mods.size());
     for ( ModMap::iterator it = m_mods.begin(); it != m_mods.end(); ++it )
     {
-        // The original passes m_pContext->version as a second argument (the stream version / type tag).
+        // The original passes m_pContext->m_dwFileVersion as a second argument (the stream version / type tag).
         // The ported IModData::Serialize is single-argument across the whole ModData family, so that tag
         // is not forwarded here; widening IModData::Serialize would be needed to carry it.
         it->second->Serialize(reinterpret_cast<SModDataArchive*>(ar));
@@ -79,7 +79,7 @@ BOOL CModDataSet::AddModifier(IModData* pMod)
 }
 
 // 0xC02D50
-void CModDataSet::SetContext(SModPaletteContext* pContext, DWORD pendingFlag)
+void CModDataSet::SetContext(CResObject* pContext, DWORD pendingFlag)
 {
     m_pContext    = pContext;
     m_pendingFlag = pendingFlag;

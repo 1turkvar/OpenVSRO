@@ -103,11 +103,11 @@ public:
     // handle, the LOD / bounds vectors and the pooled nav node (own vectors/strings keep stale data).
     virtual void ClearElements();
 
-    // vtable slot 3 (0xC124C0) overrides CPrim::WriteNameToArchive. PORTED.
-    virtual int WriteNameToArchive(void* pArchive, int nContext);
+    // vtable slot 3 (0xC124C0) overrides CPrim::WriteToArchive (nFlags: also write m_serializedFlag).
+    virtual int WriteToArchive(CJArchiveFm* pAr, int nFlags);
 
-    // vtable slot 4 (0xC12510) overrides CPrim::OnValidate. PORTED.
-    virtual int OnValidate(int nContext, int nUserData);
+    // vtable slot 4 (0xC12510) overrides CPrim::ReadFromArchive (bKeepData: also read m_serializedFlag).
+    virtual int ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData);
 
     // ---- .bms load chain (non-virtual) -----------------------------------------------------------
 
@@ -181,7 +181,7 @@ public:
     LString     m_str3;           // +0x188 pooled narrow string (0x1C): skinned vertex-buffer resource name
     int         m_field1A4;       // +0x1A4 ctor = 0 (= hdr.flagField28 != 0)
     LVector<unsigned short>::Type m_wideVec[5]; // +0x1A8 five 16-bit LOD index buffers (0x50 total)
-    int         m_serializedFlag; // +0x1F8 ctor = 1; written by WriteNameToArchive, read by OnValidate
+    int         m_serializedFlag; // +0x1F8 ctor = 1; written by WriteToArchive, read by ReadFromArchive
     CPrim*      m_pTexture;       // +0x1FC ctor = 0: the texture primitive (cache kind 4) named by m_str3
     int         m_field200;       // +0x200 ctor = 0 (bound skeleton CPrim*, set by BindSkeleton)
     MeshBlock   m_meshBlock;      // +0x204 runtime vertex/index/skin buffers
