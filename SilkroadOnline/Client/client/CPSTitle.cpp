@@ -70,10 +70,8 @@ extern int g_bUnityServer;
 // Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h,
 // CIFMessageBox's with CIFMessageBox.h).
 
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
-// 0x00EED9BC: the shard of the last login request.
-extern int g_nSelectedShardId;
+// 0x00EED9BC: the shard of the last login request (CPSTitle.h).
+int g_nSelectedShardId = 0;
 
 namespace
 {

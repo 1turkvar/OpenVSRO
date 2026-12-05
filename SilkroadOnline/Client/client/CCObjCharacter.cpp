@@ -25,11 +25,11 @@
 // --- foreign globals --------------------------------------------------------------------------------
 
 
+// 0x00EC64B0
+const float CCObjCharacter::s_afBodyScales[CCObjCharacter::BODY_SHAPE_COUNT] = { 0.94f, 0.97f, 1.0f, 1.03f, 1.06f };
+
 namespace
 {
-    // 0x00EC64B0: the uniform model scale of the body-shape presets 0..4.
-    const float s_afBodyScales[5] = { 0.94f, 0.97f, 1.0f, 1.03f, 1.06f };
-
     // A bone scaled by the height level: fMin at level 0, 1.0 at level 2, fMax at level 4.
     struct SBoneScaleRange
     {

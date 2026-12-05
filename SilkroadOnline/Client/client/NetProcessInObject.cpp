@@ -40,6 +40,8 @@
 #include "CGScript.h"                   // the quest scripts
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
 #include "CProcess.h"
+#include "CPSilkroad.h"                 // g_nOuterScreenFlag
+#include "CGlobalObj.h"                 // g_GlobalObj (the local-player flag)
 #include "CGame.h"                      // g_Game: the media pack
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
 #include "SGameProcessView.h"           // g_pGameProcess / the current mission's time and weather
@@ -73,8 +75,6 @@ extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterfac
 // 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
 extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, DWORD dwMask, int nArg,
                                                       LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
-// 0x8CBAE0 (CGlobalDataManager, index NotifyKind6).
-extern void (__thiscall* CGlobalDataManager_NotifyKind6)(CGlobalDataManager* pData, int nArg);      // 0x8CBAE0
 // The interface's state windows touched by OnCharacterStateRefresh.
 extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
 extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
@@ -95,8 +95,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
-extern void (__thiscall* CGlobalDataManager_NotifyKind1)(CGlobalDataManager* pData, DWORD dwLevel); // 0x8CBA20
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
 extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
@@ -153,10 +151,6 @@ namespace
 // --- unported callees of the own character's entry, the local time and the storage list ---
 // 0x84AB50 (CPSMission, index ResetSoundAndSetFlag): reset the sound sequence (0x84AB20), flag +0xE5.
 extern void (__thiscall* CPSMission_ResetSoundAndSetFlag)(SGameProcessView* pMission);              // 0x84AB50
-// 0x93AB90 / 0x93ABF0 (CGlobalDataManager, index FindValueAt2912 / GetFlagBit0OfRecordAt2912): the
-// eventdata.txt record of dwEventId (NULL when none) / whether that event runs.
-extern SEventData* (__thiscall* CGlobalDataManager_FindEventData)(CGlobalDataManager* pData, DWORD dwEventId); // 0x93AB90
-extern BOOL (__thiscall* CGlobalDataManager_IsEventActive)(CGlobalDataManager* pData, DWORD dwEventId);       // 0x93ABF0
 // 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
 // read the clock's day, hour and minute.
 struct SLocalClock;
@@ -173,10 +167,7 @@ extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo,
 
 // The quick-bar list's marker (0x8A7C50; CGInterface::InitializeGameWindows 0x786F30 reads it).
 BOOL g_bPendingQuickSlotsDiscarded = FALSE;      // 0x00EF1B64
-// The renderer flag set while the local player object is created (setter 0xBBDA70 on 0x011123CC).
-extern DWORD g_bCreatingLocalPlayer;             // 0x01113164
-// 0x00EED310: a flag the outer screens write (0 / 1; setter 0x849C50); nothing in this client reads it.
-extern int g_nOuterScreenFlag;
+
 // Module statics of ICPlayer.cpp (ReadCharacterOptionWords writes them; CICPlayer resets them).
 extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
@@ -270,7 +261,7 @@ namespace
     const BYTE  POINTS_HWAN             = 4;
     const BYTE  POINTS_EGYPT_AP         = 16;
     const __int64 kMaxShownGoldGain     = 0x7FFFFFFF;
-    const int   NOTIFY_SKILL_POINTS_GAINED = 4;     // CGlobalDataManager_NotifyKind6
+    const int   NOTIFY_SKILL_POINTS_GAINED = 4;     // CGlobalDataManager::RequestStatusGuide
     const BYTE  HWAN_COUNT_MAX          = 5;
 
     // The CICharactor of a CClassLink<CICharactor> entry.
@@ -987,7 +978,7 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
     BYTE byType = pMission->byWeatherType;
     if ( byType != WEATHER_SNOW && byType != WEATHER_RAIN && byType != WEATHER_CLEAR )
         pMission->byWeatherType = WEATHER_CLEAR;
-    if ( CGlobalDataManager_IsEventActive(&g_GlobalDataManager, EVENT_SNOW) )
+    if ( g_GlobalDataManager.IsEventActive(EVENT_SNOW) )
     {
         g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
         g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
@@ -1008,7 +999,7 @@ void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
     *pMsg >> dwEventId;
     *pMsg >> byState;
     // BUG(CL-1937): an event id without an eventdata.txt record is a NULL dereference.
-    CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId)->dwID = byState;   // the running state
+    g_GlobalDataManager.FindEventData(dwEventId)->dwID = byState;   // the running state
     if ( byState == EVENT_STATE_ENDED )
     {
         if ( dwEventId == EVENT_SNOW )
@@ -1235,7 +1226,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
 
     // The local player object and its spawn data.
     g_nOuterScreenFlag = 0;                      // setter 0x849C50
-    g_bCreatingLocalPlayer = 1;                  // setter 0xBBDA70
+    g_GlobalObj.SetOption1B4(1);                 // 0xBBDA70
     g_World.SetObjectContext(1);
     DWORD dwRefObjId = 0;
     *pMsg >> dwRefObjId;
@@ -1243,7 +1234,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     pPlayer->ReadSpawnData(pMsg);
     CPSMission_ResetSoundAndSetFlag(g_pGameProcess);
     g_World.SetObjectContext(0);
-    g_bCreatingLocalPlayer = 0;
+    g_GlobalObj.SetOption1B4(0);
     g_nOuterScreenFlag = 1;
 
     ReadPendingQuickSlots(pMsg);
@@ -1261,7 +1252,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     {
         DWORD dwEventId = 0;
         *pMsg >> dwEventId;
-        SEventData* pEvent = CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId);
+        SEventData* pEvent = g_GlobalDataManager.FindEventData(dwEventId);
         if ( !pEvent )
             continue;
         pEvent->dwID = 1;                        // the event is running
@@ -1504,7 +1495,7 @@ void CNetProcessIn::OnOwnAbnormalStates(CMsgStreamBuffer* pMsg)
     }
     g_pLocalPlayer->RefreshAbnormalStates(dwMask);
     CGInterface_ApplyOptionMask(g_pCGInterface, dwMask, 1, &g_pLocalPlayer->m_abnormalStates);   // 0x9C7820
-    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+    g_GlobalDataManager.RequestStatusGuide(0);
     if ( pMsg->m_nRead != pMsg->m_nWritten )
     {
         // The inlined "not fully read" check of MsgStreamBuffer.h.
@@ -1723,7 +1714,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessageByType(0, szText);
         }
         if ( g_pLocalPlayer->m_dwSkillPoints < dwSkillPoints )
-            CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, NOTIFY_SKILL_POINTS_GAINED);
+            g_GlobalDataManager.RequestStatusGuide(NOTIFY_SKILL_POINTS_GAINED);
         g_pLocalPlayer->m_dwSkillPoints = dwSkillPoints;
         g_pCGInterface->RefreshHudAfterAction();
         break;
@@ -1746,7 +1737,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
     default:
         break;
     }
-    CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+    g_GlobalDataManager.RequestStatusGuide(0);
 }
 
 // (part of 0x8A70D0, kind 4): the Hwan count; orbs fly from the source object to the local player.
@@ -1910,7 +1901,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         }
     }
     if ( pCharactor->IsKindOf(&g_CICPlayerRuntimeClass) == 1 )
-        CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+        g_GlobalDataManager.RequestStatusGuide(0);
 }
 
 // (inline in 0x8A9E30): the hunger of the COS dwCosGID (pCos NULL: read and dropped); a COS that stops
@@ -2031,7 +2022,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             LWString strNotice(szText, wcslen(szText));
             g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
             g_pCGInterface->RefreshHudAfterAction();
-            CGlobalDataManager_NotifyKind1(&g_GlobalDataManager, pPlayer->m_byLevel);
+            g_GlobalDataManager.RequestLevelGuide(pPlayer->m_byLevel);
             g_pCGInterface->UpdateQuestAlarmIcon(1);
         }
     }

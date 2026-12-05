@@ -1,4 +1,5 @@
 #include "CNIFWorldMapGuideMainSlot.h"
+#include "CIFDropDownButton.h"                  // the expand button (control 92)
 #include "CNIFWorldMapGuideSubSlot.h"
 #include "CNIFStatic.h"
 #include "CIFWnd.h"                             // the drop-down button (a CIF window)
@@ -19,10 +20,6 @@ SGWndRuntimeClass g_CNIFWorldMapGuideMainSlotRuntimeClass("CNIFWorldMapGuideMain
 extern BYTE g_CNIFWorldMapGuideMainSlotMessageMap_D99F3C;
 
 // --- unported callees ---
-// 0x00EE9888: the CIFDropDownButton runtime-class record (CIF, unported).
-extern SGWndRuntimeClass g_CIFDropDownButtonRuntimeClass;
-// CIFDropDownButton: the picture name of its open state (taken by value).
-extern void (__thiscall* CIFDropDownButton_SetOpenTextureName)(CIFWnd* pButton, LString strName);   // 0x657420
 
 namespace
 {
@@ -133,10 +130,10 @@ void CNIFWorldMapGuideMainSlot::InitializeContents(LWString strTitleKey)
     m_pTitle->SetText(g_TextStringManager.GetText(strTitleKey)->c_str());
 
     RECT rcButton = { 3, 3, 24, 24 };
-    m_pButton = static_cast<CIFWnd*>(
+    m_pButton = static_cast<CIFDropDownButton*>(
         CGWnd::CreateWnd(this, &g_CIFDropDownButtonRuntimeClass, &rcButton, CONTROL_BUTTON, 0));
     m_pButton->SetPrimaryTextureName(LString(kButtonClosed), 0, 0);
-    CIFDropDownButton_SetOpenTextureName(m_pButton, LString(kButtonOpen));
+    m_pButton->SetExpandedPicture(LString(kButtonOpen));
 }
 
 // 0x629C10

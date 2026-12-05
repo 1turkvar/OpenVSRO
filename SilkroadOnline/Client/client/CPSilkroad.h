@@ -76,3 +76,7 @@ class CIFWnd;
 // screen (g_fScreenScaleX / Y, rounded); bKeepAspect: the width becomes 4/3 of the height, centred on
 // the scaled rect.
 void ScaleInterfaceToViewport(CIFWnd* pWnd, int bKeepAspect);
+
+// 0x00EED310 (the inlined setter 0x849C50): 1 while an outer screen (title, character select / create,
+// restart) runs, 0 on the logo / version check and in the game; nothing in this client reads it.
+extern int g_nOuterScreenFlag;

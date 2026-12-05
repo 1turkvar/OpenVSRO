@@ -79,23 +79,12 @@ extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKi
 extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
 // 0x666850 (CIFSlotWithHelp, index SetBlinkTimer200): the slot blinks (timer 200).
 extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSlot, BYTE bOn);        // 0x666850
-// CGlobalDataManager: the collection book item filed under the object id (its +0x848 map); NULL when
-// there is none.
-extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
-                                                                                  DWORD dwObjectId);   // 0x937350
 // 0x778B20 (CGInterface, index HideWnd34AndRefresh).
 extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
 // 0x78D900 (CGInterface, index AddTransientEffect): item pItem (wQuantity pieces) joins the sold-item
 // list (m_listTransientItems) at dwIndex.
 extern void (__thiscall* CGInterface_AddTransientEffect)(CGInterface* pInterface, DWORD dwIndex, CSOItem* pItem,
                                                          WORD wQuantity);                          // 0x78D900
-// 0x937AF0 (CGlobalDataManager, index GetChildByIndex): the item mall shop dwIndex of group nGroup.
-extern CRefShopdata* (__thiscall* CGlobalDataManager_GetItemMallShop)(CGlobalDataManager* pData, int nGroup,
-                                                                      DWORD dwIndex);              // 0x937AF0
-// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
-// slot bySlot (NULL: none).
-extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
-                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
 // 0x7BCE40 (CIFSkillWithdrawal, index OnConfirm; window 43): the skill withdrawal goes on after its
 // scroll was used.
 extern void (__thiscall* CIFSkillWithdrawal_OnConfirm)(CIFWnd* pWithdrawal);                       // 0x7BCE40
@@ -1449,8 +1438,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
         else if ( typeId.IsTypeId_3_3_12_5() )
         {
             // A collection book item: its bit (1-based index dwValue24) in the theme's flags.
-            SCollectionBookItem* pBookItem = CGlobalDataManager_FindCollectionBookItem(&g_GlobalDataManager,
-                                                                                       pItem->GetRefItemId());
+            SCollectionBookItem* pBookItem = g_GlobalDataManager.FindCollectionBookItem(pItem->GetRefItemId());
             const DWORD dwIndex = pBookItem->dwValue24;
             DWORD dwWord = dwIndex >> 5;
             if ( (dwIndex & 0x1F) == 0 )
@@ -2462,11 +2450,10 @@ void CNetProcessIn::ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, B
         {
             const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
             DWORD dwShopId = 0;
-            if ( CRefShopdata* pShop = CGlobalDataManager_GetItemMallShop(&g_GlobalDataManager, 0, op.by014) )
+            if ( CRefShopdata* pShop = g_GlobalDataManager.GetGroupShopByIndex(0, op.by014) )
                 dwShopId = pShop->GetData()->nID;
-            CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(
-                static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->m_pShopSlot, dwShopId, op.by002,
-                op.bySlotFrom);
+            CMallItemData* pMallItem = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->m_pShopSlot->FindMallItem(
+                dwShopId, op.by002, op.bySlotFrom);
             if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM_MOVE, kInnerSourceFile, kShopIsNull) )
                 __debugbreak();
             CSOPackageItem* pPackage = pMallItem->GetPackageItem();
@@ -2623,9 +2610,9 @@ void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation&
     {
         CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
         DWORD dwShopId = 0;
-        if ( CRefShopdata* pShop = CGlobalDataManager_GetItemMallShop(&g_GlobalDataManager, 0, op.by014) )
+        if ( CRefShopdata* pShop = g_GlobalDataManager.GetGroupShopByIndex(0, op.by014) )
             dwShopId = pShop->GetData()->nID;
-        CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, op.by002, op.bySlotFrom);
+        CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, op.by002, op.bySlotFrom);
         if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM, kInnerSourceFile, kShopIsNull) )
             __debugbreak();
         pPackage = pMallItem->GetPackageItem();

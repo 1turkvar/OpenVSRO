@@ -42,11 +42,6 @@ SGWndRuntimeClass g_CIFSpecialtyDealRuntimeClass("CIFSpecialtyDeal", CIFSpecialt
 extern BYTE g_CIFSpecialtyDealMessageMap_DB585C;
 
 // --- unported callees ---
-// CGlobalDataManager (unported members): the level gold row of byLevel; the trade scale table (the
-// highest quantity point of each scale) and its size.
-extern SLevelGoldRecord* (__thiscall* CGlobalDataManager_GetLevelGoldData)(CGlobalDataManager* pMgr, BYTE byLevel); // 0x938310
-extern int   (__thiscall* CGlobalDataManager_GetTradeScaleCount)(CGlobalDataManager* pMgr);                        // 0x8D83F0
-extern DWORD (__thiscall* CGlobalDataManager_GetTradeScaleLimit)(CGlobalDataManager* pMgr, int nIndex);             // 0x90B0B0
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
 
@@ -111,7 +106,7 @@ namespace
     DWORD LevelGoldDivisor()
     {
         const BYTE byLevel = g_pLocalPlayer->GetMaxLevel();
-        return (10 * CGlobalDataManager_GetLevelGoldData(&g_GlobalDataManager, byLevel)->dwGold) >> 3;
+        return (10 * g_GlobalDataManager.GetLevelGoldData(byLevel)->dwGold) >> 3;
     }
 
     // The quantity edit: the count, numbers only, up to n64Max, focused.
@@ -271,9 +266,9 @@ int CIFSpecialtyDeal::CalculateTradeScale(unsigned __int64 /*n64Total*/)
     if ( !n64Points )
         return 0;
 
-    const int nLast = CGlobalDataManager_GetTradeScaleCount(&g_GlobalDataManager) - 1;
+    const int nLast = g_GlobalDataManager.GetTradeScaleCount() - 1;
     for ( int i = 0; i < nLast; ++i )
-        if ( (DWORD)n64Points <= CGlobalDataManager_GetTradeScaleLimit(&g_GlobalDataManager, i) )
+        if ( (DWORD)n64Points <= g_GlobalDataManager.GetTradeScaleLimit(i) )
             return i;
     return nLast;
 }
@@ -529,7 +524,7 @@ void CIFSpecialtyDeal::OnTradeScaleChanged(const int* pInfo, int /*nArg2*/)
     {
         // The total that reaches the scale's upper limit, then the quantity it buys (capped by the
         // transport COS).
-        const int nLimit = (int)CGlobalDataManager_GetTradeScaleLimit(&g_GlobalDataManager, nScale) + 1;
+        const int nLimit = (int)g_GlobalDataManager.GetTradeScaleLimit(nScale) + 1;
         int nRarityFactor = 1;
         const DWORD dwRarity = g_GlobalDataManager.GetCharacterData(m_dwCosRefId)->dwRarity;
         if ( dwRarity == 1 )

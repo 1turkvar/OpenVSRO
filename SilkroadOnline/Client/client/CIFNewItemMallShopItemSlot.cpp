@@ -40,9 +40,6 @@ SGWndRuntimeClass g_CIFNewItemMallShopItemSlotRuntimeClass("CIFNewItemMallShopIt
 extern BYTE g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
 
 // --- unported callees ---
-// CGlobalDataManager (unported member): the stock period of the package dwPackageId; NULL if none.
-extern CShopItemStockPeriod* (__thiscall* CGlobalDataManager_FindPackageData)(CGlobalDataManager* pData,
-                                                                              DWORD dwPackageId);          // 0x937EC0
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
@@ -489,8 +486,7 @@ void CIFNewItemMallShopItemSlot::RefreshSaleCountdown()
 // 0x7DDE60
 bool CIFNewItemMallShopItemSlot::IsSalePeriodActive()
 {
-    CShopItemStockPeriod* pPeriod = CGlobalDataManager_FindPackageData(&g_GlobalDataManager,
-                                                                       m_pPackageItem->GetPackage()->GetData()->nID);
+    CShopItemStockPeriod* pPeriod = g_GlobalDataManager.FindStockPeriod(m_pPackageItem->GetPackage()->GetData()->nID);
     if ( pPeriod )
     {
         m_tmSaleBegin = pPeriod->GetData()->tmBegin;

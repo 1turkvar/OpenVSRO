@@ -239,6 +239,11 @@ public:
     void LoadCopiedCharacterAppearance(LString* pstrModel, const CCObjCharacter* pSource,
                                        SObjectDefinition* pRefData, int bTransformed);
 
+    // 0x00EC64B0: the uniform model scale of the body-shape presets 0..4 (also the preview window
+    // CIFCharacterWnd blends to it).
+    enum { BODY_SHAPE_COUNT = 5 };
+    static const float s_afBodyScales[BODY_SHAPE_COUNT];
+
 private:
     // The current slot set (alternate while transformed unless bPrimaryOnly).
     SEquipSlot& CurrentSlot(UINT nSlot, int bPrimaryOnly);

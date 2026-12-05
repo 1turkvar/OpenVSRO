@@ -1548,6 +1548,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDropItemManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCObjCharacter.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCustomInfoManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \
@@ -1730,6 +1731,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRequestGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotMain.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotSub.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
@@ -1739,6 +1744,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
@@ -1818,6 +1824,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyReinforce.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
@@ -1858,6 +1865,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SUIEventInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMessageBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMinimap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageBoxManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \
@@ -2220,12 +2228,18 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimDummy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateChina.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterSelect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterSelect_SCharacterInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SCharacterCreateRequest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SCharacterListEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SServerNotice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuickStart.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSRestart.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSTitle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFXCamera.obj \

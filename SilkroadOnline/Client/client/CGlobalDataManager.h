@@ -45,6 +45,8 @@ class CShopData;
 class CShopGroupData;
 class CShopTabData;
 class CShopItemData;
+struct SMapMarker;                     // SMapMarker.h
+struct NavPlace;                       // NavMesh_new/RegionID.h
 class CRefScrapOfPackageItemData;
 class CRefPackageItemData;
 class CRefPricePolicyOfItem;
@@ -255,8 +257,8 @@ public:
     // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
     // 0x941710: a guide-manager record by name (index name "FindNamedRecordAt1924").
     CWorldMapGuideDataManager* FindNamedRecordAt1924(const LWString& strName);     // 0x941710
-    // 0x9419B0: the guide text for a name (map +0x7D0); L"" on a miss. Fills and returns *pOut.
-    LWString*                  GetNamedRecordText(LWString* pOut, const LWString& strName);  // 0x9419B0
+    // 0x9419B0: the guide text for a name (the area guides, map +0x7D0); L"" on a miss.
+    LWString                   GetNamedRecordText(const LWString& strName);        // 0x9419B0
 
     // --- ref-object finders by id (CCObjAnimation / CIGIDObject) ---
     // 0x93F710: the character, item or teleport-building record of dwRefObjId; NULL when none.
@@ -414,18 +416,197 @@ public:
     LWString                   GetGameWorldConfigString(WORD wWorldId, LWString strValueCodeName); // 0x938A70
     // 0x93F460 (index name FindRecordByCodeName): the event_npc_look.txt row of strCodeName; NULL.
     SNpcCustomizationRecord*   FindNpcCustomization(LWString strCodeName);         // 0x93F460
-    // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
-    // manager (the character's login data).
-    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
-    // 0x8CBA60 (index NotifyKind4, free): ask the event guide manager for the guide of the item
-    // dwRefItemId (category 4); 0 without a manager.
+    // 0x8CB890 (index GetSlotStruct): the usable character ids of the country byCountry (0 China
+    // +0x294, 1 Europe +0x2BC); NULL for another country.
+    LVector<DWORD>::Type*      GetUsableCharacterObjects(BYTE byCountry);          // 0x8CB890
+    // The event guide manager's guide of category / argument (its slot 1); 0 without a manager:
+    // 0x8CBA20 category 1 (the level reached), 0x8CBA40 5 (the job), 0x8CBA60 4 (the item
+    // dwRefItemId), 0x8CBA80 2 (the quest), 0x8CBAA0 3 (the targeted object's ref id), 0x8CBAC0 8 (the
+    // opened window dwWndId), 0x8CBAE0 6 (a status event), 0x8CBB00 7 (the hotkey command), 0x8CBB20
+    // any. Category 9 (the actions): 0x8CBB80 entry 1, 0x8CBB40 2 / 0x8CBB60 3 (the local player
+    // moves), 0x8CBBA0 4, 0x8CBBC0 5 (the stall), 0x8CBBE0 6 (the mentor match window).
+    int                        RequestLevelGuide(DWORD dwLevel);                   // 0x8CBA20
+    int                        RequestJobGuide(DWORD dwJobType);                   // 0x8CBA40
     int                        RequestItemGuide(DWORD dwRefItemId);                // 0x8CBA60
-    // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
-    // window dwWndId (category 8); 0 without a manager.
+    int                        RequestQuestGuide(DWORD dwQuestId);                 // 0x8CBA80
+    int                        RequestTargetGuide(DWORD dwRefObjId);               // 0x8CBAA0
     int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
-    // 0x8CBBC0 (index NotifyKind9Sub5, free): ask the event guide manager for the stall guide (category
-    // 9, entry 5); 0 without a manager.
+    int                        RequestStatusGuide(DWORD dwEvent);                  // 0x8CBAE0
+    int                        RequestHotkeyGuide(DWORD dwCommandId);              // 0x8CBB00
+    int                        RequestGuide(DWORD dwCategory, DWORD dwArgument);   // 0x8CBB20
+    int                        RequestMoveGuide();                                 // 0x8CBB40
+    int                        RequestMoveGuide2();                                // 0x8CBB60
+    int                        RequestActionGuide1();                              // 0x8CBB80
+    int                        RequestActionGuide4();                              // 0x8CBBA0
     int                        RequestStallGuide();                                // 0x8CBBC0
+    int                        RequestMentorGuide();                               // 0x8CBBE0
+    // 0x8CBC00 / 0x8CBC20 / 0x8CBC40: the already-shown guide bits of the event guide manager (the
+    // character's login data): read (0 without a manager) / set / or in (dwLow, dwHigh).
+    ULONGLONG                  GetShownGuideMask();                                // 0x8CBC00
+    void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
+    void                       AddShownGuideMask(DWORD dwLow, DWORD dwHigh);       // 0x8CBC40
+    // 0x8CBC60 / 0x8CBC80: the event guides off (the restart button) / on (the rebirth answer).
+    void                       DisableEventGuides();                               // 0x8CBC60
+    void                       EnableEventGuides();                                // 0x8CBC80
+
+    // --- the window lookups (shops, maps, quests, events, trade scales), by address ---
+    // 0x8D83F0 / 0x90B0B0: the number of maxtradescaledata.txt rows (+0x754) / the limit of row
+    // nIndex (0 out of range).
+    int                        GetTradeScaleCount();                               // 0x8D83F0
+    DWORD                      GetTradeScaleLimit(int nIndex);                     // 0x90B0B0
+    // 0x925F90 (index FindSkillDataByName): the loaded skill (+0x16C) whose Basic_Code is
+    // strCodeName (a linear search); NULL when none.
+    SSkillRecord*              FindSkillRecordByCodeName(const LWString& strCodeName); // 0x925F90
+    // 0x9261C0 (index FindReferenceByType): the shop (+0x308) whose record nField40 is nValue; NULL.
+    CShopData*                 FindShopByField40(int nValue);                      // 0x9261C0
+    // 0x9262C0: the item mall's shop group (+0x380, bItemMall 1); NULL when none.
+    CRefShopGroupData*         FindItemMallShopGroup();                            // 0x9262C0
+    // 0x926780 (index FindNestedRecordById): the shop item (tab lists +0x32C) of the item
+    // dwId; NULL when none.
+    CShopItemData*             FindShopItemById(DWORD dwId);                       // 0x926780
+    // 0x9277F0 (index ResetEntryValues): every event of eventdata.txt (+0xB60) inactive.
+    void                       ResetEventStates();                                 // 0x9277F0
+    // 0x927850 (index BuildMapDisplayRecords): *pList cleared, then a new marker per optional
+    // teleport shown on the map (byValue54 1).
+    void                       BuildMapDisplayRecords(LList<SMapMarker*>::Type* pList); // 0x927850
+    // 0x927940: the number of dungeon map infos (+0x224).
+    int                        GetDungeonMapCount();                               // 0x927940
+    // 0x937070 / 0x9376D0: the gameguidedata.txt row dwId (+0x270; NULL when none) / its record (no
+    // NULL check).
+    CGameGuideData*            FindGameGuide(DWORD dwId);                          // 0x937070
+    // 0x937350: the collection book item of dwObjectId (+0x848); NULL when none.
+    SCollectionBookItem*       FindCollectionBookItem(DWORD dwObjectId);           // 0x937350
+    // 0x937550 / 0x9375B0: the world map info dwMapId (+0x1CC) / the instance info of region wRegion
+    // (+0x1E4); NULL when none.
+    CWorldMap_MapInfo*         FindWorldMapInfo(DWORD dwMapId);                    // 0x937550
+    CWorldMap_InstanceInfo*    FindInstanceInfo(WORD wRegion);                     // 0x9375B0
+    // 0x937610 / 0x937670: the dg.txt row of byLevel (+0x47C; NULL when none) / its record (no NULL
+    // check).
+    CDropGoldData*             FindDropGold(BYTE byLevel);                         // 0x937610
+    struct SDropGoldRecord*    GetDropGoldRecord(BYTE byLevel);                    // 0x937670
+    struct SGameGuideRecord*   GetGameGuideRecord(DWORD dwId);                     // 0x9376D0
+    // 0x9377B0 (index FindRecordAt728): the id list dwKey of data type 10 (+0x2D8); NULL when none.
+    LList<DWORD>::Type*        FindIdList10(DWORD dwKey);                          // 0x9377B0
+    // 0x937960 (index FindRecordAt812): the items of the shop tab dwTabId (+0x32C); NULL when none.
+    LList<CShopItemData*>::Type* FindShopTabItems(DWORD dwTabId);                  // 0x937960
+    // 0x9379C0 (index FindChildIndexByKey4): the place of the shop dwShopId in its shop group
+    // (+0x380); 0xFF when no group has it.
+    BYTE                       FindShopIndexInGroup(DWORD dwShopId);               // 0x9379C0
+    // 0x937AF0 (index GetChildByIndex): shop byIndex of the first shop group of the NPC dwNpcId
+    // that has so many shops; NULL when none.
+    CRefShopdata*              GetGroupShopByIndex(DWORD dwNpcId, BYTE byIndex);   // 0x937AF0
+    // 0x937C80 / 0x937CE0 / 0x937DA0 / 0x937EC0: the shop group (+0x314), the shop tab group
+    // (+0x368), the shop tab (+0x320), the stock period of the package (+0x4A0); NULL when none.
+    CShopGroupData*            FindShopGroupData(DWORD dwId);                      // 0x937C80
+    CRefShopTabGroupData*      FindRefShopTabGroup(DWORD dwId);                    // 0x937CE0
+    CShopTabData*              FindShopTabData(DWORD dwId);                        // 0x937DA0
+    CShopItemStockPeriod*      FindStockPeriod(DWORD dwPackageId);                 // 0x937EC0
+    // 0x938030 / 0x938090: the actionwnddata.txt row dwActionId (+0x2CC) / its record; NULL when none.
+    CActionWndData*            FindActionWnd(DWORD dwActionId);                    // 0x938030
+    struct SActionWndRecord*   GetActionWndRecord(DWORD dwActionId);               // 0x938090
+    // 0x9381A0: FindQuest(dwQuestId)->GetData() (no NULL check).
+    DWORD*                     GetQuestRecord(DWORD dwQuestId);                    // 0x9381A0
+    // 0x938260: the place of the NPC dwNpcId (npcpos.txt, +0x488); NULL when unknown.
+    NavPlace*                  GetNpcPosData(DWORD dwNpcId);                       // 0x938260
+    // 0x9382C0 (index EraseEntryAt1264): the server wServerId out of the map +0x4F0.
+    void                       EraseServerName(WORD wServerId);                    // 0x9382C0
+    // 0x938310: the levelgold.txt record of byLevel (+0x524); NULL when none.
+    struct SLevelGoldRecord*   GetLevelGoldData(BYTE byLevel);                     // 0x938310
+    // 0x938370: the fmntidgroupmapdata.txt row of the type bits wTypeBits (the two low bits
+    // cleared; +0x53C); NULL when none.
+    SFmnTidGroupMapRecord*     FindFmnTidGroup(WORD wTypeBits);                    // 0x938370
+    // 0x938460: the siegefortress.txt row dwFortressId (+0x548); NULL when none.
+    SSiegeFortressRecord*      FindSiegeFortress(DWORD dwFortressId);              // 0x938460
+    // 0x938520: the structure upgrade of dwStructId (+0x5D8): the entry of dwStructId + nStep (nStep
+    // -1: + 0x40000000), else the entry of dwStructId, else dwStructId.
+    DWORD                      ResolveStructUpgrade(DWORD dwStructId, int nStep);  // 0x938520
+    // 0x9386E0: the dwValue98 of the fortress dwFortressId; 0 when none.
+    DWORD                      GetSiegeFortressValue98(DWORD dwFortressId);        // 0x9386E0
+    // 0x938C70 (index FindLocalizedMapName): the STRING value strValueCodeName of the config group of
+    // the game world strWorldCodeName; L"" when none.
+    LWString                   FindGameWorldConfigValue(LWString strWorldCodeName, LWString strValueCodeName); // 0x938C70
+    // 0x939030 (index FindMapCodeName): the code name of the game world whose config group has the
+    // value strValueCodeName = strValue; L"" when none.
+    LWString                   FindGameWorldByConfigValue(LWString strValue, LWString strValueCodeName); // 0x939030
+    // 0x939BE0: the battle rank (+0x5C0) of the highest score threshold not above dwScore; 0 below
+    // all.
+    BYTE                       GetBattleRankForScore(DWORD dwScore);               // 0x939BE0
+    // 0x939C50: the name of the battle rank byRank (+0x5CC); "" when none.
+    LString                    GetBattleRankName(BYTE byRank);                     // 0x939C50
+    // 0x93A250 / 0x93A2F0: the text of dwId in the map +0xB70 / +0xB7C; L"" when none.
+    LWString                   GetStringB70(DWORD dwId);                           // 0x93A250
+    LWString                   GetStringById(DWORD dwId);                          // 0x93A2F0
+    // 0x93A450 (index DecrementReferenceCounters): every non-zero value of the maps +0x5E4 and
+    // +0x5F0 counts down by one; true when one did.
+    bool                       DecrementCounters();                                // 0x93A450
+    // 0x93AB90 / 0x93ABF0: the event dwEventId (+0xB60; NULL when none) / it is active (bit 0 of its
+    // id word).
+    SEventData*                FindEventData(DWORD dwEventId);                     // 0x93AB90
+    BOOL                       IsEventActive(DWORD dwEventId);                     // 0x93ABF0
+    // 0x93AC50: the refoptionalteleport.txt row dwId (+0x690); NULL when none.
+    SOptionalTeleport*         FindOptionalTeleport(DWORD dwId);                   // 0x93AC50
+    // 0x93ACB0 (index GetDefaultString): *pOut = the GROUPING_TID text of wTypeBits (+0x6A8); *pOut
+    // stays when none.
+    LWString*                  GetItemGroupingByTID(LWString* pOut, WORD wTypeBits); // 0x93ACB0
+    // 0x93AD50: the dungeon map info dwMapId (+0x224); NULL when none.
+    CWorldMap_DungeonMapInfo*  FindDungeonMapInfo(DWORD dwMapId);                  // 0x93AD50
+    // 0x93AE90 (index UpdateEntryValuesAt1892; packet 0x300C): the two reputation values of the shrine
+    // byShrine (+0x764), when it has an entry.
+    void                       SetShrineReputation(BYTE byShrine, DWORD dwValueA, DWORD dwValueB); // 0x93AE90
+    // 0x93B070 (index FindMapRecordValueByTypeName): the map id (nE) of the AREA guide whose map
+    // manager is named strName; 0 for "field", -1 when none.
+    int                        FindMapIdByGuideName(LWString strName);             // 0x93B070
+    // 0x93F830: the record of the first skill of the skill line (+0x178) whose Basic_Group is
+    // *pstrGroupName; NULL when none.
+    SSkillRecord*              FindSkillLineByGroupName(const LWString* pstrGroupName); // 0x93F830
+    // 0x93F9F0 / 0x93FA30: the record of the shop group (+0x314) / the shop tab (+0x320); NULL when
+    // none.
+    struct SShopGroupRecord*   GetShopGroupRecord(DWORD dwId);                     // 0x93F9F0
+    struct SShopTabRecord*     GetShopTabRecord(DWORD dwId);                       // 0x93FA30
+    // 0x93FA70 (index FindIdByNameAt1208): the refrentitem.txt row strCodeName (+0x4B8); NULL.
+    SRentItemRecord*           FindRentItem(LWString strCodeName);                 // 0x93FA70
+    // 0x93FEF0 (index CollectQuestsUpToLevel): the quests up to byLevel appended to *pOut (the special
+    // trade and Hwan quests and the "QSP" quests only up to the player's level); their number.
+    int                        CollectQuestsUpToLevel(BYTE byLevel, LList<CQuestData*>::Type* pOut); // 0x93FEF0
+    // 0x940210: the quests of exactly byLevel the player has not done into *pOut (cleared first);
+    // up to byFreeLevel only those of the country byCountry or of both (3). Their number.
+    int                        CollectAvailableQuests(BYTE byLevel, BYTE byCountry, LList<CQuestData*>::Type* pOut,
+                                                      BYTE byFreeLevel);           // 0x940210
+    // 0x940480 (index AssignStringMap4F0FromMap4E4): the unity server name of wServerId copied into
+    // the map +0x4F0.
+    void                       CopyUnityServerName(WORD wServerId);                // 0x940480
+    // 0x940590 / 0x940930: the BARRICADE (+0x56C) / HEADQUARTERS (+0x578) zones of the player's
+    // fortress world within fRadius - 5 of the player on which no marker of *pExclude stands, into
+    // *pOut; true when *pOut has any.
+    bool                       CollectNearbyBarricades(LList<SEventZoneRecord*>::Type* pOut,
+                                                       LList<SMapMarker*>::Type* pExclude, float fRadius); // 0x940590
+    bool                       CollectNearbyHeadquarters(LList<SEventZoneRecord*>::Type* pOut,
+                                                         LList<SMapMarker*>::Type* pExclude, float fRadius); // 0x940930
+    // 0x9411D0 / 0x941240: *pOut = the GROUPING_CODENAME text of *pCodeName (+0x6B4; stays when
+    // none) / that, else the GROUPING_TID text of wTypeBits (bit 0 cleared).
+    LWString*                  GetItemGroupingByName(LWString* pOut, const LWString* pCodeName); // 0x9411D0
+    LWString*                  GetItemGroupingText(LWString* pOut, WORD wTypeBits, const LWString* pCodeName); // 0x941240
+    // 0x9416B0: the eventword.txt code of *pCodeName (+0x230); 0 when none.
+    WORD                       FindEventWordCode(const LWString* pCodeName);       // 0x9416B0
+    // 0x9418D0 (index FindRecordByCodeName4): the QUEST guides of the quest strCodeName (+0x808);
+    // NULL when none.
+    LVector<CWorldMapGuideData*>::Type* FindQuestGuides(LWString strCodeName);     // 0x9418D0
+    // 0x9463E0 / 0x9465C0 / 0x946930 (the console's find commands): every character / item and quest
+    // / skill whose code name or name holds pszText, as a "<code name> <name>" line into *pOut by
+    // code name.
+    void                       ListCharactersMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText); // 0x9463E0
+    void                       ListItemsAndQuestsMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText); // 0x9465C0
+    void                       ListSkillsMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText); // 0x946930
+    // 0x946B90: the event zones filed under strName (the multimap at +0x560).
+    LVector<SEventZoneRecord*>::Type CollectEventZonesByName(LWString strName);    // 0x946B90
+    // 0x946E20 (index CollectReferenceIds): the special NPC ids (+0x738) appended to *pOut.
+    void                       CollectSpecialNpcIds(LVector<DWORD>::Type* pOut);   // 0x946E20
+    // 0x94CF60: the collection book items of the theme dwThemeId (dwValue20) ordered by dwValue24
+    // into *pItems (cleared first).
+    void                       CollectCollectionBookItems(DWORD dwThemeId, LVector<SCollectionBookItem*>::Type* pItems); // 0x94CF60
+    // 0x94D270 (index GetReferenceIds): *pIds cleared, then the teleport ids of the region dwRegion
+    // (+0x69C).
+    void                       GetOptionalTeleportsByRegion(DWORD dwRegion, LVector<DWORD>::Type* pIds); // 0x94D270
 
     // --- event zones / structures ---
     // 0x8CBA10 (inline): the structures of the event zones (+0x584).

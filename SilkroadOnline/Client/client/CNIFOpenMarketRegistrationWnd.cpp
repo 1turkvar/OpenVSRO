@@ -38,9 +38,6 @@ extern BYTE g_CNIFOpenMarketRegistrationWndMessageMap_D94BB8;
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // not NULL) gets the colour of the amount.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
-// CGlobalDataManager (unported member, index FindRecordAt1340ByMaskedWord): the market type group of
-// an item type word.
-extern DWORD (__thiscall* CGlobalDataManager_FindMarketTypeGroup)(CGlobalDataManager* pData, WORD wTypeBits);  // 0x938370
 
 namespace
 {
@@ -560,7 +557,8 @@ void CNIFOpenMarketRegistrationWnd::SendRegistrations()
             BYTE    byItemSlot  = (BYTE)(slotItem.GetSlot() + INVENTORY_SLOT_OFFSET);
             DWORD   dwQuantity  = pRow->GetQuantity();
             DWORD   dwRefItemId = pRow->GetWaitingItemRefId();
-            DWORD   dwTypeGroup = CGlobalDataManager_FindMarketTypeGroup(&g_GlobalDataManager, slotItem.GetRefObjData()->wTypeBits);
+            // BUG(CL-2035): the original sends the address of the type group record, not its id.
+            DWORD   dwTypeGroup = reinterpret_cast<DWORD>(g_GlobalDataManager.FindFmnTidGroup(slotItem.GetRefObjData()->wTypeBits));
             __int64 n64Price    = pRow->GetPrice();
             msg.WriteBytes(&byItemSlot, 1);
             msg.WriteBytes(&dwQuantity, 4);

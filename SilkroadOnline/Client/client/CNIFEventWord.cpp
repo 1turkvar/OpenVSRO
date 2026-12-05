@@ -25,8 +25,6 @@ extern BYTE g_CNIFEventWordMessageMap_D90FF4;
 // --- unported callees ---
 // CGlobalDataManager: the letter count of the event word (the byte at +0x23C, inside m_hashEventWord).
 extern BYTE (__thiscall* CGlobalDataManager_GetEventWordLength)(CGlobalDataManager* pManager);              // 0x8E1440 (inline)
-// CGlobalDataManager: the event item code of the item *pCodeName (m_hashEventWord), 0 when none.
-extern WORD (__thiscall* CGlobalDataManager_FindEventWordCode)(CGlobalDataManager* pManager, const LWString* pCodeName); // 0x9416B0
 // The inventory panel of the main popup.
 class CIFMainPopup;
 
@@ -154,8 +152,7 @@ void CNIFEventWord::RebuildFromInventory()
         CSOItem* pItem = pInventory->GetItemAt(nSlot);
         if ( !pItem || !pItem->m_bValid )
             continue;
-        const WORD wCode = CGlobalDataManager_FindEventWordCode(&g_GlobalDataManager,
-                                                                 &pItem->GetRefObjData()->strCodeName);
+        const WORD wCode = g_GlobalDataManager.FindEventWordCode(&pItem->GetRefObjData()->strCodeName);
         if ( wCode )
             AddLetterCode(wCode);
     }
@@ -165,7 +162,7 @@ void CNIFEventWord::RebuildFromInventory()
 // 0x5A2F10
 void CNIFEventWord::AddLetterByCodeName(LWString strCodeName)
 {
-    const WORD wCode = CGlobalDataManager_FindEventWordCode(&g_GlobalDataManager, &strCodeName);
+    const WORD wCode = g_GlobalDataManager.FindEventWordCode(&strCodeName);
     if ( wCode )
     {
         AddLetterCode(wCode);
@@ -250,7 +247,7 @@ void CNIFEventWord::RemoveLetterCode(WORD wCode)
 // 0x5A35B0
 void CNIFEventWord::RemoveLetterByCodeName(LWString strCodeName)
 {
-    const WORD wCode = CGlobalDataManager_FindEventWordCode(&g_GlobalDataManager, &strCodeName);
+    const WORD wCode = g_GlobalDataManager.FindEventWordCode(&strCodeName);
     if ( wCode )
         RemoveLetterCode(wCode);
 }

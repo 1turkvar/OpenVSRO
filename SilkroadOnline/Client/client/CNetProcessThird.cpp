@@ -87,9 +87,6 @@ extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* p
 extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
 // 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
-// CGlobalDataManager (unported member of the map +0x764): the values of the two reputation entries.
-extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
-                                                                 DWORD dwValue1, DWORD dwValue2); // 0x93AE90
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
 extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
@@ -1994,7 +1991,7 @@ void CNetProcessThird::OnReputationInfo(CMsgStreamBuffer* pMsg)
             DWORD dwValue2 = 0;
             *pMsg >> dwValue1;
             *pMsg >> dwValue2;
-            CGlobalDataManager_SetReputationValues(&g_GlobalDataManager, dwIndex, dwValue1, dwValue2);
+            g_GlobalDataManager.SetShrineReputation(dwIndex, dwValue1, dwValue2);
         }
         g_pCGInterface->ToggleReputationWnd(1);
         RefreshReputationWnd();
@@ -2017,7 +2014,7 @@ void CNetProcessThird::OnReputationValues(CMsgStreamBuffer* pMsg)
         DWORD dwValue2 = 0;
         *pMsg >> dwValue1;
         *pMsg >> dwValue2;
-        CGlobalDataManager_SetReputationValues(&g_GlobalDataManager, dwIndex, dwValue1, dwValue2);
+        g_GlobalDataManager.SetShrineReputation(dwIndex, dwValue1, dwValue2);
     }
     RefreshReputationWnd();
 }
