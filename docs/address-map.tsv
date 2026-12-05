@@ -28480,3 +28480,44 @@ sro_client	0x6f6a60	sub_6F6A60	CIFSystemWnd::GetClassMetadataValue (vslot 1)
 sro_client	0x6f6a70	sub_6F6A70	CIFSystemWnd::CIFSystemWnd
 sro_client	0x6f6b00	sub_6F6B00	CIFSystemWnd::~CIFSystemWnd (scalar deleting, vslot 2)
 sro_client	0x6f6b20	sub_6F6B20	CIFSystemWnd::CreateObject
+sro_client	0x55e530	sub_55E530	CIFRenderStatic::DestroyObject
+sro_client	0x55e550	sub_55E550	SRenderStaticModel::SetModelScale
+sro_client	0x55e5a0	sub_55E5A0	CIFRenderStatic::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x55e5b0	sub_55E5B0	CIFRenderStatic::ClampCameraTarget
+sro_client	0x55e6a0	sub_55E6A0	CIFRenderStatic::ClampZoomDelta
+sro_client	0x55e780	sub_55E780	CIFRenderStatic::WrapAngle (file-local helper)
+sro_client	0x55e7c0	sub_55E7C0	CIFRenderStatic::OnCreate (vslot 10)
+sro_client	0x55e7f0	sub_55E7F0	CIFRenderStatic::OnDestroy (vslot 11)
+sro_client	0x55e800	sub_55E800	CIFRenderStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x55e820	sub_55E820	CIFRenderStatic::SetCameraTarget
+sro_client	0x55ee20	sub_55EE20	CIFRenderStatic::OnMouseWheel (vslot 36)
+sro_client	0x55efd0	sub_55EFD0	CIFRenderStatic::SetCameraPositionAndDistance
+sro_client	0x55f100	sub_55F100	SRenderStaticModel::SRenderStaticModel
+sro_client	0x55f1c0	sub_55F1C0	CIFRenderStatic::ExpandModelBounds
+sro_client	0x55f470	sub_55F470	SRenderStaticModel::UpdateTransform
+sro_client	0x55f520	sub_55F520	SRenderStaticModel::SetRotation
+sro_client	0x55f7f0	sub_55F7F0	CIFRenderStatic::~CIFRenderStatic
+sro_client	0x55f850	sub_55F850	CIFRenderStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x55f860	sub_55F860	CIFRenderStatic::~CIFRenderStatic (CTextBoard thunk, compiler)
+sro_client	0x55f870	sub_55F870	CIFRenderStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x55f8b0	sub_55F8B0	CIFRenderStatic::~CIFRenderStatic (scalar deleting, vslot 2)
+sro_client	0x55fe70	sub_55FE70	CIFRenderStatic::SetModelPosition
+sro_client	0x55ff20	sub_55FF20	CIFRenderStatic::UnequipModelItem
+sro_client	0x560030	sub_560030	CIFRenderStatic::EquipModelItem
+sro_client	0x560210	sub_560210	CIFRenderStatic::GetModel (vslot 55)
+sro_client	0x5602c0	sub_5602C0	CIFRenderStatic::PlayModelAnimation
+sro_client	0x5603b0	sub_5603B0	CIFRenderStatic::SetModelTransform
+sro_client	0x560720	sub_560720	CIFRenderStatic::DispatchInputTree (vslot 17)
+sro_client	0x560a50	sub_560A50	CIFRenderStatic::CIFRenderStatic
+sro_client	0x560c30	sub_560C30	CIFRenderStatic::BeginRender (vslot 52)
+sro_client	0x560db0	sub_560DB0	CIFRenderStatic::EndRender (vslot 53)
+sro_client	0x560ee0	sub_560EE0	CIFRenderStatic::RenderModels (vslot 54)
+sro_client	0x560fc0	sub_560FC0	CIFRenderStatic::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x561040	sub_561040	CIFRenderStatic::ClearModels
+sro_client	0x561170	sub_561170	CIFRenderStatic::SetModelAnimationMode
+sro_client	0x561250	sub_561250	CIFRenderStatic::RecalculateModelBounds
+sro_client	0x5612f0	sub_5612F0	CIFRenderStatic::ResetPreview
+sro_client	0x561480	sub_561480	CIFRenderStatic::RemoveModelByObjectId
+sro_client	0x561630	sub_561630	CIFRenderStatic::CreateObject
+sro_client	0x561780	sub_561780	CIFRenderStatic::AddModelByObjectId
+sro_client	0x561930	sub_561930	CIFRenderStatic::AddItemModel

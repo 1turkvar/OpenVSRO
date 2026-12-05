@@ -1654,6 +1654,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSOItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSOPackageItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SRentItemRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SRenderStaticModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
@@ -1715,6 +1716,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRenderStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
