@@ -1846,6 +1846,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSetPartyMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillBoard.obj \

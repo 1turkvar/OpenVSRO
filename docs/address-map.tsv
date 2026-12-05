@@ -34009,3 +34009,17 @@ sro_client	0x7d0f90	sub_7D0F90	CIFMallEventPopup::OpenEventCategory
 sro_client	0x7d1040	sub_7D1040	CIFMallEventPopup::~CIFMallEventPopup (scalar deleting)
 sro_client	0x7d1020	sub_7D1020	CIFMallEventPopup::~CIFMallEventPopup (CTextBoard thunk)
 sro_client	0x7d1060	sub_7D1060	SMallNotifyRecord::operator= (implicit)
+sro_client	0x7d5ca0	sub_7D5CA0	CIFSilkRecieveList::CIFSilkRecieveList
+sro_client	0x7d5d60	sub_7D5D60	CIFSilkRecieveList::~CIFSilkRecieveList
+sro_client	0x7d5db0	sub_7D5DB0	CIFSilkRecieveList::CreateObject
+sro_client	0x7d5c70	sub_7D5C70	CIFSilkRecieveList::DestroyObject
+sro_client	0x7d5d50	sub_7D5D50	CIFSilkRecieveList::GetClassMetadataAddress
+sro_client	0x7d5da0	sub_7D5DA0	CIFSilkRecieveList::GetClassMetadataValue
+sro_client	0x7d5c90	sub_7D5C90	CIFSilkRecieveList::GetSharedDispatchMetadata
+sro_client	0x7d5ea0	sub_7D5EA0	CIFSilkRecieveList::RequestSelectedPeriod
+sro_client	0x7d6000	sub_7D6000	CIFSilkRecieveList::CancelSilkHistoryRequest
+sro_client	0x7d60e0	sub_7D60E0	CIFSilkRecieveList::OnCreate
+sro_client	0x7d65f0	sub_7D65F0	CIFSilkRecieveList::RebuildReceiveRows
+sro_client	0x7d6840	sub_7D6840	CIFSilkRecieveList::SelectTab
+sro_client	0x7d5e20	sub_7D5E20	CIFSilkRecieveList::~CIFSilkRecieveList (scalar deleting)
+sro_client	0x7d5d80	sub_7D5D80	CIFSilkRecieveList::IsRequestPending
