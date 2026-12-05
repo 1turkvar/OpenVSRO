@@ -31854,3 +31854,20 @@ sro_client	0x4c4cc0	sub_4C4CC0	CThreadManager::CreateThreads
 sro_client	0x4c7150	sub_4C7150	CSimpleThread::~CSimpleThread (scalar deleting)
 sro_client	0x4c7370	sub_4C7370	CThreadControl::Stop
 sro_client	0x4ae040	sub_4AE040	CSessionTable::CreateNewSession
+sro_client	0x4c4130	sub_4C4130	CKeyExchangeBase::CKeyExchangeBase
+sro_client	0x4c41c0	sub_4C41C0	CKeyExchangeBase::~CKeyExchangeBase (scalar deleting)
+sro_client	0x4c42b0	sub_4C42B0	CKeyExchangeBase::DeriveKey
+sro_client	0x4c4300	sub_4C4300	CKeyExchangeBase::ComputeValue
+sro_client	0x4c4330	sub_4C4330	CKeyExchangeBase::CheckValue
+sro_client	0x4c4570	sub_4C4570	CKeySender::MakeChallenge
+sro_client	0x4c45f0	sub_4C45F0	CKeyRepicient::AcceptServerParams
+sro_client	0x4c4650	sub_4C4650	CKeyRepicient::MakeResponse
+sro_client	0x4c4670	sub_4C4670	CKeyRepicient::CheckPeerValue
+sro_client	0x4d7190	sub_4D7190	CChunkAllocatorST<ServerFramework::CMassiveMsg>::Alloc
+sro_client	0x4d75e0	sub_4D75E0	CChunkAllocatorST<ServerFramework::CMassiveMsg>::Alloc (out-of-line refill path: AllocItemBlock, then PopFree)
+sro_client	0x4d7990	sub_4D7990	CChunkAllocatorST<ServerFramework::CMassiveMsg>::AllocItemBlock
+sro_client	0x43cf50	sub_43CF50	CAutoFileManager::~CAutoFileManager (scalar deleting)
+sro_client	0x4c7700	sub_4C7700	CPackFileManager::CPackFileManager
+sro_client	0x4c7760	sub_4C7760	CPackFileManager::~CPackFileManager
+sro_client	0xc58010	sub_C58010	CShaderBlock::ExtractSectionByName
+sro_client	0xc21ed0	sub_C21ED0	CDungeonObj::SaveLayerLists
