@@ -27587,3 +27587,24 @@ sro_client	0x812970	sub_812970	CIFScrollManager::ArrangeItems
 sro_client	0x812bb0	sub_812BB0	CIFScrollManager::SetVisible (vslot 23)
 sro_client	0x812c20	sub_812C20	CIFScrollManager::InsertItem
 sro_client	0x812ed0	sub_812ED0	CIFScrollManager::RemoveItem
+sro_client	0x65ac10	sub_65AC10	CIFChatModule::DestroyObject
+sro_client	0x65ac40	sub_65AC40	CIFChatModule::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x65ac50	sub_65AC50	CIFChatModule::CIFChatModule
+sro_client	0x65aca0	sub_65ACA0	CIFChatModule::GetClassMetadataAddress (vslot 0)
+sro_client	0x65acb0	sub_65ACB0	CIFChatModule::~CIFChatModule
+sro_client	0x65acd0	sub_65ACD0	CIFChatModule::OnChatScrollChanged
+sro_client	0x65ad00	sub_65AD00	CIFChatModule::OnMouseWheel (vslot 36)
+sro_client	0x65ad40	sub_65AD40	CIFChatModule::InitChatScrollBar
+sro_client	0x65ad50	sub_65AD50	CIFChatModule::InitUserScrollBar
+sro_client	0x65ad60	sub_65AD60	CIFChatModule::ReturnFocusToGame
+sro_client	0x65ad90	sub_65AD90	CIFChatModule::SetChatType
+sro_client	0x65ada0	sub_65ADA0	CIFChatModule::AddUser
+sro_client	0x65ae10	sub_65AE10	CIFChatModule::GetClassMetadataValue (vslot 1)
+sro_client	0x65ae20	sub_65AE20	CIFChatModule::CreateObject
+sro_client	0x65ae90	sub_65AE90	CIFChatModule::`scalar deleting destructor' (vslot 2)
+sro_client	0x65b040	sub_65B040	CIFChatModule::RemoveUser
+sro_client	0x65b2b0	sub_65B2B0	CIFChatModule::ClearChat
+sro_client	0x65b370	sub_65B370	CIFChatModule::AppendChatText
+sro_client	0x65b510	sub_65B510	CIFChatModule::OnCreate (vslot 10)
+sro_client	0x65b720	sub_65B720	CIFChatModule::OnChatKey
+sro_client	0x65ba30	sub_65BA30	CIFChatModule::CollectUsers

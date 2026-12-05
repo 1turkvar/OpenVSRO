@@ -84,9 +84,9 @@ public:
     void RemoveItem(CIFWnd* pItem);
 
     // --- message-map handler ---
-    // 0x812820: the scroll bar moved: the rows of the scrolled-to page are shown and placed, the
+    // 0x812820 (scroll bar 10, position changed): the scroll bar moved: the rows of the scrolled-to page are shown and placed, the
     // others hidden.
-    void OnScrollChanged(int wParam, int lParam);
+    void OnScrollChanged(const int* pInfo, const void* pArgument);
 
     enum
     {

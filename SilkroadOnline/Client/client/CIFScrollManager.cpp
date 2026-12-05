@@ -160,7 +160,7 @@ void CIFScrollManager::PlaceItem(CIFWnd* pItem, const RECT& rcWnd, int nIndex, i
 }
 
 // 0x812820
-void CIFScrollManager::OnScrollChanged(int /*wParam*/, int /*lParam*/)
+void CIFScrollManager::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     RECT rcWnd;   // {x, y, cx, cy}
     GetRect(&rcWnd);
