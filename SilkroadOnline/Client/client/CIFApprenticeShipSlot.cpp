@@ -1,4 +1,5 @@
 #include "CIFApprenticeShipSlot.h"
+#include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFStatic.h"
 #include "CIFButton.h"
 #include "CIFSelectableArea.h"
@@ -37,8 +38,6 @@ SGWndRuntimeClass g_CIFApprenticeShipSlotRuntimeClass("CIFApprenticeShipSlot",
 extern BYTE g_CIFApprenticeShipSlotMessageMap_DAABF0;
 
 // --- unported callees ---
-// 0x7B5410 (CIFPlayerMiniInfo, unported): the render buffer of the local player's own face.
-extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
@@ -376,8 +375,8 @@ void CIFApprenticeShipSlot::SetMember(STrainingCampMember* pMember)
         // The local player's own row shows the face of his player mini info.
         // BUG(CL-1951): the face keeps that texture when the slot later shows another member (only a
         // device reset puts the slot's own render buffer back).
-        m_pFace->SetTexture(CIFPlayerMiniInfo_GetFaceRender(
-            g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO))->m_pTexture);
+        m_pFace->SetTexture(static_cast<CIFPlayerMiniInfo*>(
+            g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO))->GetFaceRender()->m_pTexture);
     }
     else
     {

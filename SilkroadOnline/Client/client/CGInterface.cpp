@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
 #include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
@@ -141,8 +142,6 @@ extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGr
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// CIFPlayerMiniInfo (control 11): the Hwan gauge animation.
-extern void (__thiscall* CIFPlayerMiniInfo_SetBerserkAnimation)(CIFWnd* pWnd, BYTE bAnimate);      // 0x7B4F40
 // CAlramGuideMgrWnd (control 158): the guide icons by control id.
 extern CGWnd* (__thiscall* CAlramGuideMgrWnd_GetOrCreateGuideWindow)(CGWnd* pManager, int nControlId); // 0x65C6F0
 extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);        // 0x65C870
@@ -940,7 +939,7 @@ void CGInterface::SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce)
         bAnimate = 0;
     else
         return;
-    CIFPlayerMiniInfo_SetBerserkAnimation(m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true), bAnimate);
+    static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true))->SetHwanAnimation(bAnimate);
 }
 
 // --- timers, cursor, camera tween ---
