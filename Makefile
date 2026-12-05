@@ -2070,6 +2070,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimBranch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWaveFile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
