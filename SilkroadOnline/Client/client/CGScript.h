@@ -150,6 +150,12 @@ public:
     void* LoadAnimation(const LWString& strName);
 
     // --- the parse handlers (the function table's "<token>" entries) ---
+    void  Parse_S_SetWorldTime(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x50A750
+    void  Parse_S_CameraSetState(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x50B600
+    void  Parse_S_ViewSightRanger(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x50B710
+    void  Parse_S_SubTitle(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);            // 0x50B880
+    void  Parse_S_SoundPlay(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);           // 0x511BF0
+    void  Parse_S_SetBGM(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);              // 0x511E20
     void  Parse_S_ObjectRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x522280
     void  Parse_S_ObjectMoveTo(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x522370
     void  Parse_S_ObjectTurn(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x5225A0
@@ -177,6 +183,12 @@ public:
     void  Parse_S_TextBoxAniDelAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x526060
 
     // --- the execute handlers (the function table's "Process_<token>" entries; see PFN_SCRIPT_PROCESS) ---
+    int   Process_S_SetWorldTime(CScriptCommandBase* pCommand);          // 0x5041B0
+    int   Process_S_CameraSetState(CScriptCommandBase* pCommand);        // 0x504480
+    int   Process_S_ViewSightRanger(CScriptCommandBase* pCommand);       // 0x5044A0
+    int   Process_S_SubTitle(CScriptCommandBase* pCommand);              // 0x507190
+    int   Process_S_SoundPlay(CScriptCommandBase* pCommand);             // 0x5098C0
+    int   Process_S_SetBGM(CScriptCommandBase* pCommand);                // 0x509950
     int   Process_S_ObjectOptionSet(CScriptCommandBase* pCommand);       // 0x51AE40
     int   Process_S_ObjectEquipSet(CScriptCommandBase* pCommand);        // 0x51B000
     int   Process_S_ObjectRelease(CScriptCommandBase* pCommand);         // 0x51B0A0
@@ -249,7 +261,8 @@ public:
     LList<CScriptCommandBase*>::Type m_lstParsed;   // +0x138 the commands in script order (ParseCommand)
     LList<CScriptCommandBase*>::Type m_lstQueue;    // +0x144 the commands to run, by time
     CCameraWorking* m_pCameraTrack;                 // +0x150 the camera track (UpdateCameraPath)
-    int    m_nBgmHandle;                            // +0x154 the background music (-1: none)
+    int    m_nSavedViewRange;                       // +0x154 the world's view range (SWorld option 8)
+                                                    //        before S_ViewSightRanger (-1: unchanged)
     BYTE   m_bCustomCamera;                         // +0x158 the camera does not follow m_pCameraTarget
     BYTE   abyPad159[3];
     DWORD  m_bCameraActive;                         // +0x15C 1: the script camera drives the game camera
@@ -302,7 +315,7 @@ C_ASSERT(offsetof(CGScript, m_dwScriptTimeMs)      == 0x134);
 C_ASSERT(offsetof(CGScript, m_lstParsed)           == 0x138);
 C_ASSERT(offsetof(CGScript, m_lstQueue)            == 0x144);
 C_ASSERT(offsetof(CGScript, m_pCameraTrack)        == 0x150);
-C_ASSERT(offsetof(CGScript, m_nBgmHandle)          == 0x154);
+C_ASSERT(offsetof(CGScript, m_nSavedViewRange)     == 0x154);
 C_ASSERT(offsetof(CGScript, m_bCustomCamera)       == 0x158);
 C_ASSERT(offsetof(CGScript, m_bCameraActive)       == 0x15C);
 C_ASSERT(offsetof(CGScript, m_vCameraLookAt)       == 0x180);

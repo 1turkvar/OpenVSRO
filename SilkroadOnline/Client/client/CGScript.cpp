@@ -38,6 +38,13 @@
 #include "SC_TextBoxAniRelease.h"
 #include "SC_TextBoxAniAdd.h"
 #include "SC_TextBoxAniDelAll.h"
+#include "SC_SetWorldTime.h"
+#include "SC_SubTitle.h"
+#include "SC_CameraSetState.h"
+#include "SC_ViewSightRanger.h"
+#include "SC_SoundPlay.h"
+#include "SC_SetBGM.h"
+#include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CIObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
@@ -105,7 +112,7 @@ namespace
 {
     const DWORD TIMER_CAMERA_END   = 1;
     const DWORD TIMER_CAMERA_SHAKE = 2;
-    const UINT  WORLD_OPTION_BGM   = 8;     // SWorld::SetOption: stop the background music handle
+    const UINT  WORLD_OPTION_VIEW_RANGE = 8;   // SWorld::SetOption / IsOptionEnabled: the view range
     const DWORD FLAG_CAMERA_TRACK  = 0x01;  // m_dwFlags: the camera follows m_pCameraTrack
     const DWORD STOP_EFFECT_NONE   = (DWORD)-1;
     const int   SCRIPT_STOP        = -1;    // PFN_SCRIPT_PROCESS results
@@ -180,7 +187,7 @@ CGScript::CGScript()
     m_pCameraTarget = NULL;
     m_bGameStateSaved = 0;
     m_bCustomCamera = 0;
-    m_nBgmHandle = -1;
+    m_nSavedViewRange = -1;
     m_dwNextObjectId = 0;
 }
 
@@ -193,8 +200,8 @@ CGScript::~CGScript()
         RestoreGameState();
     if ( s_setInstances.empty() )
         CGScript_SetUiModeActive(this, 0);
-    if ( m_nBgmHandle != -1 )
-        g_World.SetOption(WORLD_OPTION_BGM, m_nBgmHandle);
+    if ( m_nSavedViewRange != -1 )
+        g_World.SetOption(WORLD_OPTION_VIEW_RANGE, m_nSavedViewRange);
     // The containers and CGWnd destruct implicitly.
 }
 
@@ -2418,5 +2425,155 @@ int CGScript::Process_S_TextBoxAniDelAll(CScriptCommandBase* pCommandBase)
     if ( !pBox )
         return 0;
     pBox->Clear();
+    return 1;
+}
+
+// --- the world, sound and cinema-bar commands ---
+
+namespace
+{
+    const float kHoursPerDay       = 24.0f;
+    const UINT  kScriptMusicPriority = 3;       // CGEffSoundBody::SetMusicPriority
+    const wchar_t kSubTitleStart[]  = L"STITLE_START";
+    const wchar_t kSubTitleFinish[] = L"STITLE_FINISH";
+}
+
+// 0x50A750
+void CGScript::Parse_S_SetWorldTime(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                    STRING_SEPARATORS_W* pSeparators)
+{
+    SC_SetWorldTime* pCommand = new SC_SetWorldTime;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_byHour = (BYTE)_wtol(strArg.c_str());
+}
+
+// 0x50B600
+void CGScript::Parse_S_CameraSetState(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                      STRING_SEPARATORS_W* pSeparators)
+{
+    SC_CameraSetState* pCommand = new SC_CameraSetState;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_bCustomCamera = (BYTE)_wtol(strArg.c_str());
+}
+
+// 0x50B710
+void CGScript::Parse_S_ViewSightRanger(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                       STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ViewSightRanger* pCommand = new SC_ViewSightRanger;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_nRange = (short)(_wtol(strArg.c_str()) - 1);
+}
+
+// 0x50B880
+void CGScript::Parse_S_SubTitle(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                STRING_SEPARATORS_W* pSeparators)
+{
+    SC_SubTitle* pCommand = new SC_SubTitle;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    if ( !wcscmp(kSubTitleStart, strArg.c_str()) )
+        pCommand->m_byMode = SScriptLetterbox::MODE_START;
+    else if ( !wcscmp(kSubTitleFinish, strArg.c_str()) )
+        pCommand->m_byMode = SScriptLetterbox::MODE_FINISH;
+    else
+        return;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwDurationMs = (DWORD)(__int64)(_wtof(strArg.c_str()) * 1000.0);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nBarHeight = _wtol(strArg.c_str());
+}
+
+// 0x511BF0
+void CGScript::Parse_S_SoundPlay(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                 STRING_SEPARATORS_W* pSeparators)
+{
+    SC_SoundPlay* pCommand = new SC_SoundPlay;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strFile);
+    ExpandText(pCommand->m_strFile);
+    LowerString(pCommand->m_strFile);
+}
+
+// 0x511E20
+void CGScript::Parse_S_SetBGM(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                              STRING_SEPARATORS_W* pSeparators)
+{
+    SC_SetBGM* pCommand = new SC_SetBGM;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_strFile.assign(strArg, 0, LWString::npos);
+    ReadQuotedName(pLine, strArg, pCommand->m_strFile);
+    ExpandText(pCommand->m_strFile);
+    LowerString(pCommand->m_strFile);
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_nUnused = _wtol(strArg.c_str());
+}
+
+// 0x5041B0
+int CGScript::Process_S_SetWorldTime(CScriptCommandBase* pCommandBase)
+{
+    SC_SetWorldTime* pCommand = static_cast<SC_SetWorldTime*>(pCommandBase);
+    g_World.SetTimeOfDay((float)((double)pCommand->m_byHour / kHoursPerDay), 0);
+    return 1;
+}
+
+// 0x504480
+int CGScript::Process_S_CameraSetState(CScriptCommandBase* pCommandBase)
+{
+    m_bCustomCamera = static_cast<SC_CameraSetState*>(pCommandBase)->m_bCustomCamera;
+    return 1;
+}
+
+// 0x5044A0
+int CGScript::Process_S_ViewSightRanger(CScriptCommandBase* pCommandBase)
+{
+    SC_ViewSightRanger* pCommand = static_cast<SC_ViewSightRanger*>(pCommandBase);
+    if ( m_nSavedViewRange == -1 )
+        m_nSavedViewRange = g_World.IsOptionEnabled(WORLD_OPTION_VIEW_RANGE);
+    g_World.SetOption(WORLD_OPTION_VIEW_RANGE, pCommand->m_nRange);
+    return 1;
+}
+
+// 0x507190
+int CGScript::Process_S_SubTitle(CScriptCommandBase* pCommandBase)
+{
+    SC_SubTitle* pCommand = static_cast<SC_SubTitle*>(pCommandBase);
+    m_letterbox.Reset();   // inline 0x504520
+    m_letterbox.byMode = pCommand->m_byMode;
+    m_letterbox.dwDurationMs = pCommand->m_dwDurationMs;
+    m_letterbox.nBarHeight = pCommand->m_nBarHeight;
+    return 1;
+}
+
+// 0x5098C0
+int CGScript::Process_S_SoundPlay(CScriptCommandBase* pCommandBase)
+{
+    SC_SoundPlay* pCommand = static_cast<SC_SoundPlay*>(pCommandBase);
+    g_pSoundBody->PlayOneShotSound(WideToLString(pCommand->m_strFile), NULL, 1.0f);
+    return 1;
+}
+
+// 0x509950
+int CGScript::Process_S_SetBGM(CScriptCommandBase* pCommandBase)
+{
+    SC_SetBGM* pCommand = static_cast<SC_SetBGM*>(pCommandBase);
+    const LString strFile = WideToLString(pCommand->m_strFile);
+    g_pSoundBody->SetMusicPriority(strFile.c_str(), kScriptMusicPriority, 1);
     return 1;
 }
