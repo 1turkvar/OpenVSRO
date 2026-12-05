@@ -7578,6 +7578,261 @@ int CGInterface::OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
     return 1;
 }
 
+// 0x811350 / 0x811200 (CIFCOSManager, unported; window 39): the active COS's action on / off; the next
+// own COS becomes the active one.
+extern void (__thiscall* CIFCOSManager_ToggleActiveCOSAction)(CIFWnd* pManager);                    // 0x811350
+extern void (__thiscall* CIFCOSManager_SelectNextCOS)(CIFWnd* pManager);                            // 0x811200
+
+// 0x00EEF5F6 / 0x00EEF5F7: the siege allies / enemies (guild relation 201 / 203 / 202 / 204) are not
+// drawn (CICUser / CICCos / CICGuard); hotkey commands 0x801F / 0x8020 flip them.
+BYTE g_bHideSiegeAllies = 0;
+BYTE g_bHideSiegeEnemies = 0;
+
+namespace
+{
+    const int   MSGBOX_GAME_EXIT           = 30;    // F10: the exit box
+    const int   WND_PARTY_MATCH_130        = 130;
+    const int   WND_AUTO_POTION_135        = 135;
+    const WORD  kOpSelectedUser30C4        = 0x30C4;   // {DWORD GID of the selected player}
+    const int   QUICK_SLOT_PAGE_SPACE      = 40;    // Space held: the digits use the second bar
+    const int   QUICK_SLOT_DIGIT_ZERO      = 10;    // '0' is the tenth slot
+    const DWORD HEADING_MOVE_PERIOD        = 500;   // TIMER_HEADING_MOVE while the forward key steers
+
+    // Hotkey commands (TranslateHotkeyToCommand) besides the window letters.
+    const int   COMMAND_NONE               = -1;    // no binding: the digits use the quick bar
+    const int   COMMAND_HWAN               = 9;
+    const int   COMMAND_COS_ACTION         = 33;
+    const int   COMMAND_COS_COMMAND_6      = 34;
+    const int   COMMAND_COS_COMMAND_2      = 35;
+    const int   COMMAND_COS_COMMAND_1      = 36;
+    const int   COMMAND_COS_COMMAND_0      = 45;
+    const int   COMMAND_COS_COMMAND_3      = 46;
+    const int   COMMAND_WHISPER_REPLY      = 'R';
+    const int   COMMAND_NEXT_COS           = 'W';
+    const int   COMMAND_FIRST_SHORTCUT     = 'X';
+    const int   COMMAND_NEXT_TARGET        = 0x8019;
+    const int   COMMAND_PREVIOUS_TARGET    = 0x801A;
+    const int   COMMAND_SELECTED_USER      = 0x801B;
+    const int   COMMAND_TURN_TO_TARGET     = 0x801C;
+    const int   COMMAND_HIDE_SIEGE_ALLIES  = 0x801F;
+    const int   COMMAND_HIDE_SIEGE_ENEMIES = 0x8020;
+    const BYTE  COS_ARG_NONE               = 0xFF;
+}
+
+// 0x799120: toggle the guild window (NIF 176), opened in the guild view.
+void CGInterface::ToggleGuildWindow()
+{
+    static_cast<CNIFGuildWnd*>(g_NInterfaceResource.GetInterface(NIF_COMMUNITY))->ToggleGuildWindow();
+}
+
+// 0x780610 (message map: WM_KEYDOWN)
+int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
+{
+    if ( m_bInputLock == 1 )
+        return 1;
+    if ( m_nTargetingMode )
+        return IsTargetingModeActive();   // 0x779180 (the key arguments unused)
+
+    // The fixed keys: the arrows move, F1 .. F4 page the quick bar, F9 the camera, F10 exits, F12 hides.
+    switch ( nChar )
+    {
+    case VK_LEFT:
+        if ( !IsUiBlockingInput(0) && !m_bCameraFlag3CE )
+        {
+            RequestStopMovement();
+            m_adwArrowKey[1] = m_navDeadreckon.SetMovementFlags(MOVE_FLAG_TURN_LEFT);
+        }
+        break;
+    case VK_UP:
+        if ( !IsUiBlockingInput(0) && !m_bCameraFlag3CE )
+        {
+            RequestStopMovement();
+            m_adwArrowKey[0] = m_navDeadreckon.SetMovementFlags(MOVE_FLAG_FORWARD);
+            if ( m_adwArrowKey[0] && m_navDeadreckon.ComputeApproachDirection() )
+                AddTimer(TIMER_ARROW_FORWARD, HEADING_MOVE_PERIOD);   // 0x777B90
+        }
+        break;
+    case VK_RIGHT:
+        if ( !IsUiBlockingInput(0) && !m_bCameraFlag3CE )
+        {
+            RequestStopMovement();
+            m_adwArrowKey[2] = m_navDeadreckon.SetMovementFlags(MOVE_FLAG_TURN_RIGHT);
+        }
+        break;
+    case VK_F1:
+    case VK_F2:
+    case VK_F3:
+    case VK_F4:
+        GetUnderMenuBar()->SetShortcutPage(nChar - VK_F1);
+        break;
+    case VK_F9:
+        CycleCameraMode(-1);
+        break;
+    case VK_F10:
+        if ( !GetNewItemMallWnd() )
+        {
+            CMessageBoxManager* pBoxes = GetMessageBoxManager();
+            if ( !pBoxes->HasMessageBox(MSGBOX_GAME_EXIT) )
+                pBoxes->CreateMessageBox(g_pCGInterface, MSGBOX_GAME_EXIT, 0, g_dwLocalPlayerGID, LWString(L""));
+        }
+        break;
+    case VK_F12:
+        ToggleAllWindows();
+        break;
+    default:
+        break;
+    }
+
+    // The bound hotkeys.
+    const int nCommand = TranslateHotkeyToCommand(&nChar, &dwFlags);
+    switch ( nCommand )
+    {
+    case COMMAND_HWAN:
+        ReleaseHwanIfFull();
+        break;
+    case COMMAND_COS_ACTION:
+        CIFCOSManager_ToggleActiveCOSAction(GetCosManagerWnd());
+        break;
+    case COMMAND_COS_COMMAND_6:
+        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 6, COS_ARG_NONE);
+        break;
+    case COMMAND_COS_COMMAND_2:
+        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 2, COS_ARG_NONE);
+        break;
+    case COMMAND_COS_COMMAND_1:
+        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 1, COS_ARG_NONE);
+        break;
+    case COMMAND_COS_COMMAND_0:
+        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 0, COS_ARG_NONE);
+        break;
+    case COMMAND_COS_COMMAND_3:
+        CIFCOSManager_RelayToActiveCOSControl(GetCosManagerWnd(), 3, COS_ARG_NONE);
+        break;
+    case 'A':
+        ToggleWindow74();
+        break;
+    case 'C':
+        ToggleQuestPanel();
+        break;
+    case 'E':
+        TogglePartyMatchWnd(m_windows.FindValueByKey(WND_PARTY_MATCH_130, true) ? 0 : 1);
+        break;
+    case 'G':
+        OnHotkeyCommand(100, 1008);
+        break;
+    case 'H':
+        ToggleHelpWindow();
+        break;
+    case 'I':
+        ToggleInventoryPanel();
+        break;
+    case 'L':
+        ToggleWindow77();
+        break;
+    case 'M':
+        ToggleWorldMapGuide();
+        break;
+    case 'N':
+        OnHotkeyCommand(100, 1000);
+        break;
+    case 'P':
+        ToggleWindow72();
+        break;
+    case 'Q':
+        ToggleQuestListWindow();
+        break;
+    case COMMAND_WHISPER_REPLY:
+    {
+        // whisper back to the last whisper's sender
+        CIFChatViewer* pChat = static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true));
+        LWString strTarget = pChat->GetLastWhisperTarget();
+        if ( !strTarget.empty() )
+            static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+                ->SetWhisperPrefix(&strTarget);   // inline 0x777D10
+        break;
+    }
+    case 'S':
+        ToggleSkillPanel();
+        break;
+    case 'T':
+        ToggleAutoPotionWnd(m_windows.FindValueByKey(WND_AUTO_POTION_135, true) ? 0 : 1);
+        break;
+    case 'U':
+        ToggleGuildWindow();
+        break;
+    case COMMAND_CAPTURE_MODE:
+        g_bCaptureMode = 1;
+        break;
+    case COMMAND_NEXT_COS:
+        CIFCOSManager_SelectNextCOS(GetCosManagerWnd());
+        break;
+    case COMMAND_FIRST_SHORTCUT:
+        GetUnderMenuBar()->ActivateShortcut(0);
+        break;
+    case 'Y':
+        ToggleEnchantWnd(g_NInterfaceResource.GetInterface(NIF_ENCHANT) ? 0 : 1);
+        break;
+    case COMMAND_ITEM_NAMES:
+        g_bShowItemNames = 1;
+        break;
+    case COMMAND_NEXT_TARGET:
+        if ( const DWORD dwNext = FindNextTarget() )
+            SendSelectTargetPacket(dwNext);
+        break;
+    case COMMAND_PREVIOUS_TARGET:
+        if ( CIGIDObject::GetGidObject(m_dwPrevSelectedObjectId) )
+            SendSelectTargetPacket(m_dwPrevSelectedObjectId);
+        else
+            m_dwPrevSelectedObjectId = 0;
+        break;
+    case COMMAND_SELECTED_USER:
+    {
+        CIGIDObject* pSelected = CIGIDObject::GetGidObject(m_dwSelectedObjectId);
+        if ( pSelected && pSelected->IsKindOf(&g_CICUserRuntimeClass) && BeginNetRequest(kOpSelectedUser30C4, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpSelectedUser30C4);
+            msg.BeginWrite();
+            msg << m_dwSelectedObjectId;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        break;
+    }
+    case COMMAND_TURN_TO_TARGET:
+        TurnCameraToTarget(m_dwSelectedObjectId);
+        break;
+    case COMMAND_HIDE_SIEGE_ALLIES:
+        g_bHideSiegeAllies = !g_bHideSiegeAllies;
+        break;
+    case COMMAND_HIDE_SIEGE_ENEMIES:
+        g_bHideSiegeEnemies = !g_bHideSiegeEnemies;
+        break;
+    case COMMAND_NONE:
+    {
+        // No binding: Ctrl + 1..8 selects a party member, the digits use the quick bar (Space: the
+        // second bar).
+        const int nBase = GetKeyState(VK_SPACE) < 0 ? QUICK_SLOT_PAGE_SPACE : 0;
+        if ( GetKeyState(VK_CONTROL) < 0 )
+        {
+            if ( nChar >= '1' && nChar <= '8' )
+                SelectPartyMemberByHotkey(nChar);
+        }
+        else if ( nChar >= '1' && nChar <= '9' )
+        {
+            GetUnderMenuBar()->ActivateShortcut(nBase + (nChar - '0'));
+        }
+        else if ( nChar == '0' )
+        {
+            GetUnderMenuBar()->ActivateShortcut(nBase + QUICK_SLOT_DIGIT_ZERO);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return 1;
+}
+
 // 0x782620 (index CreateMessageBox): replace window 31 by a new practice box (kinds 0 / 3: the skill
 // practice box, 320 x 334; 1 / 4: the skill removal box, 300 x 244), raise it and centre it.
 CIFWnd* CGInterface::CreatePracticeBox(int nKind)

@@ -274,6 +274,8 @@ public:
     void  ToggleQuestReWnd(BYTE bOpen);
     // 0x7990E0: flip the visibility of the quest list (NIF 76).
     void  ToggleQuestListWindow();
+    // 0x799120: toggle the guild window (NIF 176), opened in the guild view.
+    void  ToggleGuildWindow();
     // 0x788270: create a simple message box (CIFMessageBox, layout 9: text dialog 360 x 151) under
     // pParent (NULL: the interface) with the text strText, the title text key strTitleKey and the buttons
     // byListButtons; its buttons notify pNotifyTarget (NULL: the parent). It is centred, gets the next
@@ -625,6 +627,10 @@ public:
     void  SetCameraMode(int nMode);
     // 0x780590: the next (-1) / previous (-2) camera mode, or nMode itself.
     void  CycleCameraMode(int nMode);
+    // 0x780610 (message map, WM_KEYDOWN): the arrows move, F1 .. F4 page the quick bar, F9 / F10 / F12;
+    // then the bound hotkey (TranslateHotkeyToCommand): the windows, COS commands, targets, the siege
+    // filters, or (unbound) the quick bar digits and Ctrl + digit party members.
+    int   OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags);
     // 0x780EE0: dwTargetId is the selection of the target and quick party windows; the dead local player
     // selected opens the revive box.
     void  OnTargetChanged(DWORD dwTargetId);
