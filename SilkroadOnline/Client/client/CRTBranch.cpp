@@ -3,6 +3,7 @@
 #include "CRTSkeleton.h"     // FindBranchContainingSocket (0xC2C890)
 #include "CRTBone.h"         // the bone sockets (g_runtimeBonePool)
 #include "CRTDummy.h"        // the dummy sockets (g_runtimeDummyPool)
+#include "CPrimNode.h"       // the source socket primitives
 #include <intrin.h>   // __debugbreak
 #include <string.h>   // _stricmp
 
@@ -33,8 +34,6 @@ extern CRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LStrin
 static const char s_szRTSkeletonFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTSkeleton.cpp";
 
-// The source socket primitive's name accessor (primitive vtable slot 2, +0x08).
-typedef const LString* (__thiscall* FnGetSocketName)(SPrimSocketDesc* self);
 
 // --------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -167,13 +166,13 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
 
     for (int i = 0; i < count; ++i)
     {
-        SPrimSocketDesc* prim = reinterpret_cast<SPrimSocketDesc*>(source[i]);
+        CPrimNode* prim = reinterpret_cast<CPrimNode*>(source[i]);
 
         // BUG("Unknown primitive socket kinds and pool allocation failures dereference null"): only
         // signed-short kinds 1/2 allocate; other kinds (and a dry pool) leave `socket` null, which the
         // virtual initialise call below then dereferences.
         CRTSocket* socket = NULL;
-        switch (static_cast<short>(prim->kind))
+        switch (static_cast<short>(prim->m_field04))
         {
         case 1: socket = g_runtimeBonePool.New();  break;   // 0xC51D30
         case 2: socket = g_runtimeDummyPool.New(); break;   // 0xC51E80
@@ -183,8 +182,7 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
         {
             // The diagnostic names the failed socket's primitive. The original selects the LString's SSO
             // buffer or heap pointer by its capacity; LString::c_str() reproduces that selection.
-            FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
-            const LString* failedName = getName(socket->m_pPrimitive);
+            const LString* failedName = socket->m_pPrimitive->GetName();
             if (!BSAssertDialog(763, s_szRTSkeletonFile, "Skeleton Create Failed. [%s]", failedName->c_str()))
                 __debugbreak();
 
@@ -198,8 +196,7 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
 
         // Name the socket by its primitive's name (primitive vtable slot 2). A duplicate name overwrites
         // the mapped socket; both objects remain owned by m_sockets.
-        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
-        const LString* socketName = getName(socket->m_pPrimitive);
+        const LString* socketName = socket->m_pPrimitive->GetName();
         m_socketByName[*socketName] = socket;
     }
 
@@ -217,8 +214,7 @@ CRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
     for (int i = 0; i < nCount; ++i)
     {
         CRTSocket* socket = m_sockets[i];
-        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->m_pPrimitive->vftable[2]);
-        if (_stricmp(getName(socket->m_pPrimitive)->c_str(), name->c_str()) == 0)
+        if (_stricmp(socket->m_pPrimitive->GetName()->c_str(), name->c_str()) == 0)
         {
             if (pnIndex)
                 *pnIndex = i;
