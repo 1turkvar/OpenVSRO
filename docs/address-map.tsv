@@ -26707,3 +26707,6 @@ sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
 sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
 sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
 sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
+sro_client	0x95f510	sub_95F510	CSkillData::HasActiveEffects
+sro_client	0x95f690	sub_95F690	CSkillData::AccumulateEffects
+sro_client	0x960b50	sub_960B50	CSkillData::AppendEffectDescription
