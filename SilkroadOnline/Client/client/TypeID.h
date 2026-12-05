@@ -106,6 +106,22 @@ struct STypeID
     bool IsTypeId_3_3_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1; }
     // 0x5DD680: consumable TypeID3 13.
     bool IsTypeId_3_3_13() const { return IsItem() && GetTID2() == 3 && GetTID3() == 13; }
+    // 0x666E10 / 0x666CE0: consumable TypeID3 2 / 6.
+    bool IsTypeId_3_3_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 2; }
+    bool IsTypeId_3_3_6() const { return IsItem() && GetTID2() == 3 && GetTID3() == 6; }
+    // 0x56FBF0 (index IsItemType_3_3_10_2): consumable TypeID3 10, TypeID4 2.
+    bool IsTypeId_3_3_10_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 10 && GetTID4() == 2; }
+    // 0x56FD20 / 0x56FDA0 / 0x56FE20: consumable TypeID3 11, TypeID4 3 / 5 / 7.
+    bool IsTypeId_3_3_11_3() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 3; }
+    bool IsTypeId_3_3_11_5() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 5; }
+    bool IsTypeId_3_3_11_7() const { return IsItem() && GetTID2() == 3 && GetTID3() == 11 && GetTID4() == 7; }
+    // 0x666EB0 (index IsPackedTypeInGroup): consumable TypeID3 12, TypeID4 1, 2 or 3.
+    bool IsTypeId_3_3_12_123() const
+    {
+        return IsItem() && GetTID2() == 3 && GetTID3() == 12 && GetTID4() >= 1 && GetTID4() <= 3;
+    }
+    // 0x667000 (index IsTypeId_3_3_12_3): consumable TypeID3 12, TypeID4 3.
+    bool IsTypeId_3_3_12_3() const { return IsItem() && GetTID2() == 3 && GetTID3() == 12 && GetTID4() == 3; }
 
     // The item kinds of the item instance code (CSOItem, SOItem.cpp; out-of-line __thiscall on the
     // type word in the original, names after the index).

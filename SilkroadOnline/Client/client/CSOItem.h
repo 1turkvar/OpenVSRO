@@ -144,6 +144,7 @@ public:
     CategoryOptionVec*  GetCategoryOptions()            { return &m_vecCategoryOptions; }  // 0x8BA410
     void                SetSlot(DWORD dwSlot)           { m_dwSlot = dwSlot; }              // 0x8BA420
     DWORD               GetSlot() const                 { return m_dwSlot; }                // 0x8BA430
+    DWORD               GetOverlapCount() const         { return m_dwQuantity; }            // 0x8BA460
     DWORD               GetRefItemId() const            { return m_dwRefItemId; }           // 0x8BA470
     void                SetDurability(DWORD dwValue)    { m_dwDurability = dwValue; }       // 0x8BA480
     void                SetQuantity(DWORD dwValue)      { m_dwQuantity = dwValue; }         // 0x8BA490
