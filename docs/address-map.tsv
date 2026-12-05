@@ -25613,3 +25613,16 @@ sro_client	0x57e820	sub_57E820	CNIFAllianceSlot::DispatchInputTree
 sro_client	0x57fdc0	sub_57FDC0	CNIFAllianceSlot::OnBindControls
 sro_client	0x57d0a0	sub_57D0A0	CNIFAllianceSlot::SetGuild
 sro_client	0x57d240	sub_57D240	CNIFAllianceSlot::UpdateSelection
+sro_client	0x5bc010	sub_5BC010	CNIFHostileSlot::CNIFHostileSlot
+sro_client	0x5bc050	sub_5BC050	CNIFHostileSlot::~CNIFHostileSlot
+sro_client	0x5bc430	sub_5BC430	CNIFHostileSlot::`scalar deleting destructor'
+sro_client	0x5bc3a0	sub_5BC3A0	CNIFHostileSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5bc3c0	sub_5BC3C0	CNIFHostileSlot::CreateObject
+sro_client	0x5bbda0	sub_5BBDA0	CNIFHostileSlot::DestroyObject
+sro_client	0x5bc040	sub_5BC040	CNIFHostileSlot::GetClassMetadataAddress
+sro_client	0x5bc3b0	sub_5BC3B0	CNIFHostileSlot::GetClassMetadataValue
+sro_client	0x5bc000	sub_5BC000	CNIFHostileSlot::GetSharedDispatchMetadata
+sro_client	0x5bdee0	sub_5BDEE0	CNIFHostileSlot::DispatchInputTree
+sro_client	0x5be5f0	sub_5BE5F0	CNIFHostileSlot::OnBindControls
+sro_client	0x5bd740	sub_5BD740	CNIFHostileSlot::SetGuild
+sro_client	0x5bd850	sub_5BD850	CNIFHostileSlot::UpdateSelection
