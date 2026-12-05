@@ -31721,3 +31721,4 @@ sro_client	0xa46700	sub_A46700	CClassLink<CIDamageText>::CClassLink
 sro_client	0xa46400	sub_A46400	CClassLink<CIDamageText>::Unlink
 sro_client	0xa46760	sub_A46760	CClassLink<CIDamageText>::~CClassLink
 sro_client	0xa46770	sub_A46770	CClassLink<CIDamageText>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0x96fbf0	sub_96FBF0	CWorldMapGuideDataManager::ParseRecord
