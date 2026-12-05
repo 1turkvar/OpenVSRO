@@ -27606,3 +27606,6 @@ sro_client	0x5044f0	sub_5044F0	SC_DecoSkillTargetFire::SC_DecoSkillTargetFire
 sro_client	0x5071d0	sub_5071D0	SC_DecoSkillTargetFire::~SC_DecoSkillTargetFire
 sro_client	0x503a50	sub_503A50	SC_Ride::SC_Ride
 sro_client	0x5066d0	sub_5066D0	SC_Ride::~SC_Ride
+sro_client	0x51ea20	sub_51EA20	CGScript::RenderLighting
+sro_client	0x51d890	sub_51D890	CGScript::RenderLetterbox
+sro_client	0x529580	sub_529580	CGScript::RegisterScriptFunctions

@@ -77,6 +77,8 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (S_DecoSkillTarget)
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (FindSkillEffectDef)
 #include "NavMesh_new/RegionID.h"               // NavPlace (S_Teleport)
+#include "CRStateMgr.h"                         // g_RStateMgr (0x01112428): the render-state cache
+#include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
 #include "SGFXCamera.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CCOSDataMgr.h"                        // the local player's COS list
@@ -118,8 +120,7 @@ CIFTextBox* g_pScriptLogTextBox = NULL;
 extern BYTE g_CGScriptMessageMap_D82F84;
 
 // --- unported callees ---
-// 0x529580 (index RegisterScriptFunctions): fill s_hashScriptFunctions once (106 entries).
-extern void (__cdecl* CGScript_RegisterScriptFunctions)();                                          // 0x529580
+
 
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
@@ -234,13 +235,13 @@ namespace
 CGScript::CGScript()
 {
     s_setInstances.insert(this);
-    CGScript_RegisterScriptFunctions();
+    RegisterScriptFunctions();
     m_pCameraTrack = NULL;
     m_dwFlags = 0;
     m_dwScriptTimeMs = 0;
-    m_by1B8 = 0;
-    m_dw1BC = 0;
-    m_dw1C0 = 0;
+    m_byBarSpeed = 0;
+    m_nBarHeight = 0;
+    m_nBarTargetHeight = 0;
     m_bObjectsHidden = 0;
     m_bCameraActive = 0;
     m_pCameraTarget = NULL;
@@ -4247,4 +4248,291 @@ void CGScript::SaveGameData(DWORD dwObjectId)
     g_pLocalPlayer->OnTimer(CICPlayer::TIMER_DISTANCE_INDEX);
     m_pCameraTarget = pClone;
     m_mapObject.insert(LMap<DWORD, CICharactor*>::Type::value_type(dwObjectId, pClone));
+}
+
+// --- the screen overlays ---
+
+namespace
+{
+    const DWORD kScreenQuadFVF   = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;   // 0x144
+    const float kScreenQuadZ     = 1.0f;
+    const float kScreenQuadRhw   = 0.1f;
+    const float kFullAlpha       = 255.0f;
+    const DWORD kBarColor        = 0xFF000000;   // the cinema bars: opaque black
+    const DWORD kBarSpeedDivisor = 30;           // m_byBarSpeed: pixels per 30 ms
+
+    // The colour-only states of the screen quads (no texture, the diffuse colour and alpha).
+    void BeginScreenQuads()
+    {
+        g_RStateMgr.SetFVF(kScreenQuadFVF);
+        g_RStateMgr.SetTexture(0, NULL);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    }
+    // The colour stage back to the texture.
+    void EndScreenQuads()
+    {
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    }
+    // One corner of a screen quad (the texture coordinates are left as they are).
+    void SetScreenVertex(SScriptLetterbox::SVertex& vertex, float x, float y, DWORD dwColor)
+    {
+        vertex.x = x;
+        vertex.y = y;
+        vertex.z = kScreenQuadZ;
+        vertex.rhw = kScreenQuadRhw;
+        vertex.dwColor = dwColor;
+    }
+    // An alpha of 0 .. 255 from fAlpha (clamped).
+    BYTE ClampAlpha(float fAlpha)
+    {
+        if ( fAlpha > kFullAlpha )
+            return (BYTE)(int)kFullAlpha;
+        if ( fAlpha < 0.0f )
+            return 0;
+        return (BYTE)(int)fAlpha;
+    }
+}
+
+// 0x51EA20
+void CGScript::RenderLighting()
+{
+    if ( m_lstLightings.empty() )
+        return;
+    BeginScreenQuads();
+    LList<sSLightingTime*>::Type::iterator it = m_lstLightings.begin();
+    while ( it != m_lstLightings.end() )
+    {
+        sSLightingTime* pLighting = *it;
+        pLighting->m_currentTime += g_dwElapsedTime;
+        const DWORD dwElapsedMs = (DWORD)pLighting->m_currentTime;
+        if ( pLighting->dwDurationMs < dwElapsedMs )
+        {
+            delete pLighting;   // the original: ~sFadeBase, then free
+            it = m_lstLightings.erase(it);
+            continue;
+        }
+        const float fRemaining = (float)((double)(pLighting->dwDurationMs - dwElapsedMs) / (double)pLighting->dwDurationMs);
+        switch ( pLighting->byMode )
+        {
+        case sSLightingTime::MODE_FADE_OUT:
+            pLighting->byAlpha = ClampAlpha(fRemaining * kFullAlpha);
+            break;
+        case sSLightingTime::MODE_FADE_IN:
+            pLighting->byAlpha = ClampAlpha(kFullAlpha - fRemaining * kFullAlpha);
+            break;
+        case sSLightingTime::MODE_TIMELINE:
+            // BUG(CL-1924): Update advances the timeline by the frame time again, so a timeline overlay
+            // runs at twice the speed against dwDurationMs.
+            pLighting->Update(g_dwElapsedTime);
+            break;
+        }
+        const DWORD dwColor = ((DWORD)pLighting->byAlpha << 24) | ((DWORD)pLighting->byRed << 16)
+                              | ((DWORD)pLighting->byGreen << 8) | pLighting->byBlue;
+        const float fWidth = (float)m_nScreenWidth;
+        const float fHeight = (float)m_nScreenHeight;
+        SetScreenVertex(pLighting->aVertices[0], 0.0f, 0.0f, dwColor);
+        SetScreenVertex(pLighting->aVertices[1], fWidth, 0.0f, dwColor);
+        SetScreenVertex(pLighting->aVertices[2], fWidth, fHeight, dwColor);
+        SetScreenVertex(pLighting->aVertices[3], 0.0f, fHeight, dwColor);
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, pLighting->aVertices, sizeof(SScriptLetterbox::SVertex));
+        ++it;
+    }
+    EndScreenQuads();
+}
+
+// 0x51D890
+void CGScript::RenderLetterbox()
+{
+    if ( m_nBarTargetHeight == m_nBarHeight && !m_nBarHeight )
+        return;
+    const int nBackBufferWidth = g_nBackBufferWidth;
+    const int nBackBufferHeight = g_nBackBufferHeight;
+    // slide the bar height towards the target
+    const int nStep = (int)(g_dwElapsedTime * m_byBarSpeed / kBarSpeedDivisor);
+    if ( m_nBarHeight < m_nBarTargetHeight )
+    {
+        m_nBarHeight += nStep;
+        if ( m_nBarHeight > m_nBarTargetHeight )
+            m_nBarHeight = m_nBarTargetHeight;
+    }
+    else if ( m_nBarHeight > m_nBarTargetHeight )
+    {
+        m_nBarHeight -= nStep;
+        if ( m_nBarHeight < m_nBarTargetHeight )
+            m_nBarHeight = m_nBarTargetHeight;
+    }
+
+    // the top bar, then the same quad moved to the bottom
+    SScriptLetterbox::SVertex aBar[4];
+    const float fWidth = (float)nBackBufferWidth;
+    const float fHeight = (float)m_nBarHeight;
+    SetScreenVertex(aBar[0], 0.0f, 0.0f, kBarColor);
+    SetScreenVertex(aBar[1], fWidth, 0.0f, kBarColor);
+    SetScreenVertex(aBar[2], fWidth, fHeight, kBarColor);
+    SetScreenVertex(aBar[3], 0.0f, fHeight, kBarColor);
+    BeginScreenQuads();
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aBar, sizeof(SScriptLetterbox::SVertex));
+    const float fBottom = (float)(nBackBufferHeight - m_nBarHeight);
+    for ( int i = 0; i < 4; ++i )
+        aBar[i].y += fBottom;
+    g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, aBar, sizeof(SScriptLetterbox::SVertex));
+    EndScreenQuads();
+}
+
+// --- the function table ---
+
+namespace
+{
+    // RegisterScriptFunctions: the script tokens and their parse handlers (0xD86C60 .. 0xD865A8), then
+    // "Process_<token>" and the execute handlers (0xD86578 .. 0xD85B70), in the order of the original.
+    struct SScriptParseEntry
+    {
+        const wchar_t*   pszName;
+        PFN_SCRIPT_PARSE pfnParse;
+    };
+    struct SScriptProcessEntry
+    {
+        const wchar_t*     pszName;
+        PFN_SCRIPT_PROCESS pfnProcess;
+    };
+    const SScriptParseEntry kScriptParseEntries[] =
+    {
+        { L"S_SetWorldTime",         &CGScript::Parse_S_SetWorldTime },
+        { L"S_Start",                &CGScript::Parse_S_Start },
+        { L"S_End",                  &CGScript::Parse_S_End },
+        { L"S_SubTitle",             &CGScript::Parse_S_SubTitle },
+        { L"S_ChatPlayer",           &CGScript::Parse_S_ChatPlayer },
+        { L"S_ChatNotice",           &CGScript::Parse_S_ChatNotice },
+        { L"S_ObjectCreate",         &CGScript::Parse_S_ObjectCreate },
+        { L"S_ObjectCreateIndex",    &CGScript::Parse_S_ObjectCreateIndex },
+        { L"S_ObjectOptionSet",      &CGScript::Parse_S_ObjectOptionSet },
+        { L"S_ObjectEquipSet",       &CGScript::Parse_S_ObjectEquipSet },
+        { L"S_ObjectEquipSetIndex",  &CGScript::Parse_S_ObjectEquipSetIndex },
+        { L"S_ObjectRelease",        &CGScript::Parse_S_ObjectRelease },
+        { L"S_ObjectMoveTo",         &CGScript::Parse_S_ObjectMoveTo },
+        { L"S_ObjectAniToName",      &CGScript::Parse_S_ObjectAniToName },
+        { L"S_ObjectAniToNameDel",   &CGScript::Parse_S_ObjectAniToNameDel },
+        { L"S_ObjectAniToIndex",     &CGScript::Parse_S_ObjectAniToIndex },
+        { L"S_ObjectAniToIndexDel",  &CGScript::Parse_S_ObjectAniToIndexDel },
+        { L"S_ObjectAniStopAll",     &CGScript::Parse_S_ObjectAniStopAll },
+        { L"S_ObjectTurn",           &CGScript::Parse_S_ObjectTurn },
+        { L"S_ObjectMotionState",    &CGScript::Parse_S_ObjectMotionState },
+        { L"S_EffectCreate",         &CGScript::Parse_S_EffectCreate },
+        { L"S_EffectRelease",        &CGScript::Parse_S_EffectRelease },
+        { L"S_DecoEftAdd",           &CGScript::Parse_S_DecoEftAdd },
+        { L"S_DecoEftClear",         &CGScript::Parse_S_DecoEftClear },
+        { L"S_StaticCreate",         &CGScript::Parse_S_StaticCreate },
+        { L"S_StaticCreateEx",       &CGScript::Parse_S_StaticCreateEx },
+        { L"S_StaticRelease",        &CGScript::Parse_S_StaticRelease },
+        { L"S_TextBoxCreate",        &CGScript::Parse_S_TextBoxCreate },
+        { L"S_TextBoxCreateEx",      &CGScript::Parse_S_TextBoxCreateEx },
+        { L"S_TextBoxAdd",           &CGScript::Parse_S_TextBoxAdd },
+        { L"S_TextBoxRelease",       &CGScript::Parse_S_TextBoxRelease },
+        { L"S_TextBoxDel",           &CGScript::Parse_S_TextBoxDel },
+        { L"S_TextBoxDelAll",        &CGScript::Parse_S_TextBoxDelAll },
+        { L"S_TextBoxAniCreate",     &CGScript::Parse_S_TextBoxAniCreate },
+        { L"S_TextBoxAniCreateEx",   &CGScript::Parse_S_TextBoxAniCreateEx },
+        { L"S_TextBoxAniRelease",    &CGScript::Parse_S_TextBoxAniRelease },
+        { L"S_TextBoxAniAdd",        &CGScript::Parse_S_TextBoxAniAdd },
+        { L"S_TextBoxAniDelAll",     &CGScript::Parse_S_TextBoxAniDelAll },
+        { L"S_Teleport",             &CGScript::Parse_S_Teleport },
+        { L"S_Lighting",             &CGScript::Parse_S_Lighting },
+        { L"S_SoundPlay",            &CGScript::Parse_S_SoundPlay },
+        { L"S_CameraCreate",         &CGScript::Parse_S_CameraCreate },
+        { L"S_CameraRelease",        &CGScript::Parse_S_CameraRelease },
+        { L"S_CameraInsert",         &CGScript::Parse_S_CameraInsert },
+        { L"S_CameraStart",          &CGScript::Parse_S_CameraStart },
+        { L"S_CameraTeleport",       &CGScript::Parse_S_CameraTeleport },
+        { L"S_CameraShake",          &CGScript::Parse_S_CameraShake },
+        { L"S_CameraSetState",       &CGScript::Parse_S_CameraSetState },
+        { L"S_TextureFade",          &CGScript::Parse_S_TextureFade },
+        { L"S_NonCharacterCreate",   &CGScript::Parse_S_NonCharacterCreate },
+        { L"S_DecoSkillTarget",      &CGScript::Parse_S_DecoSkillTarget },
+        { L"S_Ride",                 &CGScript::Parse_S_Ride },
+        { L"S_SetBGM",               &CGScript::Parse_S_SetBGM },
+        { L"S_ViewSightRanger",      &CGScript::Parse_S_ViewSightRanger },
+    };
+    const SScriptProcessEntry kScriptProcessEntries[] =
+    {
+        { L"Process_S_SetWorldTime",         &CGScript::Process_S_SetWorldTime },
+        { L"Process_S_Start",                &CGScript::Process_S_Start },
+        { L"Process_S_End",                  &CGScript::Process_S_End },
+        { L"Process_S_SubTitle",             &CGScript::Process_S_SubTitle },
+        { L"Process_S_ChatPlayer",           &CGScript::Process_S_ChatPlayer },
+        { L"Process_S_ChatNotice",           &CGScript::Process_S_ChatNotice },
+        { L"Process_S_ObjectCreate",         &CGScript::Process_S_ObjectCreate },
+        { L"Process_S_ObjectOptionSet",      &CGScript::Process_S_ObjectOptionSet },
+        { L"Process_S_ObjectCreateIndex",    &CGScript::Process_S_ObjectCreateIndex },
+        { L"Process_S_ObjectEquipSet",       &CGScript::Process_S_ObjectEquipSet },
+        { L"Process_S_ObjectEquipSetIndex",  &CGScript::Process_S_ObjectEquipSetIndex },
+        { L"Process_S_ObjectRelease",        &CGScript::Process_S_ObjectRelease },
+        { L"Process_S_ObjectMoveTo",         &CGScript::Process_S_ObjectMoveTo },
+        { L"Process_S_ObjectAniToName",      &CGScript::Process_S_ObjectAniToName },
+        { L"Process_S_ObjectAniToNameDel",   &CGScript::Process_S_ObjectAniToNameDel },
+        { L"Process_S_ObjectAniToIndex",     &CGScript::Process_S_ObjectAniToIndex },
+        { L"Process_S_ObjectAniToIndexDel",  &CGScript::Process_S_ObjectAniToIndexDel },
+        { L"Process_S_ObjectAniStopAll",     &CGScript::Process_S_ObjectAniStopAll },
+        { L"Process_S_ObjectTurn",           &CGScript::Process_S_ObjectTurn },
+        { L"Process_S_ObjectMotionState",    &CGScript::Process_S_ObjectMotionState },
+        { L"Process_S_EffectCreate",         &CGScript::Process_S_EffectCreate },
+        { L"Process_S_EffectRelease",        &CGScript::Process_S_EffectRelease },
+        { L"Process_S_DecoEftAdd",           &CGScript::Process_S_DecoEftAdd },
+        { L"Process_S_DecoEftClear",         &CGScript::Process_S_DecoEftClear },
+        { L"Process_S_StaticCreate",         &CGScript::Process_S_StaticCreate },
+        { L"Process_S_StaticCreateEx",       &CGScript::Process_S_StaticCreateEx },
+        { L"Process_S_StaticRelease",        &CGScript::Process_S_StaticRelease },
+        { L"Process_S_TextBoxCreate",        &CGScript::Process_S_TextBoxCreate },
+        { L"Process_S_TextBoxCreateEx",      &CGScript::Process_S_TextBoxCreateEx },
+        { L"Process_S_TextBoxAdd",           &CGScript::Process_S_TextBoxAdd },
+        { L"Process_S_TextBoxRelease",       &CGScript::Process_S_TextBoxRelease },
+        { L"Process_S_TextBoxDel",           &CGScript::Process_S_TextBoxDel },
+        { L"Process_S_TextBoxDelAll",        &CGScript::Process_S_TextBoxDelAll },
+        { L"Process_S_TextBoxAniCreate",     &CGScript::Process_S_TextBoxAniCreate },
+        { L"Process_S_TextBoxAniCreateEx",   &CGScript::Process_S_TextBoxAniCreateEx },
+        { L"Process_S_TextBoxAniRelease",    &CGScript::Process_S_TextBoxAniRelease },
+        { L"Process_S_TextBoxAniAdd",        &CGScript::Process_S_TextBoxAniAdd },
+        { L"Process_S_TextBoxAniDelAll",     &CGScript::Process_S_TextBoxAniDelAll },
+        { L"Process_S_Teleport",             &CGScript::Process_S_Teleport },
+        { L"Process_S_Lighting",             &CGScript::Process_S_Lighting },
+        { L"Process_S_SoundPlay",            &CGScript::Process_S_SoundPlay },
+        { L"Process_S_CameraCreate",         &CGScript::Process_S_CameraCreate },
+        { L"Process_S_CameraRelease",        &CGScript::Process_S_CameraRelease },
+        { L"Process_S_CameraInsert",         &CGScript::Process_S_CameraInsert },
+        { L"Process_S_CameraStart",          &CGScript::Process_S_CameraStart },
+        { L"Process_S_CameraTeleport",       &CGScript::Process_S_CameraTeleport },
+        { L"Process_S_CameraShake",          &CGScript::Process_S_CameraShake },
+        { L"Process_S_CameraSetState",       &CGScript::Process_S_CameraSetState },
+        { L"Process_S_TextureFade",          &CGScript::Process_S_TextureFade },
+        { L"Process_S_NonCharacterCreate",   &CGScript::Process_S_NonCharacterCreate },
+        { L"Process_S_DecoSkillTarget",      &CGScript::Process_S_DecoSkillTarget },
+        { L"Process_S_DecoSkillTargetFire",  &CGScript::Process_S_DecoSkillTargetFire },
+        { L"Process_S_Ride",                 &CGScript::Process_S_Ride },
+        { L"Process_S_SetBGM",               &CGScript::Process_S_SetBGM },
+        { L"Process_S_ViewSightRanger",      &CGScript::Process_S_ViewSightRanger },
+    };
+}
+
+// 0x529580 (index RegisterScriptFunctions; called by the constructor): fill the function table once.
+void CGScript::RegisterScriptFunctions()
+{
+    if ( !s_hashScriptFunctions.empty() )
+        return;
+    for ( size_t i = 0; i < sizeof(kScriptParseEntries) / sizeof(kScriptParseEntries[0]); ++i )
+    {
+        UScriptFunction function;
+        function.pfnParse = kScriptParseEntries[i].pfnParse;
+        s_hashScriptFunctions.insert(LHashMap<LWString, UScriptFunction>::Type::value_type(
+            LWString(kScriptParseEntries[i].pszName), function));
+    }
+    for ( size_t i = 0; i < sizeof(kScriptProcessEntries) / sizeof(kScriptProcessEntries[0]); ++i )
+    {
+        UScriptFunction function;
+        function.pfnProcess = kScriptProcessEntries[i].pfnProcess;
+        s_hashScriptFunctions.insert(LHashMap<LWString, UScriptFunction>::Type::value_type(
+            LWString(kScriptProcessEntries[i].pszName), function));
+    }
 }

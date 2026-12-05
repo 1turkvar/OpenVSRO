@@ -323,6 +323,9 @@ public:
 
     // 0x51CBE0 (cdecl): the function table's entry for strName (both handlers NULL when it is missing).
     static UScriptFunction FindScriptFunction(const LWString& strName);
+    // 0x529580 (cdecl; the first constructor): fill s_hashScriptFunctions once with the 54 script tokens
+    // and their parse handlers and the 55 "Process_<token>" names and their execute handlers.
+    static void RegisterScriptFunctions();
     // 0x507E40 (stdcall): the UTF-16 file strPath from pFileManager into a new buffer *ppszText of
     // *pnChars characters (its byte-order mark replaced by the terminator at the end).
     static BOOL LoadPackFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath,
@@ -332,9 +335,13 @@ public:
     // 0x528690 (stdcall): the body lines up to the "}" line into *pBody.
     static void ReadLoopBody(CStringLineReaderW* pReader, LVector<LWString>::Type* pBody);
 
+    // 0x51EA20: advance and draw the S_Lighting overlays over the screen (a finished one is deleted).
+    void  RenderLighting();
+    // 0x51D890: slide the black cinema bars (m_nBarHeight towards m_nBarTargetHeight) and draw them at the
+    // top and the bottom of the back buffer.
+    void  RenderLetterbox();
+
     // --- not ported yet (bodies in the CGScript units; see the queue release notes) ---
-    void  RenderLighting();                     // 0x51EA20
-    void  RenderLetterbox();                    // 0x51D890
     void  SpawnChinaJanganObjects();            // 0x51DBA0
     void  SpawnEuropeIntroObjects();            // 0x51DEA0
 
@@ -388,10 +395,11 @@ public:
     float  m_fCameraRoll;                           // +0x194 roll
     float  m_fCameraDistance;                       // +0x198 and distance
     SScriptCameraShake m_cameraShake;               // +0x19C
-    BYTE   m_by1B8;                                 // +0x1B8
+    BYTE   m_byBarSpeed;                            // +0x1B8 the black cinema bars (RenderLetterbox): the
+                                                    //        slide speed (pixels per 30 ms),
     BYTE   abyPad1B9[3];
-    DWORD  m_dw1BC;                                 // +0x1BC
-    DWORD  m_dw1C0;                                 // +0x1C0
+    int    m_nBarHeight;                            // +0x1BC the height
+    int    m_nBarTargetHeight;                      // +0x1C0 and the height it slides to
     SScriptLetterbox m_letterbox;                   // +0x1C4 the cinema bars
     int    m_nScreenWidth;                          // +0x2B8 the display mode's size (OnCreate)
     int    m_nScreenHeight;                         // +0x2BC
@@ -442,7 +450,9 @@ C_ASSERT(offsetof(CGScript, m_vCameraLookAt)       == 0x180);
 C_ASSERT(offsetof(CGScript, m_fCameraPitch)        == 0x18C);
 C_ASSERT(offsetof(CGScript, m_fCameraDistance)     == 0x198);
 C_ASSERT(offsetof(CGScript, m_cameraShake)         == 0x19C);
-C_ASSERT(offsetof(CGScript, m_by1B8)               == 0x1B8);
+C_ASSERT(offsetof(CGScript, m_byBarSpeed)          == 0x1B8);
+C_ASSERT(offsetof(CGScript, m_nBarHeight)          == 0x1BC);
+C_ASSERT(offsetof(CGScript, m_nBarTargetHeight)    == 0x1C0);
 C_ASSERT(offsetof(CGScript, m_letterbox)           == 0x1C4);
 C_ASSERT(offsetof(CGScript, m_nScreenWidth)        == 0x2B8);
 C_ASSERT(offsetof(CGScript, m_lstLightings)        == 0x2C0);
