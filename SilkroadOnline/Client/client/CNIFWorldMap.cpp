@@ -6,10 +6,14 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CTextureCache.h"                      // ReleaseCachedTextureByName / ReleaseCachedTextureNow
 #include "WorldMap_DungeonMapInfo.h"
+#include "WorldMap_MapInfo.h"
+#include "CGlobalDataManager.h"                 // g_GlobalDataManager
+#include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // _snprintf_s
 #include <string.h>                             // memset
+#include <math.h>                               // fabs
 #include <new>                                  // placement new
 
 // --- runtime-class record (built by the unported class-registration code) ---
@@ -22,8 +26,10 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
 extern BYTE g_CNIFWorldMapMessageMap_D99074;
 
 // --- unported callees ---
-// 0x6143B0 (free, NIFWorldMap.cpp): the map of floor nFloor of the dungeon map dwMapId.
-extern DWORD (__cdecl* FindDungeonFloorMap)(DWORD dwMapId, int nFloor);   // 0x6143B0
+// CGlobalDataManager 0x937550 / 0x9375B0: the world map info dwMapId (its map +0x1CC) / the instance
+// info of the region wRegion (its map +0x1E4), NULL when unknown.
+extern CWorldMap_MapInfo*      (__thiscall* CGlobalDataManager_FindWorldMapInfo)(CGlobalDataManager* pManager, DWORD dwMapId);    // 0x937550
+extern CWorldMap_InstanceInfo* (__thiscall* CGlobalDataManager_FindInstanceInfo)(CGlobalDataManager* pManager, WORD wRegion);     // 0x9375B0
 
 namespace
 {
@@ -48,7 +54,18 @@ namespace
     const int kWorldTileEndZ   = 69;
     const int kWorldTileStep   = 4;
 
+    const char s_szSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFWorldMap.cpp";
+
     const int kBorderSize      = 4;     // the window edge corner quads
+    const int kRegionCellSize  = 192;   // world units per region
+    const int kRegionOriginX   = 135;   // the region the world X / Z coordinates count from
+    const int kRegionOriginZ   = 92;
+    const WORD kInstanceRegionBit = 0x8000;
+    enum
+    {
+        CONTROL_SIZE_BUTTON = 26,
+        CONTROL_30          = 30,
+    };
     const int kViewportLeft    = 6;
     const int kViewportTop     = 34;
 
@@ -77,16 +94,16 @@ CNIFWorldMap::CNIFWorldMap()   // : CNIFMainFrame() (0x4799C0)
       m_b7B4(0),
       m_b7B5(0),
       m_b7B6(0),
-      m_dw7D4(0),
-      m_fScrollX(0.0f),
-      m_fScrollY(0.0f),
+      m_pMapTexture(NULL),
+      m_fInstancePlayerX(0.0f),
+      m_fInstancePlayerY(0.0f),
       m_nSizeMode(SIZE_LARGE),
       m_nMapMode(0),
       m_dw97D4(0),
       m_dw9800(0),
       m_dw9804(0),
       m_dw9808(0),
-      m_dw9820(0),
+      m_pMapInfo(NULL),
       m_b9824(0),
       m_pWnd9984(NULL),
       m_pDestinationBox(NULL),
@@ -97,12 +114,12 @@ CNIFWorldMap::CNIFWorldMap()   // : CNIFMainFrame() (0x4799C0)
       m_b999A(0),
       m_pFloorSelector(NULL),
       m_pDungeonInfo(NULL),
-      m_dw229A8(0),
+      m_pWnd229A8(NULL),
       m_bAutoMoveSuspended(0),
       m_bCustomMapActive(0),
-      m_dw229D8(0)
+      m_nLocalMapCount(0)
 {
-    m_strCustomMapPath.assign("");
+    m_strMapTexture.assign("");
     for ( int i = 0; i < 4; ++i )
         m_adw7D8[i] = 0;
     memset(m_abGuildMarkTable, 0, sizeof(m_abGuildMarkTable));
@@ -114,11 +131,11 @@ CNIFWorldMap::CNIFWorldMap()   // : CNIFMainFrame() (0x4799C0)
 // themselves; then ~CNIFMainFrame (0x479A30).
 CNIFWorldMap::~CNIFWorldMap()
 {
-    if ( !m_strCustomMapPath.empty() )
+    if ( !m_strMapTexture.empty() )
     {
-        ReleaseCachedTextureNow(m_strCustomMapPath);
-        m_strCustomMapPath.assign("");
-        m_dw7D4 = 0;
+        ReleaseCachedTextureNow(m_strMapTexture);
+        m_strMapTexture.assign("");
+        m_pMapTexture = NULL;
     }
     ClearMapOverlays();
     const int nFixedTextures = sizeof(s_apszFixedTextures) / sizeof(s_apszFixedTextures[0]);
@@ -323,4 +340,163 @@ void CNIFWorldMap::OnShowWorldOverview(const int* /*pInfo*/, const void* /*pArgu
     SelectMap(0, 0);
     CenterOnPlayer();
     m_pFloorSelector->SetVisible(0);
+}
+
+// 0x61CA20
+void CNIFWorldMap::ToggleMapSize()
+{
+    RECT rcWindow;   // {x, y, cx, cy}
+    GetRect(&rcWindow);
+    const int x = rcWindow.left;
+    const int y = rcWindow.top;
+    if ( m_nSizeMode == SIZE_LARGE || m_nSizeMode == SIZE_SMALL )
+    {
+        BYTE bLarge;
+        if ( m_nSizeMode == SIZE_LARGE )
+        {
+            m_nSizeMode = SIZE_SMALL;
+            SetExtentAlias(268, 296);
+            m_pWnd9814->MoveTo(x + 224, y + 10);
+            m_pWnd9818->MoveTo(x + 185, y + 39);
+            m_pAutoMoveButton->MoveTo(x + 224, y + 39);
+            m_pFloorSelector->MoveTo(x + 229, y + 89);
+            bLarge = 0;
+        }
+        else
+        {
+            m_nSizeMode = SIZE_LARGE;
+            SetExtentAlias(650, 422);
+            m_pWnd9814->MoveTo(x + 606, y + 10);
+            m_pWnd9818->MoveTo(x + 567, y + 39);
+            m_pAutoMoveButton->MoveTo(x + 605, y + 39);
+            m_pFloorSelector->MoveTo(x + 611, y + 89);
+            bLarge = 1;
+        }
+        m_pWnd229A8->SetVisible(bLarge);
+        static_cast<CNIFWnd*>(FindChildById(CONTROL_30))->SetVisible(bLarge);
+        static_cast<CNIFWnd*>(FindChildById(CONTROL_SIZE_BUTTON))->SetVisible(bLarge);
+    }
+    RefreshTitle();
+    if ( m_pMapInfo )
+        UpdateMapGeometry();
+    if ( m_pDungeonInfo )
+        UpdateDungeonGeometry();
+}
+
+// 0x61CC30
+void CNIFWorldMap::CenterOnPlayer()
+{
+    if ( !g_pLocalPlayer )
+        return;
+    if ( m_pMapInfo )
+        UpdateMapGeometry();
+    if ( m_pDungeonInfo )
+        UpdateDungeonGeometry();
+    UpdatePlayerMapPosition(0);
+
+    // The scroll that puts the player marker at the centre: the top left of the picture minus the
+    // player's position on it, plus half the view.
+    const WORD wRegion = g_pLocalPlayer->m_wRegionId;
+    const SIFVertex* pOrigin = &m_fullMapQuad.aVertices[0];
+    bool bInstancePosition;
+    if ( !g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )
+    {
+        // 0x8D83E0 (inline): the instance infos exist; an instance region on a dungeon map counts from
+        // the dungeon tiles, on other maps from the instance position.
+        const bool bInstance = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wRegion) != NULL;
+        if ( bInstance && m_nMapMode == 2 )
+            pOrigin = &m_aaDungeonTileQuads[0][0].aVertices[0];
+        bInstancePosition = bInstance && m_nMapMode != 2;
+    }
+    else
+    {
+        bInstancePosition = (wRegion & kInstanceRegionBit) != 0;
+    }
+    const double dHalfWidth = (double)(m_rcViewport.right / 2);
+    const double dHalfHeight = (double)(m_rcViewport.bottom / 2);
+    const float fPlayerX = bInstancePosition ? m_fInstancePlayerX : m_fPlayerX;
+    const float fPlayerY = bInstancePosition ? m_fInstancePlayerY : m_fPlayerY;
+    const int x = (int)(pOrigin->x - fPlayerX + dHalfWidth);
+    const float y = (float)(pOrigin->y - fPlayerY + dHalfHeight);
+    ScrollMap(x, (int)y);
+    UpdatePlayerMapPosition(0);
+}
+
+// 0x622B60
+void CNIFWorldMap::SelectMap(int bLocal, DWORD dwMapId)
+{
+    m_pMapInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwMapId);
+    if ( !m_pMapInfo && !BSAssertDialog(2339, s_szSourceFile, "Illigal Map Index") )
+        __debugbreak();
+    m_nMapMode = bLocal;
+    m_dwMapId = dwMapId;
+    UpdateMapTitle(bLocal, dwMapId);
+
+    // The picture of the map (the previous one released at once).
+    if ( !m_strMapTexture.empty() )
+    {
+        ReleaseCachedTextureNow(m_strMapTexture);
+        m_strMapTexture.assign("");
+        m_pMapTexture = NULL;
+    }
+    SWorldMapMapData* pMap = &m_pMapInfo->m_Data;   // GetData 0x96F4E0
+    m_pMapTexture = AcquireCachedTextureByName(pMap->strTexture);
+    if ( m_pMapTexture )
+        m_strMapTexture = pMap->strTexture;
+
+    // The world rectangle of the picture and the world units per pixel.
+    m_nMapLeft = pMap->nLeftTopX + kRegionCellSize * (pMap->nRegionLeft - kRegionOriginX);
+    m_nMapTop = pMap->nLeftTopY + kRegionCellSize * (pMap->nRegionTop - kRegionOriginZ);
+    m_nMapRight = pMap->nRightBottomX + kRegionCellSize * (pMap->nRegionRight - kRegionOriginX);
+    m_nMapBottom = pMap->nRightBottomY + kRegionCellSize * (pMap->nRegionBottom - kRegionOriginZ);
+    m_fScaleX = (float)fabs((double)(m_nMapRight - m_nMapLeft) / (double)pMap->nDrawX);
+    m_fScaleY = (float)fabs((double)(m_nMapTop - m_nMapBottom) / (double)pMap->nDrawY);
+
+    UpdateMapGeometry();
+    LoadMapOverlays(dwMapId);
+    LoadGuildMarks();
+    if ( m_dwMapId > 1000 && m_dwMapId < DUNGEON_MAP_ID_FIRST )
+        m_pWnd9818->SetVisible(0);
+    m_pFloorSelector->SetVisible(0);
+}
+
+// 0x623060
+void CNIFWorldMap::InitializeCurrentMap()
+{
+    m_bMapInitialized = 1;
+    m_nLocalMapCount = (int)g_GlobalDataManager.m_mapWorldMapInfo.size()
+                     - (int)g_GlobalDataManager.GetSiegeFortressMap()->size();
+
+    DWORD dwMapId;
+    if ( m_bAutoMovePending )
+        dwMapId = FindMapIdAtPosition(g_pLocalPlayer->m_wRegionId, g_pLocalPlayer->m_vLocalPos);
+    else
+        dwMapId = m_dwMapId;
+    if ( !dwMapId )
+    {
+        FindMapContainingRegion(g_pLocalPlayer->m_wRegionId, g_pLocalPlayer->m_vLocalPos, &dwMapId);
+        if ( !dwMapId )
+            dwMapId = FindDungeonMapForRegion(g_pLocalPlayer->m_wRegionId);
+    }
+    if ( !m_bAutoMovePending )
+        return;
+
+    if ( dwMapId && dwMapId < DUNGEON_MAP_ID_FIRST )
+    {
+        SelectMap(1, dwMapId);
+    }
+    else if ( dwMapId > DUNGEON_MAP_ID_FIRST )
+    {
+        m_nMapMode = 2;
+        SelectDungeonMap(dwMapId);
+        if ( m_pDungeonInfo )
+            UpdateDungeonGeometry();
+    }
+    else
+    {
+        // No map (0) or the map 2000: the world overview.
+        SelectMap(0, dwMapId);
+    }
+    if ( m_pMapInfo )
+        UpdateMapGeometry();
 }

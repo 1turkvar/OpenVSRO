@@ -4,6 +4,7 @@
 #include "BSLib/PoolStl.h"    // LString, LList, LSet, LVector
 #include "CNIFMainFrame.h"
 #include "SIFVertex.h"
+#include <d3dx9math.h>   // D3DXVECTOR3
 
 struct SGWndRuntimeClass;
 struct IDirect3DTexture9;
@@ -12,6 +13,7 @@ class CIFMessageBox;
 class CNIFWorldMapGuide;
 class CWorldMapGuideData;
 class CWorldMap_DungeonMapInfo;
+class CWorldMap_MapInfo;
 struct SMapOverlay;           // 0x160 (ctor 0x6125E0, dtor 0x612800): a text label / texture quad of the map
 struct SMapMarker;            // (dtor 0x6127A0): a marker (name, icon path, flags)
 struct SCustomMapTile;        // 0x28 (ctor 0x612210): a tile of a custom map picture
@@ -144,16 +146,27 @@ public:
     void SetAutoMove(BYTE bAutoMove);
     // 0x621C60: the floor nFloor of the current dungeon map is shown.
     void SelectDungeonFloor(int nUnused, int nFloor);
+    // 0x61CA20: the large view (650 x 422) becomes the small one (268 x 296) or back; the buttons
+    // move along; the title and the map geometry follow.
+    void ToggleMapSize();
+    // 0x61CC30: the map scrolls so that the player marker is at the centre of the view.
+    void CenterOnPlayer();
+    // 0x622B60: the map dwMapId (bLocal 0: the world overview) becomes the current one: its title,
+    // picture, world rectangle and scale, overlays and guild marks.
+    void SelectMap(int bLocal, DWORD dwMapId);
+    // 0x623060 (UpdateChildrenAndOrder, once): the local map count; with the auto move the map at the
+    // player's position (a local map, the world overview or a dungeon map) is selected.
+    void InitializeCurrentMap();
 
     // --- members not ported yet (units C_CNIFWorldMap_1 / _2) ---
     void UpdateDungeonPlayerPosition();                         // 0x60F660
     void ClampAndScrollDungeonTiles();                          // 0x60F7D0
     void ProjectDungeonEntrance();                              // 0x60FA90
     void UpdatePlayerMapPosition(int nArg);                     // 0x610980
-    DWORD FindMapIdAtPosition();                                // 0x610D30
+    DWORD FindMapIdAtPosition(WORD wRegion, D3DXVECTOR3 vPos);  // 0x610D30
     bool IsOnDungeonFloor();                                    // 0x610ED0
     bool ValidateMapDestination(DWORD dwQuestId);               // 0x612E60
-    void UpdateMapTitle();                                      // 0x612FD0
+    void UpdateMapTitle(int bLocal, DWORD dwMapId);             // 0x612FD0
     void ShowFortressTooltip();                                 // 0x613260
     void UpdateDungeonMapTitle();                               // 0x6145E0
     bool ShouldDrawPlayerMarker();                              // 0x614890
@@ -173,8 +186,6 @@ public:
     void DrawMapOverlays();                                     // 0x61C360
     void DrawWindowBorder();                                    // 0x61C4E0
     void ScrollMap(int x, int y);                               // 0x61C5A0
-    void ToggleMapSize();                                       // 0x61CA20
-    void CenterOnPlayer();                                      // 0x61CC30
     void DrawFortressMarkers();                                 // 0x61CE40
     void DrawSelectedMarker();                                  // 0x61D700
     void RefreshFortressMap();                                  // 0x61DD30
@@ -186,17 +197,20 @@ public:
     void DrawMapTiles();                                        // 0x620400
     void RefreshMapMarkers();                                   // 0x6205B0
     void DrawGuildMarks();                                      // 0x620C10
-    void LoadMapOverlays();                                     // 0x6210B0
+    void LoadMapOverlays(DWORD dwMapId);                        // 0x6210B0
     void SelectDungeonMap(DWORD dwMapId);                       // 0x6217E0
     void ClearGuildMarks();                                     // 0x621DD0
     void LoadGuildMarks();                                      // 0x622750
-    void SelectMap(int bLocal, DWORD dwMapId);                  // 0x622B60
     void SetDestinationMode(int nMode, int nDestination);       // 0x622DD0
     void CenterOnMapLocation();                                 // 0x622F00
-    void InitializeCurrentMap();                                // 0x623060
     void OnRegionChanged();                                     // 0x624A50
     void AddMonsterAreaOverlay(CWorldMapGuideData* pGuide, int nArg, DWORD dwColor);   // 0x624F40
     void ShowTargetLocations(DWORD dwQuestId);                  // 0x6256E0
+    // The NIFWorldMap.cpp helpers (free functions of the original, not ported yet):
+    static int FindDungeonRegion(short wRegion);                                        // 0x60FBD0
+    static LWString FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 vPos, DWORD* pMapId);   // 0x614170
+    static DWORD FindDungeonMapForRegion(WORD wRegion);                                 // 0x614280 (this unused)
+    static DWORD FindDungeonFloorMap(DWORD dwMapId, int nFloor);                        // 0x6143B0
 
 public:
     BYTE                        m_bMapInitialized;          // +0x798 InitializeCurrentMap ran (ctor 0)
@@ -211,32 +225,37 @@ public:
     BYTE                        m_b7B5;                     // +0x7B5 (ctor 0)
     BYTE                        m_b7B6;                     // +0x7B6 (ctor 0)
     BYTE                        m_b7B7;
-    LString                     m_strCustomMapPath;         // +0x7B8 the custom map picture (its texture is released when set)
-    DWORD                       m_dw7D4;                    // +0x7D4 (ctor 0)
+    LString                     m_strMapTexture;            // +0x7B8 the picture of the current local map (SelectMap)
+    IDirect3DTexture9*          m_pMapTexture;              // +0x7D4 its cached texture (AcquireCachedTextureByName; ctor NULL)
     DWORD                       m_adw7D8[4];                // +0x7D8 custom map tile info (ctor 0)
     DWORD                       m_adw7E8[6];                // +0x7E8 .. +0x7FF
     IDirect3DTexture9*          m_aapWorldTileTex[WORLD_TILE_COLUMNS][WORLD_TILE_ROWS];     // +0x800
     SMapQuad                    m_aaWorldTileQuads[WORLD_TILE_COLUMNS][WORLD_TILE_ROWS];    // +0xDAC
     SMapQuad                    m_fullMapQuad;              // +0x95CC the single-picture map
     SMapQuad                    m_aBorderQuads[BORDER_QUAD_COUNT];   // +0x962C the window edge corners
-    DWORD                       m_dw97AC;                   // +0x97AC
-    DWORD                       m_dw97B0;                   // +0x97B0
-    float                       m_fScrollX;                 // +0x97B4 (ctor 0)
-    float                       m_fScrollY;                 // +0x97B8 (ctor 0)
+    float                       m_fPlayerX;                 // +0x97AC the player's position on the map picture
+    float                       m_fPlayerY;                 // +0x97B0
+    float                       m_fInstancePlayerX;         // +0x97B4 ... in an instance region (ctor 0)
+    float                       m_fInstancePlayerY;         // +0x97B8 (ctor 0)
     DWORD                       m_adw97BC[4];               // +0x97BC .. +0x97CB
     int                         m_nSizeMode;                // +0x97CC SIZE_* (ctor 0)
     int                         m_nMapMode;                 // +0x97D0 0 world, 1 local, 2 dungeon (ctor 0)
     DWORD                       m_dw97D4;                   // +0x97D4 (ctor 0)
     RECT                        m_rcViewport;               // +0x97D8 {x, y, cx, cy} (UpdateViewport)
-    DWORD                       m_adw97E8[6];               // +0x97E8 .. +0x97FF
+    int                         m_nMapLeft;                 // +0x97E8 the world X / Z the map picture covers (SelectMap)
+    int                         m_nMapTop;                  // +0x97EC
+    int                         m_nMapRight;                // +0x97F0
+    int                         m_nMapBottom;               // +0x97F4
+    float                       m_fScaleX;                  // +0x97F8 world units per picture pixel
+    float                       m_fScaleY;                  // +0x97FC
     DWORD                       m_dw9800;                   // +0x9800 (ctor 0)
     DWORD                       m_dw9804;                   // +0x9804 (ctor 0)
     DWORD                       m_dw9808;                   // +0x9808 the selected marker (ctor 0; CNIFFortressMapFrame watches it)
     DWORD                       m_adw980C[2];               // +0x980C
-    CNIFWnd*                    m_pWnd9814;                 // +0x9814
+    CNIFWnd*                    m_pWnd9814;                 // +0x9814 placed by ToggleMapSize
     CNIFWnd*                    m_pWnd9818;                 // +0x9818 shown by the map mode (UpdateAutoMoveControls)
     CNIFWnd*                    m_pAutoMoveButton;          // +0x981C wmap_button_automatic / _passivity
-    DWORD                       m_dw9820;                   // +0x9820 (ctor 0)
+    CWorldMap_MapInfo*          m_pMapInfo;                 // +0x9820 the current world / local map (ctor NULL)
     BYTE                        m_b9824;                    // +0x9824 (ctor 0)
     BYTE                        m_ab9825[3];
     LList<SMapOverlay*>::Type   m_listOverlays;             // +0x9828
@@ -260,14 +279,14 @@ public:
     IDirect3DTexture9*          m_aapDungeonTileTex[DUNGEON_TILE_COUNT][DUNGEON_TILE_COUNT];   // +0x99A4 (ctor zeroed)
     SMapQuad                    m_aaDungeonTileQuads[DUNGEON_TILE_COUNT][DUNGEON_TILE_COUNT];  // +0xA9A4
     CNIFWorldMapGuide*          m_pGuide;                   // +0x229A4 the guide panel
-    DWORD                       m_dw229A8;                  // +0x229A8 (ctor 0)
+    CNIFWnd*                    m_pWnd229A8;                // +0x229A8 shown in the large size (ctor NULL)
     BYTE                        m_bAutoMoveSuspended;       // +0x229AC (ctor 0)
     BYTE                        m_bCustomMapActive;         // +0x229AD (ctor 0)
     BYTE                        m_ab229AE[2];
     LSet<DWORD>::Type           m_setCustom;                // +0x229B0
     LVector<SCustomMapTile*>::Type m_vecCustomTiles;        // +0x229BC
     LList<DWORD>::Type          m_list229CC;                // +0x229CC
-    DWORD                       m_dw229D8;                  // +0x229D8 (ctor 0)
+    int                         m_nLocalMapCount;           // +0x229D8 the world map infos without the fortress maps (ctor 0)
     LVector<DWORD>::Type        m_vec229DC;                 // +0x229DC
 
 private:
@@ -279,17 +298,20 @@ C_ASSERT(sizeof(CNIFWorldMap) == 0x229EC);
 C_ASSERT(offsetof(CNIFWorldMap, m_bMapInitialized)      == 0x798);
 C_ASSERT(offsetof(CNIFWorldMap, m_dwMapId)              == 0x7AC);
 C_ASSERT(offsetof(CNIFWorldMap, m_bAutoMovePending)     == 0x7B1);
-C_ASSERT(offsetof(CNIFWorldMap, m_strCustomMapPath)     == 0x7B8);
+C_ASSERT(offsetof(CNIFWorldMap, m_strMapTexture)        == 0x7B8);
+C_ASSERT(offsetof(CNIFWorldMap, m_pMapTexture)          == 0x7D4);
 C_ASSERT(offsetof(CNIFWorldMap, m_aapWorldTileTex)      == 0x800);
 C_ASSERT(offsetof(CNIFWorldMap, m_aaWorldTileQuads)     == 0xDAC);
 C_ASSERT(offsetof(CNIFWorldMap, m_fullMapQuad)          == 0x95CC);
 C_ASSERT(offsetof(CNIFWorldMap, m_aBorderQuads)         == 0x962C);
-C_ASSERT(offsetof(CNIFWorldMap, m_fScrollX)             == 0x97B4);
+C_ASSERT(offsetof(CNIFWorldMap, m_fPlayerX)             == 0x97AC);
+C_ASSERT(offsetof(CNIFWorldMap, m_nMapLeft)             == 0x97E8);
+C_ASSERT(offsetof(CNIFWorldMap, m_fScaleY)              == 0x97FC);
 C_ASSERT(offsetof(CNIFWorldMap, m_nSizeMode)            == 0x97CC);
 C_ASSERT(offsetof(CNIFWorldMap, m_rcViewport)           == 0x97D8);
 C_ASSERT(offsetof(CNIFWorldMap, m_dw9800)               == 0x9800);
 C_ASSERT(offsetof(CNIFWorldMap, m_pWnd9814)             == 0x9814);
-C_ASSERT(offsetof(CNIFWorldMap, m_dw9820)               == 0x9820);
+C_ASSERT(offsetof(CNIFWorldMap, m_pMapInfo)             == 0x9820);
 C_ASSERT(offsetof(CNIFWorldMap, m_listOverlays)         == 0x9828);
 C_ASSERT(offsetof(CNIFWorldMap, m_listMarkers9858)      == 0x9858);
 C_ASSERT(offsetof(CNIFWorldMap, m_abGuildMarkTable)     == 0x9864);

@@ -29231,3 +29231,7 @@ sro_client	0x5a4bd0	sub_5A4BD0	CNIFFortressMapFrame::GetClassMetadataValue
 sro_client	0x5a4be0	sub_5A4BE0	CNIFFortressMapFrame::CNIFFortressMapFrame
 sro_client	0x5a4c80	sub_5A4C80	CNIFFortressMapFrame::`scalar deleting destructor'
 sro_client	0x5a4ca0	sub_5A4CA0	CNIFFortressMapFrame::CreateObject
+sro_client	0x61ca20	sub_61CA20	CNIFWorldMap::ToggleMapSize
+sro_client	0x61cc30	sub_61CC30	CNIFWorldMap::CenterOnPlayer
+sro_client	0x622b60	sub_622B60	CNIFWorldMap::SelectMap
+sro_client	0x623060	sub_623060	CNIFWorldMap::InitializeCurrentMap
