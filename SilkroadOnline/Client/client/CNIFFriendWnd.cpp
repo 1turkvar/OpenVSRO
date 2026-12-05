@@ -29,10 +29,6 @@ extern BYTE g_CNIFFriendWndMessageMap_D9174C;
 // 0x00EF1BC0: the CICUser runtime-class record.
 extern SGWndRuntimeClass g_CICUserRuntimeClass;
 
-// --- unported callees ---
-// CIFMessageBox (member not ported yet): the text of the input line (the box's edit at +0x8F8).
-extern void (__thiscall* CIFMessageBox_SetInputText)(CIFMessageBox* pBox, const LWString* pText);   // 0x63C8A0
-
 namespace
 {
     const char* const kPlainBarTexture    = "interface\\ifcommon\\com_bar01_Left.ddj";
@@ -233,7 +229,7 @@ void CNIFFriendWnd::ShowAddFriendBox(LWString strName)
     m_pAddFriendBox->SetNotifyTarget(this);
     g_pCGInterface->CenterWndOnScreen(m_pAddFriendBox, 0);
     m_pAddFriendBox->RequestTailReorder();
-    CIFMessageBox_SetInputText(m_pAddFriendBox, &strName);
+    m_pAddFriendBox->SetInputText(strName);
     m_pAddFriendBox->SetParam("type", MSGBOX_KIND_ADD_FRIEND);
     m_pAddFriendBox->AddToTopLevelList();
 }

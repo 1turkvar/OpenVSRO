@@ -608,6 +608,12 @@ int CIFMessageBox::GetSelectedRadio()
     return static_cast<CIFCheckBox*>(m_pMentorRadio2)->IsChecked() ? 2 : 0;
 }
 
+// 0x63C8A0
+void CIFMessageBox::SetInputText(const LWString& strText)
+{
+    m_pInputEdit->SetText(strText.c_str());
+}
+
 // --- button handlers ---------------------------------------------------------------------------------
 
 // 0x63BFD0

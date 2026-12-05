@@ -31266,3 +31266,4 @@ sro_client	0x71be10	sub_71BE10	CIFRequestGuildWar::SetParam
 sro_client	0x71bec0	sub_71BEC0	CIFRequestGuildWar::CreateObject
 sro_client	0x71bf30	sub_71BF30	CIFRequestGuildWar::SetWarDetails
 sro_client	0x71c480	sub_71C480	CIFRequestGuildWar::OnButtonClicked
+sro_client	0x63c8a0	sub_63C8A0	CIFMessageBox::SetInputText
