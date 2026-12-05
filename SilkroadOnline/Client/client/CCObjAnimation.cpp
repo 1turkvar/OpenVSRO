@@ -5,14 +5,14 @@
 #include "Data/RefShopLookups.h"     // g_GlobalDataManager.FindObjectRecordById (0x93F710)
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "EngineCommon/EngineMath.h"      // Vector3 / Matrix44 / NavTriangle (the ray / box test)
+#include "CGFXVideo3d.h"                // g_pCamera (0x0110F7EC): the view / projection and the viewport
+#include "SGFXCamera.h"
 
 // ---- engine / module helpers (index names sub_*; typed externs for readability) ------------------
 // Resource-manager acquire/release of the engine model (free wrappers over the model cache).
 extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
 extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
 
-// In-module free helpers (not CCObjAnimation members; reused as-is).
-extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);         // 0xA5ADE0
 
 namespace
 {
@@ -20,6 +20,8 @@ namespace
     const int kHandleKindNone     = -1;
     const int kHandleKindGeometry = 0;   // queue type-0 / type-2 / type-7 commands
     const int kHandleKindBlend    = 1;   // queue type-1 / type-5 commands
+
+    const float kRayLength = 5000.0f;    // ScreenToWorldRay: the far point of the ray
 }
 
 // ---- ctor / dtor ---------------------------------------------------------------------------------
@@ -373,4 +375,28 @@ double CCObjAnimation::ComputeAnimationMetricFromPosition(int* pScreenXY)
     float rayEnd[3];
     ScreenToWorldRay(pScreenXY[0], pScreenXY[1], rayOrigin, rayEnd);
     return ComputeAnimationMetric(rayOrigin, rayEnd);
+}
+
+// 0xA5ADE0 (free, cdecl; index ScreenPointToRay): the world ray under the screen point (nScreenX, nScreenY)
+// of the camera: *pOrigin = the eye (the inverse view's translation), *pFar = 5000 units along the ray.
+// Returns pOrigin.
+float* ScreenToWorldRay(int nScreenX, int nScreenY, float* pOrigin, float* pFar)
+{
+    const D3DXMATRIX matProj = g_pCamera->GetCamera()->matProj;
+    const D3DXMATRIX matView = g_pCamera->GetCamera()->matView;
+    D3DXMATRIX matInverseView;
+    D3DXMatrixInverse(&matInverseView, NULL, &matView);
+    const SIZE viewport = g_pCamera->GetViewportSize();
+
+    // The point in view space at depth 1.
+    const float fViewX = (float)(((double)nScreenX * 2.0 / (double)viewport.cx - 1.0) / matProj._11);
+    const float fViewY = (float)-((2.0 * (double)nScreenY / (double)viewport.cy - 1.0) / matProj._22);
+
+    pOrigin[0] = matInverseView._41;
+    pOrigin[1] = matInverseView._42;
+    pOrigin[2] = matInverseView._43;
+    pFar[0] = pOrigin[0] + (matInverseView._11 * fViewX + matInverseView._21 * fViewY + matInverseView._31) * kRayLength;
+    pFar[1] = (matInverseView._22 * fViewY + matInverseView._12 * fViewX + matInverseView._32) * kRayLength + pOrigin[1];
+    pFar[2] = kRayLength * (fViewX * matInverseView._13 + fViewY * matInverseView._23 + matInverseView._33) + pOrigin[2];
+    return pOrigin;
 }

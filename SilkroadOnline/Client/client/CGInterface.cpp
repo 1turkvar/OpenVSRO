@@ -113,14 +113,13 @@
 #include <stdarg.h>
 #include "NavPlaceMath.h"                       // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "NearestItemSearch.h"                  // FindNearestItemId (0x9E18F0)
+#include "CCObjAnimation.h"                     // ScreenToWorldRay (0xA5ADE0)
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
 // --- other unported callees ---
-// 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
-extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
