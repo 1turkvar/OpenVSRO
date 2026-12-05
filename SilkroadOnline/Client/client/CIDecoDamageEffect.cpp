@@ -111,15 +111,9 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
 
             // The list element: the engine effect plus its fixed start values (the rest stays unset, as in
             // the original). The victim's own effect below reuses the same record.
-            SActiveEffect effect;
-            effect.dw0C       = 0;
-            effect.awParam[0] = 255;
-            effect.awParam[2] = 255;
-            effect.awParam[1] = 255;
-            effect.awParam[3] = 0;
-            effect.dwFlag18   = 1;
-            effect.fValue1C   = 1.0f;
-            effect.byFlag30   = 0;
+            SActiveEffect effect;                // the opaque, finished fade (inline 0xA48D10)
+            effect.pTarget  = NULL;
+            effect.byFlag30 = 0;
 
             SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
             pEffects->vfptr->CreateEffect(pEffects, pEffectFile, &effect.pEffect);
@@ -154,7 +148,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
                                                     : pVictim->m_pLodData->pHitEffectFile2;
                 if (pHitEffectFile)
                 {
-                    effect.dw0C = 0;
+                    effect.pTarget = NULL;
                     pEffects = g_GlobalObj.GetEffectManager();
                     pEffects->vfptr->CreateEffect(pEffects, pHitEffectFile, &effect.pEffect);
                     if (pEffectPos)

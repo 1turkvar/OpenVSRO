@@ -2,34 +2,48 @@
 
 #include <windows.h>
 #include <stddef.h>               // offsetof
-#include "SEffectInstanceView.h"
+#include "BSLib/PoolStl.h"        // LVector
+#include "SEffectSlot.h"
 
-// SActiveEffect (no RTTI; name ours): one running engine effect of a decoration, the 0x3C-byte element of
-// the effect list of CIDecoDamageEffect (+0x54) and CIDecoSkill (+0x90); a list node is 0x44 bytes.
-// The named fields are the ones the two decorations write or read; the rest is never touched by them.
-struct SActiveEffect
+struct SSkillEffectPhase;
+
+// SActiveEffect (no RTTI; name ours): one running engine effect of a decoration with its alpha fade (the
+// SEffectSlot part) and the child effects that follow its model: the 0x3C-byte element of the effect list of
+// CIDecoDamageEffect (+0x54) and CIDecoSkill (+0x90), and CIDecoStopObj's single effect (+0xE4); a list node is
+// 0x44 bytes. The fields after the slot are named by the functions that use them.
+struct SActiveEffect : public SEffectSlot
 {
-    SEffectInstanceView* pEffect;          // +0x00 the running effect (the effect manager's CreateEffect output)
-    DWORD                dwHandle04;       // +0x04 CIDecoSkill: an object with a per-frame slot 14 (not set by
-                                           //       CIDecoDamageEffect)
-    DWORD                dw08;             // +0x08 CIDecoSkill tests it (not set by CIDecoDamageEffect)
-    DWORD                dw0C;             // +0x0C 0
-    WORD                 awParam[4];       // +0x10 255, 255, 255, 0; the byte at +0x10 is the argument of the
-                                           //       effect's slot 9 (SetAlpha) in CIDecoSkill::UpdateActiveEffects
-    DWORD                dwFlag18;         // +0x18 1 (CIDecoSkill tests it)
-    float                fValue1C;         // +0x1C 1.0
-    BYTE                 abyReserved20[0x10];   // +0x20 never touched by CIDecoDamageEffect
-    BYTE                 byFlag30;         // +0x30 0 (CIDecoSkill tests it)
-    BYTE                 abyReserved31[0x0B];   // +0x31
+    // 0xA481F0: pick the start delay (a random value in the entry's [wColumn12, wColumn14)) and fade in over
+    // the entry's wColumn0A milliseconds.
+    void StartRandomizedFade();
+    // 0xA48690: fade this effect and every child out over the entry's wColumn0A milliseconds. Returns 0.
+    int FadeOutAll();
+    // 0xA48700: stop the looping of every child effect (effect slot 4 with 0).
+    void StopChildEffects();
+    // 0xA48760: advance every child: its fade (alpha to the effect; a finished fade releases the effect),
+    // its placement on pModel (at its target) and the effect itself (an effect that reports the end is
+    // dropped). Nonzero while a child effect still runs.
+    int UpdateChildEffects();
+    // 0xA48890: draw every child effect (effect slot 1).
+    void RenderChildEffects();
+    // 0xA488F0: remove the owned entity, release every child effect and free the child vector.
+    void ClearChildEffects();
+
+    const SSkillEffectPhase*    pPhase;         // +0x28 the skill effect entry (fade time wColumn0A, start delay
+                                                //       range wColumn12 / wColumn14)
+    WORD                        w2C;            // +0x2C
+    WORD                        wStartDelay;    // +0x2E StartRandomizedFade: the random start delay
+    BYTE                        byFlag30;       // +0x30 0 (CIDecoDamageEffect); 1 (CIDecoStopObj)
+    BYTE                        abyPad31[3];    // +0x31
+    DWORD                       dw34;           // +0x34 0 (CIDecoStopObj)
+    LVector<SEffectSlot>::Type* pChildren;      // +0x38 the child effects (heap vector; NULL when none)
 };
+
+C_ASSERT(sizeof(LVector<SEffectSlot>::Type) == 0x10);
 C_ASSERT(sizeof(SActiveEffect) == 0x3C);
-C_ASSERT(offsetof(SActiveEffect, pEffect)      == 0x00);
-C_ASSERT(offsetof(SActiveEffect, dwHandle04)   == 0x04);
-C_ASSERT(offsetof(SActiveEffect, dw08)         == 0x08);
-C_ASSERT(offsetof(SActiveEffect, dw0C)         == 0x0C);
-C_ASSERT(offsetof(SActiveEffect, awParam)      == 0x10);
-C_ASSERT(offsetof(SActiveEffect, dwFlag18)     == 0x18);
-C_ASSERT(offsetof(SActiveEffect, fValue1C)     == 0x1C);
-C_ASSERT(offsetof(SActiveEffect, abyReserved20) == 0x20);
-C_ASSERT(offsetof(SActiveEffect, byFlag30)     == 0x30);
-C_ASSERT(offsetof(SActiveEffect, abyReserved31) == 0x31);
+C_ASSERT(offsetof(SActiveEffect, pPhase)      == 0x28);
+C_ASSERT(offsetof(SActiveEffect, w2C)         == 0x2C);
+C_ASSERT(offsetof(SActiveEffect, wStartDelay) == 0x2E);
+C_ASSERT(offsetof(SActiveEffect, byFlag30)    == 0x30);
+C_ASSERT(offsetof(SActiveEffect, dw34)        == 0x34);
+C_ASSERT(offsetof(SActiveEffect, pChildren)   == 0x38);

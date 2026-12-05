@@ -1669,7 +1669,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDeco.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoAppear.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoDamageEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SActiveEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEffectFade.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEffectSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoDisappear.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
