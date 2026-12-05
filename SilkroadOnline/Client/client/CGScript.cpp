@@ -127,12 +127,8 @@ CIFTextBox* g_pScriptLogTextBox = NULL;
 extern BYTE g_CGScriptMessageMap_D82F84;
 
 // --- unported callees ---
-
-
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
-// 0x79DFF0 (CGInterface, index SetHideAllWndsMode; unported): hide (bHide 1) / show every interface window.
-extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface, int bHide);         // 0x79DFF0
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 
@@ -2603,12 +2599,12 @@ void CGScript::SetUiModeActive(int bActive)
     if ( bActive )
     {
         if ( !g_pCGInterface->m_bHideStatusBars )   // inline 0x798DA0
-            CGInterface_SetHideAllWndsMode(g_pCGInterface, 1);
+            g_pCGInterface->SetHideAllWndsMode(1);
         g_pCGInterface->m_bInputLock = 1;           // inline 0x779290
     }
     else
     {
-        CGInterface_SetHideAllWndsMode(g_pCGInterface, 0);
+        g_pCGInterface->SetHideAllWndsMode(0);
         g_pCGInterface->m_bInputLock = 0;
     }
 }

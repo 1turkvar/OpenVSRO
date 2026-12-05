@@ -19,10 +19,6 @@ SGWndRuntimeClass g_CIFSystemWndRuntimeClass("CIFSystemWnd", CIFSystemWnd::Creat
 // 0xDAC468: the CIFSystemWnd message map, walked by the unported dispatcher.
 extern BYTE g_CIFSystemWndMessageMap_DAC468;
 
-// --- unported callees ---
-// CGInterface (unported member): the help window (32) toggled.
-extern void (__thiscall* CGInterface_ToggleHelpWindow)(CGInterface* pInterface);                     // 0x79F690
-
 namespace
 {
     const char* const s_szLayout     = "resinfo\\ifsystemwnd.txt";
@@ -178,7 +174,7 @@ void CIFSystemWnd::OnOptionButton()
 void CIFSystemWnd::OnHelpButton()
 {
     SetVisible(0);
-    CGInterface_ToggleHelpWindow(g_pCGInterface);
+    g_pCGInterface->ToggleHelpWindow();
 }
 
 // 0x6F51F0 (control 13)

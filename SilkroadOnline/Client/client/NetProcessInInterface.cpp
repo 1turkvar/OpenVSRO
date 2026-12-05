@@ -132,8 +132,6 @@ extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWStrin
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-// 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
-extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
@@ -1298,7 +1296,7 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    CGInterface_OnEscapeCloseWnds(g_pCGInterface);
+    g_pCGInterface->OnEscapeCloseWnds();
     if ( byResult == 2 )
     {
         WORD wError = 0;

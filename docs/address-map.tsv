@@ -34147,3 +34147,11 @@ sro_client	0x4dedd0	sub_4DEDD0	CCameraSlid::UpdateTurn
 sro_client	0x78da50	sub_78DA50	UpdateAxisVelocity
 sro_client	0x78dc00	sub_78DC00	RotateVectorAroundYAxis
 sro_client	0x78b660	sub_78B660	CGInterface::OnChar
+sro_client	0x77a220	sub_77A220	CGInterface::ClassifyFatigueTime
+sro_client	0x79dff0	sub_79DFF0	CGInterface::SetHideAllWndsMode
+sro_client	0x79e1a0	sub_79E1A0	CGInterface::ToggleAllWindows
+sro_client	0x79e350	sub_79E350	CGInterface::OnEscapeCloseWnds
+sro_client	0x79e490	sub_79E490	CGInterface::ShowGameGuideTopic
+sro_client	0x79e510	sub_79E510	CGInterface::ToggleTradeInfoWnd
+sro_client	0x79f690	sub_79F690	CGInterface::ToggleHelpWindow
+sro_client	0x79f6f0	sub_79F6F0	CGInterface::ShowGameGuideOrIcon

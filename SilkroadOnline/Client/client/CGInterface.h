@@ -584,6 +584,9 @@ public:
     BOOL  HandleTargetingMouseInput(const MSG* pMsg);
     // 0x7791A0: the wheel zoom while targeting; FALSE when not targeting.
     BOOL  HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y);
+    // 0x77A220 (index ClassifyElapsedTime; thiscall on the threshold pair of GetFatigueThresholds): 0 up
+    // to pbyHours[0] hours of wSeconds, 1 up to pbyHours[1] hours, 2 beyond.
+    static int ClassifyFatigueTime(const BYTE* pbyHours, WORD wSeconds);
     // 0x7796D0: stop the free-PVP cape timers (27..31), reset the cape boxes, then show the local
     // player's cape (its box checked; with bShowEffect its effect) or, without one, its name effects.
     void  RefreshPlayerActionState(int bShowEffect);
@@ -669,12 +672,25 @@ public:
     BOOL  CanCycleToTarget(CICharactor* pTarget);
     // 0x78F7C0: stop the moving local character (request 0x7074 {2}), at most every 2 s.
     void  RequestStopMovement();
-    // 0x79E350 (C_CGInterface_3)
+    // 0x79DFF0: bHide hides every visible child window (remembered in s_vecHiddenWindows, the target
+    // window excepted); off shows the remembered ones again.
+    void  SetHideAllWndsMode(BYTE bHide);
+    // 0x79E1A0: flip the hide-all-windows mode.
+    void  ToggleAllWindows();
+    // 0x79E350: close the window an escape closes (target click mode, the talk's storage / store, the NPC
+    // window, the skill withdrawal window), then end the interface state set.
     void  OnEscapeCloseWnds();
-    // 0x79E490 (unported)
-    void  ShowGameGuideTopic(int nState, int nOpen);
+    // 0x79E490: open the game guide (created hidden the first time) at topic nTopic; bShow shows it.
+    void  ShowGameGuideTopic(int nTopic, int bShow);
+    // 0x79E510: create and show the trade information window (159, layout "TradeInfo"); close it.
+    void  ToggleTradeInfoWnd(BYTE bOpen);
     // 0x79F030 (unported)
     void  ArrangeWindows();
+    // 0x79F690: the help key: close the game guide or open it.
+    void  ToggleHelpWindow();
+    // 0x79F6F0: create the game guide hidden when missing; a topic opens it there (game option 0x19) or
+    // shows the event guide icon at that state.
+    void  ShowGameGuideOrIcon(int nTopic, int nUnused);
 
 public:
     CInterfaceResource m_windows;                 // +0x36C the panels (resinfo\ginterface.txt), by control id
