@@ -1551,6 +1551,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncRequestQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
@@ -1888,6 +1889,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
@@ -1930,6 +1932,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallZzim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallEventPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
@@ -1951,6 +1956,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallNotifyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSimpleListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
@@ -1969,6 +1975,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PrimAniGroup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PointTransform.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\InterfaceNetSender.obj \
@@ -2005,9 +2012,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCShape.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFSystem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
@@ -2345,6 +2357,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \

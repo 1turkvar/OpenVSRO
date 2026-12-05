@@ -1,9 +1,7 @@
 #include "CEFFileSaveArchive.h"
 
+#include "EasyFx.h"                     // g_pEFFileManager
 #include "GFXFileManager/FileManager.h"
-
-// 0x01119EA8: the file manager handed to the EasyFx start-up (0xCA0500, unported).
-extern IFileManager* g_pEFFileManager;
 
 // 0xCC48A0
 CEFFileSaveArchive::CEFFileSaveArchive(const char* path)

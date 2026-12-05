@@ -26,8 +26,8 @@
 #include "CGame.h"                              // g_Game (the client settings), GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
 #include "CGlobalObj.h"                         // g_GlobalObj: the renderer / the effect manager
-#include "SEffectManagerView.h"
-#include "SEffectInstanceView.h"
+#include "IEasyFxSystem.h"
+#include "IEasyFxEffect.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: FindSkillDataOnDemand / GetUsableCharacterObjects
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager: FindSkillEffectDef (0xA95DC0)
 #include "CPSMission.h"                         // g_nRegionLoadCount (0x0110A7D4)
@@ -1107,7 +1107,7 @@ void CIDecoSkill::ExecuteInitialEffectGroups(const SSkillEffectPhaseTable* pTabl
                     if (!effect.pEffect)
                         break;
                     if (pPhase->byType == ATTACH_FOLLOW_LOOP)
-                        effect.pEffect->vfptr->SetLoop(effect.pEffect, 1);
+                        effect.pEffect->SetLoop(1);
                 }
                 else if (pPhase->byResourceKind == RESOURCE_MODEL)
                 {
@@ -1234,9 +1234,9 @@ void CIDecoSkill::ExecuteSkillEffectCommands(const SSkillEffectPhaseGroup* pGrou
                         bEntryDone = false;
                         break;
                     }
-                    effect.pEffect->vfptr->SetScale(effect.pEffect, GetEntryScale(pPhase, m_pCaster));
+                    effect.pEffect->SetScale(GetEntryScale(pPhase, m_pCaster));
                     if (pPhase->byType == ATTACH_FOLLOW_LOOP)
-                        effect.pEffect->vfptr->SetLoop(effect.pEffect, 1);
+                        effect.pEffect->SetLoop(1);
                 }
                 else if (pPhase->byResourceKind == RESOURCE_MODEL)
                 {
@@ -1449,7 +1449,7 @@ void CIDecoSkill::ExecuteSkillEffectCommands(const SSkillEffectPhaseGroup* pGrou
                         D3DXMatrixRotationZ(&matRotation, fAngle);            // 0xA4D820
                     matTransform = matRotation * matTransform;
                     if (swing.pEffect)
-                        swing.pEffect->vfptr->SetTransform(swing.pEffect, &matTransform);
+                        swing.pEffect->SetTransform(&matTransform);
                     m_listEffects.push_back(swing);
                 }
                 PlaySkillSounds(pPhase);
@@ -1601,18 +1601,18 @@ void CIDecoSkill::SpawnBoneEffects(const SSkillEffectPhase* /*pPhase*/, SActiveE
     child.pTarget    = &s_boneTarget;
     if (m_pEffectDef->pFileE4)
     {
-        SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
-        pEffects->vfptr->CreateEffect(pEffects, m_pEffectDef->pFileE4, &child.pEffect);
-        child.pEffect->vfptr->SetLoop(child.pEffect, 1);
+        IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();
+        pEffects->CreateEffect(m_pEffectDef->pFileE4, &child.pEffect);
+        child.pEffect->SetLoop(1);
         pEffect->EnsureChildStorage();
         child.FadeIn(bFadeIn ? 3000 : 0);
         pEffect->pChildren->push_back(child);
     }
     if (m_pEffectDef->pFileE8)
     {
-        SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
-        pEffects->vfptr->CreateEffect(pEffects, m_pEffectDef->pFileE8, &child.pEffect);
-        child.pEffect->vfptr->SetLoop(child.pEffect, 1);
+        IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();
+        pEffects->CreateEffect(m_pEffectDef->pFileE8, &child.pEffect);
+        child.pEffect->SetLoop(1);
         pEffect->EnsureChildStorage();
         child.FadeIn(0);
         pEffect->pChildren->push_back(child);
@@ -1698,7 +1698,7 @@ void CIDecoSkill::UpdateAttachedEffectTransform(SActiveEffect* pEffect)
         matTransform._43 += m_pCaster->m_vWorldPos.z;
     }
     if (pEffect->pEffect)
-        pEffect->pEffect->vfptr->SetTransform(pEffect->pEffect, &matTransform);
+        pEffect->pEffect->SetTransform(&matTransform);
     if (pModel)
         pModel->SetTransform(&matTransform);   // slot 3
 }
@@ -1711,7 +1711,7 @@ void CIDecoSkill::ClearActiveEffects()
     for (LList<SActiveEffect>::Type::iterator it = m_listEffects.begin(); it != m_listEffects.end(); ++it)
     {
         if (it->pEffect)
-            it->pEffect->vfptr->Release(it->pEffect);
+            it->pEffect->Release();
         if (it->pModel)
             AnimInstance_Release(it->pModel, NULL);
         it->ClearChildEffects();
@@ -1725,7 +1725,7 @@ void CIDecoSkill::Draw()
     for (LList<SActiveEffect>::Type::iterator it = m_listEffects.begin(); it != m_listEffects.end(); ++it)
     {
         if (it->pEffect)
-            it->pEffect->vfptr->Render(it->pEffect);
+            it->pEffect->Render();
         if (it->pModel)
             g_GlobalObj.GetRenderer()->QueueRenderItem(it->pModel, NULL);   // accessor 0xBBDA90
         it->RenderChildEffects();
@@ -1738,7 +1738,7 @@ void CIDecoSkill::OnRegionShift(const D3DXVECTOR3* pOffset)
     for (LList<SActiveEffect>::Type::iterator it = m_listEffects.begin(); it != m_listEffects.end(); ++it)
     {
         if (it->pEffect)
-            it->pEffect->vfptr->Translate(it->pEffect, pOffset);
+            it->pEffect->Translate(pOffset);
         if (it->pModel)
             it->pModel->OnRegionShift(pOffset);
     }
@@ -1775,7 +1775,7 @@ void CIDecoSkill::StopEffectAndRestoreActor(SActiveEffect* pEffect)
     if (pEffect->FadeOutAll())
         return;
     if (pEffect->pEffect)
-        pEffect->pEffect->vfptr->SetLoop(pEffect->pEffect, 0);
+        pEffect->pEffect->SetLoop(0);
     if (pEffect->pModel)
     {
         AnimInstance_Release(pEffect->pModel, NULL);
@@ -1920,7 +1920,7 @@ int CIDecoSkill::IsRunning()
             BYTE bEnded = 0;
             if (effect.byFlag30)
                 UpdateAttachedEffectTransform(&effect);
-            if (effect.pEffect && !effect.pEffect->vfptr->Update(effect.pEffect, g_nFrameTickDelta))
+            if (effect.pEffect && !effect.pEffect->Update(g_nFrameTickDelta))
                 bEnded = 1;
             if (effect.pModel)
                 effect.pModel->Update(g_dwElapsedTime, 1, 0.0f);
@@ -1934,7 +1934,7 @@ int CIDecoSkill::IsRunning()
                 effect.fade.Update(g_fElapsedTime);
                 const BYTE byAlpha = (BYTE)effect.fade.wAlpha;
                 if (effect.pEffect)
-                    effect.pEffect->vfptr->SetAlpha(effect.pEffect, byAlpha);
+                    effect.pEffect->SetAlpha(byAlpha);
                 if (!effect.fade.bDone || byAlpha)
                     bKeep = !bEnded;
             }
@@ -1945,7 +1945,7 @@ int CIDecoSkill::IsRunning()
             continue;
         }
         if (effect.pEffect)
-            effect.pEffect->vfptr->Release(effect.pEffect);
+            effect.pEffect->Release();
         effect.ClearChildEffects();
         it = m_listEffects.erase(it);
     }

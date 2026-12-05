@@ -23,11 +23,15 @@ public:
     // not used. Always TRUE.
     bool SetTurnTargetYawPitch(float fFromX, float fFromY, float fFromZ, float fToX, float fToY,
                                float fToZ, float fTargetPitch, DWORD dwDuration);
+    // 0x004DEDD0 (index UpdateTranslation): one step of the turn: the pitch (flag 1) and the yaw (flag 2)
+    // move by their steps, or onto the target when it is closer than a step (the flag clears).
+    // m_bTurning = any flag left, which is also returned.
+    bool UpdateTurn();
     // 0x004DE7C0: reset the vftable only (no field cleanup, no free).
     virtual ~CCameraSlid();
 
 public:
-    BYTE  m_byte04;             // +0x04  byte state, ctor sets 0
+    BYTE  m_bTurning;           // +0x04  a turn is running (SetTurnTargetYawPitch .. UpdateTurn); ctor sets 0
     BYTE  m_pad05[3];           // +0x05  untouched by the lifecycle bodies
     SGFXCamera* m_pCamera;      // +0x08  the camera it moves (CGInterface::OnCreate: the game camera); ctor sets 0
     float m_fTargetPitch;       // +0x0C  target camera pitch
@@ -36,13 +40,13 @@ public:
     float m_fPitchStep;         // +0x18  ctor sets 0.0; pitch change per tick (flag 1)
     float m_fYawStep;           // +0x1C  ctor sets 0.0; yaw change per tick (flag 2)
     float m_float20;            // +0x20  ctor sets 0.0
-    BYTE  m_pad24[4];           // +0x24  untouched by the lifecycle bodies
+    float m_fDistance;          // +0x24  the camera distance kept while turning (CGInterface::TurnCameraToTarget)
     BYTE  m_byTurnFlags;        // +0x28  ctor sets 0 (proves the object reaches +0x29); 1 pitch turning, 2 yaw turning
     BYTE  m_pad29[3];           // +0x29
     DWORD m_dwStepUnit;         // +0x2C  steps per tick unit (the divisor is m_dwStepUnit * 5)
 };
 
-C_ASSERT(offsetof(CCameraSlid, m_byte04)  == 0x04);
+C_ASSERT(offsetof(CCameraSlid, m_bTurning) == 0x04);
 C_ASSERT(offsetof(CCameraSlid, m_pCamera) == 0x08);
 C_ASSERT(offsetof(CCameraSlid, m_fTargetPitch) == 0x0C);
 C_ASSERT(offsetof(CCameraSlid, m_fTargetYaw) == 0x10);

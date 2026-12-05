@@ -3,7 +3,7 @@
 #include <windows.h>                // BYTE, WORD, DWORD, C_ASSERT
 #include <stddef.h>                 // offsetof
 #include "STrajectory.h"
-#include "SEffectInstanceView.h"
+#include "IEasyFxEffect.h"
 
 // stAbsorptionParticle (pool tag "S10002", CMemPool<0x5331303030320000, stAbsorptionParticle, 100, 1>
 // at 0xEF1AF0, 0x40 bytes): one Hwan orb flying from a hit target into the local character
@@ -29,7 +29,7 @@ struct stAbsorptionParticle
     BYTE                 byColor;       // +0x00 COLOR_*
     BYTE                 byState;       // +0x01 STATE_*
     WORD                 wPad02;        // +0x02
-    SEffectInstanceView* pEffect;       // +0x04 the flight / indraft effect
+    IEasyFxEffect* pEffect;       // +0x04 the flight / indraft effect
     STrajectory          trajectory;    // +0x08 (position +0x14, target +0x20)
     DWORD                dwTargetGID;   // +0x3C 0: fly to the local character
 };

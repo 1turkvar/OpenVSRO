@@ -1,14 +1,11 @@
 #include "AsyncTextureList.h"
 
-#include "CFTPRuntimeTexture.h"
+#include <d3dx9tex.h>               // D3DXCreateTextureFromFileA (0xAAB91D)
+#include <string.h>
 
-// The request queue of the download thread (0x00EE7604: counter +4, list +C, event +14, critical section
-// +18; unported).
-struct SAsyncRequestQueue;
-extern SAsyncRequestQueue g_asyncRequestQueue;      // 0x00EE7604
-// 0x4FEBC0 (thiscall, index Enqueue; unported): append pTexture under the queue's critical section and wake
-// the thread. Returns 1.
-extern int (__thiscall* AsyncRequestQueue_Enqueue)(SAsyncRequestQueue* pQueue, CFTPRuntimeTexture* pTexture);
+#include "CFTPRuntimeTexture.h"
+#include "CRStateMgr.h"             // g_RStateMgr (0x01112428): the D3D9 device
+#include "ClientFileHelpers.h"      // FileTailEquals / PrepareWorkingDirectory
 
 namespace
 {
@@ -16,8 +13,17 @@ namespace
     const DWORD kRetryTimeoutMs = 60000;
 }
 
+// 0x00EE7604 (static initialiser 0xD653B0)
+SAsyncRequestQueue g_asyncRequestQueue;
+
 // 0x00EE7634
 LSet<CFTPRuntimeTexture*>::Type g_setAsyncTextures;
+
+CRITICAL_SECTION g_csDownloadThread;    // 0x00EE75D4
+HANDLE g_hDownloadThread;               // 0x00EE75F0
+DWORD g_dwDownloadThreadId;             // 0x00EE75F4
+LString g_strDownloadDir;               // 0x00EAEB90
+LString g_strFtpUrl;                    // 0x00EAEB74
 
 // 0x4FFB50
 void UpdateAsyncObjects(DWORD dwElapsedMs)
@@ -38,7 +44,7 @@ void UpdateAsyncObjects(DWORD dwElapsedMs)
             if (pTexture->m_dwTimeoutMs <= dwElapsedMs)
             {
                 pTexture->m_dwTimeoutMs = kRetryTimeoutMs;
-                AsyncRequestQueue_Enqueue(&g_asyncRequestQueue, pTexture);
+                g_asyncRequestQueue.Enqueue(pTexture);
             }
             else
             {
@@ -47,4 +53,86 @@ void UpdateAsyncObjects(DWORD dwElapsedMs)
             ++it;
         }
     }
+}
+
+// 0x4FFAA0
+void ShutdownAsyncObjects()
+{
+    if (!g_hDownloadThread)
+        return;
+
+    g_setAsyncTextures.clear();
+    EnterCriticalSection(&g_asyncRequestQueue.m_cs);
+    if (!g_asyncRequestQueue.m_requests.empty())
+    {
+        InterlockedExchange(&g_asyncRequestQueue.m_lPending, 0);
+        g_asyncRequestQueue.m_requests.clear();
+    }
+    LeaveCriticalSection(&g_asyncRequestQueue.m_cs);
+    g_asyncRequestQueue.Enqueue(NULL);
+    // Wait until the thread is out of its critical section, then delete it.
+    EnterCriticalSection(&g_csDownloadThread);
+    LeaveCriticalSection(&g_csDownloadThread);
+    DeleteCriticalSection(&g_csDownloadThread);
+}
+
+// 0x501120
+CFTPRuntimeTexture* RequestRemoteTexture(const char* pszFileName, DWORD dwRevision)
+{
+    if (g_strDownloadDir.empty())
+    {
+        char szWorkingDir[MAX_PATH];
+        PrepareWorkingDirectory(szWorkingDir, MAX_PATH);
+        g_strDownloadDir.assign(szWorkingDir, strlen(szWorkingDir));
+    }
+
+    // The cache file: the directory and the name cut at its last '_', plus the extension. (A path without
+    // any '_' would cut at npos and throw; the names the callers pass carry one.)
+    LString strCachePath(g_strDownloadDir);
+    strCachePath.append(pszFileName, strlen(pszFileName));
+    strCachePath.resize(strCachePath.rfind('_'));
+    strCachePath.append(".rd", 3);
+
+    CFTPRuntimeTexture* pTexture = new CFTPRuntimeTexture;
+    pTexture->m_strName.assign(pszFileName, strlen(pszFileName));
+    pTexture->m_dwParam = dwRevision;
+    pTexture->AddRef();
+
+    if (FileTailEquals(strCachePath.c_str(), dwRevision))
+    {
+        IDirect3DTexture9* pD3DTexture = NULL;
+        D3DXCreateTextureFromFileA(g_RStateMgr.m_pDevice, strCachePath.c_str(), &pD3DTexture);
+        pTexture->ReplaceTexture(pD3DTexture, 0);
+    }
+    else
+    {
+        pTexture->ReplaceTexture(NULL, 0);
+        if (g_strFtpUrl.empty() && !g_strFtpHost.empty())
+        {
+            g_strFtpUrl.assign("ftp://", 6);
+            g_strFtpUrl.append(g_strFtpHost.c_str(), strlen(g_strFtpHost.c_str()));
+        }
+        if (!g_strFtpUrl.empty())
+        {
+            g_setAsyncTextures.insert(pTexture);
+            if (!g_hDownloadThread)
+            {
+                InitializeCriticalSection(&g_csDownloadThread);
+                g_hDownloadThread = CreateThread(NULL, 0, AsyncTextureDownloadThread, NULL, 0, &g_dwDownloadThreadId);
+            }
+        }
+    }
+    return pTexture;
+}
+
+// 0x500590
+void ReleaseRequestObject(CFTPRuntimeTexture* pTexture)
+{
+    g_setAsyncTextures.erase(pTexture);
+    g_asyncRequestQueue.RemoveAll(pTexture);
+
+    EnterCriticalSection(&g_asyncRequestQueue.m_cs);
+    if (pTexture->ReleaseRef() <= 0)
+        delete pTexture;
+    LeaveCriticalSection(&g_asyncRequestQueue.m_cs);
 }

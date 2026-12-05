@@ -1,6 +1,7 @@
 #include "CGuildManager.h"
 #include "CGFontTexture.h"
 #include "CFTPRuntimeTexture.h"                  // the emblems
+#include "AsyncTextureList.h"                    // RequestRemoteTexture / ReleaseRequestObject
 #include "CCharacterDependentData.h"            // g_charDependentData: IsAllianceGuildName / IsHostileGuildName
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: FindFortressIdByGuildName
 #include "CICPlayer.h"                          // g_pLocalPlayer: GetGuild
@@ -10,13 +11,6 @@
 
 // 0x00EEEF70 (static initialiser 0xD75DE5, destroyed at exit by 0xD7CD50).
 CGuildManager g_guildManager;
-
-// --- unported callees (typed externs with their addresses) ---
-// 0x501120 (index RequestRemoteTexture, free, cdecl): the factory of CFTPRuntimeTexture: the downloaded
-// picture pszFileName of the given revision.
-extern CFTPRuntimeTexture* RequestRemoteTexture(const char* pszFileName, int nRevision);
-// 0x500590 (index ReleaseRequestObject, free, cdecl): drop a picture requested with RequestRemoteTexture.
-extern void ReleaseRequestObject(CFTPRuntimeTexture* pEmblem);
 
 namespace
 {

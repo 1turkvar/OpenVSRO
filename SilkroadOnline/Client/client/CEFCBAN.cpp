@@ -1,13 +1,8 @@
 #include "CEFCBAN.h"
 
+#include "EFGlobal.h"         // AcquireEFAnimationByName
 #include "IEESaveArchive.h"
 #include "GFXFileManager/JArchiveFm.h"
-
-class CPrimAnimation;
-
-// 0xCB8810 (EasyFx animation cache, unported; index AcquireResourceByNameC): the animation of that
-// name (cache 0x01119F20, names 0x01119FC0).
-extern CPrimAnimation* AcquireEFAnimationByName(LString& name);
 
 // 0xE0F92C
 const SEERuntimeClass CEFCBAN::classCEFCBAN =

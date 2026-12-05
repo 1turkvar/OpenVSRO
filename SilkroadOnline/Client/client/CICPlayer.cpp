@@ -770,7 +770,7 @@ void CICPlayer::Render()
 {
     CICUser::Render();
     for (ParticleVector::iterator it = m_vecAbsorptionParticles.begin(); it != m_vecAbsorptionParticles.end(); ++it)
-        (*it)->pEffect->vfptr->Render((*it)->pEffect);
+        (*it)->pEffect->Render();
 }
 
 // 0x9D8740 (slot 14)
@@ -781,7 +781,7 @@ void CICPlayer::OnRegionShift(const D3DXVECTOR3* pOffset)
     {
         stAbsorptionParticle* pParticle = *it;
         pParticle->trajectory.Translate(pOffset);
-        pParticle->pEffect->vfptr->Translate(pParticle->pEffect, pOffset);
+        pParticle->pEffect->Translate(pOffset);
     }
 }
 
@@ -925,10 +925,10 @@ void CICPlayer::CreateAbsorptionParticles(const Vector3* pFrom, BYTE byGreen, BY
         for (int i = 0; i < nCount; ++i)
         {
             stAbsorptionParticle* pParticle = g_poolAbsorptionParticle.New();
-            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
-            pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
-            pParticle->pEffect->vfptr->SetLoop(pParticle->pEffect, 1);
-            pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, pFrom);
+            IEasyFxSystem* pEffects = g_GlobalObj.m_pEffectManager;
+            pEffects->CreateEffect(&strEffect, &pParticle->pEffect);
+            pParticle->pEffect->SetLoop(1);
+            pParticle->pEffect->SetPosition(reinterpret_cast<const D3DXVECTOR3*>(pFrom));
             float fAngle = ((float)(rand() % 120) - 60.0f) * 0.01745329238474369f;   // +-60 degrees
             pParticle->trajectory.Initialize(pFrom, &vTarget, fAngle, 1.0f, 1.0f);
             pParticle->byState     = stAbsorptionParticle::STATE_FLYING;
@@ -967,14 +967,14 @@ void CICPlayer::UpdateAbsorptionParticles()
 
             if (pParticle->trajectory.Update(g_dwElapsedTime))
             {
-                pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
-                pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime);
+                pParticle->pEffect->SetPosition(reinterpret_cast<const D3DXVECTOR3*>(&pParticle->trajectory.vPos));
+                pParticle->pEffect->Update(g_GlobalObj.m_dwEffectTime);
                 ++it;
                 continue;
             }
 
             // Arrived: the indraft effect of the colour replaces the flight effect.
-            pParticle->pEffect->vfptr->Release(pParticle->pEffect);
+            pParticle->pEffect->Release();
             pParticle->pEffect = NULL;
             LString strEffect;
             switch (pParticle->byColor)
@@ -993,16 +993,16 @@ void CICPlayer::UpdateAbsorptionParticles()
             default:
                 break;
             }
-            SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
-            pEffects->vfptr->CreateEffect(pEffects, &strEffect, &pParticle->pEffect);
-            pParticle->pEffect->vfptr->SetPosition(pParticle->pEffect, &pParticle->trajectory.vPos);
+            IEasyFxSystem* pEffects = g_GlobalObj.m_pEffectManager;
+            pEffects->CreateEffect(&strEffect, &pParticle->pEffect);
+            pParticle->pEffect->SetPosition(reinterpret_cast<const D3DXVECTOR3*>(&pParticle->trajectory.vPos));
             pParticle->byState = stAbsorptionParticle::STATE_ARRIVED;
             LString strSound("prim\\snd\\ui\\hyanget.wav", 0x17);
             g_pSoundBody->PlayOneShotSound(strSound, &pParticle->trajectory.vPos, 1.0f);   // slot 12
         }
 
         if (pParticle->byState == stAbsorptionParticle::STATE_ARRIVED
-            && !pParticle->pEffect->vfptr->Update(pParticle->pEffect, g_GlobalObj.m_dwEffectTime))
+            && !pParticle->pEffect->Update(g_GlobalObj.m_dwEffectTime))
         {
             g_poolAbsorptionParticle.Delete(pParticle);
             it = m_vecAbsorptionParticles.erase(it);

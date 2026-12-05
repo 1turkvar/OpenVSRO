@@ -32,11 +32,6 @@ SGWndRuntimeClass g_CIFSkillBoardRuntimeClass("CIFSkillBoard", CIFSkillBoard::Cr
 // 0xDA5AEC: the CIFSkillBoard message map (control 14 -> OpenMasteryDialog).
 extern BYTE g_CIFSkillBoardMessageMap_DA5AEC;
 
-// --- unported callees ---
-// CGInterface (unported member): create the message box child (id 31) of type nType (0 / 3: the skill
-// practice box, 1 / 4: the skill removal box), show it and return it.
-extern CIFWnd* (__thiscall* CGInterface_CreateMessageBox)(CGInterface* pInterface, int nType);   // 0x782620
-
 namespace
 {
     const char* const s_szLayout       = "resinfo\\ifskillboard.txt";
@@ -171,7 +166,7 @@ void CIFSkillBoard::OpenMasteryDialog()
 {
     if ( m_nMode == MODE_LEARN )
     {
-        CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_PRACTICE);
+        CIFWnd* pBox = g_pCGInterface->CreatePracticeBox(MSGBOX_SKILL_PRACTICE);
         const BYTE byLevel = PlayerSkillLists().FindMastery(m_dwMasteryId)->byLevel;
         static_cast<CIFSkillPracticeBox*>(pBox)->SetPracticeData(PRACTICE_MASTERY, m_dwMasteryId, byLevel);
         pBox->SetVisible(1);
@@ -179,7 +174,7 @@ void CIFSkillBoard::OpenMasteryDialog()
     }
     else if ( m_nMode == MODE_WITHDRAW )
     {
-        CIFWnd* pBox = CGInterface_CreateMessageBox(g_pCGInterface, MSGBOX_SKILL_REMOVAL);
+        CIFWnd* pBox = g_pCGInterface->CreatePracticeBox(MSGBOX_SKILL_REMOVAL);
         pBox->SetVisible(1);
         pBox->RequestTailReorder();
         static_cast<CIFSkillRemovalBox*>(pBox)->SetRemovalData(PRACTICE_MASTERY, m_dwMasteryId);

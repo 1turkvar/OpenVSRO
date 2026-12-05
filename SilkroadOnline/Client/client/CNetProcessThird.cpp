@@ -60,6 +60,7 @@
 #include "CIFNewItemMall.h"               // the history window ids
 #include "CNIFSilkBuyList.h"
 #include "CNIFSilkRecieveList.h"
+#include "CIFTimerWnd.h"
 
 // --- unported callees ---
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
@@ -68,9 +69,6 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// CIFTimerWnd (the interface arena window, unported): its time range and its start.
-extern void (__thiscall* CIFTimerWnd_SetTimeRange)(CGWnd* pTimer, DWORD dwTime, DWORD dwStart);      // 0x566240
-extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                                         // 0x566970
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
@@ -83,8 +81,6 @@ extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DW
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
 extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
-// 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
-extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
 extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
 // 0x65C540 (CAlramGuideMgrWnd, unported): a guide window nControlId is shown.
@@ -1658,8 +1654,8 @@ void CNetProcessThird::OnBattleArenaExtended(BYTE byCode, CMsgStreamBuffer* pMsg
         if ( CGWnd* pRankWnd = g_NInterfaceResource.GetInterface(NIF_ARENA_RANK) )
             if ( !pRankWnd->IsVisible() )
                 pRankWnd->SetVisible(1);
-        CIFTimerWnd_SetTimeRange(pArenaWnd, dwEndTime - dwNow, 0);
-        CIFTimerWnd_Start(pArenaWnd);
+        static_cast<CIFTimerWnd*>(pArenaWnd)->SetTimeRange(dwEndTime - dwNow, 0);
+        static_cast<CIFTimerWnd*>(pArenaWnd)->Start();
         break;
     }
     case ARENA_EXT_END_GUIDANCE:
@@ -1778,8 +1774,8 @@ void CNetProcessThird::OnBattleArena(CMsgStreamBuffer* pMsg)
             pArena->m_dwEndTime = dwEndTime;
             if ( CGWnd* pArenaWnd = g_pCGInterface->GetArenaWnd() )
             {
-                CIFTimerWnd_SetTimeRange(pArenaWnd, dwEndTime, 0);
-                CIFTimerWnd_Start(pArenaWnd);
+                static_cast<CIFTimerWnd*>(pArenaWnd)->SetTimeRange(dwEndTime, 0);
+                static_cast<CIFTimerWnd*>(pArenaWnd)->Start();
                 pArenaWnd->SetVisible(1);
             }
         }
@@ -2101,7 +2097,7 @@ void CNetProcessThird::OnTrainingCampData(CMsgStreamBuffer* pMsg)
     if ( g_charDependentData.GetTrainingCamp()->byValue20 )
     {
         g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
-        CGInterface_RefreshWnd161(g_pCGInterface);
+        g_pCGInterface->RefreshWnd161();
     }
 }
 
@@ -2255,7 +2251,7 @@ namespace
                                                 pMember->strName.c_str());
         g_charDependentData.RemoveTrainingCampMember(dwMemberId);
         RefreshApprenticeShipPanel();
-        CGInterface_RefreshWnd161(g_pCGInterface);
+        g_pCGInterface->RefreshWnd161();
         if ( MagicStateBoard()->HasState(INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId) )
         {
             g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId, 0, 0, 0, 1, 0);
@@ -2333,7 +2329,7 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
             g_TextStringManager.GetText(L"UIIT_MSG_TC_MACHING_JOINING_MEMBER")->c_str(), strWideName.c_str());
         g_pCGInterface->m_by509 = 0;                // inline setter 0x777BD0
         RefreshApprenticeShipPanel();
-        CGInterface_RefreshWnd161(g_pCGInterface);
+        g_pCGInterface->RefreshWnd161();
         CIFMentorMatch::DeleteRegistrationIfCampFull();
         break;
     }
@@ -2369,7 +2365,7 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
             {
                 g_charDependentData.RemoveTrainingCampMember(dwMemberId);
                 RefreshApprenticeShipPanel();
-                CGInterface_RefreshWnd161(g_pCGInterface);
+                g_pCGInterface->RefreshWnd161();
             }
         }
         break;
@@ -2407,7 +2403,7 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
         *pMsg >> byUpdateType;
         g_pCGInterface->GetMainPopup()->GetApprenticeShipWnd()->OnMemberUpdate(dwMemberId, byUpdateType, pMsg);
         RefreshApprenticeShipPanel();
-        CGInterface_RefreshWnd161(g_pCGInterface);
+        g_pCGInterface->RefreshWnd161();
         break;
     }
 
@@ -2438,7 +2434,7 @@ void CNetProcessThird::OnTrainingCampEvent(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowPanel77();
             RefreshApprenticeShipPanel();
             g_pCGInterface->HideWnd161();           // the original passes 1, the callee hides anyway
-            CGInterface_RefreshWnd161(g_pCGInterface);
+            g_pCGInterface->RefreshWnd161();
             CGInterface_ShowIcon30006(g_pCGInterface);
             g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_STT_TC_JOIN_ANNOUNCE"));
         }

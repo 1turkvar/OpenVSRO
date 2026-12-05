@@ -14,6 +14,7 @@
 #include "BSLib/SingletonT.h"
 #include "EngineCommon/EngineMath.h"
 #include "GFXFileManager/AutoFileManager.h"
+#include "NavMesh_new/SEventObjMarker.h"
 
 class CJArchiveFm;
 class CRTNavMesh;
@@ -358,6 +359,20 @@ public:
     // of the .dof name of the dungeon info of the ID with bInit; NULL for an unknown ID.
     CRTNavMeshDungeon* AcquireDungeonMesh(WORD wDungeonID);
 
+    // The event objects of the region meshes (client 0x429CB0 / 0x429F50, the navmesh builder's
+    // LoadTerrainGeometry path; dead in the game server):
+    // 0x429CB0 (instance in ebx, marker in edi, loader pushed): the marker's name loses its
+    // "_r<degrees>" suffix (the degrees plus the instance's yaw become fYaw), it gets the first
+    // free ID (n | 0xFFFF0000, n = 1, 2, ...) of m_mapObjectMarker, and its instance-space position
+    // goes through the instance matrix into a normalised region place.
+    static void TransformObjectPlacement(SNavMeshInst* pInst, SEventObjMarker* pMarker,
+                                         CMapLoader* pLoader);
+    // 0x429F50 (__stdcall loader, instance, region): the centres of the named event cells and inner
+    // edges of the instance's object mesh (a name used again: cells average with the earlier centre,
+    // edges keep the first); each name not in m_mapObjectMarker yet is placed
+    // (TransformObjectPlacement, region wRegionID) and entered.
+    static void CollectObjectMarkers(CMapLoader* pLoader, SNavMeshInst* pInst, WORD wRegionID);
+
 public:
     std::vector<STile2DInfo>    m_vecTile2D;        // +0004
     // +0014: 1 (constructor, Initialize): the mesh names are opened as they are, else relative
@@ -379,10 +394,10 @@ public:
     float                       m_afDir[256][2];    // +20C4 cos, -sin of index * 2 pi / 256
     DWORD                       m_dw28C4;           // +28C4 1: list the missing resource files
     std::list<std::string>      m_list28C8;         // +28C8 the missing resource files
-    // +28D4: a std::map with a std::string key and a 0x38-byte value (node flag +0x61; the node
-    // destructor sub_9ACD70, the erase sub_9B19D0, the destructor sub_9A7E60); not typed yet, so
-    // the rewrite does not destroy it (nothing ported fills it).
-    BYTE                        m_ab28D4[0x0C];     // +28D4
+    // +28D4: the placed event objects by name (node flag +0x61; the node destructor sub_9ACD70,
+    // the erase sub_9B19D0, the destructor sub_9A7E60); only the client fills it
+    // (CollectObjectMarkers).
+    std::map<std::string, SEventObjMarker> m_mapObjectMarker; // +28D4
 };
 
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_vecTile2D) == 0x0004);
@@ -396,6 +411,7 @@ C_ASSERT(FIELD_OFFSET(CMapLoader, m_sDungeonInfoH) == 0x2060);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_ObjMeshCache) == 0x209C);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_afDir) == 0x20C4);
 C_ASSERT(FIELD_OFFSET(CMapLoader, m_list28C8) == 0x28C8);
+C_ASSERT(FIELD_OFFSET(CMapLoader, m_mapObjectMarker) == 0x28D4);
 
 extern CMapLoader g_MapLoader;      // 0xD67FF0
 

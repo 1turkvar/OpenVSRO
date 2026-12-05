@@ -17,7 +17,11 @@ public:
     // 0x4FC040 (body) / 0x4FC2C0 (scalar-deleting thunk, slot 0).
     virtual ~CFTPRuntimeTexture();
 
-    DWORD   m_dw54;      // +0x54
+    // 0x4FA180 / 0x4FA190 (inline interlocked +0x54): one more reference / one less (the new count).
+    LONG AddRef()    { return InterlockedIncrement(&m_lRefCount); }
+    LONG ReleaseRef() { return InterlockedDecrement(&m_lRefCount); }
+
+    LONG    m_lRefCount; // +0x54 interlocked reference count (RequestRemoteTexture gives it the first)
     LString m_strName;   // +0x58 source name (copied from the factory argument)
     DWORD   m_dwParam;   // +0x74 factory tag
     DWORD   m_dwTimeoutMs; // +0x78 ms left before the download is requested again (UpdateAsyncObjects 0x4FFB50)

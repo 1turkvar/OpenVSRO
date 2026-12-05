@@ -116,6 +116,29 @@
 #include "NearestItemSearch.h"                  // FindNearestItemId (0x9E18F0)
 #include "CCObjAnimation.h"                     // ScreenToWorldRay (0xA5ADE0)
 #include <math.h>                               // sin
+#include "CNIFBlockWnd.h"                       // the chat block list (LeaveGame)
+#include "CIFConsole.h"                         // g_Game.m_pConsole
+#include "CIFSupporterChatWnd.h"                // window 161
+#include "CEquipStateImg.h"                     // window 157
+#include "CIFQuickPartySlot.h"
+#include "CPSOuterInterface.h"                  // m_nEntryMode of the next process
+#include "CPSQuit.h"                            // g_CPSQuitRuntimeClass
+#include "CPSTitle.h"                           // g_CPSTitleRuntimeClass
+#include "CPSilkroad.h"                         // g_nOuterScreenFlag
+#include "ClientNet.h"                          // g_pClientNet
+#include "CDropItemManager.h"                   // g_DropItemManager
+#include "CIEntity.h"
+#include "SMovementCtl.h"                       // g_pLocalMovementOwner
+#include "SBuybackItem.h"                       // the transient item list entries
+#include "CNIFFreeBattlePvpSlot.h"               // the cape boxes (RefreshPlayerActionState)
+#include "CIFCameraDataWnd.h"                   // the debug camera keys
+#include "CCamerWorkingObject.h"
+#include "CCameraScenario.h"
+#include "CIFSkillPracticeBox.h"                // CreatePracticeBox
+#include "CIFSkillRemovalBox.h"
+#include "ClientMsg.h"                          // DispatchOptionalClientCallback
+#include "BSNet/CClassLink.h"                   // the CICharactor list (FindNextTarget)
+#include "SAbnormalState.h"
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "IndexedBitmap.h"                   // BmpToPaletteIndices
@@ -147,8 +170,8 @@ extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWStrin
 extern CGWnd* (__thiscall* CAlramGuideMgrWnd_GetOrCreateGuideWindow)(CGWnd* pManager, int nControlId); // 0x65C6F0
 extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);        // 0x65C870
 
-// The message map of CGInterface (0xDB8D30; entries OnKeyDown 0x780610, OnKeyUp 0x78B660,
-// HandleMessageBoxResult 0x788840).
+// The message map of CGInterface (0xDB8D30, entries filled by 0xD71100: OnChar 0x78B660, OnKeyDown
+// 0x780610, OnKeyUp 0x77D8D0, HandleMessageBoxResult 0x788840).
 extern BYTE g_CGInterfaceMessageMap_DB8D30;
 
 CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
@@ -359,7 +382,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_dw790 = 0;
     m_bHideStatusBars = 0;
     m_nCursorOverride = -1;
-    m_dw4F0 = 0;
+    m_dwShownAbnormalMask = 0;
     m_nMouseX = 0;
     m_nMouseY = 0;
     m_by3CC = 1;
@@ -1508,7 +1531,7 @@ char CGInterface::OnCreate(int nParam)
     if (!m_pMainPopupWnd && !BSAssertDialog(MAIN_POPUP_ASSERT_LINE, s_szSourceFile, "Main Popup Window is not made"))
         __debugbreak();
     m_pMainPopupWnd->SetVisible(0);
-    m_pMessageBox = static_cast<CIFMessageBox*>(m_windows.FindValueByKey(CONTROL_MESSAGE_BOX, true));
+    m_pMessageBox = m_windows.FindValueByKey(CONTROL_MESSAGE_BOX, true);
     m_pMessageBox->SetVisible(0);
 
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true)->SetVisible(1);
@@ -5930,4 +5953,1235 @@ void CGInterface::StartLogoutCountdown(BYTE byMode, int nSeconds)
 void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor)
 {
     static_cast<CIFChatModule*>(m_apWindowRef[byIndex])->AppendChatText(pszText, dwColor);
+}
+
+
+// --- the input / camera / selection paths (unit C_CGInterface_1) ---
+
+// 0x699540 (CIFTargetWindow, unported; window 16): show the object dwTargetId in the target window.
+extern void (__thiscall* CIFTargetWindow_SetTarget)(CIFWnd* pWnd, DWORD dwTargetId);                 // 0x699540
+// 0x7B1300 (CIFDelayGaugeBoard, unported; window 40): drop every delay gauge.
+extern void (__thiscall* CIFDelayGaugeBoard_ClearDelays)(CIFWnd* pWnd);                              // 0x7B1300
+// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
+extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag);    // 0x8113D0
+// 0x665AA0 / 0x665D00 (CIFRegionView, unported; window 83): the region title differs from wRegionId's /
+// show the title of wRegionId.
+extern bool (__thiscall* CIFRegionView_HasRegionTextChanged)(CIFWnd* pRegionView, WORD wRegionId);   // 0x665AA0
+extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);      // 0x665D00
+// 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
+extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
+
+// 0x00EE75A0: the open timed message box (CIFTimeDrivenWnd), NULL for none.
+extern CGWnd* g_pCIFTimeDrivenWnd;                                                                    // 0x00EE75A0
+
+namespace
+{
+    const int   COMMUNITY_CONTROL_BLOCK    = 0x3B;  // the block window in the community tab window
+    const int   WND_TARGET                 = 16;    // CIFTargetWindow
+    const int   WND_PLAYER_MINI_INFO       = 11;
+    const int   WND_DELAY_GAUGE            = 40;    // CIFDelayGaugeBoard
+    const int   WND_EQUIP_34               = 34;
+    const int   WND_REGION_VIEW            = 83;    // CIFRegionView
+    const int   WND_EQUIP_STATE_IMG        = 157;   // CEquipStateImg
+    const int   ITEM_REUSE_GROUP_COUNT     = 15;
+    const int   MSGBOX_REVIVE              = 3;     // the message box of a dead local player
+    const DWORD TIMER_FORTRESS_REVIVE      = 22;
+    const DWORD TIMER_GUILD_WAR_END        = 13;
+    const int   CURSOR_DEFAULT_GAME        = 149;
+    const BYTE  kActionCancel              = 2;     // request 0x7074 {2}: stop the current action
+    const DWORD STOP_REQUEST_INTERVAL      = 2000;
+    const int   TRANSIENT_ITEM_MAX         = 5;
+    const BYTE  kTransientNoList           = 0xFF;
+    const float CAMERA_ZOOM_MIN            = 10.0f;
+    const float CAMERA_ZOOM_MAX            = 150.0f;
+    const float CAMERA_PITCH_LIMIT         = 1.0707964f;
+    const float CAMERA_PITCH_FADE          = -0.89999998f;   // a lower camera fades the local player
+    const double MOUSE_TURN_SPEED          = 0.004999999888241291;
+    const float CAMERA_TURN_ANGLE          = 0.2617994f;    // 15 degrees (TurnCameraToTarget)
+    const DWORD CAMERA_TURN_STEPS          = 6;
+    const int   CAMERA_MODE_COUNT          = 3;
+    const int   CAMERA_MODE_PREVIOUS       = -2;
+    const int   CAMERA_MODE_NEXT           = -1;
+    const int   KEY_CONSOLE                = '~';   // the debug console
+    const int   HOTKEY_PARTY_SELF          = '1';   // SelectPartyMemberByHotkey: '1' the player, '2'.. the members
+    const BYTE  ENTRY_MODE_TITLE           = 0;     // CPSOuterInterface::m_nEntryMode of the title after a relog
+
+    // The command code of each hotkey binding slot (TranslateHotkeyToCommand).
+    const int   s_anHotkeyCommands[KEY_BINDING_COUNT] =
+    {
+        67, 73, 83, 65, 80, 81, 85, 77, 9, 72, 90, 88, 78, 71, 45, 36, 33, 46, 35, 34, 82, 84, 87, 69,
+        89, 32793, 32794, 32795, 32796, 86, 76, 32799, 32800,
+    };
+
+    // The block window, child 0x3B of the community tab window (0x58EEB0 inlined).
+    CNIFBlockWnd* CommunityBlockWnd()
+    {
+        CNIFWnd* pCommunityTab = static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityTabWnd());
+        return static_cast<CNIFBlockWnd*>(pCommunityTab->FindChildById(COMMUNITY_CONTROL_BLOCK));
+    }
+
+    // The wheel zoom of OnMouseWheel / HandleTargetingMouseWheel (inlined in both): the target distance
+    // moves by a twentieth of the wheel delta (at least 10; at most 150 while the wheel zooms) and
+    // becomes the camera's distance.
+    void ZoomInterfaceCamera(CGInterface* pInterface, short nDelta)
+    {
+        pInterface->m_fCameraZoom = (float)(pInterface->m_fCameraZoom - (double)nDelta / 20.0);
+        if ( pInterface->m_fCameraZoom <= CAMERA_ZOOM_MIN )
+            pInterface->m_fCameraZoom = CAMERA_ZOOM_MIN;
+        if ( pInterface->m_bWheelEnabled && pInterface->m_fCameraZoom >= CAMERA_ZOOM_MAX )
+            pInterface->m_fCameraZoom = CAMERA_ZOOM_MAX;
+        pInterface->m_fCameraDistance = pInterface->m_fCameraZoom;
+        g_pMainFrame->m_Camera.fDistance = pInterface->m_fCameraZoom;
+        pInterface->RefreshCameraAndWorldMap(1, 0);
+        pInterface->UpdateCameraCollision(0);
+    }
+}
+
+// 0x777A20
+void CGInterface::RefreshWnd161()
+{
+    if ( m_pWnd161 )
+        static_cast<CIFSupporterChatWnd*>(m_pWnd161)->RefreshSupporterList();
+}
+
+// 0x777C10
+void CGInterface::ShowColoredSystemMessage(const wchar_t* pszText, DWORD dwColor, int nArg)
+{
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendWideText(pszText, dwColor, nArg);
+}
+
+// 0x777F00
+void CGInterface::RefreshQuickSlotBar()
+{
+    GetUnderMenuBar()->ApplyPendingQuickSlots();   // through the thunk 0x60BBD0
+}
+
+// 0x778310
+int CGInterface::TranslateHotkeyToCommand(int* pnKey, const DWORD* pdwKeyData)
+{
+    int nKey = *pnKey;
+    switch ( nKey )
+    {
+    case VK_LEFT:  return VK_LEFT;
+    case VK_UP:    return VK_UP;
+    case VK_RIGHT: return VK_RIGHT;
+    case VK_DOWN:  return VK_DOWN;
+    }
+
+    // The scan code (bits 16..23 of the key data).
+    const BYTE byScanCode = (BYTE)(*pdwKeyData >> 16);
+    if ( byScanCode )
+    {
+        // The letter and digit rows: with the typing camera flag set they are no hotkeys; otherwise the
+        // scan code gives the key (independent of the keyboard layout).
+        const bool bLetterRow = (byScanCode >= 0x10 && byScanCode <= 0x19) || (byScanCode >= 0x1E && byScanCode <= 0x26)
+                                || (byScanCode >= 0x2C && byScanCode <= 0x32);
+        const bool bDigitRow  = byScanCode >= 0x02 && byScanCode <= 0x0B;
+        if ( m_bCameraFlag3CE == 1 && bLetterRow )
+            return -1;
+        if ( bLetterRow || bDigitRow )
+        {
+            nKey = DirectInputScanToVirtualKey(byScanCode);
+            *pnKey = nKey;
+        }
+        SetFocus(g_pMainFrame->GetHWnd());
+    }
+
+    for ( int i = 0; i < KEY_BINDING_COUNT; ++i )
+    {
+        if ( m_adwPrimaryKeyBinding[i] == (DWORD)nKey )
+            return s_anHotkeyCommands[i];
+    }
+    return -1;
+}
+
+// 0x778B20
+void CGInterface::HideWnd34AndRefreshEquipState()
+{
+    m_windows.FindValueByKey(WND_EQUIP_34, true)->SetVisible(0);
+    static_cast<CEquipStateImg*>(m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true))->UpdateEquipmentCondition();
+}
+
+// 0x778FF0
+BOOL CGInterface::HandleTargetingMouseInput(const MSG* pMsg)
+{
+    // The last cursor position (0xEEBFFC / 0xEEC000).
+    static int s_nLastMouseX;
+    static int s_nLastMouseY;
+
+    if ( !m_nTargetingMode )
+        return FALSE;
+
+    if ( pMsg->message == WM_MOUSEMOVE )
+    {
+        const int x = (short)LOWORD(pMsg->lParam);
+        const int y = (short)HIWORD(pMsg->lParam);
+        // The camera turns while the button of the mouse control mode is held (option 1: the left
+        // button, 0: the right one).
+        if ( (g_pControler->IsMouseButtonDown(1) && ReadInterfaceOptionByte() == 1)
+             || (g_pControler->IsMouseButtonDown(2) && !ReadInterfaceOptionByte()) )
+        {
+            SGFXCamera& camera = g_pMainFrame->m_Camera;
+            if ( m_nCameraMode != 2 )
+            {
+                camera.fPitch = (float)(camera.fPitch - (double)(s_nLastMouseY - y) * MOUSE_TURN_SPEED);
+                if ( camera.fPitch > CAMERA_PITCH_LIMIT )
+                    camera.fPitch = CAMERA_PITCH_LIMIT;
+            }
+            g_pLocalPlayer->SetFadeMode(camera.fPitch < CAMERA_PITCH_FADE);
+            if ( camera.fPitch < -CAMERA_PITCH_LIMIT )
+                camera.fPitch = -CAMERA_PITCH_LIMIT;
+            camera.fYaw = (float)(camera.fYaw - (double)(s_nLastMouseX - x) * MOUSE_TURN_SPEED);
+            RefreshCameraAndWorldMap(1, 0);
+            UpdateCameraCollision(0);
+        }
+        s_nLastMouseX = x;
+        s_nLastMouseY = y;
+        m_pTargetingObject->UpdateItemTargeting(pMsg);
+    }
+    else if ( pMsg->message == WM_LBUTTONDOWN )
+    {
+        return m_pTargetingObject->DispatchItemTargetAction(pMsg);
+    }
+    return TRUE;
+}
+
+// 0x7791A0
+BOOL CGInterface::HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y)
+{
+    if ( !m_nTargetingMode )
+        return FALSE;
+    ZoomInterfaceCamera(this, (short)nDelta);
+    return TRUE;
+}
+
+// 0x77B000
+void CGInterface::ResetInteractionWindows()
+{
+    m_bSelectRequested = 0;   // inline 0x7787B0
+    static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(1);
+    static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
+    CIFDelayGaugeBoard_ClearDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    CIFCOSManager_RelayFlagToActiveCOSControl(GetCosManagerWnd(), 0);
+    for ( int nGroup = 0; nGroup < ITEM_REUSE_GROUP_COUNT; ++nGroup )
+        m_pItemReuseDelay->RemoveDelay(nGroup);
+}
+
+// 0x77B460 (slot 36)
+int CGInterface::OnMouseWheel(int nKeys, int nDelta, int x, int y)
+{
+    if ( m_bInputLock == 1 )
+        return 1;
+    if ( m_nTargetingMode )
+        return HandleTargetingMouseWheel(nKeys, nDelta, x, y);
+    ZoomInterfaceCamera(this, (short)nDelta);
+    return 1;
+}
+
+// 0x77B540
+void CGInterface::CloseInteractionWindows()
+{
+    m_msgBoxManager.ClearMessageBoxes();
+    if ( g_NInterfaceResource.GetInterface(NIF_ENCHANT) )   // inlined 0x799580
+        ToggleEnchantWnd(0);
+    if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )   // inlined 0x778A40
+        ToggleStallNetworkWnd(0);
+}
+
+// 0x77B5E0
+BOOL CGInterface::SelectPlayerUnderCursor(const MSG* pMsg)
+{
+    if ( !(g_pLocalPlayer->m_wActiveStates & 1) )
+        return FALSE;
+    CIGIDObject* pObject = PickObjectAtScreenPosition(pMsg->pt.x, pMsg->pt.y, GetKeyState(VK_SHIFT) & 0x8000);
+    if ( !pObject || !pObject->IsKindOf(&g_CICUserRuntimeClass) )
+        return FALSE;
+    SetSelectedTarget(pObject);
+    SendSelectTargetPacket(pObject->m_dwGID);
+    return TRUE;
+}
+
+// 0x77B660
+void CGInterface::UpdateActionControllers(BYTE byGroup, int nRemainTime, int nTotalTime)
+{
+    m_pItemReuseDelay->AddGroupDelay(byGroup, nRemainTime, nTotalTime);
+    m_pSkillCoolTime->AddGroupCooldown(byGroup, nRemainTime, nTotalTime);
+}
+
+// 0x77B7D0
+void CGInterface::TurnCameraToTarget(DWORD dwTargetId)
+{
+    if ( !CIGIDObject::GetGidObject(dwTargetId) )
+        return;
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    const D3DXVECTOR3& vFrom = g_pLocalPlayer->m_vWorldPos;
+    m_pCameraSlid->SetTurnTargetYawPitch(vFrom.x, vFrom.y, vFrom.z, pTarget->m_vWorldPos.x, pTarget->m_vWorldPos.y,
+                                         pTarget->m_vWorldPos.z, CAMERA_TURN_ANGLE, CAMERA_TURN_STEPS);
+    m_pCameraSlid->m_dwStepUnit = g_pMainFrame->m_FrameTimer.m_nFps;
+    m_pCameraSlid->m_fDistance = m_fCameraDistance;
+}
+
+// 0x77E730
+void CGInterface::HideMainPopupWindows()
+{
+    m_bSelectRequested = 0;   // inline 0x7787B0
+    m_set4FC.clear();
+    m_windows.FindValueByKey(WND_EXCHANGE, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_NPC_STORE, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_STORAGE, true)->SetVisible(0);
+    m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true)->SetVisible(0);
+}
+
+// 0x77F150 (index ClearPendingActionAndNotify)
+void CGInterface::CancelLogoutCountdown()
+{
+    KillTimer(TIMER_LOGOUT_COUNTDOWN);
+    m_dwCountdownDeadline = 0x7FFFFFFF;
+    m_bCountdownActive = 0;
+    const LWString strText(*g_TextStringManager.GetText(L"UIIT_MSG_LOGOUT_REMAIN_TIME_CANCLE"));
+    ShowNotificationIfNonEmpty(&strText);
+    ShowSystemMessageByType(0, strText.c_str());
+}
+
+// 0x77F230 (stdcall in the original; ECX unused)
+BOOL CGInterface::SelectPartyMemberByHotkey(int nKey)
+{
+    CIFQuickPartyWnd* pQuickParty = GetQuickPartyWnd();
+    if ( nKey == HOTKEY_PARTY_SELF )
+    {
+        g_pCGInterface->SendSelectTargetPacket(g_pLocalPlayer->m_dwGID);
+        return TRUE;
+    }
+    CIFQuickPartySlot* pSlot = pQuickParty->GetSlotAt(nKey - (HOTKEY_PARTY_SELF + 1));
+    if ( !pSlot )
+        return FALSE;
+    const LWString strName(*pSlot->GetName());
+    const DWORD dwGID = CIGIDObject::GetGidByName(strName);
+    g_pCGInterface->SendSelectTargetPacket(dwGID);
+    return TRUE;
+}
+
+// 0x780420
+void CGInterface::SetCameraMode(int nMode)
+{
+    m_nCameraMode = nMode;
+    const wchar_t* pszKey;
+    switch ( nMode )
+    {
+    case 0:  pszKey = L"UIIT_STT_CHANGED_SIGHT_FREE_DESC";         break;
+    case 1:  pszKey = L"UIIT_STT_CHANGED_SIGHT_THIRD_PERSON_DESC"; break;
+    case 2:  pszKey = L"UIIT_STT_CHANGED_SIGHT_QUARTER_VIEW_DESC"; break;
+    default: return;
+    }
+    const LWString strText(*g_TextStringManager.GetText(pszKey));
+    ShowSystemMessageByType(0, strText.c_str());
+    ShowNotificationIfNonEmpty(&strText);
+}
+
+// 0x780590
+void CGInterface::CycleCameraMode(int nMode)
+{
+    if ( nMode == CAMERA_MODE_NEXT )
+    {
+        if ( ++m_nCameraMode >= CAMERA_MODE_COUNT )
+            m_nCameraMode = 0;
+    }
+    else if ( nMode == CAMERA_MODE_PREVIOUS )
+    {
+        if ( --m_nCameraMode < 0 )
+            m_nCameraMode = CAMERA_MODE_COUNT - 1;
+    }
+    else if ( nMode < CAMERA_MODE_COUNT )
+    {
+        m_nCameraMode = nMode;
+    }
+    SetCameraMode(m_nCameraMode);
+}
+
+// 0x780EE0
+void CGInterface::OnTargetChanged(DWORD dwTargetId)
+{
+    m_dwSelectedObjectId = dwTargetId;
+    CIFTargetWindow_SetTarget(m_windows.FindValueByKey(WND_TARGET, true), dwTargetId);
+    static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true))->m_dwTargetGid = dwTargetId;   // inline 0x6D9610
+    // The dead local player selected: the revive box (unless a timed box or one of its kind is open).
+    if ( dwTargetId == g_dwLocalPlayerGID && !g_pCIFTimeDrivenWnd && !(g_pLocalPlayer->m_wActiveStates & 1)
+         && !m_msgBoxManager.HasMessageBox(MSGBOX_REVIVE) )
+    {
+        m_msgBoxManager.CreateMessageBox(g_pCGInterface, MSGBOX_REVIVE, g_pCGInterface->m_by648, g_dwLocalPlayerGID,
+                                         LWString(L""));
+    }
+}
+
+// 0x781120
+void CGInterface::SetFortressReviveCount(int nCount)
+{
+    KillTimer(TIMER_FORTRESS_REVIVE);
+    AddTimer(TIMER_FORTRESS_REVIVE, 1000);
+    m_dwCountdownValue = nCount;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_REVIVE_COUNT")->c_str(), nCount);
+    const LWString strText(szText);
+    ShowNotificationIfNonEmpty(&strText);
+}
+
+// 0x781250
+void CGInterface::StartGuildWarEndCountdown(BYTE bySeconds)
+{
+    KillTimer(TIMER_GUILD_WAR_END);
+    AddTimer(TIMER_GUILD_WAR_END, 1000);
+    m_bTimer13Active = bySeconds;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_END_COUNTDOWN")->c_str(), bySeconds);
+    const LWString strText(szText);
+    ShowNotificationIfNonEmpty(&strText);
+}
+
+// 0x783610
+void CGInterface::TranslateCameraTarget(const D3DXVECTOR3* pOffset)
+{
+    if ( !g_pLocalPlayer )
+        return;
+    const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
+    m_afFollowLookAt[0] += pOffset->x;
+    m_afFollowLookAt[1] += pOffset->y;
+    m_afFollowLookAt[2] += pOffset->z;
+    m_pCameraWorking->OffsetPositions(&pOffset->x);
+    CIFWnd* pRegionView = m_windows.FindValueByKey(WND_REGION_VIEW, true);
+    if ( wRegionId && !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    {
+        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
+    }
+}
+
+// 0x7851E0 (index ClearInterfaceOwnedTree)
+void CGInterface::ClearOwnedData()
+{
+    for ( LMap<DWORD, void*>::Type::iterator it = m_mapOwnedData.begin(); it != m_mapOwnedData.end(); ++it )
+        free(it->second);
+    m_mapOwnedData.clear();
+}
+
+// 0x788180
+void CGInterface::LeaveGame()
+{
+    SaveWindowPositions();
+    CommunityBlockWnd()->SavePermanentList();   // 0x7779C0
+    KillTimer(TIMER_LOGOUT_COUNTDOWN);
+    SetBaseValue(CURSOR_DEFAULT_GAME);
+    if ( m_bCountdownActive )
+        CloseInterfaceWindows();
+    if ( m_bCountdownActive == 1 )
+    {
+        g_pMainFrame->SetNextProcess(&g_CPSQuitRuntimeClass);
+    }
+    else if ( m_bCountdownActive == 2 )
+    {
+        // Back to the title: a new session to the last server.
+        if ( !g_pClientNet->Reconnect() )
+        {
+            g_Game.CGame::SetNextProcess(&g_CPSQuitRuntimeClass);
+            return;   // the countdown stays set (as the original)
+        }
+        g_nOuterScreenFlag = 0;
+        g_Game.CGame::SetNextProcess(&g_CPSTitleRuntimeClass);
+        static_cast<CPSOuterInterface*>(g_pMainFrame->m_pNextProcess)->m_nEntryMode = ENTRY_MODE_TITLE;
+        DestroyBattleArena();
+        DestroyWindow520();
+        DestroyWindow521();
+        DestroyWindow522();
+    }
+    m_dwCountdownDeadline = 0x7FFFFFFF;
+    m_bCountdownActive = 0;
+}
+
+// 0x788FB0
+void CGInterface::RemoveTargetHighlights(DWORD dwKeepId)
+{
+    LList<DWORD>::Type::iterator it = m_listTargetHighlights.begin();
+    while ( it != m_listTargetHighlights.end() )
+    {
+        CIEntity* pEntity = NULL;
+        if ( *it != dwKeepId )
+        {
+            LMap<DWORD, CIEntity*>::Type::iterator itEntity = g_pEntityManager->m_mapActive.find(*it);
+            if ( itEntity != g_pEntityManager->m_mapActive.end() )
+                pEntity = itEntity->second;
+        }
+        if ( !pEntity )
+        {
+            ++it;
+            continue;
+        }
+        if ( g_pEntityManager->FindEntity(pEntity->m_dwEntityId) )
+            g_pEntityManager->DeferEntityRemoval(pEntity);
+        it = m_listTargetHighlights.erase(it);
+    }
+}
+
+// 0x78AE00
+BOOL CGInterface::HandleTargetingKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
+{
+    if ( !m_nTargetingMode )
+        return FALSE;
+    if ( TranslateHotkeyToCommand(&nChar, &dwFlags) != -1 || nChar != VK_ESCAPE )
+        return TRUE;
+    // Escape ends the targeting; the item and skill modes also drop the marker.
+    switch ( m_nTargetingMode )
+    {
+    case 1:
+    case 4:
+        g_pCGInterface->m_nTargetingContext = -1;   // inline 0x7792B0
+        g_pCGInterface->m_pSelectionDecal->m_bShown = FALSE;
+        g_pCGInterface->m_pSelectionDecal->m_dwTrackedGID = 0;
+        SetTargetingMode(0);
+        break;
+    case 2:
+        g_pCGInterface->ClearPendingObjectList();
+        SetTargetingMode(0);
+        break;
+    default:
+        SetTargetingMode(0);
+        break;
+    }
+    return TRUE;
+}
+
+// 0x78B660 (message map: WM_CHAR)
+int CGInterface::OnChar(int nChar, int nRepCnt, DWORD dwFlags)
+{
+    if ( m_bInputLock == 1 )
+        return 1;
+    if ( m_nTargetingMode )
+        return HandleTargetingKeyUp(nChar, nRepCnt, dwFlags);
+    CIFConsole* pConsole = static_cast<CIFConsole*>(g_Game.m_pConsole);
+    if ( nChar == KEY_CONSOLE )
+        pConsole->ToggleConsole(1);
+    if ( TranslateHotkeyToCommand(&nChar, &dwFlags) == -1 )
+    {
+        if ( nChar == VK_RETURN )
+        {
+            if ( !static_cast<CIFConsole*>(g_Game.m_pConsole)->FocusInputEdit() )
+                static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))->FocusInput();
+        }
+        else if ( nChar == VK_ESCAPE )
+        {
+            HandleEscape();
+        }
+    }
+    return 1;
+}
+
+// 0x78B710 (index ClearItemListReturn)
+LList<CSOItem*>::Type CGInterface::GetTransientItemList()
+{
+    return m_listTransientItems;
+}
+
+// 0x78D900
+void CGInterface::AddTransientEffect(BYTE byIndex, const CSOItem* pItem, WORD wQuantity)
+{
+    SBuybackItem* pEntry = new SBuybackItem;   // operator new(0x1E0) + the CSOItem constructor 0x8BEF90
+    *static_cast<CSOItem*>(pEntry) = *pItem;   // 0x579DA0
+    pEntry->wQuantity = wQuantity;
+    pEntry->dwParam1 = 0;
+    pEntry->dwParam2 = 0;
+    // BUG(CL-1978): with byIndex 0xFF the copy is kept nowhere (leaked).
+    if ( byIndex == kTransientNoList )
+        return;
+    if ( m_listTransientItems.size() >= TRANSIENT_ITEM_MAX )
+    {
+        delete m_listTransientItems.front();   // ~CSOItem + free
+        m_listTransientItems.pop_front();
+    }
+    m_listTransientItems.push_back(pEntry);
+}
+
+// 0x78E5D0
+void CGInterface::CancelTargetMenuAction()
+{
+    if ( m_nCursorOverride == 174 || m_nCursorOverride == 175 )
+    {
+        CNIFEnchantWnd* pEnchant = static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(NIF_ENCHANT));
+        static_cast<CNIFSocketWnd*>(pEnchant->m_pSocketWnd)->CancelOperation();
+    }
+}
+
+// 0x78EAE0
+BOOL CGInterface::CanCycleToTarget(CICharactor* pTarget)
+{
+    if ( !g_pLocalPlayer )
+        return FALSE;
+    if ( pTarget->m_dwGID == m_dwSelectedObjectId || !(pTarget->m_wActiveStates & 1) )
+        return FALSE;
+    if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+    {
+        // In a fortress war: a player of another guild that is no alliance guild.
+        SGuildRecord* pOwnGuild = g_pLocalPlayer->GetGuild();
+        if ( !pOwnGuild )
+            return FALSE;
+        SGuildRecord* pTargetGuild = static_cast<CICUser*>(pTarget)->GetGuild();
+        if ( !pTargetGuild )
+            return FALSE;
+        if ( pOwnGuild->dwGuildId == pTargetGuild->dwGuildId
+             || g_charDependentData.IsAllianceGuild(pTargetGuild->dwGuildId) )
+            return FALSE;
+    }
+    else if ( pTarget->m_dwGID == g_pLocalPlayer->m_dwGID || !pTarget->CanAttack(0) )
+    {
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// 0x78F7C0
+void CGInterface::RequestStopMovement()
+{
+    // The time of the last request (0xEEC034).
+    static DWORD s_dwLastRequest;
+
+    if ( !(g_pLocalMovementOwner->m_wActiveStates & 4) )
+        return;
+    if ( g_dwFrameTime - s_dwLastRequest < STOP_REQUEST_INTERVAL || IsActionLocked() )
+        return;
+    const BYTE byAction = kActionCancel;
+    SetActionFlag(1);
+    if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+    {
+        CMsgStreamBuffer msg(kOpPlayerAction);
+        msg.BeginWrite();
+        msg << byAction;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    s_dwLastRequest = g_dwFrameTime;
+}
+
+// 0x65EEF0 (CIFExtQuickSlot, unported; window 133): drop the textures of the linked slots.
+extern void (__thiscall* CIFExtQuickSlot_ClearLinkedSlotTextures)(CIFWnd* pWnd);                  // 0x65EEF0
+// 0x8103E0 (CIFCOSManager, unported; window 39): close every COS interface.
+extern void (__thiscall* CIFCOSManager_ClearCOSInterfaces)(CIFWnd* pManager);                      // 0x8103E0
+
+namespace
+{
+    const int   WND_STALL_NETWORK_150      = 150;   // m_windows key (CloseInterfaceWindows)
+    const int   WND_OPEN_MARKET_190        = 190;
+    const int   WND_OPEN_MARKET_197        = 197;
+    const float CAMERA_NEAR_CLEARANCE      = 5.0f;  // UpdateCameraCollision
+}
+
+// 0x787860
+void CGInterface::CloseInterfaceWindows()
+{
+    PlayEventMusic(-1, NULL);
+    g_pSoundBody->SelectEnvironmentSoundSet(NULL);
+
+    // The storage windows of the NPC window lose their data.
+    CIF_NPCWindow* pNpcWindow = static_cast<CIF_NPCWindow*>(GetNpcWindow());
+    LMap<WORD, LWString>::Type& mapServers = g_GlobalDataManager.m_map4F0;   // 0x8CB930 inlined
+    for ( LMap<WORD, LWString>::Type::iterator it = mapServers.begin(); it != mapServers.end(); ++it )
+    {
+        if ( CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(pNpcWindow->FindStorageWindow(it->first)) )
+            pStorage->m_bActive = 0;   // inline 0x6CC050
+    }
+
+    OnEscapeCloseWnds();
+    static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(0);
+    CIFDelayGaugeBoard_ClearDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
+    ToggleCOSWnd(0, 0, 0);
+    ToggleExtQuickSlotWnd(0);
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->GetTrackedQuestIds(m_vec838);
+    m_bDragMoved = 0;
+    g_pControler->ShowCursor(true);
+    static_cast<CIFStorageRoom*>(m_windows.FindValueByKey(WND_STORAGE, true))->m_bActive = 0;   // inline 0x6CC050
+    if ( GetNewItemMallWnd() )
+        ToggleNewItemMallWnd(0);
+    if ( m_windows.FindValueByKey(WND_STALL, true) )   // inlined 0x778A30
+        ToggleStallWnd(0);
+    if ( m_windows.FindValueByKey(WND_AUTO_POTION, true) )
+        ToggleAutoPotionWnd(0);
+    if ( GetExtQuickSlotWnd() )
+        CIFExtQuickSlot_ClearLinkedSlotTextures(GetExtQuickSlotWnd());
+    if ( m_windows.FindValueByKey(WND_PARTY_MATCH, true) )
+        TogglePartyMatchWnd(0);
+    if ( m_windows.FindValueByKey(WND_STALL_NETWORK_150, true) )
+        ToggleStallNetworkWnd(0);
+    if ( m_windows.FindValueByKey(WND_GHACHA, true) )
+        ToggleGhachaWindow(0);
+    if ( m_windows.FindValueByKey(WND_MENTOR_MATCH, true) )
+        ToggleMentorMatchWnd(0);
+    if ( GetMainPopup()->GetInventory() )
+    {
+        GetMainPopup()->GetInventory()->ShowBuyConfirmation(0);
+        GetMainPopup()->GetInventory()->DestroyItemDialog();
+    }
+    g_pCGInterface->m_pItemReuseDelay->RemovePersistentDelays();
+    if ( m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true) )   // inlined 0x7998C0
+        ToggleGrantMagicAttributeWnd(0);
+    SetVisible(0);
+    CIFCOSManager_ClearCOSInterfaces(GetCosManagerWnd());
+    if ( g_pCIFTimeDrivenWnd )
+        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();
+    g_DropItemManager.ClearAll();
+    g_NInterfaceResource.ReconcileWindows();
+    ClearOwnedData();
+    if ( m_windows.FindValueByKey(WND_OPEN_MARKET_190, true) )
+        ShowOpenMarketWindow(0);
+    if ( m_windows.FindValueByKey(WND_OPEN_MARKET_197, true) )
+        ShowOpenMarketRegistration(0);
+}
+
+// 0x7890C0 (index ClearPendingObjectList)
+void CGInterface::ClearTargetHighlights()
+{
+    for ( LList<DWORD>::Type::iterator it = m_listTargetHighlights.begin(); it != m_listTargetHighlights.end(); ++it )
+    {
+        CIEntity* pEntity = g_pEntityManager->FindEntity(*it);
+        if ( pEntity && g_pEntityManager->FindEntity(pEntity->m_dwEntityId) )
+            g_pEntityManager->DeferEntityRemoval(pEntity);
+    }
+    m_listTargetHighlights.clear();
+}
+
+// 0x78DEF0
+void CGInterface::UpdateCameraCollision(BYTE /*bUnused*/)
+{
+    if ( m_bCameraFlag3CD || m_bCameraFlag3CE )
+        return;
+    if ( m_by3CC != 1 )
+    {
+        m_by3F4 = 0;
+        m_f3F8 = m_fCameraZoom;
+        return;
+    }
+    // The ray from the look-at point back to the eye at the wheel distance: a hit pulls the camera in.
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    camera.UpdatePose(NULL);
+    D3DXVECTOR3 vBack = camera.vEye - camera.vLookAt;
+    D3DXVec3Normalize(&vBack, &vBack);   // Vector3::Normalize 0x410CD0
+    const D3DXVECTOR3 vFar = camera.vLookAt + vBack * m_fCameraZoom;
+    const D3DXVECTOR3 vNear = camera.vLookAt + vBack * CAMERA_NEAR_CLEARANCE;
+    D3DXVECTOR3 vHit;
+    if ( g_World.IntersectVisibleWorld(&vNear, &vFar, &vHit, 1) )
+    {
+        const D3DXVECTOR3 vToHit = camera.vLookAt - vHit;
+        const float fDistance = D3DXVec3Length(&vToHit) - CAMERA_NEAR_CLEARANCE;   // Vector3::Length 0x4109F0
+        camera.fDistance = fDistance;
+        m_by3F4 = 1;
+        m_f3F8 = fDistance;
+    }
+    else
+    {
+        m_f3F8 = m_fCameraZoom;
+        m_by3F4 = 0;
+    }
+}
+
+// --- the per-frame update, the key-up path, the practice boxes, the abnormal states (C_CGInterface_1) ---
+
+// 0x00EBE368 (initially 0.2): the step of the debug camera keys (NumPad 1..4 while m_bCameraFlag3CE).
+float g_fDebugCameraStep = 0.2f;
+// 0x00EEF5F4 / 0x00EEF5F5: held hotkeys 'V' (only some characters are drawn) / 'Z' (the item names show);
+// set by OnKeyDown, cleared by OnKeyUp and when the interface loses the focus.
+BYTE g_bCaptureMode = 0;
+BYTE g_bShowItemNames = 0;
+
+namespace
+{
+    const DWORD TIMER_FR_PVP_FIRST         = 27;    // 27 .. 31: the free-PVP cape timers
+    const DWORD TIMER_FR_PVP_LAST          = 31;
+    const BYTE  NAME_FLAG_MASK_PVP_CAPE    = 0x08;  // CICUser name effect bit dropped without a cape
+    const BYTE  NAME_FLAG_MURDERER         = 0x04;
+    const BYTE  NAME_FLAG_HOSTILE          = 0x02;
+    const BYTE  PVP_CAPE_NONE              = 0xFF;
+    const int   EFFECT_MURDERER            = (int)0x80000028;
+    const int   EFFECT_HOSTILE             = (int)0x8000001E;
+    const int   EFFECT_PVP_CAPE_RED        = (int)0x8000002C;   // + cape - 1 (red, gray, blue, white, yellow)
+    const BYTE  VISIBILITY_HIDDEN          = 4;     // CICharactor::m_byVisibilityMode values a Tab cycle skips
+    const BYTE  VISIBILITY_6               = 6;
+    const BYTE  VISIBILITY_7               = 7;
+    const float FAR_DISTANCE               = 9.9999997e37f;
+    const int   PRACTICE_BOX_SKILL         = 0;     // CreatePracticeBox kinds 0 / 3: the practice box
+    const int   PRACTICE_BOX_SKILL_3       = 3;
+    const int   PRACTICE_BOX_REMOVAL       = 1;     // 1 / 4: the removal box
+    const int   PRACTICE_BOX_REMOVAL_4     = 4;
+    const DWORD SLOT_KIND_INVENTORY        = 70;    // CIFSlotWithHelp::GetSlotKind
+    const DWORD SLOT_KIND_EQUIPMENT        = 71;
+    const int   TEXT_EQUIPMENT_NO_DROP     = 6253;
+    const int   SYSMSG_TYPE_WARNING        = 5;
+    const int   SYSMSG_TYPE_STATE          = 3;
+    const int   ABNORMAL_STATE_COUNT       = 32;
+    const DWORD TIMER_ARROW_FORWARD        = 7;     // KillTimer(7) (0x777BA0)
+    const BYTE  MOVE_FLAG_FORWARD          = 1;     // CNavigationDeadreckon::ClearMovementFlags
+    const BYTE  MOVE_FLAG_BACKWARD         = 2;
+    const BYTE  MOVE_FLAG_TURN_LEFT        = 16;
+    const BYTE  MOVE_FLAG_TURN_RIGHT       = 32;
+    const int   COMMAND_CAPTURE_MODE       = 'V';   // TranslateHotkeyToCommand results
+    const int   COMMAND_ITEM_NAMES         = 'Z';
+    const int   DRAG_CANCEL_PIXELS         = 5;
+
+    // 0x78DA50 (free, index UpdateAxisVelocity): one axis of the debug camera: the velocity grows
+    // towards 1 while only bPositive is held, towards -1 while only bNegative is held, and falls back to
+    // 0 while neither is (both: unchanged); two velocity units per second.
+    float UpdateAxisVelocity(BYTE bPositive, BYTE bNegative, float fVelocity)
+    {
+        const float fStep = g_fElapsedTime + g_fElapsedTime;
+        if ( bPositive )
+        {
+            if ( bNegative )
+                return fVelocity;
+            fVelocity += fStep;
+            return fVelocity >= 1.0f ? 1.0f : fVelocity;
+        }
+        if ( bNegative )
+        {
+            fVelocity -= fStep;
+            return fVelocity <= -1.0f ? -1.0f : fVelocity;
+        }
+        if ( fVelocity > 0.0f )
+        {
+            fVelocity -= fStep;
+            if ( fVelocity <= 0.0f )
+                return 0.0f;
+        }
+        if ( fVelocity >= 0.0f )
+            return fVelocity;
+        fVelocity += fStep;
+        return fVelocity >= 0.0f ? 0.0f : fVelocity;
+    }
+
+    // 0x78DC00 (free, index RotateVectorAroundYAxis): vVector turned by fYaw around the y axis.
+    D3DXVECTOR3 RotateVectorAroundYAxis(float fYaw, D3DXVECTOR3 vVector)
+    {
+        D3DXMATRIX mRotation;
+        D3DXMatrixRotationY(&mRotation, fYaw);
+        D3DXVECTOR4 vResult;
+        D3DXVec3Transform(&vResult, &vVector, &mRotation);
+        return D3DXVECTOR3(vResult.x, vResult.y, vResult.z);
+    }
+}
+
+// 0x7796D0
+void CGInterface::RefreshPlayerActionState(int bShowEffect)
+{
+    for ( DWORD dwTimer = TIMER_FR_PVP_FIRST; dwTimer <= TIMER_FR_PVP_LAST; ++dwTimer )
+        KillTimer(dwTimer);
+
+    // The free-PVP cape boxes: all unchecked and enabled, no cape asked for.
+    CNIFFreeBattlePvpSlot* pCapes = NULL;
+    if ( GetFrPvpWnd() && GetFrPvpWnd()->GetCapeButtons() )
+    {
+        pCapes = GetFrPvpWnd()->GetCapeButtons();
+        pCapes->m_bCapeTakenOff = FALSE;   // inline 0x5A5430
+        pCapes->SetCapeChecksEnabled(1);
+        for ( int nCape = 1; nCape <= CNIFFreeBattlePvpSlot::CAPE_COUNT; ++nCape )
+            pCapes->SetCapeRequested(nCape, FALSE);
+        pCapes->SetRedCapeChecked(0);
+        pCapes->SetGrayCapeChecked(0);
+        pCapes->SetBlueCapeChecked(0);
+        pCapes->SetWhiteCapeChecked(0);
+        pCapes->SetYellowCapeChecked(0);
+    }
+
+    const BYTE byNameEffects = g_pLocalPlayer->GetNameEffects();
+    const BYTE byCape = g_pLocalPlayer->GetPvpCape();
+    if ( byCape == PVP_CAPE_NONE || byCape == 0 )
+    {
+        // No cape: the name effects without the cape bit (the original re-tests the hostile and name
+        // bits against the player's own without changing them).
+        const BYTE byFlags = (BYTE)(byNameEffects & ~NAME_FLAG_MASK_PVP_CAPE);
+        g_pLocalPlayer->ApplyHostileAndNameFlags(byFlags);
+        if ( byFlags & NAME_FLAG_MURDERER )
+            g_pLocalPlayer->SetAttachedEffect(EFFECT_MURDERER);
+        else if ( byFlags & NAME_FLAG_HOSTILE )
+            g_pLocalPlayer->SetAttachedEffect(EFFECT_HOSTILE);
+        else
+            g_pLocalPlayer->ClearAttachedEffect();
+    }
+    else if ( byCape <= CNIFFreeBattlePvpSlot::CAPE_COUNT )
+    {
+        // Cape 1 .. 5: its box checked, its effect shown on request.
+        if ( GetFrPvpWnd() && GetFrPvpWnd()->GetCapeButtons() )
+        {
+            pCapes = GetFrPvpWnd()->GetCapeButtons();
+            switch ( byCape )
+            {
+            case 1: pCapes->SetRedCapeChecked(1);    break;
+            case 2: pCapes->SetGrayCapeChecked(1);   break;
+            case 3: pCapes->SetBlueCapeChecked(1);   break;
+            case 4: pCapes->SetWhiteCapeChecked(1);  break;
+            case 5: pCapes->SetYellowCapeChecked(1); break;
+            }
+        }
+        if ( bShowEffect )
+            g_pLocalPlayer->SetAttachedEffect(EFFECT_PVP_CAPE_RED + byCape - 1);
+    }
+    g_pLocalPlayer->SetUnknown828(0);
+    m_dw70C = 0;   // inline 0x7796C0
+}
+
+// 0x77B140 (slot 12): the per-frame interface update.
+void CGInterface::UpdateChildrenAndOrder()
+{
+    if ( !IsInFocusChain(1) )
+    {
+        g_bCaptureMode = 0;
+        g_bShowItemNames = 0;
+    }
+    if ( !g_pLocalPlayer )
+        return;
+
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    if ( m_pCameraSlid->m_bTurning )
+    {
+        m_pCameraSlid->UpdateTurn();
+        if ( camera.fPitch > CAMERA_PITCH_FADE )
+            g_pLocalPlayer->SetFadeMode(0);
+        UpdateFollowCamera();
+        UpdateCameraCollision(0);
+    }
+    UpdateCameraMotion();
+    m_pSkillCoolTime->UpdateCooldowns();
+    m_pItemReuseDelay->Update();
+    m_navDeadreckon.Update();
+
+    const int nMouseX = g_pControler->m_nMouseX;
+    const int nMouseY = g_pControler->m_nMouseY;
+    if ( !CIGIDObject::GetGidObject(m_dwSelectedObjectId) )
+        m_dwSelectedObjectId = 0;
+    if ( !CIGIDObject::GetGidObject(m_dwTalkNpcId) )
+        m_dwTalkNpcId = 0;
+    DispatchOptionalClientCallback(&camera.vLookAt, &camera.vDirection, &camera.vUp);
+    if ( m_nCameraMode == 1 || m_by424 )
+        UpdateFollowCamera();
+
+    // The right-drag camera option: while dragging the cursor stays where the drag started and its
+    // movement turns the camera; a drag of more than 5 pixels is no click any more.
+    if ( g_Game.m_gameOptions.byOption1C )
+    {
+        if ( m_bDragMoved )
+        {
+            POINT pt;
+            pt.x = m_nDragX;
+            pt.y = m_nDragY;
+            ScreenToClient(g_pMainFrame->GetHWnd(), &pt);
+            if ( m_nCameraMode != 2 )
+            {
+                camera.fPitch = (float)(camera.fPitch - (double)(pt.y - nMouseY) * MOUSE_TURN_SPEED);
+                if ( camera.fPitch > CAMERA_PITCH_LIMIT )
+                    camera.fPitch = CAMERA_PITCH_LIMIT;
+            }
+            if ( camera.fPitch < -CAMERA_PITCH_LIMIT )
+                camera.fPitch = -CAMERA_PITCH_LIMIT;
+            camera.fYaw = (float)(camera.fYaw - MOUSE_TURN_SPEED * (double)(pt.x - nMouseX));
+            g_pControler->ShowCursor(false);
+            SetCursorPos(m_nDragX, m_nDragY);
+            if ( abs(pt.x - nMouseX) > DRAG_CANCEL_PIXELS || abs(pt.y - nMouseY) > DRAG_CANCEL_PIXELS )
+                m_bDragging = 0;
+        }
+        else
+        {
+            g_pControler->ShowCursor(true);
+        }
+    }
+
+    // The system message window shows its controls while the cursor is over it (option 7: else always).
+    CIFSystemMessage* pSystemMessage = static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true));
+    if ( g_Game.m_gameOptions.abOption00[7] && !pSystemMessage->HitTest(nMouseX, nMouseY) )
+    {
+        if ( pSystemMessage->AreControlsVisible() )
+            pSystemMessage->SetControlsVisible(0);
+    }
+    else if ( !pSystemMessage->AreControlsVisible() )
+    {
+        pSystemMessage->SetControlsVisible(1);
+    }
+
+    // The chat viewer shows its controls while the cursor is over it or it is pinned.
+    CIFChatViewer* pChatViewer = static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true));
+    if ( pChatViewer->ContainsScreenPoint(nMouseX, nMouseY) )
+    {
+        if ( !pChatViewer->IsPinned() )
+            pChatViewer->ShowChatViewerControls(1);
+    }
+    else
+    {
+        pChatViewer->ShowChatViewerControls(pChatViewer->IsPinned() != 0);
+    }
+
+    // The hovered slot rebuilds its tooltip once after an equipment change.
+    if ( CIFSlotWithHelp::s_bRefreshHoverTooltip )
+    {
+        CGWnd* pHover = CGWnd::s_pHoverWindow;
+        if ( pHover->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
+            static_cast<CIFWnd*>(pHover)->ShowTooltip();
+        CIFSlotWithHelp::s_bRefreshHoverTooltip = FALSE;
+    }
+}
+
+// 0x77C9F0: the Tab target: the next player beyond the selection's distance, else the nearest one
+// (alive, attackable, shown; CanCycleToTarget); 0 for none.
+DWORD CGInterface::FindNextTarget()
+{
+    float fSelectedDistance = -1.0f;
+    float fNextDistance = FAR_DISTANCE;
+    float fNearestDistance = FAR_DISTANCE;
+    DWORD dwNearestId = 0;
+    CICharactor* pNext = NULL;
+
+    CIGIDObject* pSelected = CIGIDObject::GetGidObject(m_dwSelectedObjectId);
+    if ( pSelected && pSelected->IsKindOf(&g_CICUserRuntimeClass) )
+    {
+        dwNearestId = m_dwSelectedObjectId;
+        fSelectedDistance = pSelected->m_fDistanceToPlayer;
+    }
+    for ( CClassLink<CICharactor>* pLink = CClassLink<CICharactor>::IterFirst(); pLink;
+          pLink = CClassLink<CICharactor>::IterNext() )
+    {
+        CICharactor* pCharactor = reinterpret_cast<CICharactor*>(
+            reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
+        if ( !pCharactor->IsKindOf(&g_CICUserRuntimeClass) )
+            continue;
+        const BYTE byVisibility = pCharactor->m_byVisibilityMode;
+        if ( byVisibility == VISIBILITY_HIDDEN || byVisibility == VISIBILITY_7 || byVisibility == VISIBILITY_6
+             || !CanCycleToTarget(pCharactor) || !(fNextDistance > pCharactor->m_fDistanceToPlayer) )
+            continue;
+        if ( fNearestDistance > pCharactor->m_fDistanceToPlayer )
+        {
+            dwNearestId = pCharactor->m_dwGID;
+            fNearestDistance = pCharactor->m_fDistanceToPlayer;
+        }
+        if ( fSelectedDistance < pCharactor->m_fDistanceToPlayer )
+        {
+            pNext = pCharactor;
+            fNextDistance = pCharactor->m_fDistanceToPlayer;
+        }
+    }
+    return pNext ? pNext->m_dwGID : dwNearestId;
+}
+
+// 0x77D8D0 (message map: WM_KEYUP)
+int CGInterface::OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags)
+{
+    if ( m_bInputLock == 1 )
+        return 1;
+    if ( m_nTargetingMode )
+        return IsTargetingModeActive();   // inline 0x779190
+
+    // The debug camera keys.
+    if ( m_bCameraFlag3CE )
+    {
+        switch ( nChar )
+        {
+        case VK_NUMPAD1: g_fDebugCameraStep = 0.1f; break;
+        case VK_NUMPAD2: g_fDebugCameraStep = 0.2f; break;
+        case VK_NUMPAD3: g_fDebugCameraStep = 0.5f; break;
+        case VK_NUMPAD4: g_fDebugCameraStep = 1.0f; break;
+        case VK_F8:
+            // Store the current camera as a key of the camera data window.
+            Beep(1000, 100);
+            if ( m_pCameraDataWnd )
+            {
+                SGFXCamera& camera = g_pMainFrame->m_Camera;
+                WORD wRegionId;
+                m_pCameraDataWnd->SetCameraData(g_World.GetCurrentRegion(&wRegionId), &camera.vLookAt, &camera.fPitch);
+                m_pCameraDataWnd->SetVisible(1);
+            }
+            break;
+        }
+    }
+
+    switch ( TranslateHotkeyToCommand(&nChar, &dwFlags) )
+    {
+    case VK_LEFT:
+        if ( !m_bCameraFlag3CE )
+        {
+            m_adwArrowKey[1] = 0;
+            m_navDeadreckon.ClearMovementFlags(MOVE_FLAG_TURN_LEFT);
+        }
+        break;
+    case VK_UP:
+        if ( !IsUiBlockingInput(0) && !m_bCameraFlag3CE )
+        {
+            m_adwArrowKey[0] = 0;
+            m_navDeadreckon.ClearMovementFlags(MOVE_FLAG_FORWARD);
+            m_navDeadreckon.ClearTurnSendState();
+            KillTimer(TIMER_ARROW_FORWARD);
+        }
+        break;
+    case VK_RIGHT:
+        if ( !m_bCameraFlag3CE )
+        {
+            m_adwArrowKey[2] = 0;
+            m_navDeadreckon.ClearMovementFlags(MOVE_FLAG_TURN_RIGHT);
+        }
+        break;
+    case VK_DOWN:
+        if ( !m_bCameraFlag3CE )
+            m_navDeadreckon.ClearMovementFlags(MOVE_FLAG_BACKWARD);
+        break;
+    case COMMAND_CAPTURE_MODE:
+        g_bCaptureMode = 0;
+        break;
+    case COMMAND_ITEM_NAMES:
+        g_bShowItemNames = 0;
+        break;
+    }
+    return 1;
+}
+
+// 0x782620 (index CreateMessageBox): replace window 31 by a new practice box (kinds 0 / 3: the skill
+// practice box, 320 x 334; 1 / 4: the skill removal box, 300 x 244), raise it and centre it.
+CIFWnd* CGInterface::CreatePracticeBox(int nKind)
+{
+    RECT rc = { 0, 0, 0, 0 };
+    SGWndRuntimeClass* pClass = NULL;
+    switch ( nKind )
+    {
+    case PRACTICE_BOX_SKILL:
+    case PRACTICE_BOX_SKILL_3:
+        rc.right = 320;
+        rc.bottom = 334;
+        pClass = &g_CIFSkillPracticeBoxRuntimeClass;
+        break;
+    case PRACTICE_BOX_REMOVAL:
+    case PRACTICE_BOX_REMOVAL_4:
+        rc.right = 300;
+        rc.bottom = 244;
+        pClass = &g_CIFSkillRemovalBoxRuntimeClass;
+        break;
+    }
+    if ( pClass )
+    {
+        m_pMessageBox = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, pClass, &rc, CONTROL_MESSAGE_BOX, 0));
+        CTextBoard* pBoard = m_pMessageBox;
+        pBoard->SetPrimaryTextureName(LString("interface\\messagebox\\msgbox2_window_"), 0, 0);   // slot 13
+        m_pMessageBox = m_windows.ReplaceInterface(CONTROL_MESSAGE_BOX, m_pMessageBox);
+    }
+    m_pMessageBox->RequestTailReorder();
+    CenterWndAndSavePosition(CONTROL_MESSAGE_BOX, NULL);
+    return m_pMessageBox;
+}
+
+// 0x7836D0: the abnormal states of the local player become dwMask (pSlots: the state of each bit):
+// the magic state board shows / drops each bit, and a state that came or went is announced.
+void CGInterface::ApplyOptionMask(DWORD dwMask, int /*nUnused*/, const LVector<SAbnormalState>::Type* pSlots)
+{
+    CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+    LWString strKey;
+    DWORD dwBit = 1;
+    for ( int i = 0; i < ABNORMAL_STATE_COUNT; ++i, dwBit <<= 1 )
+    {
+        strKey.assign(L"", 0);
+        if ( dwMask & dwBit )
+        {
+            const SAbnormalState state = (*pSlots)[i];
+            pBoard->UpdateAbnormalState(dwBit, 1, &state);
+            if ( !(dwBit & m_dwShownAbnormalMask) )
+            {
+                strKey.assign(L"UIIT_MSG_STATE_SKILL_CURSING_");
+                strKey.append(MultiToLWString(GetAbnormalStateInfo(dwBit, 1)));
+            }
+        }
+        else
+        {
+            pBoard->UpdateAbnormalState(dwBit, 0, NULL);
+            if ( dwBit & m_dwShownAbnormalMask )
+            {
+                strKey.assign(L"UIIT_MSG_STATE_SKILL_CURSING_RELEASE_");
+                strKey.append(MultiToLWString(GetAbnormalStateInfo(dwBit, 1)));
+            }
+        }
+        if ( !strKey.empty() )
+        {
+            const LWString strText(*g_TextStringManager.GetText(strKey));
+            ShowSystemMessageByType(SYSMSG_TYPE_STATE, strText.c_str());
+            ShowNotificationIfNonEmpty(&strText);
+        }
+    }
+    m_dwShownAbnormalMask = dwMask;
+    pBoard->LayoutStateIcons();
+}
+
+// 0x78ABE0 (slot 28): an item dragged out of a slot and dropped on the bare interface: an inventory
+// item asks whether to drop it to the ground (the simple box keeps the slot), an equipment item is
+// refused with a message.
+char CGInterface::DefaultReject(CGWnd* pSource, int /*arg2*/, int nDepth)
+{
+    if ( nDepth )
+        return 0;
+    CIFSlotWithHelp* pSlot = static_cast<CIFSlotWithHelp*>(pSource);
+    const int nSlot = pSlot->GetSlotKind() == SLOT_KIND_EQUIPMENT
+                          ? g_pLocalPlayer->m_abyEquipSlotIndex[pSlot->GetSourceIndex()]
+                          : pSlot->GetSourceIndex();
+    if ( pSlot->GetSlotKind() == SLOT_KIND_INVENTORY )
+    {
+        CSOItem* pItem = GetMainPopup()->GetInventory()->GetItemAt((BYTE)nSlot);
+        CIFMessageBox* pBox = CreateSimpleMsgBox(this, LWString(g_TextStringManager.GetText(L"UIIT_MSG_DROP_WARNING_1")->c_str()),
+                                                 LWString(L"UIIT_STT_CONFIRM_BOX"), 1, NULL);
+        pBox->SetMessageText(LWString(g_TextStringManager.GetText(L"UIIT_MSG_DROP_WARNING_2")->c_str()), 0xFFFFFFFF, 1);
+        ShowSystemMessageByType(SYSMSG_TYPE_WARNING, g_TextStringManager.GetText(L"UIIT_MSG_DROP_WARNING_1")->c_str());
+        ShowSystemMessageByType(SYSMSG_TYPE_WARNING, g_TextStringManager.GetText(L"UIIT_MSG_DROP_WARNING_2")->c_str());
+        pBox->SetParam("simple_msgbox_type", 1);
+        pBox->SetParam("invenitem_ParentWndKind", pSlot->GetSlotKind());
+        pBox->SetParam("invenitem_refID", pItem->GetRefItemId());
+        pBox->SetParam("invenitem_slotIndex", nSlot);
+        pBox->AddToTopLevelList();
+    }
+    else if ( pSlot->GetSlotKind() == SLOT_KIND_EQUIPMENT )
+    {
+        ShowSystemMessage(1, TEXT_EQUIPMENT_NO_DROP, COLOR_DEFAULT, 0, 1);
+    }
+    return 1;
+}
+
+// 0x78E0E0: the camera paths of the debug modes: m_bCameraFlag3CD plays the camera data window's
+// scenario; m_bCameraFlag3CE flies the camera with the keys (W / S forward, A / D sideways, the arrows
+// turn and tilt, Q / E roll) unless the camera data window or the console shows.
+void CGInterface::UpdateCameraMotion()
+{
+    if ( m_bCameraFlag3CE )
+    {
+        m_pSelectionDecal->m_bShown = FALSE;
+        m_pSelectionDecal->m_dwTrackedGID = 0;
+    }
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    if ( m_bCameraFlag3CD )
+    {
+        WORD wRegionId;
+        m_pCameraDataWnd->GetCameraObject()->GetScenario()->Evaluate(g_fElapsedTime, &wRegionId, &camera.vLookAt,
+                                                                     &camera.fPitch);
+        return;
+    }
+    if ( !m_bCameraFlag3CE || m_pCameraDataWnd->IsVisible() == 1 || g_Game.m_pConsole->IsVisible() == 1 )
+        return;
+
+    const float fSpeed = m_f7D0;
+    // Forward / backward along the view direction.
+    D3DXVECTOR3 vForward = camera.vLookAt - camera.vEye;
+    D3DXVec3Normalize(&vForward, &vForward);   // Vector3::Normalize 0x410CD0
+    m_afCameraMotion[0] = UpdateAxisVelocity(g_pControler->IsKeyDown('W'), g_pControler->IsKeyDown('S'),
+                                             m_afCameraMotion[0]);
+    camera.vLookAt += vForward * m_afCameraMotion[0] * fSpeed * g_fElapsedTime;
+    // Turn.
+    m_afCameraMotion[2] = UpdateAxisVelocity(g_pControler->IsKeyDown(VK_LEFT), g_pControler->IsKeyDown(VK_RIGHT),
+                                             m_afCameraMotion[2]);
+    camera.fYaw -= m_afCameraMotion[2] * g_fElapsedTime + m_afCameraMotion[2] * g_fElapsedTime;
+    // Sideways along the turned x axis.
+    m_afCameraMotion[1] = UpdateAxisVelocity(g_pControler->IsKeyDown('D'), g_pControler->IsKeyDown('A'),
+                                             m_afCameraMotion[1]);
+    const D3DXVECTOR3 vSide = RotateVectorAroundYAxis(camera.fYaw, D3DXVECTOR3(1.0f, 0.0f, 0.0f));
+    camera.vLookAt += vSide * m_afCameraMotion[1] * fSpeed * g_fElapsedTime;
+    // Tilt.
+    m_afCameraMotion[3] = UpdateAxisVelocity(g_pControler->IsKeyDown(VK_UP), g_pControler->IsKeyDown(VK_DOWN),
+                                             m_afCameraMotion[3]);
+    camera.fPitch += m_afCameraMotion[3] * g_fElapsedTime + m_afCameraMotion[3] * g_fElapsedTime;
+    // Roll.
+    m_afCameraMotion[4] = UpdateAxisVelocity(g_pControler->IsKeyDown('Q'), g_pControler->IsKeyDown('E'),
+                                             m_afCameraMotion[4]);
+    camera.fRoll += m_afCameraMotion[4] * g_fElapsedTime + m_afCameraMotion[4] * g_fElapsedTime;
 }

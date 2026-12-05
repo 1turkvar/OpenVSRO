@@ -4,7 +4,7 @@
 #include <stddef.h>       // offsetof
 #include <d3dx9math.h>    // D3DXMATRIX
 #include "SEffectFade.h"
-#include "SEffectInstanceView.h"
+#include "IEasyFxEffect.h"
 
 class ICompoundObj;
 struct SSkillEffectTarget;
@@ -22,7 +22,7 @@ struct SEffectSlot
     // 0xA48190: fade the effect out over wMilliseconds (from alpha 255); nothing without a time. Returns 1.
     int FadeOut(WORD wMilliseconds);
 
-    SEffectInstanceView*      pEffect;      // +0x00 the running effect (NULL once released)
+    IEasyFxEffect*      pEffect;      // +0x00 the running effect (NULL once released)
     ICompoundObj*             pModel;       // +0x04 SActiveEffect: a model effect (CIDecoStopObj: its .bsr
                                             //       model) or the model the child effects are placed on
     DWORD                     dwEntityId;   // +0x08 SActiveEffect: an entity the effect owns (removed with it)

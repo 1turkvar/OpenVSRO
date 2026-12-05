@@ -3,31 +3,35 @@
 #include <windows.h>
 #include <stddef.h>
 
+#include "CEFRenderSystem.h"   // SEFVertex
+
 // CEFMesh (RTTI .?AVCEFMesh@@, vftable 0x00E0F664, 1 slot = scalar deleting destructor 0xCAF790).
-// Polymorphic root, no base. Object size 0x14 (the caller at 0xCB1D9D allocates 0x14 before the
-// constructor). It owns two separately heap-allocated buffers at +0x04 and +0x0C which the
-// destructor frees through the CRT free thunk; the two 16-bit counts at +0x08 and +0x10 describe
-// them. The exact buffer element types are not established by G88, so the pointers are void*.
+// Polymorphic root, no base, sizeof 0x14. The shape of an effect element (the mesh cache of the EasyFx
+// resources loads it from a .bms file, SEFResourceCaches::LoadMesh 0xCB1D50): the vertices in the effect
+// vertex format and the triangle-list indices CEFElement::RenderMesh draws. Both buffers are plain heap
+// blocks (operator new, released with free).
 class CEFMesh
 {
 public:
-    // 0xCAF680: install the vftable and zero both buffer pointers and both counts.
+    // 0xCAF680: no geometry.
     CEFMesh();
-    // 0xCAF6A0: reset the vftable, then free the +0x04 buffer and the +0x0C buffer if non-null
-    // (scalar deleting destructor at vtable slot 0 is 0xCAF790).
+    // 0xCAF6A0: free both buffers (the scalar deleting destructor 0xCAF790 is compiler-generated).
     virtual ~CEFMesh();
 
+    // 0xCAF7B0: a new (uninitialised) vertex buffer of nCount vertices in place of the old one.
+    SEFVertex* AllocVertices(WORD nCount);
+    // 0xCAF6D0: a new (uninitialised) index buffer of nCount indices in place of the old one.
+    WORD* AllocIndices(WORD nCount);
+
 public:
-    void*  m_pBuffer04;   // +0x04  heap buffer, freed in the destructor
-    WORD   m_count08;     // +0x08  count for the +0x04 buffer
-    // +0x0A..+0x0B padding
-    void*  m_pBuffer0C;   // +0x0C  heap buffer, freed in the destructor
-    WORD   m_count10;     // +0x10  count for the +0x0C buffer
-    // +0x12..+0x13 padding
+    SEFVertex*  m_pVertices;    // +0x04
+    WORD        m_nVertices;    // +0x08
+    WORD*       m_pIndices;     // +0x0C triangle list
+    WORD        m_nIndices;     // +0x10
 };
 
+C_ASSERT(offsetof(CEFMesh, m_pVertices) == 0x04);
+C_ASSERT(offsetof(CEFMesh, m_nVertices) == 0x08);
+C_ASSERT(offsetof(CEFMesh, m_pIndices)  == 0x0C);
+C_ASSERT(offsetof(CEFMesh, m_nIndices)  == 0x10);
 C_ASSERT(sizeof(CEFMesh) == 0x14);
-C_ASSERT(offsetof(CEFMesh, m_pBuffer04) == 0x04);
-C_ASSERT(offsetof(CEFMesh, m_count08)   == 0x08);
-C_ASSERT(offsetof(CEFMesh, m_pBuffer0C) == 0x0C);
-C_ASSERT(offsetof(CEFMesh, m_count10)   == 0x10);

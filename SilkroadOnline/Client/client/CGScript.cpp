@@ -365,8 +365,8 @@ void CGScript::ClearAll(int bImmediate)
         CIDecoStopObj* pStopObj = static_cast<CIDecoStopObj*>(g_pEntityManager->FindEntity(it->second));
         if ( pStopObj )
         {
-            SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
-            pEffect->vfptr->SetLoop(pEffect, 0);
+            IEasyFxEffect* pEffect = pStopObj->m_effect.pEffect;
+            pEffect->SetLoop(0);
             pStopObj->FinishEffect();
         }
     }
@@ -3575,9 +3575,9 @@ int CGScript::Process_S_EffectCreate(CScriptCommandBase* pCommandBase)
     const LString strEffect = WideToLString(pCommand->m_strEffect);
     pStopObj->InitializeEffectAtPosition(&strEffect, pCommand->m_wRegionId, &pCommand->m_vPosition,
                                          (float)(pCommand->m_fAngle * kDegreesToRadians));
-    SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
-    pEffect->vfptr->SetScale(pEffect, pCommand->m_fScale);
-    pEffect->vfptr->SetLoop(pEffect, pCommand->m_bPlay);
+    IEasyFxEffect* pEffect = pStopObj->m_effect.pEffect;
+    pEffect->SetScale(pCommand->m_fScale);
+    pEffect->SetLoop(pCommand->m_bPlay);
     m_mapStopEffects.insert(LMap<DWORD, DWORD>::Type::value_type(pCommand->m_dwObjectId, pStopObj->m_dwEntityId));
     return 1;
 }
@@ -3618,9 +3618,9 @@ int CGScript::Process_S_EffectRelease(CScriptCommandBase* pCommandBase)
     CIDecoStopObj* pStopObj = static_cast<CIDecoStopObj*>(g_pEntityManager->FindEntity(dwEntityId));
     if ( pStopObj )
     {
-        SEffectInstanceView* pEffect = pStopObj->m_effect.pEffect;
+        IEasyFxEffect* pEffect = pStopObj->m_effect.pEffect;
         if ( pEffect )
-            pEffect->vfptr->SetLoop(pEffect, 0);
+            pEffect->SetLoop(0);
     }
     m_mapStopEffects.erase(pCommand->m_dwObjectId);
     return 1;

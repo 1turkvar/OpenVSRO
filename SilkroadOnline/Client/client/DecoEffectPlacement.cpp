@@ -8,8 +8,8 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig (0x4F9CD0)
 #include "SDisplayConfig.h"
 #include "CGlobalObj.h"                         // g_GlobalObj: the effect manager (accessor 0xBBDBA0)
-#include "SEffectManagerView.h"
-#include "SEffectInstanceView.h"
+#include "IEasyFxSystem.h"
+#include "IEasyFxEffect.h"
 #include "SSkillEffectTarget.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/EngineMath.h"            // Vector3::TransformCoord (0x410C30)
@@ -37,28 +37,28 @@ bool ShouldDisplayEntityEffect(BYTE byDisplay, DWORD dwEntityId)
 }
 
 // 0xA51120
-SEffectInstanceView* CreateScaledEntityEffect(const LString* pFile, BYTE byScaleMode, CICharactor* pOwner)
+IEasyFxEffect* CreateScaledEntityEffect(const LString* pFile, BYTE byScaleMode, CICharactor* pOwner)
 {
     const BYTE byDisplay = GetCurrentDisplayConfig()->current.byEffectDetail;
     if (pOwner && !ShouldDisplayEntityEffect(byDisplay, pOwner->m_dwEntityId))
         return NULL;
 
-    SEffectInstanceView* pEffect = NULL;
-    SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
-    pEffects->vfptr->CreateEffect(pEffects, pFile, &pEffect);
+    IEasyFxEffect* pEffect = NULL;
+    IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();
+    pEffects->CreateEffect(pFile, &pEffect);
     if (!pEffect || !pOwner)
         return pEffect;
 
     if (byScaleMode == SCALE_BY_HEIGHT)
     {
-        pEffect->vfptr->SetScale(pEffect, pOwner->GetScaledHeight());
+        pEffect->SetScale(pOwner->GetScaledHeight());
     }
     else if (byScaleMode == SCALE_BY_MODEL)
     {
         if (pOwner->m_fUnknown44C == 0.0f)
-            pEffect->vfptr->SetScale(pEffect, pOwner->m_fScale);
+            pEffect->SetScale(pOwner->m_fScale);
         else
-            pEffect->vfptr->SetScale(pEffect, pOwner->m_fScale * pOwner->m_fUnknown44C);
+            pEffect->SetScale(pOwner->m_fScale * pOwner->m_fUnknown44C);
     }
     return pEffect;
 }

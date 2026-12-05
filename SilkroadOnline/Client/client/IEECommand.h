@@ -29,7 +29,8 @@ public:
     virtual void Execute(void* pTarget);
 
 public:
-    DWORD   m_dw04;     // +04 not written by the analysed program code
+    int     m_nCommandId; // +04 the id of the command's kind (set by its factory); CEFElement's key
+                          //     interpreter and the render switch of CEFEffect dispatch on it
     int     m_nIndex;   // +08 position of the command within its frame (CEEProgram / CEEOneCommand)
 };
 

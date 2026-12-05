@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
+#include "AsyncTextureList.h"                    // ShutdownAsyncObjects
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
 #include "BSNet/security/BlowFish.h"            // CBlowFish (sv.t)
@@ -132,7 +133,6 @@ extern DWORD               g_dwAnimationTypeVersion;
 // Audio.
 
 // Shut-down of the data managers.
-extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
 // LoadGameData's helpers (Game.cpp; defined before CGame::LoadGameData).
@@ -544,7 +544,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         pParticlesFM->GetCurrentDirectory(200, szRoot);
         sprintf_s(szTexturePath, 200, "%sTextures\\", szRoot);
 
-        SEffectManagerView* pEffectManager = NULL;
+        IEasyFxSystem* pEffectManager = NULL;
         InitializeEasyFx(&pEffectManager, m_pParticlesFM, 0);
         g_GlobalObj.m_pEffectManager = pEffectManager;
         RestoreSamplerStates();

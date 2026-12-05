@@ -125,6 +125,16 @@ public:
     // list is empty and the base destructor frees the blocks (FreeAll).
     virtual ~CInstPool()
     {
+        DestroyFreeInstances();
+    }
+
+    // The body of the destructor (sub_9AE300 / client 0xA057B0; called on its own by the EasyFx
+    // shut-down, CEFSystem::Shutdown: 0xC85350 / 0xC852C0 / 0xC85470 / 0xC853E0 / 0xC851A0 / 0xC85230):
+    // every freed instance (CheckFree of its item first) gets its vftable back and is destroyed, its
+    // item goes back to the free list (the last item in use frees all blocks); the list is left empty.
+    // Instances still handed out are not touched.
+    void DestroyFreeInstances()
+    {
         Item* pItem = m_pInstHead;
         while (pItem)
         {
