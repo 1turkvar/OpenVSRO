@@ -81,8 +81,6 @@ extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SU
 // 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
 // TypeID 3/3/3/... per its record's type word).
 extern bool (__cdecl* HasInventoryItemWithTypeMask)();                                                 // 0x745AB0
-// CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
-extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -2496,7 +2494,7 @@ char CIF_NPCTalk::OnSelectOption()
         break;
 
     case OPTION_SPECIAL_PRICE_INFO:
-        CGInterface_ToggleTradeInfoWnd(g_pCGInterface, 1);
+        g_pCGInterface->ToggleTradeInfoWnd(1);
         break;
 
     case OPTION_ARENA:

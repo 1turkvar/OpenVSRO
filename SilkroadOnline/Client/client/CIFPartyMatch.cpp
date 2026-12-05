@@ -384,7 +384,7 @@ void CIFPartyMatch::RefreshButtonStates()
     EnableButton(m_resource.FindValueByKey(CONTROL_DELETE, true), bOwn);
     EnableButton(m_resource.FindValueByKey(CONTROL_SEARCH, true), true);
     // CGInterface +0x64C: a party-match join request is pending (0xB06D).
-    if ( g_pCGInterface->m_dw64C )
+    if ( g_pCGInterface->m_autoMatchQueue.bActive )
         SetButtonsDisabled(1);
     AddTimer(TIMER_REFRESH, REFRESH_DELAY);
 }
@@ -482,7 +482,7 @@ void CIFPartyMatch::ShowJoinProgress(char bShow, LWString strRequester, LWString
     {
         if ( pProgress )
             m_resource.DestroyControlsFromLayout(LString("JoinProgress"));
-        if ( g_pCGInterface->m_dw64C )
+        if ( g_pCGInterface->m_autoMatchQueue.bActive )
         {
             SetButtonsDisabled(1);
             return;

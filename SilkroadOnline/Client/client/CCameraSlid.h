@@ -23,11 +23,15 @@ public:
     // not used. Always TRUE.
     bool SetTurnTargetYawPitch(float fFromX, float fFromY, float fFromZ, float fToX, float fToY,
                                float fToZ, float fTargetPitch, DWORD dwDuration);
+    // 0x004DEDD0 (index UpdateTranslation): one step of the turn: the pitch (flag 1) and the yaw (flag 2)
+    // move by their steps, or onto the target when it is closer than a step (the flag clears).
+    // m_bTurning = any flag left, which is also returned.
+    bool UpdateTurn();
     // 0x004DE7C0: reset the vftable only (no field cleanup, no free).
     virtual ~CCameraSlid();
 
 public:
-    BYTE  m_byte04;             // +0x04  byte state, ctor sets 0
+    BYTE  m_bTurning;           // +0x04  a turn is running (SetTurnTargetYawPitch .. UpdateTurn); ctor sets 0
     BYTE  m_pad05[3];           // +0x05  untouched by the lifecycle bodies
     SGFXCamera* m_pCamera;      // +0x08  the camera it moves (CGInterface::OnCreate: the game camera); ctor sets 0
     float m_fTargetPitch;       // +0x0C  target camera pitch
@@ -42,7 +46,7 @@ public:
     DWORD m_dwStepUnit;         // +0x2C  steps per tick unit (the divisor is m_dwStepUnit * 5)
 };
 
-C_ASSERT(offsetof(CCameraSlid, m_byte04)  == 0x04);
+C_ASSERT(offsetof(CCameraSlid, m_bTurning) == 0x04);
 C_ASSERT(offsetof(CCameraSlid, m_pCamera) == 0x08);
 C_ASSERT(offsetof(CCameraSlid, m_fTargetPitch) == 0x0C);
 C_ASSERT(offsetof(CCameraSlid, m_fTargetYaw) == 0x10);

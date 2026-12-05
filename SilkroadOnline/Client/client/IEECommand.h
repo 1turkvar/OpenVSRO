@@ -4,7 +4,7 @@
 
 struct IEEParameter;
 
-// IEECommand (RTTI .?AVIEECommand@@, vftable 0x00E0ED00, 5 slots). Root of the easy-effect commands
+// IEECommand (RTTI .?AUIEECommand@@, vftable 0x00E0ED00, 5 slots). Root of the easy-effect commands
 // (SEECommandP1<T>, SEECFuncP0<T>, SEECFuncP1<T,P>, ...): a command is made by the factory of its
 // command type (SEECommandType::m_pfnCreate), bound to one or two parameters
 // (SEESourceRecord::CreateCommand), numbered within its frame by the programs (m_nIndex) and run
@@ -12,7 +12,7 @@ struct IEEParameter;
 // The derived classes keep their own members from +0x0C (SEECommandP1<T>::BindParameter0 0xC90C60
 // stores the bound value at +0x0C; SEECFuncP0<T> keeps its function at +0x0C). The constructor
 // (0xC8FC50, dead) only installs the vftable; neither field is initialised by it.
-class IEECommand
+struct IEECommand
 {
 public:
     IEECommand();

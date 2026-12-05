@@ -73,9 +73,6 @@
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
-// 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
-extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, DWORD dwMask, int nArg,
-                                                      LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
@@ -1459,7 +1456,7 @@ void CNetProcessIn::OnOwnAbnormalStates(CMsgStreamBuffer* pMsg)
         g_pLocalPlayer->SetAbnormalState(dwBit, &state);
     }
     g_pLocalPlayer->RefreshAbnormalStates(dwMask);
-    CGInterface_ApplyOptionMask(g_pCGInterface, dwMask, 1, &g_pLocalPlayer->m_abnormalStates);   // 0x9C7820
+    g_pCGInterface->ApplyOptionMask(dwMask, 1, &g_pLocalPlayer->m_abnormalSlots);   // 0x9C7820 (GetAbnormalStates: the +0x2D4 slots)
     g_GlobalDataManager.RequestStatusGuide(0);
     if ( pMsg->m_nRead != pMsg->m_nWritten )
     {
@@ -1855,7 +1852,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         pCharactor->SetAbnormalStateMask(dwStateMask);
         pCharactor->ReadAbnormalStates(dwStateMask, pMsg);
         if ( CICPlayer::IsLocalPlayer(pCharactor) )
-            CGInterface_ApplyOptionMask(g_pCGInterface, dwStateMask, 1, &pCharactor->m_abnormalStates);
+            g_pCGInterface->ApplyOptionMask(dwStateMask, 1, &pCharactor->m_abnormalSlots);   // 0x9C7820
         if ( (dwStateMask & ABNORMAL_STATE_TARGET_LOST) && CICPlayer::IsLocalPlayer(pCharactor) && g_pCGInterface )
             g_pCGInterface->OnTargetChanged(0);
         if ( bOwn )

@@ -1547,6 +1547,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\STransform7.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
@@ -1772,6 +1773,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPlayerInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPlayerMiniInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRenderStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRequestGuildWar.obj \
@@ -1846,6 +1848,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartyWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSetPartyMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillBoard.obj \
@@ -1867,6 +1870,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStateSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
@@ -1883,10 +1887,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowSpecialMob.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFUnderBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
@@ -1911,6 +1921,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Audio.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Camera.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Quit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPageManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1922,6 +1933,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallZzim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallEventPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
@@ -1943,6 +1956,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGInterfaceAutoMatchQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
@@ -1998,10 +2012,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCBAN.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCDiffuseGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCScaleGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCShape.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
@@ -2347,7 +2363,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EESerialize.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Matrix.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \

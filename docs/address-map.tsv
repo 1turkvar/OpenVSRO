@@ -34034,6 +34034,181 @@ sro_client	0x4ee840	sub_4EE840	EDA_SpawnGObj::Write
 sro_client	0x4eed80	sub_4EED80	EDA_SpawnGObj::Read
 sro_client	0x4ee5b0	sub_4EE5B0	EDA_SpawnGObj::EDA_SpawnGObj
 sro_client	0x4f1e60	sub_4F1E60	EDA_ShowMsg::EDA_ShowMsg
+sro_client	0x6d1e70	sub_6D1E70	CIFStore::CIFStore
+sro_client	0x6d1d50	sub_6D1D50	CIFStore::~CIFStore
+sro_client	0x6d1f80	sub_6D1F80	CIFStore::CreateObject
+sro_client	0x6ce9d0	sub_6CE9D0	CIFStore::DestroyObject
+sro_client	0x6d1e40	sub_6D1E40	CIFStore::GetClassMetadataAddress
+sro_client	0x6d1e60	sub_6D1E60	CIFStore::GetClassMetadataValue
+sro_client	0x6cea00	sub_6CEA00	CIFStore::GetSharedDispatchMetadata
+sro_client	0x6cea10	sub_6CEA10	CIFStore::ReturnMinusOneForArgument
+sro_client	0x6ceab0	sub_6CEAB0	CIFStore::UpdateChildrenAndOrder
+sro_client	0x6cea40	sub_6CEA40	CIFStore::DispatchEnabledPhases
+sro_client	0x6ceaa0	sub_6CEAA0	CIFStore::DispatchInputTree
+sro_client	0x6cea60	sub_6CEA60	CIFStore::OnSellClicked
+sro_client	0x6cf4f0	sub_6CF4F0	CIFStore::SetBuybackItem
+sro_client	0x6cf5a0	sub_6CF5A0	CIFStore::OnCreate
+sro_client	0x6cf9e0	sub_6CF9E0	CIFStore::OnTabClicked
+sro_client	0x6cfc00	sub_6CFC00	CIFStore::OnRepairAllClicked
+sro_client	0x6cfcd0	sub_6CFCD0	CIFStore::OnPageChanged
+sro_client	0x6cfdf0	sub_6CFDF0	CIFStore::ClearStore
+sro_client	0x6cff20	sub_6CFF20	CIFStore::SetVisible
+sro_client	0x6d1400	sub_6D1400	CIFStore::DefaultReject
+sro_client	0x6d18b0	sub_6D18B0	CIFStore::FindItemPrice
+sro_client	0x6d1970	sub_6D1970	CIFStore::RefreshBuybackItems
+sro_client	0x6d1ff0	sub_6D1FF0	CIFStore::SetItem
+sro_client	0x6d1f60	sub_6D1F60	CIFStore::~CIFStore (scalar deleting)
+sro_client	0x6d1e50	sub_6D1E50	CIFStore::~CIFStore (CTextBoard thunk)
+sro_client	0x68c420	sub_68C420	CIFUnderBar::CIFUnderBar
+sro_client	0x68c480	sub_68C480	CIFUnderBar::~CIFUnderBar
+sro_client	0x68ca60	sub_68CA60	CIFUnderBar::CreateObject
+sro_client	0x68c3f0	sub_68C3F0	CIFUnderBar::DestroyObject
+sro_client	0x68c470	sub_68C470	CIFUnderBar::GetClassMetadataAddress
+sro_client	0x68ca50	sub_68CA50	CIFUnderBar::GetClassMetadataValue
+sro_client	0x68c410	sub_68C410	CIFUnderBar::GetSharedDispatchMetadata
+sro_client	0x68d540	sub_68D540	CIFUnderBar::OnCreate
+sro_client	0x68d570	sub_68D570	CIFUnderBar::OnDestroy
+sro_client	0x68c5f0	sub_68C5F0	CIFUnderBar::UpdateChildrenAndOrder
+sro_client	0x68d980	sub_68D980	CIFUnderBar::DispatchEnabledPhases
+sro_client	0x68c860	sub_68C860	CIFUnderBar::OnWndMessage
+sro_client	0x68c850	sub_68C850	CIFUnderBar::SetVisible
+sro_client	0x68c4d0	sub_68C4D0	CIFUnderBar::SetQuickSlotPage
+sro_client	0x68c600	sub_68C600	CIFUnderBar::SetQuickSlotData
+sro_client	0x68c740	sub_68C740	CIFUnderBar::ApplyPendingQuickSlots
+sro_client	0x68c870	sub_68C870	CIFUnderBar::ShowQuickSlotHighlight
+sro_client	0x68caf0	sub_68CAF0	CIFUnderBar::PrevQuickSlotPage
+sro_client	0x68cb00	sub_68CB00	CIFUnderBar::NextQuickSlotPage
+sro_client	0x68cb10	sub_68CB10	CIFUnderBar::CanUseQuickSlotItem
+sro_client	0x68cb90	sub_68CB90	CIFUnderBar::ActivateQuickSlot
+sro_client	0x68ce70	sub_68CE70	CIFUnderBar::ActivatePageQuickSlot
+sro_client	0x68cec0	sub_68CEC0	CIFUnderBar::SaveQuickSlot
+sro_client	0x68d140	sub_68D140	CIFUnderBar::OnDragEnd
+sro_client	0x68d200	sub_68D200	CIFUnderBar::UpdateSkillQuickSlots
+sro_client	0x68d3a0	sub_68D3A0	CIFUnderBar::UpdateItemQuickSlots
+sro_client	0x68d580	sub_68D580	CIFUnderBar::OnItemMallClicked
+sro_client	0x68d870	sub_68D870	CIFUnderBar::SetStatusText
+sro_client	0x68d990	sub_68D990	CIFUnderBar::RemapQuickSlots
+sro_client	0x68dd10	sub_68DD10	CIFUnderBar::DefaultReject
+sro_client	0x68cad0	sub_68CAD0	CIFUnderBar::~CIFUnderBar (scalar deleting)
+sro_client	0x6b8210	sub_6B8210	CIFPlayerInfo::CIFPlayerInfo
+sro_client	0x6b82f0	sub_6B82F0	CIFPlayerInfo::~CIFPlayerInfo
+sro_client	0x6b8450	sub_6B8450	CIFPlayerInfo::CreateObject
+sro_client	0x6b81c0	sub_6B81C0	CIFPlayerInfo::DestroyObject
+sro_client	0x6b82e0	sub_6B82E0	CIFPlayerInfo::GetClassMetadataAddress
+sro_client	0x6b8440	sub_6B8440	CIFPlayerInfo::GetClassMetadataValue
+sro_client	0x6b8200	sub_6B8200	CIFPlayerInfo::GetSharedDispatchMetadata
+sro_client	0x6b8310	sub_6B8310	CIFPlayerInfo::SetVisible
+sro_client	0x6b84e0	sub_6B84E0	CIFPlayerInfo::OnCreate
+sro_client	0x6b8910	sub_6B8910	CIFPlayerInfo::UpdateChildrenAndOrder
+sro_client	0x6b84c0	sub_6B84C0	CIFPlayerInfo::~CIFPlayerInfo (scalar deleting)
+sro_client	0x6488b0	sub_6488B0	CIFPageManager::CIFPageManager
+sro_client	0x648940	sub_648940	CIFPageManager::~CIFPageManager
+sro_client	0x649330	sub_649330	CIFPageManager::CreateObject
+sro_client	0x648880	sub_648880	CIFPageManager::DestroyObject
+sro_client	0x648930	sub_648930	CIFPageManager::GetClassMetadataAddress
+sro_client	0x649320	sub_649320	CIFPageManager::GetClassMetadataValue
+sro_client	0x6488a0	sub_6488A0	CIFPageManager::GetSharedDispatchMetadata
+sro_client	0x649940	sub_649940	CIFPageManager::OnCreate
+sro_client	0x6493c0	sub_6493C0	CIFPageManager::OnWndMessage
+sro_client	0x6489d0	sub_6489D0	CIFPageManager::StubReturnZero35
+sro_client	0x648980	sub_648980	CIFPageManager::ClearPageHover
+sro_client	0x649090	sub_649090	CIFPageManager::UpdatePrevNextButtons
+sro_client	0x648a80	sub_648A80	CIFPageManager::ConfigurePageButtons
+sro_client	0x648f30	sub_648F30	CIFPageManager::AlignButtons
+sro_client	0x6490f0	sub_6490F0	CIFPageManager::SetPages
+sro_client	0x6493f0	sub_6493F0	CIFPageManager::OnPrevGroupClicked
+sro_client	0x6495a0	sub_6495A0	CIFPageManager::OnNextGroupClicked
+sro_client	0x649790	sub_649790	CIFPageManager::SelectPage
+sro_client	0x6493a0	sub_6493A0	CIFPageManager::~CIFPageManager (scalar deleting)
+sro_client	0x6498a0	sub_6498A0	CIFPageManager::OnPageButton0Clicked
+sro_client	0x6498b0	sub_6498B0	CIFPageManager::OnPageButton1Clicked
+sro_client	0x6498c0	sub_6498C0	CIFPageManager::OnPageButton2Clicked
+sro_client	0x6498d0	sub_6498D0	CIFPageManager::OnPageButton3Clicked
+sro_client	0x6498e0	sub_6498E0	CIFPageManager::OnPageButton4Clicked
+sro_client	0x6498f0	sub_6498F0	CIFPageManager::OnPageButton5Clicked
+sro_client	0x649900	sub_649900	CIFPageManager::OnPageButton6Clicked
+sro_client	0x649910	sub_649910	CIFPageManager::OnPageButton7Clicked
+sro_client	0x649920	sub_649920	CIFPageManager::OnPageButton8Clicked
+sro_client	0x649930	sub_649930	CIFPageManager::OnPageButton9Clicked
+sro_client	0x7cfd80	sub_7CFD80	CIFItemMallZzim::CIFItemMallZzim
+sro_client	0x7d0b30	sub_7D0B30	CIFItemMallZzim::~CIFItemMallZzim
+sro_client	0x7cfdf0	sub_7CFDF0	CIFItemMallZzim::CreateObject
+sro_client	0x7cfda0	sub_7CFDA0	CIFItemMallZzim::GetClassMetadataAddress
+sro_client	0x7cfde0	sub_7CFDE0	CIFItemMallZzim::GetClassMetadataValue
+sro_client	0x7cfd70	sub_7CFD70	CIFItemMallZzim::GetSharedDispatchMetadata
+sro_client	0x7cfdb0	sub_7CFDB0	CIFItemMallZzim::HasShopItems
+sro_client	0x7cfed0	sub_7CFED0	CIFItemMallZzim::ResetPages
+sro_client	0x7d08b0	sub_7D08B0	CIFItemMallZzim::OnCreate
+sro_client	0x7cfe60	sub_7CFE60	CIFItemMallZzim::FinishWishlistPurchase
+sro_client	0x7cff20	sub_7CFF20	CIFItemMallZzim::BeginWishlistPurchase
+sro_client	0x7d0350	sub_7D0350	CIFItemMallZzim::ProcessNextWishlistItem
+sro_client	0x7d0460	sub_7D0460	CIFItemMallZzim::ShowWishlistPurchaseConfirm
+sro_client	0x7d0650	sub_7D0650	CIFItemMallZzim::OnLumpBuyClicked
+sro_client	0x7d0660	sub_7D0660	CIFItemMallZzim::OnConfirmationResult
+sro_client	0x7d0700	sub_7D0700	CIFItemMallZzim::UpdateChildrenAndOrder
+sro_client	0x7d0750	sub_7D0750	CIFItemMallZzim::RefreshPage
+sro_client	0x7d0c40	sub_7D0C40	CIFItemMallZzim::RebuildBookmarks
+sro_client	0x7d0ea0	sub_7D0EA0	CIFItemMallZzim::SelectTab
+sro_client	0x7d0e80	sub_7D0E80	CIFItemMallZzim::~CIFItemMallZzim (scalar deleting)
+sro_client	0x7d1110	sub_7D1110	CIFMallEventPopup::CIFMallEventPopup
+sro_client	0x7d0fe0	sub_7D0FE0	CIFMallEventPopup::~CIFMallEventPopup
+sro_client	0x7d1600	sub_7D1600	CIFMallEventPopup::CreateObject
+sro_client	0x7d0f30	sub_7D0F30	CIFMallEventPopup::DestroyObject
+sro_client	0x7d1010	sub_7D1010	CIFMallEventPopup::GetClassMetadataAddress
+sro_client	0x7d1030	sub_7D1030	CIFMallEventPopup::GetClassMetadataValue
+sro_client	0x7d0f50	sub_7D0F50	CIFMallEventPopup::GetSharedDispatchMetadata
+sro_client	0x7d0f60	sub_7D0F60	CIFMallEventPopup::OnDestroy
+sro_client	0x7d1180	sub_7D1180	CIFMallEventPopup::OnCreate
+sro_client	0x7d1290	sub_7D1290	CIFMallEventPopup::ApplyEventRecord
+sro_client	0x7d0f70	sub_7D0F70	CIFMallEventPopup::OnOpenEventPopup
+sro_client	0x7d0f90	sub_7D0F90	CIFMallEventPopup::OpenEventCategory
+sro_client	0x7d1040	sub_7D1040	CIFMallEventPopup::~CIFMallEventPopup (scalar deleting)
+sro_client	0x7d1020	sub_7D1020	CIFMallEventPopup::~CIFMallEventPopup (CTextBoard thunk)
+sro_client	0x7d1060	sub_7D1060	SMallNotifyRecord::operator= (implicit)
+sro_client	0x7d5ca0	sub_7D5CA0	CIFSilkRecieveList::CIFSilkRecieveList
+sro_client	0x7d5d60	sub_7D5D60	CIFSilkRecieveList::~CIFSilkRecieveList
+sro_client	0x7d5db0	sub_7D5DB0	CIFSilkRecieveList::CreateObject
+sro_client	0x7d5c70	sub_7D5C70	CIFSilkRecieveList::DestroyObject
+sro_client	0x7d5d50	sub_7D5D50	CIFSilkRecieveList::GetClassMetadataAddress
+sro_client	0x7d5da0	sub_7D5DA0	CIFSilkRecieveList::GetClassMetadataValue
+sro_client	0x7d5c90	sub_7D5C90	CIFSilkRecieveList::GetSharedDispatchMetadata
+sro_client	0x7d5ea0	sub_7D5EA0	CIFSilkRecieveList::RequestSelectedPeriod
+sro_client	0x7d6000	sub_7D6000	CIFSilkRecieveList::CancelSilkHistoryRequest
+sro_client	0x7d60e0	sub_7D60E0	CIFSilkRecieveList::OnCreate
+sro_client	0x7d65f0	sub_7D65F0	CIFSilkRecieveList::RebuildReceiveRows
+sro_client	0x7d6840	sub_7D6840	CIFSilkRecieveList::SelectTab
+sro_client	0x7d5e20	sub_7D5E20	CIFSilkRecieveList::~CIFSilkRecieveList (scalar deleting)
+sro_client	0x7d5d80	sub_7D5D80	CIFSilkRecieveList::IsRequestPending
+sro_client	0x69afd0	sub_69AFD0	CIFTargetWindowPlayer::CIFTargetWindowPlayer
+sro_client	0x69b000	sub_69B000	CIFTargetWindowPlayer::~CIFTargetWindowPlayer
+sro_client	0x69b040	sub_69B040	CIFTargetWindowPlayer::CreateObject
+sro_client	0x69afb0	sub_69AFB0	CIFTargetWindowPlayer::DestroyObject
+sro_client	0x69aff0	sub_69AFF0	CIFTargetWindowPlayer::GetClassMetadataAddress
+sro_client	0x69b030	sub_69B030	CIFTargetWindowPlayer::GetClassMetadataValue
+sro_client	0x69b180	sub_69B180	CIFTargetWindowPlayer::OnCreate
+sro_client	0x69b0d0	sub_69B0D0	CIFTargetWindowPlayer::SetTarget
+sro_client	0x69ab40	sub_69AB40	CIFTargetWindowJobPlayer::CIFTargetWindowJobPlayer
+sro_client	0x69ab70	sub_69AB70	CIFTargetWindowJobPlayer::~CIFTargetWindowJobPlayer
+sro_client	0x69abb0	sub_69ABB0	CIFTargetWindowJobPlayer::CreateObject
+sro_client	0x69ab20	sub_69AB20	CIFTargetWindowJobPlayer::DestroyObject
+sro_client	0x69ab60	sub_69AB60	CIFTargetWindowJobPlayer::GetClassMetadataAddress
+sro_client	0x69aba0	sub_69ABA0	CIFTargetWindowJobPlayer::GetClassMetadataValue
+sro_client	0x69ac40	sub_69AC40	CIFTargetWindowJobPlayer::OnCreate
+sro_client	0x69ac90	sub_69AC90	CIFTargetWindowJobPlayer::SetTarget
+sro_client	0x69b0b0	sub_69B0B0	CIFTargetWindowPlayer::~CIFTargetWindowPlayer (scalar deleting)
+sro_client	0x69ac20	sub_69AC20	CIFTargetWindowJobPlayer::~CIFTargetWindowJobPlayer (scalar deleting)
+sro_client	0x69a370	sub_69A370	CIFTargetWindowCommonEnemy::CIFTargetWindowCommonEnemy
+sro_client	0x69a3a0	sub_69A3A0	CIFTargetWindowCommonEnemy::~CIFTargetWindowCommonEnemy
+sro_client	0x69a4c0	sub_69A4C0	CIFTargetWindowCommonEnemy::CreateObject
+sro_client	0x69a350	sub_69A350	CIFTargetWindowCommonEnemy::DestroyObject
+sro_client	0x69a390	sub_69A390	CIFTargetWindowCommonEnemy::GetClassMetadataAddress
+sro_client	0x69a4b0	sub_69A4B0	CIFTargetWindowCommonEnemy::GetClassMetadataValue
+sro_client	0x69aaa0	sub_69AAA0	CIFTargetWindowCommonEnemy::OnCreate
+sro_client	0x69a550	sub_69A550	CIFTargetWindowCommonEnemy::UpdateChildrenAndOrder
+sro_client	0x69a6c0	sub_69A6C0	CIFTargetWindowCommonEnemy::SetTarget
+sro_client	0x69aa10	sub_69AA10	CIFTargetWindowCommonEnemy::SetTargetName
+sro_client	0x69aa50	sub_69AA50	CIFTargetWindowCommonEnemy::SetIconTexture
+sro_client	0x69a530	sub_69A530	CIFTargetWindowCommonEnemy::~CIFTargetWindowCommonEnemy (scalar deleting)
 sro_client	0x9a5270	sub_9A5270	CPMLLayer::__PML_TABLE::__CELL::__CELL
 sro_client	0x9a52a0	sub_9A52A0	CPMLLayer::__PML_TABLE_DATA::__TD::__TD
 sro_client	0x9a9170	sub_9A9170	CPMLLayer::__PML_TABLE::__CELL_LIST::__CELL_LIST
@@ -34181,6 +34356,322 @@ sro_client	0x787860	sub_787860	CGInterface::CloseInterfaceWindows
 sro_client	0x7890c0	sub_7890C0	CGInterface::ClearTargetHighlights
 sro_client	0x78def0	sub_78DEF0	CGInterface::UpdateCameraCollision
 sro_client	0x78d870	sub_78D870	CGInterface::`scalar deleting destructor'
+sro_client	0x7796d0	sub_7796D0	CGInterface::RefreshPlayerActionState
+sro_client	0x77b140	sub_77B140	CGInterface::UpdateChildrenAndOrder
+sro_client	0x77c9f0	sub_77C9F0	CGInterface::FindNextTarget
+sro_client	0x77d8d0	sub_77D8D0	CGInterface::OnKeyUp
+sro_client	0x782620	sub_782620	CGInterface::CreatePracticeBox
+sro_client	0x7836d0	sub_7836D0	CGInterface::ApplyOptionMask
+sro_client	0x78abe0	sub_78ABE0	CGInterface::DefaultReject
+sro_client	0x78e0e0	sub_78E0E0	CGInterface::UpdateCameraMotion
+sro_client	0x4dedd0	sub_4DEDD0	CCameraSlid::UpdateTurn
+sro_client	0x78da50	sub_78DA50	UpdateAxisVelocity
+sro_client	0x78dc00	sub_78DC00	RotateVectorAroundYAxis
+sro_client	0x78b660	sub_78B660	CGInterface::OnChar
+sro_client	0x77a220	sub_77A220	CGInterface::ClassifyFatigueTime
+sro_client	0x79dff0	sub_79DFF0	CGInterface::SetHideAllWndsMode
+sro_client	0x79e1a0	sub_79E1A0	CGInterface::ToggleAllWindows
+sro_client	0x79e350	sub_79E350	CGInterface::OnEscapeCloseWnds
+sro_client	0x79e490	sub_79E490	CGInterface::ShowGameGuideTopic
+sro_client	0x79e510	sub_79E510	CGInterface::ToggleTradeInfoWnd
+sro_client	0x79f690	sub_79F690	CGInterface::ToggleHelpWindow
+sro_client	0x79f6f0	sub_79F6F0	CGInterface::ShowGameGuideOrIcon
+sro_client	0xc893f0	sub_C893F0	CEFElement::ApplyKeyCommands
+sro_client	0xc89140	sub_C89140	CEEBlend<Vector,defblend<Vector>>::Evaluate
+sro_client	0xc87e20	sub_C87E20	defblend<Vector>::Blend
+sro_client	0xc90b80	sub_C90B80	SEECFuncP0<CEFUpdater>::Execute
+sro_client	0xc92700	sub_C92700	SEECFuncP1<CEFUpdater,SEFStaticEmit>::Execute
+sro_client	0xc90ba0	sub_C90BA0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::BindParameter0 (vslot 0; identical code shared with SEECommandP1<T>)
+sro_client	0xc90bc0	sub_C90BC0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::GetParameter0 (vslot 2; identical code shared with SEECommandP1<T>)
+sro_client	0x410920	sub_410920	D3DXVECTOR3::operator+= (Vector3 AddAssign, inline)
+sro_client	0xc8d0e0	sub_C8D0E0	RenderRibbonStrip (CEFElement.cpp)
+sro_client	0xc8de80	sub_C8DE80	CEFElement::RenderRibbon
+sro_client	0xc8e020	sub_C8E020	CEFElement::RenderSplineRibbon
+sro_client	0xc8c3a0	sub_C8C3A0	CEFElement::RenderTrail
+sro_client	0xcc0470	sub_CC0470	CEFCScaleGraph::CEFCScaleGraph
+sro_client	0xcc0580	sub_CC0580	CEFCScaleGraph::~CEFCScaleGraph
+sro_client	0xcc0a50	sub_CC0A50	CEFCScaleGraph::CreateObject
+sro_client	0xcb9580	sub_CB9580	CEFCScaleGraph::GetRuntimeClass
+sro_client	0xcbc730	sub_CBC730	CEFCScaleGraph::Save
+sro_client	0xcc00b0	sub_CC00B0	CEFCScaleGraph::Load
+sro_client	0xcbfe40	sub_CBFE40	CEFCScaleGraph::ApplyLinks
+sro_client	0xcc0680	sub_CC0680	CEFCDiffuseGraph::CEFCDiffuseGraph
+sro_client	0xcc0740	sub_CC0740	CEFCDiffuseGraph::~CEFCDiffuseGraph
+sro_client	0xcc0ae0	sub_CC0AE0	CEFCDiffuseGraph::CreateObject
+sro_client	0xcb9590	sub_CB9590	CEFCDiffuseGraph::GetRuntimeClass
+sro_client	0xcbc790	sub_CBC790	CEFCDiffuseGraph::Save
+sro_client	0xcc0140	sub_CC0140	CEFCDiffuseGraph::Load
+sro_client	0xcbf430	sub_CBF430	CEFCDiffuseGraph::ApplyLinks
+sro_client	0xc8fb10	sub_C8FB10	Matrix::SetRotationAxis
+sro_client	0xca0180	sub_CA0180	SEFControllerRegistry::Register
+sro_client	0xca0300	sub_CA0300	SEFControllerRegistry::AddExclusions
+sro_client	0xc84d80	sub_C84D80	CEFUpdater::AgeElementsNeverExtinct
+sro_client	0xc84dd0	sub_C84DD0	CEFUpdater::AgeElementsLoop
+sro_client	0xc84e20	sub_C84E20	CEFUpdater::AgeElementsExtinct
+sro_client	0xc90720	sub_C90720	SEEParameter<float>::GetValue
+sro_client	0xc90730	sub_C90730	SEEParameter<float>::GetValueConst
+sro_client	0xc908f0	sub_C908F0	SEEParameter<float>::CopyTo
+sro_client	0xc90900	sub_C90900	SEEParameter<float>::Save
+sro_client	0xc92350	sub_C92350	SEEParameter<float>::Load
+sro_client	0xc90790	sub_C90790	SEEParameter<Vector>::GetValue
+sro_client	0xc907a0	sub_C907A0	SEEParameter<Vector>::GetValueConst
+sro_client	0xc90920	sub_C90920	SEEParameter<Vector>::CopyTo
+sro_client	0xc90940	sub_C90940	SEEParameter<Vector>::Save
+sro_client	0xc90960	sub_C90960	SEEParameter<Vector>::Load
+sro_client	0xc8e870	sub_C8E870	SEEParameter<SEFStaticEmit>::GetValue
+sro_client	0xc8e880	sub_C8E880	SEEParameter<SEFStaticEmit>::GetValueConst
+sro_client	0xc909a0	sub_C909A0	SEEParameter<SEFStaticEmit>::CopyTo
+sro_client	0xc909d0	sub_C909D0	SEEParameter<SEFStaticEmit>::Save
+sro_client	0xc923d0	sub_C923D0	SEEParameter<SEFStaticEmit>::Load
+sro_client	0xc91fa0	sub_C91FA0	SEEParameter<Matrix>::GetValue
+sro_client	0xc91fb0	sub_C91FB0	SEEParameter<Matrix>::GetValueConst
+sro_client	0xc92390	sub_C92390	SEEParameter<Matrix>::CopyTo
+sro_client	0xc91ff0	sub_C91FF0	SEEParameter<Matrix>::Save
+sro_client	0xc923b0	sub_C923B0	SEEParameter<Matrix>::Load
+sro_client	0xc99ba0	sub_C99BA0	SEEParameter<std::n_vector<CPrimAnimation*>>::GetValue
+sro_client	0xc99bb0	sub_C99BB0	SEEParameter<std::n_vector<CPrimAnimation*>>::GetValueConst
+sro_client	0xc9b070	sub_C9B070	SEEParameter<std::n_vector<CPrimAnimation*>>::CopyTo
+sro_client	0xc9a430	sub_C9A430	SEEParameter<std::n_vector<CPrimAnimation*>>::Save
+sro_client	0xc9c230	sub_C9C230	SEEParameter<std::n_vector<CPrimAnimation*>>::Load
+sro_client	0xc9d910	sub_C9D910	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::GetValue
+sro_client	0xc9d920	sub_C9D920	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::GetValueConst
+sro_client	0xc9e290	sub_C9E290	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::CopyTo
+sro_client	0xc9dba0	sub_C9DBA0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::Save
+sro_client	0xc9e3a0	sub_C9E3A0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::Load
+sro_client	0xc9d8c0	sub_C9D8C0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::SEEParameter
+sro_client	0xc9ea40	sub_C9EA40	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::GetValue
+sro_client	0xc9ea50	sub_C9EA50	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::GetValueConst
+sro_client	0xc9f400	sub_C9F400	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::CopyTo
+sro_client	0xc9ed00	sub_C9ED00	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::Save
+sro_client	0xc9f540	sub_C9F540	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::Load
+sro_client	0xc9e9f0	sub_C9E9F0	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::SEEParameter
+sro_client	0xc8e8c0	sub_C8E8C0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::GetValue
+sro_client	0xc8e8d0	sub_C8E8D0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::GetValueConst
+sro_client	0xc8e8e0	sub_C8E8E0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Evaluate
+sro_client	0xc90b30	sub_C90B30	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::CopyTo
+sro_client	0xc90b40	sub_C90B40	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Save
+sro_client	0xc926a0	sub_C926A0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Load
+sro_client	0xc9aa80	sub_C9AA80	SEERefreshParameter<std::n_vector<Vector>>::GetValue
+sro_client	0xc9aa90	sub_C9AA90	SEERefreshParameter<std::n_vector<Vector>>::GetValueConst
+sro_client	0xc9aaa0	sub_C9AAA0	SEERefreshParameter<std::n_vector<Vector>>::Evaluate
+sro_client	0xc9ad70	sub_C9AD70	SEERefreshParameter<std::n_vector<Vector>>::CopyTo
+sro_client	0xc9ab80	sub_C9AB80	SEERefreshParameter<std::n_vector<Vector>>::Save
+sro_client	0xc9ad90	sub_C9AD90	SEERefreshParameter<std::n_vector<Vector>>::Load
+sro_client	0xc9add0	sub_C9ADD0	SEERefreshParameter<std::n_vector<unsigned long>>::GetValue
+sro_client	0xc9ade0	sub_C9ADE0	SEERefreshParameter<std::n_vector<unsigned long>>::GetValueConst
+sro_client	0xc9adf0	sub_C9ADF0	SEERefreshParameter<std::n_vector<unsigned long>>::Evaluate
+sro_client	0xc9b030	sub_C9B030	SEERefreshParameter<std::n_vector<unsigned long>>::CopyTo
+sro_client	0xc9aec0	sub_C9AEC0	SEERefreshParameter<std::n_vector<unsigned long>>::Save
+sro_client	0xc9b050	sub_C9B050	SEERefreshParameter<std::n_vector<unsigned long>>::Load
+sro_client	0xc90a10	sub_C90A10	SEEConvertParameter<Vector,Vector>::GetValue
+sro_client	0xc90a20	sub_C90A20	SEEConvertParameter<Vector,Vector>::GetValueConst
+sro_client	0xc90a30	sub_C90A30	SEEConvertParameter<Vector,Vector>::Evaluate
+sro_client	0xc90a50	sub_C90A50	SEEConvertParameter<Vector,Vector>::CopyTo
+sro_client	0xc90a80	sub_C90A80	SEEConvertParameter<Vector,Vector>::Save
+sro_client	0xc90ab0	sub_C90AB0	SEEConvertParameter<Vector,Vector>::Load
+sro_client	0xc92430	sub_C92430	SEEConvertParameter<Vector4,Matrix>::GetValue
+sro_client	0xc92440	sub_C92440	SEEConvertParameter<Vector4,Matrix>::GetValueConst
+sro_client	0xc92450	sub_C92450	SEEConvertParameter<Vector4,Matrix>::Evaluate
+sro_client	0xc924e0	sub_C924E0	SEEConvertParameter<Vector4,Matrix>::CopyTo
+sro_client	0xc92490	sub_C92490	SEEConvertParameter<Vector4,Matrix>::Save
+sro_client	0xc92510	sub_C92510	SEEConvertParameter<Vector4,Matrix>::Load
+sro_client	0xc925b0	sub_C925B0	SEEConvertParameter<Vector,Matrix>::GetValue
+sro_client	0xc925c0	sub_C925C0	SEEConvertParameter<Vector,Matrix>::GetValueConst
+sro_client	0xc925d0	sub_C925D0	SEEConvertParameter<Vector,Matrix>::Evaluate
+sro_client	0xc92620	sub_C92620	SEEConvertParameter<Vector,Matrix>::CopyTo
+sro_client	0xc925f0	sub_C925F0	SEEConvertParameter<Vector,Matrix>::Save
+sro_client	0xc92650	sub_C92650	SEEConvertParameter<Vector,Matrix>::Load
+sro_client	0xc9b0b0	sub_C9B0B0	SEEConvertParameter<float,std::n_vector<Vector>>::GetValue
+sro_client	0xc9b0c0	sub_C9B0C0	SEEConvertParameter<float,std::n_vector<Vector>>::GetValueConst
+sro_client	0xc9b0d0	sub_C9B0D0	SEEConvertParameter<float,std::n_vector<Vector>>::Evaluate
+sro_client	0xc9b120	sub_C9B120	SEEConvertParameter<float,std::n_vector<Vector>>::CopyTo
+sro_client	0xc9b0f0	sub_C9B0F0	SEEConvertParameter<float,std::n_vector<Vector>>::Save
+sro_client	0xc9b140	sub_C9B140	SEEConvertParameter<float,std::n_vector<Vector>>::Load
+sro_client	0xc9c270	sub_C9C270	SEEConvertParameter<float,std::n_vector<Matrix>>::GetValue
+sro_client	0xc9c280	sub_C9C280	SEEConvertParameter<float,std::n_vector<Matrix>>::GetValueConst
+sro_client	0xc9c290	sub_C9C290	SEEConvertParameter<float,std::n_vector<Matrix>>::Evaluate
+sro_client	0xc9d310	sub_C9D310	SEEConvertParameter<float,std::n_vector<Matrix>>::CopyTo
+sro_client	0xc9c350	sub_C9C350	SEEConvertParameter<float,std::n_vector<Matrix>>::Save
+sro_client	0xc9d330	sub_C9D330	SEEConvertParameter<float,std::n_vector<Matrix>>::Load
+sro_client	0xc9c500	sub_C9C500	SEEConvertParameter<Vector,std::n_vector<Vector4>>::GetValue
+sro_client	0xc9c510	sub_C9C510	SEEConvertParameter<Vector,std::n_vector<Vector4>>::GetValueConst
+sro_client	0xc9c520	sub_C9C520	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Evaluate
+sro_client	0xc9d370	sub_C9D370	SEEConvertParameter<Vector,std::n_vector<Vector4>>::CopyTo
+sro_client	0xc9c5e0	sub_C9C5E0	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Save
+sro_client	0xc9d3a0	sub_C9D3A0	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Load
+sro_client	0xc90be0	sub_C90BE0	SEECommandP1<Matrix>::BindParameter0
+sro_client	0xc90c00	sub_C90C00	SEECommandP1<Matrix>::GetParameter0
+sro_client	0xc90c20	sub_C90C20	SEECommandP1<std::n_vector<Matrix>>::BindParameter0
+sro_client	0xc90c40	sub_C90C40	SEECommandP1<std::n_vector<Matrix>>::GetParameter0
+sro_client	0xc90c60	sub_C90C60	SEECommandP1<Vector>::BindParameter0
+sro_client	0xc90c80	sub_C90C80	SEECommandP1<Vector>::GetParameter0
+sro_client	0xc90ca0	sub_C90CA0	SEECommandP1<std::n_vector<Vector>>::BindParameter0
+sro_client	0xc90cc0	sub_C90CC0	SEECommandP1<std::n_vector<Vector>>::GetParameter0
+sro_client	0xc90ce0	sub_C90CE0	SEECommandP1<float>::BindParameter0
+sro_client	0xc90d00	sub_C90D00	SEECommandP1<float>::GetParameter0
+sro_client	0xc90d20	sub_C90D20	SEECommandP1<std::n_vector<Vector4>>::BindParameter0
+sro_client	0xc90d40	sub_C90D40	SEECommandP1<std::n_vector<Vector4>>::GetParameter0
+sro_client	0xc90d60	sub_C90D60	SEECommandP1<CEEBlend<Vector,defblend<Vector>>*>::BindParameter0
+sro_client	0xc90d80	sub_C90D80	SEECommandP1<CEEBlend<Vector,defblend<Vector>>*>::GetParameter0
+sro_client	0xc90da0	sub_C90DA0	SEECommandP1<std::n_vector<unsigned long>>::BindParameter0
+sro_client	0xc90dc0	sub_C90DC0	SEECommandP1<std::n_vector<unsigned long>>::GetParameter0
+sro_client	0xcbfae0	sub_CBFAE0	CEEBlend<Vector,defblend<Vector>>::InsertKey
+sro_client	0xcbf1b0	sub_CBF1B0	CEEBlend<unsigned long,diffuseblend>::InsertKey
+sro_client	0xcbc8e0	sub_CBC8E0	CEEBlend<float,defblend<float>>::Evaluate
+sro_client	0xcbcaa0	sub_CBCAA0	CEEBlend<unsigned char,defblend<unsigned char>>::Evaluate
+sro_client	0xc94f60	sub_C94F60	CEEBlend<unsigned long,diffuseblend>::Evaluate
+sro_client	0xc94cd0	sub_C94CD0	CEEBlend<Vector,defblend<Vector>>::SampleUniform
+sro_client	0xc954a0	sub_C954A0	CEEBlend<unsigned long,diffuseblend>::SampleUniform
+sro_client	0xc9f040	sub_C9F040	CEEBlend<Vector,defblend<Vector>>::operator=
+sro_client	0xc9dee0	sub_C9DEE0	CEEBlend<unsigned long,diffuseblend>::operator=
+sro_client	0xc9e4b0	sub_C9E4B0	CEEBlend<Vector,defblend<Vector>>::~CEEBlend (scalar deleting)
+sro_client	0xcc03b0	sub_CC03B0	CEEBlend<float,defblend<float>>::~CEEBlend (scalar deleting)
+sro_client	0xcc0410	sub_CC0410	CEEBlend<unsigned char,defblend<unsigned char>>::~CEEBlend (scalar deleting)
+sro_client	0xc9d6f0	sub_C9D6F0	CEEBlend<unsigned long,diffuseblend>::~CEEBlend (scalar deleting)
+sro_client	0xcc0330	sub_CC0330	CEEBlend<float,defblend<float>>::~CEEBlend
+sro_client	0xcc0370	sub_CC0370	CEEBlend<unsigned char,defblend<unsigned char>>::~CEEBlend
+sro_client	0xc9ec10	sub_C9EC10	operator<<(IEESaveArchive&,const CEEBlend<Vector,defblend<Vector>>&)
+sro_client	0xc9f420	sub_C9F420	operator>>(CJArchiveFm&,CEEBlend<Vector,defblend<Vector>>&)
+sro_client	0xc9dac0	sub_C9DAC0	operator<<(IEESaveArchive&,const CEEBlend<unsigned long,diffuseblend>&)
+sro_client	0xc9e2b0	sub_C9E2B0	operator>>(CJArchiveFm&,CEEBlend<unsigned long,diffuseblend>&)
+sro_client	0xcbc370	sub_CBC370	operator<<(IEESaveArchive&,const CEEBlend<float,defblend<float>>&)
+sro_client	0xcbf880	sub_CBF880	operator>>(CJArchiveFm&,CEEBlend<float,defblend<float>>&)
+sro_client	0xcbc450	sub_CBC450	operator<<(IEESaveArchive&,const CEEBlend<unsigned char,defblend<unsigned char>>&)
+sro_client	0xcbf970	sub_CBF970	operator>>(CJArchiveFm&,CEEBlend<unsigned char,defblend<unsigned char>>&)
+sro_client	0xc9aac0	sub_C9AAC0	operator<<(IEESaveArchive&,const std::n_vector<Vector>&)
+sro_client	0xc9aba0	sub_C9ABA0	operator>>(CJArchiveFm&,std::n_vector<Vector>&)
+sro_client	0xc9ae40	sub_C9AE40	operator<<(IEESaveArchive&,const std::n_vector<unsigned long>&)
+sro_client	0xc9af90	sub_C9AF90	operator>>(CJArchiveFm&,std::n_vector<unsigned long>&)
+sro_client	0xc9c2b0	sub_C9C2B0	operator<<(IEESaveArchive&,const std::n_vector<Matrix>&)
+sro_client	0xc9c380	sub_C9C380	operator>>(CJArchiveFm&,std::n_vector<Matrix>&)
+sro_client	0xc9c540	sub_C9C540	operator<<(IEESaveArchive&,const std::n_vector<Vector4>&)
+sro_client	0xc9c610	sub_C9C610	operator>>(CJArchiveFm&,std::n_vector<Vector4>&)
+sro_client	0xc9a3b0	sub_C9A3B0	operator<<(IEESaveArchive&,const std::n_vector<CPrimAnimation*>&)
+sro_client	0xc9b5f0	sub_C9B5F0	operator>>(CJArchiveFm&,std::n_vector<CPrimAnimation*>&)
+sro_client	0xc9a300	sub_C9A300	operator<<(IEESaveArchive&,CPrimAnimation* const&)
+sro_client	0xc9a580	sub_C9A580	operator>>(CJArchiveFm&,CPrimAnimation*&)
+sro_client	0xcb9af0	sub_CB9AF0	defblend<unsigned char>::Blend
+sro_client	0xc8fcc0	sub_C8FCC0	diffuseblend::Blend
+sro_client	0xcc0ac0	sub_CC0AC0	CEFCScaleGraph::~CEFCScaleGraph (scalar deleting)
+sro_client	0xcc0b50	sub_CC0B50	CEFCDiffuseGraph::~CEFCDiffuseGraph (scalar deleting)
+sro_client	0xca0d30	sub_CA0D30	SEFControllerRegistry::SEFControllerRegistry (compiler-generated)
+sro_client	0xca0e10	sub_CA0E10	SEFControllerRegistry::~SEFControllerRegistry (compiler-generated)
+sro_client	0xca0020	sub_CA0020	AppendEFNameList
+sro_client	0xca0500	sub_CA0500	InitializeEffectSystem
+sro_client	0xc8e7b0	sub_C8E7B0	ConvertAngleVector
+sro_client	0xc8e7e0	sub_C8E7E0	RefreshScaleGraphPointer
+sro_client	0xc90820	sub_C90820	ConvertAxisRotation
+sro_client	0xc92030	sub_C92030	ConvertEulerRotation
+sro_client	0xc98c20	sub_C98C20	RefreshFrameScales
+sro_client	0xc98d60	sub_C98D60	RefreshFrameDiffuses
+sro_client	0xc98e30	sub_C98E30	ConvertFrameAnimationPositions
+sro_client	0xc9bd40	sub_C9BD40	ConvertFrameAnimationRotations
+sro_client	0xc9bfd0	sub_C9BFD0	ConvertFrameTextureSlides
+sro_client	0xc90800	sub_C90800	CreateStaticEmitParameter
+sro_client	0xc90890	sub_C90890	CreateScaleGraphPointerParameter
+sro_client	0xc91f30	sub_C91F30	CreateFloatParameter
+sro_client	0xc91f50	sub_C91F50	CreateVectorParameter
+sro_client	0xc920f0	sub_C920F0	CreateAngleVectorParameter
+sro_client	0xc93090	sub_C93090	CreateMatrixParameter
+sro_client	0xc930d0	sub_C930D0	CreateAxisVectorParameter
+sro_client	0xc93120	sub_C93120	CreateRotationVectorParameter
+sro_client	0xc9bbf0	sub_C9BBF0	CreateFrameScaleParameter
+sro_client	0xc9bc60	sub_C9BC60	CreateFrameDiffuseParameter
+sro_client	0xc9bcd0	sub_C9BCD0	CreateAnimationListParameter
+sro_client	0xc9bf60	sub_C9BF60	CreateFrameAnimationPositionParameter
+sro_client	0xc9d180	sub_C9D180	CreateFrameAnimationRotationParameter
+sro_client	0xc9d1f0	sub_C9D1F0	CreateFrameTextureSlideParameter
+sro_client	0xc9f560	sub_C9F560	CreateDiffuseGraphParameter
+sro_client	0xc9f9c0	sub_C9F9C0	CreateScaleGraphParameter
+sro_client	0xc92110	sub_C92110	CreateNeverExtinctCommand
+sro_client	0xc92130	sub_C92130	CreateNormalTimeExtinctCommand
+sro_client	0xc92150	sub_C92150	CreateNormalTimeLoopCommand
+sro_client	0xc92170	sub_C92170	CreateProgramUpdateCommand
+sro_client	0xc92190	sub_C92190	CreateViewNoneCommand
+sro_client	0xc921b0	sub_C921B0	CreateViewBillboardCommand
+sro_client	0xc921e0	sub_C921E0	CreateViewYBillboardCommand
+sro_client	0xc92210	sub_C92210	CreateViewVBillboardCommand
+sro_client	0xc92240	sub_C92240	CreateRenderNoneCommand
+sro_client	0xc92260	sub_C92260	CreateRenderPlateCommand
+sro_client	0xc92290	sub_C92290	CreateRenderMeshCommand
+sro_client	0xc922c0	sub_C922C0	CreateRenderLinkDPipeCommand
+sro_client	0xc922f0	sub_C922F0	CreateRenderLinkPipeCommand
+sro_client	0xc92320	sub_C92320	CreateRenderLinkObjCommand
+sro_client	0xc93170	sub_C93170	CreateStaticEmitCommand
+sro_client	0xc93190	sub_C93190	CreateSetRotationMatCommand
+sro_client	0xc931b0	sub_C931B0	CreateSetRVelocityMatCommand
+sro_client	0xc931e0	sub_C931E0	CreateSetRotationCommand
+sro_client	0xc93210	sub_C93210	CreateSetBANRotCommand
+sro_client	0xc93240	sub_C93240	CreateSetRVelocityCommand
+sro_client	0xc93270	sub_C93270	CreateSetRotationAxisCommand
+sro_client	0xc932a0	sub_C932A0	CreateSetRVelocityAxisCommand
+sro_client	0xc932d0	sub_C932D0	CreateSetPositionCommand
+sro_client	0xc93300	sub_C93300	CreateSetConePosCommand
+sro_client	0xc93330	sub_C93330	CreateSetSpherePosCommand
+sro_client	0xc93360	sub_C93360	CreateSetBANPosCommand
+sro_client	0xc93390	sub_C93390	CreateSetVelocityCommand
+sro_client	0xc933c0	sub_C933C0	CreateSetConeVelCommand
+sro_client	0xc933f0	sub_C933F0	CreateForceCommand
+sro_client	0xc93420	sub_C93420	CreateConeForceCommand
+sro_client	0xc93450	sub_C93450	CreateAttractionCommand
+sro_client	0xc93480	sub_C93480	CreateTextureSlideCommand
+sro_client	0xc934b0	sub_C934B0	CreateSetGraphScaleCommand
+sro_client	0xc934e0	sub_C934E0	CreateSetGraphRandomScaleCommand
+sro_client	0xc93510	sub_C93510	CreateSetGraphDiffuseCommand
+sro_client	0xc93540	sub_C93540	CreateSetShapeRotCommand
+sro_client	0xc93570	sub_C93570	CreateSetShapeRotVelCommand
+sro_client	0xc94e80	sub_C94E80	SEECommandType::~SEECommandType (compiler-generated)
+sro_client	0xc9f870	sub_C9F870	SEETypeRegistry::SEETypeRegistry (compiler-generated)
+sro_client	0xc9f910	sub_C9F910	SEETypeRegistry::~SEETypeRegistry (compiler-generated)
+sro_client	0xcb7fd0	sub_CB7FD0	SRefCache<LString,IDirect3DTexture9*>::~SRefCache (compiler-generated)
+sro_client	0xcb80f0	sub_CB80F0	SRefCache<LString,CEFMesh*>::~SRefCache (compiler-generated)
+sro_client	0xcb8210	sub_CB8210	SRefCache<LString,CPrimAnimation*>::~SRefCache (compiler-generated)
+sro_client	0xd7bc90	sub_D7BC90	CharacterVisualChange::CDataManager::~CDataManager (static destructor of the 0xEE73C0 instance)
+sro_client	0x9c8ab0	sub_9C8AB0	CClassLink<CICharactor>::~CClassLink
+sro_client	0xc85800	sub_C85800	CInstPool<CEFElement>::~CInstPool
+sro_client	0xc027f0	sub_C027F0	CVBDynamic::~CVBDynamic (scalar deleting)
+sro_client	0xc02690	sub_C02690	CVBDynamic::~CVBDynamic (scalar deleting, this-adjustor thunk of the +0x18 base)
+sro_client	0xc02a70	sub_C02A70	CVBStatic::~CVBStatic (scalar deleting)
+sro_client	0xc02750	sub_C02750	CVBStatic::~CVBStatic (scalar deleting, this-adjustor thunk of the +0x18 base)
+sro_client	0xcaa820	sub_CAA820	CEFUpdater::GetSubtreeElementCount
+sro_client	0xcc3d60	sub_CC3D60	SEFControllerRegistry::NameLists::operator[] (out-of-line LString(const char*) key; m_exclusions[LString(name)] in CEFStoredObject::AddController)
+sro_client	0x7897b0	sub_7897B0	SGInterfaceAutoMatchQueue::SGInterfaceAutoMatchQueue
+sro_client	0x786e20	sub_786E20	SGInterfaceAutoMatchQueue::Reset
+sro_client	0x786e70	sub_786E70	SGInterfaceAutoMatchQueue::ProcessNext
+sro_client	0xbfc120	sub_BFC120	QuaternionSlerp
+sro_client	0xbfc280	sub_BFC280	STransform7::Interpolate
+sro_client	0x69b1f0	sub_69B1F0	CIFTargetWindowSpecialMob::CIFTargetWindowSpecialMob
+sro_client	0x69b220	sub_69B220	CIFTargetWindowSpecialMob::~CIFTargetWindowSpecialMob
+sro_client	0x69b2f0	sub_69B2F0	CIFTargetWindowSpecialMob::CreateObject
+sro_client	0x69b1d0	sub_69B1D0	CIFTargetWindowSpecialMob::DestroyObject
+sro_client	0x69b210	sub_69B210	CIFTargetWindowSpecialMob::GetClassMetadataAddress
+sro_client	0x69b2e0	sub_69B2E0	CIFTargetWindowSpecialMob::GetClassMetadataValue
+sro_client	0x69b410	sub_69B410	CIFTargetWindowSpecialMob::OnCreate
+sro_client	0x69b240	sub_69B240	CIFTargetWindowSpecialMob::UpdateChildrenAndOrder
+sro_client	0x69b4c0	sub_69B4C0	CIFTargetWindowSpecialMob::SetTargetObject
+sro_client	0x69b380	sub_69B380	CIFTargetWindowSpecialMob::SetTargetName
+sro_client	0x69b3c0	sub_69B3C0	CIFTargetWindowSpecialMob::SetIconTexture
+sro_client	0x69b360	sub_69B360	CIFTargetWindowSpecialMob::~CIFTargetWindowSpecialMob (scalar deleting)
+sro_client	0x564810	sub_564810	CIFTargetWindowFortressStructure::CIFTargetWindowFortressStructure
+sro_client	0x564870	sub_564870	CIFTargetWindowFortressStructure::~CIFTargetWindowFortressStructure
+sro_client	0x564ba0	sub_564BA0	CIFTargetWindowFortressStructure::CreateObject
+sro_client	0x5647a0	sub_5647A0	CIFTargetWindowFortressStructure::DestroyObject
+sro_client	0x564860	sub_564860	CIFTargetWindowFortressStructure::GetClassMetadataAddress
+sro_client	0x564b90	sub_564B90	CIFTargetWindowFortressStructure::GetClassMetadataValue
+sro_client	0x564800	sub_564800	CIFTargetWindowFortressStructure::GetSharedDispatchMetadata
+sro_client	0x565480	sub_565480	CIFTargetWindowFortressStructure::OnCreate
+sro_client	0x564890	sub_564890	CIFTargetWindowFortressStructure::UpdateChildrenAndOrder
+sro_client	0x564920	sub_564920	CIFTargetWindowFortressStructure::CloseMessageBox
+sro_client	0x564ca0	sub_564CA0	CIFTargetWindowFortressStructure::SetTargetName
+sro_client	0x564df0	sub_564DF0	CIFTargetWindowFortressStructure::SetTargetObject
+sro_client	0x565590	sub_565590	CIFTargetWindowFortressStructure::ShowSimpleMsgBox
+sro_client	0x565980	sub_565980	CIFTargetWindowFortressStructure::OnActionButtonClick
+sro_client	0x565f90	sub_565F90	CIFTargetWindowFortressStructure::OnSimpleMsgBoxResult
+sro_client	0x564c50	sub_564C50	CIFTargetWindowFortressStructure::~CIFTargetWindowFortressStructure (scalar deleting)
+sro_client	0x5649d0	sub_5649D0	CIFTargetWindowFortressStructure::SetActionId
+sro_client	0x564a90	sub_564A90	STypeID::IsTypeId_1_2_4_1
+sro_client	0x564b10	sub_564B10	STypeID::IsTypeId_1_2_4_3
+sro_client	0x564b50	sub_564B50	STypeID::IsTypeId_1_2_5_6
 sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
 sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)
 sro_client	0x683290	sub_683290	CIFSlotWithHelp::AppendAlchemyItemHelp

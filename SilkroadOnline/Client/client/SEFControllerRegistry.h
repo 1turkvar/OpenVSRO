@@ -21,11 +21,27 @@ struct SEFControllerRegistry
         DWORD                   dwOrder;    // +04 becomes CEFController::m_sortKey
     };
 
+    // A list of names per name (m_categories, m_exclusions, the program command groups of the EasyFx
+    // start-up).
+    typedef LMap<LString, LList<LString>::Type>::Type NameLists;
+
+    // 0xCA0D30 / 0xCA0E10: the (compiler-generated) constructor and destructor of the four maps.
+
+    // 0xCA0180: the controller class pClass under name with the sort order dwOrder, listed under
+    // category.
+    void Register(const char* category, const char* name, DWORD dwOrder, const SEERuntimeClass* pClass);
+
+    // 0xCA0300 (cdecl, the names end with NULL): every named controller excludes every other one.
+    void __cdecl AddExclusions(const char* name, ...);
+
     LMap<LString, SType>::Type                      m_types;        // +00
     LMap<const SEERuntimeClass*, LString>::Type     m_names;        // +0C
-    LMap<LString, LList<LString>::Type>::Type       m_categories;   // +18
-    LMap<LString, LList<LString>::Type>::Type       m_exclusions;   // +24
+    NameLists                                       m_categories;   // +18
+    NameLists                                       m_exclusions;   // +24
 };
+
+// 0xCA0020: the names (ending with NULL) appended to the list of key in *pLists.
+void __cdecl AppendEFNameList(SEFControllerRegistry::NameLists* pLists, const char* key, ...);
 
 C_ASSERT(sizeof(SEFControllerRegistry::SType) == 8);
 C_ASSERT(offsetof(SEFControllerRegistry, m_names)      == 0x0C);

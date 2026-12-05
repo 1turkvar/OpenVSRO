@@ -3,7 +3,7 @@
 #include "BSLib/PoolStl.h"
 #include "CEESourceList.h"
 
-class IEECommand;
+struct IEECommand;
 
 // CEEStaticProgram (RTTI .?AVCEEStaticProgram@@, base CEESourceList, vftable 0xE0F51C, 3 slots; sizeof
 // 0x24). A source list with one command per source for the whole effect (no frame range).
