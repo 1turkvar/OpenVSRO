@@ -1757,6 +1757,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchRegister.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartySlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPractice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestInfoGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartySlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickPartyWnd.obj \
@@ -1768,6 +1769,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMastery.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMasteryWndManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillPracticeBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \

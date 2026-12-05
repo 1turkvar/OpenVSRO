@@ -30177,3 +30177,31 @@ sro_client	0x872450	sub_872450	CNetProcessIn::OnStallLeaveResult
 sro_client	0x873c10	sub_873C10	CNetProcessIn::OnStallOpened
 sro_client	0x873d60	sub_873D60	CNetProcessIn::OnStallRenamed
 sro_client	0x9dafd0	sub_9DAFD0	CICharactor::SetStance
+sro_client	0x705ce0	sub_705CE0	CIFPractice::DestroyObject
+sro_client	0x705d00	sub_705D00	CIFPractice::CIFPractice
+sro_client	0x705d30	sub_705D30	CIFPractice::GetClassMetadataAddress
+sro_client	0x705d40	sub_705D40	CIFPractice::SetMode
+sro_client	0x705d60	sub_705D60	CIFPractice::LayoutHeader
+sro_client	0x705de0	sub_705DE0	CIFPractice::SetExtentAlias
+sro_client	0x705e00	sub_705E00	CIFPractice::SetVisible
+sro_client	0x705e10	sub_705E10	CIFPractice::SetText
+sro_client	0x705e30	sub_705E30	CIFPractice::GetClassMetadataValue
+sro_client	0x705e40	sub_705E40	CIFPractice::CreateObject
+sro_client	0x705eb0	sub_705EB0	CIFPractice::OnCreate
+sro_client	0x706010	sub_706010	CIFPractice::~CIFPractice
+sro_client	0x706120	sub_706120	CIFPractice::~CIFPractice (scalar deleting, vslot 2)
+sro_client	0x706140	sub_706140	CIFSkillPracticeBox::DestroyObject
+sro_client	0x706160	sub_706160	CIFSkillPracticeBox::GetSharedDispatchMetadata
+sro_client	0x706170	sub_706170	CIFSkillPracticeBox::CIFSkillPracticeBox
+sro_client	0x7061a0	sub_7061A0	CIFSkillPracticeBox::GetClassMetadataAddress
+sro_client	0x7061b0	sub_7061B0	CIFSkillPracticeBox::~CIFSkillPracticeBox
+sro_client	0x7061d0	sub_7061D0	CIFSkillPracticeBox::OnCancel
+sro_client	0x7061e0	sub_7061E0	CIFSkillPracticeBox::~CIFSkillPracticeBox (CTextBoard thunk)
+sro_client	0x7061f0	sub_7061F0	CIFSkillPracticeBox::GetClassMetadataValue
+sro_client	0x706200	sub_706200	CIFSkillPracticeBox::CreateObject
+sro_client	0x706270	sub_706270	CIFSkillPracticeBox::~CIFSkillPracticeBox (scalar deleting, vslot 2)
+sro_client	0x706290	sub_706290	CIFSkillPracticeBox::SetMode
+sro_client	0x7063d0	sub_7063D0	CIFSkillPracticeBox::SetPracticeData
+sro_client	0x706870	sub_706870	CIFSkillPracticeBox::OnCreate
+sro_client	0x706a20	sub_706A20	CIFSkillPracticeBox::OnConfirm
+sro_client	0x706b30	sub_706B30	CIFSkillPracticeBox::OnChar

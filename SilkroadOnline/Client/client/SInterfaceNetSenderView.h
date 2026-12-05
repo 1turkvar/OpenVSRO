@@ -81,6 +81,10 @@ struct SInterfaceNetSenderView
     void SendExchangeCancel();
     // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
     void SendExchangeAnswer(BYTE byAnswer);
+    // 0x81DC60 / 0x81DD20 (index SendPacket70A1 / SendPacket70A2): request 0x70A1 {dwSkillId} learn the
+    // skill / 0x70A2 {dwMasteryId, byLevels} raise the mastery (CIFSkillPracticeBox::OnConfirm).
+    void SendSkillLearn(DWORD dwSkillId);
+    void SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels);
     // The NPC talk requests (CIF_NPCTalk; dwNpcId: the unique id of the NPC talked with), in address
     // order:
     // 0x81DDF0 (index SendTeleportRequest): teleport through the gate dwNpcId to dwTarget (nMode 1:
