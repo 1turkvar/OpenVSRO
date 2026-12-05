@@ -13,7 +13,10 @@ SGWndRuntimeClass g_CIFTreeCtrlRuntimeClass("CIFTreeCtrl",
                                             sizeof(CIFTreeCtrl), 0);
 
 // 0xD9E458: the CIFTreeCtrl message map (static data of the original).
-extern BYTE g_CIFTreeCtrlMessageMap_D9E458;
+BEGIN_MSGMAP(CIFTreeCtrl, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFTreeCtrl::OnNodeClick)           // 0x651A20
+    MSGMAP_ENTRY(0x5, 0x0, 0, 0, MSGSIG_V_WPARAM_POINT, CIFTreeCtrl::OnSize)   // 0x64FC10
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +81,7 @@ int CIFTreeCtrl::GetClassMetadataValue()
 // slot 3 (0x64FBD0)
 void* CIFTreeCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFTreeCtrlMessageMap_D9E458;
+    return &g_CIFTreeCtrlMessageMap;
 }
 
 // slot 10 (0x650E10)

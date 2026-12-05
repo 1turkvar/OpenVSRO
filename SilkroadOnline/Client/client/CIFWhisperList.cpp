@@ -15,7 +15,10 @@ SGWndRuntimeClass g_CIFWhisperListRuntimeClass("CIFWhisperList", CIFWhisperList:
                                                sizeof(CIFWhisperList), 0);
 
 // 0xDC85C8: the CIFWhisperList message map, walked by the dispatcher.
-extern BYTE g_CIFWhisperListMessageMap_DC85C8;
+BEGIN_MSGMAP(CIFWhisperList, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806D, 11, 11, MSGSIG_V_MESSAGE_HWND, CIFWhisperList::OnContactClicked)   // 0x7BCB70
+    MSGMAP_ENTRY(0x2, 0x1, 12, 12, MSGSIG_V_MESSAGE_HWND, CIFWhisperList::OnListScrollChanged)   // 0x7BC7F0
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +76,7 @@ int CIFWhisperList::GetClassMetadataValue()
 // slot 3 (0x7BC780)
 void* CIFWhisperList::GetSharedDispatchMetadata()
 {
-    return &g_CIFWhisperListMessageMap_DC85C8;
+    return &g_CIFWhisperListMessageMap;
 }
 
 // slot 10 (0x7BCC30)

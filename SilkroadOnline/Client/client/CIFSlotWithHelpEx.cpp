@@ -10,8 +10,9 @@ SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass("CIFSlotWithHelpEx", CIFSlotWi
                                      CIFSlotWithHelpEx::DestroyObject, &g_CNIFWndRuntimeClass,
                                      sizeof(CIFSlotWithHelpEx), 0);
 
-// 0xDA49C4: the CIFSlotWithHelpEx message map, walked by the unported dispatcher.
-extern BYTE g_CIFSlotWithHelpExMessageMap_DA49C4;
+// 0xDA49C4: the CIFSlotWithHelpEx message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSlotWithHelpEx, CNIFWnd)
+END_MSGMAP()
 
 // 0x687CE0
 CIFSlotWithHelpEx::CIFSlotWithHelpEx()   // : CNIFWnd() (0x46C3D0)
@@ -60,7 +61,7 @@ int CIFSlotWithHelpEx::GetClassMetadataValue()
 // 0x687CD0
 void* CIFSlotWithHelpEx::GetSharedDispatchMetadata()
 {
-    return &g_CIFSlotWithHelpExMessageMap_DA49C4;
+    return &g_CIFSlotWithHelpExMessageMap;
 }
 
 // 0x687D40

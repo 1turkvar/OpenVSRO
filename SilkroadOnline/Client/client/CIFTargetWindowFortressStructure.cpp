@@ -28,7 +28,10 @@ SGWndRuntimeClass g_CIFTargetWindowFortressStructureRuntimeClass("CIFTargetWindo
                                                                  sizeof(CIFTargetWindowFortressStructure), 0);
 
 // 0x00D8A29C: the message map (data; its entries are built by the dynamic initializer at 0xD65E71).
-extern BYTE g_CIFTargetWindowFortressStructureMessageMap_D8A29C;
+BEGIN_MSGMAP(CIFTargetWindowFortressStructure, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFTargetWindowFortressStructure::OnActionButtonClick)                   // 0x565980
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFTargetWindowFortressStructure::OnSimpleMsgBoxResult)   // 0x565F90
+END_MSGMAP()
 
 namespace
 {
@@ -99,7 +102,7 @@ int CIFTargetWindowFortressStructure::GetClassMetadataValue()
 // slot 3 (0x564800)
 void* CIFTargetWindowFortressStructure::GetSharedDispatchMetadata()
 {
-    return &g_CIFTargetWindowFortressStructureMessageMap_D8A29C;
+    return &g_CIFTargetWindowFortressStructureMessageMap;
 }
 
 // slot 10 (0x565480)

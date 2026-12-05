@@ -16,8 +16,12 @@ SGWndRuntimeClass g_CIFSliderCtrlRuntimeClass("CIFSliderCtrl", CIFSliderCtrl::Cr
 // 0xD9F640: the CIFSliderCtrl message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB7008}: command 1
 // (a button click) from child 1 -> Decrement 0x659A50, child 2 -> Increment 0x659A70, child 3 ->
 // UpdateThumbDrag 0x659A90. The handlers are stored by a dynamic initializer (0xD6B650); the
-// dispatcher is the unported 0xB92790.
-extern BYTE g_CIFSliderCtrlMessageMap_D9F640;
+// dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFSliderCtrl, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFSliderCtrl::Decrement)         // 0x659A50
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFSliderCtrl::Increment)         // 0x659A70
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFSliderCtrl::UpdateThumbDrag)   // 0x659A90
+END_MSGMAP()
 
 // --- the game interface (unported; only its presence matters here) ---
 
@@ -106,7 +110,7 @@ int CIFSliderCtrl::GetClassMetadataValue()
 // slot 3 (0x659550)
 void* CIFSliderCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFSliderCtrlMessageMap_D9F640;
+    return &g_CIFSliderCtrlMessageMap;
 }
 
 // slot 4 (0x659560)

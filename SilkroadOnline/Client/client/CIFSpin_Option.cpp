@@ -8,8 +8,11 @@
 SGWndRuntimeClass g_CIFSpin_OptionRuntimeClass("CIFSpin_Option", CIFSpin_Option::CreateObject, CIFSpin_Option::DestroyObject,
                                    &g_CIFStaticRuntimeClass, sizeof(CIFSpin_Option), 0);
 
-// 0xDAC268: the CIFSpin_Option message map, walked by the unported dispatcher.
-extern BYTE g_CIFSpin_OptionMessageMap_DAC268;
+// 0xDAC268: the CIFSpin_Option message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSpin_Option, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFSpin_Option::OnClickPrev)   // 0x6F4EF0
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFSpin_Option::OnClickNext)   // 0x6F4F30
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +76,7 @@ int CIFSpin_Option::GetClassMetadataValue()
 // slot 3 (0x6F4890)
 void* CIFSpin_Option::GetSharedDispatchMetadata()
 {
-    return &g_CIFSpin_OptionMessageMap_DAC268;
+    return &g_CIFSpin_OptionMessageMap;
 }
 
 // slot 10 (0x6F4DF0)

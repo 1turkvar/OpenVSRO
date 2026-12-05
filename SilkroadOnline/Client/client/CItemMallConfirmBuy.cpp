@@ -36,7 +36,15 @@ SGWndRuntimeClass g_CItemMallConfirmBuyRuntimeClass("CItemMallConfirmBuy",
                                                     sizeof(CItemMallConfirmBuy), 0);
 
 // 0xDC9554: the CItemMallConfirmBuy message map, walked by the dispatcher.
-extern BYTE g_CItemMallConfirmBuyMessageMap_DC9554;
+BEGIN_MSGMAP(CItemMallConfirmBuy, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 61, 61, MSGSIG_V, CItemMallConfirmBuy::OnBuy)                        // 0x7C4880
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CItemMallConfirmBuy::OnCancel)                     // 0x7C2A10
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CItemMallConfirmBuy::OnPointButton)                // 0x7C3630
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CItemMallConfirmBuy::OnQuantityUp)                 // 0x7C4ED0
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CItemMallConfirmBuy::OnQuantityDown)               // 0x7C31E0
+    MSGMAP_ENTRY(0x1, 0x2, 42, 42, MSGSIG_V, CItemMallConfirmBuy::OnQuantityChanged)            // 0x7C5130
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CItemMallConfirmBuy::OnKey)   // 0x7C5DC0
+END_MSGMAP()
 
 namespace
 {
@@ -149,7 +157,7 @@ int CItemMallConfirmBuy::GetClassMetadataValue()
 // slot 3 (0x7C2A00)
 void* CItemMallConfirmBuy::GetSharedDispatchMetadata()
 {
-    return &g_CItemMallConfirmBuyMessageMap_DC9554;
+    return &g_CItemMallConfirmBuyMessageMap;
 }
 
 // slot 10 (0x7C5E30)

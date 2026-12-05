@@ -14,7 +14,10 @@ SGWndRuntimeClass g_CIFTimeDrivenWndRuntimeClass("CIFTimeDrivenWnd", CIFTimeDriv
                                                  sizeof(CIFTimeDrivenWnd), 0);
 
 // 0xD82448: the CIFTimeDrivenWnd message map, walked by the dispatcher.
-extern BYTE g_CIFTimeDrivenWndMessageMap_D82448;
+BEGIN_MSGMAP(CIFTimeDrivenWnd, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFTimeDrivenWnd::OnTimeExpired)   // 0x4F6EE0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFTimeDrivenWnd::OnTimeExpired)   // 0x4F6EF0
+END_MSGMAP()
 
 CIFTimeDrivenWnd* CIFTimeDrivenWnd::s_pInstance = NULL;   // 0xEE75A0
 
@@ -80,7 +83,7 @@ int CIFTimeDrivenWnd::GetClassMetadataValue()
 // slot 3 (0x4F6EB0)
 void* CIFTimeDrivenWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFTimeDrivenWndMessageMap_D82448;
+    return &g_CIFTimeDrivenWndMessageMap;
 }
 
 // slot 43 (0x4F6EC0)

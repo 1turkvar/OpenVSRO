@@ -17,8 +17,12 @@ SGWndRuntimeClass g_CIFVerticalScrollRuntimeClass("CIFVerticalScroll", CIFVertic
 
 // 0xD9F784: the CIFVerticalScroll message map: CONTROL_UP ScrollUp, CONTROL_DOWN ScrollDown,
 // CONTROL_THUMB ScrollToCursor (the handler pointers are stored by the dynamic initializer around
-// 0xD6B700). Walked by the unported dispatcher.
-extern BYTE g_CIFVerticalScrollMessageMap_D9F784;
+// 0xD6B700). Walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFVerticalScroll, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 0, 0, MSGSIG_V, CIFVerticalScroll::ScrollUp)         // 0x65A350
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFVerticalScroll::ScrollDown)       // 0x65A370
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFVerticalScroll::ScrollToCursor)   // 0x65A720
+END_MSGMAP()
 
 namespace
 {
@@ -78,7 +82,7 @@ int CIFVerticalScroll::GetClassMetadataValue()
 // slot 3 (0x65A2A0)
 void* CIFVerticalScroll::GetSharedDispatchMetadata()
 {
-    return &g_CIFVerticalScrollMessageMap_D9F784;
+    return &g_CIFVerticalScrollMessageMap;
 }
 
 // slot 10 (0x65A9C0)

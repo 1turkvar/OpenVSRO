@@ -65,8 +65,12 @@ SGWndRuntimeClass g_CIF_NPCTalkRuntimeClass("CIF_NPCTalk", CIF_NPCTalk::CreateOb
                                             CIF_NPCTalk::DestroyObject, &g_CIFFrameRuntimeClass,
                                             sizeof(CIF_NPCTalk), 0);
 
-// 0xDAC85C: the CIF_NPCTalk message map, walked by the unported dispatcher.
-extern BYTE g_CIF_NPCTalkMessageMap_DAC85C;
+// 0xDAC85C: the CIF_NPCTalk message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIF_NPCTalk, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806D, 10, 10, MSGSIG_V_MESSAGE_HWND, CIF_NPCTalk::OnTalkListSelected)    // 0x703F10
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIF_NPCTalk::OnInputMsgBoxResult)    // 0x6FA250
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIF_NPCTalk::OnSimpleMsgBoxResult)   // 0x6F79C0
+END_MSGMAP()
 
 // 0x00EEB198: the fortress of the last fortress option (HandleFortressOption).
 DWORD g_dwNpcTalkFortressId = 0;
@@ -250,7 +254,7 @@ int CIF_NPCTalk::GetClassMetadataValue()
 // slot 3 (0x6F7330)
 void* CIF_NPCTalk::GetSharedDispatchMetadata()
 {
-    return &g_CIF_NPCTalkMessageMap_DAC85C;
+    return &g_CIF_NPCTalkMessageMap;
 }
 
 // slot 10 (0x6FA110)

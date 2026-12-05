@@ -14,7 +14,10 @@ SGWndRuntimeClass g_CIFVerticalSpinCtrlRuntimeClass("CIFVerticalSpinCtrl", CIFVe
 
 // 0xD9F1E0: the CIFVerticalSpinCtrl message map (Decrement 0x658650, Increment 0x658670), walked by the
 // dispatcher.
-extern BYTE g_CIFVerticalSpinCtrlMessageMap_D9F1E0;
+BEGIN_MSGMAP(CIFVerticalSpinCtrl, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFVerticalSpinCtrl::Decrement)   // 0x658650
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFVerticalSpinCtrl::Increment)   // 0x658670
+END_MSGMAP()
 
 namespace
 {
@@ -98,7 +101,7 @@ int CIFVerticalSpinCtrl::GetClassMetadataValue()
 // slot 3 (0x6582D0)
 void* CIFVerticalSpinCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFVerticalSpinCtrlMessageMap_D9F1E0;
+    return &g_CIFVerticalSpinCtrlMessageMap;
 }
 
 // secondary slot 5 (0x658370)

@@ -14,7 +14,8 @@ SGWndRuntimeClass g_CNIFButtonRuntimeClass("CNIFButton", CNIFButton::CreateObjec
 // table holds only the end entry (all zero; the dynamic initializer 0xD64600 just stores its
 // member-pointer fields), so CNIFButton handles no message of its own; the dispatcher
 // CObjChild::DispatchMessageToHandlers (0xB92790) goes straight to the base maps.
-extern BYTE g_CNIFButtonMessageMap_E15F30;
+BEGIN_MSGMAP(CNIFButton, CNIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -89,7 +90,7 @@ int CNIFButton::GetClassMetadataValue()
 // slot 3 (0x471540)
 void* CNIFButton::GetSharedDispatchMetadata()
 {
-    return &g_CNIFButtonMessageMap_E15F30;
+    return &g_CNIFButtonMessageMap;
 }
 
 // slot 5 (0x472100)

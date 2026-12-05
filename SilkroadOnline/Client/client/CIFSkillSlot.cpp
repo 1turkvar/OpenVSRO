@@ -25,7 +25,9 @@ SGWndRuntimeClass g_CIFSkillSlotRuntimeClass("CIFSkillSlot", CIFSkillSlot::Creat
                                              sizeof(CIFSkillSlot), 0);
 
 // 0xDA61A4: the CIFSkillSlot message map (control 2 -> OnUpgradeClicked), walked by the dispatcher.
-extern BYTE g_CIFSkillSlotMessageMap_DA61A4;
+BEGIN_MSGMAP(CIFSkillSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFSkillSlot::OnUpgradeClicked)   // 0x6A0700
+END_MSGMAP()
 
 namespace
 {
@@ -128,7 +130,7 @@ int CIFSkillSlot::GetClassMetadataValue()
 // slot 3 (0x6A06B0)
 void* CIFSkillSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillSlotMessageMap_DA61A4;
+    return &g_CIFSkillSlotMessageMap;
 }
 
 // slot 10 (0x6A0980)
