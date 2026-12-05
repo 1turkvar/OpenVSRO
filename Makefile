@@ -2061,6 +2061,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Animation.obj \

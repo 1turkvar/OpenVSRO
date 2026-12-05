@@ -848,7 +848,7 @@ void CResObject::ReleaseRenderBuffers(unsigned int nWhich)
 }
 
 // 0xBC7FF0
-SCRTGeometryMaterialResourceElem* CResObject::GetMaterial(int nSet, DWORD nIndex)
+CPrimMtrl* CResObject::GetMaterial(int nSet, DWORD nIndex)
 {
     if (!m_apMaterialSets[nSet])
         return NULL;

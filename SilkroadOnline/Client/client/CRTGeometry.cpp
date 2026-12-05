@@ -6,6 +6,7 @@
 #include "CRTMeshDynamic.h"  // g_poolRTMeshDynamic / g_poolRTMesh (the runtime mesh pools)
 #include "PrimGroup.h"       // the resource's mesh groups
 #include "CPrimMtrlSet.h"    // CResObject::GetMaterialCount
+#include "CPrimMtrl.h"       // the resource materials
 #include "CPrimTexture.h"    // SCRTGeometryRangeElem::GetLightmapTexture
 #include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
@@ -48,7 +49,6 @@ extern void (__thiscall* DestroyGeometryDataStream_C3A5B0)(SCRTGeometryBatchElem
 extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheElem* cache); // 0xC3BAE0
 
 // --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
-extern DWORD (__thiscall* Material_GetHandle_BF8280)(SCRTGeometryMaterialResourceElem* material); // 0xBF8280
 // 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
 // vertices placed by the matrix.
 extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
@@ -279,22 +279,21 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
                     ConstructMaterialBatch_C3E490(batch);   // 0xC3E490
 
                 // BUG: the material lookup and handle results are assumed non-null before dereference.
-                SCRTGeometryMaterialResourceElem* material =
-                    m_resource->GetMaterial(m_materialSet, materialId);
-                DWORD handle = Material_GetHandle_BF8280(material);
+                CPrimMtrl* material = m_resource->GetMaterial(m_materialSet, materialId);
+                IDirect3DTexture9* pTexture = material->GetTexture();   // 0xBF8280
 
                 batch->materialId = materialId;
-                batch->dwMaterialFlags = material->dwMaterialFlags;
-                batch->materialHandle = handle;
-                batch->diffuse[0] = material->diffuse[0];
-                batch->diffuse[1] = material->diffuse[1];
-                batch->diffuse[2] = material->diffuse[2];
-                batch->diffuse[3] = material->diffuse[3];
-                batch->specular[0] = material->specular[0];
-                batch->specular[1] = material->specular[1];
-                batch->specular[2] = material->specular[2];
-                batch->specular[3] = material->specular[3];
-                batch->power = material->power;
+                batch->dwMaterialFlags = material->m_data.dwFlags;
+                batch->pTexture = pTexture;
+                batch->diffuse[0] = material->m_data.material.Diffuse.r;
+                batch->diffuse[1] = material->m_data.material.Diffuse.g;
+                batch->diffuse[2] = material->m_data.material.Diffuse.b;
+                batch->diffuse[3] = material->m_data.material.Diffuse.a;
+                batch->specular[0] = material->m_data.material.Specular.r;
+                batch->specular[1] = material->m_data.material.Specular.g;
+                batch->specular[2] = material->m_data.material.Specular.b;
+                batch->specular[3] = material->m_data.material.Specular.a;
+                batch->power = material->m_data.material.Power;
 
                 m_batches.push_back(batch);
             }
@@ -388,10 +387,10 @@ IDirect3DBaseTexture9* CRTGeometry::GetMaterialTexture(DWORD dwMaterialId)
                 return pSource->vfptr->GetTexture(pSource);
         }
     }
-    SCRTGeometryMaterialResourceElem* pMaterial = m_resource->GetMaterial(m_materialSet, dwMaterialId);
+    CPrimMtrl* pMaterial = m_resource->GetMaterial(m_materialSet, dwMaterialId);
     if (!pMaterial)
         return NULL;
-    return reinterpret_cast<IDirect3DBaseTexture9*>(Material_GetHandle_BF8280(pMaterial));
+    return pMaterial->GetTexture();   // 0xBF8280
 }
 
 // 0xC35050

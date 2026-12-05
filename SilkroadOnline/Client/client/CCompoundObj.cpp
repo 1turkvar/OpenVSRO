@@ -10,6 +10,7 @@
 #include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
 #include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
 #include "CResObject.h"                 // the resource objects (cache reference count)
+#include "CPrimMtrl.h"                  // a resource material's texture readiness
 #include "IResObject.h"
 #include "SAttachmentInfo.h"              // GetAttachmentInfo (the attachment kind)
 #include "CPrimAnimation.h"               // a resource's animations (m_loaded)
@@ -1050,11 +1051,18 @@ void CCompoundObj::ComputeGeometryBounds(float* outBounds)
         it->second->CalculateTransformedBounds(outBounds, m_pTransform);
 }
 
-// slot 38 (0xC2A8C0). Short-circuit false when any geometry/lod mesh's referenced animation is not ready.
-// The readiness query is part of the deferred render-ready path; model the conservative true result
-// (every geometry currently ready) until that wave lands.
+// slot 38 (0xC2A8C0). FALSE while any material of any geometry's material set still waits for its texture.
 int CCompoundObj::AreAllGeometryBuffersReady()
 {
+    for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
+    {
+        CRTGeometry* geom = it->second;
+        for (int nMaterial = 0; nMaterial < geom->m_resource->GetMaterialCount(geom->m_materialSet); ++nMaterial)
+        {
+            if (!geom->m_resource->GetMaterial(geom->m_materialSet, nMaterial)->IsTextureReady())   // 0xBF82A0
+                return 0;
+        }
+    }
     return 1;
 }
 

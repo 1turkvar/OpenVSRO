@@ -21,7 +21,7 @@ struct PrimAniGroup;
 struct SResFileHeader;
 struct MtlMeshDataBatch;
 class CRTBranch;
-struct SCRTGeometryMaterialResourceElem;   // the CPrimMtrl render view (CRTGeometry.h)
+class CPrimMtrl;   // a material of a material set (CPrimMtrl.h)
 
 // CResObject (RTTI .?AVCResObject@@, vftable 0x00E0B5D0, 10 slots; objengine\ResObject.cpp). The
 // loaded resource-object file (.bsr): the material sets, meshes, skeleton, animations, the named mesh
@@ -86,7 +86,7 @@ public:
     // 0xBD04E0: acquire material set nSet by its name (bReload: release it first). Makes it current.
     BOOL LoadMaterialSet(unsigned int nSet, BOOL bReload);
     // 0xBC7FF0: material nIndex of material set nSet (NULL: no such set / material).
-    SCRTGeometryMaterialResourceElem* GetMaterial(int nSet, DWORD nIndex);
+    CPrimMtrl* GetMaterial(int nSet, DWORD nIndex);
     // 0xBC8050: the number of materials in material set nSet (0: the set is not loaded).
     int  GetMaterialCount(unsigned int nSet);
     // The resource classification: the low word of the packed type (0, 1 and 5 follow the level of

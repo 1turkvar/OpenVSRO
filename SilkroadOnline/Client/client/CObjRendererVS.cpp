@@ -12,6 +12,7 @@
 #include "CCompoundObj.h"
 #include "CRTGeometry.h"
 #include "CResObject.h"          // the geometry's resource: render passes, buffers, batch slots, materials
+#include "CPrimMtrl.h"           // the resource materials
 #include "CIBStatic.h"           // the resource's index buffers
 #include "CRTSocket.h"
 #include "CRTModDriver.h"
@@ -121,12 +122,10 @@ namespace
     C_ASSERT(offsetof(SRenderItemWorld, dwBlendColor) == 0x40);
 
     // The material records of a resource are D3DMATERIAL9 from their diffuse colour on (SetMaterial).
-    const D3DMATERIAL9* AsD3DMaterial(const SCRTGeometryMaterialResourceElem* pMaterial)
+    const D3DMATERIAL9* AsD3DMaterial(const CPrimMtrl* pMaterial)
     {
-        return reinterpret_cast<const D3DMATERIAL9*>(pMaterial->diffuse);
+        return &pMaterial->m_data.material;
     }
-    C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, power) - offsetof(SCRTGeometryMaterialResourceElem, diffuse)
-             == offsetof(D3DMATERIAL9, Power));
     // The model's material has the same layout.
     const D3DMATERIAL9* AsD3DMaterial(const SCompoundMaterial* pMaterial)
     {
@@ -159,7 +158,7 @@ namespace
         return pGeometry->m_resource->GetMaterialCount(pGeometry->m_materialSet);
     }
 
-    SCRTGeometryMaterialResourceElem* FindMaterial(CRTGeometry* pGeometry, DWORD dwMaterialId)
+    CPrimMtrl* FindMaterial(CRTGeometry* pGeometry, DWORD dwMaterialId)
     {
         return pGeometry->m_resource->GetMaterial(pGeometry->m_materialSet, dwMaterialId);
     }
@@ -985,16 +984,16 @@ namespace
     }
 }
 
-void CObjRendererVS::SetMaterialColorConstants(const float* pfDiffuse)
+void CObjRendererVS::SetMaterialColorConstants(const D3DCOLORVALUE& diffuse)
 {
-    D3DXVECTOR4 vColor(pfDiffuse[0] * g_RStateMgr.m_light0Diffuse.r, pfDiffuse[1] * g_RStateMgr.m_light0Diffuse.g,
-                       pfDiffuse[2] * g_RStateMgr.m_light0Diffuse.b, 1.0f);
+    D3DXVECTOR4 vColor(diffuse.r * g_RStateMgr.m_light0Diffuse.r, diffuse.g * g_RStateMgr.m_light0Diffuse.g,
+                       diffuse.b * g_RStateMgr.m_light0Diffuse.b, 1.0f);
     SetShaderConstant(VSC_MATERIAL_COLOR2, vColor, 1);
     if (m_bPointLight == TRUE)
     {
-        vColor.x = pfDiffuse[0] * g_RStateMgr.m_light1Diffuse.r;
-        vColor.y = pfDiffuse[1] * g_RStateMgr.m_light1Diffuse.g;
-        vColor.z = pfDiffuse[2] * g_RStateMgr.m_light1Diffuse.b;
+        vColor.x = diffuse.r * g_RStateMgr.m_light1Diffuse.r;
+        vColor.y = diffuse.g * g_RStateMgr.m_light1Diffuse.g;
+        vColor.z = diffuse.b * g_RStateMgr.m_light1Diffuse.b;
         SetShaderConstant(VSC_POINT_LIGHT_MATERIAL, vColor, 1);
     }
 }
@@ -1053,8 +1052,8 @@ void CObjRendererVS::RenderStaticMeshes()
         const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
         if (!slot.triangleCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
-        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->m_data.dwFlags;
         if (m_pModDriver)
             m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
         SelectVertexShader(TECHNIQUE_STATIC, SelectMaterialLight(dwFlags), GetMaterialTexCoord(dwFlags));
@@ -1065,7 +1064,7 @@ void CObjRendererVS::RenderStaticMeshes()
         else if (!(dwFlags & MTRL_KEEP_STATES))
         {
             ApplyMaterialFlags(dwFlags);
-            SetMaterialColorConstants(pMaterial->diffuse);
+            SetMaterialColorConstants(pMaterial->m_data.material.Diffuse);
         }
         SetMaterialTexture(dwFlags, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
 
@@ -1111,9 +1110,9 @@ void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleOb
             continue;
         if (bSingleObject)
         {
-            const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+            const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
             g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
-            dwFlags = m_dwModifierFlags | (pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED);
+            dwFlags = m_dwModifierFlags | (pMaterial->m_data.dwFlags & ~MTRL_TWO_SIDED);
             if (!(dwFlags & MTRL_KEEP_STATES))
             {
                 ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
@@ -1163,16 +1162,16 @@ void CObjRendererVS::RenderLightmappedMeshes()
         const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
         if (!slot.triangleCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
         g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
-        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->m_data.dwFlags;
         SelectVertexShader(TECHNIQUE_LIGHTMAP, SelectMaterialLight(dwFlags), TEXCOORD_TEXTURE0);
         if (m_pModDriver)
             m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
         if (!(dwFlags & MTRL_KEEP_STATES))
         {
             ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
-            SetMaterialColorConstants(pMaterial->diffuse);
+            SetMaterialColorConstants(pMaterial->m_data.material.Diffuse);
         }
         if (!m_pCurrentGeometry->GetMaterialTexture(nMaterial))
             SetUntexturedLightmapStages();
@@ -1218,7 +1217,7 @@ void CObjRendererVS::RenderDynamicMeshes()
         SCRTGeometryBatchElem* pBatch = *it;
         if (!pBatch->usedVertexCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, pBatch->materialId);
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, pBatch->materialId);
         DWORD dwFlags = m_dwModifierFlags | pBatch->dwMaterialFlags;
         if (m_pModDriver)
             m_pModDriver->SetModifierParameters(m_dwGeometryKey, pBatch->materialId, &pObject->m_material, &dwFlags);
@@ -1241,7 +1240,7 @@ void CObjRendererVS::RenderDynamicMeshes()
         else if (!(dwFlags & MTRL_KEEP_STATES))
         {
             ApplyMaterialFlags(dwFlags);
-            SetMaterialColorConstants(pMaterial->diffuse);
+            SetMaterialColorConstants(pMaterial->m_data.material.Diffuse);
         }
 
         if (!pBatch->vertexBuffer && !BSAssertDialog(2174, s_szObjRendererVSFile, "pBatch->GetVB()"))
@@ -1289,13 +1288,13 @@ void CObjRendererVS::RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObj
         const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
         if (!slot.triangleCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
         if (bSingleObject)
         {
             g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
-            dwFlags = pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED;
+            dwFlags = pMaterial->m_data.dwFlags & ~MTRL_TWO_SIDED;
             ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
-            SetMaterialColorConstants(pMaterial->diffuse);
+            SetMaterialColorConstants(pMaterial->m_data.material.Diffuse);
         }
         else
         {
@@ -1332,8 +1331,8 @@ void CObjRendererVS::RenderSkinnedMeshes()
         const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
         if (!slot.triangleCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
-        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->m_data.dwFlags;
         if (m_pModDriver)
             m_pModDriver->SetModifierParameters(m_dwGeometryKey, nMaterial, &pObject->m_material, &dwFlags);
         int nTexCoord;
@@ -1359,7 +1358,7 @@ void CObjRendererVS::RenderSkinnedMeshes()
         else if (!(dwFlags & MTRL_KEEP_STATES))
         {
             ApplyMaterialFlags(dwFlags);
-            SetMaterialColorConstants(pMaterial->diffuse);
+            SetMaterialColorConstants(pMaterial->m_data.material.Diffuse);
         }
         SetMaterialTexture(dwFlags, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
 
@@ -1405,7 +1404,7 @@ void CObjRendererVS::RenderDynamicMeshPass(BOOL bSingleObject)
         {
             // The batch's texture, then the geometry's for its material (the original also looks the
             // material record up here and drops it).
-            g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(pBatch->materialHandle));
+            g_RStateMgr.SetTexture(0, pBatch->pTexture);
             g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(pBatch->materialId));
             ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
             // The batch's material becomes the model's (diffuse, specular, power).
@@ -1453,9 +1452,9 @@ void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
         const SCRTGeometryMaterialSlotElem& slot = slots[nMaterial];
         if (!slot.triangleCount)
             continue;
-        const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
+        const CPrimMtrl* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
         g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
-        DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
+        DWORD dwFlags = m_dwModifierFlags | pMaterial->m_data.dwFlags;
         if (g_GlobalObj.GetOption1A8() && (dwFlags & MTRL_SELF_LIT_AT_NIGHT))
             g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
         if (m_pModDriver)

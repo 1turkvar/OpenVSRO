@@ -34978,3 +34978,13 @@ sro_client	0x7224d0	sub_7224D0	CIFAlchemyBox::SelectTab
 sro_client	0x722410	sub_722410	CIFAlchemyBox::OnCloseClicked
 sro_client	0x7226f0	sub_7226F0	CIFAlchemyBox::OnTabClicked
 sro_client	0xc4bff0	sub_C4BFF0	CRTBranch::EvaluateHierarchy
+sro_client	0xbf8f80	sub_BF8F80	CPrimMtrl::CPrimMtrl
+sro_client	0xbf9000	sub_BF9000	CPrimMtrl::~CPrimMtrl
+sro_client	0xbf93d0	sub_BF93D0	CPrimMtrl::Load
+sro_client	0xbf8ff0	sub_BF8FF0	CPrimMtrl::GetName
+sro_client	0xbf84d0	sub_BF84D0	CPrimMtrl::Release
+sro_client	0xbf8280	sub_BF8280	CPrimMtrl::GetTexture
+sro_client	0xbf82a0	sub_BF82A0	CPrimMtrl::IsTextureReady
+sro_client	0xbf9090	sub_BF9090	CPrimMtrl::LoadTexture
+sro_client	0xbf91b0	sub_BF91B0	operator>>(CJArchiveFm&, SPrimMtrlTexture&)
+sro_client	0xbf9270	sub_BF9270	operator>>(CJArchiveFm&, SPrimMtrlData&)

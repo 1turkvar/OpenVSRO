@@ -1,5 +1,6 @@
 #include "CPrimMtrlSet.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "CPrimMtrl.h"    // the child materials
 #include <string.h>   // memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
@@ -63,9 +64,8 @@ int CPrimMtrlSet::OnQueryName(void* pNamePath, int nContext)
         {
             for (int i = 0; i < count; ++i)
             {
-                void* mat = (void*)CPrim::CreatePrimByFormat(0, 0);  // new CPrimMtrl (format 0)
-                typedef int (__thiscall* FnChildLoad)(void*, void*, void*);
-                if (!((FnChildLoad)(*(void***)mat)[1])(mat, &ar, this))   // child->OnQueryName(archive, this)
+                CPrimMtrl* mat = reinterpret_cast<CPrimMtrl*>(CPrim::CreatePrimByFormat(0, 0));  // new CPrimMtrl (format 0)
+                if (!mat->Load(&ar, this))                                   // slot 1
                 {
                     CPrim::ReleaseElement((int)mat);
                     break;
@@ -96,9 +96,8 @@ int CPrimMtrlSet::FindMaterialIndex(const char* pszName)
     int index = 0;
     for (LVector<int>::Type::iterator it = m_elements.begin(); it != m_elements.end(); ++it, ++index)
     {
-        void* mat = (void*)*it;
-        typedef void* (__thiscall* FnGetNameString)(void*);
-        LString* matName = (LString*)((FnGetNameString)(*(void***)mat)[2])(mat);
+        CPrimMtrl* mat = reinterpret_cast<CPrimMtrl*>(*it);
+        const LString* matName = mat->GetName();                    // slot 2
         if (!_stricmp(matName->c_str(), unknown_libname_4(pszName)))
             return index;
     }
