@@ -94,6 +94,29 @@ void CModDataSet::CloneModifiersFrom(const CModDataSet* pSource)
     }
 }
 
+// 0xC0B640
+BOOL CModDataSet::ReadFromArchive(CJArchiveFm* ar)
+{
+    ar->ReadValue(m_flags);
+    ar->ReadValue(m_dwKey);
+    ar->ReadString(m_name);   // 0xA09210
+
+    int count = 0;
+    ar->ReadValue(count);
+    for ( int i = 0; i < count; ++i )
+    {
+        int nClassId = 0;
+        ar->ReadValue(nClassId);
+        IModData* pMod = CreateModData(nClassId);
+        pMod->m_header = nClassId;
+        // The original also passes m_pContext->m_dwFileVersion (the stream tag) to slot 4; the ported
+        // IModData::DeserializePayload is single-argument across the ModData family (see WriteToArchive).
+        pMod->DeserializePayload(reinterpret_cast<SModDataArchive*>(ar));
+        m_mods[nClassId] = pMod;   // BUG(CL-2058): a duplicate class id replaces the entry without freeing the old modifier
+    }
+    return TRUE;
+}
+
 // 0xC02D50
 void CModDataSet::SetContext(CResObject* pContext, DWORD pendingFlag)
 {

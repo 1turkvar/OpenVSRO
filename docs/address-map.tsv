@@ -34988,3 +34988,8 @@ sro_client	0xbf82a0	sub_BF82A0	CPrimMtrl::IsTextureReady
 sro_client	0xbf9090	sub_BF9090	CPrimMtrl::LoadTexture
 sro_client	0xbf91b0	sub_BF91B0	operator>>(CJArchiveFm&, SPrimMtrlTexture&)
 sro_client	0xbf9270	sub_BF9270	operator>>(CJArchiveFm&, SPrimMtrlData&)
+sro_client	0xc7eed0	sub_C7EED0	CFxModManager::CFxModManager
+sro_client	0xc7da80	sub_C7DA80	CFxModManager::RemovePalette
+sro_client	0xc80050	sub_C80050	CFxModManager::InitializeFxModManager
+sro_client	0xc80140	sub_C80140	CFxModManager::EnsureRuntimeModPalette
+sro_client	0xc0b640	sub_C0B640	CModDataSet::ReadFromArchive

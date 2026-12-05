@@ -213,7 +213,7 @@ public:
     // --- new CCompoundObj slots 67..79 ---
     virtual int           AddResource(CResObject* resource, int lod, int flags);          // slot 67
     virtual void*         GetGeometryStorage();                                           // slot 68
-    virtual void*         GetResourceStorage();                                           // slot 69
+    virtual LMap<DWORD, CResObject*>::Type* GetResourceStorage();                         // slot 69
     virtual CResObject*   FindResourceByKey(DWORD key);                                   // slot 70
     virtual CResObject*   FindResourceByName(const LString& name, DWORD* outKey);         // slot 71
     virtual CRTModDriver* GetModDriver();                                                 // slot 72

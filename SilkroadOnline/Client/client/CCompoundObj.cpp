@@ -131,8 +131,6 @@ extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
 extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
 
-extern int   (__thiscall* FxMgr_EnsureRuntimeModPalette)(CFxModManager* mgr, DWORD key, CResObject* res); // 0xC80140
-
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
@@ -144,9 +142,6 @@ extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, i
 
 // Animation mixer creation / binding (receiver m_pMixer).
 
-// FX manager (receiver &m_fxManager).
-extern BOOL (__thiscall* FxMgr_InitializeFxModManager)(CFxModManager* mgr, CCompoundObj* owner);   // 0xC80050
-extern int  (__thiscall* FxMgr_RemoveFxResource)(CFxModManager* mgr, DWORD id);                    // 0xC7DA80
 
 // Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
 
@@ -382,7 +377,7 @@ int CCompoundObj::ReturnNoSpecialObject() { return 0; }
 // slot 68 (0xC1F0F0)
 void* CCompoundObj::GetGeometryStorage() { return &m_geometry; }
 // slot 69 (0xC1F100)
-void* CCompoundObj::GetResourceStorage() { return &m_resources; }
+LMap<DWORD, CResObject*>::Type* CCompoundObj::GetResourceStorage() { return &m_resources; }
 // slot 72 (0xC1F110)
 CRTModDriver* CCompoundObj::GetModDriver() { return m_pModDriver; }
 // slot 66 (0xC25930) - returns the raw mask, not a normalized bool.
@@ -972,7 +967,7 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     }
 
     // Ensure the FX-manager runtime palette for this resource.
-    if (!FxMgr_EnsureRuntimeModPalette(&m_fxManager, key, resource))
+    if (!m_fxManager.EnsureRuntimeModPalette(key, resource))
         return -1;
 
     // Finally publish the resource pointer and return the key.
@@ -1775,7 +1770,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
     }
 
     RemovePaletteModifier(dwKey);
-    return FxMgr_RemoveFxResource(&m_fxManager, dwKey);
+    return m_fxManager.RemovePalette(dwKey);
 }
 
 // ==================================================================================================
@@ -1824,7 +1819,7 @@ int CCompoundObj::ApplyGeneralInfo(const void* info)
     m_generalInfo.name.assign(src->name, 0, LString::npos);
     m_generalInfo.fieldA = src->fieldA;
     m_generalInfo.fieldB = src->fieldB;
-    return FxMgr_InitializeFxModManager(&m_fxManager, this) != 0;
+    return m_fxManager.InitializeFxModManager(this) != 0;
 }
 
 // slot 51 (0xC30C20). Find or pool-create the palette for the resource id (initializing a new one),

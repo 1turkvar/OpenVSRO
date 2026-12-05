@@ -68,8 +68,8 @@ C_ASSERT(offsetof(SProgramModifierDesc, m_primitiveId) == 0x04);
 // Lifecycle
 // --------------------------------------------------------------------------------------------------
 
-// vptr install + null owner (the palette map default-constructs). Construction of the embedded object
-// is inlined into CCompoundObj's constructor in the original.
+// 0xC7EED0: vptr install + null owner (the palette map default-constructs: its sentinel allocation
+// 0xC7C260 is the inlined container construction).
 CFxModManager::CFxModManager()
 {
     m_pOwner = NULL;
@@ -110,6 +110,63 @@ CRTModSet* CFxModManager::GetActiveSet(DWORD id)
     if (!pPalette)
         return NULL;
     return pPalette->m_pProgramSet;
+}
+
+// --------------------------------------------------------------------------------------------------
+// Palette registration
+// --------------------------------------------------------------------------------------------------
+
+// 0xC7DA80
+int CFxModManager::RemovePalette(DWORD id)
+{
+    LMap<DWORD, CRTModPalette*>::Type::iterator it = m_palettes.find(id);
+    if (it != m_palettes.end())
+    {
+        g_modPalettePool.Delete(it->second);   // 0xC7A6E0
+        m_palettes.erase(it);
+    }
+    return 1;
+}
+
+// 0xC80050
+BOOL CFxModManager::InitializeFxModManager(CCompoundObj* pOwner)
+{
+    m_pOwner = pOwner;
+    LMap<DWORD, CResObject*>::Type* pResources = pOwner->GetResourceStorage();   // slot 69
+    for (LMap<DWORD, CResObject*>::Type::iterator it = pResources->begin(); it != pResources->end(); ++it)
+    {
+        const DWORD id = it->first;
+        CResObject* pResource = it->second;
+        if (!pResource->HasResourceRenderEntries())
+            continue;
+
+        CRTModPalette* pPalette = g_modPalettePool.New();   // BUG: the pool New is not null-checked
+        if (!pPalette->InitializeRuntimeModPalette(pOwner, id, pResource->m_pPalette))
+        {
+            g_modPalettePool.Delete(pPalette);
+            return FALSE;
+        }
+        m_palettes[id] = pPalette;
+    }
+    return TRUE;
+}
+
+// 0xC80140
+int CFxModManager::EnsureRuntimeModPalette(DWORD id, CResObject* pResource)
+{
+    if (!pResource->HasResourceRenderEntries())
+        return 1;
+    if (m_palettes.find(id) != m_palettes.end())
+        return 1;
+
+    CRTModPalette* pPalette = g_modPalettePool.New();   // BUG: the pool New is not null-checked
+    if (!pPalette->InitializeRuntimeModPalette(m_pOwner, id, pResource->m_pPalette))
+    {
+        g_modPalettePool.Delete(pPalette);
+        return 0;
+    }
+    m_palettes[id] = pPalette;
+    return 1;
 }
 
 // --------------------------------------------------------------------------------------------------
