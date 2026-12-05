@@ -122,7 +122,7 @@ namespace
         { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
         { 0x3041, &CNetProcessIn::OnEquipCooldown },  // 0x8822C0
-        { 0x3042, NULL },  // 0x8825D0
+        { 0x3042, &CNetProcessIn::OnEquipCooldownCancelled },  // 0x8825D0
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
         { 0x3154, &CNetProcessIn::OnSilkResult },
         { 0xB046, &CNetProcessIn::OnNpcFunctionOpened },  // 0x888E30

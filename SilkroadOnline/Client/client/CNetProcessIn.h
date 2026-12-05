@@ -243,6 +243,9 @@ public:
     // 0x8822C0 [0x3041]: kind 2: the equipment cooldown of a user starts / ends (the own free-PVP cape
     // effect, timer and cape choice).
     void OnEquipCooldown(CMsgStreamBuffer* pMsg);
+    // 0x8825D0 [0x3042]: the equipment cooldown of a user was cancelled; the own one restores the cape /
+    // name effects and the free-PVP cape choice.
+    void OnEquipCooldownCancelled(CMsgStreamBuffer* pMsg);
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
     // set); the own guild window's name.
     void OnUserGuildInfo(CMsgStreamBuffer* pMsg);

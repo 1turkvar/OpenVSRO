@@ -180,6 +180,21 @@ namespace
     const BYTE  FRIEND_ONLINE           = 0;        // SFriend::byStatus
     const BYTE  FRIEND_OFFLINE          = 1;
     const int   ASSERT_LINE_MESSENGER_JOB = 5667;
+    const BYTE  PVP_CAPE_NONE           = 0;        // CICUser::GetPvpCape
+    const BYTE  PVP_CAPE_NONE_SPAWN     = 0xFF;
+    const int   EFFECT_PVP_CAPE_FIRST   = (int)0x8000002C;   // CICharactor::SetAttachedEffect, cape 1
+    const int   EFFECT_NAME_GUILD_WAR   = (int)0x80000028;
+    const int   EFFECT_NAME_HOSTILE     = (int)0x8000001E;
+
+    // The five cape checks of the free-PVP window: only cape byCape (1 .. 5; 0 none) checked.
+    void SetCapeChecks(CNIFFreeBattlePvpSlot* pCapes, BYTE byCape)
+    {
+        pCapes->SetRedCapeChecked(byCape == 1);
+        pCapes->SetGrayCapeChecked(byCape == 2);
+        pCapes->SetBlueCapeChecked(byCape == 3);
+        pCapes->SetWhiteCapeChecked(byCape == 4);
+        pCapes->SetYellowCapeChecked(byCape == 5);
+    }
 
     // The talk of a guild NPC (window shown) shows its menu again.
     void RefreshGuildNpcMenu()
@@ -2088,6 +2103,93 @@ void CNetProcessIn::OnMessengerNotice(CMsgStreamBuffer* pMsg)
             __debugbreak();
         break;
     }
+}
+
+// 0x8825D0 [0x3042]
+void CNetProcessIn::OnEquipCooldownCancelled(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE byKind = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byKind;
+    if ( g_pLocalPlayer->m_dwGID != dwGID )
+    {
+        // (The original does not check the object for NULL.)
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID);
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+            static_cast<CICUser*>(pObject)->StartEquipCooldown(0);
+        return;
+    }
+    g_pLocalPlayer->StartEquipCooldown(0);
+    wchar_t szText[128];
+    if ( byKind != EQUIP_COOLDOWN_KIND )
+    {
+        swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_STRIP_CANCEL")->c_str());     // 0xDDB704
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        return;
+    }
+    // The free-PVP cape change was cancelled.
+    const wchar_t* pszKey;
+    const BYTE byCape = g_pLocalPlayer->GetPvpCape();
+    if ( g_pCGInterface->m_dw70C )                                          // inline 0x7796B0
+        pszKey = L"UIIT_MGS_ERR_FRPVP_OFF_CANCEL";                          // 0xDDB7BC
+    else if ( byCape != PVP_CAPE_NONE_SPAWN && byCape != PVP_CAPE_NONE )
+        pszKey = L"UIIT_MGS_ERR_FRPVP_CANCEL_CHANGE_TEAM";                  // 0xDDB770
+    else
+        pszKey = L"UIIT_MGS_ERR_FRPVP_ON_CANCEL";                           // 0xDDB730
+    swprintf_s(szText, 128, g_TextStringManager.GetText(pszKey)->c_str());
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
+
+    CNIFFreeBattlePvp* pFreePvp = g_pCGInterface->GetFrPvpWnd();
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+        pFreePvp->GetCapeButtons()->m_bCapeTakenOff = 0;                    // inline 0x5A5430
+    g_pCGInterface->m_dw70C = 0;                                            // inline 0x7796C0
+    for ( BYTE byTimer = TIMER_FREE_PVP_CAPE_FIRST; byTimer < TIMER_FREE_PVP_CAPE_FIRST + FREE_PVP_CAPE_COUNT; ++byTimer )
+        g_pCGInterface->KillTimer(byTimer);
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+    {
+        CNIFFreeBattlePvpSlot* pCapes = pFreePvp->GetCapeButtons();
+        pCapes->SetCapeChecksEnabled(1);
+        for ( int nCape = 1; nCape <= (int)FREE_PVP_CAPE_COUNT; ++nCape )
+            pCapes->SetCapeRequested(nCape, FALSE);
+        SetCapeChecks(pCapes, 0);
+    }
+
+    // The own cape again: its effect and its check; without one the name effects of the spawn.
+    const BYTE byNameEffects = g_pLocalPlayer->GetNameEffects();
+    if ( byCape != PVP_CAPE_NONE_SPAWN && byCape != PVP_CAPE_NONE )
+    {
+        if ( byCape <= FREE_PVP_CAPE_COUNT )
+        {
+            g_pLocalPlayer->SetAttachedEffect(EFFECT_PVP_CAPE_FIRST + (byCape - 1));
+            if ( pFreePvp && pFreePvp->GetCapeButtons() )
+                SetCapeChecks(pFreePvp->GetCapeButtons(), byCape);
+        }
+        g_pLocalPlayer->SetUnknown828(0);
+        return;
+    }
+    CICUser::s_bySpawnNameFlags &= ~CICUser::NAME_PVP_CAPE;
+    g_pLocalPlayer->ClearAttachedEffect();
+    g_pLocalPlayer->ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
+    BYTE byFlags = byNameEffects;
+    const bool bHostile = (byNameEffects & CICUser::NAME_HOSTILE) != 0;
+    if ( g_pLocalPlayer->HasHostileFlag() != bHostile || (g_pLocalPlayer->GetNameEffects() & CICUser::NAME_GUILD_WAR) )
+        byFlags = bHostile ? (BYTE)(byFlags | CICUser::NAME_HOSTILE) : (BYTE)(byFlags & ~CICUser::NAME_HOSTILE);
+    if ( g_pLocalPlayer->HasNameFlag() != (byFlags & CICUser::NAME_FLAG) )
+    {
+        byFlags = (CICUser::s_bySpawnNameFlags & CICUser::NAME_FLAG) ? (BYTE)(byFlags | CICUser::NAME_FLAG)
+                                                                    : (BYTE)(byFlags & ~CICUser::NAME_FLAG);
+    }
+    g_pLocalPlayer->ApplyHostileAndNameFlags(byFlags);
+    if ( byFlags & CICUser::NAME_GUILD_WAR )
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_NAME_GUILD_WAR);
+    else if ( byFlags & CICUser::NAME_HOSTILE )
+        g_pLocalPlayer->SetAttachedEffect(EFFECT_NAME_HOSTILE);
+    else
+        g_pLocalPlayer->ClearAttachedEffect();
+    if ( pFreePvp && pFreePvp->GetCapeButtons() )
+        SetCapeChecks(pFreePvp->GetCapeButtons(), 0);
+    g_pLocalPlayer->SetUnknown828(0);
 }
 
 // 0x8852C0 [0xB0F0]
