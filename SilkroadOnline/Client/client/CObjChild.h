@@ -56,6 +56,11 @@ public:
     // 0xB92880: factory destroy entry: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CObjChild* pObject);
 
+    // 0xB92970: the current process (when there is one) takes this object into its message handlers
+    // (CProcess::RegisterHandler; CNetProcessSecond / CNetProcessThird pass 1).
+    void RegisterWithCurrentProcess(int nArg);
+    // 0xB92990: the current process (when there is one) drops this object from its handlers.
+    void UnregisterFromCurrentProcess();
     // 0xB93320: add timer dwTimerId firing every dwIntervalMs (0 -> 1) ms, enabled. Returns the id,
     // or 0 for id 0 or an id already in the table. Links the object into the timer-owner list when
     // the table was empty.

@@ -1431,6 +1431,12 @@ void SendNetMessage(CMsgStreamBuffer* pMsg)
     s_listQueuedNetMessages.push_back(pCopy);
 }
 
+// (no address: the static list read by CNetProcessIn::OnDumpSentOpcodes 0x888DA0)
+const LList<SSentOpcode>::Type& GetSentOpcodeHistory()
+{
+    return s_listSentOpcodes;
+}
+
 // 0x841590
 void SendNetMessageNow(CMsgStreamBuffer* pMsg)
 {

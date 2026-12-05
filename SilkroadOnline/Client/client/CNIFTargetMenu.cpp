@@ -1,4 +1,5 @@
 #include "CNIFTargetMenu.h"
+#include "CIFChatViewer.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CIGIDObject.h"                        // GetGidObject
 #include "CICUser.h"                            // g_CICUserRuntimeClass
@@ -20,12 +21,6 @@ SGWndRuntimeClass g_CNIFTargetMenuRuntimeClass("CNIFTargetMenu", CNIFTargetMenu:
 extern BYTE g_CNIFTargetMenuMessageMap_D98244;
 
 // --- unported callees ---
-// CIFChatViewer (the chat viewer, interface 1).
-extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
-// Show (1) or hide (0) the viewer's input controls.
-extern void   (__thiscall* CIFChatViewer_ShowControls)(CIFWnd* pViewer, BYTE bShow);                 // 0x7A9BD0
-// The viewer's input line (its +0x4A0 child).
-extern CGWnd* (__thiscall* CIFChatViewer_GetInputWnd)(CIFWnd* pViewer);                              // 0x7A9B90
 
 namespace
 {
@@ -93,9 +88,10 @@ void CNIFTargetMenu::OnWhisperClicked()
     CIGIDObject* pPlayer = GetSelectedOtherPlayer(g_pCGInterface->GetSelectedObjectId());
     if ( pPlayer )
     {
-        CIFChatViewer_SetWhisperPrefix(g_pCGInterface->GetChatViewer(), &pPlayer->m_strName);
-        CIFChatViewer_ShowControls(g_pCGInterface->GetChatViewer(), 1);
-        CIFChatViewer_GetInputWnd(g_pCGInterface->GetChatViewer())->SetFocusWindow();
+        CIFChatViewer* pChatViewer = static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer());
+        pChatViewer->SetWhisperPrefix(&pPlayer->m_strName);
+        pChatViewer->ShowChatViewerControls(1);
+        pChatViewer->FocusInput();
     }
     SetVisible(0);
 }

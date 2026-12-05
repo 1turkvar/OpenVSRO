@@ -92,7 +92,8 @@ private:
 
 public:
     CNIFStatic*                         m_pCount;             // +0x78C control 18: ": n / 20"
-    DWORD                               m_dw790;              // +0x790 (not touched)
+    BYTE                                m_byRequestState;     // +0x790 the friend request state (0x5A6300 / 0x5A6310)
+    BYTE                                abyReserved791[3];
     CIFMessageBox*                      m_pAddFriendBox;      // +0x794 the open "add friend" box
     CNIFScrollBar*                      m_pScrollBar;         // +0x798 control 338
     DWORD                               m_dwSelectedFriendId; // +0x79C

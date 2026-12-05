@@ -46,6 +46,11 @@ public:
     // 0x656C50: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFCheckBox* pObject);
 
+    // 0x656D50: an enabled box takes the state bit 0 of bChecked and shows / hides the check mark (a
+    // disabled box keeps its state).
+    void SetChecked(BYTE bChecked);
+    // 0x656DB0: the state.
+    BYTE IsChecked() const                      { return m_bChecked; }
     // 0x656DC0: enable (full alpha) or disable (half alpha) the box; a disabled box ignores clicks.
     void SetEnabled(bool bEnabled);
     // 0x656EC0: the check mark's picture: load strName onto child 0 and size it to the texture.

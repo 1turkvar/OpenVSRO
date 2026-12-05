@@ -4,10 +4,24 @@
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
 #include "CICharactor.h"
+#include "CICUser.h"
+#include "CICPlayer.h"                  // g_pLocalPlayer, g_dwLocalPlayerGID
+#include "StringConvert.h"              // MultiToWide / MultiToLWString
 #include "CGInterface.h"                // g_pCGInterface
 #include "CIFStall.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "BSLib/BSDebug.h"              // BSDebugOutput
+#include "CIFStallSlot.h"
+#include "CIFInventory.h"
+#include "CIFMainPopup.h"
+#include "CSOItem.h"
+#include "TypeID.h"
+#include "Data/CItemData.h"             // SItemRecord
+#include "CGlobalDataManager.h"         // g_GlobalDataManager
+#include "CNIFEventWord.h"
+#include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include <stdio.h>                      // swprintf_s
 
 // --- unported callees ---
 // 0x7A9BB0 (CIFChatViewer, index StartChatCooldown): the chat input waits bySeconds.
@@ -15,11 +29,35 @@ extern void (__thiscall* CIFChatViewer_StartChatCooldown)(CIFWnd* pChatViewer, B
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
+// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
+extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
+// 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
+// given) the colour of the amount.
+extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);   // 0x8C1D50
 
 namespace
 {
     const DWORD kSystemMessageColor = 0xFFDBC99B;
     const UINT  CONTROL_STALL       = 33;       // CGInterface panel: CIFStall
+    const char  kInnerSourceFile[]  = "D:\\vss-od\\Silkroad\\Client\\client\\NetProcessInInner.cpp";
+    const int   ASSERT_LINE_STALL_OPENED  = 4961;   // GetGidObjectChecked lines
+    const int   ASSERT_LINE_STALL_RENAMED = 4981;
+    const int   ASSERT_LINE_STALL_CLOSED  = 5039;
+    const BYTE  STANCE_NONE         = 0;        // CICharactor::m_byStance
+    const BYTE  STANCE_STALL        = 4;
+    const DWORD STALL_TITLE_COLOR   = 0xFFFEB5FF;
+
+    // 0xDD957C / 0xDD9594 / 0xDD9600 (EUC-KR): "Opened the stall[%d]", "Closed the stall[%d]",
+    // "Left the stall.[%d]".
+    const char kStallOpened[] = "\xB3\xEB\xC1\xA1\xC0\xBB \xBF\xAD\xBE\xFA\xBD\xC0\xB4\xCF\xB4\xD9[%d]";
+    const char kStallClosed[] = "\xB3\xEB\xC1\xA1\xC0\xBB \xB4\xDD\xBE\xD2\xBD\xC0\xB4\xCF\xB4\xD9[%d]";
+    const char kStallLeft[]   = "\xB3\xEB\xC1\xA1\xBF\xA1\xBC\xAD \xB6\xB0\xB3\xB5\xBD\xC0\xB4\xCF\xB4\xD9.[%d]";
+
+    // The stall window (NULL when not created).
+    CIFStall* StallWnd()
+    {
+        return static_cast<CIFStall*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STALL, true));
+    }
 
     // 0xDD961C (EUC-KR): "Bought the item.[%d,%d]" (logged with one argument).
     const char kStallBought[] =
@@ -32,6 +70,99 @@ void CNetProcessIn::OnChatCooldown(CMsgStreamBuffer* pMsg)
     BYTE bySeconds = 0;
     *pMsg >> bySeconds;
     CIFChatViewer_StartChatCooldown(g_pCGInterface->GetChatViewer(), bySeconds);
+}
+
+// 0x872040 [0xB0B1]
+void CNetProcessIn::OnStallOpenResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput(kStallOpened, byResult);
+    if ( byResult == 1 )
+    {
+        CIFStall* pStall = StallWnd();
+        if ( pStall )
+        {
+            pStall->AddChatUser(g_dwLocalPlayerGID);
+            pStall->SetTrading(0);
+            pStall->SetVisible(1);
+            g_pCGInterface->OnWndToggled(pStall);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(10, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8720F0 [0xB0B2]
+void CNetProcessIn::OnStallCloseResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput(kStallClosed, byResult);
+    if ( byResult == 1 )
+    {
+        CIFStall* pStall = StallWnd();
+        if ( pStall )
+        {
+            pStall->CIFWnd::CloseWindow();
+            pStall->SetTrading(0);
+        }
+        g_pLocalPlayer->SetStance(STANCE_NONE);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(10, wError, kSystemMessageColor, 0, 1);
+    }
+    g_pCGInterface->ToggleStallWnd(0);
+}
+
+// 0x8721B0 [0x30B9]
+void CNetProcessIn::OnStallClosed(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwOwnerGid = 0;
+    WORD  wUnused = 0;
+    *pMsg >> dwOwnerGid >> wUnused;
+    CICUser* pOwner = static_cast<CICUser*>(
+        CIGIDObject::GetGidObjectChecked(dwOwnerGid, kInnerSourceFile, ASSERT_LINE_STALL_CLOSED));
+    pOwner->SetStance(STANCE_NONE);
+    // The stall shown is the closed one: it closes too.
+    CIFStall* pStall = StallWnd();
+    if ( pStall && pStall->m_dwOwnerGID == dwOwnerGid )
+    {
+        pStall->SetTrading(0);
+        g_pCGInterface->ToggleStallWnd(0);
+    }
+    pOwner->SetStallOpen(0);
+}
+
+// 0x872450 [0xB0B5]
+void CNetProcessIn::OnStallLeaveResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput(kStallLeft, byResult);
+    if ( byResult == 1 )
+    {
+        CIFStall* pStall = StallWnd();
+        if ( pStall )
+        {
+            pStall->SetVisible(0);
+            pStall->SetTrading(0);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(10, wError, kSystemMessageColor, 0, 1);
+    }
+    g_pCGInterface->ToggleStallWnd(0);
 }
 
 // 0x872500 [0xB0B4]
@@ -101,4 +232,407 @@ void CNetProcessIn::OnTransitionCancelResult(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;                         // dropped
     }
+}
+
+// 0x873C10 [0x30B8]
+void CNetProcessIn::OnStallOpened(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwOwnerGid = 0;
+    LString strNarrowTitle;
+    DWORD dwStallItemId = 0;
+    *pMsg >> dwOwnerGid >> strNarrowTitle >> dwStallItemId;
+    LWString strTitle;
+    MultiToWide(strNarrowTitle.c_str(), &strTitle);
+    CICUser* pOwner = static_cast<CICUser*>(
+        CIGIDObject::GetGidObjectChecked(dwOwnerGid, kInnerSourceFile, ASSERT_LINE_STALL_OPENED));
+    pOwner->SetStallName(&strTitle);
+    pOwner->SetStance(STANCE_STALL);
+    pOwner->m_dwStallItemId = dwStallItemId;
+    pOwner->SetStallOpen(1);
+}
+
+// 0x873D60 [0x30BB]
+void CNetProcessIn::OnStallRenamed(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwOwnerGid = 0;
+    LString strNarrowTitle;
+    *pMsg >> dwOwnerGid >> strNarrowTitle;
+    LWString strTitle;
+    strTitle.assign(MultiToLWString(strNarrowTitle), 0, LWString::npos);
+    CICUser* pOwner = static_cast<CICUser*>(
+        CIGIDObject::GetGidObjectChecked(dwOwnerGid, kInnerSourceFile, ASSERT_LINE_STALL_RENAMED));
+    pOwner->SetStallName(&strTitle);
+    pOwner->SetLabelText(&strTitle, STALL_TITLE_COLOR);
+    // The stall shown is the renamed one: its title follows.
+    CIFStall* pStall = StallWnd();
+    if ( pStall && pStall->IsVisible() && pStall->m_dwOwnerGID == dwOwnerGid )
+        pStall->SetTitle(strTitle, true);
+}
+
+// --- the stall contents (0x872290, 0x873FF0, 0x878230, 0x87A260) ---
+
+namespace
+{
+    const int   ASSERT_LINE_STALL_ENTERED = 5372;
+    const int   SYSMSG_STALL            = 10;       // CGInterface::ShowSystemMessage type of the stalls
+    const BYTE  STALL_CHAT_REF          = 1;        // CGInterface::m_apWindowRef index of the stall chat
+    const BYTE  STALL_ROW_END           = 0xFF;     // the item list terminator
+    const BYTE  INVENTORY_SLOT_BASE     = 13;       // the packets count the 13 equipment slots first
+    const DWORD NIF_EVENT_WORD          = 178;      // g_NInterfaceResource: CNIFEventWord
+    const __int64 STALL_FEE_MIN         = 1;        // the network stall fee: 1 % of the price, 1 .. 100000
+    const __int64 STALL_FEE_MAX         = 100000;
+    const BYTE  STALL_UPDATE_PRICE      = 1;        // OnStallUpdateResult kinds
+    const BYTE  STALL_UPDATE_ADD        = 2;
+    const BYTE  STALL_UPDATE_REMOVE     = 3;
+    const BYTE  STALL_UPDATE_SKIP       = 4;
+    const BYTE  STALL_UPDATE_TRADING    = 5;
+    const BYTE  STALL_UPDATE_MESSAGE    = 6;
+    const WORD  STALL_ERROR_PRICE_OK    = 4;        // OnStallUpdateResult: codes shown without a message
+    const WORD  STALL_ERROR_ADD_OK      = 2;
+    const WORD  STALL_ERROR_REMOVE_OK   = 5;
+    const WORD  STALL_NETWORK_REGISTERED = 1;       // the trading answer's network code
+    const WORD  STALL_NETWORK_USE_CITY  = 0x3C4A;
+    const BYTE  STALL_EVENT_VISITOR_LEFT    = 1;    // OnStallEvent kinds
+    const BYTE  STALL_EVENT_VISITOR_ENTERED = 2;
+    const BYTE  STALL_EVENT_SOLD        = 3;
+    const BYTE  STALL_EVENT_SOLD_NETWORK = 4;
+
+    // 0xDD9780 (EUC-KR): "Entered the stall (owner:%s)".
+    const char kStallEntered[] = "\xB3\xEB\xC1\xA1\xBF\xA1 \xC2\xFC\xB0\xA1\xC7\xDF\xBD\xC0\xB4\xCF\xB4\xD9 (\xC1\xD6\xC0\xCE:%s)";
+    // 0xDD95E4 (EUC-KR): "Refresh the items in the stall".
+    const char kStallItemsRefresh[] = "\xB3\xEB\xC1\xA1\xBF\xA1\xC0\xD6\xB4\xC2 \xBE\xC6\xC0\xCC\xC5\xDB \xC1\xA4\xBA\xB8 \xB0\xBB\xBD\xC5";
+    // 0xDDA62C (EUC-KR): "The stall item information was modified.[%d]".
+    const char kStallUpdated[] =
+        "\xB3\xEB\xC1\xA1\xC0\xC7 \xBE\xC6\xC0\xCC\xC5\xDB\xC1\xA4\xBA\xB8\xB0\xA1 \xBC\xF6\xC1\xA4\xB5\xC7\xBE\xFA\xBD\xC0\xB4\xCF\xB4\xD9.[%d]";
+    // 0xDDA990 / 0xDDA968 (EUC-KR): "Another user left / entered the stall.[%d]".
+    const char kStallVisitorLeft[] =
+        "\xB4\xD9\xB8\xA5 \xC0\xAF\xC0\xFA\xB0\xA1 \xB3\xEB\xC1\xA1\xBF\xA1\xBC\xAD \xB3\xAA\xB0\xAC\xBD\xC0\xB4\xCF\xB4\xD9.[%d]";
+    const char kStallVisitorEntered[] =
+        "\xB4\xD9\xB8\xA5 \xC0\xAF\xC0\xFA\xB0\xA1 \xB3\xEB\xC1\xA1\xBF\xA1 \xB5\xE9\xBE\xEE\xBF\xD4\xBD\xC0\xB4\xCF\xB4\xD9.[%d]";
+    // 0xDDA944 (EUC-KR): "The item was sold %s [I:%d][R:%d]".
+    const char kStallItemSold[] = "\xBE\xC6\xC0\xCC\xC5\xDB \xC6\xC8\xB7\xC8\xBD\xC0\xB4\xCF\xB4\xD9 %s [I:%d][R:%d]";
+
+    // The rest of the message is dropped (the stall window does not exist).
+    void SkipRemaining(CMsgStreamBuffer* pMsg)
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;
+    }
+
+    // A line in the chat of the stall window (inlined 0x778A10).
+    void StallChat(const wchar_t* pszText)
+    {
+        g_pCGInterface->AppendWindowRefChat(STALL_CHAT_REF, pszText, kSystemMessageColor);
+    }
+}
+
+// 0x872290 (stdcall): the stall's rows again from the message (row, item, inventory slot, count,
+// price; 0xFF ends); the own stall disables the inventory slots of the offered items.
+void CNetProcessIn::ReadStallItems(CMsgStreamBuffer* pMsg)
+{
+    BSDebugOutput(kStallItemsRefresh);
+    CIFStall* pStall = StallWnd();
+    if ( !pStall )
+    {
+        SkipRemaining(pMsg);
+        return;
+    }
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    pStall->ClearItems();
+    if ( pStall->IsOwnStall() )
+        pInventory->SetAllSlotsEnabled(1);
+    BYTE byRow = 0;
+    *pMsg >> byRow;
+    while ( byRow != STALL_ROW_END )
+    {
+        CSOItem item;
+        item.Read(pMsg, 1);
+        BYTE byInventorySlot = 0;
+        WORD wQuantity = 0;
+        __int64 n64Price = 0;
+        *pMsg >> byInventorySlot >> wQuantity >> n64Price;
+        byInventorySlot -= INVENTORY_SLOT_BASE;
+        item.SetSlot(byInventorySlot);
+        item.SetQuantity(wQuantity);
+        pStall->SetRowItem(byRow, n64Price, &item);
+        if ( pStall->IsOwnStall() )
+            pInventory->SetSlotEnabled(byInventorySlot, 0);
+        *pMsg >> byRow;
+    }
+}
+
+// 0x873FF0 [0xB0B3]
+void CNetProcessIn::OnStallEntered(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CIFStall* pStall = StallWnd();
+        if ( !pStall )
+        {
+            g_pCGInterface->ToggleStallWnd(1);
+            pStall = StallWnd();
+        }
+        if ( !pStall )
+        {
+            SkipRemaining(pMsg);
+            g_InterfaceNetSender.SendStallLeave();
+            return;
+        }
+        pStall->ResetStall();
+        g_GlobalDataManager.RequestStallGuide();
+        DWORD dwOwnerGid = 0;
+        LString strMessageNarrow;
+        BYTE byTrading = 0;
+        BYTE byUnused = 0;
+        *pMsg >> dwOwnerGid >> strMessageNarrow >> byTrading >> byUnused;
+        LWString strMessage;
+        MultiToWide(strMessageNarrow.c_str(), &strMessage);
+        pStall->SetOwner(dwOwnerGid);
+        if ( byTrading == 0 )
+            pStall->SetTrading(0);
+        else if ( byTrading == 1 )
+            pStall->SetTrading(1);
+        CICUser* pOwner = static_cast<CICUser*>(
+            CIGIDObject::GetGidObjectChecked(dwOwnerGid, kInnerSourceFile, ASSERT_LINE_STALL_ENTERED));
+        pStall->SetTitle(*pOwner->GetStallName(), true);
+        pStall->SetMessage(strMessage, true);
+        BSDebugOutput(kStallEntered, pOwner->GetNarrowName().c_str());
+
+        BYTE byRow = 0;
+        *pMsg >> byRow;
+        while ( byRow != STALL_ROW_END )
+        {
+            CSOItem item;
+            item.Read(pMsg, 1);
+            BYTE byInventorySlot = 0;
+            WORD wQuantity = 0;
+            __int64 n64Price = 0;
+            *pMsg >> byInventorySlot >> wQuantity >> n64Price;
+            item.SetQuantity(wQuantity);
+            pStall->SetRowItem(byRow, n64Price, &item);
+            *pMsg >> byRow;
+        }
+        BYTE byVisitors = 0;
+        *pMsg >> byVisitors;
+        for ( BYTE i = 0; i < byVisitors; ++i )
+        {
+            DWORD dwVisitorGid = 0;
+            *pMsg >> dwVisitorGid;
+            pStall->AddChatUser(dwVisitorGid);
+        }
+        pStall->AddChatUser(g_dwLocalPlayerGID);
+        pStall->SetVisible(1);
+        g_pCGInterface->OnWndToggled(pStall);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x878230 [0xB0BA]
+void CNetProcessIn::OnStallUpdateResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    BSDebugOutput(kStallUpdated, byResult);
+    if ( byResult == 1 )
+    {
+        BYTE byKind = 0;
+        *pMsg >> byKind;
+        CIFStall* pStall = StallWnd();
+        if ( !pStall )
+        {
+            SkipRemaining(pMsg);
+            return;
+        }
+        ResetAllSlotAlpha();                                    // 0x674B00
+        switch ( byKind )
+        {
+        case STALL_UPDATE_PRICE:
+        {
+            BYTE byRow = 0;
+            WORD wQuantity = 0;
+            __int64 n64Price = 0;
+            WORD wCode = 0;
+            *pMsg >> byRow >> wQuantity >> n64Price;
+            pStall->SetRowPrice(byRow, n64Price, wQuantity);
+            *pMsg >> wCode;
+            if ( wCode != STALL_ERROR_PRICE_OK && wCode )
+                g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, wCode, kSystemMessageColor, 0, 1);
+            break;
+        }
+        case STALL_UPDATE_ADD:
+        case STALL_UPDATE_REMOVE:
+        {
+            WORD wCode = 0;
+            *pMsg >> wCode;
+            const WORD wSilent = (byKind == STALL_UPDATE_ADD) ? STALL_ERROR_ADD_OK : STALL_ERROR_REMOVE_OK;
+            if ( wCode != wSilent && wCode )
+                g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, wCode, kSystemMessageColor, 0, 1);
+            ReadStallItems(pMsg);
+            break;
+        }
+        case STALL_UPDATE_SKIP:
+        {
+            BYTE byUnused = 0;
+            *pMsg >> byUnused;
+            break;
+        }
+        case STALL_UPDATE_TRADING:
+        {
+            BYTE byTrading = 0;
+            *pMsg >> byTrading;
+            if ( byTrading == 0 )
+            {
+                pStall->SetTrading(0);
+                StallChat(g_TextStringManager.GetText(L"UIIT_STT_STALL_CONDITION_END")->c_str());
+            }
+            else if ( byTrading == 1 )
+            {
+                pStall->SetTrading(1);
+                StallChat(g_TextStringManager.GetText(L"UIIT_STT_STALL_CONDITION_START")->c_str());
+            }
+            WORD wNetwork = 0;
+            *pMsg >> wNetwork;
+            if ( wNetwork == STALL_NETWORK_REGISTERED )
+            {
+                StallChat(g_TextStringManager.GetText(L"UIIT_MSG_WARENETWORK_REGIST_SUCCESS")->c_str());
+            }
+            else if ( wNetwork == STALL_NETWORK_USE_CITY && pStall->IsOwnStall() )
+            {
+                g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                    LWString(g_TextStringManager.GetText(L"UIIT_MSG_WARENETWORK_USE_CITY")->c_str()),
+                    LWString(L"UIIT_STT_CONFIRM_BOX"), 0, NULL);
+                g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, STALL_NETWORK_USE_CITY, kSystemMessageColor, 0, 1);
+            }
+            break;
+        }
+        case STALL_UPDATE_MESSAGE:
+        {
+            LString strMessageNarrow;
+            *pMsg >> strMessageNarrow;
+            const LWString strMessage = MultiToLWString(strMessageNarrow);
+            pStall->SetMessage(strMessage, true);
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(SYSMSG_STALL, wError, kSystemMessageColor, 0, 1);
+        ResetAllSlotAlpha();
+    }
+}
+
+// 0x87A260 [0x30B7]
+void CNetProcessIn::OnStallEvent(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    CIFStall* pStall = StallWnd();
+    if ( !pStall )
+    {
+        SkipRemaining(pMsg);
+        return;
+    }
+    switch ( byKind )
+    {
+    case STALL_EVENT_VISITOR_LEFT:
+    {
+        DWORD dwVisitorGid = 0;
+        *pMsg >> dwVisitorGid;
+        pStall->RemoveChatUser(dwVisitorGid);
+        BSDebugOutput(kStallVisitorLeft, dwVisitorGid);
+        return;
+    }
+    case STALL_EVENT_VISITOR_ENTERED:
+    {
+        DWORD dwVisitorGid = 0;
+        *pMsg >> dwVisitorGid;
+        pStall->AddChatUser(dwVisitorGid);
+        BSDebugOutput(kStallVisitorEntered, dwVisitorGid);
+        return;
+    }
+    case STALL_EVENT_SOLD:
+    case STALL_EVENT_SOLD_NETWORK:
+        break;
+    default:
+        return;
+    }
+
+    BYTE byRow = 0;
+    LString strBuyerNarrow;
+    *pMsg >> byRow >> strBuyerNarrow;
+    LWString strBuyer;
+    MultiToWide(strBuyerNarrow.c_str(), &strBuyer);
+    const DWORD dwRefItemId = pStall->GetRowItemRefId(byRow);
+    BSDebugOutput(kStallItemSold, strBuyerNarrow.c_str(), byRow, dwRefItemId);
+    if ( dwRefItemId )
+    {
+        const LWString* pItemName = g_TextStringManager.GetText(g_GlobalDataManager.GetItemData(dwRefItemId)->strNameStrID);
+        wchar_t szText[256];
+        if ( byKind == STALL_EVENT_SOLD_NETWORK )
+        {
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_WARENETWORK_BUY_SUCCESS")->c_str(),
+                       strBuyer.c_str(), pItemName->c_str());
+            StallChat(szText);
+            // The own network stall pays a fee of 1 % of the price (1 .. 100000).
+            if ( pStall->IsOwnStall() && pStall->m_apRows[byRow]->GetPrice() )
+            {
+                __int64 n64Fee = (__int64)((double)pStall->m_apRows[byRow]->GetPrice() * 0.009999999776482582);
+                if ( n64Fee <= 0 )
+                    n64Fee = STALL_FEE_MIN;
+                else if ( n64Fee >= STALL_FEE_MAX )
+                    n64Fee = STALL_FEE_MAX;
+                LWString strFee;
+                FormatInt64Grouped(&strFee, n64Fee, 3, NULL);           // 0x8C1D50
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_WARENETWORK_CHARGE")->c_str(),
+                           strFee.c_str());
+                StallChat(szText);
+            }
+        }
+        else
+        {
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_STREET_STORE_SELL_COMMODITY")->c_str(),
+                       strBuyer.c_str(), pItemName->c_str());
+            StallChat(szText);
+        }
+
+        // The own stall: the sold count leaves the inventory item (an emptied slot is enabled again) and
+        // the event word drops the item's letter; the row goes.
+        if ( pStall->IsOwnStall() )
+        {
+            CIFStallSlot* pRow = pStall->m_apRows[byRow];
+            const BYTE byInventorySlot = pRow->GetInventorySlot();
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            CSOItem item(*pInventory->GetItemAt(byInventorySlot));     // 0x5D2A80
+            if ( !STypeID(item.GetRefObjData()->wTypeBits).IsExpendable() )
+            {
+                item.m_bValid = 0;
+            }
+            else
+            {
+                item.SetQuantity(item.GetOverlapCount() - pRow->GetQuantity());
+                if ( (int)item.GetOverlapCount() <= 0 )
+                    item.m_bValid = 0;
+            }
+            pInventory->RefreshSlot(byInventorySlot, &item);
+            if ( !item.m_bValid )
+                pInventory->SetSlotEnabled(byInventorySlot, 1);
+            static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))
+                ->RemoveLetterByCodeName(item.GetRefObjData()->strCodeName);
+        }
+        pStall->RemoveRow(byRow);
+    }
+    ReadStallItems(pMsg);
+    if ( pStall->IsOwnStall() && pStall->IsEmpty() )
+        g_InterfaceNetSender.SendStallClose();
 }

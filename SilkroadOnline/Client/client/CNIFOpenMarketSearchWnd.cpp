@@ -1,4 +1,5 @@
 #include "CNIFOpenMarketSearchWnd.h"
+#include "CIFChatViewer.h"
 #include "CNIFOpenMarketSearchSlot.h"
 #include "CNIFOpenMarketSearchPriceMsgBox.h"
 #include "CNIFComboBox.h"
@@ -6,6 +7,7 @@
 #include "CNIFEdit.h"
 #include "CNIFButton.h"
 #include "CNIFPageManager.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CGInterface.h"                        // g_pCGInterface
@@ -38,13 +40,6 @@ BYTE CNIFOpenMarketSearchWnd::s_bSearchRequested = 0;
 SMarketEntry CNIFOpenMarketSearchWnd::s_buyEntry;
 
 // --- unported callees ---
-class CIFMainPopup;
-// CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
-// CIFChatViewer (the chat viewer, interface 1).
-extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
-// The viewer's input line (its +0x4A0 child).
-extern CGWnd* (__thiscall* CIFChatViewer_GetInputWnd)(CIFWnd* pViewer);                              // 0x7A9B90
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // not NULL) gets the colour of the amount.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
@@ -68,7 +63,7 @@ namespace
 
     CIFInventory* GetInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 }
 
@@ -376,8 +371,9 @@ void CNIFOpenMarketSearchWnd::OnWhisperClicked(const int* /*pInfo*/, const void*
     if ( !m_pSelectedSlot )
         return;
     LWString strSeller = MultiToLWString(m_pSelectedSlot->m_pEntry->strSellerName);
-    CIFChatViewer_SetWhisperPrefix(g_pCGInterface->GetChatViewer(), &strSeller);   // inlined 0x777D10
-    CIFChatViewer_GetInputWnd(g_pCGInterface->GetChatViewer())->SetFocusWindow(); // 0x7A9A70
+    CIFChatViewer* pChatViewer = static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer());
+    pChatViewer->SetWhisperPrefix(&strSeller);   // inlined 0x777D10
+    pChatViewer->FocusInput();                   // 0x7A9A70
 }
 
 // 0x5F1150

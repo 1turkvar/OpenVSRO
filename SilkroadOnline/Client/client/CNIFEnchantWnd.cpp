@@ -1,4 +1,5 @@
 #include "CNIFEnchantWnd.h"
+#include "CIFMainPopup.h"
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CIFInventory.h"
@@ -22,8 +23,6 @@ extern BYTE g_CNIFEnchantWndMessageMap_D8ECDC;
 BYTE CNIFEnchantWnd::s_bQuietSuccess;
 
 // --- unported callees ---
-class CIFMainPopup;
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                  // 0x6A1D20
 // CNIFAlchemyWnd (the alchemy page, unported): busy (+0x7AC), stop the operation, reset the active
 // page, close its message box.
 extern BYTE (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                          // 0x591520
@@ -120,7 +119,7 @@ int CNIFEnchantWnd::OnBindControls(const int* /*pInfo*/, const void* /*pArgument
 // 0x592650
 void CNIFEnchantWnd::ShowReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel)
 {
-    CSOItem* pItem = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->GetItemAt(bySlot);
+    CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(bySlot);
     if ( !pItem )
         return;
 

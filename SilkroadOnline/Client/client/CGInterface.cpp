@@ -1,12 +1,20 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFMainPopup.h"
+#include "CIFParty.h"
+#include "CIFPartyMatch.h"
+#include "CIFQuickPartyWnd.h"
+#include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
+#include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
@@ -28,6 +36,10 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
 #include "CControler.h"                         // g_pControler
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CQuestManager.h"
+#include "CNIFQuest.h"
+#include "CNIFMiniQuestWnd.h"
+#include "SQuestInfo.h"
 #include "CIODecal.h"                           // the selection marker
 #include "CBattleArenaMgr.h"                    // m_pBattleArena
 #include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime
@@ -62,6 +74,8 @@
 #include "TypeID.h"                             // STypeID
 #include "Data/CItemData.h"                     // SItemRecord
 #include "CSOPackageItem.h"                     // the package of a pending purchase
+#include "CMallItemData.h"                      // the mall item of a pending purchase
+#include "CIFMagicStateBoard.h"                  // the magic state board (window 22)
 #include "Data/CRefPackageItemData.h"            // its payment devices
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
@@ -100,16 +114,6 @@ extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, i
                                                                  int nArg5);                       // 0x7B89E0
 extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
-// CIFMainPopup (control 25): its second panel, the equipment window (CIFEquipment).
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// CIFMainPopup: its first panel; OnCreate hands it windows 15 and 19 (+0x36C / +0x370).
-struct SMainPopupFirstPanelView
-{
-    BYTE    abyIFWnd[0x36C];   // the CIFWnd base
-    CIFWnd* pWnd15;            // +0x36C
-    CIFWnd* pWnd19;            // +0x370
-};
-extern SMainPopupFirstPanelView* (__thiscall* CIFMainPopup_GetFirstPanel)(CIFMainPopup* pPopup);   // 0x6A1D20
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -126,11 +130,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFEquipment: the item of equipment slot nSlot (its m_bValid is set while an item is in it).
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
-// CIFChatViewer (control 1): append a chat line.
-extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
-                                                          const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
@@ -272,6 +271,7 @@ namespace
     const int   WND_GUILD_STORAGE          = 145;
     const int   WND_SUMMONED_MOB_TIMER     = 151;
     const int   WND_MENTOR_MATCH           = 153;
+    const DWORD TIMER_LOGOUT_COUNTDOWN     = 9;     // StartLogoutCountdown / OnTimer
     const int   WND_HONOR_RANK             = 154;
     const int   WND_APPRENTICESHIP_JUDGE   = 155;
     const int   WND_GRANT_MAGIC_ATTRIBUTE  = 156;
@@ -284,6 +284,7 @@ namespace
 
     const DWORD NIF_WORLD_MAP              = 28;
     const DWORD NIF_QUEST_LIST             = 76;
+    const DWORD NIF_MINI_QUEST             = 173;
     const DWORD NIF_STALL_NETWORK          = 150;
     const DWORD NIF_REPUTATION             = 166;
     const DWORD NIF_ENCHANT                = 168;
@@ -868,16 +869,16 @@ BOOL CGInterface::LoadControlSettings()
 // --- window helpers ---
 
 // 0x798CF0
-CIFWnd* CGInterface::GetQuickPartyWnd()
+CIFQuickPartyWnd* CGInterface::GetQuickPartyWnd()
 {
-    return m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true);
+    return static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true));
 }
 
 // 0x798D00
 CIFMainPopup* CGInterface::GetMainPopup()
 {
-    // A CIFMainPopup (unported) registered as control 25.
-    return reinterpret_cast<CIFMainPopup*>(m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true));
+    // The CIFMainPopup registered as control 25.
+    return static_cast<CIFMainPopup*>(m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true));
 }
 
 // 0x7994E0
@@ -1040,6 +1041,35 @@ void CGInterface::SetActionFlag(BYTE bOn)
     m_by4F8 = bOn;
 }
 
+// 0x778C70
+void CGInterface::AddQuest(const SQuestInfo* pInfo)
+{
+    g_pLocalPlayer->GetQuestManager()->AddQuest(pInfo);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+}
+
+// 0x778CB0
+void CGInterface::RefreshQuest(const SQuestInfo* pQuest)
+{
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RefreshQuest(pQuest->m_questId);
+}
+
+// 0x778D10
+void CGInterface::RemoveQuest(DWORD dwQuestId)
+{
+    g_pLocalPlayer->GetQuestManager()->RemoveQuestEntry(dwQuestId);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RemoveActiveQuest(dwQuestId);
+    if ( dwQuestId == CNIFQuest::s_dwSelectedQuestId )
+        CNIFQuest::s_dwSelectedQuestId = 0;
+}
+
 // 0x778E50
 void CGInterface::SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC)
 {
@@ -1129,15 +1159,15 @@ void CGInterface::SetCursor(int nCursor)
 // 0x777B50
 void CGInterface::UpdateCachedIndex()
 {
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
-    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->IsValid() != 0);
+    CIFWnd* pEquipment = GetMainPopup()->GetEquipment();
+    m_dw61C = CACHED_INDEX_EMPTY - (static_cast<CIFEquipment*>(pEquipment)->GetEquipSlotObject(EQUIP_SLOT_6)->IsValid() != 0);
 }
 
 // 0x777C30
 void CGInterface::PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg)
 {
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    pszText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, pszText, 0, nArg);
 }
 
 // 0x777C60
@@ -1148,8 +1178,8 @@ void CGInterface::PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const 
     va_start(args, pszFormat);
     vswprintf_s(szText, CHAT_FORMAT_CHARS, pszFormat, args);
     va_end(args);
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    szText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, szText, 0, nArg);
 }
 
 // 0x78BB50
@@ -1268,11 +1298,11 @@ char CGInterface::OnCreate(int nParam)
     m_windows.FindValueByKey(CONTROL_WINDOW_23, true)->SetVisible(0);
     m_windows.FindValueByKey(WND_EXCHANGE, true)->SetVisible(0);
 
-    CIFMainPopup* pMainPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    CIFMainPopup* pMainPopup = static_cast<CIFMainPopup*>(m_pMainPopupWnd);
     CIFWnd* pWnd15 = m_windows.FindValueByKey(WND_NPC_STORE, true);
-    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd15 = pWnd15;
+    pMainPopup->GetInventory()->m_pNpcStoreWnd = pWnd15;
     CIFWnd* pWnd19 = m_windows.FindValueByKey(CONTROL_WINDOW_19, true);
-    CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd19 = pWnd19;
+    pMainPopup->GetInventory()->m_pStorageRoom = pWnd19;
 
     m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetAlpha(0xFF);   // CTextBoard slot 9
     m_windows.FindValueByKey(CONTROL_WINDOW_99, true)->SetVisible(0);
@@ -1564,14 +1594,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 // The panel windows (GInterfaceWndRelation.cpp of the original)
 // =====================================================================================================
 
-// CIFMainPopup (control 25, unported): which panel it shows, switching it, and the panels themselves.
-extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
-extern void   (__thiscall* CIFMainPopup_ShowPanel)(CIFMainPopup* pPopup, int nPanelId);           // 0x6A1F70
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20 (70)
-extern CGWnd* (__thiscall* CIFMainPopup_GetSkillWnd70A)(CIFMainPopup* pPopup);                   // 0x6A1D80 (73)
-extern CGWnd* (__thiscall* CIFMainPopup_GetFifthPanel)(CIFMainPopup* pPopup);                    // 0x6A1DE0 (72)
-extern CGWnd* (__thiscall* CIFMainPopup_GetQuestPanel)(CIFMainPopup* pPopup);                    // 0x6A1E10 (75)
-extern CGWnd* (__thiscall* CIFMainPopup_GetPanel77)(CIFMainPopup* pPopup);                       // 0x6A1E70 (77)
 // The windows the section toggles hand their arguments to (all unported).
 extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
 extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
@@ -1581,7 +1603,6 @@ extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot)
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
 extern BYTE (__thiscall* CIFRequestGuildWar_SetDialogMode)(CIFWnd* pWnd, BYTE byMode);           // 0x71B620
-extern BYTE (__thiscall* CIFMentorMatch_IsWnd200Open)(CIFWnd* pWnd);                             // 0x769530
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
@@ -1614,13 +1635,20 @@ namespace
     const int  EXT_QUICK_SLOT_RIGHT    = 26;    // default place: right edge - width - 26, y 181
     const int  EXT_QUICK_SLOT_Y        = 181;
 
+    // The panel getters of the toggles (the original passes the CIFMainPopup getters themselves).
+    CGWnd* InventoryPanel(CIFMainPopup* pPopup)       { return pPopup->GetInventory(); }
+    CGWnd* PartyPanel(CIFMainPopup* pPopup)           { return pPopup->GetPartyWnd(); }
+    CGWnd* SkillPanel(CIFMainPopup* pPopup)           { return reinterpret_cast<CGWnd*>(pPopup->GetSkillWnd()); }   // the view is the panel
+    CGWnd* PlayerInfoPanel(CIFMainPopup* pPopup)      { return pPopup->GetPlayerInfoWnd(); }
+    CGWnd* ApprenticeShipPanel(CIFMainPopup* pPopup)  { return pPopup->GetApprenticeShipWnd(); }
+
     // The main popup panel toggles: hide the popup when it already shows nPanelId, else show it and
     // switch to that panel unless the panel is already visible.
-    void ToggleMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    void ToggleMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (*pfnGetPanel)(CIFMainPopup*))
     {
         CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
-        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
-        if ( pPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, nPanelId) )
+        CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(pPopupWnd);
+        if ( pPopupWnd->IsVisible() && pPopup->IsPanelShown(nPanelId) )
         {
             pPopupWnd->SetVisible(0);
         }
@@ -1628,19 +1656,19 @@ namespace
         {
             pPopupWnd->SetVisible(1);
             if ( !pfnGetPanel(pPopup)->IsVisible() )
-                CIFMainPopup_ShowPanel(pPopup, nPanelId);
+                pPopup->SetPanel(nPanelId);
         }
         pInterface->OnWndToggled(pPopupWnd);
     }
 
     // The show-only variant (0x79AF20 / 0x79AF70).
-    void ShowMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (__thiscall* pfnGetPanel)(CIFMainPopup*))
+    void ShowMainPopupPanel(CGInterface* pInterface, int nPanelId, CGWnd* (*pfnGetPanel)(CIFMainPopup*))
     {
         CGWnd* pPopupWnd = pInterface->m_pMainPopupWnd;
-        CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(pPopupWnd);
+        CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(pPopupWnd);
         pPopupWnd->SetVisible(1);
         if ( !pfnGetPanel(pPopup)->IsVisible() )
-            CIFMainPopup_ShowPanel(pPopup, nPanelId);
+            pPopup->SetPanel(nPanelId);
         pInterface->OnWndToggled(pPopupWnd);
     }
 }
@@ -1728,45 +1756,45 @@ void CGInterface::ToggleWorldMapGuide()
 // 0x79B020
 void CGInterface::ToggleInventoryPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+    ToggleMainPopupPanel(this, PANEL_INVENTORY, InventoryPanel);
 }
 
 // 0x79AF20
 void CGInterface::ShowInventoryPanel()
 {
-    ShowMainPopupPanel(this, PANEL_INVENTORY, CIFMainPopup_GetInventoryWnd);
+    ShowMainPopupPanel(this, PANEL_INVENTORY, InventoryPanel);
 }
 
 // 0x79AE90
 void CGInterface::ToggleWindow72()
 {
-    ToggleMainPopupPanel(this, PANEL_72, CIFMainPopup_GetFifthPanel);
+    ToggleMainPopupPanel(this, PANEL_72, PartyPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_72);
 }
 
 // 0x79AE00
 void CGInterface::ToggleSkillPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_SKILL, CIFMainPopup_GetSkillWnd70A);
+    ToggleMainPopupPanel(this, PANEL_SKILL, SkillPanel);
 }
 
 // 0x79ACE0
 void CGInterface::ToggleQuestPanel()
 {
-    ToggleMainPopupPanel(this, PANEL_QUEST, CIFMainPopup_GetQuestPanel);
+    ToggleMainPopupPanel(this, PANEL_QUEST, PlayerInfoPanel);
 }
 
 // 0x79B0B0
 void CGInterface::ToggleWindow77()
 {
-    ToggleMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    ToggleMainPopupPanel(this, PANEL_77, ApprenticeShipPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_77);
 }
 
 // 0x79AF70
 void CGInterface::ShowPanel77()
 {
-    ShowMainPopupPanel(this, PANEL_77, CIFMainPopup_GetPanel77);
+    ShowMainPopupPanel(this, PANEL_77, ApprenticeShipPanel);
     g_GlobalDataManager.RequestWindowGuide(PANEL_77);
 }
 
@@ -2122,7 +2150,7 @@ void CGInterface::ToggleMentorMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_MENTOR_MATCH, true)->SetVisible(1);
         OnWndToggled(m_windows.FindValueByKey(WND_MENTOR_MATCH, true));
     }
-    else if ( pWnd && !CIFMentorMatch_IsWnd200Open(pWnd) )
+    else if ( pWnd && !static_cast<CIFMentorMatch*>(pWnd)->IsJoinProgressOpen() )   // 0x769530
     {
         // Not while its sub window 200 is open; the controls go without a hide.
         PlayCloseSound();
@@ -2556,15 +2584,15 @@ void CGInterface::ToggleGrantMagicAttributeWnd(BYTE bOpen)
 // 0x79D5B0: hide the main popup when it shows panel 74, else show it on panel 74.
 void CGInterface::ToggleWindow74()
 {
-    CIFMainPopup* pPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
-    if ( m_pMainPopupWnd->IsVisible() && CIFMainPopup_IsPanelShown(pPopup, PANEL_74) )
+    CIFMainPopup* pPopup = static_cast<CIFMainPopup*>(m_pMainPopupWnd);
+    if ( m_pMainPopupWnd->IsVisible() && pPopup->IsPanelShown(PANEL_74) )
     {
         m_pMainPopupWnd->SetVisible(0);
     }
     else
     {
         m_pMainPopupWnd->SetVisible(1);
-        CIFMainPopup_ShowPanel(pPopup, PANEL_74);
+        pPopup->SetPanel(PANEL_74);
     }
     OnWndToggled(m_pMainPopupWnd);
 }
@@ -2615,11 +2643,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
-extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);   // 0x6D5AB0
-extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
-// CIFPartyMatch (130): a join request window is open (owner free in the index).
-extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
@@ -2943,19 +2966,19 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_PARTY_MATCH, true)->SetVisible(1);
         LiftTradeWindow(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
         OnWndToggled(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
-        CIFParty_SetCtrl21Visible(CIFMainPopup_GetFifthPanel(GetMainPopup()), 0);
-        CIFParty_DestroySettingsDialog(CIFMainPopup_GetFifthPanel(GetMainPopup()));
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(0);
+        GetMainPopup()->GetPartyWnd()->DestroySettingsDialog();
         return;
     }
-    if ( !pWnd || IsJoinProgressWndOpen(pWnd) )
+    if ( !pWnd || static_cast<CIFPartyMatch*>(pWnd)->IsJoinProgressOpen() )
         return;
     g_pSoundBody->PlayUiSound(L"snd_window_close");
     pWnd->SetVisible(0);
     m_windows.DestroyControlsFromLayout(LString("PartyMatch"));
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
-    if ( !g_charDependentData.m_partyReg.m_entry.raw10[0] )
-        CIFParty_SetCtrl21Visible(CIFMainPopup_GetFifthPanel(GetMainPopup()), 1);
+    if ( !(BYTE)g_charDependentData.m_partyReg.m_entry.dwRegId )
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(1);
 }
 
 // 0x79DF10
@@ -2967,7 +2990,7 @@ void CGInterface::ToggleExchangeWnd(BYTE bOpen)
     {
         pExchange->SetVisible(1);
         static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-        CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);   // the popup is m_pMainPopupWnd (25)
+        GetMainPopup()->SetPanel(PANEL_INVENTORY);   // the popup is m_pMainPopupWnd (25)
         static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
         pExchange->RequestTailReorder();
         POINT pt;
@@ -3312,7 +3335,7 @@ void CGInterface::SendPetItemAction(int nAction, int nArea, BYTE bySlot)
 // 0x7901C0
 char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
 {
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
     CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
@@ -3332,6 +3355,13 @@ char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
         SendNetMessage(&msg);
     }
     return 1;
+}
+
+// 0x787BD0
+void CGInterface::AddLock(BYTE byLock)
+{
+    // "Lock : %d" (the trace function of the original is empty)
+    m_set4FC.insert(byLock);
 }
 
 // 0x787C10
@@ -3491,11 +3521,6 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
-// CIFEquipment / CIFMagicStateBoard (unported).
-extern CSOItem* (__thiscall* CIFEquipment_GetAvatarSlotItem)(CIFWnd* pEquipment, int nSlot);      // 0x6AB800
-extern BYTE     (__thiscall* CIFEquipment_AreAvatarSlotsEmpty)(CIFWnd* pEquipment);               // 0x6AB7A0
-extern int      (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);            // 0x6ABD50
-extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
 
 namespace
 {
@@ -3549,8 +3574,8 @@ namespace
 // 0x796660
 char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
 {
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
+    CIFWnd* pEquipment = GetMainPopup()->GetEquipment();
     CSOItem* pItem = pInventory->GetItemAt(nSlot);
     if ( !pItem->m_bValid )
         return 0;
@@ -3691,7 +3716,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 break;
             case 7:
-                if ( !(CIFEquipment_SumEquipmentRepairCost(pEquipment) + pInventory->SumRepairCost()) )
+                if ( !(static_cast<CIFEquipment*>(pEquipment)->SumEquipmentRepairCost() + pInventory->SumRepairCost()) )
                 {
                     PostClientError(6280);
                     return 0;
@@ -3726,7 +3751,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                             return 0;
                         }
                     }
-                    if ( pEquipment && !CIFEquipment_AreAvatarSlotsEmpty(pEquipment) )
+                    if ( pEquipment && !static_cast<CIFEquipment*>(pEquipment)->AreAvatarSlotsEmpty() )
                     {
                         PostClientError(6290);
                         return 0;
@@ -3800,7 +3825,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 if ( nTargetArea == kAvatarArea )
                 {
-                    CSOItem* pAvatar = CIFEquipment_GetAvatarSlotItem(pEquipment, nTargetSlot);
+                    CSOItem* pAvatar = static_cast<CIFEquipment*>(pEquipment)->GetAvatarSlotItem(nTargetSlot);
                     if ( pAvatar && STypeID(pAvatar->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
                     {
                         ShowTextMessage(this, 5, L"UIIT_MSG_NASRUN_WEAR_EXTENSION_ITEM_NOT_USE");
@@ -3867,8 +3892,8 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         else if ( dwParamType == kParamTypeSpeedUp )
         {
             const DWORD dwRefId = pRecord->dwID;
-            CIFWnd* pBoard = m_windows.FindValueByKey(WND_MAGIC_STATE_22, true);
-            if ( CIFMagicStateBoard_HasState(pBoard, 10, dwRefId) )
+            CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+            if ( pBoard->HasState(10, dwRefId) )
             {
                 ShowTextMessage(this, 0, L"UIIT_MSG_MOVE_SPEED_UP_FAIL_OVERLAP");
                 return 0;
@@ -4095,7 +4120,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         return;
     }
 
-    CIFInventory* pInventory = static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()));
+    CIFInventory* pInventory = GetMainPopup()->GetInventory();
     const BYTE kInv = kEquipmentSlotCount;      // inventory slot numbers follow the equipment slots
 
     SItemOperation op;
@@ -4328,7 +4353,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         if ( nDstArea == kAreaInventory )
         {
             const int nInventorySize = pInventory->GetItemListSize();
-            CIFMainPopup_GetSecondPanel(GetMainPopup());          // read but unused by the original
+            GetMainPopup()->GetEquipment();          // read but unused by the original
             if ( nSrcSlot < nInventorySize && nDstSlot < nInventorySize )
             {
                 op.bySlotFrom = (BYTE)nSrcSlot;
@@ -4748,7 +4773,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
         {
             // the storage (19) beside the inventory
             static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-            CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+            GetMainPopup()->SetPanel(PANEL_INVENTORY);
             static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
             pTradeWnd = m_windows.FindValueByKey(WND_STORAGE, true);
             pTradeWnd->SetVisible(1);
@@ -4771,7 +4796,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             else if ( m_set4FC.find(kTalkOptionShop) != m_set4FC.end() )
             {
                 static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
-                CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+                GetMainPopup()->SetPanel(PANEL_INVENTORY);
                 static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
@@ -4792,8 +4817,8 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
     if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
-         || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
-                                        kMagicStateTradeMode, 0) )
+         || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
+                ->HasState(kMagicStateTradeMode, 0) )
     {
         pStore->UpdateSellAllButtonForCos();
         SendNpcCloseRequest();
@@ -4814,20 +4839,10 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
 // 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
-// 0x6D5970 (free, index SyncPartySetting): the party panel (main popup panel 72) re-sends its setting.
-extern void  (__thiscall* CIFParty_SyncPartySetting)(CGWnd* pPartyPanel);                            // 0x6D5970
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
-// 0x7FDAA0 (CIFMagicStateBoard, inline GetItemStateMap): the item states of the board (window 22).
-struct SMagicItemStateView
-{
-    DWORD dwKind;          // +0x00
-    DWORD dwRefItemId;     // +0x04 the item that gives the state
-};
-extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
-// 0x6A1DB0 / 0x6A2B60 (CIFMainPopup / CIFAction): the fourth panel of the main popup / its cooldown.
+// 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
-extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
 // 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
 extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
@@ -4968,7 +4983,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         g_InterfaceNetSender.SendExchangeRequest(0);
         break;
     case HOTKEY_PARTY_SETTING:
-        CIFParty_SyncPartySetting(CIFMainPopup_GetFifthPanel(GetMainPopup()));
+        GetMainPopup()->GetPartyWnd()->OnInviteButton();
         break;
     case HOTKEY_PICK_UP_ITEM:
     {
@@ -5009,10 +5024,10 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
     case HOTKEY_STALL:
     {
         // A premium avatar shop state (consumable TypeID 3/3/3/4) on the magic state board asks first.
-        LMap<DWORD, SMagicItemStateView*>::Type* pStates =
-            CIFMagicStateBoard_GetItemStateMap(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+        CIFMagicStateBoard::ItemStateMap* pStates = static_cast<CIFMagicStateBoard*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->GetItemStateMap();
         bool bAvatarShop = false;
-        for ( LMap<DWORD, SMagicItemStateView*>::Type::iterator it = pStates->begin(); it != pStates->end(); ++it )
+        for ( CIFMagicStateBoard::ItemStateMap::iterator it = pStates->begin(); it != pStates->end(); ++it )
         {
             const SItemRecord* pRecord = g_GlobalDataManager.GetItemData(it->second->dwRefItemId);
             if ( STypeID(pRecord->wTypeBits).IsTypeId_3_3_3(4) )
@@ -5081,7 +5096,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
             const DWORD dwFortressId = g_GlobalDataManager.FindFortressIdByGuildName(strGuildName);
             if ( dwFortressId )
             {
-                if ( CIFAction_GetCooldown(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup())) <= 0 )
+                if ( CIFAction_GetCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd()) <= 0 )
                 {
                     g_InterfaceNetSender.SendOp705D(dwFortressId);
                     break;
@@ -5118,12 +5133,9 @@ extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInte
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
 extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
-// 0x7AB470 (CIFChatViewer, index SetWhisperPrefix): start a whisper line to *pName.
-extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
-struct SMallItemView;
-extern SMallItemView* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
+extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
                                                                         BYTE byTab, BYTE bySlot);       // 0x7E28E0
 // CGlobalDataManager (unported members).
 // 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
@@ -5153,13 +5165,6 @@ struct SNewItemMallView
 C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
 C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
 
-// A mall item of the shop slot window: its package item at +0x10 (inline 0x97FA90).
-struct SMallItemView
-{
-    BYTE            abyHead[0x10];
-    CSOPackageItem* pPackageItem;     // +0x10
-};
-C_ASSERT(offsetof(SMallItemView, pPackageItem) == 0x10);
 
 namespace
 {
@@ -5416,8 +5421,8 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
     if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
     {
         if ( bShift )   // inline 0x777D10: whisper to the clicked player
-            CIFChatViewer_SetWhisperPrefix(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true),
-                                           &pObject->m_strName);
+            static_cast<CIFChatViewer*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+                ->SetWhisperPrefix(&pObject->m_strName);
         if ( pCharactor->m_byStance == kStanceStall )
         {
             SendSelectTargetPacket(dwId);
@@ -5462,7 +5467,7 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
     if ( nMallKind != kMallKindItemMall )
         return 0;
 
-    if ( static_cast<CIFInventory*>(CIFMainPopup_GetInventoryWnd(GetMainPopup()))->CountEmptySlots() < nQuantity )
+    if ( GetMainPopup()->GetInventory()->CountEmptySlots() < nQuantity )
     {
         PostItemOperationError(kTextMallNoSlots);
         return 0;
@@ -5485,8 +5490,8 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
 
     const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
     CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
-    SMallItemView* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
-    CSOPackageItem* pPackageItem = pMallItem->pPackageItem;
+    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
+    CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;
     op.by014 = byShopIndex;
@@ -5729,4 +5734,24 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     default:
         break;
     }
+}
+
+// 0x780FE0
+void CGInterface::StartLogoutCountdown(BYTE byMode, int nSeconds)
+{
+    KillTimer(TIMER_LOGOUT_COUNTDOWN);
+    AddTimer(TIMER_LOGOUT_COUNTDOWN, 1000);
+    m_bCountdownActive = byMode;
+    m_dwCountdownDeadline = nSeconds;
+    wchar_t szText[256];
+    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_LOGOUT_REMAIN_TIME")->c_str(), nSeconds);
+    const LWString strText(szText);
+    ShowNotificationIfNonEmpty(&strText);
+    ShowSystemMessageByType(0, szText);
+}
+
+// 0x778A10
+void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor)
+{
+    static_cast<CIFChatModule*>(m_apWindowRef[byIndex])->AppendChatText(pszText, dwColor);
 }

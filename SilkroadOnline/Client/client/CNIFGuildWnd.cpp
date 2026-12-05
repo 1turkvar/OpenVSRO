@@ -804,12 +804,11 @@ void CNIFGuildWnd::OnGuildUpdate(CMsgStreamBuffer* pMsg)
     {
         BYTE byGuildFlags;
         *pMsg >> byGuildFlags;
-        // Only the low byte of dw10 changes: 0 clears it, other values are or-ed in.
-        BYTE* pbyFlags = reinterpret_cast<BYTE*>(&pGuild->dw10);
+        // 0 clears the soldier abilities, other values are or-ed in.
         if ( byGuildFlags )
-            *pbyFlags |= byGuildFlags;
+            pGuild->bySoldierAbilities |= byGuildFlags;
         else
-            *pbyFlags = 0;
+            pGuild->bySoldierAbilities = 0;
         CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
         if ( static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk()->IsVisible() )
         {

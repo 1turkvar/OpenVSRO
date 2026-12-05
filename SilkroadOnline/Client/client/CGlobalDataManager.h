@@ -116,6 +116,7 @@ struct SItemRecord;                     // Data/CItemData.h
 struct SItemReferenceEntry;             // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
+struct SNPCChatRecord;                  // Data/NPCChatData.h
 struct STypeID;
 
 class CGlobalDataManager
@@ -262,6 +263,11 @@ public:
     DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);           // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
     STeleportBuildingRecord*   GetTeleportBuildingRecord(DWORD dwRefObjId);        // 0x937F80
+    // 0x937FA0: the npcchat.txt row object of the NPC dwRefObjId (m_mapNPCChat); NULL if none.
+    CNPCChatData*              FindNpcChatData(DWORD dwRefObjId);                  // 0x937FA0
+    // 0x938000 (index GetMessageTipData): the npcchat.txt record of dwRefObjId (its message tip keys);
+    // NULL if none.
+    SNPCChatRecord*            GetMessageTipData(DWORD dwRefObjId);                // 0x938000
     // 0x93F670: the packed TypeID word of dwRefObjId's record.
     STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);               // 0x93F670
 
@@ -295,6 +301,13 @@ public:
     void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00
     // 0x937010 (index name FindMasteryRecordByByteKey): the mastery dwMasteryId; NULL if none.
     CMasteryData*              FindMasteryData(DWORD dwMasteryId);                 // 0x937010
+    // 0x936F90 (index GetSkillByGroupAndIndex): the skill group nRow of the mastery wMasteryId
+    // (m_mapSkillGroups; the row is range-checked); NULL without the mastery.
+    CSkillGroupData*           FindSkillGroupData(WORD wMasteryId, DWORD nRow);    // 0x936F90
+    // 0x937690 (index GetRecordByGroupAndIndex): FindSkillGroupData(...)->GetData() (no NULL check).
+    struct SSkillGroupRecord*  GetSkillGroupRecord(WORD wMasteryId, DWORD nRow);   // 0x937690
+    // 0x9376B0 (index GetMasteryRecord): FindMasteryData(dwMasteryId)->GetData() (no NULL check).
+    struct SMasteryRecord*     GetMasteryRecord(DWORD dwMasteryId);                // 0x9376B0
     // 0x8D83A0 (index FindEntryById, free): the skill-window slot table of dwMasteryId; NULL.
     SMasterySlotTable*         FindMasterySlotTable(DWORD dwMasteryId);            // 0x8D83A0
 
@@ -374,6 +387,9 @@ public:
     // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
     // window dwWndId (category 8); 0 without a manager.
     int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
+    // 0x8CBBC0 (index NotifyKind9Sub5, free): ask the event guide manager for the stall guide (category
+    // 9, entry 5); 0 without a manager.
+    int                        RequestStallGuide();                                // 0x8CBBC0
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.

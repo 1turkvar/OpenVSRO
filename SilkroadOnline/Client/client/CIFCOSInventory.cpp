@@ -1,4 +1,6 @@
 #include "CIFCOSInventory.h"
+#include "CIFSpecialtyDeal.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFCOS.h"
 #include "CIFSlotWithHelpForPackage.h"
@@ -35,16 +37,8 @@ extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // 0x00EE9B18  CIFSlot
 // --- unported callees ---
 class CIFMainPopup;
 class CSOPackageItem;
-// CIFMainPopup (unported): the inventory panel; a panel is shown.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                // 0x6A1D20
-extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
 // SCOSInfo (CCOSDataMgr.h; the member is unported): every one of the 7 x 28 item slots is empty.
 extern bool   (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);                      // 0x99DD00
-// CIFSpecialtyDeal (unported, the specialty trade window 67): sell pItem of the COS dwCosRefId / buy
-// the package pPackage for it; the item move it sends on "ok" (source area / slot, target area / slot).
-extern void   (__thiscall* CIFSpecialtyDeal_SetupItemSale)(CIFWnd* pDeal, CSOItem* pItem, DWORD dwCosRefId);                // 0x74F430
-extern void   (__thiscall* CIFSpecialtyDeal_SetupSpecialtyPurchase)(CIFWnd* pDeal, CSOPackageItem* pPackage, DWORD dwCosRefId);   // 0x74EE30
-extern void   (__thiscall* CIFSpecialtyDeal_SetTransactionValues)(CIFWnd* pDeal, int nSrcArea, int nSrcSlot, int nDstArea, int nDstSlot);   // 0x74E130
 // The quick-slot / drag alpha of every slot back to opaque (free function).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
@@ -372,10 +366,10 @@ int CIFCOSInventory::OnQuantityToInventoryResult(CIFMessageBox* /*pBox*/, int nR
 
     if ( nResult == 1 )
     {
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         if ( pInventory
              && g_pCGInterface->IsWndVisible(WND_MAIN_POPUP)
-             && CIFMainPopup_IsPanelShown(g_pCGInterface->GetMainPopup(), PANEL_INVENTORY) )
+             && g_pCGInterface->GetMainPopup()->IsPanelShown(PANEL_INVENTORY) )
         {
             CIFWnd* pCosWnd = InterfaceWindow(WND_COS);
             if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
@@ -408,8 +402,8 @@ void CIFCOSInventory::OpenSellItemDialog(CIFSlotWithHelp* pSlot, int /*nSlotKind
     CIFWnd* pDeal = g_pCGInterface->ShowSpecialtyDeal(1);
     if ( !pDeal && !BSAssertDialog(578, "D:\\vss-od\\Silkroad\\Client\\client\\IFCOSInventory.cpp", "pDealWnd") )
         __debugbreak();
-    CIFSpecialtyDeal_SetupItemSale(pDeal, pItem, pCos->dwRefId);
-    CIFSpecialtyDeal_SetTransactionValues(pDeal, AREA_COS, SLOTS_PER_PAGE * GetCurrentPage() + pSlot->GetSourceIndex(),
+    static_cast<CIFSpecialtyDeal*>(pDeal)->SetupItemSale(pItem, pCos->dwRefId);
+    static_cast<CIFSpecialtyDeal*>(pDeal)->SetTransactionValues(AREA_COS, SLOTS_PER_PAGE * GetCurrentPage() + pSlot->GetSourceIndex(),
                                           AREA_NPC_SHOP, -1);
 }
 
@@ -430,13 +424,13 @@ void CIFCOSInventory::OpenBuyItemDialog(CGWnd* pSlot, int /*nSlotKind*/)
     CIFWnd* pDeal = g_pCGInterface->ShowSpecialtyDeal(1);
     if ( !pDeal && !BSAssertDialog(599, "D:\\vss-od\\Silkroad\\Client\\client\\IFCOSInventory.cpp", "pDealWnd") )
         __debugbreak();
-    CIFSpecialtyDeal_SetupSpecialtyPurchase(pDeal, pPackage, pCos->dwRefId);
+    static_cast<CIFSpecialtyDeal*>(pDeal)->SetupSpecialtyPurchase(pPackage, pCos->dwRefId);
 
     const int nTab  = pStore->m_anTabIds[pStore->m_nCurTab];
     const int nPage = pStore->m_nCurPage;
     const int nStoreSlot = static_cast<CIFSlotWithHelpForPackage*>(pSlot)->GetItemId()
                          + STORE_SLOTS_PER_PAGE * (nPage + STORE_PAGES_PER_TAB * nTab);
-    CIFSpecialtyDeal_SetTransactionValues(pDeal, AREA_NPC_SHOP, nStoreSlot, AREA_COS, -1);
+    static_cast<CIFSpecialtyDeal*>(pDeal)->SetTransactionValues(AREA_NPC_SHOP, nStoreSlot, AREA_COS, -1);
 }
 
 // 0x7A70E0

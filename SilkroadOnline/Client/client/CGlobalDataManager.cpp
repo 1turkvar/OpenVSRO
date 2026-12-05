@@ -196,6 +196,8 @@ namespace
     // The event-guide categories of an item (RequestItemGuide) and an opened window (RequestWindowGuide).
     const DWORD GUIDE_CATEGORY_ITEM   = 4;
     const DWORD GUIDE_CATEGORY_WINDOW = 8;
+    const DWORD GUIDE_CATEGORY_STALL  = 9;
+    const DWORD GUIDE_STALL_ENTERED   = 5;
 
     // The service column of most tables: rows with 0 are skipped.
     int ReadIntColumn(CStringProcessW* pLine)
@@ -2646,6 +2648,23 @@ DWORD CGlobalDataManager::FindRecordIdByName(LWString strCodeName)
 // The item option finders (CSOItem / CSOPackageItem)
 // ================================================================================================
 
+// 0x937FA0
+CNPCChatData* CGlobalDataManager::FindNpcChatData(DWORD dwRefObjId)
+{
+    LMap<DWORD, CNPCChatData*>::Type::iterator it = m_mapNPCChat.find(dwRefObjId);
+    if (it == m_mapNPCChat.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x938000: the original looks the row up twice.
+SNPCChatRecord* CGlobalDataManager::GetMessageTipData(DWORD dwRefObjId)
+{
+    if (!FindNpcChatData(dwRefObjId))
+        return NULL;
+    return FindNpcChatData(dwRefObjId)->GetData();
+}
+
 // 0x9380C0
 CMagicOptionData* CGlobalDataManager::FindMagicOption(DWORD dwId)
 {
@@ -3131,6 +3150,27 @@ CMasteryData* CGlobalDataManager::FindMasteryData(DWORD dwMasteryId)
     return it->second;
 }
 
+// 0x936F90
+CSkillGroupData* CGlobalDataManager::FindSkillGroupData(WORD wMasteryId, DWORD nRow)
+{
+    LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type::iterator it = m_mapSkillGroups.find(wMasteryId);
+    if ( it == m_mapSkillGroups.end() )
+        return NULL;
+    return (*it->second)[nRow];
+}
+
+// 0x937690
+SSkillGroupRecord* CGlobalDataManager::GetSkillGroupRecord(WORD wMasteryId, DWORD nRow)
+{
+    return FindSkillGroupData(wMasteryId, nRow)->GetData();
+}
+
+// 0x9376B0
+SMasteryRecord* CGlobalDataManager::GetMasteryRecord(DWORD dwMasteryId)
+{
+    return FindMasteryData(dwMasteryId)->GetData();
+}
+
 // 0x8D83A0: the tables are in the mastery map's order (AllocateMasterySlotTables).
 SMasterySlotTable* CGlobalDataManager::FindMasterySlotTable(DWORD dwMasteryId)
 {
@@ -3559,6 +3599,14 @@ int CGlobalDataManager::RequestWindowGuide(DWORD dwWndId)
     if (!m_pEventGuideManager)
         return 0;
     return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_WINDOW, dwWndId);
+}
+
+// 0x8CBBC0
+int CGlobalDataManager::RequestStallGuide()
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_STALL, GUIDE_STALL_ENTERED);
 }
 
 // 0x8CBC20

@@ -4,6 +4,8 @@
 #include "BSLib/PoolStl.h"    // LVector, LWString
 
 struct SUIEventInfo;
+struct SPartyMatchRegistration;
+struct SMentorRegPacket;
 
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
@@ -11,6 +13,9 @@ struct SInterfaceNetSenderView
 {
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
     void SendGuideShownMask(unsigned __int64 qwMask);
+    // 0x81F030 (index SendRestartRequest): request 0x7005 {byType}: back to the character selection (2)
+    // or out of the game (1) (CIFSystemWnd).
+    void SendRestartRequest(BYTE byType);
     // 0x8223A0 (index SendOp705EItemAction): send the interface request pEvent (CNIFGuildIntroWnd: type
     // 26, the guild introduction text).
     void SendUIEvent(SUIEventInfo* pEvent);
@@ -45,12 +50,31 @@ struct SInterfaceNetSenderView
     // 0x81C5B0 (index SendActionRequestSubtype5): request 0x7074 {1, 5, dwSlot, [dwArg,] 0}, the answer of
     // the silk-mall item cancel box (MSGBOX_SILKMALL_ITEM_CANCEL) for the item dwSlot.
     void SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg);
+    // 0x81CAD0 (index SendPartyLeaveRequest): request 0x7061 (no body), leave the party.
+    void SendPartyLeaveRequest();
+    // 0x81CB70 (index SendPartyBanRequest): request 0x7063 {dwPlayerId}, the leader bans a member.
+    void SendPartyBanRequest(DWORD dwPlayerId);
     // 0x81CC30 / 0x81CD20: request 0x3080, accept {1, 1} / refuse {2, text 0x2C0C} the party invitation.
     void SendPartyInviteAccept();
     void SendPartyInviteRefuse();
     // 0x81CE00 / 0x81CEF0: the same for the second party invitation box (refuse: text 0x2C17).
     void SendPartyInvite2Accept();
     void SendPartyInvite2Refuse();
+    // 0x81CFD0 / 0x81D090 / 0x81D150 (index SendOp706B / SendOp706C / SendOp706D): the party match:
+    // request 0x706B {dwRegId} delete the own registration, 0x706C {byPage} the list page byPage,
+    // 0x706D {dwRegId} ask to join the party of registration dwRegId.
+    void SendPartyMatchDelete(DWORD dwRegId);
+    void SendPartyMatchListRequest(BYTE byPage);
+    void SendPartyMatchJoinRequest(DWORD dwRegId);
+    // 0x81D210 (index SendPacket306E): request 0x306E {dwRequestA, dwRequestB, byAnswer}, the party
+    // leader answers a party match join request (CIFPartyMatchReqJoin: 0 refuse, 1 accept, 2 timed out).
+    void SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer);
+    // 0x81D2F0 / 0x81D3B0 / 0x81D470 (index SendOp747C / SendOp747D / SendOp747E): the mentor match:
+    // request 0x747C {dwRegId} delete the own registration, 0x747D {byPage} the list page byPage,
+    // 0x747E {dwRegId} ask to join the training camp of registration dwRegId.
+    void SendMentorMatchDelete(DWORD dwRegId);
+    void SendMentorMatchListRequest(BYTE byPage);
+    void SendMentorMatchJoinRequest(DWORD dwRegId);
     // 0x81D530 (index SendOp347F): request 0x347F {dwRequestA, dwRequestB, bAccept}, answer the party
     // match join request.
     void SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
@@ -64,6 +88,10 @@ struct SInterfaceNetSenderView
     void SendExchangeCancel();
     // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
     void SendExchangeAnswer(BYTE byAnswer);
+    // 0x81DC60 / 0x81DD20 (index SendPacket70A1 / SendPacket70A2): request 0x70A1 {dwSkillId} learn the
+    // skill / 0x70A2 {dwMasteryId, byLevels} raise the mastery (CIFSkillPracticeBox::OnConfirm).
+    void SendSkillLearn(DWORD dwSkillId);
+    void SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels);
     // The NPC talk requests (CIF_NPCTalk; dwNpcId: the unique id of the NPC talked with), in address
     // order:
     // 0x81DDF0 (index SendTeleportRequest): teleport through the gate dwNpcId to dwTarget (nMode 1:
@@ -150,6 +178,14 @@ struct SInterfaceNetSenderView
     void SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass, LString strName);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
+    // 0x823D30 / 0x823DF0 (index SendPartyMatchRegistration / SendPartyMatchUpdate): request 0x7069
+    // register / 0x706A edit the party match entry *pReg (written by 0x823C20).
+    void SendPartyMatchRegister(const SPartyMatchRegistration* pReg);
+    void SendPartyMatchUpdate(const SPartyMatchRegistration* pReg);
+    // 0x823EB0 / 0x823F70 (index SendOp747A / SendOp747B): request 0x747A register / 0x747B modify the
+    // mentor match registration *pReg (written by 0x823CC0).
+    void SendMentorMatchRegister(const SMentorRegPacket* pReg);
+    void SendMentorMatchUpdate(const SMentorRegPacket* pReg);
     // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
     // 3 another page), the page, the item group and the class (CNIFStallNetwork::SendSearch).
     void SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass);
@@ -162,6 +198,9 @@ struct SInterfaceNetSenderView
     // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
     // sends the storage window's +0x7C8 value with 0 on close.
     void SendOp7250Or7251(DWORD dwValue, int nOpen);
+    // 0x820980 (index SendOp7252): request 0x7252, the guild storage contents (CNetProcessSecond, the
+    // guild storage opened).
+    void SendOp7252();
     // 0x820B20 (index SendOp3303AndClose): request 0x3303 {dwRequestA, dwRequestB, bAccept}, answer the
     // friend request.
     void SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
@@ -172,6 +211,10 @@ struct SInterfaceNetSenderView
     void SendLetterRead(BYTE byIndex);
     // 0x820D70 (index SendPacket730A): request 0x730A {byIndex}, delete the letter byIndex.
     void SendLetterDelete(BYTE byIndex);
+    // 0x820E30 / 0x820F10 (index SendPacket7202 / SendPacket7203): request 0x7202 / 0x7203 {dwScrollItemId,
+    // dwTargetId, byNewLevel}, withdraw the skill / mastery dwTargetId down to byNewLevel with the scroll.
+    void SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillId, BYTE byNewLevel);
+    void SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMasteryId, BYTE byNewLevel);
     // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
     // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
     void SendLetter(LWString* pAddressee, LWString* pText);
@@ -187,8 +230,27 @@ struct SInterfaceNetSenderView
     // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
     // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
     void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);
+    // 0x821850 (index SendPacket7160): request 0x7160 {dwKind, dwRefItemId}, the state of an item
+    // state of the magic state board (CIFMagicStateBoard::RefreshItemStateData).
+    void SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId);
     // 0x821D80 (index SendOp7121): request 0x7121 {wShopGroupId}, the stock of the item mall shop.
     void SendItemMallStockRequest(WORD wShopGroupId);
+    // The alchemy requests of the CAlchemyMgr pages (pSlots: the inventory slots of the loaded items).
+    // 0x8210F0 (index SendAlchemyStart): the reinforce kind byKind (0 elixir, 1 attribute stone,
+    // 2 magic stone) of the loaded ingredient (CAlchemyMgrReinforce::SendPrepareRequest).
+    void SendAlchemyReinforceKind(BYTE byKind);
+    // 0x825830 (index SendAccessoryDecompositionSlots): byMode 2 disjoint *pSlots, 1 cancel (NULL).
+    void SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots);
+    // 0x8259A0 (index SendEquipmentDecompositionSlots): dismantle *pSlots.
+    void SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots);
+    // 0x825AE0 (index SendManufacturingSlots): byMode 2 manufacture from *pSlots.
+    void SendManufacturing(BYTE byMode, LVector<BYTE>::Type* pSlots);
+    // 0x825C50 (index SendReinforcementSlotVector): reinforce with an elixir: byKind 3 for a 3/3/10/1
+    // or 3/2/3/1 ingredient, 8 for a 3/3/10/4 one.
+    void SendReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind);
+    // 0x825DC0 (index SendAdvancedReinforcementSlotVector): the attribute (1) / magic (2) stone
+    // reinforcement.
+    void SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind);
     // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
     void SendPartySummonRequest(DWORD dwPlayerId);
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party

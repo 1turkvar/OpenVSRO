@@ -1,4 +1,5 @@
 #include "CNIFStallNetwork.h"
+#include "CIFChatViewer.h"
 #include "CNIFStallNetworkSlot.h"
 #include "CNIFStallNetworkMsgBox.h"
 #include "CNIFComboBox.h"
@@ -13,6 +14,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "StringConvert.h"                      // MultiToLWString
 #include "client/MsgStreamBuffer.h"             // CMsgStreamBuffer
 #include "SGWndRuntimeClass.h"
@@ -35,13 +37,6 @@ BYTE CNIFStallNetwork::s_bSearchRequested = 0;
 SStallNetworkEntry CNIFStallNetwork::s_buyEntry;
 
 // --- unported callees ---
-class CIFMainPopup;
-// CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
-// CIFChatViewer (the chat viewer, interface 1).
-extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
-// The viewer's input line (its +0x4A0 child).
-extern CGWnd* (__thiscall* CIFChatViewer_GetInputWnd)(CIFWnd* pViewer);                              // 0x7A9B90
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // not NULL) gets the colour of the amount.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
@@ -366,8 +361,9 @@ void CNIFStallNetwork::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArg
     if ( !m_pSelectedSlot )
         return;
     LWString strSeller = MultiToLWString(m_pSelectedSlot->m_pEntry->strSellerName);
-    CIFChatViewer_SetWhisperPrefix(g_pCGInterface->GetChatViewer(), &strSeller);   // inlined 0x777D10
-    CIFChatViewer_GetInputWnd(g_pCGInterface->GetChatViewer())->SetFocusWindow(); // 0x7A9A70
+    CIFChatViewer* pChatViewer = static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer());
+    pChatViewer->SetWhisperPrefix(&strSeller);   // inlined 0x777D10
+    pChatViewer->FocusInput();                   // 0x7A9A70
 }
 
 // 0x6C71F0
@@ -387,7 +383,7 @@ void CNIFStallNetwork::OnSortClicked(const int* /*pInfo*/, const void* /*pArgume
 // 0x6BECB0
 void CNIFStallNetwork::UpdateGold()
 {
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     LWString strGold;
     FormatInt64Grouped(&strGold, pInventory->m_n64Gold, 3, NULL);
     m_pGoldLabel->SetTextFormatted(L"%s %s", strGold.c_str(), g_TextStringManager.GetText(s_szTextGold)->c_str());
@@ -645,7 +641,7 @@ void CNIFStallNetwork::OnBuySucceeded()
     if ( !m_pCurrentPage )
     {
         // No page (the window was reopened): only the inventory view.
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         s_buyEntry.item.m_bValid = 1;
         pInventory->RefreshSlot(-1, &s_buyEntry.item);
         return;
@@ -664,7 +660,7 @@ void CNIFStallNetwork::OnBuySucceeded()
     {
         if ( m_pSelectedSlot->m_pEntry == &*it )
         {
-            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
             it->item.m_bValid = 1;
             pInventory->RefreshSlot(-1, &it->item);
             m_pCurrentPage->erase(it);

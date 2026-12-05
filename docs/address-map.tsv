@@ -28701,6 +28701,112 @@ sro_client	0x606dc0	sub_606DC0	CNIFQuestReward_ItemWnd::DeselectReward
 sro_client	0x607350	sub_607350	CNIFQuestReward_ItemWnd::OnSlotClickedMulti
 sro_client	0x607450	sub_607450	CNIFQuestReward_ItemWnd::OnSlotClickedSingle
 sro_client	0x93b2d0	sub_93B2D0	CGlobalDataManager::FindQuestReward
+sro_client	0x898600	sub_898600	CNetProcessSecond::CNetProcessSecond
+sro_client	0x88f370	sub_88F370	CNetProcessSecond::~CNetProcessSecond
+sro_client	0x88f610	sub_88F610	CNetProcessSecond::`scalar deleting destructor'
+sro_client	0x894a50	sub_894A50	CNetProcessSecond::ReturnZeroForArgument
+sro_client	0x8980e0	sub_8980E0	CNetProcessSecond::RegisterPacketHandlers
+sro_client	0x88d160	sub_88D160	CNetProcessSecond::OnGuildStorageClosed
+sro_client	0x88d1d0	sub_88D1D0	CNetProcessSecond::OnGuildStorageBegin
+sro_client	0x88d240	sub_88D240	CNetProcessSecond::HandleGuildStorageItemList
+sro_client	0x88d390	sub_88D390	CNetProcessSecond::OnResult2SkipWord
+sro_client	0x88d570	sub_88D570	CNetProcessSecond::OnDelayGaugeStart
+sro_client	0x88d5c0	sub_88D5C0	CNetProcessSecond::OnDelayGaugeResult
+sro_client	0x88d690	sub_88D690	CNetProcessSecond::OnGachaDrawResult
+sro_client	0x88d700	sub_88D700	CNetProcessSecond::OnGachaPlayResult
+sro_client	0x88d750	sub_88D750	CNetProcessSecond::OnGuildPointsDonated
+sro_client	0x88d840	sub_88D840	CNetProcessSecond::OnGuildSummonRequest
+sro_client	0x88d8c0	sub_88D8C0	CNetProcessSecond::OnResult2Error16
+sro_client	0x88d910	sub_88D910	CNetProcessSecond::OnGuildSummonResult
+sro_client	0x88d9c0	sub_88D9C0	CNetProcessSecond::OnGuildSoldierAbilities
+sro_client	0x88da80	sub_88DA80	CNetProcessSecond::OnResultError1
+sro_client	0x88dad0	sub_88DAD0	CNetProcessSecond::OnReuseDelayInfo
+sro_client	0x88dca0	sub_88DCA0	CNetProcessSecond::OnStallNetworkSearchResult
+sro_client	0x88dec0	sub_88DEC0	CNetProcessSecond::OnStallNetworkBuyResult
+sro_client	0x88df60	sub_88DF60	CNetProcessSecond::OnSkipByte
+sro_client	0x88e090	sub_88E090	CNetProcessSecond::OnCooldownList
+sro_client	0x88e1c0	sub_88E1C0	CNetProcessSecond::OnResult2Error31
+sro_client	0x88e210	sub_88E210	CNetProcessSecond::OnTradeQuotations
+sro_client	0x88e690	sub_88E690	CNetProcessSecond::OnGuildStorageEnd
+sro_client	0x88eb10	sub_88EB10	CNetProcessSecond::OnAppendChunk
+sro_client	0x88f630	sub_88F630	CNetProcessSecond::OnGuildStorageOpened
+sro_client	0x88f880	sub_88F880	CNetProcessSecond::OnGachaAnnounce
+sro_client	0x88f9e0	sub_88F9E0	CNetProcessSecond::OnGuildNickNameGranted
+sro_client	0x88fd00	sub_88FD00	CNetProcessSecond::OnFortressPositionGranted
+sro_client	0x890210	sub_890210	CNetProcessSecond::OnFortressPositionChanged
+sro_client	0x8905d0	sub_8905D0	CNetProcessSecond::OnGuildNickNameChanged
+sro_client	0x891080	sub_891080	CNetProcessSecond::OnSafeTradeState
+sro_client	0x895530	sub_895530	CNetProcessSecond::OnGuildLetterSent
+sro_client	0x895810	sub_895810	CNetProcessSecond::OnGuildEmblemChanged
+sro_client	0xb92970	sub_B92970	CObjChild::RegisterWithCurrentProcess
+sro_client	0xb92990	sub_B92990	CObjChild::UnregisterFromCurrentProcess
+sro_client	0x88b200	sub_88B200	CNetProcessIn::OnNpcSelected
+sro_client	0x88bf30	sub_88BF30	CNetProcessIn::OnItemChanged
+sro_client	0x937fa0	sub_937FA0	CGlobalDataManager::FindNpcChatData
+sro_client	0x938000	sub_938000	CGlobalDataManager::GetMessageTipData
+sro_client	0x880be0	sub_880BE0	CNetProcessIn::OnSkillLearned
+sro_client	0x880cc0	sub_880CC0	CNetProcessIn::OnMasteryLevelUp
+sro_client	0x880db0	sub_880DB0	CNetProcessIn::OnSkillWithdrawn
+sro_client	0x880e90	sub_880E90	CNetProcessIn::OnMasteryWithdrawn
+sro_client	0x8811e0	sub_8811E0	CNetProcessIn::OnQuestStateChanged
+sro_client	0x8812b0	sub_8812B0	CNetProcessIn::OnQuestUpdate
+sro_client	0x8821c0	sub_8821C0	CNetProcessIn::OnXmasEventResult
+sro_client	0x888da0	sub_888DA0	CNetProcessIn::OnDumpSentOpcodes
+sro_client	0x778c70	sub_778C70	CGInterface::AddQuest
+sro_client	0x778cb0	sub_778CB0	CGInterface::RefreshQuest
+sro_client	0x778d10	sub_778D10	CGInterface::RemoveQuest
+sro_client	0x778840	sub_778840	CGInterface::UpdateSkillShortcuts (inline: GetUnderMenuBar()->UpdateSkillShortcuts)
+sro_client	0x9c0b50	sub_9C0B50	SPlayerSkillLists::HasMastery
+sro_client	0x9c0b90	sub_9C0B90	SPlayerSkillLists::IsSkillOrHigherKnown
+sro_client	0x9c0f40	sub_9C0F40	SPlayerSkillLists::FindSkillByGroup
+sro_client	0x9c1180	sub_9C1180	SPlayerSkillLists::FindMastery
+sro_client	0x9c1240	sub_9C1240	SPlayerSkillLists::RemoveSkill
+sro_client	0x9c12b0	sub_9C12B0	SPlayerSkillLists::AddSkill
+sro_client	0x9c15d0	sub_9C15D0	SPlayerSkillLists::LearnSkill
+sro_client	0x9c1750	sub_9C1750	SPlayerSkillLists::ReplaceSkill
+sro_client	0x8a5750	sub_8A5750	CNetProcessIn::OnObjectMove
+sro_client	0x898f80	sub_898F80	CNetProcessThird::OnInterfaceIconSet
+sro_client	0x898ff0	sub_898FF0	CNetProcessThird::OnInterfaceIconSet (copy)
+sro_client	0x899060	sub_899060	CNetProcessThird::OnInterfaceIconCleared
+sro_client	0x8992b0	sub_8992B0	CNetProcessThird::OnSkillStateAdded
+sro_client	0x899350	sub_899350	CNetProcessThird::OnSkipStateRecord
+sro_client	0x8993b0	sub_8993B0	CNetProcessThird::OnSkillStateRemoved
+sro_client	0x899420	sub_899420	CNetProcessThird::OnSkillStateCount
+sro_client	0x899480	sub_899480	CNetProcessThird::OnItemStateAdded
+sro_client	0x8994e0	sub_8994E0	CNetProcessThird::OnSkipThreeDwords
+sro_client	0x899530	sub_899530	CNetProcessThird::OnItemStateRemoved
+sro_client	0x899580	sub_899580	CNetProcessThird::OnSkipResultB160
+sro_client	0x8995e0	sub_8995E0	CNetProcessThird::OnResult2Error1
+sro_client	0x899730	sub_899730	CNetProcessThird::OnTrainingCampResult
+sro_client	0x8997a0	sub_8997A0	CNetProcessThird::OnResult2Error29ClearWait
+sro_client	0x899800	sub_899800	CNetProcessThird::OnResult2Error29
+sro_client	0x899850	sub_899850	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x8998a0	sub_8998A0	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x8998f0	sub_8998F0	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x899940	sub_899940	CNetProcessThird::OnTrainingCampNoticeUpdated
+sro_client	0x89a540	sub_89A540	CNetProcessThird::OnEventIconState
+sro_client	0x89a6c0	sub_89A6C0	CNetProcessThird::OnResultError35
+sro_client	0x89a710	sub_89A710	CNetProcessThird::OnResult2Error13
+sro_client	0x89a760	sub_89A760	CNetProcessThird::OnResultError1
+sro_client	0x89a7b0	sub_89A7B0	CNetProcessThird::OnEventObjectState
+sro_client	0x89a9a0	sub_89A9A0	CNetProcessThird::OnOpenMarketClosed
+sro_client	0x89afa0	sub_89AFA0	CNetProcessThird::OnOpenMarketTicketTime
+sro_client	0x899cf0	sub_899CF0	CNetProcessThird::OnCosTimedEffectAdded
+sro_client	0x899e60	sub_899E60	CNetProcessThird::OnCosTimedEffectDuration
+sro_client	0x899f40	sub_899F40	CNetProcessThird::OnItemGranted
+sro_client	0x89a0d0	sub_89A0D0	CNetProcessThird::OnItemParamTimerStarted
+sro_client	0x89a1a0	sub_89A1A0	CNetProcessThird::OnItemParamTimerEnded
+sro_client	0x89a250	sub_89A250	CNetProcessThird::OnServerDate
+sro_client	0x89a310	sub_89A310	CNetProcessThird::OnReputationInfo
+sro_client	0x89a4c0	sub_89A4C0	CNetProcessThird::OnReputationValues
+sro_client	0x89a590	sub_89A590	CNetProcessThird::OnPartySummonUsers
+sro_client	0x89f010	sub_89F010	CNetProcessThird::OnPartySummonRequest
+sro_client	0x89b660	sub_89B660	CNetProcessThird::OnSkillStateUsed
+sro_client	0x8986c0	sub_8986C0	CNetProcessThird::OnTrainingCampData
+sro_client	0x899630	sub_899630	CNetProcessThird::OnTrainingCampOpened
+sro_client	0x89bae0	sub_89BAE0	CNetProcessThird::OnTrainingCampHonorBuff
+sro_client	0x89bcc0	sub_89BCC0	CNetProcessThird::OnTrainingCampBuff
+sro_client	0x89bf00	sub_89BF00	CNetProcessThird::OnTrainingCampBuffTime
 sro_client	0x583eb0	sub_583EB0	CNIFBattleArenaRuleWnd::CNIFBattleArenaRuleWnd
 sro_client	0x584a20	sub_584A20	CNIFBattleArenaRuleWnd::~CNIFBattleArenaRuleWnd
 sro_client	0x584c40	sub_584C40	CNIFBattleArenaRuleWnd::`scalar deleting destructor'
@@ -28803,6 +28909,216 @@ sro_client	0x629690	sub_629690	CNIFWorldMapGuideSubSlot::OnCreate
 sro_client	0x629870	sub_629870	CNIFWorldMapGuideSubSlot::StubReturnZero30
 sro_client	0x6296c0	sub_6296C0	CNIFWorldMapGuideSubSlot::SetSelected
 sro_client	0x629c70	sub_629C70	CNIFWorldMapGuideSubSlot::InitializeContents
+sro_client	0x6ab480	sub_6AB480	CIFEquipment::DestroyObject
+sro_client	0x6ab4b0	sub_6AB4B0	CIFEquipment::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6ab4c0	sub_6AB4C0	CIFEquipment::CIFEquipment
+sro_client	0x6ab5b0	sub_6AB5B0	CIFEquipment::GetClassMetadataAddress (vslot 0)
+sro_client	0x6ab5c0	sub_6AB5C0	CIFEquipment::~CIFEquipment
+sro_client	0x6ab690	sub_6AB690	CIFEquipment::UpdatePreviewModel
+sro_client	0x6ab6b0	sub_6AB6B0	CIFEquipment::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6ab6e0	sub_6AB6E0	CIFEquipment::GetEquipSlotObject
+sro_client	0x6ab700	sub_6AB700	CIFEquipment::FindMatchingEquippedSlot
+sro_client	0x6ab780	sub_6AB780	CIFEquipment::GetAvatarSlotWnd
+sro_client	0x6ab7a0	sub_6AB7A0	CIFEquipment::AreAvatarSlotsEmpty
+sro_client	0x6ab7d0	sub_6AB7D0	CIFEquipment::GetAvatarItemIndex
+sro_client	0x6ab800	sub_6AB800	CIFEquipment::GetAvatarSlotItem
+sro_client	0x6ab820	sub_6AB820	CIFEquipment::OnCreateComplete (vslot 49)
+sro_client	0x6ab830	sub_6AB830	CIFEquipment::SetAmmunitionQuantity
+sro_client	0x6ab850	sub_6AB850	CIFEquipment::GetEquipSlotWnd
+sro_client	0x6ab870	sub_6AB870	CIFEquipment::SetSlotTooltipContext
+sro_client	0x6ab8a0	sub_6AB8A0	CIFEquipment::StartSlotFlash1
+sro_client	0x6ab8c0	sub_6AB8C0	CIFEquipment::StartSlotFlash2
+sro_client	0x6ab8e0	sub_6AB8E0	CIFEquipment::RefreshChangedItems
+sro_client	0x6ab920	sub_6AB920	CIFEquipment::OnRotateLeft
+sro_client	0x6ab960	sub_6AB960	CIFEquipment::OnRotateRight
+sro_client	0x6ab9a0	sub_6AB9A0	CIFEquipment::OnRotateReset
+sro_client	0x6ab9c0	sub_6AB9C0	CIFEquipment::HasArmorSet
+sro_client	0x6aba20	sub_6ABA20	CIFEquipment::ShowEquipSkills
+sro_client	0x6aba50	sub_6ABA50	CIFEquipment::GetHelpOverlay
+sro_client	0x6abb20	sub_6ABB20	CIFEquipment::~CIFEquipment (CTextBoard thunk, compiler)
+sro_client	0x6abb30	sub_6ABB30	STypeID::IsTypeId_3_1_7_5
+sro_client	0x6abb70	sub_6ABB70	STypeID::IsTypeId_3_1_13_3
+sro_client	0x6abbb0	sub_6ABBB0	CIFEquipment::GetClassMetadataValue (vslot 1)
+sro_client	0x6abbc0	sub_6ABBC0	CIFEquipment::CreateObject
+sro_client	0x6abc30	sub_6ABC30	CIFEquipment::~CIFEquipment (scalar deleting, vslot 2)
+sro_client	0x6abc50	sub_6ABC50	CIFEquipment::UpdateCharacterPreview
+sro_client	0x6abcd0	sub_6ABCD0	CIFEquipment::GetAvatarSlotIndex
+sro_client	0x6abd50	sub_6ABD50	CIFEquipment::SumEquipmentRepairCost
+sro_client	0x6abde0	sub_6ABDE0	CIFEquipment::UpdateSlotVisibility
+sro_client	0x6abf60	sub_6ABF60	CIFEquipment::ToggleAvatarView
+sro_client	0x6abf80	sub_6ABF80	CIFEquipment::HasEquipmentType
+sro_client	0x6ac010	sub_6AC010	CIFEquipment::SetVisible (vslot 23)
+sro_client	0x6ac080	sub_6AC080	CIFEquipment::SetAvatarMode
+sro_client	0x6ac0a0	sub_6AC0A0	CIFEquipment::GetHwanSocketBonus
+sro_client	0x6ac1c0	sub_6AC1C0	CIFEquipment::OnCreate (vslot 10)
+sro_client	0x6acb30	sub_6ACB30	CIFEquipment::OnDestroy (vslot 11)
+sro_client	0x6ad0b0	sub_6AD0B0	CIFEquipment::ClearEquipment
+sro_client	0x6ad180	sub_6AD180	CIFEquipment::DefaultReject (vslot 28)
+sro_client	0x6ad860	sub_6AD860	CIFEquipment::DispatchEnabledPhases (vslot 13)
+sro_client	0x6ae1b0	sub_6AE1B0	CIFEquipment::UpdateEquipSlot
+sro_client	0x6ae4e0	sub_6AE4E0	CIFEquipment::ConsumeAmmunition
+sro_client	0x6ae5b0	sub_6AE5B0	CIFEquipment::SetAvatarSlotItem
+sro_client	0x6aea80	sub_6AEA80	CIFEquipment::RefreshAvatarEquipment
+sro_client	0x6aeba0	sub_6AEBA0	CIFEquipSkillSlotWnd::DestroyObject
+sro_client	0x6aebd0	sub_6AEBD0	CIFEquipSkillSlotWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6aebe0	sub_6AEBE0	CIFEquipSkillSlotWnd::CIFEquipSkillSlotWnd
+sro_client	0x6aec00	sub_6AEC00	CIFEquipSkillSlotWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6aec10	sub_6AEC10	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd
+sro_client	0x6aec30	sub_6AEC30	CIFEquipSkillSlotWnd::SetSkill
+sro_client	0x6aeca0	sub_6AECA0	CIFEquipSkillSlotWnd::ClearSkills
+sro_client	0x6aece0	sub_6AECE0	CIFEquipSkillSlotWnd::ClearQuickSlotSkills
+sro_client	0x6aed30	sub_6AED30	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (CTextBoard thunk, compiler)
+sro_client	0x6aed40	sub_6AED40	CIFEquipSkillSlotWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6aed50	sub_6AED50	CIFEquipSkillSlotWnd::CreateObject
+sro_client	0x6aedc0	sub_6AEDC0	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (scalar deleting, vslot 2)
+sro_client	0x6aede0	sub_6AEDE0	CIFEquipSkillSlotWnd::OnCreate (vslot 10)
+sro_client	0x6a1b90	sub_6A1B90	CIFMainPopup::DestroyObject
+sro_client	0x6a1bb0	sub_6A1BB0	CIFMainPopup::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a1bc0	sub_6A1BC0	CIFMainPopup::CIFMainPopup
+sro_client	0x6a1c20	sub_6A1C20	CIFMainPopup::GetClassMetadataAddress (vslot 0)
+sro_client	0x6a1c30	sub_6A1C30	CIFMainPopup::~CIFMainPopup
+sro_client	0x6a1c50	sub_6A1C50	CIFMainPopup::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6a1c60	sub_6A1C60	CIFMainPopup::DispatchEnabledPhases (vslot 13)
+sro_client	0x6a1c70	sub_6A1C70	CIFMainPopup::HideAllPanels
+sro_client	0x6a1cf0	sub_6A1CF0	CIFMainPopup::IsPanelShown
+sro_client	0x6a1d20	sub_6A1D20	CIFMainPopup::GetInventory
+sro_client	0x6a1d50	sub_6A1D50	CIFMainPopup::GetEquipment
+sro_client	0x6a1d80	sub_6A1D80	CIFMainPopup::GetSkillWnd
+sro_client	0x6a1db0	sub_6A1DB0	CIFMainPopup::GetActionWnd
+sro_client	0x6a1de0	sub_6A1DE0	CIFMainPopup::GetPartyWnd
+sro_client	0x6a1e10	sub_6A1E10	CIFMainPopup::GetPlayerInfoWnd
+sro_client	0x6a1e40	sub_6A1E40	CIFMainPopup::GetQuestWnd
+sro_client	0x6a1e70	sub_6A1E70	CIFMainPopup::GetApprenticeShipWnd
+sro_client	0x6a1ec0	sub_6A1EC0	CIFMainPopup::~CIFMainPopup (CTextBoard thunk, compiler)
+sro_client	0x6a1ed0	sub_6A1ED0	CIFMainPopup::GetClassMetadataValue (vslot 1)
+sro_client	0x6a1ee0	sub_6A1EE0	CIFMainPopup::CreateObject
+sro_client	0x6a1f50	sub_6A1F50	CIFMainPopup::~CIFMainPopup (scalar deleting, vslot 2)
+sro_client	0x6a1f70	sub_6A1F70	CIFMainPopup::SetPanel
+sro_client	0x6a2390	sub_6A2390	CIFMainPopup::SetVisible (vslot 23)
+sro_client	0x6a24f0	sub_6A24F0	CIFMainPopup::OnPlayerInfoTab
+sro_client	0x6a2500	sub_6A2500	CIFMainPopup::OnInventoryTab
+sro_client	0x6a2510	sub_6A2510	CIFMainPopup::OnSkillTab
+sro_client	0x6a2520	sub_6A2520	CIFMainPopup::OnActionTab
+sro_client	0x6a2530	sub_6A2530	CIFMainPopup::OnPartyTab
+sro_client	0x6a2540	sub_6A2540	CIFMainPopup::OnQuestTab
+sro_client	0x6a2550	sub_6A2550	CIFMainPopup::OnApprenticeShipTab
+sro_client	0x6a2560	sub_6A2560	CIFMainPopup::OnCreate (vslot 10)
+sro_client	0x74e010	sub_74E010	CIFSpecialtyDeal::DestroyObject
+sro_client	0x74e030	sub_74E030	CIFSpecialtyDeal::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x74e040	sub_74E040	CIFSpecialtyDeal::CIFSpecialtyDeal
+sro_client	0x74e0e0	sub_74E0E0	CIFSpecialtyDeal::GetClassMetadataAddress (vslot 0)
+sro_client	0x74e0f0	sub_74E0F0	CIFSpecialtyDeal::~CIFSpecialtyDeal
+sro_client	0x74e110	sub_74E110	CIFSpecialtyDeal::CloseWindow (vslot 43)
+sro_client	0x74e130	sub_74E130	CIFSpecialtyDeal::SetTransactionValues
+sro_client	0x74e180	sub_74E180	CIFSpecialtyDeal::SetDealing
+sro_client	0x74e1d0	sub_74E1D0	CIFSpecialtyDeal::CloseDeal
+sro_client	0x74e230	sub_74E230	CIFSpecialtyDeal::CalculateTradeScale
+sro_client	0x74e340	sub_74E340	CIFSpecialtyDeal::SetScaleChangeEnabled
+sro_client	0x74e350	sub_74E350	CIFSpecialtyDeal::OnMessageBoxResult
+sro_client	0x74e3e0	sub_74E3E0	CIFSpecialtyDeal::~CIFSpecialtyDeal (CTextBoard thunk, compiler)
+sro_client	0x74e3f0	sub_74E3F0	CIFSpecialtyDeal::GetClassMetadataValue (vslot 1)
+sro_client	0x74e400	sub_74E400	CIFSpecialtyDeal::CreateObject
+sro_client	0x74e470	sub_74E470	CIFSpecialtyDeal::~CIFSpecialtyDeal (scalar deleting, vslot 2)
+sro_client	0x74e490	sub_74E490	CIFSpecialtyDeal::OnTimer (vslot 5)
+sro_client	0x74e4c0	sub_74E4C0	CIFSpecialtyDeal::SetupItemPurchase
+sro_client	0x74e900	sub_74E900	CIFSpecialtyDeal::ShowPurchaseProgress
+sro_client	0x74e9e0	sub_74E9E0	CIFSpecialtyDeal::OnQuantityChanged
+sro_client	0x74edd0	sub_74EDD0	CIFSpecialtyDeal::OnCreate (vslot 10)
+sro_client	0x74ee30	sub_74EE30	CIFSpecialtyDeal::SetupSpecialtyPurchase
+sro_client	0x74f430	sub_74F430	CIFSpecialtyDeal::SetupItemSale
+sro_client	0x74f960	sub_74F960	CIFSpecialtyDeal::AddDealCount
+sro_client	0x74fbf0	sub_74FBF0	CIFSpecialtyDeal::OnOkClicked
+sro_client	0x74fce0	sub_74FCE0	CIFSpecialtyDeal::OnTradeScaleChanged
+sro_client	0x634980	sub_634980	CIFDraggedStatic::DestroyObject
+sro_client	0x6349a0	sub_6349A0	CIFDraggedStatic::CIFDraggedStatic
+sro_client	0x6349d0	sub_6349D0	CIFDraggedStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x6349e0	sub_6349E0	CIFDraggedStatic::~CIFDraggedStatic
+sro_client	0x634a00	sub_634A00	CIFDraggedStatic::VirtualHook52 (vslot 52)
+sro_client	0x634a20	sub_634A20	CIFDraggedStatic::DispatchInputTree (vslot 17)
+sro_client	0x634a30	sub_634A30	CIFDraggedStatic::SetDragId
+sro_client	0x634a40	sub_634A40	CIFDraggedStatic::GetDragId
+sro_client	0x634a50	sub_634A50	CIFDraggedStatic::SetVisible (vslot 23)
+sro_client	0x634a80	sub_634A80	CIFDraggedStatic::~CIFDraggedStatic (CTextBoard thunk, compiler)
+sro_client	0x634a90	sub_634A90	CIFDraggedStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x634aa0	sub_634AA0	CIFDraggedStatic::CreateObject
+sro_client	0x634b10	sub_634B10	CIFDraggedStatic::~CIFDraggedStatic (scalar deleting, vslot 2)
+sro_client	0x6f50d0	sub_6F50D0	CIFSystemWnd::DestroyObject
+sro_client	0x6f50f0	sub_6F50F0	CIFSystemWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6f5100	sub_6F5100	CIFSystemWnd::ToggleOptionWnd
+sro_client	0x6f5160	sub_6F5160	CIFSystemWnd::OnChar
+sro_client	0x6f5190	sub_6F5190	CIFSystemWnd::OnOptionButton
+sro_client	0x6f51c0	sub_6F51C0	CIFSystemWnd::OnHelpButton
+sro_client	0x6f51f0	sub_6F51F0	CIFSystemWnd::OnRestartButton
+sro_client	0x6f5260	sub_6F5260	CIFSystemWnd::OnExitButton
+sro_client	0x6f6610	sub_6F6610	CIFSystemWnd::OnCreate (vslot 10)
+sro_client	0x6f69a0	sub_6F69A0	CIFSystemWnd::~CIFSystemWnd
+sro_client	0x6f6a40	sub_6F6A40	CIFSystemWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6f6a50	sub_6F6A50	CIFSystemWnd::~CIFSystemWnd (CTextBoard thunk, compiler)
+sro_client	0x6f6a60	sub_6F6A60	CIFSystemWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6f6a70	sub_6F6A70	CIFSystemWnd::CIFSystemWnd
+sro_client	0x6f6b00	sub_6F6B00	CIFSystemWnd::~CIFSystemWnd (scalar deleting, vslot 2)
+sro_client	0x6f6b20	sub_6F6B20	CIFSystemWnd::CreateObject
+sro_client	0x55e530	sub_55E530	CIFRenderStatic::DestroyObject
+sro_client	0x55e550	sub_55E550	SRenderStaticModel::SetModelScale
+sro_client	0x55e5a0	sub_55E5A0	CIFRenderStatic::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x55e5b0	sub_55E5B0	CIFRenderStatic::ClampCameraTarget
+sro_client	0x55e6a0	sub_55E6A0	CIFRenderStatic::ClampZoomDelta
+sro_client	0x55e780	sub_55E780	CIFRenderStatic::WrapAngle (file-local helper)
+sro_client	0x55e7c0	sub_55E7C0	CIFRenderStatic::OnCreate (vslot 10)
+sro_client	0x55e7f0	sub_55E7F0	CIFRenderStatic::OnDestroy (vslot 11)
+sro_client	0x55e800	sub_55E800	CIFRenderStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x55e820	sub_55E820	CIFRenderStatic::SetCameraTarget
+sro_client	0x55ee20	sub_55EE20	CIFRenderStatic::OnMouseWheel (vslot 36)
+sro_client	0x55efd0	sub_55EFD0	CIFRenderStatic::SetCameraPositionAndDistance
+sro_client	0x55f100	sub_55F100	SRenderStaticModel::SRenderStaticModel
+sro_client	0x55f1c0	sub_55F1C0	CIFRenderStatic::ExpandModelBounds
+sro_client	0x55f470	sub_55F470	SRenderStaticModel::UpdateTransform
+sro_client	0x55f520	sub_55F520	SRenderStaticModel::SetRotation
+sro_client	0x55f7f0	sub_55F7F0	CIFRenderStatic::~CIFRenderStatic
+sro_client	0x55f850	sub_55F850	CIFRenderStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x55f860	sub_55F860	CIFRenderStatic::~CIFRenderStatic (CTextBoard thunk, compiler)
+sro_client	0x55f870	sub_55F870	CIFRenderStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x55f8b0	sub_55F8B0	CIFRenderStatic::~CIFRenderStatic (scalar deleting, vslot 2)
+sro_client	0x55fe70	sub_55FE70	CIFRenderStatic::SetModelPosition
+sro_client	0x55ff20	sub_55FF20	CIFRenderStatic::UnequipModelItem
+sro_client	0x560030	sub_560030	CIFRenderStatic::EquipModelItem
+sro_client	0x560210	sub_560210	CIFRenderStatic::GetModel (vslot 55)
+sro_client	0x5602c0	sub_5602C0	CIFRenderStatic::PlayModelAnimation
+sro_client	0x5603b0	sub_5603B0	CIFRenderStatic::SetModelTransform
+sro_client	0x560720	sub_560720	CIFRenderStatic::DispatchInputTree (vslot 17)
+sro_client	0x560a50	sub_560A50	CIFRenderStatic::CIFRenderStatic
+sro_client	0x560c30	sub_560C30	CIFRenderStatic::BeginRender (vslot 52)
+sro_client	0x560db0	sub_560DB0	CIFRenderStatic::EndRender (vslot 53)
+sro_client	0x560ee0	sub_560EE0	CIFRenderStatic::RenderModels (vslot 54)
+sro_client	0x560fc0	sub_560FC0	CIFRenderStatic::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x561040	sub_561040	CIFRenderStatic::ClearModels
+sro_client	0x561170	sub_561170	CIFRenderStatic::SetModelAnimationMode
+sro_client	0x561250	sub_561250	CIFRenderStatic::RecalculateModelBounds
+sro_client	0x5612f0	sub_5612F0	CIFRenderStatic::ResetPreview
+sro_client	0x561480	sub_561480	CIFRenderStatic::RemoveModelByObjectId
+sro_client	0x561630	sub_561630	CIFRenderStatic::CreateObject
+sro_client	0x561780	sub_561780	CIFRenderStatic::AddModelByObjectId
+sro_client	0x561930	sub_561930	CIFRenderStatic::AddItemModel
+sro_client	0x880840	sub_880840	CNetProcessIn::OnExchangeFailed
+sro_client	0x884a30	sub_884A30	CNetProcessIn::OnQuestTalkNotice
+sro_client	0x884ca0	sub_884CA0	CNetProcessIn::OnQuestRewardWindow
+sro_client	0x884dd0	sub_884DD0	CNetProcessIn::OnJobExpUpdate
+sro_client	0x89f710	sub_89F710	CNetProcessThird::OnCosTimedEffectEnded
+sro_client	0x89c3a0	sub_89C3A0	CNetProcessThird::OnWhisperBlockResult
+sro_client	0x89c620	sub_89C620	CNetProcessThird::OnTrainingCampInvitations
+sro_client	0x89b7b0	sub_89B7B0	CNetProcessThird::OnTrainingCampMemberBuffs
+sro_client	0x8999b0	sub_8999B0	CNetProcessThird::OnFatigueTime
+sro_client	0x89f860	sub_89F860	CNetProcessThird::OnBattleArena
+sro_client	0x89c940	sub_89C940	CNetProcessThird::OnBattleArenaExtended
+sro_client	0x881690	sub_881690	CNetProcessIn::OnControllerFlags
+sro_client	0x8830f0	sub_8830F0	CNetProcessIn::OnJobDonationResult
+sro_client	0x883520	sub_883520	CNetProcessIn::OnRebirthPointSet
+sro_client	0x883b10	sub_883B10	CNetProcessIn::OnTooFarError
+sro_client	0x885920	sub_885920	CNetProcessIn::OnGuildWarRequest
+sro_client	0x885c20	sub_885C20	CNetProcessIn::OnGuildPointHistory
+sro_client	0x885e50	sub_885E50	CNetProcessIn::OnFriendRequestResult
+sro_client	0x5a6300	sub_5A6300	CNIFFriendWnd::m_byRequestState (inlined setter)
+sro_client	0x5a6310	sub_5A6310	CNIFFriendWnd::m_byRequestState (inlined getter)
 sro_client	0x5d5aa0	sub_5D5AA0	SMarketEntry::SMarketEntry
 sro_client	0x5e9980	sub_5E9980	SMarketEntry::IsSameSearchResult
 sro_client	0x5f4360	sub_5F4360	SMarketEntry::IsSameRegistration
@@ -29112,6 +29428,91 @@ sro_client	0x5ccd20	sub_5CCD20	CNIFOpenMarketAlramWnd::SetExpandedSection
 sro_client	0x5ccd00	sub_5CCD00	CNIFOpenMarketAlramWnd::OnIgnoredMessage
 sro_client	0x5d3990	sub_5D3990	CNIFOpenMarketRegistrationWnd::GetPages
 sro_client	0x5d39c0	sub_5D39C0	CNIFOpenMarketBalanceWnd::GetPages
+sro_client	0x7be070	sub_7BE070	CIFItemMall::CIFItemMall
+sro_client	0x7bddf0	sub_7BDDF0	CIFItemMall::~CIFItemMall
+sro_client	0x7bdfd0	sub_7BDFD0	CIFItemMall::~CIFItemMall (scalar deleting, slot 2)
+sro_client	0x7bdef0	sub_7BDEF0	CIFItemMall::~CIFItemMall (CTextBoard thunk)
+sro_client	0x7be180	sub_7BE180	CIFItemMall::CreateObject
+sro_client	0x7bd010	sub_7BD010	CIFItemMall::DestroyObject
+sro_client	0x7bdee0	sub_7BDEE0	CIFItemMall::GetClassMetadataAddress
+sro_client	0x7bdf00	sub_7BDF00	CIFItemMall::GetClassMetadataValue
+sro_client	0x7bd0a0	sub_7BD0A0	CIFItemMall::GetSharedDispatchMetadata
+sro_client	0x7bd0b0	sub_7BD0B0	CIFItemMall::ReturnMinusOneForArgument
+sro_client	0x7bd940	sub_7BD940	CIFItemMall::OnTimer
+sro_client	0x7c09e0	sub_7C09E0	CIFItemMall::OnCreate
+sro_client	0x7bd0f0	sub_7BD0F0	CIFItemMall::UpdateChildrenAndOrder
+sro_client	0x7bff70	sub_7BFF70	CIFItemMall::OnPhaseLast
+sro_client	0x7bd530	sub_7BD530	CIFItemMall::CloseWindow
+sro_client	0x7bd650	sub_7BD650	CIFItemMall::OnMessage809
+sro_client	0x7bd5b0	sub_7BD5B0	CIFItemMall::OnCategoryClicked
+sro_client	0x7bd600	sub_7BD600	CIFItemMall::ShowFeaturedCategory
+sro_client	0x7bd620	sub_7BD620	CIFItemMall::OnExitClicked
+sro_client	0x7c09c0	sub_7C09C0	CIFItemMall::ResetCharacterPreview
+sro_client	0x7bf7c0	sub_7BF7C0	CIFItemMall::ShowBasketConfirmList
+sro_client	0x7bd630	sub_7BD630	CIFItemMall::OnSilkBuyClicked
+sro_client	0x7bd640	sub_7BD640	CIFItemMall::OnSilkReceiveClicked
+sro_client	0x7c0490	sub_7C0490	CIFItemMall::OnConfirmationResult
+sro_client	0x7bd110	sub_7BD110	CIFItemMall::SelectCategory
+sro_client	0x7bd360	sub_7BD360	CIFItemMall::FindCategoryWindow
+sro_client	0x7bd330	sub_7BD330	CIFItemMall::GetTrunk
+sro_client	0x7bd340	sub_7BD340	CIFItemMall::GetSilkBuyList
+sro_client	0x7bd350	sub_7BD350	CIFItemMall::GetSilkReceiveList
+sro_client	0x7bd3e0	sub_7BD3E0	CIFItemMall::CreateConfirmationWindow
+sro_client	0x7bd470	sub_7BD470	CIFItemMall::CreateConfirmationWindow (thunk)
+sro_client	0x7bd480	sub_7BD480	CIFItemMall::TryLockPendingId
+sro_client	0x7bd4f0	sub_7BD4F0	CIFItemMall::EndPendingTransaction
+sro_client	0x7bfbd0	sub_7BFBD0	CIFItemMall::BeginPurchase
+sro_client	0x7c04e0	sub_7C04E0	CIFItemMall::RemovePurchaseAndContinue
+sro_client	0x7c0680	sub_7C0680	CIFItemMall::AddPurchaseItem
+sro_client	0x7c0410	sub_7C0410	CIFItemMall::ClearPurchaseQueue
+sro_client	0x7c07a0	sub_7C07A0	CIFItemMall::AddSelectedItem
+sro_client	0x7bfa90	sub_7BFA90	CIFItemMall::AddPreviewItem
+sro_client	0x7c07c0	sub_7C07C0	CIFItemMall::RemovePreviewItem
+sro_client	0x7c0370	sub_7C0370	CIFItemMall::ClearPreviewItems
+sro_client	0x7c08e0	sub_7C08E0	CIFItemMall::InitializeCharacterPreview
+sro_client	0x7be6a0	sub_7BE6A0	CIFItemMall::LoadMallNotify
+sro_client	0x7be590	sub_7BE590	SMallNotifyRecord::SMallNotifyRecord
+sro_client	0x7bdca0	sub_7BDCA0	SMallNotifyRecord::~SMallNotifyRecord
+sro_client	0x655430	sub_655430	CTextBoard::SetShadow
+sro_client	0x97fa70	sub_97FA70	CMallItemData::GetSlotKey
+sro_client	0x97fa90	sub_97FA90	CMallItemData::GetPackageItem
+sro_client	0x89a820	sub_89A820	CNetProcessThird::OnOpenMarketSearchResult
+sro_client	0x89aa00	sub_89AA00	CNetProcessThird::OnOpenMarketWithdrawn
+sro_client	0x89ab50	sub_89AB50	CNetProcessThird::OnOpenMarketItemDetail
+sro_client	0x89ac00	sub_89AC00	CNetProcessThird::OnOpenMarketBought
+sro_client	0x89ad90	sub_89AD90	CNetProcessThird::OnOpenMarketSettled
+sro_client	0x89ae80	sub_89AE80	CNetProcessThird::OnOpenMarketTicketBegin
+sro_client	0x89b000	sub_89B000	CNetProcessThird::OnOpenMarketTicketEnd
+sro_client	0x8a31d0	sub_8A31D0	CNetProcessThird::OnOpenMarketRegistered
+sro_client	0x8a3470	sub_8A3470	CNetProcessThird::OnOpenMarketEntryState
+sro_client	0x8a38a0	sub_8A38A0	CNetProcessThird::OnOpenMarketMyPage
+sro_client	0x886000	sub_886000	CNetProcessIn::OnFriendRequestReceived
+sro_client	0x886170	sub_886170	CNetProcessIn::OnLetterText
+sro_client	0x8867a0	sub_8867A0	CNetProcessIn::OnEventState
+sro_client	0x88a820	sub_88A820	CNetProcessIn::OnObjectTransform
+sro_client	0x888e30	sub_888E30	CNetProcessIn::OnNpcFunctionOpened
+sro_client	0x787bd0	sub_787BD0	CGInterface::AddLock
+sro_client	0x889370	sub_889370	CNetProcessIn::OnJobAliasResult
+sro_client	0x88a130	sub_88A130	CNetProcessIn::OnJobRanking
+sro_client	0x889d90	sub_889D90	CNetProcessIn::OnQuestTalk
+sro_client	0x8897c0	sub_8897C0	CNetProcessIn::OnGuildVote
+sro_client	0x8822c0	sub_8822C0	CNetProcessIn::OnEquipCooldown
+sro_client	0x88a420	sub_88A420	CNetProcessIn::OnUserGuildInfo
+sro_client	0x886310	sub_886310	CNetProcessIn::OnMessengerNotice
+sro_client	0x8825d0	sub_8825D0	CNetProcessIn::OnEquipCooldownCancelled
+sro_client	0x883cc0	sub_883CC0	CNetProcessIn::OnPartyInfo
+sro_client	0x883f90	sub_883F90	CNetProcessIn::OnPartyMatchRegistered
+sro_client	0x8840d0	sub_8840D0	CNetProcessIn::OnPartyMatchModified
+sro_client	0x886b10	sub_886B10	CNetProcessIn::OnPartyUpdate
+sro_client	0x660010	sub_660010	SPartyMemberPacket::SPartyMemberPacket
+sro_client	0x883620	sub_883620	SPartyMemberPacket::Read
+sro_client	0x883400	sub_883400	SPartyMemberPacket::SPartyMemberPacket(copy)
+sro_client	0x883780	sub_883780	SPartyRegPacket::Read
+sro_client	0x97b950	sub_97B950	CPartyRegDataMgr::GetEntry
+sro_client	0x97c960	sub_97C960	CPartyRegDataMgr::SetEntry
+sro_client	0x740c30	sub_740C30	SPartyRegEntry::operator=
+sro_client	0x986f60	sub_986F60	CCharacterDependentData::SetPartySettings
+sro_client	0x986fb0	sub_986FB0	CCharacterDependentData::SetLocalPartyLeader
 sro_client	0x591390	sub_591390	CNIFSocketWnd::DestroyObject
 sro_client	0x591820	sub_591820	CNIFSocketWnd::GetSharedDispatchMetadata
 sro_client	0x591830	sub_591830	CNIFSocketWnd::CNIFSocketWnd
@@ -29190,6 +29591,183 @@ sro_client	0x59e9e0	sub_59E9E0	CNIFAlchemySubWndType2::GetClassMetadataValue
 sro_client	0x59e9f0	sub_59E9F0	CNIFAlchemySubWndType2::~CNIFAlchemySubWndType2
 sro_client	0x59ea10	sub_59EA10	CNIFAlchemySubWndType2::`scalar deleting destructor'
 sro_client	0x59eab0	sub_59EAB0	CNIFAlchemySubWndType2::CreateObject
+sro_client	0x8064f0	sub_8064F0	CIFStateSlot::CIFStateSlot
+sro_client	0x806a90	sub_806A90	CIFStateSlot::~CIFStateSlot
+sro_client	0x806d30	sub_806D30	CIFStateSlot::~CIFStateSlot (scalar deleting, slot 2)
+sro_client	0x806720	sub_806720	CIFStateSlot::CreateObject
+sro_client	0x8064d0	sub_8064D0	CIFStateSlot::DestroyObject
+sro_client	0x806550	sub_806550	CIFStateSlot::GetClassMetadataAddress
+sro_client	0x806710	sub_806710	CIFStateSlot::GetClassMetadataValue
+sro_client	0x806790	sub_806790	CIFStateSlot::OnTimer
+sro_client	0x806560	sub_806560	CIFStateSlot::OnCreate
+sro_client	0x8071c0	sub_8071C0	CIFStateSlot::OnPhaseLast
+sro_client	0x806640	sub_806640	CIFStateSlot::ShowTooltip
+sro_client	0x8065b0	sub_8065B0	CIFStateSlot::SetIconSize
+sro_client	0x806630	sub_806630	CIFStateSlot::SetAdmittanceState
+sro_client	0x8068a0	sub_8068A0	CIFStateSlot::SetIcon
+sro_client	0x8068f0	sub_8068F0	CIFStateSlot::SetEffectTexture
+sro_client	0x8065d0	sub_8065D0	CIFStateSlot::StartDisappearEffect
+sro_client	0x806d50	sub_806D50	CIFStateSlot::CreateSlotContents
+sro_client	0x806bd0	sub_806BD0	CIFStateSlot::ClearChildren
+sro_client	0x7fb820	sub_7FB820	CIFBuffViewer::CIFBuffViewer
+sro_client	0x7fb460	sub_7FB460	CIFBuffViewer::~CIFBuffViewer
+sro_client	0x7fb8f0	sub_7FB8F0	CIFBuffViewer::~CIFBuffViewer (scalar deleting, slot 2)
+sro_client	0x7fbad0	sub_7FBAD0	CIFBuffViewer::CreateObject
+sro_client	0x7fab60	sub_7FAB60	CIFBuffViewer::DestroyObject
+sro_client	0x7fb4d0	sub_7FB4D0	CIFBuffViewer::GetClassMetadataAddress
+sro_client	0x7fb4f0	sub_7FB4F0	CIFBuffViewer::GetClassMetadataValue
+sro_client	0x7fab80	sub_7FAB80	CIFBuffViewer::OnCreate
+sro_client	0x7fab90	sub_7FAB90	CIFBuffViewer::SetRowLimits
+sro_client	0x7fabb0	sub_7FABB0	CIFBuffViewer::SetColumnCount
+sro_client	0x7fabc0	sub_7FABC0	CIFBuffViewer::SetSlotSpacing
+sro_client	0x7fabe0	sub_7FABE0	CIFBuffViewer::SetSlotSize
+sro_client	0x7fbcf0	sub_7FBCF0	CIFBuffViewer::ClearBuffViewerEntries
+sro_client	0x7fbea0	sub_7FBEA0	CIFBuffViewer::ArrangeBuffSlots
+sro_client	0x7fc1a0	sub_7FC1A0	CIFBuffViewer::RefreshAdmittanceStates
+sro_client	0x7fce20	sub_7FCE20	CIFBuffViewer::FindAvailableSlotId
+sro_client	0x7fd020	sub_7FD020	CIFBuffViewer::AddSkillBuff
+sro_client	0x7fd2e0	sub_7FD2E0	CIFBuffViewer::AddAbnormalState
+sro_client	0x7fd4f0	sub_7FD4F0	CIFBuffViewer::RefreshAbnormalStateLevels
+sro_client	0x7fd570	sub_7FD570	CIFBuffViewer::RefreshCOSBuffDurations
+sro_client	0x7fd640	sub_7FD640	CIFBuffViewer::SynchronizeBuffs
+sro_client	0x7fc260	sub_7FC260	CIFBuffViewer::BuildBuffTooltip
+sro_client	0x7ff240	sub_7FF240	GetStateIconPath
+sro_client	0x7fb0f0	sub_7FB0F0	SBuffViewerEntry::SBuffViewerEntry
+sro_client	0x7fb070	sub_7FB070	SBuffViewerEntry::~SBuffViewerEntry
+sro_client	0x55de30	sub_55DE30	CIFPopupWnd::CIFPopupWnd
+sro_client	0x55dc50	sub_55DC50	CIFPopupWnd::~CIFPopupWnd
+sro_client	0x55dce0	sub_55DCE0	CIFPopupWnd::~CIFPopupWnd (scalar deleting, slot 2)
+sro_client	0x55df70	sub_55DF70	CIFPopupWnd::CreateObject
+sro_client	0x55dbb0	sub_55DBB0	CIFPopupWnd::DestroyObject
+sro_client	0x55dcb0	sub_55DCB0	CIFPopupWnd::GetClassMetadataAddress
+sro_client	0x55dcd0	sub_55DCD0	CIFPopupWnd::GetClassMetadataValue
+sro_client	0x55dfe0	sub_55DFE0	CIFPopupWnd::CreatePopupEntry
+sro_client	0x6764e0	sub_6764E0	CIFPopupWnd::ClearPopupEntries
+sro_client	0x55dea0	sub_55DEA0	CIFPopupWnd::StackPopupChildren
+sro_client	0x55dbd0	sub_55DBD0	CIFPopupWnd::PlacePopupWithinFrame
+sro_client	0x55df50	sub_55DF50	CIFPopupWnd::SetPopupAnchor
+sro_client	0x6d72a0	sub_6D72A0	CIFPartySlot::CIFPartySlot
+sro_client	0x6d7b20	sub_6D7B20	CIFPartySlot::~CIFPartySlot
+sro_client	0x6d7d60	sub_6D7D60	CIFPartySlot::~CIFPartySlot (scalar deleting, vslot 2)
+sro_client	0x6d7460	sub_6D7460	CIFPartySlot::~CIFPartySlot (CTextBoard thunk, compiler)
+sro_client	0x6d7480	sub_6D7480	CIFPartySlot::CreateObject
+sro_client	0x6d7270	sub_6D7270	CIFPartySlot::DestroyObject
+sro_client	0x6d72e0	sub_6D72E0	CIFPartySlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x6d7470	sub_6D7470	CIFPartySlot::GetClassMetadataValue (vslot 1)
+sro_client	0x6d7290	sub_6D7290	CIFPartySlot::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6d7be0	sub_6D7BE0	CIFPartySlot::OnCreate (vslot 10)
+sro_client	0x6d72f0	sub_6D72F0	CIFPartySlot::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6d74f0	sub_6D74F0	CIFPartySlot::OnBanButton
+sro_client	0x6d7520	sub_6D7520	CIFPartySlot::Reset
+sro_client	0x6d7680	sub_6D7680	CIFPartySlot::SetMember
+sro_client	0x6d5920	sub_6D5920	CIFParty::CIFParty
+sro_client	0x6d6560	sub_6D6560	CIFParty::~CIFParty
+sro_client	0x6d6fa0	sub_6D6FA0	CIFParty::~CIFParty (scalar deleting, vslot 2)
+sro_client	0x6d5b20	sub_6D5B20	CIFParty::~CIFParty (CTextBoard thunk, compiler)
+sro_client	0x6d5b40	sub_6D5B40	CIFParty::CreateObject
+sro_client	0x6d58a0	sub_6D58A0	CIFParty::DestroyObject
+sro_client	0x6d5950	sub_6D5950	CIFParty::GetClassMetadataAddress (vslot 0)
+sro_client	0x6d5b30	sub_6D5B30	CIFParty::GetClassMetadataValue (vslot 1)
+sro_client	0x6d58d0	sub_6D58D0	CIFParty::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6d58e0	sub_6D58E0	CIFParty::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6d6fc0	sub_6D6FC0	CIFParty::OnCreate (vslot 10)
+sro_client	0x6d5ca0	sub_6D5CA0	CIFParty::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6d5960	sub_6D5960	CIFWnd::DispatchEnabledPhases (CIFParty vslot 13 thunk, compiler)
+sro_client	0x6d5970	sub_6D5970	CIFParty::OnInviteButton
+sro_client	0x6d59f0	sub_6D59F0	CIFParty::OnPartyMatchButton
+sro_client	0x6d5a00	sub_6D5A00	CIFParty::OnLeaveButton
+sro_client	0x6d5a40	sub_6D5A40	CIFParty::OnMemberButton
+sro_client	0x6d5ab0	sub_6D5AB0	CIFParty::SetSettingsButtonEnabled
+sro_client	0x6d5af0	sub_6D5AF0	CIFParty::DestroySettingsDialog
+sro_client	0x6d5ef0	sub_6D5EF0	CIFParty::UpdatePartySettingText
+sro_client	0x6d61e0	sub_6D61E0	CIFParty::OpenSettingsDialog
+sro_client	0x6d6470	sub_6D6470	CIFParty::OnSettingsDialogClosed
+sro_client	0x6d6620	sub_6D6620	CIFParty::OnSettingsButton
+sro_client	0x6d6640	sub_6D6640	CIFParty::RefreshParty
+sro_client	0x6d6d00	sub_6D6D00	CIFParty::ClearParty
+sro_client	0x740b10	sub_740B10	CIFPartyMatchSlot::CIFPartyMatchSlot
+sro_client	0x740ab0	sub_740AB0	CIFPartyMatchSlot::~CIFPartyMatchSlot
+sro_client	0x740ba0	sub_740BA0	CIFPartyMatchSlot::~CIFPartyMatchSlot (scalar deleting, vslot 2)
+sro_client	0x740af0	sub_740AF0	CIFPartyMatchSlot::~CIFPartyMatchSlot (CTextBoard thunk, compiler)
+sro_client	0x740bc0	sub_740BC0	CIFPartyMatchSlot::CreateObject
+sro_client	0x740710	sub_740710	CIFPartyMatchSlot::DestroyObject
+sro_client	0x740ae0	sub_740AE0	CIFPartyMatchSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x740b00	sub_740B00	CIFPartyMatchSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x741250	sub_741250	CIFPartyMatchSlot::OnCreate (vslot 10)
+sro_client	0x740750	sub_740750	CIFPartyMatchSlot::ShowTooltip (vslot 48)
+sro_client	0x740740	sub_740740	CIFPartyMatchSlot::GetRegId
+sro_client	0x740870	sub_740870	CIFPartyMatchSlot::SetRaceText
+sro_client	0x740910	sub_740910	CIFPartyMatchSlot::SetPurposeText
+sro_client	0x740ca0	sub_740CA0	CIFPartyMatchSlot::SetSelected
+sro_client	0x740d30	sub_740D30	CIFPartyMatchSlot::SetEntry
+sro_client	0x73a630	sub_73A630	CIFPartyMatch::CIFPartyMatch
+sro_client	0x737690	sub_737690	CIFPartyMatch::~CIFPartyMatch
+sro_client	0x738090	sub_738090	CIFPartyMatch::~CIFPartyMatch (scalar deleting, vslot 2)
+sro_client	0x737750	sub_737750	CIFPartyMatch::~CIFPartyMatch (CTextBoard thunk, compiler)
+sro_client	0x73ae20	sub_73AE20	CIFPartyMatch::CreateObject
+sro_client	0x732510	sub_732510	CIFPartyMatch::DestroyObject
+sro_client	0x737740	sub_737740	CIFPartyMatch::GetClassMetadataAddress (vslot 0)
+sro_client	0x737760	sub_737760	CIFPartyMatch::GetClassMetadataValue (vslot 1)
+sro_client	0x7325a0	sub_7325A0	CIFPartyMatch::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7325b0	sub_7325B0	CIFPartyMatch::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x73ab60	sub_73AB60	CIFPartyMatch::OnTimer (vslot 5)
+sro_client	0x73ae90	sub_73AE90	CIFPartyMatch::OnCreate (vslot 10)
+sro_client	0x732a20	sub_732A20	CIFPartyMatch::OnMouseWheel (vslot 36)
+sro_client	0x7333f0	sub_7333F0	CIFPartyMatch::CloseWindow (vslot 43)
+sro_client	0x732610	sub_732610	CIFPartyMatch::RequestListPage
+sro_client	0x732630	sub_732630	CIFPartyMatch::OnPageChanged
+sro_client	0x732680	sub_732680	CIFPartyMatch::OnMessageBoxResult
+sro_client	0x7326e0	sub_7326E0	CIFPartyMatch ModeLess (file-local sort order)
+sro_client	0x732750	sub_732750	CIFPartyMatch ModeGreater (file-local sort order)
+sro_client	0x7327c0	sub_7327C0	CIFPartyMatch RaceLess (file-local sort order)
+sro_client	0x732820	sub_732820	CIFPartyMatch RaceGreater (file-local sort order)
+sro_client	0x732880	sub_732880	CIFPartyMatch MasterLess (file-local sort order)
+sro_client	0x7328f0	sub_7328F0	CIFPartyMatch MasterGreater (file-local sort order)
+sro_client	0x732960	sub_732960	CIFPartyMatch PurposeLess (file-local sort order)
+sro_client	0x7329c0	sub_7329C0	CIFPartyMatch PurposeGreater (file-local sort order)
+sro_client	0x73bc50	sub_73BC50	CIFPartyMatch MembersLess (file-local sort order)
+sro_client	0x73be50	sub_73BE50	CIFPartyMatch MembersGreater (file-local sort order)
+sro_client	0x73c050	sub_73C050	CIFPartyMatch LevelsLess (file-local sort order)
+sro_client	0x73c230	sub_73C230	CIFPartyMatch LevelsGreater (file-local sort order)
+sro_client	0x732a70	sub_732A70	CIFPartyMatch::GetSelectedPage
+sro_client	0x732a80	sub_732A80	CIFPartyMatch::OnRefreshButton
+sro_client	0x732ae0	sub_732AE0	CIFPartyMatch::IsJoinProgressOpen
+sro_client	0x7384a0	sub_7384A0	CIFPartyMatch::RefreshButtonStates
+sro_client	0x7386e0	sub_7386E0	CIFPartyMatch::OnWhisperButton
+sro_client	0x7387c0	sub_7387C0	CIFPartyMatch::ReRegisterOwnParty
+sro_client	0x738890	sub_738890	CIFPartyMatch::SetButtonsDisabled
+sro_client	0x738940	sub_738940	CIFPartyMatch::ShowDeleteConfirmation
+sro_client	0x738a30	sub_738A30	CIFPartyMatch::OnDeleteButton
+sro_client	0x7390b0	sub_7390B0	CIFPartyMatch::ShowJoinProgress
+sro_client	0x7392c0	sub_7392C0	CIFPartyMatch::ShowRegistrationDialog
+sro_client	0x739400	sub_739400	CIFPartyMatch::ShowAutoMatchDialog
+sro_client	0x739500	sub_739500	CIFPartyMatch::OnJoinButton
+sro_client	0x7396e0	sub_7396E0	CIFPartyMatch::OnAutoMatchButton
+sro_client	0x7397b0	sub_7397B0	CIFPartyMatch::OnRegisterButton
+sro_client	0x739900	sub_739900	CIFPartyMatch::OnEditButton
+sro_client	0x73a700	sub_73A700	CIFPartyMatch::RemovePartyId
+sro_client	0x73a770	sub_73A770	CIFPartyMatch::RefreshMemberRows
+sro_client	0x73a980	sub_73A980	CIFPartyMatch::UpdatePartySlot
+sro_client	0x73aa40	sub_73AA40	CIFPartyMatch::ClearPartyLists
+sro_client	0x73aab0	sub_73AAB0	CIFPartyMatch::OnSelectRow
+sro_client	0x73ab40	sub_73AB40	CIFPartyMatch::OnScroll
+sro_client	0x73b4d0	sub_73B4D0	CIFPartyMatch::AppendPartyId
+sro_client	0x73b5b0	sub_73B5B0	CIFPartyMatch::RefreshPartyList
+sro_client	0x73b780	sub_73B780	CIFPartyMatch::FilterPartyList
+sro_client	0x73bb80	sub_73BB80	CIFPartyMatch::OnSearchButton
+sro_client	0x73e050	sub_73E050	CIFPartyMatch::OnSortColumn
+sro_client	0x97b920	sub_97B920	CPartyRegData::GetEntries
+sro_client	0x97dca0	sub_97DCA0	CPartyRegData::AddEntry
+sro_client	0x97dd40	sub_97DD40	CPartyRegData::RemoveEntry
+sro_client	0x97dd90	sub_97DD90	CPartyRegData::FindEntry
+sro_client	0x97b930	sub_97B930	CPartyRegDataMgr::SetPageInfo
+sro_client	0x97ddf0	sub_97DDF0	CPartyRegDataMgr::SetPageRegistrations
+sro_client	0x97df00	sub_97DF00	CPartyRegDataMgr::FindPageRegistrations
+sro_client	0x987050	sub_987050	CCharacterDependentData::IsPartyFull
+sro_client	0x8801e0	sub_8801E0	CNetProcessIn::OnPartyMatchDeleted
+sro_client	0x8841f0	sub_8841F0	CNetProcessIn::OnPartyMatchList
+sro_client	0x882ff0	sub_882FF0	CMemPool<CPartyRegData>::New (g_poolPartyRegData)
+sro_client	0x8847d0	sub_8847D0	CNetProcessIn::OnPartyMatchJoinAnswer
 sro_client	0x60f2e0	sub_60F2E0	CNIFWorldMap::DestroyObject
 sro_client	0x60f330	sub_60F330	CNIFWorldMap::GetSharedDispatchMetadata
 sro_client	0x60f340	sub_60F340	CNIFWorldMap::OnCreate
@@ -29241,3 +29819,626 @@ sro_client	0x614280	sub_614280	CNIFWorldMap::FindDungeonMapForRegion
 sro_client	0x6143b0	sub_6143B0	CNIFWorldMap::FindDungeonFloorMap
 sro_client	0x5942f0	sub_5942F0	CNIFEnchantWnd::OnAlchemyTab
 sro_client	0x59e2d0	sub_59E2D0	CNIFEnchantWnd::OnSocketTab
+sro_client	0x806350	sub_806350	CIFMagicStateBoard::CIFMagicStateBoard
+sro_client	0x806210	sub_806210	CIFMagicStateBoard::~CIFMagicStateBoard
+sro_client	0x806440	sub_806440	CIFMagicStateBoard::~CIFMagicStateBoard (scalar deleting, slot 2)
+sro_client	0x806460	sub_806460	CIFMagicStateBoard::CreateObject
+sro_client	0x7fd9b0	sub_7FD9B0	CIFMagicStateBoard::DestroyObject
+sro_client	0x806320	sub_806320	CIFMagicStateBoard::GetClassMetadataAddress
+sro_client	0x806340	sub_806340	CIFMagicStateBoard::GetClassMetadataValue
+sro_client	0x8050a0	sub_8050A0	CIFMagicStateBoard::OnTimer
+sro_client	0x7feda0	sub_7FEDA0	CIFMagicStateBoard::OnCreate
+sro_client	0x7fee40	sub_7FEE40	CIFMagicStateBoard::OnDestroy
+sro_client	0x8056a0	sub_8056A0	CIFMagicStateBoard::UpdateChildrenAndOrder
+sro_client	0x800430	sub_800430	CIFMagicStateBoard::StubReturnZero29
+sro_client	0x7fda40	sub_7FDA40	CIFMagicStateBoard::StubReturnZero32
+sro_client	0x800820	sub_800820	CIFMagicStateBoard::StubReturnZero33
+sro_client	0x8051a0	sub_8051A0	CIFMagicStateBoard::ShowStateTooltip
+sro_client	0x7fda20	sub_7FDA20	CIFMagicStateBoard::CanDisplaySkill
+sro_client	0x7fda90	sub_7FDA90	CIFMagicStateBoard::GetSkillStateMap
+sro_client	0x7fdaa0	sub_7FDAA0	CIFMagicStateBoard::GetItemStateMap
+sro_client	0x7ffc10	sub_7FFC10	CIFMagicStateBoard::LayoutStateIcons
+sro_client	0x800030	sub_800030	CIFMagicStateBoard::HasState
+sro_client	0x800100	sub_800100	CIFMagicStateBoard::SetSkillAdmittanceState
+sro_client	0x800160	sub_800160	CIFMagicStateBoard::RefreshAdmittanceStates
+sro_client	0x800210	sub_800210	CIFMagicStateBoard::FindAbnormalState
+sro_client	0x800380	sub_800380	CIFMagicStateBoard::FindSkillState
+sro_client	0x803c10	sub_803C10	CIFMagicStateBoard::FindAvailableSlotId
+sro_client	0x803cd0	sub_803CD0	CIFMagicStateBoard::CreateStateSlot
+sro_client	0x803e00	sub_803E00	CIFMagicStateBoard::RefreshItemStateData
+sro_client	0x803e70	sub_803E70	CIFMagicStateBoard::SetPremiumStateFlag
+sro_client	0x8048c0	sub_8048C0	CIFMagicStateBoard::AddSkillState
+sro_client	0x804ab0	sub_804AB0	CIFMagicStateBoard::UpdateSkillStateTime
+sro_client	0x804b30	sub_804B30	CIFMagicStateBoard::RemoveSkillState
+sro_client	0x804cf0	sub_804CF0	CIFMagicStateBoard::UpdateState
+sro_client	0x804e20	sub_804E20	CIFMagicStateBoard::ClearMagicStates
+sro_client	0x805a40	sub_805A40	CIFMagicStateBoard::UpdateSpecialState
+sro_client	0x805ea0	sub_805EA0	CIFMagicStateBoard::UpdateAbnormalState
+sro_client	0x805230	sub_805230	CIFMagicStateBoard::AddSkillStateMapping
+sro_client	0x805290	sub_805290	CIFMagicStateBoard::AddItemStateMapping
+sro_client	0x8052f0	sub_8052F0	CIFMagicStateBoard::RemoveSkillStateMapping
+sro_client	0x805360	sub_805360	CIFMagicStateBoard::RemoveItemStateMapping
+sro_client	0x805430	sub_805430	CIFMagicStateBoard::DecrementSkillStateCount
+sro_client	0x805480	sub_805480	CIFMagicStateBoard::RefreshSkillStateCount
+sro_client	0x7fda70	sub_7FDA70	CIFMagicStateBoard::ReleaseStateSlot
+sro_client	0x803db0	sub_803DB0	CIFMagicStateBoard::ClearStateList
+sro_client	0x7fdab0	sub_7FDAB0	GetAbnormalStateInfo
+sro_client	0x7fe850	sub_7FE850	SMagicState::SMagicState
+sro_client	0x7fe730	sub_7FE730	SMagicState::~SMagicState
+sro_client	0x7fec30	sub_7FEC30	SMagicState::SMagicState (copy)
+sro_client	0x6a0690	sub_6A0690	CIFSkillSlot::DestroyObject
+sro_client	0x6a06b0	sub_6A06B0	CIFSkillSlot::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a06c0	sub_6A06C0	CIFSkillSlot::DispatchEnabledPhases (vslot 13)
+sro_client	0x6a06d0	sub_6A06D0	CIFSkillSlot::SetDragEnabled (vslot 49)
+sro_client	0x6a06f0	sub_6A06F0	CIFSkillSlot::SetSlotIndex (inline)
+sro_client	0x6a0700	sub_6A0700	CIFSkillSlot::OnUpgradeClicked
+sro_client	0x6a07f0	sub_6A07F0	CIFSkillSlot::CIFSkillSlot
+sro_client	0x6a0860	sub_6A0860	CIFSkillSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x6a0870	sub_6A0870	CIFSkillSlot::~CIFSkillSlot (CTextBoard thunk, compiler)
+sro_client	0x6a0880	sub_6A0880	CIFSkillSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x6a0890	sub_6A0890	CIFSkillSlot::~CIFSkillSlot
+sro_client	0x6a08f0	sub_6A08F0	CIFSkillSlot::CreateObject
+sro_client	0x6a0960	sub_6A0960	CIFSkillSlot::~CIFSkillSlot (scalar deleting, vslot 2)
+sro_client	0x6a0980	sub_6A0980	CIFSkillSlot::OnCreate (vslot 10)
+sro_client	0x6a0a00	sub_6A0A00	CIFSkillSlot::ClearSkill
+sro_client	0x6a0a50	sub_6A0A50	CIFSkillSlot::UpdateLevelDigits
+sro_client	0x6a0f20	sub_6A0F20	CIFSkillSlot::UpdateUpgradeButton
+sro_client	0x6a15f0	sub_6A15F0	CIFSkillSlot::SetSkill
+sro_client	0x6a50d0	sub_6A50D0	CIFSkill::DestroyObject
+sro_client	0x6a5100	sub_6A5100	CIFSkill::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a5110	sub_6A5110	CIFSkill::UpdateSkillPoints
+sro_client	0x6a5250	sub_6A5250	CIFSkill::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6a5260	sub_6A5260	CIFSkill::UpdateMasterySkills
+sro_client	0x6a52a0	sub_6A52A0	CIFSkill::SetRefreshPending (inline)
+sro_client	0x6a6bc0	sub_6A6BC0	CIFSkill::UpdateWithdrawalInfo
+sro_client	0x6a6e00	sub_6A6E00	CIFSkill::OnCreate (vslot 10)
+sro_client	0x6a6e60	sub_6A6E60	CIFSkill::SetWindowType
+sro_client	0x6a9ce0	sub_6A9CE0	CIFSkill::SelectMasteryCategory
+sro_client	0x6a9db0	sub_6A9DB0	CIFSkill::SetSelectedMastery
+sro_client	0x6a9de0	sub_6A9DE0	CIFSkill::OnCategoryTabClicked
+sro_client	0x6aa3e0	sub_6AA3E0	CIFSkill::RefreshSkills
+sro_client	0x6aa6f0	sub_6AA6F0	CIFSkill::SetVisible (vslot 23)
+sro_client	0x6aa7d0	sub_6AA7D0	SPlayerSkillLists::~SPlayerSkillLists
+sro_client	0x6aa880	sub_6AA880	SPlayerSkillLists::SPlayerSkillLists
+sro_client	0x6aa920	sub_6AA920	CIFSkill::~CIFSkill
+sro_client	0x6aab00	sub_6AAB00	CIFSkill::GetClassMetadataAddress (vslot 0)
+sro_client	0x6aab10	sub_6AAB10	CIFSkill::~CIFSkill (CTextBoard thunk, compiler)
+sro_client	0x6aab20	sub_6AAB20	CIFSkill::GetClassMetadataValue (vslot 1)
+sro_client	0x6aaba0	sub_6AABA0	CIFSkill::CIFSkill
+sro_client	0x6aacd0	sub_6AACD0	CIFSkill::~CIFSkill (scalar deleting, vslot 2)
+sro_client	0x6aacf0	sub_6AACF0	CIFSkill::RebuildMasteryCategories
+sro_client	0x6ab410	sub_6AB410	CIFSkill::CreateObject
+sro_client	0x9c0c80	sub_9C0C80	SPlayerSkillLists::HasRequiredMastery
+sro_client	0x9c0e30	sub_9C0E30	SPlayerSkillLists::GetWithdrawableLevelCount
+sro_client	0x9c1370	sub_9C1370	SPlayerSkillLists::GetTotalMasteryLevel
+sro_client	0x800a10	sub_800A10	CIFMagicStateBoard::BuildHoveredStateTooltip
+sro_client	0x7a97d0	sub_7A97D0	CIFChatViewer::DestroyObject
+sro_client	0x7a9960	sub_7A9960	CIFChatViewer::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7a9970	sub_7A9970	CIFChatViewer::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x7a99a0	sub_7A99A0	CIFChatViewer::DispatchEnabledPhases (vslot 13)
+sro_client	0x7a99b0	sub_7A99B0	CIFChatViewer::TogglePinned
+sro_client	0x7a99d0	sub_7A99D0	CIFChatViewer::ToggleWhisperList
+sro_client	0x7a9a00	sub_7A9A00	CIFChatViewer::OnMouseWheel (vslot 36)
+sro_client	0x7a9a40	sub_7A9A40	CIFChatViewer::RestoreGameFocus
+sro_client	0x7a9a70	sub_7A9A70	CIFChatViewer::FocusInput (inline)
+sro_client	0x7a9a80	sub_7A9A80	CIFChatViewer::SetCollapsed
+sro_client	0x7a9b60	sub_7A9B60	CIFChatViewer::SetVisible (vslot 23)
+sro_client	0x7a9b90	sub_7A9B90	CIFChatViewer::GetInputEdit (inline)
+sro_client	0x7a9bb0	sub_7A9BB0	CIFChatViewer::StartChatCooldown
+sro_client	0x7a9bd0	sub_7A9BD0	CIFChatViewer::ShowChatViewerControls
+sro_client	0x7a9d00	sub_7A9D00	CIFChatViewer::IsPinned (inline)
+sro_client	0x7a9d10	sub_7A9D10	CIFChatViewer::ContainsScreenPoint
+sro_client	0x7a9d60	sub_7A9D60	CIFChatViewer::PositionModeViewer
+sro_client	0x7a9f10	sub_7A9F10	CIFChatViewer::ToggleModeViewer
+sro_client	0x7a9f70	sub_7A9F70	CIFChatViewer::OnTimer (vslot 5)
+sro_client	0x7aa2b0	sub_7AA2B0	CIFChatViewer::GetLastWhisperTarget
+sro_client	0x7aa530	sub_7AA530	CIFChatViewer::~CIFChatViewer
+sro_client	0x7aa620	sub_7AA620	CIFChatViewer::GetClassMetadataAddress (vslot 0)
+sro_client	0x7aa630	sub_7AA630	CIFChatViewer::~CIFChatViewer (CTextBoard thunk, compiler)
+sro_client	0x7aa640	sub_7AA640	CIFChatViewer::GetClassMetadataValue (vslot 1)
+sro_client	0x7aa690	sub_7AA690	CIFChatViewer::SelectChatTab
+sro_client	0x7aaa50	sub_7AAA50	CIFChatViewer::AppendWideText (vslot 49)
+sro_client	0x7aab40	sub_7AAB40	CIFChatViewer::AppendTextToBoard (file-local)
+sro_client	0x7aac20	sub_7AAC20	CIFChatViewer::UpdateLayout
+sro_client	0x7ab230	sub_7AB230	CIFChatViewer::SeparateWhisperName
+sro_client	0x7ab470	sub_7AB470	CIFChatViewer::SetWhisperPrefix
+sro_client	0x7ab5c0	sub_7AB5C0	CIFChatViewer::UpdateWhisperTarget
+sro_client	0x7ab900	sub_7AB900	CIFChatViewer::~CIFChatViewer (scalar deleting, vslot 2)
+sro_client	0x7ab920	sub_7AB920	CIFChatViewer::OnCreate (vslot 10)
+sro_client	0x7ac2a0	sub_7AC2A0	CIFChatViewer::CycleChatHeight
+sro_client	0x7ac2d0	sub_7AC2D0	CIFChatViewer::OnChatTabClicked
+sro_client	0x7ac310	sub_7AC310	CIFChatViewer::OnChatLineClicked
+sro_client	0x7ac940	sub_7AC940	CIFChatViewer::AppendAnsiText (vslot 50)
+sro_client	0x7aca30	sub_7ACA30	CIFChatViewer::AppendChatMessage
+sro_client	0x7acfd0	sub_7ACFD0	CIFChatViewer::RememberWhisperTarget
+sro_client	0x7ad2d0	sub_7AD2D0	CIFChatViewer::CIFChatViewer
+sro_client	0x7af5c0	sub_7AF5C0	CIFChatViewer::CreateObject
+sro_client	0x69bad0	sub_69BAD0	CIFSkillBoard::DestroyObject
+sro_client	0x69baf0	sub_69BAF0	CIFSkillBoard::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x69bb00	sub_69BB00	CIFSkillBoard::CIFSkillBoard
+sro_client	0x69bb40	sub_69BB40	CIFSkillBoard::GetClassMetadataAddress (vslot 0)
+sro_client	0x69bb50	sub_69BB50	CIFSkillBoard::~CIFSkillBoard
+sro_client	0x69bb90	sub_69BB90	CIFSkillBoard::GetMasteryId (inline)
+sro_client	0x69bba0	sub_69BBA0	CIFSkillBoard::UpdateSkill
+sro_client	0x69bc20	sub_69BC20	CIFSkillBoard::ClearSkillGroups
+sro_client	0x69bca0	sub_69BCA0	CIFSkillBoard::OpenMasteryDialog
+sro_client	0x69bf60	sub_69BF60	CIFSkillBoard::~CIFSkillBoard (CTextBoard thunk, compiler)
+sro_client	0x69bf70	sub_69BF70	CIFSkillBoard::GetClassMetadataValue (vslot 1)
+sro_client	0x69bf80	sub_69BF80	CIFSkillBoard::CreateObject
+sro_client	0x69bff0	sub_69BFF0	CIFSkillBoard::~CIFSkillBoard (scalar deleting, vslot 2)
+sro_client	0x69c4e0	sub_69C4E0	CIFSkillBoard::OnCreate (vslot 10)
+sro_client	0x69c5f0	sub_69C5F0	CIFSkillBoard::RefreshMasteryControls
+sro_client	0x69d380	sub_69D380	CIFSkillBoard::UpdateSkillAvailability
+sro_client	0x69d790	sub_69D790	CIFSkillBoard::OnSkillPointsChanged
+sro_client	0x69d7b0	sub_69D7B0	CIFSkillBoard::PopulateSkillGroups
+sro_client	0x69d930	sub_69D930	CIFSkillBoard::SetMastery
+sro_client	0x69d990	sub_69D990	CIFSkillGroup::DestroyObject
+sro_client	0x69d9b0	sub_69D9B0	CIFSkillGroup::SetMode (inline)
+sro_client	0x69dff0	sub_69DFF0	CIFSkillGroup::OnCreate (vslot 10)
+sro_client	0x69ef80	sub_69EF80	CIFSkillGroup::SetSkillGroup
+sro_client	0x69f380	sub_69F380	CIFSkillGroup::GetSkillSlot (inline)
+sro_client	0x69f4c0	sub_69F4C0	CIFSkillGroup::~CIFSkillGroup
+sro_client	0x69f580	sub_69F580	CIFSkillGroup::GetClassMetadataAddress (vslot 0)
+sro_client	0x69f590	sub_69F590	CIFSkillGroup::~CIFSkillGroup (CTextBoard thunk, compiler)
+sro_client	0x69f5a0	sub_69F5A0	CIFSkillGroup::GetClassMetadataValue (vslot 1)
+sro_client	0x69f5b0	sub_69F5B0	CIFSkillGroup::CIFSkillGroup
+sro_client	0x69f660	sub_69F660	CIFSkillGroup::~CIFSkillGroup (scalar deleting, vslot 2)
+sro_client	0x69f680	sub_69F680	CIFSkillGroup::CreateObject
+sro_client	0x69f6f0	sub_69F6F0	CIFSkillMastery::DestroyObject
+sro_client	0x69f710	sub_69F710	CIFSkillMastery::CIFSkillMastery
+sro_client	0x69f740	sub_69F740	CIFSkillMastery::GetClassMetadataAddress (vslot 0)
+sro_client	0x69f750	sub_69F750	CIFSkillMastery::~CIFSkillMastery
+sro_client	0x69f770	sub_69F770	CIFSkillMastery::DispatchInputTree (vslot 17)
+sro_client	0x69f7a0	sub_69F7A0	CIFSkillMastery::GetMasteryId (inline)
+sro_client	0x69f7b0	sub_69F7B0	CIFSkillMastery::~CIFSkillMastery (CTextBoard thunk, compiler)
+sro_client	0x69f7c0	sub_69F7C0	CIFSkillMastery::GetClassMetadataValue (vslot 1)
+sro_client	0x69f7d0	sub_69F7D0	CIFSkillMastery::CreateObject
+sro_client	0x69f840	sub_69F840	CIFSkillMastery::~CIFSkillMastery (scalar deleting, vslot 2)
+sro_client	0x69f860	sub_69F860	CIFSkillMastery::SetMasteryId
+sro_client	0x69f8e0	sub_69F8E0	CIFSkillMastery::OnCreate (vslot 10)
+sro_client	0x69f940	sub_69F940	CIFSkillMastery::SetSelected
+sro_client	0x69f9c0	sub_69F9C0	CIFSkillMasteryWndManager::DestroyObject
+sro_client	0x69f9e0	sub_69F9E0	CIFSkillMasteryWndManager::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x69f9f0	sub_69F9F0	CIFSkillMasteryWndManager::OnCreate (vslot 10)
+sro_client	0x69fd40	sub_69FD40	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager
+sro_client	0x69fd80	sub_69FD80	CIFSkillMasteryWndManager::GetClassMetadataAddress (vslot 0)
+sro_client	0x69fd90	sub_69FD90	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager (CTextBoard thunk, compiler)
+sro_client	0x69fda0	sub_69FDA0	CIFSkillMasteryWndManager::GetClassMetadataValue (vslot 1)
+sro_client	0x69fe10	sub_69FE10	CIFSkillMasteryWndManager::~CIFSkillMasteryWndManager (scalar deleting, vslot 2)
+sro_client	0x69fe70	sub_69FE70	CIFSkillMasteryWndManager::CIFSkillMasteryWndManager
+sro_client	0x69fef0	sub_69FEF0	CIFSkillMasteryWndManager::CreateObject
+sro_client	0x6a0320	sub_6A0320	CIFSkillMasteryWndManager::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6a0380	sub_6A0380	CIFSkillMasteryWndManager::ClearMasteryTabs
+sro_client	0x6a0400	sub_6A0400	CIFSkillMasteryWndManager::AddMasteryTab
+sro_client	0x6a04e0	sub_6A04E0	CIFSkillMasteryWndManager::SelectMastery
+sro_client	0x6a05d0	sub_6A05D0	CIFSkillMasteryWndManager::OnMasteryTabClicked
+sro_client	0x6a0650	sub_6A0650	CIFSkillMasteryWndManager::SelectFirstMastery
+sro_client	0x670db0	sub_670DB0	CIFSlotWithHelp::SetHelpText
+sro_client	0x936f90	sub_936F90	CGlobalDataManager::FindSkillGroupData
+sro_client	0x937690	sub_937690	CGlobalDataManager::GetSkillGroupRecord
+sro_client	0x9376b0	sub_9376B0	CGlobalDataManager::GetMasteryRecord
+sro_client	0x96ee20	sub_96EE20	CSkillGroupData::GetData (inline)
+sro_client	0x9c0d30	sub_9C0D30	SPlayerSkillLists::IsSkillWithdrawable
+sro_client	0x9c13d0	sub_9C13D0	SPlayerSkillLists::IsMasteryWithdrawable
+sro_client	0x9c14d0	sub_9C14D0	SPlayerSkillLists::GetWithdrawableMasteryLevelCount
+sro_client	0xba1330	sub_BA1330	CGWnd::ScheduleWindowDeleteById
+sro_client	0x9ed970	sub_9ED970	CBufRender::ReleaseResources
+sro_client	0x9edae0	sub_9EDAE0	CBufRender::Create
+sro_client	0x6d7d80	sub_6D7D80	CIFQuickPartySlot::DestroyObject
+sro_client	0x6d7da0	sub_6D7DA0	CIFQuickPartySlot::GetSharedDispatchMetadata
+sro_client	0x6d7db0	sub_6D7DB0	CIFQuickPartySlot::RefreshVitals
+sro_client	0x6d7e40	sub_6D7E40	CIFQuickPartySlot::SetSlotNumber
+sro_client	0x6d7e60	sub_6D7E60	CIFQuickPartySlot::OnDeviceLost
+sro_client	0x6d7ed0	sub_6D7ED0	CIFQuickPartySlot::OnDeviceReset
+sro_client	0x6d7f20	sub_6D7F20	CIFQuickPartySlot::SetFaceDirty
+sro_client	0x6d7f30	sub_6D7F30	CIFQuickPartySlot::GetBufRender
+sro_client	0x6d7f40	sub_6D7F40	CIFQuickPartySlot::GetName
+sro_client	0x6d7f50	sub_6D7F50	CIFQuickPartySlot::GetPlayerId
+sro_client	0x6d7f60	sub_6D7F60	CIFQuickPartySlot::OnMessage809
+sro_client	0x6d7f70	sub_6D7F70	CIFQuickPartySlot::SetSelected
+sro_client	0x6d80d0	sub_6D80D0	CIFQuickPartySlot::LoadFaceModel
+sro_client	0x6d8160	sub_6D8160	CIFQuickPartySlot::CIFQuickPartySlot
+sro_client	0x6d8260	sub_6D8260	CIFQuickPartySlot::GetClassMetadataAddress
+sro_client	0x6d8270	sub_6D8270	CIFQuickPartySlot::~CIFQuickPartySlot (CTextBoard thunk)
+sro_client	0x6d8280	sub_6D8280	CIFQuickPartySlot::GetClassMetadataValue
+sro_client	0x6d8290	sub_6D8290	CIFQuickPartySlot::CreateObject
+sro_client	0x6d8300	sub_6D8300	CIFQuickPartySlot::~CIFQuickPartySlot
+sro_client	0x6d8420	sub_6D8420	CIFQuickPartySlot::DefaultReject
+sro_client	0x6d8500	sub_6D8500	CIFQuickPartySlot::StubReturnZero30
+sro_client	0x6d8630	sub_6D8630	CIFQuickPartySlot::Clear
+sro_client	0x6d86e0	sub_6D86E0	CIFQuickPartySlot::SetDistanceLevel
+sro_client	0x6d8870	sub_6D8870	CIFQuickPartySlot::~CIFQuickPartySlot (scalar deleting, vslot 2)
+sro_client	0x6d8890	sub_6D8890	CIFQuickPartySlot::OnCreate
+sro_client	0x6d8b20	sub_6D8B20	CIFQuickPartySlot::OnTimer
+sro_client	0x6d8bf0	sub_6D8BF0	CIFQuickPartySlot::RenderFace
+sro_client	0x6d9010	sub_6D9010	CIFQuickPartySlot::ShowBuffs
+sro_client	0x6d90e0	sub_6D90E0	CIFQuickPartySlot::UpdateChildrenAndOrder
+sro_client	0x6d9250	sub_6D9250	CIFQuickPartySlot::SetMember
+sro_client	0x6d95c0	sub_6D95C0	CIFQuickPartyWnd::DestroyObject
+sro_client	0x6d95f0	sub_6D95F0	CIFQuickPartyWnd::GetSharedDispatchMetadata
+sro_client	0x6d9600	sub_6D9600	CIFQuickPartyWnd::DispatchInputTree
+sro_client	0x6d9d50	sub_6D9D50	CIFQuickPartyWnd::~CIFQuickPartyWnd
+sro_client	0x6d9e10	sub_6D9E10	CIFQuickPartyWnd::GetClassMetadataAddress
+sro_client	0x6d9e30	sub_6D9E30	CIFQuickPartyWnd::GetClassMetadataValue
+sro_client	0x6d9e70	sub_6D9E70	CIFQuickPartyWnd::~CIFQuickPartyWnd (scalar deleting, vslot 2)
+sro_client	0x6da110	sub_6DA110	CIFQuickPartyWnd::CreateSlot
+sro_client	0x6da210	sub_6DA210	CIFQuickPartyWnd::RefreshLockButton
+sro_client	0x6da450	sub_6DA450	CIFQuickPartyWnd::SetMoveLocked
+sro_client	0x6da850	sub_6DA850	CIFQuickPartyWnd::GetSlotAt
+sro_client	0x6da9d0	sub_6DA9D0	CIFQuickPartyWnd::OnLockButton
+sro_client	0x6daa50	sub_6DAA50	CIFQuickPartyWnd::RemoveAllSlots
+sro_client	0x6dab10	sub_6DAB10	CIFQuickPartyWnd::FindSlotByPlayerId
+sro_client	0x6dab90	sub_6DAB90	CIFQuickPartyWnd::SelectSlotByPlayerId
+sro_client	0x6dac10	sub_6DAC10	CIFQuickPartyWnd::ClearSelection
+sro_client	0x6dae00	sub_6DAE00	CIFQuickPartyWnd::CIFQuickPartyWnd
+sro_client	0x6dae90	sub_6DAE90	CIFQuickPartyWnd::RefreshQuickPartySlots
+sro_client	0x6db1a0	sub_6DB1A0	CIFQuickPartyWnd::SelectTargetSlot
+sro_client	0x6db220	sub_6DB220	CIFQuickPartyWnd::CreateObject
+sro_client	0x6db290	sub_6DB290	CIFQuickPartyWnd::OnCreate
+sro_client	0x6db380	sub_6DB380	CIFQuickPartyWnd::UpdateChildrenAndOrder
+sro_client	0x6db5e0	sub_6DB5E0	CIFQuickPartyWnd::DefaultReject
+sro_client	0x731e20	sub_731E20	CIFPartyJoinProgress::DestroyObject
+sro_client	0x731e40	sub_731E40	CIFPartyJoinProgress::CIFPartyJoinProgress
+sro_client	0x731e80	sub_731E80	CIFPartyJoinProgress::GetClassMetadataAddress
+sro_client	0x731e90	sub_731E90	CIFPartyJoinProgress::~CIFPartyJoinProgress
+sro_client	0x731eb0	sub_731EB0	CIFPartyJoinProgress::LayoutHeader
+sro_client	0x731f40	sub_731F40	CIFPartyJoinProgress::GetClassMetadataValue
+sro_client	0x731f50	sub_731F50	CIFPartyJoinProgress::CreateObject
+sro_client	0x731fc0	sub_731FC0	CIFPartyJoinProgress::~CIFPartyJoinProgress (scalar deleting, vslot 2)
+sro_client	0x731fe0	sub_731FE0	CIFPartyJoinProgress::SetExtentAlias
+sro_client	0x732000	sub_732000	CIFPartyJoinProgress::SetJoinState
+sro_client	0x7320e0	sub_7320E0	CIFPartyJoinProgress::OnCreate
+sro_client	0x7322e0	sub_7322E0	CIFPartyJoinProgress::OnTimer
+sro_client	0x73ee60	sub_73EE60	CIFPartyMatchRegister::DestroyObject
+sro_client	0x73ee80	sub_73EE80	CIFPartyMatchRegister::GetSharedDispatchMetadata
+sro_client	0x73ee90	sub_73EE90	CIFPartyMatchRegister::CIFPartyMatchRegister
+sro_client	0x73eed0	sub_73EED0	CIFPartyMatchRegister::GetClassMetadataAddress
+sro_client	0x73eee0	sub_73EEE0	CIFPartyMatchRegister::~CIFPartyMatchRegister
+sro_client	0x73ef00	sub_73EF00	CIFPartyMatchRegister::CloseWindow
+sro_client	0x73ef50	sub_73EF50	CIFPartyMatchRegister::OnCancelButton
+sro_client	0x73ef60	sub_73EF60	CIFPartyMatchRegister::OnChar
+sro_client	0x73ef80	sub_73EF80	CIFPartyMatchRegister::~CIFPartyMatchRegister (CTextBoard thunk)
+sro_client	0x73ef90	sub_73EF90	CIFPartyMatchRegister::GetClassMetadataValue
+sro_client	0x73efa0	sub_73EFA0	CIFPartyMatchRegister::CreateObject
+sro_client	0x73f010	sub_73F010	CIFPartyMatchRegister::~CIFPartyMatchRegister (scalar deleting, vslot 2)
+sro_client	0x73f030	sub_73F030	CIFPartyMatchRegister::SetRegistration
+sro_client	0x73f1f0	sub_73F1F0	CIFPartyMatchRegister::RefreshPartyModeTexts
+sro_client	0x73f2b0	sub_73F2B0	SPartyMatchRegistration::~SPartyMatchRegistration
+sro_client	0x73f300	sub_73F300	SPartyMatchRegistration::SPartyMatchRegistration
+sro_client	0x73f370	sub_73F370	CIFPartyMatchRegister::OnRegisterButton
+sro_client	0x73f610	sub_73F610	CIFPartyMatchRegister::OnPurposeChanged
+sro_client	0x73f820	sub_73F820	CIFPartyMatchRegister::OnCreate
+sro_client	0x73fb40	sub_73FB40	CIFPartyMatchReqJoin::DestroyObject
+sro_client	0x73fb60	sub_73FB60	CIFPartyMatchReqJoin::GetSharedDispatchMetadata
+sro_client	0x73fb70	sub_73FB70	CIFPartyMatchReqJoin::OnTimer
+sro_client	0x73fbc0	sub_73FBC0	CIFPartyMatchReqJoin::LayoutHeader
+sro_client	0x73fc40	sub_73FC40	CIFPartyMatchReqJoin::OnAcceptButton
+sro_client	0x73fc90	sub_73FC90	CIFPartyMatchReqJoin::OnRefuseButton
+sro_client	0x73fcd0	sub_73FCD0	CIFPartyMatchReqJoin::SetExtentAlias
+sro_client	0x73fd60	sub_73FD60	CIFPartyMatchReqJoin::~CIFPartyMatchReqJoin
+sro_client	0x73fd90	sub_73FD90	CIFPartyMatchReqJoin::GetClassMetadataAddress
+sro_client	0x73fdb0	sub_73FDB0	CIFPartyMatchReqJoin::GetClassMetadataValue
+sro_client	0x73fdc0	sub_73FDC0	CIFPartyMatchReqJoin::~CIFPartyMatchReqJoin (scalar deleting, vslot 2)
+sro_client	0x73fde0	sub_73FDE0	CIFPartyMatchReqJoin::CIFPartyMatchReqJoin
+sro_client	0x73fe60	sub_73FE60	CIFPartyMatchReqJoin::CreateObject
+sro_client	0x73fed0	sub_73FED0	CIFPartyMatchReqJoin::ShowMasteries
+sro_client	0x740030	sub_740030	CIFPartyMatchReqJoin::GetRegionNameText
+sro_client	0x7400c0	sub_7400C0	CIFPartyMatchReqJoin::OnCreate
+sro_client	0x7403f0	sub_7403F0	CIFPartyMatchReqJoin::SetRequest
+sro_client	0x6600a0	sub_6600A0	SPartyJoinRequest::SPartyJoinRequest
+sro_client	0x884660	sub_884660	CNetProcessIn::OnPartyMatchJoinRequest
+sro_client	0x73e5c0	sub_73E5C0	CIFPartyMatchAuto::DestroyObject
+sro_client	0x73e5f0	sub_73E5F0	CIFPartyMatchAuto::GetSharedDispatchMetadata
+sro_client	0x73e600	sub_73E600	CIFPartyMatchAuto::CIFPartyMatchAuto
+sro_client	0x73e640	sub_73E640	CIFPartyMatchAuto::GetClassMetadataAddress
+sro_client	0x73e650	sub_73E650	CIFPartyMatchAuto::~CIFPartyMatchAuto
+sro_client	0x73e670	sub_73E670	CIFPartyMatchAuto::CloseWindow
+sro_client	0x73e6b0	sub_73E6B0	CIFPartyMatchAuto::OnCancelButton
+sro_client	0x73e6c0	sub_73E6C0	CIFPartyMatchAuto::~CIFPartyMatchAuto (CTextBoard thunk)
+sro_client	0x73e6d0	sub_73E6D0	CIFPartyMatchAuto::GetClassMetadataValue
+sro_client	0x73e6e0	sub_73E6E0	CIFPartyMatchAuto::CreateObject
+sro_client	0x73e770	sub_73E770	CIFPartyMatchAuto::~CIFPartyMatchAuto (scalar deleting, vslot 2)
+sro_client	0x73e790	sub_73E790	CIFPartyMatchAuto::OnCreate
+sro_client	0x73ebc0	sub_73EBC0	CIFPartyMatchAuto::OnStartButton
+sro_client	0x6db670	sub_6DB670	CIFSetPartyMode::DestroyObject
+sro_client	0x6db690	sub_6DB690	CIFSetPartyMode::GetSharedDispatchMetadata
+sro_client	0x6db6a0	sub_6DB6A0	CIFSetPartyMode::CIFSetPartyMode
+sro_client	0x6db6c0	sub_6DB6C0	CIFSetPartyMode::GetClassMetadataAddress
+sro_client	0x6db6d0	sub_6DB6D0	CIFSetPartyMode::~CIFSetPartyMode
+sro_client	0x6db6f0	sub_6DB6F0	CIFSetPartyMode::LayoutHeader
+sro_client	0x6db770	sub_6DB770	CIFSetPartyMode::SetPartyDistributionModes
+sro_client	0x6db7b0	sub_6DB7B0	CIFSetPartyMode::SetAutoJoin
+sro_client	0x6db7c0	sub_6DB7C0	CIFSetPartyMode::GetExperienceMode
+sro_client	0x6db7e0	sub_6DB7E0	CIFSetPartyMode::GetItemMode
+sro_client	0x6db800	sub_6DB800	CIFSetPartyMode::IsAutoJoinEnabled
+sro_client	0x6db850	sub_6DB850	CIFSetPartyMode::OnOkButton
+sro_client	0x6db880	sub_6DB880	CIFSetPartyMode::OnCancelButton
+sro_client	0x6db8c0	sub_6DB8C0	CIFSetPartyMode::GetClassMetadataValue
+sro_client	0x6db8d0	sub_6DB8D0	CIFSetPartyMode::CreateObject
+sro_client	0x6db940	sub_6DB940	CIFSetPartyMode::~CIFSetPartyMode (scalar deleting, vslot 2)
+sro_client	0x6db960	sub_6DB960	CIFSetPartyMode::SetExtentAlias
+sro_client	0x6db980	sub_6DB980	CIFSetPartyMode::OnCreate
+sro_client	0x656d50	sub_656D50	CIFCheckBox::SetChecked
+sro_client	0x656db0	sub_656DB0	CIFCheckBox::IsChecked
+sro_client	0x88aa60	sub_88AA60	CNetProcessIn::OnQuestionRequest
+sro_client	0x889cc0	sub_889CC0	SInstanceEnterRequest::Read
+sro_client	0x88a9d0	sub_88A9D0	SInstanceEnterRequest::SInstanceEnterRequest
+sro_client	0x97bfe0	sub_97BFE0	g_poolPartyRegData (static constructor)
+sro_client	0x97c000	sub_97C000	g_poolPartyRegData (static destructor)
+sro_client	0x86dbd0	sub_86DBD0	CNetProcessIn::OnActionCancelAck
+sro_client	0x871d50	sub_871D50	CNetProcessIn::OnStatusMessage
+sro_client	0x87fcb0	sub_87FCB0	CNetProcessIn::OnExchangeSelfLocked
+sro_client	0x87fd00	sub_87FD00	CNetProcessIn::OnAllianceGuilds
+sro_client	0x87fd90	sub_87FD90	CNetProcessIn::OnHostileGuilds
+sro_client	0x872040	sub_872040	CNetProcessIn::OnStallOpenResult
+sro_client	0x8720f0	sub_8720F0	CNetProcessIn::OnStallCloseResult
+sro_client	0x8721b0	sub_8721B0	CNetProcessIn::OnStallClosed
+sro_client	0x872450	sub_872450	CNetProcessIn::OnStallLeaveResult
+sro_client	0x873c10	sub_873C10	CNetProcessIn::OnStallOpened
+sro_client	0x873d60	sub_873D60	CNetProcessIn::OnStallRenamed
+sro_client	0x9dafd0	sub_9DAFD0	CICharactor::SetStance
+sro_client	0x705ce0	sub_705CE0	CIFPractice::DestroyObject
+sro_client	0x705d00	sub_705D00	CIFPractice::CIFPractice
+sro_client	0x705d30	sub_705D30	CIFPractice::GetClassMetadataAddress
+sro_client	0x705d40	sub_705D40	CIFPractice::SetMode
+sro_client	0x705d60	sub_705D60	CIFPractice::LayoutHeader
+sro_client	0x705de0	sub_705DE0	CIFPractice::SetExtentAlias
+sro_client	0x705e00	sub_705E00	CIFPractice::SetVisible
+sro_client	0x705e10	sub_705E10	CIFPractice::SetText
+sro_client	0x705e30	sub_705E30	CIFPractice::GetClassMetadataValue
+sro_client	0x705e40	sub_705E40	CIFPractice::CreateObject
+sro_client	0x705eb0	sub_705EB0	CIFPractice::OnCreate
+sro_client	0x706010	sub_706010	CIFPractice::~CIFPractice
+sro_client	0x706120	sub_706120	CIFPractice::~CIFPractice (scalar deleting, vslot 2)
+sro_client	0x706140	sub_706140	CIFSkillPracticeBox::DestroyObject
+sro_client	0x706160	sub_706160	CIFSkillPracticeBox::GetSharedDispatchMetadata
+sro_client	0x706170	sub_706170	CIFSkillPracticeBox::CIFSkillPracticeBox
+sro_client	0x7061a0	sub_7061A0	CIFSkillPracticeBox::GetClassMetadataAddress
+sro_client	0x7061b0	sub_7061B0	CIFSkillPracticeBox::~CIFSkillPracticeBox
+sro_client	0x7061d0	sub_7061D0	CIFSkillPracticeBox::OnCancel
+sro_client	0x7061e0	sub_7061E0	CIFSkillPracticeBox::~CIFSkillPracticeBox (CTextBoard thunk)
+sro_client	0x7061f0	sub_7061F0	CIFSkillPracticeBox::GetClassMetadataValue
+sro_client	0x706200	sub_706200	CIFSkillPracticeBox::CreateObject
+sro_client	0x706270	sub_706270	CIFSkillPracticeBox::~CIFSkillPracticeBox (scalar deleting, vslot 2)
+sro_client	0x706290	sub_706290	CIFSkillPracticeBox::SetMode
+sro_client	0x7063d0	sub_7063D0	CIFSkillPracticeBox::SetPracticeData
+sro_client	0x706870	sub_706870	CIFSkillPracticeBox::OnCreate
+sro_client	0x706a20	sub_706A20	CIFSkillPracticeBox::OnConfirm
+sro_client	0x706b30	sub_706B30	CIFSkillPracticeBox::OnChar
+sro_client	0x706b60	sub_706B60	CIFSkillRemovalBox::DestroyObject
+sro_client	0x706b80	sub_706B80	CIFSkillRemovalBox::GetSharedDispatchMetadata
+sro_client	0x706b90	sub_706B90	CIFSkillRemovalBox::CIFSkillRemovalBox
+sro_client	0x706bc0	sub_706BC0	CIFSkillRemovalBox::GetClassMetadataAddress
+sro_client	0x706bd0	sub_706BD0	CIFSkillRemovalBox::~CIFSkillRemovalBox
+sro_client	0x706bf0	sub_706BF0	CIFSkillRemovalBox::SetLayoutType
+sro_client	0x706e20	sub_706E20	CIFSkillRemovalBox::OnConfirm
+sro_client	0x706eb0	sub_706EB0	CIFSkillRemovalBox::OnCancel
+sro_client	0x706ec0	sub_706EC0	CIFSkillRemovalBox::~CIFSkillRemovalBox (CTextBoard thunk)
+sro_client	0x706f10	sub_706F10	CIFSkillRemovalBox::GetClassMetadataValue
+sro_client	0x706f20	sub_706F20	CIFSkillRemovalBox::CreateObject
+sro_client	0x706f90	sub_706F90	CIFSkillRemovalBox::~CIFSkillRemovalBox (scalar deleting, vslot 2)
+sro_client	0x706fb0	sub_706FB0	CIFSkillRemovalBox::Refresh
+sro_client	0x707380	sub_707380	CIFSkillRemovalBox::OnIncrease
+sro_client	0x7073a0	sub_7073A0	CIFSkillRemovalBox::OnDecrease
+sro_client	0x7073c0	sub_7073C0	CIFSkillRemovalBox::SetRemovalLimits
+sro_client	0x707600	sub_707600	CIFSkillRemovalBox::SetRemovalData
+sro_client	0x7077c0	sub_7077C0	CIFSkillRemovalBox::OnCreate
+sro_client	0x776160	sub_776160	CMentorRegData::CMentorRegData
+sro_client	0x776000	sub_776000	CMentorRegData::~CMentorRegData
+sro_client	0x7738b0	sub_7738B0	CMentorRegData::GetEntries
+sro_client	0x7759a0	sub_7759A0	CMentorRegData::AddEntry
+sro_client	0x775a50	sub_775A50	CMentorRegData::RemoveEntry
+sro_client	0x775aa0	sub_775AA0	CMentorRegData::FindEntry
+sro_client	0x772f00	sub_772F00	SMentorRegEntry::SMentorRegEntry
+sro_client	0x76f360	sub_76F360	SMentorRegEntry::SMentorRegEntry (copy, compiler-generated)
+sro_client	0x773160	sub_773160	SMentorRegEntry::operator= (compiler-generated)
+sro_client	0x76e290	sub_76E290	SMentorRegEntry::~SMentorRegEntry
+sro_client	0x7742e0	sub_7742E0	SMentorRegEntry::Reset
+sro_client	0x76f300	sub_76F300	SMentorRegPacket::SMentorRegPacket
+sro_client	0x76e2f0	sub_76E2F0	SMentorRegPacket::~SMentorRegPacket
+sro_client	0x776470	sub_776470	CMentorRegDataMgr::CMentorRegDataMgr
+sro_client	0x7760b0	sub_7760B0	CMentorRegDataMgr::~CMentorRegDataMgr
+sro_client	0x776200	sub_776200	CMentorRegDataMgr::Clear
+sro_client	0x7738c0	sub_7738C0	CMentorRegDataMgr::SetPageInfo
+sro_client	0x7738d0	sub_7738D0	CMentorRegDataMgr::GetEntry
+sro_client	0x7738e0	sub_7738E0	CMentorRegDataMgr::SetEntryValue14
+sro_client	0x7747c0	sub_7747C0	CMentorRegDataMgr::SetEntry
+sro_client	0x775b00	sub_775B00	CMentorRegDataMgr::FindPageRegistrations
+sro_client	0x775bc0	sub_775BC0	CMentorRegDataMgr::SetRegistration
+sro_client	0x776360	sub_776360	CMentorRegDataMgr::SetPageRegistrations
+sro_client	0x7761a0	sub_7761A0	CMemPool<CMentorRegData>::Delete (g_poolMentorRegData)
+sro_client	0x88e2d0	sub_88E2D0	CMemPool<CMentorRegData>::New (g_poolMentorRegData)
+sro_client	0x88f1b0	sub_88F1B0	SMentorJoinRequest::SMentorJoinRequest
+sro_client	0x88f110	sub_88F110	SMentorJoinRequest::SMentorJoinRequest (leading record part, inlined)
+sro_client	0x88f4d0	sub_88F4D0	SMentorJoinRequest::Read
+sro_client	0x772fd0	sub_772FD0	CIFMentorMatchSlot::CIFMentorMatchSlot
+sro_client	0x772f70	sub_772F70	CIFMentorMatchSlot::~CIFMentorMatchSlot
+sro_client	0x773040	sub_773040	CIFMentorMatchSlot::`scalar deleting destructor'
+sro_client	0x773060	sub_773060	CIFMentorMatchSlot::CreateObject
+sro_client	0x772d30	sub_772D30	CIFMentorMatchSlot::DestroyObject
+sro_client	0x772fa0	sub_772FA0	CIFMentorMatchSlot::GetClassMetadataAddress
+sro_client	0x772fc0	sub_772FC0	CIFMentorMatchSlot::GetClassMetadataValue
+sro_client	0x773840	sub_773840	CIFMentorMatchSlot::OnCreate
+sro_client	0x772d70	sub_772D70	CIFMentorMatchSlot::ShowTooltip
+sro_client	0x772d60	sub_772D60	CIFMentorMatchSlot::GetRegId
+sro_client	0x772e60	sub_772E60	CIFMentorMatchSlot::SetRaceText
+sro_client	0x7730d0	sub_7730D0	CIFMentorMatchSlot::SetSelected
+sro_client	0x7731e0	sub_7731E0	CIFMentorMatchSlot::SetHonorIcon
+sro_client	0x773320	sub_773320	CIFMentorMatchSlot::SetEntry
+sro_client	0x770850	sub_770850	CIFMentorMatch::CIFMentorMatch
+sro_client	0x76e5e0	sub_76E5E0	CIFMentorMatch::~CIFMentorMatch
+sro_client	0x76f180	sub_76F180	CIFMentorMatch::`scalar deleting destructor'
+sro_client	0x770ff0	sub_770FF0	CIFMentorMatch::CreateObject
+sro_client	0x7692e0	sub_7692E0	CIFMentorMatch::DestroyObject
+sro_client	0x76e690	sub_76E690	CIFMentorMatch::GetClassMetadataAddress
+sro_client	0x76e6b0	sub_76E6B0	CIFMentorMatch::GetClassMetadataValue
+sro_client	0x769360	sub_769360	CIFMentorMatch::GetSharedDispatchMetadata
+sro_client	0x769370	sub_769370	CIFMentorMatch::ReturnMinusOneForArgument
+sro_client	0x770f40	sub_770F40	CIFMentorMatch::OnTimer
+sro_client	0x770910	sub_770910	CIFMentorMatch::OnCreate
+sro_client	0x769950	sub_769950	CIFMentorMatch::OnMouseWheel
+sro_client	0x769f40	sub_769F40	CIFMentorMatch::CloseWindow
+sro_client	0x769f70	sub_769F70	CIFMentorMatch::OnRefreshButton
+sro_client	0x771990	sub_771990	CIFMentorMatch::OnSearchButton
+sro_client	0x770690	sub_770690	CIFMentorMatch::OnJoinButton
+sro_client	0x76f6d0	sub_76F6D0	CIFMentorMatch::OnWhisperButton
+sro_client	0x7693d0	sub_7693D0	CIFMentorMatch::OnRegisterButton
+sro_client	0x769470	sub_769470	CIFMentorMatch::OnEditButton
+sro_client	0x769510	sub_769510	CIFMentorMatch::OnDeleteButton
+sro_client	0x7727c0	sub_7727C0	CIFMentorMatch::OnSortColumn
+sro_client	0x770e40	sub_770E40	CIFMentorMatch::OnSelectRow
+sro_client	0x76fcc0	sub_76FCC0	CIFMentorMatch::OnMessageBoxResult
+sro_client	0x770f90	sub_770F90	CIFMentorMatch::OnScroll
+sro_client	0x769530	sub_769530	CIFMentorMatch::IsJoinProgressOpen
+sro_client	0x769930	sub_769930	CIFMentorMatch::RequestListPage
+sro_client	0x76f430	sub_76F430	CIFMentorMatch::RefreshButtonStates
+sro_client	0x76f7b0	sub_76F7B0	CIFMentorMatch::DeleteRegistrationIfCampFull
+sro_client	0x770050	sub_770050	CIFMentorMatch::ShowJoinProgress
+sro_client	0x770bc0	sub_770BC0	CIFMentorMatch::RefreshMemberRows
+sro_client	0x770dd0	sub_770DD0	CIFMentorMatch::ClearMatchLists
+sro_client	0x770ed0	sub_770ED0	CIFMentorMatch::RemoveMatchId
+sro_client	0x771060	sub_771060	CIFMentorMatch::AppendMatchId
+sro_client	0x771090	sub_771090	CIFMentorMatch::OnMatchListReceived
+sro_client	0x771270	sub_771270	CIFMentorMatch::FilterMatchList
+sro_client	0x769550	sub_769550	CIFMentorMatch LevelLess (file-local sort order)
+sro_client	0x7695b0	sub_7695B0	CIFMentorMatch LevelGreater (file-local sort order)
+sro_client	0x769610	sub_769610	CIFMentorMatch RaceLess (file-local sort order)
+sro_client	0x769670	sub_769670	CIFMentorMatch RaceGreater (file-local sort order)
+sro_client	0x7696d0	sub_7696D0	CIFMentorMatch MasterLess (file-local sort order)
+sro_client	0x769740	sub_769740	CIFMentorMatch MasterLess2 (file-local sort order)
+sro_client	0x7697b0	sub_7697B0	CIFMentorMatch Value14Less (file-local sort order)
+sro_client	0x769810	sub_769810	CIFMentorMatch Value14Greater (file-local sort order)
+sro_client	0x769870	sub_769870	CIFMentorMatch HonorLess (file-local sort order)
+sro_client	0x7698d0	sub_7698D0	CIFMentorMatch HonorGreater (file-local sort order)
+sro_client	0x7715f0	sub_7715F0	CIFMentorMatch MembersLess (file-local sort order)
+sro_client	0x7717c0	sub_7717C0	CIFMentorMatch MembersGreater (file-local sort order)
+sro_client	0x88df80	sub_88DF80	CNetProcessSecond::OnMentorMatchDeleted
+sro_client	0x8907f0	sub_8907F0	CNetProcessSecond::OnMentorMatchRegistered
+sro_client	0x890960	sub_890960	CNetProcessSecond::OnMentorMatchModified
+sro_client	0x890ab0	sub_890AB0	CNetProcessSecond::OnMentorMatchList
+sro_client	0x890fa0	sub_890FA0	CNetProcessSecond::OnMentorMatchJoinRequest
+sro_client	0x892c50	sub_892C50	CNetProcessSecond::OnMentorMatchJoinAnswer
+sro_client	0x86db40	sub_86DB40	CNetProcessIn::OnLogoutCountdown
+sro_client	0x86e5b0	sub_86E5B0	CNetProcessIn::OnGmPunishment
+sro_client	0x8729e0	sub_8729E0	CNetProcessIn::OnReinforceResult
+sro_client	0x872cd0	sub_872CD0	CNetProcessIn::OnElixirResult
+sro_client	0x872fa0	sub_872FA0	CNetProcessIn::OnSocketResult
+sro_client	0x873140	sub_873140	CNetProcessIn::OnItemRemainTime
+sro_client	0x873990	sub_873990	CNetProcessIn::OnPartyItemPickedUp
+sro_client	0x780fe0	sub_780FE0	CGInterface::StartLogoutCountdown
+sro_client	0x872290	sub_872290	CNetProcessIn::ReadStallItems
+sro_client	0x873ff0	sub_873FF0	CNetProcessIn::OnStallEntered
+sro_client	0x878230	sub_878230	CNetProcessIn::OnStallUpdateResult
+sro_client	0x87a260	sub_87A260	CNetProcessIn::OnStallEvent
+sro_client	0x8cbbc0	sub_8CBBC0	CGlobalDataManager::RequestStallGuide
+sro_client	0x778a10	sub_778A10	CGInterface::AppendWindowRefChat
+sro_client	0x8743a0	sub_8743A0	CNetProcessIn::OnGmCommandResult
+sro_client	0x872590	sub_872590	CNetProcessIn::OnCosCommandResult
+sro_client	0x574270	sub_574270	CAlchemyMgr::CAlchemyMgr
+sro_client	0x571830	sub_571830	CAlchemyMgr::~CAlchemyMgr
+sro_client	0x571ae0	sub_571AE0	CAlchemyMgr::`scalar deleting destructor'
+sro_client	0x570400	sub_570400	CAlchemyMgr::SetStatusText
+sro_client	0x56ed30	sub_56ED30	CAlchemyMgr::SetProcessing
+sro_client	0x570430	sub_570430	CAlchemyMgr::ShowValidationError
+sro_client	0x574330	sub_574330	CAlchemyMgr::RefreshLoadedItems
+sro_client	0x56ee20	sub_56EE20	CAlchemyMgr::ResetProgress
+sro_client	0x56ed70	sub_56ED70	CAlchemyMgr::UpdateProgress
+sro_client	0x56ee50	sub_56EE50	CAlchemyMgr::IsProgressComplete
+sro_client	0x56ee70	sub_56EE70	CAlchemyMgr::IsProcessing
+sro_client	0x57a490	sub_57A490	CAlchemyMgr::TryLoadItem
+sro_client	0x570d20	sub_570D20	CAlchemyMgr::CountRondo01Items
+sro_client	0x570dc0	sub_570DC0	CAlchemyMgr::FindRondo01Slot
+sro_client	0x570e40	sub_570E40	CAlchemyMgr::CountRondo02Items
+sro_client	0x570ee0	sub_570EE0	CAlchemyMgr::FindRondo02Slot
+sro_client	0x56ed10	sub_56ED10	CAlchemyMgr::SetSlotHosts (inline)
+sro_client	0x56ed20	sub_56ED20	CAlchemyMgr::SetActionButton (inline)
+sro_client	0x56ed50	sub_56ED50	CAlchemyMgr::SetGauge (inline)
+sro_client	0x56ed60	sub_56ED60	CAlchemyMgr::SetHelpLabel (inline)
+sro_client	0x5743e0	sub_5743E0	CAlchemyMgrDecompAccessory::CAlchemyMgrDecompAccessory
+sro_client	0x571920	sub_571920	CAlchemyMgrDecompAccessory::~CAlchemyMgrDecompAccessory
+sro_client	0x571b00	sub_571B00	CAlchemyMgrDecompAccessory::`scalar deleting destructor'
+sro_client	0x576b60	sub_576B60	CAlchemyMgrDecompAccessory::StartOperation
+sro_client	0x56ee80	sub_56EE80	CAlchemyMgrDecompAccessory::ResetSlot
+sro_client	0x56eeb0	sub_56EEB0	CAlchemyMgrDecompAccessory::SendPrepareRequest
+sro_client	0x574880	sub_574880	CAlchemyMgrDecompAccessory::ResetSlots
+sro_client	0x57a6b0	sub_57A6B0	CAlchemyMgrDecompAccessory::InitializeOperation
+sro_client	0x56ef00	sub_56EF00	CAlchemyMgrDecompAccessory::OnSlotLoaded
+sro_client	0x570760	sub_570760	CAlchemyMgrDecompAccessory::SetIdleButtonText
+sro_client	0x574560	sub_574560	CAlchemyMgrDecompAccessory::OnOperationAnswer
+sro_client	0x56eec0	sub_56EEC0	CAlchemyMgrDecompAccessory::ResetOperation
+sro_client	0x574660	sub_574660	CAlchemyMgrDecompAccessory::UpdateEffectPosition
+sro_client	0x57a160	sub_57A160	CAlchemyMgrDecompAccessory::CompleteOperation
+sro_client	0x56ef50	sub_56EF50	CAlchemyMgrDecompAccessory::Activate
+sro_client	0x574910	sub_574910	CAlchemyMgrDecompAccessory::CanStart
+sro_client	0x56ef10	sub_56EF10	CAlchemyMgrDecompAccessory::IsPending
+sro_client	0x576980	sub_576980	CAlchemyMgrDecompAccessory::ValidateItem
+sro_client	0x576cc0	sub_576CC0	CAlchemyMgrDecompAccessory::GetStatusText
+sro_client	0x574800	sub_574800	CAlchemyMgrDecompAccessory::FindTargetSlot
+sro_client	0x574730	sub_574730	CAlchemyMgrDecompAccessory::CalculateRequiredRondo
+sro_client	0x579f70	sub_579F70	CAlchemyMgrDecompAccessory::LoadRondo
+sro_client	0x5749c0	sub_5749C0	CAlchemyMgrDecompEquipment::CAlchemyMgrDecompEquipment
+sro_client	0x574b30	sub_574B30	CAlchemyMgrDecompEquipment::~CAlchemyMgrDecompEquipment
+sro_client	0x574b40	sub_574B40	CAlchemyMgrDecompEquipment::`scalar deleting destructor'
+sro_client	0x5770b0	sub_5770B0	CAlchemyMgrDecompEquipment::StartOperation
+sro_client	0x56ef60	sub_56EF60	CAlchemyMgrDecompEquipment::ResetSlot
+sro_client	0x56ef90	sub_56EF90	CAlchemyMgrDecompEquipment::SendPrepareRequest
+sro_client	0x574c20	sub_574C20	CAlchemyMgrDecompEquipment::ResetSlots
+sro_client	0x57a760	sub_57A760	CAlchemyMgrDecompEquipment::InitializeOperation
+sro_client	0x56efe0	sub_56EFE0	CAlchemyMgrDecompEquipment::OnSlotLoaded
+sro_client	0x5707b0	sub_5707B0	CAlchemyMgrDecompEquipment::SetIdleButtonText
+sro_client	0x574b70	sub_574B70	CAlchemyMgrDecompEquipment::OnOperationAnswer
+sro_client	0x56efa0	sub_56EFA0	CAlchemyMgrDecompEquipment::ResetOperation
+sro_client	0x5771e0	sub_5771E0	CAlchemyMgrDecompEquipment::UpdateEffectPosition
+sro_client	0x57a370	sub_57A370	CAlchemyMgrDecompEquipment::CompleteOperation
+sro_client	0x56f000	sub_56F000	CAlchemyMgrDecompEquipment::Activate
+sro_client	0x577320	sub_577320	CAlchemyMgrDecompEquipment::CanStart
+sro_client	0x56eff0	sub_56EFF0	CAlchemyMgrDecompEquipment::IsPending
+sro_client	0x576ec0	sub_576EC0	CAlchemyMgrDecompEquipment::ValidateItem
+sro_client	0x577370	sub_577370	CAlchemyMgrDecompEquipment::GetStatusText
+sro_client	0x5772b0	sub_5772B0	CAlchemyMgrDecompEquipment::FindTargetSlot
+sro_client	0x577240	sub_577240	CAlchemyMgrDecompEquipment::CalculateRequiredRondo
+sro_client	0x57a180	sub_57A180	CAlchemyMgrDecompEquipment::LoadRondo
+sro_client	0x574e40	sub_574E40	CAlchemyMgrManufacturing::CAlchemyMgrManufacturing
+sro_client	0x574fd0	sub_574FD0	CAlchemyMgrManufacturing::~CAlchemyMgrManufacturing
+sro_client	0x575040	sub_575040	CAlchemyMgrManufacturing::`scalar deleting destructor'
+sro_client	0x577630	sub_577630	CAlchemyMgrManufacturing::StartOperation
+sro_client	0x577730	sub_577730	CAlchemyMgrManufacturing::ResetSlot
+sro_client	0x56f010	sub_56F010	CAlchemyMgrManufacturing::SendPrepareRequest
+sro_client	0x575060	sub_575060	CAlchemyMgrManufacturing::ResetSlots
+sro_client	0x570800	sub_570800	CAlchemyMgrManufacturing::InitializeOperation
+sro_client	0x577a80	sub_577A80	CAlchemyMgrManufacturing::OnSlotLoaded
+sro_client	0x5708a0	sub_5708A0	CAlchemyMgrManufacturing::SetIdleButtonText
+sro_client	0x56f020	sub_56F020	CAlchemyMgrManufacturing::OnOperationAnswer
+sro_client	0x56f030	sub_56F030	CAlchemyMgrManufacturing::ResetOperation
+sro_client	0x577790	sub_577790	CAlchemyMgrManufacturing::UpdateEffectPosition
+sro_client	0x56f070	sub_56F070	CAlchemyMgrManufacturing::CompleteOperation
+sro_client	0x56f080	sub_56F080	CAlchemyMgrManufacturing::Activate
+sro_client	0x575220	sub_575220	CAlchemyMgrManufacturing::CanStart
+sro_client	0x56f060	sub_56F060	CAlchemyMgrManufacturing::IsPending
+sro_client	0x577520	sub_577520	CAlchemyMgrManufacturing::ValidateItem
+sro_client	0x577b90	sub_577B90	CAlchemyMgrManufacturing::GetStatusText
+sro_client	0x5777f0	sub_5777F0	CAlchemyMgrManufacturing::FindTargetSlot
+sro_client	0x575550	sub_575550	CAlchemyMgrReinforce::CAlchemyMgrReinforce
+sro_client	0x5756e0	sub_5756E0	CAlchemyMgrReinforce::~CAlchemyMgrReinforce
+sro_client	0x575780	sub_575780	CAlchemyMgrReinforce::`scalar deleting destructor'
+sro_client	0x57a810	sub_57A810	CAlchemyMgrReinforce::StartOperation
+sro_client	0x577f20	sub_577F20	CAlchemyMgrReinforce::ResetSlot
+sro_client	0x578090	sub_578090	CAlchemyMgrReinforce::SendPrepareRequest
+sro_client	0x5757a0	sub_5757A0	CAlchemyMgrReinforce::ResetSlots
+sro_client	0x5708f0	sub_5708F0	CAlchemyMgrReinforce::InitializeOperation
+sro_client	0x578500	sub_578500	CAlchemyMgrReinforce::OnSlotLoaded
+sro_client	0x570990	sub_570990	CAlchemyMgrReinforce::SetIdleButtonText
+sro_client	0x56f090	sub_56F090	CAlchemyMgrReinforce::OnOperationAnswer
+sro_client	0x56f0a0	sub_56F0A0	CAlchemyMgrReinforce::ResetOperation
+sro_client	0x578190	sub_578190	CAlchemyMgrReinforce::UpdateEffectPosition
+sro_client	0x56f0e0	sub_56F0E0	CAlchemyMgrReinforce::CompleteOperation
+sro_client	0x56f0f0	sub_56F0F0	CAlchemyMgrReinforce::Activate
+sro_client	0x578670	sub_578670	CAlchemyMgrReinforce::CanStart
+sro_client	0x56f0d0	sub_56F0D0	CAlchemyMgrReinforce::IsPending
+sro_client	0x578ac0	sub_578AC0	CAlchemyMgrReinforce::ValidateItem
+sro_client	0x5786e0	sub_5786E0	CAlchemyMgrReinforce::GetStatusText
+sro_client	0x5781f0	sub_5781F0	CAlchemyMgrReinforce::FindTargetSlot
+sro_client	0x57a390	sub_57A390	CAlchemyMgrReinforce::UpdateEquipmentSnapshot
+sro_client	0x56fa00	sub_56FA00	STypeID::IsTypeId_3_1_7
+sro_client	0x56fbb0	sub_56FBB0	STypeID::IsTypeId_3_3_10_1
+sro_client	0x56fde0	sub_56FDE0	STypeID::IsTypeId_3_3_11_6

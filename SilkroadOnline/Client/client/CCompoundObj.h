@@ -202,7 +202,7 @@ public:
     virtual int    ApplyGeneralInfo(const void* info);                                    // slot 41 (DEFERRED)
     virtual void*  FindOrCreateAnimation(DWORD key, const LString& name, int arg4);         // slot 42 (DEFERRED)
     virtual void*  SetGeometryAnimation(DWORD key, void* primitive);                      // slot 43 (DEFERRED)
-    virtual void   RebuildResourceBuffers(DWORD arg1, DWORD arg2);                            // slot 44 (DEFERRED)
+    virtual void   RebuildResourceBuffers();                                              // slot 44
     virtual void   ResetResourceAndGeometryBuffers();                                     // slot 45
     virtual void   QueueGeometryCommandTypeTwo(void* geometry, DWORD parameter);          // slot 46
     virtual void   QueueGeometryCommandTypeFive(void* geometry, DWORD parameter);         // slot 47

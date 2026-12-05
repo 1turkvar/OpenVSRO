@@ -193,7 +193,7 @@ private:
     void      SetDialogItem(CSOItem* pItem);
 
 public:
-    DWORD                         m_dw36C;           // +0x36C (ctor 0)
+    CIFWnd*                       m_pNpcStoreWnd;    // +0x36C the NPC store window (15; CGInterface hands it over)
     CIFWnd*                       m_pStorageRoom;    // +0x370 the storage window (19) the deposit reads
     DWORD                         m_dw374;           // +0x374
     __int64                       m_n64Gold;         // +0x378 SetGold
@@ -226,7 +226,7 @@ private:
 };
 
 C_ASSERT(sizeof(CIFInventory) == 0x3F0);
-C_ASSERT(offsetof(CIFInventory, m_dw36C)               == 0x36C);
+C_ASSERT(offsetof(CIFInventory, m_pNpcStoreWnd)        == 0x36C);
 C_ASSERT(offsetof(CIFInventory, m_pStorageRoom)        == 0x370);
 C_ASSERT(offsetof(CIFInventory, m_n64Gold)             == 0x378);
 C_ASSERT(offsetof(CIFInventory, m_nSelectedSlot)       == 0x380);

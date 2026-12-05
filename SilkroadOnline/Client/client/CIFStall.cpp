@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager->IsTown, NavPlace (winsock2.h before windows.h)
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFStall.h"
 #include "CIFSelectableArea.h"
@@ -38,8 +39,6 @@ class CStringCheck;
 class CNIFWnd;
 // CStringCheck (client wide-string member, not ported): the text has no forbidden word.
 extern bool (__thiscall* CStringCheck_IsTextAllowed)(CStringCheck* pCheck, const LWString* pText);        // 0x8C3F10
-// CIFMainPopup (unported): the inventory panel.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                 // 0x6A1D20
 // The item search panel (NIF 178, unported): add the item code and refresh.
 extern void (__thiscall* NIFItemSearch_AddItemIdAndRefresh)(CNIFWnd* pPanel, LWString strCode);          // 0x5A2F10
 // The dimmed-slot list ResetAllSlotAlpha restores (index InsertListFront).
@@ -81,7 +80,7 @@ namespace
 
     CIFInventory* InventoryWnd()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // UIIT_STT_STALL_DEFAULT_OWNERMSG with the local player's name.

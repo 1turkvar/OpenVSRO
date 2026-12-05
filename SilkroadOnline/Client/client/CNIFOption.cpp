@@ -1,4 +1,7 @@
 #include "CNIFOption.h"
+#include "CIFSystemWnd.h"
+#include "CIFMainPopup.h"
+#include "CIFQuickPartyWnd.h"
 #include "CNIFCheckBox.h"
 #include "CNIFComboBox.h"
 #include "CNIFGameOptionSlot.h"
@@ -36,14 +39,10 @@ extern BYTE g_CNIFOptionMessageMap_D96094;
 // --- unported callees ---
 class CIFAction;
 class CIFMainPopup;
-// CIFSystemWnd::ToggleOptionWnd (the system menu; bShow 0 removes the option window, interface 98).
-extern int  (__thiscall* CIFSystemWnd_ToggleOptionWnd)(CGWnd* pSystemWnd, char bShow);                // 0x6F5100
-extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                      // 0x6A1DB0
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
 extern void (__thiscall* CIFCOSCommand_RefreshCommandTooltips)(CGWnd* pCommand);                     // 0x7A1F70
-extern void (__thiscall* CIFQuickPartyWnd_RefreshQuickPartySlots)(CIFWnd* pQuickParty);              // 0x6DAE90
 // SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
 // bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
 extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
@@ -274,7 +273,7 @@ int CNIFOption::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int /*y*/)
 char CNIFOption::CloseWindow()
 {
     SetVisible(0);
-    CIFSystemWnd_ToggleOptionWnd(GetParent(), 0);
+    static_cast<CIFSystemWnd*>(GetParent())->ToggleOptionWnd(0);
     g_pCGInterface->FindWindow98()->SetVisible(0);
     return 1;
 }
@@ -325,7 +324,7 @@ void CNIFOption::ResetCurrentTab()
 static void RefreshHotkeyCaptions()
 {
     g_pCGInterface->GetUnderMenuBar()->UpdateHotkeyLabels();
-    CIFAction_RefreshActionCaptions(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()));
+    CIFAction_RefreshActionCaptions(g_pCGInterface->GetMainPopup()->GetActionWnd());
     // (The original looks the command window up twice.)
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)
     CGWnd* pCommand = CIFCOSManager_FindCOSControlWindow(g_pCGInterface->GetCosManagerWnd(), dwCosId);
@@ -1156,7 +1155,7 @@ void CNIFOption::ApplyGameSettings()
     options.byOption1C = m_aGameOption[15].bChecked;
     // (The window-mode switch m_aGameOption[6] is not written back.)
     if ( g_pCGInterface->GetQuickPartyWnd() )
-        CIFQuickPartyWnd_RefreshQuickPartySlots(g_pCGInterface->GetQuickPartyWnd());
+        g_pCGInterface->GetQuickPartyWnd()->RefreshQuickPartySlots();
     options.byOption0A = m_aGameOption[7].bChecked;
 }
 

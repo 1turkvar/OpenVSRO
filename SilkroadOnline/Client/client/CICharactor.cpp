@@ -1,4 +1,7 @@
 #include "CICharactor.h"
+#include "CIFMainPopup.h"
+#include "CIFEquipment.h"
+#include "CIFMagicStateBoard.h"           // GetAbnormalStateInfo
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
@@ -1314,8 +1317,6 @@ extern BYTE  g_actionSourceHideC;        // 0x00EC6440
 // --- foreign functions used by part B -------------------------------------------------------------------
 // Runtime-class test variant (free in the index; receiver = the object).
 // The BSTrace logger (printf-style).
-// The abnormal-state name of a state bit (free; the second argument is 1 at every call).
-extern const char* GetAbnormalStateInfo(DWORD dwStateBit, int nOne);                            // 0x7FDAB0
 // The id of a code name (free; pFound is an optional out-pointer, passed NULL).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                // 0xA950A0
 // 0x9C75E0 (free): the effect id of a quest mark kind.
@@ -1353,8 +1354,6 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
-extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot);        // 0x6AB6E0
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
@@ -2052,8 +2051,8 @@ void CICharactor::UpdateNameColor()
 
         // The equipment window's slot 8 item decides the job war sides.
         CIFMainPopup*   pPopup = g_pCGInterface->GetMainPopup();   // inlined 0x798D00
-        CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
-        CSOItem*        pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
+        CIFEquipment*   pEquip = pPopup->GetEquipment();
+        CSOItem*        pSlot  = pEquip->GetEquipSlotObject(8);
         int  bAttackable   = 0;
         BYTE byFaction     = AsUser(this)->m_byPvpCape;
         BYTE byLocalFaction = g_pLocalPlayer->m_byPvpCape;

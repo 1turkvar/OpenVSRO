@@ -10,6 +10,7 @@
 #include "CTextureLoadingManager.h"
 #include "CTextureCache.h"
 #include "SGameOptions.h"
+#include "SSentOpcode.h"
 #include "SDisplaySettings.h"
 #include "SClientSettings.h"
 #include "SAudioOptions.h"
@@ -368,6 +369,9 @@ void SendNetMessage(CMsgStreamBuffer* pMsg);
 // 0x841590 (index DispatchNetMessage; pMsg in esi): copy pMsg into a network message of the network
 // interface and send it; the debug statistics count it.
 void SendNetMessageNow(CMsgStreamBuffer* pMsg);
+// The sent-message history SendNetMessageNow keeps (0x00EECD78; the original's debug dump of message
+// 0x2000, CNetProcessIn::OnDumpSentOpcodes, walks it directly).
+const LList<SSentOpcode>::Type& GetSentOpcodeHistory();
 // 0x841700 (UpdateProcess): unless queueing, send and delete the queued messages.
 void FlushNetMessageQueue();
 // 0x841780 (index CheckPacketOpcodeFirstSeen): FALSE when wOpcode is a request whose acknowledge is

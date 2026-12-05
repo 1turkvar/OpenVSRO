@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFMainPopup.h"
 #include "CEntityManager.h"
 #include "CGWorld.h"                    // g_pGWorld (the region loader)
 #include "SGWndRuntimeClass.h"
@@ -20,7 +21,7 @@
 #include "SQuestStateRecord.h"
 #include "CQuestManager.h"
 #include "SPlayerSkillLists.h"
-#include "SSkillWndView.h"
+#include "CIFSkill.h"
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CCharacterDependentData.h"
@@ -76,11 +77,6 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 class CAutoPotion;
-// CIFMainPopup panels (each asserts its panel exists; IFMainPopup.cpp 282 / 294 / 300).
-extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
-extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
-extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);            // 0x6A1DB0
-extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 // CAutoPotion::UpdatePotionThreshold (unported; nKind 0 = HP, 1 = MP).
 extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
@@ -367,7 +363,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         }
     }
     CIFMainPopup* pPopup = g_pCGInterface->GetMainPopup();
-    CIFMainPopup_GetInventory(pPopup)->InitializeInventory(m_byInventorySize, (__int64)g_qwGold);
+    pPopup->GetInventory()->InitializeInventory(m_byInventorySize, (__int64)g_qwGold);
 
     // The avatar items.
     if (!m_mapAvatarItem.empty() && !BSAssertDialog(511, s_szPlayerFile, "m_mapAvatarItem.empty()"))
@@ -390,13 +386,13 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_movement.SetActive(1);
 
     // The masteries and skills.
-    SSkillWndView* pSkillWnd = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup());
-    SPlayerSkillLists* pLists = &pSkillWnd->lists;
+    CIFSkill* pSkillWnd = g_pCGInterface->GetMainPopup()->GetSkillWnd();
+    SPlayerSkillLists* pLists = &pSkillWnd->m_skillLists;
     pLists->Clear();                                   // 0x6A98E0
     ReadSkillLists(pLists, pMsg);
     g_GlobalDataManager.RebuildSkillLinks(pLists);
     g_GlobalDataManager.AssignShopNpcIdsToItems();
-    CIFSkill_RebuildMasteryCategories(CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup()));
+    g_pCGInterface->GetMainPopup()->GetSkillWnd()->RebuildMasteryCategories();
 
     ReadQuestData(pMsg);
 
@@ -1285,7 +1281,7 @@ BYTE CICPlayer::QuerySiegeFortress()
 
 void CICPlayer::SetFreePvpIcons(int nIcon)
 {
-    CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), nIcon);
+    CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), nIcon);
     if (g_pCGInterface->GetUnderMenuBar())
         g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
 }
@@ -1313,7 +1309,7 @@ void CICPlayer::ToggleFreePvpMode()
         if (!pFrPvp || !g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons)
             return;
         m_bFreePvpMode = 0;
-        CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), kIconFreePvpOff);
+        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), kIconFreePvpOff);
         // BUG(CL-1025): unlike every other caller, no null check of the under-menu bar.
         g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)kIconFreePvpOff);
         g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);

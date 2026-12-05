@@ -5,8 +5,8 @@
 #include <d3d9.h>     // IDirect3DTexture9, IDirect3DSurface9
 
 // CBufRender (RTTI .?AVCBufRender@@, vftable 0xDE4814, 1 slot). Root, no base. Renders into an
-// off-screen texture surface, saving/restoring the device's render target and depth/stencil. Minimum
-// proven extent 0x28; exact sizeof unproven, so only the proven field offsets are asserted.
+// off-screen texture surface, saving/restoring the device's render target and depth/stencil. sizeof
+// 0x28 (CIFQuickPartySlot's constructor allocates it with operator new(0x28)).
 class CBufRender
 {
 public:
@@ -17,6 +17,11 @@ public:
     // vftable and then tail-calls ReleaseResources. The scalar deleting thunk additionally frees this
     // via j__free (0xB42C7C) when its flags bit 0 is set and returns the original this.
     virtual ~CBufRender();
+
+    // 0x9EDAE0: create the cx x cy render-target texture (one level, D3DFMT_X1R5G5B5, default pool)
+    // and a matching D16 depth/stencil surface (the back buffer's multisample type, quality 1, no
+    // discard). 0 when either fails (the texture is released again when the depth surface fails).
+    int Create(UINT cx, UINT cy);
 
     // 0x9EDB60: begin rendering into the texture surface. Requires m_pTexture and m_pDepthSurface
     // (returns 0 if either is null). When oldSceneState is nonzero it first ends the current scene
@@ -31,9 +36,9 @@ public:
     // temporary surface references, optionally resumes the old scene, clears both flags, returns 1.
     int EndRendering();
 
-    // 0x9ED970: destructor cleanup tail. Its body is not in this batch's dump; declared as an own
-    // member and defined in a later wave (unresolved in the FAST static lib).
-    void ReleaseResources();
+    // 0x9ED970: destructor cleanup tail (also the owners' device-lost path): asserts that no rendering
+    // is active, releases the texture and the depth/stencil surface. Always 1.
+    int ReleaseResources();
 
 public:
     IDirect3DTexture9* m_pTexture;     // +0x04  render source texture (persistent; owner unresolved)
@@ -56,3 +61,4 @@ C_ASSERT(offsetof(CBufRender, m_blRendering)   == 0x18);
 C_ASSERT(offsetof(CBufRender, m_blOldRendring) == 0x1C);
 C_ASSERT(offsetof(CBufRender, m_pSavedTarget)  == 0x20);
 C_ASSERT(offsetof(CBufRender, m_pSavedDepth)   == 0x24);
+C_ASSERT(sizeof(CBufRender)                    == 0x28);

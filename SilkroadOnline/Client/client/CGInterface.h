@@ -30,12 +30,14 @@ class CSkillRunTimeManager;    // unported
 class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
-class CIFMainPopup;            // unported
+class CIFMainPopup;
 class CNIFUnderMenuBar;
 class CIFMessageBox;
+class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
 class CNIFFreeBattlePvp;
+struct SQuestInfo;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
 // in-game interface root. One instance, g_pCGInterface (0x0110F80C), set by the constructor and
@@ -75,7 +77,7 @@ public:
     static void DestroyObject(CGInterface* pObject);
 
     // --- panels by control id (inlined FindValueByKey(id, 1) on m_windows) ---
-    CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
+    CIFQuickPartyWnd* GetQuickPartyWnd();                   // 0x798CF0 (id 24)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
     CNIFFreeBattlePvp* GetFrPvpWnd();                       // 0x799A10 (id 187)
@@ -122,6 +124,9 @@ public:
 
     // 0x7789F0: remember the window pWnd in reference slot byIndex (0 / 1).
     BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
+    // 0x778A10: the chat module remembered in reference slot byIndex (1: the stall chat) appends pszText
+    // in dwColor.
+    void  AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWORD dwColor);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
@@ -183,6 +188,14 @@ public:
     // 0x778C40: set the action flag (+0x4F8); a set flag also stamps the tick count (IsActionLocked
     // drops it after 20 s).
     void  SetActionFlag(BYTE bOn);
+    // 0x778C70 (CNetProcessIn 0x30D5): the quest *pInfo joins the local player's quest manager; the
+    // quest list window is rebuilt.
+    void  AddQuest(const SQuestInfo* pInfo);
+    // 0x778CB0: pQuest changed: the quest list window is rebuilt and the mini quest window shows it again.
+    void  RefreshQuest(const SQuestInfo* pQuest);
+    // 0x778D10: the quest dwQuestId leaves the quest manager, the quest list window and the mini quest
+    // window; it is no longer the selected quest.
+    void  RemoveQuest(DWORD dwQuestId);
     // 0x778E50: the three values at +0x4AC.
     void  SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC);
     // 0x778EF0 / 0x778F20: text row list n (1..3) of the A / B sets; NULL for another n.
@@ -405,6 +418,9 @@ public:
     void  ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen);
 
     // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x787BD0 (index SetLocked): byLock joins m_set4FC (a "Lock : %d" trace; the NPC talk answer
+    // 0xB046 adds the talk kind and the NPC functions 13 / 11).
+    void  AddLock(BYTE byLock);
     // 0x787C10 (index AddEntryWithAutoId): give *pMessage the next chat sequence number and keep a copy in
     // m_mapPendingChats until the server answers; the number wraps after 250.
     void  QueueChatMessage(SChatMessage* pMessage);
@@ -498,6 +514,9 @@ public:
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590
+    // 0x780FE0: the logout countdown (timer 9, every second): byMode at +0x39C, nSeconds at +0x3A0, the
+    // remaining time as a notice and an error-type system message.
+    void  StartLogoutCountdown(BYTE byMode, int nSeconds);
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490

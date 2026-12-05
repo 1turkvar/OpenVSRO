@@ -1,4 +1,6 @@
 #include "CIFStorageRoom.h"
+#include "CIFDraggedStatic.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"                    // g_CIFSlotWithHelpRuntimeClass
 #include "CIFSpinButtonCtrl.h"
 #include "CIFStatic.h"
@@ -25,19 +27,6 @@ extern BYTE g_CIFStorageRoomMessageMap_DA8960;
 
 // --- unported callees ---
 class CIFMainPopup;
-extern SGWndRuntimeClass g_CIFDraggedStaticRuntimeClass;   // 0x00EE9518  CIFDraggedStatic
-// CIFMainPopup (unported): the inventory panel.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                   // 0x6A1D20
-// CIFDraggedStatic (unported, the drag picture window 99): the slot kind of the dragged picture.
-extern int  (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                // 0x634A40
-extern void (__thiscall* CIFDraggedStatic_SetDragId)(CGWnd* pDragged, int nDragId);                   // 0x634A30
-// The drag picture's source slot (+0x384).
-struct SDraggedStaticView
-{
-    BYTE    reserved_000[0x384];
-    CGWnd*  pDragSource;        // +0x384
-};
-C_ASSERT(offsetof(SDraggedStaticView, pDragSource) == 0x384);
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
@@ -61,7 +50,7 @@ namespace
     // The inventory through the main popup.
     CIFInventory* MainInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // The slot shows pItem (NULL: empty).
@@ -196,8 +185,8 @@ char CIFStorageRoom::OnDragBegin(int nParam)
         m_nDragTab  = m_nCurTab;
         m_nDragSlot = pSlot->GetSourceIndex();
         g_pCGInterface->SetWindow99Texture(LString(pSlot->m_primaryTextureName, 0, LString::npos));
-        CIFDraggedStatic_SetDragId(pDragged, GetControlId());
-        reinterpret_cast<SDraggedStaticView*>(pDragged)->pDragSource = pSlot;
+        static_cast<CIFDraggedStatic*>(pDragged)->SetDragId(GetControlId());
+        static_cast<CIFDraggedStatic*>(pDragged)->m_pDragSource = pSlot;
         CGWnd::SetDragWindow(pDragged);
     }
     return 1;
@@ -214,7 +203,7 @@ char CIFStorageRoom::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
     if ( pSource->IsKindOf(&g_CIFSlotWithHelpRuntimeClass) )
         nSourceKind = (int)static_cast<CIFSlotWithHelp*>(pSource)->GetSlotKind();
     else if ( pSource->IsKindOf(&g_CIFDraggedStaticRuntimeClass) )
-        nSourceKind = CIFDraggedStatic_GetDragId(pSource);
+        nSourceKind = static_cast<CIFDraggedStatic*>(pSource)->GetDragId();
     else
     {
         static_cast<CIFWnd*>(pSource)->SetAlpha(255);

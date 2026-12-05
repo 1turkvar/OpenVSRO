@@ -14,8 +14,9 @@
 #include "CCOSDataMgr.h"
 #include "CIFCOS.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CCObjCharacter.h"
-#include "SEquipmentWndView.h"            // CIFEquipment (unported): the preview model
+#include "CIFEquipment.h"
 #include "CItemEffect.h"
 #include "SAbnormalState.h"
 #include "SGWndRuntimeClass.h"
@@ -65,12 +66,6 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
-// 0x6A1D50 (CIFMainPopup): its second panel, the equipment window.
-extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// CIFEquipment (unported; the main popup's second panel): the item of slot nSlot, its flash and update.
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
-extern void (__thiscall* CIFEquipment_FlashSlot)(CIFWnd* pEquipment, int nSlot);                  // 0x6AB8A0
-extern void (__thiscall* CIFEquipment_UpdateEquipSlot)(CIFWnd* pEquipment, int nSlot, CSOItem* pItem); // 0x6AE1B0
 // 0x778B20 (CGInterface, index HideWnd34AndRefresh).
 extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
 // 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
@@ -82,7 +77,6 @@ extern void (__thiscall* CGlobalDataManager_NotifyKind6)(CGlobalDataManager* pDa
 extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
 extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
 class CIFAction;                        // unported
-extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                  // 0x6A1DB0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
 // 0xA42D20 (index StartColorFade): a screen colour fade of the weather objects.
 extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
@@ -134,11 +128,6 @@ extern CSOItem* (__thiscall* SCOSInfo_GetItemSlot)(SCOSInfo* pCos, int nIndex); 
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
-class CIFMainPopup;                     // unported
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
-// 0x6CE720 (CIFStorageRoom, index SetSlotCount): the usable slot count.
-extern void (__thiscall* CIFStorageRoom_SetSlotCount)(CIFWnd* pStorage, int nSlots);            // 0x6CE720
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 
@@ -194,10 +183,6 @@ extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalCl
 // *pstrFile (NULL: resumes), any other mode stops it.
 extern void (__thiscall* CGInterface_ToggleGlobalWndWithText)(CGInterface* pInterface, int nMode,
                                                               const LString* pstrFile);             // 0x77CB80
-// 0x6CCBF0 / 0x6CDA30 / 0x6CC050 (CIFStorageRoom, index ClearAllSlots / SetItem / SetByteField0x7BC).
-extern void (__thiscall* CIFStorageRoom_ClearAllSlots)(CIFWnd* pStorage);                           // 0x6CCBF0
-extern void (__thiscall* CIFStorageRoom_SetItem)(CIFWnd* pStorage, int nPage, int nSlot, CSOItem* pItem); // 0x6CDA30
-extern void (__thiscall* CIFStorageRoom_SetLoaded)(CIFWnd* pStorage, BYTE bLoaded);                 // 0x6CC050
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
@@ -240,6 +225,10 @@ namespace
     const UINT  WORLD_OPTION_WEATHER_TYPE      = 3; // SWorld::SetOption
     const UINT  WORLD_OPTION_WEATHER_INTENSITY = 4;
     const DWORD EVENT_SNOW              = 1;        // eventdata.txt: the snow event
+    const BYTE  EVENT_STATE_ENDED       = 0;        // OnEventState: SEventData::dwID
+    const BYTE  EVENT_STATE_RUNNING     = 1;
+    const BYTE  TID1_CHARACTER          = 1;        // OnObjectTransform: a player look (bionic 1 / 1)
+    const BYTE  TID2_PLAYER             = 1;
     const WORD  OPTION_DEFAULT_EF1B70   = 0x3211;   // ReadCharacterOptionWords: the defaults
     const WORD  OPTION_DEFAULT_EF1B72   = 0x3212;
     const WORD  OPTION_DEFAULT_EF1B74   = 0x13;
@@ -970,10 +959,10 @@ void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
     *pMsg >> byKind;
     *pMsg >> byCount;
     if ( byKind == SLOT_COUNT_INVENTORY )
-        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetSlotCount(
+        g_pCGInterface->GetMainPopup()->GetInventory()->SetSlotCount(
             static_cast<BYTE>(byCount - EQUIPMENT_SLOT_COUNT));
     else if ( byKind == SLOT_COUNT_STORAGE )
-        CIFStorageRoom_SetSlotCount(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), byCount);
+        static_cast<CIFStorageRoom*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true))->SetSlotCount(byCount);
 }
 
 // 0x8A6DC0 [0x3020]
@@ -1031,6 +1020,37 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
         g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
         g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
     }
+}
+
+// 0x8867A0 [0x34BA]
+void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
+{
+    LWString strText;
+    DWORD dwEventId = 0;
+    BYTE byState = 0;
+    *pMsg >> dwEventId;
+    *pMsg >> byState;
+    // BUG(CL-1937): an event id without an eventdata.txt record is a NULL dereference.
+    CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId)->dwID = byState;   // the running state
+    if ( byState == EVENT_STATE_ENDED )
+    {
+        if ( dwEventId == EVENT_SNOW )
+        {
+            // The weather of the mission again.
+            SGameProcessView* pMission = GetCurrentMission();
+            g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
+            g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
+            strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_END"), 0, LWString::npos);      // 0xDDBFEC
+        }
+    }
+    else if ( byState == EVENT_STATE_RUNNING && dwEventId == EVENT_SNOW )
+    {
+        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
+        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
+        strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_START"), 0, LWString::npos);        // 0xDDC014
+    }
+    g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+    g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
 }
 
 // 0x8A7BD0
@@ -1153,11 +1173,11 @@ SCameraData* CNetProcessIn::LoadCameraData(NavPlace place)
 // 0x8A8C20
 void CNetProcessIn::HandleStorageItemList(CMsgStreamBuffer* pMsg)
 {
-    CIFWnd* pStorage = g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true);   // 0x7994C0
-    CIFStorageRoom_ClearAllSlots(pStorage);
+    CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true));   // 0x7994C0
+    pStorage->ClearAllSlots();
     BYTE bySlotCount = 0;
     *pMsg >> bySlotCount;
-    CIFStorageRoom_SetSlotCount(pStorage, bySlotCount);
+    pStorage->SetSlotCount(bySlotCount);
     BYTE byItemCount = 0;
     *pMsg >> byItemCount;
     for ( int nLeft = byItemCount; nLeft > 0; --nLeft )
@@ -1167,9 +1187,9 @@ void CNetProcessIn::HandleStorageItemList(CMsgStreamBuffer* pMsg)
         CSOItem item;
         item.m_bValid = 1;
         item.Read(pMsg, 1);
-        CIFStorageRoom_SetItem(pStorage, bySlot / STORAGE_SLOTS_PER_PAGE, bySlot % STORAGE_SLOTS_PER_PAGE, &item);
+        pStorage->SetItem(bySlot / STORAGE_SLOTS_PER_PAGE, bySlot % STORAGE_SLOTS_PER_PAGE, &item);
     }
-    CIFStorageRoom_SetLoaded(pStorage, 1);
+    pStorage->m_bActive = 1;                                            // inline setter 0x6CC050
     g_pCGInterface->m_dw644 = INTERFACE_STATE_STORAGE_OPEN;               // inline setter 0x778C10
     if ( BeginNetRequest(MSG_STORAGE_OPEN_ACK, FALSE) )
     {
@@ -1422,8 +1442,8 @@ void CNetProcessIn::OnItemEquipped(CMsgStreamBuffer* pMsg)
         return;
 
     // The preview model of the equipment window follows.
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-    CCObjCharacter& preview = SEquipmentWndView::From(pEquipment)->previewModel;
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    CCObjCharacter& preview = pEquipment->m_preview;
     preview.m_pAnim->QueueFilteredStopCommand(-1, 1);
     if ( bAvatarItem )
         preview.AddItemVisuals(dwItemId);
@@ -1463,8 +1483,8 @@ void CNetProcessIn::OnItemUnequipped(CMsgStreamBuffer* pMsg)
     if ( dwGID != g_dwLocalPlayerGID )
         return;
 
-    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-    CCObjCharacter& preview = SEquipmentWndView::From(pEquipment)->previewModel;
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    CCObjCharacter& preview = pEquipment->m_preview;
     SObjectDefinition* pPreviewItem = g_GlobalDataManager.FindObjectRecordById(dwItemId);
     if ( pPreviewItem && IsAvatarItem(pPreviewItem) )
         preview.RemoveItemVisuals(dwItemId);
@@ -1531,12 +1551,12 @@ void CNetProcessIn::OnItemDurability(CMsgStreamBuffer* pMsg)
     *pMsg >> dwDurability;
     if ( bySlot < EQUIPMENT_SLOT_COUNT )
     {
-        CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
-        CSOItem item(*CIFEquipment_GetEquipSlotObject(pEquipment, bySlot));
+        CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+        CSOItem item(*pEquipment->GetEquipSlotObject(bySlot));
         if ( dwDurability > item.GetDurability() )
         {
             g_pSoundBody->PlayUiSound(item.GetDurability() ? L"snd_repair" : L"snd_revive");
-            CIFEquipment_FlashSlot(pEquipment, bySlot);
+            pEquipment->StartSlotFlash1(bySlot);
         }
         else if ( !dwDurability )
         {
@@ -1547,13 +1567,13 @@ void CNetProcessIn::OnItemDurability(CMsgStreamBuffer* pMsg)
             g_pSoundBody->PlayUiSound(L"snd_eqdanger");
         }
         item.SetDurability(dwDurability);
-        CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+        pEquipment->UpdateEquipSlot(bySlot, &item);
         CGInterface_HideWnd34AndRefresh(g_pCGInterface);
     }
     else if ( bySlot < INVENTORY_SLOT_END )
     {
         int nSlot = bySlot - EQUIPMENT_SLOT_COUNT;
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         CSOItem item(*pInventory->GetItemAt(nSlot));
         if ( dwDurability > item.GetDurability() )
         {
@@ -1612,7 +1632,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         CICharactor* pCharactor = static_cast<CICharactor*>(
             CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_MOTION));
         pCharactor->GetDisplayCharacter()->SetMotionMode(byValue);
-        CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), byValue);
+        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), byValue);
         static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
             ->UpdateActionShortcutIcons(byValue);
         break;
@@ -1692,7 +1712,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
         *pMsg >> bShowGain;
         if ( bShowGain )
         {
-            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
             __int64 n64Gain = n64Gold - pInventory->m_n64Gold;
             if ( n64Gain >= kMaxShownGoldGain )
             {
@@ -1705,7 +1725,7 @@ void CNetProcessIn::OnCharacterPoints(CMsgStreamBuffer* pMsg)
                 g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GAIN_GOLD")->c_str(),
                                                         static_cast<int>(n64Gain));
         }
-        CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetGold(n64Gold);
+        g_pCGInterface->GetMainPopup()->GetInventory()->SetGold(n64Gold);
         break;
     }
     case POINTS_SKILL:
@@ -2205,7 +2225,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
                 if ( pCosWnd->GetInfoWnd() )
                     CIFCOSInfo_RefreshPetName(pCosWnd->GetInfoWnd());
             }
-            if ( CSOItem* pItem = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->FindItemByCosUniqueId(dwCosId) )
+            if ( CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(dwCosId) )
                 pItem->m_strName = LWString(strWideName);                       // 0x8BC050 (by value)
             if ( pCos->byType == COS_TYPE_GOLD_PET )
                 BindPetMiniInfo(dwCosId);
@@ -2244,7 +2264,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         }
         if ( CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(g_pCGInterface->GetCosManagerWnd(), dwCosId) )
             CIFCOSStatus_SetPet(pStatus, dwCosId);
-        if ( CSOItem* pItem = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->FindItemByCosUniqueId(dwCosId) )
+        if ( CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(dwCosId) )
             pItem->SetCosRefObjId(dwRefObjId);
         if ( pCos->byType == COS_TYPE_GOLD_PET )
             BindPetMiniInfo(dwCosId);
@@ -2253,4 +2273,34 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
     default:
         break;
     }
+}
+
+// 0x88A820 [0x3207]
+void CNetProcessIn::OnObjectTransform(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    DWORD dwRefObjId = 0;
+    BYTE byUnused = 0;
+    BYTE byItemCount = 0;
+    *pMsg >> dwGID;
+    *pMsg >> dwRefObjId;
+    // A player look carries the equipment items it shows.
+    LList<DWORD>::Type listEquipItems;
+    const SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwRefObjId);
+    if ( pRecord->Bionic() && pRecord->GetTID1() == TID1_CHARACTER && pRecord->GetTID2() == TID2_PLAYER )
+    {
+        *pMsg >> byUnused;
+        *pMsg >> byItemCount;
+        for ( int nItem = 0; nItem < byItemCount; ++nItem )
+        {
+            DWORD dwRefItemId = 0;
+            *pMsg >> dwRefItemId;
+            listEquipItems.push_back(dwRefItemId);
+        }
+    }
+    // (The original casts any object found to CICharactor.)
+    if ( CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID) )
+        static_cast<CICharactor*>(pObject)->SetTransformObject(dwRefObjId, &listEquipItems);
+    if ( dwGID == g_dwLocalPlayerGID )
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_CHAR_SKIN_CHANGE_SUCCESS")->c_str());   // 0xDDC600
 }

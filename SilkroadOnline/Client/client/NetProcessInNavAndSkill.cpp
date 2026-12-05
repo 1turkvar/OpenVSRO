@@ -19,6 +19,7 @@
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the skills
 #include "Data/CSkillData.h"
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
 #include "CSOItem.h"
@@ -26,6 +27,8 @@
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CGame.h"                      // BeginNetRequest / SendNetMessage
 #include "CCharacterDependentData.h"     // g_charDependentData
+#include "CIODecal.h"                   // the selection marker
+#include "SICharInfo.h"                 // SMoveDestination
 #include <stdio.h>                      // swprintf_s
 #include <wchar.h>                      // wcslen
 
@@ -35,6 +38,17 @@ extern void (__stdcall* HandleSkillActionPacket)(CMsgStreamBuffer* pMsg);       
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
 extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
+// 0x9ED1E0: the squared 3D distance from (region A, position A) to (region B, position B);
+// pOutDelta (optional) gets the delta.
+extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
+                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
+// 0x9EB8E0 (CNavigationDeadreckon, index ComputeApproachDirection): the interface's mouse-move
+// controller still approaches its target.
+extern int (__thiscall* SNavDeadreckonView_ComputeApproachDirection)(SNavDeadreckonView* pNav);   // 0x9EB8E0
+// 0x8CBB40 / 0x8CBB60 (CGlobalDataManager, index NotifyKind9Sub2 / NotifyKind9Sub3): the local
+// player moved (the controller notifications).
+extern void (__thiscall* CGlobalDataManager_NotifyKind9Sub2)(CGlobalDataManager* pData);         // 0x8CBB40
+extern void (__thiscall* CGlobalDataManager_NotifyKind9Sub3)(CGlobalDataManager* pData);         // 0x8CBB60
 // 0xA56720 (free, index HandleSkillActionPacket2): the second skill action message (0x30D1).
 extern void (__stdcall* HandleSkillActionPacket2)(CMsgStreamBuffer* pMsg);                      // 0xA56720
 // 0xA56620 (free, index FinishSkillActionById): end the skill action dwToken; *pdwSkillId gets its skill.
@@ -62,9 +76,6 @@ extern void (__thiscall* CSkillRunTimeManager_SetSkillPosition)(CSkillRunTimeMan
 extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-class CIFMainPopup;                     // unported
-// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
 extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
 // 0x804AB0 / 0x803E70 (CIFMagicStateBoard, index UpdateSkillStateTime / SetPremiumStateFlag).
@@ -126,6 +137,14 @@ namespace
     const BYTE  SKILL_EVENT_BLOOD_EXPLOSION = 4;
     const BYTE  SKILL_EVENT_FLAG_KNOCKED = 0x80;   // the character falls (state 1) and stops
     const BYTE  STATE_KNOCKED           = 1;     // CICharactor::TryEnterState
+    const BYTE  STATE_MOVING            = 9;
+    const int   ASSERT_LINE_MOVE        = 708;   // OnObjectMove: GetGidObjectChecked
+    const WORD  REGION_DUNGEON_BIT      = 0x8000;
+    const BYTE  MOVE_BY_HEADING         = 0;     // SMoveDestination::moveDestMode
+    const BYTE  MOVE_TO_POSITION        = 1;
+    const double MOVE_START_DISTANCE_SQ = 25.0;
+    const DWORD TIMER_INTERFACE_TURN    = 7;     // CGInterface timer (0x777B90 / 0x777BA0)
+    const DWORD TIMER_INTERFACE_TURN_MS = 500;
     const int   SKILL_PHASE_TARGET      = 2;     // CIDecoSkill::PlaySkillPhase
     const int   SKILL_PHASE_END         = 9;
     const int   EFFECT_PHASE_TARGET     = 2;     // SSkillEffectDef::apPhaseTables
@@ -293,6 +312,87 @@ void CNetProcessIn::OnObjectStop(CMsgStreamBuffer* pMsg)
     const float fHeading = HeadingFromMessage(position.wAngle);
     pMovement->ResetMovement(wRegionId, 0, fHeading);     // the first two arguments are not read
     SMovementCtl_ReconcilePosition(pMovement, &wRegionId, &position.vPos, 0);
+}
+
+// 0x8A5750 [0xB021]
+void CNetProcessIn::OnObjectMove(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    SMoveDestination dest;
+    dest.destX = 0;
+    dest.destY = 0;
+    dest.destZ = 0;
+    BYTE bHasSource = 0;
+    *pMsg >> dwGID;
+    dest.Read(pMsg, FALSE);
+    *pMsg >> bHasSource;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_MOVE));
+    if ( pCharactor->m_bMovementFrozen )
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;       // the rest is skipped
+        return;
+    }
+    CICharactor* pDisplay = pCharactor->GetDisplayCharacter();
+    if ( bHasSource == 1 )
+    {
+        // The place the move starts from (the server's position of the object): in a dungeon region
+        // of the local player the coordinates are DWORDs, else WORDs (x / z in 1/10 units).
+        WORD wRegionId = 0;
+        *pMsg >> wRegionId;
+        if ( pDisplay->IsKindOf(&g_CICPlayerRuntimeClass) == true )
+        {
+            CGlobalDataManager_NotifyKind9Sub2(&g_GlobalDataManager);
+            CGlobalDataManager_NotifyKind9Sub3(&g_GlobalDataManager);
+        }
+        int   nX = 0;
+        float fY = 0.0f;
+        int   nZ = 0;
+        if ( g_pLocalPlayer->m_wRegionId & REGION_DUNGEON_BIT )
+        {
+            *pMsg >> nX;
+            *pMsg >> fY;
+            *pMsg >> nZ;
+        }
+        else
+        {
+            pMsg->ReadBytes(&nX, sizeof(WORD));
+            *pMsg >> fY;
+            pMsg->ReadBytes(&nZ, sizeof(WORD));
+        }
+        D3DXVECTOR3 vSource((float)(nX / 10.0), fY, (float)(nZ / 10.0));
+        SMovementCtl* pMovement = &pDisplay->m_movement;
+        SMovementCtl_ReconcilePosition(pMovement, &wRegionId, &vSource, 1);
+        if ( !dest.moveDestMode )
+            pMovement->BeginMoveWithHeading(wRegionId, &vSource, CIGIDObject::NormalizeAnglePlusHalfPi(dest.destAngle));
+    }
+    if ( dest.moveDestMode == MOVE_TO_POSITION )
+    {
+        WORD wDestRegion = dest.destRegion;
+        D3DXVECTOR3 vDest((float)dest.destX, (float)dest.destY, (float)dest.destZ);
+        SMovementCtl* pMovement = &pDisplay->m_movement;
+        // A standing object far enough (more than 5 units) from the target starts moving; a moving one
+        // always turns to it.
+        if ( pMovement->bAdvancing )
+            pMovement->BeginMoveToPosition(wDestRegion, &vDest);
+        else if ( ComputeRegionDistanceSquared(&pMovement->serverPos.place.wRegionID, &pMovement->serverPos.place.x,
+                                               &wDestRegion, &vDest.x, NULL) > MOVE_START_DISTANCE_SQ )
+            pMovement->BeginMoveToPosition(wDestRegion, &vDest);
+        pDisplay->TryEnterState(STATE_MOVING, 0);
+    }
+    else if ( dest.moveDestMode == MOVE_BY_HEADING )
+    {
+        pDisplay->TryEnterState(STATE_MOVING, 0);
+        if ( dwGID == g_pLocalMovementOwner->m_dwGID )
+        {
+            // The own controlled character: the interface's turn timer follows the mouse-move controller.
+            if ( SNavDeadreckonView_ComputeApproachDirection(&g_pCGInterface->m_navDeadreckon) )
+                g_pCGInterface->AddTimer(TIMER_INTERFACE_TURN, TIMER_INTERFACE_TURN_MS);     // inline 0x777B90
+            else
+                g_pCGInterface->KillTimer(TIMER_INTERFACE_TURN);                            // inline 0x777BA0
+            g_pCGInterface->m_pSelectionDecal->m_bShown = 0;
+            g_pCGInterface->m_pSelectionDecal->m_dwTrackedGID = 0;
+        }
+    }
 }
 
 // 0x8A51E0 [0xB04F]
@@ -580,7 +680,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
         SCOSInfo_SetCooldown(pCos, GetSkillActionSkillId(dwToken), dwRemainMs);
         if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
             pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
-        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
         if ( CSOItem* pItem = pInventory->FindItemByCosUniqueId(dwCosGID) )
         {
             pItem->SetTimedEffect(0, dwToken, dwRemainMs, 0, 0);

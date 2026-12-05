@@ -1,5 +1,6 @@
 #include "CIFMessageBox.h"
 #include "CIFStatic.h"
+#include "CIFCheckBox.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
 #include "CIFTextBox.h"                         // the simple layout's text box
 #include "CIFEdit.h"                            // the quantity / input / coupon / mentor edits
@@ -13,7 +14,7 @@
 #include "CIGIDObject.h"                        // GetGidObject
 #include "CCharacterDependentData.h"
 #include "SGuildMember.h"
-#include "SPartyMatchRequestView.h"
+#include "SMentorJoinRequest.h"
 #include "CGFontTexture.h"                      // the text width of a text-box row / label
 #include "SIFListItem.h"                        // the text-box rows
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
@@ -48,9 +49,7 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 
-// --- unported controls of the layouts (CIFCheckBox, CIFPML) ---
-extern void    (__thiscall* CIFCheckBox_SetChecked)(CIFWnd* pCheckBox, BYTE bChecked);                 // 0x656D50
-extern BYTE    (__thiscall* CIFCheckBox_IsChecked)(CIFWnd* pCheckBox);                                  // 0x656DB0
+// --- unported controls of the layouts (CIFPML) ---
 // CIFPML slot 49: vswprintf_s of the format, then the markup text.
 extern int     (__cdecl* CIFPML_SetFormattedText)(CIFWnd* pPml, const wchar_t* pszFormat, ...);         // 0x649B50
 
@@ -604,9 +603,9 @@ unsigned __int64 CIFMessageBox::CalculateTotalPrice() const
 // 0x63C1C0
 int CIFMessageBox::GetSelectedRadio()
 {
-    if ( CIFCheckBox_IsChecked(m_pMentorRadio1) )
+    if ( static_cast<CIFCheckBox*>(m_pMentorRadio1)->IsChecked() )
         return 1;
-    return CIFCheckBox_IsChecked(m_pMentorRadio2) ? 2 : 0;
+    return static_cast<CIFCheckBox*>(m_pMentorRadio2)->IsChecked() ? 2 : 0;
 }
 
 // --- button handlers ---------------------------------------------------------------------------------
@@ -1241,8 +1240,8 @@ void CIFMessageBox::CreateMentorMatchRegisterLayout()
     m_pMentorEdit->SetMaxLength(50);
     m_pMentorRadio1 = m_resource.FindValueByKey(507, true);
     m_pMentorRadio2 = m_resource.FindValueByKey(508, true);
-    CIFCheckBox_SetChecked(m_pMentorRadio1, 1);
-    CIFCheckBox_SetChecked(m_pMentorRadio2, 0);
+    static_cast<CIFCheckBox*>(m_pMentorRadio1)->SetChecked(1);
+    static_cast<CIFCheckBox*>(m_pMentorRadio2)->SetChecked(0);
 }
 
 // 0x640120
@@ -1569,9 +1568,9 @@ void CIFMessageBox::SetupMessageBox(int nType, DWORD dwParam)
 
     case MSGBOX_PARTYMATCH_JOIN:
     {
-        const SPartyMatchRequestView* pRequest = reinterpret_cast<const SPartyMatchRequestView*>(dwParam);
-        m_dwRequestParam1 = pRequest->dwParam1;
-        m_dwRequestParam2 = pRequest->dwParam2;
+        const SMentorJoinRequest* pRequest = reinterpret_cast<const SMentorJoinRequest*>(dwParam);
+        m_dwRequestParam1 = pRequest->dwRequestParam1;
+        m_dwRequestParam2 = pRequest->dwRequestParam2;
         SetText(UIText(L"UIIT_PAG_PARTYMATCH_JOINREQUEST"));
         SetExtentAlias(360, 215);
         m_pButtonOk->MoveTo(pos.x + 101, pos.y + 174);

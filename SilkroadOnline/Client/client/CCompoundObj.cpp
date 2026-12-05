@@ -1640,12 +1640,10 @@ int CCompoundObj::CreateResourceBuffer(DWORD key, CResObject* resource, int forc
 }
 
 // slot 44 (0xC2B0C0). Force-rebuild every resource buffer; then reset the primary geometry alone, or
-// rebuild its material coverage when more than one geometry exists. The two incoming words are vtable
-// slot arguments that the coverage rebuild does not consume.
-void CCompoundObj::RebuildResourceBuffers(DWORD arg1, DWORD arg2)
+// rebuild its material coverage when more than one geometry exists. No arguments (plain retn; the
+// quick party slot calls it with none after a device reset).
+void CCompoundObj::RebuildResourceBuffers()
 {
-    (void)arg1;
-    (void)arg2;
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
         CreateResourceBuffer(it->first, it->second, 1);
 

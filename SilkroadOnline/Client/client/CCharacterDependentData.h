@@ -6,7 +6,7 @@
 #include "CObjChild.h"
 #include "CPartyRegDataMgr.h"
 #include "SPartyInfo.h"
-#include "SRTDunBlockSet.h"
+#include "CMentorRegDataMgr.h"
 #include "SGuildInfo.h"
 #include "SCharacterDerivedStats.h"
 #include "SFriend.h"
@@ -38,6 +38,14 @@ public:
 
     // --- inlined accessors (they take the global as ECX) -------------------------------------
     SPartyInfo*              GetParty()                 { return &m_party; }            // 0x986F50
+    // 0x986F60: a new party: the three setting bits, active, no members yet; by0C set unless the
+    // local character's object kind is the default one.
+    void                     SetPartySettings(BYTE bySetting1, BYTE bySetting2, BYTE bySetting4);
+    BYTE                     SetLocalPartyLeader(BYTE bLeader) { m_party.bLocalIsLeader = bLeader; return bLeader; } // 0x986FB0
+    // 0x987050: the party is full: 4 members in a party keeping its experience (dw00 0), 8 in one
+    // sharing it (dw00 1).
+    bool                     IsPartyFull() const        { return (m_party.dw00 == 0 && m_party.nMemberCount == 4)
+                                                                 || (m_party.dw00 == 1 && m_party.nMemberCount == 8); }
     bool                     IsPartyActive() const      { return m_party.bActive != 0; } // 0x987070
     bool                     IsLocalPartyLeader() const { return m_party.bLocalIsLeader != 0; } // 0x987080
     SCharacterDerivedStats*  GetDerivedStats()          { return &m_derivedStats; }     // 0x987090
@@ -89,8 +97,9 @@ public:
     // 0x9958A0: set the party master and move its member to the front of the list.
     void          SetPartyLeader(DWORD dwLeaderId);
     // 0x99A2E0: append a member (window slot = the old member count) with its name label and its
-    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set.
-    void          AddPartyMember(SPartyMemberPacket packet);
+    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set. nMaxHealth /
+    // nMaxMana: the gauge steps of the packet's health / mana nibbles (the handlers pass 10, 10).
+    void          AddPartyMember(SPartyMemberPacket packet, int nMaxHealth, int nMaxMana);
     // 0x998CB0: remove the member dwPlayerId (its label too) and close the window-slot gap.
     void          RemovePartyMember(DWORD dwPlayerId);
     // 0x992490: swap the window slots of two members; false when either is missing.
@@ -186,7 +195,7 @@ public:
     void          RemoveVote(DWORD dwVoteId);                                           // 0x99D8A0
     DWORD         GetPendingVoteValue();                                                // 0x99DA70
     SGuildVote*   FindVote(DWORD dwVoteId);                                             // 0x99DA90
-    void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
+    char          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0 (the new count)
     SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
 
     // --- guild positions ------------------------------------------------------------------------
@@ -258,7 +267,7 @@ public:
 public:
     SPartyInfo                                      m_party;                   // +0x020
     CPartyRegDataMgr                                m_partyReg;                // +0x080 (global 0xEEEC58)
-    SRTDunBlockSet                                  m_dunBlocks;               // +0x0DC
+    CMentorRegDataMgr                               m_mentorReg;               // +0x0DC (global 0xEEECB4)
     SGuildInfo                                      m_guild;                   // +0x148
     SCharacterDerivedStats                          m_derivedStats;            // +0x200 (uninitialised by
                                                                                //   the original; zeroed)
@@ -288,7 +297,7 @@ public:
 C_ASSERT(sizeof(CCharacterDependentData) == 0x33C);
 C_ASSERT(offsetof(CCharacterDependentData, m_party)                   == 0x020);
 C_ASSERT(offsetof(CCharacterDependentData, m_partyReg)                == 0x080);
-C_ASSERT(offsetof(CCharacterDependentData, m_dunBlocks)               == 0x0DC);
+C_ASSERT(offsetof(CCharacterDependentData, m_mentorReg)               == 0x0DC);
 C_ASSERT(offsetof(CCharacterDependentData, m_guild)                   == 0x148);
 C_ASSERT(offsetof(CCharacterDependentData, m_derivedStats)            == 0x200);
 C_ASSERT(offsetof(CCharacterDependentData, m_strLocalName)            == 0x224);

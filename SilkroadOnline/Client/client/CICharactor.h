@@ -312,6 +312,8 @@ public:
     // 0x9C89A0: show pText over the character in dwColor until replaced (an empty text clears the
     // label); stops the label fade timer. CICUser's stall title.
     void SetLabelText(const LWString* pText, DWORD dwColor);
+    // 0x9DAFD0 (inline): the stance (4: a stall).
+    BYTE SetStance(BYTE byStance)               { m_byStance = byStance; return byStance; }
     // 0x9D0A80: draw the title, name and chat labels; the status bars through OnTransformChanged.
     void DrawNameLabels();
     // 0x9CEF40: the name label is drawn (game options, distance, kind).
