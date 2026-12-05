@@ -34869,3 +34869,32 @@ sro_client	0x811b50	sub_811B50	CIFDurabilityErr::UpdateChildrenAndOrder
 sro_client	0x811b60	sub_811B60	CIFDurabilityErr::DispatchEnabledPhases
 sro_client	0x812030	sub_812030	CIFDurabilityErr::OnCreate
 sro_client	0x811b80	sub_811B80	CIFDurabilityErr::SetWarningState
+sro_client	0x7b0c80	sub_7B0C80	CIFDelayGaugeBoard::CIFDelayGaugeBoard
+sro_client	0x7b0b40	sub_7B0B40	CIFDelayGaugeBoard::~CIFDelayGaugeBoard
+sro_client	0x7b0d10	sub_7B0D10	CIFDelayGaugeBoard::CreateObject
+sro_client	0x7b0730	sub_7B0730	CIFDelayGaugeBoard::DestroyObject
+sro_client	0x7b0b90	sub_7B0B90	CIFDelayGaugeBoard::GetClassMetadataAddress
+sro_client	0x7b0bb0	sub_7B0BB0	CIFDelayGaugeBoard::GetClassMetadataValue
+sro_client	0x7b0760	sub_7B0760	CIFDelayGaugeBoard::OnCreate
+sro_client	0x7b0770	sub_7B0770	CIFDelayGaugeBoard::UpdateChildrenAndOrder
+sro_client	0x7b1300	sub_7B1300	CIFDelayGaugeBoard::ClearDelays
+sro_client	0x7b1380	sub_7B1380	CIFDelayGaugeBoard::GetOperationIdByType
+sro_client	0x7b1470	sub_7B1470	CIFDelayGaugeBoard::LayoutDelays
+sro_client	0x7b15a0	sub_7B15A0	CIFDelayGaugeBoard::AddDelay
+sro_client	0x7b1740	sub_7B1740	CIFDelayGaugeBoard::RemoveDelay
+sro_client	0x7b1800	sub_7B1800	CIFDelayGaugeBoard::OnDelayExpired
+sro_client	0x7b1900	sub_7B1900	CIFDelayInfo::CIFDelayInfo
+sro_client	0x7b1940	sub_7B1940	CIFDelayInfo::~CIFDelayInfo
+sro_client	0x7b1ae0	sub_7B1AE0	CIFDelayInfo::CreateObject
+sro_client	0x7b18d0	sub_7B18D0	CIFDelayInfo::DestroyObject
+sro_client	0x7b1930	sub_7B1930	CIFDelayInfo::GetClassMetadataAddress
+sro_client	0x7b1ad0	sub_7B1AD0	CIFDelayInfo::GetClassMetadataValue
+sro_client	0x7b18f0	sub_7B18F0	CIFDelayInfo::GetSharedDispatchMetadata
+sro_client	0x7b1b70	sub_7B1B70	CIFDelayInfo::OnCreate
+sro_client	0x7b1960	sub_7B1960	CIFDelayInfo::UpdateChildrenAndOrder
+sro_client	0x7b1a10	sub_7B1A10	CIFDelayInfo::CancelDelay
+sro_client	0x7b1bf0	sub_7B1BF0	CIFDelayInfo::SetupByType
+sro_client	0x7b07a0	sub_7B07A0	CIFDelayGaugeBoard::GetDelayState (inline)
+sro_client	0x7b1a90	sub_7B1A90	CIFDelayInfo::GetDelayKind (inline)
+sro_client	0x7b1aa0	sub_7B1AA0	CIFDelayInfo::SetDuration (inline)
+sro_client	0x7b1ab0	sub_7B1AB0	CIFDelayInfo::SetRemainingTime (inline)

@@ -28,6 +28,7 @@
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
+#include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
@@ -5994,8 +5995,6 @@ void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWOR
 
 // --- the input / camera / selection paths (unit C_CGInterface_1) ---
 
-// 0x7B1300 (CIFDelayGaugeBoard, unported; window 40): drop every delay gauge.
-extern void (__thiscall* CIFDelayGaugeBoard_ClearDelays)(CIFWnd* pWnd);                              // 0x7B1300
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag);    // 0x8113D0
 // 0x665AA0 / 0x665D00 (CIFRegionView, unported; window 83): the region title differs from wRegionId's /
@@ -6394,7 +6393,7 @@ void CGInterface::ResetInteractionWindows()
     m_bSelectRequested = 0;   // inline 0x7787B0
     static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(1);
     static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
-    CIFDelayGaugeBoard_ClearDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_DELAY_GAUGE, true))->ClearDelays();
     CIFCOSManager_RelayFlagToActiveCOSControl(GetCosManagerWnd(), 0);
     for ( int nGroup = 0; nGroup < ITEM_REUSE_GROUP_COUNT; ++nGroup )
         m_pItemReuseDelay->RemoveDelay(nGroup);
@@ -7134,7 +7133,7 @@ void CGInterface::CloseInterfaceWindows()
 
     OnEscapeCloseWnds();
     static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->ClearMagicStates(0);
-    CIFDelayGaugeBoard_ClearDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_DELAY_GAUGE, true))->ClearDelays();
     static_cast<CIFPlayerMiniInfo*>(m_windows.FindValueByKey(WND_PLAYER_MINI_INFO, true))->StopHwanAnimation();
     ToggleCOSWnd(0, 0, 0);
     ToggleExtQuickSlotWnd(0);
@@ -8025,8 +8024,6 @@ int CGInterface::HandleMessageBoxResult(DWORD dwBox, int nAnswer)
 // COS command cells out leftwards from the under menu bar.
 extern void (__thiscall* CIFCOSManager_ArrangeStatusWindows)(CIFWnd* pManager);                      // 0x810660
 extern void (__thiscall* CIFCOSManager_RefreshCOSControls)(CIFWnd* pManager);                        // 0x811410
-// 0x7B1470 (CIFDelayGaugeBoard, unported; window 40): lay the delay gauges out.
-extern void (__thiscall* CIFDelayGaugeBoard_LayoutDelays)(CIFWnd* pBoard);                           // 0x7B1470
 
 namespace
 {
@@ -8099,7 +8096,7 @@ void CGInterface::ArrangeWindows()
         pDelayGauge->MoveTo(405, nScreenHeight - 165);
     else
         pDelayGauge->MoveTo((nScreenWidth - 192) / 2, nScreenHeight - 165);
-    CIFDelayGaugeBoard_LayoutDelays(m_windows.FindValueByKey(WND_DELAY_GAUGE, true));
+    static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_DELAY_GAUGE, true))->LayoutDelays();
 
     // The extension quick slot: its saved place, else the right edge.
     if ( CIFWnd* pExtQuickSlot = static_cast<CIFWnd*>(m_windows.FindValueByKey(ARRANGE_EXT_QUICK_SLOT, true)) )

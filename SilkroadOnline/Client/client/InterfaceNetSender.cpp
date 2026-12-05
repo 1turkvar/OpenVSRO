@@ -13,6 +13,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "TypeID.h"                             // STypeID
 #include "CNIFGuildWnd.h"                       // the community window's hostile-guild tab
+#include "CIFDelayGaugeBoard.h"
 #include "CNIFHostileGuild.h"
 #include "CNIFFriendWnd.h"                      // the friend request state
 #include "CNIFWorldMap.h"                       // the world map destination (reverse return)
@@ -53,8 +54,6 @@ SInterfaceNetSender g_InterfaceNetSender;
 // 0x00EEB198 (CIF_NPCTalk.cpp): the fortress of the last fortress option (request type 32).
 extern DWORD g_dwNpcTalkFortressId;
 
-// 0x7B07A0 (CIFDelayGaugeBoard, inline getter; unported): the delay state of the gauge board (window 40).
-extern DWORD (__thiscall* CIFDelayGaugeBoard_GetDelayState)(CIFWnd* pBoard);                    // 0x7B07A0
 
 namespace
 {
@@ -701,8 +700,7 @@ void SInterfaceNetSender::SendCastingCancel(BYTE byKind, DWORD dwArg)
         SendEmpty(OPCODE_TELEPORT_CANCEL);
         break;
     case 4:
-        SendSilkMallItemCancel(CIFDelayGaugeBoard_GetDelayState(
-                                   g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)), 0);
+        SendSilkMallItemCancel(static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->GetDelayState(), 0);
         break;
     }
 }
