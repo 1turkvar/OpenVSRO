@@ -64,6 +64,8 @@ public:
     // (inline in the result handlers): read the result byte; unless it is 1 (done) read a WORD text id
     // and show it as a system message of nType.
     static void ShowResultError(CMsgStreamBuffer* pMsg, int nType);
+    // 0x8839E0 (called by the mission process): the "network is off" message box (MSGBOX_NETOFF).
+    static void ShowNetOffMessage();
 
     // --- message handlers (opcode in brackets) ---
     // nullsub_6 / nullsub_7 / nullsub_8 [0x0FFD, 0x30A6, 0x3076]: ignored.

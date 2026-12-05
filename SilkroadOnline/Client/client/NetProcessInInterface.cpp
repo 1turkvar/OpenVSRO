@@ -98,6 +98,9 @@
 #include "CQuestManager.h"
 #include "SSentOpcode.h"
 #include "CGame.h"                      // GetSentOpcodeHistory, g_dwAutoMobItemRefObjId
+#include "SDisplayConfig.h"              // the screen size (ShowNetOffMessage)
+#include "CGFXMainFrame.h"               // g_pMainFrame
+#include "CProcess.h"                    // the current process window
 #include "CItemEffect.h"                // CItemEffect::AttachEffect (0x305C)
 #include "CIEntity.h"
 #include "SDecoSkillView.h"             // CIDecoSkill (unported) fields
@@ -845,6 +848,27 @@ void CNetProcessIn::OnInterfaceValues4AC(CMsgStreamBuffer* pMsg)
     *pMsg >> dwB;
     *pMsg >> dwC;
     g_pCGInterface->SetValues4AC(dwA, dwB, dwC);
+}
+
+// 0x8839E0 (called by the mission process 0x84AE90): the "network is off" message box. In game it is
+// a message box of the interface (any older one closed, the interface timers stopped); before the
+// interface exists a 308 x 144 box in the screen centre of the current process.
+void CNetProcessIn::ShowNetOffMessage()
+{
+    if ( g_pCGInterface )
+    {
+        g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_NETOFF);
+        g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_NETOFF, 0,
+                                                                 g_dwLocalPlayerGID, LWString(L""));
+        g_pCGInterface->ClearAllTimers();
+        return;
+    }
+    const RECT rcBox = { GetCurrentDisplayConfig()->nScreenWidth / 2 - 150,
+                         GetCurrentDisplayConfig()->nScreenHeight / 2 - 72, 308, 144 };
+    CIFMessageBox* pBox = static_cast<CIFMessageBox*>(
+        CGWnd::CreateWnd(g_pMainFrame->m_pProcess, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0));
+    pBox->SwitchBoxType(CIFMessageBox::LAYOUT_INFORMATION);
+    pBox->SetupMessageBox(CIFMessageBox::MSGBOX_NETOFF, 0);
 }
 
 // 0x885550
