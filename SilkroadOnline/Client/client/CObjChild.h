@@ -118,5 +118,8 @@ int InvokeMessageHandler(CObjChild* pTarget, UINT nId, const SMsgMapEntry* pEntr
 // 0x0110F818: the CObjChild runtime-class record (defined in CObjChild.cpp).
 struct SGWndRuntimeClass;
 extern SGWndRuntimeClass g_CObjChildRuntimeClass;
+
+// 0x00E08E2C: the root message map, the base map of every CObjChild-family map (CObjChild.cpp).
+extern SMsgMap g_CObjChildMessageMap;
 C_ASSERT(offsetof(CObjChild, m_timerNode) == 0x04);
 C_ASSERT(offsetof(CObjChild, m_timers)    == 0x14);
