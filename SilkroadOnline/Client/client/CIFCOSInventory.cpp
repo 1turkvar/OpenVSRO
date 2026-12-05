@@ -37,8 +37,6 @@ extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // 0x00EE9B18  CIFSlot
 // --- unported callees ---
 class CIFMainPopup;
 class CSOPackageItem;
-// SCOSInfo (CCOSDataMgr.h; the member is unported): every one of the 7 x 28 item slots is empty.
-extern bool   (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);                      // 0x99DD00
 // The quick-slot / drag alpha of every slot back to opaque (free function).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
@@ -598,7 +596,7 @@ void CIFCOSInventory::UpdateSellAllButton(bool bForceDisable)
     CIFButton* pButton = static_cast<CIFButton*>(m_resource.FindValueByKey(CONTROL_SELL_ALL, true));
     if ( !pCos || !pButton )
         return;
-    if ( bForceDisable || !IsSpecialtyTradeOn() || SCOSInfo_IsInventoryEmpty(pCos) )
+    if ( bForceDisable || !IsSpecialtyTradeOn() || pCos->IsInventoryEmpty() )
         pButton->SetEnabled(false);
     else
         pButton->SetEnabled(true);

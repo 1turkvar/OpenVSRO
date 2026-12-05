@@ -45,8 +45,6 @@ class CIFMainPopup;
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
-// SCOSInfo (CCOSDataMgr.h; the member is unported): every one of the 7 x 28 item slots is empty.
-extern bool    (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);                                // 0x99DD00
 
 namespace
 {
@@ -751,7 +749,7 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
     }
     if ( pCos )
     {
-        if ( !SCOSInfo_IsInventoryEmpty(pCos) )
+        if ( !pCos->IsInventoryEmpty() )
         {
             ShowSysMsg(SYSMSG_CHANNEL_PET, SYSMSG_PET_NOT_EMPTY);
             pSlot->SetAlpha(255);

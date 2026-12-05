@@ -68,9 +68,6 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// SCOSInfo (unported members): the timed entries of a COS.
-extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYTE byValue, DWORD dwSeconds); // 0x9A0970
-extern void (__thiscall* SCOSInfo_SetTimedEntryDuration)(SCOSInfo* pCos, BYTE byValue, DWORD dwSeconds);     // 0x9A09D0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 // 0x4DE6A0 (CBattleArenaMgr, index PlayArenaEffect): the effect of an acquired score.
@@ -82,10 +79,6 @@ extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                     
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x7A4FC0 (CIFCOSInfo, index ClearStatusSlots; usercall esi = the window): the status slots are deleted.
 extern void (__thiscall* CIFCOSInfo_ClearStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A4FC0
-// SCOSInfo (unported members): the timed entry byValue is freed and erased; the cooldown dwKey (bByKey)
-// or else the first one is erased.
-extern void (__thiscall* SCOSInfo_RemoveTimedEntry)(SCOSInfo* pCos, BYTE byValue);                 // 0x9A0A30
-extern void (__thiscall* SCOSInfo_RemoveCooldown)(SCOSInfo* pCos, int bByKey, DWORD dwKey);        // 0x9A0870
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
@@ -1239,7 +1232,7 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
     CSOItem* pCosItem = pInventory->FindItemByCosUniqueId(dwCosId);
     if ( pCos )
     {
-        SCOSInfo_AddTimedEntry(pCos, dwEffectId, byValue, nSeconds);
+        pCos->AddTimedEntry(dwEffectId, byValue, nSeconds);
         if ( pCosItem )
         {
             pCosItem->SetTimedEffect(TIMED_EFFECT_KIND_COS, dwEffectId, 1000 * nSeconds, TIMED_EFFECT_PARAM_COS, byValue);
@@ -1283,8 +1276,8 @@ void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
             return;
         pCos->dwItemCount -= pBuff->vecParams[0];
     }
-    SCOSInfo_RemoveTimedEntry(pCos, byValue);
-    SCOSInfo_RemoveCooldown(pCos, 0, 0);
+    pCos->RemoveTimedEntry(byValue);
+    pCos->RemoveCooldown(0, 0);
 
     CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true));
     if ( !pCosWnd )
@@ -1867,7 +1860,7 @@ void CNetProcessThird::OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg)
     SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
     if ( !pCos )
         return;
-    SCOSInfo_SetTimedEntryDuration(pCos, byValue, dwSeconds);
+    pCos->SetTimedEntryDuration(byValue, dwSeconds);
     if ( CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
     {
         DWORD dwShownCos = 0;

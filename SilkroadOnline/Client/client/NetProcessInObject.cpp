@@ -108,8 +108,6 @@ extern void (__thiscall* CIFCOSInfo_RefreshPetName)(CIFWnd* pInfo);             
 extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
 extern CIFWnd* (__thiscall* CIFPlayerMiniInfo_GetVisiblePetMiniInfo)(CGWnd* pPlayerMiniInfo);      // 0x7B5460
 extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
-// 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot).
-extern CSOItem* (__thiscall* SCOSInfo_GetItemSlot)(SCOSInfo* pCos, int nIndex);                 // 0x99DBD0
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -2104,7 +2102,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         {
             BYTE bySlot = 0;
             *pMsg >> bySlot;
-            SCOSInfo_GetItemSlot(pCos, bySlot)->Read(pMsg, 1);
+            pCos->GetInventorySlotByIndex(bySlot)->Read(pMsg, 1);
         }
         if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
         {

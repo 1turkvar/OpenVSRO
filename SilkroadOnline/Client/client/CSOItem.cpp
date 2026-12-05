@@ -31,9 +31,6 @@ class CIFEquipment;
 // The equipped pieces of the set dwSetId on the character model (CCObjCharacter, owner unresolved;
 // the key is a byte in the original map).
 extern int  (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
-// SCOSInfo members (receiver = the COS of a pet item).
-extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
-extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYTE byValue, DWORD dwSeconds); // 0x9A0970
 
 namespace
 {
@@ -488,7 +485,7 @@ void CSOItem::Read(CMsgStreamBuffer* pMsg, BYTE bValid)
                     if (byKind == 0)
                     {
                         if (pCos && nSeconds > 0)
-                            SCOSInfo_SetCooldown(pCos, dwId, 1000 * nSeconds);
+                            pCos->SetCooldown(dwId, 1000 * nSeconds);
                         SetTimedEffect(0, dwId, 1000 * nSeconds, 0, 0);
                     }
                     else if (byKind == 5)
@@ -498,7 +495,7 @@ void CSOItem::Read(CMsgStreamBuffer* pMsg, BYTE bValid)
                         pMsg->ReadBytes(&dwTag, 4);
                         pMsg->ReadBytes(&byValue, 1);
                         if (pCos && nSeconds > 0 && dwTag == COS_TIMED_ENTRY_TAG)
-                            SCOSInfo_AddTimedEntry(pCos, dwId, byValue, nSeconds);
+                            pCos->AddTimedEntry(dwId, byValue, nSeconds);
                         SetTimedEffect(5, dwId, 1000 * nSeconds, dwTag, byValue);
                     }
                     else

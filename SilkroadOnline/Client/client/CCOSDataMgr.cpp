@@ -62,9 +62,6 @@ extern SCosTypeRow*     (__thiscall* GameData_GetCosTypeRow)(void* pMgr, BYTE by
 
 // 0x8C9BB0: default display name from the name/text table (sro_client unk_EEDE90) given a name-ref.
 
-// 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot). The SCOSInfo item helpers
-// are not yet ported.
-extern CSOItem* (__thiscall* SCOSInfo_GetItemSlot)(SCOSInfo* pCos, int nIndex);                 // 0x99DBD0
 
 // 0x4F9CA0: the client display-config singleton; +0x160 selects the display mode (3 = fixed rate).
 struct SClientDisplayConfig
@@ -224,7 +221,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
             {
                 BYTE bySlotIndex = 0;
                 pMsg->ReadBytes(&bySlotIndex, 1);
-                CSOItem* pItem = SCOSInfo_GetItemSlot(pCos, bySlotIndex);
+                CSOItem* pItem = pCos->GetInventorySlotByIndex(bySlotIndex);
                 pItem->Read(pMsg, 1);
             }
         }

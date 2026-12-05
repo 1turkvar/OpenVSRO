@@ -4274,9 +4274,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-// The COS window / SCOSInfo (unported members).
-extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
-extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
 extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
 
@@ -4520,7 +4517,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwOpenCosId);
             if ( !pCos )
                 break;
-            const int nCosSlot = SCOSInfo_FindEmptySlotNear(pCos, nDstSlot);
+            const int nCosSlot = pCos->FindEmptySlotNear(nDstSlot);
             if ( nCosSlot < 0 || nCosSlot >= (int)pCos->dwItemCount )
                 break;
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
@@ -4630,7 +4627,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         {
             if ( !pCos )
                 break;
-            CSOItem* pItem = SCOSInfo_GetInventorySlotByIndex(pCos, nSrcSlot);
+            CSOItem* pItem = pCos->GetInventorySlotByIndex(nSrcSlot);
             op.dwCosId = dwCosId;
             op.bySlotFrom = (BYTE)nSrcSlot;
             op.bySlotTo = (BYTE)nDstSlot;
@@ -4758,8 +4755,6 @@ extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFla
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
 extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                   BYTE byArg);                      // 0x811310
-// 0x99DDD0 (SCOSInfo, inline GetInventoryFlag): the COS inventory is open.
-extern BYTE  (__thiscall* SCOSInfo_GetInventoryFlag)(SCOSInfo* pCos);                               // 0x99DDD0
 
 namespace
 {
@@ -5044,7 +5039,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(m_windows.FindValueByKey(WND_NPC_STORE, true));
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
+    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !pCos->GetInventoryFlag()
          || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
                 ->HasState(kMagicStateTradeMode, 0) )
     {
@@ -5072,8 +5067,6 @@ extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, 
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
-extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
 
 namespace
 {
@@ -5150,7 +5143,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
                 return;
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-            if ( !pCos || !SCOSInfo_IsStateTwoOrThree(pCos) )
+            if ( !pCos || !pCos->IsStateTwoOrThree() )
                 return;
             CIGIDObject* pCosObject = CIGIDObject::GetGidObject(pCos->dwCosId);
             if ( !pCosObject || (static_cast<CICharactor*>(pCosObject)->m_wActiveStates & kCosStateNoCommand)

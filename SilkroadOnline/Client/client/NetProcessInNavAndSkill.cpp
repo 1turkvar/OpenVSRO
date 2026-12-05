@@ -70,8 +70,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
 extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
-// 0x9A07C0 (SCOSInfo, index SetCooldown): the cooldown of the COS skill dwId.
-extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
 // 0xA53FC0 (CIDecoSkill, index InitializeSkill): set up the skill dwSkillId of pOwner (token dwToken).
 extern void (__thiscall* CIDecoSkill_InitializeSkill)(CIEntity* pDeco, DWORD dwToken, CICharactor* pOwner,
                                                       DWORD dwSkillId, int nArg3, int bNoToken, int nArg5,
@@ -649,7 +647,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
         SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosGID);
         if ( !pCos )
             return;
-        SCOSInfo_SetCooldown(pCos, GetSkillActionSkillId(dwToken), dwRemainMs);
+        pCos->SetCooldown(GetSkillActionSkillId(dwToken), dwRemainMs);
         if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
             pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
         CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
