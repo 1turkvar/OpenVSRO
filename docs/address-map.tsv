@@ -32008,3 +32008,8 @@ sro_client	0x9eaaa0	sub_9EAAA0	STrajectory::Initialize
 sro_client	0x9eac50	sub_9EAC50	STrajectory::Update
 sro_client	0x9eb080	sub_9EB080	STrajectory::Translate
 sro_client	0x667cb0	sub_667CB0	SPackagePaymentData::HasDevice
+sro_client	0x8b00f0	sub_8B00F0	STimeCheck::InitTimer
+sro_client	0x8b0170	sub_8B0170	STimeCheck::UpdateTickCount
+sro_client	0x8b01b0	sub_8B01B0	STimeCheck::GetCurrentTime
+sro_client	0x7dd4f0	sub_7DD4F0	OpenBuySilkPage
+sro_client	0x7dd590	sub_7DD590	OpenCouponExchangePage
