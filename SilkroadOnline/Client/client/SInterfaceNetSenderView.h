@@ -32,6 +32,17 @@ struct SInterfaceNetSenderView
     void SendExchangeRequest(DWORD dwArg);
     // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
     void SendExchangeAnswer(BYTE byAnswer);
+    // 0x81DF20 (index SendOp70B1NameString): request 0x70B1 with the stall title *pTitle (ANSI).
+    void SendStallOpen(const LWString* pTitle);
+    // 0x81E0D0 / 0x81E250 (index SendOp70B2 / SendOp70B5): request 0x70B2 close the own stall / 0x70B5
+    // leave the stall of another player.
+    void SendStallClose();
+    void SendStallLeave();
+    // 0x81E3B0 (index SendOp70BAMultiAction, stdcall): request 0x70BA, the stall update byType: 1 the
+    // price and quantity of row bySlot, 2 a new item (byInventorySlot), 3 remove a row, 4 byArg8, 5 open
+    // (bOpen) / close, 6 the owner message pszMessage, 7 the title pszTitle; wFlags (4: network stall).
+    void SendStallUpdate(BYTE byType, BYTE bySlot, BYTE byInventorySlot, WORD wQuantity, __int64 n64Price,
+                         BYTE bOpen, BYTE byArg8, const wchar_t* pszMessage, const wchar_t* pszTitle, WORD wFlags);
     // 0x81E810 (index SendOp70C6): request 0x70C6 {dwCosId}, clean the COS.
     void SendCosClean(DWORD dwCosId);
     // 0x81F5A0 (index SendOp70F0NameString): request 0x70F0, create the guild *pName (text 19481 for an

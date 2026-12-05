@@ -30,6 +30,7 @@
 #include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
 #include "CIFHelperBubbleWindow.h"
 #include "CIFStoreForPackage.h"                   // the NPC store (window 15)
+#include "CIFStall.h"                             // the stall window (33)
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
@@ -2564,8 +2565,6 @@ extern void (__thiscall* CNIFServerEvent_SetEventProgress)(CNIFWnd* pWnd, int nE
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // CIFCOS (120): the COS the window shows.
 extern void (__thiscall* CIFCOS_SetCosId)(CIFWnd* pWnd, DWORD dwCosId, int nArg);   // 0x79FF50
-// CIFStall (33): clear the stall.
-extern void (__thiscall* CIFStall_ResetStall)(CIFWnd* pWnd);   // 0x6B96D0
 // CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
 extern void (__thiscall* CNIFStallNetwork_SetUiMode18)(CNIFWnd* pWnd, BYTE bOn);   // 0x6BC710
 // CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
@@ -2874,7 +2873,7 @@ char CGInterface::ToggleStallWnd(BYTE bOpen)
         g_pCGInterface->CenterWndAndSavePosition(WND_STALL, NULL);
         LiftTradeWindow(pWnd);
         pWnd->SetVisible(0);
-        CIFStall_ResetStall(pWnd);
+        static_cast<CIFStall*>(pWnd)->ResetRows();
         if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
             CNIFStallNetwork_SetUiMode18(g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK), 0);
     }
@@ -4815,11 +4814,6 @@ struct SMagicItemStateView
     DWORD dwRefItemId;     // +0x04 the item that gives the state
 };
 extern LMap<DWORD, SMagicItemStateView*>::Type* (__thiscall* CIFMagicStateBoard_GetItemStateMap)(CIFWnd* pBoard); // 0x7FDAA0
-// 0x6B9AF0 / 0x6BAFB0 / 0x6BAEB0 (CIFStall): the stall is busy (inline, +0x7BC) / reset the stall / set its
-// owner dwOwnerGID.
-extern BYTE  (__thiscall* CIFStall_IsBusy)(CIFWnd* pStall);                                         // 0x6B9AF0
-extern void  (__thiscall* CIFStall_Reset)(CIFWnd* pStall);                                          // 0x6BAFB0
-extern void  (__thiscall* CIFStall_SetOwner)(CIFWnd* pStall, DWORD dwOwnerGID);                     // 0x6BAEB0
 // 0x6A1DB0 / 0x6A2B60 (CIFMainPopup / CIFAction): the fourth panel of the main popup / its cooldown.
 class CIFAction;
 extern CIFAction*    (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);           // 0x6A1DB0
@@ -5037,16 +5031,16 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         }
         if ( !g_pCGInterface->ToggleStallWnd(1) )
             break;
-        CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true);
+        CIFStall* pStall = static_cast<CIFStall*>(m_windows.FindValueByKey(WND_STALL, true));
         CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
         if ( pEnchant && pEnchant->IsVisible() )
             ShowSystemMessage(18, 21526, kSystemMessageColor, 0, 1);
         else if ( g_pLocalPlayer->GetEquipCooldownSeconds() )
             ShowSystemMessage(1, 6196, kSystemMessageColor, 0, 1);
-        else if ( !pStall->IsVisible() && !CIFStall_IsBusy(pStall) )
+        else if ( !pStall->IsVisible() && !pStall->GetInputKind() )
         {
-            CIFStall_Reset(pStall);
-            CIFStall_SetOwner(pStall, g_dwLocalPlayerGID);
+            pStall->ResetStall();
+            pStall->SetOwner(g_dwLocalPlayerGID);
         }
         break;
     }
