@@ -1,4 +1,5 @@
 #include "CNIFOption.h"
+#include "CIFCOSCommand.h"
 #include "CIFSystemWnd.h"
 #include "CIFMainPopup.h"
 #include "CIFQuickPartyWnd.h"
@@ -42,7 +43,6 @@ class CIFMainPopup;
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
-extern void (__thiscall* CIFCOSCommand_RefreshCommandTooltips)(CGWnd* pCommand);                     // 0x7A1F70
 // SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
 // bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
 extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
@@ -329,7 +329,7 @@ static void RefreshHotkeyCaptions()
     const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // 0x99DE40 (inline)
     CGWnd* pCommand = CIFCOSManager_FindCOSControlWindow(g_pCGInterface->GetCosManagerWnd(), dwCosId);
     if ( pCommand )
-        CIFCOSCommand_RefreshCommandTooltips(pCommand);
+        static_cast<CIFCOSCommand*>(pCommand)->RefreshCommandTooltips();
 }
 
 // 0x5FE5A0

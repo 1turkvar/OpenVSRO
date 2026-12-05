@@ -31817,3 +31817,27 @@ sro_client	0x7a3510	sub_7A3510	CIFCOSInfo::GetCosId
 sro_client	0x7a5d00	sub_7A5D00	CIFCOSInfo::~CIFCOSInfo (scalar deleting)
 sro_client	0x7a5ed0	sub_7A5ED0	CIFCosInfoSlot::~CIFCosInfoSlot (scalar deleting)
 sro_client	0x7a5e40	sub_7A5E40	CIFCosInfoSlot::~CIFCosInfoSlot (CTextBoard thunk)
+sro_client	0x7a2cf0	sub_7A2CF0	CIFCOSCommand::CIFCOSCommand
+sro_client	0x7a2c20	sub_7A2C20	CIFCOSCommand::~CIFCOSCommand
+sro_client	0x7a2db0	sub_7A2DB0	CIFCOSCommand::CreateObject
+sro_client	0x7a00e0	sub_7A00E0	CIFCOSCommand::DestroyObject
+sro_client	0x7a2cc0	sub_7A2CC0	CIFCOSCommand::GetClassMetadataAddress
+sro_client	0x7a2ce0	sub_7A2CE0	CIFCOSCommand::GetClassMetadataValue
+sro_client	0x7a0110	sub_7A0110	CIFCOSCommand::GetSharedDispatchMetadata
+sro_client	0x7a2970	sub_7A2970	CIFCOSCommand::OnCreate
+sro_client	0x7a0210	sub_7A0210	CIFCOSCommand::GetCommandIconPath
+sro_client	0x7a0f90	sub_7A0F90	CIFCOSCommand::GetCommandTooltip
+sro_client	0x7a29d0	sub_7A29D0	CIFCOSCommand::SetPet
+sro_client	0x7a0140	sub_7A0140	CIFCOSCommand::SetPickupEnabled
+sro_client	0x7a0980	sub_7A0980	CIFCOSCommand::ExecuteCommand
+sro_client	0x7a2560	sub_7A2560	CIFCOSCommand::OnCommandButtonClicked
+sro_client	0x7a1da0	sub_7A1DA0	CIFCOSCommand::RefreshCommandButtons
+sro_client	0x7a1f70	sub_7A1F70	CIFCOSCommand::RefreshCommandTooltips
+sro_client	0x7a20a0	sub_7A20A0	CIFCOSCommand::ArrangeCommandButtons
+sro_client	0x7a2240	sub_7A2240	CIFCOSCommand::SetCommandsExpanded
+sro_client	0x7a2330	sub_7A2330	CIFCOSCommand::ToggleCommandsExpanded
+sro_client	0x7a28e0	sub_7A28E0	CIFCOSCommand::SetCommandBarVisible
+sro_client	0x7a25c0	sub_7A25C0	CIFCOSCommand::AddCommandButton
+sro_client	0x7a2d90	sub_7A2D90	CIFCOSCommand::~CIFCOSCommand (scalar deleting)
+sro_client	0x7a2cd0	sub_7A2CD0	CIFCOSCommand::~CIFCOSCommand (CTextBoard thunk)
+sro_client	0x7a0120	sub_7A0120	CIFCOSCommand::SCommandButton::SCommandButton (inline)
