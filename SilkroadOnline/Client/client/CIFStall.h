@@ -7,6 +7,7 @@
 
 struct SGWndRuntimeClass;
 class CIFStallSlot;
+class CIFSelectableArea;
 class CIFSlotWithHelp;
 class CIFMessageBox;
 class CIFButton;
@@ -189,7 +190,7 @@ public:
     CIFStallSlot*       m_apRows[ROW_COUNT];    // +0x828 controls 200 .. 209
     CIFStallSlot*       m_pSellRow;             // +0x850 control 210 (hidden): the item being priced
     LList<SStallItem>::Type m_listItems;        // +0x854
-    CIFWnd**            m_apTabs;               // +0x860 new [TAB_COUNT] (CIFSelectableArea)
+    CIFSelectableArea** m_apTabs;               // +0x860 new [TAB_COUNT]
     BYTE                m_bNetworkStall;        // +0x864 the stall is listed in the stall network
     BYTE                abyReserved865[3];
 

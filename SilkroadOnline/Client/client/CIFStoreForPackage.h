@@ -6,6 +6,7 @@
 
 struct SGWndRuntimeClass;
 class CIFSlotWithHelp;
+class CIFSelectableArea;
 class CIFSpinButtonCtrl;
 class CSOItem;
 class CSOPackageItem;
@@ -150,7 +151,7 @@ private:
     void ResetBuybackSlots();
 
 public:
-    CIFWnd**            m_apTabs;               // +0x7BC new [TAB_COUNT] (CIFSelectableArea)
+    CIFSelectableArea** m_apTabs;               // +0x7BC new [TAB_COUNT]
     CIFWnd**            m_apPackageSlots;       // +0x7C0 new [SLOTS_PER_PAGE] (CIFSlotWithHelpForPackage)
     LMap<DWORD, __int64>::Type m_mapItemPrices;  // +0x7C4 trade goods item id -> market price
     CSOPackageItem*     m_apPackages[TAB_COUNT][PAGES_PER_TAB][SLOTS_PER_PAGE];   // +0x7D0 shown, packed

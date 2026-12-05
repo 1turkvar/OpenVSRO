@@ -1,4 +1,5 @@
 #include "CIFStoreForPackage.h"
+#include "CIFSelectableArea.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSpinButtonCtrl.h"
 #include "CIFMessageBox.h"                      // SetParam / SetNumber / SetMessageText, MSGBOX_REPAIR_ALL
@@ -34,14 +35,8 @@ SGWndRuntimeClass g_CIFStoreForPackageRuntimeClass("CIFStoreForPackage", CIFStor
 // 0xDA8D58: the CIFStoreForPackage message map, walked by the unported dispatcher.
 extern BYTE g_CIFStoreForPackageMessageMap_DA8D58;
 
-extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;   // 0x00EE96C0  CIFSelectableArea
-
 // --- unported callees ---
 class CIFMainPopup;
-// CIFSelectableArea (unported): the selected / normal picture; the three state pictures.
-extern void (__thiscall* CIFSelectableArea_SetSelected)(CIFWnd* pArea, BYTE bSelected);                       // 0x64CC30
-extern void (__thiscall* CIFSelectableArea_SetStateTextures)(CIFWnd* pArea, LString strSelected,
-                                                             LString strNormal, LString strThird);          // 0x64CE30
 // CIFSlotWithHelpForPackage (unported): the store window kind, the slot mode, the slot number, the
 // package shown (NULL: none).
 extern void (__thiscall* CIFSlotWithHelpForPackage_SetParentWindowKind)(CIFWnd* pSlot, int nKind);            // 0x687ED0
@@ -374,21 +369,21 @@ char CIFStoreForPackage::OnCreate(int nParam)
     m_pPageSpin = static_cast<CIFSpinButtonCtrl*>(m_resource.FindValueByKey(CONTROL_PAGE_SPIN, true));
 
     // The tabs: 56 x 24 at y 38 from x 16, the text inset 4 / 4 / 7 / 4.
-    m_apTabs = new CIFWnd*[TAB_COUNT];
+    m_apTabs = new CIFSelectableArea*[TAB_COUNT];
     for ( int i = 0; i < TAB_COUNT; ++i )
     {
         m_anTabIds[i] = -1;
         RECT rcTab = { 16 + 56 * i, 38, 56, 24 };
-        m_apTabs[i] = static_cast<CIFWnd*>(
+        m_apTabs[i] = static_cast<CIFSelectableArea*>(
             CGWnd::CreateWnd(this, &g_CIFSelectableAreaRuntimeClass, &rcTab, CONTROL_TAB + i, 0));
         RECT rcMargins = { 4, 4, 7, 4 };
         m_apTabs[i]->SetClientMargins(&rcMargins);
         m_apTabs[i]->SetFontHandle((int)m_fontContextHandle);
         m_apTabs[i]->SetLayoutValue1(1);
         m_apTabs[i]->SetLayoutValue2(1);
-        CIFSelectableArea_SetStateTextures(m_apTabs[i], LString(s_szTabOn), LString(s_szTabOff), LString());
+        m_apTabs[i]->SetStateTextures(LString(s_szTabOn), LString(s_szTabOff), LString());
     }
-    CIFSelectableArea_SetSelected(m_apTabs[0], 1);
+    m_apTabs[0]->SetSelected(1);
 
     for ( int nTab = 0; nTab < TAB_COUNT; ++nTab )
         for ( int nPage = 0; nPage < PAGES_PER_TAB; ++nPage )
@@ -421,9 +416,9 @@ int CIFStoreForPackage::SetVisible(unsigned char bVisible)
     {
         m_nCurTab  = 0;
         m_nCurPage = 0;
-        CIFSelectableArea_SetSelected(m_apTabs[0], 1);
+        m_apTabs[0]->SetSelected(1);
         for ( int i = 1; i < TAB_COUNT; ++i )
-            CIFSelectableArea_SetSelected(m_apTabs[i], 0);
+            m_apTabs[i]->SetSelected(0);
         m_pPageSpin->SetValue(0);
         m_pPageSpin->UpdateValueText();
         m_nCurPage = m_pPageSpin->GetValue();
@@ -488,7 +483,7 @@ void CIFStoreForPackage::OnTabClicked()
         return;
 
     for ( int i = 0; i < TAB_COUNT; ++i )
-        CIFSelectableArea_SetSelected(m_apTabs[i], i == nTab);
+        m_apTabs[i]->SetSelected(i == nTab);
 
     if ( nTab != m_nCurTab )
     {

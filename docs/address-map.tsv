@@ -27534,3 +27534,26 @@ sro_client	0x7b3480	sub_7B3480	CIFExchange::OnConfirmClicked
 sro_client	0x7b36b0	sub_7B36B0	CIFExchange::Reset
 sro_client	0x7b3790	sub_7B3790	CIFExchange::SetVisible
 sro_client	0x7b3ad0	sub_7B3AD0	CIFExchange::SetSlotItem
+sro_client	0x64cb50	sub_64CB50	CIFSelectableArea::DestroyObject
+sro_client	0x64cb80	sub_64CB80	CIFSelectableArea::DispatchInputTree (vslot 17)
+sro_client	0x64cbb0	sub_64CBB0	CIFSelectableArea::OnWndMessage (vslot 19)
+sro_client	0x64cc20	sub_64CC20	CIFSelectableArea::SetUserData
+sro_client	0x64cc30	sub_64CC30	CIFSelectableArea::SetSelected
+sro_client	0x64ccb0	sub_64CCB0	CIFSelectableArea::SetDisabled
+sro_client	0x64cd20	sub_64CD20	CIFSelectableArea::CIFSelectableArea
+sro_client	0x64ce00	sub_64CE00	CIFSelectableArea::GetClassMetadataAddress (vslot 0)
+sro_client	0x64ce10	sub_64CE10	CIFSelectableArea::~CIFSelectableArea (CTextBoard thunk)
+sro_client	0x64ce20	sub_64CE20	CIFSelectableArea::GetClassMetadataValue (vslot 1)
+sro_client	0x64ce30	sub_64CE30	CIFSelectableArea::SetStateTextures
+sro_client	0x64d0a0	sub_64D0A0	CIFSelectableArea::CreateObject
+sro_client	0x64d110	sub_64D110	CIFSelectableArea::~CIFSelectableArea
+sro_client	0x64d2f0	sub_64D2F0	CIFSelectableArea::`scalar deleting destructor' (vslot 2)
+sro_client	0x64d310	sub_64D310	CIFSelectableAreaWithDeco::DestroyObject
+sro_client	0x64d330	sub_64D330	CIFSelectableAreaWithDeco::CIFSelectableAreaWithDeco
+sro_client	0x64d350	sub_64D350	CIFSelectableAreaWithDeco::GetClassMetadataAddress (vslot 0)
+sro_client	0x64d360	sub_64D360	CIFSelectableAreaWithDeco::~CIFSelectableAreaWithDeco
+sro_client	0x64d380	sub_64D380	CIFSelectableAreaWithDeco::OnWndMessage (vslot 19)
+sro_client	0x64d3c0	sub_64D3C0	CIFSelectableAreaWithDeco::~CIFSelectableAreaWithDeco (CTextBoard thunk)
+sro_client	0x64d3d0	sub_64D3D0	CIFSelectableAreaWithDeco::GetClassMetadataValue (vslot 1)
+sro_client	0x64d3e0	sub_64D3E0	CIFSelectableAreaWithDeco::CreateObject
+sro_client	0x64d450	sub_64D450	CIFSelectableAreaWithDeco::`scalar deleting destructor' (vslot 2)

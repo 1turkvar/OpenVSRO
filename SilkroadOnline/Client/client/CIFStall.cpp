@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager->IsTown, NavPlace (winsock2.h before windows.h)
 #include "CIFStall.h"
+#include "CIFSelectableArea.h"
 #include "CIFStallSlot.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFMessageBox.h"                      // GetParam, SwitchBoxType, g_CIFMessageBoxRuntimeClass
@@ -28,8 +29,6 @@ SGWndRuntimeClass g_CIFStallRuntimeClass("CIFStall", CIFStall::CreateObject, CIF
 // 0xDA7CAC: the CIFStall message map, walked by the unported dispatcher.
 extern BYTE g_CIFStallMessageMap_DA7CAC;
 
-extern SGWndRuntimeClass g_CIFSelectableAreaRuntimeClass;   // 0x00EE96C0  CIFSelectableArea
-
 // --- unported callees ---
 class CIFMainPopup;
 class CStringCheck;
@@ -53,10 +52,6 @@ extern void (__thiscall* CIFScrollManager_SetColumnSpacing)(CIFWnd* pList, int n
 extern void (__thiscall* CIFScrollManager_SetAlwaysShowScrollBar)(CIFWnd* pList, BYTE bShow);             // 0x812510
 extern void (__thiscall* CIFScrollManager_SetAuxiliaryWord)(CIFWnd* pList, int nValue);                   // 0x8123F0
 extern void (__thiscall* CIFScrollManager_InsertItem)(CIFWnd* pList, CGWnd* pItem, int nArg2, int nArg3); // 0x812C20
-// CIFSelectableArea (unported): the selected / normal picture; the three state pictures.
-extern void (__thiscall* CIFSelectableArea_SetSelected)(CIFWnd* pArea, BYTE bSelected);                   // 0x64CC30
-extern void (__thiscall* CIFSelectableArea_SetStateTextures)(CIFWnd* pArea, LString strSelected,
-                                                             LString strNormal, LString strThird);      // 0x64CE30
 // CIFMainPopup / CIFInventory (unported): the inventory panel; its slots released (1); the item of a
 // slot; the stall sell dialog of an inventory slot; show an item in a slot (-1: the info view).
 extern CGWnd*   (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
@@ -718,27 +713,27 @@ char CIFStall::OnCreate(int nParam)
     SetMessage(DefaultOwnerMessage(), true);
     m_pStartEndButton->SetText(Text(L"UIIT_STT_START_STALL"));
 
-    m_apTabs = new CIFWnd*[TAB_COUNT];
+    m_apTabs = new CIFSelectableArea*[TAB_COUNT];
     for ( int i = 0; i < TAB_COUNT; ++i )
     {
         RECT rcMargins = { 0, 10, 0, 5 };
         RECT rcTab = { 83 * i + 28, 86, 80, 24 };
-        m_apTabs[i] = static_cast<CIFWnd*>(
+        m_apTabs[i] = static_cast<CIFSelectableArea*>(
             CGWnd::CreateWnd(this, &g_CIFSelectableAreaRuntimeClass, &rcTab, CONTROL_TAB + i, 0));
         m_apTabs[i]->SetClientMargins(&rcMargins);
         m_apTabs[i]->SetFontHandle(g_pMainFrame->GetFontHandle(0));
         m_apTabs[i]->SetFontOption(0);
-        CIFSelectableArea_SetStateTextures(m_apTabs[i], LString(s_szTabOn), LString(s_szTabOff), LString());
+        m_apTabs[i]->SetStateTextures(LString(s_szTabOn), LString(s_szTabOff), LString());
         const wchar_t* pszKey;
         if ( i )
         {
             pszKey = L"UIIT_STT_BUY_GOODS";
-            CIFSelectableArea_SetSelected(m_apTabs[i], 0);
+            m_apTabs[i]->SetSelected(0);
         }
         else
         {
             pszKey = L"UIIT_STT_SELL_GOODS";
-            CIFSelectableArea_SetSelected(m_apTabs[i], 1);
+            m_apTabs[i]->SetSelected(1);
         }
         m_apTabs[i]->SetText(g_TextStringManager.GetText(LWString(pszKey))->c_str());
     }
