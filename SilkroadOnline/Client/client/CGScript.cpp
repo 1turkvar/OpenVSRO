@@ -3,6 +3,7 @@
 #include "CIFEquipment.h"
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (IsLineWalkable)
 #include "CGScript.h"
+#include "ScriptText.h"                       // StripScriptComments
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
@@ -128,8 +129,6 @@ extern BYTE g_CGScriptMessageMap_D82F84;
 
 // 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
-// 0x4EFC00: blank out the /* */ and // comments of the script text in place; 0 on an unclosed comment.
-extern int  StripScriptComments(wchar_t* pszText);                                                 // 0x4EFC00
 // 0x79DFF0 (CGInterface, index SetHideAllWndsMode; unported): hide (bHide 1) / show every interface window.
 extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface, int bHide);         // 0x79DFF0
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.

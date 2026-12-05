@@ -61,6 +61,17 @@ public:
     // span; m_matCurrent from the current key.
     void  RebuildFrames();
 
+    // 0x4E4CC0: the time of the last key (0 without keys).
+    float GetLastEntryTime();
+    // 0x4E4CF0: the key after the current one becomes current and m_matCurrent follows it (the current
+    // key is kept when it is the last one or is not in the list).
+    void  SelectNextEntry();
+    // 0x4E4DD0: the same for the key before the current one.
+    void  SelectPreviousEntry();
+    // 0x4E4EB0: writes the keys to the file strPath as a UTF-16 script of "S_CameraInsert" lines (the
+    // format CGScript / CIntro read). Nothing when the file cannot be created.
+    void  SaveCameraScript(const LWString& strPath);
+
     // The frame kinds of BuildFrame.
     enum { FRAME_KEY = 1, FRAME_BETWEEN = 2 };
 

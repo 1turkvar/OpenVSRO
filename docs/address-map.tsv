@@ -31925,3 +31925,16 @@ sro_client	0x4de6a0	sub_4DE6A0	CBattleArenaMgr::PlayArenaEffect
 sro_client	0x4de7d0	sub_4DE7D0	NormalizeAngleDelta
 sro_client	0x4deac0	sub_4DEAC0	CCameraSlid::SetTurnTargetYawPitch
 sro_client	0x4deee0	sub_4DEEE0	UnwrapAngleSequence4
+sro_client	0x4e4cc0	sub_4E4CC0	CCameraScenario::GetLastEntryTime
+sro_client	0x4e4cf0	sub_4E4CF0	CCameraScenario::SelectNextEntry
+sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPreviousEntry
+sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveCameraScript
+sro_client	0x4edfc0	sub_4EDFC0	PackSystemTimeFields
+sro_client	0x4efc00	sub_4EFC00	StripScriptComments
+sro_client	0x4efdf0	sub_4EFDF0	StripComments
+sro_client	0x4effd0	sub_4EFFD0	ParseDateTimeStrings
+sro_client	0x4f7440	sub_4F7440	CMsg::operator>> (2-byte instantiation, ReadBytes(2))
+sro_client	0x4f74a0	sub_4F74A0	CMsg::operator>> (2-byte instantiation, ReadBytes(2))
+sro_client	0x4fac00	sub_4FAC00	ParseDateTime
+sro_client	0x4fc9d0	sub_4FC9D0	WideToUtf8
+sro_client	0x4fcb20	sub_4FCB20	Utf8ToWide

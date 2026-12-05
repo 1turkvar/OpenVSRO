@@ -1,6 +1,7 @@
 #include "CIntro.h"
 #include "CGWnd.h"                              // CGWnd::CreateWnd (the script window)
 #include "CGScript.h"                           // g_CGScriptRuntimeClass, ClearAll
+#include "ScriptText.h"                          // StripScriptComments
 #include "SGWndRuntimeClass.h"
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -18,8 +19,6 @@ CIntro g_Intro;
 extern void ClearScripts();
 // 0x516140: remove pScript from the script registry and release it.
 extern void UnregisterObject(CGWnd* pScript);
-// 0x4EFC00: blank out the /* */ and // comments of the script text in place; 0 on an unclosed comment.
-extern int  StripScriptComments(wchar_t* pszText);
 
 namespace
 {

@@ -1,4 +1,7 @@
 #include "CCameraScenario.h"
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
 #include "CCameraWorking.h"
 #include "SGFXCamera.h"
 
@@ -19,6 +22,15 @@ namespace
     const float kBetweenFrameScale = 0.5f;
     const float kCurrentFrameScale = 1.5f;
     const UINT  kDefaultSubdivisions = 10;
+    const int   kScriptLineChars = 0x400;
+
+    // m_matCurrent from the key just made current (the scale of RebuildFrames' end).
+    void UpdateCurrentFrameMatrix(CCameraScenario* pScenario)
+    {
+        D3DXMATRIX matScale;
+        D3DXMatrixScaling(&matScale, kCurrentFrameScale, kCurrentFrameScale, kCurrentFrameScale);
+        D3DXMatrixMultiply(&pScenario->m_matCurrent, &matScale, &pScenario->m_pCurrentEntry->matFrame);
+    }
 }
 
 // 0x4E6E30
@@ -250,6 +262,74 @@ void CCameraScenario::RebuildFrames()
     D3DXMATRIX matScale;
     D3DXMatrixScaling(&matScale, kCurrentFrameScale, kCurrentFrameScale, kCurrentFrameScale);
     D3DXMatrixMultiply(&m_matCurrent, &matScale, &m_pCurrentEntry->matFrame);
+}
+
+// 0x4E4CC0
+float CCameraScenario::GetLastEntryTime()
+{
+    if ( m_lstEntries.empty() )
+        return 0.0f;
+    return m_lstEntries.back()->fTime;
+}
+
+// 0x4E4CF0
+void CCameraScenario::SelectNextEntry()
+{
+    for ( LList<SCameraScenarioEntry*>::Type::iterator it = m_lstEntries.begin(); it != m_lstEntries.end(); ++it )
+    {
+        if ( *it != m_pCurrentEntry )
+            continue;
+        LList<SCameraScenarioEntry*>::Type::iterator itNext = it;
+        ++itNext;
+        if ( itNext != m_lstEntries.end() )
+        {
+            m_pCurrentEntry = *itNext;
+            UpdateCurrentFrameMatrix(this);
+        }
+        return;
+    }
+}
+
+// 0x4E4DD0
+void CCameraScenario::SelectPreviousEntry()
+{
+    for ( LList<SCameraScenarioEntry*>::Type::iterator it = m_lstEntries.begin(); it != m_lstEntries.end(); ++it )
+    {
+        if ( *it != m_pCurrentEntry )
+            continue;
+        if ( it != m_lstEntries.begin() )
+        {
+            --it;
+            m_pCurrentEntry = *it;
+            UpdateCurrentFrameMatrix(this);
+        }
+        return;
+    }
+}
+
+// 0x4E4EB0
+void CCameraScenario::SaveCameraScript(const LWString& strPath)
+{
+    HANDLE hFile = CreateFileW(strPath.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if ( hFile == INVALID_HANDLE_VALUE )
+        return;
+
+    wchar_t szLine[kScriptLineChars + 2];
+    DWORD   dwWritten;
+    memset(szLine, 0, sizeof(szLine));
+    const WORD wByteOrderMark = 0xFEFF;
+    WriteFile(hFile, &wByteOrderMark, 2, &dwWritten, NULL);
+    for ( LList<SCameraScenarioEntry*>::Type::iterator it = m_lstEntries.begin(); it != m_lstEntries.end(); ++it )
+    {
+        const SCameraScenarioEntry* pEntry = *it;
+        memset(szLine, 0, kScriptLineChars);
+        swprintf_s(szLine, kScriptLineChars, L"%0.1f S_CameraInsert %0.1f %d %d %0.2f %0.2f %0.2f %0.3f %0.3f %0.3f %d\r\n",
+                   pEntry->fExtra, pEntry->fTime, LOBYTE(pEntry->wRegionId), HIBYTE(pEntry->wRegionId),
+                   pEntry->vPosition.x, pEntry->vPosition.y, pEntry->vPosition.z,
+                   pEntry->afTrack[0], pEntry->afTrack[1], pEntry->afTrack[2], (int)pEntry->afTrack[3]);
+        WriteFile(hFile, szLine, 2 * wcslen(szLine), &dwWritten, NULL);
+    }
+    CloseHandle(hFile);
 }
 
 // 0x4DFF90
