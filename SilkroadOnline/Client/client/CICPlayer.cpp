@@ -79,8 +79,7 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// The movement-mode request (free, cdecl).
-extern void SendPacket704F(BYTE byMode);                                                        // 0x81E750
+#include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
 // The absorption trajectory (owner unresolved; STrajectory.h).
 extern void (__thiscall* STrajectory_Initialize)(STrajectory* pTraj, const Vector3* pFrom, const Vector3* pTo,
                                                  float fAngle, float fArg4, float fArg5);       // 0x9EAAA0
@@ -1146,16 +1145,16 @@ void CICPlayer::RefreshAllUserObjects(int bCheck)
 void CICPlayer::RequestMotionToggle()
 {
     if (moveDest.runFlag)
-        SendPacket704F(2);
+        g_InterfaceNetSender.SendRequest704F(2);
     else
-        SendPacket704F(3);
+        g_InterfaceNetSender.SendRequest704F(3);
 }
 
 // 0x9D4A20
 void CICPlayer::RequestSitToggle()
 {
     if (!(m_wActiveStates & kStateSitBit) && !m_pStallModel)
-        SendPacket704F(4);
+        g_InterfaceNetSender.SendRequest704F(4);
 }
 
 // 0x9D4A90

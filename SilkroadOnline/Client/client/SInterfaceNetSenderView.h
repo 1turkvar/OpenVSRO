@@ -11,7 +11,7 @@ struct SAlchemyProcessSlot;
 // SInterfaceNetSender: the object at 0xEECBF4 the interface packets are sent through (original source
 // D:ss-od\Silkroad\Client\client\InterfaceNetSender.cpp; no RTTI, no data: every member is
 // __stdcall / ignores ECX). Each sender asks BeginNetRequest for its opcode and sends one message.
-// Bodies: InterfaceNetSender.cpp (0x820010 .. 0x825DC0 so far; the 0x81xxxx senders are declared only).
+// Bodies: InterfaceNetSender.cpp (0x81C5B0 .. 0x825DC0).
 // SInterfaceNetSenderView is the old name of the class (kept for the files that still use it).
 struct SInterfaceNetSender
 {
@@ -311,6 +311,34 @@ struct SInterfaceNetSender
     void RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar);
 
     // --- further members (InterfaceNetSender.cpp), in address order ---
+    // 0x81D610 (index SendOp7031): request 0x7031 {dwArg1, dwArg2, byArg3} (0x65FDD0).
+    void SendRequest7031(DWORD dwArg1, DWORD dwArg2, BYTE byArg3);
+    // 0x81D6F0: request 0x725A (no body) (0x7A0980).
+    void SendRequest725A();
+    // 0x81E750: request 0x704F {byMode}, the movement mode (CICPlayer: 2 / 3 / 4; 0x9D4A00).
+    void SendRequest704F(BYTE byArg);
+    // 0x81E8D0: request 0x7116 {dwArg} (0x7A0980).
+    void SendRequest7116(DWORD dwArg);
+    // 0x81E990: request 0x70C7 {the NPC talked with (CGInterface +0x62C), 3}.
+    void SendNpcRequest70C7();
+    // 0x81EA70: request 0x7420 {dwArg1, byArg2, dwArg3} (0x7A0140).
+    void SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg3);
+    // 0x81EB50: request 0x70CB {byKind, dwArg} (0x7A0980).
+    void SendRequest70CB(DWORD dwArg, BYTE byKind);
+    // 0x81EC20 / 0x81ECE0: request 0x70D8 / 0x70D9 {dwArg} (0x6E4EC0 / 0x6E4A80).
+    void SendRequest70D8(DWORD dwArg);
+    void SendRequest70D9(DWORD dwArg);
+    // 0x81EE60: cancel a casting: 0 / 2 the teleport (0x705B), 1 request 0x70DB {dwArg}, 4 the silk-mall
+    // item of the delay gauge board (SendSilkMallItemCancel).
+    void SendCastingCancel(BYTE byKind, DWORD dwArg);
+    // 0x81F100: request 0x7006 (no body), cancel the restart.
+    void SendRestartCancel();
+    // 0x81F9E0 / 0x81FAB0: request 0x70FF {dwArg1, byArg2} / 0x7258 {dwArg} (guild windows 0x70C190 /
+    // 0x70BCD0).
+    void SendRequest70FF(DWORD dwArg1, BYTE byArg2);
+    void SendRequest7258(DWORD dwArg);
+    // 0x81FDC0: request 0x70FA {the selected object} (0x707CB0).
+    void SendRequest70FA();
     // 0x8200D0 (index SendPacket7107): request 0x7107 {dwArg1, dwArg2, byArg3} (CIF_NPCTalk 0x708310).
     void SendRequest7107(DWORD dwArg1, DWORD dwArg2, BYTE byArg3);
     // 0x820450 (index SendGuildWarResponse): request 0x3080 {1, bAccept}, answer the guild war request

@@ -22,15 +22,77 @@
 #include "SAlchemyProcessSlot.h"
 #include "StringConvert.h"                      // WideToLString
 #include "TextUtil.h"                           // SanitizeQuotesAndSemicolon
+#include "CNInterfaceResource.h"                // g_NInterfaceResource: the enchant window
+#include "CNIFWnd.h"
+#include "CCharacterDependentData.h"            // g_charDependentData: the party settings
+#include "SPartyInfo.h"
+#include "CPSMission.h"                         // g_pGameProcess (the teleport sets its state)
 
 // 0x00EECBF4: the sender (no data).
 SInterfaceNetSender g_InterfaceNetSender;
+
+// 0x7B07A0 (CIFDelayGaugeBoard, inline getter; unported): the delay state of the gauge board (window 40).
+extern DWORD (__thiscall* CIFDelayGaugeBoard_GetDelayState)(CIFWnd* pBoard);                    // 0x7B07A0
 
 namespace
 {
     // The requests of this file.
     enum
     {
+        OPCODE_RESTART                  = 0x7005,
+        OPCODE_RESTART_CANCEL           = 0x7006,
+        OPCODE_REQUEST_7031             = 0x7031,
+        OPCODE_REQUEST_704F             = 0x704F,
+        OPCODE_TELEPORT                 = 0x705A,
+        OPCODE_TELEPORT_CANCEL          = 0x705B,
+        OPCODE_PARTY_CREATE             = 0x7060,
+        OPCODE_PARTY_LEAVE              = 0x7061,
+        OPCODE_PARTY_INVITE             = 0x7062,
+        OPCODE_PARTY_BAN                = 0x7063,
+        OPCODE_PARTY_MATCH_DELETE       = 0x706B,
+        OPCODE_PARTY_MATCH_LIST         = 0x706C,
+        OPCODE_PARTY_MATCH_JOIN         = 0x706D,
+        OPCODE_ITEM_ACTION              = 0x7074,
+        OPCODE_EXCHANGE_REQUEST         = 0x7081,
+        OPCODE_EXCHANGE_LOCK            = 0x7082,
+        OPCODE_EXCHANGE_AGREE           = 0x7083,
+        OPCODE_EXCHANGE_CANCEL          = 0x7084,
+        OPCODE_SKILL_LEARN              = 0x70A1,
+        OPCODE_MASTERY_LEVEL_UP         = 0x70A2,
+        OPCODE_HWAN_RELEASE             = 0x70A7,
+        OPCODE_STALL_OPEN               = 0x70B1,
+        OPCODE_STALL_CLOSE              = 0x70B2,
+        OPCODE_STALL_VISIT              = 0x70B3,
+        OPCODE_STALL_LEAVE              = 0x70B5,
+        OPCODE_COS_CLEAN                = 0x70C6,
+        OPCODE_NPC_70C7                 = 0x70C7,
+        OPCODE_REQUEST_70CB             = 0x70CB,
+        OPCODE_REQUEST_70D8             = 0x70D8,
+        OPCODE_REQUEST_70D9             = 0x70D9,
+        OPCODE_REQUEST_70DB             = 0x70DB,
+        OPCODE_JOB_JOIN                 = 0x70E1,
+        OPCODE_JOB_WITHDRAW             = 0x70E2,
+        OPCODE_JOB_RANK                 = 0x70E4,
+        OPCODE_JOB_OUTCOME              = 0x70E5,
+        OPCODE_JOB_INFO_OLD             = 0x70E6,
+        OPCODE_GUILD_CREATE             = 0x70F0,
+        OPCODE_GUILD_DISBAND            = 0x70F1,
+        OPCODE_GUILD_LEAVE              = 0x70F2,
+        OPCODE_GUILD_INVITE             = 0x70F3,
+        OPCODE_REQUEST_70FA             = 0x70FA,
+        OPCODE_REQUEST_70FF             = 0x70FF,
+        OPCODE_GUILD_MASTER_RELEASE     = 0x7103,
+        OPCODE_GUILD_MASTER_LEAVE       = 0x7105,
+        OPCODE_REQUEST_7116             = 0x7116,
+        OPCODE_GUILD_NICKNAME           = 0x7256,
+        OPCODE_REQUEST_7258             = 0x7258,
+        OPCODE_REQUEST_725A             = 0x725A,
+        OPCODE_REQUEST_7420             = 0x7420,
+        OPCODE_MENTOR_MATCH_DELETE      = 0x747C,
+        OPCODE_MENTOR_MATCH_LIST        = 0x747D,
+        OPCODE_MENTOR_MATCH_JOIN        = 0x747E,
+        OPCODE_PARTY_MATCH_JOIN_ANSWER  = 0x306E,
+        OPCODE_PARTY_MATCH_JOIN_REPLY   = 0x347F,
         OPCODE_ANSWER_3080              = 0x3080,   // the answer of a request box {1, answer}
         OPCODE_FRIEND_REQUEST_REPLY     = 0x3303,
         OPCODE_GRANT_MAGIC_ATTRIBUTE    = 0x34A9,
@@ -118,6 +180,22 @@ namespace
     const BYTE SOCKET_STEP_REMOVE       = 10;
     const int  WND_GUILD_STORAGE        = 145;      // CGInterface window id (CIFStorageRoom)
     const int  ASSERT_LINE_TC_PROPOSAL  = 2614;
+    const int  ASSERT_LINE_PARTY_INVITE = 755;
+    const BYTE ANSWER_ACCEPT            = 1;        // OPCODE_ANSWER_3080 {kind 1, 1}
+    const BYTE ANSWER_REFUSE            = 2;        // {2, the refusal text}
+    const WORD TEXT_PARTY_INVITE_REFUSED  = 0x2C0C;
+    const WORD TEXT_PARTY_INVITE2_REFUSED = 0x2C17;
+    const int  TEXT_EXCHANGE_WHILE_ENCHANT  = 21529;
+    const int  TEXT_EXCHANGE_WHILE_COOLDOWN = 6196;
+    const int  TEXT_STALL_WHILE_ENCHANT     = 21526;
+    const int  TEXT_GUILD_NAME_INVALID      = 19481;
+    const DWORD SYSTEM_TEXT_COLOR       = 0xFFDBC99B;
+    const BYTE ITEM_ACTION_KIND         = 1;        // OPCODE_ITEM_ACTION {1, 5, ...}
+    const BYTE ITEM_ACTION_SILKMALL_CANCEL = 5;
+    const BYTE TELEPORT_MODE_TARGET     = 2;        // also sends the target id
+    const BYTE TELEPORT_MODE_REVERSE_PORTAL = 5;    // also sends the target as a byte
+    const DWORD NIF_ENCHANT             = 168;      // CNInterfaceResource id (inlined 0x799580)
+    const int  CONTROL_DELAY_GAUGE_BOARD = 40;      // CGInterface window id (inlined 0x7994D0)
     const char kszSourceFile[]          = "D:\\vss-od\\Silkroad\\Client\\client\\InterfaceNetSender.cpp";
 
     // The message of a request: built in write mode, switched to read mode for the send (the mode switches
@@ -150,6 +228,64 @@ namespace
         Send(msg);
     }
 
+    // A request {DWORD, DWORD, BYTE}.
+    void SendTwoDwordsAndByte(WORD wOpcode, DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
+    {
+        if ( !BeginNetRequest(wOpcode, FALSE) )
+            return;
+        CMsgStreamBuffer msg(wOpcode);
+        msg.BeginWrite();
+        msg << dwArg1 << dwArg2 << byArg3;
+        Send(msg);
+    }
+
+    // The invitation box answers: accept {1, 1} / refuse {2, the refusal text id}.
+    void SendAnswerAccept()
+    {
+        if ( !BeginNetRequest(OPCODE_ANSWER_3080, FALSE) )
+            return;
+        CMsgStreamBuffer msg(OPCODE_ANSWER_3080);
+        msg.BeginWrite();
+        msg << ANSWER_KIND_REQUEST << ANSWER_ACCEPT;
+        Send(msg);
+    }
+    void SendAnswerRefuse(WORD wTextId)
+    {
+        if ( !BeginNetRequest(OPCODE_ANSWER_3080, FALSE) )
+            return;
+        CMsgStreamBuffer msg(OPCODE_ANSWER_3080);
+        msg.BeginWrite();
+        msg << ANSWER_REFUSE << wTextId;
+        Send(msg);
+    }
+
+    // The invitation target: a character itself, a pet (a COS record) its rider. false when a pet has
+    // no rider or the target is neither; nAssertLine (0: none) asserts a missing character record.
+    bool ResolvePetOwner(CIGIDObject* pTarget, DWORD* pdwTargetId, int nAssertLine)
+    {
+        if ( pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+            return true;
+        const DWORD dwRefObjId = pTarget->m_dwRefObjId;
+        SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
+        if ( nAssertLine && !pRecord && !BSAssertDialog(nAssertLine, kszSourceFile, "Char Ref:%d", dwRefObjId) )
+            __debugbreak();
+        if ( !STypeID(pRecord->wTypeBits).IsTypeId_1_2_3() )
+            return false;
+        CICharactor* pCharactor = static_cast<CICharactor*>(pTarget);
+        if ( !pCharactor->GetRiderObject() )
+            return false;
+        *pdwTargetId = pCharactor->GetRiderObject()->m_dwGID;
+        return true;
+    }
+
+    // The "<name> ..." pending line of an invitation (channel 4).
+    void ShowProposalPending(DWORD dwTargetId, const wchar_t* pszTextKey)
+    {
+        CIGIDObject* pInvited = CIGIDObject::GetGidObject(dwTargetId);
+        g_pCGInterface->ShowSystemMessageFormat(4, g_TextStringManager.GetText(pszTextKey)->c_str(),
+                                                pInvited->m_strName.c_str());
+    }
+
     // The slots of *pSlots + 13, each one byte (the count is written by the caller).
     void WriteInventorySlots(CMsgStreamBuffer& msg, const LVector<BYTE>::Type& slots)
     {
@@ -174,6 +310,541 @@ namespace
         LString strCopy(strNarrow.c_str());
         msg << strCopy;
     }
+}
+
+// 0x81C5B0
+void SInterfaceNetSender::SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg)
+{
+    if ( !BeginNetRequest(OPCODE_ITEM_ACTION, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_ITEM_ACTION);
+    msg.BeginWrite();
+    const BYTE byEnd = 0;
+    msg << ITEM_ACTION_KIND << ITEM_ACTION_SILKMALL_CANCEL << dwSlot;
+    if ( dwArg )
+        msg << dwArg;
+    msg << byEnd;
+    Send(msg);
+}
+
+// 0x81C6D0
+void SInterfaceNetSender::SendPartyCreateRequest(DWORD dwTargetId)
+{
+    if ( !dwTargetId )
+        dwTargetId = g_pCGInterface->GetSelectedObjectId();
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( !pTarget->IsKindOf(&g_CICharactorRuntimeClass) || pTarget == g_pLocalPlayer )
+        return;
+    if ( !ResolvePetOwner(pTarget, &dwTargetId, 0) )
+        return;
+    g_pCGInterface->m_by509 = 1;   // inline setter 0x777BD0
+    ShowProposalPending(dwTargetId, L"UIIT_STT_PARTY_PROPOSAL_PENDING");
+
+    // The party settings of the new party (SPartyInfo dw00 / dw04 / dw08 as bits 0 / 1 / 2).
+    SPartyInfo* pParty = g_charDependentData.GetParty();
+    BYTE bySettings = pParty->dw00 != 0;
+    if ( pParty->dw04 )
+        bySettings |= 2;
+    if ( pParty->dw08 )
+        bySettings |= 4;
+    if ( !BeginNetRequest(OPCODE_PARTY_CREATE, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_PARTY_CREATE);
+    msg.BeginWrite();
+    msg << dwTargetId << bySettings;
+    Send(msg);
+}
+
+// 0x81C8F0
+void SInterfaceNetSender::SendPartyInviteRequest(DWORD dwTargetId)
+{
+    if ( !dwTargetId )
+        dwTargetId = g_pCGInterface->GetSelectedObjectId();
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( pTarget == g_pLocalPlayer || !pTarget->IsKindOf(&g_CICharactorRuntimeClass) )
+        return;
+    if ( !ResolvePetOwner(pTarget, &dwTargetId, ASSERT_LINE_PARTY_INVITE) )
+        return;
+    g_pCGInterface->m_by509 = 1;
+    ShowProposalPending(dwTargetId, L"UIIT_STT_PARTY_PROPOSAL_PENDING");
+    SendValue(OPCODE_PARTY_INVITE, dwTargetId);
+}
+
+// 0x81CAD0
+void SInterfaceNetSender::SendPartyLeaveRequest()
+{
+    SendEmpty(OPCODE_PARTY_LEAVE);
+}
+
+// 0x81CB70
+void SInterfaceNetSender::SendPartyBanRequest(DWORD dwPlayerId)
+{
+    SendValue(OPCODE_PARTY_BAN, dwPlayerId);
+}
+
+// 0x81CC30
+void SInterfaceNetSender::SendPartyInviteAccept()
+{
+    SendAnswerAccept();
+}
+
+// 0x81CD20
+void SInterfaceNetSender::SendPartyInviteRefuse()
+{
+    SendAnswerRefuse(TEXT_PARTY_INVITE_REFUSED);
+}
+
+// 0x81CE00
+void SInterfaceNetSender::SendPartyInvite2Accept()
+{
+    SendAnswerAccept();
+}
+
+// 0x81CEF0
+void SInterfaceNetSender::SendPartyInvite2Refuse()
+{
+    SendAnswerRefuse(TEXT_PARTY_INVITE2_REFUSED);
+}
+
+// 0x81CFD0
+void SInterfaceNetSender::SendPartyMatchDelete(DWORD dwRegId)
+{
+    SendValue(OPCODE_PARTY_MATCH_DELETE, dwRegId);
+}
+
+// 0x81D090
+void SInterfaceNetSender::SendPartyMatchListRequest(BYTE byPage)
+{
+    SendValue(OPCODE_PARTY_MATCH_LIST, byPage);
+}
+
+// 0x81D150
+void SInterfaceNetSender::SendPartyMatchJoinRequest(DWORD dwRegId)
+{
+    SendValue(OPCODE_PARTY_MATCH_JOIN, dwRegId);
+}
+
+// 0x81D210
+void SInterfaceNetSender::SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer)
+{
+    SendTwoDwordsAndByte(OPCODE_PARTY_MATCH_JOIN_ANSWER, dwRequestA, dwRequestB, byAnswer);
+}
+
+// 0x81D2F0
+void SInterfaceNetSender::SendMentorMatchDelete(DWORD dwRegId)
+{
+    SendValue(OPCODE_MENTOR_MATCH_DELETE, dwRegId);
+}
+
+// 0x81D3B0
+void SInterfaceNetSender::SendMentorMatchListRequest(BYTE byPage)
+{
+    SendValue(OPCODE_MENTOR_MATCH_LIST, byPage);
+}
+
+// 0x81D470
+void SInterfaceNetSender::SendMentorMatchJoinRequest(DWORD dwRegId)
+{
+    SendValue(OPCODE_MENTOR_MATCH_JOIN, dwRegId);
+}
+
+// 0x81D530
+void SInterfaceNetSender::SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept)
+{
+    SendTwoDwordsAndByte(OPCODE_PARTY_MATCH_JOIN_REPLY, dwRequestA, dwRequestB, bAccept);
+}
+
+// 0x81D610
+void SInterfaceNetSender::SendRequest7031(DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
+{
+    SendTwoDwordsAndByte(OPCODE_REQUEST_7031, dwArg1, dwArg2, byArg3);
+}
+
+// 0x81D6F0
+void SInterfaceNetSender::SendRequest725A()
+{
+    SendEmpty(OPCODE_REQUEST_725A);
+}
+
+// 0x81D790
+void SInterfaceNetSender::SendExchangeRequest(DWORD dwArg)
+{
+    CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
+    if ( pEnchant && pEnchant->IsVisible() )
+    {
+        g_pCGInterface->ShowSystemMessage(18, TEXT_EXCHANGE_WHILE_ENCHANT, SYSTEM_TEXT_COLOR, 0, 1);
+        return;
+    }
+    if ( g_pLocalPlayer->GetEquipCooldownSeconds() )
+    {
+        g_pCGInterface->ShowSystemMessage(1, TEXT_EXCHANGE_WHILE_COOLDOWN, SYSTEM_TEXT_COLOR, 0, 1);
+        return;
+    }
+    const DWORD dwTargetId = dwArg ? dwArg : g_pCGInterface->GetSelectedObjectId();
+    if ( g_pCGInterface->m_by508 || g_pCGInterface->m_by7B4 )   // inline 0x777D70 / 0x7992E0
+        return;
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( pTarget == g_pLocalPlayer || !pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+        return;
+    g_pCGInterface->m_by509 = 1;
+    g_pCGInterface->ShowSystemMessageFormat(5, g_TextStringManager.GetText(L"UIIT_MSG_DEAL_ASKING")->c_str(),
+                                            pTarget->m_strName.c_str());
+    SendValue(OPCODE_EXCHANGE_REQUEST, dwTargetId);
+}
+
+// 0x81D9A0
+void SInterfaceNetSender::SendExchangeLock()
+{
+    SendEmpty(OPCODE_EXCHANGE_LOCK);
+}
+
+// 0x81DA40
+void SInterfaceNetSender::SendExchangeAgree()
+{
+    SendEmpty(OPCODE_EXCHANGE_AGREE);
+}
+
+// 0x81DAE0
+void SInterfaceNetSender::SendExchangeCancel()
+{
+    SendEmpty(OPCODE_EXCHANGE_CANCEL);
+}
+
+// 0x81DB80
+void SInterfaceNetSender::SendExchangeAnswer(BYTE byAnswer)
+{
+    if ( !BeginNetRequest(OPCODE_ANSWER_3080, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_ANSWER_3080);
+    msg.BeginWrite();
+    msg << ANSWER_KIND_REQUEST << byAnswer;
+    Send(msg);
+}
+
+// 0x81DC60
+void SInterfaceNetSender::SendSkillLearn(DWORD dwSkillId)
+{
+    SendValue(OPCODE_SKILL_LEARN, dwSkillId);
+}
+
+// 0x81DD20
+void SInterfaceNetSender::SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels)
+{
+    if ( !BeginNetRequest(OPCODE_MASTERY_LEVEL_UP, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_MASTERY_LEVEL_UP);
+    msg.BeginWrite();
+    msg << dwMasteryId << byLevels;
+    Send(msg);
+}
+
+// 0x81DDF0
+void SInterfaceNetSender::SendTeleportRequest(DWORD dwNpcId, DWORD dwTarget, int nMode)
+{
+    BYTE byMode = (BYTE)nMode;
+    BSDebugOutput("TELEPORTGATE -> Type(%d), Target(%d)", byMode, (BYTE)dwTarget);
+    g_pGameProcess->SetState(CPSMission::STATE_IN_WORLD);   // inline setter 0x84AB10
+    if ( !BeginNetRequest(OPCODE_TELEPORT, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_TELEPORT);
+    msg.BeginWrite();
+    msg << dwNpcId << byMode;
+    if ( byMode == TELEPORT_MODE_TARGET )
+        msg << dwTarget;
+    else if ( byMode == TELEPORT_MODE_REVERSE_PORTAL )
+        msg << (BYTE)dwTarget;
+    Send(msg);
+}
+
+// 0x81DF20
+void SInterfaceNetSender::SendStallOpen(const LWString* pTitle)
+{
+    CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
+    if ( pEnchant && pEnchant->IsVisible() )
+    {
+        g_pCGInterface->ShowSystemMessage(18, TEXT_STALL_WHILE_ENCHANT, SYSTEM_TEXT_COLOR, 0, 1);
+        return;
+    }
+    if ( !BeginNetRequest(OPCODE_STALL_OPEN, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_STALL_OPEN);
+    msg.BeginWrite();
+    LString strTitle;
+    WideToMulti(pTitle->c_str(), &strTitle);
+    msg.WriteString(strTitle.c_str());
+    Send(msg);
+}
+
+// 0x81E0D0
+void SInterfaceNetSender::SendStallClose()
+{
+    SendEmpty(OPCODE_STALL_CLOSE);
+}
+
+// 0x81E170
+void SInterfaceNetSender::SendOp70B3(DWORD dwTargetId)
+{
+    SendValue(OPCODE_STALL_VISIT, dwTargetId ? dwTargetId : g_pCGInterface->GetSelectedObjectId());
+}
+
+// 0x81E250
+void SInterfaceNetSender::SendStallLeave()
+{
+    SendEmpty(OPCODE_STALL_LEAVE);
+}
+
+// 0x81E690
+void SInterfaceNetSender::SendHwanRelease(BYTE byArg)
+{
+    SendValue(OPCODE_HWAN_RELEASE, byArg);
+}
+
+// 0x81E750
+void SInterfaceNetSender::SendRequest704F(BYTE byArg)
+{
+    SendValue(OPCODE_REQUEST_704F, byArg);
+}
+
+// 0x81E810
+void SInterfaceNetSender::SendCosClean(DWORD dwCosId)
+{
+    SendValue(OPCODE_COS_CLEAN, dwCosId);
+}
+
+// 0x81E8D0
+void SInterfaceNetSender::SendRequest7116(DWORD dwArg)
+{
+    SendValue(OPCODE_REQUEST_7116, dwArg);
+}
+
+// 0x81E990
+void SInterfaceNetSender::SendNpcRequest70C7()
+{
+    if ( !BeginNetRequest(OPCODE_NPC_70C7, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_NPC_70C7);
+    msg.BeginWrite();
+    const BYTE byKind = 3;
+    msg << g_pCGInterface->m_dwTalkNpcId << byKind;   // inline 0x778B80
+    Send(msg);
+}
+
+// 0x81EA70
+void SInterfaceNetSender::SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg3)
+{
+    if ( !BeginNetRequest(OPCODE_REQUEST_7420, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_REQUEST_7420);
+    msg.BeginWrite();
+    msg << dwArg1 << byArg2 << dwArg3;
+    Send(msg);
+}
+
+// 0x81EB50
+void SInterfaceNetSender::SendRequest70CB(DWORD dwArg, BYTE byKind)
+{
+    if ( !BeginNetRequest(OPCODE_REQUEST_70CB, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_REQUEST_70CB);
+    msg.BeginWrite();
+    msg << byKind << dwArg;
+    Send(msg);
+}
+
+// 0x81EC20
+void SInterfaceNetSender::SendRequest70D8(DWORD dwArg)
+{
+    SendValue(OPCODE_REQUEST_70D8, dwArg);
+}
+
+// 0x81ECE0
+void SInterfaceNetSender::SendRequest70D9(DWORD dwArg)
+{
+    SendValue(OPCODE_REQUEST_70D9, dwArg);
+}
+
+// 0x81EE60
+void SInterfaceNetSender::SendCastingCancel(BYTE byKind, DWORD dwArg)
+{
+    switch ( byKind )
+    {
+    case 0:
+        BSDebugOutput("Teleport Casting Cancel");
+        SendEmpty(OPCODE_TELEPORT_CANCEL);
+        break;
+    case 1:
+        SendValue(OPCODE_REQUEST_70DB, dwArg);
+        break;
+    case 2:
+        SendEmpty(OPCODE_TELEPORT_CANCEL);
+        break;
+    case 4:
+        SendSilkMallItemCancel(CIFDelayGaugeBoard_GetDelayState(
+                                   g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)), 0);
+        break;
+    }
+}
+
+// 0x81F030
+void SInterfaceNetSender::SendRestartRequest(BYTE byType)
+{
+    BSDebugOutput("Restart Request : Type(%d)", byType);
+    SendValue(OPCODE_RESTART, byType);
+}
+
+// 0x81F100
+void SInterfaceNetSender::SendRestartCancel()
+{
+    SendEmpty(OPCODE_RESTART_CANCEL);
+}
+
+// 0x81F1A0
+void SInterfaceNetSender::SendJobJoin(DWORD dwNpcId, BYTE byJobType)
+{
+    if ( !BeginNetRequest(OPCODE_JOB_JOIN, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_JOB_JOIN);
+    msg.BeginWrite();
+    msg << dwNpcId << byJobType;
+    Send(msg);
+}
+
+// 0x81F270
+void SInterfaceNetSender::SendJobWithdraw(DWORD dwNpcId)
+{
+    SendValue(OPCODE_JOB_WITHDRAW, dwNpcId);
+}
+
+// 0x81F330
+void SInterfaceNetSender::SendJobRankRequest(DWORD dwNpcId, BYTE byJobType, int bContribution)
+{
+    if ( !BeginNetRequest(OPCODE_JOB_RANK, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_JOB_RANK);
+    msg.BeginWrite();
+    msg << dwNpcId << byJobType << (BYTE)bContribution;
+    Send(msg);
+}
+
+// 0x81F410
+void SInterfaceNetSender::SendJobOutcomeRequest(DWORD dwNpcId, int nKind)
+{
+    if ( !BeginNetRequest(OPCODE_JOB_OUTCOME, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_JOB_OUTCOME);
+    msg.BeginWrite();
+    msg << dwNpcId << (BYTE)nKind;
+    Send(msg);
+}
+
+// 0x81F4E0
+void SInterfaceNetSender::SendJobInfoOldRequest(DWORD dwNpcId)
+{
+    SendValue(OPCODE_JOB_INFO_OLD, dwNpcId);
+}
+
+// 0x81F5A0
+void SInterfaceNetSender::SendGuildCreate(LWString* pName)
+{
+    if ( !g_Game.m_pStringCheck->IsAllowedName(*pName) )   // 0x4F9C90 (inline)
+    {
+        g_pCGInterface->ShowSystemMessage(16, TEXT_GUILD_NAME_INVALID, SYSTEM_TEXT_COLOR, 0, 1);
+        return;
+    }
+    if ( !BeginNetRequest(OPCODE_GUILD_CREATE, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_GUILD_CREATE);
+    msg.BeginWrite();
+    msg << g_pCGInterface->GetSelectedObjectId();
+    msg.WriteString(WideToLString(*pName).c_str());
+    Send(msg);
+}
+
+// 0x81F710
+void SInterfaceNetSender::SendGuildDisband()
+{
+    SendValue(OPCODE_GUILD_DISBAND, g_pCGInterface->GetSelectedObjectId());
+}
+
+// 0x81F7D0
+void SInterfaceNetSender::SendGuildLeave()
+{
+    SendValue(OPCODE_GUILD_LEAVE, g_pCGInterface->GetSelectedObjectId());
+}
+
+// 0x81F890
+void SInterfaceNetSender::SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName)
+{
+    if ( !BeginNetRequest(OPCODE_GUILD_NICKNAME, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_GUILD_NICKNAME);
+    msg.BeginWrite();
+    const LString strName = WideToLString(*pName);
+    msg << dwMemberId;
+    msg.WriteString(strName.c_str());
+    Send(msg);
+}
+
+// 0x81F9E0
+void SInterfaceNetSender::SendRequest70FF(DWORD dwArg1, BYTE byArg2)
+{
+    if ( !BeginNetRequest(OPCODE_REQUEST_70FF, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_REQUEST_70FF);
+    msg.BeginWrite();
+    msg << dwArg1 << byArg2;
+    Send(msg);
+}
+
+// 0x81FAB0
+void SInterfaceNetSender::SendRequest7258(DWORD dwArg)
+{
+    SendValue(OPCODE_REQUEST_7258, dwArg);
+}
+
+// 0x81FB70
+void SInterfaceNetSender::SendGuildInvite(DWORD dwTargetId)
+{
+    if ( !dwTargetId )
+        dwTargetId = g_pCGInterface->GetSelectedObjectId();
+    CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
+    if ( !pTarget || pTarget == g_pLocalPlayer )
+        return;
+    if ( !pTarget->IsKindOf(&g_CICUserRuntimeClass) )
+    {
+        SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(pTarget->m_dwRefObjId);
+        if ( !STypeID(pRecord->wTypeBits).IsTypeId_1_2_3() )
+            return;
+        CICharactor* pCharactor = static_cast<CICharactor*>(pTarget);
+        if ( !pCharactor->GetRiderObject() )
+            return;
+        dwTargetId = pCharactor->GetRiderObject()->m_dwGID;
+    }
+    g_pCGInterface->m_by509 = 1;
+    SendValue(OPCODE_GUILD_INVITE, dwTargetId);
+}
+
+// 0x81FDC0
+void SInterfaceNetSender::SendRequest70FA()
+{
+    SendValue(OPCODE_REQUEST_70FA, g_pCGInterface->GetSelectedObjectId());
+}
+
+// 0x81FE80
+void SInterfaceNetSender::SendGuildMasterRelease(DWORD dwNpcId, DWORD dwMasterId)
+{
+    if ( !BeginNetRequest(OPCODE_GUILD_MASTER_RELEASE, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_GUILD_MASTER_RELEASE);
+    msg.BeginWrite();
+    msg << dwNpcId << dwMasterId;
+    Send(msg);
+}
+
+// 0x81FF50
+void SInterfaceNetSender::SendGuildMasterLeave(DWORD dwNpcId)
+{
+    SendValue(OPCODE_GUILD_MASTER_LEAVE, dwNpcId);
 }
 
 // 0x820010
