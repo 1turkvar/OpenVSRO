@@ -265,6 +265,16 @@ public:
     CSkillData*                FindSkillDataOnDemand(DWORD dwSkillId);             // 0x93F250
     // 0x9376F0: the skill ids of the skill line dwGroupId (m_mapSkillIdsByGroup); NULL if none.
     LVector<DWORD>::Type*      FindSkillGroup(DWORD dwGroupId);                    // 0x9376F0
+    // 0x9371F0 (index FindRecordAt1644): the itemoptability record of dwId (m_mapItemOptAbility);
+    // NULL if none.
+    SItemOptAbilityRecord*     FindItemOptAbility(DWORD dwId);                     // 0x9371F0
+    // 0x937E00: the leveldata.txt row object of byLevel (m_mapLevel); NULL if none.
+    CLevelData*                FindLevelData(BYTE byLevel);                        // 0x937E00
+    // 0x937F20: FindLevelData(byLevel)->GetData().
+    struct SLevelRecord*       GetLevelData(BYTE byLevel);                         // 0x937F20
+    // 0x9372B0 (index HasEntryAt1668): dwSkillId is a skill of an item option level
+    // (m_setItemOptSkill).
+    bool                       IsItemOptSkill(DWORD dwSkillId);                    // 0x9372B0
     // 0x925B00: the imbue skill whose imbue value is nearest to pSkill's (the "T" / "H" SKILL
     // skills only) into its record's dwIdleEffectId.
     void                       ResolveRelatedSkill(CSkillData* pSkill);            // 0x925B00
@@ -326,6 +336,9 @@ public:
     // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
     // manager (the character's login data).
     void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
+    // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
+    // window dwWndId (category 8); 0 without a manager.
+    int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.

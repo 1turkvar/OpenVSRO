@@ -193,6 +193,9 @@ namespace
     const int SKILLDATA_KEY        = 0x8C1F;
     const int SKILLDATA_PLAIN_TAIL = 22;
 
+    // The event-guide category of an opened window (RequestWindowGuide).
+    const DWORD GUIDE_CATEGORY_WINDOW = 8;
+
     // The service column of most tables: rows with 0 are skipped.
     int ReadIntColumn(CStringProcessW* pLine)
     {
@@ -2887,6 +2890,41 @@ LVector<DWORD>::Type* CGlobalDataManager::FindSkillGroup(DWORD dwGroupId)
     return it->second;
 }
 
+// 0x9371F0
+SItemOptAbilityRecord* CGlobalDataManager::FindItemOptAbility(DWORD dwId)
+{
+    LMap<DWORD, SItemOptAbilityRecord*>::Type::iterator it = m_mapItemOptAbility.find(dwId);
+    if (it == m_mapItemOptAbility.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x9372B0
+bool CGlobalDataManager::IsItemOptSkill(DWORD dwSkillId)
+{
+    return m_setItemOptSkill.find(dwSkillId) != m_setItemOptSkill.end();
+}
+
+// 0x937E00
+CLevelData* CGlobalDataManager::FindLevelData(BYTE byLevel)
+{
+    LMap<BYTE, CLevelData*>::Type::iterator it = m_mapLevel.find(byLevel);
+    if (it == m_mapLevel.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x937F20
+SLevelRecord* CGlobalDataManager::GetLevelData(BYTE byLevel)
+{
+    CLevelData* pLevel = FindLevelData(byLevel);
+    // BUG(CL-2115): the original calls GetData on the NULL of an unknown level (a pointer to
+    // address 8); the port returns NULL.
+    if (pLevel == NULL)
+        return NULL;
+    return pLevel->GetData();
+}
+
 // 0x93F250
 CSkillData* CGlobalDataManager::FindSkillDataOnDemand(DWORD dwSkillId)
 {
@@ -3357,6 +3395,14 @@ SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCo
     if (it == m_hashNpcCustomization.end())
         return NULL;
     return it->second;
+}
+
+// 0x8CBAC0
+int CGlobalDataManager::RequestWindowGuide(DWORD dwWndId)
+{
+    if (!m_pEventGuideManager)
+        return 0;
+    return m_pEventGuideManager->GetGuide(GUIDE_CATEGORY_WINDOW, dwWndId);
 }
 
 // 0x8CBC20

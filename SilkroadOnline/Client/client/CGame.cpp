@@ -2495,20 +2495,20 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
         const DWORD dwKind = (dwKey & 0x7FFFFFFF) >> 24;
         if (dwKind == 0)
         {
-            // An interface action binding: the model shows the bound value of side 0, side 1, or
+            // A guild flag: the model shows the guild's emblem (side 0), its union's (side 1), or
             // (side 2) both.
             if (!g_pCGInterface)
                 return 0;
-            const WORD wActionId = (WORD)dwKey;
+            const WORD wGuildId = (WORD)dwKey;
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(bySide, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(bySide, wGuildId));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(0, wActionId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetActionBindingValue(1, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(0, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetGuildEmblemHandle(1, wGuildId));
             }
         }
         else if (dwKind == 1)

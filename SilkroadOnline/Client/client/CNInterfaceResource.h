@@ -40,6 +40,8 @@ public:
     // 0x468FA0 (window in EDI, this on the stack): register pWnd under its control id unless the id is
     // taken. true when it was added.
     bool AddInterfaceIfAbsent(CNIFWnd* pWnd);
+    // 0x468F80: keep nId registered through ReconcileWindows (add it to m_setKeptIds).
+    void KeepInterface(DWORD nId) { m_setKeptIds.insert(nId); }
     // 0x468C50: unregister nId (also from m_setKeptIds) and remove its window tree.
     void RemoveInterface(DWORD nId);
     // 0x468D20: keep only the registered windows whose control id is in m_setKeptIds; remove the

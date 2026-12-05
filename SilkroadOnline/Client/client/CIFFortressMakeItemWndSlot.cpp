@@ -9,10 +9,6 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
-// --- the icon slot (CIFSlotWithHelp::SetSlotObject, not ported yet) ---
-// 0x6871D0: show the slot object pItem.
-extern void (__thiscall* CIFSlotWithHelp_SetSlotObject)(CIFSlotWithHelp* pSlot, CSOItem* pItem);     // 0x6871D0
-
 // --- runtime-class record ---
 // 0x00EEBD78 (registered at 0xD70850): "CIFFortressMakeItemWndSlot", sizeof 0x478, base CIFSlot.
 SGWndRuntimeClass g_CIFFortressMakeItemWndSlotRuntimeClass("CIFFortressMakeItemWndSlot",
@@ -134,7 +130,7 @@ char CIFFortressMakeItemWndSlot::SetItem(DWORD dwRefItemId)
     m_pItem->AddObjectFlags(CSObject::OBJECT_FLAG_ITEM);
     m_pItem->ApplyAllStatRolls(pRecord->wTypeBits);
     m_pItem->SetDurability(m_pItem->GetStats()->nDurability);
-    CIFSlotWithHelp_SetSlotObject(m_pIconSlot, m_pItem);
+    m_pIconSlot->SetSlotObject(m_pItem);
 
     m_pIconSlot->SetPrimaryTextureName(pRecord->strAssocFileIcon, 0, 0);
     m_pIconSlot->SetSlotKind(SLOT_KIND_ITEM);

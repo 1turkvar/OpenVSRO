@@ -95,8 +95,8 @@ public:
     static STimerListNode* s_pTimerObjects;   // 0x0110F7C0  head of the timer-owner list
     static STimerEntry*    s_pCurrentTimer;   // 0x0110F808  timer whose OnTimer is running (else NULL)
 
-private:
-    CObjChild& operator=(const CObjChild&); // not defined; no assignment reached in the original
+    // The copy assignment is the implicit one (0x579CE0, reached from CSOItem's 0x579DA0): it copies
+    // the timer-owner link m_timerNode verbatim and assigns the timer list.
 };
 
 C_ASSERT(sizeof(CObjChild) == 0x20);

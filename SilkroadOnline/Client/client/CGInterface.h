@@ -14,7 +14,7 @@
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SGInterfaceCommandDef.h"
-#include "SGInterfaceActionBinding.h"
+#include "SGuildView.h"
 
 class CObj;
 class CGWnd;
@@ -117,9 +117,21 @@ public:
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
     BOOL  SetPendingResource(DWORD dwResource);
-    // 0x779430: delete the auxiliary object (CBattleArenaMgr, unported; its slot 0 is the deleting
-    // destructor) - not ported yet.
-    void  DestroyAuxiliaryObject();
+    // 0x7793C0: the battle arena manager, created on the first call.
+    CBattleArenaMgr* GetOrCreateBattleArena();
+    // 0x779430: delete the battle arena manager (when there is one) and forget it.
+    void  DestroyBattleArena();
+    // 0x777A30: the arena window (control 410).
+    CGWnd* GetArenaWnd()          { return m_pWnd410; }
+    // 0x785060: release every guild record of m_mapGuilds to the guild manager (and tell the bound
+    // controls the guild is gone), then empty the map.
+    void  ClearGuilds();
+    // 0x777A70: while the local player exists and no camera flag 3CE is set: bCamera updates the follow
+    // camera (keeping the frame time), bWorldMap refreshes the minimap (10) and the world map guide (NIF
+    // 28, loaded and shown the first time) with the player's position.
+    void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
+    // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
+    void  SetTargetingMode(int nMode);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();
@@ -212,8 +224,9 @@ public:
     BOOL  RegisterOwnedData(DWORD dwKey, void* pData);
     void* FindOwnedData(DWORD dwKey);
     void  RemoveOwnedData(DWORD dwKey);
-    // 0x789300: the bound value of an action (nSide 0 primary, 1 secondary); 0 when unbound.
-    DWORD GetActionBindingValue(int nSide, WORD wActionId);
+    // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
+    // handle a model's guild flag takes (CGame); 0 when the guild is not known.
+    DWORD GetGuildEmblemHandle(int nSide, WORD wGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
@@ -238,20 +251,77 @@ public:
     // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
     void  LoadWindowPositions();
 
+    // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
+    // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
+    // the window present the position is kept inside the screen.
+    BOOL  GetSavedWndPosition(int nId, POINT* pPos, BOOL bClamp);
+    // 0x79AC50: centre the window nId (a child of pParent; NULL: of the interface) on the screen and
+    // remember that position.
+    void  CenterWndAndSavePosition(int nId, CGWnd* pParent);
+    // 0x798C50 (stdcall, this unused): centre the NIF interface dwNifId on the screen.
+    static void CenterNifWnd(DWORD dwNifId);
+    // 0x79ABE0: toggle the world map guide (NIF 28), loading res_ui\worldmapguide.2dt the first time.
+    void  ToggleWorldMapGuide();
+    // The main popup panels: show the popup on panel n, or hide it when it already shows panel n.
+    void  ToggleInventoryPanel();                                           // 0x79B020 (70)
+    void  ShowInventoryPanel();                                             // 0x79AF20 (70)
+    void  ToggleWindow72();                                                 // 0x79AE90 (72)
+    void  ToggleSkillPanel();                                               // 0x79AE00 (73)
+    void  ToggleQuestPanel();                                               // 0x79ACE0 (75)
+    void  ToggleWindow77();                                                 // 0x79B0B0 (77)
+    void  ShowPanel77();                                                    // 0x79AF70 (77)
+    // The section windows: bOpen creates the section's controls (once) and shows the window; else the
+    // window is hidden and its controls destroyed.
+    void  ToggleGameGuideWnd(BYTE bOpen);                                   // 0x79B140 (32)
+    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270 (45)
+    void  ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType);           // 0x79B380 (47)
+    void  ToggleGuildLevelUpWnd(BYTE bOpen);                                // 0x79B490 (49)
+    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580 (167)
+    void  ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType);        // 0x79B690 (43)
+    void  ShowPlayerModelChange(BYTE bOpen, int nInventorySlot);            // 0x79B790 (54)
+    void  ShowWholeChat(BYTE bOpen, int nInventorySlot);                    // 0x79B8A0 (56)
+    void  ToggleGuildMasterElectionWnd(BYTE bOpen, int nArg, int nIndex);   // 0x79B9B0 (57)
+    void  ToggleGuildMasterLeaveWnd(BYTE bOpen);                            // 0x79BAD0 (58)
+    void  ToggleRequestGuildWarWnd(BYTE bOpen, BYTE byDialogMode);          // 0x79BBB0 (59)
+    void  ToggleGhachaWindow(BYTE bOpen);                                   // 0x79C060 (140)
+    void  TogglePartyMatchReqJoinWnd(BYTE bOpen);                           // 0x79C330 (131)
+    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420 (153)
+    void  ToggleGuildSummonReqWnd(BYTE bOpen);                              // 0x79C510 (132)
+    void  ToggleAutoPotionWnd(BYTE bOpen);                                  // 0x79C750 (135)
+    void  ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg);             // 0x79C850 (63)
+    void  ToggleJobActiveRankWnd(BYTE bOpen, int nJobType);                 // 0x79C930 (64)
+    void  ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType);         // 0x79CA10 (65)
+    void  TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, int nB, BYTE byC, int nC);  // 0x79CAF0 (66)
+    void  ToggleTaxManagementWnd(BYTE bOpen);                               // 0x79CD80 (300)
+    void  ToggleFortressMapWnd(BYTE bOpen);                                 // 0x79CF10 (301)
+    void  ToggleFortressBusinessWnd(BYTE bOpen);                            // 0x79CBF0 (302)
+    void  ToggleFortressWarApplyWnd(BYTE bOpen);                            // 0x79CCB0 (303)
+    void  ToggleFortressMakeItemWnd(BYTE bOpen, int nMode);                 // 0x79CE40 (304)
+    CIFWnd* ShowCheckConfirm(BYTE bOpen);                                   // 0x79CFD0 (101)
+    CIFWnd* ShowSpecialtyDeal(BYTE bOpen);                                  // 0x79D0A0 (67)
+    void  ToggleApprenticeShipHonorRankWnd(BYTE bOpen);                     // 0x79D180 (154)
+    void  ShowApprenticeshipJudge(BYTE bOpen);                              // 0x79D290 (155)
+    void  ToggleCompositeItemWnd(BYTE bOpen, int nArg);                     // 0x79D390 (36)
+    void  ToggleGrantMagicAttributeWnd(BYTE bOpen);                         // 0x79D4A0 (156)
+    void  ToggleWindow74();                                                 // 0x79D5B0 (panel 74)
+    void  ToggleExtQuickSlotWnd(BYTE bOpen);                                // 0x79C600 (133)
+    // 0x799330: the fortress war application window is shown (m_by7B7).
+    void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
+private:
+    // The shared body of the three plain fortress toggles (300 / 301 / 302).
+    void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
+public:
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
-    void  ClearEntryMap();                                                  // 0x785060
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
+    void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
     void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
-    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270
-    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580
-    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -303,7 +373,8 @@ public:
     DWORD  m_dw4B4;                               // +0x4B4
     LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
-    LMap<DWORD, SGInterfaceActionBinding*>::Type m_mapActionBindings;   // +0x4D0 GetActionBindingValue
+    LMap<DWORD, SGuildView*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
+                                                  //        guild manager; GetGuildEmblemHandle, ClearGuilds)
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer
@@ -446,7 +517,7 @@ C_ASSERT(offsetof(CGInterface, m_alistTextB)           == 0x47C);
 C_ASSERT(offsetof(CGInterface, m_listTransientItems)   == 0x4A0);
 C_ASSERT(offsetof(CGInterface, m_listQueuedActions)    == 0x4B8);
 C_ASSERT(offsetof(CGInterface, m_listPendingActions)   == 0x4C4);
-C_ASSERT(offsetof(CGInterface, m_mapActionBindings)    == 0x4D0);
+C_ASSERT(offsetof(CGInterface, m_mapGuilds)            == 0x4D0);
 C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);

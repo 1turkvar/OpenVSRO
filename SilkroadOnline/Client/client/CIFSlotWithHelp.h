@@ -26,12 +26,11 @@ class CIFHelperBubbleWindow;
 // Secondary (CTextBoard, 0xDA189C): 0 0x66B440 (dtor thunk), 13 0x670CE0 SetPrimaryTextureName.
 //
 // Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
-// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0) and the ShowTooltip assemblers that
-// call the builders, the item use / activation (UseItem 0x674B90, ActivateInventoryItem
-// 0x676570), the render passes (Render 0x685E50 and RenderItemOverlays 0x67CFB0 with the number /
-// cool-down helpers), OnSlotAction 0x680FA0, OnRightButtonDown 0x685EE0, ShowTooltip 0x686DB0 and the
-// slot-object setters (SetSlotObject 0x6871D0 ...). Until then the CIFWnd versions of slots 13, 29,
-// 33 and 48 stay in the vtable.
+// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0), the other tooltip builders and the
+// ShowTooltip assemblers that call them, the item use / activation (UseItem 0x674B90,
+// ActivateInventoryItem 0x676570, OnRightClick 0x682040), the render passes (Render 0x685E50 and
+// RenderItemOverlays 0x67CFB0), OnSlotAction 0x680FA0, OnRightButtonDown 0x685EE0 and ShowTooltip
+// 0x686DB0. Until then the CIFWnd versions of slots 13, 29, 33 and 48 stay in the vtable.
 class CIFSlotWithHelp : public CIFWnd
 {
 public:
@@ -262,11 +261,61 @@ public:
     // left, the end date, "deleted when over", "renewable".
     void  AppendRentalInfo(CIFHelperBubbleWindow* pBubble);
 
+    // --- the slot object (the item shown) ---
+    // 0x6667C0 (inlined): the item shown.
+    CSOItem* GetSlotObject() const            { return m_pItem; }
+    // 0x666710 (inlined): the real kind of a quick-bar slot.
+    void  SetSubKind(DWORD dwKind)            { m_dwSubKind = dwKind; }
+    // 0x6667E0 / 0x6667F0 / 0x666800 (inlined): the source position of the item.
+    int   GetSourceIndex() const              { return m_nSourceIndex; }
+    void  SetSourceSlot(int nSlot)            { m_nSourceSlot = nSlot; }
+    int   GetSourceSlot() const               { return m_nSourceSlot; }
+    // 0x666740 / 0x666750 (inlined)
+    void  SetHelpKind(int nKind)              { m_nHelpKind = nKind; }
+    int   GetHelpKind() const                 { return m_nHelpKind; }
+    // 0x6871D0: show pItem (NULL: empty): the icon, the time-limited / rental / pet states, the
+    // charge fraction of a pet scroll, the sparkle of a rare item; the tooltip is re-shown when the
+    // slot is hovered.
+    void  SetSlotObject(CSOItem* pItem);
+    // 0x687710: show a copy of pSource (kept in m_slotItem).
+    void  SetSlotObjectFromValue(const CSOItem* pSource);
+    // 0x687800: show the item of the inventory / equipment / avatar slot m_dwHelpTargetId the
+    // quick-bar slot links to (sub kind 70 / 71 / 78); the sub kind becomes 0 when it is gone.
+    void  RefreshFromSourceWindow();
+    // 0x687A10: take over pSource's item, kind, help target, help kind, tooltip and source slot.
+    void  CopyFromSlot(CIFSlotWithHelp* pSource);
+    // 0x687BC0: set the sub kind and the help target, then refresh the icon of that kind.
+    void  SetKindAndTarget(BYTE bySubKind, DWORD dwTargetId);
+    // 0x687C70: a quick-bar (GDR_UNDERBAR) slot takes over pSource.
+    void  SetUnderbarSlotItem(CIFSlotWithHelp* pSource);
+    // 0x67ECE0: the empty slot (no item, icon, number, cool-down, effect child or tooltip).
+    void  ClearSlot();
+    // 0x6809A0: the icon of the skill m_dwHelpTargetId (the learned higher level of its line when
+    // the skill window knows one); an unknown skill clears the slot.
+    void  RefreshSlotTexture();
+
+    // --- render helpers ---
+    // 0x680DA0: the stack count is drawn (a stacking item kind with an item).
+    bool  CanRenderOverlapCount();
+    // 0x67BD70: the stack count nCount at the top left (digit textures, 5 pixels apart); not for a
+    // pet summon scroll (3/3/13/15) with the charge flag.
+    void  RenderOverlapCount(int nCount);
+    // 0x67C010: the class (degree) mark of the stones / alchemy items at the bottom left.
+    void  RenderEquipmentDegree();
+    // 0x67C2D0: the slot number nNumber at the top right.
+    void  RenderSlotNumber(int nNumber);
+    // 0x67C540: nValue centred over the icon in dwColor (the cool-down seconds / minutes / hours).
+    void  RenderCenteredNumber(int nValue, DWORD dwColor);
+    // 0x67C920: the cool-down sweep and its number for nRemainMs left (0: nothing).
+    void  RenderCooldown(int nRemainMs);
+    // 0x67CBF0: the reuse delay of pItem's kind / group / item id, drawn by RenderCooldown.
+    void  UpdateItemCooldown(CSOItem* pItem);
+
 public:
     DWORD                m_dwSlotKind;           // +0x36C SLOT_KIND_* (ctor 0)
     DWORD                m_dwSubKind;            // +0x370 the real kind of a quick-bar slot (ctor 0)
-    int                  m_n374;                 // +0x374 (ctor -1; OnSlotAction)
-    int                  m_n378;                 // +0x378 (ctor -1)
+    int                  m_nSourceIndex;         // +0x374 (ctor -1; OnSlotAction, GetSourceIndex)
+    int                  m_nSourceSlot;          // +0x378 (ctor -1; SetSourceSlot / GetSourceSlot)
     int                  m_nSlotIndex;           // +0x37C (ctor -1; GetSlotIndex)
     short                m_wOverlapCount;        // +0x380 the stack count drawn over the icon
     BYTE                 m_ab382[0x0E];          // +0x382 .. +0x38F
@@ -295,7 +344,7 @@ public:
     int                  m_nTooltipContext;      // +0x650 (SetTooltipContext; ctor 0)
     BYTE                 m_bTooltipShown;        // +0x654 (RefreshQuantityState sets; ctor 0)
     BYTE                 m_ab655[3];             // +0x655
-    int                  m_n658;                 // +0x658 (ctor -1)
+    int                  m_nHelpKind;            // +0x658 (ctor -1; SetHelpKind; 100: a fortress portal action)
     DWORD                m_dwHelpTargetId;       // +0x65C SetHelpTarget (ctor -1)
     int                  m_nFlashTick1;          // +0x660 TIMER_FLASH_1 ticks left
     int                  m_nFlashTick2;          // +0x664 TIMER_FLASH_2 ticks left
