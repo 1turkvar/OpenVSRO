@@ -2,14 +2,11 @@
 #include "CIFStatic.h"                          // the title / date labels
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.FindCharacterDataOnDemand
 #include "CTextStringManager.h"                 // g_TextStringManager
+#include "CCharacterDependentData.h"            // GetKindredIconPath (0x98CAA0)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
-
-// --- free helpers (unported) ---
-// 0x98CAA0 (cdecl, result by hidden pointer): the texture path of the kindred (country) icon.
-extern LString GetKindredIconPath(BYTE byKindred, int nOption);
 
 // --- runtime-class record ---
 // 0x00EEB468 (registered at 0xD6F0D0): "CIFLetterSlot", sizeof 0x378, base CIFSlot.

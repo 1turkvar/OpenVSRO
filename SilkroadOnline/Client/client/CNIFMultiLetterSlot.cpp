@@ -27,8 +27,6 @@ extern void (__thiscall* CNIFMultiLetter_SetRecipientSelected)(CGWnd* pWnd, DWOR
                                                                int bSelected);                        // 0x5CB540
 // CNIFMultiLetter: take pSlot as one of the recipient rows (index name BuildEntryIdVector).
 extern void (__thiscall* CNIFMultiLetter_RegisterSlot)(CGWnd* pWnd, CNIFMultiLetterSlot* pSlot);      // 0x5CBF10
-// The kindred (country) icon of a character: "interface\..." picture name (bSmall: the small icon).
-extern LString GetKindredIconPath(BYTE byCountry, int bSmall);                                      // 0x98CAA0
 
 namespace
 {

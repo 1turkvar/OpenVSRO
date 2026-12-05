@@ -24,8 +24,6 @@ extern BYTE g_CNIFFriendSlotMessageMap_D91754;
 extern void (__thiscall* CNIFFriendWnd_SelectFriend)(CGWnd* pList, DWORD dwFriendId);               // 0x5A8700
 // CNIFFriendWnd: take pSlot as one of the list's rows.
 extern void (__thiscall* CNIFFriendWnd_RegisterFriendSlot)(CGWnd* pList, CNIFFriendSlot* pSlot);    // 0x5A92B0
-// The kindred (country) icon of a character: "interface\..." picture name (bSmall: the small icon).
-extern LString GetKindredIconPath(BYTE byCountry, int bSmall);                                      // 0x98CAA0
 
 namespace
 {

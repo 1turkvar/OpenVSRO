@@ -104,7 +104,7 @@ void CIFContributionSlot::SetMember(DWORD dwMemberId)
     if ( !pMember )
         return;
     m_pLabel->SetText(pMember->strName.c_str());
-    m_pLevelLabel->SetTextFormatted(L"%d", pMember->dwLevel);
+    m_pLevelLabel->SetTextFormatted(L"%d", pMember->dwRank);
     m_pPointsLabel->SetTextFormatted(L"%d", pMember->dwDonatedPoints);
     m_dwMemberId = dwMemberId;
 }

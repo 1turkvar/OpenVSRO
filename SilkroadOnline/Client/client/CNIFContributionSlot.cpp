@@ -109,7 +109,7 @@ void CNIFContributionSlot::SetMember(DWORD dwMemberId)
 
     const SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
     m_pName->SetText(pMember->strName.c_str());
-    m_pLevel->SetTextFormatted(kNumberFormat, pMember->dwLevel);
+    m_pLevel->SetTextFormatted(kNumberFormat, pMember->dwRank);
     m_pDonatedPoints->SetTextFormatted(kNumberFormat, pMember->dwDonatedPoints);
     m_pName->SetVisible(1);
     m_pLevel->SetVisible(1);

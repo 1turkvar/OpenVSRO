@@ -120,6 +120,14 @@ public:
     SGuildMember* FindGuildMemberByName(const LWString& strName);                       // 0x9960A0
     void          RemoveGuildMember(DWORD dwMemberId);                                  // 0x996540
     void          SetGuildMemberName(DWORD dwMemberId, const LWString& strName);        // 0x996C20
+    // 0x9961A0: add a member record (byAuthority picks the fortress role title text); an existing id
+    // keeps its record (the new one leaks, as in the original).
+    void          AddGuildMember(DWORD dwMemberId, const LWString& strName, DWORD dwRefObjId, BYTE by24,
+                                 BYTE by25, DWORD dw28, DWORD dw2C, BYTE by26, DWORD dwDonatedPoints,
+                                 DWORD dw34, DWORD dw38, LWString strNickName, BYTE byAuthority);
+    // 0x99C3E0: rank the members by dwDonatedPoints (most points rank 1, equal points share a
+    // rank, the next distinct value is the previous rank + 1).
+    void          RecomputeGuildMemberRanks();
     bool          IsGuildMemberWithRole1(const LWString& strName);                      // 0x997EA0
     bool          IsGuildMemberWithRole2(const LWString& strName);                      // 0x997ED0
     bool          IsGuildMemberWithRole4(const LWString& strName);                      // 0x997F00
@@ -164,9 +172,13 @@ public:
     void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
     SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
 
-    // --- guild positions / the vector +0x320 ------------------------------------------------------
+    // --- guild positions ------------------------------------------------------------------------
     SGuildPositionRecord* FindLocalGuildPosition();                                     // 0x998480
-    LVector<DWORD>::Type GetValues320() const { return m_vec320; }                      // 0x998560 (a copy)
+    LVector<SGuildPositionRecord*>::Type GetRankedPositions() const { return m_vecRankedPositions; } // 0x998560 (a copy)
+    // 0x99C5B0: rank the position records by dwValue (ascending; equal values share the rank of the
+    // first, the next value skips the shared places) and list them in that order (by name within
+    // a value) in m_vecRankedPositions. Returns true.
+    bool          RankGuildPositions();
 
     // --- reference flags (a bit vector per key) -------------------------------------------------
     void          ClearReferenceFlags();                                                // 0x998640
@@ -198,11 +210,10 @@ public:
     STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
 
-    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): AddGuildMember 0x9961A0,
-    // ReadGuildData 0x9965E0, ReadFriends 0x9993B0, ReadStoredEntries 0x9976A0, ReadAllianceGuilds
-    // 0x99A810, ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers 0x999550, ReadTrainingCampData
-    // 0x99ACE0, ReadVoteResult 0x99D920, RecomputeGuildMemberRanks 0x99C3E0,
-    // BuildCharacterReferenceIndexes 0x99C5B0.
+    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): ReadGuildData 0x9965E0,
+    // ReadFriends 0x9993B0, ReadStoredEntries 0x9976A0, ReadAllianceGuilds 0x99A810,
+    // ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers 0x999550, ReadTrainingCampData 0x99ACE0,
+    // ReadVoteResult 0x99D920.
 
 public:
     SPartyInfo                                      m_party;                   // +0x020
@@ -228,7 +239,7 @@ public:
     LSet<DWORD>::Type                               m_setSiegeGuilds;          // +0x304
     DWORD                                           m_dw310;                   // +0x310
     LMap<LWString, SGuildPositionRecord*>::Type     m_mapGuildPositions;       // +0x314 keyed by the member name
-    LVector<DWORD>::Type                            m_vec320;                  // +0x320
+    LVector<SGuildPositionRecord*>::Type            m_vecRankedPositions;      // +0x320 RankGuildPositions
     LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapReferenceFlags;       // +0x330
 
 };
@@ -250,7 +261,11 @@ C_ASSERT(offsetof(CCharacterDependentData, m_listInvitations)         == 0x2E4);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapCampValues)           == 0x2F4);
 C_ASSERT(offsetof(CCharacterDependentData, m_setSiegeGuilds)          == 0x304);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapGuildPositions)       == 0x314);
-C_ASSERT(offsetof(CCharacterDependentData, m_vec320)                  == 0x320);
+C_ASSERT(offsetof(CCharacterDependentData, m_vecRankedPositions)      == 0x320);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapReferenceFlags)       == 0x330);
 
 extern CCharacterDependentData g_charDependentData;   // 0x00EEEBD8
+
+// 0x98CAA0 (free, cdecl, returns by value): the kindred icon of a country (0 China, 1 Europe; an
+// empty path otherwise); bSmall picks the 16-pixel icon.
+LString GetKindredIconPath(BYTE byCountry, BOOL bSmall);

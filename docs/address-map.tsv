@@ -26267,3 +26267,8 @@ sro_client	0x998cb0	sub_998CB0	CCharacterDependentData::RemovePartyMember
 sro_client	0x992490	sub_992490	CCharacterDependentData::SwapPartyMemberSlots
 sro_client	0x998f70	sub_998F70	CCharacterDependentData::CollectPartyObjects
 sro_client	0x65fe90	sub_65FE90	SPartyMemberPacket::~SPartyMemberPacket
+sro_client	0x9961a0	sub_9961A0	CCharacterDependentData::AddGuildMember
+sro_client	0x99c3e0	sub_99C3E0	CCharacterDependentData::RecomputeGuildMemberRanks
+sro_client	0x99c5b0	sub_99C5B0	CCharacterDependentData::RankGuildPositions
+sro_client	0x98caa0	sub_98CAA0	GetKindredIconPath
+sro_client	0x998560	sub_998560	CCharacterDependentData::GetRankedPositions
