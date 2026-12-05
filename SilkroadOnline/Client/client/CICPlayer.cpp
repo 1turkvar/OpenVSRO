@@ -22,7 +22,7 @@
 #include "SSkillWndView.h"
 #include "SFrPvpWndView.h"
 #include "SCharDependentDataView.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -47,7 +47,6 @@ extern SGWndRuntimeClass g_CICharactorRuntimeClass;   // 0x00EF1A5C  CICharactor
 extern SGWndRuntimeClass g_CICUserRuntimeClass;   // 0x00EF1BC0  CICUser
 extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 
-extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 extern WORD  g_wOriginRegionId;                  // 0x00EEF68C  the region the world coordinates start in
 
 
@@ -79,14 +78,6 @@ class CIFInventory;
 class CIFAction;
 class CNIFUnderMenuBar;
 class CAutoPotion;
-extern void (__thiscall* CGInterface_RefreshCameraAndWorldMap)(SGInterfaceView* pIface, int nArg, BYTE byArg); // 0x777A70
-extern void (__thiscall* CGInterface_TranslateCameraTarget)(SGInterfaceView* pIface, const D3DXVECTOR3* pOffset); // 0x783610
-extern void (__thiscall* CGInterface_SetFortressReviveCount)(SGInterfaceView* pIface, int nCount); // 0x781120
-extern void (__thiscall* CGInterface_ToggleFrPvpWnd)(SGInterfaceView* pIface, BYTE bOpen);      // 0x799CC0
-extern void (__thiscall* SetAutoFlagNotifyWnd11)(SGInterfaceView* pIface, BYTE byHwanCount, int nZero); // 0x778AE0
-extern CIFMainPopup*     (__thiscall* CGInterface_GetMainPopup)(SGInterfaceView* pIface);       // 0x798D00 (window 25)
-extern CNIFUnderMenuBar* (__thiscall* CGInterface_GetUnderMenuBar)(SGInterfaceView* pIface);    // 0x7994E0 (window 175)
-extern SFrPvpWndView*    (__thiscall* CGInterface_GetFrPvpWnd)(SGInterfaceView* pIface);        // 0x799A10 (window 187)
 // CIFMainPopup panels (each asserts its panel exists; IFMainPopup.cpp 282 / 294 / 300).
 extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
@@ -167,8 +158,8 @@ namespace
 
     CObjChild* GetInterfaceObject()
     {
-        // CGInterface derives from CObjChild at +0 (the view only names its fields).
-        return reinterpret_cast<CObjChild*>(g_pCGInterface);
+        // CGInterface derives from CObjChild at +0.
+        return g_pCGInterface;
     }
 
     ICompoundObj* ModelOf(CICharactor* pChar)
@@ -386,7 +377,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
             m_mapTempInvenItem.insert(ItemMap::value_type((BYTE)(bySlot - kInventoryEquipSlots), pItem));
         }
     }
-    CIFMainPopup* pPopup = CGInterface_GetMainPopup(g_pCGInterface);
+    CIFMainPopup* pPopup = g_pCGInterface->GetMainPopup();
     CIFInventory_InitializeInventory(CIFMainPopup_GetInventory(pPopup), m_byInventorySize, g_qwGold);
 
     // The avatar items.
@@ -410,13 +401,13 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_movement.SetActive(1);
 
     // The masteries and skills.
-    SSkillWndView* pSkillWnd = CIFMainPopup_GetSkillWnd(CGInterface_GetMainPopup(g_pCGInterface));
+    SSkillWndView* pSkillWnd = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup());
     SPlayerSkillLists* pLists = &pSkillWnd->lists;
     pLists->Clear();                                   // 0x6A98E0
     ReadSkillLists(pLists, pMsg);
     g_GlobalDataManager.RebuildSkillLinks(pLists);
     g_GlobalDataManager.AssignShopNpcIdsToItems();
-    CIFSkill_RebuildMasteryCategories(CIFMainPopup_GetSkillWnd(CGInterface_GetMainPopup(g_pCGInterface)));
+    CIFSkill_RebuildMasteryCategories(CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup()));
 
     ReadQuestData(pMsg);
 
@@ -446,9 +437,9 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
     for (DWORD dwTimer = 27; dwTimer <= 31; ++dwTimer)
         GetInterfaceObject()->KillTimer(dwTimer);
-    SFrPvpWndView* pFrPvp = CGInterface_GetFrPvpWnd(g_pCGInterface);
+    SFrPvpWndView* pFrPvp = g_pCGInterface->GetFrPvpWnd();
     if (pFrPvp && pFrPvp->pCapeButtons)
-        SetFiveButtonsState(CGInterface_GetFrPvpWnd(g_pCGInterface)->pCapeButtons, 1);
+        SetFiveButtonsState(g_pCGInterface->GetFrPvpWnd()->pCapeButtons, 1);
 
     // The free PVP state of the cape.
     if (m_byPvpCape == PVP_CAPE_NONE || m_byPvpCape == 0)
@@ -461,7 +452,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         SetFreePvpIcons(kIconFreePvpOn);
         m_bFreePvpMode = 1;
         g_pLocalPlayer->SetAttachedEffect((int)(kAttachedEffectCape + m_byPvpCape));
-        CGInterface_ToggleFrPvpWnd(g_pCGInterface, m_bFreePvpMode);
+        g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);
         SetCapeMenuButton(m_byPvpCape);
     }
 
@@ -484,7 +475,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     pMsg->ReadBytes(&m_dwAccountId, 4);
     pMsg->ReadBytes(&m_byAccountFlags, 1);
     if (g_pCGInterface)
-        SetAutoFlagNotifyWnd11(g_pCGInterface, m_byHwanCount, 0);
+        g_pCGInterface->SetAutoFlagNotifyWnd11(m_byHwanCount, 0);
     KillTimer(TIMER_NAME_COLORS);
     AddTimer(TIMER_NAME_COLORS, kNameColorDelayMs);
 }
@@ -723,8 +714,8 @@ void CICPlayer::OnTimer(DWORD dwTimerId)
         if (m_wActiveStates & kStateDeathBit)
         {
             // The interface is the parent window (CGInterface derives from CGWnd; the view does not).
-            g_pCGInterface->msgBoxManager.CreateMessageBox(reinterpret_cast<CGWnd*>(g_pCGInterface), 3,
-                                                           g_pCGInterface->byUnknown648, g_dwLocalPlayerGID, LWString(L""));
+            g_pCGInterface->m_msgBoxManager.CreateMessageBox(g_pCGInterface, 3,
+                                                           g_pCGInterface->m_by648, g_dwLocalPlayerGID, LWString(L""));
         }
         KillTimer(TIMER_DEATH_MESSAGE);
     }
@@ -762,7 +753,7 @@ void CICPlayer::OnStateEntered(int nState)
     AddTimer(TIMER_DEATH_MESSAGE, kDeathMessageDelayMs);
     BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
     if (g_GlobalDataManager.IsFortressWarActive(byFortress))
-        CGInterface_SetFortressReviveCount(g_pCGInterface, kFortressReviveCount);
+        g_pCGInterface->SetFortressReviveCount(kFortressReviveCount);
 }
 
 // 0x9D8D30 (slot 9)
@@ -821,7 +812,7 @@ void CICPlayer::OnRegionShift(const D3DXVECTOR3* pOffset)
 void CICPlayer::OnTransformChanged(int nKind, int nParam)
 {
     if (nKind == TRANSFORM_ANGLE && g_pCGInterface)
-        CGInterface_RefreshCameraAndWorldMap(g_pCGInterface, 0, 1);
+        g_pCGInterface->RefreshCameraAndWorldMap(0, 1);
     CICUser::OnTransformChanged(nKind, nParam);
 }
 
@@ -868,18 +859,18 @@ void CICPlayer::SetWorldPosition(const NavPlace* pPlace)
     {
         if (!g_pCGInterface)
             return;
-        CGInterface_TranslateCameraTarget(g_pCGInterface, &vOffset);
+        g_pCGInterface->TranslateCameraTarget(&vOffset);
     }
     if (g_pCGInterface)
-        CGInterface_RefreshCameraAndWorldMap(g_pCGInterface, 1, 1);
+        g_pCGInterface->RefreshCameraAndWorldMap(1, 1);
 }
 
 // 0x9D4B60 (slot 39)
 DWORD CICPlayer::SetMaxHealth(DWORD dwMaxHealth)
 {
     m_dwMaxHealth = dwMaxHealth;
-    if (g_pCGInterface && g_pCGInterface->pAutoPotion)
-        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->pAutoPotion, 0);
+    if (g_pCGInterface && g_pCGInterface->m_pAutoPotion)
+        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->m_pAutoPotion, 0);
     return dwMaxHealth;
 }
 
@@ -887,8 +878,8 @@ DWORD CICPlayer::SetMaxHealth(DWORD dwMaxHealth)
 DWORD CICPlayer::SetMaxMana(DWORD dwMaxMana)
 {
     m_dwMaxMana = dwMaxMana;
-    if (g_pCGInterface && g_pCGInterface->pAutoPotion)
-        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->pAutoPotion, 1);
+    if (g_pCGInterface && g_pCGInterface->m_pAutoPotion)
+        CAutoPotion_UpdatePotionThreshold(g_pCGInterface->m_pAutoPotion, 1);
     return dwMaxMana;
 }
 
@@ -1070,13 +1061,13 @@ void CICPlayer::ConsumeHwanOrbs(int nCount)
     if ((int)m_byHwanOrbsInFlight < nCount)
     {
         m_byHwanOrbsInFlight = 0;
-        SetAutoFlagNotifyWnd11(g_pCGInterface, m_byHwanCountTarget, 0);
+        g_pCGInterface->SetAutoFlagNotifyWnd11(m_byHwanCountTarget, 0);
         return;
     }
     m_byHwanOrbsInFlight = (BYTE)(m_byHwanOrbsInFlight - nCount);
     if (m_byHwanOrbsInFlight == 0)
     {
-        SetAutoFlagNotifyWnd11(g_pCGInterface, m_byHwanCountTarget, 0);
+        g_pCGInterface->SetAutoFlagNotifyWnd11(m_byHwanCountTarget, 0);
         return;
     }
     BYTE byShown = (BYTE)(m_byHwanCount + nCount);
@@ -1084,7 +1075,7 @@ void CICPlayer::ConsumeHwanOrbs(int nCount)
         byShown = HWAN_COUNT_MAX;
     if (byShown > m_byHwanCountTarget)
         byShown = m_byHwanCountTarget;
-    SetAutoFlagNotifyWnd11(g_pCGInterface, byShown, 0);
+    g_pCGInterface->SetAutoFlagNotifyWnd11(byShown, 0);
 }
 
 // =====================================================================================================
@@ -1305,14 +1296,14 @@ BYTE CICPlayer::QuerySiegeFortress()
 
 void CICPlayer::SetFreePvpIcons(int nIcon)
 {
-    CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(CGInterface_GetMainPopup(g_pCGInterface)), nIcon);
-    if (CGInterface_GetUnderMenuBar(g_pCGInterface))
-        CNIFUnderMenuBar_UpdateActionShortcutIcons(CGInterface_GetUnderMenuBar(g_pCGInterface), nIcon);
+    CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), nIcon);
+    if (g_pCGInterface->GetUnderMenuBar())
+        CNIFUnderMenuBar_UpdateActionShortcutIcons(g_pCGInterface->GetUnderMenuBar(), nIcon);
 }
 
 void CICPlayer::SetCapeMenuButton(BYTE byCape)
 {
-    void* pButtons = CGInterface_GetFrPvpWnd(g_pCGInterface)->pCapeButtons;
+    void* pButtons = g_pCGInterface->GetFrPvpWnd()->pCapeButtons;
     switch (byCape)
     {
     case 1: SetGameMenuBtnState0(pButtons, 1); break;
@@ -1329,14 +1320,14 @@ void CICPlayer::ToggleFreePvpMode()
 {
     if (m_bFreePvpMode == 1)
     {
-        SFrPvpWndView* pFrPvp = CGInterface_GetFrPvpWnd(g_pCGInterface);
-        if (!pFrPvp || !CGInterface_GetFrPvpWnd(g_pCGInterface)->pCapeButtons)
+        SFrPvpWndView* pFrPvp = g_pCGInterface->GetFrPvpWnd();
+        if (!pFrPvp || !g_pCGInterface->GetFrPvpWnd()->pCapeButtons)
             return;
         m_bFreePvpMode = 0;
-        CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(CGInterface_GetMainPopup(g_pCGInterface)), kIconFreePvpOff);
+        CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), kIconFreePvpOff);
         // BUG(CL-1025): unlike every other caller, no null check of the under-menu bar.
-        CNIFUnderMenuBar_UpdateActionShortcutIcons(CGInterface_GetUnderMenuBar(g_pCGInterface), kIconFreePvpOff);
-        CGInterface_ToggleFrPvpWnd(g_pCGInterface, m_bFreePvpMode);
+        CNIFUnderMenuBar_UpdateActionShortcutIcons(g_pCGInterface->GetUnderMenuBar(), kIconFreePvpOff);
+        g_pCGInterface->ToggleFrPvpWnd(m_bFreePvpMode);
         return;
     }
 
@@ -1345,7 +1336,7 @@ void CICPlayer::ToggleFreePvpMode()
         return;
     SetFreePvpIcons(kIconFreePvpOn);
     m_bFreePvpMode = 1;
-    CGInterface_ToggleFrPvpWnd(g_pCGInterface, 1);
+    g_pCGInterface->ToggleFrPvpWnd(1);
     if (g_pLocalPlayer->GetEquipCooldownSeconds())
         return;
     SetCapeMenuButton(g_pLocalPlayer->GetPvpCape());

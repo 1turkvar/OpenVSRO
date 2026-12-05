@@ -5,14 +5,13 @@
 #include "CICharactor.h"
 #include "CICPlayer.h"                      // g_pLocalPlayer
 #include "CObjChild.h"                      // CObjChild::KillTimer (CGInterface's base)
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 
 CICharactor* g_pLocalMovementOwner = NULL;   // 0x00EEF5F0
 
 // --- foreign globals ----------------------------------------------------------------------------------
 // The client's region manager (sro_client 0x0111A02C) is the shared NavMesh_new g_pRegionManager.
-extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 
@@ -63,7 +62,7 @@ namespace
     // CGInterface derives from CObjChild at +0 (the view only names its fields).
     CObjChild* GetInterfaceObject()
     {
-        return reinterpret_cast<CObjChild*>(g_pCGInterface);
+        return g_pCGInterface;
     }
 
     // The shared IRegionManager types the moving object as the server's CGObj; the client passes its
@@ -299,7 +298,7 @@ int SMovementCtl::BeginMoveToPosition(WORD wRegion, const D3DXVECTOR3* pDest)
     HeadingFromVector(&vOwnerDelta, &fHeading);
     TurnTowards(fHeading, 0);
     if (bLocalControl)
-        g_pCGInterface->deadreckon.fLastSentHeading = fHeading;
+        g_pCGInterface->m_navDeadreckon.fLastSentHeading = fHeading;
 
     // The owner covers its (longer) way in the time the server position needs.
     if (fServerDistance >= fOwnerDistance)
@@ -507,7 +506,7 @@ void SMovementCtl::UpdateMovementHeading()
 
     if (bLocalControl || !bCorrecting)
         SetHeadingImmediate(fHeading);
-    if (!bLocalControl || !g_pCGInterface->deadreckon.dwTurnSendState)
+    if (!bLocalControl || !g_pCGInterface->m_navDeadreckon.dwTurnSendState)
         SetTargetHeading(fHeading);
 }
 
@@ -538,9 +537,9 @@ BOOL SMovementCtl::ApplyMovementPacket(const NavPlace* pPlace)
         {
             // The local player keeps its own heading and re-sends it.
             fHeading = GetOwnerHeading();
-            g_pCGInterface->deadreckon.ClearTurnSendState();
+            g_pCGInterface->m_navDeadreckon.ClearTurnSendState();
             GetInterfaceObject()->KillTimer(kInterfaceTurnTimer);   // 0x777BA0
-            g_pCGInterface->deadreckon.SendHeadingIfChanged(fHeading, 1);
+            g_pCGInterface->m_navDeadreckon.SendHeadingIfChanged(fHeading, 1);
         }
         else
         {

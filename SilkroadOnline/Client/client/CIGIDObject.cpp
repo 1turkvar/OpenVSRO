@@ -12,7 +12,7 @@
 #include "Landscape/MapEngine/SWorld.h"                         // g_World (SetOriginRegion)
 #include "CICharactor.h"                        // the character part of ChangeReferenceObject / SetTitle
 #include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
@@ -38,7 +38,6 @@ extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct
 extern SGWndRuntimeClass g_CIEventRuntimeObjRuntimeClass;   // 0x00EE77D8 CIEventRuntimeObj (slot 0 0x535530)
 extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear  (slot 0 0xA49950)
 // The CGInterface singleton pointer (same view as CIObject::Render's).
-extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 
 // The global-id hash map behind 0xA95D30 (instance 0x0110AF80, unported); it returns the model record
@@ -52,7 +51,6 @@ extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEn
 // CICharactor members (unported).
 // The global-id lookup (free in the index): the record of dwId, retried with dwFallback / a default.
 // CGInterface::SetSelectedTarget (unported).
-extern void (__thiscall* CGInterface_SetSelectedTarget)(SGInterfaceView* pInterface, DWORD dwGID); // 0x778650
 
 namespace
 {
@@ -112,8 +110,8 @@ CIGIDObject::CIGIDObject()
 // 0x9C2460
 CIGIDObject::~CIGIDObject()
 {
-    if (g_pCGInterface && m_dwGID == g_pCGInterface->dwSelectedObjectId)   // 0x778B70 inlined
-        CGInterface_SetSelectedTarget(g_pCGInterface, 0);
+    if (g_pCGInterface && m_dwGID == g_pCGInterface->m_dwSelectedObjectId)   // 0x778B70 inlined
+        g_pCGInterface->SetSelectedTarget(0);
 
     // m_strTitle, m_strName, m_gidLink (vptr 0xDE1CE4 + Unlink 0x9C19D0) and ~CIObject (0x9C4980) follow.
 }

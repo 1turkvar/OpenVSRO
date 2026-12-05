@@ -1,5 +1,5 @@
 #include "CIFServerEventGuide.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -12,9 +12,7 @@ SGWndRuntimeClass g_CIFServerEventGuideRuntimeClass("CIFServerEventGuide", CIFSe
                                                     sizeof(CIFServerEventGuide), 0);
 
 // --- foreign (unported) callees ---
-extern SGInterfaceView* g_pCGInterface;                                                  // 0x0110F80C
 // CGInterface (index FocusWindow180): bring interface control 180 (the server-event window) to the front.
-extern void (__thiscall* CGInterface_FocusServerEventWnd)(SGInterfaceView* pInterface);   // 0x79E5E0
 
 namespace
 {
@@ -87,6 +85,6 @@ void CIFServerEventGuide::RebuildGeometry()
 // slot 29 (0x7FA590)
 int CIFServerEventGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
-    CGInterface_FocusServerEventWnd(g_pCGInterface);
+    g_pCGInterface->FocusServerEventWnd();
     return 1;
 }

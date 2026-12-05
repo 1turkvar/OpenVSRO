@@ -3,7 +3,7 @@
 #include "CIFButton.h"                                 // g_CIFButtonRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CIFHelperBubbleWindow.h"              // the tooltip bubble
 #include "CIFTextBox.h"
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -35,14 +35,7 @@ extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNew
 // table is filled by a dynamic initializer (0xD6B1C0) and walked by the unported dispatcher 0xB92790.
 extern BYTE g_CIFWndMessageMap_D9E6CC;
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) and the sound manager ---
-extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
-extern void (__thiscall* CGInterface_SetBaseValue)(SGInterfaceView* pInterface, int nValue);           // 0x777EC0
-extern void (__thiscall* CGInterface_ToggleInventoryWnd)(SGInterfaceView* pInterface, int bShow, int nArg); // 0x79DBD0
-extern void (__thiscall* CGInterface_ToggleEnchantWnd)(SGInterfaceView* pInterface, int bShow);        // 0x798E20
-extern void (__thiscall* CGInterface_ShowQuestInfo)(SGInterfaceView* pInterface, int bShow);           // 0x79B270
-extern void (__thiscall* CGInterface_ToggleNewItemMallWnd)(SGInterfaceView* pInterface, int bShow);    // 0x79B580
-extern void (__thiscall* CGInterface_OnWndToggled)(SGInterfaceView* pInterface, CIFWnd* pWnd);         // 0x79A7E0
+// --- the game interface (CGInterface, g_pCGInterface 0x110F80C) and the sound manager ---
 
 // --- the resizer child (CIFWndResizer, unported) ---
 extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
@@ -356,7 +349,7 @@ void CIFWnd::OnWndMessage(const MSG* pMsg)
         if ( pMsg->message == MSG_HOVER_ENTER )
             ShowTooltip();
         else if ( pMsg->message == MSG_HOVER_LEAVE )
-            g_pCGInterface->pHelperBubble->SetVisible(0);
+            g_pCGInterface->m_pHelperBubble->SetVisible(0);
         return;
     }
     if ( pMsg->message == MSG_HOVER_ENTER || pMsg->message == MSG_HOVER_LEAVE )
@@ -398,7 +391,7 @@ int CIFWnd::SetVisible(unsigned char bVisible)
     CGWndBase::SetVisible(bVisible);
     RebuildGeometry();
     if ( g_pCGInterface )
-        CGInterface_SetBaseValue(g_pCGInterface, SOUND_VALUE_WINDOW);
+        g_pCGInterface->SetBaseValue(SOUND_VALUE_WINDOW);
     CNInterfaceManager::GetInstance()->RefreshContainedWindows();
     return 0;   // the original returns the refresh's EAX residue
 }
@@ -462,30 +455,30 @@ void CIFWnd::OnContentChanged()
 // slot 43 (0x652C00)
 char CIFWnd::CloseWindow()
 {
-    if ( IsKindOf(&g_CIFStoreRuntimeClass) && g_pCGInterface->byUnknown7B4 )
+    if ( IsKindOf(&g_CIFStoreRuntimeClass) && g_pCGInterface->m_by7B4 )
     {
         g_pSoundBody->PlayUiSound(L"snd_window_close");   // slot 10
-        CGInterface_ToggleInventoryWnd(g_pCGInterface, 0, 0);
+        g_pCGInterface->ToggleInventoryWnd(0, 0);
         return 0;
     }
     if ( IsExactKindOf(&g_CNIFEnchantWndRuntimeClass) )
     {
-        CGInterface_ToggleEnchantWnd(g_pCGInterface, 0);
+        g_pCGInterface->ToggleEnchantWnd(0);
         return 1;
     }
     if ( IsExactKindOf(&g_CIFQuestInfoRuntimeClass) )
     {
-        CGInterface_ShowQuestInfo(g_pCGInterface, 0);
+        g_pCGInterface->ShowQuestInfo(0);
         return 1;
     }
     if ( IsExactKindOf(&g_CIFNewItemMallRuntimeClass) )
     {
-        CGInterface_ToggleNewItemMallWnd(g_pCGInterface, 0);
+        g_pCGInterface->ToggleNewItemMallWnd(0);
         return 1;
     }
     SetVisible(0);
     GetParent()->SetFocusWindow();   // the original calls it with a NULL parent too
-    CGInterface_OnWndToggled(g_pCGInterface, this);
+    g_pCGInterface->OnWndToggled(this);
     return 1;
 }
 
@@ -522,7 +515,7 @@ void CIFWnd::VirtualHook47(int /*nParam*/)
 // slot 48 (0x6528C0)
 void CIFWnd::ShowTooltip()
 {
-    CIFHelperBubbleWindow* pBubble = g_pCGInterface->pHelperBubble;   // inlined getter 0x798DB0
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->m_pHelperBubble;   // inlined getter 0x798DB0
     if ( !pBubble )
         return;
     pBubble->SetVisible(1);

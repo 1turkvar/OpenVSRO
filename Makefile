@@ -1976,6 +1976,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFContributionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
@@ -1990,6 +1996,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManagerCore.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventGuideCondition.obj \

@@ -17,7 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "SGuildView.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SEventZoneRecord.h"
@@ -34,7 +34,6 @@ SGWndRuntimeClass g_CICATStructRuntimeClass("CICATStruct", CICATStruct::CreateOb
                                             &g_CICNonuserRuntimeClass, sizeof(CICATStruct), 0);
 extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
-extern SGInterfaceView*    g_pCGInterface;     // 0x0110F80C
 
 
 class CGuildManager;
@@ -51,10 +50,6 @@ extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr,
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
-extern void (__thiscall* CGInterface_ShowSystemMessageByType)(SGInterfaceView* pInterface, int nType,
-                                                              const wchar_t* pszText);          // 0x7781B0
-extern void (__thiscall* CGInterface_StartCameraTween)(SGInterfaceView* pInterface, int nKind, int nRange,
-                                                       int nDurationMs, int nStepMs);           // 0x78DB50
 
 
 namespace
@@ -230,7 +225,7 @@ int CICATStruct::SetVisualStage(int nStage)
         if (pSound && !pSound->empty())
             g_pSoundBody->PlayDispatchedSound(pSound->c_str(), this, 0);   // slot 9
         if (GetStageSoundParam(m_dwRefObjId, nStage) > 0)
-            CGInterface_StartCameraTween(g_pCGInterface, kCameraShakeKind, kCameraShakeRange, kCameraShakeMs,
+            g_pCGInterface->StartCameraTween(kCameraShakeKind, kCameraShakeRange, kCameraShakeMs,
                                          kCameraShakeStepMs);
     }
     m_nVisualStage = nStage;
@@ -377,7 +372,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
         wchar_t szLine[kDebugBufferChars];
         swprintf_s(szLine, kDebugBufferChars, L"%s [ %d ] [%s]", L"[Debug] OnEntered", m_dwStructId,
                    strName.c_str());
-        CGInterface_ShowSystemMessageByType(g_pCGInterface, 0, szLine);
+        g_pCGInterface->ShowSystemMessageByType(0, szLine);
     }
 
     ReadSpawnPosition(pMsg);                        // slot 23
