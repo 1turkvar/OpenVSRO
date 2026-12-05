@@ -26362,3 +26362,6 @@ sro_client	0x777a30	sub_777A30	CGInterface::GetArenaWnd
 sro_client	0x7793c0	sub_7793C0	CGInterface::GetOrCreateBattleArena
 sro_client	0x779430	sub_779430	CGInterface::DestroyBattleArena
 sro_client	0x779260	sub_779260	CGInterface::SetTargetingMode
+sro_client	0x785060	sub_785060	CGInterface::ClearGuilds
+sro_client	0x777a70	sub_777A70	CGInterface::RefreshCameraAndWorldMap
+sro_client	0x789300	sub_789300	CGInterface::GetGuildEmblemHandle

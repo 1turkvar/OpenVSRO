@@ -16,6 +16,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIODecal.h"                           // the selection marker
 #include "CBattleArenaMgr.h"                    // m_pBattleArena
+#include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime
 #include "CCOSDataMgr.h"                        // the local player's COS list (SetSelectedTarget)
 #include "CIItem.h"                             // g_CIItemRuntimeClass
 #include "CICMonster.h"                         // g_CICMonsterRuntimeClass
@@ -446,7 +447,7 @@ void* CGInterface::GetSharedDispatchMetadata()
 // clear the party and the global entry values, and destroy the panels of the layout.
 char CGInterface::OnDestroy()
 {
-    ClearEntryMap();
+    ClearGuilds();
     delete m_pCameraSlid;   // vslot 0, flags 1; the pointer is not cleared
     CCharacterDependentData_ClearPartyMembers(&g_charDependentDataView);
     CGlobalDataManager_ResetEntryValues(&g_GlobalDataManager);
@@ -616,17 +617,18 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
 }
 
 // 0x789300
-DWORD CGInterface::GetActionBindingValue(int nSide, WORD wActionId)
+DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
 {
-    if ( !wActionId )
+    if ( !wGuildId )
         return 0;
-    LMap<DWORD, SGInterfaceActionBinding*>::Type::iterator it = m_mapActionBindings.find(wActionId);
-    if ( it == m_mapActionBindings.end() )
+    LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.find(wGuildId);
+    if ( it == m_mapGuilds.end() )
         return 0;
+    // The emblem pointer goes to the model as its DWORD texture argument (ICompoundObj slot 65).
     if ( nSide == 0 )
-        return it->second->dwPrimaryValue;
+        return reinterpret_cast<DWORD>(it->second->pGuildEmblem);
     if ( nSide == 1 )
-        return it->second->dwSecondaryValue;
+        return reinterpret_cast<DWORD>(it->second->pUnionEmblem);
     return 0;
 }
 
@@ -2170,6 +2172,61 @@ void CGInterface::SetTargetingMode(int nMode)
         m_pSelectionDecal->m_dwTrackedGID = 0;
     }
     m_nTargetingMode = nMode;
+}
+
+// --- the guild records / camera and world map refresh ---
+
+// CGuildManager (unported; receiver = g_guildManager 0xEEEF70): drop one reference of a guild record.
+class CGuildManager;
+extern CGuildManager g_guildManager;     // 0x00EEEF70
+extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
+// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
+extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
+// CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
+extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
+extern void (__thiscall* CNIFWorldMap_UpdatePlayerMapPosition)(CNIFWnd* pWorldMap, int nArg);    // 0x610980
+
+namespace
+{
+    const int CONTROL_MINIMAP = 10;
+}
+
+// 0x785060
+void CGInterface::ClearGuilds()
+{
+    for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
+    {
+        CGuildManager_ReleaseGuild(&g_guildManager, it->second);
+        NotifyBoundControls(it->first, 0, 0);
+    }
+    m_mapGuilds.clear();
+}
+
+// 0x777A70
+void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
+{
+    if ( !g_pLocalPlayer || m_bCameraFlag3CE )
+        return;
+    if ( bCamera )
+    {
+        // The follow-camera update must not consume the frame time.
+        const float fElapsed = g_fElapsedTime;
+        UpdateFollowCamera();
+        g_fElapsedTime = fElapsed;
+    }
+    if ( !bWorldMap )
+        return;
+    CIFMinimap_UpdateMapRegion(m_windows.FindValueByKey(CONTROL_MINIMAP, true), 0);
+    if ( !GetWorldMapWnd() )
+    {
+        g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
+    }
+    else if ( !GetWorldMapWnd() )
+    {
+        return;
+    }
+    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE), 0);
 }
 
 // 0x79CAF0
