@@ -35595,3 +35595,11 @@ sro_client	0x55c500	sub_55C500	CIFNumberWnd::GetDigitRect
 sro_client	0x55d5b0	sub_55D5B0	CIFNumberWnd::SetNumber
 sro_client	0x55cbf0	sub_55CBF0	CIFNumberWnd::~CIFNumberWnd (scalar deleting)
 sro_client	0xc5d550	sub_C5D550	ModDataProgEquipPow::LoadTexture
+sro_client	0x411d20	sub_411D20	CRegionManagerBody::LoadMesh
+sro_client	0x411d90	sub_411D90	CRegionManagerBody::UnloadMesh
+sro_client	0x411dd0	sub_411DD0	CRegionManagerBody::OnVisitMeshB
+sro_client	0x411df0	sub_411DF0	CRegionManagerBody::OnVisitMeshA
+sro_client	0x411f60	sub_411F60	CRegionManagerBody::DispatchZoneEvent
+sro_client	0x4121e0	sub_4121E0	CRegionManagerBody::RegisterObjectInfo
+sro_client	0x414820	sub_414820	CRegionManagerBody::RegisterInstanceZone
+sro_client	0x415200	sub_415200	CNavObjMeshCache::Release
