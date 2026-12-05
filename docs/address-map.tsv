@@ -31615,3 +31615,7 @@ sro_client	0x8cbc00	sub_8CBC00	CGlobalDataManager::GetShownGuideMask
 sro_client	0x8cbc40	sub_8CBC40	CGlobalDataManager::AddShownGuideMask
 sro_client	0x8cbc60	sub_8CBC60	CGlobalDataManager::DisableEventGuides
 sro_client	0x8cbc80	sub_8CBC80	CGlobalDataManager::EnableEventGuides
+sro_client	0x93f670	sub_93F670	CGlobalDataManager::GetTIDFromObjectID
+sro_client	0x93f710	sub_93F710	CGlobalDataManager::FindObjectRecordById
+sro_client	0x941710	sub_941710	CGlobalDataManager::FindNamedRecordAt1924
+sro_client	0x9419b0	sub_9419B0	CGlobalDataManager::GetNamedRecordText

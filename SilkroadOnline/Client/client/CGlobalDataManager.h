@@ -257,8 +257,8 @@ public:
     // --- worldmapguidedata.txt finders (used by CWorldMapGuideData's readers) ---
     // 0x941710: a guide-manager record by name (index name "FindNamedRecordAt1924").
     CWorldMapGuideDataManager* FindNamedRecordAt1924(const LWString& strName);     // 0x941710
-    // 0x9419B0: the guide text for a name (map +0x7D0); L"" on a miss. Fills and returns *pOut.
-    LWString*                  GetNamedRecordText(LWString* pOut, const LWString& strName);  // 0x9419B0
+    // 0x9419B0: the guide text for a name (the area guides, map +0x7D0); L"" on a miss.
+    LWString                   GetNamedRecordText(const LWString& strName);        // 0x9419B0
 
     // --- ref-object finders by id (CCObjAnimation / CIGIDObject) ---
     // 0x93F710: the character, item or teleport-building record of dwRefObjId; NULL when none.

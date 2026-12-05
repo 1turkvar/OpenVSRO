@@ -2875,6 +2875,51 @@ CWorldMapGuideData* CGlobalDataManager::FindMonsterGuideByName(LWString strName)
     return it->second;
 }
 
+// 0x93F670
+STypeID CGlobalDataManager::GetTIDFromObjectID(DWORD dwRefObjId)
+{
+    if (CCharacterData* pCharacter = FindCharacterDataOnDemand(dwRefObjId))
+        return STypeID(pCharacter->GetRecord()->wTypeBits);
+    if (CItemData* pItem = FindItemDataOnDemand(dwRefObjId))
+        return STypeID(pItem->GetRecord()->wTypeBits);
+    if (CTeleportBuilding* pBuilding = FindTeleportBuilding(dwRefObjId))
+        return STypeID(pBuilding->GetRecord()->wTypeBits);
+    if (!BSAssertDialog(4976, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalDataManager.cpp",
+                        "CGlobalDataManager::GetTIDFromObjectID ( 0x%X )", dwRefObjId))
+        __debugbreak();
+    return STypeID((WORD)0);
+}
+
+// 0x93F710
+SObjectDefinition* CGlobalDataManager::FindObjectRecordById(DWORD dwRefObjId)
+{
+    if (CCharacterData* pCharacter = FindCharacterDataOnDemand(dwRefObjId))
+        return pCharacter->GetRecord();
+    if (CItemData* pItem = FindItemDataOnDemand(dwRefObjId))
+        return pItem->GetRecord();
+    if (CTeleportBuilding* pBuilding = FindTeleportBuilding(dwRefObjId))
+        return pBuilding->GetRecord();
+    return NULL;
+}
+
+// 0x941710 (the name is passed by value in the original)
+CWorldMapGuideDataManager* CGlobalDataManager::FindNamedRecordAt1924(const LWString& strName)
+{
+    LHashMap<LWString, CWorldMapGuideDataManager*>::Type::iterator it = m_hashGuideManager.find(strName);
+    if (it == m_hashGuideManager.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x9419B0 (the name is passed by value in the original)
+LWString CGlobalDataManager::GetNamedRecordText(const LWString& strName)
+{
+    LHashMap<LWString, CWorldMapGuideData*>::Type::iterator it = m_hashAreaGuide.find(strName);
+    if (it == m_hashAreaGuide.end())
+        return LWString(L"");
+    return it->second->m_area.strText;
+}
+
 // 0x927350: a linear search of the fortresses by code name; 0 when none matches.
 DWORD CGlobalDataManager::FindMapCategoryIdByName(LWString strCodeName)
 {
