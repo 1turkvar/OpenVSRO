@@ -45,9 +45,6 @@ class CIFMainPopup;
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
-// SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
-// bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
-extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
 
 namespace
 {
@@ -1127,7 +1124,7 @@ void CNIFOption::ApplyGameSettings()
     options.abOption00[4] = m_aGameOption[3].bChecked;
     options.abOption00[7] = m_aGameOption[4].bChecked;
     options.abOption00[8] = m_aGameOption[5].bChecked;
-    SGameOptions_SetCharacterOptionBit(&options, m_aViewOption[VIEW_BEGINNER_MARK].bChecked);
+    options.SetBeginnerMark(m_aViewOption[VIEW_BEGINNER_MARK].bChecked);
     options.bShowSiegeIcons = m_aViewOption[6].bChecked;
     options.bHidePickPets = m_aGameOption[8].bChecked;
     options.byOption12 = m_aGameOption[9].bChecked;

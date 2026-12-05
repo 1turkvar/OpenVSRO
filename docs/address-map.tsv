@@ -35703,3 +35703,6 @@ sro_client	0x53b9b0	sub_53B9B0	ParseHexString
 sro_client	0x53baa0	sub_53BAA0	DespawnConsoleObject
 sro_client	0x53bb00	sub_53BB00	ProcessConsoleObjectList
 sro_client	0x53bba0	sub_53BBA0	DispatchConsoleMessage
+sro_client	0x5016d0	sub_5016D0	SGameOptions::SetBeginnerMark
+sro_client	0x509580	sub_509580	CMsgStreamBuffer::operator<< <BYTE>
+sro_client	0x5095a0	sub_5095A0	CMsgStreamBuffer::operator<< <DWORD> (second instantiation)

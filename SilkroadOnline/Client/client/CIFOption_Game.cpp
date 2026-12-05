@@ -23,11 +23,6 @@ SGWndRuntimeClass g_CIFOption_GameRuntimeClass("CIFOption_Game", CIFOption_Game:
 // 0xDABB24: the CIFOption_Game message map, walked by the dispatcher.
 extern BYTE g_CIFOption_GameMessageMap_DABB24;
 
-
-// --- unported callees ---
-// 0x5016D0 (SGameOptions, index SetCharacterOptionBit): the beginner mark switch.
-extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
-
 namespace
 {
     const char* const s_szLayout        = "resinfo\\ifoption_game.txt";
@@ -255,7 +250,7 @@ void CIFOption_Game::ApplySettings()
     options.abOption00[4] = m_ppGameSlots[GAME_WHISPER]->IsChecked();
     options.abOption00[7] = m_ppGameSlots[GAME_SYSTEM_MESSAGES]->IsChecked();
     options.abOption00[8] = m_ppGameSlots[GAME_QUICK_PARTY_BUFFS]->IsChecked();
-    SGameOptions_SetCharacterOptionBit(&options, m_ppViewSlots[VIEW_BEGINNER_MARK]->IsChecked());
+    options.SetBeginnerMark(m_ppViewSlots[VIEW_BEGINNER_MARK]->IsChecked());
     options.bShowSiegeIcons = m_ppViewSlots[VIEW_SIEGE_ICONS]->IsChecked();
     options.bHidePickPets   = m_ppGameSlots[GAME_HIDE_PICK_PETS]->IsChecked();
     options.byOption12      = m_ppGameSlots[GAME_CAUTION_HP]->IsChecked();
