@@ -27987,3 +27987,16 @@ sro_client	0x8ac0e0	sub_8AC0E0	CNetProcessIn::OnGroupSpawnBegin
 sro_client	0x8ac170	loc_8AC170	CNetProcessIn::OnGroupSpawnData
 sro_client	0x8ac3d0	loc_8AC3D0	CNetProcessIn::OnGroupSpawnEnd
 sro_client	0x515fc0	sub_515FC0	CGScript::DestroyAllScripts
+sro_client	0x8a4960	sub_8A4960	CNetProcessIn::OnSkillAction
+sro_client	0x8a4ec0	sub_8A4EC0	CNetProcessIn::OnObjectTurn
+sro_client	0x8a4f80	sub_8A4F80	CNetProcessIn::OnObjectStop
+sro_client	0x8a51e0	sub_8A51E0	CNetProcessIn::OnResultError14
+sro_client	0x8a5230	sub_8A5230	CNetProcessIn::OnUserNameFlags
+sro_client	0x8a5280	sub_8A5280	CNetProcessIn::OnObjectSpeed
+sro_client	0x8a52f0	sub_8A52F0	CNetProcessIn::OnObjectHwanSpeed
+sro_client	0x8a75c0	sub_8A75C0	CNetProcessIn::OnItemOwnerReleased
+sro_client	0x8a7630	sub_8A7630	CNetProcessIn::OnHwanMode
+sro_client	0x8a7a20	sub_8A7A20	CNetProcessIn::OnResultError26
+sro_client	0x8a7a70	sub_8A7A70	CNetProcessIn::OnResultError12
+sro_client	0x8a7ac0	sub_8A7AC0	CNetProcessIn::OnSlotAlphaResult
+sro_client	0x8a7b30	sub_8A7B30	CNetProcessIn::OnResultError12Only2

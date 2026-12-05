@@ -55,6 +55,9 @@ public:
     // pack in a new CGScript window over the current process, after the running scripts are removed.
     // FALSE for an empty name or a script that does not run.
     static BOOL LoadQuestScript(const LString& strName);
+    // (inline in the result handlers): read the result byte; unless it is 1 (done) read a WORD text id
+    // and show it as a system message of nType.
+    static void ShowResultError(CMsgStreamBuffer* pMsg, int nType);
 
     // --- message handlers (opcode in brackets) ---
     // nullsub_6 / nullsub_7 / nullsub_8 [0x0FFD, 0x30A6, 0x3076]: ignored.
@@ -70,6 +73,22 @@ public:
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
+    // arrived (0x0110A7D0).
+    void OnSkillAction(CMsgStreamBuffer* pMsg);
+    // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
+    void OnObjectTurn(CMsgStreamBuffer* pMsg);
+    // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
+    // monster / COS); an own COS waits 3 s before it moves again.
+    void OnObjectStop(CMsgStreamBuffer* pMsg);
+    // 0x8A51E0 [0xB04F]: a result; an error is shown as system message 14.
+    void OnResultError14(CMsgStreamBuffer* pMsg);
+    // 0x8A5230 [0xB402]: the hostile / name flags of a user.
+    void OnUserNameFlags(CMsgStreamBuffer* pMsg);
+    // 0x8A5280 [0x30D0]: the walk and run speeds of an object.
+    void OnObjectSpeed(CMsgStreamBuffer* pMsg);
+    // 0x8A52F0 [0x3200]: the Hwan speed of an object (stored as 100 / speed).
+    void OnObjectHwanSpeed(CMsgStreamBuffer* pMsg);
     // 0x8A6580 [0x34A5]: rewind the chunk stream for the own character's data.
     void OnCharacterDataBegin(CMsgStreamBuffer* pMsg);
     // 0x8A6CA0 [0x3015]: one object appears (SpawnObject, single).
@@ -79,8 +98,20 @@ public:
     void OnObjectDespawn(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
     void OnStorageBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A75C0 [0x304D]: a dropped item loses its owner; listed again in the drop item manager.
+    void OnItemOwnerReleased(CMsgStreamBuffer* pMsg);
+    // 0x8A7630 [0x30DF]: the Hwan mode of a character.
+    void OnHwanMode(CMsgStreamBuffer* pMsg);
     // 0x8A7870 [0x30C3]: the collected NPC records (count byte, then the records; 0x8A7820 each).
     void OnNpcRecordsEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A7A20 [0xB0A7]: a result; an error is shown as system message 26.
+    void OnResultError26(CMsgStreamBuffer* pMsg);
+    // 0x8A7A70 [0xB0C6]: a result; an error is shown as system message 12.
+    void OnResultError12(CMsgStreamBuffer* pMsg);
+    // 0x8A7AC0 [0xB0C7]: every slot opaque again; result 1 carries a byte, 2 an error (system message 12).
+    void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
+    // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
+    void OnResultError12Only2(CMsgStreamBuffer* pMsg);
     // 0x8A8C00 [0x3013], 0x8A8C10 [0x3049], 0x8A9000 [0x30C2], 0x883060 [0x3101] (four copies): append the
     // message to the chunk stream.
     void OnAppendChunk(CMsgStreamBuffer* pMsg);

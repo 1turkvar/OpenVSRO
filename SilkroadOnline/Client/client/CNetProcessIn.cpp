@@ -17,7 +17,8 @@ extern void (__thiscall* CPSMission_ShowRegionLoadingScreen)(SGameProcessView* p
 
 namespace
 {
-    const WORD MSG_RESET_CLIENT_ACK = 0x34B6;   // the answer of OnResetClientRequest
+    const WORD  MSG_RESET_CLIENT_ACK = 0x34B6;   // the answer of OnResetClientRequest
+    const DWORD kSystemMessageColor  = 0xFFDBC99B;
 
     // RegisterPacketHandlers: the table of the original, in its insert order (a NULL handler is one of
     // the original's handlers not ported yet; its address follows).
@@ -54,7 +55,7 @@ namespace
         { 0xB0CB, NULL },  // 0x8A7720
         { 0xB03C, NULL },  // 0x8A8EA0
         { 0x3092, NULL },  // 0x8A7550
-        { 0x30DF, NULL },  // 0x8A7630
+        { 0x30DF, &CNetProcessIn::OnHwanMode },
         { 0x30CD, NULL },  // 0x881090
         { 0x30CE, NULL },  // 0x881100
         { 0x30D3, NULL },  // 0x881170
@@ -62,12 +63,12 @@ namespace
         { 0x30C2, &CNetProcessIn::OnAppendChunk },
         { 0x30C3, &CNetProcessIn::OnNpcRecordsEnd },
         { 0x30C8, NULL },  // 0x8A6650
-        { 0xB0C6, NULL },  // 0x8A7A70
+        { 0xB0C6, &CNetProcessIn::OnResultError12 },
         { 0x30C9, NULL },  // 0x8AA340
         { 0x30E7, NULL },  // 0x883B10
-        { 0xB0C7, NULL },  // 0x8A7AC0
+        { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
         { 0x30CA, NULL },  // 0x8A7690
-        { 0xB116, NULL },  // 0x8A7B30
+        { 0xB116, &CNetProcessIn::OnResultError12Only2 },
         { 0xB117, NULL },  // 0x8A7B80
         { 0xB420, NULL },  // 0x8A7D20
         { 0x30D4, NULL },  // 0x889D90
@@ -87,14 +88,14 @@ namespace
         { 0x3091, NULL },  // 0x8A7950
         { 0x302D, NULL },  // 0x872010
         { 0xB021, NULL },  // 0x8A5750
-        { 0xB024, NULL },  // 0x8A4EC0
-        { 0xB023, NULL },  // 0x8A4F80
+        { 0xB024, &CNetProcessIn::OnObjectTurn },
+        { 0xB023, &CNetProcessIn::OnObjectStop },
         { 0x3028, NULL },  // 0x8A50E0
-        { 0xB04F, NULL },  // 0x8A51E0
-        { 0x30D0, NULL },  // 0x8A5280
-        { 0x3200, NULL },  // 0x8A52F0
+        { 0xB04F, &CNetProcessIn::OnResultError14 },
+        { 0x30D0, &CNetProcessIn::OnObjectSpeed },
+        { 0x3200, &CNetProcessIn::OnObjectHwanSpeed },
         { 0xB070, NULL },  // 0x8A5FD0
-        { 0xB071, NULL },  // 0x8A4960
+        { 0xB071, &CNetProcessIn::OnSkillAction },
         { 0xB0BD, NULL },  // 0x8A59E0
         { 0x330F, NULL },  // 0x8A4A30
         { 0xB0BE, NULL },  // 0x8A5DA0
@@ -113,7 +114,7 @@ namespace
         { 0x3036, NULL },  // 0x8A78B0
         { 0xB03E, NULL },  // 0x880A20
         { 0xB03F, NULL },  // 0x880A70
-        { 0x304D, NULL },  // 0x8A75C0
+        { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
         { 0xB04C, NULL },  // 0x87A7B0
         { 0x3068, NULL },  // 0x873990
         { 0x305C, NULL },  // 0x8735D0
@@ -170,7 +171,7 @@ namespace
         { 0xB0B4, NULL },  // 0x872500
         { 0xB0BA, NULL },  // 0x878230
         { 0x30BB, NULL },  // 0x873D60
-        { 0xB0A7, NULL },  // 0x8A7A20
+        { 0xB0A7, &CNetProcessIn::OnResultError26 },
         { 0xB010, NULL },  // 0x8743A0
         { 0x30D6, NULL },  // 0x8811E0
         { 0x30D7, NULL },  // 0x881280
@@ -241,7 +242,7 @@ namespace
         { 0x3207, NULL },  // 0x88A820
         { 0xB0ED, NULL },  // 0x8821C0
         { 0x34BA, NULL },  // 0x8867A0
-        { 0xB402, NULL },  // 0x8A5230
+        { 0xB402, &CNetProcessIn::OnUserNameFlags },
         { 0x0FFC, NULL },  // 0x8832A0
         { 0x2000, NULL },  // 0x888DA0
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
@@ -286,6 +287,18 @@ BOOL CNetProcessIn::Dispatch(WORD wOpcode, CMsgStreamBuffer* pMsg)
         return FALSE;
     (this->*(it->second))(pMsg);
     return TRUE;
+}
+
+// (inline in each result handler)
+void CNetProcessIn::ShowResultError(CMsgStreamBuffer* pMsg, int nType)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+        return;
+    WORD wError = 0;
+    *pMsg >> wError;
+    g_pCGInterface->ShowSystemMessage(nType, wError, kSystemMessageColor, 0, 1);
 }
 
 // nullsub_6 / nullsub_7 / nullsub_8

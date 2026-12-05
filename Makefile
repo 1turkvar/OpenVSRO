@@ -1639,6 +1639,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessIn.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInNavAndSkill.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CommaFloatParse.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EffectEnumTables.obj \

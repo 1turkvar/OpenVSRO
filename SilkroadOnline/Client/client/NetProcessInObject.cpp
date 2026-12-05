@@ -3,6 +3,11 @@
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
+#include "CICharactor.h"
+#include "CIItem.h"
+#include "CDropItemManager.h"           // g_DropItemManager
+#include "CGlobalDataManager.h"         // g_GlobalDataManager: the object records
+#include "Data/SObjectDefinition.h"
 #include "CICPlayer.h"                  // g_pLocalPlayer
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
@@ -21,6 +26,8 @@ extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold
 extern void (__stdcall* HandleStorageItemList)(CMsgStreamBuffer* pMsg);                         // 0x8A8C20
 // 0x885550 (free, index ApplyGuildInfoBlock): read the collected guild information.
 extern void (__stdcall* ApplyGuildInfoBlock)(CMsgStreamBuffer* pMsg);                           // 0x885550
+// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
+extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 // 0x8AB0E0 ("OnMyCharacterEntered"): read the collected own character's data and enter the world.
 extern void (__stdcall* OnMyCharacterEntered)(CMsgStreamBuffer* pMsg);                          // 0x8AB0E0
 
@@ -35,6 +42,7 @@ namespace
     const BYTE  OBJECT_LIST_SPAWN   = 1;            // ProcessObjectList kinds
     const BYTE  OBJECT_LIST_DESPAWN = 2;
     const UINT  CONTROL_STORAGE     = 19;           // CGInterface panel: CIFStorageRoom
+    const DWORD kSystemMessageColor = 0xFFDBC99B;
 
     // 0xD879D0 (EUC-KR): "***** Big trouble. Told to destroy My Player."
     const char kDespawnOwnPlayer[] =
@@ -313,4 +321,81 @@ void CNetProcessIn::OnGroupSpawnEnd(CMsgStreamBuffer* /*pMsg*/)
     pList->m_wMsgID = MSG_OBJECT_LIST;
     ProcessObjectList(pList);
     RemoveObjList(OBJECT_LIST_SERVER);
+}
+
+// 0x8A75C0 [0x304D]
+void CNetProcessIn::OnItemOwnerReleased(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    *pMsg >> dwGID;
+    CIItem* pItem = static_cast<CIItem*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 2649));
+    pItem->m_dwOwnerId = 0;
+    pItem->m_bHasOwner = 0;
+    // The drop is listed again without an owner, with the decay time of its record.
+    const SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(pItem->m_dwRefObjId);
+    SDropSpawnPos place;
+    place.reserved00 = pItem->m_dwUnknown74;
+    place.reserved04 = pItem->m_dwUnknown78;
+    place.wRegionID  = pItem->m_wRegionId;
+    place.reserved0A = pItem->m_wPad7E;
+    place.fPosX      = pItem->m_vLocalPos.x;
+    place.fPosY      = pItem->m_vLocalPos.y;
+    place.fPosZ      = pItem->m_vLocalPos.z;
+    g_DropItemManager.AddItem(dwGID, (int)pRecord->dwDecayTime, &place, pRecord->wTypeBits, 0);
+}
+
+// 0x8A7630 [0x30DF]
+void CNetProcessIn::OnHwanMode(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byMode = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byMode;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 2685));
+    if ( pCharactor )
+        pCharactor->SetHwanMode(byMode);
+}
+
+// 0x8A7A20 [0xB0A7]
+void CNetProcessIn::OnResultError26(CMsgStreamBuffer* pMsg)
+{
+    ShowResultError(pMsg, 26);
+}
+
+// 0x8A7A70 [0xB0C6]
+void CNetProcessIn::OnResultError12(CMsgStreamBuffer* pMsg)
+{
+    ShowResultError(pMsg, 12);
+}
+
+// 0x8A7AC0 [0xB0C7]
+void CNetProcessIn::OnSlotAlphaResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    ResetAllSlotAlpha();
+    if ( byResult == 1 )
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A7B30 [0xB116]
+void CNetProcessIn::OnResultError12Only2(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+    }
 }
