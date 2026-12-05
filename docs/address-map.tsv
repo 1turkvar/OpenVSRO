@@ -31991,3 +31991,15 @@ sro_client	0x825490	sub_825490	SInterfaceNetSender::SendMultiLetter
 sro_client	0x826460	sub_826460	SInterfaceNetSender::SendItemMallPurchase
 sro_client	0x81e3b0	sub_81E3B0	SInterfaceNetSender::SendStallUpdate
 sro_client	0x82f2b0	sub_82F2B0	SItemExtraData::FindStream
+sro_client	0x81ba10	sub_81BA10	SInterfaceNetSender::RequestActionOnTarget
+sro_client	0x9ec850	sub_9EC850	AngleToDirectionXZ
+sro_client	0x9ec9a0	sub_9EC9A0	RandomInRange
+sro_client	0x9ecc70	sub_9ECC70	ComputeRegionDistanceXZ
+sro_client	0x9ecdb0	sub_9ECDB0	ComputeRegionDistance3D
+sro_client	0x9ecf10	sub_9ECF10	ComputeWorldPositionDelta
+sro_client	0x9ed130	sub_9ED130	HeadingFromVector
+sro_client	0x9ed1e0	sub_9ED1E0	ComputeRegionDistanceSquared
+sro_client	0x9ed390	sub_9ED390	MoveTowardPositionStepwise
+sro_client	0x9ed6e0	sub_9ED6E0	MoveTowardPosition
+sro_client	0x9ed850	sub_9ED850	MoveTowardPositionHorizontal
+sro_client	0x9e18f0	sub_9E18F0	FindNearestItemId
