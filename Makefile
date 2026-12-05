@@ -1731,7 +1731,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipJudge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBarWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \

@@ -30531,3 +30531,30 @@ sro_client	0x6e9b00	sub_6E9B00	CIFApprenticeShip::RefreshMembers
 sro_client	0x6ea0c0	sub_6EA0C0	CIFApprenticeShip::RenderPortrait
 sro_client	0x6ea510	sub_6EA510	CIFApprenticeShip::UpdateChildrenAndOrder
 sro_client	0x6a1eb0	sub_6A1EB0	CIFMainPopup::RefreshApprenticeShip (inline: m_pApprenticeShipWnd->RefreshMembers)
+sro_client	0x808520	sub_808520	CIFApprenticeShipJudge::DestroyObject
+sro_client	0x808540	sub_808540	CIFApprenticeShipJudge::GetSharedDispatchMetadata
+sro_client	0x808550	sub_808550	CIFApprenticeShipJudge::CIFApprenticeShipJudge
+sro_client	0x808580	sub_808580	CIFApprenticeShipJudge::GetClassMetadataAddress
+sro_client	0x808590	sub_808590	CIFApprenticeShipJudge::~CIFApprenticeShipJudge
+sro_client	0x8085c0	loc_8085C0	CIFApprenticeShipJudge::OnClickOk
+sro_client	0x8085f0	loc_8085F0	CIFApprenticeShipJudge::OnClickCancel
+sro_client	0x808600	sub_808600	CIFApprenticeShipJudge::CloseWindow
+sro_client	0x808620	sub_808620	CIFApprenticeShipJudge::OnAppraisalChanged
+sro_client	0x8086a0	sub_8086A0	CIFApprenticeShipJudge::GetClassMetadataValue
+sro_client	0x8086b0	sub_8086B0	CIFApprenticeShipJudge::CreateObject
+sro_client	0x808720	sub_808720	CIFApprenticeShipJudge::~CIFApprenticeShipJudge (scalar deleting, vslot 2)
+sro_client	0x808740	sub_808740	CIFApprenticeShipJudge::OnCreate
+sro_client	0x807400	sub_807400	CIFApprenticeShipHonorRanking::DestroyObject
+sro_client	0x807420	sub_807420	CIFApprenticeShipHonorRanking::GetSharedDispatchMetadata
+sro_client	0x807430	sub_807430	CIFApprenticeShipHonorRanking::CIFApprenticeShipHonorRanking
+sro_client	0x807460	sub_807460	CIFApprenticeShipHonorRanking::GetClassMetadataAddress
+sro_client	0x807470	sub_807470	CIFApprenticeShipHonorRanking::~CIFApprenticeShipHonorRanking
+sro_client	0x807490	sub_807490	CIFApprenticeShipHonorRanking::CloseWindow
+sro_client	0x8074b0	sub_8074B0	CIFApprenticeShipHonorRanking::OnClickClose
+sro_client	0x8075a0	sub_8075A0	CIFApprenticeShipHonorRanking::GetClassMetadataValue
+sro_client	0x8075b0	sub_8075B0	CIFApprenticeShipHonorRanking::CreateObject
+sro_client	0x807620	sub_807620	CIFApprenticeShipHonorRanking::~CIFApprenticeShipHonorRanking (scalar deleting, vslot 2)
+sro_client	0x8079c0	sub_8079C0	CIFApprenticeShipHonorRanking::OnCreate
+sro_client	0x807be0	sub_807BE0	CIFApprenticeShipHonorRanking::RefreshPage
+sro_client	0x807e20	sub_807E20	CIFApprenticeShipHonorRanking::OnPageChanged
+sro_client	0x807e30	sub_807E30	CIFApprenticeShipHonorRanking::RefreshRanking

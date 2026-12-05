@@ -2,6 +2,7 @@
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
 #include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
+#include "CIFApprenticeShipHonorRanking.h"
 #include "CIFPartyMatch.h"
 #include "CIFQuickPartyWnd.h"
 #include "CIFEquipment.h"
@@ -1622,7 +1623,6 @@ extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE b
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
 extern void (__thiscall* CIFFortressMakeItemWnd_SetModeAndFillTabs)(CIFWnd* pWnd, int nMode);    // 0x75B5B0
-extern void (__thiscall* CIFApprenticeShipHonorRanking_RefreshRanking)(CIFWnd* pWnd);            // 0x807E30
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2527,7 +2527,7 @@ void CGInterface::ToggleApprenticeShipHonorRankWnd(BYTE bOpen)
         if ( m_windows.FindValueByKey(WND_HONOR_RANK, true) )
             return;
         CIFWnd* pWnd = CreateSectionWindow(this, "ApprenticeShipHonorRankWnd", WND_HONOR_RANK);
-        CIFApprenticeShipHonorRanking_RefreshRanking(pWnd);
+        static_cast<CIFApprenticeShipHonorRanking*>(pWnd)->RefreshRanking();
         g_pCGInterface->CenterWndAndSavePosition(WND_HONOR_RANK, NULL);
         pWnd->SetVisible(1);
         g_pCGInterface->OnWndToggled(pWnd);
