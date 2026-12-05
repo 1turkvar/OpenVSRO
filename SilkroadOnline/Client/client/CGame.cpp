@@ -1802,6 +1802,8 @@ void CGame::LoadStartupOptions()
     {
         SDivisionInfo* pDivision = new SDivisionInfo;
         archive.ReadString(pDivision->strName);
+        BYTE byNameEnd;                  // every string of the file is followed by its terminating 0
+        archive.ReadValue(byNameEnd);    // (the launcher reads length + 1 bytes, BSClientDlg.cpp)
         BYTE byGatewayCount;
         archive.ReadValue(byGatewayCount);
         SGatewayInfo emptyGateway;
@@ -1812,8 +1814,8 @@ void CGame::LoadStartupOptions()
             SGatewayInfo& gateway = pDivision->vecGateway[byGateway];
             gateway.byIndex = byGateway;
             archive.ReadString(gateway.strAddress);
-            BYTE byUnused;
-            archive.ReadValue(byUnused);
+            BYTE byAddressEnd;           // the address's terminating 0
+            archive.ReadValue(byAddressEnd);
         }
         vecDivisions.push_back(pDivision);
     }

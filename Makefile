@@ -2937,14 +2937,26 @@ CL_SYSLIBS = kernel32.lib user32.lib gdi32.lib advapi32.lib shell32.lib ole32.li
 CL_DXLIBS = "$(DXSDK_LIB)\d3d9.lib" "$(DXSDK_LIB)\d3dx9.lib" "$(DXSDK_LIB)\dsound.lib" \
             "$(DXSDK_LIB)\dxguid.lib" "$(DXSDK_LIB)\ddraw.lib"
 
+!IFDEF CLIENT_RES
+CL_RES = $(CL_OBJ)\client.res
+!ELSE
+CL_RES = $(CL_OBJ)\client_min.res
+!ENDIF
+
 client: $(BIN)\sro_client.exe
 
-$(BIN)\sro_client.exe: $(BIN) $(LN_OBJ)\ThirdParty\zlib-1.1.4 $(CL_OBJS) $(LN_ZLIB_OBJS)
+$(CL_OBJ)\client.res: $(CLIENT_RES)
+	python -I tools\copy_pe_resources.py "$(CLIENT_RES)" $@
+
+$(CL_OBJ)\client_min.res: SilkroadOnline\Client\client\client_min.rc
+	rc /fo$@ SilkroadOnline\Client\client\client_min.rc
+
+$(BIN)\sro_client.exe: $(BIN) $(LN_OBJ)\ThirdParty\zlib-1.1.4 $(CL_OBJS) $(LN_ZLIB_OBJS) $(CL_RES)
 !IFNDEF DXSDK_LIB
 	@echo nmake client needs DXSDK_LIB=^<DirectX 9 SDK Lib folder^> (see the Makefile) && exit 1
 !ENDIF
 	link @<<
-$(LDFLAGS) /out:$@ $(CL_OBJS) $(LN_ZLIB_OBJS) $(CL_DXLIBS) $(CL_SYSLIBS)
+$(LDFLAGS) /out:$@ $(CL_OBJS) $(LN_ZLIB_OBJS) $(CL_RES) $(CL_DXLIBS) $(CL_SYSLIBS)
 <<
 	$(MT_EMBED)
 # <<< sro_client exe

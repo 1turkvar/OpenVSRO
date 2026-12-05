@@ -83,16 +83,16 @@ int CPrimTexture::OnQueryName(void* pNamePath, int nContext)
     // Query the loaded device texture.
     if (m_runtime.GetTexture())
     {
-        void* tex = m_runtime.GetTexture();
+        IDirect3DTexture9* tex = m_runtime.GetTexture();
 
-        // IDirect3DTexture9 wrapper: slot 17 fills a D3DSURFACE_DESC-like 8-dword block.
-        DWORD desc[8] = {0};
-        typedef void (__thiscall* FnGetLevelDesc)(void*, int, DWORD*);
-        ((FnGetLevelDesc)(*(void***)tex)[17])(tex, 0, desc);
+        // IDirect3DTexture9::GetLevelDesc (vtable slot 17) of the top level.
+        D3DSURFACE_DESC desc;
+        memset(&desc, 0, sizeof(desc));
+        tex->GetLevelDesc(0, &desc);
 
-        int width  = (int)desc[6];
-        int height = (int)desc[7];
-        int format = (int)desc[0];
+        int width  = (int)desc.Width;
+        int height = (int)desc.Height;
+        int format = (int)desc.Format;
 
         int mipLevels;
         if (!ComputeMipLevels(width, height, &mipLevels))
@@ -136,22 +136,20 @@ int CPrimTexture::LoadFromParams(int width, int height, int format, int levels)
 // 0xC1D1E0
 int CPrimTexture::BuildNormalMap()
 {
-    void* tex = m_runtime.GetTexture();
+    IDirect3DTexture9* tex = m_runtime.GetTexture();
 
-    DWORD desc[8];
-    typedef void (__thiscall* FnGetLevelDesc)(void*, int, DWORD*);
-    ((FnGetLevelDesc)(*(void***)tex)[17])(tex, 0, desc);
-
-    // IDirect3DTexture9::LockRect (slot 19) -> {pitch, pBits}; non-zero return means it could not lock.
-    int locked[2] = {0, 0};
-    typedef long (__thiscall* FnLockRect)(void*, int, int*, void*, int);
-    if (((FnLockRect)(*(void***)tex)[19])(tex, 0, locked, 0, 0))
+    // IDirect3DTexture9::GetLevelDesc (slot 17) and LockRect (slot 19) of the top level; a failed
+    // lock ends the build.
+    D3DSURFACE_DESC desc;
+    tex->GetLevelDesc(0, &desc);
+    D3DLOCKED_RECT locked = {0, NULL};
+    if (tex->LockRect(0, &locked, NULL, 0))
         return 0;
 
-    int   pitch = locked[0];
-    BYTE* pBits = (BYTE*)locked[1];
-    unsigned width  = desc[6];
-    unsigned height = desc[7];
+    int   pitch = locked.Pitch;
+    BYTE* pBits = (BYTE*)locked.pBits;
+    unsigned width  = desc.Width;
+    unsigned height = desc.Height;
     const int pitchTexels = pitch >> 2;
 
     for (unsigned row = 0; row < height; ++row)
@@ -176,8 +174,7 @@ int CPrimTexture::BuildNormalMap()
     }
 
     // IDirect3DTexture9::UnlockRect (slot 20).
-    typedef long (__thiscall* FnUnlockRect)(void*, int);
-    ((FnUnlockRect)(*(void***)tex)[20])(tex, 0);
+    tex->UnlockRect(0);
 
     m_state = 2;
     return 1;
