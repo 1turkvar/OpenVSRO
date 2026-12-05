@@ -2646,6 +2646,23 @@ DWORD CGlobalDataManager::FindRecordIdByName(LWString strCodeName)
 // The item option finders (CSOItem / CSOPackageItem)
 // ================================================================================================
 
+// 0x937FA0
+CNPCChatData* CGlobalDataManager::FindNpcChatData(DWORD dwRefObjId)
+{
+    LMap<DWORD, CNPCChatData*>::Type::iterator it = m_mapNPCChat.find(dwRefObjId);
+    if (it == m_mapNPCChat.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x938000: the original looks the row up twice.
+SNPCChatRecord* CGlobalDataManager::GetMessageTipData(DWORD dwRefObjId)
+{
+    if (!FindNpcChatData(dwRefObjId))
+        return NULL;
+    return FindNpcChatData(dwRefObjId)->GetData();
+}
+
 // 0x9380C0
 CMagicOptionData* CGlobalDataManager::FindMagicOption(DWORD dwId)
 {

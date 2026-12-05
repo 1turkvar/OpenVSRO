@@ -247,10 +247,12 @@ private:
     // --- the text list ---
     // 0x6FAA70: every row whose value is pOption loses it.
     void ClearRowOption(SNPCTalkOption* pOption);
-    // 0x6FABC0: free the options of the rows, then delete every row.
+public:
+    // 0x6FABC0 (also CNetProcessIn::OnNpcSelected): free the options of the rows, then delete every row.
     void ClearTalkLines();
     // 0x6FB530: the panel shows only the text strText (kept in m_strDialogText) and an empty line.
     void SetDialogText(const LWString& strText);
+private:
     // 0x6F7FC0 / 0x6F8080: a numbered answer line strText (option OPTION_SCRIPT_ANSWER with the value
     // byValue / OPTION_END_TALK) in dwColor; *pIndex counts it.
     void AddScriptAnswer(int* pIndex, BYTE byValue, LWString strText, DWORD dwColor);
@@ -279,6 +281,8 @@ private:
     // (request block, boxes). FALSE when pOption is not a fortress option or the player has no
     // fortress.
     BOOL HandleFortressOption(const SNPCTalkOption* pOption);
+public:
+    // (FinishMenu .. AddArenaOption: also CNetProcessIn::OnNpcSelected)
     // 0x7001A0: the menu ends: the "end" line when m_bAppendEndLine; the panel is shown when the NPC
     // has functions (or the player is in area 0x10001); the scroll bar to the top.
     void FinishMenu(int nIndex);
@@ -293,6 +297,7 @@ private:
     // 0x6F87B0: the arena line of the option dwOption (wArena: bit 15 cancel, low nibble the arena
     // kind, bits 4..7 the rule mask) numbered nIndex. Returns the next one.
     int  AddArenaOption(int nIndex, DWORD dwOption, short wArena);
+private:
     // 0x6F98D0: the two reverse portal lines (last return point / last death point).
     void AddReversePortalOptions(int* pIndex);
 

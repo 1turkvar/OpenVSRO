@@ -32,6 +32,21 @@
 #include <stdio.h>                      // swprintf_s
 #include "CICharactor.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
+#include "CIF_NPCWindow.h"
+#include "CIF_NPCTalk.h"
+#include "CICNPC.h"                     // g_CICNPCRuntimeClass
+#include "CICMonster.h"                 // g_CICMonsterRuntimeClass
+#include "CICCos.h"                     // g_CICCosRuntimeClass
+#include "CITeleportGate.h"             // g_CITeleportGateRuntimeClass
+#include "Data/CTeleportBuilding.h"
+#include "Data/CItemData.h"
+#include "Data/NPCChatData.h"
+#include "Data/SObjectDefinition.h"
+#include "TypeID.h"
+#include "SDungeonEntry.h"
+#include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "CNIFUnderMenuBar.h"
+#include "CNIFEventWord.h"
 
 // --- unported callees ---
 class CIFMainPopup;                     // unported
@@ -51,13 +66,16 @@ extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWStrin
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);             // 0x6A1D20
 // 0x7B60A0 (CIFPlayerMiniInfo, index RefreshPkPenaltyTooltip): the PK tooltip of the player window (11).
 extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlayerMiniInfo);       // 0x7B60A0
-// The NPC window (CIF_NPCWindow, interface 30) and its talk panel (CIF_NPCTalk).
-class CIF_NPCTalk;
-extern CIF_NPCTalk* (__thiscall* CIF_NPCWindow_GetTalk)(CIFWnd* pWnd);                      // 0x703FC0 (inline)
-extern void (__thiscall* CIF_NPCTalk_ShowNpcMenu)(CIF_NPCTalk* pTalk);                     // 0x701540
-extern BOOL (__thiscall* CIF_NPCTalk_HasMenu)(CIF_NPCTalk* pTalk, BYTE byMenu);            // 0x5B9180
-// 0x6F9510 (CIF_NPCTalk, index ShowCountMsgBoxAndNotify): the count message box of dwCount.
-extern void (__thiscall* CIF_NPCTalk_ShowCountMsgBoxAndNotify)(CIF_NPCTalk* pTalk, DWORD dwCount);  // 0x6F9510
+// 0x8CBAA0 (CGlobalDataManager, index NotifyKind3): the selected NPC's reference id.
+extern void (__thiscall* CGlobalDataManager_NotifyKind3)(CGlobalDataManager* pData, DWORD dwRefObjId); // 0x8CBAA0
+// 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
+extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
+// 0x747890 (CIFGhaCha, index ClearInventorySlot): the gacha window drops the inventory slot nSlot.
+extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlot);               // 0x747890
+// CIFEquipment (unported; the main popup's second panel): the item of slot nSlot, its update and flash.
+extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
+extern void (__thiscall* CIFEquipment_UpdateEquipSlot)(CIFWnd* pEquipment, int nSlot, CSOItem* pItem); // 0x6AE1B0
+extern void (__thiscall* CIFEquipment_StartSlotFlash2)(CIFWnd* pEquipment, int nSlot);            // 0x6AB8C0
 // 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
 extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
@@ -86,12 +104,12 @@ namespace
     // talk's menu map inline, then asks HasMenu for 21 and 22).
     void ShowNpcJobMenu()
     {
-        CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow());
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
         for ( BYTE byMenu = NPC_MENU_JOB_FIRST; byMenu <= NPC_MENU_JOB_LAST; ++byMenu )
         {
-            if ( CIF_NPCTalk_HasMenu(pTalk, byMenu) )
+            if ( pTalk->HasFunction(byMenu) )
             {
-                CIF_NPCTalk_ShowNpcMenu(pTalk);
+                pTalk->ShowNpcMenu();
                 return;
             }
         }
@@ -109,6 +127,38 @@ namespace
     const WORD  ERROR_PARTY_JOIN_CANCELLED = 0x2C10;   // OnJoinPartyAck: closes the invitation box instead
     const int   MSGBOX_PARTY_INVITATION    = 6;        // CMessageBoxManager::CloseMessageBox
     const BYTE  ACTION_LOCK_MODE    = 2;        // CGInterface::m_by620 values from 2 keep the action flag
+
+    const BYTE  RESULT_ERROR_2      = 2;        // OnNpcSelected
+    const WORD  ERROR_CANT_SWAP_JOB_ITEM = 0x6007;
+    const BYTE  VITAL_INFO_HP       = 0x01;     // the vital mask of a selected non-user
+    const BYTE  VITAL_INFO_MP       = 0x02;
+    const BYTE  VITAL_INFO_ABNORMAL = 0x04;
+    const int   ASSERT_LINE_VITAL_MP       = 261;
+    const int   ASSERT_LINE_VITAL_ABNORMAL = 262;
+    const int   ASSERT_LINE_NPC_GATE       = 344;   // the GetGidObjectChecked lines of 0xB045
+    const int   ASSERT_LINE_NPC_RECORD     = 459;
+    const int   ASSERT_LINE_NPC_GATE_TIP   = 596;
+    const BYTE  NPC_FUNCTION_2          = 2;        // the server's NPC function ids (CIF_NPCTalk::HasFunction)
+    const BYTE  NPC_FUNCTION_STORE      = 4;
+    const BYTE  NPC_FUNCTION_5          = 5;
+    const BYTE  NPC_FUNCTION_JOB        = 12;
+    const BYTE  NPC_FUNCTION_TELEPORT   = 28;
+    const BYTE  NPC_FUNCTION_FORTRESS   = 31;
+    const BYTE  NPC_FUNCTION_ARENA      = 33;
+    const BYTE  JOB_STATE_NONE          = 4;        // a selected user without a job level
+    const int   NPC_OPTION_FLAG_WAR     = 0x38;     // CIF_NPCTalk option ids
+    const DWORD NPC_OPTION_ARENA        = 0x3A;
+    const int   CONTROL_GHACHA          = 140;      // CGInterface panel: CIFGhaCha
+    const DWORD NIF_UNDER_MENU_BAR      = 175;      // CNInterfaceResource ids
+    const DWORD NIF_EVENT_WORD          = 178;
+    const BYTE  ITEM_CHANGE_REF_ID      = 0x01;     // OnItemChanged mask bits
+    const BYTE  ITEM_CHANGE_OPT_LEVEL   = 0x02;
+    const BYTE  ITEM_CHANGE_VARIANCE    = 0x04;
+    const BYTE  ITEM_CHANGE_QUANTITY    = 0x08;
+    const BYTE  ITEM_CHANGE_DURABILITY  = 0x10;
+    const BYTE  ITEM_CHANGE_MAGIC_PARAMS = 0x20;
+    const BYTE  ITEM_CHANGE_STATE       = 0x40;
+    const BYTE  ITEM_CHANGE_REMAIN_TIME = 0x80;
 
     CIFExchange* GetExchangeWnd()
     {
@@ -545,7 +595,7 @@ void CNetProcessIn::OnGuildNpcMenuResult(CMsgStreamBuffer* pMsg)
     *pMsg >> byResult;
     if ( byResult == 1 )
     {
-        CIF_NPCTalk_ShowNpcMenu(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()));
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
     }
     else if ( byResult == 2 )
     {
@@ -667,8 +717,8 @@ void CNetProcessIn::OnGuildNpcMenuResultChecked(CMsgStreamBuffer* pMsg)
     {
         if ( CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow() )
         {
-            if ( CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(pNpcWnd) )
-                CIF_NPCTalk_ShowNpcMenu(pTalk);
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWnd)->GetTalk() )
+                pTalk->ShowNpcMenu();
         }
     }
     else if ( byResult == 2 )
@@ -906,7 +956,7 @@ void CNetProcessIn::OnGuildWarCompensation(CMsgStreamBuffer* pMsg)
     {
         DWORD dwCount = 0;
         *pMsg >> dwCount;
-        CIF_NPCTalk_ShowCountMsgBoxAndNotify(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()), dwCount);
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowGuildWarCompensation(dwCount);
     }
     else if ( byResult == 2 )
     {
@@ -976,9 +1026,9 @@ void CNetProcessIn::OnGuildLeft(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow();
-        CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(pNpcWnd);
-        if ( pNpcWnd->IsVisible() && CIF_NPCTalk_HasMenu(pTalk, NPC_MENU_GUILD) )
-            CIF_NPCTalk_ShowNpcMenu(pTalk);
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWnd)->GetTalk();
+        if ( pNpcWnd->IsVisible() && pTalk->HasFunction(NPC_MENU_GUILD) )
+            pTalk->ShowNpcMenu();
         g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MLEAVE_SUCCESS")),
                                            LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
     }
@@ -1069,7 +1119,7 @@ void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
     if ( byResult == 1 )
     {
         g_charDependentData.ReadGuildData(pMsg);
-        CIF_NPCTalk_ShowNpcMenu(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()));
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
         static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
         static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
         wchar_t szText[256];
@@ -1099,6 +1149,387 @@ void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
         else
         {
             g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+        }
+    }
+}
+
+// 0x88B200 [0xB045]
+void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
+{
+    BYTE byFlagWarKind = 0;
+    m_uiEventInfo.Reset();
+    BYTE bHasArena = 0;
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    g_pCGInterface->m_bSelectRequested = 0;     // inline 0x7787B0
+    if ( byResult == RESULT_ERROR_2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_CANT_SWAP_JOB_ITEM )
+            g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_STRGERR_CANT_SWAP_JOBITEM")->c_str());
+        return;
+    }
+    if ( byResult != 1 )
+        return;
+
+    DWORD dwObjectId = 0;
+    *pMsg >> dwObjectId;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(dwObjectId);
+    if ( !pObject )
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;       // the rest is skipped
+        return;
+    }
+    CIF_NPCWindow* pNpcWindow = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow());
+    CIF_NPCTalk* pTalk = pNpcWindow->GetTalk();
+    pTalk->m_setNpcFunctions.clear();
+
+    if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) && dwObjectId != g_dwLocalPlayerGID )
+    {
+        CICharactor* pChar = static_cast<CICharactor*>(pObject);
+        g_pCGInterface->SetSelectedTarget(pObject);
+        if ( SObjectDefinition* pRef = pChar->GetEffectiveReferenceData() )
+            CGlobalDataManager_NotifyKind3(&g_GlobalDataManager, pRef->dwID);
+        // A summoned COS of TypeID4 3 / 4 only becomes the target.
+        if ( pObject->IsKindOf(&g_CICCosRuntimeClass) && STypeID(pChar->m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
+        {
+            CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+            g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;     // inline 0x7789E0
+            return;
+        }
+        if ( !pObject->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            BYTE byVitalMask = 0;
+            *pMsg >> byVitalMask;
+            if ( byVitalMask & VITAL_INFO_HP )
+            {
+                DWORD dwHealth = 0;
+                *pMsg >> dwHealth;
+                pChar->m_dwUnknown450 = dwHealth;   // inline setter 0x9C7870
+                pChar->SetHealth(dwHealth);
+            }
+            if ( (byVitalMask & VITAL_INFO_MP) && !BSAssertDialog(ASSERT_LINE_VITAL_MP, kSourceFile, "!(byMask & VITAL_INFO_MP)") )
+                __debugbreak();
+            if ( (byVitalMask & VITAL_INFO_ABNORMAL)
+                 && !BSAssertDialog(ASSERT_LINE_VITAL_ABNORMAL, kSourceFile, "!(byMask & VITAL_INFO_ABNORMAL)") )
+                __debugbreak();
+        }
+        BYTE byFunctionCount = 0;
+        *pMsg >> byFunctionCount;
+        for ( int nLeft = byFunctionCount; nLeft > 0; --nLeft )
+        {
+            BYTE byFunction = 0;
+            *pMsg >> byFunction;
+            pTalk->m_setNpcFunctions.insert(byFunction);       // inline 0x6FCD00
+            if ( byFunction == NPC_FUNCTION_ARENA )
+                bHasArena = 1;
+        }
+        if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+        {
+            BYTE byJobState = 0;
+            *pMsg >> byJobState;
+            if ( byJobState != JOB_STATE_NONE )
+            {
+                BYTE byJobLevel = 0;
+                *pMsg >> byJobLevel;
+                static_cast<CICUser*>(pObject)->SetJobLevel(byJobLevel);
+            }
+        }
+    }
+    else if ( pObject->IsKindOf(&g_CITeleportGateRuntimeClass) )
+    {
+        CIGIDObject* pGate = CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_GATE);
+        if ( CTeleportBuilding* pBuilding = g_GlobalDataManager.FindTeleportBuilding(pGate->m_dwRefObjId) )
+        {
+            if ( pBuilding->GetRecord()->strCodeName == L"STORE_TOMB_GATE_IN" )
+            {
+                BYTE byEntry = 0;
+                *pMsg >> byEntry;
+                SDungeonEntry& entry = g_pLocalPlayer->m_aDungeon[0];
+                entry.byUnknown0 = byEntry;
+                entry.dwUnknown1 = 0;
+                entry.byUnknown5 = 0;
+            }
+            if ( pBuilding->GetRecord()->strCodeName == L"STORE_DESERT_MERCHANT_HUNTER_GATE"
+                 || pBuilding->GetRecord()->strCodeName == L"STORE_DESERT_THIEF_GATE" )
+            {
+                WORD wHunterSide = 0;
+                WORD wThiefSide = 0;
+                *pMsg >> wHunterSide;
+                *pMsg >> wThiefSide;
+                static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetGateUserCounts(wHunterSide, wThiefSide);
+            }
+            if ( pBuilding->GetRecord()->strCodeName == L"INS_TEMPLE_SETH_TELEPORT" )
+            {
+                BYTE byCurrent = 0;
+                BYTE byNext = 0;
+                *pMsg >> byCurrent;
+                *pMsg >> byNext;
+                static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->SetShrineEntrance(byCurrent, byNext);
+            }
+        }
+        BYTE byFunctionCount = 0;
+        *pMsg >> byFunctionCount;
+        for ( int nLeft = byFunctionCount; nLeft > 0; --nLeft )
+        {
+            BYTE byFunction = 0;
+            *pMsg >> byFunction;
+            pTalk->m_setNpcFunctions.insert(byFunction);
+        }
+    }
+
+    // The fortress / flag war / arena values of the NPC's functions.
+    if ( pTalk->HasFunction(NPC_FUNCTION_FORTRESS) )
+        *pMsg >> m_uiEventInfo.wFieldC2;
+    if ( pObject->IsExactKindOf(&g_CICNPCRuntimeClass) )
+        *pMsg >> byFlagWarKind;
+    WORD wArena = 0;
+    if ( pObject->IsExactKindOf(&g_CICNPCRuntimeClass) && bHasArena == 1 )
+        *pMsg >> wArena;
+    const DWORD dwRefObjId = CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_RECORD)->m_dwRefObjId;
+    SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwRefObjId);
+    g_GlobalDataManager.GetTIDFromObjectID(dwRefObjId);         // not used
+    if ( pRecord->dwLinkID )
+    {
+        WORD wLinkValue = 0;
+        *pMsg >> wLinkValue;
+        m_uiEventInfo.dwSenderId = pRecord->dwLinkID;
+        m_uiEventInfo.dwField00  = dwObjectId;
+        m_uiEventInfo.wField0C   = wLinkValue;
+    }
+    if ( pTalk )
+        pTalk->SetRequest(m_uiEventInfo);
+    pNpcWindow->SetVisible(0);
+
+    if ( pObject->IsKindOf(&g_CICNPCRuntimeClass) )
+    {
+        pNpcWindow->GetTalk()->ClearTalkLines();
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        // A job NPC tells a trader / hunter / thief the dungeon state.
+        if ( pTalk->HasFunction(NPC_FUNCTION_JOB) && g_pLocalPlayer->GetJobType() == 1 )
+        {
+            BYTE byState = 0;
+            *pMsg >> byState;
+            if ( byState )
+            {
+                g_pLocalPlayer->SetDungeonState(byState, 0, 0);
+            }
+            else
+            {
+                BYTE byValue1 = 0;
+                BYTE byValue2 = 0;
+                *pMsg >> byValue1;
+                *pMsg >> byValue2;
+                g_pLocalPlayer->SetDungeonState(0, byValue1, byValue2);
+            }
+        }
+        int nIndex = pTalk->BuildNpcMenu();
+        if ( byFlagWarKind )
+            nIndex = pTalk->AddFlagWarOption(nIndex, NPC_OPTION_FLAG_WAR, byFlagWarKind);
+        pTalk->FinishMenu(nIndex);
+        if ( bHasArena == 1 )
+        {
+            nIndex = pTalk->BuildNpcMenu();
+            if ( wArena )
+                nIndex = pTalk->AddArenaOption(nIndex, NPC_OPTION_ARENA, (short)wArena);
+            pTalk->FinishMenu(nIndex);
+        }
+        const int bStore = pTalk->HasFunction(NPC_FUNCTION_STORE) ? 1 : 0;
+        static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true))->SetPurchaseButtonsVisible(0);
+        static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true))->SetPurchaseButtonsVisible(bStore);
+    }
+    else if ( (pObject->IsKindOf(&g_CICMonsterRuntimeClass) || pObject->IsKindOf(&g_CICCosRuntimeClass))
+              && !pTalk->HasFunction(NPC_FUNCTION_5) && pTalk->HasFunction(NPC_FUNCTION_2) )
+    {
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        pNpcWindow->GetTalk()->FinishMenu(pNpcWindow->GetTalk()->BuildNpcMenu());
+    }
+    else if ( pObject->IsKindOf(&g_CITeleportGateRuntimeClass) )
+    {
+        static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->SetWindowMode(1);
+        pNpcWindow->SetNpcUniqueId(dwObjectId);
+        const DWORD dwGateRefObjId =
+            CIGIDObject::GetGidObjectChecked(dwObjectId, kSourceFile, ASSERT_LINE_NPC_GATE_TIP)->m_dwRefObjId;
+        LWString strTip(L"");
+        if ( SNPCChatRecord* pChat = g_GlobalDataManager.GetMessageTipData(dwGateRefObjId) )
+            strTip.assign(*g_TextStringManager.GetText(pChat->strMsg1StrID), 0, LWString::npos);
+        pNpcWindow->GetTalk()->SetDialogText(strTip);
+        int nIndex = pNpcWindow->GetTalk()->BuildNpcMenu();
+        if ( pTalk->HasFunction(NPC_FUNCTION_TELEPORT) )
+            nIndex = pNpcWindow->GetTalk()->AppendTeleportOptions(pMsg, nIndex);
+        pNpcWindow->GetTalk()->FinishMenu(nIndex);
+    }
+
+    pNpcWindow->RequestTailReorder();
+    if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+    g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;
+}
+
+// 0x88BF30 [0x3040]
+void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
+{
+    BYTE bySlot = 0;
+    BYTE byMask = 0;
+    *pMsg >> bySlot;
+    *pMsg >> byMask;
+    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CSOItem item;
+    CIFWnd* pGhaCha = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GHACHA, true);    // inlined 0x799660
+    // Slots below 13 are the equipment, the others the inventory (slot - 13).
+    const bool bInventory = bySlot >= EQUIPMENT_SLOT_COUNT;
+    const int  nInventorySlot = (BYTE)(bySlot - EQUIPMENT_SLOT_COUNT);
+
+    // A gacha exchange coupon (TypeID 3/3/14/2) of the slot: its prize (magic params 0 = item, 1 = count)
+    // is announced and the params are dropped.
+    if ( bInventory )
+    {
+        CSOItem* pSlotItem = pInventory->GetItemAt(nInventorySlot);
+        if ( STypeID(pSlotItem->GetRefObjData()->wTypeBits).IsTypeId_3_3_14_2() )
+        {
+            CSOItem::MagicParamMap* pParams = pSlotItem->GetMagicParams();
+            const DWORD dwPrizeItemId = pParams->find(0)->second;
+            const DWORD dwPrizeCount  = pParams->find(1)->second;
+            SItemRecord* pPrize = g_GlobalDataManager.FindItemDataOnDemand(dwPrizeItemId)->GetRecord();
+            wchar_t szText[256];
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GACHA_EXCHANGE")->c_str(),
+                       g_TextStringManager.GetText(pPrize->strNameStrID)->c_str(), dwPrizeCount);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            pSlotItem->ClearMagicParams();
+        }
+    }
+    if ( byMask & ITEM_CHANGE_REF_ID )
+    {
+        DWORD dwRefItemId = 0;
+        *pMsg >> dwRefItemId;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            item.SetRefItemId(dwRefItemId);
+            pInventory->RefreshSlot(nInventorySlot, &item);
+            pInventory->FlashSlot2(nInventorySlot);
+            if ( pGhaCha )
+                CIFGhaCha_ClearInventorySlot(pGhaCha, nInventorySlot);
+            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+                ->RefreshItemShortcuts(nInventorySlot, dwRefItemId, 0);
+        }
+        else
+        {
+            item = *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+            item.SetRefItemId(dwRefItemId);
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+            CIFEquipment_StartSlotFlash2(pEquipment, bySlot);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_OPT_LEVEL )
+    {
+        BYTE byOptLevel = 0;
+        *pMsg >> byOptLevel;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item.SetOptLevel(byOptLevel);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_VARIANCE )
+    {
+        unsigned __int64 qwVariance = 0;
+        *pMsg >> qwVariance;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item.SetVariance(qwVariance);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_QUANTITY )
+    {
+        WORD wQuantity = 0;
+        *pMsg >> wQuantity;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            const WORD wOldQuantity = (WORD)item.GetOverlapCount();
+            if ( wQuantity > wOldQuantity )
+            {
+                // A gained consumable (TypeID 3/3/11 4 / 5 / 3) is announced with the gained count.
+                SItemRecord* pRecord = g_GlobalDataManager.FindItemDataOnDemand(item.GetRefItemId())->GetRecord();
+                const STypeID type(pRecord->wTypeBits);
+                if ( type.IsTypeId_3_3_11_4() || type.IsTypeId_3_3_11_5() || type.IsTypeId_3_3_11_3() )
+                {
+                    wchar_t szText[256];
+                    swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_ITEM_EXPENDABLE")->c_str(),
+                               g_TextStringManager.GetText(pRecord->strNameStrID)->c_str(), wQuantity - wOldQuantity);
+                    g_pCGInterface->ShowSystemMessageByType(0, szText);
+                }
+            }
+            item.SetQuantity(wQuantity);
+            if ( !wQuantity )
+                item.m_bValid = 0;
+            pInventory->RefreshSlot(nInventorySlot, &item);
+            static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))->RebuildFromInventory();
+        }
+        else
+        {
+            item = *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+            item.SetQuantity(wQuantity);
+            if ( !wQuantity )
+                item.m_bValid = 0;
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_DURABILITY )
+    {
+        DWORD dwDurability = 0;
+        *pMsg >> dwDurability;
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item.SetDurability(dwDurability);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_MAGIC_PARAMS )
+    {
+        item = bInventory ? *pInventory->GetItemAt(nInventorySlot) : *CIFEquipment_GetEquipSlotObject(pEquipment, bySlot);
+        item.ReadMagicParams(pMsg);
+        item.ApplyAllStatRolls(item.GetRefObjData()->wTypeBits);
+        if ( bInventory )
+            pInventory->RefreshSlot(nInventorySlot, &item);
+        else
+            CIFEquipment_UpdateEquipSlot(pEquipment, bySlot, &item);
+    }
+    if ( byMask & ITEM_CHANGE_STATE )
+    {
+        BYTE byState = 0;
+        *pMsg >> byState;
+        if ( bInventory )
+        {
+            pInventory->ApplySlotStateAt(nInventorySlot, byState);
+            item = *pInventory->GetItemAt(nInventorySlot);
+            static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+                ->RefreshShortcutsForSkill(nInventorySlot);
+        }
+    }
+    if ( byMask & ITEM_CHANGE_REMAIN_TIME )
+    {
+        DWORD dwSeconds = 0;
+        *pMsg >> dwSeconds;
+        if ( bInventory )
+        {
+            item = *pInventory->GetItemAt(nInventorySlot);
+            const __int64 n64RemainMs = 1000LL * dwSeconds;
+            if ( item.GetRemainTime() > 0 && item.GetRemainTime() < n64RemainMs )
+                pInventory->StartSlotTimer5(nInventorySlot);
+            item.SetRemainTime(n64RemainMs);
+            pInventory->RefreshSlot(nInventorySlot, &item);
         }
     }
 }

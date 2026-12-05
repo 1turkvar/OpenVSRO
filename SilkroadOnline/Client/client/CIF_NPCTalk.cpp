@@ -38,6 +38,7 @@
 #include "CQuestData.h"
 #include "TeleportLink.h"
 #include "Data/TeleportData.h"
+#include "Data/NPCChatData.h"           // SNPCChatRecord (GetMessageTipData)
 #include "Data/CTeleportBuilding.h"
 #include "Data/CItemData.h"
 #include "Data/CSkillData.h"
@@ -94,20 +95,6 @@ extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat,
 // 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue with a ',' every
 // nGroupDigits digits from the right.
 extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);
-// The npcchat.txt record (CNPCChatData::GetData, the folded "this + 4" 0x97B5F0; the class is
-// unported): the text key of the NPC's message tip.
-struct SNPCChatRecordView
-{
-    BYTE     reserved_00[0x20];
-    LWString strTextKey;        // +0x20 the tip shown as the dialog text
-    LWString strText2;          // +0x3C (read, not used)
-};
-C_ASSERT(offsetof(SNPCChatRecordView, strTextKey) == 0x20);
-C_ASSERT(offsetof(SNPCChatRecordView, strText2)   == 0x3C);
-// 0x938000 (CGlobalDataManager, index GetMessageTipData; the CNPCChatData of m_mapNPCChat): the
-// npcchat.txt record of dwNpcId; NULL.
-extern SNPCChatRecordView* (__thiscall* CGlobalDataManager_FindNpcChatRecord)(CGlobalDataManager* pMgr,
-                                                                              DWORD dwNpcId);         // 0x938000
 
 namespace
 {
@@ -1703,13 +1690,13 @@ int CIF_NPCTalk::BuildNpcMenu()
     const DWORD dwNpcRefObjId = GetNpcWindow()->GetNpcRefObjId();
     CIGIDObject* pSelected = CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());
     SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwNpcRefObjId);
-    SNPCChatRecordView* pChat = CGlobalDataManager_FindNpcChatRecord(&g_GlobalDataManager, dwNpcRefObjId);
+    SNPCChatRecord* pChat = g_GlobalDataManager.GetMessageTipData(dwNpcRefObjId);
 
     // The dialog text: the NPC's message tip.
-    if ( pChat && !pChat->strTextKey.empty() )
+    if ( pChat && !pChat->strMsg1StrID.empty() )
     {
-        const LWString strTip(*g_TextStringManager.GetText(pChat->strTextKey));
-        const LWString strTip2(*g_TextStringManager.GetText(pChat->strText2));   // not shown
+        const LWString strTip(*g_TextStringManager.GetText(pChat->strMsg1StrID));
+        const LWString strTip2(*g_TextStringManager.GetText(pChat->strMsg2StrID));   // not shown
         SetDialogText(strTip);
     }
     else
@@ -1945,7 +1932,7 @@ __int64 CIF_NPCTalk::GetDiscountedPrice(__int64 n64Price, bool bIncrease)
     const DWORD dwNpcRefObjId = GetNpcWindow()->GetNpcRefObjId();
     CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());          // not used
     SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwNpcRefObjId);
-    CGlobalDataManager_FindNpcChatRecord(&g_GlobalDataManager, dwNpcRefObjId);  // not used
+    g_GlobalDataManager.GetMessageTipData(dwNpcRefObjId);                        // not used
     SGuildView* pGuild = g_pLocalPlayer->GetGuild();
     short& nPercent = reinterpret_cast<short&>(m_request.wField0C);
     if ( pGuild && pRecord )

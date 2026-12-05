@@ -116,6 +116,7 @@ struct SItemRecord;                     // Data/CItemData.h
 struct SItemReferenceEntry;             // Data/CItemData.h
 struct SObjectDefinition;
 struct STeleportBuildingRecord;
+struct SNPCChatRecord;                  // Data/NPCChatData.h
 struct STypeID;
 
 class CGlobalDataManager
@@ -262,6 +263,11 @@ public:
     DWORD                      GetItemIdByWideName(LPCWSTR pszCodeName);           // 0x946380
     // 0x937F80: the teleport-building record of dwRefObjId (CITeleportGate::ReadSpawnData).
     STeleportBuildingRecord*   GetTeleportBuildingRecord(DWORD dwRefObjId);        // 0x937F80
+    // 0x937FA0: the npcchat.txt row object of the NPC dwRefObjId (m_mapNPCChat); NULL if none.
+    CNPCChatData*              FindNpcChatData(DWORD dwRefObjId);                  // 0x937FA0
+    // 0x938000 (index GetMessageTipData): the npcchat.txt record of dwRefObjId (its message tip keys);
+    // NULL if none.
+    SNPCChatRecord*            GetMessageTipData(DWORD dwRefObjId);                // 0x938000
     // 0x93F670: the packed TypeID word of dwRefObjId's record.
     STypeID                    GetTIDFromObjectID(DWORD dwRefObjId);               // 0x93F670
 

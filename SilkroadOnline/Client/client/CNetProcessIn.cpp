@@ -77,7 +77,7 @@ namespace
         { 0x304E, &CNetProcessIn::OnCharacterPoints },
         { 0x3052, &CNetProcessIn::OnItemDurability },
         { 0x3057, &CNetProcessIn::OnHealthManaUpdate },
-        { 0xB045, NULL },  // 0x88B200
+        { 0xB045, &CNetProcessIn::OnNpcSelected },
         { 0x303D, &CNetProcessIn::OnDerivedStats },
         { 0x30D2, &CNetProcessIn::OnOwnAbnormalStates },
         { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
@@ -119,7 +119,7 @@ namespace
         { 0x3068, NULL },  // 0x873990
         { 0x305C, NULL },  // 0x8735D0
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
-        { 0x3040, NULL },  // 0x88BF30
+        { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
         { 0x3041, NULL },  // 0x8822C0
         { 0x3042, NULL },  // 0x8825D0

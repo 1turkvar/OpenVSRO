@@ -202,6 +202,13 @@ public:
     void OnGuildLeft(CMsgStreamBuffer* pMsg);
     // 0x88A770 [0x30EF]: a guild id enters (0) or leaves (1) the guild war set.
     void OnGuildWarListChange(CMsgStreamBuffer* pMsg);
+    // 0x88B200 [0xB045]: the NPC / object selection answer: the NPC's functions, the vital values of a
+    // non-user, the gate / shrine values, then the NPC window's menu (talk, flag war, arena, store,
+    // teleport options) and the target windows; 2 an error (0x6007 the job item text).
+    void OnNpcSelected(CMsgStreamBuffer* pMsg);
+    // 0x88BF30 [0x3040]: an equipment / inventory item changed (mask: ref id, plus level, variance,
+    // quantity, durability, magic params, state, remaining time).
+    void OnItemChanged(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
     // arrived (0x0110A7D0).
     void OnSkillAction(CMsgStreamBuffer* pMsg);
