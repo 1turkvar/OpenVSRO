@@ -30,6 +30,7 @@
 #include "IFDrawHelpers.h"                      // ISNGDynVB (g_pFontDynVB_EECD74)
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
+#include "CPSMission.h"                         // UiRenderStateCallback (0x84C700): the world render-phase hook
 #include "CGWnd.h"
 #include "CGEffSoundBody.h"
 #include "CGFontTexture.h"
@@ -139,8 +140,6 @@ static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE 
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
 // 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
-// 0x84C700: the world's render-phase hook (phase 1: the interface render states).
-extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
 // Pack files and text tables.
 

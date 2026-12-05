@@ -1,4 +1,5 @@
 #include "CNIFOption.h"
+#include "ClientResolution.h"                   // ApplyClientResolution (0x835510)
 #include "CIFCOSCommand.h"
 #include "CIFSystemWnd.h"
 #include "CIFMainPopup.h"
@@ -47,8 +48,6 @@ extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager,
 // SGameOptions member (index SetCharacterOptionBit; this unused): a changed beginner-mark switch sets
 // bit 0 of the local player's name effects and sends them (CGInterface 0x78F700).
 extern void (__thiscall* SGameOptions_SetCharacterOptionBit)(SGameOptions* pOptions, BYTE bOn);      // 0x5016D0
-// ApplyClientResolution (free): switch the screen to pMode.
-extern void (__cdecl* ApplyClientResolution)(D3DDISPLAYMODE* pMode);                                 // 0x835510
 
 namespace
 {

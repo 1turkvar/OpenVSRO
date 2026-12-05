@@ -24,7 +24,6 @@ extern DWORD* sub_BF9CC0(int pSlot);          // 0xBF9CC0 initialise one runtime
 extern int   sub_BF9880(int pVector, int count, int fill);  // 0xBF9880 reserve/resize CPrim::m_elements
 extern DWORD* sub_BFA490(char one);           // 0xBFA490 std::_Tree::_Buynode raw allocate (lib:stl)
 extern int   sub_BFAC50(char one);             // 0xBFAC50 std::_Tree insert rebalance (lib:stl)
-extern char  sub_49E490(int line, int file, const char* expr, char dummy); // 0x49E490 BSAssertDialog (dev)
 
 // Bone record built by AllocBoneRecord (BoneData::BoneData) and filled by ReadBoneRecord. Promoted to its own
 // header as BoneData (so CPrimNode can reference it by type); this TU keeps the historical spelling.

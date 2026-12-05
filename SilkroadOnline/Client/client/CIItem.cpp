@@ -3,6 +3,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
+#include "CIDecoDisappear.h"                     // CIDecoDisappear::SetFadeFromFull (0xA49970)
 #include "CIItem.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // swprintf_s
@@ -50,8 +51,6 @@ extern BYTE  g_bShowItemNames;           // 0x00EEF5F5
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 // The text table lookups (free; receiver = the table).
 
 namespace
@@ -253,7 +252,7 @@ void CIItem::Despawn(int bImmediate)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-        SetFadeFromFull(pDisappear, m_dwEntityId, kDespawnFadeSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, kDespawnFadeSeconds);
         return;
     }
     if (g_pEntityManager->FindEntity(m_dwEntityId))
@@ -413,7 +412,7 @@ void CIItem::StartDisappearance()
 {
     CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
     if (pDisappear)
-        SetFadeFromFull(pDisappear, m_dwEntityId, kDisappearFadeSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, kDisappearFadeSeconds);
 }
 
 // 0xA63500

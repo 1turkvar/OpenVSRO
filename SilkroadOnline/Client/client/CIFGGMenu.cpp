@@ -31,11 +31,6 @@ SGWndRuntimeClass g_CIFGGMenuRuntimeClass("CIFGGMenu",
 extern BYTE g_CIFGGMenuMessageMap_DB7D74;
 
 // --- unported callees ---
-// CGlobalDataManager::FindGameGuide (ported on master; not on this branch yet).
-extern CGameGuideData* (__thiscall* CGlobalDataManager_FindGameGuide)(CGlobalDataManager* pManager, DWORD dwId); // 0x937070
-// CGlobalDataManager (unported): every quest up to level byMaxLevel appended to *pQuests.
-extern void (__thiscall* CGlobalDataManager_CollectQuestsUpToLevel)(CGlobalDataManager* pManager, BYTE byMaxLevel,
-                                                                    LList<CQuestData*>::Type* pQuests);   // 0x93FEF0
 // CGInterface (unported): the game guide window or its notice icon brought up to date.
 extern void (__thiscall* CGInterface_ShowGameGuideOrIcon)(CGInterface* pInterface, int nParam1, int nParam2); // 0x79F6F0
 // The player's event guide mask (bit n - 1 for event n).
@@ -341,7 +336,7 @@ void CIFGGMenu::OnSubSlotClicked(const int* /*pInfo*/, const void* /*pArgument*/
         GetGuideWnd()->SetGuideDescription(strDescription);
 
     ApplyCountryGuideText(dwEntryId);
-    const SGameGuideRecord* pRecord = CGlobalDataManager_FindGameGuide(&g_GlobalDataManager, dwEntryId)->GetData();
+    const SGameGuideRecord* pRecord = g_GlobalDataManager.FindGameGuide(dwEntryId)->GetData();
     GetGuideWnd()->SetGuideContent(g_TextStringManager.GetText(pRecord->strColumn6)->c_str());
 }
 
@@ -451,7 +446,7 @@ void CIFGGMenu::BuildQuestGuideSlots()
     CQuestManager::QuestMap& mapRunning = g_pLocalPlayer->GetQuestManager()->GetQuests();
     // (0x8BA1D0: a copy of the quest manager's completed quest ids.)
     LList<DWORD>::Type lstCompleted(g_pLocalPlayer->GetQuestManager()->m_listObjectiveIds);
-    CGlobalDataManager_CollectQuestsUpToLevel(&g_GlobalDataManager, (BYTE)(g_pLocalPlayer->m_byLevel + QUEST_LEVEL_RANGE),
+    g_GlobalDataManager.CollectQuestsUpToLevel((BYTE)(g_pLocalPlayer->m_byLevel + QUEST_LEVEL_RANGE),
                                               &lstQuests);
 
     // The running quests not listed yet.
@@ -599,7 +594,7 @@ void CIFGGMenu::SelectEventGuide(DWORD nEvent)
             pEntry->SetSelected(0);
     }
     ApplyCountryGuideText(dwEntryId);
-    const SGameGuideRecord* pRecord = CGlobalDataManager_FindGameGuide(&g_GlobalDataManager, dwEntryId)->GetData();
+    const SGameGuideRecord* pRecord = g_GlobalDataManager.FindGameGuide(dwEntryId)->GetData();
     GetGuideWnd()->SetGuideContent(g_TextStringManager.GetText(pRecord->strColumn6)->c_str());
 }
 
@@ -635,7 +630,7 @@ void CIFGGMenu::ApplyCountryGuideText(DWORD dwGuideId)
     for ( int i = 0; i < sizeof(s_aCountryTexts) / sizeof(s_aCountryTexts[0]); ++i )
     {
         // (CGlobalDataManager::GetGameGuideRecord 0x9376D0 = FindGameGuide + GetData, inlined here.)
-        SGameGuideRecord* pRecord = CGlobalDataManager_FindGameGuide(&g_GlobalDataManager, dwGuideId)->GetData();
+        SGameGuideRecord* pRecord = g_GlobalDataManager.FindGameGuide(dwGuideId)->GetData();
         if ( pRecord->strTitleStrID == s_aCountryTexts[i].pszMenuKey )
             pRecord->strColumn6 = byCountry == COUNTRY_EUROPE ? s_aCountryTexts[i].pszEurope : s_aCountryTexts[i].pszChina;
     }

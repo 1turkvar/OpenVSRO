@@ -55,8 +55,6 @@ extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
 // --- unported callees ---
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
-// (GInterface) the item move / purchase wait flag.
-extern void (__cdecl* SetItemMovePending)(BYTE bPending);                                                 // 0x7999C0
 
 namespace
 {
@@ -433,7 +431,7 @@ void CIFNewItemMall::PurchaseItems(int nCount, __int64 llTotal)
         m_llRemainingPoints = llPoints - llPrice;
     }
     const LString strItemCode = WideToLString(PackageOf(pItem)->GetData()->strCodeName);
-    SetItemMovePending(1);
+    g_pCGInterface->SetItemMovePending(1);
     if ( !g_pCGInterface->SendBuyItemMallItem(kMallKindItemMall, pKey->dwShopId, pKey->byTab, pKey->bySlot,
                                               llPrice, 1, 0, llPointPrice, strItemCode) )
         EndPendingTransaction(1);

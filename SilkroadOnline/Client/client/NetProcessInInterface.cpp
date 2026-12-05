@@ -15,6 +15,8 @@
 #include "CIFGhaCha.h"
 #include "CIFRequestGuildWar.h"
 #include "CIFFortressBusiness.h"
+#include "CIFFortressMakeItemWnd.h"
+#include "CIFFortressWarApplyWnd.h"
 #include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CIFButton.h"
 #include "CCharacterDependentData.h"     // g_charDependentData: the party
@@ -147,16 +149,10 @@ extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
 // 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
 extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
-// The fortress windows (unported): the tax manager (300), the business (302), the war application
-// (303) and the item forge (304) take the fortress answer (m_uiEventInfo).
+// The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
 extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
-extern void (__thiscall* CIFFortressWarApplyWnd_OnApplicationInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo); // 0x762350
-extern void (__thiscall* CIFFortressMakeItemWnd_OnCraftingResponse)(CIFWnd* pWnd, SUIEventInfo* pInfo);   // 0x75AB80
-extern void (__thiscall* CIFFortressMakeItemWnd_RefreshCraftingInfo)(CIFWnd* pWnd, int nMode);           // 0x759680
-extern void (__thiscall* CIFFortressMakeItemWnd_SubtractCount)(CIFWnd* pWnd, WORD wCount);               // 0x759E10
-extern WORD (__thiscall* CIFFortressMakeItemWnd_GetItemCount)(CIFWnd* pWnd);                             // 0x755AE0
 // 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
 extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
 // 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
@@ -1556,7 +1552,7 @@ namespace
         case FORTRESS_WAR_APPLY_CANCELLED:
             g_pCGInterface->ToggleFortressWarApplyWnd(1);
             if ( CIFWnd* pApply = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true) )   // inline 0x7997B0
-                CIFFortressWarApplyWnd_OnApplicationInfoReceived(pApply, &info);
+                static_cast<CIFFortressWarApplyWnd*>(pApply)->OnApplicationInfoReceived(&info);
             break;
         case FORTRESS_STRUCT_BUILT:
         {
@@ -1642,11 +1638,11 @@ namespace
             g_pCGInterface->ToggleFortressMakeItemWnd(1, byKind == FORTRESS_FORGE_OPEN ? 1 : 2);
             info.dwField00 = g_pCGInterface->GetSelectedObjectId();
             CIFWnd* pForge = g_pCGInterface->GetWnd304();
-            CIFFortressMakeItemWnd_OnCraftingResponse(pForge, &info);
+            static_cast<CIFFortressMakeItemWnd*>(pForge)->OnCraftingResponse(&info);
             int nMode = 0;
             if ( info.byFieldA0 )
                 nMode = info.byFieldAA ? 1 : 2;
-            CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+            static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(nMode);
             break;
         }
         case FORTRESS_FORGE_MADE:
@@ -1654,22 +1650,22 @@ namespace
             if ( g_pCGInterface->GetWnd304() )
             {
                 info.dwField00 = g_pCGInterface->GetSelectedObjectId();
-                CIFFortressMakeItemWnd_OnCraftingResponse(g_pCGInterface->GetWnd304(), &info);
-                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 2);
+                static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->OnCraftingResponse(&info);
+                static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(2);
             }
             break;
         case FORTRESS_FORGE_CANCELLED:
         case FORTRESS_FORGE_CANCELLED2:
             if ( g_pCGInterface->GetWnd304() )
-                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 0);
+                static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(0);
             break;
         case FORTRESS_FORGE_DEALT:
         case FORTRESS_FORGE_DEALT2:
             if ( CIFWnd* pForge = g_pCGInterface->GetWnd304() )
             {
-                CIFFortressMakeItemWnd_SubtractCount(pForge, info.wFieldA8);
-                const int nMode = CIFFortressMakeItemWnd_GetItemCount(g_pCGInterface->GetWnd304()) != 0 ? 1 : 0;
-                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+                static_cast<CIFFortressMakeItemWnd*>(pForge)->SubtractCount(info.wFieldA8);
+                const int nMode = static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->GetItemCount() != 0 ? 1 : 0;
+                static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(nMode);
             }
             SetupCurrentDealItem(info.wFieldA8);
             break;
