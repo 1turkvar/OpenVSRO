@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <string>
+#include <stdlib.h>                               // _mbstrlen
 #ifdef SRO_CLIENT
 #include "BSLib/PoolStl.h"                      // LString (the client's pooled string)
 #endif
@@ -61,6 +62,14 @@ public:
         if (nSize)
             Read(&str[0], nSize);
         return *this;
+    }
+    // The inline string save of the objengine savers (SndTrack::Save, ModDataSound::Serialize; no repo
+    // name in the binary): a DWORD length (_mbstrlen of the characters), then that many bytes.
+    void WriteString(const LString& str)
+    {
+        int nLength = (int)::_mbstrlen(str.c_str());
+        WriteValue(nLength);
+        Write(str.c_str(), (UINT)nLength);
     }
 #endif
     // The inline reads of the loaders (name ours): refill when fewer than sizeof(T) bytes are

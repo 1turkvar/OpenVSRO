@@ -4,6 +4,8 @@
 #include <stddef.h>   // offsetof
 #include <string.h>   // memset
 
+class CJArchiveFm;
+
 // SPrimSoundDesc: the 0x30-byte description a sound primitive is created from (IPrimSound slot 1
 // OnCreateFromArchive copies it into CPrimSound +0x44). No RTTI; name ours. Built on the stack by the
 // sound body (LoadCachedSound / CreateLoadedSound / SelectEnvironmentSoundSet), which then overrides
@@ -25,6 +27,12 @@ struct SPrimSoundDesc
         dwMode = 0;
         dwReserved2C = 0;
     }
+
+    // 0xBBE470 (cdecl; the archive then the description): write the fields +0x00 .. +0x28 (the flags, the
+    // buffer count, the volume, both distances, +0x14, the 16 GUID bytes and the mode); +0x2C is not saved.
+    void Write(CJArchiveFm* pArchive) const;
+    // 0xBBE240 (cdecl): read the same fields back in the same order.
+    void Read(CJArchiveFm* pArchive);
 
     DWORD   dwFlags;            // +0x00 0x10: 3D, 0x40 / 0x80: per-buffer volume / frequency control
     DWORD   dwBufferCount;      // +0x04 copies of the buffer (one per channel that can play at once)

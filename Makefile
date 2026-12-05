@@ -1983,6 +1983,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndTrack.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
