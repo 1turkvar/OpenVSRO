@@ -35678,3 +35678,16 @@ sro_client	0x447810	sub_447810	CRTNavCellQuad::RemoveNonInternalEdges
 sro_client	0x44a690	sub_44A690	CRTNavMeshObj::ContainsPoint
 sro_client	0x44c540	sub_44C540	NavBuild_IsEdgeClear
 sro_client	0x45ec80	sub_45EC80	CRTNavMesh::IsSameEdge
+sro_client	0x4985f0	sub_4985F0	CNIFGauge::DestroyObject
+sro_client	0x49e950	sub_49E950	BSSETranslator (BSDebug.cpp)
+sro_client	0x49e970	sub_49E970	BSInstallSETranslator
+sro_client	0x49f170	sub_49F170	CTask::GetJob
+sro_client	0x49f210	sub_49F210	CTaskManager::FindTask
+sro_client	0x49f660	sub_49F660	BSNET_INIT_PARAM::DefaultDumpMsgPool
+sro_client	0x49f680	sub_49F680	BSNET_INIT_PARAM::BSNET_INIT_PARAM
+sro_client	0x4b0ad0	sub_4B0AD0	CSockStream::GetConnectTime
+sro_client	0x4b1a20	sub_4B1A20	Session_CheckPtrErr8009 (inlined in CSession::BeginFileTransfer)
+sro_client	0x4b6cd0	sub_4B6CD0	CFileSystem::Cleanup
+sro_client	0x4b76e0	sub_4B76E0	CFileSystem::ReleaseFileEntry
+sro_client	0x4bea10	sub_4BEA10	StringToLowerMbcs
+sro_client	0x4bf900	sub_4BF900	Security_BuildCrcTable
