@@ -16,13 +16,7 @@ SGWndRuntimeClass g_CIFPMLRuntimeClass("CIFPML", CIFPML::CreateObject, CIFPML::D
                                        &g_CIFWndRuntimeClass, sizeof(CIFPML), 0);
 
 // 0x00EE95E0 (static ctor 0xD6ADB0): the document pool, "PML007", 100 documents per block.
-CMemPool<0x504D4C3030370000ui64, SPMLDocument, 100, 1> g_pmlDocumentPool;
-
-// --- unported callees ---
-// 0x9B59A0 (CPMLParser, index ParseDocument): parse the markup *pText into pDocument's tags. 0 on a
-// markup error.
-extern char (__thiscall* CPMLParser_ParseDocument)(CPMLParser* pParser, const LWString* pText,
-                                                    SPMLDocument* pDocument);                       // 0x9B59A0
+CMemPool<0x504D4C3030370000ui64, __PML_DATA_OUTPUT, 100, 1> g_pmlDocumentPool;
 
 namespace
 {
@@ -294,7 +288,7 @@ char CIFPML::SetText(const wchar_t* pszText)
         UnescapeQuotedString(&strText);
     m_wstrText = strText;
     m_pDocument->ClearTags();
-    if ( !CPMLParser_ParseDocument(&parser, &strText, m_pDocument) )
+    if ( !parser.ParseDocument(&strText, m_pDocument) )
         return 0;
     RebuildLayout();
     m_pDocument->ClearTags();

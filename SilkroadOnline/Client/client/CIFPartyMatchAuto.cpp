@@ -24,10 +24,6 @@ SGWndRuntimeClass g_CIFPartyMatchAutoRuntimeClass("CIFPartyMatchAuto", CIFPartyM
 extern BYTE g_CIFPartyMatchAutoMessageMap_DB3BD4;
 
 // --- unported callees ---
-// The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
-// free in the index): dropped / the next queued registration asked (false: none left).
-extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
-extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 
 namespace
 {
@@ -192,7 +188,7 @@ void CIFPartyMatchAuto::OnStartButton()
     if ( pPartyMatch->m_vecShownIds.empty() )
         return;
 
-    CGInterface_ResetAutoMatchQueue(&g_pCGInterface->m_dw64C);
+    g_pCGInterface->m_autoMatchQueue.Reset();
     CPartyRegData* pPage = g_charDependentData.m_partyReg.FindPageRegistrations((BYTE)pPartyMatch->GetSelectedPage());
 
     // The wanted settings (the party mode bits of SPartyRegEntry::byPartyMode).
@@ -215,15 +211,15 @@ void CIFPartyMatchAuto::OnStartButton()
             continue;
         const BYTE byLevel = g_pLocalPlayer->m_byLevel;
         if ( pEntry->byMinLevel <= byLevel && pEntry->byMaxLevel >= byLevel )
-            g_pCGInterface->m_vecCommandQueue.push_back(*it);
-        if ( g_pCGInterface->m_vecCommandQueue.size() == MAX_QUEUED )
+            g_pCGInterface->m_autoMatchQueue.vecIds.push_back(*it);
+        if ( g_pCGInterface->m_autoMatchQueue.vecIds.size() == MAX_QUEUED )
             break;
     }
 
-    g_pCGInterface->m_dw64C = 1;
+    g_pCGInterface->m_autoMatchQueue.bActive = 1;
     pPartyMatch->SetButtonsDisabled(1);
     const wchar_t* pszText;
-    if ( CGInterface_ProcessNextAutoMatchId(&g_pCGInterface->m_dw64C) )
+    if ( g_pCGInterface->m_autoMatchQueue.ProcessNext() )
     {
         pszText = L"UIIT_MSG_PARTYMATCH_AUTO_PROGRESS";
     }

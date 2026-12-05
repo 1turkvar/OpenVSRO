@@ -44,7 +44,7 @@ CImitationObj::CImitationObj()
     m_byPulseMax      = kPulseOpaque;
     m_byPulseMin      = kPulseOpaque;
     m_byPulseStep     = 0;
-    m_dwUnknown2C0    = 0;
+    m_nItemSlot       = 0;
     // A plain model replaces whatever the base left (nothing, in practice).
     delete m_pAnimation;
     m_pAnimation = new CCObjAnimation();

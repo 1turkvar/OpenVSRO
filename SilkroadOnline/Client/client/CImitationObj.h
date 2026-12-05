@@ -7,6 +7,8 @@
 #include "CCompoundObj.h"         // SCompoundBounds
 #include "CIGIDObject.h"
 
+struct SEventZoneRecord;
+
 // CImitationObj (RTTI .?AVCImitationObj@@): a static copy of a model placed in the world (the preview
 // figure of the interface, created by the window code 0x674B90). Base CIGIDObject @0. It keeps its own
 // bounding box and placement matrix for picking (IntersectRay) and, while it is selected, pulses the
@@ -89,8 +91,8 @@ public:
     BYTE            m_byPulseMax;       // +0x2B9 the value at which the pulse wraps
     BYTE            m_byPulseMin;       // +0x2BA the value it wraps to
     BYTE            m_byPulseStep;      // +0x2BB added to the value on each tick (SetPulseTimer)
-    DWORD           m_dwUnknown2BC;     // +0x2BC not touched
-    DWORD           m_dwUnknown2C0;     // +0x2C0 0
+    SEventZoneRecord* m_pEventZone;     // +0x2BC the fortress zone it previews (CIFSlotWithHelp::UseItem)
+    int             m_nItemSlot;        // +0x2C0 the inventory slot of the manual that placed it (ctor 0)
 
 private:
     CImitationObj(const CImitationObj&);            // not defined
@@ -107,8 +109,8 @@ C_ASSERT(offsetof(CImitationObj, m_byPulseValue)    == 0x2B8);
 C_ASSERT(offsetof(CImitationObj, m_byPulseMax)      == 0x2B9);
 C_ASSERT(offsetof(CImitationObj, m_byPulseMin)      == 0x2BA);
 C_ASSERT(offsetof(CImitationObj, m_byPulseStep)     == 0x2BB);
-C_ASSERT(offsetof(CImitationObj, m_dwUnknown2BC)    == 0x2BC);
-C_ASSERT(offsetof(CImitationObj, m_dwUnknown2C0)    == 0x2C0);
+C_ASSERT(offsetof(CImitationObj, m_pEventZone)      == 0x2BC);
+C_ASSERT(offsetof(CImitationObj, m_nItemSlot)       == 0x2C0);
 
 // 0x00EEF64C: the CImitationObj runtime-class record (defined in CImitationObj.cpp).
 struct SGWndRuntimeClass;

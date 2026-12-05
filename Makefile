@@ -1888,8 +1888,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowSpecialMob.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
@@ -1954,6 +1956,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontGlyphCache.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGInterfaceAutoMatchQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFListItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMagicStateBoard.obj \
@@ -2201,7 +2204,6 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLTableInfo.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
@@ -2210,6 +2212,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDDRAW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LVIDEO.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_DATA_OUTPUT.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_COMMAND.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_IMAGE.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_LAYER.obj \

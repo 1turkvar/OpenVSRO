@@ -7,10 +7,11 @@
 
 struct __PML_TAG_BASIC;
 
-// SPMLDocument: a parsed PML markup text (0x18 bytes, no vptr, no RTTI, name ours): the tags in
-// text order and the layout counters of its tables. CIFPML builds one (0x64C0B0) and hands it to
-// CPMLParser (parser +0x1C) to fill and to CPMLLayer to lay out.
-struct SPMLDocument
+// __PML_DATA_OUTPUT (RTTI name from its pool CMemPool<"PML007",__PML_DATA_OUTPUT,100,1> @0xEE95E0;
+// 0x18 bytes, no vptr): a parsed PML markup text - the tags in text order and the layout counters of
+// its tables. CIFPML builds one (0x64C0B0), CPMLParser::ParseDocument fills it (parser +0x1C) and
+// CPMLLayer lays it out (layer +0x28).
+struct __PML_DATA_OUTPUT
 {
     // 0x9B6B70: give every tag back to its pool (by its type and command kind), then empty the tag
     // list and the table map.
@@ -24,5 +25,5 @@ struct SPMLDocument
     LMap<char, SPMLTableInfo>::Type     m_mapTables;   // +0x0C the tables by key
 };
 
-C_ASSERT(offsetof(SPMLDocument, m_mapTables) == 0x0C);
-C_ASSERT(sizeof(SPMLDocument) == 0x18);
+C_ASSERT(offsetof(__PML_DATA_OUTPUT, m_mapTables) == 0x0C);
+C_ASSERT(sizeof(__PML_DATA_OUTPUT) == 0x18);

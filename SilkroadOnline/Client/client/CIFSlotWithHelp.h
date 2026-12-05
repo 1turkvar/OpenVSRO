@@ -31,8 +31,7 @@ class CSOPackageItem;
 //
 // Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
 // (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0), the per-kind tooltip builders the
-// assemblers call (declared below), UseItem 0x674B90, the related-item tooltip (0x680B20 / 0x680CF0)
-// and OnSlotAction 0x680FA0. Until then the CIFWnd version of slot 29 stays in the vtable.
+// assemblers call (declared below), UseItem 0x674B90 and OnSlotAction 0x680FA0. Until then the CIFWnd version of slot 29 stays in the vtable.
 class CIFSlotWithHelp : public CIFWnd
 {
 public:
@@ -339,9 +338,13 @@ public:
     // expansion confirmation box of pRecord.
     char  SelectInventorySlot(CGWnd* pInventoryWnd, int nSlot);
     char  OpenStorageExpansionBox(SItemRecord* pRecord, int nSlot);
-    // 0x674B90 (not ported yet: unit C_CIFSlotWithHelp_1): the fortress manuals.
+    // 0x674B90: the fortress items (war / owner scrolls, the battle camp and barricade manuals, the
+    // targeted items); 1 when used or its targeting started.
     char  UseItem();
-    // 0x680CF0 (not ported yet: unit C_CIFSlotWithHelp_3): open / close the related-item tooltip.
+    // 0x680B20: the equipment window's popup with one entry per magic option slot of the item (the
+    // skill it carries, or an empty kind-73 entry), anchored at this slot. FALSE when it has none.
+    BOOL  BuildRelatedItemTooltip();
+    // 0x680CF0: open / close that popup (the tooltip bubbles step aside while it is open).
     void  ToggleRelatedItemTooltip();
 
     // --- the tooltip assembly ---
@@ -369,7 +372,7 @@ public:
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
     void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, TypeID2 3)
-    void  AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble);         // 0x683290 (expendable TypeID3 11 / TypeID4 1, 2, 7; not ported yet)
+    void  AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble);         // 0x683290 (expendable TypeID3 11 / TypeID4 1, 2, 7)
     char  AppendPetHelp(CIFHelperBubbleWindow* pBubble);                 // 0x6771C0 (summon scrolls; 1: lines added)
     void  AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble);           // 0x677980 (expendable TypeID3 11)
     void  AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble);         // 0x677E70 (expendable TypeID3 14, TypeID4 2)
@@ -443,7 +446,7 @@ public:
     float                m_fOverlayAlpha;        // +0x6B4 (ctor 0)
     CGWnd*               m_pEffectWnd;           // +0x6B8 the effect child (deleted with the slot)
     DWORD                m_dwSlotWindowKind;     // +0x6BC (SetSlotWindowKind; ctor 0)
-    CIFWnd*              m_pRelatedTooltip;      // +0x6C0 the related-item tooltip (ctor NULL)
+    BOOL                 m_bRelatedTooltipShown; // +0x6C0 the magic-option skill popup is open (ctor 0)
     DWORD                m_dw6C4;                // +0x6C4
 
     // 0x00EE9B0C: live slot count; the last destructor frees s_pSharedList.
@@ -493,7 +496,7 @@ C_ASSERT(offsetof(CIFSlotWithHelp, m_dw6B0)             == 0x6B0);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_fOverlayAlpha)     == 0x6B4);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_pEffectWnd)        == 0x6B8);
 C_ASSERT(offsetof(CIFSlotWithHelp, m_dwSlotWindowKind)  == 0x6BC);
-C_ASSERT(offsetof(CIFSlotWithHelp, m_pRelatedTooltip)   == 0x6C0);
+C_ASSERT(offsetof(CIFSlotWithHelp, m_bRelatedTooltipShown) == 0x6C0);
 
 // 0x00EE9B18: the CIFSlotWithHelp runtime-class record (defined in CIFSlotWithHelp.cpp).
 extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;

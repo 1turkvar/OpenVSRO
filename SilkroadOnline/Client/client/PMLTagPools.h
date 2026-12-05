@@ -2,7 +2,7 @@
 
 // PMLTagPools.h: the five tag pools of the PML markup (PMLTag.cpp of the original, the source of the
 // "D:\vss-od\Silkroad\Client\client\PMLTag.cpp" asserts). CPMLParser allocates the tags from them,
-// SPMLDocument::ClearTags gives them back.
+// __PML_DATA_OUTPUT::ClearTags gives them back.
 
 #include "EngineCommon/MemPool.h"
 #include "__PML_TAG_BASIC.h"

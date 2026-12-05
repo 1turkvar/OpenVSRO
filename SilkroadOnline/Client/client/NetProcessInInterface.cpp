@@ -121,12 +121,8 @@
 #include "WStringFormat.h"               // FormatWString (0x653A20)
 
 // --- unported callees ---
-// The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
-// free in the index): dropped / the next queued registration asked (false: none left).
 // 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
-extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
-extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
@@ -3613,7 +3609,7 @@ void CNetProcessIn::OnPartyMatchList(CMsgStreamBuffer* pMsg)
 static void ContinueAutoMatch()
 {
     const wchar_t* pszText;
-    if ( CGInterface_ProcessNextAutoMatchId(&g_pCGInterface->m_dw64C) )
+    if ( g_pCGInterface->m_autoMatchQueue.ProcessNext() )
     {
         pszText = L"UIIT_MSG_PARTYMATCH_AUTO_PROGRESS";
     }
@@ -3655,8 +3651,8 @@ void CNetProcessIn::OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg)
             // The master accepted: the auto-match queue is dropped.
             g_pCGInterface->ShowNotificationIfNonEmpty(
                 g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_JOIN_COMPLETE_MASTER"));
-            if ( g_pCGInterface->m_dw64C )
-                CGInterface_ResetAutoMatchQueue(&g_pCGInterface->m_dw64C);
+            if ( g_pCGInterface->m_autoMatchQueue.bActive )
+                g_pCGInterface->m_autoMatchQueue.Reset();
         }
         else if ( wAnswer == 0 )
         {
@@ -3668,7 +3664,7 @@ void CNetProcessIn::OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_JOIN_NOREPLY")->c_str());
         }
         // Refused or unanswered: the auto match goes on with the next party.
-        if ( g_pCGInterface->m_dw64C && (wAnswer == 0 || wAnswer == 2) )
+        if ( g_pCGInterface->m_autoMatchQueue.bActive && (wAnswer == 0 || wAnswer == 2) )
             ContinueAutoMatch();
     }
     else if ( byResult == 2 )
@@ -3676,7 +3672,7 @@ void CNetProcessIn::OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
-        if ( g_pCGInterface->m_dw64C )
+        if ( g_pCGInterface->m_autoMatchQueue.bActive )
             ContinueAutoMatch();
     }
     if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )

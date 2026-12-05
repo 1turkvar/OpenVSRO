@@ -1,22 +1,7 @@
 #include "__PML_TAG_COMMAND.h"
-#include "CPMLParser.h"                         // CPMLParser::ParseFontStyle
+#include "CPMLParser.h"                         // ParseAttributes / ParseFontStyle / ProcessTable*
 #include "gfx/gfxmainframe/StringProcessW.h"   // CStringProcessW + STRING_SEPARATORS_W (ported reader)
 #include <stdlib.h>                             // CRT free (the scalar-deleting quirk below)
-
-// The PML tag classes live in a .lib with no exe link, so the parser methods they call on the
-// driving CPMLParser (its table-building helpers and the attribute loop) are kept as unresolved
-// externs of the exact thiscall ABI their call sites prove; they resolve when CPMLParser's body is
-// fully ported. See CPMLParser.h for the partially-ported parser object.
-//
-// 0x9B2DC0 CPMLParser::ParseTagAttributes(tag, reader): loop reading name="value" pairs, resolving
-// each attribute id for the tag and dispatching to the tag's ParseAttribute slot. Returns 0 on
-// error/unknown attribute, nonzero otherwise.
-extern BOOL (__thiscall* CPMLParser_ParseTagAttributes)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag, CStringProcessW* pReader);
-// 0x9B5EE0 / 0x9B4C90 / 0x9B4D60 CPMLParser::ProcessTableTag / ProcessTableRow / ProcessTableCell:
-// fold the finished <table>/<tr>/<td> tag into the parser's in-progress table layout.
-extern void (__thiscall* CPMLParser_ProcessTableTag)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
-extern void (__thiscall* CPMLParser_ProcessTableRow)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
-extern void (__thiscall* CPMLParser_ProcessTableCell)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag);
 
 namespace
 {
@@ -109,18 +94,18 @@ BOOL __PML_TAG_COMMAND::ParseCommand(CPMLParser* pParser, int nTagId, BOOL bClos
             return TRUE;
         case 4:   // p
         case 8:   // font
-            return CPMLParser_ParseTagAttributes(pParser, this, pReader);
+            return pParser->ParseAttributes(this, pReader);
         case 10:  // table
-            CPMLParser_ParseTagAttributes(pParser, this, pReader);
-            CPMLParser_ProcessTableTag(pParser, this);
+            pParser->ParseAttributes(this, pReader);
+            pParser->ProcessTableTag(this);
             return TRUE;
         case 11:  // tr
-            CPMLParser_ParseTagAttributes(pParser, this, pReader);
-            CPMLParser_ProcessTableRow(pParser, this);
+            pParser->ParseAttributes(this, pReader);
+            pParser->ProcessTableRow(this);
             return TRUE;
         case 12:  // td
-            CPMLParser_ParseTagAttributes(pParser, this, pReader);
-            CPMLParser_ProcessTableCell(pParser, this);
+            pParser->ParseAttributes(this, pReader);
+            pParser->ProcessTableCell(this);
             return TRUE;
         default:
             return FALSE;
@@ -131,9 +116,9 @@ BOOL __PML_TAG_COMMAND::ParseCommand(CPMLParser* pParser, int nTagId, BOOL bClos
     m_btClosing = 1;
     switch (nTagId)
     {
-    case 10: CPMLParser_ProcessTableTag(pParser, this);  break;
-    case 11: CPMLParser_ProcessTableRow(pParser, this);  break;
-    case 12: CPMLParser_ProcessTableCell(pParser, this); break;
+    case 10: pParser->ProcessTableTag(this);  break;
+    case 11: pParser->ProcessTableRow(this);  break;
+    case 12: pParser->ProcessTableCell(this); break;
     default: break;
     }
     return TRUE;

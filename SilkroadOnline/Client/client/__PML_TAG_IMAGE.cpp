@@ -1,8 +1,6 @@
 #include "__PML_TAG_IMAGE.h"
+#include "CPMLParser.h"                         // CPMLParser::ParseAttributes
 #include "gfx/gfxmainframe/StringProcessW.h"   // CStringProcessW + STRING_SEPARATORS_W
-
-// 0x9B2DC0 CPMLParser::ParseTagAttributes — unresolved parser extern (see __PML_TAG_COMMAND.cpp).
-extern BOOL (__thiscall* CPMLParser_ParseTagAttributes)(CPMLParser* pParser, __PML_TAG_COMMAND* pTag, CStringProcessW* pReader);
 
 namespace
 {
@@ -52,7 +50,7 @@ BOOL __PML_TAG_IMAGE::ParseCommand(CPMLParser* pParser, int nTagId, BOOL bClosin
     if (nTagId == 13)   // <img>
     {
         m_btClosing = 2;
-        return CPMLParser_ParseTagAttributes(pParser, this, pReader) != 0;
+        return pParser->ParseAttributes(this, pReader) != 0;
     }
     return FALSE;
 }
