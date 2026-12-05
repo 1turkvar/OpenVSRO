@@ -7,6 +7,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font, the quit process
 #include "CGInterface.h"
+#include "CNIFWorldMap.h"                         // SetDestinationMode
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_window_open / _close)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIGIDObject.h"                        // GetGidObject
@@ -62,8 +63,6 @@ extern bool (__cdecl* IsSml2Text)(const LWString* pText);                       
 // --- more of the game interface ---
 // The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
 // A notice line with the text (nothing for an empty text).
-// CNIFWorldMap: open the map in destination mode nMode for the destination nDestination.
-extern void (__thiscall* CNIFWorldMap_SetDestinationMode)(CGWnd* pWorldMap, int nMode, int nDestination); // 0x622DD0
 
 // --- the flag-war countdown window (CIFTimeDrivenWnd, unported) ---
 extern SGWndRuntimeClass g_CIFTimeDrivenWndRuntimeClass;   // 0x00EE75A4
@@ -923,8 +922,8 @@ void CIFMessageBox::OnButtonToggleInterface()
         return;
     SetVisible(0);
     g_pCGInterface->GetWorldMapWnd()->SetVisible(1);
-    CNIFWorldMap_SetDestinationMode(g_pCGInterface->GetWorldMapWnd(), WORLDMAP_DESTINATION_MODE,
-                                    m_nMsgType);
+    static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->SetDestinationMode(WORLDMAP_DESTINATION_MODE,
+                                                                                    m_nMsgType);
     g_pCGInterface->GetWorldMapWnd()->RequestTailReorder();
 }
 

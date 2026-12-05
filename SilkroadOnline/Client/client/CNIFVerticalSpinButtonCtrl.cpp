@@ -1,6 +1,7 @@
 #include "CNIFVerticalSpinButtonCtrl.h"
 #include "CNIFButton.h"                         // the up / down buttons
 #include "CNIFStatic.h"                         // the label
+#include "CNIFWorldMap.h"                       // the auto-move flags
 #include "CNGFontTexture.h"                     // the label's bold style
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface (the world map)
 #include "SGWndRuntimeClass.h"
@@ -33,17 +34,6 @@ namespace
 
     // The interface window the handlers reset first (CGInterface's inlined accessor 0x799920).
     const DWORD kWorldMapInterfaceId = 0x1C;
-
-    // The world-map window (CNIFWorldMap, unported): the two flags the spinner's handlers touch.
-    struct SNIFWorldMapFlagsView
-    {
-        BYTE    ab000[0x7B1];
-        BYTE    bPending7B1;                     // +0x7B1 read (0x60FC00) and cleared (0x60FC10)
-        BYTE    ab7B2[0x229AC - 0x7B2];
-        BYTE    bRefresh229AC;                   // +0x229AC set (0x60FC30) when +0x7B1 was set
-    };
-    C_ASSERT(offsetof(SNIFWorldMapFlagsView, bPending7B1) == 0x7B1);
-    C_ASSERT(offsetof(SNIFWorldMapFlagsView, bRefresh229AC) == 0x229AC);
 
     const char* const kBackgroundTexture = "interface\\store\\str_slot_02.ddj";
     const size_t      kLabelChars        = 8;
@@ -142,12 +132,11 @@ void CNIFVerticalSpinButtonCtrl::UpdateLabel()
 void CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState()
 {
     // The original fetches the window three times (once per accessor).
-    SNIFWorldMapFlagsView* pWorldMap =
-        reinterpret_cast<SNIFWorldMapFlagsView*>(g_NInterfaceResource.GetInterface(kWorldMapInterfaceId));
-    if ( pWorldMap->bPending7B1 )
+    CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(g_NInterfaceResource.GetInterface(kWorldMapInterfaceId));
+    if ( pWorldMap->IsAutoMovePending() )
     {
-        pWorldMap->bRefresh229AC = 1;
-        pWorldMap->bPending7B1 = 0;
+        pWorldMap->SetAutoMoveSuspended(1);
+        pWorldMap->SetAutoMovePending(0);
     }
 }
 
