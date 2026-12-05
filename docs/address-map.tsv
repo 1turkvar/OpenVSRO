@@ -30332,3 +30332,5 @@ sro_client	0x878230	sub_878230	CNetProcessIn::OnStallUpdateResult
 sro_client	0x87a260	sub_87A260	CNetProcessIn::OnStallEvent
 sro_client	0x8cbbc0	sub_8CBBC0	CGlobalDataManager::RequestStallGuide
 sro_client	0x778a10	sub_778A10	CGInterface::AppendWindowRefChat
+sro_client	0x8743a0	sub_8743A0	CNetProcessIn::OnGmCommandResult
+sro_client	0x872590	sub_872590	CNetProcessIn::OnCosCommandResult

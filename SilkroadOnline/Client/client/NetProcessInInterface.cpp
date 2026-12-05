@@ -68,6 +68,8 @@
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CNIFEnchantWnd.h"              // the alchemy window (NIF 168)
 #include "CNIFSocketWnd.h"
+#include "CCOSDataMgr.h"
+#include "CDropItemManager.h"             // g_DropItemManager
 #include "EngineCommon/MemPoolManager.h" // MemCacheAlloc / MemCacheFree
 #include <new>                          // placement new
 #include "CNIFUnderMenuBar.h"
@@ -3929,4 +3931,143 @@ void CNetProcessIn::OnPartyItemPickedUp(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowSystemMessageFormat(SYSMSG_FORMAT_PARTY,
             g_TextStringManager.GetText(L"UIIT_MSG_PARTYGET_ITEM_EXPENDABLE")->c_str(), strItemName.c_str(),
             (int)wCount, pMember->strName.c_str());
+}
+
+// 0x8743A0 [0xB010]
+void CNetProcessIn::OnGmCommandResult(CMsgStreamBuffer* pMsg)
+{
+    // The GM command kinds the answer reports on.
+    const WORD GM_NOTICE         = 1;
+    const WORD GM_OBJECT_COUNTS  = 4;
+    const WORD GM_MOVE_TO_USER   = 25;
+    const WORD GM_RECALL_USER    = 26;
+    const WORD GM_SIEGE_MANAGER  = 32;
+    const WORD GM_SIEGE_MANAGER2 = 33;
+    const WORD GM_TRIGGER_ACTION = 55;
+    const DWORD CONSOLE_COLOR    = 0xFFFFFFFF;
+
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        WORD wCommand = 0;
+        *pMsg >> wCommand;
+        switch ( wCommand )
+        {
+        case GM_NOTICE:
+        {
+            LString strTextNarrow;
+            *pMsg >> strTextNarrow;
+            LWString strText;
+            MultiToWide(strTextNarrow.c_str(), &strText);
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            break;
+        }
+        case GM_OBJECT_COUNTS:
+        {
+            DWORD dwPlayers = 0;
+            DWORD dwMonsters = 0;
+            DWORD dwItems = 0;
+            *pMsg >> dwPlayers >> dwMonsters >> dwItems;
+            g_pCGInterface->ShowSystemMessageFormat(0, L"Player:%d, NPC_Mob:%d, DroppedItem:%d", dwPlayers,
+                                                    dwMonsters, dwItems);
+            break;
+        }
+        case GM_MOVE_TO_USER:
+        case GM_RECALL_USER:
+        {
+            LString strNameNarrow;
+            *pMsg >> strNameNarrow;
+            LWString strName;
+            MultiToWide(strNameNarrow.c_str(), &strName);
+            ConsolePrintf(g_Game.m_pConsole, CONSOLE_COLOR,
+                          wCommand == GM_MOVE_TO_USER ? L"-> %s" : L"-> *%s", strName.c_str());   // 0x4F9D60
+            break;
+        }
+        case GM_SIEGE_MANAGER:
+        case GM_SIEGE_MANAGER2:
+            g_pCGInterface->ShowSystemMessageByType(0, L"SiegeManager MSG Result - Ok.");
+            break;
+        default:
+            break;
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        switch ( wError )
+        {
+        case GM_MOVE_TO_USER:
+        case GM_RECALL_USER:
+        {
+            LString strNameNarrow;
+            WORD wUnused = 0;
+            *pMsg >> strNameNarrow >> wUnused;
+            LWString strName;
+            MultiToWide(strNameNarrow.c_str(), &strName);
+            ConsolePrintf(g_Game.m_pConsole, CONSOLE_COLOR, wError == GM_MOVE_TO_USER ? L"%s -> *%s" : L"%s -> %s",
+                          g_TextStringManager.GetText(L"UIIT_STT_COSNEWUI_TITLE")->c_str(), strName.c_str());
+            break;
+        }
+        case GM_SIEGE_MANAGER:
+            g_pCGInterface->ShowSystemMessageByType(0, L"SiegeManager MSG Result - Fail.");
+            break;
+        case GM_TRIGGER_ACTION:
+            g_pCGInterface->ShowSystemMessageByType(0, L"Trigger Action MSG Result - Fail.");
+            break;
+        default:
+            g_pCGInterface->ShowSystemMessage(0, wError, kSystemMessageColor, 0, 1);
+            break;
+        }
+    }
+}
+
+// 0x872590 [0xB0C5]
+void CNetProcessIn::OnCosCommandResult(CMsgStreamBuffer* pMsg)
+{
+    const BYTE COS_COMMAND_DISMISS = 2;     // the kinds the answer reports on
+    const BYTE COS_COMMAND_PICKUP  = 8;
+    const int  SYSMSG_COS          = 12;
+    const int  SYSMSG_COS_DISMISS  = 4;
+
+    BYTE byResult = 0;
+    BYTE byKind = 0;
+    WORD wError = 0;
+    DWORD dwCosId = 0;
+    *pMsg >> byResult >> byKind;
+    if ( byResult == 2 )
+        *pMsg >> wError;
+    *pMsg >> dwCosId;
+    if ( byResult == 2 && !wError )
+    {
+        pMsg->m_nRead = pMsg->m_nWritten;   // the rest is dropped
+        return;
+    }
+    if ( byKind == COS_COMMAND_DISMISS )
+    {
+        if ( byResult == 2 )
+        {
+            g_pCGInterface->ShowSystemMessage(SYSMSG_COS_DISMISS, wError, kSystemMessageColor, 0, 1);
+            if ( SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId) )
+                pCos->dwField163CC = 0;
+        }
+        return;
+    }
+    if ( byKind == COS_COMMAND_PICKUP )
+    {
+        DWORD dwItemGid = 0;
+        *pMsg >> dwItemGid;
+        if ( byResult == 1 )
+        {
+            g_DropItemManager.HandlePickupResult(dwCosId, 1, dwItemGid);
+            return;
+        }
+        g_DropItemManager.HandlePickupResult(dwCosId, (BYTE)wError, dwItemGid);
+    }
+    else if ( byResult != 2 )
+    {
+        return;
+    }
+    g_pCGInterface->ShowSystemMessage(SYSMSG_COS, wError, kSystemMessageColor, 0, 1);
 }

@@ -130,7 +130,7 @@ namespace
         { 0xB0C0, NULL },  // 0x87FFD0
         { 0xB050, &CNetProcessIn::OnStatPointUsed },
         { 0xB051, &CNetProcessIn::OnStatPointReturned },
-        { 0xB0C5, NULL },  // 0x872590
+        { 0xB0C5, &CNetProcessIn::OnCosCommandResult },
         { 0xB059, &CNetProcessIn::OnRebirthPointSet },
         { 0xB05A, &CNetProcessIn::OnResult2Error13 },
         { 0xB074, &CNetProcessIn::OnActionLockMode },
@@ -172,7 +172,7 @@ namespace
         { 0xB0BA, &CNetProcessIn::OnStallUpdateResult },
         { 0x30BB, &CNetProcessIn::OnStallRenamed },  // 0x873D60
         { 0xB0A7, &CNetProcessIn::OnResultError26 },
-        { 0xB010, NULL },  // 0x8743A0
+        { 0xB010, &CNetProcessIn::OnGmCommandResult },
         { 0x30D6, &CNetProcessIn::OnQuestStateChanged },
         { 0x30D7, &CNetProcessIn::OnQuestRemoved },
         { 0x30D5, &CNetProcessIn::OnQuestUpdate },
