@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFTimerSummonedMob.h"
 #include "CIFSkillWithdrawal.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
@@ -2920,8 +2921,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
-// CIFTimerSummonedMob (151): start the countdown.
-extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 // CIFQuestReward (38, record 0x00EEAEB4, unported).
 extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
@@ -3107,7 +3106,7 @@ void CGInterface::ShowSummonedMobTimer(BYTE bShow, int nSeconds)
             pWnd->MoveTo(GetCurrentDisplayConfig()->nScreenWidth - SUMMONED_MOB_RIGHT, SUMMONED_MOB_Y);   // slot 38
             pWnd->SetVisible(1);
         }
-        CIFTimerSummonedMob_StartCountdown(pWnd, nSeconds);
+        static_cast<CIFTimerSummonedMob*>(pWnd)->StartCountdown(nSeconds);
         return;
     }
     if ( pWnd )

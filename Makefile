@@ -1795,6 +1795,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGhaCha.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildSummonReq.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildPointUp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
@@ -1909,6 +1910,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerSummonedMob.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \

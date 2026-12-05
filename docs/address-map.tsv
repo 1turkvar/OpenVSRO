@@ -35133,3 +35133,27 @@ sro_client	0x62c930	sub_62C930	CIFBltImage::DispatchEnabledPhases
 sro_client	0x62c6a0	sub_62C6A0	CIFBltImage::LoadCompressedBitmap
 sro_client	0x62c500	sub_62C500	CIFBltImage::UploadMonochromeBitmap
 sro_client	0x62c680	sub_62C680	CIFBltImage::~CIFBltImage (scalar deleting)
+sro_client	0x70bc80	sub_70BC80	CIFGuildPointUp::CIFGuildPointUp
+sro_client	0x70bcb0	sub_70BCB0	CIFGuildPointUp::~CIFGuildPointUp
+sro_client	0x70bd60	sub_70BD60	CIFGuildPointUp::CreateObject
+sro_client	0x70bc50	sub_70BC50	CIFGuildPointUp::DestroyObject
+sro_client	0x70bca0	sub_70BCA0	CIFGuildPointUp::GetClassMetadataAddress
+sro_client	0x70bd50	sub_70BD50	CIFGuildPointUp::GetClassMetadataValue
+sro_client	0x70bc70	sub_70BC70	CIFGuildPointUp::GetSharedDispatchMetadata
+sro_client	0x70bdf0	sub_70BDF0	CIFGuildPointUp::OnCreate
+sro_client	0x70bcd0	sub_70BCD0	CIFGuildPointUp::OnOkButton
+sro_client	0x70bd10	sub_70BD10	CIFGuildPointUp::OnCancelButton
+sro_client	0x70bd20	sub_70BD20	CIFGuildPointUp::OnChar
+sro_client	0x7bc3e0	sub_7BC3E0	CIFTimerSummonedMob::CIFTimerSummonedMob
+sro_client	0x7bc430	sub_7BC430	CIFTimerSummonedMob::~CIFTimerSummonedMob
+sro_client	0x7bc5e0	sub_7BC5E0	CIFTimerSummonedMob::CreateObject
+sro_client	0x7bc3c0	sub_7BC3C0	CIFTimerSummonedMob::DestroyObject
+sro_client	0x7bc420	sub_7BC420	CIFTimerSummonedMob::GetClassMetadataAddress
+sro_client	0x7bc5d0	sub_7BC5D0	CIFTimerSummonedMob::GetClassMetadataValue
+sro_client	0x7bc670	sub_7BC670	CIFTimerSummonedMob::OnTimer
+sro_client	0x7bc450	sub_7BC450	CIFTimerSummonedMob::OnCreate
+sro_client	0x7bc540	sub_7BC540	CIFTimerSummonedMob::CloseWindow
+sro_client	0x7bc570	sub_7BC570	CIFTimerSummonedMob::RefreshTimeText
+sro_client	0x7bc710	sub_7BC710	CIFTimerSummonedMob::StartCountdown
+sro_client	0x70bdd0	sub_70BDD0	CIFGuildPointUp::~CIFGuildPointUp (scalar deleting)
+sro_client	0x7bc650	sub_7BC650	CIFTimerSummonedMob::~CIFTimerSummonedMob (scalar deleting)
