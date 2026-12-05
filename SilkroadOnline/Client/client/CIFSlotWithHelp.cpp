@@ -4,6 +4,8 @@
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
+#include "CIFPopupWnd.h"                        // the magic-option skill popup (0x680B20)
+#include "CICUser.h"                           // GetEquipSlotFromTypeId (0x9DB5E0)
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
@@ -224,7 +226,7 @@ CIFSlotWithHelp::CIFSlotWithHelp()   // : CIFWnd() (0x654520), m_slotItem (0x8BE
     m_byGachaFrame = 0;
     m_pEffectWnd = NULL;
     m_bShowDegree = 1;
-    m_pRelatedTooltip = NULL;
+    m_bRelatedTooltipShown = FALSE;
     m_dwSlotWindowKind = 0;
 }
 
@@ -548,7 +550,7 @@ void CIFSlotWithHelp::OnWndMessage(const MSG* pMsg)
 
     if ( pMsg->message == 0x4009 )
     {
-        if ( !m_pRelatedTooltip )
+        if ( !m_bRelatedTooltipShown )
             ShowTooltip();
     }
     else if ( pMsg->message == 0x400A )
@@ -654,7 +656,7 @@ char CIFSlotWithHelp::AppendHelpText(CIFHelperBubbleWindow* pBubble)
 void CIFSlotWithHelp::HideHelpOverlay()
 {
     static_cast<CIFEquipment*>(m_pParent)->GetHelpOverlay()->SetVisible(0);
-    m_pRelatedTooltip = NULL;
+    m_bRelatedTooltipShown = FALSE;
 }
 
 // 0x666A00
@@ -1826,6 +1828,80 @@ namespace
     const DWORD kCooldownSecondColor = 0xFFFFFFFF;
     // flt_E1B7FC: the u of the cool-down quad's fourth corner.
     const float kCooldownCornerU = 0.1f;
+}
+
+// 0x00EB7940: the entry class of the magic-option skill popup (a static local of 0x680B20; its guard
+// 0x00EEA4C8 also zeroes the two dwords after it, 0xEB7948 / 0xEB794C, never read).
+static SGWndRuntimeClass* const s_pRelatedEntryClass = &g_CIFSlotWithHelpRuntimeClass;
+
+// 0x680B20
+BOOL CIFSlotWithHelp::BuildRelatedItemTooltip()
+{
+    // The equipment window's popup lists the skills the item's magic option slots carry.
+    CIFPopupWnd* pPopup = static_cast<CIFPopupWnd*>(static_cast<CIFEquipment*>(GetParent())->GetHelpOverlay());
+    pPopup->ClearPopupEntries();
+    pPopup->m_ppEntryClass = &s_pRelatedEntryClass;
+
+    RECT rcEntry = { 0, 0, 32, 32 };
+    for ( int i = 0; i < CSOItem::MAGIC_OPTION_SLOT_COUNT; ++i )
+    {
+        CSOItem::SMagicOptionSlot* pOption = m_slotItem.GetMagicOptionSlot(i);
+        if ( !pOption->dwId || pOption->dwId == 0xFFFFFFFF )
+            continue;
+        CIFSlotWithHelp* pEntry = static_cast<CIFSlotWithHelp*>(pPopup->CreatePopupEntry(&rcEntry));
+        if ( !pEntry )
+            continue;
+
+        DWORD dwKind;
+        DWORD dwSkillId = m_slotItem.GetMagicOptionSlot(i)->dwValue;
+        if ( dwSkillId )
+        {
+            pEntry->m_nSourceIndex = GetEquipSlotFromTypeId(m_slotItem.GetRefObjData()->wTypeBits);   // inline 0x6667D0
+            SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+            pEntry->SetHelpTarget(dwSkillId);
+            pEntry->SetSlotWindowKind(pOption->dwId);
+            pEntry->SetPrimaryTextureName(pSkill->strUIIconFile, 0, 0);
+            pEntry->SetFlag64(pSkill->byBasicActivity != 0);
+            pEntry->SetSubKind(SLOT_KIND_SKILL);
+            dwKind = SLOT_KIND_SKILL;
+        }
+        else
+        {
+            pEntry->ClearSlot();
+            pEntry->SetFlag64(0);
+            dwKind = SLOT_KIND_SKILL_2;
+        }
+        pEntry->SetSlotKind(dwKind);
+    }
+
+    if ( pPopup->m_vecEntries.empty() )
+        return FALSE;
+    pPopup->SetPopupAnchor(this);
+    return TRUE;
+}
+
+// 0x680CF0
+void CIFSlotWithHelp::ToggleRelatedItemTooltip()
+{
+    CGWnd* pPopup = static_cast<CIFEquipment*>(GetParent())->GetHelpOverlay();
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->GetHelperBubble();
+    CIFHelperBubbleWindow* pBubble2 = static_cast<CIFHelperBubbleWindow*>(g_pCGInterface->GetWindow103());
+    if ( m_bRelatedTooltipShown )
+    {
+        HideHelpOverlay();
+        ShowTooltip();
+    }
+    else
+    {
+        m_bRelatedTooltipShown = BuildRelatedItemTooltip();
+    }
+
+    // The bubbles that hold a text step aside while the popup is open.
+    if ( pBubble->m_nTextWidth )
+        pBubble->SetVisible(m_bRelatedTooltipShown == 0);
+    if ( pBubble2->m_nTextWidth )
+        pBubble2->SetVisible(m_bRelatedTooltipShown == 0);
+    pPopup->SetVisible(m_bRelatedTooltipShown != 0);
 }
 
 // 0x680DA0

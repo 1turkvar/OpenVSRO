@@ -33837,3 +33837,5 @@ sro_client	0x9b59a0	sub_9B59A0	CPMLParser::ParseDocument
 sro_client	0x9b5ee0	sub_9B5EE0	CPMLParser::ProcessTableTag
 sro_client	0x9b1b80	sub_9B1B80	CStringProcessW::CountRepeatedCharacter
 sro_client	0x9b1bb0	sub_9B1BB0	CStringProcessW::CountConsecutiveCharacter
+sro_client	0x680b20	sub_680B20	CIFSlotWithHelp::BuildRelatedItemTooltip
+sro_client	0x680cf0	sub_680CF0	CIFSlotWithHelp::ToggleRelatedItemTooltip
