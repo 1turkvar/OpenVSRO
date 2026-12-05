@@ -229,7 +229,8 @@ public:
     void UpdateMapGeometry();
     // 0x61BAC0: the NPCs of the selected quest (CNIFQuest::s_dwSelectedQuestId).
     void DrawQuestNpcMarkers();
-    // 0x61BE40 (not ported yet): the tracked hunting points.
+    // 0x61BE40: the objects skills placed (CSkillRunTimeManager entries) with the hunting point sign,
+    // turned by their yaw.
     void DrawHuntingPointMarkers();
     // 0x61C360: the icon overlays, then the text overlays.
     void DrawMapOverlays();
@@ -253,8 +254,15 @@ public:
     void DrawCustomMapTiles();
     // 0x61E890: the custom overlays of the current map.
     void DrawCustomMapOverlays();
-    // 0x61EEC0 (not ported yet): the training camp members, the party members and the player.
+    // 0x61EEC0: the training camp members of the player's area, the party members (the name of the
+    // first one under the cursor shown above it) and the player's sign turned by its yaw.
     void DrawPlayerAndPartyMarkers();
+    // DrawPlayerAndPartyMarkers parts (ours): a member marker's map position (false: not shown), its
+    // quad (returns its unrounded top) and the cursor test of a marker.
+    bool LocateMemberMarker(WORD wRegionId, const D3DXVECTOR3& vPlace, CIGIDObject* pObject, float* pfCenterX,
+                            float* pfCenterY);
+    float SetMemberMarkerQuad(SMapQuad* pQuad, float fCenterX, float fCenterY);
+    bool IsCursorOnMarker(const SMapQuad& quad) const;
     // 0x620400: the map picture (dungeon tiles, one picture or the world overview tiles).
     void DrawMapTiles();
     // 0x6205B0 (not ported yet): the markers of the current fortress map.

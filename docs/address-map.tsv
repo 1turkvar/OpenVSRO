@@ -30659,3 +30659,5 @@ sro_client	0x9c0270	sub_9C0270	CSkillRunTimeManager::~CSkillRunTimeManager
 sro_client	0x9c0320	sub_9C0320	CSkillRunTimeManager::CSkillRunTimeManager
 sro_client	0x9c03c0	sub_9C03C0	CSkillRunTimeManager::`scalar deleting destructor' (vslot 0)
 sro_client	0x9be240	sub_9BE240	SSkillRunTimeEntry::SSkillRunTimeEntry
+sro_client	0x61be40	sub_61BE40	CNIFWorldMap::DrawHuntingPointMarkers
+sro_client	0x61eec0	sub_61EEC0	CNIFWorldMap::DrawPlayerAndPartyMarkers

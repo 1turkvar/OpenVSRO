@@ -28,6 +28,16 @@
 #include "SMapOverlay.h"
 #include "SCustomMapTile.h"
 #include "SGuildMarkGroup.h"
+#include "WorldMapDungeonData.h"
+#include "WorldMapInstanceData.h"
+#include "CGFontTexture.h"
+#include "SPartyMember.h"
+#include "SPartyInfo.h"
+#include "STrainingCampMember.h"
+#include "STrainingCampInfo.h"
+#include "LinearAlgebraAX.h"                    // CLinearAlgebraAX
+#include "CIGIDObject.h"                        // GetGidObject
+#include "CSkillRunTimeManager.h"               // g_pCGInterface->m_pSkillRunTime (hunting points)
 #include "Data/SObjectDefinition.h"             // strNameStrID
 #include "CGame.h"                              // g_Game.m_pMediaFM
 #include "CD3DApplication.h"                    // g_pd3dDevice
@@ -135,6 +145,8 @@ namespace
     };
     const int kTooltipWidth    = 200;   // the overlay / structure tooltips
     const DWORD kUntintedTexel = 0xFFFFFF;   // a monster area tile's cell left untinted
+    const float kRegionUnits = 1920.0f;   // world units per region
+    const int kDungeonQuadColumnBase = 124;   // DrawPlayerAndPartyMarkers: the dungeon row base quad's column origin
     const DWORD kQuestMonsterAreaColor = 0x80E9C624;   // the monster areas of a quest's targets (ShowTargetLocations)
     const wchar_t s_szQuestIcon[] = L"interface\\worldmap\\wmap_quest_icon.ddj";
     const wchar_t s_szFieldMapName[] = L"field";   // 0xD99DC0: the world overview's map name
@@ -1424,6 +1436,47 @@ void CNIFWorldMap::DrawQuestNpcMarkers()
     }
 }
 
+// 0x61BE40
+void CNIFWorldMap::DrawHuntingPointMarkers()
+{
+    CSkillRunTimeManager* pRunTime = g_pCGInterface->m_pSkillRunTime;   // getter 0x778BD0
+    if ( !pRunTime->HasEntries() )
+        return;
+    CSkillRunTimeManager::EntryMap& entries = pRunTime->GetEntries();
+    for ( CSkillRunTimeManager::EntryMap::iterator it = entries.begin(); it != entries.end(); ++it )
+    {
+        SSkillRunTimeEntry& entry = it->second;
+        // The object's place relative to the player: its world position while it exists, else the
+        // last place of the entry.
+        D3DXVECTOR3 vDelta;
+        if ( CIGIDObject* pObject = CIGIDObject::GetGidObject(entry.dwGID) )
+            vDelta = pObject->m_vWorldPos;
+        else
+            ComputeRegionPositionDelta(&entry.wRegionId, &entry.vPos, &vDelta);
+        vDelta -= m_vPlayerPos;
+        const float dx = (vDelta.x - 0.5f) / (m_fScaleX * 10.0f);
+        const float dz = (vDelta.z - 0.5f) / (10.0f * m_fScaleY);
+
+        // The 16 x 16 sign turned by the object's yaw (the texture laid transposed on it).
+        static const float s_afCorner[4][2] = { { -8.0f, -8.0f }, { 8.0f, -8.0f }, { 8.0f, 8.0f }, { -8.0f, 8.0f } };
+        static const float s_afTexCoord[4][2] = { { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } };
+        CLinearAlgebraAX rotation;
+        SMapQuad quad;
+        quad.SetDepth(1.0f, 0.1f);
+        for ( int i = 0; i < 4; ++i )
+        {
+            const SDoublePoint corner = rotation.Rotate(s_afCorner[i][0], s_afCorner[i][1], entry.fAngle * -1.0);
+            quad.aVertices[i].x = (float)(corner.x + m_fPlayerX + dx);
+            quad.aVertices[i].y = (float)(corner.y + m_fPlayerY - dz);
+            quad.aVertices[i].u = s_afTexCoord[i][0];
+            quad.aVertices[i].v = s_afTexCoord[i][1];
+        }
+        ApplyTexelOffset(&quad);
+        g_RStateMgr.SetFVF(kMapFVF);
+        DrawQuad(m_pHuntingPointSignTex, &quad);
+    }
+}
+
 // 0x61C360
 void CNIFWorldMap::DrawMapOverlays()
 {
@@ -1796,6 +1849,212 @@ void CNIFWorldMap::DrawCustomMapOverlays()
             DrawQuad(pOverlay->pTexture, &pOverlay->quad);
         }
     }
+}
+
+// 0x61EEC0
+void CNIFWorldMap::DrawPlayerAndPartyMarkers()
+{
+    // --- the training camp members of the player's area (not the player, not the absent ones) ---
+    STrainingCampInfo* pCamp = g_charDependentData.GetTrainingCamp();   // 0x987130 (inline)
+    if ( pCamp->byValue20 )   // 0x987140 (inline)
+    {
+        g_RStateMgr.SetFVF(kMapFVF);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        bool bLabelShown = false;
+        for ( LMap<DWORD, STrainingCampMember*>::Type::iterator it = pCamp->mapMembers.begin();
+              it != pCamp->mapMembers.end(); ++it )
+        {
+            STrainingCampMember* pMember = it->second;
+            if ( pMember->byValue74 == 1 )
+                continue;
+            if ( pMember->strName == g_pLocalPlayer->GetCharName() )
+                continue;
+            if ( pMember->dwValue78 != g_pLocalPlayer->GetAreaId() )
+                continue;
+            // The member's place in whole units (signed words).
+            const D3DXVECTOR3 vPlace((float)(short)pMember->wValue7E, (float)(short)pMember->wValue80,
+                                     (float)(short)pMember->wValue82);
+            float fCenterX, fCenterY;
+            if ( !LocateMemberMarker(pMember->wValue7C, vPlace, CIGIDObject::GetGidObjectByName(pMember->strText),
+                                     &fCenterX, &fCenterY) )
+                continue;
+            g_RStateMgr.SetTexture(0, m_pApprenticeSignTex);
+            SMapQuad quad;
+            const float fTop = SetMemberMarkerQuad(&quad, fCenterX, fCenterY);
+            g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, quad.aVertices, sizeof(SIFVertex));
+            // The name of the first marker under the cursor.
+            if ( !bLabelShown && IsCursorOnMarker(quad) )
+            {
+                bLabelShown = true;
+                CGFontTexture* pLabel = pMember->pNameLabel;
+                pLabel->DrawTextAt((int)(fCenterX - pLabel->GetTextWidth() / 2), (int)(fTop - pLabel->GetTextHeight()),
+                                   255);
+            }
+        }
+    }
+
+    // --- the party members (not the player) ---
+    g_RStateMgr.SetFVF(kMapFVF);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    SPartyInfo* pParty = g_charDependentData.GetParty();   // 0x986F50 (inline)
+    bool bLabelShown = false;
+    for ( LList<SPartyMember>::Type::iterator it = pParty->listMembers.begin(); it != pParty->listMembers.end(); ++it )
+    {
+        SPartyMember& member = *it;
+        if ( member.dwPlayerId == pParty->dw18 )
+            continue;
+        const D3DXVECTOR3 vPlace(member.fPosX, member.fPosY, member.fPosZ);
+        float fCenterX, fCenterY;
+        if ( !LocateMemberMarker(member.wRegionId, vPlace, CIGIDObject::GetGidObjectByName(member.strName),
+                                 &fCenterX, &fCenterY) )
+            continue;
+        g_RStateMgr.SetTexture(0, m_pPartySignTex);
+        SMapQuad quad;
+        const float fTop = SetMemberMarkerQuad(&quad, fCenterX, fCenterY);
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, quad.aVertices, sizeof(SIFVertex));
+        if ( !bLabelShown && IsCursorOnMarker(quad) )
+        {
+            bLabelShown = true;
+            // (The original asserts on a member without a name label.)
+            LHashMap<LWString, CGFontTexture*>::Type::iterator itLabel = pParty->hashNameLabels.find(member.strName);
+            if ( itLabel != pParty->hashNameLabels.end() )
+            {
+                CGFontTexture* pLabel = itLabel->second;
+                pLabel->DrawTextAt((int)(fCenterX - pLabel->GetTextWidth() / 2),
+                                   (int)(fTop - pLabel->GetTextHeight()), 255);
+            }
+        }
+    }
+
+    // --- the player: the character sign turned by its yaw (on a field map in an instance region: at
+    // the instance's entrance) ---
+    CLinearAlgebraAX rotation;
+    float fBaseX = m_fPlayerX;
+    float fBaseY = m_fPlayerY;
+    const WORD wPlayerRegion = g_pLocalPlayer->m_wRegionId;
+    if ( (wPlayerRegion & kInstanceRegionBit) && m_nMapMode != MAP_MODE_DUNGEON )
+        ProjectDungeonEntrance(wPlayerRegion, &fBaseX, &fBaseY);
+    static const float s_afCorner[4][2] = { { -8.0f, -8.0f }, { 8.0f, -8.0f }, { 8.0f, 8.0f }, { -8.0f, 8.0f } };
+    SMapQuad quad;
+    quad.SetDepth(1.0f, 0.1f);
+    quad.SetTexRect(0.0f, 0.0f, 1.0f, 1.0f);
+    for ( int i = 0; i < 4; ++i )
+    {
+        const SDoublePoint corner = rotation.Rotate(s_afCorner[i][0], s_afCorner[i][1], m_fPlayerAngle * -1.0);
+        quad.aVertices[i].x = (float)(corner.x + fBaseX);
+        quad.aVertices[i].y = (float)(corner.y + fBaseY);
+    }
+    ApplyTexelOffset(&quad);
+    g_RStateMgr.SetFVF(kMapFVF);
+    g_RStateMgr.SetTexture(0, m_pCharacterSignTex);
+    if ( ShouldDrawPlayerMarker(m_bAutoMovePending) )
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, quad.aVertices, sizeof(SIFVertex));
+}
+
+// 0x61EEC0 (part): the map position of a training camp / party member marker at vPlace of region
+// wRegionId, or of the object pObject (when it exists). false: not shown (on a dungeon map: not in
+// the shown dungeon or floor).
+bool CNIFWorldMap::LocateMemberMarker(WORD wRegionId, const D3DXVECTOR3& vPlace, CIGIDObject* pObject,
+                                      float* pfCenterX, float* pfCenterY)
+{
+    D3DXVECTOR3 vDelta;
+    if ( pObject )
+    {
+        vDelta = pObject->m_vWorldPos;
+    }
+    else
+    {
+        const D3DXVECTOR3 vPos(vPlace.x, 0.0f, vPlace.z);
+        ComputeRegionPositionDelta(&wRegionId, &vPos, &vDelta);
+    }
+    vDelta -= m_vPlayerPos;
+    float dx = (vDelta.x - 0.5f) / (m_fScaleX * 10.0f);
+    float dz = (vDelta.z - 0.5f) / (10.0f * m_fScaleY);
+    float fBaseX = m_fPlayerX;
+    float fBaseY = m_fPlayerY;
+    const WORD wPlayerRegion = g_pLocalPlayer->m_wRegionId;
+
+    if ( m_nMapMode != MAP_MODE_DUNGEON )
+    {
+        if ( wRegionId & kInstanceRegionBit )
+        {
+            // In an instance: at the instance's entrance.
+            ProjectDungeonEntrance(wRegionId, &fBaseX, &fBaseY);
+            dx = 0.0f;
+            dz = 0.0f;
+        }
+        else if ( wPlayerRegion & kInstanceRegionBit )
+        {
+            // The player is in an instance: the field place relative to the instance's region and
+            // entrance.
+            const SWorldMapInstanceData* pInstance = FindDungeonRegion(wPlayerRegion)->GetData();
+            const WORD wInstanceRegion = pInstance->wInstanceRegion;
+            float fX = vPlace.x - (float)(LOBYTE(wInstanceRegion) - LOBYTE(wRegionId)) * kRegionUnits;
+            float fZ = vPlace.z - (float)(HIBYTE(wInstanceRegion) - HIBYTE(wRegionId)) * kRegionUnits;
+            ProjectDungeonEntrance(wPlayerRegion, &fBaseX, &fBaseY);
+            if ( !g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )   // 0x8D83E0 (inline)
+            {
+                CWorldMap_InstanceInfo* pInfo = CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wPlayerRegion);
+                if ( pInfo )
+                {
+                    fX -= pInfo->GetData()->vPos.x;
+                    fZ -= pInfo->GetData()->vPos.z;
+                }
+            }
+            dx = (fX - 0.5f) / (m_fScaleX * 10.0f);
+            dz = (fZ - 0.5f) / (10.0f * m_fScaleY);
+        }
+    }
+    else
+    {
+        // A dungeon map: only members in the shown dungeon (on its floor for dungeon 1).
+        if ( !(wRegionId & kInstanceRegionBit) )
+            return false;
+        const SWorldMapDungeonData* pDungeon = m_pDungeonInfo->GetData();
+        if ( !(wPlayerRegion & kInstanceRegionBit) )
+        {
+            // The row base: the bottom of the tile quad [124 - anArea[5]][anArea[6]] (the original's
+            // folded address this + 0x679F0 + 0x60 * (anArea[6] - 32 * anArea[5])).
+            fBaseY = m_aaDungeonTileQuads[kDungeonQuadColumnBase - pDungeon->anArea[5]][pDungeon->anArea[6]].aVertices[3].y;
+            const float fZ = vPlace.z - (float)(128 - HIBYTE(wRegionId)) * kRegionUnits;
+            dz = (fZ - 0.5f) / (m_fScaleY * 10.0f);
+        }
+        if ( pDungeon->nLinkID != (wRegionId & ~kInstanceRegionBit) )
+            return false;
+        if ( pDungeon->nLinkID == 1 )
+        {
+            if ( !IsOnDungeonFloor(1, pDungeon->byType, (short)wRegionId, &vPlace) )
+                return false;
+        }
+    }
+    *pfCenterX = fBaseX + dx;
+    *pfCenterY = fBaseY - dz;
+    return true;
+}
+
+// 0x61EEC0 (part): the 16 x 16 member marker at (fCenterX, fCenterY) on whole pixels, the texture
+// laid transposed on it; returns the unrounded top (the name label goes above it).
+float CNIFWorldMap::SetMemberMarkerQuad(SMapQuad* pQuad, float fCenterX, float fCenterY)
+{
+    const float fTop = fCenterY - 8.0f;
+    pQuad->SetDepth(1.0f, 0.1f);
+    pQuad->SetRect((float)(int)(fCenterX - 8.0f), (float)(int)fTop, (float)(int)(fCenterX + 8.0f),
+                   (float)(int)(fCenterY + 8.0f));
+    pQuad->aVertices[0].u = 0.0f; pQuad->aVertices[0].v = 0.0f;
+    pQuad->aVertices[1].u = 0.0f; pQuad->aVertices[1].v = 1.0f;
+    pQuad->aVertices[2].u = 1.0f; pQuad->aVertices[2].v = 1.0f;
+    pQuad->aVertices[3].u = 1.0f; pQuad->aVertices[3].v = 0.0f;
+    ApplyTexelOffset(pQuad);
+    return fTop;
+}
+
+// 0x61EEC0 (part): the cursor lies inside quad, two pixels in from its edges.
+bool CNIFWorldMap::IsCursorOnMarker(const SMapQuad& quad) const
+{
+    const float fCursorX = (float)m_ptCursor.x;
+    const float fCursorY = (float)m_ptCursor.y;
+    return quad.aVertices[0].x + 2.0f <= fCursorX && quad.aVertices[0].y + 2.0f <= fCursorY
+        && quad.aVertices[2].x - 2.0f >= fCursorX && quad.aVertices[2].y - 2.0f >= fCursorY;
 }
 
 // 0x620400
