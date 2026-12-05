@@ -1881,6 +1881,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
