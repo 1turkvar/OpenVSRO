@@ -3,7 +3,7 @@
 #include "BSLib/PoolStl.h"
 #include "CEESource.h"
 
-class IEECommand;
+struct IEECommand;
 
 // CEEOneCommand (RTTI .?AVCEEOneCommand@@, base CEESource, vftable 0xE0F50C, 3 slots; sizeof 0x40). A
 // one-source program with a command slot per frame of the effect: the frames the record's range covers

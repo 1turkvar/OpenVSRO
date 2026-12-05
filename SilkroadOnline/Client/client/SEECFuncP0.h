@@ -4,11 +4,11 @@
 
 #include "IEECommand.h"
 
-// SEECFuncP0<T> (RTTI .?AV?$SEECFuncP0@VCEFUpdater@@@@; vftable 0xE0ED90, 5 slots: the IEECommand
+// SEECFuncP0<T> (RTTI .?AU?$SEECFuncP0@VCEFUpdater@@@@; vftable 0xE0ED90, 5 slots: the IEECommand
 // defaults and Execute 0xC90B80; sizeof 0x10). A command that calls a member function of its target
 // without arguments: the "ProgramUpdate" command (factory 0xC92170) runs CEFUpdater::RunUserProgram.
 template <class T>
-class SEECFuncP0 : public IEECommand
+struct SEECFuncP0 : public IEECommand
 {
 public:
     typedef void (T::*PFN)();

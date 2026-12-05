@@ -3,7 +3,7 @@
 #include "BSLib/PoolStl.h"
 #include "CEESourceList.h"
 
-class IEECommand;
+struct IEECommand;
 
 // CEEProgram (RTTI .?AVCEEProgram@@, base CEESourceList, vftable 0xE0F534, 3 slots; sizeof 0x28). A
 // source list with a command list per frame of the effect: every source adds a command to each frame

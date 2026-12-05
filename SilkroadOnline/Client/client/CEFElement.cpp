@@ -14,6 +14,7 @@
 #include "defblend.h"
 #include "EFGlobal.h"           // g_matEFView / g_matEFProjection / g_matEFBillboard
 #include "SEFRibbonPoint.h"
+#include "Vector.h"
 #include "EngineCommon/EngineMath.h"   // Vector4
 
 LVector<SEFVertex>::Type g_EFScratchVertices;    // 0x01114F9C
@@ -534,7 +535,7 @@ void CEFElement::RenderTrail()
 
 // ---- the key commands of the user program ----------------------------------------------------------
 
-typedef CEEBlend<D3DXVECTOR3, defblend<D3DXVECTOR3> > EFVectorBlend;
+typedef CEEBlend<Vector, defblend<Vector> > EFVectorBlend;
 C_ASSERT(sizeof(EFVectorBlend) == 0x18);
 
 // v transformed by the 4x4 row matrix (translation included; 0x410C30).
@@ -856,7 +857,9 @@ void CEFElement::ApplyKeyCommands(LList<IEECommand*>::Type& commands)
         {
             // A random point of the scale graph.
             const EFVectorBlend* pGraph = *static_cast<EFVectorBlend* const*>(pCommand->GetParameter0());
-            pGraph->Evaluate(EFRandomFloat01(), &m_vScale);
+            Vector vScale(m_vScale);
+            pGraph->Evaluate(EFRandomFloat01(), &vScale);
+            m_vScale = vScale;
             break;
         }
         case 0x4F:

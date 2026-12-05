@@ -103,7 +103,7 @@ public:
     BYTE                            m_bLoop;            // +0x289 (holds a reference while set)
     BYTE                            m_byAlpha;          // +0x28A copied to g_byEFAlpha by Update
     BYTE                            m_bTransformDirty;  // +0x28B moved since the last update
-    DWORD                           m_dwLastUpdateTime; // +0x28C written only
+    int                             m_nFrameStep;       // +0x28C the frames of the last Update (its dwTime), the age step of the life commands
     LVector<SEFRenderPass>::Type    m_renderPasses;     // +0x290 rebuilt by every Update (batching on)
     int                             m_bHidden;          // +0x2A0 the batched renderer skips the effect
 };
@@ -114,7 +114,7 @@ C_ASSERT(offsetof(CEFEffect, m_pPrevEffect)      == 0x24C);
 C_ASSERT(offsetof(CEFEffect, m_pUpdater)         == 0x254);
 C_ASSERT(offsetof(CEFEffect, m_elements)         == 0x258);
 C_ASSERT(offsetof(CEFEffect, m_bStarted)         == 0x288);
-C_ASSERT(offsetof(CEFEffect, m_dwLastUpdateTime) == 0x28C);
+C_ASSERT(offsetof(CEFEffect, m_nFrameStep)       == 0x28C);
 C_ASSERT(offsetof(CEFEffect, m_renderPasses)     == 0x290);
 C_ASSERT(offsetof(CEFEffect, m_bHidden)          == 0x2A0);
 C_ASSERT(sizeof(CEFEffect) == 0x2A8);

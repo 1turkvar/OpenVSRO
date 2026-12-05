@@ -34110,3 +34110,235 @@ sro_client	0xc8d0e0	sub_C8D0E0	RenderRibbonStrip (CEFElement.cpp)
 sro_client	0xc8de80	sub_C8DE80	CEFElement::RenderRibbon
 sro_client	0xc8e020	sub_C8E020	CEFElement::RenderSplineRibbon
 sro_client	0xc8c3a0	sub_C8C3A0	CEFElement::RenderTrail
+sro_client	0xcc0470	sub_CC0470	CEFCScaleGraph::CEFCScaleGraph
+sro_client	0xcc0580	sub_CC0580	CEFCScaleGraph::~CEFCScaleGraph
+sro_client	0xcc0a50	sub_CC0A50	CEFCScaleGraph::CreateObject
+sro_client	0xcb9580	sub_CB9580	CEFCScaleGraph::GetRuntimeClass
+sro_client	0xcbc730	sub_CBC730	CEFCScaleGraph::Save
+sro_client	0xcc00b0	sub_CC00B0	CEFCScaleGraph::Load
+sro_client	0xcbfe40	sub_CBFE40	CEFCScaleGraph::ApplyLinks
+sro_client	0xcc0680	sub_CC0680	CEFCDiffuseGraph::CEFCDiffuseGraph
+sro_client	0xcc0740	sub_CC0740	CEFCDiffuseGraph::~CEFCDiffuseGraph
+sro_client	0xcc0ae0	sub_CC0AE0	CEFCDiffuseGraph::CreateObject
+sro_client	0xcb9590	sub_CB9590	CEFCDiffuseGraph::GetRuntimeClass
+sro_client	0xcbc790	sub_CBC790	CEFCDiffuseGraph::Save
+sro_client	0xcc0140	sub_CC0140	CEFCDiffuseGraph::Load
+sro_client	0xcbf430	sub_CBF430	CEFCDiffuseGraph::ApplyLinks
+sro_client	0xc8fb10	sub_C8FB10	Matrix::SetRotationAxis
+sro_client	0xca0180	sub_CA0180	SEFControllerRegistry::Register
+sro_client	0xca0300	sub_CA0300	SEFControllerRegistry::AddExclusions
+sro_client	0xc84d80	sub_C84D80	CEFUpdater::AgeElementsNeverExtinct
+sro_client	0xc84dd0	sub_C84DD0	CEFUpdater::AgeElementsLoop
+sro_client	0xc84e20	sub_C84E20	CEFUpdater::AgeElementsExtinct
+sro_client	0xc90720	sub_C90720	SEEParameter<float>::GetValue
+sro_client	0xc90730	sub_C90730	SEEParameter<float>::GetValueConst
+sro_client	0xc908f0	sub_C908F0	SEEParameter<float>::CopyTo
+sro_client	0xc90900	sub_C90900	SEEParameter<float>::Save
+sro_client	0xc92350	sub_C92350	SEEParameter<float>::Load
+sro_client	0xc90790	sub_C90790	SEEParameter<Vector>::GetValue
+sro_client	0xc907a0	sub_C907A0	SEEParameter<Vector>::GetValueConst
+sro_client	0xc90920	sub_C90920	SEEParameter<Vector>::CopyTo
+sro_client	0xc90940	sub_C90940	SEEParameter<Vector>::Save
+sro_client	0xc90960	sub_C90960	SEEParameter<Vector>::Load
+sro_client	0xc8e870	sub_C8E870	SEEParameter<SEFStaticEmit>::GetValue
+sro_client	0xc8e880	sub_C8E880	SEEParameter<SEFStaticEmit>::GetValueConst
+sro_client	0xc909a0	sub_C909A0	SEEParameter<SEFStaticEmit>::CopyTo
+sro_client	0xc909d0	sub_C909D0	SEEParameter<SEFStaticEmit>::Save
+sro_client	0xc923d0	sub_C923D0	SEEParameter<SEFStaticEmit>::Load
+sro_client	0xc91fa0	sub_C91FA0	SEEParameter<Matrix>::GetValue
+sro_client	0xc91fb0	sub_C91FB0	SEEParameter<Matrix>::GetValueConst
+sro_client	0xc92390	sub_C92390	SEEParameter<Matrix>::CopyTo
+sro_client	0xc91ff0	sub_C91FF0	SEEParameter<Matrix>::Save
+sro_client	0xc923b0	sub_C923B0	SEEParameter<Matrix>::Load
+sro_client	0xc99ba0	sub_C99BA0	SEEParameter<std::n_vector<CPrimAnimation*>>::GetValue
+sro_client	0xc99bb0	sub_C99BB0	SEEParameter<std::n_vector<CPrimAnimation*>>::GetValueConst
+sro_client	0xc9b070	sub_C9B070	SEEParameter<std::n_vector<CPrimAnimation*>>::CopyTo
+sro_client	0xc9a430	sub_C9A430	SEEParameter<std::n_vector<CPrimAnimation*>>::Save
+sro_client	0xc9c230	sub_C9C230	SEEParameter<std::n_vector<CPrimAnimation*>>::Load
+sro_client	0xc9d910	sub_C9D910	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::GetValue
+sro_client	0xc9d920	sub_C9D920	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::GetValueConst
+sro_client	0xc9e290	sub_C9E290	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::CopyTo
+sro_client	0xc9dba0	sub_C9DBA0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::Save
+sro_client	0xc9e3a0	sub_C9E3A0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::Load
+sro_client	0xc9d8c0	sub_C9D8C0	SEEParameter<CEEBlend<unsigned long,diffuseblend>>::SEEParameter
+sro_client	0xc9ea40	sub_C9EA40	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::GetValue
+sro_client	0xc9ea50	sub_C9EA50	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::GetValueConst
+sro_client	0xc9f400	sub_C9F400	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::CopyTo
+sro_client	0xc9ed00	sub_C9ED00	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::Save
+sro_client	0xc9f540	sub_C9F540	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::Load
+sro_client	0xc9e9f0	sub_C9E9F0	SEEParameter<CEEBlend<Vector,defblend<Vector>>>::SEEParameter
+sro_client	0xc8e8c0	sub_C8E8C0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::GetValue
+sro_client	0xc8e8d0	sub_C8E8D0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::GetValueConst
+sro_client	0xc8e8e0	sub_C8E8E0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Evaluate
+sro_client	0xc90b30	sub_C90B30	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::CopyTo
+sro_client	0xc90b40	sub_C90B40	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Save
+sro_client	0xc926a0	sub_C926A0	SEERefreshParameter<CEEBlend<Vector,defblend<Vector>>*>::Load
+sro_client	0xc9aa80	sub_C9AA80	SEERefreshParameter<std::n_vector<Vector>>::GetValue
+sro_client	0xc9aa90	sub_C9AA90	SEERefreshParameter<std::n_vector<Vector>>::GetValueConst
+sro_client	0xc9aaa0	sub_C9AAA0	SEERefreshParameter<std::n_vector<Vector>>::Evaluate
+sro_client	0xc9ad70	sub_C9AD70	SEERefreshParameter<std::n_vector<Vector>>::CopyTo
+sro_client	0xc9ab80	sub_C9AB80	SEERefreshParameter<std::n_vector<Vector>>::Save
+sro_client	0xc9ad90	sub_C9AD90	SEERefreshParameter<std::n_vector<Vector>>::Load
+sro_client	0xc9add0	sub_C9ADD0	SEERefreshParameter<std::n_vector<unsigned long>>::GetValue
+sro_client	0xc9ade0	sub_C9ADE0	SEERefreshParameter<std::n_vector<unsigned long>>::GetValueConst
+sro_client	0xc9adf0	sub_C9ADF0	SEERefreshParameter<std::n_vector<unsigned long>>::Evaluate
+sro_client	0xc9b030	sub_C9B030	SEERefreshParameter<std::n_vector<unsigned long>>::CopyTo
+sro_client	0xc9aec0	sub_C9AEC0	SEERefreshParameter<std::n_vector<unsigned long>>::Save
+sro_client	0xc9b050	sub_C9B050	SEERefreshParameter<std::n_vector<unsigned long>>::Load
+sro_client	0xc90a10	sub_C90A10	SEEConvertParameter<Vector,Vector>::GetValue
+sro_client	0xc90a20	sub_C90A20	SEEConvertParameter<Vector,Vector>::GetValueConst
+sro_client	0xc90a30	sub_C90A30	SEEConvertParameter<Vector,Vector>::Evaluate
+sro_client	0xc90a50	sub_C90A50	SEEConvertParameter<Vector,Vector>::CopyTo
+sro_client	0xc90a80	sub_C90A80	SEEConvertParameter<Vector,Vector>::Save
+sro_client	0xc90ab0	sub_C90AB0	SEEConvertParameter<Vector,Vector>::Load
+sro_client	0xc92430	sub_C92430	SEEConvertParameter<Vector4,Matrix>::GetValue
+sro_client	0xc92440	sub_C92440	SEEConvertParameter<Vector4,Matrix>::GetValueConst
+sro_client	0xc92450	sub_C92450	SEEConvertParameter<Vector4,Matrix>::Evaluate
+sro_client	0xc924e0	sub_C924E0	SEEConvertParameter<Vector4,Matrix>::CopyTo
+sro_client	0xc92490	sub_C92490	SEEConvertParameter<Vector4,Matrix>::Save
+sro_client	0xc92510	sub_C92510	SEEConvertParameter<Vector4,Matrix>::Load
+sro_client	0xc925b0	sub_C925B0	SEEConvertParameter<Vector,Matrix>::GetValue
+sro_client	0xc925c0	sub_C925C0	SEEConvertParameter<Vector,Matrix>::GetValueConst
+sro_client	0xc925d0	sub_C925D0	SEEConvertParameter<Vector,Matrix>::Evaluate
+sro_client	0xc92620	sub_C92620	SEEConvertParameter<Vector,Matrix>::CopyTo
+sro_client	0xc925f0	sub_C925F0	SEEConvertParameter<Vector,Matrix>::Save
+sro_client	0xc92650	sub_C92650	SEEConvertParameter<Vector,Matrix>::Load
+sro_client	0xc9b0b0	sub_C9B0B0	SEEConvertParameter<float,std::n_vector<Vector>>::GetValue
+sro_client	0xc9b0c0	sub_C9B0C0	SEEConvertParameter<float,std::n_vector<Vector>>::GetValueConst
+sro_client	0xc9b0d0	sub_C9B0D0	SEEConvertParameter<float,std::n_vector<Vector>>::Evaluate
+sro_client	0xc9b120	sub_C9B120	SEEConvertParameter<float,std::n_vector<Vector>>::CopyTo
+sro_client	0xc9b0f0	sub_C9B0F0	SEEConvertParameter<float,std::n_vector<Vector>>::Save
+sro_client	0xc9b140	sub_C9B140	SEEConvertParameter<float,std::n_vector<Vector>>::Load
+sro_client	0xc9c270	sub_C9C270	SEEConvertParameter<float,std::n_vector<Matrix>>::GetValue
+sro_client	0xc9c280	sub_C9C280	SEEConvertParameter<float,std::n_vector<Matrix>>::GetValueConst
+sro_client	0xc9c290	sub_C9C290	SEEConvertParameter<float,std::n_vector<Matrix>>::Evaluate
+sro_client	0xc9d310	sub_C9D310	SEEConvertParameter<float,std::n_vector<Matrix>>::CopyTo
+sro_client	0xc9c350	sub_C9C350	SEEConvertParameter<float,std::n_vector<Matrix>>::Save
+sro_client	0xc9d330	sub_C9D330	SEEConvertParameter<float,std::n_vector<Matrix>>::Load
+sro_client	0xc9c500	sub_C9C500	SEEConvertParameter<Vector,std::n_vector<Vector4>>::GetValue
+sro_client	0xc9c510	sub_C9C510	SEEConvertParameter<Vector,std::n_vector<Vector4>>::GetValueConst
+sro_client	0xc9c520	sub_C9C520	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Evaluate
+sro_client	0xc9d370	sub_C9D370	SEEConvertParameter<Vector,std::n_vector<Vector4>>::CopyTo
+sro_client	0xc9c5e0	sub_C9C5E0	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Save
+sro_client	0xc9d3a0	sub_C9D3A0	SEEConvertParameter<Vector,std::n_vector<Vector4>>::Load
+sro_client	0xc90be0	sub_C90BE0	SEECommandP1<Matrix>::BindParameter0
+sro_client	0xc90c00	sub_C90C00	SEECommandP1<Matrix>::GetParameter0
+sro_client	0xc90c20	sub_C90C20	SEECommandP1<std::n_vector<Matrix>>::BindParameter0
+sro_client	0xc90c40	sub_C90C40	SEECommandP1<std::n_vector<Matrix>>::GetParameter0
+sro_client	0xc90c60	sub_C90C60	SEECommandP1<Vector>::BindParameter0
+sro_client	0xc90c80	sub_C90C80	SEECommandP1<Vector>::GetParameter0
+sro_client	0xc90ca0	sub_C90CA0	SEECommandP1<std::n_vector<Vector>>::BindParameter0
+sro_client	0xc90cc0	sub_C90CC0	SEECommandP1<std::n_vector<Vector>>::GetParameter0
+sro_client	0xc90ce0	sub_C90CE0	SEECommandP1<float>::BindParameter0
+sro_client	0xc90d00	sub_C90D00	SEECommandP1<float>::GetParameter0
+sro_client	0xc90d20	sub_C90D20	SEECommandP1<std::n_vector<Vector4>>::BindParameter0
+sro_client	0xc90d40	sub_C90D40	SEECommandP1<std::n_vector<Vector4>>::GetParameter0
+sro_client	0xc90d60	sub_C90D60	SEECommandP1<CEEBlend<Vector,defblend<Vector>>*>::BindParameter0
+sro_client	0xc90d80	sub_C90D80	SEECommandP1<CEEBlend<Vector,defblend<Vector>>*>::GetParameter0
+sro_client	0xc90da0	sub_C90DA0	SEECommandP1<std::n_vector<unsigned long>>::BindParameter0
+sro_client	0xc90dc0	sub_C90DC0	SEECommandP1<std::n_vector<unsigned long>>::GetParameter0
+sro_client	0xcbfae0	sub_CBFAE0	CEEBlend<Vector,defblend<Vector>>::InsertKey
+sro_client	0xcbf1b0	sub_CBF1B0	CEEBlend<unsigned long,diffuseblend>::InsertKey
+sro_client	0xcbc8e0	sub_CBC8E0	CEEBlend<float,defblend<float>>::Evaluate
+sro_client	0xcbcaa0	sub_CBCAA0	CEEBlend<unsigned char,defblend<unsigned char>>::Evaluate
+sro_client	0xc94f60	sub_C94F60	CEEBlend<unsigned long,diffuseblend>::Evaluate
+sro_client	0xc94cd0	sub_C94CD0	CEEBlend<Vector,defblend<Vector>>::SampleUniform
+sro_client	0xc954a0	sub_C954A0	CEEBlend<unsigned long,diffuseblend>::SampleUniform
+sro_client	0xc9f040	sub_C9F040	CEEBlend<Vector,defblend<Vector>>::operator=
+sro_client	0xc9dee0	sub_C9DEE0	CEEBlend<unsigned long,diffuseblend>::operator=
+sro_client	0xc9e4b0	sub_C9E4B0	CEEBlend<Vector,defblend<Vector>>::~CEEBlend (scalar deleting)
+sro_client	0xcc03b0	sub_CC03B0	CEEBlend<float,defblend<float>>::~CEEBlend (scalar deleting)
+sro_client	0xcc0410	sub_CC0410	CEEBlend<unsigned char,defblend<unsigned char>>::~CEEBlend (scalar deleting)
+sro_client	0xc9d6f0	sub_C9D6F0	CEEBlend<unsigned long,diffuseblend>::~CEEBlend (scalar deleting)
+sro_client	0xcc0330	sub_CC0330	CEEBlend<float,defblend<float>>::~CEEBlend
+sro_client	0xcc0370	sub_CC0370	CEEBlend<unsigned char,defblend<unsigned char>>::~CEEBlend
+sro_client	0xc9ec10	sub_C9EC10	operator<<(IEESaveArchive&,const CEEBlend<Vector,defblend<Vector>>&)
+sro_client	0xc9f420	sub_C9F420	operator>>(CJArchiveFm&,CEEBlend<Vector,defblend<Vector>>&)
+sro_client	0xc9dac0	sub_C9DAC0	operator<<(IEESaveArchive&,const CEEBlend<unsigned long,diffuseblend>&)
+sro_client	0xc9e2b0	sub_C9E2B0	operator>>(CJArchiveFm&,CEEBlend<unsigned long,diffuseblend>&)
+sro_client	0xcbc370	sub_CBC370	operator<<(IEESaveArchive&,const CEEBlend<float,defblend<float>>&)
+sro_client	0xcbf880	sub_CBF880	operator>>(CJArchiveFm&,CEEBlend<float,defblend<float>>&)
+sro_client	0xcbc450	sub_CBC450	operator<<(IEESaveArchive&,const CEEBlend<unsigned char,defblend<unsigned char>>&)
+sro_client	0xcbf970	sub_CBF970	operator>>(CJArchiveFm&,CEEBlend<unsigned char,defblend<unsigned char>>&)
+sro_client	0xc9aac0	sub_C9AAC0	operator<<(IEESaveArchive&,const std::n_vector<Vector>&)
+sro_client	0xc9aba0	sub_C9ABA0	operator>>(CJArchiveFm&,std::n_vector<Vector>&)
+sro_client	0xc9ae40	sub_C9AE40	operator<<(IEESaveArchive&,const std::n_vector<unsigned long>&)
+sro_client	0xc9af90	sub_C9AF90	operator>>(CJArchiveFm&,std::n_vector<unsigned long>&)
+sro_client	0xc9c2b0	sub_C9C2B0	operator<<(IEESaveArchive&,const std::n_vector<Matrix>&)
+sro_client	0xc9c380	sub_C9C380	operator>>(CJArchiveFm&,std::n_vector<Matrix>&)
+sro_client	0xc9c540	sub_C9C540	operator<<(IEESaveArchive&,const std::n_vector<Vector4>&)
+sro_client	0xc9c610	sub_C9C610	operator>>(CJArchiveFm&,std::n_vector<Vector4>&)
+sro_client	0xc9a3b0	sub_C9A3B0	operator<<(IEESaveArchive&,const std::n_vector<CPrimAnimation*>&)
+sro_client	0xc9b5f0	sub_C9B5F0	operator>>(CJArchiveFm&,std::n_vector<CPrimAnimation*>&)
+sro_client	0xc9a300	sub_C9A300	operator<<(IEESaveArchive&,CPrimAnimation* const&)
+sro_client	0xc9a580	sub_C9A580	operator>>(CJArchiveFm&,CPrimAnimation*&)
+sro_client	0xcb9af0	sub_CB9AF0	defblend<unsigned char>::Blend
+sro_client	0xc8fcc0	sub_C8FCC0	diffuseblend::Blend
+sro_client	0xcc0ac0	sub_CC0AC0	CEFCScaleGraph::~CEFCScaleGraph (scalar deleting)
+sro_client	0xcc0b50	sub_CC0B50	CEFCDiffuseGraph::~CEFCDiffuseGraph (scalar deleting)
+sro_client	0xca0d30	sub_CA0D30	SEFControllerRegistry::SEFControllerRegistry (compiler-generated)
+sro_client	0xca0e10	sub_CA0E10	SEFControllerRegistry::~SEFControllerRegistry (compiler-generated)
+sro_client	0xca0020	sub_CA0020	AppendEFNameList
+sro_client	0xca0500	sub_CA0500	InitializeEffectSystem
+sro_client	0xc8e7b0	sub_C8E7B0	ConvertAngleVector
+sro_client	0xc8e7e0	sub_C8E7E0	RefreshScaleGraphPointer
+sro_client	0xc90820	sub_C90820	ConvertAxisRotation
+sro_client	0xc92030	sub_C92030	ConvertEulerRotation
+sro_client	0xc98c20	sub_C98C20	RefreshFrameScales
+sro_client	0xc98d60	sub_C98D60	RefreshFrameDiffuses
+sro_client	0xc98e30	sub_C98E30	ConvertFrameAnimationPositions
+sro_client	0xc9bd40	sub_C9BD40	ConvertFrameAnimationRotations
+sro_client	0xc9bfd0	sub_C9BFD0	ConvertFrameTextureSlides
+sro_client	0xc90800	sub_C90800	CreateStaticEmitParameter
+sro_client	0xc90890	sub_C90890	CreateScaleGraphPointerParameter
+sro_client	0xc91f30	sub_C91F30	CreateFloatParameter
+sro_client	0xc91f50	sub_C91F50	CreateVectorParameter
+sro_client	0xc920f0	sub_C920F0	CreateAngleVectorParameter
+sro_client	0xc93090	sub_C93090	CreateMatrixParameter
+sro_client	0xc930d0	sub_C930D0	CreateAxisVectorParameter
+sro_client	0xc93120	sub_C93120	CreateRotationVectorParameter
+sro_client	0xc9bbf0	sub_C9BBF0	CreateFrameScaleParameter
+sro_client	0xc9bc60	sub_C9BC60	CreateFrameDiffuseParameter
+sro_client	0xc9bcd0	sub_C9BCD0	CreateAnimationListParameter
+sro_client	0xc9bf60	sub_C9BF60	CreateFrameAnimationPositionParameter
+sro_client	0xc9d180	sub_C9D180	CreateFrameAnimationRotationParameter
+sro_client	0xc9d1f0	sub_C9D1F0	CreateFrameTextureSlideParameter
+sro_client	0xc9f560	sub_C9F560	CreateDiffuseGraphParameter
+sro_client	0xc9f9c0	sub_C9F9C0	CreateScaleGraphParameter
+sro_client	0xc92110	sub_C92110	CreateNeverExtinctCommand
+sro_client	0xc92130	sub_C92130	CreateNormalTimeExtinctCommand
+sro_client	0xc92150	sub_C92150	CreateNormalTimeLoopCommand
+sro_client	0xc92170	sub_C92170	CreateProgramUpdateCommand
+sro_client	0xc92190	sub_C92190	CreateViewNoneCommand
+sro_client	0xc921b0	sub_C921B0	CreateViewBillboardCommand
+sro_client	0xc921e0	sub_C921E0	CreateViewYBillboardCommand
+sro_client	0xc92210	sub_C92210	CreateViewVBillboardCommand
+sro_client	0xc92240	sub_C92240	CreateRenderNoneCommand
+sro_client	0xc92260	sub_C92260	CreateRenderPlateCommand
+sro_client	0xc92290	sub_C92290	CreateRenderMeshCommand
+sro_client	0xc922c0	sub_C922C0	CreateRenderLinkDPipeCommand
+sro_client	0xc922f0	sub_C922F0	CreateRenderLinkPipeCommand
+sro_client	0xc92320	sub_C92320	CreateRenderLinkObjCommand
+sro_client	0xc93170	sub_C93170	CreateStaticEmitCommand
+sro_client	0xc93190	sub_C93190	CreateSetRotationMatCommand
+sro_client	0xc931b0	sub_C931B0	CreateSetRVelocityMatCommand
+sro_client	0xc931e0	sub_C931E0	CreateSetRotationCommand
+sro_client	0xc93210	sub_C93210	CreateSetBANRotCommand
+sro_client	0xc93240	sub_C93240	CreateSetRVelocityCommand
+sro_client	0xc93270	sub_C93270	CreateSetRotationAxisCommand
+sro_client	0xc932a0	sub_C932A0	CreateSetRVelocityAxisCommand
+sro_client	0xc932d0	sub_C932D0	CreateSetPositionCommand
+sro_client	0xc93300	sub_C93300	CreateSetConePosCommand
+sro_client	0xc93330	sub_C93330	CreateSetSpherePosCommand
+sro_client	0xc93360	sub_C93360	CreateSetBANPosCommand
+sro_client	0xc93390	sub_C93390	CreateSetVelocityCommand
+sro_client	0xc933c0	sub_C933C0	CreateSetConeVelCommand
+sro_client	0xc933f0	sub_C933F0	CreateForceCommand
+sro_client	0xc93420	sub_C93420	CreateConeForceCommand
+sro_client	0xc93450	sub_C93450	CreateAttractionCommand
+sro_client	0xc93480	sub_C93480	CreateTextureSlideCommand
+sro_client	0xc934b0	sub_C934B0	CreateSetGraphScaleCommand
+sro_client	0xc934e0	sub_C934E0	CreateSetGraphRandomScaleCommand
+sro_client	0xc93510	sub_C93510	CreateSetGraphDiffuseCommand
+sro_client	0xc93540	sub_C93540	CreateSetShapeRotCommand
+sro_client	0xc93570	sub_C93570	CreateSetShapeRotVelCommand

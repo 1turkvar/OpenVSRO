@@ -5,7 +5,7 @@
 
 #include "BSLib/PoolStl.h"
 
-class IEECommand;
+struct IEECommand;
 
 // SEECommandType (no RTTI; the value of SEETypeRegistry::m_commandTypes). One command a program source
 // can name ("StaticEmit", "ProgramUpdate", "SetRVelocity", ...), registered by
