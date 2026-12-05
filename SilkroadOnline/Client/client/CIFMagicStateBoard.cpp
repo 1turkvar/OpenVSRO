@@ -1,4 +1,5 @@
 #include "CIFMagicStateBoard.h"
+#include "SOwnedTimerData.h"            // the owned data of the kind-12 states
 #include "CIFStateSlot.h"
 #include "CIFGauge.h"
 #include "CIFBuffViewer.h"                      // GetStateIconPath
@@ -42,20 +43,6 @@ SGWndRuntimeClass g_CIFMagicStateBoardRuntimeClass("CIFMagicStateBoard", CIFMagi
                                                    sizeof(CIFMagicStateBoard), 0);
 
 // --- unported callees ---
-// The data CGInterface::FindOwnedData keeps for a special state of kind 12, a server event mission
-// (owner unresolved).
-struct SOwnedTimerData
-{
-    DWORD dwMissionId;          // +0x00 the text key SN_SERVER_EVENT_MISSION_<id>
-    DWORD dw04;                 // +0x04
-    DWORD dwRewardType;         // +0x08 1: the experience rewards below
-    DWORD dwDurationSeconds;    // +0x0C
-    DWORD dwRemainingSeconds;   // +0x10
-    BYTE  byJobExpPercent;      // +0x14
-    BYTE  bySkillExpPercent;    // +0x15
-};
-C_ASSERT(offsetof(SOwnedTimerData, dwRemainingSeconds) == 0x10);
-C_ASSERT(offsetof(SOwnedTimerData, bySkillExpPercent)  == 0x15);
 
 namespace
 {

@@ -277,8 +277,10 @@ private:
     void ShowJobOutcome(int* pIndex, int nValue);
     // 0x6FDEB0: the job menu of the job byJobType from nIndex. Returns the next number.
     int  AddJobMenuOptions(int nIndex, BYTE byJobType);
+public:
     // 0x6FE030: the fortress lines of the option nOption ('2'..'7', 'B'; bySub: the sub menu).
     void AddFortressOptions(int* pIndex, int nOption, BYTE bySub);
+private:
     // 0x6FF8D0 (code outside a function in the IDA database): the fortress options act on pOption
     // (request block, boxes). FALSE when pOption is not a fortress option or the player has no
     // fortress.

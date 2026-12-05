@@ -115,9 +115,9 @@ namespace
         { 0xB03E, &CNetProcessIn::OnResultError13 },  // 0x880A20 (a copy)
         { 0xB03F, &CNetProcessIn::OnResultError13 },
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
-        { 0xB04C, NULL },  // 0x87A7B0
+        { 0xB04C, &CNetProcessIn::OnItemUseResult },
         { 0x3068, &CNetProcessIn::OnPartyItemPickedUp },
-        { 0x305C, NULL },  // 0x8735D0
+        { 0x305C, &CNetProcessIn::OnItemUseEffect },
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
         { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
@@ -191,7 +191,7 @@ namespace
         { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, &CNetProcessIn::OnGuildCreated },
-        { 0x38F5, NULL },  // 0x887330
+        { 0x38F5, &CNetProcessIn::OnGuildNotice },
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
         { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },
@@ -246,7 +246,7 @@ namespace
         { 0x0FFC, &CNetProcessIn::OnServerNotice },
         { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
-        { 0xB05E, NULL },  // 0x878B40
+        { 0xB05E, &CNetProcessIn::OnFortressAnswer },
         { 0x3078, &CNetProcessIn::OnItemRemainTime },
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 219);

@@ -98,7 +98,8 @@ public:
     // the auto move follows the player to the map at its position; the window edge; the floor
     // selector follows the shown dungeon floor.
     virtual int DispatchEnabledPhases();
-    // slot 17 (0x623220, not ported yet): hover, click, drag and wheel on the map.
+    // slot 17 (0x623220): hover (tooltips, the hovered destination), press, release and drag on the map;
+    // the right button is swallowed. CGWnd's input is not called.
     virtual char DispatchInputTree(MSG* pMsg);
     // slot 23 (0x624550): shown: the map at the player's position, the markers of a fortress map,
     // whether the player's union holds the fortress; hidden: a pending destination box closes.
@@ -187,8 +188,12 @@ public:
     // 0x612FD0: the title of the map dwMapId (bLocal 0: the world overview; a fortress map adds its
     // occupying guild); the world button shows on a local map.
     void UpdateMapTitle(int bLocal, DWORD dwMapId);
-    // 0x613260 (not ported yet): the tooltip of the fortress structure under the cursor.
-    void ShowFortressTooltip();
+    // 0x613260: the tooltip next to rcTarget ({x, y, cx, cy}) of a fortress link of the world overview
+    // (dwId its fortress map: the fortress, its guild and master) or of a fortress structure (dwId its
+    // event zone, pMarker its marker: its state, rank, durability, defence and next upgrade).
+    void ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pMarker);
+    // ShowFortressTooltip part (ours): size, place and raise the bubble.
+    static void FinishTooltip(CIFHelperBubbleWindow* pBubble, const RECT* pTarget);
     // 0x6145E0: the title of the dungeon map dwMapId (its region name; in an instance region the
     // instance's name); the world button shows.
     void UpdateDungeonMapTitle(DWORD dwMapId);
@@ -229,7 +234,8 @@ public:
     void UpdateMapGeometry();
     // 0x61BAC0: the NPCs of the selected quest (CNIFQuest::s_dwSelectedQuestId).
     void DrawQuestNpcMarkers();
-    // 0x61BE40 (not ported yet): the tracked hunting points.
+    // 0x61BE40: the objects skills placed (CSkillRunTimeManager entries) with the hunting point sign,
+    // turned by their yaw.
     void DrawHuntingPointMarkers();
     // 0x61C360: the icon overlays, then the text overlays.
     void DrawMapOverlays();
@@ -243,7 +249,8 @@ public:
     void DrawStructureMarkers();
     // 0x61D700: the selected marker with the strut effect over it.
     void DrawSelectedMarker();
-    // 0x61DD30 (not ported yet): the markers of the current fortress map.
+    // 0x61DD30: the structure markers of the current fortress map take their structures' icons
+    // again and the picture of their state.
     void RefreshFortressMap();
     // 0x61E270: the destination markers (the hovered one takes the animated destination frame).
     void DrawDestinationMarkers();
@@ -253,11 +260,19 @@ public:
     void DrawCustomMapTiles();
     // 0x61E890: the custom overlays of the current map.
     void DrawCustomMapOverlays();
-    // 0x61EEC0 (not ported yet): the training camp members, the party members and the player.
+    // 0x61EEC0: the training camp members of the player's area, the party members (the name of the
+    // first one under the cursor shown above it) and the player's sign turned by its yaw.
     void DrawPlayerAndPartyMarkers();
+    // DrawPlayerAndPartyMarkers parts (ours): a member marker's map position (false: not shown), its
+    // quad (returns its unrounded top) and the cursor test of a marker.
+    bool LocateMemberMarker(WORD wRegionId, const D3DXVECTOR3& vPlace, CIGIDObject* pObject, float* pfCenterX,
+                            float* pfCenterY);
+    float SetMemberMarkerQuad(SMapQuad* pQuad, float fCenterX, float fCenterY);
+    bool IsCursorOnMarker(const SMapQuad& quad) const;
     // 0x620400: the map picture (dungeon tiles, one picture or the world overview tiles).
     void DrawMapTiles();
-    // 0x6205B0 (not ported yet): the markers of the current fortress map.
+    // 0x6205B0: the markers of the current fortress map (ids 1000 .. 2000): a gate per barricade zone,
+    // a structure marker (24 x 24, the picture of its state) per structure zone.
     void RefreshMapMarkers();
     // 0x620C10: the guild marks (on the world overview).
     void DrawGuildMarks();
@@ -276,8 +291,22 @@ public:
     // 0x622F00: the map of strMapName at (nX, nY) (on the world overview: region (nRegionX,
     // nRegionZ)) becomes the current one with that point at the centre.
     void CenterOnMapLocation(LWString strMapName, int nRegionX, int nRegionZ, int nX, int nY);
-    // 0x624A50 (not ported yet): the region of the player changed.
+    // 0x624A50: the region of the player changed: on a fortress map the structure markers follow
+    // their structures (blinking while damaged), the gates of the player's union's fortress follow
+    // their barricades; the blink timer runs.
     void OnRegionChanged();
+    // DispatchInputTree parts (ours): the three mouse messages and their marker / overlay lookups.
+    char OnMapMouseMove(int x, int y);
+    char OnMapButtonDown(int x, int y);
+    char OnMapButtonUp(int x, int y);
+    bool IsOverlayOfCurrentMap(const SMapOverlay* pOverlay, bool bWorldModes) const;
+    static SMapMarker* FindMarkerAt(LList<SMapMarker*>::Type* pList, int x, int y);
+    SMapMarker* FindPressedMarkerAt(LList<SMapMarker*>::Type* pList, int x, int y);
+    // RefreshFortressMap / RefreshMapMarkers / OnRegionChanged parts (ours).
+    void CollectFortressZones(CWorldMap_MapInfo* pInfo, LVector<SEventZoneRecord*>::Type* pZones);
+    static SMapMarker* FindMarkerById(LList<SMapMarker*>::Type* pList, DWORD dwID);
+    static void SetMarkerPlace(SMapMarker* pMarker, const SEventZoneRecord* pZone);
+    static void SelectStructurePicture(SMapMarker* pMarker, const SStructNameRecord* pStruct, const LString* pstrIcon);
     // 0x624F40: the monster area of the MONSTER guide pGuideData: its icon (the monster's name as
     // the tooltip) on its map, the map centred on it, and its tiles with the area's cells tinted
     // dwColor (cells an earlier area tinted stay). Without bKeepOthers the earlier areas are cleared
@@ -376,8 +405,8 @@ public:
     int                         m_nMapBottom;               // +0x97F4
     float                       m_fScaleX;                  // +0x97F8 world units per picture pixel
     float                       m_fScaleY;                  // +0x97FC
-    DWORD                       m_dw9800;                   // +0x9800 (ctor 0)
-    DWORD                       m_dw9804;                   // +0x9804 (ctor 0)
+    DWORD                       m_dwPressedLink;            // +0x9800 the link map of the fortress-link / map icon pressed (world overview; ctor 0)
+    DWORD                       m_dwPressedMarkerId;        // +0x9804 the id of the marker pressed (local map; ctor 0)
     SMapMarker*                 m_pSelectedMarker;          // +0x9808 the marker clicked last (ctor NULL; CNIFFortressMapFrame watches it)
     DWORD                       m_adw980C[2];               // +0x980C
     CNIFWnd*                    m_pWnd9814;                 // +0x9814 control 7, placed by ToggleMapSize
@@ -446,7 +475,7 @@ C_ASSERT(offsetof(CNIFWorldMap, m_nSizeMode)            == 0x97CC);
 C_ASSERT(offsetof(CNIFWorldMap, m_rcViewport)           == 0x97D8);
 C_ASSERT(offsetof(CNIFWorldMap, m_nMapLeft)             == 0x97E8);
 C_ASSERT(offsetof(CNIFWorldMap, m_fScaleY)              == 0x97FC);
-C_ASSERT(offsetof(CNIFWorldMap, m_dw9800)               == 0x9800);
+C_ASSERT(offsetof(CNIFWorldMap, m_dwPressedLink)        == 0x9800);
 C_ASSERT(offsetof(CNIFWorldMap, m_pSelectedMarker)      == 0x9808);
 C_ASSERT(offsetof(CNIFWorldMap, m_pWnd9814)             == 0x9814);
 C_ASSERT(offsetof(CNIFWorldMap, m_pMapInfo)             == 0x9820);

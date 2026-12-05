@@ -121,11 +121,17 @@ public:
     void OnSocketResult(CMsgStreamBuffer* pMsg);
     // 0x873140 [0x3078]: the remaining time of a timed avatar item (equipment, else inventory).
     void OnItemRemainTime(CMsgStreamBuffer* pMsg);
+    // 0x8735D0 [0x305C]: a character used an item: its use effect (item effect table, the built-in
+    // scroll / potion / cure effects, the effect named like the item, or a particle object).
+    void OnItemUseEffect(CMsgStreamBuffer* pMsg);
     // 0x873990 [0x3068]: a party member (or the own character) picked up gold or an item: a system message.
     void OnPartyItemPickedUp(CMsgStreamBuffer* pMsg);
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
     // trigger action) on the system messages or the console.
     void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x87A7B0 [0xB04C]: the answer to the own item use: the reuse delays of the item kind, casting
+    // gauges, special item windows / sounds; the inventory slot shows the count left (or is emptied).
+    void OnItemUseResult(CMsgStreamBuffer* pMsg);
     // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
     // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
     // messages and / or the notice window; an unknown kind shows system message 17.
@@ -176,6 +182,10 @@ public:
     // 0x873FF0 [0xB0B3]: the local player entered a stall: its owner, message, rows and visitors (the
     // window opens; without it the stall is left again); 2 an error (10).
     void OnStallEntered(CMsgStreamBuffer* pMsg);
+    // 0x878B40 [0xB05E]: the fortress answer (m_uiEventInfo): the tax manager, the business and war
+    // application windows, the structures, the item forge, the guild introduction, the GP history, the
+    // fortress buff / dungeon; result 2 an error (30).
+    void OnFortressAnswer(CMsgStreamBuffer* pMsg);
     // 0x878230 [0xB0BA]: the stall update answer: a row price, the rows again, the trading state (and the
     // network registration), the message; 2 an error (10).
     void OnStallUpdateResult(CMsgStreamBuffer* pMsg);
@@ -379,6 +389,10 @@ public:
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x887330 [0x38F5] (stdcall): a guild notice: refresh, disbanded, a member joined / left / changed,
+    // the alliance (joined / changed / left), granted rights, the guild war (started / end count / ended /
+    // kills / values / renamed hostile guild / request answers).
+    void OnGuildNotice(CMsgStreamBuffer* pMsg);
     // 0x888DA0 [0x2000]: a debug dump of the sent-message history, then an assert.
     void OnDumpSentOpcodes(CMsgStreamBuffer* pMsg);
     // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).

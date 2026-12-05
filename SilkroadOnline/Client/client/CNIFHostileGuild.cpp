@@ -330,6 +330,12 @@ void CNIFHostileGuild::DestroyMsgBox()
     }
 }
 
+// 0x5BBF40
+CGWnd* CNIFHostileGuild::GetMsgBox()
+{
+    return g_pCGInterface->GetSimpleMsgBox(m_dwSimpleMsgBoxId);
+}
+
 // 0x5BBEF0
 void CNIFHostileGuild::SetEndWarEnabled(BYTE bEnable)
 {

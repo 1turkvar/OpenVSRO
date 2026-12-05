@@ -85,17 +85,36 @@
 #include "SInstanceEnterRequest.h"
 #include "SGuildView.h"
 #include "CNIFAllianceGuild.h"
+#include "SAllianceGuild.h"
+#include "SHostileGuildWar.h"
+#include "SGuildWarDef.h"
+#include "SStructNameRecord.h"
+#include "CNIFWorldMap.h"
+#include "Data/CCharacterData.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
 #include "SQuest.h"
 #include "CQuestManager.h"
 #include "SSentOpcode.h"
-#include "CGame.h"                      // GetSentOpcodeHistory
+#include "CGame.h"                      // GetSentOpcodeHistory, g_dwAutoMobItemRefObjId
+#include "CItemEffect.h"                // CItemEffect::AttachEffect (0x305C)
+#include "CIEntity.h"
+#include "SDecoSkillView.h"             // CIDecoSkill (unported) fields
+#include "CEntityManager.h"             // g_pEntityManager
+#include "CIParticleObj.h"              // g_CIParticleObjRuntimeClass
+#include "SParticleObjCreateParam.h"
 #include "Data/CSkillData.h"
 #include <string.h>                     // memset
+#include <stdlib.h>                     // _i64tow
 
 // --- unported callees ---
+// The skill decoration factory (data-section function pointer) and its start member (0x305C).
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0xA950A0: the id of the skill code name pszName (*pFound: found).
+extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
 // 0x77F150 (CGInterface, index ClearPendingActionAndNotify; unported): the pending player action is
@@ -147,6 +166,37 @@ extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString st
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
+// 0x9A2E30 (CGuildManager): the name of the member that is joining (the guild window prints its
+// join message once and clears it).
+extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
+// 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
+extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
+                                                           DWORD dwCrestRevision, DWORD dwUnionId,
+                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
+// 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
+extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
+// The fortress windows (unported): the tax manager (300), the business (302), the war application
+// (303) and the item forge (304) take the fortress answer (m_uiEventInfo).
+extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
+extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
+extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
+extern void (__thiscall* CIFFortressBusiness_OnBusinessInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);  // 0x755590
+extern void (__thiscall* CIFFortressWarApplyWnd_OnApplicationInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo); // 0x762350
+extern void (__thiscall* CIFFortressMakeItemWnd_OnCraftingResponse)(CIFWnd* pWnd, SUIEventInfo* pInfo);   // 0x75AB80
+extern void (__thiscall* CIFFortressMakeItemWnd_RefreshCraftingInfo)(CIFWnd* pWnd, int nMode);           // 0x759680
+extern void (__thiscall* CIFFortressMakeItemWnd_SubtractCount)(CIFWnd* pWnd, WORD wCount);               // 0x759E10
+extern WORD (__thiscall* CIFFortressMakeItemWnd_GetItemCount)(CIFWnd* pWnd);                             // 0x755AE0
+// 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
+extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
+// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
+// (+0x7C8, CIFWorldMap) is refreshed.
+extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
+// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
+extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
+// 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
+extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
+// CGlobalDataManager 0x938520 (index ResolveRemappedId): the structure upgrade of dwStructId (+0x5D8).
+extern DWORD (__thiscall* CGlobalDataManager_ResolveStructUpgrade)(CGlobalDataManager* pManager, DWORD dwStructId, int nStep);   // 0x938520
 
 namespace
 {
@@ -310,6 +360,78 @@ namespace
     const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
     const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
     const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    // OnFortressAnswer (0xB05E) kinds (SUIEventInfo::byType).
+    const BYTE  FORTRESS_TAX_INFO               = 0;
+    const BYTE  FORTRESS_TAX_RATE               = 1;
+    const BYTE  FORTRESS_TAX_COLLECTED          = 2;
+    const BYTE  FORTRESS_STATE                  = 3;
+    const BYTE  FORTRESS_STATE_NPC_MENU         = 4;
+    const BYTE  FORTRESS_BUSINESS_INFO          = 5;
+    const BYTE  FORTRESS_WAR_APPLY_INFO         = 6;
+    const BYTE  FORTRESS_WAR_APPLIED            = 7;
+    const BYTE  FORTRESS_WAR_APPLY_CANCELLED    = 8;
+    const BYTE  FORTRESS_STRUCT_BUILT           = 10;
+    const BYTE  FORTRESS_STRUCT_UPGRADED        = 11;
+    const BYTE  FORTRESS_STRUCT_REPAIRED        = 12;
+    const BYTE  FORTRESS_FORGE_OPEN             = 13;
+    const BYTE  FORTRESS_FORGE_MADE             = 14;
+    const BYTE  FORTRESS_FORGE_CANCELLED        = 15;
+    const BYTE  FORTRESS_FORGE_DEALT            = 16;
+    const BYTE  FORTRESS_FORGE_OPEN2            = 17;
+    const BYTE  FORTRESS_FORGE_MADE2            = 18;
+    const BYTE  FORTRESS_FORGE_CANCELLED2       = 19;
+    const BYTE  FORTRESS_FORGE_DEALT2           = 20;
+    const BYTE  FORTRESS_STRUCT_STATE           = 21;
+    const BYTE  FORTRESS_DISMISSED              = 22;
+    const BYTE  FORTRESS_STRUCT_DESTROYED       = 23;
+    const BYTE  FORTRESS_STRUCT_VALUES          = 24;
+    const BYTE  FORTRESS_GUILD_INTRODUCTION     = 25;
+    const BYTE  FORTRESS_INTRODUCTION_CHANGED   = 26;
+    const BYTE  FORTRESS_GP_HISTORY             = 27;
+    const BYTE  FORTRESS_BUFF                   = 28;
+    const BYTE  FORTRESS_DUNGEON_INFO           = 29;
+    const BYTE  FORTRESS_NPC_MENU               = 30;
+    const int   FORTRESS_OPTION_DUNGEON         = '3';  // CIF_NPCTalk::AddFortressOptions
+    const UINT  CONTROL_GUILD_INTRO             = 185;  // CGInterface panel: CNIFGuildIntroWnd (0x7997F0)
+    const UINT  CONTROL_FORTRESS_BUSINESS       = 302;  // CGInterface panel: CIFFortressBusiness (0x799790)
+    const UINT  CONTROL_FORTRESS_WAR_APPLY      = 303;  // CGInterface panel: CIFFortressWarApplyWnd (0x7997B0)
+    // OnGuildNotice (0x38F5) kinds.
+    const BYTE  GUILD_NOTICE_REFRESH            = 0;
+    const BYTE  GUILD_NOTICE_DISBANDED          = 1;
+    const BYTE  GUILD_NOTICE_MEMBER_JOINED      = 2;
+    const BYTE  GUILD_NOTICE_MEMBER_LEFT        = 3;
+    const BYTE  GUILD_NOTICE_GUILD_UPDATE       = 5;
+    const BYTE  GUILD_NOTICE_MEMBER_UPDATE      = 6;
+    const BYTE  GUILD_NOTICE_ALLIANCE_JOINED    = 13;
+    const BYTE  GUILD_NOTICE_ALLIANCE_GUILD_UPDATE = 14;
+    const BYTE  GUILD_NOTICE_ALLIANCE_LEFT      = 18;
+    const BYTE  GUILD_NOTICE_GRANT_RIGHTS       = 20;
+    const BYTE  GUILD_NOTICE_MEMBERS_UPDATE     = 22;
+    const BYTE  GUILD_NOTICE_WAR_STARTED        = 25;
+    const BYTE  GUILD_NOTICE_WAR_END_COUNT      = 26;
+    const BYTE  GUILD_NOTICE_WAR_END_COUNT2     = 27;
+    const BYTE  GUILD_NOTICE_WAR_ENDED          = 28;
+    const BYTE  GUILD_NOTICE_WAR_KILL           = 29;
+    const BYTE  GUILD_NOTICE_WAR_VALUE          = 31;
+    const BYTE  GUILD_NOTICE_HOSTILE_RENAMED    = 35;
+    const BYTE  GUILD_NOTICE_WAR_REQUEST        = 50;
+    const BYTE  GUILD_LEAVE_EXIT                = 1;    // GUILD_NOTICE_MEMBER_LEFT reasons
+    const BYTE  GUILD_LEAVE_EXPELLED            = 2;
+    const BYTE  ALLIANCE_LEAVE_EXIT             = 1;    // GUILD_NOTICE_ALLIANCE_LEFT reasons
+    const BYTE  ALLIANCE_LEAVE_EXPELLED         = 2;
+    const BYTE  ALLIANCE_LEAVE_DISSOLVED        = 3;
+    const BYTE  ALLIANCE_UPDATE_NAME            = 0x01; // GUILD_NOTICE_ALLIANCE_GUILD_UPDATE field bits
+    const BYTE  ALLIANCE_UPDATE_LEVEL           = 0x02;
+    const BYTE  ALLIANCE_UPDATE_MASTER          = 0x04;
+    const BYTE  ALLIANCE_UPDATE_MEMBER_COUNT    = 0x08;
+    const BYTE  WAR_REQUEST_REFUSED             = 0;    // GUILD_NOTICE_WAR_REQUEST answers
+    const BYTE  WAR_REQUEST_TIMED_OUT           = 2;
+    const BYTE  WAR_REQUEST_SUGGESTION          = 3;
+    const BYTE  HOSTILE_STATE_REQUESTING        = 1;    // CNIFHostileGuild::m_by78C
+    const BYTE  HOSTILE_STATE_ASKED             = 2;
+    const int   GUILD_WAR_END_COUNT_SECONDS     = 60;
+    const WORD  OPCODE_PLAYER_ACTION            = 0x7074;
+    const BYTE  PLAYER_ACTION_CANCEL            = 2;
     const WORD  ERROR_GUILD_SECESSION_PENALTY = 0x4C3C;   // OnGuildCreated: the remaining penalty follows
     const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
@@ -1207,6 +1329,838 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
     }
     // (The original also assigns "" to an unused local string here.)
+}
+
+namespace
+{
+    // The fortress answer's one-byte schedule fields are stored as words (SYSTEMTIME).
+    WORD ReadByteAsWord(CMsgStreamBuffer* pMsg)
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+        return byValue;
+    }
+
+    // The display name of the structure model dwRefObjId.
+    const LWString* StructureName(DWORD dwRefObjId)
+    {
+        return g_TextStringManager.GetText(g_GlobalDataManager.GetCharacterData(dwRefObjId)->strNameStrID);
+    }
+
+    // 0x878B40, first part: the fields of the answer kind byKind into info (CNetProcessIn::m_uiEventInfo).
+    void ReadFortressAnswer(SUIEventInfo& info, CMsgStreamBuffer* pMsg, BYTE byKind)
+    {
+        switch ( byKind )
+        {
+        case FORTRESS_TAX_INFO:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.wField0C;
+            *pMsg >> info.nValue18;
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxInfoReceived(pTax, &info);
+            break;
+        case FORTRESS_TAX_RATE:
+            *pMsg >> info.wField0C;
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxRateChanged(pTax, info.wField0C);
+            break;
+        case FORTRESS_TAX_COLLECTED:
+        {
+            *pMsg >> info.nValue10;
+            if ( CIFWnd* pTax = g_pCGInterface->GetWnd300() )
+                CIFTaxManagement_OnTaxCollected(pTax, info.nValue10);
+            wchar_t szAmount[256];
+            _i64tow(info.nValue10, szAmount, 10);
+            g_pCGInterface->ShowSystemMessageFormat(0,
+                g_TextStringManager.GetText(L"UIIT_MSG_FORT_MANAGER_TAXLEVY_COMPLETE")->c_str(), szAmount);   // 0xDDA828
+            break;
+        }
+        case FORTRESS_STATE:
+            *pMsg >> info.byField20;
+            break;
+        case FORTRESS_STATE_NPC_MENU:
+            *pMsg >> info.byField20;
+            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+            break;
+        case FORTRESS_BUSINESS_INFO:
+            // Two schedules: month, day, day of week, hour, minute (one byte each).
+            for ( int i = 0; i < 2; ++i )
+            {
+                SYSTEMTIME& time = info.aSchedule[i];
+                time.wMonth     = ReadByteAsWord(pMsg);
+                time.wDay       = ReadByteAsWord(pMsg);
+                time.wDayOfWeek = ReadByteAsWord(pMsg);
+                time.wHour      = ReadByteAsWord(pMsg);
+                time.wMinute    = ReadByteAsWord(pMsg);
+            }
+            *pMsg >> info.byField7A;
+            break;
+        case FORTRESS_WAR_APPLY_INFO:
+            // Four schedules (1 .. 4): month, day, hour, minute.
+            for ( int i = 1; i < 5; ++i )
+            {
+                SYSTEMTIME& time = info.aSchedule[i];
+                time.wMonth  = ReadByteAsWord(pMsg);
+                time.wDay    = ReadByteAsWord(pMsg);
+                time.wHour   = ReadByteAsWord(pMsg);
+                time.wMinute = ReadByteAsWord(pMsg);
+            }
+            *pMsg >> info.byField21;
+            if ( info.byField21 )
+            {
+                *pMsg >> info.dwField24;
+                *pMsg >> info.byField28;
+            }
+            break;
+        case FORTRESS_WAR_APPLIED:
+            info.byField21 = 1;
+            *pMsg >> info.dwField24;
+            *pMsg >> info.byField28;
+            break;
+        case FORTRESS_WAR_APPLY_CANCELLED:
+            info.byField21 = 0;
+            *pMsg >> info.dwField24;
+            *pMsg >> info.byField28;
+            break;
+        case FORTRESS_STRUCT_BUILT:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            break;
+        case FORTRESS_STRUCT_UPGRADED:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            *pMsg >> info.byField98;
+            break;
+        case FORTRESS_STRUCT_REPAIRED:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwField90;
+            *pMsg >> info.dwField94;
+            break;
+        case FORTRESS_FORGE_OPEN:
+        case FORTRESS_FORGE_OPEN2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.byFieldA0;
+            if ( info.byFieldA0 )
+            {
+                *pMsg >> info.dwFieldA4;
+                *pMsg >> info.wFieldA8;
+                *pMsg >> info.byFieldAA;
+                *pMsg >> info.nValueB0;
+            }
+            break;
+        case FORTRESS_FORGE_MADE:
+        case FORTRESS_FORGE_MADE2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            *pMsg >> info.wFieldA8;
+            *pMsg >> info.nValueB0;
+            break;
+        case FORTRESS_FORGE_CANCELLED:
+        case FORTRESS_FORGE_CANCELLED2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            break;
+        case FORTRESS_FORGE_DEALT:
+        case FORTRESS_FORGE_DEALT2:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldA4;
+            *pMsg >> info.wFieldA8;
+            break;
+        case FORTRESS_STRUCT_STATE:
+            *pMsg >> info.dwSenderId;
+            *pMsg >> info.dwFieldB8;
+            *pMsg >> info.wFieldC2;
+            g_pCGInterface->GetNpcWindow()->CloseWindow();
+            break;
+        case FORTRESS_STRUCT_DESTROYED:
+            *pMsg >> info.dwFieldB8;
+            break;
+        case FORTRESS_STRUCT_VALUES:
+        {
+            *pMsg >> info.dwSenderId;
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            for ( BYTE i = 0; i < byCount; ++i )
+            {
+                DWORD dwZoneId = 0;
+                DWORD dwValue = 0;
+                *pMsg >> dwZoneId;
+                *pMsg >> dwValue;
+                g_GlobalDataManager.FindStructure((BYTE)dwZoneId)->dwValue1C = dwValue;
+            }
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk() )
+                pTalk->OpenFortressMap();
+            break;
+        }
+        case FORTRESS_GUILD_INTRODUCTION:
+        {
+            *pMsg >> info.dwSenderId;
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            MultiToWide(strNarrow.c_str(), &info.strText);
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            CNIFWnd* pIntro = static_cast<CNIFWnd*>(static_cast<CGWnd*>(
+                g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_INTRO, true)));   // inline 0x7997F0
+            if ( pIntro )
+            {
+                CGInterface::CenterNifWndOnScreen(pIntro);
+                pIntro->SetVisible(1);
+                pIntro->RequestTailReorder();
+                CNIFGuildIntroWnd_SetEventInfo(pIntro, &info);
+            }
+            break;
+        }
+        case FORTRESS_GP_HISTORY:
+        {
+            BYTE byCount = 0;
+            *pMsg >> byCount;
+            CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+            if ( !pPanel )
+                break;
+            CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+            CGInterface::CenterNifWndOnScreen(pHistory);
+            pHistory->SetVisible(1);
+            pHistory->RequestTailReorder();
+            for ( BYTE i = 0; i < byCount; ++i )
+            {
+                __time32_t tTime = 0;
+                DWORD      dwPoints = 0;
+                BYTE       byCategory = 0;
+                LString    strName;
+                LWString   strWideName;
+                *pMsg >> tTime;
+                *pMsg >> strName;
+                *pMsg >> dwPoints;
+                *pMsg >> byCategory;
+                MultiToWide(strName.c_str(), &strWideName);
+                pHistory->AddHistoryEntry(tTime, strWideName, dwPoints, byCategory);
+            }
+            break;
+        }
+        }
+    }
+
+    // 0x878B40, second part: the windows and the messages of the answer kind byKind.
+    void ShowFortressAnswer(SUIEventInfo& info, CMsgStreamBuffer* pMsg, BYTE byKind)
+    {
+        wchar_t szText[256];
+        switch ( byKind )
+        {
+        case FORTRESS_TAX_INFO:
+        case FORTRESS_TAX_RATE:
+        case FORTRESS_TAX_COLLECTED:
+            g_pCGInterface->ToggleTaxManagementWnd(1);
+            break;
+        case FORTRESS_STATE:
+        case FORTRESS_STATE_NPC_MENU:
+            g_charDependentData.SetDw310(info.byField20);
+            break;
+        case FORTRESS_BUSINESS_INFO:
+            g_pCGInterface->ToggleFortressBusinessWnd(1);
+            if ( CIFWnd* pBusiness = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_BUSINESS, true) )   // inline 0x799790
+                CIFFortressBusiness_OnBusinessInfoReceived(pBusiness, &info);
+            break;
+        case FORTRESS_WAR_APPLY_INFO:
+        case FORTRESS_WAR_APPLIED:
+        case FORTRESS_WAR_APPLY_CANCELLED:
+            g_pCGInterface->ToggleFortressWarApplyWnd(1);
+            if ( CIFWnd* pApply = g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true) )   // inline 0x7997B0
+                CIFFortressWarApplyWnd_OnApplicationInfoReceived(pApply, &info);
+            break;
+        case FORTRESS_STRUCT_BUILT:
+        {
+            SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90);
+            if ( !pStruct || !pStruct->adwValue00[0] )
+                break;
+            LWString strText = *StructureName(pStruct->adwValue00[0]);
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE")->c_str(),   // 0xDDA7C8
+                       strText.c_str());
+            strText = szText;
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            break;
+        }
+        case FORTRESS_STRUCT_UPGRADED:
+        {
+            SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90);
+            if ( !pStruct )
+                break;
+            // The upgrade step of a gate tower (TypeID 1/2/5/2) of state 1 picks the target model.
+            STypeID type = g_GlobalDataManager.GetTIDFromObjectID(pStruct->adwValue00[0]);
+            int nStep = -1;
+            if ( type.IsTypeId_1_2_5_2() && pStruct->byValue18 == 1 )
+            {
+                switch ( info.byField98 )
+                {
+                case 1: nStep = 0x40000000; break;
+                case 2: nStep = (int)0x80000000; break;
+                case 3: nStep = (int)0xC0000000; break;
+                }
+            }
+            const DWORD dwNextId = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], nStep);
+            if ( g_GlobalDataManager.GetCharacterData(dwNextId) )
+                pStruct->dwValue1C = g_GlobalDataManager.GetCharacterData(dwNextId)->adwExt264[2];
+            LWString strText = *StructureName(pStruct->adwValue00[0]);
+            const wchar_t* pszKey;
+            if ( type.IsTypeId_1_2_5_5() )
+            {
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE";                    // 0xDDA7C8
+            }
+            else if ( !type.IsTypeId_1_2_5_4() || pStruct->byValue18 )
+            {
+                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_UPGRADE_COMPLETE";                         // 0xDDA770
+            }
+            else
+            {
+                // A camp (TypeID 1/2/5/4) of state 0 becomes its built form: named after the new model.
+                pStruct->adwValue00[0] = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+                strText.assign(*StructureName(pStruct->adwValue00[0]), 0, LWString::npos);
+                pszKey = L"UIIT_MSG_FORT_BATTLEAIDE_CONSTRUCTION_COMPLETE";                    // 0xDDA7C8
+            }
+            swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strText.c_str());
+            strText = szText;
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            break;
+        }
+        case FORTRESS_STRUCT_REPAIRED:
+        {
+            if ( SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)info.dwField90) )
+            {
+                pStruct->adwValue00[3] = info.dwField94;
+                LWString strText = *StructureName(pStruct->adwValue00[0]);
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_FORT_BATTLEAIDE_REPAIR_COMPLETE")->c_str(),   // 0xDDA718
+                           strText.c_str());
+                strText = szText;
+                g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+            }
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            if ( g_pCGInterface->GetWnd301() )
+            {
+                FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
+                RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+            }
+            break;
+        }
+        case FORTRESS_FORGE_OPEN:
+        case FORTRESS_FORGE_OPEN2:
+        {
+            g_pCGInterface->ToggleFortressMakeItemWnd(1, byKind == FORTRESS_FORGE_OPEN ? 1 : 2);
+            info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+            CIFWnd* pForge = g_pCGInterface->GetWnd304();
+            CIFFortressMakeItemWnd_OnCraftingResponse(pForge, &info);
+            int nMode = 0;
+            if ( info.byFieldA0 )
+                nMode = info.byFieldAA ? 1 : 2;
+            CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+            break;
+        }
+        case FORTRESS_FORGE_MADE:
+        case FORTRESS_FORGE_MADE2:
+            if ( g_pCGInterface->GetWnd304() )
+            {
+                info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+                CIFFortressMakeItemWnd_OnCraftingResponse(g_pCGInterface->GetWnd304(), &info);
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 2);
+            }
+            break;
+        case FORTRESS_FORGE_CANCELLED:
+        case FORTRESS_FORGE_CANCELLED2:
+            if ( g_pCGInterface->GetWnd304() )
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), 0);
+            break;
+        case FORTRESS_FORGE_DEALT:
+        case FORTRESS_FORGE_DEALT2:
+            if ( CIFWnd* pForge = g_pCGInterface->GetWnd304() )
+            {
+                CIFFortressMakeItemWnd_SubtractCount(pForge, info.wFieldA8);
+                const int nMode = CIFFortressMakeItemWnd_GetItemCount(g_pCGInterface->GetWnd304()) != 0 ? 1 : 0;
+                CIFFortressMakeItemWnd_RefreshCraftingInfo(g_pCGInterface->GetWnd304(), nMode);
+            }
+            SetupCurrentDealItem(info.wFieldA8);
+            break;
+        case FORTRESS_DISMISSED:
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORT_COMMON_DISMISS_COMPLETE"))->c_str());   // 0xDDA6C8
+            break;
+        case FORTRESS_STRUCT_DESTROYED:
+            // (The original does not check the structure for NULL.)
+            g_GlobalDataManager.FindStructure((BYTE)info.dwFieldB8)->adwValue00[3] = 0;
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+            break;
+        case FORTRESS_INTRODUCTION_CHANGED:
+            g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_GUILD_INTRODUCE_CHANGE"));   // 0xDDA658
+            break;
+        case FORTRESS_BUFF:
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(LWString(L"UIIT_MSG_FORTRESS_BUFF"))->c_str());   // 0xDDA698
+            // (The original does not check the talk panel for NULL here.)
+            static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk()->ShowNpcMenu();
+            break;
+        case FORTRESS_DUNGEON_INFO:
+        {
+            BYTE byRemaining = 0, byState = 0, byLevel = 0, byField = 0;
+            *pMsg >> byRemaining;
+            *pMsg >> byState;
+            if ( byState == 1 )
+                *pMsg >> byLevel;
+            *pMsg >> byField;
+            CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+            SUIEventInfo* pRequest = pTalk->GetRequest();
+            pRequest->abyFieldC4[0] = byRemaining;
+            pRequest->abyFieldC4[1] = byLevel;
+            pRequest->abyFieldC4[2] = byState;
+            pRequest->abyFieldC4[3] = byField;
+            int nIndex = 1;
+            pTalk->AddFortressOptions(&nIndex, FORTRESS_OPTION_DUNGEON, 3);
+            break;
+        }
+        case FORTRESS_NPC_MENU:
+            if ( CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk() )
+                pTalk->ShowNpcMenu();
+            break;
+        }
+    }
+}
+
+// 0x878B40 [0xB05E]
+void CNetProcessIn::OnFortressAnswer(CMsgStreamBuffer* pMsg)
+{
+    // (The original also constructs and destroys an unused local text record, 0x874E30.)
+    BYTE byKind = 0;
+    BYTE byResult = 0;
+    *pMsg >> byKind;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(30, wError, kSystemMessageColor, 0, 1);
+        return;
+    }
+    if ( byResult != 1 )
+        return;
+
+    m_uiEventInfo.Reset();
+    m_uiEventInfo.byType = byKind;
+    ReadFortressAnswer(m_uiEventInfo, pMsg, byKind);
+    ShowFortressAnswer(m_uiEventInfo, pMsg, byKind);
+}
+
+// 0x887330 [0x38F5] (stdcall in the original)
+void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    CNIFGuildWnd* pGuildWnd = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd());
+    wchar_t szText[256];
+    switch ( byKind )
+    {
+    case GUILD_NOTICE_REFRESH:
+        pGuildWnd->RefreshGuildInfo();
+        pGuildWnd->RebuildMemberList();
+        break;
+
+    case GUILD_NOTICE_DISBANDED:
+    {
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_BREAK_RESULT")->c_str(),   // 0xDDC3E0
+                   g_charDependentData.GetGuild()->strName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        LWString strNotice(szText);
+        // inline 0x777BF0: the notify window (20) shows the text.
+        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        g_charDependentData.ClearAllGuildData();
+        pGuildWnd->RefreshGuildInfo();
+        pGuildWnd->RebuildMemberList();
+        g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();     // 0x6A1EA0
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBER_JOINED:
+    {
+        DWORD dwMemberId = 0, dwRefObjId = 0, dw28 = 0, dwGrantRights = 0, dwDonatedPoints = 0;
+        DWORD dwWarKills = 0, dwWarDeaths = 0;
+        BYTE byLevel = 0, byPosition = 0, byStatus = 0, byAuthority = 0;
+        LString strNameNarrow(""), strNickNarrow;
+        LWString strName(L""), strNickName;
+        *pMsg >> dwMemberId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> byPosition;
+        *pMsg >> byLevel;
+        *pMsg >> dw28;
+        *pMsg >> dwGrantRights;
+        *pMsg >> dwDonatedPoints;
+        *pMsg >> dwWarKills;
+        *pMsg >> dwWarDeaths;
+        *pMsg >> strNickNarrow;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byAuthority;
+        *pMsg >> byStatus;
+        strName.assign(MultiToLWString(strNameNarrow), 0, LWString::npos);
+        strNickName.assign(MultiToLWString(strNickNarrow), 0, LWString::npos);
+        // The guild manager remembers the joining name (the guild window prints the join message once).
+        CGuildManager_SetGuildName(&g_guildManager, strName);
+        // (The original reads the authority byte but passes 0.)
+        pGuildWnd->AddMember(dwMemberId, strName, dwRefObjId, byLevel, byPosition, dw28, dwGrantRights,
+                             byStatus, dwDonatedPoints, dwWarKills, dwWarDeaths, strNickName, 0);
+        g_pCGInterface->m_by509 = 0;                                        // inline setter 0x777BD0
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBER_LEFT:
+    {
+        DWORD dwMemberId = 0;
+        *pMsg >> dwMemberId;
+        LWString strMemberName = g_charDependentData.FindGuildMember(dwMemberId)->strName;
+        LWString strGuildName = g_charDependentData.GetGuild()->strName;
+        const bool bSelf = strMemberName == g_pLocalPlayer->GetCharName();
+        if ( bSelf )
+            pGuildWnd->ResetGuild();
+        else
+            pGuildWnd->RemoveMember(dwMemberId);
+        BYTE byReason = 0;
+        *pMsg >> byReason;
+        if ( byReason == GUILD_LEAVE_EXIT )
+        {
+            // Only the own exit is announced.
+            if ( strMemberName == g_pLocalPlayer->GetCharName() )
+            {
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_EXIT_RESULT")->c_str(),   // 0xDDC3A8
+                           strGuildName.c_str());
+                g_pCGInterface->ShowSystemMessageByType(0, szText);
+            }
+        }
+        else if ( byReason == GUILD_LEAVE_EXPELLED )
+        {
+            if ( strMemberName == g_pLocalPlayer->GetCharName() )
+                static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->UpdateGuildLetterButtons();
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_EXPULSION_RESULT")->c_str(),   // 0xDDC368
+                       strMemberName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_GUILD_UPDATE:
+        pGuildWnd->OnGuildUpdate(pMsg);
+        break;
+
+    case GUILD_NOTICE_MEMBER_UPDATE:
+    {
+        DWORD dwMemberId = 0;
+        BYTE byFlags = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> byFlags;
+        pGuildWnd->OnMemberUpdate(dwMemberId, byFlags, pMsg);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_JOINED:
+    {
+        DWORD dwGuildId = 0, dwMasterRefObjId = 0;
+        BYTE byLevel = 0, byMemberCount = 0;
+        LString strNameNarrow, strMasterNarrow;
+        *pMsg >> dwGuildId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> byLevel;
+        *pMsg >> strMasterNarrow;
+        *pMsg >> dwMasterRefObjId;
+        *pMsg >> byMemberCount;
+        CNIFAllianceGuild* pAlliance = pGuildWnd->GetAllianceGuildWnd();
+        LWString strName = MultiToLWString(strNameNarrow);
+        LWString strMasterName = MultiToLWString(strMasterNarrow);
+        if ( pAlliance )
+            pAlliance->OnAllianceGuildAdded(dwGuildId, byLevel, strName, strMasterName, dwMasterRefObjId, byMemberCount);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1,
+                                         g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_GUILD_UPDATE:
+    {
+        BYTE byFlags = 0;
+        DWORD dwGuildId = 0, dwMasterRefObjId = 0;
+        *pMsg >> byFlags;
+        *pMsg >> dwGuildId;
+        SAllianceGuild* pGuild = g_charDependentData.FindAllianceGuild(dwGuildId);
+        if ( byFlags & ALLIANCE_UPDATE_NAME )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            pGuild->strName.assign(MultiToLWString(strNarrow), 0, LWString::npos);
+        }
+        if ( byFlags & ALLIANCE_UPDATE_LEVEL )
+            *pMsg >> pGuild->byLevel;
+        if ( byFlags & ALLIANCE_UPDATE_MASTER )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            pGuild->strMasterName.assign(MultiToLWString(strNarrow), 0, LWString::npos);
+            *pMsg >> dwMasterRefObjId;
+        }
+        if ( byFlags & ALLIANCE_UPDATE_MEMBER_COUNT )
+            *pMsg >> pGuild->byMemberCount;
+        pGuildWnd->GetAllianceGuildWnd()->OnAllianceGuildChanged(dwGuildId, byFlags);
+        // (The original does not check the alliance master guild for NULL.)
+        if ( g_charDependentData.FindAllianceMasterGuild()->dwGuildId == dwGuildId )
+            pGuildWnd->GetAllianceGuildWnd()->SetAllianceMaster(pGuild->strMasterName, dwMasterRefObjId);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_LEFT:
+    {
+        BYTE byReason = 0;
+        DWORD dwGuildId = 0;
+        bool bAllianceGone = false;
+        *pMsg >> byReason;
+        switch ( byReason )
+        {
+        case ALLIANCE_LEAVE_EXIT:
+        case ALLIANCE_LEAVE_EXPELLED:
+        {
+            *pMsg >> dwGuildId;
+            LWString strName = g_charDependentData.FindAllianceGuild(dwGuildId)->strName;
+            if ( strName == g_charDependentData.GetGuild()->strName )
+            {
+                // The own guild left: the alliance is gone for us.
+                bAllianceGone = true;
+                g_charDependentData.m_dwAllianceId = 0;
+            }
+            else
+            {
+                bAllianceGone = g_charDependentData.GetGuild()->mapAllianceGuilds.size() < 2;   // inline 0x988A60
+            }
+            const wchar_t* pszKey;
+            if ( byReason == ALLIANCE_LEAVE_EXIT )
+            {
+                if ( g_charDependentData.GetAllianceMasterGuildId() == dwGuildId )
+                    g_charDependentData.RefreshAllianceGuildDisplay();
+                else
+                    CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                pszKey = L"UIIT_MSG_GUILD_ALLY_EXIT_RESULT";                            // 0xDDC328
+            }
+            else
+            {
+                CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                pszKey = L"UIIT_MSG_GUILD_RESPECT_ALLY_EXPEL_RESULT";                   // 0xDDC2D0
+            }
+            swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            break;
+        }
+        case ALLIANCE_LEAVE_DISSOLVED:
+            bAllianceGone = true;
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(L"UIIT_MSG_QUESTION_GUILD_RESPECT_ALLY_BREAKUP")->c_str());   // 0xDDC270
+            g_charDependentData.RefreshAllianceGuildDisplay();
+            break;
+        }
+        CNIFAllianceGuild* pAlliance = pGuildWnd->GetAllianceGuildWnd();
+        if ( pAlliance )
+        {
+            if ( bAllianceGone )
+                pAlliance->OnAllianceCleared();
+            else
+                pAlliance->OnAllianceGuildRemoved(dwGuildId);
+        }
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_GRANT_RIGHTS:
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            DWORD dwMemberId = 0, dwGrantRights = 0;
+            *pMsg >> dwMemberId;
+            *pMsg >> dwGrantRights;
+            g_charDependentData.FindGuildMember(dwMemberId)->dwGrantRights = dwGrantRights;
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBERS_UPDATE:
+    {
+        BYTE byCount = 0, byFlags = 0;
+        *pMsg >> byCount;
+        *pMsg >> byFlags;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            DWORD dwMemberId = 0;
+            *pMsg >> dwMemberId;
+            pGuildWnd->OnMemberUpdate(dwMemberId, byFlags, pMsg);
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_STARTED:
+    {
+        SGuildWarDef def;
+        def.Read(pMsg);
+        if ( !def.dwGuildWarID )
+            break;
+        LString strNarrow;
+        *pMsg >> strNarrow;
+        LWString strHostileName = MultiToLWString(strNarrow);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarStarted(&def, &strHostileName);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CICUser::UpdateAllUserNameColors();
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_END_COUNT:
+    case GUILD_NOTICE_WAR_END_COUNT2:
+    {
+        DWORD dwWarId = 0;
+        *pMsg >> dwWarId;
+        SHostileGuildInfo* pHostile = g_charDependentData.FindHostileGuild(dwWarId);
+        LWString strGuildName = g_charDependentData.GetGuild()->strName;
+        if ( pHostile )
+        {
+            wchar_t szBox[512];
+            swprintf_s(szBox, 512, g_TextStringManager.GetText(L"UIIT_CTL_GUILDWAR_ENDCOUNT")->c_str(),   // 0xDDC1E0
+                       strGuildName.c_str(), pHostile->strHostileGuildName.c_str());
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szBox), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+            CGInterface_StartTimer13(g_pCGInterface, GUILD_WAR_END_COUNT_SECONDS);
+            pGuildWnd->GetHostileGuildWnd()->SetEndWarEnabled(0);
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_ENDED:
+    {
+        DWORD dwWarId = 0, dwWinnerGuildId = 0;
+        *pMsg >> dwWarId;
+        *pMsg >> dwWinnerGuildId;
+        if ( g_pLocalPlayer->m_nActionDelayMs )
+        {
+            // The own character (or the owner of the own COS) of a hostile guild stops its action.
+            LWString strLocalName = *g_charDependentData.GetLocalName();
+            CIGIDObject* pObject = CIGIDObject::GetGidObject(CIGIDObject::GetGidByName(strLocalName));
+            CIGIDObject* pUser = NULL;
+            if ( pObject )
+            {
+                if ( pObject->IsExactKindOf(&g_CICCosRuntimeClass) )
+                    pUser = CIGIDObject::GetGidObject(static_cast<CICCos*>(pObject)->m_dwOwnerGID);
+                else if ( pObject->IsExactKindOf(&g_CICUserRuntimeClass) )
+                    pUser = pObject;
+            }
+            if ( pUser && g_charDependentData.IsHostileGuildName(*static_cast<CICUser*>(pUser)->GetGuildName())
+                 && BeginNetRequest(OPCODE_PLAYER_ACTION, FALSE) )
+            {
+                CMsgStreamBuffer msg(OPCODE_PLAYER_ACTION);
+                BYTE byAction = PLAYER_ACTION_CANCEL;
+                msg << byAction;
+                SendNetMessage(&msg);
+            }
+        }
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarEnded(dwWarId, dwWinnerGuildId);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CICUser::UpdateAllUserNameColors();
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_KILL:
+    {
+        BYTE byKillKind = 0;
+        DWORD dwWarId = 0, dwScore = 0, dwMemberId = 0;
+        LString strEnemyNarrow, strEnemyAltNarrow;
+        *pMsg >> byKillKind;
+        *pMsg >> dwWarId;
+        *pMsg >> dwScore;
+        *pMsg >> dwMemberId;
+        *pMsg >> strEnemyNarrow;
+        LWString strEnemyName = MultiToLWString(strEnemyNarrow);
+        if ( strEnemyNarrow.empty() )
+            *pMsg >> strEnemyAltNarrow;
+        LWString strEnemyAltName = MultiToLWString(strEnemyAltNarrow);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarKill(byKillKind, dwWarId, dwScore, dwMemberId, &strEnemyName, &strEnemyAltName);
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_VALUE:
+    {
+        DWORD dwWarId = 0, dwValue = 0;
+        *pMsg >> dwWarId;
+        *pMsg >> dwValue;
+        SHostileGuildWar* pWar = static_cast<SHostileGuildWar*>(g_charDependentData.FindHostileGuild(dwWarId));
+        pGuildWnd->GetGuildWarWnd();   // (the original fetches the war page without using it)
+        pWar->dwField3C = dwValue;
+        break;
+    }
+
+    case GUILD_NOTICE_HOSTILE_RENAMED:
+    {
+        DWORD dwGuildId = 0;
+        LString strNarrow;
+        *pMsg >> dwGuildId;
+        *pMsg >> strNarrow;
+        LWString strName = MultiToLWString(strNarrow);
+        g_charDependentData.FindHostileGuildById(dwGuildId)->strHostileGuildName.assign(strName, 0, LWString::npos);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarChanged();
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_REQUEST:
+    {
+        BYTE byAnswer = 0;
+        *pMsg >> byAnswer;
+        if ( byAnswer == WAR_REQUEST_REFUSED )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            LWString strName = MultiToLWString(strNarrow);
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_WARREFUSAL")->c_str(),   // 0xDB1B14
+                       strName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            LWString strNotice(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+        }
+        else if ( byAnswer == WAR_REQUEST_TIMED_OUT )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            LWString strName = MultiToLWString(strNarrow);
+            CNIFHostileGuild* pHostile = pGuildWnd->GetHostileGuildWnd();
+            const BYTE byState = pHostile->m_by78C;                         // inline 0x5BBF70
+            if ( byState == HOSTILE_STATE_REQUESTING )
+            {
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWARERR_REQUISITION_TIME_OUT")->c_str(),   // 0xDDC218
+                           strName.c_str());
+                g_pCGInterface->ShowSystemMessageByType(0, szText);
+                LWString strNotice(szText);
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+            }
+            else if ( byState == HOSTILE_STATE_ASKED && pHostile->GetMsgBox() )
+            {
+                pHostile->DestroyMsgBox();
+            }
+        }
+        else if ( byAnswer == WAR_REQUEST_SUGGESTION )
+        {
+            wchar_t szBox[512];
+            swprintf_s(szBox, 256, L"%s\n%s",                                                   // 0xD93900
+                       g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SUGGESTIONS_01")->c_str(),   // 0xDC0CC8
+                       g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SUGGESTIONS_02")->c_str());  // 0xDC0D10
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szBox), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        break;
+    }
+    }
 }
 
 // 0x881740 [0xB0E6]
@@ -3959,6 +4913,100 @@ void CNetProcessIn::OnItemRemainTime(CMsgStreamBuffer* pMsg)
     CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(bySlot - INVENTORY_SLOT_BASE);
     if ( IsTimedEquipment(pItem) )      // not checked for NULL (as original)
         pItem->SetRemainTime(n64RemainMs);
+}
+
+// 0x8735D0 [0x305C]. The item effect table (CItemEffect category 2) wins; else a skill decoration
+// with the built-in effect of the item kind (scroll, potion, cure) and / or the effect named like
+// the item; particle items (TypeID 3/3/6) spawn a CIParticleObj instead of the named effect. A
+// decoration that started nothing is deleted.
+void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
+{
+    const BYTE  ITEM_EFFECT_CATEGORY_USE     = 2;
+    const DWORD EFFECT_SCROLL                = 0x80000004;   // built-in effect ids (StartSkillActionById)
+    const DWORD EFFECT_POTION_HP             = 0x80000001;
+    const DWORD EFFECT_POTION_MP             = 0x80000002;
+    const DWORD EFFECT_POTION_VIGOR          = 0x80000003;
+    const DWORD EFFECT_POTION_TID4_4         = 0x80000023;
+    const DWORD EFFECT_POTION_TID4_5         = 0x80000024;
+    const DWORD EFFECT_POTION_TID4_9         = 0x80000025;
+
+    DWORD dwGid = 0;
+    DWORD dwRefItemId = 0;
+    *pMsg >> dwGid;
+    *pMsg >> dwRefItemId;
+    if ( dwRefItemId == g_dwAutoMobItemRefObjId )
+        return;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGid);
+    if ( !pObject )
+        return;
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwRefItemId);
+    const STypeID typeId(pItem->wTypeBits);
+    if ( CItemEffect::GetInstance()->AttachEffect(ITEM_EFFECT_CATEGORY_USE, pItem->strCodeName, pItem->wTypeBits,
+                                                  pCharacter) )
+        return;
+
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    bool  bBuiltin = false;
+    DWORD dwBuiltinEffect = 0;
+    if ( typeId.IsTypeId_3_3_3() )
+    {
+        bBuiltin = true;
+        dwBuiltinEffect = EFFECT_SCROLL;
+    }
+    else if ( typeId.IsTypeId_3_3_1() )
+    {
+        bBuiltin = true;
+        if ( typeId.IsTypeId_3_3_1_1() )
+            dwBuiltinEffect = EFFECT_POTION_HP;
+        else if ( typeId.IsTypeId_3_3_1_2() )
+            dwBuiltinEffect = EFFECT_POTION_MP;
+        else if ( typeId.IsTypeId_3_3_1_3() )
+            dwBuiltinEffect = EFFECT_POTION_VIGOR;
+        else if ( typeId.GetTID4() == 4 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_4;
+        else if ( typeId.GetTID4() == 5 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_5;
+        else if ( typeId.GetTID4() == 9 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_9;
+        else
+            bBuiltin = false;
+    }
+    else if ( typeId.IsTypeId_3_3_2() )
+    {
+        bBuiltin = true;
+        if ( typeId.GetTID4() == 1 || typeId.GetTID4() == 6 )
+            dwBuiltinEffect = (DWORD)ResolveNameToId(L"PARAM_CURE_ALL", NULL);
+        else if ( typeId.GetTID4() == 7 )
+            dwBuiltinEffect = (DWORD)ResolveNameToId(L"STATUS_CURE_COS", NULL);
+        else
+            bBuiltin = false;
+    }
+    if ( bBuiltin )
+        StartSkillActionById(pDeco, 0, pCharacter, dwBuiltinEffect, 0, 1, 0);
+
+    if ( typeId.IsTypeId_3_3_6() )
+    {
+        SParticleObjCreateParam param;
+        param.dwItemId = dwRefItemId;
+        param.pSource = pCharacter;
+        g_pEntityManager->CreateEntity(&g_CIParticleObjRuntimeClass, &param);
+    }
+    else
+    {
+        if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        {
+            pCharacter->AddAttachedEntity(pDeco);
+            return;
+        }
+        int nEffectId = ResolveNameToId(pItem->strCodeName.c_str(), NULL);
+        if ( nEffectId )
+            StartSkillActionById(pDeco, 0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
+    }
+    if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        pCharacter->AddAttachedEntity(pDeco);
+    else
+        delete pDeco;       // slot 2 (scalar deleting, flags 1)
 }
 
 // 0x873990 [0x3068]

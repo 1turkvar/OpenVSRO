@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
@@ -76,14 +77,6 @@ class CIFAction;
 // CIFAction (unported): the action slot of an action id, the running cool-down.
 extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// CSkillRunTimeManager (unported; CGInterface +0x780): the running cool-down of a skill.
-struct SSkillRunTime
-{
-    DWORD dw00;              // +0x00
-    DWORD dwValue04;         // +0x04 OnTimer shows dwValue04 - dwValue08
-    DWORD dwValue08;         // +0x08 SetHelpTarget shows dwValue08
-};
-extern SSkillRunTime* (__thiscall* CSkillRunTimeManager_FindSkill)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BFCB0
 // CGlobalDataManager::GetActionWndRecord (unported member; the CActionWndData of an action id).
 extern SActionWndRecord* (__thiscall* CGlobalDataManager_GetActionWndRecord)(CGlobalDataManager* pMgr,
                                                                               DWORD dwActionId); // 0x938090
@@ -394,13 +387,12 @@ void CIFSlotWithHelp::OnTimer(DWORD dwTimerId)
 
     case TIMER_SKILL_LINK:
     {
-        SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->m_pSkillRunTime,
-                                                                 GetHelpTargetId());
+        SSkillUsage* pRunning = g_pCGInterface->m_pSkillRunTime->FindSkill(GetHelpTargetId());
         // BUG(CL-2114): the original tests the skill's parameter block (skill + 4), never NULL, so an
         // unknown skill id that is not running reads the 'lnks' pointer of a NULL skill.
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId());
         if ( pRunning )
-            SetShownNumber((int)(pRunning->dwValue04 - pRunning->dwValue08));
+            SetShownNumber((int)(pRunning->nMaxCount - pRunning->nCount));
         else if ( pSkill && pSkill->m_params.pLnks )
             SetShownNumber((int)pSkill->m_params.pLnks[2]);
         return;
@@ -805,9 +797,8 @@ void CIFSlotWithHelp::SetHelpTarget(DWORD dwTargetId)
         const DWORD* pLinks = pSkill->m_params.pLnks;
         if ( pLinks && pLinks[2] )
         {
-            SSkillRunTime* pRunning = CSkillRunTimeManager_FindSkill(g_pCGInterface->m_pSkillRunTime,
-                                                                     dwTargetId);
-            SetShownNumber(pRunning ? (int)pRunning->dwValue08 : (int)pLinks[2]);
+            SSkillUsage* pRunning = g_pCGInterface->m_pSkillRunTime->FindSkill(dwTargetId);
+            SetShownNumber(pRunning ? (int)pRunning->nCount : (int)pLinks[2]);
             AddTimer(TIMER_SKILL_LINK, 1000);
         }
         return;
