@@ -26,11 +26,7 @@ SGWndRuntimeClass g_CNIFGuildWarRuntimeClass("CNIFGuildWar", CNIFGuildWar::Creat
 extern BYTE g_CNIFGuildWarMessageMap_D91E0C;
 
 // --- unported callees ---
-// CGInterface (member not ported yet): the simple message box (text, title key, kind, owner).
 class CIFMessageBox;
-extern CIFMessageBox* (__thiscall* CGInterface_CreateSimpleMsgBox)(CGInterface* pInterface, LWString strText,
-                                                                   LWString strTitle, char byKind,
-                                                                   CGWnd* pOwner);                  // 0x788270
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // not NULL) the colour of the amount. Returns pOut.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
@@ -497,7 +493,7 @@ void CNIFGuildWar::OnGuildWarEnded(DWORD dwWarId, DWORD dwWinnerGuildId)
                                 : L"UIIT_MSG_GUILDWAR_LOSEGUILD";
     wchar_t szText[512];
     swprintf_s(szText, 512, Text(pszKey), g_charDependentData.FindHostileGuild(dwWarId)->strHostileGuildName.c_str());
-    CGInterface_CreateSimpleMsgBox(g_pCGInterface, LWString(szText), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+    g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szText), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
 
     g_charDependentData.RemoveHostileGuild(dwWarId);
     RemovePendingWar(dwWarId);

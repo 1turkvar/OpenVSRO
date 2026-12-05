@@ -205,10 +205,21 @@ public:
     void  ToggleQuestReWnd(BYTE bOpen);
     // 0x7990E0: flip the visibility of the quest list (NIF 76).
     void  ToggleQuestListWindow();
-    // 0x7887E0 / 0x788750: the simple message box of kind byKind (NULL when none) / schedule its delete
-    // and forget it (asserts that it exists).
-    CGWnd* GetSimpleMsgBox(BYTE byKind);
-    void  CloseSimpleMsgBox(BYTE byKind);
+    // 0x788270: create a simple message box (CIFMessageBox, layout 9: text dialog 360 x 151) under
+    // pParent (NULL: the interface) with the text strText, the title text key strTitleKey and the buttons
+    // byListButtons; its buttons notify pNotifyTarget (NULL: the parent). It is centred, gets the next
+    // simple box id (its control id is the id + 10000, kept in m_dwPayloadWndId) and is remembered in
+    // m_mapSimpleMsgBox. NULL when the window cannot be created.
+    CIFMessageBox* CreateSimpleMsgBox(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                      BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7884E0: as CreateSimpleMsgBox, but pParent is taken as it is (the original's NIF windows pass
+    // themselves).
+    CIFMessageBox* CreateSimpleMsgBoxEx(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                        BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7887E0 / 0x788750: the simple message box dwBoxId (NULL when none) / schedule its delete and
+    // forget it (asserts that it exists).
+    CGWnd* GetSimpleMsgBox(DWORD dwBoxId);
+    void  CloseSimpleMsgBox(DWORD dwBoxId);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.
@@ -312,6 +323,9 @@ public:
     // 0x799330: the fortress war application window is shown (m_by7B7).
     void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
 private:
+    // The shared body of CreateSimpleMsgBox / CreateSimpleMsgBoxEx (the original has two copies).
+    CIFMessageBox* CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                           BYTE byListButtons, CGWnd* pNotifyTarget, int nAssertLine);
     // The shared body of the three plain fortress toggles (300 / 301 / 302).
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
@@ -388,6 +402,16 @@ public:
     // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
     // guard (else it is selected). A sitting player stands up instead.
     void  AttackTarget(DWORD dwTargetId);
+    // 0x796660 (index SendUseItemPacket): use the inventory item of slot nSlot (request 0x704C), on the
+    // item nTargetSlot of area nTargetArea (70 inventory, 71 equipment, 78 avatar; -1: no target). The
+    // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes
+    // through the item operation request 0x7034. 0: refused with a message, 1: sent or ignored.
+    char  SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea);
+    // 0x78DC50: unless camera flag 3CD / 3CE is set, aim the game camera at the local player (or the COS
+    // it rides): the look-at point above the character by a lift that grows with the zoom, the yaw
+    // behind the player in camera mode 1, the zoom limited by a low pitch; the result is kept in
+    // m_afFollowLookAt / m_afFollowAngles.
+    void  UpdateFollowCamera();
 
     // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
     // 0x79E1A0); empty while the mode is off.
@@ -396,7 +420,6 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
@@ -438,8 +461,9 @@ public:
     BYTE   m_by424;                               // +0x424
     BYTE   abyPad425[3];
     float  m_afCameraTarget[3];                   // +0x428 copied from the engine camera (OnCreate)
-    float  m_afCameraTargetOffset[3];             // +0x434 TranslateCameraTarget
-    DWORD  m_adw440[4];                           // +0x440 .. +0x44C
+    float  m_afFollowLookAt[3];                   // +0x434 the look-at point UpdateFollowCamera last set
+    float  m_afFollowAngles[4];                   // +0x440 .. +0x44C the camera's pitch, yaw, roll and distance
+                                                  //        UpdateFollowCamera last left
     CCameraSlid* m_pCameraSlid;                   // +0x450 OnCreate (operator new 0x30); deleted by OnDestroy
     BYTE   m_bTimer13Active;                      // +0x454 StartTimer13 0x781250 / OnTimer
     BYTE   abyPad455[3];
@@ -501,7 +525,7 @@ public:
     SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
     DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
-    DWORD  m_dw700;                               // +0x700
+    BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_by704;                               // +0x704
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
@@ -543,8 +567,8 @@ public:
     WORD   m_wInputState;                         // +0x7B8 OnTimer
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
-    LMap<BYTE, CGWnd*>::Type m_mapSimpleMsgBox;   // +0x7BC the simple message boxes by kind (CreateSimpleMsgBox 0x788270)
-    DWORD  m_dw7C8;                               // +0x7C8
+    LMap<DWORD, CGWnd*>::Type m_mapSimpleMsgBox;  // +0x7BC the simple message boxes by id (CreateSimpleMsgBox 0x788270)
+    DWORD  m_dwLastSimpleMsgBoxId;                // +0x7C8 the id the next simple message box gets (0, 1, ...)
     BYTE   m_by7CC;                               // +0x7CC
     BYTE   m_by7CD;                               // +0x7CD
     BYTE   abyPad7CE[2];

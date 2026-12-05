@@ -156,7 +156,7 @@ extern int __cdecl UiRenderStateCallback(int nPhase);                           
 extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
 
 // The game interface (CGInterface) and the world / player objects.
-extern DWORD g_dwAutoMobItemRefObjId;          // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
+DWORD g_dwAutoMobItemRefObjId = 0;             // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
 
 // The debug overlay (RenderOverlay).
 extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
