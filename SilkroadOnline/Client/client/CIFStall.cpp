@@ -2,6 +2,7 @@
 #include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFStall.h"
+#include "CNIFEventWord.h"
 #include "CIFSelectableArea.h"
 #include "CIFScrollManager.h"
 #include "CIFChatModule.h"
@@ -39,8 +40,6 @@ class CStringCheck;
 class CNIFWnd;
 // CStringCheck (client wide-string member, not ported): the text has no forbidden word.
 extern bool (__thiscall* CStringCheck_IsTextAllowed)(CStringCheck* pCheck, const LWString* pText);        // 0x8C3F10
-// The item search panel (NIF 178, unported): add the item code and refresh.
-extern void (__thiscall* NIFItemSearch_AddItemIdAndRefresh)(CNIFWnd* pPanel, LWString strCode);          // 0x5A2F10
 // The dimmed-slot list ResetAllSlotAlpha restores (index InsertListFront).
 extern void (__thiscall* CIFSlotWithHelp_AddToDimmedList)(CIFSlotWithHelp* pThis, CIFSlotWithHelp* pSlot); // 0x674AC0
 extern void (__cdecl* ResetAllSlotAlpha)();                                                               // 0x674B00
@@ -778,5 +777,5 @@ void CIFStall::ShowRowItem(int nRow)
     item.m_bValid = 1;
     pInventory->RefreshSlot(-1, &item);
     const LWString strCode(item.GetRefObjData()->strCodeName);
-    NIFItemSearch_AddItemIdAndRefresh(g_NInterfaceResource.GetInterface(NIF_ITEM_SEARCH), strCode);
+    static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_ITEM_SEARCH))->AddLetterByCodeName(strCode);   // 0x5A2F10
 }

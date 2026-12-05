@@ -106,15 +106,13 @@
 #include <stdlib.h>                             // free
 #include "CSkillRunTimeManager.h"
 #include <new>                                  // placement new
+#include "CPreUseItem.h"
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
-extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
-extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
-extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
 // 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
@@ -156,6 +154,9 @@ CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
 // while the default cursor shows (CGInterface::SetCursor).
 int g_bClickToDrag = 1;
 
+// 0x6668D0 (cdecl): the item operation lock (byte 0xEE9B10; IsItemOperationLocked 0x6668E0 reads it).
+extern void (__cdecl* SetItemOperationLocked)(BYTE bLocked);                                          // 0x6668D0
+
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EEC014: "CGInterface", sizeof 0x854, base CIFWnd.
 SGWndRuntimeClass g_CGInterfaceRuntimeClass("CGInterface",
@@ -178,6 +179,8 @@ namespace
     const DWORD TIMER_CAMERA_TWEEN_A   = 4;
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
     const DWORD TIMER_22               = 22;
+    const DWORD TIMER_ITEM_MOVE_PENDING = 10;    // SetItemMovePending: the answer wait
+    const DWORD ITEM_MOVE_PENDING_MS   = 3000;
     const int  CONTROL_PLAYER_MINI_INFO = 11;
     const int  CONTROL_QUICK_PARTY     = 24;
     const int  CONTROL_MAIN_POPUP      = 25;
@@ -310,8 +313,8 @@ namespace
 // 0x78D050
 CGInterface::CGInterface()   // : CIFWnd() (0x654520)
 {
-    // The containers (+0x458 .. +0x848) construct themselves; the original then clears a few again.
-    CNavigationDeadreckon_Construct(&m_navDeadreckon);
+    // The containers (+0x458 .. +0x848) and m_navDeadreckon (0x9EB200) construct themselves; the
+    // original then clears a few again.
 
     m_afCameraOffset[0] = 0.0f;
     m_byChatSequence = 0;
@@ -386,7 +389,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_pSkillRunTime = new CSkillRunTimeManager();   // operator new(0x24) + 0x9C0320
     m_pTargetingObject = NULL;
     if ( void* pMemory = MemCacheAlloc(0x20) )
-        m_pTargetingObject = CPreUseItem_Construct(pMemory);
+        m_pTargetingObject = new (pMemory) CPreUseItem();
     m_f63C = 20.0f;
     m_f638 = 40.0f;
     m_dwLastSimpleMsgBoxId = 0;
@@ -464,7 +467,7 @@ CGInterface::~CGInterface()
     if ( m_pTargetingObject )
     {
         // Slot 2 of the CPreUseItem (scalar deleting, MemCacheFree).
-        m_pTargetingObject->~CObj();
+        m_pTargetingObject->~CPreUseItem();
         MemCacheFree(m_pTargetingObject);
         m_pTargetingObject = NULL;
     }
@@ -477,8 +480,8 @@ CGInterface::~CGInterface()
     }
     m_listTransientItems.clear();
 
-    CNavigationDeadreckon_Destruct(&m_navDeadreckon);
-    // The remaining containers, the message box manager, m_windows and CIFWnd destruct implicitly.
+    // m_navDeadreckon (0x9EB110), the remaining containers, the message box manager, m_windows and CIFWnd
+    // destruct implicitly.
 }
 
 // 0x78D890
@@ -621,6 +624,15 @@ CGWnd* CGInterface::GetAlarmGuideManager()
 CGWnd* CGInterface::GetWorldMapWnd()
 {
     return g_NInterfaceResource.GetInterface(NIF_WORLD_MAP);
+}
+
+// 0x7999C0
+void CGInterface::SetItemMovePending(BYTE bPending)
+{
+    SetItemOperationLocked(bPending);
+    KillTimer(TIMER_ITEM_MOVE_PENDING);
+    if ( bPending )
+        AddTimer(TIMER_ITEM_MOVE_PENDING, ITEM_MOVE_PENDING_MS);
 }
 
 // 0x799510: the NIF community window (interface 176).
@@ -4261,10 +4273,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
-// The COS window / SCOSInfo (unported members).
-extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
-extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
 extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
 
@@ -4508,7 +4516,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwOpenCosId);
             if ( !pCos )
                 break;
-            const int nCosSlot = SCOSInfo_FindEmptySlotNear(pCos, nDstSlot);
+            const int nCosSlot = pCos->FindEmptySlotNear(nDstSlot);
             if ( nCosSlot < 0 || nCosSlot >= (int)pCos->dwItemCount )
                 break;
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
@@ -4618,7 +4626,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         {
             if ( !pCos )
                 break;
-            CSOItem* pItem = SCOSInfo_GetInventorySlotByIndex(pCos, nSrcSlot);
+            CSOItem* pItem = pCos->GetInventorySlotByIndex(nSrcSlot);
             op.dwCosId = dwCosId;
             op.bySlotFrom = (BYTE)nSrcSlot;
             op.bySlotTo = (BYTE)nDstSlot;
@@ -4746,8 +4754,6 @@ extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFla
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
 extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                   BYTE byArg);                      // 0x811310
-// 0x99DDD0 (SCOSInfo, inline GetInventoryFlag): the COS inventory is open.
-extern BYTE  (__thiscall* SCOSInfo_GetInventoryFlag)(SCOSInfo* pCos);                               // 0x99DDD0
 
 namespace
 {
@@ -5032,7 +5038,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(m_windows.FindValueByKey(WND_NPC_STORE, true));
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
+    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !pCos->GetInventoryFlag()
          || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
                 ->HasState(kMagicStateTradeMode, 0) )
     {
@@ -5060,8 +5066,6 @@ extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, 
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
-extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
 
 namespace
 {
@@ -5138,7 +5142,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
                 return;
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-            if ( !pCos || !SCOSInfo_IsStateTwoOrThree(pCos) )
+            if ( !pCos || !pCos->IsStateTwoOrThree() )
                 return;
             CIGIDObject* pCosObject = CIGIDObject::GetGidObject(pCos->dwCosId);
             if ( !pCosObject || (static_cast<CICharactor*>(pCosObject)->m_wActiveStates & kCosStateNoCommand)
@@ -5347,8 +5351,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
-extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
 // CGlobalDataManager (unported members).
 // 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
 extern BYTE  (__thiscall* CGlobalDataManager_FindChildIndexByKey4)(CGlobalDataManager* pData, DWORD dwShopId); // 0x9379C0
@@ -5562,7 +5564,7 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
             if ( m_nTargetingMode == kTargetingModeItem )
             {
                 CGInterface_RemoveTargetHighlights(this, pObject->m_dwEntityId);
-                CPreUseItem_BeginItemTargeting(m_pTargetingObject, m_nTargetingContext);
+                m_pTargetingObject->BeginItemTargeting(m_nTargetingContext);
             }
             return;
         }

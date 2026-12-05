@@ -364,6 +364,8 @@ public:
     // --- siege fortresses ---
     // 0x8CB9E0 (inline): the fortress records (+0x548).
     LMap<DWORD, SSiegeFortressRecord*>::Type* GetSiegeFortressMap() { return &m_mapSiegeFortress; } // 0x8CB9E0
+    // 0x90B070 (index lib): the owner guilds of the fortresses are forgotten (packet 0x385F kind 0).
+    void                       ClearFortressGuildNames();                          // 0x90B070
     // 0x9274C0 (index name GetMapCategoryNameById): the display name of the fortress dwFortressId;
     // L"" when unknown.
     LWString                   GetSiegeFortressName(DWORD dwFortressId);           // 0x9274C0
@@ -372,8 +374,20 @@ public:
     LWString                   GetGameWorldCodeName(WORD wWorldId);                // 0x9399B0
     // 0x939A60 (index name GetFlagBit0At1460): bit 0 of the fortress state (a fortress war is on).
     BYTE                       IsFortressWarActive(DWORD dwFortressId);            // 0x939A60
+    // 0x939CF0 (index lib): the value of dwKey in m_map5F0 becomes dwValue (added when missing).
+    void                       SetMap5F0Value(DWORD dwKey, DWORD dwValue);         // 0x939CF0
+    // 0x939D70 (index lib): every value of m_map5E4 and m_map5F0 becomes 0 (the fortress war ended).
+    void                       ResetMap5E4And5F0Values();                          // 0x939D70
+    // 0x939E20 (index lib): the state bits byFlag of every fortress are set (bSet) or toggled.
+    void                       SetFortressStateFlag(BYTE byFlag, BOOL bSet);       // 0x939E20
+    // 0x939EA0 (index lib): the owner guild of the fortress dwFortressId (asserts that it is known).
+    void                       SetFortressGuildName(DWORD dwFortressId, LWString strGuildName); // 0x939EA0
     // 0x939F70 (index name GetWStringAt1448): the owner guild of the fortress; L"" when none.
     LWString                   GetFortressGuildName(DWORD dwFortressId);           // 0x939F70
+    // 0x93A010 / 0x93A130 (index lib): the text of dwFortressId in m_mapB70 / m_mapStringById
+    // (added when missing).
+    void                       SetMapB70Text(DWORD dwFortressId, LWString strText);    // 0x93A010
+    void                       SetStringById(DWORD dwFortressId, LWString strText);    // 0x93A130
     // 0x93A390 (index FindRecordPtrAt2952): the bless buffs of the fortress dwFortressId (map +0xB88);
     // NULL if none.
     LVector<SSiegeBlessBuff*>::Type* FindSiegeBlessBuffs(DWORD dwFortressId);      // 0x93A390
@@ -381,8 +395,15 @@ public:
     SGameWorldData*            FindGameWorldData(WORD wWorldId);                   // 0x93A3F0
     // 0x93A550 (index FindRecordAt1508): the value of dwKey in m_map5E4; 0 if none.
     DWORD                      GetMap5E4Value(DWORD dwKey);                        // 0x93A550
+    // 0x93A5B0 (index FindRecordAt1520): the value of dwKey in m_map5F0; 0 if none.
+    DWORD                      GetMap5F0Value(DWORD dwKey);                        // 0x93A5B0
     // 0x93A610 (index name FindKeyByWStringAt1448): the fortress owned by the guild strGuildName; 0.
     DWORD                      FindFortressIdByGuildName(LWString strGuildName);   // 0x93A610
+    // 0x940CD0 (index lib): the fortress dwFortressId of the fortress list (packet 0x385F kind 0): its
+    // owner guild, state, the two map values and the two texts.
+    void                       SetFortressInfo(DWORD dwFortressId, LWString strGuildName, BYTE byState,
+                                               DWORD dw5E4Value, DWORD dw5F0Value, LWString strB70Text,
+                                               LWString strB7CText);                // 0x940CD0
 
     // --- misc lookups ---
     // 0x941000 (index name GetLocalizedStringVariant): title nIndex of the Hwan level byHwanLevel
@@ -407,6 +428,8 @@ public:
     int                        RequestStallGuide();                                // 0x8CBBC0
 
     // --- event zones / structures ---
+    // 0x8CBA10 (inline): the structures of the event zones (+0x584).
+    LMap<BYTE, SStructNameRecord*>::Type* GetStructureMap() { return &m_mapStructure; } // 0x8CBA10
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.
     SEventZoneRecord*          FindEventZone(BYTE byZoneId);                       // 0x9383E0
     // 0x9384C0 (index FindRecordAt1436): the item forge of the siege fortress byFortressId (map +0x59C);

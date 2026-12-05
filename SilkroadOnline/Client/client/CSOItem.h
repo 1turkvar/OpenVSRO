@@ -234,6 +234,8 @@ public:
     bool CanUseFortressItem(BYTE byChecks);
     // 0x8BBEE0
     LWString GetName();
+    // 0x8BC0C0 (index WStringParamDtor2): m_strExtraText becomes strText (by value).
+    void SetExtraText(LWString strText);
     // 0x8BC130: the name of the item's set (refsetitemgroup.txt), L"" when none.
     LWString GetSetItemName();
 

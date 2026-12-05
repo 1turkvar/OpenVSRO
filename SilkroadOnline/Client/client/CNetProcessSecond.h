@@ -130,6 +130,11 @@ public:
     void OnGuildLetterSent(CMsgStreamBuffer* pMsg);
     // 0x895810 [0x3257]: a guild (1) or union (2) emblem revision.
     void OnGuildEmblemChanged(CMsgStreamBuffer* pMsg);
+    // 0x895BB0 [0x385F] (stdcall): the fortress war notifications: the fortress list and owners, the war
+    // begin / end and its countdowns, conquests, structure states, war applications, battle ranks, the
+    // siege guilds, the PK penalty values, the rewards, the fortress dungeon and the tax / application
+    // periods (debug lines with the settings' debug option).
+    void OnFortressWarNotify(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

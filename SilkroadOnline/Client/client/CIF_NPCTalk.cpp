@@ -2,6 +2,8 @@
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIF_NPCTalk.h"
+#include "CNIFBattleArenaRuleWnd.h"
+#include "CNIFBattleArenaGuildWnd.h"
 #include "CIF_NPCWindow.h"
 #include "SNPCTalkOption.h"
 #include "CIFTextBox.h"
@@ -79,10 +81,6 @@ extern void (__thiscall* CIFFortressMap_OnFortressInfoReceived)(CIFWnd* pMap, SU
 // 0x745AB0 (free, index HasInventoryItemWithTypeMask): the inventory holds a gacha coin (an item of
 // TypeID 3/3/3/... per its record's type word).
 extern bool (__cdecl* HasInventoryItemWithTypeMask)();                                                 // 0x745AB0
-// The battle arena windows (NIF interface 160 / the rule window, unported).
-extern void (__thiscall* CNIFBattleArenaGuildWnd_SetArenaRuleMask)(CNIFWnd* pWnd, DWORD dwRuleMask);   // 0x5807D0
-extern void (__thiscall* CNIFBattleArenaRuleWnd_SetArenaType)(CNIFWnd* pWnd, BYTE byArenaType);        // 0x583890
-extern void (__thiscall* CNIFBattleArenaRuleWnd_PopulateAvailableRules)(CNIFWnd* pWnd, DWORD dwMask);  // 0x584C60
 // CGInterface (unported member, index ToggleTradeInfoWnd): open / close the trade information window.
 extern void (__thiscall* CGInterface_ToggleTradeInfoWnd)(CGInterface* pInterface, BYTE bOpen);     // 0x79E510
 // CStringCheck (the main frame's abuse filter): the name may be used.
@@ -2559,8 +2557,8 @@ char CIF_NPCTalk::OnSelectOption()
             if ( g_NInterfaceResource.GetInterface(NIF_ARENA_GUILD_USER) )
             {
                 g_NInterfaceResource.GetInterface(NIF_ARENA_GUILD_USER)->AddToTopLevelList();
-                CNIFBattleArenaGuildWnd_SetArenaRuleMask(g_NInterfaceResource.GetInterface(NIF_ARENA_GUILD_USER),
-                                                         pOption->dwParam);
+                static_cast<CNIFBattleArenaGuildWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_GUILD_USER))
+                    ->SetArenaRuleMask((WORD)pOption->dwParam);
             }
         }
         else
@@ -2569,9 +2567,9 @@ char CIF_NPCTalk::OnSelectOption()
                                                                      reinterpret_cast<CGWnd*>(g_pCGInterface), 0);
             if ( pRules )
             {
-                CNIFBattleArenaRuleWnd_PopulateAvailableRules(pRules, pOption->dwParam);
+                static_cast<CNIFBattleArenaRuleWnd*>(pRules)->PopulateAvailableRules((BYTE)pOption->dwParam);
                 pRules->AddToTopLevelList();
-                CNIFBattleArenaRuleWnd_SetArenaType(pRules, pOption->bySub);
+                static_cast<CNIFBattleArenaRuleWnd*>(pRules)->SetArenaType(pOption->bySub);
             }
         }
         break;

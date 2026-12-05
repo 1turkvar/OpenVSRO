@@ -3536,6 +3536,12 @@ void CGlobalDataManager::AssignShopNpcIdsToItems()
     }
 }
 
+// 0x90B070
+void CGlobalDataManager::ClearFortressGuildNames()
+{
+    m_mapFortressGuildName.clear();
+}
+
 // 0x9274C0. The record's name key through the text table, its quotes resolved (0x8C7110).
 LWString CGlobalDataManager::GetSiegeFortressName(DWORD dwFortressId)
 {
@@ -3569,6 +3575,49 @@ BYTE CGlobalDataManager::IsFortressWarActive(DWORD dwFortressId)
     return it->second & 1;
 }
 
+// 0x939CF0
+void CGlobalDataManager::SetMap5F0Value(DWORD dwKey, DWORD dwValue)
+{
+    LMap<DWORD, DWORD>::Type::iterator it = m_map5F0.find(dwKey);
+    if (it == m_map5F0.end())
+        m_map5F0.insert(LMap<DWORD, DWORD>::Type::value_type(dwKey, dwValue));
+    else
+        it->second = dwValue;
+}
+
+// 0x939D70
+void CGlobalDataManager::ResetMap5E4And5F0Values()
+{
+    for (LMap<DWORD, DWORD>::Type::iterator it = m_map5E4.begin(); it != m_map5E4.end(); ++it)
+        it->second = 0;
+    for (LMap<DWORD, DWORD>::Type::iterator it = m_map5F0.begin(); it != m_map5F0.end(); ++it)
+        it->second = 0;
+}
+
+// 0x939E20
+void CGlobalDataManager::SetFortressStateFlag(BYTE byFlag, BOOL bSet)
+{
+    for (LMap<DWORD, BYTE>::Type::iterator it = m_mapFortressState.begin(); it != m_mapFortressState.end(); ++it)
+    {
+        // BUG(CL-1958): clearing toggles the bits (XOR), so a bit that was not set gets set.
+        if (bSet)
+            it->second |= byFlag;
+        else
+            it->second ^= byFlag;
+    }
+}
+
+// 0x939EA0 (GlobalDataManager.cpp line 7535)
+void CGlobalDataManager::SetFortressGuildName(DWORD dwFortressId, LWString strGuildName)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapFortressGuildName.find(dwFortressId);
+    if (it == m_mapFortressGuildName.end() && !BSAssertDialog(__LINE__, __FILE__, "it != m_mapOccupationGuild.end()"))
+        __debugbreak();
+    if (it == m_mapFortressGuildName.end())
+        return;     // (the original goes on with the end iterator: the checked iterator faults)
+    it->second.assign(strGuildName, 0, LWString::npos);
+}
+
 // 0x939F70
 LWString CGlobalDataManager::GetFortressGuildName(DWORD dwFortressId)
 {
@@ -3576,6 +3625,26 @@ LWString CGlobalDataManager::GetFortressGuildName(DWORD dwFortressId)
     if (it == m_mapFortressGuildName.end())
         return LWString(L"");
     return it->second;
+}
+
+// 0x93A010
+void CGlobalDataManager::SetMapB70Text(DWORD dwFortressId, LWString strText)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapB70.find(dwFortressId);
+    if (it == m_mapB70.end())
+        m_mapB70.insert(LMap<DWORD, LWString>::Type::value_type(dwFortressId, strText));
+    else
+        it->second.assign(strText, 0, LWString::npos);
+}
+
+// 0x93A130
+void CGlobalDataManager::SetStringById(DWORD dwFortressId, LWString strText)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapStringById.find(dwFortressId);
+    if (it == m_mapStringById.end())
+        m_mapStringById.insert(LMap<DWORD, LWString>::Type::value_type(dwFortressId, strText));
+    else
+        it->second.assign(strText, 0, LWString::npos);
 }
 
 // 0x93A390
@@ -3599,6 +3668,13 @@ DWORD CGlobalDataManager::GetMap5E4Value(DWORD dwKey)
     return it != m_map5E4.end() ? it->second : 0;
 }
 
+// 0x93A5B0
+DWORD CGlobalDataManager::GetMap5F0Value(DWORD dwKey)
+{
+    LMap<DWORD, DWORD>::Type::iterator it = m_map5F0.find(dwKey);
+    return it != m_map5F0.end() ? it->second : 0;
+}
+
 // 0x93A610. A fortress without an owner (empty name) never matches.
 DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
 {
@@ -3610,6 +3686,34 @@ DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
             return it->first;
     }
     return 0;
+}
+
+// 0x940CD0
+void CGlobalDataManager::SetFortressInfo(DWORD dwFortressId, LWString strGuildName, BYTE byState,
+                                         DWORD dw5E4Value, DWORD dw5F0Value, LWString strB70Text,
+                                         LWString strB7CText)
+{
+    LMap<DWORD, LWString>::Type::iterator itGuild = m_mapFortressGuildName.find(dwFortressId);
+    if (itGuild == m_mapFortressGuildName.end())
+        m_mapFortressGuildName.insert(LMap<DWORD, LWString>::Type::value_type(dwFortressId, strGuildName));
+    else
+        itGuild->second.assign(strGuildName, 0, LWString::npos);
+
+    LMap<DWORD, BYTE>::Type::iterator itState = m_mapFortressState.find(dwFortressId);
+    if (itState == m_mapFortressState.end())
+        m_mapFortressState.insert(LMap<DWORD, BYTE>::Type::value_type(dwFortressId, byState));
+    else
+        itState->second = byState;
+
+    LMap<DWORD, DWORD>::Type::iterator it5E4 = m_map5E4.find(dwFortressId);
+    if (it5E4 == m_map5E4.end())
+        m_map5E4.insert(LMap<DWORD, DWORD>::Type::value_type(dwFortressId, dw5E4Value));
+    else
+        it5E4->second = dw5E4Value;
+
+    SetMap5F0Value(dwFortressId, dw5F0Value);
+    SetMapB70Text(dwFortressId, strB70Text);
+    SetStringById(dwFortressId, strB7CText);
 }
 
 // 0x93FA50 (the record through the folded GetData 0x985A30)

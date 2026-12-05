@@ -31167,6 +31167,46 @@ sro_client	0x871d60	sub_871D60	STypeID::IsTypeId_1_2_5_2
 sro_client	0x871da0	sub_871DA0	STypeID::IsTypeId_1_2_5_4
 sro_client	0x987180	sub_987180	CCharacterDependentData::SetDw310
 sro_client	0x874e30	sub_874E30	CNetProcessIn::OnFortressAnswer (unused local text record ctor, dropped)
+sro_client	0x87f370	sub_87F370	CNetProcessIn::OnItemMoveResult
+sro_client	0x87eb50	sub_87EB50	SItemOperation::Read
+sro_client	0x871940	sub_871940	SItemOperation::GetContainerKinds
+sro_client	0x78f140	sub_78F140	SPackagePaymentData::SetPrice
+sro_client	0x7999c0	sub_7999C0	CGInterface::SetItemMovePending
+sro_client	0x873560	sub_873560	CMsgStreamBuffer::operator>>(LString&) (copy)
+sro_client	0x982350	sub_982350	CRefScrapOfPackageItemData::m_Data (inlined accessor)
+sro_client	0x9eb200	sub_9EB200	CNavigationDeadreckon::CNavigationDeadreckon
+sro_client	0x9eb110	sub_9EB110	CNavigationDeadreckon::~CNavigationDeadreckon
+sro_client	0x9eb240	sub_9EB240	CNavigationDeadreckon::`scalar deleting destructor'
+sro_client	0x9eb120	sub_9EB120	CNavigationDeadreckon::ClearPendingTarget
+sro_client	0x9eb140	sub_9EB140	CNavigationDeadreckon::CanSendMovement
+sro_client	0x9eb160	sub_9EB160	CNavigationDeadreckon::ClearTurnSendState (inline)
+sro_client	0x9eb180	sub_9EB180	CNavigationDeadreckon::ClearPendingMovement (inline)
+sro_client	0x9eb2a0	sub_9EB2A0	CNavigationDeadreckon::ShouldSendDestination
+sro_client	0x9eb3a0	sub_9EB3A0	CNavigationDeadreckon::HasSignificantMovementChange
+sro_client	0x9eb470	sub_9EB470	CNavigationDeadreckon::SendHeadingIfChanged
+sro_client	0x9eb6e0	sub_9EB6E0	CNavigationDeadreckon::SendCurrentHeading
+sro_client	0x9eb8e0	sub_9EB8E0	CNavigationDeadreckon::ComputeApproachDirection
+sro_client	0x9ebb90	sub_9EBB90	CNavigationDeadreckon::ClearMovementFlags
+sro_client	0x9ebbf0	sub_9EBBF0	SNavMoveCommand::Serialize
+sro_client	0x9ebd10	sub_9EBD10	CNavigationDeadreckon::SendMoveCommand
+sro_client	0x9ebec0	sub_9EBEC0	CNavigationDeadreckon::SendHeading
+sro_client	0x9ebf40	sub_9EBF40	CNavigationDeadreckon::SetMovementFlags
+sro_client	0x9ec080	sub_9EC080	CNavigationDeadreckon::SendPendingDestination
+sro_client	0x9ec240	sub_9EC240	CNavigationDeadreckon::FlushPendingMovement
+sro_client	0x9ec380	sub_9EC380	CNavigationDeadreckon::Update
+sro_client	0x9ec570	sub_9EC570	CNavigationDeadreckon::MoveToPosition
+sro_client	0x9ec660	sub_9EC660	CNavigationDeadreckon::MoveToPositionWithAction
+sro_client	0x9ec6b0	sub_9EC6B0	CNavigationDeadreckon::ApproachTarget
+sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (CNavigationDeadreckon.cpp)
+sro_client	0x9eb130	sub_9EB130	CNavigationDeadreckon::SetSendDelay (inline)
+sro_client	0x629ed0	sub_629ED0	CPreUseItem::CPreUseItem
+sro_client	0x629f80	sub_629F80	CPreUseItem::`scalar deleting destructor'
+sro_client	0x629f00	sub_629F00	CPreUseItem::BeginItemTargeting
+sro_client	0x629fa0	sub_629FA0	CPreUseItem::UpdateItemTargeting
+sro_client	0x62a1c0	sub_62A1C0	CPreUseItem::ConfirmItemTarget
+sro_client	0x62a5a0	sub_62A5A0	CPreUseItem::ConfirmAlternateItemTarget
+sro_client	0x62a900	sub_62A900	CPreUseItem::DispatchItemTargetAction
+sro_client	0x629ef0	sub_629EF0	CPreUseItem::~CPreUseItem
 sro_client	0x7b8b40	sub_7B8B40	CIFSystemMessage::DispatchSystemMessage
 sro_client	0x7455c0	sub_7455C0	CIFGhaCha::DestroyObject
 sro_client	0x7455e0	sub_7455E0	CIFGhaCha::GetSharedDispatchMetadata
@@ -31267,3 +31307,45 @@ sro_client	0x71bec0	sub_71BEC0	CIFRequestGuildWar::CreateObject
 sro_client	0x71bf30	sub_71BF30	CIFRequestGuildWar::SetWarDetails
 sro_client	0x71c480	sub_71C480	CIFRequestGuildWar::OnButtonClicked
 sro_client	0x63c8a0	sub_63C8A0	CIFMessageBox::SetInputText
+sro_client	0x99db50	sub_99DB50	SCOSInfo::ClearInventory
+sro_client	0x99dba0	sub_99DBA0	SCOSInfo::GetInventorySlot
+sro_client	0x99dbd0	sub_99DBD0	SCOSInfo::GetInventorySlotByIndex
+sro_client	0x99dc10	sub_99DC10	SCOSInfo::FindEmptySlotInPage
+sro_client	0x99dc70	sub_99DC70	SCOSInfo::FindEmptySlotNear
+sro_client	0x99dd00	sub_99DD00	SCOSInfo::IsInventoryEmpty
+sro_client	0x99dd50	sub_99DD50	SCOSInfo::IsStateTwoOrThree
+sro_client	0x99ddc0	sub_99DDC0	SCOSInfo::SetInventoryFlag (inline)
+sro_client	0x99ddd0	sub_99DDD0	SCOSInfo::GetInventoryFlag (inline)
+sro_client	0x99f800	sub_99F800	SCOSInfo::UpdateCooldowns
+sro_client	0x9a07c0	sub_9A07C0	SCOSInfo::SetCooldown
+sro_client	0x9a0870	sub_9A0870	SCOSInfo::RemoveCooldown
+sro_client	0x9a08f0	sub_9A08F0	SCOSInfo::GetCooldown
+sro_client	0x9a0970	sub_9A0970	SCOSInfo::AddTimedEntry
+sro_client	0x9a09d0	sub_9A09D0	SCOSInfo::SetTimedEntryDuration
+sro_client	0x9a0a30	sub_9A0A30	SCOSInfo::RemoveTimedEntry
+sro_client	0x9a0aa0	sub_9A0AA0	SCOSInfo::UpdateTimedEntry
+sro_client	0x9a0b20	sub_9A0B20	SCOSInfo::GetTimedEntryDuration
+sro_client	0x9a0f30	sub_9A0F30	SCOSInfo::UpdateResourceDecay
+sro_client	0x9a1330	sub_9A1330	SCOSInfo::~SCOSInfo
+sro_client	0x9a14c0	sub_9A14C0	SCOSInfo::SCOSInfo
+sro_client	0x9a2050	sub_9A2050	SCOSInfo::SetInventorySlot
+sro_client	0x9a20a0	sub_9A20A0	SCOSInfo::SetInventorySlotByIndex
+sro_client	0x87b770	sub_87B770	CNetProcessIn::MergeInventoryItemStacks
+sro_client	0x87ba20	sub_87BA20	CNetProcessIn::ApplyItemMove
+sro_client	0x8bc0c0	sub_8BC0C0	CSOItem::SetExtraText
+sro_client	0x8839e0	sub_8839E0	CNetProcessIn::ShowNetOffMessage
+sro_client	0x895bb0	sub_895BB0	CNetProcessSecond::OnFortressWarNotify
+sro_client	0x90b070	sub_90B070	CGlobalDataManager::ClearFortressGuildNames
+sro_client	0x939cf0	sub_939CF0	CGlobalDataManager::SetMap5F0Value
+sro_client	0x939d70	sub_939D70	CGlobalDataManager::ResetMap5E4And5F0Values
+sro_client	0x939e20	sub_939E20	CGlobalDataManager::SetFortressStateFlag
+sro_client	0x939ea0	sub_939EA0	CGlobalDataManager::SetFortressGuildName
+sro_client	0x93a010	sub_93A010	CGlobalDataManager::SetMapB70Text
+sro_client	0x93a130	sub_93A130	CGlobalDataManager::SetStringById
+sro_client	0x93a5b0	sub_93A5B0	CGlobalDataManager::GetMap5F0Value
+sro_client	0x940cd0	sub_940CD0	CGlobalDataManager::SetFortressInfo
+sro_client	0x8cba10	sub_8CBA10	CGlobalDataManager::GetStructureMap (inline)
+sro_client	0x98b200	sub_98B200	CCharacterDependentData::ClearSiegeGuilds
+sro_client	0x9981f0	sub_9981F0	CCharacterDependentData::AddSiegeGuild
+sro_client	0x88f5a0	sub_88F5A0	SFortressGuildInfo::SFortressGuildInfo
+sro_client	0x88ed60	sub_88ED60	SFortressGuildInfo::~SFortressGuildInfo (implicit)

@@ -1,6 +1,7 @@
 // NetProcessInInner.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInner.cpp): the CNetProcessIn handlers of
 // the chat, the stalls and the character's own state.
 #include "CNetProcessIn.h"
+#include "CIFChatViewer.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
 #include "CICharactor.h"
@@ -42,10 +43,27 @@
 #include "Data/CSkillData.h"            // CSkillData::GetRecord
 #include "Data/SObjectDefinition.h"     // byCountry
 #include <stdio.h>                      // swprintf_s
+#include "SItemOperation.h"             // the item move answer (0xB034)
+#include "CDropItemManager.h"           // g_DropItemManager
+#include "CIFNewItemMall.h"
+#include "CIFSpecialtyDeal.h"
+#include "CSOPackageItem.h"
+#include "CMallItemData.h"
+#include "Data/CRefPackageItemData.h"
+#include "Data/CRefScrapOfPackageItemData.h"
+#include "Data/CRefShopdata.h"
+#include "CIFStorageRoom.h"             // the storage / guild storage windows (ApplyItemMove)
+#include "CIFEquipment.h"
+#include "CIFCOS.h"
+#include "CIFCOSInventory.h"
+#include "CIFExchange.h"
+#include "CIF_NPCWindow.h"              // FindStorageWindow (area 82)
+#include "CCOSDataMgr.h"                // FindCos, SCOSInfo
+#include "CIFNewItemMallShopSlot.h"     // RefreshBasket
+#include "CCObjCharacter.h"             // the set-item slots of the local player's model
+#include <intrin.h>                     // __debugbreak
 
 // --- unported callees ---
-// 0x7A9BB0 (CIFChatViewer, index StartChatCooldown): the chat input waits bySeconds.
-extern void (__thiscall* CIFChatViewer_StartChatCooldown)(CIFWnd* pChatViewer, BYTE bySeconds);    // 0x7A9BB0
 // 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
 // for its running skill actions.
 extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
@@ -65,6 +83,24 @@ extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSl
 // there is none.
 extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
                                                                                   DWORD dwObjectId);   // 0x937350
+// 0x778B20 (CGInterface, index HideWnd34AndRefresh).
+extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
+// 0x78D900 (CGInterface, index AddTransientEffect): item pItem (wQuantity pieces) joins the sold-item
+// list (m_listTransientItems) at dwIndex.
+extern void (__thiscall* CGInterface_AddTransientEffect)(CGInterface* pInterface, DWORD dwIndex, CSOItem* pItem,
+                                                         WORD wQuantity);                          // 0x78D900
+// 0x937AF0 (CGlobalDataManager, index GetChildByIndex): the item mall shop dwIndex of group nGroup.
+extern CRefShopdata* (__thiscall* CGlobalDataManager_GetItemMallShop)(CGlobalDataManager* pData, int nGroup,
+                                                                      DWORD dwIndex);              // 0x937AF0
+// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
+// slot bySlot (NULL: none).
+extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
+                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
+// 0x7BCE40 (CIFSkillWithdrawal, index OnConfirm; window 43): the skill withdrawal goes on after its
+// scroll was used.
+extern void (__thiscall* CIFSkillWithdrawal_OnConfirm)(CIFWnd* pWithdrawal);                       // 0x7BCE40
+// 0x7B4C00 (CIFPlayerMiniInfo, index MarkPortraitDirty; interface child 11): the portrait is redrawn.
+extern void (__thiscall* CIFPlayerMiniInfo_MarkPortraitDirty)(CGWnd* pMiniInfo);                    // 0x7B4C00
 
 namespace
 {
@@ -77,6 +113,37 @@ namespace
     const BYTE  STANCE_NONE         = 0;        // CICharactor::m_byStance
     const BYTE  STANCE_STALL        = 4;
     const DWORD STALL_TITLE_COLOR   = 0xFFFEB5FF;
+    // OnItemMoveResult (0xB034): the operations (SItemOperation::byOperation) it treats apart.
+    const BYTE  ITEM_OP_BUY             = 0x08;     // from the NPC shop
+    const BYTE  ITEM_OP_SELL            = 0x09;     // to the NPC shop (the buy-back list)
+    const BYTE  ITEM_OP_0E              = 0x0E;
+    const BYTE  ITEM_OP_COS_PICK_UP     = 0x11;
+    const BYTE  ITEM_OP_COS_BUY         = 0x13;
+    const BYTE  ITEM_OP_MALL_BUY        = 0x18;
+    const BYTE  ITEM_OP_PET_PICK_UP     = 0x1C;
+    const BYTE  ITEM_OP_BUY_BACK        = 0x22;
+    const BYTE  ITEM_OP_AMOUNT_MERGE    = 0x27;
+    const BYTE  ITEM_OP_AMOUNT_SPLIT    = 0x28;
+    const BYTE  ITEM_OP_AMOUNT_SET      = 0x29;
+    const BYTE  ITEM_OP_AMOUNT_UPDATE   = 0x2A;
+    const BYTE  ITEM_OP_BUY_EXTRA       = 0x2B;
+    const BYTE  EQUIPMENT_SLOT_COUNT    = 13;       // the inventory window's slots follow the equipment
+    const int   STORE_TAB_SLOTS         = 30;       // a shop page holds 30 slots
+    const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage (0x7994B0)
+    const UINT  CONTROL_SPECIALTY_DEAL  = 67;       // CGInterface panel: CIFSpecialtyDeal (0x7998B0)
+    const int   ASSERT_LINE_MALL_ITEM   = 2445;     // OnItemMoveResult: the mall item
+    // "\xc0\xcc\xbb\xf3..." (EUC-KR): "an item from a strange shop. (Shop == NULL)" (0xDDAC4C).
+    const char  kShopIsNull[] = "\xc0\xcc\xbb\xf3\xc7\xd1 \xbc\xa5\xbf\xa1\xbc\xad \xb3\xd1\xbe\xee\xbf\xc2 "
+                                "\xb9\xb0\xb0\xc7\xc0\xcc\xb4\xd9.(Shop == NULL)";
+    // EUC-KR "item purchase success" / "item purchase failure" (0xDDB0C8 / 0xDDB0B4).
+    const char  kItemBuySucceeded[] = "\xbe\xc6\xc0\xcc\xc5\xdb \xb1\xb8\xc0\xd4 \xbc\xba\xb0\xf8";
+    const char  kItemBuyFailed[]    = "\xbe\xc6\xc0\xcc\xc5\xdb \xb1\xb8\xc0\xd4 \xbd\xc7\xc6\xd0";
+
+    // 0x7994B0: the specialty store (shop) window.
+    CIFStoreForPackage* SpecialtyStore()
+    {
+        return static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));
+    }
 
     // 0xDD957C / 0xDD9594 / 0xDD9600 (EUC-KR): "Opened the stall[%d]", "Closed the stall[%d]",
     // "Left the stall.[%d]".
@@ -100,7 +167,7 @@ void CNetProcessIn::OnChatCooldown(CMsgStreamBuffer* pMsg)
 {
     BYTE bySeconds = 0;
     *pMsg >> bySeconds;
-    CIFChatViewer_StartChatCooldown(g_pCGInterface->GetChatViewer(), bySeconds);
+    static_cast<CIFChatViewer*>(g_pCGInterface->GetChatViewer())->StartChatCooldown(bySeconds);
 }
 
 // 0x872040 [0xB0B1]
@@ -1429,5 +1496,1206 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
         pInventory->RefreshSlot(nSlot, &itemEmpty);
         static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
             ->RefreshItemShortcuts(nSlot, dwRefItemId, 1);
+    }
+}
+
+// --- 0x87B770 / 0x87BA20: one item move of the item move answer into the slot windows ----------------
+
+namespace
+{
+    // The interface windows ApplyItemMove updates (CGInterface::m_windows ids).
+    const UINT  CONTROL_STORAGE         = 19;       // CIFStorageRoom (0x7994C0)
+    const UINT  CONTROL_EXCHANGE        = 26;       // CIFExchange (0x798D30)
+    const UINT  CONTROL_SKILL_WITHDRAWAL = 43;      // CIFSkillWithdrawal (0x799570)
+    const UINT  CONTROL_COS             = 120;      // CIFCOS (0x799350)
+    const UINT  CONTROL_GUILD_STORAGE   = 145;      // CIFStorageRoom of the guild (0x799640)
+    const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
+    const int   STORAGE_TAB_SLOTS       = 30;       // a storage page holds 30 slots
+    const int   COS_PAGE_SLOTS          = SCOSInfo::SLOTS_PER_PAGE;
+    const BYTE  SLOT_GOLD               = 0xFE;     // the pick-up of gold (operation 6, slot 0xFE)
+    const int   SYSMSG_ITEM             = 1;        // ShowSystemMessageFormat type of the item messages
+    const DWORD REUSE_DELAY_JOB_SUIT    = 16;       // CGInterface::AddReuseDelayByType kind
+    const int   JOB_SUIT_DELAY_MS       = 600000;   // a job suit taken off: 10 minutes
+    const int   DURABILITY_DANGER       = 6;        // "snd_eqdanger" at this durability or below
+    // The operations (SItemOperation::byOperation) that pick a branch of ApplyItemMove.
+    const BYTE  ITEM_OP_INV_TO_STORAGE      = 0x02;
+    const BYTE  ITEM_OP_STORAGE_TO_INV      = 0x03;
+    const BYTE  ITEM_OP_STORAGE_GOLD_OUT    = 0x0B;
+    const BYTE  ITEM_OP_STORAGE_GOLD_IN     = 0x0C;
+    const BYTE  ITEM_OP_EXCHANGE_GOLD       = 0x0D;
+    const BYTE  ITEM_OP_COS_TO_INV          = 0x1A;
+    const BYTE  ITEM_OP_INV_TO_COS          = 0x1B;
+    const BYTE  ITEM_OP_INV_TO_GUILD        = 0x1E;
+    const BYTE  ITEM_OP_GUILD_TO_INV        = 0x1F;
+    const BYTE  ITEM_OP_GUILD_GOLD_IN       = 0x20;
+    const BYTE  ITEM_OP_GUILD_GOLD_OUT      = 0x21;
+    const BYTE  SKILL_WITHDRAWAL_ITEM_KIND  = 3;    // SItemOperation::by008 of the skill withdrawal scroll
+    const int   GOLD_DEVICE                 = 0;    // SPackagePaymentData::allPrice[0]: the gold amount
+
+    // NetProcessInInner.cpp assert lines of MergeInventoryItemStacks / ApplyItemMove.
+    const int   ASSERT_LINE_MERGE_VALID     = 2298;
+    const int   ASSERT_LINE_MERGE_SAME      = 2303;
+    const int   ASSERT_LINE_MERGE_TYPE      = 2308;
+    const int   ASSERT_LINE_MERGE_TOTAL     = 2318;
+    const int   ASSERT_LINE_INV_TARGET      = 3651;
+    const int   ASSERT_LINE_EQUIP_TO_EQUIP  = 3693;
+    const int   ASSERT_LINE_EQUIP_TARGET    = 3731;
+    const int   ASSERT_LINE_SHOP_TARGET     = 4014;
+    const int   ASSERT_LINE_GUILD_GOLD      = 4030;
+    const int   ASSERT_LINE_GUILD_TO_INV    = 4050;
+    const int   ASSERT_LINE_GUILD_INV_SLOT  = 4051;
+    const int   ASSERT_LINE_GUILD_FROM      = 4085;
+    const int   ASSERT_LINE_GUILD_TO        = 4086;
+    const int   ASSERT_LINE_STORAGE_GOLD    = 4109;
+    const int   ASSERT_LINE_STORAGE_TO_INV  = 4129;
+    const int   ASSERT_LINE_STORAGE_INV_SLOT = 4130;
+    const int   ASSERT_LINE_STORAGE_FROM    = 4163;
+    const int   ASSERT_LINE_STORAGE_TO      = 4164;
+    const int   ASSERT_LINE_COS_FROM        = 4237;
+    const int   ASSERT_LINE_COS_TO          = 4238;
+    const int   ASSERT_LINE_COS_SELL        = 4306;
+    const int   ASSERT_LINE_COS_TO_INV      = 4403;
+    const int   ASSERT_LINE_COS_INV_SLOT    = 4404;
+    const int   ASSERT_LINE_MALL_ITEM_MOVE  = 4647;
+    const int   ASSERT_LINE_AREA            = 4849;
+
+    const char  kAssertZero[]           = "0";
+    const char  kStorageToStorage[]     = "Storage Item Error!! ( Page[%d] Index[%d] ) (to Storage)";
+    const char  kStorageFromStorage[]   = "Storage Item Error!! ( Page[%d] Index[%d] ) (from Storage)";
+    const char  kStorageToInventory[]   = "Storage Item Error!! ( Page[%d] Index[%d] ) (to Inventory)";
+    const char  kInventoryFromStorage[] = "Inventory Item Error!!( Inv_Index[%d]) (from Storage)";
+    const char  kGuildToInventory[]     = "Guild Storage Item Error!! ( Page[%d] Index[%d] ) (to Inventory)";
+    const char  kInventoryFromGuild[]   = "Inventory Item Error!!(Inv_Index[%d]) (from GuildStorage)";
+    const char  kCosToCos[]             = "COS_Inven Item Error!! (Inv_Index[%d]) (to CosInv)";
+    const char  kCosFromCos[]           = "COS Inven Item Error!! (Inv_Index[%d]) (from CosInv)";
+    const char  kCosToStorage[]         = "COS_Inv Item Error!!( Index[%d]) (to Storage)";
+    const char  kCosToInventory[]       = "COS_Inv Item Error!! ( Page[%d] Index[%d] ) (to Inventory)";
+    const char  kInventoryFromCos[]     = "Inventory Item Error!!(Inv_Index[%d]) (from COS_Inv)";
+    const char  kStorageGold[]          = "pWSR->GetGold() >= pSO->m_sCost.Cost[PAYMENT_DEVICE_GOLDPRICE]";
+    const char  kGuildStorageGold[]     = "pGuildWSR->GetGold() >= pSO->m_sCost.Cost[PAYMENT_DEVICE_GOLDPRICE]";
+    const char  kMergeValid[]           = "item1.m_blValid";
+    const char  kMergeSameItem[]        = "item1.IsSameItemType(&item2)";
+    const char  kMergeSameType[]        = "item1.GetItemDataPtr()->m_sTID.wTypeID == item2.GetItemDataPtr()->m_sTID.wTypeID";
+    const char  kMergeTotal[]           = "nTotalCount <= iMax * 2 (%s,%d,%d<=%d*2)";
+    // EUC-KR (0xDDAFDC / 0xDDACF0): "ChangeSlot - specialty goods bought / sold : %d pieces";
+    // (0xDDAD14): "Ack specialty goods: selling all.. [Index(%d), Count(%d)]".
+    const char  kChangeSlotBought[]     = "ChangeSlot - \xc6\xaf\xbb\xea\xc7\xb0 \xb1\xb8\xb8\xc5 : %d \xb0\xb3";
+    const char  kChangeSlotSold[]       = "ChangeSlot - \xc6\xaf\xbb\xea\xc7\xb0 \xc6\xc7\xb8\xc5 : %d \xb0\xb3";
+    const char  kAckSellAll[]           = "Ack \xc6\xaf\xbb\xea\xc7\xb0 \xb8\xf0\xb5\xce \xc6\xc7\xb8\xc5 \xc1\xdf.. "
+                                          "[Index(%d), Count(%d)]";
+
+    CIFWnd* InterfaceWindow(UINT nId)
+    {
+        return g_pCGInterface->m_windows.FindValueByKey(nId, true);
+    }
+
+    // The stack-able kind (not bionic, TypeID 3 / 3) of the item's record.
+    bool IsExpendableItem(CSOItem* pItem)
+    {
+        return STypeID(pItem->GetRefObjData()->wTypeBits).IsExpendable();
+    }
+
+    // The item's name (its NameStrID text) for the item messages.
+    const wchar_t* ItemDisplayName(CSOItem* pItem)
+    {
+        return g_TextStringManager.GetText(pItem->GetRefObjData()->strNameStrID)->c_str();
+    }
+
+    // "UIIT_MSG_STATE_GET_ITEM_EXPENDABLE": nCount pieces of the item gained.
+    void ShowGotExpendableItem(CSOItem* pItem, int nCount)
+    {
+        const wchar_t* pszName = ItemDisplayName(pItem);
+        g_pCGInterface->ShowSystemMessageFormat(SYSMSG_ITEM,
+            g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_ITEM_EXPENDABLE")->c_str(), pszName, nCount);
+    }
+
+    // "UIIT_MSG_STATE_GET_ITEM_NONEXPENDABLE": the item gained.
+    void ShowGotNonExpendableItem(CSOItem* pItem)
+    {
+        const wchar_t* pszName = ItemDisplayName(pItem);
+        g_pCGInterface->ShowSystemMessageFormat(SYSMSG_ITEM,
+            g_TextStringManager.GetText(L"UIIT_MSG_STATE_GET_ITEM_NONEXPENDABLE")->c_str(), pszName);
+    }
+
+    // The equip sound of the item's kind.
+    void PlayEquipSound(CSOItem* pItem)
+    {
+        g_pSoundBody->PlayNamedDispatchedSound(L"snd_equip", pItem->GetRefObjData()->wTypeBits, NULL);
+    }
+
+    // The player mini info redraws its portrait and the interface re-counts its windows (after an
+    // equipment or avatar change).
+    void RefreshAfterEquipmentChange()
+    {
+        CIFPlayerMiniInfo_MarkPortraitDirty(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO));
+        g_pCGInterface->UpdateCachedIndex();
+    }
+
+    // The set-item tracker of the local player's model.
+    CCObjCharacter* LocalPlayerModel()
+    {
+        return static_cast<CCObjCharacter*>(g_pLocalPlayer->m_pAnimation);
+    }
+
+    // The inventory page of the COS window when it shows pCos (NULL otherwise).
+    CIFCOSInventory* ShownCosInventory(DWORD dwCosId)
+    {
+        CIFCOS* pCosWnd = static_cast<CIFCOS*>(InterfaceWindow(CONTROL_COS));
+        if ( !pCosWnd )
+            return NULL;
+        DWORD dwShownId = 0;
+        if ( *pCosWnd->GetCosId(&dwShownId) != dwCosId )
+            return NULL;
+        return pCosWnd->GetInventoryWnd();
+    }
+
+    // The underbar's shortcuts follow a moved inventory / equipment slot.
+    void RemapShortcuts(CNIFUnderMenuBar* pUnderBar, BYTE byOldKind, BYTE byOldSlot, BYTE byNewKind, BYTE byNewSlot,
+                        char bUseNewSlot)
+    {
+        pUnderBar->RemapShortcutReferences(byOldKind, byOldSlot, byNewKind, byNewSlot, bUseNewSlot);
+    }
+
+    // The word event window takes the letter item (by its code name) in / out.
+    void AddEventLetter(CSOItem* pItem)
+    {
+        static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))
+            ->AddLetterByCodeName(pItem->GetRefObjData()->strCodeName);
+    }
+    void RemoveEventLetter(CSOItem* pItem)
+    {
+        static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD))
+            ->RemoveLetterByCodeName(pItem->GetRefObjData()->strCodeName);
+    }
+
+    // A package item bought from a shop / the mall: its stack (and validity) from the matching scrap
+    // record of the package. The count of the scrap is used unless the package holds a single
+    // expendable without one (then the answer's quantity). bMallItem: a time-limited COS item of the
+    // mall gets no amount (-1). The inlined scrap loops of the cases 15 -> 70 and 167 -> 70.
+    void ApplyPackageScrapCounts(CSOPackageItem* pPackage, CSOItem* pItem, int nQuantity, bool bMallItem)
+    {
+        LVector<CRefScrapOfPackageItemData*>::Type* pScraps = pPackage->GetPackage()->GetItems();
+        for ( LVector<CRefScrapOfPackageItemData*>::Type::iterator it = pScraps->begin(); it != pScraps->end(); ++it )
+        {
+            SRefScrapOfPackageItemData* pScrap = &(*it)->m_Data;
+            if ( pItem->GetRefObjData()->dwID != (DWORD)pScrap->nScrapItemID )
+                continue;
+            const int nScrapCount = pScrap->nB;
+            if ( !pPackage->HasSeveralItems() && IsExpendableItem(pItem) && nScrapCount <= 0 )
+            {
+                if ( nQuantity == 0 )
+                {
+                    pItem->m_bValid = 0;
+                    continue;
+                }
+                pItem->m_bValid = 1;
+                pItem->SetQuantity(nQuantity);
+                continue;
+            }
+            if ( bMallItem && STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_2_3_1() )
+                pItem->m_dwGoldAmount = (DWORD)-1;
+            if ( IsExpendableItem(pItem) )
+            {
+                pItem->m_bValid = nScrapCount != 0;
+                pItem->SetQuantity(nScrapCount);
+            }
+            else
+            {
+                pItem->m_bValid = nQuantity != 0;
+                pItem->SetQuantity(1);
+            }
+        }
+    }
+}
+
+// 0x87B770 (__usercall: esi pSrc, edi pDst, the count on the stack): move nCount pieces of the slot
+// copy pSrc onto the slot copy pDst. The same stack-able item with the same rental terms stacks up to
+// the record's maximum (the rest stays in pSrc, or the counts are swapped when pDst was full); a part of
+// a stack moves into an empty pDst; anything else swaps the two.
+void CNetProcessIn::MergeInventoryItemStacks(CSOItem* pSrc, CSOItem* pDst, int nCount)
+{
+    SRentItemRecord* pSrcRent = pSrc->GetRentInfo();
+    SRentItemRecord* pDstRent = pDst->GetRentInfo();
+    if ( pSrc->IsSameItem(pDst) && IsExpendableItem(pSrc) && pSrcRent->IsSameTerms(*pDstRent) )
+    {
+        if ( !pSrc->m_bValid && !BSAssertDialog(ASSERT_LINE_MERGE_VALID, kInnerSourceFile, kMergeValid) )
+            __debugbreak();
+        if ( !pDst->m_bValid )
+            pDst->SetQuantity(0);
+        if ( !pSrc->IsSameItem(pDst) && !BSAssertDialog(ASSERT_LINE_MERGE_SAME, kInnerSourceFile, kMergeSameItem) )
+            __debugbreak();
+        const int nMax = (int)pSrc->GetRefObjData()->dwExt1C0;     // the stack size
+        if ( pSrc->GetRefObjData()->wTypeBits != pDst->GetRefObjData()->wTypeBits
+             && !BSAssertDialog(ASSERT_LINE_MERGE_TYPE, kInnerSourceFile, kMergeSameType) )
+            __debugbreak();
+        const int nTotal = (int)(pDst->GetOverlapCount() + pSrc->GetOverlapCount());
+        if ( nTotal > 2 * nMax )
+        {
+            // (The wide code name goes to a narrow %s in the original.)
+            if ( !BSAssertDialog(ASSERT_LINE_MERGE_TOTAL, kInnerSourceFile, kMergeTotal,
+                                 pSrc->GetRefObjData()->strCodeName.c_str(), pSrc->GetOverlapCount(),
+                                 pDst->GetOverlapCount(), nMax) )
+                __debugbreak();
+        }
+        if ( nTotal <= nMax )
+        {
+            pDst->SetQuantity(nTotal);
+            pSrc->m_bValid = 0;
+            pDst->m_bValid = 1;
+        }
+        else if ( (int)pDst->GetOverlapCount() == nMax )
+        {
+            pDst->SetQuantity(pSrc->GetOverlapCount());
+            pSrc->SetQuantity(nMax);
+        }
+        else
+        {
+            pDst->SetQuantity(nMax);
+            pSrc->SetQuantity(nTotal - nMax);
+        }
+    }
+    else if ( IsExpendableItem(pSrc) && (int)pSrc->GetOverlapCount() != nCount && !pDst->m_bValid )
+    {
+        pSrc->SetQuantity(pSrc->GetOverlapCount() - nCount);
+        *pDst = *pSrc;
+        pDst->SetQuantity(nCount);
+    }
+    else
+    {
+        CSOItem swap(*pSrc);
+        *pSrc = *pDst;
+        *pDst = swap;
+    }
+}
+
+// 0x87BA20 (stdcall): one move of the item move answer, from the slot area byFrom into byTo (the
+// SItemOperation::AREA_* window ids of GetContainerKinds). Every area pair updates its windows from
+// stack copies of the slots (MergeInventoryItemStacks), shows the pick-up messages, follows the
+// shortcuts and plays the equip sound. nIndex: the bought piece of a package (shop / mall purchases).
+void CNetProcessIn::ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, BYTE byFrom, BYTE byTo, int nIndex)
+{
+    CIFEquipment* pEquipment = g_pCGInterface->GetMainPopup()->GetEquipment();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    CIFStoreForPackage* pStore = SpecialtyStore();
+    CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(CONTROL_STORAGE));
+    CIFStorageRoom* pGuildStorage = static_cast<CIFStorageRoom*>(InterfaceWindow(CONTROL_GUILD_STORAGE));
+    CIFExchange* pExchange = static_cast<CIFExchange*>(InterfaceWindow(CONTROL_EXCHANGE));
+    CNIFUnderMenuBar* pUnderBar = static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+    SItemOperation& op = *pOp;
+    const int nQuantity = (short)op.wQuantity;
+
+    switch ( byFrom )
+    {
+    case SItemOperation::AREA_GROUND:
+    case SItemOperation::AREA_3:
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            if ( op.bySlotTo == SLOT_GOLD )
+            {
+                DWORD dwGold = 0;
+                pMsg->ReadBytes(&dwGold, sizeof(dwGold));
+                g_pCGInterface->ShowSystemMessageFormat(SYSMSG_ITEM,
+                    g_TextStringManager.GetText(L"UIIT_MSG_STATE_GAIN_GOLD")->c_str(), dwGold);
+                return;
+            }
+            if ( !op.vecSlotCounts.empty() )
+            {
+                // Several stacks changed at once: their counts (0: the slot is emptied).
+                for ( BYTE i = 0; i < op.vecSlotCounts.size(); ++i )
+                {
+                    const BYTE bySlot = (BYTE)(op.vecSlotCounts.at(i).bySlot - EQUIPMENT_SLOT_COUNT);
+                    CSOItem* pSlotItem = pInventory->GetItemAt(bySlot);
+                    if ( !pSlotItem->m_bValid )
+                        continue;
+                    if ( op.vecSlotCounts.at(i).wCount )
+                        pSlotItem->SetQuantity(op.vecSlotCounts.at(i).wCount);
+                    else
+                        pSlotItem->m_bValid = 0;
+                    pInventory->RefreshSlot(bySlot, pSlotItem);
+                    RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, bySlot, 0, 0, 0);
+                }
+                return;
+            }
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pSlotItem = pInventory->GetItemAt(byInvSlot);
+            if ( pSlotItem->m_bValid && IsExpendableItem(pSlotItem) )
+            {
+                // More of a stack: the answer carries the new count.
+                CSOItem item;
+                item.Read(pMsg, 1);
+                const int nGained = (int)(item.GetOverlapCount() - pSlotItem->GetOverlapCount());
+                pSlotItem->SetQuantity(item.GetOverlapCount());
+                if ( byFrom == SItemOperation::AREA_GROUND )
+                    ShowGotExpendableItem(&item, nGained);
+            }
+            else
+            {
+                CSOItem item;
+                item.Read(pMsg, 1);
+                pInventory->RefreshSlot(byInvSlot, &item);
+                SItemRecord* pRecord = g_GlobalDataManager.GetItemData(item.GetRefItemId());
+                if ( !IsExpendableItem(&item)
+                     || (pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2)) )
+                    ShowGotNonExpendableItem(&item);
+                else
+                    ShowGotExpendableItem(&item, item.GetOverlapCount());
+            }
+            AddEventLetter(pSlotItem);
+            return;
+        }
+        if ( byTo != SItemOperation::AREA_COS )
+            return;
+        {
+            const BYTE byCosSlot = op.bySlotTo;
+            const DWORD dwCosId = op.dwCosId;
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+            CSOItem* pSlotItem = pCos ? pCos->GetInventorySlotByIndex(byCosSlot) : NULL;
+            if ( pSlotItem && pSlotItem->m_bValid && IsExpendableItem(pSlotItem) )
+            {
+                CSOItem item;
+                item.Read(pMsg, 1);
+                if ( item.m_bValid )
+                {
+                    const int nGained = (int)(item.GetOverlapCount() - pSlotItem->GetOverlapCount());
+                    pSlotItem->SetQuantity(item.GetOverlapCount());
+                    if ( byFrom == SItemOperation::AREA_GROUND )
+                        ShowGotExpendableItem(&item, nGained);
+                }
+                return;
+            }
+            CSOItem item;
+            item.Read(pMsg, 1);
+            if ( !item.m_bValid )
+                return;
+            pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+            if ( !pCos )
+                return;
+            pCos->SetInventorySlotByIndex(byCosSlot, &item);
+            if ( CIFCOSInventory* pCosInventory = ShownCosInventory(dwCosId) )
+                pCosInventory->RefreshSlotByIndex(byCosSlot, true);
+            if ( byFrom != SItemOperation::AREA_GROUND )
+                return;
+            if ( IsExpendableItem(&item) )
+                ShowGotExpendableItem(&item, item.GetOverlapCount());
+            else
+                ShowGotNonExpendableItem(&item);
+        }
+        return;
+
+    case SItemOperation::AREA_NPC_SHOP:
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            // The bought piece nIndex of the package is filled in place and shown in the slot.
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOPackageItem* pPackage = pStore->GetGoodsSlot(op.by002, op.bySlotFrom / STORE_TAB_SLOTS,
+                                                            op.bySlotFrom % STORE_TAB_SLOTS);
+            CSOItem* pItem = pPackage->GetItems()->at(nIndex);
+            pItem->ReadRentInfo(pMsg);
+            ApplyPackageScrapCounts(pPackage, pItem, nQuantity, false);
+            pItem->SetDurability(pItem->GetStats()->nDurability);
+            pItem->SetRefItemId(pItem->GetRefItemId());
+            pInventory->RefreshSlot(byInvSlot, pItem);
+            PlayEquipSound(pItem);
+            return;
+        }
+        if ( byTo == SItemOperation::AREA_COS )
+        {
+            // Specialty goods bought into the trade COS: a copy of the piece, named after the buyer.
+            const BYTE byCosSlot = op.bySlotTo;
+            CSOPackageItem* pPackage = pStore->GetGoodsSlot(op.by002, op.bySlotFrom / STORE_TAB_SLOTS,
+                                                            op.bySlotFrom % STORE_TAB_SLOTS);
+            CSOItem item(*pPackage->GetItems()->at(nIndex));
+            LVector<CRefScrapOfPackageItemData*>::Type* pScraps = pPackage->GetPackage()->GetItems();
+            for ( LVector<CRefScrapOfPackageItemData*>::Type::iterator it = pScraps->begin(); it != pScraps->end(); ++it )
+            {
+                SRefScrapOfPackageItemData* pScrap = &(*it)->m_Data;
+                if ( item.GetRefObjData()->dwID != (DWORD)pScrap->nScrapItemID )
+                    continue;
+                const int nScrapCount = pScrap->nB;
+                if ( pPackage->HasSeveralItems() || !IsExpendableItem(&item) || nScrapCount != 0 )
+                {
+                    item.m_bValid = 1;
+                    item.SetQuantity(nScrapCount);
+                }
+                else if ( nQuantity )
+                {
+                    item.m_bValid = 1;
+                    item.SetQuantity(nQuantity);
+                }
+                else
+                {
+                    item.m_bValid = 0;
+                }
+            }
+            item.SetDurability(item.GetStats()->nDurability);
+            item.SetRefItemId(item.GetRefItemId());
+            item.SetExtraText(g_pLocalPlayer->GetCharName());
+            const DWORD dwCosId = op.dwCosId;
+            if ( SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId) )
+            {
+                pCos->SetInventorySlotByIndex(byCosSlot, &item);
+                if ( CIFCOSInventory* pCosInventory = ShownCosInventory(dwCosId) )
+                {
+                    pCosInventory->RefreshSlotByIndex(byCosSlot, true);
+                    pCos->SetInventoryFlag(1);
+                }
+            }
+            if ( CIFWnd* pDeal = InterfaceWindow(CONTROL_SPECIALTY_DEAL) )
+            {
+                BSDebugOutput(kChangeSlotBought, nQuantity);
+                static_cast<CIFSpecialtyDeal*>(pDeal)->AddDealCount(nQuantity);
+            }
+            PlayEquipSound(&item);
+            DWORD dwDropped = 0;
+            pMsg->ReadBytes(&dwDropped, sizeof(dwDropped));
+            return;
+        }
+        if ( !BSAssertDialog(ASSERT_LINE_SHOP_TARGET, kInnerSourceFile, kAssertZero) )
+            __debugbreak();
+        return;
+
+    case SItemOperation::AREA_STORAGE:
+        if ( byTo == SItemOperation::AREA_STORAGE )
+        {
+            const int nFromPage = op.bySlotFrom / STORAGE_TAB_SLOTS;
+            const int nFromIndex = op.bySlotFrom % STORAGE_TAB_SLOTS;
+            const int nToPage = op.bySlotTo / STORAGE_TAB_SLOTS;
+            const int nToIndex = op.bySlotTo % STORAGE_TAB_SLOTS;
+            if ( !pStorage->GetItem(nFromPage, nFromIndex)
+                 && !BSAssertDialog(ASSERT_LINE_STORAGE_FROM, kInnerSourceFile, kStorageToStorage, nFromPage, nFromIndex) )
+                __debugbreak();
+            if ( !pStorage->GetItem(nToPage, nToIndex)
+                 && !BSAssertDialog(ASSERT_LINE_STORAGE_TO, kInnerSourceFile, kStorageFromStorage, nToPage, nToIndex) )
+                __debugbreak();
+            CSOItem fromItem(*pStorage->GetItem(nFromPage, nFromIndex));
+            CSOItem toItem(*pStorage->GetItem(nToPage, nToIndex));
+            MergeInventoryItemStacks(&fromItem, &toItem, nQuantity);
+            pStorage->SetItem(nFromPage, nFromIndex, &fromItem);
+            pStorage->SetItem(nToPage, nToIndex, &toItem);
+            return;
+        }
+        if ( byTo != SItemOperation::AREA_INVENTORY )
+            return;
+        if ( op.byOperation == ITEM_OP_STORAGE_GOLD_OUT )
+        {
+            if ( pStorage->m_n64Gold < op.payment.allPrice[GOLD_DEVICE]
+                 && !BSAssertDialog(ASSERT_LINE_STORAGE_GOLD, kInnerSourceFile, kStorageGold) )
+                __debugbreak();
+            pStorage->SetGold(pStorage->m_n64Gold - op.payment.allPrice[GOLD_DEVICE]);
+            return;
+        }
+        if ( op.byOperation != ITEM_OP_STORAGE_TO_INV )
+            return;
+        {
+            const int nPage = op.bySlotFrom / STORAGE_TAB_SLOTS;
+            const int nIndex2 = op.bySlotFrom % STORAGE_TAB_SLOTS;
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pStored = pStorage->GetItem(nPage, nIndex2);
+            CSOItem* pSlotItem = pInventory->GetItemAt(byInvSlot);
+            if ( !pStored && !BSAssertDialog(ASSERT_LINE_STORAGE_TO_INV, kInnerSourceFile, kStorageToInventory, nPage, nIndex2) )
+                __debugbreak();
+            if ( !pSlotItem && !BSAssertDialog(ASSERT_LINE_STORAGE_INV_SLOT, kInnerSourceFile, kInventoryFromStorage, byInvSlot) )
+                __debugbreak();
+            CSOItem fromItem(*pStored);
+            CSOItem toItem(*pSlotItem);
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pStorage->SetItem(nPage, nIndex2, &fromItem);
+            pInventory->RefreshSlot(byInvSlot, &toItem);
+        }
+        return;
+
+    case SItemOperation::AREA_EXCHANGE:
+        return;
+
+    case SItemOperation::AREA_SOLD_ITEMS:
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            // A sold item bought back.
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pItem = g_pCGInterface->GetTransientItem(op.by010);
+            if ( nQuantity )
+            {
+                pItem->m_bValid = 1;
+                pItem->SetQuantity(nQuantity);
+            }
+            else
+            {
+                pItem->m_bValid = 0;
+            }
+            pItem->SetRefItemId(pItem->GetRefItemId());
+            pInventory->RefreshSlot(byInvSlot, pItem);
+            PlayEquipSound(pItem);
+        }
+        return;
+
+    case SItemOperation::AREA_INVENTORY:
+    {
+        const BYTE byInvSlot = (BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT);
+        switch ( byTo )
+        {
+        case SItemOperation::AREA_GROUND:
+        case SItemOperation::AREA_3:
+        {
+            // Dropped / given away: the slot is emptied.
+            CSOItem item(*pInventory->GetItemAt(byInvSlot));
+            item.SetQuantity(0);
+            item.m_bValid = 0;
+            pInventory->RefreshSlot(byInvSlot, &item);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, 0, 0, 0);
+            if ( item.GetRefObjData() )
+                RemoveEventLetter(&item);
+            if ( byTo == SItemOperation::AREA_3 && op.by008 == SKILL_WITHDRAWAL_ITEM_KIND
+                 && InterfaceWindow(CONTROL_SKILL_WITHDRAWAL) )
+                CIFSkillWithdrawal_OnConfirm(InterfaceWindow(CONTROL_SKILL_WITHDRAWAL));
+            return;
+        }
+        case SItemOperation::AREA_NPC_SHOP:
+        {
+            // Sold: nQuantity pieces leave the stack.
+            CSOItem item(*pInventory->GetItemAt(byInvSlot));
+            if ( nQuantity == (int)item.GetOverlapCount() )
+                item.m_bValid = 0;
+            else
+                item.SetQuantity(item.GetOverlapCount() - nQuantity);
+            pInventory->RefreshSlot(byInvSlot, &item);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, 0, 0, 0);
+            if ( item.GetRefObjData() )
+                RemoveEventLetter(&item);
+            return;
+        }
+        case SItemOperation::AREA_STORAGE:
+        {
+            if ( op.byOperation == ITEM_OP_STORAGE_GOLD_IN )
+            {
+                pStorage->SetGold(pStorage->m_n64Gold + op.payment.allPrice[GOLD_DEVICE]);
+                return;
+            }
+            if ( op.byOperation != ITEM_OP_INV_TO_STORAGE )
+                return;
+            const int nPage = op.bySlotTo / STORAGE_TAB_SLOTS;
+            const int nIndex2 = op.bySlotTo % STORAGE_TAB_SLOTS;
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pStorage->GetItem(nPage, nIndex2));
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pInventory->RefreshSlot(byInvSlot, &fromItem);
+            pStorage->SetItem(nPage, nIndex2, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, 0, 0, 0);
+            return;
+        }
+        case SItemOperation::AREA_EXCHANGE:
+            if ( op.byOperation == ITEM_OP_EXCHANGE_GOLD )
+                pExchange->SetPartnerGold(op.payment.allPrice[GOLD_DEVICE]);
+            return;
+        case SItemOperation::AREA_INVENTORY:
+        {
+            const BYTE byToSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pInventory->GetItemAt(byToSlot));
+            // The shortcuts follow onto the target when the whole stack joins it.
+            char bStacked = 0;
+            if ( fromItem.m_bValid && toItem.m_bValid && fromItem.IsSameItem(&toItem) && IsExpendableItem(&fromItem)
+                 && (int)toItem.GetOptLevel() + (int)fromItem.GetOverlapCount()
+                        <= (int)fromItem.GetRefObjData()->dwExt1C0 )
+                bStacked = 1;
+            MergeInventoryItemStacks(&fromItem, &toItem, nQuantity);
+            pInventory->RefreshSlot(byInvSlot, &fromItem);
+            pInventory->RefreshSlot(byToSlot, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, SItemOperation::AREA_INVENTORY,
+                           byToSlot, bStacked);
+            PlayEquipSound(&toItem);
+            return;
+        }
+        case SItemOperation::AREA_EQUIPMENT:
+        {
+            const BYTE byEquipSlot = op.bySlotTo;
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pEquipment->GetEquipSlotObject(byEquipSlot));
+            if ( fromItem.m_bValid )
+            {
+                SItemRecord* pRecord = fromItem.GetRefObjData();
+                if ( STypeID(pRecord->wTypeBits).IsAccessory() )
+                {
+                    if ( toItem.m_bValid )
+                        LocalPlayerModel()->RemoveEquipmentSetSlot(byEquipSlot, toItem.GetRefObjData()->dwID);
+                    LocalPlayerModel()->AddEquipmentSetSlot(byEquipSlot, pRecord->dwID);
+                }
+            }
+            CIFSlotWithHelp::s_bRefreshHoverTooltip = TRUE;
+            pEquipment->SetAvatarMode(0);
+            pEquipment->UpdateEquipSlot(byEquipSlot, &fromItem);
+            pInventory->RefreshSlot(byInvSlot, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, SItemOperation::AREA_EQUIPMENT,
+                           byEquipSlot, 0);
+            const STypeID type(fromItem.GetRefObjData()->wTypeBits);
+            if ( !type.IsAccessory() && fromItem.GetRefObjData()->IsEquipment() && !type.IsTypeId_3_1_7()
+                 && (int)fromItem.GetDurability() <= DURABILITY_DANGER )
+                g_pSoundBody->PlayUiSound(L"snd_eqdanger");
+            PlayEquipSound(&fromItem);
+            pEquipment->UpdatePreviewModel();
+            RefreshAfterEquipmentChange();
+            return;
+        }
+        case SItemOperation::AREA_AVATAR:
+        {
+            const BYTE byAvatarSlot = op.bySlotTo;
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pEquipment->GetAvatarSlotItem(byAvatarSlot));
+            pEquipment->SetAvatarMode(1);
+            pEquipment->SetAvatarSlotItem(byAvatarSlot, &fromItem);
+            pInventory->RefreshSlot(byInvSlot, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, SItemOperation::AREA_AVATAR,
+                           byAvatarSlot, 0);
+            PlayEquipSound(&fromItem);
+            pEquipment->UpdatePreviewModel();
+            RefreshAfterEquipmentChange();
+            return;
+        }
+        case SItemOperation::AREA_COS:
+        {
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(op.dwObjectId);
+            if ( !pCos || op.byOperation != ITEM_OP_INV_TO_COS )
+                return;
+            const int nPage = op.bySlotTo / COS_PAGE_SLOTS;
+            const int nIndex2 = op.bySlotTo % COS_PAGE_SLOTS;
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pCos->GetInventorySlot(nPage, nIndex2));
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pInventory->RefreshSlot(byInvSlot, &fromItem);
+            pCos->SetInventorySlot(nPage, nIndex2, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, 0, 0, 0);
+            if ( CIFCOSInventory* pCosInventory = ShownCosInventory(pCos->dwCosId) )
+                pCosInventory->RefreshSlot(nPage, nIndex2, true);
+            return;
+        }
+        case SItemOperation::AREA_GUILD_STORAGE:
+        {
+            if ( op.byOperation == ITEM_OP_GUILD_GOLD_IN )
+            {
+                pGuildStorage->SetGold(pGuildStorage->m_n64Gold + op.payment.allPrice[GOLD_DEVICE]);
+                return;
+            }
+            if ( op.byOperation != ITEM_OP_INV_TO_GUILD )
+                return;
+            const int nPage = op.bySlotTo / STORAGE_TAB_SLOTS;
+            const int nIndex2 = op.bySlotTo % STORAGE_TAB_SLOTS;
+            CSOItem fromItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem toItem(*pGuildStorage->GetItem(nPage, nIndex2));
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pInventory->RefreshSlot(byInvSlot, &fromItem);
+            pGuildStorage->SetItem(nPage, nIndex2, &toItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_INVENTORY, byInvSlot, 0, 0, 0);
+            return;
+        }
+        default:
+            if ( !BSAssertDialog(ASSERT_LINE_INV_TARGET, kInnerSourceFile, kAssertZero) )
+                __debugbreak();
+            return;
+        }
+    }
+
+    case SItemOperation::AREA_EQUIPMENT:
+    {
+        const BYTE byEquipSlot = op.bySlotFrom;
+        switch ( byTo )
+        {
+        case SItemOperation::AREA_GROUND:
+        case SItemOperation::AREA_3:
+        {
+            CSOItem item(*pEquipment->GetEquipSlotObject(byEquipSlot));
+            SItemRecord* pRecord = item.GetRefObjData();
+            if ( STypeID(pRecord->wTypeBits).IsAccessory() )
+                LocalPlayerModel()->RemoveEquipmentSetSlot(byEquipSlot, pRecord->dwID);
+            CIFSlotWithHelp::s_bRefreshHoverTooltip = TRUE;
+            if ( nQuantity == (int)item.GetOverlapCount() || nQuantity == 0 )
+            {
+                item.SetQuantity(0);
+                item.m_bValid = 0;
+            }
+            else
+            {
+                item.SetQuantity(item.GetOverlapCount() - nQuantity);
+            }
+            pEquipment->UpdateEquipSlot(byEquipSlot, &item);
+            pEquipment->UpdatePreviewModel();
+            RefreshAfterEquipmentChange();
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_EQUIPMENT, byEquipSlot, 0, 0, 0);
+            PlayEquipSound(&item);
+            return;
+        }
+        case SItemOperation::AREA_INVENTORY:
+        {
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem fromItem(*pEquipment->GetEquipSlotObject(byEquipSlot));
+            CSOItem toItem(*pInventory->GetItemAt(byInvSlot));
+            pInventory->RefreshSlot(byInvSlot, &fromItem);
+            pEquipment->UpdateEquipSlot(byEquipSlot, &toItem);
+            pEquipment->UpdatePreviewModel();
+            SItemRecord* pRecord = fromItem.GetRefObjData();
+            if ( STypeID(pRecord->wTypeBits).IsAccessory() )
+                LocalPlayerModel()->RemoveEquipmentSetSlot(byEquipSlot, pRecord->dwID);
+            CIFSlotWithHelp::s_bRefreshHoverTooltip = TRUE;
+            RefreshAfterEquipmentChange();
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_EQUIPMENT, byEquipSlot, SItemOperation::AREA_INVENTORY,
+                           byInvSlot, 0);
+            PlayEquipSound(&fromItem);
+            // A job suit taken off may not be worn again for 10 minutes.
+            if ( STypeID(fromItem.GetRefObjData()->wTypeBits).IsJobSuit() )
+                g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_JOB_SUIT, JOB_SUIT_DELAY_MS, NULL);
+            return;
+        }
+        case SItemOperation::AREA_EQUIPMENT:
+            if ( !BSAssertDialog(ASSERT_LINE_EQUIP_TO_EQUIP, kInnerSourceFile, kAssertZero) )
+                __debugbreak();
+            return;
+        default:
+            if ( !BSAssertDialog(ASSERT_LINE_EQUIP_TARGET, kInnerSourceFile, kAssertZero) )
+                __debugbreak();
+            return;
+        }
+    }
+
+    case SItemOperation::AREA_AVATAR:
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            const BYTE byAvatarSlot = op.bySlotFrom;
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem slotItem(*pInventory->GetItemAt(byInvSlot));
+            CSOItem avatarItem(*pEquipment->GetAvatarSlotItem(byAvatarSlot));
+            pInventory->RefreshSlot(byInvSlot, &avatarItem);
+            RemapShortcuts(pUnderBar, SItemOperation::AREA_AVATAR, byAvatarSlot, SItemOperation::AREA_INVENTORY,
+                           byInvSlot, 0);
+            pEquipment->SetAvatarSlotItem(byAvatarSlot, &slotItem);
+            PlayEquipSound(&avatarItem);
+            pEquipment->UpdatePreviewModel();
+            RefreshAfterEquipmentChange();
+        }
+        return;
+
+    case SItemOperation::AREA_NPC_STORAGE:
+        if ( byTo == SItemOperation::AREA_STORAGE )
+        {
+            CIFStorageRoom* pNpcStorage = static_cast<CIFStorageRoom*>(
+                static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->FindStorageWindow(op.wStorageServerId));
+            const int nFromPage = op.bySlotFrom / STORAGE_TAB_SLOTS;
+            const int nFromIndex = op.bySlotFrom % STORAGE_TAB_SLOTS;
+            const int nToPage = op.bySlotTo / STORAGE_TAB_SLOTS;
+            const int nToIndex = op.bySlotTo % STORAGE_TAB_SLOTS;
+            CSOItem fromItem(*pNpcStorage->GetItem(nFromPage, nFromIndex));
+            CSOItem toItem(*pStorage->GetItem(nToPage, nToIndex));
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pNpcStorage->SetItem(nFromPage, nFromIndex, &fromItem);
+            pStorage->SetItem(nToPage, nToIndex, &toItem);
+        }
+        return;
+
+    case SItemOperation::AREA_COS:
+        switch ( byTo )
+        {
+        case SItemOperation::AREA_GROUND:
+        case SItemOperation::AREA_3:
+        {
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(op.dwObjectId);
+            if ( !pCos )
+                return;
+            const BYTE byCosSlot = op.bySlotFrom;
+            CSOItem item(*pCos->GetInventorySlotByIndex(byCosSlot));
+            item.SetQuantity(0);
+            item.m_bValid = 0;
+            pCos->SetInventorySlotByIndex(byCosSlot, &item);
+            if ( CIFCOSInventory* pCosInventory = ShownCosInventory(pCos->dwCosId) )
+                pCosInventory->RefreshSlotByIndex(byCosSlot, true);
+            return;
+        }
+        case SItemOperation::AREA_NPC_SHOP:
+        {
+            // Specialty goods sold from the trade COS (one by one while the COS window sells all).
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(op.dwCosId);
+            if ( !pCos )
+                return;
+            const BYTE byCosSlot = op.bySlotFrom;
+            CSOItem* pSlotItem = pCos->GetInventorySlotByIndex(byCosSlot);
+            if ( !pSlotItem && !BSAssertDialog(ASSERT_LINE_COS_SELL, kInnerSourceFile, kCosToStorage, byCosSlot) )
+                __debugbreak();
+            CSOItem item(*pSlotItem);
+            if ( nQuantity == (int)item.GetOverlapCount() )
+                item.m_bValid = 0;
+            else
+                item.SetQuantity(item.GetOverlapCount() - nQuantity);
+            pCos->SetInventorySlotByIndex(byCosSlot, &item);
+            CIFCOS* pCosWnd = static_cast<CIFCOS*>(InterfaceWindow(CONTROL_COS));
+            // BUG(CL-1957): the original reads the inventory page of the COS window before it checks
+            // that the window exists (a NULL window crashes here).
+            CIFCOSInventory* pCosInventory = pCosWnd ? pCosWnd->GetInventoryWnd() : NULL;
+            DWORD dwShownId = 0;
+            if ( pCosWnd && *pCosWnd->GetCosId(&dwShownId) == pCos->dwCosId && pCosInventory )
+            {
+                pCosInventory->RefreshSlotByIndex(byCosSlot, true);
+                if ( pCosInventory->IsSellingAll() )
+                {
+                    BSDebugOutput(kAckSellAll, byCosSlot, nQuantity);
+                    pCosInventory->SellNextItem();
+                    return;
+                }
+            }
+            if ( CIFWnd* pDeal = InterfaceWindow(CONTROL_SPECIALTY_DEAL) )
+            {
+                BSDebugOutput(kChangeSlotSold, nQuantity);
+                static_cast<CIFSpecialtyDeal*>(pDeal)->AddDealCount(nQuantity);
+            }
+            return;
+        }
+        case SItemOperation::AREA_INVENTORY:
+        {
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(op.dwObjectId);
+            if ( !pCos || op.byOperation != ITEM_OP_COS_TO_INV )
+                return;
+            const int nPage = op.bySlotFrom / COS_PAGE_SLOTS;
+            const int nIndex2 = op.bySlotFrom % COS_PAGE_SLOTS;
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pCosItem = pCos->GetInventorySlot(nPage, nIndex2);
+            CSOItem* pSlotItem = pInventory->GetItemAt(byInvSlot);
+            if ( !pCosItem && !BSAssertDialog(ASSERT_LINE_COS_TO_INV, kInnerSourceFile, kCosToInventory, nPage, nIndex2) )
+                __debugbreak();
+            if ( !pSlotItem && !BSAssertDialog(ASSERT_LINE_COS_INV_SLOT, kInnerSourceFile, kInventoryFromCos, byInvSlot) )
+                __debugbreak();
+            CSOItem fromItem(*pCosItem);
+            CSOItem toItem(*pSlotItem);
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pCos->SetInventorySlot(nPage, nIndex2, &fromItem);
+            pInventory->RefreshSlot(byInvSlot, &toItem);
+            if ( CIFCOSInventory* pCosInventory = ShownCosInventory(pCos->dwCosId) )
+                pCosInventory->RefreshSlot(nPage, nIndex2, true);
+            return;
+        }
+        case SItemOperation::AREA_COS:
+        {
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(op.dwCosId);
+            if ( !pCos )
+                return;
+            const BYTE byFromSlot = op.bySlotFrom;
+            const BYTE byToSlot = op.bySlotTo;
+            CSOItem* pFromSlot = pCos->GetInventorySlotByIndex(byFromSlot);
+            CSOItem* pToSlot = pCos->GetInventorySlotByIndex(byToSlot);
+            if ( !pFromSlot && !BSAssertDialog(ASSERT_LINE_COS_FROM, kInnerSourceFile, kCosToCos, byFromSlot) )
+                __debugbreak();
+            if ( !pToSlot && !BSAssertDialog(ASSERT_LINE_COS_TO, kInnerSourceFile, kCosFromCos, byToSlot) )
+                __debugbreak();
+            CSOItem fromItem(*pFromSlot);
+            CSOItem toItem(*pToSlot);
+            // (The original also tests here whether both stack, without using the result.)
+            MergeInventoryItemStacks(&fromItem, &toItem, nQuantity);
+            pCos->SetInventorySlotByIndex(byFromSlot, &fromItem);
+            pCos->SetInventorySlotByIndex(byToSlot, &toItem);
+            if ( CIFCOSInventory* pCosInventory = ShownCosInventory(pCos->dwCosId) )
+            {
+                pCosInventory->RefreshSlotByIndex(byFromSlot, false);
+                pCosInventory->RefreshSlotByIndex(byToSlot, true);
+            }
+            PlayEquipSound(&toItem);
+            return;
+        }
+        default:
+            return;
+        }
+
+    case SItemOperation::AREA_GUILD_STORAGE:
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            if ( op.byOperation == ITEM_OP_GUILD_GOLD_OUT )
+            {
+                if ( pGuildStorage->m_n64Gold < op.payment.allPrice[GOLD_DEVICE]
+                     && !BSAssertDialog(ASSERT_LINE_GUILD_GOLD, kInnerSourceFile, kGuildStorageGold) )
+                    __debugbreak();
+                pGuildStorage->SetGold(pGuildStorage->m_n64Gold - op.payment.allPrice[GOLD_DEVICE]);
+                return;
+            }
+            if ( op.byOperation != ITEM_OP_GUILD_TO_INV )
+                return;
+            const int nPage = op.bySlotFrom / STORAGE_TAB_SLOTS;
+            const int nIndex2 = op.bySlotFrom % STORAGE_TAB_SLOTS;
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pStored = pGuildStorage->GetItem(nPage, nIndex2);
+            CSOItem* pSlotItem = pInventory->GetItemAt(byInvSlot);
+            if ( !pStored && !BSAssertDialog(ASSERT_LINE_GUILD_TO_INV, kInnerSourceFile, kGuildToInventory, nPage, nIndex2) )
+                __debugbreak();
+            if ( !pSlotItem && !BSAssertDialog(ASSERT_LINE_GUILD_INV_SLOT, kInnerSourceFile, kInventoryFromGuild, byInvSlot) )
+                __debugbreak();
+            CSOItem fromItem(*pStored);
+            CSOItem toItem(*pSlotItem);
+            MergeInventoryItemStacks(&fromItem, &toItem, fromItem.GetOverlapCount());
+            pGuildStorage->SetItem(nPage, nIndex2, &fromItem);
+            pInventory->RefreshSlot(byInvSlot, &toItem);
+            return;
+        }
+        if ( byTo == SItemOperation::AREA_GUILD_STORAGE )
+        {
+            const int nFromPage = op.bySlotFrom / STORAGE_TAB_SLOTS;
+            const int nFromIndex = op.bySlotFrom % STORAGE_TAB_SLOTS;
+            const int nToPage = op.bySlotTo / STORAGE_TAB_SLOTS;
+            const int nToIndex = op.bySlotTo % STORAGE_TAB_SLOTS;
+            CSOItem* pFromSlot = pGuildStorage->GetItem(nFromPage, nFromIndex);
+            CSOItem* pToSlot = pGuildStorage->GetItem(nToPage, nToIndex);
+            if ( !pFromSlot && !BSAssertDialog(ASSERT_LINE_GUILD_FROM, kInnerSourceFile, kStorageToStorage, nFromPage, nFromIndex) )
+                __debugbreak();
+            if ( !pToSlot && !BSAssertDialog(ASSERT_LINE_GUILD_TO, kInnerSourceFile, kStorageFromStorage, nToPage, nToIndex) )
+                __debugbreak();
+            CSOItem fromItem(*pFromSlot);
+            CSOItem toItem(*pToSlot);
+            MergeInventoryItemStacks(&fromItem, &toItem, nQuantity);
+            pGuildStorage->SetItem(nFromPage, nFromIndex, &fromItem);
+            pGuildStorage->SetItem(nToPage, nToIndex, &toItem);
+        }
+        return;
+
+    case SItemOperation::AREA_ITEM_MALL:
+    {
+        // A mall purchase: the mall window is opened for the time of the update when it is closed.
+        CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
+        bool bOpenedHere = false;
+        if ( !pMall )
+        {
+            g_pCGInterface->ToggleNewItemMallWnd(1);
+            pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
+            bOpenedHere = true;
+        }
+        if ( byTo == SItemOperation::AREA_INVENTORY )
+        {
+            const BYTE byInvSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            DWORD dwShopId = 0;
+            if ( CRefShopdata* pShop = CGlobalDataManager_GetItemMallShop(&g_GlobalDataManager, 0, op.by014) )
+                dwShopId = pShop->GetData()->nID;
+            CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(
+                static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->m_pShopSlot, dwShopId, op.by002,
+                op.bySlotFrom);
+            if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM_MOVE, kInnerSourceFile, kShopIsNull) )
+                __debugbreak();
+            CSOPackageItem* pPackage = pMallItem->GetPackageItem();
+            CSOItem* pItem = pPackage->GetItems()->at(nIndex);
+            pItem->ReadRentInfo(pMsg);
+            if ( STypeID(pItem->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+                pItem->SetState(0);
+            ApplyPackageScrapCounts(pPackage, pItem, nQuantity, true);
+            pItem->SetDurability(pItem->GetStats()->nDurability);
+            pItem->SetRefItemId(pItem->GetRefItemId());
+            pInventory->RefreshSlot(byInvSlot, pItem);
+            if ( pMall->m_bBuyFromBasket )
+            {
+                pMall->m_dwSelectedItemId = pPackage->GetPackage()->GetData()->nID;
+                pMall->m_pShopSlot->RefreshBasket();
+            }
+            if ( pMall->m_bPurchasing )
+            {
+                pMall->RemovePurchaseAndContinue(pPackage->GetPackage()->GetData()->nID, 1);
+                pMall->RemovePreviewItem(pItem->GetRefItemId(), 1);
+            }
+            pMall->ReleasePendingPurchase();
+            PlayEquipSound(pItem);
+        }
+        if ( bOpenedHere )
+            g_pCGInterface->ToggleNewItemMallWnd(0);
+        return;
+    }
+
+    default:
+        if ( !BSAssertDialog(ASSERT_LINE_AREA, kInnerSourceFile, kAssertZero) )
+            __debugbreak();
+        return;
+    }
+}
+
+// 0x87F370 [0xB034] (stdcall in the original)
+void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    g_pCGInterface->SetItemMovePending(0);
+    ResetAllSlotAlpha();
+    if ( byResult == 1 )
+    {
+        SItemOperation op;
+        op.Read(pMsg, 0);
+        if ( op.byOperation == ITEM_OP_COS_PICK_UP )
+            g_DropItemManager.HandlePickupResult(op.dwCosId, 1, 0);
+        else if ( op.byOperation == ITEM_OP_PET_PICK_UP )
+            g_DropItemManager.HandlePickupResult(op.dw034, 1, 0);
+        BYTE byFrom = 0;
+        BYTE byTo = 0;
+        CIFStoreForPackage* pStore = SpecialtyStore();
+        if ( op.byOperation == ITEM_OP_BUY || op.byOperation == ITEM_OP_MALL_BUY
+             || op.byOperation == ITEM_OP_COS_BUY || op.byOperation == ITEM_OP_BUY_EXTRA )
+        {
+            ApplyPackagePurchase(pMsg, op, pStore);
+        }
+        else if ( op.byOperation == ITEM_OP_AMOUNT_UPDATE || op.byOperation == ITEM_OP_AMOUNT_MERGE
+                  || op.byOperation == ITEM_OP_AMOUNT_SPLIT || op.byOperation == ITEM_OP_AMOUNT_SET )
+        {
+            // The amount of an inventory item (its dword amount, CSOItem +0xA0) merged, split or set.
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            const BYTE byToSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            const BYTE byFromSlot = (BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pToItem = pInventory->GetItemAt(byToSlot);
+            CSOItem* pFromItem = pInventory->GetItemAt(byFromSlot);
+            switch ( op.byOperation )
+            {
+            case ITEM_OP_AMOUNT_MERGE:
+            {
+                CSOItem item;
+                item.Reset();
+                pToItem->m_dwGoldAmount += op.wQuantity;
+                pInventory->RefreshSlot(byFromSlot, &item);
+                break;
+            }
+            case ITEM_OP_AMOUNT_SPLIT:
+            {
+                CSOItem item;
+                item.m_bValid = 1;
+                item.SetRefItemId(op.dw044);
+                item.SetQuantity(1);
+                pInventory->RefreshSlot(byToSlot, &item);
+                --pFromItem->m_dwGoldAmount;
+                break;
+            }
+            case ITEM_OP_AMOUNT_SET:
+                pFromItem->m_dwGoldAmount = op.dw044 - op.wQuantity;
+                break;
+            case ITEM_OP_AMOUNT_UPDATE:
+            {
+                DWORD dwAmount = 0;
+                *pMsg >> dwAmount;
+                pToItem->m_dwGoldAmount = dwAmount;
+                break;
+            }
+            }
+        }
+        else
+        {
+            op.GetContainerKinds(&byFrom, &byTo);
+            ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+            for ( unsigned int i = 0; i < op.vecSubOperations.size(); ++i )
+            {
+                SItemOperation* pSub = &op.vecSubOperations.at(i);   // 0x7911F0
+                BYTE bySubFrom = 0;
+                BYTE bySubTo = 0;
+                pSub->GetContainerKinds(&bySubFrom, &bySubTo);
+                ApplyItemMove(pMsg, pSub, bySubFrom, bySubTo, 0);
+            }
+            if ( op.byOperation == ITEM_OP_SELL )
+            {
+                CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+                CSOItem* pItem = pInventory->GetItemAt((BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT));
+                CGInterface_AddTransientEffect(g_pCGInterface, op.by010, pItem, op.wQuantity);
+                SpecialtyStore()->RefreshBuybackSlots();
+            }
+            if ( op.byOperation == ITEM_OP_BUY_BACK )
+            {
+                g_pCGInterface->DeleteTransientItem(op.by010);
+                SpecialtyStore()->RefreshBuybackSlots();
+            }
+            CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+            BSDebugOutput(kItemBuySucceeded);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+        if ( g_pCGInterface->GetNewItemMallWnd() )
+            static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->EndPendingTransaction(1);
+        if ( CIFWnd* pDeal = g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_DEAL, true) )   // inline 0x7998B0
+            static_cast<CIFSpecialtyDeal*>(pDeal)->CloseDeal();
+        BSDebugOutput(kItemBuyFailed);
+    }
+}
+
+// 0x87F370, the purchases (operations 8 / 0x13 / 0x18 / 0x2B): every bought item of the package goes
+// to its slot of vecSlots, then the sub-moves.
+void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation& op, CIFStoreForPackage* pStore)
+{
+    BYTE byFrom = 0;
+    BYTE byTo = 0;
+    CSOPackageItem* pPackage = NULL;
+    if ( op.byOperation == ITEM_OP_BUY || op.byOperation == ITEM_OP_COS_BUY || op.byOperation == ITEM_OP_BUY_EXTRA )
+    {
+        pPackage = pStore->GetGoodsSlot(op.by002, op.bySlotFrom / STORE_TAB_SLOTS, op.bySlotFrom % STORE_TAB_SLOTS);
+    }
+    else if ( op.byOperation == ITEM_OP_MALL_BUY )
+    {
+        CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
+        DWORD dwShopId = 0;
+        if ( CRefShopdata* pShop = CGlobalDataManager_GetItemMallShop(&g_GlobalDataManager, 0, op.by014) )
+            dwShopId = pShop->GetData()->nID;
+        CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, op.by002, op.bySlotFrom);
+        if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM, kInnerSourceFile, kShopIsNull) )
+            __debugbreak();
+        pPackage = pMallItem->GetPackageItem();
+    }
+
+    if ( !pPackage->HasSeveralItems() )
+    {
+        // One item in the package: the record of the package's scrap list that names it decides
+        // between one slot (a consumable of count 0) and one slot per bought piece.
+        CSOItem* pFirstItem = pPackage->GetItems()->at(0);
+        LVector<CRefScrapOfPackageItemData*>::Type* pScraps = pPackage->GetPackage()->GetItems();
+        for ( LVector<CRefScrapOfPackageItemData*>::Type::iterator it = pScraps->begin(); it != pScraps->end(); ++it )
+        {
+            SRefScrapOfPackageItemData* pScrap = &(*it)->m_Data;               // inline 0x982350
+            if ( pFirstItem->GetRefObjData()->dwID != (DWORD)pScrap->nScrapItemID )
+                continue;
+            const STypeID type(pFirstItem->GetRefObjData()->wTypeBits);
+            if ( !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 3 && pScrap->nB == 0 )
+            {
+                op.bySlotTo = op.vecSlots.at(0);
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                BSDebugOutput(kItemBuySucceeded);
+            }
+            else
+            {
+                for ( int i = 0; i < op.wQuantity; ++i )
+                {
+                    op.bySlotTo = op.vecSlots.at(i);
+                    op.GetContainerKinds(&byFrom, &byTo);
+                    ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+                    CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                    BSDebugOutput(kItemBuySucceeded);
+                }
+            }
+            if ( op.byOperation == ITEM_OP_BUY_EXTRA )
+            {
+                // The extra purchase is followed by an operation 0x0E move of the same slots.
+                op.byOperation = ITEM_OP_0E;
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+            }
+        }
+    }
+    else
+    {
+        // Several items: each bought piece j fills wQuantity slots.
+        // (The original divides by wQuantity without a check.)
+        const int nPerPiece = (short)op.wQuantity;
+        for ( unsigned int j = 0; j < op.vecSlots.size() / nPerPiece; ++j )
+        {
+            for ( int i = 0; i < nPerPiece; ++i )
+            {
+                op.bySlotTo = op.vecSlots.at(i + j * nPerPiece);
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, j);
+                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                BSDebugOutput(kItemBuySucceeded);
+            }
+        }
+        if ( op.byOperation == ITEM_OP_COS_BUY )
+            static_cast<CIFSpecialtyDeal*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_DEAL, true))->CloseDeal();
+    }
+
+    for ( LVector<SItemOperation>::Type::iterator it = op.vecSubOperations.begin(); it != op.vecSubOperations.end(); ++it )
+    {
+        BYTE bySubFrom = 0;
+        BYTE bySubTo = 0;
+        it->GetContainerKinds(&bySubFrom, &bySubTo);
+        ApplyItemMove(pMsg, &*it, bySubFrom, bySubTo, 0);
     }
 }

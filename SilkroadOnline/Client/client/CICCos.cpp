@@ -40,9 +40,6 @@ extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no COS of owners of rela
 
 // CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
 extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-// SCOSInfo members (unported; receiver = the COS record).
-extern void (__thiscall* SCOSInfo_UpdateCooldowns)(SCOSInfo* pInfo, DWORD dwElapsedMs);          // 0x99F800
-extern void (__thiscall* SCOSInfo_UpdateTimedEntry)(SCOSInfo* pInfo, BYTE bySlot, DWORD dwElapsedMs); // 0x9A0AA0
 // The skill decoration factory (data-section function pointer) and the skill action starter on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -382,10 +379,10 @@ void CICCos::OnTimer(DWORD dwTimerId)
             {
                 for (LMap<BYTE, SCosCooldown*>::Type::iterator it = pInfo->m_mapCooldown.begin();
                      it != pInfo->m_mapCooldown.end(); ++it)
-                    SCOSInfo_UpdateTimedEntry(pInfo, it->second->byField4, dwElapsed);
+                    pInfo->UpdateTimedEntry(it->second->byField4, dwElapsed);
             }
             if (!pInfo->m_mapSkillCooldown.empty())
-                SCOSInfo_UpdateCooldowns(pInfo, dwElapsed);
+                pInfo->UpdateCooldowns(dwElapsed);
         }
     }
     CICharactor::OnTimer(dwTimerId);
@@ -521,7 +518,7 @@ void CICCos::ReadSpawnData(CMsgStreamBuffer* pMsg)
     {
         // Count the time the COS was away off its cooldowns, then keep counting every second.
         if (pInfo->dwField163F0)
-            SCOSInfo_UpdateCooldowns(pInfo, g_dwFrameTime - pInfo->dwField163F0);
+            pInfo->UpdateCooldowns(g_dwFrameTime - pInfo->dwField163F0);
         AddTimer(TIMER_COOLDOWNS, kCooldownTimerMs);
     }
 }
