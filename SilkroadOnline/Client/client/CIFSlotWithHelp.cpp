@@ -2612,9 +2612,6 @@ class CNIFUnderMenuBar;
 extern void  (__thiscall* CNIFUnderMenuBar_ActivateShortcut)(CNIFUnderMenuBar* pBar, int nIndex);   // 0x60BB80
 // 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
 extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-// 0x793B00 (CGInterface, index OnHotkeyCommand): run the action nHelpKind / dwActionId.
-extern void  (__thiscall* CGInterface_OnHotkeyCommand)(CGInterface* pInterface, int nHelpKind,
-                                                       DWORD dwActionId);                           // 0x793B00
 // 0x7890C0 (CGInterface, index ClearPendingObjectList)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);             // 0x7890C0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
@@ -2713,7 +2710,7 @@ char CIFSlotWithHelp::OnRightClick()
     case SLOT_KIND_ACTION:
         if ( g_Game.m_settings.bForceWindowed || !ReadSlotState() || HasNoIcon() )
             return 0;
-        CGInterface_OnHotkeyCommand(g_pCGInterface, m_nHelpKind, m_dwHelpTargetId);
+        g_pCGInterface->OnHotkeyCommand(m_nHelpKind, m_dwHelpTargetId);
         return 0;
     default:
         return 0;

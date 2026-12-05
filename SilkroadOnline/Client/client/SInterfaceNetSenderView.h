@@ -14,6 +14,12 @@ struct SInterfaceNetSenderView
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // 0x81D790 (index SendExchangeRequest): ask the selected player for an exchange (CGInterface hotkey
+    // 1006 passes 0).
+    void SendExchangeRequest(DWORD dwArg);
+    // 0x822970 (index SendOp705D): request 0x705D for the fortress dwFortressId (the guild's fortress
+    // return, CGInterface hotkey 1015).
+    void SendOp705D(DWORD dwFortressId);
     // 0x8201B0 (index SendOp70FBTargetId): request 0x70FB, invite the selected target's guild into the
     // alliance (CNIFAllianceGuild button 51).
     void SendAllianceInvite();
@@ -38,6 +44,9 @@ struct SInterfaceNetSenderView
     // 0x824C30 (index SendOp7302StringAndClose): request 0x7302, ask *pName to be a friend
     // (CNIFFriendWnd).
     void SendFriendRequest(const LWString* pName);
+    // 0x824DD0 (index SendOp730DByteAndString): request 0x730D, byOp 1 blocks / 2 unblocks the chat of
+    // strName on the server (CNIFBlockWnd).
+    void SendChatBlockRequest(BYTE byOp, LWString strName);
     // 0x820A60 (index SendOp7304): request 0x7304, delete the friend dwFriendId (CNIFFriendWnd).
     void SendDeleteFriend(DWORD dwFriendId);
     // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target

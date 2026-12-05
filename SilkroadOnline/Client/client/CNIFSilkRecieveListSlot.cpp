@@ -1,4 +1,7 @@
 #include "CNIFSilkRecieveListSlot.h"
+#include "CNIFSilkBuyList.h"
+#include "CNIFSilkRecieveList.h"
+#include "CIFWnd.h"                               // FormatToStaticWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -13,17 +16,6 @@ SGWndRuntimeClass g_CNIFSilkRecieveListSlotRuntimeClass("CNIFSilkRecieveListSlot
 
 // 0xDCD4CC: the CNIFSilkRecieveListSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFSilkRecieveListSlotMessageMap_DCD4CC;
-
-// --- foreign (unported): the two silk lists, the row's parents ---
-extern SGWndRuntimeClass g_CNIFSilkBuyListRuntimeClass;        // 0x00EEC728
-extern SGWndRuntimeClass g_CNIFSilkRecieveListRuntimeClass;    // 0x00EEC748
-class CNIFSilkBuyList;
-class CNIFSilkRecieveList;
-// Take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFSilkBuyList_RegisterSlot)(CNIFSilkBuyList* pList,
-                                                       CNIFSilkRecieveListSlot* pSlot);          // 0x7ED0D0
-extern void (__thiscall* CNIFSilkRecieveList_RegisterSlot)(CNIFSilkRecieveList* pList,
-                                                           CNIFSilkRecieveListSlot* pSlot);      // 0x7ED3D0
 
 // 0x7E9C30
 CNIFSilkRecieveListSlot::CNIFSilkRecieveListSlot()   // : CNIFBarWnd() (0x472480)
@@ -77,9 +69,9 @@ void* CNIFSilkRecieveListSlot::GetSharedDispatchMetadata()
 int CNIFSilkRecieveListSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     if ( GetParent()->IsKindOf(&g_CNIFSilkBuyListRuntimeClass) )
-        CNIFSilkBuyList_RegisterSlot(reinterpret_cast<CNIFSilkBuyList*>(GetParent()), this);
+        static_cast<CNIFSilkBuyList*>(GetParent())->RegisterSlot(this);
     else if ( GetParent()->IsKindOf(&g_CNIFSilkRecieveListRuntimeClass) )
-        CNIFSilkRecieveList_RegisterSlot(reinterpret_cast<CNIFSilkRecieveList*>(GetParent()), this);
+        static_cast<CNIFSilkRecieveList*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
@@ -89,4 +81,18 @@ void CNIFSilkRecieveListSlot::ClearColumns()
     static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_1))->SetText(L"");
     static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_2))->SetText(L"");
     static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_3))->SetText(L"");
+}
+
+// 0x7EA310
+void CNIFSilkRecieveListSlot::SetRow(WORD wNumber, DWORD dwAmount, DWORD dwDate)
+{
+    const int nYear   = 2000 + (int)(dwDate & 0x3F);
+    const int nMonth  = (int)((dwDate >> 6) & 0x0F);
+    const int nDay    = (int)((dwDate >> 10) & 0x1F);
+    const int nHour   = (int)((dwDate >> 15) & 0x1F);
+    const int nMinute = (int)((dwDate >> 20) & 0x3F);
+    static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_1))->SetText(FormatToStaticWString(L"%03d", (int)wNumber));
+    static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_2))->SetText(FormatToStaticWString(L"%d", dwAmount));
+    static_cast<CNIFWnd*>(FindChildById(CONTROL_COLUMN_3))->SetText(
+        FormatToStaticWString(L"%4d/%02d/%02d %02d:%02d", nYear, nMonth, nDay, nHour, nMinute));
 }

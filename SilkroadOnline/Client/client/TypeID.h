@@ -45,6 +45,8 @@ struct STypeID
     bool IsTidItemEquip4() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 4; }
     // 0x52DC00: bionic, TypeID1 1, TypeID2 2, TypeID3 5 (CICATStruct).
     bool IsTeleportPortal() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 5; }
+    // 0x52DC30 (index IsTeleportGate): structure TypeID4 5 (the fortress gates).
+    bool IsTypeId_1_2_5_5() const { return IsTeleportPortal() && GetTID4() == 5; }
 
     // The key of a packed type word read from a record (SObjectDefinition::wTypeBits, an item's type
     // id parameter, ...).
@@ -169,6 +171,11 @@ struct STypeID
     // guards) / 5 (the trade COS).
     bool IsTypeId_1_2_3_3() const { return IsCos() && GetTID4() == 3; }
     bool IsTypeId_1_2_3_5() const { return IsCos() && GetTID4() == 5; }
+    // 0x78E7A0 / 0x78E7E0 / 0x78E820 (index IsItemTypeGroup3000 / 3800 / 4000): COS TypeID4 6 (the
+    // quest capture monsters) / 7 / 8.
+    bool IsTypeId_1_2_3_6() const { return IsCos() && GetTID4() == 6; }
+    bool IsTypeId_1_2_3_7() const { return IsCos() && GetTID4() == 7; }
+    bool IsTypeId_1_2_3_8() const { return IsCos() && GetTID4() == 8; }
     // 0x779DD0 / 0x779E20 (index IsPackedTypeIdMatch / IsItemTypeGroup1800B): bionic, TypeID1 1,
     // TypeID2 2, TypeID3 1 (monster), TypeID4 2 / 3 (the thief / hunter side monsters of a trade
     // job: CICMonster tests them by the local character's job kind 2 / 3).
