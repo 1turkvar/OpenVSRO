@@ -5,6 +5,7 @@
 #include "CIFSpinButtonCtrl.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSelectableArea.h"
+#include "CIFItemMallTrunkExpandBar.h"
 #include "CSOItem.h"
 #include "Data/CItemData.h"                     // SItemRecord::strAssocFileIcon
 #include "CGInterface.h"                        // g_pCGInterface->GetMainPopup
@@ -25,12 +26,6 @@ SGWndRuntimeClass g_CIFItemMallInventoryRuntimeClass("CIFItemMallInventory",
 
 // 0xDCB1D0: the CIFItemMallInventory message map, walked by the unported dispatcher.
 extern BYTE g_CIFItemMallInventoryMessageMap_DCB1D0;
-
-// --- unported callees ---
-// CIFItemMallTrunkExpandBar (unported, the three "expand inventory" bars, controls 51..53).
-extern void (__thiscall* CIFItemMallTrunkExpandBar_SetExpanded)(CIFWnd* pBar, int nValue1, int nValue2);     // 0x7D37B0
-extern void (__thiscall* CIFItemMallTrunkExpandBar_SetIconTextures)(CIFWnd* pBar, LString strIcon,
-                                                                    LString strIconDisabled);                // 0x7D39D0
 
 namespace
 {
@@ -138,15 +133,14 @@ char CIFItemMallInventory::OnCreate(int /*nParam*/)
     m_pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
 
     // operator new (malloc in this CRT); freed with free in the destructor.
-    m_ppExpandBars = static_cast<CIFWnd**>(operator new(EXPAND_BAR_COUNT * sizeof(CIFWnd*)));
+    m_ppExpandBars = static_cast<CIFItemMallTrunkExpandBar**>(operator new(EXPAND_BAR_COUNT * sizeof(CIFItemMallTrunkExpandBar*)));
     for ( int i = 0; i < EXPAND_BAR_COUNT; ++i )
     {
-        m_ppExpandBars[i] = m_resource.FindValueByKey(CONTROL_EXPAND_BAR + i, true);
-        CIFItemMallTrunkExpandBar_SetIconTextures(m_ppExpandBars[i], LString(s_szExpandIcon),
-                                                  LString(s_szExpandIconOff));
-        CIFItemMallTrunkExpandBar_SetExpanded(m_ppExpandBars[i], 0, 0);
+        m_ppExpandBars[i] = static_cast<CIFItemMallTrunkExpandBar*>(m_resource.FindValueByKey(CONTROL_EXPAND_BAR + i, true));
+        m_ppExpandBars[i]->SetIconTextures(LString(s_szExpandIcon), LString(s_szExpandIconOff));
+        m_ppExpandBars[i]->SetExpanded(0, 0);
     }
-    CIFItemMallTrunkExpandBar_SetExpanded(m_ppExpandBars[0], 1, 32);
+    m_ppExpandBars[0]->SetExpanded(1, 32);
 
     m_pPageSpin = static_cast<CIFSpinButtonCtrl*>(m_resource.FindValueByKey(CONTROL_PAGE_SPIN, true));
     m_pPageSpin->SetMaximum((BYTE)m_pInventory->GetTabCount() - 1);

@@ -33735,3 +33735,13 @@ sro_client	0x7d1870	sub_7D1870	CIFMallNotifyWnd::DecodeTextEscapes
 sro_client	0x7d1920	sub_7D1920	CIFMallNotifyWnd::LoadNotificationText
 sro_client	0x7d1850	sub_7D1850	CIFMallNotifyWnd::`scalar deleting destructor'
 sro_client	0x11149e8	dword_11149E8	g_modParticlePool
+sro_client	0x7d3890	sub_7D3890	CIFItemMallTrunkExpandBar::CIFItemMallTrunkExpandBar
+sro_client	0x7d36d0	sub_7D36D0	CIFItemMallTrunkExpandBar::~CIFItemMallTrunkExpandBar
+sro_client	0x7d3ae0	sub_7D3AE0	CIFItemMallTrunkExpandBar::CreateObject
+sro_client	0x7d3b60	sub_7D3B60	CIFItemMallTrunkExpandBar::DestroyObject
+sro_client	0x7d3760	sub_7D3760	CIFItemMallTrunkExpandBar::GetClassMetadataAddress
+sro_client	0x7d3780	sub_7D3780	CIFItemMallTrunkExpandBar::GetClassMetadataValue
+sro_client	0x7d3950	sub_7D3950	CIFItemMallTrunkExpandBar::OnCreate
+sro_client	0x7d3640	sub_7D3640	CIFItemMallTrunkExpandBar::SetRemainingSlots
+sro_client	0x7d37b0	sub_7D37B0	CIFItemMallTrunkExpandBar::SetExpanded
+sro_client	0x7d39d0	sub_7D39D0	CIFItemMallTrunkExpandBar::SetIconTextures

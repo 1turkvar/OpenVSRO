@@ -12,6 +12,7 @@ class CIFButton;
 class CIFSpinButtonCtrl;
 class CIFSlotWithHelp;
 class CIFSelectableArea;
+class CIFItemMallTrunkExpandBar;
 
 // CIFItemMallInventory (RTTI .?AVCIFItemMallInventory@@, IFItemMallInventory.cpp): the "inventory" pane of
 // the item mall trunk (resinfo\ifitemmallinventory.txt): a mirror of the player's inventory (CIFInventory)
@@ -68,7 +69,7 @@ public:
     CIFInventory*                      m_pInventory;       // +0x36C the player's inventory (main popup window 70)
     CIFButton*                         m_pExpandButton;    // +0x370 control 11 (disabled)
     CIFSpinButtonCtrl*                 m_pPageSpin;        // +0x374 control 12, maximum = tabs - 1
-    CIFWnd**                           m_ppExpandBars;     // +0x378 three CIFItemMallTrunkExpandBar (controls 51..53), operator new(12)
+    CIFItemMallTrunkExpandBar**        m_ppExpandBars;     // +0x378 three CIFItemMallTrunkExpandBar (controls 51..53), operator new(12)
     LVector<CIFSlotWithHelp*>::Type    m_vecSlots;         // +0x37C one slot window per inventory slot (ids 100+)
     BYTE                               m_byCurrentPage;    // +0x38C (ctor 0; read by RefreshInventoryCapacity)
     BYTE                               m_abyPadding38D[3];
