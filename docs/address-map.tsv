@@ -30077,3 +30077,15 @@ sro_client	0x6db220	sub_6DB220	CIFQuickPartyWnd::CreateObject
 sro_client	0x6db290	sub_6DB290	CIFQuickPartyWnd::OnCreate
 sro_client	0x6db380	sub_6DB380	CIFQuickPartyWnd::UpdateChildrenAndOrder
 sro_client	0x6db5e0	sub_6DB5E0	CIFQuickPartyWnd::DefaultReject
+sro_client	0x731e20	sub_731E20	CIFPartyJoinProgress::DestroyObject
+sro_client	0x731e40	sub_731E40	CIFPartyJoinProgress::CIFPartyJoinProgress
+sro_client	0x731e80	sub_731E80	CIFPartyJoinProgress::GetClassMetadataAddress
+sro_client	0x731e90	sub_731E90	CIFPartyJoinProgress::~CIFPartyJoinProgress
+sro_client	0x731eb0	sub_731EB0	CIFPartyJoinProgress::LayoutHeader
+sro_client	0x731f40	sub_731F40	CIFPartyJoinProgress::GetClassMetadataValue
+sro_client	0x731f50	sub_731F50	CIFPartyJoinProgress::CreateObject
+sro_client	0x731fc0	sub_731FC0	CIFPartyJoinProgress::~CIFPartyJoinProgress (scalar deleting, vslot 2)
+sro_client	0x731fe0	sub_731FE0	CIFPartyJoinProgress::SetExtentAlias
+sro_client	0x732000	sub_732000	CIFPartyJoinProgress::SetJoinState
+sro_client	0x7320e0	sub_7320E0	CIFPartyJoinProgress::OnCreate
+sro_client	0x7322e0	sub_7322E0	CIFPartyJoinProgress::OnTimer

@@ -1,4 +1,5 @@
 #include "CIFPartyMatch.h"
+#include "CIFPartyJoinProgress.h"
 #include "CIFPartyMatchSlot.h"
 #include "CIFButton.h"
 #include "CIFComboBox.h"
@@ -34,9 +35,6 @@ extern BYTE g_CIFPartyMatchMessageMap_DB3740;
 BYTE CIFPartyMatch::s_bDeleteForReRegister = 0;
 
 // --- unported callees ---
-// CIFPartyJoinProgress (control 100, unported): the request state (1 the party match) and the names.
-extern void (__thiscall* CIFPartyJoinProgress_SetJoinState)(CIFWnd* pWnd, BYTE byState, const LWString* pRequester,
-                                                            const LWString* pMaster);                     // 0x732000
 // CIFPartyMatchRegister (control 105, unported): its edit flag (+0x7BC) and the registration to edit.
 struct SPartyMatchRegisterView { BYTE abyMainFrame[0x7BC]; BYTE bEditMode; };
 extern void (__thiscall* CIFPartyMatchRegister_SetRegistration)(CIFWnd* pWnd, const SPartyRegEntry* pEntry); // 0x73F030
@@ -478,7 +476,8 @@ void CIFPartyMatch::ShowJoinProgress(char bShow, LWString strRequester, LWString
             m_resource.CreateControlsFromLayout(LString("JoinProgress"), this);
             pProgress = m_resource.FindValueByKey(CONTROL_JOIN_PROGRESS, true);
             g_pCGInterface->CenterWndOnScreen(pProgress, (int)this);
-            CIFPartyJoinProgress_SetJoinState(pProgress, 1, &strRequester, &strMaster);
+            static_cast<CIFPartyJoinProgress*>(pProgress)->SetJoinState(CIFPartyJoinProgress::STATE_PARTY_MATCH,
+                                                                        &strRequester, &strMaster);
             pProgress->AddToTopLevelList();
         }
         bEnable = 0;
