@@ -25577,3 +25577,15 @@ sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
 sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
 sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
 sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor
+sro_client	0x5a63a0	sub_5A63A0	CNIFFriendSlot::CNIFFriendSlot
+sro_client	0x5a63e0	sub_5A63E0	CNIFFriendSlot::~CNIFFriendSlot
+sro_client	0x5a6960	sub_5A6960	CNIFFriendSlot::`scalar deleting destructor'
+sro_client	0x5a68d0	sub_5A68D0	CNIFFriendSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5a68f0	sub_5A68F0	CNIFFriendSlot::CreateObject
+sro_client	0x5a62d0	sub_5A62D0	CNIFFriendSlot::DestroyObject
+sro_client	0x5a63d0	sub_5A63D0	CNIFFriendSlot::GetClassMetadataAddress
+sro_client	0x5a68e0	sub_5A68E0	CNIFFriendSlot::GetClassMetadataValue
+sro_client	0x5a6390	sub_5A6390	CNIFFriendSlot::GetSharedDispatchMetadata
+sro_client	0x5a8880	sub_5A8880	CNIFFriendSlot::DispatchInputTree
+sro_client	0x5a9400	sub_5A9400	CNIFFriendSlot::OnBindControls
+sro_client	0x5a7990	sub_5A7990	CNIFFriendSlot::SetFriend
