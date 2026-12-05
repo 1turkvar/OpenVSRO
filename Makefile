@@ -2213,6 +2213,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSilkroad.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterCreateEurope.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterSelect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPSCharacterSelect_SCharacterInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SCharacterListEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSOuterInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SServerNotice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \

@@ -31234,3 +31234,71 @@ sro_client	0x62a1c0	sub_62A1C0	CPreUseItem::ConfirmItemTarget
 sro_client	0x62a5a0	sub_62A5A0	CPreUseItem::ConfirmAlternateItemTarget
 sro_client	0x62a900	sub_62A900	CPreUseItem::DispatchItemTargetAction
 sro_client	0x629ef0	sub_629EF0	CPreUseItem::~CPreUseItem
+sro_client	0x860820	sub_860820	CPSCharacterSelect::CPSCharacterSelect
+sro_client	0x860950	sub_860950	CPSCharacterSelect::CreateObject
+sro_client	0x854770	sub_854770	CPSCharacterSelect::DestroyObject
+sro_client	0x8606c0	sub_8606C0	CPSCharacterSelect::~CPSCharacterSelect
+sro_client	0x860930	sub_860930	CPSCharacterSelect::`scalar deleting destructor'
+sro_client	0x860800	sub_860800	CPSCharacterSelect::GetClassMetadataAddress
+sro_client	0x860810	sub_860810	CPSCharacterSelect::GetClassMetadataValue
+sro_client	0x854850	sub_854850	CPSCharacterSelect::GetSharedDispatchMetadata
+sro_client	0x8548a0	sub_8548A0	CPSCharacterSelect::OnAnimationEvent
+sro_client	0x854860	sub_854860	CPSCharacterSelect::FadeControl
+sro_client	0x8560e0	sub_8560E0	CPSCharacterSelect::RequestCharacterList
+sro_client	0x856530	sub_856530	CPSCharacterSelect::SetRenameDialogVisible
+sro_client	0x856da0	sub_856DA0	CPSCharacterSelect::ValidateNewCharacterName
+sro_client	0x857b40	sub_857B40	CPSCharacterSelect::RequestRenameValidation
+sro_client	0x858e50	sub_858E50	CPSCharacterSelect::UpdatePageControls
+sro_client	0x85a8c0	sub_85A8C0	CPSCharacterSelect::DispatchEnabledPhases
+sro_client	0x85aff0	sub_85AFF0	CPSCharacterSelect::ProjectLabelPositions
+sro_client	0x85b100	sub_85B100	CPSCharacterSelect::OnDestroy
+sro_client	0x85b1f0	sub_85B1F0	CPSCharacterSelect::ResetSelectionView
+sro_client	0x85b400	sub_85B400	CPSCharacterSelect::ClearCharacterLists
+sro_client	0x85b560	sub_85B560	CPSCharacterSelect::LeaveToTitle
+sro_client	0x85b680	sub_85B680	CPSCharacterSelect::SetSelectedCharacter
+sro_client	0x85c1d0	sub_85C1D0	CPSCharacterSelect::ReturnToRow
+sro_client	0x85c4a0	sub_85C4A0	CPSCharacterSelect::BeginRaceSelection
+sro_client	0x85c7e0	sub_85C7E0	CPSCharacterSelect::CancelRaceSelection
+sro_client	0x85ca10	sub_85CA10	CPSCharacterSelect::ConfirmRaceSelection
+sro_client	0x85ce30	sub_85CE30	CPSCharacterSelect::UpdateChildrenAndOrder
+sro_client	0x85dd90	sub_85DD90	CPSCharacterSelect::OnTimer
+sro_client	0x85ddb0	sub_85DDB0	CPSCharacterSelect::DispatchInputTree
+sro_client	0x85de20	sub_85DE20	CPSCharacterSelect::OnCancelCreation
+sro_client	0x85de30	sub_85DE30	CPSCharacterSelect::OnCancelEntry
+sro_client	0x85de40	sub_85DE40	CPSCharacterSelect::OnBackClicked
+sro_client	0x85de50	sub_85DE50	CPSCharacterSelect::OnCreateCharacterClicked
+sro_client	0x85def0	sub_85DEF0	CPSCharacterSelect::SortCharacters
+sro_client	0x85e4f0	sub_85E4F0	CPSCharacterSelect::CancelRename
+sro_client	0x85e900	sub_85E900	CPSCharacterSelect::BuildSlotLayout
+sro_client	0x85eb10	sub_85EB10	CPSCharacterSelect::OnCreate
+sro_client	0x85f840	sub_85F840	CPSCharacterSelect::ReadCharacterList
+sro_client	0x85fc60	sub_85FC60	CPSCharacterSelect::ReturnZeroForArgument
+sro_client	0x860310	sub_860310	CPSCharacterSelect::PreviousPage
+sro_client	0x860450	sub_860450	CPSCharacterSelect::NextPage
+sro_client	0x8548b0	sub_8548B0	CPSCharacterSelect::OnFadeNotify
+sro_client	0x8548d0	sub_8548D0	CPSCharacterSelect::ShowUnityServerWindow
+sro_client	0x854a40	sub_854A40	CPSCharacterSelect::OnUnityServerCloseClicked
+sro_client	0x854a50	sub_854A50	CPSCharacterSelect::HideNameDuplicate
+sro_client	0x858770	sub_858770	CPSCharacterSelect::SendJoinRequest
+sro_client	0x858950	sub_858950	CPSCharacterSelect::ShowDeleteConfirm
+sro_client	0x858b30	sub_858B30	CPSCharacterSelect::OnRestoreClicked
+sro_client	0x858b40	sub_858B40	CPSCharacterSelect::OnDeleteClicked
+sro_client	0x858bf0	sub_858BF0	CPSCharacterSelect::OnStartClicked
+sro_client	0x858c00	sub_858C00	CPSCharacterSelect::ConfirmDeleteOrRestore
+sro_client	0x858e30	sub_858E30	CPSCharacterSelect::OnCancelDeleteConfirm
+sro_client	0x859060	sub_859060	CPSCharacterSelect::OnConfirmRename
+sro_client	0x85a430	sub_85A430	CPSCharacterSelect::SCharacterInfo::SCharacterInfo
+sro_client	0x85a4e0	sub_85A4E0	CPSCharacterSelect::SCharacterInfo::~SCharacterInfo
+sro_client	0x85a560	sub_85A560	CPSCharacterSelect::SCharacterInfo::`scalar deleting destructor'
+sro_client	0x85a580	sub_85A580	CPSCharacterSelect::SCharacterInfo::InitializeDisplay
+sro_client	0x85a380	sub_85A380	SCharacterListEntry::SCharacterListEntry
+sro_client	0x8564a0	sub_8564A0	SCharacterListEntry::~SCharacterListEntry
+sro_client	0x85e620	sub_85E620	SCharacterListEntry::Deserialize
+sro_client	0x854ad0	sub_854AD0	BlendVariable<unsigned char>::~BlendVariable
+sro_client	0x855350	sub_855350	BlendVariable<unsigned char>::SetTarget
+sro_client	0x855380	sub_855380	BlendVariable<unsigned char>::Update
+sro_client	0x855400	sub_855400	BlendVariable<unsigned char>::SetTargetValue
+sro_client	0x854c20	sub_854C20	DefualtBlend<unsigned char>::Blend
+sro_client	0x7ede10	sub_7EDE10	BlendVariable<float>::~BlendVariable
+sro_client	0x7ede50	sub_7EDE50	BlendVariable<float>::`scalar deleting destructor'
+sro_client	0x7edf30	sub_7EDF30	BlendVariable<float>::Update
