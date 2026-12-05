@@ -112,6 +112,11 @@ struct SMovementCtl
     // snap it there when the check refuses or collides. 1 when the check passed, else the result of
     // ApplyMovementPacket.
     int SetDestination(WORD wRegion, const Vector3* pPos);
+    // 0x9E11E0 (`retn 0Ch`, index ReconcilePosition): a position packet: without a server cell the
+    // server position snaps to *pPos of region *pwRegion and stops. Otherwise it moves there through the
+    // move check (a refused or colliding move snaps, unless bKeepOnRefuse, where a refusal leaves it
+    // alone); a remote owner far from it is snapped, a near one in MODE 2 steers towards it.
+    int ReconcilePosition(const WORD* pwRegion, const D3DXVECTOR3* pPos, int bKeepOnRefuse);
 
     CICharactor*  pOwner;              // +0x00 Initialize
     float         afSpeed[2];          // +0x04 walk / run speed (SetSpeed)

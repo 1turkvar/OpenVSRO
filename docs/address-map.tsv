@@ -36004,3 +36004,14 @@ sro_client	0x849680	sub_849680	CGIGInterface::DestroyObject
 sro_client	0x8498d0	sub_8498D0	CGIGInterface::CreateObject
 sro_client	0x842090	sub_842090	DrawSegmentedHorizontalLine (ScreenPrimitives.cpp)
 sro_client	0x9fc580	sub_9FC580	SCompoundBounds::IntersectsSegment
+sro_client	0x9e11e0	sub_9E11E0	SMovementCtl::ReconcilePosition
+sro_client	0x49f330	sub_49F330	CTaskManager::AddTask (BSLib/thread/Task.cpp)
+sro_client	0x49f450	sub_49F450	CTaskManager::RemoveAndDeleteTask (BSLib/thread/Task.cpp)
+sro_client	0x49f750	sub_49F750	CFileSystem::GetCounters (BSNet/NetEngine.cpp)
+sro_client	0x84d130	sub_84D130	D3DXVECTOR4::operator!= (d3dx9math.inl, compiler-emitted)
+sro_client	0xa49fa0	sub_A49FA0	D3DXMatrixScaling (d3dx9math.inl, compiler-emitted)
+sro_client	0xa28a20	sub_A28A20	SRefCache<WORD,SRegionCache*>::~SRefCache
+sro_client	0xa28b40	sub_A28B40	SRefCache<DWORD,SBlockCache*>::~SRefCache
+sro_client	0xa28c60	sub_A28C60	SRefCache<LString,void*>::~SRefCache
+sro_client	0xa28ff0	sub_A28FF0	SRefCacheEx<DWORD,SIsBig*>::~SRefCacheEx
+sro_client	0xa29110	sub_A29110	SRefCacheEx<DWORD,SLOD*>::~SRefCacheEx
