@@ -163,6 +163,11 @@ public:
     // 0x8A5360 [0x3206]: buff state updates: the premium states (3 / 9), a COS skill cooldown (8), else
     // the remaining time of a buff.
     void OnBuffStateUpdate(CMsgStreamBuffer* pMsg);
+    // 0x8A59E0 [0xB0BD]: a skill cast: an own skill on a target selects it and is announced; the own buff
+    // icon; the cast effect on the caster.
+    void OnSkillCast(CMsgStreamBuffer* pMsg);
+    // 0x8A5DA0 [0xB0BE]: an own buff started: its effect on the local player, its icon and running entry.
+    void OnOwnBuffStarted(CMsgStreamBuffer* pMsg);
     // 0x8A6580 [0x34A5]: rewind the chunk stream for the own character's data.
     void OnCharacterDataBegin(CMsgStreamBuffer* pMsg);
     // 0x8A6650 [0x30C8]: a COS of the local player (the COS manager window; the COS window shows it).

@@ -96,9 +96,9 @@ namespace
         { 0x3200, &CNetProcessIn::OnObjectHwanSpeed },
         { 0xB070, NULL },  // 0x8A5FD0
         { 0xB071, &CNetProcessIn::OnSkillAction },
-        { 0xB0BD, NULL },  // 0x8A59E0
+        { 0xB0BD, &CNetProcessIn::OnSkillCast },
         { 0x330F, &CNetProcessIn::OnMonsterCapture },
-        { 0xB0BE, NULL },  // 0x8A5DA0
+        { 0xB0BE, &CNetProcessIn::OnOwnBuffStarted },
         { 0xB0BC, &CNetProcessIn::OnSkillEvent },
         { 0xB072, &CNetProcessIn::OnBuffsEnded },
         { 0x30A6, &CNetProcessIn::OnIgnore },  // nullsub_7

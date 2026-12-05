@@ -43,6 +43,8 @@ struct SDecoSkillView
                                                        //        (1 next effect group, 100 end) drive the cast
     BYTE                         reserved_150[4];      // +0x150
     CSkillData*                  pSkillData;           // +0x154 the skill record (NULL for client-side effects)
+    BYTE                         reserved_158[0x34];   // +0x158
+    DWORD                        dwTargetGID;          // +0x18C the target of the cast (CNetProcessIn::OnSkillCast)
 
     static SDecoSkillView* From(CIEntity* pDeco) { return reinterpret_cast<SDecoSkillView*>(pDeco); }
 
@@ -61,3 +63,4 @@ C_ASSERT(offsetof(SDecoSkillView, dwFlagsFC)           == 0x0FC);
 C_ASSERT(offsetof(SDecoSkillView, n138)                == 0x138);
 C_ASSERT(offsetof(SDecoSkillView, dwAnimHandle)        == 0x14C);
 C_ASSERT(offsetof(SDecoSkillView, pSkillData)          == 0x154);
+C_ASSERT(offsetof(SDecoSkillView, dwTargetGID)         == 0x18C);

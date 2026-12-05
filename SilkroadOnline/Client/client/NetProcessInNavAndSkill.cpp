@@ -22,7 +22,10 @@
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
 #include "CSOItem.h"
-#include "BSLib/BSDebug.h"              // BSDebugOutput
+#include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
+#include "CTextStringManager.h"         // g_TextStringManager
+#include <stdio.h>                      // swprintf_s
+#include <wchar.h>                      // wcslen
 
 // --- unported callees ---
 // 0xA56680 (free, index HandleSkillActionPacket): a skill action state change (type, action id).
@@ -73,6 +76,22 @@ extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface,
                                                         BYTE byKind);                            // 0x777F20
 // 0x9A07C0 (SCOSInfo, index SetCooldown): the cooldown of the COS skill dwId.
 extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
+// 0xA53FC0 (CIDecoSkill, index InitializeSkill): set up the skill dwSkillId of pOwner (token dwToken).
+extern void (__thiscall* CIDecoSkill_InitializeSkill)(CIEntity* pDeco, DWORD dwToken, CICharactor* pOwner,
+                                                      DWORD dwSkillId, int nArg3, int bNoToken, int nArg5,
+                                                      LString* pstrExtra);                       // 0xA53FC0
+// 0x8048C0 (CIFMagicStateBoard, index AddSkillState): the buff icon of dwSkillId / dwToken.
+extern void (__thiscall* CIFMagicStateBoard_AddSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken, int bOwn,
+                                                           DWORD dwStateFlag, int nArg, LString strExtra,
+                                                           BYTE byLinked);                       // 0x8048C0
+extern bool (__thiscall* CSkillRunTimeManager_HasSkill)(CSkillRunTimeManager* pManager, DWORD dwSkillId);          // 0x9BFB50
+extern void (__thiscall* CSkillRunTimeManager_RegisterSkillUsage)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BF9E0
+extern void (__thiscall* CSkillRunTimeManager_RegisterSkillEntry)(CSkillRunTimeManager* pManager, DWORD dwParam,
+                                                                  DWORD dwToken, LString* pstrExtra); // 0x9BFD10
+// 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
+extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
+// 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
+extern void  (__thiscall* CGInterface_TurnCameraToTarget)(CGInterface* pInterface, DWORD dwGID);      // 0x77B7D0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
 
@@ -115,6 +134,20 @@ namespace
     const DWORD kOneSecondMs            = 1000;
     const UINT  CONTROL_COS             = 120;   // CGInterface panel: CIFCOS (0x799350)
     const DWORD kSystemMessageColor     = 0xFFDBC99B;
+    const BYTE  CAST_KIND_DEFAULT       = 2;     // OnSkillCast: the cast kind of a skill without 'efta'
+    const DWORD EFFECT_SKILL_EXECUTE    = 0x80000029;   // the system effect on the target of an own skill
+    const DWORD REFOBJ_ID_NONE          = 0xFFFFFFFF;   // CIGIDObject::m_dwRefObjId of an object without record
+    const int   ASSERT_LINE_CAST_TARGET = 301;   // OnSkillCast: GetGidObjectChecked / the asserts after it
+    const int   ASSERT_LINE_CAST_CASTER = 332;
+    const int   WND_TARGET_VALUE        = 16;    // the window whose value is the selected target (0x778140)
+
+    // The value window 16 of the interface (its dword +0x370; inline 0x778140).
+    struct STargetValueWndView { BYTE abyIFWnd[0x370]; DWORD dwValue; };
+    DWORD GetTargetWndValue()
+    {
+        return reinterpret_cast<STargetValueWndView*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET_VALUE, true))->dwValue;
+    }
 
     // Delete a decoration that was not attached (its deleting destructor, vtable slot 2).
     void DeleteDeco(CIEntity* pDeco)
@@ -505,4 +538,114 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
                                                 dwSkillId, dwToken, dwRemainMs);
     else
         BSDebugOutput("OnRefreshBuffRemaintime:%d", dwToken);
+}
+
+// 0x8A59E0 [0xB0BD]
+void CNetProcessIn::OnSkillCast(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwCasterGID = 0;
+    DWORD dwSkillId = 0;
+    DWORD dwToken = 0;
+    DWORD dwStateFlag = 0;
+    // BUG(CL-1929): the original leaves the target id uninitialised when the skill has no target ('hitm')
+    // and still stores it into the decoration (+0x18C); 0 here.
+    DWORD dwTargetGID = 0;
+    *pMsg >> dwCasterGID;
+    *pMsg >> dwSkillId;
+    *pMsg >> dwToken;
+    CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+    BYTE byCastKind = CAST_KIND_DEFAULT;
+    if ( pSkill->m_params.pEfta )
+        *pMsg >> byCastKind;
+    BOOL bCastKindOne = (byCastKind == 1);
+    if ( pSkill->m_params.pGetvRPBU || pSkill->m_params.pGetvSTDU || pSkill->m_params.pGetvDTDR )
+        *pMsg >> dwStateFlag;
+
+    bool bAddState = true;
+    if ( pSkill->m_params.pHitm )
+    {
+        *pMsg >> dwTargetGID;
+        if ( dwCasterGID != g_dwLocalPlayerGID )
+        {
+            bAddState = false;
+        }
+        else
+        {
+            // The own skill on a target: select it, turn to it and announce the skill.
+            if ( GetTargetWndValue() != dwTargetGID )
+                CGInterface_OnTargetChanged(g_pCGInterface, 0);
+            CGInterface_TurnCameraToTarget(g_pCGInterface, dwTargetGID);
+            CICharactor* pTarget = static_cast<CICharactor*>(
+                CIGIDObject::GetGidObjectChecked(dwTargetGID, kSourceFile, ASSERT_LINE_CAST_TARGET));
+            if ( !pTarget && !BSAssertDialog(ASSERT_LINE_CAST_TARGET + 1, kSourceFile, "pSendChar") )
+                __debugbreak();
+            CIEntity* pDeco = g_pfnCreateSkillDeco();
+            StartSkillActionById(pDeco, 0, pTarget, EFFECT_SKILL_EXECUTE, 0, 0, 0);
+            LWString strNotice;
+            const wchar_t* pszSkillName = g_TextStringManager.GetText(pSkill->GetRecord()->strUISkillName)->c_str();
+            wchar_t szText[256];
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_SKILL_EXECUTE")->c_str(),
+                       pTarget->m_strName.c_str(), pszSkillName);
+            strNotice.assign(szText, wcslen(szText));
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            if ( pTarget->m_dwRefObjId == REFOBJ_ID_NONE )
+                DeleteDeco(pDeco);
+            else
+                pTarget->AddAttachedEntity(pDeco);
+        }
+    }
+    if ( bAddState && dwCasterGID == g_dwLocalPlayerGID && dwToken )
+    {
+        CIFMagicStateBoard_AddSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+                                         dwSkillId, dwToken, 0, dwStateFlag, 0, LString(""), 0);
+    }
+
+    // The cast of the caster.
+    CICharactor* pCaster = static_cast<CICharactor*>(
+        CIGIDObject::GetGidObjectChecked(dwCasterGID, kSourceFile, ASSERT_LINE_CAST_CASTER));
+    if ( !pCaster && !BSAssertDialog(ASSERT_LINE_CAST_CASTER + 1, kSourceFile, "pChar") )
+        __debugbreak();
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    StartSkillActionById(pDeco, dwToken, pCaster, dwSkillId, 0, dwToken == 0, bCastKindOne);
+    SDecoSkillView::From(pDeco)->dwTargetGID = dwTargetGID;
+    if ( pCaster->m_dwRefObjId == REFOBJ_ID_NONE )
+        delete pDeco;
+    else
+        pCaster->AddAttachedEntity(pDeco);
+}
+
+// 0x8A5DA0 [0xB0BE]
+void CNetProcessIn::OnOwnBuffStarted(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwSkillId = 0;
+    DWORD dwToken = 0;
+    DWORD dwParam = 0;
+    DWORD dwStateFlag = 0;
+    LString strExtra;
+    *pMsg >> dwSkillId;
+    *pMsg >> dwToken;
+    *pMsg >> dwParam;
+    *pMsg >> strExtra;
+    CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+    if ( pSkill->m_params.pGetvRPBU || pSkill->m_params.pGetvSTDU )
+        *pMsg >> dwStateFlag;
+
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    CIDecoSkill_InitializeSkill(pDeco, dwToken, g_pLocalPlayer, dwSkillId, 0, dwToken == 0, 0, &strExtra);
+    SDecoSkillView::From(pDeco)->dwParamC8 = dwParam;
+    g_pLocalPlayer->AddAttachedEntity(pDeco);
+
+    // A linked skill whose fourth 'lnks' value is 0 shows its state with the link mark.
+    const DWORD* pLinks = pSkill->m_params.pLnks;
+    BYTE byLinked = (pLinks && !pLinks[3]) ? 1 : 0;
+    CIFMagicStateBoard_AddSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
+                                     dwSkillId, dwToken, 1, dwStateFlag, 0, strExtra, byLinked);
+    CSkillRunTimeManager* pRunTime = g_pCGInterface->m_pSkillRunTime;           // getter 0x778BD0
+    if ( CSkillRunTimeManager_HasSkill(pRunTime, dwSkillId) )
+        CSkillRunTimeManager_RefreshSkillCount(pRunTime, dwSkillId);
+    else
+        CSkillRunTimeManager_RegisterSkillUsage(pRunTime, dwSkillId);
+    if ( pSkill->m_params.pHntp )
+        CSkillRunTimeManager_RegisterSkillEntry(pRunTime, dwParam, dwToken, &strExtra);
 }
