@@ -93,6 +93,10 @@ public:
     // 0x880120 [0xB067]: the party join answer: result 1 the party number, 2 an error (0x2C10 closes the
     // invitation box).
     void OnJoinPartyAck(CMsgStreamBuffer* pMsg);
+    // 0x880330 [0xB081]: the exchange answer: result 1 the partner (the exchange window opens), 2 an error.
+    void OnExchangeStarted(CMsgStreamBuffer* pMsg);
+    // 0x8803F0 [0x3085]: another user opened an exchange with the own character (the window opens).
+    void OnExchangeRequested(CMsgStreamBuffer* pMsg);
     // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
     void OnExchangePartnerLocked(CMsgStreamBuffer* pMsg);
     // 0x8804A0 [0xB083]: the exchange is confirmed; result 1 disables the confirm button, 2 an error.
@@ -107,23 +111,47 @@ public:
     void OnResultError13(CMsgStreamBuffer* pMsg);
     // 0x880AC0 [0xB050]: result 1 a stat point was spent (the character window is refreshed).
     void OnStatPointUsed(CMsgStreamBuffer* pMsg);
+    // 0x880B10 [0xB051]: result 1 one stat point less (the character window is refreshed).
+    void OnStatPointReturned(CMsgStreamBuffer* pMsg);
     // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
     // result 3 shows an error (system message 25).
     void OnActionLockMode(CMsgStreamBuffer* pMsg);
+    // 0x881090 [0x30CD]: the PK penalty seconds (GM accounts also see them).
+    void OnPkPenaltyPoint(CMsgStreamBuffer* pMsg);
+    // 0x881100 [0x30CE]: the daily PK count.
+    void OnDailyPkCount(CMsgStreamBuffer* pMsg);
+    // 0x881170 [0x30D3]: the total PK count (PK level).
+    void OnTotalPkCount(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x881450 [0xB0D8]: result 1 a quest started (snd_quest).
+    void OnQuestStarted(CMsgStreamBuffer* pMsg);
     // 0x8814B0 [0xB0D9]: the quest abort answer: error 4 / 5 shows its text.
     void OnQuestAbortResult(CMsgStreamBuffer* pMsg);
     // 0x881570 [0xB515]: the quest reward answer: error 2 shows its text.
     void OnQuestRewardResult(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.
     void OnSkipDword(CMsgStreamBuffer* pMsg);
+    // 0x881820 [0xB0F1]: result 1 the NPC talk menu again; 2 an error (system message 16).
+    void OnGuildNpcMenuResult(CMsgStreamBuffer* pMsg);
     // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
     void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
     // 0x8819B0 [0x3100]: a user's guild data is released.
     void OnGuildDataReleased(CMsgStreamBuffer* pMsg);
+    // 0x881A70 [0xB0F9]: result 1 the guild notice was updated (notice text); 2 an error.
+    void OnGuildNoticeUpdated(CMsgStreamBuffer* pMsg);
+    // 0x881D00 [0xB106]: result 1 the vote result (the guild master election window); 2 an error (21).
+    void OnGuildVoteResult(CMsgStreamBuffer* pMsg);
+    // 0x881D80 [0xB107]: result 2 carries an error (system message 21).
+    void OnResult2Error21(CMsgStreamBuffer* pMsg);
+    // 0x881EC0 [0xB110]: result 2 an error (16); the hostile guild window's flag +0x78C is cleared.
+    void OnHostileGuildResult(CMsgStreamBuffer* pMsg);
     // 0x881F30 [0xB112]: result 2 carries an error (system message 16).
     void OnResult2Error16(CMsgStreamBuffer* pMsg);
+    // 0x881FD0 [0xB304]: result 1 a DWORD (dropped), 2 an error (system message 19).
+    void OnResultDwordError19(CMsgStreamBuffer* pMsg);
+    // 0x882030 [0xB30B]: result 1 the letter list (the letter window is rebuilt); 2 an error (20).
+    void OnLetterList(CMsgStreamBuffer* pMsg);
     // 0x882280 [0x3201]: the equipment window's slot 7 value.
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.

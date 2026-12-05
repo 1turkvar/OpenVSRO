@@ -28214,3 +28214,24 @@ sro_client	0x89c380	sub_89C380	CNetProcessThird::~CNetProcessThird (deleting)
 sro_client	0x8a1b10	sub_8A1B10	CNetProcessThird::ReturnZeroForArgument (dispatch)
 sro_client	0x8a4010	RegisterPacketHandlers	CNetProcessThird::RegisterPacketHandlers
 sro_client	0x8a1360	OnPacketUpdateListEntryValue	CNetProcessThird::OnStockQuantityUpdate
+sro_client	0x880330	sub_880330	CNetProcessIn::OnExchangeStarted
+sro_client	0x8803f0	sub_8803F0	CNetProcessIn::OnExchangeRequested
+sro_client	0x880a20	sub_880A20	CNetProcessIn::OnResultError13 (copy)
+sro_client	0x880b10	sub_880B10	CNetProcessIn::OnStatPointReturned
+sro_client	0x881090	sub_881090	CNetProcessIn::OnPkPenaltyPoint
+sro_client	0x881100	sub_881100	CNetProcessIn::OnDailyPkCount
+sro_client	0x881170	sub_881170	CNetProcessIn::OnTotalPkCount
+sro_client	0x881450	sub_881450	CNetProcessIn::OnQuestStarted
+sro_client	0x881820	sub_881820	CNetProcessIn::OnGuildNpcMenuResult
+sro_client	0x881a70	sub_881A70	CNetProcessIn::OnGuildNoticeUpdated
+sro_client	0x881c60	sub_881C60	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881cb0	sub_881CB0	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881d00	sub_881D00	CNetProcessIn::OnGuildVoteResult
+sro_client	0x881d80	sub_881D80	CNetProcessIn::OnResult2Error21
+sro_client	0x881dd0	sub_881DD0	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881e20	sub_881E20	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881e70	sub_881E70	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881ec0	sub_881EC0	CNetProcessIn::OnHostileGuildResult
+sro_client	0x881f80	sub_881F80	CNetProcessIn::OnResult2Error16 (copy)
+sro_client	0x881fd0	sub_881FD0	CNetProcessIn::OnResultDwordError19
+sro_client	0x882030	sub_882030	CNetProcessIn::OnLetterList
