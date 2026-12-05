@@ -1,6 +1,7 @@
 // NetProcessInInner.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInner.cpp): the CNetProcessIn handlers of
 // the chat, the stalls and the character's own state.
 #include "CNetProcessIn.h"
+#include "CIFSkillWithdrawal.h"
 #include "CIFChatViewer.h"
 #include "MsgStreamBuffer.h"
 #include "SkillManager.h"                // AttachHandleToActorActions (0xA56230)
@@ -66,11 +67,8 @@
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-#include "CIFDelayGaugeBoard.h"
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 #include "CIFWholeChat.h"
-// 0x7BCE40 (CIFSkillWithdrawal, index OnConfirm; window 43): the skill withdrawal goes on after its
-// scroll was used.
-extern void (__thiscall* CIFSkillWithdrawal_OnConfirm)(CIFWnd* pWithdrawal);                       // 0x7BCE40
 // 0x7B4C00 (CIFPlayerMiniInfo, index MarkPortraitDirty; interface child 11): the portrait is redrawn.
 extern void (__thiscall* CIFPlayerMiniInfo_MarkPortraitDirty)(CGWnd* pMiniInfo);                    // 0x7B4C00
 
@@ -2017,7 +2015,7 @@ void CNetProcessIn::ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, B
                 RemoveEventLetter(&item);
             if ( byTo == SItemOperation::AREA_3 && op.by008 == SKILL_WITHDRAWAL_ITEM_KIND
                  && InterfaceWindow(CONTROL_SKILL_WITHDRAWAL) )
-                CIFSkillWithdrawal_OnConfirm(InterfaceWindow(CONTROL_SKILL_WITHDRAWAL));
+                static_cast<CIFSkillWithdrawal*>(InterfaceWindow(CONTROL_SKILL_WITHDRAWAL))->OnConfirm();
             return;
         }
         case SItemOperation::AREA_NPC_SHOP:

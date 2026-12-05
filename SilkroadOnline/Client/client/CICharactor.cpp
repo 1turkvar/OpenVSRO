@@ -1,4 +1,6 @@
 #include "CICharactor.h"
+#include "CIFQuickStateHalfWnd.h"
+#include "CIFQuickStateWnd.h"
 #include "CIFMainPopup.h"
 #include "CIFEquipment.h"
 #include "CIFMagicStateBoard.h"           // GetAbnormalStateInfo
@@ -1337,9 +1339,6 @@ void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWOR
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
-extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
-extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
-extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
 
 namespace
 {
@@ -1859,12 +1858,12 @@ void CICharactor::DrawStatusBars()
     int nWidth = pWnd->m_nExtentX;   // inlined CGWnd::GetSize 0xB8F480
     if (bHalfBar)
     {
-        CIFQuickStateHalfWnd_SetFill(pWnd, fPrimary);
+        static_cast<CIFQuickStateHalfWnd*>(pWnd)->SetFill(fPrimary);
     }
     else
     {
-        CIFQuickStateWnd_SetPrimaryFill(pWnd, fPrimary);
-        CIFQuickStateWnd_SetSecondaryFill(pWnd, fSecondary);
+        static_cast<CIFQuickStateWnd*>(pWnd)->SetPrimaryFill(fPrimary);
+        static_cast<CIFQuickStateWnd*>(pWnd)->SetSecondaryFill(fSecondary);
     }
 
     // Draw without fog, alpha-blended, centred over the label position.

@@ -5,6 +5,7 @@
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // primary base: CPrim : public IPrim (sizeof 0x38)
 #include "SPrimSoundDesc.h"
+#include "CWaveFile.h"   // the wave reader the sound buffers are filled from
 
 // IPrimSound (RTTI .?AVIPrimSound@@, vftable 0x00E0C964): the secondary polymorphic base of CPrimSound,
 // laid down at +0x38. Only the vptr is proven state here (sizeof 0x04, like IPrim); CPrimSound owns all the
@@ -124,33 +125,22 @@ public:
     int CreateSound3DBuffers();
 
     // 0xC1E840: create the primary sound buffer (and its duplicates), then fill it with wave data.
-    int CreateSoundBuffer(int pWaveFile, int nLoop);
+    int CreateSoundBuffer(const LString* pName, int nLoop);
 
     // 0xC1EBB0: compute the 3D pan range index and the per-sample pan value from the listener geometry.
     static void Compute3DPan(float* pSelf, float* pListenerPos, int* pOutRange, DWORD* pOutPan);
 
     // 0xC1E460: lock the sound buffer and fill it from the wave file (looping/one-shot). Returns 1/0/<0.
-    static int FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffer, int loop);
+    static int FillBufferWithSound(CPrimSound* pSelf, CWaveFile* pWaveFile, int pBuffer, int loop);
 
-    // ---- embedded DXUT-style CWaveFile reader (Dx3DSoundBuffer.obj) ------------------------------------
+    // ---- the wave file ----------------------------------------------------------------------------
 
     // 0xC1DA40: open the wave file into pWaveFile and validate its format against the sound flags.
-    static int OpenWaveFormat(WORD** pWaveFile, int pName, char flags);
+    static int OpenWaveFormat(CWaveFile* pWaveFile, const LString* pName, char flags);
 
     // 0xC1DB10: restore a lost DirectSound buffer (DSBUFFER restore loop).
     static int RestoreBuffer(int pBuffer);
 
-    // 0xC65E50: zero-initialise the wave reader.  0xC66040: data size.
-    static void* WaveFile_Init(void* pWaveFile);
-    static int   WaveFile_GetSize(void* pWaveFile);
-
-    // 0xC66100: read bytes from the wave file (memory or mmio source).  0xC66260: read from memory only.
-    static MMRESULT WaveFile_Read(int pWaveFile, void* pDst, size_t size, size_t* pRead);
-    static int      WaveFile_ReadMemory(int pWaveFile, void* pDst, size_t size, size_t* pRead);
-
-    // 0xC66290: close the wave reader.  0xC66580: close + free the reader.
-    static int  WaveFile_Close(int pWaveFile);
-    static void WaveFile_Destroy(int pWaveFile);
 
 public:
     void** m_soundBuffers;     // +0x3C

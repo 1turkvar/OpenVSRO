@@ -8,9 +8,6 @@
 #include "CPhysiqueModifier.h"   // g_PhysiqueModifier (0x0111456C)
 
 // CEffectParticle's visibility members (unported; ParticleEntry in CRTModParticle.cpp is its view).
-extern void (__thiscall* CEffectParticle_UpdateVisibilityAlpha)(CEffectParticle* pParticle, BOOL bVisible);  // 0xC81080
-extern void (__thiscall* CEffectParticle_RenderVisibleRuntime)(CEffectParticle* pParticle);                  // 0xC81130
-extern void (__thiscall* CEffectParticle_TickVisibilityAlpha)(CEffectParticle* pParticle);                   // 0xC81180
 
 namespace
 {
@@ -482,12 +479,12 @@ void CObjRenderer::UpdateVisibilityChecks(DWORD dwElapsed)
             CEffectParticle* pParticle = *it;
             if (IsParticleTestable(pParticle))
             {
-                CEffectParticle_TickVisibilityAlpha(pParticle);
-                CEffectParticle_RenderVisibleRuntime(pParticle);
+                pParticle->TickVisibilityAlpha();   // 0xC81180
+                pParticle->RenderVisibleRuntime();   // 0xC81130
             }
             else
             {
-                CEffectParticle_UpdateVisibilityAlpha(pParticle, FALSE);
+                pParticle->UpdateVisibilityAlpha(FALSE);   // 0xC81080
             }
         }
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
@@ -511,7 +508,7 @@ void CObjRenderer::UpdateVisibilityChecks(DWORD dwElapsed)
             }
             else
             {
-                CEffectParticle_UpdateVisibilityAlpha(pParticle, FALSE);
+                pParticle->UpdateVisibilityAlpha(FALSE);   // 0xC81080
             }
         }
 
@@ -521,14 +518,14 @@ void CObjRenderer::UpdateVisibilityChecks(DWORD dwElapsed)
         for (LList<CEffectParticle*>::Type::iterator it = testedParticles.begin();
              it != testedParticles.end(); ++it, ++itPoint)
         {
-            CEffectParticle_UpdateVisibilityAlpha(*it, itPoint->x == 1.0f);
+            (*it)->UpdateVisibilityAlpha(itPoint->x == 1.0f);   // 0xC81080
         }
 
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
         for (LList<CEffectParticle*>::Type::iterator it = m_visibilityQueue.begin();
              it != m_visibilityQueue.end(); ++it)
         {
-            CEffectParticle_RenderVisibleRuntime(*it);
+            (*it)->RenderVisibleRuntime();   // 0xC81130
         }
         g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
     }

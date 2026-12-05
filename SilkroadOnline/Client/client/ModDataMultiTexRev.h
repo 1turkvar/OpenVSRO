@@ -10,6 +10,9 @@
 struct ModDataMultiTexRev : public IModData
 {
     // 0xC07040 (scalar-deleting thunk inlines the base vptr reset + LString teardown).
+    // Inlined in the factory CreateModData (0xC0B460): the defaults, texture index 0, an empty name,
+    // option 0x80000000.
+    ModDataMultiTexRev() : m_texIndex(0), m_option(0x80000000) { InitDefaults(0x100); }
     virtual ~ModDataMultiTexRev();
     // 0xC5ECC0 (vslot 3): base payload, then m_texIndex, the name (length + bytes), m_option.
     virtual int Serialize(SModDataArchive* ar);

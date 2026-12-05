@@ -9,6 +9,8 @@
 #include "GFXFileManager/FileManager.h"   // real IFileManager (OpenArchive 10 / Close 17 / GetFileName 34 /
                                           //                     GetFileSize 35 / Seek 38)
 #include "EngineCommon/MemPool.h"         // real CMemPool (the pooled SkinedNavMesh)
+#include "EngineCommon/EngineMath.h"      // NavTriangle (the segment / triangle test)
+#include <math.h>                         // sqrt
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
@@ -565,4 +567,65 @@ bool CPrimMesh::HasClothData() const
 bool CPrimMesh::HasSkinWeights() const
 {
     return !m_vec6b.empty();
+}
+
+// --------------------------------------------------------------------------------------------------
+// Segment tests (0xC14F10 / 0xC15180): one body per vertex format; the vertex position is the first
+// member of both records.
+// --------------------------------------------------------------------------------------------------
+
+namespace
+{
+    template <class TVertex>
+    int FindNearestSegmentHit(const LVector<CPrimMesh::Elem6>::Type& triangles,
+                              const typename LVector<TVertex>::Type& vertices,
+                              const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
+    {
+        pHit->distance = -1.0f;
+        for (LVector<CPrimMesh::Elem6>::Type::const_iterator it = triangles.begin(); it != triangles.end(); ++it)
+        {
+            NavTriangle triangle;
+            const float* pA = vertices[it->a].pos;   // _SECURE_SCL checked access, as the original
+            const float* pB = vertices[it->b].pos;
+            const float* pC = vertices[it->c].pos;
+            triangle.v[0].x = pA[0]; triangle.v[0].y = pA[1]; triangle.v[0].z = pA[2];
+            triangle.v[1].x = pB[0]; triangle.v[1].y = pB[1]; triangle.v[1].z = pB[2];
+            triangle.v[2].x = pC[0]; triangle.v[2].y = pC[1]; triangle.v[2].z = pC[2];
+            triangle.ComputePlane();   // 0x45C420
+
+            Vector3 vStart = { pStart->x, pStart->y, pStart->z };
+            Vector3 vEnd = { pEnd->x, pEnd->y, pEnd->z };
+            Vector3 vHit;
+            if (triangle.IntersectSegment(&vHit, &vEnd, &vStart))   // 0x45C750
+            {
+                const float dx = pStart->x - vHit.x;
+                const float dy = pStart->y - vHit.y;
+                const float dz = pStart->z - vHit.z;
+                const float distanceSq = dy * dy + dx * dx + dz * dz;
+                if (distanceSq < pHit->distance || pHit->distance < 0.0f)
+                {
+                    pHit->distance = distanceSq;
+                    pHit->point.x = vHit.x;
+                    pHit->point.y = vHit.y;
+                    pHit->point.z = vHit.z;
+                }
+            }
+        }
+        if (pHit->distance < 0.0f)
+            return 0;
+        pHit->distance = static_cast<float>(sqrt(pHit->distance));
+        return 1;
+    }
+}
+
+// 0xC14F10
+int CPrimMesh::FindSegmentHit44(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
+{
+    return FindNearestSegmentHit<Elem44>(m_vec6a, m_vec44, pStart, pEnd, pHit);
+}
+
+// 0xC15180
+int CPrimMesh::FindSegmentHit52(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
+{
+    return FindNearestSegmentHit<Elem52>(m_vec6a, m_vec52, pStart, pEnd, pHit);
 }

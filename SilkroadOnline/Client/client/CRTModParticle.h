@@ -39,20 +39,20 @@ public:
     // slot 2 (0xC76B70): threshold-gated per-entry delay tick (forward delta to every entry).
     virtual int Reserved02(int delta);
     // slot 3 (0xC76BE0): threshold-gated per-entry render.
-    virtual int Reserved03(int);
+    virtual int Reserved03();
     // slot 6 (0xC76C40): push the owner enable/disable state onto every entry.
     virtual int Reserved06(int);
     // slot 7 (0xC76A90): release every entry that has become disabled.
-    virtual int Reserved07(int);
+    virtual int Reserved07();
     // slot 8 (0xC76470): threshold-gated, bounds-checked per-index notify (returns the entry notify).
     virtual int Reserved08(int index);
     // slot 9 (0xC778A0): register {entry.registryKey, this, entryIndex} for every entry into the
     // external registry tree passed as the argument.
-    virtual int Reserved09(int registry);
+    virtual int Reserved09(CRTModRegistry* pRegistry);
     // slot 10 (0xC76AF0): threshold-gated; release/detach every active, unattached entry.
-    virtual int Reserved10(int);
+    virtual int Reserved10();
     // slot 12 (0xC76CB0): stop every entry whose runtime is not already finished.
-    virtual int Reserved12(int);
+    virtual int Reserved12();
     // slot 13 (0xC76D80): forward an argument to every entry's runtime.
     virtual int Reserved13(int argument);
     // slot 14 (0xC76D20): push a runtime value onto every entry.

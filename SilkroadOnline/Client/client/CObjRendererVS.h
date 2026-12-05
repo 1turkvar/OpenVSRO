@@ -175,7 +175,7 @@ protected:
     // The helpers of the mesh passes (inlined in the binary).
     // The shader constants of a material colour: c11 = colour * light 0 diffuse, c14 (with the point
     // light) = colour * light 1 diffuse.
-    void SetMaterialColorConstants(const float* pfDiffuse);
+    void SetMaterialColorConstants(const D3DCOLORVALUE& diffuse);
     // LIGHT_DIRECTIONAL / LIGHT_POINT, LIGHT_NONE for a self-lit material at night.
     int  SelectMaterialLight(DWORD dwMaterialFlags) const;
     // The queue item's blend colour (the model's packed colour without an item matrix).

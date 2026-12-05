@@ -9,7 +9,7 @@
 // The archive reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive.
 
 static const char s_szPrimAnimationFile[] =
-    "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\PrimAnimation.cpp";
+    "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\PrimAnimation.cpp";
 
 // 0xBFCFB0 (__stdcall(archive, header)): read the 20-byte .ban header and check it. A file shorter than
 // the header asserts and fails; a version other than "0102" asserts and fails after the tag check; a tag

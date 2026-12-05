@@ -7,7 +7,7 @@
 #include "CNIFGauge.h"
 #include "CSOItem.h"
 #include "CTextStringManager.h"         // g_TextStringManager
-#include "SSlotWithHelpExView.h"        // CIFSlotWithHelpEx (unported) host of an item slot
+#include "CIFSlotWithHelpEx.h"        // CIFSlotWithHelpEx host of an item slot
 #include "Data/CItemData.h"             // SItemRecord
 
 const char* const CAlchemyMgr::s_szEmptySlotPicture = "interface\\skill\\skl_mastery_nothing.ddj";
@@ -94,7 +94,7 @@ CIFSlotWithHelp* CAlchemyMgr::FindRondo02Slot()
 
 CIFSlotWithHelp* CAlchemyMgr::SlotOf(CNIFWnd* pHost)
 {
-    return reinterpret_cast<SSlotWithHelpExView*>(pHost)->pSlot;
+    return static_cast<CIFSlotWithHelpEx*>(pHost)->m_pSlot;
 }
 
 CIFSlotWithHelp* CAlchemyMgr::GetSlot(BYTE byIndex)

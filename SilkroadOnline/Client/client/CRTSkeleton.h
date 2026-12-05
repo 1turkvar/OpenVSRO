@@ -63,6 +63,13 @@ public:
     // 0xBF0580: the registered branch of that id, NULL when none.
     CRTBranch* FindBranch(int branchId);
 
+    // 0xC4C320: evaluate every root branch's socket hierarchy (bOnlyDirty: the dirty sockets only).
+    void EvaluateRootBranches(int bOnlyDirty);
+    // 0xC4C370: every branch's FlushSocketBlends (after CAniMixer posed the sockets).
+    void FlushBlends(int bOnlyDirty);
+    // 0xC4C3F0: every branch's ResetSocketBlends (before CAniMixer poses the sockets).
+    void ResetBlends(int bOnlyDirty);
+
     // 0xC4C2E0: the first root branch (the primary branch), NULL when there is none.
     CRTBranch* GetPrimaryBranch();
 

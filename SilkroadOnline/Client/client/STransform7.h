@@ -11,6 +11,11 @@ struct STransform7
     // slerp the quaternion toward `other` by `t`, in place.
     void Interpolate(float t, const STransform7& other);
 
+    // 0xC48D50 (cdecl): the parent transform applied to a local one -- out.trans = the local translation
+    // rotated by the parent quaternion (0xC48770) plus the parent translation; out.quat = parent.quat *
+    // local.quat (0xC48A40).
+    static void Compose(STransform7* pOut, const STransform7* pParent, const STransform7* pLocal);
+
     float quat[4];    // +0x00
     float trans[3];   // +0x10
 };

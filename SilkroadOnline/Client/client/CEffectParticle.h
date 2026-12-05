@@ -19,6 +19,14 @@ public:
     // 0xC80EF0: the entry disabled, its particle-effect runtime stopped (runtime slot 2) and dropped, the
     // context matrix and the attachment cleared.
     void ReleaseRuntime();
+    // 0xC81080: the occlusion fade -- the alpha (m_flag4C) rises while visible and falls while hidden
+    // (dropping to 0 at once when the particle was not drawn in the previous frame); the runtime gets
+    // the alpha (slot 9) and the frame is stamped (m_fieldB8). m_fieldBC keeps the visible flag.
+    void UpdateVisibilityAlpha(BOOL bVisible);
+    // 0xC81130: draw the runtime (slot 1) while the alpha is not 0.
+    void RenderVisibleRuntime();
+    // 0xC81180: UpdateVisibilityAlpha with the last visible flag.
+    void TickVisibilityAlpha();
 
     // vptr occupies +0x00.
     int            m_field04;        // +0x04

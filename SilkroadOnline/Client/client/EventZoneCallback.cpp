@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // SNavCallBack (winsock2.h before windows.h)
 #include "EventZoneCallback.h"
+#include "FlagWarStatus.h"                // g_mapEventZoneState (0x00EE75C4)
 #include "BSLib/PoolStl.h"                  // LSet, LMap
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindEventZone 0x9383E0)
 #include "SEventZoneRecord.h"
@@ -7,8 +8,7 @@
 #include "CIEventRuntimeObj.h"                // g_setActiveEventZones (0x00EE77CC)
 
 // The event zones currently entered (CIEventRuntimeObj::OnLeave 0x5356F0 erases its zone id).
-// Per-zone state values (filled by a CNetProcessIn packet handler, 0x871D50); 0 = enterable.
-extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
+// Per-zone state values (the flag war status packet, FlagWarStatus.h): 0 = enterable.
 
 // Stage-condition checks of a zone (free; 1 when the zone has no conditions or all of them hold).
 extern BOOL AllStageConditionsMetA(DWORD dwZoneId);    // 0x531750

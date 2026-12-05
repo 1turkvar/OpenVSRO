@@ -1,4 +1,5 @@
 #include "CRTSkeleton.h"
+#include "CRTSocket.h"       // the socket dirty traversals
 
 // ==================================================================================================
 // Foreign boundaries reached from here. The runtime socket (CRTSocket base) is only ever passed around
@@ -9,17 +10,6 @@
 // the first pointer parameter). These are unresolved externs in the FAST client_lib (a .lib, no exe link)
 // and resolve when their owners land.
 // ==================================================================================================
-
-// --- socket-dirty traversal helpers (free, __cdecl, single socket pointer). -----------------------
-//     ClearSocketDirtyRecursive: clear the dirty bit on a socket and recurse through its children,
-//     stopping on a null or already-clean socket. MarkSocketAncestorsDirty: mark the socket dirty and
-//     walk up parentSocket while the owning branch matches (never crossing into another branch).
-extern void ClearSocketDirtyRecursive(CRTSocket* socket);   // 0xC4BFA0
-extern void MarkSocketAncestorsDirty(CRTSocket* socket);    // 0xC47A40
-
-// --- evaluate the root subtrees (a CRTSkeleton helper not in the seed set, body not in this dump).
-//     ECX = skeleton; walks m_roots and evaluates each root branch's hierarchy with the dirty-only flag.
-extern void (__thiscall* EvaluateRootBranches)(CRTSkeleton* skeleton, int dirtyOnly);   // 0xC4C320
 
 // --- branch object pool (global @0x1114518). ConstructBranch = CAllocPool::Alloc + placement CRTBranch
 //     ctor (0xC513C0); ReleaseBranch = virtual-dtor(flag 0) + pool free-list push (index name
@@ -106,7 +96,7 @@ void CRTSkeleton::RefreshBranchRoots()
     {
         CRTBranch* branch = it->second;
         CRTSocket* firstSocket = branch->m_sockets.empty() ? NULL : branch->m_sockets.front();
-        ClearSocketDirtyRecursive(firstSocket);
+        CRTSocket::ClearDirtyRecursive(firstSocket);   // 0xC4BFA0
     }
 }
 
@@ -118,7 +108,7 @@ void CRTSkeleton::InvalidateSocketChain(const LString& name, int branchId)
         return;
     CRTSocket* socket = it->second->FindSocket(name);
     if (socket)
-        MarkSocketAncestorsDirty(socket);
+        socket->MarkAncestorsDirty();   // 0xC47A40
 }
 
 // 0xBF0580
@@ -166,7 +156,7 @@ void CRTSkeleton::RebuildBranchHierarchy()
         if (!it->second->ResolveAttachment())
             m_roots.push_back(it->second);
 
-    EvaluateRootBranches(this, 0);
+    EvaluateRootBranches(0);
 }
 
 // 0xC52080
@@ -190,4 +180,25 @@ BOOL CRTSkeleton::CreateBranch(int branchId, CPrimBranch* primitive)
     m_branches[branchId] = branch;
     RebuildBranchHierarchy();
     return TRUE;
+}
+
+// 0xC4C320
+void CRTSkeleton::EvaluateRootBranches(int bOnlyDirty)
+{
+    for (RootList::iterator it = m_roots.begin(); it != m_roots.end(); ++it)
+        (*it)->EvaluateHierarchy(bOnlyDirty);   // 0xC4BFF0
+}
+
+// 0xC4C370
+void CRTSkeleton::FlushBlends(int bOnlyDirty)
+{
+    for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
+        it->second->FlushSocketBlends(bOnlyDirty);
+}
+
+// 0xC4C3F0
+void CRTSkeleton::ResetBlends(int bOnlyDirty)
+{
+    for (BranchMap::iterator it = m_branches.begin(); it != m_branches.end(); ++it)
+        it->second->ResetSocketBlends(bOnlyDirty);
 }

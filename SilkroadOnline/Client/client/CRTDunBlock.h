@@ -51,7 +51,7 @@ public:
     virtual void Update(DWORD dwElapsed, CFrustum* pFrustum);                   // 8  0xC687C0
     virtual SLight* FindNearestLight(const D3DXVECTOR3* pPosition, int* pnIndex); // 9  0xC6AC70
     virtual BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
-                                  D3DXVECTOR3* pHit);                           // 10 0xC67ED0
+                                  SSegmentHit* pHit);                           // 10 0xC67ED0
     virtual const LString* GetName();          // 11 0xC66A70
     virtual const float* GetBounds();          // 12 0xC66A80
     virtual void SetRotation(float fRotationY, BOOL bRecomputeBounds);          // 13 0xC67720

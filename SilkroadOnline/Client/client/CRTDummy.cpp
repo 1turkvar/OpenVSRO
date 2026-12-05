@@ -1,9 +1,5 @@
 #include "client/CRTDummy.h"
 
-// STransform7::Compose 0xC48D50 (cdecl): out.trans = RotateByQuat(parent.quat, local.trans) + parent.trans
-// (0xC48770); out.quat = parent.quat * local.quat (0xC48A40). Unresolved extern in the FAST client_lib;
-// resolves when its own object is ported.
-extern void Transform7_Compose(STransform7* pOut, const STransform7* pParent, const STransform7* pLocal);
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -38,7 +34,7 @@ void CRTDummy::UpdateTransformRecursive(char bOnlyDirty)
         // BUG(CL-1006): m_pParent is dereferenced without a null check.
         // World transform (m_transformB) = parent world transform composed with this dummy's local
         // transform (m_transformA).
-        Transform7_Compose(&m_transformB, &m_pParent->m_transformB, &m_transformA);
+        STransform7::Compose(&m_transformB, &m_pParent->m_transformB, &m_transformA);   // 0xC48D50
 
         for (LList<CRTSocket*>::Type::iterator it = m_children.begin(); it != m_children.end(); ++it)
             (*it)->UpdateTransformRecursive(bOnlyDirty);   // virtual slot 3 (CRTBone or CRTDummy child)

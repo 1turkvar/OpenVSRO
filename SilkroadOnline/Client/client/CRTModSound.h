@@ -31,13 +31,13 @@ public:
     virtual int Reserved02(int);
 
     // slot 7 (0xC840C0): mark every track active and (when the mesh listener flag is set) stop its channel.
-    virtual int Reserved07(int);
+    virtual int Reserved07();
 
     // slot 8 (0xC83ED0): start the single track at `index`, returning the channel handle.
     virtual int Reserved08(int index);
 
     // slot 9 (0xC84240): register every non-null track with the given registry map.
-    virtual int Reserved09(int pRegistry);
+    virtual int Reserved09(CRTModRegistry* pRegistry);
 
     // slot 11 (0xC83EB0): set the attenuation of every track (SndSet::SetAttenuation, 0xC5DDA0).
     virtual int Reserved11(int param);

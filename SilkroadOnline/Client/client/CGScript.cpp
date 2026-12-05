@@ -108,6 +108,7 @@
 #include <string.h>                             // wcsncmp / wcsncpy_s / wcscpy_s / strcmp
 #include <math.h>                               // fabs / sinf / cosf
 #include "CIDecoSkill.h"
+#include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
@@ -131,9 +132,6 @@ extern BYTE g_CGScriptMessageMap_D82F84;
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
 extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
-
-// CIFNotify (the notify windows of the interface): show a notice line.
-extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 
 namespace
 {
@@ -3219,7 +3217,7 @@ int CGScript::Process_S_ChatNotice(CScriptCommandBase* pCommandBase)
         return 0;
     }
     // inline 0x777BF0
-    CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(kNotifyControlId, true), &pCommand->m_strText);
+    static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(kNotifyControlId, true))->ShowNotification(&pCommand->m_strText);
     return 1;
 }
 

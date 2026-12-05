@@ -158,7 +158,7 @@ public:
     void OnChatMessage(CMsgStreamBuffer* pMsg);
     // 0x872590 [0xB0C5]: the answer to a COS command: dismiss (2) / pick up (8) results and errors (12).
     void OnCosCommandResult(CMsgStreamBuffer* pMsg);
-    // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).
+    // 0x871D50 [0x34B1]: the status message packet (the flag war status, HandleFlagWarStatusPacket 0x4F8890).
     void OnStatusMessage(CMsgStreamBuffer* pMsg);
     // 0x87FCB0 [0x3086]: the own exchange offer is locked.
     void OnExchangeSelfLocked(CMsgStreamBuffer* pMsg);

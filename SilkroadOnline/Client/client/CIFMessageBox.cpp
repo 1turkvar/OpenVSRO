@@ -1,4 +1,5 @@
 #include "CIFMessageBox.h"
+#include "CIFTimeDrivenWnd.h"
 #include "CIFPML.h"
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
@@ -55,14 +56,6 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 // --- more of the game interface ---
 // The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
 // A notice line with the text (nothing for an empty text).
-
-// --- the flag-war countdown window (CIFTimeDrivenWnd, unported) ---
-extern SGWndRuntimeClass g_CIFTimeDrivenWndRuntimeClass;   // 0x00EE75A4
-extern CGWnd* g_pCIFTimeDrivenWnd;                         // 0x00EE75A0 the open one, NULL for none
-// Remaining milliseconds, the button flags and the text after the time.
-extern void (__thiscall* CIFTimeDrivenWnd_SetCountdown)(CGWnd* pWnd, DWORD dwMilliseconds, DWORD dwFlags, const LWString* pSuffix); // 0x4F8010
-// The one-second timer 10000 of the window, when it is not running yet.
-extern void (__thiscall* EnsureTimer10000)(CGWnd* pWnd);                                                // 0x4F6F00
 
 // --- more unported controls ---
 
@@ -895,14 +888,13 @@ void CIFMessageBox::AcceptMessageBox()
             break;
         BSDebugOutput("\xc1\xf6\xc1\xa4\xc6\xf7\xc0\xce\xc6\xae\xbf\xa1\xbc\xad \xba\xce\xc8\xb0\xc7\xd5\xb4\xcf\xb4\xd9.");   // "revive at the appointed point" (Korean, CP949)
         // A flag-war player gets the countdown to the zone (one window at a time).
-        if ( g_pLocalPlayer->m_byEventTeam != 0xFF && !g_pCIFTimeDrivenWnd )
+        if ( g_pLocalPlayer->m_byEventTeam != 0xFF && !CIFTimeDrivenWnd::s_pInstance )
         {
             RECT rcNone = { 0, 0, 0, 0 };
-            CGWnd* pCountdown = CGWnd::CreateWnd(g_pCGInterface,
-                                                 &g_CIFTimeDrivenWndRuntimeClass, &rcNone, 30008, 0);
-            CIFTimeDrivenWnd_SetCountdown(pCountdown, 10000, 17,
-                                          g_TextStringManager.GetText(L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
-            EnsureTimer10000(pCountdown);
+            CIFTimeDrivenWnd* pCountdown = static_cast<CIFTimeDrivenWnd*>(CGWnd::CreateWnd(g_pCGInterface,
+                                                 &g_CIFTimeDrivenWndRuntimeClass, &rcNone, 30008, 0));
+            pCountdown->SetCountdown(10000, 17, g_TextStringManager.GetText(L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
+            pCountdown->EnsureCountdownTimer();
             g_pCGInterface->CenterWndOnScreen(pCountdown, 0);
         }
         g_pCGInterface->RefreshPlayerActionState(0);

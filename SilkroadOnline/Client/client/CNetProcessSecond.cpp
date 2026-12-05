@@ -33,6 +33,7 @@
 #include "SkillCoolTimeManager.h"
 #include "CIFMentorMatch.h"
 #include "CIFDelayGaugeBoard.h"
+#include "CIFGuildSummonReq.h"
 #include "CIFMessageBox.h"
 #include "CMessageBoxManager.h"
 #include "CMentorRegDataMgr.h"             // g_poolMentorRegData
@@ -63,9 +64,6 @@
 #include "CIFFortressMap.h"
 
 // --- unported callees ---
-// 0x65FDA0 (CIFGuildSummonReq, index SetSummonRequest): the request's three values.
-extern void (__thiscall* CIFGuildSummonReq_SetSummonRequest)(CIFWnd* pWnd, DWORD dwRequesterId,
-                                                             DWORD dwGuildId, DWORD dwWaitTime); // 0x65FDA0
 
 // --- the fortress war notification (0x895BB0) ---
 // CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
@@ -467,7 +465,7 @@ void CNetProcessSecond::OnGuildSummonRequest(CMsgStreamBuffer* pMsg)
     *pMsg >> dwWaitTime;
     g_pCGInterface->ToggleGuildSummonReqWnd(1);
     if ( CIFWnd* pRequest = InterfaceWindow(CONTROL_GUILD_SUMMON_REQ) )
-        CIFGuildSummonReq_SetSummonRequest(pRequest, dwRequesterId, dwGuildId, dwWaitTime);
+        static_cast<CIFGuildSummonReq*>(pRequest)->SetSummonRequest(dwRequesterId, dwGuildId, dwWaitTime);
 }
 
 // 0x88D8C0 [0xB030]
@@ -479,8 +477,6 @@ void CNetProcessSecond::OnResult2Error16(CMsgStreamBuffer* pMsg)
 // 0x88D910 [0xB031]
 void CNetProcessSecond::OnGuildSummonResult(CMsgStreamBuffer* pMsg)
 {
-    // CIFGuildSummonReq (unported): the wait time of the request (+0x7BC, SetSummonRequest's third value).
-    struct SGuildSummonReqView { BYTE abyIFMainFrame[0x7BC]; DWORD dwWaitTime; };
     BYTE byResult = 0;
     *pMsg >> byResult;
     if ( byResult == RESULT_OK )
@@ -488,7 +484,7 @@ void CNetProcessSecond::OnGuildSummonResult(CMsgStreamBuffer* pMsg)
         CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD));
         if ( CIFWnd* pRequest = InterfaceWindow(CONTROL_GUILD_SUMMON_REQ) )
             pBoard->AddDelay(DELAY_GAUGE_GUILD_SUMMON, 0,
-                                        reinterpret_cast<SGuildSummonReqView*>(pRequest)->dwWaitTime, 0);
+                                        static_cast<CIFGuildSummonReq*>(pRequest)->m_dwWaitTime, 0);
     }
     else if ( byResult == RESULT_ERROR )
     {

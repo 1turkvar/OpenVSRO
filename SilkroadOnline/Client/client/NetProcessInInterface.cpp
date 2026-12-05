@@ -119,23 +119,19 @@
 #include <string.h>                     // memset
 #include <stdlib.h>                     // _i64tow
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "FlagWarStatus.h"               // HandleFlagWarStatusPacket (0x4F8890)
 
 // --- unported callees ---
-// 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
-extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
-// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
-extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFFortressMap.h"
 #include "CIFJobAlias.h"
+#include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 #include "CIFTaxManagement.h"
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
-// 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
-extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
 // 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
 extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
 
@@ -466,7 +462,7 @@ void CNetProcessIn::OnActionCancelAck(CMsgStreamBuffer* pMsg)
 // 0x871D50 [0x34B1]
 void CNetProcessIn::OnStatusMessage(CMsgStreamBuffer* pMsg)
 {
-    HandleStatusMessagePacket(pMsg);
+    HandleFlagWarStatusPacket(pMsg);
 }
 
 // 0x87FCB0 [0x3086]
@@ -1643,7 +1639,7 @@ namespace
                 const int nMode = static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->GetItemCount() != 0 ? 1 : 0;
                 static_cast<CIFFortressMakeItemWnd*>(g_pCGInterface->GetWnd304())->RefreshCraftingInfo(nMode);
             }
-            SetupCurrentDealItem(info.wFieldA8);
+            CIFFortressMakeItemWnd::ShowJobItemInInventory(info.wFieldA8);
             break;
         case FORTRESS_DISMISSED:
             g_pCGInterface->ShowSystemMessageByType(0,
@@ -1734,7 +1730,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         LWString strNotice(szText);
         // inline 0x777BF0: the notify window (20) shows the text.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(&strNotice);
         g_charDependentData.ClearAllGuildData();
         pGuildWnd->RefreshGuildInfo();
         pGuildWnd->RebuildMemberList();
@@ -3852,7 +3848,7 @@ void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         LWString strNotice(szText, wcslen(szText));
         // inline 0x777BF0: the notify window (20) shows the text.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(&strNotice);
         g_pCGInterface->GetMainPopup()->m_pPartyWnd->RefreshParty();
     }
     else if ( byResult == 2 )
@@ -5306,7 +5302,7 @@ void CNetProcessIn::ShowChatMessage(BYTE byChatType, const LWString* pSender, DW
     case CHAT_NOTICE:
     {
         // A notice: the notification window and a GM-coloured line, no sender, no bubble.
-        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_NOTIFY, true), &strText);
+        static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CHAT_CONTROL_NOTIFY, true))->ShowNotification(&strText);
         strText = ChatChannelLabel(L"UIIT_MSG_NOTIFY") + strText;
         g_pCGInterface->PrintChat(CHAT_GM, strText.c_str(), dwColor, CHAT_PRINT_ARG);
         return;

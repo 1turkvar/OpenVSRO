@@ -4,6 +4,7 @@
 #include <stddef.h>               // offsetof
 #include <d3dx9math.h>            // D3DXVECTOR3 / D3DXMATRIX
 #include "BSLib/PoolStl.h"        // LString / LVector / LHashMap
+#include "SSegmentHit.h"          // IntersectSegment's result
 #include "IResObject.h"           // the five-slot abstract root
 #include "ObjGeneralInfo.h"       // m_generalInfo (+0x0C)
 #include "CRTGeometry.h"          // SCRTGeometryMaterialSlotElem: the render-batch slots (+0x5C / +0xB0)
@@ -21,7 +22,7 @@ struct PrimAniGroup;
 struct SResFileHeader;
 struct MtlMeshDataBatch;
 class CRTBranch;
-struct SCRTGeometryMaterialResourceElem;   // the CPrimMtrl render view (CRTGeometry.h)
+class CPrimMtrl;   // a material of a material set (CPrimMtrl.h)
 
 // CResObject (RTTI .?AVCResObject@@, vftable 0x00E0B5D0, 10 slots; objengine\ResObject.cpp). The
 // loaded resource-object file (.bsr): the material sets, meshes, skeleton, animations, the named mesh
@@ -86,7 +87,7 @@ public:
     // 0xBD04E0: acquire material set nSet by its name (bReload: release it first). Makes it current.
     BOOL LoadMaterialSet(unsigned int nSet, BOOL bReload);
     // 0xBC7FF0: material nIndex of material set nSet (NULL: no such set / material).
-    SCRTGeometryMaterialResourceElem* GetMaterial(int nSet, DWORD nIndex);
+    CPrimMtrl* GetMaterial(int nSet, DWORD nIndex);
     // 0xBC8050: the number of materials in material set nSet (0: the set is not loaded).
     int  GetMaterialCount(unsigned int nSet);
     // The resource classification: the low word of the packed type (0, 1 and 5 follow the level of
@@ -120,7 +121,7 @@ public:
     void RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes);
     // 0xBD3C50: the first mesh (in list order, with serialized data) whose bounds the segment pStart..pEnd
     // crosses and whose triangles it hits; the hit into pHit. TRUE on a hit.
-    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);
+    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit);
     // 0xBD2CD0 (CCompoundObj::RefreshResourceAnimations): recompute m_dwMeshKinds from the meshes, as
     // LoadMesh adds them: PASS_LIGHTMAP for a lightmap mesh, PASS_MESH for any other one unless it is a
     // cloth mesh drawn as skinned.

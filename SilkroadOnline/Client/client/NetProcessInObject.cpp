@@ -72,15 +72,15 @@
 #include "CIDecoSkill.h"
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "CIFAction.h"
-#include "CIFDelayGaugeBoard.h"
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 #include "CIFCOSManager.h"
 #include "CIFCOSStatus.h"
+#include "FlagWarStatus.h"       // g_mapEventZoneState (0x00EE75C4)
+#include "CIFTimeDrivenWnd.h"     // CIFTimeDrivenWnd::s_pInstance (0x00EE75A0)
 
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
-// The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
-extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 
@@ -132,8 +132,7 @@ extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
 extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
 extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
-// Per-zone state values (EventZoneCallback.cpp); the receiver of 0x4F6F40.
-extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
+// g_mapEventZoneState (FlagWarStatus.h) is the receiver of 0x4F6F40.
 
 namespace
 {
@@ -1529,8 +1528,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             pCharactor->TryEnterState(STATE_ALIVE_IDLE, 0);
             if ( bOwn )
             {
-                if ( g_pCIFTimeDrivenWnd )
-                    static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
+                if ( CIFTimeDrivenWnd::s_pInstance )
+                    static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();   // slot 43
                 static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayFlagToActiveCOSControl(0);
                 g_pCGInterface->CloseInteractionWindows();
             }

@@ -14,6 +14,15 @@ void ModDataProgEquipPow::ReleaseResource()
     }
 }
 
+// 0xC5D550
+BOOL ModDataProgEquipPow::LoadTexture(const LString* pPath)
+{
+    ReleaseResource();
+    BYTE byLoadContext;   // the original's empty constructor (0xBC49B0) leaves it unset
+    return g_GlobalObj.GetResourceManager()->AcquirePrimitive(4, *pPath, &byLoadContext, &m_pResource)
+        && m_pResource;
+}
+
 // 0xC03C40 (destructor body; the scalar-deleting thunk is 0xC03CA0): release the owned resource. The
 // own-vptr set at entry, the exception frame and the final base vptr reset are compiler-emitted.
 ModDataProgEquipPow::~ModDataProgEquipPow()

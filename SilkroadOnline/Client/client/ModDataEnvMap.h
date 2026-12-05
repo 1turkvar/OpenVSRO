@@ -9,6 +9,8 @@
 struct ModDataEnvMap : public IModData
 {
     // 0xC03BD0 (scalar-deleting thunk): only the base vptr reset - no members need teardown.
+    // Inlined in the factory CreateModData (0xC0B460).
+    ModDataEnvMap() : m_param1(1), m_param2(0x10000), m_param3(1), m_param4(7) { InitDefaults(0x100); }
     virtual ~ModDataEnvMap();
     // 0xC5C430 (vslot 3): base payload, then the four parameter words.
     virtual int Serialize(SModDataArchive* ar);

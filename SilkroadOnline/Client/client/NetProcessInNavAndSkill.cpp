@@ -35,7 +35,7 @@
 #include <wchar.h>                      // wcslen
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "SkillManager.h"                // the skill action handlers (0xA56600 .. 0xA56720)
-#include "CIFDelayGaugeBoard.h"
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 
 // --- unported callees ---
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.

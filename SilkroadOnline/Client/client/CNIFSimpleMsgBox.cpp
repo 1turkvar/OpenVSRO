@@ -1,6 +1,6 @@
 #include "CNIFSimpleMsgBox.h"
 #include "CNIFFrame.h"                          // g_CNIFFrameRuntimeClass
-#include "SSlotWithHelpExView.h"
+#include "CIFSlotWithHelpEx.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -67,7 +67,7 @@ void* CNIFSimpleMsgBox::GetSharedDispatchMetadata()
 // 0x5917C0
 int CNIFSimpleMsgBox::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    m_pSlot = reinterpret_cast<SSlotWithHelpExView*>(FindChildById(CONTROL_ITEM_SLOT))->pSlot;
+    m_pSlot = static_cast<CIFSlotWithHelpEx*>(FindChildById(CONTROL_ITEM_SLOT))->m_pSlot;
     return 1;
 }
 

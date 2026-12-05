@@ -206,6 +206,19 @@ void CIFFriend::OpenAddFriendDialog(LWString strName)
     m_pAddFriendDialog->SetParam("type", CONTROL_ADD_DIALOG);
 }
 
+// 0x70D110
+int CIFFriend::OnDeleteConfirmResult(int nBoxId, int nResult)
+{
+    CIFMessageBox* pBox = static_cast<CIFMessageBox*>(g_pCGInterface->GetSimpleMsgBox(nBoxId));
+    if ( pBox )
+    {
+        if ( pBox->GetParam("type") == MSGBOX_KIND_DELETE && nResult == 1 )
+            g_InterfaceNetSender.SendDeleteFriend(pBox->GetParam("del_friend_id"));
+        g_pCGInterface->CloseSimpleMsgBox(nBoxId);
+    }
+    return 1;
+}
+
 // 0x70E3A0
 void CIFFriend::ConfirmDeleteFriend(DWORD dwFriendId)
 {

@@ -52,6 +52,11 @@ struct CharacterVisualChange
         // 0x4E8560 (slot 5): base stub, returns 0. Derived overrides restore the visual on pChar.
         virtual int EvaluateSecondary(CICharactor* pChar);
 
+        // 0x4ED040: the arguments of the condition from the row: m_field08, four int columns and four
+        // code-name tokens ("xxx" = an empty token) up to pStrEnd's separators, handed to
+        // LoadArguments (slot 3). TRUE when LoadArguments accepts them.
+        BOOL ParseArguments(CStringProcessW* pStr, STRING_SEPARATORS_W* pStrEnd);
+
         int m_value;    // +0x04  the id this condition matches against (0 = inactive)
         int m_field08;  // +0x08  zeroed by the constructor; meaning not established
     };
