@@ -25348,6 +25348,92 @@ sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
 sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
 sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
 sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage
+sro_client	0x47aa40	sub_47AA40	CNIFEdit::GetClassMetadataAddress
+sro_client	0x47aa50	sub_47AA50	CNIFEdit::GetClassMetadataValue
+sro_client	0x47aa60	sub_47AA60	CNIFEdit::CreateObject
+sro_client	0x47aad0	sub_47AAD0	CNIFEdit::DestroyObject
+sro_client	0x47ab10	sub_47AB10	CNIFEdit::GetSharedDispatchMetadata
+sro_client	0x47ab20	sub_47AB20	CNIFEdit::CNIFEdit
+sro_client	0x47ac70	sub_47AC70	CNIFEdit::`scalar deleting destructor'
+sro_client	0x47ad10	sub_47AD10	CNIFEdit::~CNIFEdit
+sro_client	0x47ae00	sub_47AE00	CNIFEdit::OnCreate
+sro_client	0x47af00	sub_47AF00	CNIFEdit::OnDestroy
+sro_client	0x47af40	sub_47AF40	CNIFEdit::UpdateChildrenAndOrder
+sro_client	0x47afb0	sub_47AFB0	CNIFEdit::OnWndMessage
+sro_client	0x47b040	sub_47B040	CNIFEdit::GetCharacterPosition
+sro_client	0x47b280	sub_47B280	DrawDottedUnderline (CNIFEdit.cpp)
+sro_client	0x47b410	sub_47B410	DrawFilledRectangle (CNIFEdit.cpp)
+sro_client	0x47b5b0	sub_47B5B0	CNIFEdit::DispatchEnabledPhases
+sro_client	0x47bdd0	sub_47BDD0	CNIFEdit::DrawText
+sro_client	0x47be10	sub_47BE10	CNIFEdit::DispatchInputTree
+sro_client	0x47c640	sub_47C640	CNIFEdit::OnMove
+sro_client	0x47c670	sub_47C670	CNIFEdit::OnFocusChanged
+sro_client	0x47c6e0	sub_47C6E0	CNIFEdit::OnMouseWheel
+sro_client	0x47c750	sub_47C750	CNIFEdit::SetTextFormatted
+sro_client	0x47c7c0	sub_47C7C0	CNIFEdit::SetText
+sro_client	0x47cc20	sub_47CC20	CNIFEdit::SetNumberTextGrouped
+sro_client	0x47ccc0	sub_47CCC0	CNIFEdit::GetText
+sro_client	0x47cd10	sub_47CD10	CNIFEdit::EnsureCaretVisible
+sro_client	0x47cdb0	sub_47CDB0	CNIFEdit::ClearPlaceholder
+sro_client	0x47ce00	sub_47CE00	TruncateMultiByte (CNIFEdit.cpp)
+sro_client	0x47ce50	sub_47CE50	CNIFEdit::SyncTextFromBuffer
+sro_client	0x47d3f0	sub_47D3F0	CNIFEdit::IsFocused
+sro_client	0x47d430	sub_47D430	CNIFEdit::SetMinNumber
+sro_client	0x47d450	sub_47D450	CNIFEdit::SetMaxNumber
+sro_client	0x47d760	sub_47D760	CNIFEdit::SetMaxLength
+sro_client	0x47d7d0	sub_47D7D0	CNIFEdit::SetClampToMin
+sro_client	0x47d7e0	sub_47D7E0	CNIFEdit::SetClampToMax
+sro_client	0x47d810	sub_47D810	CNIFEdit::SetHighlighted
+sro_client	0x47d860	sub_47D860	CNIFEdit::SetEditStyle
+sro_client	0x47d930	sub_47D930	CNIFEdit::AddEditStyle
+sro_client	0x47d970	sub_47D970	CNIFEdit::RemoveEditStyle
+sro_client	0x47d990	sub_47D990	CNIFEdit::SetWidth
+sro_client	0x47d9d0	sub_47D9D0	CNIFEdit::StaticWndProc
+sro_client	0x47da00	sub_47DA00	CNIFEdit::RefreshImeText
+sro_client	0x47dac0	sub_47DAC0	CNIFEdit::BeginImeComposition
+sro_client	0x47db20	sub_47DB20	CNIFEdit::OnImeComposition
+sro_client	0x47ddc0	sub_47DDC0	CNIFEdit::InsertCompositionText
+sro_client	0x47deb0	sub_47DEB0	CNIFEdit::GetCharacterWidth
+sro_client	0x47def0	sub_47DEF0	CNIFEdit::PositionImeCandidateWindow
+sro_client	0x47dfd0	sub_47DFD0	CNIFEdit::ClearTextBuffer
+sro_client	0x47e020	sub_47E020	GetClipboardText (CNIFEdit.cpp)
+sro_client	0x47e150	sub_47E150	CNIFEdit::EditWndProc
+sro_client	0x47e740	sub_47E740	CNIFEdit::ShowScrollBar
+sro_client	0x47e760	sub_47E760	CNIFEdit::GetScrollMaximum
+sro_client	0x47e7a0	sub_47E7A0	CNIFEdit::SetScrollPositionAndCaret
+sro_client	0x47ef40	sub_47EF40	CNIFEdit::`vector deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x46d920	sub_46D920	SetNIFClippedViewport
+sro_client	0x60a550	sub_60A550	CNIFMenuButton::DestroyObject
+sro_client	0x60abb0	sub_60ABB0	CNIFMenuButton::GetSharedDispatchMetadata
+sro_client	0x60abc0	sub_60ABC0	CNIFMenuButton::CNIFMenuButton
+sro_client	0x60abf0	sub_60ABF0	CNIFMenuButton::GetClassMetadataAddress
+sro_client	0x60ac00	sub_60AC00	CNIFMenuButton::~CNIFMenuButton
+sro_client	0x60ac20	sub_60AC20	CNIFMenuButton::OnChildrenCreated
+sro_client	0x60ac40	sub_60AC40	CNIFMenuButton::SetText
+sro_client	0x60ac70	sub_60AC70	CNIFMenuButton::GetCaptionOverflow
+sro_client	0x60ae00	sub_60AE00	CNIFMenuButton::`vector deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60af40	sub_60AF40	CNIFMenuButton::GetClassMetadataValue
+sro_client	0x60af50	sub_60AF50	CNIFMenuButton::CreateObject
+sro_client	0x60b320	sub_60B320	CNIFMenuButton::`scalar deleting destructor'
+sro_client	0x4723d0	sub_4723D0	CNIFBarWnd::GetClassMetadataAddress
+sro_client	0x4723e0	sub_4723E0	CNIFBarWnd::GetClassMetadataValue
+sro_client	0x4723f0	sub_4723F0	CNIFBarWnd::CreateObject
+sro_client	0x472460	sub_472460	CNIFBarWnd::DestroyObject
+sro_client	0x472480	sub_472480	CNIFBarWnd::CNIFBarWnd
+sro_client	0x472520	sub_472520	CNIFBarWnd::`scalar deleting destructor'
+sro_client	0x472540	sub_472540	CNIFBarWnd::~CNIFBarWnd
+sro_client	0x4725d0	sub_4725D0	CNIFBarWnd::OnCreate
+sro_client	0x472690	sub_472690	CNIFBarWnd::SetExtentAlias
+sro_client	0x472730	sub_472730	CNIFBarWnd::VirtualHook40
+sro_client	0x472740	sub_472740	CNIFBarWnd::ResetParts
+sro_client	0x472800	sub_472800	CNIFBarWnd::ReleasePartTextures
+sro_client	0x472850	sub_472850	CNIFBarWnd::ResetPartUVs
+sro_client	0x472900	sub_472900	CNIFBarWnd::RebuildGeometry
+sro_client	0x472a40	sub_472A40	CNIFBarWnd::SetPrimaryTextureName
+sro_client	0x472c30	sub_472C30	CNIFBarWnd::LoadPartTextures
+sro_client	0x472ea0	sub_472EA0	CNIFBarWnd::SetText
+sro_client	0x472eb0	sub_472EB0	CNIFBarWnd::DispatchEnabledPhases
+sro_client	0x473530	sub_473530	CNIFBarWnd::`vector deleting destructor' (CNIFTextBoard thunk)
 sro_client	0xbc7ff0	sub_BC7FF0	CResObject::GetMaterial
 sro_client	0xbc8050	sub_BC8050	CResObject::GetMaterialCount
 sro_client	0xbc4f80	sub_BC4F80	CPrimMtrlSet::GetMaterialCount (inline)
@@ -25518,3 +25604,52 @@ sro_client	0xc28930	sub_C28930	WriteCompoundFileHeader
 sro_client	0xc1c940	sub_C1C940	TextureFormatBlockSize (CPrimTexture.cpp static)
 sro_client	0xc37d60	sub_C37D60	g_poolRTMesh.Delete (inline CMemPool)
 sro_client	0xc37e60	sub_C37E60	g_poolRTMeshDynamic.Delete (inline CMemPool)
+sro_client	0x5a63a0	sub_5A63A0	CNIFFriendSlot::CNIFFriendSlot
+sro_client	0x5a63e0	sub_5A63E0	CNIFFriendSlot::~CNIFFriendSlot
+sro_client	0x5a6960	sub_5A6960	CNIFFriendSlot::`scalar deleting destructor'
+sro_client	0x5a68d0	sub_5A68D0	CNIFFriendSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5a68f0	sub_5A68F0	CNIFFriendSlot::CreateObject
+sro_client	0x5a62d0	sub_5A62D0	CNIFFriendSlot::DestroyObject
+sro_client	0x5a63d0	sub_5A63D0	CNIFFriendSlot::GetClassMetadataAddress
+sro_client	0x5a68e0	sub_5A68E0	CNIFFriendSlot::GetClassMetadataValue
+sro_client	0x5a6390	sub_5A6390	CNIFFriendSlot::GetSharedDispatchMetadata
+sro_client	0x5a8880	sub_5A8880	CNIFFriendSlot::DispatchInputTree
+sro_client	0x5a9400	sub_5A9400	CNIFFriendSlot::OnBindControls
+sro_client	0x5a7990	sub_5A7990	CNIFFriendSlot::SetFriend
+sro_client	0x5b3d70	sub_5B3D70	CNIFGuildUserSlot::CNIFGuildUserSlot
+sro_client	0x5b3db0	sub_5B3DB0	CNIFGuildUserSlot::~CNIFGuildUserSlot
+sro_client	0x5b4660	sub_5B4660	CNIFGuildUserSlot::`scalar deleting destructor'
+sro_client	0x5b4480	sub_5B4480	CNIFGuildUserSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5b44b0	sub_5B44B0	CNIFGuildUserSlot::CreateObject
+sro_client	0x5b3ac0	sub_5B3AC0	CNIFGuildUserSlot::DestroyObject
+sro_client	0x5b3da0	sub_5B3DA0	CNIFGuildUserSlot::GetClassMetadataAddress
+sro_client	0x5b44a0	sub_5B44A0	CNIFGuildUserSlot::GetClassMetadataValue
+sro_client	0x5b3d60	sub_5B3D60	CNIFGuildUserSlot::GetSharedDispatchMetadata
+sro_client	0x5b8790	sub_5B8790	CNIFGuildUserSlot::DispatchInputTree
+sro_client	0x5b9870	sub_5B9870	CNIFGuildUserSlot::OnBindControls
+sro_client	0x57acd0	sub_57ACD0	CNIFAllianceSlot::CNIFAllianceSlot
+sro_client	0x57ad10	sub_57AD10	CNIFAllianceSlot::~CNIFAllianceSlot
+sro_client	0x57b620	sub_57B620	CNIFAllianceSlot::`scalar deleting destructor'
+sro_client	0x57b590	sub_57B590	CNIFAllianceSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x57b5b0	sub_57B5B0	CNIFAllianceSlot::CreateObject
+sro_client	0x57ab80	sub_57AB80	CNIFAllianceSlot::DestroyObject
+sro_client	0x57ad00	sub_57AD00	CNIFAllianceSlot::GetClassMetadataAddress
+sro_client	0x57b5a0	sub_57B5A0	CNIFAllianceSlot::GetClassMetadataValue
+sro_client	0x57acc0	sub_57ACC0	CNIFAllianceSlot::GetSharedDispatchMetadata
+sro_client	0x57e820	sub_57E820	CNIFAllianceSlot::DispatchInputTree
+sro_client	0x57fdc0	sub_57FDC0	CNIFAllianceSlot::OnBindControls
+sro_client	0x57d0a0	sub_57D0A0	CNIFAllianceSlot::SetGuild
+sro_client	0x57d240	sub_57D240	CNIFAllianceSlot::UpdateSelection
+sro_client	0x5bc010	sub_5BC010	CNIFHostileSlot::CNIFHostileSlot
+sro_client	0x5bc050	sub_5BC050	CNIFHostileSlot::~CNIFHostileSlot
+sro_client	0x5bc430	sub_5BC430	CNIFHostileSlot::`scalar deleting destructor'
+sro_client	0x5bc3a0	sub_5BC3A0	CNIFHostileSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5bc3c0	sub_5BC3C0	CNIFHostileSlot::CreateObject
+sro_client	0x5bbda0	sub_5BBDA0	CNIFHostileSlot::DestroyObject
+sro_client	0x5bc040	sub_5BC040	CNIFHostileSlot::GetClassMetadataAddress
+sro_client	0x5bc3b0	sub_5BC3B0	CNIFHostileSlot::GetClassMetadataValue
+sro_client	0x5bc000	sub_5BC000	CNIFHostileSlot::GetSharedDispatchMetadata
+sro_client	0x5bdee0	sub_5BDEE0	CNIFHostileSlot::DispatchInputTree
+sro_client	0x5be5f0	sub_5BE5F0	CNIFHostileSlot::OnBindControls
+sro_client	0x5bd740	sub_5BD740	CNIFHostileSlot::SetGuild
+sro_client	0x5bd850	sub_5BD850	CNIFHostileSlot::UpdateSelection

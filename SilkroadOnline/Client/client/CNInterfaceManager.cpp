@@ -9,6 +9,8 @@
 #include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
 #include "CNIFSlot.h"               // g_CNIFSlotRuntimeClass (0x0115E030)
 #include "CNIFCheckBox.h"           // g_CNIFCheckBoxRuntimeClass (0x0115E0D0)
+#include "CNIFBarWnd.h"             // g_CNIFBarWndRuntimeClass (0x0115DF08)
+#include "CNIFEdit.h"               // g_CNIFEditRuntimeClass (0x0115E010)
 #include "CNIFBothSidesGauge.h"     // g_CNIFBothSidesGaugeRuntimeClass (0x0115E050)
 #include "CNIFSpinButtonCtrl.h"     // g_CNIFSpinButtonCtrlRuntimeClass (0x0115E368)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
@@ -24,12 +26,10 @@
 extern SGWndRuntimeClass g_CNIFMainFrameRuntimeClass;       // 0x0115DFA8  CNIFMainFrame
 extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFFrame
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
-extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
 extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFPageManager
-extern SGWndRuntimeClass g_CNIFBarWndRuntimeClass;          // 0x0115DF08  CNIFBarWnd
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 
 // 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.

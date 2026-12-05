@@ -1939,6 +1939,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
@@ -1947,15 +1948,20 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBarWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFriendSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \

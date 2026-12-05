@@ -5,6 +5,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "CNInterfaceResource.h"   // g_NInterfaceResource: the sriflib settings (0x115DD40)
 
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x0115E260: "CNIFHelperBubbleWindow", sizeof 0x7C8, base CNIFStretchWnd.
@@ -13,10 +14,6 @@ SGWndRuntimeClass g_CNIFHelperBubbleWindowRuntimeClass("CNIFHelperBubbleWindow",
                                                        CNIFHelperBubbleWindow::DestroyObject,
                                                        &g_CNIFStretchWndRuntimeClass,
                                                        sizeof(CNIFHelperBubbleWindow), 0);
-
-// 0x0115DD74 / 0x0115DD78: the sriflib screen size (the placement keeps the bubble inside it).
-extern int g_nNIFScreenWidth;
-extern int g_nNIFScreenHeight;
 
 namespace
 {
@@ -199,13 +196,13 @@ void CNIFHelperBubbleWindow::PositionNear(const RECT* pTarget, DWORD dwAnchor)
     }
     else
     {
-        if ( pTarget->right + pBubble->m_nTextWidth + pTarget->left + 20 <= g_nNIFScreenWidth )
+        if ( pTarget->right + pBubble->m_nTextWidth + pTarget->left + 20 <= g_NInterfaceResource.m_sizeScreen.cx )
             x = pTarget->right + pTarget->left + 8;
         else
             x = pTarget->left - pBubble->m_nTextWidth - 8;
         y = pTarget->top + 8;
-        if ( pBubble->m_nTextHeight + y >= g_nNIFScreenHeight - 15 )
-            y = g_nNIFScreenHeight - pBubble->m_nTextHeight - 15;
+        if ( pBubble->m_nTextHeight + y >= g_NInterfaceResource.m_sizeScreen.cy - 15 )
+            y = g_NInterfaceResource.m_sizeScreen.cy - pBubble->m_nTextHeight - 15;
     }
     pBubble->MoveTo(x, y);
 
