@@ -33843,3 +33843,11 @@ sro_client	0xcb7140	sub_CB7140	AllocateEFStagingBuffers
 sro_client	0xcb1740	sub_CB1740	CreateEFDeviceObjects
 sro_client	0xcb0f60	sub_CB0F60	ReleaseEFDeviceObjects
 sro_client	0x854e30	sub_854E30	TransformPoint3Affine
+sro_client	0xc893f0	sub_C893F0	CEFElement::ApplyKeyCommands
+sro_client	0xc89140	sub_C89140	CEEBlend<Vector,defblend<Vector>>::Evaluate
+sro_client	0xc87e20	sub_C87E20	defblend<Vector>::Blend
+sro_client	0xc90b80	sub_C90B80	SEECFuncP0<CEFUpdater>::Execute
+sro_client	0xc92700	sub_C92700	SEECFuncP1<CEFUpdater,SEFStaticEmit>::Execute
+sro_client	0xc90ba0	sub_C90BA0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::BindParameter0 (vslot 0; identical code shared with SEECommandP1<T>)
+sro_client	0xc90bc0	sub_C90BC0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::GetParameter0 (vslot 2; identical code shared with SEECommandP1<T>)
+sro_client	0x410920	sub_410920	D3DXVECTOR3::operator+= (Vector3 AddAssign, inline)
