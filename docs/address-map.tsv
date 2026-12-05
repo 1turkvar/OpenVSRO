@@ -34909,3 +34909,16 @@ sro_client	0x7b41f0	sub_7B41F0	CIFPetMiniInfo::UpdateChildrenAndOrder
 sro_client	0x7b4650	sub_7B4650	CIFPetMiniInfo::OnTimer
 sro_client	0x7b4730	sub_7B4730	CIFPetMiniInfo::UpdateStatusEffects
 sro_client	0x7b4800	sub_7B4800	CIFPetMiniInfo::BindPet
+sro_client	0x722320	sub_722320	CIFAlchemyBox::CIFAlchemyBox
+sro_client	0x722360	sub_722360	CIFAlchemyBox::~CIFAlchemyBox
+sro_client	0x722440	sub_722440	CIFAlchemyBox::CreateObject
+sro_client	0x7222e0	sub_7222E0	CIFAlchemyBox::DestroyObject
+sro_client	0x722350	sub_722350	CIFAlchemyBox::GetClassMetadataAddress
+sro_client	0x722430	sub_722430	CIFAlchemyBox::GetClassMetadataValue
+sro_client	0x722310	sub_722310	CIFAlchemyBox::GetSharedDispatchMetadata
+sro_client	0x722400	sub_722400	CIFAlchemyBox::SetText
+sro_client	0x722770	sub_722770	CIFAlchemyBox::OnCreate
+sro_client	0x7226c0	sub_7226C0	CIFAlchemyBox::SetVisible
+sro_client	0x7224d0	sub_7224D0	CIFAlchemyBox::SelectTab
+sro_client	0x722410	sub_722410	CIFAlchemyBox::OnCloseClicked
+sro_client	0x7226f0	sub_7226F0	CIFAlchemyBox::OnTabClicked
