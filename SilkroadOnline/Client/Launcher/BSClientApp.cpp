@@ -43,7 +43,7 @@ BOOL CBSClientApp::InitInstance()
                   "Initializing Network Library failed..[ error_code(%d) ] \n Now Silkroad Online "
                   "Launcher is closing..",
                   nError);
-        MessageBoxA(NULL, szMessage, "Silkroad Online", MB_ICONHAND);
+        ::MessageBoxA(NULL, szMessage, "Silkroad Online", MB_ICONHAND);
         return FALSE;
     }
 
@@ -113,7 +113,7 @@ BOOL CBSClientApp::LoadMediaPk2()
 
     if (!m_FileManager.LoadDll(LString(szDll, strlen(szDll))))
     {
-        MessageBoxA(NULL,
+        ::MessageBoxA(NULL,
                     " Couldn't find FileManager.dll \n Now Silkroad Online Launcher is closing..",
                     "Silkroad Online", MB_ICONHAND);
         return FALSE;
@@ -124,7 +124,7 @@ BOOL CBSClientApp::LoadMediaPk2()
                                              LAUNCHER_PACK_KEY);
     if (m_pMediaPk2 == NULL)
     {
-        MessageBoxA(NULL,
+        ::MessageBoxA(NULL,
                     " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
                     "Silkroad Online", MB_ICONHAND);
         return FALSE;

@@ -11,6 +11,12 @@ template <class T> class IQue;
 
 // MFC-style runtime class record (20 bytes). The network engine creates its worker objects
 // (proactors, peer processes, the maintainer) from these records.
+// The launcher links MFC statically, and its MFC sources (Launcher/StdAfx.h first) see MFC's own
+// struct CRuntimeClass. Those sources only name the record through pointers and the static
+// members of BS_DECLARE_RUNTIME_CLASS, whose decorated names are the same for both structs
+// (UCRuntimeClass@@), so the definition below is left out there; the launcher's sources that
+// create or implement runtime classes (ClientProcess.cpp) do not include MFC.
+#ifndef __AFX_H__
 struct CRuntimeClass
 {
     // Calls m_pfnCreateObject inside a structured exception handler; NULL when there is no
@@ -30,6 +36,7 @@ struct CRuntimeClass
 };
 
 C_ASSERT(sizeof(CRuntimeClass) == 20);
+#endif
 
 // Declares the static record, GetRuntimeClass and (DYNCREATE) the factory / deleter pair.
 #define BS_DECLARE_RUNTIME_CLASS(class_name)                                                \

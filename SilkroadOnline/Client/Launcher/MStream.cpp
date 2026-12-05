@@ -55,7 +55,7 @@ void CMStream::Read(void* pBuffer, size_t cb)
     if (cb + m_dwRead > m_dwLimit)
     {
         // "Memory: reading data beyond the size?"
-        MessageBoxA(NULL,
+        ::MessageBoxA(NULL,
                     "Memory \xBB\xE7\xC0\xCC\xC1\xEE \xC3\xCA\xB0\xFA\xC7\xD8\xBC\xAD "
                     "\xB5\xA5\xC0\xCC\xC5\xCD \xC0\xD0\xC0\xB8\xBD\xC7\xB6\xF3\xB1\xB8?",
                     "BSO", 0);

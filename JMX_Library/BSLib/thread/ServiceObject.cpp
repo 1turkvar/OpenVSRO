@@ -25,6 +25,10 @@ CBase* CRuntimeClass::CreateObject()
     return NULL;
 }
 
+// The launcher (BS_LINKS_MFC) links MFC statically: MFC's CRuntimeClass::IsDerivedFrom
+// (nafxcw objcore.obj) has the same decorated name and walks m_pBaseClass at +10 the same way, so
+// that link takes MFC's.
+#ifndef BS_LINKS_MFC
 BOOL CRuntimeClass::IsDerivedFrom(const CRuntimeClass* pBaseClass) const
 {
     const CRuntimeClass* pClass = this;
@@ -36,6 +40,7 @@ BOOL CRuntimeClass::IsDerivedFrom(const CRuntimeClass* pBaseClass) const
     }
     return FALSE;
 }
+#endif
 
 BOOL CBase::IsKindOf(const CRuntimeClass* pClass) const
 {

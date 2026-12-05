@@ -312,7 +312,7 @@ BOOL LoadPackFiles(const char* pszDir, CPackFileManager* pManager)
     if (hFind == INVALID_HANDLE_VALUE)
         return TRUE;
 
-    LString strLower;
+    std::string strLower;   // StringToLowerMbcs (BSLib/file/IFile.h) takes the library string
     LString strPath;
     for (;;)
     {

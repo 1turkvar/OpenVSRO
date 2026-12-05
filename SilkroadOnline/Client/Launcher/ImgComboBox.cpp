@@ -47,7 +47,7 @@ BOOL CImgComboBox::LoadImages(const char* pszBox, const char* pszButton)
 {
     COMBOBOXINFO cbi;
     cbi.cbSize = sizeof(cbi);
-    if (!GetComboBoxInfo(m_hWnd, &cbi))
+    if (!::GetComboBoxInfo(m_hWnd, &cbi))
         return FALSE;
     CopyRect(&m_rcButton, &cbi.rcButton);
     CopyRect(&m_rcItem, &cbi.rcItem);

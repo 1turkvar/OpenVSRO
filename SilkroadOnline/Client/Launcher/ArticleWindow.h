@@ -71,6 +71,7 @@ public:
     IMAGE_DC        m_back;             // +224 back buffer
     IMAGE_DC        m_bg;               // +238 background image (old bitmap never stored)
     CRect           m_rcClient;         // +24C
+    DWORD           m_dw25C;            // +25C never used
     COLORREF        m_crLink;           // +260 hovered links
     bool            m_bLinkUnderline;   // +264
     CString         m_str268;           // +268 not used

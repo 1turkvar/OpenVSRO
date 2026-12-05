@@ -1736,7 +1736,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CITeleportGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CISkillObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIItem.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client${C}.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CImitationObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EquipGearByLevel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIntLerp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMovementCtl.obj \
@@ -2768,6 +2768,148 @@ client_lib: $(LIBDIR)\sro_client.lib
 $(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJ)\ThirdParty\jpeg-6b $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
+
+# >>> launcher
+# Silkroad.exe, the launcher (SilkroadOnline\Client\Launcher): an MFC dialog application, MFC linked
+# statically (no _AFXDLL: afx.h picks nafxcw.lib / libcmt.lib). Not SRO_CLIENT: its containers use
+# the locked CPoolAllocator (BSLib\PoolStl.h) and it links the base BSLib / BSNet libraries (the 2008
+# CNetEngine layout, JMX_FRAMEWORK_2011 undefined). Every object of the link sees the same container
+# types (BSLib\PoolAllocator.h), so BSLib and BSNet are built a second time for it into
+# $(LN_OBJ) / $(LN_LIBDIR) like the farm build, and AutoFileManager.cpp and the framework client-net
+# bases are compiled again, AutoFileManager with LAUNCHER_DEFS.
+# Resources: the repository has no launcher .rc (no original data is kept here). "nmake launcher
+# LAUNCHER_RES=<path to your own Silkroad.exe>" copies the dialogs, bitmaps, icons and strings of
+# that exe into $(LN_OBJ)\Launcher.res with tools\copy_pe_resources.py and links them in; without it
+# the exe links but its dialogs cannot open.
+LN_OBJ = $(OBJ)\ln
+LN_LIBDIR = $(LIBDIR)\ln
+LN_DEFS = $(LAUNCHER_DEFS) /DBS_LINKS_MFC /DBS_CONTAINER_ALLOCATOR_HEADER=\"BSLib/PoolAllocator.h\" \
+          /D_CRT_SECURE_NO_DEPRECATE /ISilkroadOnline\Client /ISilkroadOnline \
+          /IThirdParty\zlib-1.1.4
+LN_BSLIB_OBJS = $(BSLIB_OBJS:\obj\BSLib=\obj\ln\BSLib) $(LN_OBJ)\BSLib\PoolSpinLock.obj
+LN_BSNET_OBJS = $(BSNET_OBJS:\obj\BSNet=\obj\ln\BSNet)
+LN_LIBS = $(LN_LIBDIR)\BSNet.lib $(LN_LIBDIR)\BSLib.lib
+# zlib 1.1.4 (the official library sources in ThirdParty; the launcher's "inflate 1.1.4" string):
+# the file transfer manager uncompresses the received patch files with uncompress().
+LN_ZLIB_OBJS = \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\adler32.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\compress.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\crc32.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\deflate.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\gzio.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\infblock.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\infcodes.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\inffast.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\inflate.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\inftrees.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\infutil.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\trees.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\uncompr.obj \
+	$(LN_OBJ)\ThirdParty\zlib-1.1.4\zutil.obj
+LN_OBJS = \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\Agreement.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ArticleManager.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ArticleWindow.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\BSClientApp.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\BSClientDlg.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\BitmapCheckButton.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ClientNet.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ClientNetData.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ClientProcess.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ConfigWindow.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DIB.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DXVersion.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DialogUtil.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DivisionInfoButton.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DivisionManager.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DivisionWindow.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DlgHoverButton.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DlgSelectHomePage.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DownloadMgr.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\DownloadWindow.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\FStream.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\HTMLDrawer.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ImageResource.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ImgComboBox.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ImgScrollBar.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ImgStaticWnd.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\LauncherConfig.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\MStream.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\MemDC.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\Progress.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\TextParser.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\TextStringManager.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ToolBarButton.obj \
+	$(LN_OBJ)\SilkroadOnline\Client\Launcher\ToolBarManager.obj \
+	$(LN_OBJ)\Common\Framework\ClientNetBase.obj \
+	$(LN_OBJ)\Common\Framework\FileTransMgrFM.obj \
+	$(LN_OBJ)\Common\Framework\MassiveMsg.obj \
+	$(LN_OBJ)\Common\Framework\PeerTable.obj \
+	$(LN_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj
+LN_SYSLIBS = kernel32.lib user32.lib gdi32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib \
+             comctl32.lib ws2_32.lib wininet.lib winmm.lib version.lib shlwapi.lib iphlpapi.lib
+LN_RES =
+!IFDEF LAUNCHER_RES
+LN_RES = $(LN_OBJ)\Launcher.res
+!ENDIF
+
+launcher: $(BIN)\Silkroad.exe
+
+$(LN_OBJ)\SilkroadOnline\Client\Launcher $(LN_OBJ)\Common\Framework $(LN_OBJ)\JMX_Library\GFXFileManager \
+$(LN_OBJ)\BSLib $(LN_OBJ)\BSNet $(LN_LIBDIR) $(LN_OBJ)\ThirdParty\zlib-1.1.4:
+	@if not exist $@ mkdir $@
+
+{JMX_Library\BSLib}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSLib\thread}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSLib\file}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSLib\Util}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSLib\NewSchedule}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSLib\DB}.cpp{$(LN_OBJ)\BSLib}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSLib\ /Fd$(LN_OBJ)\BSLib\ $<
+
+{JMX_Library\BSNet}.cpp{$(LN_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSNet\ /Fd$(LN_OBJ)\BSNet\ $<
+
+{JMX_Library\BSNet\security}.cpp{$(LN_OBJ)\BSNet}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\BSNet\ /Fd$(LN_OBJ)\BSNet\ $<
+
+$(LN_LIBDIR)\BSLib.lib: $(LN_OBJ)\BSLib $(LN_LIBDIR) $(LN_BSLIB_OBJS)
+	lib $(LIBFLAGS) /out:$@ $(LN_BSLIB_OBJS)
+
+$(LN_LIBDIR)\BSNet.lib: $(LN_OBJ)\BSNet $(LN_LIBDIR) $(LN_BSNET_OBJS)
+	lib $(LIBFLAGS) /out:$@ $(LN_BSNET_OBJS)
+
+{SilkroadOnline\Client\Launcher}.cpp{$(LN_OBJ)\SilkroadOnline\Client\Launcher}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\SilkroadOnline\Client\Launcher\ /Fd$(LN_OBJ)\SilkroadOnline\Client\Launcher\ $<
+
+{Common\Framework}.cpp{$(LN_OBJ)\Common\Framework}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\Common\Framework\ /Fd$(LN_OBJ)\Common\Framework\ $<
+
+{JMX_Library\GFXFileManager}.cpp{$(LN_OBJ)\JMX_Library\GFXFileManager}.obj::
+	cl $(CFLAGS) $(LN_DEFS) /Fo$(LN_OBJ)\JMX_Library\GFXFileManager\ /Fd$(LN_OBJ)\JMX_Library\GFXFileManager\ $<
+
+{ThirdParty\zlib-1.1.4}.c{$(LN_OBJ)\ThirdParty\zlib-1.1.4}.obj::
+	cl $(CFLAGS) /wd4131 /wd4244 /wd4996 /Fo$(LN_OBJ)\ThirdParty\zlib-1.1.4\ /Fd$(LN_OBJ)\ThirdParty\zlib-1.1.4\ $<
+
+$(LN_OBJ)\Launcher.res: $(LAUNCHER_RES)
+	python -I tools\copy_pe_resources.py "$(LAUNCHER_RES)" $@
+
+$(BIN)\Silkroad.exe: $(BIN) $(LN_OBJ)\SilkroadOnline\Client\Launcher $(LN_OBJ)\Common\Framework \
+                     $(LN_OBJ)\JMX_Library\GFXFileManager $(LN_OBJ)\ThirdParty\zlib-1.1.4 $(LN_LIBS) \
+                     $(LN_OBJS) $(LN_ZLIB_OBJS) $(LN_RES)
+	link $(LDFLAGS) /out:$@ $(LN_OBJS) $(LN_ZLIB_OBJS) $(LN_RES) $(LN_LIBS) $(LN_SYSLIBS)
+	$(MT_EMBED)
+# <<< launcher
 
 clean:
 	@if exist $(OUT) rmdir /s /q $(OUT)

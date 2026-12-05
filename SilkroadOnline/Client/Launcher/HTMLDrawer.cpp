@@ -401,7 +401,7 @@ CFont* CHTMLFont::CreateFont(CDC* pDC) const
         dPixels = (double)GetDeviceCaps(hDC, LOGPIXELSY) * m_dSize;
     else
         dPixels = m_dSize * 90.0;
-    pFont->Attach(CreateFontA((int)-(dPixels / 72.0), 0, 0, 0, m_bBold ? FW_SEMIBOLD : FW_NORMAL,
+    pFont->Attach(::CreateFontA((int)-(dPixels / 72.0), 0, 0, 0, m_bBold ? FW_SEMIBOLD : FW_NORMAL,
                               m_bItalic, m_bUnderline, FALSE, (BYTE)m_wCharSet, 0, 0, 0, 0,
                               m_strFace));
     return pFont;

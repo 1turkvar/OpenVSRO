@@ -48,7 +48,8 @@ struct SClientNetSharedBase
     DWORD               dwFilesDone;    // +28
     CLIENT_PATCH_FILE*  pCurrentFile;   // +2C
     BYTE                byFilePercent;  // +30
-    BYTE                b34;            // +34  from 0x6902
+    BYTE                abyPad31[3];    // +31  never written (b34 is at +34)
+    BYTE                b34;           // +34  from 0x6902
     BYTE                b35;            // +35  from 0x6902
     DWORD               dw38;           // +38  from 0x6902
 };

@@ -89,7 +89,7 @@ namespace
         if ((int)(INT_PTR)ShellExecuteA(NULL, "open", szFile, szParameters, NULL, SW_SHOWNORMAL)
             < 32)
         {
-            MessageBoxA(NULL, "Explorer Execute ERROR", "Silkroad Online", 0);
+            ::MessageBoxA(NULL, "Explorer Execute ERROR", "Silkroad Online", 0);
         }
     }
 
@@ -220,7 +220,7 @@ BOOL CBSClientDlg::OnInitDialog()
 
     if (!theApp.LoadMediaPk2())
     {
-        MessageBoxA(NULL, "Failed To Initialize FileManager.", "Silkroad Online", MB_ICONHAND);
+        ::MessageBoxA(NULL, "Failed To Initialize FileManager.", "Silkroad Online", MB_ICONHAND);
         ReleaseAll();
         theApp.ExitInstance();
         exit(0);
@@ -322,7 +322,7 @@ bool CBSClientDlg::LoadServerConfig()
 {
     if (!LoadDivisionInfo())
     {
-        MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_CONNECT_IP").c_str(), "Silkroad Online",
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_CONNECT_IP").c_str(), "Silkroad Online",
                     MB_ICONHAND);
         return false;
     }
@@ -330,7 +330,7 @@ bool CBSClientDlg::LoadServerConfig()
     HANDLE hFile = theApp.m_pMediaPk2->Open("SV.T", GENERIC_READ, 0);
     if (hFile == INVALID_HANDLE_VALUE)
     {
-        MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_VERSION").c_str(), "Silkroad Online",
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_VERSION").c_str(), "Silkroad Online",
                     MB_ICONHAND);
         return false;
     }
@@ -345,7 +345,7 @@ bool CBSClientDlg::LoadServerConfig()
     hFile = theApp.m_pMediaPk2->Open("GATEPORT.TXT", GENERIC_READ, 0);
     if (hFile == INVALID_HANDLE_VALUE)
     {
-        MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_CONNECT_PORT").c_str(),
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_LOAD_CONNECT_PORT").c_str(),
                     "Silkroad Online", MB_ICONHAND);
         return false;
     }
@@ -353,7 +353,7 @@ bool CBSClientDlg::LoadServerConfig()
     theApp.m_pMediaPk2->Close(hFile);
     if (strlen(szPort) < 1)
     {
-        MessageBoxA(NULL, GetUiText("UILM_MSG_INVALID_CONNECT_PORT").c_str(), "Silkroad Online",
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_INVALID_CONNECT_PORT").c_str(), "Silkroad Online",
                     MB_ICONHAND);
         return false;
     }
@@ -708,12 +708,12 @@ bool CBSClientDlg::Connect()
     if (byResult == CLIENTNET_START_NO_GATEWAY)
     {
         sprintf(szText, GetUiText("UILM_MSG_GATEWAY_NOT_IN_SERVICE").c_str(), "http://");
-        MessageBoxA(NULL, szText, "Silkroad Online", 0);
+        ::MessageBoxA(NULL, szText, "Silkroad Online", 0);
     }
     else
     {
         sprintf(szText, GetUiText("UILM_MSG_FAILED_INIT_NETENGINE").c_str(), byResult, dwError);
-        MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONEXCLAMATION);
+        ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONEXCLAMATION);
     }
     ShowDivisionWindow();
     return false;
@@ -751,7 +751,7 @@ void CBSClientDlg::CheckDirectX()
         {
             char szError[1024];
             sprintf(szError, "Explorer Execute Error (%d)", hResult);
-            MessageBoxA(NULL, szError, "Silkroad Online", 0);
+            ::MessageBoxA(NULL, szError, "Silkroad Online", 0);
         }
         return;
     }
@@ -760,7 +760,7 @@ void CBSClientDlg::CheckDirectX()
     CreateMutexA(NULL, FALSE, "Ready");
     if (GetLastError() == ERROR_ALREADY_EXISTS)
     {
-        MessageBoxA(NULL, "Critical Error!! Mutex already created!!", "Silkroad Online",
+        ::MessageBoxA(NULL, "Critical Error!! Mutex already created!!", "Silkroad Online",
                     MB_ICONHAND);
         ReleaseAll();
         theApp.ExitInstance();
@@ -815,7 +815,7 @@ void CBSClientDlg::RunReplacer()
 
     if (GetFileAttributesA(szReplacer) == INVALID_FILE_ATTRIBUTES)
     {
-        MessageBoxA(NULL, GetUiText("UILM_MSG_NOTEXITS_REPLACERFILE").c_str(),
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_NOTEXITS_REPLACERFILE").c_str(),
                     "Silkroad Online", MB_ICONHAND);
         return;
     }
@@ -836,7 +836,7 @@ void CBSClientDlg::RunReplacer()
         DWORD dwError = GetLastError();
         char szText[1024];
         sprintf(szText, GetUiText("UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE").c_str(), dwError);
-        MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
+        ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
     }
 }
 
@@ -926,7 +926,7 @@ void CBSClientDlg::OnBnClickedStart()
         DWORD dwError = GetLastError();
         char szText[256];
         sprintf(szText, GetUiText("UILM_MSG_FAILED_EXECUTE_CLIENT").c_str(), dwError);
-        MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
+        ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
     }
 }
 
@@ -1034,7 +1034,7 @@ LRESULT CBSClientDlg::OnPatchResult(WPARAM wParam, LPARAM lParam)
         if (byError)
         {
             sprintf(szText, "Download Manager Init Failed with [ error_code = (%d)]", byError);
-            MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
+            ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
         }
         else
         {
@@ -1045,17 +1045,17 @@ LRESULT CBSClientDlg::OnPatchResult(WPARAM wParam, LPARAM lParam)
 
     case 3:
         sprintf(szText, GetUiText("UILM_MSG_GATEWAY_NOT_IN_SERVICE").c_str(), "http://");
-        MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONEXCLAMATION);
+        ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONEXCLAMATION);
         break;
 
     case 4:
-        MessageBoxA(NULL, GetUiText("UILM_MSG_DETECTED_ABNORMAL_MODULE").c_str(), "WARNING",
+        ::MessageBoxA(NULL, GetUiText("UILM_MSG_DETECTED_ABNORMAL_MODULE").c_str(), "WARNING",
                     MB_ICONHAND);
         break;
 
     case 5:     // patching disabled: offer the web page, then close
     {
-        int nAnswer = MessageBoxA(NULL, GetUiText("UILM_MSG_DETECTED_PATCH_DIABLE").c_str(),
+        int nAnswer = ::MessageBoxA(NULL, GetUiText("UILM_MSG_DETECTED_PATCH_DIABLE").c_str(),
                                   "Silkroad Onlone", MB_YESNO | MB_ICONEXCLAMATION);
         if (nAnswer == IDYES)
         {
@@ -1067,7 +1067,7 @@ LRESULT CBSClientDlg::OnPatchResult(WPARAM wParam, LPARAM lParam)
             if ((int)(INT_PTR)ShellExecuteA(NULL, "open", szFile, szParameters, NULL,
                                             SW_SHOWNORMAL) < 32)
             {
-                MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_EXECUTE_EXPLORER").c_str(),
+                ::MessageBoxA(NULL, GetUiText("UILM_MSG_FAILED_EXECUTE_EXPLORER").c_str(),
                             "Silkroad Online", 0);
             }
         }
@@ -1128,7 +1128,7 @@ LRESULT CBSClientDlg::OnDownloadError(WPARAM wParam, LPARAM)
 {
     char szText[256];
     sprintf(szText, GetUiText("UILM_MSG_FAILED_PATCH").c_str(), wParam);
-    MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
+    ::MessageBoxA(NULL, szText, "Silkroad Online", MB_ICONHAND);
     ReleaseAll();
     theApp.ExitInstance();
     return 0;

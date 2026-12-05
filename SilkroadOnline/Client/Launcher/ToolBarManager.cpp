@@ -107,7 +107,7 @@ BOOL CToolBarManager::OnButtonClicked(BYTE byIndex)
         if ((int)(INT_PTR)ShellExecuteA(NULL, "open", szFile, szParameters, NULL, SW_SHOWNORMAL)
             < 32)
         {
-            MessageBoxA(NULL, "Explorer Execute ERROR", "Silkroad Online", 0);
+            ::MessageBoxA(NULL, "Explorer Execute ERROR", "Silkroad Online", 0);
         }
         return TRUE;
     }

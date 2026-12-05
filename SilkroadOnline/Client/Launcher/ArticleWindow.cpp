@@ -125,7 +125,7 @@ BOOL CArticleWindow::OnEraseBkgnd(CDC* pDC)
 
 void CArticleWindow::Redraw()
 {
-    if (!IsWindow(m_hWnd) || !IsWindowVisible(m_hWnd))
+    if (!IsWindow(m_hWnd) || !::IsWindowVisible(m_hWnd))
         return;
     DrawBackground();
     m_HTMLDrawer.Draw(&m_back.dc, m_ScrollBar.GetPos(), m_crLink, m_bLinkUnderline);
@@ -188,7 +188,7 @@ BOOL CArticleWindow::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 
 BOOL CArticleWindow::RedrawText()
 {
-    if (!IsWindow(m_hWnd) || !IsWindowVisible(m_hWnd))
+    if (!IsWindow(m_hWnd) || !::IsWindowVisible(m_hWnd))
         return FALSE;
     Redraw();
     // Without the scroll bar's 20 pixels on the right.
@@ -225,7 +225,7 @@ BOOL CArticleWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
 BOOL CArticleWindow::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 {
-    if (!IsWindow(m_hWnd) || !IsWindowVisible(m_hWnd))
+    if (!IsWindow(m_hWnd) || !::IsWindowVisible(m_hWnd))
         return FALSE;
     // Less than a notch (or down) scrolls down.
     m_ScrollBar.Scroll(zDelta / WHEEL_DELTA <= 0 ? 1 : -1);
@@ -308,14 +308,15 @@ BOOL CArticleWindow::Init()
 }
 
 // Only the back buffer's old bitmap is selected back (the background's was not kept); the
-// default WM_DESTROY handling is skipped.
+// default WM_DESTROY handling is skipped. (The original calls the protected static
+// CDC::SelectGdiObject, ::SelectObject plus CGdiObject::FromHandle; the handle object is not used.)
 void CArticleWindow::OnDestroy()
 {
     if (m_bg.pOldBitmap)
-        CDC::SelectGdiObject(m_bg.dc.m_hDC, m_bg.pOldBitmap->m_hObject);
+        ::SelectObject(m_bg.dc.m_hDC, m_bg.pOldBitmap->m_hObject);
     m_bg.dc.DeleteDC();
     if (m_back.pOldBitmap)
-        CDC::SelectGdiObject(m_back.dc.m_hDC, m_back.pOldBitmap->m_hObject);
+        ::SelectObject(m_back.dc.m_hDC, m_back.pOldBitmap->m_hObject);
     m_back.dc.DeleteDC();
 }
 

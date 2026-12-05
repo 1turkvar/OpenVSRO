@@ -23,6 +23,7 @@ class IFileManager;
 //   another order.
 
 #ifdef AUTOFILEMANAGER_LAUNCHER
+#include "BSLib/PoolStl.h"
 typedef LString AUTOFM_STRING;
 #else
 typedef std::string AUTOFM_STRING;
