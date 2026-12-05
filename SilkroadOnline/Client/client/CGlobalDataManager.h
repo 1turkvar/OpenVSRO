@@ -295,6 +295,12 @@ public:
     SItemOptAbilityRecord*     FindItemOptAbility(DWORD dwId);                     // 0x9371F0
     // 0x937250 (index FindRecordAt1656): the option level record dwId (m_mapItemOptLevel); NULL if none.
     SItemOptLevelRecord*       FindItemOptLevel(DWORD dwId);                       // 0x937250
+    // 0x9372F0 (index FindRecordAt1172): the item mall menu row wId (m_mapMallItemMenu); NULL if none.
+    CMallItemMenuListData*     FindMallItemMenu(WORD wId);                         // 0x9372F0
+    // 0x937D40 (index FindShopGroupData): the refshoptab row dwTabId (m_mapRefShopTab); NULL if none.
+    CRefShopTabData*           FindRefShopTab(DWORD dwTabId);                      // 0x937D40
+    // 0x93FA10 (index GetShopGroupRecord): FindRefShopTab's record part; NULL if none.
+    SRefShopTabData*           GetRefShopTabRecord(DWORD dwTabId);                 // 0x93FA10
     // 0x937E00: the leveldata.txt row object of byLevel (m_mapLevel); NULL if none.
     CLevelData*                FindLevelData(BYTE byLevel);                        // 0x937E00
     // 0x937F20: FindLevelData(byLevel)->GetData().
