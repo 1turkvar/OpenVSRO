@@ -35999,3 +35999,7 @@ sro_client	0x8ac610	sub_8AC610	BuildEquipmentData (GhostUserSpawn.cpp)
 sro_client	0x8ace90	sub_8ACE90	BuildRandomCharacterEquipment (GhostUserSpawn.cpp)
 sro_client	0x8ad030	sub_8AD030	SpawnGhostUsers (GhostUserSpawn.cpp)
 sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (NavPlaceMath.cpp)
+
+sro_client	0x849680	sub_849680	CGIGInterface::DestroyObject
+sro_client	0x8498d0	sub_8498D0	CGIGInterface::CreateObject
+sro_client	0x842090	sub_842090	DrawSegmentedHorizontalLine (ScreenPrimitives.cpp)

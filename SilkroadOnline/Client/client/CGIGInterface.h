@@ -7,7 +7,7 @@
 // CGIGInterface (RTTI .?AVCGIGInterface@@, vftable 0xDD4064, 38 slots). Direct nonvirtual base CGWnd at
 // +0. It is the window wrapper around an external "GIGame" plugin DLL: its only own field is the loaded
 // module handle at +0x84. Registered as a runtime class at static init (sizeof 0x88, parent = CGWnd's
-// record); that registration and the GIG/GIGInterface plugin glue are NOT part of this class.
+// record, g_CGIGInterfaceRuntimeClass); the GIG/GIGInterface plugin glue is NOT part of this class.
 //
 // Six slots differ from CGWnd: the two metadata accessors, the destructor, two empty phase hooks
 // (slots 12/13) and the input-tree reject (slot 17). All other slots are inherited unchanged.
@@ -17,6 +17,11 @@ public:
     // 0x8496A0: construct through CGWnd, then null the game-DLL handle. (The standalone ctor has no
     // callers in the image; the class factory 0x8498D0 inlines the identical body.)
     CGIGInterface();
+
+    // 0x8498D0: the runtime-class factory (MemCacheAlloc of sizeof + the inlined constructor).
+    static CGIGInterface* CreateObject();
+    // 0x849680: the runtime-class deleter (virtual destruction + MemCacheFree).
+    static void DestroyObject(CGIGInterface* pObject);
 
     // slot 2: real destructor body 0x8496D0. Releases and frees the loaded game DLL, then chains
     // ~CGWnd. The scalar deleting thunk 0x849780 is compiler-emitted (frees via MemCacheFree).
