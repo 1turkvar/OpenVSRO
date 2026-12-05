@@ -7,6 +7,7 @@
 
 class CIFButton;
 class CSOItem;
+class CIFSlotWithHelp;
 struct SGWndRuntimeClass;
 
 // CIFFortressMakeItemWndSlot (RTTI .?AVCIFFortressMakeItemWndSlot@@): one row of the fortress item-
@@ -62,7 +63,7 @@ public:
     CIFWnd*      m_pExtraA;        // +0x374 control 14 (hidden)
     CIFWnd*      m_pExtraB;        // +0x378 control 15 (hidden)
     CIFWnd*      m_pName;          // +0x37C control 12
-    CIFWnd*      m_pIconSlot;      // +0x380 control 11 (a CIFSlotWithHelp)
+    CIFSlotWithHelp* m_pIconSlot;  // +0x380 control 11
     DWORD        m_dw384;          // +0x384 (ctor 0)
     SUIEventInfo m_request;        // +0x388 the make request
     DWORD        m_dwRefItemId;    // +0x470 the item shown (SetItem)
