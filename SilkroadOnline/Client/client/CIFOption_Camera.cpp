@@ -17,7 +17,7 @@ extern BYTE g_CIFOption_CameraMessageMap_DAB9D8;
 
 namespace
 {
-    const char* const s_szLayout = "resinfo\ifoption_camera.txt";
+    const char* const s_szLayout = "resinfo\\ifoption_camera.txt";
     const int   KEY_ESCAPE       = 27;
 }
 

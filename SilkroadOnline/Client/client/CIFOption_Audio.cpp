@@ -20,7 +20,7 @@ extern BYTE g_CIFOption_AudioMessageMap_DAB88C;
 
 namespace
 {
-    const char* const s_szLayout   = "resinfo\ifoption_audio.txt";
+    const char* const s_szLayout   = "resinfo\\ifoption_audio.txt";
     const int   KEY_ESCAPE         = 27;
     const LONG  kMutedVolume       = -10000;
 

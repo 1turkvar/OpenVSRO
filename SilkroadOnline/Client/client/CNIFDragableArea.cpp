@@ -14,7 +14,7 @@ SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass("CNIFDragableArea",
 
 namespace
 {
-    const char* const s_szSourceFile = "D:\vss-od\JMX_Library\sriflib\sriflib\NIFDraggableArea.cpp";
+    const char* const s_szSourceFile = "D:\\vss-od\\JMX_Library\\sriflib\\sriflib\\NIFDraggableArea.cpp";
 }
 
 // (inlined into 0x482660)

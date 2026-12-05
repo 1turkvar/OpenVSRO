@@ -18,8 +18,8 @@ extern BYTE g_CIFOption_QuitMessageMap_DABEDC;
 
 namespace
 {
-    const char* const s_szLayout         = "resinfo\ifoption_quit.txt";
-    const char* const s_szDisabledButton = "interface\option\option_bigbtn_disable.ddj";
+    const char* const s_szLayout         = "resinfo\\ifoption_quit.txt";
+    const char* const s_szDisabledButton = "interface\\option\\option_bigbtn_disable.ddj";
     const int   KEY_ESCAPE               = 27;
     const DWORD kDisabledTextColor       = 0xFF808080;
 }
