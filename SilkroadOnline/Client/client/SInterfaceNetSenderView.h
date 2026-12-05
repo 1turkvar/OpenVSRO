@@ -1,7 +1,7 @@
 #pragma once
 
 #include <windows.h>
-#include "BSLib/PoolStl.h"    // LWString
+#include "BSLib/PoolStl.h"    // LVector, LWString
 
 struct SUIEventInfo;
 
@@ -73,6 +73,19 @@ struct SInterfaceNetSenderView
     // 0x820B20 (index SendOp3303AndClose): request 0x3303 {dwRequestA, dwRequestB, bAccept}, answer the
     // friend request.
     void SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);
+    // The mail box (CNIFLetter), in address order:
+    // 0x820C10 (index SendPacket730B): request 0x730B, the letter list.
+    void SendLetterListRequest();
+    // 0x820CB0 (index SendPacket7308): request 0x7308 {byIndex}, the text of the letter byIndex.
+    void SendLetterRead(BYTE byIndex);
+    // 0x820D70 (index SendPacket730A): request 0x730A {byIndex}, delete the letter byIndex.
+    void SendLetterDelete(BYTE byIndex);
+    // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
+    // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
+    void SendLetter(LWString* pAddressee, LWString* pText);
+    // 0x825490 (index SendMemoToRecipients): request 0x730C {byKind, count, names, text}, the guild
+    // (byKind 1) or union (2) letter to every name of *pNames.
+    void SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind);
     // 0x821720 (index SendOp715F): request 0x715F {dwSlot, dwArg, byMode}, use the reverse return scroll
     // (byMode 2 the last recall point, 3 the death point, 7 a world map point).
     void SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode);

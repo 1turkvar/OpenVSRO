@@ -5,7 +5,7 @@
 #include "CNIFBarWnd.h"
 
 class CNIFStatic;
-struct SLetter;
+struct SStoredEntry;
 struct SGWndRuntimeClass;
 
 // CNIFLetterSlot (RTTI .?AVCNIFLetterSlot@@, sriflib): one row of the mail box letter list (CNIFLetter,
@@ -50,7 +50,7 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5C13D0 (CNIFLetter 0x5C32B0): show pLetter (NULL: hide the title and the date): its title, its
     // date as "yy-mm-dd <forenoon/afternoon> hh:mm" (a 12-hour clock) and its read style.
-    void SetLetter(SLetter* pLetter);
+    void SetLetter(SStoredEntry* pLetter);
 
 private:
     enum { CONTROL_DATE = 304, CONTROL_TITLE = 341 };
@@ -63,8 +63,9 @@ private:
 public:
     CNIFWnd*    m_pTitle;         // +0x4E4 control 341
     CNIFStatic* m_pDate;          // +0x4E8 control 304
-    SLetter*    m_pLetter;        // +0x4EC the shown letter (ctor NULL)
-    BYTE        m_byRowNumber;    // +0x4F0 (ctor 0xFF; set by the letter list)
+    SStoredEntry* m_pLetter;      // +0x4EC the shown letter (ctor NULL; read inline by CNIFLetter, 0x5BEE90)
+    BYTE        m_byRowNumber;    // +0x4F0 the letter's index in the stored letter list, 0xFF for an
+                                  //        empty row (ctor 0xFF; set by CNIFLetter::RefreshLetterRows)
     BYTE        abyReserved4F1[3];
 
 private:

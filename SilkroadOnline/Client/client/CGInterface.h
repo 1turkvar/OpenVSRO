@@ -278,6 +278,8 @@ public:
     // 0x79AC50: centre the window nId (a child of pParent; NULL: of the interface) on the screen and
     // remember that position.
     void  CenterWndAndSavePosition(int nId, CGWnd* pParent);
+    // 0x798BE0 (stdcall, this unused): centre the NIF window pWnd on the screen.
+    static void CenterNifWndOnScreen(CNIFWnd* pWnd);
     // 0x798C50 (stdcall, this unused): centre the NIF interface dwNifId on the screen.
     static void CenterNifWnd(DWORD dwNifId);
     // 0x79ABE0: toggle the world map guide (NIF 28), loading res_ui\worldmapguide.2dt the first time.

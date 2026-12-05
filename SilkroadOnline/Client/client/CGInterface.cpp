@@ -1636,6 +1636,16 @@ void CGInterface::CenterWndAndSavePosition(int nId, CGWnd* pParent)
     SaveWndPosition(nId, x, y);
 }
 
+// 0x798BE0
+void CGInterface::CenterNifWndOnScreen(CNIFWnd* pWnd)
+{
+    const int nCenterX = GetCurrentDisplayConfig()->nScreenWidth / 2;
+    const int nCenterY = GetCurrentDisplayConfig()->nScreenHeight / 2;
+    RECT rc;
+    pWnd->GetRect(&rc);
+    pWnd->MoveToAlias(nCenterX - rc.right / 2, nCenterY - rc.bottom / 2);   // slot 39
+}
+
 // 0x798C50
 void CGInterface::CenterNifWnd(DWORD dwNifId)
 {

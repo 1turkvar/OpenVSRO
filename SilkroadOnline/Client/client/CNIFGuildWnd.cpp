@@ -6,6 +6,7 @@
 #include "CNIFAllianceGuild.h"
 #include "CNIFHostileGuild.h"
 #include "CNIFGuildWar.h"
+#include "CNIFLetter.h"
 #include "CNIFButton.h"
 #include "CNIFTabButton.h"
 #include "CNIFGauge.h"
@@ -66,10 +67,6 @@ extern CIF_NPCTalk* (__thiscall* CIF_NPCWindow_GetTalk)(CIFWnd* pWnd);          
 extern BOOL (__thiscall* CIF_NPCTalk_HasMenu)(CIF_NPCTalk* pTalk, BYTE byMenu);            // 0x5B9180
 extern void (__thiscall* CIF_NPCTalk_ShowNpcMenu)(CIF_NPCTalk* pTalk);                     // 0x701540
 extern void (__thiscall* CIF_NPCTalk_BuildSkillResetInfoMenu)(CIF_NPCTalk* pTalk, DWORD* pArg); // 0x701560
-// The letter window (control 700 under 177): its detail view (+0x794) is shown / is hidden.
-class CNIFLetter;
-extern bool (__thiscall* CNIFLetter_IsDetailVisible)(CNIFLetter* pLetter);                 // 0x5BEBA0 (inline)
-extern int  (__thiscall* CNIFLetter_ShowDetail)(CNIFLetter* pLetter, BYTE bShow);          // 0x5BEBB0 (inline)
 
 namespace
 {
@@ -288,9 +285,9 @@ int CNIFGuildWnd::OnKeyDown(int nKey, int /*nArg2*/, int /*nArg3*/)
         return 0;
     // Control 700 under 177 is the letter window (0x58EEA0, inline).
     CNIFWnd* pLetterTab = static_cast<CNIFWnd*>(FindChildById(177));
-    CNIFLetter* pLetter = reinterpret_cast<CNIFLetter*>(pLetterTab->FindChildById(700));
-    if ( CNIFLetter_IsDetailVisible(pLetter) )
-        CNIFLetter_ShowDetail(pLetter, 0);
+    CNIFLetter* pLetter = static_cast<CNIFLetter*>(pLetterTab->FindChildById(700));
+    if ( pLetter->IsDetailVisible() )
+        pLetter->ShowDetail(0);
     else
         CloseWindow();
     return 1;

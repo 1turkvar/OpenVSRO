@@ -108,10 +108,11 @@ public:
 
     // --- stored entries ------------------------------------------------------------------------
     void          ClearStoredEntries();                                                 // 0x992C10
-    void          AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged); // 0x992CA0
+    void          AddStoredEntry(const LWString& strSender, DWORD dwValue1C, DWORD dwPackedTime, BYTE byReadState); // 0x992CA0
     SStoredEntry* GetStoredEntry(BYTE byIndex);                                         // 0x992E00
+    bool          AreStoredEntriesLoaded() const { return m_bStoredEntriesLoaded != 0; }   // 0x987120 (inline)
     void          CopyStoredEntries(LList<SStoredEntry*>::Type& listOut);               // 0x992E50
-    void          SetStoredEntryName(BYTE byIndex, const LWString& strName);            // 0x997840
+    void          SetStoredEntryText(BYTE byIndex, const LWString& strText);            // 0x997840 (marks it read)
     void          RemoveStoredEntry(BYTE byIndex);                                      // 0x997870
 
     // --- invitations ---------------------------------------------------------------------------

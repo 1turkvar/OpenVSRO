@@ -534,13 +534,14 @@ void CCharacterDependentData::ClearStoredEntries()
 }
 
 // 0x992CA0
-void CCharacterDependentData::AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged)
+void CCharacterDependentData::AddStoredEntry(const LWString& strSender, DWORD dwValue1C, DWORD dwPackedTime,
+                                             BYTE byReadState)
 {
     SStoredEntry* pEntry = new SStoredEntry;
-    pEntry->strName   = strName;
-    pEntry->dwValue1C = dwValue1C;
-    pEntry->dwValue3C = dwValue3C;
-    pEntry->bChanged  = bChanged;
+    pEntry->strSender    = strSender;
+    pEntry->dwValue1C    = dwValue1C;
+    pEntry->dwPackedTime = dwPackedTime;
+    pEntry->byReadState  = byReadState;
     m_listStoredEntries.push_back(pEntry);
 }
 
@@ -565,12 +566,12 @@ void CCharacterDependentData::CopyStoredEntries(LList<SStoredEntry*>::Type& list
 }
 
 // 0x997840: BUG(CL-2013): no check for a missing entry (NULL dereference).
-void CCharacterDependentData::SetStoredEntryName(BYTE byIndex, const LWString& strName)
+void CCharacterDependentData::SetStoredEntryText(BYTE byIndex, const LWString& strText)
 {
     SStoredEntry* pEntry = GetStoredEntry(byIndex);
-    pEntry->strName = strName;
-    if (!pEntry->bChanged)
-        pEntry->bChanged = 1;
+    pEntry->strText = strText;
+    if (!pEntry->byReadState)
+        pEntry->byReadState = 1;
 }
 
 // 0x997870
@@ -1505,15 +1506,15 @@ void CCharacterDependentData::ReadStoredEntries(CMsgStreamBuffer* pMsg)
     *pMsg >> byCount;
     for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
     {
-        LString strName;
-        DWORD   dwValue1C = 0;
-        DWORD   dwValue3C = 0;
-        BYTE    bChanged  = 0;
-        *pMsg >> strName;
+        LString strSender;
+        DWORD   dwValue1C    = 0;
+        DWORD   dwPackedTime = 0;
+        BYTE    byReadState  = 0;
+        *pMsg >> strSender;
         *pMsg >> dwValue1C;
-        *pMsg >> dwValue3C;
-        *pMsg >> bChanged;
-        AddStoredEntry(MultiToLWString(strName), dwValue1C, dwValue3C, bChanged);
+        *pMsg >> dwPackedTime;
+        *pMsg >> byReadState;
+        AddStoredEntry(MultiToLWString(strSender), dwValue1C, dwPackedTime, byReadState);
     }
     m_bStoredEntriesLoaded = 1;
 }

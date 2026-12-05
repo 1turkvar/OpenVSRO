@@ -2003,6 +2003,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetterSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \

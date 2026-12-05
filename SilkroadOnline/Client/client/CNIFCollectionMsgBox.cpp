@@ -24,8 +24,6 @@ extern BYTE g_CNIFCollectionMsgBoxMessageMap_D8DD34;
 // there is none.
 extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
                                                                                   DWORD dwObjectId);   // 0x937350
-// CGInterface: centre pWnd on the screen (0x798B70 without its unused argument).
-extern void (__thiscall* CGInterface_CenterWndOnScreen)(CGInterface* pInterface, CGWnd* pWnd);         // 0x798BE0
 
 // 0x588F80
 CNIFCollectionMsgBox::CNIFCollectionMsgBox()   // : CNIFMainFrame() (0x4799C0)
@@ -117,7 +115,7 @@ void CNIFCollectionMsgBox::ShowCollectionItem(DWORD dwObjectId, int nSlot)
     m_pName->SetText(g_TextStringManager.GetText(pItemData->strNameStrID)->c_str());
     m_pIcon->SetPrimaryTextureName(pItem->str44, 0, 0);
     m_nSlot = nSlot;
-    CGInterface_CenterWndOnScreen(g_pCGInterface, this);
+    CGInterface::CenterNifWndOnScreen(this);
     SetVisible(1);
     AddToTopLevelList();
 }
