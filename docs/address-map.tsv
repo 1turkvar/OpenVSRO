@@ -35094,3 +35094,22 @@ sro_client	0x74d800	sub_74D800	CIFPrevJobInfo::CloseWindow
 sro_client	0x74d820	sub_74D820	CIFPrevJobInfo::OnConfirm
 sro_client	0x74d8e0	sub_74D8E0	CIFPrevJobInfo::SetJobProgress
 sro_client	0x74d830	sub_74D830	CIFPrevJobInfo::~CIFPrevJobInfo (CTextBoard thunk)
+sro_client	0x6e4940	sub_6E4940	CIFQuestReward::CIFQuestReward
+sro_client	0x6e4990	sub_6E4990	CIFQuestReward::~CIFQuestReward
+sro_client	0x6e4b50	sub_6E4B50	CIFQuestReward::CreateObject
+sro_client	0x6e4910	sub_6E4910	CIFQuestReward::DestroyObject
+sro_client	0x6e4980	sub_6E4980	CIFQuestReward::GetClassMetadataAddress
+sro_client	0x6e4b40	sub_6E4B40	CIFQuestReward::GetClassMetadataValue
+sro_client	0x6e4930	sub_6E4930	CIFQuestReward::GetSharedDispatchMetadata
+sro_client	0x6e4f20	sub_6E4F20	CIFQuestReward::OnCreate
+sro_client	0x6e49f0	sub_6E49F0	CIFQuestReward::SetVisible
+sro_client	0x6e49b0	sub_6E49B0	CIFQuestReward::OnMouseWheel
+sro_client	0x6e4a20	sub_6E4A20	CIFQuestReward::MoveTo
+sro_client	0x6e4be0	sub_6E4BE0	CIFQuestReward::MoveToAlias
+sro_client	0x6e4a70	sub_6E4A70	CIFQuestReward::Close
+sro_client	0x6e4c00	sub_6E4C00	CIFQuestReward::SetQuest
+sro_client	0x6e4d10	sub_6E4D10	CIFQuestReward::ShowAbandonConfirmation
+sro_client	0x6e4ec0	sub_6E4EC0	CIFQuestReward::OnActionClick
+sro_client	0x6e4a80	sub_6E4A80	CIFQuestReward::OnConfirmationResult
+sro_client	0x6e4a60	sub_6E4A60	CIFQuestReward::IsOpen (inline)
+sro_client	0x6e4b30	sub_6E4B30	CIFQuestReward::~CIFQuestReward (CTextBoard thunk)

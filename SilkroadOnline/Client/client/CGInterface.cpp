@@ -29,6 +29,7 @@
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
 #include "CIFPrevJobInfo.h"                      // the previous job levels (66)
+#include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
@@ -2922,8 +2923,6 @@ LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
-// CIFQuestReward (38, record 0x00EEAEB4, unported).
-extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
 namespace
 {
@@ -3307,8 +3306,6 @@ void CGInterface::ToggleEnchantWnd(int bShow)
 
 // --- the Escape key ---
 
-// CIFQuestReward (38): the reward window is open.
-extern bool (__thiscall* CIFQuestReward_IsOpen)(CGWnd* pWnd);         // 0x6E4A60
 
 namespace
 {
@@ -3340,7 +3337,7 @@ void CGInterface::HandleEscape()
 
     if ( CGWnd* pQuestReward = GetChildById(WND_QUEST_REWARD) )
     {
-        if ( CIFQuestReward_IsOpen(pQuestReward) )
+        if ( static_cast<CIFQuestReward*>(pQuestReward)->IsOpen() )
             static_cast<CIFWnd*>(GetChildById(WND_QUEST_REWARD))->CloseWindow();   // slot 43
         return;
     }

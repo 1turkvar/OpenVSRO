@@ -1,4 +1,5 @@
 #include "CIFQuestSlotMain.h"
+#include "CIFQuestReward.h"
 #include "CIFQuestSlotSub.h"
 #include "CIFDropDownButton.h"                  // the expand button (control 11)
 #include "CIFScrollManager.h"
@@ -23,10 +24,6 @@ SGWndRuntimeClass g_CIFQuestSlotMainRuntimeClass("CIFQuestSlotMain", CIFQuestSlo
 
 // 0xDAA55C: the CIFQuestSlotMain message map, walked by the dispatcher.
 extern BYTE g_CIFQuestSlotMainMessageMap_DAA55C;
-
-// --- unported callees ---
-// 0x6E4C00 (CIFQuestReward, unported): show the reward window of the quest dwQuestId in state byState.
-extern void (__thiscall* CIFQuestReward_SetQuest)(CGWnd* pRewardWnd, DWORD dwQuestId, BYTE byState);   // 0x6E4C00
 
 namespace
 {
@@ -305,7 +302,7 @@ void CIFQuestSlotMain::OnContentView()
     case 2:
     case 7:
     case 8:
-        CIFQuestReward_SetQuest(g_pCGInterface->EnsureQuestRewardWnd(), m_dwQuestId, m_pQuest->m_byte10);
+        static_cast<CIFQuestReward*>(g_pCGInterface->EnsureQuestRewardWnd())->SetQuest(m_dwQuestId, m_pQuest->m_byte10);
         break;
     default:
         break;
