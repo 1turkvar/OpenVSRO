@@ -52,10 +52,6 @@
 #include "Landscape/MapEngine/ModelResourceCache.h" // the model instances (0x9EF0C0 / 0x9EF2F0)
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// 0xA4A680 (index ComputeSkillAttachmentTransform, free; unported): the world transform (without the
-// position) of the target column pTarget on pOwner's model into *pTransform.
-extern void ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEffectTarget* pTarget,
-                                            D3DXMATRIX* pTransform);
 
 // --- globals ------------------------------------------------------------------------------------------------
 // 0x0110A808 (registered at 0xD77160): "CIDecoSkill", sizeof 0x190, base CIDeco.

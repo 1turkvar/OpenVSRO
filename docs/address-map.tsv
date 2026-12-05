@@ -33322,3 +33322,4 @@ sro_client	0x9eee50	sub_9EEE50	SRefCache<LString,CCompoundObj*>::ReleaseByName
 sro_client	0x9ef120	sub_9EF120	SRefCache<LString,CCompoundObj*>::AcquireByName
 sro_client	0x9ef0c0	sub_9EF0C0	AnimInstance_Release
 sro_client	0x9ef2f0	sub_9EF2F0	AnimInstance_Acquire
+sro_client	0xa4a680	sub_A4A680	ComputeSkillAttachmentTransform
