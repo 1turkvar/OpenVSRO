@@ -11,8 +11,8 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer (detection levels / detected effects)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SAttachedEffectInfo.h"
-#include "SEffectInstanceView.h"
-#include "SEffectManagerView.h"
+#include "IEasyFxEffect.h"
+#include "IEasyFxSystem.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "Data/CSkillData.h"
 #include "SSkillEffectDef.h"
@@ -206,7 +206,7 @@ void CISkillObj::ReadSpawnData(CMsgStreamBuffer* pMsg)
     m_pSkillRow = g_GlobalEffectManager.FindSkillEffectDef((int)m_dwSkillId);
     if (m_pSkillRow->byVisualKind == SSkillEffectDef::VISUAL_EFFECT)
     {
-        SEffectManagerView* pEffects = g_GlobalObj.m_pEffectManager;
+        IEasyFxSystem* pEffects = g_GlobalObj.m_pEffectManager;
         pEffects->CreateEffect(m_pSkillRow->pVisualFile, &m_pEffect);
         m_pEffect->SetLoop(1);
     }

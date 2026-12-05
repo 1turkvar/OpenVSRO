@@ -4,7 +4,7 @@
 #include <d3dx9math.h>       // D3DXMATRIX, D3DXVECTOR3
 
 // IEasyFxEffect (RTTI .?AUIEasyFxEffect@@ -> a struct). The interface a running effect hands to the
-// game (the effect manager's CreateEffect; game code still reaches it through SEffectInstanceView).
+// game (IEasyFxSystem::CreateEffect); the game drives its effects through it.
 // Abstract root, no base, primary vftable 0x00E0F55C with 13 __purecall slots; the one implementation
 // is CEFEffect (its table at +0x240, 0xE0F594). The object is a bare 4-byte vptr.
 struct IEasyFxEffect

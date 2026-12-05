@@ -7,7 +7,7 @@
 class CMsgStreamBuffer;
 class CSkillData;
 struct SSkillEffectDef;
-struct SEffectInstanceView;
+struct IEasyFxEffect;
 
 // CISkillObj (RTTI .?AVCISkillObj@@): a server-spawned skill object on the ground (a trap, an area
 // effect): a looping effect or a model of the skill row's visual, hidden from players whose detection
@@ -71,7 +71,7 @@ public:
     DWORD                   m_dwSkillId;    // +0x258 spawn data
     CSkillData*             m_pSkillData;   // +0x25C the skill record (stealth levels)
     const SSkillEffectDef*  m_pSkillRow;    // +0x260 the skill effect definition (the visual)
-    SEffectInstanceView*    m_pEffect;      // +0x264 the running effect (VISUAL_EFFECT), else NULL
+    IEasyFxEffect*    m_pEffect;      // +0x264 the running effect (VISUAL_EFFECT), else NULL
 
 private:
     CISkillObj(const CISkillObj&);              // not defined

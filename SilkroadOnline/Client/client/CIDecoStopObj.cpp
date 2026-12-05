@@ -15,7 +15,7 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig (0x4F9CD0)
 #include "SDisplayConfig.h"
 #include "SSkillEffectPhase.h"
-#include "SEffectManagerView.h"
+#include "IEasyFxSystem.h"
 #include "DecoEffectPlacement.h"              // ShouldDisplayEntityEffect (0xA50DC0)
 #include "StringConvert.h"                      // MultiToLWString (0x4FC780)
 #include "Data/CItemData.h"                     // SItemRecord (strModelFile)
@@ -96,7 +96,7 @@ CIDecoStopObj::~CIDecoStopObj()
     if (m_effect.pModel)
         AnimInstance_Release(m_effect.pModel, NULL);
     if (m_effect.pEffect)
-        m_effect.pEffect->vfptr->Release(m_effect.pEffect);
+        m_effect.pEffect->Release();
     m_effect.ClearChildEffects();
     // ~CIObject (0x9C4980) follows.
 }
@@ -140,7 +140,7 @@ void CIDecoStopObj::Render()
     if (m_effect.pModel && !m_bStopped)
         g_GlobalObj.GetRenderer()->QueueRenderItem(m_effect.pModel, NULL);   // accessor 0xBBDA90
     if (m_effect.pEffect)
-        m_effect.pEffect->vfptr->Render(m_effect.pEffect);
+        m_effect.pEffect->Render();
     m_effect.RenderChildEffects();
 }
 
@@ -148,9 +148,9 @@ void CIDecoStopObj::Render()
 void CIDecoStopObj::InitializeEffectAtPosition(const LString* pstrEffect, WORD wRegionId,
                                                const D3DXVECTOR3* pvPosition, float fYaw)
 {
-    SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();   // accessor 0xBBDBA0
-    pEffects->vfptr->CreateEffect(pEffects, pstrEffect, &m_effect.pEffect);
-    m_effect.pEffect->vfptr->SetAlpha(m_effect.pEffect, kAlphaOpaque);
+    IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();   // accessor 0xBBDBA0
+    pEffects->CreateEffect(pstrEffect, &m_effect.pEffect);
+    m_effect.pEffect->SetAlpha(kAlphaOpaque);
     m_wRegionId = wRegionId;
     m_vLocalPos = *pvPosition;
     UpdateWorldPosition(1);
@@ -166,7 +166,7 @@ void CIDecoStopObj::OnTransformChanged(int nKind, int /*nParam*/)
         if (m_effect.pModel)
             m_effect.pModel->SetPosition(&m_vWorldPos);
         if (m_effect.pEffect)
-            m_effect.pEffect->vfptr->SetPosition(m_effect.pEffect, reinterpret_cast<const Vector3*>(&m_vWorldPos));
+            m_effect.pEffect->SetPosition(&m_vWorldPos);
     }
     else if (nKind == TRANSFORM_ANGLE)
     {
@@ -186,7 +186,7 @@ void CIDecoStopObj::OnTransformChanged(int nKind, int /*nParam*/)
             matTransform._41 = m_vWorldPos.x + m_vOffset.x;
             matTransform._42 = m_vWorldPos.y + m_vOffset.y;
             matTransform._43 = m_vWorldPos.z + m_vOffset.z;
-            m_effect.pEffect->vfptr->SetTransform(m_effect.pEffect, &matTransform);
+            m_effect.pEffect->SetTransform(&matTransform);
         }
     }
 }
@@ -219,11 +219,11 @@ void CIDecoStopObj::LoadEffect(const SSkillEffectPhase* pPhase, CICharactor* pOw
 
     case RESOURCE_EFFECT:
     {
-        SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();   // accessor 0xBBDBA0
-        pEffects->vfptr->CreateEffect(pEffects, pPhase->pResourceFile, &m_effect.pEffect);
-        m_effect.pEffect->vfptr->SetAlpha(m_effect.pEffect, kAlphaOpaque);
+        IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();   // accessor 0xBBDBA0
+        pEffects->CreateEffect(pPhase->pResourceFile, &m_effect.pEffect);
+        m_effect.pEffect->SetAlpha(kAlphaOpaque);
         if (pOwner)
-            m_effect.pEffect->vfptr->SetScale(m_effect.pEffect, GetEffectScale(pPhase, pOwner));
+            m_effect.pEffect->SetScale(GetEffectScale(pPhase, pOwner));
         break;
     }
 
@@ -294,6 +294,6 @@ void CIDecoStopObj::Update()
     }
     if (m_effect.pModel)
         m_effect.pModel->Update(g_dwElapsedTime, 1, 0.0f);
-    if (m_effect.pEffect && !m_effect.pEffect->vfptr->Update(m_effect.pEffect, g_nFrameTickDelta))
+    if (m_effect.pEffect && !m_effect.pEffect->Update(g_nFrameTickDelta))
         FinishEffect();
 }
