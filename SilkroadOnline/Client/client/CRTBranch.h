@@ -61,6 +61,7 @@ private:
     // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
     CRTSocket* FindSocketByName(const LString* name, int* pnIndex);
 
+public:
     // 0xC2C820: the socket named name through the name map m_socketByName; NULL when absent.
     CRTSocket* FindSocket(const LString& name);
 

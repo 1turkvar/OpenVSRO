@@ -4,6 +4,7 @@
 #include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFWnd.h"
+#include "CIFDelayGaugeBoard.h"
 #include "CSOItem.h"
 #include "Data/CItemData.h"             // SItemRecord
 #include "CICPlayer.h"                  // g_pLocalPlayer
@@ -15,9 +16,6 @@
 #include "MsgStreamBuffer.h"            // CMsgStreamBuffer
 #include "NavMesh_new/RegionID.h"       // NavPlace
 
-// 0x7B15A0 (CIFDelayGaugeBoard, unported; panel 40): a delay gauge of kind byKind for dwOperationId.
-extern void (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
-                                                       DWORD dwTime, int nArg);                    // 0x7B15A0
 
 namespace
 {
@@ -118,8 +116,8 @@ CPreUseItem::~CPreUseItem()
 BYTE CPreUseItem::BeginItemTargeting(int nSlot)
 {
     CSOItem* pItem = TargetingItem(nSlot);
-    CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);   // inline 0x7994D0
-    CIFDelayGaugeBoard_AddDelay(pBoard, DELAY_KIND_TARGETING, pItem->GetRefItemId(), 0, 0);
+    CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true));   // inline 0x7994D0
+    pBoard->AddDelay(DELAY_KIND_TARGETING, pItem->GetRefItemId(), 0, 0);
     g_pCGInterface->SetTargetingMode(TARGETING_ITEM_STARTED);
     return 1;
 }

@@ -128,8 +128,8 @@ extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWStrin
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-// 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
-extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
+#include "CIFFortressMap.h"
+#include "CIFJobAlias.h"
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
@@ -139,11 +139,6 @@ extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD w
 extern void (__thiscall* CIFTaxManagement_OnTaxCollected)(CIFWnd* pWnd, __int64 nAmount);                 // 0x764990
 // 0x755A70 (cdecl, index SetupCurrentDealItem, owner unresolved): the item forge's current deal item.
 extern void __cdecl SetupCurrentDealItem(WORD wCount);                                                    // 0x755A70
-// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
-// (+0x7C8, CIFWorldMap) is refreshed.
-extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                          // 0x75C070
-// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
-extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                      // 0x75CB60
 // 0x5B7440 (CNIFGuildIntroWnd, index SetDialogData): the request block of the introduction window.
 extern void (__thiscall* CNIFGuildIntroWnd_SetEventInfo)(CNIFWnd* pWnd, SUIEventInfo* pInfo);            // 0x5B7440
 
@@ -1611,8 +1606,8 @@ namespace
             static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
             if ( g_pCGInterface->GetWnd301() )
             {
-                FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
-                RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+                static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshWorldMap();
+                static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshSelectedInfo();
             }
             break;
         }
@@ -2922,7 +2917,7 @@ void CNetProcessIn::OnJobAliasResult(CMsgStreamBuffer* pMsg)
         if ( byMode == JOB_ALIAS_CHECKED )
         {
             if ( CIFWnd* pAliasWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_JOB_ALIAS, true) )   // 0x7998A0
-                CIFJobAlias_OnAliasValidated(pAliasWnd, strAlias);
+                static_cast<CIFJobAlias*>(pAliasWnd)->OnAliasValidated(strAlias);
         }
         else if ( byMode == JOB_ALIAS_SET )
         {

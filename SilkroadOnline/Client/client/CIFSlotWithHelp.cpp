@@ -3,6 +3,7 @@
 #include "CIFCOSStatus.h"
 #include "CIFAction.h"
 #include "CIFSlotWithHelp.h"
+#include "CIFDelayGaugeBoard.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
@@ -2629,10 +2630,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 }
 
 // --- the right click / item use (OnRightClick, ActivateInventoryItem) ----------------------------
-// Unported callees (typed externs; the owners are not ported yet).
-// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
-extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-
 namespace
 {
     // The control ids of the CGInterface panels ActivateInventoryItem tests (FindValueByKey(id, 1)).
@@ -3046,16 +3043,16 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     switch ( g_pCGInterface->m_nTargetingMode )
     {
     case 2:
-        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
+        if ( CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)) )
         {
             g_pCGInterface->ClearTargetHighlights();
-            CIFDelayGaugeBoard_RemoveDelay(pBoard, 3);
+            pBoard->RemoveDelay(3);
         }
         g_pCGInterface->SetTargetingMode(0);
         break;
     case 3:
-        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
-            CIFDelayGaugeBoard_RemoveDelay(pBoard, 4);
+        if ( CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)) )
+            pBoard->RemoveDelay(4);
         g_pCGInterface->SetTargetingMode(0);
         break;
     case 1: case 4: case 10:

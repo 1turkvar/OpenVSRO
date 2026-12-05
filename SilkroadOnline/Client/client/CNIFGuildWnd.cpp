@@ -39,6 +39,7 @@
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFGuildPositionGrant.h"
 #include <stdio.h>                              // swprintf_s
 #include <new>                                  // placement new
 
@@ -54,9 +55,6 @@ extern BYTE g_CNIFGuildWndMessageMap_D92350;
 // --- unported callees ---
 // The guild dialogs created by the member buttons.
 extern SGWndRuntimeClass g_CIFGuildPointUpRuntimeClass;        // 0x00EEB388 CIFGuildPointUp (CIFFrame, 0x7C8)
-extern SGWndRuntimeClass g_CIFGuildPositionGrantRuntimeClass;  // 0x00EEB3A8 CIFGuildPositionGrant (CIFMainFrame, 0x7DC)
-// 0x70C1E0 (inlined setter of CIFGuildPositionGrant): the member whose position the window grants.
-extern void (__thiscall* CIFGuildPositionGrant_SetMemberId)(CIFFrame* pWnd, DWORD dwMemberId);
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
 
 namespace
@@ -680,7 +678,7 @@ void CNIFGuildWnd::OnMemberButtonClicked()
                 CIFFrame* pDialog = CreateFramedDialog(pGuildPage, &g_CIFGuildPositionGrantRuntimeClass,
                                                       &rcDialog, CONTROL_POSITION_GRANT);
                 pDialog->SetText(Text(L"UIIT_CTL_GUILD_POSITION_GRANT"));
-                CIFGuildPositionGrant_SetMemberId(pDialog, m_dwSelectedMemberId);
+                static_cast<CIFGuildPositionGrant*>(pDialog)->SetMemberId(m_dwSelectedMemberId);
                 ShowCentred(pDialog);
             }
         }

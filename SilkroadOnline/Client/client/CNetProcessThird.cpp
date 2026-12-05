@@ -61,6 +61,7 @@
 #include "CNIFSilkBuyList.h"
 #include "CNIFSilkRecieveList.h"
 #include "CIFTimerWnd.h"
+#include "CIFCompositeItemWnd.h"
 
 // --- unported callees ---
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
@@ -75,8 +76,6 @@ extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWStrin
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
 extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
-// 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
-extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
 // 0x799460 (CGInterface, index ToggleIcon179): the event icon 179 of window 158 on (1) / off (0).
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
@@ -2068,8 +2067,7 @@ void CNetProcessThird::OnSkillStateUsed(CMsgStreamBuffer* pMsg)
         *pMsg >> dwItemId;                      // a DWORD first, overwritten by the item id
         *pMsg >> dwItemId;
         MagicStateBoard()->DecrementSkillStateCount(dwItemId);
-        CIFCompositeItemWnd_StartDelayForItem(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true),
-                                              dwItemId);
+        static_cast<CIFCompositeItemWnd*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true))->StartDelayForItem(dwItemId);
     }
     else if ( byResult == RESULT_ERROR )
     {

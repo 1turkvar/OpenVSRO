@@ -18,6 +18,7 @@
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFCheckConfirmWnd.h"
 #include <new>                                  // placement new
 
 // --- runtime-class record ---
@@ -30,9 +31,6 @@ SGWndRuntimeClass g_CIFFortressMapRuntimeClass("CIFFortressMap", CIFFortressMap:
 extern BYTE g_CIFFortressMapMessageMap_DB683C;
 
 // --- unported callees ---
-// CIFCheckConfirmWnd (window 101, unported): its caption and its option list.
-extern void (__thiscall* CIFCheckConfirmWnd_SetCaption)(CIFWnd* pWnd, LWString strCaption);                    // 0x753C50
-extern void (__thiscall* CIFCheckConfirmWnd_SetOptions)(CIFWnd* pWnd, LVector<LWString>::Type* pOptions);     // 0x754840
 
 namespace
 {
@@ -425,9 +423,8 @@ void CIFFortressMap::OnUpgradeClicked()
     }
     // A guard tower of rank 1 chooses its upgrade type (OnUpgradeTypeSelected).
     g_pCGInterface->ShowCheckConfirm(1);
-    CIFCheckConfirmWnd_SetCaption(g_pCGInterface->GetCheckConfirmWindow(),
-                                  LWString(g_TextStringManager.GetText(L"UIIT_PAG_FORT_BATTLEAIDE_UPGRADETYPE")->c_str()));
-    CIFCheckConfirmWnd_SetOptions(g_pCGInterface->GetCheckConfirmWindow(), &m_vecUpgradeTypeNames);
+    static_cast<CIFCheckConfirmWnd*>(g_pCGInterface->GetCheckConfirmWindow())->SetCaption(LWString(g_TextStringManager.GetText(L"UIIT_PAG_FORT_BATTLEAIDE_UPGRADETYPE")->c_str()));
+    static_cast<CIFCheckConfirmWnd*>(g_pCGInterface->GetCheckConfirmWindow())->SetOptions(&m_vecUpgradeTypeNames);
 }
 
 // 0x75C990

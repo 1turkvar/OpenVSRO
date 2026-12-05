@@ -32,6 +32,7 @@
 #include "ItemReuseDelayManager.h"
 #include "SkillCoolTimeManager.h"
 #include "CIFMentorMatch.h"
+#include "CIFDelayGaugeBoard.h"
 #include "CIFMessageBox.h"
 #include "CMessageBoxManager.h"
 #include "CMentorRegDataMgr.h"             // g_poolMentorRegData
@@ -66,11 +67,6 @@ extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon)
 // 0x65FDA0 (CIFGuildSummonReq, index SetSummonRequest): the request's three values.
 extern void (__thiscall* CIFGuildSummonReq_SetSummonRequest)(CIFWnd* pWnd, DWORD dwRequesterId,
                                                              DWORD dwGuildId, DWORD dwWaitTime); // 0x65FDA0
-// CIFDelayGaugeBoard (unported; interface panel 40): the running delay gauges.
-extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
-                                                       DWORD dwTime, int nArg);                    // 0x7B15A0
-extern DWORD (__thiscall* CIFDelayGaugeBoard_GetOperationIdByType)(CIFWnd* pBoard, BYTE byKind);   // 0x7B1380
-extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);            // 0x7B1740
 // CIFTradeInfoWnd (unported; interface panel 159): the quotation list and its slots.
 extern void (__thiscall* CIFTradeInfoWnd_AddQuotation)(CIFWnd* pWnd, DWORD dwItemId, WORD wPrice);  // 0x56A3C0
 extern void (__thiscall* CIFTradeInfoWnd_UpdateQuotationScroll)(CIFWnd* pWnd);                    // 0x5676C0
@@ -398,7 +394,7 @@ void CNetProcessSecond::OnDelayGaugeStart(CMsgStreamBuffer* pMsg)
     BYTE  bySeconds = 0;
     *pMsg >> dwOperationId;
     *pMsg >> bySeconds;
-    CIFDelayGaugeBoard_AddDelay(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD), DELAY_GAUGE_OPERATION, dwOperationId,
+    static_cast<CIFDelayGaugeBoard*>(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD))->AddDelay(DELAY_GAUGE_OPERATION, dwOperationId,
                                 bySeconds, 0);
 }
 
@@ -411,11 +407,11 @@ void CNetProcessSecond::OnDelayGaugeResult(CMsgStreamBuffer* pMsg)
     {
         DWORD dwOperationId = 0;
         *pMsg >> dwOperationId;
-        if ( CIFDelayGaugeBoard_GetOperationIdByType(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD), DELAY_GAUGE_OPERATION)
+        if ( static_cast<CIFDelayGaugeBoard*>(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD))->GetOperationIdByType(DELAY_GAUGE_OPERATION)
              == dwOperationId )
         {
             g_pCGInterface->ShowNotificationIfNonEmpty(Text(L"UIIT_MSG_QUEST_GET_ITEM_FAILURE"));
-            CIFDelayGaugeBoard_RemoveDelay(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD), DELAY_GAUGE_OPERATION);
+            static_cast<CIFDelayGaugeBoard*>(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD))->RemoveDelay(DELAY_GAUGE_OPERATION);
         }
         return;
     }
@@ -502,9 +498,9 @@ void CNetProcessSecond::OnGuildSummonResult(CMsgStreamBuffer* pMsg)
     *pMsg >> byResult;
     if ( byResult == RESULT_OK )
     {
-        CIFWnd* pBoard = InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD);
+        CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(InterfaceWindow(CONTROL_DELAY_GAUGE_BOARD));
         if ( CIFWnd* pRequest = InterfaceWindow(CONTROL_GUILD_SUMMON_REQ) )
-            CIFDelayGaugeBoard_AddDelay(pBoard, DELAY_GAUGE_GUILD_SUMMON, 0,
+            pBoard->AddDelay(DELAY_GAUGE_GUILD_SUMMON, 0,
                                         reinterpret_cast<SGuildSummonReqView*>(pRequest)->dwWaitTime, 0);
     }
     else if ( byResult == RESULT_ERROR )

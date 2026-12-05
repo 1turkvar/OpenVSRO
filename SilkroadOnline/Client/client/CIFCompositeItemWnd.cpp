@@ -18,6 +18,7 @@
 #include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include "CIFDelayGaugeBoard.h"
 #include <stdio.h>                              // swprintf_s
 #include <new>                                  // placement new
 
@@ -29,11 +30,6 @@ SGWndRuntimeClass g_CIFCompositeItemWndRuntimeClass("CIFCompositeItemWnd", CIFCo
 
 // 0xDBC938: the CIFCompositeItemWnd message map (data; its entry is built by the dynamic initializer).
 extern BYTE g_CIFCompositeItemWndMessageMap_DBC938;
-
-// --- unported callees ---
-// 0x7B15A0 (CIFDelayGaugeBoard, unported; panel 40): a delay gauge of kind byKind for dwOperationId.
-extern void (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
-                                                       DWORD dwTime, int nArg);                    // 0x7B15A0
 
 namespace
 {
@@ -335,7 +331,6 @@ void CIFCompositeItemWnd::StartDelayForItem(DWORD dwItemId)
     const WORD wTypeBits = g_GlobalDataManager.GetItemData(it->second->dwKey)->wTypeBits;
     if ( !IsReturnScroll(wTypeBits) && !IsTeleportScroll(wTypeBits) )
         return;
-    CIFDelayGaugeBoard_AddDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true),
-                                DELAY_KIND_SCROLL, it->second->dwKey, 0, 0);
+    static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->AddDelay(DELAY_KIND_SCROLL, it->second->dwKey, 0, 0);
     g_pGameProcess->SetState(GAME_STATE_WAITING);   // inlined 0x84AB10
 }
