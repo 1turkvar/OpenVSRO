@@ -26835,3 +26835,8 @@ sro_client	0x777dd0	sub_777DD0	CGInterface::ExecuteActionAndClose
 sro_client	0x793570	sub_793570	CGInterface::HandleLeftClick
 sro_client	0x7978a0	sub_7978A0	CGInterface::SendBuyItemMallItem
 sro_client	0x797d90	sub_797D90	CGInterface::OnMessageBoxResult
+sro_client	0x507230	sub_507230	sIFStaticFade::sIFStaticFade
+sro_client	0x5048f0	sub_5048F0	sIFStaticFade::~sIFStaticFade
+sro_client	0x504900	sub_504900	sIFStaticFade::ResetTimings
+sro_client	0x504910	sub_504910	sIFStaticFade::OnFinished
+sro_client	0x504930	sub_504930	sIFStaticFade::Update
