@@ -25415,3 +25415,22 @@ sro_client	0x60ae00	sub_60AE00	CNIFMenuButton::`vector deleting destructor' (CNI
 sro_client	0x60af40	sub_60AF40	CNIFMenuButton::GetClassMetadataValue
 sro_client	0x60af50	sub_60AF50	CNIFMenuButton::CreateObject
 sro_client	0x60b320	sub_60B320	CNIFMenuButton::`scalar deleting destructor'
+sro_client	0x4723d0	sub_4723D0	CNIFBarWnd::GetClassMetadataAddress
+sro_client	0x4723e0	sub_4723E0	CNIFBarWnd::GetClassMetadataValue
+sro_client	0x4723f0	sub_4723F0	CNIFBarWnd::CreateObject
+sro_client	0x472460	sub_472460	CNIFBarWnd::DestroyObject
+sro_client	0x472480	sub_472480	CNIFBarWnd::CNIFBarWnd
+sro_client	0x472520	sub_472520	CNIFBarWnd::`scalar deleting destructor'
+sro_client	0x472540	sub_472540	CNIFBarWnd::~CNIFBarWnd
+sro_client	0x4725d0	sub_4725D0	CNIFBarWnd::OnCreate
+sro_client	0x472690	sub_472690	CNIFBarWnd::SetExtentAlias
+sro_client	0x472730	sub_472730	CNIFBarWnd::VirtualHook40
+sro_client	0x472740	sub_472740	CNIFBarWnd::ResetParts
+sro_client	0x472800	sub_472800	CNIFBarWnd::ReleasePartTextures
+sro_client	0x472850	sub_472850	CNIFBarWnd::ResetPartUVs
+sro_client	0x472900	sub_472900	CNIFBarWnd::RebuildGeometry
+sro_client	0x472a40	sub_472A40	CNIFBarWnd::SetPrimaryTextureName
+sro_client	0x472c30	sub_472C30	CNIFBarWnd::LoadPartTextures
+sro_client	0x472ea0	sub_472EA0	CNIFBarWnd::SetText
+sro_client	0x472eb0	sub_472EB0	CNIFBarWnd::DispatchEnabledPhases
+sro_client	0x473530	sub_473530	CNIFBarWnd::`vector deleting destructor' (CNIFTextBoard thunk)
