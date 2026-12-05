@@ -16,6 +16,9 @@ struct SInterfaceNetSenderView
     void SendUIEvent(SUIEventInfo* pEvent);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x822D10 (index SendPacket74E0): request 0x74E0, the Egypt shrine reputation state
+    // (CNIFConfirmReputation's timer).
+    void SendShrineStateRequest();
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);

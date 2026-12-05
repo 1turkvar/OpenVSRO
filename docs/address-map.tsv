@@ -27210,3 +27210,30 @@ sro_client	0x5832a0	sub_5832A0	CNIFBattleArenaResultWnd::OnKeyDown
 sro_client	0x583260	sub_583260	CNIFBattleArenaResultWnd::SetScores
 sro_client	0x583390	sub_583390	CNIFBattleArenaResultWnd::SetRewardSummary
 sro_client	0x583770	sub_583770	CNIFBattleArenaResultWnd::SetMatchResult
+sro_client	0x5903d0	sub_5903D0	CNIFConfirmReputation::CreateObject
+sro_client	0x58eff0	sub_58EFF0	CNIFConfirmReputation::DestroyObject
+sro_client	0x590160	sub_590160	CNIFConfirmReputation::CNIFConfirmReputation
+sro_client	0x590440	sub_590440	CNIFConfirmReputation::~CNIFConfirmReputation
+sro_client	0x590580	sub_590580	CNIFConfirmReputation::`scalar deleting destructor'
+sro_client	0x5901c0	sub_5901C0	CNIFConfirmReputation::GetClassMetadataAddress
+sro_client	0x5901e0	sub_5901E0	CNIFConfirmReputation::GetClassMetadataValue
+sro_client	0x58f010	sub_58F010	CNIFConfirmReputation::GetSharedDispatchMetadata
+sro_client	0x58f050	sub_58F050	CNIFConfirmReputation::OnTimer
+sro_client	0x58f020	sub_58F020	CNIFConfirmReputation::OnCreate
+sro_client	0x58f030	sub_58F030	CNIFConfirmReputation::CloseWindow
+sro_client	0x58f070	sub_58F070	CNIFConfirmReputation::OnKeyDown
+sro_client	0x5905a0	sub_5905A0	CNIFConfirmReputation::OnBindControls
+sro_client	0x5901f0	sub_5901F0	CNIFConfirmReputation::RefreshReputation
+sro_client	0x590920	sub_590920	CNIFConfirmReputationSlot::CreateObject
+sro_client	0x590840	sub_590840	CNIFConfirmReputationSlot::DestroyObject
+sro_client	0x590870	sub_590870	CNIFConfirmReputationSlot::CNIFConfirmReputationSlot
+sro_client	0x5908a0	sub_5908A0	CNIFConfirmReputationSlot::~CNIFConfirmReputationSlot
+sro_client	0x590990	sub_590990	CNIFConfirmReputationSlot::`scalar deleting destructor'
+sro_client	0x590890	sub_590890	CNIFConfirmReputationSlot::GetClassMetadataAddress
+sro_client	0x590910	sub_590910	CNIFConfirmReputationSlot::GetClassMetadataValue
+sro_client	0x590860	sub_590860	CNIFConfirmReputationSlot::GetSharedDispatchMetadata
+sro_client	0x5908c0	sub_5908C0	CNIFConfirmReputationSlot::OnCreate
+sro_client	0x590c70	sub_590C70	CNIFConfirmReputationSlot::InitializeControls
+sro_client	0x5909b0	sub_5909B0	CNIFConfirmReputationSlot::SetReputation
+sro_client	0x590b30	sub_590B30	CNIFConfirmReputationSlot::BuildUnionText
+sro_client	0x591010	sub_591010	CNIFConfirmReputationSlot::SetShrineSchedule
