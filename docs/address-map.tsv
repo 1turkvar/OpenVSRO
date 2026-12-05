@@ -30644,3 +30644,5 @@ sro_client	0x9d7830	sub_9D7830	CICPlayer::GetInteriorNameKey
 sro_client	0x9d7880	sub_9D7880	CICPlayer::GetInteriorFloorKey
 sro_client	0x612e60	sub_612E60	CNIFWorldMap::ValidateMapDestination
 sro_client	0x614950	sub_614950	CNIFWorldMap::ShowOverlayTooltip
+sro_client	0x624f40	sub_624F40	CNIFWorldMap::AddMonsterAreaOverlay
+sro_client	0x6256e0	sub_6256E0	CNIFWorldMap::ShowTargetLocations

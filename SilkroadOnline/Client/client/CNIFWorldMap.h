@@ -278,9 +278,14 @@ public:
     void CenterOnMapLocation(LWString strMapName, int nRegionX, int nRegionZ, int nX, int nY);
     // 0x624A50 (not ported yet): the region of the player changed.
     void OnRegionChanged();
-    // 0x624F40 (not ported yet)
-    void AddMonsterAreaOverlay(CWorldMapGuideData* pGuide, int nArg, DWORD dwColor);
-    // 0x6256E0 (not ported yet)
+    // 0x624F40: the monster area of the MONSTER guide pGuideData: its icon (the monster's name as
+    // the tooltip) on its map, the map centred on it, and its tiles with the area's cells tinted
+    // dwColor (cells an earlier area tinted stay). Without bKeepOthers the earlier areas are cleared
+    // first (the check box unset) and the custom map shows.
+    void AddMonsterAreaOverlay(CWorldMapGuideData* pGuideData, BYTE bKeepOthers, DWORD dwColor);
+    // 0x6256E0: the places of the quest dwQuestId on the map: a target list quest centres the
+    // map at each target NPC (its local map or the world overview); otherwise its QUEST guides show
+    // the monster areas or quest icons of their names. The custom map shows.
     void ShowTargetLocations(DWORD dwQuestId);
     // 0x612920 (free): the dungeon floor byFloor of the dungeon strName (floor label "<n>F" or
     // "<c><n>") compared with the local player's instance floor text (lstrcmpW; 1 without one).

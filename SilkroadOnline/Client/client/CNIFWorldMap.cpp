@@ -28,6 +28,10 @@
 #include "SMapOverlay.h"
 #include "SCustomMapTile.h"
 #include "SGuildMarkGroup.h"
+#include "Data/SObjectDefinition.h"             // strNameStrID
+#include "CGame.h"                              // g_Game.m_pMediaFM
+#include "CD3DApplication.h"                    // g_pd3dDevice
+#include "DDJTexture.h"                         // LoadJmxDdjTextureFromFileSystem
 #include "StringConvert.h"                      // MultiToLWString / WideToLString
 #include "WorldMap_DungeonMapInfo.h"
 #include "WorldMap_InstanceInfo.h"
@@ -130,6 +134,11 @@ namespace
         CONTROL_MONSTER_AREA    = 31,
     };
     const int kTooltipWidth    = 200;   // the overlay / structure tooltips
+    const DWORD kUntintedTexel = 0xFFFFFF;   // a monster area tile's cell left untinted
+    const DWORD kQuestMonsterAreaColor = 0x80E9C624;   // the monster areas of a quest's targets (ShowTargetLocations)
+    const wchar_t s_szQuestIcon[] = L"interface\\worldmap\\wmap_quest_icon.ddj";
+    const wchar_t s_szFieldMapName[] = L"field";   // 0xD99DC0: the world overview's map name
+    const wchar_t s_szMonsterAreaIcon[] = L"interface\\worldmap\\wmap_monster_icon.ddj";   // 0xD99D18
     const BYTE kQuestKindTargetList = 8;   // SQuestInfo::m_byte10: the quest lists its target ids (m_ids)
     const int kViewportLeft    = 6;
     const int kViewportTop     = 34;
@@ -2176,6 +2185,174 @@ void CNIFWorldMap::InitializeCurrentMap()
     }
     if ( m_pMapInfo )
         UpdateMapGeometry();
+}
+
+// 0x624F40
+void CNIFWorldMap::AddMonsterAreaOverlay(CWorldMapGuideData* pGuideData, BYTE bKeepOthers, DWORD dwColor)
+{
+    if ( !bKeepOthers )
+    {
+        m_pMonsterAreaCheck->SetChecked(0);
+        ClearCustomMapOverlays();
+    }
+    const SMonsterGuide& monster = pGuideData->m_monster;   // 0x96F8C0 (inline)
+    const CWorldMapGuideDataManager* pMap = monster.pGuide;  // 0x96F8B0 (inline)
+    const int nOriginX   = pMap->field04;
+    const int nOriginY   = pMap->field08;
+    const int nTileWidth  = pMap->field14;   // texels per tile row
+    const int nTileHeight = pMap->field18;   // rows per tile
+    const int nTileSize  = pMap->field1C;    // map units per tile (both axes)
+    LWString strMapName;
+    strMapName.assign(pMap->guideName, 0, LWString::npos);
+
+    // The area's icon (its monster's name as the tooltip), and the map centred on it.
+    const SObjectDefinition* pMonster = g_GlobalDataManager.FindObjectRecordByCodeName(monster.strName);
+    AddCustomMapOverlay(strMapName, monster.nD, monster.nE, monster.nF, monster.nG, pMonster->strNameStrID,
+                        LWString(s_szMonsterAreaIcon));
+    CenterOnMapLocation(strMapName, monster.nD, monster.nE, monster.nF, monster.nG);
+
+    if ( !monster.vecPairs.empty() )
+    {
+        const LVector<SIntPair>::Type vecTiles(monster.vecPairs);
+        for ( LVector<SIntPair>::Type::const_iterator it = vecTiles.begin(); it != vecTiles.end(); ++it )
+        {
+            const int nTileX = it->first;
+            const int nTileY = it->second;
+            char szPath[260];
+            _snprintf_s(szPath, 0x100, _TRUNCATE, "interface\\worldmap\\monster\\%s_%dx%d.ddj",
+                        WideToLString(strMapName).c_str(), nTileX, nTileY);
+            IDirect3DTexture9* pTexture = LoadJmxDdjTextureFromFileSystem(g_pd3dDevice, g_Game.m_pMediaFM,
+                                                                          LString(szPath), TRUE);
+            if ( !pTexture )
+                continue;
+
+            // Tint the texels of the area's cells not tinted by an earlier area; every other cell
+            // becomes 0xFFFFFF (transparent). A row whose first texel is 0 is left as it is.
+            D3DLOCKED_RECT locked;
+            if ( pTexture->LockRect(0, &locked, NULL, 0) == D3D_OK )
+            {
+                for ( int nRow = 0; nRow < nTileHeight; ++nRow )
+                {
+                    DWORD* pTexel = reinterpret_cast<DWORD*>(static_cast<BYTE*>(locked.pBits) + nRow * locked.Pitch);
+                    if ( !*pTexel )
+                        continue;
+                    for ( int nColumn = 0; nColumn < nTileWidth; ++nColumn, ++pTexel )
+                    {
+                        if ( !*pTexel || *pTexel == kUntintedTexel )
+                            continue;
+                        if ( monster.setIds.find(*pTexel) != monster.setIds.end()
+                             && m_setCustom.find(*pTexel) == m_setCustom.end() )
+                            *pTexel = dwColor;
+                        else
+                            *pTexel = kUntintedTexel;
+                    }
+                }
+            }
+            pTexture->UnlockRect(0);
+
+            SCustomMapTile* pTile = new SCustomMapTile;
+            pTile->pTexture = pTexture;
+            pTile->nColumn = (nTileX - nOriginX) / nTileSize;
+            pTile->nRow = (nOriginY - nTileY) / nTileSize;
+            pTile->strName.assign(szPath);
+            pTile->dwMapId = CGlobalDataManager_FindMapRecordValueByTypeName(&g_GlobalDataManager, strMapName);
+            m_vecCustomTiles.push_back(pTile);
+        }
+        // The area's cells are tinted now; a later area leaves them.
+        for ( LSet<DWORD>::Type::const_iterator it = monster.setIds.begin(); it != monster.setIds.end(); ++it )
+            m_setCustom.insert(*it);
+    }
+    if ( !bKeepOthers )
+        m_bCustomMapActive = 1;
+}
+
+// 0x6256E0
+void CNIFWorldMap::ShowTargetLocations(DWORD dwQuestId)
+{
+    if ( IsAutoMovePending() )   // 0x60FC00 / 0x60FC30 / 0x60FC10 (inline)
+    {
+        SetAutoMoveSuspended(1);
+        SetAutoMovePending(0);
+    }
+    ClearCustomMapOverlays();
+    // CGlobalDataManager 0x9381A0 (FindQuest + CQuestData::GetData; the code name follows the id).
+    const CQuestData* pQuestData = g_GlobalDataManager.FindQuest(dwQuestId);
+    SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwQuestId);
+    if ( !pQuest )
+    {
+        m_bCustomMapActive = 1;
+        return;
+    }
+
+    if ( pQuest->m_byte10 == kQuestKindTargetList )
+    {
+        // Every target NPC with a known place: its local map at it, or the field map at it.
+        for ( SQuestInfo::IdVector::iterator it = pQuest->m_ids.begin(); it != pQuest->m_ids.end(); ++it )
+        {
+            const NavPlace* pPlace = CGlobalDataManager_GetNpcPosData(&g_GlobalDataManager, *it);
+            if ( !pPlace )
+                continue;
+            const WORD wRegion = pPlace->wRegionID;
+            const DWORD dwMapId = FindMapIdAtPosition(wRegion, D3DXVECTOR3(pPlace->x, pPlace->y, pPlace->z));
+            if ( !dwMapId || dwMapId >= (DWORD)m_nLocalMapCount )
+            {
+                CenterOnMapLocation(LWString(s_szFieldMapName), LOBYTE(wRegion), HIBYTE(wRegion),
+                                    (int)(pPlace->x / 10.0f), (int)(pPlace->z / 10.0f));
+                continue;
+            }
+            SelectMap(1, dwMapId);
+            UpdateMapGeometry();
+            // The place on the local map picture, then the scroll that puts it at the view's centre.
+            const float fWorldX = (float)(kRegionCellSize * (LOBYTE(wRegion) - kRegionOriginX)) + pPlace->x / 10.0f;
+            const float fWorldZ = (float)(kRegionCellSize * (HIBYTE(wRegion) - kRegionOriginZ)) + pPlace->z / 10.0f;
+            int x = (int)((fWorldX - (float)m_nMapLeft) / m_fScaleX);
+            int y = (int)((float)m_pMapInfo->m_Data.nDrawY - (fWorldZ - (float)m_nMapBottom) / m_fScaleY);
+            if ( m_nSizeMode == SIZE_LARGE )
+            {
+                x = 304 - x;
+                y = 176 - y;
+            }
+            else if ( m_nSizeMode == SIZE_SMALL )
+            {
+                x = 104 - x;
+                y = 104 - y;
+            }
+            ScrollMap(x, y);
+            UpdatePlayerMapPosition(0);
+        }
+        m_bCustomMapActive = 1;
+        return;
+    }
+
+    // The QUEST guides of the quest: a MONSTER guide's area per name (bFlag 0), else a quest icon
+    // per name at the guide's place.
+    LVector<CWorldMapGuideData*>::Type* pGuides =
+        CGlobalDataManager_FindQuestGuides(&g_GlobalDataManager, pQuestData->m_strCodeName);
+    if ( !pGuides )
+        return;
+    for ( LVector<CWorldMapGuideData*>::Type::iterator itGuide = pGuides->begin(); itGuide != pGuides->end(); ++itGuide )
+    {
+        const SQuestGuide& quest = (*itGuide)->m_quest;   // 0x96F8E0 (inline)
+        for ( LVector<LWString>::Type::const_iterator itName = quest.vecNames.begin();
+              itName != quest.vecNames.end(); ++itName )
+        {
+            const LWString strName(*itName);
+            if ( !quest.bFlag )
+            {
+                CWorldMapGuideData* pMonsterGuide = g_GlobalDataManager.FindMonsterGuideByName(strName);
+                if ( pMonsterGuide )
+                    AddMonsterAreaOverlay(pMonsterGuide, 1, kQuestMonsterAreaColor);
+            }
+            else
+            {
+                const LWString& strMapName = quest.pGuide->guideName;   // 0x96F8B0 (inline)
+                AddCustomMapOverlay(strMapName, quest.nA, quest.nB, quest.nC, quest.nD, strName,
+                                    LWString(s_szQuestIcon));
+                CenterOnMapLocation(strMapName, quest.nA, quest.nB, quest.nC, quest.nD);
+            }
+        }
+    }
+    m_bCustomMapActive = 1;
 }
 
 // 0x60FBD0
