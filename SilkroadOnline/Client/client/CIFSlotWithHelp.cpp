@@ -34,6 +34,8 @@
 #include "SSiegeItemForgeEntry.h"
 #include "CSOPackageItem.h"                      // the package object (AppendItemPriceInfo)
 #include "Data/CRefPackageItemData.h"
+#include "CIFStoreForPackage.h"                   // FindItemPrice (the market price of trade goods)
+#include "CIFStall.h"                             // IsOwnStall
 #include "Data/SPackagePaymentData.h"
 #include "CCharacterDependentData.h"             // g_charDependentData (guild roles, party)
 #include "SPartyInfo.h"
@@ -4403,11 +4405,6 @@ extern CIFNPCTalk* (__thiscall* GetField0x7C8)(CIFWnd* pWnd30);                 
 // (up with bIncrease, else down).
 extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __int64 n64Price,
                                                            bool bIncrease);                           // 0x6FC910
-// 0x6B97E0 (CIFStall, index IsOwnStall): the stall belongs to the local player.
-extern bool (__thiscall* CIFStall_IsOwnStall)(CIFWnd* pStall);                                       // 0x6B97E0
-// 0x6D45A0 (CIFStoreForPackage, index FindItemPrice): the market price of the item dwRefObjId (map
-// +0x7C4); -1 when it has none.
-extern __int64 (__thiscall* CIFStoreForPackage_FindItemPrice)(CIFWnd* pStore, DWORD dwRefObjId);      // 0x6D45A0
 
 namespace
 {
@@ -4503,8 +4500,8 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
 
     if ( !g_pCGInterface->m_by7B5 )
     {
-        CIFWnd* pStall = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_33, true);
-        if ( pStall && CIFStall_IsOwnStall(pStall) && pStall->IsVisible()
+        CIFStall* pStall = static_cast<CIFStall*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_33, true));
+        if ( pStall && pStall->IsOwnStall() && pStall->IsVisible()
              && (GetSlotKind() == 70 || GetSlotKind() == 71 || GetSlotKind() == 33) )
         {
             const __int64 n64Unit = pItem->IsRepairable() ? (__int64)pRecord->qwSellPrice : 1;
@@ -4607,7 +4604,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
             {
                 // the market price and condition
                 CIFWnd* pStore = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
-                __int64 n64Unit = CIFStoreForPackage_FindItemPrice(pStore, pRecord->dwID);
+                __int64 n64Unit = static_cast<CIFStoreForPackage*>(pStore)->FindItemPrice(pRecord->dwID);
                 if ( pTalk )
                     n64Unit = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, n64Unit, false);
                 if ( n64Unit == -1 )
