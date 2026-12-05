@@ -23,6 +23,21 @@
 #include "SC_AniToNameDel.h"
 #include "SC_ObjectAniToIndex.h"
 #include "SC_ObjectAniToName.h"
+#include "CIFStatic.h"                          // the script text labels
+#include "SC_StaticCreate.h"
+#include "SC_StaticCreateEx.h"
+#include "SC_StaticRelease.h"
+#include "SC_TextBoxCreate.h"
+#include "SC_TextBoxCreateEx.h"
+#include "SC_TextBoxAdd.h"
+#include "SC_TextBoxRelease.h"
+#include "SC_TextBoxDel.h"
+#include "SC_TextBoxDelAll.h"
+#include "SC_TextBoxAniCreate.h"
+#include "SC_TextBoxAniCreateEx.h"
+#include "SC_TextBoxAniRelease.h"
+#include "SC_TextBoxAniAdd.h"
+#include "SC_TextBoxAniDelAll.h"
 #include "CIObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
@@ -1632,5 +1647,776 @@ int CGScript::Process_S_ObjectAniToName(CScriptCommandBase* pCommandBase)
         pModel->QueueGeometryCommandTypeZero(pHandle, 1.0f, kAnimationFade, pCommand->m_fBlend, 0);
     else if ( nType == 1 )
         pModel->QueueGeometryCommandTypeOne(pHandle, kAnimationFade, kAnimationFade, pCommand->m_fBlend, 0);
+    return 1;
+}
+
+// --- the script windows: text labels (CIFStatic) and text boxes (CIFTextBox) ---
+
+namespace
+{
+    // 0xD84464 / 0xD84CC0: "is not a CIFTextBox" (Korean; two spellings).
+    const wchar_t kNotTextBox[]       = L"CIFTextBox\uAC00 \uC544\uB2C8\uB2E4";
+    const wchar_t kNotTextBoxSpaced[] = L"CIFTextBox \uAC00\uC544\uB2C8\uB2E4";
+}
+
+// 0x503EB0: the screen position (x, y) on a nWidth x nHeight screen.
+void CGScript::ScaleToScreen(int nWidth, int nHeight, int x, int y, int* px, int* py)
+{
+    const float fScaleY = (float)((double)y / (double)m_nScreenHeight);
+    const float fScreenY = (float)(fScaleY * (double)nHeight);
+    const float fScaleX = (float)((double)x / (double)m_nScreenWidth);
+    const float fScreenX = (float)(fScaleX * (double)nWidth);
+    *px = (int)fScreenX;
+    *py = (int)fScreenY;
+}
+
+// 0x503F10
+POINT* CGScript::CalcAnchoredPosition(POINT* pPoint, BYTE byScreenAnchorX, BYTE byScreenAnchorY,
+                                      BYTE bySelfAnchorX, BYTE bySelfAnchorY, UINT nWidth, UINT nHeight,
+                                      int nOffsetX, int nOffsetY)
+{
+    if ( byScreenAnchorX == ANCHOR_FAR )
+        pPoint->x = m_nScreenWidth;
+    else if ( byScreenAnchorX == ANCHOR_CENTER )
+        pPoint->x = m_nScreenWidth / 2;
+    else
+        pPoint->x = 0;
+    if ( byScreenAnchorY == ANCHOR_FAR )
+        pPoint->y = m_nScreenHeight;
+    else if ( byScreenAnchorY == ANCHOR_CENTER )
+        pPoint->y = m_nScreenHeight / 2;
+    else
+        pPoint->y = 0;
+    if ( bySelfAnchorX == ANCHOR_FAR )
+        pPoint->x -= nWidth;
+    else if ( bySelfAnchorX == ANCHOR_CENTER )
+        pPoint->x -= nWidth >> 1;
+    if ( bySelfAnchorY == ANCHOR_FAR )
+        pPoint->y -= nHeight;
+    else if ( bySelfAnchorY == ANCHOR_CENTER )
+        pPoint->y -= nHeight >> 1;
+    pPoint->x += nOffsetX;
+    pPoint->y += nOffsetY;
+    return pPoint;
+}
+
+// 0x51A900 (OnChangedScreenSize)
+int CGScript::RepositionWindows(int nWidth, int nHeight)
+{
+    for ( LMap<DWORD, CIFWnd*>::Type::iterator it = m_mapIFWnd.begin(); it != m_mapIFWnd.end(); ++it )
+    {
+        CIFWnd* pWnd = it->second;
+        if ( !pWnd )
+        {
+            ReportScriptError(this, L"OnChangedScreenSize, pIFWnd == NULL");
+            return 0;
+        }
+        // Only text boxes are expected (a script text label stops the update here).
+        if ( !pWnd->IsExactKindOf(&g_CIFTextBoxRuntimeClass) )
+        {
+            ReportScriptError(this, kNotTextBox);
+            return 0;
+        }
+        POINT pt;
+        pWnd->GetPosition(&pt);
+        int x;
+        int y;
+        ScaleToScreen(nWidth, nHeight, pt.x, pt.y, &x, &y);
+        pWnd->MoveTo(x, y);
+    }
+    m_nScreenWidth = nWidth;
+    m_nScreenHeight = nHeight;
+    return 0;
+}
+
+namespace
+{
+    // "POS_LEFT" / "POS_TOP", "POS_CENTER", "POS_RIGHT" / "POS_BOTTOM" (0xD857E4 .. 0xD85790): the
+    // anchors 0 / 1 / 2 of the *Ex window commands; another word leaves nAnchor as it is.
+    const wchar_t kPosLeft[]   = L"POS_LEFT";
+    const wchar_t kPosCenter[] = L"POS_CENTER";
+    const wchar_t kPosRight[]  = L"POS_RIGHT";
+    const wchar_t kPosTop[]    = L"POS_TOP";
+    const wchar_t kPosBottom[] = L"POS_BOTTOM";
+    template <class T>
+    void ReadAnchor(const LWString& strArg, const wchar_t* pszNear, const wchar_t* pszFar, T& nAnchor)
+    {
+        if ( !wcscmp(pszNear, strArg.c_str()) )
+            nAnchor = (T)CGScript::ANCHOR_NEAR;
+        else if ( !wcscmp(kPosCenter, strArg.c_str()) )
+            nAnchor = (T)CGScript::ANCHOR_CENTER;
+        else if ( !wcscmp(pszFar, strArg.c_str()) )
+            nAnchor = (T)CGScript::ANCHOR_FAR;
+    }
+
+    // The text alignment of a window (CTextBoard::SetLayoutValue1 / 2): 1 and 2 as they are, the rest 0.
+    int ClampAlign(int nAlign)
+    {
+        return nAlign == 2 ? 2 : (nAlign == 1);
+    }
+
+    // The row height of a text box line in font nFont.
+    int RowHeightForFont(int nFont)
+    {
+        switch ( nFont )
+        {
+        case 0:  return 15;
+        case 1:  return 14;
+        case 2:  return 18;
+        case 3:  return 17;
+        default: return 21;
+        }
+    }
+
+    DWORD OpaqueColor(BYTE byRed, BYTE byGreen, BYTE byBlue)
+    {
+        return 0xFF000000 | ((DWORD)byRed << 16) | ((DWORD)byGreen << 8) | byBlue;
+    }
+
+    // S_TextBoxCreate / S_TextBoxAniCreate (the same arguments; the classes differ in their layout).
+    template <class T>
+    void ParseTextBoxCreate(CGScript* pScript, T* pCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
+    {
+        LWString strArg;
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_dwId = pScript->RegisterObjectName(strArg);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nX = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nY = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nWidth = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nHeight = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_byRows = (BYTE)_wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_byRowHeight = (BYTE)_wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_bBottomAlign = _wtol(strArg.c_str()) != 0;
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nAlign = _wtol(strArg.c_str());
+        pScript->ScaleScreenCoordinates(pCommand->m_nX, pCommand->m_nY, &pCommand->m_nX, &pCommand->m_nY);
+    }
+
+    // S_TextBoxCreateEx / S_TextBoxAniCreateEx (the same layout, separate classes).
+    template <class T>
+    void ParseTextBoxCreateEx(CGScript* pScript, T* pCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
+    {
+        LWString strArg;
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_dwId = pScript->RegisterObjectName(strArg);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        ReadAnchor(strArg, kPosLeft, kPosRight, pCommand->m_byScreenAnchorX);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        ReadAnchor(strArg, kPosTop, kPosBottom, pCommand->m_byScreenAnchorY);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        ReadAnchor(strArg, kPosLeft, kPosRight, pCommand->m_bySelfAnchorX);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        ReadAnchor(strArg, kPosTop, kPosBottom, pCommand->m_bySelfAnchorY);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nWidth = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nHeight = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nOffsetX = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nOffsetY = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        ReadAnchor(strArg, kPosLeft, kPosRight, pCommand->m_nAlign);
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nRows = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_nRowHeight = _wtol(strArg.c_str());
+        if ( !ReadArgument(pLine, pSeparators, strArg) )
+            return;
+        pCommand->m_bBottomAlign = _wtol(strArg.c_str()) != 0;
+    }
+
+    // A new script text box of rc (no parent control id), kept under dwId.
+    CIFTextBox* CreateScriptTextBox(CGScript* pScript, DWORD dwId, const RECT& rc)
+    {
+        CIFTextBox* pBox = static_cast<CIFTextBox*>(
+            CGWnd::CreateWnd(pScript, &g_CIFTextBoxRuntimeClass, &rc, 0, 0));
+        pScript->m_mapIFWnd.insert(LMap<DWORD, CIFWnd*>::Type::value_type(dwId, pBox));
+        pBox->SetVisible(1);
+        return pBox;
+    }
+
+    // The common settings of a new script text box.
+    void SetupScriptTextBox(CIFTextBox* pBox, int nRowHeight, int nRows, BYTE bBottomAlign, int nAlign)
+    {
+        pBox->SetRowHeight(nRowHeight);
+        pBox->m_nMaxItems = nRows;
+        pBox->m_nMaxVisibleRows = nRows;
+        pBox->m_bBottomAlign = bBottomAlign;     // inline 0x638B50
+        pBox->SetIndentWrappedLines(1);
+        pBox->SetLayoutValue1(ClampAlign(nAlign));
+    }
+
+    template <class T>
+    void ProcessTextBoxCreateEx(CGScript* pScript, T* pCommand)
+    {
+        POINT pt;
+        pScript->CalcAnchoredPosition(&pt, pCommand->m_byScreenAnchorX, pCommand->m_byScreenAnchorY,
+                                      pCommand->m_bySelfAnchorX, pCommand->m_bySelfAnchorY,
+                                      pCommand->m_nWidth, pCommand->m_nHeight,
+                                      pCommand->m_nOffsetX, pCommand->m_nOffsetY);
+        RECT rc;
+        SetRect(&rc, pt.x, pt.y, pCommand->m_nWidth, pCommand->m_nHeight);
+        CIFTextBox* pBox = CreateScriptTextBox(pScript, pCommand->m_dwId, rc);
+        SetupScriptTextBox(pBox, pCommand->m_nRowHeight, pCommand->m_nRows, pCommand->m_bBottomAlign,
+                           pCommand->m_nAlign);
+    }
+
+    // The script text box dwId, cleared, for the release / clear commands; NULL (logged) when it is
+    // missing or not a text box.
+    CIFTextBox* FindScriptTextBox(CGScript* pScript, DWORD dwId, const wchar_t* pszNoWindow,
+                                  const wchar_t* pszNotTextBox)
+    {
+        CIFWnd* pWnd = pScript->GetIFWnd(dwId);
+        if ( !pWnd )
+        {
+            pScript->DebugLog(L"%s", pszNoWindow);
+            return NULL;
+        }
+        if ( !pWnd->IsExactKindOf(&g_CIFTextBoxRuntimeClass) )
+        {
+            pScript->DebugLog(L"%s", pszNotTextBox);
+            return NULL;
+        }
+        return static_cast<CIFTextBox*>(pWnd);
+    }
+}
+
+// 0x5232E0
+void CGScript::Parse_S_StaticCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                    STRING_SEPARATORS_W* pSeparators)
+{
+    SC_StaticCreate* pCommand = new SC_StaticCreate;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwId = RegisterObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nX = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nY = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nWidth = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nHeight = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nFont = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRed = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byGreen = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byBlue = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nAlign = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strText);
+    ExpandText(pCommand->m_strText);
+    ScaleScreenCoordinates(pCommand->m_nX, pCommand->m_nY, &pCommand->m_nX, &pCommand->m_nY);
+}
+
+// 0x523700
+void CGScript::Parse_S_StaticCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                      STRING_SEPARATORS_W* pSeparators)
+{
+    SC_StaticCreateEx* pCommand = new SC_StaticCreateEx;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwId = RegisterObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadAnchor(strArg, kPosLeft, kPosRight, pCommand->m_byScreenAnchorX);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadAnchor(strArg, kPosTop, kPosBottom, pCommand->m_byScreenAnchorY);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadAnchor(strArg, kPosLeft, kPosRight, pCommand->m_bySelfAnchorX);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadAnchor(strArg, kPosTop, kPosBottom, pCommand->m_bySelfAnchorY);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nWidth = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nHeight = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nOffsetX = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nOffsetY = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byAlignX = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byAlignY = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRed = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byGreen = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byBlue = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byFont = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strText);
+    ExpandText(pCommand->m_strText);
+}
+
+// 0x523F40
+void CGScript::Parse_S_StaticRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                     STRING_SEPARATORS_W* pSeparators)
+{
+    SC_StaticRelease* pCommand = new SC_StaticRelease;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwId = ResolveObjectName(strArg);
+}
+
+// 0x524030
+void CGScript::Parse_S_TextBoxCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                     STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxCreate* pCommand = new SC_TextBoxCreate;
+    *ppCommand = pCommand;
+    ParseTextBoxCreate(this, pCommand, pLine, pSeparators);
+}
+
+// 0x524330
+void CGScript::Parse_S_TextBoxCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                       STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxCreateEx* pCommand = new SC_TextBoxCreateEx;
+    *ppCommand = pCommand;
+    ParseTextBoxCreateEx(this, pCommand, pLine, pSeparators);
+}
+
+// 0x524AF0
+void CGScript::Parse_S_TextBoxAdd(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                  STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxAdd* pCommand = new SC_TextBoxAdd;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byFont = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRed = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byGreen = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byBlue = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strText);
+    ExpandText(pCommand->m_strText);
+}
+
+// 0x524DD0
+void CGScript::Parse_S_TextBoxRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                      STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxRelease* pCommand = new SC_TextBoxRelease;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwId = ResolveObjectName(strArg);
+}
+
+// 0x524EC0
+void CGScript::Parse_S_TextBoxDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                  STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxDel* pCommand = new SC_TextBoxDel;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwId = ResolveObjectName(strArg);
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_nLine = _wtol(strArg.c_str());
+}
+
+// 0x524FF0
+void CGScript::Parse_S_TextBoxDelAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                     STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxDelAll* pCommand = new SC_TextBoxDelAll;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwId = ResolveObjectName(strArg);
+}
+
+// 0x5250E0
+void CGScript::Parse_S_TextBoxAniCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                        STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxAniCreate* pCommand = new SC_TextBoxAniCreate;
+    *ppCommand = pCommand;
+    ParseTextBoxCreate(this, pCommand, pLine, pSeparators);
+}
+
+// 0x5253E0
+void CGScript::Parse_S_TextBoxAniCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                          STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxAniCreateEx* pCommand = new SC_TextBoxAniCreateEx;
+    *ppCommand = pCommand;
+    ParseTextBoxCreateEx(this, pCommand, pLine, pSeparators);
+}
+
+// 0x525BA0
+void CGScript::Parse_S_TextBoxAniRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                         STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxAniRelease* pCommand = new SC_TextBoxAniRelease;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwId = ResolveObjectName(strArg);
+}
+
+// 0x525C90
+void CGScript::Parse_S_TextBoxAniAdd(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                     STRING_SEPARATORS_W* pSeparators)
+{
+    // The line is read again from its start: the command's own time is its first typing step.
+    pLine->m_nPos = 0;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    const double dStartSeconds = _wtof(strArg.c_str());
+    const DWORD dwStartMs = (DWORD)(__int64)(dStartSeconds * 1000.0);
+    // BUG(CL-1921): without the token no command is made and *ppCommand stays unset for ParseCommand.
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    SC_TextBoxAniAdd* pCommand = new SC_TextBoxAniAdd;
+    *ppCommand = pCommand;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    const double dIntervalSeconds = _wtof(strArg.c_str());
+    pCommand->m_dwStartMs = dwStartMs;
+    pCommand->m_dwIntervalMs = (DWORD)(__int64)(dIntervalSeconds * 1000.0);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_nFont = _wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRed = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byGreen = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byBlue = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strText);
+    ExpandText(pCommand->m_strText);
+}
+
+// 0x526060
+void CGScript::Parse_S_TextBoxAniDelAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                        STRING_SEPARATORS_W* pSeparators)
+{
+    SC_TextBoxAniDelAll* pCommand = new SC_TextBoxAniDelAll;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwId = ResolveObjectName(strArg);
+}
+
+// 0x51B5D0
+int CGScript::Process_S_StaticCreate(CScriptCommandBase* pCommandBase)
+{
+    SC_StaticCreate* pCommand = static_cast<SC_StaticCreate*>(pCommandBase);
+    RECT rc;
+    SetRect(&rc, pCommand->m_nX, pCommand->m_nY, pCommand->m_nWidth, pCommand->m_nHeight);
+    CIFStatic* pStatic = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rc, 0, 0));
+    m_mapIFWnd.insert(LMap<DWORD, CIFWnd*>::Type::value_type(pCommand->m_dwId, pStatic));
+    pStatic->SetLayoutValue1(ClampAlign(pCommand->m_nAlign));
+    pStatic->SetFontHandle(g_pMainFrame->GetFontHandle(pCommand->m_nFont));
+    pStatic->FontTexture().SetAllColorSlots(OpaqueColor(pCommand->m_byRed, pCommand->m_byGreen, pCommand->m_byBlue));
+    pStatic->SetText(pCommand->m_strText.c_str());
+    return 1;
+}
+
+// 0x51B6C0
+int CGScript::Process_S_StaticCreateEx(CScriptCommandBase* pCommandBase)
+{
+    SC_StaticCreateEx* pCommand = static_cast<SC_StaticCreateEx*>(pCommandBase);
+    POINT pt;
+    CalcAnchoredPosition(&pt, pCommand->m_byScreenAnchorX, pCommand->m_byScreenAnchorY, pCommand->m_bySelfAnchorX,
+                         pCommand->m_bySelfAnchorY, pCommand->m_nWidth, pCommand->m_nHeight,
+                         pCommand->m_nOffsetX, pCommand->m_nOffsetY);
+    RECT rc;
+    SetRect(&rc, pt.x, pt.y, pCommand->m_nWidth, pCommand->m_nHeight);
+    CIFStatic* pStatic = static_cast<CIFStatic*>(CGWnd::CreateWnd(this, &g_CIFStaticRuntimeClass, &rc, 0, 0));
+    m_mapIFWnd.insert(LMap<DWORD, CIFWnd*>::Type::value_type(pCommand->m_dwId, pStatic));
+    pStatic->SetLayoutValue1(ClampAlign(pCommand->m_byAlignX));
+    pStatic->SetLayoutValue2(ClampAlign(pCommand->m_byAlignY));
+    pStatic->SetFontHandle(g_pMainFrame->GetFontHandle(pCommand->m_byFont));
+    pStatic->FontTexture().SetAllColorSlots(OpaqueColor(pCommand->m_byRed, pCommand->m_byGreen, pCommand->m_byBlue));
+    pStatic->SetText(pCommand->m_strText.c_str());
+    return 1;
+}
+
+// 0x51B810
+int CGScript::Process_S_StaticRelease(CScriptCommandBase* pCommandBase)
+{
+    SC_StaticRelease* pCommand = static_cast<SC_StaticRelease*>(pCommandBase);
+    CIFWnd* pWnd = GetIFWnd(pCommand->m_dwId);
+    if ( !pWnd )
+    {
+        DebugLog(L"%s", L"Process_S_StaticRelease, pIFWnd == NULL");
+        return 0;
+    }
+    if ( !pWnd->IsExactKindOf(&g_CIFStaticRuntimeClass) )
+    {
+        DebugLog(L"%s", L"CIFStatic\uAC00 \uC544\uB2C8\uB2E4");
+        return 0;
+    }
+    CGWnd::DestroyWnd(pWnd);
+    ReleaseIFWnd(pCommand->m_dwId);
+    return 1;
+}
+
+// 0x51B880
+int CGScript::Process_S_TextBoxCreate(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxCreate* pCommand = static_cast<SC_TextBoxCreate*>(pCommandBase);
+    RECT rc;
+    SetRect(&rc, pCommand->m_nX, pCommand->m_nY, pCommand->m_nWidth, pCommand->m_nHeight);
+    CIFTextBox* pBox = CreateScriptTextBox(this, pCommand->m_dwId, rc);
+    SetupScriptTextBox(pBox, pCommand->m_byRowHeight, pCommand->m_byRows, pCommand->m_bBottomAlign,
+                       pCommand->m_nAlign);
+    return 1;
+}
+
+// 0x51B960
+int CGScript::Process_S_TextBoxCreateEx(CScriptCommandBase* pCommandBase)
+{
+    ProcessTextBoxCreateEx(this, static_cast<SC_TextBoxCreateEx*>(pCommandBase));
+    return 1;
+}
+
+// 0x51BA60
+int CGScript::Process_S_TextBoxAdd(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxAdd* pCommand = static_cast<SC_TextBoxAdd*>(pCommandBase);
+    CIFWnd* pWnd = GetIFWnd(pCommand->m_dwId);
+    if ( !pWnd )
+    {
+        DebugLog(L"%s", L"Process_S_TextBoxAdd, pIFWnd == NULL");
+        return 0;
+    }
+    if ( !pWnd->IsExactKindOf(&g_CIFTextBoxRuntimeClass) )
+    {
+        DebugLog(L"%s", kNotTextBoxSpaced);
+        return 0;
+    }
+    CIFTextBox* pBox = static_cast<CIFTextBox*>(pWnd);
+    pBox->SetFontHandle(g_pMainFrame->GetFontHandle(pCommand->m_byFont));
+    pBox->SetRowHeight(RowHeightForFont(pCommand->m_byFont));
+    pBox->AddTextW(pCommand->m_strText, 0, OpaqueColor(pCommand->m_byRed, pCommand->m_byGreen, pCommand->m_byBlue),
+                   (DWORD)-1, (DWORD)-1, 0, 1);
+    return 1;
+}
+
+// 0x51BB40
+int CGScript::Process_S_TextBoxRelease(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxRelease* pCommand = static_cast<SC_TextBoxRelease*>(pCommandBase);
+    CIFTextBox* pBox = FindScriptTextBox(this, pCommand->m_dwId, L"Process_S_TextBoxRelease, pIFWnd == NULL",
+                                         kNotTextBoxSpaced);
+    if ( !pBox )
+        return 0;
+    pBox->Clear();
+    CGWnd::DestroyWnd(pBox);
+    ReleaseIFWnd(pCommand->m_dwId);
+    return 1;
+}
+
+// 0x51BBB0
+int CGScript::Process_S_TextBoxDel(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxDel* pCommand = static_cast<SC_TextBoxDel*>(pCommandBase);
+    CIFTextBox* pBox = FindScriptTextBox(this, pCommand->m_dwId, L"Process_S_TextBoxDel, pIFWnd == NULL",
+                                         kNotTextBox);
+    if ( !pBox )
+        return 0;
+    if ( (DWORD)(pCommand->m_nLine + 1) <= (DWORD)pBox->GetContentExtent() )
+    {
+        pBox->DeleteItem(pCommand->m_nLine);
+        pBox->AddTextA(LString(""), 0, (DWORD)-1, (DWORD)-1, (DWORD)-1, 0, 1);
+    }
+    return 1;
+}
+
+// 0x51BCA0
+int CGScript::Process_S_TextBoxDelAll(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxDelAll* pCommand = static_cast<SC_TextBoxDelAll*>(pCommandBase);
+    CIFTextBox* pBox = FindScriptTextBox(this, pCommand->m_dwId, L"Process_S_TextBoxDelAll, pIFWnd == NULL",
+                                         kNotTextBox);
+    if ( !pBox )
+        return 0;
+    pBox->Clear();
+    return 1;
+}
+
+// 0x51BD00
+int CGScript::Process_S_TextBoxAniCreate(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxAniCreate* pCommand = static_cast<SC_TextBoxAniCreate*>(pCommandBase);
+    RECT rc;
+    SetRect(&rc, pCommand->m_nX, pCommand->m_nY, pCommand->m_nWidth, pCommand->m_nHeight);
+    CIFTextBox* pBox = CreateScriptTextBox(this, pCommand->m_dwId, rc);
+    SetupScriptTextBox(pBox, pCommand->m_byRowHeight, pCommand->m_byRows, pCommand->m_bBottomAlign,
+                       pCommand->m_nAlign);
+    return 1;
+}
+
+// 0x51BDE0
+int CGScript::Process_S_TextBoxAniCreateEx(CScriptCommandBase* pCommandBase)
+{
+    ProcessTextBoxCreateEx(this, static_cast<SC_TextBoxAniCreateEx*>(pCommandBase));
+    return 1;
+}
+
+// 0x51BEE0
+int CGScript::Process_S_TextBoxAniRelease(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxAniRelease* pCommand = static_cast<SC_TextBoxAniRelease*>(pCommandBase);
+    CIFTextBox* pBox = FindScriptTextBox(this, pCommand->m_dwId, L"Process_S_TextBoxRelease, pIFWnd == NULL",
+                                         L"Process_SCRTextBoxAniRelease, CIFTextBox\uAC00 \uC544\uB2C8\uB2E4");
+    if ( !pBox )
+        return 0;
+    pBox->Clear();
+    CGWnd::DestroyWnd(pBox);
+    ReleaseIFWnd(pCommand->m_dwId);
+    return 1;
+}
+
+// 0x51BF50
+int CGScript::Process_S_TextBoxAniAdd(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxAniAdd* pCommand = static_cast<SC_TextBoxAniAdd*>(pCommandBase);
+    CIFWnd* pWnd = GetIFWnd(pCommand->m_dwId);
+    if ( !pWnd )
+    {
+        DebugLog(L"%s", L"Process_SCRTextBoxAniAdd, pIFWnd == NULL");
+        return 0;
+    }
+    // The characters typed so far: one per interval since the start, plus one.
+    DWORD nSteps = pCommand->m_dwTimeMs - pCommand->m_dwStartMs;
+    if ( nSteps )
+        nSteps /= pCommand->m_dwIntervalMs;
+    DWORD nShown = 0;
+    for ( const wchar_t* p = pCommand->m_strText.c_str(); *p && nShown <= nSteps; ++p )
+        ++nShown;
+    const LWString strShown = pCommand->m_strText.substr(0, nShown);
+    if ( strShown.size() > pCommand->m_strText.size() )
+        return 1;
+    if ( !pWnd->IsExactKindOf(&g_CIFTextBoxRuntimeClass) )
+    {
+        DebugLog(L"%s", L"Process_SCRTextBoxAniAdd, CIFTextBox\uAC00 \uC544\uB2C8\uB2E4");
+        return 0;
+    }
+    CIFTextBox* pBox = static_cast<CIFTextBox*>(pWnd);
+    pBox->Clear();
+    pBox->SetFontHandle(g_pMainFrame->GetFontHandle(pCommand->m_nFont));
+    pBox->SetRowHeight(RowHeightForFont(pCommand->m_nFont));
+    pBox->AddTextW(strShown, 0, OpaqueColor(pCommand->m_byRed, pCommand->m_byGreen, pCommand->m_byBlue),
+                   (DWORD)-1, (DWORD)-1, 0, 1);
+    if ( strShown.size() < pCommand->m_strText.size() )
+    {
+        // The next step: a copy of this command one interval later.
+        SC_TextBoxAniAdd* pNext = new SC_TextBoxAniAdd;
+        pNext->m_pfnProcess = pCommand->m_pfnProcess;
+        pNext->m_dwTimeMs = pCommand->m_dwIntervalMs + pCommand->m_dwTimeMs;
+        pNext->m_dwId = pCommand->m_dwId;
+        pNext->m_dwStartMs = pCommand->m_dwStartMs;
+        pNext->m_dwIntervalMs = pCommand->m_dwIntervalMs;
+        pNext->m_nFont = pCommand->m_nFont;
+        pNext->m_strText.assign(pCommand->m_strText, 0, LWString::npos);
+        pNext->m_byRed = pCommand->m_byRed;
+        pNext->m_byGreen = pCommand->m_byGreen;
+        pNext->m_byBlue = pCommand->m_byBlue;
+        m_lstQueue.push_back(pNext);
+    }
+    return 1;
+}
+
+// 0x51C190
+int CGScript::Process_S_TextBoxAniDelAll(CScriptCommandBase* pCommandBase)
+{
+    SC_TextBoxAniDelAll* pCommand = static_cast<SC_TextBoxAniDelAll*>(pCommandBase);
+    CIFTextBox* pBox = FindScriptTextBox(this, pCommand->m_dwId, L"Process_S_TextBoxAniDelAll, pIFWnd == NULL",
+                                         L"Process_SCRTextBoxDelAll, CIFTextBox\uAC00 \uC544\uB2C8\uB2E4");
+    if ( !pBox )
+        return 0;
+    pBox->Clear();
     return 1;
 }

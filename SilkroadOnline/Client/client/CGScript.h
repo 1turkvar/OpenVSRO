@@ -80,6 +80,15 @@ public:
 
     // 0x503E50: the 800 x 600 script coordinates (x, y) on the screen size of OnCreate.
     void  ScaleScreenCoordinates(int x, int y, int* px, int* py);
+    // 0x503EB0: a position on the remembered screen size moved to a nWidth x nHeight screen.
+    void  ScaleToScreen(int nWidth, int nHeight, int x, int y, int* px, int* py);
+    // The anchors of the *Ex window commands (horizontal: left / centre / right, vertical: top /
+    // centre / bottom).
+    enum { ANCHOR_NEAR = 0, ANCHOR_CENTER = 1, ANCHOR_FAR = 2 };
+    // 0x503F10: the top-left corner of a nWidth x nHeight window whose self anchor sits on the screen
+    // anchor, moved by (nOffsetX, nOffsetY). Returns pPoint.
+    POINT* CalcAnchoredPosition(POINT* pPoint, BYTE byScreenAnchorX, BYTE byScreenAnchorY, BYTE bySelfAnchorX,
+                                BYTE bySelfAnchorY, UINT nWidth, UINT nHeight, int nOffsetX, int nOffsetY);
 
     // --- the script text (GScript.cpp) ---
     // 0x52D200: run the script file strPath (from pFileManager's pack, else from the disk); "|EUROP_INTRO"
@@ -125,6 +134,9 @@ public:
     CIFWnd* GetIFWnd(DWORD dwId);
     // 0x51AB30: forget the window dwId (logged when there is none).
     void  ReleaseIFWnd(DWORD dwId);
+    // 0x51A900 (OnChangedScreenSize): move the script text boxes to the new screen size nWidth x
+    // nHeight and remember it. 0.
+    int   RepositionWindows(int nWidth, int nHeight);
     // 0x51ABA0: remove the script character dwObjectId from the world and the script. FALSE (logged)
     // when there is none.
     BOOL  ScriptObjectRelease(DWORD dwObjectId);
@@ -149,6 +161,20 @@ public:
     void  Parse_S_ObjectAniToIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x5274D0
     void  Parse_S_ObjectAniToIndexDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators); // 0x527730
     void  Parse_S_ObjectAniStopAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x527900
+    void  Parse_S_StaticCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x5232E0
+    void  Parse_S_StaticCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x523700
+    void  Parse_S_StaticRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x523F40
+    void  Parse_S_TextBoxCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x524030
+    void  Parse_S_TextBoxCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x524330
+    void  Parse_S_TextBoxAdd(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x524AF0
+    void  Parse_S_TextBoxRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x524DD0
+    void  Parse_S_TextBoxDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x524EC0
+    void  Parse_S_TextBoxDelAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x524FF0
+    void  Parse_S_TextBoxAniCreate(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x5250E0
+    void  Parse_S_TextBoxAniCreateEx(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);  // 0x5253E0
+    void  Parse_S_TextBoxAniRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);   // 0x525BA0
+    void  Parse_S_TextBoxAniAdd(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x525C90
+    void  Parse_S_TextBoxAniDelAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x526060
 
     // --- the execute handlers (the function table's "Process_<token>" entries; see PFN_SCRIPT_PROCESS) ---
     int   Process_S_ObjectOptionSet(CScriptCommandBase* pCommand);       // 0x51AE40
@@ -161,6 +187,20 @@ public:
     int   Process_S_ObjectAniStopAll(CScriptCommandBase* pCommand);      // 0x51B2E0
     int   Process_S_ObjectTurn(CScriptCommandBase* pCommand);            // 0x51B330
     int   Process_S_ObjectMotionState(CScriptCommandBase* pCommand);     // 0x51B410
+    int   Process_S_StaticCreate(CScriptCommandBase* pCommand);          // 0x51B5D0
+    int   Process_S_StaticCreateEx(CScriptCommandBase* pCommand);        // 0x51B6C0
+    int   Process_S_StaticRelease(CScriptCommandBase* pCommand);         // 0x51B810
+    int   Process_S_TextBoxCreate(CScriptCommandBase* pCommand);         // 0x51B880
+    int   Process_S_TextBoxCreateEx(CScriptCommandBase* pCommand);       // 0x51B960
+    int   Process_S_TextBoxAdd(CScriptCommandBase* pCommand);            // 0x51BA60
+    int   Process_S_TextBoxRelease(CScriptCommandBase* pCommand);        // 0x51BB40
+    int   Process_S_TextBoxDel(CScriptCommandBase* pCommand);            // 0x51BBB0
+    int   Process_S_TextBoxDelAll(CScriptCommandBase* pCommand);         // 0x51BCA0
+    int   Process_S_TextBoxAniCreate(CScriptCommandBase* pCommand);      // 0x51BD00
+    int   Process_S_TextBoxAniCreateEx(CScriptCommandBase* pCommand);    // 0x51BDE0
+    int   Process_S_TextBoxAniRelease(CScriptCommandBase* pCommand);     // 0x51BEE0
+    int   Process_S_TextBoxAniAdd(CScriptCommandBase* pCommand);         // 0x51BF50
+    int   Process_S_TextBoxAniDelAll(CScriptCommandBase* pCommand);      // 0x51C190
     int   Process_S_ObjectAniToName(CScriptCommandBase* pCommand);       // 0x51EEA0
 
     // 0x51CBE0 (cdecl): the function table's entry for strName (both handlers NULL when it is missing).
