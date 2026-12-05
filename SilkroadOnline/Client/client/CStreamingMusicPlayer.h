@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>                      // offsetof
+#include <mmsystem.h>       // WAVEFORMATEX, LPWAVEFORMATEX (dsound.h; WIN32_LEAN_AND_MEAN drops it)
 #include <dsound.h>                      // IDirectSound8, IDirectSoundBuffer, IDirectSoundNotify
 #include "BSLib/PoolStl.h"               // LString
 #include "GFXFileManager/JArchiveFm.h"   // CJArchiveFm (the open music file)

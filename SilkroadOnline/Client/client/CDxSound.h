@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>
+#include <mmsystem.h>       // WAVEFORMATEX, LPWAVEFORMATEX (dsound.h; WIN32_LEAN_AND_MEAN drops it)
 #include <dsound.h>
 #include <d3dx9math.h>
 #include "IDxSound.h"

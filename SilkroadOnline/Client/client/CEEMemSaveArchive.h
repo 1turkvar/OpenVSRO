@@ -1,5 +1,6 @@
 #pragma once
 
+#include <windows.h>   // C_ASSERT
 #include <stddef.h>
 
 #include "BSLib/PoolStl.h"

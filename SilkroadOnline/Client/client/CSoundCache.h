@@ -18,6 +18,9 @@ class CGEffSoundBody;
 // sound sits in m_map; an entry whose reference count drops to 0 is parked in m_lru, and the oldest
 // parked ones are released while m_dwMaxEntries or more are parked. Sounds are loaded and released
 // through the owner's member functions (CGEffSoundBody::LoadCachedSound / ReleaseCachedSound).
+// Packed to 4 like the original: the compiler aligns the general member-function pointers of the
+// incomplete owner to 8, which would pad the class to 0x48.
+#pragma pack(push, 4)
 class CSoundCache
 {
 public:
@@ -59,6 +62,7 @@ private:
     CSoundCache(const CSoundCache&);              // not defined
     CSoundCache& operator=(const CSoundCache&);   // not defined
 };
+#pragma pack(pop)
 C_ASSERT(sizeof(CSoundCache::PFN_LOAD) == 16);
 C_ASSERT(offsetof(CSoundCache, m_map)          == 0x0C);
 C_ASSERT(offsetof(CSoundCache, m_pOwner)       == 0x18);

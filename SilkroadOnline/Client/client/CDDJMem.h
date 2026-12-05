@@ -30,7 +30,7 @@ public:
     // Returns the new buffer (NULL on allocation failure, which leaves size 0 and owns still set).
     BYTE* AllocateBuffer(size_t size);
 
-private:
+public:
     LONG  m_size;        // +0x04 valid byte count (0 when empty)
     BOOL  m_ownsBuffer;  // +0x08 1 = owns heap block (freed on destroy), 0 = borrowed
     BYTE* m_pBuffer;     // +0x0C block pointer
