@@ -2002,6 +2002,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMultiTexRev.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTModProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTGeometry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAniOneShot.obj \

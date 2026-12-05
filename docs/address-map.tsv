@@ -34705,3 +34705,10 @@ sro_client	0xbd5da0	sub_BD5DA0	MeshDataBlock::Clear (tail)
 sro_client	0xbc2d50	sub_BC2D50	STexData::FreeRegion (inlined free-run lookup)
 sro_client	0xbbd9d0	sub_BBD9D0	FogParameter::FogParameter
 sro_client	0xbf9e60	sub_BF9E60	CPrimNode::SetBoneData
+sro_client	0xc847f0	sub_C847F0	CRTModProgEquipPow::CRTModProgEquipPow
+sro_client	0xc844c0	sub_C844C0	CRTModProgEquipPow::~CRTModProgEquipPow
+sro_client	0xc844d0	sub_C844D0	CRTModProgEquipPow::Initialize
+sro_client	0xc845d0	sub_C845D0	CRTModProgEquipPow::Reserved02
+sro_client	0xc848a0	sub_C848A0	CRTModProgEquipPow::Reserved04
+sro_client	0xc84b00	sub_C84B00	CRTModProgEquipPow::Reserved05
+sro_client	0xc845b0	sub_C845B0	CRTModProgEquipPow::`scalar deleting destructor' (compiler)
