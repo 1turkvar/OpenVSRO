@@ -180,10 +180,20 @@ public:
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
     // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
     void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
+    // 0x8857B0 [0xB105]: result 1 the master release vote started (message box), 2 an error (0x4C33: a box).
+    void OnMasterReleaseVote(CMsgStreamBuffer* pMsg);
+    // 0x885AE0 [0xB114]: result 1 the compensation count (NPC talk box), 2 an error (0x4C45: a box).
+    void OnGuildWarCompensation(CMsgStreamBuffer* pMsg);
     // 0x886AC0 [0xB04B]: the windows an escape closes are closed; result 2 carries an error (dropped).
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).
+    void OnJobGuildJoined(CMsgStreamBuffer* pMsg);
+    // 0x889210 [0xB0E2]: result 1 the job guild was left (job cleared), 2 an error (24).
+    void OnJobGuildLeft(CMsgStreamBuffer* pMsg);
+    // 0x889680 [0xB103]: result 1 the guild was left (NPC guild menu, message box), 2 an error (16).
+    void OnGuildLeft(CMsgStreamBuffer* pMsg);
     // 0x88A770 [0x30EF]: a guild id enters (0) or leaves (1) the guild war set.
     void OnGuildWarListChange(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one

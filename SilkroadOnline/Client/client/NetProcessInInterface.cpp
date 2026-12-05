@@ -26,6 +26,7 @@
 #include "CIFStoreForPackage.h"
 #include "SServerNotice.h"
 #include "CSOItem.h"
+#include "CGlobalDataManager.h"         // g_GlobalDataManager
 #include "SCharacterDerivedStats.h"
 #include <stdio.h>                      // swprintf_s
 #include "CICharactor.h"
@@ -49,6 +50,11 @@ extern void (__thiscall* CIFPlayerMiniInfo_RefreshPkPenaltyTooltip)(CGWnd* pPlay
 class CIF_NPCTalk;
 extern CIF_NPCTalk* (__thiscall* CIF_NPCWindow_GetTalk)(CIFWnd* pWnd);                      // 0x703FC0 (inline)
 extern void (__thiscall* CIF_NPCTalk_ShowNpcMenu)(CIF_NPCTalk* pTalk);                     // 0x701540
+extern BOOL (__thiscall* CIF_NPCTalk_HasMenu)(CIF_NPCTalk* pTalk, BYTE byMenu);            // 0x5B9180
+// 0x6F9510 (CIF_NPCTalk, index ShowCountMsgBoxAndNotify): the count message box of dwCount.
+extern void (__thiscall* CIF_NPCTalk_ShowCountMsgBoxAndNotify)(CIF_NPCTalk* pTalk, DWORD dwCount);  // 0x6F9510
+// 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
+extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
 extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
 class CGuildManager;                    // unported
@@ -65,6 +71,26 @@ namespace
     const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
     const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
     const int   MSGBOX_GUILD_INVITATION = 15;       // CMessageBoxManager::CloseMessageBox
+    const WORD  ERROR_NOT_VOTE_TIME     = 0x4C33;   // OnMasterReleaseVote: a message box instead
+    const WORD  ERROR_GUILD_WAR_NO_COMPENSATION = 0x4C45;   // OnGuildWarCompensation: likewise
+    const BYTE  NPC_MENU_GUILD          = 15;       // CIF_NPCTalk menus
+    const BYTE  NPC_MENU_JOB_FIRST      = 20;       // the job menus 20 .. 22
+    const BYTE  NPC_MENU_JOB_LAST       = 22;
+
+    // The NPC talk menu again when the talk offers a job menu (20 .. 22; the original finds 20 in the
+    // talk's menu map inline, then asks HasMenu for 21 and 22).
+    void ShowNpcJobMenu()
+    {
+        CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow());
+        for ( BYTE byMenu = NPC_MENU_JOB_FIRST; byMenu <= NPC_MENU_JOB_LAST; ++byMenu )
+        {
+            if ( CIF_NPCTalk_HasMenu(pTalk, byMenu) )
+            {
+                CIF_NPCTalk_ShowNpcMenu(pTalk);
+                return;
+            }
+        }
+    }
     const BYTE  EXCHANGE_OFFER_ITEM     = 1;        // OnExchangeOwnOffer kinds
     const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
@@ -830,6 +856,122 @@ void CNetProcessIn::OnGuildPointsDonated(CMsgStreamBuffer* pMsg)
         wchar_t szText[256];
         swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_GP_SUBSCRIPION_RESULT")->c_str(), dwPoints);
         g_pCGInterface->ShowSystemMessageByType(0, szText);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8857B0 [0xB105]
+void CNetProcessIn::OnMasterReleaseVote(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MRELEASE_VOTING")),
+                                           LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_NOT_VOTE_TIME )
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                                               LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MRELEASEERR_NOTVOTETIME")),
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x885AE0 [0xB114]
+void CNetProcessIn::OnGuildWarCompensation(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwCount = 0;
+        *pMsg >> dwCount;
+        CIF_NPCTalk_ShowCountMsgBoxAndNotify(CIF_NPCWindow_GetTalk(g_pCGInterface->GetNpcWindow()), dwCount);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == ERROR_GUILD_WAR_NO_COMPENSATION )
+            g_pCGInterface->CreateSimpleMsgBox(NULL, LWString(*g_TextStringManager.GetText(L"UIIT_CTL_GUILDWAR_NOTCOMPENSATION")),
+                                               LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        else
+            g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8890B0 [0xB0E1]
+void CNetProcessIn::OnJobGuildJoined(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE  byJobType = 0;
+        BYTE  byJobLevel = 0;
+        DWORD dwJobData = 0;
+        *pMsg >> byJobType;
+        *pMsg >> byJobLevel;
+        *pMsg >> dwJobData;
+        g_pLocalPlayer->SetJobType(byJobType);
+        g_pLocalPlayer->UpdateJobLevel(byJobLevel, dwJobData);
+        ShowNpcJobMenu();
+        CGlobalDataManager_NotifyKind5(&g_GlobalDataManager, byJobType);
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_JOIN_COMPELET")->c_str());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889210 [0xB0E2]
+void CNetProcessIn::OnJobGuildLeft(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        g_pLocalPlayer->SetJobType(0);
+        g_pLocalPlayer->UpdateJobLevel(0, 0);
+        g_pLocalPlayer->SetJobAlias(LWString(L""));
+        ShowNpcJobMenu();
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_JOBGUILD_WITHD_COMPELET")->c_str());
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(24, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x889680 [0xB103]
+void CNetProcessIn::OnGuildLeft(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CIFWnd* pNpcWnd = g_pCGInterface->GetNpcWindow();
+        CIF_NPCTalk* pTalk = CIF_NPCWindow_GetTalk(pNpcWnd);
+        if ( pNpcWnd->IsVisible() && CIF_NPCTalk_HasMenu(pTalk, NPC_MENU_GUILD) )
+            CIF_NPCTalk_ShowNpcMenu(pTalk);
+        g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(*g_TextStringManager.GetText(L"UIIT_MSG_MLEAVE_SUCCESS")),
+                                           LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
     }
     else if ( byResult == 2 )
     {

@@ -28248,3 +28248,8 @@ sro_client	0x88a770	sub_88A770	CNetProcessIn::OnGuildWarListChange
 sro_client	0x880590	sub_880590	CNetProcessIn::OnExchangeOwnOffer
 sro_client	0x880f80	sub_880F80	CNetProcessIn::OnDerivedStats
 sro_client	0x881ae0	sub_881AE0	CNetProcessIn::OnGuildPointsDonated
+sro_client	0x8857b0	sub_8857B0	CNetProcessIn::OnMasterReleaseVote
+sro_client	0x885ae0	sub_885AE0	CNetProcessIn::OnGuildWarCompensation
+sro_client	0x8890b0	sub_8890B0	CNetProcessIn::OnJobGuildJoined
+sro_client	0x889210	sub_889210	CNetProcessIn::OnJobGuildLeft
+sro_client	0x889680	sub_889680	CNetProcessIn::OnGuildLeft

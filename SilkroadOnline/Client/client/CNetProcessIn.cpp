@@ -184,8 +184,8 @@ namespace
         { 0x3514, NULL },  // 0x884CA0
         { 0x3CA2, &CNetProcessIn::OnQuestScript },
         { 0x30E6, NULL },  // 0x884DD0
-        { 0xB0E1, NULL },  // 0x8890B0
-        { 0xB0E2, NULL },  // 0x889210
+        { 0xB0E1, &CNetProcessIn::OnJobGuildJoined },
+        { 0xB0E2, &CNetProcessIn::OnJobGuildLeft },
         { 0xB0E3, NULL },  // 0x889370
         { 0xB0E4, NULL },  // 0x88A130
         { 0xB0E5, NULL },  // 0x8830F0
@@ -205,9 +205,9 @@ namespace
         { 0xB0F9, &CNetProcessIn::OnGuildNoticeUpdated },
         { 0xB0F6, &CNetProcessIn::OnGuildPointsDonated },
         { 0xB0FA, &CNetProcessIn::OnGuildNpcMenuResultChecked },  // 0x881BD0 (a copy)
-        { 0xB103, NULL },  // 0x889680
+        { 0xB103, &CNetProcessIn::OnGuildLeft },
         { 0xB104, &CNetProcessIn::OnResult2Error16 },  // 0x881CB0 (a copy)
-        { 0xB105, NULL },  // 0x8857B0
+        { 0xB105, &CNetProcessIn::OnMasterReleaseVote },
         { 0xB106, &CNetProcessIn::OnGuildVoteResult },
         { 0x3908, NULL },  // 0x8897C0
         { 0xB107, &CNetProcessIn::OnResult2Error21 },
@@ -219,7 +219,7 @@ namespace
         { 0x7110, NULL },  // 0x885920
         { 0xB110, &CNetProcessIn::OnHostileGuildResult },
         { 0xB112, &CNetProcessIn::OnResult2Error16 },
-        { 0xB114, NULL },  // 0x885AE0
+        { 0xB114, &CNetProcessIn::OnGuildWarCompensation },
         { 0xB113, &CNetProcessIn::OnResult2Error16 },  // 0x881F80 (a copy)
         { 0xB501, NULL },  // 0x885C20
         { 0x30EF, &CNetProcessIn::OnGuildWarListChange },
