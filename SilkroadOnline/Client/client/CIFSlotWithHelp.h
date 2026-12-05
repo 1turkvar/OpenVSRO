@@ -388,7 +388,7 @@ public:
     // 0x679E40: the reinforcement level the free gacha shows for a preview slot (kind 140).
     int   GetPreviewReinforcementLevel();
     char  AppendItemName(CIFHelperBubbleWindow* pBubble);                // 0x67A570 (1: a line was added)
-    char  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0 (1: a line was added; not ported yet)
+    char  AppendItemRequirements(CIFHelperBubbleWindow* pBubble);        // 0x67EEC0 (1: a strength / intellect / gender / country line was added)
     void  AppendMagicOptions(CIFHelperBubbleWindow* pBubble);            // 0x6780C0
     // 0x670DD0: the line of one magic option (pOption, value dwValue in nMin..nMax) of an item of
     // TypeID wTypeBits and degree byDegree, in dwColor.

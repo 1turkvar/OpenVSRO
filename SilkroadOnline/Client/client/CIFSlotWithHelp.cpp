@@ -88,6 +88,9 @@
 #include "CIFGhaCha.h"                           // IsDrawing
 #include "CNIFSocketWnd.h"                       // the socket page (OnSlotAction)
 #include "Data/SpecialItemSet.h"                  // GetSpecialItemSet (the quick sale)
+#include "SGuildMember.h"               // the guild roles of a fortress item
+#include "SGuildInfo.h"                 // the guild level / fortress
+#include "SSkillListEntry.h"            // the mastery levels
 
 // --- the main popup panels ---
 class CIFAction;
@@ -6038,4 +6041,287 @@ int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
     if ( dwKind == 188 )
         BubbleMessage(GetParent()->GetControlId(), 0, NULL, NULL);
     return 1;
+}
+
+// --- the requirement lines (AppendItemRequirements) ------------------------------------------------
+namespace
+{
+    // SObjectDefinition::adwReqLevelType values: the character level, the job grades, the guild level
+    // and the masteries (their mastery ids).
+    const DWORD REQ_NONE           = (DWORD)-1;
+    const DWORD REQ_LEVEL          = 1;
+    const DWORD REQ_JOB_MERCHANT   = 2;
+    const DWORD REQ_JOB_THIEF      = 3;
+    const DWORD REQ_JOB_HUNTER     = 4;
+    const DWORD REQ_GUILD_LEVEL    = 10;
+    // The "any" values of the gender (dwExt1C4) and country requirements.
+    const DWORD GENDER_ANY         = 2;
+    const BYTE  COUNTRY_ANY        = 3;
+
+    // The mastery requirements and their names.
+    struct SMasteryReqKey
+    {
+        DWORD          dwMasteryId;
+        const wchar_t* pszNameKey;
+    };
+    const SMasteryReqKey s_aMasteryReqKeys[] =
+    {
+        { 0x101, L"UIIT_STT_MASTERY_VI" },   { 0x102, L"UIIT_STT_MASTERY_HEUK" }, { 0x103, L"UIIT_STT_MASTERY_PA" },
+        { 0x111, L"UIIT_STT_MASTERY_HAN" },  { 0x112, L"UIIT_STT_MASTERY_PUNG" }, { 0x113, L"UIIT_STT_MASTERY_HWA" },
+        { 0x114, L"UIIT_STT_MASTERY_GI" },   { 0x201, L"UIIT_STT_WARRIOR" },      { 0x202, L"UIIT_STT_WIZARD" },
+        { 0x203, L"UIIT_STT_ROG" },          { 0x204, L"UIIT_STT_WARLOCK" },      { 0x205, L"UIIT_STT_BARD" },
+        { 0x206, L"UIIT_STT_CLERIC" },
+    };
+
+    // The job grade text keys (a %d for the grade) of the Chinese / European items.
+    const wchar_t* JobGradeKeyFormat(DWORD dwReqType, BYTE byCountry)
+    {
+        const bool bEuropean = byCountry == 1;
+        switch ( dwReqType )
+        {
+        case REQ_JOB_MERCHANT: return bEuropean ? L"UIIT_STT_CLASS_EU_MERCHANT_%d" : L"UIIT_STT_CLASS_MERCHANT_%d";
+        case REQ_JOB_THIEF:    return bEuropean ? L"UIIT_STT_CLASS_EU_THIEF_%d"    : L"UIIT_STT_CLASS_THIEF_%d";
+        default:               return bEuropean ? L"UIIT_STT_CLASS_EU_HUNTER_%d"   : L"UIIT_STT_CLASS_HUNTER_%d";
+        }
+    }
+
+    // The fortress items whose use is limited to guild roles / places / times (3/3/3/6..9 and 11,
+    // 3/3/1..2/10, 3/3/6/2, and 3/1/6/16 with the role line only).
+    bool IsFortressUseItem(const STypeID& type)
+    {
+        if ( type.Bionic() || type.GetTID1() != 3 )
+            return false;
+        const BYTE byTid3 = type.GetTID3();
+        const BYTE byTid4 = type.GetTID4();
+        if ( type.GetTID2() == 3 )
+            return (byTid3 == 3 && ((byTid4 >= 6 && byTid4 <= 9) || byTid4 == 11))
+                || ((byTid3 == 1 || byTid3 == 2) && byTid4 == 10)
+                || (byTid3 == 6 && byTid4 == 2);
+        return type.GetTID2() == 1 && byTid3 == 6 && byTid4 == 16;
+    }
+    bool IsFortressGradeOnlyItem(const STypeID& type)
+    {
+        return !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 && type.GetTID3() == 6
+               && type.GetTID4() == 16;
+    }
+
+    // The guild role bits of a fortress item (Param5) and their names, in the line's order.
+    const wchar_t* const s_apszFortressRoleKeys[] =
+    {
+        L"UIIT_STT_FORT_GUILD_COMMANDER",      L"UIIT_STT_FORT_GUILD_SUBCOMMANDER",
+        L"UIIT_STT_FORT_GUILD_BATTLEMANAGER",  L"UIIT_STT_FORT_GUILD_PRODUCTMANAGER",
+        L"UIIT_STT_FORT_GUILD_TRAINERMANAGER", L"UIIT_STT_FORT_GUILD_ENGINEER",
+    };
+    // The place (Param2) and time (Param3) bits of a fortress item.
+    const DWORD FORT_PLACE_INSIDE   = 1;
+    const DWORD FORT_PLACE_OUTSIDE  = 2;
+    const DWORD FORT_TIME_WAR       = 1;
+    const DWORD FORT_TIME_NOT_WAR   = 2;
+}
+
+// 0x67EEC0: the requirements of m_pItem: the level / job grade / guild level / mastery lines (red
+// unless met), strength, intellect, gender and country (red when the player does not match), and the
+// guild roles, places and times a fortress item may be used at. 1 when one of the strength /
+// intellect / gender / country lines was added.
+char CIFSlotWithHelp::AppendItemRequirements(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem || !g_pLocalPlayer )
+        return 0;
+    SCharacterRecord* pPlayerRecord = g_GlobalDataManager.GetCharacterData(g_pLocalPlayer->GetRefObjId());
+    LWString strLine;
+    wchar_t szLine[512];
+    memset(szLine, 0, sizeof(szLine));
+    const LWString strBlank(L" ");
+    char bLineAdded = 0;
+    if ( m_pItem->GetObjectFlags() != 1
+         && !BSAssertDialog(6647, "D:\\vss-od\\Silkroad\\Client\\client\\IFSlotWithHelp.cpp",
+                            "m_pObject->GetAttr() == AX_ATTR_SOBJECT_ITEM") )
+        __debugbreak();
+
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    // a blank line first when there is a requirement (not for an expendable)
+    if ( pRecord->adwReqLevelType[0] != REQ_NONE || (int)pRecord->dwExt1C8 > 0 || (int)pRecord->dwExt1CC > 0
+         || pRecord->dwExt1C4 != GENDER_ANY || pRecord->byCountry != COUNTRY_ANY )
+    {
+        const STypeID type(pRecord->wTypeBits);
+        if ( type.Bionic() || type.GetTID1() != 3 || type.GetTID2() != 3 )
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+
+    // the level / job / guild / mastery requirements: collected, then shown in one colour
+    // BUG(CL-2223): one met requirement turns every one of these lines white.
+    bool bMet = false;
+    LVector<LWString>::Type vecLines;
+    for ( int i = 0; i < 4; ++i )
+    {
+        const DWORD dwType = pRecord->adwReqLevelType[i];
+        if ( dwType == REQ_NONE )
+            continue;
+        const int nLevel = (int)pRecord->adwReqLevel[i];
+        if ( dwType == REQ_LEVEL )
+        {
+            swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_REQ_LV"), nLevel);
+            if ( (int)g_pLocalPlayer->m_byLevel >= nLevel )
+                bMet = true;
+        }
+        else if ( dwType == REQ_JOB_MERCHANT || dwType == REQ_JOB_THIEF || dwType == REQ_JOB_HUNTER )
+        {
+            if ( pRecord->byCountry == 0 || pRecord->byCountry == 1 )
+            {
+                wchar_t szKey[128];
+                swprintf_s(szKey, 128, JobGradeKeyFormat(dwType, pRecord->byCountry), nLevel);
+                swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_CHAR_JOBGRADE"), Text(szKey));
+            }
+            if ( (int)g_pLocalPlayer->GetJobLevel() >= nLevel )
+                bMet = true;
+        }
+        else if ( dwType == REQ_GUILD_LEVEL )
+        {
+            swprintf_s(szLine, 512, L"%s %d", Text(L"UIIT_STT_GUILD_REQUIRE_LEVEL"), nLevel);
+            if ( (int)g_charDependentData.GetGuild()->byLevel >= nLevel )
+                bMet = true;
+        }
+        else
+        {
+            for ( int k = 0; k < _countof(s_aMasteryReqKeys); ++k )
+            {
+                if ( s_aMasteryReqKeys[k].dwMasteryId != dwType )
+                    continue;
+                swprintf_s(szLine, 512, L"%s: %s %s %d", Text(L"PARAM_MASTERY_LEVEL"),
+                           Text(s_aMasteryReqKeys[k].pszNameKey), Text(L"PARAM_MASTERY"), nLevel);
+                const SSkillListEntry* pMastery =
+                    g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwType);
+                if ( pMastery && (int)pMastery->byLevel >= nLevel )
+                    bMet = true;
+                break;
+            }
+        }
+        strLine = szLine;
+        if ( !strLine.empty() )
+        {
+            vecLines.push_back(strLine);
+            memset(szLine, 0, sizeof(szLine));
+        }
+    }
+    for ( LVector<LWString>::Type::iterator it = vecLines.begin(); it != vecLines.end(); ++it )
+        pBubble->AddTextLine(LWString(*it), 0, bMet ? kColorWhite : kColorUnmet, 0, 1);
+    vecLines.clear();
+
+    // strength / intellect
+    if ( pRecord->dwExt1C8 )
+    {
+        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_STR"), pRecord->dwExt1C8);
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, (int)g_pLocalPlayer->m_wStrength < (int)pRecord->dwExt1C8 ? kColorUnmet
+                                                                                                    : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+    if ( pRecord->dwExt1CC )
+    {
+        // BUG(CL-2224): the intellect line shows the strength requirement (dwExt1C8).
+        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_INT"), pRecord->dwExt1C8);
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, (int)g_pLocalPlayer->m_wIntellect < (int)pRecord->dwExt1CC ? kColorUnmet
+                                                                                                     : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+
+    // gender / country (a value the text does not know keeps the previous line's text)
+    if ( pRecord->dwExt1C4 != GENDER_ANY )
+    {
+        const BYTE byPlayerGender = (BYTE)pPlayerRecord->dwExt1C4;
+        if ( pRecord->dwExt1C4 == 0 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_FEMALE"), 0, LWString::npos);
+        else if ( pRecord->dwExt1C4 == 1 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_MALE"), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, byPlayerGender != pRecord->dwExt1C4 ? kColorUnmet : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+    if ( pRecord->byCountry != COUNTRY_ANY )
+    {
+        const BYTE byPlayerCountry = pPlayerRecord->byCountry;
+        if ( pRecord->byCountry == 0 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_CHINESE"), 0, LWString::npos);
+        else if ( pRecord->byCountry == 1 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_EUROPEAN"), 0, LWString::npos);
+        else if ( pRecord->byCountry == 2 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_ARABIAN"), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, byPlayerCountry != pRecord->byCountry ? kColorUnmet : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+
+    // a fortress item: the guild roles (Param5), places (Param2) and times (Param3) of its use
+    const STypeID type(pRecord->wTypeBits);
+    if ( IsFortressUseItem(type) )
+    {
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        const DWORD dwRoles = pRecord->adwParamType[4];
+        strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USEGRADE"), 0, LWString::npos);
+        strLine.append(L": ", 2);
+        if ( !dwRoles )
+            strLine.append(*g_TextStringManager.GetText(L"UIIT_CTL_PARTYMATCH_PSEARCH_OBJECTALL"), 0, LWString::npos);
+        for ( int nBit = 0; nBit < _countof(s_apszFortressRoleKeys); ++nBit )
+        {
+            if ( !(dwRoles & (1 << nBit)) )
+                continue;
+            if ( nBit )
+                strLine.append(L", ", 2);
+            strLine.append(*g_TextStringManager.GetText(s_apszFortressRoleKeys[nBit]), 0, LWString::npos);
+        }
+        const SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(g_pLocalPlayer->GetCharName());
+        DWORD dwColor = pMember && ((pMember->byAuthority & (BYTE)dwRoles) || !dwRoles) ? kColorWhite : kColorUnmet;
+        pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+
+        if ( !IsFortressGradeOnlyItem(type) )
+        {
+            // the places; the colour of the role line stays for a place value without a known bit
+            const DWORD dwPlaces = pRecord->adwParamType[1];
+            strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USESPOT"), 0, LWString::npos);
+            strLine.append(L": ", 2);
+            if ( !dwPlaces )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_QUEST_UNLIMITED"), 0, LWString::npos);
+                dwColor = kColorWhite;
+            }
+            if ( dwPlaces & FORT_PLACE_INSIDE )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_PLACE_FORTIN"), 0,
+                               LWString::npos);
+                dwColor = g_pLocalPlayer->QuerySiegeFortress() ? kColorWhite : kColorUnmet;
+            }
+            if ( dwPlaces & FORT_PLACE_OUTSIDE )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_PLACE_FORTOUT"), 0,
+                               LWString::npos);
+                dwColor = g_pLocalPlayer->QuerySiegeFortress() ? kColorUnmet : kColorWhite;
+            }
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+
+            // the times: during the guild's fortress war or outside it
+            SGuildInfo* pGuild = g_charDependentData.GetGuild();
+            const DWORD dwTimes = pRecord->adwParamType[2];
+            strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USETIME"), 0, LWString::npos);
+            strLine.append(L": ", 2);
+            dwColor = kColorWhite;
+            if ( !dwTimes )
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_QUEST_UNLIMITED"), 0, LWString::npos);
+            if ( dwTimes & FORT_TIME_WAR )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_TIME_FORTPERIOD"), 0,
+                               LWString::npos);
+                if ( pGuild && !g_GlobalDataManager.IsFortressWarActive(pGuild->dwFortressId) )
+                    dwColor = kColorUnmet;
+            }
+            if ( dwTimes & FORT_TIME_NOT_WAR )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_TIME_NOTFORTPERIOD"), 0,
+                               LWString::npos);
+                if ( pGuild && g_GlobalDataManager.IsFortressWarActive(pGuild->dwFortressId) )
+                    dwColor = kColorUnmet;
+            }
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+        }
+    }
+    return bLineAdded;
 }
