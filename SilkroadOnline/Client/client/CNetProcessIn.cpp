@@ -216,15 +216,15 @@ namespace
         { 0xB0FC, &CNetProcessIn::OnResult2Error16 },  // 0x881E20 (a copy)
         { 0xB0FD, &CNetProcessIn::OnResult2Error16 },  // 0x881E70 (a copy)
         { 0x3109, NULL },  // 0x87FD90
-        { 0x7110, NULL },  // 0x885920
+        { 0x7110, &CNetProcessIn::OnGuildWarRequest },
         { 0xB110, &CNetProcessIn::OnHostileGuildResult },
         { 0xB112, &CNetProcessIn::OnResult2Error16 },
         { 0xB114, &CNetProcessIn::OnGuildWarCompensation },
         { 0xB113, &CNetProcessIn::OnResult2Error16 },  // 0x881F80 (a copy)
-        { 0xB501, NULL },  // 0x885C20
+        { 0xB501, &CNetProcessIn::OnGuildPointHistory },
         { 0x30EF, &CNetProcessIn::OnGuildWarListChange },
         { 0x3305, NULL },  // 0x87FDD0
-        { 0xB302, NULL },  // 0x885E50
+        { 0xB302, &CNetProcessIn::OnFriendRequestResult },
         { 0xB304, &CNetProcessIn::OnResultDwordError19 },
         { 0x7302, NULL },  // 0x886000
         { 0xB30B, &CNetProcessIn::OnLetterList },

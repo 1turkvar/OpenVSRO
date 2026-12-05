@@ -215,6 +215,12 @@ public:
     void OnQuestRewardWindow(CMsgStreamBuffer* pMsg);
     // 0x884DD0 [0x30E6]: the new job level / experience of the local player with its notices.
     void OnJobExpUpdate(CMsgStreamBuffer* pMsg);
+    // 0x885920 [0x7110]: a guild war request: the request window (59) shows it (also run by 0x88AA60).
+    void OnGuildWarRequest(CMsgStreamBuffer* pMsg);
+    // 0x885C20 [0xB501]: result 1 the guild point history (window 186 re-filled), 2 an error (16).
+    void OnGuildPointHistory(CMsgStreamBuffer* pMsg);
+    // 0x885E50 [0xB302]: result 2 a friend request error (19) or the answer (refused / cancelled).
+    void OnFriendRequestResult(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

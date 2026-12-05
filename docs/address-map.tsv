@@ -29114,3 +29114,8 @@ sro_client	0x881690	sub_881690	CNetProcessIn::OnControllerFlags
 sro_client	0x8830f0	sub_8830F0	CNetProcessIn::OnJobDonationResult
 sro_client	0x883520	sub_883520	CNetProcessIn::OnRebirthPointSet
 sro_client	0x883b10	sub_883B10	CNetProcessIn::OnTooFarError
+sro_client	0x885920	sub_885920	CNetProcessIn::OnGuildWarRequest
+sro_client	0x885c20	sub_885C20	CNetProcessIn::OnGuildPointHistory
+sro_client	0x885e50	sub_885E50	CNetProcessIn::OnFriendRequestResult
+sro_client	0x5a6300	sub_5A6300	CNIFFriendWnd::m_byRequestState (inlined setter)
+sro_client	0x5a6310	sub_5A6310	CNIFFriendWnd::m_byRequestState (inlined getter)

@@ -23,6 +23,8 @@
 #include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 #include "CNIFGuildWnd.h"
+#include "CNIFFriendWnd.h"
+#include "CNIFGPHistoryWnd.h"
 #include "CNIFGuildWar.h"
 #include "SGuildInfo.h"
 #include "SGuildMember.h"
@@ -87,6 +89,10 @@ extern void (__thiscall* CGlobalDataManager_OrControllerFlags)(CGlobalDataManage
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 // 0x8C1B40 (cdecl, result by hidden pointer): the decimal text of nValue grouped by nGroupDigits.
 extern LWString FormatInt(int nValue, int nGroupDigits, int nOption);                          // 0x8C1B40
+// CIFRequestGuildWar (the guild war request window, control 59; unported): its details and parameters.
+extern void (__thiscall* CIFRequestGuildWar_SetWarDetails)(CIFWnd* pWnd, LWString strGuildName, BYTE byWarKind,
+                                                           DWORD dwValue1, DWORD dwValue2, DWORD dwValue3); // 0x71BF30
+extern void (__thiscall* CIFRequestGuildWar_SetParameter)(CIFWnd* pWnd, const char* pszName, DWORD dwValue); // 0x71BE10
 // 0x79A200 (CGInterface, index ClearModalEntry): the modal window list (0xEEC03C) drops dwWindowId.
 extern void (__thiscall* CGInterface_ClearModalEntry)(CGInterface* pInterface, DWORD dwWindowId);   // 0x79A200
 // 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
@@ -110,6 +116,19 @@ namespace
     const BYTE  JOB_DONATION_DONE = 1;
     const BYTE  TOO_FAR_FROM_TRADE_CART = 1;           // OnTooFarError kinds
     const BYTE  TOO_FAR_FROM_MONSTER    = 2;
+    const UINT  CONTROL_REQUEST_GUILD_WAR = 59;        // CGInterface panel: CIFRequestGuildWar (0x799890)
+    const UINT  CONTROL_GP_HISTORY      = 186;         // CGInterface panel: CNIFGPHistoryWnd (0x799800)
+    const WORD  ERROR_FRIEND_REQUEST_ANSWER = 0x640B;  // OnFriendRequestResult: an answer byte follows
+    const BYTE  FRIEND_ANSWER_REFUSED   = 0;
+    const BYTE  FRIEND_ANSWER_CANCELLED = 2;
+    const BYTE  FRIEND_REQUEST_SENT     = 1;           // CNIFFriendWnd::m_byRequestState
+    const BYTE  FRIEND_REQUEST_ASKED    = 2;
+
+    // 0x799520: the friend window (child 646 of the NIF community window 177).
+    CNIFFriendWnd* FriendWnd()
+    {
+        return static_cast<CNIFFriendWnd*>(g_pCGInterface->FindWnd177Child646());
+    }
     const BYTE  JOB_TYPE_TRADER = 1;                   // CICUser::GetJobType
     const BYTE  JOB_TYPE_THIEF  = 2;
     const BYTE  JOB_TYPE_HUNTER = 3;
@@ -1397,6 +1416,111 @@ void CNetProcessIn::OnTooFarError(CMsgStreamBuffer* pMsg)
         g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(strText));
         g_pCGInterface->ShowSystemMessageByType(0, szText);
     }
+}
+
+// 0x885920 [0x7110] (also run by 0x88AA60)
+void CNetProcessIn::OnGuildWarRequest(CMsgStreamBuffer* pMsg)
+{
+    LString strName;
+    *pMsg >> strName;
+    const LWString strWideName = MultiToLWString(strName);
+    BYTE  byUnused = 0;
+    BYTE  byWarKind = 0;
+    DWORD dwValue1 = 0;
+    DWORD dwValue2 = 0;
+    *pMsg >> byUnused;
+    *pMsg >> dwValue1;
+    *pMsg >> byWarKind;
+    *pMsg >> dwValue2;
+    g_pCGInterface->ToggleRequestGuildWarWnd(1, 3);
+    if ( CIFWnd* pRequestWnd = g_pCGInterface->m_windows.FindValueByKey(CONTROL_REQUEST_GUILD_WAR, true) )   // inline 0x799890
+    {
+        CIFRequestGuildWar_SetWarDetails(pRequestWnd, strWideName, byWarKind, dwValue1, dwValue2, 0);
+        CIFRequestGuildWar_SetParameter(pRequestWnd, "overlapped_job_id", 0);
+        CIFRequestGuildWar_SetParameter(pRequestWnd, "sender_jid", 0);
+    }
+    else
+    {
+        g_pCGInterface->ToggleRequestGuildWarWnd(0, 0);
+    }
+    static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetHostileGuildWnd()->m_by78C = 2;   // setter 0x5BBF60
+}
+
+// 0x885C20 [0xB501]
+void CNetProcessIn::OnGuildPointHistory(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+        if ( !pPanel )
+            return;
+        CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+        CGInterface::CenterNifWndOnScreen(pHistory);
+        pHistory->CloseWindow();                        // hidden and emptied
+        pHistory->SetVisible(1);
+        pHistory->RequestTailReorder();
+        LString  strName;
+        LWString strWideName;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            __time32_t tTime = 0;
+            DWORD      dwPoints = 0;
+            BYTE       byCategory = 0;
+            *pMsg >> tTime;
+            *pMsg >> strName;
+            *pMsg >> dwPoints;
+            *pMsg >> byCategory;
+            MultiToWide(strName.c_str(), &strWideName);
+            pHistory->AddHistoryEntry(tTime, strWideName, dwPoints, byCategory);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(16, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x885E50 [0xB302]
+void CNetProcessIn::OnFriendRequestResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError != ERROR_FRIEND_REQUEST_ANSWER )
+        {
+            g_pCGInterface->ShowSystemMessage(19, wError, kSystemMessageColor, 0, 1);
+        }
+        else
+        {
+            BYTE byAnswer = 0;
+            *pMsg >> byAnswer;
+            LString strName;                            // read, not used
+            if ( byAnswer == FRIEND_ANSWER_REFUSED )
+            {
+                *pMsg >> strName;
+                g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(LWString(L"UIIT_MSG_FRIENDERR_REFUSAL")));
+            }
+            else if ( byAnswer == FRIEND_ANSWER_CANCELLED )
+            {
+                *pMsg >> strName;
+                const BYTE byState = FriendWnd()->m_byRequestState;   // inline 0x5A6310
+                if ( byState == FRIEND_REQUEST_SENT )
+                    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(LWString(L"UIIT_MSG_FRIEND_SYSCANCEL")));
+                else if ( byState == FRIEND_REQUEST_ASKED )
+                    g_pCGInterface->GetMessageBoxManager()->CloseMessageBox(CIFMessageBox::MSGBOX_FRIEND_REQUEST);
+            }
+        }
+    }
+    FriendWnd()->m_byRequestState = 0;                  // inline 0x5A6300
 }
 
 // 0x8852C0 [0xB0F0]
