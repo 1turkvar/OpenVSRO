@@ -123,6 +123,16 @@ int CRTModMultiTex::ApplyPass0(CRTModMultiTex* self)
     return 16;
 }
 
+// 0xC82AC0 (m_pApply[1]): blend the stage's texture over the current colour by its alpha; no alpha stage.
+int CRTModMultiTex::ApplyPass1(CRTModMultiTex* self)
+{
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_COLOROP, D3DTOP_BLENDTEXTUREALPHA);
+    g_RStateMgr.SetTextureStageState(self->m_stage, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    return 32;
+}
+
 // 0xC82C00
 int CRTModMultiTex::TeardownPass0(CRTModMultiTex* self)
 {

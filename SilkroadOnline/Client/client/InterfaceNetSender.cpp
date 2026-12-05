@@ -2173,3 +2173,76 @@ void CInterfaceNetSender::RequestActionOnTarget(DWORD dwSkillId, int bFromQuickB
     }
     pMovement->SetSendDelay();
 }
+
+namespace
+{
+    enum
+    {
+        OPCODE_STALL_BUY                = 0x70B4,
+        OPCODE_GUIDE_SHOWN_MASK         = 0x70EA,
+    };
+
+    // SendItemMoveByKinds: the container kinds of a gold move and the SItemOperation codes.
+    enum EGoldArea
+    {
+        GOLD_AREA_GROUND        = 0,
+        GOLD_AREA_STORAGE       = 19,
+        GOLD_AREA_EXCHANGE      = 26,
+        GOLD_AREA_INVENTORY     = 70,
+        GOLD_AREA_GUILD_STORAGE = 145,
+    };
+    const BYTE ITEM_OPERATION_GOLD_DROP              = 10;   // inventory -> ground
+    const BYTE ITEM_OPERATION_GOLD_FROM_STORAGE      = 11;   // storage -> inventory
+    const BYTE ITEM_OPERATION_GOLD_TO_STORAGE        = 12;   // inventory -> storage
+    const BYTE ITEM_OPERATION_GOLD_TO_EXCHANGE       = 13;   // inventory -> exchange
+    const BYTE ITEM_OPERATION_GOLD_TO_GUILD_STORAGE  = 32;   // inventory -> guild storage
+    const BYTE ITEM_OPERATION_GOLD_FROM_GUILD_STORAGE = 33;  // guild storage -> inventory
+    const int  PAYMENT_DEVICE_GOLD                   = 0;    // the gold price of SPackagePaymentData
+}
+
+// 0x81EDA0
+void CInterfaceNetSender::SendGuideShownMask(unsigned __int64 qwMask)
+{
+    SendValue(OPCODE_GUIDE_SHOWN_MASK, qwMask);
+}
+
+// 0x81E2F0
+void CInterfaceNetSender::SendStallBuy(BYTE byRow)
+{
+    SendValue(OPCODE_STALL_BUY, byRow);
+}
+
+// 0x825F50
+void CInterfaceNetSender::SendItemMoveByKinds(int nSrcArea, int nDstArea, __int64 n64Gold)
+{
+    if ( !n64Gold )
+        return;
+
+    BYTE byOperation;
+    if ( nSrcArea == GOLD_AREA_STORAGE && nDstArea == GOLD_AREA_INVENTORY )
+        byOperation = ITEM_OPERATION_GOLD_FROM_STORAGE;
+    else if ( nSrcArea == GOLD_AREA_GUILD_STORAGE && nDstArea == GOLD_AREA_INVENTORY )
+        byOperation = ITEM_OPERATION_GOLD_FROM_GUILD_STORAGE;
+    else if ( nSrcArea == GOLD_AREA_INVENTORY && nDstArea == GOLD_AREA_GROUND )
+        byOperation = ITEM_OPERATION_GOLD_DROP;
+    else if ( nSrcArea == GOLD_AREA_INVENTORY && nDstArea == GOLD_AREA_STORAGE )
+        byOperation = ITEM_OPERATION_GOLD_TO_STORAGE;
+    else if ( nSrcArea == GOLD_AREA_INVENTORY && nDstArea == GOLD_AREA_EXCHANGE )
+        byOperation = ITEM_OPERATION_GOLD_TO_EXCHANGE;
+    else if ( nSrcArea == GOLD_AREA_INVENTORY && nDstArea == GOLD_AREA_GUILD_STORAGE )
+        byOperation = ITEM_OPERATION_GOLD_TO_GUILD_STORAGE;
+    else
+        return;   // the original constructs and destroys the operation without sending
+
+    SItemOperation op;
+    op.byOperation = byOperation;
+    op.payment.SetPrice(PAYMENT_DEVICE_GOLD, n64Gold);   // (inlined in the two "from" cases)
+    g_pCGInterface->SetItemMovePending(1);
+    if ( BeginNetRequest(OPCODE_ITEM_OPERATION, FALSE) )
+    {
+        CMsgStreamBuffer msg(OPCODE_ITEM_OPERATION);
+        msg.BeginWrite();
+        op.Serialize(&msg, 0);
+        Send(msg);
+    }
+}

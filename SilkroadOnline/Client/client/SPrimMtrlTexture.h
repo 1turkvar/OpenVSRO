@@ -35,3 +35,5 @@ C_ASSERT(sizeof(SPrimMtrlTexture) == 0x28);
 // 0xBF91B0 (cdecl, index ReadTextureInfo): read the texture part of a .bmt material record -- the path
 // string, the float and the three bytes. Returns the archive.
 CJArchiveFm& operator>>(CJArchiveFm& ar, SPrimMtrlTexture& texture);
+// 0xBF88A0 (cdecl): write the texture part in the order operator>> reads it.
+CJArchiveFm& operator<<(CJArchiveFm& ar, const SPrimMtrlTexture& texture);

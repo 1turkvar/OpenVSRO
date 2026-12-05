@@ -208,12 +208,6 @@ public:
     // --- ref-object finders by code name ---
     // 0x9461A0: the shared record of the character, item or teleport building strCodeName; NULL.
     SObjectDefinition*         FindObjectRecordByCodeName(const LWString& strCodeName);
-    // 0x9463E0 / 0x9465C0 / 0x946930 (unported; the console's F2 / F3 / Ctrl+F2 completion): the
-    // character / item-and-quest / skill records whose code name contains pszPattern into *pmapOut
-    // (code name -> display line).
-    void                       ListCharacterDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
-    void                       ListItemAndQuestDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
-    void                       ListSkillDataMatchingName(LMap<LWString, LWString>::Type* pmapOut, const wchar_t* pszPattern);
     // 0x945AE0: the character record strCodeName (ANSI key, on demand); NULL if none.
     CCharacterData*            FindCharacterDataByCodeName(const LWString& strCodeName);
 

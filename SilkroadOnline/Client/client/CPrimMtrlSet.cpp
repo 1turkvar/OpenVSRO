@@ -4,12 +4,7 @@
 #include <string.h>   // memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 
-// Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
-// their original address; the real symbols resolve at the final client link). This TU only compiles into
-// the client lib. The archive reader is the ported CJArchiveFm, opened through the real
-// IFileManager::OpenArchive; no local stack image / method externs.
-extern void  WriteMaterialRecord(void* pArchive, void* pRecord);  // 0xBF8970 write one material record
-extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
+// The archive reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive.
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -98,7 +93,7 @@ int CPrimMtrlSet::FindMaterialIndex(const char* pszName)
     {
         CPrimMtrl* mat = reinterpret_cast<CPrimMtrl*>(*it);
         const LString* matName = mat->GetName();                    // slot 2
-        if (!_stricmp(matName->c_str(), unknown_libname_4(pszName)))
+        if (!_stricmp(matName->c_str(), pszName))
             return index;
     }
     return -1;
@@ -127,7 +122,7 @@ int CPrimMtrlSet::Save()
         ar.Write((const char*)&count, sizeof(count));
 
         for (LVector<int>::Type::iterator it = m_elements.begin(); it != m_elements.end(); ++it)
-            WriteMaterialRecord(&ar, (void*)(*it + 16));            // each material's record block (+0x10)
+            ar << reinterpret_cast<const CPrimMtrl*>(*it)->m_data;   // 0xBF8970: each material's record
 
         result = 1;
     }

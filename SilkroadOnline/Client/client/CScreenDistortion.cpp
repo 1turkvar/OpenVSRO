@@ -2,15 +2,12 @@
 #include <stdlib.h>              // free (operator new maps to malloc in this CRT)
 #include <math.h>               // sqrtf
 #include "BSLib/BSDebug.h"      // BSAssertDialog
+#include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the view-projection matrix of this frame
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "EngineCommon/EngineMath.h"   // Vector3::TransformCoord (0x410C30)
 
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ScreenDistortion.cpp";
-
-// ---- shared render helpers / globals (addresses in comments) -------------------------------------
-// 0xBBDF70: the view-projection matrix in effect this frame (global 0x1113170).
-extern const float* ScreenDistortion_GetViewProjMatrix();                                // 0xBBDF70
 
 // Texture-bind cache (shared with the other render paths).
 // Stage-0 colour-op / colour-arg caches (shared with CTextBoard).
@@ -217,7 +214,7 @@ void CScreenDistortion::RenderDistortions(int dt, IDirect3DTexture9* pSceneTex)
 
     g_RStateMgr.SetFVF(DISTORTION_FVF);
 
-    const float* pViewProj = ScreenDistortion_GetViewProjMatrix();
+    const float* pViewProj = *g_GlobalObj.GetViewProjection();   // 0xBBDF70
     if (!m_pVs)
         BSAssertDialog(248, s_szFile, "m_pVs");
 

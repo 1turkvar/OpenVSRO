@@ -36650,3 +36650,16 @@ sro_client	0x468a50	sub_468A50	SNGFont::SNGFont
 sro_client	0xc51840	sub_C51840	CMemPool<0x5330303035350000,CRTBranch,1000,1>::New
 sro_client	0xc4b100	sub_C4B100	CMemPool<0x5330303035350000,CRTBranch,1000,1>::Delete
 sro_client	0xc1f6b0	sub_C1F6B0	LMap<DWORD,CRTGeometry*>::Type::find
+sro_client	0xbbdf70	sub_BBDF70	CGlobalObj::GetViewProjection
+sro_client	0x541db0	sub_541DB0	ConsolePrintf
+sro_client	0xc83b00	sub_C83B00	CRTModBumpEnv::ApplyBumpPass1
+sro_client	0xc82ac0	sub_C82AC0	CRTModMultiTex::ApplyPass1
+sro_client	0xc82f40	sub_C82F40	CRTModMultiTexRev::ApplyPass1
+sro_client	0x81eda0	sub_81EDA0	CInterfaceNetSender::SendGuideShownMask
+sro_client	0x81e2f0	sub_81E2F0	CInterfaceNetSender::SendStallBuy
+sro_client	0x825f50	sub_825F50	CInterfaceNetSender::SendItemMoveByKinds
+sro_client	0xbf8970	WriteMaterialRecord	operator<<(CJArchiveFm&, const SPrimMtrlData&)
+sro_client	0xbf88a0	sub_BF88A0	operator<<(CJArchiveFm&, const SPrimMtrlTexture&)
+sro_client	0xb3f380	sub_B3F380	AppendSystemInfo (stand-in, CSysInfo unported)
+sro_client	0xb78ee0	sub_B78EE0	XTrap_C_KeepAlive (stand-in)
+sro_client	0xb78fd0	sub_B78FD0	XTrap_CS_Step2 (stand-in)

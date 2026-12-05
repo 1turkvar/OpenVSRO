@@ -3,10 +3,7 @@
 #include "GFXFileManager/FileManager.h"   // IFileManager (the packed resource file manager)
 #include "BSLib/PoolStl.h"                // LString (the name path is a pooled std::string)
 #include "CRStateMgr.h"                    // g_RStateMgr: the D3D9 device
-
-// Foreign callees resolved through the sro_client coverage index (named typed externs at their original
-// address; real symbols resolve at the final client link). Compiles into the client lib only.
-extern void  Vector3Normalize(float* pOut, const float* pIn);     // 0xAA2B2F normalize a 3-float vector
+#include <d3dx9math.h>                     // D3DXVec3Normalize (the d3dx9 dispatch thunk 0xAA2B2F)
 
 // 0xC1C940 (a free function of PrimTexture.cpp): the size value the texture keeps per D3D format -
 // 16 for the DXT1..DXT5 formats and R8G8B8 / R5G6B5 / X1R5G5B5 / A1R5G5B5 / A4R4G4B4 / X4R4G4B4 /
@@ -172,12 +169,8 @@ int CPrimTexture::BuildNormalMap()
             float ax = 1.0f, ay = 0.0f, az = (float)(hRight - hCenter);
             float bx = 0.0f, by = 1.0f, bz = (float)(hDown  - hCenter);
 
-            float normal[3];
-            normal[0] = ay * bz - az * by;
-            normal[1] = az * bx - ax * bz;
-            normal[2] = ax * by - ay * bx;
-
-            Vector3Normalize(normal, normal);
+            D3DXVECTOR3 normal(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+            D3DXVec3Normalize(&normal, &normal);   // 0xAA2B2F
             *(DWORD*)texel = (DWORD)PackNormalColor(normal, (float)hCenter);
         }
     }

@@ -7,6 +7,7 @@
 #include <stdlib.h>    // free
 
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive/Seek)
+#include <strsafe.h>   // StringCchPrintfA (0x0049EBF0; last: it deprecates the unsafe CRT names)
 
 // dead in original (no construct site / 0 callers) - ported for coverage.
 //
@@ -19,8 +20,6 @@
 // ---- foreign callees resolved through the sro_client coverage index --------------------------------
 // The archive reader is the ported CJArchiveFm, opened through the real IFileManager::OpenArchive
 // (no local stack image or method externs).
-
-extern int  BSAssertFormat(char* pszBuf, size_t cchBuf, const char* pszFmt, ...);     // 0x0049EBF0 vsnprintf wrapper
 
 static const char kTagaSrcFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\Taga.cpp";
@@ -469,7 +468,7 @@ bool CTaga::Save(const LString& path)
     if (hFile == INVALID_HANDLE_VALUE)
     {
         char msg[512];
-        BSAssertFormat(msg, sizeof(msg), "%s - Save Failed.", path.c_str());
+        StringCchPrintfA(msg, sizeof(msg), "%s - Save Failed.", path.c_str());
         if (!BSAssertDialog(347, kTagaSrcFile, msg))   // Taga.cpp:347
             DebugBreak();
         return false;

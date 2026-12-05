@@ -375,3 +375,7 @@ C_ASSERT(offsetof(CIFConsole, m_mapCommands)         == 0x57C);
 
 // 0x00EE78A8: the CIFConsole runtime-class record (defined in CIFConsole.cpp).
 extern SGWndRuntimeClass g_CIFConsoleRuntimeClass;
+
+// 0x541DB0: a printf-formatted line (at most 4096 characters) appended to the output list of the console
+// window pConsole (a CIFConsole) in colour dwColor. Returns 1.
+int ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);

@@ -65,6 +65,7 @@
 #include <time.h>
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include <stdio.h>
+#include <stdarg.h>                             // va_list (ConsolePrintf)
 #include <new>                                  // placement new
 
 // --- runtime-class record ---
@@ -1055,9 +1056,9 @@ int CIFConsole::OnSpecialKeyDown(DWORD dwKey, DWORD dwParam2, DWORD dwParam3)
         MakeUpperCase(&strPattern, strWord.c_str());
         LMap<LWString, LWString>::Type mapMatches;
         if ( GetKeyState(VK_CONTROL) < 0 )
-            g_GlobalDataManager.ListSkillDataMatchingName(&mapMatches, strPattern.c_str());
+            g_GlobalDataManager.ListSkillsMatching(&mapMatches, strPattern.c_str());
         else
-            g_GlobalDataManager.ListCharacterDataMatchingName(&mapMatches, strPattern.c_str());
+            g_GlobalDataManager.ListCharactersMatching(&mapMatches, strPattern.c_str());
         ListCompletionMatches(mapMatches, pList);
     }
     else if ( dwKey == VK_F3 )
@@ -1066,7 +1067,7 @@ int CIFConsole::OnSpecialKeyDown(DWORD dwKey, DWORD dwParam2, DWORD dwParam3)
         LWString strPattern;
         MakeUpperCase(&strPattern, strWord.c_str());
         LMap<LWString, LWString>::Type mapMatches;
-        g_GlobalDataManager.ListItemAndQuestDataMatchingName(&mapMatches, strPattern.c_str());
+        g_GlobalDataManager.ListItemsAndQuestsMatching(&mapMatches, strPattern.c_str());
         ListCompletionMatches(mapMatches, pList);
     }
     else
@@ -3366,5 +3367,19 @@ int CIFConsole::CmdBanSelected(LVector<LWString>::Type& vecArgs)
         msg.BeginRead();
         SendNetMessage(&msg);
     }
+    return 1;
+}
+
+// 0x541DB0
+int ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...)
+{
+    wchar_t szLine[4096];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szLine, 4096, pszFormat, args);
+    va_end(args);
+
+    CIFListCtrl* pList = static_cast<CIFConsole*>(pConsole)->m_pOutputList;
+    pList->AddItem(pList->GetContentExtent(), LWString(szLine), 0, dwColor);
     return 1;
 }

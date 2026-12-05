@@ -1,4 +1,5 @@
 #include "CGEffSoundBody.h"
+#include "CIFConsole.h"   // ConsolePrintf (0x541DB0)
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "TextUtil.h"                    // LowercaseMultibyteString (0x8C16B0)
 #include "SGWndRuntimeClass.h"
@@ -101,10 +102,6 @@ const SSoundDispatchEntry CGEffSoundBody::s_dispatchTable[CGEffSoundBody::DISPAT
 
 // The render context (0x01112FB0): its resource manager (the inlined accessor 0xBBDA50) creates and
 // destroys the sound primitives; the effect-sound volume is published in it (inlined setter 0xBBDB30).
-
-// Foreign functions (free, cdecl).
-// A formatted line in the debug console window (CIFConsole) pConsole.
-extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0
 
 namespace
 {

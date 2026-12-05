@@ -34,6 +34,31 @@ CJArchiveFm& operator>>(CJArchiveFm& ar, SPrimMtrlData& data)
     return ar;
 }
 
+// 0xBF88A0: the texture part as operator>> reads it back (path, float, three bytes).
+CJArchiveFm& operator<<(CJArchiveFm& ar, const SPrimMtrlTexture& texture)
+{
+    ar.WriteString(texture.path);
+    ar.WriteValue(texture.field1C);
+    ar.WriteValue(texture.field20);
+    ar.WriteValue(texture.field21);
+    ar.WriteValue(texture.bAbsolutePath);
+    return ar;
+}
+
+// 0xBF8970 (index WriteMaterialRecord): the record in the file order of operator>>.
+CJArchiveFm& operator<<(CJArchiveFm& ar, const SPrimMtrlData& data)
+{
+    ar.WriteString(data.name);
+    ar.WriteValue(data.material.Ambient);
+    ar.WriteValue(data.material.Diffuse);
+    ar.WriteValue(data.material.Specular);
+    ar.WriteValue(data.material.Emissive);
+    ar.WriteValue(data.material.Power);
+    ar.WriteValue(data.dwFlags);
+    ar << data.texture;          // 0xBF88A0
+    return ar;
+}
+
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
 // ------------------------------------------------------------------------------------------------

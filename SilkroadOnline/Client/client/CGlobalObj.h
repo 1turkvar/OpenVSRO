@@ -121,6 +121,7 @@ public:
     BOOL                 IsDynamicBatchEnabled() const       { return m_dw19C; }
     int                  GetBlendLodThreshold() const        { return (int)m_dw1A0; }
     int                  GetDetailLevel() const              { return m_nDetailLevel; }
+    const D3DXMATRIX*    GetViewProjection() const           { return m_pViewProjection; }   // 0xBBDF70
     const D3DXMATRIX*    GetView() const                     { return m_pView; }
     DWORD                GetOption1B4() const                { return m_dwOption1B4; }         // 0xBC1120
     // 0xBC1130 (thunk 0xBBDA70): 1 while the local player is created (CPSCharacterSelect /

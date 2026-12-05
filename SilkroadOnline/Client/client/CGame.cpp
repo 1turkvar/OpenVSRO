@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
+#include "XTrapClient.h"   // XTrap_CS_Step2 (0xB78FD0, the anti-cheat challenge)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
 #include "NumberFormat.h"   // FormatUnsignedNumber (0xBAA2A0)
@@ -147,9 +148,6 @@ static void InitializeSiegeFortressObjects();                                   
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
 
 // Pack files and text tables.
-
-// 0x2113: the anti-cheat module's answer to the server's challenge (index lib; third-party code).
-extern int sub_B78FD0(const BYTE* pChallenge, BYTE* pResponse, int nParam);                          // 0xB78FD0
 
 // The game interface (CGInterface) and the world / player objects.
 DWORD g_dwAutoMobItemRefObjId = 0;             // 0x00EEEB7C the ITEM_ETC_AUTOMOB reference object id
@@ -892,7 +890,7 @@ char CGame::PumpClientMessages()
             pMsg->ReadBytes(&abBlock[1], 0x400);
             if ( abBlock[0] != 1 )
                 break;
-            sub_B78FD0(&abBlock[1], abResponse, 19);
+            XTrap_CS_Step2(&abBlock[1], abResponse, 19);   // 0xB78FD0
             abBlock[0] = 2;
             memset(&abBlock[1], 0, 0x400);
             memcpy(&abBlock[1], abResponse, sizeof(abResponse));

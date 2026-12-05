@@ -147,10 +147,6 @@ CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x
 
 // Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
 
-// Node-rotation math (free math helpers).
-extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
-extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
-
 
 
 // The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
@@ -2013,8 +2009,8 @@ void CCompoundObj::UpdateNodeRotations(int dt)
         int doneY = AdvanceFloatTowardTarget(&rot.current.y, rot.target.y, step);
         int doneZ = AdvanceFloatTowardTarget(&rot.current.z, rot.target.z, step);
 
-        float quat[4];
-        QuaternionFromEuler(quat, rot.current.x, rot.current.y, rot.current.z);
+        D3DXQUATERNION quat;
+        D3DXQuaternionRotationYawPitchRoll(&quat, rot.current.x, rot.current.y, rot.current.z);   // 0xAA5553
 
         if (socket->mode == 1 && socket->weight2 == 0.0f)
         {
@@ -2031,8 +2027,10 @@ void CCompoundObj::UpdateNodeRotations(int dt)
             socket->position.z = bind->m[14];
         }
 
-        QuaternionMultiply(&socket->rotation.x, &socket->rotation.x, quat);
-        QuaternionMultiply(&socket->rotation2.x, &socket->rotation2.x, quat);
+        D3DXQUATERNION* pRotation  = reinterpret_cast<D3DXQUATERNION*>(&socket->rotation);
+        D3DXQUATERNION* pRotation2 = reinterpret_cast<D3DXQUATERNION*>(&socket->rotation2);
+        D3DXQuaternionMultiply(pRotation, pRotation, &quat);     // 0xAA563F
+        D3DXQuaternionMultiply(pRotation2, pRotation2, &quat);
 
         if (rot.stopWhenReached && doneX && doneY && doneZ)
         {

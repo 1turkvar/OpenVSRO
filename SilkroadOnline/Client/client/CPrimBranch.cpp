@@ -18,42 +18,10 @@
 
 // -- CRT / library ---------------------------------------------------------------------------------------
 extern "C" size_t __cdecl _mbstrlen(const char* s);               // 0xCC8378
-extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
-
-// -- PrimSkeleton.obj free helpers (index owner 'free'; names still sub_XXXX, kept verbatim + comment) ----
-extern int   sub_BF9880(int pVector, int count, int fill);  // 0xBF9880 reserve/resize CPrim::m_elements
-extern DWORD* sub_BFA490(char one);           // 0xBFA490 std::_Tree::_Buynode raw allocate (lib:stl)
-extern int   sub_BFAC50(char one);             // 0xBFAC50 std::_Tree insert rebalance (lib:stl)
 
 // Bone record built by AllocBoneRecord (BoneData::BoneData) and filled by ReadBoneRecord. Promoted to its own
 // header as BoneData (so CPrimNode can reference it by type); this TU keeps the historical spelling.
 typedef BoneData CPrimBranchNode;
-
-// A child bone element (produced by CPrim::CreatePrimByFormat(1|2)). Lightweight node, NOT a CPrim; only
-// the fields the hierarchy code touches are named.
-struct CPrimBranchElement
-{
-    void*  vftable;          // +0x00
-    int    format;           // +0x04  0/1/2 per-format pool selector
-    void*  owner;            // +0x08  the CPrimBranch that owns this element
-    int    parentHandle;     // +0x0C  resolved parent element (hierarchy)
-    void*  record;           // +0x10  the CPrimBranchNode this element was built from
-    BYTE   _pad14[0x18 - 0x14];
-    int    childListHead;    // +0x18  child-element list head (std::_Tree)
-    BYTE   _pad1C[0x20 - 0x1C];
-    int    poseBufferProxy;  // +0x20  runtime pose buffer base
-};
-C_ASSERT(offsetof(CPrimBranchElement, owner)       == 0x08);
-C_ASSERT(offsetof(CPrimBranchElement, record)      == 0x10);
-C_ASSERT(offsetof(CPrimBranchElement, poseBufferProxy) == 0x20);
-
-// std::_Tree<...>::_Node image (left / parent / right pointers first), as the emitted node helpers see it.
-struct TreeNode
-{
-    DWORD* left;    // +0x00
-    DWORD* parent;  // +0x04
-    DWORD* right;   // +0x08
-};
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -102,7 +70,7 @@ int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
     {
         int count = 0;
         ar.ReadValue(count);                              // one 4-byte bone-record count
-        sub_BF9880((int)&m_elements, count, 0);            // reserve one element slot per bone record
+        m_elements.resize(count, 0);                      // 0xBF9880: one element slot per bone record
 
         for (int i = 0; i < count; ++i)
         {
@@ -132,7 +100,7 @@ int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
 
         // Link the hierarchy starting from the first child element.
         if (!m_elements.empty())
-            LinkHierarchy(*(int**)&m_elements[0]);
+            LinkHierarchy(static_cast<CPrimNode*>(reinterpret_cast<CSubPrim*>(m_elements[0])));
 
         // The original then reads two trailing "nCount == 0" sections and pops a dev BSAssertDialog on a
         // non-zero count (PrimSkeleton.cpp lines 328/337); those asserts are suppressed in retail.
@@ -222,18 +190,15 @@ CJArchiveFm& CPrimBranch::ReadTransform(CJArchiveFm& ar, float* pTransform)
 // ------------------------------------------------------------------------------------------------
 
 // 0xBFA720
-int CPrimBranch::FindChildByName(DWORD* pOwner, int pName)
+CPrimNode* CPrimBranch::FindChildByName(const LString& name) const
 {
-    CPrimBranch* owner = (CPrimBranch*)pOwner;
-    const char* wanted = (const char*)unknown_libname_4((const char*)pName);
-
-    for (LVector<int>::Type::iterator it = owner->m_elements.begin(); it != owner->m_elements.end(); ++it)
+    for (LVector<int>::Type::const_iterator it = m_elements.begin(); it != m_elements.end(); ++it)
     {
         CSubPrim* element = reinterpret_cast<CSubPrim*>(*it);
-        if (!_stricmp(element->GetName()->c_str(), wanted))   // slot 2
-            return *it;
+        if (!_stricmp(element->GetName()->c_str(), name.c_str()))   // slot 2; 0x402BF0 = c_str
+            return static_cast<CPrimNode*>(element);
     }
-    return 0;
+    return NULL;
 }
 
 // 0xBFA7B0
@@ -250,83 +215,36 @@ int CPrimBranch::FindChildIndexByName(const LString& name) const
 }
 
 // 0xBFAFD0
-void CPrimBranch::LinkHierarchy(int* pNode)
+void CPrimBranch::LinkHierarchy(CPrimNode* pNode)
 {
-    CPrimBranchElement* element = (CPrimBranchElement*)pNode;
-    CPrimBranchNode*    record  = (CPrimBranchNode*)element->record;
-    CPrimBranch*        owner   = (CPrimBranch*)element->owner;
+    const BoneData*    record = pNode->m_pBoneData;
+    const CPrimBranch* owner  = reinterpret_cast<const CPrimBranch*>(pNode->m_field08);
 
-    // Resolve this element's parent by the record's parent name (name2), unless empty.
-    LString* parentName = (LString*)&record->name2;
-    if (*(DWORD*)((char*)parentName + 0x14) == 0)   // length == 0
-        element->parentHandle = 0;
-    else
-        element->parentHandle = FindChildByName((DWORD*)owner, (int)&record->name2);
+    // The parent named by the record (name2), unless that name is empty.
+    pNode->m_pParent = record->name2.empty() ? NULL : owner->FindChildByName(record->name2);
 
-    // In-order walk of the record's child-name map; resolve each name to a child element, link it, recurse.
+    // Each named child that resolves joins this node's child list (0xBFA9A0 _Buynode, 0xBFAC50 _Incsize:
+    // the inlined push_back), then is linked in turn.
     for (LSet<LString>::Type::const_iterator it = record->childNames.begin(); it != record->childNames.end(); ++it)
     {
-        int childHandle = FindChildByName((DWORD*)owner, (int)&*it);
-        if (childHandle)
+        CPrimNode* pChild = owner->FindChildByName(*it);
+        if (pChild)
         {
-            // Push the resolved child into this element's child list, then descend.
-            int listHead = element->childListHead;
-            DWORD* inserted = BuyTreeNode(listHead, *(int*)(listHead + 4), (DWORD*)&childHandle);
-            sub_BFAC50(1);
-            *(int*)(listHead + 4) = (int)inserted;
-            *(int*)inserted[1] = (int)inserted;
-            LinkHierarchy((int*)childHandle);
+            pNode->m_children.push_back(pChild);
+            LinkHierarchy(pChild);
         }
     }
 }
 
 // ------------------------------------------------------------------------------------------------
-// std::map red-black tree node helpers (emitted template instantiations)
+// Misc emitted template bodies
 // ------------------------------------------------------------------------------------------------
-
-// 0xBFA9A0
-DWORD* CPrimBranch::BuyTreeNode(int left, int right, DWORD* pKey)
-{
-    DWORD* node = sub_BFA490((char)1);
-    if (node)
-        node[0] = left;
-    if (node != (DWORD*)-4)
-        node[1] = right;
-    if (node != (DWORD*)-8)
-        node[2] = *pKey;
-    return node;
-}
-
-// 0xBFADD0
-int CPrimBranch::InsertTreeNodeAtHead(int nTree, int nHead, DWORD* pKey)
-{
-    DWORD* node = BuyTreeNode(nHead, *(int*)(nHead + 4), pKey);
-    int result = sub_BFAC50(1);
-    *(int*)(nHead + 4) = (int)node;
-    *(int*)node[1] = (int)node;
-    return result;
-}
-
-// 0xBFAE30
-int CPrimBranch::InsertTreeNode(int* pTree, DWORD* pKey)
-{
-    int head = pTree[1];
-    DWORD* node = BuyTreeNode(head, *(int*)(head + 4), pKey);
-    int result = sub_BFAC50(1);
-    *(int*)(head + 4) = (int)node;
-    *(int*)node[1] = (int)node;
-    return result;
-}
 
 // 0xBFAE10 / 0xBFAE20 / 0xBFAE70 / 0xBFAE80 (four emitted copies: zero left/right/parent and return)
 DWORD* CPrimBranch::InitTreeNodeA(DWORD* pNode) { pNode[1] = 0; pNode[2] = 0; pNode[3] = 0; return pNode; }
 DWORD* CPrimBranch::InitTreeNodeB(DWORD* pNode) { pNode[1] = 0; pNode[2] = 0; pNode[3] = 0; return pNode; }
 DWORD* CPrimBranch::InitTreeNodeC(DWORD* pNode) { pNode[1] = 0; pNode[2] = 0; pNode[3] = 0; return pNode; }
 DWORD* CPrimBranch::InitTreeNodeD(DWORD* pNode) { pNode[1] = 0; pNode[2] = 0; pNode[3] = 0; return pNode; }
-
-// ------------------------------------------------------------------------------------------------
-// Misc emitted template bodies
-// ------------------------------------------------------------------------------------------------
 
 // 0xBF9EC0: checked std::vector<int>::operator[]
 int CPrimBranch::VectorAt(DWORD* pVec, unsigned int index)

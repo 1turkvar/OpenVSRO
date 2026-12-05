@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 struct BoneData;
+class CPrimNode;
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38)
 
 // CPrimBranch (RTTI .?AVCPrimBranch@@, vftable 0x00E0C0A8, 5 slots) : public CPrim.
@@ -84,9 +85,8 @@ public:
 
     // ---- child-prim lookup / hierarchy linking (std::map<name, node> internals) ------------------------
 
-    // 0xBFA720: find the child primitive whose name matches the mesh name at pRecord by case-insensitive
-    // compare; returns the child handle, or 0.
-    static int FindChildByName(DWORD* pFirst, int pRecord);
+    // 0xBFA720: the child node in m_elements whose name equals name (case-insensitive), NULL when none.
+    CPrimNode* FindChildByName(const LString& name) const;
 
     // 0xBFA7B0 (MeshBlock::BuildTwoInfluenceSkinWeights): the index in m_elements of the child whose name
     // equals name (case-insensitive; NULL entries skipped), -1 when none.
@@ -94,18 +94,7 @@ public:
 
     // 0xBFAFD0: recursively link a child primitive into the hierarchy node its record names, then descend
     // into that child's own records.
-    static void LinkHierarchy(int* pNode);
-
-    // ---- std::map<LString, node*> red-black tree node helpers (emitted template instantiations) ---------
-    // These operate on _Tree node images (parent / left / right-is-key order) the same way CPrim retains
-    // its emitted std::vector<int> helpers; the compiler relinks the pool-allocating _Buynode / rebalance.
-
-    // 0xBFA9A0: _Tree::_Buynode - allocate a node and store (left, right, key).
-    static DWORD* BuyTreeNode(int left, int right, DWORD* pKey);
-
-    // 0xBFADD0 / 0xBFAE30: insert a freshly built node as the new head child of the tree and rebalance.
-    static int InsertTreeNodeAtHead(int nTree, int nHead, DWORD* pKey);
-    static int InsertTreeNode(int* pTree, DWORD* pKey);
+    static void LinkHierarchy(CPrimNode* pNode);
 
     // 0xBFAE10 / 0xBFAE20 / 0xBFAE70 / 0xBFAE80: _Tree default-construct helpers (zero left/right/parent of
     // a node image). Four emitted copies.

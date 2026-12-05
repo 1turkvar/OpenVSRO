@@ -2,6 +2,7 @@
 #include "CGame.h"                      // g_Game (its pack files / settings)
 
 #include "client/IRMAnimation.h"
+#include "client/CTextStringManager.h" // g_TextStringManager (the interface text keys)
 #include "client/CIFTDocument.h"     // the .ift document / section / control the loader reads
 #include "client/StringConvert.h"    // MultiToWide / MultiToLWString
 #include "client/SGWndRuntimeClass.h" // the GUI runtime-class record + IsDerivedFrom
@@ -10,10 +11,6 @@
 #include "client/CIFSlotWithHelp.h"   // g_CIFSlotWithHelpRuntimeClass (0xEE9B18)
 
 // The media pack file manager is g_Game.m_pMediaFM (0xEED344, inlined accessor 0x4F9C70).
-
-// 0x8C9C30: interface text-table lookup -- map a wide text key to its localized wide string (a
-// reference into the table). Free, unported.
-extern const LWString& __cdecl sub_8C9C30(const wchar_t* pszKey);
 
 
 // 0xEEDE08 (dynamic initializer 0xD75BC0, atexit 0xD7CB70)
@@ -127,7 +124,7 @@ CIRMGroup* CIRMManager::LoadOrFindInterfaceFile(const char* pszFile)
 
             // "Text" is a key into the localized text table (looked up through its wide form).
             LWString strTextKey = MultiToLWString(*pControl->FindVariableByName("Text")->GetString());
-            pResource->m_wstrText = sub_8C9C30(strTextKey.c_str());
+            pResource->m_wstrText = *g_TextStringManager.GetText(strTextKey.c_str());   // 0x8C9C30
 
             pResource->m_wHAlign = (WORD)*pControl->FindVariableByName("HAlign")->GetInt();
             pResource->m_wVAlign = (WORD)*pControl->FindVariableByName("VAlign")->GetInt();

@@ -1,17 +1,11 @@
 #include "CRTModTexAni.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
+#include "ICompoundObj.h" // the owner the context pointer names
 #include <string.h>
 
-// 0xAA37F1 / 0xAA3AFE: engine matrix-conversion thunks (jump through off_EC772C / off_EC77B4). Index
-// owner 'free', still unnamed, so they keep their sub_ spelling with this explanatory note.
-extern "C" int __stdcall sub_AA37F1(void* dst, int src);
-extern "C" int __stdcall sub_AA3AFE(void* dst, const float* src);
-
-// The context object CRTMod::m_context08 points to. Only vtable slot 6 (+0x18) is called: it returns the
-// current transform for the given render parameter.
-struct TexAniContextVtbl { void* _slots[6]; int (__thiscall* GetTransform)(void* self, const D3DXMATRIX* pView); };
-struct TexAniContext     { TexAniContextVtbl* vtbl; };
+// The context object CRTMod::m_context08 points to is the owning compound object (ICompoundObj);
+// Reserved04 reads its world transform (interface slot 6).
 
 // The animated mesh/material subobject m_field04 points to. Only the fields the callbacks touch are
 // modelled; a 4x4-aligned scroll block holds the per-tick texture-matrix velocities.
@@ -243,14 +237,15 @@ int CRTModTexAni::Reserved04(int id, int /*param2*/, int* pStateFlags)
     else
         *pStateFlags |= 0x8000000u;
 
-    TexAniContext* ctx = reinterpret_cast<TexAniContext*>(m_context08);
-    int transform = ctx->vtbl->GetTransform(ctx, g_GlobalObj.GetView());   // 0x01113174 (g_GlobalObj + 0x1C4)
-
-    BYTE scratchA[60];
-    BYTE scratchB[64];
-    sub_AA37F1(scratchA, transform);
-    int built = sub_AA3AFE(scratchB, m_texMatrix);
-    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(23, reinterpret_cast<const float*>(built), 3);
+    // 0xAA37F1 = D3DXMatrixMultiply, 0xAA3AFE = D3DXMatrixTranspose (d3dx9 dispatch thunks).
+    // The original computes world * view and never uses the product.
+    ICompoundObj* pOwner = reinterpret_cast<ICompoundObj*>(m_context08);
+    D3DXMATRIX matWorldView;
+    D3DXMatrixMultiply(&matWorldView, static_cast<const D3DXMATRIX*>(pOwner->GetTransform()),
+                       g_GlobalObj.GetView());   // 0x01113174 (g_GlobalObj + 0x1C4)
+    D3DXMATRIX matTexT;
+    const D3DXMATRIX* pTexT = D3DXMatrixTranspose(&matTexT, reinterpret_cast<const D3DXMATRIX*>(m_texMatrix));
+    g_RStateMgr.m_pDevice->SetVertexShaderConstantF(23, *pTexT, 3);
     return 0;
 }
 

@@ -15,7 +15,7 @@
 //   +0x44 m_pDetailTexture the acquired detail-texture primitive (ctor 0)
 //   +0x48 m_name2          pooled texture name (LString, 0x1C bytes)
 //   +0x64 m_pApply[0]      ApplyPass0 (0xC82E70)
-//   +0x68 m_pApply[1]      ApplyPass1 (0xC82AC0, body absent from the G907 dump: deferred)
+//   +0x68 m_pApply[1]      ApplyPass1 (0xC82AC0)
 //   +0x6C m_pTeardown[0]   TeardownPass0 (0xC82C00)
 //   +0x70 m_pTeardown[1]   TeardownPass1 (0xC82C40)
 class CPrimTexture;
@@ -46,9 +46,7 @@ public:
     int AcquireResource();
 
     static int ApplyPass0(CRTModMultiTex* self);      // 0xC82E70  m_pApply[0]
-    // 0xC82AC0: alternate apply callback, body NOT in the G907 dump (bytes absent) -> declared but
-    // undefined and deferred; the ctor still records its address as the original did.
-    static int ApplyPass1(CRTModMultiTex* self);      // 0xC82AC0 (deferred: body absent)
+    static int ApplyPass1(CRTModMultiTex* self);      // 0xC82AC0  m_pApply[1]
     static int TeardownPass0(CRTModMultiTex* self);   // 0xC82C00  m_pTeardown[0]
     static int TeardownPass1(CRTModMultiTex* self);   // 0xC82C40  m_pTeardown[1]
 

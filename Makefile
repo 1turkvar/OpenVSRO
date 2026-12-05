@@ -2575,6 +2575,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \
 	$(CL_OBJ)\Common\Framework\MassiveMsg.obj \
+	$(CL_OBJ)\Common\Framework\PeerTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\COggStreamDecoder.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CStreamingMusicPlayer.obj \
 	$(CL_VORBIS_OBJS) \

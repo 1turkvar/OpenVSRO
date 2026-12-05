@@ -37,10 +37,7 @@ public:
 
     // The two stored apply-states callbacks (plain function pointers in the object, not vtable slots).
     static int ApplyBumpPass0(CRTModBumpEnv* self);   // 0xC83DD0
-    // 0xC83B00: the alternate apply callback. Its body is NOT in the G906 dump (bytes absent), so it is
-    // left declared-but-undefined and deferred; the constructor still records its address like the real
-    // original did. Port the body when 0xC83B00 is dumped.
-    static int ApplyBumpPass1(CRTModBumpEnv* self);   // 0xC83B00 (deferred: body absent from dump)
+    static int ApplyBumpPass1(CRTModBumpEnv* self);   // 0xC83B00
 
 public:
     int  m_stage0;                               // +0x40

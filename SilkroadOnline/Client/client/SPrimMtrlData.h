@@ -35,3 +35,5 @@ C_ASSERT(sizeof(SPrimMtrlData) == 0x8C);
 // diffuse, specular and emissive colours (in that file order), the power, the flags and the texture part.
 // Returns the archive.
 CJArchiveFm& operator>>(CJArchiveFm& ar, SPrimMtrlData& data);
+// 0xBF8970 (cdecl, index WriteMaterialRecord): write the record in the order operator>> reads it.
+CJArchiveFm& operator<<(CJArchiveFm& ar, const SPrimMtrlData& data);

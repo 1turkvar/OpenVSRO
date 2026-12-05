@@ -317,6 +317,14 @@ void CICCos::Render()
         CICharactor::Render();
 }
 
+// 0x9C57F0 (slot 20, CanSelect)
+bool CICCos::IsVisible()
+{
+    if (!ShouldDisplay())
+        return false;
+    return CICharactor::IsVisible();
+}
+
 // 0x9C6820 (slot 15)
 void CICCos::OnTransformChanged(int nKind, int nParam)
 {

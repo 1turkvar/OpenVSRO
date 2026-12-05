@@ -1,6 +1,7 @@
 // NetProcessInInterface.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInInterface.cpp): the CNetProcessIn
 // handlers that mostly drive interface windows.
 #include "client/ClientNet.h"            // g_pClientNet: the server notice (winsock2.h before windows.h)
+#include "CIFConsole.h"   // ConsolePrintf (0x541DB0)
 #include "CIFGuildMasterElection.h"
 #include "CNetProcessIn.h"
 #include "MsgStreamBuffer.h"
@@ -130,8 +131,6 @@
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 #include "CIFTaxManagement.h"
 
-// 0x541DB0 (free, not ported yet): a formatted line on the debug console window.
-extern int ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);
 
 namespace
 {

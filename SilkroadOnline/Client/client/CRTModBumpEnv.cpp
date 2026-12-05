@@ -140,6 +140,17 @@ int CRTModBumpEnv::ApplyBumpPass0(CRTModBumpEnv* self)
     return 0;   // the original returns what SetRenderState leaves in eax (no defined value)
 }
 
+// 0xC83B00: apply-states callback for material selector 1 (stored at m_pApply[1]): the mesh's value
+// as the colour operation, texture * current as its arguments.
+int CRTModBumpEnv::ApplyBumpPass1(CRTModBumpEnv* self)
+{
+    const BumpMeshView* pMesh = reinterpret_cast<const BumpMeshView*>(self->m_field04);
+    g_RStateMgr.SetTextureStageState(self->m_stage1, D3DTSS_COLOROP, pMesh->colorFactor);
+    g_RStateMgr.SetTextureStageState(self->m_stage1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(self->m_stage1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    return 0;   // the original returns the last state-cache slot address (no defined value)
+}
+
 // 0xC5AEE0
 int CRTModBumpEnv::VectorAt(void* pVec, unsigned int index)
 {

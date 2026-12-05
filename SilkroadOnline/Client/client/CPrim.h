@@ -25,26 +25,11 @@ class CJArchiveFm;
 //   +0x28 m_elements        pooled LVector<int> (0x10-byte image: proxy +0x28, first/last/end +0x2C..+0x37)
 //
 // m_name and m_elements are the real pooled library types; their inlined construct/grow/free/clear is
-// re-inlined by the compiler. The out-of-line std::vector<int> template instantiations the original
-// compiler emitted into Prim.obj (the static helpers below) are retained as separate functions at their
-// original addresses because foreign code calls them on its OWN vector<int> images (host+0x1C etc.);
-// those operate on the ElementVector image, not on this->m_elements.
+// re-inlined by the compiler, as are the out-of-line std::vector<int> template instantiations the
+// original compiler emitted into Prim.obj (0xBC55A0 .. 0xBC6980).
 class CPrim : public IPrim
 {
 public:
-    // Binary image of a std::vector<int, allocator_nonthread<int> > as the foreign Prim.obj template
-    // helpers below see it (they operate on vector<int> images embedded in OTHER host objects, e.g.
-    // host+0x1C; this->m_elements is the real LVector<int>::Type): the checked-iterator proxy word, then
-    // _Myfirst / _Mylast / _Myend. Element = a 4-byte child-primitive handle (pointer to a polymorphic
-    // node whose +0x04 word is its format type; see ReleaseElement).
-    struct ElementVector
-    {
-        void* _proxy;   // +0x00  _Container_base_secure proxy (left as-is by the vector ctors)
-        int*  first;    // +0x04  _Myfirst
-        int*  last;     // +0x08  _Mylast
-        int*  end;      // +0x0C  _Myend (capacity)
-    };
-
     // 0xBC6A00: install vptr, set name capacity 15 / length 0 / empty buffer, zero the element vector,
     // set m_formatType = 0xFFFF and m_nRefCount = 0. The two proxy words are deliberately left untouched.
     CPrim();
@@ -111,44 +96,6 @@ public:
     // version-mismatch assert path in CheckFileSignature).
     static int ReadBigEndianField(int pHeader);
 
-    // ---- hand-ported std::vector<int> template instantiations (Prim.obj) -------------------------
-
-    // 0xBC68E0 / 0xBC6980: two emitted copies of the vector default-construct (zero first/last/end).
-    static int* InitElementVector(ElementVector* vec);
-    static int* InitElementVectorDup(ElementVector* vec);
-
-    // 0xBC66C0: allocate `count` elements for an empty vector (reserve-and-size). Returns true unless
-    // count is 0; throws "vector<T> too long" past 0x3FFFFFFF.
-    static bool AllocateElements(ElementVector* vec, size_t count);
-
-    // 0xBC55A0: std::fill over [first,last). Returns `last`.
-    static int* FillRange(int* first, int* last, const int* value);
-
-    // 0xBC63C0: std::fill_n over [dst, dst+count). Returns dst+count.
-    static int* FillN(int* dst, int count, const int* value);
-
-    // 0xBC62B0: forward block copy via memmove_s. Returns dst + element-count.
-    static int* CopyBlock(int* source, int* sourceEnd, int* dst);
-
-    // 0xBC55C0: block copy whose destination END is given (copy_backward-style). Returns the start the
-    // bytes were written to (dstEnd - element-count).
-    static int* MoveBlockToEnd(int* source, int* sourceEnd, int* dstEnd);
-
-    // 0xBC6130: remove the first element equal to `value` from a vector<int> embedded in a host object,
-    // shifting the tail down. Returns the remaining element count.
-    static int RemoveFirstMatch(ElementVector* vec, int value);
-
-    // 0xBC6200: erase helper (collapse the live range to the front). Returns the erase iterator.
-    static int* EraseToFront(ElementVector* vec);
-
-    // 0xBC6710: std::vector<int>::_Insert_n core: make room for `count` copies of *value at `pos`,
-    // reallocating (1.5x growth) when capacity is short. Writes the resulting iterator through pOut.
-    static int* InsertN(ElementVector* vec, int* pos, int* value, unsigned int count, int* pOut);
-
-    // 0xBC68F0: std::vector<int>::insert(pos, value) wrapper; fills the returned iterator struct.
-    static unsigned int** InsertOne(ElementVector* vec, unsigned int** pOutIter, int* pos,
-                                    int* value, int* a5);
-
 public:
     int   m_nRefCount;      // +0x04  cache references (CResourceMgr::AcquirePrimitive / ReleasePrimitiveRef)
     DWORD m_formatType;     // +0x08
@@ -161,4 +108,3 @@ C_ASSERT(offsetof(CPrim, m_nRefCount)        == 0x04);
 C_ASSERT(offsetof(CPrim, m_formatType)       == 0x08);
 C_ASSERT(offsetof(CPrim, m_name)             == 0x0C);
 C_ASSERT(offsetof(CPrim, m_elements)         == 0x28);
-C_ASSERT(sizeof(CPrim::ElementVector)        == 0x10);

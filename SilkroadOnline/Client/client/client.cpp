@@ -14,6 +14,7 @@
 #include "SGWndRuntimeClass.h"
 #include "SLogEntry.h"
 #include "CGame.h"                              // g_Game (the main frame object, its settings)
+#include "XTrapClient.h"                         // XTrap_C_KeepAlive (0xB78EE0)
 #include "CPSTitle.h"                            // the server list screen: WndProc hands it the server-status message
 #include "StringConvert.h"                      // WideToLString
 #include <stdio.h>                              // sprintf_s
@@ -22,11 +23,47 @@
 #include <wchar.h>                              // wcslen, wcscpy_s
 #include <string>
 
-// --- foreign functions --------------------------------------------------------------------------------
-// 0xB78EE0 (index lib): third-party library start-up InitInstance runs right after CreateWindowExA.
-extern int sub_B78EE0();                                                          // 0xB78EE0 (lib)
-// 0xB3F380 (index lib): append the "OS : ..", "CPU : .." and "Memory : .." lines to *pOut.
-extern void sub_B3F380(std::string* pOut);                                        // 0xB3F380 (lib)
+// --- system information of the crash report -------------------------------------------------------------
+// 0xB3F380: append the "OS : ..", "CPU : .." and "Memory : .." lines to *pOut. The original fills a
+// CSysInfo object (0xB40AE0 .. 0xB41EF0, a third-party system-information class: OS name and build, CPU
+// name, memory totals) and formats three of its values.
+// TODO(port): 0xB3F380 body not recovered (CSysInfo unported); the lines come from GetVersionEx, the
+// registry CPU name and GlobalMemoryStatusEx instead.
+static void AppendSystemInfo(std::string* pOut)
+{
+    char szLine[1024];
+
+    OSVERSIONINFOA osvi;
+    memset(&osvi, 0, sizeof(osvi));
+    osvi.dwOSVersionInfoSize = sizeof(osvi);
+    GetVersionExA(&osvi);
+    char szOs[256];
+    sprintf_s(szOs, 256, "Windows %lu.%lu %s", osvi.dwMajorVersion, osvi.dwMinorVersion, osvi.szCSDVersion);
+    sprintf_s(szLine, 1024, "OS : %s (build %d)\r\n", szOs, (int)osvi.dwBuildNumber);
+    pOut->append(szLine);
+
+    char szCpu[256] = "";
+    HKEY hKey;
+    if ( RegOpenKeyExA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", 0, KEY_READ,
+                       &hKey) == ERROR_SUCCESS )
+    {
+        DWORD dwSize = sizeof(szCpu) - 1;
+        RegQueryValueExA(hKey, "ProcessorNameString", NULL, NULL, reinterpret_cast<BYTE*>(szCpu), &dwSize);
+        RegCloseKey(hKey);
+    }
+    sprintf_s(szLine, 1024, "CPU : %s\r\n", szCpu);
+    pOut->append(szLine);
+
+    MEMORYSTATUSEX status;
+    memset(&status, 0, sizeof(status));
+    status.dwLength = sizeof(status);
+    GlobalMemoryStatusEx(&status);
+    sprintf_s(szLine, 1024, "Memory : Physical(%.1fMB), Page(%.1fMB), Virtual(%.1fMB)\r\n",
+              (double)status.ullTotalPhys / 1024.0 / 1024.0,
+              (double)status.ullTotalPageFile / 1024.0 / 1024.0,
+              (double)status.ullTotalVirtual / 1024.0 / 1024.0);
+    pOut->append(szLine);
+}
 
 // --- resources (the wizard's resource.h ids) ------------------------------------------------------------
 enum
@@ -156,7 +193,7 @@ static BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
     HWND hWnd = CreateWindowExA(0, s_szWindowClass, s_szTitle, WS_POPUP | WS_CLIPCHILDREN,
                                 (rcDesktop.right - 1024) / 2, (rcDesktop.bottom - 768) / 2, 1024, 768,
                                 GetDesktopWindow(), NULL, hInstance, NULL);
-    sub_B78EE0();
+    XTrap_C_KeepAlive();   // 0xB78EE0
     if ( !hWnd )
         return FALSE;
 
@@ -360,7 +397,7 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
     // 3. the information block: system, graphics card and driver, build stamp
     DWORD dwInfoOffset = SetFilePointer(hFile, 0, NULL, FILE_CURRENT);
     std::string strSystem;
-    sub_B3F380(&strSystem);
+    AppendSystemInfo(&strSystem);   // 0xB3F380
     LString strInfo(strSystem.c_str());
     if ( g_pCamera )
     {

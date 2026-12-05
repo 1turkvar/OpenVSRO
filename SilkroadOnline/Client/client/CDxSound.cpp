@@ -4,8 +4,10 @@
 #include <objbase.h>   // CoInitialize / CoUninitialize
 #include <strsafe.h>   // StringCchPrintfA (0x49EBF0)
 
-// Assert / log / stub helpers (static-linked in the exe).
-extern void SoundDebugPrint(const char* pszMsg);                                       // 0x49D620 nullsub_1 (no-op)
+// 0x49D620 (nullsub_1): the debug trace of the release build; its body is empty.
+static void SoundDebugPrint(const char* /*pszMsg*/)
+{
+}
 
 static const char s_szDxSoundFile[] = "DxSound.cpp";
 

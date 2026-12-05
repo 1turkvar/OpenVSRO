@@ -1,5 +1,4 @@
 #include "CPrim.h"
-#include <string.h>   // memmove_s
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm (Write/Refill); pulls in IFileManager
 #include "EngineCommon/AllocPool.h"      // real CAllocPool (CheckFree/FreeAll)
 #include "EngineCommon/MemPool.h"        // CMemPool: the per-format node pools
@@ -7,23 +6,6 @@
 #include "CPrimBone.h"
 #include "CPrimDummy.h"
 #include "ResourceMgr.h"                     // ExtractFileName / ExtractDirectory (0xBEAFD0 / 0xBEB090)
-#include "BSLib/PoolAlloc.h"             // real CPoolAlloc<false>::Deallocate (the unlocked pool, 0x402AE0)
-
-// Foreign callees, resolved through the sro_client coverage index. The owning classes that are not
-// ported yet are declared as named typed externs at their original address (house style). The
-// signatures match the call-site decompilation; this translation unit compiles into the client lib
-// (no link here), the real symbols resolve at the final client link. The archive reader (CJArchiveFm),
-// the object-pool base (CAllocPool) and the STL node allocator (CPoolAlloc) are ported engine types and
-// are called through their real headers above, not re-externed here.
-extern void* StringReplace(void* pStr, const void* pSrc, unsigned int nPos, unsigned int nLen); // 0x425BF0 basic_string::replace
-extern int   PrimElement_GetType(void* pNode);                           // 0xBC4990 node->+0x04 format word
-extern int*  AllocElements(size_t nCount);                               // 0xBC5F40 pooled vector<int> allocate
-extern int*  AllocElementsGrow(size_t nCount);                           // 0xBC5FE0 pooled vector<int> allocate (grow path)
-extern void  ThrowVectorTooLong();                                       // 0xBC65C0 throw length_error("vector<T> too long")
-extern void  ThrowVectorTooLongGrow();                                   // 0xBC6640 throw length_error (grow path copy)
-extern int   CreatePrimFormat0(int format, int nOwner);                  // 0xBC52B0
-extern int   CreatePrimFormat1(int format, int nOwner);                  // 0xBC5320
-extern int   CreatePrimFormat2(int format, int nOwner);                  // 0xBC5390
 
 // Per-format child-node pools (globals at 0x1113208 / 0x1113260 / 0x11132B8). Only their addresses
 // are taken; the layout accessed is the AllocPool view below.
@@ -118,11 +100,9 @@ CPrim::~CPrim()
 // 0xBC65A0 (vtable slot 1)
 int CPrim::OnQueryName(void* pNarrowString, int /*a2*/)
 {
-    // BUG(CL-PRIM-NAME) fixed: the asm is `m_name.assign(*pName, 0, npos)` - ECX = this+0xC (&m_name)
-    // is the DESTINATION and the argument is the SOURCE. The earlier port had the operands reversed
-    // (StringReplace(pNarrowString, 0, 0, -1)), which assigned a null source into the argument and left
-    // m_name empty, so loaded primitives lost their name. Assign the source name into m_name.
-    StringReplace(&m_name, pNarrowString, 0, (unsigned int)-1);
+    // The asm is `m_name.assign(*pName, 0, npos)` (0x425BF0): ECX = this+0xC (&m_name) is the
+    // destination and the argument is the source name.
+    m_name.assign(*static_cast<const LString*>(pNarrowString), 0, LString::npos);
     return 1;
 }
 
@@ -209,7 +189,8 @@ bool CPrim::CheckFileSignature(void* pLoader)
 int CPrim::ReleaseElement(int hElement)
 {
     void* node = (void*)hElement;
-    int format = PrimElement_GetType(node);
+    // 0xBC4990: the node's format word (the low word of CSubPrim::m_field04).
+    int format = static_cast<short>(reinterpret_cast<CSubPrim*>(node)->m_field04);
     switch (format)
     {
     case 0: return (int)ReturnToNodePool0(&g_PrimNodePool0, (void***)node);
@@ -226,13 +207,15 @@ int CPrim::ReleaseElement(int hElement)
 }
 
 // 0xBC5650
-int CPrim::CreatePrimByFormat(int format, int nOwner)
+int CPrim::CreatePrimByFormat(int format, int /*nOwner*/)
 {
     switch ((short)format)
     {
-    case 0: return CreatePrimFormat0(format, nOwner);
-    case 1: return CreatePrimFormat1(format, nOwner);
-    case 2: return CreatePrimFormat2(format, nOwner);
+    // 0xBC52B0 / 0xBC5320 / 0xBC5390: a constructed node from the format's pool (NULL when the pool
+    // has none); nOwner is not read.
+    case 0: return reinterpret_cast<int>(g_PrimNodePool0.New());
+    case 1: return reinterpret_cast<int>(g_PrimNodePool1.New());
+    case 2: return reinterpret_cast<int>(g_PrimNodePool2.New());
     default: return 0;
     }
 }
@@ -250,186 +233,6 @@ int CPrim::ReadBigEndianField(int pHeader)
     unsigned char b9  = *(const unsigned char*)(pHeader + 9);
     unsigned char b10 = *(const unsigned char*)(pHeader + 10);
     return (int)((w >> 24) | ((b10 | (((w << 8) | b9) << 8)) << 8));
-}
-
-// ------------------------------------------------------------------------------------------------
-// Hand-ported std::vector<int> template instantiations (Prim.obj)
-// ------------------------------------------------------------------------------------------------
-
-// 0xBC68E0
-int* CPrim::InitElementVector(ElementVector* vec)
-{
-    vec->first = 0;
-    vec->last  = 0;
-    vec->end   = 0;
-    return (int*)vec;
-}
-
-// 0xBC6980 (emitted duplicate of InitElementVector)
-int* CPrim::InitElementVectorDup(ElementVector* vec)
-{
-    vec->first = 0;
-    vec->last  = 0;
-    vec->end   = 0;
-    return (int*)vec;
-}
-
-// 0xBC66C0
-bool CPrim::AllocateElements(ElementVector* vec, size_t count)
-{
-    vec->first = 0;
-    vec->last  = 0;
-    vec->end   = 0;
-    if (!count)
-        return false;
-    if (count > 0x3FFFFFFF)
-        ThrowVectorTooLong();
-    int* buf = AllocElements(count);
-    vec->first = buf;
-    vec->last  = buf;
-    vec->end   = buf + count;
-    return true;
-}
-
-// 0xBC55A0
-int* CPrim::FillRange(int* first, int* last, const int* value)
-{
-    for (; first != last; ++first)
-        *first = *value;
-    return first;
-}
-
-// 0xBC63C0
-int* CPrim::FillN(int* dst, int count, const int* value)
-{
-    int* p = dst;
-    for (int n = count; n; --n)
-        *p++ = *value;
-    return dst + count;
-}
-
-// 0xBC62B0
-int* CPrim::CopyBlock(int* source, int* sourceEnd, int* dst)
-{
-    int n = (int)(sourceEnd - source);
-    if (n)
-        memmove_s(dst, 4 * (size_t)n, source, 4 * (size_t)n);
-    return dst + n;
-}
-
-// 0xBC55C0
-int* CPrim::MoveBlockToEnd(int* source, int* sourceEnd, int* dstEnd)
-{
-    int  n   = (int)(sourceEnd - source);
-    int* dst = dstEnd - n;
-    if (n > 0)
-        memmove_s(dst, 4 * (size_t)n, source, 4 * (size_t)n);
-    return dst;
-}
-
-// 0xBC6130
-int CPrim::RemoveFirstMatch(ElementVector* vec, int value)
-{
-    // The vector lives inside a host object (at host+0x1C in the original callers); the proxy/first/last
-    // layout is identical to ElementVector. The original's checked-iterator guards are debug-only secure
-    // SCL asserts and are dropped.
-    for (int* cur = vec->first; cur != vec->last; ++cur)
-    {
-        if (*cur == value)
-        {
-            int tail = (int)(vec->last - (cur + 1));
-            if (tail > 0)
-                memmove_s(cur, 4 * (size_t)tail, cur + 1, 4 * (size_t)tail);
-            --vec->last;
-            break;
-        }
-    }
-    return vec->first ? (int)(vec->last - vec->first) : 0;
-}
-
-// 0xBC6200
-int* CPrim::EraseToFront(ElementVector* vec)
-{
-    // The original erases the entire live range [first,last) through the erase helper 0xBC5EA0; because
-    // the move source is `last`, nothing is relocated and the range simply collapses to the front.
-    vec->last = vec->first;
-    return vec->first;
-}
-
-// 0xBC6710
-int* CPrim::InsertN(ElementVector* vec, int* /*posArg*/, int* source, unsigned int count, int* pValue)
-{
-    int* result = pValue;
-    int  value  = *pValue;
-    int* first  = vec->first;
-    unsigned int capacity = first ? (unsigned int)(vec->end - first) : 0;
-
-    if (count)
-    {
-        int used = first ? (int)(vec->last - first) : 0;
-        if (0x3FFFFFFF - used < (int)count)
-            ThrowVectorTooLongGrow();
-        used = first ? (int)(vec->last - first) : 0;
-
-        if (capacity >= count + (unsigned int)used)
-        {
-            int* last = vec->last;
-            if ((int)(last - source) >= (int)count)
-            {
-                // Enough elements after the insertion point: shift the tail up by `count`.
-                int* shiftFrom = last - count;
-                vec->last = CopyBlock(last - count, last, last);
-                MoveBlockToEnd(source, shiftFrom, last);
-                return FillRange(source, source + count, &value);
-            }
-            else
-            {
-                CopyBlock(source, last, source + count);
-                FillN(vec->last, (int)count - (int)(vec->last - source), &value);
-                vec->last += count;
-                return FillRange(source, vec->last - count, &value);
-            }
-        }
-        else
-        {
-            // Reallocate with 1.5x growth (clamped to the required size).
-            unsigned int grow = (0x3FFFFFFF - (capacity >> 1) >= capacity)
-                                    ? (capacity >> 1) + capacity : 0;
-            int used2 = first ? (int)(vec->last - first) : 0;
-            if (grow < count + (unsigned int)used2)
-                grow = count + used2;
-
-            int* newBuf   = AllocElementsGrow(grow);
-            int* afterOld = CopyBlock(vec->first, source, newBuf);       // head
-            int* afterNew = FillN(afterOld, count, &value);             // inserted copies
-            CopyBlock(source, vec->last, afterNew);                     // tail
-
-            int newUsed = (vec->first ? (int)(vec->last - vec->first) : 0) + count;
-            if (vec->first)
-                CPoolAlloc<false>::Deallocate(vec->first,
-                                              (size_t)((char*)vec->end - (char*)vec->first));
-            result     = newBuf + grow;
-            vec->first = newBuf;
-            vec->end   = newBuf + grow;
-            vec->last  = newBuf + newUsed;
-        }
-    }
-    return result;
-}
-
-// 0xBC68F0
-unsigned int** CPrim::InsertOne(ElementVector* vec, unsigned int** pOutIter, int* pos,
-                                int* value, int* a5)
-{
-    int index = 0;
-    if (vec->first && (vec->last - vec->first) != 0)
-        index = (int)(value - vec->first);
-
-    InsertN(vec, pos, value, 1u, a5);
-
-    pOutIter[1] = (unsigned int*)(vec->first + index);
-    pOutIter[0] = (unsigned int*)vec;
-    return pOutIter;
 }
 
 // 0xBC4A40
