@@ -1667,6 +1667,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDeco.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoDamageEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRain.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRainWave.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWRainWaveSplash.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWSnow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWSnow2.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CGWeatherManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \

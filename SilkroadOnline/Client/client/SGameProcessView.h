@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <stddef.h>   // offsetof
 
+class CGWeatherManager;
+
 // SGameProcessView: the object the global pointer 0x00EED870 holds (unported; the running game
 // process / scene). Only the fields CICPlayer and CNetProcessIn use are named. No sizeof claim.
 struct SGameProcessView
@@ -10,7 +12,7 @@ struct SGameProcessView
     BYTE  reserved_000[0xE0];   // +0x000 .. +0x0DF
     int   nState;               // +0x0E0 6: CICPlayer::ApplySpawnPosition does not prepare the area
     BYTE  reserved_0E4[0x3C];   // +0x0E4 .. +0x11F
-    void* pWeatherObjects;      // +0x120 receiver of TranslateWeatherObjects (0xA42D70)
+    CGWeatherManager* pWeatherObjects;   // +0x120 the weather manager entity
     // The local time and the weather of the CNetProcessIn handlers 0x3020 / 0x3027 / 0x3809.
     DWORD dwLocalRealTime;      // +0x124 the timer interval (0x3020 sets 30)
     WORD  wLocalDay;            // +0x128

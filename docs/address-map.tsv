@@ -31604,3 +31604,120 @@ sro_client	0x5e8bd0	sub_5E8BD0	CMsgStreamBuffer::operator>> <8-byte value>
 sro_client	0x78f480	sub_78F480	CMsgStreamBuffer::operator<<(const LString&)
 sro_client	0x4b5170	sub_4B5170	IFile::Reset
 sro_client	0x4b5a30	sub_4B5A30	IFile::Read
+sro_client	0xa44020	sub_A44020	CWeather::CWeather
+sro_client	0xa44070	sub_A44070	CWeather::~CWeather
+sro_client	0xa44090	sub_A44090	CWeather::CreateObject
+sro_client	0xa43e80	sub_A43E80	CWeather::DestroyObject
+sro_client	0xa44040	sub_A44040	CWeather::GetClassMetadataAddress
+sro_client	0xa44060	sub_A44060	CWeather::GetClassMetadataValue
+sro_client	0xa44050	sub_A44050	CWeather::SetFallTime
+sro_client	0xa44470	sub_A44470	CWRain::CWRain
+sro_client	0xa444b0	sub_A444B0	CWRain::~CWRain
+sro_client	0xa444d0	sub_A444D0	CWRain::CreateObject
+sro_client	0xa44120	sub_A44120	CWRain::DestroyObject
+sro_client	0xa44490	sub_A44490	CWRain::GetClassMetadataAddress
+sro_client	0xa444a0	sub_A444A0	CWRain::GetClassMetadataValue
+sro_client	0xa44140	sub_A44140	CWRain::OnCreate
+sro_client	0xa44190	sub_A44190	CWRain::SetFallTime
+sro_client	0xa442c0	sub_A442C0	CWRain::Update
+sro_client	0xa44560	sub_A44560	CWRain::Render
+sro_client	0xa44ce0	sub_A44CE0	CWRainWave::CWRainWave
+sro_client	0xa44d20	sub_A44D20	CWRainWave::~CWRainWave
+sro_client	0xa44db0	sub_A44DB0	CWRainWave::CreateObject
+sro_client	0xa447d0	sub_A447D0	CWRainWave::DestroyObject
+sro_client	0xa44d00	sub_A44D00	CWRainWave::GetClassMetadataAddress
+sro_client	0xa44d10	sub_A44D10	CWRainWave::GetClassMetadataValue
+sro_client	0xa44810	sub_A44810	CWRainWave::OnCreate
+sro_client	0xa44a00	sub_A44A00	CWRainWave::Update
+sro_client	0xa44ed0	sub_A44ED0	CWRainWave::Render
+sro_client	0xa44d40	sub_A44D40	CWRainWaveSplash::CWRainWaveSplash
+sro_client	0xa44d90	sub_A44D90	CWRainWaveSplash::~CWRainWaveSplash
+sro_client	0xa44e20	sub_A44E20	CWRainWaveSplash::CreateObject
+sro_client	0xa447f0	sub_A447F0	CWRainWaveSplash::DestroyObject
+sro_client	0xa44d70	sub_A44D70	CWRainWaveSplash::GetClassMetadataAddress
+sro_client	0xa44d80	sub_A44D80	CWRainWaveSplash::GetClassMetadataValue
+sro_client	0xa44820	sub_A44820	CWRainWaveSplash::OnCreate
+sro_client	0xa44a40	sub_A44A40	CWRainWaveSplash::Update
+sro_client	0xa45140	sub_A45140	CWRainWaveSplash::Render
+sro_client	0xa45610	sub_A45610	CWSnow::CWSnow
+sro_client	0xa45660	sub_A45660	CWSnow::~CWSnow
+sro_client	0xa45680	sub_A45680	CWSnow::CreateObject
+sro_client	0xa45360	sub_A45360	CWSnow::DestroyObject
+sro_client	0xa45640	sub_A45640	CWSnow::GetClassMetadataAddress
+sro_client	0xa45650	sub_A45650	CWSnow::GetClassMetadataValue
+sro_client	0xa45380	sub_A45380	CWSnow::OnCreate
+sro_client	0xa45470	sub_A45470	CWSnow::Update
+sro_client	0xa45710	sub_A45710	CWSnow::Render
+sro_client	0xa45dd0	sub_A45DD0	CWSnow2::CWSnow2
+sro_client	0xa45e20	sub_A45E20	CWSnow2::~CWSnow2
+sro_client	0xa45e40	sub_A45E40	CWSnow2::CreateObject
+sro_client	0xa45b20	sub_A45B20	CWSnow2::DestroyObject
+sro_client	0xa45e00	sub_A45E00	CWSnow2::GetClassMetadataAddress
+sro_client	0xa45e10	sub_A45E10	CWSnow2::GetClassMetadataValue
+sro_client	0xa45b40	sub_A45B40	CWSnow2::OnCreate
+sro_client	0xa45c30	sub_A45C30	CWSnow2::Update
+sro_client	0xa45ed0	sub_A45ED0	CWSnow2::Render
+sro_client	0xa468f0	sub_A468F0	CIDamageText::CIDamageText
+sro_client	0xa46950	sub_A46950	CIDamageText::~CIDamageText
+sro_client	0xa46b70	sub_A46B70	CIDamageText::CreateObject
+sro_client	0xa46320	sub_A46320	CIDamageText::DestroyObject
+sro_client	0xa46930	sub_A46930	CIDamageText::GetClassMetadataAddress
+sro_client	0xa46940	sub_A46940	CIDamageText::GetClassMetadataValue
+sro_client	0xa465a0	sub_A465A0	CIDamageText::Update
+sro_client	0xa46350	sub_A46350	CIDamageText::Render
+sro_client	0xa46980	sub_A46980	CIDamageText::OffsetVerticalAnimation
+sro_client	0xa42fb0	sub_A42FB0	CGWeatherManager::CGWeatherManager
+sro_client	0xa42680	sub_A42680	CGWeatherManager::~CGWeatherManager
+sro_client	0xa43060	sub_A43060	CGWeatherManager::CreateObject
+sro_client	0xa41eb0	sub_A41EB0	CGWeatherManager::DestroyObject
+sro_client	0xa427a0	sub_A427A0	CGWeatherManager::GetClassMetadataAddress
+sro_client	0xa427b0	sub_A427B0	CGWeatherManager::GetClassMetadataValue
+sro_client	0xa42d20	sub_A42D20	CGWeatherManager::StartColorFade
+sro_client	0xa42cc0	sub_A42CC0	CGWeatherManager::OnTimer
+sro_client	0xa430d0	sub_A430D0	CGWeatherManager::OnCreate
+sro_client	0xa42d70	sub_A42D70	CGWeatherManager::TranslateWeatherObjects
+sro_client	0xa427c0	sub_A427C0	CGWeatherManager::Update
+sro_client	0xa43530	sub_A43530	CGWeatherManager::Render
+sro_client	0xa43270	sub_A43270	CGWeatherManager::DrawWeatherOverlay
+sro_client	0xa44100	sub_A44100	CWeather::~CWeather scalar deleting destructor (vslot 2)
+sro_client	0xa44540	sub_A44540	CWRain::~CWRain scalar deleting destructor (vslot 2)
+sro_client	0xa44e90	sub_A44E90	CWRainWave::~CWRainWave scalar deleting destructor (vslot 2)
+sro_client	0xa44eb0	sub_A44EB0	CWRainWaveSplash::~CWRainWaveSplash scalar deleting destructor (vslot 2)
+sro_client	0xa456f0	sub_A456F0	CWSnow::~CWSnow scalar deleting destructor (vslot 2)
+sro_client	0xa45eb0	sub_A45EB0	CWSnow2::~CWSnow2 scalar deleting destructor (vslot 2)
+sro_client	0xa46be0	sub_A46BE0	CIDamageText::~CIDamageText scalar deleting destructor (vslot 2)
+sro_client	0xa43040	sub_A43040	CGWeatherManager::~CGWeatherManager scalar deleting destructor (vslot 2)
+sro_client	0xa46590	sub_A46590	CIDamageText::GetVerticalOffset
+sro_client	0xa46340	sub_A46340	CIDamageText::GetByte1E4
+sro_client	0xa423a0	sub_A423A0	SInterp<D3DXVECTOR4>::Step
+sro_client	0xa41f00	sub_A41F00	SInterp<D3DXVECTOR4>::SetDuration
+sro_client	0xa42280	sub_A42280	SInterp<D3DXVECTOR4>::SetTarget
+sro_client	0xa42310	sub_A42310	SInterp<D3DXVECTOR4>::SetTarget
+sro_client	0xa42f40	sub_A42F40	SInterp<D3DXVECTOR4>::Reset
+sro_client	0xa43f80	sub_A43F80	CClassLink<CWeather>::CClassLink
+sro_client	0xa43f10	sub_A43F10	CClassLink<CWeather>::Unlink
+sro_client	0xa43fe0	sub_A43FE0	CClassLink<CWeather>::~CClassLink
+sro_client	0xa43ff0	sub_A43FF0	CClassLink<CWeather>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa443d0	sub_A443D0	CClassLink<CWRain>::CClassLink
+sro_client	0xa44220	sub_A44220	CClassLink<CWRain>::Unlink
+sro_client	0xa44430	sub_A44430	CClassLink<CWRain>::~CClassLink
+sro_client	0xa44440	sub_A44440	CClassLink<CWRain>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa44ba0	sub_A44BA0	CClassLink<CWRainWave>::CClassLink
+sro_client	0xa448b0	sub_A448B0	CClassLink<CWRainWave>::Unlink
+sro_client	0xa44c00	sub_A44C00	CClassLink<CWRainWave>::~CClassLink
+sro_client	0xa44c10	sub_A44C10	CClassLink<CWRainWaveSplash>::CClassLink
+sro_client	0xa44990	sub_A44990	CClassLink<CWRainWaveSplash>::Unlink
+sro_client	0xa44c70	sub_A44C70	CClassLink<CWRainWaveSplash>::~CClassLink
+sro_client	0xa44cb0	sub_A44CB0	CClassLink<CWRainWaveSplash>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa45570	sub_A45570	CClassLink<CWSnow>::CClassLink
+sro_client	0xa45400	sub_A45400	CClassLink<CWSnow>::Unlink
+sro_client	0xa455d0	sub_A455D0	CClassLink<CWSnow>::~CClassLink
+sro_client	0xa455e0	sub_A455E0	CClassLink<CWSnow>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa45d30	sub_A45D30	CClassLink<CWSnow2>::CClassLink
+sro_client	0xa45bc0	sub_A45BC0	CClassLink<CWSnow2>::Unlink
+sro_client	0xa45d90	sub_A45D90	CClassLink<CWSnow2>::~CClassLink
+sro_client	0xa45da0	sub_A45DA0	CClassLink<CWSnow2>::~CClassLink scalar deleting destructor (vslot 0)
+sro_client	0xa46700	sub_A46700	CClassLink<CIDamageText>::CClassLink
+sro_client	0xa46400	sub_A46400	CClassLink<CIDamageText>::Unlink
+sro_client	0xa46760	sub_A46760	CClassLink<CIDamageText>::~CClassLink
+sro_client	0xa46770	sub_A46770	CClassLink<CIDamageText>::~CClassLink scalar deleting destructor (vslot 0)

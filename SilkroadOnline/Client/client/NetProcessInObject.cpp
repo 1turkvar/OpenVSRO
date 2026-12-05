@@ -43,6 +43,7 @@
 #include "CGame.h"                      // g_Game: the media pack
 #include "BSLib/BSDebug.h"              // BSDebugOutput / BSAssertDialog
 #include "SGameProcessView.h"           // g_pGameProcess / the current mission's time and weather
+#include "CGWeatherManager.h"            // StartColorFade (0xA42D20)
 #include "CCharacterDependentData.h"     // g_guildWarMap
 #include "SPendingQuickSlot.h"           // g_pPendingQuickSlots
 #include "SCameraData.h"
@@ -80,9 +81,6 @@ extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInte
 extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
-// 0xA42D20 (index StartColorFade): a screen colour fade of the weather objects.
-extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
-                                         float fHold);                                         // 0xA42D20
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
@@ -1626,8 +1624,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             pCharactor->SetVisibilityMode(byValue, 0, byStealthKind);
             if ( byValue && bOwn )
             {
-                const float afColor[4] = { 255.0f, 255.0f, 255.0f, 128.0f };
-                StartColorFade(g_pGameProcess->pWeatherObjects, afColor, 0.2f, 0.5f);
+                const D3DXVECTOR4 vColor(255.0f, 255.0f, 255.0f, 128.0f);
+                g_pGameProcess->pWeatherObjects->StartColorFade(&vColor, 0.2f, 0.5f);
             }
         }
         if ( bOwn && byValue == 1 )
