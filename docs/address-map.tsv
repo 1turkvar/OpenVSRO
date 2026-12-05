@@ -26350,3 +26350,22 @@ sro_client	0x5bbf10	sub_5BBF10	CNIFHostileGuild::DestroyMsgBox
 sro_client	0x9870e0	sub_9870E0	CCharacterDependentData::IsGuildByte04Set
 sro_client	0x988a70	sub_988A70	CCharacterDependentData::HasHostileGuilds
 sro_client	0x989ce0	sub_989CE0	CCharacterDependentData::IsGuildMaster
+sro_client	0x5cb340	sub_5CB340	CNIFMultiLetter::GetClassMetadataAddress
+sro_client	0x5cb360	sub_5CB360	CNIFMultiLetter::GetClassMetadataValue
+sro_client	0x5cb940	sub_5CB940	CNIFMultiLetter::`scalar deleting destructor'
+sro_client	0x5cb350	sub_5CB350	CNIFMultiLetter::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5cb280	sub_5CB280	CNIFMultiLetter::~CNIFMultiLetter
+sro_client	0x5c9070	sub_5C9070	CNIFMultiLetter::GetSharedDispatchMetadata
+sro_client	0x5cb5d0	sub_5CB5D0	CNIFMultiLetter::OnMouseWheel
+sro_client	0x5cbb50	sub_5CBB50	CNIFMultiLetter::CNIFMultiLetter
+sro_client	0x5cbda0	sub_5CBDA0	CNIFMultiLetter::CreateObject
+sro_client	0x5c9030	sub_5C9030	CNIFMultiLetter::DestroyObject
+sro_client	0x5c9080	sub_5C9080	CNIFMultiLetter::OnBindControls
+sro_client	0x5cb5b0	sub_5CB5B0	CNIFMultiLetter::OnScrollChanged
+sro_client	0x5cb620	sub_5CB620	CNIFMultiLetter::ToggleSelectAll
+sro_client	0x5cb370	sub_5CB370	CNIFMultiLetter::RefreshVisibleSlots
+sro_client	0x5cb540	sub_5CB540	CNIFMultiLetter::SetRecipientSelected
+sro_client	0x5cbf10	sub_5CBF10	CNIFMultiLetter::RegisterSlot
+sro_client	0x5cc1e0	sub_5CC1E0	CNIFMultiLetter::SetListMode
+sro_client	0x5cc0a0	sub_5CC0A0	CNIFMultiLetter::CollectSelectedNames
+sro_client	0x5cc1a0	sub_5CC1A0	CNIFMultiLetter::CountSelectedNames

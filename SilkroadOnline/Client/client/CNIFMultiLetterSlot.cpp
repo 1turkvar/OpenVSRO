@@ -1,4 +1,5 @@
 #include "CNIFMultiLetterSlot.h"
+#include "CNIFMultiLetter.h"                    // the parent list
 #include "CNIFCheckBox.h"
 #include "CNIFStatic.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (0xEEDF08)
@@ -20,13 +21,6 @@ SGWndRuntimeClass g_CNIFMultiLetterSlotRuntimeClass("CNIFMultiLetterSlot", CNIFM
 // handlers, OnBindControls (0x5CC020) and OnCheckToggled (0x5CB680), stored by the dynamic initializer
 // 0xD68770; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFMultiLetterSlotMessageMap_D9424C;
-
-// --- foreign (unported) ---
-// CNIFMultiLetter (the row's parent): the recipient dwRecipientId is (de)selected.
-extern void (__thiscall* CNIFMultiLetter_SetRecipientSelected)(CGWnd* pWnd, DWORD dwRecipientId,
-                                                               int bSelected);                        // 0x5CB540
-// CNIFMultiLetter: take pSlot as one of the recipient rows (index name BuildEntryIdVector).
-extern void (__thiscall* CNIFMultiLetter_RegisterSlot)(CGWnd* pWnd, CNIFMultiLetterSlot* pSlot);      // 0x5CBF10
 
 namespace
 {
@@ -98,14 +92,14 @@ int CNIFMultiLetterSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArg
     m_pCheck->SetVisible(0);
     m_pKindredIcon->SetVisible(0);
     m_pName->SetVisible(0);
-    CNIFMultiLetter_RegisterSlot(GetParent(), this);
+    static_cast<CNIFMultiLetter*>(GetParent())->RegisterSlot(this);   // the row's parent
     return 0;
 }
 
 // 0x5CB680
 void CNIFMultiLetterSlot::OnCheckToggled()
 {
-    CNIFMultiLetter_SetRecipientSelected(GetParent(), m_dwRecipientId, m_pCheck->IsChecked() ? 1 : 0);
+    static_cast<CNIFMultiLetter*>(GetParent())->SetRecipientSelected(m_dwRecipientId, m_pCheck->IsChecked() ? 1 : 0);
 }
 
 // 0x5C9890
