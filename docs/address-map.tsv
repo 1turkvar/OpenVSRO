@@ -34681,3 +34681,6 @@ sro_client	0x680fa0	sub_680FA0	CIFSlotWithHelp::StubReturnZero29
 sro_client	0x684740	sub_684740	CIFSlotWithHelp::AppendCosItemHelp
 
 sro_client	0x67eec0	sub_67EEC0	CIFSlotWithHelp::AppendItemRequirements
+sro_client	0x666850	sub_666850	CIFSlotWithHelp::SetRemainTimer
+sro_client	0x669e20	sub_669E20	FindAvatarAttributeDescription
+sro_client	0x66a8c0	sub_66A8C0	FormatAvatarAttributeDescription

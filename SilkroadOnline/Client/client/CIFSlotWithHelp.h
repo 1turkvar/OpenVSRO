@@ -182,6 +182,8 @@ public:
     static void AddToDimmedList(CIFSlotWithHelp* pSlot);
     // 0x674B00: every dimmed slot is opaque again (alpha 255); the list is emptied.
     static void ResetAllSlotAlpha();
+    // 0x666850 (index SetBlinkTimer200): nOn 1 starts TIMER_REMAIN_200 (every second), else stops it.
+    void  SetRemainTimer(int nOn);
     // 0x666820
     BYTE  ReadSlotState() const               { return m_bSlotEnabled; }
     // 0x666830: the exchange-window mark (com_item_exchange overlay).

@@ -88,6 +88,7 @@
 #include "CIFGhaCha.h"                           // IsDrawing
 #include "CNIFSocketWnd.h"                       // the socket page (OnSlotAction)
 #include "Data/SpecialItemSet.h"                  // GetSpecialItemSet (the quick sale)
+#include "SMagicAttributeText.h"                // Find / FormatAvatarAttributeDescription
 #include "SGuildMember.h"               // the guild roles of a fortress item
 #include "SGuildInfo.h"                 // the guild level / fortress
 #include "SSkillListEntry.h"            // the mastery levels
@@ -4441,18 +4442,6 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
 extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
 extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
 
-// The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
-// table; only these three strings are read here).
-struct SMagicAttributeText
-{
-    LWString strAttrName;    // +0x00 the attribute (empty: no description)
-    LWString strNameKey;     // +0x1C the text key of its name
-    LWString strUnitKey;     // +0x38 the text key of its unit
-};
-C_ASSERT(offsetof(SMagicAttributeText, strNameKey) == 0x1C);
-C_ASSERT(offsetof(SMagicAttributeText, strUnitKey) == 0x38);
-// 0x669E20 (free, cdecl, 2.7 KB, not ported yet): the text keys of the attribute strAttrName.
-extern const SMagicAttributeText* __cdecl FindAvatarAttributeDescription(LWString strAttrName);   // 0x669E20
 
 namespace
 {
@@ -4742,11 +4731,6 @@ void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
 }
 
 // --- the magic option lines (AppendMagicOptionHelp, AppendMagicOptions) -----------------------------
-// 0x66A8C0 (free, cdecl, not ported yet): the avatar attribute line of the option strAttrName with
-// the value dwValue in the range wMin..wMax (bDetailed: with the percent); empty when the attribute
-// has no description.
-extern LWString __cdecl FormatAvatarAttributeDescription(LWString strAttrName, WORD wMax, WORD wMin,
-                                                         DWORD dwValue, bool bDetailed);   // 0x66A8C0
 
 namespace
 {
@@ -5556,6 +5540,15 @@ void CIFSlotWithHelp::ResetAllSlotAlpha()
     for ( LList<CIFSlotWithHelp*>::Type::iterator it = s_pSharedList->begin(); it != s_pSharedList->end(); ++it )
         (*it)->SetAlpha(255);
     s_pSharedList->clear();
+}
+
+// 0x666850
+void CIFSlotWithHelp::SetRemainTimer(int nOn)
+{
+    if ( nOn == 1 )
+        AddTimer(TIMER_REMAIN_200, 1000);
+    else
+        KillTimer(TIMER_REMAIN_200);
 }
 
 // --- the click actions (OnSlotAction) ---------------------------------------------------------------

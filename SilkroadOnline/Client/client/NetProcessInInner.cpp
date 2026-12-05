@@ -71,8 +71,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKi
                                                        DWORD dwTime, int nArg);                    // 0x7B15A0
 // 0x7EF400 (CIFWholeChat, index UpdateRemainingCount; panel 56): the global chat items left.
 extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
-// 0x666850 (CIFSlotWithHelp, index SetBlinkTimer200): the slot blinks (timer 200).
-extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSlot, BYTE bOn);        // 0x666850
 // 0x7BCE40 (CIFSkillWithdrawal, index OnConfirm; window 43): the skill withdrawal goes on after its
 // scroll was used.
 extern void (__thiscall* CIFSkillWithdrawal_OnConfirm)(CIFWnd* pWithdrawal);                       // 0x7BCE40
@@ -1364,7 +1362,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
                     pPetItem->SetState(1);
                     pPetItem->m_dwRemainStamp = g_dwFrameTime;
                     if ( CIFSlotWithHelp* pPetSlot = pInventory->GetSlotWnd(pItem->GetCosRefObjId()) )
-                        CIFSlotWithHelp_SetBlinkTimer200(pPetSlot, 1);
+                        pPetSlot->SetRemainTimer(1);
                     g_pCGInterface->ShowSystemMessageByType(0,
                         g_TextStringManager.GetText(L"UIIT_MSG_NASRUN_AWAKE_RENEW")->c_str());
                 }
