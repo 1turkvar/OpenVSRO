@@ -35964,3 +35964,4 @@ sro_client	0x4e6ba0	sub_4E6BA0	STrackedSizePool::Free
 sro_client	0x4e65e0	sub_4E65E0	TrackedSizePool_Allocate
 sro_client	0x4e63c0	sub_4E63C0	STrackedSizePool::Allocate (the new bucket: LVector<void*> reserve(50), inline)
 sro_client	0x62b870	sub_62B870	STrackedSizePool::~STrackedSizePool (a bucket's blocks freed, inline)
+sro_client	0xa467a0	sub_A467A0	SBillboardElement::operator= (implicit; the vector helpers of CIDamageText::m_elements)
