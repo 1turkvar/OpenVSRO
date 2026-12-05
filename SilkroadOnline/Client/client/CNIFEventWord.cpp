@@ -19,8 +19,10 @@ SGWndRuntimeClass g_CNIFEventWordRuntimeClass("CNIFEventWord", CNIFEventWord::Cr
                                               CNIFEventWord::DestroyObject, &g_CNIFWndRuntimeClass,
                                               sizeof(CNIFEventWord), 0);
 
-// 0xD90FF4: the CNIFEventWord message map, walked by the unported dispatcher.
-extern BYTE g_CNIFEventWordMessageMap_D90FF4;
+// 0xD90FF4: the CNIFEventWord message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFEventWord, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFEventWord::OnBindControls)   // 0x5A3060
+END_MSGMAP()
 
 // --- unported callees ---
 // CGlobalDataManager: the letter count of the event word (the byte at +0x23C, inside m_hashEventWord).
@@ -83,7 +85,7 @@ int CNIFEventWord::GetClassMetadataValue()
 // slot 3 (0x59FE00)
 void* CNIFEventWord::GetSharedDispatchMetadata()
 {
-    return &g_CNIFEventWordMessageMap_D90FF4;
+    return &g_CNIFEventWordMessageMap;
 }
 
 // 0x59FE10

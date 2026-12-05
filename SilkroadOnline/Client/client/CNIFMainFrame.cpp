@@ -15,8 +15,10 @@ extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;   // 0x0115E090  CNIFStatic (
 // 0xE15F20: the CNIFMainFrame message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE5EB8}: one entry
 // {1, 0, control 0xFFFD .. 0xFFFD, 0x0C, handler 0x479E20 OnCloseButtonClicked} - the close button's
 // click. The entry's handler is stored by a dynamic initializer (0xD647D0); the dispatcher is the
-// unported 0xB92790.
-extern BYTE g_CNIFMainFrameMessageMap_E15F20;
+// CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CNIFMainFrame, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 65533, 65533, MSGSIG_V, CNIFMainFrame::OnCloseButtonClicked)   // 0x479E20
+END_MSGMAP()
 
 namespace
 {
@@ -83,7 +85,7 @@ int CNIFMainFrame::GetClassMetadataValue()
 // slot 3 (0x4799B0)
 void* CNIFMainFrame::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMainFrameMessageMap_E15F20;
+    return &g_CNIFMainFrameMessageMap;
 }
 
 // 0x479E20

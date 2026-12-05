@@ -9,8 +9,9 @@ SGWndRuntimeClass g_CNIFFortressMapFrameRuntimeClass("CNIFFortressMapFrame", CNI
                                                      CNIFFortressMapFrame::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                      sizeof(CNIFFortressMapFrame), 0);
 
-// 0xD91174: the CNIFFortressMapFrame message map, walked by the unported dispatcher.
-extern BYTE g_CNIFFortressMapFrameMessageMap_D91174;
+// 0xD91174: the CNIFFortressMapFrame message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFFortressMapFrame, CNIFWnd)
+END_MSGMAP()
 
 // --- unported callees ---
 // 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window (the frame's parent)
@@ -66,7 +67,7 @@ int CNIFFortressMapFrame::GetClassMetadataValue()
 // slot 3 (0x5A3A40)
 void* CNIFFortressMapFrame::GetSharedDispatchMetadata()
 {
-    return &g_CNIFFortressMapFrameMessageMap_D91174;
+    return &g_CNIFFortressMapFrameMessageMap;
 }
 
 // slot 10 (0x5A3A50)

@@ -20,7 +20,12 @@ SGWndRuntimeClass g_CNIFOpenMarketRegistrationCancelMsgBoxRuntimeClass("CNIFOpen
 
 // 0xD94BC8: the CNIFOpenMarketRegistrationCancelMsgBox message map, walked by
 // CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketRegistrationCancelMsgBoxMessageMap_D94BC8;
+BEGIN_MSGMAP(CNIFOpenMarketRegistrationCancelMsgBox, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketRegistrationCancelMsgBox::OnBindControls)    // 0x5DCCE0
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOpenMarketRegistrationCancelMsgBox::OnKeyDown)   // 0x5DF640
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CNIFOpenMarketRegistrationCancelMsgBox::OnConfirmClicked)                 // 0x5DF510
+    MSGMAP_ENTRY(0x1, 0x0, 24, 24, MSGSIG_V, CNIFOpenMarketRegistrationCancelMsgBox::OnCancelClicked)                  // 0x5DCD60
+END_MSGMAP()
 
 
 namespace
@@ -78,7 +83,7 @@ int CNIFOpenMarketRegistrationCancelMsgBox::GetClassMetadataValue()
 // slot 3 (0x5DCC60)
 void* CNIFOpenMarketRegistrationCancelMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketRegistrationCancelMsgBoxMessageMap_D94BC8;
+    return &g_CNIFOpenMarketRegistrationCancelMsgBoxMessageMap;
 }
 
 // slot 43 (0x5DCD50)

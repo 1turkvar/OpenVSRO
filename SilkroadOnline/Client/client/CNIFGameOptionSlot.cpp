@@ -14,8 +14,11 @@ SGWndRuntimeClass g_CNIFGameOptionSlotRuntimeClass("CNIFGameOptionSlot", CNIFGam
                                                    CNIFGameOptionSlot::DestroyObject, &g_CNIFSlotRuntimeClass,
                                                    sizeof(CNIFGameOptionSlot), 0);
 
-// 0xDAAFF8: the CNIFGameOptionSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGameOptionSlotMessageMap_DAAFF8;
+// 0xDAAFF8: the CNIFGameOptionSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGameOptionSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGameOptionSlot::OnBindControls)   // 0x6EC9F0
+    MSGMAP_ENTRY(0x1, 0x0, 201, 201, MSGSIG_V, CNIFGameOptionSlot::OnCheckChanged)                // 0x6ECAD0
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +76,7 @@ int CNIFGameOptionSlot::GetClassMetadataValue()
 // slot 3 (0x6EC970)
 void* CNIFGameOptionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGameOptionSlotMessageMap_DAAFF8;
+    return &g_CNIFGameOptionSlotMessageMap;
 }
 
 // slot 10 (0x6EC9E0)

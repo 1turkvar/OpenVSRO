@@ -14,8 +14,21 @@ SGWndRuntimeClass g_CNIFPageManagerRuntimeClass("CNIFPageManager", CNIFPageManag
                                                 CNIFPageManager::DestroyObject, &g_CNIFWndRuntimeClass,
                                                 sizeof(CNIFPageManager), 0);
 
-// 0xE15F00: the CNIFPageManager message map, walked by the unported dispatcher.
-extern BYTE g_CNIFPageManagerMessageMap_E15F00;
+// 0xE15F00: the CNIFPageManager message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFPageManager, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CNIFPageManager::OnPrevGroupClicked)       // 0x485940
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CNIFPageManager::OnNextGroupClicked)       // 0x485B60
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CNIFPageManager::OnPageButton0Clicked)   // 0x485DA0
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CNIFPageManager::OnPageButton1Clicked)   // 0x485DB0
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CNIFPageManager::OnPageButton2Clicked)   // 0x485DC0
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CNIFPageManager::OnPageButton3Clicked)   // 0x485DD0
+    MSGMAP_ENTRY(0x1, 0x0, 54, 54, MSGSIG_V, CNIFPageManager::OnPageButton4Clicked)   // 0x485DE0
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CNIFPageManager::OnPageButton5Clicked)   // 0x485DF0
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFPageManager::OnPageButton6Clicked)   // 0x485E00
+    MSGMAP_ENTRY(0x1, 0x0, 57, 57, MSGSIG_V, CNIFPageManager::OnPageButton7Clicked)   // 0x485E10
+    MSGMAP_ENTRY(0x1, 0x0, 58, 58, MSGSIG_V, CNIFPageManager::OnPageButton8Clicked)   // 0x485E20
+    MSGMAP_ENTRY(0x1, 0x0, 59, 59, MSGSIG_V, CNIFPageManager::OnPageButton9Clicked)   // 0x485E30
+END_MSGMAP()
 
 namespace
 {
@@ -116,7 +129,7 @@ int CNIFPageManager::GetClassMetadataValue()
 // slot 3 (0x485570)
 void* CNIFPageManager::GetSharedDispatchMetadata()
 {
-    return &g_CNIFPageManagerMessageMap_E15F00;
+    return &g_CNIFPageManagerMessageMap;
 }
 
 // slot 10 (0x485690)

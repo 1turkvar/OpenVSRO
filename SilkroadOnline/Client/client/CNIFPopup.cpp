@@ -8,8 +8,9 @@
 SGWndRuntimeClass g_CNIFPopupRuntimeClass("CNIFPopup", CNIFPopup::CreateObject, CNIFPopup::DestroyObject,
                                           &g_CNIFStretchWndRuntimeClass, sizeof(CNIFPopup), 0);
 
-// 0xE15EC0: the CNIFPopup message map, walked by the unported dispatcher.
-extern BYTE g_CNIFPopupMessageMap_E15EC0;
+// 0xE15EC0: the CNIFPopup message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFPopup, CNIFWnd)
+END_MSGMAP()
 
 // Inlined into 0x49BCC0
 CNIFPopup::CNIFPopup()   // : CNIFStretchWnd() (0x498E20)
@@ -58,7 +59,7 @@ int CNIFPopup::GetClassMetadataValue()
 // slot 3 (0x49BD70)
 void* CNIFPopup::GetSharedDispatchMetadata()
 {
-    return &g_CNIFPopupMessageMap_E15EC0;
+    return &g_CNIFPopupMessageMap;
 }
 
 // slot 10 (0x49BDD0)

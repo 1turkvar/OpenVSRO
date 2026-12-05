@@ -22,8 +22,15 @@ SGWndRuntimeClass g_CNIFHostileGuildRuntimeClass("CNIFHostileGuild", CNIFHostile
                                                  CNIFHostileGuild::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                  sizeof(CNIFHostileGuild), 0);
 
-// 0xD9361C: the CNIFHostileGuild message map, walked by the unported dispatcher.
-extern BYTE g_CNIFHostileGuildMessageMap_D9361C;
+// 0xD9361C: the CNIFHostileGuild message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFHostileGuild, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFHostileGuild::OnBindControls)         // 0x5BBDE0
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFHostileGuild::OnSortButtonClicked)                   // 0x5BE930
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CNIFHostileGuild::OnSortButtonClicked)                   // 0x5BE930
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CNIFHostileGuild::OnButtonClicked)                       // 0x5BD180
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CNIFHostileGuild::OnButtonClicked)                       // 0x5BD180
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFHostileGuild::OnSimpleMsgBoxResult)   // 0x5BBF80
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMessageBox;
@@ -80,7 +87,7 @@ int CNIFHostileGuild::GetClassMetadataValue()
 // slot 3 (0x5BBDC0)
 void* CNIFHostileGuild::GetSharedDispatchMetadata()
 {
-    return &g_CNIFHostileGuildMessageMap_D9361C;
+    return &g_CNIFHostileGuildMessageMap;
 }
 
 // slot 4 (0x5BBDD0)

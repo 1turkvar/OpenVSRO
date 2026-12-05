@@ -24,7 +24,12 @@ SGWndRuntimeClass g_CNIFOpenMarketSearchPriceMsgBoxRuntimeClass("CNIFOpenMarketS
 
 // 0xD95434: the CNIFOpenMarketSearchPriceMsgBox message map, walked by
 // CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketSearchPriceMsgBoxMessageMap_D95434;
+BEGIN_MSGMAP(CNIFOpenMarketSearchPriceMsgBox, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketSearchPriceMsgBox::OnBindControls)    // 0x5E7A20
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFOpenMarketSearchPriceMsgBox::OnKeyDown)   // 0x5F17F0
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CNIFOpenMarketSearchPriceMsgBox::OnConfirmClicked)                   // 0x5F15C0
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFOpenMarketSearchPriceMsgBox::OnCancelClicked)                    // 0x5E7AF0
+END_MSGMAP()
 
 // 0x0115E0B0: the CNIFDragableArea runtime-class record (unported).
 extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;
@@ -92,7 +97,7 @@ int CNIFOpenMarketSearchPriceMsgBox::GetClassMetadataValue()
 // slot 3 (0x5E79A0)
 void* CNIFOpenMarketSearchPriceMsgBox::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketSearchPriceMsgBoxMessageMap_D95434;
+    return &g_CNIFOpenMarketSearchPriceMsgBoxMessageMap;
 }
 
 // slot 43 (0x5E7AE0)

@@ -17,8 +17,16 @@ SGWndRuntimeClass g_CNIFFreeBattlePvpSlotRuntimeClass("CNIFFreeBattlePvpSlot", C
                                                       CNIFFreeBattlePvpSlot::DestroyObject, &g_CNIFWndRuntimeClass,
                                                       sizeof(CNIFFreeBattlePvpSlot), 0);
 
-// 0xD91460: the CNIFFreeBattlePvpSlot message map, walked by the unported dispatcher.
-extern BYTE g_CNIFFreeBattlePvpSlotMessageMap_D91460;
+// 0xD91460: the CNIFFreeBattlePvpSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFFreeBattlePvpSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFFreeBattlePvpSlot::OnBindControls)   // 0x5A5050
+    MSGMAP_ENTRY(0x1, 0x0, 9, 9, MSGSIG_V, CNIFFreeBattlePvpSlot::OnRedCapeClicked)                  // 0x5A5670
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CNIFFreeBattlePvpSlot::OnGrayCapeClicked)               // 0x5A5860
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CNIFFreeBattlePvpSlot::OnBlueCapeClicked)               // 0x5A5A50
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CNIFFreeBattlePvpSlot::OnWhiteCapeClicked)              // 0x5A5C40
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CNIFFreeBattlePvpSlot::OnYellowCapeClicked)             // 0x5A5E30
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFFreeBattlePvpSlot::OnCancelClicked)                   // 0x5A6020
+END_MSGMAP()
 
 namespace
 {
@@ -95,7 +103,7 @@ int CNIFFreeBattlePvpSlot::GetClassMetadataValue()
 // slot 3 (0x5A4FB0)
 void* CNIFFreeBattlePvpSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFFreeBattlePvpSlotMessageMap_D91460;
+    return &g_CNIFFreeBattlePvpSlotMessageMap;
 }
 
 // slot 10 (0x5A5020)

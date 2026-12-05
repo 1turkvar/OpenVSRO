@@ -19,7 +19,9 @@ SGWndRuntimeClass g_CNIFOpenMarketBalanceSlotRuntimeClass("CNIFOpenMarketBalance
                                                           sizeof(CNIFOpenMarketBalanceSlot), 0);
 
 // 0xD95818: the CNIFOpenMarketBalanceSlot message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketBalanceSlotMessageMap_D95818;
+BEGIN_MSGMAP(CNIFOpenMarketBalanceSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketBalanceSlot::OnBindControls)   // 0x5F3A70
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -82,7 +84,7 @@ int CNIFOpenMarketBalanceSlot::GetClassMetadataValue()
 // slot 3 (0x5F3A50)
 void* CNIFOpenMarketBalanceSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketBalanceSlotMessageMap_D95818;
+    return &g_CNIFOpenMarketBalanceSlotMessageMap;
 }
 
 // slot 10 (0x5F3A60)

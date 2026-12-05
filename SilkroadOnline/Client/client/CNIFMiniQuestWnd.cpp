@@ -17,7 +17,9 @@ SGWndRuntimeClass g_CNIFMiniQuestWndRuntimeClass("CNIFMiniQuestWnd", CNIFMiniQue
 
 // 0xD93F0C: the CNIFMiniQuestWnd message map (OnCreate 0x5C4EF0), walked by
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFMiniQuestWndMessageMap_D93F0C;
+BEGIN_MSGMAP(CNIFMiniQuestWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMiniQuestWnd::OnCreate)   // 0x5C4EF0
+END_MSGMAP()
 
 // 0x5C7E70
 CNIFMiniQuestWnd::CNIFMiniQuestWnd()   // : CNIFWnd() (0x46C3D0)
@@ -66,7 +68,7 @@ int CNIFMiniQuestWnd::GetClassMetadataValue()
 // slot 3 (0x5C4EE0)
 void* CNIFMiniQuestWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMiniQuestWndMessageMap_D93F0C;
+    return &g_CNIFMiniQuestWndMessageMap;
 }
 
 // 0x5C4EF0

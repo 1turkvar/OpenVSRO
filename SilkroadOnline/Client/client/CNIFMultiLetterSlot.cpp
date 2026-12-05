@@ -20,7 +20,10 @@ SGWndRuntimeClass g_CNIFMultiLetterSlotRuntimeClass("CNIFMultiLetterSlot", CNIFM
 // 0xD9424C: the CNIFMultiLetterSlot message map (base CNIFWnd's 0xE15F38, entries 0xEB3300): two
 // handlers, OnBindControls (0x5CC020) and OnCheckToggled (0x5CB680), stored by the dynamic initializer
 // 0xD68770; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFMultiLetterSlotMessageMap_D9424C;
+BEGIN_MSGMAP(CNIFMultiLetterSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMultiLetterSlot::OnBindControls)   // 0x5CC020
+    MSGMAP_ENTRY(0x1, 0x0, 75, 75, MSGSIG_V, CNIFMultiLetterSlot::OnCheckToggled)                  // 0x5CB680
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +83,7 @@ int CNIFMultiLetterSlot::GetClassMetadataValue()
 // slot 3 (0x5C90F0)
 void* CNIFMultiLetterSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMultiLetterSlotMessageMap_D9424C;
+    return &g_CNIFMultiLetterSlotMessageMap;
 }
 
 // 0x5CC020

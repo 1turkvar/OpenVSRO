@@ -14,8 +14,11 @@ SGWndRuntimeClass g_CNIFCommunityWndRuntimeClass("CNIFCommunityWnd", CNIFCommuni
                                                  CNIFCommunityWnd::DestroyObject, &g_CNIFWndRuntimeClass,
                                                  sizeof(CNIFCommunityWnd), 0);
 
-// 0xD8E548: the CNIFCommunityWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFCommunityWndMessageMap_D8E548;
+// 0xD8E548: the CNIFCommunityWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFCommunityWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFCommunityWnd::OnBindControls)   // 0x58EC70
+    MSGMAP_ENTRY(0x1, 0x0, 74, 74, MSGSIG_V, CNIFCommunityWnd::OnTabSelected)                   // 0x58EF20
+END_MSGMAP()
 
 // 0x58EBF0
 CNIFCommunityWnd::CNIFCommunityWnd()   // : CNIFWnd() (0x46C3D0)
@@ -62,7 +65,7 @@ int CNIFCommunityWnd::GetClassMetadataValue()
 // slot 3 (0x58EBE0)
 void* CNIFCommunityWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFCommunityWndMessageMap_D8E548;
+    return &g_CNIFCommunityWndMessageMap;
 }
 
 // slot 23 (0x58EC40)
