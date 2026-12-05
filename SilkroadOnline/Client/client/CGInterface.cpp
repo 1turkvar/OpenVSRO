@@ -161,6 +161,9 @@ CGInterface* g_pCGInterface = NULL;   // 0x0110F80C
 // while the default cursor shows (CGInterface::SetCursor).
 int g_bClickToDrag = 1;
 
+// 0x6668D0 (cdecl): the item operation lock (byte 0xEE9B10; IsItemOperationLocked 0x6668E0 reads it).
+extern void (__cdecl* SetItemOperationLocked)(BYTE bLocked);                                          // 0x6668D0
+
 // --- runtime-class record (built by the unported class-registration code) ---
 // 0x00EEC014: "CGInterface", sizeof 0x854, base CIFWnd.
 SGWndRuntimeClass g_CGInterfaceRuntimeClass("CGInterface",
@@ -183,6 +186,8 @@ namespace
     const DWORD TIMER_CAMERA_TWEEN_A   = 4;
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
     const DWORD TIMER_22               = 22;
+    const DWORD TIMER_ITEM_MOVE_PENDING = 10;    // SetItemMovePending: the answer wait
+    const DWORD ITEM_MOVE_PENDING_MS   = 3000;
     const int  CONTROL_PLAYER_MINI_INFO = 11;
     const int  CONTROL_QUICK_PARTY     = 24;
     const int  CONTROL_MAIN_POPUP      = 25;
@@ -626,6 +631,15 @@ CGWnd* CGInterface::GetAlarmGuideManager()
 CGWnd* CGInterface::GetWorldMapWnd()
 {
     return g_NInterfaceResource.GetInterface(NIF_WORLD_MAP);
+}
+
+// 0x7999C0
+void CGInterface::SetItemMovePending(BYTE bPending)
+{
+    SetItemOperationLocked(bPending);
+    KillTimer(TIMER_ITEM_MOVE_PENDING);
+    if ( bPending )
+        AddTimer(TIMER_ITEM_MOVE_PENDING, ITEM_MOVE_PENDING_MS);
 }
 
 // 0x799510: the NIF community window (interface 176).
@@ -4267,7 +4281,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
 // The COS window / SCOSInfo (unported members).
 extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
 extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70

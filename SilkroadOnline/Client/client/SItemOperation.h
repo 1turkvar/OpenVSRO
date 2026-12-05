@@ -4,6 +4,7 @@
 #include <stddef.h>   // offsetof
 #include "BSLib/PoolStl.h"                       // LVector / LString
 #include "client/Data/SPackagePaymentData.h"     // the price block at +0x88
+#include "SItemSlotCount.h"
 
 class CMsgStreamBuffer;
 
@@ -23,6 +24,14 @@ struct SItemOperation
     // 0x7923A0 (index SerializeItemOperation): clamp the first price, then write the fields of
     // byOperation into pMsg. nMode 1 is the long form (slot lists, sub-operations, the extra bytes).
     void Serialize(CMsgStreamBuffer* pMsg, int nMode);
+    // 0x87EB50 (index ReadItemMoveInfo): the server's item move answer (0xB034) or a queued move:
+    // the fields of byOperation from pMsg. nMode 1 reads the short form (Serialize's nMode 0), 0 the
+    // long form (slot lists, sub-moves, the extra bytes); the gold amount is clamped as Serialize does.
+    void Read(CMsgStreamBuffer* pMsg, int nMode);
+    // 0x871940 (index ItemMoveTypeToContainerKinds, stdcall): the slot areas (the original's window
+    // ids: 70 inventory, 71 equipment, 19 storage, ...) the item leaves and enters. Kinds the operation
+    // does not name are left as they are.
+    void GetContainerKinds(BYTE* pbyFrom, BYTE* pbyTo) const;
 
     BYTE   byOperation;                // +0x000 the operation code (0xFF after Reset; 42 a summon scroll)
     BYTE   by001;                      // +0x001 6 after Reset; never serialised
@@ -54,7 +63,8 @@ struct SItemOperation
     DWORD  adw048[6];                  // +0x048 .. +0x05F zeroed by Reset
     DWORD  dw060;                      // +0x060
     LVector<BYTE>::Type  vecSlots;     // +0x064 the slot list of operations 8 / 0x13 / 0x18 / 0x2B
-    LVector<DWORD>::Type vec074;       // +0x074
+    LVector<SItemSlotCount>::Type vecSlotCounts;   // +0x074 the extra (slot, count) pairs of operation
+                                                   //        0x2B (long form of Read)
     DWORD  dw084;                      // +0x084
     SPackagePaymentData payment;       // +0x088 the prices (allPrice[0]: the gold amount, clamped by
                                        //        Serialize; allPrice[4]: operation 0x18)
@@ -62,6 +72,12 @@ struct SItemOperation
     DWORD  dw0EC;                      // +0x0EC
     DWORD  dw0F0;                      // +0x0F0 operation 0x17
     LString strName;                   // +0x0F4 operation 0x18 (short form)
+
+private:
+    // The inlined loops of Read: the sub-moves (operations 0 / 0x23 / 0x24) and the slot list
+    // (operations 8 / 0x13 / 0x18 / 0x2B).
+    void ReadSubMoves(CMsgStreamBuffer& msg);
+    void ReadSlots(CMsgStreamBuffer& msg);
 };
 
 C_ASSERT(sizeof(SItemOperation) == 0x110);
@@ -78,7 +94,7 @@ C_ASSERT(offsetof(SItemOperation, dwCosId)          == 0x030);
 C_ASSERT(offsetof(SItemOperation, by040)            == 0x040);
 C_ASSERT(offsetof(SItemOperation, dw044)            == 0x044);
 C_ASSERT(offsetof(SItemOperation, vecSlots)         == 0x064);
-C_ASSERT(offsetof(SItemOperation, vec074)           == 0x074);
+C_ASSERT(offsetof(SItemOperation, vecSlotCounts)    == 0x074);
 C_ASSERT(offsetof(SItemOperation, payment)          == 0x088);
 C_ASSERT(offsetof(SItemOperation, dw0F0)            == 0x0F0);
 C_ASSERT(offsetof(SItemOperation, strName)          == 0x0F4);

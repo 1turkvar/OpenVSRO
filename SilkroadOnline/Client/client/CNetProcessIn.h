@@ -11,6 +11,8 @@
 class CMsgStreamBuffer;
 struct SCameraData;
 struct SCOSInfo;
+struct SItemOperation;
+class CIFStoreForPackage;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -132,6 +134,9 @@ public:
     // 0x87A7B0 [0xB04C]: the answer to the own item use: the reuse delays of the item kind, casting
     // gauges, special item windows / sounds; the inventory slot shows the count left (or is emptied).
     void OnItemUseResult(CMsgStreamBuffer* pMsg);
+    // 0x87F370 [0xB034] (stdcall): the item move answer: result 1 the move (SItemOperation::Read) into
+    // the slot windows, the purchases slot by slot, the item amounts, the buy-back list; 2 an error (1).
+    void OnItemMoveResult(CMsgStreamBuffer* pMsg);
     // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
     // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
     // messages and / or the notice window; an unknown kind shows system message 17.
@@ -581,6 +586,9 @@ public:
     SUIEventInfo      m_uiEventInfo;                // +0x078
 
 private:
+    // 0x87F370, the purchases (operations 8 / 0x13 / 0x18 / 0x2B) of OnItemMoveResult.
+    void ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation& op, CIFStoreForPackage* pStore);
+
     CNetProcessIn(const CNetProcessIn&);              // not defined
     CNetProcessIn& operator=(const CNetProcessIn&);   // not defined
 };

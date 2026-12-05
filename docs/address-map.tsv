@@ -31037,3 +31037,10 @@ sro_client	0x871d60	sub_871D60	STypeID::IsTypeId_1_2_5_2
 sro_client	0x871da0	sub_871DA0	STypeID::IsTypeId_1_2_5_4
 sro_client	0x987180	sub_987180	CCharacterDependentData::SetDw310
 sro_client	0x874e30	sub_874E30	CNetProcessIn::OnFortressAnswer (unused local text record ctor, dropped)
+sro_client	0x87f370	sub_87F370	CNetProcessIn::OnItemMoveResult
+sro_client	0x87eb50	sub_87EB50	SItemOperation::Read
+sro_client	0x871940	sub_871940	SItemOperation::GetContainerKinds
+sro_client	0x78f140	sub_78F140	SPackagePaymentData::SetPrice
+sro_client	0x7999c0	sub_7999C0	CGInterface::SetItemMovePending
+sro_client	0x873560	sub_873560	CMsgStreamBuffer::operator>>(LString&) (copy)
+sro_client	0x982350	sub_982350	CRefScrapOfPackageItemData::m_Data (inlined accessor)

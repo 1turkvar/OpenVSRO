@@ -92,6 +92,9 @@ public:
     CIFWnd*           GetExtQuickSlotWnd();                 // 0x799840 (id 133, CIFExtQuickSlot)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
+    // 0x7999C0: an item move waits for its answer (the item operation lock 0xEE9B10; timer 10 ends
+    // the wait after 3 s) or not.
+    void              SetItemMovePending(BYTE bPending);
     CIFWnd*           FindWindow98();                       // 0x798D10
     CIFWnd*           GetNpcWindow();                       // 0x798D40 (id 30, CIF_NPCWindow)
     CIFWnd*           GetWindow99();                        // 0x798D50

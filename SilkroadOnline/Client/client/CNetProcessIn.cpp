@@ -108,7 +108,7 @@ namespace
         { 0xB0A2, &CNetProcessIn::OnMasteryLevelUp },
         { 0xB203, &CNetProcessIn::OnMasteryWithdrawn },
         { 0xB202, &CNetProcessIn::OnSkillWithdrawn },
-        { 0xB034, NULL },  // 0x87F370
+        { 0xB034, &CNetProcessIn::OnItemMoveResult },
         { 0x3038, &CNetProcessIn::OnItemEquipped },
         { 0x3039, &CNetProcessIn::OnItemUnequipped },
         { 0x3036, &CNetProcessIn::OnObjectHeadingByte },

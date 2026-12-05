@@ -42,6 +42,15 @@
 #include "Data/CSkillData.h"            // CSkillData::GetRecord
 #include "Data/SObjectDefinition.h"     // byCountry
 #include <stdio.h>                      // swprintf_s
+#include "SItemOperation.h"             // the item move answer (0xB034)
+#include "CDropItemManager.h"           // g_DropItemManager
+#include "CIFNewItemMall.h"
+#include "CIFSpecialtyDeal.h"
+#include "CSOPackageItem.h"
+#include "CMallItemData.h"
+#include "Data/CRefPackageItemData.h"
+#include "Data/CRefScrapOfPackageItemData.h"
+#include "Data/CRefShopdata.h"
 
 // --- unported callees ---
 // 0x7A9BB0 (CIFChatViewer, index StartChatCooldown): the chat input waits bySeconds.
@@ -65,6 +74,22 @@ extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSl
 // there is none.
 extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
                                                                                   DWORD dwObjectId);   // 0x937350
+// 0x778B20 (CGInterface, index HideWnd34AndRefresh).
+extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
+// 0x78D900 (CGInterface, index AddTransientEffect): item pItem (wQuantity pieces) joins the sold-item
+// list (m_listTransientItems) at dwIndex.
+extern void (__thiscall* CGInterface_AddTransientEffect)(CGInterface* pInterface, DWORD dwIndex, CSOItem* pItem,
+                                                         WORD wQuantity);                          // 0x78D900
+// 0x937AF0 (CGlobalDataManager, index GetChildByIndex): the item mall shop dwIndex of group nGroup.
+extern CRefShopdata* (__thiscall* CGlobalDataManager_GetItemMallShop)(CGlobalDataManager* pData, int nGroup,
+                                                                      DWORD dwIndex);              // 0x937AF0
+// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
+// slot bySlot (NULL: none).
+extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
+                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
+// 0x87BA20 (index ApplyItemMove, stdcall): one item move of the answer into the slot windows.
+extern void (__stdcall* ApplyItemMove)(CMsgStreamBuffer* pMsg, SItemOperation* pOp, BYTE byFrom, BYTE byTo,
+                                       int nIndex);                                                 // 0x87BA20
 
 namespace
 {
@@ -77,6 +102,37 @@ namespace
     const BYTE  STANCE_NONE         = 0;        // CICharactor::m_byStance
     const BYTE  STANCE_STALL        = 4;
     const DWORD STALL_TITLE_COLOR   = 0xFFFEB5FF;
+    // OnItemMoveResult (0xB034): the operations (SItemOperation::byOperation) it treats apart.
+    const BYTE  ITEM_OP_BUY             = 0x08;     // from the NPC shop
+    const BYTE  ITEM_OP_SELL            = 0x09;     // to the NPC shop (the buy-back list)
+    const BYTE  ITEM_OP_0E              = 0x0E;
+    const BYTE  ITEM_OP_COS_PICK_UP     = 0x11;
+    const BYTE  ITEM_OP_COS_BUY         = 0x13;
+    const BYTE  ITEM_OP_MALL_BUY        = 0x18;
+    const BYTE  ITEM_OP_PET_PICK_UP     = 0x1C;
+    const BYTE  ITEM_OP_BUY_BACK        = 0x22;
+    const BYTE  ITEM_OP_AMOUNT_MERGE    = 0x27;
+    const BYTE  ITEM_OP_AMOUNT_SPLIT    = 0x28;
+    const BYTE  ITEM_OP_AMOUNT_SET      = 0x29;
+    const BYTE  ITEM_OP_AMOUNT_UPDATE   = 0x2A;
+    const BYTE  ITEM_OP_BUY_EXTRA       = 0x2B;
+    const BYTE  EQUIPMENT_SLOT_COUNT    = 13;       // the inventory window's slots follow the equipment
+    const int   STORE_TAB_SLOTS         = 30;       // a shop page holds 30 slots
+    const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage (0x7994B0)
+    const UINT  CONTROL_SPECIALTY_DEAL  = 67;       // CGInterface panel: CIFSpecialtyDeal (0x7998B0)
+    const int   ASSERT_LINE_MALL_ITEM   = 2445;     // OnItemMoveResult: the mall item
+    // "\xc0\xcc\xbb\xf3..." (EUC-KR): "an item from a strange shop. (Shop == NULL)" (0xDDAC4C).
+    const char  kShopIsNull[] = "\xc0\xcc\xbb\xf3\xc7\xd1 \xbc\xa5\xbf\xa1\xbc\xad \xb3\xd1\xbe\xee\xbf\xc2 "
+                                "\xb9\xb0\xb0\xc7\xc0\xcc\xb4\xd9.(Shop == NULL)";
+    // EUC-KR "item purchase success" / "item purchase failure" (0xDDB0C8 / 0xDDB0B4).
+    const char  kItemBuySucceeded[] = "\xbe\xc6\xc0\xcc\xc5\xdb \xb1\xb8\xc0\xd4 \xbc\xba\xb0\xf8";
+    const char  kItemBuyFailed[]    = "\xbe\xc6\xc0\xcc\xc5\xdb \xb1\xb8\xc0\xd4 \xbd\xc7\xc6\xd0";
+
+    // 0x7994B0: the specialty store (shop) window.
+    CIFStoreForPackage* SpecialtyStore()
+    {
+        return static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));
+    }
 
     // 0xDD957C / 0xDD9594 / 0xDD9600 (EUC-KR): "Opened the stall[%d]", "Closed the stall[%d]",
     // "Left the stall.[%d]".
@@ -1429,5 +1485,202 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
         pInventory->RefreshSlot(nSlot, &itemEmpty);
         static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
             ->RefreshItemShortcuts(nSlot, dwRefItemId, 1);
+    }
+}
+
+// 0x87F370 [0xB034] (stdcall in the original)
+void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    g_pCGInterface->SetItemMovePending(0);
+    ResetAllSlotAlpha();
+    if ( byResult == 1 )
+    {
+        SItemOperation op;
+        op.Read(pMsg, 0);
+        if ( op.byOperation == ITEM_OP_COS_PICK_UP )
+            g_DropItemManager.HandlePickupResult(op.dwCosId, 1, 0);
+        else if ( op.byOperation == ITEM_OP_PET_PICK_UP )
+            g_DropItemManager.HandlePickupResult(op.dw034, 1, 0);
+        BYTE byFrom = 0;
+        BYTE byTo = 0;
+        CIFStoreForPackage* pStore = SpecialtyStore();
+        if ( op.byOperation == ITEM_OP_BUY || op.byOperation == ITEM_OP_MALL_BUY
+             || op.byOperation == ITEM_OP_COS_BUY || op.byOperation == ITEM_OP_BUY_EXTRA )
+        {
+            ApplyPackagePurchase(pMsg, op, pStore);
+        }
+        else if ( op.byOperation == ITEM_OP_AMOUNT_UPDATE || op.byOperation == ITEM_OP_AMOUNT_MERGE
+                  || op.byOperation == ITEM_OP_AMOUNT_SPLIT || op.byOperation == ITEM_OP_AMOUNT_SET )
+        {
+            // The amount of an inventory item (its dword amount, CSOItem +0xA0) merged, split or set.
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            const BYTE byToSlot = (BYTE)(op.bySlotTo - EQUIPMENT_SLOT_COUNT);
+            const BYTE byFromSlot = (BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT);
+            CSOItem* pToItem = pInventory->GetItemAt(byToSlot);
+            CSOItem* pFromItem = pInventory->GetItemAt(byFromSlot);
+            switch ( op.byOperation )
+            {
+            case ITEM_OP_AMOUNT_MERGE:
+            {
+                CSOItem item;
+                item.Reset();
+                pToItem->m_dwGoldAmount += op.wQuantity;
+                pInventory->RefreshSlot(byFromSlot, &item);
+                break;
+            }
+            case ITEM_OP_AMOUNT_SPLIT:
+            {
+                CSOItem item;
+                item.m_bValid = 1;
+                item.SetRefItemId(op.dw044);
+                item.SetQuantity(1);
+                pInventory->RefreshSlot(byToSlot, &item);
+                --pFromItem->m_dwGoldAmount;
+                break;
+            }
+            case ITEM_OP_AMOUNT_SET:
+                pFromItem->m_dwGoldAmount = op.dw044 - op.wQuantity;
+                break;
+            case ITEM_OP_AMOUNT_UPDATE:
+            {
+                DWORD dwAmount = 0;
+                *pMsg >> dwAmount;
+                pToItem->m_dwGoldAmount = dwAmount;
+                break;
+            }
+            }
+        }
+        else
+        {
+            op.GetContainerKinds(&byFrom, &byTo);
+            ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+            for ( unsigned int i = 0; i < op.vecSubOperations.size(); ++i )
+            {
+                SItemOperation* pSub = &op.vecSubOperations.at(i);   // 0x7911F0
+                BYTE bySubFrom = 0;
+                BYTE bySubTo = 0;
+                pSub->GetContainerKinds(&bySubFrom, &bySubTo);
+                ApplyItemMove(pMsg, pSub, bySubFrom, bySubTo, 0);
+            }
+            if ( op.byOperation == ITEM_OP_SELL )
+            {
+                CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+                CSOItem* pItem = pInventory->GetItemAt((BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT));
+                CGInterface_AddTransientEffect(g_pCGInterface, op.by010, pItem, op.wQuantity);
+                SpecialtyStore()->RefreshBuybackSlots();
+            }
+            if ( op.byOperation == ITEM_OP_BUY_BACK )
+            {
+                g_pCGInterface->DeleteTransientItem(op.by010);
+                SpecialtyStore()->RefreshBuybackSlots();
+            }
+            CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+            BSDebugOutput(kItemBuySucceeded);
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+        if ( g_pCGInterface->GetNewItemMallWnd() )
+            static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd())->EndPendingTransaction(1);
+        if ( CIFWnd* pDeal = g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_DEAL, true) )   // inline 0x7998B0
+            static_cast<CIFSpecialtyDeal*>(pDeal)->CloseDeal();
+        BSDebugOutput(kItemBuyFailed);
+    }
+}
+
+// 0x87F370, the purchases (operations 8 / 0x13 / 0x18 / 0x2B): every bought item of the package goes
+// to its slot of vecSlots, then the sub-moves.
+void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation& op, CIFStoreForPackage* pStore)
+{
+    BYTE byFrom = 0;
+    BYTE byTo = 0;
+    CSOPackageItem* pPackage = NULL;
+    if ( op.byOperation == ITEM_OP_BUY || op.byOperation == ITEM_OP_COS_BUY || op.byOperation == ITEM_OP_BUY_EXTRA )
+    {
+        pPackage = pStore->GetGoodsSlot(op.by002, op.bySlotFrom / STORE_TAB_SLOTS, op.bySlotFrom % STORE_TAB_SLOTS);
+    }
+    else if ( op.byOperation == ITEM_OP_MALL_BUY )
+    {
+        CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(g_pCGInterface->GetNewItemMallWnd());
+        DWORD dwShopId = 0;
+        if ( CRefShopdata* pShop = CGlobalDataManager_GetItemMallShop(&g_GlobalDataManager, 0, op.by014) )
+            dwShopId = pShop->GetData()->nID;
+        CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, op.by002, op.bySlotFrom);
+        if ( !pMallItem && !BSAssertDialog(ASSERT_LINE_MALL_ITEM, kInnerSourceFile, kShopIsNull) )
+            __debugbreak();
+        pPackage = pMallItem->GetPackageItem();
+    }
+
+    if ( !pPackage->HasSeveralItems() )
+    {
+        // One item in the package: the record of the package's scrap list that names it decides
+        // between one slot (a consumable of count 0) and one slot per bought piece.
+        CSOItem* pFirstItem = pPackage->GetItems()->at(0);
+        LVector<CRefScrapOfPackageItemData*>::Type* pScraps = pPackage->GetPackage()->GetItems();
+        for ( LVector<CRefScrapOfPackageItemData*>::Type::iterator it = pScraps->begin(); it != pScraps->end(); ++it )
+        {
+            SRefScrapOfPackageItemData* pScrap = &(*it)->m_Data;               // inline 0x982350
+            if ( pFirstItem->GetRefObjData()->dwID != (DWORD)pScrap->nScrapItemID )
+                continue;
+            const STypeID type(pFirstItem->GetRefObjData()->wTypeBits);
+            if ( !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 3 && pScrap->nB == 0 )
+            {
+                op.bySlotTo = op.vecSlots.at(0);
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                BSDebugOutput(kItemBuySucceeded);
+            }
+            else
+            {
+                for ( int i = 0; i < op.wQuantity; ++i )
+                {
+                    op.bySlotTo = op.vecSlots.at(i);
+                    op.GetContainerKinds(&byFrom, &byTo);
+                    ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+                    CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                    BSDebugOutput(kItemBuySucceeded);
+                }
+            }
+            if ( op.byOperation == ITEM_OP_BUY_EXTRA )
+            {
+                // The extra purchase is followed by an operation 0x0E move of the same slots.
+                op.byOperation = ITEM_OP_0E;
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
+            }
+        }
+    }
+    else
+    {
+        // Several items: each bought piece j fills wQuantity slots.
+        // (The original divides by wQuantity without a check.)
+        const int nPerPiece = (short)op.wQuantity;
+        for ( unsigned int j = 0; j < op.vecSlots.size() / nPerPiece; ++j )
+        {
+            for ( int i = 0; i < nPerPiece; ++i )
+            {
+                op.bySlotTo = op.vecSlots.at(i + j * nPerPiece);
+                op.GetContainerKinds(&byFrom, &byTo);
+                ApplyItemMove(pMsg, &op, byFrom, byTo, j);
+                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                BSDebugOutput(kItemBuySucceeded);
+            }
+        }
+        if ( op.byOperation == ITEM_OP_COS_BUY )
+            static_cast<CIFSpecialtyDeal*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_DEAL, true))->CloseDeal();
+    }
+
+    for ( LVector<SItemOperation>::Type::iterator it = op.vecSubOperations.begin(); it != op.vecSubOperations.end(); ++it )
+    {
+        BYTE bySubFrom = 0;
+        BYTE bySubTo = 0;
+        it->GetContainerKinds(&bySubFrom, &bySubTo);
+        ApplyItemMove(pMsg, &*it, bySubFrom, bySubTo, 0);
     }
 }
