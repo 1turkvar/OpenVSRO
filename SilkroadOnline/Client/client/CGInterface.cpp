@@ -1250,6 +1250,16 @@ bool CGInterface::LoadCommandDefinitions()
     return true;
 }
 
+// 0x79A200
+void CGInterface::ForgetHiddenWindow(DWORD dwWindowId)
+{
+    for ( LVector<DWORD>::Type::iterator it = s_vecHiddenWindows.begin(); it != s_vecHiddenWindows.end(); ++it )
+    {
+        if ( *it == dwWindowId )
+            *it = 0;
+    }
+}
+
 // 0x79A620
 void CGInterface::RaiseOverlayWindows()
 {
@@ -2656,7 +2666,7 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // --- trade windows, the stall / open market / COS / storage / party match toggles ---
 
 // 0x00EEC038
-LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
+LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.

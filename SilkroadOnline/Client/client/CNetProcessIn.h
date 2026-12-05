@@ -196,6 +196,10 @@ public:
     // 0x880840 [0x3088]: the exchange failed: an open exchange is cancelled, the window and the exchange /
     // party boxes close, the error and the failure notice are shown.
     void OnExchangeFailed(CMsgStreamBuffer* pMsg);
+    // 0x88BB50 [0x3087]: the exchange completed: the partner's items come into the inventory, the own
+    // given items leave it (shortcuts and event word letters follow); the window closes with the end
+    // message and notice.
+    void OnExchangeCompleted(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).

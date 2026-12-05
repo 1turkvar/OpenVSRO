@@ -4600,3 +4600,65 @@ void CNetProcessIn::OnResultSkipError(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
     }
 }
+
+// 0x88BB50 [0x3087]
+void CNetProcessIn::OnExchangeCompleted(CMsgStreamBuffer* /*pMsg*/)
+{
+    const int EXCHANGE_SLOT_COUNT = 12;
+    CIFExchange* pExchange = GetExchangeWnd();
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    CNIFEventWord* pEventWord = static_cast<CNIFEventWord*>(g_NInterfaceResource.GetInterface(NIF_EVENT_WORD));
+
+    // The partner's items come into the inventory (a free slot each) with their letters.
+    for ( int i = 0; i < EXCHANGE_SLOT_COUNT; ++i )
+    {
+        CSOItem* pOffered = pExchange->GetItem(true, i);
+        if ( !pOffered->m_bValid )
+            continue;
+        CSOItem item(*pOffered);
+        item.m_bValid = 1;
+        pInventory->RefreshSlot(-1, &item);
+        pEventWord->AddLetterByCodeName(item.GetRefObjData()->strCodeName);
+    }
+
+    // The own items leave the inventory: a stack keeps what was not given, anything else empties its
+    // slot; the shortcuts follow and the letters go.
+    for ( int i = 0; i < EXCHANGE_SLOT_COUNT; ++i )
+    {
+        CSOItem* pGiven = pExchange->GetItem(false, i);
+        if ( !pGiven->m_bValid )
+            continue;
+        const int nSlot = (int)pGiven->GetSlot();
+        if ( STypeID(pGiven->GetRefObjData()->wTypeBits).IsExpendable()
+             && pInventory->GetItemAt(nSlot)->GetOverlapCount() != pGiven->GetOverlapCount() )
+        {
+            CSOItem* pStack = pInventory->GetItemAt(nSlot);
+            pStack->SetQuantity(pStack->GetOverlapCount() - pGiven->GetOverlapCount());
+        }
+        else
+        {
+            CSOItem empty;
+            empty.m_bValid = 0;
+            pInventory->RefreshSlot(nSlot, &empty);
+        }
+        static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
+            ->RefreshItemShortcuts(nSlot, pGiven->GetRefItemId(), 0);
+        pEventWord->RemoveLetterByCodeName(pGiven->GetRefObjData()->strCodeName);
+    }
+
+    // The window closes (kept for the partner's name meanwhile); the end message and notice.
+    if ( g_pCGInterface->m_bHideStatusBars )        // +0x71C, the hide-all-windows mode (inline 0x798DA0)
+        CGInterface::ForgetHiddenWindow(GetExchangeWnd()->GetWindowId());
+    if ( !GetExchangeWnd()->IsKeepWhileHidden() )
+        GetExchangeWnd()->SetKeepWhileHidden(1);
+    g_pCGInterface->ToggleExchangeWnd(0);
+    wchar_t szText[128];
+    {
+        LWString strPartner;
+        GetExchangeWnd()->GetPartnerName(&strPartner);
+        swprintf_s(szText, 128, g_TextStringManager.GetText(L"UIIT_MSG_EXCHANGE_END")->c_str(), strPartner.c_str());
+    }
+    g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_STGRERR_ITEM_EXCHANGE_SUCCEED"));
+    g_pCGInterface->ShowSystemMessageByType(0, szText);
+    GetExchangeWnd()->SetKeepWhileHidden(0);
+}

@@ -286,6 +286,9 @@ public:
     // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
     // name asserts. FALSE when the file does not open.
     bool  LoadCommandDefinitions();
+    // 0x79A200: a window that is gone is no longer one the hide-all-windows mode restores (its id in
+    // s_vecHiddenWindows is cleared).
+    static void ForgetHiddenWindow(DWORD dwWindowId);
     // 0x79A620: bring the overlay windows to the top: 98 (and 32 while 98 is shown), 97, 20, 35, 42,
     // then every message box child.
     void  RaiseOverlayWindows();
@@ -511,9 +514,9 @@ public:
     // m_afFollowLookAt / m_afFollowAngles.
     void  UpdateFollowCamera();
 
-    // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
-    // 0x79E1A0); empty while the mode is off.
-    static LVector<CGWnd*>::Type s_vecHiddenWindows;
+    // 0x00EEC038: the ids (CGWnd::GetWindowId) of the windows the hide-all-windows mode hid
+    // (SetHideAllWndsMode 0x79DFF0 looks them up by id / ToggleAllWindows 0x79E1A0); empty while the mode is off.
+    static LVector<DWORD>::Type s_vecHiddenWindows;
 
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030

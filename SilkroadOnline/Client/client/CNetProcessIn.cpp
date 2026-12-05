@@ -157,7 +157,7 @@ namespace
         { 0xB084, &CNetProcessIn::OnExchangeClosed },
         { 0x3089, &CNetProcessIn::OnExchangeOwnOffer },
         { 0x3086, &CNetProcessIn::OnExchangeSelfLocked },  // 0x87FCB0
-        { 0x3087, NULL },  // 0x88BB50
+        { 0x3087, &CNetProcessIn::OnExchangeCompleted },  // 0x88BB50
         { 0x3088, &CNetProcessIn::OnExchangeFailed },
         { 0x30E8, &CNetProcessIn::OnCosGrade },
         { 0x308C, &CNetProcessIn::OnExchangeItems },

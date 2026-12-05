@@ -30569,3 +30569,5 @@ sro_client	0x87fdd0	loc_87FDD0	CNetProcessIn::OnFriendList
 sro_client	0x87fe00	loc_87FE00	CNetProcessIn::OnSkillWithdrawalPotion
 sro_client	0x87ffd0	loc_87FFD0	CNetProcessIn::OnResultSkipError
 sro_client	0x779340	sub_779340	CGInterface::LoadPendingResource
+sro_client	0x88bb50	sub_88BB50	CNetProcessIn::OnExchangeCompleted
+sro_client	0x79a200	sub_79A200	CGInterface::ForgetHiddenWindow
