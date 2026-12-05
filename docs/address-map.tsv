@@ -25006,6 +25006,40 @@ sro_client	0x475e40	sub_475E40	CNGFontTexture::SetMaxWidth
 sro_client	0x476090	sub_476090	CNGFontTexture::UpdateTextExtent
 sro_client	0x4775b0	sub_4775B0	CNGFontTexture::HasMaskInSlot
 sro_client	0x475dd0	sub_475DD0	CNGFontTexture::SelectState
+sro_client	0x49bca0	sub_49BCA0	CNIFPopup::GetClassMetadataAddress
+sro_client	0x49bcb0	sub_49BCB0	CNIFPopup::GetClassMetadataValue
+sro_client	0x49bcc0	sub_49BCC0	CNIFPopup::CreateObject
+sro_client	0x49bd50	sub_49BD50	CNIFPopup::DestroyObject
+sro_client	0x49bd70	sub_49BD70	CNIFPopup::GetSharedDispatchMetadata
+sro_client	0x49bdb0	sub_49BDB0	CNIFPopup::~CNIFPopup (scalar deleting)
+sro_client	0x49bdd0	sub_49BDD0	CNIFPopup::OnCreate
+sro_client	0x49bde0	sub_49BDE0	CNIFPopup::DispatchInputTree
+sro_client	0x49be10	sub_49BE10	CNIFPopup::UpdateChildrenAndOrder
+sro_client	0x49be40	sub_49BE40	CNIFPopup::SetOwnerWindowId (dead)
+sro_client	0x49be50	sub_49BE50	CNIFPopup::~CNIFPopup (CNIFTextBoard thunk)
+sro_client	0x4869c0	sub_4869C0	CNIFComboBox::GetClassMetadataAddress
+sro_client	0x4869d0	sub_4869D0	CNIFComboBox::GetClassMetadataValue
+sro_client	0x4869e0	sub_4869E0	CNIFComboBox::CreateObject
+sro_client	0x486a50	sub_486A50	CNIFComboBox::DestroyObject
+sro_client	0x486a70	sub_486A70	CNIFComboBox::GetSharedDispatchMetadata
+sro_client	0x486a80	sub_486A80	CNIFComboBox::CNIFComboBox
+sro_client	0x486b20	sub_486B20	CNIFComboBox::~CNIFComboBox (scalar deleting)
+sro_client	0x486b80	sub_486B80	CNIFComboBox::~CNIFComboBox
+sro_client	0x486d30	sub_486D30	CNIFComboBox::OnCreate
+sro_client	0x486f40	sub_486F40	CNIFComboBox::DispatchEnabledPhases
+sro_client	0x486f50	sub_486F50	CNIFComboBox::OpenDropDown
+sro_client	0x487260	sub_487260	CNIFComboBox::OnDropDownSelect
+sro_client	0x487280	sub_487280	CNIFComboBox::SetMaxVisibleItems
+sro_client	0x4872b0	sub_4872B0	CNIFComboBox::SetCurrentSelection
+sro_client	0x487480	sub_487480	CNIFComboBox::InsertItem
+sro_client	0x487680	sub_487680	CNIFComboBox::AppendItem
+sro_client	0x4876a0	sub_4876A0	CNIFComboBox::RemoveItem
+sro_client	0x4877b0	sub_4877B0	CNIFComboBox::ClearItems
+sro_client	0x4878a0	sub_4878A0	CNIFComboBox::SetLayoutValue1
+sro_client	0x4878e0	sub_4878E0	CNIFComboBox::SetDropDownColor
+sro_client	0x4878f0	sub_4878F0	CNIFComboBox::SetSelection
+sro_client	0x487a70	sub_487A70	CNIFComboBox::SetExtentAlias
+sro_client	0x4884c0	sub_4884C0	CNIFComboBox::~CNIFComboBox (CNIFTextBoard thunk)
 sro_client	0x776930	sub_776930	CIFHelperBubbleWindow::CIFHelperBubbleWindow
 sro_client	0x776980	sub_776980	CIFHelperBubbleWindow::~CIFHelperBubbleWindow
 sro_client	0x776b90	sub_776B90	CIFHelperBubbleWindow::`scalar deleting destructor'
@@ -25076,6 +25110,85 @@ sro_client	0x480f80	AddLine	CNIFTextBox::AddLine
 sro_client	0x4810c0	AddTextLine	CNIFTextBox::AddTextW
 sro_client	0x481210	Clear	CNIFTextBox::Clear
 sro_client	0x481e30	ScalarDeletingDestructorThunk	CNIFTextBox::~CNIFTextBox (CNIFTextBoard thunk)
+sro_client	0x49b5b0	sub_49B5B0	CNIFPopupListCtrl::GetClassMetadataAddress
+sro_client	0x49b5c0	sub_49B5C0	CNIFPopupListCtrl::GetClassMetadataValue
+sro_client	0x49b5d0	CreateGlobalCNIFPopupListCtrl	CNIFPopupListCtrl::CreateObject
+sro_client	0x49b640	DestroyGlobalCNIFPopupListCtrl	CNIFPopupListCtrl::DestroyObject
+sro_client	0x49b660	sub_49B660	CNIFPopupListCtrl::GetSharedDispatchMetadata
+sro_client	0x49b670	sub_49B670	CNIFPopupListCtrl::CNIFPopupListCtrl
+sro_client	0x49b720	sub_49B720	CNIFPopupListCtrl::`scalar deleting destructor'
+sro_client	0x49b740	ThunkTo_CNIFStretchWnd_Destruct	CNIFPopupListCtrl::~CNIFPopupListCtrl (thunk to ~CNIFStretchWnd)
+sro_client	0x49b750	sub_49B750	CNIFPopupListCtrl::~CNIFPopupListCtrl
+sro_client	0x49b820	sub_49B820	CNIFPopupListCtrl::OnCreate
+sro_client	0x49b910	sub_49B910	CNIFPopupListCtrl::OnDestroy
+sro_client	0x49b920	sub_49B920	CNIFPopupListCtrl::SetExtent
+sro_client	0x49b9d0	sub_49B9D0	CNIFPopupListCtrl::OnListActivated
+sro_client	0x49b9e0	sub_49B9E0	CNIFPopupListCtrl::OnListSelected
+sro_client	0x49b9f0	sub_49B9F0	CNIFPopupListCtrl::CommitSelection
+sro_client	0x49ba70	sub_49BA70	CNIFPopupListCtrl::OnScrollPosChanged
+sro_client	0x49ba90	sub_49BA90	CNIFPopupListCtrl::OnMouseWheel
+sro_client	0x49baf0	sub_49BAF0	CNIFPopupListCtrl::DispatchInputTree
+sro_client	0x49bba0	sub_49BBA0	CNIFPopupListCtrl::LayoutScrollBar
+sro_client	0x49bc90	ScalarDeletingDestructorThunk	CNIFPopupListCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x482930	sub_482930	CNIFCheckBox::GetClassMetadataAddress
+sro_client	0x482940	sub_482940	CNIFCheckBox::GetClassMetadataValue
+sro_client	0x482950	sub_482950	CNIFCheckBox::CreateObject
+sro_client	0x4829f0	sub_4829F0	CNIFCheckBox::DestroyObject
+sro_client	0x482a50	sub_482A50	CNIFCheckBox::`scalar deleting destructor'
+sro_client	0x482aa0	sub_482AA0	CNIFCheckBox::OnCreate
+sro_client	0x482b60	sub_482B60	CNIFCheckBox::DispatchEnabledPhases
+sro_client	0x482b70	sub_482B70	CNIFCheckBox::DispatchInputTree
+sro_client	0x482bd0	sub_482BD0	CNIFCheckBox::SetCheckMarkTexture
+sro_client	0x482d00	sub_482D00	CNIFCheckBox::SetEnabled
+sro_client	0x482d50	sub_482D50	CNIFCheckBox::SetExtentAlias
+sro_client	0x482dc0	sub_482DC0	CNIFCheckBox::ReplacePrimaryTextureName
+sro_client	0x483020	sub_483020	CNIFCheckBox::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x47f830	sub_47F830	CNIFBothSidesGauge::GetClassMetadataAddress
+sro_client	0x47f840	sub_47F840	CNIFBothSidesGauge::GetClassMetadataValue
+sro_client	0x47f850	sub_47F850	CNIFBothSidesGauge::CreateObject
+sro_client	0x47f8c0	sub_47F8C0	CNIFBothSidesGauge::DestroyObject
+sro_client	0x47f8e0	sub_47F8E0	CNIFBothSidesGauge::CNIFBothSidesGauge
+sro_client	0x47f960	sub_47F960	CNIFBothSidesGauge::`scalar deleting destructor'
+sro_client	0x47f980	sub_47F980	CNIFBothSidesGauge::~CNIFBothSidesGauge
+sro_client	0x47fac0	sub_47FAC0	CNIFBothSidesGauge::OnCreate
+sro_client	0x47fbb0	sub_47FBB0	CNIFBothSidesGauge::InitBarVertices
+sro_client	0x47fc40	Update	CNIFBothSidesGauge::UpdateChildrenAndOrder
+sro_client	0x47fc50	sub_47FC50	CNIFBothSidesGauge::DispatchEnabledPhases
+sro_client	0x47fea0	sub_47FEA0	CNIFBothSidesGauge::RebuildGeometry
+sro_client	0x47ff50	sub_47FF50	CNIFBothSidesGauge::SetLeftTexture
+sro_client	0x480000	loc_480000	CNIFBothSidesGauge::SetRightTexture
+sro_client	0x4800f0	sub_4800F0	CNIFBothSidesGauge::SetValues
+sro_client	0x480130	sub_480130	CNIFBothSidesGauge::SetRatioLimits
+sro_client	0x480160	ScalarDeletingDestructorThunk	CNIFBothSidesGauge::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x49d150	sub_49D150	CNIFSpinButtonCtrl::GetClassMetadataAddress
+sro_client	0x49d160	sub_49D160	CNIFSpinButtonCtrl::GetClassMetadataValue
+sro_client	0x49d170	sub_49D170	CNIFSpinButtonCtrl::CreateObject
+sro_client	0x49d220	sub_49D220	CNIFSpinButtonCtrl::DestroyObject
+sro_client	0x49d240	sub_49D240	CNIFSpinButtonCtrl::GetSharedDispatchMetadata
+sro_client	0x49d290	sub_49D290	CNIFSpinButtonCtrl::`scalar deleting destructor'
+sro_client	0x49d2e0	sub_49D2E0	CNIFSpinButtonCtrl::OnCreate
+sro_client	0x49d4c0	sub_49D4C0	CNIFSpinButtonCtrl::DispatchInputTree
+sro_client	0x49d4d0	sub_49D4D0	CNIFSpinButtonCtrl::UpdateLabel
+sro_client	0x49d580	sub_49D580	CNIFSpinButtonCtrl::OnLeftArrow
+sro_client	0x49d5c0	sub_49D5C0	CNIFSpinButtonCtrl::OnRightArrow
+sro_client	0x49d600	sub_49D600	CNIFSpinButtonCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60ed10	sub_60ED10	CNIFVerticalSpinButtonCtrl::DestroyObject
+sro_client	0x60ed30	sub_60ED30	CNIFVerticalSpinButtonCtrl::GetSharedDispatchMetadata
+sro_client	0x60ed40	sub_60ED40	CNIFVerticalSpinButtonCtrl::CNIFVerticalSpinButtonCtrl
+sro_client	0x60ed90	sub_60ED90	CNIFVerticalSpinButtonCtrl::GetClassMetadataAddress
+sro_client	0x60eda0	sub_60EDA0	CNIFVerticalSpinButtonCtrl::~CNIFVerticalSpinButtonCtrl
+sro_client	0x60edc0	sub_60EDC0	CNIFVerticalSpinButtonCtrl::OnCreate
+sro_client	0x60edd0	sub_60EDD0	CNIFVerticalSpinButtonCtrl::UpdateLabel
+sro_client	0x60ef10	DeletingDestructorThunk	CNIFVerticalSpinButtonCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x60ef20	sub_60EF20	CNIFVerticalSpinButtonCtrl::GetClassMetadataValue
+sro_client	0x60ef30	sub_60EF30	CNIFVerticalSpinButtonCtrl::CreateObject
+sro_client	0x60efa0	sub_60EFA0	CNIFVerticalSpinButtonCtrl::`scalar deleting destructor'
+sro_client	0x60efc0	sub_60EFC0	CNIFVerticalSpinButtonCtrl::OnDownButton
+sro_client	0x60f080	sub_60F080	CNIFVerticalSpinButtonCtrl::OnUpButton
+sro_client	0x60f210	sub_60F210	CNIFVerticalSpinButtonCtrl::BindControls
+sro_client	0x60fc00	GetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 getter)
+sro_client	0x60fc10	SetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 setter)
+sro_client	0x60fc30	SetByteField0x229AC	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x229AC setter)
 sro_client	0xbe0340	sub_BE0340	PrimAniGroup::PrimAniGroup
 sro_client	0xbe03c0	sub_BE03C0	PrimAniGroup::~PrimAniGroup
 sro_client	0xc0f650	sub_C0F650	PrimAniGroup::ClearAnimationTypes

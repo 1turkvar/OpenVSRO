@@ -8,6 +8,9 @@
 #include "CNIFTileWnd.h"
 #include "CNIFButton.h"             // g_CNIFButtonRuntimeClass (0x0115DEC0)
 #include "CNIFSlot.h"               // g_CNIFSlotRuntimeClass (0x0115E030)
+#include "CNIFCheckBox.h"           // g_CNIFCheckBoxRuntimeClass (0x0115E0D0)
+#include "CNIFBothSidesGauge.h"     // g_CNIFBothSidesGaugeRuntimeClass (0x0115E050)
+#include "CNIFSpinButtonCtrl.h"     // g_CNIFSpinButtonCtrlRuntimeClass (0x0115E368)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
 #include "CNIFStretchWnd.h"       // g_CNIFStretchWndRuntimeClass (0x0115E2A0), LoadFrameTextures
@@ -23,14 +26,11 @@ extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFF
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFEditRuntimeClass;            // 0x0115E010  CNIFEdit
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
-extern SGWndRuntimeClass g_CNIFCheckBoxRuntimeClass;        // 0x0115E0D0  CNIFCheckBox
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
 extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFPageManager
 extern SGWndRuntimeClass g_CNIFBarWndRuntimeClass;          // 0x0115DF08  CNIFBarWnd
-extern SGWndRuntimeClass g_CNIFBothSidesGaugeRuntimeClass;  // 0x0115E050  CNIFBothSidesGauge
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
-extern SGWndRuntimeClass g_CNIFSpinButtonCtrlRuntimeClass;  // 0x0115E368  CNIFSpinButtonCtrl
 
 // 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.
 extern SGWndRuntimeClass* (__cdecl* FindRuntimeClassByName)(const LString* pName);         // 0xB9B6A0
@@ -313,7 +313,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         pWnd->SetLayoutValue2(pFile->byVAlign);
 
         // Text style: the font provider (checked access: an out-of-range index is a range failure,
-        // 0x4942B0), the two state flags on all four font states, and the m_state68 switch.
+        // 0x4942B0), the two style bits on all four font states, and the underline switch (m_dwUnderline).
         const SNInterfaceTextStyle& style = pFile->style;
         pWnd->m_font.SetFont(g_NGFontCharManager.m_fonts[style.byFontIndex]);
         if ( style.byStyle2 )

@@ -1939,10 +1939,17 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalSpinButtonCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopupListCtrl.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
