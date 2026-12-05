@@ -352,3 +352,12 @@ void CEFUpdater::RunUserProgram()
             pElement->ApplyKeyCommands(frames[nFrame]);
     }
 }
+
+// 0xCAA820
+int CEFUpdater::GetSubtreeElementCount()
+{
+    int nCount = m_elements.GetCount();
+    for (CEFUpdater* pChild = m_children.GetHead(); pChild; pChild = m_children.GetNext(pChild))
+        nCount += pChild->GetSubtreeElementCount();
+    return nCount;
+}

@@ -34355,3 +34355,5 @@ sro_client	0xc027f0	sub_C027F0	CVBDynamic::~CVBDynamic (scalar deleting)
 sro_client	0xc02690	sub_C02690	CVBDynamic::~CVBDynamic (scalar deleting, this-adjustor thunk of the +0x18 base)
 sro_client	0xc02a70	sub_C02A70	CVBStatic::~CVBStatic (scalar deleting)
 sro_client	0xc02750	sub_C02750	CVBStatic::~CVBStatic (scalar deleting, this-adjustor thunk of the +0x18 base)
+sro_client	0xcaa820	sub_CAA820	CEFUpdater::GetSubtreeElementCount
+sro_client	0xcc3d60	sub_CC3D60	SEFControllerRegistry::NameLists::operator[] (out-of-line LString(const char*) key; m_exclusions[LString(name)] in CEFStoredObject::AddController)

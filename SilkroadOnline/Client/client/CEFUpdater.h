@@ -68,6 +68,9 @@ public:
     // of every element.
     void RunUserProgram();
 
+    // 0xCAA820: the elements of this updater and of all its descendants.
+    int GetSubtreeElementCount();
+
 public:
     CEFStoredObject*            m_pStoredObject;        // +0x04 the node this updater runs
     CEFEffect*                  m_pEffect;              // +0x08 the effect the tree belongs to
