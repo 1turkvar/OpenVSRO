@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <string>
+#include <stdlib.h>                               // _mbstrlen
 #ifdef SRO_CLIENT
 #include "BSLib/PoolStl.h"                      // LString (the client's pooled string)
 #endif
@@ -62,6 +63,14 @@ public:
             Read(&str[0], nSize);
         return *this;
     }
+    // The inline string save of the objengine savers (SndTrack::Save, ModDataSound::Serialize; no repo
+    // name in the binary): a DWORD length (_mbstrlen of the characters), then that many bytes.
+    void WriteString(const LString& str)
+    {
+        int nLength = (int)::_mbstrlen(str.c_str());
+        WriteValue(nLength);
+        Write(str.c_str(), (UINT)nLength);
+    }
 #endif
     // The inline reads of the loaders (name ours): refill when fewer than sizeof(T) bytes are
     // buffered, then copy the value and move on. Returns the archive: the client's out-of-line
@@ -101,6 +110,12 @@ public:
         }
         m_pCur += nSize;
         return (DWORD)m_pCur;
+    }
+    // sro_client 0x43C440: the buffer flushed, then the file position moved (IFileManager::Seek).
+    DWORD Seek(LONG lDistance, DWORD dwMoveMethod)
+    {
+        Flush();
+        return m_pFileManager->Seek(m_hFile, lDistance, dwMoveMethod);
     }
 
 public:

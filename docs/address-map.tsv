@@ -33261,6 +33261,105 @@ sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
 sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
 sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
 sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)
+
+sro_client	0xca56c0	CreateObjectByName	CEEGlobalData::GetValue
+sro_client	0xcc4b90	MemoryStreamWriteTo	CEEMemSaveArchive::WriteTo
+sro_client	0xcbcc70	ResourceHandleSetReleaseAll	SEFRenderData::SResource::ReleaseHandles
+sro_client	0xcc2a90	Destroy	SEFRenderData::~SEFRenderData
+sro_client	0xcbceb0	ResourceBatchReset	SEFRenderData::Reset
+sro_client	0xcc3760	CEFStoredObjectCtor	CEFStoredObject::CEFStoredObject
+sro_client	0xcc2b00	Destroy	CEFStoredObject::~CEFStoredObject
+sro_client	0xcc1e20	Reset	CEFStoredObject::Reset
+sro_client	0xcc1e80	DetachAndRelease	CEFStoredObject::DetachAndRelease
+sro_client	0xcc1ef0	ApplyControllers	CEFStoredObject::ApplyControllers
+sro_client	0xcc28f0	ResetPrograms	CEFStoredObject::ResetPrograms
+sro_client	0xcc2510	Save	CEFStoredObject::SavePrograms
+sro_client	0xcc3500	Load	CEFStoredObject::LoadPrograms
+sro_client	0xcc18f0	EvaluatePrograms	CEFStoredObject::EvaluatePrograms
+sro_client	0xcc3a10	sub_CC3A10	CEFStoredObject::AddChild
+sro_client	0xcc3a40	Load	CEFStoredObject::Load
+sro_client	0xcc27e0	Save	CEFStoredObject::SaveTree
+sro_client	0xcc2f30	LoadController	CEFStoredObject::LoadController
+sro_client	0xcc2640	FindController	CEFStoredObject::FindController
+sro_client	0xcc2c30	RemoveController	CEFStoredObject::RemoveController
+sro_client	0xcc3e10	CreateController	CEFStoredObject::AddController
+sro_client	0xcbb060	sub_CBB060	CEFCNormalTimeLife::CreateObject
+sro_client	0xcb92d0	GetRuntimeType	CEFCNormalTimeLife::GetRuntimeClass
+sro_client	0xcb92e0	Apply	CEFCNormalTimeLife::Apply
+sro_client	0xcbb030	sub_CBB030	CEFCNormalTimeLoopLife::CreateObject
+sro_client	0xcb92a0	GetRuntimeType	CEFCNormalTimeLoopLife::GetRuntimeClass
+sro_client	0xcb92b0	Apply	CEFCNormalTimeLoopLife::Apply
+sro_client	0xcba510	sub_CBA510	CEFCStaticEmit::CEFCStaticEmit
+sro_client	0xcbb090	sub_CBB090	CEFCStaticEmit::CreateObject
+sro_client	0xcb9300	GetRuntimeType	CEFCStaticEmit::GetRuntimeClass
+sro_client	0xcba570	Save	CEFCStaticEmit::Save
+sro_client	0xcbb0b0	Load	CEFCStaticEmit::Load
+sro_client	0xcb9310	Apply	CEFCStaticEmit::Apply
+sro_client	0xcba590	sub_CBA590	CEFCLinkMode::CEFCLinkMode
+sro_client	0xcbb0d0	sub_CBB0D0	CEFCLinkMode::CreateObject
+sro_client	0xcb9360	GetRuntimeType	CEFCLinkMode::GetRuntimeClass
+sro_client	0xcba5e0	Save	CEFCLinkMode::Save
+sro_client	0xcbb0f0	Load	CEFCLinkMode::Load
+sro_client	0xcb9370	Apply	CEFCLinkMode::ApplyLinks
+sro_client	0xcba630	sub_CBA630	CEFCProgram::CEFCProgram
+sro_client	0xcb9460	Destroy	CEFCProgram::~CEFCProgram
+sro_client	0xcbb1a0	sub_CBB1A0	CEFCProgram::CreateObject
+sro_client	0xcb9450	GetRuntimeType	CEFCProgram::GetRuntimeClass
+sro_client	0xcb9540	Save	CEFCProgram::Save
+sro_client	0xcb9560	Save	CEFCProgram::Load
+sro_client	0xcb94c0	CreateSourceList	CEFCProgram::Init
+sro_client	0xcbc240	Apply	CEFCProgram::Apply
+sro_client	0xcbe190	Constructor	CEFCViewMode::CEFCViewMode
+sro_client	0xcbe750	NewObject0x30	CEFCViewMode::CreateObject
+sro_client	0xcb95b0	GetRuntimeType	CEFCViewMode::GetRuntimeClass
+sro_client	0xcbb850	Save	CEFCViewMode::Save
+sro_client	0xcbe290	Save	CEFCViewMode::Load
+sro_client	0xcbb1c0	Apply	CEFCViewMode::Apply
+sro_client	0xcc2440	GetControllerMetadata	GetControllerName (CEFStoredObject.cpp)
+sro_client	0xcc2780	CreateController	CreateRegisteredController (CEFStoredObject.cpp)
+sro_client	0xcc2710	WriteRegisteredObject	SaveController (CEFStoredObject.cpp)
+sro_client	0xcc2380	SaveRenderState	operator<<(IEESaveArchive&, SEFRenderData&)
+sro_client	0xcc3400	LoadRenderState	operator>>(CJArchiveFm&, SEFRenderData&)
+sro_client	0xcc2270	SaveMeshReferences	operator<<(IEESaveArchive&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc21c0	SaveStoredObjectReference	operator<<(IEESaveArchive&, SEFRenderData&) (object name, inline)
+sro_client	0xcc32b0	LoadMeshReferences	operator>>(CJArchiveFm&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc2de0	LoadStoredObjectReference	operator>>(CJArchiveFm&, SEFRenderData&) (object name, inline)
+sro_client	0xcbcdc0	ResourceHandleSetClear	SEFRenderData::SResource::~SResource
+sro_client	0xcc33c0	InitRenderStates	SEFRenderData::SEFRenderData
+sro_client	0xca45f0	SaveSourceList	operator<<(IEESaveArchive&, CEEGlobalData&)
+sro_client	0xca85f0	LoadSourceList	operator>>(CJArchiveFm&, CEEGlobalData&)
+sro_client	0xcc4c20	CallStoredCallback0x8	SEERuntimeClass::CreateObject
+sro_client	0xcc2dc0	ScalarDeletingDestructor	CEFStoredObject::scalar_deleting_dtor
+sro_client	0xcb8d30	ReleaseToPool	CEFChunkObj<CEFStoredObject,512>::Recycle
+sro_client	0xcc3940	Allocate	CEFChunkObj<CEFStoredObject,512>::Allocate (CInstPool::Alloc)
+sro_client	0xcc3a00	sub_CC3A00	CEFChunkObj<CEFStoredObject,512>::Allocate (pool-binding wrapper)
+sro_client	0xcb8a00	Delete	CInstPool<CEFStoredObject>::Free
+sro_client	0xcba490	sub_CBA490	CEFCNormalTimeLoopLife::CEFCNormalTimeLoopLife
+sro_client	0xcba4b0	ScalarDeletingDestructor	CEFCNormalTimeLoopLife::scalar_deleting_dtor
+sro_client	0xcba4d0	sub_CBA4D0	CEFCNormalTimeLife::CEFCNormalTimeLife
+sro_client	0xcba4f0	ScalarDeletingDestructor	CEFCNormalTimeLife::scalar_deleting_dtor
+sro_client	0xcba550	ScalarDeletingDestructor	CEFCStaticEmit::scalar_deleting_dtor
+sro_client	0xcba5c0	ScalarDeletingDestructor	CEFCLinkMode::scalar_deleting_dtor
+sro_client	0xcba650	ScalarDeletingDestructor	CEFCProgram::scalar_deleting_dtor
+sro_client	0xcbe240	DeletingDestroy	CEFCViewMode::scalar_deleting_dtor
+sro_client	0xe0f8bc	off_E0F8BC	CEFCNormalTimeLoopLife::classCEFCNormalTimeLoopLife
+sro_client	0xe0f8cc	off_E0F8CC	CEFCNormalTimeLife::classCEFCNormalTimeLife
+sro_client	0xe0f8dc	off_E0F8DC	CEFCStaticEmit::classCEFCStaticEmit
+sro_client	0xe0f8ec	off_E0F8EC	CEFCLinkMode::classCEFCLinkMode
+sro_client	0xe0f8fc	off_E0F8FC	CEFCProgram::classCEFCProgram
+sro_client	0xe0f93c	off_E0F93C	CEFCViewMode::classCEFCViewMode
+sro_client	0x1119e28	dword_1119E28	g_EFControllerRegistry (SEFControllerRegistry)
+sro_client	0x1119eac	dword_1119EAC	g_bEFControllerMode
+sro_client	0x1114f40	dword_1114F40	CEFChunkObj<CEFStoredObject,512>::ms_pool
+sro_client	0xcbe4f0	GetParameterValueByName	CEEGlobalData::GetOrCreateValue
+sro_client	0xcbeda0	Construct	CEFCBAN::CEFCBAN
+sro_client	0xcbf5c0	NewObject0x24	CEFCBAN::CreateObject
+sro_client	0xcb95a0	GetTypeDescriptor	CEFCBAN::GetRuntimeClass
+sro_client	0xcbb780	Save	CEFCBAN::Save
+sro_client	0xcc0b70	Load	CEFCBAN::Load
+sro_client	0xcbee10	Apply	CEFCBAN::ApplyLinks
+sro_client	0xcbf630	DeletingDestroy	CEFCBAN::scalar_deleting_dtor
+sro_client	0xe0f92c	off_E0F92C	CEFCBAN::classCEFCBAN
 sro_client	0x535580	sub_535580	CIEventRuntimeObj::CIEventRuntimeObj
 sro_client	0x5354f0	sub_5354F0	CIEventRuntimeObj::~CIEventRuntimeObj
 sro_client	0x535640	sub_535640	CIEventRuntimeObj::CreateObject
@@ -33423,6 +33522,56 @@ sro_client	0x4de6a0	sub_4DE6A0	CBattleArenaMgr::PlayArenaEffect
 sro_client	0x4de7d0	sub_4DE7D0	NormalizeAngleDelta
 sro_client	0x4deac0	sub_4DEAC0	CCameraSlid::SetTurnTargetYawPitch
 sro_client	0x4deee0	sub_4DEEE0	UnwrapAngleSequence4
+sro_client	0x4e4cc0	sub_4E4CC0	CCameraScenario::GetLastEntryTime
+sro_client	0x4e4cf0	sub_4E4CF0	CCameraScenario::SelectNextEntry
+sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPreviousEntry
+sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveCameraScript
+sro_client	0x4edfc0	sub_4EDFC0	PackSystemTimeFields
+sro_client	0x4efc00	sub_4EFC00	StripScriptComments
+sro_client	0x4efdf0	sub_4EFDF0	StripComments
+sro_client	0x4effd0	sub_4EFFD0	ParseDateTimeStrings
+sro_client	0x4f7440	sub_4F7440	CMsg::operator>> (2-byte instantiation, ReadBytes(2))
+sro_client	0x4f74a0	sub_4F74A0	CMsg::operator>> (2-byte instantiation, ReadBytes(2))
+sro_client	0x4fac00	sub_4FAC00	ParseDateTime
+sro_client	0x4fc9d0	sub_4FC9D0	WideToUtf8
+sro_client	0x4fcb20	sub_4FCB20	Utf8ToWide
+sro_client	0x4f9fd0	sub_4F9FD0	FileTailEquals
+sro_client	0x4fb780	sub_4FB780	PrepareWorkingDirectory
+sro_client	0x4aae40	sub_4AAE40	CUdpPingServer::~CUdpPingServer (scalar deleting)
+sro_client	0x4aaf60	sub_4AAF60	CUdpPingServer::Stop
+sro_client	0x4aafb0	sub_4AAFB0	CUdpPingServer::Resume
+sro_client	0x4ab050	sub_4AB050	CUdpPingServer::OnRecv
+sro_client	0x4af8d0	sub_4AF8D0	SOCK_OVERLAPPED::GetWritePtr
+sro_client	0x4af900	sub_4AF900	SOCK_OVERLAPPED::GetUnread
+sro_client	0x4af9d0	sub_4AF9D0	SOCK_OVERLAPPED::SetOwner
+sro_client	0x4c4690	sub_4C4690	SOCK_OVERLAPPED::Init
+sro_client	0x4c46c0	sub_4C46C0	SOCK_OVERLAPPED::Release
+sro_client	0x4c46f0	sub_4C46F0	SOCK_OVERLAPPED::AllocBuffer
+sro_client	0x4c4720	sub_4C4720	SOCK_OVERLAPPED::Reset
+sro_client	0x4add20	sub_4ADD20	CClassLink<CSession>::~CClassLink
+sro_client	0x4add30	sub_4ADD30	CClassLink<CSession>::Link
+sro_client	0x4add80	sub_4ADD80	CClassLink<CSession>::~CClassLink (scalar deleting)
+sro_client	0x4c24d0	sub_4C24D0	CScheduledCallbacker<CMaintainer,unsigned long>::~CScheduledCallbacker
+sro_client	0x4d3550	sub_4D3550	PEER_ENTRY::PEER_ENTRY
+sro_client	0x4d0700	sub_4D0700	PEER_ENTRY::~PEER_ENTRY
+sro_client	0x4d3e20	sub_4D3E20	CQue<PEER_ENTRY*>::~CQue
+sro_client	0x4d3e80	sub_4D3E80	CQue<PEER_ENTRY*>::~CQue (scalar deleting)
+sro_client	0x4d4230	sub_4D4230	CQue<PEER_ENTRY*>::CQue
+sro_client	0x43c440	sub_43C440	CJArchiveFm::Seek
+sro_client	0x8348a0	sub_8348A0	CClientMsg::QueueMessage
+sro_client	0x4c5060	sub_4C5060	CThreadManager::ForEachThread
+sro_client	0x4f0350	sub_4F0350	LoadNamedFileSection
+sro_client	0x4f9d70	sub_4F9D70	BmpToPaletteIndices
+sro_client	0x4fb2a0	sub_4FB2A0	WriteIndexedBmpWithTag
+sro_client	0x4fea80	sub_4FEA80	NotifyBoundControls
+sro_client	0x4ffb50	sub_4FFB50	UpdateAsyncObjects
+sro_client	0x4f2240	sub_4F2240	RegisterScriptKeyword
+sro_client	0x4f2350	sub_4F2350	LookupScriptKeyword
+sro_client	0x43ce60	sub_43CE60	CJArchiveFm::ReadValue (12-byte file signature instantiation, CMapLoader 0x429780)
+sro_client	0xc0b060	sub_C0B060	CModPalette::GetOrCreateSet
+sro_client	0xc0b5a0	sub_C0B5A0	CModDataSet::CloneModifiersFrom
+sro_client	0x410d50	sub_410D50	Vector3::Cross (sro_client COMDAT copy, thiscall on pA)
+sro_client	0x4c4740	sub_4C4740	CRuntimeClass::CreateObject
 sro_client	0xa579c0	sub_A579C0	CIDPMover::CIDPMover
 sro_client	0xa579f0	sub_A579F0	CIDPMover::~CIDPMover
 sro_client	0xa57a20	sub_A57A20	CIDPMover::CreateObject
@@ -33690,3 +33839,42 @@ sro_client	0x6efe60	sub_6EFE60	CIFOption_Game::LoadSettings
 sro_client	0x6ef7f0	sub_6EF7F0	CIFOption_Audio::~CIFOption_Audio (scalar deleting)
 sro_client	0x6efc80	sub_6EFC80	CIFOption_Camera::~CIFOption_Camera (scalar deleting)
 sro_client	0x6f2b80	sub_6F2B80	CIFOption_Quit::~CIFOption_Quit (scalar deleting)
+sro_client	0xc5f1b0	sub_C5F1B0	SndTrack::~SndTrack
+sro_client	0xc5ad30	sub_C5AD30	SndTrack::SetAttenuation
+sro_client	0xc5ad50	sub_C5AD50	SndTrack::SetDistanceRange
+sro_client	0xc60000	sub_C60000	SndTrack::Save
+sro_client	0xc614b0	sub_C614B0	SndTrack::Load
+sro_client	0xc60290	sub_C60290	SndTrack::CopyFrom
+sro_client	0xc5f630	sub_C5F630	SndSet::~SndSet
+sro_client	0xc5dda0	sub_C5DDA0	SndSet::SetAttenuation
+sro_client	0xc5dd40	sub_C5DD40	SndSet::SetDistanceRange
+sro_client	0xc60410	sub_C60410	SndSet::Save
+sro_client	0xc62ff0	sub_C62FF0	SndSet::Load
+sro_client	0xc63160	sub_C63160	SndSet::CopyFrom
+sro_client	0xc0b310	sub_C0B310	ModDataSound::ModDataSound
+sro_client	0xc634b0	sub_C634B0	ModDataSound::~ModDataSound
+sro_client	0xc5fa20	sub_C5FA20	ModDataSound::FindSndSet
+sro_client	0xc64090	sub_C64090	ModDataSound::CopyPayload
+sro_client	0xc604c0	sub_C604C0	ModDataSound::Serialize
+sro_client	0xc63f30	sub_C63F30	ModDataSound::DeserializePayload
+sro_client	0xbbe470	sub_BBE470	SPrimSoundDesc::Write
+sro_client	0xbbe240	sub_BBE240	SPrimSoundDesc::Read
+sro_client	0x11149e8	dword_11149E8	g_modParticlePool
+
+sro_client	0xa62340	sub_A62340	SBillboardElement::SetCenteredRect
+sro_client	0xa623d0	sub_A623D0	SBillboardElement::SBillboardElement
+sro_client	0xa47720	sub_A47720	CIDamageText::InitFloatingNumber
+sro_client	0xa76dd0	sub_A76DD0	CGlobalEffectManager::GetHitMarkTextures
+sro_client	0xa76e00	sub_A76E00	CGlobalEffectManager::GetHitDigitTextures
+sro_client	0xa47bf0	sub_A47BF0	SpawnHitNumberEffect
+sro_client	0x4f29f0	sub_4F29F0	ED_Job::ED_Job
+sro_client	0x4f2dc0	sub_4F2DC0	ED_Job::~ED_Job
+sro_client	0x4f24e0	sub_4F24E0	ED_Job::Clear
+sro_client	0x4f2c00	sub_4F2C00	ED_Job::Write
+sro_client	0x4f2e60	sub_4F2E60	ED_Job::Read
+sro_client	0x4f1fb0	sub_4F1FB0	EDA_ShowMsg::Write
+sro_client	0x4f4490	sub_4F4490	EDA_ShowMsg::Read
+sro_client	0x4ee840	sub_4EE840	EDA_SpawnGObj::Write
+sro_client	0x4eed80	sub_4EED80	EDA_SpawnGObj::Read
+sro_client	0x4ee5b0	sub_4EE5B0	EDA_SpawnGObj::EDA_SpawnGObj
+sro_client	0x4f1e60	sub_4F1E60	EDA_ShowMsg::EDA_ShowMsg

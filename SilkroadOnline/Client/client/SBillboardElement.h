@@ -10,6 +10,12 @@
 // CIOBillboard::UpdateBillboardElements derives the scaled world fields from them.
 struct SBillboardElement
 {
+    // 0xA62340: centre a quad of vSize.x by vSize.y on the origin (offset = -size / 2); vSize.z (the
+    // digit spacing of the CIDamageText size tables) is not read.
+    void SetCenteredRect(const D3DXVECTOR3& vSize);
+    // 0xA623D0: every field 0.
+    SBillboardElement();
+
     float                  fOffsetX;        // +0x00 offset of the quad from the billboard origin (x scale applies)
     float                  fOffsetY;        // +0x04 (y scale applies)
     DWORD                  dw08;            // +0x08 never touched by CIOBillboard

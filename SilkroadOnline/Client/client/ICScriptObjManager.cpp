@@ -1,13 +1,12 @@
 #include "client/ICScriptObjManager.h"
 #include "CEntityManager.h"
 #include "SGWndRuntimeClass.h"
+#include "CIDecoDisappear.h"                     // CIDecoDisappear::SetFadeFromFull (0xA49970)
 #include "client/CICScriptObj.h"
 
 // --- foreign globals / functions (unported; typed externs with their addresses) ----------------------
 extern SGWndRuntimeClass g_CICScriptObjRuntimeClass;   // 0x00EF1D8C  CICScriptObj (slot 0, 0x9E45B0)
 extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
-// CIDecoDisappear: fade the entity dwTargetEntityId out over fSeconds.
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
 
 namespace
 {
@@ -244,7 +243,7 @@ void CICScriptObjManager::RemoveObjectByKey(int nId, int bImmediate)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-        SetFadeFromFull(pDisappear, dwEntityId, kRemoveFadeSeconds);
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(dwEntityId, kRemoveFadeSeconds);
     }
     m_mapObj.erase(it);
 }

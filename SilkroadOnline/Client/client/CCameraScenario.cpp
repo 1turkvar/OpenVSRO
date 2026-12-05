@@ -1,4 +1,7 @@
 #include "CCameraScenario.h"
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
 #include "CCameraWorking.h"
 #include "SGFXCamera.h"
 #include <stdio.h>                              // swprintf_s
@@ -21,6 +24,15 @@ namespace
     const float kBetweenFrameScale = 0.5f;
     const float kCurrentFrameScale = 1.5f;
     const UINT  kDefaultSubdivisions = 10;
+    const int   kScriptLineChars = 0x400;
+
+    // m_matCurrent from the key just made current (the scale of RebuildFrames' end).
+    void UpdateCurrentFrameMatrix(CCameraScenario* pScenario)
+    {
+        D3DXMATRIX matScale;
+        D3DXMatrixScaling(&matScale, kCurrentFrameScale, kCurrentFrameScale, kCurrentFrameScale);
+        D3DXMatrixMultiply(&pScenario->m_matCurrent, &matScale, &pScenario->m_pCurrentEntry->matFrame);
+    }
 }
 
 // 0x4E6E30

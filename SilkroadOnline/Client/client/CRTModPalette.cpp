@@ -2,6 +2,7 @@
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "CRTModSet.h"                 // CRTModSet (ported); the pooled element of every container here
 #include "CRTGeometry.h"              // CRTGeometry (ported); SetNamedGeometryCacheValueB + the geometry type
+#include "CCompoundObj.h"             // CCompoundObj::FindRuntimeGeometry (0xC1F720)
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag> : the engine's typed object pool
 #include <new>                        // placement new over a pool block (inlined by CMemPool::New)
 #include <intrin.h>                   // __debugbreak (assert-fail path)
@@ -18,13 +19,6 @@ extern CMemPool<0x5330303038310000ui64, CRTModSet, 100, 1> g_modSetPool;   // 0x
 // FxModManager.cpp assert path (lines 499 / 527), expression text "NULL".
 static const char s_szFxModManagerFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\FxModManager.cpp";
-
-// --------------------------------------------------------------------------------------------------
-// Foreign member reached from here. CCompoundObj::FindRuntimeGeometry is not in CCompoundObj.h, so it is
-// reached through a typed __thiscall function pointer (VC2005 forbids a free __thiscall declaration, so the ECX receiver
-// is the first pointer parameter).
-// --------------------------------------------------------------------------------------------------
-extern CRTGeometry* (__thiscall* CCompoundObj_FindRuntimeGeometry)(CCompoundObj* pOwner, DWORD dwKey); // 0xC1F720 (map @owner+0x94, DWORD key)
 
 // --------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -91,7 +85,7 @@ BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKe
 {
     m_pOwner = pOwner;
 
-    CRTGeometry* pGeom = CCompoundObj_FindRuntimeGeometry(pOwner, dwKey);
+    CRTGeometry* pGeom = pOwner->FindRuntimeGeometry(dwKey);
     const size_t nGeomSets = pGeom ? pDesc->m_geometrySets.size() : 0;
 
     m_namedSets.clear();

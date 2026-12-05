@@ -1,23 +1,22 @@
 #include "CPMLLayer.h"
 #include "__PML_TAG_COMMAND.h"
+#include "EngineCommon/MemPool.h"   // CMemPool: the _PMLResList pool
+#include <new>                      // placement new (inlined by CMemPool::New)
 
 // 0x00EEEFB8 (static ctor 0xD75E00, PMLLayer.cpp): the layer pool, "PML006", 100 layers per block.
 CMemPool<0x504D4C3030360000ui64, CPMLLayer, 100, 1> g_pmlLayerPool;
 
 // After the container remodel the layer drives its style stacks, the resource-lookup tree and the owned
 // child lists through REAL pooled std:: members, so the library list/tree/iterator/sentinel thunks are
-// gone. Only two non-STL dependencies remain, both deferred to other waves:
+// gone. Only one non-STL dependency remains, deferred to another wave:
 //
-//  * the _PMLResList payload allocator and its global pool, used by AppendResourceLine; and
 //  * two unresolved class methods the destructor calls on `this` (owner '?' in the index).
 //
 // client_lib is a .lib with no exe link, so each is kept as an unresolved extern of the exact ABI its
 // call site proves and resolves when its owner is ported.
 
-// 0x9AEBA0 CPMLLayer::AllocateResourceLine (index owner lib): allocate and recycle a _PMLResList record
-// out of the CMemPool at 0xEEF010. Returns the record (as int); the caller fills and appends it.
-extern int (__thiscall* AllocateResourceLine)(void* pPool);
-extern BYTE g_pmlResListPool;   // CMemPool<...,CPMLLayer::_PMLResList,100,1> global at 0xEEF010
+// The layout lines' pool (New 0x9AEBA0, Delete inlined in the destructor helper 0x9AFF60).
+CMemPool<0x504D4C3030370000ui64, CPMLLayer::_PMLResList, 100, 1> g_pmlResListPool;   // 0xEEF010 ("PML007")
 
 // 0x9A8560 ResetSubObjectAt44 / 0x9A8570 ResetSubObjectAt56 (index owner '?'): two 8-byte class methods
 // the destructor invokes on the layer; their owning class is unresolved, so they stay opaque thiscalls.
@@ -69,7 +68,7 @@ int CPMLLayer::GetCurrentResourceLine()
 {
     if (m_lineResourceList.empty())
         return 0;
-    return (int)m_lineResourceList.back();   // current line is the back record
+    return reinterpret_cast<int>(m_lineResourceList.back());   // current line is the back record
 }
 
 // 0x9AE970
@@ -134,7 +133,7 @@ void* CPMLLayer::FinalizeLayout()
     bool subtractLastSpacing = (m_layoutMode == 3);
     m_finalHeight = m_measuredHeight;
     if (subtractLastSpacing)
-        m_finalHeight -= *(DWORD*)(GetCurrentResourceLine() + 8);   // last line's spacing (_PMLResList+8)
+        m_finalHeight -= reinterpret_cast<_PMLResList*>(GetCurrentResourceLine())->spacing;   // last line's spacing
     return ApplyLineAlignment();
 }
 
@@ -163,16 +162,16 @@ int CPMLLayer::AppendResourceLine(int kindAndPosition, int ascentField, int widt
     _PMLResList* currentLine = m_lineResourceList.empty() ? 0 : m_lineResourceList.back();
 
     // Pool-allocate and fill the line-resource record: kind/position, ascent, width, then alignment.
-    char* record = (char*)AllocateResourceLine(&g_pmlResListPool);
-    *(DWORD*)(record + 0) = (DWORD)kindAndPosition;
-    *(DWORD*)(record + 4) = (DWORD)ascentField;
-    *(DWORD*)(record + 8) = (DWORD)widthField;
+    _PMLResList* pLine = g_pmlResListPool.New();
+    pLine->kindAndPosition = (DWORD)kindAndPosition;
+    pLine->ascent          = (DWORD)ascentField;
+    pLine->spacing         = (DWORD)widthField;
     if (!currentLine || alignment)
-        *(record + 12) = alignment;
+        pLine->alignment = alignment;
     else
-        *(record + 12) = *((char*)currentLine + 12);   // inherit the previous line's alignment
+        pLine->alignment = currentLine->alignment;   // inherit the previous line's alignment
 
-    m_lineResourceList.push_back((_PMLResList*)record);
+    m_lineResourceList.push_back(pLine);
     return (int)m_lineResourceList.size();
 }
 

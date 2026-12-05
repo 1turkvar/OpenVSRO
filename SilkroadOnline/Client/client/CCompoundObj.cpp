@@ -3,6 +3,7 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the texture-stage cache of the render passes
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the transform-matrix pool (0x1112F10)
+#include "CRTModParticle.h"                    // the m_paletteModifiers values (pooled particle modifiers)
 #include "CFrustum.h"                          // g_matrixPool64_1112F10 (the 64-byte matrix pool)
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag>: geometry/skeleton/driver/palette pools
 #include "GFXFileManager/FileManager.h" // IFileManager (archive seek slot 38) for Load/SaveCompoundArchive
@@ -101,18 +102,6 @@ struct IMixerCallback
     virtual int Invoke(int event, int reserved1, int reserved2) = 0; // +0x00
 };
 
-struct IModPalette
-{
-    virtual void Vf00() = 0;
-    virtual void Initialize(int reserved, CCompoundObj* owner, DWORD key, int arg3, int arg4) = 0; // +0x04
-    virtual void Update(int dt) = 0;                  // +0x08
-    virtual void Reset() = 0;                         // +0x0C
-    virtual void Vf10() = 0; virtual void Vf14() = 0; virtual void Vf18() = 0;
-    virtual void Vf1C() = 0; virtual void Vf20() = 0; virtual void Vf24() = 0;
-    virtual void Vf28() = 0; virtual void Vf2C() = 0; virtual void Vf30() = 0;
-    virtual void OnRegionShift(const D3DXVECTOR3* pOffset) = 0;  // +0x34
-};
-
 // --------------------------------------------------------------------------------------------------
 // Pools. Geometry / skeleton / mod-driver / mod-palette element types are complete, so the real
 // CMemPool globals re-inline New()/Delete(); the animation mixer is still opaque, so it goes through
@@ -121,7 +110,9 @@ struct IModPalette
 extern CMemPool<0x5330303030320000ui64, CRTGeometry,   1000, 1> g_geometryPool;   // 0x1114100
 extern CMemPool<0x5330303030330000ui64, CRTSkeleton,   1000, 1> g_skeletonPool;   // 0x1114158
 extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x1114208
-extern CMemPool<0x5330303032310000ui64, CRTModPalette, 1000, 1> g_modPalettePool; // 0x1114CA8
+// The particle modifiers of m_paletteModifiers (New 0xC28360 = alloc + the CRTModParticle ctor 0xC779C0;
+// Delete inlined in 0xC2BD20 / 0xC29050).
+extern CMemPool<0x5330303031330000ui64, CRTModParticle, 1000, 1> g_modParticlePool; // 0x11149E8 ("S00013")
 
 extern char g_aniMixerPool;   // 0x11141B0  CMemPool<...,CAniMixer,1000,1> block
 extern CAniMixer* (__thiscall* PoolAllocAniMixer)(void* pool);                 // 0xC28280
@@ -180,9 +171,6 @@ extern void  (__thiscall* Mixer_RemoveAnimation)(CAniMixer* mixer, DWORD key, vo
 // FX manager (receiver &m_fxManager).
 extern BOOL (__thiscall* FxMgr_InitializeFxModManager)(CFxModManager* mgr, CCompoundObj* owner);   // 0xC80050
 extern int  (__thiscall* FxMgr_RemoveFxResource)(CFxModManager* mgr, DWORD id);                    // 0xC7DA80
-
-// Pooled mod palette (CRTModParticle::CreateParticleRuntimeEffect; receiver the found/created palette).
-extern int  (__thiscall* ModParticle_CreateRuntimeEffect)(CRTModPalette* palette, DWORD key, DWORD arg3, DWORD arg4, DWORD arg5, DWORD arg6, float arg7, DWORD arg8); // 0xC77CA0
 
 // Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
 
@@ -1352,37 +1340,37 @@ void CCompoundObj::DrainAttachedCallbacks()
 // 0xC2A7D0 (nonvirtual). Invoke each palette's Update virtual (+0x08).
 void CCompoundObj::UpdatePaletteModifiers(int dt)
 {
-    for (LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
-        reinterpret_cast<IModPalette*>(it->second)->Update(dt);
+    for (LMap<DWORD, CRTModParticle*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
+        it->second->Reserved02(dt);   // slot 2: the per-entry delay tick
 }
 
 // 0xC2BC80 (nonvirtual). Reset palettes whose associated geometry is visible (virtual +0x0C).
 // BUG(CL-palette-reset-null): the geometry lookup is dereferenced without a null check.
 void CCompoundObj::ResetActivePaletteModifiers()
 {
-    for (LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
+    for (LMap<DWORD, CRTModParticle*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
     {
         CRTGeometry* geom = FindRuntimeGeometry(it->first);
         if (reinterpret_cast<SCompoundGeometryView*>(geom)->visible)
-            reinterpret_cast<IModPalette*>(it->second)->Reset();
+            it->second->Reserved03(0);   // slot 3: render the entries
     }
 }
 
 // slot 52 (0xC2BD20). Destroy and pool-release the palette pointees, then clear the tree (retain sentinel).
 void CCompoundObj::ClearPaletteModifiers()
 {
-    for (LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
-        g_modPalettePool.Delete(it->second);
+    for (LMap<DWORD, CRTModParticle*>::Type::iterator it = m_paletteModifiers.begin(); it != m_paletteModifiers.end(); ++it)
+        g_modParticlePool.Delete(it->second);
     m_paletteModifiers.clear();
 }
 
 // 0xC2FC60 (nonvirtual). Release the pointee and erase the entry; return whether it was found.
 BOOL CCompoundObj::RemovePaletteModifier(DWORD key)
 {
-    LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.find(key);
+    LMap<DWORD, CRTModParticle*>::Type::iterator it = m_paletteModifiers.find(key);
     if (it == m_paletteModifiers.end())
         return FALSE;
-    g_modPalettePool.Delete(it->second);
+    g_modParticlePool.Delete(it->second);
     m_paletteModifiers.erase(it);
     return TRUE;
 }
@@ -1395,8 +1383,8 @@ void CCompoundObj::OnRegionShift(const D3DXVECTOR3* pOffset)
         m_pModDriver->OnRegionShift(pOffset);
     for (LList<SCompoundCallbackView*>::Type::iterator c = m_callbacks.begin(); c != m_callbacks.end(); ++c)
         reinterpret_cast<IAttachmentCallback*>((*c)->vptr)->OnRegionShift(pOffset);
-    for (LMap<DWORD, CRTModPalette*>::Type::iterator p = m_paletteModifiers.begin(); p != m_paletteModifiers.end(); ++p)
-        reinterpret_cast<IModPalette*>(p->second)->OnRegionShift(pOffset);
+    for (LMap<DWORD, CRTModParticle*>::Type::iterator p = m_paletteModifiers.begin(); p != m_paletteModifiers.end(); ++p)
+        p->second->Reserved13(reinterpret_cast<int>(pOffset));   // slot 13: forwarded to every entry's runtime
 }
 
 // ==================================================================================================
@@ -1803,19 +1791,23 @@ int CCompoundObj::ApplyGeneralInfo(const void* info)
 // then create/configure its particle runtime effect.
 int CCompoundObj::ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8)
 {
-    CRTModPalette* palette;
-    LMap<DWORD, CRTModPalette*>::Type::iterator it = m_paletteModifiers.find((DWORD)arg2);
+    CRTModParticle* pParticles;
+    LMap<DWORD, CRTModParticle*>::Type::iterator it = m_paletteModifiers.find((DWORD)arg2);
     if (it == m_paletteModifiers.end())
     {
-        palette = g_modPalettePool.New();
-        m_paletteModifiers[(DWORD)arg2] = palette;
-        reinterpret_cast<IModPalette*>(palette)->Initialize(0, this, (DWORD)arg2, 0, 0);
+        pParticles = g_modParticlePool.New();
+        m_paletteModifiers[(DWORD)arg2] = pParticles;
+        pParticles->Initialize(0, reinterpret_cast<int>(this), arg2, 0, 0);
     }
     else
     {
-        palette = it->second;
+        pParticles = it->second;
     }
-    return ModParticle_CreateRuntimeEffect(palette, (DWORD)arg2, (DWORD)arg3, (DWORD)arg4, (DWORD)arg5, (DWORD)arg6, arg7, (DWORD)arg8);
+    // arg3 / arg4: the effect / attachment names (LString*), arg5 the xyz offset, arg6 enabled.
+    return pParticles->CreateParticleRuntimeEffect(arg2, reinterpret_cast<const LString*>(arg3),
+                                                   reinterpret_cast<const LString*>(arg4),
+                                                   reinterpret_cast<const float*>(arg5), arg6, arg7,
+                                                   static_cast<unsigned int>(arg8));
 }
 
 // ==================================================================================================

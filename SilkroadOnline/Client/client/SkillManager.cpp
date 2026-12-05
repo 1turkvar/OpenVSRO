@@ -1,4 +1,5 @@
 #include "SkillManager.h"
+#include "CIDamageText.h"                        // SpawnHitNumberEffect (0xA47BF0)
 #include <stdio.h>                              // swprintf_s
 #include <intrin.h>                             // __debugbreak
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
@@ -11,9 +12,6 @@
 #include "SHealthUpdate.h"                      // g_poolHealthUpdate (0x0110A8D8)
 #include "SSkillResult.h"
 
-// 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim.
-extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
-                                 float fDelay);
 
 // 0x0110A8C8
 SkillInstanceMap g_mapSkillInstances;
@@ -189,7 +187,7 @@ void AttachHandleToActorActions(CICharactor* pCharactor, int nHealth, int nDelta
         hit.byFlags     = 1;
         hit.nDamage     = nDelta;
         hit.pRef        = NULL;
-        SpawnHitNumberEffect(pCharactor, &hit, 1, 0.0f);
+        SpawnHitNumberEffect(pCharactor, &hit, 1, 0);
     }
 
     SHealthUpdate* pUpdate = g_poolHealthUpdate.AllocRaw();

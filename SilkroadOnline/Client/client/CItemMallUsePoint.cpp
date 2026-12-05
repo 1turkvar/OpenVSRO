@@ -1,6 +1,7 @@
 #include "CItemMallUsePoint.h"
 #include "SGWndRuntimeClass.h"
 #include "CIFEdit.h"
+#include "CIFItemMallConfirmSlot.h"              // g_CIFItemMallConfirmSlotRuntimeClass, OnPointAmountSelected (0x7C20D0)
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass (0x00EE95A0), SetMaximumQuantity
 #include "CIFNewItemMallMessageBox.h"           // g_CIFNewItemMallMessageBoxRuntimeClass (0x00EEC628), SetPointsToUse
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass (0x00EEA6BC)

@@ -6,7 +6,7 @@ CFTPRuntimeTexture::CFTPRuntimeTexture()
 {
     m_dw54    = 0;
     m_dwParam = 0;
-    m_dw78    = 0;
+    m_dwTimeoutMs = 0;
 }
 
 // 0x4FC040 (+ 0x4FC2C0 deleting thunk): the original frees m_strName's buffer and tail-calls the

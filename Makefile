@@ -1547,6 +1547,11 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
@@ -1704,6 +1709,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIOBillboard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SBillboardElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIODecal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
@@ -1984,6 +1990,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEECommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCBAN.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IModData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMultiTex.obj \
@@ -1996,6 +2012,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndTrack.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
@@ -2134,7 +2154,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DDeviceInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\D3DAdapterInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNLinkedScroll.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Action.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_ShowMsg.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EDA_SpawnGObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ED_Job.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEESaveArchive.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IEasyFxEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBDynamicW.obj \

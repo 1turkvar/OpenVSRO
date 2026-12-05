@@ -2,6 +2,7 @@
 #include "CIFPML.h"
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
+#include "CPMLParser.h"                         // CPMLParser::IsSml2Text (0x9B3AA0)
 #include "CIFCheckBox.h"
 #include "CIFButton.h"                          // g_CIFButtonRuntimeClass
 #include "CIFTextBox.h"                         // the simple layout's text box
@@ -50,11 +51,6 @@ extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
 
 
-
-// --- game data (unported) ---
-// printf into a function-static wide string; returns its text.
-// True for a text in "<sml2>...</sml2>" markup.
-extern bool (__cdecl* IsSml2Text)(const LWString* pText);                                              // 0x9B3AA0
 
 // --- more of the game interface ---
 // The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
@@ -1943,7 +1939,7 @@ void CIFMessageBox::SetFortressActionMessage(LWString strName, int nValue1, int 
 // 0x643250
 void CIFMessageBox::SetMessageText(LWString strText, DWORD dwColor, int nLineOption)
 {
-    if ( IsSml2Text(&strText) )
+    if ( CPMLParser::IsSml2Text(strText) )
     {
         SetListMessageText(strText);
         return;

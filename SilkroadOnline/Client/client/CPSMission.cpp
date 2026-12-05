@@ -39,6 +39,7 @@
 #include "Landscape/MapEngine/SWorld.h"         // g_World
 #include "Landscape/MapEngine/SEnvironmentInfo.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
+#include "AsyncTextureList.h"                  // UpdateAsyncObjects
 
 // 0x00EED874 (registered at 0xD745E0): "CPSMission", sizeof 0x13C, base CPSilkroad.
 SGWndRuntimeClass g_CPSMissionRuntimeClass("CPSMission", CPSMission::CreateObject, CPSMission::DestroyObject,
@@ -65,8 +66,6 @@ extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataMa
 extern void (__thiscall* CGInterface_InitializeGameWindows)(CGInterface* pInterface);              // 0x786F30
 // 0x788180 (CGInterface, index LeaveGame): leave the game.
 extern void (__thiscall* CGInterface_LeaveGame)(CGInterface* pInterface);                       // 0x788180
-// 0x4FFB50 (free, index UpdateAsyncObjects): count down the async objects' timeouts, drop the finished.
-extern void __cdecl UpdateAsyncObjects(DWORD dwElapsedMs);                                      // 0x4FFB50
 // 0xB3FAF0 (free, index ResetMissionEntries): empty the global entry vector 0x0110D640 (its count
 // 0x0110D63C = 0). The original pushes g_Game.m_pMediaFM, which it does not read.
 extern void __cdecl ResetMissionEntries();                                                      // 0xB3FAF0

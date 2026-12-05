@@ -35,10 +35,6 @@ SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass("CNewItemMallConfirmBuy",
 // 0xDCD328: the CNewItemMallConfirmBuy message map, walked by the dispatcher.
 extern BYTE g_CNewItemMallConfirmBuyMessageMap_DCD328;
 
-// --- unported callees ---
-// (GInterface) the item move / purchase wait flag.
-extern void (__cdecl* SetItemMovePending)(BYTE bPending);                                                 // 0x7999C0
-
 namespace
 {
     const char* const s_szLayout      = "resinfo\\ifnewitemmallconfirmbuy.txt";
@@ -446,7 +442,7 @@ void CNewItemMallConfirmBuy::OnBuy()
         const SMallItemSlotKey* pKey = m_pItem->GetSlotKey();
         const SRefPackageItemData* pPackage = m_pPackageItem->GetPackage()->GetData();
         const LString strItemCode(WideToLString(pPackage->strCodeName).c_str());
-        SetItemMovePending(1);
+        g_pCGInterface->SetItemMovePending(1);
         g_InterfaceNetSender.SendItemMallPurchase(pPackage->nID, (WORD)pKey->dwShopId, pKey->byTab, pKey->bySlot,
                                                   m_wQuantity, 0, m_allPrice[4], strItemCode);
         CloseWindow();

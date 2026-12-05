@@ -25,6 +25,7 @@
 
 class CStringProcessW;
 struct IDirect3DBaseTexture9;
+struct IDirect3DTexture9;
 struct SCharLodData;
 struct SHitDigitTextures;
 struct SHitMarkTextures;
@@ -60,6 +61,12 @@ public:
     // 0xA95D30: the character effect record of dwRefObjId; on a miss the one of pFallback's
     // dwOrgObjID, then the default record. NULL when there is no default record.
     SCharLodData* FindCharLodData(DWORD dwRefObjId, const SObjectDefinition* pFallback);
+    // 0xA76DD0 (CIDamageText::InitFloatingNumber): the shadow texture of the hit mark byKind
+    // (CIDamageText::KIND_*: 1 critical, 2 blocking, 3 resist; g_pHitMarkTextures) and in *ppMark the mark.
+    IDirect3DTexture9* GetHitMarkTextures(BYTE byKind, IDirect3DTexture9** ppMark);
+    // 0xA76E00 (CIDamageText::InitFloatingNumber): the shadow texture of the damage digit byDigit
+    // (g_paHitDigitTextures) and in *ppDigit the digit.
+    IDirect3DTexture9* GetHitDigitTextures(BYTE byDigit, IDirect3DTexture9** ppDigit);
     // 0xA93900 (CCObjCharacter): the itemtypenumber.txt row of dwItemId's option number with the
     // highest level (byColumn2) not above dwLevel; NULL when the item has no option or no such row.
     SItemTypeNumberRecord* FindItemTypeNumberRecord(DWORD dwItemId, DWORD dwLevel);

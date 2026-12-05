@@ -2,11 +2,7 @@
 
 #include "CICharactor.h"       // the character the visual change applies to
 #include "CIDecoSkill.h"
-
-
-// 0xA950A0: resolve a wide code name to a numeric id (see Condition_SkillCodeName.cpp). Free __cdecl,
-// owner unresolved, sub_ name kept; the second argument is an optional out-pointer, passed null here.
-extern int __cdecl sub_A950A0(const wchar_t* pName, int* pFound);   // 0xA950A0
+#include "GlobalEffectManager.h"   // ResolveNameToId (0xA950A0)
 
 // 0x4E8120
 CharacterVisualChange::Condition_Time::Condition_Time()
@@ -40,11 +36,11 @@ bool CharacterVisualChange::Condition_Time::LoadArguments(
 
     const LWString& strResA = (*pTokens)[1];
     if (!strResA.empty())
-        m_dwResourceIdA = sub_A950A0(strResA.c_str(), 0);
+        m_dwResourceIdA = ResolveNameToId(strResA.c_str(), NULL);
 
     const LWString& strResB = (*pTokens)[2];
     if (!strResB.empty())
-        m_dwResourceIdB = sub_A950A0(strResB.c_str(), 0);
+        m_dwResourceIdB = ResolveNameToId(strResB.c_str(), NULL);
 
     const int nPackedHours = (*pInts)[0];
     m_wStartHour = (WORD)((nPackedHours >> 8) & 0xFF);   // high byte

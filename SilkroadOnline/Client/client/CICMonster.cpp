@@ -40,6 +40,7 @@ extern SGWndRuntimeClass g_CICRideRuntimeClass;   // 0x00EF1B98  CICRide (slot 0
 
 #include "CPSMission.h"   // g_pSubstituteMonsterRecord (0x00EF1A7C; CPSMission's ctor sets it)
 #include "CIDecoSkill.h"
+#include "EquipGearByLevel.h"   // EquipGearByLevelImpl (0x9E3C40)
 
 // The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
 // the vectors at +0x294 (Chinese) and +0x2BC (European).
@@ -62,9 +63,6 @@ extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CGlobalDataManager members (unported).
 // The job-monster record types (free; receiver = the record): type 1/2/3/2 and 1/2/3/3.
-// The gear-by-level equip routine (free, cdecl; the character is the first argument).
-extern BYTE EquipGearByLevelImpl(CICharactor* pChar, BYTE byLevel, int nArg2, int nArg3, int nArg4,
-                                 int nArg5, int nArg6);                                         // 0x9E3C40
 
 namespace
 {

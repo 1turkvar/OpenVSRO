@@ -44,6 +44,13 @@ public:
     // 0x0CA39F0: let every stored parameter recompute its value (IEEParameter::Evaluate(this)).
     void EvaluateParameters();
 
+    // 0x0CA56C0: the value of the parameter stored under name (IEEParameter::GetValue), NULL if none.
+    void* GetValue(const char* name);
+
+    // 0x0CBE4F0: the value of the parameter stored under name, created when missing (the name must be
+    // a registered parameter type).
+    void* GetOrCreateValue(const char* name);
+
 public:
     // vptr occupies +0x00.
     int                   m_nFrameCount;  // +0x04 - frames of the effect (programs size their frame tables)
@@ -56,3 +63,12 @@ C_ASSERT(offsetof(CEEGlobalData, m_nFrameCount) == 0x04);
 C_ASSERT(offsetof(CEEGlobalData, m_pRegistry) == 0x08);
 C_ASSERT(offsetof(CEEGlobalData, m_mapParam)  == 0x0C);
 C_ASSERT(sizeof(CEEGlobalData) == 0x18);
+
+class IEESaveArchive;
+class CJArchiveFm;
+
+// 0x0CA45F0: the frame count, the parameter count, then every parameter's name and value.
+IEESaveArchive& operator<<(IEESaveArchive& archive, CEEGlobalData& globalData);
+
+// 0x0CA85F0: the frame count, then the parameters (created by name, their values read).
+CJArchiveFm& operator>>(CJArchiveFm& archive, CEEGlobalData& globalData);

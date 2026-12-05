@@ -44,6 +44,32 @@ int WideToMulti(LPCWSTR psz, LString* pstrOut)
     return nLen;
 }
 
+// 0x4FC9D0. As WideToMulti, code page 65001.
+int WideToUtf8(LPCWSTR psz, LString* pstrOut)
+{
+    unsigned int nLen = WideCharToMultiByte(CP_UTF8, 0, psz, -1, NULL, 0, NULL, NULL) - 1;
+    unsigned int nSize = pstrOut->size();
+    if (nLen > nSize)
+        pstrOut->append(nLen - nSize, 0);
+    else
+        pstrOut->erase(nLen);
+    WideCharToMultiByte(CP_UTF8, 0, psz, -1, const_cast<char*>(pstrOut->c_str()), nLen, NULL, NULL);
+    return nLen;
+}
+
+// 0x4FCB20. As MultiToWide, code page 65001.
+int Utf8ToWide(LPCSTR psz, LWString* pstrOut)
+{
+    unsigned int nLen = MultiByteToWideChar(CP_UTF8, 0, psz, -1, NULL, 0) - 1;
+    unsigned int nSize = pstrOut->size();
+    if (nLen > nSize)
+        pstrOut->append(nLen - nSize, 0);
+    else
+        pstrOut->erase(nLen);
+    MultiByteToWideChar(CP_UTF8, 0, psz, -1, const_cast<wchar_t*>(pstrOut->c_str()), nLen);
+    return nLen;
+}
+
 // 0x4FC8E0
 LString WideToLString(LPCWSTR psz)
 {

@@ -1,5 +1,6 @@
 #include "CIEventRuntimeObj.h"
 #include "SGWndRuntimeClass.h"
+#include "CIDecoAppear.h"                        // CIDecoAppear::SetFadeFromZero (0xA48A20)
 #include "CEntityManager.h"                     // g_pEntityManager (0x0110F7D8)
 #include "CCObjAnimation.h"                     // the model
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer::ReadBytes
@@ -21,8 +22,6 @@ LSet<DWORD>::Type g_setActiveEventZones;
 
 extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
-// CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 
 namespace
 {
@@ -131,7 +130,7 @@ void CIEventRuntimeObj::UpdateVisualState()
                 LoadModelWithFallback(&strModelPath, 1);
                 // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
                 CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-                SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+                static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
                 m_wRegionId = m_wSpawnRegionId;
                 m_vLocalPos = m_vSpawnPos;
                 SetAngle(m_fSpawnAngle);

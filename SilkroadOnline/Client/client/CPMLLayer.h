@@ -60,10 +60,21 @@ public:
         DWORD alignWord; // +0x04 low byte = alignment
     };
 
-    // CPMLLayer::_PMLResList (.?AU_PMLResList@CPMLLayer@@): the owned line-resource record, pool-allocated
-    // (CMemPool at 0xEEF010). Only pointers to it are stored in the line list, so the incomplete type is
-    // enough here; its full layout arrives with the resource-record wave.
-    struct _PMLResList;
+    // CPMLLayer::_PMLResList (.?AU_PMLResList@CPMLLayer@@): one layout line, pool-allocated from
+    // CMemPool<"PML007",_PMLResList,100,1> at 0xEEF010 (sizeof 0x20; New 0x9AEBA0 zeroes the scalars).
+    struct _PMLResList
+    {
+        _PMLResList() : kindAndPosition(0), ascent(0), spacing(0), alignment(0) {}
+
+        DWORD                   kindAndPosition; // +0x00
+        DWORD                   ascent;          // +0x04
+        DWORD                   spacing;         // +0x08 the line's height/spacing (FinalizeLayout)
+        char                    alignment;       // +0x0C 0 = inherit the previous line's
+        LVector<BYTE*>::Type    resources;       // +0x10 the line's resource items (first byte = kind)
+    };
+    C_ASSERT(offsetof(_PMLResList, alignment) == 0x0C);
+    C_ASSERT(offsetof(_PMLResList, resources) == 0x10);
+    C_ASSERT(sizeof(_PMLResList) == 0x20);
 
 public:
     // 0x9B1150: construct an empty layer (installs the vftable, zeroes the scalars). The six std::

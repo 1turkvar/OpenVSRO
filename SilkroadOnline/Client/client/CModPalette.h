@@ -32,6 +32,10 @@ public:
     // 0xC06B30: write the named set count + each named set, then the geometry set count + each.
     BOOL WriteToArchive(CJArchiveFm* ar);
 
+    // 0xC0B060: the set named name, created (pool-allocated, context m_pContext / dwPendingFlag, flag 2 for
+    // the name "ambient" else 0, the name stored) and registered when there is none yet.
+    CModDataSet* GetOrCreateSet(const LString& name, DWORD dwPendingFlag);
+
     // 0xC0B740: read the named sets then the geometry sets, each a pool-allocated CModDataSet.
     BOOL ReadFromArchive(CJArchiveFm* ar);
 

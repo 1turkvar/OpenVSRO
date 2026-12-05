@@ -29,6 +29,7 @@
 #include "IFDrawHelpers.h"                      // ISNGDynVB (g_pFontDynVB_EECD74)
 #include "CProcess.h"
 #include "CPSilkroad.h"                         // ShowQuitDialog (slot 40)
+#include "CPSMission.h"                         // UiRenderStateCallback (0x84C700): the world render-phase hook
 #include "CGWnd.h"
 #include "CGEffSoundBody.h"
 #include "CGFontTexture.h"
@@ -139,8 +140,6 @@ static void LoadRegionResources(LString* pstrIntroName, IFileManager* pFM, BYTE 
 static void InitializeSiegeFortressObjects();                                                         // 0x840A80
 // 0x531460: the model of stage nStage (0..2) of the structure dwRefObjId; NULL when it has none.
 LString* FindStageModel(DWORD dwRefObjId, int nStage);                                                // 0x531460
-// 0x84C700: the world's render-phase hook (phase 1: the interface render states).
-extern int __cdecl UiRenderStateCallback(int nPhase);                                                 // 0x84C700
 
 // Pack files and text tables.
 
@@ -2540,6 +2539,37 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
         }
     }
     return 0;
+}
+
+// 0x4FEA80
+void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem)
+{
+    for (BoundControlList::iterator it = g_listBoundControls.begin(); it != g_listBoundControls.end(); ++it)
+    {
+        const DWORD dwKey = it->dwKey;
+        // Only the guild flags (kind 0, first side) bound to this guild.
+        if ((dwKey & 0xFF000000) != 0 || (WORD)dwKey != dwGuildId || !g_pCGInterface)
+            continue;
+
+        const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+        ICompoundObj* pModel = it->pSlot->pModel;
+        if ((dwKey & 0xF0000) != 0)
+        {
+            if (bySide == 1)
+            {
+                pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pUnionEmblem));
+            }
+            else if (bySide == 2)
+            {
+                pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pGuildEmblem));
+                pModel->QueryGeometryTransform(1, 0, 1, reinterpret_cast<DWORD>(pUnionEmblem));
+            }
+        }
+        else
+        {
+            pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pGuildEmblem));
+        }
+    }
 }
 
 // 0x5004A0
