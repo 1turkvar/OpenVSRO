@@ -1,0 +1,470 @@
+#pragma once
+
+#include <windows.h>          // MSG, RECT
+#include <stddef.h>           // offsetof
+#include <d3dx9math.h>        // D3DXVECTOR3
+#include "BSLib/PoolStl.h"    // LList / LMap / LSet / LHashMap / LVector / LWString
+#include "CIFWnd.h"
+#include "CInterfaceResource.h"
+#include "CMessageBoxManager.h"
+#include "SNavDeadreckonView.h"
+#include "SGInterfaceTextRowA.h"
+#include "SGInterfaceTextRowB.h"
+#include "SGInterfaceValuePair.h"
+#include "SGInterfaceRecord1C.h"
+#include "SGInterfaceChatLine.h"
+#include "SGInterfaceCommandDef.h"
+#include "SGInterfaceActionBinding.h"
+
+class CObj;
+class CGWnd;
+class CSOItem;
+class CCameraWorking;
+class CCameraSlid;
+class CIGIDObject;
+class CMessageTipManager;
+class CItemReuseDelayManager;
+class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
+class CSkillRunTimeManager;    // unported
+class CAutoPotion;             // unported
+class CBattleArenaMgr;         // unported
+class CNIFWnd;
+class CIFMainPopup;            // unported
+class CNIFUnderMenuBar;        // unported
+class CIFMessageBox;
+class CIFHelperBubbleWindow;
+struct SFrPvpWndView;
+
+// CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
+// in-game interface root. One instance, g_pCGInterface (0x0110F80C), set by the constructor and
+// cleared by the destructor. Bases CIFWnd at +0 (primary vftable 0xDB95A4, 50 slots) with CTextBoard
+// at +0x84 (secondary vftable 0xDB955C). sizeof 0x854: the factory 0x78D890 allocates 2132 bytes.
+//
+// The panels are not members: they are created from the layout file resinfo\ginterface.txt into the
+// own CInterfaceResource at +0x36C and looked up by control id (FindValueByKey(id, 1)); the getters
+// below (GetMainPopup = id 25, ...) are those lookups. Only a few windows are cached as members.
+//
+// Overridden slots: 0, 1, 2, 3 (message map 0xDB8D30), 5 OnTimer 0x789820, 10 OnCreate 0x78C910,
+// 11 OnDestroy 0x787B60, 12 UpdateChildrenAndOrder 0x77B140, 17 DispatchInputTree 0x77C260,
+// 28 DefaultReject 0x78ABE0 (the item-drop confirmation), 36 OnMouseWheel 0x77B460; the rest are
+// CIFWnd's / CGWnd's. Secondary slot 0 is the this-adjusting destructor thunk 0x78C8F0.
+class CGInterface : public CIFWnd
+{
+public:
+    // --- slot overrides ---
+    virtual void* GetClassMetadataAddress();          // slot 0  (0x78C8E0)
+    virtual int GetClassMetadataValue();               // slot 1  (0x78C900)
+    virtual ~CGInterface();                            // slot 2  (0x78C210; deleting 0x78D870)
+    virtual void* GetSharedDispatchMetadata();         // slot 3  (0x7778A0)
+    virtual void OnTimer(DWORD dwTimerId);             // slot 5  (0x789820)
+    virtual char OnCreate(int nParam);                 // slot 10 (0x78C910)
+    virtual char OnDestroy();                          // slot 11 (0x787B60)
+    virtual void UpdateChildrenAndOrder();             // slot 12 (0x77B140)
+    virtual char DispatchInputTree(MSG* pMsg);         // slot 17 (0x77C260)
+    virtual char DefaultReject(CGWnd* pSource, int arg2, int nDepth);   // slot 28 (0x78ABE0)
+    virtual int OnMouseWheel(int nKeys, int nDelta, int x, int y);      // slot 36 (0x77B460)
+
+public:
+    // 0x78D050
+    CGInterface();
+
+    // 0x78D890 / 0x777690 (the runtime-class factory and deleter)
+    static CGInterface* CreateObject();
+    static void DestroyObject(CGInterface* pObject);
+
+    // --- panels by control id (inlined FindValueByKey(id, 1) on m_windows) ---
+    CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
+    CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
+    SFrPvpWndView*    GetFrPvpWnd();                        // 0x799A10 (id 187)
+    CGWnd*            GetCommunityTabWnd();                 // 0x7994F0
+    CGWnd*            GetCommunityWnd();                    // 0x799510 (id 176)
+    CIFWnd*           GetWnd300();                          // 0x799770
+    CIFWnd*           GetWnd301();                          // 0x799750
+    CIFWnd*           GetWnd304();                          // 0x7997D0
+    CGWnd*            GetAlarmGuideManager();               // 0x799900
+    CGWnd*            GetWorldMapWnd();                     // 0x799920
+    CIFWnd*           FindWindow98();                       // 0x798D10
+    CIFWnd*           GetWindow99();                        // 0x798D50
+    CIFWnd*           GetWindow55();                        // 0x799560
+    CIFWnd*           GetQuestInfoWindow();                 // 0x7995A0 (id 45)
+    CIFWnd*           GetCheckConfirmWindow();              // 0x7996E0
+
+    // --- cached members ---
+    CGWnd* GetQuickStateWnd()     { return m_pQuickStateWnd; }       // 0x777A40
+    CGWnd* GetQuickStateHalfWnd() { return m_pQuickStateHalfWnd; }   // 0x777A50
+    CIFHelperBubbleWindow* GetHelperBubble() { return m_pHelperBubble; }   // 0x798DB0
+    CGWnd* GetWindow103()         { return m_pWnd103; }              // 0x798DC0
+    CAutoPotion* GetAutoPotionManager() { return m_pAutoPotion; }    // 0x741300
+    DWORD GetSubstituteRefObjId() { return m_dwSubstituteRefObjId; } // 0x778E00
+    SNavDeadreckonView* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
+    CMessageBoxManager* GetMessageBoxManager() { return &m_msgBoxManager; }     // 0x778B90
+    DWORD GetSelectedObjectId()   { return m_dwSelectedObjectId; }   // 0x778B70
+    char  ReadInterfaceOptionByte() { return m_bInterfaceOption; }   // 0x778B60
+    char  WriteInterfaceOptionByte(char bValue) { m_bInterfaceOption = bValue; return bValue; }  // 0x778BE0
+    DWORD* GetSecondaryKeyBindings() { return m_adwSecondaryKeyBinding; }  // 0x778BF0
+    LList<SGInterfaceValuePair>::Type* GetPendingActionList() { return &m_listPendingActions; }  // 0x778EC0
+    BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
+    int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
+    CObj* GetTargetingObject()    { return m_pTargetingObject; }     // 0x7792D0
+    LList<DWORD>::Type* GetQuestInfoEntries() { return &m_listQuestInfo; }   // 0x72FEE0
+    int   GetQuestInfoEntryCount() { return m_nQuestInfoCount; }     // 0x72FEF0
+    void  SetScreenCoordinates(int x, int y) { m_nScreenX = x; m_nScreenY = y; }   // 0x799370
+
+    // 0x7789F0: remember the window pWnd in reference slot byIndex (0 / 1).
+    BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
+    // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
+    void  ClearMessageBoxReference(CObj* pWnd);
+    // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
+    BOOL  SetPendingResource(DWORD dwResource);
+    // 0x779430: delete the auxiliary object (CBattleArenaMgr, unported; its slot 0 is the deleting
+    // destructor) - not ported yet.
+    void  DestroyAuxiliaryObject();
+    // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
+    void  DestroyWindow520();
+    void  DestroyWindow521();
+    void  DestroyWindow522();
+    // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
+    // with alpha nAlpha, colour dwColor and the append flag nArg5.
+    void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
+    // 0x778190: dispatch the system message nTextId of type nType to the system message window.
+    void  ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5);
+    // 0x778AE0: show the Hwan gauge count byHwanCount (stored in the local player) on the player info
+    // window (control 11); bForce animates it even at 0.
+    void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
+    // 0x778DA0: clear the countdown value and stop timer 22.
+    void  StopTimer22();
+    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_n50C == -1) a changed
+    // value goes to the controller at once.
+    void  SetBaseValue(int nValue);
+    // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
+    void  ShowNotificationIfNonEmpty(const LWString* pText);
+    void  ShowNotificationIfNonEmpty42(const LWString* pText);
+    // 0x77C190: read the hotkey table (+0x514) and the interface option byte from
+    // Setting\SROptionSet.dat; FALSE when the file does not open.
+    BOOL  LoadControlSettings();
+    // 0x798B70 (stdcall, this unused): centre the interface window pWnd on the screen (slot 39).
+    void  CenterWndOnScreen(CGWnd* pWnd, int nUnused);
+    // 0x78DB50: start the camera tween (kind, range, the periods of timers 4 and 5).
+    void  StartCameraTween(int nKind, int nRange, int nTimer4Period, int nTimer5Period);
+    // 0x798FE0: add / remove the letter alarm guide icon (55) on the alarm guide manager.
+    void  ToggleLetterAlarmIcon(BYTE bOn);
+    // 0x799C30: load / remove the open-market interface (197, res_ui\open_market_2.2dt).
+    void  ToggleOpenMarketResources(BYTE bOpen);
+    // 0x799CC0: load (and place) / remove the free-PVP interface (187, res_uirpvp.2dt).
+    void  ToggleFrPvpWnd(BYTE bOpen);
+    // 0x799A20: put the free-PVP window at (screen width - 207, 77).
+    void  PositionFrPvpWnd();
+    // 0x79E5E0: when the server-event window (NIF 180) exists, toggle it and bring it up.
+    void  FocusServerEventWnd();
+    // 0x777A00: hide the window of control 161.
+    void  HideWnd161();
+    // 0x778C40: set the action flag (+0x4F8); a set flag also stamps the tick count (IsActionLocked
+    // drops it after 20 s).
+    void  SetActionFlag(BYTE bOn);
+    // 0x778E50: the three values at +0x4AC.
+    void  SetValues4AC(DWORD dwA, DWORD dwB, DWORD dwC);
+    // 0x778EF0 / 0x778F20: text row list n (1..3) of the A / B sets; NULL for another n.
+    LList<SGInterfaceTextRowA>::Type* GetTextRowListA(BYTE byList);
+    LList<SGInterfaceTextRowB>::Type* GetTextRowListB(BYTE byList);
+    // 0x779680: restart timer byTimerId with byPeriod (+0x708 keeps byPeriod * 1000).
+    void  RestartTimer(BYTE byTimerId, BYTE byPeriod);
+    // 0x783B70 / 0x783CB0 / 0x784F70: the queued actions {nAction, nParam}.
+    void  AddQueuedAction(int nAction, int nParam);
+    void  UpdateQueuedAction(int nAction, int nParam);
+    void  RemoveQueuedAction(int nAction);
+    // 0x783D00 / 0x784FE0: transient item byIndex (NULL past the end) / delete it.
+    CSOItem* GetTransientItem(BYTE byIndex);
+    void  DeleteTransientItem(BYTE byIndex);
+    // 0x78DB20
+    void  SetCameraDistanceBoth(float fDistance);
+    // 0x799140 (stdcall): the panel nId exists and is visible.
+    BOOL  IsWndVisible(int nId);
+    // 0x7992C0: hide the main popup (control 25).
+    void  HideMainPopupWnd();
+    // 0x799520 / 0x799540: the children 646 / 700 of NIF window 177.
+    CGWndBase* FindWnd177Child646();
+    CGWndBase* FindWnd177Child700();
+    // 0x799B70: remove the server-event window (NIF 180) when it exists.
+    void  CloseServerEventWnd();
+    // 0x799BC0 / 0x799C80: load / remove the reputation (166) / quest_re (188) interfaces.
+    void  ToggleReputationWnd(BYTE bOpen);
+    void  ToggleQuestReWnd(BYTE bOpen);
+    // 0x7990E0: flip the visibility of the quest list (NIF 76).
+    void  ToggleQuestListWindow();
+    // 0x7887E0 / 0x788750: the simple message box of kind byKind (NULL when none) / schedule its delete
+    // and forget it (asserts that it exists).
+    CGWnd* GetSimpleMsgBox(BYTE byKind);
+    void  CloseSimpleMsgBox(BYTE byKind);
+    // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
+    // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
+    // sound.
+    void  OnWndToggled(CGWnd* pWnd);
+    // 0x778DC0: start timer 11 with the period dwPeriod.
+    void  StartTimer11(DWORD dwPeriod);
+    // 0x77E0A0 / 0x77E0B0
+    void  ClearPendingActions();
+    void  ClearQueuedActions();
+    // 0x783BC0 / 0x783C10
+    void  AddPendingAction(int nAction, int nParam);
+    BOOL  HasPendingAction(int nAction);
+    // 0x789380 / 0x7893F0 / 0x789450: the owned-data map (key -> data).
+    BOOL  RegisterOwnedData(DWORD dwKey, void* pData);
+    void* FindOwnedData(DWORD dwKey);
+    void  RemoveOwnedData(DWORD dwKey);
+    // 0x789300: the bound value of an action (nSide 0 primary, 1 secondary); 0 when unbound.
+    DWORD GetActionBindingValue(int nSide, WORD wActionId);
+
+    // --- not ported yet (bodies in later units; see the queue release notes) ---
+    void  ClearEntryMap();                                                  // 0x785060
+    void  SetSelectedTarget(CIGIDObject* pTarget);                          // 0x778650 (NULL: none)
+    void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
+    void  RaiseOverlayWindows();                                            // 0x79A620 (OnWndToggled)
+    void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
+    void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
+    void  SetFortressReviveCount(int nCount);                               // 0x781120
+    void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
+    void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
+    void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
+    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270
+    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580
+    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420
+    void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
+    void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
+
+public:
+    CInterfaceResource m_windows;                 // +0x36C the panels (resinfo\ginterface.txt), by control id
+    BYTE   m_bCountdownActive;                    // +0x39C StartCountdown 0x780FE0 / OnTimer
+    BYTE   abyPad39D[3];
+    DWORD  m_dwCountdownDeadline;                 // +0x3A0 0x7FFFFFFF when idle
+    DWORD  m_dwCountdownValue;                    // +0x3A4 OnTimer / SetFortressReviveCount
+    CGWnd* m_pWnd161;                             // +0x3A8 control 161 (OnCreate)
+    CGWnd* m_pWnd410;                             // +0x3AC control 410 (OnCreate)
+    CGWnd* m_pQuickStateWnd;                      // +0x3B0 CIFQuickStateWnd (420): HP / MP bars of a player
+    CGWnd* m_pQuickStateHalfWnd;                  // +0x3B4 CIFQuickStateHalfWnd (421): HP bar of a monster / COS
+    float  m_afCameraOffset[3];                   // +0x3B8
+    int    m_nMouseX;                             // +0x3C4 HandleMouseInput
+    int    m_nMouseY;                             // +0x3C8
+    BYTE   m_by3CC;                               // +0x3CC 1
+    BYTE   m_bCameraFlag3CD;                      // +0x3CD camera update flags
+    BYTE   m_bCameraFlag3CE;                      // +0x3CE (CICharactor::ProcessActionFlagKind3)
+    BYTE   m_bWheelEnabled;                       // +0x3CF 1: OnMouseWheel zooms
+    float  m_afCameraMotion[5];                   // +0x3D0 UpdateCameraMotion 0x78E0E0
+    int    m_nCameraMode;                         // +0x3E4 0..2 (SetCameraMode 0x780420 / CycleCameraMode 0x780590)
+    float  m_fCameraDistance;                     // +0x3E8 the camera distance applied (OnCreate: the engine's)
+    float  m_fCameraZoom;                         // +0x3EC the wheel's target distance (10 .. 150)
+    float  m_f3F0;                                // +0x3F0
+    BYTE   m_by3F4;                               // +0x3F4 UpdateCameraCollision
+    BYTE   abyPad3F5[3];
+    float  m_f3F8;                                // +0x3F8 50.0
+    CCameraWorking* m_pCameraWorking;             // +0x3FC owned (operator new 0x118)
+    DWORD  m_dw400;                               // +0x400
+    DWORD  m_dw404;                               // +0x404
+    DWORD  m_adwTimerState[4];                    // +0x408 .. +0x414 OnTimer
+    float  m_f418;                                // +0x418
+    float  m_f41C;                                // +0x41C
+    DWORD  m_dw420;                               // +0x420
+    BYTE   m_by424;                               // +0x424
+    BYTE   abyPad425[3];
+    float  m_afCameraTarget[3];                   // +0x428 copied from the engine camera (OnCreate)
+    float  m_afCameraTargetOffset[3];             // +0x434 TranslateCameraTarget
+    DWORD  m_adw440[4];                           // +0x440 .. +0x44C
+    CCameraSlid* m_pCameraSlid;                   // +0x450 OnCreate (operator new 0x30); deleted by OnDestroy
+    BYTE   m_bTimer13Active;                      // +0x454 StartTimer13 0x781250 / OnTimer
+    BYTE   abyPad455[3];
+    LList<SGInterfaceTextRowA>::Type m_alistTextA[3];   // +0x458 / +0x464 / +0x470
+    LList<SGInterfaceTextRowB>::Type m_alistTextB[3];   // +0x47C / +0x488 / +0x494
+    LList<CSOItem*>::Type m_listTransientItems;   // +0x4A0 AddTransientEffect 0x78D900 (items deleted by the destructor)
+    DWORD  m_dw4AC;                               // +0x4AC
+    DWORD  m_dw4B0;                               // +0x4B0
+    DWORD  m_dw4B4;                               // +0x4B4
+    LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
+    LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
+    LMap<DWORD, SGInterfaceActionBinding*>::Type m_mapActionBindings;   // +0x4D0 GetActionBindingValue
+    LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
+    DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
+    DWORD  m_dw4EC;                               // +0x4EC OnTimer
+    DWORD  m_dw4F0;                               // +0x4F0
+    DWORD  m_dw4F4;                               // +0x4F4
+    BYTE   m_by4F8;                               // +0x4F8
+    BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
+    BYTE   abyPad4FA[2];
+    LSet<BYTE>::Type m_set4FC;                    // +0x4FC
+    BYTE   m_by508;                               // +0x508
+    BYTE   m_by509;                               // +0x509
+    BYTE   m_by50A;                               // +0x50A
+    BYTE   abyPad50B;
+    int    m_n50C;                                // +0x50C -1
+    DWORD  m_dw510;                               // +0x510
+    DWORD  m_adwPrimaryKeyBinding[33];            // +0x514 FillDefaultHotkeyVKs, then LoadControlSettings
+    DWORD  m_adwSecondaryKeyBinding[33];          // +0x598
+    DWORD  m_dw61C;                               // +0x61C
+    BYTE   m_by620;                               // +0x620
+    BYTE   abyPad621[3];
+    DWORD  m_dw624;                               // +0x624
+    DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
+    DWORD  m_dw62C;                               // +0x62C
+    DWORD  m_dw630;                               // +0x630
+    DWORD  m_dw634;                               // +0x634
+    float  m_f638;                                // +0x638 40.0
+    float  m_f63C;                                // +0x63C 20.0
+    DWORD  m_dw640;                               // +0x640
+    DWORD  m_dw644;                               // +0x644
+    BYTE   m_by648;                               // +0x648 0xFF (CICPlayer::OnTimer's death message box)
+    BYTE   m_by649;                               // +0x649
+    BYTE   m_by64A;                               // +0x64A
+    BYTE   m_by64B;                               // +0x64B
+    DWORD  m_dw64C;                               // +0x64C the command queue (constructor 0x7897B0): two dwords
+    DWORD  m_dw650;                               // +0x650
+    LVector<DWORD>::Type m_vecCommandQueue;       // +0x654 and a vector
+    BYTE   m_by664;                               // +0x664
+    BYTE   abyPad665[3];
+    LMap<BYTE, SGInterfaceCommandDef>::Type m_mapCommands;    // +0x668 config\command.txt
+    LHashMap<DWORD, SGInterfaceRecord1C>::Type m_hashBindings; // +0x674
+    LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
+    DWORD  m_nChatHistoryCount;                   // +0x6A8
+    SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
+    DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
+    CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
+    DWORD  m_dw700;                               // +0x700
+    BYTE   m_by704;                               // +0x704
+    BYTE   abyPad705[3];
+    DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
+    DWORD  m_dw70C;                               // +0x70C
+    LMap<DWORD, SGInterfaceValuePair>::Type m_map710;   // +0x710
+    BYTE   m_bHideStatusBars;                     // +0x71C no status bar is drawn over characters while set
+    BYTE   abyPad71D[3];
+    CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
+    CGWnd* m_pWnd30;                              // +0x724 control 30
+    CGWnd* m_pMainPopupWnd;                       // +0x728 control 25
+    CIFMessageBox* m_pMessageBox;                 // +0x72C control 31 (CreateMessageBox 0x782620)
+    CIFHelperBubbleWindow* m_pHelperBubble;       // +0x730 the tooltip bubble (control 97)
+    CGWnd* m_pWnd103;                             // +0x734 control 103
+    DWORD  m_dw738;                               // +0x738
+    DWORD  m_dw73C;                               // +0x73C
+    CGWnd* m_apWindowRef[2];                      // +0x740 SetWindowReference
+    CMessageBoxManager m_msgBoxManager;           // +0x748 the open message boxes
+    CMessageTipManager*     m_pMessageTip;        // +0x774 owned (operator new 0x30)
+    CSkillCoolTimeManager*  m_pSkillCoolTime;     // +0x778 owned (operator new 0x14)
+    CItemReuseDelayManager* m_pItemReuseDelay;    // +0x77C owned (operator new 0x28)
+    CSkillRunTimeManager*   m_pSkillRunTime;      // +0x780 owned (operator new 0x24)
+    LList<DWORD>::Type m_list784;                 // +0x784 OnTimer
+    DWORD  m_dw790;                               // +0x790
+    int    m_nScreenX;                            // +0x794 200 (SetScreenCoordinates)
+    int    m_nScreenY;                            // +0x798 200
+    BYTE   m_by79C;                               // +0x79C
+    BYTE   abyPad79D[3];
+    int    m_n7A0;                                // +0x7A0 64
+    DWORD  m_dw7A4;                               // +0x7A4
+    DWORD  m_dw7A8;                               // +0x7A8
+    DWORD  m_dw7AC;                               // +0x7AC
+    int    m_n7B0;                                // +0x7B0 -1
+    BYTE   m_by7B4;                               // +0x7B4 (0x7992E0) while set, CIFWnd::CloseWindow closes
+                                                  //        the store through the inventory toggle
+    BYTE   m_by7B5;                               // +0x7B5
+    BYTE   m_by7B6;                               // +0x7B6
+    BYTE   m_by7B7;                               // +0x7B7
+    WORD   m_wInputState;                         // +0x7B8 OnTimer
+    BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
+    BYTE   abyPad7BB;
+    LMap<BYTE, CGWnd*>::Type m_mapSimpleMsgBox;   // +0x7BC the simple message boxes by kind (CreateSimpleMsgBox 0x788270)
+    DWORD  m_dw7C8;                               // +0x7C8
+    BYTE   m_by7CC;                               // +0x7CC
+    BYTE   m_by7CD;                               // +0x7CD
+    BYTE   abyPad7CE[2];
+    float  m_f7D0;                                // +0x7D0 100.0 (UpdateCameraMotion)
+    BYTE   m_by7D4;                               // +0x7D4
+    BYTE   abyPad7D5[3];
+    DWORD  m_dw7D8;                               // +0x7D8
+    BYTE   m_by7DC;                               // +0x7DC
+    BYTE   abyPad7DD[3];
+    DWORD  m_adwArrowKey[3];                      // +0x7E0 UpdateArrowKeyMovement 0x77B070
+    int    m_nTargetingMode;                      // +0x7EC
+    int    m_nTargetingContext;                   // +0x7F0 -1
+    CObj*  m_pTargetingObject;                    // +0x7F4 owned CPreUseItem (MemCacheAlloc 0x20, ctor 0x629ED0)
+    LList<DWORD>::Type m_listQuestInfo;           // +0x7F8 GetQuestInfoEntries
+    int    m_nQuestInfoCount;                     // +0x804
+    LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
+    DWORD  m_dw814;                               // +0x814
+    DWORD  m_dwPendingResource;                   // +0x818 SetPendingResource / LoadPendingResource 0x779340
+    CBattleArenaMgr* m_pBattleArena;              // +0x81C GetOrCreateAuxiliaryObject 0x7793C0 (CICharactor::UpdateNameColor tests it)
+    CNIFWnd* m_pOpenMarket;                       // +0x820 a CNIFOpenMarket (unported; GetOrCreateWindow520)
+    CNIFWnd* m_pOpenMarketRegister;               // +0x824 a CNIFOpenMarketRegistrationWnd (GetOrCreateWindow521)
+    CNIFWnd* m_pOpenMarketBalance;                // +0x828 a CNIFOpenMarketBalanceWnd (GetOrCreateWindow522)
+    BYTE   m_bDragging;                           // +0x82C HandleMouseInput
+    BYTE   m_bDragMoved;                          // +0x82D
+    BYTE   abyPad82E[2];
+    int    m_nDragX;                              // +0x830
+    int    m_nDragY;                              // +0x834
+    LVector<DWORD>::Type m_vec838;                // +0x838
+    LMap<DWORD, void*>::Type m_mapOwnedData;      // +0x848 Register / Find / RemoveOwnedData (malloc'ed blocks)
+
+private:
+    CGInterface(const CGInterface&);              // not defined
+    CGInterface& operator=(const CGInterface&);   // not defined
+};
+
+C_ASSERT(sizeof(CGInterface) == 0x854);
+C_ASSERT(offsetof(CGInterface, m_windows)              == 0x36C);
+C_ASSERT(offsetof(CGInterface, m_dwCountdownDeadline)  == 0x3A0);
+C_ASSERT(offsetof(CGInterface, m_pQuickStateWnd)       == 0x3B0);
+C_ASSERT(offsetof(CGInterface, m_pQuickStateHalfWnd)   == 0x3B4);
+C_ASSERT(offsetof(CGInterface, m_bCameraFlag3CE)       == 0x3CE);
+C_ASSERT(offsetof(CGInterface, m_nCameraMode)          == 0x3E4);
+C_ASSERT(offsetof(CGInterface, m_pCameraWorking)       == 0x3FC);
+C_ASSERT(offsetof(CGInterface, m_afCameraTarget)       == 0x428);
+C_ASSERT(offsetof(CGInterface, m_pCameraSlid)          == 0x450);
+C_ASSERT(offsetof(CGInterface, m_alistTextA)           == 0x458);
+C_ASSERT(offsetof(CGInterface, m_alistTextB)           == 0x47C);
+C_ASSERT(offsetof(CGInterface, m_listTransientItems)   == 0x4A0);
+C_ASSERT(offsetof(CGInterface, m_listQueuedActions)    == 0x4B8);
+C_ASSERT(offsetof(CGInterface, m_listPendingActions)   == 0x4C4);
+C_ASSERT(offsetof(CGInterface, m_mapActionBindings)    == 0x4D0);
+C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
+C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
+C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);
+C_ASSERT(offsetof(CGInterface, m_set4FC)               == 0x4FC);
+C_ASSERT(offsetof(CGInterface, m_n50C)                 == 0x50C);
+C_ASSERT(offsetof(CGInterface, m_adwPrimaryKeyBinding) == 0x514);
+C_ASSERT(offsetof(CGInterface, m_adwSecondaryKeyBinding) == 0x598);
+C_ASSERT(offsetof(CGInterface, m_dwSelectedObjectId)   == 0x628);
+C_ASSERT(offsetof(CGInterface, m_f638)                 == 0x638);
+C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
+C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
+C_ASSERT(offsetof(CGInterface, m_by664)                == 0x664);
+C_ASSERT(offsetof(CGInterface, m_mapCommands)          == 0x668);
+C_ASSERT(offsetof(CGInterface, m_hashBindings)         == 0x674);
+C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
+C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
+C_ASSERT(offsetof(CGInterface, m_pAutoPotion)          == 0x6FC);
+C_ASSERT(offsetof(CGInterface, m_map710)               == 0x710);
+C_ASSERT(offsetof(CGInterface, m_bHideStatusBars)      == 0x71C);
+C_ASSERT(offsetof(CGInterface, m_pRootWnd)             == 0x720);
+C_ASSERT(offsetof(CGInterface, m_pHelperBubble)        == 0x730);
+C_ASSERT(offsetof(CGInterface, m_apWindowRef)          == 0x740);
+C_ASSERT(offsetof(CGInterface, m_msgBoxManager)        == 0x748);
+C_ASSERT(offsetof(CGInterface, m_pMessageTip)          == 0x774);
+C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
+C_ASSERT(offsetof(CGInterface, m_list784)              == 0x784);
+C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
+C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
+C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);
+C_ASSERT(offsetof(CGInterface, m_mapSimpleMsgBox)      == 0x7BC);
+C_ASSERT(offsetof(CGInterface, m_f7D0)                 == 0x7D0);
+C_ASSERT(offsetof(CGInterface, m_adwArrowKey)          == 0x7E0);
+C_ASSERT(offsetof(CGInterface, m_pTargetingObject)     == 0x7F4);
+C_ASSERT(offsetof(CGInterface, m_listQuestInfo)        == 0x7F8);
+C_ASSERT(offsetof(CGInterface, m_nQuestInfoCount)      == 0x804);
+C_ASSERT(offsetof(CGInterface, m_listTargetHighlights) == 0x808);
+C_ASSERT(offsetof(CGInterface, m_nScreenX)             == 0x794);
+C_ASSERT(offsetof(CGInterface, m_dwPendingResource)    == 0x818);
+C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
+C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
+C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);
+C_ASSERT(offsetof(CGInterface, m_vec838)               == 0x838);
+C_ASSERT(offsetof(CGInterface, m_mapOwnedData)         == 0x848);
+
+// 0x0110F80C: the interface (set by the constructor, cleared by the destructor).
+extern CGInterface* g_pCGInterface;
+
+struct SGWndRuntimeClass;
+extern SGWndRuntimeClass g_CGInterfaceRuntimeClass;

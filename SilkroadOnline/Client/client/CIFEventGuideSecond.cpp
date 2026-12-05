@@ -1,7 +1,7 @@
 #include "CIFEventGuideSecond.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,9 +14,7 @@ SGWndRuntimeClass g_CIFEventGuideSecondRuntimeClass("CIFEventGuideSecond", CIFEv
                                                     sizeof(CIFEventGuideSecond), 0);
 
 // --- foreign (unported) callees ---
-extern SGInterfaceView* g_pCGInterface;                                                  // 0x0110F80C
 // CGInterface::ToggleMentorMatchWnd: open (1) / close (0) the mentor matching window.
-extern void (__thiscall* CGInterface_ToggleMentorMatchWnd)(SGInterfaceView* pInterface, BYTE bOpen);  // 0x79C420
 // CGlobalDataManager (inlined accessor, index QueryModeSix): the object at +0xB6C asked (9, 6) through
 // its slot 1; 0 without one.
 extern int (__thiscall* CGlobalDataManager_QueryModeSix)(CGlobalDataManager* pManager);  // 0x8CBBE0
@@ -93,7 +91,7 @@ void CIFEventGuideSecond::RebuildGeometry()
 // slot 29 (0x765300)
 int CIFEventGuideSecond::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
-    CGInterface_ToggleMentorMatchWnd(g_pCGInterface, 1);
+    g_pCGInterface->ToggleMentorMatchWnd(1);
     CGlobalDataManager_QueryModeSix(&g_GlobalDataManager);   // result unused
     return 1;
 }

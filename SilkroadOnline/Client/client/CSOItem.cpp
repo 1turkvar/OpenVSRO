@@ -16,20 +16,16 @@
 #include "CItemEffect.h"                        // the expiry effect of SetRemainTime
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGuildMember.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SSkillWndView.h"                      // the mastery list of the skill window
 #include "SPlayerSkillLists.h"
 #include "SSkillListEntry.h"
 
 // --- foreign (unported) entry points ----------------------------------------------------------------
-extern SGInterfaceView* g_pCGInterface;                                                          // 0x0110F80C
 // The time stamp the time-limited items take when their time left is read (written elsewhere).
 extern DWORD g_dwItemTimeStamp;                                                                  // 0x0110F800
 class CIFMainPopup;
 class CIFEquipment;
-extern CIFMainPopup*  (__thiscall* CGInterface_GetMainPopup)(SGInterfaceView* pIface);           // 0x798D00 (window 25)
-extern void (__thiscall* CGInterface_ShowSystemMessage)(SGInterfaceView* pIface, int nType, int nTextId,
-                                                        DWORD dwColor, int nArg4, int nArg5);  // 0x778190
 extern CIFEquipment*  (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);              // 0x6A1D80
 extern CSOItem*       (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
@@ -1007,7 +1003,7 @@ bool CSOItem::CanTrade(BYTE bNotify)
         }
     }
     if (bNotify == 1 && !bCanTrade)
-        CGInterface_ShowSystemMessage(g_pCGInterface, 1, nTextId, COLOR_SYSTEM_WARNING, 0, 1);
+        g_pCGInterface->ShowSystemMessage(1, nTextId, COLOR_SYSTEM_WARNING, 0, 1);
     return bCanTrade;
 }
 
@@ -1056,7 +1052,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
             if ((int)GetRefObjData()->adwReqLevelType[i] <= (int)REQ_TYPE_MASTERY_MIN)
                 continue;
             SPlayerSkillLists::EntryMap& masteries =
-                CIFMainPopup_GetSkillWnd(CGInterface_GetMainPopup(g_pCGInterface))->lists.masteries;
+                CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.masteries;
             SPlayerSkillLists::EntryMap::iterator itMastery = masteries.find(GetRefObjData()->adwReqLevelType[i]);
             if (itMastery == masteries.end() || !itMastery->second)
                 continue;
@@ -1087,7 +1083,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
             for (int nSlot = 0; nSlot <= ARMOR_SLOT_LAST; ++nSlot)
             {
                 CSOItem* pWorn = CIFEquipment_GetEquipSlotObject(
-                    CIFMainPopup_GetSecondPanel(CGInterface_GetMainPopup(g_pCGInterface)), nSlot);
+                    CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()), nSlot);
                 if (pWorn->m_bValid && pWorn->GetRefObjData()
                     && STypeID(pWorn->GetRefObjData()->wTypeBits).IsGarment())
                     return false;
@@ -1098,7 +1094,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
             for (int nSlot = 0; nSlot <= ARMOR_SLOT_LAST; ++nSlot)
             {
                 CSOItem* pWorn = CIFEquipment_GetEquipSlotObject(
-                    CIFMainPopup_GetSecondPanel(CGInterface_GetMainPopup(g_pCGInterface)), nSlot);
+                    CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()), nSlot);
                 if (pWorn->m_bValid && pWorn->GetRefObjData())
                 {
                     STypeID worn(pWorn->GetRefObjData()->wTypeBits);

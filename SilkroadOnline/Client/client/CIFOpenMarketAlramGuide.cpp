@@ -1,6 +1,6 @@
 #include "CIFOpenMarketAlramGuide.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,10 +14,8 @@ SGWndRuntimeClass g_CIFOpenMarketAlramGuideRuntimeClass("CIFOpenMarketAlramGuide
                                                         sizeof(CIFOpenMarketAlramGuide), 0);
 
 // --- foreign (unported) callees ---
-extern SGInterfaceView* g_pCGInterface;                                                  // 0x0110F80C
 // CGInterface::ToggleOpenMarketResources: open (res_ui\open_market_2.2dt) / close (interface 197) the
 // open-market window.
-extern void (__thiscall* CGInterface_ToggleOpenMarketResources)(SGInterfaceView* pInterface, BYTE bOpen);  // 0x799C30
 // CNIFOpenMarket (inlined setter): the byte at +0x7A9, "opened from the alarm guide".
 extern BYTE (__thiscall* CNIFOpenMarket_SetOpenedFromGuide)(CNIFWnd* pMarket, BYTE bValue);  // 0x5CC570
 
@@ -94,7 +92,7 @@ void CIFOpenMarketAlramGuide::RebuildGeometry()
 int CIFOpenMarketAlramGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
     CNIFWnd* pMarket = g_NInterfaceResource.GetInterface(IFID_OPEN_MARKET);
-    CGInterface_ToggleOpenMarketResources(g_pCGInterface, 1);
+    g_pCGInterface->ToggleOpenMarketResources(1);
     CNIFOpenMarket_SetOpenedFromGuide(pMarket, 1);
     return 1;
 }
@@ -102,6 +100,6 @@ int CIFOpenMarketAlramGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y
 // slot 43 (0x55D8E0)
 char CIFOpenMarketAlramGuide::CloseWindow()
 {
-    CGInterface_ToggleOpenMarketResources(g_pCGInterface, 0);
+    g_pCGInterface->ToggleOpenMarketResources(0);
     return 1;
 }

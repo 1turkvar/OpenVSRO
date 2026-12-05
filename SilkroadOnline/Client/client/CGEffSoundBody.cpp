@@ -11,7 +11,7 @@
 #include "IResourceMgr.h"                       // CreateSoundInterface / DestroySoundInterface
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "SPrimSoundDesc.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CStreamingMusicPlayer.h"              // PlayStreamingMusic / StopStreamingMusic / SetStreamingMusicVolume
 #include "SNavCellView.h"                       // the ground under a character (footsteps)
 #include "Data/CSkillData.h"                   // SSkillRecord: the skill code names of the cues
@@ -101,13 +101,8 @@ const SSoundDispatchEntry CGEffSoundBody::s_dispatchTable[CGEffSoundBody::DISPAT
 
 // The render context (0x01112FB0): its resource manager (the inlined accessor 0xBBDA50) creates and
 // destroys the sound primitives; the effect-sound volume is published in it (inlined setter 0xBBDB30).
-// The game interface (CGInterface, unported).
-extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
 // Foreign functions (free, cdecl).
-// The system-message window of the interface: a formatted line in nChannel / color.
-extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChannel, DWORD dwColor, int nFlag,
-                                         const wchar_t* pszFormat, ...);                    // 0x778280
 // A formatted line in the debug console window (CIFConsole) pConsole.
 extern int  ConsolePrintf(CGWnd* pConsole, DWORD dwColor, const wchar_t* pszFormat, ...);  // 0x541DB0
 
@@ -627,7 +622,7 @@ int CGEffSoundBody::PlayDispatchedSound(const wchar_t* pszName, CIGIDObject* pOb
         if ( it == m_dispatchEntries.end() )
         {
             if ( g_bDevMode && g_pCGInterface )
-                ShowSystemMessageColorFormat(g_pCGInterface, kDevMessageChannel, kDevMessageColor, 1,
+                g_pCGInterface->ShowSystemMessageColorFormat(kDevMessageChannel, kDevMessageColor, 1,
                                              kMissingCueFormat, pszName);
             return 0;
         }
@@ -643,7 +638,7 @@ int CGEffSoundBody::PlayDispatchedSound(const wchar_t* pszName, CIGIDObject* pOb
     if ( it == m_dispatchEntries.end() && g_bDevMode )
     {
         if ( g_pCGInterface )
-            ShowSystemMessageColorFormat(g_pCGInterface, kDevMessageChannel, kDevMessageColor, 1,
+            g_pCGInterface->ShowSystemMessageColorFormat(kDevMessageChannel, kDevMessageColor, 1,
                                          L"Not Found Snd Play Handle(%s)", pszName);
         return 0;
     }
@@ -1094,7 +1089,7 @@ int CGEffSoundBody::PlayCueByName(const LWString& strKey, const Vector3* pPositi
     if ( it == m_effectSoundDefs.end() )
     {
         if ( g_bDevMode && g_pCGInterface )
-            ShowSystemMessageColorFormat(g_pCGInterface, kDevMessageChannel, kDevMessageColor, 1,
+            g_pCGInterface->ShowSystemMessageColorFormat(kDevMessageChannel, kDevMessageColor, 1,
                                          kMissingCueFormat, strKey.c_str());
         return 0;
     }
@@ -1152,7 +1147,7 @@ bool CGEffSoundBody::LoadCachedSound(const LString& strFile, IPrimSound** ppSoun
     LString strName(strFile, 0, LString::npos);
     int bLoaded = (*ppSound)->OnCreateFromArchive(&strName, &desc);
     if ( g_bDevMode && !bLoaded && g_pCGInterface )
-        ShowSystemMessageColorFormat(g_pCGInterface, kDevMessageChannel, kDevMessageColor, 1,
+        g_pCGInterface->ShowSystemMessageColorFormat(kDevMessageChannel, kDevMessageColor, 1,
                                      kMissingFileFormat, MultiToLWString(strFile.c_str()).c_str());
     return true;
 }

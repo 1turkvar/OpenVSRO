@@ -21,7 +21,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "SCharLodData.h"
 #include "Data/CSkillData.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SScreenVertexBufferView.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "TypeID.h"                             // STypeID: the trade-job monster predicates
@@ -37,7 +37,6 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 
 // The game interface singleton (the local character g_pLocalPlayer is declared in CICPlayer.h).
-extern SGInterfaceView* g_pCGInterface;  // 0x0110F80C
 
 // The record a CICMonster takes the interface's substitute ref object for (CPSMission's ctor sets it to
 // the record of a fixed id).
@@ -310,7 +309,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
     // The substitute record stands for the ref object the interface names.
     if (g_pSubstituteMonsterRecord && m_pCharRecord == g_pSubstituteMonsterRecord)
     {
-        m_dwRefObjId    = g_pCGInterface->dwSubstituteRefObjId;
+        m_dwRefObjId    = g_pCGInterface->m_dwSubstituteRefObjId;
         m_dwSubstituted = 1;
         m_pCharRecord   = g_GlobalDataManager.GetCharacterData(m_dwRefObjId);
     }

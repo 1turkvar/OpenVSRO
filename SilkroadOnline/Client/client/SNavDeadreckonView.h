@@ -4,8 +4,8 @@
 #include <stddef.h>   // offsetof
 
 // SNavDeadreckonView: a minimal view of the unported CNavigationDeadreckon, the sender of the local
-// character's movement packets. The game interface keeps one at CGInterface +0x6AC (see
-// SGInterfaceView). Only the fields SMovementCtl touches are named; no sizeof claim (CNavigationDeadreckon
+// character's movement packets. The game interface keeps one at CGInterface +0x6AC (CGInterface::m_navDeadreckon; see
+// CGInterface.h). Only the fields SMovementCtl touches are named; no sizeof claim (CNavigationDeadreckon
 // has more members past +0x48).
 struct SNavDeadreckonView
 {

@@ -3,18 +3,13 @@
 #include "CIFStatic.h"                 // g_CIFStaticRuntimeClass
 #include "CIFTileWnd.h"                // g_CIFTileWndRuntimeClass
 #include "CIFStretchWnd.h"             // g_CIFStretchWndRuntimeClass, LoadFrameTextures
+#include "CIFSlotWithHelp.h"           // g_CIFSlotWithHelpRuntimeClass, SetHelpTarget
 #include "CGFXMainFrame.h"             // g_pMainFrame: the interface fonts
 #include "SGWndRuntimeClass.h"
 #include "CRuntimeClassRegistry.h"     // the class-name lookup (0xB9B6A0)
 #include "IRMAnimation.h"
 #include "BSLib/BSDebug.h"             // BSAssertDialog
 #include <d3d9.h>                      // IDirect3DTexture9 / D3DSURFACE_DESC
-
-// --- unported window classes the layout configures ---
-// 0xEE9B18: the CIFSlotWithHelp runtime-class record.
-extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;
-// 0x66C3C0: CIFSlotWithHelp::SetHelpTarget(DWORD dwCommandId).
-extern void (__thiscall* CIFSlotWithHelp_SetHelpTarget)(CIFWnd* pWnd, DWORD dwCommandId);
 
 // SIRMResource::m_pAnimation and the window's animation settings are the same 0x1C-byte record.
 C_ASSERT(sizeof(SIRMAnimation) == sizeof(SIFAnimSettings));
@@ -151,7 +146,7 @@ char CInterfaceResource::CreateControlsFromLayout(LString strSection, CGWnd* pPa
         if ( SGWndRuntimeClass::IsDerivedFrom(g_RuntimeClassRegistry.FindClass(pRes->m_strClassName),
                                               &g_CIFSlotWithHelpRuntimeClass) )
         {
-            CIFSlotWithHelp_SetHelpTarget(pWnd, pRes->m_dwCommandID);
+            static_cast<CIFSlotWithHelp*>(pWnd)->SetHelpTarget(pRes->m_dwCommandID);
             if ( !pRes->m_wstrHelpString.empty() )
                 pWnd->SetTooltipText(&pRes->m_wstrHelpString);
         }

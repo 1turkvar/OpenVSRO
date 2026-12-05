@@ -2,7 +2,7 @@
 #include "CIFButton.h"
 #include "CControler.h"                         // g_pControler: the cursor position
 #include "SGWndRuntimeClass.h"
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>                               // IDirect3DTexture9 / D3DSURFACE_DESC
 #include <new>                                  // placement new
@@ -20,7 +20,6 @@ SGWndRuntimeClass g_CIFSliderCtrlRuntimeClass("CIFSliderCtrl", CIFSliderCtrl::Cr
 extern BYTE g_CIFSliderCtrlMessageMap_D9F640;
 
 // --- the game interface (unported; only its presence matters here) ---
-extern SGInterfaceView* g_pCGInterface;      // 0x0110F80C
 
 // --- the texture cache (unported) ---
 extern void*  AcquireCachedTextureByName(void* pName);              // 0x5008F0 -> resource in EAX

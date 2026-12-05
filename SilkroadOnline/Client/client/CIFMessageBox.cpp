@@ -6,7 +6,7 @@
 #include "CTextStringManager.h"                 // g_TextStringManager: the UI texts
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the default font, the quit process
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody (snd_window_open / _close)
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CIGIDObject.h"                        // GetGidObject
@@ -44,12 +44,8 @@ template <> BOOL CClassLink<CIFMessageBox>::ms_bAutoLink = TRUE;
 extern BYTE g_CIFMessageBoxMessageMap_D9B174;
 
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) ---
-extern SGInterfaceView*   g_pCGInterface;      // 0x0110F80C
+// --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // The interface's windows 300 / 304 / 301 (its resource map, FindValueByKey(id, true)).
-extern CIFWnd* (__thiscall* CGInterface_GetWnd300)(SGInterfaceView* pInterface);                        // 0x799770
-extern CIFWnd* (__thiscall* CGInterface_GetWnd304)(SGInterfaceView* pInterface);                        // 0x7997D0
-extern CIFWnd* (__thiscall* CGInterface_GetWnd301)(SGInterfaceView* pInterface);                        // 0x799750
 // Hands the answer and the box's name argument to the game's message handler, then closes the box.
 extern void (__stdcall* ExecuteActionAndClose)(CIFMessageBox* pBox, int bResult, LWString* pName);     // 0x777DD0
 
@@ -67,14 +63,7 @@ extern bool (__cdecl* IsSml2Text)(const LWString* pText);                       
 
 // --- more of the game interface ---
 // The interface's window 28 (the world map, a CNIFWorldMap) and window 176.
-extern CGWnd* (__thiscall* CGInterface_GetWorldMapWnd)(SGInterfaceView* pInterface);                    // 0x799920
-extern CGWnd* (__thiscall* CGInterface_GetWnd176)(SGInterfaceView* pInterface);                         // 0x799510
-extern void (__thiscall* CGInterface_StopTimer22)(SGInterfaceView* pInterface);                         // 0x778DA0
-extern void (__thiscall* CGInterface_SendPetItemAction)(SGInterfaceView* pInterface, int nAction, int nSlot1, int nSlot2); // 0x78FCF0
-extern void (__thiscall* CGInterface_RefreshPlayerActionState)(SGInterfaceView* pInterface, int nParam); // 0x7796D0
-extern void (__thiscall* CGInterface_CenterWndOnScreen)(SGInterfaceView* pInterface, CGWnd* pWnd, int nParam); // 0x798B70
 // A notice line with the text (nothing for an empty text).
-extern void (__thiscall* CGInterface_ShowNotificationIfNonEmpty)(SGInterfaceView* pInterface, const LWString* pText); // 0x77B580
 // CNIFWorldMap: open the map in destination mode nMode for the destination nDestination.
 extern void (__thiscall* CNIFWorldMap_SetDestinationMode)(CGWnd* pWorldMap, int nMode, int nDestination); // 0x622DD0
 
@@ -396,7 +385,7 @@ int CIFMessageBox::SetExtentAlias(int cx, int cy)
 // slot 23 (0x63B630)
 int CIFMessageBox::SetVisible(unsigned char bVisible)
 {
-    bool bInterfaceShown = reinterpret_cast<CGWnd*>(g_pCGInterface)->IsVisible() != 0;
+    bool bInterfaceShown = g_pCGInterface->IsVisible() != 0;
     if ( bVisible )
     {
         m_nQuantity = 1;
@@ -695,42 +684,42 @@ void CIFMessageBox::AcceptSelectionMessage()
 {
     m_request.nValue10 = m_nSelectionValue;
     if ( m_nSelectionValue )
-        CGInterface_GetWnd300(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
+        g_pCGInterface->GetWnd300()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
 
 // 0x63C060
 void CIFMessageBox::CancelSelectionMessage()
 {
-    CGInterface_GetWnd300(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
+    g_pCGInterface->GetWnd300()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
     SetVisible(0);
 }
 
 // 0x63C090
 void CIFMessageBox::AcceptSimpleSelectionMessage()
 {
-    CGInterface_GetWnd300(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
+    g_pCGInterface->GetWnd300()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
 
 // 0x63C0C0
 void CIFMessageBox::CancelSimpleSelectionMessage()
 {
-    CGInterface_GetWnd300(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
+    g_pCGInterface->GetWnd300()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
     SetVisible(0);
 }
 
 // 0x63C0F0
 void CIFMessageBox::OnButtonCancel()
 {
-    CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
+    g_pCGInterface->GetWnd304()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
     SetVisible(0);
 }
 
 // 0x63C120
 void CIFMessageBox::OnButtonCancel2()
 {
-    CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
+    g_pCGInterface->GetWnd304()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 0);
     SetVisible(0);
 }
 
@@ -744,7 +733,7 @@ void CIFMessageBox::ConfirmAction()
     else if ( dwType == 401 )
         m_request.byType = 19;
     m_request.dwFieldA4 = m_dwItemRefId;
-    CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
+    g_pCGInterface->GetWnd304()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
 
@@ -762,7 +751,7 @@ void CIFMessageBox::ConfirmNumericAction()
     else if ( dwType == 101 )
         m_request.byType = 18;
     m_request.dwFieldA4 = m_dwItemRefId;
-    CGInterface_GetWnd304(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
+    g_pCGInterface->GetWnd304()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, 1);
     SetVisible(0);
 }
 
@@ -784,8 +773,8 @@ void CIFMessageBox::CancelMessageBox()
     case MSGBOX_FORT_AIDE_REPAIR:
     case MSGBOX_FORT_STRUCTURE:
     case MSGBOX_FORT_STRUCTURE2:
-        if ( CGInterface_GetWnd301(g_pCGInterface) )
-            CGInterface_GetWnd301(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
+        if ( g_pCGInterface->GetWnd301() )
+            g_pCGInterface->GetWnd301()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
         break;
     default:
         BSDebugOutput("\xc5\xb8\xc0\xce\xc0\xc7 \xb1\xb8\xc1\xb6\xb8\xa6 \xb1\xe2\xb4\xd9\xb8\xb3\xb4\xcf\xb4\xd9.");   // "waiting for the other's rescue" (Korean, CP949)
@@ -893,18 +882,18 @@ void CIFMessageBox::AcceptMessageBox()
         ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     case MSGBOX_REPAIR_ALL:
-        CGInterface_SendPetItemAction(g_pCGInterface, 2, -1, -1);
+        g_pCGInterface->SendPetItemAction(2, -1, -1);
         ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     case MSGBOX_FORT_AIDE_REPAIR:
     case MSGBOX_FORT_STRUCTURE:
     case MSGBOX_FORT_STRUCTURE2:
-        if ( CGInterface_GetWnd301(g_pCGInterface) )
-            CGInterface_GetWnd301(g_pCGInterface)->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
+        if ( g_pCGInterface->GetWnd301() )
+            g_pCGInterface->GetWnd301()->SendCommandMessage(CMD_MSGBOX_ANSWER, (int)this, m_nAnswer);
         break;
     case MSGBOX_NO_ACCOUNT:
     case MSGBOX_SKILL_RESURRECTION:
-        CGInterface_StopTimer22(g_pCGInterface);
+        g_pCGInterface->StopTimer22();
         ExecuteActionAndClose(this, 1, &m_wstrName);
         break;
     default:
@@ -916,14 +905,14 @@ void CIFMessageBox::AcceptMessageBox()
         if ( g_pLocalPlayer->m_byEventTeam != 0xFF && !g_pCIFTimeDrivenWnd )
         {
             RECT rcNone = { 0, 0, 0, 0 };
-            CGWnd* pCountdown = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(g_pCGInterface),
+            CGWnd* pCountdown = CGWnd::CreateWnd(g_pCGInterface,
                                                  &g_CIFTimeDrivenWndRuntimeClass, &rcNone, 30008, 0);
             CIFTimeDrivenWnd_SetCountdown(pCountdown, 10000, 17,
                                           g_TextStringManager.GetText(L"UIIT_MSG_FLAGWAR_GO_TO_ZONE"));
             EnsureTimer10000(pCountdown);
-            CGInterface_CenterWndOnScreen(g_pCGInterface, pCountdown, 0);
+            g_pCGInterface->CenterWndOnScreen(pCountdown, 0);
         }
-        CGInterface_RefreshPlayerActionState(g_pCGInterface, 0);
+        g_pCGInterface->RefreshPlayerActionState(0);
         break;
     }
 }
@@ -935,10 +924,10 @@ void CIFMessageBox::OnButtonToggleInterface()
     if ( !g_pCGInterface )
         return;
     SetVisible(0);
-    CGInterface_GetWorldMapWnd(g_pCGInterface)->SetVisible(1);
-    CNIFWorldMap_SetDestinationMode(CGInterface_GetWorldMapWnd(g_pCGInterface), WORLDMAP_DESTINATION_MODE,
+    g_pCGInterface->GetWorldMapWnd()->SetVisible(1);
+    CNIFWorldMap_SetDestinationMode(g_pCGInterface->GetWorldMapWnd(), WORLDMAP_DESTINATION_MODE,
                                     m_nMsgType);
-    CGInterface_GetWorldMapWnd(g_pCGInterface)->RequestTailReorder();
+    g_pCGInterface->GetWorldMapWnd()->RequestTailReorder();
 }
 
 // 0x644510
@@ -947,8 +936,7 @@ void CIFMessageBox::AcceptPayloadMessage()
     bool bQuestInstance = m_params[LString("simple_msgbox_type")] == 4;
     if ( bQuestInstance && !(g_pLocalPlayer->m_wActiveStates & 1) )
     {
-        CGInterface_ShowNotificationIfNonEmpty(g_pCGInterface,
-                                               g_TextStringManager.GetText(L"UIIT_MSG_QUEST_INS_DEATH"));
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_QUEST_INS_DEATH"));
         return;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
@@ -2169,7 +2157,7 @@ void CIFMessageBox::SetInputBoxLayout(BYTE byType)
         m_pInputEdit->AddEditStyle(CIFEdit::EDIT_STYLE_NOTIFY_KEYS);
         m_pButtonOk->MoveTo(x + 95, y + 124);
         m_pButtonCancel->MoveTo(x + 183, y + 124);
-        m_pNotifyTarget = CGInterface_GetWnd176(g_pCGInterface);
+        m_pNotifyTarget = g_pCGInterface->GetCommunityWnd();
         break;
     }
 

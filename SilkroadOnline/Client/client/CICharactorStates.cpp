@@ -14,7 +14,7 @@
 #include "SSkillAfterimage.h"
 #include "SNavCellView.h"
 #include "SGameProcessView.h"                // g_pGameProcess (0x00EED870)
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "ICompoundObj.h"
 #include "CCObjAnimation.h"
 #include "AnimationSetNames.h"               // g_aAnimationSetNames (0x00EC6280)
@@ -28,7 +28,6 @@
 #include "gfx/gfxmainframe/FrameTime.h"      // g_fElapsedTime (0x0110F7FC)
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
-extern SGInterfaceView* g_pCGInterface;      // 0x0110F80C
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The skill decoration factory (data-section function pointer; the result is the CIDeco that the
@@ -45,7 +44,6 @@ extern void (__thiscall* CIDecoSkill_AutoCancelSkillAction)(SDecoSkillView* pDec
 // blend to the a,r,g,b colour pColor (0 .. 255) over fSeconds, hold it fHold.
 extern void (__thiscall* StartColorFade)(void* pWeatherObjects, const float* pColor, float fSeconds,
                                          float fHold);                                         // 0xA42D20
-extern void (__thiscall* CGInterface_RefreshPlayerActionState)(SGInterfaceView* pInterface, int nParam); // 0x7796D0
 // The X-Z distance from pFrom to pTo; pOutDelta (optional) gets the X-Z delta (free, unported).
 extern float ComputeRegionDistanceXZ(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta); // 0x9ECC70
 
@@ -244,7 +242,7 @@ void CICharactor::State1_Enter(int nPrevStates)
         if (pModelFile)
             GetCompoundObj()->Update(1, 1, 0.0f);
     }
-    CGInterface_RefreshPlayerActionState(g_pCGInterface, 0);
+    g_pCGInterface->RefreshPlayerActionState(0);
 }
 
 // 0xA59E30

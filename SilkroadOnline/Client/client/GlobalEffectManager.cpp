@@ -27,6 +27,7 @@
 #include "client/SSkillLight.h"
 #include "client/StringConvert.h"                  // MultiToLWString
 #include "client/Data/CItemData.h"                 // CItemData::GetRecord
+#include "CGInterface.h"                         // g_pCGInterface
 #include "client/Data/CSkillData.h"                // CSkillData::GetRecord, SSkillRecord
 #include "client/Data/RefShopLookups.h"            // g_GlobalDataManager (the item records)
 
@@ -98,12 +99,6 @@ CGlobalEffectManager g_GlobalEffectManager;   // 0x0110AF80
 // The pack file of pszPath exists (nArchive 1: Data.pk2, 2 / 4: Media.pk2 ...); otherwise a
 // "File Not Found" message box (pack mode only). Returns nonzero when it exists.
 extern int CheckFileExistsOrReportError(const char* pszPath, int nArchive, int nReserved);   // 0x83A330
-// The system-message window of the interface: a formatted line in nChannel / color.
-extern void ShowSystemMessageColorFormat(SGInterfaceView* pInterface, int nChannel, DWORD dwColor, int nFlag,
-                                         const wchar_t* pszFormat, ...);                    // 0x778280
-// The game interface (CGInterface, unported).
-struct SGInterfaceView;
-extern SGInterfaceView* g_pCGInterface;          // 0x0110F80C
 
 // The file-scope functions of GlobalEffectManager.cpp defined below.
 static void ReadCharacterEffectRecord(CStringProcessW** ppLine);     // 0xA9AE80
@@ -1635,13 +1630,13 @@ SSkillEffectDef* CGlobalEffectManager::FindSkillEffectDef(int nSkillId)
         if ( pSkill )
         {
             SSkillRecord* pRecord = pSkill->GetRecord();
-            ShowSystemMessageColorFormat(g_pCGInterface, kMissingEffectChannel, kMissingEffectColor, 1,
+            g_pCGInterface->ShowSystemMessageColorFormat(kMissingEffectChannel, kMissingEffectColor, 1,
                                          L"%s(%s)(%d) \xC2A4\xD0AC\xC774 \xC5F0\xCD9C \xB418\xC9C0 \xC54A\xC558\xB2E4",
                                          pRecord->strBasicGroup.c_str(), pRecord->strBasicName.c_str(), nKey);
         }
         else
         {
-            ShowSystemMessageColorFormat(g_pCGInterface, kMissingEffectChannel, kMissingEffectColor, 1,
+            g_pCGInterface->ShowSystemMessageColorFormat(kMissingEffectChannel, kMissingEffectColor, 1,
                                          L"%d \xC2A4\xD0AC\xC774 \xC5F0\xCD9C \xB418\xC9C0 \xC54A\xC558\xB2E4", nKey);
         }
     }

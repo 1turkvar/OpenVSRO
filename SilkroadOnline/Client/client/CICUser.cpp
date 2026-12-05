@@ -28,7 +28,7 @@
 #include "SScreenVertexBufferView.h"
 #include "SEquipCooldownWndView.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the interface windows by id
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "TypeID.h"                             // STypeID: the shield / job-suit predicates
 #include "WStringFromQuotedLine.h"              // the siege title text
 #include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks), g_fortressIconTextures
@@ -46,7 +46,6 @@ extern BYTE  g_bCaptureMode;             // 0x00EEF5F4  only some characters are
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
-extern SGInterfaceView*   g_pCGInterface;        // 0x0110F80C
 
 // The guilds the local guild is at war with (map at 0x00EEDC04).
 extern LMap<DWORD, DWORD>::Type g_guildWarMap;   // 0x00EEDC04
@@ -1003,7 +1002,7 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
     else if (dwStateBit == STATE_BIT_SWORD_CHAIN)
     {
         // The sword afterimages of SKILL_CH_SWORD_CHAIN_A on the weapon and shield parts.
-        if (!g_pCGInterface->byUnknown3CE)
+        if (!g_pCGInterface->m_bCameraFlag3CE)
             return;
         ICompoundObj* pModel = GetCompoundObj();
         int nShieldKey = pModel->FindResourceKeyByKind(PART_SHIELD);

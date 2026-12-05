@@ -30,7 +30,7 @@
 #include "SGuildView.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "SPartyMember.h"
 #include "CSOItem.h"                            // the equipment window slot items
@@ -1307,7 +1307,6 @@ NavPlace CICharactor::GetCurrentPlace() const
 extern SGWndRuntimeClass g_CICPlayerRuntimeClass;   // 0x00EF1B44  CICPlayer (the local character's class)
 extern SGWndRuntimeClass g_CICGuardRuntimeClass;   // 0x00EEF710  CICGuard
 extern SGWndRuntimeClass g_CIDecoSkillRuntimeClass;   // 0x0110A808  CIDecoSkill (runtime class of the skill decorations)
-extern SGInterfaceView*  g_pCGInterface;    // 0x0110F80C
 extern BYTE  g_bShowCharacterLabels;     // 0x00EC4B58  titles and names are drawn
 extern LString g_strRideBoneName;        // 0x00EC4CFC  the bone a rider sits on
 // The three action sources that hide the model's attachments (ProcessActionFlagKind2).
@@ -1357,7 +1356,6 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
-extern CIFMainPopup* (__thiscall* CGInterface_FindValueByKey)(SGInterfaceView* pInterface, int nKey, int nOne); // 0x8B51F0
 extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
 extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot);        // 0x6AB6E0
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
@@ -1665,7 +1663,7 @@ BYTE CICharactor::ProcessActionFlagKind3(int nSub, int nMode, int nValue, BYTE* 
 
     if (nMode == 0x2000)
     {
-        if (!g_pCGInterface->byUnknown3CE && nValue == 2)
+        if (!g_pCGInterface->m_bCameraFlag3CE && nValue == 2)
             return HasActionFlag(1) ? 1 : 0;
         return 1;
     }
@@ -1738,7 +1736,7 @@ void CICharactor::DrawNameLabels()
         return;
 
     // The name is highlighted (mask slot 5) while the character is the selected object.
-    DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
+    DWORD dwSelected = g_pCGInterface->m_dwSelectedObjectId;
     if (dwSelected && dwSelected == m_dwGID)
         m_nameFont.AddMaskSlot(CGFontTexture::SLOT_ALL, CGFontTexture::STYLE_BOLD);
     else if (m_nameFont.HasMaskInSlot(CGFontTexture::SLOT_CURRENT, CGFontTexture::STYLE_BOLD))
@@ -1801,7 +1799,7 @@ void CICharactor::DrawStatusBars()
     if (IsKindOf(&g_CICCosRuntimeClass) || IsKindOf(&g_CICMonsterRuntimeClass))
     {
         // Monsters and COS: one HP bar.
-        pWnd = g_pCGInterface->pQuickStateHalfWnd;
+        pWnd = g_pCGInterface->m_pQuickStateHalfWnd;
         if (!pWnd)
             return;
         bHalfBar = true;
@@ -1836,7 +1834,7 @@ void CICharactor::DrawStatusBars()
     else if (IsKindOf(&g_CICUserRuntimeClass))
     {
         // Players: HP and MP bars.
-        pWnd = g_pCGInterface->pQuickStateWnd;
+        pWnd = g_pCGInterface->m_pQuickStateWnd;
         if (!pWnd)
             return;
         bHalfBar = false;
@@ -1939,7 +1937,7 @@ BOOL CICharactor::ShouldDrawName()
 // 0x9CF050
 BOOL CICharactor::ShouldDrawStatusBars()
 {
-    if (g_pCGInterface->bHideStatusBars)
+    if (g_pCGInterface->m_bHideStatusBars)
         return FALSE;
     if (g_Game.m_gameOptions.bShowOwnBars && g_dwLocalPlayerGID == m_dwGID)
         return TRUE;
@@ -1967,7 +1965,7 @@ BOOL CICharactor::ShouldDrawStatusBars()
             return TRUE;
     }
 
-    DWORD dwSelected = g_pCGInterface->dwSelectedObjectId;
+    DWORD dwSelected = g_pCGInterface->m_dwSelectedObjectId;
     return g_Game.m_gameOptions.bShowTargetBars && IsKindOf(&g_CICMonsterRuntimeClass) && dwSelected
         && dwSelected == m_dwGID;
 }
@@ -2038,7 +2036,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorGm);
             return;
         }
-        if (g_pCGInterface->dwUnknown81C
+        if (g_pCGInterface->m_pBattleArena
             && !g_charDependentData.HasPartyMemberNamed(m_strName)
             && !IsExactKindOf(&g_CICPlayerRuntimeClass) && CanAttack(0))
         {
@@ -2056,7 +2054,7 @@ void CICharactor::UpdateNameColor()
         }
 
         // The equipment window's slot 8 item decides the job war sides.
-        CIFMainPopup*   pPopup = CGInterface_FindValueByKey(g_pCGInterface, 25, 1);   // inlined 0x798D00
+        CIFMainPopup*   pPopup = g_pCGInterface->GetMainPopup();   // inlined 0x798D00
         CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
         CSOItem*        pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
         int  bAttackable   = 0;

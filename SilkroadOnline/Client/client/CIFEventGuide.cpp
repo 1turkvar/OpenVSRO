@@ -1,7 +1,7 @@
 #include "CIFEventGuide.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CGEffSoundBody.h"                     // g_pSoundBody
-#include "SGInterfaceView.h"
+#include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSDebugOutput (0x49D640)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -14,12 +14,8 @@ SGWndRuntimeClass g_CIFEventGuideRuntimeClass("CIFEventGuide", CIFEventGuide::Cr
                                               sizeof(CIFEventGuide), 0);
 
 // --- foreign (unported) callees ---
-extern SGInterfaceView* g_pCGInterface;                                                  // 0x0110F80C
 // CGInterface::ShowGameGuideTopic: open the game-guide window at topic nState.
-extern void (__thiscall* CGInterface_ShowGameGuideTopic)(SGInterfaceView* pInterface, int nState,
-                                                         int nOpen);                     // 0x79E490
 // CGInterface (inlined getter): the alarm-guide bar (CAlramGuideMgrWnd, interface control 158).
-extern CGWnd* (__thiscall* CGInterface_GetAlarmGuideManager)(SGInterfaceView* pInterface);   // 0x799900
 // CAlramGuideMgrWnd::RemoveGuideWindow: drop (and schedule the delete of) the icon with control id
 // nControlId, then lay the bar out again.
 extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);  // 0x65C870
@@ -98,8 +94,8 @@ void CIFEventGuide::RebuildGeometry()
 // slot 29 (0x765050)
 int CIFEventGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
-    CGInterface_ShowGameGuideTopic(g_pCGInterface, m_nGuideState, 1);
-    CAlramGuideMgrWnd_RemoveGuideWindow(CGInterface_GetAlarmGuideManager(g_pCGInterface), GetControlId());
+    g_pCGInterface->ShowGameGuideTopic(m_nGuideState, 1);
+    CAlramGuideMgrWnd_RemoveGuideWindow(g_pCGInterface->GetAlarmGuideManager(), GetControlId());
     return 1;
 }
 

@@ -6,13 +6,10 @@
 #include "MsgStreamBuffer.h"      // CMsgStreamBuffer
 #include "StringConvert.h"        // MultiToWide (0x4FC700)
 #include "CTextStringManager.h"   // g_TextStringManager (0x00EEDE90)
-#include "SGInterfaceView.h"      // the game interface (CGInterface, unported)
+#include "CGInterface.h"      // the game interface (g_pCGInterface)
 
-// --- the game interface (CGInterface, unported; g_pCGInterface 0x110F80C) ---
-extern SGInterfaceView* g_pCGInterface;   // 0x0110F80C
+// --- the game interface (CGInterface, g_pCGInterface 0x110F80C) ---
 // Show pText as a notice unless it is empty (index name ShowNotificationIfNonEmpty42).
-extern void (__thiscall* CGInterface_ShowNotificationIfNonEmpty42)(SGInterfaceView* pInterface,
-                                                                   const LWString* pText);   // 0x77B5B0
 
 // Allocate the +0x44 entry buffer for a given entry count: the 3 reserved header DWORDs plus one DWORD
 // per entry. Ordinary operator new, as in the original (which then frees it with CRT free; operator new
@@ -138,7 +135,7 @@ void __SQuestContents::ReadFromPacket(CMsgStreamBuffer* pMsg)
         if ( m_text2.compare(0, m_text2.size(), strText.c_str(), strText.size()) != 0 )
         {
             if ( bKnownObjective )
-                CGInterface_ShowNotificationIfNonEmpty42(g_pCGInterface, &strText);
+                g_pCGInterface->ShowNotificationIfNonEmpty42(&strText);
             m_text2.assign(strText, 0, LWString::npos);
         }
     }
