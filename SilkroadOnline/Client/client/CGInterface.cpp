@@ -14,6 +14,7 @@
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
 #include "SkillCoolTimeManager.h"
+#include "AutoPotion.h"
 #include "SGroupWorldConfig.h"
 #include "ReuseDelay.h"                         // REUSE_DELAY_KIND_ITEM
 #include "CSOItem.h"
@@ -108,7 +109,6 @@
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 extern CSkillRunTimeManager* (__thiscall* CSkillRunTimeManager_Construct)(void* pMemory);          // 0x9C0320
 extern void (__thiscall* CSkillRunTimeManager_ScalarDelete)(CSkillRunTimeManager* p, unsigned int nFlags);   // 0x9C03C0
-extern CAutoPotion* (__thiscall* CAutoPotion_Construct)(void* pMemory);                            // 0x82D010
 extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
 extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
@@ -416,9 +416,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_adwArrowKey[0] = 0;
     m_adwArrowKey[1] = 0;
     m_adwArrowKey[2] = 0;
-    m_pAutoPotion = NULL;
-    if ( void* pMemory = operator new(0x3C) )
-        m_pAutoPotion = CAutoPotion_Construct(pMemory);
+    m_pAutoPotion = new CAutoPotion();
     for ( int i = 0; i < 3; ++i )
         m_alistTextA[i].clear();
     for ( int i = 0; i < 3; ++i )

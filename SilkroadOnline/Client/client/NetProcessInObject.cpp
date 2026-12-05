@@ -34,6 +34,7 @@
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
 #include "CGInterface.h"                // g_pCGInterface
+#include "AutoPotion.h"                // CAutoPotion (CGInterface +0x6FC)
 #include "CIFStorageRoom.h"             // the storage window's gold
 #include "CGScript.h"                   // the quest scripts
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
@@ -91,14 +92,6 @@ extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int n
 // 0x780EE0 / 0x7890C0 (CGInterface, index OnTargetChanged / ClearPendingObjectList).
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// CAutoPotion (CGInterface +0x6FC, unported): slot nSlot (0 health, 1 mana, 2 cure) is enabled / busy;
-// the potion checks after a value change.
-class CAutoPotion;
-extern bool (__thiscall* CAutoPotion_IsSlotEnabled)(CAutoPotion* pPotion, int nSlot);            // 0x82CE70
-extern bool (__thiscall* CAutoPotion_IsSlotBusy)(CAutoPotion* pPotion, int nSlot);               // 0x82CE80
-extern void (__thiscall* CAutoPotion_UpdateHealthPotion)(CAutoPotion* pPotion);                  // 0x82D0E0
-extern void (__thiscall* CAutoPotion_UpdateManaPotion)(CAutoPotion* pPotion);                    // 0x82D160
-extern void (__thiscall* CAutoPotion_UpdateCurePotion)(CAutoPotion* pPotion);                    // 0x82D1D0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 // 0x800030 (CIFMagicStateBoard, index HasState).
@@ -300,9 +293,6 @@ namespace
     const int   TARGETING_FORTRESS_ITEM = 11;       // CGInterface::m_nTargetingMode
     const BYTE  DELAY_KIND_FORTRESS_ITEM = 3;       // CIFDelayGaugeBoard::RemoveDelay
     const DWORD ABNORMAL_STATE_TARGET_LOST = 0x200;
-    const int   AUTO_POTION_HEALTH      = 0;        // CAutoPotion slots
-    const int   AUTO_POTION_MANA        = 1;
-    const int   AUTO_POTION_CURE        = 2;
     const WORD  COS_HUNGRY_LIMIT        = 3000;     // SCOSInfo::wHunger at or below: hungry
 
     const BYTE  EXP_FLAG_CAMP_VALUE     = 1;        // OnExperienceGain flag nibbles
@@ -1876,8 +1866,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_HEALTH) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_HEALTH) )
-                CAutoPotion_UpdateHealthPotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_HEALTH) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_HEALTH) )
+                pAutoPotion->UpdateHealthPotion();
         }
         else if ( pCos )
         {
@@ -1892,8 +1882,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_MANA) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_MANA) )
-                CAutoPotion_UpdateManaPotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_MANA) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_MANA) )
+                pAutoPotion->UpdateManaPotion();
         }
         else if ( pCos )
         {
@@ -1918,8 +1908,8 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
-            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_CURE) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_CURE) )
-                CAutoPotion_UpdateCurePotion(pAutoPotion);
+            if ( pAutoPotion->IsPotionEnabled(AUTO_POTION_CURE) && !pAutoPotion->IsPotionTimerRunning(AUTO_POTION_CURE) )
+                pAutoPotion->UpdateCurePotion();
         }
     }
     if ( pCharactor->IsKindOf(&g_CICPlayerRuntimeClass) == 1 )

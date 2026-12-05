@@ -27,7 +27,7 @@ class CMessageTipManager;
 class CItemReuseDelayManager;
 class CSkillCoolTimeManager;   // SkillCoolTimeManager.h
 class CSkillRunTimeManager;    // unported
-class CAutoPotion;             // unported
+class CAutoPotion;             // AutoPotion.h
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
 class CIFMainPopup;
