@@ -221,6 +221,12 @@ public:
     void OnGuildPointHistory(CMsgStreamBuffer* pMsg);
     // 0x885E50 [0xB302]: result 2 a friend request error (19) or the answer (refused / cancelled).
     void OnFriendRequestResult(CMsgStreamBuffer* pMsg);
+    // 0x886000 [0x7302]: another user asks to become a friend (message box 35; the friend window waits).
+    void OnFriendRequestReceived(CMsgStreamBuffer* pMsg);
+    // 0x886170 [0xB308]: result 1 the text of a stored letter (the letter window opens it), 2 an error (20).
+    void OnLetterText(CMsgStreamBuffer* pMsg);
+    // 0x8867A0 [0x34BA]: an event started / ended (the snow event also sets the weather).
+    void OnEventState(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
@@ -244,6 +250,8 @@ public:
     void OnGuildLeft(CMsgStreamBuffer* pMsg);
     // 0x88A770 [0x30EF]: a guild id enters (0) or leaves (1) the guild war set.
     void OnGuildWarListChange(CMsgStreamBuffer* pMsg);
+    // 0x88A820 [0x3207]: an object transforms (players also get the equipment of the new look).
+    void OnObjectTransform(CMsgStreamBuffer* pMsg);
     // 0x88B200 [0xB045]: the NPC / object selection answer: the NPC's functions, the vital values of a
     // non-user, the gate / shrine values, then the NPC window's menu (talk, flag war, arena, store,
     // teleport options) and the target windows; 2 an error (0x6007 the job item text).

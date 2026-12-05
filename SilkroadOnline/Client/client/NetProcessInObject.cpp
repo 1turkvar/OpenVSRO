@@ -225,6 +225,10 @@ namespace
     const UINT  WORLD_OPTION_WEATHER_TYPE      = 3; // SWorld::SetOption
     const UINT  WORLD_OPTION_WEATHER_INTENSITY = 4;
     const DWORD EVENT_SNOW              = 1;        // eventdata.txt: the snow event
+    const BYTE  EVENT_STATE_ENDED       = 0;        // OnEventState: SEventData::dwID
+    const BYTE  EVENT_STATE_RUNNING     = 1;
+    const BYTE  TID1_CHARACTER          = 1;        // OnObjectTransform: a player look (bionic 1 / 1)
+    const BYTE  TID2_PLAYER             = 1;
     const WORD  OPTION_DEFAULT_EF1B70   = 0x3211;   // ReadCharacterOptionWords: the defaults
     const WORD  OPTION_DEFAULT_EF1B72   = 0x3212;
     const WORD  OPTION_DEFAULT_EF1B74   = 0x13;
@@ -1016,6 +1020,37 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
         g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
         g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
     }
+}
+
+// 0x8867A0 [0x34BA]
+void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
+{
+    LWString strText;
+    DWORD dwEventId = 0;
+    BYTE byState = 0;
+    *pMsg >> dwEventId;
+    *pMsg >> byState;
+    // BUG(CL-1937): an event id without an eventdata.txt record is a NULL dereference.
+    CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId)->dwID = byState;   // the running state
+    if ( byState == EVENT_STATE_ENDED )
+    {
+        if ( dwEventId == EVENT_SNOW )
+        {
+            // The weather of the mission again.
+            SGameProcessView* pMission = GetCurrentMission();
+            g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, pMission->byWeatherType);
+            g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, pMission->byWeatherIntensity);
+            strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_END"), 0, LWString::npos);      // 0xDDBFEC
+        }
+    }
+    else if ( byState == EVENT_STATE_RUNNING && dwEventId == EVENT_SNOW )
+    {
+        g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
+        g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
+        strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_EVENT_START"), 0, LWString::npos);        // 0xDDC014
+    }
+    g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+    g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
 }
 
 // 0x8A7BD0
@@ -2238,4 +2273,34 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
     default:
         break;
     }
+}
+
+// 0x88A820 [0x3207]
+void CNetProcessIn::OnObjectTransform(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    DWORD dwRefObjId = 0;
+    BYTE byUnused = 0;
+    BYTE byItemCount = 0;
+    *pMsg >> dwGID;
+    *pMsg >> dwRefObjId;
+    // A player look carries the equipment items it shows.
+    LList<DWORD>::Type listEquipItems;
+    const SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwRefObjId);
+    if ( pRecord->Bionic() && pRecord->GetTID1() == TID1_CHARACTER && pRecord->GetTID2() == TID2_PLAYER )
+    {
+        *pMsg >> byUnused;
+        *pMsg >> byItemCount;
+        for ( int nItem = 0; nItem < byItemCount; ++nItem )
+        {
+            DWORD dwRefItemId = 0;
+            *pMsg >> dwRefItemId;
+            listEquipItems.push_back(dwRefItemId);
+        }
+    }
+    // (The original casts any object found to CICharactor.)
+    if ( CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGID) )
+        static_cast<CICharactor*>(pObject)->SetTransformObject(dwRefObjId, &listEquipItems);
+    if ( dwGID == g_dwLocalPlayerGID )
+        g_pCGInterface->ShowSystemMessageByType(5, g_TextStringManager.GetText(L"UIIT_MSG_CHAR_SKIN_CHANGE_SUCCESS")->c_str());   // 0xDDC600
 }

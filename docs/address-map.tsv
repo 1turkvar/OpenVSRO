@@ -29486,3 +29486,7 @@ sro_client	0x89b000	sub_89B000	CNetProcessThird::OnOpenMarketTicketEnd
 sro_client	0x8a31d0	sub_8A31D0	CNetProcessThird::OnOpenMarketRegistered
 sro_client	0x8a3470	sub_8A3470	CNetProcessThird::OnOpenMarketEntryState
 sro_client	0x8a38a0	sub_8A38A0	CNetProcessThird::OnOpenMarketMyPage
+sro_client	0x886000	sub_886000	CNetProcessIn::OnFriendRequestReceived
+sro_client	0x886170	sub_886170	CNetProcessIn::OnLetterText
+sro_client	0x8867a0	sub_8867A0	CNetProcessIn::OnEventState
+sro_client	0x88a820	sub_88A820	CNetProcessIn::OnObjectTransform

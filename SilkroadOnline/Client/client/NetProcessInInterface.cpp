@@ -1523,6 +1523,49 @@ void CNetProcessIn::OnFriendRequestResult(CMsgStreamBuffer* pMsg)
     FriendWnd()->m_byRequestState = 0;                  // inline 0x5A6300
 }
 
+// 0x886000 [0x7302]
+void CNetProcessIn::OnFriendRequestReceived(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwRequestId = 0;
+    DWORD dwRequesterId = 0;
+    LString strNameNarrow;
+    *pMsg >> dwRequestId;
+    *pMsg >> dwRequesterId;
+    *pMsg >> strNameNarrow;
+    LWString strName = MultiToLWString(strNameNarrow);
+    CIFMessageBox* pBox = g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+        g_pCGInterface, CIFMessageBox::MSGBOX_FRIEND_REQUEST, 2, g_dwLocalPlayerGID, strName);   // 0x77F0A0
+    if ( pBox )
+    {
+        pBox->SetParam("1", dwRequestId);
+        pBox->SetParam("2", dwRequesterId);
+    }
+    FriendWnd()->m_byRequestState = FRIEND_REQUEST_ASKED;      // inline 0x5A6300
+}
+
+// 0x886170 [0xB308]
+void CNetProcessIn::OnLetterText(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byIndex = 0;
+        LString strTextNarrow;
+        *pMsg >> byIndex;
+        *pMsg >> strTextNarrow;
+        LWString strText = MultiToLWString(strTextNarrow);
+        g_charDependentData.SetStoredEntryText(byIndex, strText);
+        static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->OpenLetterByIndex(byIndex);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
 // 0x8852C0 [0xB0F0]
 void CNetProcessIn::OnGuildCreated(CMsgStreamBuffer* pMsg)
 {

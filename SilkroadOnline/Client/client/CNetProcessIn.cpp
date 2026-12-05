@@ -226,9 +226,9 @@ namespace
         { 0x3305, NULL },  // 0x87FDD0
         { 0xB302, &CNetProcessIn::OnFriendRequestResult },
         { 0xB304, &CNetProcessIn::OnResultDwordError19 },
-        { 0x7302, NULL },  // 0x886000
+        { 0x7302, &CNetProcessIn::OnFriendRequestReceived },  // 0x886000
         { 0xB30B, &CNetProcessIn::OnLetterList },
-        { 0xB308, NULL },  // 0x886170
+        { 0xB308, &CNetProcessIn::OnLetterText },  // 0x886170
         { 0xB309, &CNetProcessIn::OnLetterSent },
         { 0xB30A, &CNetProcessIn::OnLetterDeleted },
         { 0x3B07, NULL },  // 0x886310
@@ -239,9 +239,9 @@ namespace
         { 0xB150, NULL },  // 0x8729E0
         { 0xB151, NULL },  // 0x872CD0
         { 0xB16A, NULL },  // 0x872FA0
-        { 0x3207, NULL },  // 0x88A820
+        { 0x3207, &CNetProcessIn::OnObjectTransform },  // 0x88A820
         { 0xB0ED, &CNetProcessIn::OnXmasEventResult },
-        { 0x34BA, NULL },  // 0x8867A0
+        { 0x34BA, &CNetProcessIn::OnEventState },  // 0x8867A0
         { 0xB402, &CNetProcessIn::OnUserNameFlags },
         { 0x0FFC, &CNetProcessIn::OnServerNotice },
         { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
