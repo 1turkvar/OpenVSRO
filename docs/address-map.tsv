@@ -31983,3 +31983,11 @@ sro_client	0x81fb70	sub_81FB70	SInterfaceNetSender::SendGuildInvite
 sro_client	0x81fdc0	sub_81FDC0	SInterfaceNetSender::SendRequest70FA
 sro_client	0x81fe80	sub_81FE80	SInterfaceNetSender::SendGuildMasterRelease
 sro_client	0x81ff50	sub_81FF50	SInterfaceNetSender::SendGuildMasterLeave
+sro_client	0x821920	sub_821920	SInterfaceNetSender::RequestWinterEventExchange
+sro_client	0x8223a0	sub_8223A0	SInterfaceNetSender::SendUIEvent
+sro_client	0x824190	sub_824190	SInterfaceNetSender::SendGuildExpel
+sro_client	0x824760	sub_824760	SInterfaceNetSender::SendLetter
+sro_client	0x825490	sub_825490	SInterfaceNetSender::SendMultiLetter
+sro_client	0x826460	sub_826460	SInterfaceNetSender::SendItemMallPurchase
+sro_client	0x81e3b0	sub_81E3B0	SInterfaceNetSender::SendStallUpdate
+sro_client	0x82f2b0	sub_82F2B0	SItemExtraData::FindStream

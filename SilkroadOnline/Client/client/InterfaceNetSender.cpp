@@ -27,9 +27,20 @@
 #include "CCharacterDependentData.h"            // g_charDependentData: the party settings
 #include "SPartyInfo.h"
 #include "CPSMission.h"                         // g_pGameProcess (the teleport sets its state)
+#include "CIFMainPopup.h"
+#include "CIFInventory.h"
+#include "CSOItem.h"                            // GetRefObjData
+#include "SUIEventInfo.h"
+#include "SItemOperation.h"                     // the item mall purchase (request 0x7034)
+#include "SGuildMember.h"
+#include "Data/CItemData.h"                     // SItemRecord
+#include "Data/CRefShopGroupData.h"
 
 // 0x00EECBF4: the sender (no data).
 SInterfaceNetSender g_InterfaceNetSender;
+
+// 0x00EEB198 (CIF_NPCTalk.cpp): the fortress of the last fortress option (request type 32).
+extern DWORD g_dwNpcTalkFortressId;
 
 // 0x7B07A0 (CIFDelayGaugeBoard, inline getter; unported): the delay state of the gauge board (window 40).
 extern DWORD (__thiscall* CIFDelayGaugeBoard_GetDelayState)(CIFWnd* pBoard);                    // 0x7B07A0
@@ -1630,5 +1641,290 @@ void SInterfaceNetSender::SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BY
         msg << STONE_REQUEST_ATTRIBUTE;
     msg << (BYTE)pSlots->size();
     WriteInventorySlots(msg, *pSlots);
+    Send(msg);
+}
+
+// --- the remaining senders of 0x821920 .. 0x826460 ---
+
+namespace
+{
+    enum
+    {
+        OPCODE_ITEM_OPERATION           = 0x7034,
+        OPCODE_UI_EVENT                 = 0x705E,
+        OPCODE_WINTER_EVENT_EXCHANGE    = 0x70ED,
+        OPCODE_GUILD_EXPEL              = 0x70F4,
+        OPCODE_LETTER_SEND              = 0x7309,
+        OPCODE_MULTI_LETTER_SEND        = 0x730C,
+    };
+
+    // SUIEventInfo::byType values with a request layout of their own.
+    const BYTE UI_EVENT_TYPE_10         = 10;       // {byType, dwSenderId, dwFieldB8}
+    const BYTE UI_EVENT_TYPE_22         = 22;       // 22 / 23: {dwTargetId, byType, dwSenderId}
+    const BYTE UI_EVENT_TYPE_23         = 23;
+    const BYTE MULTI_LETTER_GUILD       = 1;        // SendMultiLetter's byKind (only 1 / 2 are written)
+    const BYTE MULTI_LETTER_UNION       = 2;
+    const BYTE ITEM_OPERATION_ITEM_MALL = 24;       // SItemOperation::byOperation of an item mall purchase
+    const int  PAYMENT_DEVICE_SILK_POINT = 4;       // the silk point price of SPackagePaymentData
+    const int  TEXT_GUILD_EXPEL_INVALID = 19487;
+    const wchar_t kszWinterEventItem[]  = L"ITEM_ETC_E041225_RED_SOCKS";
+}
+
+// 0x821920
+void SInterfaceNetSender::RequestWinterEventExchange()
+{
+    // The inventory is searched for the event's red socks, but the slot found is never used (the
+    // request has no body; the server does the check).
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+    for ( int nSlot = 0; nSlot < pInventory->GetItemListSize(); ++nSlot )
+    {
+        CSOItem* pItem = pInventory->GetItemAt(nSlot);
+        if ( pItem && pItem->GetRefObjData() && pItem->GetRefObjData()->strCodeName == kszWinterEventItem )
+            break;
+    }
+    SendEmpty(OPCODE_WINTER_EVENT_EXCHANGE);
+}
+
+// 0x8223A0
+void SInterfaceNetSender::SendUIEvent(SUIEventInfo* pEvent)
+{
+    if ( !BeginNetRequest(OPCODE_UI_EVENT, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_UI_EVENT);
+    msg.BeginWrite();
+    if ( pEvent->byType == UI_EVENT_TYPE_10 )
+    {
+        msg << pEvent->byType << pEvent->dwSenderId << pEvent->dwFieldB8;
+        Send(msg);
+        return;
+    }
+    if ( pEvent->byType == UI_EVENT_TYPE_22 || pEvent->byType == UI_EVENT_TYPE_23 )
+    {
+        msg << pEvent->dwTargetId << pEvent->byType << pEvent->dwSenderId;
+        Send(msg);
+        return;
+    }
+
+    msg << pEvent->dwField00 << pEvent->byType;
+    switch ( pEvent->byType )
+    {
+    case 0: case 3: case 5: case 13: case 17: case 24: case 25: case 27: case 29: case 30: case 31:
+        msg << pEvent->dwSenderId;
+        break;
+    case 1:
+        msg << pEvent->dwSenderId << pEvent->wField0E;
+        break;
+    case 2:
+        msg << pEvent->dwSenderId << pEvent->nValue10;
+        break;
+    case 4:
+        msg << pEvent->dwSenderId << pEvent->byField20;
+        break;
+    case 7: case 8:
+        msg << pEvent->dwSenderId << pEvent->byField28;
+        break;
+    case 11:
+        msg << pEvent->dwSenderId << pEvent->dwFieldB8 << pEvent->byField98;
+        break;
+    case 12:
+        msg << pEvent->dwSenderId << pEvent->dwFieldB8;
+        break;
+    case 14: case 18:
+        msg << pEvent->dwSenderId << pEvent->dwFieldA4 << pEvent->wFieldA8;
+        break;
+    case 15: case 19:
+        msg << pEvent->dwSenderId << pEvent->dwFieldA4;
+        break;
+    case 16: case 20:
+    {
+        // The count is capped at the stack size of the item (+0x1C0 of its record).
+        SItemRecord* pItem = g_GlobalDataManager.GetItemData(pEvent->dwFieldA4);
+        msg << pEvent->dwSenderId << pEvent->dwFieldA4;
+        if ( (int)pEvent->wFieldA8 <= (int)pItem->dwExt1C0 )
+            msg << pEvent->wFieldA8;
+        else
+            msg << (WORD)pItem->dwExt1C0;
+        break;
+    }
+    case 21:
+        msg << pEvent->dwSenderId << pEvent->wFieldC2;
+        break;
+    case 26:
+        msg << pEvent->dwSenderId << WideToLString(pEvent->strText);
+        break;
+    case 28:
+        msg << pEvent->dwSenderId << pEvent->dwFieldE4;
+        break;
+    case 32:
+        msg << g_dwNpcTalkFortressId;
+        break;
+    default:
+        break;
+    }
+    Send(msg);
+}
+
+// 0x824190
+void SInterfaceNetSender::SendGuildExpel(DWORD dwMemberId)
+{
+    SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
+    if ( !pMember )
+        return;
+    // Neither the guild master nor the player himself can be expelled.
+    const bool bInvalid = g_charDependentData.IsGuildMaster(pMember->strName)
+                       || pMember->strName == g_pLocalPlayer->GetCharName();
+    if ( bInvalid )
+    {
+        g_pCGInterface->ShowSystemMessage(16, TEXT_GUILD_EXPEL_INVALID, SYSTEM_TEXT_COLOR, 0, 1);
+        return;
+    }
+    const LString strName = WideToLString(pMember->strName);
+    if ( !BeginNetRequest(OPCODE_GUILD_EXPEL, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_GUILD_EXPEL);
+    msg.BeginWrite();
+    msg.WriteString(strName.c_str());
+    Send(msg);
+}
+
+// 0x824760
+void SInterfaceNetSender::SendLetter(LWString* pAddressee, LWString* pText)
+{
+    const LWString strName = SanitizeQuotesAndSemicolon(*pAddressee);
+    const LWString strText = SanitizeQuotesAndSemicolon(*pText);
+    // A '*' name is a job suit's (the letter is refused).
+    // BUG(CL-2043): the test asks whether the TEXT is empty instead of the addressee.
+    if ( !strText.empty() && pAddressee->substr(0, 1) == L"*" )
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_MEMO_NOTUSE_JOB")->c_str());
+        return;
+    }
+    const LString strNameNarrow = WideToLString(strName);
+    if ( !BeginNetRequest(OPCODE_LETTER_SEND, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_LETTER_SEND);
+    msg.BeginWrite();
+    msg << strNameNarrow << WideToLString(strText);
+    Send(msg);
+}
+
+// 0x825490
+void SInterfaceNetSender::SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind)
+{
+    const BYTE byCount = (BYTE)pNames->size();
+    const LWString strSafeText = SanitizeQuotesAndSemicolon(strText);
+    if ( !BeginNetRequest(OPCODE_MULTI_LETTER_SEND, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_MULTI_LETTER_SEND);
+    msg.BeginWrite();
+    if ( byKind == MULTI_LETTER_GUILD || byKind == MULTI_LETTER_UNION )
+        msg << byKind;
+    msg << byCount;
+    for ( LVector<LWString>::Type::const_iterator it = pNames->begin(); it != pNames->end(); ++it )
+        msg.WriteString(WideToLString(SanitizeQuotesAndSemicolon(*it)).c_str());
+    msg.WriteString(WideToLString(strSafeText).c_str());
+    Send(msg);
+}
+
+// 0x826460
+void SInterfaceNetSender::SendItemMallPurchase(DWORD dwPackageId, DWORD dwShopId, BYTE byTab, BYTE bySlot,
+                                               WORD wQuantity, int nUnused, __int64 llPointPrice,
+                                               LString strItemCode)
+{
+    SItemOperation op;
+    const BYTE byShopIndex = g_GlobalDataManager.FindShopIndexInGroup(dwShopId);
+    const WORD wMallGroupId = g_GlobalDataManager.FindItemMallShopGroup()->GetData()->wGroupID;
+    op.byOperation = ITEM_OPERATION_ITEM_MALL;
+    op.by002 = byTab;
+    op.bySlotFrom = bySlot;
+    op.w012 = wMallGroupId;
+    op.by014 = byShopIndex;
+    op.strName = strItemCode;
+    op.wQuantity = wQuantity;
+    op.dwObjectId = dwPackageId;
+    op.payment.SetPrice(PAYMENT_DEVICE_SILK_POINT, llPointPrice);   // (inlined)
+    if ( BeginNetRequest(OPCODE_ITEM_OPERATION, FALSE) )
+    {
+        CMsgStreamBuffer msg(OPCODE_ITEM_OPERATION);
+        msg.BeginWrite();
+        op.Serialize(&msg, 0);
+        Send(msg);
+    }
+    BSDebugOutput("SendNetMsgItemMall : ShopID(%d), Tab(%d), Index(%d)", dwShopId, byTab, bySlot);
+}
+
+namespace
+{
+    enum
+    {
+        OPCODE_STALL_UPDATE             = 0x70BA,
+    };
+
+    // SendStallUpdate's byType.
+    enum EStallUpdate
+    {
+        STALL_UPDATE_ROW        = 1,    // the price and quantity of a row
+        STALL_UPDATE_ADD_ITEM   = 2,    // a new item from the inventory
+        STALL_UPDATE_REMOVE_ROW = 3,
+        STALL_UPDATE_BYTE_4     = 4,
+        STALL_UPDATE_OPEN       = 5,    // open / close the stall
+        STALL_UPDATE_MESSAGE    = 6,    // the owner message
+        STALL_UPDATE_TITLE      = 7,
+    };
+    const int TEXT_STALL_ITEM_NOT_SELLABLE = 15426;
+}
+
+// 0x81E3B0
+void SInterfaceNetSender::SendStallUpdate(BYTE byType, BYTE bySlot, BYTE byInventorySlot, WORD wQuantity,
+                                          __int64 n64Price, BYTE bOpen, BYTE byArg8, const wchar_t* pszMessage,
+                                          const wchar_t* pszTitle, WORD wFlags)
+{
+    const BYTE byItemSlot = (BYTE)(byInventorySlot + INVENTORY_SLOT_OFFSET);
+    DWORD dwTypeGroup = 0;
+    if ( byType == STALL_UPDATE_ADD_ITEM )
+    {
+        CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(byInventorySlot);
+        SFmnTidGroupMapRecord* pGroup = g_GlobalDataManager.FindFmnTidGroup(pItem->GetRefObjData()->wTypeBits);
+        if ( !pGroup )
+        {
+            g_pCGInterface->ShowSystemMessage(10, TEXT_STALL_ITEM_NOT_SELLABLE, SYSTEM_TEXT_COLOR, 0, 1);
+            return;
+        }
+        // BUG(CL-2035): the address of the type group record is sent, not its id.
+        dwTypeGroup = reinterpret_cast<DWORD>(pGroup);
+    }
+    if ( !BeginNetRequest(OPCODE_STALL_UPDATE, FALSE) )
+        return;
+    CMsgStreamBuffer msg(OPCODE_STALL_UPDATE);
+    msg.BeginWrite();
+    msg << byType;
+    switch ( byType )
+    {
+    case STALL_UPDATE_ROW:
+        msg << bySlot << wQuantity << n64Price << wFlags;
+        break;
+    case STALL_UPDATE_ADD_ITEM:
+        msg << bySlot << byItemSlot << wQuantity << n64Price << dwTypeGroup << wFlags;
+        break;
+    case STALL_UPDATE_REMOVE_ROW:
+        msg << bySlot << wFlags;
+        break;
+    case STALL_UPDATE_BYTE_4:
+        msg << byArg8;
+        break;
+    case STALL_UPDATE_OPEN:
+        msg << bOpen << wFlags;
+        break;
+    case STALL_UPDATE_MESSAGE:
+    case STALL_UPDATE_TITLE:
+    {
+        LString strText;
+        WideToMulti(byType == STALL_UPDATE_MESSAGE ? pszMessage : pszTitle, &strText);
+        msg.WriteString(strText.c_str());
+        break;
+    }
+    default:
+        break;
+    }
     Send(msg);
 }
