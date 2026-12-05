@@ -5,6 +5,7 @@
 #include "CIFStatic.h"
 #include "CIFTextBox.h"                         // g_pScriptLogTextBox (CGScript.cpp)
 #include "CIFTreeCtrl.h"
+#include "CIFEventGate.h"
 #include "CIFVerticalScroll.h"
 #include "CIFPopupListCtrl.h"
 #include "CICUser.h"
@@ -81,7 +82,6 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass;     // 0x00EE7818 CIFCameraDataWnd (unported)
 extern SGWndRuntimeClass g_CIFCameraDataMainWndRuntimeClass; // 0x00EE77F8 CIFCameraDataMainWnd (unported)
-extern SGWndRuntimeClass g_CIFEventGateRuntimeClass;  // 0x00EE9A08  CIFEventGate (unported)
 extern SGWndRuntimeClass g_CIFConsoleObjRuntimeClass; // 0x00EE7888  CIFConsoleObj (unported)
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
@@ -104,10 +104,6 @@ extern void (__thiscall* CClientMsg_QueueMessage)(CGame* pGame, CMsgStreamBuffer
 // 0x8B00F0 (STimeCheck, index InitTimer): start the local-time clock.
 extern BOOL (__thiscall* STimeCheck_InitTimer)(STimeCheck* pTimer, DWORD dwRealTime, DWORD dwDay, DWORD dwHour,
                                                DWORD dwMinute, int nSecond);                       // 0x8B00F0
-// CIFEventGate (unported): read the gate layout from the reader with the separators; push the texts.
-extern BOOL (__thiscall* CIFEventGate_ReadInterfaceDefinition)(CIFWnd* pGate, CStringLineReaderW* pReader,
-                                                               STRING_SEPARATORS_W* pSeparators);   // 0x65D9E0
-extern void (__thiscall* CIFEventGate_RefreshTexts)(CIFWnd* pGate);                                  // 0x65D470
 // The camera tool (unported CIFCameraDataWnd / CIFCameraDataMainWnd and their camera object): the
 // key window's camera object (+0x3A4, inlined accessor), the object's path (+0x168, inlined accessor),
 // the object's region / focus point / angles, the main window's object; the path saved as a camera
@@ -3213,13 +3209,13 @@ int CIFConsole::CmdEventCardOn(LVector<LWString>::Type& vecArgs)
     separators.Add(L',', 0);
     separators.Add(L' ', 0);
     RECT rc = { 0, 0, 540, 232 };
-    CIFWnd* pGate = static_cast<CIFWnd*>(CGWnd::CreateWnd(g_pCGInterface, &g_CIFEventGateRuntimeClass, &rc, 30000, 0));
-    if ( !CIFEventGate_ReadInterfaceDefinition(pGate, &reader, &separators) )
+    CIFEventGate* pGate = static_cast<CIFEventGate*>(CGWnd::CreateWnd(g_pCGInterface, &g_CIFEventGateRuntimeClass, &rc, 30000, 0));
+    if ( !pGate->ReadInterfaceDefinition(&reader, &separators) )
     {
         delete[] pszText;
         return 0;
     }
-    CIFEventGate_RefreshTexts(pGate);
+    pGate->RefreshTexts();
     // BUG(CL-2172): the text buffer is not freed on success.
     return 1;
 }
