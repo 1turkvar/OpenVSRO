@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
+#include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
 #include "CIFParty.h"
 #include "CIFApprenticeShip.h"                   // the main popup's apprenticeship panel (77)
@@ -1807,7 +1808,6 @@ extern void (__thiscall* CIFChangePlayerModel_SetInventorySlot)(CIFWnd* pWnd, in
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, int nArg, int nIndex); // 0x709340
-extern BYTE (__thiscall* CIFRequestGuildWar_SetDialogMode)(CIFWnd* pWnd, BYTE byMode);           // 0x71B620
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
@@ -2282,7 +2282,7 @@ void CGInterface::ToggleRequestGuildWarWnd(BYTE bOpen, BYTE byDialogMode)
             DestroySection(this, "RequestGuildWar");
         }
         pWnd = CreateSectionWindow(this, "RequestGuildWar", WND_REQUEST_GUILD_WAR);
-        if ( CIFRequestGuildWar_SetDialogMode(pWnd, byDialogMode) )
+        if ( static_cast<CIFRequestGuildWar*>(pWnd)->SetDialogMode(byDialogMode) )
         {
             CenterWndAndSavePosition(WND_REQUEST_GUILD_WAR, NULL);
             pWnd->SetVisible(1);

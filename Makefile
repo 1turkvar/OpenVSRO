@@ -1723,6 +1723,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPlayerMiniInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRenderStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRequestGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \

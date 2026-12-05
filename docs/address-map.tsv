@@ -31237,3 +31237,32 @@ sro_client	0x7b6fd0	sub_7B6FD0	CIFPlayerMiniInfo::InitializePlayerStats
 sro_client	0x7b7580	sub_7B7580	CIFPlayerMiniInfo::OnTimer
 sro_client	0x7b7740	sub_7B7740	CIFPlayerMiniInfo::RenderPortrait
 sro_client	0x7b7c60	sub_7B7C60	CIFPlayerMiniInfo::UpdateChildrenAndOrder
+sro_client	0x71a4c0	sub_71A4C0	CIFRequestGuildWar::DestroyObject
+sro_client	0x71a4e0	sub_71A4E0	CIFRequestGuildWar::GetSharedDispatchMetadata
+sro_client	0x71a4f0	sub_71A4F0	CIFRequestGuildWar::LayoutTitle
+sro_client	0x71a570	sub_71A570	CIFRequestGuildWar::DestroyGoldBox
+sro_client	0x71a5a0	sub_71A5A0	CIFRequestGuildWar::OnPeriodSelected
+sro_client	0x71a6f0	sub_71A6F0	CIFRequestGuildWar::OnKeyChar
+sro_client	0x71a740	sub_71A740	CIFRequestGuildWar::SetExtentAlias
+sro_client	0x71a760	sub_71A760	CIFRequestGuildWar::CloseWindow
+sro_client	0x71a780	sub_71A780	CIFRequestGuildWar::DecodeWarPeriod
+sro_client	0x71a810	sub_71A810	CIFRequestGuildWar::EncodeWarPeriod
+sro_client	0x71a880	sub_71A880	CIFRequestGuildWar::OnGoldBoxResult
+sro_client	0x71a9b0	sub_71A9B0	CIFRequestGuildWar::LoadAgreementLayout
+sro_client	0x71aad0	sub_71AAD0	CIFRequestGuildWar::LoadConfirmLayout
+sro_client	0x71abf0	sub_71ABF0	CIFRequestGuildWar::OpenGoldBox
+sro_client	0x71ae80	sub_71AE80	CIFRequestGuildWar::OnGoldClicked
+sro_client	0x71aee0	sub_71AEE0	CIFRequestGuildWar::~CIFRequestGuildWar
+sro_client	0x71afc0	sub_71AFC0	CIFRequestGuildWar::GetClassMetadataAddress
+sro_client	0x71afd0	sub_71AFD0	CIFRequestGuildWar::~CIFRequestGuildWar (CTextBoard thunk)
+sro_client	0x71afe0	sub_71AFE0	CIFRequestGuildWar::GetClassMetadataValue
+sro_client	0x71b020	sub_71B020	CIFRequestGuildWar::~CIFRequestGuildWar (scalar deleting)
+sro_client	0x71b070	sub_71B070	CIFRequestGuildWar::LoadRequestLayout
+sro_client	0x71b620	sub_71B620	CIFRequestGuildWar::SetDialogMode
+sro_client	0x71b690	sub_71B690	CIFRequestGuildWar::GetParam
+sro_client	0x71b790	sub_71B790	CIFRequestGuildWar::CIFRequestGuildWar
+sro_client	0x71b8a0	sub_71B8A0	CIFRequestGuildWar::OnCreate
+sro_client	0x71be10	sub_71BE10	CIFRequestGuildWar::SetParam
+sro_client	0x71bec0	sub_71BEC0	CIFRequestGuildWar::CreateObject
+sro_client	0x71bf30	sub_71BF30	CIFRequestGuildWar::SetWarDetails
+sro_client	0x71c480	sub_71C480	CIFRequestGuildWar::OnButtonClicked
