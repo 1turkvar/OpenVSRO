@@ -81,8 +81,6 @@ extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE by
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
-extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
 extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
@@ -2020,7 +2018,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
         }
     }
     if ( bLevelUp && pPlayer->m_byLevel < LEVEL_GUIDE_ICON_LIMIT && !g_charDependentData.m_camp.byValue20 )
-        CGInterface_ShowIcon30006(g_pCGInterface);
+        g_pCGInterface->ShowBeginnerGuideIcon();
 }
 
 // 0x8AA340 [0x30C9]
