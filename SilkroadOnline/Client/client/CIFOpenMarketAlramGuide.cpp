@@ -1,6 +1,7 @@
 #include "CIFOpenMarketAlramGuide.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface
 #include "CGInterface.h"
+#include "CNIFOpenMarket.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -16,8 +17,6 @@ SGWndRuntimeClass g_CIFOpenMarketAlramGuideRuntimeClass("CIFOpenMarketAlramGuide
 // --- foreign (unported) callees ---
 // CGInterface::ToggleOpenMarketResources: open (res_ui\open_market_2.2dt) / close (interface 197) the
 // open-market window.
-// CNIFOpenMarket (inlined setter): the byte at +0x7A9, "opened from the alarm guide".
-extern BYTE (__thiscall* CNIFOpenMarket_SetOpenedFromGuide)(CNIFWnd* pMarket, BYTE bValue);  // 0x5CC570
 
 namespace
 {
@@ -91,9 +90,9 @@ void CIFOpenMarketAlramGuide::RebuildGeometry()
 // slot 29 (0x55D890)
 int CIFOpenMarketAlramGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
-    CNIFWnd* pMarket = g_NInterfaceResource.GetInterface(IFID_OPEN_MARKET);
+    CNIFOpenMarket* pMarket = static_cast<CNIFOpenMarket*>(g_NInterfaceResource.GetInterface(IFID_OPEN_MARKET));
     g_pCGInterface->ToggleOpenMarketResources(1);
-    CNIFOpenMarket_SetOpenedFromGuide(pMarket, 1);
+    pMarket->SetStopIconBlink(1);   // inlined 0x5CC570
     return 1;
 }
 

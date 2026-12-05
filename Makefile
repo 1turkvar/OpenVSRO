@@ -2049,6 +2049,17 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarket.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketBalanceWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationCancelMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationConfirmationMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationPriceMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketRegistrationWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchPriceMsgBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOpenMarketSearchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvpSlot.obj \
@@ -2059,6 +2070,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMarketEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaGuildWnd.obj \

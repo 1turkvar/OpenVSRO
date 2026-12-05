@@ -36,8 +36,8 @@ class CIFMainPopup;
 // Code outside a function in the index (loc_4FFC50, cdecl): draw the model pModel into the window pFrame
 // of pOwner, inset by *pInset.
 extern void (__cdecl* sub_4FFC50)(CGWnd* pOwner, CIFWnd* pFrame, ICompoundObj* pModel, const RECT* pInset, int nArg);
-// 0x5D3DF0 (free, index GetGoldAmountColor): the colour of a gold amount (by its size).
-extern DWORD (__cdecl* GetGoldAmountColor)(__int64 n64Gold);                                          // 0x5D3DF0
+// 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
+extern DWORD GetGoldAmountColor(__int64 n64Gold);
 // CIFMainPopup (unported): the inventory panel.
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                 // 0x6A1D20
 

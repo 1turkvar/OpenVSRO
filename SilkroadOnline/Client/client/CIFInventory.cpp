@@ -81,8 +81,8 @@ C_ASSERT(offsetof(SSocketPaneView, dwBusy) == 0x790);
 extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface, BYTE byRestoreIndex); // 0x78FF90
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
-// 0x5D3DF0 (free, index GetGoldAmountColor): the colour of a gold amount (by its size).
-extern DWORD (__cdecl* GetGoldAmountColor)(__int64 n64Gold);                                          // 0x5D3DF0
+// 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
+extern DWORD GetGoldAmountColor(__int64 n64Gold);
 // The quick-slot / drag alpha of every slot back to opaque (free function).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
