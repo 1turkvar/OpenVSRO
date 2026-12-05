@@ -1798,6 +1798,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestHelp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestResult.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestService.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASResultSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASUserAnswer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChangePlayerModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
@@ -1887,6 +1893,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
