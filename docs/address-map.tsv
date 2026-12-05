@@ -27608,3 +27608,26 @@ sro_client	0x65b370	sub_65B370	CIFChatModule::AppendChatText
 sro_client	0x65b510	sub_65B510	CIFChatModule::OnCreate (vslot 10)
 sro_client	0x65b720	sub_65B720	CIFChatModule::OnChatKey
 sro_client	0x65ba30	sub_65BA30	CIFChatModule::CollectUsers
+sro_client	0x79f780	sub_79F780	CIFCOS::DestroyObject
+sro_client	0x79f7b0	sub_79F7B0	CIFCOS::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x79f7c0	sub_79F7C0	CIFCOS::CIFCOS
+sro_client	0x79f800	sub_79F800	CIFCOS::GetClassMetadataAddress (vslot 0)
+sro_client	0x79f810	sub_79F810	CIFCOS::~CIFCOS
+sro_client	0x79f830	sub_79F830	CIFCOS::CloseWindow (vslot 43)
+sro_client	0x79f870	sub_79F870	CIFCOS::IsInventoryWindowVisible
+sro_client	0x79f890	sub_79F890	CIFCOS::IsSetupWindowVisible
+sro_client	0x79f8b0	sub_79F8B0	CIFCOS::GetInfoWnd
+sro_client	0x79f8c0	sub_79F8C0	CIFCOS::GetInventoryWnd
+sro_client	0x79f8d0	sub_79F8D0	CIFCOS::GetSetupWnd
+sro_client	0x79f8e0	sub_79F8E0	CIFCOS::GetCosId
+sro_client	0x79f8f0	sub_79F8F0	CIFCOS::~CIFCOS (CTextBoard thunk)
+sro_client	0x79f900	sub_79F900	CIFCOS::GetClassMetadataValue (vslot 1)
+sro_client	0x79f910	sub_79F910	CIFCOS::CreateObject
+sro_client	0x79f980	sub_79F980	CIFCOS::`scalar deleting destructor' (vslot 2)
+sro_client	0x79f9a0	sub_79F9A0	CIFCOS::OnCreate (vslot 10)
+sro_client	0x79fc20	sub_79FC20	CIFCOS::ShowInfoWindow
+sro_client	0x79fcd0	sub_79FCD0	CIFCOS::ShowInventoryWindow
+sro_client	0x79fd80	sub_79FD80	CIFCOS::ShowSetupWindow
+sro_client	0x79fe10	sub_79FE10	CIFCOS::SelectTab
+sro_client	0x79ff10	sub_79FF10	CIFCOS::OnTabClicked
+sro_client	0x79ff50	sub_79FF50	CIFCOS::SetCosId

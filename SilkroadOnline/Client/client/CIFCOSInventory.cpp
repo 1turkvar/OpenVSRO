@@ -1,4 +1,5 @@
 #include "CIFCOSInventory.h"
+#include "CIFCOS.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"
@@ -37,8 +38,6 @@ extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup); 
 extern BYTE   (__thiscall* CIFMainPopup_IsPanelShown)(CIFMainPopup* pPopup, int nPanelId);        // 0x6A1CF0
 // CIFInventory (unported, index FindFirstEmptySlotIndex): the first free inventory slot, -1 when full.
 extern int    (__thiscall* CIFInventory_FindFirstEmptySlotIndex)(CGWnd* pInventoryWnd);           // 0x6B6280
-// CIFCOS (unported, index IsInventoryWindowVisible): the COS window shows its item window.
-extern BYTE   (__thiscall* CIFCOS_IsInventoryWindowVisible)(CIFWnd* pCosWnd);                     // 0x79F870
 // SCOSInfo (CCOSDataMgr.h; the member is unported): every one of the 7 x 28 item slots is empty.
 extern bool   (__thiscall* SCOSInfo_IsInventoryEmpty)(const SCOSInfo* pCos);                      // 0x99DD00
 // CIFSpecialtyDeal (unported, the specialty trade window 67): sell pItem of the COS dwCosRefId / buy
@@ -384,7 +383,7 @@ int CIFCOSInventory::OnQuantityToInventoryResult(CIFMessageBox* /*pBox*/, int nR
              && CIFMainPopup_IsPanelShown(g_pCGInterface->GetMainPopup(), PANEL_INVENTORY) )
         {
             CIFWnd* pCosWnd = InterfaceWindow(WND_COS);
-            if ( pCosWnd && CIFCOS_IsInventoryWindowVisible(pCosWnd) )
+            if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
             {
                 const int nFreeSlot = CIFInventory_FindFirstEmptySlotIndex(pInventory);
                 if ( nFreeSlot != -1 )

@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CGInterface.h"
+#include "CIFCOS.h"
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
@@ -2594,8 +2595,6 @@ extern void (__thiscall* CNIFServerEvent_SetEventProgress)(CNIFWnd* pWnd, int nE
                                                            int nMax);   // 0x7FA8B0
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CIFCOS (120): the COS the window shows.
-extern void (__thiscall* CIFCOS_SetCosId)(CIFWnd* pWnd, DWORD dwCosId, int nArg);   // 0x79FF50
 // CNIFStallNetwork (NIF 150): its stall mode (index SetUiMode18).
 extern void (__thiscall* CNIFStallNetwork_SetUiMode18)(CNIFWnd* pWnd, BYTE bOn);   // 0x6BC710
 // CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
@@ -2852,7 +2851,7 @@ void CGInterface::ToggleCOSWnd(BYTE bOpen, DWORD dwCosId, int nArg)
         {
             m_windows.CreateControlsFromLayout(LString("COSWnd"), this);
             pWnd = m_windows.FindValueByKey(WND_COS, true);
-            CIFCOS_SetCosId(pWnd, dwCosId, nArg);
+            static_cast<CIFCOS*>(pWnd)->SetCosId(dwCosId, (BYTE)nArg);
             POINT pt;
             if ( GetSavedWndPosition(WND_COS, &pt, TRUE) )
                 pWnd->MoveTo(pt.x, pt.y);   // slot 38
@@ -4036,8 +4035,6 @@ extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                      
 extern BYTE     (__thiscall* CIFInventory_GetItemListSize)(CGWnd* pInventoryWnd);                     // 0x6AF600
 extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
 extern BYTE     (__thiscall* CIFStorageRoom_FindEmptySlotInTab)(CIFWnd* pStorage, int nSlot);         // 0x6CCE10
-extern BOOL     (__thiscall* CIFCOS_IsInventoryOpen)(CIFWnd* pCosWnd);                                // 0x79F8C0 (index GetField0x7D4)
-extern DWORD*   (__thiscall* CIFCOS_GetCosId)(CIFWnd* pCosWnd, DWORD* pdwOut);                        // 0x79F8E0 (index GetField0x7BCToOutParam)
 extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
 extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
@@ -4276,10 +4273,10 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         case kAreaCos:
         {
             CIFWnd* pCosWnd = m_windows.FindValueByKey(WND_COS, true);
-            if ( !g_pLocalPlayer || !pCosWnd || !CIFCOS_IsInventoryOpen(pCosWnd) )
+            if ( !g_pLocalPlayer || !pCosWnd || !static_cast<CIFCOS*>(pCosWnd)->GetInventoryWnd() )
                 break;
             DWORD dwOpenCosId = 0;
-            dwOpenCosId = *CIFCOS_GetCosId(pCosWnd, &dwOpenCosId);
+            dwOpenCosId = *static_cast<CIFCOS*>(pCosWnd)->GetCosId(&dwOpenCosId);
             SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwOpenCosId);
             if ( !pCos )
                 break;

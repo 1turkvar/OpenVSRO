@@ -1,4 +1,5 @@
 #include "CIFStoreForPackage.h"
+#include "CIFCOS.h"
 #include "CIFSelectableArea.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSpinButtonCtrl.h"
@@ -50,10 +51,6 @@ extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup); 
 extern int  (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);                           // 0x6ABD50
 extern int  (__thiscall* CIFInventory_SumQuantityOfMatchingItems)(CGWnd* pInventory);                        // 0x6B6050
 extern void (__thiscall* CIFInventory_OpenSellDialog)(CGWnd* pInventory, CGWnd* pSlot, int nSlotKind);       // 0x6B07D0
-// CIFCOS (unported): the COS id shown, its item window is shown, its item window (+0x7D4).
-extern DWORD*           (__thiscall* CIFCOS_GetCosId)(CIFWnd* pCosWnd, DWORD* pdwOut);                       // 0x79F8E0
-extern BYTE             (__thiscall* CIFCOS_IsInventoryWindowVisible)(CIFWnd* pCosWnd);                      // 0x79F870
-extern CIFCOSInventory* (__thiscall* CIFCOS_GetInventoryWnd)(CIFWnd* pCosWnd);                               // 0x79F8C0
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
@@ -588,8 +585,8 @@ void CIFStoreForPackage::UpdateSellAllButtonForCos()
     if ( !pCos )
         return;
     pCos->byField163D4 = 0;       // 0x99DDC0: the pet no longer trades at the store
-    if ( pCosWnd && CIFCOS_IsInventoryWindowVisible(pCosWnd) )
-        CIFCOS_GetInventoryWnd(pCosWnd)->UpdateSellAllButton(true);
+    if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
+        static_cast<CIFCOS*>(pCosWnd)->GetInventoryWnd()->UpdateSellAllButton(true);
 }
 
 // 0x6D4750
@@ -715,12 +712,12 @@ char CIFStoreForPackage::DefaultReject(CGWnd* pSource, int /*arg2*/, int /*nDept
         {
             CIFWnd* pCosWnd = g_pCGInterface->m_windows.FindValueByKey(WND_COS, true);
             DWORD dwCosId;
-            dwCosId = *CIFCOS_GetCosId(pCosWnd, &dwCosId);
+            dwCosId = *static_cast<CIFCOS*>(pCosWnd)->GetCosId(&dwCosId);
             // The COS is not checked for NULL.
             if ( g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId)->byType == COS_TYPE_TRADE )
             {
-                if ( pCosWnd && CIFCOS_IsInventoryWindowVisible(pCosWnd) )
-                    CIFCOS_GetInventoryWnd(pCosWnd)->OpenSellItemDialog(pSlot, pSlot->GetSlotKind());
+                if ( pCosWnd && static_cast<CIFCOS*>(pCosWnd)->IsInventoryWindowVisible() )
+                    static_cast<CIFCOS*>(pCosWnd)->GetInventoryWnd()->OpenSellItemDialog(pSlot, pSlot->GetSlotKind());
                 return 1;
             }
         }
