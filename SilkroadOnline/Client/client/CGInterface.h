@@ -22,6 +22,7 @@ class CSOItem;
 class CCameraWorking;
 class CCameraSlid;
 class CIGIDObject;
+class CIODecal;
 class CMessageTipManager;
 class CItemReuseDelayManager;
 class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
@@ -303,11 +304,13 @@ public:
     DWORD  m_dw624;                               // +0x624
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
     DWORD  m_dw62C;                               // +0x62C
-    DWORD  m_dw630;                               // +0x630
+    DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
+                                                  //        updated when an item is selected)
     DWORD  m_dw634;                               // +0x634
     float  m_f638;                                // +0x638 40.0
     float  m_f63C;                                // +0x63C 20.0
-    DWORD  m_dw640;                               // +0x640
+    CIODecal* m_pSelectionDecal;                  // +0x640 the selection marker under the selected object
+                                                  //        (InitializeGameWindows 0x786F30 creates it)
     DWORD  m_dw644;                               // +0x644
     BYTE   m_by648;                               // +0x648 0xFF (CICPlayer::OnTimer's death message box)
     BYTE   m_by649;                               // +0x649
@@ -427,7 +430,9 @@ C_ASSERT(offsetof(CGInterface, m_n50C)                 == 0x50C);
 C_ASSERT(offsetof(CGInterface, m_adwPrimaryKeyBinding) == 0x514);
 C_ASSERT(offsetof(CGInterface, m_adwSecondaryKeyBinding) == 0x598);
 C_ASSERT(offsetof(CGInterface, m_dwSelectedObjectId)   == 0x628);
+C_ASSERT(offsetof(CGInterface, m_dwPrevSelectedObjectId) == 0x630);
 C_ASSERT(offsetof(CGInterface, m_f638)                 == 0x638);
+C_ASSERT(offsetof(CGInterface, m_pSelectionDecal)      == 0x640);
 C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
 C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
 C_ASSERT(offsetof(CGInterface, m_by664)                == 0x664);

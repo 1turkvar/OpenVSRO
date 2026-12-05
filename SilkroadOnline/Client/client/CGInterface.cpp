@@ -14,6 +14,12 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
 #include "CControler.h"                         // g_pControler
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CIODecal.h"                           // the selection marker
+#include "CCOSDataMgr.h"                        // the local player's COS list (SetSelectedTarget)
+#include "CIItem.h"                             // g_CIItemRuntimeClass
+#include "CICMonster.h"                         // g_CICMonsterRuntimeClass
+#include "CICCos.h"                             // g_CICCosRuntimeClass
+#include "CICUser.h"                            // g_CICUserRuntimeClass
 #include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -46,6 +52,8 @@ extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, i
                                                                  int nArg5);                       // 0x7B89E0
 extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
                                                                  DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
+// CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
+extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // CIFPlayerMiniInfo (control 11): the Hwan gauge animation.
@@ -89,6 +97,12 @@ namespace
     const DWORD TIMER_22               = 22;
     const int  CONTROL_PLAYER_MINI_INFO = 11;
     const int  CONTROL_MAIN_POPUP      = 25;
+    const int  CONTROL_COS_MANAGER     = 39;
+    // The texture slots of the selection marker (InitializeGameWindows loads slots 0..3).
+    const int  DECAL_SLOT_OBJECT       = 1;
+    const int  DECAL_SLOT_USER         = 2;
+    const int  DECAL_SLOT_MONSTER      = 3;
+    const BYTE COS_TYPE_4              = 4;   // SCOSInfo::byType whose panel entry is CCOSDataMgr::m_dwField14
     const int  CONTROL_NOTIFY          = 35;
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
@@ -852,6 +866,43 @@ void CGInterface::RestartTimer(BYTE byTimerId, BYTE byPeriod)
     m_dw708 = 1000 * byPeriod;
     // BUG(CL-1912): the timer runs with byPeriod milliseconds, not the byPeriod seconds kept at +0x708.
     AddTimer(byTimerId, byPeriod);
+}
+
+// 0x778650: select pTarget (NULL: clear the selection id only). The marker decal follows the target
+// with a texture by its kind; a selected COS of the local player also becomes the COS panel's
+// active entry.
+void CGInterface::SetSelectedTarget(CIGIDObject* pTarget)
+{
+    if (!pTarget)
+    {
+        m_dwSelectedObjectId = 0;
+        return;
+    }
+
+    DWORD dwGID = pTarget->m_dwGID;
+    // (the original looks dwGID up with CIGIDObject::GetGidObject 0x9C3220 and drops the result)
+    if (!pTarget->IsKindOf(&g_CIItemRuntimeClass) && m_dwSelectedObjectId != pTarget->m_dwGID)
+        m_dwPrevSelectedObjectId = m_dwSelectedObjectId;
+    m_dwSelectedObjectId = pTarget->m_dwGID;
+    m_pSelectionDecal->Show(TRUE);
+
+    if (pTarget->IsKindOf(&g_CICMonsterRuntimeClass) || pTarget->IsKindOf(&g_CICCosRuntimeClass))
+        m_pSelectionDecal->SetTextureIndex(DECAL_SLOT_MONSTER);
+    else if (pTarget->IsKindOf(&g_CICUserRuntimeClass))
+        m_pSelectionDecal->SetTextureIndex(DECAL_SLOT_USER);
+    else
+        m_pSelectionDecal->SetTextureIndex(DECAL_SLOT_OBJECT);
+    m_pSelectionDecal->SetTrackedObject(dwGID);
+    m_pSelectionDecal->Show(TRUE);
+
+    CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
+    if (!pCosData->FindCos(dwGID))
+        return;
+    CIFWnd* pCosPanel = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);   // 0x799360 inlined
+    if (pCosData->FindCos(dwGID)->byType == COS_TYPE_4)                        // 0x99DDB0 inlined
+        CIFCOSManager_SetActiveCOS(pCosPanel, pCosData->m_dwField14);
+    else
+        CIFCOSManager_SetActiveCOS(pCosPanel, dwGID);
 }
 
 // --- queued actions ---

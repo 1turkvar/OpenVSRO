@@ -26262,3 +26262,16 @@ sro_client	0x98c720	sub_98C720	SStoredEntry::SStoredEntry
 sro_client	0x98b060	sub_98B060	SStoredEntry::~SStoredEntry
 sro_client	0x99bf50	sub_99BF50	STrainingCampInfo::STrainingCampInfo
 sro_client	0x99b7b0	sub_99B7B0	STrainingCampInfo::~STrainingCampInfo
+sro_client	0xa62fd0	sub_A62FD0	CIODecal::CIODecal
+sro_client	0xa630d0	sub_A630D0	CIODecal::GetClassMetadataAddress
+sro_client	0xa630e0	sub_A630E0	CIODecal::Update
+sro_client	0xa63160	sub_A63160	CIODecal::Render
+sro_client	0xa631c0	sub_A631C0	CIODecal::SetTrackedObject
+sro_client	0xa631e0	sub_A631E0	CIODecal::SetPosition
+sro_client	0xa63220	sub_A63220	CIODecal::GetClassMetadataValue
+sro_client	0xa63230	sub_A63230	CIODecal::CreateObject
+sro_client	0xa62fb0	sub_A62FB0	CIODecal::DestroyObject
+sro_client	0xa632b0	sub_A632B0	CIODecal::~CIODecal
+sro_client	0xa633a0	sub_A633A0	CIODecal::SetTextureSlot
+sro_client	0xa63470	sub_A63470	CIODecal::`scalar deleting destructor'
+sro_client	0x778650	sub_778650	CGInterface::SetSelectedTarget
