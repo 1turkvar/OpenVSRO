@@ -37,6 +37,53 @@ public:
     // 0x8A1360 [0xB121]: the item mall stock quantities of a group (package, quantity) -> the new item
     // mall window is refreshed; result 2 carries an error (dropped).
     void OnStockQuantityUpdate(CMsgStreamBuffer* pMsg);
+    // 0x898F80 [0x3209], 0x898FF0 [0x320A] (two copies): interface message 4 sets the icon of an id
+    // (the first DWORD is dropped).
+    void OnInterfaceIconSet(CMsgStreamBuffer* pMsg);
+    // 0x899060 [0x320B]: interface message 4 clears the icon of an id.
+    void OnInterfaceIconCleared(CMsgStreamBuffer* pMsg);
+    // 0x8992B0 [0x3159]: a skill state joins the magic state board (and interface message 5).
+    void OnSkillStateAdded(CMsgStreamBuffer* pMsg);
+    // 0x899350 [0x315A]: three DWORDs and a byte, dropped.
+    void OnSkipStateRecord(CMsgStreamBuffer* pMsg);
+    // 0x8993B0 [0x315B]: a skill state leaves the magic state board (and interface message 5).
+    void OnSkillStateRemoved(CMsgStreamBuffer* pMsg);
+    // 0x899420 [0x3161]: the count text of a skill state of the magic state board.
+    void OnSkillStateCount(CMsgStreamBuffer* pMsg);
+    // 0x899480 [0x315C]: an item state joins the magic state board.
+    void OnItemStateAdded(CMsgStreamBuffer* pMsg);
+    // 0x8994E0 [0x315D]: three DWORDs, dropped.
+    void OnSkipThreeDwords(CMsgStreamBuffer* pMsg);
+    // 0x899530 [0x315E]: an item state leaves the magic state board.
+    void OnItemStateRemoved(CMsgStreamBuffer* pMsg);
+    // 0x899580 [0xB160]: result 1 two DWORDs, 2 a byte; dropped.
+    void OnSkipResultB160(CMsgStreamBuffer* pMsg);
+    // 0x8995E0 [0xB168]: result 2 carries an error (system message 1).
+    void OnResult2Error1(CMsgStreamBuffer* pMsg);
+    // 0x899730 [0xB471]: result 2 a training camp error (29; 0x681D carries a DWORD).
+    void OnTrainingCampResult(CMsgStreamBuffer* pMsg);
+    // 0x8997A0 [0xB472]: result 2 clears the interface wait flag and shows the error (29).
+    void OnResult2Error29ClearWait(CMsgStreamBuffer* pMsg);
+    // 0x899800 [0xB473], 0x899850 [0xB474], 0x8998A0 [0xB475], 0x8998F0 [0xB476] (four copies): result 2
+    // carries an error (system message 29).
+    void OnResult2Error29(CMsgStreamBuffer* pMsg);
+    // 0x899940 [0xB477]: result 1 the training camp notice was updated, 2 an error (29).
+    void OnTrainingCampNoticeUpdated(CMsgStreamBuffer* pMsg);
+    // 0x89A540 [0x34E1]: the event icon of window 158 shown (1) / hidden (0, the global data map +0x764
+    // emptied).
+    void OnEventIconState(CMsgStreamBuffer* pMsg);
+    // 0x89A6C0 [0xB51A]: a result; an error is shown as system message 35.
+    void OnResultError35(CMsgStreamBuffer* pMsg);
+    // 0x89A710 [0xB51C]: result 2 carries an error (system message 13).
+    void OnResult2Error13(CMsgStreamBuffer* pMsg);
+    // 0x89A760 [0xB51D]: a result; an error is shown as system message 1.
+    void OnResultError1(CMsgStreamBuffer* pMsg);
+    // 0x89A7B0 [0x351E]: kind 16 sets the visual state of an event object.
+    void OnEventObjectState(CMsgStreamBuffer* pMsg);
+    // 0x89A9A0 [0xB507]: result 1 the open market interaction closed (a trace), 2 an error (34).
+    void OnOpenMarketClosed(CMsgStreamBuffer* pMsg);
+    // 0x89AFA0 [0x3531]: the time of a consignment ticket item (interface message 13).
+    void OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

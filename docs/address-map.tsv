@@ -28765,3 +28765,29 @@ sro_client	0x9c12b0	sub_9C12B0	SPlayerSkillLists::AddSkill
 sro_client	0x9c15d0	sub_9C15D0	SPlayerSkillLists::LearnSkill
 sro_client	0x9c1750	sub_9C1750	SPlayerSkillLists::ReplaceSkill
 sro_client	0x8a5750	sub_8A5750	CNetProcessIn::OnObjectMove
+sro_client	0x898f80	sub_898F80	CNetProcessThird::OnInterfaceIconSet
+sro_client	0x898ff0	sub_898FF0	CNetProcessThird::OnInterfaceIconSet (copy)
+sro_client	0x899060	sub_899060	CNetProcessThird::OnInterfaceIconCleared
+sro_client	0x8992b0	sub_8992B0	CNetProcessThird::OnSkillStateAdded
+sro_client	0x899350	sub_899350	CNetProcessThird::OnSkipStateRecord
+sro_client	0x8993b0	sub_8993B0	CNetProcessThird::OnSkillStateRemoved
+sro_client	0x899420	sub_899420	CNetProcessThird::OnSkillStateCount
+sro_client	0x899480	sub_899480	CNetProcessThird::OnItemStateAdded
+sro_client	0x8994e0	sub_8994E0	CNetProcessThird::OnSkipThreeDwords
+sro_client	0x899530	sub_899530	CNetProcessThird::OnItemStateRemoved
+sro_client	0x899580	sub_899580	CNetProcessThird::OnSkipResultB160
+sro_client	0x8995e0	sub_8995E0	CNetProcessThird::OnResult2Error1
+sro_client	0x899730	sub_899730	CNetProcessThird::OnTrainingCampResult
+sro_client	0x8997a0	sub_8997A0	CNetProcessThird::OnResult2Error29ClearWait
+sro_client	0x899800	sub_899800	CNetProcessThird::OnResult2Error29
+sro_client	0x899850	sub_899850	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x8998a0	sub_8998A0	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x8998f0	sub_8998F0	CNetProcessThird::OnResult2Error29 (copy)
+sro_client	0x899940	sub_899940	CNetProcessThird::OnTrainingCampNoticeUpdated
+sro_client	0x89a540	sub_89A540	CNetProcessThird::OnEventIconState
+sro_client	0x89a6c0	sub_89A6C0	CNetProcessThird::OnResultError35
+sro_client	0x89a710	sub_89A710	CNetProcessThird::OnResult2Error13
+sro_client	0x89a760	sub_89A760	CNetProcessThird::OnResultError1
+sro_client	0x89a7b0	sub_89A7B0	CNetProcessThird::OnEventObjectState
+sro_client	0x89a9a0	sub_89A9A0	CNetProcessThird::OnOpenMarketClosed
+sro_client	0x89afa0	sub_89AFA0	CNetProcessThird::OnOpenMarketTicketTime
