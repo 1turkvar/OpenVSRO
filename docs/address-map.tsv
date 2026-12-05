@@ -26844,3 +26844,5 @@ sro_client	0x7527a0	sub_7527A0	SSiegeItemForgeRecord::FindEntry
 sro_client	0x67b460	sub_67B460	CIFSlotWithHelp::AppendSpecialEquipmentHelp
 sro_client	0x937250	sub_937250	CGlobalDataManager::FindItemOptLevel
 sro_client	0x8bf680	sub_8BF680	SItemOptAbilityRecord::FindSlotAtOrBelow
+sro_client	0x6860a0	sub_6860A0	CIFSlotWithHelp::AppendMiscItemHelp
+sro_client	0x66e180	sub_66E180	GetEquipmentTypeText (CIFSlotWithHelp.cpp)

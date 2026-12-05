@@ -4767,3 +4767,164 @@ void CIFSlotWithHelp::AppendSpecialEquipmentHelp(CIFHelperBubbleWindow* pBubble)
     strLine.assign(szLine);
     pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
 }
+
+// --- the expendable builder (AppendMiscItemHelp) -----------------------------------------------------
+namespace
+{
+    // 0x66E180 (stdcall, index GetEquipmentTypeText): the tab name of the first equipment kind byte of
+    // dwKinds (most significant byte first, from byte nFirst) that names one; *pOut is left alone when
+    // none does. (The original's fifth step shifts by -8, which reads the top byte again.)
+    void GetEquipmentTypeText(DWORD dwKinds, LWString* pOut, int nFirst)
+    {
+        for ( int nByte = nFirst; ; ++nByte )
+        {
+            switch ( (BYTE)(dwKinds >> ((8 * (3 - nByte)) & 31)) )
+            {
+            case 1: case 2: case 3: case 10: case 11: case 12:
+                pOut->assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_STT_PROTECTOR"));
+                return;
+            case 4:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_SHIELD"));
+                return;
+            case 5:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_ACCESSORY_1"));
+                return;
+            case 6:
+                pOut->assign(*g_TextStringManager.GetText(L"SN_TAB_WEAPON"));
+                return;
+            default:
+                if ( nByte >= 4 )
+                    return;
+            }
+        }
+    }
+}
+
+// 0x6860A0: the help of an expendable (TypeID 3/3): name and type; a socket stone's position and the
+// skills it carries ("Lv<n> : <name>", the name up to its ':' plus the record's Desc8 text of the
+// skill's Param<Param8>); a pick-up pet item's equipment kind; the description; the builder of the
+// kind (consumable effects, pet, item skill, quest, alchemy, gacha, cool-down, socket level, god
+// item); the requirements, quantity, pet inventory and price lines.
+void CIFSlotWithHelp::AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strBlank(L" ");
+    const SItemRecord* pRecord = m_pItem->GetRefObjData();
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    wchar_t szLine[256];
+    AppendItemTypeLine(pBubble, szLine);
+    const STypeID type(pRecord->wTypeBits);
+
+    if ( type.IsTypeId_3_3_11_8() )
+    {
+        // the socket stone: its position (Param2) and its skills
+        LWString strPosition;
+        if ( pRecord->adwParamType[1] == 1 )
+        {
+            swprintf_s(szLine, 256, L"%s : %s", Text(L"UIIT_STT_ARMOR_POSITION"), Text(L"SN_TAB_WEAPON"));
+            strPosition.assign(szLine);
+        }
+        else if ( pRecord->adwParamType[1] == 2 )
+        {
+            swprintf_s(szLine, 256, L"%s : %s", Text(L"UIIT_STT_ARMOR_POSITION"),
+                       Text(L"UIIT_STT_ARMOR_POSITION_BREAST"));
+            strPosition.assign(szLine);
+        }
+        if ( !strPosition.empty() )
+            pBubble->AddTextLine(strPosition, 0, kItemTypeLineColor, 0, 1);
+        const LVector<SItemReferenceEntry>::Type* pRefs = pRecord->pSpecialItemRefs;
+        if ( !pRefs->empty() )
+        {
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+            SSkillTooltipInfo info;   // (one for all the skills: the builder adds to it)
+            for ( LVector<SItemReferenceEntry>::Type::const_iterator it = pRefs->begin(); it != pRefs->end(); ++it )
+            {
+                CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(it->dwLinkedId);
+                pSkill->BuildSkillTooltip(2, &info, 0);
+                const LWString::size_type nColon = info.strEffect.find(L':');
+                LWString strName;
+                if ( nColon == LWString::npos )
+                    strName.assign(info.strEffect);
+                else
+                    strName.assign(info.strEffect.substr(0, nColon));
+                const int nParam = (int)pRecord->adwParamType[7];   // Param8: the skill parameter shown
+                if ( nParam != -1 && nParam != 0 && !pRecord->astrParam[7].empty() )
+                {
+                    wchar_t szValue[256];
+                    swprintf_s(szValue, 256, g_TextStringManager.GetText(pRecord->astrParam[7])->c_str(),
+                               pSkill->GetRecord()->anParam[nParam - 1]);
+                    if ( wcslen(szValue) )
+                        strName.append(szValue);
+                }
+                if ( !strName.empty() )
+                {
+                    wchar_t szSkill[256];
+                    swprintf_s(szSkill, 256, L"Lv%d : %s", pSkill->GetRecord()->byBasicLevel, strName.c_str());
+                    pBubble->AddTextLine(LWString(szSkill), 0, kColorWhite, 0, 1);
+                }
+            }
+        }
+    }
+    else if ( type.IsTypeId_3_3_10_4() )
+    {
+        // a pick-up pet item: the equipment kind it picks up (Param1, else Param5)
+        LWString strKind;
+        GetEquipmentTypeText(pRecord->adwParamType[0], &strKind, 0);
+        if ( strKind.empty() )
+            GetEquipmentTypeText(pRecord->adwParamType[4], &strKind, 0);
+        if ( !strKind.empty() )
+        {
+            swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_COSNEWUI_PICKUPITEM_ASSORTMENT"), strKind.c_str());
+            pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+        }
+    }
+
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    if ( type.IsTypeId_3_3_1or2() )
+    {
+        AppendConsumableEffects(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_3() )
+    {
+        if ( AppendPetHelp(pBubble) )
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( (pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 2))
+              || (type.IsTypeId_3_3_13() && type.GetTID4() >= 1 && type.GetTID4() <= 3) )
+    {
+        AppendItemSkillHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_11_4() || type.IsTypeId_3_3_11_3() || type.IsTypeId_3_3_11_5() )
+    {
+        AppendQuestItemHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_11_2() || type.IsTypeId_3_3_11_1() || type.IsTypeId_3_3_11_7() )
+    {
+        AppendAlchemyItemHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_14_2() )
+    {
+        AppendGachaRewardHelp(pBubble);
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+    else if ( type.IsTypeId_3_3_6_2() )
+        AppendItemCooldown(pBubble);
+    else if ( type.IsTypeId_3_3_11_8() )
+        pBubble->AddTextLine(*g_TextStringManager.GetText(L"UIIT_STT_SOCKET_SELECT_LEVEL"), 0, kColorWhite, 0, 1);
+    else if ( type.IsTypeId_3_3_12_7() )
+        AppendGodItemProperties(pBubble);
+
+    if ( AppendItemRequirements(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemQuantity(pBubble) && (HasInputLock(1) || HasInputLock(INPUT_LOCK_12)) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    AppendPetInventoryHelp(pBubble);
+    AppendItemPriceInfo(pBubble);
+}
