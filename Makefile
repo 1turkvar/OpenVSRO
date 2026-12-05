@@ -1706,6 +1706,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \

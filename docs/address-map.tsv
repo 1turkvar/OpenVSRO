@@ -25128,3 +25128,36 @@ sro_client	0x47a470	UpdateVertices	CNIFTabButton::OnContentChanged
 sro_client	0x47a4e0	SetTextureSetFromBaseName	CNIFTabButton::SetTextureSetFromBaseName
 sro_client	0x47a950	SetSelected	CNIFTabButton::SetSelected
 sro_client	0x47a9d0	ScalarDeletingDestructorThunk	CNIFTabButton::~CNIFTabButton (CNIFTextBoard thunk)
+sro_client	0x62fbc0	Construct	CIFBubbleFrame::CIFBubbleFrame
+sro_client	0x62fd20	Destruct	CIFBubbleFrame::~CIFBubbleFrame
+sro_client	0x62ecb0	SetFirstQuadUv	CIFBubbleFrame::SetCornerTexCoords0
+sro_client	0x62ed10	SetSecondQuadUv	CIFBubbleFrame::SetCornerTexCoords1
+sro_client	0x62ed70	SetThirdQuadUv	CIFBubbleFrame::SetCornerTexCoords2
+sro_client	0x62edd0	SetFourthQuadUv	CIFBubbleFrame::SetCornerTexCoords3
+sro_client	0x62eef0	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords0
+sro_client	0x62ef50	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords1
+sro_client	0x62efb0	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords2
+sro_client	0x62f010	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords3
+sro_client	0x62f140	SetFirstCornerSize	CIFBubbleFrame::SetTopLeftCornerSize
+sro_client	0x62f160	SetSecondCornerSize	CIFBubbleFrame::SetTopRightCornerSize
+sro_client	0x62f180	SetThirdCornerSize	CIFBubbleFrame::SetBottomRightCornerSize
+sro_client	0x62f1a0	SetFourthCornerSize	CIFBubbleFrame::SetBottomLeftCornerSize
+sro_client	0x62f280	SetFirstEdgeSize	CIFBubbleFrame::SetLeftEdgeSize
+sro_client	0x62f220	SetSecondEdgeSize	CIFBubbleFrame::SetTopEdgeSize
+sro_client	0x62f240	SetThirdEdgeSize	CIFBubbleFrame::SetRightEdgeSize
+sro_client	0x62f260	SetFourthEdgeSize	CIFBubbleFrame::SetBottomEdgeSize
+sro_client	0x62f720	SetCornerUvMode	CIFBubbleFrame::SetCornerUvMode
+sro_client	0x62f910	SetEdgeUvMode	CIFBubbleFrame::SetEdgeUvMode
+sro_client	0x630700	Draw	CIFBubbleFrame::Draw
+sro_client	0x630340	Construct	CIFBubbleWindow::CIFBubbleWindow
+sro_client	0x6303e0	Destruct	CIFBubbleWindow::~CIFBubbleWindow
+sro_client	0x6306e0	ScalarDeletingDestructor	CIFBubbleWindow::~CIFBubbleWindow (scalar deleting)
+sro_client	0x6303c0	AdjustThisAndDelete	CIFBubbleWindow::~CIFBubbleWindow (CTextBoard thunk)
+sro_client	0x630450	CreateCIFBubbleWindow	CIFBubbleWindow::CreateObject
+sro_client	0x630d50	DeleteCIFBubbleWindow	CIFBubbleWindow::DestroyObject
+sro_client	0x6303b0	GetRuntimeClass	CIFBubbleWindow::GetClassMetadataAddress (vslot 0)
+sro_client	0x6303d0	GetRuntimeClassId	CIFBubbleWindow::GetClassMetadataValue (vslot 1)
+sro_client	0x62f620	OnCreate	CIFBubbleWindow::OnCreate (vslot 10)
+sro_client	0x630d30	Render	CIFBubbleWindow::DispatchEnabledPhases (vslot 13)
+sro_client	0x62fba0	Resize	CIFBubbleWindow::MoveToAlias (vslot 39)
+sro_client	0x62f6b0	Resize	CIFBubbleWindow::MoveToAlias jump to CIFWnd::MoveTo
