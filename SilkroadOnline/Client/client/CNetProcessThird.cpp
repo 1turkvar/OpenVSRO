@@ -41,6 +41,13 @@
 #include "STrainingCampMember.h"
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
+#include "CNIFOpenMarket.h"
+#include "CNIFOpenMarketSearchWnd.h"
+#include "CNIFOpenMarketRegistrationWnd.h"
+#include "CNIFOpenMarketBalanceWnd.h"
+#include "CNIFOpenMarketAlramWnd.h"
+#include "CNIFPageManager.h"
+#include "SMarketEntry.h"
 
 // --- unported callees ---
 // 0x777F20 (CGInterface, index SendMessageByType).
@@ -97,6 +104,10 @@ extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataMana
 extern void (__thiscall* CIFApprenticeShip_RefreshMembers)(CIFWnd* pApprenticeShip);           // 0x6E9B00
 // 0x777A20 (CGInterface, index RefreshChildWnd3A8): window 161 (+0x3A8) refreshed (0x564370).
 extern void (__thiscall* CGInterface_RefreshWnd161)(CGInterface* pInterface);                    // 0x777A20
+// 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
+extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
+// 0x65C540 (CAlramGuideMgrWnd, unported): a guide window nControlId is shown.
+extern bool (__thiscall* CAlramGuideMgrWnd_HasGuideWindow)(CGWnd* pManager, int nControlId);     // 0x65C540
 
 namespace
 {
@@ -266,6 +277,73 @@ namespace
         g_pCGInterface->ShowSystemMessage(nType, wError, kSystemMessageColor, 0, 1);
     }
 
+    // --- the open market handlers ---
+    const DWORD NIF_OPEN_MARKET_WND     = 190;      // CNIFOpenMarket (the three pages)
+    const DWORD NIF_OPEN_MARKET_ALARM   = 197;      // CNIFOpenMarketAlramWnd (inlined 0x7999A0)
+    const int   GUIDE_OPEN_MARKET       = 198;      // the market guide of the alarm guide manager
+    const int   OPEN_MARKET_MESSAGE_TYPE = 34;      // the system message type of the market errors
+    const int   PAGE_GROUP_SIZE         = 4;        // page buttons per group of the page controls
+    const BYTE  DETAIL_SEARCH_PAGE      = 0;        // OnOpenMarketItemDetail
+    const BYTE  DETAIL_REGISTRATION_PAGE = 1;
+    const BYTE  MARKET_STATE_ON_SALE    = 0;        // SMarketEntry::byState
+    const BYTE  MARKET_STATE_SOLD       = 1;
+    const BYTE  MARKET_STATE_EXPIRED    = 2;
+    const BYTE  MARKET_STATE_DELETED    = 0xFF;     // only in OnOpenMarketEntryState
+    const BYTE  MY_PAGE_PAGE_COUNT      = 5;        // the pages of the registration / settlement lists
+    const DWORD TICKET_CAPACITY_SMALL   = 20;       // the registrations a consignment ticket allows
+    const DWORD TICKET_CAPACITY_MEDIUM  = 30;
+    const DWORD TICKET_CAPACITY_LARGE   = 50;
+    const int   SECONDS_PER_DAY         = 86400;
+
+    CNIFOpenMarket* GetOpenMarket()
+    {
+        return static_cast<CNIFOpenMarket*>(g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND));
+    }
+
+    // The market errors: a WORD text id shown as a system message of type 34.
+    void ShowOpenMarketError(CMsgStreamBuffer* pMsg)
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(OPEN_MARKET_MESSAGE_TYPE, wError, kSystemMessageColor, 0, 1);
+    }
+
+    // The alarm window (when open) rebuilds its lists from the market pages.
+    void RebuildOpenMarketAlarm()
+    {
+        CNIFOpenMarketAlramWnd* pAlarmWnd = static_cast<CNIFOpenMarketAlramWnd*>(
+            g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_ALARM));
+        if ( pAlarmWnd )
+            pAlarmWnd->RebuildMarketLists();
+    }
+
+    // The market icon blinks while the alarm guide manager shows the market guide.
+    void BlinkOpenMarketIconOnGuide(CNIFOpenMarket* pMarket)
+    {
+        if ( CAlramGuideMgrWnd_HasGuideWindow(g_pCGInterface->GetAlarmGuideManager(), GUIDE_OPEN_MARKET) )
+            pMarket->StartIconBlink();
+    }
+
+    // A system line (type 0) from the text pszFormatKey with the name of item dwRefItemId.
+    void ShowOpenMarketItemLine(const wchar_t* pszFormatKey, DWORD dwRefItemId)
+    {
+        const wchar_t* pszName = g_TextStringManager.GetText(
+            g_GlobalDataManager.GetItemData(dwRefItemId)->strNameStrID)->c_str();
+        wchar_t szLine[128];
+        swprintf_s(szLine, 128, g_TextStringManager.GetText(pszFormatKey)->c_str(), pszName);
+        g_pCGInterface->ShowSystemMessageByType(0, szLine);
+    }
+
+    // The same with the days left after the name.
+    void ShowOpenMarketItemDaysLine(const wchar_t* pszFormatKey, DWORD dwRefItemId, int nDays)
+    {
+        const wchar_t* pszName = g_TextStringManager.GetText(
+            g_GlobalDataManager.GetItemData(dwRefItemId)->strNameStrID)->c_str();
+        wchar_t szLine[128];
+        swprintf_s(szLine, 128, g_TextStringManager.GetText(pszFormatKey)->c_str(), pszName, nDays);
+        g_pCGInterface->ShowSystemMessageByType(0, szLine);
+    }
+
     // RegisterPacketHandlers: the table of the original, in its insert order (a NULL handler is one of
     // the original's handlers not ported yet; its address follows).
     struct SPacketHandlerEntry
@@ -325,18 +403,18 @@ namespace
         { 0xB51C, &CNetProcessThird::OnResult2Error13 },  // 0x89A710
         { 0xB51D, &CNetProcessThird::OnResultError1 },  // 0x89A760
         { 0x351E, &CNetProcessThird::OnEventObjectState },  // 0x89A7B0
-        { 0xB50C, NULL },  // 0x89A820
-        { 0xB50E, NULL },  // 0x8A38A0
+        { 0xB50C, &CNetProcessThird::OnOpenMarketSearchResult },  // 0x89A820
+        { 0xB50E, &CNetProcessThird::OnOpenMarketMyPage },  // 0x8A38A0
         { 0xB507, &CNetProcessThird::OnOpenMarketClosed },  // 0x89A9A0
-        { 0xB508, NULL },  // 0x8A31D0
-        { 0xB509, NULL },  // 0x89AA00
-        { 0x350D, NULL },  // 0x8A3470
-        { 0xB506, NULL },  // 0x89AB50
-        { 0xB50A, NULL },  // 0x89AC00
-        { 0xB50B, NULL },  // 0x89AD90
-        { 0x3530, NULL },  // 0x89AE80
+        { 0xB508, &CNetProcessThird::OnOpenMarketRegistered },  // 0x8A31D0
+        { 0xB509, &CNetProcessThird::OnOpenMarketWithdrawn },  // 0x89AA00
+        { 0x350D, &CNetProcessThird::OnOpenMarketEntryState },  // 0x8A3470
+        { 0xB506, &CNetProcessThird::OnOpenMarketItemDetail },  // 0x89AB50
+        { 0xB50A, &CNetProcessThird::OnOpenMarketBought },  // 0x89AC00
+        { 0xB50B, &CNetProcessThird::OnOpenMarketSettled },  // 0x89AD90
+        { 0x3530, &CNetProcessThird::OnOpenMarketTicketBegin },  // 0x89AE80
         { 0x3531, &CNetProcessThird::OnOpenMarketTicketTime },  // 0x89AFA0
-        { 0x3532, NULL },  // 0x89B000
+        { 0x3532, &CNetProcessThird::OnOpenMarketTicketEnd },  // 0x89B000
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 62);
 }
@@ -669,6 +747,430 @@ void CNetProcessThird::OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg)
     *pMsg >> dwId;
     *pMsg >> dwValue;
     CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwId, 1, dwValue, 0, 1, 0);
+}
+
+// 0x89A820 [0xB50C]: a page of search results.
+void CNetProcessThird::OnOpenMarketSearchResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    CNIFOpenMarketSearchWnd* pSearchWnd = GetOpenMarket()->m_pSearchWnd;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment search -Search-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xb0\xcb\xbb\xf6 -Search-");
+        BYTE byRowCount = 0;
+        BYTE byPageCount = 0;
+        *pMsg >> byRowCount;
+        *pMsg >> byPageCount;
+        if ( !byPageCount )
+            return;
+        pSearchWnd->ResizePages(byPageCount);
+        BYTE byCurrentPage = pSearchWnd->GetCurrentPage();
+        pSearchWnd->SetPageCount(byPageCount);
+
+        // The page control gets the number of pages left in the last group (not the page count) when
+        // the current page lies in a partly filled last group of four.
+        BYTE byShownPageCount = byPageCount;
+        int nPageNumber = byCurrentPage + 1;
+        if ( nPageNumber >= PAGE_GROUP_SIZE && byPageCount % PAGE_GROUP_SIZE != 0
+             && nPageNumber % PAGE_GROUP_SIZE != 0
+             && (BYTE)(nPageNumber / PAGE_GROUP_SIZE) == byPageCount / PAGE_GROUP_SIZE )
+            byShownPageCount = byPageCount % PAGE_GROUP_SIZE;
+        CNIFPageManager* pPageManager = pSearchWnd->m_pPageManager;     // inlined 0x5E7900
+        pPageManager->SetPages(byCurrentPage, byShownPageCount);
+        pPageManager->SetVisible(1);
+        pPageManager->LayoutButtons(CNIFPageManager::ALIGN_CENTER);
+
+        if ( !pSearchWnd->GetCurrentPageEntryCount() )
+        {
+            for ( int nRow = 1; nRow <= byRowCount; ++nRow )
+                pSearchWnd->AddSearchResultRow(pMsg, nRow);
+        }
+        pSearchWnd->RefreshPage(0);
+        pSearchWnd->SetSearchPending(0);
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x89AA00 [0xB509]: registrations withdrawn.
+void CNetProcessThird::OnOpenMarketWithdrawn(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment registration cancel info update -PutOut-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xb5\xee\xb7\xcf\xc3\xeb\xbc\xd2 \xc1\xa4\xba\xb8 \xb0\xbb\xbd\xc5 -PutOut-");
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        CNIFOpenMarketRegistrationWnd* pRegistrationWnd = GetOpenMarket()->m_pRegistrationWnd;
+        if ( !byCount )
+            return;
+        // (The original also constructs and destroys an unused local CSOItem here.)
+        for ( ; byCount; --byCount )
+            pRegistrationWnd->OnEntryRemoved(pMsg);
+        RebuildOpenMarketAlarm();
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x89AB50 [0xB506]: the item of a search result or of a registration changed.
+void CNetProcessThird::OnOpenMarketItemDetail(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment item detail info -Detail-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xbe\xc6\xc0\xcc\xc5\xdb \xbb\xf3\xbc\xbc\xc1\xa4\xba\xb8 -Detail-");
+        CNIFOpenMarket* pMarket = GetOpenMarket();
+        CNIFOpenMarketSearchWnd* pSearchWnd = pMarket->m_pSearchWnd;
+        CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
+        BYTE byPage = 0;
+        *pMsg >> byPage;
+        if ( byPage == DETAIL_SEARCH_PAGE )
+            pSearchWnd->UpdateEntryItem(pMsg);
+        else if ( byPage == DETAIL_REGISTRATION_PAGE )
+            pRegistrationWnd->UpdateEntryItem(pMsg);
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x89AC00 [0xB50A]: the purchase succeeded.
+void CNetProcessThird::OnOpenMarketBought(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment item purchase -BuyItem-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xbe\xc6\xc0\xcc\xc5\xdb \xb1\xb8\xc0\xd4 -BuyItem-");
+        CNIFOpenMarketSearchWnd* pSearchWnd = GetOpenMarket()->m_pSearchWnd;
+        SMarketEntry& entry = CNIFOpenMarketSearchWnd::s_buyEntry;
+        *pMsg >> entry.dwId;
+        *pMsg >> entry.byItemSlot;
+        entry.item.Read(pMsg, 1);
+        ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_SELL_COMMODITY", entry.item.GetRefItemId());   // 0xDDD618
+        if ( pSearchWnd )
+            pSearchWnd->OnBuySucceeded();
+        else
+            CNIFOpenMarketSearchWnd::ShowBoughtItem();
+        RebuildOpenMarketAlarm();
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x89AD90 [0xB50B]: settled entries leave the settlement page.
+void CNetProcessThird::OnOpenMarketSettled(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment item settlement -Receipt-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xbe\xc6\xc0\xcc\xc5\xdb \xc1\xa4\xbb\xea -Receipt-");
+        CNIFOpenMarketBalanceWnd* pBalanceWnd = GetOpenMarket()->m_pBalanceWnd;
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        for ( ; byCount; --byCount )
+        {
+            DWORD dwId = 0;
+            *pMsg >> dwId;
+            pBalanceWnd->RemoveEntry(dwId);
+        }
+        pBalanceWnd->UpdateTotalsTexts();
+        pBalanceWnd->RefreshPage(0);
+        RebuildOpenMarketAlarm();
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x89AE80 [0x3530]: a consignment ticket item started.
+void CNetProcessThird::OnOpenMarketTicketBegin(CMsgStreamBuffer* pMsg)
+{
+    // "consignment paid item use -TicketTimeBegin-" (EUC-KR)
+    BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xc0\xaf\xb7\xe1 \xbe\xc6\xc0\xcc\xc5\xdb\xbb\xe7\xbf\xeb -TicketTimeBegin-");
+    DWORD dwRefItemId = 0;
+    DWORD dwValue = 0;
+    *pMsg >> dwRefItemId;
+    *pMsg >> dwValue;
+    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwRefItemId, 1, dwValue, 0, 1, 0);
+    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 1);
+    CNIFOpenMarket* pMarket = GetOpenMarket();
+    CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
+    CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
+    pMarket->SetAlarmPending(1);
+
+    // The ticket's Param2 is the number of registrations it allows.
+    DWORD dwCapacity = g_GlobalDataManager.GetItemData(dwRefItemId)->adwParamType[1];
+    if ( dwCapacity != TICKET_CAPACITY_SMALL && dwCapacity != TICKET_CAPACITY_MEDIUM
+         && dwCapacity != TICKET_CAPACITY_LARGE )
+        return;
+    pRegistrationWnd->SetEntryCount((BYTE)dwCapacity);
+    pRegistrationWnd->m_pPageManager->LayoutButtons(CNIFPageManager::ALIGN_CENTER);    // inlined 0x5DCAC0
+    pBalanceWnd->SetEntryCount((BYTE)dwCapacity);
+    pBalanceWnd->m_pPageManager->LayoutButtons(CNIFPageManager::ALIGN_CENTER);         // inlined 0x5D3FB0
+}
+
+// 0x89B000 [0x3532]: the consignment ticket ended.
+void CNetProcessThird::OnOpenMarketTicketEnd(CMsgStreamBuffer* pMsg)
+{
+    // "consignment paid item end -TicketTimeEnd-" (EUC-KR)
+    BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xc0\xaf\xb7\xe1 \xbe\xc6\xc0\xcc\xc5\xdb \xc1\xbe\xb7\xe1 -TicketTimeEnd-");
+    DWORD dwRefItemId = 0;
+    *pMsg >> dwRefItemId;
+    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwRefItemId, 0, 0, 0, 1, 0);
+    CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
+    CNIFOpenMarket* pMarket = GetOpenMarket();
+    CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
+    CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
+    pMarket->SetAlarmPending(0);
+
+    pRegistrationWnd->m_pPageManager->SetVisible(0);
+    pRegistrationWnd->m_byCurrentPage = 0;                  // inlined 0x5DCAB0
+    pRegistrationWnd->m_pPageManager->SelectPage(0);
+    pRegistrationWnd->RefreshPage(0);
+
+    pBalanceWnd->m_pPageManager->SetVisible(0);
+    pBalanceWnd->m_byCurrentPage = 0;                       // inlined 0x5D3FA0
+    pBalanceWnd->m_pPageManager->SelectPage(0);
+    pBalanceWnd->RefreshPage(0);
+    RebuildOpenMarketAlarm();
+}
+
+// 0x8A31D0 [0xB508]: items registered.
+void CNetProcessThird::OnOpenMarketRegistered(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment registration info update -PutOn-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xb5\xee\xb7\xcf \xc1\xa4\xba\xb8 \xb0\xbb\xbd\xc5 -PutOn-");
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        if ( !byCount )
+            return;
+        CNIFOpenMarketRegistrationWnd* pRegistrationWnd = GetOpenMarket()->m_pRegistrationWnd;
+        BYTE byRowNumber = pRegistrationWnd->RecountEntries();
+        do
+        {
+            ++byRowNumber;
+            BYTE byItemSlot = 0;
+            BYTE byState = 0;
+            DWORD dwId = 0;
+            DWORD dwRefItemId = 0;
+            __int64 n64Deposit = 0;
+            __int64 n64Commission = 0;
+            __time32_t tExpire = 0;
+            *pMsg >> byItemSlot;
+            *pMsg >> byState;
+            *pMsg >> dwId;
+            *pMsg >> dwRefItemId;
+            *pMsg >> n64Deposit;
+            *pMsg >> n64Commission;
+            *pMsg >> tExpire;
+
+            SMarketEntry entry;
+            entry.dwId = dwId;
+            entry.byState = byState;
+            entry.dwRefItemId = dwRefItemId;
+            entry.n64Deposit = n64Deposit;
+            entry.n64Commission = n64Commission;
+            entry.tExpire = tExpire;
+            BYTE byInventorySlot = (BYTE)(byItemSlot - EQUIPMENT_SLOT_COUNT);
+            entry.byItemSlot = byInventorySlot;
+            pRegistrationWnd->AddEntry(entry, byRowNumber);
+            pRegistrationWnd->UpdateTotalDepositText();
+
+            // The registered item leaves its inventory slot, which stays enabled.
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+            CSOItem* pItem = pInventory->GetItemAt(byInventorySlot);
+            pItem->m_bValid = 0;
+            pInventory->RefreshSlot(byInventorySlot, pItem);
+            pInventory->SetSlotEnabled(byInventorySlot, 1);
+        }
+        while ( --byCount );
+        pRegistrationWnd->RefreshPage(0);
+        RebuildOpenMarketAlarm();
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
+}
+
+// 0x8A3470 [0x350D]: registrations changed state.
+void CNetProcessThird::OnOpenMarketEntryState(CMsgStreamBuffer* pMsg)
+{
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    if ( !byCount )
+        return;
+    // "consignment item notice info present -Notice-" (EUC-KR)
+    BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xbe\xc6\xc0\xcc\xc5\xdb \xb3\xeb\xc6\xbd\xc1\xa4\xba\xb8\xc0\xd6\xc0\xbd -Notice-");
+    CNIFOpenMarket* pMarket = GetOpenMarket();
+    CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
+    CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
+    pRegistrationWnd->RecountEntries();
+    do
+    {
+        DWORD dwId = 0;
+        DWORD dwRefItemId = 0;
+        BYTE byState = 0;
+        __time32_t tExpire = 0;
+        *pMsg >> dwId;
+        *pMsg >> dwRefItemId;
+        *pMsg >> byState;
+        *pMsg >> tExpire;
+
+        // (The original fills a second, balance-page entry with the same fields and never uses it.)
+        SMarketEntry entry;
+        entry.dwId = dwId;
+        entry.byState = byState;
+        entry.dwRefItemId = dwRefItemId;
+        entry.tExpire = tExpire;
+        bool bChanged = true;
+        switch ( byState )
+        {
+        case MARKET_STATE_SOLD:
+            ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_SELL", dwRefItemId);              // 0xDDE5E0
+            BlinkOpenMarketIconOnGuide(pMarket);
+            pRegistrationWnd->MoveEntryToBalance(entry);
+            pRegistrationWnd->RefreshPage(0);
+            pBalanceWnd->RefreshPage(0);
+            pBalanceWnd->UpdateTotalsTexts();
+            break;
+        case MARKET_STATE_EXPIRED:
+            ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_SELL_TIME_OVER", dwRefItemId);    // 0xDDE618
+            BlinkOpenMarketIconOnGuide(pMarket);
+            pRegistrationWnd->UpdateEntry(entry);
+            pRegistrationWnd->RefreshPage(0);
+            break;
+        case MARKET_STATE_DELETED:
+            ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_ITEM_DELETE", dwRefItemId);       // 0xDDE660
+            pRegistrationWnd->MoveEntryToBalance(entry);
+            pRegistrationWnd->RefreshPage(0);
+            pBalanceWnd->RemoveEntry(dwId);
+            pBalanceWnd->RefreshPage(0);
+            break;
+        default:
+            bChanged = false;
+            break;
+        }
+        if ( bChanged )
+            RebuildOpenMarketAlarm();
+    }
+    while ( --byCount );
+}
+
+// 0x8A38A0 [0xB50E]: the own registrations and settlements.
+void CNetProcessThird::OnOpenMarketMyPage(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        // "consignment item info update -MyPage-" (EUC-KR)
+        BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xbe\xc6\xc0\xcc\xc5\xdb \xc1\xa4\xba\xb8 \xb0\xbb\xbd\xc5 -MyPage-");
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        CNIFOpenMarket* pMarket = GetOpenMarket();
+        CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
+        CNIFOpenMarketBalanceWnd* pBalanceWnd = pMarket->m_pBalanceWnd;
+        pRegistrationWnd->ResizePages(MY_PAGE_PAGE_COUNT);
+        pBalanceWnd->ResizePages(MY_PAGE_PAGE_COUNT);
+
+        DWORD dwRegistrationRow = 0;
+        DWORD dwBalanceRow = 0;
+        for ( int nEntry = 0; nEntry < byCount; ++nEntry )
+        {
+            DWORD dwId = 0;
+            BYTE byState = 0;
+            DWORD dwRefItemId = 0;
+            DWORD dwQuantity = 0;
+            __int64 n64Price = 0;
+            __int64 n64Deposit = 0;
+            __int64 n64Commission = 0;
+            __time32_t tExpire = 0;
+            *pMsg >> dwId;
+            *pMsg >> byState;
+            *pMsg >> dwRefItemId;
+            *pMsg >> dwQuantity;
+            *pMsg >> n64Price;
+            *pMsg >> n64Deposit;
+            *pMsg >> n64Commission;
+            *pMsg >> tExpire;
+
+            // The whole days left of the sale (server time).
+            struct tm tmNow;
+            memset(&tmNow, 0, sizeof(tmNow));
+            tmNow.tm_isdst = 1;
+            g_Game.GetCurrentServerTime(&tmNow);
+            int nDaysLeft = (int)(tExpire - _mktime32(&tmNow)) / SECONDS_PER_DAY;
+
+            bool bTargetMissing = (byState == MARKET_STATE_SOLD) ? !pBalanceWnd : !pRegistrationWnd;
+            if ( byState > MARKET_STATE_EXPIRED )
+                continue;
+            if ( bTargetMissing )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, L"ERROR - pOpenMarketRegistrationWnd != NULL");  // 0xDDE6D0
+                continue;
+            }
+
+            SMarketEntry entry;
+            entry.dwId = dwId;
+            entry.byState = byState;
+            entry.dwRefItemId = dwRefItemId;
+            entry.dwQuantity = dwQuantity;
+            entry.n64Deposit = n64Deposit;
+            entry.n64Commission = n64Commission;
+            entry.tExpire = tExpire;
+            entry.n64Price = n64Price;
+            if ( byState == MARKET_STATE_ON_SALE )
+            {
+                pRegistrationWnd->AddEntry(entry, ++dwRegistrationRow);
+                continue;
+            }
+            if ( byState == MARKET_STATE_SOLD )
+            {
+                pBalanceWnd->AddEntry(entry, ++dwBalanceRow);
+                ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_SELL", dwRefItemId);          // 0xDDE5E0
+            }
+            else
+            {
+                pRegistrationWnd->AddEntry(entry, ++dwRegistrationRow);
+                ShowOpenMarketItemLine(L"UIIT_STT_OPEN_MARKET_SELL_TIME_OVER", dwRefItemId); // 0xDDE618
+            }
+            BlinkOpenMarketIconOnGuide(pMarket);
+            // A warning 10, 5, 2 and 1 days before the entry is deleted.
+            if ( nDaysLeft == 10 || nDaysLeft == 5 || nDaysLeft == 2 || nDaysLeft == 1 )
+            {
+                ShowOpenMarketItemDaysLine(L"UIIT_STT_OPEN_MARKET_DELETE_WARNING", dwRefItemId, nDaysLeft); // 0xDDE728
+                BlinkOpenMarketIconOnGuide(pMarket);
+            }
+        }
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        ShowOpenMarketError(pMsg);
+    }
 }
 
 // 0x899CF0 [0x325C]: a timed effect of a COS (its item in the inventory and the COS window follow);

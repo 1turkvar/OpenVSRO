@@ -29476,3 +29476,13 @@ sro_client	0x7bdca0	sub_7BDCA0	SMallNotifyRecord::~SMallNotifyRecord
 sro_client	0x655430	sub_655430	CTextBoard::SetShadow
 sro_client	0x97fa70	sub_97FA70	CMallItemData::GetSlotKey
 sro_client	0x97fa90	sub_97FA90	CMallItemData::GetPackageItem
+sro_client	0x89a820	sub_89A820	CNetProcessThird::OnOpenMarketSearchResult
+sro_client	0x89aa00	sub_89AA00	CNetProcessThird::OnOpenMarketWithdrawn
+sro_client	0x89ab50	sub_89AB50	CNetProcessThird::OnOpenMarketItemDetail
+sro_client	0x89ac00	sub_89AC00	CNetProcessThird::OnOpenMarketBought
+sro_client	0x89ad90	sub_89AD90	CNetProcessThird::OnOpenMarketSettled
+sro_client	0x89ae80	sub_89AE80	CNetProcessThird::OnOpenMarketTicketBegin
+sro_client	0x89b000	sub_89B000	CNetProcessThird::OnOpenMarketTicketEnd
+sro_client	0x8a31d0	sub_8A31D0	CNetProcessThird::OnOpenMarketRegistered
+sro_client	0x8a3470	sub_8A3470	CNetProcessThird::OnOpenMarketEntryState
+sro_client	0x8a38a0	sub_8A38A0	CNetProcessThird::OnOpenMarketMyPage

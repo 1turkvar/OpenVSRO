@@ -84,6 +84,30 @@ public:
     void OnOpenMarketClosed(CMsgStreamBuffer* pMsg);
     // 0x89AFA0 [0x3531]: the time of a consignment ticket item (interface message 13).
     void OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg);
+    // 0x89A820 [0xB50C]: a page of search results: the page count, the page control, the rows of the
+    // current page (when it is still empty).
+    void OnOpenMarketSearchResult(CMsgStreamBuffer* pMsg);
+    // 0x89AA00 [0xB509]: registrations withdrawn (their items go back to the inventory).
+    void OnOpenMarketWithdrawn(CMsgStreamBuffer* pMsg);
+    // 0x89AB50 [0xB506]: the item of a search result (0) or of a registration (1) changed.
+    void OnOpenMarketItemDetail(CMsgStreamBuffer* pMsg);
+    // 0x89AC00 [0xB50A]: the purchase succeeded: the bought item, a system line, the search page.
+    void OnOpenMarketBought(CMsgStreamBuffer* pMsg);
+    // 0x89AD90 [0xB50B]: settled entries leave the settlement page.
+    void OnOpenMarketSettled(CMsgStreamBuffer* pMsg);
+    // 0x89AE80 [0x3530]: a consignment ticket item started: interface message 13, the market icon,
+    // the page counts of the registration and settlement pages (the item's Param2: 20, 30 or 50).
+    void OnOpenMarketTicketBegin(CMsgStreamBuffer* pMsg);
+    // 0x89B000 [0x3532]: the consignment ticket ended: the pages back to the first one, hidden page
+    // controls.
+    void OnOpenMarketTicketEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A31D0 [0xB508]: items registered: each becomes an entry of the registration page, its
+    // inventory slot is emptied and disabled.
+    void OnOpenMarketRegistered(CMsgStreamBuffer* pMsg);
+    // 0x8A3470 [0x350D]: registrations changed state (sold, expired, deleted).
+    void OnOpenMarketEntryState(CMsgStreamBuffer* pMsg);
+    // 0x8A38A0 [0xB50E]: the own registrations and settlements (the "my page" list).
+    void OnOpenMarketMyPage(CMsgStreamBuffer* pMsg);
     // 0x899CF0 [0x325C]: a timed effect of an own COS (its item and the COS window follow).
     void OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg);
     // 0x89F710 [0x325E]: a timed effect of an own COS ended (a pet inventory extension gives its slots back).
