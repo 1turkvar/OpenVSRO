@@ -33974,3 +33974,23 @@ sro_client	0x649900	sub_649900	CIFPageManager::OnPageButton6Clicked
 sro_client	0x649910	sub_649910	CIFPageManager::OnPageButton7Clicked
 sro_client	0x649920	sub_649920	CIFPageManager::OnPageButton8Clicked
 sro_client	0x649930	sub_649930	CIFPageManager::OnPageButton9Clicked
+sro_client	0x7cfd80	sub_7CFD80	CIFItemMallZzim::CIFItemMallZzim
+sro_client	0x7d0b30	sub_7D0B30	CIFItemMallZzim::~CIFItemMallZzim
+sro_client	0x7cfdf0	sub_7CFDF0	CIFItemMallZzim::CreateObject
+sro_client	0x7cfda0	sub_7CFDA0	CIFItemMallZzim::GetClassMetadataAddress
+sro_client	0x7cfde0	sub_7CFDE0	CIFItemMallZzim::GetClassMetadataValue
+sro_client	0x7cfd70	sub_7CFD70	CIFItemMallZzim::GetSharedDispatchMetadata
+sro_client	0x7cfdb0	sub_7CFDB0	CIFItemMallZzim::HasShopItems
+sro_client	0x7cfed0	sub_7CFED0	CIFItemMallZzim::ResetPages
+sro_client	0x7d08b0	sub_7D08B0	CIFItemMallZzim::OnCreate
+sro_client	0x7cfe60	sub_7CFE60	CIFItemMallZzim::FinishWishlistPurchase
+sro_client	0x7cff20	sub_7CFF20	CIFItemMallZzim::BeginWishlistPurchase
+sro_client	0x7d0350	sub_7D0350	CIFItemMallZzim::ProcessNextWishlistItem
+sro_client	0x7d0460	sub_7D0460	CIFItemMallZzim::ShowWishlistPurchaseConfirm
+sro_client	0x7d0650	sub_7D0650	CIFItemMallZzim::OnLumpBuyClicked
+sro_client	0x7d0660	sub_7D0660	CIFItemMallZzim::OnConfirmationResult
+sro_client	0x7d0700	sub_7D0700	CIFItemMallZzim::UpdateChildrenAndOrder
+sro_client	0x7d0750	sub_7D0750	CIFItemMallZzim::RefreshPage
+sro_client	0x7d0c40	sub_7D0C40	CIFItemMallZzim::RebuildBookmarks
+sro_client	0x7d0ea0	sub_7D0EA0	CIFItemMallZzim::SelectTab
+sro_client	0x7d0e80	sub_7D0E80	CIFItemMallZzim::~CIFItemMallZzim (scalar deleting)
