@@ -33745,3 +33745,14 @@ sro_client	0x7d3950	sub_7D3950	CIFItemMallTrunkExpandBar::OnCreate
 sro_client	0x7d3640	sub_7D3640	CIFItemMallTrunkExpandBar::SetRemainingSlots
 sro_client	0x7d37b0	sub_7D37B0	CIFItemMallTrunkExpandBar::SetExpanded
 sro_client	0x7d39d0	sub_7D39D0	CIFItemMallTrunkExpandBar::SetIconTextures
+sro_client	0x7d3010	sub_7D3010	CIFItemMallStorageRoom::CIFItemMallStorageRoom
+sro_client	0x7d3080	sub_7D3080	CIFItemMallStorageRoom::~CIFItemMallStorageRoom
+sro_client	0x7d3100	sub_7D3100	CIFItemMallStorageRoom::CreateObject
+sro_client	0x7d2fe0	sub_7D2FE0	CIFItemMallStorageRoom::DestroyObject
+sro_client	0x7d3070	sub_7D3070	CIFItemMallStorageRoom::GetClassMetadataAddress
+sro_client	0x7d30f0	sub_7D30F0	CIFItemMallStorageRoom::GetClassMetadataValue
+sro_client	0x7d3000	sub_7D3000	CIFItemMallStorageRoom::GetSharedDispatchMetadata
+sro_client	0x7d3210	sub_7D3210	CIFItemMallStorageRoom::OnCreate
+sro_client	0x7d30a0	sub_7D30A0	CIFItemMallStorageRoom::SetPageLabel
+sro_client	0x7d3190	sub_7D3190	CIFItemMallStorageRoom::PreviousPage
+sro_client	0x7d31c0	sub_7D31C0	CIFItemMallStorageRoom::NextPage
