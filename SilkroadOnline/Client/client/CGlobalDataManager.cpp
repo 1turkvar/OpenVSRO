@@ -3831,6 +3831,12 @@ SNpcCustomizationRecord* CGlobalDataManager::FindNpcCustomization(LWString strCo
     return it->second;
 }
 
+// 0x8CB810
+LMap<DWORD, CItemData*>::Type* CGlobalDataManager::GetItemDataMap()
+{
+    return &m_dsItemMap;
+}
+
 // 0x8CB890
 LVector<DWORD>::Type* CGlobalDataManager::GetUsableCharacterObjects(BYTE byCountry)
 {
@@ -3839,6 +3845,12 @@ LVector<DWORD>::Type* CGlobalDataManager::GetUsableCharacterObjects(BYTE byCount
     if (byCountry == COUNTRY_EUROPE)
         return &m_vecUsableCharacterObjEurope;
     return NULL;
+}
+
+// 0x8CB920
+LMap<WORD, LWString>::Type* CGlobalDataManager::GetUnityServerMap()
+{
+    return &m_mapUnityServer;
 }
 
 // 0x8CBA20
@@ -4327,6 +4339,12 @@ void CGlobalDataManager::EraseServerName(WORD wServerId)
     LMap<WORD, LWString>::Type::iterator it = m_map4F0.find(wServerId);
     if ( it != m_map4F0.end() )
         m_map4F0.erase(it);
+}
+
+// 0x940400
+void CGlobalDataManager::AddUnityServer(WORD wServerId, LWString strName)
+{
+    m_mapUnityServer[wServerId] = strName;
 }
 
 // 0x938310

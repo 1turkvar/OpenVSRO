@@ -31619,3 +31619,6 @@ sro_client	0x93f670	sub_93F670	CGlobalDataManager::GetTIDFromObjectID
 sro_client	0x93f710	sub_93F710	CGlobalDataManager::FindObjectRecordById
 sro_client	0x941710	sub_941710	CGlobalDataManager::FindNamedRecordAt1924
 sro_client	0x9419b0	sub_9419B0	CGlobalDataManager::GetNamedRecordText
+sro_client	0x8cb810	sub_8CB810	CGlobalDataManager::GetItemDataMap
+sro_client	0x8cb920	sub_8CB920	CGlobalDataManager::GetUnityServerMap
+sro_client	0x940400	sub_940400	CGlobalDataManager::AddUnityServer

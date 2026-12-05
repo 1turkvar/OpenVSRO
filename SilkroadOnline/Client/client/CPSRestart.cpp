@@ -17,8 +17,6 @@ SGWndRuntimeClass g_CPSRestartRuntimeClass("CPSRestart", CPSRestart::CreateObjec
 extern SGWndRuntimeClass g_CPSQuitRuntimeClass;              // 0x00EED894
 extern SGWndRuntimeClass g_CPSCharacterSelectRuntimeClass;   // 0x00EED914
 
-
-
 namespace
 {
     const DWORD kFirstConnectError = 2;   // MSG_CONNECT_RESULT results 2..4: version / service time /

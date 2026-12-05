@@ -22,9 +22,6 @@ SGWndRuntimeClass g_CPSLogoRuntimeClass("CPSLogo", CPSLogo::CreateObject, CPSLog
 extern SGWndRuntimeClass g_CIFWndRuntimeClass;     // 0x00EE9808
 extern SGWndRuntimeClass g_CPSTitleRuntimeClass;   // 0x00EEDBC4
 
-
-
-
 namespace
 {
     const char  kPreLogoTexture[] = "interface\\outer\\pre_logo.ddj";
