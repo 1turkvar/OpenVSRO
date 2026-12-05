@@ -1,6 +1,7 @@
 #include "CFxModManager.h"
 #include "CRTModSet.h"                 // CRTModSet (ported): m_modifiers / RemoveModifierBySourceId / CreateAndAttachModifier
 #include "CRTGeometry.h"              // CRTGeometry (ported): m_resource (the palette-descriptor holder)
+#include "CResObject.h"               // CResObject::m_pPalette
 #include "CRTMod.h"                   // CRTMod (ported): the modifier base whose slot 6/7 virtuals are driven here
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag> : the engine's typed object pool
 #include <new>                        // placement new over a pool block (inlined by CMemPool::New)
@@ -21,15 +22,6 @@ extern void         (__thiscall* CModDataSet_Destruct)(CModDataSet* pDesc);    /
 
 // Name of the implicit "program modifier" set (12 chars; same constant CRTModDriver uses).
 static const char PROG_MODSET_NAME[] = "!prog_modset";
-
-// The modifier-palette descriptor lives at +0x1AC of the geometry's resource object
-// (CRTGeometry::m_resource). Only that pointer is read here, so just the prefix is modelled.
-struct SModPaletteResObject
-{
-    DWORD                  field00[107];          // +0x000..+0x1AB (CResObject; +0x1AC is its m_pPalette)
-    const SModPaletteDesc* m_pModPaletteDesc;     // +0x1AC
-};
-C_ASSERT(offsetof(SModPaletteResObject, m_pModPaletteDesc) == 0x1AC);
 
 // The program-modifier descriptor passed by the caller (CRTModDriver::ActivateProgramModSet). Only its
 // +0x04 primitive id is read here (by CRTModSet::FindRuntimeModByPrimitive).
@@ -106,8 +98,7 @@ CRTModSet* CFxModManager::CreateProgramModifier(DWORD id, DWORD param)
     if (!pPalette)
     {
         pPalette = g_modPalettePool.New();          // BUG: the pool New is not null-checked
-        const SModPaletteDesc* pDesc =
-            reinterpret_cast<const SModPaletteResObject*>(pGeom->m_resource)->m_pModPaletteDesc;
+        const CModPalette* pDesc = pGeom->m_resource->m_pPalette;   // the resource's palette descriptor
         if (!pPalette->InitializeRuntimeModPalette(m_pOwner, id, pDesc))
         {
             g_modPalettePool.Delete(pPalette);

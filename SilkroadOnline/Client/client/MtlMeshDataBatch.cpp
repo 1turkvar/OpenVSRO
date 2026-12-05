@@ -88,7 +88,7 @@ BOOL MtlMeshDataBatch::AddMesh(CRTBranch* pBranch, int nMeshIndex, CPrimMesh* pM
     pFace->nBlockIndex = nBlock;
     pFace->nMeshIndex  = nMeshIndex;
     pFace->pMesh       = pMesh;
-    pBlock->BuildFaceDataAndLods(this, pBranch, pMesh, pFace, bLod);
+    pBlock->BuildFaceDataAndLods(pBranch, pMesh, pFace, bLod);
 
     m_listFaces.push_back(pFace);
     m_vecMeshes.push_back(pMesh);

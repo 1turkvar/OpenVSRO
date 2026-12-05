@@ -160,7 +160,8 @@ public:
                                                                   //        matrix, UpdateFromMatrices)
     D3DXMATRIX*          m_pViewProjection;                       // +0x1C0 view * projection (64-byte pool block)
     D3DXMATRIX*          m_pView;                                 // +0x1C4 the view (64-byte pool block)
-    DWORD                m_dw1C8;                                 // +0x1C8 2
+    int                  m_nMaxBoneInfluences;                    // +0x1C8 2: the bone influences a skinned
+                                                                  //        vertex keeps (MeshDataBlock)
     int                  m_nMaxSkinBones;                         // +0x1CC the matrix palette size (InitDeviceCaps)
     int                  m_n1D0;                                  // +0x1D0 -3000
     DWORD                m_dw1D4;                                 // +0x1D4

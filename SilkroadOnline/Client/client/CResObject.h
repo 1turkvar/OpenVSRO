@@ -63,7 +63,7 @@ public:
     // slot 1 (0xBE6000): the packed resource type (m_generalInfo.packedType).
     virtual int          GetPackedType();
     // slot 2 (0xBE6010): the general info block.
-    virtual const void*  GetGeneralInfo();
+    virtual const ObjGeneralInfo* GetGeneralInfo();
     // slot 3 (0xBE6020): no attachment block (CResAttachable overrides).
     virtual const SAttachmentInfo* GetAttachmentInfo();
     // slot 4 (0xBD3BF0): prepare every animation for playback.

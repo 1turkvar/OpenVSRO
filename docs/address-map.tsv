@@ -25577,6 +25577,178 @@ sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
 sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
 sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
 sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor
+sro_client	0x8146e0	sub_8146E0	CIFBarWnd::CIFBarWnd
+sro_client	0x814b60	sub_814B60	CIFBarWnd::~CIFBarWnd
+sro_client	0x814cb0	sub_814CB0	CIFBarWnd::`scalar deleting destructor'
+sro_client	0x814780	sub_814780	CIFBarWnd::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x8147a0	sub_8147A0	CIFBarWnd::CreateObject
+sro_client	0x814440	sub_814440	CIFBarWnd::DestroyObject
+sro_client	0x814770	sub_814770	CIFBarWnd::GetClassMetadataAddress
+sro_client	0x814790	sub_814790	CIFBarWnd::GetClassMetadataValue
+sro_client	0x814be0	sub_814BE0	CIFBarWnd::OnCreate
+sro_client	0x814da0	sub_814DA0	CIFBarWnd::DispatchEnabledPhases
+sro_client	0x814460	sub_814460	CIFBarWnd::VirtualHook40
+sro_client	0x814470	sub_814470	CIFBarWnd::RebuildGeometry
+sro_client	0x8145b0	sub_8145B0	CIFBarWnd::SetText
+sro_client	0x814cd0	sub_814CD0	CIFBarWnd::SetPrimaryTextureName
+sro_client	0x8145c0	sub_8145C0	CIFBarWnd::SetTextAlignment
+sro_client	0x814600	sub_814600	CIFBarWnd::AddTextStyle
+sro_client	0x814920	sub_814920	CIFBarWnd::LoadTextures
+sro_client	0x814630	sub_814630	CIFBarWnd::ResetTextureCoordinates
+sro_client	0x814810	sub_814810	CIFBarWnd::ResetBarParts
+sro_client	0x8148d0	sub_8148D0	CIFBarWnd::ReleaseTextures
+sro_client	0x764ff0	sub_764FF0	CIFEventGuide::CIFEventGuide
+sro_client	0x765030	sub_765030	CIFEventGuide::~CIFEventGuide
+sro_client	0x7651e0	sub_7651E0	CIFEventGuide::`scalar deleting destructor'
+sro_client	0x765150	sub_765150	CIFEventGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x765170	sub_765170	CIFEventGuide::CreateObject
+sro_client	0x764fd0	sub_764FD0	CIFEventGuide::DestroyObject
+sro_client	0x765020	sub_765020	CIFEventGuide::GetClassMetadataAddress
+sro_client	0x765160	sub_765160	CIFEventGuide::GetClassMetadataValue
+sro_client	0x765200	sub_765200	CIFEventGuide::OnCreate
+sro_client	0x765090	sub_765090	CIFEventGuide::RebuildGeometry
+sro_client	0x765050	sub_765050	CIFEventGuide::StubReturnZero29
+sro_client	0x7650a0	sub_7650A0	CIFEventGuide::SetGuideState
+sro_client	0x7652b0	sub_7652B0	CIFEventGuideSecond::CIFEventGuideSecond
+sro_client	0x7652e0	sub_7652E0	CIFEventGuideSecond::~CIFEventGuideSecond
+sro_client	0x765430	sub_765430	CIFEventGuideSecond::`scalar deleting destructor'
+sro_client	0x7653a0	sub_7653A0	CIFEventGuideSecond::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7653c0	sub_7653C0	CIFEventGuideSecond::CreateObject
+sro_client	0x765290	sub_765290	CIFEventGuideSecond::DestroyObject
+sro_client	0x7652d0	sub_7652D0	CIFEventGuideSecond::GetClassMetadataAddress
+sro_client	0x7653b0	sub_7653B0	CIFEventGuideSecond::GetClassMetadataValue
+sro_client	0x765450	sub_765450	CIFEventGuideSecond::OnCreate
+sro_client	0x765320	sub_765320	CIFEventGuideSecond::RebuildGeometry
+sro_client	0x765300	sub_765300	CIFEventGuideSecond::StubReturnZero29
+sro_client	0x731a00	sub_731A00	CIFQuestInfoGuide::CIFQuestInfoGuide
+sro_client	0x731a30	sub_731A30	CIFQuestInfoGuide::~CIFQuestInfoGuide
+sro_client	0x731b30	sub_731B30	CIFQuestInfoGuide::`scalar deleting destructor'
+sro_client	0x731aa0	sub_731AA0	CIFQuestInfoGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x731ac0	sub_731AC0	CIFQuestInfoGuide::CreateObject
+sro_client	0x7319e0	sub_7319E0	CIFQuestInfoGuide::DestroyObject
+sro_client	0x731a20	sub_731A20	CIFQuestInfoGuide::GetClassMetadataAddress
+sro_client	0x731ab0	sub_731AB0	CIFQuestInfoGuide::GetClassMetadataValue
+sro_client	0x731b50	sub_731B50	CIFQuestInfoGuide::OnCreate
+sro_client	0x731a50	sub_731A50	CIFQuestInfoGuide::RebuildGeometry
+sro_client	0x731a60	sub_731A60	CIFQuestInfoGuide::StubReturnZero29
+sro_client	0x7118b0	sub_7118B0	CIFLetterAlarmGuide::CIFLetterAlarmGuide
+sro_client	0x7118e0	sub_7118E0	CIFLetterAlarmGuide::~CIFLetterAlarmGuide
+sro_client	0x711a20	sub_711A20	CIFLetterAlarmGuide::`scalar deleting destructor'
+sro_client	0x711990	sub_711990	CIFLetterAlarmGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7119b0	sub_7119B0	CIFLetterAlarmGuide::CreateObject
+sro_client	0x711890	sub_711890	CIFLetterAlarmGuide::DestroyObject
+sro_client	0x7118d0	sub_7118D0	CIFLetterAlarmGuide::GetClassMetadataAddress
+sro_client	0x7119a0	sub_7119A0	CIFLetterAlarmGuide::GetClassMetadataValue
+sro_client	0x711a40	sub_711A40	CIFLetterAlarmGuide::OnCreate
+sro_client	0x711920	sub_711920	CIFLetterAlarmGuide::RebuildGeometry
+sro_client	0x711930	sub_711930	CIFLetterAlarmGuide::StubReturnZero29
+sro_client	0x711900	sub_711900	CIFLetterAlarmGuide::CloseWindow
+sro_client	0x55d840	sub_55D840	CIFOpenMarketAlramGuide::CIFOpenMarketAlramGuide
+sro_client	0x55d870	sub_55D870	CIFOpenMarketAlramGuide::~CIFOpenMarketAlramGuide
+sro_client	0x55d980	sub_55D980	CIFOpenMarketAlramGuide::`scalar deleting destructor'
+sro_client	0x55d8f0	sub_55D8F0	CIFOpenMarketAlramGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x55d910	sub_55D910	CIFOpenMarketAlramGuide::CreateObject
+sro_client	0x55d820	sub_55D820	CIFOpenMarketAlramGuide::DestroyObject
+sro_client	0x55d860	sub_55D860	CIFOpenMarketAlramGuide::GetClassMetadataAddress
+sro_client	0x55d900	sub_55D900	CIFOpenMarketAlramGuide::GetClassMetadataValue
+sro_client	0x55d9a0	sub_55D9A0	CIFOpenMarketAlramGuide::OnCreate
+sro_client	0x55d8d0	sub_55D8D0	CIFOpenMarketAlramGuide::RebuildGeometry
+sro_client	0x55d890	sub_55D890	CIFOpenMarketAlramGuide::StubReturnZero29
+sro_client	0x55d8e0	sub_55D8E0	CIFOpenMarketAlramGuide::CloseWindow
+sro_client	0x7fa540	sub_7FA540	CIFServerEventGuide::CIFServerEventGuide
+sro_client	0x7fa570	sub_7FA570	CIFServerEventGuide::~CIFServerEventGuide
+sro_client	0x7fa650	sub_7FA650	CIFServerEventGuide::`scalar deleting destructor'
+sro_client	0x7fa5c0	sub_7FA5C0	CIFServerEventGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x7fa5e0	sub_7FA5E0	CIFServerEventGuide::CreateObject
+sro_client	0x7fa520	sub_7FA520	CIFServerEventGuide::DestroyObject
+sro_client	0x7fa560	sub_7FA560	CIFServerEventGuide::GetClassMetadataAddress
+sro_client	0x7fa5d0	sub_7FA5D0	CIFServerEventGuide::GetClassMetadataValue
+sro_client	0x7fa670	sub_7FA670	CIFServerEventGuide::OnCreate
+sro_client	0x7fa5b0	sub_7FA5B0	CIFServerEventGuide::RebuildGeometry
+sro_client	0x7fa590	sub_7FA590	CIFServerEventGuide::StubReturnZero29
+sro_client	0x537680	sub_537680	CIFConfirmReputationGuide::CIFConfirmReputationGuide
+sro_client	0x5376b0	sub_5376B0	CIFConfirmReputationGuide::~CIFConfirmReputationGuide
+sro_client	0x537790	sub_537790	CIFConfirmReputationGuide::`scalar deleting destructor'
+sro_client	0x537700	sub_537700	CIFConfirmReputationGuide::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x537720	sub_537720	CIFConfirmReputationGuide::CreateObject
+sro_client	0x537650	sub_537650	CIFConfirmReputationGuide::DestroyObject
+sro_client	0x5376a0	sub_5376A0	CIFConfirmReputationGuide::GetClassMetadataAddress
+sro_client	0x537710	sub_537710	CIFConfirmReputationGuide::GetClassMetadataValue
+sro_client	0x5377b0	sub_5377B0	CIFConfirmReputationGuide::OnCreate
+sro_client	0x5376e0	sub_5376E0	CIFConfirmReputationGuide::RebuildGeometry
+sro_client	0x537670	sub_537670	CIFConfirmReputationGuide::GetSharedDispatchMetadata
+sro_client	0x5376d0	sub_5376D0	CIFConfirmReputationGuide::CloseWindow
+sro_client	0x5376f0	loc_5376F0	CIFConfirmReputationGuide::OnReputationButton
+sro_client	0x567120	sub_567120	CIFTradeInfoWndStoreSlot::CIFTradeInfoWndStoreSlot
+sro_client	0x567160	sub_567160	CIFTradeInfoWndStoreSlot::~CIFTradeInfoWndStoreSlot
+sro_client	0x567730	sub_567730	CIFTradeInfoWndStoreSlot::`scalar deleting destructor'
+sro_client	0x5675b0	sub_5675B0	CIFTradeInfoWndStoreSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x5675d0	sub_5675D0	CIFTradeInfoWndStoreSlot::CreateObject
+sro_client	0x566f30	sub_566F30	CIFTradeInfoWndStoreSlot::DestroyObject
+sro_client	0x567150	sub_567150	CIFTradeInfoWndStoreSlot::GetClassMetadataAddress
+sro_client	0x5675c0	sub_5675C0	CIFTradeInfoWndStoreSlot::GetClassMetadataValue
+sro_client	0x568af0	sub_568AF0	CIFTradeInfoWndStoreSlot::OnCreate
+sro_client	0x567fe0	sub_567FE0	CIFTradeInfoWndStoreSlot::SetStore
+sro_client	0x568b70	sub_568B70	CIFTradeInfoWndStoreSlot::SetSelected
+sro_client	0x567180	sub_567180	CIFTradeInfoWndQuotationSlot::CIFTradeInfoWndQuotationSlot
+sro_client	0x5671b0	sub_5671B0	CIFTradeInfoWndQuotationSlot::~CIFTradeInfoWndQuotationSlot
+sro_client	0x567750	sub_567750	CIFTradeInfoWndQuotationSlot::`scalar deleting destructor'
+sro_client	0x5675a0	sub_5675A0	CIFTradeInfoWndQuotationSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x567650	sub_567650	CIFTradeInfoWndQuotationSlot::CreateObject
+sro_client	0x566f70	sub_566F70	CIFTradeInfoWndQuotationSlot::DestroyObject
+sro_client	0x5671a0	sub_5671A0	CIFTradeInfoWndQuotationSlot::GetClassMetadataAddress
+sro_client	0x567640	sub_567640	CIFTradeInfoWndQuotationSlot::GetClassMetadataValue
+sro_client	0x568be0	sub_568BE0	CIFTradeInfoWndQuotationSlot::OnCreate
+sro_client	0x7555e0	sub_7555E0	CIFFortressBusinessSlot::CIFFortressBusinessSlot
+sro_client	0x755610	sub_755610	CIFFortressBusinessSlot::~CIFFortressBusinessSlot
+sro_client	0x7556c0	sub_7556C0	CIFFortressBusinessSlot::`scalar deleting destructor'
+sro_client	0x755630	sub_755630	CIFFortressBusinessSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x755650	sub_755650	CIFFortressBusinessSlot::CreateObject
+sro_client	0x7555b0	sub_7555B0	CIFFortressBusinessSlot::DestroyObject
+sro_client	0x755600	sub_755600	CIFFortressBusinessSlot::GetClassMetadataAddress
+sro_client	0x755640	sub_755640	CIFFortressBusinessSlot::GetClassMetadataValue
+sro_client	0x7555d0	sub_7555D0	CIFFortressBusinessSlot::GetSharedDispatchMetadata
+sro_client	0x7557f0	sub_7557F0	CIFFortressBusinessSlot::OnCreate
+sro_client	0x808910	sub_808910	CIFGrantMagicAttributeSlot::CIFGrantMagicAttributeSlot
+sro_client	0x808980	sub_808980	CIFGrantMagicAttributeSlot::~CIFGrantMagicAttributeSlot
+sro_client	0x808a50	sub_808A50	CIFGrantMagicAttributeSlot::`scalar deleting destructor'
+sro_client	0x808960	sub_808960	CIFGrantMagicAttributeSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x8089e0	sub_8089E0	CIFGrantMagicAttributeSlot::CreateObject
+sro_client	0x8088b0	sub_8088B0	CIFGrantMagicAttributeSlot::DestroyObject
+sro_client	0x808950	sub_808950	CIFGrantMagicAttributeSlot::GetClassMetadataAddress
+sro_client	0x808970	sub_808970	CIFGrantMagicAttributeSlot::GetClassMetadataValue
+sro_client	0x808b70	sub_808B70	CIFGrantMagicAttributeSlot::OnCreate
+sro_client	0x8088d0	sub_8088D0	CIFGrantMagicAttributeSlot::DispatchInputTree
+sro_client	0x808a70	sub_808A70	CIFGrantMagicAttributeSlot::GetAttributeCode
+sro_client	0x808ab0	sub_808AB0	CIFGrantMagicAttributeSlot::SetAttributeText
+sro_client	0x808be0	sub_808BE0	CIFGrantMagicAttributeSlot::SetSelected
+sro_client	0xbd3350	sub_BD3350	MeshDataBlock::CanAddMeshBones
+sro_client	0xbd3220	sub_BD3220	MeshDataBlock::FindBoneByName
+sro_client	0xbd32e0	sub_BD32E0	MeshDataBlock::FindBoneBySocket
+sro_client	0xbe3540	sub_BE3540	MeshDataBlock::BuildFaceDataAndLods
+sro_client	0xbe28d0	sub_BE28D0	MeshDataBlock::ConvertMeshVerticesAndPalette
+sro_client	0xbe2f80	sub_BE2F80	MeshDataBlock::RemapWeightedMeshTriangles
+sro_client	0xbdef90	sub_BDEF90	MeshDataBlock::RemapAlternateMeshTriangles
+sro_client	0xbdf1f0	sub_BDF1F0	MeshDataBlock::RemapSimpleMeshTriangles
+sro_client	0xbce230	sub_BCE230	CRTBranch::FindSocketByName
+sro_client	0xbd3de0	sub_BD3DE0	MeshDataBlock::m_mapVertexRemap.find (inline lib)
+sro_client	0xbde0b0	sub_BDE0B0	MeshDataBlock::m_mapVertexRemap.operator[] (inline lib)
+sro_client	0xbe17b0	sub_BE17B0	MeshDataBlock::m_vecBonePalette.push_back (inline lib)
+sro_client	0xc253b0	sub_C253B0	CCompoundObj::HasResourceSerializedMesh
+sro_client	0xc25600	sub_C25600	CCompoundObj::GetResourceCacheKey
+sro_client	0xc00d90	sub_C00D90	Animation::Animation
+sro_client	0xc01550	sub_C01550	Animation::~Animation
+sro_client	0xc014e0	sub_C014E0	Animation::ClearTracks
+sro_client	0xc00e20	sub_C00E20	Animation::GetTrackCount
+sro_client	0xc01ca0	sub_C01CA0	Animation::ReadFromArchive
+sro_client	0xc00630	sub_C00630	AnimationTrack::ReadFromArchive
+sro_client	0xc38f20	sub_C38F20	ReleaseRuntimeMesh (CRTGeometry.cpp static)
+sro_client	0xc26a40	sub_C26A40	SCompoundBounds::Merge
+sro_client	0xc25510	sub_C25510	AdvanceFloatTowardTarget (CCompoundObj.cpp static)
+sro_client	0xc28930	sub_C28930	WriteCompoundFileHeader
+sro_client	0xc1c940	sub_C1C940	TextureFormatBlockSize (CPrimTexture.cpp static)
+sro_client	0xc37d60	sub_C37D60	g_poolRTMesh.Delete (inline CMemPool)
+sro_client	0xc37e60	sub_C37E60	g_poolRTMeshDynamic.Delete (inline CMemPool)
 sro_client	0x5a63a0	sub_5A63A0	CNIFFriendSlot::CNIFFriendSlot
 sro_client	0x5a63e0	sub_5A63E0	CNIFFriendSlot::~CNIFFriendSlot
 sro_client	0x5a6960	sub_5A6960	CNIFFriendSlot::`scalar deleting destructor'

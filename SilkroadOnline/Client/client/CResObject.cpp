@@ -37,15 +37,6 @@ DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
 // The animation type version of section 3.
 DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 
-// The name at the head of CPrimAnimation's Animation sub-object (AnimationData +0x04; the sub-object is
-// still built by the foreign Animation constructor, so only this view names it).
-struct SAnimationNameView
-{
-    void*   vftable;   // +0x00 Animation vftable
-    LString strName;   // +0x04 the animation name: the key of its palette data set
-};
-C_ASSERT(offsetof(SAnimationNameView, strName) == 0x04);
-
 namespace
 {
     const char* const kResObjectCpp =
@@ -140,7 +131,7 @@ int CResObject::GetPackedType()
 }
 
 // slot 2 (0xBE6010)
-const void* CResObject::GetGeneralInfo()
+const ObjGeneralInfo* CResObject::GetGeneralInfo()
 {
     return &m_generalInfo;
 }
@@ -325,8 +316,7 @@ void CResObject::RemovePrimitive(short nKind, int /*nKey*/, CPrim* pPrimitive)
     int nList = (nKind != KIND_MESH) ? PRIMLIST_ANIMATION : PRIMLIST_MESH;
     if (nList == PRIMLIST_ANIMATION && m_pPalette)
     {
-        const AnimationData& anim = static_cast<CPrimAnimation*>(pPrimitive)->m_animation;
-        m_pPalette->RemoveDataSet(reinterpret_cast<const SAnimationNameView*>(&anim)->strName);
+        m_pPalette->RemoveDataSet(static_cast<CPrimAnimation*>(pPrimitive)->m_animation.m_strName);
     }
     g_GlobalObj.GetResourceManager()->ReleasePrimitiveRef(pPrimitive);
 
@@ -892,22 +882,22 @@ namespace
 // 0xBD3590
 BOOL CResObject::CreateSkinnedVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pVertexBuffer, vecBatches, kFvfSkinned,
-                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecB, 3589);
+    return FillVertexBuffer<MeshDataBlock::SkinnedVertex>(m_pVertexBuffer, vecBatches, kFvfSkinned,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecSkinnedVertices, 3589);
 }
 
 // 0xBD37D0
 BOOL CResObject::CreateMeshVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem32>(m_pVertexBuffer, vecBatches, kFvfMesh,
-                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecA, 3636);
+    return FillVertexBuffer<MeshDataBlock::MeshVertex>(m_pVertexBuffer, vecBatches, kFvfMesh,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecMeshVertices, 3636);
 }
 
 // 0xBD39D0
 BOOL CResObject::CreateLightmapVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pLightmapVertexBuffer, vecBatches, kFvfLightmap, 0,
-                                                   &MeshDataBlock::m_vecC, 3688);
+    return FillVertexBuffer<MeshDataBlock::LightmapVertex>(m_pLightmapVertexBuffer, vecBatches, kFvfLightmap, 0,
+                                                   &MeshDataBlock::m_vecLightmapVertices, 3688);
 }
 
 // 0xBE3940
@@ -1187,9 +1177,9 @@ BOOL CResObject::BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBa
                     range.baseVertex = nVertexBase;
 
                     // The block's bone palette: the skeleton bone of each palette entry.
-                    range.indices.resize(pBlock->m_vecD.size());
-                    for (size_t i = 0; i < pBlock->m_vecD.size(); ++i)
-                        range.indices[i] = pBlock->m_vecD[i].wBoneIndex;
+                    range.indices.resize(pBlock->m_vecBonePalette.size());
+                    for (size_t i = 0; i < pBlock->m_vecBonePalette.size(); ++i)
+                        range.indices[i] = static_cast<WORD>(pBlock->m_vecBonePalette[i].nSocketIndex);
 
                     range.firstIndex = nIndexBase;
                     int nFace = 0;

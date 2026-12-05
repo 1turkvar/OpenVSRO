@@ -9,8 +9,8 @@ class CJArchiveFm;           // JMX_Library/GFXFileManager/JArchiveFm.h (the rea
 
 // CModPalette (RTTI .?AVCModPalette@@, vftable 0xE0C668, 1 slot; object extent 0x24) — the serialized
 // (file) descriptor palette, owning a collection of CModDataSet descriptors indexed by name and by
-// geometry slot. It is the on-disk twin of the runtime CRTModPalette (whose SModPaletteDesc is the same
-// 0x24 layout). Source: ModPalette.cpp (SimpleViewer objengine).
+// geometry slot. It is the descriptor the runtime CRTModPalette is built from
+// (CRTModPalette::InitializeRuntimeModPalette). Source: ModPalette.cpp (SimpleViewer objengine).
 class CModPalette
 {
 public:

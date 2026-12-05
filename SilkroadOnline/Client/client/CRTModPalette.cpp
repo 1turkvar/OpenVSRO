@@ -90,7 +90,7 @@ void CRTModPalette::Clear()
 // --------------------------------------------------------------------------------------------------
 
 // 0xC7FA40
-BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKey, const SModPaletteDesc* pDesc)
+BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKey, const CModPalette* pDesc)
 {
     m_pOwner = pOwner;
 

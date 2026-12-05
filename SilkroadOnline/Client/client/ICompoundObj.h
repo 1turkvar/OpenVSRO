@@ -102,8 +102,8 @@ public:
     virtual void ClearSecondAfterimagePosition() = 0;
     // slot 38 (0xC2A8C0) are all geometry LOD mesh animations ready.
     virtual int AreAllGeometryBuffersReady() = 0;
-    // slot 39 (0xC253B0) resource(1) auxiliary handle +0x310, or null.
-    virtual void* GetResourceAuxiliaryHandle() = 0;
+    // slot 39 (0xC253B0) resource(1)'s CResObject::m_bHasSerializedMesh (+0x310); FALSE without one.
+    virtual BOOL HasResourceSerializedMesh() = 0;
     // slot 40 (0xC29A40) gated geometry-intersection test.
     virtual int TestGeometryIntersection(int a, int b, int c) = 0;
     // slot 41 (0xC2F460) Clear then copy general-info and init the FX manager.
@@ -136,8 +136,8 @@ public:
     virtual void ResetAllResources() = 0;
     // slot 55 (0xC31E70) append a type7 resource command; return 0.
     virtual int QueueResourceCommandTypeSeven(DWORD resource, void* geometry, float range, DWORD mode, float blend, DWORD flags) = 0;
-    // slot 56 (0xC25600) resource(1)+0x258 archive-path inline data (misnamed historically).
-    virtual void* GetResourceBoundingData() = 0;
+    // slot 56 (0xC25600) resource(1)'s cache key (CResObject::m_strCacheKey, +0x258); NULL without one.
+    virtual const LString* GetResourceCacheKey() = 0;
     // slot 57 (0xC1F150) return the behavior byte.
     virtual char GetBehaviorByte() = 0;
     // slot 58 (0xC1F160) store and return the behavior byte.
