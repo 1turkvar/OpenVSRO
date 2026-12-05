@@ -3,6 +3,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
@@ -123,9 +124,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFChatViewer (control 1): append a chat line.
-extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
-                                                          const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
 // CIFNotify (controls 35 / 42): show a notice line.
@@ -1161,8 +1159,8 @@ void CGInterface::UpdateCachedIndex()
 // 0x777C30
 void CGInterface::PrintChat(int nAlpha, const wchar_t* pszText, DWORD dwColor, int nArg)
 {
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    pszText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, pszText, 0, nArg);
 }
 
 // 0x777C60
@@ -1173,8 +1171,8 @@ void CGInterface::PrintFormattedChat(int nAlpha, DWORD dwColor, int nArg, const 
     va_start(args, pszFormat);
     vswprintf_s(szText, CHAT_FORMAT_CHARS, pszFormat, args);
     va_end(args);
-    CIFChatViewer_AppendChatMessage(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true), nAlpha, dwColor,
-                                    szText, 0, nArg);
+    static_cast<CIFChatViewer*>(m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+        ->AppendChatMessage(nAlpha, dwColor, szText, 0, nArg);
 }
 
 // 0x78BB50
@@ -5139,8 +5137,6 @@ extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInte
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
 extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
-// 0x7AB470 (CIFChatViewer, index SetWhisperPrefix): start a whisper line to *pName.
-extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
 // slot bySlot (NULL: none).
 extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
@@ -5442,8 +5438,8 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
     if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
     {
         if ( bShift )   // inline 0x777D10: whisper to the clicked player
-            CIFChatViewer_SetWhisperPrefix(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true),
-                                           &pObject->m_strName);
+            static_cast<CIFChatViewer*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true))
+                ->SetWhisperPrefix(&pObject->m_strName);
         if ( pCharactor->m_byStance == kStanceStall )
         {
             SendSelectTargetPacket(dwId);

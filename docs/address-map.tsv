@@ -29739,3 +29739,44 @@ sro_client	0x9c0c80	sub_9C0C80	SPlayerSkillLists::HasRequiredMastery
 sro_client	0x9c0e30	sub_9C0E30	SPlayerSkillLists::GetWithdrawableLevelCount
 sro_client	0x9c1370	sub_9C1370	SPlayerSkillLists::GetTotalMasteryLevel
 sro_client	0x800a10	sub_800A10	CIFMagicStateBoard::BuildHoveredStateTooltip
+sro_client	0x7a97d0	sub_7A97D0	CIFChatViewer::DestroyObject
+sro_client	0x7a9960	sub_7A9960	CIFChatViewer::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7a9970	sub_7A9970	CIFChatViewer::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x7a99a0	sub_7A99A0	CIFChatViewer::DispatchEnabledPhases (vslot 13)
+sro_client	0x7a99b0	sub_7A99B0	CIFChatViewer::TogglePinned
+sro_client	0x7a99d0	sub_7A99D0	CIFChatViewer::ToggleWhisperList
+sro_client	0x7a9a00	sub_7A9A00	CIFChatViewer::OnMouseWheel (vslot 36)
+sro_client	0x7a9a40	sub_7A9A40	CIFChatViewer::RestoreGameFocus
+sro_client	0x7a9a70	sub_7A9A70	CIFChatViewer::FocusInput (inline)
+sro_client	0x7a9a80	sub_7A9A80	CIFChatViewer::SetCollapsed
+sro_client	0x7a9b60	sub_7A9B60	CIFChatViewer::SetVisible (vslot 23)
+sro_client	0x7a9b90	sub_7A9B90	CIFChatViewer::GetInputEdit (inline)
+sro_client	0x7a9bb0	sub_7A9BB0	CIFChatViewer::StartChatCooldown
+sro_client	0x7a9bd0	sub_7A9BD0	CIFChatViewer::ShowChatViewerControls
+sro_client	0x7a9d00	sub_7A9D00	CIFChatViewer::IsPinned (inline)
+sro_client	0x7a9d10	sub_7A9D10	CIFChatViewer::ContainsScreenPoint
+sro_client	0x7a9d60	sub_7A9D60	CIFChatViewer::PositionModeViewer
+sro_client	0x7a9f10	sub_7A9F10	CIFChatViewer::ToggleModeViewer
+sro_client	0x7a9f70	sub_7A9F70	CIFChatViewer::OnTimer (vslot 5)
+sro_client	0x7aa2b0	sub_7AA2B0	CIFChatViewer::GetLastWhisperTarget
+sro_client	0x7aa530	sub_7AA530	CIFChatViewer::~CIFChatViewer
+sro_client	0x7aa620	sub_7AA620	CIFChatViewer::GetClassMetadataAddress (vslot 0)
+sro_client	0x7aa630	sub_7AA630	CIFChatViewer::~CIFChatViewer (CTextBoard thunk, compiler)
+sro_client	0x7aa640	sub_7AA640	CIFChatViewer::GetClassMetadataValue (vslot 1)
+sro_client	0x7aa690	sub_7AA690	CIFChatViewer::SelectChatTab
+sro_client	0x7aaa50	sub_7AAA50	CIFChatViewer::AppendWideText (vslot 49)
+sro_client	0x7aab40	sub_7AAB40	CIFChatViewer::AppendTextToBoard (file-local)
+sro_client	0x7aac20	sub_7AAC20	CIFChatViewer::UpdateLayout
+sro_client	0x7ab230	sub_7AB230	CIFChatViewer::SeparateWhisperName
+sro_client	0x7ab470	sub_7AB470	CIFChatViewer::SetWhisperPrefix
+sro_client	0x7ab5c0	sub_7AB5C0	CIFChatViewer::UpdateWhisperTarget
+sro_client	0x7ab900	sub_7AB900	CIFChatViewer::~CIFChatViewer (scalar deleting, vslot 2)
+sro_client	0x7ab920	sub_7AB920	CIFChatViewer::OnCreate (vslot 10)
+sro_client	0x7ac2a0	sub_7AC2A0	CIFChatViewer::CycleChatHeight
+sro_client	0x7ac2d0	sub_7AC2D0	CIFChatViewer::OnChatTabClicked
+sro_client	0x7ac310	sub_7AC310	CIFChatViewer::OnChatLineClicked
+sro_client	0x7ac940	sub_7AC940	CIFChatViewer::AppendAnsiText (vslot 50)
+sro_client	0x7aca30	sub_7ACA30	CIFChatViewer::AppendChatMessage
+sro_client	0x7acfd0	sub_7ACFD0	CIFChatViewer::RememberWhisperTarget
+sro_client	0x7ad2d0	sub_7AD2D0	CIFChatViewer::CIFChatViewer
+sro_client	0x7af5c0	sub_7AF5C0	CIFChatViewer::CreateObject
