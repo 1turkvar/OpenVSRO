@@ -1998,10 +1998,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFController.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCBAN.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCDiffuseGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCLinkMode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCScaleGraph.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCShape.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
@@ -2347,7 +2349,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EESerialize.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Matrix.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \

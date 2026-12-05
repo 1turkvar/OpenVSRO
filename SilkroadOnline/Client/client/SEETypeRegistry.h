@@ -12,6 +12,7 @@ struct IEEParameter;
 // start-up 0xCA0500). It maps parameter type names ("Vector", "float", "StaticEmit", ...) to their
 // factories and command names to their command types. Every CEEGlobalData, CEEProgramBase and
 // SEESourceRecord keeps a pointer to it (CEEGlobalData::m_pRegistry is copied into the others).
+// The compiler-generated constructor / destructor of g_EETypeRegistry are 0xC9F870 / 0xC9F910.
 struct SEETypeRegistry
 {
     typedef IEEParameter* (__cdecl* PFN_CreateParameter)(void* pReserved);

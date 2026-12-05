@@ -92,7 +92,7 @@ CEFEffect::CEFEffect()
     : m_pSource(NULL),
       m_pUpdater(NULL),
       m_elements(&CEFElement::m_pPrevEffectElement, &CEFElement::m_pNextEffectElement),
-      m_dwLastUpdateTime(0),
+      m_nFrameStep(0),
       m_bHidden(0)
 {
     // The root group, the effect links and the four state bytes are left to InitializeFromStoredEffect,
@@ -215,7 +215,7 @@ char CEFEffect::Update(DWORD dwTime)
 
     if (dwTime)
     {
-        m_dwLastUpdateTime = dwTime;
+        m_nFrameStep = (int)dwTime;
         // The change of the effect's orientation since the last tick, for the elements that follow it.
         D3DXMatrixInverse(&m_matResolved, NULL, &m_matResolved);
         m_matResolved *= m_matLocal;

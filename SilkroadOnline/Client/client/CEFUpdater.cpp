@@ -6,6 +6,12 @@
 #include "EasyFx.h"
 #include "IEECommand.h"
 #include "SEFStaticEmit.h"
+#include "SEECFuncP0.h"
+#include "SEECFuncP1.h"
+
+// The commands of the emit and user programs that call the updater ("ProgramUpdate", "StaticEmit").
+C_ASSERT(sizeof(SEECFuncP0<CEFUpdater>) == 0x10);
+C_ASSERT(sizeof(SEECFuncP1<CEFUpdater, SEFStaticEmit>) == 0x14);
 
 // 0xC85D30
 CEFUpdater::CEFUpdater()
@@ -243,6 +249,52 @@ void CEFUpdater::SpawnElements(CEFGroup* pGroup, int nCount)
     }
 }
 
+// The life of an element (rewrite helper): the frame count of the stored object its group emits into.
+static int GetElementLife(const CEFElement* pElement)
+{
+    return pElement->m_pGroup->m_pUpdater->m_pStoredObject->m_globalData.m_nFrameCount;
+}
+
+// 0xC84D80
+void CEFUpdater::AgeElementsNeverExtinct()
+{
+    for (CEFElement* pElement = m_elements.GetHead(); pElement; pElement = m_elements.GetNext(pElement))
+    {
+        // BUG(CL-2057): an element at frame 1 never ages again (most likely meant -1).
+        if (pElement->m_nFrame != 1)
+            pElement->m_nFrame += m_pEffect->m_nFrameStep;
+        if (!GetElementLife(pElement))
+            pElement->QueueRetirement();
+    }
+}
+
+// 0xC84DD0
+void CEFUpdater::AgeElementsLoop()
+{
+    for (CEFElement* pElement = m_elements.GetHead(); pElement; pElement = m_elements.GetNext(pElement))
+    {
+        pElement->m_nFrame += m_pEffect->m_nFrameStep;
+        int nLife = GetElementLife(pElement);
+        if (pElement->m_nFrame >= nLife)
+            pElement->m_nFrame %= nLife;
+    }
+}
+
+// 0xC84E20
+void CEFUpdater::AgeElementsExtinct()
+{
+    for (CEFElement* pElement = m_elements.GetHead(); pElement; pElement = m_elements.GetNext(pElement))
+    {
+        pElement->m_nFrame += m_pEffect->m_nFrameStep;
+        int nLife = GetElementLife(pElement);
+        if (pElement->m_nFrame >= nLife)
+        {
+            pElement->m_nFrame = nLife - 1;
+            pElement->QueueRetirement();
+        }
+    }
+}
+
 // 0xC84E70
 void CEFUpdater::StaticEmit(const SEFStaticEmit* pEmit)
 {
@@ -299,4 +351,13 @@ void CEFUpdater::RunUserProgram()
         if (nFrame >= 0 && nFrame < nFrames)
             pElement->ApplyKeyCommands(frames[nFrame]);
     }
+}
+
+// 0xCAA820
+int CEFUpdater::GetSubtreeElementCount()
+{
+    int nCount = m_elements.GetCount();
+    for (CEFUpdater* pChild = m_children.GetHead(); pChild; pChild = m_children.GetNext(pChild))
+        nCount += pChild->GetSubtreeElementCount();
+    return nCount;
 }

@@ -2,7 +2,7 @@
 
 #include "CEESource.h"
 
-class IEECommand;
+struct IEECommand;
 
 // CEEStaticCommand (RTTI .?AVCEEStaticCommand@@, base CEESource, vftable 0xE0F4EC, 3 slots; sizeof
 // 0x34). A one-source program with a single command for the whole effect (no frame range). Its

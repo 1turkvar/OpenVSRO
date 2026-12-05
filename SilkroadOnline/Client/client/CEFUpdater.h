@@ -50,6 +50,16 @@ public:
     // 0xC86CD0: nCount new elements in pGroup, each with a new group per child updater.
     void SpawnElements(CEFGroup* pGroup, int nCount);
 
+    // The life commands of the stored object (SEECFuncP0<CEFUpdater>, "NeverExtinct" /
+    // "NormalTimeLoop" / "NormalTimeExtinct"): every element ages by the frames of the effect's last
+    // update; the node's frame count (CEEGlobalData::m_nFrameCount of the stored object) is its life.
+    // 0xC84D80: no ageing for an element at frame 1; an element of a node without frames retires.
+    void AgeElementsNeverExtinct();
+    // 0xC84DD0: the age wraps around the life.
+    void AgeElementsLoop();
+    // 0xC84E20: an element at the end of its life stays at the last frame and retires.
+    void AgeElementsExtinct();
+
     // 0xC84E70 (the "StaticEmit" command of the emit program): emission of every group by the frame
     // of its source element.
     void StaticEmit(const SEFStaticEmit* pEmit);
@@ -57,6 +67,9 @@ public:
     // 0xC84F90 (a SEECFuncP0<CEFUpdater> command): the key commands of the user program for the frame
     // of every element.
     void RunUserProgram();
+
+    // 0xCAA820: the elements of this updater and of all its descendants.
+    int GetSubtreeElementCount();
 
 public:
     CEFStoredObject*            m_pStoredObject;        // +0x04 the node this updater runs

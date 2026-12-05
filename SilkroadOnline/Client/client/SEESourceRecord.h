@@ -6,7 +6,7 @@
 struct SEETypeRegistry;
 struct SEECommandType;
 struct IEEParameter;
-class  IEECommand;
+struct  IEECommand;
 class  CEEGlobalData;
 class  CJArchiveFm;
 class  IEESaveArchive;
