@@ -16,9 +16,7 @@ D3DXVECTOR3 g_ndcCorners_1112EB0[8];
 // 0x1112F10 (static initialiser 0xD79080, destroyed at exit 0xD7E5B0).
 CAllocPoolAlign16<0x5330303037380000ULL, 64, 1000, 1> g_matrixPool64_1112F10;
 
-// 0x9FC580 (__thiscall on the aabb float[6]): whether the segment (a..b) crosses the axis-aligned box.
-// Foreign free helper (owner unresolved); used only by the exact AABB test.
-extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
+#include "CCompoundObj.h"   // SCompoundBounds::IntersectsSegment (0x9FC580): the exact AABB test
 
 // 0xBBEEC0 EvaluatePoint: signed distance of a point from a plane (inside = result >= 0).
 static float PlaneDistance(const D3DXPLANE& p, const D3DXVECTOR3& pt)
@@ -292,7 +290,7 @@ bool CFrustum::IntersectsAxisAlignedBoxExact(const float aabb[6])
     // 3) Any frustum edge crossing the box?
     for (int e = 0; e < 12; ++e)
     {
-        if (AabbIntersectsSegment_9FC580(aabb, &m_corners[kEdgePairs[e][0]], &m_corners[kEdgePairs[e][1]]))
+        if (reinterpret_cast<const SCompoundBounds*>(aabb)->IntersectsSegment(&m_corners[kEdgePairs[e][0]], &m_corners[kEdgePairs[e][1]]))
             return true;
     }
 

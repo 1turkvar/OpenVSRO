@@ -41,6 +41,9 @@ struct SCompoundBounds
     SCompoundVec3 min, max;
     // 0x9F74C0 (index BoundingBoxExpand): grow this box to contain pt.
     void Expand(const SCompoundVec3& pt);
+    // 0x9FC580 (index BoundingBoxIntersectsSegment): the segment pA .. pB touches this box: an end
+    // inside it, or a crossing of one of the 12 triangles of its faces.
+    bool IntersectsSegment(const D3DXVECTOR3* pA, const D3DXVECTOR3* pB) const;
     // 0xC26A40: grow this box to contain src.
     void Merge(const SCompoundBounds& src);
 };

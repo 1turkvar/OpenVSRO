@@ -22,6 +22,7 @@
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include "ClothSimulation.h"            // UpdateAllClothInObject (0xC0D720): the cloth step
+#include "EngineCommon/EngineMath.h"    // NavTriangle: the face triangles of IntersectsSegment
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
 #include <string.h>                   // memset / memcpy / _stricmp (CRT, re-inlined)
 #include <stdlib.h>                   // free (CRT) for the raw-allocated trail blocks
@@ -2549,6 +2550,51 @@ void SCompoundBounds::Expand(const SCompoundVec3& pt)
     if (pt.x > max.x) max.x = pt.x;
     if (pt.y > max.y) max.y = pt.y;
     if (pt.z > max.z) max.z = pt.z;
+}
+
+// 0x9FC580
+bool SCompoundBounds::IntersectsSegment(const D3DXVECTOR3* pA, const D3DXVECTOR3* pB) const
+{
+    // Both ends beyond the same face: no contact.
+    if ( (pA->x < min.x && pB->x < min.x) || (pA->y < min.y && pB->y < min.y) || (pA->z < min.z && pB->z < min.z) )
+        return false;
+    if ( (pA->x > max.x && pB->x > max.x) || (pA->y > max.y && pB->y > max.y) || (pA->z > max.z && pB->z > max.z) )
+        return false;
+    // An end inside the box.
+    if ( pA->x >= min.x && max.x >= pA->x && pA->y >= min.y && max.y >= pA->y && pA->z >= min.z && max.z >= pA->z )
+        return true;
+    if ( pB->x >= min.x && max.x >= pB->x && pB->y >= min.y && max.y >= pB->y && pB->z >= min.z && max.z >= pB->z )
+        return true;
+
+    // The 12 face triangles over the 8 corners (cXYZ: 0 the min, 1 the max of that axis).
+    const Vector3 c000 = { min.x, min.y, min.z };
+    const Vector3 c111 = { max.x, max.y, max.z };
+    const Vector3 c011 = { min.x, max.y, max.z };
+    const Vector3 c110 = { max.x, max.y, min.z };
+    const Vector3 c010 = { min.x, max.y, min.z };
+    const Vector3 c001 = { min.x, min.y, max.z };
+    const Vector3 c101 = { max.x, min.y, max.z };
+    const Vector3 c100 = { max.x, min.y, min.z };
+    const Vector3* const apFaces[12][3] =
+    {
+        { &c011, &c111, &c110 }, { &c011, &c110, &c010 },
+        { &c110, &c111, &c101 }, { &c110, &c101, &c100 },
+        { &c010, &c110, &c100 }, { &c010, &c100, &c000 },
+        { &c011, &c010, &c000 }, { &c011, &c000, &c001 },
+        { &c111, &c011, &c001 }, { &c111, &c001, &c101 },
+        { &c000, &c100, &c101 }, { &c000, &c101, &c001 },
+    };
+    const Vector3* pEnd   = reinterpret_cast<const Vector3*>(pA);
+    const Vector3* pStart = reinterpret_cast<const Vector3*>(pB);
+    NavTriangle triangle;
+    Vector3     vHit;
+    for ( int i = 0; i < 12; ++i )
+    {
+        triangle.SetCorners(apFaces[i][0], apFaces[i][1], apFaces[i][2]);   // 0x45C3D0
+        if ( triangle.IntersectSegment(&vHit, pEnd, pStart) )              // 0x45C750
+            return true;
+    }
+    return false;
 }
 
 // 0xC26A40
