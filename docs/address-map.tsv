@@ -31938,3 +31938,5 @@ sro_client	0x4f74a0	sub_4F74A0	CMsg::operator>> (2-byte instantiation, ReadBytes
 sro_client	0x4fac00	sub_4FAC00	ParseDateTime
 sro_client	0x4fc9d0	sub_4FC9D0	WideToUtf8
 sro_client	0x4fcb20	sub_4FCB20	Utf8ToWide
+sro_client	0x4f9fd0	sub_4F9FD0	FileTailEquals
+sro_client	0x4fb780	sub_4FB780	PrepareWorkingDirectory
