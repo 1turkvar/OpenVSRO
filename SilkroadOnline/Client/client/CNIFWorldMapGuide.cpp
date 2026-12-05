@@ -1,4 +1,5 @@
 #include "CNIFWorldMapGuide.h"
+#include "CNIFWorldMap.h"
 #include "CNIFWorldMapGuideMainSlot.h"
 #include "CNIFWorldMapGuideSubSlot.h"
 #include "CIFSelectableArea.h"                  // g_CIFSelectableAreaRuntimeClass
@@ -30,32 +31,9 @@ extern BYTE g_CNIFWorldMapGuideMessageMap_D99DDC;
 // --- unported callees ---
 // CGlobalDataManager 0x937550: the world map info dwMapId (its map +0x1CC), NULL when unknown.
 extern CWorldMap_MapInfo* (__thiscall* CGlobalDataManager_FindWorldMapInfo)(CGlobalDataManager* pManager, DWORD dwMapId);   // 0x937550
-// CNIFWorldMap (the world map, the guide's parent; unported):
-extern void (__thiscall* CNIFWorldMap_SelectMap)(CGWnd* pWorldMap, int bLocal, DWORD dwMapId);                   // 0x622B60
-extern void (__thiscall* CNIFWorldMap_SelectDungeonMap)(CGWnd* pWorldMap, DWORD dwMapId);                        // 0x6217E0
-extern void (__thiscall* CNIFWorldMap_UpdateMapGeometry)(CGWnd* pWorldMap);                                       // 0x61B510
-extern void (__thiscall* CNIFWorldMap_UpdateDungeonGeometry)(CGWnd* pWorldMap);                                   // 0x6196D0
-extern void (__thiscall* CNIFWorldMap_ScrollMap)(CGWnd* pWorldMap, int x, int y);                                 // 0x61C5A0
-extern void (__thiscall* CNIFWorldMap_UpdatePlayerMapPosition)(CGWnd* pWorldMap, int nArg);                       // 0x610980
-extern void (__thiscall* CNIFWorldMap_AddMonsterAreaOverlay)(CGWnd* pWorldMap, CWorldMapGuideData* pGuide,
-                                                             int nArg, DWORD dwColor);                             // 0x624F40
 
 namespace
 {
-    // The world-map window (CNIFWorldMap, unported): the fields the guide reads.
-    struct SNIFWorldMapGuideView
-    {
-        BYTE  abyReserved000[0x7B1];
-        BYTE  bAutoMovePending;      // +0x7B1 (0x60FC00 / 0x60FC10)
-        BYTE  abyReserved7B2[0x97CC - 0x7B2];
-        int   nSizeMode;             // +0x97CC 0 large, 1 small (0x60FC50)
-        BYTE  abyReserved97D0[0x229AC - 0x97D0];
-        BYTE  bAutoMoveSuspended;    // +0x229AC (0x60FC30)
-    };
-    C_ASSERT(offsetof(SNIFWorldMapGuideView, bAutoMovePending)   == 0x7B1);
-    C_ASSERT(offsetof(SNIFWorldMapGuideView, nSizeMode)          == 0x97CC);
-    C_ASSERT(offsetof(SNIFWorldMapGuideView, bAutoMoveSuspended) == 0x229AC);
-
     const int   kCategoryIdStep       = 100;   // the control id of a category button: 100 * its kind
     const DWORD kDungeonMapIdFirst    = 2000;  // map ids above are dungeons
     const int   kMapCellSize          = 32;    // the world map's pixels per region
@@ -71,19 +49,13 @@ namespace
         return g_pLocalPlayer->GetEffectiveReferenceData()->byCountry;
     }
 
-    // The world map this guide belongs to.
-    SNIFWorldMapGuideView* WorldMapView(CGWnd* pWorldMap)
-    {
-        return reinterpret_cast<SNIFWorldMapGuideView*>(pWorldMap);
-    }
-
     // The auto move of the world map is suspended while the guide moves the map.
-    void SuspendAutoMove(CGWnd* pWorldMap)
+    void SuspendAutoMove(CNIFWorldMap* pWorldMap)
     {
-        if ( WorldMapView(pWorldMap)->bAutoMovePending )
+        if ( pWorldMap->IsAutoMovePending() )
         {
-            WorldMapView(pWorldMap)->bAutoMoveSuspended = 1;
-            WorldMapView(pWorldMap)->bAutoMovePending = 0;
+            pWorldMap->SetAutoMoveSuspended(1);
+            pWorldMap->SetAutoMovePending(0);
         }
     }
 }
@@ -379,7 +351,7 @@ void CNIFWorldMapGuide::OnEntryExpand(const int* /*pInfo*/, const void* /*pArgum
 // 0x628A20
 void CNIFWorldMapGuide::FocusLocationOnMap(DWORD dwEntryId)
 {
-    CGWnd* pWorldMap = GetParent();
+    CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetParent());
     SuspendAutoMove(pWorldMap);
 
     GuideByKey::iterator found = m_mapLocations.find(dwEntryId);
@@ -392,10 +364,10 @@ void CNIFWorldMapGuide::FocusLocationOnMap(DWORD dwEntryId)
         // A whole map: show it.
         const DWORD dwMapId = (DWORD)area.nE;
         if ( dwMapId > kDungeonMapIdFirst )
-            CNIFWorldMap_SelectDungeonMap(GetParent(), dwMapId);
+            pWorldMap->SelectDungeonMap(dwMapId);
         else
-            CNIFWorldMap_SelectMap(GetParent(), 1, dwMapId);
-        CNIFWorldMap_UpdatePlayerMapPosition(GetParent(), 0);
+            pWorldMap->SelectMap(1, dwMapId);
+        pWorldMap->UpdatePlayerMapPosition(0);
         return;
     }
     if ( area.nD != 1 )
@@ -415,49 +387,50 @@ void CNIFWorldMapGuide::FocusLocationOnMap(DWORD dwEntryId)
         const DWORD dwMapId = (DWORD)pPlace->anPlacement[1];
         if ( dwMapId > kDungeonMapIdFirst )
         {
-            CNIFWorldMap_SelectDungeonMap(GetParent(), dwMapId);
-            CNIFWorldMap_UpdateDungeonGeometry(GetParent());
+            pWorldMap->SelectDungeonMap(dwMapId);
+            pWorldMap->UpdateDungeonGeometry();
         }
         else if ( dwMapId > 0 )
         {
-            CNIFWorldMap_SelectMap(GetParent(), 1, dwMapId);
-            CNIFWorldMap_UpdateMapGeometry(GetParent());
+            pWorldMap->SelectMap(1, dwMapId);
+            pWorldMap->UpdateMapGeometry();
         }
         else
         {
             // The world overview: the place's region relative to the world map's top left region.
-            CNIFWorldMap_SelectMap(GetParent(), 0, dwMapId);
-            CNIFWorldMap_UpdateMapGeometry(GetParent());
+            pWorldMap->SelectMap(0, dwMapId);
+            pWorldMap->UpdateMapGeometry();
             const SWorldMapMapData* pWorld =
                 &CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, 0)->m_Data;   // GetData 0x96F4E0
             x += kMapCellSize * (pPlace->anPlacement[2] - pWorld->nRegionLeft);
             y += kMapCellSize * (pWorld->nRegionTop - pPlace->anPlacement[3]);
         }
 
-        const int nSizeMode = WorldMapView(GetParent())->nSizeMode;
-        if ( nSizeMode == 0 )
+        const int nSizeMode = pWorldMap->GetSizeMode();
+        if ( nSizeMode == CNIFWorldMap::SIZE_LARGE )
         {
             x = 304 - x;
             y = 176 - y;
         }
-        else if ( nSizeMode == 1 )
+        else if ( nSizeMode == CNIFWorldMap::SIZE_SMALL )
         {
             x = 104 - x;
             y = 104 - y;
         }
-        CNIFWorldMap_ScrollMap(GetParent(), x, y);
-        CNIFWorldMap_UpdatePlayerMapPosition(GetParent(), 0);
+        pWorldMap->ScrollMap(x, y);
+        pWorldMap->UpdatePlayerMapPosition(0);
     }
 }
 
 // 0x628D30
 void CNIFWorldMapGuide::FocusHuntingAreaOnMap(DWORD dwEntryId)
 {
-    SuspendAutoMove(GetParent());
+    CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetParent());
+    SuspendAutoMove(pWorldMap);
     GuideByKey::iterator found = m_mapHunting.find(dwEntryId);
     if ( found == m_mapHunting.end() )
         return;
-    CNIFWorldMap_AddMonsterAreaOverlay(GetParent(), found->second, 0, kMonsterAreaColor);
+    pWorldMap->AddMonsterAreaOverlay(found->second, 0, kMonsterAreaColor);
 }
 
 // 0x628E10

@@ -29768,3 +29768,54 @@ sro_client	0x8801e0	sub_8801E0	CNetProcessIn::OnPartyMatchDeleted
 sro_client	0x8841f0	sub_8841F0	CNetProcessIn::OnPartyMatchList
 sro_client	0x882ff0	sub_882FF0	CMemPool<CPartyRegData>::New (g_poolPartyRegData)
 sro_client	0x8847d0	sub_8847D0	CNetProcessIn::OnPartyMatchJoinAnswer
+sro_client	0x60f2e0	sub_60F2E0	CNIFWorldMap::DestroyObject
+sro_client	0x60f330	sub_60F330	CNIFWorldMap::GetSharedDispatchMetadata
+sro_client	0x60f340	sub_60F340	CNIFWorldMap::OnCreate
+sro_client	0x60f350	sub_60F350	CNIFWorldMap::UpdateBorderVertices
+sro_client	0x60f4d0	sub_60F4D0	CNIFWorldMap::UpdateViewport
+sro_client	0x60f530	sub_60F530	CNIFWorldMap::IsPointInViewport
+sro_client	0x60f5b0	sub_60F5B0	CNIFWorldMap::SetRefreshTimerEnabled
+sro_client	0x60f5f0	sub_60F5F0	CNIFWorldMap::OnDestinationConfirmed
+sro_client	0x60f650	sub_60F650	CNIFWorldMap::GetDestinationSelection
+sro_client	0x60fc20	sub_60FC20	CNIFWorldMap::IsAutoMoveSuspended
+sro_client	0x60fc40	sub_60FC40	CNIFWorldMap::IsDestinationMode
+sro_client	0x60fc50	sub_60FC50	CNIFWorldMap::GetSizeMode
+sro_client	0x616b80	sub_616B80	CNIFWorldMap::SetAutoMove
+sro_client	0x61ee80	sub_61EE80	CNIFWorldMap::OnToggleSize
+sro_client	0x620550	sub_620550	CNIFWorldMap::MoveTo
+sro_client	0x620c80	sub_620C80	CNIFWorldMap::CNIFWorldMap
+sro_client	0x620f40	sub_620F40	CNIFWorldMap::GetClassMetadataAddress
+sro_client	0x620f60	sub_620F60	CNIFWorldMap::GetClassMetadataValue
+sro_client	0x621090	sub_621090	CNIFWorldMap::MoveToAlias
+sro_client	0x621c60	sub_621C60	CNIFWorldMap::SelectDungeonFloor
+sro_client	0x621e60	sub_621E60	CNIFWorldMap::CreateObject
+sro_client	0x621ed0	sub_621ED0	CNIFWorldMap::~CNIFWorldMap
+sro_client	0x622b40	sub_622B40	CNIFWorldMap::`scalar deleting destructor'
+sro_client	0x6231e0	sub_6231E0	CNIFWorldMap::OnShowWorldOverview
+sro_client	0x624360	sub_624360	CNIFWorldMap::UpdateChildrenAndOrder
+sro_client	0x5a3a20	sub_5A3A20	CNIFFortressMapFrame::DestroyObject
+sro_client	0x5a3a40	sub_5A3A40	CNIFFortressMapFrame::GetSharedDispatchMetadata
+sro_client	0x5a3a50	sub_5A3A50	CNIFFortressMapFrame::OnCreate
+sro_client	0x5a3a60	sub_5A3A60	CNIFFortressMapFrame::VirtualHook40 (thunk to CNIFWorldMap)
+sro_client	0x5a3a70	sub_5A3A70	CNIFFortressMapFrame::UpdateChildrenAndOrder
+sro_client	0x5a3a90	sub_5A3A90	CNIFFortressMapFrame::SetVisible
+sro_client	0x5a3ad0	sub_5A3AD0	CNIFFortressMapFrame::DispatchEnabledPhases
+sro_client	0x5a3af0	sub_5A3AF0	CNIFFortressMapFrame::OnTimer (thunk to CNIFWorldMap)
+sro_client	0x5a3b00	sub_5A3B00	CNIFFortressMapFrame::UpdateViewport
+sro_client	0x5a3b50	sub_5A3B50	CNIFFortressMapFrame::DispatchInputTree
+sro_client	0x5a4b10	sub_5A4B10	CNIFFortressMapFrame::~CNIFFortressMapFrame
+sro_client	0x5a4bb0	sub_5A4BB0	CNIFFortressMapFrame::GetClassMetadataAddress
+sro_client	0x5a4bd0	sub_5A4BD0	CNIFFortressMapFrame::GetClassMetadataValue
+sro_client	0x5a4be0	sub_5A4BE0	CNIFFortressMapFrame::CNIFFortressMapFrame
+sro_client	0x5a4c80	sub_5A4C80	CNIFFortressMapFrame::`scalar deleting destructor'
+sro_client	0x5a4ca0	sub_5A4CA0	CNIFFortressMapFrame::CreateObject
+sro_client	0x61ca20	sub_61CA20	CNIFWorldMap::ToggleMapSize
+sro_client	0x61cc30	sub_61CC30	CNIFWorldMap::CenterOnPlayer
+sro_client	0x622b60	sub_622B60	CNIFWorldMap::SelectMap
+sro_client	0x623060	sub_623060	CNIFWorldMap::InitializeCurrentMap
+sro_client	0x60fbd0	sub_60FBD0	CNIFWorldMap::FindDungeonRegion
+sro_client	0x614170	sub_614170	CNIFWorldMap::FindMapContainingRegion
+sro_client	0x614280	sub_614280	CNIFWorldMap::FindDungeonMapForRegion
+sro_client	0x6143b0	sub_6143B0	CNIFWorldMap::FindDungeonFloorMap
+sro_client	0x5942f0	sub_5942F0	CNIFEnchantWnd::OnAlchemyTab
+sro_client	0x59e2d0	sub_59E2D0	CNIFEnchantWnd::OnSocketTab

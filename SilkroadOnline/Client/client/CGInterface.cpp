@@ -21,6 +21,7 @@
 #include "CNIFOpenMarketBalanceWnd.h"
 #include "CNIFServerEvent.h"
 #include "CNIFSocketWnd.h"
+#include "CNIFWorldMap.h"
 #include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
@@ -2307,7 +2308,6 @@ extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuild
 extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
 // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
 extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
-extern void (__thiscall* CNIFWorldMap_UpdatePlayerMapPosition)(CNIFWnd* pWorldMap, int nArg);    // 0x610980
 
 namespace
 {
@@ -2349,7 +2349,7 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     {
         return;
     }
-    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP), 0);
+    static_cast<CNIFWorldMap*>(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP))->UpdatePlayerMapPosition(0);
 }
 
 // 0x79CAF0
@@ -3519,9 +3519,7 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
-// CIFEquipment / CIFMagicStateBoard / CNIFWorldMap (unported).
 extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
-extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
 
 namespace
 {
@@ -3932,8 +3930,8 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
         // the teleport scroll on the world map: the chosen destination (0x78E870: TypeID3 3, TypeID4 3)
         if ( byTarget == 7 && type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 3 && byTid4 == 3 )
         {
-            CNIFWnd* pWorldMap = static_cast<CNIFWnd*>(GetWorldMapWnd());
-            if ( DWORD dwDestination = CNIFWorldMap_GetDestinationSelection(pWorldMap) )
+            CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
+            if ( DWORD dwDestination = pWorldMap->GetDestinationSelection() )
                 msg << dwDestination;
         }
     }
@@ -5175,19 +5173,6 @@ struct SNewItemMallView
 C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
 C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
 
-// The world map (CNIFWorldMap, NIF 28; unported): the auto-move flags of its inline accessors.
-struct SNIFWorldMapAutoMoveView
-{
-    BYTE  ab000[0x7B1];
-    BYTE  bAutoMovePending;           // +0x7B1 read 0x60FC00, set 0x60FC10
-    BYTE  ab7B2[0x9990 - 0x7B2];
-    BYTE  bDestinationMode;           // +0x9990 read 0x60FC40
-    BYTE  ab9991[0x229AC - 0x9991];
-    BYTE  bAutoMoveSuspended;         // +0x229AC read 0x60FC20, set 0x60FC30
-};
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMovePending)   == 0x7B1);
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bDestinationMode)   == 0x9990);
-C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMoveSuspended) == 0x229AC);
 
 namespace
 {
@@ -5368,11 +5353,11 @@ void CGInterface::HandleLeftClick(const MSG* pMsg)
         CGInterface_MovePlayerFromMouse(this, pMsg, 0, 0);
 
         // resume the world map's suspended auto move
-        SNIFWorldMapAutoMoveView* pWorldMap = reinterpret_cast<SNIFWorldMapAutoMoveView*>(GetWorldMapWnd());
-        if ( !pWorldMap->bDestinationMode && pWorldMap->bAutoMoveSuspended && !pWorldMap->bAutoMovePending )
+        CNIFWorldMap* pWorldMap = static_cast<CNIFWorldMap*>(GetWorldMapWnd());
+        if ( !pWorldMap->IsDestinationMode() && pWorldMap->IsAutoMoveSuspended() && !pWorldMap->IsAutoMovePending() )
         {
-            pWorldMap->bAutoMoveSuspended = 0;
-            pWorldMap->bAutoMovePending = 1;
+            pWorldMap->SetAutoMoveSuspended(0);
+            pWorldMap->SetAutoMovePending(1);
         }
         return;
     }

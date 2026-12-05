@@ -23,6 +23,12 @@ extern BYTE g_CNIFEnchantWndMessageMap_D8ECDC;
 BYTE CNIFEnchantWnd::s_bQuietSuccess;
 
 // --- unported callees ---
+// CNIFAlchemyWnd (the alchemy page, unported): busy (+0x7AC), stop the operation, reset the active
+// page, close its message box.
+extern BYTE (__thiscall* GetByteField0x7AC)(CNIFWnd* pPane);                                          // 0x591520
+extern void (__thiscall* CNIFAlchemyWnd_CancelOperation)(CNIFWnd* pPane);                             // 0x59D940
+extern void (__thiscall* CNIFAlchemyWnd_ResetActiveSubwindow)(CNIFWnd* pPane);                        // 0x59DC70
+extern void (__thiscall* CNIFAlchemyWnd_CloseSubWnd)(CNIFWnd* pPane);                                 // 0x591550
 
 namespace
 {
@@ -153,4 +159,36 @@ void CNIFEnchantWnd::ShowReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDur
             g_TextStringManager.GetText(L"UIIT_MSG_REINFORCERR_FAILDOWN_DURABILITY")->c_str(),
             nDurability, nPrevDurability - nDurability);
     }
+}
+
+// 0x5942F0
+void CNIFEnchantWnd::OnAlchemyTab(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(m_pSocketWnd);
+    if ( pSocket->m_bBusy && pSocket->m_nState == CNIFSocketWnd::STATE_INSERT )
+        pSocket->ResetOperation();
+    pSocket->CancelOperation();
+    pSocket->ResetUi();
+    SetText(g_TextStringManager.GetText(L"UIIT_CTL_WK_ALCHEMY")->c_str());
+    m_pTabWnd->SetVisible(1);
+    m_pSocketWnd->SetVisible(0);
+    m_by7A0 = 0;
+}
+
+// 0x59E2D0
+void CNIFEnchantWnd::OnSocketTab(const int* /*pInfo*/, const void* /*pArgument*/)
+{
+    if ( m_pSocketWnd->IsVisible() && m_by7A0 == 1 )
+        return;
+    if ( GetByteField0x7AC(m_pTabWnd) == 1 )
+        CNIFAlchemyWnd_CancelOperation(m_pTabWnd);
+    m_pTabWnd->SetVisible(0);
+    CNIFAlchemyWnd_ResetActiveSubwindow(m_pTabWnd);
+    CNIFAlchemyWnd_CloseSubWnd(m_pTabWnd);
+    CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(m_pSocketWnd);
+    pSocket->SetVisible(1);
+    pSocket->ResetUi();
+    pSocket->SetStatusMessage(CNIFSocketWnd::STATUS_DEFAULT);
+    SetText(g_TextStringManager.GetText(L"UIIT_CTL_SOCKET_TAP_TITLE")->c_str());
+    m_by7A0 = 1;
 }
