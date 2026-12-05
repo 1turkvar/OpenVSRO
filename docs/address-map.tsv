@@ -35313,3 +35313,4 @@ sro_client	0xc3bae0	sub_C3BAE0	SCRTGeometryCacheElem::~SCRTGeometryCacheElem (co
 sro_client	0xbb78c0	sub_BB78C0	WriteRegistryDword
 sro_client	0xba62d0	sub_BA62D0	DirectInputScanToVirtualKey
 sro_client	0xb3faf0	sub_B3FAF0	ClearProcessCheckList
+sro_client	0xc10a50	sub_C10A50	CPrimMesh::Elem52::Elem52(const Elem52&) (compiler-generated)
