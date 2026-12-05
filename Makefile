@@ -1995,6 +1995,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildIntroWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifySlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildNotifyView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGoldSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildGrantPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \

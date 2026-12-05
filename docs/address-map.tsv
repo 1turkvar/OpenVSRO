@@ -26932,3 +26932,14 @@ sro_client	0x5b7210	sub_5B7210	CNIFGuildIntroWnd::OnConfirmClicked
 sro_client	0x5b95f0	sub_5B95F0	CNIFGuildIntroWnd::~CNIFGuildIntroWnd
 sro_client	0x5b9940	sub_5B9940	CNIFGuildIntroWnd::`scalar deleting destructor'
 sro_client	0x5b9960	sub_5B9960	CNIFGuildIntroWnd::OnBindControls
+sro_client	0x602410	sub_602410	CNIFGoldSlot::DestroyObject
+sro_client	0x602440	sub_602440	CNIFGoldSlot::GetSharedDispatchMetadata
+sro_client	0x602450	sub_602450	CNIFGoldSlot::CNIFGoldSlot
+sro_client	0x602470	sub_602470	CNIFGoldSlot::GetClassMetadataAddress
+sro_client	0x602480	sub_602480	CNIFGoldSlot::~CNIFGoldSlot
+sro_client	0x6024a0	sub_6024A0	CNIFGoldSlot::ClearReward
+sro_client	0x602950	sub_602950	CNIFGoldSlot::GetClassMetadataValue
+sro_client	0x602960	sub_602960	CNIFGoldSlot::CreateObject
+sro_client	0x602a20	sub_602A20	CNIFGoldSlot::`scalar deleting destructor'
+sro_client	0x603340	sub_603340	CNIFGoldSlot::SetReward
+sro_client	0x605620	sub_605620	CNIFGoldSlot::OnBindControls
