@@ -19,13 +19,13 @@
 #include <stdio.h>                              // vswprintf_s
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "CRStateMgr.h"                      // g_RStateMgr (0x01112428)
+#include "CIFStore.h"                          // g_CIFStoreRuntimeClass (0x00EEAD90)
 
 // --- runtime-class records ---
 // 0x00EE9808 (registered at 0xD6B1B3): "CIFWnd", sizeof 0x36C, base CGWnd, type id 1000.
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
-extern SGWndRuntimeClass g_CIFStoreRuntimeClass;           // 0x00EEAD90  CIFStore
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
 extern SGWndRuntimeClass g_CIFQuestInfoRuntimeClass;       // 0x00EEB848  CIFQuestInfo
 extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNewItemMall

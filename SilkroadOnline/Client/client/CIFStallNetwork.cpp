@@ -33,12 +33,7 @@ BYTE CIFStallNetwork::s_bSearchRequested = 0;
 // 0x00EEAAD0 (dynamic initializer near 0xD6CDB5, atexit destructor 0xD7C330)
 SStallNetworkEntry CIFStallNetwork::s_buyEntry;
 
-// --- unported callees ---
-// CIFPageManager (control 80, unported): set up the page buttons; show the buttons around nPage of
-// nPageCount.
-extern void   (__thiscall* CIFPageManager_ConfigurePageButtons)(CIFWnd* pPages, int nArg1, BYTE byArg2,
-                                                                int nArg3);                           // 0x648A80
-extern void   (__thiscall* CIFPageManager_SetPages)(CIFWnd* pPages, int nPage, int nPageCount);        // 0x6490F0
+#include "CIFPageManager.h"
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
@@ -145,8 +140,8 @@ char CIFStallNetwork::OnCreate(int nParam)
     for ( int nKey = 0; nKey < SORT_KEY_COUNT; ++nKey )
         m_apSortButtons[nKey] = static_cast<CIFButton*>(m_resource.FindValueByKey(CONTROL_SORT_FIRST + nKey, true));
     m_pGoldLabel   = static_cast<CIFStatic*>(m_resource.FindValueByKey(CONTROL_GOLD, true));
-    m_pPageManager = m_resource.FindValueByKey(CONTROL_PAGES, true);
-    CIFPageManager_ConfigurePageButtons(m_pPageManager, 1, 4, 20);
+    m_pPageManager = static_cast<CIFPageManager*>(m_resource.FindValueByKey(CONTROL_PAGES, true));
+    m_pPageManager->ConfigurePageButtons(1, 4, 20);
     m_pPageManager->SetVisible(0);
 
     m_pCategoryCombo->SetLayoutValue1(2);
@@ -234,7 +229,7 @@ void CIFStallNetwork::OnPageChanged(const int* pInfo, const void* /*pArgument*/)
 
     m_byCurrentPage = (BYTE)pInfo[3];
     if ( (m_byCurrentPage + 1) % 4 == 0 && m_byPageCount )
-        CIFPageManager_SetPages(m_pPageManager, m_byCurrentPage, m_byPageCount);
+        m_pPageManager->SetPages(m_byCurrentPage, m_byPageCount);
 
     bool bRequested = false;
     for ( unsigned int i = 0; i < m_vecRequestedPages.size(); ++i )

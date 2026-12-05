@@ -1,5 +1,7 @@
 #include "CIFItemMall.h"
 #include "CIFItemMallShop.h"
+#include "CIFMallEventPopup.h"
+#include "CIFSilkRecieveList.h"
 #include "CIFSelectableArea.h"
 #include "CIFMessageBox.h"
 #include "CIFEdit.h"                            // SetMaxNumber / SetClampToMax of the silk-point edit
@@ -54,14 +56,8 @@ SGWndRuntimeClass g_CIFItemMallRuntimeClass("CIFItemMall", CIFItemMall::CreateOb
 extern BYTE g_CIFItemMallMessageMap_DC88E4;
 
 // --- unported callees ---
-// CIFSilkBuyList / CIFSilkRecieveList (unported): a history request is outstanding; the receive
-// list asks the silk history again (request 0x711A, index SendPacket711A_FF02).
+// CIFSilkBuyList (unported): a history request is outstanding.
 extern BYTE  (__thiscall* CIFSilkBuyList_IsRequestPending)(CIFWnd* pList);                 // 0x7D3B90
-extern BYTE  (__thiscall* CIFSilkRecieveList_IsRequestPending)(CIFWnd* pList);             // 0x7D5D80
-extern void  (__thiscall* CIFSilkRecieveList_RequestSilkHistory)(CIFWnd* pList);           // 0x7D6000
-// CIFMallEventPopup (unported): take the event notice of mall_notify.txt.
-extern void  (__thiscall* CIFMallEventPopup_ApplyEventRecord)(CIFWnd* pPopup,
-                                                              const SMallNotifyRecord* pRecord); // 0x7D1290
 
 namespace
 {
@@ -436,9 +432,9 @@ char CIFItemMall::CloseWindow()
         CreateConfirmationWindow();
         return 1;
     }
-    if ( CIFSilkRecieveList_IsRequestPending(GetSilkReceiveList())
-         || CIFSilkBuyList_IsRequestPending(GetSilkBuyList()) )
-        CIFSilkRecieveList_RequestSilkHistory(GetSilkReceiveList());
+    CIFSilkRecieveList* pReceiveList = static_cast<CIFSilkRecieveList*>(GetSilkReceiveList());
+    if ( pReceiveList->IsRequestPending() || CIFSilkBuyList_IsRequestPending(GetSilkBuyList()) )
+        pReceiveList->CancelSilkHistoryRequest();
     if ( m_dwPendingPurchase )
         return 0;
     g_pCGInterface->ClearPendingActions();
@@ -943,6 +939,6 @@ BOOL CIFItemMall::LoadMallNotify(const char* pszPath)
         }
     }
     free(pBuf);
-    CIFMallEventPopup_ApplyEventRecord(m_pEventPopup, &record);
+    static_cast<CIFMallEventPopup*>(m_pEventPopup)->ApplyEventRecord(&record);
     return TRUE;
 }
