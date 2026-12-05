@@ -28022,3 +28022,8 @@ sro_client	0x8800b0	sub_8800B0	CNetProcessIn::OnInvitePartyMemberAck
 sro_client	0x880120	sub_880120	CNetProcessIn::OnJoinPartyAck
 sro_client	0x8814b0	sub_8814B0	CNetProcessIn::OnQuestAbortResult
 sro_client	0x881570	sub_881570	CNetProcessIn::OnQuestRewardResult
+sro_client	0x8a7720	sub_8A7720	CNetProcessIn::OnRideStateResult
+sro_client	0x8a78b0	sub_8A78B0	CNetProcessIn::OnObjectHeadingByte
+sro_client	0x8a7950	sub_8A7950	CNetProcessIn::OnObjectActionState
+sro_client	0x8a7ee0	sub_8A7EE0	CNetProcessIn::OnSelectedObjectEffect
+sro_client	0x8a8ea0	sub_8A8EA0	CNetProcessIn::OnTargetRequestError

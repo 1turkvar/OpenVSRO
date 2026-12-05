@@ -12,6 +12,8 @@
 #include "CICCos.h"                     // g_CICCosRuntimeClass
 #include "CCOSDataMgr.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
+#include "CICUser.h"                    // g_CICUserRuntimeClass
+#include "Data/CCharacterData.h"        // SCharacterRecord
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
 #include "CGInterface.h"                // g_pCGInterface
@@ -33,6 +35,8 @@ extern void (__stdcall* ApplyGuildInfoBlock)(CMsgStreamBuffer* pMsg);           
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
+extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 // 0x8AB0E0 ("OnMyCharacterEntered"): read the collected own character's data and enter the world.
@@ -52,6 +56,17 @@ namespace
     const DWORD kSystemMessageColor = 0xFFDBC99B;
     const DWORD SKILL_LEVEL_UP_COS  = 0x80000022;   // the level-up effects (system skills)
     const DWORD SKILL_LEVEL_UP      = 0x80000006;
+    const DWORD EFFECT_SELECTED_BLESS = 0x80000020;   // OnSelectedObjectEffect
+    const BYTE  STATE_TURN          = 10;           // CICharactor::TryEnterState
+    const BYTE  STATE_ACTION_USER   = 13;
+    const BYTE  STATE_ACTION        = 7;
+    const BYTE  RIDE_STATE_OFF      = 0;            // OnRideStateResult
+    const BYTE  RIDE_STATE_ON       = 1;
+    const WORD  ERROR_RETRY_TARGET  = 0x1C0E;       // OnTargetRequestError: send the request again
+    const WORD  MSG_TARGET_REQUEST  = 0x703C;
+    const double kByteAngleUnits    = 255.0;        // the 8-bit heading of 0x3036
+    const double kDegreesPerCircle  = 360.0;
+    const double kDegreesToRadians  = 0.01745329238474369;
 
     // 0xD879D0 (EUC-KR): "***** Big trouble. Told to destroy My Player."
     const char kDespawnOwnPlayer[] =
@@ -454,4 +469,114 @@ void CNetProcessIn::OnObjectKindAndPk(CMsgStreamBuffer* pMsg)
         *pMsg >> byPkState;
         pCharactor->SetPkState(byPkState);
     }
+}
+
+// 0x8A7720 [0xB0CB]
+void CNetProcessIn::OnRideStateResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwGID = 0;
+        BYTE  byState = 0;
+        DWORD dwValue = 0;
+        *pMsg >> dwGID;
+        *pMsg >> byState;
+        *pMsg >> dwValue;
+        CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+        pCharactor->SetRideState(byState);
+        if ( byState == RIDE_STATE_OFF )
+        {
+            pCharactor->DetachRide();
+        }
+        else if ( byState == RIDE_STATE_ON )
+        {
+            pCharactor->m_dwUnknown2A4 = dwValue;
+            pCharactor->PlayAnimation(0, 0, 0, 0, 1.0f, 1.0f);
+        }
+        CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 1);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(14, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8A78B0 [0x3036]
+void CNetProcessIn::OnObjectHeadingByte(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byAngle = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byAngle;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !pCharactor || pCharactor->GetRideObject() )
+        return;
+    const float fRadians = (float)((double)byAngle / kByteAngleUnits * kDegreesPerCircle * kDegreesToRadians);
+    pCharactor->SetAngle(CIGIDObject::NormalizeAnglePlusHalfPi(fRadians));
+    pCharactor->TryEnterState(STATE_TURN, 0);
+}
+
+// 0x8A7950 [0x3091]
+void CNetProcessIn::OnObjectActionState(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  byParam = 0;
+    *pMsg >> dwGID;
+    *pMsg >> byParam;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 3058));
+    if ( pCharactor->IsKindOf(&g_CICUserRuntimeClass) )
+    {
+        pCharactor->TryEnterState(STATE_ACTION_USER, byParam);
+        return;
+    }
+    if ( !pCharactor->IsKindOf(&g_CICCosRuntimeClass) )
+    {
+        pCharactor->TryEnterState(STATE_ACTION, byParam);
+        return;
+    }
+    // A COS of TypeID4 3 / 4 takes the user state for parameter 1.
+    const SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(pCharactor->m_dwRefObjId);
+    if ( byParam == 1 && STypeID(pRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
+        pCharactor->TryEnterState(STATE_ACTION_USER, 0);
+    else
+        pCharactor->TryEnterState(STATE_ACTION, byParam);
+}
+
+// 0x8A7EE0 [0x30DC]
+void CNetProcessIn::OnSelectedObjectEffect(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwValue = 0;
+    BYTE  byFlag = 0;
+    *pMsg >> dwValue;
+    *pMsg >> byFlag;
+    if ( byFlag != 1 )
+        return;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());
+    if ( pObject && pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        static_cast<CICharactor*>(pObject)->SetAttachedEffect(EFFECT_SELECTED_BLESS);
+}
+
+// 0x8A8EA0 [0xB03C]
+void CNetProcessIn::OnTargetRequestError(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult != 2 )
+        return;
+    WORD wError = 0;
+    *pMsg >> wError;
+    if ( wError != ERROR_RETRY_TARGET || !BeginNetRequest(MSG_TARGET_REQUEST, FALSE) )
+        return;
+    CMsgStreamBuffer msgRequest(MSG_TARGET_REQUEST);
+    msgRequest.BeginWrite();
+    const DWORD dwTarget = g_pCGInterface->GetSelectedObjectId();
+    const BYTE  byOne = 1;
+    msgRequest.WriteBytes(&dwTarget, sizeof(dwTarget));
+    msgRequest.WriteBytes(&byOne, sizeof(byOne));
+    msgRequest.BeginRead();
+    SendNetMessage(&msgRequest);
 }

@@ -148,8 +148,16 @@ public:
     void OnHwanMode(CMsgStreamBuffer* pMsg);
     // 0x8A7690 [0x30CA]: flag 1 the object kind, flag 2 the PK state of a character.
     void OnObjectKindAndPk(CMsgStreamBuffer* pMsg);
+    // 0x8A7720 [0xB0CB]: result 1 the ride state of a character (0 off: detached; 1 on: the ride value and
+    // the default animation), then the COS control; 2 an error (system message 14).
+    void OnRideStateResult(CMsgStreamBuffer* pMsg);
     // 0x8A7870 [0x30C3]: the collected NPC records (count byte, then the records; 0x8A7820 each).
     void OnNpcRecordsEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A78B0 [0x3036]: a character that does not ride turns to the 8-bit heading of the message.
+    void OnObjectHeadingByte(CMsgStreamBuffer* pMsg);
+    // 0x8A7950 [0x3091]: the action state of a character (users 13, others 7; a COS of TypeID4 3 / 4 13
+    // for parameter 1).
+    void OnObjectActionState(CMsgStreamBuffer* pMsg);
     // 0x8A7A20 [0xB0A7]: a result; an error is shown as system message 26.
     void OnResultError26(CMsgStreamBuffer* pMsg);
     // 0x8A7A70 [0xB0C6]: a result; an error is shown as system message 12.
@@ -158,9 +166,13 @@ public:
     void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
     // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
     void OnResultError12Only2(CMsgStreamBuffer* pMsg);
+    // 0x8A7EE0 [0x30DC]: flag 1 shows the bless effect on the selected character.
+    void OnSelectedObjectEffect(CMsgStreamBuffer* pMsg);
     // 0x8A8C00 [0x3013], 0x8A8C10 [0x3049], 0x8A9000 [0x30C2], 0x883060 [0x3101] (four copies): append the
     // message to the chunk stream.
     void OnAppendChunk(CMsgStreamBuffer* pMsg);
+    // 0x8A8EA0 [0xB03C]: error 0x1C0E sends the target request (0x703C) for the selected object again.
+    void OnTargetRequestError(CMsgStreamBuffer* pMsg);
     // 0x8A8FC0 [0x30C1]: a non-zero byte rewinds the chunk stream for NPC records and keeps the byte.
     void OnNpcRecordsBegin(CMsgStreamBuffer* pMsg);
     // 0x8A9100 [0x3048]: read the collected storage items (0x8A8C20).

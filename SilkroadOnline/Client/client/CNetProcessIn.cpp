@@ -52,8 +52,8 @@ namespace
         { 0x3016, &CNetProcessIn::OnObjectDespawn },
         { 0x3076, &CNetProcessIn::OnIgnore },  // nullsub_8
         { 0x30BF, NULL },  // 0x8A80A0
-        { 0xB0CB, NULL },  // 0x8A7720
-        { 0xB03C, NULL },  // 0x8A8EA0
+        { 0xB0CB, &CNetProcessIn::OnRideStateResult },
+        { 0xB03C, &CNetProcessIn::OnTargetRequestError },
         { 0x3092, NULL },  // 0x8A7550
         { 0x30DF, &CNetProcessIn::OnHwanMode },
         { 0x30CD, NULL },  // 0x881090
@@ -85,7 +85,7 @@ namespace
         { 0x3058, NULL },  // 0x872740
         { 0xB025, NULL },  // 0x877340
         { 0x3026, NULL },  // 0x877810
-        { 0x3091, NULL },  // 0x8A7950
+        { 0x3091, &CNetProcessIn::OnObjectActionState },
         { 0x302D, NULL },  // 0x872010
         { 0xB021, NULL },  // 0x8A5750
         { 0xB024, &CNetProcessIn::OnObjectTurn },
@@ -111,7 +111,7 @@ namespace
         { 0xB034, NULL },  // 0x87F370
         { 0x3038, NULL },  // 0x8A9260
         { 0x3039, NULL },  // 0x8A9560
-        { 0x3036, NULL },  // 0x8A78B0
+        { 0x3036, &CNetProcessIn::OnObjectHeadingByte },
         { 0xB03E, NULL },  // 0x880A20
         { 0xB03F, &CNetProcessIn::OnResultError13 },
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
@@ -179,7 +179,7 @@ namespace
         { 0xB0D8, NULL },  // 0x881450
         { 0xB0D9, &CNetProcessIn::OnQuestAbortResult },
         { 0x30EC, NULL },  // 0x884A30
-        { 0x30DC, NULL },  // 0x8A7EE0
+        { 0x30DC, &CNetProcessIn::OnSelectedObjectEffect },
         { 0xB515, &CNetProcessIn::OnQuestRewardResult },
         { 0x3514, NULL },  // 0x884CA0
         { 0x3CA2, &CNetProcessIn::OnQuestScript },
