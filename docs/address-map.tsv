@@ -34675,3 +34675,21 @@ sro_client	0x564b50	sub_564B50	STypeID::IsTypeId_1_2_5_6
 sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
 sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)
 sro_client	0x683290	sub_683290	CIFSlotWithHelp::AppendAlchemyItemHelp
+sro_client	0x698a60	sub_698A60	CIFTargetWindow::CIFTargetWindow
+sro_client	0x698ac0	sub_698AC0	CIFTargetWindow::~CIFTargetWindow
+sro_client	0x698c70	sub_698C70	CIFTargetWindow::CreateObject
+sro_client	0x698a10	sub_698A10	CIFTargetWindow::DestroyObject
+sro_client	0x698ab0	sub_698AB0	CIFTargetWindow::GetClassMetadataAddress
+sro_client	0x698c60	sub_698C60	CIFTargetWindow::GetClassMetadataValue
+sro_client	0x698a50	sub_698A50	CIFTargetWindow::GetSharedDispatchMetadata
+sro_client	0x699080	sub_699080	CIFTargetWindow::OnCreate
+sro_client	0x698ae0	sub_698AE0	CIFTargetWindow::UpdateChildrenAndOrder
+sro_client	0x698b50	sub_698B50	CIFTargetWindow::SetVisible
+sro_client	0x6993a0	sub_6993A0	CIFTargetWindow::OnTimer
+sro_client	0x69a300	sub_69A300	CIFTargetWindow::CloseWindow
+sro_client	0x698be0	sub_698BE0	CIFTargetWindow::OnClose
+sro_client	0x699480	sub_699480	CIFTargetWindow::SetTargetStatusIcons
+sro_client	0x699540	sub_699540	CIFTargetWindow::SetTarget
+sro_client	0x5653e0	sub_5653E0	CIFTargetWindowFortressStructure::SetIconTexture
+sro_client	0x698ce0	sub_698CE0	CIFTargetWindow::~CIFTargetWindow (scalar deleting)
+sro_client	0x564ad0	sub_564AD0	STypeID::IsTypeId_1_2_4_4

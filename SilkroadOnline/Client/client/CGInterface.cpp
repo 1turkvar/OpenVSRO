@@ -26,6 +26,7 @@
 #include "CIFMinimap.h"                         // the minimap (control 10)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
+#include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
@@ -5959,8 +5960,6 @@ void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWOR
 
 // --- the input / camera / selection paths (unit C_CGInterface_1) ---
 
-// 0x699540 (CIFTargetWindow, unported; window 16): show the object dwTargetId in the target window.
-extern void (__thiscall* CIFTargetWindow_SetTarget)(CIFWnd* pWnd, DWORD dwTargetId);                 // 0x699540
 // 0x7B1300 (CIFDelayGaugeBoard, unported; window 40): drop every delay gauge.
 extern void (__thiscall* CIFDelayGaugeBoard_ClearDelays)(CIFWnd* pWnd);                              // 0x7B1300
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -6304,7 +6303,7 @@ void CGInterface::CycleCameraMode(int nMode)
 void CGInterface::OnTargetChanged(DWORD dwTargetId)
 {
     m_dwSelectedObjectId = dwTargetId;
-    CIFTargetWindow_SetTarget(m_windows.FindValueByKey(WND_TARGET, true), dwTargetId);
+    static_cast<CIFTargetWindow*>(m_windows.FindValueByKey(WND_TARGET, true))->SetTarget(dwTargetId);
     static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true))->m_dwTargetGid = dwTargetId;   // inline 0x6D9610
     // The dead local player selected: the revive box (unless a timed box or one of its kind is open).
     if ( dwTargetId == g_dwLocalPlayerGID && !g_pCIFTimeDrivenWnd && !(g_pLocalPlayer->m_wActiveStates & 1)
@@ -7189,8 +7188,6 @@ void CGInterface::UpdateCameraMotion()
 
 // --- the window modes and the game guide (unit C_CGInterface_3) ---
 
-// 0x00EEA57C: CIFTargetWindow (unported, window 16).
-extern SGWndRuntimeClass g_CIFTargetWindowRuntimeClass;                                             // 0x00EEA57C
 // 0x765C90 (CIFGameGuide, index SetSidePanelState): open the side panel at topic byTopic.
 extern void (__thiscall* CIFGameGuide_SetSidePanelState)(CIFWnd* pGuide, BYTE byTopic, int bShow);   // 0x765C90
 
