@@ -18,7 +18,7 @@ public:
 
     // slot 0 (0xC74F70): base InitializeBound, then Reset on success.
     virtual int InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                SCRTAnimationTargetSetView* targets, const LString& name, int bindingId);
+                                CRTModSet* modSet, const LString& name, int bindingId);
     // slot 1 (0xC74240): base Reset, then weight 0 / target 0, kind 0, state 0, the cycle words 0.
     virtual void Reset();
     // slot 2 (0xC74790): advance the cursor by delta * rate (the fraction carried), wrap it at the

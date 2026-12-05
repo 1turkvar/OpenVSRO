@@ -1,5 +1,6 @@
 #include "client/CRTAniCyclic.h"
 #include "client/CPrimAnimation.h"   // the played animation (GetDuration)
+#include "client/CRTMod.h"           // the registered modifiers (slot 8 fires an event)
 
 // 0xC75C80
 CRTAniCyclic::CRTAniCyclic()
@@ -11,9 +12,9 @@ CRTAniCyclic::CRTAniCyclic()
 
 // 0xC74F70 (slot 0)
 int CRTAniCyclic::InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                  SCRTAnimationTargetSetView* targets, const LString& name, int bindingId)
+                                  CRTModSet* modSet, const LString& name, int bindingId)
 {
-    if (!CRTAnimation::InitializeBound(field04, bindingKey, binding, targets, name, bindingId))
+    if (!CRTAnimation::InitializeBound(field04, bindingKey, binding, modSet, name, bindingId))
         return 0;
     Reset();
     return 1;
@@ -90,12 +91,11 @@ void CRTAniCyclic::FireRegisteredEvents(DWORD fromFrame, DWORD toFrame)
         return;
 
     m_lastEventFrame = toFrame;
-    CRTAnimationTargetMap::iterator it = m_registeredTargets.lower_bound(fromFrame);
-    CRTAnimationTargetMap::iterator end = m_registeredTargets.lower_bound(toFrame);
+    CRTModRegistry::iterator it = m_registeredTargets.lower_bound(fromFrame);
+    CRTModRegistry::iterator end = m_registeredTargets.lower_bound(toFrame);
     for (; it != end; ++it)
     {
-        SCRTAnimationTargetView* target = it->second.target;
-        target->vptr->Fire32(target, it->second.field04);
+        it->second.modifier->Reserved08(static_cast<int>(it->second.index));   // slot 8: fire the event
     }
 }
 

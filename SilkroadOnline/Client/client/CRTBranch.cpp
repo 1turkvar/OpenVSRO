@@ -225,6 +225,36 @@ CRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
     return NULL;
 }
 
+// 0xC4BFF0
+void CRTBranch::EvaluateHierarchy(int bOnlyDirty)
+{
+    if (!m_enabled || m_sockets.empty())
+        return;
+
+    CRTSocket* root = m_sockets[0];
+    if (root->m_kind != 1 || (bOnlyDirty && !(root->m_flags & 1)))   // a bone, dirty unless forced
+        return;
+
+    static_cast<CRTBone*>(root)->UpdateTransformScaled((char)bOnlyDirty, m_scale, 0);
+    if (root->m_bracketName)
+    {
+        // A bracket-named root: its bone children take the same branch scale.
+        for (LList<CRTSocket*>::Type::iterator it = root->m_children.begin(); it != root->m_children.end(); ++it)
+        {
+            if ((*it)->m_kind == 1)
+                static_cast<CRTBone*>(*it)->UpdateTransformScaled((char)bOnlyDirty, m_scale, 1);
+        }
+    }
+    else
+    {
+        for (LList<CRTSocket*>::Type::iterator it = root->m_children.begin(); it != root->m_children.end(); ++it)
+            (*it)->UpdateTransformRecursive((char)bOnlyDirty);   // slot 3
+    }
+
+    for (LList<CRTBranch*>::Type::iterator it = m_childBranches.begin(); it != m_childBranches.end(); ++it)
+        (*it)->EvaluateHierarchy(bOnlyDirty);
+}
+
 // 0xC4C120
 void CRTBranch::FlushSocketBlends(int bOnlyDirty)
 {

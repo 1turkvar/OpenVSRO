@@ -74,9 +74,8 @@ void* CRTModSet::ClearModifiers()
 // 0xC7B140
 void CRTModSet::RefreshModifiers()
 {
-    // The original pushes no argument for slot 7; the typed slot takes one (unused).
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
-        (*it)->Reserved07(0);
+        (*it)->Reserved07();
 }
 
 // 0xC7B1E0
@@ -130,17 +129,15 @@ void CRTModSet::SetModifierSetValue56(DWORD dwValue)
 // 0xC7B3F0
 void CRTModSet::Reset()
 {
-    // The original pushes no argument for slot 3; the typed slot takes one (unused).
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
-        (*it)->Reserved03(0);
+        (*it)->Reserved03();
 }
 
 // 0xC7B440
 void CRTModSet::StopUnfinishedParticles()
 {
-    // The original pushes no argument for slot 12; the typed slot takes one (unused).
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
-        (*it)->Reserved12(0);
+        (*it)->Reserved12();
 }
 
 // 0xC7B490

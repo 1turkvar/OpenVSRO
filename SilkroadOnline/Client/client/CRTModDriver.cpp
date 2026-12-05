@@ -254,7 +254,7 @@ void CRTModDriver::RebuildAniSets()
         for (CAniMixer::AnimationList::iterator entry = entries.begin(); entry != entries.end(); ++entry)
         {
             // The animation's modifier set (CRTAnimation +0x44).
-            CRTModSet* pSet = reinterpret_cast<CRTModSet*>((*entry)->m_targetSet);
+            CRTModSet* pSet = (*entry)->m_modSet;
             if (pSet)
                 m_aniSets.push_back(pSet);
         }

@@ -21,7 +21,7 @@ public:
     // All five CRTAnimation slots are overridden (declaration order == vtable slot order):
     // slot 0 (0xC74FC0): base InitializeBound, then Reset on success.
     virtual int InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                SCRTAnimationTargetSetView* targets, const LString& name, int bindingId);
+                                CRTModSet* modSet, const LString& name, int bindingId);
     // slot 1 (0xC74280): base Reset, then the one-shot playback defaults (idle state 2).
     virtual void Reset();
     // slot 2 (0xC749A0): advance one frame step; drive fade-in/out, keyframe events, apply and sampling.

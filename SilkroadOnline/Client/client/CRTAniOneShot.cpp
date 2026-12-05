@@ -1,7 +1,8 @@
 #include "client/CRTAniOneShot.h"
 #include "client/CPrimAnimation.h"   // the played animation (GetDuration 0xC528C0)
+#include "client/CRTMod.h"           // the registered modifiers (slot 8 fires an event)
 
-#include "BSLib/PoolStl.h"   // LString (InitializeBound signature), CRTAnimationTargetMap iteration
+#include "BSLib/PoolStl.h"   // LString (InitializeBound signature), CRTModRegistry iteration
 
 
 // 0xC75CE0
@@ -27,9 +28,9 @@ void CRTAniOneShot::Reset()
 
 // 0xC74FC0 (slot 0)
 int CRTAniOneShot::InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                   SCRTAnimationTargetSetView* targets, const LString& name, int bindingId)
+                                   CRTModSet* modSet, const LString& name, int bindingId)
 {
-    if (CRTAnimation::InitializeBound(field04, bindingKey, binding, targets, name, bindingId))
+    if (CRTAnimation::InitializeBound(field04, bindingKey, binding, modSet, name, bindingId))
     {
         Reset();
         return 1;
@@ -97,12 +98,11 @@ void CRTAniOneShot::FireRegisteredEvents(DWORD fromFrame, DWORD toFrame)
     if (!m_hasRegisteredTargets)
         return;
 
-    CRTAnimationTargetMap::iterator it = m_registeredTargets.lower_bound(fromFrame);
-    CRTAnimationTargetMap::iterator end = m_registeredTargets.lower_bound(toFrame);
+    CRTModRegistry::iterator it = m_registeredTargets.lower_bound(fromFrame);
+    CRTModRegistry::iterator end = m_registeredTargets.lower_bound(toFrame);
     for (; it != end; ++it)
     {
-        SCRTAnimationTargetView* target = it->second.target;
-        target->vptr->Fire32(target, it->second.field04);
+        it->second.modifier->Reserved08(static_cast<int>(it->second.index));   // slot 8: fire the event
     }
 }
 

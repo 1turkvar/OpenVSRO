@@ -44,7 +44,7 @@ public:
     virtual int Reserved05(int id, int* pStateFlags);
 
     // slot 7 (0xC82930): (re)start the frame animation from the mesh's start cell.
-    virtual int Reserved07(int);
+    virtual int Reserved07();
 
     // 0xC825F0 (non-virtual): recompute the texture-matrix UV offset for the current cell from the
     // mesh's row/column grid.

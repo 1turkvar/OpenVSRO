@@ -17,9 +17,6 @@
 extern void ClearSocketDirtyRecursive(CRTSocket* socket);   // 0xC4BFA0
 extern void MarkSocketAncestorsDirty(CRTSocket* socket);    // 0xC47A40
 
-// --- one branch's socket-hierarchy evaluation (an unported CRTBranch member; ECX = the branch).
-extern void (__thiscall* CRTBranch_EvaluateHierarchy)(CRTBranch* branch, int bOnlyDirty);   // 0xC4BFF0
-
 // --- branch object pool (global @0x1114518). ConstructBranch = CAllocPool::Alloc + placement CRTBranch
 //     ctor (0xC513C0); ReleaseBranch = virtual-dtor(flag 0) + pool free-list push (index name
 //     ReleaseRuntimeSkeleton, but the call sites handle CRTBranch objects). Both take the pool as ECX. --
@@ -195,7 +192,7 @@ BOOL CRTSkeleton::CreateBranch(int branchId, CPrimBranch* primitive)
 void CRTSkeleton::EvaluateRootBranches(int bOnlyDirty)
 {
     for (RootList::iterator it = m_roots.begin(); it != m_roots.end(); ++it)
-        CRTBranch_EvaluateHierarchy(*it, bOnlyDirty);
+        (*it)->EvaluateHierarchy(bOnlyDirty);   // 0xC4BFF0
 }
 
 // 0xC4C370

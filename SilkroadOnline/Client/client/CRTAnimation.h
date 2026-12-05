@@ -4,10 +4,12 @@
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LVector / LList / LMap / LString over the pooled allocator
 #include "PrimAniGroup.h"    // SAniTypeEntry: the animation type an animation is bound to
+#include "SRTModRegistryEntry.h"   // CRTModRegistry: the owned modifier-event registry (+0x48)
 
 class CPrimAnimation;        // the played animation resource (CPrimAnimation.h)
 class CRTSocket;             // a bound skeleton socket (CRTSocket.h)
 class CRTSkeleton;           // BindAnimationTargets
+class CRTModSet;             // the bound modifier set (CRTModSet.h)
 
 // CRTAnimation (RTTI .?AVCRTAnimation@@; primary vftable 0xE0E4C0). Abstract polymorphic ROOT of the
 // runtime-animation node hierarchy (CRTAniCyclic / CRTAniOneShot derive from it, each with its own
@@ -28,72 +30,9 @@ class CRTSkeleton;           // BindAnimationTargets
 //   slot 3 +0x0C  GetStatus         0xC75BB0
 //   slot 4 +0x10  InitializeUnbound 0xC72FE0
 //
-// The animation methods drive FOREIGN animation-target objects through their vtables (byte slots +0x1C,
-// +0x24, +0x28). Those target classes are not recoverable from this dump, so the target is modelled below
-// as a sized typed view carrying exactly the vtable thunk contract the seeds call; it owns no storage here
-// and is never constructed by this file.
-
-// --------------------------------------------------------------------------------------------------
-// Borrowed foreign-object prefix views (not owners of the foreign storage; only accessed offsets are
-// modelled). Sizes are the minimal pointer-identity prefix the eight seed methods dereference, not a
-// claim about the foreign object's complete allocation.
-// --------------------------------------------------------------------------------------------------
-
-// Foreign animation-target object, declared ahead of the structures that reference it (circular: the
-// vtable names the target, the registry map's value names the target, the target names the vtable).
-struct SCRTAnimationTargetView;
-
-// +0x48 owned registered-target map mapped value (8 bytes => tree-node +0x10..+0x17). ResetRegisteredTargets
-// reads target at node +0x10; field04 preserves the remaining payload word (semantics not established).
-struct SCRTAnimationRegisteredTargetElem
-{
-    SCRTAnimationTargetView* target;   // +0x00 => node +0x10
-    DWORD field04;                     // +0x04 => node +0x14
-};
-C_ASSERT(sizeof(SCRTAnimationRegisteredTargetElem) == 0x08);
-C_ASSERT(offsetof(SCRTAnimationRegisteredTargetElem, target) == 0x00);
-C_ASSERT(offsetof(SCRTAnimationRegisteredTargetElem, field04) == 0x04);
-
-// The owned registry (+0x48): ordinary DWORD key, 8-byte value; node stride 0x1C reproduces the observed
-// 28-byte tree node (12-byte links + 12-byte pair<const DWORD, value> + color + nil + pad).
-typedef LMap<DWORD, SCRTAnimationRegisteredTargetElem>::Type CRTAnimationTargetMap;
-
-// The foreign target's vtable. The three thunks below are the complete call contract the seeds use (byte
-// offsets named in decimal, NOT recovered source method names). Return values are ignored, so void is a
-// usable call-site contract.
-struct SCRTAnimationTargetVTable
-{
-    DWORD slot00, slot04, slot08, slot0C, slot10, slot14, slot18;
-    void (__thiscall* Reset28)(SCRTAnimationTargetView*);                                 // +0x1C
-    // +0x20 (decimal 32): the per-event callback CRTAniOneShot::FireRegisteredEvents dispatches for
-    // each registered target in a fired frame range, passing the target's registry payload word.
-    void (__thiscall* Fire32)(SCRTAnimationTargetView*, DWORD payload);                   // +0x20
-    void (__thiscall* BindRegistry36)(SCRTAnimationTargetView*, CRTAnimationTargetMap*);  // +0x24
-    void (__thiscall* Reset40)(SCRTAnimationTargetView*);                                  // +0x28
-};
-C_ASSERT(sizeof(SCRTAnimationTargetVTable) == 0x2C);
-C_ASSERT(offsetof(SCRTAnimationTargetVTable, Reset28) == 0x1C);
-C_ASSERT(offsetof(SCRTAnimationTargetVTable, BindRegistry36) == 0x24);
-C_ASSERT(offsetof(SCRTAnimationTargetVTable, Reset40) == 0x28);
-
-struct SCRTAnimationTargetView
-{
-    const SCRTAnimationTargetVTable* vptr;   // +0x00  only accessed field
-};
-C_ASSERT(sizeof(SCRTAnimationTargetView) == 0x04);
-
-// The borrowed target set (+0x44). At foreign +0x08 is a pooled list of target pointers (circular head at
-// +0x0C, count +0x10); the seeds read only head and node next/value through real list iterators. No seed
-// owns or frees the target set, its list, or its targets.
-struct SCRTAnimationTargetSetView
-{
-    DWORD field00;                                        // +0x00
-    DWORD field04;                                        // +0x04
-    LList<SCRTAnimationTargetView*>::Type targets;        // +0x08  base +0x08, head +0x0C, count +0x10
-};
-C_ASSERT(sizeof(LList<SCRTAnimationTargetView*>::Type) == 0x0C);
-C_ASSERT(sizeof(SCRTAnimationTargetSetView) == 0x14);
-C_ASSERT(offsetof(SCRTAnimationTargetSetView, targets) == 0x08);
+// The animation drives the render modifiers of its CRTModSet (m_modSet, +0x44): the modifier list is
+// walked directly and each CRTMod is reached through its real virtual slots 7 (refresh), 8 (fire an
+// event), 9 (register events into m_registeredTargets) and 10 (reset).
 
 // --------------------------------------------------------------------------------------------------
 // Owned socket-binding vector element (+0x18, stride 8): a borrowed socket pointer plus a source track
@@ -139,9 +78,9 @@ public:
 
     // slot 0 (0xC74F10): bind to a resolved binding/target-set, copy the name, then BindTargets.
     virtual int InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                SCRTAnimationTargetSetView* targets, const LString& name, int bindingId);
+                                CRTModSet* modSet, const LString& name, int bindingId);
 
-    // slot 1 (0xC74170): reset playback scalars; if a target set is bound, Reset40 then Reset28 each target.
+    // slot 1 (0xC74170): reset playback scalars; if a modifier set is bound, slot 10 then slot 7 on each modifier.
     virtual void Reset();
 
     // slot 2: abstract per-frame advance (__purecall in this root; derived classes supply the body).
@@ -153,11 +92,11 @@ public:
     // slot 4 (0xC72FE0): bind to a resource without a target set.
     virtual int InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimation* resource);
 
-    // 0xC741F0 (non-virtual): hand &m_registeredTargets to every bound target via BindRegistry36, then set
+    // 0xC741F0 (non-virtual): hand &m_registeredTargets to every modifier of the set (slot 9), then set
     // m_hasRegisteredTargets when the registry became non-empty.
     void BindTargets();
 
-    // 0xC743C0 (non-virtual): if bound and registered, call Reset40 on every registered target in key order.
+    // 0xC743C0 (non-virtual): if bound and registered, call slot 10 on every registered modifier in key order.
     void ResetRegisteredTargets();
 
     // 0xC73140 (non-virtual): remember the current state as the previous state, set the new state, and
@@ -200,8 +139,8 @@ public:
     float                        m_blendWeight;           // +0x38  Reset 0
     DWORD                        m_field3C;               // +0x3C  ctor 0
     DWORD                        m_hasRegisteredTargets;  // +0x40  BindTargets sets 1 (NOT ctor-initialized)
-    SCRTAnimationTargetSetView*  m_targetSet;             // +0x44  borrowed
-    CRTAnimationTargetMap        m_registeredTargets;     // +0x48  owned (base +0x48, head +0x4C, size +0x50)
+    CRTModSet*                   m_modSet;                // +0x44  borrowed: the bound modifier set
+    CRTModRegistry               m_registeredTargets;     // +0x48  owned (base +0x48, head +0x4C, size +0x50)
     DWORD                        m_blendElapsed;          // +0x54  Reset 0
     DWORD                        m_blendDuration;         // +0x58  Reset 0
     SAniTypeEntry*               m_binding;               // +0x5C  borrowed animation type: events + blend curve (NOT ctor-initialized)
@@ -216,7 +155,7 @@ C_ASSERT(sizeof(void*) == 4);
 C_ASSERT(sizeof(DWORD) == 4);
 C_ASSERT(sizeof(float) == 4);
 C_ASSERT(sizeof(CRTAnimationSocketBindings) == 0x10);
-C_ASSERT(sizeof(CRTAnimationTargetMap) == 0x0C);
+C_ASSERT(sizeof(CRTModRegistry) == 0x0C);
 C_ASSERT(sizeof(LString) == 0x1C);
 C_ASSERT(offsetof(CRTAnimation, m_field04) == 0x04);
 C_ASSERT(offsetof(CRTAnimation, m_resource) == 0x08);
@@ -231,7 +170,7 @@ C_ASSERT(offsetof(CRTAnimation, m_playbackRate) == 0x34);
 C_ASSERT(offsetof(CRTAnimation, m_blendWeight) == 0x38);
 C_ASSERT(offsetof(CRTAnimation, m_field3C) == 0x3C);
 C_ASSERT(offsetof(CRTAnimation, m_hasRegisteredTargets) == 0x40);
-C_ASSERT(offsetof(CRTAnimation, m_targetSet) == 0x44);
+C_ASSERT(offsetof(CRTAnimation, m_modSet) == 0x44);
 C_ASSERT(offsetof(CRTAnimation, m_registeredTargets) == 0x48);
 C_ASSERT(offsetof(CRTAnimation, m_blendElapsed) == 0x54);
 C_ASSERT(offsetof(CRTAnimation, m_blendDuration) == 0x58);

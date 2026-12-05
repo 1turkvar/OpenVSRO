@@ -164,9 +164,8 @@ CRTModSet* CFxModManager::CreateProgramModifier(DWORD id, DWORD param)
                                       static_cast<int>(id), static_cast<int>(param)));
     if (pModifier)
     {
-        // The original dispatches these two modifier virtuals (slots 7 and 6); slot 7 is called with no
-        // argument, so the reserved int is undefined in the original (a no-op in the CRTMod base).
-        pModifier->Reserved07(0);
+        // The original dispatches these two modifier virtuals (slots 7 and 6).
+        pModifier->Reserved07();
         pModifier->Reserved06(1);
     }
     return pSet;

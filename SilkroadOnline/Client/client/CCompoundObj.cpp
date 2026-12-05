@@ -1384,7 +1384,7 @@ void CCompoundObj::ResetActivePaletteModifiers()
     {
         CRTGeometry* geom = FindRuntimeGeometry(it->first);
         if (reinterpret_cast<SCompoundGeometryView*>(geom)->visible)
-            it->second->Reserved03(0);   // slot 3: render the entries
+            it->second->Reserved03();   // slot 3: render the entries
     }
 }
 

@@ -34977,3 +34977,4 @@ sro_client	0x7226c0	sub_7226C0	CIFAlchemyBox::SetVisible
 sro_client	0x7224d0	sub_7224D0	CIFAlchemyBox::SelectTab
 sro_client	0x722410	sub_722410	CIFAlchemyBox::OnCloseClicked
 sro_client	0x7226f0	sub_7226F0	CIFAlchemyBox::OnTabClicked
+sro_client	0xc4bff0	sub_C4BFF0	CRTBranch::EvaluateHierarchy

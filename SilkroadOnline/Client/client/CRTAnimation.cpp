@@ -1,6 +1,7 @@
 #include "CRTAnimation.h"
 #include "CPrimAnimation.h"   // the played animation (GetDuration, its tracks)
 #include "CRTSkeleton.h"     // BindAnimationTargets: the branch and its sockets
+#include "CRTModSet.h"       // the bound modifier set (its modifier list)
 
 // ==================================================================================================
 // CRTAnimation (G910 seed: ctor 0xC75BC0, dtor 0xC75AC0, GetStatus 0xC75BB0, InitializeUnbound 0xC72FE0,
@@ -10,8 +11,7 @@
 // vector-buffer / red-black-tree / SSO-string machinery (the collapse list in the analysis: 0xC73980
 // iterator++, 0xC73F20 subtree erase, 0xC740A0/0xC74DC0 node alloc, 0xC75090/0xC75620 erase, 0xC75A80 map
 // dtor, 0xC74EA0 vector dtor, 0x402C10/0x425BF0 string tidy/assign) re-inlines from those member types.
-// The only externally reachable behaviour is the foreign animation-target vtable dispatch (SCRTAnimation-
-// TargetVTable), which the typed view in the header expresses directly.
+// The only externally reachable behaviour is the dispatch into the bound CRTModSet's modifiers.
 // ==================================================================================================
 
 // 0xC75BC0
@@ -23,13 +23,13 @@ CRTAnimation::CRTAnimation()
     m_resource = NULL;
     m_animationKind = -1;
     m_field3C = 0;
-    m_targetSet = NULL;
+    m_modSet = NULL;
     m_bindingId = -1;
     m_flag84 = 0;
 
     // BUG(CL-ANIM-CTOR): the original leaves m_hasRegisteredTargets (+0x40) and m_binding (+0x5C)
     // uninitialized here; the initializers set them later and Reset safely skips the target loop because
-    // m_targetSet is null. Deterministically zeroing them would be a behaviour change, so they are left
+    // m_modSet is null. Deterministically zeroing them would be a behaviour change, so they are left
     // uninitialized to match the binary.
 
     // The constructor calls the base Reset directly (not a derived virtual dispatch).
@@ -56,7 +56,7 @@ int CRTAnimation::InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimat
 {
     m_field04 = field04;
     m_resource = resource;
-    m_targetSet = NULL;
+    m_modSet = NULL;
     m_hasRegisteredTargets = 0;
     m_binding = NULL;
     m_bindingKey = bindingKey;
@@ -67,12 +67,12 @@ int CRTAnimation::InitializeUnbound(DWORD field04, DWORD bindingKey, CPrimAnimat
 
 // 0xC74F10 (slot 0)
 int CRTAnimation::InitializeBound(DWORD field04, DWORD bindingKey, SAniTypeEntry* binding,
-                                  SCRTAnimationTargetSetView* targets, const LString& name, int bindingId)
+                                  CRTModSet* modSet, const LString& name, int bindingId)
 {
     m_field04 = field04;
     m_bindingKey = bindingKey;
     m_resource = binding->pAnimation;   // borrowed binding dereferenced without a null check (caller contract)
-    m_targetSet = targets;
+    m_modSet = modSet;
     m_hasRegisteredTargets = 0;
     m_binding = binding;
     m_name.assign(name, 0, LString::npos);   // full-string assign (0x425BF0: pos 0, count 0xFFFFFFFF)
@@ -92,17 +92,16 @@ void CRTAnimation::Reset()
     m_field14 = -1;
     m_status = 0;
 
-    if (m_targetSet)
+    if (m_modSet)
     {
-        // Each bound target: Reset40 (byte slot +0x28) THEN Reset28 (byte slot +0x1C). The original's two
+        // Each modifier of the set: slot 10 (reset) THEN slot 7 (refresh). The original's two
         // checked-iterator guards per node (0xB4DD85) are the pooled-list iterator's corruption check and
         // re-inline from the real container.
-        for (LList<SCRTAnimationTargetView*>::Type::iterator it = m_targetSet->targets.begin();
-             it != m_targetSet->targets.end(); ++it)
+        for (LList<CRTMod*>::Type::iterator it = m_modSet->m_modifiers.begin();
+             it != m_modSet->m_modifiers.end(); ++it)
         {
-            SCRTAnimationTargetView* target = *it;
-            target->vptr->Reset40(target);
-            target->vptr->Reset28(target);
+            (*it)->Reserved10();
+            (*it)->Reserved07();
         }
     }
 
@@ -113,16 +112,15 @@ void CRTAnimation::Reset()
 // 0xC741F0
 void CRTAnimation::BindTargets()
 {
-    if (!m_targetSet)
+    if (!m_modSet)
         return;
 
-    // Hand the ACTUAL embedded registry address to each target via BindRegistry36 (byte slot +0x24); a
+    // Hand the ACTUAL embedded registry address to each target via its slot 9; a
     // callback may register entries before the final size test below.
-    for (LList<SCRTAnimationTargetView*>::Type::iterator it = m_targetSet->targets.begin();
-         it != m_targetSet->targets.end(); ++it)
+    for (LList<CRTMod*>::Type::iterator it = m_modSet->m_modifiers.begin();
+         it != m_modSet->m_modifiers.end(); ++it)
     {
-        SCRTAnimationTargetView* target = *it;
-        target->vptr->BindRegistry36(target, &m_registeredTargets);
+        (*it)->Reserved09(&m_registeredTargets);
     }
 
     // BUG(CL-ANIM-BIND): the flag is set only when the registry became non-empty and is never cleared on
@@ -135,15 +133,14 @@ void CRTAnimation::BindTargets()
 void CRTAnimation::ResetRegisteredTargets()
 {
     // Requires BOTH the borrowed target set and the registered-targets flag; a non-empty registry alone is
-    // insufficient. Invokes only Reset40 (byte slot +0x28); no erase, clear, or flag update.
-    if (!m_targetSet || !m_hasRegisteredTargets)
+    // insufficient. Invokes only slot 10 (reset); no erase, clear, or flag update.
+    if (!m_modSet || !m_hasRegisteredTargets)
         return;
 
-    for (CRTAnimationTargetMap::iterator it = m_registeredTargets.begin();
+    for (CRTModRegistry::iterator it = m_registeredTargets.begin();
          it != m_registeredTargets.end(); ++it)
     {
-        SCRTAnimationTargetView* target = it->second.target;
-        target->vptr->Reset40(target);
+        it->second.modifier->Reserved10();
     }
 }
 

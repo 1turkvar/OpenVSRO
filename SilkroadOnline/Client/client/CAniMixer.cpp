@@ -220,8 +220,8 @@ float CAniMixer::Update(DWORD dwElapsed)
         {
             if (nFlags & 4)
                 ReportStopped(m_pEventSink, pAnimation);
-            if (pAnimation->m_targetSet)   // the animation's modifier set (a CRTModSet)
-                reinterpret_cast<CRTModSet*>(pAnimation->m_targetSet)->RefreshModifiers();   // 0xC7B140
+            if (pAnimation->m_modSet)   // the animation's modifier set
+                pAnimation->m_modSet->RefreshModifiers();   // 0xC7B140
             if (!(nFlags & 2))
             {
                 pAnimation->Reset();   // slot 1
@@ -435,7 +435,7 @@ CRTAnimation* CAniMixer::CreateAnimation(DWORD dwKey, const LString& strGroup, D
     if (!dwTargets)
         dwTargets = pGeometry->FindNamedGeometryValueB(LString("default"), dwAniType);
 
-    if (!pRuntime->InitializeBound((DWORD)m_pOwner, dwKey, pEntry, reinterpret_cast<SCRTAnimationTargetSetView*>(dwTargets),
+    if (!pRuntime->InitializeBound((DWORD)m_pOwner, dwKey, pEntry, reinterpret_cast<CRTModSet*>(dwTargets),
                                    strGroup, (int)dwAniType))   // slot 0
     {
         ReleaseAnimation(pRuntime);
