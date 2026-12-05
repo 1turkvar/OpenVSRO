@@ -1797,6 +1797,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
