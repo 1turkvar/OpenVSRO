@@ -29108,3 +29108,5 @@ sro_client	0x89c3a0	sub_89C3A0	CNetProcessThird::OnWhisperBlockResult
 sro_client	0x89c620	sub_89C620	CNetProcessThird::OnTrainingCampInvitations
 sro_client	0x89b7b0	sub_89B7B0	CNetProcessThird::OnTrainingCampMemberBuffs
 sro_client	0x8999b0	sub_8999B0	CNetProcessThird::OnFatigueTime
+sro_client	0x89f860	sub_89F860	CNetProcessThird::OnBattleArena
+sro_client	0x89c940	sub_89C940	CNetProcessThird::OnBattleArenaExtended

@@ -96,6 +96,10 @@ public:
     void OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg);
     // 0x8999B0 [0x3122]: the fatigue-system play time (interface message 9, the under menu bar mode).
     void OnFatigueTime(CMsgStreamBuffer* pMsg);
+    // 0x89F860 [0x34D2]: the battle arena (join guidance, set up, start, end, result, alarms).
+    void OnBattleArena(CMsgStreamBuffer* pMsg);
+    // 0x89C940 (stdcall): the extended arena notices of 0x34D2 kind 0xFF (results, errors, scores, flags).
+    static void OnBattleArenaExtended(BYTE byCode, CMsgStreamBuffer* pMsg);
     // 0x899E60 [0x325D]: the duration of an own COS's timed effect.
     void OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg);
     // 0x899F40 [0x34AA]: result 1 an avatar item with a new magic option, 2 an error (32).

@@ -13,6 +13,11 @@
 #include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
+#include "CBattleArenaMgr.h"
+#include "CNIFBattleArenaRankWnd.h"
+#include "CNIFBattleArenaResultWnd.h"
+#include "CNIFBattleArenaScoreWnd.h"
+#include "WStringFromQuotedLine.h"
 #include "CIFCOSInventory.h"
 #include "CNIFBlockWnd.h"
 #include "CNIFUnderMenuBar.h"
@@ -60,6 +65,13 @@ extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYT
 extern void (__thiscall* SCOSInfo_SetTimedEntryDuration)(SCOSInfo* pCos, BYTE byValue, DWORD dwSeconds);     // 0x9A09D0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
+// 0x4DE6A0 (CBattleArenaMgr, index PlayArenaEffect): the effect of an acquired score.
+extern void (__thiscall* CBattleArenaMgr_PlayArenaEffect)(CBattleArenaMgr* pArena, DWORD dwScore);  // 0x4DE6A0
+// CIFTimerWnd (the interface arena window, unported): its time range and its start.
+extern void (__thiscall* CIFTimerWnd_SetTimeRange)(CGWnd* pTimer, DWORD dwTime, DWORD dwStart);      // 0x566240
+extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                                         // 0x566970
+// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
+extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x7A4FC0 (CIFCOSInfo, index ClearStatusSlots; usercall esi = the window): the status slots are deleted.
 extern void (__thiscall* CIFCOSInfo_ClearStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A4FC0
 // SCOSInfo (unported members): the timed entry byValue is freed and erased; the cooldown dwKey (bByKey)
@@ -143,12 +155,86 @@ namespace
     const int   FATIGUE_MODE_HALF       = 1;
     const int   FATIGUE_MODE_NONE       = 2;
     const DWORD NIF_UNDER_MENU_BAR      = 175;      // CNInterfaceResource::GetInterface
+    const DWORD NIF_ARENA_RANK          = 163;      // CNIFBattleArenaRankWnd
+    const DWORD NIF_ARENA_RESULT        = 181;      // CNIFBattleArenaResultWnd
+    const DWORD NIF_ARENA_SCORE         = 200;      // CNIFBattleArenaScoreWnd
+    const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    const BYTE  ARENA_GUIDANCE_0        = 0x00;     // OnBattleArena kinds
+    const BYTE  ARENA_GUIDANCE_1        = 0x01;
+    const BYTE  ARENA_GUIDANCE_2        = 0x02;
+    const BYTE  ARENA_JOINED            = 0x03;
+    const BYTE  ARENA_SET_UP            = 0x04;
+    const BYTE  ARENA_ENDED             = 0x05;
+    const BYTE  ARENA_IGNORED_6         = 0x06;
+    const BYTE  ARENA_IGNORED_7         = 0x07;
+    const BYTE  ARENA_STARTED           = 0x08;
+    const BYTE  ARENA_RESULT            = 0x09;
+    const BYTE  ARENA_JOINING_B         = 0x0B;
+    const BYTE  ARENA_JOINING_C         = 0x0C;
+    const BYTE  ARENA_START_ALARM_5     = 0x0D;
+    const BYTE  ARENA_START_ALARM_1     = 0x0E;
+    const BYTE  ARENA_GUIDANCE_WAITING  = 0x0F;
+    const BYTE  ARENA_IGNORED_16        = 0x10;
+    const BYTE  ARENA_EXTENDED          = 0xFF;
+    const WORD  ARENA_FLAG_SCORE_WAR    = 0x20;     // the guidance flags
+    const WORD  ARENA_FLAG_FLAG_WAR     = 0x40;
+    const BYTE  ARENA_JOIN_CANCELLED    = 2;        // ARENA_EXT_JOIN_RESULT kinds
+    const BYTE  ARENA_EXT_JOIN_RESULT   = 0x00;     // OnBattleArenaExtended codes
+    const BYTE  ARENA_EXT_ALREADY_JOINED = 0x02;
+    const BYTE  ARENA_EXT_UNKNOWN_USER  = 0x03;
+    const BYTE  ARENA_EXT_NOT_NOW       = 0x04;
+    const BYTE  ARENA_EXT_LEVEL_ERROR   = 0x05;
+    const BYTE  ARENA_EXT_GAME_CANCELLED = 0x06;
+    const BYTE  ARENA_EXT_ENTRANCE_FAILED = 0x08;
+    const BYTE  ARENA_EXT_ENTERED_ERROR = 0x09;
+    const BYTE  ARENA_EXT_PARTY_CONDITION = 0x0B;
+    const BYTE  ARENA_EXT_GUILD_CONDITION = 0x0C;
+    const BYTE  ARENA_EXT_CONDITION     = 0x0D;
+    const BYTE  ARENA_EXT_SCORE_ACQUIRED = 0x40;
+    const BYTE  ARENA_EXT_RANKS         = 0x41;
+    const BYTE  ARENA_EXT_FLAG_OUR_TEAM = 0x80;
+    const BYTE  ARENA_EXT_FLAG_OTHER_TEAM = 0x81;
+    const BYTE  ARENA_EXT_FLAG_COOLDOWN = 0x82;
+    const BYTE  ARENA_EXT_FLAG_DROPPED  = 0x83;
+    const BYTE  ARENA_EXT_FLAG_INSTALLED = 0x84;
+    const BYTE  ARENA_EXT_PLAYER_PICKUP = 0x85;
+    const BYTE  ARENA_EXT_PLAYER_PUTDOWN = 0x86;
+    const BYTE  ARENA_EXT_SAFEZONE      = 0x87;
+    const BYTE  ARENA_EXT_SCORES        = 0x88;
+    const BYTE  ARENA_EXT_PICKUP_ERROR  = 0x89;
+    const BYTE  ARENA_EXT_STARTED       = 0xF0;
+    const BYTE  ARENA_EXT_END_GUIDANCE  = 0xF1;
+    const BYTE  ARENA_EXT_REWARD_ERROR  = 0xF2;
 
     // The reputation window shows the reputation entries again (when it is open).
     void RefreshReputationWnd()
     {
         if ( g_NInterfaceResource.GetInterface(NIF_REPUTATION) )
             static_cast<CNIFConfirmReputation*>(g_NInterfaceResource.GetInterface(NIF_REPUTATION))->RefreshReputation();
+    }
+
+    // The arena texts: the text of szKey with its quotes resolved (0x8C7110).
+    LWString ArenaText(const wchar_t* pszKey)
+    {
+        return WStringFromQuotedLine(g_TextStringManager.GetText(pszKey)->c_str());
+    }
+
+    void ShowArenaText(const wchar_t* pszKey)
+    {
+        g_pCGInterface->ShowSystemMessageByType(0, ArenaText(pszKey).c_str());
+    }
+
+    // The name of an arena type: 0 random match, 1 party, 2 guild, 3 job; empty for another.
+    LWString ArenaTypeName(BYTE byType)
+    {
+        switch ( byType )
+        {
+        case 0: return ArenaText(L"UIIT_STT_ARENA_RANDOMMATCH");
+        case 1: return ArenaText(L"UIIT_STT_ARENA_PARTY");
+        case 2: return ArenaText(L"UIIT_STT_ARENA_GUILD");
+        case 3: return ArenaText(L"UIIT_STT_ARENA_JOB");
+        default: return LWString();
+        }
     }
 
     CIFWnd* MagicStateBoard()
@@ -228,7 +314,7 @@ namespace
         { 0x325F, &CNetProcessThird::OnItemParamTimerStarted },  // 0x89A0D0
         { 0x3261, &CNetProcessThird::OnItemParamTimerEnded },  // 0x89A1A0
         { 0x34BE, &CNetProcessThird::OnServerDate },  // 0x89A250
-        { 0x34D2, NULL },  // 0x89F860
+        { 0x34D2, &CNetProcessThird::OnBattleArena },
         { 0xB4DF, &CNetProcessThird::OnReputationInfo },  // 0x89A310
         { 0xB4E0, &CNetProcessThird::OnReputationValues },  // 0x89A4C0
         { 0x34E1, &CNetProcessThird::OnEventIconState },  // 0x89A540
@@ -888,6 +974,333 @@ void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
         break;
     }
     static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))->UpdateModeTooltip(nMode);
+}
+
+// 0x89C940 (stdcall): the extended battle arena notices of 0x34D2 (kind 0xFF): join / cancel results,
+// errors, the score and rank boards, the flag war flags and the arena start.
+void CNetProcessThird::OnBattleArenaExtended(BYTE byCode, CMsgStreamBuffer* pMsg)
+{
+    wchar_t szText[256];
+    memset(szText, 0, sizeof(szText));
+    switch ( byCode )
+    {
+    case ARENA_EXT_JOIN_RESULT:
+    {
+        BYTE byKind = 0;
+        BYTE byType = 0;
+        *pMsg >> byKind;
+        *pMsg >> byType;
+        const LWString strType = ArenaTypeName(byType);
+        const LWString strFormat = ArenaText(byKind == ARENA_JOIN_CANCELLED ? L"UIIT_MGS_ARENA_CANCEL_DISPLAY"
+                                                                            : L"UIIT_MGS_ARENA_JOIN_WINDOW_COMPLETION_DISPLAY");
+        swprintf_s(szText, 256, strFormat.c_str(), strType.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    }
+    case ARENA_EXT_ALREADY_JOINED:     ShowArenaText(L"UIIT_MGS_ARENA_ALREADY_JOIN_ERR");                     break;
+    case ARENA_EXT_UNKNOWN_USER:       ShowArenaText(L"UIIT_MGS_ARENA_UNKNOWN_USER");                         break;
+    case ARENA_EXT_NOT_NOW:            ShowArenaText(L"UIIT_MGS_ARENA_CANT_PARTICIPATE_RIGHT_NOW");           break;
+    case ARENA_EXT_LEVEL_ERROR:        ShowArenaText(L"UIIT_MSG_FLAGWAR_GAME_JOIN_LEVEL_ERORR");              break;
+    case ARENA_EXT_GAME_CANCELLED:     ShowArenaText(L"UIIT_MSG_FLAGWAR_GAME_CANCEL");                        break;
+    case ARENA_EXT_ENTRANCE_FAILED:    ShowArenaText(L"UIIT_MGS_ARENA_ENTRANCE_FAIL");                        break;
+    case ARENA_EXT_ENTERED_ERROR:      ShowArenaText(L"UIIT_MSG_ARENA_GAME_ENTERD_ERORR");                    break;
+    case ARENA_EXT_PARTY_CONDITION:    ShowArenaText(L"UIIT_MGS_ARENA_CANT_PARTICIPATE_ENTRANCE_CONDITION_PARTY"); break;
+    case ARENA_EXT_GUILD_CONDITION:    ShowArenaText(L"UIIT_MGS_ARENA_CANT_PARTICIPATE_ENTRANCE_CONDITION_GUILD"); break;
+    case ARENA_EXT_CONDITION:          ShowArenaText(L"UIIT_MGS_ARENA_CANT_PARTICIPATE_ENTRANCE_CONDITION");  break;
+    case ARENA_EXT_SCORE_ACQUIRED:
+    {
+        DWORD dwScore = 0;
+        *pMsg >> dwScore;
+        CBattleArenaMgr_PlayArenaEffect(g_pCGInterface->GetOrCreateBattleArena(), dwScore);
+        swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_SCORE_ACQUISITION").c_str(), dwScore);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    }
+    case ARENA_EXT_RANKS:
+    {
+        LString strName;
+        DWORD   dwScoreA = 0;
+        DWORD   dwScoreB = 0;
+        BYTE    byCount = 0;
+        *pMsg >> dwScoreA;
+        *pMsg >> dwScoreB;
+        *pMsg >> byCount;
+        if ( CNIFBattleArenaScoreWnd* pScoreWnd = static_cast<CNIFBattleArenaScoreWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_SCORE)) )
+        {
+            if ( !pScoreWnd->IsVisible() )
+                pScoreWnd->SetVisible(1);
+            pScoreWnd->SetScores(dwScoreA, dwScoreB);
+        }
+        CNIFBattleArenaRankWnd* pRankWnd = static_cast<CNIFBattleArenaRankWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_RANK));
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            BYTE  byTeam = 0;
+            DWORD dwPoints = 0;
+            *pMsg >> byTeam;
+            *pMsg >> strName;
+            *pMsg >> dwPoints;
+            if ( pRankWnd )
+                pRankWnd->SetRankEntry(i, byTeam, dwPoints, MultiToLWString(strName.c_str()));
+        }
+        if ( pRankWnd )
+        {
+            if ( !pRankWnd->IsVisible() )
+                pRankWnd->SetVisible(1);
+            pRankWnd->RefreshRankEntries();
+        }
+        break;
+    }
+    case ARENA_EXT_FLAG_OUR_TEAM:
+    {
+        LString strName;
+        *pMsg >> strName;
+        const LWString strWideName = MultiToLWString(strName.c_str());
+        swprintf_s(szText, 256, ArenaText(L"UIIT_MSG_FLAGWAR_PICKUP_FLAG_OURTEAM").c_str(), strWideName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    }
+    case ARENA_EXT_FLAG_OTHER_TEAM:    ShowArenaText(L"UIIT_MSG_FLAGWAR_PICKUP_FLAG_OTHERTEAM");              break;
+    case ARENA_EXT_FLAG_COOLDOWN:
+        if ( g_pLocalPlayer )
+            g_pLocalPlayer->StartEquipCooldown(5);
+        break;
+    case ARENA_EXT_FLAG_DROPPED:       ShowArenaText(L"UIIT_MSG_FLAGWAR_FLAG_DROP");                          break;
+    case ARENA_EXT_FLAG_INSTALLED:
+    {
+        BYTE    byTeam = 0;
+        LString strName;
+        *pMsg >> byTeam;
+        *pMsg >> strName;
+        const LWString strTeam = ArenaText(byTeam ? L"UIIT_MGS_ARENA_FLAGWAR_BLUE" : L"UIIT_MGS_ARENA_FLAGWAR_RED");
+        const LWString strWideName = MultiToLWString(strName.c_str());
+        swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_FLAGWAR_INSTALLED_DISPLAY").c_str(), strTeam.c_str(),
+                   strWideName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    }
+    case ARENA_EXT_PLAYER_PICKUP:      ShowArenaText(L"UIIT_MSG_FLAGWAR_PLAYER_FLAG_PICKUP");                 break;
+    case ARENA_EXT_PLAYER_PUTDOWN:     ShowArenaText(L"UIIT_MGS_ARENA_FLAGWAR_PLAYER_PUTDOWN_FLAG");          break;
+    case ARENA_EXT_SAFEZONE:           ShowArenaText(L"UIIT_MGS_ARENA_FLAGWAR_ERR_CANT_PICKING_FLAG_IN_SAFEZONE"); break;
+    case ARENA_EXT_SCORES:
+    {
+        DWORD dwScoreA = 0;
+        DWORD dwScoreB = 0;
+        *pMsg >> dwScoreA;
+        *pMsg >> dwScoreB;
+        if ( CNIFBattleArenaScoreWnd* pScoreWnd = static_cast<CNIFBattleArenaScoreWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_SCORE)) )
+        {
+            if ( !pScoreWnd->IsVisible() )
+                pScoreWnd->SetVisible(1);
+            pScoreWnd->SetScores(dwScoreA, dwScoreB);
+        }
+        break;
+    }
+    case ARENA_EXT_PICKUP_ERROR:       ShowArenaText(L"UIIT_MGS_ARENA_ERR_FLAG_PICKUP");                      break;
+    case ARENA_EXT_STARTED:
+    {
+        DWORD dwEndTime = 0;
+        DWORD dwNow = 0;
+        BYTE  byMode = 0;
+        BYTE  byType = 0;
+        *pMsg >> dwEndTime;
+        *pMsg >> dwNow;
+        *pMsg >> byMode;
+        *pMsg >> byType;
+        if ( !g_pCGInterface->m_pBattleArena )          // inline 0x779670
+        {
+            if ( CBattleArenaMgr* pArena = g_pCGInterface->GetOrCreateBattleArena() )
+            {
+                pArena->SetArenaMode(byMode, byType);
+                pArena->EnsureScoreWindow();
+                pArena->SetWindowsVisible(0);
+                pArena->m_dwEndTime = dwEndTime;
+            }
+        }
+        CGWnd* pArenaWnd = g_pCGInterface->GetArenaWnd();
+        if ( !pArenaWnd->IsVisible() )
+            pArenaWnd->SetVisible(1);
+        if ( CGWnd* pScoreWnd = g_NInterfaceResource.GetInterface(NIF_ARENA_SCORE) )
+            if ( !pScoreWnd->IsVisible() )
+                pScoreWnd->SetVisible(1);
+        if ( CGWnd* pRankWnd = g_NInterfaceResource.GetInterface(NIF_ARENA_RANK) )
+            if ( !pRankWnd->IsVisible() )
+                pRankWnd->SetVisible(1);
+        CIFTimerWnd_SetTimeRange(pArenaWnd, dwEndTime - dwNow, 0);
+        CIFTimerWnd_Start(pArenaWnd);
+        break;
+    }
+    case ARENA_EXT_END_GUIDANCE:
+        swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_END_GUIDANCE").c_str(), 10);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        break;
+    case ARENA_EXT_REWARD_ERROR:       ShowArenaText(L"UIIT_MSG_ARENA_REWARD_MESSAGE_ERR");                   break;
+    default:
+        break;
+    }
+}
+
+// 0x89F860 [0x34D2]: the battle arena: the join guidance (kinds 0 .. 2, 0x0F), the registration done,
+// the arena set up / ended / started, the result window, the waiting and start alarms; 0xFF the
+// extended notices (OnBattleArenaExtended).
+void CNetProcessThird::OnBattleArena(CMsgStreamBuffer* pMsg)
+{
+    wchar_t szText[256];
+    memset(szText, 0, sizeof(szText));
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    if ( byKind == ARENA_EXTENDED )
+    {
+        BYTE byCode = 0;
+        *pMsg >> byCode;
+        OnBattleArenaExtended(byCode, pMsg);
+        return;
+    }
+
+    switch ( byKind )
+    {
+    case ARENA_GUIDANCE_0:
+    case ARENA_GUIDANCE_1:
+    case ARENA_GUIDANCE_2:
+    case ARENA_GUIDANCE_WAITING:
+    {
+        BYTE byType = 0;
+        WORD wFlags = 0;
+        *pMsg >> byType;
+        *pMsg >> wFlags;
+        const LWString strType = ArenaTypeName(byType);
+        // The waiting kind (0x0F) has its own text and no notice.
+        const wchar_t* pszGuidance = byKind == ARENA_GUIDANCE_WAITING ? L"UIIT_MGS_ARENA_JOIN_ING2"
+                                                                      : L"UIIT_MGS_ARENA_JOIN_GUIDANCE_DISPLAY";
+        if ( wFlags & ARENA_FLAG_SCORE_WAR )
+        {
+            swprintf_s(szText, 256, ArenaText(pszGuidance).c_str(), strType.c_str(),
+                       g_TextStringManager.GetText(L"UIIT_STT_ARENA_SCORE")->c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        if ( wFlags & ARENA_FLAG_FLAG_WAR )
+        {
+            swprintf_s(szText, 256, ArenaText(pszGuidance).c_str(), strType.c_str(),
+                       g_TextStringManager.GetText(L"UIIT_STT_ARENA_FLAG")->c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        if ( byKind != ARENA_GUIDANCE_WAITING )
+        {
+            // inline 0x777BF0: the notify window (20) shows the text.
+            const LWString strNotice = ArenaText(L"UIIT_MGS_ARENA_JOIN_GUIDANCE_DISPLAY_NOTIFY");
+            CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        }
+        ShowArenaText(L"UIIT_MGS_ARENA_JOIN_GUIDANCE");
+        break;
+    }
+    case ARENA_JOINED:
+    {
+        BYTE byType = 0;
+        WORD wFlags = 0;
+        *pMsg >> byType;
+        *pMsg >> wFlags;
+        ShowArenaText(L"UIIT_MGS_ARENA_JOIN_WINDOW_COMPLETION");
+        break;
+    }
+    case ARENA_SET_UP:
+    {
+        BYTE byMode = 0;
+        BYTE byType = 0;
+        *pMsg >> byMode;
+        *pMsg >> byType;
+        if ( CBattleArenaMgr* pArena = g_pCGInterface->GetOrCreateBattleArena() )
+        {
+            pArena->SetArenaMode(byMode, byType);
+            pArena->EnsureScoreWindow();
+            pArena->SetWindowsVisible(0);
+        }
+        else
+        {
+            g_pCGInterface->ShowSystemMessageByType(0, L"ERROR - pBattleMgr != NULL");
+        }
+        break;
+    }
+    case ARENA_ENDED:
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+        g_pCGInterface->DestroyBattleArena();
+        ShowArenaText(L"UIIT_MGS_ARENA_END");
+        break;
+    }
+    case ARENA_IGNORED_6:
+    case ARENA_IGNORED_7:
+    case ARENA_IGNORED_16:
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+        break;
+    }
+    case ARENA_STARTED:
+    {
+        DWORD dwEndTime = 0;
+        *pMsg >> dwEndTime;
+        if ( CBattleArenaMgr* pArena = g_pCGInterface->GetOrCreateBattleArena() )
+        {
+            pArena->SetWindowsVisible(1);
+            pArena->m_dwEndTime = dwEndTime;
+            if ( CGWnd* pArenaWnd = g_pCGInterface->GetArenaWnd() )
+            {
+                CIFTimerWnd_SetTimeRange(pArenaWnd, dwEndTime, 0);
+                CIFTimerWnd_Start(pArenaWnd);
+                pArenaWnd->SetVisible(1);
+            }
+        }
+        ShowArenaText(L"UIIT_MGS_ARENA_START");
+        break;
+    }
+    case ARENA_RESULT:
+    {
+        BYTE  byValue = 0;
+        BYTE  byResult = 0;
+        BYTE  byHonorMedals = 0;
+        DWORD dwSkillPoints = 0;
+        *pMsg >> byValue;
+        *pMsg >> byResult;
+        *pMsg >> byHonorMedals;
+        *pMsg >> dwSkillPoints;
+        int nScoreA = 0;
+        int nScoreB = 0;
+        if ( CNIFBattleArenaScoreWnd* pScoreWnd = static_cast<CNIFBattleArenaScoreWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_SCORE)) )
+            pScoreWnd->GetScores(&nScoreA, &nScoreB);
+        if ( CBattleArenaMgr* pArena = g_pCGInterface->GetOrCreateBattleArena() )
+            pArena->EnsureResultWindow();
+        if ( CNIFBattleArenaResultWnd* pResultWnd = static_cast<CNIFBattleArenaResultWnd*>(g_NInterfaceResource.GetInterface(NIF_ARENA_RESULT)) )
+        {
+            pResultWnd->SetMatchResult(byResult);
+            pResultWnd->SetScores(nScoreB, nScoreA);
+            pResultWnd->SetRewardSummary(byHonorMedals, dwSkillPoints);
+        }
+        break;
+    }
+    case ARENA_JOINING_B:
+    case ARENA_JOINING_C:
+    {
+        BYTE byValue = 0;
+        *pMsg >> byValue;
+        ShowArenaText(L"UIIT_MGS_ARENA_JOIN_ING");
+        break;
+    }
+    case ARENA_START_ALARM_5:
+    case ARENA_START_ALARM_1:
+    {
+        BYTE byValue = 0;
+        WORD wValue = 0;
+        *pMsg >> byValue;
+        *pMsg >> wValue;
+        swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_START_ALARM").c_str(), byKind == ARENA_START_ALARM_5 ? 5 : 1);
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        // (Not through the quoted-line cleanup in the original.)
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_ARENA_GAME_ENTERD_ERORR")->c_str());
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 // 0x899E60 [0x325D]: the duration of a COS's timed effect (the COS window follows).

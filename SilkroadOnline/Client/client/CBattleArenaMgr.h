@@ -36,7 +36,7 @@ public:
     static void SetArenaWindowVisible(BYTE bVisible);
 
 public:
-    DWORD    m_dw04;           // +0x04 (never written by the manager)
+    DWORD    m_dwEndTime;      // +0x04 the arena end time (set by the 0x34D2 handlers, not by the manager)
     BYTE     m_byArenaMode;    // +0x08 0xFF until SetArenaMode
     BYTE     m_byArenaType;    // +0x09 0xFF until SetArenaMode; 2: no rank window
     BYTE     abyPad0A[2];
