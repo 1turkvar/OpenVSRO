@@ -112,8 +112,8 @@ void CNIFContributionSlot::SetMember(DWORD dwMemberId)
 
     const SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView, dwMemberId);
     m_pName->SetText(pMember->strName.c_str());
-    m_pValue3C->SetTextFormatted(kNumberFormat, pMember->dwValue3C);
-    m_pValue30->SetTextFormatted(kNumberFormat, pMember->dwValue30);
+    m_pValue3C->SetTextFormatted(kNumberFormat, pMember->dwLevel);
+    m_pValue30->SetTextFormatted(kNumberFormat, pMember->dwDonatedPoints);
     m_pName->SetVisible(1);
     m_pValue3C->SetVisible(1);
     m_pValue30->SetVisible(1);
