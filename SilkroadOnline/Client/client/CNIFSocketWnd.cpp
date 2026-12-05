@@ -5,6 +5,7 @@
 #include "CIFMessageBox.h"                      // GetParam / SetParam, m_dwPayloadWndId
 #include "CIFDecoratedStatic.h"                 // g_CIFDecoratedStaticRuntimeClass
 #include "CIFInventory.h"
+#include "CIFMainPopup.h"                       // GetInventory
 #include "CNIFUnderMenuBar.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -31,10 +32,6 @@ SGWndRuntimeClass g_CNIFSocketWndRuntimeClass("CNIFSocketWnd", CNIFSocketWnd::Cr
 
 // 0xD8ED14: the CNIFSocketWnd message map, walked by the unported dispatcher.
 extern BYTE g_CNIFSocketWndMessageMap_D8ED14;
-
-// --- unported callees ---
-class CIFMainPopup;
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                  // 0x6A1D20
 
 namespace
 {
@@ -94,7 +91,7 @@ namespace
     // The main inventory (CIFMainPopup's first panel).
     CIFInventory* MainInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // The inventory holds an item of TypeID 3 / 3 / 11 / byTypeId4.
