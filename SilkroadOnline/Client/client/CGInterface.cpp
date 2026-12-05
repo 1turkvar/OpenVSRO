@@ -13,6 +13,7 @@
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
+#include "SkillCoolTimeManager.h"
 #include "SGroupWorldConfig.h"
 #include "ReuseDelay.h"                         // REUSE_DELAY_KIND_ITEM
 #include "CSOItem.h"
@@ -37,6 +38,8 @@
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
+#include "Data/CSkillData.h"                    // SSkillRecord (ApplySkillReuseDelay)
+#include "Landscape/MapEngine/SWorld.h"         // g_World (accessor 0x9EDD60 inlined; PickWorldPosition)
 #include "CCharacterDependentData.h"            // g_charDependentData
 #include "ClientOptions.h"                      // FillDefaultHotkeyVKs / LoadClientOptions
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
@@ -103,8 +106,6 @@
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
-extern CSkillCoolTimeManager* (__thiscall* CSkillCoolTimeManager_Construct)(void* pMemory);        // 0x9BB080
-extern void (__thiscall* CSkillCoolTimeManager_ScalarDelete)(CSkillCoolTimeManager* p, unsigned int nFlags); // 0x9BB020
 extern CSkillRunTimeManager* (__thiscall* CSkillRunTimeManager_Construct)(void* pMemory);          // 0x9C0320
 extern void (__thiscall* CSkillRunTimeManager_ScalarDelete)(CSkillRunTimeManager* p, unsigned int nFlags);   // 0x9C03C0
 extern CAutoPotion* (__thiscall* CAutoPotion_Construct)(void* pMemory);                            // 0x82D010
@@ -113,13 +114,11 @@ extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pN
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
-// 0x9BB570 (CSkillCoolTimeManager, unported): a group cooldown of nRemain / nTotal ms.
-extern void (__thiscall* CSkillCoolTimeManager_AddGroupCooldown)(CSkillCoolTimeManager* pManager, BYTE byGroup,
-                                                                  int nRemain, int nTotal);        // 0x9BB570
-// 0x777F20 (CGInterface, index SendMessageByType, unported).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
+// 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
+extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
+// 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
+extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
+                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
@@ -388,9 +387,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     m_bCountdownActive = 0;
     m_dwCountdownDeadline = 0x7FFFFFFF;
 
-    m_pSkillCoolTime = NULL;
-    if ( void* pMemory = operator new(0x14) )
-        m_pSkillCoolTime = CSkillCoolTimeManager_Construct(pMemory);
+    m_pSkillCoolTime = new CSkillCoolTimeManager();
     m_pItemReuseDelay = new CItemReuseDelayManager();
     m_pSkillRunTime = NULL;
     if ( void* pMemory = operator new(0x24) )
@@ -463,11 +460,8 @@ CGInterface::~CGInterface()
     delete m_pCameraWorking;
     g_pCGInterface = NULL;
 
-    if ( m_pSkillCoolTime )
-    {
-        CSkillCoolTimeManager_ScalarDelete(m_pSkillCoolTime, 1);
-        m_pSkillCoolTime = NULL;
-    }
+    delete m_pSkillCoolTime;
+    m_pSkillCoolTime = NULL;
     delete m_pItemReuseDelay;
     m_pItemReuseDelay = NULL;
     if ( m_pSkillRunTime )
@@ -661,6 +655,16 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
         m_pMessageBox = NULL;
 }
 
+// 0x778910
+void CGInterface::ApplySkillReuseDelay(DWORD dwSkillId)
+{
+    m_pSkillCoolTime->AddSkillCooldown(dwSkillId);
+    SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+    if ( pSkill->byCoolTimeGroup )
+        m_pItemReuseDelay->AddGroupDelay(pSkill->byCoolTimeGroup, pSkill->nActionReuseDelay,
+                                         pSkill->nActionReuseDelay);
+}
+
 // 0x778960
 void CGInterface::AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem)
 {
@@ -675,7 +679,7 @@ void CGInterface::AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord
     if ( pItem->byCoolTime )
     {
         m_pItemReuseDelay->AddGroupDelay(pItem->byCoolTime, nTime, nTime);
-        CSkillCoolTimeManager_AddGroupCooldown(m_pSkillCoolTime, pItem->byCoolTime, nTime, nTime);
+        m_pSkillCoolTime->AddGroupCooldown(pItem->byCoolTime, nTime, nTime);
     }
     else
     {
@@ -688,7 +692,7 @@ void CGInterface::SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue)
 {
     const int INTERFACE_MESSAGE_TIMED_JOB = 14;
     if ( SGroupWorldConfig* pConfig = g_GlobalDataManager.FindRecordAt2132(dwItemId) )
-        CGInterface_SendMessageByType(this, INTERFACE_MESSAGE_TIMED_JOB, dwItemId, 1, dwValue, pConfig->dwCoolTime,
+        SendMessageByType(INTERFACE_MESSAGE_TIMED_JOB, dwItemId, 1, dwValue, pConfig->dwCoolTime,
                                       1, 0);
 }
 
@@ -907,6 +911,33 @@ void CGInterface::ShowNotificationIfNonEmpty42(const LWString* pText)
     CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), pText);
 }
 
+// 0x77B6A0. The cursor ray runs from the near to the far point of the screen position; its hit
+// region lands in pTo's region (pTo's cell fields are the caller's). The move check is the region
+// manager's slot 12 with the caller's places (out-of-mesh bit only).
+BOOL CGInterface::PickWorldPosition(const MSG* pMsg, const NavPlace* pFrom, float* pfDistanceSq, NavPlace* pTo)
+{
+    const DWORD MOVE_OUT_OF_MESH = 0x10000000;
+
+    D3DXVECTOR3 vNear;
+    D3DXVECTOR3 vFar;
+    ScreenToWorldRay(pMsg->pt.x, pMsg->pt.y, &vNear.x, &vFar.x);
+    const D3DXVECTOR3 vDirection = vFar - vNear;
+
+    WORD        wHitRegion;
+    D3DXVECTOR3 vHit;
+    if ( !g_World.IntersectWorldSegment(pFrom, vNear, vDirection, &wHitRegion, &vHit) )
+        return FALSE;
+    pTo->x = vHit.x;
+    pTo->y = vHit.y;
+    pTo->z = vHit.z;
+    pTo->wRegionID = wHitRegion;
+
+    if ( g_pRegionManager->ResolveMove(1, 1, const_cast<NavPlace*>(pFrom), pTo, NULL, NULL) & MOVE_OUT_OF_MESH )
+        return FALSE;
+    *pfDistanceSq = ComputeRegionDistanceSquared(&pFrom->wRegionID, &pFrom->x, &pTo->wRegionID, &pTo->x, NULL);
+    return TRUE;
+}
+
 // 0x778AE0: the count goes into the local player; the gauge animates when forced, else a nonzero
 // count shows it still and 0 leaves the window alone.
 void CGInterface::SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce)
@@ -937,6 +968,34 @@ void CGInterface::SetBaseValue(int nValue)
     if ( m_nCursorOverride == -1 && m_nDefaultCursor != nValue )
         g_pControler->SetCursorResource(nValue);
     m_nDefaultCursor = nValue;
+}
+
+// 0x777F20. The kinds pass on: 3 every argument; 4..10 and 13 the id and the remaining time
+// (not paused, category 0); 11 only bAdd; 12 the id; 14 also dwParam. Any other kind only
+// re-lays the icons.
+void CGInterface::SendMessageByType(BYTE byKind, DWORD dwId, BYTE bAdd, DWORD dwRemaining, DWORD dwParam,
+                                    BYTE bPaused, BYTE byCategory)
+{
+    CIFMagicStateBoard* pBoard = static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true));
+    switch ( byKind )
+    {
+    case 3:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, dwParam, bPaused, byCategory);
+        break;
+    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 13:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, 0, 1, 0);
+        break;
+    case 11:
+        pBoard->UpdateSpecialState(byKind, 0, bAdd, 0, 0, 1, 0);
+        break;
+    case 12:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, 0, 0, 1, 0);
+        break;
+    case 14:
+        pBoard->UpdateSpecialState(byKind, dwId, bAdd, dwRemaining, dwParam, 1, 0);
+        break;
+    }
+    static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))->LayoutStateIcons();
 }
 
 // 0x78DB50: restart timers 4 and 5 with the new periods; the tween progress starts at 0.

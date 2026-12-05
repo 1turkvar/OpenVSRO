@@ -101,10 +101,6 @@ extern void (__thiscall* CAutoPotion_UpdateManaPotion)(CAutoPotion* pPotion);   
 extern void (__thiscall* CAutoPotion_UpdateCurePotion)(CAutoPotion* pPotion);                    // 0x82D1D0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x777F20 (CGInterface, index SendMessageByType).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
 // 0x800030 (CIFMagicStateBoard, index HasState).
 extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);  // 0x800030
 // 0x8CBA20 (CGlobalDataManager, index NotifyKind1): the level-up notification of byLevel.
@@ -311,7 +307,7 @@ namespace
 
     const BYTE  EXP_FLAG_CAMP_VALUE     = 1;        // OnExperienceGain flag nibbles
     const BYTE  EXP_FLAG_CAMP_MEMBER    = 0x10;
-    const int   INTERFACE_MESSAGE_CAMP  = 8;        // CGInterface_SendMessageByType / HasState kind
+    const int   INTERFACE_MESSAGE_CAMP  = 8;        // CGInterface::SendMessageByType / HasState kind
     const int   CONTROL_MAGIC_STATE_BOARD = 22;     // CGInterface panel: CIFMagicStateBoard (0x799860)
     const BYTE  LEVEL_MAX               = 110;
     const BYTE  LEVEL_GUIDE_ICON_LIMIT  = 40;       // below it a level-up shows the guide icon
@@ -1973,13 +1969,13 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
             if ( !g_charDependentData.SetTrainingCampMemberValue(dwMemberId, dwValue) )
             {
                 g_charDependentData.AddTrainingCampMemberValue(dwMemberId, dwValue);
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 1, 0, 0, 1, 0);
             }
         }
         else if ( CIFMagicStateBoard_HasState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
                                               INTERFACE_MESSAGE_CAMP, dwMemberId) )
         {
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP, dwMemberId, 0, 0, 0, 1, 0);
             g_charDependentData.EraseTrainingCampValue(dwMemberId);
         }
     }

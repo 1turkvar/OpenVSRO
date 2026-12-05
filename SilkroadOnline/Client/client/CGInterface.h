@@ -25,7 +25,7 @@ class CIGIDObject;
 class CIODecal;
 class CMessageTipManager;
 class CItemReuseDelayManager;
-class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
+class CSkillCoolTimeManager;   // SkillCoolTimeManager.h
 class CSkillRunTimeManager;    // unported
 class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
@@ -36,6 +36,7 @@ class CIFMessageBox;
 class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
+struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
 struct SQuestInfo;
 
@@ -149,6 +150,9 @@ public:
     void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
     // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
     void  SetTargetingMode(int nMode);
+    // 0x778910 (CNetProcessIn::OnSkillActionResult): the skill dwSkillId starts its cool down; a skill
+    // with a cool-time group delays the items of that group as well (its full reuse delay).
+    void  ApplySkillReuseDelay(DWORD dwSkillId);
     // 0x778960: a reuse delay of nTime ms: dwKind other than REUSE_DELAY_KIND_ITEM directly; an item kind
     // delays the item pItem (or its cool-time group, also on the skill cooldowns).
     void  AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem);
@@ -180,9 +184,19 @@ public:
     void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
     // 0x778DA0: clear the countdown value and stop timer 22.
     void  StopTimer22();
+    // 0x777F20: the magic state board (control 22) shows / refreshes (bAdd) or removes the special state
+    // byKind (3..14) of dwId; each kind takes only its own arguments (CIFMagicStateBoard::UpdateSpecialState),
+    // then the board lays its icons out again (also for other kinds).
+    void  SendMessageByType(BYTE byKind, DWORD dwId, BYTE bAdd, DWORD dwRemaining, DWORD dwParam,
+                            BYTE bPaused, BYTE byCategory);
     // 0x777EC0: remember the cursor resource nValue; while no override is set (m_nCursorOverride == -1) a changed
     // value goes to the controller at once.
     void  SetBaseValue(int nValue);
+    // 0x77B6A0 (static, CPreUseItem's targeting): the ground point under the cursor of pMsg, seen from
+    // the place pFrom: the world segment of the cursor ray (SWorld slot 34) gives *pTo, the region
+    // manager must accept the move pFrom -> pTo; *pfDistanceSq gets the squared distance. FALSE when
+    // the ray hits nothing or the point is off the mesh.
+    static BOOL PickWorldPosition(const MSG* pMsg, const NavPlace* pFrom, float* pfDistanceSq, NavPlace* pTo);
     // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
     void  ShowNotificationIfNonEmpty(const LWString* pText);
     void  ShowNotificationIfNonEmpty42(const LWString* pText);

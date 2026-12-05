@@ -1617,6 +1617,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Data\MallItemMenuListData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\RefDataString.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ItemReuseDelayManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SkillCoolTimeManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ICScriptObjManager.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringProcessW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\StringLineReaderW.obj \

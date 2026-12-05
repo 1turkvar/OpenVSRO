@@ -30774,3 +30774,20 @@ sro_client	0x612e60	sub_612E60	CNIFWorldMap::ValidateMapDestination
 sro_client	0x614950	sub_614950	CNIFWorldMap::ShowOverlayTooltip
 sro_client	0x624f40	sub_624F40	CNIFWorldMap::AddMonsterAreaOverlay
 sro_client	0x6256e0	sub_6256E0	CNIFWorldMap::ShowTargetLocations
+sro_client	0x9bb080	sub_9BB080	CSkillCoolTimeManager::CSkillCoolTimeManager
+sro_client	0x9baf70	sub_9BAF70	CSkillCoolTimeManager::~CSkillCoolTimeManager
+sro_client	0x9bb020	sub_9BB020	CSkillCoolTimeManager::`scalar deleting destructor'
+sro_client	0x9baf00	sub_9BAF00	CSkillCoolTimeManager::ClearCooldowns
+sro_client	0x9bb870	sub_9BB870	CSkillCoolTimeManager::UpdateCooldowns
+sro_client	0x9bb470	sub_9BB470	CSkillCoolTimeManager::AddSkillCooldown
+sro_client	0x9bb4f0	sub_9BB4F0	CSkillCoolTimeManager::AddSkillCooldownWithRemaining
+sro_client	0x9bb570	sub_9BB570	CSkillCoolTimeManager::AddGroupCooldown
+sro_client	0x9bb620	sub_9BB620	CSkillCoolTimeManager::GetGroupCooldownRatio
+sro_client	0x9bb670	sub_9BB670	CSkillCoolTimeManager::GetGroupRemainingTime
+sro_client	0x9bb6c0	sub_9BB6C0	CSkillCoolTimeManager::GetGroupCooldownTailRatio
+sro_client	0x9bb9c0	sub_9BB9C0	CSkillCoolTimeManager::GetSkillCooldownRatio
+sro_client	0x9bba90	sub_9BBA90	CSkillCoolTimeManager::GetSkillRemainingTime
+sro_client	0x9bbb60	sub_9BBB60	CSkillCoolTimeManager::GetSkillCooldownTailRatio
+sro_client	0x778910	sub_778910	CGInterface::ApplySkillReuseDelay
+sro_client	0x777f20	sub_777F20	CGInterface::SendMessageByType
+sro_client	0x77b6a0	sub_77B6A0	CGInterface::PickWorldPosition

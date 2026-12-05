@@ -49,7 +49,16 @@ struct SSkillRecord
     int         nActionCoolTime;            // +07C
     int         nActionFlyingSpeed;         // +080
     DWORD       dwActionInterruptable;      // +084
-    DWORD       dwActionOverlap;            // +088
+    union
+    {
+        DWORD   dwActionOverlap;            // +088 (read as one DWORD)
+        struct
+        {
+            BYTE abyActionOverlap[3];
+            BYTE byCoolTimeGroup;           // +08B the cool-down group: skills / items of one
+                                            //      group share their cool down (CSkillCoolTimeManager)
+        };
+    };
     DWORD       dwActionAutoAttackType;     // +08C
     DWORD       dwActionInTown;             // +090
     int         nActionRange;               // +094
@@ -113,6 +122,7 @@ C_ASSERT(FIELD_OFFSET(SSkillRecord, dwBasicOriginal)        == 0x05C);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, byBasicLevel)           == 0x060);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, byBasicActivity)        == 0x061);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, dwBasicChainCode)       == 0x064);
+C_ASSERT(FIELD_OFFSET(SSkillRecord, byCoolTimeGroup)        == 0x08B);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, nActionRange)           == 0x094);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, byTargetEtcSelectDeadBody) == 0x0A3);
 C_ASSERT(FIELD_OFFSET(SSkillRecord, adwReqCommonMastery)    == 0x0A4);

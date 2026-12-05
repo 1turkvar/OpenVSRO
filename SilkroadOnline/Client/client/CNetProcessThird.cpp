@@ -52,10 +52,6 @@
 #include "SMarketEntry.h"
 
 // --- unported callees ---
-// 0x777F20 (CGInterface, index SendMessageByType).
-extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
-                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
-                                                        BYTE byKind);                            // 0x777F20
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
 extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYTE bShow);        // 0x799B90
 // CIFMagicStateBoard (unported; interface panel 22): the skill / item state maps (the original passes
@@ -119,7 +115,7 @@ namespace
     const BYTE  RESULT_ERROR            = 2;
     const DWORD kSystemMessageColor     = 0xFFDBC99B;
     const int   CONTROL_MAGIC_STATE_BOARD = 22;     // CGInterface panel: CIFMagicStateBoard (0x799860)
-    const int   INTERFACE_MESSAGE_ICON  = 4;        // CGInterface_SendMessageByType types
+    const int   INTERFACE_MESSAGE_ICON  = 4;        // CGInterface::SendMessageByType types
     const int   INTERFACE_MESSAGE_STATE = 5;
     const int   INTERFACE_MESSAGE_TICKET = 13;
     const WORD  ERROR_TRAINING_CAMP_WITH_VALUE = 0x681D;
@@ -145,7 +141,7 @@ namespace
     const WORD  MSG_ITEM_USE_ANSWER     = 0xB04C;
     const WORD  ERROR_TRAINING_CAMP_OPEN_WITH_VALUE = 0x681C;
     const DWORD MS_PER_MINUTE           = 60000;
-    const int   INTERFACE_MESSAGE_CAMP_BUFF  = 7;   // CGInterface_SendMessageByType types
+    const int   INTERFACE_MESSAGE_CAMP_BUFF  = 7;   // CGInterface::SendMessageByType types
     const int   INTERFACE_MESSAGE_HONOR_BUFF = 8;
     const BYTE  CAMP_BUFF_STARTED_0     = 0;        // OnTrainingCampBuff kinds
     const BYTE  CAMP_BUFF_STARTED_1     = 1;
@@ -163,7 +159,7 @@ namespace
     const BYTE  BLOCK_KIND_BLOCK        = 1;        // OnWhisperBlockResult kinds
     const BYTE  BLOCK_KIND_ADMIT        = 2;
     const int   COMMUNITY_CONTROL_BLOCK = 0x3B;     // the block window in the community tab window
-    const int   INTERFACE_MESSAGE_FATIGUE = 9;      // CGInterface_SendMessageByType types
+    const int   INTERFACE_MESSAGE_FATIGUE = 9;      // CGInterface::SendMessageByType types
     const int   FATIGUE_MODE_FULL       = 0;        // OnFatigueTime modes (the state ids of message 9)
     const int   FATIGUE_MODE_HALF       = 1;
     const int   FATIGUE_MODE_NONE       = 2;
@@ -504,7 +500,7 @@ void CNetProcessThird::OnInterfaceIconSet(CMsgStreamBuffer* pMsg)
     *pMsg >> dwUnused;
     *pMsg >> dwValue;
     *pMsg >> dwId;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ICON, dwId, 1, dwValue, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ICON, dwId, 1, dwValue, 0, 1, 0);
 }
 
 // 0x899060 [0x320B]
@@ -514,7 +510,7 @@ void CNetProcessThird::OnInterfaceIconCleared(CMsgStreamBuffer* pMsg)
     DWORD dwId = 0;
     *pMsg >> dwUnused;
     *pMsg >> dwId;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ICON, dwId, 0, 0, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ICON, dwId, 0, 0, 0, 1, 0);
 }
 
 // 0x8992B0 [0x3159]
@@ -529,7 +525,7 @@ void CNetProcessThird::OnSkillStateAdded(CMsgStreamBuffer* pMsg)
     *pMsg >> dwKey;
     *pMsg >> byCount;
     CIFMagicStateBoard_AddSkillStateMapping(MagicStateBoard(), dwId, dwKey, byCount);
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_STATE, dwId, 1, dwValue, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_STATE, dwId, 1, dwValue, 0, 1, 0);
 }
 
 // 0x899350 [0x315A]: three DWORDs and a byte, dropped.
@@ -551,7 +547,7 @@ void CNetProcessThird::OnSkillStateRemoved(CMsgStreamBuffer* pMsg)
     *pMsg >> dwId;
     *pMsg >> dwKey;
     CIFMagicStateBoard_RemoveSkillStateMapping(MagicStateBoard(), dwKey);
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_STATE, dwId, 0, 0, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_STATE, dwId, 0, 0, 0, 1, 0);
 }
 
 // 0x899420 [0x3161]
@@ -748,7 +744,7 @@ void CNetProcessThird::OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg)
     DWORD dwValue = 0;
     *pMsg >> dwId;
     *pMsg >> dwValue;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwId, 1, dwValue, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwId, 1, dwValue, 0, 1, 0);
 }
 
 // 0x89A820 [0xB50C]: a page of search results.
@@ -912,7 +908,7 @@ void CNetProcessThird::OnOpenMarketTicketBegin(CMsgStreamBuffer* pMsg)
     DWORD dwValue = 0;
     *pMsg >> dwRefItemId;
     *pMsg >> dwValue;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwRefItemId, 1, dwValue, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 1, dwValue, 0, 1, 0);
     CGInterface_ShowOpenMarketIcon(g_pCGInterface, 1);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
@@ -937,7 +933,7 @@ void CNetProcessThird::OnOpenMarketTicketEnd(CMsgStreamBuffer* pMsg)
     BSDebugOutput("\xc0\xa7\xc5\xb9\xc6\xc7\xb8\xc5 \xc0\xaf\xb7\xe1 \xbe\xc6\xc0\xcc\xc5\xdb \xc1\xbe\xb7\xe1 -TicketTimeEnd-");
     DWORD dwRefItemId = 0;
     *pMsg >> dwRefItemId;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_TICKET, dwRefItemId, 0, 0, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_TICKET, dwRefItemId, 0, 0, 0, 1, 0);
     CGInterface_ShowOpenMarketIcon(g_pCGInterface, 0);
     CNIFOpenMarket* pMarket = GetOpenMarket();
     CNIFOpenMarketRegistrationWnd* pRegistrationWnd = pMarket->m_pRegistrationWnd;
@@ -1371,7 +1367,7 @@ void CNetProcessThird::OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg)
                 dwTimeMs = MS_PER_MINUTE * dwMinutes;
             // (The original also passes the minutes, which the function does not read.)
             g_charDependentData.AddTrainingCampMemberValue(dwKey, dwValue);
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1, dwTimeMs + 1, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1, dwTimeMs + 1, 0, 1, 0);
             STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByKey(dwKey);
             if ( pMember && !(pMember->strName == g_pLocalPlayer->GetCharName()) )   // inline 0x989D20
                 g_pCGInterface->ShowSystemMessageFormat(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_RECIEVE_BUFF")->c_str(),
@@ -1389,7 +1385,7 @@ void CNetProcessThird::OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg)
             if ( dwMinutes )
             {
                 g_charDependentData.AddTrainingCampMemberValue(dwKey, dwValue);
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1,
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1,
                                               MS_PER_MINUTE * dwMinutes, 0, 1, 0);
             }
         }
@@ -1408,7 +1404,7 @@ void CNetProcessThird::OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg)
             *pMsg >> dwValue;
             if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
             {
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
                 g_charDependentData.EraseTrainingCampValue(dwKey);
             }
         }
@@ -1451,30 +1447,30 @@ void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
     switch ( nMode )
     {
     case FATIGUE_MODE_FULL:
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 1,
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 1,
                                       (WORD)(3600 * s_byStartHour - wPlayTime), 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_100")->c_str());
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
         else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
         break;
     case FATIGUE_MODE_HALF:
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 1,
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 1,
                                       (WORD)(3600 * s_byEndHour - wPlayTime), 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_50")->c_str());
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
         else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
         break;
     case FATIGUE_MODE_NONE:
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 1, 0, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 1, 0, 0, 1, 0);
         g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_0")->c_str());
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
         else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
         break;
     }
     static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))->UpdateModeTooltip(nMode);
@@ -1889,7 +1885,7 @@ void CNetProcessThird::OnItemParamTimerStarted(CMsgStreamBuffer* pMsg)
         g_pLocalPlayer->SetUnknown20F8(dwValue);
     SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwItemId);
     if ( pItem && pItem->adwParamType[3] == 1 && nSeconds > 0 )
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 1, nSeconds, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 1, nSeconds, 0, 1, 0);
 }
 
 // 0x89A1A0 [0x3261]: a timed item parameter ended.
@@ -1909,7 +1905,7 @@ void CNetProcessThird::OnItemParamTimerEnded(CMsgStreamBuffer* pMsg)
     if ( dwCode == ITEM_PARAM_CODE_PREU || dwCode == ITEM_PARAM_CODE_PRSU )
     {
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_ITEM_TIMER, dwItemId) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ITEM_TIMER, dwItemId, 0, 0, 0, 1, 0);
     }
 }
 
@@ -2112,7 +2108,7 @@ void CNetProcessThird::OnTrainingCampHonorBuff(CMsgStreamBuffer* pMsg)
     *pMsg >> dwMinutes;
     *pMsg >> dwId;
     const DWORD dwTimeMs = dwMinutes ? MS_PER_MINUTE * dwMinutes : 0;
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwId, 1, dwTimeMs + 1, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwId, 1, dwTimeMs + 1, 0, 1, 0);
 }
 
 // 0x89BCC0 [0x3C82]: the own training camp buff: 0 / 1 started, 7 saved (a notice), 5 / 8 / 9 ended
@@ -2136,7 +2132,7 @@ void CNetProcessThird::OnTrainingCampBuff(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_CTL_TC_SAVE_BUFF_TIME_OVER")->c_str());
         g_charDependentData.m_dw300 = dwValue;  // inline setter 0x987160
         STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
         break;
     }
     case CAMP_BUFF_ENDED_5:
@@ -2145,7 +2141,7 @@ void CNetProcessThird::OnTrainingCampBuff(CMsgStreamBuffer* pMsg)
     {
         g_charDependentData.m_dw300 = 0;
         STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
-        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 0, 0, 0, 1, 0);
+        g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 0, 0, 0, 1, 0);
         break;
     }
     default:
@@ -2162,7 +2158,7 @@ void CNetProcessThird::OnTrainingCampBuffTime(CMsgStreamBuffer* pMsg)
     if ( !g_pLocalPlayer )
         return;
     STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
-    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
+    g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
 }
 
 // --- 0x8A2110 [0x3C80]: the training camp events ---
@@ -2212,7 +2208,7 @@ namespace
             const DWORD dwKey = it->second->dwKey;
             if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
             {
-                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
+                g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
                 g_charDependentData.EraseTrainingCampValue(dwKey);
             }
         }
@@ -2229,7 +2225,7 @@ namespace
         CGInterface_RefreshWnd161(g_pCGInterface);
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId) )
         {
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_HONOR_BUFF, dwMemberId, 0, 0, 0, 1, 0);
             g_charDependentData.EraseTrainingCampValue(dwMemberId);
         }
     }
@@ -2238,7 +2234,7 @@ namespace
     void RemoveCampBuffState(DWORD dwMemberId)
     {
         if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId) )
-            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId, 0, 0, 0, 1, 0);
+            g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_CAMP_BUFF, dwMemberId, 0, 0, 0, 1, 0);
     }
 
     bool IsLocalMember(const STrainingCampMember* pMember)
