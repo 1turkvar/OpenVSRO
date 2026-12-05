@@ -1,5 +1,10 @@
 #include "CNIFGuildGrantPowSlot.h"
 #include "CNIFCheckBox.h"
+#include "CNIFGuildGrantPow.h"
+#include "CCharacterDependentData.h"            // g_charDependentData, GetKindredIconPath
+#include "SGuildMember.h"
+#include "CGlobalDataManager.h"                 // g_GlobalDataManager
+#include "Data/CCharacterData.h"                // CCharacterData::GetRecord (country)
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -14,28 +19,6 @@ SGWndRuntimeClass g_CNIFGuildGrantPowSlotRuntimeClass("CNIFGuildGrantPowSlot",
 
 // 0xD91A1C: the CNIFGuildGrantPowSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGuildGrantPowSlotMessageMap_D91A1C;
-
-// --- foreign (unported): CNIFGuildGrantPow, the row's parent ---
-class CNIFGuildGrantPow;
-// Take pSlot as one of the window's rows.
-extern void (__thiscall* CNIFGuildGrantPow_RegisterSlot)(CNIFGuildGrantPow* pWnd,
-                                                         CNIFGuildGrantPowSlot* pSlot);          // 0x5AD140
-// The number of rows whose third right is checked.
-extern BYTE (__thiscall* CNIFGuildGrantPow_CountCheckedEntries)(CNIFGuildGrantPow* pWnd);        // 0x5ABF90
-// Show the counter text of the third right.
-extern void (__thiscall* CNIFGuildGrantPow_ShowPageCounterText)(CNIFGuildGrantPow* pWnd, BYTE byCount); // 0x5AB0F0
-// Store the rights word dwRights of member dwMemberId.
-extern void (__thiscall* CNIFGuildGrantPow_SetStoredFlagsForId)(CNIFGuildGrantPow* pWnd, DWORD dwMemberId,
-                                                                DWORD dwRights);                 // 0x5AC0E0
-
-namespace
-{
-    // The parent window (CNIFGuildGrantPow is unported, so the pointer is only passed on).
-    CNIFGuildGrantPow* GrantPowWnd(CGWnd* pParent)
-    {
-        return reinterpret_cast<CNIFGuildGrantPow*>(pParent);
-    }
-}
 
 // 0x5A9B60
 CNIFGuildGrantPowSlot::CNIFGuildGrantPowSlot()   // : CNIFBarWnd() (0x472480)
@@ -94,11 +77,11 @@ void* CNIFGuildGrantPowSlot::GetSharedDispatchMetadata()
 // 0x5AD290
 int CNIFGuildGrantPowSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    m_pName      = static_cast<CNIFWnd*>(FindChildById(CONTROL_NAME));
-    m_pControl68 = static_cast<CNIFWnd*>(FindChildById(CONTROL_68));
+    m_pKindredIcon = static_cast<CNIFWnd*>(FindChildById(CONTROL_ICON));
+    m_pName        = static_cast<CNIFWnd*>(FindChildById(CONTROL_NAME));
     for ( int i = 0; i < 5; ++i )
         m_apRight[i] = static_cast<CNIFCheckBox*>(FindChildById(CONTROL_RIGHT1 + i));
-    CNIFGuildGrantPow_RegisterSlot(GrantPowWnd(GetParent()), this);
+    static_cast<CNIFGuildGrantPow*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
@@ -129,19 +112,54 @@ void CNIFGuildGrantPowSlot::OnCheckBoxClicked()
     case CONTROL_RIGHT2: UpdateRightBit(m_apRight[1], 0x02); break;
     case CONTROL_RIGHT3:
     {
-        const BYTE byCount = CNIFGuildGrantPow_CountCheckedEntries(GrantPowWnd(GetParent()));
+        const BYTE byCount = static_cast<CNIFGuildGrantPow*>(GetParent())->CountCheckedEntries();
         if ( byCount > MAX_RIGHT3_HOLDERS && m_apRight[2]->IsChecked() )
         {
             m_apRight[2]->SetChecked(0);
             return;
         }
         UpdateRightBit(m_apRight[2], 0x04);
-        CNIFGuildGrantPow_ShowPageCounterText(GrantPowWnd(GetParent()), byCount);
+        static_cast<CNIFGuildGrantPow*>(GetParent())->ShowPageCounterText(byCount);
         break;
     }
     case CONTROL_RIGHT4: UpdateRightBit(m_apRight[3], 0x08); break;
     case CONTROL_RIGHT5: UpdateRightBit(m_apRight[4], 0x10); break;
     default:             break;
     }
-    CNIFGuildGrantPow_SetStoredFlagsForId(GrantPowWnd(GetParent()), m_dwMemberId, *m_pdwRights);
+    static_cast<CNIFGuildGrantPow*>(GetParent())->SetStoredFlagsForId(m_dwMemberId, *m_pdwRights);
+}
+
+// 0x5AC150: the name label stays shown for an empty row.
+void CNIFGuildGrantPowSlot::SetMember(DWORD dwMemberId)
+{
+    m_dwMemberId = dwMemberId;
+    if ( !dwMemberId )
+    {
+        m_pKindredIcon->SetVisible(0);
+        for ( int i = 0; i < 5; ++i )
+            m_apRight[i]->SetVisible(0);
+        return;
+    }
+
+    SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
+    const LWString strName = pMember->strName;
+    const DWORD dwRefObjId = pMember->dwRefObjId;
+    *m_pdwRights = static_cast<CNIFGuildGrantPow*>(GetParent())->GetStoredFlagsForId(dwMemberId);
+
+    m_pKindredIcon->SetVisible(1);
+    LString strIcon;
+    CCharacterData* pCharacter = g_GlobalDataManager.FindCharacterDataOnDemand(dwRefObjId);
+    if ( pCharacter )
+        strIcon = GetKindredIconPath(pCharacter->GetRecord()->byCountry, 1);
+    m_pKindredIcon->SetPrimaryTextureName(strIcon, 0, 0);
+    m_pName->SetText(strName.c_str());
+    for ( int i = 0; i < 5; ++i )
+        m_apRight[i]->SetVisible(1);
+    for ( int i = 0; i < 5; ++i )
+        m_apRight[i]->SetChecked(0);
+    for ( int i = 0; i < 5; ++i )
+    {
+        if ( *m_pdwRights & (1u << i) )
+            m_apRight[i]->SetChecked(1);
+    }
 }

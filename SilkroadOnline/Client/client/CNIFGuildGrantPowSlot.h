@@ -8,7 +8,7 @@ class CNIFWnd;
 class CNIFCheckBox;
 
 // CNIFGuildGrantPowSlot (RTTI .?AVCNIFGuildGrantPowSlot@@, sriflib): a row of the guild grant-power
-// window (CNIFGuildGrantPow): a member's name (control 231), a label (68) and five rights check
+// window (CNIFGuildGrantPow): a member's kindred icon (control 231), name (68) and five rights check
 // boxes (105..109, bits 0x01..0x10 of the member's rights word). Own members +0x4E4..+0x50F, sizeof
 // 0x510 (factory CreateObject 0x5AA230 allocates 1296 bytes). Runtime-class record 0xEE86B0
 // (registered at 0xD67960), base CNIFBarWnd.
@@ -48,12 +48,15 @@ public:
     // 0x5AC490 (message-map handler): an editable row stores the toggled right in its rights word
     // and hands it to the grant-power window; a read-only row undoes the toggle.
     void OnCheckBoxClicked();
+    // 0x5AC150: show the guild member dwMemberId (0: hide the icon and the check boxes): kindred icon,
+    // name, and the check boxes from the rights word the window holds for the member.
+    void SetMember(DWORD dwMemberId);
 
 private:
     enum
     {
-        CONTROL_NAME   = 231,
-        CONTROL_68     = 68,
+        CONTROL_ICON   = 231,
+        CONTROL_NAME   = 68,
         CONTROL_RIGHT1 = 105,      // 'i'
         CONTROL_RIGHT2 = 106,
         CONTROL_RIGHT3 = 107,      // limited: refused once more than 12 rows hold it
@@ -70,8 +73,8 @@ public:
     DWORD           m_dwMemberId;     // +0x4E8 (ctor 0)
     DWORD*          m_pdwRights;      // +0x4EC points at m_dwRights (ctor)
     DWORD           m_dwRights;       // +0x4F0 the rights bits (not set by the constructor)
-    CNIFWnd*        m_pName;          // +0x4F4 control 231 (not set by the constructor)
-    CNIFWnd*        m_pControl68;     // +0x4F8 control 68
+    CNIFWnd*        m_pKindredIcon;   // +0x4F4 control 231 (not set by the constructor)
+    CNIFWnd*        m_pName;          // +0x4F8 control 68
     CNIFCheckBox*   m_apRight[5];     // +0x4FC controls 105..109
 
 private:
@@ -84,8 +87,8 @@ C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_bEditable)  == 0x4E4);
 C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_dwMemberId) == 0x4E8);
 C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_pdwRights)  == 0x4EC);
 C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_dwRights)   == 0x4F0);
-C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_pName)      == 0x4F4);
-C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_pControl68) == 0x4F8);
+C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_pKindredIcon) == 0x4F4);
+C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_pName)        == 0x4F8);
 C_ASSERT(offsetof(CNIFGuildGrantPowSlot, m_apRight)    == 0x4FC);
 
 // 0x00EE86B0: the CNIFGuildGrantPowSlot runtime-class record (defined in CNIFGuildGrantPowSlot.cpp).

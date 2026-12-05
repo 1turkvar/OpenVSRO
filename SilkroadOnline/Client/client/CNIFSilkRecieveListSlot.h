@@ -44,6 +44,9 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x7E9C80: empty the three columns.
     void ClearColumns();
+    // 0x7EA310: column 25 the line number ("%03d"), 26 the amount, 27 the packed date dwDate as
+    // "yyyy/mm/dd hh:mm" (see SSilkHistoryRecord).
+    void SetRow(WORD wNumber, DWORD dwAmount, DWORD dwDate);
 
 private:
     enum { CONTROL_COLUMN_1 = 25, CONTROL_COLUMN_2 = 26, CONTROL_COLUMN_3 = 27 };

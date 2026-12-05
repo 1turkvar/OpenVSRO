@@ -747,7 +747,7 @@ void CCharacterDependentData::AddGuildMember(DWORD dwMemberId, const LWString& s
     pMember->by24            = by24;
     pMember->by26            = by26;
     pMember->dwDonatedPoints = dwDonatedPoints;
-    pMember->dw2C            = dw2C;
+    pMember->dwGrantRights   = dw2C;
     pMember->dwWarDeaths     = dw38;
     pMember->dwWarKills      = dw34;
     pMember->strNickName     = strNickName;

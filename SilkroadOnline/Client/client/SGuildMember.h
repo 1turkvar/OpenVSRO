@@ -25,7 +25,7 @@ struct SGuildMember
     BYTE     by26;              // +0x26
     BYTE     by27;              // +0x27 AddGuildMember: 1 while by26 is 0
     DWORD    dw28;              // +0x28
-    DWORD    dw2C;              // +0x2C
+    DWORD    dwGrantRights;     // +0x2C the granted rights bits 0x01..0x10 (CNIFGuildGrantPow; 0x04 is the limited one)
     DWORD    dwDonatedPoints;   // +0x30 shown by CNIFContributionSlot (control 505); the rank key
     DWORD    dwWarKills;        // +0x34 guild-war kills (CNIFGuildWar::OnGuildWarKill; not set by the constructor)
     DWORD    dwWarDeaths;       // +0x38 guild-war deaths (CNIFGuildWar::OnGuildWarKill; not set by the constructor)
