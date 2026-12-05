@@ -87,6 +87,12 @@ struct STypeID
     // 0x6ABB30 (index IsItemTypeGroup2800): equipment TypeID3 7, TypeID4 5 (the free-battle suit
     // CIFEquipment::DefaultReject checks against the summoned COS).
     bool IsTypeId_3_1_7_5() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 5; }
+    // 0x666DE0 / 0x666E10 / 0x666CE0 (index IsTypeId_3_3_1 / _3_3_2 / _3_3_6): consumable TypeID3 1
+    // (potion), 2 (cure) and 6 (the particle items: CNetProcessIn::OnItemUseEffect spawns a
+    // CIParticleObj for them).
+    bool IsTypeId_3_3_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1; }
+    bool IsTypeId_3_3_2() const { return IsItem() && GetTID2() == 3 && GetTID3() == 2; }
+    bool IsTypeId_3_3_6() const { return IsItem() && GetTID2() == 3 && GetTID3() == 6; }
     // 0x871E20 / 0x871E60 / 0x871EA0 (index IsTypeIdItem_3_3_1_1 / _2 / _3): consumable (TypeID2 3)
     // TypeID3 1 (potion) with TypeID4 1, 2 or 3.
     bool IsTypeId_3_3_1_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 1; }

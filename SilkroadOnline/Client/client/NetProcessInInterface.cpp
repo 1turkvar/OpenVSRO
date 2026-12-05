@@ -91,11 +91,23 @@
 #include "SQuest.h"
 #include "CQuestManager.h"
 #include "SSentOpcode.h"
-#include "CGame.h"                      // GetSentOpcodeHistory
+#include "CGame.h"                      // GetSentOpcodeHistory, g_dwAutoMobItemRefObjId
+#include "CItemEffect.h"                // CItemEffect::AttachEffect (0x305C)
+#include "CIEntity.h"
+#include "SDecoSkillView.h"             // CIDecoSkill (unported) fields
+#include "CEntityManager.h"             // g_pEntityManager
+#include "CIParticleObj.h"              // g_CIParticleObjRuntimeClass
+#include "SParticleObjCreateParam.h"
 #include "Data/CSkillData.h"
 #include <string.h>                     // memset
 
 // --- unported callees ---
+// The skill decoration factory (data-section function pointer) and its start member (0x305C).
+extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
+extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
+                                               DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0xA950A0: the id of the skill code name pszName (*pFound: found).
+extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
 // 0x77F150 (CGInterface, index ClearPendingActionAndNotify; unported): the pending player action is
@@ -3959,6 +3971,100 @@ void CNetProcessIn::OnItemRemainTime(CMsgStreamBuffer* pMsg)
     CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(bySlot - INVENTORY_SLOT_BASE);
     if ( IsTimedEquipment(pItem) )      // not checked for NULL (as original)
         pItem->SetRemainTime(n64RemainMs);
+}
+
+// 0x8735D0 [0x305C]. The item effect table (CItemEffect category 2) wins; else a skill decoration
+// with the built-in effect of the item kind (scroll, potion, cure) and / or the effect named like
+// the item; particle items (TypeID 3/3/6) spawn a CIParticleObj instead of the named effect. A
+// decoration that started nothing is deleted.
+void CNetProcessIn::OnItemUseEffect(CMsgStreamBuffer* pMsg)
+{
+    const BYTE  ITEM_EFFECT_CATEGORY_USE     = 2;
+    const DWORD EFFECT_SCROLL                = 0x80000004;   // built-in effect ids (StartSkillActionById)
+    const DWORD EFFECT_POTION_HP             = 0x80000001;
+    const DWORD EFFECT_POTION_MP             = 0x80000002;
+    const DWORD EFFECT_POTION_VIGOR          = 0x80000003;
+    const DWORD EFFECT_POTION_TID4_4         = 0x80000023;
+    const DWORD EFFECT_POTION_TID4_5         = 0x80000024;
+    const DWORD EFFECT_POTION_TID4_9         = 0x80000025;
+
+    DWORD dwGid = 0;
+    DWORD dwRefItemId = 0;
+    *pMsg >> dwGid;
+    *pMsg >> dwRefItemId;
+    if ( dwRefItemId == g_dwAutoMobItemRefObjId )
+        return;
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(dwGid);
+    if ( !pObject )
+        return;
+    CICharactor* pCharacter = static_cast<CICharactor*>(pObject);
+    SItemRecord* pItem = g_GlobalDataManager.GetItemData(dwRefItemId);
+    const STypeID typeId(pItem->wTypeBits);
+    if ( CItemEffect::GetInstance()->AttachEffect(ITEM_EFFECT_CATEGORY_USE, pItem->strCodeName, pItem->wTypeBits,
+                                                  pCharacter) )
+        return;
+
+    CIEntity* pDeco = g_pfnCreateSkillDeco();
+    bool  bBuiltin = false;
+    DWORD dwBuiltinEffect = 0;
+    if ( typeId.IsTypeId_3_3_3() )
+    {
+        bBuiltin = true;
+        dwBuiltinEffect = EFFECT_SCROLL;
+    }
+    else if ( typeId.IsTypeId_3_3_1() )
+    {
+        bBuiltin = true;
+        if ( typeId.IsTypeId_3_3_1_1() )
+            dwBuiltinEffect = EFFECT_POTION_HP;
+        else if ( typeId.IsTypeId_3_3_1_2() )
+            dwBuiltinEffect = EFFECT_POTION_MP;
+        else if ( typeId.IsTypeId_3_3_1_3() )
+            dwBuiltinEffect = EFFECT_POTION_VIGOR;
+        else if ( typeId.GetTID4() == 4 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_4;
+        else if ( typeId.GetTID4() == 5 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_5;
+        else if ( typeId.GetTID4() == 9 )
+            dwBuiltinEffect = EFFECT_POTION_TID4_9;
+        else
+            bBuiltin = false;
+    }
+    else if ( typeId.IsTypeId_3_3_2() )
+    {
+        bBuiltin = true;
+        if ( typeId.GetTID4() == 1 || typeId.GetTID4() == 6 )
+            dwBuiltinEffect = (DWORD)ResolveNameToId(L"PARAM_CURE_ALL", NULL);
+        else if ( typeId.GetTID4() == 7 )
+            dwBuiltinEffect = (DWORD)ResolveNameToId(L"STATUS_CURE_COS", NULL);
+        else
+            bBuiltin = false;
+    }
+    if ( bBuiltin )
+        StartSkillActionById(pDeco, 0, pCharacter, dwBuiltinEffect, 0, 1, 0);
+
+    if ( typeId.IsTypeId_3_3_6() )
+    {
+        SParticleObjCreateParam param;
+        param.dwItemId = dwRefItemId;
+        param.pSource = pCharacter;
+        g_pEntityManager->CreateEntity(&g_CIParticleObjRuntimeClass, &param);
+    }
+    else
+    {
+        if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        {
+            pCharacter->AddAttachedEntity(pDeco);
+            return;
+        }
+        int nEffectId = ResolveNameToId(pItem->strCodeName.c_str(), NULL);
+        if ( nEffectId )
+            StartSkillActionById(pDeco, 0, pCharacter, (DWORD)nEffectId, 0, 1, 0);
+    }
+    if ( SDecoSkillView::From(pDeco)->pSkillRow )
+        pCharacter->AddAttachedEntity(pDeco);
+    else
+        delete pDeco;       // slot 2 (scalar deleting, flags 1)
 }
 
 // 0x873990 [0x3068]

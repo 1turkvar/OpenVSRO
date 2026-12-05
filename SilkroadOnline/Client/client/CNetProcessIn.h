@@ -121,6 +121,9 @@ public:
     void OnSocketResult(CMsgStreamBuffer* pMsg);
     // 0x873140 [0x3078]: the remaining time of a timed avatar item (equipment, else inventory).
     void OnItemRemainTime(CMsgStreamBuffer* pMsg);
+    // 0x8735D0 [0x305C]: a character used an item: its use effect (item effect table, the built-in
+    // scroll / potion / cure effects, the effect named like the item, or a particle object).
+    void OnItemUseEffect(CMsgStreamBuffer* pMsg);
     // 0x873990 [0x3068]: a party member (or the own character) picked up gold or an item: a system message.
     void OnPartyItemPickedUp(CMsgStreamBuffer* pMsg);
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,

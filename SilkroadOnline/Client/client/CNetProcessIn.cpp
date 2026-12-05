@@ -117,7 +117,7 @@ namespace
         { 0x304D, &CNetProcessIn::OnItemOwnerReleased },
         { 0xB04C, NULL },  // 0x87A7B0
         { 0x3068, &CNetProcessIn::OnPartyItemPickedUp },
-        { 0x305C, NULL },  // 0x8735D0
+        { 0x305C, &CNetProcessIn::OnItemUseEffect },
         { 0x30E0, &CNetProcessIn::OnSpecialtyPrices },
         { 0x3040, &CNetProcessIn::OnItemChanged },
         { 0x3201, &CNetProcessIn::OnEquipmentSlot7 },
