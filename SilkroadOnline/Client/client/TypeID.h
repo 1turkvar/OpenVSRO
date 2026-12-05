@@ -84,6 +84,9 @@ struct STypeID
     bool IsTraderSuit() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 1; }
     bool IsThiefSuit() const  { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 2; }
     bool IsHunterSuit() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 3; }
+    // 0x6ABB30 (index IsItemTypeGroup2800): equipment TypeID3 7, TypeID4 5 (the free-battle suit
+    // CIFEquipment::DefaultReject checks against the summoned COS).
+    bool IsTypeId_3_1_7_5() const { return IsItem() && GetTID2() == 1 && GetTID3() == 7 && GetTID4() == 5; }
     // 0x871E20 / 0x871E60 / 0x871EA0 (index IsTypeIdItem_3_3_1_1 / _2 / _3): consumable (TypeID2 3)
     // TypeID3 1 (potion) with TypeID4 1, 2 or 3.
     bool IsTypeId_3_3_1_1() const { return IsItem() && GetTID2() == 3 && GetTID3() == 1 && GetTID4() == 1; }
@@ -137,6 +140,8 @@ struct STypeID
     // type word in the original, names after the index).
     // 0x4E8DF0: equipment TypeID3 13.
     bool IsTypeId_3_1_13() const { return IsItem() && GetTID2() == 1 && GetTID3() == 13; }
+    // 0x6ABB70 (index IsItemTypeGroup1800): avatar TypeID4 3 (the attachment that needs a dress).
+    bool IsTypeId_3_1_13_3() const { return IsTypeId_3_1_13() && GetTID4() == 3; }
     // 0x55EDF0 (index TestTypeFlags): equipment TypeID3 14 (the time-limited equipment).
     bool IsTypeId_3_1_14() const { return IsItem() && GetTID2() == 1 && GetTID3() == 14; }
     // 0x56FB00 (index IsTypeId3_1_6_16): weapon TypeID4 16.

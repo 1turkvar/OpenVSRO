@@ -1,4 +1,5 @@
 #include "CIFInventory.h"
+#include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFSlotWithHelpForPackage.h"
 #include "CIFSelectableArea.h"
@@ -47,8 +48,6 @@ class CNIFWnd;
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                   // 0x6A1D20
 // CIFDraggedStatic (unported): the slot kind of the dragged picture.
 extern int (__thiscall* CIFDraggedStatic_GetDragId)(CGWnd* pDragged);                                  // 0x634A40
-// CIFEquipment (unported, index GetAvatarItemIndex): the avatar slot (0 .. 4) holding pItem, -1.
-extern int (__thiscall* CIFEquipment_GetAvatarItemIndex)(CGWnd* pEquipment, CSOItem* pItem);          // 0x6AB7D0
 // The item mall (window 50, unported): its trunk (child 102), the trunk's inventory list.
 extern CIFWnd* (__thiscall* CIFItemMall_GetTrunk)(CIFWnd* pItemMall);                                 // 0x7BD330
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
@@ -1540,7 +1539,7 @@ char CIFInventory::DefaultReject(CGWnd* pSource, int arg2, int /*nDepth*/)
                 // An avatar item goes back from its avatar slot.
                 if ( CGWnd* pEquipment = pSource->GetParent() )
                 {
-                    const int nAvatarSlot = CIFEquipment_GetAvatarItemIndex(pEquipment, pItem);
+                    const int nAvatarSlot = static_cast<CIFEquipment*>(pEquipment)->GetAvatarItemIndex(pItem);
                     if ( nAvatarSlot != -1 )
                         g_pCGInterface->SendItemMovePacket(AREA_AVATAR, nAvatarSlot, pTarget->GetSlotKind(),
                                                            pTarget->m_nSourceIndex, 1, 0);

@@ -28331,3 +28331,66 @@ sro_client	0x89c380	sub_89C380	CNetProcessThird::~CNetProcessThird (deleting)
 sro_client	0x8a1b10	sub_8A1B10	CNetProcessThird::ReturnZeroForArgument (dispatch)
 sro_client	0x8a4010	RegisterPacketHandlers	CNetProcessThird::RegisterPacketHandlers
 sro_client	0x8a1360	OnPacketUpdateListEntryValue	CNetProcessThird::OnStockQuantityUpdate
+sro_client	0x6ab480	sub_6AB480	CIFEquipment::DestroyObject
+sro_client	0x6ab4b0	sub_6AB4B0	CIFEquipment::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6ab4c0	sub_6AB4C0	CIFEquipment::CIFEquipment
+sro_client	0x6ab5b0	sub_6AB5B0	CIFEquipment::GetClassMetadataAddress (vslot 0)
+sro_client	0x6ab5c0	sub_6AB5C0	CIFEquipment::~CIFEquipment
+sro_client	0x6ab690	sub_6AB690	CIFEquipment::UpdatePreviewModel
+sro_client	0x6ab6b0	sub_6AB6B0	CIFEquipment::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6ab6e0	sub_6AB6E0	CIFEquipment::GetEquipSlotObject
+sro_client	0x6ab700	sub_6AB700	CIFEquipment::FindMatchingEquippedSlot
+sro_client	0x6ab780	sub_6AB780	CIFEquipment::GetAvatarSlotWnd
+sro_client	0x6ab7a0	sub_6AB7A0	CIFEquipment::AreAvatarSlotsEmpty
+sro_client	0x6ab7d0	sub_6AB7D0	CIFEquipment::GetAvatarItemIndex
+sro_client	0x6ab800	sub_6AB800	CIFEquipment::GetAvatarSlotItem
+sro_client	0x6ab820	sub_6AB820	CIFEquipment::OnCreateComplete (vslot 49)
+sro_client	0x6ab830	sub_6AB830	CIFEquipment::SetAmmunitionQuantity
+sro_client	0x6ab850	sub_6AB850	CIFEquipment::GetEquipSlotWnd
+sro_client	0x6ab870	sub_6AB870	CIFEquipment::SetSlotTooltipContext
+sro_client	0x6ab8a0	sub_6AB8A0	CIFEquipment::StartSlotFlash1
+sro_client	0x6ab8c0	sub_6AB8C0	CIFEquipment::StartSlotFlash2
+sro_client	0x6ab8e0	sub_6AB8E0	CIFEquipment::RefreshChangedItems
+sro_client	0x6ab920	sub_6AB920	CIFEquipment::OnRotateLeft
+sro_client	0x6ab960	sub_6AB960	CIFEquipment::OnRotateRight
+sro_client	0x6ab9a0	sub_6AB9A0	CIFEquipment::OnRotateReset
+sro_client	0x6ab9c0	sub_6AB9C0	CIFEquipment::HasArmorSet
+sro_client	0x6aba20	sub_6ABA20	CIFEquipment::ShowEquipSkills
+sro_client	0x6aba50	sub_6ABA50	CIFEquipment::GetHelpOverlay
+sro_client	0x6abb20	sub_6ABB20	CIFEquipment::~CIFEquipment (CTextBoard thunk, compiler)
+sro_client	0x6abb30	sub_6ABB30	STypeID::IsTypeId_3_1_7_5
+sro_client	0x6abb70	sub_6ABB70	STypeID::IsTypeId_3_1_13_3
+sro_client	0x6abbb0	sub_6ABBB0	CIFEquipment::GetClassMetadataValue (vslot 1)
+sro_client	0x6abbc0	sub_6ABBC0	CIFEquipment::CreateObject
+sro_client	0x6abc30	sub_6ABC30	CIFEquipment::~CIFEquipment (scalar deleting, vslot 2)
+sro_client	0x6abc50	sub_6ABC50	CIFEquipment::UpdateCharacterPreview
+sro_client	0x6abcd0	sub_6ABCD0	CIFEquipment::GetAvatarSlotIndex
+sro_client	0x6abd50	sub_6ABD50	CIFEquipment::SumEquipmentRepairCost
+sro_client	0x6abde0	sub_6ABDE0	CIFEquipment::UpdateSlotVisibility
+sro_client	0x6abf60	sub_6ABF60	CIFEquipment::ToggleAvatarView
+sro_client	0x6abf80	sub_6ABF80	CIFEquipment::HasEquipmentType
+sro_client	0x6ac010	sub_6AC010	CIFEquipment::SetVisible (vslot 23)
+sro_client	0x6ac080	sub_6AC080	CIFEquipment::SetAvatarMode
+sro_client	0x6ac0a0	sub_6AC0A0	CIFEquipment::GetHwanSocketBonus
+sro_client	0x6ac1c0	sub_6AC1C0	CIFEquipment::OnCreate (vslot 10)
+sro_client	0x6acb30	sub_6ACB30	CIFEquipment::OnDestroy (vslot 11)
+sro_client	0x6ad0b0	sub_6AD0B0	CIFEquipment::ClearEquipment
+sro_client	0x6ad180	sub_6AD180	CIFEquipment::DefaultReject (vslot 28)
+sro_client	0x6ad860	sub_6AD860	CIFEquipment::DispatchEnabledPhases (vslot 13)
+sro_client	0x6ae1b0	sub_6AE1B0	CIFEquipment::UpdateEquipSlot
+sro_client	0x6ae4e0	sub_6AE4E0	CIFEquipment::ConsumeAmmunition
+sro_client	0x6ae5b0	sub_6AE5B0	CIFEquipment::SetAvatarSlotItem
+sro_client	0x6aea80	sub_6AEA80	CIFEquipment::RefreshAvatarEquipment
+sro_client	0x6aeba0	sub_6AEBA0	CIFEquipSkillSlotWnd::DestroyObject
+sro_client	0x6aebd0	sub_6AEBD0	CIFEquipSkillSlotWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6aebe0	sub_6AEBE0	CIFEquipSkillSlotWnd::CIFEquipSkillSlotWnd
+sro_client	0x6aec00	sub_6AEC00	CIFEquipSkillSlotWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6aec10	sub_6AEC10	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd
+sro_client	0x6aec30	sub_6AEC30	CIFEquipSkillSlotWnd::SetSkill
+sro_client	0x6aeca0	sub_6AECA0	CIFEquipSkillSlotWnd::ClearSkills
+sro_client	0x6aece0	sub_6AECE0	CIFEquipSkillSlotWnd::ClearQuickSlotSkills
+sro_client	0x6aed30	sub_6AED30	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (CTextBoard thunk, compiler)
+sro_client	0x6aed40	sub_6AED40	CIFEquipSkillSlotWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6aed50	sub_6AED50	CIFEquipSkillSlotWnd::CreateObject
+sro_client	0x6aedc0	sub_6AEDC0	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (scalar deleting, vslot 2)
+sro_client	0x6aede0	sub_6AEDE0	CIFEquipSkillSlotWnd::OnCreate (vslot 10)

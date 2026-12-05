@@ -1,4 +1,5 @@
 #include "CIFStoreForPackage.h"
+#include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CIFCOS.h"
 #include "CIFSlotWithHelpForPackage.h"
@@ -43,8 +44,6 @@ class CIFMainPopup;
 // CIFMainPopup (unported): the inventory / equipment panels.
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                              // 0x6A1D50
-// CIFEquipment (unported): the repair costs of the equipment.
-extern int  (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);                           // 0x6ABD50
 // CIFCOSManager / CIFCOSStatus (unported): the status window of a COS; its pet details box.
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
@@ -496,7 +495,7 @@ void CIFStoreForPackage::OnTabClicked()
 void CIFStoreForPackage::OnRepairAllClicked()
 {
     CIFMainPopup* pPopup = g_pCGInterface->GetMainPopup();
-    const int nCost = CIFEquipment_SumEquipmentRepairCost(CIFMainPopup_GetSecondPanel(pPopup))
+    const int nCost = static_cast<CIFEquipment*>(CIFMainPopup_GetSecondPanel(pPopup))->SumEquipmentRepairCost()
                     + CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SumRepairCost();
     if ( nCost )
     {

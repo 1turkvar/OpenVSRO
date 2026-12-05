@@ -1,4 +1,5 @@
 #include "CICharactor.h"
+#include "CIFEquipment.h"
 #include "CCObjCharacter.h"               // the character model (m_pAnimation)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
@@ -1354,7 +1355,6 @@ extern void (__thiscall* FinishSkillAction)(CIEntity* pDeco);                   
 class CIFMainPopup;
 class CIFEquipment;
 extern CIFEquipment* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot);        // 0x6AB6E0
 extern void (__thiscall* CIFQuickStateWnd_SetPrimaryFill)(CGWnd* pWnd, float fFill);             // 0x55E2D0
 extern void (__thiscall* CIFQuickStateWnd_SetSecondaryFill)(CGWnd* pWnd, float fFill);           // 0x55E300
 extern void (__thiscall* CIFQuickStateHalfWnd_SetFill)(CGWnd* pWnd, float fFill);                // 0x55E0B0
@@ -2053,7 +2053,7 @@ void CICharactor::UpdateNameColor()
         // The equipment window's slot 8 item decides the job war sides.
         CIFMainPopup*   pPopup = g_pCGInterface->GetMainPopup();   // inlined 0x798D00
         CIFEquipment*   pEquip = CIFMainPopup_GetSecondPanel(pPopup);
-        CSOItem*        pSlot  = CIFEquipment_GetEquipSlotObject(pEquip, 8);
+        CSOItem*        pSlot  = pEquip->GetEquipSlotObject(8);
         int  bAttackable   = 0;
         BYTE byFaction     = AsUser(this)->m_byPvpCape;
         BYTE byLocalFaction = g_pLocalPlayer->m_byPvpCape;

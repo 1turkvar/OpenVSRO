@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
 #include "CIFCOS.h"
@@ -119,8 +120,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CIFEquipment: the item of equipment slot nSlot (its m_bValid is set while an item is in it).
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
 // CIFChatViewer (control 1): append a chat line.
 extern void (__thiscall* CIFChatViewer_AppendChatMessage)(CIFWnd* pViewer, int nAlpha, DWORD dwColor,
                                                           const wchar_t* pszText, int nArg4, int nArg5); // 0x7ACA30
@@ -1123,7 +1122,7 @@ void CGInterface::SetCursor(int nCursor)
 void CGInterface::UpdateCachedIndex()
 {
     CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
-    m_dw61C = CACHED_INDEX_EMPTY - (CIFEquipment_GetEquipSlotObject(pEquipment, EQUIP_SLOT_6)->IsValid() != 0);
+    m_dw61C = CACHED_INDEX_EMPTY - (static_cast<CIFEquipment*>(pEquipment)->GetEquipSlotObject(EQUIP_SLOT_6)->IsValid() != 0);
 }
 
 // 0x777C30
@@ -3512,9 +3511,6 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
 // 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
 extern DWORD g_dwAutoMobItemRefObjId;
 // CIFEquipment / CIFMagicStateBoard / CNIFWorldMap (unported).
-extern CSOItem* (__thiscall* CIFEquipment_GetAvatarSlotItem)(CIFWnd* pEquipment, int nSlot);      // 0x6AB800
-extern BYTE     (__thiscall* CIFEquipment_AreAvatarSlotsEmpty)(CIFWnd* pEquipment);               // 0x6AB7A0
-extern int      (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);            // 0x6ABD50
 extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
 extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
 
@@ -3712,7 +3708,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 break;
             case 7:
-                if ( !(CIFEquipment_SumEquipmentRepairCost(pEquipment) + pInventory->SumRepairCost()) )
+                if ( !(static_cast<CIFEquipment*>(pEquipment)->SumEquipmentRepairCost() + pInventory->SumRepairCost()) )
                 {
                     PostClientError(6280);
                     return 0;
@@ -3747,7 +3743,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                             return 0;
                         }
                     }
-                    if ( pEquipment && !CIFEquipment_AreAvatarSlotsEmpty(pEquipment) )
+                    if ( pEquipment && !static_cast<CIFEquipment*>(pEquipment)->AreAvatarSlotsEmpty() )
                     {
                         PostClientError(6290);
                         return 0;
@@ -3821,7 +3817,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 }
                 if ( nTargetArea == kAvatarArea )
                 {
-                    CSOItem* pAvatar = CIFEquipment_GetAvatarSlotItem(pEquipment, nTargetSlot);
+                    CSOItem* pAvatar = static_cast<CIFEquipment*>(pEquipment)->GetAvatarSlotItem(nTargetSlot);
                     if ( pAvatar && STypeID(pAvatar->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
                     {
                         ShowTextMessage(this, 5, L"UIIT_MSG_NASRUN_WEAR_EXTENSION_ITEM_NOT_USE");

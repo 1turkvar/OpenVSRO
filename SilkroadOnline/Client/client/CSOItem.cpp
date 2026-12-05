@@ -1,4 +1,5 @@
 #include "CSOItem.h"
+#include "CIFEquipment.h"
 
 #include <stdlib.h>                             // free (the timed effects: ::operator new is malloc here)
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -28,7 +29,6 @@ class CIFMainPopup;
 class CIFEquipment;
 extern CIFEquipment*  (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);           // 0x6A1D50
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);              // 0x6A1D80
-extern CSOItem*       (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFEquipment* pEquip, int nSlot); // 0x6AB6E0
 // The equipped pieces of the set dwSetId on the character model (CCObjCharacter, owner unresolved;
 // the key is a byte in the original map).
 extern int  (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
@@ -1082,8 +1082,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
         {
             for (int nSlot = 0; nSlot <= ARMOR_SLOT_LAST; ++nSlot)
             {
-                CSOItem* pWorn = CIFEquipment_GetEquipSlotObject(
-                    CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()), nSlot);
+                CSOItem* pWorn = static_cast<CIFEquipment*>(CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()))->GetEquipSlotObject(nSlot);
                 if (pWorn->m_bValid && pWorn->GetRefObjData()
                     && STypeID(pWorn->GetRefObjData()->wTypeBits).IsGarment())
                     return false;
@@ -1093,8 +1092,7 @@ bool CSOItem::CheckRequirements(WORD wChecks)
         {
             for (int nSlot = 0; nSlot <= ARMOR_SLOT_LAST; ++nSlot)
             {
-                CSOItem* pWorn = CIFEquipment_GetEquipSlotObject(
-                    CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()), nSlot);
+                CSOItem* pWorn = static_cast<CIFEquipment*>(CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup()))->GetEquipSlotObject(nSlot);
                 if (pWorn->m_bValid && pWorn->GetRefObjData())
                 {
                     STypeID worn(pWorn->GetRefObjData()->wTypeBits);

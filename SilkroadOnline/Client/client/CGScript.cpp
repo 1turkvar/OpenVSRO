@@ -1,4 +1,5 @@
 #include "Landscape/MapEngine/SWorld.h"          // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "CIFEquipment.h"
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (IsLineWalkable)
 #include "CGScript.h"
 #include "SGWndRuntimeClass.h"
@@ -157,8 +158,6 @@ extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // CIFMainPopup (control 25): its second panel, the equipment window.
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
-// CIFEquipment: the item of avatar slot nSlot.
-extern CSOItem* (__thiscall* CIFEquipment_GetAvatarSlotItem)(CIFWnd* pEquipment, int nSlot);      // 0x6AB800
 
 namespace
 {
@@ -4205,7 +4204,7 @@ void CGScript::SaveGameData(DWORD dwObjectId)
     {
         for ( int nSlot = 0; nSlot < kAvatarSlots; ++nSlot )
         {
-            CSOItem* pItem = CIFEquipment_GetAvatarSlotItem(pEquipment, nSlot);
+            CSOItem* pItem = static_cast<CIFEquipment*>(pEquipment)->GetAvatarSlotItem(nSlot);
             if ( pItem->IsValid() )
                 pClone->ApplyItemVisualChange(pItem->GetRefItemId());
         }
