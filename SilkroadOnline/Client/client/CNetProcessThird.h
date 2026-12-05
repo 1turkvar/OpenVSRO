@@ -86,6 +86,16 @@ public:
     void OnOpenMarketTicketTime(CMsgStreamBuffer* pMsg);
     // 0x899CF0 [0x325C]: a timed effect of an own COS (its item and the COS window follow).
     void OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg);
+    // 0x89F710 [0x325E]: a timed effect of an own COS ended (a pet inventory extension gives its slots back).
+    void OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg);
+    // 0x89C3A0 [0xB30D]: the answer of a whisper block / admit request (the block window, a message).
+    void OnWhisperBlockResult(CMsgStreamBuffer* pMsg);
+    // 0x89C620 [0xB478]: result 1 the training camp invitations (the honor rank window), 2 an error (29).
+    void OnTrainingCampInvitations(CMsgStreamBuffer* pMsg);
+    // 0x89B7B0 [0xB483]: the training camp member buffs started / restored / ended (interface message 8).
+    void OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg);
+    // 0x8999B0 [0x3122]: the fatigue-system play time (interface message 9, the under menu bar mode).
+    void OnFatigueTime(CMsgStreamBuffer* pMsg);
     // 0x899E60 [0x325D]: the duration of an own COS's timed effect.
     void OnCosTimedEffectDuration(CMsgStreamBuffer* pMsg);
     // 0x899F40 [0x34AA]: result 1 an avatar item with a new magic option, 2 an error (32).

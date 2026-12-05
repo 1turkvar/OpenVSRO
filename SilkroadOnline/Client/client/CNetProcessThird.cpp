@@ -13,6 +13,12 @@
 #include "CIFMainPopup.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
+#include "CIFCOSInventory.h"
+#include "CNIFBlockWnd.h"
+#include "CNIFUnderMenuBar.h"
+#include "SBufStatusEntry.h"              // LookupBufStatusByName
+#include "StringConvert.h"               // MultiToWide
+#include <stdio.h>                      // swprintf_s
 #include "CSOItem.h"
 #include "CGame.h"                      // g_Game: the server clock
 #include "Data/CItemData.h"
@@ -54,6 +60,14 @@ extern void (__thiscall* SCOSInfo_AddTimedEntry)(SCOSInfo* pCos, DWORD dwId, BYT
 extern void (__thiscall* SCOSInfo_SetTimedEntryDuration)(SCOSInfo* pCos, BYTE byValue, DWORD dwSeconds);     // 0x9A09D0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
+// 0x7A4FC0 (CIFCOSInfo, index ClearStatusSlots; usercall esi = the window): the status slots are deleted.
+extern void (__thiscall* CIFCOSInfo_ClearStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A4FC0
+// SCOSInfo (unported members): the timed entry byValue is freed and erased; the cooldown dwKey (bByKey)
+// or else the first one is erased.
+extern void (__thiscall* SCOSInfo_RemoveTimedEntry)(SCOSInfo* pCos, BYTE byValue);                 // 0x9A0A30
+extern void (__thiscall* SCOSInfo_RemoveCooldown)(SCOSInfo* pCos, int bByKey, DWORD dwKey);        // 0x9A0870
+// 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
+extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
 extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
 // 0x800030 (CIFMagicStateBoard, index HasState).
@@ -114,6 +128,21 @@ namespace
     const BYTE  CAMP_BUFF_SAVED         = 7;
     const BYTE  CAMP_BUFF_ENDED_8       = 8;
     const BYTE  CAMP_BUFF_ENDED_9       = 9;
+    const BYTE  CAMP_BUFF_ERROR         = 2;        // OnTrainingCampMemberBuffs
+    const BYTE  COS_TYPE_ATTACK_PET     = 3;        // SCOSInfo::byType (inline test 0x99DD70)
+    const BYTE  TIMED_EFFECT_PET_INVENTORY = 1;     // OnCosTimedEffectEnded: the pet inventory extension
+    const BYTE  BLOCK_RESULT_OK         = 0;        // OnWhisperBlockResult results
+    const BYTE  BLOCK_RESULT_NAME_EXISTS = 1;
+    const BYTE  BLOCK_RESULT_NOT_ALLOWED = 2;
+    const BYTE  BLOCK_RESULT_LIST_FULL  = 3;
+    const BYTE  BLOCK_KIND_BLOCK        = 1;        // OnWhisperBlockResult kinds
+    const BYTE  BLOCK_KIND_ADMIT        = 2;
+    const int   COMMUNITY_CONTROL_BLOCK = 0x3B;     // the block window in the community tab window
+    const int   INTERFACE_MESSAGE_FATIGUE = 9;      // CGInterface_SendMessageByType types
+    const int   FATIGUE_MODE_FULL       = 0;        // OnFatigueTime modes (the state ids of message 9)
+    const int   FATIGUE_MODE_HALF       = 1;
+    const int   FATIGUE_MODE_NONE       = 2;
+    const DWORD NIF_UNDER_MENU_BAR      = 175;      // CNInterfaceResource::GetInterface
 
     // The reputation window shows the reputation entries again (when it is open).
     void RefreshReputationWnd()
@@ -175,9 +204,9 @@ namespace
         { 0xB160, &CNetProcessThird::OnSkipResultB160 },  // 0x899580
         { 0x325C, &CNetProcessThird::OnCosTimedEffectAdded },  // 0x899CF0
         { 0x325D, &CNetProcessThird::OnCosTimedEffectDuration },  // 0x899E60
-        { 0x325E, NULL },  // 0x89F710
+        { 0x325E, &CNetProcessThird::OnCosTimedEffectEnded },
         { 0xB121, &CNetProcessThird::OnStockQuantityUpdate },
-        { 0xB30D, NULL },  // 0x89C3A0
+        { 0xB30D, &CNetProcessThird::OnWhisperBlockResult },
         { 0xB168, &CNetProcessThird::OnResult2Error1 },  // 0x8995E0
         { 0xB470, &CNetProcessThird::OnTrainingCampOpened },  // 0x899630
         { 0x3C81, &CNetProcessThird::OnTrainingCampData },  // 0x8986C0
@@ -188,13 +217,13 @@ namespace
         { 0xB475, &CNetProcessThird::OnResult2Error29 },  // 0x8998A0
         { 0xB476, &CNetProcessThird::OnResult2Error29 },  // 0x8998F0
         { 0xB477, &CNetProcessThird::OnTrainingCampNoticeUpdated },  // 0x899940
-        { 0xB478, NULL },  // 0x89C620
+        { 0xB478, &CNetProcessThird::OnTrainingCampInvitations },
         { 0x3C80, NULL },  // 0x8A2110
         { 0x3C82, &CNetProcessThird::OnTrainingCampBuff },  // 0x89BCC0
         { 0x3C86, &CNetProcessThird::OnTrainingCampBuffTime },  // 0x89BF00
-        { 0xB483, NULL },  // 0x89B7B0
+        { 0xB483, &CNetProcessThird::OnTrainingCampMemberBuffs },
         { 0x3C87, &CNetProcessThird::OnTrainingCampHonorBuff },  // 0x89BAE0
-        { 0x3122, NULL },  // 0x8999B0
+        { 0x3122, &CNetProcessThird::OnFatigueTime },
         { 0x34AA, &CNetProcessThird::OnItemGranted },  // 0x899F40
         { 0x325F, &CNetProcessThird::OnItemParamTimerStarted },  // 0x89A0D0
         { 0x3261, &CNetProcessThird::OnItemParamTimerEnded },  // 0x89A1A0
@@ -591,6 +620,274 @@ void CNetProcessThird::OnCosTimedEffectAdded(CMsgStreamBuffer* pMsg)
         }
     }
     pCosObject->AddTimer(TIMER_COS_EFFECT, 1000);
+}
+
+// 0x89F710 [0x325E]: a timed effect of a COS ended: a pet-inventory extension (kind 1, not on an attack
+// pet) gives its extra slots back, the effect and the first cooldown are dropped and the COS window
+// follows.
+void CNetProcessThird::OnCosTimedEffectEnded(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwCosId = 0;
+    DWORD dwItemId = 0;
+    BYTE  byValue = 0;
+    *pMsg >> dwCosId;
+    *pMsg >> dwItemId;
+    *pMsg >> byValue;
+    if ( !CIGIDObject::GetGidObject(dwCosId) )
+        return;
+    SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+    if ( !pCos )
+        return;
+
+    if ( pCos->byType != COS_TYPE_ATTACK_PET && byValue == TIMED_EFFECT_PET_INVENTORY )   // inline 0x99DD70
+    {
+        CItemData* pItem = g_GlobalDataManager.FindItemDataOnDemand(dwItemId);
+        if ( !pItem->GetExtra() )
+            return;
+        SBufStatusEntry* pBuff = LookupBufStatusByName(TIMED_EFFECT_PARAM_COS, &g_strCosInventoryBuffName);
+        if ( !pBuff )
+            return;
+        pCos->dwItemCount -= pBuff->vecParams[0];
+    }
+    SCOSInfo_RemoveTimedEntry(pCos, byValue);
+    SCOSInfo_RemoveCooldown(pCos, 0, 0);
+
+    CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true));
+    if ( !pCosWnd )
+        return;
+    DWORD dwShownCos = 0;
+    if ( *pCosWnd->GetCosId(&dwShownCos) != dwCosId )
+        return;
+    if ( pCosWnd->GetInfoWnd() )
+        CIFCOSInfo_ClearStatusSlots(pCosWnd->GetInfoWnd());
+    if ( pCosWnd->GetInventoryWnd() )
+        pCosWnd->GetInventoryWnd()->SetPet(dwCosId);
+}
+
+// 0x89C3A0 [0xB30D]: the answer of a whisper block request: result 0 the block window follows (kind 1
+// blocked / 2 admitted, with a system message), results 1 .. 3 an error text.
+void CNetProcessThird::OnWhisperBlockResult(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    BYTE byResult = 0;
+    *pMsg >> byKind;
+    *pMsg >> byResult;
+    switch ( byResult )
+    {
+    case BLOCK_RESULT_OK:
+    {
+        LString  strName;
+        LWString strWideName;
+        *pMsg >> strName;
+        MultiToWide(strName.c_str(), &strWideName);
+        // 0x58EEB0: the block window, child 0x3B of the community tab window.
+        CNIFWnd* pCommunityTab = static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityTabWnd());
+        CNIFBlockWnd* pBlockWnd = static_cast<CNIFBlockWnd*>(pCommunityTab->FindChildById(COMMUNITY_CONTROL_BLOCK));
+        pBlockWnd->OnServerBlockResult(byKind, &strWideName);
+        const wchar_t* pszFormat = NULL;
+        if ( byKind == BLOCK_KIND_BLOCK )
+            pszFormat = g_TextStringManager.GetText(L"UIIT_MSG_CHAT_WHISPER_BLOCK")->c_str();
+        else if ( byKind == BLOCK_KIND_ADMIT )
+            pszFormat = g_TextStringManager.GetText(L"UIIT_MSG_CHAT_WHISPER_ADMISSION")->c_str();
+        if ( pszFormat )
+        {
+            wchar_t szText[256];
+            swprintf_s(szText, 256, pszFormat, strWideName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        break;
+    }
+    case BLOCK_RESULT_NAME_EXISTS:
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_COSPETERR_PETNAME_SUMENESS")->c_str());
+        break;
+    case BLOCK_RESULT_NOT_ALLOWED:
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_ALIAS_ACTION_ERR_NOTALLOW")->c_str());
+        break;
+    case BLOCK_RESULT_LIST_FULL:
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_STT_BLOCKMAN_DELETE_LISTFULL")->c_str());
+        break;
+    default:
+        // Result 4: a Korean debug text into the no-op trace nullsub_1 (0x49D620).
+        break;
+    }
+}
+
+// 0x89C620 [0xB478]: result 1 the training camp invitations (the honor rank window opens), 2 an error (29).
+void CNetProcessThird::OnTrainingCampInvitations(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        LString  strName;
+        LString  strText;
+        LWString strWideName;
+        LWString strWideText;
+        g_charDependentData.ClearInvitations();
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            DWORD dwValue00 = 0;
+            BYTE  byValue04 = 0;
+            BYTE  byValue24 = 0;
+            BYTE  byValue25 = 0;
+            DWORD dwValue28 = 0;
+            *pMsg >> dwValue00;
+            *pMsg >> byValue04;
+            *pMsg >> strName;
+            *pMsg >> byValue24;
+            *pMsg >> byValue25;
+            *pMsg >> dwValue28;
+            *pMsg >> strText;
+            MultiToWide(strName.c_str(), &strWideName);
+            MultiToWide(strText.c_str(), &strWideText);
+            g_charDependentData.AddInvitation(dwValue00, byValue04, strWideName, byValue24, byValue25,
+                                              dwValue28, strWideText);
+        }
+        g_pCGInterface->ToggleApprenticeShipHonorRankWnd(1);
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(29, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x89B7B0 [0xB483]: the training camp member buffs (interface message 8): kind 0 started (a notice
+// for another member's buff), 1 restored, 2 an error, 5 / 8 / 9 ended.
+void CNetProcessThird::OnTrainingCampMemberBuffs(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    BYTE  byCount = 0;
+    DWORD dwMinutes = 0;
+    DWORD dwKey = 0;
+    DWORD dwValue = 0;
+    switch ( byKind )
+    {
+    case CAMP_BUFF_STARTED_0:
+    {
+        // The time is not reset per entry: an entry of 0 minutes reuses the time before (as the original).
+        DWORD dwTimeMs = 0;
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            *pMsg >> dwMinutes;
+            *pMsg >> dwKey;
+            *pMsg >> dwValue;
+            if ( dwMinutes )
+                dwTimeMs = MS_PER_MINUTE * dwMinutes;
+            // (The original also passes the minutes, which the function does not read.)
+            g_charDependentData.AddTrainingCampMemberValue(dwKey, dwValue);
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1, dwTimeMs + 1, 0, 1, 0);
+            STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByKey(dwKey);
+            if ( pMember && !(pMember->strName == g_pLocalPlayer->GetCharName()) )   // inline 0x989D20
+                g_pCGInterface->ShowSystemMessageFormat(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_RECIEVE_BUFF")->c_str(),
+                                                        pMember->strName.c_str());
+        }
+        break;
+    }
+    case CAMP_BUFF_STARTED_1:
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            *pMsg >> dwMinutes;
+            *pMsg >> dwKey;
+            *pMsg >> dwValue;
+            if ( dwMinutes )
+            {
+                g_charDependentData.AddTrainingCampMemberValue(dwKey, dwValue);
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 1,
+                                              MS_PER_MINUTE * dwMinutes, 0, 1, 0);
+            }
+        }
+        break;
+    case CAMP_BUFF_ERROR:
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TC_PASS_ERROR")->c_str());
+        break;
+    case CAMP_BUFF_ENDED_5:
+    case CAMP_BUFF_ENDED_8:
+    case CAMP_BUFF_ENDED_9:
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            *pMsg >> dwMinutes;
+            *pMsg >> dwKey;
+            *pMsg >> dwValue;
+            if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_HONOR_BUFF, dwKey) )
+            {
+                CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwKey, 0, 0, 0, 1, 0);
+                g_charDependentData.EraseTrainingCampValue(dwKey);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x8999B0 [0x3122]: the play time of the fatigue system (Vietnam): the window of hours [start, end)
+// splits it into full (100%), half (50%) and no (0%) reward; the state icon (interface message 9) and
+// the mode tooltip of the under menu bar follow.
+void CNetProcessThird::OnFatigueTime(CMsgStreamBuffer* pMsg)
+{
+    // Function statics of the original (0xEEC004 / 0xEEC005, guard 0xEEC008).
+    static BYTE s_byStartHour = 0;
+    static BYTE s_byEndHour = 0;
+
+    WORD wPlayTime = 0;
+    BYTE byStartHour = 0;
+    BYTE byEndHour = 0;
+    *pMsg >> wPlayTime;
+    *pMsg >> byStartHour;
+    *pMsg >> byEndHour;
+    if ( byStartHour && byEndHour && byStartHour < 24 && byEndHour < 24 && byStartHour < byEndHour )
+    {
+        s_byStartHour = byStartHour;
+        s_byEndHour = byEndHour;
+    }
+    g_pCGInterface->m_wInputState = wPlayTime;          // inline setter 0x777BB0
+    if ( g_Game.m_settings.dwLanguage == 1 && wPlayTime >= 60000 )   // the settings accessor 0x4F9CA0
+        return;
+
+    int nMode;
+    if ( wPlayTime <= 3600 * s_byStartHour )
+        nMode = FATIGUE_MODE_FULL;
+    else
+        nMode = wPlayTime > 3600 * s_byEndHour ? FATIGUE_MODE_NONE : FATIGUE_MODE_HALF;
+
+    switch ( nMode )
+    {
+    case FATIGUE_MODE_FULL:
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 1,
+                                      (WORD)(3600 * s_byStartHour - wPlayTime), 0, 1, 0);
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_100")->c_str());
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
+        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
+        break;
+    case FATIGUE_MODE_HALF:
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 1,
+                                      (WORD)(3600 * s_byEndHour - wPlayTime), 0, 1, 0);
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_50")->c_str());
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
+        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 0, 0, 0, 1, 0);
+        break;
+    case FATIGUE_MODE_NONE:
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_NONE, 1, 0, 0, 1, 0);
+        g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_0")->c_str());
+        if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_FULL, 0, 0, 0, 1, 0);
+        else if ( CIFMagicStateBoard_HasState(MagicStateBoard(), INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF) )
+            CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_FATIGUE, FATIGUE_MODE_HALF, 0, 0, 0, 1, 0);
+        break;
+    }
+    static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))->UpdateModeTooltip(nMode);
 }
 
 // 0x899E60 [0x325D]: the duration of a COS's timed effect (the COS window follows).

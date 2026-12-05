@@ -5,6 +5,7 @@
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
+#include "SBufStatusEntry.h"               // LookupBufStatusByName (0x82F2B0)
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
 #include "CIFHelperBubbleWindow.h"              // SetTipText
 #include "CNIFUnderMenuBar.h"
@@ -92,16 +93,6 @@ extern LWString    CIFCOSCommand_GetCommandTooltip(DWORD dwCosId, DWORD dwComman
 extern BYTE g_byAlchemyTab;
 // 0x591500 (index GetByteField0x7A0, owner unresolved): the byte at +0x7A0 of the alchemy window.
 extern BYTE (__thiscall* GetByteField0x7A0)(CNIFWnd* pWnd);
-// --- the buff-status table (0x82F2B0 LookupBufStatusByName, free; stdcall, `retn 8`) ---
-// The entry it returns: a parameter vector at +0x2C (the rest is not read here).
-struct SBufStatusEntry
-{
-    BYTE              abHeader[0x2C];     // +0x00 .. +0x2B (not read)
-    LVector<int>::Type vecParams;         // +0x2C the parameters ([0] = the pet inventory bonus)
-};
-C_ASSERT(offsetof(SBufStatusEntry, vecParams) == 0x2C);
-// dwCode is not read by the function; pName is the map key.
-extern SBufStatusEntry* __stdcall LookupBufStatusByName(DWORD dwCode, const LString* pName);   // 0x82F2B0
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
 // --- the source windows of a quick-bar item (unported) ---
