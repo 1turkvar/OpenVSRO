@@ -1,5 +1,6 @@
 #include "CNIFAllianceSlot.h"
 #include "CNIFStatic.h"
+#include "CNIFAllianceGuild.h"                    // the row's parent
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SAllianceGuild.h"
 #include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
@@ -17,12 +18,6 @@ SGWndRuntimeClass g_CNIFAllianceSlotRuntimeClass("CNIFAllianceSlot", CNIFAllianc
 // OnBindControls (0x57FDC0), stored by the dynamic initializer 0xD66260; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFAllianceSlotMessageMap_D8C430;
-
-// --- foreign (unported) ---
-// CNIFAllianceGuild (the alliance list, the row's parent): select the guild dwGuildId.
-extern void (__thiscall* CNIFAllianceGuild_SelectGuild)(CGWnd* pList, DWORD dwGuildId);              // 0x57E680
-// CNIFAllianceGuild: take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFAllianceGuild_RegisterSlot)(CGWnd* pList, CNIFAllianceSlot* pSlot);     // 0x57FC70
 
 namespace
 {
@@ -97,7 +92,7 @@ void* CNIFAllianceSlot::GetSharedDispatchMetadata()
 char CNIFAllianceSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_dwGuildId )
-        CNIFAllianceGuild_SelectGuild(GetParent(), m_dwGuildId);
+        static_cast<CNIFAllianceGuild*>(GetParent())->SelectGuild(m_dwGuildId);
     return 1;
 }
 
@@ -109,7 +104,7 @@ int CNIFAllianceSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgume
     m_pName->SetVisible(0);
     m_pMemberCount->SetVisible(0);
     FindChildById(CONTROL_DECORATION)->SetVisible(0);
-    CNIFAllianceGuild_RegisterSlot(GetParent(), this);
+    static_cast<CNIFAllianceGuild*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
@@ -137,7 +132,7 @@ void CNIFAllianceSlot::SetGuild(DWORD dwGuildId)
 
     m_pName->SetText(pGuild->strName.c_str());
     m_pMemberCount->SetTextFormatted(g_TextStringManager.GetText(kMemberCountText)->c_str(),
-                                     (int)pGuild->byMemberCount);
+                                     (int)pGuild->byLevel);
     m_pName->SetVisible(1);
     m_pMemberCount->SetVisible(1);
     FindChildById(CONTROL_DECORATION)->SetVisible(1);

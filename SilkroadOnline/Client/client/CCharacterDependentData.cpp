@@ -830,17 +830,17 @@ int CCharacterDependentData::CountGuildMembersWithRole(BYTE byRole)
 }
 
 // 0x999120
-void CCharacterDependentData::AddAllianceGuild(DWORD dwGuildId, BYTE byMemberCount, const LWString& strName,
-                                               const LWString& strMasterName, DWORD dwValue40, BYTE byValue44)
+void CCharacterDependentData::AddAllianceGuild(DWORD dwGuildId, BYTE byLevel, const LWString& strName,
+                                               const LWString& strMasterName, DWORD dwMasterRefObjId, BYTE byMemberCount)
 {
     Assert(!IsAllianceGuild(dwGuildId), 1568, "!IsAllianceGuild(dwGuildID)");
     SAllianceGuild* pGuild = new SAllianceGuild;
     pGuild->dwGuildId     = dwGuildId;
-    pGuild->byMemberCount = byMemberCount;
+    pGuild->byLevel       = byLevel;
     pGuild->strName       = strName;
     pGuild->strMasterName = strMasterName;
-    pGuild->byValue44     = byValue44;
-    pGuild->dwValue40     = dwValue40;
+    pGuild->byMemberCount = byMemberCount;
+    pGuild->dwMasterRefObjId = dwMasterRefObjId;
     m_guild.mapAllianceGuilds.insert(LMap<DWORD, SAllianceGuild*>::Type::value_type(dwGuildId, pGuild));
 }
 
@@ -897,22 +897,22 @@ bool CCharacterDependentData::SetAllianceGuildName(DWORD dwGuildId, const LWStri
 }
 
 // 0x996F60
+bool CCharacterDependentData::SetAllianceGuildLevel(DWORD dwGuildId, BYTE byLevel)
+{
+    SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
+    if (!pGuild)
+        return false;
+    pGuild->byLevel = byLevel;
+    return true;
+}
+
+// 0x996F80
 bool CCharacterDependentData::SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount)
 {
     SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
     if (!pGuild)
         return false;
     pGuild->byMemberCount = byCount;
-    return true;
-}
-
-// 0x996F80
-bool CCharacterDependentData::SetAllianceGuildValue44(DWORD dwGuildId, BYTE byValue)
-{
-    SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
-    if (!pGuild)
-        return false;
-    pGuild->byValue44 = byValue;
     return true;
 }
 
@@ -1533,19 +1533,19 @@ void CCharacterDependentData::ReadAllianceGuilds(CMsgStreamBuffer* pMsg)
     {
         DWORD   dwGuildId = 0;
         LString strName;
-        BYTE    byMemberCount = 0;
+        BYTE    byLevel = 0;
         LString strMasterName;
-        DWORD   dwValue40 = 0;
-        BYTE    byValue44 = 0;
+        DWORD   dwMasterRefObjId = 0;
+        BYTE    byMemberCount = 0;
         *pMsg >> dwGuildId;
         *pMsg >> strName;
-        *pMsg >> byMemberCount;
+        *pMsg >> byLevel;
         *pMsg >> strMasterName;
-        *pMsg >> dwValue40;
-        *pMsg >> byValue44;
+        *pMsg >> dwMasterRefObjId;
+        *pMsg >> byMemberCount;
 
         LWString strWideName = MultiToLWString(strName);
-        AddAllianceGuild(dwGuildId, byMemberCount, strWideName, MultiToLWString(strMasterName), dwValue40, byValue44);
+        AddAllianceGuild(dwGuildId, byLevel, strWideName, MultiToLWString(strMasterName), dwMasterRefObjId, byMemberCount);
         CGuildManager_UpdateGuildEmblems(&g_guildManager, &strWideName, dwGuildId, (DWORD)-1, m_dw248,
                                          m_dwAllianceId);
     }

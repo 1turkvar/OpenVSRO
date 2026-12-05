@@ -14,6 +14,13 @@ struct SInterfaceNetSenderView
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId
     // (0: the interface's selected object).
     void SendOp70B3(DWORD dwTargetId);
+    // 0x8201B0 (index SendOp70FBTargetId): request 0x70FB, invite the selected target's guild into the
+    // alliance (CNIFAllianceGuild button 51).
+    void SendAllianceInvite();
+    // 0x8202F0 (index SendOp70FC): request 0x70FC, leave the alliance (CNIFAllianceGuild).
+    void SendAllianceLeave();
+    // 0x820390 (index SendOp70FD): request 0x70FD, expel the guild dwGuildId from the alliance.
+    void SendAllianceExpel(DWORD dwGuildId);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.

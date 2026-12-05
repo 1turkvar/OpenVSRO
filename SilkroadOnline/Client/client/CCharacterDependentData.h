@@ -46,6 +46,8 @@ public:
     STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
     // 0x9870E0: the guild's +0x04 byte (CNIFHostileGuild enables its buttons only when set).
     bool                     IsGuildByte04Set()         { return GetGuild()->by04 != 0; }
+    // 0x988A50: the guild belongs to an alliance (mapAllianceGuilds not empty).
+    bool                     HasAllianceGuilds()        { return GetGuild()->mapAllianceGuilds.size() != 0; }
     // 0x988A70: the guild has guild wars (mapHostileGuilds not empty).
     bool                     HasHostileGuilds()         { return GetGuild()->mapHostileGuilds.size() != 0; }
     // 0x989CE0: strName is the guild master's name.
@@ -150,16 +152,16 @@ public:
     // The shared body of the five counters above (each original is its own copy).
     int           CountGuildMembersWithRole(BYTE byRole);
 
-    void            AddAllianceGuild(DWORD dwGuildId, BYTE byMemberCount, const LWString& strName,
-                                     const LWString& strMasterName, DWORD dwValue40, BYTE byValue44); // 0x999120
+    void            AddAllianceGuild(DWORD dwGuildId, BYTE byLevel, const LWString& strName,
+                                     const LWString& strMasterName, DWORD dwMasterRefObjId, BYTE byMemberCount); // 0x999120
     void            RemoveAllianceGuild(DWORD dwGuildId);                               // 0x996C70
     bool            IsAllianceGuild(DWORD dwGuildId);                                   // 0x996D10
     bool            IsAllianceGuildName(const LWString& strName);                       // 0x996D60
     SAllianceGuild* FindAllianceGuild(DWORD dwGuildId);                                 // 0x996E70
     SAllianceGuild* FindAllianceMasterGuild();                                          // 0x996ED0
     bool            SetAllianceGuildName(DWORD dwGuildId, const LWString& strName);     // 0x996F30
-    bool            SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount);         // 0x996F60
-    bool            SetAllianceGuildValue44(DWORD dwGuildId, BYTE byValue);             // 0x996F80
+    bool            SetAllianceGuildLevel(DWORD dwGuildId, BYTE byLevel);               // 0x996F60
+    bool            SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount);         // 0x996F80
 
     void               AddHostileGuild(const SGuildWarDef& def, const LWString& strName); // 0x999260
     void               RemoveHostileGuild(DWORD dwWarId);                               // 0x996FA0
