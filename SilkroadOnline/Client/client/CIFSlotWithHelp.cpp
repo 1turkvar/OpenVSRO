@@ -3301,6 +3301,182 @@ void CIFSlotWithHelp::AppendJobSuitHelp(CIFHelperBubbleWindow* pBubble)
     AppendItemPriceInfo(pBubble);
 }
 
+// --- the stat lines (AppendEquipmentStats) ----------------------------------------------------------
+namespace
+{
+    // Where a rolled value lies in its record range [fLow, fHigh] (1.0 for an empty range); the
+    // ranged stats show the mean of their two ratios.
+    double RangeRatio(double fValue, double fLow, double fHigh)
+    {
+        if ( fHigh - fLow == 0.0 )
+            return 1.0;
+        return (fValue - fLow) / (fHigh - fLow);
+    }
+    // The same as a percentage of a single stat (100 for an empty range).
+    int RangePercent(double fValue, double fLow, double fHigh)
+    {
+        if ( fHigh - fLow == 0.0 )
+            return 100;
+        return (int)((fValue - fLow) / (fHigh - fLow) * 100.0);
+    }
+    // The mean of two ratios as a percentage.
+    int MeanPercent(double fRatio1, double fRatio2)
+    {
+        return (int)((fRatio2 + fRatio1) * 0.5 * 100.0);
+    }
+}
+
+// 0x66C5B0: the stat lines of a piece of equipment, each with the quality of its roll (the place of
+// the value in the record's range, the reinforcement bonus taken off first): attack, defence,
+// absorption, durability, range, hit / parry / critical / block rates and the reinforcement
+// specialisations. Nothing for a gacha preview slot (sub kind 140).
+void CIFSlotWithHelp::AppendEquipmentStats(CIFHelperBubbleWindow* pBubble)
+{
+    if ( GetSubKind() == 140 )
+        return;
+    CSOItem* pItem = m_pItem;
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    const CSOItem::SStats& stats = *pItem->GetStats();
+    // the reinforcement and set bonus levels the plus bonus of the record was added for
+    const int nPlus = pItem->GetOptLevel() + pItem->GetSetBonusLevel();
+    wchar_t szLine[258];
+
+    if ( stats.nPhyAtkMax )
+    {
+        int nMin = stats.nPhyAtkMin;
+        int nMax = stats.nPhyAtkMax;
+        if ( nPlus )
+        {
+            nMin -= (int)(__int64)(pRecord->fExt268 * (double)nPlus);
+            nMax -= (int)(__int64)(pRecord->fExt268 * (double)nPlus);
+        }
+        const double fRatioMin = RangeRatio((float)nMin, (int)pRecord->adwExt258[0], (int)pRecord->adwExt258[1]);
+        const double fRatioMax = RangeRatio((float)nMax, (int)pRecord->adwExt258[2], (int)pRecord->adwExt258[3]);
+        // the fortress weapons (TypeID3 6, TypeID4 16) name it the attack power of the structure
+        const STypeID type(pRecord->wTypeBits);
+        const bool bFortWeapon = !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 && type.GetTID3() == 6
+                                 && type.GetTID4() == 16;
+        swprintf_s(szLine, 256, L"%s %d ~ %d (+%d%%)",
+                   Text(bFortWeapon ? L"UIIT_STT_ITEM_FORMAT_FORT_ATTACKP" : L"PARAM_PA"),
+                   stats.nPhyAtkMin, stats.nPhyAtkMax, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    if ( stats.nMagAtkMax )
+    {
+        int nMin = stats.nMagAtkMin;
+        int nMax = stats.nMagAtkMax;
+        if ( nPlus )
+        {
+            nMin -= (int)(__int64)(pRecord->fExt27C * (double)nPlus);
+            nMax -= (int)(__int64)(pRecord->fExt27C * (double)nPlus);
+        }
+        const double fRatioMin = RangeRatio((float)nMin, (int)pRecord->adwExt26C[0], (int)pRecord->adwExt26C[1]);
+        const double fRatioMax = RangeRatio((float)nMax, (int)pRecord->adwExt26C[2], (int)pRecord->adwExt26C[3]);
+        swprintf_s(szLine, 256, L"%s %d ~ %d (+%d%%)", Text(L"PARAM_MA"), stats.nMagAtkMin, stats.nMagAtkMax,
+                   MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the defence / absorption floats: "<name> <value> (+<quality>%)"
+    struct SFloatStat
+    {
+        const wchar_t* pszKey;
+        float          fValue;
+        float          fLow, fHigh, fPerPlus;
+    };
+    const SFloatStat aFloatStats[] =
+    {
+        { L"PARAM_PD", stats.fPhyDef,    pRecord->fExt1E0,     pRecord->fExt1E4,     pRecord->fExt1E8 },
+        { L"PARAM_MD", stats.fMagDef,    pRecord->afExt20C[0], pRecord->afExt20C[1], pRecord->afExt20C[2] },
+        { L"PARAM_PR", stats.fPhyAbsorb, pRecord->fExt1F8,     pRecord->fExt1FC,     pRecord->fExt200 },
+        { L"PARAM_MR", stats.fMagAbsorb, pRecord->afExt20C[3], pRecord->afExt20C[4], pRecord->afExt20C[5] },
+    };
+    for ( int i = 0; i < _countof(aFloatStats); ++i )
+    {
+        const SFloatStat& stat = aFloatStats[i];
+        // (the original tests the physical defence with "> 0", the others with "!= 0")
+        if ( i == 0 ? !(stat.fValue > 0.0f) : stat.fValue == 0.0f )
+            continue;
+        float fBase = stat.fValue;
+        if ( nPlus )
+            fBase = (float)(fBase - stat.fPerPlus * (double)nPlus);
+        swprintf_s(szLine, 256, L"%s %.1f (+%d%%)", Text(stat.pszKey), (double)stat.fValue,
+                   RangePercent(fBase, stat.fLow, stat.fHigh));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    if ( stats.nDurability )
+    {
+        const int nQuality = (int)((double)stats.byRollDurability / 0.3100000023841858);
+        // the shop / preview slots show the full durability
+        const bool bShowMax = (GetSlotKind() == 15 && GetSubKind() != 190) || GetSlotKind() == 188;
+        swprintf_s(szLine, 256, L"%s %d/%d (+%d%%)", Text(L"PARAM_DUR"),
+                   bShowMax ? stats.nDurability : (int)pItem->GetDurability(), stats.nDurability, nQuality);
+        const bool bWhite = pItem->GetDurability() || GetSlotKind() == 15 || GetSlotKind() == 188;
+        pBubble->AddTextLine(LWString(szLine), 0, bWhite ? kColorWhite : kColorUnmet, 0, 1);
+    }
+    if ( pRecord->adwExt234[8] )   // +0x254 the attack range in decimetres
+    {
+        swprintf_s(szLine, 256, L"%s %.1f m", Text(L"PARAM_RANGE"), (double)(int)pRecord->adwExt234[8] / 10.0);
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the rates: "<name> <total> (+<quality>%)"
+    struct SIntStat
+    {
+        const wchar_t* pszKey;
+        int            nRolled;    // the rolled value the quality is taken of
+        int            nShown;     // the value shown (with the options)
+        DWORD          dwLow, dwHigh;
+    };
+    const SIntStat aIntStats[] =
+    {
+        { L"PARAM_HR",       stats.nHitRate,   stats.nHitRateTotal, pRecord->dwExt2A0, pRecord->dwExt2A4 },
+        { L"PARAM_ER",       stats.nParry,     stats.nParryTotal,   pRecord->dwExt1EC, pRecord->dwExt1F0 },
+        { L"PARAM_CRITICAL", stats.nCritical,  stats.nCritical,     pRecord->dwExt2AC, pRecord->dwExt2B0 },
+        { L"PARAM_BLOCKING", stats.nBlockRate, stats.nBlockRate,    pRecord->dwExt204, pRecord->dwExt208 },
+    };
+    for ( int i = 0; i < _countof(aIntStats); ++i )
+    {
+        const SIntStat& stat = aIntStats[i];
+        if ( !stat.nRolled )
+            continue;
+        swprintf_s(szLine, 256, L"%s %d (+%d%%)", Text(stat.pszKey), stat.nShown,
+                   RangePercent((float)stat.nRolled, (int)stat.dwLow, (int)stat.dwHigh));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+
+    // the reinforcement specialisations: a weapon's range, else a shield / armor's single value
+    if ( stats.fPhyReinforceMin != 0.0f || stats.fPhyReinforceMax != 0.0f )
+    {
+        const double fRatioMin = RangeRatio(stats.fPhyReinforceMin, pRecord->afExt280[0], pRecord->afExt280[1]);
+        const double fRatioMax = RangeRatio(stats.fPhyReinforceMax, pRecord->afExt280[2], pRecord->afExt280[3]);
+        swprintf_s(szLine, 256, L"%s %.1f %% ~ %.1f %% (+%d%%)", Text(L"PARAM_PHYSICAL_SPECIALIZE"),
+                   stats.fPhyReinforceMin * 100.0, stats.fPhyReinforceMax * 100.0, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    else if ( stats.fPhyReinforce != 0.0f )
+    {
+        swprintf_s(szLine, 256, L"%s %.1f %% (+%d%%)", Text(L"PARAM_PHYSICAL_SPECIALIZE"), stats.fPhyReinforce * 100.0,
+                   RangePercent(stats.fPhyReinforce, pRecord->afExt224[0], pRecord->afExt224[1]));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    if ( stats.fMagReinforceMin != 0.0f || stats.fMagReinforceMax != 0.0f )
+    {
+        const double fRatioMin = RangeRatio(stats.fMagReinforceMin, pRecord->afExt280[4], pRecord->afExt280[5]);
+        const double fRatioMax = RangeRatio(stats.fMagReinforceMax, pRecord->afExt280[6], pRecord->afExt280[7]);
+        swprintf_s(szLine, 256, L"%s %.1f %% ~ %.1f %% (+%d%%)", Text(L"PARAM_MAGICAL_SPECIALIZE"),
+                   stats.fMagReinforceMin * 100.0, stats.fMagReinforceMax * 100.0, MeanPercent(fRatioMin, fRatioMax));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+    else if ( stats.fMagReinforce != 0.0f )
+    {
+        swprintf_s(szLine, 256, L"%s %.1f %% (+%d%%)", Text(L"PARAM_MAGICAL_SPECIALIZE"), stats.fMagReinforce * 100.0,
+                   RangePercent(stats.fMagReinforce, pRecord->afExt224[2], pRecord->afExt224[3]));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    }
+}
+
 // --- the item name and the avatar / special consumable builders -----------------------------------
 namespace
 {
