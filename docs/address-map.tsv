@@ -34978,3 +34978,18 @@ sro_client	0x7c9e40	sub_7C9E40	CIFItemMallHotStore::RefreshPage
 sro_client	0x7cac00	sub_7CAC00	CIFItemMallHotStore::RebuildCategoryItems
 sro_client	0x7cafd0	sub_7CAFD0	CIFItemMallHotStore::SelectTab
 sro_client	0x7c8450	sub_7C8450	CIFItemMallHotStore::~CIFItemMallHotStore (CTextBoard thunk)
+sro_client	0x7c2140	sub_7C2140	CIFItemMallMyInfo::CIFItemMallMyInfo
+sro_client	0x7c2580	sub_7C2580	CIFItemMallMyInfo::~CIFItemMallMyInfo
+sro_client	0x7c22a0	sub_7C22A0	CIFItemMallMyInfo::CreateObject
+sro_client	0x7c2110	sub_7C2110	CIFItemMallMyInfo::DestroyObject
+sro_client	0x7c21a0	sub_7C21A0	CIFItemMallMyInfo::GetClassMetadataAddress
+sro_client	0x7c2290	sub_7C2290	CIFItemMallMyInfo::GetClassMetadataValue
+sro_client	0x7c2130	sub_7C2130	CIFItemMallMyInfo::GetSharedDispatchMetadata
+sro_client	0x7c2640	sub_7C2640	CIFItemMallMyInfo::OnCreate
+sro_client	0x7c24c0	sub_7C24C0	CIFItemMallMyInfo::UpdateChildrenAndOrder
+sro_client	0x7c21e0	sub_7C21E0	CIFItemMallMyInfo::RefreshCurrencyBalances
+sro_client	0x7c2450	sub_7C2450	CIFItemMallMyInfo::RefreshPlayerLevel
+sro_client	0x7c21b0	sub_7C21B0	CIFItemMallMyInfo::ResetChildOnEvent
+sro_client	0x7c21d0	sub_7C21D0	CIFItemMallMyInfo::MarkPortraitDirty
+sro_client	0x7c2310	sub_7C2310	CIFItemMallMyInfo::OpenSilkBuyPage
+sro_client	0x7c23b0	sub_7C23B0	CIFItemMallMyInfo::OpenCouponExchangePage
