@@ -13,7 +13,7 @@
 #include "SGInterfaceValuePair.h"
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
-#include "SGInterfaceCommandDef.h"
+#include "SChatMessage.h"
 #include "SGuildView.h"
 
 class CObj;
@@ -335,6 +335,9 @@ public:
     // network (NIF 150), a busy window 40, a visible exchange (26) or open market (NIF 190), and with
     // bCheckHiddenWindows the hide-all-windows mode (s_vecHiddenWindows not empty).
     BOOL  IsUiBlockingInput(BYTE bCheckHiddenWindows);
+    // 0x77C9B0 (index IsActionLocked): no new action now: the interface blocks input, or m_by620 is 2 or
+    // more. An action flag older than 20 s is dropped on the way.
+    BOOL  IsActionLocked();
     // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
     // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
     void  UpdateQuestAlarmIcon(BYTE bShow);
@@ -378,8 +381,16 @@ public:
     // stall 33, exchange 26, 23, enchant, main popup, COS, composite item, stall network, party match,
     // mentor match, NIF 189 / 188); with nothing open, show the system menu (98).
     void  HandleEscape();
+    // 0x79DBD0 (index ToggleInventoryWnd): open the NPC trade window of the talk: the storage (19) for
+    // nNpcKind 5, else the shop (15, titled with the NPC name; the trade COS is activated when the NPC
+    // trades with it, else the inventory opens beside it); close: leave the COS trade and end the NPC
+    // talk, unless a trade COS still trades there (then the trade-shop warning box, type 6).
+    void  ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen);
 
     // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x787C10 (index AddEntryWithAutoId): give *pMessage the next chat sequence number and keep a copy in
+    // m_mapPendingChats until the server answers; the number wraps after 250.
+    void  QueueChatMessage(SChatMessage* pMessage);
     // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
     // with it; then only the action flag is dropped.
     void  SendSelectTargetPacket(DWORD dwTargetId);
@@ -397,11 +408,25 @@ public:
     // inventory slot nSlot with the text strMessage (request 0x704C); FALSE when the slot holds another
     // item. Called by the whole-chat window (0x7EF550).
     char  UseGlobalChatItem(int nSlot, LWString strMessage);
+    // 0x7907D0: send the chat line strMessage (cut to 100 characters) of type byChatType (request 0x7025
+    // {type, sequence, [receiver,] text}); types 1, 3, 4, 5, 6, 11 directly, 2 (whisper) only with a
+    // receiver *pstrReceiver; other types are dropped.
+    void  SendChatMessage(BYTE byChatType, const LWString& strMessage, const LWString* pstrReceiver);
     // 0x791D40 (index AttackTarget): attack dwTargetId. A user or a character with custom flag 5 (a
     // monster) is attacked through request 0x7074 {1, 1, 1, id}, or while riding through the ridden COS
     // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
     // guard (else it is selected). A sitting player stands up instead.
     void  AttackTarget(DWORD dwTargetId);
+    // 0x792190: the double click of pMsg (its pt): attack the object under the cursor: another player
+    // (not of the party, CanAttack with Alt, a PVP cape or level 20), a foreign COS (likewise), a monster
+    // (a job monster only when selectable for the local job). The player target is selected first.
+    void  HandleDoubleClick(const MSG* pMsg);
+    // 0x792F00: the click on pObject: a player (selected or with Alt) or a foreign COS is attacked under
+    // the PVP rules (a party member only in a fortress war, by guild relation); a monster, fortress
+    // structure or guard is selected with Ctrl (or attacked when clicked again with the click option of
+    // window 16), structures and guards only in a fortress war by guild relation. 1 when an attack
+    // started.
+    char  HandleObjectInteraction(CIGIDObject* pObject);
     // 0x7950B0 (index SendItemMovePacket): move nQuantity (-1: the whole stack / one equipment item) of
     // the item in slot nSrcSlot of area nSrcArea to slot nDstSlot of area nDstArea through the item
     // operation request 0x7034 (areas: 0 ground, 15 NPC shop, 19 storage, 26 exchange, 70 inventory,
@@ -429,7 +454,6 @@ public:
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
-    void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
 public:
@@ -521,9 +545,9 @@ public:
     DWORD  m_dw64C;                               // +0x64C the command queue (constructor 0x7897B0): two dwords
     DWORD  m_dw650;                               // +0x650
     LVector<DWORD>::Type m_vecCommandQueue;       // +0x654 and a vector
-    BYTE   m_by664;                               // +0x664
+    BYTE   m_byChatSequence;                      // +0x664 the next chat sequence number (0..250, QueueChatMessage)
     BYTE   abyPad665[3];
-    LMap<BYTE, SGInterfaceCommandDef>::Type m_mapCommands;    // +0x668 config\command.txt
+    LMap<BYTE, SChatMessage>::Type m_mapPendingChats;         // +0x668 the sent chat lines by sequence number
     LHashMap<LWString, DWORD>::Type m_hashCommandIds;         // +0x674 config\command.txt: command name -> id
                                                               //        (LoadCommandDefinitions)
     LList<SGInterfaceChatLine>::Type m_listChatHistory;       // +0x69C
@@ -641,8 +665,8 @@ C_ASSERT(offsetof(CGInterface, m_f638)                 == 0x638);
 C_ASSERT(offsetof(CGInterface, m_pSelectionDecal)      == 0x640);
 C_ASSERT(offsetof(CGInterface, m_by648)                == 0x648);
 C_ASSERT(offsetof(CGInterface, m_vecCommandQueue)      == 0x654);
-C_ASSERT(offsetof(CGInterface, m_by664)                == 0x664);
-C_ASSERT(offsetof(CGInterface, m_mapCommands)          == 0x668);
+C_ASSERT(offsetof(CGInterface, m_byChatSequence)       == 0x664);
+C_ASSERT(offsetof(CGInterface, m_mapPendingChats)      == 0x668);
 C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
 C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
 C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
