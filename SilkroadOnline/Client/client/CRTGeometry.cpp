@@ -39,13 +39,6 @@ extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
 
-// --- material batch lifecycle + CPU-buffer helpers (owner '?', kept opaque on the batch view). ------
-extern SCRTGeometryBatchElem* (__thiscall* ConstructMaterialBatch_C3E490)(SCRTGeometryBatchElem* batch); // 0xC3E490
-extern void (__thiscall* DestroyGeometryDataStream_C3A5B0)(SCRTGeometryBatchElem* batch);                // 0xC3A5B0
-
-// --- named dual-hash cache record destruction (owner '?', on the cache view). ----------------------
-extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheElem* cache); // 0xC3BAE0
-
 // --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
 // 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
 // vertices placed by the matrix.
@@ -97,7 +90,7 @@ static void ReleaseGeometryBatch(SCRTGeometryBatchElem* batch)
 {
     CAllocPool* pool = BatchPool();
     pool->CheckFree(batch);
-    DestroyGeometryDataStream_C3A5B0(batch);
+    batch->~SCRTGeometryBatchElem();   // 0xC3A5B0
     PoolPushFree(pool, batch);
 }
 
@@ -106,7 +99,7 @@ static void ReleaseDualHashCache(SCRTGeometryCacheElem* cache)
 {
     CAllocPool* pool = CachePool();
     pool->CheckFree(cache);
-    DestroyGeometryCacheRecord_C3BAE0(cache);
+    cache->~SCRTGeometryCacheElem();   // 0xC3BAE0 (compiler-generated)
     PoolPushFree(pool, cache);
 }
 
@@ -272,9 +265,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
             if (!batch)
             {
                 void* block = BatchPool()->Alloc();
-                batch = reinterpret_cast<SCRTGeometryBatchElem*>(block);
-                if (batch)
-                    ConstructMaterialBatch_C3E490(batch);   // 0xC3E490
+                batch = block ? new (block) SCRTGeometryBatchElem() : NULL;   // 0xC3E490
 
                 // BUG: the material lookup and handle results are assumed non-null before dereference.
                 CPrimMtrl* material = m_resource->GetMaterial(m_materialSet, materialId);
@@ -719,6 +710,33 @@ IDirect3DTexture9* SCRTGeometryRangeElem::GetLightmapTexture() const
 
 static const char s_szRTGeomDSFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTGeomDS.cpp";
+
+// 0xC3A5B0
+SCRTGeometryBatchElem::~SCRTGeometryBatchElem()
+{
+    meshes.clear();
+    ReleaseCpuBuffers();
+    // meshes then frees its storage (member destructor).
+}
+
+// 0xC3E490
+SCRTGeometryBatchElem::SCRTGeometryBatchElem()
+    : vertexBlendParam(0xFFFFFFFF), field04(0), vertexCapacity(0), indexCapacity(0), vertexBuffer(NULL),
+      indexBuffer(NULL), usedVertexCount(0), usedIndexCount(0), materialId(0xFFFFFFFF), power(10.0f),
+      pTexture(NULL), dwMaterialFlags(0)
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        diffuse[i]  = 0.6f;
+        field44[i]  = 0.6f;
+        specular[i] = 0.6f;
+        field64[i]  = 0.0f;
+    }
+    diffuse[3]  = 1.0f;
+    field44[3]  = 1.0f;
+    specular[3] = 1.0f;
+    field64[3]  = 1.0f;
+}
 
 // 0xC647B0
 void SCRTGeometryBatchElem::ReleaseCpuBuffers()

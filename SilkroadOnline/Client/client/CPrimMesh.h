@@ -47,6 +47,9 @@ public:
 
     // ---- recovered geometry element records (sizes fix the vector strides) -----------------------
     struct Elem44 {                   // +0x80 vertex when (flags & 0xC00) == 0
+        // 0xC104E0 (the element constructor of new Elem44[n]): the texture coordinates and the collapse
+        // data; the position and normal stay unset.
+        Elem44() : field32(0.0f), collapseParent(-1), collapseTris(0) { uv[0] = 0.0f; uv[1] = 0.0f; }
         float pos[3];                 // +0x00
         float normal[3];              // +0x0C
         float uv[2];                  // +0x18

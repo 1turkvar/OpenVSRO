@@ -35298,3 +35298,15 @@ sro_client	0xc0d610	sub_C0D610	UpdateClothAndWriteVertices
 sro_client	0xc0d720	sub_C0D720	UpdateAllClothInObject
 sro_client	0xc52270	sub_C52270	BlendBoneVertexPositions
 sro_client	0xc526e0	sub_C526E0	UpdateMeshBlendedVertices
+sro_client	0xc006f0	sub_C006F0	AnimationTrack::AnimationTrack(const AnimationTrack&) (compiler-generated)
+sro_client	0xc06f90	sub_C06F90	ParticleKeyframe::~ParticleKeyframe (compiler-generated)
+sro_client	0xc0aa00	sub_C0AA00	ParticleKeyframe::operator= (compiler-generated)
+sro_client	0xc5fd20	sub_C5FD20	ParticleKeyframe::ParticleKeyframe(const ParticleKeyframe&) (compiler-generated)
+sro_client	0xc10ab0	sub_C10AB0	CPrimMesh::Elem80::Elem80(const Elem80&) (compiler-generated)
+sro_client	0xc104e0	sub_C104E0	CPrimMesh::Elem44::Elem44
+sro_client	0xc1b430	sub_C1B430	CPrimMesh::CPrimMesh (factored member init)
+sro_client	0xc1a0a0	sub_C1A0A0	CPrimMesh::~CPrimMesh (factored member teardown)
+sro_client	0xc3a5b0	sub_C3A5B0	SCRTGeometryBatchElem::~SCRTGeometryBatchElem
+sro_client	0xc3e490	sub_C3E490	SCRTGeometryBatchElem::SCRTGeometryBatchElem
+sro_client	0xc40150	sub_C40150	SCRTGeometryCacheElem::SCRTGeometryCacheElem (compiler-generated)
+sro_client	0xc3bae0	sub_C3BAE0	SCRTGeometryCacheElem::~SCRTGeometryCacheElem (compiler-generated)

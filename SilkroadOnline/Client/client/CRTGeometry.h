@@ -115,7 +115,8 @@ C_ASSERT(offsetof(SCRTGeometryMaterialSlotElem, ranges) == 0x04);
 C_ASSERT(offsetof(SCRTGeometryMaterialSlotElem, primitives) == 0x1C);
 C_ASSERT(sizeof(SCRTGeometryMaterialSlotElem) == 0x2C);
 
-// A pooled named cache record (0x50): two DWORD->DWORD hash maps, allocated from pool 0x1114368.
+// A pooled named cache record (0x50): two DWORD->DWORD hash maps, allocated from pool 0x1114368. Its
+// constructor (0xC40150) and destructor (0xC3BAE0) are the compiler-generated member ones.
 struct SCRTGeometryCacheElem
 {
     LHashMap<DWORD, DWORD>::Type valuesA;                      // +0x00
@@ -131,6 +132,11 @@ C_ASSERT(sizeof(SCRTGeometryCacheElem) == 0x50);
 struct SCRTGeometryBatchElem
 {
     // The CPU geometry data stream (objengine\RTGeomDS.cpp), filled by CRTGeometry::RebuildGeometryDataStreams.
+    // 0xC3A5B0: drop the borrowed meshes and free both CPU buffers (the mesh vector then frees itself).
+    ~SCRTGeometryBatchElem();
+    // 0xC3E490: no material yet (-1), empty buffers, the default material colours (grey 0.6 diffuse /
+    // ambient / specular, black emissive, power 10).
+    SCRTGeometryBatchElem();
     // 0xC647B0: free both CPU buffers; the used counts 0.
     void ReleaseCpuBuffers();
     // 0xC64860: size the CPU buffers for every mesh of the batch (their mesh blocks' vertices and whole
