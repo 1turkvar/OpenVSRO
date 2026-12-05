@@ -88,8 +88,15 @@ struct SInterfaceNetSenderView
     void SendEndGuildWar(DWORD dwWarId);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
+    // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
+    // 3 another page), the page, the item group and the class (CNIFStallNetwork::SendSearch).
+    void SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass);
     // 0x821BD0 (index SendOp7462): cancel the pending stall network request (CGInterface::ToggleStallNetworkWnd).
     void SendOp7462();
+    // 0x821C70 (index SendOp7463): request 0x7463, buy an item found by the stall network search
+    // (CNIFStallNetwork::SendBuyRequest; the fields of its SStallNetworkEntry).
+    void SendStallNetworkBuy(DWORD dwStallId, BYTE byStallSlot, __int64 n64Price, WORD wQuantity,
+                             BYTE byExtraValue, __int64 n64ItemSerial);
     // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
     // sends the storage window's +0x7C8 value with 0 on close.
     void SendOp7250Or7251(DWORD dwValue, int nOpen);

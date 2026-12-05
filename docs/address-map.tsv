@@ -28035,3 +28035,82 @@ sro_client	0x518920	sub_518920	CGScript::SpawnRandomObjects
 sro_client	0x519900	sub_519900	CGScript::SpawnRandomObjects2
 sro_client	0x51dba0	sub_51DBA0	CGScript::SpawnChinaJanganObjects
 sro_client	0x51dea0	sub_51DEA0	CGScript::SpawnEuropeIntroObjects
+sro_client	0x6bead0	sub_6BEAD0	SStallNetworkEntry::SStallNetworkEntry
+sro_client	0x6beb50	sub_6BEB50	SStallNetworkEntry::~SStallNetworkEntry (compiler-generated)
+sro_client	0x6c7b80	sub_6C7B80	SStallNetworkEntry::operator= (compiler-generated)
+sro_client	0x6ca620	sub_6CA620	SStallNetworkEntry::operator==
+sro_client	0x6c7790	sub_6C7790	CNIFStallNetwork::CNIFStallNetwork
+sro_client	0x6c7260	sub_6C7260	CNIFStallNetwork::~CNIFStallNetwork
+sro_client	0x6c78a0	sub_6C78A0	CNIFStallNetwork::`scalar deleting destructor'
+sro_client	0x6c7420	sub_6C7420	CNIFStallNetwork::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6c7940	sub_6C7940	CNIFStallNetwork::CreateObject
+sro_client	0x6bc510	sub_6BC510	CNIFStallNetwork::DestroyObject
+sro_client	0x6c7410	sub_6C7410	CNIFStallNetwork::GetClassMetadataAddress
+sro_client	0x6c7430	sub_6C7430	CNIFStallNetwork::GetClassMetadataValue
+sro_client	0x6bc590	sub_6BC590	CNIFStallNetwork::GetSharedDispatchMetadata
+sro_client	0x6bc5a0	sub_6BC5A0	CNIFStallNetwork::ReturnMinusOneForArgument
+sro_client	0x6bc6e0	sub_6BC6E0	CNIFStallNetwork::OnTimer
+sro_client	0x6bc650	sub_6BC650	CNIFStallNetwork::OnCreate
+sro_client	0x6bc6b0	sub_6BC6B0	CNIFStallNetwork::CloseWindow
+sro_client	0x6c5140	sub_6C5140	CNIFStallNetwork::OnBindControls
+sro_client	0x6c4830	sub_6C4830	CNIFStallNetwork::OnCategoryChanged
+sro_client	0x6c2050	sub_6C2050	CNIFStallNetwork::OnSubcategoryChanged
+sro_client	0x6bc660	sub_6BC660	CNIFStallNetwork::OnClassChanged
+sro_client	0x6c70d0	sub_6C70D0	CNIFStallNetwork::OnPageChanged
+sro_client	0x6c20d0	sub_6C20D0	CNIFStallNetwork::OnRowClicked
+sro_client	0x6c83b0	sub_6C83B0	CNIFStallNetwork::OnBuyClicked
+sro_client	0x6c9d70	sub_6C9D70	CNIFStallNetwork::OnSearchClicked
+sro_client	0x6bf560	sub_6BF560	CNIFStallNetwork::OnWhisperClicked
+sro_client	0x6c71f0	sub_6C71F0	CNIFStallNetwork::OnSortClicked
+sro_client	0x6becb0	sub_6BECB0	CNIFStallNetwork::UpdateGold
+sro_client	0x6bf690	sub_6BF690	CNIFStallNetwork::ShowSellerInfo
+sro_client	0x6c1ed0	sub_6C1ED0	CNIFStallNetwork::RefreshClassList
+sro_client	0x6c2180	sub_6C2180	CNIFStallNetwork::ClearRows
+sro_client	0x6c21d0	sub_6C21D0	CNIFStallNetwork::GetCurrentPageEntryCount
+sro_client	0x6c40e0	sub_6C40E0	CNIFStallNetwork::RegisterSlot
+sro_client	0x6c41f0	sub_6C41F0	CNIFStallNetwork::PopulateCategories
+sro_client	0x6c43f0	sub_6C43F0	CNIFStallNetwork::PopulateSubcategories
+sro_client	0x6c4870	sub_6C4870	CNIFStallNetwork::SendSearch
+sro_client	0x6c6310	sub_6C6310	CNIFStallNetwork::SortEntries
+sro_client	0x6c6f70	sub_6C6F70	CNIFStallNetwork::RefreshPage
+sro_client	0x6c7c20	sub_6C7C20	CNIFStallNetwork::SendBuyRequest
+sro_client	0x6c89f0	sub_6C89F0	CNIFStallNetwork::OnBuySucceeded
+sro_client	0x6c8f80	sub_6C8F80	CNIFStallNetwork::ClearCurrentPage
+sro_client	0x6c98e0	sub_6C98E0	CNIFStallNetwork::ReceiveEntry
+sro_client	0x6ca500	sub_6CA500	CNIFStallNetwork::ResizePages
+sro_client	0x6bc710	sub_6BC710	CNIFStallNetwork::SetStallButtonEnabled
+sro_client	0x6bc730	sub_6BC730	CNIFStallNetwork::GetCurrentPage (inline)
+sro_client	0x6bc740	sub_6BC740	CNIFStallNetwork::SetSearchPending (inline)
+sro_client	0x6bc750	sub_6BC750	CNIFStallNetwork::SetPageCount (inline)
+sro_client	0x6bc6d0	sub_6BC6D0	CNIFStallNetwork::GetPageManager (inline)
+sro_client	0x6bc690	sub_6BC690	CNIFStallNetwork::IsSearchRequested (inline)
+sro_client	0x6bc6a0	sub_6BC6A0	CNIFStallNetwork::SetSearchRequested (inline)
+sro_client	0x6c78c0	sub_6C78C0	CNIFStallNetworkMsgBox::CNIFStallNetworkMsgBox
+sro_client	0x6c7440	sub_6C7440	CNIFStallNetworkMsgBox::~CNIFStallNetworkMsgBox
+sro_client	0x6c7900	sub_6C7900	CNIFStallNetworkMsgBox::`scalar deleting destructor'
+sro_client	0x6c7470	sub_6C7470	CNIFStallNetworkMsgBox::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6c79b0	sub_6C79B0	CNIFStallNetworkMsgBox::CreateObject
+sro_client	0x6bc530	sub_6BC530	CNIFStallNetworkMsgBox::DestroyObject
+sro_client	0x6c7460	sub_6C7460	CNIFStallNetworkMsgBox::GetClassMetadataAddress
+sro_client	0x6c7480	sub_6C7480	CNIFStallNetworkMsgBox::GetClassMetadataValue
+sro_client	0x6bc790	sub_6BC790	CNIFStallNetworkMsgBox::GetSharedDispatchMetadata
+sro_client	0x6bc7f0	sub_6BC7F0	CNIFStallNetworkMsgBox::CloseWindow
+sro_client	0x6bc7a0	sub_6BC7A0	CNIFStallNetworkMsgBox::OnBindControls
+sro_client	0x6c7d60	sub_6C7D60	CNIFStallNetworkMsgBox::OnConfirmClicked
+sro_client	0x6bf370	sub_6BF370	CNIFStallNetworkMsgBox::ShowBuyEntry
+sro_client	0x6ca910	sub_6CA910	CNIFStallNetworkSlot::CNIFStallNetworkSlot
+sro_client	0x6ca6e0	sub_6CA6E0	CNIFStallNetworkSlot::~CNIFStallNetworkSlot
+sro_client	0x6ca990	sub_6CA990	CNIFStallNetworkSlot::`scalar deleting destructor'
+sro_client	0x6ca760	sub_6CA760	CNIFStallNetworkSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6ca9d0	sub_6CA9D0	CNIFStallNetworkSlot::CreateObject
+sro_client	0x6ca560	sub_6CA560	CNIFStallNetworkSlot::DestroyObject
+sro_client	0x6ca750	sub_6CA750	CNIFStallNetworkSlot::GetClassMetadataAddress
+sro_client	0x6ca770	sub_6CA770	CNIFStallNetworkSlot::GetClassMetadataValue
+sro_client	0x6ca5a0	sub_6CA5A0	CNIFStallNetworkSlot::GetSharedDispatchMetadata
+sro_client	0x6ca5b0	sub_6CA5B0	CNIFStallNetworkSlot::OnCreate
+sro_client	0x6ca5c0	sub_6CA5C0	CNIFStallNetworkSlot::OnBindControls
+sro_client	0x6caa40	sub_6CAA40	CNIFStallNetworkSlot::SetEntry
+sro_client	0x6cb110	sub_6CB110	CNIFStallNetworkSlot::SetSelected
+sro_client	0x6cb190	sub_6CB190	CNIFStallNetworkSlot::ClearEntry
+sro_client	0x6ca600	sub_6CA600	CNIFStallNetworkSlot::HasEntry (inline)
+sro_client	0x6ca6c0	sub_6CA6C0	CNIFStallNetworkSlot::IsShowing (inline)
