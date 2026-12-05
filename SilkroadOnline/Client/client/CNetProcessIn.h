@@ -227,6 +227,9 @@ public:
     void OnLetterText(CMsgStreamBuffer* pMsg);
     // 0x8867A0 [0x34BA]: an event started / ended (the snow event also sets the weather).
     void OnEventState(CMsgStreamBuffer* pMsg);
+    // 0x888E30 [0xB046]: result 1 an NPC function opened (locks, the store / storage / gacha / guild
+    // storage / magic option / open market windows), 2 an error (13).
+    void OnNpcFunctionOpened(CMsgStreamBuffer* pMsg);
     // 0x8852C0 [0xB0F0]: result 1 the new guild (data, windows, notice), 2 an error (0x4C3C: the penalty time).
     void OnGuildCreated(CMsgStreamBuffer* pMsg);
     // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the

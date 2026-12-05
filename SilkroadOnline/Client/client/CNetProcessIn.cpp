@@ -125,7 +125,7 @@ namespace
         { 0x3042, NULL },  // 0x8825D0
         { 0x3153, &CNetProcessIn::OnInterfaceValues4AC },
         { 0x3154, &CNetProcessIn::OnSilkResult },
-        { 0xB046, NULL },  // 0x888E30
+        { 0xB046, &CNetProcessIn::OnNpcFunctionOpened },  // 0x888E30
         { 0xB04B, &CNetProcessIn::OnEscapeResult },
         { 0xB0C0, NULL },  // 0x87FFD0
         { 0xB050, &CNetProcessIn::OnStatPointUsed },

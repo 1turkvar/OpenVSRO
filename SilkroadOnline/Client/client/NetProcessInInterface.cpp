@@ -44,6 +44,7 @@
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
+#include "SNPCTalkOption.h"
 #include "CICNPC.h"                     // g_CICNPCRuntimeClass
 #include "CICMonster.h"                 // g_CICMonsterRuntimeClass
 #include "CICCos.h"                     // g_CICCosRuntimeClass
@@ -135,6 +136,15 @@ namespace
     const DWORD NIF_QUEST_RE    = 188;                 // g_NInterfaceResource: CNIFQuestReward
     const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
     const UINT  CONTROL_SPECIALTY_STORE = 15;       // CGInterface panel: CIFStoreForPackage
+    const BYTE  NPC_FUNCTION_11         = 11;       // OnNpcFunctionOpened: NPC functions without a FUNC_ name
+    const BYTE  NPC_FUNCTION_13         = 13;
+    const int   NPC_KIND_STORAGE        = 5;        // CGInterface::ToggleNpcTradeWnd: the storage
+
+    // 0x7994B0: the specialty store (shop) window.
+    CIFStoreForPackage* SpecialtyStore()
+    {
+        return static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_SPECIALTY_STORE, true));
+    }
     const WORD  ERROR_GUILD_INVITATION_CLOSED = 0x4C10;   // OnGuildDataRefresh: closes the invitation box
     const int   MSGBOX_GUILD_INVITATION = 15;       // CMessageBoxManager::CloseMessageBox
     const WORD  ERROR_NOT_VOTE_TIME     = 0x4C33;   // OnMasterReleaseVote: a message box instead
@@ -1563,6 +1573,74 @@ void CNetProcessIn::OnLetterText(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(20, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x888E30 [0xB046]
+void CNetProcessIn::OnNpcFunctionOpened(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();   // inline 0x703FC0
+        BYTE byFunction = 0;
+        *pMsg >> byFunction;
+        g_pCGInterface->AddLock(byFunction);
+        // The NPC's functions 13 and 11 lock as well when it offers them.
+        const LSet<BYTE>::Type& setFunctions = pTalk->m_setNpcFunctions;
+        if ( setFunctions.find(NPC_FUNCTION_13) != setFunctions.end() )
+            g_pCGInterface->AddLock(NPC_FUNCTION_13);
+        if ( setFunctions.find(NPC_FUNCTION_11) != setFunctions.end() )
+            g_pCGInterface->AddLock(NPC_FUNCTION_11);
+
+        switch ( byFunction )
+        {
+        case CIF_NPCTalk::FUNC_SHOP:
+        {
+            // The store of the selected line's shop tab group (0x778810).
+            SNPCTalkOption* pOption = pTalk->GetSelectedOption();
+            SpecialtyStore()->LoadStoreData(pOption->dwValue, pOption->dwParam, 0);
+            g_pCGInterface->ToggleNpcTradeWnd(0, 1);
+            break;
+        }
+        case CIF_NPCTalk::FUNC_STORAGE:
+            g_pCGInterface->ToggleNpcTradeWnd(NPC_KIND_STORAGE, 1);
+            break;
+        case NPC_FUNCTION_11:
+        case CIF_NPCTalk::FUNC_GACHA_MACHINE:
+            g_pCGInterface->ToggleGhachaWindow(1);
+            break;
+        case CIF_NPCTalk::FUNC_SPECIAL_PRICE:
+        {
+            // The store again; the byte tells whether a trade pet trades here.
+            SNPCTalkOption* pOption = pTalk->GetSelectedOption();
+            BYTE bCosTrade = 0;
+            *pMsg >> bCosTrade;
+            SpecialtyStore()->SetCosTradeMode(bCosTrade != 0);
+            SpecialtyStore()->LoadStoreData(pOption->dwValue, pOption->dwParam, bCosTrade);
+            g_pCGInterface->ToggleNpcTradeWnd(0, 1);
+            break;
+        }
+        case CIF_NPCTalk::FUNC_GUILD:
+            g_InterfaceNetSender.SendOp7250Or7251(g_pCGInterface->GetSelectedObjectId(), 1);
+            break;
+        case CIF_NPCTalk::FUNC_MAGIC_OPTION:
+            g_pCGInterface->ToggleGrantMagicAttributeWnd(1);
+            g_pCGInterface->ShowInventoryPanel();
+            break;
+        case CIF_NPCTalk::FUNC_OPEN_MARKET:
+            g_pCGInterface->ShowOpenMarketWindow(1);
+            break;
+        default:
+            break;
+        }
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(13, wError, kSystemMessageColor, 0, 1);
     }
 }
 

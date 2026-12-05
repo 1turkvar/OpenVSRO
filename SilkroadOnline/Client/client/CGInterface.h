@@ -414,6 +414,9 @@ public:
     void  ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen);
 
     // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x787BD0 (index SetLocked): byLock joins m_set4FC (a "Lock : %d" trace; the NPC talk answer
+    // 0xB046 adds the talk kind and the NPC functions 13 / 11).
+    void  AddLock(BYTE byLock);
     // 0x787C10 (index AddEntryWithAutoId): give *pMessage the next chat sequence number and keep a copy in
     // m_mapPendingChats until the server answers; the number wraps after 250.
     void  QueueChatMessage(SChatMessage* pMessage);

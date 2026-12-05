@@ -29490,3 +29490,5 @@ sro_client	0x886000	sub_886000	CNetProcessIn::OnFriendRequestReceived
 sro_client	0x886170	sub_886170	CNetProcessIn::OnLetterText
 sro_client	0x8867a0	sub_8867A0	CNetProcessIn::OnEventState
 sro_client	0x88a820	sub_88A820	CNetProcessIn::OnObjectTransform
+sro_client	0x888e30	sub_888E30	CNetProcessIn::OnNpcFunctionOpened
+sro_client	0x787bd0	sub_787BD0	CGInterface::AddLock

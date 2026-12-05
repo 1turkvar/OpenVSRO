@@ -299,6 +299,8 @@ public:
     // 0x6F87B0: the arena line of the option dwOption (wArena: bit 15 cancel, low nibble the arena
     // kind, bits 4..7 the rule mask) numbered nIndex. Returns the next one.
     int  AddArenaOption(int nIndex, DWORD dwOption, short wArena);
+    // 0x6F73C0 (inlined; also the NPC talk answer 0xB046): the option of the selected line; NULL.
+    SNPCTalkOption* GetSelectedOption();
 private:
     // 0x6F98D0: the two reverse portal lines (last return point / last death point).
     void AddReversePortalOptions(int* pIndex);
@@ -308,8 +310,6 @@ private:
 
     // The parent NPC window.
     CIF_NPCWindow* GetNpcWindow() const;
-    // 0x6F73C0 (inlined): the option of the selected line; NULL.
-    SNPCTalkOption* GetSelectedOption();
 
 public:
     CIFTextBox*         m_pTalkList;            // +0x7B0 control 10

@@ -3359,6 +3359,13 @@ char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
     return 1;
 }
 
+// 0x787BD0
+void CGInterface::AddLock(BYTE byLock)
+{
+    // "Lock : %d" (the trace function of the original is empty)
+    m_set4FC.insert(byLock);
+}
+
 // 0x787C10
 void CGInterface::QueueChatMessage(SChatMessage* pMessage)
 {
