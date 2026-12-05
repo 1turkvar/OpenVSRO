@@ -35025,3 +35025,4 @@ sro_client	0xc625d0	sub_C625D0	ModDataMtrl::OnSlot1
 sro_client	0xc81080	sub_C81080	CEffectParticle::UpdateVisibilityAlpha
 sro_client	0xc81130	sub_C81130	CEffectParticle::RenderVisibleRuntime
 sro_client	0xc81180	sub_C81180	CEffectParticle::TickVisibilityAlpha
+sro_client	0xc59650	sub_C59650	CShaderBlockManager::GetOrLoadShaderBlock

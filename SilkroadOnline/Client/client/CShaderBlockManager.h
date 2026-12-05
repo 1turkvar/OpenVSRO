@@ -23,6 +23,10 @@ public:
     // 0xC57AA0: delete every owned block, then empty the map and the string.
     void Clear();
 
+    // 0xC59650: the block loaded from pPath -- the cached one, else a new block read through pFileManager
+    // (CShaderBlock::LoadBlocksFromFile) and cached under the path. NULL when the file cannot be read.
+    CShaderBlock* GetOrLoadShaderBlock(IFileManager* pFileManager, const LString* pPath);
+
 public:
     BlockMap m_blocks;   // +0x04
     LString  m_str;      // +0x10  vestigial in the ported methods (only cleared/destroyed)

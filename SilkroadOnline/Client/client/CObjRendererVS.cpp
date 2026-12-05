@@ -25,10 +25,7 @@ class IFileManager;
 // Unported callees of the object passes (VC2005 has no free __thiscall declaration: the receiver is the
 // first parameter).
 extern void UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);                                // 0xC526E0
-// The shader-block cache (CShaderBlockManager is ported; these two members are not).
-extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CShaderBlockManager* pManager,
-                                                                            IFileManager* pFileManager,
-                                                                            const LString* pPath);       // 0xC59650
+// The shader-block cache (CShaderBlockManager is ported; this member is not).
 extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
                                                              LString* pSource);                          // 0xC57B50
 
@@ -310,7 +307,7 @@ void CObjRendererVS::CreateVertexShaders()
     for (int i = 0; i < 2; ++i)
     {
         astrShaderFile[i] = s_aszShaderFile[i];
-        CShaderBlockManager_GetOrLoadShaderBlock(&blockManager, g_GlobalObj.GetFileManager(0), &astrShaderFile[i]);
+        blockManager.GetOrLoadShaderBlock(g_GlobalObj.GetFileManager(0), &astrShaderFile[i]);   // 0xC59650
     }
 
     const BOOL bSoftware = g_GlobalObj.IsSoftwareSkinning();
