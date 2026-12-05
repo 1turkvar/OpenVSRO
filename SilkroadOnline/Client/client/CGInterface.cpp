@@ -2965,3 +2965,167 @@ void CGInterface::ToggleEnchantWnd(int bShow)
     g_NInterfaceResource.RemoveInterface(NIF_SOCKET);
     g_NInterfaceResource.RemoveInterface(NIF_ENCHANT);
 }
+
+// --- the Escape key ---
+
+// CIFQuestReward (38): the reward window is open.
+extern bool (__thiscall* CIFQuestReward_IsOpen)(CGWnd* pWnd);         // 0x6E4A60
+// CIF_NPCWindow (30): hide the storage windows the NPC opened.
+extern void (__thiscall* CIF_NPCWindow_HideStorageWindows)(CIFWnd* pWnd);   // 0x7058C0
+
+namespace
+{
+    const int   WND_SYSTEM_MENU        = 98;
+    const int   WND_GAME_GUIDE_32      = 32;
+    const int   WND_43                 = 43;
+    const int   WND_ITEM_MALL          = 167;
+    const int   WND_NPC                = 30;
+    const int   WND_STORE_19           = 19;
+    const int   WND_23                 = 23;
+    const int   WND_COMPOSITE_ITEM     = 36;
+    const int   WND_MENTOR_MATCH       = 153;
+    const int   MSGBOX_TYPE_30         = 30;
+    const int   CURSOR_SYSTEM_MENU     = 149;
+    const DWORD NIF_WORLD_MAP_GUIDE_28 = 28;
+    const DWORD NIF_188                = 188;
+    const DWORD NIF_189                = 189;
+}
+
+// 0x79D620
+void CGInterface::HandleEscape()
+{
+    if ( g_pCGInterface->m_nCursorOverride >= 0 )
+    {
+        SetCursor(-1);
+        return;
+    }
+    CIFWnd* pSystemMenu = m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
+    if ( pSystemMenu->IsVisible() )
+    {
+        pSystemMenu->SetVisible(0);
+        OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
+        return;
+    }
+    if ( !m_windows.FindValueByKey(WND_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
+    {
+        m_msgBoxManager.CloseMessageBox(MSGBOX_TYPE_30);
+        return;
+    }
+    const bool bEnchantOpen = g_NInterfaceResource.GetInterface(NIF_ENCHANT) != NULL;
+
+    if ( CGWnd* pQuestReward = GetChildById(WND_QUEST_REWARD) )
+    {
+        if ( CIFQuestReward_IsOpen(pQuestReward) )
+            static_cast<CIFWnd*>(GetChildById(WND_QUEST_REWARD))->CloseWindow();   // slot 43
+        return;
+    }
+
+    CIFWnd* pGameGuide = m_windows.FindValueByKey(WND_GAME_GUIDE_32, true);
+    if ( pGameGuide && pGameGuide->IsVisible() )
+    {
+        pGameGuide->CloseWindow();
+        OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
+        return;
+    }
+    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->IsVisible() )
+    {
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->SetVisible(0);
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28));   // the twin 0x79AB80
+        return;
+    }
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_43, true) )
+    {
+        pWnd->CloseWindow();
+        return;
+    }
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_ITEM_MALL, true) )
+    {
+        pWnd->CloseWindow();
+        return;
+    }
+    if ( m_by7B4 )
+    {
+        CIF_NPCWindow_HideStorageWindows(m_windows.FindValueByKey(WND_NPC, true));
+        m_windows.FindValueByKey(WND_STORE_19, true)->CloseWindow();
+        return;
+    }
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_STORAGE, true) )
+    {
+        pWnd->CloseWindow();
+        return;
+    }
+    if ( m_pWnd30->IsVisible() )
+    {
+        static_cast<CIFWnd*>(m_pWnd30)->CloseWindow();
+        // The original clears the local player's dungeon entry (+0x20FF dword and +0x2103 word).
+        SDungeonEntry& entry = g_pLocalPlayer->m_aDungeon[0];
+        entry.byUnknown0 = 0;
+        entry.dwUnknown1 = 0;
+        entry.byUnknown5 = 0;
+        return;
+    }
+
+    CIFWnd* pTop = NULL;
+    CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true);
+    if ( pStall && pStall->IsVisible() )
+        pTop = m_windows.FindValueByKey(WND_STALL, true);
+    else if ( m_windows.FindValueByKey(WND_EXCHANGE, true)->IsVisible() )
+        pTop = m_windows.FindValueByKey(WND_EXCHANGE, true);
+    else if ( m_windows.FindValueByKey(WND_23, true)->IsVisible() )
+        pTop = m_windows.FindValueByKey(WND_23, true);
+    if ( pTop )
+    {
+        pTop->CloseWindow();
+        return;
+    }
+
+    if ( bEnchantOpen )
+    {
+        ToggleEnchantWnd(0);
+        return;
+    }
+    if ( m_pMainPopupWnd->IsVisible() )
+    {
+        m_pMainPopupWnd->SetVisible(0);
+        OnWndToggled(m_pMainPopupWnd);
+        return;
+    }
+    if ( IsWndVisible(WND_COS) )
+    {
+        ToggleCOSWnd(0, 0, 0);
+        return;
+    }
+    if ( m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true) )
+    {
+        ToggleCompositeItemWnd(0, 0);
+        return;
+    }
+    if ( g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
+    {
+        ToggleStallNetworkWnd(0);
+        return;
+    }
+    if ( m_windows.FindValueByKey(WND_PARTY_MATCH, true) )
+    {
+        TogglePartyMatchWnd(0);
+        return;
+    }
+    if ( m_windows.FindValueByKey(WND_MENTOR_MATCH, true) )
+    {
+        ToggleMentorMatchWnd(0);
+        return;
+    }
+    if ( g_NInterfaceResource.GetInterface(NIF_189) )
+    {
+        g_NInterfaceResource.GetInterface(NIF_189)->CloseWindow();   // slot 43
+        return;
+    }
+    if ( g_NInterfaceResource.GetInterface(NIF_188) )
+    {
+        g_NInterfaceResource.GetInterface(NIF_188)->CloseWindow();
+        return;
+    }
+    SetBaseValue(CURSOR_SYSTEM_MENU);
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->SetVisible(1);
+    OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
+}

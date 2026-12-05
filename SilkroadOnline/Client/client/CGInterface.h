@@ -354,6 +354,12 @@ public:
     // 0x798E20: load the enchant window (NIF 168, res_ui\nifenchantwnd.2dt) unless the interface blocks
     // it; close it (and its socket window, NIF 172), cancelling a running operation.
     void  ToggleEnchantWnd(int bShow);
+    // 0x79D620: the Escape key: drop a forced cursor; else hide the visible system menu (98); else close
+    // a message box of type 30; else close the topmost open window in a fixed order (quest reward 38, game
+    // guide 32, world map guide NIF 28, 43, item mall 167, the NPC store, guild storage 145, window 30,
+    // stall 33, exchange 26, 23, enchant, main popup, COS, composite item, stall network, party match,
+    // mentor match, NIF 189 / 188); with nothing open, show the system menu (98).
+    void  HandleEscape();
 
     // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
     // 0x79E1A0); empty while the mode is off.
