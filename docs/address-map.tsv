@@ -35191,3 +35191,15 @@ sro_client	0x562280	sub_562280	CIFSimpleMsgBox::OnCreate
 sro_client	0x561a90	sub_561A90	CIFSimpleMsgBox::CloseWindow
 sro_client	0x561a70	sub_561A70	CIFSimpleMsgBox::SendResultCommand
 sro_client	0x561f40	sub_561F40	CIFSimpleMsgBox::~CIFSimpleMsgBox (scalar deleting)
+sro_client	0x56a600	sub_56A600	CIFWndResizer::CIFWndResizer
+sro_client	0x56a410	sub_56A410	CIFWndResizer::~CIFWndResizer
+sro_client	0x56a8d0	sub_56A8D0	CIFWndResizer::CreateObject
+sro_client	0x56a3f0	sub_56A3F0	CIFWndResizer::DestroyObject
+sro_client	0x56a430	sub_56A430	CIFWndResizer::GetClassMetadataAddress
+sro_client	0x56a5f0	sub_56A5F0	CIFWndResizer::GetClassMetadataValue
+sro_client	0x56a770	sub_56A770	CIFWndResizer::DispatchEnabledPhases
+sro_client	0x56a690	sub_56A690	CIFWndResizer::StubReturnZero29
+sro_client	0x56a440	sub_56A440	CIFWndResizer::StubReturnZero30
+sro_client	0x56a4b0	sub_56A4B0	CIFWndResizer::SetResizeBounds
+sro_client	0x56a580	sub_56A580	CIFWndResizer::ClampSize
+sro_client	0x56a670	sub_56A670	CIFWndResizer::~CIFWndResizer (scalar deleting)

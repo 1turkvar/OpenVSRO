@@ -1,4 +1,5 @@
 #include "CIFWnd.h"
+#include "CIFWndResizer.h"                    // the resizer child, g_CIFWndResizerRuntimeClass
 #include "CIFSelectableArea.h"                // g_CIFSelectableAreaRuntimeClass
 #include "CGFontTexture.h"                      // the text board's colour slots
 #include "CIFButton.h"                                 // g_CIFButtonRuntimeClass
@@ -25,7 +26,6 @@
 // 0x00EE9808 (registered at 0xD6B1B3): "CIFWnd", sizeof 0x36C, base CGWnd, type id 1000.
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
-extern SGWndRuntimeClass g_CIFWndResizerRuntimeClass;      // 0x00EE7BC8  CIFWndResizer
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
 extern SGWndRuntimeClass g_CIFQuestInfoRuntimeClass;       // 0x00EEB848  CIFQuestInfo
 extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNewItemMall
@@ -37,9 +37,6 @@ extern BYTE g_CIFWndMessageMap_D9E6CC;
 
 // --- the game interface (CGInterface, g_pCGInterface 0x110F80C) and the sound manager ---
 
-// --- the resizer child (CIFWndResizer, unported) ---
-extern int (__thiscall* CIFWndResizer_SetResizeBounds)(CIFWnd* pResizer, int nMinX, int nMinY,
-                                                       int nMaxX, int nMaxY);                         // 0x56A4B0
 
 
 // --- frame time / input mode ---
@@ -574,7 +571,7 @@ int CIFWnd::ConfigureResizer(int nMinX, int nMinY, int nMaxX, int nMaxY)
 {
     if ( !m_pResizer )
         return 0;
-    CIFWndResizer_SetResizeBounds(m_pResizer, nMinX, nMinY, nMaxX, nMaxY);
+    static_cast<CIFWndResizer*>(m_pResizer)->SetResizeBounds(nMinX, nMinY, nMaxX, nMaxY);
     return 1;
 }
 
