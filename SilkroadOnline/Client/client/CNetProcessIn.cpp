@@ -54,7 +54,7 @@ namespace
         { 0x30BF, NULL },  // 0x8A80A0
         { 0xB0CB, &CNetProcessIn::OnRideStateResult },
         { 0xB03C, &CNetProcessIn::OnTargetRequestError },
-        { 0x3092, NULL },  // 0x8A7550
+        { 0x3092, &CNetProcessIn::OnSlotCount },
         { 0x30DF, &CNetProcessIn::OnHwanMode },
         { 0x30CD, NULL },  // 0x881090
         { 0x30CE, NULL },  // 0x881100

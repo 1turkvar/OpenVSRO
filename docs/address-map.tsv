@@ -28027,3 +28027,4 @@ sro_client	0x8a78b0	sub_8A78B0	CNetProcessIn::OnObjectHeadingByte
 sro_client	0x8a7950	sub_8A7950	CNetProcessIn::OnObjectActionState
 sro_client	0x8a7ee0	sub_8A7EE0	CNetProcessIn::OnSelectedObjectEffect
 sro_client	0x8a8ea0	sub_8A8EA0	CNetProcessIn::OnTargetRequestError
+sro_client	0x8a7550	sub_8A7550	CNetProcessIn::OnSlotCount

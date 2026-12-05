@@ -37,6 +37,13 @@ extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, C
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
+class CIFMainPopup;                     // unported
+class CIFInventory;                     // unported
+// 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
+extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
+// 0x6B7020 / 0x6CE720 (CIFInventory / CIFStorageRoom, index SetSlotCount): the usable slot count.
+extern void (__thiscall* CIFInventory_SetSlotCount)(CIFInventory* pInventory, int nSlots);      // 0x6B7020
+extern void (__thiscall* CIFStorageRoom_SetSlotCount)(CIFWnd* pStorage, int nSlots);            // 0x6CE720
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 // 0x8AB0E0 ("OnMyCharacterEntered"): read the collected own character's data and enter the world.
@@ -54,6 +61,9 @@ namespace
     const BYTE  OBJECT_LIST_DESPAWN = 2;
     const UINT  CONTROL_STORAGE     = 19;           // CGInterface panel: CIFStorageRoom
     const DWORD kSystemMessageColor = 0xFFDBC99B;
+    const BYTE  SLOT_COUNT_INVENTORY = 1;           // OnSlotCount kinds
+    const BYTE  SLOT_COUNT_STORAGE   = 2;
+    const int   EQUIPMENT_SLOT_COUNT = 13;          // the inventory count includes the equipment slots
     const DWORD SKILL_LEVEL_UP_COS  = 0x80000022;   // the level-up effects (system skills)
     const DWORD SKILL_LEVEL_UP      = 0x80000006;
     const DWORD EFFECT_SELECTED_BLESS = 0x80000020;   // OnSelectedObjectEffect
@@ -579,4 +589,18 @@ void CNetProcessIn::OnTargetRequestError(CMsgStreamBuffer* pMsg)
     msgRequest.WriteBytes(&byOne, sizeof(byOne));
     msgRequest.BeginRead();
     SendNetMessage(&msgRequest);
+}
+
+// 0x8A7550 [0x3092]
+void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    BYTE byCount = 0;
+    *pMsg >> byKind;
+    *pMsg >> byCount;
+    if ( byKind == SLOT_COUNT_INVENTORY )
+        CIFInventory_SetSlotCount(CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup()),
+                                  byCount - EQUIPMENT_SLOT_COUNT);
+    else if ( byKind == SLOT_COUNT_STORAGE )
+        CIFStorageRoom_SetSlotCount(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), byCount);
 }

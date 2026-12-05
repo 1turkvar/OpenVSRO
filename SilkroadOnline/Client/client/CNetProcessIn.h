@@ -142,6 +142,9 @@ public:
     void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
     void OnStorageBegin(CMsgStreamBuffer* pMsg);
+    // 0x8A7550 [0x3092]: the usable slot count of the inventory (kind 1, without the 13 equipment slots) or
+    // the storage (kind 2).
+    void OnSlotCount(CMsgStreamBuffer* pMsg);
     // 0x8A75C0 [0x304D]: a dropped item loses its owner; listed again in the drop item manager.
     void OnItemOwnerReleased(CMsgStreamBuffer* pMsg);
     // 0x8A7630 [0x30DF]: the Hwan mode of a character.
