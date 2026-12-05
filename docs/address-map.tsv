@@ -26633,3 +26633,34 @@ sro_client	0x53d8c0	sub_53D8C0	CMsgStreamBuffer::operator<<(const LString&)
 sro_client	0x53d880	sub_53D880	CMsgStreamBuffer::WriteString
 sro_client	0x509560	sub_509560	CMsgStreamBuffer::operator<< <DWORD>
 sro_client	0x9eb130	sub_9EB130	SNavDeadreckonView::SetSendDelay (inline)
+sro_client	0x57ab60	sub_57AB60	CNIFAllianceGuild::DestroyObject
+sro_client	0x57aba0	sub_57ABA0	CNIFAllianceGuild::GetSharedDispatchMetadata
+sro_client	0x57abb0	sub_57ABB0	CNIFAllianceGuild::ReturnMinusOneForArgument
+sro_client	0x57ac10	sub_57AC10	CNIFAllianceGuild::OnSimpleMsgBoxResult
+sro_client	0x57bfc0	sub_57BFC0	CNIFAllianceGuild::UpdateActionButtons
+sro_client	0x57c340	sub_57C340	CNIFAllianceGuild::~CNIFAllianceGuild
+sro_client	0x57c420	sub_57C420	CNIFAllianceGuild::GetClassMetadataAddress
+sro_client	0x57c440	sub_57C440	CNIFAllianceGuild::GetClassMetadataValue
+sro_client	0x57c520	sub_57C520	CNIFAllianceGuild::`scalar deleting destructor'
+sro_client	0x57c6f0	sub_57C6F0	CNIFAllianceGuild::UpdateAllianceInfo
+sro_client	0x57cce0	sub_57CCE0	CNIFAllianceGuild::OnAllianceGuildChanged
+sro_client	0x57cd00	sub_57CD00	CNIFAllianceGuild::SetAllianceMaster
+sro_client	0x57ce70	sub_57CE70	CNIFAllianceGuild::ShowQuestionMsgBox
+sro_client	0x57d060	sub_57D060	CNIFAllianceGuild::OnButtonClicked
+sro_client	0x57dd10	sub_57DD10	CNIFAllianceGuild::OnBindControls
+sro_client	0x57e680	sub_57E680	CNIFAllianceGuild::SelectGuild
+sro_client	0x57e6f0	sub_57E6F0	CNIFAllianceGuild::RefreshVisibleGuilds
+sro_client	0x57e7d0	sub_57E7D0	CNIFAllianceGuild::OnMouseWheel
+sro_client	0x57f810	sub_57F810	CNIFAllianceGuild::CNIFAllianceGuild
+sro_client	0x57fb10	sub_57FB10	CNIFAllianceGuild::CreateObject
+sro_client	0x57fc70	sub_57FC70	CNIFAllianceGuild::RegisterSlot
+sro_client	0x57fff0	sub_57FFF0	CNIFAllianceGuild::SortGuilds
+sro_client	0x580470	sub_580470	CNIFAllianceGuild::OnSortButtonClicked
+sro_client	0x5804a0	sub_5804A0	CNIFAllianceGuild::RebuildGuildIdList
+sro_client	0x580600	sub_580600	CNIFAllianceGuild::SetVisible
+sro_client	0x580630	sub_580630	CNIFAllianceGuild::OnAllianceCleared
+sro_client	0x580650	sub_580650	CNIFAllianceGuild::OnAllianceGuildAdded
+sro_client	0x580720	sub_580720	CNIFAllianceGuild::OnAllianceGuildRemoved
+sro_client	0x988a50	sub_988A50	CCharacterDependentData::HasAllianceGuilds
+sro_client	0x996f60	sub_996F60	CCharacterDependentData::SetAllianceGuildLevel
+sro_client	0x996f80	sub_996F80	CCharacterDependentData::SetAllianceGuildMemberCount
