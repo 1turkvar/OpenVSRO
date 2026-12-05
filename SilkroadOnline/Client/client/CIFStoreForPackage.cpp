@@ -14,6 +14,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID, GetCosDataMgr
 #include "CCOSDataMgr.h"                        // FindCos, SCOSInfo
 #include "CSOItem.h"
+#include "SBuybackItem.h"                       // the buy-back list entries
 #include "CSOPackageItem.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -87,19 +88,6 @@ namespace
 
     // The confirmation box of a sale without buy-back (the "simple_msgbox_type" of the box).
     const DWORD SIMPLE_MSGBOX_SELL_NO_BUYBACK = 7;
-
-    // The objects of the transient (buy-back) list are larger than a CSOItem: the item followed by its
-    // stack count and two values (AddTransientEffect 0x78D900 allocates 0x1E0).
-    struct SBuybackItemView
-    {
-        CSOItem item;            // +0x000
-        WORD    wQuantity;       // +0x1D0
-        WORD    wReserved1D2;
-        DWORD   dwReserved1D4;
-        DWORD   dwParam1;        // +0x1D8
-        DWORD   dwParam2;        // +0x1DC
-    };
-    C_ASSERT(sizeof(SBuybackItemView) == 0x1E0);
 
     bool HasInterfaceState(BYTE byState)
     {
@@ -529,8 +517,8 @@ void CIFStoreForPackage::RefreshBuybackSlots()
     {
         if ( nSlot < BUYBACK_SLOTS )
         {
-            SBuybackItemView* pEntry = reinterpret_cast<SBuybackItemView*>(*it);
-            SetBuybackSlotItem(&pEntry->item, pEntry->wQuantity, nSlot, nNumber, pEntry->dwParam1, pEntry->dwParam2);
+            SBuybackItem* pEntry = static_cast<SBuybackItem*>(*it);   // the buy-back list holds SBuybackItem
+            SetBuybackSlotItem(pEntry, pEntry->wQuantity, nSlot, nNumber, pEntry->dwParam1, pEntry->dwParam2);
         }
     }
 }
