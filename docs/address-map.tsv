@@ -28002,3 +28002,13 @@ sro_client	0x8a7ac0	sub_8A7AC0	CNetProcessIn::OnSlotAlphaResult
 sro_client	0x8a7b30	sub_8A7B30	CNetProcessIn::OnResultError12Only2
 sro_client	0x8a7020	sub_8A7020	CNetProcessIn::OnLevelUpEffect
 sro_client	0x8a7690	sub_8A7690	CNetProcessIn::OnObjectKindAndPk
+sro_client	0x880970	sub_880970	CNetProcessIn::OnCosGrade
+sro_client	0x8809d0	sub_8809D0	CNetProcessIn::OnResult2Error13
+sro_client	0x880a70	sub_880A70	CNetProcessIn::OnResultError13
+sro_client	0x881280	sub_881280	CNetProcessIn::OnQuestRemoved
+sro_client	0x881670	sub_881670	CNetProcessIn::OnSkipDword
+sro_client	0x881950	sub_881950	CNetProcessIn::OnResult2Error16ClearWait
+sro_client	0x8819b0	sub_8819B0	CNetProcessIn::OnGuildDataReleased
+sro_client	0x881f30	sub_881F30	CNetProcessIn::OnResult2Error16
+sro_client	0x882280	sub_882280	CNetProcessIn::OnEquipmentSlot7
+sro_client	0x882de0	sub_882DE0	CNetProcessIn::OnInterfaceValues4AC

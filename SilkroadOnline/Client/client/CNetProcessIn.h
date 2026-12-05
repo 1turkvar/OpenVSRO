@@ -71,6 +71,26 @@ public:
     void OnResetClientRequest(CMsgStreamBuffer* pMsg);
     // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
+    // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
+    void OnCosGrade(CMsgStreamBuffer* pMsg);
+    // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
+    void OnResult2Error13(CMsgStreamBuffer* pMsg);
+    // 0x880A70 [0xB03F]: a result; an error is shown as system message 13.
+    void OnResultError13(CMsgStreamBuffer* pMsg);
+    // 0x881280 [0x30D7]: a quest is removed from the own character.
+    void OnQuestRemoved(CMsgStreamBuffer* pMsg);
+    // 0x881670 [0x30EB]: a DWORD, dropped.
+    void OnSkipDword(CMsgStreamBuffer* pMsg);
+    // 0x881950 [0xB0F3]: result 2 clears the interface wait flag (+0x509) and shows the error (message 16).
+    void OnResult2Error16ClearWait(CMsgStreamBuffer* pMsg);
+    // 0x8819B0 [0x3100]: a user's guild data is released.
+    void OnGuildDataReleased(CMsgStreamBuffer* pMsg);
+    // 0x881F30 [0xB112]: result 2 carries an error (system message 16).
+    void OnResult2Error16(CMsgStreamBuffer* pMsg);
+    // 0x882280 [0x3201]: the equipment window's slot 7 value.
+    void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
+    // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
+    void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
