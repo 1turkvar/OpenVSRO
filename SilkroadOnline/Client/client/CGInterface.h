@@ -493,9 +493,16 @@ public:
     // 0x787DB0: take the pending chat line bySequence out of m_mapPendingChats (byChatType, the type the
     // server echoes, is not used). A sequence number not pending gives an empty line of type 1.
     SChatMessage TakePendingChat(BYTE byChatType, BYTE bySequence);
+    // 0x78F4E0 (stdcall in the original, this passed through; the character window's stat buttons
+    // 0x6B83F0 / 0x6B8410): nKind 75 with nStat 1 raises strength (request 0x7050), 2 intellect
+    // (0x7051); the other arguments are not read.
+    void  SendStatPointRequest(int nKind, int nStat, int nUnused1, int nUnused2);
     // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
     // with it; then only the action flag is dropped.
     void  SendSelectTargetPacket(DWORD dwTargetId);
+    // 0x78F700 (stdcall in the original; index SendPacket7402Byte): request 0x7402 {byNameEffects}, the
+    // name effect flags (the hotkey, CNIFOption).
+    void  SendNameEffects(BYTE byNameEffects);
     // 0x78FF60 (stdcall in the original, this passed through): byKind 0 selects dwTargetId, 2 sends request
     // 0x70B3 for it.
     void  SelectTargetByKind(BYTE byKind, DWORD dwTargetId);

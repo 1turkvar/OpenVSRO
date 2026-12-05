@@ -15,6 +15,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "PickObjectAtScreenPosition.h"
 #include "CIFJobRank.h"
 #include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
@@ -3489,6 +3490,12 @@ namespace
     const WORD kOpPetInventoryAction  = 0x703E;
     const WORD kOpPetInventoryDrop    = 0x703F;
     const WORD kOpSelectObject        = 0x7045;
+    const WORD kOpStatStrengthUp      = 0x7050;
+    const WORD kOpStatIntellectUp     = 0x7051;
+    const WORD kOpNameEffects         = 0x7402;
+    const int  kStatPointKind         = 75;     // SendStatPointRequest
+    const int  kStatStrength          = 1;
+    const int  kStatIntellect         = 2;
     const WORD kOpNpcClose            = 0x704B;
     const WORD kOpUseItem             = 0x704C;
     const WORD kOpChat                = 0x7025;
@@ -3506,6 +3513,25 @@ namespace
     // The chat lines: at most 100 characters; the sequence numbers run 0..250.
     const size_t kMaxChatLength       = 100;
     const BYTE kMaxChatSequence       = 250;
+}
+
+// 0x78F4E0
+void CGInterface::SendStatPointRequest(int nKind, int nStat, int /*nUnused1*/, int /*nUnused2*/)
+{
+    if ( nKind != kStatPointKind )
+        return;
+    WORD wOpcode;
+    if ( nStat == kStatStrength )
+        wOpcode = kOpStatStrengthUp;
+    else if ( nStat == kStatIntellect )
+        wOpcode = kOpStatIntellectUp;
+    else
+        return;
+    if ( !BeginNetRequest(wOpcode, FALSE) )
+        return;
+    CMsgStreamBuffer msg(wOpcode);
+    msg.BeginRead();
+    SendNetMessage(&msg);
 }
 
 // 0x78F5F0
@@ -3527,6 +3553,18 @@ void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
         msg.BeginRead();
         SendNetMessage(&msg);
     }
+}
+
+// 0x78F700
+void CGInterface::SendNameEffects(BYTE byNameEffects)
+{
+    if ( !BeginNetRequest(kOpNameEffects, FALSE) )
+        return;
+    CMsgStreamBuffer msg(kOpNameEffects);
+    msg.BeginWrite();
+    msg << byNameEffects;
+    msg.BeginRead();
+    SendNetMessage(&msg);
 }
 
 // 0x78FF60
@@ -4796,9 +4834,6 @@ void CGInterface::UpdateFollowCamera()
 
 // --- the mouse paths: double click, object interaction, the NPC trade windows ---
 
-// 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
-// grid); nFlags 1 also picks the objects marked unpickable.
-extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -5107,8 +5142,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 
 // --- the hotkey commands (config\command.txt ids) ---
 
-// 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
-extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
@@ -5342,8 +5375,8 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
     case HOTKEY_NAME_EFFECT:
     {
         const BYTE byEffects = g_pLocalPlayer->GetNameEffects();
-        CGInterface_SendNameEffects(this, (byEffects & kNameEffectHidden) ? (BYTE)(byEffects & ~kNameEffectHidden)
-                                                                          : (BYTE)(byEffects | kNameEffectHidden));
+        SendNameEffects((byEffects & kNameEffectHidden) ? (BYTE)(byEffects & ~kNameEffectHidden)
+                                                        : (BYTE)(byEffects | kNameEffectHidden));
         break;
     }
     case HOTKEY_AUTO_POTION:
