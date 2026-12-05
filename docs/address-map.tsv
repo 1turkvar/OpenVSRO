@@ -26564,3 +26564,13 @@ sro_client	0x7ea1c0	sub_7EA1C0	CNIFSilkRecieveListSlot::GetClassMetadataValue
 sro_client	0x7e9c20	sub_7E9C20	CNIFSilkRecieveListSlot::GetSharedDispatchMetadata
 sro_client	0x7ed4e0	sub_7ED4E0	CNIFSilkRecieveListSlot::OnBindControls
 sro_client	0x7e9c80	sub_7E9C80	CNIFSilkRecieveListSlot::ClearColumns
+sro_client	0x5aa230	sub_5AA230	CNIFGuildGrantPowSlot::CreateObject
+sro_client	0x5a9a80	sub_5A9A80	CNIFGuildGrantPowSlot::DestroyObject
+sro_client	0x5a9b60	sub_5A9B60	CNIFGuildGrantPowSlot::CNIFGuildGrantPowSlot
+sro_client	0x5a9bd0	sub_5A9BD0	CNIFGuildGrantPowSlot::~CNIFGuildGrantPowSlot
+sro_client	0x5aa320	sub_5AA320	CNIFGuildGrantPowSlot::`scalar deleting destructor'
+sro_client	0x5a9bc0	sub_5A9BC0	CNIFGuildGrantPowSlot::GetClassMetadataAddress
+sro_client	0x5aa220	sub_5AA220	CNIFGuildGrantPowSlot::GetClassMetadataValue
+sro_client	0x5a9b50	sub_5A9B50	CNIFGuildGrantPowSlot::GetSharedDispatchMetadata
+sro_client	0x5ad290	sub_5AD290	CNIFGuildGrantPowSlot::OnBindControls
+sro_client	0x5ac490	sub_5AC490	CNIFGuildGrantPowSlot::OnCheckBoxClicked
