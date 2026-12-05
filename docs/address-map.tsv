@@ -28208,3 +28208,9 @@ sro_client	0x8a9e30	OnPacketEntityHpMpStatus	CNetProcessIn::OnHealthManaUpdate
 sro_client	0x8a97c0	OnPacketExpSpGain	CNetProcessIn::OnExperienceGain
 sro_client	0x8a65b0	QuantizeScale	CNetProcessIn::QuantizeOrbCount (file-local)
 sro_client	0x8aa340	sub_8AA340	CNetProcessIn::OnCosUpdate
+sro_client	0x8a4820	sub_8A4820	CNetProcessThird::CNetProcessThird
+sro_client	0x89c2c0	sub_89C2C0	CNetProcessThird::~CNetProcessThird
+sro_client	0x89c380	sub_89C380	CNetProcessThird::~CNetProcessThird (deleting)
+sro_client	0x8a1b10	sub_8A1B10	CNetProcessThird::ReturnZeroForArgument (dispatch)
+sro_client	0x8a4010	RegisterPacketHandlers	CNetProcessThird::RegisterPacketHandlers
+sro_client	0x8a1360	OnPacketUpdateListEntryValue	CNetProcessThird::OnStockQuantityUpdate

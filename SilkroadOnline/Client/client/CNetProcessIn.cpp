@@ -69,7 +69,7 @@ namespace
         { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
         { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
-        { 0xB117, NULL },  // 0x8A7B80
+        { 0xB117, &CNetProcessIn::OnResultError12Only2 },  // 0x8A7B80 (a copy of 0x8A7B30)
         { 0xB420, &CNetProcessIn::OnPetStateUpdate },
         { 0x30D4, NULL },  // 0x889D90
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },

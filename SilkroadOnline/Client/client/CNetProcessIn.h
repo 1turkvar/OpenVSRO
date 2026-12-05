@@ -222,7 +222,8 @@ public:
     void OnResultError12(CMsgStreamBuffer* pMsg);
     // 0x8A7AC0 [0xB0C7]: every slot opaque again; result 1 carries a byte, 2 an error (system message 12).
     void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
-    // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
+    // 0x8A7B30 [0xB116], 0x8A7B80 [0xB117] (two copies): result 2 carries an error (system message 12);
+    // other results nothing.
     void OnResultError12Only2(CMsgStreamBuffer* pMsg);
     // 0x8A7BD0 (part of OnMyCharacterEntered): three WORD options and a byte of the own character
     // (all-zero byte: the defaults 0x3211 / 0x3212 / 0x13 / 0x8A).
