@@ -35876,3 +35876,10 @@ sro_client	0x825490	sub_825490	CInterfaceNetSender::SendMultiLetter
 sro_client	0x826460	sub_826460	CInterfaceNetSender::SendItemMallPurchase
 sro_client	0x81e3b0	sub_81E3B0	CInterfaceNetSender::SendStallUpdate
 sro_client	0x81ba10	sub_81BA10	CInterfaceNetSender::RequestActionOnTarget
+sro_client	0x9a0d70	sub_9A0D70	CCOSDataMgr::OnCosHungerChanged
+sro_client	0x9d4c80	sub_9D4C80	CICPlayer::ShowGameGuide
+sro_client	0xa34350	sub_A34350	SRegionCell::SRegionCell (implicit: the three vectors; eh vector ctor of SRegionCache)
+sro_client	0xa04470	sub_A04470	SRegionCell::~SRegionCell (implicit: the three vectors)
+sro_client	0xa09d00	sub_A09D00	SRegionCache::~SRegionCache (implicit: the cells, the hash map, the texture)
+sro_client	0x6c7a20	sub_6C7A20	SStallNetworkEntry::SStallNetworkEntry (implicit copy constructor)
+sro_client	0x9a1650	sub_9A1650	CMemPool<0x434F533030310000,SCOSInfo,1,1>::New (g_poolCosInfo)

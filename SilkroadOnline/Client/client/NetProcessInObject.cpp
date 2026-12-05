@@ -79,8 +79,6 @@ class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
-// 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
-extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 // CIFCOSManager / CIFCOSInfo / CIFCOSStatus (unported).
 extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
@@ -1871,7 +1869,7 @@ void CNetProcessIn::ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD 
     pCos->wHunger = wHunger;
     bool bHungry = pCos->wHunger <= COS_HUNGRY_LIMIT;
     if ( bWasHungry && !bHungry )
-        CCOSDataMgr_HandleCosRemoved(g_pLocalPlayer->GetCosDataMgr(), dwCosGID, bHungry);
+        g_pLocalPlayer->GetCosDataMgr()->OnCosHungerChanged(dwCosGID, bHungry);
 }
 
 // 0x8A97C0 [0x3056]

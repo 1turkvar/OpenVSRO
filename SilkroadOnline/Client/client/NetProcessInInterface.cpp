@@ -124,8 +124,6 @@
 // --- unported callees ---
 // 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
-// 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
-extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 #include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
@@ -2603,7 +2601,7 @@ void CNetProcessIn::OnControllerFlags(CMsgStreamBuffer* pMsg)
         nFlags >>= 1;
         ++dwBits;
     }
-    sub_9D4C80(g_pLocalPlayer, dwBits + 50000);
+    g_pLocalPlayer->ShowGameGuide(dwBits + 50000);
 }
 
 // 0x8830F0 [0xB0E5]
