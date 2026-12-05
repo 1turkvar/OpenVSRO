@@ -94,8 +94,7 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
-// nCount ghost users (random players) within fRadius of the local player.
-extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
+#include "GhostUserSpawn.h"                     // SpawnGhostUsers (0x8AD030)
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58

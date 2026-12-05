@@ -51,6 +51,15 @@ namespace
     }
 }
 
+// 0x9C4060
+float AngleMinusHalfPiNormalized(float fRadians)
+{
+    float fAngle = (float)(fRadians - 1.570796370506287);
+    while ( fAngle < 0.0f )
+        fAngle = (float)(fAngle + 6.283185482025146);
+    return fAngle;
+}
+
 // 0x9EC850
 void AngleToDirectionXZ(float fAngle, Vector3* pOutDir)
 {

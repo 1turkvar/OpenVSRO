@@ -9,6 +9,9 @@ struct NavPlace;   // NavMesh_new/RegionID.h
 // distances bring the second place into the region of the first one (the world's region offset,
 // SWorld::GetRegionOffset) before they subtract.
 
+// 0x9C4060 (index AngleMinusHalfPiNormalized): fRadians - PI/2, wrapped into [0, 2*PI) from below (the
+// heading of the packets counts from the other axis).
+float AngleMinusHalfPiNormalized(float fRadians);
 // 0x9EC850: the X-Z direction of a heading: (sin, 0, -cos).
 void  AngleToDirectionXZ(float fAngle, Vector3* pOutDir);
 // 0x9EC9A0: a random value in [nMin, nMax) (nMin when the range is empty).

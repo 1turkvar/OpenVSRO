@@ -59,16 +59,6 @@ namespace
         return reinterpret_cast<CICNonuser*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICNonuser, m_nonuserLink));
     }
 
-    // 0x9C4060 (index AngleMinusHalfPiNormalized, cdecl): fRadians - PI/2, wrapped into [0, 2*PI) from
-    // below (the heading of the packets counts from the other axis).
-    float AngleMinusHalfPiNormalized(float fRadians)
-    {
-        float fAngle = (float)(fRadians - 1.570796370506287);
-        while ( fAngle < 0.0f )
-            fAngle = (float)(fAngle + 6.283185482025146);
-        return fAngle;
-    }
-
     // The local character's controller.
     SMovementCtl* LocalMovement()
     {

@@ -35992,3 +35992,10 @@ sro_client	0xa04470	sub_A04470	SRegionCell::~SRegionCell (implicit: the three ve
 sro_client	0xa09d00	sub_A09D00	SRegionCache::~SRegionCache (implicit: the cells, the hash map, the texture)
 sro_client	0x6c7a20	sub_6C7A20	SStallNetworkEntry::SStallNetworkEntry (implicit copy constructor)
 sro_client	0x9a1650	sub_9A1650	CMemPool<0x434F533030310000,SCOSInfo,1,1>::New (g_poolCosInfo)
+sro_client	0x8a67d0	sub_8A67D0	SSpawnPositionBlock::Set
+sro_client	0x8abbd0	sub_8ABBD0	SelectRandomCharacterReference (GhostUserSpawn.cpp)
+sro_client	0x8ac500	sub_8AC500	AppendNamedEquipment (GhostUserSpawn.cpp)
+sro_client	0x8ac610	sub_8AC610	BuildEquipmentData (GhostUserSpawn.cpp)
+sro_client	0x8ace90	sub_8ACE90	BuildRandomCharacterEquipment (GhostUserSpawn.cpp)
+sro_client	0x8ad030	sub_8AD030	SpawnGhostUsers (GhostUserSpawn.cpp)
+sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (NavPlaceMath.cpp)

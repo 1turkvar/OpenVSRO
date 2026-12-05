@@ -2133,6 +2133,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GhostUserSpawn.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SkinedNavMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEMemSaveArchive.obj \
