@@ -2027,6 +2027,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\InterfaceNetSender.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAlramGuideMgrWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrDecompAccessory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrDecompEquipment.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrManufacturing.obj \

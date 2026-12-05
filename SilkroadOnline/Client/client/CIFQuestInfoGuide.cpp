@@ -1,4 +1,5 @@
 #include "CIFQuestInfoGuide.h"
+#include "CAlramGuideMgrWnd.h"
 #include "CGInterface.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -14,9 +15,6 @@ SGWndRuntimeClass g_CIFQuestInfoGuideRuntimeClass("CIFQuestInfoGuide", CIFQuestI
 // --- foreign (unported) callees ---
 // CGInterface::ShowQuestInfo: open (1) the quest information window.
 // CGInterface (inlined getter): the alarm-guide bar (CAlramGuideMgrWnd, interface control 158).
-// CAlramGuideMgrWnd::RemoveGuideWindow: drop (and schedule the delete of) the icon with control id
-// nControlId, then lay the bar out again.
-extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);  // 0x65C870
 
 namespace
 {
@@ -91,6 +89,6 @@ int CIFQuestInfoGuide::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 {
     g_pCGInterface->ShowQuestInfo(1);
     SetVisible(0);
-    CAlramGuideMgrWnd_RemoveGuideWindow(g_pCGInterface->GetAlarmGuideManager(), GetControlId());
+    static_cast<CAlramGuideMgrWnd*>(g_pCGInterface->GetAlarmGuideManager())->RemoveGuideWindow(GetControlId());
     return 1;
 }

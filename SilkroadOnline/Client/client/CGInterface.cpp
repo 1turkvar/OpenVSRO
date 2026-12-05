@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
+#include "CAlramGuideMgrWnd.h"
 #include "CIFGuildMasterElection.h"
 #include "CIFNotify.h"
 #include "CIFTimerSummonedMob.h"
@@ -185,9 +186,6 @@ struct SMainFrameHolderView
 };
 // CIFCOSManager (control 39): make the COS dwCosId the active one of the COS panel.
 extern void (__thiscall* CIFCOSManager_SetActiveCOS)(CIFWnd* pWnd, DWORD dwCosId);                 // 0x810FD0
-// CAlramGuideMgrWnd (control 158): the guide icons by control id.
-extern CGWnd* (__thiscall* CAlramGuideMgrWnd_GetOrCreateGuideWindow)(CGWnd* pManager, int nControlId); // 0x65C6F0
-extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);        // 0x65C870
 
 // The message map of CGInterface (0xDB8D30, entries filled by 0xD71100: OnChar 0x78B660, OnKeyDown
 // 0x780610, OnKeyUp 0x77D8D0, HandleMessageBoxResult 0x788840).
@@ -1140,15 +1138,15 @@ void CGInterface::ToggleLetterAlarmIcon(BYTE bOn)
 {
     CGWnd* pManager = GetAlarmGuideManager();
     if ( bOn )
-        CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_LETTER_ALARM);
+        static_cast<CAlramGuideMgrWnd*>(pManager)->GetOrCreateGuideWindow(GUIDE_LETTER_ALARM);
     else
-        CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_LETTER_ALARM);
+        static_cast<CAlramGuideMgrWnd*>(pManager)->RemoveGuideWindow(GUIDE_LETTER_ALARM);
 }
 
 // 0x799440 (inline in most callers): the beginner guide icon (30006) on the alarm guide manager.
 void CGInterface::ShowBeginnerGuideIcon()
 {
-    CAlramGuideMgrWnd_GetOrCreateGuideWindow(GetAlarmGuideManager(), GUIDE_BEGINNER);
+    static_cast<CAlramGuideMgrWnd*>(GetAlarmGuideManager())->GetOrCreateGuideWindow(GUIDE_BEGINNER);
 }
 
 // 0x799C30
@@ -2984,11 +2982,11 @@ void CGInterface::UpdateQuestAlarmIcon(BYTE bShow)
                                                                       &m_listQuestInfo, QUEST_COUNTRY_LEVEL_LIMIT);
         if ( m_nQuestInfoCount )
         {
-            CAlramGuideMgrWnd_GetOrCreateGuideWindow(pGuideManager, GUIDE_QUEST_ALARM);
+            static_cast<CAlramGuideMgrWnd*>(pGuideManager)->GetOrCreateGuideWindow(GUIDE_QUEST_ALARM);
             return;
         }
     }
-    CAlramGuideMgrWnd_RemoveGuideWindow(pGuideManager, GUIDE_QUEST_ALARM);
+    static_cast<CAlramGuideMgrWnd*>(pGuideManager)->RemoveGuideWindow(GUIDE_QUEST_ALARM);
 }
 
 // 0x799020
@@ -8471,8 +8469,7 @@ void CGInterface::ShowGameGuideOrIcon(int nTopic, int /*nUnused*/)
     }
     else
     {
-        CGWnd* pIcon = CAlramGuideMgrWnd_GetOrCreateGuideWindow(m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true),
-                                                                GUIDE_ICON_EVENT);
+        CGWnd* pIcon = static_cast<CAlramGuideMgrWnd*>(m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true))->GetOrCreateGuideWindow(GUIDE_ICON_EVENT);
         static_cast<CIFEventGuide*>(pIcon)->SetGuideState(nTopic);
     }
 }

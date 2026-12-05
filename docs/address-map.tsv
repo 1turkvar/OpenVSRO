@@ -35281,3 +35281,16 @@ sro_client	0x708800	sub_708800	CIFGuildMasterElection::~CIFGuildMasterElection (
 sro_client	0x709880	sub_709880	CIFGuildMasterElectionSlot::~CIFGuildMasterElectionSlot (scalar deleting)
 sro_client	0x709790	sub_709790	CIFGuildMasterElectionSlot::IsChecked
 sro_client	0x7097a0	sub_7097A0	CIFGuildMasterElectionSlot::SetChecked
+sro_client	0x65bf50	sub_65BF50	CAlramGuideMgrWnd::CAlramGuideMgrWnd
+sro_client	0x65c660	sub_65C660	CAlramGuideMgrWnd::~CAlramGuideMgrWnd
+sro_client	0x65c000	sub_65C000	CAlramGuideMgrWnd::CreateObject
+sro_client	0x65bb60	sub_65BB60	CAlramGuideMgrWnd::DestroyObject
+sro_client	0x65bfd0	sub_65BFD0	CAlramGuideMgrWnd::GetClassMetadataAddress
+sro_client	0x65bff0	sub_65BFF0	CAlramGuideMgrWnd::GetClassMetadataValue
+sro_client	0x65bb80	sub_65BB80	CAlramGuideMgrWnd::OnCreate
+sro_client	0x65c430	sub_65C430	CAlramGuideMgrWnd::LayoutGuideWindows
+sro_client	0x65c4f0	sub_65C4F0	CAlramGuideMgrWnd::DestroyGuideWindows
+sro_client	0x65c540	sub_65C540	CAlramGuideMgrWnd::HasGuideWindow
+sro_client	0x65c6f0	sub_65C6F0	CAlramGuideMgrWnd::GetOrCreateGuideWindow
+sro_client	0x65c870	sub_65C870	CAlramGuideMgrWnd::RemoveGuideWindow
+sro_client	0x65c900	sub_65C900	CAlramGuideMgrWnd::~CAlramGuideMgrWnd (scalar deleting)

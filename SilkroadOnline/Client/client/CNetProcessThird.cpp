@@ -1,5 +1,6 @@
 // CNetProcessThird.cpp: the third handler set of the game server's messages (see CNetProcessThird.h).
 #include "CNetProcessThird.h"
+#include "CAlramGuideMgrWnd.h"
 #include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
 #include "CGInterface.h"                // g_pCGInterface
@@ -81,8 +82,6 @@ extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DW
 extern void (__thiscall* CGInterface_ToggleIcon179)(CGInterface* pInterface, BYTE bShow);           // 0x799460
 // 0x799C00 (CGInterface, index ToggleIcon198): show / hide the open market icon.
 extern void (__thiscall* CGInterface_ShowOpenMarketIcon)(CGInterface* pInterface, BYTE bShow);   // 0x799C00
-// 0x65C540 (CAlramGuideMgrWnd, unported): a guide window nControlId is shown.
-extern bool (__thiscall* CAlramGuideMgrWnd_HasGuideWindow)(CGWnd* pManager, int nControlId);     // 0x65C540
 
 namespace
 {
@@ -295,7 +294,7 @@ namespace
     // The market icon blinks while the alarm guide manager shows the market guide.
     void BlinkOpenMarketIconOnGuide(CNIFOpenMarket* pMarket)
     {
-        if ( CAlramGuideMgrWnd_HasGuideWindow(g_pCGInterface->GetAlarmGuideManager(), GUIDE_OPEN_MARKET) )
+        if ( static_cast<CAlramGuideMgrWnd*>(g_pCGInterface->GetAlarmGuideManager())->HasGuideWindow(GUIDE_OPEN_MARKET) )
             pMarket->StartIconBlink();
     }
 
