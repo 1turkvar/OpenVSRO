@@ -87,7 +87,7 @@ namespace
         { 0x3026, NULL },  // 0x877810
         { 0x3091, &CNetProcessIn::OnObjectActionState },
         { 0x302D, &CNetProcessIn::OnChatCooldown },
-        { 0xB021, NULL },  // 0x8A5750
+        { 0xB021, &CNetProcessIn::OnObjectMove },
         { 0xB024, &CNetProcessIn::OnObjectTurn },
         { 0xB023, &CNetProcessIn::OnObjectStop },
         { 0x3028, &CNetProcessIn::OnSkillObjectPosition },

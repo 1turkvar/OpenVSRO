@@ -28764,3 +28764,4 @@ sro_client	0x9c1240	sub_9C1240	SPlayerSkillLists::RemoveSkill
 sro_client	0x9c12b0	sub_9C12B0	SPlayerSkillLists::AddSkill
 sro_client	0x9c15d0	sub_9C15D0	SPlayerSkillLists::LearnSkill
 sro_client	0x9c1750	sub_9C1750	SPlayerSkillLists::ReplaceSkill
+sro_client	0x8a5750	sub_8A5750	CNetProcessIn::OnObjectMove

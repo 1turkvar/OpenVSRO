@@ -242,6 +242,9 @@ public:
     void OnBuffsEnded(CMsgStreamBuffer* pMsg);
     // 0x8A4EC0 [0xB024]: another object turns to the heading of the message.
     void OnObjectTurn(CMsgStreamBuffer* pMsg);
+    // 0x8A5750 [0xB021]: an object moves: the destination (or the heading) and, when given, the server
+    // position it starts from; the own controlled character's turn timer follows.
+    void OnObjectMove(CMsgStreamBuffer* pMsg);
     // 0x8A4F80 [0xB023]: an object stops at the place of the message (not a riding one; not a dead
     // monster / COS); an own COS waits 3 s before it moves again.
     void OnObjectStop(CMsgStreamBuffer* pMsg);
