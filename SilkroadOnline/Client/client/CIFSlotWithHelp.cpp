@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
 #include "CTextureCache.h"                      // Acquire / ReleaseCachedTextureByName
@@ -133,9 +134,7 @@ extern DWORD (__thiscall* SkillTree_FindSkillByGroup)(LMap<BYTE, SMasteryProgres
                                                       DWORD dwGroupId);                            // 0x9C0F40
 // --- the source windows of a quick-bar item (unported) ---
 // 0x6A1D20 (index GetFirstPanel): the inventory window of the main popup.
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                  // 0x6A1D20
-// 0x6B3EA0: the inventory slot nIndex, NULL out of range.
-extern CIFSlotWithHelp* (__thiscall* CIFInventory_GetSlotWnd)(CGWnd* pInventoryWnd, int nIndex); // 0x6B3EA0
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
 // 0x6AB850 / 0x6AB780: the equipment slot nIndex (<= 12) / the avatar slot nIndex (<= 4), NULL
 // out of range.
 extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquipmentWnd, int nIndex);  // 0x6AB850
@@ -1688,8 +1687,7 @@ void CIFSlotWithHelp::RefreshFromSourceWindow()
     switch ( GetSubKind() )
     {
     case SLOT_KIND_REUSE_ITEM:      // an inventory item
-        pSource = CIFInventory_GetSlotWnd(CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup()),
-                                          (int)GetHelpTargetId());
+        pSource = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->GetSlotWnd((int)GetHelpTargetId());
         break;
     case SLOT_KIND_REUSE_ITEM_2:    // an equipped item
         pSource = CIFEquipment_GetEquipSlotWnd(CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup()),
@@ -2626,10 +2624,6 @@ extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE by
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);             // 0x7890C0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-// 0x6B3E50 (CIFInventory, index GetItemAt): the item of inventory slot nSlot.
-extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);              // 0x6B3E50
-// 0x6AEF80 (CIFInventory, index SetSelectedSlot)
-extern void  (__thiscall* CIFInventory_SetSelectedSlot)(CGWnd* pInventoryWnd, int nSlot);           // 0x6AEF80
 
 namespace
 {
@@ -2726,8 +2720,8 @@ char CIFSlotWithHelp::OnRightClick()
 // open their message box, the fortress items go to UseItem, the rest send the use packet.
 char CIFSlotWithHelp::ActivateInventoryItem()
 {
-    CGWnd* pInventoryWnd = CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
-    CSOItem* pItem = CIFInventory_GetItemAt(pInventoryWnd, GetSourceIndex());
+    CIFInventory* pInventoryWnd = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CSOItem* pItem = pInventoryWnd->GetItemAt(GetSourceIndex());
     if ( !pItem->IsValid() )
         return 0;
     STypeID type(pItem->GetRefObjData()->wTypeBits);
@@ -2933,7 +2927,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
 // slot-selection cursor. 1.
 char CIFSlotWithHelp::SelectInventorySlot(CGWnd* pInventoryWnd, int nSlot)
 {
-    CIFInventory_SetSelectedSlot(pInventoryWnd, nSlot);
+    static_cast<CIFInventory*>(pInventoryWnd)->SetSelectedSlot(nSlot);   // 0x6AEF80 (inlined)
     g_pCGInterface->SetCursor(CURSOR_SELECT_SLOT);
     return 1;
 }

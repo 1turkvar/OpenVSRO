@@ -1,4 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager->IsTown, NavPlace (winsock2.h before windows.h)
+#include "CIFInventory.h"
 #include "CIFStall.h"
 #include "CIFSelectableArea.h"
 #include "CIFScrollManager.h"
@@ -37,14 +38,8 @@ class CStringCheck;
 class CNIFWnd;
 // CStringCheck (client wide-string member, not ported): the text has no forbidden word.
 extern bool (__thiscall* CStringCheck_IsTextAllowed)(CStringCheck* pCheck, const LWString* pText);        // 0x8C3F10
-// CIFMainPopup / CIFInventory (unported): the inventory panel; its slots released (1); the item of a
-// slot; the stall sell dialog of an inventory slot; show an item in a slot (-1: the info view).
-extern CGWnd*   (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
-extern void     (__thiscall* CIFInventory_SetAllSlotWndValue)(CGWnd* pInventory, int nValue);           // 0x6B3F40
-extern CSOItem* (__thiscall* CIFInventory_GetItemAt)(CGWnd* pInventoryWnd, int nSlot);                  // 0x6B3E50
-extern void     (__thiscall* CIFInventory_OpenStallSellDialog)(CGWnd* pInventory, CIFSlotWithHelp* pSlot,
-                                                               int nArg, int nRow);                     // 0x6B1CE0
-extern void     (__thiscall* CIFInventory_RefreshSlot)(CGWnd* pInventory, int nSlot, CSOItem* pItem);   // 0x6B7770
+// CIFMainPopup (unported): the inventory panel.
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                 // 0x6A1D20
 // The item search panel (NIF 178, unported): add the item code and refresh.
 extern void (__thiscall* NIFItemSearch_AddItemIdAndRefresh)(CNIFWnd* pPanel, LWString strCode);          // 0x5A2F10
 // The dimmed-slot list ResetAllSlotAlpha restores (index InsertListFront).
@@ -84,9 +79,9 @@ namespace
         return g_TextStringManager.GetText(pszKey)->c_str();
     }
 
-    CGWnd* InventoryWnd()
+    CIFInventory* InventoryWnd()
     {
-        return CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup());
+        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
     }
 
     // UIIT_STT_STALL_DEFAULT_OWNERMSG with the local player's name.
@@ -187,7 +182,7 @@ void CIFStall::ResetRows()
     m_pChat->ClearChat();
     for ( int i = 0; i < ROW_COUNT; ++i )
         m_apRows[i]->Clear();
-    CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
+    InventoryWnd()->SetAllSlotsEnabled(1);
     ResetAllSlotAlpha();
 }
 
@@ -202,7 +197,7 @@ int CIFStall::SetVisible(unsigned char bVisible)
     }
     else
     {
-        CIFInventory_SetAllSlotWndValue(InventoryWnd(), 1);
+        InventoryWnd()->SetAllSlotsEnabled(1);
     }
     return CIFWnd::SetVisible(bVisible);
 }
@@ -324,7 +319,7 @@ char CIFStall::PlaceItem(CIFSlotWithHelp* pSource, int nRow)
     {
         CIFSlotWithHelp_AddToDimmedList(pSource, pSource);
         m_pSellRow->TakeItemFromSlot(pSource);
-        CIFInventory_OpenStallSellDialog(InventoryWnd(), pSource, 0, nRow);
+        InventoryWnd()->OpenStallSellDialog(pSource, 0, (BYTE)nRow);
         CGWnd::SetDragWindow(NULL);
     }
     return 1;
@@ -386,7 +381,7 @@ char CIFStall::OpenPriceBox(int nRow)
     g_pCGInterface->CenterWndOnScreen(m_pInputBox, 0);
 
     CIFStallSlot* pRow  = m_apRows[nRow];
-    CSOItem*      pItem = CIFInventory_GetItemAt(InventoryWnd(), pRow->GetInventorySlot());
+    CSOItem*      pItem = InventoryWnd()->GetItemAt(pRow->GetInventorySlot());
     if ( !pItem )
         return 0;
 
@@ -779,10 +774,10 @@ void CIFStall::RemoveRow(int nRow)
 // 0x6BC0C0
 void CIFStall::ShowRowItem(int nRow)
 {
-    CGWnd* pInventory = InventoryWnd();
+    CIFInventory* pInventory = InventoryWnd();
     CSOItem item(*m_apRows[nRow]->GetItemSlot()->GetSlotObject());
     item.m_bValid = 1;
-    CIFInventory_RefreshSlot(pInventory, -1, &item);
+    pInventory->RefreshSlot(-1, &item);
     const LWString strCode(item.GetRefObjData()->strCodeName);
     NIFItemSearch_AddItemIdAndRefresh(g_NInterfaceResource.GetInterface(NIF_ITEM_SEARCH), strCode);
 }
