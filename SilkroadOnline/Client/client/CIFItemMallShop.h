@@ -6,6 +6,7 @@
 #include "CIFWnd.h"
 
 struct SGWndRuntimeClass;
+class CIFPageManager;
 class CIFSelectableArea;
 class CMallItemData;
 
@@ -128,7 +129,7 @@ public:
     DWORD   GetShopGroupId() const          { return m_dwShopGroupId; }
     BYTE    GetShopType() const             { return m_byShopType; }
     CIFWnd* GetDescription() const          { return m_pDescription; }
-    CIFWnd* GetPageManager() const          { return m_pPageManager; }
+    CIFPageManager* GetPageManager() const  { return m_pPageManager; }
     BYTE    GetSelectedTab() const          { return m_bySelectedTab; }
     void    SetShopType(BYTE byType)        { m_byShopType = byType; }
 
@@ -158,7 +159,7 @@ public:
     DWORD                       m_dwShopGroupId;        // +0x40C the RefShop id (LoadShopItems)
     CIFWnd*                     m_pWishListButton;      // +0x410 control 42 ("ShopZzimBtn")
     CIFWnd*                     m_pDescription;         // +0x414 control 41 ("ShopDescription")
-    CIFWnd*                     m_pPageManager;         // +0x418 control 74 ("PageManager", a CIFPageManager)
+    CIFPageManager*             m_pPageManager;         // +0x418 control 74 ("PageManager")
     DWORD                       m_dw41C;                // +0x41C (ctor 0)
     CIFWnd*                     m_pSilkInquiryContent;  // +0x420 control 36 ("SilkInquiryContent")
     CIFWnd*                     m_pSilkInquiryButton;   // +0x424 control 28 ("SilkInquiryBtn")
