@@ -18,7 +18,7 @@ struct SNIFListItem
         pad02[1] = 0;
     }
 
-    // 0x483130 (owner in EDI, dwColor in ESI): give the row a heap CNGFontTexture with the font
+    // 0x483130 (dwColor in ESI): give the row a heap CNGFontTexture with the font
     // provider pProvider, all colour slots dwColor, the state flags dwStateFlags (state 5 = all) and the
     // text strText.
     void CreateText(void* pProvider, DWORD dwColor, LWString strText, DWORD dwStateFlags);
