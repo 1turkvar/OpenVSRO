@@ -35316,3 +35316,5 @@ sro_client	0xb3faf0	sub_B3FAF0	ClearProcessCheckList
 sro_client	0xc10a50	sub_C10A50	CPrimMesh::Elem52::Elem52(const Elem52&) (compiler-generated)
 sro_client	0xbea070	sub_BEA070	CMemPool<0x5330303037360000,CDungeonObj,1,1>::Notify
 sro_client	0xbea090	sub_BEA090	CMemPool<0x5330303037360000,CDungeonObj,1,1>::~CMemPool
+sro_client	0x411440	sub_411440	CStringLineReader::~CStringLineReader (compiler-generated)
+sro_client	0x413c50	sub_413C50	CStringLineReader::~CStringLineReader (compiler-generated, second copy)
