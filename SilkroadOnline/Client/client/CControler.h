@@ -110,3 +110,7 @@ extern BOOL g_bAppActive;
 extern char g_szScreenShotTag[128];
 // 0x00ED7DE0: the JPEG quality of the screenshots (80; the console changes it).
 extern int g_nScreenShotJpegQuality;
+
+// 0xBA62D0 (a free function of the controller module): the virtual key ('0'..'9', 'A'..'Z') of a
+// DirectInput scan code of the digit or letter rows; 0 for any other code.
+int DirectInputScanToVirtualKey(int nScanCode);

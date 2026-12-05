@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "CIFConsole.h"
+#include "gfx/gfxmainframe/RegistryString.h"   // WriteRegistryDword (0xBB78C0)
 #include "CIFListCtrl.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -93,8 +94,6 @@ extern BOOL ParseHexString(const LString& strHex, DWORD* pdwValue);             
 extern BOOL ParsePrefixedWideHexString(LWString* pstrHex, DWORD* pdwValue);                         // 0x53B830
 // The event action script file pszFile sent to the server (EventOn); non-zero when sent.
 extern int  LoadEventActionScript(const char* pszFile, void* pScratch);                             // 0x4F3310
-// RegSetValueEx of a DWORD under hRoot\pszKey (created when missing).
-extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue); // 0xBB78C0
 // nCount ghost users (random players) within fRadius of the local player.
 extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
 // The forced object LOD of "PLOD" (level 0 = off, distance).

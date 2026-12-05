@@ -5998,8 +5998,6 @@ extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pMan
 // show the title of wRegionId.
 extern bool (__thiscall* CIFRegionView_HasRegionTextChanged)(CIFWnd* pRegionView, WORD wRegionId);   // 0x665AA0
 extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);      // 0x665D00
-// 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
-extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
 
 namespace

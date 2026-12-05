@@ -35310,3 +35310,5 @@ sro_client	0xc3a5b0	sub_C3A5B0	SCRTGeometryBatchElem::~SCRTGeometryBatchElem
 sro_client	0xc3e490	sub_C3E490	SCRTGeometryBatchElem::SCRTGeometryBatchElem
 sro_client	0xc40150	sub_C40150	SCRTGeometryCacheElem::SCRTGeometryCacheElem (compiler-generated)
 sro_client	0xc3bae0	sub_C3BAE0	SCRTGeometryCacheElem::~SCRTGeometryCacheElem (compiler-generated)
+sro_client	0xbb78c0	sub_BB78C0	WriteRegistryDword
+sro_client	0xba62d0	sub_BA62D0	DirectInputScanToVirtualKey

@@ -1,6 +1,18 @@
 #include "RegistryString.h"
 #include <string.h>   // strlen
 
+// 0xBB78C0
+int WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue)
+{
+    HKEY hKey;
+    DWORD dwDisposition;
+    if ( RegCreateKeyExA(hRoot, pszKey, 0, "", 0, KEY_ALL_ACCESS, NULL, &hKey, &dwDisposition) != ERROR_SUCCESS )
+        return 0;
+    RegSetValueExA(hKey, pszValue, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&dwValue), sizeof(dwValue));
+    RegCloseKey(hKey);
+    return 1;
+}
+
 // 0xBB7930
 int ReadRegistryString(HKEY hRoot, const char* pszKey, const char* pszValue, BYTE* pData, DWORD* pcbData)
 {
