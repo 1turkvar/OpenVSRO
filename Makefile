@@ -2000,6 +2000,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniQuestWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGPHistoryWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
@@ -2009,6 +2010,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideMainSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \
@@ -2060,6 +2063,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SStallNetworkEntry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFUnderMenuBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaGuildWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRuleWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFConfirmReputation.obj \

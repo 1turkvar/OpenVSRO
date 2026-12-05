@@ -28807,3 +28807,105 @@ sro_client	0x899630	sub_899630	CNetProcessThird::OnTrainingCampOpened
 sro_client	0x89bae0	sub_89BAE0	CNetProcessThird::OnTrainingCampHonorBuff
 sro_client	0x89bcc0	sub_89BCC0	CNetProcessThird::OnTrainingCampBuff
 sro_client	0x89bf00	sub_89BF00	CNetProcessThird::OnTrainingCampBuffTime
+sro_client	0x583eb0	sub_583EB0	CNIFBattleArenaRuleWnd::CNIFBattleArenaRuleWnd
+sro_client	0x584a20	sub_584A20	CNIFBattleArenaRuleWnd::~CNIFBattleArenaRuleWnd
+sro_client	0x584c40	sub_584C40	CNIFBattleArenaRuleWnd::`scalar deleting destructor'
+sro_client	0x583fa0	sub_583FA0	CNIFBattleArenaRuleWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x583fc0	sub_583FC0	CNIFBattleArenaRuleWnd::CreateObject
+sro_client	0x583810	sub_583810	CNIFBattleArenaRuleWnd::DestroyObject
+sro_client	0x583f90	sub_583F90	CNIFBattleArenaRuleWnd::GetClassMetadataAddress
+sro_client	0x583fb0	sub_583FB0	CNIFBattleArenaRuleWnd::GetClassMetadataValue
+sro_client	0x583840	sub_583840	CNIFBattleArenaRuleWnd::GetSharedDispatchMetadata
+sro_client	0x583850	sub_583850	CNIFBattleArenaRuleWnd::ReturnMinusOneForArgument
+sro_client	0x5839e0	sub_5839E0	CNIFBattleArenaRuleWnd::CloseWindow
+sro_client	0x583880	sub_583880	CNIFBattleArenaRuleWnd::SetGuildWindow
+sro_client	0x583890	sub_583890	CNIFBattleArenaRuleWnd::SetArenaType
+sro_client	0x584c60	sub_584C60	CNIFBattleArenaRuleWnd::PopulateAvailableRules
+sro_client	0x584b40	sub_584B40	CNIFBattleArenaRuleWnd::InitializeRuleSlots
+sro_client	0x583bb0	sub_583BB0	CNIFBattleArenaRuleWnd::RefreshVisibleSlots
+sro_client	0x583ad0	sub_583AD0	CNIFBattleArenaRuleWnd::SetSlotData
+sro_client	0x583a70	sub_583A70	CNIFBattleArenaRuleWnd::SetDescription
+sro_client	0x584490	sub_584490	CNIFBattleArenaRuleWnd::SelectBarWnd
+sro_client	0x584620	sub_584620	CNIFBattleArenaRuleWnd::ClearSlotSelection
+sro_client	0x5847e0	sub_5847E0	CNIFBattleArenaRuleWnd::GetRuleAtIndex
+sro_client	0x584740	sub_584740	CNIFBattleArenaRuleWnd::DeleteRuleEntries
+sro_client	0x583d20	sub_583D20	CNIFBattleArenaRuleWnd::SRule::~SRule
+sro_client	0x5838a0	sub_5838A0	CNIFBattleArenaRuleWnd::CloseArenaWindows
+sro_client	0x584030	sub_584030	CNIFBattleArenaRuleWnd::OnJoinClick
+sro_client	0x584ab0	sub_584AB0	CNIFBattleArenaRuleWnd::OnSelectRuleSlotClick
+sro_client	0x584830	sub_584830	CNIFBattleArenaRuleWnd::OnConfirmationResult
+sro_client	0x581580	sub_581580	CNIFBattleArenaGuildWnd::CNIFBattleArenaGuildWnd
+sro_client	0x582190	sub_582190	CNIFBattleArenaGuildWnd::~CNIFBattleArenaGuildWnd
+sro_client	0x5825e0	sub_5825E0	CNIFBattleArenaGuildWnd::`scalar deleting destructor'
+sro_client	0x5816f0	sub_5816F0	CNIFBattleArenaGuildWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x581710	sub_581710	CNIFBattleArenaGuildWnd::CreateObject
+sro_client	0x580760	sub_580760	CNIFBattleArenaGuildWnd::DestroyObject
+sro_client	0x5816e0	sub_5816E0	CNIFBattleArenaGuildWnd::GetClassMetadataAddress
+sro_client	0x581700	sub_581700	CNIFBattleArenaGuildWnd::GetClassMetadataValue
+sro_client	0x580780	sub_580780	CNIFBattleArenaGuildWnd::GetSharedDispatchMetadata
+sro_client	0x580790	sub_580790	CNIFBattleArenaGuildWnd::ReturnMinusOneForArgument
+sro_client	0x5807c0	sub_5807C0	CNIFBattleArenaGuildWnd::OnCreate
+sro_client	0x580c30	sub_580C30	CNIFBattleArenaGuildWnd::OnMouseWheel
+sro_client	0x580c70	sub_580C70	CNIFBattleArenaGuildWnd::CloseWindow
+sro_client	0x5807d0	sub_5807D0	CNIFBattleArenaGuildWnd::SetArenaRuleMask
+sro_client	0x5807e0	sub_5807E0	CNIFBattleArenaGuildWnd::ScrollMemberListAtPoint
+sro_client	0x582370	sub_582370	CNIFBattleArenaGuildWnd::InitializeMemberLists
+sro_client	0x580dd0	sub_580DD0	CNIFBattleArenaGuildWnd::SetStaticGuildNum
+sro_client	0x5810e0	sub_5810E0	CNIFBattleArenaGuildWnd::RefreshVisibleSlots
+sro_client	0x580f40	sub_580F40	CNIFBattleArenaGuildWnd::SetSlotData
+sro_client	0x581b00	sub_581B00	CNIFBattleArenaGuildWnd::SelectBarWnd
+sro_client	0x581d20	sub_581D20	CNIFBattleArenaGuildWnd::ClearSlotSelection
+sro_client	0x582410	sub_582410	CNIFBattleArenaGuildWnd::GetVisiblePage
+sro_client	0x582b40	sub_582B40	CNIFBattleArenaGuildWnd::LoadGuildMembers
+sro_client	0x582600	sub_582600	CNIFBattleArenaGuildWnd::AddSelectedArenaMember
+sro_client	0x582790	sub_582790	CNIFBattleArenaGuildWnd::RemoveSelectedArenaMember
+sro_client	0x580c80	sub_580C80	CNIFBattleArenaGuildWnd::OpenRuleSelection
+sro_client	0x5808f0	sub_5808F0	CNIFBattleArenaGuildWnd::CloseArenaGuildWindow
+sro_client	0x5822b0	sub_5822B0	CNIFBattleArenaGuildWnd::OnSelectGuildMember
+sro_client	0x582310	sub_582310	CNIFBattleArenaGuildWnd::OnSelectArenaMember
+sro_client	0x582920	sub_582920	CNIFBattleArenaGuildWnd::OnGuildMembersScrolled
+sro_client	0x582980	sub_582980	CNIFBattleArenaGuildWnd::OnArenaMembersScrolled
+sro_client	0x5ba1f0	sub_5BA1F0	CNIFGPHistoryWnd::CNIFGPHistoryWnd
+sro_client	0x5ba000	sub_5BA000	CNIFGPHistoryWnd::~CNIFGPHistoryWnd
+sro_client	0x5ba280	sub_5BA280	CNIFGPHistoryWnd::`scalar deleting destructor'
+sro_client	0x5ba0b0	sub_5BA0B0	CNIFGPHistoryWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5ba2a0	sub_5BA2A0	CNIFGPHistoryWnd::CreateObject
+sro_client	0x5b3b20	sub_5B3B20	CNIFGPHistoryWnd::DestroyObject
+sro_client	0x5ba0a0	sub_5BA0A0	CNIFGPHistoryWnd::GetClassMetadataAddress
+sro_client	0x5ba0c0	sub_5BA0C0	CNIFGPHistoryWnd::GetClassMetadataValue
+sro_client	0x5b3ea0	sub_5B3EA0	CNIFGPHistoryWnd::GetSharedDispatchMetadata
+sro_client	0x5b3eb0	sub_5B3EB0	CNIFGPHistoryWnd::OnMouseWheel
+sro_client	0x5b3f10	sub_5B3F10	CNIFGPHistoryWnd::CloseWindow
+sro_client	0x5b3ef0	sub_5B3EF0	CNIFGPHistoryWnd::HideAndClearHistory
+sro_client	0x5ba0d0	sub_5BA0D0	CNIFGPHistoryWnd::OnCreate
+sro_client	0x5b9d70	sub_5B9D70	CNIFGPHistoryWnd::InitializeHistoryLabels
+sro_client	0x5b9b30	sub_5B9B30	CNIFGPHistoryWnd::AddHistoryEntry
+sro_client	0x629910	sub_629910	CNIFWorldMapGuideMainSlot::CNIFWorldMapGuideMainSlot
+sro_client	0x629880	sub_629880	CNIFWorldMapGuideMainSlot::~CNIFWorldMapGuideMainSlot
+sro_client	0x6298f0	sub_6298F0	CNIFWorldMapGuideMainSlot::`scalar deleting destructor'
+sro_client	0x6298d0	sub_6298D0	CNIFWorldMapGuideMainSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6299a0	sub_6299A0	CNIFWorldMapGuideMainSlot::CreateObject
+sro_client	0x6295a0	sub_6295A0	CNIFWorldMapGuideMainSlot::DestroyObject
+sro_client	0x6298c0	sub_6298C0	CNIFWorldMapGuideMainSlot::GetClassMetadataAddress
+sro_client	0x6298e0	sub_6298E0	CNIFWorldMapGuideMainSlot::GetClassMetadataValue
+sro_client	0x6295e0	sub_6295E0	CNIFWorldMapGuideMainSlot::GetSharedDispatchMetadata
+sro_client	0x6295f0	sub_6295F0	CNIFWorldMapGuideMainSlot::OnCreate
+sro_client	0x629800	sub_629800	CNIFWorldMapGuideMainSlot::DispatchInputTree
+sro_client	0x6297c0	sub_6297C0	CNIFWorldMapGuideMainSlot::NotifyClicked
+sro_client	0x629a10	sub_629A10	CNIFWorldMapGuideMainSlot::InitializeContents
+sro_client	0x629c10	sub_629C10	CNIFWorldMapGuideMainSlot::SetExpanded
+sro_client	0x629610	sub_629610	CNIFWorldMapGuideMainSlot::IsExpanded
+sro_client	0x629e50	sub_629E50	CNIFWorldMapGuideMainSlot::AddSubSlot
+sro_client	0x629630	sub_629630	CNIFWorldMapGuideSubSlot::CNIFWorldMapGuideSubSlot
+sro_client	0x629670	sub_629670	CNIFWorldMapGuideSubSlot::~CNIFWorldMapGuideSubSlot
+sro_client	0x629850	sub_629850	CNIFWorldMapGuideSubSlot::`scalar deleting destructor'
+sro_client	0x629730	sub_629730	CNIFWorldMapGuideSubSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x629750	sub_629750	CNIFWorldMapGuideSubSlot::CreateObject
+sro_client	0x6295c0	sub_6295C0	CNIFWorldMapGuideSubSlot::DestroyObject
+sro_client	0x629660	sub_629660	CNIFWorldMapGuideSubSlot::GetClassMetadataAddress
+sro_client	0x629740	sub_629740	CNIFWorldMapGuideSubSlot::GetClassMetadataValue
+sro_client	0x629620	sub_629620	CNIFWorldMapGuideSubSlot::GetSharedDispatchMetadata
+sro_client	0x629690	sub_629690	CNIFWorldMapGuideSubSlot::OnCreate
+sro_client	0x629870	sub_629870	CNIFWorldMapGuideSubSlot::StubReturnZero30
+sro_client	0x6296c0	sub_6296C0	CNIFWorldMapGuideSubSlot::SetSelected
+sro_client	0x629c70	sub_629C70	CNIFWorldMapGuideSubSlot::InitializeContents
