@@ -12,6 +12,7 @@ class CNIFButton;
 class CNIFCheckBox;
 class CNIFVerticalSpinButtonCtrl;
 class CIFMessageBox;
+class CIFButtonPopup;
 class CNIFWorldMapGuide;
 class CWorldMapGuideData;
 class CWorldMap_DungeonMapInfo;
@@ -385,7 +386,7 @@ public:
     LList<SMapMarker*>::Type    m_listDestinationMarkers;   // +0x9858 the destinations (owned)
     SMapQuad                    m_destinationQuad;          // +0x9864 the hovered destination's texture coordinates (timer 13)
     SMapQuad                    m_aDestinationFrames[2];    // +0x98C4 the two halves of the picture
-    CGWnd*                      m_pDestinationPopup;        // +0x9984 control 30, a CIFButtonPopup made by LoadDestinationMarkers (ctor NULL; the destructor deletes it)
+    CIFButtonPopup*             m_pDestinationPopup;        // +0x9984 control 30, a CIFButtonPopup made by LoadDestinationMarkers (ctor NULL; the destructor deletes it)
     CIFMessageBox*              m_pDestinationBox;          // +0x9988 (ctor NULL)
     DWORD                       m_dwDestinationSelection;   // +0x998C (OnDestinationConfirmed)
     BYTE                        m_bDestinationMode;         // +0x9990 (ctor 0)

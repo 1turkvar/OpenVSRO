@@ -5,6 +5,7 @@
 #include "CNIFCheckBox.h"
 #include "CNIFEdit.h"                           // SetNIFClippedViewport
 #include "CIFMessageBox.h"
+#include "CIFButtonPopup.h"
 #include "CIFHelperBubbleWindow.h"
 #include "CGInterface.h"                        // g_pCGInterface, GetMessageBoxManager, GetHelperBubble
 #include "CMessageBoxManager.h"
@@ -53,8 +54,6 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
 
 // 0xD99074: the CNIFWorldMap message map, walked by the unported dispatcher.
 extern BYTE g_CNIFWorldMapMessageMap_D99074;
-// 0x00EE94B8: the CIFButtonPopup runtime-class record (CIFButtonPopup unported).
-extern SGWndRuntimeClass g_CIFButtonPopupRuntimeClass;
 
 // --- unported callees ---
 // CGlobalDataManager 0x937550 / 0x9375B0: the world map info dwMapId (its map +0x1CC) / the instance
@@ -1202,7 +1201,8 @@ void CNIFWorldMap::LoadDestinationMarkers()
     m_aDestinationFrames[1].SetTexRect(0.5f, 0.0f, 1.0f, 1.0f);
 
     const RECT rcEmpty = { 0, 0, 0, 0 };
-    m_pDestinationPopup = CGWnd::CreateWnd(this, &g_CIFButtonPopupRuntimeClass, &rcEmpty, CONTROL_30, 0);
+    m_pDestinationPopup = static_cast<CIFButtonPopup*>(
+        CGWnd::CreateWnd(this, &g_CIFButtonPopupRuntimeClass, &rcEmpty, CONTROL_30, 0));
     m_pDestinationPopup->SetVisible(0);
 }
 

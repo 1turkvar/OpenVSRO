@@ -30626,3 +30626,15 @@ sro_client	0x807e30	sub_807E30	CIFApprenticeShipHonorRanking::RefreshRanking
 sro_client	0x8a2110	sub_8A2110	CNetProcessThird::OnTrainingCampEvent
 sro_client	0x98cbb0	sub_98CBB0	CCharacterDependentData::SetTrainingCampNotice
 sro_client	0x987150	sub_987150	CCharacterDependentData::SetTrainingCampHonorLevel
+sro_client	0x630d70	sub_630D70	CIFButtonPopup::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x630d80	sub_630D80	CIFButtonPopup::OnCreate (vslot 10)
+sro_client	0x630f30	sub_630F30	CIFButtonPopup::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6319a0	sub_6319A0	CIFButtonPopup::OnPopupItemSelected
+sro_client	0x631bc0	sub_631BC0	CIFButtonPopup::ResetPopupButtons
+sro_client	0x631d60	sub_631D60	CIFButtonPopup::AddPopupButton
+sro_client	0x631ee0	sub_631EE0	CIFButtonPopup::~CIFButtonPopup
+sro_client	0x631fc0	sub_631FC0	CIFButtonPopup::GetClassMetadataAddress (vslot 0)
+sro_client	0x631fe0	sub_631FE0	CIFButtonPopup::GetClassMetadataValue (vslot 1)
+sro_client	0x631ff0	sub_631FF0	CIFButtonPopup::CIFButtonPopup
+sro_client	0x6320a0	sub_6320A0	CIFButtonPopup::`scalar deleting destructor' (vslot 2)
+sro_client	0x6320c0	sub_6320C0	CIFButtonPopup::CreateObject
