@@ -18,7 +18,11 @@ SGWndRuntimeClass g_CNIFPopupListCtrlRuntimeClass("CNIFPopupListCtrl", CNIFPopup
 // OnListSelected; control 5 code 2 command 1: OnScrollPosChanged; the end entry. The handler pointers
 // are stored by the dynamic initializer 0xD64EB0; the dispatcher is CObjChild::DispatchMessageToHandlers
 // (0xB92790).
-extern BYTE g_CNIFPopupListCtrlMessageMap_E15EC8;
+BEGIN_MSGMAP(CNIFPopupListCtrl, CNIFPopup)
+    MSGMAP_ENTRY(0x2, 0x806F, 4, 4, MSGSIG_V_MESSAGE_HWND, CNIFPopupListCtrl::OnListActivated)   // 0x49B9D0
+    MSGMAP_ENTRY(0x2, 0x806E, 4, 4, MSGSIG_V_MESSAGE_HWND, CNIFPopupListCtrl::OnListSelected)    // 0x49B9E0
+    MSGMAP_ENTRY(0x2, 0x1, 5, 5, MSGSIG_V_MESSAGE_HWND, CNIFPopupListCtrl::OnScrollPosChanged)   // 0x49BA70
+END_MSGMAP()
 
 namespace
 {
@@ -103,7 +107,7 @@ int CNIFPopupListCtrl::GetClassMetadataValue()
 // slot 3 (0x49B660)
 void* CNIFPopupListCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CNIFPopupListCtrlMessageMap_E15EC8;
+    return &g_CNIFPopupListCtrlMessageMap;
 }
 
 CNIFListCtrl* CNIFPopupListCtrl::GetList()

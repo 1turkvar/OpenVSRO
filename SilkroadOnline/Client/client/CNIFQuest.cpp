@@ -20,7 +20,11 @@ SGWndRuntimeClass g_CNIFQuestRuntimeClass("CNIFQuest", CNIFQuest::CreateObject, 
 
 // 0xDA9B1C: the CNIFQuest message map (base CNIFMainFrame's 0xE15F20, entries 0xEB9698), walked by
 // CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFQuestMessageMap_DA9B1C;
+BEGIN_MSGMAP(CNIFQuest, CNIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFQuest::OnKeyDown)   // 0x6DBE40
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFQuest::OnCreate)          // 0x6E3FF0
+    MSGMAP_ENTRY(0x2, 0x1, 6, 6, MSGSIG_V_MESSAGE_HWND, CNIFQuest::OnScrollChanged)       // 0x6E03C0
+END_MSGMAP()
 
 // 0x00EEAE70
 DWORD CNIFQuest::s_dwSelectedQuestId = 0;
@@ -96,7 +100,7 @@ int CNIFQuest::GetClassMetadataValue()
 // slot 3 (0x6DBDE0)
 void* CNIFQuest::GetSharedDispatchMetadata()
 {
-    return &g_CNIFQuestMessageMap_DA9B1C;
+    return &g_CNIFQuestMessageMap;
 }
 
 // slot 4 (0x6DBDF0)
