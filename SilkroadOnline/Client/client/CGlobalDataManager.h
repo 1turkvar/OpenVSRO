@@ -351,6 +351,9 @@ public:
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.
     SEventZoneRecord*          FindEventZone(BYTE byZoneId);                       // 0x9383E0
+    // 0x9384C0 (index FindRecordAt1436): the item forge of the siege fortress byFortressId (map +0x59C);
+    // NULL if none.
+    SSiegeItemForgeRecord*     FindSiegeItemForge(BYTE byFortressId);              // 0x9384C0
     // 0x938A10 (index name FindRecordAt1412): the structure of the event zone byZoneId (map +0x584);
     // NULL if none.
     SStructNameRecord*         FindStructure(BYTE byZoneId);                       // 0x938A10

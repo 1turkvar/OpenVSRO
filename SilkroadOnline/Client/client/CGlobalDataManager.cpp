@@ -1718,9 +1718,9 @@ BOOL CGlobalDataManager::LoadData(IFileManager* pFM, const char* pszPath, int nD
                 SSiegeItemForgeEntry* pEntry = new SSiegeItemForgeEntry;
                 pEntry->dwFortressID = (DWORD)ReadIntColumn(pLine);
                 pEntry->dwItemID     = (DWORD)ReadIntColumn(pLine);
-                pEntry->n64Value08   = ReadIntColumn(pLine);
-                pEntry->dwValue10    = (DWORD)ReadIntColumn(pLine);
-                pEntry->dwValue14    = (DWORD)ReadIntColumn(pLine);
+                pEntry->n64MakePrice = ReadIntColumn(pLine);
+                pEntry->dwMakeGP     = (DWORD)ReadIntColumn(pLine);
+                pEntry->dwMakeMinutes = (DWORD)ReadIntColumn(pLine);
                 // BUG(CL-1602): an unknown item ID is dereferenced (GetItemData asserts and returns NULL).
                 bool bTypeId3332 = GetItemData(pEntry->dwItemID)->IsTypeId_3_3_3_2();
                 LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(pEntry->dwFortressID);
@@ -2705,6 +2705,13 @@ SEventZoneRecord* CGlobalDataManager::FindEventZone(BYTE byZoneId)
     if (it == m_mapEventZone.end())
         return NULL;
     return it->second;
+}
+
+// 0x9384C0
+SSiegeItemForgeRecord* CGlobalDataManager::FindSiegeItemForge(BYTE byFortressId)
+{
+    LMap<DWORD, SSiegeItemForgeRecord*>::Type::iterator it = m_mapSiegeItemForge.find(byFortressId);
+    return it != m_mapSiegeItemForge.end() ? it->second : NULL;
 }
 
 // 0x938A10

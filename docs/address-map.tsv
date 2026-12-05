@@ -26838,3 +26838,6 @@ sro_client	0x926b30	sub_926B30	CGlobalDataManager::FindMagicOptionByNameAndLevel
 sro_client	0x926c50	sub_926C50	CGlobalDataManager::FindMagicOptionByParam1
 sro_client	0x670dd0	sub_670DD0	CIFSlotWithHelp::AppendMagicOptionHelp
 sro_client	0x6780c0	sub_6780C0	CIFSlotWithHelp::AppendMagicOptions
+sro_client	0x6784a0	sub_6784A0	CIFSlotWithHelp::AppendItemPriceInfo
+sro_client	0x9384c0	sub_9384C0	CGlobalDataManager::FindSiegeItemForge
+sro_client	0x7527a0	sub_7527A0	SSiegeItemForgeRecord::FindEntry

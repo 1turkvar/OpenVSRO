@@ -36,6 +36,12 @@ struct SSiegeItemForgeRecord
     {
         mapEntries.insert(std::make_pair(dwItemID, pEntry));
     }
+    // 0x7527A0 (index FindRecipe): the entry of the item dwItemID; NULL if none.
+    SSiegeItemForgeEntry* FindEntry(DWORD dwItemID)
+    {
+        LMap<DWORD, SSiegeItemForgeEntry*>::Type::iterator it = mapEntries.find(dwItemID);
+        return it != mapEntries.end() ? it->second : NULL;
+    }
     // 0x752A20 / 0x752A30
     void AddItemId(DWORD dwItemID)
     {

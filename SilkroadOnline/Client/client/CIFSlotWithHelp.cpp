@@ -30,6 +30,13 @@
 #include "SRefSetItemGroup.h"                    // the set of an item (AppendEquipmentSetHelp)
 #include "SSetItemList.h"                       // the pieces of a set key
 #include "SMagicOptGroupRecord.h"               // the bonus option groups of a set tier
+#include "SSiegeItemForgeRecord.h"              // the fortress forge (AppendItemPriceInfo)
+#include "SSiegeItemForgeEntry.h"
+#include "CSOPackageItem.h"                      // the package object (AppendItemPriceInfo)
+#include "Data/CRefPackageItemData.h"
+#include "Data/SPackagePaymentData.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (guild roles, party)
+#include "SPartyInfo.h"
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -4384,5 +4391,265 @@ void CIFSlotWithHelp::AppendMagicOptions(CIFHelperBubbleWindow* pBubble)
         GetMagicOptionRange(pOption, &nMax, &nMin);
         AppendMagicOptionHelp(pBubble, pItem->GetRefObjData()->wTypeBits, pItem->GetRefObjData()->byExt1D0,
                               pOption, nMax, nMin, it->second, kColorMagicOption);
+    }
+}
+
+// --- the price lines (AppendItemPriceInfo) ----------------------------------------------------------
+// Unported window members (typed externs).
+class CIFNPCTalk;
+// 0x703FC0 (index GetField0x7C8, inline getter, owner unresolved): the NPC talk object of window 30.
+extern CIFNPCTalk* (__thiscall* GetField0x7C8)(CIFWnd* pWnd30);                                       // 0x703FC0
+// 0x6FC910 (CIFNPCTalk, index GetDiscountedPrice): n64Price changed by the talk's discount percent
+// (up with bIncrease, else down).
+extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __int64 n64Price,
+                                                           bool bIncrease);                           // 0x6FC910
+// 0x6B97E0 (CIFStall, index IsOwnStall): the stall belongs to the local player.
+extern bool (__thiscall* CIFStall_IsOwnStall)(CIFWnd* pStall);                                       // 0x6B97E0
+// 0x6D45A0 (CIFStoreForPackage, index FindItemPrice): the market price of the item dwRefObjId (map
+// +0x7C4); -1 when it has none.
+extern __int64 (__thiscall* CIFStoreForPackage_FindItemPrice)(CIFWnd* pStore, DWORD dwRefObjId);      // 0x6D45A0
+
+namespace
+{
+    const int CONTROL_WINDOW_15 = 15;   // the store of the market prices (0x7994B0)
+    const int CONTROL_WINDOW_30 = 30;   // the NPC window holding the talk (0x798D40)
+
+    // The interface input locks (CGInterface::m_set4FC; the test is 0x676390) the store prices read.
+    const BYTE INPUT_LOCK_12 = 12;
+    const BYTE INPUT_LOCK_13 = 13;
+
+    bool HasInputLock(BYTE byLock)
+    {
+        return g_pCGInterface->m_set4FC.find(byLock) != g_pCGInterface->m_set4FC.end();   // 0x676390
+    }
+
+    // The store price of the item (the parts of 0x6784A0 the input-lock branches share): an
+    // expendable sells by its stack (the window kind 69 by the slot's own count, the discount only
+    // raising it); other items by one sell price (discounted; the window kind 69 again only
+    // raising it when bRaiseOnly69), 1 when the item cannot be repaired.
+    __int64 GetStorePrice(CSOItem* pItem, const SItemRecord* pRecord, CIFNPCTalk* pTalk, int nKind,
+                          short wOverlapCount, bool bRaiseOnly69)
+    {
+        __int64 n64Price;
+        if ( STypeID(pRecord->wTypeBits).IsExpendable() )
+        {
+            if ( nKind == 69 )
+            {
+                n64Price = wOverlapCount * (__int64)pRecord->qwSellPrice;
+                if ( pTalk )
+                {
+                    const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+                    if ( n64Price <= n64Discounted )
+                        n64Price = n64Discounted;
+                }
+                return n64Price;
+            }
+            n64Price = (int)pItem->GetOverlapCount() * (__int64)pRecord->qwSellPrice;
+            if ( pTalk )
+                n64Price = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+            return n64Price;
+        }
+        n64Price = (__int64)pRecord->qwSellPrice;
+        if ( pTalk )
+        {
+            const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+            if ( !(bRaiseOnly69 && nKind == 69) || n64Price <= n64Discounted )
+                n64Price = n64Discounted;
+        }
+        if ( !pItem->IsRepairable() )
+            n64Price = 1;
+        return n64Price;
+    }
+
+    // The payment lines of a package (one per payment device of SPackagePaymentData).
+    struct SPaymentLine
+    {
+        const wchar_t* pszFormat;
+        const wchar_t* pszNameKey;
+        const wchar_t* pszUnitKey;
+    };
+    const SPaymentLine kPaymentLines[SPackagePaymentData::PAYMENT_DEVICE_COUNT] =
+    {
+        { L"%s : %I64d%s",  L"UIIT_STT_PRICE",                 L"UIIT_STT_GOLD"             },
+        { L"%s : %I64d %s", L"UIIT_STT_SILKMALL_SILK",         L"UIIT_STT_ROLL_OF_CLOTH"    },
+        { L"%s : %I64d%s",  L"UIIT_CTL_SILK_INQUIRY_GET_SILK", L"UIIT_STT_ROLL_OF_CLOTH"    },
+        { L"%s : %I64d%s",  L"UIIT_STT_GUILD_POINT",           L"UIIT_STT_GUILD_POINT_GP"   },
+        { L"%s : %I64d%s",  L"UIIT_MSG_GUILDWAR_POINTBAR",     L"UIIT_STT_SILKMALL_P_POINT" },
+        { L"%s : %I64d%s",  L"UIIT_STT_TC_HONOR_POINT",        L"UIIT_STT_SILKMALL_P_POINT" },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_01",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_02",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_03",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_SD_TOKEN_04",        L"UIIT_STT_UNIT"             },
+        { L"%s : %I64d%s",  L"SN_ITEM_ETC_ARENA_COIN",         L"UIIT_STT_UNIT"             },
+    };
+}
+
+// 0x6784A0: the price lines of m_pItem. Without a store (CGInterface m_by7B5 clear): the purchase
+// price in the local player's own visible stall, and in the fortress forge (slot kind 304) the
+// forge's gold / guild point / time cost (15% off with a guild member of the forge role). With a
+// store: the repair charge while the repair cursor is up, else the store price by the input
+// locks (13: sell, 12: the market price and condition of 3/3/8 items); then, in a package slot
+// (kind 15 or under the package slot), the package's price per payment device.
+void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
+{
+    LWString strLine;
+    LWString strBlank(L" ");
+    wchar_t szLine[256];
+    memset(szLine, 0, sizeof(szLine));
+    CSOItem*           pItem   = m_pItem;
+    const STypeID      type(pItem->GetRefObjData()->wTypeBits);
+    const SItemRecord* pRecord = pItem->GetRefObjData();
+    CIFNPCTalk*        pTalk   = GetField0x7C8(g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_30, true));
+
+    if ( !g_pCGInterface->m_by7B5 )
+    {
+        CIFWnd* pStall = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_33, true);
+        if ( pStall && CIFStall_IsOwnStall(pStall) && pStall->IsVisible()
+             && (GetSlotKind() == 70 || GetSlotKind() == 71 || GetSlotKind() == 33) )
+        {
+            const __int64 n64Unit = pItem->IsRepairable() ? (__int64)pRecord->qwSellPrice : 1;
+            swprintf_s(szLine, 256, L"%s %d", Text(L"PARAM_STORE_PURCHASE_PRICE"),
+                       (int)((int)pItem->GetOverlapCount() * n64Unit));
+            strLine = szLine;
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        }
+        if ( GetSlotKind() != 304 )
+            return;
+
+        // the fortress forge
+        double dFactor = 1.0;
+        const DWORD dwRoleMember = pRecord->IsTypeId_3_3_3_2() ? g_charDependentData.FindGuildMemberWithRole16()
+                                                                : g_charDependentData.FindGuildMemberWithRole8();
+        if ( dwRoleMember )
+            dFactor = 0.85f;
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        // (the original does not test the forge record for NULL either)
+        SSiegeItemForgeRecord* pForge = g_GlobalDataManager.FindSiegeItemForge(g_pLocalPlayer->QuerySiegeFortress());
+        const SSiegeItemForgeEntry* pEntry = pForge->FindEntry(pItem->GetRefItemId());
+        if ( !pEntry )
+            return;
+        swprintf_s(szLine, 256, L"%s: %I64d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPRICE"),
+                   (unsigned __int64)((double)pEntry->n64MakePrice * dFactor), Text(L"UIIT_STT_GOLD"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        swprintf_s(szLine, 256, L"%s: %d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEGP"),
+                   (DWORD)(__int64)((double)pEntry->dwMakeGP * dFactor), Text(L"UIIT_STT_GUILD_POINT_GP"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        const __int64 n64Seconds = (__int64)((double)(DWORD)(60 * pEntry->dwMakeMinutes) * dFactor);
+        const __int64 n64RestSeconds = n64Seconds % 60;
+        const DWORD   dwMinutes = (DWORD)(n64Seconds / 60);
+        const DWORD   dwHours   = dwMinutes / 60;
+        const DWORD   dwDays    = dwHours / 24;
+        if ( dwDays )
+            // BUG(CL-2123): the minutes shown are the whole time in minutes, not the rest of the hour.
+            swprintf_s(szLine, 256, L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwDays,
+                       Text(L"PARAM_DAY"), dwHours % 24, Text(L"PARAM_HOUR"), dwMinutes, Text(L"PARAM_MINUTE"));
+        else if ( dwHours )
+            swprintf_s(szLine, 256, L"%s: %d%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwHours,
+                       Text(L"PARAM_HOUR"), dwMinutes - 60 * dwHours, Text(L"PARAM_MINUTE"));
+        else if ( dwMinutes )
+            swprintf_s(szLine, 256, L"%s: %d%s %I64d%s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), dwMinutes,
+                       Text(L"PARAM_MINUTE"), n64RestSeconds, Text(L"PARAM_SECOND"));
+        else
+            swprintf_s(szLine, 256, L"%s: %I64d %s", Text(L"UIIT_STT_ITEM_FORMAT_MAKEPERIOD"), n64RestSeconds,
+                       Text(L"PARAM_SECOND"));
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        return;
+    }
+
+    const int nKind = GetSlotKind();
+    if ( nKind == 12 )
+    {
+        if ( GetSubKind() != 70 && GetSubKind() != 71 )
+            return;
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_PRICE"),
+                   (int)((int)pItem->GetOverlapCount() * (__int64)pRecord->qwSellPrice));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        return;
+    }
+
+    if ( nKind == 71 || nKind == 70 || nKind == 122 || nKind == 69 )
+    {
+        const wchar_t* pszKey = L"UIIT_STT_PRICE";
+        __int64 n64Price;
+        if ( g_pCGInterface->m_nCursorOverride >= 0 && !type.IsExpendable() && !type.IsAccessory()
+             && pItem->IsRepairable() )
+        {
+            pszKey   = L"PARAM_REPAIRING_CHARGES";
+            n64Price = pItem->GetRepairCost();
+        }
+        else if ( HasInputLock(INPUT_LOCK_13) )
+        {
+            if ( nKind == 122 )
+            {
+                // a quarter off the price; split over the party (5% per further member)
+                const int nCount = (int)pItem->GetOverlapCount();
+                n64Price = (__int64)((double)nCount * ((double)(__int64)pRecord->qwPrice * 0.75));
+                if ( g_charDependentData.IsPartyActive() )
+                {
+                    const int nMembers = g_charDependentData.GetParty()->nMemberCount;
+                    n64Price = (__int64)(((double)(nMembers - 1) * 0.05f + 1.0) * (double)n64Price / (double)nMembers);
+                }
+            }
+            else
+                n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, false);
+        }
+        else if ( HasInputLock(INPUT_LOCK_12) )
+        {
+            if ( !pRecord->IsTypeId_3_3_8() )
+                n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, false);
+            else
+            {
+                // the market price and condition
+                CIFWnd* pStore = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
+                __int64 n64Unit = CIFStoreForPackage_FindItemPrice(pStore, pRecord->dwID);
+                if ( pTalk )
+                    n64Unit = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, n64Unit, false);
+                if ( n64Unit == -1 )
+                    return;
+                swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_PRICE"), (int)((int)pItem->GetOverlapCount() * n64Unit));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                swprintf_s(szLine, 256, L"%s %d%%", Text(L"PARAM_MARKET_CONDITION"),
+                           (int)(100 * n64Unit / (__int64)pRecord->qwPrice));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                return;
+            }
+        }
+        else
+        {
+            if ( pRecord->IsTypeId_3_3_8() )
+                return;
+            n64Price = GetStorePrice(pItem, pRecord, pTalk, nKind, m_wOverlapCount, true);
+        }
+        swprintf_s(szLine, 256, L"%s %d", Text(pszKey), (int)n64Price);
+        strLine.assign(szLine);
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+
+    // the package prices
+    if ( nKind != 15 && CGWnd::GetHoverWindow()->GetClassMetadataAddress() != &g_CIFSlotWithHelpForPackageRuntimeClass )
+        return;
+    if ( !m_pPackageObject )
+        return;
+    const SPackagePaymentData payment = m_pPackageObject->GetPackage()->GetPaymentData();
+    wchar_t szPayment[128];
+    for ( int nDevice = 0; nDevice < SPackagePaymentData::PAYMENT_DEVICE_COUNT; ++nDevice )
+    {
+        if ( !(payment.dwDeviceMask & (1 << nDevice)) )
+            continue;
+        __int64 n64Amount = payment.allPrice[nDevice];
+        if ( nDevice == 0 && pTalk )
+            n64Amount = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Amount, true);
+        const SPaymentLine& line = kPaymentLines[nDevice];
+        swprintf_s(szPayment, 128, line.pszFormat, Text(line.pszNameKey), n64Amount, Text(line.pszUnitKey));
+        strLine = szPayment;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
     }
 }

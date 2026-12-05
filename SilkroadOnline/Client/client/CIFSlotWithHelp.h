@@ -12,6 +12,7 @@ class CIFHelperBubbleWindow;
 class CItemReuseDelayManager;
 struct SItemRecord;
 struct SMagicOptionRecord;
+class CSOPackageItem;
 
 // CIFSlotWithHelp (RTTI .?AVCIFSlotWithHelp@@; source IFSlotWithHelp.cpp): the item / skill slot
 // widget of the inventory, storage, shop, stall, quick-bar and skill windows - an icon with the
@@ -172,7 +173,7 @@ public:
     // 0x6665C0
     int   SetTooltipContext(int nContext)     { m_nTooltipContext = nContext; return nContext; }
     // 0x6667A0: set the package object when pObject is not NULL.
-    void  SetPackageObject(CSOItem* pObject)  { if ( pObject ) m_pPackageObject = pObject; }
+    void  SetPackageObject(CSOPackageItem* pObject) { if ( pObject ) m_pPackageObject = pObject; }
     // 0x666820
     BYTE  ReadSlotState() const               { return m_bSlotEnabled; }
     // 0x666830: the exchange-window mark (com_item_exchange overlay).
@@ -396,7 +397,7 @@ public:
     CSOItem*             m_pItem;                // +0x390 the item shown (ctor NULL)
     DWORD                m_dw394;                // +0x394
     CSOItem              m_slotItem;             // +0x398 the slot's own item object
-    CSOItem*             m_pPackageObject;       // +0x568 (SetPackageObject; ctor NULL)
+    CSOPackageItem*      m_pPackageObject;       // +0x568 the package of a package slot (SetPackageObject; ctor NULL)
     int                  m_nIconWidth;           // +0x56C 64
     int                  m_nIconHeight;          // +0x570 64
     BYTE                 m_bSlotEnabled;         // +0x574 (ctor 1)
