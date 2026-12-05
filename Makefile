@@ -1741,6 +1741,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetwork.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetworkSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \

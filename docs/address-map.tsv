@@ -28114,3 +28114,51 @@ sro_client	0x6cb110	sub_6CB110	CNIFStallNetworkSlot::SetSelected
 sro_client	0x6cb190	sub_6CB190	CNIFStallNetworkSlot::ClearEntry
 sro_client	0x6ca600	sub_6CA600	CNIFStallNetworkSlot::HasEntry (inline)
 sro_client	0x6ca6c0	sub_6CA6C0	CNIFStallNetworkSlot::IsShowing (inline)
+sro_client	0x6c7490	sub_6C7490	CIFStallNetwork::CIFStallNetwork
+sro_client	0x6c75a0	sub_6C75A0	CIFStallNetwork::~CIFStallNetwork
+sro_client	0x6c7920	sub_6C7920	CIFStallNetwork::`scalar deleting destructor'
+sro_client	0x6c7580	sub_6C7580	CIFStallNetwork::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6c7720	sub_6C7720	CIFStallNetwork::CreateObject
+sro_client	0x6bc550	sub_6BC550	CIFStallNetwork::DestroyObject
+sro_client	0x6c7570	sub_6C7570	CIFStallNetwork::GetClassMetadataAddress
+sro_client	0x6c7590	sub_6C7590	CIFStallNetwork::GetClassMetadataValue
+sro_client	0x6bc810	sub_6BC810	CIFStallNetwork::GetSharedDispatchMetadata
+sro_client	0x6bc820	sub_6BC820	CIFStallNetwork::ReturnMinusOneForArgument
+sro_client	0x6bc8d0	sub_6BC8D0	CIFStallNetwork::OnTimer
+sro_client	0x6c5550	sub_6C5550	CIFStallNetwork::OnCreate
+sro_client	0x6bc8a0	sub_6BC8A0	CIFStallNetwork::CloseWindow
+sro_client	0x6c4fd0	sub_6C4FD0	CIFStallNetwork::OnCategoryChanged
+sro_client	0x6c23a0	sub_6C23A0	CIFStallNetwork::OnSubcategoryChanged
+sro_client	0x6bc850	sub_6BC850	CIFStallNetwork::OnClassChanged
+sro_client	0x6c6db0	sub_6C6DB0	CIFStallNetwork::OnPageChanged
+sro_client	0x6c2420	sub_6C2420	CIFStallNetwork::OnRowClicked
+sro_client	0x6c7d70	sub_6C7D70	CIFStallNetwork::OnBuyClicked
+sro_client	0x6c8000	sub_6C8000	CIFStallNetwork::OnBuyConfirmResult
+sro_client	0x6c9f50	sub_6C9F50	CIFStallNetwork::OnSearchClicked
+sro_client	0x6bf800	sub_6BF800	CIFStallNetwork::OnWhisperClicked
+sro_client	0x6c6ed0	sub_6C6ED0	CIFStallNetwork::OnSortClicked
+sro_client	0x6bedd0	sub_6BEDD0	CIFStallNetwork::UpdateGold
+sro_client	0x6bf930	sub_6BF930	CIFStallNetwork::ShowSellerInfo
+sro_client	0x6c2220	sub_6C2220	CIFStallNetwork::RefreshClassList
+sro_client	0x6c24e0	sub_6C24E0	CIFStallNetwork::ClearRows
+sro_client	0x6c4990	sub_6C4990	CIFStallNetwork::PopulateCategories
+sro_client	0x6c4b90	sub_6C4B90	CIFStallNetwork::PopulateSubcategories
+sro_client	0x6c5010	sub_6C5010	CIFStallNetwork::SendSearch
+sro_client	0x6c59a0	sub_6C59A0	CIFStallNetwork::SortEntries
+sro_client	0x6c6c50	sub_6C6C50	CIFStallNetwork::RefreshPage
+sro_client	0x6bc930	sub_6BC930	CIFStallNetwork::SetSearchPending
+sro_client	0x6bc950	sub_6BC950	CIFStallNetwork::ShowBoughtItemInInventory
+sro_client	0x6bc890	sub_6BC890	CIFStallNetwork::SetSearchRequested (inline)
+sro_client	0x6ca780	sub_6CA780	CIFStallNetworkSlot::CIFStallNetworkSlot
+sro_client	0x6ca830	sub_6CA830	CIFStallNetworkSlot::~CIFStallNetworkSlot
+sro_client	0x6ca9b0	sub_6CA9B0	CIFStallNetworkSlot::`scalar deleting destructor'
+sro_client	0x6ca810	sub_6CA810	CIFStallNetworkSlot::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6ca8a0	sub_6CA8A0	CIFStallNetworkSlot::CreateObject
+sro_client	0x6ca580	sub_6CA580	CIFStallNetworkSlot::DestroyObject
+sro_client	0x6ca800	sub_6CA800	CIFStallNetworkSlot::GetClassMetadataAddress
+sro_client	0x6ca820	sub_6CA820	CIFStallNetworkSlot::GetClassMetadataValue
+sro_client	0x6cb2d0	sub_6CB2D0	CIFStallNetworkSlot::OnCreate
+sro_client	0x6cada0	sub_6CADA0	CIFStallNetworkSlot::SetEntry
+sro_client	0x6cb340	sub_6CB340	CIFStallNetworkSlot::SetSelected
+sro_client	0x6cb3d0	sub_6CB3D0	CIFStallNetworkSlot::ClearEntry
+sro_client	0x6ca610	sub_6CA610	CIFStallNetworkSlot::HasEntry (inline)
