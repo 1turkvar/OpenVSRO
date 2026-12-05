@@ -121,6 +121,7 @@ SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass("CIFSlotWithHelp", CIFSlotWithHe
                                                 sizeof(CIFSlotWithHelp), 0);
 
 int                 CIFSlotWithHelp::s_nInstanceCount = 0;      // 0x00EE9B0C
+BOOL                CIFSlotWithHelp::s_bRefreshHoverTooltip = FALSE;   // 0x00EE9B14
 LList<DWORD>::Type* CIFSlotWithHelp::s_pSharedList    = NULL;   // 0x00EE9B08
 
 namespace

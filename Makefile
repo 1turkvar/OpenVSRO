@@ -1795,6 +1795,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpecialtyDeal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSystemMessage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSystemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
@@ -1805,6 +1806,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriend.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
@@ -1813,6 +1816,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatOptionBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
@@ -1820,8 +1824,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \
@@ -2000,6 +2006,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMentorRegData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMentorRegDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SCOSInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestData.obj \

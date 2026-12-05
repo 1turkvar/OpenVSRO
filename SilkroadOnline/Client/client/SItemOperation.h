@@ -15,6 +15,24 @@ class CMsgStreamBuffer;
 // meaning are named; the rest keep their offsets.
 struct SItemOperation
 {
+    // The slot areas of GetContainerKinds (the original's window ids).
+    enum
+    {
+        AREA_GROUND        = 0,
+        AREA_3             = 3,      // operations 0x0E / 0x0F / 0x15 / 0x16
+        AREA_NPC_SHOP      = 15,
+        AREA_STORAGE       = 19,
+        AREA_EXCHANGE      = 26,
+        AREA_SOLD_ITEMS    = 69,     // the store's buy-back slots
+        AREA_INVENTORY     = 70,
+        AREA_EQUIPMENT     = 71,
+        AREA_AVATAR        = 78,
+        AREA_NPC_STORAGE   = 82,     // a storage window found by wStorageServerId
+        AREA_COS           = 122,
+        AREA_GUILD_STORAGE = 145,
+        AREA_ITEM_MALL     = 167,
+    };
+
     // 0x795020: empty containers, a price block without devices, then Reset.
     SItemOperation();
     // 0x790400: clears the sub-operations first, then the member destructors run.
@@ -56,7 +74,10 @@ struct SItemOperation
     DWORD  dw02C;                      // +0x02C
     DWORD  dwCosId;                    // +0x030 the COS of operations 0x10 .. 0x14
     DWORD  dw034;                      // +0x034 operation 0x1C
-    DWORD  adw038[2];                  // +0x038
+    DWORD  dw038;                      // +0x038
+    WORD   wStorageServerId;           // +0x03C the NPC storage window of area 82 (CIF_NPCWindow::
+                                       //        FindStorageWindow)
+    WORD   w03E;                       // +0x03E
     BYTE   by040;                      // +0x040 operation 0x29 (long form)
     BYTE   abyPad041[3];
     DWORD  dw044;                      // +0x044 operations 0x28 / 0x29
@@ -91,6 +112,7 @@ C_ASSERT(offsetof(SItemOperation, w012)             == 0x012);
 C_ASSERT(offsetof(SItemOperation, by014)            == 0x014);
 C_ASSERT(offsetof(SItemOperation, vecSubOperations) == 0x018);
 C_ASSERT(offsetof(SItemOperation, dwCosId)          == 0x030);
+C_ASSERT(offsetof(SItemOperation, wStorageServerId) == 0x03C);
 C_ASSERT(offsetof(SItemOperation, by040)            == 0x040);
 C_ASSERT(offsetof(SItemOperation, dw044)            == 0x044);
 C_ASSERT(offsetof(SItemOperation, vecSlots)         == 0x064);

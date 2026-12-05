@@ -5,15 +5,11 @@
 // its original address; the real symbol resolves at the final client link). This TU compiles into the
 // client lib only. The archive reader is the ported CJArchiveFm; its ReadValue<T>/Read are real members.
 
-// 0xA09210: deserialize one pooled LString from the archive (count-prefixed). The ported ReadString
-// takes std::string&; the client emits a dedicated COMDAT copy for the pooled LString with the archive
-// bound in ECX, so it is reached by address (as CPrimBranch.cpp / CCompoundObj.cpp do).
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);   // 0xA09210
 
 // 0xC19F90 (original __cdecl(archive, this), index name ReadNavigationMesh; only caller ReadMeshData).
 CJArchiveFm& GeoSubBlock::Read(CJArchiveFm& ar)
 {
-    ReadArchiveString(&ar, &m_name);
+    ar.ReadString(m_name);
 
     int vertexCount = 0;
     ar.ReadValue(vertexCount);

@@ -11,6 +11,7 @@ class CIFRenderStatic;
 class CSOItem;
 class CMallItemData;
 class CIFNewItemSlotPopupWnd;
+class CIFNewItemMallShopSlot;
 
 // CIFNewItemMall (RTTI .?AVCIFNewItemMall@@, IFNewItemMall.cpp): the new item mall window
 // (resinfo\ifnewitemmall.txt sections "Create" and "MyInfo", interface window 167): the shop panel
@@ -164,7 +165,7 @@ public:
     BYTE                m_bBuyFromBasket;       // +0x7C9 the buy dialog came from the basket
     BYTE                m_bRefreshing;          // +0x7CA RefreshPreview runs
     BYTE                m_byPad7CB;             // +0x7CB
-    CIFWnd*             m_pShopSlot;            // +0x7CC control 105, a CIFNewItemMallShopSlot
+    CIFNewItemMallShopSlot* m_pShopSlot;        // +0x7CC control 105
     CIFWnd*             m_pActiveDialog;        // +0x7D0 the shown buy / item information dialog
     CIFNewItemSlotPopupWnd* m_pSlotPopup;       // +0x7D4 control 100
     CIFWnd*             m_pPurchaseAllDialog;   // +0x7D8 control 122, a CIFNewItemMallMessageBox

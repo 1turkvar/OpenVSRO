@@ -1,5 +1,6 @@
 #include "CIFNewItemMallShopItemSlot.h"
 #include "CIFNewItemMallMessageBox.h"
+#include "CNewItemMallConfirmBuy.h"
 #include "CIFNewItemMall.h"
 #include "CIFNewItemSlotPopupWnd.h"
 #include "CIFButton.h"
@@ -39,10 +40,6 @@ SGWndRuntimeClass g_CIFNewItemMallShopItemSlotRuntimeClass("CIFNewItemMallShopIt
 extern BYTE g_CIFNewItemMallShopItemSlotMessageMap_DCC870;
 
 // --- unported callees ---
-// The dialogs of the new item mall (unported classes): their runtime-class records and members.
-extern SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass;      // 0x00EEC708
-// CNewItemMallConfirmBuy: the item to buy.
-extern void (__thiscall* CNewItemMallConfirmBuy_SetItem)(CIFWnd* pDialog, CMallItemData* pItem);          // 0x7E91C0
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
 extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
 
@@ -554,7 +551,7 @@ void CIFNewItemMallShopItemSlot::ShowBuyDialog()
         return;
     CIFWnd* pDialog = CreateMallDialog(&g_CNewItemMallConfirmBuyRuntimeClass, &kBuyDialogRect, CONTROL_BUY_DIALOG);
     pDialog->RequestTailReorder();
-    CNewItemMallConfirmBuy_SetItem(pDialog, m_pSlotData);
+    static_cast<CNewItemMallConfirmBuy*>(pDialog)->SetItem(m_pSlotData);
     ItemMall()->m_bModalActive = 1;
 }
 

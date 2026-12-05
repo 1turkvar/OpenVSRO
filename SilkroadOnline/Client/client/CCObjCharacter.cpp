@@ -20,13 +20,10 @@
 #include "Data/RefShopLookups.h"          // g_GlobalDataManager, SItemRecord
 #include "Data/CCharacterData.h"          // CCharacterData / SCharacterRecord
 #include "Data/SObjectDefinition.h"
+#include "SRefSetItemGroup.h"              // CountEquipSlots (0x9733C0)
 
 // --- foreign globals --------------------------------------------------------------------------------
 
-// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// The number of pieces of an item set (owner unresolved in the index: CountSetOptionBits).
-struct SRefSetItemGroup;
-extern int (__thiscall* CountSetOptionBits)(const SRefSetItemGroup* pGroup);                    // 0x9733C0
 
 // 0x00EC64B0
 const float CCObjCharacter::s_afBodyScales[CCObjCharacter::BODY_SHAPE_COUNT] = { 0.94f, 0.97f, 1.0f, 1.03f, 1.06f };
@@ -1265,7 +1262,7 @@ BOOL CCObjCharacter::IsEquipmentSetComplete(DWORD dwItemId) const
     EquipSetMap::const_iterator it = m_mapEquipSets.find(pItem->dwSetId);
     if (it == m_mapEquipSets.end() || !pGroup)
         return FALSE;
-    return CountSetOptionBits(pGroup) == (int)it->second->nCount;
+    return pGroup->CountEquipSlots() == (int)it->second->nCount;
 }
 
 // 0xA5F330

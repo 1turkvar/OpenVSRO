@@ -1,6 +1,7 @@
 // NetProcessInNavAndSkill.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInNavAndSkill.cpp): the CNetProcessIn
 // handlers of the movement, the speeds and the skill actions.
 #include "CNetProcessIn.h"
+#include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
 #include "CIGIDObject.h"
 #include "CICharactor.h"
@@ -65,27 +66,14 @@ extern void (__thiscall* CIDecoSkill_PlaySkillPhase)(CIEntity* pDeco, DWORD dwSk
 extern void (__thiscall* CIDecoSkill_SetOptionalPosition)(CIEntity* pDeco, const D3DXVECTOR3* pPos); // 0xA4D730
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
-// 0x804B30 (CIFMagicStateBoard, index RemoveSkillState): drop the buff icon of dwSkillId / dwToken.
-extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
 extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
-// 0x804AB0 / 0x803E70 (CIFMagicStateBoard, index UpdateSkillStateTime / SetPremiumStateFlag).
-extern void (__thiscall* CIFMagicStateBoard_UpdateSkillStateTime)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken,
-                                                                  DWORD dwRemainMs);             // 0x804AB0
-extern void (__thiscall* CIFMagicStateBoard_SetPremiumStateFlag)(CIFWnd* pBoard, BYTE byKind, DWORD dwFlag,
-                                                                 int nArg);                      // 0x803E70
-// 0x9A07C0 (SCOSInfo, index SetCooldown): the cooldown of the COS skill dwId.
-extern void (__thiscall* SCOSInfo_SetCooldown)(SCOSInfo* pCos, DWORD dwId, DWORD dwMs);         // 0x9A07C0
 // 0xA53FC0 (CIDecoSkill, index InitializeSkill): set up the skill dwSkillId of pOwner (token dwToken).
 extern void (__thiscall* CIDecoSkill_InitializeSkill)(CIEntity* pDeco, DWORD dwToken, CICharactor* pOwner,
                                                       DWORD dwSkillId, int nArg3, int bNoToken, int nArg5,
                                                       LString* pstrExtra);                       // 0xA53FC0
-// 0x8048C0 (CIFMagicStateBoard, index AddSkillState): the buff icon of dwSkillId / dwToken.
-extern void (__thiscall* CIFMagicStateBoard_AddSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken, int bOwn,
-                                                           DWORD dwStateFlag, int nArg, LString strExtra,
-                                                           BYTE byLinked);                       // 0x8048C0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
@@ -571,8 +559,7 @@ void CNetProcessIn::OnBuffsEnded(CMsgStreamBuffer* pMsg)
         DWORD dwSkillId = 0;
         if ( !(FinishSkillActionById(dwToken, &dwSkillId) & BUFF_RESULT_SHOWN) )
             continue;
-        CIFMagicStateBoard_RemoveSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
-                                            dwSkillId, dwToken);
+        static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))->RemoveSkillState(dwSkillId, dwToken);
         g_pCGInterface->m_pSkillRunTime->RefreshSkillCount(dwSkillId);   // getter 0x778BD0
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
         if ( pSkill->m_params.pHntp )
@@ -641,8 +628,8 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
             g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
             DWORD dwFlag = 0;
             *pMsg >> dwFlag;
-            CIFMagicStateBoard_SetPremiumStateFlag(
-                g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true), byKind, dwFlag, 0);
+            static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))
+                ->SetPremiumStateFlag(byKind, dwFlag, 0);
         }
         return;
     }
@@ -660,7 +647,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
         SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosGID);
         if ( !pCos )
             return;
-        SCOSInfo_SetCooldown(pCos, GetSkillActionSkillId(dwToken), dwRemainMs);
+        pCos->SetCooldown(GetSkillActionSkillId(dwToken), dwRemainMs);
         if ( pCos->byType == COS_TYPE_PICKUP_PET )                     // inline 0x99DD70
             pCosObject->AddTimer(TIMER_COS_SKILL, kOneSecondMs);
         CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
@@ -684,8 +671,7 @@ void CNetProcessIn::OnBuffStateUpdate(CMsgStreamBuffer* pMsg)
     *pMsg >> dwToken;
     *pMsg >> dwRemainMs;
     if ( DWORD dwSkillId = GetSkillActionSkillId(dwToken) )
-        CIFMagicStateBoard_UpdateSkillStateTime(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
-                                                dwSkillId, dwToken, dwRemainMs);
+        static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))->UpdateSkillStateTime(dwSkillId, dwToken, dwRemainMs);
     else
         BSDebugOutput("OnRefreshBuffRemaintime:%d", dwToken);
 }
@@ -747,8 +733,7 @@ void CNetProcessIn::OnSkillCast(CMsgStreamBuffer* pMsg)
     }
     if ( bAddState && dwCasterGID == g_dwLocalPlayerGID && dwToken )
     {
-        CIFMagicStateBoard_AddSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
-                                         dwSkillId, dwToken, 0, dwStateFlag, 0, LString(""), 0);
+        static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))->AddSkillState(dwSkillId, dwToken, 0, dwStateFlag, 0, LString(""), 0);
     }
 
     // The cast of the caster.
@@ -789,8 +774,7 @@ void CNetProcessIn::OnOwnBuffStarted(CMsgStreamBuffer* pMsg)
     // A linked skill whose fourth 'lnks' value is 0 shows its state with the link mark.
     const DWORD* pLinks = pSkill->m_params.pLnks;
     BYTE byLinked = (pLinks && !pLinks[3]) ? 1 : 0;
-    CIFMagicStateBoard_AddSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
-                                     dwSkillId, dwToken, 1, dwStateFlag, 0, strExtra, byLinked);
+    static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true))->AddSkillState(dwSkillId, dwToken, 1, dwStateFlag, 0, strExtra, byLinked);
     CSkillRunTimeManager* pRunTime = g_pCGInterface->m_pSkillRunTime;           // getter 0x778BD0
     if ( pRunTime->HasSkill(dwSkillId) )
         pRunTime->RefreshSkillCount(dwSkillId);

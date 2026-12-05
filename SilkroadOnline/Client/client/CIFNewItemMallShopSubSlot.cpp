@@ -40,7 +40,7 @@ namespace
 
 // 0x7E60E0
 CIFNewItemMallShopSubSlot::CIFNewItemMallShopSubSlot()   // : CIFWnd() (0x654520)
-    : m_dw36C(0)
+    : m_nColumnPageId(0)
 {
     // m_pLabel (OnCreate) and m_pShopTab (SetShopTab) are left unset, as in the original.
 }

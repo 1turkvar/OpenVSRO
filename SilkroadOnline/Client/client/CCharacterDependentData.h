@@ -188,6 +188,10 @@ public:
     SHostileGuildInfo* FindHostileGuildById(DWORD dwGuildId);                           // 0x992BA0
     bool               IsHostileGuildName(const LWString& strName);                     // 0x992A90
 
+    // 0x98B200 (index lib): the siege guild set is emptied (packet 0x385F kind 16).
+    void          ClearSiegeGuilds();
+    // 0x9981F0 (index lib): dwGuildId joins the siege guild set; false (and nothing) for 0.
+    bool          AddSiegeGuild(DWORD dwGuildId);
     // 0x998230: whether dwGuildId is in the siege guild set (+0x304; 0 never).
     bool          IsSiegeGuild(DWORD dwGuildId);
     // 0x998280: the relation code of a guild to the local character: 0xCD no fortress war, 0xC8 no

@@ -22,6 +22,8 @@
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
 #include "CIFMinimap.h"                         // the minimap (control 10)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
+#include "CIFNewItemMallShopSlot.h"              // FindMallItem
+#include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
@@ -117,13 +119,6 @@ extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);    
 // 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-// CIFSystemMessage (control 68): the channel filter and the line append.
-extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
-extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, int nAlpha, DWORD dwColor,
-                                                                 const wchar_t* pszText, int nArg4,
-                                                                 int nArg5);                       // 0x7B89E0
-extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
-                                                                 DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -819,11 +814,11 @@ DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
 // notices (6) in light blue, the rest in beige.
 void CGInterface::ShowSystemMessageByType(int nType, const wchar_t* pszText)
 {
-    CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true);
-    if ( !CIFSystemMessage_IsMessageTypeEnabled(pWnd, nType) )
+    CIFSystemMessage* pWnd = static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true));
+    if ( !pWnd->IsMessageTypeEnabled(nType) )
         return;
     const DWORD dwColor = ( nType == SYSTEM_MESSAGE_NOTICE ) ? COLOR_NOTICE : COLOR_DEFAULT;
-    CIFSystemMessage_AppendFilteredMessage(pWnd, SYSTEM_MESSAGE_ALPHA, dwColor, pszText, 0, 1);
+    pWnd->AppendFilteredMessage(SYSTEM_MESSAGE_ALPHA, dwColor, pszText, 0, 1);
 }
 
 // --- system messages and notices ---
@@ -831,8 +826,8 @@ void CGInterface::ShowSystemMessageByType(int nType, const wchar_t* pszText)
 // 0x778190
 void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5)
 {
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
-        CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
+    if ( CIFSystemMessage* pWnd = static_cast<CIFSystemMessage*>(m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true)) )
+        pWnd->DispatchSystemMessage((char)nType, (WORD)nTextId, dwColor, nArg4, nArg5);
 }
 
 // 0x7780C0
@@ -899,7 +894,7 @@ void __cdecl CGInterface::ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor
     vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
     va_end(args);
     if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
-        CIFSystemMessage_AppendFilteredMessage(pWnd, nAlpha, dwColor, szText, 0, nArg5);
+        static_cast<CIFSystemMessage*>(pWnd)->AppendFilteredMessage(nAlpha, dwColor, szText, 0, nArg5);
 }
 
 // 0x77B580
@@ -4273,9 +4268,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // The free helpers of the slot windows (unported).
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
-// The COS window / SCOSInfo (unported members).
-extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
-extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
 extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
 
@@ -4519,7 +4511,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwOpenCosId);
             if ( !pCos )
                 break;
-            const int nCosSlot = SCOSInfo_FindEmptySlotNear(pCos, nDstSlot);
+            const int nCosSlot = pCos->FindEmptySlotNear(nDstSlot);
             if ( nCosSlot < 0 || nCosSlot >= (int)pCos->dwItemCount )
                 break;
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
@@ -4629,7 +4621,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         {
             if ( !pCos )
                 break;
-            CSOItem* pItem = SCOSInfo_GetInventorySlotByIndex(pCos, nSrcSlot);
+            CSOItem* pItem = pCos->GetInventorySlotByIndex(nSrcSlot);
             op.dwCosId = dwCosId;
             op.bySlotFrom = (BYTE)nSrcSlot;
             op.bySlotTo = (BYTE)nDstSlot;
@@ -4757,8 +4749,6 @@ extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFla
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
 extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                   BYTE byArg);                      // 0x811310
-// 0x99DDD0 (SCOSInfo, inline GetInventoryFlag): the COS inventory is open.
-extern BYTE  (__thiscall* SCOSInfo_GetInventoryFlag)(SCOSInfo* pCos);                               // 0x99DDD0
 
 namespace
 {
@@ -5043,7 +5033,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
     CIFStoreForPackage* pStore = static_cast<CIFStoreForPackage*>(m_windows.FindValueByKey(WND_NPC_STORE, true));
     CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
     SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !SCOSInfo_GetInventoryFlag(pCos)
+    if ( !pCos || !pStore->HasTradeGoods() || !pStore->IsCosTradeMode() || !pCos->GetInventoryFlag()
          || static_cast<CIFMagicStateBoard*>(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
                 ->HasState(kMagicStateTradeMode, 0) )
     {
@@ -5071,8 +5061,6 @@ extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, 
 // 0x6A2B60 (CIFAction, the action panel of the main popup): its cooldown.
 class CIFAction;
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// 0x99DD50 (SCOSInfo, index IsStateTwoOrThree): the COS is summoned (state 2 or 3).
-extern BYTE  (__thiscall* SCOSInfo_IsStateTwoOrThree)(SCOSInfo* pCos);                              // 0x99DD50
 
 namespace
 {
@@ -5149,7 +5137,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
                 return;
             CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
             SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
-            if ( !pCos || !SCOSInfo_IsStateTwoOrThree(pCos) )
+            if ( !pCos || !pCos->IsStateTwoOrThree() )
                 return;
             CIGIDObject* pCosObject = CIGIDObject::GetGidObject(pCos->dwCosId);
             if ( !pCosObject || (static_cast<CICharactor*>(pCosObject)->m_wActiveStates & kCosStateNoCommand)
@@ -5358,10 +5346,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
-// slot bySlot (NULL: none).
-extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
-                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
 // 0x8CBC80 (index SetControllerEnabled): re-enable the game controller.
 extern void  (__thiscall* CGlobalDataManager_SetControllerEnabled)(CGlobalDataManager* pData);        // 0x8CBC80
 // 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
@@ -5698,7 +5682,7 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
 
     const BYTE byShopIndex = g_GlobalDataManager.FindShopIndexInGroup(dwShopId);
     CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
-    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, byTab, bySlot);
+    CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, byTab, bySlot);
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;

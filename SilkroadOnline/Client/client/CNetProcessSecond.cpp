@@ -40,6 +40,17 @@
 #include "CNIFFreeBattlePvp.h"
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CNIFUnderMenuBar.h"
+#include "SFortressGuildInfo.h"         // the fortress owner guild (0x385F)
+#include "SStructNameRecord.h"
+#include "SStructureVisual.h"           // UpdateStructureAnimation
+#include "SGuildView.h"
+#include "CICATStruct.h"
+#include "CNIFWorldMap.h"
+#include "CIFWnd.h"                     // FormatToStaticWString
+#include "CGame.h"                      // g_Game (the debug option of the settings)
+#include "TypeID.h"
+#include "Data/SSkillTooltipInfo.h"
+#include <wchar.h>                      // wcslen
 
 // --- unported callees ---
 class CIFAction;                        // unported
@@ -70,6 +81,39 @@ extern void (__thiscall* CGInterface_UpdateActionControllers)(CGInterface* pInte
 extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
+
+// --- the fortress war notification (0x895BB0) ---
+// CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
+extern void (__thiscall* CGInterface_AddFortressNotice)(CGInterface* pInterface, LWString strText);   // 0x785130
+extern void (__thiscall* CGInterface_AddFortressGuild)(CGInterface* pInterface, DWORD dwFortressId,
+                                                       SFortressGuildInfo* pGuild);                   // 0x7891F0
+extern void (__thiscall* CGInterface_RemoveFortressGuild)(CGInterface* pInterface, DWORD dwFortressId);  // 0x789290
+extern void (__thiscall* CGInterface_RequestStopMovement)(CGInterface* pInterface);                    // 0x78F7C0
+// CIFPlayerMiniInfo (unported, interface child 11).
+extern void (__thiscall* CIFPlayerMiniInfo_SetUpdateTimer3)(CGWnd* pMiniInfo, BYTE bOn);               // 0x7B53E0
+extern void (__thiscall* CIFPlayerMiniInfo_HidePkPenaltyIconA)(CGWnd* pMiniInfo);                      // 0x7B5DB0
+extern void (__thiscall* CIFPlayerMiniInfo_HidePkPenaltyIconB)(CGWnd* pMiniInfo);                      // 0x7B5E80
+extern void (__thiscall* CIFPlayerMiniInfo_BuildPkPenaltyTooltip)(CGWnd* pMiniInfo);                   // 0x7B62C0
+extern void (__thiscall* CIFPlayerMiniInfo_RefreshJobStatus)(CGWnd* pMiniInfo);                        // 0x7B69A0
+// CIFRegionView (unported, window 83): the region title of wRegionId exists / is shown.
+extern char (__thiscall* CIFRegionView_HasRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);           // 0x6659F0
+extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);        // 0x665D00
+// 0x761FD0 (CIFFortressWarApplyWnd, index RefreshApplications; window 303).
+extern void (__thiscall* CIFFortressWarApplyWnd_RefreshApplications)(CIFWnd* pWnd);                   // 0x761FD0
+// 0x622A90 (CNIFWorldMap, index lib): the fortress owner markers of the world map again.
+extern void (__thiscall* CNIFWorldMap_RefreshFortressGuilds)(CGWnd* pWorldMap);                        // 0x622A90
+// 0x531D60 (CICATStruct, index lib): the structure flags wFlags (the open / broken animation).
+extern void (__thiscall* CICATStruct_SetStructFlags)(CICATStruct* pStruct, WORD wFlags);               // 0x531D60
+// 0x901AD0 (CGlobalDataManager, index GetLocalizedTextByType): the text of the battle rank nType.
+extern LWString* (__thiscall* CGlobalDataManager_GetLocalizedTextByType)(CGlobalDataManager* pManager,
+                                                                         LWString* pOut, int nType);  // 0x901AD0
+// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
+extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
+// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
+// (+0x7C8, CIFWorldMap) is refreshed.
+extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                        // 0x75C070
+// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
+extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                    // 0x75CB60
 
 namespace
 {
@@ -250,7 +294,7 @@ namespace
         { 0xB47E, &CNetProcessSecond::OnMentorMatchJoinAnswer },
         { 0xB0FF, &CNetProcessSecond::OnFortressPositionGranted },
         { 0x3103, &CNetProcessSecond::OnFortressPositionChanged },
-        { 0x385F, NULL },  // 0x895BB0
+        { 0x385F, &CNetProcessSecond::OnFortressWarNotify },  // 0x895BB0
         { 0xB05D, &CNetProcessSecond::OnResult2Error31 },
         { 0x3077, &CNetProcessSecond::OnCooldownList },
         { 0xB4D4, &CNetProcessSecond::OnTradeQuotations },
@@ -1382,5 +1426,647 @@ void CNetProcessSecond::OnGuildEmblemChanged(CMsgStreamBuffer* pMsg)
             g_charDependentData.m_dwAllianceId = dwCrestRevision;
         for ( LVector<LWString>::Type::iterator it = vecGuildNames.begin(); it != vecGuildNames.end(); ++it )
             CGuildManager_UpdateGuildEmblems(&g_guildManager, &*it, NO_EMBLEM, NO_EMBLEM, dwUnionId, dwCrestRevision);
+    }
+}
+
+// --- 0x895BB0 [0x385F]: the fortress war notifications ----------------------------------------------
+
+namespace
+{
+    // The kinds of the fortress war message (the first byte).
+    enum
+    {
+        FORTRESS_LIST                   = 0,    // the fortresses, their owners and the war state
+        FORTRESS_WAR_BEFORE_BEGIN       = 1,
+        FORTRESS_WAR_BEGIN              = 2,
+        FORTRESS_WAR_BEFORE_END_30      = 3,
+        FORTRESS_WAR_BEFORE_END_20      = 4,
+        FORTRESS_WAR_BEFORE_END_10      = 5,
+        FORTRESS_WAR_END                = 6,
+        FORTRESS_NPC_REQUEST            = 7,    // the request block of the NPC talk window
+        FORTRESS_CONQUERED              = 8,
+        FORTRESS_WAR_BEFORE_END_1       = 9,
+        FORTRESS_STRUCTURE_CANCEL       = 10,
+        FORTRESS_STRUCTURE_STATE        = 11,
+        FORTRESS_WAR_APPLIED            = 12,
+        FORTRESS_WAR_APPLY_CANCELLED    = 13,
+        FORTRESS_BATTLE_RANK            = 14,
+        FORTRESS_STRUCTURE_LIST         = 15,
+        FORTRESS_SIEGE_GUILDS           = 16,
+        FORTRESS_PK_PENALTY             = 17,
+        FORTRESS_STATE_BYTE             = 18,
+        FORTRESS_REWARD_MASTER          = 19,
+        FORTRESS_REWARD                 = 20,
+        FORTRESS_DUNGEON_CREATED        = 21,
+        FORTRESS_DUNGEON_CLOSED         = 22,
+        FORTRESS_TAX_PERIOD_BEGIN       = 49,
+        FORTRESS_TAX_PERIOD_END         = 50,
+        FORTRESS_REQUEST_PERIOD_BEGIN   = 51,
+        FORTRESS_REQUEST_PERIOD_END     = 52,
+    };
+
+    // The fortress state bits (CGlobalDataManager::m_mapFortressState).
+    const BYTE  FORTRESS_STATE_WAR              = 1;
+    const BYTE  FORTRESS_STATE_REQUEST_PERIOD   = 2;
+    const BYTE  FORTRESS_STATE_TAX_PERIOD       = 4;
+
+    const int   CONTROL_REGION_VIEW         = 83;   // CGInterface panels: CIFRegionView (0x799810)
+    const int   CONTROL_FORTRESS_WAR_APPLY  = 303;  //                     CIFFortressWarApplyWnd (0x7997B0)
+    const int   CONTROL_PLAYER_MINI_INFO    = 11;   // CGInterface child: CIFPlayerMiniInfo
+    const DWORD PLAYER_TIMER_FORTRESS_WAR   = 16;   // CICPlayer::OnTimer id
+    const DWORD STRUCTURE_CANCEL_SECONDS    = 180;  // FORTRESS_STRUCTURE_CANCEL: m_map5F0 value
+    const WORD  STRUCTURE_STATE_DESTROYED   = 1;    // FORTRESS_STRUCTURE_STATE: bit 0
+    const BYTE  SKILL_TOOLTIP_DESCRIPTION   = 2;    // CSkillData::BuildSkillTooltip parts
+
+    // The "[Debug]" lines (shown with the LOD debug option of the settings, +0x12F).
+    const wchar_t kDebugStateDefault[]  = L"[Debug] FORTRESS STATE : SIEGE_DEFAULT_PERIOD";
+    const wchar_t kDebugStateWar[]      = L"[Debug] FORTRESS STATE : SIEGE_WAR";
+    const wchar_t kDebugStateRequest[]  = L"[Debug] FORTRESS STATE : SIEGE_REQUEST_ALLOWED_PERIOD";
+    const wchar_t kDebugStateTax[]      = L"[Debug] FORTRESS STATE : SIEGE_TAX_ALLOWED_PERIOD";
+    // 0xDDCF1C / 0xDDCEF8 / 0xDDCEE0: "no defending guild", "defending guild ID :", "no defending guild".
+    const wchar_t kDebugNoSiegeGuild[]  = L"[Debug] \uc218\uc131\uae38\ub4dc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.";
+    const wchar_t kDebugSiegeGuildIds[] = L"[Debug] \uc218\uc131\uae38\ub4dcID :";
+    const wchar_t kNoSiegeGuild[]       = L"\uc218\uc131\uae38\ub4dc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.";
+    // 0xDDCEB4 / 0xDDCE88 / 0xDDCE38: "your guild defends", "your guild attacks", "you have no guild,
+    // so the fortress war does not concern you".
+    const wchar_t kDebugOwnGuildDefends[] = L"[Debug] \ub2f9\uc2e0\uc758 \uae38\ub4dc\ub294 \uc218\uc131\uc785\ub2c8\ub2e4";
+    const wchar_t kDebugOwnGuildAttacks[] = L"[Debug] \ub2f9\uc2e0\uc758 \uae38\ub4dc\ub294 \uacf5\uc131\uc785\ub2c8\ub2e4";
+    const wchar_t kDebugNoOwnGuild[]    = L"[Debug] \ub2f9\uc2e0\uc758 \uae38\ub4dc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4 "
+                                          L"\ub530\ub77c\uc11c \uc694\uc0c8\uc804\uacfc \uad00\ub828\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.";
+    // 0xDDCE04 / 0xDDCDD0 / 0xDDCD98 / 0xDDCD60: the tax / application period began / ended.
+    const wchar_t kDebugTaxBegin[]      = L"[Debug] \uc138\uae08\uc9d5\uc218 \uae30\uac04\uc774 \uc2dc\uc791\ub418\uc5c8\uc2b5\ub2c8\ub2e4.";
+    const wchar_t kDebugTaxEnd[]        = L"[Debug] \uc138\uae08\uc9d5\uc218 \uae30\uac04\uc774 \uc885\ub8cc\ub418\uc5c8\uc2b5\ub2c8\ub2e4.";
+    const wchar_t kDebugRequestBegin[]  = L"[Debug] \uc694\uc0c8\uc804 \uc2e0\uccad \uae30\uac04\uc774 \uc2dc\uc791\ub418\uc5c8\uc2b5\ub2c8\ub2e4.";
+    const wchar_t kDebugRequestEnd[]    = L"[Debug] \uc694\uc0c8\uc804 \uc2e0\uccad \uae30\uac04\uc774 \uc885\ub8cc\ub418\uc5c8\uc2b5\ub2c8\ub2e4.";
+
+    // The debug option of the settings (+0x12F; the original reads it through the accessor 0x4F9CA0).
+    bool FortressDebugOn()
+    {
+        return g_Game.m_settings.bLodDebug != 0;
+    }
+
+    // The player mini info (interface child 11).
+    CGWnd* PlayerMiniInfo()
+    {
+        return g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO);
+    }
+
+    // The text pszText (used as a format without arguments, as the original does) as a system message
+    // and as the notification. bSystemFirst: the system message comes first.
+    void ShowFortressNotice(const wchar_t* pszText, bool bSystemFirst)
+    {
+        // BUG(CL-1959): the translated text is the format of swprintf_s (a '%' in it reads garbage).
+        wchar_t szText[512];
+        swprintf_s(szText, 512, pszText);
+        if ( bSystemFirst )
+            g_pCGInterface->ShowSystemMessageByType(0, LWString(szText).c_str());
+        const LWString strText(szText);
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        if ( !bSystemFirst )
+            g_pCGInterface->ShowSystemMessageByType(0, LWString(szText).c_str());
+    }
+
+    // The text of the key pszKey.
+    const wchar_t* FortressText(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+}
+
+// 0x895BB0 [0x385F] (stdcall in the original)
+void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    switch ( byKind )
+    {
+    case FORTRESS_LIST:
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        g_GlobalDataManager.ClearFortressGuildNames();
+        g_pCGInterface->ClearGuilds();
+        for ( int i = byCount; i > 0; --i )
+        {
+            SFortressGuildInfo guild;
+            DWORD dwFortressId = 0;
+            DWORD dw5E4Value = 0;
+            DWORD dw5F0Value = 0;
+            LString strGuildName;
+            LString strB70Text;
+            LString strB7CText;
+            *pMsg >> dwFortressId;
+            *pMsg >> strGuildName;
+            *pMsg >> guild.dwGuildId;
+            *pMsg >> strB70Text;
+            *pMsg >> strB7CText;
+            *pMsg >> guild.dwCrestRevision;
+            *pMsg >> guild.dwUnionId;
+            *pMsg >> guild.dwUnionCrestRevision;
+            BYTE byHasValue = 0;
+            *pMsg >> byHasValue;
+            MultiToWide(strGuildName.c_str(), &guild.strGuildName);
+            if ( byHasValue == 1 )
+                *pMsg >> dw5E4Value;
+            *pMsg >> byHasValue;
+            if ( byHasValue == 1 )
+                *pMsg >> dw5F0Value;
+            g_GlobalDataManager.SetFortressInfo(dwFortressId, guild.strGuildName, 0, dw5E4Value, dw5F0Value,
+                                                MultiToLWString(strB70Text), MultiToLWString(strB7CText));
+            CGInterface_AddFortressGuild(g_pCGInterface, dwFortressId, &guild);
+        }
+        BYTE byState = 0;
+        *pMsg >> byState;
+        g_GlobalDataManager.SetFortressStateFlag(byState, TRUE);
+        DWORD dwOwnFortressId = 0;
+        *pMsg >> dwOwnFortressId;
+        if ( FortressDebugOn() )
+        {
+            if ( !byState )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, kDebugStateDefault);
+            }
+            else
+            {
+                if ( byState & FORTRESS_STATE_WAR )
+                    g_pCGInterface->ShowSystemMessageByType(0, kDebugStateWar);
+                if ( byState & FORTRESS_STATE_REQUEST_PERIOD )
+                    g_pCGInterface->ShowSystemMessageByType(0, kDebugStateRequest);
+                if ( byState & FORTRESS_STATE_TAX_PERIOD )
+                    g_pCGInterface->ShowSystemMessageByType(0, kDebugStateTax);
+            }
+        }
+        if ( SGuildInfo* pGuild = g_charDependentData.GetGuild() )
+        {
+            pGuild->dwFortressId = dwOwnFortressId;
+            if ( byState & FORTRESS_STATE_WAR )
+            {
+                CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+                if ( g_GlobalDataManager.GetMap5E4Value(dwOwnFortressId)
+                     || g_GlobalDataManager.GetMap5F0Value(dwOwnFortressId) )
+                {
+                    g_pCGInterface->SetTimer23(1);
+                    CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 1);
+                }
+                if ( !g_pLocalPlayer )
+                    return;
+                g_pLocalPlayer->OnTimer(PLAYER_TIMER_FORTRESS_WAR);
+            }
+        }
+        if ( !g_pLocalPlayer )
+            return;
+        if ( g_pLocalPlayer->QuerySiegeFortress() )
+            g_pLocalPlayer->RefreshAllUserObjects(0);
+        if ( !g_pLocalPlayer )
+            return;
+        if ( CIFWnd* pRegionView = g_pCGInterface->m_windows.FindValueByKey(CONTROL_REGION_VIEW, true) )
+        {
+            // The region title of the own region again (unless the character is in its fortress).
+            const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
+            if ( wRegionId && CIFRegionView_HasRegionTitle(pRegionView, wRegionId)
+                 && !g_pLocalPlayer->QuerySiegeFortress() )
+            {
+                CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+                pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
+            }
+        }
+        return;
+    }
+
+    case FORTRESS_WAR_BEFORE_BEGIN:
+        ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_BEFOREBEGIN"), 30), true);
+        return;
+
+    case FORTRESS_WAR_BEGIN:
+        ShowFortressNotice(FortressText(L"UIIT_MSG_FORT_WAR_BEGIN"), true);
+        g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_WAR, TRUE);
+        CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+        if ( g_pLocalPlayer )
+        {
+            if ( g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+            {
+                const LString strMusic("fortress_war.ogg");
+                CGInterface::PlayEventMusic(1, &strMusic);
+            }
+            g_pLocalPlayer->RefreshAllUserObjects(1);
+        }
+        return;
+
+    case FORTRESS_WAR_BEFORE_END_30:
+        ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_BEFOREEND"), 30), true);
+        return;
+    case FORTRESS_WAR_BEFORE_END_20:
+        ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_BEFOREEND"), 20), true);
+        return;
+    case FORTRESS_WAR_BEFORE_END_10:
+        ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_BEFOREEND"), 10), true);
+        return;
+    case FORTRESS_WAR_BEFORE_END_1:
+        ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_BEFOREEND"), 1), true);
+        return;
+
+    case FORTRESS_WAR_END:
+    {
+        if ( g_pLocalPlayer )
+        {
+            if ( g_pLocalPlayer->QuerySiegeFortress() )
+                CGInterface_RequestStopMovement(g_pCGInterface);
+            const BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
+            if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
+                CGInterface::PlayEventMusic(-1, NULL);
+        }
+        ShowFortressNotice(FortressText(L"UIIT_MSG_FORT_WAR_END"), true);
+        g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_WAR, FALSE);
+        CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 0);
+        g_GlobalDataManager.ResetMap5E4And5F0Values();
+        CIFPlayerMiniInfo_HidePkPenaltyIconA(PlayerMiniInfo());
+        CIFPlayerMiniInfo_HidePkPenaltyIconB(PlayerMiniInfo());
+        if ( SGuildInfo* pGuild = g_charDependentData.GetGuild() )
+            pGuild->dwFortressId = 0;
+        if ( g_pLocalPlayer )
+            g_pLocalPlayer->RefreshAllUserObjects(0);
+        return;
+    }
+
+    case FORTRESS_NPC_REQUEST:
+    {
+        // The request of the fortress the NPC talk window shows is replaced (and the menu rebuilt).
+        DWORD dwFortressId = 0;
+        WORD wValue = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> wValue;
+        SUIEventInfo info;
+        info.dwSenderId = dwFortressId;
+        info.dwField00 = g_pCGInterface->GetSelectedObjectId();
+        info.wField0C = wValue;
+        CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(g_pCGInterface->GetNpcWindow())->GetTalk();
+        if ( pTalk && pTalk->GetRequest()->dwSenderId == dwFortressId )
+        {
+            pTalk->SetRequest(info);
+            if ( g_pCGInterface->GetNpcWindow()->IsVisible() )
+                pTalk->ShowNpcMenu();
+        }
+        return;
+    }
+
+    case FORTRESS_CONQUERED:
+    {
+        SFortressGuildInfo guild;
+        DWORD dwFortressId = 0;
+        LString strGuildName;
+        LString strB70Text;
+        LString strB7CText;
+        *pMsg >> dwFortressId;
+        *pMsg >> strGuildName >> strB70Text >> strB7CText;
+        *pMsg >> guild.dwGuildId;
+        *pMsg >> guild.dwCrestRevision;
+        *pMsg >> guild.dwUnionId;
+        *pMsg >> guild.dwUnionCrestRevision;
+        MultiToWide(strGuildName.c_str(), &guild.strGuildName);
+        g_GlobalDataManager.SetFortressGuildName(dwFortressId, guild.strGuildName);
+        CGInterface_RemoveFortressGuild(g_pCGInterface, dwFortressId);
+        CGInterface_AddFortressGuild(g_pCGInterface, dwFortressId, &guild);
+        wchar_t szText[512];
+        {
+            const LWString strFortress = g_GlobalDataManager.GetSiegeFortressName(dwFortressId);
+            swprintf_s(szText, 512, FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_WAR_CONQUER"),
+                                                          guild.strGuildName.c_str(), strFortress.c_str()));
+        }
+        const LWString strText(szText);
+        CGInterface_AddFortressNotice(g_pCGInterface, strText);
+        CIFPlayerMiniInfo_RefreshJobStatus(PlayerMiniInfo());
+        g_GlobalDataManager.SetMapB70Text(dwFortressId, MultiToLWString(strB70Text));
+        g_GlobalDataManager.SetStringById(dwFortressId, MultiToLWString(strB7CText));
+        if ( CGWnd* pWorldMap = g_pCGInterface->GetWorldMapWnd() )
+            CNIFWorldMap_RefreshFortressGuilds(pWorldMap);
+        return;
+    }
+
+    case FORTRESS_STRUCTURE_CANCEL:
+    {
+        DWORD dwFortressId = 0;
+        *pMsg >> dwFortressId;
+        wchar_t szText[512];
+        swprintf_s(szText, 512, FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_STRUCTURE_STATUS_CANCEL")));
+        const LWString strText(szText);
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        g_pCGInterface->SetTimer23(1);
+        g_GlobalDataManager.SetMap5F0Value(dwFortressId, STRUCTURE_CANCEL_SECONDS);
+        CIFPlayerMiniInfo_SetUpdateTimer3(PlayerMiniInfo(), 1);
+        return;
+    }
+
+    case FORTRESS_STRUCTURE_STATE:
+    {
+        DWORD dwFortressId = 0;
+        DWORD dwObjectId = 0;
+        DWORD dwZoneId = 0;
+        WORD wState = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> dwObjectId;
+        *pMsg >> dwZoneId;
+        *pMsg >> wState;
+        CIGIDObject* pObject = CIGIDObject::GetGidObject(dwObjectId);
+        if ( pObject && pObject->IsExactKindOf(&g_CICATStructRuntimeClass) )
+            CICATStruct_SetStructFlags(static_cast<CICATStruct*>(pObject), wState);
+        SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)dwZoneId);
+        if ( !pStruct )
+            return;
+        pStruct->wValue20 = wState;
+        UpdateStructureAnimation(dwFortressId, dwZoneId, -1, wState);
+        LWString strGateName;
+        if ( g_GlobalDataManager.GetTIDFromObjectID(pStruct->adwValue00[0]).IsTypeId_1_2_5_5() )
+        {
+            // A gate: the message carries the name of its guild.
+            LString strName;
+            *pMsg >> strName;
+            MultiToWide(strName.c_str(), &strGateName);
+        }
+        if ( wState == 0 && pStruct->adwValue00[0] )
+        {
+            // State 0 of a guild camp (a gate): the camp of the gate's guild was destroyed.
+            LWString strName(*g_TextStringManager.GetText(
+                g_GlobalDataManager.GetCharacterData(pStruct->adwValue00[0])->strNameStrID));
+            if ( g_GlobalDataManager.GetTIDFromObjectID(pStruct->adwValue00[0]).IsTypeId_1_2_5_5() )
+            {
+                LWString strGate(strGateName);
+                wchar_t szText[256];
+                swprintf_s(szText, 256, FortressText(L"UIIT_MSG_FORT_CAMP_STATUS_DESTROY"), strGate.c_str(),
+                           strName.c_str());
+                strName = szText;
+                g_pCGInterface->ShowSystemMessageByType(0, strName.c_str());
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strName);
+                pStruct->strText78 = L"";
+            }
+        }
+        if ( wState & STRUCTURE_STATE_DESTROYED )
+        {
+            pStruct->adwValue00[3] = 0;
+            if ( const DWORD dwRefObjId = pStruct->adwValue00[0] )
+            {
+                LWString strName(*g_TextStringManager.GetText(g_GlobalDataManager.GetCharacterData(dwRefObjId)->strNameStrID));
+                wchar_t szText[256];
+                swprintf_s(szText, 256, FortressText(L"UIIT_MSG_FORT_STRUCTURE_STATUS_DESTROY"), strName.c_str());
+                strName = szText;
+                g_pCGInterface->ShowSystemMessageByType(0, strName.c_str());
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strName);
+            }
+            static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+        }
+        return;
+    }
+
+    case FORTRESS_WAR_APPLIED:
+    case FORTRESS_WAR_APPLY_CANCELLED:
+    {
+        DWORD dwFortressId = 0;
+        BYTE byUnion = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> byUnion;
+        const wchar_t* pszKey;
+        if ( byKind == FORTRESS_WAR_APPLIED )
+            pszKey = L"UIIT_MSG_FORT_OFFICIAL_WARAPPLY_COMPLETE";   // (both answers)
+        else
+            pszKey = byUnion ? L"UIIT_MSG_FORT_OFFICIAL_UNIONAPPLY_CANCEL" : L"UIIT_MSG_FORT_OFFICIAL_WARAPPLY_CANCEL";
+        LWString strText;
+        {
+            const LWString strFortress = g_GlobalDataManager.GetSiegeFortressName(dwFortressId);
+            LWString strFormatted;
+            strText.assign(*FormatWString(&strFormatted, FortressText(pszKey), strFortress.c_str()), 0, LWString::npos);
+        }
+        if ( SGuildInfo* pGuild = g_charDependentData.GetGuild() )
+            pGuild->dwFortressId = (byKind == FORTRESS_WAR_APPLIED) ? dwFortressId : 0;
+        g_pCGInterface->ShowNotificationIfNonEmpty(&strText);
+        return;
+    }
+
+    case FORTRESS_BATTLE_RANK:
+    {
+        BYTE bySelf = 0;
+        BYTE byRank = 0;
+        LString strNarrow;
+        LWString strName;
+        *pMsg >> bySelf;
+        if ( !bySelf )
+        {
+            *pMsg >> strNarrow;
+            *pMsg >> byRank;
+            MultiToWide(strNarrow.c_str(), &strName);
+        }
+        else
+        {
+            *pMsg >> byRank;
+            if ( g_pLocalPlayer )
+                strName.assign(g_pLocalPlayer->GetCharName(), 0, LWString::npos);
+        }
+        if ( !strName.empty() )
+        {
+            LWString strRankText;
+            LWString strRank;
+            strRank.assign(*CGlobalDataManager_GetLocalizedTextByType(&g_GlobalDataManager, &strRankText, byRank),
+                           0, LWString::npos);
+            ShowFortressNotice(FormatToStaticWString(FortressText(L"UIIT_MSG_FORT_BATTLERANK_GRANT"), strName.c_str(),
+                                                     strRank.c_str()),
+                               false);
+        }
+        return;
+    }
+
+    case FORTRESS_STRUCTURE_LIST:
+    {
+        DWORD dwFortressId = 0;
+        BYTE byCount = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> byCount;
+        // The state values of every structure move to their previous slot.
+        LMap<BYTE, SStructNameRecord*>::Type* pStructures = g_GlobalDataManager.GetStructureMap();
+        for ( LMap<BYTE, SStructNameRecord*>::Type::iterator it = pStructures->begin(); it != pStructures->end(); ++it )
+        {
+            it->second->adwValue00[4] = it->second->adwValue00[3];
+            it->second->adwValue00[3] = 0;
+        }
+        WORD wState = 0;
+        for ( int i = byCount; i > 0; --i )
+        {
+            DWORD dwZoneId = 0;
+            DWORD dwRefObjId = 0;
+            DWORD dwValue = 0;
+            BYTE byHasGuild = 0;
+            *pMsg >> dwZoneId;
+            *pMsg >> dwRefObjId;
+            *pMsg >> dwValue;
+            *pMsg >> wState;
+            *pMsg >> byHasGuild;
+            LString strNarrow;
+            LWString strGuildName(L"");
+            if ( byHasGuild )
+            {
+                *pMsg >> strNarrow;
+                MultiToWide(strNarrow.c_str(), &strGuildName);
+            }
+            SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)dwZoneId);
+            SCharacterRecord* pRecord = g_GlobalDataManager.GetCharacterData(dwRefObjId);
+            pStruct->strText40 = L"";
+            pStruct->strText5C = L"";
+            if ( const DWORD dwSkillId = pRecord->adwItemList[0]   /* +0x210: the structure's skill */ )
+            {
+                // The structure's skill: its tooltip key and description.
+                pStruct->adwValue00[1] = dwSkillId;
+                CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
+                pStruct->strText40.assign(pSkill->GetRecord()->strUISkillToolTipDesc, 0, LWString::npos);
+                SSkillTooltipInfo tooltip;
+                pSkill->BuildSkillTooltip(SKILL_TOOLTIP_DESCRIPTION, &tooltip, 0);
+                pStruct->strText5C.assign(tooltip.strEffect, 0, LWString::npos);
+            }
+            pStruct->adwValue00[0] = dwRefObjId;
+            pStruct->byValue18 = (BYTE)pRecord->dwExt1C0;
+            pStruct->strNameKey.assign(pRecord->strNameStrID, 0, LWString::npos);
+            pStruct->adwValue00[2] = pRecord->dwExt1C8;
+            pStruct->adwValue00[3] = dwValue;
+            pStruct->adwValue00[5] = pRecord->adwStat1DC[1]   /* +0x1E0 */;
+            pStruct->strText78.assign(strGuildName, 0, LWString::npos);
+            if ( wState != pStruct->wValue20 )
+            {
+                pStruct->wValue20 = wState;
+                UpdateStructureAnimation(dwFortressId, dwZoneId, -1, wState);
+            }
+        }
+        static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
+        if ( g_pCGInterface->GetWnd301() )
+        {
+            FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
+            RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+        }
+        return;
+    }
+
+    case FORTRESS_SIEGE_GUILDS:
+    {
+        LSet<DWORD>::Type setGuilds;
+        DWORD dwFortressId = 0;
+        BYTE byCount = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> byCount;
+        g_charDependentData.ClearSiegeGuilds();
+        for ( int i = byCount; i > 0; --i )
+        {
+            DWORD dwGuildId = 0;
+            *pMsg >> dwGuildId;
+            if ( dwGuildId )
+            {
+                setGuilds.insert(dwGuildId);
+                g_charDependentData.AddSiegeGuild(dwGuildId);
+            }
+        }
+        if ( g_pLocalPlayer )
+            g_pLocalPlayer->RefreshAllUserObjects(1);
+        if ( !FortressDebugOn() )
+            return;
+        LWString strLine;
+        if ( !byCount )
+        {
+            strLine = kDebugNoSiegeGuild;
+            g_pCGInterface->ShowSystemMessageByType(0, strLine.c_str());
+        }
+        strLine = kDebugSiegeGuildIds;
+        if ( !setGuilds.empty() )
+        {
+            for ( LSet<DWORD>::Type::iterator it = setGuilds.begin(); it != setGuilds.end(); ++it )
+            {
+                wchar_t szId[128];
+                swprintf_s(szId, 128, L"[%d]", *it);
+                strLine.append(szId, wcslen(szId));
+            }
+        }
+        else
+        {
+            strLine.append(kNoSiegeGuild);
+        }
+        g_pCGInterface->ShowSystemMessageByType(0, strLine.c_str());
+        if ( g_pLocalPlayer )
+        {
+            const wchar_t* pszLine;
+            if ( SGuildView* pOwnGuild = g_pLocalPlayer->GetGuild() )
+                pszLine = g_charDependentData.IsSiegeGuild(pOwnGuild->dwGuildId) ? kDebugOwnGuildDefends
+                                                                                 : kDebugOwnGuildAttacks;
+            else
+                pszLine = kDebugNoOwnGuild;
+            g_pCGInterface->ShowSystemMessageByType(0, pszLine);
+        }
+        return;
+    }
+
+    case FORTRESS_PK_PENALTY:
+    {
+        DWORD dwFortressId = 0;
+        DWORD dwPenaltyA = 0;
+        DWORD dwPenaltyB = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> dwPenaltyA;
+        *pMsg >> dwPenaltyB;
+        if ( g_pLocalPlayer )
+        {
+            g_pLocalPlayer->SetUnknown20C0(dwPenaltyA);
+            g_pLocalPlayer->SetUnknown20C4(dwPenaltyB);
+            CIFPlayerMiniInfo_BuildPkPenaltyTooltip(PlayerMiniInfo());
+        }
+        return;
+    }
+
+    case FORTRESS_STATE_BYTE:
+    {
+        DWORD dwFortressId = 0;
+        BYTE byState = 0;
+        *pMsg >> dwFortressId;
+        *pMsg >> byState;
+        g_charDependentData.SetDw310(byState);
+        return;
+    }
+
+    case FORTRESS_REWARD_MASTER:
+        ShowFortressNotice(FortressText(L"UIIT_STT_FORT_REWARD_MESSAGE_MASTER"), true);
+        return;
+
+    case FORTRESS_REWARD:
+    {
+        BYTE byOther = 0;
+        *pMsg >> byOther;
+        if ( !byOther )
+            ShowFortressNotice(FortressText(L"UIIT_STT_FORT_REWARD_MESSAGE_MASTER"), true);
+        return;
+    }
+
+    case FORTRESS_DUNGEON_CREATED:
+        ShowFortressNotice(FortressText(L"UIIT_MSG_FORTRESS_DUNGEON_CREATE_COMPLATE_MSG"), true);
+        return;
+    case FORTRESS_DUNGEON_CLOSED:
+        ShowFortressNotice(FortressText(L"UIIT_MSG_FORTRESS_DUNGEON_CLOSE_COMPLATE_MSG"), true);
+        return;
+
+    case FORTRESS_TAX_PERIOD_BEGIN:
+    case FORTRESS_TAX_PERIOD_END:
+    {
+        const BOOL bBegin = byKind == FORTRESS_TAX_PERIOD_BEGIN;
+        g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_TAX_PERIOD, bBegin);
+        if ( FortressDebugOn() )
+            g_pCGInterface->ShowSystemMessageByType(0, bBegin ? kDebugTaxBegin : kDebugTaxEnd);
+        return;
+    }
+
+    case FORTRESS_REQUEST_PERIOD_BEGIN:
+    case FORTRESS_REQUEST_PERIOD_END:
+    {
+        const BOOL bBegin = byKind == FORTRESS_REQUEST_PERIOD_BEGIN;
+        if ( g_pCGInterface->m_by7B7 )   // inline 0x799340: the war application window is up
+            CIFFortressWarApplyWnd_RefreshApplications(
+                g_pCGInterface->m_windows.FindValueByKey(CONTROL_FORTRESS_WAR_APPLY, true));
+        g_GlobalDataManager.SetFortressStateFlag(FORTRESS_STATE_REQUEST_PERIOD, bBegin);
+        if ( FortressDebugOn() )
+            g_pCGInterface->ShowSystemMessageByType(0, bBegin ? kDebugRequestBegin : kDebugRequestEnd);
+        return;
+    }
+
+    default:
+        return;
     }
 }

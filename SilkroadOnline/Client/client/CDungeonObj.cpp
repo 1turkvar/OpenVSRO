@@ -9,9 +9,6 @@
 static const char* const s_szFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\DungeonObj.cpp";
 
-// 0xA09210: operator>>(CJArchiveFm&, LString&) - read one length-prefixed narrow string. Shared with
-// the other object-engine loaders; declared here as the real free symbol.
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);  // 0xA09210
 
 // The bbox sentinels the constructor writes (flt_E1B85C / flt_E1B858 = +/-9.9999997e37).
 static const float kBoundsMax =  9.9999997e37f;
@@ -237,7 +234,7 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
         {
             m_stringListA.resize(cnt1);
             for (int i = 0; i < cnt1; ++i)
-                ReadArchiveString(&ar, &m_stringListA[i]);
+                ar.ReadString(m_stringListA[i]);
         }
 
         int cnt2 = 0;
@@ -248,7 +245,7 @@ int CDungeonObj::LoadArchive(CJArchiveFm& ar, const SDunFileHeader* header)
             // runs cnt2 times. cnt2 > cnt1 reads past the end; cnt2 < cnt1 leaves a stale tail.
             m_stringListB.resize(cnt1);
             for (int i = 0; i < cnt2; ++i)
-                ReadArchiveString(&ar, &m_stringListB[i]);
+                ar.ReadString(m_stringListB[i]);
         }
     }
 

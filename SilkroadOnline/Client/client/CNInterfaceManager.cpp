@@ -34,8 +34,6 @@ extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFS
 
 // 0xB9B6A0 (cdecl, unported): the runtime-class record registered under *pName; NULL when none.
 extern SGWndRuntimeClass* (__cdecl* FindRuntimeClassByName)(const LString* pName);         // 0xB9B6A0
-// IsExactKindOf (0xB94B70): pObject's class is exactly pClassMeta (NULL -> false).
-extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);            // 0xB94B70
 
 // The name/text table (unported) and its lookup by a wide key.
 
@@ -333,7 +331,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         LWString wstrKey = MultiToLWString(pFile->szTextKey);
         pWnd->SetText(g_TextStringManager.GetText(wstrKey)->c_str());
 
-        if ( IsExactKindOf(pWnd, &g_CNIFTextBoxRuntimeClass) )
+        if ( pWnd->IsExactKindOf(&g_CNIFTextBoxRuntimeClass) )
         {
             // A text box shows the text as one formatted line; in editor mode a box without a text
             // key shows the entry name instead.

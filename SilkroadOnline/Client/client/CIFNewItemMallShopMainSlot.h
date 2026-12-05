@@ -71,7 +71,7 @@ public:
 
 public:
     SubSlotList                 m_listSubSlots;     // +0x36C the sub-category buttons
-    DWORD                       m_dw378;            // +0x378 (not accessed)
+    int                         m_nColumnPageId;    // +0x378 the shop panel's column page of this tab
     BYTE                        m_bSelected;        // +0x37C
     BYTE                        m_byPad37D;         // +0x37D
     BYTE                        m_bEnabled;         // +0x37E SetMenu's bEnabled
