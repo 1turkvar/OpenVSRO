@@ -1941,6 +1941,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SkinedNavMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEMemSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEOneCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESource.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEESourceList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEEStaticProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFFileSaveArchive.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEESourceRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SEETypeRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CLinkedScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ObjGeneralInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CharacterVisualChange.obj \

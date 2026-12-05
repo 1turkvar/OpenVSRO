@@ -32050,3 +32050,69 @@ sro_client	0xcb9da0	nullsub_4136	CEFController::ApplyLinks
 sro_client	0xcb9db0	nullsub_4137	CEFController::Apply
 sro_client	0xe0f8ac	off_E0F8AC	CEFController::classCEFController
 sro_client	0xe0fbc0	off_E0FBC0	CEEObject::classCEEObject
+
+sro_client	0xc8fc50	IEECommand::IEECommand	IEECommand::IEECommand
+sro_client	0xc9a030	WriteStringToStream	IEESaveArchive::WriteString
+sro_client	0xca8080	RegisterParameterFactory	SEETypeRegistry::RegisterParameter
+sro_client	0xca8140	RegisterCommandFactory	SEETypeRegistry::RegisterCommand
+sro_client	0xca41e0	FindFactoryByName	SEETypeRegistry::FindParameterType
+sro_client	0xca4180	FindEntryInfoByName	SEETypeRegistry::FindCommandType
+sro_client	0xca4240	GetFirstParameter	CEEGlobalData::FindParameter
+sro_client	0xca39f0	ApplySources	CEEGlobalData::EvaluateParameters
+sro_client	0xca0f20	InitFromOwner	SEESourceRecord::SEESourceRecord
+sro_client	0xca5320	BindToEntryByName	SEESourceRecord::BindName
+sro_client	0xca10c0	SetFlagIfBound	SEESourceRecord::SetOption
+sro_client	0xca0f40	ComputeSampleRange	SEESourceRecord::GetFrameRange
+sro_client	0xca4470	CreateCommand	SEESourceRecord::CreateCommand
+sro_client	0xca29d0	Serialize	SEESourceRecord::Save
+sro_client	0xca5460	Deserialize	SEESourceRecord::Load
+sro_client	0xca1b50	Construct	CEESource::CEESource
+sro_client	0xca1b80	Destroy	CEESource::~CEESource
+sro_client	0xca10d0	EvaluateSource	CEESource::EvaluateSources
+sro_client	0xca5810	BindEntryAndSetFlag	CEESource::SetSource
+sro_client	0xca1bd0	Destroy	CEEStaticCommand::~CEEStaticCommand
+sro_client	0xca44e0	RebuildCommand	CEEStaticCommand::RebuildCommands
+sro_client	0xca3e20	Destroy	CEEOneCommand::~CEEOneCommand
+sro_client	0xca65e0	RebuildCommands	CEEOneCommand::RebuildCommands
+sro_client	0xca4510	Construct	CEESourceList::CEESourceList
+sro_client	0xca3a90	Destroy	CEESourceList::~CEESourceList
+sro_client	0xca2a90	EvaluateSources	CEESourceList::EvaluateSources
+sro_client	0xca1100	nullsub_4100	CEESourceList::RebuildCommands
+sro_client	0xca67f0	AddSource	CEESourceList::AddSource
+sro_client	0xca6910	AddTimedSource	CEESourceList::AddSourceWithRange
+sro_client	0xca6b70	CopySourcesTo	CEESourceList::CopySourcesTo
+sro_client	0xca6780	AddEntryFromReader	CEESourceList::LoadSource
+sro_client	0xca3290	DestroyAllEntries	CEESourceList::ClearSources
+sro_client	0xcc2a20	Constructor	CEEStaticProgram::CEEStaticProgram
+sro_client	0xca42b0	Destroy	CEEStaticProgram::~CEEStaticProgram
+sro_client	0xca6c70	RebuildProgram	CEEStaticProgram::RebuildCommands
+sro_client	0xcc3700	Constructor	CEEProgram::CEEProgram
+sro_client	0xca8960	Destroy	CEEProgram::~CEEProgram
+sro_client	0xca9070	RebuildFrameCommands	CEEProgram::RebuildCommands
+sro_client	0xcc47d0	Construct	CEEMemSaveArchive::CEEMemSaveArchive
+sro_client	0xcc46e0	Destroy	CEEMemSaveArchive::~CEEMemSaveArchive
+sro_client	0xcc4a00	Write	CEEMemSaveArchive::Write
+sro_client	0xcc4600	Clear	CEEMemSaveArchive::FreeChunks
+sro_client	0xcc4a60	MemoryStreamFlatten	CEEMemSaveArchive::Concatenate
+sro_client	0xcc48a0	Constructor	CEFFileSaveArchive::CEFFileSaveArchive
+sro_client	0xcc4bb0	MemoryStreamSaveToFile	CEFFileSaveArchive::SaveToFile
+sro_client	0xca2b00	SerializeEntryList	operator<<(IEESaveArchive&, CEESourceList&)
+sro_client	0xca7280	DeserializeEntryList	operator>>(CJArchiveFm&, CEESourceList&)
+sro_client	0xca2a70	SaveCommand	operator<<(IEESaveArchive&, CEESource&)
+sro_client	0xca57e0	LoadCommand	operator>>(CJArchiveFm&, CEESource&)
+sro_client	0xca2510	DeletingDestroy	CEESource::scalar_deleting_dtor
+sro_client	0xca2470	ScalarDeletingDestructor	CEEStaticCommand::scalar_deleting_dtor
+sro_client	0xca4120	DeletingDestroy	CEEOneCommand::scalar_deleting_dtor
+sro_client	0xca3ef0	DeletingDestroy	CEESourceList::scalar_deleting_dtor
+sro_client	0xca4430	DeletingDestroy	CEEStaticProgram::scalar_deleting_dtor
+sro_client	0xca8ec0	ScalarDeletingDestructor	CEEProgram::scalar_deleting_dtor
+sro_client	0xcc4770	DeletingDestroy	CEEMemSaveArchive::scalar_deleting_dtor
+sro_client	0xcc4930	DeletingDestroy	CEFFileSaveArchive::scalar_deleting_dtor
+sro_client	0x1119ea8	dword_1119EA8	g_pEFFileManager
+sro_client	0x1119e58	unk_1119E58	g_EETypeRegistry (SEETypeRegistry)
+sro_client	0xc8fc60	nullsub_2376	IEECommand::BindParameter0 (vslot 0)
+sro_client	0xc8fc70	nullsub_4072	IEECommand::BindParameter1 (vslot 1)
+sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
+sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
+sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
+sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)
