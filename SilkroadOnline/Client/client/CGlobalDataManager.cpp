@@ -108,6 +108,13 @@
 #include "client/WStringFromQuotedLine.h"
 #include "client/CItemEffect.h"
 #include "client/SStructureVisual.h"            // ParseStructureVisualRecord (ICATStruct.cpp)
+#include "NavMesh_new/RegionManagerBody.h"      // NavPlace, SNavCallBack (the event zones' objects)
+#include "EngineCommon/EngineMath.h"            // Vector3
+#include "client/CICPlayer.h"                   // g_pLocalPlayer
+#include "client/CQuestManager.h"
+#include "client/SMapMarker.h"
+#include "client/GlobalEffectManager.h"         // GetSkillIdByCodeNameMap
+#include <stdio.h>                               // swprintf_s
 
 // --- the data loader's free helpers --------------------------------------------------------------
 
@@ -3663,4 +3670,823 @@ void CGlobalDataManager::SetShownGuideMask(ULONGLONG qwMask)
 {
     if (m_pEventGuideManager)
         m_pEventGuideManager->qwMask = qwMask;
+}
+
+// ============================================================================================
+// The window lookups (shops, maps, quests, events, trade scales).
+// ============================================================================================
+
+// 0x9ED1E0 (free, unported): the squared 3D distance from (region A, position A) to (region B,
+// position B); pOutDelta (optional) gets the delta.
+extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
+                                          const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
+
+namespace
+{
+    // The quest code names CollectQuestsUpToLevel offers only up to the player's level.
+    const wchar_t* const s_apszPlayerLevelQuests[] =
+    {
+        L"QNO_TRADE_CH_SPECIAL2_1",     // 0xDDF658
+        L"QNO_TRADE_WC_SPECIAL2_1",     // 0xDDF628
+        L"QNO_TRADE_TK_SPECIAL_1",      // 0xDDF5F8
+        L"QNO_TRADE_RM_SPECIAL_1",      // 0xDDF5C8
+        L"QNO_TRADE_AM_SPECIAL_1",      // 0xDDF598
+        L"QNO_CH_HWAN_1_1",             // 0xDDF578
+        L"QNO_EU_HWAN_1_1",             // 0xDDF558
+        L"QNO_CH_HWAN_2_1",             // 0xDDF538
+        L"QNO_EU_HWAN_2_1",             // 0xDDF518
+    };
+    const wchar_t s_szPlayerLevelQuestPrefix[] = L"QSP";   // 0xDDF510
+    const BYTE    kQuestCountryBoth = 3;
+    const float   kFortressZoneMargin = 5.0f;
+
+    // The value of the key in a map of pointers; NULL when the key is not there.
+    template <class TMap>
+    typename TMap::mapped_type FindMapValue(TMap& map, const typename TMap::key_type& key)
+    {
+        typename TMap::iterator it = map.find(key);
+        return it != map.end() ? it->second : NULL;
+    }
+
+    // The local player's navigation place (+0x74 .. +0x8C).
+    NavPlace GetLocalPlayerPlace()
+    {
+        NavPlace place;
+        place.dw00      = g_pLocalPlayer->m_dwUnknown74;
+        place.dw04      = g_pLocalPlayer->m_dwUnknown78;
+        place.wRegionID = g_pLocalPlayer->m_wRegionId;
+        place.w0A       = g_pLocalPlayer->m_wPad7E;
+        place.pos.x     = g_pLocalPlayer->m_vLocalPos.x;
+        place.pos.y     = g_pLocalPlayer->m_vLocalPos.y;
+        place.pos.z     = g_pLocalPlayer->m_vLocalPos.z;
+        return place;
+    }
+
+    // 0x940590 / 0x940930: the zones of zones (one of the fortress zone multimaps) filed under the
+    // code name of the player's fortress world within fRadius - 5 of the player on which no marker of
+    // *pExclude stands, appended to *pOut; true when *pOut has any.
+    bool CollectNearbyFortressZones(CGlobalDataManager* pManager, LMultiMap<LWString, SEventZoneRecord*>::Type& zones,
+                                    LList<SEventZoneRecord*>::Type* pOut, LList<SMapMarker*>::Type* pExclude,
+                                    float fRadius)
+    {
+        const LWString strFortressValue = pManager->GetGameWorldConfigString((WORD)g_pLocalPlayer->GetAreaId(),
+                                                                            LWString(L"REF_SIEGE_FORTRESS"));
+        const LWString strWorld = pManager->FindGameWorldByConfigValue(strFortressValue, LWString(L"REF_SIEGE_FORTRESS"));
+        const NavPlace place = GetLocalPlayerPlace();
+        typedef LMultiMap<LWString, SEventZoneRecord*>::Type ZoneMap;
+        std::pair<ZoneMap::iterator, ZoneMap::iterator> range = zones.equal_range(strWorld);
+        for ( ZoneMap::iterator it = range.first; it != range.second; ++it )
+        {
+            SEventZoneRecord* pZone = it->second;
+            const SNavCallBack* pObject = pZone->pZoneObject;
+            const float fReach = fRadius - kFortressZoneMargin;
+            if ( fReach * fReach < ComputeRegionDistanceSquared(&place.wRegionID, &place.pos.x, &pObject->m_wRegionID,
+                                                                &pObject->m_fX, NULL) )
+                continue;
+            bool bTaken = false;
+            for ( LList<SMapMarker*>::Type::iterator itMarker = pExclude->begin(); itMarker != pExclude->end(); ++itMarker )
+            {
+                const SMapMarker* pMarker = *itMarker;
+                if ( pMarker->wRegion == pObject->m_wRegionID && pObject->m_fX == pMarker->vPos.x
+                     && pObject->m_fY == pMarker->vPos.y && pObject->m_fZ == pMarker->vPos.z )
+                    bTaken = true;
+            }
+            if ( !bTaken )
+                pOut->push_back(pZone);
+        }
+        return !pOut->empty();
+    }
+
+    // 0x9463E0 / 0x9465C0 (part): pRecord's line into *pOut when its code name or name holds
+    // pszText.
+    void ListObjectIfMatching(LMap<LWString, LWString>::Type* pOut, const SObjectDefinition* pRecord, const wchar_t* pszText)
+    {
+        const size_t nLength = wcslen(pszText);
+        if ( pRecord->strCodeName.find(pszText, 0, nLength) == LWString::npos
+             && g_TextStringManager.GetText(pRecord->strNameStrID)->find(pszText, 0, nLength) == LWString::npos )
+            return;
+        wchar_t szLine[1024];
+        swprintf_s(szLine, 1024, L"%-50s %s", pRecord->strCodeName.c_str(),
+                   g_TextStringManager.GetText(pRecord->strNameStrID)->c_str());
+        (*pOut)[pRecord->strCodeName].assign(szLine, wcslen(szLine));
+    }
+}
+
+// 0x8D83F0
+int CGlobalDataManager::GetTradeScaleCount()
+{
+    return (int)m_vecMaxTradeScale.size();
+}
+
+// 0x90B0B0
+DWORD CGlobalDataManager::GetTradeScaleLimit(int nIndex)
+{
+    if ( (DWORD)nIndex >= m_vecMaxTradeScale.size() )
+        return 0;
+    return m_vecMaxTradeScale[nIndex];
+}
+
+// 0x925F90
+SSkillRecord* CGlobalDataManager::FindSkillRecordByCodeName(const LWString& strCodeName)
+{
+    for ( LMap<DWORD, CSkillData*>::Type::iterator it = m_mapSkill.begin(); it != m_mapSkill.end(); ++it )
+    {
+        if ( it->second->GetRecord()->strBasicCode == strCodeName )
+            return it->second->GetRecord();
+    }
+    return NULL;
+}
+
+// 0x9261C0
+CShopData* CGlobalDataManager::FindShopByField40(int nValue)
+{
+    for ( LMap<DWORD, CShopData*>::Type::iterator it = m_mapShopData.begin(); it != m_mapShopData.end(); ++it )
+    {
+        CShopData* pShop = it->second;
+        if ( pShop->m_Data.nField40 == nValue )   // the folded GetData 0x95E4C0
+            return pShop;
+    }
+    return NULL;
+}
+
+// 0x9262C0
+CRefShopGroupData* CGlobalDataManager::FindItemMallShopGroup()
+{
+    for ( LMap<DWORD, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroup.begin(); it != m_mapRefShopGroup.end();
+          ++it )
+    {
+        CRefShopGroupData* pGroup = it->second;
+        if ( pGroup->GetData()->bItemMall == 1 )
+            return pGroup;
+    }
+    return NULL;
+}
+
+// 0x926780
+CShopItemData* CGlobalDataManager::FindShopItemById(DWORD dwId)
+{
+    for ( LMap<DWORD, LList<CShopItemData*>::Type*>::Type::iterator it = m_mapShopItems.begin();
+          it != m_mapShopItems.end(); ++it )
+    {
+        LList<CShopItemData*>::Type* pItems = it->second;
+        for ( LList<CShopItemData*>::Type::iterator itItem = pItems->begin(); itItem != pItems->end(); ++itItem )
+        {
+            CShopItemData* pItem = *itItem;
+            if ( pItem->GetData()->dwRefItemID == dwId )
+                return pItem;
+        }
+    }
+    return NULL;
+}
+
+// 0x9277F0
+void CGlobalDataManager::ResetEventStates()
+{
+    for ( LMap<DWORD, SEventData*>::Type::iterator it = m_mapEventData.begin(); it != m_mapEventData.end(); ++it )
+        it->second->dwID = 0;
+}
+
+// 0x927850
+void CGlobalDataManager::BuildMapDisplayRecords(LList<SMapMarker*>::Type* pList)
+{
+    pList->clear();
+    for ( LMap<DWORD, SOptionalTeleport*>::Type::iterator it = m_mapOptionalTeleport.begin();
+          it != m_mapOptionalTeleport.end(); ++it )
+    {
+        SOptionalTeleport* pTeleport = it->second;
+        if ( pTeleport->byValue54 != 1 )
+            continue;
+        SMapMarker* pMarker = new SMapMarker;   // operator new(0xC4), ctor 0x612670
+        pMarker->dwID = pTeleport->dwID;
+        pMarker->wRegion = pTeleport->wValue3C;
+        pMarker->vPos.x = pTeleport->fX;
+        pMarker->vPos.y = pTeleport->fY;
+        pMarker->vPos.z = pTeleport->fZ;
+        pList->push_back(pMarker);
+    }
+}
+
+// 0x927940
+int CGlobalDataManager::GetDungeonMapCount()
+{
+    return (int)m_mapWorldMapDungeonInfo.size();
+}
+
+// 0x937070
+CGameGuideData* CGlobalDataManager::FindGameGuide(DWORD dwId)
+{
+    return FindMapValue(m_mapGameGuide, dwId);
+}
+
+// 0x937350
+SCollectionBookItem* CGlobalDataManager::FindCollectionBookItem(DWORD dwObjectId)
+{
+    return FindMapValue(m_mapCollectionBookItem, dwObjectId);
+}
+
+// 0x937550
+CWorldMap_MapInfo* CGlobalDataManager::FindWorldMapInfo(DWORD dwMapId)
+{
+    return FindMapValue(m_mapWorldMapInfo, dwMapId);
+}
+
+// 0x9375B0
+CWorldMap_InstanceInfo* CGlobalDataManager::FindInstanceInfo(WORD wRegion)
+{
+    return FindMapValue(m_mapWorldMapInstanceInfo, (DWORD)wRegion);
+}
+
+// 0x937610
+CDropGoldData* CGlobalDataManager::FindDropGold(BYTE byLevel)
+{
+    return FindMapValue(m_mapDropGold, byLevel);
+}
+
+// 0x937670
+SDropGoldRecord* CGlobalDataManager::GetDropGoldRecord(BYTE byLevel)
+{
+    return FindDropGold(byLevel)->GetData();
+}
+
+// 0x9376D0
+SGameGuideRecord* CGlobalDataManager::GetGameGuideRecord(DWORD dwId)
+{
+    return FindGameGuide(dwId)->GetData();
+}
+
+// 0x9377B0
+LList<DWORD>::Type* CGlobalDataManager::FindIdList10(DWORD dwKey)
+{
+    return FindMapValue(m_mapIdLists[0], dwKey);
+}
+
+// 0x937960
+LList<CShopItemData*>::Type* CGlobalDataManager::FindShopTabItems(DWORD dwTabId)
+{
+    return FindMapValue(m_mapShopItems, dwTabId);
+}
+
+// 0x9379C0
+BYTE CGlobalDataManager::FindShopIndexInGroup(DWORD dwShopId)
+{
+    for ( LMap<DWORD, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroup.begin(); it != m_mapRefShopGroup.end();
+          ++it )
+    {
+        LVector<CRefShopdata*>::Type* pShops = it->second->GetShops();
+        BYTE byIndex = 0;
+        for ( LVector<CRefShopdata*>::Type::iterator itShop = pShops->begin(); itShop != pShops->end(); ++itShop, ++byIndex )
+        {
+            if ( (DWORD)(*itShop)->GetData()->nID == dwShopId )
+                return byIndex;
+        }
+    }
+    return 0xFF;
+}
+
+// 0x937AF0
+CRefShopdata* CGlobalDataManager::GetGroupShopByIndex(DWORD dwNpcId, BYTE byIndex)
+{
+    for ( LMap<DWORD, CRefShopGroupData*>::Type::iterator it = m_mapRefShopGroup.begin(); it != m_mapRefShopGroup.end();
+          ++it )
+    {
+        CRefShopGroupData* pGroup = it->second;
+        if ( pGroup->GetData()->dwNpcID != dwNpcId )
+            continue;
+        LVector<CRefShopdata*>::Type* pShops = pGroup->GetShops();
+        if ( byIndex < pShops->size() )
+            return (*pShops)[byIndex];
+    }
+    return NULL;
+}
+
+// 0x937C80
+CShopGroupData* CGlobalDataManager::FindShopGroupData(DWORD dwId)
+{
+    return FindMapValue(m_mapShopGroupData, dwId);
+}
+
+// 0x937CE0
+CRefShopTabGroupData* CGlobalDataManager::FindRefShopTabGroup(DWORD dwId)
+{
+    return FindMapValue(m_mapRefShopTabGroup, dwId);
+}
+
+// 0x937DA0
+CShopTabData* CGlobalDataManager::FindShopTabData(DWORD dwId)
+{
+    return FindMapValue(m_mapShopTabData, dwId);
+}
+
+// 0x937EC0
+CShopItemStockPeriod* CGlobalDataManager::FindStockPeriod(DWORD dwPackageId)
+{
+    return FindMapValue(m_mapStockPeriod, dwPackageId);
+}
+
+// 0x937F80: FindTeleportBuilding(dwRefObjId)->GetRecord() (no NULL check).
+STeleportBuildingRecord* CGlobalDataManager::GetTeleportBuildingRecord(DWORD dwRefObjId)
+{
+    return FindTeleportBuilding(dwRefObjId)->GetRecord();
+}
+
+// 0x938030
+CActionWndData* CGlobalDataManager::FindActionWnd(DWORD dwActionId)
+{
+    return FindMapValue(m_mapActionWnd, dwActionId);
+}
+
+// 0x938090
+SActionWndRecord* CGlobalDataManager::GetActionWndRecord(DWORD dwActionId)
+{
+    if ( !FindActionWnd(dwActionId) )
+        return NULL;
+    return FindActionWnd(dwActionId)->GetData();
+}
+
+// 0x9381A0
+DWORD* CGlobalDataManager::GetQuestRecord(DWORD dwQuestId)
+{
+    return FindQuest(dwQuestId)->GetData();
+}
+
+// 0x938260
+NavPlace* CGlobalDataManager::GetNpcPosData(DWORD dwNpcId)
+{
+    LMap<DWORD, CNPCPosData*>::Type::iterator it = m_mapNPCPos.find(dwNpcId);
+    if ( it == m_mapNPCPos.end() )
+        return NULL;
+    return it->second->GetPlace();
+}
+
+// 0x9382C0
+void CGlobalDataManager::EraseServerName(WORD wServerId)
+{
+    LMap<WORD, LWString>::Type::iterator it = m_map4F0.find(wServerId);
+    if ( it != m_map4F0.end() )
+        m_map4F0.erase(it);
+}
+
+// 0x938310
+SLevelGoldRecord* CGlobalDataManager::GetLevelGoldData(BYTE byLevel)
+{
+    LMap<BYTE, CLevelGoldData*>::Type::iterator it = m_mapLevelGold.find(byLevel);
+    if ( it == m_mapLevelGold.end() )
+        return NULL;
+    return it->second->GetData();
+}
+
+// 0x938370
+SFmnTidGroupMapRecord* CGlobalDataManager::FindFmnTidGroup(WORD wTypeBits)
+{
+    return FindMapValue(m_mapFmnTidGroup, (WORD)(wTypeBits & 0xFFFC));
+}
+
+// 0x938460
+SSiegeFortressRecord* CGlobalDataManager::FindSiegeFortress(DWORD dwFortressId)
+{
+    return FindMapValue(m_mapSiegeFortress, dwFortressId);
+}
+
+// 0x938520
+DWORD CGlobalDataManager::ResolveStructUpgrade(DWORD dwStructId, int nStep)
+{
+    LMap<DWORD, DWORD>::Type::iterator itBase = m_mapStructUpgrade.find(dwStructId);
+    const DWORD dwKey = (nStep != -1) ? dwStructId + nStep : dwStructId + 0x40000000;
+    LMap<DWORD, DWORD>::Type::iterator itStep = m_mapStructUpgrade.find(dwKey);
+    if ( itStep != m_mapStructUpgrade.end() )
+        return itStep->second;
+    if ( itBase != m_mapStructUpgrade.end() )
+        return itBase->second;
+    return dwStructId;
+}
+
+// 0x9386E0
+DWORD CGlobalDataManager::GetSiegeFortressValue98(DWORD dwFortressId)
+{
+    SSiegeFortressRecord* pFortress = FindSiegeFortress(dwFortressId);
+    if ( !pFortress )
+        return 0;
+    return pFortress->dwValue98;
+}
+
+// 0x938C70
+LWString CGlobalDataManager::FindGameWorldConfigValue(LWString strWorldCodeName, LWString strValueCodeName)
+{
+    for ( LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.begin(); it != m_mapGameWorld.end(); ++it )
+    {
+        const SGameWorldData* pWorld = it->second;
+        if ( pWorld->strWorldCodeName != strWorldCodeName )
+            continue;
+        for ( LVector<SGameWorldConfigData*>::Type::iterator itConfig = m_vecGameWorldConfig.begin();
+              itConfig != m_vecGameWorldConfig.end(); ++itConfig )
+        {
+            const SGameWorldConfigData* pConfig = *itConfig;
+            if ( pConfig->strGroupCodeName == pWorld->strConfigGroupCodeName
+                 && pConfig->strValueCodeName == strValueCodeName )
+                return pConfig->strValue;
+        }
+    }
+    return LWString(L"");
+}
+
+// 0x939030
+LWString CGlobalDataManager::FindGameWorldByConfigValue(LWString strValue, LWString strValueCodeName)
+{
+    for ( LVector<SGameWorldConfigData*>::Type::iterator itConfig = m_vecGameWorldConfig.begin();
+          itConfig != m_vecGameWorldConfig.end(); ++itConfig )
+    {
+        const SGameWorldConfigData* pConfig = *itConfig;
+        if ( pConfig->strValue != strValue
+             || pConfig->strValueCodeName.compare(0, pConfig->strValueCodeName.size(), strValueCodeName) != 0 )
+            continue;
+        for ( LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.begin(); it != m_mapGameWorld.end(); ++it )
+        {
+            if ( it->second->strConfigGroupCodeName == pConfig->strGroupCodeName )
+                return it->second->strWorldCodeName;
+        }
+    }
+    return LWString(L"");
+}
+
+// 0x939BE0
+BYTE CGlobalDataManager::GetBattleRankForScore(DWORD dwScore)
+{
+    BYTE byRank = 0;
+    for ( LMap<DWORD, BYTE>::Type::iterator it = m_mapBattleRank.begin(); it != m_mapBattleRank.end(); ++it )
+    {
+        if ( it->first <= dwScore )
+            byRank = it->second;
+    }
+    return byRank;
+}
+
+// 0x939C50
+LString CGlobalDataManager::GetBattleRankName(BYTE byRank)
+{
+    LMap<BYTE, LString>::Type::iterator it = m_mapBattleRankName.find(byRank);
+    if ( it == m_mapBattleRankName.end() )
+        return LString("");
+    return it->second;
+}
+
+// 0x93A250
+LWString CGlobalDataManager::GetStringB70(DWORD dwId)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapB70.find(dwId);
+    if ( it == m_mapB70.end() )
+        return LWString(L"");
+    return it->second;
+}
+
+// 0x93A2F0
+LWString CGlobalDataManager::GetStringById(DWORD dwId)
+{
+    LMap<DWORD, LWString>::Type::iterator it = m_mapStringById.find(dwId);
+    if ( it == m_mapStringById.end() )
+        return LWString(L"");
+    return it->second;
+}
+
+// 0x93A450
+bool CGlobalDataManager::DecrementCounters()
+{
+    bool bChanged = false;
+    for ( LMap<DWORD, DWORD>::Type::iterator it = m_map5E4.begin(); it != m_map5E4.end(); ++it )
+    {
+        if ( it->second )
+        {
+            --it->second;
+            bChanged = true;
+        }
+    }
+    for ( LMap<DWORD, DWORD>::Type::iterator it = m_map5F0.begin(); it != m_map5F0.end(); ++it )
+    {
+        if ( it->second )
+        {
+            --it->second;
+            bChanged = true;
+        }
+    }
+    return bChanged;
+}
+
+// 0x93A5B0
+DWORD CGlobalDataManager::GetMap5F0Value(DWORD dwKey)
+{
+    LMap<DWORD, DWORD>::Type::iterator it = m_map5F0.find(dwKey);
+    return it != m_map5F0.end() ? it->second : 0;
+}
+
+// 0x93AB90
+SEventData* CGlobalDataManager::FindEventData(DWORD dwEventId)
+{
+    return FindMapValue(m_mapEventData, dwEventId);
+}
+
+// 0x93ABF0: the event's first dword is its state (ResetEventStates clears it).
+BOOL CGlobalDataManager::IsEventActive(DWORD dwEventId)
+{
+    LMap<DWORD, SEventData*>::Type::iterator it = m_mapEventData.find(dwEventId);
+    if ( it == m_mapEventData.end() )
+        return FALSE;
+    return it->second->dwID & 1;
+}
+
+// 0x93AC50
+SOptionalTeleport* CGlobalDataManager::FindOptionalTeleport(DWORD dwId)
+{
+    return FindMapValue(m_mapOptionalTeleport, dwId);
+}
+
+// 0x93ACB0
+LWString* CGlobalDataManager::GetItemGroupingByTID(LWString* pOut, WORD wTypeBits)
+{
+    LMap<WORD, LWString>::Type::iterator it = m_mapItemGroupingByTID.find(wTypeBits);
+    if ( it != m_mapItemGroupingByTID.end() )
+        pOut->assign(it->second, 0, LWString::npos);
+    return pOut;
+}
+
+// 0x93AD50
+CWorldMap_DungeonMapInfo* CGlobalDataManager::FindDungeonMapInfo(DWORD dwMapId)
+{
+    return FindMapValue(m_mapWorldMapDungeonInfo, dwMapId);
+}
+
+// 0x93AE90
+void CGlobalDataManager::SetShrineReputation(BYTE byShrine, DWORD dwValueA, DWORD dwValueB)
+{
+    LMap<DWORD, void*>::Type::iterator it = m_map764.find(byShrine);
+    if ( it == m_map764.end() )
+        return;
+    SShrineReputationEntry* pEntry = static_cast<SShrineReputationEntry*>(it->second);
+    pEntry->dwReputationA = dwValueA;
+    pEntry->dwReputationB = dwValueB;
+}
+
+// 0x93B070
+int CGlobalDataManager::FindMapIdByGuideName(LWString strName)
+{
+    if ( strcmp("field", WideToLString(strName).c_str()) == 0 )
+        return 0;
+    for ( LHashMap<LWString, CWorldMapGuideData*>::Type::iterator it = m_hashAreaGuide.begin();
+          it != m_hashAreaGuide.end(); ++it )
+    {
+        const SAreaGuide& area = it->second->m_area;
+        if ( !area.pGuide )
+            continue;
+        if ( strcmp(WideToLString(area.pGuide->guideName).c_str(), WideToLString(strName).c_str()) == 0 )
+            return area.nE;
+    }
+    return -1;
+}
+
+// 0x93F830
+SSkillRecord* CGlobalDataManager::FindSkillLineByGroupName(const LWString* pstrGroupName)
+{
+    for ( LMap<DWORD, LVector<DWORD>::Type*>::Type::iterator it = m_mapSkillIdsByGroup.begin();
+          it != m_mapSkillIdsByGroup.end(); ++it )
+    {
+        CSkillData* pSkill = FindSkillDataOnDemand(it->second->front());
+        if ( pSkill->GetRecord()->strBasicGroup == *pstrGroupName )
+            return pSkill->GetRecord();
+    }
+    return NULL;
+}
+
+// 0x93F9F0
+SShopGroupRecord* CGlobalDataManager::GetShopGroupRecord(DWORD dwId)
+{
+    CShopGroupData* pGroup = FindShopGroupData(dwId);
+    return pGroup ? pGroup->GetData() : NULL;
+}
+
+// 0x93FA30
+SShopTabRecord* CGlobalDataManager::GetShopTabRecord(DWORD dwId)
+{
+    CShopTabData* pTab = FindShopTabData(dwId);
+    return pTab ? pTab->GetData() : NULL;
+}
+
+// 0x93FA70
+SRentItemRecord* CGlobalDataManager::FindRentItem(LWString strCodeName)
+{
+    LHashMap<LWString, SRentItemRecord*>::Type::iterator it = m_hashRentItem.find(strCodeName);
+    return it != m_hashRentItem.end() ? it->second : NULL;
+}
+
+// 0x93FEF0
+int CGlobalDataManager::CollectQuestsUpToLevel(BYTE byLevel, LList<CQuestData*>::Type* pOut)
+{
+    int nCount = 0;
+    for ( LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it )
+    {
+        CQuestData* pQuest = it->second;
+        if ( pQuest->m_byType > byLevel )   // m_byType: the quest's level
+            continue;
+        LWString strCodeName(pQuest->m_strCodeName);
+        bool bPlayerLevelOnly = false;
+        const int nNames = sizeof(s_apszPlayerLevelQuests) / sizeof(s_apszPlayerLevelQuests[0]);
+        for ( int i = 0; i < nNames && !bPlayerLevelOnly; ++i )
+            bPlayerLevelOnly = strCodeName == s_apszPlayerLevelQuests[i];
+        if ( !bPlayerLevelOnly )
+        {
+            strCodeName.resize(3);
+            bPlayerLevelOnly = strCodeName == s_szPlayerLevelQuestPrefix;
+        }
+        if ( bPlayerLevelOnly && pQuest->m_byType > g_pLocalPlayer->m_byLevel )
+            continue;
+        pOut->push_back(pQuest);
+        ++nCount;
+    }
+    return nCount;
+}
+
+// 0x940210
+int CGlobalDataManager::CollectAvailableQuests(BYTE byLevel, BYTE byCountry, LList<CQuestData*>::Type* pOut,
+                                               BYTE byFreeLevel)
+{
+    int nCount = 0;
+    // The ids of the quests the player has done (CQuestManager 0x8BA1D0 returns a copy).
+    const CQuestManager::IdList listDone(g_pLocalPlayer->GetQuestManager()->m_listObjectiveIds);
+    pOut->clear();
+    for ( LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it )
+    {
+        CQuestData* pQuest = it->second;
+        if ( pQuest->m_byType != byLevel )
+            continue;
+        if ( byLevel <= byFreeLevel && pQuest->m_byFlagA != kQuestCountryBoth && pQuest->m_byFlagA != byCountry )
+            continue;
+        bool bDone = false;
+        for ( CQuestManager::IdList::const_iterator itDone = listDone.begin(); itDone != listDone.end(); ++itDone )
+        {
+            if ( *pQuest->GetData() == *itDone )
+            {
+                bDone = true;
+                break;
+            }
+        }
+        if ( bDone )
+            continue;
+        pOut->push_back(pQuest);
+        ++nCount;
+    }
+    return nCount;
+}
+
+// 0x940480
+void CGlobalDataManager::CopyUnityServerName(WORD wServerId)
+{
+    LMap<WORD, LWString>::Type::iterator it = m_mapUnityServer.find(wServerId);
+    if ( it == m_mapUnityServer.end() )
+        return;
+    const LWString strName(it->second);
+    m_map4F0[wServerId].assign(strName, 0, LWString::npos);
+}
+
+// 0x940590
+bool CGlobalDataManager::CollectNearbyBarricades(LList<SEventZoneRecord*>::Type* pOut, LList<SMapMarker*>::Type* pExclude,
+                                                 float fRadius)
+{
+    return CollectNearbyFortressZones(this, m_mapBarricadeByName, pOut, pExclude, fRadius);
+}
+
+// 0x940930
+bool CGlobalDataManager::CollectNearbyHeadquarters(LList<SEventZoneRecord*>::Type* pOut,
+                                                   LList<SMapMarker*>::Type* pExclude, float fRadius)
+{
+    return CollectNearbyFortressZones(this, m_mapHeadquartersByName, pOut, pExclude, fRadius);
+}
+
+// 0x9411D0
+LWString* CGlobalDataManager::GetItemGroupingByName(LWString* pOut, const LWString* pCodeName)
+{
+    LHashMap<LWString, LWString>::Type::iterator it = m_hashItemGroupingByName.find(*pCodeName);
+    if ( it != m_hashItemGroupingByName.end() )
+        pOut->assign(it->second, 0, LWString::npos);
+    return pOut;
+}
+
+// 0x941240
+LWString* CGlobalDataManager::GetItemGroupingText(LWString* pOut, WORD wTypeBits, const LWString* pCodeName)
+{
+    GetItemGroupingByName(pOut, pCodeName);
+    if ( pOut->empty() )
+        GetItemGroupingByTID(pOut, (WORD)(wTypeBits & 0xFFFE));
+    return pOut;
+}
+
+// 0x9416B0
+WORD CGlobalDataManager::FindEventWordCode(const LWString* pCodeName)
+{
+    LHashMap<LWString, WORD>::Type::iterator it = m_hashEventWord.find(*pCodeName);
+    return it != m_hashEventWord.end() ? it->second : 0;
+}
+
+// 0x9418D0
+LVector<CWorldMapGuideData*>::Type* CGlobalDataManager::FindQuestGuides(LWString strCodeName)
+{
+    LHashMap<LWString, LVector<CWorldMapGuideData*>::Type*>::Type::iterator it = m_hashQuestGuides.find(strCodeName);
+    return it != m_hashQuestGuides.end() ? it->second : NULL;
+}
+
+// 0x9463E0
+void CGlobalDataManager::ListCharactersMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText)
+{
+    for ( LHashMap<LString, DWORD>::Type::iterator it = m_pCharacterIdByName->begin(); it != m_pCharacterIdByName->end();
+          ++it )
+    {
+        CCharacterData* pChar = FindCharacterDataOnDemand(it->second);
+        if ( !pChar && !BSAssertDialog(6508, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalDataManager.cpp", "pChar") )
+            __debugbreak();
+        ListObjectIfMatching(pOut, pChar->GetRecord(), pszText);
+    }
+}
+
+// 0x9465C0
+void CGlobalDataManager::ListItemsAndQuestsMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText)
+{
+    for ( LHashMap<LString, DWORD>::Type::iterator it = m_pItemIdByName->begin(); it != m_pItemIdByName->end(); ++it )
+    {
+        CItemData* pItem = FindItemDataOnDemand(it->second);
+        if ( !pItem && !BSAssertDialog(6537, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalDataManager.cpp", "pItem") )
+            __debugbreak();
+        ListObjectIfMatching(pOut, pItem->GetRecord(), pszText);
+    }
+    const size_t nLength = wcslen(pszText);
+    for ( LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it )
+    {
+        CQuestData* pQuest = it->second;
+        if ( !pQuest->GetData() && !BSAssertDialog(6562, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalDataManager.cpp", "_psQuest") )
+            __debugbreak();
+        const LWString& strName = *g_TextStringManager.GetText(pQuest->m_str1);
+        if ( strName.find(pszText, 0, nLength) == LWString::npos )
+            continue;
+        wchar_t szLine[1024];
+        swprintf_s(szLine, 1024, L"%-50s %s", pQuest->m_strCodeName.c_str(), strName.c_str());
+        (*pOut)[pQuest->m_strCodeName].assign(szLine, wcslen(szLine));
+    }
+}
+
+// 0x946930: the skills by Basic_Code of the effect manager's registry (0x0110AB28).
+void CGlobalDataManager::ListSkillsMatching(LMap<LWString, LWString>::Type* pOut, const wchar_t* pszText)
+{
+    LHashMap<LWString, DWORD>::Type* pSkills = GetSkillIdByCodeNameMap();
+    for ( LHashMap<LWString, DWORD>::Type::iterator it = pSkills->begin(); it != pSkills->end(); ++it )
+    {
+        SSkillRecord* pSkill = GetSkillData(it->second);
+        if ( !pSkill && !BSAssertDialog(6589, "D:\\vss-od\\Silkroad\\Client\\client\\GlobalDataManager.cpp", "_psSkill") )
+            __debugbreak();
+        if ( pSkill->strBasicName.find(pszText, 0, wcslen(pszText)) == LWString::npos )
+            continue;
+        wchar_t szId[128];
+        swprintf_s(szId, 128, L"%d", pSkill->dwID);
+        const LWString strId(szId, wcslen(szId));
+        wchar_t szLine[1024];
+        swprintf_s(szLine, 1024, L"%-50s %s(%s)", pSkill->strBasicCode.c_str(), pSkill->strBasicName.c_str(), strId.c_str());
+        (*pOut)[pSkill->strBasicCode].assign(szLine, wcslen(szLine));
+    }
+}
+
+// 0x946B90
+LVector<SEventZoneRecord*>::Type CGlobalDataManager::CollectEventZonesByName(LWString strName)
+{
+    LVector<SEventZoneRecord*>::Type vecZones;
+    typedef LMultiMap<LWString, SEventZoneRecord*>::Type ZoneMap;
+    std::pair<ZoneMap::iterator, ZoneMap::iterator> range = m_mapEventZoneByName.equal_range(strName);
+    for ( ZoneMap::iterator it = range.first; it != range.second; ++it )
+        vecZones.push_back(it->second);
+    return vecZones;
+}
+
+// 0x946E20
+void CGlobalDataManager::CollectSpecialNpcIds(LVector<DWORD>::Type* pOut)
+{
+    for ( size_t i = 0; i < m_vecSpecialNpc.size(); ++i )
+        pOut->push_back(*m_vecSpecialNpc[i]);
+}
+
+// 0x94CF60
+void CGlobalDataManager::CollectCollectionBookItems(DWORD dwThemeId, LVector<SCollectionBookItem*>::Type* pItems)
+{
+    pItems->clear();
+    LMap<DWORD, SCollectionBookItem*>::Type mapSorted;
+    for ( LMap<DWORD, SCollectionBookItem*>::Type::iterator it = m_mapCollectionBookItem.begin();
+          it != m_mapCollectionBookItem.end(); ++it )
+    {
+        SCollectionBookItem* pItem = it->second;
+        if ( pItem->dwValue20 == dwThemeId )
+            mapSorted.insert(std::make_pair(pItem->dwValue24, pItem));
+    }
+    for ( LMap<DWORD, SCollectionBookItem*>::Type::iterator it = mapSorted.begin(); it != mapSorted.end(); ++it )
+        pItems->push_back(it->second);
+}
+
+// 0x94D270
+void CGlobalDataManager::GetOptionalTeleportsByRegion(DWORD dwRegion, LVector<DWORD>::Type* pIds)
+{
+    pIds->clear();
+    LMap<DWORD, LVector<DWORD>::Type>::Type::iterator it = m_mapOptionalTeleportByRegion.find(dwRegion);
+    if ( it != m_mapOptionalTeleportByRegion.end() )
+        *pIds = it->second;
 }

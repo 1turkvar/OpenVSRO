@@ -108,6 +108,9 @@ BOOL ReadOptionalEffectVector(CStringProcessW* pStr, D3DXVECTOR3* pvOut);
 // of the line; *pbGroup = 1), of a system effect name (SYSTEM_*) or of a skill effect name of
 // skilleffect.txt; 0 when none. pbGroup may be NULL.
 int ResolveNameToId(const wchar_t* pszName, int* pbGroup);
+// (Rewrite accessor, no address): the skill ids by Basic_Code (0x0110AB28; NULL outside
+// InitializeSkillNameRegistries .. DestroyGlobalNameHashMaps). CGlobalDataManager::ListSkillsMatching reads it.
+LHashMap<LWString, DWORD>::Type* GetSkillIdByCodeNameMap();
 // 0xA95240: ResolveNameToId, or a new id (from 0xC1000000 up) filed under pszName.
 int RegisterSkillEffectName(const wchar_t* pszName, int* pbGroup);
 // 0xA9C090: a new zeroed skill effect definition filed under pszName (asserts the name is new).

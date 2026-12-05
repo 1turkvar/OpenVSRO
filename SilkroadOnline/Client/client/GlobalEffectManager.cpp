@@ -434,6 +434,12 @@ static void ReleaseHitCountResources()
     }
 }
 
+// (Rewrite accessor)
+LHashMap<LWString, DWORD>::Type* GetSkillIdByCodeNameMap()
+{
+    return s_pSkillIdByCodeName;
+}
+
 // 0xA950A0
 int ResolveNameToId(const wchar_t* pszName, int* pbGroup)
 {

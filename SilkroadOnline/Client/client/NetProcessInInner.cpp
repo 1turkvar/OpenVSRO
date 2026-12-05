@@ -61,10 +61,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKi
 extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
 // 0x666850 (CIFSlotWithHelp, index SetBlinkTimer200): the slot blinks (timer 200).
 extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSlot, BYTE bOn);        // 0x666850
-// CGlobalDataManager: the collection book item filed under the object id (its +0x848 map); NULL when
-// there is none.
-extern SCollectionBookItem* (__thiscall* CGlobalDataManager_FindCollectionBookItem)(CGlobalDataManager* pManager,
-                                                                                  DWORD dwObjectId);   // 0x937350
 
 namespace
 {
@@ -1382,8 +1378,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
         else if ( typeId.IsTypeId_3_3_12_5() )
         {
             // A collection book item: its bit (1-based index dwValue24) in the theme's flags.
-            SCollectionBookItem* pBookItem = CGlobalDataManager_FindCollectionBookItem(&g_GlobalDataManager,
-                                                                                       pItem->GetRefItemId());
+            SCollectionBookItem* pBookItem = g_GlobalDataManager.FindCollectionBookItem(pItem->GetRefItemId());
             const DWORD dwIndex = pBookItem->dwValue24;
             DWORD dwWord = dwIndex >> 5;
             if ( (dwIndex & 0x1F) == 0 )

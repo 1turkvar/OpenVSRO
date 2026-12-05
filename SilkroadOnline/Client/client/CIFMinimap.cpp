@@ -48,8 +48,6 @@ SGWndRuntimeClass g_CIFMinimapRuntimeClass("CIFMinimap", CIFMinimap::CreateObjec
 extern BYTE g_CIFMinimapMessageMap_DA0B54;
 
 // --- unported callees ---
-// CGlobalDataManager 0x938260 (index GetNpcPosData): the place of the NPC dwNpcId (npcpos.txt), NULL when unknown.
-extern NavPlace* (__thiscall* CGlobalDataManager_GetNpcPosData)(CGlobalDataManager* pManager, DWORD dwNpcId);   // 0x938260
 
 namespace
 {
@@ -769,7 +767,7 @@ int CIFMinimap::DispatchEnabledPhases()
         {
             for ( SQuestInfo::IdVector::iterator it = pQuest->m_ids.begin(); it != pQuest->m_ids.end(); ++it )
             {
-                NavPlace* pPlace = CGlobalDataManager_GetNpcPosData(&g_GlobalDataManager, *it);
+                NavPlace* pPlace = g_GlobalDataManager.GetNpcPosData(*it);
                 if ( !pPlace || !g_pLocalPlayer->IsSameInterior((short)pPlace->wRegionID, &pPlace->pos) )
                     continue;
                 const D3DXVECTOR3 vGround(pPlace->pos.x, 0.0f, pPlace->pos.z);

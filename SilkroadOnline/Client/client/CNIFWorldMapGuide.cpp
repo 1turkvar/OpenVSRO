@@ -29,8 +29,6 @@ SGWndRuntimeClass g_CNIFWorldMapGuideRuntimeClass("CNIFWorldMapGuide", CNIFWorld
 extern BYTE g_CNIFWorldMapGuideMessageMap_D99DDC;
 
 // --- unported callees ---
-// CGlobalDataManager 0x937550: the world map info dwMapId (its map +0x1CC), NULL when unknown.
-extern CWorldMap_MapInfo* (__thiscall* CGlobalDataManager_FindWorldMapInfo)(CGlobalDataManager* pManager, DWORD dwMapId);   // 0x937550
 
 namespace
 {
@@ -401,7 +399,7 @@ void CNIFWorldMapGuide::FocusLocationOnMap(DWORD dwEntryId)
             pWorldMap->SelectMap(0, dwMapId);
             pWorldMap->UpdateMapGeometry();
             const SWorldMapMapData* pWorld =
-                &CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, 0)->m_Data;   // GetData 0x96F4E0
+                &g_GlobalDataManager.FindWorldMapInfo(0)->m_Data;   // GetData 0x96F4E0
             x += kMapCellSize * (pPlace->anPlacement[2] - pWorld->nRegionLeft);
             y += kMapCellSize * (pWorld->nRegionTop - pPlace->anPlacement[3]);
         }

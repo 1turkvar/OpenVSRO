@@ -119,7 +119,6 @@ extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);    
 // 0x9ED1E0 (index ComputeRegionDistanceSquared): the squared distance between two region positions.
 extern float ComputeRegionDistanceSquared(const WORD* pRegionA, const float* pPosA,
                                           const WORD* pRegionB, const float* pPosB, Vector3* pOutDelta);
-extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
 extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, int nAlpha, DWORD dwColor,
@@ -532,7 +531,7 @@ char CGInterface::OnDestroy()
     ClearGuilds();
     delete m_pCameraSlid;   // vslot 0, flags 1; the pointer is not cleared
     g_charDependentData.ClearPartyMembers();
-    CGlobalDataManager_ResetEntryValues(&g_GlobalDataManager);
+    g_GlobalDataManager.ResetEventStates();
     m_windows.DestroyControlsFromLayout(LString(s_szCreateSection));
     return 1;
 }
@@ -2846,11 +2845,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
-// CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
-// take now, at most nMax into *pList; their number.
-extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
-                                                                   BYTE byCountry, LList<DWORD>::Type* pList,
-                                                                   int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
@@ -2860,7 +2854,7 @@ extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 namespace
 {
     const int   GUIDE_QUEST_ALARM      = 46;
-    const int   MAX_AVAILABLE_QUESTS   = 40;
+    const BYTE  QUEST_COUNTRY_LEVEL_LIMIT = 40;   // up to this level only the country's quests
     const int   QUEST_REWARD_CX        = 376;
     const int   QUEST_REWARD_CY        = 384;
     const int   SERVER_EVENT_RIGHT     = 244;
@@ -2915,9 +2909,9 @@ void CGInterface::UpdateQuestAlarmIcon(BYTE bShow)
     CGWnd* pGuideManager = m_windows.FindValueByKey(CONTROL_ALARM_GUIDE, true);
     if ( bShow )
     {
-        m_nQuestInfoCount = CGlobalDataManager_CollectAvailableQuests(&g_GlobalDataManager, g_pLocalPlayer->m_byLevel,
+        m_nQuestInfoCount = g_GlobalDataManager.CollectAvailableQuests(g_pLocalPlayer->m_byLevel,
                                                                       g_pLocalPlayer->m_pRefObj->byCountry,
-                                                                      &m_listQuestInfo, MAX_AVAILABLE_QUESTS);
+                                                                      &m_listQuestInfo, QUEST_COUNTRY_LEVEL_LIMIT);
         if ( m_nQuestInfoCount )
         {
             CAlramGuideMgrWnd_GetOrCreateGuideWindow(pGuideManager, GUIDE_QUEST_ALARM);
@@ -5359,12 +5353,6 @@ extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int
 // slot bySlot (NULL: none).
 extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
                                                                         BYTE byTab, BYTE bySlot);       // 0x7E28E0
-// CGlobalDataManager (unported members).
-// 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
-extern BYTE  (__thiscall* CGlobalDataManager_FindChildIndexByKey4)(CGlobalDataManager* pData, DWORD dwShopId); // 0x9379C0
-// 0x9262C0 (index FindFirstRecordWithFlag28): the first shop group of refshopgroup.txt with the item
-// mall flag (+0x28) set; NULL when none.
-extern CRefShopGroupData* (__thiscall* CGlobalDataManager_FindItemMallShopGroup)(CGlobalDataManager* pData); // 0x9262C0
 // 0x8CBC80 (index SetControllerEnabled): re-enable the game controller.
 extern void  (__thiscall* CGlobalDataManager_SetControllerEnabled)(CGlobalDataManager* pData);        // 0x8CBC80
 // 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
@@ -5699,8 +5687,8 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
         return 0;
     }
 
-    const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
-    CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+    const BYTE byShopIndex = g_GlobalDataManager.FindShopIndexInGroup(dwShopId);
+    CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
     CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, byTab, bySlot);
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
@@ -5863,7 +5851,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
         if ( nAnswer == 1 )
         {
             // a shop with a limited stock asks the server for it first
-            CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+            CRefShopGroupData* pShopGroup = g_GlobalDataManager.FindItemMallShopGroup();
             const WORD wGroupId = pShopGroup->GetData()->wGroupID;
             if ( g_GlobalDataManager.m_setStockQuantityKey.find(wGroupId)
                  != g_GlobalDataManager.m_setStockQuantityKey.end() )

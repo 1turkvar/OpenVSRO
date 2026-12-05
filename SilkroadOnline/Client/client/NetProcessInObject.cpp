@@ -156,10 +156,6 @@ namespace
 // --- unported callees of the own character's entry, the local time and the storage list ---
 // 0x84AB50 (CPSMission, index ResetSoundAndSetFlag): reset the sound sequence (0x84AB20), flag +0xE5.
 extern void (__thiscall* CPSMission_ResetSoundAndSetFlag)(SGameProcessView* pMission);              // 0x84AB50
-// 0x93AB90 / 0x93ABF0 (CGlobalDataManager, index FindValueAt2912 / GetFlagBit0OfRecordAt2912): the
-// eventdata.txt record of dwEventId (NULL when none) / whether that event runs.
-extern SEventData* (__thiscall* CGlobalDataManager_FindEventData)(CGlobalDataManager* pData, DWORD dwEventId); // 0x93AB90
-extern BOOL (__thiscall* CGlobalDataManager_IsEventActive)(CGlobalDataManager* pData, DWORD dwEventId);       // 0x93ABF0
 // 0x8B00F0 / 0x8B01B0 (STimeCheck, index InitTimer / GetCurrentTime): start the local-time clock /
 // read the clock's day, hour and minute.
 struct SLocalClock;
@@ -990,7 +986,7 @@ void CNetProcessIn::OnWeather(CMsgStreamBuffer* pMsg)
     BYTE byType = pMission->byWeatherType;
     if ( byType != WEATHER_SNOW && byType != WEATHER_RAIN && byType != WEATHER_CLEAR )
         pMission->byWeatherType = WEATHER_CLEAR;
-    if ( CGlobalDataManager_IsEventActive(&g_GlobalDataManager, EVENT_SNOW) )
+    if ( g_GlobalDataManager.IsEventActive(EVENT_SNOW) )
     {
         g_World.SetOption(WORLD_OPTION_WEATHER_TYPE, WEATHER_SNOW);
         g_World.SetOption(WORLD_OPTION_WEATHER_INTENSITY, SNOW_EVENT_INTENSITY);
@@ -1011,7 +1007,7 @@ void CNetProcessIn::OnEventState(CMsgStreamBuffer* pMsg)
     *pMsg >> dwEventId;
     *pMsg >> byState;
     // BUG(CL-1937): an event id without an eventdata.txt record is a NULL dereference.
-    CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId)->dwID = byState;   // the running state
+    g_GlobalDataManager.FindEventData(dwEventId)->dwID = byState;   // the running state
     if ( byState == EVENT_STATE_ENDED )
     {
         if ( dwEventId == EVENT_SNOW )
@@ -1264,7 +1260,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
     {
         DWORD dwEventId = 0;
         *pMsg >> dwEventId;
-        SEventData* pEvent = CGlobalDataManager_FindEventData(&g_GlobalDataManager, dwEventId);
+        SEventData* pEvent = g_GlobalDataManager.FindEventData(dwEventId);
         if ( !pEvent )
             continue;
         pEvent->dwID = 1;                        // the event is running

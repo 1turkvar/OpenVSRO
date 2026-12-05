@@ -28,11 +28,6 @@ SGWndRuntimeClass g_CNIFCollectionWndRuntimeClass("CNIFCollectionWnd", CNIFColle
 extern BYTE g_CNIFCollectionWndMessageMap_D8DE70;
 
 // --- unported callees ---
-// CGlobalDataManager: replace vecItems by the collection book items (its +0x848 map) of the theme
-// dwThemeId, ordered by their index in the theme (+0x24).
-extern void (__thiscall* CGlobalDataManager_CollectCollectionBookItems)(CGlobalDataManager* pManager,
-                                                                        DWORD dwThemeId,
-                                                                        LVector<SCollectionBookItem*>::Type* pVecItems); // 0x94CF60
 
 namespace
 {
@@ -238,7 +233,7 @@ void CNIFCollectionWnd::SelectThemeSlot(CNIFCollectionThemeSlot* pSlot)
         return;
 
     m_pSelectedTheme = pSlot->m_pTheme;
-    CGlobalDataManager_CollectCollectionBookItems(&g_GlobalDataManager, pSlot->m_pTheme->dwID, &m_vecItems);
+    g_GlobalDataManager.CollectCollectionBookItems(pSlot->m_pTheme->dwID, &m_vecItems);
     m_pDescription->SetText(g_TextStringManager.GetText(pSlot->m_pTheme->str3C)->c_str());
     m_pDescription->SetScrollPositionAndCaret(0);
 
