@@ -1547,6 +1547,11 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
@@ -1999,6 +2004,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndTrack.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \

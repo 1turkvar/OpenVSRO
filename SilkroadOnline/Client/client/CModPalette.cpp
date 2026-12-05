@@ -62,6 +62,21 @@ BOOL CModPalette::WriteToArchive(CJArchiveFm* ar)
     return TRUE;
 }
 
+// 0xC0B060
+CModDataSet* CModPalette::GetOrCreateSet(const LString& name, DWORD dwPendingFlag)
+{
+    NamedMap::iterator it = m_named.find(name);
+    if ( it != m_named.end() )
+        return it->second;
+
+    CModDataSet* pSet = g_modDataSetPool.New();
+    pSet->SetContext(m_pContext, dwPendingFlag);
+    pSet->m_flags = ( name.compare(0, name.size(), "ambient", 7) != 0 ) ? 0 : 2;
+    pSet->m_name = name;
+    m_named[name] = pSet;
+    return pSet;
+}
+
 // 0xC0B740
 BOOL CModPalette::ReadFromArchive(CJArchiveFm* ar)
 {

@@ -24,6 +24,8 @@ public:
     // 0x834720: take the received packets of the network object (CClientNet receive queue) into
     // streams (offered to the message hook first, else queued in m_listRecv). 1.
     char PollNetworkStreams();
+    // 0x8348A0: append pStream to the received list (CIFConsole Dump_Msg feeds a fake packet this way).
+    void QueueMessage(CMsgStreamBuffer* pStream);
 
 public:
     LList<CMsgStreamBuffer*>::Type  m_listRecv;     // +04 received streams

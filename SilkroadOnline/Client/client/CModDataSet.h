@@ -33,6 +33,10 @@ public:
     // 0xC0A200: stamp the pending flag onto the modifier and insert it; reject (assert) a duplicate id.
     BOOL AddModifier(IModData* pMod);
 
+    // 0xC0B5A0: for every modifier of pSource a new one of the same class id (factory 0xC0B460) is built,
+    // gets its payload copied and is added to this set (AddModifier).
+    void CloneModifiersFrom(const CModDataSet* pSource);
+
     // 0xC02D50: set the palette context and the flag stamped onto modifiers added afterwards.
     void SetContext(CResObject* pContext, DWORD pendingFlag);
 
