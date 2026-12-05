@@ -32997,3 +32997,40 @@ sro_client	0x4e4dd0	sub_4E4DD0	CCameraScenario::SelectPrevEntry
 sro_client	0x4e4eb0	sub_4E4EB0	CCameraScenario::SaveScript
 sro_client	0x4e01c0	sub_4E01C0	CCamerWorkingObject::~CCamerWorkingObject (scalar deleting destructor)
 sro_client	0x4df180	sub_4DF180	CCamerWorkingObject::GetScenario (inline accessor)
+sro_client	0x75a9d0	sub_75A9D0	CIFFortressMakeItemWnd::CIFFortressMakeItemWnd
+sro_client	0x75a630	sub_75A630	CIFFortressMakeItemWnd::~CIFFortressMakeItemWnd
+sro_client	0x75ac70	sub_75AC70	CIFFortressMakeItemWnd::CreateObject
+sro_client	0x755840	sub_755840	CIFFortressMakeItemWnd::DestroyObject
+sro_client	0x75a7a0	sub_75A7A0	CIFFortressMakeItemWnd::GetClassMetadataAddress
+sro_client	0x75a7c0	sub_75A7C0	CIFFortressMakeItemWnd::GetClassMetadataValue
+sro_client	0x755860	sub_755860	CIFFortressMakeItemWnd::GetSharedDispatchMetadata
+sro_client	0x755870	sub_755870	CIFFortressMakeItemWnd::CloseWindow
+sro_client	0x755890	sub_755890	CIFFortressMakeItemWnd::ReleaseTabButtons
+sro_client	0x7558c0	sub_7558C0	CIFFortressMakeItemWnd::OnTabClicked
+sro_client	0x755920	sub_755920	CIFFortressMakeItemWnd::SelectTab
+sro_client	0x755990	sub_755990	CIFFortressMakeItemWnd::CloseQuantityDialog
+sro_client	0x7559d0	sub_7559D0	CIFFortressMakeItemWnd::SendCraftRequest
+sro_client	0x755a20	sub_755A20	CIFFortressMakeItemWnd::OnQuantityDialogResult
+sro_client	0x756220	sub_756220	CIFFortressMakeItemWnd::ShowQuantityDialog
+sro_client	0x756340	sub_756340	CIFFortressMakeItemWnd::OnCancelClicked
+sro_client	0x758f70	sub_758F70	CIFFortressMakeItemWnd::TrimRecipeSlots
+sro_client	0x759060	sub_759060	CIFFortressMakeItemWnd::FindUnusedSlotId
+sro_client	0x7590e0	sub_7590E0	CIFFortressMakeItemWnd::SetRecipeButtonsEnabled
+sro_client	0x759150	sub_759150	CIFFortressMakeItemWnd::UpdateActionAvailability
+sro_client	0x7593d0	sub_7593D0	CIFFortressMakeItemWnd::AddRecipeSlot
+sro_client	0x7594d0	sub_7594D0	CIFFortressMakeItemWnd::FillEmptyRecipeSlots
+sro_client	0x759590	sub_759590	CIFFortressMakeItemWnd::ClearCraftingInfo
+sro_client	0x759680	sub_759680	CIFFortressMakeItemWnd::RefreshCraftingInfo
+sro_client	0x7599e0	sub_7599E0	CIFFortressMakeItemWnd::OnTimer
+sro_client	0x75a010	sub_75A010	CIFFortressMakeItemWnd::OnCreate
+sro_client	0x75a220	sub_75A220	CIFFortressMakeItemWnd::SetRecipeCategory
+sro_client	0x75ab80	sub_75AB80	CIFFortressMakeItemWnd::OnCraftingResponse
+sro_client	0x75afc0	sub_75AFC0	CIFFortressMakeItemWnd::AddRecipeToCategory
+sro_client	0x759e10	sub_759E10	CIFFortressMakeItemWnd::SubtractCount
+sro_client	0x75b330	sub_75B330	CIFFortressMakeItemWnd::CreateTabButtons
+sro_client	0x75b5b0	sub_75B5B0	CIFFortressMakeItemWnd::SetModeAndFillTabs
+sro_client	0x752d80	sub_752D80	SSiegeItemForgeRecord::SortItemIdsByLevel
+sro_client	0x997f30	sub_997F30	CCharacterDependentData::IsGuildMemberWithRole8
+sro_client	0x997f60	sub_997F60	CCharacterDependentData::IsGuildMemberWithRole16
+sro_client	0x755ae0	sub_755AE0	CIFFortressMakeItemWnd::GetItemCount
+sro_client	0x75ab60	sub_75AB60	CIFFortressMakeItemWnd::`scalar deleting destructor'

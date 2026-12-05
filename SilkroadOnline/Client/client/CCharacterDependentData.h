@@ -161,6 +161,8 @@ public:
     bool          IsGuildMemberWithRole1(const LWString& strName);                      // 0x997EA0
     bool          IsGuildMemberWithRole2(const LWString& strName);                      // 0x997ED0
     bool          IsGuildMemberWithRole4(const LWString& strName);                      // 0x997F00
+    bool          IsGuildMemberWithRole8(const LWString& strName);                      // 0x997F30
+    bool          IsGuildMemberWithRole16(const LWString& strName);                     // 0x997F60
     int           CountGuildMembersWithRole2()  { return CountGuildMembersWithRole(2); }   // 0x997FC0
     int           CountGuildMembersWithRole4()  { return CountGuildMembersWithRole(4); }   // 0x998030
     int           CountGuildMembersWithRole8()  { return CountGuildMembersWithRole(8); }   // 0x9980A0
