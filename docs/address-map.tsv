@@ -33457,3 +33457,11 @@ sro_client	0xca9a30	sub_CA9A30	CEELinkedList<CEFEffect>::Append
 sro_client	0xca9a70	sub_CA9A70	CEELinkedList<CEFEffect>::Remove
 sro_client	0xca9d60	sub_CA9D60	Vector4::Normalize
 sro_client	0xc88380	sub_C88380	CEFGroup::SetEmissionFinished
+sro_client	0xcc1410	sub_CC1410	CEFCShape::CEFCShape
+sro_client	0xcc1680	sub_CC1680	CEFCShape::CreateObject
+sro_client	0xcb95c0	sub_CB95C0	CEFCShape::GetRuntimeClass
+sro_client	0xcbb860	sub_CBB860	CEFCShape::Save
+sro_client	0xcc1760	sub_CC1760	CEFCShape::Load
+sro_client	0xcbf660	sub_CBF660	CEFCShape::ApplyLinks
+sro_client	0xcbf310	sub_CBF310	SEFRenderData::AddResource
+sro_client	0xcc1500	sub_CC1500	CEFCShape::scalar_deleting_dtor

@@ -47,6 +47,9 @@ struct SEFRenderData
     // 0xCBCEB0: default states; every resource entry released (its handles first).
     void Reset();
 
+    // 0xCBF310: a new resource entry with the shape of that name (no textures yet), appended.
+    SResource* AddResource(LString& shapeName);
+
     SEFRenderStates                 states;     // +00
     LVector<SResource*>::Type       resources;  // +24
 };

@@ -41,6 +41,17 @@ void SEFRenderData::Reset()
     resources.clear();
 }
 
+// 0xCBF310
+SEFRenderData::SResource* SEFRenderData::AddResource(LString& shapeName)
+{
+    SResource* pResource = new SResource;
+    if (pResource->hShape)
+        ReleaseEFShape(pResource->hShape);
+    pResource->hShape = AcquireEFShapeByName(shapeName);
+    resources.push_back(pResource);
+    return pResource;
+}
+
 // 0xCC2380 (with 0xCC2270 / 0xCC21C0 inline)
 IEESaveArchive& operator<<(IEESaveArchive& archive, SEFRenderData& data)
 {
