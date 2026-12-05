@@ -13,6 +13,8 @@
 #include "CNIFBarWnd.h"             // g_CNIFBarWndRuntimeClass (0x0115DF08)
 #include "CNIFEdit.h"               // g_CNIFEditRuntimeClass (0x0115E010)
 #include "CNIFBothSidesGauge.h"     // g_CNIFBothSidesGaugeRuntimeClass (0x0115E050)
+#include "CNIFVerticalScroll.h"     // g_CNIFVerticalScrollRuntimeClass (0x0115DF88)
+#include "CNIFSliderCtrl.h"         // g_CNIFSliderCtrlRuntimeClass (0x0115E150)
 #include "CNIFSpinButtonCtrl.h"     // g_CNIFSpinButtonCtrlRuntimeClass (0x0115E368)
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
 #include "CNIFLattice.h"          // g_CNIFLatticeRuntimeClass (0x0115E348)
@@ -30,8 +32,6 @@ extern SGWndRuntimeClass g_CNIFFrameRuntimeClass;           // 0x0115DF28  CNIFF
 extern SGWndRuntimeClass g_CNIFStaticRuntimeClass;          // 0x0115E090  CNIFStatic
 extern SGWndRuntimeClass g_CNIFGaugeRuntimeClass;           // 0x0115E280  CNIFGauge
 extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFComboBox
-extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
-extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 
 // The name/text table (unported) and its lookup by a wide key.
 
@@ -237,7 +237,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         pRec->strTypeName = "CNIFComboBox";
         break;
     case WND_VERTICALSCROLL:
-        pRec->pWnd = CreateWindowOfClass(pParent, &g_CNIFVirticalScrollRuntimeClass, &rc, nId);
+        pRec->pWnd = CreateWindowOfClass(pParent, &g_CNIFVerticalScrollRuntimeClass, &rc, nId);
         pRec->strTypeName = "CNIFVirticalScroll";
         break;
     case WND_PAGEMANAGER:
@@ -276,7 +276,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         ApplyPrimaryTexture(pRec->pWnd, pRec, pFile, NULL);
         break;
     case WND_SLIDECTRL:
-        pRec->pWnd = CreateWindowOfClass(pParent, &g_CNIFSlideCtrlRuntimeClass, &rc, nId);
+        pRec->pWnd = CreateWindowOfClass(pParent, &g_CNIFSliderCtrlRuntimeClass, &rc, nId);
         pRec->strTypeName = "CNIFSlideCtrl";
         if ( pFile )
         {
