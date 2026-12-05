@@ -35157,3 +35157,12 @@ sro_client	0x7bc570	sub_7BC570	CIFTimerSummonedMob::RefreshTimeText
 sro_client	0x7bc710	sub_7BC710	CIFTimerSummonedMob::StartCountdown
 sro_client	0x70bdd0	sub_70BDD0	CIFGuildPointUp::~CIFGuildPointUp (scalar deleting)
 sro_client	0x7bc650	sub_7BC650	CIFTimerSummonedMob::~CIFTimerSummonedMob (scalar deleting)
+sro_client	0x80c6c0	sub_80C6C0	CIFFade::CIFFade
+sro_client	0x80c6f0	sub_80C6F0	CIFFade::~CIFFade
+sro_client	0x80c740	sub_80C740	CIFFade::CreateObject
+sro_client	0x80c6a0	sub_80C6A0	CIFFade::DestroyObject
+sro_client	0x80c6e0	sub_80C6E0	CIFFade::GetClassMetadataAddress
+sro_client	0x80c730	sub_80C730	CIFFade::GetClassMetadataValue
+sro_client	0x80c710	sub_80C710	CIFFade::OnCreate
+sro_client	0x80c7d0	sub_80C7D0	CIFFade::DispatchEnabledPhases
+sro_client	0x80c7b0	sub_80C7B0	CIFFade::~CIFFade (scalar deleting)

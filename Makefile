@@ -1980,6 +1980,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFade.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEInputChatBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipSkillSlotWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipment.obj \
