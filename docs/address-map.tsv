@@ -26557,3 +26557,8 @@ sro_client	0x682410	sub_682410	CIFSlotWithHelp::AppendAvatarItemHelp
 sro_client	0x685b80	sub_685B80	CIFSlotWithHelp::AppendSpecialConsumableHelp
 sro_client	0x679e40	sub_679E40	CIFSlotWithHelp::GetPreviewReinforcementLevel
 sro_client	0x66c5b0	sub_66C5B0	CIFSlotWithHelp::AppendEquipmentStats
+sro_client	0x67a330	sub_67A330	CIFSlotWithHelp::AppendEquipmentSetHelp
+sro_client	0x679fc0	sub_679FC0	AppendSetSummary
+sro_client	0x67a0f0	sub_67A0F0	AppendSetEquipmentList
+sro_client	0x67a250	sub_67A250	AppendSetBonusTiers
+sro_client	0x675b60	sub_675B60	AppendSetBonusTier

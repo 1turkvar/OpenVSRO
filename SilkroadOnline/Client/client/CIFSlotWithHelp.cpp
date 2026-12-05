@@ -25,6 +25,9 @@
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (the monster of a special consumable)
 #include "CGhachaItemSetData.h"                  // the gacha item sets (GetPreviewReinforcementLevel)
+#include "SRefSetItemGroup.h"                    // the set of an item (AppendEquipmentSetHelp)
+#include "SSetItemList.h"                       // the pieces of a set key
+#include "SMagicOptGroupRecord.h"               // the bonus option groups of a set tier
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -3634,4 +3637,152 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
     }
     AppendItemRequirements(pBubble);
     AppendItemPriceInfo(pBubble);
+}
+
+// --- the set help (AppendEquipmentSetHelp and its parts) -------------------------------------------
+// The equipped set pieces of the local player's model (CCObjCharacter members, not ported yet).
+extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
+extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
+// 0x926B30 (CGlobalDataManager, not ported yet): the magic option of a code name at a level.
+extern SMagicOptionRecord* (__thiscall* CGlobalDataManager_FindMagicOptionByNameAndLevel)(CGlobalDataManager* pMgr,
+                                                                                          const LWString* pName,
+                                                                                          int nLevel);   // 0x926B30
+
+// The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
+// table; only these three strings are read here).
+struct SMagicAttributeText
+{
+    LWString strAttrName;    // +0x00 the attribute (empty: no description)
+    LWString strNameKey;     // +0x1C the text key of its name
+    LWString strUnitKey;     // +0x38 the text key of its unit
+};
+C_ASSERT(offsetof(SMagicAttributeText, strNameKey) == 0x1C);
+C_ASSERT(offsetof(SMagicAttributeText, strUnitKey) == 0x38);
+// 0x669E20 (free, cdecl, 2.7 KB, not ported yet): the text keys of the attribute strAttrName.
+extern const SMagicAttributeText* __cdecl FindAvatarAttributeDescription(LWString strAttrName);   // 0x669E20
+
+namespace
+{
+    const DWORD kColorSetTierOther = 0xFF808080;   // the set bonus tiers around the active one
+    const DWORD kColorSetBonus     = 0xFF00EEFF;   // the option lines of the active tier
+    const DWORD kColorSetPiece     = 0xFF888888;   // a set piece that is not equipped
+
+    // 0x679FC0 (stdcall): "<set name> (<equipped>/<pieces>)".
+    void AppendSetSummary(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel)
+    {
+        wchar_t szLine[64];
+        swprintf_s(szLine, 64, L"%s (%d/%d)", Text(pSet->strSetName),
+                   CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID), pSet->CountEquipSlots());
+        pBubble->AddTextLine(LWString(szLine), 0, kColorSetName, 1, 3);
+    }
+
+    // 0x67A0F0 (stdcall): the names of the set's pieces for the item record pRecord (the armor kind
+    // of its own country, degree and rarity group), the equipped ones highlighted; at most 10.
+    void AppendSetEquipmentList(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel,
+                                const SItemRecord* pRecord)
+    {
+        const STypeID type(pRecord->wTypeBits);
+        const DWORD dwGroup = pRecord->byCountry + 3 * (pRecord->byExt1D0 + 37 * (BYTE)pRecord->dwRarity);
+        DWORD dwKey;
+        if ( type.IsArmor() )
+            dwKey = pSet->PackArmorSetKey(type.GetTID3(), pRecord->byCountry, (BYTE)pRecord->dwExt1C4,
+                                          pRecord->byExt1D0, (BYTE)pRecord->dwRarity);
+        else
+            dwKey = (pSet->dwID << 16) | (9 * dwGroup + 5);
+        const SSetItemList* pList = g_GlobalDataManager.GetOrCreateSetItemList(dwKey);
+        const DWORD dwEquippedMask = CCObjCharacter_GetEquippedSetMask(pModel, pSet->dwID);
+        int nNextRingSlot = 11;   // the two rings share slot 11: the second one counts as 12
+        for ( int i = 0; i < SSetItemList::ITEM_COUNT && pList->adwItem[i]; ++i )
+        {
+            const SItemRecord* pPiece = g_GlobalDataManager.GetItemData(pList->adwItem[i]);
+            int nSlot = GetEquipSlotFromTypeId(pPiece->wTypeBits);
+            if ( nSlot == 11 )
+                nSlot = nNextRingSlot++;
+            const bool bEquipped = ((1u << nSlot) & dwEquippedMask) != 0;
+            pBubble->AddTextLine(LWString(Text(pPiece->strNameStrID)), 0, bEquipped ? kColorWhite : kColorSetPiece,
+                                 0, bEquipped ? 3 : 0);
+        }
+    }
+
+    // 0x675B60 (cdecl): the bonus of the set for nPieces equipped pieces: "<set name>(<n>)" in
+    // dwColor, then one line per magic option of its group (in the active tier's colour only when
+    // dwColor is the set colour).
+    void AppendSetBonusTier(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, int nPieces, DWORD dwColor)
+    {
+        DWORD dwOptionColor = kColorSetBonus;
+        int nStyle = 3;
+        LList<SMagicOptGroupRecord*>::Type options;
+        g_GlobalDataManager.CollectMagicOptGroups(pSet->adwBonusGroupId[nPieces - 1], &options);
+        if ( !options.empty() )
+            pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
+        if ( dwColor != kColorSetName )
+        {
+            dwOptionColor = kColorSetTierOther;
+            nStyle = 1;
+        }
+        wchar_t szLine[256];
+        swprintf_s(szLine, 256, L"%s(%d)", Text(pSet->strSetName), nPieces);
+        pBubble->AddTextLine(LWString(szLine), 0, dwColor, 0, nStyle);
+        for ( LList<SMagicOptGroupRecord*>::Type::iterator it = options.begin(); it != options.end(); ++it )
+        {
+            const SMagicOptGroupRecord* pGroup = *it;   // (0x97AF60 returns the node value itself)
+            SMagicOptionRecord* pOption = g_GlobalDataManager.GetMagicOptionRecord(pGroup->dwValue24);
+            SMagicOptionRecord* pLevelled = CGlobalDataManager_FindMagicOptionByNameAndLevel(
+                &g_GlobalDataManager, &pOption->strMOptName128, pGroup->dwValue28);
+            const SMagicAttributeText* pText = FindAvatarAttributeDescription(pLevelled->strMOptName128);
+            if ( pText->strAttrName.empty() )
+                continue;
+            swprintf_s(szLine, 256, L"%s : %d %s", Text(pText->strNameKey), pGroup->dwValue2C,
+                       Text(pText->strUnitKey));
+            pBubble->AddTextLine(LWString(szLine), 0, dwOptionColor, 0, nStyle);
+        }
+    }
+
+    // The highest tier at or below nFrom that has a bonus group (0: none; tiers below 2 never count).
+    int FindTierDown(const SRefSetItemGroup* pSet, int nFrom)
+    {
+        if ( nFrom < 2 )
+            return 0;
+        for ( int nTier = nFrom; nTier > 0; --nTier )
+            if ( pSet->adwBonusGroupId[nTier - 1] )
+                return nTier;
+        return 0;
+    }
+
+    // 0x67A250 (stdcall): the active bonus tier of the equipped count in the set colour, with the
+    // tiers below and above it in grey.
+    void AppendSetBonusTiers(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel)
+    {
+        const int nActive = FindTierDown(pSet, CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID));
+        const int nBelow = (nActive - 1 > 0) ? FindTierDown(pSet, nActive - 1) : 0;
+        int nAbove = 0;
+        for ( int nTier = (nActive < 2 ? 1 : nActive) + 1; nTier < SRefSetItemGroup::BONUS_COUNT + 1; ++nTier )
+        {
+            if ( pSet->adwBonusGroupId[nTier - 1] )
+            {
+                nAbove = nTier;
+                break;
+            }
+        }
+        if ( nBelow )
+            AppendSetBonusTier(pBubble, pSet, nBelow, kColorSetTierOther);
+        if ( nActive )
+            AppendSetBonusTier(pBubble, pSet, nActive, kColorSetName);
+        if ( nAbove )
+            AppendSetBonusTier(pBubble, pSet, nAbove, kColorSetTierOther);
+    }
+}
+
+// 0x67A330: the set lines of m_pItem in the second bubble: the set name and count, its pieces and
+// its bonus tiers (only for a set of two or more pieces).
+void CIFSlotWithHelp::AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const SRefSetItemGroup* pSet = g_GlobalDataManager.FindSetItemGroup(pRecord->dwSetId);
+    if ( pSet->CountEquipSlots() < 2 )
+        return;
+    CCObjAnimation* pModel = g_pLocalPlayer->m_pAnimation;
+    AppendSetSummary(pBubble, pSet, pModel);
+    AppendSetEquipmentList(pBubble, pSet, pModel, pRecord);
+    AppendSetBonusTiers(pBubble, pSet, pModel);
 }
