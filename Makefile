@@ -1999,6 +1999,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuest.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ConfirmWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \

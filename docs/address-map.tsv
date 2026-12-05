@@ -28451,3 +28451,75 @@ sro_client	0x6e5a10	sub_6E5A10	CNIFQuestSlot::OnBindControls
 sro_client	0x6e51e0	sub_6E51E0	CNIFQuestSlot::OnSelect
 sro_client	0x6e5290	sub_6E5290	CNIFQuestSlot::OnClickReward
 sro_client	0x6e55d0	sub_6E55D0	CNIFQuestSlot::OnToggleQuestTracking
+sro_client	0x600960	sub_600960	CNIFQuestReward::CNIFQuestReward
+sro_client	0x6009b0	sub_6009B0	CNIFQuestReward::~CNIFQuestReward
+sro_client	0x600cd0	sub_600CD0	CNIFQuestReward::`scalar deleting destructor'
+sro_client	0x600c60	sub_600C60	CNIFQuestReward::CreateObject
+sro_client	0x6008d0	sub_6008D0	CNIFQuestReward::DestroyObject
+sro_client	0x6009a0	sub_6009A0	CNIFQuestReward::GetClassMetadataAddress
+sro_client	0x600c50	sub_600C50	CNIFQuestReward::GetClassMetadataValue
+sro_client	0x600950	sub_600950	CNIFQuestReward::GetSharedDispatchMetadata
+sro_client	0x6009f0	sub_6009F0	CNIFQuestReward::CloseWindow
+sro_client	0x6009d0	sub_6009D0	CNIFQuestReward::ShowGoldWnd
+sro_client	0x6009e0	sub_6009E0	CNIFQuestReward::ShowItemWnd
+sro_client	0x600cf0	sub_600CF0	CNIFQuestReward::OnCreate
+sro_client	0x6011f0	sub_6011F0	CNIFQuestReward::SetQuestRewards
+sro_client	0x601e40	sub_601E40	CNIFQuestReward::ShowConfirmation
+sro_client	0x6020a0	loc_6020A0	CNIFQuestReward::AcceptRewards
+sro_client	0x6020f0	sub_6020F0	CNIFQuestReward_ConfirmWnd::CNIFQuestReward_ConfirmWnd
+sro_client	0x601570	sub_601570	CNIFQuestReward_ConfirmWnd::~CNIFQuestReward_ConfirmWnd
+sro_client	0x601660	sub_601660	CNIFQuestReward_ConfirmWnd::`scalar deleting destructor'
+sro_client	0x601610	sub_601610	CNIFQuestReward_ConfirmWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x602250	sub_602250	CNIFQuestReward_ConfirmWnd::CreateObject
+sro_client	0x600900	sub_600900	CNIFQuestReward_ConfirmWnd::DestroyObject
+sro_client	0x601600	sub_601600	CNIFQuestReward_ConfirmWnd::GetClassMetadataAddress
+sro_client	0x601620	sub_601620	CNIFQuestReward_ConfirmWnd::GetClassMetadataValue
+sro_client	0x600a50	sub_600A50	CNIFQuestReward_ConfirmWnd::GetSharedDispatchMetadata
+sro_client	0x601f00	sub_601F00	CNIFQuestReward_ConfirmWnd::OnMouseWheel
+sro_client	0x601f50	sub_601F50	CNIFQuestReward_ConfirmWnd::CloseWindow
+sro_client	0x601d60	sub_601D60	CNIFQuestReward_ConfirmWnd::SetRewards
+sro_client	0x600d90	sub_600D90	CNIFQuestReward_ConfirmWnd::UpdateScrollRange
+sro_client	0x601ad0	sub_601AD0	CNIFQuestReward_ConfirmWnd::RefreshRewardPage
+sro_client	0x602330	sub_602330	CNIFQuestReward_ConfirmWnd::OnCreate
+sro_client	0x602170	sub_602170	CNIFQuestReward_ConfirmWnd::OnAccept
+sro_client	0x600a60	sub_600A60	CNIFQuestReward_ConfirmWnd::OnCancel
+sro_client	0x601ee0	sub_601EE0	CNIFQuestReward_ConfirmWnd::OnScrollChanged
+sro_client	0x605880	sub_605880	CNIFQuestReward_GoldWnd::CNIFQuestReward_GoldWnd
+sro_client	0x605760	sub_605760	CNIFQuestReward_GoldWnd::~CNIFQuestReward_GoldWnd
+sro_client	0x605940	sub_605940	CNIFQuestReward_GoldWnd::`scalar deleting destructor'
+sro_client	0x605860	sub_605860	CNIFQuestReward_GoldWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x605960	sub_605960	CNIFQuestReward_GoldWnd::CreateObject
+sro_client	0x6023f0	sub_6023F0	CNIFQuestReward_GoldWnd::DestroyObject
+sro_client	0x605850	sub_605850	CNIFQuestReward_GoldWnd::GetClassMetadataAddress
+sro_client	0x605870	sub_605870	CNIFQuestReward_GoldWnd::GetClassMetadataValue
+sro_client	0x602430	sub_602430	CNIFQuestReward_GoldWnd::GetSharedDispatchMetadata
+sro_client	0x605200	sub_605200	CNIFQuestReward_GoldWnd::OnMouseWheel
+sro_client	0x602cd0	sub_602CD0	CNIFQuestReward_GoldWnd::OnCreate
+sro_client	0x6051e0	sub_6051E0	CNIFQuestReward_GoldWnd::OnScrollChanged
+sro_client	0x605510	sub_605510	CNIFQuestReward_GoldWnd::RegisterSlot
+sro_client	0x605250	sub_605250	CNIFQuestReward_GoldWnd::AddRewardValues
+sro_client	0x6029d0	sub_6029D0	CNIFQuestReward_GoldWnd::UpdateScrollRange
+sro_client	0x604db0	sub_604DB0	CNIFQuestReward_GoldWnd::RefreshRewardPage
+sro_client	0x606810	sub_606810	CNIFQuestReward_ItemWnd::CNIFQuestReward_ItemWnd
+sro_client	0x606910	sub_606910	CNIFQuestReward_ItemWnd::~CNIFQuestReward_ItemWnd
+sro_client	0x606fa0	sub_606FA0	CNIFQuestReward_ItemWnd::`scalar deleting destructor'
+sro_client	0x6068f0	sub_6068F0	CNIFQuestReward_ItemWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x606f30	sub_606F30	CNIFQuestReward_ItemWnd::CreateObject
+sro_client	0x6059d0	sub_6059D0	CNIFQuestReward_ItemWnd::DestroyObject
+sro_client	0x6068e0	sub_6068E0	CNIFQuestReward_ItemWnd::GetClassMetadataAddress
+sro_client	0x606900	sub_606900	CNIFQuestReward_ItemWnd::GetClassMetadataValue
+sro_client	0x605a30	sub_605A30	CNIFQuestReward_ItemWnd::GetSharedDispatchMetadata
+sro_client	0x605a40	sub_605A40	CNIFQuestReward_ItemWnd::ReturnMinusOneForArgument
+sro_client	0x606ff0	sub_606FF0	CNIFQuestReward_ItemWnd::OnMouseWheel
+sro_client	0x607110	sub_607110	CNIFQuestReward_ItemWnd::OnCreate
+sro_client	0x606fc0	sub_606FC0	CNIFQuestReward_ItemWnd::OnScrollChanged
+sro_client	0x607510	sub_607510	CNIFQuestReward_ItemWnd::OnSlotClicked
+sro_client	0x605c00	sub_605C00	CNIFQuestReward_ItemWnd::UpdateScrollRange
+sro_client	0x6071d0	sub_6071D0	CNIFQuestReward_ItemWnd::SetRewardList
+sro_client	0x605d30	sub_605D30	CNIFQuestReward_ItemWnd::ValidateSelection
+sro_client	0x606a50	sub_606A50	CNIFQuestReward_ItemWnd::RefreshRewardPage
+sro_client	0x607050	sub_607050	CNIFQuestReward_ItemWnd::SelectReward
+sro_client	0x606dc0	sub_606DC0	CNIFQuestReward_ItemWnd::DeselectReward
+sro_client	0x607350	sub_607350	CNIFQuestReward_ItemWnd::OnSlotClickedMulti
+sro_client	0x607450	sub_607450	CNIFQuestReward_ItemWnd::OnSlotClickedSingle
+sro_client	0x93b2d0	sub_93B2D0	CGlobalDataManager::FindQuestReward

@@ -119,6 +119,9 @@ struct SInterfaceNetSenderView
     // 0x824760 (index SendMemoRequest): request 0x7309 {name, text} (narrow), send a letter to
     // *pAddressee (refused for an empty or "*" name, or a job suit: UIIT_MSG_MEMO_NOTUSE_JOB).
     void SendLetter(LWString* pAddressee, LWString* pText);
+    // 0x8252D0 (index SendOp7515IdList): request 0x7515, the reward items *pItemIds chosen for the
+    // quest reward dwRewardId (CNIFQuestReward).
+    void SendQuestRewardSelection(LVector<DWORD>::Type* pItemIds, DWORD dwRewardId);
     // 0x825490 (index SendMemoToRecipients): request 0x730C {byKind, count, names, text}, the guild
     // (byKind 1) or union (2) letter to every name of *pNames.
     void SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind);

@@ -1,4 +1,5 @@
 #include "CNIFGoldSlot.h"
+#include "CNIFQuestReward_GoldWnd.h"
 #include "CIFWnd.h"                             // FormatToStaticWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -13,10 +14,6 @@ SGWndRuntimeClass g_CNIFGoldSlotRuntimeClass("CNIFGoldSlot", CNIFGoldSlot::Creat
 
 // 0xD979A8: the CNIFGoldSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGoldSlotMessageMap_D979A8;
-
-// --- unported callees ---
-// CNIFQuestReward_GoldWnd (the row's parent): take pSlot as one of its rows.
-extern void (__thiscall* CNIFQuestReward_GoldWnd_RegisterSlot)(CGWnd* pGoldWnd, CNIFGoldSlot* pSlot);   // 0x605510
 
 // 0x602450
 CNIFGoldSlot::CNIFGoldSlot()   // : CNIFWnd() (0x46C3D0)
@@ -69,7 +66,7 @@ void* CNIFGoldSlot::GetSharedDispatchMetadata()
 // 0x605620
 int CNIFGoldSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
 {
-    CNIFQuestReward_GoldWnd_RegisterSlot(GetParent(), this);
+    static_cast<CNIFQuestReward_GoldWnd*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
