@@ -1,6 +1,7 @@
 #include "CRTBranch.h"
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include <intrin.h>   // __debugbreak
+#include <string.h>   // _stricmp
 
 // ==================================================================================================
 // Foreign sub-objects reached from here. The runtime socket classes (CRTSocket base, CRTBone / CRTDummy)
@@ -239,4 +240,23 @@ int CRTBranch::CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slo
     // STL out-of-range handler and the original still proceeds toward the dereference.
     ResolveSkeletonSocketHierarchy(m_sockets.front());
     return 1;
+}
+
+// 0xBCE230 (objengine\ResObject.cpp): a linear walk of the sockets comparing each primitive's name
+// (primitive vtable slot 2) with _stricmp; the name map m_socketByName is not consulted.
+SRTSocket* CRTBranch::FindSocketByName(const LString* name, int* pnIndex)
+{
+    const int nCount = static_cast<int>(m_sockets.size());
+    for (int i = 0; i < nCount; ++i)
+    {
+        SRTSocket* socket = m_sockets[i];
+        FnGetSocketName getName = reinterpret_cast<FnGetSocketName>(socket->primitive->vftable[2]);
+        if (_stricmp(getName(socket->primitive)->c_str(), name->c_str()) == 0)
+        {
+            if (pnIndex)
+                *pnIndex = i;
+            return m_sockets[i];
+        }
+    }
+    return NULL;
 }

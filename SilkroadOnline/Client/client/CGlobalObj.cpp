@@ -40,7 +40,7 @@ CGlobalObj::CGlobalObj()
     m_bumpMapFormat = D3DFMT_UNKNOWN;
     m_dwOption1D8 = 0;
     m_nMaxSkinBones = 0;
-    m_dw1C8 = 2;
+    m_nMaxBoneInfluences = 2;
     m_dw168 = 0;
     m_dwEffectTime = 0;
     m_lSoundVolume = 0;

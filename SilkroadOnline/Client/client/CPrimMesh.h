@@ -55,7 +55,10 @@ public:
     struct Elem52 {                   // +0x90 vertex when (flags & 0x400) (skinned / GPU format)
         float pos[3];                 // +0x00
         float normal[3];              // +0x0C
-        DWORD field18, field1C, field20, field24, field28;   // +0x18..+0x28 (uv etc.; resize fill 0.0f)
+        float uv[2];                  // +0x18  texture coordinates (resize fill 0.0f)
+        float uv2[2];                 // +0x20  lightmap texture coordinates (MeshDataBlock copies
+                                      //        +0x00..+0x27 into its lightmap vertex)
+        DWORD field28;                // +0x28
         int   collapseParent;         // +0x2C  fill -1
         int   collapseTris;           // +0x30  fill 0
     };

@@ -892,22 +892,22 @@ namespace
 // 0xBD3590
 BOOL CResObject::CreateSkinnedVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pVertexBuffer, vecBatches, kFvfSkinned,
-                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecB, 3589);
+    return FillVertexBuffer<MeshDataBlock::SkinnedVertex>(m_pVertexBuffer, vecBatches, kFvfSkinned,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecSkinnedVertices, 3589);
 }
 
 // 0xBD37D0
 BOOL CResObject::CreateMeshVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem32>(m_pVertexBuffer, vecBatches, kFvfMesh,
-                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecA, 3636);
+    return FillVertexBuffer<MeshDataBlock::MeshVertex>(m_pVertexBuffer, vecBatches, kFvfMesh,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecMeshVertices, 3636);
 }
 
 // 0xBD39D0
 BOOL CResObject::CreateLightmapVertexBuffer(MeshBatchVector& vecBatches)
 {
-    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pLightmapVertexBuffer, vecBatches, kFvfLightmap, 0,
-                                                   &MeshDataBlock::m_vecC, 3688);
+    return FillVertexBuffer<MeshDataBlock::LightmapVertex>(m_pLightmapVertexBuffer, vecBatches, kFvfLightmap, 0,
+                                                   &MeshDataBlock::m_vecLightmapVertices, 3688);
 }
 
 // 0xBE3940
@@ -1187,9 +1187,9 @@ BOOL CResObject::BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBa
                     range.baseVertex = nVertexBase;
 
                     // The block's bone palette: the skeleton bone of each palette entry.
-                    range.indices.resize(pBlock->m_vecD.size());
-                    for (size_t i = 0; i < pBlock->m_vecD.size(); ++i)
-                        range.indices[i] = pBlock->m_vecD[i].wBoneIndex;
+                    range.indices.resize(pBlock->m_vecBonePalette.size());
+                    for (size_t i = 0; i < pBlock->m_vecBonePalette.size(); ++i)
+                        range.indices[i] = static_cast<WORD>(pBlock->m_vecBonePalette[i].nSocketIndex);
 
                     range.firstIndex = nIndexBase;
                     int nFace = 0;

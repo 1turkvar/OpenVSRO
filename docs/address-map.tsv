@@ -25491,3 +25491,15 @@ sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
 sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
 sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
 sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor
+sro_client	0xbd3350	sub_BD3350	MeshDataBlock::CanAddMeshBones
+sro_client	0xbd3220	sub_BD3220	MeshDataBlock::FindBoneByName
+sro_client	0xbd32e0	sub_BD32E0	MeshDataBlock::FindBoneBySocket
+sro_client	0xbe3540	sub_BE3540	MeshDataBlock::BuildFaceDataAndLods
+sro_client	0xbe28d0	sub_BE28D0	MeshDataBlock::ConvertMeshVerticesAndPalette
+sro_client	0xbe2f80	sub_BE2F80	MeshDataBlock::RemapWeightedMeshTriangles
+sro_client	0xbdef90	sub_BDEF90	MeshDataBlock::RemapAlternateMeshTriangles
+sro_client	0xbdf1f0	sub_BDF1F0	MeshDataBlock::RemapSimpleMeshTriangles
+sro_client	0xbce230	sub_BCE230	CRTBranch::FindSocketByName
+sro_client	0xbd3de0	sub_BD3DE0	MeshDataBlock::m_mapVertexRemap.find (inline lib)
+sro_client	0xbde0b0	sub_BDE0B0	MeshDataBlock::m_mapVertexRemap.operator[] (inline lib)
+sro_client	0xbe17b0	sub_BE17B0	MeshDataBlock::m_vecBonePalette.push_back (inline lib)
