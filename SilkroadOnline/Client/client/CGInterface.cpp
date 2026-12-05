@@ -20,6 +20,7 @@
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFMinimap.h"                         // the minimap (control 10)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
@@ -2518,8 +2519,6 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
 extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
-// CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
-extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
 
 namespace
 {
@@ -2551,7 +2550,8 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     }
     if ( !bWorldMap )
         return;
-    CIFMinimap_UpdateMapRegion(m_windows.FindValueByKey(CONTROL_MINIMAP, true), 0);
+    // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
+    static_cast<CIFMinimap*>(m_windows.FindValueByKey(CONTROL_MINIMAP, true))->UpdateMapRegion(false);
     if ( !GetWorldMapWnd() )
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);

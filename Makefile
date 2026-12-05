@@ -1835,6 +1835,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SUIEventInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMessageBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMinimap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageBoxManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLLayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIRMManager.obj \

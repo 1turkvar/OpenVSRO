@@ -30896,3 +30896,22 @@ sro_client	0x93adb0	sub_93ADB0	CGlobalDataManager::SetShrineSchedule
 sro_client	0x93aef0	sub_93AEF0	CGlobalDataManager::SetShrineUnionKind
 sro_client	0x8735d0	sub_8735D0	CNetProcessIn::OnItemUseEffect
 sro_client	0x87a7b0	sub_87A7B0	CNetProcessIn::OnItemUseResult
+sro_client	0x660610	sub_660610	CIFMinimap::GetSharedDispatchMetadata
+sro_client	0x660620	sub_660620	CIFMinimap::OnZoomIn
+sro_client	0x660660	sub_660660	CIFMinimap::OnZoomOut
+sro_client	0x6606a0	sub_6606A0	CIFMinimap::OnToggleWorldMap
+sro_client	0x6606b0	sub_6606B0	CIFMinimap::SetVisible
+sro_client	0x660bf0	sub_660BF0	CIFMinimap::CIFMinimap
+sro_client	0x660ce0	sub_660CE0	CIFMinimap::GetClassMetadataAddress
+sro_client	0x660cf0	sub_660CF0	CIFMinimap::~CIFMinimap (secondary-table thunk)
+sro_client	0x660d00	sub_660D00	CIFMinimap::GetClassMetadataValue
+sro_client	0x660f00	sub_660F00	CIFMinimap::CreateObject
+sro_client	0x6605e0	sub_6605E0	CIFMinimap::DestroyObject
+sro_client	0x660f70	sub_660F70	CIFMinimap::OnCreate
+sro_client	0x661600	sub_661600	CIFMinimap::OnDestroy
+sro_client	0x661c10	sub_661C10	CIFMinimap::~CIFMinimap
+sro_client	0x661ce0	sub_661CE0	CIFMinimap::UpdateMapRegion
+sro_client	0x6624f0	sub_6624F0	CIFMinimap::~CIFMinimap (scalar deleting)
+sro_client	0x662510	sub_662510	CIFMinimap::UpdateChildrenAndOrder
+sro_client	0x662600	sub_662600	CIFMinimap::DrawHuntingPoints
+sro_client	0x662bd0	sub_662BD0	CIFMinimap::DispatchEnabledPhases
