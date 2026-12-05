@@ -131,17 +131,17 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x61EE80: toggle the size; the map centres on the player; a window pushed off the left screen
     // edge moves back.
-    void OnToggleSize(const int* pInfo, const void* pArgument);
+    void OnToggleSize();
     // 0x6231E0: the world overview centred on the player (the auto move is suspended); the floor
     // selector hides.
-    void OnShowWorldOverview(const int* pInfo, const void* pArgument);
+    void OnShowWorldOverview();
     // 0x617EB0: the auto move toggles; the move controls follow.
     void OnToggleAutoMove();
     // 0x617ED0: the guide panel toggles.
     void OnToggleGuidePanel();
     // 0x6255C0: the monster areas of the hunting guides near the player's level are tinted on the
     // map (when the check box is set); the auto move is suspended.
-    void OnMonsterAreaToggle(const int* pInfo, const void* pArgument);
+    void OnMonsterAreaToggle();
     // 0x60F5F0: the destination dwDestination was chosen: the pending destination message box (type
     // m_nDestinationBoxType) is answered; the map hides. 0.
     int  OnDestinationConfirmed(DWORD dwDestination, int nArg);

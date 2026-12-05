@@ -92,19 +92,19 @@ public:
     // 0x6C6DB0: the page control moved to page pInfo[3] (as CNIFStallNetwork::OnPageChanged).
     void OnPageChanged(const int* pInfo, const void* pArgument);
     // 0x6C2420: a result row was clicked (as CNIFStallNetwork::OnRowClicked).
-    void OnRowClicked(const int* pInfo, const void* pArgument);
+    void OnRowClicked();
     // 0x6C7D70: "buy": the selected row's entry goes to s_buyEntry; a simple message box asks
     // "UIIT_MSG_WARENETWORK_BUY_CONFIRM" with its name and price.
-    void OnBuyClicked(const int* pInfo, const void* pArgument);
+    void OnBuyClicked();
     // 0x6C8000: a simple message box dwBoxId closed: OK (1) on the buy question (500) sends the
     // selected row's purchase (request 0x7463). The box is closed. 1.
     int  OnBuyConfirmResult(DWORD dwBoxId, int nResult);
     // 0x6C9F50: "search" (as CNIFStallNetwork::OnSearchClicked; s_bSearchRequested is this window's).
-    void OnSearchClicked(const int* pInfo, const void* pArgument);
+    void OnSearchClicked();
     // 0x6BF800: "whisper": the chat input gets the selected seller as whisper target and the focus.
-    void OnWhisperClicked(const int* pInfo, const void* pArgument);
+    void OnWhisperClicked();
     // 0x6C6ED0: a sort button (the sender) was clicked: refresh the page sorted by its key (1 .. 6).
-    void OnSortClicked(const int* pInfo, const void* pArgument);
+    void OnSortClicked();
 
     // --- members ---
     // 0x6BEDD0: the gold label: the inventory gold (digit groups of 3) and "UIIT_STT_GOLD".

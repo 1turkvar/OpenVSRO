@@ -69,7 +69,7 @@ public:
     // category's slots, the category buttons. 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x628E40: a category button was clicked: it becomes the selected one and its slots are shown.
-    void OnCategorySelected(const int* pInfo, const void* pArgument);
+    void OnCategorySelected();
     // 0x628850: a main slot was clicked: it collapses, or it expands (the previous one collapses).
     void OnEntryExpand(const int* pInfo, const void* pArgument);
     // 0x628F10: an entry was clicked: the world map shows it (a changed selection only).

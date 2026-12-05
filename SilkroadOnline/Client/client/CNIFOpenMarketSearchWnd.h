@@ -82,7 +82,7 @@ public:
     // 0x5F34F0: Enter searches while the search button is enabled; 1 when Enter, else 0.
     int  OnKeyDown(int nKey, int nArg2, int nArg3);
     // 0x5F0B60: a sort button (the sender) was clicked: refresh the page sorted by its key (1 .. 5).
-    void OnSortClicked(const int* pInfo, const void* pArgument);
+    void OnSortClicked();
     // 0x5F0BA0: the page control moved to page pInfo[3]: show it, or ask the server for it (mode 3)
     // when it is neither loaded nor asked for yet; a page past the last shows nothing.
     void OnPageChanged(const int* pInfo, const void* pArgument);
@@ -95,15 +95,15 @@ public:
     // 0x5F2CE0: "search": checked (a sub category, a class where it has classes, no name of 1 .. 3
     // characters); the pages are dropped and the first page is asked for (mode 1 the first time in the
     // session, then 2); the search button rests 10 seconds.
-    void OnSearchClicked(const int* pInfo, const void* pArgument);
+    void OnSearchClicked();
     // 0x5ED280: a result row was clicked: it becomes the selected row (when it shows an entry); the
     // whisper button and the seller follow.
-    void OnRowClicked(const int* pInfo, const void* pArgument);
+    void OnRowClicked();
     // 0x5EA7C0: "whisper": the chat input gets the selected seller as whisper target and the focus.
-    void OnWhisperClicked(const int* pInfo, const void* pArgument);
+    void OnWhisperClicked();
     // 0x5F1150: "buy": the selected row's entry is copied to s_buyEntry and the purchase box (NIF 199)
     // shows it.
-    void OnBuyClicked(const int* pInfo, const void* pArgument);
+    void OnBuyClicked();
 
     // --- members (also called by the market packet handlers and CGInterface) ---
     // 0x5E9EA0: the gold label: the inventory gold (digit groups of 3) and "UIIT_STT_GOLD".

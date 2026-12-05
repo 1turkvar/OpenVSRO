@@ -49,7 +49,19 @@ SGWndRuntimeClass g_CIFChatViewerRuntimeClass("CIFChatViewer", CIFChatViewer::Cr
                                               sizeof(CIFChatViewer), 0);
 
 // 0xDBB6F0: the CIFChatViewer message map, walked by the dispatcher.
-extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
+BEGIN_MSGMAP(CIFChatViewer, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFChatViewer::OnKeyDownSubmitChat)   // 0x7AD400
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFChatViewer::TogglePinned)                               // 0x7A99B0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFChatViewer::ToggleWhisperList)                          // 0x7A99D0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFChatViewer::CycleChatHeight)                            // 0x7AC2A0
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFChatViewer::OnChatTabClicked)                         // 0x7AC2D0
+    MSGMAP_ENTRY(0x2, 0x806D, 16, 16, MSGSIG_V_MESSAGE_HWND, CIFChatViewer::OnChatLineClicked)          // 0x7AC310
+    MSGMAP_ENTRY(0x2, 0x806D, 17, 17, MSGSIG_V_MESSAGE_HWND, CIFChatViewer::OnChatLineClicked)          // 0x7AC310
+    MSGMAP_ENTRY(0x2, 0x806D, 18, 18, MSGSIG_V_MESSAGE_HWND, CIFChatViewer::OnChatLineClicked)          // 0x7AC310
+    MSGMAP_ENTRY(0x2, 0x806D, 19, 19, MSGSIG_V_MESSAGE_HWND, CIFChatViewer::OnChatLineClicked)          // 0x7AC310
+    MSGMAP_ENTRY(0x2, 0x806D, 30, 30, MSGSIG_V_MESSAGE_HWND, CIFChatViewer::OnChatLineClicked)          // 0x7AC310
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFChatViewer::ToggleModeViewer)                           // 0x7A9F10
+END_MSGMAP()
 
 // --- unported callees ---
 class CStringCheck;
@@ -303,7 +315,7 @@ int CIFChatViewer::GetClassMetadataValue()
 // slot 3 (0x7A9960)
 void* CIFChatViewer::GetSharedDispatchMetadata()
 {
-    return &g_CIFChatViewerMessageMap_DBB6F0;
+    return &g_CIFChatViewerMessageMap;
 }
 
 // slot 4 (0x7A9970)
@@ -541,7 +553,7 @@ void CIFChatViewer::OnChatTabClicked()
 }
 
 // 0x7AC310
-void CIFChatViewer::OnChatLineClicked()
+void CIFChatViewer::OnChatLineClicked(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     // BUG(CL-2150): without a matching board the viewer itself is read as a list control.
     const DWORD dwSenderId = (DWORD)CGWnd::GetMessageSenderId();

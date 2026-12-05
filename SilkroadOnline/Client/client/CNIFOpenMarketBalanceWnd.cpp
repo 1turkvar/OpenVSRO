@@ -21,7 +21,17 @@ SGWndRuntimeClass g_CNIFOpenMarketBalanceWndRuntimeClass("CNIFOpenMarketBalanceW
                                                          sizeof(CNIFOpenMarketBalanceWnd), 0);
 
 // 0xD94A70: the CNIFOpenMarketBalanceWnd message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketBalanceWndMessageMap_D94A70;
+BEGIN_MSGMAP(CNIFOpenMarketBalanceWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketBalanceWnd::OnBindControls)   // 0x5D3EF0
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x1, 0x0, 45, 45, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSortClicked)                   // 0x5DAB50
+    MSGMAP_ENTRY(0x2, 0x8071, 62, 62, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketBalanceWnd::OnPageChanged)   // 0x5DAB90
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CNIFOpenMarketBalanceWnd::OnSettleClicked)                 // 0x5D92E0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -121,7 +131,7 @@ int CNIFOpenMarketBalanceWnd::GetClassMetadataValue()
 // slot 3 (0x5D3ED0)
 void* CNIFOpenMarketBalanceWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketBalanceWndMessageMap_D94A70;
+    return &g_CNIFOpenMarketBalanceWndMessageMap;
 }
 
 // slot 5 (0x5D3FC0)
@@ -156,7 +166,7 @@ int CNIFOpenMarketBalanceWnd::OnBindControls(const int* /*pInfo*/, const void* /
 }
 
 // 0x5DAB50
-void CNIFOpenMarketBalanceWnd::OnSortClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketBalanceWnd::OnSortClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderId();
     for ( int nKey = 1; nKey <= SORT_KEY_COUNT; ++nKey )
@@ -170,7 +180,7 @@ void CNIFOpenMarketBalanceWnd::OnSortClicked(const int* /*pInfo*/, const void* /
 }
 
 // 0x5D92E0
-void CNIFOpenMarketBalanceWnd::OnSettleClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketBalanceWnd::OnSettleClicked()
 {
     BYTE byCount = 0;
     for ( int nPage = 0; nPage < m_byPageCount; ++nPage )

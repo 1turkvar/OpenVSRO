@@ -32,7 +32,19 @@ SGWndRuntimeClass g_CNIFOpenMarketRegistrationWndRuntimeClass("CNIFOpenMarketReg
                                                               sizeof(CNIFOpenMarketRegistrationWnd), 0);
 
 // 0xD94BB8: the CNIFOpenMarketRegistrationWnd message map, walked by CObjChild::DispatchMessageToHandlers.
-extern BYTE g_CNIFOpenMarketRegistrationWndMessageMap_D94BB8;
+BEGIN_MSGMAP(CNIFOpenMarketRegistrationWnd, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFOpenMarketRegistrationWnd::OnBindControls)   // 0x5DF180
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x1, 0x0, 43, 43, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x1, 0x0, 44, 44, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x1, 0x0, 45, 45, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnSortClicked)                   // 0x5E69F0
+    MSGMAP_ENTRY(0x2, 0x8071, 61, 61, MSGSIG_V_MESSAGE_HWND, CNIFOpenMarketRegistrationWnd::OnPageChanged)   // 0x5E6A30
+    MSGMAP_ENTRY(0x1, 0x0, 110, 110, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnRowClicked)                  // 0x5E17A0
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnRegisterClicked)               // 0x5E34C0
+    MSGMAP_ENTRY(0x1, 0x0, 54, 54, MSGSIG_V, CNIFOpenMarketRegistrationWnd::OnCancelClicked)                 // 0x5DFAD0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -131,7 +143,7 @@ int CNIFOpenMarketRegistrationWnd::GetClassMetadataValue()
 // slot 3 (0x5DC9F0)
 void* CNIFOpenMarketRegistrationWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFOpenMarketRegistrationWndMessageMap_D94BB8;
+    return &g_CNIFOpenMarketRegistrationWndMessageMap;
 }
 
 // slot 4 (0x5DCA00)
@@ -189,7 +201,7 @@ int CNIFOpenMarketRegistrationWnd::OnBindControls(const int* /*pInfo*/, const vo
 }
 
 // 0x5E69F0
-void CNIFOpenMarketRegistrationWnd::OnSortClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketRegistrationWnd::OnSortClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderId();
     for ( int nKey = 1; nKey <= SORT_KEY_COUNT; ++nKey )
@@ -234,7 +246,7 @@ void CNIFOpenMarketRegistrationWnd::OnPageChanged(const int* pInfo, const void* 
 }
 
 // 0x5E17A0
-void CNIFOpenMarketRegistrationWnd::OnRowClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketRegistrationWnd::OnRowClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderControlId();
     for ( int nRow = 0; nRow < SLOT_COUNT; ++nRow )
@@ -262,7 +274,7 @@ void CNIFOpenMarketRegistrationWnd::OnRowClicked(const int* /*pInfo*/, const voi
 }
 
 // 0x5E34C0
-void CNIFOpenMarketRegistrationWnd::OnRegisterClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketRegistrationWnd::OnRegisterClicked()
 {
     if ( !g_pCGInterface )
         return;
@@ -297,7 +309,7 @@ void CNIFOpenMarketRegistrationWnd::OnRegisterClicked(const int* /*pInfo*/, cons
 }
 
 // 0x5DFAD0
-void CNIFOpenMarketRegistrationWnd::OnCancelClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFOpenMarketRegistrationWnd::OnCancelClicked()
 {
     m_pCancelBox = static_cast<CNIFOpenMarketRegistrationCancelMsgBox*>(GetOrLoadInterface(NIF_CANCEL_BOX, "res_ui\\open_market_1_2.2dt"));
     if ( m_pSelectedSlot )

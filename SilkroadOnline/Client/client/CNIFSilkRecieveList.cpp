@@ -19,8 +19,15 @@ SGWndRuntimeClass g_CNIFSilkRecieveListRuntimeClass("CNIFSilkRecieveList", CNIFS
                                                     CNIFSilkRecieveList::DestroyObject,
                                                     &g_CNIFMainFrameRuntimeClass, sizeof(CNIFSilkRecieveList), 0);
 
-// 0xDCD4C4: the CNIFSilkRecieveList message map, walked by the unported dispatcher.
-extern BYTE g_CNIFSilkRecieveListMessageMap_DCD4C4;
+// 0xDCD4C4: the CNIFSilkRecieveList message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFSilkRecieveList, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFSilkRecieveList::OnBindControls)    // 0x7ED1E0
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CNIFSilkRecieveList::OnTabClicked)                     // 0x7ECDD0
+    MSGMAP_ENTRY(0x1, 0x0, 131, 131, MSGSIG_V, CNIFSilkRecieveList::OnTabClicked)                   // 0x7ECDD0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CNIFSilkRecieveList::OnPeriodChanged)                  // 0x7ECE10
+    MSGMAP_ENTRY(0x2, 0x1, 67, 67, MSGSIG_V_MESSAGE_HWND, CNIFSilkRecieveList::OnScrollChanged)     // 0x7ECD60
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CNIFSilkRecieveList::OnKeyDown)   // 0x7E9BF0
+END_MSGMAP()
 
 namespace
 {
@@ -77,7 +84,7 @@ int CNIFSilkRecieveList::GetClassMetadataValue()
 // slot 3 (0x7E9BC0)
 void* CNIFSilkRecieveList::GetSharedDispatchMetadata()
 {
-    return &g_CNIFSilkRecieveListMessageMap_DCD4C4;
+    return &g_CNIFSilkRecieveListMessageMap;
 }
 
 // slot 36 (0x7ECD80): only the low word of nDelta is tested.
@@ -166,7 +173,7 @@ void CNIFSilkRecieveList::OnPeriodChanged()
 }
 
 // 0x7ECD60
-void CNIFSilkRecieveList::OnScrollChanged()
+void CNIFSilkRecieveList::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     if ( m_pScrollBar )
         RefreshRows(m_byKind);

@@ -77,7 +77,7 @@ public:
     // BYTE period 1..4) and show the wait text.
     void OnInquiryClicked();
     // 0x7ECB20: the scroll position changed: refresh the rows.
-    void OnScrollChanged();
+    void OnScrollChanged(const int* pInfo, const void* pArgument);
     // 0x7E9BA0: Escape closes the window (slot 43); other keys are not taken.
     int  OnKeyDown(int nKey, int nArg2, int nArg3);
 

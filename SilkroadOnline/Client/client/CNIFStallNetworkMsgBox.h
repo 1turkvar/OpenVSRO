@@ -48,7 +48,7 @@ public:
     // 0x6BC7A0: bind the icon and the three texts. 1.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x6C7D60 (inlined into the map entry): OK: the parent window sends the purchase.
-    void OnConfirmClicked(const int* pInfo, const void* pArgument);
+    void OnConfirmClicked();
 
     // 0x6BF370 (CNIFStallNetwork::OnBuyClicked): show CNIFStallNetwork::s_buyEntry.
     void ShowBuyEntry();

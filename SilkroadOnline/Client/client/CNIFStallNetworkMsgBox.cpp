@@ -86,7 +86,7 @@ int CNIFStallNetworkMsgBox::OnBindControls(const int* /*pInfo*/, const void* /*p
 }
 
 // 0x6C7D60
-void CNIFStallNetworkMsgBox::OnConfirmClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFStallNetworkMsgBox::OnConfirmClicked()
 {
     static_cast<CNIFStallNetwork*>(GetParent())->SendBuyRequest();
 }

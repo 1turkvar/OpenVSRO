@@ -18,7 +18,10 @@ SGWndRuntimeClass g_CNIFMiniQuestSlotRuntimeClass("CNIFMiniQuestSlot", CNIFMiniQ
 
 // 0xD93F04: the CNIFMiniQuestSlot message map (OnBindControls 0x5C8BF0, OnToggleQuestList 0x5C8C60),
 // walked by CObjChild::DispatchMessageToHandlers (0xB92790).
-extern BYTE g_CNIFMiniQuestSlotMessageMap_D93F04;
+BEGIN_MSGMAP(CNIFMiniQuestSlot, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFMiniQuestSlot::OnBindControls)   // 0x5C8BF0
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CNIFMiniQuestSlot::OnToggleQuestList)               // 0x5C8C60
+END_MSGMAP()
 
 namespace
 {
@@ -83,7 +86,7 @@ int CNIFMiniQuestSlot::GetClassMetadataValue()
 // slot 3 (0x5C4ED0)
 void* CNIFMiniQuestSlot::GetSharedDispatchMetadata()
 {
-    return &g_CNIFMiniQuestSlotMessageMap_D93F04;
+    return &g_CNIFMiniQuestSlotMessageMap;
 }
 
 // 0x5C6EC0
@@ -214,7 +217,7 @@ int CNIFMiniQuestSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgum
 }
 
 // 0x5C8C60
-int CNIFMiniQuestSlot::OnToggleQuestList(const int* /*pInfo*/, const void* /*pArgument*/)
+int CNIFMiniQuestSlot::OnToggleQuestList()
 {
     const bool bOpen = !m_bListOpen;
     SetQuestListOpenState(bOpen);

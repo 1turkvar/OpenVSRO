@@ -25,8 +25,23 @@ SGWndRuntimeClass g_CIFStallNetworkRuntimeClass("CIFStallNetwork", CIFStallNetwo
                                                 CIFStallNetwork::DestroyObject, &g_CIFMainFrameRuntimeClass,
                                                 sizeof(CIFStallNetwork), 0);
 
-// 0xDA80A0: the CIFStallNetwork message map, walked by the unported dispatcher.
-extern BYTE g_CIFStallNetworkMessageMap_DA80A0;
+// 0xDA80A0: the CIFStallNetwork message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFStallNetwork, CIFMainFrame)
+    MSGMAP_ENTRY(0x2, 0x806F, 41, 41, MSGSIG_V_MESSAGE_HWND, CIFStallNetwork::OnCategoryChanged)      // 0x6C4FD0
+    MSGMAP_ENTRY(0x2, 0x806F, 42, 42, MSGSIG_V_MESSAGE_HWND, CIFStallNetwork::OnSubcategoryChanged)   // 0x6C23A0
+    MSGMAP_ENTRY(0x2, 0x806F, 43, 43, MSGSIG_V_MESSAGE_HWND, CIFStallNetwork::OnClassChanged)         // 0x6BC850
+    MSGMAP_ENTRY(0x2, 0x8070, 80, 80, MSGSIG_V_MESSAGE_HWND, CIFStallNetwork::OnPageChanged)          // 0x6C6DB0
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFStallNetwork::OnRowClicked)                         // 0x6C2420
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFStallNetwork::OnBuyClicked)                           // 0x6C7D70
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CIFStallNetwork::OnSearchClicked)                        // 0x6C9F50
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CIFStallNetwork::OnWhisperClicked)                       // 0x6BF800
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFStallNetwork::OnSortClicked)                          // 0x6C6ED0
+    MSGMAP_ENTRY(0x1, 0x0, 61, 61, MSGSIG_V, CIFStallNetwork::OnSortClicked)                          // 0x6C6ED0
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CIFStallNetwork::OnSortClicked)                          // 0x6C6ED0
+    MSGMAP_ENTRY(0x1, 0x0, 63, 63, MSGSIG_V, CIFStallNetwork::OnSortClicked)                          // 0x6C6ED0
+    MSGMAP_ENTRY(0x1, 0x0, 64, 64, MSGSIG_V, CIFStallNetwork::OnSortClicked)                          // 0x6C6ED0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFStallNetwork::OnBuyConfirmResult)      // 0x6C8000
+END_MSGMAP()
 
 // 0x00EEA829
 BYTE CIFStallNetwork::s_bSearchRequested = 0;
@@ -103,7 +118,7 @@ int CIFStallNetwork::GetClassMetadataValue()
 // slot 3 (0x6BC810)
 void* CIFStallNetwork::GetSharedDispatchMetadata()
 {
-    return &g_CIFStallNetworkMessageMap_DA80A0;
+    return &g_CIFStallNetworkMessageMap;
 }
 
 // slot 4 (0x6BC820)
@@ -244,7 +259,7 @@ void CIFStallNetwork::OnPageChanged(const int* pInfo, const void* /*pArgument*/)
 }
 
 // 0x6C2420
-void CIFStallNetwork::OnRowClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CIFStallNetwork::OnRowClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderControlId();
     for ( int nRow = 0; nRow < SLOT_COUNT; ++nRow )
@@ -271,7 +286,7 @@ void CIFStallNetwork::OnRowClicked(const int* /*pInfo*/, const void* /*pArgument
 }
 
 // 0x6C7D70
-void CIFStallNetwork::OnBuyClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CIFStallNetwork::OnBuyClicked()
 {
     if ( !m_pSelectedSlot )
         return;
@@ -321,7 +336,7 @@ int CIFStallNetwork::OnBuyConfirmResult(DWORD dwBoxId, int nResult)
 }
 
 // 0x6C9F50
-void CIFStallNetwork::OnSearchClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CIFStallNetwork::OnSearchClicked()
 {
     int nSubcategory = m_pSubcategoryCombo->GetSelection();
     int nClass       = m_pClassCombo->GetSelection();
@@ -360,7 +375,7 @@ void CIFStallNetwork::OnSearchClicked(const int* /*pInfo*/, const void* /*pArgum
 }
 
 // 0x6BF800
-void CIFStallNetwork::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CIFStallNetwork::OnWhisperClicked()
 {
     if ( !m_pSelectedSlot )
         return;
@@ -371,7 +386,7 @@ void CIFStallNetwork::OnWhisperClicked(const int* /*pInfo*/, const void* /*pArgu
 }
 
 // 0x6C6ED0
-void CIFStallNetwork::OnSortClicked(const int* /*pInfo*/, const void* /*pArgument*/)
+void CIFStallNetwork::OnSortClicked()
 {
     int nSenderId = CGWnd::GetMessageSenderId();
     for ( int nKey = 1; nKey <= SORT_KEY_COUNT; ++nKey )

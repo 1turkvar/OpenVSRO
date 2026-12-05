@@ -95,9 +95,9 @@ public:
 
     // --- message-map handlers ---
     // 0x7E4A50: a category tab was clicked: SelectMainCategory(its control id).
-    void OnMainSlotClicked();
+    void OnMainSlotClicked(const int* pInfo, const void* pArgument);
     // 0x7E4A70: a sub-category button was clicked: SelectSubcategory(its control id).
-    void OnSubSlotClicked();
+    void OnSubSlotClicked(const int* pInfo, const void* pArgument);
 
     // 0x7E04F0: no main category and no sub-category selected.
     void ResetSelection();

@@ -59,7 +59,7 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5F6070: the header's button: a closed header expands its section (close pictures, the window
     // rebuilds its lists expanded); an open one collapses the window to its three headers.
-    void OnToggleClicked(const int* pInfo, const void* pArgument);
+    void OnToggleClicked();
 
     // 0x5F3BA0: an empty line (texts empty, the button hidden).
     void ClearSlot();

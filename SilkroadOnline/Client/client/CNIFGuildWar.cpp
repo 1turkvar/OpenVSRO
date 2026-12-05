@@ -23,8 +23,15 @@ SGWndRuntimeClass g_CNIFGuildWarRuntimeClass("CNIFGuildWar", CNIFGuildWar::Creat
                                              CNIFGuildWar::DestroyObject, &g_CNIFFrameRuntimeClass,
                                              sizeof(CNIFGuildWar), 0);
 
-// 0xD91E0C: the CNIFGuildWar message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildWarMessageMap_D91E0C;
+// 0xD91E0C: the CNIFGuildWar message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildWar, CNIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CNIFGuildWar::EnsureRowsInitialized)                        // 0x5B17F0
+    MSGMAP_ENTRY(0x1, 0x0, 248, 248, MSGSIG_V, CNIFGuildWar::OnSortButtonClicked)                        // 0x5B3930
+    MSGMAP_ENTRY(0x1, 0x0, 247, 247, MSGSIG_V, CNIFGuildWar::OnSortButtonClicked)                        // 0x5B3930
+    MSGMAP_ENTRY(0x1, 0x0, 63, 63, MSGSIG_V, CNIFGuildWar::OnSortButtonClicked)                          // 0x5B3930
+    MSGMAP_ENTRY(0x2, 0x1, 256, 256, MSGSIG_V_MESSAGE_HWND, CNIFGuildWar::RefreshVisibleContributions)   // 0x5B1520
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildWar::OnBindControls)                // 0x5B39B0
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFMessageBox;
@@ -105,7 +112,7 @@ int CNIFGuildWar::GetClassMetadataValue()
 // slot 3 (0x5AD770)
 void* CNIFGuildWar::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildWarMessageMap_D91E0C;
+    return &g_CNIFGuildWarMessageMap;
 }
 
 // slot 5 (0x5AE220)
@@ -133,7 +140,7 @@ int CNIFGuildWar::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int /*y*/)
         m_pMemberScrollBar->ScrollBackward(0);
     else if ( nWheel < 0 )
         m_pMemberScrollBar->ScrollForward(0);
-    RefreshVisibleContributions();
+    RefreshVisibleContributions(NULL, NULL);
     return 1;
 }
 
@@ -179,7 +186,7 @@ void CNIFGuildWar::OnSortButtonClicked()
 
 // 0x5B1520: past the end of the member list the remaining rows are cleared. The bound tested is
 // m_vecMemberIds' size, the id read is m_vecSortedMemberIds' (the same length after a sort).
-void CNIFGuildWar::RefreshVisibleContributions()
+void CNIFGuildWar::RefreshVisibleContributions(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     if ( !m_pMemberScrollBar )
         return;

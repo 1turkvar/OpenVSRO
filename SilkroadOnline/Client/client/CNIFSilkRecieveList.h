@@ -77,7 +77,7 @@ public:
     // 0x7ECE10: the history is cleared.
     void OnPeriodChanged();
     // 0x7ECD60: the scroll position changed: refresh the rows.
-    void OnScrollChanged();
+    void OnScrollChanged(const int* pInfo, const void* pArgument);
     // 0x7E9BF0: Escape closes the window (slot 43); other keys are not taken.
     int  OnKeyDown(int nKey, int nArg2, int nArg3);
 

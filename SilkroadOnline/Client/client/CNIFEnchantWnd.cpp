@@ -22,8 +22,12 @@ SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass("CNIFEnchantWnd", CNIFEnchantWnd:
                                                CNIFEnchantWnd::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                                sizeof(CNIFEnchantWnd), 0);
 
-// 0xD8ECDC: the CNIFEnchantWnd message map, walked by the unported dispatcher.
-extern BYTE g_CNIFEnchantWndMessageMap_D8ECDC;
+// 0xD8ECDC: the CNIFEnchantWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFEnchantWnd, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFEnchantWnd::OnBindControls)   // 0x592540
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CNIFEnchantWnd::OnAlchemyTab)                      // 0x5942F0
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CNIFEnchantWnd::OnSocketTab)                       // 0x59E2D0
+END_MSGMAP()
 
 // 0x00EE82D0
 BYTE CNIFEnchantWnd::s_bQuietSuccess;
@@ -80,7 +84,7 @@ int CNIFEnchantWnd::GetClassMetadataValue()
 // slot 3 (0x591480)
 void* CNIFEnchantWnd::GetSharedDispatchMetadata()
 {
-    return &g_CNIFEnchantWndMessageMap_D8ECDC;
+    return &g_CNIFEnchantWndMessageMap;
 }
 
 // slot 43 (0x5942A0)
@@ -161,7 +165,7 @@ void CNIFEnchantWnd::ShowReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDur
 }
 
 // 0x5942F0
-void CNIFEnchantWnd::OnAlchemyTab(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFEnchantWnd::OnAlchemyTab()
 {
     CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(m_pSocketWnd);
     if ( pSocket->m_bBusy && pSocket->m_nState == CNIFSocketWnd::STATE_INSERT )
@@ -889,7 +893,7 @@ void CNIFEnchantWnd::ShowItemStatChangeMessages(CSOItem* pNewItem)
 }
 
 // 0x59E2D0
-void CNIFEnchantWnd::OnSocketTab(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFEnchantWnd::OnSocketTab()
 {
     if ( m_pSocketWnd->IsVisible() && m_by7A0 == 1 )
         return;

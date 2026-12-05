@@ -62,7 +62,7 @@ public:
     // 0x5D3D80: the scroll bar (80), every line's button (58) hidden; the lists are collected. 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5CCD00: an empty handler.
-    void OnIgnoredMessage(const int* pInfo, const void* pArgument)   {}
+    void OnIgnoredMessage()   {}
     // 0x5D2310: the scroll bar moved: an expanded section shows its items from the new position.
     void OnScrolled(const int* pInfo, const void* pArgument);
 

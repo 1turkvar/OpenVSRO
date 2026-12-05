@@ -62,7 +62,7 @@ public:
     // --- message-map handlers ---
     // 0x6F6DD0 (0x806F): the combo changed: no selection selects the first entry (and reports it);
     // otherwise the page hears of it by the row kind.
-    void OnSelectionChanged();
+    void OnSelectionChanged(const int* pInfo, const void* pArgument);
 
 public:
     CIFWnd*         m_pLabel;       // +0x36C control 0

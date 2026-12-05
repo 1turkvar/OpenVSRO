@@ -25,8 +25,13 @@ SGWndRuntimeClass g_CNIFWorldMapGuideRuntimeClass("CNIFWorldMapGuide", CNIFWorld
                                                   CNIFWorldMapGuide::DestroyObject, &g_CNIFFrameRuntimeClass,
                                                   sizeof(CNIFWorldMapGuide), 0);
 
-// 0xD99DDC: the CNIFWorldMapGuide message map, walked by the unported dispatcher.
-extern BYTE g_CNIFWorldMapGuideMessageMap_D99DDC;
+// 0xD99DDC: the CNIFWorldMapGuide message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFWorldMapGuide, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWorldMapGuide::OnBindControls)     // 0x6290D0
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CNIFWorldMapGuide::OnCategorySelected)              // 0x628E40
+    MSGMAP_ENTRY(0x2, 0x806C, 80, 80, MSGSIG_V_MESSAGE_HWND, CNIFWorldMapGuide::OnEntryExpand)     // 0x628850
+    MSGMAP_ENTRY(0x2, 0x806D, 80, 80, MSGSIG_V_MESSAGE_HWND, CNIFWorldMapGuide::OnEntrySelected)   // 0x628F10
+END_MSGMAP()
 
 namespace
 {
@@ -115,7 +120,7 @@ int CNIFWorldMapGuide::GetClassMetadataValue()
 // slot 3 (0x625CD0)
 void* CNIFWorldMapGuide::GetSharedDispatchMetadata()
 {
-    return &g_CNIFWorldMapGuideMessageMap_D99DDC;
+    return &g_CNIFWorldMapGuideMessageMap;
 }
 
 // slot 4 (0x625CE0)
@@ -440,7 +445,7 @@ void CNIFWorldMapGuide::SelectCategory(int nMode)
 }
 
 // 0x628E40
-void CNIFWorldMapGuide::OnCategorySelected(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFWorldMapGuide::OnCategorySelected()
 {
     const DWORD dwSenderId = (DWORD)CGWnd::GetMessageSenderId();
     for ( int nIndex = 0; nIndex < m_nCategoryCount; ++nIndex )

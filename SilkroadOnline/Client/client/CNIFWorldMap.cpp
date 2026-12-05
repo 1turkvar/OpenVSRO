@@ -77,8 +77,16 @@ SGWndRuntimeClass g_CNIFWorldMapRuntimeClass("CNIFWorldMap", CNIFWorldMap::Creat
                                              CNIFWorldMap::DestroyObject, &g_CNIFMainFrameRuntimeClass,
                                              sizeof(CNIFWorldMap), 0);
 
-// 0xD99074: the CNIFWorldMap message map, walked by the unported dispatcher.
-extern BYTE g_CNIFWorldMapMessageMap_D99074;
+// 0xD99074: the CNIFWorldMap message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFWorldMap, CNIFMainFrame)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWorldMap::OnBindControls)           // 0x620F70
+    MSGMAP_ENTRY(0x1, 0x0, 7, 7, MSGSIG_V, CNIFWorldMap::OnToggleSize)                              // 0x61EE80
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CNIFWorldMap::OnShowWorldOverview)                       // 0x6231E0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CNIFWorldMap::OnToggleGuidePanel)                      // 0x617ED0
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CNIFWorldMap::OnToggleAutoMove)                        // 0x617EB0
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CNIFWorldMap::OnMonsterAreaToggle)                     // 0x6255C0
+    MSGMAP_ENTRY(0x807A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFWorldMap::OnDestinationConfirmed)   // 0x60F5F0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -331,7 +339,7 @@ int CNIFWorldMap::GetClassMetadataValue()
 // slot 3 (0x60F330)
 void* CNIFWorldMap::GetSharedDispatchMetadata()
 {
-    return &g_CNIFWorldMapMessageMap_D99074;
+    return &g_CNIFWorldMapMessageMap;
 }
 
 // slot 5 (0x6191D0)
@@ -994,7 +1002,7 @@ int CNIFWorldMap::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/
 }
 
 // 0x61EE80
-void CNIFWorldMap::OnToggleSize(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFWorldMap::OnToggleSize()
 {
     ToggleMapSize();
     CenterOnPlayer();
@@ -1005,7 +1013,7 @@ void CNIFWorldMap::OnToggleSize(const int* /*pInfo*/, const void* /*pArgument*/)
 }
 
 // 0x6231E0
-void CNIFWorldMap::OnShowWorldOverview(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFWorldMap::OnShowWorldOverview()
 {
     if ( m_bAutoMovePending )
     {
@@ -1018,7 +1026,7 @@ void CNIFWorldMap::OnShowWorldOverview(const int* /*pInfo*/, const void* /*pArgu
 }
 
 // 0x6255C0
-void CNIFWorldMap::OnMonsterAreaToggle(const int* /*pInfo*/, const void* /*pArgument*/)
+void CNIFWorldMap::OnMonsterAreaToggle()
 {
     // The tints of the monster areas near the player's level: 0 .. 3 levels above / 4 .. 6 above.
     const DWORD kNearLevelColor = 0x80D9D2C6;

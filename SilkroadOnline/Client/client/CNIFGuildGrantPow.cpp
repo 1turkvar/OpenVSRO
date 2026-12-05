@@ -19,8 +19,13 @@ SGWndRuntimeClass g_CNIFGuildGrantPowRuntimeClass("CNIFGuildGrantPow", CNIFGuild
                                                   CNIFGuildGrantPow::DestroyObject, &g_CNIFWndRuntimeClass,
                                                   sizeof(CNIFGuildGrantPow), 0);
 
-// 0xD91A14: the CNIFGuildGrantPow message map, walked by the unported dispatcher.
-extern BYTE g_CNIFGuildGrantPowMessageMap_D91A14;
+// 0xD91A14: the CNIFGuildGrantPow message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CNIFGuildGrantPow, CNIFWnd)
+    MSGMAP_ENTRY(0x8065, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CNIFGuildGrantPow::OnBindControls)   // 0x5A9AE0
+    MSGMAP_ENTRY(0x1, 0x0, 151, 151, MSGSIG_V, CNIFGuildGrantPow::OnButtonClicked)               // 0x5AD250
+    MSGMAP_ENTRY(0x1, 0x0, 152, 152, MSGSIG_V, CNIFGuildGrantPow::OnButtonClicked)               // 0x5AD250
+    MSGMAP_ENTRY(0x2, 0x1, 97, 97, MSGSIG_V_MESSAGE_HWND, CNIFGuildGrantPow::OnScrollChanged)    // 0x5AC9B0
+END_MSGMAP()
 
 // 0x5ACBE0
 CNIFGuildGrantPow::CNIFGuildGrantPow()   // : CNIFWnd() (0x46C3D0)
@@ -67,7 +72,7 @@ int CNIFGuildGrantPow::GetClassMetadataValue()
 // slot 3 (0x5A9AD0)
 void* CNIFGuildGrantPow::GetSharedDispatchMetadata()
 {
-    return &g_CNIFGuildGrantPowMessageMap_D91A14;
+    return &g_CNIFGuildGrantPowMessageMap;
 }
 
 // slot 36 (0x5AC9D0): only the low word of nDelta is tested.
@@ -104,7 +109,7 @@ void CNIFGuildGrantPow::OnButtonClicked()
 }
 
 // 0x5AC9B0
-void CNIFGuildGrantPow::OnScrollChanged()
+void CNIFGuildGrantPow::OnScrollChanged(const int* /*pInfo*/, const void* /*pArgument*/)
 {
     if ( m_pScrollBar )
         RefreshRows();

@@ -55,7 +55,7 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5F5870: the details button: request 0x7506 (1, the seller, the entry's id and item id) for
     // the shown entry; without one the button hides.
-    void OnDetailsClicked(const int* pInfo, const void* pArgument);
+    void OnDetailsClicked();
 
     // 0x5F3CF0: the row shows an entry and the mouse is over the item (20) or the details button (21).
     bool IsMouseOverItem();

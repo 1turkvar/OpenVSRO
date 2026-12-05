@@ -64,7 +64,7 @@ public:
     int  OnBindControls(const int* pInfo, const void* pArgument);
     // 0x5F4710: the details button: request 0x7506 (1, no seller, the entry's id and item id) for
     // the shown registration; without one the button hides.
-    void OnDetailsClicked(const int* pInfo, const void* pArgument);
+    void OnDetailsClicked();
 
     // --- members (called by CNIFOpenMarketRegistrationWnd) ---
     // 0x5F38A0: the row's index (0 .. 9), also the hosted slot's source index.
