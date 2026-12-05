@@ -58,12 +58,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE b
 extern void (__thiscall* CIFTradeInfoWnd_AddQuotation)(CIFWnd* pWnd, DWORD dwItemId, WORD wPrice);  // 0x56A3C0
 extern void (__thiscall* CIFTradeInfoWnd_UpdateQuotationScroll)(CIFWnd* pWnd);                    // 0x5676C0
 extern void (__thiscall* CIFTradeInfoWnd_FillStoreSlots)(CIFWnd* pWnd);                           // 0x5696C0
-// 0x778960 (CGInterface, index AddReuseDelayByType): a new delay of dwKind (CItemReuseDelayManager).
-extern void (__thiscall* CGInterface_AddReuseDelayByType)(CGInterface* pInterface, DWORD dwKind, int nTime,
-                                                          DWORD dwItemId);                       // 0x778960
-// 0x778F90 (CGInterface, index SendMessageType14ForItem): interface message 14 for the item dwItemId.
-extern void (__thiscall* CGInterface_SendMessageType14ForItem)(CGInterface* pInterface, DWORD dwItemId,
-                                                               DWORD dwValue);                    // 0x778F90
 // 0x777F20 (CGInterface, index SendMessageByType).
 extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
                                                         DWORD dwValue1, DWORD dwValue2, BYTE byValue,
@@ -548,7 +542,7 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
         *pMsg >> dwItemId;
         *pMsg >> nValue;
         if ( nValue > 0 )
-            CGInterface_SendMessageType14ForItem(g_pCGInterface, dwItemId, nValue);
+            g_pCGInterface->SendMessageType14ForItem(dwItemId, nValue);
         return;
     }
     if ( byKind != REUSE_INFO_ERROR )
@@ -564,14 +558,14 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
         if ( nSeconds <= 0 )
             return;
         if ( !g_pCGInterface->m_pItemReuseDelay->HasDelay(REUSE_DELAY_KIND_30) )
-            CGInterface_AddReuseDelayByType(g_pCGInterface, REUSE_DELAY_KIND_30, REUSE_DELAY_KIND_30_MS, 0);
+            g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_KIND_30, REUSE_DELAY_KIND_30_MS, NULL);
         g_pCGInterface->m_pItemReuseDelay->SetRemainTime(REUSE_DELAY_KIND_30, 1000 * nSeconds);
         break;
     case REUSE_ERROR_KIND_3:
         *pMsg >> nSeconds;
         if ( nSeconds <= 0 )
             return;
-        CGInterface_AddReuseDelayByType(g_pCGInterface, REUSE_DELAY_KIND_29, REUSE_DELAY_KIND_29_MS, 0);
+        g_pCGInterface->AddReuseDelayByType(REUSE_DELAY_KIND_29, REUSE_DELAY_KIND_29_MS, NULL);
         g_pCGInterface->m_pItemReuseDelay->SetRemainTime(REUSE_DELAY_KIND_29, 1000 * nSeconds);
         break;
     case REUSE_ERROR_KIND_11:

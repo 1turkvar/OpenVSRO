@@ -30577,3 +30577,5 @@ sro_client	0x778ac0	sub_778AC0	CGInterface::ReleaseHwanIfFull
 sro_client	0x7792e0	sub_7792E0	CGInterface::SetTimer23
 sro_client	0x77ba50	sub_77BA50	CGInterface::GetFatigueThresholds
 sro_client	0x77cb80	sub_77CB80	CGInterface::PlayEventMusic
+sro_client	0x778960	sub_778960	CGInterface::AddReuseDelayByType
+sro_client	0x778f90	sub_778F90	CGInterface::SendMessageType14ForItem

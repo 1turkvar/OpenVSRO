@@ -13,6 +13,8 @@
 #include "CCameraWorking.h"
 #include "CMessageTipManager.h"
 #include "ItemReuseDelayManager.h"
+#include "SGroupWorldConfig.h"
+#include "ReuseDelay.h"                         // REUSE_DELAY_KIND_ITEM
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
@@ -110,6 +112,13 @@ extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pN
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
 
 // --- other unported callees ---
+// 0x9BB570 (CSkillCoolTimeManager, unported): a group cooldown of nRemain / nTotal ms.
+extern void (__thiscall* CSkillCoolTimeManager_AddGroupCooldown)(CSkillCoolTimeManager* pManager, BYTE byGroup,
+                                                                  int nRemain, int nTotal);        // 0x9BB570
+// 0x777F20 (CGInterface, index SendMessageByType, unported).
+extern void (__thiscall* CGInterface_SendMessageByType)(CGInterface* pInterface, int nType, DWORD dwId, int bSet,
+                                                        DWORD dwValue1, DWORD dwValue2, BYTE byValue,
+                                                        BYTE byKind);                            // 0x777F20
 extern void (__thiscall* CGlobalDataManager_ResetEntryValues)(CGlobalDataManager* pData);           // 0x9277F0
 // CIFSystemMessage (control 68): the channel filter and the line append.
 extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, int nType);          // 0x7B85F0
@@ -649,6 +658,37 @@ void CGInterface::ClearMessageBoxReference(CObj* pWnd)
 {
     if ( pWnd->IsKindOf(&g_CIFMessageBoxRuntimeClass) )
         m_pMessageBox = NULL;
+}
+
+// 0x778960
+void CGInterface::AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem)
+{
+    if ( dwKind != REUSE_DELAY_KIND_ITEM )
+    {
+        m_pItemReuseDelay->AddDelay(dwKind, nTime);
+        return;
+    }
+    if ( !pItem )
+        return;
+    // An item with a cool-time group delays the whole group (also on the skill side), else itself.
+    if ( pItem->byCoolTime )
+    {
+        m_pItemReuseDelay->AddGroupDelay(pItem->byCoolTime, nTime, nTime);
+        CSkillCoolTimeManager_AddGroupCooldown(m_pSkillCoolTime, pItem->byCoolTime, nTime, nTime);
+    }
+    else
+    {
+        m_pItemReuseDelay->AddItemDelay(pItem->dwID, nTime, nTime);
+    }
+}
+
+// 0x778F90
+void CGInterface::SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue)
+{
+    const int INTERFACE_MESSAGE_TIMED_JOB = 14;
+    if ( SGroupWorldConfig* pConfig = g_GlobalDataManager.FindRecordAt2132(dwItemId) )
+        CGInterface_SendMessageByType(this, INTERFACE_MESSAGE_TIMED_JOB, dwItemId, 1, dwValue, pConfig->dwCoolTime,
+                                      1, 0);
 }
 
 // 0x7792E0

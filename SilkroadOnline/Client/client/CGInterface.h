@@ -149,6 +149,11 @@ public:
     void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
     // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
     void  SetTargetingMode(int nMode);
+    // 0x778960: a reuse delay of nTime ms: dwKind other than REUSE_DELAY_KIND_ITEM directly; an item kind
+    // delays the item pItem (or its cool-time group, also on the skill cooldowns).
+    void  AddReuseDelayByType(DWORD dwKind, int nTime, const SItemRecord* pItem);
+    // 0x778F90: interface message 14 (timed job) for dwItemId with dwValue and its configured cool time.
+    void  SendMessageType14ForItem(DWORD dwItemId, DWORD dwValue);
     // 0x7792E0: timer 23 every second on (bOn) / off.
     void  SetTimer23(BYTE bOn);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
