@@ -49,8 +49,6 @@ SGWndRuntimeClass g_CIFPlayerMiniInfoRuntimeClass("CIFPlayerMiniInfo", CIFPlayer
 extern BYTE g_CIFPlayerMiniInfoMessageMap_DBD474;
 
 // --- unported callees ---
-// 0x780EE0 (CGInterface, index OnTargetChanged; unported): the target windows follow dwObjectId.
-extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x7B4800 (CIFPetMiniInfo, index BindPet; unported): the pet mini info shows the COS dwCosId.
 extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
 
@@ -278,7 +276,7 @@ int CIFPlayerMiniInfo::SetVisible(unsigned char bVisible)
 // slot 30 (0x7B4BE0)
 int CIFPlayerMiniInfo::StubReturnZero30(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 {
-    CGInterface_OnTargetChanged(g_pCGInterface, g_pLocalPlayer->m_dwGID);
+    g_pCGInterface->OnTargetChanged(g_pLocalPlayer->m_dwGID);
     return 1;
 }
 

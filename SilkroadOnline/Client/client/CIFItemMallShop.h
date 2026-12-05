@@ -6,6 +6,7 @@
 #include "CIFWnd.h"
 
 struct SGWndRuntimeClass;
+class CIFPageManager;
 class CIFSelectableArea;
 class CMallItemData;
 
@@ -37,12 +38,12 @@ public:
         int nPageCount;         // +0x04 LoadShopItems: ceil(goods / 6)
     };
 
-    // The 12-byte element of m_aList3E4 / m_list3FC (only constructed and destroyed here).
-    struct SListEntry3E4
+    // One silk history line of m_aHistoryEntries / m_list3FC (CIFSilkRecieveList's rows show them).
+    struct SSilkHistoryEntry
     {
-        DWORD dw00;
-        DWORD dw04;
-        DWORD dw08;
+        DWORD dwNumber;         // +0x00 the line number (CIFSilkRecieveListSlot::SetRow)
+        DWORD dwSilk;           // +0x04 the silk amount (summed into the total)
+        DWORD dwPackedTime;     // +0x08 the packed date
     };
 
     typedef LMap<int, CMallItemData*>::Type   SlotItemMap;      // slot -> goods record (owned)
@@ -128,7 +129,7 @@ public:
     DWORD   GetShopGroupId() const          { return m_dwShopGroupId; }
     BYTE    GetShopType() const             { return m_byShopType; }
     CIFWnd* GetDescription() const          { return m_pDescription; }
-    CIFWnd* GetPageManager() const          { return m_pPageManager; }
+    CIFPageManager* GetPageManager() const  { return m_pPageManager; }
     BYTE    GetSelectedTab() const          { return m_bySelectedTab; }
     void    SetShopType(BYTE byType)        { m_byShopType = byType; }
 
@@ -149,16 +150,16 @@ public:
     LVector<DWORD>::Type        m_vecTabIndices;        // +0x394 LoadShopItems: 0, 1, ... per tab
     ShopItemMap                 m_mapShopItems;         // +0x3A4
     LVector<SPageState>::Type   m_vecPages;             // +0x3B0 per tab
-    LList<DWORD>::Type          m_aList3C0[2];          // +0x3C0 (only constructed / destroyed here)
+    LList<CIFWnd*>::Type        m_aHistoryRows[2];      // +0x3C0 the silk list rows (CIFSilkRecieveList)
     LList<DWORD>::Type          m_list3D8;              // +0x3D8
-    LList<SListEntry3E4>::Type  m_aList3E4[2];          // +0x3E4
-    LList<SListEntry3E4>::Type  m_list3FC;              // +0x3FC
+    LList<SSilkHistoryEntry>::Type m_aHistoryEntries[2]; // +0x3E4 the silk history lines (gift / received)
+    LList<SSilkHistoryEntry>::Type m_list3FC;           // +0x3FC
     BYTE                        m_byShopType;           // +0x408 SetShopType
     BYTE                        m_abyPad409[3];         // +0x409
     DWORD                       m_dwShopGroupId;        // +0x40C the RefShop id (LoadShopItems)
     CIFWnd*                     m_pWishListButton;      // +0x410 control 42 ("ShopZzimBtn")
     CIFWnd*                     m_pDescription;         // +0x414 control 41 ("ShopDescription")
-    CIFWnd*                     m_pPageManager;         // +0x418 control 74 ("PageManager", a CIFPageManager)
+    CIFPageManager*             m_pPageManager;         // +0x418 control 74 ("PageManager")
     DWORD                       m_dw41C;                // +0x41C (ctor 0)
     CIFWnd*                     m_pSilkInquiryContent;  // +0x420 control 36 ("SilkInquiryContent")
     CIFWnd*                     m_pSilkInquiryButton;   // +0x424 control 28 ("SilkInquiryBtn")
@@ -179,9 +180,9 @@ C_ASSERT(offsetof(CIFItemMallShop, m_p390)                == 0x390);
 C_ASSERT(offsetof(CIFItemMallShop, m_vecTabIndices)       == 0x394);
 C_ASSERT(offsetof(CIFItemMallShop, m_mapShopItems)        == 0x3A4);
 C_ASSERT(offsetof(CIFItemMallShop, m_vecPages)            == 0x3B0);
-C_ASSERT(offsetof(CIFItemMallShop, m_aList3C0)            == 0x3C0);
+C_ASSERT(offsetof(CIFItemMallShop, m_aHistoryRows)        == 0x3C0);
 C_ASSERT(offsetof(CIFItemMallShop, m_list3D8)             == 0x3D8);
-C_ASSERT(offsetof(CIFItemMallShop, m_aList3E4)            == 0x3E4);
+C_ASSERT(offsetof(CIFItemMallShop, m_aHistoryEntries)     == 0x3E4);
 C_ASSERT(offsetof(CIFItemMallShop, m_list3FC)             == 0x3FC);
 C_ASSERT(offsetof(CIFItemMallShop, m_byShopType)          == 0x408);
 C_ASSERT(offsetof(CIFItemMallShop, m_dwShopGroupId)       == 0x40C);

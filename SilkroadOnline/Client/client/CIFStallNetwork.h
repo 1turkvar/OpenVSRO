@@ -10,6 +10,7 @@ class CIFStallNetworkSlot;
 class CIFComboBox;
 class CIFStatic;
 class CIFButton;
+class CIFPageManager;
 class CStallNetworkData;
 
 // CIFStallNetwork (RTTI .?AVCIFStallNetwork@@, sriflib): the CIF twin of the stall network search
@@ -172,7 +173,7 @@ public:
     CIFComboBox*                            m_pSubcategoryCombo;// +0x828 control 42
     CIFComboBox*                            m_pClassCombo;      // +0x82C control 43
     CIFStatic*                              m_pGoldLabel;       // +0x830 control 55
-    CIFWnd*                                 m_pPageManager;     // +0x834 control 80 (CIFPageManager, unported)
+    CIFPageManager*                         m_pPageManager;     // +0x834 control 80
     CIFButton*                              m_apSortButtons[SORT_KEY_COUNT];  // +0x838 controls 60 .. 65
     CIFStatic*                              m_pSellerCaption;   // +0x850 control 57
     CIFStatic*                              m_pSellerName;      // +0x854 control 58

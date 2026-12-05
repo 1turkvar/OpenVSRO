@@ -25,7 +25,7 @@ CCameraSlid::CCameraSlid()
 {
     // The compiler installs the vftable; the body zeroes the byte, dword, three x87 floats and the
     // +0x28 byte exactly as the original (which interleaves the vptr store among the float zeroes).
-    m_byte04  = 0;
+    m_bTurning  = 0;
     m_pCamera = NULL;
     m_byTurnFlags = 0;
     m_fPitchStep = 0.0f;
@@ -60,7 +60,7 @@ bool CCameraSlid::SetTurnTargetYawPitch(float fFromX, float /*fFromY*/, float fF
         float fStep = (float)(NormalizeAngleDelta(&m_pCamera->fPitch, &m_fTargetPitch) / ((double)m_dwStepUnit * 5.0));
         m_fPitchStep = (float)(fStep * (double)dwDuration);
     }
-    m_byte04 = 1;
+    m_bTurning = 1;
     return true;
 }
 
@@ -78,4 +78,37 @@ float __stdcall NormalizeAngleDelta(float* pFrom, float* pTo)
         *pTo = (float)(*pTo - kTwoPi);
     }
     return (float)(*pTo - *pFrom);
+}
+
+// 0x004DEDD0
+bool CCameraSlid::UpdateTurn()
+{
+    if ( m_byTurnFlags & 1 )
+    {
+        if ( fabs(m_fPitchStep) <= fabs(m_fTargetPitch - m_pCamera->fPitch) )
+        {
+            m_pCamera->fPitch += m_fPitchStep;
+        }
+        else
+        {
+            m_pCamera->fPitch = m_fTargetPitch;
+            m_fPitchStep = 0.0f;
+            m_byTurnFlags &= ~1;
+        }
+    }
+    if ( m_byTurnFlags & 2 )
+    {
+        if ( fabs(m_fYawStep) <= fabs(m_fTargetYaw - m_pCamera->fYaw) )
+        {
+            m_pCamera->fYaw += m_fYawStep;
+        }
+        else
+        {
+            m_pCamera->fYaw = m_fTargetYaw;
+            m_fYawStep = 0.0f;
+            m_byTurnFlags &= ~2;
+        }
+    }
+    m_bTurning = m_byTurnFlags != 0;
+    return m_bTurning != 0;
 }

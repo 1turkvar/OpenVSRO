@@ -1,4 +1,5 @@
 #include "CIFItemMallShop.h"
+#include "CIFPageManager.h"
 #include "CIFSelectableArea.h"
 #include "CGInterface.h"                        // g_pCGInterface (the queued / pending actions)
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (the shops, the stock keys)
@@ -30,11 +31,6 @@ SGWndRuntimeClass g_CIFItemMallShopRuntimeClass("CIFItemMallShop",
 extern BYTE g_CIFItemMallShopMessageMap_DCA968;
 
 // --- unported callees ---
-// CIFPageManager (control 74, unported): set up the page buttons for nPageCount pages; line them up.
-extern void   (__thiscall* CIFPageManager_ConfigurePageButtons)(CIFWnd* pPages, int nArg1, BYTE byArg2,
-                                                                int nArg3);                           // 0x648A80
-extern void   (__thiscall* CIFPageManager_AlignButtons)(CIFWnd* pPages, int nArg);                    // 0x648F30
-extern void   (__thiscall* CIFPageManager_SetPages)(CIFWnd* pPages, int nPage, int nPageCount);        // 0x6490F0
 
 namespace
 {
@@ -202,7 +198,7 @@ void CIFItemMallShop::ResetPages()
 void CIFItemMallShop::UpdatePageCount(BYTE byTab)
 {
     if ( m_pPageManager )
-        CIFPageManager_SetPages(m_pPageManager, 0, m_vecPages.at(byTab).nPageCount);
+        m_pPageManager->SetPages(0, m_vecPages.at(byTab).nPageCount);
 }
 
 // slot 53 (0x7CCF80)
@@ -329,7 +325,7 @@ void CIFItemMallShop::CreateDescription()
 void CIFItemMallShop::CreatePageManager()
 {
     m_resource.CreateControlsFromLayout(LString("PageManager"), this);
-    m_pPageManager = m_resource.FindValueByKey(CONTROL_PAGE_MANAGER, true);
+    m_pPageManager = static_cast<CIFPageManager*>(m_resource.FindValueByKey(CONTROL_PAGE_MANAGER, true));
 }
 
 // 0x7CCD20
@@ -436,8 +432,8 @@ void CIFItemMallShop::LoadShopItems()
 
     if ( m_pPageManager )
     {
-        CIFPageManager_ConfigurePageButtons(m_pPageManager, m_vecPages.at(m_byFirstTabWithItems).nPageCount,
-                                            kPageButtons, kPageButtonStep);
-        CIFPageManager_AlignButtons(m_pPageManager, 1);
+        m_pPageManager->ConfigurePageButtons(m_vecPages.at(m_byFirstTabWithItems).nPageCount,
+                                             kPageButtons, kPageButtonStep);
+        m_pPageManager->AlignButtons(CIFPageManager::ALIGN_CENTER);
     }
 }

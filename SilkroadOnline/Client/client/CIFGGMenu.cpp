@@ -31,8 +31,6 @@ SGWndRuntimeClass g_CIFGGMenuRuntimeClass("CIFGGMenu",
 extern BYTE g_CIFGGMenuMessageMap_DB7D74;
 
 // --- unported callees ---
-// CGInterface (unported): the game guide window or its notice icon brought up to date.
-extern void (__thiscall* CGInterface_ShowGameGuideOrIcon)(CGInterface* pInterface, int nParam1, int nParam2); // 0x79F6F0
 // The player's event guide mask (bit n - 1 for event n).
 extern unsigned __int64 (__thiscall* CICPlayer_GetGuideStateMask)(CICPlayer* pPlayer);  // 0x9D4CB0
 
@@ -417,7 +415,7 @@ void CIFGGMenu::BuildGameGuideSlots()
 // 0x767730
 void CIFGGMenu::BuildEventGuideSlots()
 {
-    CGInterface_ShowGameGuideOrIcon(g_pCGInterface, 0, 0);
+    g_pCGInterface->ShowGameGuideOrIcon(0, 0);
     LList<CGameGuideData*>::Type& lstGuides = g_GlobalDataManager.m_listGameGuide;
     for ( LList<CGameGuideData*>::Type::iterator it = lstGuides.begin(); it != lstGuides.end(); ++it )
     {
@@ -618,7 +616,7 @@ void CIFGGMenu::AddEventGuideSlot(DWORD nEvent)
     m_pScroll->InsertItem(pEntry, INSERT_AT_END, 0);
     m_lstSlots.push_back(pEntry);
     m_mapSlots.insert(SlotMap::value_type(pRecord->dwID, pEntry));
-    CGInterface_ShowGameGuideOrIcon(g_pCGInterface, 0, 0);
+    g_pCGInterface->ShowGameGuideOrIcon(0, 0);
 }
 
 // 0x766340

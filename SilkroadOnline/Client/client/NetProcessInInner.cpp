@@ -75,12 +75,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKi
 extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
 // 0x666850 (CIFSlotWithHelp, index SetBlinkTimer200): the slot blinks (timer 200).
 extern void  (__thiscall* CIFSlotWithHelp_SetBlinkTimer200)(CIFSlotWithHelp* pSlot, BYTE bOn);        // 0x666850
-// 0x778B20 (CGInterface, index HideWnd34AndRefresh).
-extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
-// 0x78D900 (CGInterface, index AddTransientEffect): item pItem (wQuantity pieces) joins the sold-item
-// list (m_listTransientItems) at dwIndex.
-extern void (__thiscall* CGInterface_AddTransientEffect)(CGInterface* pInterface, DWORD dwIndex, CSOItem* pItem,
-                                                         WORD wQuantity);                          // 0x78D900
 // 0x7BCE40 (CIFSkillWithdrawal, index OnConfirm; window 43): the skill withdrawal goes on after its
 // scroll was used.
 extern void (__thiscall* CIFSkillWithdrawal_OnConfirm)(CIFWnd* pWithdrawal);                       // 0x7BCE40
@@ -2566,7 +2560,7 @@ void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
             {
                 CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
                 CSOItem* pItem = pInventory->GetItemAt((BYTE)(op.bySlotFrom - EQUIPMENT_SLOT_COUNT));
-                CGInterface_AddTransientEffect(g_pCGInterface, op.by010, pItem, op.wQuantity);
+                g_pCGInterface->AddTransientEffect(op.by010, pItem, op.wQuantity);
                 SpecialtyStore()->RefreshBuybackSlots();
             }
             if ( op.byOperation == ITEM_OP_BUY_BACK )
@@ -2574,7 +2568,7 @@ void CNetProcessIn::OnItemMoveResult(CMsgStreamBuffer* pMsg)
                 g_pCGInterface->DeleteTransientItem(op.by010);
                 SpecialtyStore()->RefreshBuybackSlots();
             }
-            CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+            g_pCGInterface->HideWnd34AndRefreshEquipState();
             BSDebugOutput(kItemBuySucceeded);
         }
     }
@@ -2631,7 +2625,7 @@ void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation&
                 op.bySlotTo = op.vecSlots.at(0);
                 op.GetContainerKinds(&byFrom, &byTo);
                 ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
-                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                g_pCGInterface->HideWnd34AndRefreshEquipState();
                 BSDebugOutput(kItemBuySucceeded);
             }
             else
@@ -2641,7 +2635,7 @@ void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation&
                     op.bySlotTo = op.vecSlots.at(i);
                     op.GetContainerKinds(&byFrom, &byTo);
                     ApplyItemMove(pMsg, &op, byFrom, byTo, 0);
-                    CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                    g_pCGInterface->HideWnd34AndRefreshEquipState();
                     BSDebugOutput(kItemBuySucceeded);
                 }
             }
@@ -2666,7 +2660,7 @@ void CNetProcessIn::ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation&
                 op.bySlotTo = op.vecSlots.at(i + j * nPerPiece);
                 op.GetContainerKinds(&byFrom, &byTo);
                 ApplyItemMove(pMsg, &op, byFrom, byTo, j);
-                CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+                g_pCGInterface->HideWnd34AndRefreshEquipState();
                 BSDebugOutput(kItemBuySucceeded);
             }
         }

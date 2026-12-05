@@ -39,6 +39,8 @@ class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
 class CIFCameraDataWnd;
 class CIFCameraDataMainWnd;
+class CICharactor;
+struct SAbnormalState;
 struct SItemRecord;
 struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
@@ -171,7 +173,7 @@ public:
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
-    // 0x777C10 (unported): pszText in the system message window in colour dwColor (the debug console's
+    // 0x777C10: pszText in the chat viewer (control 1, slot 49) in colour dwColor (the debug console's
     // "IsAttack" results).
     void  ShowColoredSystemMessage(const wchar_t* pszText, DWORD dwColor, int nArg);
     // 0x7780C0 (ECX unused): the colour tier of a level byLevel against the local player's: 0 seven or
@@ -563,18 +565,132 @@ public:
     // (SetHideAllWndsMode 0x79DFF0 looks them up by id / ToggleAllWindows 0x79E1A0); empty while the mode is off.
     static LVector<DWORD>::Type s_vecHiddenWindows;
 
-    // --- not ported yet (bodies in later units; see the queue release notes) ---
-    void  ArrangeWindows();                                                 // 0x79F030
-    void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
-    void  SetCameraMode(int nMode);                                       // 0x780420
-    void  CycleCameraMode(int nParam);                                    // 0x780590
+    // --- the input / camera / selection paths (address order) ---
+    // 0x777A20: refresh the supporter chat window (161) when it exists.
+    void  RefreshWnd161();
+    // 0x777F00: the under-menu bar takes the pending quick slots.
+    void  RefreshQuickSlotBar();
+    // 0x7781B0
+    void  ShowSystemMessageByType(int nType, const wchar_t* pszText);
+    // 0x778310: the command code of the key *pnKey (the arrows as they are; a letter / digit key by its
+    // scan code, bits 16..23 of *pdwKeyData, which also rewrites *pnKey) through the hotkey bindings
+    // (m_adwPrimaryKeyBinding); -1 for no hotkey (also for the letter keys while m_bCameraFlag3CE is 1).
+    int   TranslateHotkeyToCommand(int* pnKey, const DWORD* pdwKeyData);
+    // 0x778B20: hide window 34 and refresh the equipment condition image (157).
+    void  HideWnd34AndRefreshEquipState();
+    // 0x778FF0: the mouse while targeting: a move with the turn button held turns the camera (and the
+    // item targeting follows the cursor), a left click runs the targeting action. FALSE when not
+    // targeting.
+    BOOL  HandleTargetingMouseInput(const MSG* pMsg);
+    // 0x7791A0: the wheel zoom while targeting; FALSE when not targeting.
+    BOOL  HandleTargetingMouseWheel(int nKeys, int nDelta, int x, int y);
+    // 0x77A220 (index ClassifyElapsedTime; thiscall on the threshold pair of GetFatigueThresholds): 0 up
+    // to pbyHours[0] hours of wSeconds, 1 up to pbyHours[1] hours, 2 beyond.
+    static int ClassifyFatigueTime(const BYTE* pbyHours, WORD wSeconds);
+    // 0x7796D0: stop the free-PVP cape timers (27..31), reset the cape boxes, then show the local
+    // player's cape (its box checked; with bShowEffect its effect) or, without one, its name effects.
+    void  RefreshPlayerActionState(int bShowEffect);
+    // 0x77B000: clear the magic states, the Hwan animation, the delay gauges, the COS controls and the
+    // item reuse delays (a teleport / a new character).
+    void  ResetInteractionWindows();
+    // 0x77B540: close the message boxes, the enchant window and the stall network.
+    void  CloseInteractionWindows();
+    // 0x77B5E0: select the player under the cursor of pMsg (Shift: also an unpickable one); FALSE when
+    // the local player is dead or no player is there.
+    BOOL  SelectPlayerUnderCursor(const MSG* pMsg);
+    // 0x77C9F0: the Tab target: the next player beyond the selection's distance, else the nearest one;
+    // 0 for none.
+    DWORD FindNextTarget();
+    // 0x77D8D0 (message map, WM_KEYUP): the released arrows stop the movement, 'V' / 'Z' end the
+    // capture mode / the item names; the debug camera keys (NumPad 1..4, F8) while m_bCameraFlag3CE.
+    int   OnKeyUp(int nChar, int nRepCnt, DWORD dwFlags);
+    // 0x77B660: start the item reuse delay and the skill cooldown of group byGroup.
+    void  UpdateActionControllers(BYTE byGroup, int nRemainTime, int nTotalTime);
+    // 0x77B7D0: turn the camera towards the object dwTargetId.
+    void  TurnCameraToTarget(DWORD dwTargetId);
+    // 0x77E730: clear the interface state set and hide the exchange, NPC store, storage and main popup.
+    void  HideMainPopupWindows();
+    // 0x77F150 (index ClearPendingActionAndNotify): stop the logout countdown with its notice.
+    void  CancelLogoutCountdown();
+    // 0x77F230 (stdcall in the original): the party hotkeys: '1' selects the local player, '2'.. the
+    // party members of the quick party window; FALSE without such a member.
+    BOOL  SelectPartyMemberByHotkey(int nKey);
+    // 0x780420: camera mode nMode (0 free, 1 third person, 2 quarter view) with its notice.
+    void  SetCameraMode(int nMode);
+    // 0x780590: the next (-1) / previous (-2) camera mode, or nMode itself.
+    void  CycleCameraMode(int nMode);
+    // 0x780EE0: dwTargetId is the selection of the target and quick party windows; the dead local player
+    // selected opens the revive box.
+    void  OnTargetChanged(DWORD dwTargetId);
     // 0x780FE0: the logout countdown (timer 9, every second): byMode at +0x39C, nSeconds at +0x3A0, the
     // remaining time as a notice and an error-type system message.
     void  StartLogoutCountdown(BYTE byMode, int nSeconds);
-    void  SetFortressReviveCount(int nCount);                               // 0x781120
-    void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
-    void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
+    // 0x781120: the fortress revive countdown (timer 22) from nCount with its notice.
+    void  SetFortressReviveCount(int nCount);
+    // 0x781250 (index StartTimer13): the guild war end countdown (timer 13) from bySeconds.
+    void  StartGuildWarEndCountdown(BYTE bySeconds);
+    // 0x782620 (index CreateMessageBox): replace window 31 by a new skill practice (kinds 0 / 3) or
+    // skill removal box (1 / 4), raise and centre it; the window.
+    CIFWnd* CreatePracticeBox(int nKind);
+    // 0x783610: move the follow look-at point and the camera working positions by *pOffset; the region
+    // title follows the local player's region.
+    void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);
+    // 0x7836D0: the local player's abnormal states become dwMask (pSlots: the state of each bit): the
+    // magic state board follows, a state that came or went is announced.
+    void  ApplyOptionMask(DWORD dwMask, int nUnused, const LVector<SAbnormalState>::Type* pSlots);
+    // 0x7851E0 (index ClearInterfaceOwnedTree): free every owned data block and empty the map.
+    void  ClearOwnedData();
+    // 0x787860: leaving the game world: stop the music, close every game window and COS interface,
+    // clear the drop items and the owned data.
+    void  CloseInterfaceWindows();
+    // 0x788180: the logout countdown ran out: save the window positions and the block list, then quit
+    // (mode 1) or go back to the title (mode 2, a new session).
+    void  LeaveGame();
+    // 0x788FB0: remove the highlight entities of m_listTargetHighlights except dwKeepId.
+    void  RemoveTargetHighlights(DWORD dwKeepId);
+    // 0x7890C0 (index ClearPendingObjectList): remove every highlight entity and empty the list.
+    void  ClearTargetHighlights();
+    // 0x78AE00: a key released while targeting: Escape ends the targeting mode. FALSE when not targeting.
+    BOOL  HandleTargetingKeyUp(int nChar, int nRepCnt, DWORD dwFlags);
+    // 0x78B660 (message map, WM_CHAR): '~' toggles the console; Enter focuses the console or the chat
+    // input, Escape runs HandleEscape (keys that are no hotkey).
+    int   OnChar(int nChar, int nRepCnt, DWORD dwFlags);
+    // 0x78B710 (index ClearItemListReturn): a copy of the transient item list.
+    LList<CSOItem*>::Type GetTransientItemList();
+    // 0x78D900: keep a copy of pItem with wQuantity in the transient (buy-back) list (at most five, the
+    // oldest goes); byIndex 0xFF keeps it nowhere.
+    void  AddTransientEffect(BYTE byIndex, const CSOItem* pItem, WORD wQuantity);
+    // 0x78DEF0: pull the camera in front of the world geometry between the look-at point and the eye.
+    void  UpdateCameraCollision(BYTE bUnused);
+    // 0x78E0E0: the debug camera paths: m_bCameraFlag3CD plays the camera data scenario,
+    // m_bCameraFlag3CE flies the camera with the keys.
+    void  UpdateCameraMotion();
+    // 0x78E5D0: the socket cursors (174 / 175) cancel the socket operation of the enchant window.
+    void  CancelTargetMenuAction();
+    // 0x78EAE0: the Tab key may select pTarget: alive, not selected, attackable (in a fortress war: a
+    // player of a foreign, non-allied guild).
+    BOOL  CanCycleToTarget(CICharactor* pTarget);
+    // 0x78F7C0: stop the moving local character (request 0x7074 {2}), at most every 2 s.
+    void  RequestStopMovement();
+    // 0x79DFF0: bHide hides every visible child window (remembered in s_vecHiddenWindows, the target
+    // window excepted); off shows the remembered ones again.
+    void  SetHideAllWndsMode(BYTE bHide);
+    // 0x79E1A0: flip the hide-all-windows mode.
+    void  ToggleAllWindows();
+    // 0x79E350: close the window an escape closes (target click mode, the talk's storage / store, the NPC
+    // window, the skill withdrawal window), then end the interface state set.
+    void  OnEscapeCloseWnds();
+    // 0x79E490: open the game guide (created hidden the first time) at topic nTopic; bShow shows it.
+    void  ShowGameGuideTopic(int nTopic, int bShow);
+    // 0x79E510: create and show the trade information window (159, layout "TradeInfo"); close it.
+    void  ToggleTradeInfoWnd(BYTE bOpen);
+    // 0x79F030 (unported)
+    void  ArrangeWindows();
+    // 0x79F690: the help key: close the game guide or open it.
+    void  ToggleHelpWindow();
+    // 0x79F6F0: create the game guide hidden when missing; a topic opens it there (game option 0x19) or
+    // shows the event guide icon at that state.
+    void  ShowGameGuideOrIcon(int nTopic, int nUnused);
 
 public:
     CInterfaceResource m_windows;                 // +0x36C the panels (resinfo\ginterface.txt), by control id
@@ -630,7 +746,7 @@ public:
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer
-    DWORD  m_dw4F0;                               // +0x4F0
+    DWORD  m_dwShownAbnormalMask;                 // +0x4F0 the abnormal states ApplyOptionMask last showed
     DWORD  m_dw4F4;                               // +0x4F4
     BYTE   m_by4F8;                               // +0x4F8
     BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
@@ -686,7 +802,7 @@ public:
     CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
     CGWnd* m_pWnd30;                              // +0x724 control 30
     CGWnd* m_pMainPopupWnd;                       // +0x728 control 25
-    CIFMessageBox* m_pMessageBox;                 // +0x72C control 31 (CreateMessageBox 0x782620)
+    CIFWnd* m_pMessageBox;                        // +0x72C control 31: the layout's box, replaced by a practice box (CreatePracticeBox 0x782620)
     CIFHelperBubbleWindow* m_pHelperBubble;       // +0x730 the tooltip bubble (control 97)
     CGWnd* m_pWnd103;                             // +0x734 control 103
     DWORD  m_dw738;                               // +0x738

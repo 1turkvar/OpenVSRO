@@ -1,4 +1,5 @@
 #include "CIFItemMallShopSlot.h"
+#include "CIFItemMallZzim.h"                    // g_CIFItemMallZzimRuntimeClass
 #include "CIFItemMall.h"
 #include "CIFItemMallShop.h"
 #include "CIFButton.h"
@@ -36,8 +37,6 @@ SGWndRuntimeClass g_CIFItemMallShopSlotRuntimeClass("CIFItemMallShopSlot",
 extern BYTE g_CIFItemMallShopSlotMessageMap_DCAB38;
 
 // --- unported classes ---
-// 0x00EEC4A8: the CIFItemMallZzim (the wish list page, a CIFItemMallShop) runtime-class record.
-extern SGWndRuntimeClass g_CIFItemMallZzimRuntimeClass;
 
 namespace
 {

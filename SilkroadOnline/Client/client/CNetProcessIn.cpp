@@ -6,13 +6,6 @@
 #include "CPSMission.h"                 // g_pGameProcess
 #include "BSLib/BSDebug.h"              // BSDebugOutput
 
-// --- unported callees ---
-// 0x788180 (CGInterface, index LeaveGame): leave the game.
-extern void (__thiscall* CGInterface_LeaveGame)(CGInterface* pInterface);                       // 0x788180
-// 0x77B540 / 0x787860 (CGInterface, index CloseInteractionWindows / CloseInterfaceWindows).
-extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
-extern void (__thiscall* CGInterface_CloseInterfaceWindows)(CGInterface* pInterface);           // 0x787860
-
 namespace
 {
     const WORD  MSG_RESET_CLIENT_ACK = 0x34B6;   // the answer of OnResetClientRequest
@@ -307,7 +300,7 @@ void CNetProcessIn::OnIgnore(CMsgStreamBuffer* /*pMsg*/)
 // 0x86D550
 void CNetProcessIn::OnLeaveGame(CMsgStreamBuffer* /*pMsg*/)
 {
-    CGInterface_LeaveGame(g_pCGInterface);
+    g_pCGInterface->LeaveGame();
 }
 
 // 0x86DAB0
@@ -317,8 +310,8 @@ void CNetProcessIn::OnResetClient(CMsgStreamBuffer* pMsg)
     *pMsg >> wRegionId;
     CGWnd::SetDragWindow(NULL);
     BSDebugOutput("OnResetClient : %d", wRegionId);
-    CGInterface_CloseInteractionWindows(g_pCGInterface);
-    CGInterface_CloseInterfaceWindows(g_pCGInterface);
+    g_pCGInterface->CloseInteractionWindows();
+    g_pCGInterface->CloseInterfaceWindows();
     g_pGameProcess->ShowRegionLoadingScreen(wRegionId);
     ClearObjectLists();
     m_pChunkStream->ResetCursors();
