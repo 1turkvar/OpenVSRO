@@ -66,8 +66,6 @@ extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, 
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
 extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-extern void (__thiscall* CCharacterDependentData_CollectPartyObjects)(CCharacterDependentData* pData,
-                                                                      LVector<CIGIDObject*>::Type* pOut); // 0x998F70
 // The skill decoration factory (data-section function pointer), the skill action starters on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -1345,7 +1343,7 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
     {
         // Link mode: every other party member gets the link-start effect carrying this user's GID.
         LVector<CIGIDObject*>::Type partyObjects;
-        CCharacterDependentData_CollectPartyObjects(&g_charDependentData, &partyObjects);
+        g_charDependentData.CollectPartyObjects(&partyObjects);
         DWORD dwOwnGID = m_dwGID;
         BYTE byZero = 0;
         for (BYTE byIndex = 0; byIndex < partyObjects.size(); ++byIndex)

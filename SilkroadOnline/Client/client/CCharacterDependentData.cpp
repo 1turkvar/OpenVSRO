@@ -6,6 +6,9 @@
 #include "CICPlayer.h"              // g_pLocalPlayer
 #include "CGlobalDataManager.h"     // g_GlobalDataManager (IsFortressWarActive)
 #include "SHostileGuildWar.h"       // the hostile guild entries
+#include "StringConvert.h"          // MultiToWide / MultiToLWString
+#include "CIGIDObject.h"            // GetGidObjectByName
+#include "CICharactor.h"            // GetStealthKind (the life state)
 
 // 0x00EEEBD8: the one instance (CRT initialiser 0xD75D85, atexit destructor 0xD7CD30).
 CCharacterDependentData g_charDependentData;
@@ -306,6 +309,130 @@ void CCharacterDependentData::SetPartyLeader(DWORD dwLeaderId)
     }
     // BUG(CL-2012): the original goes on with the end iterator when the leader is not a member
     // (checked-iterator failure); the port leaves the list unchanged.
+}
+
+// 0x99A2E0
+void CCharacterDependentData::AddPartyMember(SPartyMemberPacket packet)
+{
+    SPartyMember member;
+    member.dwPlayerId = packet.dwPlayerId;
+    member.dwLevel    = packet.byLevel;
+    member.nHealth    = packet.byHealthMana & 0x0F;
+    member.nMaxHealth = packet.nMaxHealth;
+    member.nMana      = packet.byHealthMana >> 4;
+    member.nMaxMana   = packet.nMaxMana;
+    MultiToWide(packet.strName.c_str(), &member.strName);
+    MultiToWide(packet.strGuildName.c_str(), &member.strGuildName);
+    member.fPosX           = (float)packet.nPosX;
+    member.fPosY           = (float)packet.nPosY;
+    member.fPosZ           = (float)packet.nPosZ;
+    member.wRegionId       = packet.wRegionId;
+    member.dwPositionExtra = packet.dwPositionExtra;
+    member.dwState1        = packet.dwState1;
+    member.dwState2        = packet.dwState2;
+    member.nSlotIndex      = m_party.nMemberCount;
+    ++m_party.nMemberCount;
+    Assert(m_party.nMemberCount <= 8, 226, "party usernum > 8");
+    m_party.listMembers.push_back(member);
+
+    LString strLabelText;
+    if (m_party.by0C)
+        strLabelText = LString("*") + packet.strName;
+    else
+        strLabelText = packet.strName;
+
+    CGFontTexture* pLabel = new CGFontTexture;
+    pLabel->SetTextFromString(strLabelText);
+    m_party.hashNameLabels.insert(LHashMap<LWString, CGFontTexture*>::Type::value_type(
+        MultiToLWString(packet.strName.c_str()), pLabel));
+
+    m_party.mapMemberNames[member.dwPlayerId] = member.strName;
+}
+
+// 0x998CB0
+void CCharacterDependentData::RemovePartyMember(DWORD dwPlayerId)
+{
+    LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin();
+    for (; it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 262, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+            break;
+    }
+
+    if (it != m_party.listMembers.end())
+    {
+        LHashMap<LWString, CGFontTexture*>::Type::iterator itLabel = m_party.hashNameLabels.find(it->strName);
+        delete itLabel->second;
+        m_party.hashNameLabels.erase(itLabel);
+
+        int nRemovedSlot = it->nSlotIndex;
+        --m_party.nMemberCount;
+        m_party.listMembers.erase(it);
+        for (LList<SPartyMember>::Type::iterator itRest = m_party.listMembers.begin();
+             itRest != m_party.listMembers.end(); ++itRest)
+        {
+            CheckPartyMemberName(*itRest, 292, s_szNameSizeZero);
+            if (itRest->nSlotIndex > nRemovedSlot)
+                --itRest->nSlotIndex;
+        }
+    }
+    else
+    {
+        // The original asserts with an empty text (0xDE14EC) and the id as its argument.
+        Assert(false, 304, "");
+    }
+
+    LMap<DWORD, LWString>::Type::iterator itName = m_party.mapMemberNames.find(dwPlayerId);
+    if (itName != m_party.mapMemberNames.end())
+        m_party.mapMemberNames.erase(itName);
+}
+
+// 0x992490: the original walks copies of the members (for the name check).
+bool CCharacterDependentData::SwapPartyMemberSlots(DWORD dwPlayerId1, DWORD dwPlayerId2)
+{
+    LList<SPartyMember>::Type::iterator itFirst = m_party.listMembers.begin();
+    for (; itFirst != m_party.listMembers.end(); ++itFirst)
+    {
+        CheckPartyMemberName(*itFirst, 599, s_szNameSizeZero2);
+        if (itFirst->dwPlayerId == dwPlayerId1)
+            break;
+    }
+    if (itFirst == m_party.listMembers.end())
+        return false;
+
+    LList<SPartyMember>::Type::iterator itSecond = m_party.listMembers.begin();
+    for (; itSecond != m_party.listMembers.end(); ++itSecond)
+    {
+        CheckPartyMemberName(*itSecond, 614, s_szNameSizeZero2);
+        if (itSecond->dwPlayerId == dwPlayerId2)
+            break;
+    }
+    if (itSecond == m_party.listMembers.end())
+        return false;
+
+    int nSlot = itFirst->nSlotIndex;
+    itFirst->nSlotIndex  = itSecond->nSlotIndex;
+    itSecond->nSlotIndex = nSlot;
+    return true;
+}
+
+// 0x998F70
+void CCharacterDependentData::CollectPartyObjects(LVector<CIGIDObject*>::Type* pOut)
+{
+    pOut->clear();
+    for (LMap<DWORD, LWString>::Type::iterator it = m_party.mapMemberNames.begin();
+         it != m_party.mapMemberNames.end(); ++it)
+    {
+        LWString strName = it->second;
+        CIGIDObject* pObject = CIGIDObject::GetGidObjectByName(strName);
+        if (pObject)
+        {
+            BYTE byLifeState = static_cast<CICharactor*>(pObject)->GetStealthKind();
+            if (byLifeState == 3 || byLifeState == 2)
+                pOut->push_back(pObject);
+        }
+    }
 }
 
 // --- friends --------------------------------------------------------------------------------------

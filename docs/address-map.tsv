@@ -26262,3 +26262,8 @@ sro_client	0x98c720	sub_98C720	SStoredEntry::SStoredEntry
 sro_client	0x98b060	sub_98B060	SStoredEntry::~SStoredEntry
 sro_client	0x99bf50	sub_99BF50	STrainingCampInfo::STrainingCampInfo
 sro_client	0x99b7b0	sub_99B7B0	STrainingCampInfo::~STrainingCampInfo
+sro_client	0x99a2e0	sub_99A2E0	CCharacterDependentData::AddPartyMember
+sro_client	0x998cb0	sub_998CB0	CCharacterDependentData::RemovePartyMember
+sro_client	0x992490	sub_992490	CCharacterDependentData::SwapPartyMemberSlots
+sro_client	0x998f70	sub_998F70	CCharacterDependentData::CollectPartyObjects
+sro_client	0x65fe90	sub_65FE90	SPartyMemberPacket::~SPartyMemberPacket

@@ -16,6 +16,9 @@
 #include "STrainingCampValue.h"
 #include "SGuildPositionRecord.h"
 #include "SGuildWarDef.h"
+#include "SPartyMemberPacket.h"
+
+class CIGIDObject;
 
 // CCharacterDependentData: the data of the logged-in character that the server streams after the
 // character select (party, party matching, guild, alliance, hostile guilds, votes, friends, stored
@@ -71,6 +74,15 @@ public:
     bool          HasPartyMemberNamed(const LWString& strName);
     // 0x9958A0: set the party master and move its member to the front of the list.
     void          SetPartyLeader(DWORD dwLeaderId);
+    // 0x99A2E0: append a member (window slot = the old member count) with its name label and its
+    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set.
+    void          AddPartyMember(SPartyMemberPacket packet);
+    // 0x998CB0: remove the member dwPlayerId (its label too) and close the window-slot gap.
+    void          RemovePartyMember(DWORD dwPlayerId);
+    // 0x992490: swap the window slots of two members; false when either is missing.
+    bool          SwapPartyMemberSlots(DWORD dwPlayerId1, DWORD dwPlayerId2);
+    // 0x998F70: the game objects of the named members that are alive or down (life state 3 / 2).
+    void          CollectPartyObjects(LVector<CIGIDObject*>::Type* pOut);
 
     // --- friends -----------------------------------------------------------------------------
     void          ClearFriends();                                                       // 0x9970E0
@@ -186,12 +198,11 @@ public:
     STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
 
-    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): AddPartyMember 0x99A2E0,
-    // RemovePartyMember 0x998CB0, SwapPartyMemberSlots 0x992490, CollectPartyObjects 0x998F70,
-    // AddGuildMember 0x9961A0, ReadGuildData 0x9965E0, ReadFriends 0x9993B0, ReadStoredEntries
-    // 0x9976A0, ReadAllianceGuilds 0x99A810, ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers
-    // 0x999550, ReadTrainingCampData 0x99ACE0, ReadVoteResult 0x99D920, RecomputeGuildMemberRanks
-    // 0x99C3E0, BuildCharacterReferenceIndexes 0x99C5B0.
+    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): AddGuildMember 0x9961A0,
+    // ReadGuildData 0x9965E0, ReadFriends 0x9993B0, ReadStoredEntries 0x9976A0, ReadAllianceGuilds
+    // 0x99A810, ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers 0x999550, ReadTrainingCampData
+    // 0x99ACE0, ReadVoteResult 0x99D920, RecomputeGuildMemberRanks 0x99C3E0,
+    // BuildCharacterReferenceIndexes 0x99C5B0.
 
 public:
     SPartyInfo                                      m_party;                   // +0x020
