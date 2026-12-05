@@ -150,6 +150,8 @@ public:
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x778210 (cdecl varargs): a formatted ShowSystemMessageByType line of channel nType.
+    void __cdecl ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...);
     // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
     // with alpha nAlpha, colour dwColor and the append flag nArg5.
     void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
@@ -510,7 +512,6 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...); // 0x778210 (cdecl)
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590

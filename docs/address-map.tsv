@@ -30487,3 +30487,4 @@ sro_client	0x56eeb0	sub_56EEB0	CAlchemyMgrDecompAccessory::SendCancelRequest
 sro_client	0x56ef90	sub_56EF90	CAlchemyMgrDecompEquipment::SendCancelRequest
 sro_client	0x56f010	sub_56F010	CAlchemyMgrManufacturing::SendCancelRequest
 sro_client	0x578090	sub_578090	CAlchemyMgrReinforce::SendCancelRequest
+sro_client	0x778210	sub_778210	CGInterface::ShowSystemMessageFormat

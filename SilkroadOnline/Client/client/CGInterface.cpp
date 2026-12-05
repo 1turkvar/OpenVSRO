@@ -761,6 +761,17 @@ void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int n
         CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
 }
 
+// 0x778210: printf-style ShowSystemMessageByType (1024-character buffer).
+void __cdecl CGInterface::ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...)
+{
+    wchar_t szText[SYSTEM_MESSAGE_FORMAT_CHARS];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
+    va_end(args);
+    ShowSystemMessageByType(nType, szText);
+}
+
 // 0x778280
 void __cdecl CGInterface::ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5,
                                                        const wchar_t* pszFormat, ...)
