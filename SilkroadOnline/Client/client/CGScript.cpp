@@ -4915,3 +4915,11 @@ int CGScript::SpawnEuropeIntroObjects()
     SpawnRandomObjects(kEuropeIntroCrowd, kEuropeIntroAreasUsed, kEuropeIntroAreas);
     return 1;
 }
+
+// 0x515FC0
+void CGScript::DestroyAllScripts()
+{
+    for ( LSet<CGScript*>::Type::iterator it = s_setInstances.begin(); it != s_setInstances.end(); ++it )
+        CGWnd::ScheduleWindowDelete(*it);
+    s_setInstances.clear();
+}
