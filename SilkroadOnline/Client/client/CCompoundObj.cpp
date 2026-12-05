@@ -110,9 +110,8 @@ struct IMixerCallback
 extern CMemPool<0x5330303030320000ui64, CRTGeometry,   1000, 1> g_geometryPool;   // 0x1114100
 extern CMemPool<0x5330303030330000ui64, CRTSkeleton,   1000, 1> g_skeletonPool;   // 0x1114158
 extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;  // 0x1114208
-// The particle modifiers of m_paletteModifiers (New 0xC28360 = alloc + the CRTModParticle ctor 0xC779C0;
-// Delete inlined in 0xC2BD20 / 0xC29050).
-extern CMemPool<0x5330303031330000ui64, CRTModParticle, 1000, 1> g_modParticlePool; // 0x11149E8 ("S00013")
+// The particle modifiers of m_paletteModifiers: g_modParticlePool (CRTModParticle.h; Delete inlined in
+// 0xC2BD20 / 0xC29050).
 
 extern char g_aniMixerPool;   // 0x11141B0  CMemPool<...,CAniMixer,1000,1> block
 extern CAniMixer* (__thiscall* PoolAllocAniMixer)(void* pool);                 // 0xC28280

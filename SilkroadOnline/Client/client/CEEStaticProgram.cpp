@@ -34,3 +34,10 @@ void CEEStaticProgram::RebuildCommands()
     for (LList<SEESourceRecord*>::Type::iterator it = m_sources.begin(); it != m_sources.end(); ++it)
         m_commands.push_back((*it)->CreateCommand());
 }
+
+// 0xCA3510
+void CEEStaticProgram::Execute(void* pTarget)
+{
+    for (LList<IEECommand*>::Type::iterator it = m_commands.begin(); it != m_commands.end(); ++it)
+        (*it)->Execute(pTarget);
+}

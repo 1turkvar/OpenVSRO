@@ -73,23 +73,15 @@
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
-// 0x778B20 (CGInterface, index HideWnd34AndRefresh).
-extern void (__thiscall* CGInterface_HideWnd34AndRefresh)(CGInterface* pInterface);                 // 0x778B20
 // 0x7836D0 (CGInterface, index ApplyOptionMask): the abnormal states dwMask of the local player.
 extern void (__thiscall* CGInterface_ApplyOptionMask)(CGInterface* pInterface, DWORD dwMask, int nArg,
                                                       LMap<DWORD, SAbnormalState>::Type* pStates); // 0x7836D0
-// The interface's state windows touched by OnCharacterStateRefresh.
-extern void (__thiscall* CGInterface_CloseInteractionWindows)(CGInterface* pInterface);         // 0x77B540
-extern void (__thiscall* CGInterface_ResetInteractionWindows)(CGInterface* pInterface);         // 0x77B000
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
-// 0x780EE0 / 0x7890C0 (CGInterface, index OnTargetChanged / ClearPendingObjectList).
-extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
-extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
@@ -1509,7 +1501,7 @@ void CNetProcessIn::OnItemDurability(CMsgStreamBuffer* pMsg)
         }
         item.SetDurability(dwDurability);
         pEquipment->UpdateEquipSlot(bySlot, &item);
-        CGInterface_HideWnd34AndRefresh(g_pCGInterface);
+        g_pCGInterface->HideWnd34AndRefreshEquipState();
     }
     else if ( bySlot < INVENTORY_SLOT_END )
     {
@@ -1554,7 +1546,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
                 if ( g_pCIFTimeDrivenWnd )
                     static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
                 CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 0);
-                CGInterface_CloseInteractionWindows(g_pCGInterface);
+                g_pCGInterface->CloseInteractionWindows();
             }
         }
         else if ( byValue == LIFE_STATE_DEAD )
@@ -1562,7 +1554,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             if ( bOwn )
             {
                 g_pGameProcess->SetState(1);                                  // inline setter 0x84AB10
-                CGInterface_ResetInteractionWindows(g_pCGInterface);
+                g_pCGInterface->ResetInteractionWindows();
             }
             pCharactor->AddTimer(TIMER_DEAD_BODY, DEAD_BODY_MS);
         }
@@ -1810,7 +1802,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
                 if ( g_pCGInterface->m_nTargetingMode == TARGETING_FORTRESS_ITEM && dwGID == g_dwLocalPlayerGID && pBoard )
                 {
                     CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_FORTRESS_ITEM);
-                    CGInterface_ClearPendingObjectList(g_pCGInterface);
+                    g_pCGInterface->ClearTargetHighlights();
                     g_pCGInterface->SetTargetingMode(0);
                     LWString strText(g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_INTERRUPT")->c_str());
                     g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
@@ -1865,7 +1857,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
         if ( CICPlayer::IsLocalPlayer(pCharactor) )
             CGInterface_ApplyOptionMask(g_pCGInterface, dwStateMask, 1, &pCharactor->m_abnormalStates);
         if ( (dwStateMask & ABNORMAL_STATE_TARGET_LOST) && CICPlayer::IsLocalPlayer(pCharactor) && g_pCGInterface )
-            CGInterface_OnTargetChanged(g_pCGInterface, 0);
+            g_pCGInterface->OnTargetChanged(0);
         if ( bOwn )
         {
             CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;

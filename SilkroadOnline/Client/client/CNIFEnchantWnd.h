@@ -4,6 +4,7 @@
 #include "CNIFMainFrame.h"
 
 class CNIFAlchemyWnd;
+class CSOItem;
 
 struct SGWndRuntimeClass;
 
@@ -63,6 +64,11 @@ public:
     // the plus level went down from nPrevOptLevel, bit 1: the durability went down from
     // nPrevDurability; neither: plain failure), 0x40 the item broke.
     static void ShowReinforceResult(BYTE bySlot, BYTE byFlags, int nPrevDurability, int nPrevOptLevel);
+    // 0x594F40 (the alchemy result 0x872CD0, after ShowReinforceResult): the stat and magic-option
+    // changes of pNewItem against CNIFAlchemyWnd::s_reinforceItem as system messages: the attribute
+    // the ingredient named (s_strReinforceParam) as changed / appended, the others as assimilated.
+    // Only while s_bQuietSuccess is set.
+    static void ShowItemStatChangeMessages(CSOItem* pNewItem);
 
     // 0x00EE82D0: no success message (no writer in the dumps).
     static BYTE s_bQuietSuccess;

@@ -1,4 +1,5 @@
 #include "CIFItemMall.h"
+#include "CIFItemMallShop.h"
 #include "CIFSelectableArea.h"
 #include "CIFMessageBox.h"
 #include "CIFEdit.h"                            // SetMaxNumber / SetClampToMax of the silk-point edit
@@ -53,11 +54,6 @@ SGWndRuntimeClass g_CIFItemMallRuntimeClass("CIFItemMall", CIFItemMall::CreateOb
 extern BYTE g_CIFItemMallMessageMap_DC88E4;
 
 // --- unported callees ---
-// CIFItemMallShop (unported; base CIFWnd): slot 49 (any item in the shop group), slot 51 (every tab
-// back to its first page) and the inline shop-group getter (+0x40C).
-extern BYTE  (__thiscall* CIFItemMallShop_HasShopItems)(CIFWnd* pShop);                    // 0x7CD040
-extern void  (__thiscall* CIFItemMallShop_ResetPages)(CIFWnd* pShop);                      // 0x7CCEE0
-extern DWORD (__thiscall* CIFItemMallShop_GetCategoryId)(CIFWnd* pShop);                   // 0x7BD090
 // CIFSilkBuyList / CIFSilkRecieveList (unported): a history request is outstanding; the receive
 // list asks the silk history again (request 0x711A, index SendPacket711A_FF02).
 extern BYTE  (__thiscall* CIFSilkBuyList_IsRequestPending)(CIFWnd* pList);                 // 0x7D3B90
@@ -311,7 +307,7 @@ char CIFItemMall::OnCreate(int nParam)
         pTab->SetLayoutValue1(1);
         pTab->SetLayoutValue2(0);
 
-        if ( i == CATEGORY_CHOICE_LIST || CIFItemMallShop_HasShopItems(m_apShopWindows[i]) )
+        if ( i == CATEGORY_CHOICE_LIST || static_cast<CIFItemMallShop*>(m_apShopWindows[i])->HasShopItems() )
         {
             pIcon->SetStateTextures(LString(s_aszCategoryIcons[i]), LString(s_aszCategoryIcons[i]),
                                     LString(""));
@@ -589,7 +585,7 @@ void CIFItemMall::SelectCategory(BYTE nCategory)
             m_ppCategoryTabs[i]->SetSelected(1);
             m_ppCategoryIcons[i]->SetSelected(1);
             m_apShopWindows[i]->SetVisible(1);
-            CIFItemMallShop_ResetPages(m_apShopWindows[i]);   // slot 51
+            static_cast<CIFItemMallShop*>(m_apShopWindows[i])->ResetPages();   // slot 51
         }
         else
         {
@@ -613,7 +609,7 @@ CIFWnd* CIFItemMall::FindCategoryWindow(DWORD dwShopId)
     }
     for ( int i = 0; i < CATEGORY_COUNT; ++i )
     {
-        if ( CIFItemMallShop_GetCategoryId(m_apShopWindows[i]) == dwShopId )
+        if ( static_cast<CIFItemMallShop*>(m_apShopWindows[i])->GetShopGroupId() == dwShopId )
             return m_apShopWindows[i];
     }
     return NULL;

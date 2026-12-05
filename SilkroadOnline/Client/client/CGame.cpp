@@ -544,7 +544,7 @@ char CGame::OnGraphicsMessage(SGFXMessage* pMsg)
         pParticlesFM->GetCurrentDirectory(200, szRoot);
         sprintf_s(szTexturePath, 200, "%sTextures\\", szRoot);
 
-        SEffectManagerView* pEffectManager = NULL;
+        IEasyFxSystem* pEffectManager = NULL;
         InitializeEasyFx(&pEffectManager, m_pParticlesFM, 0);
         g_GlobalObj.m_pEffectManager = pEffectManager;
         RestoreSamplerStates();

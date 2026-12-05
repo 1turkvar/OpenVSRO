@@ -1,4 +1,5 @@
 #include "CNIFFreeBattlePvp.h"
+#include "CNIFDragableArea.h"                   // g_CNIFDragableAreaRuntimeClass (0x0115E0B0)
 #include "CNIFFreeBattlePvpSlot.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "SGWndRuntimeClass.h"
@@ -14,8 +15,6 @@ SGWndRuntimeClass g_CNIFFreeBattlePvpRuntimeClass("CNIFFreeBattlePvp", CNIFFreeB
 // 0xD912E4: the CNIFFreeBattlePvp message map, walked by the unported dispatcher.
 extern BYTE g_CNIFFreeBattlePvpMessageMap_D912E4;
 
-// 0x0115E0B0: the CNIFDragableArea runtime-class record (unported).
-extern SGWndRuntimeClass g_CNIFDragableAreaRuntimeClass;
 
 // 0x5A4D40
 CNIFFreeBattlePvp::CNIFFreeBattlePvp()   // : CNIFWnd() (0x46C3D0)

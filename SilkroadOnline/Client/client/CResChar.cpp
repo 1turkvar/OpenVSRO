@@ -32,7 +32,7 @@ int CResChar::ReadFromArchive(CJArchiveFm* pAr, const SResFileHeader* pHeader, c
     pAr->ReadValue(nComboNum);
     if (nComboNum
         && !BSAssertDialog(36,
-                "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\ResChar.cpp",
+                "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\ResChar.cpp",
                 "nComboNum == 0"))
         __debugbreak();
     return 1;

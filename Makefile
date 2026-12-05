@@ -1831,6 +1831,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPML.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchAuto.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
@@ -1900,12 +1901,16 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallUsePoint.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMessageBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallMyInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Audio.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Camera.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Quit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1915,6 +1920,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunkExpandBar.obj \
@@ -1958,6 +1965,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResChar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PrimAniGroup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\PointTransform.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\InterfaceNetSender.obj \
@@ -1994,9 +2002,14 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCNormalTimeLoopLife.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCShape.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFSystem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \
@@ -2310,6 +2323,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFScrollBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalSpinButtonCtrl.obj \
@@ -2333,6 +2347,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DebugDraw.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\EasyFx.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\EFGlobal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CFrustum.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SOrientedBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBone.obj \

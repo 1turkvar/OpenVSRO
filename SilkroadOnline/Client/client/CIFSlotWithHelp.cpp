@@ -2618,8 +2618,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 // Unported callees (typed externs; the owners are not ported yet).
 // 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
 extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-// 0x7890C0 (CGInterface, index ClearPendingObjectList)
-extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);             // 0x7890C0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 
@@ -2735,7 +2733,7 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     case 2:
         if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
         {
-            CGInterface_ClearPendingObjectList(g_pCGInterface);
+            g_pCGInterface->ClearTargetHighlights();
             CIFDelayGaugeBoard_RemoveDelay(pBoard, 3);
         }
         g_pCGInterface->SetTargetingMode(0);

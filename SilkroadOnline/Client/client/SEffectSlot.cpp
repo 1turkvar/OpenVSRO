@@ -33,13 +33,13 @@ void SEffectSlot::FadeIn(WORD wMilliseconds)
         fade.wFrom     = wStart;
         fade.nRange    = (short)(kAlphaOpaque - wStart);
         if (pEffect)
-            pEffect->vfptr->SetAlpha(pEffect, 0);
+            pEffect->SetAlpha(0);
     }
     else
     {
         fade.Init(kAlphaOpaque, kNoFadeSeconds);
         if (pEffect)
-            pEffect->vfptr->SetAlpha(pEffect, kAlphaOpaque);
+            pEffect->SetAlpha(kAlphaOpaque);
     }
 }
 

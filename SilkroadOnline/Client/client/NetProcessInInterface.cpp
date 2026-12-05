@@ -123,20 +123,12 @@
 // --- unported callees ---
 // The party-match auto-match queue at CGInterface +0x64C (m_dw64C, m_dw650, m_vecCommandQueue; owner
 // free in the index): dropped / the next queued registration asked (false: none left).
-// 0x77F150 (CGInterface, index ClearPendingActionAndNotify; unported): the pending player action is
-// dropped and reported.
-extern void (__thiscall* CGInterface_ClearPendingActionAndNotify)(CGInterface* pInterface);         // 0x77F150
 // 0x4F8890 (free, index HandleStatusMessagePacket; unported): the status message packet 0x34B1.
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
-// 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
-// system messages.
-extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
-// 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
-extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x9D4C80 (owner ?, called on the local player): calls 0x79F6F0 on this - 0x50 when the interface exists.
 extern void (__thiscall* sub_9D4C80)(CICPlayer* pPlayer, DWORD dwValue);                        // 0x9D4C80
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -147,8 +139,6 @@ extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString st
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
-// 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
-extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
 // The fortress windows: the tax manager (300, unported) takes the fortress answer (m_uiEventInfo).
 extern void (__thiscall* CIFTaxManagement_OnTaxInfoReceived)(CIFWnd* pWnd, SUIEventInfo* pInfo);          // 0x764FA0
 extern void (__thiscall* CIFTaxManagement_OnTaxRateChanged)(CIFWnd* pWnd, WORD wTaxRate);                 // 0x764870
@@ -476,7 +466,7 @@ void CNetProcessIn::OnActionCancelAck(CMsgStreamBuffer* pMsg)
     *pMsg >> byResult;
     if ( byResult == 1 )
     {
-        CGInterface_ClearPendingActionAndNotify(g_pCGInterface);
+        g_pCGInterface->CancelLogoutCountdown();
         g_pCGInterface->RefreshPlayerActionState(0);
     }
     else if ( byResult == 2 )
@@ -2017,7 +2007,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
             swprintf_s(szBox, 512, g_TextStringManager.GetText(L"UIIT_CTL_GUILDWAR_ENDCOUNT")->c_str(),   // 0xDDC1E0
                        strGuildName.c_str(), pHostile->strHostileGuildName.c_str());
             g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szBox), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
-            CGInterface_StartTimer13(g_pCGInterface, GUILD_WAR_END_COUNT_SECONDS);
+            g_pCGInterface->StartGuildWarEndCountdown(GUILD_WAR_END_COUNT_SECONDS);
             pGuildWnd->GetHostileGuildWnd()->SetEndWarEnabled(0);
         }
         break;
@@ -3942,7 +3932,7 @@ void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
         // A summoned COS of TypeID4 3 / 4 only becomes the target.
         if ( pObject->IsKindOf(&g_CICCosRuntimeClass) && STypeID(pChar->m_pCharRecord->wTypeBits).IsTypeId_1_2_3_Tier34() )
         {
-            CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+            g_pCGInterface->OnTargetChanged(pObject->m_dwGID);
             g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;     // inline 0x7789E0
             return;
         }
@@ -4113,7 +4103,7 @@ void CNetProcessIn::OnNpcSelected(CMsgStreamBuffer* pMsg)
 
     pNpcWindow->RequestTailReorder();
     if ( pObject->IsKindOf(&g_CICharactorRuntimeClass) )
-        CGInterface_OnTargetChanged(g_pCGInterface, pObject->m_dwGID);
+        g_pCGInterface->OnTargetChanged(pObject->m_dwGID);
     g_pCGInterface->m_dwTalkNpcId = pObject->m_dwGID;
 }
 
@@ -4777,7 +4767,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 if ( pPane )
                 {
                     pPane->OnAlchemyResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
-                    ShowItemStatChangeMessages(pItem);                                              // 0x594F40
+                    CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);                                              // 0x594F40
                     if ( pItem )
                     {
                         pItem->~CSOItem();
@@ -4788,7 +4778,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 {
                     CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
                     // BUG(CL-1944): without the alchemy pane the item copy is never deleted.
-                    ShowItemStatChangeMessages(pItem);
+                    CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);
                 }
             }
             else

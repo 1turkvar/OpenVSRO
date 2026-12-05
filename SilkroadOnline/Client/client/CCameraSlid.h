@@ -36,7 +36,7 @@ public:
     float m_fPitchStep;         // +0x18  ctor sets 0.0; pitch change per tick (flag 1)
     float m_fYawStep;           // +0x1C  ctor sets 0.0; yaw change per tick (flag 2)
     float m_float20;            // +0x20  ctor sets 0.0
-    BYTE  m_pad24[4];           // +0x24  untouched by the lifecycle bodies
+    float m_fDistance;          // +0x24  the camera distance kept while turning (CGInterface::TurnCameraToTarget)
     BYTE  m_byTurnFlags;        // +0x28  ctor sets 0 (proves the object reaches +0x29); 1 pitch turning, 2 yaw turning
     BYTE  m_pad29[3];           // +0x29
     DWORD m_dwStepUnit;         // +0x2C  steps per tick unit (the divisor is m_dwStepUnit * 5)

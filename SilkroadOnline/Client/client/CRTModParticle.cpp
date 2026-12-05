@@ -1,6 +1,7 @@
 #include "CRTModParticle.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
 #include "ModDataParticle.h"          // ParticleKeyframe = the per-source descriptor records (m_keyframes)
+#include "EngineCommon/MemPool.h"     // CMemPool: g_modParticlePool
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pool that backs the entry objects
 #include <new>                         // placement new over the pool block (the mapped entry ctor)
 #include <string.h>
@@ -638,6 +639,10 @@ extern void* (__thiscall* ParticleRegistry_Insert)(void* registry, void* outIter
 // ==================================================================================================
 // CRTModParticle
 // ==================================================================================================
+
+// 0x11149E8 ("S00013", static ctor 0xD7AA90): the pool of the compound objects' particle modifiers
+// (CCompoundObj::m_paletteModifiers; New 0xC28360).
+CMemPool<0x5330303031330000ui64, CRTModParticle, 1000, 1> g_modParticlePool;
 
 // 0xC779C0
 CRTModParticle::CRTModParticle()

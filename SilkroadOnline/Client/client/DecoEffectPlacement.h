@@ -5,7 +5,7 @@
 #include "BSLib/PoolStl.h"   // LString
 
 class CICharactor;
-struct SEffectInstanceView;
+struct IEasyFxEffect;
 struct SSkillEffectTarget;
 
 // The free helpers the skill decorations (CIDecoSkill, CIDecoMoveObj, CIDecoStopObj) share to place and scale
@@ -18,7 +18,7 @@ bool ShouldDisplayEntityEffect(BYTE byDisplay, DWORD dwEntityId);
 // 0xA51120 (index CreateScaledEntityEffect): start the effect file *pFile; with pOwner it is scaled for it
 // (byScaleMode 1: its scaled height, 2: its scale times m_fUnknown44C when set). NULL when no effect started
 // or pOwner's effects are hidden.
-SEffectInstanceView* CreateScaledEntityEffect(const LString* pFile, BYTE byScaleMode, CICharactor* pOwner);
+IEasyFxEffect* CreateScaledEntityEffect(const LString* pFile, BYTE byScaleMode, CICharactor* pOwner);
 
 // 0xA4A140 (index ComputeAttachWorldPosition): the region / region position of the node pTarget->pName of
 // pOwner's model (the ride's model with bUseRide; a node the model lacks is looked up on the ride), moved by
