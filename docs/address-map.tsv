@@ -31882,3 +31882,24 @@ sro_client	0x4c70c0	sub_4C70C0	KEYEXCHANGE_DH::ComputeClientSecret
 sro_client	0x4cca00	sub_4CCA00	CUncompZlib::Uncompress
 sro_client	0x4c23e0	sub_4C23E0	CMaintainer::SignalStop
 sro_client	0x4c4520	sub_4C4520	CKeySender::VerifyChallenge (corrects the earlier GenerateServerPublic row)
+sro_client	0x4c0e40	sub_4C0E40	CProactorIOCP::SignalStop
+sro_client	0x4c6ca0	sub_4C6CA0	CPeerProcessIOCP::SignalStop
+sro_client	0x4afe60	sub_4AFE60	CBaseSocket::~CBaseSocket (scalar deleting)
+sro_client	0x4afef0	sub_4AFEF0	CBaseSocket::Close
+sro_client	0x4b0840	sub_4B0840	CBaseSocket::GetLocalAddr
+sro_client	0x4c0290	sub_4C0290	CSockSystem::CSockSystem
+sro_client	0x4c02a0	sub_4C02A0	CSockSystem::~CSockSystem (scalar deleting)
+sro_client	0x4c02c0	sub_4C02C0	CSockSystem::~CSockSystem
+sro_client	0x4c02d0	sub_4C02D0	CSockSystem::Initialize
+sro_client	0x4c0650	sub_4C0650	CSockSystem::Startup
+sro_client	0x4a9c10	sub_4A9C10	CCriticalSectionBS::~CCriticalSectionBS
+sro_client	0x4a9c70	sub_4A9C70	CCriticalSectionBS::~CCriticalSectionBS (scalar deleting)
+sro_client	0x4a9c90	sub_4A9C90	CCriticalSectionBS::Lock
+sro_client	0x4a9cb0	sub_4A9CB0	CCriticalSectionBS::Unlock
+sro_client	0x4a9cc0	sub_4A9CC0	CCriticalSectionBS::IsCriticalSection
+sro_client	0x4bee40	sub_4BEE40	CCriticalSectionBS::CCriticalSectionBS
+sro_client	0x4a5570	sub_4A5570	CQue<T>::Pop
+sro_client	0x4c0910	sub_4C0910	CServiceObject::Initialize
+sro_client	0x4c0940	sub_4C0940	CServiceObject::~CServiceObject (scalar deleting)
+sro_client	0x4c48f0	sub_4C48F0	CServiceObject::GetRuntimeClass
+sro_client	0x4b5ec0	sub_4B5EC0	CFileMem::Open
