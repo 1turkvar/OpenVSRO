@@ -2012,6 +2012,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSimpleMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMiniConfirm.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaRankWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaScoreWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBattleArenaResultWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \
