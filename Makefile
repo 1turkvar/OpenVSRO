@@ -2614,6 +2614,9 @@ CL_VORBIS_OBJS = $(CL_OBJ)\ThirdParty\libogg-1.1.3\src\bitwise.obj \
 # makefile.vc (LIBOBJECTS) with the jmemnobs memory back end.
 CL_JPEG_INC = /IThirdParty\jpeg-6b
 CL_DEFS = $(CL_DEFS) $(CL_JPEG_INC)
+# zlib 1.1.4 headers for Common\Framework\FileTransMgrFM.cpp (uncompress); the library objects are
+# the launcher's (LN_ZLIB_OBJS), linked when the client exe is.
+CL_DEFS = $(CL_DEFS) /IThirdParty\zlib-1.1.4
 CL_JPEG_OBJS = $(CL_OBJ)\ThirdParty\jpeg-6b\jcapimin.obj \
 	$(CL_OBJ)\ThirdParty\jpeg-6b\jcapistd.obj \
 	$(CL_OBJ)\ThirdParty\jpeg-6b\jccoefct.obj \
