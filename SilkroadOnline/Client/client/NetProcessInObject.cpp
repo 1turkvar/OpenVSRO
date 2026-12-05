@@ -25,6 +25,7 @@
 #include "Data/LevelData.h"               // SLevelRecord
 #include "SPartyInfo.h"
 #include "STrainingCampInfo.h"
+#include "CIFCOSInventory.h"
 #include <stdio.h>                      // swprintf_s
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
@@ -119,6 +120,17 @@ extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind,
 extern void (__thiscall* CGlobalDataManager_NotifyKind1)(CGlobalDataManager* pData, DWORD dwLevel); // 0x8CBA20
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
 extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
+// CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
+extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
+extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
+extern void (__thiscall* CIFCOSInfo_UpdateHpAndLevelDisplay)(CIFWnd* pInfo, BYTE bLevelUp);       // 0x7A30A0
+extern void (__thiscall* CIFCOSInfo_RefreshPetInfo)(CIFWnd* pInfo);                               // 0x7A3E60
+extern void (__thiscall* CIFCOSInfo_RefreshPetName)(CIFWnd* pInfo);                               // 0x7A3F20
+extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
+extern CIFWnd* (__thiscall* CIFPlayerMiniInfo_GetVisiblePetMiniInfo)(CGWnd* pPlayerMiniInfo);      // 0x7B5460
+extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
+// 0x99DBD0: SCOSInfo item-slot accessor (maps a linear index to page/slot).
+extern CSOItem* (__thiscall* SCOSInfo_GetItemSlot)(SCOSInfo* pCos, int nIndex);                 // 0x99DBD0
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -348,6 +360,38 @@ namespace
             return 1;
         return nCount < 10 ? nCount : 10;
     }
+
+    // A QWORD kept as two DWORD fields of a record.
+    __int64 MakeQword(DWORD dwLow, DWORD dwHigh)
+    {
+        return static_cast<__int64>((static_cast<unsigned __int64>(dwHigh) << 32) | dwLow);
+    }
+
+    // The COS window (120) when it shows the COS dwCosId, else NULL.
+    CIFCOS* GetCosWndShowing(DWORD dwCosId)
+    {
+        CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true));
+        if ( !pCosWnd )
+            return NULL;
+        DWORD dwShownCosId = 0;
+        return *pCosWnd->GetCosId(&dwShownCosId) == dwCosId ? pCosWnd : NULL;
+    }
+
+    // The pet mini information of the player window (11) shows the pet dwCosId.
+    void BindPetMiniInfo(DWORD dwCosId)
+    {
+        if ( CIFWnd* pMiniInfo = CIFPlayerMiniInfo_GetVisiblePetMiniInfo(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO)) )
+            CIFPetMiniInfo_BindPet(pMiniInfo, dwCosId);
+    }
+
+    const BYTE  COS_UPDATE_REMOVED      = 1;        // OnCosUpdate kinds
+    const BYTE  COS_UPDATE_ITEMS        = 2;
+    const BYTE  COS_UPDATE_EXPERIENCE   = 3;
+    const BYTE  COS_UPDATE_HUNGER       = 4;
+    const BYTE  COS_UPDATE_NAME         = 5;
+    const BYTE  COS_UPDATE_UNUSED       = 6;
+    const BYTE  COS_UPDATE_REFERENCE    = 7;
+    const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
 
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
@@ -2028,4 +2072,186 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
     }
     if ( bLevelUp && pPlayer->m_byLevel < LEVEL_GUIDE_ICON_LIMIT && !g_charDependentData.m_camp.byValue20 )
         CGInterface_ShowIcon30006(g_pCGInterface);
+}
+
+// 0x8AA340 [0x30C9]
+void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwCosId = 0;
+    BYTE  byKind = 0;
+    *pMsg >> dwCosId;
+    *pMsg >> byKind;
+    CCOSDataMgr* pCosMgr = g_pLocalPlayer->GetCosDataMgr();
+    switch ( byKind )
+    {
+    case COS_UPDATE_REMOVED:
+        if ( pCosMgr->FindCos(dwCosId) )
+        {
+            if ( GetCosWndShowing(dwCosId) )
+                g_pCGInterface->ToggleCOSWnd(0, 0, 0);
+            CIFCOSManager_RemoveCOS(g_pCGInterface->GetCosManagerWnd(), dwCosId);
+        }
+        break;
+    case COS_UPDATE_ITEMS:
+    {
+        BYTE bySlotCount = 0;
+        *pMsg >> bySlotCount;
+        SCOSInfo* pCos = pCosMgr->FindCos(dwCosId);
+        if ( !pCos )
+            break;
+        pCos->dwItemCount = bySlotCount;
+        BYTE byItemCount = 0;
+        *pMsg >> byItemCount;
+        for ( int nLeft = byItemCount; nLeft > 0; --nLeft )
+        {
+            BYTE bySlot = 0;
+            *pMsg >> bySlot;
+            SCOSInfo_GetItemSlot(pCos, bySlot)->Read(pMsg, 1);
+        }
+        if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
+        {
+            if ( pCosWnd->GetInventoryWnd() )
+                pCosWnd->GetInventoryWnd()->SetSlotCount(bySlotCount);
+        }
+        break;
+    }
+    case COS_UPDATE_EXPERIENCE:
+    {
+        __int64 n64Exp = 0;
+        DWORD   dwSourceGID = 0;
+        *pMsg >> n64Exp;
+        *pMsg >> dwSourceGID;
+        SCOSInfo* pCos = pCosMgr->FindCos(dwCosId);
+        if ( !pCos )
+            break;
+        BYTE bLevelUp = 0;
+        __int64 n64CosExp = MakeQword(pCos->dwField50, pCos->dwField54);     // +0x50 the experience (QWORD)
+        if ( n64Exp < 0 )
+        {
+            g_GlobalDataManager.GetLevelData(pCos->byField12);                    // (the result is not used)
+            n64CosExp += n64Exp;
+            if ( n64CosExp < 0 )
+                n64CosExp = 0;
+            pCos->dwField50 = static_cast<DWORD>(n64CosExp);
+            pCos->dwField54 = static_cast<DWORD>(n64CosExp >> 32);
+            g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_COSPET_LOST_EXP")->c_str(),
+                                                    -n64Exp);
+        }
+        else if ( n64Exp > 0 )
+        {
+            SLevelRecord* pLevel = g_GlobalDataManager.GetLevelData(pCos->byField12);
+            __int64 n64Offset = n64CosExp + n64Exp;
+            if ( pLevel->nExp_C > n64Offset )
+            {
+                n64CosExp = n64Offset;
+            }
+            else
+            {
+                BYTE byLevel = pCos->byField12;
+                do
+                {
+                    n64Offset -= pLevel->nExp_C;
+                    pLevel = g_GlobalDataManager.GetLevelData(++byLevel);
+                }
+                while ( pLevel->nExp_C <= n64Offset );
+                pCos->byField12 = byLevel;
+                n64CosExp = n64Offset;
+                // +0x58 the experience of the next level (QWORD)
+                __int64 n64NextExp = g_GlobalDataManager.GetLevelData(byLevel)->nExp_C;
+                pCos->dwField58 = static_cast<DWORD>(n64NextExp);
+                pCos->dwField5C = static_cast<DWORD>(n64NextExp >> 32);
+                bLevelUp = 1;
+            }
+            pCos->dwField50 = static_cast<DWORD>(n64CosExp);
+            pCos->dwField54 = static_cast<DWORD>(n64CosExp >> 32);
+            g_pCGInterface->ShowSystemMessageFormat(1, g_TextStringManager.GetText(L"UIIT_MSG_COSPET_GAIN_EXP")->c_str(),
+                                                    n64Exp);
+            if ( dwSourceGID )
+            {
+                CICharactor* pSource = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwSourceGID));
+                if ( pSource && pSource->IsKindOf(&g_CICharactorRuntimeClass) )
+                {
+                    DWORD dwMobExp = static_cast<DWORD>(g_GlobalDataManager.GetLevelData(pCos->byField12)->nGUST_Mob_Exp);
+                    __int64 n64Orbs = n64Exp / dwMobExp;
+                    pSource->m_byUnknown75C += static_cast<BYTE>(QuantizeOrbCount(static_cast<float>(n64Orbs)));   // inline 0x9C7520
+                    pSource->m_dwUnknown760 = dwCosId;
+                    if ( pSource->IsKindOf(&g_CICNPCRuntimeClass) )
+                        pSource->SpawnPendingHitEffects();
+                }
+            }
+        }
+        if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
+        {
+            if ( pCosWnd->GetInfoWnd() )
+                CIFCOSInfo_UpdateHpAndLevelDisplay(pCosWnd->GetInfoWnd(), bLevelUp);
+        }
+        if ( pCos->byType == COS_TYPE_GOLD_PET && bLevelUp )
+            BindPetMiniInfo(dwCosId);
+        break;
+    }
+    case COS_UPDATE_HUNGER:
+        ReadCosHunger(pMsg, pCosMgr->FindCos(dwCosId), dwCosId);
+        break;
+    case COS_UPDATE_NAME:
+    {
+        LString  strName;
+        LWString strWideName;
+        *pMsg >> strName;
+        MultiToWide(strName.c_str(), &strWideName);
+        if ( SCOSInfo* pCos = pCosMgr->FindCos(dwCosId) )
+        {
+            pCos->strName.assign(strWideName, 0, LWString::npos);
+            if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
+            {
+                if ( pCosWnd->GetInfoWnd() )
+                    CIFCOSInfo_RefreshPetName(pCosWnd->GetInfoWnd());
+            }
+            if ( CSOItem* pItem = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->FindItemByCosUniqueId(dwCosId) )
+                pItem->m_strName = LWString(strWideName);                       // 0x8BC050 (by value)
+            if ( pCos->byType == COS_TYPE_GOLD_PET )
+                BindPetMiniInfo(dwCosId);
+        }
+        CICharactor* pCosObject = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwCosId));
+        if ( pCosObject && pCosObject->GetObjectKind() == CICharactor::KIND_DEFAULT )
+        {
+            if ( !strName.empty() )
+                pCosObject->SetName(&strWideName, 1);
+            else
+                pCosObject->SetName(g_TextStringManager.GetText(L"UIIT_STT_COSNEWUI_TITLE"), 1);
+        }
+        break;
+    }
+    case COS_UPDATE_UNUSED:
+    {
+        DWORD dwUnused = 0;
+        *pMsg >> dwUnused;
+        break;
+    }
+    case COS_UPDATE_REFERENCE:
+    {
+        DWORD dwRefObjId = 0;
+        *pMsg >> dwRefObjId;
+        if ( CIGIDObject* pCosObject = CIGIDObject::GetGidObject(dwCosId) )
+            pCosObject->ChangeReferenceObject(dwRefObjId);
+        SCOSInfo* pCos = pCosMgr->FindCos(dwCosId);
+        if ( !pCos )
+            break;
+        g_pLocalPlayer->GetCosDataMgr()->SetCosRefId(dwCosId, dwRefObjId);
+        g_pLocalPlayer->GetCosDataMgr()->ResetCosFromCharData(dwCosId);
+        if ( CIFCOS* pCosWnd = GetCosWndShowing(dwCosId) )
+        {
+            if ( pCosWnd->GetInfoWnd() )
+                CIFCOSInfo_RefreshPetInfo(pCosWnd->GetInfoWnd());
+        }
+        if ( CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(g_pCGInterface->GetCosManagerWnd(), dwCosId) )
+            CIFCOSStatus_SetPet(pStatus, dwCosId);
+        if ( CSOItem* pItem = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->FindItemByCosUniqueId(dwCosId) )
+            pItem->SetCosRefObjId(dwRefObjId);
+        if ( pCos->byType == COS_TYPE_GOLD_PET )
+            BindPetMiniInfo(dwCosId);
+        break;
+    }
+    default:
+        break;
+    }
 }

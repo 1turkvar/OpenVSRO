@@ -64,7 +64,7 @@ namespace
         { 0x30C3, &CNetProcessIn::OnNpcRecordsEnd },
         { 0x30C8, &CNetProcessIn::OnCosAdded },
         { 0xB0C6, &CNetProcessIn::OnResultError12 },
-        { 0x30C9, NULL },  // 0x8AA340
+        { 0x30C9, &CNetProcessIn::OnCosUpdate },
         { 0x30E7, NULL },  // 0x883B10
         { 0xB0C7, &CNetProcessIn::OnSlotAlphaResult },
         { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },

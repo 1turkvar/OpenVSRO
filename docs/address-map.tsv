@@ -28207,3 +28207,4 @@ sro_client	0x8a70d0	OnPacketCharacterExpStats	CNetProcessIn::OnCharacterPoints
 sro_client	0x8a9e30	OnPacketEntityHpMpStatus	CNetProcessIn::OnHealthManaUpdate
 sro_client	0x8a97c0	OnPacketExpSpGain	CNetProcessIn::OnExperienceGain
 sro_client	0x8a65b0	QuantizeScale	CNetProcessIn::QuantizeOrbCount (file-local)
+sro_client	0x8aa340	sub_8AA340	CNetProcessIn::OnCosUpdate

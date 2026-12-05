@@ -265,6 +265,9 @@ public:
     void OnHealthManaUpdate(CMsgStreamBuffer* pMsg);
     // (inline in 0x8A9E30): the hunger of an own COS.
     void ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD dwCosGID);
+    // 0x8AA340 [0x30C9]: an own COS changed: 1 removed, 2 its items, 3 experience, 4 hunger, 5 name,
+    // 7 reference object.
+    void OnCosUpdate(CMsgStreamBuffer* pMsg);
     // 0x8AAAF0 (part of OnMyCharacterEntered): the names of the block list (into the community block window).
     void ReadBlockedNames(CMsgStreamBuffer* pMsg);
     // 0x8AB0E0: the collected own character's data: the server date, the local player object and its
