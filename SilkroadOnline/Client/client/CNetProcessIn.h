@@ -10,6 +10,7 @@
 
 class CMsgStreamBuffer;
 struct SCameraData;
+struct SCOSInfo;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -256,6 +257,11 @@ public:
     void OnItemEquipped(CMsgStreamBuffer* pMsg);
     // 0x8A9560 [0x3039]: a user took an item off (the same steps).
     void OnItemUnequipped(CMsgStreamBuffer* pMsg);
+    // 0x8A9E30 [0x3057]: health / mana / abnormal states / COS hunger of an object (an own COS out of sight
+    // keeps its values), with the auto-potion checks of the own character.
+    void OnHealthManaUpdate(CMsgStreamBuffer* pMsg);
+    // (inline in 0x8A9E30): the hunger of an own COS.
+    void ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD dwCosGID);
     // 0x8AAAF0 (part of OnMyCharacterEntered): the names of the block list (into the community block window).
     void ReadBlockedNames(CMsgStreamBuffer* pMsg);
     // 0x8AB0E0: the collected own character's data: the server date, the local player object and its

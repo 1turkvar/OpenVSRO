@@ -90,6 +90,22 @@ extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE by
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
+// 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
+// for its running skill actions.
+extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
+// 0x780EE0 / 0x7890C0 (CGInterface, index OnTargetChanged / ClearPendingObjectList).
+extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
+extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
+// CAutoPotion (CGInterface +0x6FC, unported): slot nSlot (0 health, 1 mana, 2 cure) is enabled / busy;
+// the potion checks after a value change.
+class CAutoPotion;
+extern bool (__thiscall* CAutoPotion_IsSlotEnabled)(CAutoPotion* pPotion, int nSlot);            // 0x82CE70
+extern bool (__thiscall* CAutoPotion_IsSlotBusy)(CAutoPotion* pPotion, int nSlot);               // 0x82CE80
+extern void (__thiscall* CAutoPotion_UpdateHealthPotion)(CAutoPotion* pPotion);                  // 0x82D0E0
+extern void (__thiscall* CAutoPotion_UpdateManaPotion)(CAutoPotion* pPotion);                    // 0x82D160
+extern void (__thiscall* CAutoPotion_UpdateCurePotion)(CAutoPotion* pPotion);                    // 0x82D1D0
+// 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
+extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -269,6 +285,22 @@ namespace
     {
         return reinterpret_cast<CICharactor*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
     }
+
+    const BYTE  HPMP_FIELD_HEALTH       = 1;        // OnHealthManaUpdate field bits
+    const BYTE  HPMP_FIELD_MANA         = 2;
+    const BYTE  HPMP_FIELD_STATES       = 4;
+    const BYTE  HPMP_FIELD_HUNGER       = 8;
+    const WORD  HPMP_CAUSES_WITHOUT_NUMBER = 0xFFCD;   // causes other than these show the health number
+    const WORD  HPMP_CAUSE_DAMAGE       = 0x400;
+    const WORD  HPMP_CAUSES_KNOCK_DOWN  = 0x402;
+    const BYTE  STATE_KNOCKED_DOWN      = 1;        // CICharactor::TryEnterState
+    const int   TARGETING_FORTRESS_ITEM = 11;       // CGInterface::m_nTargetingMode
+    const BYTE  DELAY_KIND_FORTRESS_ITEM = 3;       // CIFDelayGaugeBoard::RemoveDelay
+    const DWORD ABNORMAL_STATE_TARGET_LOST = 0x200;
+    const int   AUTO_POTION_HEALTH      = 0;        // CAutoPotion slots
+    const int   AUTO_POTION_MANA        = 1;
+    const int   AUTO_POTION_CURE        = 2;
+    const WORD  COS_HUNGRY_LIMIT        = 3000;     // SCOSInfo::wHunger at or below: hungry
 
     // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
     struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
@@ -1675,4 +1707,136 @@ void CNetProcessIn::ReadHwanCount(CMsgStreamBuffer* pMsg)
         swprintf_s(szText, 256, L"\uD658\uAD6C\uC2AC\uC744 \uC5BB\uC5C8\uC2B5\uB2C8\uB2E4. [%d]", byCount);
         g_pCGInterface->ShowSystemMessageByType(1, szText);
     }
+}
+
+// 0x8A9E30 [0x3057]
+void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    WORD  wCause = 0;
+    *pMsg >> dwGID;
+    *pMsg >> wCause;
+    CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID));
+    if ( !pCharactor )
+    {
+        // Not in sight: only an own COS keeps the values.
+        if ( SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID) )
+        {
+            BYTE byFields = 0;
+            *pMsg >> byFields;
+            if ( byFields & HPMP_FIELD_HEALTH )
+                *pMsg >> pCos->dwField08;
+            if ( byFields & HPMP_FIELD_MANA )
+                *pMsg >> pCos->dwField0C;
+            if ( byFields & HPMP_FIELD_HUNGER )
+                ReadCosHunger(pMsg, pCos, dwGID);
+        }
+        pMsg->m_nRead = pMsg->m_nWritten;          // skip the rest of the message
+        return;
+    }
+
+    BYTE byFields = 0;
+    *pMsg >> byFields;
+    SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwGID);
+    const bool bOwn = (dwGID == g_pLocalPlayer->m_dwGID);
+    DWORD dwHealth = 0;
+    if ( byFields & HPMP_FIELD_HEALTH )
+    {
+        *pMsg >> dwHealth;
+        if ( !(wCause & HPMP_CAUSES_WITHOUT_NUMBER) )
+            pCharactor->AddHealth(dwHealth - pCharactor->m_dwUnknown450);
+        DWORD dwOldHealth = pCharactor->m_dwUnknown450;
+        DWORD dwDamage = 0;
+        if ( dwOldHealth > dwHealth )
+        {
+            if ( wCause & HPMP_CAUSE_DAMAGE )
+                dwDamage = dwOldHealth - dwHealth;
+            // A hit during the fortress war interrupts the use of a fortress item.
+            BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
+            if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
+            {
+                CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
+                if ( g_pCGInterface->m_nTargetingMode == TARGETING_FORTRESS_ITEM && dwGID == g_dwLocalPlayerGID && pBoard )
+                {
+                    CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_FORTRESS_ITEM);
+                    CGInterface_ClearPendingObjectList(g_pCGInterface);
+                    g_pCGInterface->SetTargetingMode(0);
+                    LWString strText(g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_INTERRUPT")->c_str());
+                    g_pCGInterface->ShowSystemMessageByType(0, strText.c_str());
+                }
+            }
+        }
+        if ( (wCause & HPMP_CAUSES_KNOCK_DOWN) && !dwHealth && !pCharactor->m_byUnknown2A8 )
+        {
+            pCharactor->TryEnterState(STATE_KNOCKED_DOWN, 0);
+            pCharactor->m_movement.ClearMovementState();
+        }
+        pCharactor->m_dwUnknown450 = dwHealth;                                    // inline setter 0x9C7870
+        AttachHandleToActorActions(pCharactor, dwHealth, dwDamage);
+        if ( bOwn )
+        {
+            CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
+            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_HEALTH) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_HEALTH) )
+                CAutoPotion_UpdateHealthPotion(pAutoPotion);
+        }
+        else if ( pCos )
+        {
+            pCos->dwField08 = dwHealth;
+        }
+    }
+    if ( byFields & HPMP_FIELD_MANA )
+    {
+        DWORD dwMana = 0;
+        *pMsg >> dwMana;
+        pCharactor->m_dwMana = dwMana;
+        if ( bOwn )
+        {
+            CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
+            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_MANA) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_MANA) )
+                CAutoPotion_UpdateManaPotion(pAutoPotion);
+        }
+        else if ( pCos )
+        {
+            // BUG(CL-1932): the COS gets the health value of this message (0 without one), not the mana.
+            pCos->dwField0C = dwHealth;
+        }
+    }
+    if ( byFields & HPMP_FIELD_HUNGER )
+    {
+        ReadCosHunger(pMsg, pCos, dwGID);
+    }
+    if ( byFields & HPMP_FIELD_STATES )
+    {
+        DWORD dwStateMask = 0;
+        *pMsg >> dwStateMask;
+        pCharactor->SetAbnormalStateMask(dwStateMask);
+        pCharactor->ReadAbnormalStates(dwStateMask, pMsg);
+        if ( CICPlayer::IsLocalPlayer(pCharactor) )
+            CGInterface_ApplyOptionMask(g_pCGInterface, dwStateMask, 1, &pCharactor->m_abnormalStates);
+        if ( (dwStateMask & ABNORMAL_STATE_TARGET_LOST) && CICPlayer::IsLocalPlayer(pCharactor) && g_pCGInterface )
+            CGInterface_OnTargetChanged(g_pCGInterface, 0);
+        if ( bOwn )
+        {
+            CAutoPotion* pAutoPotion = g_pCGInterface->m_pAutoPotion;
+            if ( CAutoPotion_IsSlotEnabled(pAutoPotion, AUTO_POTION_CURE) && !CAutoPotion_IsSlotBusy(pAutoPotion, AUTO_POTION_CURE) )
+                CAutoPotion_UpdateCurePotion(pAutoPotion);
+        }
+    }
+    if ( pCharactor->IsKindOf(&g_CICPlayerRuntimeClass) == 1 )
+        CGlobalDataManager_NotifyKind6(&g_GlobalDataManager, 0);
+}
+
+// (inline in 0x8A9E30): the hunger of the COS dwCosGID (pCos NULL: read and dropped); a COS that stops
+// being hungry is reported to the COS manager.
+void CNetProcessIn::ReadCosHunger(CMsgStreamBuffer* pMsg, SCOSInfo* pCos, DWORD dwCosGID)
+{
+    WORD wHunger = 0;
+    *pMsg >> wHunger;
+    if ( !pCos )
+        return;
+    bool bWasHungry = pCos->wHunger <= COS_HUNGRY_LIMIT;                       // inline 0x99DD40
+    pCos->wHunger = wHunger;
+    bool bHungry = pCos->wHunger <= COS_HUNGRY_LIMIT;
+    if ( bWasHungry && !bHungry )
+        CCOSDataMgr_HandleCosRemoved(g_pLocalPlayer->GetCosDataMgr(), dwCosGID, bHungry);
 }

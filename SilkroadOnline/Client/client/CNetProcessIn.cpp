@@ -76,7 +76,7 @@ namespace
         { 0x3056, NULL },  // 0x8A97C0
         { 0x304E, &CNetProcessIn::OnCharacterPoints },
         { 0x3052, &CNetProcessIn::OnItemDurability },
-        { 0x3057, NULL },  // 0x8A9E30
+        { 0x3057, &CNetProcessIn::OnHealthManaUpdate },
         { 0xB045, NULL },  // 0x88B200
         { 0x303D, NULL },  // 0x880F80
         { 0x30D2, &CNetProcessIn::OnOwnAbnormalStates },
