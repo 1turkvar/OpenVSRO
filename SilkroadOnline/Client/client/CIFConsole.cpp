@@ -100,8 +100,6 @@ extern BOOL LoadNamedFileSection(const LString* pstrPath, const LWString* pstrSe
 extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue); // 0xBB78C0
 // nCount ghost users (random players) within fRadius of the local player.
 extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
-// CClientMsg (the game object's message queue, ECX g_Game): pMsg handled as a received message later.
-extern void (__thiscall* CClientMsg_QueueMessage)(CGame* pGame, CMsgStreamBuffer* pMsg);            // 0x8348A0
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58
@@ -2702,7 +2700,7 @@ int CIFConsole::CmdDumpMsg(LVector<LWString>::Type& vecArgs)
     pMsg->m_wMsgID = (WORD)dwOpcode;
     pMsg->BeginRead();
     if ( (WORD)dwOpcode )
-        CClientMsg_QueueMessage(&g_Game, pMsg);
+        g_Game.m_clientMsg.QueueMessage(pMsg);
     else
         delete pMsg;
     delete[] pszText;

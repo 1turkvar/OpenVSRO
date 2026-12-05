@@ -33320,3 +33320,5 @@ sro_client	0x4d3e20	sub_4D3E20	CQue<PEER_ENTRY*>::~CQue
 sro_client	0x4d3e80	sub_4D3E80	CQue<PEER_ENTRY*>::~CQue (scalar deleting)
 sro_client	0x4d4230	sub_4D4230	CQue<PEER_ENTRY*>::CQue
 sro_client	0x43c440	sub_43C440	CJArchiveFm::Seek
+sro_client	0x8348a0	sub_8348A0	CClientMsg::QueueMessage
+sro_client	0x4c5060	sub_4C5060	CThreadManager::ForEachThread

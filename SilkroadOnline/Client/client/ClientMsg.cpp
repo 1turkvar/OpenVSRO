@@ -98,3 +98,9 @@ char CClientMsg::PollNetworkStreams()
     }
     return 1;
 }
+
+// 0x8348A0
+void CClientMsg::QueueMessage(CMsgStreamBuffer* pStream)
+{
+    m_listRecv.push_back(pStream);
+}
