@@ -80,6 +80,19 @@ public:
     // (resized to the length).
     CMsgStreamBuffer& operator>>(LString& str);
 
+    // The packet writers (out-of-line copy 0x509560 <DWORD>; the other sizes are inlined):
+    // WriteBytes(&value, sizeof(T)).
+    template <class T>
+    CMsgStreamBuffer& operator<<(const T& value)
+    {
+        WriteBytes(&value, sizeof(T));
+        return *this;
+    }
+    // 0x53D8C0: a narrow string with a 16-bit length: the length, then that many bytes of str.
+    CMsgStreamBuffer& operator<<(const LString& str);
+    // 0x53D880: the zero-terminated psz with a 16-bit length (lstrlenA).
+    CMsgStreamBuffer& WriteString(const char* psz);
+
 private:
     // The pool allocation shared by every constructor and WriteBytes: one node with its pData set
     // to its own inline buffer (NULL on a failed allocation).

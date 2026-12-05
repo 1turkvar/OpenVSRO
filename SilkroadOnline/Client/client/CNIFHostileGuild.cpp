@@ -2,6 +2,7 @@
 #include "CNIFHostileSlot.h"
 #include "CNIFButton.h"
 #include "CNIFScrollBar.h"
+#include "CNIFGuildWar.h"                         // the community window's guild-war tab
 #include "CIFMessageBox.h"                      // GetParam / SetParam, m_dwPayloadWndId
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CCharacterDependentData.h"            // g_charDependentData
@@ -25,17 +26,7 @@ SGWndRuntimeClass g_CNIFHostileGuildRuntimeClass("CNIFHostileGuild", CNIFHostile
 extern BYTE g_CNIFHostileGuildMessageMap_D9361C;
 
 // --- unported callees ---
-// CGInterface (members not ported yet): the simple message box (title / text keys, kind, owner) and
-// the guild-war request window.
 class CIFMessageBox;
-extern CIFMessageBox* (__thiscall* CGInterface_CreateSimpleMsgBox)(CGInterface* pInterface, LWString strTitle,
-                                                                   LWString strText, char byKind,
-                                                                   CGWnd* pOwner);                  // 0x788270
-extern void (__thiscall* CGInterface_ToggleRequestGuildWarWnd)(CGInterface* pInterface, int nArg1,
-                                                               int nArg2);                          // 0x79BBB0
-// CNIFGuildWar (the community window's guild-war tab, control 548): its pending-war list.
-extern void (__thiscall* CNIFGuildWar_ClearPendingWars)(CNIFWnd* pWarWnd);                          // 0x5B24C0
-extern void (__thiscall* CNIFGuildWar_AddPendingWar)(CNIFWnd* pWarWnd, DWORD dwWarId);              // 0x5B2A20
 
 static const char s_szSourceFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\NIFHostileGuild.cpp";
 
@@ -158,7 +149,7 @@ void CNIFHostileGuild::OnButtonClicked()
 {
     const int nControlId = CGWnd::GetMessageSenderControlId();
     if ( nControlId == CONTROL_DECLARE_WAR )
-        CGInterface_ToggleRequestGuildWarWnd(g_pCGInterface, 1, 1);
+        g_pCGInterface->ToggleRequestGuildWarWnd(1, 1);
     else if ( nControlId == CONTROL_END_WAR && m_dwSelectedWarId )
         ShowEndWarConfirmMsgBox(m_dwSelectedWarId);
 }
@@ -283,17 +274,17 @@ void CNIFHostileGuild::RebuildHostileGuildList()
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
     m_vecWarIds.clear();
 
-    CNIFWnd* pWarWnd = static_cast<CNIFWnd*>(
+    CNIFGuildWar* pWarWnd = static_cast<CNIFGuildWar*>(
         static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityWnd())->FindChildById(CONTROL_COMMUNITY_WAR));
-    CNIFGuildWar_ClearPendingWars(pWarWnd);
+    pWarWnd->ClearPendingWars();
     for ( LMap<DWORD, SHostileGuildInfo*>::Type::iterator it = pGuild->mapHostileGuilds.begin();
           it != pGuild->mapHostileGuilds.end(); ++it )
     {
         const DWORD dwWarId = it->first;
         m_vecWarIds.push_back(dwWarId);
-        pWarWnd = static_cast<CNIFWnd*>(
+        pWarWnd = static_cast<CNIFGuildWar*>(
             static_cast<CNIFWnd*>(g_pCGInterface->GetCommunityWnd())->FindChildById(CONTROL_COMMUNITY_WAR));
-        CNIFGuildWar_AddPendingWar(pWarWnd, dwWarId);
+        pWarWnd->AddPendingWar(dwWarId);
     }
 
     const int nOverflow = (int)m_vecWarIds.size() - (int)m_vecSlots.size();
@@ -318,8 +309,9 @@ void CNIFHostileGuild::ShowEndWarConfirmMsgBox(DWORD dwWarId)
     swprintf_s(szText, 512, L"%s\n%s", szFirst,
                g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SANCTION_ENDWAR_02")->c_str());
 
-    CIFMessageBox* pBox = CGInterface_CreateSimpleMsgBox(g_pCGInterface, LWString(L"UIIT_STT_AGREEMENT_BOX"),
-                                                         LWString(szText), 1, this);
+    // The box goes under the community tab window (0x7994F0).
+    CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface->GetCommunityTabWnd(), LWString(szText),
+                                                           LWString(L"UIIT_STT_AGREEMENT_BOX"), 1, this);
     if ( pBox )
     {
         pBox->SetParam("type", MSGBOX_KIND_END_WAR);
@@ -336,4 +328,11 @@ void CNIFHostileGuild::DestroyMsgBox()
         g_pCGInterface->CloseSimpleMsgBox((BYTE)m_dwSimpleMsgBoxId);
         m_dwSimpleMsgBoxId = 0;
     }
+}
+
+// 0x5BBEF0
+void CNIFHostileGuild::SetEndWarEnabled(BYTE bEnable)
+{
+    m_bEndWarLocked = !bEnable;
+    m_pEndWar->SetEnabled(bEnable != 0);
 }

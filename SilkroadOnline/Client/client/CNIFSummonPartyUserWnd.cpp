@@ -23,13 +23,6 @@ SGWndRuntimeClass g_CNIFSummonPartyUserWndRuntimeClass("CNIFSummonPartyUserWnd",
 // 0xD97EEC: the CNIFSummonPartyUserWnd message map, walked by the unported dispatcher.
 extern BYTE g_CNIFSummonPartyUserWndMessageMap_D97EEC;
 
-// --- unported callees ---
-// CGInterface (member not ported yet): a simple message box owned by pOwner (text, title key, kind,
-// last argument 0).
-extern CIFMessageBox* (__thiscall* CGInterface_CreateSimpleMsgBoxEx)(CGInterface* pInterface, CGWnd* pOwner,
-                                                                     LWString strText, LWString strTitle,
-                                                                     char byKind, int nArg);       // 0x7884E0
-
 // 0x609C90
 CNIFSummonPartyUserWnd::CNIFSummonPartyUserWnd()   // : CNIFMainFrame() (0x4799C0)
     : m_pSelectedSlot(NULL),
@@ -191,8 +184,8 @@ void CNIFSummonPartyUserWnd::ShowSummonRequest(DWORD dwRequestId, DWORD dwValue,
     const LWString strText(szText);
 
     if ( !m_pRequestBox )
-        m_pRequestBox = CGInterface_CreateSimpleMsgBoxEx(g_pCGInterface, this, strText,
-                                                         LWString(L"UIIT_STT_CONFIRM_BOX"), 1, 0);
+        m_pRequestBox = g_pCGInterface->CreateSimpleMsgBoxEx(this, strText,
+                                                           LWString(L"UIIT_STT_CONFIRM_BOX"), 1, NULL);
     m_pRequestBox->SetTextBoxLayout(1, 1);
     AddTimer(TIMER_REQUEST_EXPIRED, REQUEST_LIFETIME_MS);
 }

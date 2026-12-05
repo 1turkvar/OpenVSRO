@@ -26534,6 +26534,85 @@ sro_client	0x607c80	sub_607C80	CNIFSummonPartyUserWnd::SummonSelectedUser
 sro_client	0x6076d0	sub_6076D0	CNIFSummonPartyUserWnd::OnSummonConfirmation
 sro_client	0x609ac0	sub_609AC0	CNIFSummonPartyUserWnd::RefreshSlots
 sro_client	0x607630	sub_607630	CNIFSummonPartyUserSlot::IsSummonable
+sro_client	0x5b29b0	sub_5B29B0	CNIFGuildWar::CreateObject
+sro_client	0x5ad710	sub_5AD710	CNIFGuildWar::DestroyObject
+sro_client	0x5b23c0	sub_5B23C0	CNIFGuildWar::CNIFGuildWar
+sro_client	0x5af9d0	sub_5AF9D0	CNIFGuildWar::~CNIFGuildWar
+sro_client	0x5afbe0	sub_5AFBE0	CNIFGuildWar::`scalar deleting destructor'
+sro_client	0x5afb50	sub_5AFB50	CNIFGuildWar::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5afb40	sub_5AFB40	CNIFGuildWar::GetClassMetadataAddress
+sro_client	0x5afb60	sub_5AFB60	CNIFGuildWar::GetClassMetadataValue
+sro_client	0x5ad770	sub_5AD770	CNIFGuildWar::GetSharedDispatchMetadata
+sro_client	0x5ae220	sub_5AE220	CNIFGuildWar::OnTimer
+sro_client	0x5b3980	sub_5B3980	CNIFGuildWar::SetVisible
+sro_client	0x5b1610	sub_5B1610	CNIFGuildWar::OnMouseWheel
+sro_client	0x5b39b0	sub_5B39B0	CNIFGuildWar::OnBindControls
+sro_client	0x5b17f0	sub_5B17F0	CNIFGuildWar::EnsureRowsInitialized
+sro_client	0x5b3930	loc_5B3930	CNIFGuildWar::OnSortButtonClicked
+sro_client	0x5b1520	loc_5B1520	CNIFGuildWar::RefreshVisibleContributions
+sro_client	0x5b1810	sub_5B1810	CNIFGuildWar::SelectGuild
+sro_client	0x5b2d80	sub_5B2D80	CNIFGuildWar::RegisterGuildSlot
+sro_client	0x5b2e90	sub_5B2E90	CNIFGuildWar::RegisterContributionSlot
+sro_client	0x5b24c0	sub_5B24C0	CNIFGuildWar::ClearPendingWars
+sro_client	0x5b2a20	sub_5B2A20	CNIFGuildWar::AddPendingWar
+sro_client	0x5b2500	sub_5B2500	CNIFGuildWar::RemovePendingWar
+sro_client	0x5b3a70	sub_5B3A70	CNIFGuildWar::ResetSelection
+sro_client	0x5ad780	sub_5AD780	CNIFGuildWar::TickTimeLeft
+sro_client	0x5af160	sub_5AF160	CNIFGuildWar::RefreshSelectedInfoPanel
+sro_client	0x5b1720	sub_5B1720	CNIFGuildWar::RefreshEntryRows
+sro_client	0x5b3100	sub_5B3100	CNIFGuildWar::SortContributions
+sro_client	0x5b2a80	sub_5B2A80	CNIFGuildWar::OnGuildWarStarted
+sro_client	0x5afc70	sub_5AFC70	CNIFGuildWar::OnGuildWarKill
+sro_client	0x5b25a0	sub_5B25A0	CNIFGuildWar::OnGuildWarEnded
+sro_client	0x5af760	sub_5AF760	CNIFGuildWar::OnGuildWarChanged
+sro_client	0x5b3c50	sub_5B3C50	GetHostileGuildWnd (CNIFGuildWar.cpp helper, thiscall on the community window)
+sro_client	0x5b0970	sub_5B0970	CNIFGuildWarSlot::SetGuild
+sro_client	0x5bbef0	sub_5BBEF0	CNIFHostileGuild::SetEndWarEnabled
+sro_client	0x5a9190	sub_5A9190	CNIFFriendWnd::CreateObject
+sro_client	0x5a62b0	sub_5A62B0	CNIFFriendWnd::DestroyObject
+sro_client	0x5a8fc0	sub_5A8FC0	CNIFFriendWnd::CNIFFriendWnd
+sro_client	0x5a73a0	sub_5A73A0	CNIFFriendWnd::~CNIFFriendWnd
+sro_client	0x5a7500	sub_5A7500	CNIFFriendWnd::`scalar deleting destructor'
+sro_client	0x5a7480	sub_5A7480	CNIFFriendWnd::GetClassMetadataAddress
+sro_client	0x5a74a0	sub_5A74A0	CNIFFriendWnd::GetClassMetadataValue
+sro_client	0x5a62f0	sub_5A62F0	CNIFFriendWnd::GetSharedDispatchMetadata
+sro_client	0x5a9a40	sub_5A9A40	CNIFFriendWnd::SetVisible
+sro_client	0x5a8830	sub_5A8830	CNIFFriendWnd::OnMouseWheel
+sro_client	0x5a9a00	sub_5A9A00	CNIFFriendWnd::OnBindControls
+sro_client	0x5a7570	sub_5A7570	CNIFFriendWnd::OnAddFriendClicked
+sro_client	0x5a76c0	sub_5A76C0	CNIFFriendWnd::OnDeleteFriendClicked
+sro_client	0x5a7840	sub_5A7840	CNIFFriendWnd::OnAddFriendBoxResult
+sro_client	0x5a87c0	sub_5A87C0	CNIFFriendWnd::OnSimpleMsgBoxResult
+sro_client	0x5a6320	sub_5A6320	CNIFFriendWnd::DestroyAddFriendBox
+sro_client	0x5a7160	sub_5A7160	CNIFFriendWnd::ShowAddFriendBox
+sro_client	0x5a8700	sub_5A8700	CNIFFriendWnd::SelectFriend
+sro_client	0x5a92b0	sub_5A92B0	CNIFFriendWnd::RegisterFriendSlot
+sro_client	0x5a86a0	sub_5A86A0	CNIFFriendWnd::RefreshFriendRow
+sro_client	0x5a85c0	sub_5A85C0	CNIFFriendWnd::RefreshVisibleFriends
+sro_client	0x5a94f0	sub_5A94F0	CNIFFriendWnd::SortFriends
+sro_client	0x5a97b0	sub_5A97B0	CNIFFriendWnd::RebuildFriendList
+sro_client	0x5a7490	sub_5A7490	CNIFFriendWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x7ea1d0	sub_7EA1D0	CNIFSilkRecieveListSlot::CreateObject
+sro_client	0x7e9b50	sub_7E9B50	CNIFSilkRecieveListSlot::DestroyObject
+sro_client	0x7e9c30	sub_7E9C30	CNIFSilkRecieveListSlot::CNIFSilkRecieveListSlot
+sro_client	0x7e9c60	sub_7E9C60	CNIFSilkRecieveListSlot::~CNIFSilkRecieveListSlot
+sro_client	0x7ea2f0	sub_7EA2F0	CNIFSilkRecieveListSlot::`scalar deleting destructor'
+sro_client	0x7ea1b0	sub_7EA1B0	CNIFSilkRecieveListSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x7e9c50	sub_7E9C50	CNIFSilkRecieveListSlot::GetClassMetadataAddress
+sro_client	0x7ea1c0	sub_7EA1C0	CNIFSilkRecieveListSlot::GetClassMetadataValue
+sro_client	0x7e9c20	sub_7E9C20	CNIFSilkRecieveListSlot::GetSharedDispatchMetadata
+sro_client	0x7ed4e0	sub_7ED4E0	CNIFSilkRecieveListSlot::OnBindControls
+sro_client	0x7e9c80	sub_7E9C80	CNIFSilkRecieveListSlot::ClearColumns
+sro_client	0x5aa230	sub_5AA230	CNIFGuildGrantPowSlot::CreateObject
+sro_client	0x5a9a80	sub_5A9A80	CNIFGuildGrantPowSlot::DestroyObject
+sro_client	0x5a9b60	sub_5A9B60	CNIFGuildGrantPowSlot::CNIFGuildGrantPowSlot
+sro_client	0x5a9bd0	sub_5A9BD0	CNIFGuildGrantPowSlot::~CNIFGuildGrantPowSlot
+sro_client	0x5aa320	sub_5AA320	CNIFGuildGrantPowSlot::`scalar deleting destructor'
+sro_client	0x5a9bc0	sub_5A9BC0	CNIFGuildGrantPowSlot::GetClassMetadataAddress
+sro_client	0x5aa220	sub_5AA220	CNIFGuildGrantPowSlot::GetClassMetadataValue
+sro_client	0x5a9b50	sub_5A9B50	CNIFGuildGrantPowSlot::GetSharedDispatchMetadata
+sro_client	0x5ad290	sub_5AD290	CNIFGuildGrantPowSlot::OnBindControls
+sro_client	0x5ac490	sub_5AC490	CNIFGuildGrantPowSlot::OnCheckBoxClicked
 sro_client	0x67cfb0	sub_67CFB0	CIFSlotWithHelp::RenderItemOverlays
 sro_client	0x685e50	sub_685E50	CIFSlotWithHelp::DispatchEnabledPhases
 sro_client	0x685ee0	sub_685EE0	CIFSlotWithHelp::StubReturnZero33
@@ -26544,6 +26623,24 @@ sro_client	0x666d10	sub_666D10	STypeID::IsTypeId_3_3_9
 sro_client	0x666f00	sub_666F00	STypeID::IsTypeId_3_3_12_2
 sro_client	0x666f40	sub_666F40	STypeID::IsTypeId_3_3_12_5
 sro_client	0x666f80	sub_666F80	STypeID::IsTypeId_3_3_12_7
+sro_client	0x78f5f0	sub_78F5F0	CGInterface::SendSelectTargetPacket
+sro_client	0x78ff60	sub_78FF60	CGInterface::SelectTargetByKind
+sro_client	0x78fc20	sub_78FC20	CGInterface::SendNpcCloseRequest
+sro_client	0x78fcf0	sub_78FCF0	CGInterface::SendPetItemAction
+sro_client	0x7901c0	sub_7901C0	CGInterface::UseGlobalChatItem
+sro_client	0x791d40	sub_791D40	CGInterface::AttackTarget
+sro_client	0x53d8c0	sub_53D8C0	CMsgStreamBuffer::operator<<(const LString&)
+sro_client	0x53d880	sub_53D880	CMsgStreamBuffer::WriteString
+sro_client	0x509560	sub_509560	CMsgStreamBuffer::operator<< <DWORD>
+sro_client	0x9eb130	sub_9EB130	SNavDeadreckonView::SetSendDelay (inline)
+sro_client	0x796660	sub_796660	CGInterface::SendUseItemPacket
+sro_client	0x778140	sub_778140	CGInterface.cpp GetWnd16Value (inline helper)
+sro_client	0x78e870	sub_78E870	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/3 test)
+sro_client	0x78e8b0	sub_78E8B0	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/10 test)
+sro_client	0x78f240	sub_78F240	CMsgStreamBuffer::WriteBytes (256-byte crest image, inlined)
+sro_client	0x788270	sub_788270	CGInterface::CreateSimpleMsgBox
+sro_client	0x7884e0	sub_7884E0	CGInterface::CreateSimpleMsgBoxEx
+sro_client	0x78dc50	sub_78DC50	CGInterface::UpdateFollowCamera
 sro_client	0x686db0	sub_686DB0	CIFSlotWithHelp::ShowTooltip
 sro_client	0x686c50	sub_686C50	CIFSlotWithHelp::AppendItemHelp
 sro_client	0x685f20	sub_685F20	CIFSlotWithHelp::AppendEquipmentHelp

@@ -34,6 +34,7 @@ class CIFMainPopup;            // unported
 class CNIFUnderMenuBar;        // unported
 class CIFMessageBox;
 class CIFHelperBubbleWindow;
+struct SItemRecord;
 struct SFrPvpWndView;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
@@ -115,8 +116,8 @@ public:
     BYTE  SetWindowReference(CGWnd* pWnd, BYTE byIndex);
     // 0x7787E0: forget the message box when pWnd is one (CObj::IsKindOf CIFMessageBox).
     void  ClearMessageBoxReference(CObj* pWnd);
-    // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
-    BOOL  SetPendingResource(DWORD dwResource);
+    // 0x779390: keep pRecord as the pending item record unless one is pending; 1 when taken.
+    BOOL  SetPendingResource(const SItemRecord* pRecord);
     // 0x7793C0: the battle arena manager, created on the first call.
     CBattleArenaMgr* GetOrCreateBattleArena();
     // 0x779430: delete the battle arena manager (when there is one) and forget it.
@@ -204,10 +205,21 @@ public:
     void  ToggleQuestReWnd(BYTE bOpen);
     // 0x7990E0: flip the visibility of the quest list (NIF 76).
     void  ToggleQuestListWindow();
-    // 0x7887E0 / 0x788750: the simple message box of kind byKind (NULL when none) / schedule its delete
-    // and forget it (asserts that it exists).
-    CGWnd* GetSimpleMsgBox(BYTE byKind);
-    void  CloseSimpleMsgBox(BYTE byKind);
+    // 0x788270: create a simple message box (CIFMessageBox, layout 9: text dialog 360 x 151) under
+    // pParent (NULL: the interface) with the text strText, the title text key strTitleKey and the buttons
+    // byListButtons; its buttons notify pNotifyTarget (NULL: the parent). It is centred, gets the next
+    // simple box id (its control id is the id + 10000, kept in m_dwPayloadWndId) and is remembered in
+    // m_mapSimpleMsgBox. NULL when the window cannot be created.
+    CIFMessageBox* CreateSimpleMsgBox(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                      BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7884E0: as CreateSimpleMsgBox, but pParent is taken as it is (the original's NIF windows pass
+    // themselves).
+    CIFMessageBox* CreateSimpleMsgBoxEx(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                        BYTE byListButtons, CGWnd* pNotifyTarget);
+    // 0x7887E0 / 0x788750: the simple message box dwBoxId (NULL when none) / schedule its delete and
+    // forget it (asserts that it exists).
+    CGWnd* GetSimpleMsgBox(DWORD dwBoxId);
+    void  CloseSimpleMsgBox(DWORD dwBoxId);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.
@@ -311,6 +323,9 @@ public:
     // 0x799330: the fortress war application window is shown (m_by7B7).
     void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
 private:
+    // The shared body of CreateSimpleMsgBox / CreateSimpleMsgBoxEx (the original has two copies).
+    CIFMessageBox* CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString strText, LWString strTitleKey,
+                                           BYTE byListButtons, CGWnd* pNotifyTarget, int nAssertLine);
     // The shared body of the three plain fortress toggles (300 / 301 / 302).
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
@@ -364,6 +379,40 @@ public:
     // mentor match, NIF 189 / 188); with nothing open, show the system menu (98).
     void  HandleEscape();
 
+    // --- the input / packet paths (InterfaceNetwork of the original) ---
+    // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
+    // with it; then only the action flag is dropped.
+    void  SendSelectTargetPacket(DWORD dwTargetId);
+    // 0x78FF60 (stdcall in the original, this passed through): byKind 0 selects dwTargetId, 2 sends request
+    // 0x70B3 for it.
+    void  SelectTargetByKind(BYTE byKind, DWORD dwTargetId);
+    // 0x78FC20 (index SendPacket704BTargetId): when the talk partner m_dwTalkNpcId still exists, request
+    // 0x704B (end the NPC talk) for it.
+    void  SendNpcCloseRequest();
+    // 0x78FCF0 (index SendPetItemAction): the pet inventory requests: nAction 1 request 0x703E {COS, 1,
+    // slot}, 2 request 0x703E {COS, 2}, 3 request 0x703F {COS, slot}; a slot of area 70 (the inventory)
+    // is offset by the 13 equipment slots. The COS is m_dwTalkNpcId.
+    void  SendPetItemAction(int nAction, int nArea, BYTE bySlot);
+    // 0x7901C0 (index SendNamedItemAction): use the global chatting item (consumable TypeID3 3, TypeID4 5) of
+    // inventory slot nSlot with the text strMessage (request 0x704C); FALSE when the slot holds another
+    // item. Called by the whole-chat window (0x7EF550).
+    char  UseGlobalChatItem(int nSlot, LWString strMessage);
+    // 0x791D40 (index AttackTarget): attack dwTargetId. A user or a character with custom flag 5 (a
+    // monster) is attacked through request 0x7074 {1, 1, 1, id}, or while riding through the ridden COS
+    // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
+    // guard (else it is selected). A sitting player stands up instead.
+    void  AttackTarget(DWORD dwTargetId);
+    // 0x796660 (index SendUseItemPacket): use the inventory item of slot nSlot (request 0x704C), on the
+    // item nTargetSlot of area nTargetArea (70 inventory, 71 equipment, 78 avatar; -1: no target). The
+    // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes
+    // through the item operation request 0x7034. 0: refused with a message, 1: sent or ignored.
+    char  SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea);
+    // 0x78DC50: unless camera flag 3CD / 3CE is set, aim the game camera at the local player (or the COS
+    // it rides): the look-at point above the character by a lift that grows with the zoom, the yaw
+    // behind the player in camera mode 1, the zoom limited by a low pitch; the result is kept in
+    // m_afFollowLookAt / m_afFollowAngles.
+    void  UpdateFollowCamera();
+
     // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
     // 0x79E1A0); empty while the mode is off.
     static LVector<CGWnd*>::Type s_vecHiddenWindows;
@@ -371,11 +420,9 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
-    void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -414,8 +461,9 @@ public:
     BYTE   m_by424;                               // +0x424
     BYTE   abyPad425[3];
     float  m_afCameraTarget[3];                   // +0x428 copied from the engine camera (OnCreate)
-    float  m_afCameraTargetOffset[3];             // +0x434 TranslateCameraTarget
-    DWORD  m_adw440[4];                           // +0x440 .. +0x44C
+    float  m_afFollowLookAt[3];                   // +0x434 the look-at point UpdateFollowCamera last set
+    float  m_afFollowAngles[4];                   // +0x440 .. +0x44C the camera's pitch, yaw, roll and distance
+                                                  //        UpdateFollowCamera last left
     CCameraSlid* m_pCameraSlid;                   // +0x450 OnCreate (operator new 0x30); deleted by OnDestroy
     BYTE   m_bTimer13Active;                      // +0x454 StartTimer13 0x781250 / OnTimer
     BYTE   abyPad455[3];
@@ -440,7 +488,7 @@ public:
     LSet<BYTE>::Type m_set4FC;                    // +0x4FC
     BYTE   m_by508;                               // +0x508 ToggleExchangeWnd: the exchange window is shown
     BYTE   m_by509;                               // +0x509 ToggleExchangeWnd clears it
-    BYTE   m_by50A;                               // +0x50A
+    BYTE   m_bSelectRequested;                    // +0x50A SendSelectTargetPacket sets it (inline 0x7787B0)
     BYTE   abyPad50B;
     int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)
     int    m_nDefaultCursor;                      // +0x510 the default cursor resource (SetBaseValue)
@@ -451,7 +499,7 @@ public:
     BYTE   abyPad621[3];
     DWORD  m_dw624;                               // +0x624
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
-    DWORD  m_dw62C;                               // +0x62C
+    DWORD  m_dwTalkNpcId;                         // +0x62C the NPC the player talks with (SendNpcCloseRequest)
     DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
                                                   //        updated when an item is selected)
     DWORD  m_dw634;                               // +0x634
@@ -477,7 +525,7 @@ public:
     SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
     DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
-    DWORD  m_dw700;                               // +0x700
+    BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_by704;                               // +0x704
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
@@ -519,8 +567,8 @@ public:
     WORD   m_wInputState;                         // +0x7B8 OnTimer
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
-    LMap<BYTE, CGWnd*>::Type m_mapSimpleMsgBox;   // +0x7BC the simple message boxes by kind (CreateSimpleMsgBox 0x788270)
-    DWORD  m_dw7C8;                               // +0x7C8
+    LMap<DWORD, CGWnd*>::Type m_mapSimpleMsgBox;  // +0x7BC the simple message boxes by id (CreateSimpleMsgBox 0x788270)
+    DWORD  m_dwLastSimpleMsgBoxId;                // +0x7C8 the id the next simple message box gets (0, 1, ...)
     BYTE   m_by7CC;                               // +0x7CC
     BYTE   m_by7CD;                               // +0x7CD
     BYTE   abyPad7CE[2];
@@ -538,7 +586,8 @@ public:
     int    m_nQuestInfoCount;                     // +0x804
     LList<DWORD>::Type m_listTargetHighlights;    // +0x808 RemoveTargetHighlights 0x788FB0
     DWORD  m_dw814;                               // +0x814
-    DWORD  m_dwPendingResource;                   // +0x818 SetPendingResource / LoadPendingResource 0x779340
+    const SItemRecord* m_pPendingItemRecord;      // +0x818 the item record SetPendingResource keeps (the skill
+                                                  //        withdrawal item; LoadPendingResource 0x779340)
     CBattleArenaMgr* m_pBattleArena;              // +0x81C GetOrCreateAuxiliaryObject 0x7793C0 (CICharactor::UpdateNameColor tests it)
     CNIFWnd* m_pOpenMarket;                       // +0x820 a CNIFOpenMarket (unported; GetOrCreateWindow520)
     CNIFWnd* m_pOpenMarketRegister;               // +0x824 a CNIFOpenMarketRegistrationWnd (GetOrCreateWindow521)
@@ -612,7 +661,7 @@ C_ASSERT(offsetof(CGInterface, m_listQuestInfo)        == 0x7F8);
 C_ASSERT(offsetof(CGInterface, m_nQuestInfoCount)      == 0x804);
 C_ASSERT(offsetof(CGInterface, m_listTargetHighlights) == 0x808);
 C_ASSERT(offsetof(CGInterface, m_nScreenX)             == 0x794);
-C_ASSERT(offsetof(CGInterface, m_dwPendingResource)    == 0x818);
+C_ASSERT(offsetof(CGInterface, m_pPendingItemRecord)   == 0x818);
 C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
 C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
 C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);

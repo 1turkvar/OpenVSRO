@@ -60,6 +60,17 @@ public:
     // 0x5BE4E0: take pSlot as one of the list's rows (the row vector is rebuilt from the row list).
     void RegisterGuildSlot(CNIFHostileSlot* pSlot);
 
+    // 0x5BCA80: enable "declare war" for the guild master, "end war" when there are wars and it is
+    // not locked.
+    void UpdateActionButtons();
+    // 0x5BCB80: show the details of war dwWarId (0: the selected one), or the "no selection" text.
+    void RefreshHostileGuildPanel(DWORD dwWarId);
+    // 0x5BE960: collect the local guild's war ids, feed the community window's guild-war tab, set the
+    // scroll range and sort.
+    void RebuildHostileGuildList();
+    // 0x5BBEF0: enable (or disable) "end war"; disabled it stays locked against UpdateActionButtons.
+    void SetEndWarEnabled(BYTE bEnable);
+
     // --- message-map handlers ---
     // 0x5BBDE0: bind the child controls, bold the four buttons, reset the scroll bar; 0.
     int  OnBindControls(const int* pInfo, const void* pArgument);
@@ -91,19 +102,11 @@ private:
     enum { SORT_BY_NAME = 0, SORT_BY_WAR = 1, SORT_DEFAULT = 2 };
     enum { MSGBOX_KIND_END_WAR = 102 };
 
-    // 0x5BCA80: enable "declare war" for the guild master, "end war" when there are wars and it is
-    // not locked.
-    void UpdateActionButtons();
-    // 0x5BCB80: show the details of war dwWarId (0: the selected one), or the "no selection" text.
-    void RefreshHostileGuildPanel(DWORD dwWarId);
     // 0x5BDDB0: fill the rows from the sorted war ids, starting at the scroll position.
     void RefreshVisibleGuilds();
     // 0x5BE660: sort the war ids (SORT_BY_NAME: by the hostile guild name; else in war order), then
     // refresh the rows.
     void SortGuilds(BYTE bySortMode);
-    // 0x5BE960: collect the local guild's war ids, feed the community window's guild-war tab, set the
-    // scroll range and sort.
-    void RebuildHostileGuildList();
     // 0x5BCFE0: open the end-war confirmation box for war dwWarId (one at a time).
     void ShowEndWarConfirmMsgBox(DWORD dwWarId);
     // 0x5BBF10: drop the confirmation box.
