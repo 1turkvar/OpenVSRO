@@ -51,6 +51,9 @@ public:
 
     // 0x6EF9C0: the box of the interface's camera mode checked, the others not.
     void LoadSettings();
+    // 0x6EFA40 (CIFOption button 50 on this page): box 0 checked, the others not; the interface's camera
+    // cycled with mode 0 (CGInterface::CycleCameraMode).
+    void ResetDefaults();
     // 0x6EFA80: the checked box's mode (box 1, else box 2, else 0) set unless it is current.
     void ApplySettings();
 

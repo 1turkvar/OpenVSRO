@@ -81,6 +81,9 @@ public:
     // 0x6F2E00 (CIFVideoOptionSlot::OnSelectionChanged): a single row changed: the rows that differ
     // from the active set go to the custom set and the preset row shows custom.
     void DetectCustomQuality();
+    // 0x6F2ED0 (CIFOption button 50 on this page): the default settings are shown: brightness 2, the
+    // default resolution row, the middle quality preset and its quality set.
+    void ResetDefaults();
     // 0x6F4210 (CIFOption 0x6EEB50 / 0x6EEDC0): the page into the game's display settings (a new
     // resolution is applied), then the interface windows are arranged anew.
     void ApplySettings();

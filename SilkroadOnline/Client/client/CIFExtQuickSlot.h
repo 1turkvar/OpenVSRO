@@ -82,6 +82,9 @@ public:
     void ToggleOptions();
     // 0x65EED0: expand or collapse the bar.
     void ToggleExpanded();
+    // 0x65F700 / 0x65F710: the horizontal / vertical layout chosen and the options applied.
+    void SelectHorizontalLayout();
+    void SelectVerticalLayout();
 
 public:
     BYTE                m_bExpanded;        // +0x36C the bar shows all its cells (ctor 1)

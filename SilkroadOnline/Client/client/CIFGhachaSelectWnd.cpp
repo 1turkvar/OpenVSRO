@@ -18,8 +18,13 @@ SGWndRuntimeClass g_CIFGhachaSelectWndRuntimeClass("CIFGhachaSelectWnd", CIFGhac
                                                    &g_CIFMainFrameRuntimeClass,
                                                    sizeof(CIFGhachaSelectWnd), 0);
 
-// 0xDB4B20: the CIFGhachaSelectWnd message map (entries 0xEBCF40), walked by the unported dispatcher.
-extern BYTE g_CIFGhachaSelectWndMessageMap_DB4B20;
+// 0xDB4B20: the CIFGhachaSelectWnd message map (entries 0xEBCF40).
+BEGIN_MSGMAP(CIFGhachaSelectWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x2, 0x806f, 41, 41, MSGSIG_V_MESSAGE_HWND, CIFGhachaSelectWnd::OnCategoryChanged) // 0x74A780
+    MSGMAP_ENTRY(0x2, 0x806f, 42, 42, MSGSIG_V_MESSAGE_HWND, CIFGhachaSelectWnd::OnSubcategoryChanged) // 0x74A180
+    MSGMAP_ENTRY(0x2, 0x806f, 43, 43, MSGSIG_V_MESSAGE_HWND, CIFGhachaSelectWnd::OnGradeChanged) // 0x749D30
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFGhachaSelectWnd::OnConfirmSelection)             // 0x74A2B0
+END_MSGMAP()
 
 namespace
 {
@@ -103,7 +108,7 @@ int CIFGhachaSelectWnd::GetClassMetadataValue()
 // slot 3 (0x749D20)
 void* CIFGhachaSelectWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFGhachaSelectWndMessageMap_DB4B20;
+    return &g_CIFGhachaSelectWndMessageMap;
 }
 
 // 0x749D30 (message map)

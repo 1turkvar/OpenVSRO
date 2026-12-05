@@ -4888,7 +4888,7 @@ namespace
     const int   kNpcKindStorage       = 5;       // ToggleNpcTradeWnd: the storage keeper
     const BYTE  kTalkOptionPetTrade   = 12;      // m_set4FC: the NPC trades with the trade COS
     const BYTE  kTalkOptionShop       = 1;       // m_set4FC: the NPC sells (the inventory opens beside)
-    const BYTE  kCosTypeTradeCos      = 1;       // CIFCOSManager_SelectCOSByType
+    const BYTE  kCosTypeTradeCos      = 1;       // CIFCOSManager::SelectCOSByType
     const int   CURSOR_NPC_TRADE      = 149;
     const BYTE  kLevelPvpFree         = 20;      // below it a player without a PVP cape cannot attack players
     const int   TEXT_PVP_LEVEL        = 12310;

@@ -29,7 +29,18 @@ SGWndRuntimeClass g_CIFCompositeItemWndRuntimeClass("CIFCompositeItemWnd", CIFCo
                                                     sizeof(CIFCompositeItemWnd), 0);
 
 // 0xDBC938: the CIFCompositeItemWnd message map (data; its entry is built by the dynamic initializer).
-extern BYTE g_CIFCompositeItemWndMessageMap_DBC938;
+BEGIN_MSGMAP(CIFCompositeItemWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 16, 16, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 17, 17, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+    MSGMAP_ENTRY(0x1, 0x0, 19, 19, MSGSIG_V, CIFCompositeItemWnd::OnChoiceControlClicked)        // 0x7B03E0
+END_MSGMAP()
 
 namespace
 {
@@ -173,7 +184,7 @@ int CIFCompositeItemWnd::GetClassMetadataValue()
 // slot 3 (0x7AF650)
 void* CIFCompositeItemWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFCompositeItemWndMessageMap_DBC938;
+    return &g_CIFCompositeItemWndMessageMap;
 }
 
 // slot 10 (0x7AF730)

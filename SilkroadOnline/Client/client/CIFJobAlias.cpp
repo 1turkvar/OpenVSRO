@@ -25,7 +25,13 @@ SGWndRuntimeClass g_CIFJobAliasRuntimeClass("CIFJobAlias", CIFJobAlias::CreateOb
                                             &g_CIFFrameRuntimeClass, sizeof(CIFJobAlias), 0);
 
 // 0xDB4C70: the CIFJobAlias message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFJobAliasMessageMap_DB4C70;
+BEGIN_MSGMAP(CIFJobAlias, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFJobAlias::OnValidateAlias)                       // 0x74AE10
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFJobAlias::OnConfirmAlias)                        // 0x74B950 (a jump to OnConfirmAlias 0x74B110)
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFJobAlias::OnCancel)                              // 0x74AAD0
+    MSGMAP_ENTRY(0x1, 0x2, 13, 13, MSGSIG_V, CIFJobAlias::OnAliasTextChanged)                    // 0x74AFE0
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFJobAlias::OnConfirmationResult)   // 0x74AC80
+END_MSGMAP()
 
 namespace
 {
@@ -130,7 +136,7 @@ int CIFJobAlias::GetClassMetadataValue()
 // slot 3 (0x74A970)
 void* CIFJobAlias::GetSharedDispatchMetadata()
 {
-    return &g_CIFJobAliasMessageMap_DB4C70;
+    return &g_CIFJobAliasMessageMap;
 }
 
 // slot 10 (0x74B4B0)

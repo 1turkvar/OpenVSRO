@@ -22,7 +22,13 @@ SGWndRuntimeClass g_CIFTradeInfoWndRuntimeClass("CIFTradeInfoWnd", CIFTradeInfoW
                                                 sizeof(CIFTradeInfoWnd), 0);
 
 // 0xD8A720: the CIFTradeInfoWnd message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFTradeInfoWndMessageMap_D8A720;
+BEGIN_MSGMAP(CIFTradeInfoWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFTradeInfoWnd::OnKeyDown)    // 0x567100
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFTradeInfoWnd::RequestQuotations)                 // 0x569DD0
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CIFTradeInfoWnd::OnStoreSlotClicked)                // 0x569430
+    MSGMAP_ENTRY(0x2, 0x1, 35, 35, MSGSIG_V_MESSAGE_HWND, CIFTradeInfoWnd::OnStoreScroll)        // 0x569AA0
+    MSGMAP_ENTRY(0x2, 0x1, 36, 36, MSGSIG_V_MESSAGE_HWND, CIFTradeInfoWnd::OnQuotationScroll)    // 0x569AE0
+END_MSGMAP()
 
 namespace
 {
@@ -82,7 +88,7 @@ int CIFTradeInfoWnd::GetClassMetadataValue()
 // slot 3 (0x566FB0)
 void* CIFTradeInfoWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFTradeInfoWndMessageMap_D8A720;
+    return &g_CIFTradeInfoWndMessageMap;
 }
 
 // slot 4 (0x566FC0)

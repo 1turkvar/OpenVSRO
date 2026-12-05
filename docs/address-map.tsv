@@ -36507,3 +36507,13 @@ sro_client	0x799460	sub_799460	CGInterface::ToggleAchievementGuideIcon
 sro_client	0x799b90	sub_799B90	CGInterface::ToggleModeGuideIcon
 sro_client	0x799c00	sub_799C00	CGInterface::ShowOpenMarketIcon
 sro_client	0x7bcfa0	sub_7BCFA0	CIFSkillWithdrawal::CloseWindow
+sro_client	0x5016d0	sub_5016D0	SGameOptions::SetBeginnerMark
+sro_client	0x6f2ed0	sub_6F2ED0	CIFOption_Video::ResetDefaults
+sro_client	0x6ef330	sub_6EF330	CIFOption_Audio::ResetDefaults
+sro_client	0x6efa40	sub_6EFA40	CIFOption_Camera::ResetDefaults
+sro_client	0x6f1830	sub_6F1830	CIFOption_Input::OnMouseModeClicked
+sro_client	0x6f2970	sub_6F2970	CIFOption_Input::ResetDefaults
+sro_client	0x7a8ae0	sub_7A8AE0	CIFCOSStatus::OnRequest70C7Clicked
+sro_client	0x65f700	sub_65F700	CIFExtQuickSlot::SelectHorizontalLayout
+sro_client	0x65f710	sub_65F710	CIFExtQuickSlot::SelectVerticalLayout
+sro_client	0x763d60	sub_763D60	CIFTaxManagement::OnRateSliderChanged

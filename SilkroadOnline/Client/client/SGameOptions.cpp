@@ -1,4 +1,6 @@
 #include "SGameOptions.h"
+#include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CGInterface.h"                        // g_pCGInterface
 
 // 0x7776C0
 SGameOptions::SGameOptions()
@@ -24,4 +26,17 @@ SGameOptions::SGameOptions()
     byOption1A = 0;
     byOption1B = 1;
     byOption1C = 0;
+}
+
+// 0x5016D0
+void SGameOptions::SetBeginnerMark(BYTE bOn)
+{
+    if ( g_pLocalPlayer->HasNameFlag() == bOn )
+        return;
+    BYTE byEffects = g_pLocalPlayer->GetNameEffects();
+    if ( bOn )
+        byEffects |= CICUser::NAME_FLAG;
+    else
+        byEffects &= (BYTE)~CICUser::NAME_FLAG;
+    g_pCGInterface->SendNameEffects(byEffects);
 }

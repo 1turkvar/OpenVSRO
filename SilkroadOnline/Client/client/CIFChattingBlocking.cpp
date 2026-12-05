@@ -20,7 +20,13 @@ SGWndRuntimeClass g_CIFChattingBlockingRuntimeClass("CIFChattingBlocking", CIFCh
                                                     sizeof(CIFChattingBlocking), 0);
 
 // 0xDB1ED4: the CIFChattingBlocking message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFChattingBlockingMessageMap_DB1ED4;
+BEGIN_MSGMAP(CIFChattingBlocking, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFChattingBlocking::OnAddClicked)                  // 0x71D340
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CIFChattingBlocking::OnDeleteClicked)               // 0x71DBA0
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFChattingBlocking::OnSlotClicked)                 // 0x71EF00
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFChattingBlocking::OnNameInputResult) // 0x71F030
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFChattingBlocking::OnDeleteConfirmationResult) // 0x71F110
+END_MSGMAP()
 
 namespace
 {
@@ -101,7 +107,7 @@ int CIFChattingBlocking::GetClassMetadataValue()
 // slot 3 (0x71CE50)
 void* CIFChattingBlocking::GetSharedDispatchMetadata()
 {
-    return &g_CIFChattingBlockingMessageMap_DB1ED4;
+    return &g_CIFChattingBlockingMessageMap;
 }
 
 // slot 4 (0x71CE60)

@@ -11,6 +11,10 @@ struct SGameOptions
 {
     // 0x7776C0 (index InitDefaultFlags): the defaults below.
     SGameOptions();
+    // 0x5016D0 (stdcall in the original, the object is not used; index SetCharacterOptionBit): when the
+    // beginner mark switch bOn differs from the local player's name flag, bit 0 of the player's name
+    // effects is set / cleared and the effects are sent (CGInterface::SendNameEffects).
+    void SetBeginnerMark(BYTE bOn);
 
     BYTE abOption00[9];       // +0x00 .. +0x08 default 1
     BYTE bWindowed;           // +0x09 default 0; set: CGame::ApplyWindowMode uses the windowed layout

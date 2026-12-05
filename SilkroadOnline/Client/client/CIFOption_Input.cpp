@@ -17,8 +17,13 @@ SGWndRuntimeClass g_CIFOption_InputRuntimeClass("CIFOption_Input", CIFOption_Inp
                                                 CIFOption_Input::DestroyObject, &g_CIFFrameRuntimeClass,
                                                 sizeof(CIFOption_Input), 0);
 
-// 0xDABC90: the CIFOption_Input message map (entries 0xEBA540), walked by the unported dispatcher.
-extern BYTE g_CIFOption_InputMessageMap_DABC90;
+// 0xDABC90: the CIFOption_Input message map (entries 0xEBA540).
+BEGIN_MSGMAP(CIFOption_Input, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Input::OnKeyDown)    // 0x6F17E0
+    MSGMAP_ENTRY(0x100, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Input::AssignSelectedKey) // 0x6F1FF0
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFOption_Input::OnMouseModeClicked)                // 0x6F1830
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFOption_Input::OnBindingClick)                  // 0x6F1840
+END_MSGMAP()
 
 namespace
 {
@@ -160,7 +165,7 @@ int CIFOption_Input::GetClassMetadataValue()
 // slot 3 (0x6F16B0)
 void* CIFOption_Input::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_InputMessageMap_DABC90;
+    return &g_CIFOption_InputMessageMap;
 }
 
 // slot 4 (0x6F16C0)
@@ -196,6 +201,11 @@ int CIFOption_Input::OnKeyDown(int nKey, int /*nParam2*/, int /*nParam3*/)
     if ( GetParent()->IsKindOf(&g_CIFOptionRuntimeClass) )
         static_cast<CIFWnd*>(GetParent())->CloseWindow();
     return 1;
+}
+
+// 0x6F1830 (message map)
+void CIFOption_Input::OnMouseModeClicked()
+{
 }
 
 // 0x6F1840 (message map, the rows' shared entry 100)
@@ -351,4 +361,14 @@ char CIFOption_Input::OnCreate(int nParam)
         m_ppKeySlots[label.nRow]->SetActionLabel(g_TextStringManager.GetText(label.pszTextKey)->c_str());
     }
     return 1;
+}
+
+// 0x6F2970
+void CIFOption_Input::ResetDefaults()
+{
+    g_pCGInterface->WriteInterfaceOptionByte(0);
+    m_pMouseMode->SelectButton(0);
+    memcpy(m_adwKeyBindings, g_pCGInterface->GetSecondaryKeyBindings(), sizeof(m_adwKeyBindings));
+    for ( int i = 0; i < KEY_BINDING_COUNT; ++i )
+        SetKeyLabel(m_ppKeySlots[i]->GetKeyControl(), m_adwKeyBindings[i]);
 }

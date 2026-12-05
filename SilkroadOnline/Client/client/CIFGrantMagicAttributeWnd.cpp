@@ -29,7 +29,12 @@ SGWndRuntimeClass g_CIFGrantMagicAttributeWndRuntimeClass("CIFGrantMagicAttribut
 // 0x00DD0F3C: the CIFGrantMagicAttributeWnd message map (Escape -> OnKeyDown, the cancel button ->
 // OnCancel, the grant button -> RequestAttributeGrant, the attribute slots -> OnAttributeSelected;
 // registered by the dynamic initializer 0xD73E60).
-extern BYTE g_CIFGrantMagicAttributeWndMessageMap_DD0F3C;
+BEGIN_MSGMAP(CIFGrantMagicAttributeWnd, CIFMainFrame)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFGrantMagicAttributeWnd::OnKeyDown) // 0x808CC0
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFGrantMagicAttributeWnd::RequestAttributeGrant)     // 0x80A8C0
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFGrantMagicAttributeWnd::OnCancel)                  // 0x808CB0
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFGrantMagicAttributeWnd::OnAttributeSelected)     // 0x80A810
+END_MSGMAP()
 
 namespace
 {
@@ -112,7 +117,7 @@ int CIFGrantMagicAttributeWnd::GetClassMetadataValue()
 // slot 3 (0x808C50)
 void* CIFGrantMagicAttributeWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFGrantMagicAttributeWndMessageMap_DD0F3C;
+    return &g_CIFGrantMagicAttributeWndMessageMap;
 }
 
 // slot 4 (0x808C60)

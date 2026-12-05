@@ -354,6 +354,24 @@ void CIFOption_Video::DetectCustomQuality()
         m_apOptionSlot[OPTION_ROW_PRESET]->m_pCombo->SetSelection(SDisplayConfig::PRESET_CUSTOM);
 }
 
+// 0x6F2ED0
+void CIFOption_Video::ResetDefaults()
+{
+    m_pBrightnessCombo->SetSelection(kDefaultBrightness);
+    m_pResolutionCombo->SetSelection(m_nDefaultResolution);
+    m_apOptionSlot[OPTION_ROW_PRESET]->m_pCombo->SetSelection(SDisplayConfig::PRESET_MIDDLE);
+
+    // A default configuration (1024 x 768, the middle preset); only its quality set is shown.
+    SDisplayConfig defaults;
+    defaults.byPreset      = SDisplayConfig::PRESET_MIDDLE;
+    defaults.byOption21    = 2;
+    defaults.nScreenWidth  = 1024;
+    defaults.nScreenHeight = 768;
+    defaults.ApplyPreset(SDisplayConfig::PRESET_MIDDLE);
+    defaults.custom = defaults.current;
+    ShowRows(defaults.current);
+}
+
 // 0x6F4210
 void CIFOption_Video::ApplySettings()
 {

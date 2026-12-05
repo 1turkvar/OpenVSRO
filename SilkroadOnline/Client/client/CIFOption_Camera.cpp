@@ -108,6 +108,13 @@ void CIFOption_Camera::LoadSettings()
         m_apMode[nMode]->SetChecked(1);
 }
 
+// 0x6EFA40
+void CIFOption_Camera::ResetDefaults()
+{
+    CheckOnly(0);
+    g_pCGInterface->CycleCameraMode(0);
+}
+
 // 0x6EFA80
 void CIFOption_Camera::ApplySettings()
 {

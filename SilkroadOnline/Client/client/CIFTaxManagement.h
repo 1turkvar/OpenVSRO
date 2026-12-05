@@ -73,6 +73,8 @@ public:
     void OnTaxInfoReceived(const SUIEventInfo* pInfo);
 
     // --- message-map handlers ---
+    // 0x763D60: the rate slider (80) moved: the rate label (52) shows the new rate (position - 20).
+    void OnRateSliderChanged(const int* pInfo, int nArgument);
     // 0x763E40: the confirm box's answer: OK sends its request (a change to the same rate is refused).
     // 0.
     int  OnTaxDialogResult(CIFMessageBox* pBox, int nResult);

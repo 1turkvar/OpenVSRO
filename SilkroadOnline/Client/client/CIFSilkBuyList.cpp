@@ -16,7 +16,10 @@ SGWndRuntimeClass g_CIFSilkBuyListRuntimeClass("CIFSilkBuyList", CIFSilkBuyList:
                                                sizeof(CIFSilkBuyList), 0);
 
 // 0xDCB820: the CIFSilkBuyList message map (the period combo -> RequestSilkInquiry).
-extern BYTE g_CIFSilkBuyListMessageMap_DCB820;
+BEGIN_MSGMAP(CIFSilkBuyList, CIFItemMallShop)
+    MSGMAP_ENTRY(0x1, 0x0, 28, 28, MSGSIG_V, CIFSilkBuyList::RequestSilkInquiry)                 // 0x7D40C0
+    MSGMAP_NULL_ENTRY(0x2, 0x806f, 70, 70, MSGSIG_V_MESSAGE_HWND)
+END_MSGMAP()
 
 namespace
 {
@@ -98,7 +101,7 @@ int CIFSilkBuyList::GetClassMetadataValue()
 // slot 3 (0x7D3B80)
 void* CIFSilkBuyList::GetSharedDispatchMetadata()
 {
-    return &g_CIFSilkBuyListMessageMap_DCB820;
+    return &g_CIFSilkBuyListMessageMap;
 }
 
 // 0x7D40C0

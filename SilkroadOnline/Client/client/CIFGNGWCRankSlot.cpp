@@ -13,8 +13,9 @@ SGWndRuntimeClass g_CIFGNGWCRankSlotRuntimeClass("CIFGNGWCRankSlot", CIFGNGWCRan
                                                  sizeof(CIFGNGWCRankSlot), 0);
 
 // 0xD89390: the CIFGNGWCRankSlot message map (base CIFWnd's 0xD9E6CC, its entry table 0xEE7918 holds
-// only the terminator), walked by the unported dispatcher.
-extern BYTE g_CIFGNGWCRankSlotMessageMap_D89390;
+// only the terminator).
+BEGIN_MSGMAP(CIFGNGWCRankSlot, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -72,7 +73,7 @@ int CIFGNGWCRankSlot::GetClassMetadataValue()
 // slot 3 (0x55C0A0)
 void* CIFGNGWCRankSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFGNGWCRankSlotMessageMap_D89390;
+    return &g_CIFGNGWCRankSlotMessageMap;
 }
 
 // slot 10 (0x55C310)

@@ -17,7 +17,9 @@ SGWndRuntimeClass g_CIFJobContributionRankRuntimeClass("CIFJobContributionRank",
                                                        &g_CIFMainFrameRuntimeClass, sizeof(CIFJobContributionRank), 0);
 
 // 0xDB4ED0: the CIFJobContributionRank message map (data; its entry is built by the dynamic initializer).
-extern BYTE g_CIFJobContributionRankMessageMap_DB4ED0;
+BEGIN_MSGMAP(CIFJobContributionRank, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFJobContributionRank::OnPageChanged)              // 0x74C0F0
+END_MSGMAP()
 
 namespace
 {
@@ -82,7 +84,7 @@ int CIFJobContributionRank::GetClassMetadataValue()
 // slot 3 (0x74B980)
 void* CIFJobContributionRank::GetSharedDispatchMetadata()
 {
-    return &g_CIFJobContributionRankMessageMap_DB4ED0;
+    return &g_CIFJobContributionRankMessageMap;
 }
 
 // slot 10 (0x74BC70)

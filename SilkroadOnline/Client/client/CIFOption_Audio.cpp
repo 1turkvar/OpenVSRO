@@ -30,6 +30,7 @@ namespace
 {
     const char* const s_szLayout   = "resinfo\\ifoption_audio.txt";
     const int   KEY_ESCAPE         = 27;
+    const int   kDefaultVolume     = 50;          // ResetDefaults: every channel at the middle
     const LONG  kMutedVolume       = -10000;
 
     // The sound body's volume of channel nChannel.
@@ -127,6 +128,15 @@ void CIFOption_Audio::UpdateChildrenAndOrder()
 int CIFOption_Audio::SetVisible(unsigned char bVisible)
 {
     return CIFWnd::SetVisible(bVisible);
+}
+
+// 0x6EF330
+void CIFOption_Audio::ResetDefaults()
+{
+    for ( int i = 0; i < CHANNEL_COUNT; ++i )
+        m_apMute[i]->SetChecked(0);
+    for ( int i = 0; i < CHANNEL_COUNT; ++i )
+        m_apVolume[i]->SetPos(kDefaultVolume);
 }
 
 // 0x6EF3A0

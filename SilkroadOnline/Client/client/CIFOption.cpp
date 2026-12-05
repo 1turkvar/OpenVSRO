@@ -39,13 +39,6 @@ BEGIN_MSGMAP(CIFOption, CIFMainFrame)
     MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFOption::OnCancel)                           // 0x6EE470
 END_MSGMAP()
 
-// --- unported callees: the per-page members button 50 calls (IDA has no function at these addresses) ---
-extern void (__thiscall* CIFOption_Video_sub_6F2ED0)(CIFWnd* pPage);         // 0x6F2ED0 page 10
-extern void (__thiscall* CIFOption_Audio_sub_6EF330)(CIFWnd* pPage);         // 0x6EF330 page 11
-extern void (__thiscall* CIFOption_Camera_sub_6EFA40)(CIFWnd* pPage);        // 0x6EFA40 page 12
-extern void (__thiscall* CIFOption_Input_sub_6F2970)(CIFWnd* pPage);         // 0x6F2970 page 13
-extern void (__thiscall* CIFOption_Game_sub_6F1680)(CIFWnd* pPage);          // 0x6F1680 page 14
-
 namespace
 {
     const char* const s_szLayout = "resinfo\\ifoption.txt";
@@ -346,10 +339,10 @@ void CIFOption::OnButton50Clicked()
 {
     switch ( m_nSelectedTab )
     {
-    case 0: CIFOption_Video_sub_6F2ED0(m_resource.FindValueByKey(CONTROL_PAGE_VIDEO, true));   break;
-    case 1: CIFOption_Audio_sub_6EF330(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true));   break;
-    case 2: CIFOption_Camera_sub_6EFA40(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true)); break;
-    case 3: CIFOption_Input_sub_6F2970(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true));   break;
-    case 4: CIFOption_Game_sub_6F1680(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true));     break;
+    case 0: static_cast<CIFOption_Video*>(m_resource.FindValueByKey(CONTROL_PAGE_VIDEO, true))->ResetDefaults();   break;
+    case 1: static_cast<CIFOption_Audio*>(m_resource.FindValueByKey(CONTROL_PAGE_AUDIO, true))->ResetDefaults();   break;
+    case 2: static_cast<CIFOption_Camera*>(m_resource.FindValueByKey(CONTROL_PAGE_CAMERA, true))->ResetDefaults(); break;
+    case 3: static_cast<CIFOption_Input*>(m_resource.FindValueByKey(CONTROL_PAGE_INPUT, true))->ResetDefaults();   break;
+    case 4: static_cast<CIFOption_Game*>(m_resource.FindValueByKey(CONTROL_PAGE_GAME, true))->ResetDefaults();     break;   // via the jump 0x6F1680
     }
 }

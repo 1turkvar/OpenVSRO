@@ -59,6 +59,8 @@ public:
     // 0x6EF1C0: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFOption_Audio* pObject);
 
+    // 0x6EF330 (CIFOption button 50 on this page): the defaults shown: no channel muted, every volume 50.
+    void ResetDefaults();
     // 0x6EF3A0: the bars and boxes from the game's audio options.
     void LoadSettings();
     // 0x6EF420: the bars and boxes into the game's audio options (applied).

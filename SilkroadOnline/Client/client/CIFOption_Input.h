@@ -66,6 +66,9 @@ public:
     // 0x6F1F70 (RestoreSettings 0x6F1FE0 jumps here): the wheel mode and the bindings read from the
     // interface, every row's key label refreshed.
     void LoadSettings();
+    // 0x6F2970 (CIFOption button 50 on this page): the default wheel mode (0, written into the interface)
+    // and the interface's default key bindings shown in the rows.
+    void ResetDefaults();
     // 0x6F1960 (stdcall, no window): the name of the virtual key dwKey shown on pKeyControl (" " for
     // none, the key's character for the letters and digits).
     static void SetKeyLabel(CIFWnd* pKeyControl, DWORD dwKey);
@@ -75,6 +78,8 @@ public:
     int  OnKeyDown(int nKey, int nParam2, int nParam3);
     // 0x6F1840: the row whose window sent the message becomes the selected one.
     void OnBindingClick();
+    // 0x6F1830: the wheel mode radio buttons (20): an empty handler (the mode is read on apply).
+    void OnMouseModeClicked();
     // 0x6F1FF0: a key press: the reserved keys are ignored; any other key becomes the selected row's
     // binding (and is removed from every other row). 1.
     int  AssignSelectedKey(int nKey, int nParam2, int nParam3);

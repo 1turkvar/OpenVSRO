@@ -28,7 +28,13 @@ SGWndRuntimeClass g_CIFFortressMapRuntimeClass("CIFFortressMap", CIFFortressMap:
                                                sizeof(CIFFortressMap), 0);
 
 // 0xDB683C: the CIFFortressMap message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFFortressMapMessageMap_DB683C;
+BEGIN_MSGMAP(CIFFortressMap, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 61, 61, MSGSIG_V, CIFFortressMap::OnConstructClicked)                 // 0x75C3B0
+    MSGMAP_ENTRY(0x1, 0x0, 62, 62, MSGSIG_V, CIFFortressMap::OnRepairClicked)                    // 0x75C530
+    MSGMAP_ENTRY(0x1, 0x0, 63, 63, MSGSIG_V, CIFFortressMap::OnUpgradeClicked)                   // 0x75C750
+    MSGMAP_ENTRY(0x8073, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFFortressMap::OnUpgradeTypeSelected) // 0x75C990
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFFortressMap::OnMessageBoxAnswer)  // 0x75BF70
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -120,7 +126,7 @@ int CIFFortressMap::GetClassMetadataValue()
 // slot 3 (0x75BE80)
 void* CIFFortressMap::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressMapMessageMap_DB683C;
+    return &g_CIFFortressMapMessageMap;
 }
 
 // slot 5 (0x75D360)

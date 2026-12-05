@@ -76,6 +76,8 @@ public:
     // 0x7A90F0: the sell-pet details box (name, price, icon) when the interface allows it (11 in
     // CGInterface::m_set4FC).
     void  ShowPetDetails();
+    // 0x7A8AE0 (message-map handler, control 215): request 0x70C7 (CInterfaceNetSender::SendNpcRequest70C7).
+    void  OnRequest70C7Clicked();
     // 0x7A8C40 (message-map handler): "yes" in the details box sends 0x70C7; the box closes. 1.
     int   OnMessageBoxResult(int nParam1, int nAnswer);
 

@@ -25,7 +25,12 @@ SGWndRuntimeClass g_CIFTaxManagementRuntimeClass("CIFTaxManagement", CIFTaxManag
 // 0x00DB746C: the CIFTaxManagement message map (the change / levy buttons -> OnChangeTaxClicked /
 // OnCollectTaxClicked, the confirm boxes -> OnTaxDialogResult; registered by the dynamic initializer
 // 0xD70B50).
-extern BYTE g_CIFTaxManagementMessageMap_DB746C;
+BEGIN_MSGMAP(CIFTaxManagement, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 70, 70, MSGSIG_V, CIFTaxManagement::OnChangeTaxClicked)               // 0x764F70
+    MSGMAP_ENTRY(0x1, 0x0, 71, 71, MSGSIG_V, CIFTaxManagement::OnCollectTaxClicked)              // 0x764F50
+    MSGMAP_ENTRY(0x2, 0x806b, 80, 80, MSGSIG_V_MESSAGE_HWND, CIFTaxManagement::OnRateSliderChanged) // 0x763D60
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFTaxManagement::OnTaxDialogResult) // 0x763E40
+END_MSGMAP()
 
 namespace
 {
@@ -115,7 +120,14 @@ int CIFTaxManagement::GetClassMetadataValue()
 // slot 3 (0x763D50)
 void* CIFTaxManagement::GetSharedDispatchMetadata()
 {
-    return &g_CIFTaxManagementMessageMap_DB746C;
+    return &g_CIFTaxManagementMessageMap;
+}
+
+// 0x763D60
+void CIFTaxManagement::OnRateSliderChanged(const int* pInfo, int /*nArgument*/)
+{
+    // pInfo[3]: the slider position of the notification.
+    m_resource.FindValueByKey(CONTROL_RATE_VALUE, true)->SetText(FormatToStaticWString(L"%d", pInfo[3] - RATE_OFFSET));
 }
 
 // slot 43 (0x763DA0)

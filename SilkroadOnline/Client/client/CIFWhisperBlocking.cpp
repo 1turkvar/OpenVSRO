@@ -23,7 +23,13 @@ SGWndRuntimeClass g_CIFWhisperBlockingRuntimeClass("CIFWhisperBlocking", CIFWhis
                                                    sizeof(CIFWhisperBlocking), 0);
 
 // 0xDB218C: the CIFWhisperBlocking message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFWhisperBlockingMessageMap_DB218C;
+BEGIN_MSGMAP(CIFWhisperBlocking, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 41, 41, MSGSIG_V, CIFWhisperBlocking::OnAddClicked)                   // 0x7200C0
+    MSGMAP_ENTRY(0x1, 0x0, 42, 42, MSGSIG_V, CIFWhisperBlocking::OnDeleteClicked)                // 0x720B60
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFWhisperBlocking::OnSlotClicked)                // 0x7217F0
+    MSGMAP_ENTRY(0x8075, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFWhisperBlocking::OnNameInputResult) // 0x720590
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFWhisperBlocking::OnDeleteConfirmationResult) // 0x720380
+END_MSGMAP()
 
 namespace
 {
@@ -100,7 +106,7 @@ int CIFWhisperBlocking::GetClassMetadataValue()
 // slot 3 (0x71FBD0)
 void* CIFWhisperBlocking::GetSharedDispatchMetadata()
 {
-    return &g_CIFWhisperBlockingMessageMap_DB218C;
+    return &g_CIFWhisperBlockingMessageMap;
 }
 
 // slot 4 (0x71FBE0)

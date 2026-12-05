@@ -20,7 +20,12 @@ SGWndRuntimeClass g_CIFExtQuickSlotRuntimeClass("CIFExtQuickSlot", CIFExtQuickSl
 
 // 0x00DA0410: the CIFExtQuickSlot message map (the option button -> ToggleOptions, the expand button
 // -> ToggleExpanded; registered by the dynamic initializers 0xD6B960 / 0xD6B985).
-extern BYTE g_CIFExtQuickSlotMessageMap_DA0410;
+BEGIN_MSGMAP(CIFExtQuickSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFExtQuickSlot::ToggleOptions)                     // 0x65EEA0
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFExtQuickSlot::SelectHorizontalLayout)            // 0x65F700
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFExtQuickSlot::SelectVerticalLayout)              // 0x65F710
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFExtQuickSlot::ToggleExpanded)                    // 0x65EED0
+END_MSGMAP()
 
 namespace
 {
@@ -107,7 +112,7 @@ int CIFExtQuickSlot::GetClassMetadataValue()
 // slot 3 (0x65E860)
 void* CIFExtQuickSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFExtQuickSlotMessageMap_DA0410;
+    return &g_CIFExtQuickSlotMessageMap;
 }
 
 // 0x65E9B0
@@ -380,6 +385,20 @@ void CIFExtQuickSlot::LoadOptions()
         SetWindowMovementLocked(0);
         SetTwoRowLayout(1);
     }
+    ApplyOptions();
+}
+
+// 0x65F700 (message-map handler)
+void CIFExtQuickSlot::SelectHorizontalLayout()
+{
+    SetVerticalLayout(0);
+    ApplyOptions();
+}
+
+// 0x65F710 (message-map handler)
+void CIFExtQuickSlot::SelectVerticalLayout()
+{
+    SetVerticalLayout(1);
     ApplyOptions();
 }
 

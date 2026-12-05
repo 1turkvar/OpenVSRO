@@ -11,8 +11,11 @@ SGWndRuntimeClass g_CIFBlockingRuntimeClass("CIFBlocking", CIFBlocking::CreateOb
                                             &g_CIFFrameRuntimeClass, sizeof(CIFBlocking), 0);
 
 // 0xDB1CD4: the CIFBlocking message map (OnTabClicked 0x71CAB0 for both tabs, stored by the dynamic
-// initializer 0xD6F3B0), walked by the unported dispatcher.
-extern BYTE g_CIFBlockingMessageMap_DB1CD4;
+// initializer 0xD6F3B0).
+BEGIN_MSGMAP(CIFBlocking, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFBlocking::OnTabClicked)                        // 0x71CAB0
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFBlocking::OnTabClicked)                        // 0x71CAB0
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +83,7 @@ int CIFBlocking::GetClassMetadataValue()
 // slot 3 (0x71C9A0)
 void* CIFBlocking::GetSharedDispatchMetadata()
 {
-    return &g_CIFBlockingMessageMap_DB1CD4;
+    return &g_CIFBlockingMessageMap;
 }
 
 // 0x71CA10

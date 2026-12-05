@@ -25,7 +25,10 @@ SGWndRuntimeClass g_CIFCOSStatusRuntimeClass("CIFCOSStatus", CIFCOSStatus::Creat
                                              &g_CIFWndRuntimeClass, sizeof(CIFCOSStatus), 0);
 
 // 0xDBB3C4: the CIFCOSStatus message map (data; its entry is built by the dynamic initializer).
-extern BYTE g_CIFCOSStatusMessageMap_DBB3C4;
+BEGIN_MSGMAP(CIFCOSStatus, CIFWnd)
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFCOSStatus::OnMessageBoxResult)    // 0x7A8C40
+    MSGMAP_ENTRY(0x1, 0x0, 215, 215, MSGSIG_V, CIFCOSStatus::OnRequest70C7Clicked)               // 0x7A8AE0
+END_MSGMAP()
 
 namespace
 {
@@ -118,7 +121,7 @@ int CIFCOSStatus::GetClassMetadataValue()
 // slot 3 (0x7A8870)
 void* CIFCOSStatus::GetSharedDispatchMetadata()
 {
-    return &g_CIFCOSStatusMessageMap_DBB3C4;
+    return &g_CIFCOSStatusMessageMap;
 }
 
 // slot 10 (0x7A8C60)
@@ -216,6 +219,12 @@ void CIFCOSStatus::SetDetailsVisible(bool bVisible)
 {
     m_bShowDetails = bVisible;
     m_pDetailsFrame->SetVisible(m_bShowDetails);
+}
+
+// 0x7A8AE0
+void CIFCOSStatus::OnRequest70C7Clicked()
+{
+    g_InterfaceNetSender.SendNpcRequest70C7();
 }
 
 // 0x7A8D70

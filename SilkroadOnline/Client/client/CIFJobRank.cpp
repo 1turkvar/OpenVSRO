@@ -18,8 +18,10 @@ SGWndRuntimeClass g_CIFJobRankRuntimeClass("CIFJobRank", CIFJobRank::CreateObjec
                                            &g_CIFMainFrameRuntimeClass, sizeof(CIFJobRank), 0);
 
 // 0xDB5394: the CIFJobRank message map (OnPageChanged 0x74D2D0 for the page spin, stored by the
-// dynamic initializer 0xD703C0), walked by the unported dispatcher.
-extern BYTE g_CIFJobRankMessageMap_DB5394;
+// dynamic initializer 0xD703C0).
+BEGIN_MSGMAP(CIFJobRank, CIFMainFrame)
+    MSGMAP_ENTRY(0x1, 0x0, 40, 40, MSGSIG_V, CIFJobRank::OnPageChanged)                          // 0x74D2D0
+END_MSGMAP()
 
 namespace
 {
@@ -92,7 +94,7 @@ int CIFJobRank::GetClassMetadataValue()
 // slot 3 (0x74CAC0)
 void* CIFJobRank::GetSharedDispatchMetadata()
 {
-    return &g_CIFJobRankMessageMap_DB5394;
+    return &g_CIFJobRankMessageMap;
 }
 
 // slot 43 (0x74CB70)

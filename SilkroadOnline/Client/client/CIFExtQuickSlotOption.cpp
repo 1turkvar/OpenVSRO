@@ -15,7 +15,14 @@ SGWndRuntimeClass g_CIFExtQuickSlotOptionRuntimeClass("CIFExtQuickSlotOption", C
 
 // 0x00DA0648: the CIFExtQuickSlotOption message map (the confirm button -> ApplyAndClose,
 // ApplyOptionChecks; registered by the dynamic initializer 0xD6BA40).
-extern BYTE g_CIFExtQuickSlotOptionMessageMap_DA0648;
+BEGIN_MSGMAP(CIFExtQuickSlotOption, CIFMainFrame)
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 25, 25, MSGSIG_V)
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 26, 26, MSGSIG_V)
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 27, 27, MSGSIG_V)
+    MSGMAP_NULL_ENTRY(0x1, 0x0, 28, 28, MSGSIG_V)
+    MSGMAP_ENTRY(0x1, 0x0, 35, 35, MSGSIG_V, CIFExtQuickSlotOption::ApplyAndClose)               // 0x65F9B0
+    MSGMAP_ENTRY(0x1, 0x0, 36, 36, MSGSIG_V, CIFExtQuickSlotOption::ApplyOptionChecks)           // 0x65F870
+END_MSGMAP()
 
 namespace
 {
@@ -73,7 +80,7 @@ int CIFExtQuickSlotOption::GetClassMetadataValue()
 // slot 3 (0x65F780)
 void* CIFExtQuickSlotOption::GetSharedDispatchMetadata()
 {
-    return &g_CIFExtQuickSlotOptionMessageMap_DA0648;
+    return &g_CIFExtQuickSlotOptionMessageMap;
 }
 
 // slot 10 (0x65F9D0)

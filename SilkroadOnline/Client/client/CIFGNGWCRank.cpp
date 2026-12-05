@@ -33,8 +33,11 @@ SGWndRuntimeClass g_CIFGNGWCRankRuntimeClass("CIFGNGWCRank", CIFGNGWCRank::Creat
                                              sizeof(CIFGNGWCRank), 0);
 
 // 0xD88F44: the CIFGNGWCRank message map (entries 0xEAF8E0: OnPartyCallRequest, OnMessageBoxResult),
-// walked by the unported dispatcher.
-extern BYTE g_CIFGNGWCRankMessageMap_D88F44;
+//
+BEGIN_MSGMAP(CIFGNGWCRank, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFGNGWCRank::OnPartyCallRequest)                   // 0x55B150
+    MSGMAP_ENTRY(0x8077, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFGNGWCRank::OnMessageBoxResult)    // 0x55A6B0
+END_MSGMAP()
 
 namespace
 {
@@ -136,7 +139,7 @@ int CIFGNGWCRank::GetClassMetadataValue()
 // slot 3 (0x55A0C0)
 void* CIFGNGWCRank::GetSharedDispatchMetadata()
 {
-    return &g_CIFGNGWCRankMessageMap_D88F44;
+    return &g_CIFGNGWCRankMessageMap;
 }
 
 // 0x55A150

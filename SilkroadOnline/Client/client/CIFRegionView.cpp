@@ -17,7 +17,9 @@ SGWndRuntimeClass g_CIFRegionViewRuntimeClass("CIFRegionView", CIFRegionView::Cr
                                               sizeof(CIFRegionView), 0);
 
 // 0xDA0F0C: the CIFRegionView message map (data; its entry is built by the dynamic initializer).
-extern BYTE g_CIFRegionViewMessageMap_DA0F0C;
+BEGIN_MSGMAP(CIFRegionView, CIFWnd)
+    MSGMAP_ENTRY(0x80a, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFRegionView::OnResolutionChanged)   // 0x6657F0
+END_MSGMAP()
 
 namespace
 {
@@ -101,7 +103,7 @@ int CIFRegionView::GetClassMetadataValue()
 // slot 3 (0x6656E0)
 void* CIFRegionView::GetSharedDispatchMetadata()
 {
-    return &g_CIFRegionViewMessageMap_DA0F0C;
+    return &g_CIFRegionViewMessageMap;
 }
 
 // slot 10 (0x665BE0)

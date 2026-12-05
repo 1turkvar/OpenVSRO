@@ -21,7 +21,11 @@ SGWndRuntimeClass g_CIFWholeChatRuntimeClass("CIFWholeChat", CIFWholeChat::Creat
                                              &g_CIFFrameRuntimeClass, sizeof(CIFWholeChat), 0);
 
 // 0xDCDA78: the CIFWholeChat message map (data; its entries are built by the dynamic initializer).
-extern BYTE g_CIFWholeChatMessageMap_DCDA78;
+BEGIN_MSGMAP(CIFWholeChat, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFWholeChat::OnKeyDown)       // 0x7EF900
+    MSGMAP_ENTRY(0x1, 0x0, 31, 31, MSGSIG_V, CIFWholeChat::SubmitMessage)                        // 0x7EF550
+    MSGMAP_ENTRY(0x1, 0x0, 32, 32, MSGSIG_V, CIFWholeChat::OnCancel)                             // 0x7EF490
+END_MSGMAP()
 
 namespace
 {
@@ -94,7 +98,7 @@ int CIFWholeChat::GetClassMetadataValue()
 // slot 3 (0x7EF2A0)
 void* CIFWholeChat::GetSharedDispatchMetadata()
 {
-    return &g_CIFWholeChatMessageMap_DCDA78;
+    return &g_CIFWholeChatMessageMap;
 }
 
 // slot 10 (0x7EF6F0)

@@ -72,7 +72,7 @@ public:
     static void DestroyObject(CIFOption* pObject);
 
     // --- message-map handlers ---
-    // 0x6EEAA0: button 50: the selected page (m_nSelectedTab) runs its own button-50 member (unported page members, see the externs).
+    // 0x6EEAA0: button 50 (defaults): the selected page (m_nSelectedTab) shows its default settings (ResetDefaults).
     void OnButton50Clicked();
     // 0x6EE450: Esc closes the window. 1 for Esc, else 0.
     int  OnKeyDown(UINT nChar, UINT nRepeat, UINT nFlags);
