@@ -36011,3 +36011,34 @@ sro_client	0x75e920	sub_75E920	CIFFortressMapFrame::~CIFFortressMapFrame (CTextB
 sro_client	0x75d830	sub_75D830	CIFFortressMapFrame::OnTimer (jump thunk to CIFWorldMap::OnTimer)
 sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to CIFWorldMap)
 sro_client	0x4f8890	sub_4F8890	HandleFlagWarStatusPacket
+sro_client	0x55c1f0	sub_55C1F0	CIFGNGWCRankSlot::CIFGNGWCRankSlot
+sro_client	0x55c160	sub_55C160	CIFGNGWCRankSlot::~CIFGNGWCRankSlot
+sro_client	0x55c270	sub_55C270	CIFGNGWCRankSlot::CreateObject
+sro_client	0x55c080	sub_55C080	CIFGNGWCRankSlot::DestroyObject
+sro_client	0x55c1c0	sub_55C1C0	CIFGNGWCRankSlot::GetClassMetadataAddress
+sro_client	0x55c1e0	sub_55C1E0	CIFGNGWCRankSlot::GetClassMetadataValue
+sro_client	0x55c0a0	sub_55C0A0	CIFGNGWCRankSlot::GetSharedDispatchMetadata
+sro_client	0x55c310	sub_55C310	CIFGNGWCRankSlot::OnCreate
+sro_client	0x55c0b0	sub_55C0B0	CIFGNGWCRankSlot::StubReturnZero30
+sro_client	0x55c0e0	sub_55C0E0	CIFGNGWCRankSlot::SetHighlighted
+sro_client	0x55c0f0	sub_55C0F0	CIFGNGWCRankSlot::GetCharacterData
+sro_client	0x55a0d0	sub_55A0D0	CIFGNGWCRank::CIFGNGWCRank
+sro_client	0x55a130	sub_55A130	CIFGNGWCRank::~CIFGNGWCRank
+sro_client	0x55a620	sub_55A620	CIFGNGWCRank::CreateObject
+sro_client	0x55a060	sub_55A060	CIFGNGWCRank::DestroyObject
+sro_client	0x55a120	sub_55A120	CIFGNGWCRank::GetClassMetadataAddress
+sro_client	0x55a610	sub_55A610	CIFGNGWCRank::GetClassMetadataValue
+sro_client	0x55a0c0	sub_55A0C0	CIFGNGWCRank::GetSharedDispatchMetadata
+sro_client	0x55a150	sub_55A150	CIFGNGWCRank::CloseMessageBox
+sro_client	0x55a1e0	sub_55A1E0	CIFGNGWCRank::SetReturnButtonEnabled
+sro_client	0x55a420	sub_55A420	CIFGNGWCRank::ClearHighlights
+sro_client	0x55a6b0	sub_55A6B0	CIFGNGWCRank::OnMessageBoxResult
+sro_client	0x55a720	sub_55A720	CIFGNGWCRank::HighlightCharacter
+sro_client	0x55a840	sub_55A840	CIFGNGWCRank::UpdateChildrenAndOrder
+sro_client	0x55aae0	sub_55AAE0	CIFGNGWCRank::ShowPartyMessageBox
+sro_client	0x55b150	sub_55B150	CIFGNGWCRank::OnPartyCallRequest
+sro_client	0x55af10	sub_55AF10	CIFGNGWCRank::OnCreate
+sro_client	0x55b640	sub_55B640	CIFGNGWCRank::RenderNumber
+sro_client	0x55b980	sub_55B980	CIFGNGWCRank::OnPhaseLast
+sro_client	0x55ba00	sub_55BA00	CIFGNGWCRank::SaveRankSnapshot
+sro_client	0x55c000	sub_55C000	CIFGNGWCRank::OnTimer

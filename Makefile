@@ -1940,6 +1940,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMenu.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGSubSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGNGWCRank.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGNGWCRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriend.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
