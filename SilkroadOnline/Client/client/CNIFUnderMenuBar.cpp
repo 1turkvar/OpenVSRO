@@ -1,4 +1,6 @@
 #include "CNIFUnderMenuBar.h"
+#include "CIFMainPopup.h"
+#include "CIFEquipment.h"
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
 #include "CNIFGuildWnd.h"
@@ -48,14 +50,6 @@ class CIFAction;
 class CIFMainPopup;
 // 0x00EEA4D0: the runtime-class record of CIFSlotWithHelpEx (the NIF host of an item slot, unported).
 extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
-// CIFMainPopup panels: the inventory (first) and the equipment (second).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                  // 0x6A1D20
-extern CGWnd* (__thiscall* CIFMainPopup_GetEquipmentWnd)(CIFMainPopup* pPopup);                  // 0x6A1D50
-extern CIFAction* (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);                 // 0x6A1DB0
-// CIFEquipment: the item of equipment slot nSlot (0 .. 12); the equipment / avatar slot windows.
-extern CSOItem* (__thiscall* CIFEquipment_GetEquipItem)(CGWnd* pEquipmentWnd, int nSlot);        // 0x6AB6E0
-extern CIFSlotWithHelp* (__thiscall* CIFEquipment_FindMatchingEquippedSlot)(CGWnd* pEquipmentWnd, int nSlot); // 0x6AB700
-extern CIFSlotWithHelp* (__thiscall* CIFEquipment_GetEquipSlotWnd)(CGWnd* pEquipmentWnd, int nIndex); // 0x6AB850
 // CIFAction::GetActionTooltip: the tooltip of action dwActionId.
 extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
 // CIFCOSManager (index RelayToActiveCOSControl): give the active COS the command byCommand.
@@ -135,12 +129,12 @@ namespace
 
     CIFInventory* GetInventoryWnd()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     CGWnd* GetEquipmentWnd()
     {
-        return CIFMainPopup_GetEquipmentWnd(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetEquipment();
     }
 
     // The action slots of UpdateActionShortcutIcons: the event, the action, its icon and its text.
@@ -697,7 +691,7 @@ void CNIFUnderMenuBar::UseShortcutSlot(int nIndex)
         // A skill of an equipment magic option: use it when an equipped item carries it.
         for ( int nEquip = 0; nEquip < kEquipSlotCount; ++nEquip )
         {
-            CSOItem* pEquipItem = CIFEquipment_GetEquipItem(pEquipment, nEquip);
+            CSOItem* pEquipItem = static_cast<CIFEquipment*>(pEquipment)->GetEquipSlotObject(nEquip);
             if ( !pEquipItem )
                 continue;
             for ( int nOption = 0; nOption < kMagicSkillOptionCount; ++nOption )
@@ -956,7 +950,7 @@ void CNIFUnderMenuBar::RefreshShortcutTooltips()
         if ( pSlot->GetSubKind() == CIFSlotWithHelp::SLOT_KIND_ACTION )
         {
             LWString strTooltip;
-            strTooltip = *CIFAction_GetActionTooltip(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()),
+            strTooltip = *CIFAction_GetActionTooltip(g_pCGInterface->GetMainPopup()->GetActionWnd(),
                                                      pSlot->GetHelpTargetId());
             pSlot->SetTooltipText(&strTooltip);
         }
@@ -1070,7 +1064,7 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
     // An avatar slot (kind 78) is looked up by its equipped slot.
     if ( byOldKind == CIFSlotWithHelp::SLOT_KIND_RENT_ITEM )
     {
-        CIFSlotWithHelp* pEquipped = CIFEquipment_FindMatchingEquippedSlot(pEquipment, byOldSlot);
+        CIFSlotWithHelp* pEquipped = static_cast<CIFEquipment*>(pEquipment)->FindMatchingEquippedSlot(byOldSlot);
         if ( pEquipped )
             byOldSlot = (BYTE)pEquipped->GetSourceIndex();
     }
@@ -1084,7 +1078,7 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
             continue;
         if ( byNewKind == CIFSlotWithHelp::SLOT_KIND_RENT_ITEM )
         {
-            CIFSlotWithHelp* pEquipped = CIFEquipment_FindMatchingEquippedSlot(pEquipment, byNewSlotArg);
+            CIFSlotWithHelp* pEquipped = static_cast<CIFEquipment*>(pEquipment)->FindMatchingEquippedSlot(byNewSlotArg);
             if ( pEquipped )
                 byNewSlot = (BYTE)pEquipped->GetSourceIndex();
         }
@@ -1111,10 +1105,10 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
                 pSource = GetInventoryWnd()->GetSlotWnd(byNewSlot);
                 break;
             case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM_2:
-                pSource = CIFEquipment_GetEquipSlotWnd(GetEquipmentWnd(), byNewSlot);
+                pSource = static_cast<CIFEquipment*>(GetEquipmentWnd())->GetEquipSlotWnd(byNewSlot);
                 break;
             case CIFSlotWithHelp::SLOT_KIND_RENT_ITEM:
-                pSource = CIFEquipment_FindMatchingEquippedSlot(GetEquipmentWnd(), byNewSlot);
+                pSource = static_cast<CIFEquipment*>(GetEquipmentWnd())->FindMatchingEquippedSlot(byNewSlot);
                 break;
             default:
                 continue;   // (not saved)
@@ -1144,11 +1138,11 @@ void CNIFUnderMenuBar::RemapShortcutReferences(BYTE byOldKind, BYTE byOldSlot, B
             SendQuickSlotSave(byIndex);
             break;
         case CIFSlotWithHelp::SLOT_KIND_REUSE_ITEM_2:
-            pSlot->CopyFromSlot(CIFEquipment_GetEquipSlotWnd(GetEquipmentWnd(), bySourceSlot));
+            pSlot->CopyFromSlot(static_cast<CIFEquipment*>(GetEquipmentWnd())->GetEquipSlotWnd(bySourceSlot));
             SendQuickSlotSave(byIndex);
             break;
         case CIFSlotWithHelp::SLOT_KIND_RENT_ITEM:
-            pSlot->CopyFromSlot(CIFEquipment_FindMatchingEquippedSlot(GetEquipmentWnd(), bySourceSlot));
+            pSlot->CopyFromSlot(static_cast<CIFEquipment*>(GetEquipmentWnd())->FindMatchingEquippedSlot(bySourceSlot));
             SendQuickSlotSave(byIndex);
             break;
         }

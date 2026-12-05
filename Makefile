@@ -1656,6 +1656,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSOItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CSOPackageItem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SRentItemRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SRenderStaticModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\STimerListNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
@@ -1717,6 +1718,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRenderStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
@@ -1737,6 +1739,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDraggedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFContributionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGuide.obj \
@@ -1750,6 +1753,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpForPackage.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpecialtyDeal.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSystemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpinButtonCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStallNetwork.obj \
@@ -1775,6 +1780,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipSkillSlotWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEquipment.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontTexture.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFontCharManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGFontChar.obj \

@@ -1,4 +1,5 @@
 #include "CNIFEventWord.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CNIFStatic.h"                         // g_CNIFStaticRuntimeClass
 #include "CGInterface.h"                        // g_pCGInterface
@@ -28,7 +29,6 @@ extern BYTE (__thiscall* CGlobalDataManager_GetEventWordLength)(CGlobalDataManag
 extern WORD (__thiscall* CGlobalDataManager_FindEventWordCode)(CGlobalDataManager* pManager, const LWString* pCodeName); // 0x9416B0
 // The inventory panel of the main popup.
 class CIFMainPopup;
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);              // 0x6A1D20
 
 namespace
 {
@@ -146,7 +146,7 @@ void CNIFEventWord::ClearLetterCodes()
 // 0x5A2E90
 void CNIFEventWord::RebuildFromInventory()
 {
-    CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+    CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
     const int nSlotCount = pInventory->GetItemListSize();
     ClearLetterCodes();
     for ( int nSlot = 0; nSlot < nSlotCount; ++nSlot )

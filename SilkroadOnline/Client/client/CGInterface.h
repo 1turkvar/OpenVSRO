@@ -30,7 +30,7 @@ class CSkillRunTimeManager;    // unported
 class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
 class CNIFWnd;
-class CIFMainPopup;            // unported
+class CIFMainPopup;
 class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFHelperBubbleWindow;

@@ -28909,3 +28909,193 @@ sro_client	0x629690	sub_629690	CNIFWorldMapGuideSubSlot::OnCreate
 sro_client	0x629870	sub_629870	CNIFWorldMapGuideSubSlot::StubReturnZero30
 sro_client	0x6296c0	sub_6296C0	CNIFWorldMapGuideSubSlot::SetSelected
 sro_client	0x629c70	sub_629C70	CNIFWorldMapGuideSubSlot::InitializeContents
+sro_client	0x6ab480	sub_6AB480	CIFEquipment::DestroyObject
+sro_client	0x6ab4b0	sub_6AB4B0	CIFEquipment::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6ab4c0	sub_6AB4C0	CIFEquipment::CIFEquipment
+sro_client	0x6ab5b0	sub_6AB5B0	CIFEquipment::GetClassMetadataAddress (vslot 0)
+sro_client	0x6ab5c0	sub_6AB5C0	CIFEquipment::~CIFEquipment
+sro_client	0x6ab690	sub_6AB690	CIFEquipment::UpdatePreviewModel
+sro_client	0x6ab6b0	sub_6AB6B0	CIFEquipment::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6ab6e0	sub_6AB6E0	CIFEquipment::GetEquipSlotObject
+sro_client	0x6ab700	sub_6AB700	CIFEquipment::FindMatchingEquippedSlot
+sro_client	0x6ab780	sub_6AB780	CIFEquipment::GetAvatarSlotWnd
+sro_client	0x6ab7a0	sub_6AB7A0	CIFEquipment::AreAvatarSlotsEmpty
+sro_client	0x6ab7d0	sub_6AB7D0	CIFEquipment::GetAvatarItemIndex
+sro_client	0x6ab800	sub_6AB800	CIFEquipment::GetAvatarSlotItem
+sro_client	0x6ab820	sub_6AB820	CIFEquipment::OnCreateComplete (vslot 49)
+sro_client	0x6ab830	sub_6AB830	CIFEquipment::SetAmmunitionQuantity
+sro_client	0x6ab850	sub_6AB850	CIFEquipment::GetEquipSlotWnd
+sro_client	0x6ab870	sub_6AB870	CIFEquipment::SetSlotTooltipContext
+sro_client	0x6ab8a0	sub_6AB8A0	CIFEquipment::StartSlotFlash1
+sro_client	0x6ab8c0	sub_6AB8C0	CIFEquipment::StartSlotFlash2
+sro_client	0x6ab8e0	sub_6AB8E0	CIFEquipment::RefreshChangedItems
+sro_client	0x6ab920	sub_6AB920	CIFEquipment::OnRotateLeft
+sro_client	0x6ab960	sub_6AB960	CIFEquipment::OnRotateRight
+sro_client	0x6ab9a0	sub_6AB9A0	CIFEquipment::OnRotateReset
+sro_client	0x6ab9c0	sub_6AB9C0	CIFEquipment::HasArmorSet
+sro_client	0x6aba20	sub_6ABA20	CIFEquipment::ShowEquipSkills
+sro_client	0x6aba50	sub_6ABA50	CIFEquipment::GetHelpOverlay
+sro_client	0x6abb20	sub_6ABB20	CIFEquipment::~CIFEquipment (CTextBoard thunk, compiler)
+sro_client	0x6abb30	sub_6ABB30	STypeID::IsTypeId_3_1_7_5
+sro_client	0x6abb70	sub_6ABB70	STypeID::IsTypeId_3_1_13_3
+sro_client	0x6abbb0	sub_6ABBB0	CIFEquipment::GetClassMetadataValue (vslot 1)
+sro_client	0x6abbc0	sub_6ABBC0	CIFEquipment::CreateObject
+sro_client	0x6abc30	sub_6ABC30	CIFEquipment::~CIFEquipment (scalar deleting, vslot 2)
+sro_client	0x6abc50	sub_6ABC50	CIFEquipment::UpdateCharacterPreview
+sro_client	0x6abcd0	sub_6ABCD0	CIFEquipment::GetAvatarSlotIndex
+sro_client	0x6abd50	sub_6ABD50	CIFEquipment::SumEquipmentRepairCost
+sro_client	0x6abde0	sub_6ABDE0	CIFEquipment::UpdateSlotVisibility
+sro_client	0x6abf60	sub_6ABF60	CIFEquipment::ToggleAvatarView
+sro_client	0x6abf80	sub_6ABF80	CIFEquipment::HasEquipmentType
+sro_client	0x6ac010	sub_6AC010	CIFEquipment::SetVisible (vslot 23)
+sro_client	0x6ac080	sub_6AC080	CIFEquipment::SetAvatarMode
+sro_client	0x6ac0a0	sub_6AC0A0	CIFEquipment::GetHwanSocketBonus
+sro_client	0x6ac1c0	sub_6AC1C0	CIFEquipment::OnCreate (vslot 10)
+sro_client	0x6acb30	sub_6ACB30	CIFEquipment::OnDestroy (vslot 11)
+sro_client	0x6ad0b0	sub_6AD0B0	CIFEquipment::ClearEquipment
+sro_client	0x6ad180	sub_6AD180	CIFEquipment::DefaultReject (vslot 28)
+sro_client	0x6ad860	sub_6AD860	CIFEquipment::DispatchEnabledPhases (vslot 13)
+sro_client	0x6ae1b0	sub_6AE1B0	CIFEquipment::UpdateEquipSlot
+sro_client	0x6ae4e0	sub_6AE4E0	CIFEquipment::ConsumeAmmunition
+sro_client	0x6ae5b0	sub_6AE5B0	CIFEquipment::SetAvatarSlotItem
+sro_client	0x6aea80	sub_6AEA80	CIFEquipment::RefreshAvatarEquipment
+sro_client	0x6aeba0	sub_6AEBA0	CIFEquipSkillSlotWnd::DestroyObject
+sro_client	0x6aebd0	sub_6AEBD0	CIFEquipSkillSlotWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6aebe0	sub_6AEBE0	CIFEquipSkillSlotWnd::CIFEquipSkillSlotWnd
+sro_client	0x6aec00	sub_6AEC00	CIFEquipSkillSlotWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6aec10	sub_6AEC10	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd
+sro_client	0x6aec30	sub_6AEC30	CIFEquipSkillSlotWnd::SetSkill
+sro_client	0x6aeca0	sub_6AECA0	CIFEquipSkillSlotWnd::ClearSkills
+sro_client	0x6aece0	sub_6AECE0	CIFEquipSkillSlotWnd::ClearQuickSlotSkills
+sro_client	0x6aed30	sub_6AED30	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (CTextBoard thunk, compiler)
+sro_client	0x6aed40	sub_6AED40	CIFEquipSkillSlotWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6aed50	sub_6AED50	CIFEquipSkillSlotWnd::CreateObject
+sro_client	0x6aedc0	sub_6AEDC0	CIFEquipSkillSlotWnd::~CIFEquipSkillSlotWnd (scalar deleting, vslot 2)
+sro_client	0x6aede0	sub_6AEDE0	CIFEquipSkillSlotWnd::OnCreate (vslot 10)
+sro_client	0x6a1b90	sub_6A1B90	CIFMainPopup::DestroyObject
+sro_client	0x6a1bb0	sub_6A1BB0	CIFMainPopup::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6a1bc0	sub_6A1BC0	CIFMainPopup::CIFMainPopup
+sro_client	0x6a1c20	sub_6A1C20	CIFMainPopup::GetClassMetadataAddress (vslot 0)
+sro_client	0x6a1c30	sub_6A1C30	CIFMainPopup::~CIFMainPopup
+sro_client	0x6a1c50	sub_6A1C50	CIFMainPopup::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6a1c60	sub_6A1C60	CIFMainPopup::DispatchEnabledPhases (vslot 13)
+sro_client	0x6a1c70	sub_6A1C70	CIFMainPopup::HideAllPanels
+sro_client	0x6a1cf0	sub_6A1CF0	CIFMainPopup::IsPanelShown
+sro_client	0x6a1d20	sub_6A1D20	CIFMainPopup::GetInventory
+sro_client	0x6a1d50	sub_6A1D50	CIFMainPopup::GetEquipment
+sro_client	0x6a1d80	sub_6A1D80	CIFMainPopup::GetSkillWnd
+sro_client	0x6a1db0	sub_6A1DB0	CIFMainPopup::GetActionWnd
+sro_client	0x6a1de0	sub_6A1DE0	CIFMainPopup::GetPartyWnd
+sro_client	0x6a1e10	sub_6A1E10	CIFMainPopup::GetPlayerInfoWnd
+sro_client	0x6a1e40	sub_6A1E40	CIFMainPopup::GetQuestWnd
+sro_client	0x6a1e70	sub_6A1E70	CIFMainPopup::GetApprenticeShipWnd
+sro_client	0x6a1ec0	sub_6A1EC0	CIFMainPopup::~CIFMainPopup (CTextBoard thunk, compiler)
+sro_client	0x6a1ed0	sub_6A1ED0	CIFMainPopup::GetClassMetadataValue (vslot 1)
+sro_client	0x6a1ee0	sub_6A1EE0	CIFMainPopup::CreateObject
+sro_client	0x6a1f50	sub_6A1F50	CIFMainPopup::~CIFMainPopup (scalar deleting, vslot 2)
+sro_client	0x6a1f70	sub_6A1F70	CIFMainPopup::SetPanel
+sro_client	0x6a2390	sub_6A2390	CIFMainPopup::SetVisible (vslot 23)
+sro_client	0x6a24f0	sub_6A24F0	CIFMainPopup::OnPlayerInfoTab
+sro_client	0x6a2500	sub_6A2500	CIFMainPopup::OnInventoryTab
+sro_client	0x6a2510	sub_6A2510	CIFMainPopup::OnSkillTab
+sro_client	0x6a2520	sub_6A2520	CIFMainPopup::OnActionTab
+sro_client	0x6a2530	sub_6A2530	CIFMainPopup::OnPartyTab
+sro_client	0x6a2540	sub_6A2540	CIFMainPopup::OnQuestTab
+sro_client	0x6a2550	sub_6A2550	CIFMainPopup::OnApprenticeShipTab
+sro_client	0x6a2560	sub_6A2560	CIFMainPopup::OnCreate (vslot 10)
+sro_client	0x74e010	sub_74E010	CIFSpecialtyDeal::DestroyObject
+sro_client	0x74e030	sub_74E030	CIFSpecialtyDeal::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x74e040	sub_74E040	CIFSpecialtyDeal::CIFSpecialtyDeal
+sro_client	0x74e0e0	sub_74E0E0	CIFSpecialtyDeal::GetClassMetadataAddress (vslot 0)
+sro_client	0x74e0f0	sub_74E0F0	CIFSpecialtyDeal::~CIFSpecialtyDeal
+sro_client	0x74e110	sub_74E110	CIFSpecialtyDeal::CloseWindow (vslot 43)
+sro_client	0x74e130	sub_74E130	CIFSpecialtyDeal::SetTransactionValues
+sro_client	0x74e180	sub_74E180	CIFSpecialtyDeal::SetDealing
+sro_client	0x74e1d0	sub_74E1D0	CIFSpecialtyDeal::CloseDeal
+sro_client	0x74e230	sub_74E230	CIFSpecialtyDeal::CalculateTradeScale
+sro_client	0x74e340	sub_74E340	CIFSpecialtyDeal::SetScaleChangeEnabled
+sro_client	0x74e350	sub_74E350	CIFSpecialtyDeal::OnMessageBoxResult
+sro_client	0x74e3e0	sub_74E3E0	CIFSpecialtyDeal::~CIFSpecialtyDeal (CTextBoard thunk, compiler)
+sro_client	0x74e3f0	sub_74E3F0	CIFSpecialtyDeal::GetClassMetadataValue (vslot 1)
+sro_client	0x74e400	sub_74E400	CIFSpecialtyDeal::CreateObject
+sro_client	0x74e470	sub_74E470	CIFSpecialtyDeal::~CIFSpecialtyDeal (scalar deleting, vslot 2)
+sro_client	0x74e490	sub_74E490	CIFSpecialtyDeal::OnTimer (vslot 5)
+sro_client	0x74e4c0	sub_74E4C0	CIFSpecialtyDeal::SetupItemPurchase
+sro_client	0x74e900	sub_74E900	CIFSpecialtyDeal::ShowPurchaseProgress
+sro_client	0x74e9e0	sub_74E9E0	CIFSpecialtyDeal::OnQuantityChanged
+sro_client	0x74edd0	sub_74EDD0	CIFSpecialtyDeal::OnCreate (vslot 10)
+sro_client	0x74ee30	sub_74EE30	CIFSpecialtyDeal::SetupSpecialtyPurchase
+sro_client	0x74f430	sub_74F430	CIFSpecialtyDeal::SetupItemSale
+sro_client	0x74f960	sub_74F960	CIFSpecialtyDeal::AddDealCount
+sro_client	0x74fbf0	sub_74FBF0	CIFSpecialtyDeal::OnOkClicked
+sro_client	0x74fce0	sub_74FCE0	CIFSpecialtyDeal::OnTradeScaleChanged
+sro_client	0x634980	sub_634980	CIFDraggedStatic::DestroyObject
+sro_client	0x6349a0	sub_6349A0	CIFDraggedStatic::CIFDraggedStatic
+sro_client	0x6349d0	sub_6349D0	CIFDraggedStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x6349e0	sub_6349E0	CIFDraggedStatic::~CIFDraggedStatic
+sro_client	0x634a00	sub_634A00	CIFDraggedStatic::VirtualHook52 (vslot 52)
+sro_client	0x634a20	sub_634A20	CIFDraggedStatic::DispatchInputTree (vslot 17)
+sro_client	0x634a30	sub_634A30	CIFDraggedStatic::SetDragId
+sro_client	0x634a40	sub_634A40	CIFDraggedStatic::GetDragId
+sro_client	0x634a50	sub_634A50	CIFDraggedStatic::SetVisible (vslot 23)
+sro_client	0x634a80	sub_634A80	CIFDraggedStatic::~CIFDraggedStatic (CTextBoard thunk, compiler)
+sro_client	0x634a90	sub_634A90	CIFDraggedStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x634aa0	sub_634AA0	CIFDraggedStatic::CreateObject
+sro_client	0x634b10	sub_634B10	CIFDraggedStatic::~CIFDraggedStatic (scalar deleting, vslot 2)
+sro_client	0x6f50d0	sub_6F50D0	CIFSystemWnd::DestroyObject
+sro_client	0x6f50f0	sub_6F50F0	CIFSystemWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6f5100	sub_6F5100	CIFSystemWnd::ToggleOptionWnd
+sro_client	0x6f5160	sub_6F5160	CIFSystemWnd::OnChar
+sro_client	0x6f5190	sub_6F5190	CIFSystemWnd::OnOptionButton
+sro_client	0x6f51c0	sub_6F51C0	CIFSystemWnd::OnHelpButton
+sro_client	0x6f51f0	sub_6F51F0	CIFSystemWnd::OnRestartButton
+sro_client	0x6f5260	sub_6F5260	CIFSystemWnd::OnExitButton
+sro_client	0x6f6610	sub_6F6610	CIFSystemWnd::OnCreate (vslot 10)
+sro_client	0x6f69a0	sub_6F69A0	CIFSystemWnd::~CIFSystemWnd
+sro_client	0x6f6a40	sub_6F6A40	CIFSystemWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6f6a50	sub_6F6A50	CIFSystemWnd::~CIFSystemWnd (CTextBoard thunk, compiler)
+sro_client	0x6f6a60	sub_6F6A60	CIFSystemWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6f6a70	sub_6F6A70	CIFSystemWnd::CIFSystemWnd
+sro_client	0x6f6b00	sub_6F6B00	CIFSystemWnd::~CIFSystemWnd (scalar deleting, vslot 2)
+sro_client	0x6f6b20	sub_6F6B20	CIFSystemWnd::CreateObject
+sro_client	0x55e530	sub_55E530	CIFRenderStatic::DestroyObject
+sro_client	0x55e550	sub_55E550	SRenderStaticModel::SetModelScale
+sro_client	0x55e5a0	sub_55E5A0	CIFRenderStatic::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x55e5b0	sub_55E5B0	CIFRenderStatic::ClampCameraTarget
+sro_client	0x55e6a0	sub_55E6A0	CIFRenderStatic::ClampZoomDelta
+sro_client	0x55e780	sub_55E780	CIFRenderStatic::WrapAngle (file-local helper)
+sro_client	0x55e7c0	sub_55E7C0	CIFRenderStatic::OnCreate (vslot 10)
+sro_client	0x55e7f0	sub_55E7F0	CIFRenderStatic::OnDestroy (vslot 11)
+sro_client	0x55e800	sub_55E800	CIFRenderStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x55e820	sub_55E820	CIFRenderStatic::SetCameraTarget
+sro_client	0x55ee20	sub_55EE20	CIFRenderStatic::OnMouseWheel (vslot 36)
+sro_client	0x55efd0	sub_55EFD0	CIFRenderStatic::SetCameraPositionAndDistance
+sro_client	0x55f100	sub_55F100	SRenderStaticModel::SRenderStaticModel
+sro_client	0x55f1c0	sub_55F1C0	CIFRenderStatic::ExpandModelBounds
+sro_client	0x55f470	sub_55F470	SRenderStaticModel::UpdateTransform
+sro_client	0x55f520	sub_55F520	SRenderStaticModel::SetRotation
+sro_client	0x55f7f0	sub_55F7F0	CIFRenderStatic::~CIFRenderStatic
+sro_client	0x55f850	sub_55F850	CIFRenderStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x55f860	sub_55F860	CIFRenderStatic::~CIFRenderStatic (CTextBoard thunk, compiler)
+sro_client	0x55f870	sub_55F870	CIFRenderStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x55f8b0	sub_55F8B0	CIFRenderStatic::~CIFRenderStatic (scalar deleting, vslot 2)
+sro_client	0x55fe70	sub_55FE70	CIFRenderStatic::SetModelPosition
+sro_client	0x55ff20	sub_55FF20	CIFRenderStatic::UnequipModelItem
+sro_client	0x560030	sub_560030	CIFRenderStatic::EquipModelItem
+sro_client	0x560210	sub_560210	CIFRenderStatic::GetModel (vslot 55)
+sro_client	0x5602c0	sub_5602C0	CIFRenderStatic::PlayModelAnimation
+sro_client	0x5603b0	sub_5603B0	CIFRenderStatic::SetModelTransform
+sro_client	0x560720	sub_560720	CIFRenderStatic::DispatchInputTree (vslot 17)
+sro_client	0x560a50	sub_560A50	CIFRenderStatic::CIFRenderStatic
+sro_client	0x560c30	sub_560C30	CIFRenderStatic::BeginRender (vslot 52)
+sro_client	0x560db0	sub_560DB0	CIFRenderStatic::EndRender (vslot 53)
+sro_client	0x560ee0	sub_560EE0	CIFRenderStatic::RenderModels (vslot 54)
+sro_client	0x560fc0	sub_560FC0	CIFRenderStatic::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x561040	sub_561040	CIFRenderStatic::ClearModels
+sro_client	0x561170	sub_561170	CIFRenderStatic::SetModelAnimationMode
+sro_client	0x561250	sub_561250	CIFRenderStatic::RecalculateModelBounds
+sro_client	0x5612f0	sub_5612F0	CIFRenderStatic::ResetPreview
+sro_client	0x561480	sub_561480	CIFRenderStatic::RemoveModelByObjectId
+sro_client	0x561630	sub_561630	CIFRenderStatic::CreateObject
+sro_client	0x561780	sub_561780	CIFRenderStatic::AddModelByObjectId
+sro_client	0x561930	sub_561930	CIFRenderStatic::AddItemModel

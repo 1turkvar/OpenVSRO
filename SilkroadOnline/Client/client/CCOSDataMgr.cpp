@@ -1,4 +1,5 @@
 #include "CCOSDataMgr.h"
+#include "CIFMainPopup.h"
 #include "CGInterface.h"                      // g_pCGInterface (the main popup, window 25)
 #include "CIFInventory.h"                     // the job / trade COS summon item
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager.GetCharacterData (0x93F630)
@@ -85,8 +86,6 @@ struct SCosEntityView
 };
 C_ASSERT(FIELD_OFFSET(SCosEntityView, dwField454) == 0x454);
 
-// 0x6A1D20: the inventory panel of the main popup (CIFMainPopup, unported).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);    // 0x6A1D20
 
 
 // ===================================================================================================
@@ -240,7 +239,7 @@ DWORD* CCOSDataMgr::ReadCosInfo(DWORD* pCosIdOut, CMsgStreamBuffer* pMsg)
         // Job / trade COS (type 2 or 3): raise the inventory-options popup.
         if (pCos->byType == 2 || pCos->byType == 3)
         {
-            CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+            CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
             BYTE byPopupSlot = 0;
             pMsg->ReadBytes(&byPopupSlot, 1);
             byPopupSlot -= 13;
