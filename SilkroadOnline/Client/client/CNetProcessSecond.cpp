@@ -75,9 +75,6 @@ extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE b
 extern void (__thiscall* CIFTradeInfoWnd_AddQuotation)(CIFWnd* pWnd, DWORD dwItemId, WORD wPrice);  // 0x56A3C0
 extern void (__thiscall* CIFTradeInfoWnd_UpdateQuotationScroll)(CIFWnd* pWnd);                    // 0x5676C0
 extern void (__thiscall* CIFTradeInfoWnd_FillStoreSlots)(CIFWnd* pWnd);                           // 0x5696C0
-// 0x77B660 (CGInterface, index UpdateActionControllers): the group delay byGroup of the items and skills.
-extern void (__thiscall* CGInterface_UpdateActionControllers)(CGInterface* pInterface, BYTE byGroup,
-                                                              int nRemainTime, int nTotalTime);   // 0x77B660
 
 // --- the fortress war notification (0x895BB0) ---
 // CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
@@ -85,7 +82,6 @@ extern void (__thiscall* CGInterface_AddFortressNotice)(CGInterface* pInterface,
 extern void (__thiscall* CGInterface_AddFortressGuild)(CGInterface* pInterface, DWORD dwFortressId,
                                                        SFortressGuildInfo* pGuild);                   // 0x7891F0
 extern void (__thiscall* CGInterface_RemoveFortressGuild)(CGInterface* pInterface, DWORD dwFortressId);  // 0x789290
-extern void (__thiscall* CGInterface_RequestStopMovement)(CGInterface* pInterface);                    // 0x78F7C0
 // CIFRegionView (unported, window 83): the region title of wRegionId exists / is shown.
 extern char (__thiscall* CIFRegionView_HasRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);           // 0x6659F0
 extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);        // 0x665D00
@@ -760,7 +756,7 @@ void CNetProcessSecond::OnCooldownList(CMsgStreamBuffer* pMsg)
         const BYTE byGroup = pItem->byCoolTime;
         const int  nTotalTime = (int)pItem->dwCoolTimeParamId;
         if ( byGroup )
-            CGInterface_UpdateActionControllers(g_pCGInterface, byGroup, nRemainTime, nTotalTime);
+            g_pCGInterface->UpdateActionControllers(byGroup, nRemainTime, nTotalTime);
         else
             g_pCGInterface->m_pItemReuseDelay->AddItemDelay(dwItemId, nRemainTime, nTotalTime);
     }
@@ -775,7 +771,7 @@ void CNetProcessSecond::OnCooldownList(CMsgStreamBuffer* pMsg)
         SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
         const BYTE byGroup = pSkill->byCoolTimeGroup;
         if ( byGroup )
-            CGInterface_UpdateActionControllers(g_pCGInterface, byGroup, nRemainTime, pSkill->nActionReuseDelay);
+            g_pCGInterface->UpdateActionControllers(byGroup, nRemainTime, pSkill->nActionReuseDelay);
         else
             g_pCGInterface->m_pSkillCoolTime->AddSkillCooldownWithRemaining(dwSkillId, nRemainTime);
     }
@@ -1654,7 +1650,7 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         if ( g_pLocalPlayer )
         {
             if ( g_pLocalPlayer->QuerySiegeFortress() )
-                CGInterface_RequestStopMovement(g_pCGInterface);
+                g_pCGInterface->RequestStopMovement();
             const BYTE byFortress = g_pLocalPlayer->QuerySiegeFortress();
             if ( byFortress && g_GlobalDataManager.IsFortressWarActive(byFortress) )
                 CGInterface::PlayEventMusic(-1, NULL);

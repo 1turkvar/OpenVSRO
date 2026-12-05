@@ -64,8 +64,6 @@ extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);  
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
 // 0x786F30 (CGInterface, index InitializeGameWindows): the in-game windows.
 extern void (__thiscall* CGInterface_InitializeGameWindows)(CGInterface* pInterface);              // 0x786F30
-// 0x788180 (CGInterface, index LeaveGame): leave the game.
-extern void (__thiscall* CGInterface_LeaveGame)(CGInterface* pInterface);                       // 0x788180
 // 0xB3FAF0 (free, index ResetMissionEntries): empty the global entry vector 0x0110D640 (its count
 // 0x0110D63C = 0). The original pushes g_Game.m_pMediaFM, which it does not read.
 extern void __cdecl ResetMissionEntries();                                                      // 0xB3FAF0
@@ -619,7 +617,7 @@ int CPSMission::ReturnZeroForArgument(void* pMsgArg)
 void CPSMission::ShowQuitDialog()
 {
     if ( g_pCGInterface->m_bCountdownActive == LOGOUT_COUNTDOWN_LEAVE )   // inline getter 0x778DE0
-        CGInterface_LeaveGame(g_pCGInterface);
+        g_pCGInterface->LeaveGame();
     else
         CNetProcessIn::ShowNetOffMessage();
 }

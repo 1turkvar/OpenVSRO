@@ -42,10 +42,6 @@ extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-// 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
-extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
-// 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
-extern void  (__thiscall* CGInterface_TurnCameraToTarget)(CGInterface* pInterface, DWORD dwGID);      // 0x77B7D0
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -666,8 +662,8 @@ void CNetProcessIn::OnSkillCast(CMsgStreamBuffer* pMsg)
         {
             // The own skill on a target: select it, turn to it and announce the skill.
             if ( GetTargetWndValue() != dwTargetGID )
-                CGInterface_OnTargetChanged(g_pCGInterface, 0);
-            CGInterface_TurnCameraToTarget(g_pCGInterface, dwTargetGID);
+                g_pCGInterface->OnTargetChanged(0);
+            g_pCGInterface->TurnCameraToTarget(dwTargetGID);
             CICharactor* pTarget = static_cast<CICharactor*>(
                 CIGIDObject::GetGidObjectChecked(dwTargetGID, kSourceFile, ASSERT_LINE_CAST_TARGET));
             if ( !pTarget && !BSAssertDialog(ASSERT_LINE_CAST_TARGET + 1, kSourceFile, "pSendChar") )
