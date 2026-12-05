@@ -31792,3 +31792,41 @@ sro_client	0x7c6560	sub_7C6560	CItemMallUsePoint::OnCreate
 sro_client	0x7c63e0	sub_7C63E0	CItemMallUsePoint::OnConfirm
 sro_client	0x82ff90	sub_82FF90	SGachaExprToken::Parse
 sro_client	0x82fc00	sub_82FC00	ConvertTextToFourCC
+sro_client	0x4b3b10	sub_4B3B10	CMsg::Write<BYTE>
+sro_client	0x4b3c00	sub_4B3C00	CMsg::Read<unsigned __int64>
+sro_client	0x4b3c60	sub_4B3C60	CMsg::Read<20-byte block>
+sro_client	0x4b3c90	sub_4B3C90	CMsg::Read<12-byte block>
+sro_client	0x4b3d00	sub_4B3D00	CMsg::PopBack<BYTE>
+sro_client	0x4b3da0	sub_4B3DA0	CMsg::PopBack<DWORD>
+sro_client	0x4b3e50	sub_4B3E50	CMsg::PopBack<unsigned __int64>
+sro_client	0x4b3eb0	sub_4B3EB0	CMsg::Read<20-byte block> (forward branch)
+sro_client	0x4b3f10	sub_4B3F10	CMsg::PopBack<20-byte block>
+sro_client	0x4b3fd0	sub_4B3FD0	CMsg::PopBack<12-byte block>
+sro_client	0x4cc920	sub_4CC920	CMsg::operator<<(const char*)
+sro_client	0x4d36a0	sub_4D36A0	CMsg::operator>>(std::string&) (the client skips the BSAssertFail in pop-back mode)
+sro_client	0x4b2d80	sub_4B2D80	CQueMT<T>::RecreateCompletionPort
+sro_client	0x4b2dc0	sub_4B2DC0	CQueMT<T>::Close
+sro_client	0x4b2e70	sub_4B2E70	CQueMT<T>::GetSize
+sro_client	0x4b2e90	sub_4B2E90	CQueMT<T>::IsEmpty
+sro_client	0x4b2ec0	sub_4B2EC0	CQueMT<T>::IsFull
+sro_client	0x4b2ed0	sub_4B2ED0	CQueMT<T>::Push
+sro_client	0x4b2fc0	sub_4B2FC0	CQueMT<T>::Pop
+sro_client	0x4b3140	sub_4B3140	CQueMT<T>::Stop
+sro_client	0x4b3200	sub_4B3200	CQueMT<T>::Start
+sro_client	0x4b3960	sub_4B3960	CQueMT<T>::~CQueMT (scalar deleting)
+sro_client	0x4c0ff0	sub_4C0FF0	CProactorEvent::TakeFreeEvent
+sro_client	0x4c1220	sub_4C1220	CProactorEvent::~CProactorEvent
+sro_client	0x4c14f0	sub_4C14F0	CProactorEvent::AssociateHandle
+sro_client	0x4c1640	sub_4C1640	CProactorEvent::GetSlotOverlapped
+sro_client	0x4c1710	sub_4C1710	CProactorEvent::CloseHandler
+sro_client	0x4c63c0	sub_4C63C0	CPeerProcessOverlapped::~CPeerProcessOverlapped
+sro_client	0x4c6560	sub_4C6560	CPeerProcessOverlapped::Run
+sro_client	0x4c67e0	sub_4C67E0	CPeerProcessOverlapped::AssociateHandle
+sro_client	0x4c68b0	sub_4C68B0	CPeerProcessOverlapped::GetSlotOverlapped
+sro_client	0x4d3860	sub_4D3860	CPeerTable::CPeerTable
+sro_client	0x4d38d0	sub_4D38D0	CPeerTable::~CPeerTable
+sro_client	0x4d3960	sub_4D3960	CPeerTable::Resize
+sro_client	0x4d39b0	sub_4D39B0	CPeerTable::Add
+sro_client	0x4d3a40	sub_4D3A40	CPeerTable::GetSlot
+sro_client	0x4d3a80	sub_4D3A80	CPeerTable::Remove
+sro_client	0x4d3b40	sub_4D3B40	CPeerTable::Begin
