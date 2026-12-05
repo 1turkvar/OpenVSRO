@@ -11,19 +11,6 @@ namespace
     const int kMallPointDevice = 4;
     const DWORD kDeviceKindMall = 3;              // GetPaymentDeviceKinds: kind 3
 
-    // The slot areas of GetContainerKinds (the original's window ids).
-    const BYTE AREA_GROUND        = 0;
-    const BYTE AREA_3             = 3;      // operations 0x0E / 0x0F / 0x15 / 0x16
-    const BYTE AREA_NPC_SHOP      = 15;
-    const BYTE AREA_STORAGE       = 19;
-    const BYTE AREA_EXCHANGE      = 26;
-    const BYTE AREA_SOLD_ITEMS    = 69;     // the store's buy-back slots
-    const BYTE AREA_INVENTORY     = 70;
-    const BYTE AREA_EQUIPMENT     = 71;
-    const BYTE AREA_AVATAR        = 78;
-    const BYTE AREA_COS           = 122;
-    const BYTE AREA_GUILD_STORAGE = 145;
-    const BYTE AREA_ITEM_MALL     = 167;
     // The inventory slots follow the 13 equipment slots; 0xFE: any free slot (operations 6 / 0x1C).
     const BYTE INVENTORY_FIRST_SLOT = 13;
     const BYTE INVENTORY_END_SLOT   = 112;
@@ -32,7 +19,7 @@ namespace
     // The inventory window's slot bySlot is an inventory slot (70) or an equipment slot (71).
     BYTE InventoryArea(BYTE bySlot)
     {
-        return (bySlot >= INVENTORY_FIRST_SLOT && bySlot < INVENTORY_END_SLOT) ? AREA_INVENTORY : AREA_EQUIPMENT;
+        return (bySlot >= INVENTORY_FIRST_SLOT && bySlot < INVENTORY_END_SLOT) ? SItemOperation::AREA_INVENTORY : SItemOperation::AREA_EQUIPMENT;
     }
 
     // The long form of the inventory moves: the operation byte of the owner, then each sub-move's
@@ -82,7 +69,9 @@ void SItemOperation::Reset()
     dw028       = 0;
     dw02C       = 0;
     vecSubOperations.clear();
-    adw038[0] = adw038[1] = 0;
+    dw038 = 0;
+    wStorageServerId = 0;
+    w03E = 0;
     by040 = 0;
     abyPad041[0] = abyPad041[1] = abyPad041[2] = 0;    // the original zeroes +0x40 as a DWORD
     dw044 = 0;

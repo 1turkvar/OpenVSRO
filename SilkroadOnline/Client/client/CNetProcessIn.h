@@ -13,6 +13,7 @@ struct SCameraData;
 struct SCOSInfo;
 struct SItemOperation;
 class CIFStoreForPackage;
+class CSOItem;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -586,6 +587,12 @@ public:
     SUIEventInfo      m_uiEventInfo;                // +0x078
 
 private:
+    // 0x87B770 (__usercall esi / edi + stack): nCount pieces of the slot copy pSrc onto pDst: the same
+    // stack-able item stacks up to its maximum, a part of a stack moves into an empty slot, else swap.
+    static void MergeInventoryItemStacks(CSOItem* pSrc, CSOItem* pDst, int nCount);
+    // 0x87BA20 (stdcall, index ApplyItemMove): one item move of the answer (0xB034) from the slot area
+    // byFrom into byTo (SItemOperation::AREA_*) into the slot windows; nIndex: the bought package piece.
+    static void ApplyItemMove(CMsgStreamBuffer* pMsg, SItemOperation* pOp, BYTE byFrom, BYTE byTo, int nIndex);
     // 0x87F370, the purchases (operations 8 / 0x13 / 0x18 / 0x2B) of OnItemMoveResult.
     void ApplyPackagePurchase(CMsgStreamBuffer* pMsg, SItemOperation& op, CIFStoreForPackage* pStore);
 

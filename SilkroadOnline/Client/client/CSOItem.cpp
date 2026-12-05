@@ -235,6 +235,12 @@ LWString CSOItem::GetName()
     return m_strName;
 }
 
+// 0x8BC0C0
+void CSOItem::SetExtraText(LWString strText)
+{
+    m_strExtraText = strText;
+}
+
 // 0x8BC130
 LWString CSOItem::GetSetItemName()
 {

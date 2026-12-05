@@ -31231,3 +31231,6 @@ sro_client	0x9a1330	sub_9A1330	SCOSInfo::~SCOSInfo
 sro_client	0x9a14c0	sub_9A14C0	SCOSInfo::SCOSInfo
 sro_client	0x9a2050	sub_9A2050	SCOSInfo::SetInventorySlot
 sro_client	0x9a20a0	sub_9A20A0	SCOSInfo::SetInventorySlotByIndex
+sro_client	0x87b770	sub_87B770	CNetProcessIn::MergeInventoryItemStacks
+sro_client	0x87ba20	sub_87BA20	CNetProcessIn::ApplyItemMove
+sro_client	0x8bc0c0	sub_8BC0C0	CSOItem::SetExtraText

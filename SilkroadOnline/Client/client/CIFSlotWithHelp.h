@@ -448,6 +448,9 @@ public:
 
     // 0x00EE9B0C: live slot count; the last destructor frees s_pSharedList.
     static int                 s_nInstanceCount;
+    // 0x00EE9B14: the hovered slot rebuilds its tooltip (set after an equipment change; CGInterface
+    // 0x77B140 refreshes the hover window and clears it).
+    static BOOL                s_bRefreshHoverTooltip;
     // 0x00EE9B08: a list shared by all slots (12-byte nodes), created by the first constructor.
     static LList<DWORD>::Type* s_pSharedList;
 
