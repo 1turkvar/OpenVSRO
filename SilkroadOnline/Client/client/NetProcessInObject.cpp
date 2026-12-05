@@ -72,6 +72,7 @@
 #include "CIDecoSkill.h"
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
+#include "FlagWarStatus.h"       // g_mapEventZoneState (0x00EE75C4)
 
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
@@ -139,8 +140,7 @@ extern WORD  g_wPlayerUnknownEF1B70;             // 0x00EF1B70
 extern WORD  g_wPlayerUnknownEF1B72;             // 0x00EF1B72
 extern WORD  g_wPlayerUnknownEF1B74;             // 0x00EF1B74
 extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
-// Per-zone state values (EventZoneCallback.cpp); the receiver of 0x4F6F40.
-extern LMap<DWORD, DWORD>::Type g_mapEventZoneState;    // 0x00EE75C4
+// g_mapEventZoneState (FlagWarStatus.h) is the receiver of 0x4F6F40.
 
 namespace
 {
