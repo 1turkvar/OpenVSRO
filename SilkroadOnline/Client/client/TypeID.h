@@ -43,6 +43,13 @@ struct STypeID
     bool IsTypeId_1_2_3() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 3; }
     // 0x564A60: bionic, TypeID1 1, TypeID2 2, TypeID3 4 (CICGuard).
     bool IsTidItemEquip4() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 4; }
+    // 0x564A90 / 0x564B10 (index IsTidItemEquip4Tid4Is1 / Is3): a guard-type fortress object with
+    // TypeID4 1 / 3; TypeID4 4 is the same test inlined (CIFTargetWindowFortressStructure).
+    bool IsTypeId_1_2_4_1() const { return IsTidItemEquip4() && GetTID4() == 1; }
+    bool IsTypeId_1_2_4_3() const { return IsTidItemEquip4() && GetTID4() == 3; }
+    bool IsTypeId_1_2_4_4() const { return IsTidItemEquip4() && GetTID4() == 4; }
+    // 0x564B50 (index IsTidItemTid3Is5Tid4Is6): structure (TypeID3 5) TypeID4 6.
+    bool IsTypeId_1_2_5_6() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 5 && GetTID4() == 6; }
     // 0x52DC00: bionic, TypeID1 1, TypeID2 2, TypeID3 5 (CICATStruct).
     bool IsTeleportPortal() const { return Bionic() && GetTID1() == 1 && GetTID2() == 2 && GetTID3() == 5; }
     // 0x52DC30 (index IsTeleportGate): structure TypeID4 5 (the fortress gates).
