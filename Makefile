@@ -1944,7 +1944,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallAlchemy.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallAvata.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConsumption.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallMain.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallPet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallPremium.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShop.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallZzim.obj \

@@ -34974,3 +34974,63 @@ sro_client	0x65fda0	sub_65FDA0	CIFGuildSummonReq::SetSummonRequest
 sro_client	0x65fdd0	sub_65FDD0	CIFGuildSummonReq::OnAcceptButton
 sro_client	0x65fe20	sub_65FE20	CIFGuildSummonReq::OnRefuseButton
 sro_client	0x65fff0	sub_65FFF0	CIFGuildSummonReq::~CIFGuildSummonReq (scalar deleting)
+sro_client	0x7cb0a0	sub_7CB0A0	CIFItemMallMain::CIFItemMallMain
+sro_client	0x7cb0f0	sub_7CB0F0	CIFItemMallMain::~CIFItemMallMain
+sro_client	0x7cb140	sub_7CB140	CIFItemMallMain::CreateObject
+sro_client	0x7cb080	sub_7CB080	CIFItemMallMain::DestroyObject
+sro_client	0x7cb0d0	sub_7CB0D0	CIFItemMallMain::GetClassMetadataAddress
+sro_client	0x7cb130	sub_7CB130	CIFItemMallMain::GetClassMetadataValue
+sro_client	0x7cb1d0	sub_7CB1D0	CIFItemMallMain::OnCreate
+sro_client	0x7cb110	sub_7CB110	CIFItemMallMain::DispatchInputTree
+sro_client	0x7cb0e0	sub_7CB0E0	CIFItemMallMain::HasShopItems
+sro_client	0x7c6a40	sub_7C6A40	CIFItemMallAlchemy::CIFItemMallAlchemy
+sro_client	0x7c6720	sub_7C6720	CIFItemMallAlchemy::~CIFItemMallAlchemy
+sro_client	0x7c6df0	sub_7C6DF0	CIFItemMallAlchemy::CreateObject
+sro_client	0x7c6700	sub_7C6700	CIFItemMallAlchemy::DestroyObject
+sro_client	0x7c6790	sub_7C6790	CIFItemMallAlchemy::GetClassMetadataAddress
+sro_client	0x7c6900	sub_7C6900	CIFItemMallAlchemy::GetClassMetadataValue
+sro_client	0x7c6e60	sub_7C6E60	CIFItemMallAlchemy::OnCreate
+sro_client	0x7c6990	sub_7C6990	CIFItemMallAlchemy::SelectTab
+sro_client	0x7c7310	sub_7C7310	CIFItemMallAlchemy::RefreshPage
+sro_client	0x7c7730	sub_7C7730	CIFItemMallAvata::CIFItemMallAvata
+sro_client	0x7c7490	sub_7C7490	CIFItemMallAvata::~CIFItemMallAvata
+sro_client	0x7c77a0	sub_7C77A0	CIFItemMallAvata::CreateObject
+sro_client	0x7c7470	sub_7C7470	CIFItemMallAvata::DestroyObject
+sro_client	0x7c7500	sub_7C7500	CIFItemMallAvata::GetClassMetadataAddress
+sro_client	0x7c7520	sub_7C7520	CIFItemMallAvata::GetClassMetadataValue
+sro_client	0x7c7810	sub_7C7810	CIFItemMallAvata::OnCreate
+sro_client	0x7c7550	sub_7C7550	CIFItemMallAvata::SelectTab
+sro_client	0x7c7950	sub_7C7950	CIFItemMallAvata::RefreshPage
+sro_client	0x7c7ce0	sub_7C7CE0	CIFItemMallConsumption::CIFItemMallConsumption
+sro_client	0x7c7ad0	sub_7C7AD0	CIFItemMallConsumption::~CIFItemMallConsumption
+sro_client	0x7c7d50	sub_7C7D50	CIFItemMallConsumption::CreateObject
+sro_client	0x7c7ab0	sub_7C7AB0	CIFItemMallConsumption::DestroyObject
+sro_client	0x7c7b40	sub_7C7B40	CIFItemMallConsumption::GetClassMetadataAddress
+sro_client	0x7c7b60	sub_7C7B60	CIFItemMallConsumption::GetClassMetadataValue
+sro_client	0x7c7dc0	sub_7C7DC0	CIFItemMallConsumption::OnCreate
+sro_client	0x7c7b90	sub_7C7B90	CIFItemMallConsumption::SelectTab
+sro_client	0x7c7f00	sub_7C7F00	CIFItemMallConsumption::RefreshPage
+sro_client	0x7cb470	sub_7CB470	CIFItemMallPet::CIFItemMallPet
+sro_client	0x7cb320	sub_7CB320	CIFItemMallPet::~CIFItemMallPet
+sro_client	0x7cb4e0	sub_7CB4E0	CIFItemMallPet::CreateObject
+sro_client	0x7cb300	sub_7CB300	CIFItemMallPet::DestroyObject
+sro_client	0x7cb390	sub_7CB390	CIFItemMallPet::GetClassMetadataAddress
+sro_client	0x7cb3b0	sub_7CB3B0	CIFItemMallPet::GetClassMetadataValue
+sro_client	0x7cb550	sub_7CB550	CIFItemMallPet::OnCreate
+sro_client	0x7cb3e0	sub_7CB3E0	CIFItemMallPet::SelectTab
+sro_client	0x7cb690	sub_7CB690	CIFItemMallPet::RefreshPage
+sro_client	0x7cb980	sub_7CB980	CIFItemMallPremium::CIFItemMallPremium
+sro_client	0x7cb810	sub_7CB810	CIFItemMallPremium::~CIFItemMallPremium
+sro_client	0x7cb9f0	sub_7CB9F0	CIFItemMallPremium::CreateObject
+sro_client	0x7cb7f0	sub_7CB7F0	CIFItemMallPremium::DestroyObject
+sro_client	0x7cb880	sub_7CB880	CIFItemMallPremium::GetClassMetadataAddress
+sro_client	0x7cb8a0	sub_7CB8A0	CIFItemMallPremium::GetClassMetadataValue
+sro_client	0x7cba60	sub_7CBA60	CIFItemMallPremium::OnCreate
+sro_client	0x7cb8d0	sub_7CB8D0	CIFItemMallPremium::SelectTab
+sro_client	0x7cbba0	sub_7CBBA0	CIFItemMallPremium::RefreshPage
+sro_client	0x7cb1b0	sub_7CB1B0	CIFItemMallMain::~CIFItemMallMain (scalar deleting)
+sro_client	0x7c6910	sub_7C6910	CIFItemMallAlchemy::~CIFItemMallAlchemy (scalar deleting)
+sro_client	0x7c7530	sub_7C7530	CIFItemMallAvata::~CIFItemMallAvata (scalar deleting)
+sro_client	0x7c7b70	sub_7C7B70	CIFItemMallConsumption::~CIFItemMallConsumption (scalar deleting)
+sro_client	0x7cb3c0	sub_7CB3C0	CIFItemMallPet::~CIFItemMallPet (scalar deleting)
+sro_client	0x7cb8b0	sub_7CB8B0	CIFItemMallPremium::~CIFItemMallPremium (scalar deleting)
