@@ -81,6 +81,7 @@
 #include "CGWorld.h"                            // g_pGWorld (S_Teleport)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (S_DecoSkillTarget)
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (FindSkillEffectDef)
+#include "SSkillEffectDef.h"
 #include "NavMesh_new/RegionID.h"               // NavPlace (S_Teleport)
 #include "CRStateMgr.h"                         // g_RStateMgr (0x01112428): the render-state cache
 #include "CD3DApplication.h"                    // g_nBackBufferWidth / g_nBackBufferHeight
@@ -3002,18 +3003,6 @@ namespace
         return reinterpret_cast<CICharactor*>(reinterpret_cast<BYTE*>(pLink) - FIELD_OFFSET(CICharactor, m_charLink));
     }
 
-    // The skill definition fields S_DecoSkillTarget reads (SSkillEffectDef, unported).
-    struct SSkillEffectDefView
-    {
-        BYTE abyHead[8];
-        BYTE bReady;          // +0x08 a ready - wait - shot skill has both
-        BYTE bShot;           // +0x09
-        BYTE aby0A[0x70];
-        BYTE byHitCount;      // +0x7A
-    };
-    C_ASSERT(offsetof(SSkillEffectDefView, bReady) == 0x08);
-    C_ASSERT(offsetof(SSkillEffectDefView, byHitCount) == 0x7A);
-
     // An S_TextureFade anchor name: ANCHOR_*; -1 when it is none of them (the command keeps its value).
     int AnchorOfName(const LWString& strName)
     {
@@ -4039,13 +4028,12 @@ int CGScript::Process_S_DecoSkillTarget(CScriptCommandBase* pCommandBase)
         return 0;
     }
     // no check of the definition
-    const SSkillEffectDefView* pDef =
-        reinterpret_cast<const SSkillEffectDefView*>(g_GlobalEffectManager.FindSkillEffectDef(pCommand->m_dwSkillId));
+    const SSkillEffectDef* pDef = g_GlobalEffectManager.FindSkillEffectDef(pCommand->m_dwSkillId);
 
     // the action parameters: no token, one target with byHitCount hits
     const DWORD dwZero = 0;
     const BYTE  byOne = 1;
-    const BYTE  byHitCount = pDef->byHitCount;
+    const BYTE  byHitCount = pDef->byKeyEntryCount;
     const BYTE  byNoFlags = 0;
     const DWORD dwHitDamage = kSkillHitDamage;
     CMsgStreamBuffer params;
@@ -4068,7 +4056,8 @@ int CGScript::Process_S_DecoSkillTarget(CScriptCommandBase* pCommandBase)
     m_mapDecoSkills.insert(LMap<DWORD, CIEntity*>::Type::value_type(pCommand->m_dwObjectId, pDeco));
     if ( !pCommand->m_dwFireDelayMs )
         return 1;
-    if ( !pDef->bReady || !pDef->bShot )
+    // a ready - wait - shot skill has animations in both of its first two groups (+0x08 / +0x09)
+    if ( !pDef->abAnimationCount[0] || !pDef->abAnimationCount[1] )
     {
         // 0xD85400: "... ready - wait - shot: not that form" (Korean)
         DebugLog(L"%s", L"Process_S_DecoSkillTarget, ready - wait - shot \uD615\uC2DD\uC774 \uC544\uB2D8");

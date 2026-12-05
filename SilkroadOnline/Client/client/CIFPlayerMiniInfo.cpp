@@ -39,6 +39,7 @@
 #include <stdlib.h>                             // rand
 #include <new>                                  // placement new
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CIFTargetWindow.h"             // the target window (16)
 
 // --- runtime-class record ---
 // 0x00EEC248 (registered at 0xD71D30): "CIFPlayerMiniInfo", sizeof 0x470, base CIFStatic.
@@ -111,8 +112,6 @@ namespace
     const float PORTRAIT_CAMERA_FOV       = 30.0f;
     const float PORTRAIT_FOG              = 1000.0f;
 
-    // Window 16's value at +0x370 (the selected object; inline 0x698BD0).
-    struct SValueWnd16View { BYTE abyIFWnd[0x370]; DWORD dwValue; };
     const int   WND_EVENT_VALUE_16        = 16;
 
     DWORD FloatBits(float fValue)
@@ -716,8 +715,8 @@ void CIFPlayerMiniInfo::UpdateChildrenAndOrder()
         InitializePlayerStats();
 
     // The marker shows while the local player is the selected object.
-    const DWORD dwSelected = reinterpret_cast<SValueWnd16View*>(
-        g_pCGInterface->m_windows.FindValueByKey(WND_EVENT_VALUE_16, true))->dwValue;     // 0x778140 (inline)
+    const DWORD dwSelected = static_cast<CIFTargetWindow*>(
+        g_pCGInterface->m_windows.FindValueByKey(WND_EVENT_VALUE_16, true))->m_dwTargetId;   // 0x778140 (inline)
     ShowTargetMarker(dwSelected && dwSelected == g_dwLocalPlayerGID ? 1 : 0);
 
     if ( pPlayer->m_dwMaxHealth )

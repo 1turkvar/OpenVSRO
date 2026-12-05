@@ -77,7 +77,7 @@ namespace
 CIFStorageRoom::CIFStorageRoom()   // : CIFMainFrame() (0x816F20)
     : m_bActive(0),
       m_n64Gold(0),
-      m_dw7C8(0),
+      m_dwStorageNpcId(0),
       m_nCurTab(0),
       m_by7E8(1),
       m_wServerId((WORD)-1),

@@ -25,6 +25,7 @@
 #include <stdlib.h>                             // _itoa_s
 #include <string.h>                             // strlen
 #include <time.h>                               // time / _localtime32_s
+#include "CIFTargetWindow.h"                     // the target window (16)
 
 // --- runtime-class record ---
 // 0x00EE78D4 (registered at 0xD659E0): "CIFGNGWCRank", sizeof 0x3E0, base CIFWnd.
@@ -69,9 +70,7 @@ namespace
     const float QUAD_DEPTH         = 1.0f;
     const float QUAD_RHW           = 0.1f;
 
-    // Window 16 (the target window, CIFTargetWindow, unported): the selected object's id at +0x370
-    // (inline 0x698BD0).
-    struct STargetWindowView { BYTE abyIFWnd[0x370]; DWORD dwTargetId; };
+    // Window 16 (the target window): the selected object's id (inline 0x698BD0).
     const int WND_TARGET = 16;
 
     // 0x55A530 (FormatString, CRT): sprintf into the 1024-byte line buffer, then WriteFile.
@@ -231,7 +230,7 @@ void CIFGNGWCRank::UpdateChildrenAndOrder()
         return;
 
     CGWnd* pTargetWnd = g_pCGInterface->m_windows.FindValueByKey(WND_TARGET, true);   // inline 0x778140
-    HighlightCharacter(reinterpret_cast<STargetWindowView*>(pTargetWnd)->dwTargetId);
+    HighlightCharacter(static_cast<CIFTargetWindow*>(pTargetWnd)->m_dwTargetId);
 
     CIFTimerWnd* pArenaTimer = static_cast<CIFTimerWnd*>(g_pCGInterface->GetArenaWnd());   // inline 0x777A30
     if ( m_bBattleTimerRunning && pArenaTimer && pArenaTimer->GetTimerState() == TIMER_STATE_FINISHED )

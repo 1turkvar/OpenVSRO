@@ -95,6 +95,8 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
 #include "GhostUserSpawn.h"                     // SpawnGhostUsers (0x8AD030)
+#include "CIFTargetWindow.h"                   // the target window (16)
+#include "CPSMission.h"                        // the game screen process (its local clock)
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58
@@ -215,11 +217,6 @@ namespace
     const int  WEATHER_RAIN  = 2;
     const int  WEATHER_SNOW  = 3;
 
-    // The fields "Time" reads from the current process (the game screen): the mission's local real time
-    // and day (unported process class).
-    struct SProcessClockView { BYTE abyProcess[0x124]; DWORD dwLocalRealTime; WORD wLocalDay; };
-    // The target window (panel 16): the selected object's GID at +0x370.
-    struct STargetWindowView { BYTE abyIFWnd[0x370]; DWORD dwTargetId; };
 
     // A monster's object record: bionic, TypeID1 1, TypeID2 2, TypeID3 1.
     bool IsMonsterType(WORD wTypeBits)
@@ -2776,8 +2773,9 @@ int CIFConsole::CmdTime(LVector<LWString>::Type& vecArgs)
         fHours = 0.0f;
     else if ( fHours > 24.0f )
         fHours = 24.0f;
-    const SProcessClockView* pProcess = reinterpret_cast<const SProcessClockView*>(g_pMainFrame->m_pProcess);
-    g_Game.m_settings.timeCheck.InitTimer(pProcess->dwLocalRealTime, pProcess->wLocalDay,
+    // The current process is the game screen (the mission): its local real time and day.
+    const CPSMission* pProcess = static_cast<const CPSMission*>(g_pMainFrame->m_pProcess);
+    g_Game.m_settings.timeCheck.InitTimer(pProcess->m_dwLocalRealTime, pProcess->m_wLocalDay,
                          (int)fHours, (int)(60.0f * fHours) % 60, 0);
     return 1;
 }
@@ -3345,9 +3343,9 @@ int CIFConsole::CmdBanSelected(LVector<LWString>::Type& vecArgs)
 {
     if ( vecArgs.size() != 1 )
         return 0;
-    const STargetWindowView* pTarget = reinterpret_cast<const STargetWindowView*>(
+    const CIFTargetWindow* pTarget = static_cast<const CIFTargetWindow*>(
         g_pCGInterface->m_windows.FindValueByKey(WND_TARGET_INFO, true));
-    CIGIDObject* pObject = CIGIDObject::GetGidObject(pTarget->dwTargetId);
+    CIGIDObject* pObject = CIGIDObject::GetGidObject(pTarget->m_dwTargetId);
     if ( !pObject )
     {
         g_pCGInterface->ShowSystemMessageColorFormat(255, COLOR_COMMAND_FILE, 1, L"Select a user, please.");

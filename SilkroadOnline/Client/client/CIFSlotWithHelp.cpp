@@ -97,6 +97,7 @@
 #include "SGuildMember.h"               // the guild roles of a fortress item
 #include "SGuildInfo.h"                 // the guild level / fortress
 #include "SSkillListEntry.h"            // the mastery levels
+#include "CIFTargetWindow.h"             // the target window (16)
 
 // --- the main popup panels ---
 
@@ -2758,12 +2759,11 @@ namespace
     // The interface window that shows the selected target (CIFTargetWindow, unported).
     const int   CONTROL_TARGET_WINDOW        = 16;
 
-    // The selected target of window 16 (CIFTargetWindow, unported: its dword +0x370; inline 0x778140).
-    struct STargetWindowView { BYTE abyIFWnd[0x370]; DWORD dwTargetId; };
+    // The selected target of window 16 (CIFTargetWindow; inline 0x778140).
     DWORD GetSelectedTargetId()
     {
-        return reinterpret_cast<STargetWindowView*>(
-            g_pCGInterface->m_windows.FindValueByKey(CONTROL_TARGET_WINDOW, true))->dwTargetId;
+        return static_cast<CIFTargetWindow*>(
+            g_pCGInterface->m_windows.FindValueByKey(CONTROL_TARGET_WINDOW, true))->m_dwTargetId;
     }
 
     // Post the skill action failure wError (0xB070 {byte 2, WORD error}) to the current process's handlers.

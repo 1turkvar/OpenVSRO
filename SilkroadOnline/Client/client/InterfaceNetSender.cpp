@@ -979,7 +979,7 @@ void CInterfaceNetSender::SendOp7252()
         return;
     CMsgStreamBuffer msg(OPCODE_GUILD_STORAGE_CONTENTS);
     msg.BeginWrite();
-    msg << pStorage->m_dw7C8;
+    msg << pStorage->m_dwStorageNpcId;
     Send(msg);
 }
 

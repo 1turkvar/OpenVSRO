@@ -120,7 +120,7 @@ public:
     BYTE                     m_bActive;         // +0x7BC the storage data arrived (IsActive)
     BYTE                     pad7BD[3];
     __int64                  m_n64Gold;         // +0x7C0 the gold in the storage
-    DWORD                    m_dw7C8;           // +0x7C8 (0; not read)
+    DWORD                    m_dwStorageNpcId;  // +0x7C8 the guild storage NPC (the selected object; the guild storage requests send it)
     CIFSpinButtonCtrl*       m_pTabSpin;        // +0x7CC control 13
     CIFSlotWithHelp**        m_ppSlots;         // +0x7D0 the 30 slot windows (operator new, freed by the dtor)
     CIFStatic*               m_pGoldText;       // +0x7D4 control 10

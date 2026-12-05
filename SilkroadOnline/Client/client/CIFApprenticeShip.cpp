@@ -29,6 +29,7 @@
 #include <string.h>                             // memset, memcpy
 #include <new>                                  // placement new
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CIFTargetWindow.h"             // the target window (16)
 
 // --- runtime-class record ---
 // 0x00EEAF58: "CIFApprenticeShip", sizeof 0x564, base CIFWnd (deleter 0x6E8640, factory 0x6E88A0).
@@ -121,13 +122,12 @@ namespace
         return g_charDependentData.GetTrainingCamp()->strName == g_pLocalPlayer->GetCharName();
     }
 
-    // 0x778120 (inline CGInterface getter): the dword at +0x36C of the target window (non-zero: a
-    // character is selected).
-    struct STargetWnd16View { BYTE abyIFWnd[0x36C]; DWORD dwValue; };
+    // 0x778120 (inline CGInterface getter): the target window's ref object id (non-zero: a character
+    // is selected).
     DWORD GetTargetWndValue()
     {
-        return reinterpret_cast<STargetWnd16View*>(
-            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET, true))->dwValue;
+        return static_cast<CIFTargetWindow*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET, true))->m_dwRefObjId;
     }
 
     const wchar_t* const s_szTitleGuardian  = L"UIIT_STT_TC_GUARDIAN";            // 0xDAAAC4

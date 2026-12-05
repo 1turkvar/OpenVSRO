@@ -48,6 +48,9 @@
 #include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
+#include "CIFFade.h"                             // the root fade window
+#include "CImitationObj.h"                       // the fortress preview objects
+#include "SEventZoneRecord.h"
 #include "CIFAction.h"                           // the action panel (main popup 74)
 #include "CIFRegionView.h"                       // the region title (83)
 #include "CIFSystemMessage.h"                    // the system message window (68)
@@ -186,20 +189,6 @@ extern BYTE  g_byPlayerUnknownEF1B76;            // 0x00EF1B76
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
-// --- other unported callees ---
-// CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
-extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
-struct SIFFadeView
-{
-    BYTE     abyIFWnd[0x36C];  // the CIFWnd base
-    D3DCOLOR dwColor;          // +0x36C
-};
-// Window 83 keeps the main frame at +0x38C (set by OnCreate).
-struct SMainFrameHolderView
-{
-    BYTE           abyIFWnd[0x38C];
-    CGFXMainFrame* pMainFrame;  // +0x38C
-};
 
 // The message map of CGInterface (0xDB8D30, entries filled by 0xD71100: OnChar 0x78B660, OnKeyDown
 // 0x780610, OnKeyUp 0x77D8D0, HandleMessageBoxResult 0x788840).
@@ -924,8 +913,6 @@ void CGInterface::RefreshHudAfterAction()
     const int WND_SKILL_WITHDRAWAL_43 = 43;
     const int WND_SKILL_REMOVAL_31    = 31;
     const int SKILL_BOARD_ALL         = 3;
-    // The skill withdrawal window keeps its skill panel at +0x7BC (window class unported).
-    struct SSkillWithdrawalView { BYTE abyFrame[0x7BC]; CIFSkill* pSkill; };
 
     CIFSkill* pSkillPanel = static_cast<CIFSkill*>(GetMainPopup()->GetSkillWnd());
     if ( pSkillPanel->IsVisible() )
@@ -934,7 +921,7 @@ void CGInterface::RefreshHudAfterAction()
         pSkillPanel->SetRefreshPending(1);
     CIFWnd* pWithdrawal = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL_43, true);
     if ( pWithdrawal && pWithdrawal->IsVisible() )
-        reinterpret_cast<SSkillWithdrawalView*>(pWithdrawal)->pSkill->RefreshSkills();   // inline 0x7BCE30
+        static_cast<CIFSkillWithdrawal*>(pWithdrawal)->m_pSkill->RefreshSkills();   // inline 0x7BCE30
     CIFWnd* pRemoval = m_windows.FindValueByKey(WND_SKILL_REMOVAL_31, true);
     if ( pRemoval && pRemoval->IsVisible() && pRemoval->IsKindOf(&g_CIFSkillRemovalBoxRuntimeClass) )
         static_cast<CIFSkillRemovalBox*>(pRemoval)->Refresh();
@@ -1620,7 +1607,7 @@ char CGInterface::OnCreate(int nParam)
     RECT rcRoot = { 0, 0, ROOT_WIDTH, ROOT_HEIGHT };
     m_pRootWnd = CGWnd::CreateWnd(g_pGameProcess, &g_CIFFadeRuntimeClass, &rcRoot,
                                   ROOT_CONTROL_ID, 0);
-    reinterpret_cast<SIFFadeView*>(m_pRootWnd)->dwColor = ROOT_FADE_COLOR;
+    static_cast<CIFFade*>(m_pRootWnd)->m_dwColor = ROOT_FADE_COLOR;
     m_pRootWnd->SetVisible(0);
 
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true);   // results unused
@@ -2986,12 +2973,6 @@ namespace
     const int   SYSMSG_TYPE_NOTICE     = 10;
     const DWORD SYSMSG_COLOR           = 0xFFDBC99B;
 
-    // The guild storage window (CIFGuildStorage, unported): the value its close request sends.
-    struct SGuildStorageWndView
-    {
-        BYTE  abyIFWnd[0x7C8];
-        DWORD dwStorageValue;        // +0x7C8
-    };
 
     // The stdcall forwarder 0xB90DB0 of CGWndBase::TranslateSubtree, used to lift the trade windows.
     void LiftTradeWindow(CGWnd* pWnd)
@@ -3010,9 +2991,7 @@ BOOL CGInterface::IsUiBlockingInput(BYTE bCheckHiddenWindows)
         return TRUE;
     if ( m_windows.FindValueByKey(WND_GHACHA, true) || g_NInterfaceResource.GetInterface(NIF_STALL_NETWORK) )
         return TRUE;
-    // Window 40's byte at +0x36C (its first own field) is set while it is busy.
-    struct SBusyWndView { BYTE abyIFWnd[0x36C]; BYTE bBusy; };
-    if ( reinterpret_cast<SBusyWndView*>(m_windows.FindValueByKey(WND_BUSY_40, true))->bBusy )
+    if ( static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_BUSY_40, true))->m_bCasting )
         return TRUE;
     CIFWnd* pExchange = m_windows.FindValueByKey(WND_EXCHANGE, true);
     if ( pExchange && pExchange->IsVisible() )
@@ -3266,7 +3245,7 @@ void CGInterface::ToggleGuildStorageRoomWnd(BYTE bOpen)
     pWnd->SetVisible(0);
     m_windows.DestroyControlsFromLayout(LString("GuildStorageRoom"));
     // The original reads the value after the destroy request (the window itself is deleted later).
-    g_InterfaceNetSender.SendOp7250Or7251(reinterpret_cast<SGuildStorageWndView*>(pWnd)->dwStorageValue, 0);
+    g_InterfaceNetSender.SendOp7250Or7251(static_cast<CIFStorageRoom*>(pWnd)->m_dwStorageNpcId, 0);
 }
 
 // 0x79C170
@@ -3906,13 +3885,6 @@ namespace
 
     const DWORD kSystemMessageColor = 0xFFDBC99B;
 
-    // Window 40's byte at +0x36C (its first own field) is set while it is busy.
-    struct SBusyWnd40View { BYTE abyIFWnd[0x36C]; BYTE bBusy; };
-    // Window 16's value at +0x370 (inline 0x698BD0).
-    struct SValueWnd16View { BYTE abyIFWnd[0x370]; DWORD dwValue; };
-    // The object a TypeID4 8 scroll targets (the first entry of m_listTargetHighlights): its record
-    // pointer at +0x2BC; the record's first dword is sent.
-    struct SScrollTargetView { BYTE abyObject[0x2BC]; DWORD* pTargetRecord; };
 
     // Post the client error message wTextId (0xB04C) to the current process's handlers.
     void PostClientError(WORD wTextId)
@@ -3928,8 +3900,8 @@ namespace
     // 0x778140 (inline): the value of window 16.
     DWORD GetWnd16Value(CGInterface* pInterface)
     {
-        return reinterpret_cast<SValueWnd16View*>(
-            pInterface->m_windows.FindValueByKey(WND_EVENT_VALUE_16, true))->dwValue;
+        return static_cast<CIFTargetWindow*>(
+            pInterface->m_windows.FindValueByKey(WND_EVENT_VALUE_16, true))->m_dwTargetId;
     }
 
     // Show the text of the text key pszKey as a system message of type nType.
@@ -3960,7 +3932,7 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
     CICPlayer* pPlayer = g_pLocalPlayer;
 
     if ( !type.IsTypeId_3_3_1or2()
-         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40, true))->bBusy )
+         && static_cast<CIFDelayGaugeBoard*>(m_windows.FindValueByKey(WND_BUSY_40, true))->m_bCasting )
         return 1;
 
     // a summon scroll goes through the item operation request
@@ -4334,11 +4306,12 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
                 break;
             case 8:
             {
-                CIEntity* pTarget = g_pEntityManager->FindEntity(m_listTargetHighlights.front());
-                DWORD* pTargetRecord = reinterpret_cast<SScrollTargetView*>(pTarget)->pTargetRecord;
-                if ( pTargetRecord )
+                // The fortress preview object of the first highlight: its event zone's id is sent.
+                CImitationObj* pTarget = static_cast<CImitationObj*>(
+                    g_pEntityManager->FindEntity(m_listTargetHighlights.front()));
+                if ( SEventZoneRecord* pEventZone = pTarget->m_pEventZone )
                 {
-                    DWORD dwTargetValue = *pTargetRecord;
+                    DWORD dwTargetValue = pEventZone->dwID;
                     dwFortress = pPlayer->QuerySiegeFortress();
                     msg << dwFortress << dwTargetValue;
                 }
@@ -4903,8 +4876,6 @@ namespace
     const int   kRelationOnlyTarget   = 0xCA;
     const int   kRelationOther        = 0xCC;
 
-    // Window 16's dword at +0x36C (inline 0x778120): clicking the selected target attacks it.
-    struct SClickOptionWnd16View { BYTE abyIFWnd[0x36C]; DWORD bAttackOnReselect; };
 
     // The local player wears a PVP cape (GetPvpCape not 0xFF / 0).
     bool LocalPlayerHasPvpCape()
@@ -5055,9 +5026,10 @@ char CGInterface::HandleObjectInteraction(CIGIDObject* pObject)
     {
         if ( dwId != m_dwSelectedObjectId )
             return 0;
-        SClickOptionWnd16View* pClickOption =
-            reinterpret_cast<SClickOptionWnd16View*>(m_windows.FindValueByKey(WND_EVENT_VALUE_16, true));
-        if ( !pClickOption->bAttackOnReselect )
+        // inline 0x778120: the target window shows a target (its ref object id).
+        CIFTargetWindow* pTargetWnd =
+            static_cast<CIFTargetWindow*>(m_windows.FindValueByKey(WND_EVENT_VALUE_16, true));
+        if ( !pTargetWnd->m_dwRefObjId )
             return 0;
     }
 
@@ -8410,7 +8382,7 @@ void CGInterface::ToggleAllWindows()
 void CGInterface::OnEscapeCloseWnds()
 {
     CIFWnd* pTarget = m_windows.FindValueByKey(WND_TARGET, true);
-    if ( reinterpret_cast<SClickOptionWnd16View*>(pTarget)->bAttackOnReselect )   // inline 0x778120
+    if ( static_cast<CIFTargetWindow*>(pTarget)->m_dwRefObjId )   // inline 0x778120: a target is shown
         pTarget->CloseWindow();
 
     if ( m_by7B6 || m_by7B5 )

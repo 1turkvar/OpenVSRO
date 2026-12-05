@@ -3,8 +3,9 @@
 #include <windows.h>
 #include <d3dx9math.h>                  // D3DXVECTOR3
 
-// The 14-byte position block of the spawn packet (CIGIDObject::ReadSpawnPosition reads it; the ghost-user
-// cheat SpawnGhostUsers builds one). No RTTI; name ours.
+// The 14-byte position block of the spawn and movement packets (CIGIDObject::ReadSpawnPosition and the
+// CNetProcessIn stop / skill-position handlers read it; the ghost-user cheat SpawnGhostUsers builds one).
+// No RTTI; name ours.
 struct SSpawnPositionBlock
 {
     D3DXVECTOR3 vPos;       // +0x00

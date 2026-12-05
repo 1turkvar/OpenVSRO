@@ -41,20 +41,8 @@ extern SGWndRuntimeClass g_CICRideRuntimeClass;   // 0x00EF1B98  CICRide (slot 0
 #include "CPSMission.h"   // g_pSubstituteMonsterRecord (0x00EF1A7C; CPSMission's ctor sets it)
 #include "CIDecoSkill.h"
 #include "EquipGearByLevel.h"   // EquipGearByLevelImpl (0x9E3C40)
+#include "CGlobalDataManager.h"   // g_GlobalDataManager: the avatar character ids
 
-// The avatar character ids of the global data manager (0xEEDF08; inline accessors 0x8CB860 / 0x8CB880):
-// the vectors at +0x294 (Chinese) and +0x2BC (European).
-struct SAvatarListsView
-{
-    BYTE                   reserved_000[0x294];   // +0x000 .. +0x293
-    LVector<DWORD>::Type   chineseAvatarIds;      // +0x294
-    BYTE                   reserved_2A4[0x18];    // +0x2A4 .. +0x2BB
-    LVector<DWORD>::Type   europeanAvatarIds;     // +0x2BC
-};
-C_ASSERT(sizeof(LVector<DWORD>::Type) == 0x10);
-C_ASSERT(offsetof(SAvatarListsView, chineseAvatarIds)  == 0x294);
-C_ASSERT(offsetof(SAvatarListsView, europeanAvatarIds) == 0x2BC);
-extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_GlobalDataManager)
 
 
 // The device texture / stage-state caches and frame statistics.
@@ -448,13 +436,13 @@ void CICMonster::BuildJobDisguise(BYTE byAvatarIndex)
     if (byRace == RACE_CHINESE || byRace == RACE_CHINESE_3)
     {
         // BUG(CL-1022): an empty avatar list divides by zero.
-        const LVector<DWORD>::Type& ids = g_avatarListsView.chineseAvatarIds;
+        const LVector<DWORD>::Type& ids = g_GlobalDataManager.m_vecUsableCharacterObj;          // inline 0x8CB860
         dwAvatarId = ids[byAvatarIndex % ids.size()];
         swprintf_s(szRace, 3, L"CH");
     }
     else if (byRace == RACE_EUROPEAN)
     {
-        const LVector<DWORD>::Type& ids = g_avatarListsView.europeanAvatarIds;
+        const LVector<DWORD>::Type& ids = g_GlobalDataManager.m_vecUsableCharacterObjEurope;    // inline 0x8CB880
         dwAvatarId = ids[byAvatarIndex % ids.size()];
         swprintf_s(szRace, 3, L"EU");
     }

@@ -809,7 +809,7 @@ void CNetProcessSecond::OnGuildStorageOpened(CMsgStreamBuffer* pMsg)
         g_pCGInterface->GetMainPopup()->GetInventory()->CacheGuildStorageWnd();
         g_pCGInterface->ShowInventoryPanel();
         g_pCGInterface->m_by7B6 = 1;            // inline setter 0x799310
-        static_cast<CIFStorageRoom*>(InterfaceWindow(CONTROL_GUILD_STORAGE))->m_dw7C8 =
+        static_cast<CIFStorageRoom*>(InterfaceWindow(CONTROL_GUILD_STORAGE))->m_dwStorageNpcId =
             g_pCGInterface->GetSelectedObjectId();
         g_InterfaceNetSender.SendOp7252();
         // (a debug trace of the Korean "guild storage" text follows in the original; empty in release)

@@ -25,6 +25,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
+#include "CIFTargetWindow.h"                     // the target window (16)
 
 // --- runtime-class record ---
 // 0x00EEADD0 (registered at 0xD6D150): "CIFParty", sizeof 0x3B4, base CIFWnd.
@@ -67,13 +68,12 @@ namespace
     const DWORD COLOR_DIALOG          = 0xFFFFFF94;
     const DWORD COLOR_BUTTON          = 0xFFFFF5DA;
 
-    // 0x778120 (inline CGInterface getter): the dword at +0x36C of interface panel 16 (non-zero: a
-    // character is selected for the party requests).
-    struct STargetWnd16View { BYTE abyIFWnd[0x36C]; DWORD dwValue; };
+    // 0x778120 (inline CGInterface getter): the ref object id of the target window (interface panel 16;
+    // non-zero: a character is selected for the party requests).
     DWORD GetTargetWndValue()
     {
-        return reinterpret_cast<STargetWnd16View*>(
-            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET, true))->dwValue;
+        return static_cast<CIFTargetWindow*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET, true))->m_dwRefObjId;
     }
 
     const wchar_t* Text(const wchar_t* pszKey)

@@ -31,11 +31,13 @@
 #include "CCharacterDependentData.h"     // g_charDependentData
 #include "CIODecal.h"                   // the selection marker
 #include "SICharInfo.h"                 // SMoveDestination
+#include "SSpawnPositionBlock.h"        // the 14-byte position block of the messages
 #include <stdio.h>                      // swprintf_s
 #include <wchar.h>                      // wcslen
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "SkillManager.h"                // the skill action handlers (0xA56600 .. 0xA56720)
 #include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
+#include "CIFTargetWindow.h"      // the target window (16)
 
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
@@ -145,12 +147,11 @@ namespace
         }
     }
 
-    // The value window 16 of the interface (its dword +0x370; inline 0x778140).
-    struct STargetValueWndView { BYTE abyIFWnd[0x370]; DWORD dwValue; };
+    // The selected target of the target window (interface window 16; inline 0x778140).
     DWORD GetTargetWndValue()
     {
-        return reinterpret_cast<STargetValueWndView*>(
-            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET_VALUE, true))->dwValue;
+        return static_cast<CIFTargetWindow*>(
+            g_pCGInterface->m_windows.FindValueByKey(WND_TARGET_VALUE, true))->m_dwTargetId;
     }
 
     // Delete a decoration that was not attached (its deleting destructor, vtable slot 2).
@@ -166,17 +167,6 @@ namespace
         const float fRadians = (float)((double)wAngle / kAngleUnits * kDegreesPerCircle * kDegreesToRadians);
         return CIGIDObject::NormalizeAnglePlusHalfPi(fRadians);
     }
-
-    // The 14-byte position block of the movement messages.
-    #pragma pack(push, 1)
-    struct SMsgPosition
-    {
-        D3DXVECTOR3 vPos;       // +0x00
-        WORD        wAngle;     // +0x0C
-    };
-    #pragma pack(pop)
-    C_ASSERT(sizeof(SMsgPosition) == 0x0E);
-
 }
 
 // 0x8A4960 [0xB071]
@@ -208,10 +198,10 @@ void CNetProcessIn::OnObjectStop(CMsgStreamBuffer* pMsg)
 {
     DWORD dwGID = 0;
     WORD  wRegionId = 0;
-    SMsgPosition position;
+    SSpawnPositionBlock position;
     *pMsg >> dwGID;
     *pMsg >> wRegionId;
-    pMsg->ReadBytes(&position, sizeof(position));
+    pMsg->ReadBytes(&position, SSpawnPositionBlock::PACKET_SIZE);
     CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, 855));
     if ( pCharactor->m_bMovementFrozen )
         return;
@@ -227,7 +217,7 @@ void CNetProcessIn::OnObjectStop(CMsgStreamBuffer* pMsg)
          && pDisplay->lifeState == LIFE_STATE_DEAD )
         return;
     SMovementCtl* pMovement = &pDisplay->GetDisplayCharacter()->m_movement;
-    const float fHeading = HeadingFromMessage(position.wAngle);
+    const float fHeading = HeadingFromMessage(position.wHeading);
     pMovement->ResetMovement(wRegionId, 0, fHeading);     // the first two arguments are not read
     pMovement->ReconcilePosition(&wRegionId, &position.vPos, 0);
 }
@@ -523,13 +513,13 @@ void CNetProcessIn::OnBuffsEnded(CMsgStreamBuffer* pMsg)
 void CNetProcessIn::OnSkillObjectPosition(CMsgStreamBuffer* pMsg)
 {
     WORD wRegionId = 0;
-    SMsgPosition position;
+    SSpawnPositionBlock position;
     DWORD dwGID = 0;
     *pMsg >> wRegionId;
-    pMsg->ReadBytes(&position, sizeof(position));
+    pMsg->ReadBytes(&position, SSpawnPositionBlock::PACKET_SIZE);
     *pMsg >> dwGID;
     D3DXVECTOR3 vPos = position.vPos;
-    float fAngle = HeadingFromMessage(position.wAngle);
+    float fAngle = HeadingFromMessage(position.wHeading);
     if ( CICharactor* pCharactor = static_cast<CICharactor*>(CIGIDObject::GetGidObject(dwGID)) )
     {
         if ( pCharactor->m_bMovementFrozen )

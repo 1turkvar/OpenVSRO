@@ -197,8 +197,6 @@ namespace
     const int   ASSERT_LINE_STATE_SCROLL = 2856;
     const int   ASSERT_LINE_STATE_COMBAT = 2880;
 
-    // CIFDelayGaugeBoard (unported): the number of running gauges (+0x370).
-    struct SDelayGaugeBoardView { BYTE abyIFWnd[0x370]; DWORD dwActiveGauges; };
 
     const BYTE  POINTS_GOLD             = 1;        // OnCharacterPoints kinds
     const BYTE  POINTS_SKILL            = 2;
@@ -1596,8 +1594,9 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         if ( byValue )
             break;
         // The teleport (scroll) was cancelled: its delay gauges go away.
-        CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
-        if ( reinterpret_cast<SDelayGaugeBoardView*>(pBoard)->dwActiveGauges )
+        CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(
+            g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true));
+        if ( !pBoard->m_delays.empty() )       // the gauge list's size (+0x378)
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TRANSITION_CANCEL_RESULT")->c_str());
         static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(0);
         static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(2);
