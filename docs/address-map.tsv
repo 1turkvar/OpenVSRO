@@ -30561,3 +30561,7 @@ sro_client	0x807e30	sub_807E30	CIFApprenticeShipHonorRanking::RefreshRanking
 sro_client	0x8a2110	sub_8A2110	CNetProcessThird::OnTrainingCampEvent
 sro_client	0x98cbb0	sub_98CBB0	CCharacterDependentData::SetTrainingCampNotice
 sro_client	0x987150	sub_987150	CCharacterDependentData::SetTrainingCampHonorLevel
+sro_client	0x876810	sub_876810	CNetProcessIn::ShowChatMessage
+sro_client	0x877340	sub_877340	CNetProcessIn::OnChatAnswer
+sro_client	0x877810	sub_877810	CNetProcessIn::OnChatMessage
+sro_client	0x787db0	sub_787DB0	CGInterface::TakePendingChat

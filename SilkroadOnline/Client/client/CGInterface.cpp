@@ -3380,6 +3380,26 @@ void CGInterface::QueueChatMessage(SChatMessage* pMessage)
         m_byChatSequence = 0;
 }
 
+// 0x787DB0
+SChatMessage CGInterface::TakePendingChat(BYTE /*byChatType*/, BYTE bySequence)
+{
+    SChatMessage chat;
+    LMap<BYTE, SChatMessage>::Type::iterator it = m_mapPendingChats.find(bySequence);
+    if ( it == m_mapPendingChats.end() )
+    {
+        chat.byChatType = 1;
+    }
+    else
+    {
+        chat.bySequence = it->second.bySequence;
+        chat.byChatType = it->second.byChatType;
+        chat.strReceiver.assign(it->second.strReceiver, 0, LWString::npos);
+        chat.strMessage.assign(it->second.strMessage, 0, LWString::npos);
+        m_mapPendingChats.erase(it);
+    }
+    return chat;
+}
+
 // 0x7907D0
 void CGInterface::SendChatMessage(BYTE byChatType, const LWString& strMessage, const LWString* pstrReceiver)
 {

@@ -126,6 +126,18 @@ public:
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
     // trigger action) on the system messages or the console.
     void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x876810 (stdcall, no this): the chat line *pText of *pSender in the chat of byChatType (1 all,
+    // 2 whisper, 3 GM, 4 party, 5 guild, 6 global, 7 notice, 9 stall, 10 ask, 11 union, 13 text key,
+    // 16 training camp): blocked senders dropped, backslash-n pairs / line feeds removed, the type's colour and
+    // label; the speaking character (dwGid, else the one named *pSender) shows it as a bubble.
+    // bOwn: the local player's own line (never blocked; a whisper is "to" instead of "from").
+    static void ShowChatMessage(BYTE byChatType, const LWString* pSender, DWORD dwGid, const LWString* pText,
+                                BYTE bOwn);
+    // 0x877340 [0xB025]: the answer to the own chat line: result 1 it is shown, 2 an error (system message).
+    void OnChatAnswer(CMsgStreamBuffer* pMsg);
+    // 0x877810 [0x3026]: a chat line of another character (or a text key, 13), shown unless it is the
+    // local player's own.
+    void OnChatMessage(CMsgStreamBuffer* pMsg);
     // 0x872590 [0xB0C5]: the answer to a COS command: dismiss (2) / pick up (8) results and errors (12).
     void OnCosCommandResult(CMsgStreamBuffer* pMsg);
     // 0x871D50 [0x34B1]: the status message packet (HandleStatusMessagePacket 0x4F8890).

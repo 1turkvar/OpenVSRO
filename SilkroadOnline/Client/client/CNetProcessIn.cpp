@@ -83,8 +83,8 @@ namespace
         { 0x30CF, &CNetProcessIn::OnSkipDwordByte },
         { 0x3011, &CNetProcessIn::OnInterfaceByte648 },
         { 0x3058, &CNetProcessIn::OnHealthChange },
-        { 0xB025, NULL },  // 0x877340
-        { 0x3026, NULL },  // 0x877810
+        { 0xB025, &CNetProcessIn::OnChatAnswer },  // 0x877340
+        { 0x3026, &CNetProcessIn::OnChatMessage },  // 0x877810
         { 0x3091, &CNetProcessIn::OnObjectActionState },
         { 0x302D, &CNetProcessIn::OnChatCooldown },
         { 0xB021, &CNetProcessIn::OnObjectMove },
