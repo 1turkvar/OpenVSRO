@@ -15,6 +15,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CIFJobRank.h"
 #include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
@@ -1892,7 +1893,6 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
-extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
@@ -2518,7 +2518,7 @@ void CGInterface::ToggleJobActiveRankWnd(BYTE bOpen, int nJobType)
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "JobActiveRank", WND_JOB_ACTIVE_RANK);
-        CIFJobRank_SetJobType(pWnd, nJobType);
+        static_cast<CIFJobRank*>(pWnd)->SetJobType((BYTE)nJobType);
         CenterWndAndSavePosition(WND_JOB_ACTIVE_RANK, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);

@@ -35919,3 +35919,28 @@ sro_client	0x43f120	sub_43F120	CRTNavMeshDungeon::FindHeight
 sro_client	0x43f8f0	sub_43F8F0	CRTNavMeshDungeon::Slot08
 sro_client	0x43fa30	sub_43FA30	CRTNavMeshDungeon::Activate
 sro_client	0x446980	sub_446980	SNavDungeonGrid::SNavDungeonGrid
+sro_client	0x71c9b0	sub_71C9B0	CIFBlocking::CIFBlocking
+sro_client	0x71c9f0	sub_71C9F0	CIFBlocking::~CIFBlocking
+sro_client	0x71cb40	sub_71CB40	CIFBlocking::CreateObject
+sro_client	0x71c980	sub_71C980	CIFBlocking::DestroyObject
+sro_client	0x71c9e0	sub_71C9E0	CIFBlocking::GetClassMetadataAddress
+sro_client	0x71cb30	sub_71CB30	CIFBlocking::GetClassMetadataValue
+sro_client	0x71c9a0	sub_71C9A0	CIFBlocking::GetSharedDispatchMetadata
+sro_client	0x71ca10	sub_71CA10	CIFBlocking::SelectTab
+sro_client	0x71cab0	sub_71CAB0	CIFBlocking::OnTabClicked
+sro_client	0x71cbd0	sub_71CBD0	CIFBlocking::OnCreate
+sro_client	0x74cad0	sub_74CAD0	CIFJobRank::CIFJobRank
+sro_client	0x74cb50	sub_74CB50	CIFJobRank::~CIFJobRank
+sro_client	0x74cbf0	sub_74CBF0	CIFJobRank::CreateObject
+sro_client	0x74caa0	sub_74CAA0	CIFJobRank::DestroyObject
+sro_client	0x74cb40	sub_74CB40	CIFJobRank::GetClassMetadataAddress
+sro_client	0x74cbe0	sub_74CBE0	CIFJobRank::GetClassMetadataValue
+sro_client	0x74cac0	sub_74CAC0	CIFJobRank::GetSharedDispatchMetadata
+sro_client	0x74cb70	sub_74CB70	CIFJobRank::CloseWindow
+sro_client	0x74cdb0	sub_74CDB0	CIFJobRank::OnCreate
+sro_client	0x74cf90	sub_74CF90	CIFJobRank::RefreshPage
+sro_client	0x74d2d0	sub_74D2D0	CIFJobRank::OnPageChanged
+sro_client	0x74d2e0	sub_74D2E0	CIFJobRank::SetJobType
+sro_client	0x71cbb0	sub_71CBB0	CIFBlocking::`scalar deleting destructor'
+sro_client	0x74cc60	sub_74CC60	CIFJobRank::`scalar deleting destructor'
+sro_client	0x74cbd0	sub_74CBD0	CIFJobRank::`scalar deleting destructor' (CTextBoard thunk)
