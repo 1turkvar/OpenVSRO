@@ -711,7 +711,7 @@ static void ReadCharacterEffectRecord(CStringProcessW** ppLine)
         delete pData;
 }
 
-// 0xA9BA20: one "#section light" row: <name> <type> <a,r,g,b> <range * 1000> <int> <float>.
+// 0xA9BA20: one "#section light" row: <name> <type> <a,r,g,b> <duration ms> <range> <attenuation1>.
 static void ReadSkillLightRecord(CStringProcessW** ppLine)
 {
     LWString strToken;
@@ -726,9 +726,9 @@ static void ReadSkillLightRecord(CStringProcessW** ppLine)
     (*ppLine)->ReadToken(&strToken, &separators, true, false);
     pLight->byType = (BYTE)FindEffectEnumValue(g_mapEffectLightType, strToken);
     pLight->dwColor = ReadPackedEffectColor(*ppLine);
-    pLight->fRange = (float)((double)(*ppLine)->ReadInt(NULL, true) / 1000.0);
-    pLight->fValue0C = (float)(*ppLine)->ReadInt(NULL, true);
-    pLight->fValue10 = (*ppLine)->ReadFloat(NULL, true);
+    pLight->fDuration = (float)((double)(*ppLine)->ReadInt(NULL, true) / 1000.0);
+    pLight->fRange = (float)(*ppLine)->ReadInt(NULL, true);
+    pLight->fAttenuation1 = (*ppLine)->ReadFloat(NULL, true);
 }
 
 // 0xA9BDF0 (LoadSkillEffectTables, once): the skill ids by Basic_Code, then the first skill of

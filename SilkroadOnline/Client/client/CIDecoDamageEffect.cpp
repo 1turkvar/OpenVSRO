@@ -11,7 +11,7 @@
 #include "SDisplayConfig.h"
 #include "SSkillEffectDef.h"
 #include "SSkillResult.h"
-#include "SPointLightParam.h"
+#include "SSkillLight.h"
 #include "SCharLodData.h"
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "SEffectManagerView.h"
@@ -138,9 +138,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
 
             if (pSkillRow)
             {
-                // The skill row's light record (SSkillLight) is the point-light parameter record
-                // StartColorEffect reads (SPointLightParam): the same record under two names.
-                const SPointLightParam* pLight = reinterpret_cast<const SPointLightParam*>(pSkillRow->pLight);
+                const SSkillLight* pLight = pSkillRow->pLight;
                 pVictim->StartColorEffect(&vOrigin, pLight);
                 if (bAttackerIsCharacter)
                     pAttacker->StartColorEffect(&vOrigin, pLight);

@@ -40,7 +40,7 @@
 #include "CQuestManager.h"
 #include "SQuestStateRecord.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SPointLightParam.h"
+#include "SSkillLight.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
@@ -2341,7 +2341,7 @@ void CICharactor::UpdateOrientation()
 }
 
 // 0x9C9AC0
-void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam)
+void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SSkillLight* pParam)
 {
     if (!pParam)
         return;
