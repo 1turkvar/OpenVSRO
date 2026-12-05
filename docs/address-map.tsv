@@ -32003,3 +32003,8 @@ sro_client	0x9ed390	sub_9ED390	MoveTowardPositionStepwise
 sro_client	0x9ed6e0	sub_9ED6E0	MoveTowardPosition
 sro_client	0x9ed850	sub_9ED850	MoveTowardPositionHorizontal
 sro_client	0x9e18f0	sub_9E18F0	FindNearestItemId
+sro_client	0x9eaa60	sub_9EAA60	STrajectory::STrajectory
+sro_client	0x9eaaa0	sub_9EAAA0	STrajectory::Initialize
+sro_client	0x9eac50	sub_9EAC50	STrajectory::Update
+sro_client	0x9eb080	sub_9EB080	STrajectory::Translate
+sro_client	0x667cb0	sub_667CB0	SPackagePaymentData::HasDevice

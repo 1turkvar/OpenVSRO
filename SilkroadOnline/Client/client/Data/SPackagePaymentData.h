@@ -14,6 +14,8 @@ enum
 
 struct SPackagePaymentData
 {
+    // 0x667CB0 (index TestFlag): device nDevice is set (the kind table is made first, unused).
+    DWORD HasDevice(int nDevice) const;
     // 0x78EC50 (index Reset): no device, every price 0 (dwPad04 is left as it is).
     void Reset();
     // 0x78ECE0 (index FindFirstKind3SlotValue): the price of the first set device of kind 3
