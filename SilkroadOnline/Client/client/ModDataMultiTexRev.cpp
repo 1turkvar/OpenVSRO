@@ -5,9 +5,6 @@ static inline CJArchiveFm* AsArchive(SModDataArchive* ar) { return reinterpret_c
 
 extern "C" size_t __cdecl _mbstrlen(const char* s);   // 0xCC8378 (CRT multibyte string length)
 
-// 0xA09210 (archive read-string helper; coverage index owner 'free', name still sub_A09210, archive
-// bound in ecx): reads a DWORD length, resizes the pooled string and reads that many bytes into it.
-extern int sub_A09210(void* pString);
 
 // 0xC07040: empty body - the member LString destructor and the base vptr reset are compiler-emitted.
 ModDataMultiTexRev::~ModDataMultiTexRev()
@@ -41,7 +38,7 @@ int ModDataMultiTexRev::DeserializePayload(SModDataArchive* ar)
 
     CJArchiveFm* fm = AsArchive(ar);
     fm->ReadValue(m_texIndex);    // +0x24
-    sub_A09210(&m_name);          // read the length-prefixed name into the pooled string
+    fm->ReadString(m_name);       // the length-prefixed name (0xA09210)
     fm->ReadValue(m_option);      // +0x44
     return 1;
 }

@@ -25260,3 +25260,4 @@ sro_client	0xbe6710	sub_BE6710	CResObject::BuildRenderIndexBuffers
 sro_client	0xbcb100	sub_BCB100	SCRTGeometryMaterialSlotElem::RecountTriangles (inline)
 sro_client	0xbe1dc0	sub_BE1DC0	SCRTGeometryMaterialSlotElem::Clear (inline)
 sro_client	0xbc7f60	sub_BC7F60	SCRTGeometryRangeElem::GetLightmapTexture
+sro_client	0xbfb350	sub_BFB350	BoneData::BoneData

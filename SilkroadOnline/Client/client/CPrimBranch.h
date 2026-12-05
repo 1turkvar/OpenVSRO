@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <stddef.h>   // offsetof
+struct BoneData;
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38)
 
 // CPrimBranch (RTTI .?AVCPrimBranch@@, vftable 0x00E0C0A8, 5 slots) : public CPrim.
@@ -71,18 +72,15 @@ public:
 
     // ---- bone-branch record helpers emitted into PrimSkeleton.obj (index owner = CPrimBranch) ----------
 
-    // 0xBFB430 / 0xBFB350: allocate (pool) and initialise one bone record. The record owns two names, three
-    // identity bone transforms (quaternion + translation) and a child map; InitBoneRecord returns it.
-    static void* AllocBoneRecord();
-    static void* InitBoneRecord(void* pRecord);
+    // 0xBFB430: a new bone record from the pool (constructed by BoneData::BoneData 0xBFB350).
+    static BoneData* AllocBoneRecord();
 
     // 0xBFAE90: deserialize one bone record from the archive stream (flag byte, two names, three 7-float
-    // transforms, then a counted list of child names). Returns the archive.
-    static int ReadBoneRecord(int pArchive, BYTE* pRecord);
+    // transforms, then a counted list of child names).
+    static CJArchiveFm& ReadBoneRecord(CJArchiveFm& ar, BoneData* pRecord);
 
-    // 0xBF9FD0: read seven consecutive floats (a quaternion + a 3-float translation) from the archive into
-    // the destination transform. Returns the archive.
-    static int ReadTransform(int pArchive, int pTransform);
+    // 0xBF9FD0: read one transform (a quaternion + a 3-float translation).
+    static CJArchiveFm& ReadTransform(CJArchiveFm& ar, float* pTransform);
 
     // 0xBF9E60: copy the three deserialized bone transforms from a record into a runtime pose buffer
     // (initialising each slot through BuildPoseSlot first).
