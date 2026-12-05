@@ -6,7 +6,7 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "StringConvert.h"                      // MultiToLWString
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CGuildManager.h"
 #include "CCharacterDependentData.h"
 

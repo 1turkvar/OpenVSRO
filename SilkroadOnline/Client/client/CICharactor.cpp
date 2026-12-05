@@ -30,7 +30,7 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CICGuard.h"
 #include "CICCos.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGInterface.h"
@@ -937,7 +937,7 @@ bool CICharactor::CanAttack(int nUnused)
     BYTE byLocalRelation = g_pLocalPlayer->GetCombatRelationFlags();
     if (byLocalRelation & AsUser(this)->GetCombatRelationFlags() & kGuildWarRelation)
         return false;
-    SGuildView* pGuild = AsUser(this)->m_pGuild;
+    SGuildRecord* pGuild = AsUser(this)->m_pGuild;
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -1977,7 +1977,7 @@ void CICharactor::UpdateGuildNameColor()
     DWORD dwGuildId;
     if (IsKindOf(&g_CICUserRuntimeClass))
     {
-        SGuildView* pGuild = AsUser(this)->m_pGuild;
+        SGuildRecord* pGuild = AsUser(this)->m_pGuild;
         if (!pGuild)
         {
             SetNameColor(kColorWhite);
@@ -2089,7 +2089,7 @@ void CICharactor::UpdateNameColor()
             if (bSpecial || !g_charDependentData.IsHostileGuildName(AsUser(this)->m_strGuildName))
             {
                 // A member of a guild the local guild is at war with.
-                SGuildView* pGuild = AsUser(this)->m_pGuild;
+                SGuildRecord* pGuild = AsUser(this)->m_pGuild;
                 if (pGuild)
                 {
                     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -2152,7 +2152,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorWhite);
         if (!bExempt && !IsExactKindOf(&g_CICPlayerRuntimeClass) && GetObjectKind() != KIND_DEFAULT)
         {
-            SGuildView* pGuild = AsUser(this)->m_pGuild;
+            SGuildRecord* pGuild = AsUser(this)->m_pGuild;
             if (pGuild && g_charDependentData.IsHostileGuildName(pGuild->strName))
                 SetNameColor(kColorHostileGuild);
         }

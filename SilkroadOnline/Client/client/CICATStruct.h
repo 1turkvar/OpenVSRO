@@ -4,7 +4,7 @@
 #include "BSLib/PoolStl.h"        // LString, LWString
 #include "CICNonuser.h"
 
-struct SGuildView;
+struct SGuildRecord;
 
 // CICATStruct (RTTI .?AVCICATStruct@@; original D:\vss-od\Silkroad\Client\client\ICATStruct.cpp): an
 // attackable structure - the fortress gates, towers and other siege buildings (record type bionic,
@@ -109,7 +109,7 @@ public:
     LWString     m_strGuildName;      // +0x7B4 its name
     LString      m_strModelName;      // +0x7D0 the model file loaded by SetModel
     DWORD        m_bStructureActive;  // +0x7EC UpdateStructureAnimation's result at the spawn
-    SGuildView*  m_pGuild;            // +0x7F0 the shared guild record (CGuildManager::AcquireGuild)
+    SGuildRecord*  m_pGuild;            // +0x7F0 the shared guild record (CGuildManager::AcquireGuild)
     DWORD        m_dwFortressId;      // +0x7F4 the local character's siege fortress at the spawn
 
 private:

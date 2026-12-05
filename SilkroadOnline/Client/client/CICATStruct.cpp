@@ -16,7 +16,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CICPlayer.h"                          // g_pLocalPlayer
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CGuildManager.h"
 #include "CGInterface.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)

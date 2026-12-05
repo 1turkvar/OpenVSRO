@@ -17,7 +17,7 @@
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord, the owner's record)
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CCharacterDependentData.h"
 #include "Data/CSkillData.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
@@ -189,7 +189,7 @@ bool CICCos::ShouldDisplay()
     if (g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress())
         && pOwner->IsKindOf(&g_CICUserRuntimeClass))
     {
-        SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
+        SGuildRecord* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
         if (pGuild)
         {
             int nRelation = g_charDependentData.GetGuildRelationshipCode(pGuild->dwGuildId);
@@ -304,7 +304,7 @@ void CICCos::Update()
         m_ownerFont.SetAllColorSlots(pOwner->m_nameFont.m_dwDefaultColor);
         if (GetCosKind() == COS_FELLOW)
         {
-            SGuildView* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
+            SGuildRecord* pGuild = static_cast<CICUser*>(pOwner)->GetGuild();
             if (pGuild)
                 m_ownerFont.SetAllColorSlots(pGuild->pNameLabel->m_dwDefaultColor);
         }

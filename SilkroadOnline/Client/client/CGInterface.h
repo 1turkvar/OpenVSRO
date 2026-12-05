@@ -14,7 +14,7 @@
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SChatMessage.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 
 class CObj;
 class CPreUseItem;
@@ -297,7 +297,7 @@ public:
     void  RemoveOwnedData(DWORD dwKey);
     // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
     // handle a model's guild flag takes (CGame); 0 when the guild is not known.
-    DWORD GetGuildEmblemHandle(int nSide, WORD wGuildId);
+    CFTPRuntimeTexture* GetGuildEmblem(int nSide, WORD wGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
@@ -619,8 +619,8 @@ public:
     DWORD  m_dw4B4;                               // +0x4B4
     LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
-    LMap<DWORD, SGuildView*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
-                                                  //        guild manager; GetGuildEmblemHandle, ClearGuilds)
+    LMap<DWORD, SGuildRecord*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
+                                                  //        guild manager; GetGuildEmblem, ClearGuilds)
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer

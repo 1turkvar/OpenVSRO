@@ -3,10 +3,10 @@
 #include <windows.h>
 #include <stddef.h>          // offsetof
 #include "BSLib/PoolStl.h"   // LWString / LHashMap
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 
 // CGuildManager (RTTI .?AVCGuildManager@@; original D:\vss-od\Silkroad\Client\client\GuildManager.cpp): the
-// shared, reference counted guild records (SGuildView) of every guild the client knows by name: the label
+// shared, reference counted guild records (SGuildRecord) of every guild the client knows by name: the label
 // "[guild name]" drawn over its members, the emblem pictures of the guild and of its union, and the name of
 // the guild the local player is joining. The one instance is g_guildManager (0x00EEEF70, constructed by the
 // static initialiser 0xD75DE5, destroyed at exit by 0xD7CD50). sizeof 0x48; the vftable (0xDE171C) holds
@@ -30,11 +30,11 @@ public:
     // 0x9A4F40 (`retn 8`): the shared record of the guild pName: one more reference when it exists, else a
     // new record (reference 1, no emblems, label "[name]" in the colour of the guild's relation to the local
     // player: allied, hostile or neutral) filed in the hash. dwGuildId is only stored for a new record.
-    SGuildView* AcquireGuild(const LWString* pName, DWORD dwGuildId);
+    SGuildRecord* AcquireGuild(const LWString* pName, DWORD dwGuildId);
     // 0x9A4650 (`retn 4`): drop one reference of pGuild (it must be filed). With the last one the emblems are
     // released, the fortress of the guild is told (NotifyBoundControls with no emblems), the label and the
     // record are deleted and the hash entry erased. The references left (0 when the record is gone).
-    int ReleaseGuild(SGuildView* pGuild);
+    int ReleaseGuild(SGuildRecord* pGuild);
     // 0x9A4780 (`retn 0x14`): update the filed record of the guild pName (0 when none): the guild id (when
     // the name and the id are set), the union id, and the emblem pictures: a revision of 0 clears the emblem,
     // -1 leaves it, another revision requests the .crb picture (the guild's by dwCrestRevision, the union's
@@ -47,7 +47,7 @@ public:
     void UpdateGuildNameColors();
 
 public:
-    LHashMap<LWString, SGuildView*>::Type m_hashGuild;      // +0x04 the records by guild name
+    LHashMap<LWString, SGuildRecord*>::Type m_hashGuild;      // +0x04 the records by guild name
     LWString                              m_strGuildName;   // +0x2C the guild the local player is joining
 
 private:
@@ -55,7 +55,7 @@ private:
     CGuildManager& operator=(const CGuildManager&);   // not defined
 };
 
-C_ASSERT(sizeof(LHashMap<LWString, SGuildView*>::Type) == 0x28);
+C_ASSERT(sizeof(LHashMap<LWString, SGuildRecord*>::Type) == 0x28);
 C_ASSERT(sizeof(CGuildManager) == 0x48);
 C_ASSERT(offsetof(CGuildManager, m_hashGuild)    == 0x04);
 C_ASSERT(offsetof(CGuildManager, m_strGuildName) == 0x2C);

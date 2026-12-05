@@ -796,19 +796,18 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
 }
 
 // 0x789300
-DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
+CFTPRuntimeTexture* CGInterface::GetGuildEmblem(int nSide, WORD wGuildId)
 {
     if ( !wGuildId )
-        return 0;
-    LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.find(wGuildId);
+        return NULL;
+    LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.find(wGuildId);
     if ( it == m_mapGuilds.end() )
-        return 0;
-    // The emblem pointer goes to the model as its DWORD texture argument (ICompoundObj slot 65).
+        return NULL;
     if ( nSide == 0 )
-        return reinterpret_cast<DWORD>(it->second->pGuildEmblem);
+        return it->second->pGuildEmblem;
     if ( nSide == 1 )
-        return reinterpret_cast<DWORD>(it->second->pUnionEmblem);
-    return 0;
+        return it->second->pUnionEmblem;
+    return NULL;
 }
 
 // 0x7781B0: a line in the system message window (control 68) when its channel nType is enabled;
@@ -2534,7 +2533,7 @@ namespace
 // 0x785060
 void CGInterface::ClearGuilds()
 {
-    for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
+    for ( LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
         g_guildManager.ReleaseGuild(it->second);
         NotifyBoundControls(it->first, 0, 0);

@@ -83,7 +83,7 @@
 #include "CIFSkill.h"
 #include "CIFQuickPartyWnd.h"
 #include "SInstanceEnterRequest.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "CGuildManager.h"
 #include "CNIFAllianceGuild.h"
 #include "SAllianceGuild.h"
@@ -990,7 +990,7 @@ void CNetProcessIn::OnQuestionRequest(CMsgStreamBuffer* pMsg)
     case QUESTION_UNION_INVITE:
         if ( pSender && pSender->IsKindOf(&g_CICUserRuntimeClass) )
         {
-            SGuildView* pGuild = static_cast<CICUser*>(pSender)->GetGuild();
+            SGuildRecord* pGuild = static_cast<CICUser*>(pSender)->GetGuild();
             if ( pGuild )
             {
                 pBoxes->CloseGameplayMessageBoxes();

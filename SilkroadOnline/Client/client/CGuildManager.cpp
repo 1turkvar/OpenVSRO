@@ -1,5 +1,6 @@
 #include "CGuildManager.h"
 #include "CGFontTexture.h"
+#include "CFTPRuntimeTexture.h"                  // the emblems
 #include "CCharacterDependentData.h"            // g_charDependentData: IsAllianceGuildName / IsHostileGuildName
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager: FindFortressIdByGuildName
 #include "CICPlayer.h"                          // g_pLocalPlayer: GetGuild
@@ -13,12 +14,12 @@ CGuildManager g_guildManager;
 // --- unported callees (typed externs with their addresses) ---
 // 0x4FEA80 (free, cdecl): tell the controls bound to the guild (fortress) dwGuildId about the emblems of its
 // owner guild.
-extern void NotifyBoundControls(DWORD dwGuildId, SGuildEmblemView* pGuildEmblem, SGuildEmblemView* pUnionEmblem);
-// 0x501120 (index RequestRemoteTexture, free, cdecl): the downloaded picture pszFileName of the given revision
-// (a CFTPRuntimeTexture).
-extern SGuildEmblemView* RequestRemoteTexture(const char* pszFileName, int nRevision);
+extern void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem);
+// 0x501120 (index RequestRemoteTexture, free, cdecl): the factory of CFTPRuntimeTexture: the downloaded
+// picture pszFileName of the given revision.
+extern CFTPRuntimeTexture* RequestRemoteTexture(const char* pszFileName, int nRevision);
 // 0x500590 (index ReleaseRequestObject, free, cdecl): drop a picture requested with RequestRemoteTexture.
-extern void ReleaseRequestObject(SGuildEmblemView* pEmblem);
+extern void ReleaseRequestObject(CFTPRuntimeTexture* pEmblem);
 
 namespace
 {
@@ -72,17 +73,17 @@ void CGuildManager::SetGuildName(LWString strName)
 }
 
 // 0x9A4F40
-SGuildView* CGuildManager::AcquireGuild(const LWString* pName, DWORD dwGuildId)
+SGuildRecord* CGuildManager::AcquireGuild(const LWString* pName, DWORD dwGuildId)
 {
-    LHashMap<LWString, SGuildView*>::Type::iterator it = m_hashGuild.find(*pName);
+    LHashMap<LWString, SGuildRecord*>::Type::iterator it = m_hashGuild.find(*pName);
     if (it != m_hashGuild.end())
     {
-        SGuildView* pGuild = it->second;
+        SGuildRecord* pGuild = it->second;
         ++pGuild->dwRefCount;
         return pGuild;
     }
 
-    SGuildView* pGuild = new SGuildView;
+    SGuildRecord* pGuild = new SGuildRecord;
     pGuild->dwRefCount = 1;
     CGFontTexture* pLabel = new CGFontTexture;
     pGuild->dwUnionCrestRevision = (DWORD)-1;
@@ -103,14 +104,14 @@ SGuildView* CGuildManager::AcquireGuild(const LWString* pName, DWORD dwGuildId)
     pGuild->pNameLabel->SetTextWithDefaultFont(&strLabel);
 
     pGuild->strName.assign(*pName, 0, LWString::npos);
-    m_hashGuild.insert(LHashMap<LWString, SGuildView*>::Type::value_type(*pName, pGuild));
+    m_hashGuild.insert(LHashMap<LWString, SGuildRecord*>::Type::value_type(*pName, pGuild));
     return pGuild;
 }
 
 // 0x9A4650
-int CGuildManager::ReleaseGuild(SGuildView* pGuild)
+int CGuildManager::ReleaseGuild(SGuildRecord* pGuild)
 {
-    LHashMap<LWString, SGuildView*>::Type::iterator it = m_hashGuild.find(pGuild->strName);
+    LHashMap<LWString, SGuildRecord*>::Type::iterator it = m_hashGuild.find(pGuild->strName);
     if (it == m_hashGuild.end())
     {
         if (!BSAssertDialog(116, s_szGuildManagerFile, "it != m_hashGuild.end()"))
@@ -146,11 +147,11 @@ int CGuildManager::ReleaseGuild(SGuildView* pGuild)
 int CGuildManager::UpdateGuildEmblems(const LWString* pName, DWORD dwGuildId, DWORD dwCrestRevision,
                                       DWORD dwUnionId, DWORD dwUnionCrestRevision)
 {
-    LHashMap<LWString, SGuildView*>::Type::iterator it = m_hashGuild.find(*pName);
+    LHashMap<LWString, SGuildRecord*>::Type::iterator it = m_hashGuild.find(*pName);
     if (it == m_hashGuild.end())
         return 0;
 
-    SGuildView* pGuild = it->second;
+    SGuildRecord* pGuild = it->second;
     if (!pName->empty() && dwGuildId)
         pGuild->dwGuildId = dwGuildId;
     if (pGuild->dwUnionId != dwUnionId)
@@ -166,6 +167,8 @@ int CGuildManager::UpdateGuildEmblems(const LWString* pName, DWORD dwGuildId, DW
     StringCchPrintfA(szGuildFile, sizeof(szGuildFile), "G%u_%u_%u.crb", g_Game.m_settings.dwSelectedShardId,
                      dwGuildId, dwCrestRevision);
 
+    // BUG(CL-2202): the emblem a new revision (or "none") replaces is never released with
+    // ReleaseRequestObject; only ReleaseGuild releases the last one.
     if (dwUnionCrestRevision != kEmblemKeep)
     {
         if (dwUnionCrestRevision)
@@ -208,9 +211,9 @@ int CGuildManager::UpdateGuildEmblems(const LWString* pName, DWORD dwGuildId, DW
 // 0x9A4450
 void CGuildManager::UpdateGuildNameColors()
 {
-    for (LHashMap<LWString, SGuildView*>::Type::iterator it = m_hashGuild.begin(); it != m_hashGuild.end(); ++it)
+    for (LHashMap<LWString, SGuildRecord*>::Type::iterator it = m_hashGuild.begin(); it != m_hashGuild.end(); ++it)
     {
-        SGuildView* pGuild = it->second;
+        SGuildRecord* pGuild = it->second;
         pGuild->pNameLabel->SetAllColorSlots(GetGuildLabelColor(pGuild->strName));
     }
 
