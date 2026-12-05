@@ -31839,3 +31839,7 @@ sro_client	0x4d0d00	sub_4D0D00	CFileTransMgr<CUncompZlib, CPackerFM>::GetQueueFr
 sro_client	0x4d1200	sub_4D1200	CFileTransMgr<CUncompZlib, CPackerFM>::SendFrontQueuedFile
 sro_client	0x4d1350	sub_4D1350	CFileTransMgr<CUncompZlib, CPackerFM>::CheckQueueFront
 sro_client	0x4cd060	sub_4CD060	CPackerFM::Import
+sro_client	0xb8dce0	sub_B8DCE0	CDDJFile::GetTextureFormat
+sro_client	0xb8ddc0	sub_B8DDC0	CDDJFile::CopyTextureLevels
+sro_client	0xb8eb60	sub_B8EB60	CDDJFile::LoadFromFile
+sro_client	0xb8c990	sub_B8C990	CDDJFile::CDDJFile(pDevice, hWnd)
