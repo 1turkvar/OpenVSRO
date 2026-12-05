@@ -1780,7 +1780,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatRemovalBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStaticWithPictureClip.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client$C.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEquipStateImg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableAreaWithDeco.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTileWnd.obj \
@@ -1795,7 +1795,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuest.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFRegionView.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRegionView.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickStateHalfWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuickStateWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlot.obj \
@@ -1849,9 +1849,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSManager.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSStatus.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCompositeItemWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSStatus.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCompositeItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCosInfoSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \
@@ -1884,7 +1884,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildMasterLeaveSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyEnchantMagic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyBox.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client$n.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPetMiniInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayGaugeBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDurabilityErr.obj \
@@ -1952,7 +1952,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWnd.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMapFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWnd.obj \
@@ -1978,11 +1978,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowPlayer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowSpecialMob.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTimerWnd.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndQuotationSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTradeInfoWndStoreSlot.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperBlocking.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperBlockingSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperBlocking.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWhisperBlockingSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTreeCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFUnderBar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
@@ -1991,7 +1991,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatOptionBoard.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFAction.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAction.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyReinforce.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
@@ -2036,8 +2036,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallTrunk.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallZzim.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobAlias.obj \
-	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRank.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobAlias.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRank.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFKeyOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMallEventPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallInventory.obj \
@@ -2776,7 +2776,9 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Landscape\
 client_lib: $(LIBDIR)\sro_client.lib
 
 $(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJ)\ThirdParty\jpeg-6b $(CL_OBJS)
-	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
+	lib @<<
+$(LIBFLAGS) /out:$@ $(CL_OBJS)
+<<
 # <<< sro_client
 
 # >>> launcher
