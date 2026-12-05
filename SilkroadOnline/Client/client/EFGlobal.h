@@ -12,6 +12,8 @@
 class CEFMesh;
 class CPrimAnimation;
 class CVertexShader;
+class Matrix;
+class Vector;
 
 // The globals and free functions of the EasyFx library's EASYFXLIB\EFGlobal.cpp (0xCB0E90 .. 0xCB8810;
 // names ours): the resource caches by file name, the camera matrices of the frame and the geometry
@@ -67,3 +69,11 @@ void AllocateEFStagingBuffers();
 void CreateEFDeviceObjects();
 // 0xCB0F60: release them on a lost device.
 void ReleaseEFDeviceObjects();
+
+// 0xCB1790: the translation of the animation's first track (the root bone) at nCount evenly spaced
+// times over its duration into the first nCount positions (the set is loaded first; nothing when the
+// duration is 0).
+void SampleAnimationPositions(CPrimAnimation* pAnimation, LVector<Vector>::Type* pPositions, int nCount);
+// 0xCB7330: the same samples as rotation matrices (the root track's quaternion; the translation row
+// is zeroed).
+void BuildAnimationSampleMatrices(CPrimAnimation* pAnimation, LVector<Matrix>::Type* pMatrices, int nCount);

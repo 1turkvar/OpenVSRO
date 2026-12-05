@@ -37,6 +37,15 @@ DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
 // The animation type version of section 3.
 DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 
+// Segment tests of the meshes (IntersectSegment). The AABB test is a free helper (owner unresolved, as in
+// CFrustum.cpp); the two triangle walks are unported CPrimMesh members (the 44- / 52-byte vertex lists):
+// the nearest hit of the segment into pHit, 1 on a hit.
+extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
+extern int (__thiscall* CPrimMesh_FindClosestPointOnTriangles44)(CPrimMesh* pMesh, const D3DXVECTOR3* pStart,
+                                                                const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);   // 0xC14F10
+extern int (__thiscall* CPrimMesh_FindClosestPointOnTriangles52)(CPrimMesh* pMesh, const D3DXVECTOR3* pStart,
+                                                                const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);   // 0xC15180
+
 namespace
 {
     const char* const kResObjectCpp =
@@ -512,6 +521,13 @@ PrimGroup* CResObject::FindMeshGroupByMesh(CPrimMesh* pMesh)
     return 0;
 }
 
+// 0xBD68E0
+PrimAniGroup* CResObject::FindAnimGroup(const LString& strName)
+{
+    AnimGroupMap::iterator it = m_hashAnimGroups.find(strName);
+    return it == m_hashAnimGroups.end() ? NULL : it->second;
+}
+
 // 0xBE2430
 PrimGroup* CResObject::FindOrCreateMeshGroup(const LString& strName, BOOL bCreate)
 {
@@ -596,6 +612,40 @@ void CResObject::RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes)
         }
     }
     g_poolPrimGroup.Delete(pGroup);
+}
+
+// 0xBD3C50 (reached through the forwarder 0xC337F0)
+BOOL CResObject::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit)
+{
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+    {
+        CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
+        if (!AabbIntersectsSegment_9FC580(&pMesh->m_boundMinX, pStart, pEnd) || !pMesh->m_serializedFlag)
+            continue;
+        const int nResult = (pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
+                                ? CPrimMesh_FindClosestPointOnTriangles52(pMesh, pStart, pEnd, pHit)
+                                : CPrimMesh_FindClosestPointOnTriangles44(pMesh, pStart, pEnd, pHit);
+        if (nResult == 1)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// 0xBD2CD0
+void CResObject::UpdateMeshKinds()
+{
+    m_dwMeshKinds = 0;
+    const BOOL bClothAsSkinned = g_dwClothMeshAsSkinned;   // read once
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+    {
+        CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
+        if (pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
+            m_dwMeshKinds |= PASS_LIGHTMAP;
+        else if (!bClothAsSkinned || !pMesh->HasClothData())
+            m_dwMeshKinds |= PASS_MESH;
+    }
 }
 
 // 0xBD3130

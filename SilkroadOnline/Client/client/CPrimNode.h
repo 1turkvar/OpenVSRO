@@ -41,6 +41,10 @@ public:
     // pose triple back to the pose pool, nulling both.
     virtual void Release();
 
+    // 0xBF9E60 (thiscall on the node; called by CPrimBranch::Load): keep the bone record and build the
+    // three pose matrices from its three transforms (rotation from the quaternion, translation copied).
+    void SetBoneData(BoneData* pRecord);
+
 public:
     CPrimNode*  m_pParent;                     // +0x0C  resolved parent node (set by the branch loader)
     BoneData*   m_pBoneData;                   // +0x10  pooled bone record (released in Release)

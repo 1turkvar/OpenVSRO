@@ -50,14 +50,6 @@ bool g_bEasyFxInitialized = false;   // 0x01114D5C
 // "ProgramPosition" / "ProgramDecoration" -> their commands, "ViewMode" / "RenderShape" -> the modes).
 SEFControllerRegistry::NameLists g_EFProgramCommandNames;
 
-// EASYFXLIB\EFGlobal.cpp (unported; they sample the keyframe tracks of the animation, 0xBFDFE0 /
-// 0xBFCE70): the bone positions / matrices of the animation at nCount evenly spaced times into the
-// first nCount elements.
-// 0xCB1790
-void SampleAnimationPositions(CPrimAnimation* pAnimation, LVector<Vector>::Type* pPositions, int nCount);
-// 0xCB7330
-void BuildAnimationSampleMatrices(CPrimAnimation* pAnimation, LVector<Matrix>::Type* pMatrices, int nCount);
-
 // ---- the conversion / refresh functions of the parameter types -------------------------------------
 
 static float DegreesToRadians(float fDegrees)

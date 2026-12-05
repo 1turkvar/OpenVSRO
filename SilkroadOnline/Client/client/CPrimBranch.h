@@ -82,15 +82,15 @@ public:
     // 0xBF9FD0: read one transform (a quaternion + a 3-float translation).
     static CJArchiveFm& ReadTransform(CJArchiveFm& ar, float* pTransform);
 
-    // 0xBF9E60: copy the three deserialized bone transforms from a record into a runtime pose buffer
-    // (initialising each slot through BuildPoseSlot first).
-    static int ApplyRecordTransforms(DWORD* pPlayer, int pRecord);
-
     // ---- child-prim lookup / hierarchy linking (std::map<name, node> internals) ------------------------
 
     // 0xBFA720: find the child primitive whose name matches the mesh name at pRecord by case-insensitive
     // compare; returns the child handle, or 0.
     static int FindChildByName(DWORD* pFirst, int pRecord);
+
+    // 0xBFA7B0 (MeshBlock::BuildTwoInfluenceSkinWeights): the index in m_elements of the child whose name
+    // equals name (case-insensitive; NULL entries skipped), -1 when none.
+    int FindChildIndexByName(const LString& name) const;
 
     // 0xBFAFD0: recursively link a child primitive into the hierarchy node its record names, then descend
     // into that child's own records.

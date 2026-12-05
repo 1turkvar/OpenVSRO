@@ -1,15 +1,7 @@
 #include "MeshBlock.h"
 #include "CPrimMesh.h"   // the source geometry (m_vec44 / m_vec6a / m_vec6b / m_vec28, VertexCount)
 #include "CPrim.h"       // the bound skeleton's base type
-
-// Foreign callee resolved through the sro_client coverage index (house style: a named typed extern at
-// its original address; the real symbol resolves at the final client link). This TU compiles into the
-// client lib only.
-
-// 0xBFA7B0 (index name FindNamedBoneReference_BFA7B0; owner '?'): case-insensitive lookup of a bone by
-// name over the skeleton's bone list (skeleton+0x28), returning its index or -1. A CPrimBranch-side
-// method whose owner is unresolved, so it stays a typed __thiscall extern.
-extern int (__thiscall* FindNamedBoneReference_BFA7B0)(CPrim* skeleton, const LString* name);
+#include "CPrimBranch.h" // the bound skeleton (FindChildIndexByName)
 
 // 0xC1ABF0
 MeshBlock::MeshBlock()
@@ -108,7 +100,7 @@ void MeshBlock::BuildTwoInfluenceSkinWeights(const CPrimMesh& geom, CPrim* skele
                                ? 1.0f
                                : (float)((double)packedWeight / 65535.0);
 
-            int bone = FindNamedBoneReference_BFA7B0(skeleton, &geom.m_vec28[nameIdx]);
+            int bone = static_cast<CPrimBranch*>(skeleton)->FindChildIndexByName(geom.m_vec28[nameIdx]);   // 0xBFA7B0
             if (bone >= 0)
             {
                 skin.bone[k]       = (signed char)bone;

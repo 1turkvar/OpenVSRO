@@ -107,27 +107,17 @@ void CRTSocket::SetDirty(char bDirty)
         m_flags &= ~1u;
 }
 
-namespace
-{
-    // The socket of the branch named *pName (its socket-name map; inlined as 0xC2C820 / 0xC2C530); NULL.
-    CRTSocket* FindBranchSocket(CRTBranch* pBranch, const LString& strName)
-    {
-        LHashMap<LString, CRTSocket*>::Type::iterator it = pBranch->m_socketByName.find(strName);
-        return it == pBranch->m_socketByName.end() ? NULL : it->second;
-    }
-}
-
 // 0xC4FB00
 void CRTSocket::ResolveSocketHierarchy()
 {
     m_children.clear();
     // The parent: the branch socket of the primitive's parent bone name.
-    m_pParent = m_pPrimitive->m_pParent ? FindBranchSocket(m_pBranch, m_pPrimitive->m_pBoneData->name2) : NULL;
+    m_pParent = m_pPrimitive->m_pParent ? m_pBranch->FindSocket(m_pPrimitive->m_pBoneData->name2) : NULL;
 
     for (LList<CPrimNode*>::Type::iterator it = m_pPrimitive->m_children.begin();
          it != m_pPrimitive->m_children.end(); ++it)
     {
-        CRTSocket* pChild = FindBranchSocket(m_pBranch, *(*it)->GetName());
+        CRTSocket* pChild = m_pBranch->FindSocket(*(*it)->GetName());
         m_children.push_back(pChild);
         // BUG(CL-1966): a child primitive without a socket in the branch recurses into NULL.
         pChild->ResolveSocketHierarchy();

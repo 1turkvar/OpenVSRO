@@ -5,10 +5,10 @@
 class CPrim;
 
 // ModDataProgEquipPow (RTTI .?AUModDataProgEquipPow@@; vftable 0xE0C4C8). An IModData payload for a
-// "programmed equipment power" modifier. Only the destructor is overridden (vslot 0); Serialize,
-// DeserializePayload, CopyPayload and OnSlot1 are inherited from IModData unchanged. The payload owns a
-// pooled resource handle at +0x2C that is released at teardown. The 8 bytes at +0x24 and anything past
-// +0x2C are not touched by the ported methods, so they are not modelled (bytes absent from the dump).
+// "programmed equipment power" modifier (the glow of upgraded equipment, drawn by CRTModProgEquipPow).
+// Only the destructor is overridden (vslot 0); Serialize, DeserializePayload, CopyPayload and OnSlot1 are
+// inherited from IModData unchanged. The payload owns a pooled texture primitive at +0x2C that is
+// released at teardown. The fields from +0x24 are those CRTModProgEquipPow reads.
 struct ModDataProgEquipPow : public IModData
 {
     // 0xC03C40 (body) / 0xC03CA0 (scalar-deleting thunk): release the +0x2C resource, then the base
@@ -18,8 +18,22 @@ struct ModDataProgEquipPow : public IModData
     // 0xC5B8F0: release the +0x2C primitive (CResourceMgr::ReleasePrimitiveRef) and clear it.
     void ReleaseResource();
 
-    unsigned char m_reserved24[8];   // +0x24: not referenced by the ported methods
-    CPrim*        m_pResource;       // +0x2C: pooled primitive, released at teardown via 0xC5B8F0
+    float         m_fScrollU;        // +0x24: texture scroll speed (units per 20 ms)
+    float         m_fScrollV;        // +0x28
+    CPrim*        m_pResource;       // +0x2C: pooled texture primitive (a CPrimTexture), released at
+                                     //        teardown via 0xC5B8F0; bound to stage 0
+    DWORD         m_dwStage0ColorOp; // +0x30: D3DTSS_COLOROP of stage 0
+    DWORD         m_dwStage1ColorOp; // +0x34: D3DTSS_COLOROP of stage 1
+    float         m_afColorFrom[3];  // +0x38: r, g, b of the pulse start (the texture factor)
+    float         m_afColorTo[3];    // +0x44: r, g, b of the pulse end
+    DWORD         m_dwPulsePeriod;   // +0x50: ms per half pulse (0: a constant colour)
+    BOOL          m_bAlphaTest;      // +0x54: alpha test (GREATEREQUAL 1) instead of the default
 };
 
-C_ASSERT(offsetof(ModDataProgEquipPow, m_pResource) == 0x2C);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_fScrollU)        == 0x24);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_pResource)       == 0x2C);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_dwStage0ColorOp) == 0x30);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_afColorFrom)     == 0x38);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_afColorTo)       == 0x44);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_dwPulsePeriod)   == 0x50);
+C_ASSERT(offsetof(ModDataProgEquipPow, m_bAlphaTest)      == 0x54);
