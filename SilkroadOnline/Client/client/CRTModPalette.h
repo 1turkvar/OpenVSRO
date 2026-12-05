@@ -17,8 +17,7 @@
 //
 // Foreign sub-objects it reads (not yet ported; sized typed views with named fields):
 //   * CModDataSet    - RTTI .?AVCModDataSet@@ (vftable 0xE0C5F4), 0x3C bytes, the per-set descriptor.
-//   * SModPaletteDesc- the palette descriptor reached as *(CResObject+0x1AC); its own RTTI class is
-//                      not identified, so only the touched prefix is modelled.
+//   * CModPalette    - the resource's palette descriptor (CResObject::m_pPalette, +0x1AC).
 
 class CRTModSet;       // value type of every container here (ported; CRTModSet.h), used only as a pointer
 class CCompoundObj;    // the owning compound object (opaque here; reached by typed extern in the .cpp)
@@ -28,16 +27,7 @@ class CCompoundObj;    // the owning compound object (opaque here; reached by ty
 // CRTModSet::InitializeRuntimeModSet, not here.
 #include "CModDataSet.h"
 
-// SModPaletteDesc (reached as *(CResObject+0x1AC)). Only the two descriptor collections are read.
-struct SModPaletteDesc
-{
-    DWORD                            field00;         // +0x00  unread here
-    DWORD                            field04;         // +0x04  unread here
-    LMap<LString, CModDataSet*>::Type m_named;         // +0x08  named set descriptors (node 0x30)
-    LVector<CModDataSet*>::Type       m_geometrySets;  // +0x14  per-geometry set descriptors
-};
-C_ASSERT(offsetof(SModPaletteDesc, m_named) == 0x08);
-C_ASSERT(offsetof(SModPaletteDesc, m_geometrySets) == 0x14);
+#include "CModPalette.h"   // the palette descriptor (CResObject::m_pPalette): named + per-geometry sets
 
 class CRTModPalette
 {
@@ -52,7 +42,7 @@ public:
     virtual ~CRTModPalette();
 
     // 0xC7FA40: rebuild the whole palette from the descriptor for the given geometry key. Always TRUE.
-    BOOL InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKey, const SModPaletteDesc* pDesc);
+    BOOL InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKey, const CModPalette* pDesc);
 
     // 0xC7FFD0: make a runtime set from one descriptor, register it by name, keep it in the runtime set,
     // mark it high priority. NULL only when InitializeRuntimeModSet fails (never, in practice).

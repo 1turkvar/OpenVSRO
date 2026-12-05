@@ -555,7 +555,7 @@ void* CResourceMgr::CreateCompoundFromResource(void* pResource, int nOption)
     DWORD dwType;
     if (pSource)
     {
-        const ObjGeneralInfo* pInfo = static_cast<const ObjGeneralInfo*>(pSource->GetGeneralInfo());
+        const ObjGeneralInfo* pInfo = pSource->GetGeneralInfo();
         og.packedType = pInfo->packedType;
         og.name       = pInfo->name;
         og.fieldA     = pInfo->fieldA;

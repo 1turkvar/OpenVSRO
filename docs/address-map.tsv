@@ -25503,3 +25503,5 @@ sro_client	0xbce230	sub_BCE230	CRTBranch::FindSocketByName
 sro_client	0xbd3de0	sub_BD3DE0	MeshDataBlock::m_mapVertexRemap.find (inline lib)
 sro_client	0xbde0b0	sub_BDE0B0	MeshDataBlock::m_mapVertexRemap.operator[] (inline lib)
 sro_client	0xbe17b0	sub_BE17B0	MeshDataBlock::m_vecBonePalette.push_back (inline lib)
+sro_client	0xc253b0	sub_C253B0	CCompoundObj::HasResourceSerializedMesh
+sro_client	0xc25600	sub_C25600	CCompoundObj::GetResourceCacheKey

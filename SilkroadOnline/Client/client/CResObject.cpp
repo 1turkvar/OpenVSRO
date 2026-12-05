@@ -140,7 +140,7 @@ int CResObject::GetPackedType()
 }
 
 // slot 2 (0xBE6010)
-const void* CResObject::GetGeneralInfo()
+const ObjGeneralInfo* CResObject::GetGeneralInfo()
 {
     return &m_generalInfo;
 }
