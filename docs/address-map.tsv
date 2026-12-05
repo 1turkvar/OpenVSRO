@@ -31587,3 +31587,14 @@ sro_client	0x80ad80	sub_80AD80	CCustomInfoManager::SetGender
 sro_client	0xbc1130	sub_BC1130	CGlobalObj::SetOption1B4
 sro_client	0xbbda70	sub_BBDA70	CGlobalObj::SetOption1B4 (g_GlobalObj thunk)
 sro_client	0x849c50	sub_849C50	g_nOuterScreenFlag setter (inline)
+sro_client	0x862b50	sub_862B50	CPSQuickStart::CPSQuickStart
+sro_client	0x862e00	sub_862E00	CPSQuickStart::CreateObject
+sro_client	0x862b30	sub_862B30	CPSQuickStart::DestroyObject
+sro_client	0x862b70	sub_862B70	CPSQuickStart::GetClassMetadataAddress
+sro_client	0x862df0	sub_862DF0	CPSQuickStart::GetClassMetadataValue
+sro_client	0x862b90	sub_862B90	CPSQuickStart::OnCreate
+sro_client	0x862c10	sub_862C10	CPSQuickStart::OnDestroy
+sro_client	0x863ad0	sub_863AD0	CPSQuickStart::ReturnZeroForArgument
+sro_client	0x8631e0	sub_8631E0	CMsgStreamBuffer::WriteWideString
+sro_client	0x862b80	sub_862B80	CPSQuickStart::~CPSQuickStart
+sro_client	0x862e70	sub_862E70	CPSQuickStart::`scalar deleting destructor'

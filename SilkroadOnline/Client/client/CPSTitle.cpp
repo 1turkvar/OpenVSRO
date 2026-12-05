@@ -70,8 +70,8 @@ extern int g_bUnityServer;
 // Runtime-class records (defined with the class registration; CIFButton's comes with CIFButton.h,
 // CIFMessageBox's with CIFMessageBox.h).
 
-// 0x00EED9BC: the shard of the last login request.
-extern int g_nSelectedShardId;
+// 0x00EED9BC: the shard of the last login request (CPSTitle.h).
+int g_nSelectedShardId = 0;
 
 namespace
 {
