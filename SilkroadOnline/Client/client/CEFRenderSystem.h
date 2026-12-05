@@ -4,6 +4,8 @@
 #include <d3d9.h>                 // D3DPRIMITIVETYPE, IDirect3DBaseTexture9
 #include <stddef.h>
 
+#include "SEFRenderStates.h"   // the one-shot render-state block ApplyRenderStates pushes
+
 // CEFRenderSystem (RTTI .?AVCEFRenderSystem@@, vftable 0xE0F66C, 1 slot; sizeof 0x1C). A batched quad/
 // triangle renderer for the effect engine: geometry is appended into shared CPU staging buffers and
 // flushed through a shared dynamic vertex/index buffer with FVF 0x142 (XYZ|DIFFUSE|TEX1). Leaf class,
@@ -18,22 +20,6 @@ struct SEFVertex
 };
 C_ASSERT(sizeof(SEFVertex) == 24);
 
-// The one-shot render-state block ApplyRenderStates pushes to the device (9 DWORDs). The first three
-// go through the cached render-state setter (0x471360); the last six are stage-0 texture-stage states
-// issued only when they differ from the module's stage-state cache.
-struct SEFRenderStates
-{
-    DWORD dwCullMode;   // +0x00 -> D3DRS_CULLMODE   (22)
-    DWORD dwSrcBlend;   // +0x04 -> D3DRS_SRCBLEND   (19)
-    DWORD dwDestBlend;  // +0x08 -> D3DRS_DESTBLEND  (20)
-    DWORD dwColorArg1;  // +0x0C -> D3DTSS_COLORARG1 (2)
-    DWORD dwColorArg2;  // +0x10 -> D3DTSS_COLORARG2 (3)
-    DWORD dwColorOp;    // +0x14 -> D3DTSS_COLOROP   (1)
-    DWORD dwAlphaArg1;  // +0x18 -> D3DTSS_ALPHAARG1 (5)
-    DWORD dwAlphaArg2;  // +0x1C -> D3DTSS_ALPHAARG2 (6)
-    DWORD dwAlphaOp;    // +0x20 -> D3DTSS_ALPHAOP   (4)
-};
-C_ASSERT(sizeof(SEFRenderStates) == 0x24);
 
 class CEFRenderSystem
 {

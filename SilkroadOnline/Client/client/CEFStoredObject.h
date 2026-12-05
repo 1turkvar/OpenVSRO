@@ -15,6 +15,8 @@
 // CEFController is deliberately only declared here: CEELinkedList<CEFController> must see it
 // incomplete (the 0x30 list form of the original); CEFController.h includes this header first.
 class CEFController;
+class CEFEffect;
+class CEFUpdater;
 class IEESaveArchive;
 class CJArchiveFm;
 
@@ -67,6 +69,9 @@ public:
 
     // 0xCC18F0: the parameters and the per-frame programs recompute after the controllers ran.
     void EvaluatePrograms();
+
+    // 0xCC20B0: the runtime updater tree of this node and its children for pEffect.
+    CEFUpdater* InstantiateUpdater(CEFEffect* pEffect);
 
     // 0xCC3A10: a new child node, reset and appended.
     CEFStoredObject* AddChild();

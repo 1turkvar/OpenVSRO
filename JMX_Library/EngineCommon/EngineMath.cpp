@@ -332,6 +332,20 @@ void Vector3::Normalize()
     this->z = fScale * this->z;
 }
 
+// sro_client 0xCA9D60 (the EasyFx code range).
+void Vector4::Normalize()
+{
+    float fSquare = this->y * this->y + this->x * this->x + this->z * this->z + this->w * this->w;
+    float fLength = (float)sqrt(fSquare);
+    float fScale = 0.0f;
+    if (fLength > 0.0f)
+        fScale = 1.0f / fLength;
+    this->x = this->x * fScale;
+    this->y = fScale * this->y;
+    this->z = this->z * fScale;
+    this->w = fScale * this->w;
+}
+
 // 0x48C930: in the binary linked in SR_GameServer (GObjIDAllocator_2.cpp range).
 void Vector3::ToInt(Vector3i* pOut) const
 {

@@ -1970,7 +1970,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCProgram.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCStaticEmit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFCViewMode.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFEffect.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFElement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CEFStoredEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFControllerRegistry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEFRenderData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEERefObject.obj \

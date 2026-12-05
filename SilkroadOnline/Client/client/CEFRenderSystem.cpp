@@ -2,6 +2,7 @@
 
 #include <string.h>              // memcpy
 #include "BSLib/PoolStl.h"       // LVector<T>::Type (the CPU staging buffers)
+#include "CEFEffect.h"      // g_bEFBatchRender (0xEDBD44): apply the batch states before each draw
 #include "CRStateMgr.h"   // g_RStateMgr (0x01112428): the render-state cache and the D3D9 device
 
 // The one process-wide instance (0x1119EB4).
@@ -17,7 +18,6 @@ extern LVector<WORD>::Type      g_efStagingIndices;  // 0x1119F48
 extern DWORD g_efDynVbProvider_1119F70;  // 0x1119F70  dynamic vertex-buffer provider object
 extern DWORD g_efDynIbProvider_EDBF68;   // 0xEDBF68   dynamic index-buffer provider object
 extern IDirect3DIndexBuffer9* g_efIndexBuffer_EDBF6C; // 0xEDBF6C  the dynamic index buffer (SetIndices)
-extern int   g_efApplyStatesEnabled_EDBD44; // 0xEDBD44  apply render states before each draw
 #include "SEFControllerRegistry.h"   // g_bEFControllerMode (0x1119EAC): per-batch cap selector (25000 vs 2500)
 
 // Foreign buffer/draw helpers used by Flush / BeginRender. The index names are still sub_ with
@@ -120,7 +120,7 @@ void CEFRenderSystem::Flush()
 
         if (vbOk && ibOk)
         {
-            if (g_efApplyStatesEnabled_EDBD44)
+            if (g_bEFBatchRender)
                 ApplyRenderStates();
 
             switch (m_ePrimitiveType)

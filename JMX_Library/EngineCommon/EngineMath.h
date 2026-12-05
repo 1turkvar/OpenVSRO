@@ -81,6 +81,22 @@ struct Vector3i
 
 C_ASSERT(sizeof(Vector3i) == 0x0C);
 
+// A 4D vector (0x10; RTTI .?AVVector4@@ as a template argument of the client's effect parameters,
+// SEEConvertParameter<Vector4,Matrix>). Added for sro_client; the servers do not use it.
+class Vector4
+{
+public:
+    float   x;              // +0
+    float   y;              // +4
+    float   z;              // +8
+    float   w;              // +C
+
+    // sro_client 0xCA9D60 (thiscall): scales the vector to length 1 (all four components); a length
+    // not above 0 makes it 0 / 0 / 0 / 0.
+    void Normalize();
+};
+C_ASSERT(sizeof(Vector4) == 0x10);
+
 // A 4x4 matrix (0x40), D3D convention: row-major, rows 0 .. 2 the rotation, row 3 the
 // translation; a point is a row vector multiplied from the left (the client's D3DXMATRIX).
 struct Matrix44
