@@ -30127,3 +30127,16 @@ sro_client	0x7400c0	sub_7400C0	CIFPartyMatchReqJoin::OnCreate
 sro_client	0x7403f0	sub_7403F0	CIFPartyMatchReqJoin::SetRequest
 sro_client	0x6600a0	sub_6600A0	SPartyJoinRequest::SPartyJoinRequest
 sro_client	0x884660	sub_884660	CNetProcessIn::OnPartyMatchJoinRequest
+sro_client	0x73e5c0	sub_73E5C0	CIFPartyMatchAuto::DestroyObject
+sro_client	0x73e5f0	sub_73E5F0	CIFPartyMatchAuto::GetSharedDispatchMetadata
+sro_client	0x73e600	sub_73E600	CIFPartyMatchAuto::CIFPartyMatchAuto
+sro_client	0x73e640	sub_73E640	CIFPartyMatchAuto::GetClassMetadataAddress
+sro_client	0x73e650	sub_73E650	CIFPartyMatchAuto::~CIFPartyMatchAuto
+sro_client	0x73e670	sub_73E670	CIFPartyMatchAuto::CloseWindow
+sro_client	0x73e6b0	sub_73E6B0	CIFPartyMatchAuto::OnCancelButton
+sro_client	0x73e6c0	sub_73E6C0	CIFPartyMatchAuto::~CIFPartyMatchAuto (CTextBoard thunk)
+sro_client	0x73e6d0	sub_73E6D0	CIFPartyMatchAuto::GetClassMetadataValue
+sro_client	0x73e6e0	sub_73E6E0	CIFPartyMatchAuto::CreateObject
+sro_client	0x73e770	sub_73E770	CIFPartyMatchAuto::~CIFPartyMatchAuto (scalar deleting, vslot 2)
+sro_client	0x73e790	sub_73E790	CIFPartyMatchAuto::OnCreate
+sro_client	0x73ebc0	sub_73EBC0	CIFPartyMatchAuto::OnStartButton

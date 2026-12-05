@@ -1752,6 +1752,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchAuto.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchReqJoin.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchRegister.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatchSlot.obj \
