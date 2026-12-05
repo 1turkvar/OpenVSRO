@@ -35293,3 +35293,8 @@ sro_client	0xc81180	sub_C81180	CEffectParticle::TickVisibilityAlpha
 sro_client	0xc59650	sub_C59650	CShaderBlockManager::GetOrLoadShaderBlock
 sro_client	0xc5d550	sub_C5D550	ModDataProgEquipPow::LoadTexture
 
+sro_client	0xc0d010	sub_C0D010	SimulateClothStep
+sro_client	0xc0d610	sub_C0D610	UpdateClothAndWriteVertices
+sro_client	0xc0d720	sub_C0D720	UpdateAllClothInObject
+sro_client	0xc52270	sub_C52270	BlendBoneVertexPositions
+sro_client	0xc526e0	sub_C526E0	UpdateMeshBlendedVertices
