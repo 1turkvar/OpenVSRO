@@ -4,6 +4,7 @@
 #include "BSLib/PoolStl.h"    // LVector, LWString
 
 struct SUIEventInfo;
+struct SPartyMatchRegistration;
 
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
@@ -163,6 +164,10 @@ struct SInterfaceNetSenderView
     void SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass, LString strName);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
+    // 0x823D30 / 0x823DF0 (index SendPartyMatchRegistration / SendPartyMatchUpdate): request 0x7069
+    // register / 0x706A edit the party match entry *pReg (written by 0x823C20).
+    void SendPartyMatchRegister(const SPartyMatchRegistration* pReg);
+    void SendPartyMatchUpdate(const SPartyMatchRegistration* pReg);
     // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
     // 3 another page), the page, the item group and the class (CNIFStallNetwork::SendSearch).
     void SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass);

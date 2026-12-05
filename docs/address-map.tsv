@@ -30089,3 +30089,22 @@ sro_client	0x731fe0	sub_731FE0	CIFPartyJoinProgress::SetExtentAlias
 sro_client	0x732000	sub_732000	CIFPartyJoinProgress::SetJoinState
 sro_client	0x7320e0	sub_7320E0	CIFPartyJoinProgress::OnCreate
 sro_client	0x7322e0	sub_7322E0	CIFPartyJoinProgress::OnTimer
+sro_client	0x73ee60	sub_73EE60	CIFPartyMatchRegister::DestroyObject
+sro_client	0x73ee80	sub_73EE80	CIFPartyMatchRegister::GetSharedDispatchMetadata
+sro_client	0x73ee90	sub_73EE90	CIFPartyMatchRegister::CIFPartyMatchRegister
+sro_client	0x73eed0	sub_73EED0	CIFPartyMatchRegister::GetClassMetadataAddress
+sro_client	0x73eee0	sub_73EEE0	CIFPartyMatchRegister::~CIFPartyMatchRegister
+sro_client	0x73ef00	sub_73EF00	CIFPartyMatchRegister::CloseWindow
+sro_client	0x73ef50	sub_73EF50	CIFPartyMatchRegister::OnCancelButton
+sro_client	0x73ef60	sub_73EF60	CIFPartyMatchRegister::OnChar
+sro_client	0x73ef80	sub_73EF80	CIFPartyMatchRegister::~CIFPartyMatchRegister (CTextBoard thunk)
+sro_client	0x73ef90	sub_73EF90	CIFPartyMatchRegister::GetClassMetadataValue
+sro_client	0x73efa0	sub_73EFA0	CIFPartyMatchRegister::CreateObject
+sro_client	0x73f010	sub_73F010	CIFPartyMatchRegister::~CIFPartyMatchRegister (scalar deleting, vslot 2)
+sro_client	0x73f030	sub_73F030	CIFPartyMatchRegister::SetRegistration
+sro_client	0x73f1f0	sub_73F1F0	CIFPartyMatchRegister::RefreshPartyModeTexts
+sro_client	0x73f2b0	sub_73F2B0	SPartyMatchRegistration::~SPartyMatchRegistration
+sro_client	0x73f300	sub_73F300	SPartyMatchRegistration::SPartyMatchRegistration
+sro_client	0x73f370	sub_73F370	CIFPartyMatchRegister::OnRegisterButton
+sro_client	0x73f610	sub_73F610	CIFPartyMatchRegister::OnPurposeChanged
+sro_client	0x73f820	sub_73F820	CIFPartyMatchRegister::OnCreate

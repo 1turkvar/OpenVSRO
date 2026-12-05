@@ -1,5 +1,6 @@
 #include "CIFPartyMatch.h"
 #include "CIFPartyJoinProgress.h"
+#include "CIFPartyMatchRegister.h"
 #include "CIFPartyMatchSlot.h"
 #include "CIFButton.h"
 #include "CIFComboBox.h"
@@ -35,9 +36,6 @@ extern BYTE g_CIFPartyMatchMessageMap_DB3740;
 BYTE CIFPartyMatch::s_bDeleteForReRegister = 0;
 
 // --- unported callees ---
-// CIFPartyMatchRegister (control 105, unported): its edit flag (+0x7BC) and the registration to edit.
-struct SPartyMatchRegisterView { BYTE abyMainFrame[0x7BC]; BYTE bEditMode; };
-extern void (__thiscall* CIFPartyMatchRegister_SetRegistration)(CIFWnd* pWnd, const SPartyRegEntry* pEntry); // 0x73F030
 // 0x8C1FB0 (free, index WStringLessNoCase): the case-insensitive order of two names.
 extern char (__cdecl* WStringLessNoCase)(const LWString* pLeft, const LWString* pRight);              // 0x8C1FB0
 // CIFChatViewer (interface window 1, unported; copied from CIFStallNetwork): whisper to a name.
@@ -511,7 +509,7 @@ void CIFPartyMatch::ShowRegistrationDialog(char bShow, char bEdit)
         {
             m_resource.CreateControlsFromLayout(LString("PartyRegister"), this);
             pRegister = m_resource.FindValueByKey(CONTROL_REGISTER_WND, true);
-            reinterpret_cast<SPartyMatchRegisterView*>(pRegister)->bEditMode = bEdit;
+            static_cast<CIFPartyMatchRegister*>(pRegister)->m_bEditMode = bEdit;
             g_pCGInterface->CenterWndOnScreen(pRegister, (int)this);
             pRegister->AddToTopLevelList();
         }
@@ -623,7 +621,7 @@ void CIFPartyMatch::OnEditButton()
     if ( IsOwnRegistration(own) )
     {
         ShowRegistrationDialog(1, 1);
-        CIFPartyMatchRegister_SetRegistration(m_resource.FindValueByKey(CONTROL_REGISTER_WND, true), &own);
+        static_cast<CIFPartyMatchRegister*>(m_resource.FindValueByKey(CONTROL_REGISTER_WND, true))->SetRegistration(&own);
     }
 }
 
