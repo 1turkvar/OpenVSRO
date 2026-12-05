@@ -2537,13 +2537,13 @@ void SWorld::DrawDungeonWorld()
 
     // The current block: its fog colour clears the screen, its ambient colour lights the models.
     CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
-    pBlock->vtbl->Prepare(pBlock);
-    FogParameter* pBlockFog = pBlock->vtbl->GetFogParameters(pBlock);
+    pBlock->LoadRuntimeObjects();
+    FogParameter* pBlockFog = pBlock->GetFogParameters();
     g_pCamera->SetClearColor(pBlockFog->dwColor);
     D3DLIGHT9 light;
     memset(&light, 0, sizeof(light));     // the original leaves the position and the range unset
     light.Type = D3DLIGHT_DIRECTIONAL;
-    D3DCOLOR dwAmbient = pBlock->vtbl->GetAmbientColor(pBlock);
+    D3DCOLOR dwAmbient = pBlock->GetAmbientColor();
     light.Ambient.r = (float)((double)((dwAmbient >> 16) & 0xFF) / 255.0);
     light.Ambient.g = (float)((double)((dwAmbient >> 8) & 0xFF) / 255.0);
     light.Ambient.b = (float)((double)(dwAmbient & 0xFF) / 255.0);
@@ -2554,20 +2554,20 @@ void SWorld::DrawDungeonWorld()
 
     // The block at its nav-mesh place, then the blocks it shows.
     IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
-    pBlock->vtbl->SetPosition(pBlock, pNav->GetBlockPos(m_nCurrentInterior));
-    pBlock->vtbl->QueueRenderObjects(pBlock);
+    pBlock->SetPosition(pNav->GetBlockPos(m_nCurrentInterior));
+    pBlock->QueueRenderObjects();
     std::vector<DWORD>* pvecLinked = pNav->GetBlockList114(m_nCurrentInterior);
     for ( std::vector<DWORD>::iterator it = pvecLinked->begin(); it != pvecLinked->end(); ++it )
     {
         CRTDunBlock* pLinked = m_pDungeon->GetBlock(*it);
-        pLinked->vtbl->Prepare(pLinked);
-        pLinked->vtbl->QueueRenderObjects(pLinked);
+        pLinked->LoadRuntimeObjects();
+        pLinked->QueueRenderObjects();
     }
-    pBlock->vtbl->Update(pBlock, g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
+    pBlock->Update(g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
     for ( std::vector<DWORD>::iterator it = pvecLinked->begin(); it != pvecLinked->end(); ++it )
     {
         CRTDunBlock* pLinked = m_pDungeon->GetBlock(*it);
-        pLinked->vtbl->Update(pLinked, g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
+        pLinked->Update(g_dwElapsedTime, m_apFrustum[FRUSTUM_DUNGEON]);
     }
 
     // The world's dungeon model in the block's fog.
@@ -2601,7 +2601,7 @@ void SWorld::DrawDungeonWorld()
                 {
                     int nInterior = pCell->GetInteriorIndex(pObject->m_dwUnknown78);
                     CRTDunBlock* pObjectBlock = m_pDungeon->GetBlock(nInterior);
-                    SLight* pNearest = pObjectBlock->vtbl->FindNearestLight(pObjectBlock, &pObject->m_vLocalPos, NULL);
+                    SLight* pNearest = pObjectBlock->FindNearestLight(&pObject->m_vLocalPos, NULL);
                     // The model keeps the light as its auxiliary value.
                     if ( pNearest )
                         pModel->SetAuxiliaryValue(reinterpret_cast<int>(pNearest->pLight));
@@ -2752,13 +2752,13 @@ void SWorld::RenderVisibleObjects()
             CRTDunBlock* pDungeonBlock = pDungeon->pBlock;
             if ( pDungeonBlock )
             {
-                const LString* pName = pDungeonBlock->vtbl->GetName(pDungeonBlock);
+                const LString* pName = pDungeonBlock->GetName();
                 if ( !s_pEntranceBlockName || pName->size() != s_pEntranceBlockName->size()
                      || memcmp(pName->c_str(), s_pEntranceBlockName->c_str(), pName->size()) != 0 )
                 {
                     Vector3 vPlace = { pDungeon->vWorldPosition.x, pDungeon->vWorldPosition.y, pDungeon->vWorldPosition.z };
-                    pDungeonBlock->vtbl->SetPosition(pDungeonBlock, &vPlace);
-                    pDungeonBlock->vtbl->QueueRenderObjects(pDungeonBlock);
+                    pDungeonBlock->SetPosition(&vPlace);
+                    pDungeonBlock->QueueRenderObjects();
                     // BUG(CL-1075): the fog the dungeon model keeps is this loop's stack copy; the
                     // renderer draws the model after the loop.
                     FogParameter fog;
@@ -2857,16 +2857,16 @@ void SWorld::DrawPlainWaterSurfaces()
             for ( std::vector<DWORD>::iterator it = vecBlocks.begin(); it != vecBlocks.end(); ++it )
             {
                 CRTDunBlock* pBlock = m_pDungeon->GetBlock(*it);
-                LVector<D3DXVECTOR3>::Type& vecPortal = *pBlock->vtbl->GetPortalVertices(pBlock);
+                LVector<D3DXVECTOR3>::Type& vecPortal = *pBlock->GetPortalVertices();
                 if ( vecPortal.empty() )
                     continue;
 
                 int nPortalFrame = GetWaterTextureFrame();
                 // BUG(CL-1076): the portal id is taken as the portal's colour.
-                DWORD dwPortalColor = (DWORD)pBlock->vtbl->GetPortalId(pBlock);
+                DWORD dwPortalColor = (DWORD)pBlock->GetPortalId();
                 g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, (dwPortalColor & 0x00FFFFFF) | 0xB4000000);
                 g_RStateMgr.SetTexture(0, m_apWaterTexture[nPortalFrame]);
-                FogParameter* pFog = pBlock->vtbl->GetFogParameters(pBlock);
+                FogParameter* pFog = pBlock->GetFogParameters();
                 g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, pFog->dwColor);
                 g_RStateMgr.SetRenderState(D3DRS_FOGSTART, FloatBits(pFog->fNear));
                 g_RStateMgr.SetRenderState(D3DRS_FOGEND, FloatBits(pFog->fFar));
@@ -4199,9 +4199,9 @@ bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
     if ( (short)m_wCurrentRegion < 0 )
     {
         CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
-        pBlock->vtbl->Prepare(pBlock);
+        pBlock->LoadRuntimeObjects();
         D3DXVECTOR3 vHit(0.0f, 0.0f, 0.0f);     // 0xBBDF60
-        if ( !pBlock->vtbl->IntersectSegment(pBlock, pStart, pEnd, &vHit) )
+        if ( !pBlock->IntersectSegment(pStart, pEnd, &vHit) )
             return false;
         *pHit = vHit;
         return true;
@@ -5450,14 +5450,14 @@ bool SWorld::PrepareRegionArea(WORD wRegionId, const D3DXVECTOR3* pPosition)
     {
         CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
         IDungeon* pNav = static_cast<IDungeon*>(g_pRegionManager->GetRegionNav(m_wCurrentRegion));
-        pBlock->vtbl->SetPosition(pBlock, pNav->GetBlockPos(m_nCurrentInterior));
+        pBlock->SetPosition(pNav->GetBlockPos(m_nCurrentInterior));
         std::vector<DWORD>* pLinked = pNav->GetBlockList114(m_nCurrentInterior);
         int nCount = (int)pLinked->size();
         int nProgress = 0;
         for ( std::vector<DWORD>::iterator it = pLinked->begin(); it != pLinked->end(); ++it, nProgress += 1000 )
         {
             CRTDunBlock* pLinkedBlock = m_pDungeon->GetBlock(*it);
-            pLinkedBlock->vtbl->Prepare(pLinkedBlock);
+            pLinkedBlock->LoadRuntimeObjects();
             g_pMainFrame->RequestFrameUpdate(nProgress / nCount, FALSE);
         }
     }

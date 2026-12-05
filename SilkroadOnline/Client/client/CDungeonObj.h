@@ -10,6 +10,7 @@
 #include "NavMesh_new/RTNavMeshDungeon.h"// SNavDungeonGrid (the dungeon cell grid, shared type)
 #include "FogParameter.h"                // CRTDunBlock slot 5
 #include "SLight.h"                      // CRTDunBlock slot 9
+#include "CRTDunBlock.h"                 // the blocks (pool g_dunBlockPool)
 
 class CJArchiveFm;
 class CFrustum;
@@ -18,74 +19,6 @@ class CFrustum;
 // object of the object engine: a set of render blocks (CRTDunBlock), a cell grid keyed by packed cell
 // coordinate, a directional light and two string lists, deserialized from a ".dof" archive
 // ("JMXVDOF 0101"). Source: objengine/DungeonObj.cpp. One class per file.
-
-// -------------------------------------------------------------------------------------------------
-// CRTDunBlock (RTTI unrecovered; 0x148 bytes; its own batch). CDungeonObj allocates these from a pool
-// and only touches the fields below, so it is modeled here as a sized block with a named vtable for
-// the one slot CDungeonObj calls (the scalar deleting destructor) and the name accessor.
-// -------------------------------------------------------------------------------------------------
-class CRTDunBlock;
-
-struct CRTDunBlockVtbl
-{
-    void*          (__thiscall* ScalarDeletingDtor)(CRTDunBlock* self, int flags); // slot 0
-    // slots 1 / 2 (CICPlayer 0x9D7830 / 0x9D7880): the block's index into the dungeon's string lists
-    // A (the dungeon names) / B (the floor labels).
-    int            (__thiscall* GetNameIndex)(CRTDunBlock* self);
-    int            (__thiscall* GetFloorIndex)(CRTDunBlock* self);
-    // slot 3 (+0x0C; SWorld::PrepareRegionArea 0xA2ACD0): the block placed at the dungeon nav mesh's
-    // position of the block.
-    void           (__thiscall* SetPosition)(CRTDunBlock* self, const Vector3* pPosition);
-    // slot 4 (+0x10; SWorld::PrepareRegionArea): the block's resources prepared (the linked blocks of
-    // the current one, while the loading screen runs).
-    void           (__thiscall* Prepare)(CRTDunBlock* self);
-    // slots 5 .. 9 (SWorld::DrawDungeonWorld 0xA255C0; CRTDunBlock 0xC66A50 / 0xC66A60 / 0xC66D70 /
-    // 0xC687C0 / 0xC6AC70): the block's fog, its ambient colour, its models queued on the renderer,
-    // the per-frame update of its objects in the frustum, the light nearest to a point (*pnIndex its
-    // index or -1; pnIndex may be NULL).
-    FogParameter*  (__thiscall* GetFogParameters)(CRTDunBlock* self);
-    D3DCOLOR       (__thiscall* GetAmbientColor)(CRTDunBlock* self);
-    void           (__thiscall* QueueRenderObjects)(CRTDunBlock* self);
-    void           (__thiscall* Update)(CRTDunBlock* self, DWORD dwElapsed, CFrustum* pFrustum);
-    SLight*        (__thiscall* FindNearestLight)(CRTDunBlock* self, const D3DXVECTOR3* pPosition, int* pnIndex);
-    // slot 10 (+0x28; SWorld::IntersectVisibleWorld 0xA142B0, after Prepare): the block's geometry hit
-    // by the segment pStart -> pEnd, *pHit the hit point.
-    BOOL           (__thiscall* IntersectSegment)(CRTDunBlock* self, const D3DXVECTOR3* pStart,
-                                                  const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);
-    const LString* (__thiscall* GetName)(CRTDunBlock* self);                       // slot 11 (+0x2C)
-    // slot 12 (+0x30; SMapDungeon::EnsureResource 0xA39240): the block's bounds (min.xyz, max.xyz).
-    const float*   (__thiscall* GetBounds)(CRTDunBlock* self);
-    void*           reserved13;                                                    // slot 13
-    // slots 14 / 15 (0xC66AB0 / 0xC66AC0; SWorld::DrawPlainWaterSurfaces): the outline of the block's
-    // portal (four points) and the portal id.
-    LVector<D3DXVECTOR3>::Type* (__thiscall* GetPortalVertices)(CRTDunBlock* self);
-    int            (__thiscall* GetPortalId)(CRTDunBlock* self);
-};
-
-class CRTDunBlock
-{
-public:
-    CRTDunBlockVtbl* vtbl;          // +0x00
-    CDungeonObj*     owner;         // +0x04  set to the owning CDungeonObj after allocation
-    DWORD            loadedFlag;    // +0x08  lazy-load marker (dead editor path only)
-    BYTE             reserved0C[8]; // +0x0C
-    DWORD            flags;         // +0x14  bit0 => the block is "flagged"
-    BYTE             reserved18[0x148 - 0x18];
-};
-C_ASSERT(sizeof(CRTDunBlock) == 0x148);
-C_ASSERT(offsetof(CRTDunBlock, owner) == 0x04);
-C_ASSERT(offsetof(CRTDunBlock, flags) == 0x14);
-
-// The pool CDungeonObj draws its blocks from (global 0x11140A0, tag "S00007"). Defined by the
-// CRTDunBlock batch; here only declared so the New thunk and the inlined Delete can reach it.
-extern CMemPool<0x5330303030370000ui64, CRTDunBlock, 100, 1> g_dunBlockPool;
-
-// 0xC20BF0: g_dunBlockPool.AllocateConstructed (New). Kept as an extern thunk while CRTDunBlock's
-// constructor (0xC6D410) is unported; it collapses to g_dunBlockPool.New() when CRTDunBlock ports.
-extern CRTDunBlock* (__thiscall* DunBlockPool_New)(void* pPool);
-
-// 0xC6F1D0: CRTDunBlock::LoadArchive (unported) - read one block from the archive.
-extern void (__thiscall* CRTDunBlock_LoadArchive)(CRTDunBlock* pBlock, CJArchiveFm* ar);
 
 // -------------------------------------------------------------------------------------------------
 // The ".dof" file header ("JMXVDOF 0101", 0x2C bytes), checked by ReadAndValidateDofHeader (0xC209A0). Only the

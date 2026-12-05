@@ -70,10 +70,10 @@ public:
     virtual void SetColorComponents(float red, float green, float blue) = 0;
     // slot 22 (0xC29BD0) suppress/show an attachment category and notify the driver.
     virtual void SetAttachmentVisibility(int filter, int suppress) = 0;
-    // slot 23 (0xC25490) forward two words to the mod driver's ActivateModSet.
-    virtual int ForwardAnimationRange(int a, int b) = 0;
-    // slot 24 (0xC254B0) forward one word to the mod driver (0xC46130).
-    virtual int ForwardAnimationState(int a) = 0;
+    // slot 23 (0xC25490) activate the named modifier set with a value (the mod driver's ActivateModSet).
+    virtual int ActivateModSet(const LString* pName, DWORD dwValue) = 0;
+    // slot 24 (0xC254B0) deactivate the named modifier set (the mod driver's DeactivateModSet 0xC46130).
+    virtual int DeactivateModSet(const LString* pName) = 0;
     // slot 25 (0xC1F120) store and return the auxiliary value.
     virtual int SetAuxiliaryValue(int value) = 0;
     // slot 26 (0xC259D0) store the empty-type source; set/clear emptyType bit 0.

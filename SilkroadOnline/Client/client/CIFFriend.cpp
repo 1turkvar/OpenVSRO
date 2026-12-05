@@ -30,10 +30,6 @@ extern BYTE g_CIFFriendMessageMap_DB0D6C;
 // 0x00EF1BC0: the CICUser runtime-class record.
 extern SGWndRuntimeClass g_CICUserRuntimeClass;
 
-// --- unported callees ---
-// CIFMessageBox (member not ported yet): the text of the input line (the box's edit at +0x8F8).
-extern void (__thiscall* CIFMessageBox_SetInputText)(CIFMessageBox* pBox, const LWString* pText);   // 0x63C8A0
-
 namespace
 {
     const char* const s_szLayout      = "resinfo\\iffriend.txt";
@@ -206,7 +202,7 @@ void CIFFriend::OpenAddFriendDialog(LWString strName)
     m_pAddFriendDialog->SetNotifyTarget(this);
     g_pCGInterface->CenterWndOnScreen(m_pAddFriendDialog, 0);
     m_pAddFriendDialog->RequestTailReorder();
-    CIFMessageBox_SetInputText(m_pAddFriendDialog, &strName);
+    m_pAddFriendDialog->SetInputText(strName);
     m_pAddFriendDialog->SetParam("type", CONTROL_ADD_DIALOG);
 }
 

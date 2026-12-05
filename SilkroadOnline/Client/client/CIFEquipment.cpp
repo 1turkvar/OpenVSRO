@@ -1,4 +1,5 @@
 #include "CIFEquipment.h"
+#include "CIFPlayerMiniInfo.h"                  // window 11: the portrait is redrawn
 #include "CIFEquipSkillSlotWnd.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFPopupWnd.h"                        // the help overlay
@@ -39,13 +40,6 @@ SGWndRuntimeClass g_CIFEquipmentRuntimeClass("CIFEquipment", CIFEquipment::Creat
 extern BYTE g_CIFEquipmentMessageMap_DA6E88;
 
 // --- unported callees ---
-// CIFPlayerMiniInfo (unported, interface child 11): the portrait is redrawn (+0x38C = 1, 0x7B4C00 inlined).
-struct SPlayerMiniInfoView
-{
-    BYTE    reserved_000[0x38C];
-    BYTE    bPortraitDirty;     // +0x38C
-};
-C_ASSERT(offsetof(SPlayerMiniInfoView, bPortraitDirty) == 0x38C);
 
 namespace
 {
@@ -1024,8 +1018,7 @@ void CIFEquipment::UpdateCharacterPreview()
     m_preview.PlayDefaultAnimation(0, 0, 0, 0, 1.0f, 1.0f);
     D3DXVECTOR3 vOrigin(0.0f, 0.0f, 0.0f);
     m_preview.SetModelPosition(&vOrigin);
-    reinterpret_cast<SPlayerMiniInfoView*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))
-        ->bPortraitDirty = 1;
+    static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->SetPortraitDirty();
 }
 
 // 0x6AB690

@@ -94,3 +94,21 @@ float* SSplinePath::Evaluate(float t, int seg)
     }
     return interp(this, t, out, p0, p1, p2, p3);
 }
+
+// 0xC2AB60
+int SSplinePath::ErasePoint(int index)
+{
+    LList<SSplinePathPoint>::Type::iterator it = points.begin();
+    for (int i = 0; i != index; ++i)
+    {
+        if (it == points.end())
+            return 0;
+        ++it;
+    }
+    if (it == points.end())
+        return 0;
+    points.erase(it);
+    --pointCount;
+    cacheIndex = -1;                 // cursor invalidated
+    return 1;
+}

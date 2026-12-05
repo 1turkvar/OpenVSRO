@@ -1,4 +1,5 @@
 #include "CIFParty.h"
+#include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFPartySlot.h"
 #include "CIFStatic.h"
 #include "CIFGauge.h"
@@ -34,8 +35,6 @@ extern BYTE g_CIFPartyMessageMap_DA8E90;
 
 // --- unported callees ---
 class CIFAction;
-// CIFPlayerMiniInfo (interface window 11, unported): the render buffer of the local character's face.
-extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 // CIFAction (main popup panel 74, unported): the tooltip text of an action (copied from CNIFUnderMenuBar).
 extern const LWString* (__thiscall* CIFAction_GetActionTooltip)(CIFAction* pAction, DWORD dwActionId); // 0x6A4760
 
@@ -200,7 +199,7 @@ void CIFParty::UpdateChildrenAndOrder()
             m_pHPGauge->m_fCurrent = m_pHPGauge->m_fTarget;
             m_pMPGauge->m_fCurrent = m_pMPGauge->m_fTarget;
             if ( CGWnd* pMiniInfo = g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO) )
-                m_pFace->SetTexture(CIFPlayerMiniInfo_GetFaceRender(pMiniInfo)->m_pTexture);
+                m_pFace->SetTexture(static_cast<CIFPlayerMiniInfo*>(pMiniInfo)->GetFaceRender()->m_pTexture);
         }
     }
     else if ( g_charDependentData.IsPartyActive() )

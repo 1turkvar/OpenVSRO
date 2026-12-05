@@ -192,7 +192,7 @@ void CIItem::OnTimer(DWORD dwTimerId)
         break;
     case TIMER_FIREWORK_SHOT:
         // ICompoundObj slot 23 takes the mod-set name as its first word.
-        m_pAnimation->m_pAnim->ForwardAnimationRange(reinterpret_cast<int>(&s_strFireworkSpray), 1);
+        m_pAnimation->m_pAnim->ActivateModSet(&s_strFireworkSpray, 1);
         m_bounds.max.y = (float)(m_bounds.max.y + kFireworkRise);
         PlaySoundAtItem(&s_strSmallFireworkShot, m_vWorldPos, kFireworkSoundVolume);
         if (++m_nFireworkShots > kFireworkShotCount)

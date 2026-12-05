@@ -1,4 +1,5 @@
 #include "CIFApprenticeShip.h"
+#include "CIFPlayerMiniInfo.h"                  // the face render target of window 11
 #include "CIFApprenticeShipSlot.h"
 #include "CIFStatic.h"
 #include "CIFButton.h"
@@ -37,8 +38,6 @@ SGWndRuntimeClass g_CIFApprenticeShipRuntimeClass("CIFApprenticeShip", CIFAppren
 extern BYTE g_CIFApprenticeShipMessageMap_DAA840;
 
 // --- unported callees ---
-// 0x7B5410 (CIFPlayerMiniInfo, unported): the render buffer of the local player's own face.
-extern CBufRender* (__thiscall* CIFPlayerMiniInfo_GetFaceRender)(CGWnd* pMiniInfo);                    // 0x7B5410
 // 0x70B050 (CIFGuildNotifyContents, unported): the notice contents window shows *pText.
 extern void (__thiscall* CIFGuildNotifyContents_SetNoticeText)(CIFWnd* pContents, const LWString* pText); // 0x70B050
 // 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
@@ -485,8 +484,8 @@ void CIFApprenticeShip::RefreshMembers()
             apButtons[i]->SetEnabled(true);
             apButtons[i]->FontTexture().SetAllColorSlots(COLOR_BUTTON);
         }
-        m_pFace->SetTexture(CIFPlayerMiniInfo_GetFaceRender(
-            g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO))->m_pTexture);
+        m_pFace->SetTexture(static_cast<CIFPlayerMiniInfo*>(
+            g_pCGInterface->GetChildById(WND_PLAYER_MINI_INFO))->GetFaceRender()->m_pTexture);
     }
 
     // The notice title (cut to the bar) and the open notice contents.

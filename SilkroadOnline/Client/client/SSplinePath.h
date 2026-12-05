@@ -8,7 +8,7 @@
 // SSplinePath -- provisional name (no RTTI, no vftable). A Catmull-Rom spline path: an ordered list of
 // float4 knots plus an interpolator, a cached list cursor and a small result buffer. sizeof 0x44,
 // ctor 0xA58050. SHARED: embedded by CNavigatedObject (+0x30) and by other owners (sub_C2C970,
-// sub_C328A0, ...; CCompoundObj models the same 0x44 layout locally as SCCompoundObjSplineElem). It
+// sub_C328A0, ...; CCompoundObj's afterimage trails embed two). It
 // lives in its own header so later owners include it instead of copying the struct.
 //
 // The method bodies ported here (ctor / AddPoint 0xA587D0 / GetPoint 0xA586D0 / Evaluate 0xA58890) are
@@ -47,6 +47,10 @@ struct SSplinePath
     // knots are seg-1 (=>0 at seg 0), seg, seg+1, seg+2 (clamped to last). Runs preXform on copies of
     // the control points first when set, then interp into out[]; returns out.
     float* Evaluate(float t, int seg);
+
+    // 0xC2AB60 (the CCompoundObj afterimage copy): drop the knot at index (0 when there is none);
+    // the cursor is invalidated.
+    int ErasePoint(int index);
 
     float             f0;          // +0x00  ctor -1.0f (flt_E1B878); never read
     float             f4;          // +0x04  0; never read

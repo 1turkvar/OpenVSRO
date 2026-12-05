@@ -17,7 +17,6 @@ extern CMemPool<0x5330303032310000ui64, CRTModPalette, 1000, 1> g_modPalettePool
 // Foreign members / descriptors reached from here (typed __thiscall function pointers; VC2005 forbids a
 // free __thiscall declaration, so the ECX receiver is the first pointer parameter).
 // --------------------------------------------------------------------------------------------------
-extern int          (__thiscall* CRTModSet_FindRuntimeModByPrimitive)(CRTModSet* pSet, DWORD dwPrimitiveId); // 0xC7B280
 
 // Name of the implicit "program modifier" set (12 chars; same constant CRTModDriver uses).
 static const char PROG_MODSET_NAME[] = "!prog_modset";
@@ -114,7 +113,7 @@ CRTModSet* CFxModManager::CreateProgramModifier(DWORD id, DWORD param)
             // The program set already exists: if it already carries a modifier for this primitive keep
             // it as is; otherwise fall through and attach a new modifier to it.
             const SProgramModifierDesc* pModDesc = reinterpret_cast<const SProgramModifierDesc*>(param);
-            if (CRTModSet_FindRuntimeModByPrimitive(pSet, pModDesc->m_primitiveId))
+            if (pSet->FindModifier(pModDesc->m_primitiveId))
                 return pSet;
         }
     }

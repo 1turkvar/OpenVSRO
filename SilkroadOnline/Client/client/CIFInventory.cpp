@@ -11,6 +11,7 @@
 #include "CIFStoreForPackage.h"                 // the specialty store (window 15)
 #include "CIFItemMall.h"                        // the item mall (window 50), its trunk
 #include "CIFStall.h"                           // the stall (window 33)
+#include "CIFGhaCha.h"                          // the gacha window (140)
 #include "CIFStallSlot.h"
 #include "CIFCOS.h"                             // the COS window (120)
 #include "CIFCOSInventory.h"
@@ -53,8 +54,6 @@ class CNIFWnd;
 extern CIFWnd* (__thiscall* CIFItemMallTrunk_GetInventoryWindow)(CIFWnd* pTrunk);                     // 0x7D3450
 extern void    (__thiscall* CIFItemMallInventory_SetInventorySlot)(CIFWnd* pList, int nSlot, CSOItem* pItem);  // 0x7D23D0
 extern void    (__thiscall* CIFItemMallInventory_RefreshInventoryCapacity)(CIFWnd* pList);           // 0x7D2B60
-// CIFGhaCha (unported, window 140): the inventory slot nSlot changed.
-extern void    (__thiscall* CIFGhaCha_RefreshInventorySlot)(CIFWnd* pGhaCha, int nSlot);              // 0x749030
 // CIFGrantMagicAttributeWnd (unported, window 156): the slot pSlot was taken away.
 extern void    (__thiscall* CIFGrantMagicAttributeWnd_OnItemRemoved)(CIFWnd* pWnd, CGWnd* pSlot);    // 0x80A6A0
 // 0x78FF90 (CGInterface, index SendPacket7168): request 0x7168, buy back the sold item byRestoreIndex.
@@ -1472,7 +1471,7 @@ void CIFInventory::RefreshSlot(int nSlot, CSOItem* pItem)
     if ( CIFWnd* pTrunk = ItemMallTrunk() )
         CIFItemMallInventory_SetInventorySlot(CIFItemMallTrunk_GetInventoryWindow(pTrunk), nSlot, pSlotItem);
     if ( CIFWnd* pGhaCha = InterfaceWindow(WND_GHACHA) )
-        CIFGhaCha_RefreshInventorySlot(pGhaCha, nSlot);
+        static_cast<CIFGhaCha*>(pGhaCha)->RefreshInventorySlot(nSlot);
 }
 
 // 0x6B8020
