@@ -7,6 +7,7 @@
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
+#include "CNIFEnchantWnd.h"
 #include "CNIFServerEvent.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
@@ -2656,13 +2657,6 @@ namespace
     const int   SYSMSG_TYPE_NOTICE     = 10;
     const DWORD SYSMSG_COLOR           = 0xFFDBC99B;
 
-    // The enchant window's two sub-objects (CNIFEnchantWnd is unported).
-    struct SNIFEnchantWndView
-    {
-        BYTE     abyNIFWnd[0x798];
-        CNIFWnd* pTabWnd;      // +0x798
-        CNIFWnd* pSocketWnd;   // +0x79C
-    };
     // Its tab page: +0x7AC is set while a tab operation runs.
     struct SNIFEnchantTabView
     {
@@ -3027,11 +3021,11 @@ void CGInterface::ToggleEnchantWnd(int bShow)
     CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);
     if ( pEnchant )
     {
-        SNIFEnchantWndView* pView = reinterpret_cast<SNIFEnchantWndView*>(pEnchant);
-        CNIFWnd* pTab = pView->pTabWnd;
+        CNIFEnchantWnd* pView = static_cast<CNIFEnchantWnd*>(pEnchant);
+        CNIFWnd* pTab = pView->m_pTabWnd;
         if ( pTab && reinterpret_cast<SNIFEnchantTabView*>(pTab)->bOperationActive && !CallActiveTabVfn248(pTab) )
             CallActiveTabVfn160(pTab);
-        CNIFWnd* pSocket = pView->pSocketWnd;
+        CNIFWnd* pSocket = pView->m_pSocketWnd;
         if ( pSocket )
         {
             CNIFSocketWnd_CancelOperation(pSocket);

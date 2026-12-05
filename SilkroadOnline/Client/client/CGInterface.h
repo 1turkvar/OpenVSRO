@@ -494,6 +494,7 @@ public:
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
+    void  ShowSystemMessageFormat(int nType, const wchar_t* pszFormat, ...); // 0x778210 (cdecl)
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetCameraMode(int nMode);                                       // 0x780420
     void  CycleCameraMode(int nParam);                                    // 0x780590
