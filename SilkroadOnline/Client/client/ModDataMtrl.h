@@ -11,7 +11,7 @@
 // 16-byte render/sampler-state block and a trailing word.
 //
 // Overrides the destructor (vslot 0), CopyPayload (vslot 2), Serialize (vslot 3) and
-// DeserializePayload (vslot 4); OnSlot1 (vslot 1) is inherited unchanged.
+// DeserializePayload (vslot 4); OnSlot1 (vslot 1) seeds the default keys.
 //
 // Layout note: the ctor and the (de)serialize/copy bodies prove the field offsets below. The two
 // LVector members replace ~50 inlined std::vector<T> template instantiations the decompiler emitted
@@ -23,7 +23,7 @@
 struct MtrlLayer
 {
     unsigned int m_slot;        // +0x00: written/read on its own, ahead of the data block
-    unsigned int m_data[4];     // +0x04: 16-byte data block (serialized/copied as one block)
+    float        m_data[4];     // +0x04: 16-byte colour block r, g, b, a (serialized/copied as one block)
 };
 C_ASSERT(offsetof(MtrlLayer, m_data) == 0x04);
 C_ASSERT(sizeof(MtrlLayer) == 20);
@@ -64,6 +64,9 @@ struct ModDataMtrl : public IModData
     // 0xC09F20 (scalar-deleting thunk) -> 0xC09E70 (member dtor): only the two LVector teardowns +
     // the base vptr reset, all compiler-emitted, so the body is empty.
     virtual ~ModDataMtrl();
+    // 0xC625D0 (vslot 1): the default keys -- two layers (frame 0 and 1000, grey 0.58 / alpha 1) and two
+    // texture frames (frame 0 and 1000, value 10), each list reserved for two first.
+    virtual void OnSlot1();
     // 0xC62A80 (vslot 2): base payload, the two header words + m_dw2C, the two vectors (the frame
     // list only when flag bit 2 is set), the scalar words, the render-state block and m_dw70.
     virtual char CopyPayload(const IModData* src);

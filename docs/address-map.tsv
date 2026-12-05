@@ -35021,3 +35021,4 @@ sro_client	0xc62c80	sub_C62C80	ModDataBumpEnv::ResizeBumpTextures
 sro_client	0xc5fed0	sub_C5FED0	ModDataBumpEnv::SetBumpTexture
 sro_client	0xc5ee60	sub_C5EE60	ModDataBumpEnv::Serialize
 sro_client	0xc62cf0	sub_C62CF0	ModDataBumpEnv::DeserializePayload
+sro_client	0xc625d0	sub_C625D0	ModDataMtrl::OnSlot1
