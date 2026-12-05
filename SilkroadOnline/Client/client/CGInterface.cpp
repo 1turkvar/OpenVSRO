@@ -8,6 +8,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
+#include "CNIFFreeBattlePvp.h"
 #include "CNIFServerEvent.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
@@ -27,7 +28,6 @@
 #include "CICCos.h"                             // g_CICCosRuntimeClass
 #include "CICUser.h"                            // g_CICUserRuntimeClass
 #include "CICMonsterNPC.h"                      // g_CICMonsterNPCRuntimeClass
-#include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "CIFStretchWnd.h"                      // the notice lines' frames (LoadEdgeTextures)
@@ -882,10 +882,10 @@ CNIFUnderMenuBar* CGInterface::GetUnderMenuBar()
 }
 
 // 0x799A10
-SFrPvpWndView* CGInterface::GetFrPvpWnd()
+CNIFFreeBattlePvp* CGInterface::GetFrPvpWnd()
 {
-    // The free-PVP window (unported) registered as NIF interface 187.
-    return reinterpret_cast<SFrPvpWndView*>(g_NInterfaceResource.GetInterface(NIF_FR_PVP));
+    // The free-PVP window registered as NIF interface 187.
+    return static_cast<CNIFFreeBattlePvp*>(g_NInterfaceResource.GetInterface(NIF_FR_PVP));
 }
 
 // 0x7994F0: the tab window of the community window (no NULL test, as the original).

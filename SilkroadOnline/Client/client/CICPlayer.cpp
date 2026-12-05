@@ -20,7 +20,7 @@
 #include "CQuestManager.h"
 #include "SPlayerSkillLists.h"
 #include "SSkillWndView.h"
-#include "SFrPvpWndView.h"
+#include "CNIFFreeBattlePvp.h"
 #include "CCharacterDependentData.h"
 #include "CGInterface.h"
 #include "Landscape/MapEngine/SWorld.h"
@@ -81,7 +81,7 @@ extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPop
 extern void (__thiscall* CIFInventory_InitializeInventory)(CIFInventory* pInv, BYTE bySize, ULONGLONG qwGold); // 0x6B6620
 extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// The cape buttons of the free-PVP window (free; receiver = SFrPvpWndView::pCapeButtons).
+// The cape buttons of the free-PVP window (free; receiver = CNIFFreeBattlePvp::m_pCapeButtons).
 extern void (__thiscall* SetGameMenuBtnState0)(void* pButtons, BYTE bOn);                       // 0x5A5330
 extern void (__thiscall* SetGameMenuBtnState1)(void* pButtons, BYTE bOn);                       // 0x5A5350
 extern void (__thiscall* SetGameMenuBtnState2)(void* pButtons, BYTE bOn);                       // 0x5A5370
@@ -432,9 +432,9 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     ApplyHostileAndNameFlags(CICUser::s_bySpawnNameFlags);
     for (DWORD dwTimer = 27; dwTimer <= 31; ++dwTimer)
         GetInterfaceObject()->KillTimer(dwTimer);
-    SFrPvpWndView* pFrPvp = g_pCGInterface->GetFrPvpWnd();
-    if (pFrPvp && pFrPvp->pCapeButtons)
-        SetFiveButtonsState(g_pCGInterface->GetFrPvpWnd()->pCapeButtons, 1);
+    CNIFFreeBattlePvp* pFrPvp = g_pCGInterface->GetFrPvpWnd();
+    if (pFrPvp && pFrPvp->m_pCapeButtons)
+        SetFiveButtonsState(g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons, 1);
 
     // The free PVP state of the cape.
     if (m_byPvpCape == PVP_CAPE_NONE || m_byPvpCape == 0)
@@ -1298,7 +1298,7 @@ void CICPlayer::SetFreePvpIcons(int nIcon)
 
 void CICPlayer::SetCapeMenuButton(BYTE byCape)
 {
-    void* pButtons = g_pCGInterface->GetFrPvpWnd()->pCapeButtons;
+    void* pButtons = g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons;
     switch (byCape)
     {
     case 1: SetGameMenuBtnState0(pButtons, 1); break;
@@ -1315,8 +1315,8 @@ void CICPlayer::ToggleFreePvpMode()
 {
     if (m_bFreePvpMode == 1)
     {
-        SFrPvpWndView* pFrPvp = g_pCGInterface->GetFrPvpWnd();
-        if (!pFrPvp || !g_pCGInterface->GetFrPvpWnd()->pCapeButtons)
+        CNIFFreeBattlePvp* pFrPvp = g_pCGInterface->GetFrPvpWnd();
+        if (!pFrPvp || !g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons)
             return;
         m_bFreePvpMode = 0;
         CIFAction_SetActionIcon(CIFMainPopup_GetActionWnd(g_pCGInterface->GetMainPopup()), kIconFreePvpOff);

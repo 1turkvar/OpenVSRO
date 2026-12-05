@@ -35,7 +35,7 @@ class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFHelperBubbleWindow;
 struct SItemRecord;
-struct SFrPvpWndView;
+class CNIFFreeBattlePvp;
 
 // CGInterface (RTTI .?AVCGInterface@@, source D:\vss-od\Silkroad\Client\client\GInterface.cpp): the
 // in-game interface root. One instance, g_pCGInterface (0x0110F80C), set by the constructor and
@@ -78,7 +78,7 @@ public:
     CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
-    SFrPvpWndView*    GetFrPvpWnd();                        // 0x799A10 (id 187)
+    CNIFFreeBattlePvp* GetFrPvpWnd();                       // 0x799A10 (id 187)
     CGWnd*            GetCommunityTabWnd();                 // 0x7994F0
     CGWnd*            GetCommunityWnd();                    // 0x799510 (id 176)
     CIFWnd*           GetWnd300();                          // 0x799770
