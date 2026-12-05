@@ -267,7 +267,7 @@ public:
     BOOL         RemovePaletteModifier(DWORD key);                    // 0xC2FC60
     void         UpdateNodeRotations(int dt);                         // 0xC2F850 (DEFERRED)
     void         BindAfterimageEndpoints();                           // 0xC2F4C0 (DEFERRED)
-    int          RemoveResource(DWORD resourceKey, DWORD geometryKey);          // 0xC307F0 (DEFERRED)
+    int          RemoveResource(DWORD dwKey);                                   // 0xC307F0
     BOOL         StartAfterimage(unsigned channel, DWORD resourceKey, DWORD lifetime, DWORD arg5, DWORD arg6, DWORD arg7, int colored); // 0xC2FCF0 (DEFERRED)
     unsigned int UpdateAfterimageChannel(unsigned int channel, unsigned int dt); // 0xC328A0 (DEFERRED)
     unsigned int UpdateAfterimages(unsigned int dt);                  // 0xC331F0 (DEFERRED)

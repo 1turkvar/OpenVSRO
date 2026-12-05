@@ -57,6 +57,10 @@ private:
     // primitive/owner/attachmentSocket. Called by the destructor and by CreateSockets.
     void ReleaseSocketState();
 
+    // 0xBCE230: the socket whose primitive's name equals name (case-insensitive); *pnIndex (when given)
+    // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
+    SRTSocket* FindSocketByName(const LString* name, int* pnIndex);
+
 public:
     CRTSkeleton* m_owner;             // +0x04  owning skeleton (CreateSockets arg 1)
     CRTBranch*   m_attachmentBranch;  // +0x08  resolved containing branch

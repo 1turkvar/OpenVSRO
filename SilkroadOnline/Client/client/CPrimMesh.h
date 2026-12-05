@@ -36,6 +36,13 @@ class CJArchiveFm;
 class CPrimMesh : public CPrim
 {
 public:
+    enum
+    {
+        VERTEX_LIGHTMAP = 0x400,  // m_dwVertexFlags: the 52-byte vertex with a second (lightmap) texture
+                                  // coordinate set; CResObject batches it into the lightmap pass
+        VERTEX_80BYTE   = 0x800   // m_dwVertexFlags: the 80-byte vertex format
+    };
+
     // ---- recovered geometry element records (sizes fix the vector strides) -----------------------
     struct Elem44 {                   // +0x80 vertex when (flags & 0xC00) == 0
         float pos[3];                 // +0x00
@@ -48,7 +55,10 @@ public:
     struct Elem52 {                   // +0x90 vertex when (flags & 0x400) (skinned / GPU format)
         float pos[3];                 // +0x00
         float normal[3];              // +0x0C
-        DWORD field18, field1C, field20, field24, field28;   // +0x18..+0x28 (uv etc.; resize fill 0.0f)
+        float uv[2];                  // +0x18  texture coordinates (resize fill 0.0f)
+        float uv2[2];                 // +0x20  lightmap texture coordinates (MeshDataBlock copies
+                                      //        +0x00..+0x27 into its lightmap vertex)
+        DWORD field28;                // +0x28
         int   collapseParent;         // +0x2C  fill -1
         int   collapseTris;           // +0x30  fill 0
     };
@@ -147,8 +157,10 @@ public:
 
 public:
     // ---- CPrimMesh-added members (CPrim occupies +0x00..+0x37) ------------------------------------
-    int         m_field38;        // +0x38  ctor = -1 (cached index / handle, -1 == unset)
-    int         m_field3C;        // +0x3C  ctor = 0 (S+0: vertex-format flags; 0x400 skinned, 0x800 80-byte)
+    int         m_nMaterialIndex; // +0x38  ctor = -1: the material of the owning resource's current
+                                  //        material set (CResObject::LoadMesh; -1 == unbound)
+    int         m_dwVertexFlags;  // +0x3C  ctor = 0 (S+0: vertex-format flags; VERTEX_LIGHTMAP 0x400,
+                                  //        VERTEX_80BYTE 0x800)
     int         m_field40;        // +0x40  ctor = 0
     LString     m_str1;           // +0x44  pooled narrow string (0x1C)
     LString     m_str2;           // +0x60  pooled narrow string (0x1C)
@@ -190,7 +202,7 @@ public:
 };
 
 C_ASSERT(sizeof(CPrimMesh)                      == 0x258);
-C_ASSERT(offsetof(CPrimMesh, m_field38)         == 0x38);
+C_ASSERT(offsetof(CPrimMesh, m_nMaterialIndex)         == 0x38);
 C_ASSERT(offsetof(CPrimMesh, m_str1)            == 0x44);
 C_ASSERT(offsetof(CPrimMesh, m_str2)            == 0x60);
 C_ASSERT(offsetof(CPrimMesh, m_field7C)         == 0x7C);
