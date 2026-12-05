@@ -1547,6 +1547,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncRequestQueue.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
