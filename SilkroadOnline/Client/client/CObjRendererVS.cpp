@@ -10,6 +10,8 @@
 #include "CShaderBlockManager.h"
 #include "CCompoundObj.h"
 #include "CRTGeometry.h"
+#include "CResObject.h"          // the geometry's resource: render passes, buffers, batch slots, materials
+#include "CIBStatic.h"           // the resource's index buffers
 #include "CRTSocket.h"
 #include "CRTModDriver.h"
 #include "CVBDynamic.h"          // m_pObjectVB: the object vertex stream of the dynamic batches
@@ -32,10 +34,6 @@ extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CSha
                                                                             const LString* pPath);       // 0xC59650
 extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
                                                              LString* pSource);                          // 0xC57B50
-// The resource (CResObject, unported; its SCRTGeometryResourceElem view) material-set lookups, as in
-// CRTGeometry.cpp.
-extern SCRTGeometryMaterialResourceElem* (__thiscall* Resource_FindMaterial_BC7FF0)(SCRTGeometryResourceElem* resource, int materialSet, DWORD materialId); // 0xBC7FF0
-extern int   (__thiscall* Resource_GetMaterialSlotCount_BC8050)(SCRTGeometryResourceElem* resource, int materialSet); // 0xBC8050
 // 0xC39F70 (CRTGeometry, index GetAnimationGroup): the texture of a material - the m_materialOverrides
 // entry of (materialSet << 16 | materialId) when its object (an unmodelled type, vtable slot 2) has
 // one, else the resource material's (0xBF8280).
@@ -159,27 +157,27 @@ namespace
         const int nVariant = pGeometry->GetIndexBufferVariant();
         if (pGeometry->m_materialCoverageBuilt)
             return pGeometry->m_materialSlots[nVariant];
-        return pGeometry->m_resource->materialSlots[nVariant];
+        return pGeometry->m_resource->m_avecBatches[nVariant];
     }
 
     // The lightmap slots of the level of detail (the base ones when that level has no index buffer).
     const MaterialSlotVector& GetLightmapMaterialSlots(const CRTGeometry* pGeometry)
     {
         const int nVariant = pGeometry->GetIndexBufferVariant();
-        const SCRTGeometryResourceElem* pResource = pGeometry->m_resource;
-        if (pResource->apIndexBuffer[nVariant])
-            return pResource->lightmapMaterialSlots[nVariant];
-        return pResource->lightmapMaterialSlots[0];
+        const CResObject* pResource = pGeometry->m_resource;
+        if (pResource->m_apIndexBuffer[nVariant])
+            return pResource->m_avecLightmapBatches[nVariant];
+        return pResource->m_avecLightmapBatches[0];
     }
 
     int GetMaterialSlotCount(CRTGeometry* pGeometry)
     {
-        return Resource_GetMaterialSlotCount_BC8050(pGeometry->m_resource, pGeometry->m_materialSet);
+        return pGeometry->m_resource->GetMaterialCount(pGeometry->m_materialSet);
     }
 
     SCRTGeometryMaterialResourceElem* FindMaterial(CRTGeometry* pGeometry, DWORD dwMaterialId)
     {
-        return Resource_FindMaterial_BC7FF0(pGeometry->m_resource, pGeometry->m_materialSet, dwMaterialId);
+        return pGeometry->m_resource->GetMaterial(pGeometry->m_materialSet, dwMaterialId);
     }
 
     // Stream 0 from a resource's static vertex buffer.
@@ -652,10 +650,10 @@ void CObjRendererVS::EndObjectPass()
 IIndexBuffer<unsigned short>* CObjRendererVS::SelectIndexBuffer(CRTGeometry* pGeometry)
 {
     int nVariant = pGeometry->GetIndexBufferVariant();   // 0xC337C0
-    SCRTGeometryResourceElem* pResource = pGeometry->m_resource;
-    if (!pResource->apIndexBuffer[nVariant])
+    CResObject* pResource = pGeometry->m_resource;
+    if (!pResource->m_apIndexBuffer[nVariant])
         nVariant = 0;
-    return pResource->apIndexBuffer[nVariant];
+    return pResource->m_apIndexBuffer[nVariant];
 }
 
 // slot 23 (0xBF5370): the model alone, two-sided, white, through the skinned and lightmap passes.
@@ -690,9 +688,9 @@ void CObjRendererVS::RenderObject(ICompoundObj* pModel)
         m_pBoundIndexBuffer = SelectIndexBuffer(m_pCurrentGeometry);
         if (m_pBoundIndexBuffer)
             g_RStateMgr.m_pDevice->SetIndices(m_pBoundIndexBuffer->m_pIB);
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_MESH)
             RenderSkinnedPass(pWorld, TRUE);
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_LIGHTMAP)
             RenderLightmapPass(pWorld, TRUE);
     }
     EndObjectPass();
@@ -732,9 +730,9 @@ void CObjRendererVS::RenderObjectWithoutTranslation(ICompoundObj* pModel)
         if (m_pCurrentGeometry->m_hasGeometryData)
             RenderDynamicMeshPass(TRUE);
         BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_MESH)
             RenderSkinnedPass(m_pObjectWorldMatrix, TRUE);
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_LIGHTMAP)
             RenderLightmapPass(m_pObjectWorldMatrix, TRUE);
     }
     EndObjectPass();
@@ -857,7 +855,7 @@ void CObjRendererVS::RenderUnlitObject(ICompoundObj* pModel)
         m_pCurrentGeometryResource = m_pCurrentGeometry->m_resource;
         m_dwModifierFlags = 4096;
         BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_MESH)
             RenderStaticMeshes();
     }
     EndObjectPass();
@@ -950,7 +948,7 @@ void CObjRendererVS::RenderObjects(int nCount, const LVector<SRenderItem>::Type*
                 if (m_pModDriver)
                     m_pModDriver->SetModifierRange(m_dwGeometryKey, &pObject->m_material, &m_dwModifierFlags);
                 BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
-                if (m_pCurrentGeometryResource->dwFlags & SCRTGeometryResourceElem::FLAG_TWO_SIDED)
+                if (m_pCurrentGeometryResource->m_dwFileFlags & CResObject::FILEFLAG_TWO_SIDED)
                     RenderMeshTwoSided();
                 else
                     RenderMesh();
@@ -1063,7 +1061,7 @@ void CObjRendererVS::RenderStaticMeshes()
     CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
     if (m_bPointLightDisabled)
         pObject->ApplyLightingTextureState(&m_dwModifierFlags);
-    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pVertexBuffer);
 
     const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
     for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
@@ -1119,7 +1117,7 @@ void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleOb
         ApplyMaterialFlags(MTRL_MODULATE2X);
     // quirk: set on the device past BindIndexBuffer, whose cache (m_pBoundIndexBuffer) goes stale.
     g_RStateMgr.m_pDevice->SetIndices(m_pCurrentGeometry->GetLightmapIndexBuffer()->m_pIB);
-    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pLightmapVertexBuffer);
 
     const MaterialSlotVector& slots = GetLightmapMaterialSlots(m_pCurrentGeometry);
     for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
@@ -1173,7 +1171,7 @@ void CObjRendererVS::RenderLightmappedMeshes()
 {
     CCompoundObj* pObject = static_cast<CCompoundObj*>(m_pCurrentObject);
     BeginLightmapStages();
-    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pLightmapVertexBuffer);
 
     const MaterialSlotVector& slots = GetLightmapMaterialSlots(m_pCurrentGeometry);
     for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
@@ -1292,13 +1290,13 @@ void CObjRendererVS::RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObj
     UNREFERENCED_PARAMETER(pWorld);
     const LVector<SRTSocket*>::Type* pBones = NULL;
     int nTechnique = TECHNIQUE_STATIC;
-    if (m_pCurrentGeometryResource->dwSkinned == 1)
+    if (m_pCurrentGeometryResource->m_bSkinnedPass == 1)
     {
         pBones = GetBonePalette(static_cast<CCompoundObj*>(m_pCurrentObject), m_dwGeometryKey);
         nTechnique = TECHNIQUE_SKINNED;
     }
     SelectVertexShader(nTechnique, LIGHT_NONE, TEXCOORD_TEXTURE0);
-    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pVertexBuffer);
 
     DWORD dwFlags = 0;
     const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
@@ -1342,7 +1340,7 @@ void CObjRendererVS::RenderSkinnedMeshes()
     if (m_bPointLightDisabled)
         pObject->ApplyLightingTextureState(&m_dwModifierFlags);
     const LVector<SRTSocket*>::Type* pBones = GetBonePalette(pObject, m_dwGeometryKey);
-    SetVertexStream(m_pCurrentGeometry->m_resource->pVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pVertexBuffer);
 
     const MaterialSlotVector& slots = GetMaterialSlots(m_pCurrentGeometry);
     for (int nMaterial = 0; nMaterial < GetMaterialSlotCount(m_pCurrentGeometry); ++nMaterial)
@@ -1460,7 +1458,7 @@ void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
     BeginLightmapStages();
     g_RStateMgr.SetRenderState(D3DRS_FOGVERTEXMODE, GetRenderOption() ? D3DFOG_EXP : D3DFOG_LINEAR);
     g_RStateMgr.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
-    SetVertexStream(m_pCurrentGeometry->m_resource->pLightmapVertexBuffer);
+    SetVertexStream(m_pCurrentGeometry->m_resource->m_pLightmapVertexBuffer);
     BindIndexBuffer(m_pCurrentGeometry->GetLightmapIndexBuffer());
 
     // m_dwFogOverrideFlags bit 0: the model's own material, unlit by light 0, under a full ambient.
@@ -1558,9 +1556,9 @@ void CObjRendererVS::RenderObjectDepthPass()
         if (m_pCurrentGeometry->m_hasGeometryData)
             RenderDynamicMeshPass(FALSE);
         BindIndexBuffer(SelectIndexBuffer(m_pCurrentGeometry));
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_MESH)
             RenderSkinnedPass(m_pObjectWorldMatrix, FALSE);
-        if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+        if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_LIGHTMAP)
             RenderLightmapPass(m_pObjectWorldMatrix, FALSE);
     }
     EndObjectPass();
@@ -1572,14 +1570,14 @@ void CObjRendererVS::RenderObjectDepthPass()
 // the dynamic batches.
 void CObjRendererVS::RenderMesh()
 {
-    if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_SKINNED)
+    if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_MESH)
     {
-        if (m_pCurrentGeometryResource->dwSkinned == 1)
+        if (m_pCurrentGeometryResource->m_bSkinnedPass == 1)
             RenderSkinnedMeshes();
         else
             RenderStaticMeshes();
     }
-    if (m_pCurrentGeometry->m_resource->dwRenderPasses & SCRTGeometryResourceElem::PASS_LIGHTMAP)
+    if (m_pCurrentGeometry->m_resource->m_dwRenderPasses & CResObject::PASS_LIGHTMAP)
     {
         if (g_GlobalObj.IsSoftwareSkinning())
             RenderLightmappedMeshesFixedFunction();

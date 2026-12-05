@@ -24,12 +24,10 @@ template<class T> class IIndexBuffer;   // IIndexBuffer.h: the resource's per-le
 class CVBStatic;                        // CVBStatic.h: the resource's static vertex buffers
 
 // Pointer-target views whose full definition follows (or stays a borrowed foreign object).
-struct SCRTGeometryPrimitiveElem;
+class CPrimMesh;                        // CPrimMesh.h: the mesh primitives of the resource
 struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
-struct SCRTGeometryBranchElem;
 struct SCRTGeometryMaterialResourceElem;
-struct SCRTGeometryResourceElem;
 struct SCRTGeometryEffectElem;
 class CResObject;
 
@@ -37,24 +35,7 @@ class CResObject;
 // Owned container element value types (stored by value, so they need a complete definition).
 // --------------------------------------------------------------------------------------------------
 
-// A 6-byte triangle (three WORD indices) in a primitive's dynamic triangle vector.
-struct SCRTGeometryTriangleElem
-{
-    WORD index0;        // +0x00
-    WORD index1;        // +0x02
-    WORD index2;        // +0x04
-};
-C_ASSERT(sizeof(SCRTGeometryTriangleElem) == 6);
-
-// An 8-byte CPU-vertex pair in a primitive's dynamic pair vector.
-struct SCRTGeometryPair8Elem { DWORD field00, field04; };
-C_ASSERT(sizeof(SCRTGeometryPair8Elem) == 8);
-
-// A 12-byte CPU-vertex triple in a primitive's dynamic triple vector.
-struct SCRTGeometryTriple12Elem { DWORD field00, field04, field08; };
-C_ASSERT(sizeof(SCRTGeometryTriple12Elem) == 12);
-
-// A 32-byte CPU vertex record (primitive.cpuVertices element).
+// A 32-byte CPU vertex record (a material batch's CPU vertex buffer element).
 struct SCRTGeometryCpuVertexElem
 {
     DWORD field00, field04, field08, field0C;
@@ -74,7 +55,8 @@ struct SCRTGeometryRangeElem
     DWORD  field20;                                            // +0x20  temporary, initialized to zero; in a resource's
                                                                //        lightmap ranges the lightmap source (0xBC7F60)
     SCRTGeometryRangeElem* sourceRange;                        // +0x24  borrowed source range
-    LVector<SCRTGeometryPrimitiveElem*>::Type primitives;      // +0x28  begin +0x2C (stays empty in coverage)
+    LVector<CPrimMesh*>::Type primitives;                     // +0x28  begin +0x2C the range's meshes (resource ranges of
+                                                               //        classification 0; stays empty in coverage)
 };
 C_ASSERT(offsetof(SCRTGeometryRangeElem, indices) == 0x10);
 C_ASSERT(offsetof(SCRTGeometryRangeElem, sourceRange) == 0x24);
@@ -86,9 +68,11 @@ struct SCRTGeometryMaterialSlotElem
 {
     int    triangleCount;                                      // +0x00  sum(range.indexCount / 3)
     LVector<SCRTGeometryRangeElem>::Type ranges;               // +0x04  begin +0x08
-    DWORD  field14;                                            // +0x14  copied from source slot
-    DWORD  field18;                                            // +0x18  copied from source slot
-    LVector<SCRTGeometryPrimitiveElem*>::Type primitives;      // +0x1C  begin +0x20
+    DWORD  field14;                                            // +0x14  copied from source slot (a resource slot: the
+                                                               //        first range's base vertex)
+    DWORD  field18;                                            // +0x18  copied from source slot (a resource slot: the
+                                                               //        vertex count of all its ranges)
+    LVector<CPrimMesh*>::Type primitives;                      // +0x1C  begin +0x20 the slot's meshes, one per range
 };
 C_ASSERT(offsetof(SCRTGeometryMaterialSlotElem, ranges) == 0x04);
 C_ASSERT(offsetof(SCRTGeometryMaterialSlotElem, primitives) == 0x1C);
@@ -138,93 +122,6 @@ C_ASSERT(sizeof(SCRTGeometryBatchElem) == 0x80);
 // modelled, DWORD arrays preserve the unexamined scalar regions).
 // --------------------------------------------------------------------------------------------------
 
-struct SCRTGeometryPrimitiveElem
-{
-    DWORD field00[14];                                         // +0x000..0x037
-    DWORD materialId;                                          // +0x038
-    DWORD field3C[29];                                         // +0x03C..0x0AF
-    LVector<SCRTGeometryTriangleElem>::Type triangles;         // +0x0B0  begin +0x0B4
-    DWORD fieldC0[4];                                          // +0x0C0..0x0CF
-    LVector<SCRTGeometryPair8Elem>::Type dynamicPairs;         // +0x0D0  begin +0x0D4
-    LVector<SCRTGeometryTriple12Elem>::Type dynamicTriples;    // +0x0E0  begin +0x0E4
-    DWORD fieldF0[46];                                         // +0x0F0..0x1A7
-    LVector<WORD>::Type materialIndices[5];                    // +0x1A8..0x1F7  first begin +0x1AC
-    DWORD field1F8[3];                                         // +0x1F8..0x203
-    DWORD field204, field208;                                  // +0x204, +0x208
-    DWORD cpuVertexOffset;                                     // +0x20C
-    DWORD cpuIndexOffset;                                      // +0x210
-    LVector<SCRTGeometryCpuVertexElem>::Type cpuVertices;      // +0x214  begin +0x218
-    LVector<WORD>::Type cpuIndices;                            // +0x224  begin +0x228
-    DWORD field234[8];                                         // +0x234..0x253
-    DWORD alternateFlag;                                       // +0x254
-};
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, materialId) == 0x38);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, triangles) == 0xB0);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, dynamicPairs) == 0xD0);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, dynamicTriples) == 0xE0);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, materialIndices) == 0x1A8);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, cpuVertices) == 0x214);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, cpuIndices) == 0x224);
-C_ASSERT(offsetof(SCRTGeometryPrimitiveElem, alternateFlag) == 0x254);
-C_ASSERT(sizeof(SCRTGeometryPrimitiveElem) == 0x258);
-
-struct SCRTGeometryBranchElem
-{
-    DWORD field00[7];                                          // +0x00..0x1B
-    LVector<SCRTGeometryPrimitiveElem*>::Type primitives;      // +0x1C  begin +0x20
-};
-C_ASSERT(offsetof(SCRTGeometryBranchElem, primitives) == 0x1C);
-C_ASSERT(sizeof(SCRTGeometryBranchElem) == 0x2C);
-
-struct SCRTGeometryResourceElem
-{
-    enum
-    {
-        INDEX_BUFFER_COUNT = 5,          // one per level of detail (GetIndexBufferVariant)
-        FLAG_TWO_SIDED     = 0x02,       // dwFlags: CObjRendererVS::RenderObjects draws it two-sided
-        PASS_SKINNED       = 0x01,       // dwRenderPasses: the skinned / static mesh pass
-        PASS_LIGHTMAP      = 0x02        // dwRenderPasses: the lightmap pass
-    };
-    void** vftable;                                            // +0x000  slot 1 returns 16-bit classification
-    DWORD dwFlags;                                             // +0x004  FLAG_*
-    DWORD field08[2];                                          // +0x008..0x00F
-    WORD  wClassification;                                     // +0x010  0/1/5: the index buffer follows the LOD
-    WORD  field12;                                             // +0x012
-    DWORD field14[9];                                          // +0x014..0x037
-    DWORD dwRenderPasses;                                      // +0x038  PASS_*
-    DWORD field3C;                                             // +0x03C
-    CVBStatic* pVertexBuffer;                                  // +0x040  the mesh vertices (CResObject::BuildSimpleVertexBuffer 0xBD37D0)
-    IIndexBuffer<unsigned short>* apIndexBuffer[INDEX_BUFFER_COUNT]; // +0x044 by level of detail (NULL: use 0)
-    IIndexBuffer<unsigned short>* pLightmapIndexBuffer;        // +0x058  the lightmap pass's own (NULL: apIndexBuffer)
-    LVector<SCRTGeometryMaterialSlotElem>::Type materialSlots[5]; // +0x05C..0x0AB  per-variant source slots
-    CVBStatic* pLightmapVertexBuffer;                          // +0x0AC  XYZ|NORMAL|TEX2 vertices of the lightmap pass
-    LVector<SCRTGeometryMaterialSlotElem>::Type lightmapMaterialSlots[5]; // +0x0B0..0x0FF  the lightmap pass's slots
-    DWORD field100[14];                                        // +0x100..0x137
-    LVector<SCRTGeometryBranchElem*>::Type branches;           // +0x138  begin +0x13C
-    DWORD field148[11];                                        // +0x148..0x173
-    LVector<DWORD>::Type field174;                             // +0x174  only tested nonempty, stride 4
-    DWORD field184[46];                                        // +0x184..0x23B
-    void* materialSets[5];                                     // +0x23C..0x24F  borrowed foreign set pointers
-    DWORD alternateFlag;                                       // +0x250
-    DWORD field254[25];                                        // +0x254..0x2B7
-    DWORD dwSkinned;                                           // +0x2B8  1: the static pass is skinned (bone palette)
-};
-C_ASSERT(offsetof(SCRTGeometryResourceElem, dwFlags) == 0x04);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, wClassification) == 0x10);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, dwRenderPasses) == 0x38);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, pVertexBuffer) == 0x40);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, apIndexBuffer) == 0x44);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, pLightmapIndexBuffer) == 0x58);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, materialSlots) == 0x5C);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, pLightmapVertexBuffer) == 0xAC);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, lightmapMaterialSlots) == 0xB0);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, branches) == 0x138);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, field174) == 0x174);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, materialSets) == 0x23C);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, alternateFlag) == 0x250);
-C_ASSERT(offsetof(SCRTGeometryResourceElem, dwSkinned) == 0x2B8);
-C_ASSERT(sizeof(SCRTGeometryResourceElem) == 0x2BC);   // the view ends at the last field read; CResObject is larger
-
 struct SCRTGeometryMaterialResourceElem
 {
     DWORD field00, field04, field08;                          // +0x00..0x0B
@@ -271,7 +168,7 @@ public:
     virtual ~CRTGeometry();                                    // 0xC40910 (slot 0 -> deleting thunk 0xC40F80)
 
     // Runtime geometry lifecycle.
-    BOOL InitializeRuntimeGeometry(CCompoundObj* owner, SCRTGeometryResourceElem* resource, int materialSet); // 0xC3FF50
+    BOOL InitializeRuntimeGeometry(CCompoundObj* owner, CResObject* resource, int materialSet); // 0xC3FF50
     BOOL BuildRuntimeGeometry();                              // 0xC3F970
     void RebuildGeometryDataStreams();                        // 0xC38F50
     void BuildMaterialCoverage();                             // 0xC40A50
@@ -283,10 +180,7 @@ public:
     void ApplyMeshState(int enabled);                        // 0xC392A0
     // 0xC35050 (index owner CRTGeometry): enable / disable mesh nIndex (out of range: nothing).
     void SetMeshState(int nIndex, int enabled);
-    // The resource object m_resource views (SCRTGeometryResourceElem is the CResObject layout; the
-    // view retires when CRTGeometry / CObjRendererVS switch to CResObject).
-    CResObject* GetResourceObject() const    { return reinterpret_cast<CResObject*>(m_resource); }
-    CRTMesh* FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) const; // 0xC39300
+    CRTMesh* FindMeshByPrimitive(CPrimMesh* primitive) const; // 0xC39300
     // 0xC337C0 (index owner CRTMesh, but the body reads CRTGeometry's +0x04 / +0x28): the owner's level
     // of detail when the resource's classification is 0, 1 or 5, else 0 (the slot of apIndexBuffer).
     int  GetIndexBufferVariant() const;
@@ -315,7 +209,7 @@ public:
     CCompoundObj*                                   m_owner;                  // +0x04  borrowed
     LVector<CRTMesh*>::Type                         m_meshes;                 // +0x08  owns pooled meshes
     LVector<SCRTGeometryBatchElem*>::Type           m_batches;                // +0x18  owns pooled batches
-    SCRTGeometryResourceElem*                       m_resource;               // +0x28  borrowed
+    CResObject*                                     m_resource;               // +0x28  borrowed
     int                                             m_materialSet;            // +0x2C  0..4
     LMap<LString, SCRTGeometryCacheElem*>::Type     m_namedCaches;            // +0x30  owns pooled caches
     CRTMesh*                                        m_alternateMesh;          // +0x3C  borrowed snapshot

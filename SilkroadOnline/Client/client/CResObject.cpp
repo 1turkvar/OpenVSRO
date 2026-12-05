@@ -11,6 +11,11 @@
 #include "CPrimMtrlSet.h"
 #include "CPrimAnimation.h"
 #include "CModPalette.h"
+#include "CRTBranch.h"                     // the skeleton branch the mesh pass binds to
+#include "MtlMeshDataBatch.h"               // the per-material batches of the render-buffer build
+#include "MeshDataBlock.h"
+#include "FaceDataBlock.h"
+#include <d3d9.h>                          // D3DFVF_*
 #include "BSLib/BSDebug.h"                 // BSAssertDialog (0x49E490)
 #include "EngineCommon/MemPool.h"          // CMemPool<tag,T,count,flag>
 #include "GFXFileManager/FileManager.h"    // IFileManager (Seek slot 38, GetFileName slot 34)
@@ -94,7 +99,7 @@ CResObject::CResObject()
     : m_dwFileFlags(0), m_dwFileVersion(0),
       m_dwRenderPasses(0), m_dwMeshKinds(0), m_pVertexBuffer(0), m_pLightmapIndexBuffer(0),
       m_pLightmapVertexBuffer(0), m_pSkeleton(0), m_nCacheRefCount(0),
-      m_bSkinnedPass(0), m_bHasLocalMatrix(0), m_dw300(0), m_bHasClothMesh(0), m_bHasSkinnedMesh(0),
+      m_bSkinnedPass(0), m_bHasLocalMatrix(0), m_pBoundSkeleton(0), m_bHasClothMesh(0), m_bHasSkinnedMesh(0),
       m_nCurMaterialSet(0), m_bHasSerializedMesh(1)
 {
     for (int i = 0; i < MATERIALSET_MAXCOUNT; ++i)
@@ -437,7 +442,7 @@ CPrimMesh* CResObject::LoadMesh(const LString& strGroup, const LString& strMesh,
         if (!BSAssertDialog(776, kResObjectCpp, "Mesh [%s(%s)]", strFile.c_str(), pMesh->m_str2.c_str()))
             __debugbreak();
     }
-    pMesh->m_field38 = nMaterial;
+    pMesh->m_nMaterialIndex = nMaterial;
     m_avecPrimitives[PRIMLIST_MESH].push_back(pMesh);
 
     if (pMesh->HasClothData())
@@ -449,10 +454,10 @@ CPrimMesh* CResObject::LoadMesh(const LString& strGroup, const LString& strMesh,
     if (pMesh->HasSkinWeights())
         m_bHasSkinnedMesh = 1;
 
-    if (pMesh->m_field3C & 0x400)
-        m_dwMeshKinds |= MESHKIND_SKINNED;
+    if (pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
+        m_dwMeshKinds |= PASS_LIGHTMAP;
     else if (!g_dwClothMeshAsSkinned || !pMesh->HasClothData())
-        m_dwMeshKinds |= MESHKIND_STATIC;
+        m_dwMeshKinds |= PASS_MESH;
     return pMesh;
 }
 
@@ -799,6 +804,255 @@ void CResObject::ReleaseRenderBuffers(unsigned int nWhich)
         g_poolIBStaticWord.Delete(m_pLightmapIndexBuffer);
         m_pLightmapIndexBuffer = 0;
     }
+}
+
+// 0xBC7FF0
+SCRTGeometryMaterialResourceElem* CResObject::GetMaterial(int nSet, DWORD nIndex)
+{
+    if (!m_apMaterialSets[nSet])
+        return NULL;
+    return m_apMaterialSets[nSet]->GetMaterial(static_cast<int>(nIndex));
+}
+
+// 0xBC8050
+int CResObject::GetMaterialCount(unsigned int nSet)
+{
+    if (nSet > 4 && !BSAssertDialog(2145, kResObjectCpp, "(iMtrlID >= 0) && (iMtrlID < MATERIALSET_MAXCOUNTMAX)"))
+        __debugbreak();
+    if (!m_apMaterialSets[nSet])
+        return 0;
+    return m_apMaterialSets[nSet]->GetMaterialCount();
+}
+
+// 0xBD34D0
+void CResObject::BindSkeletonToClothMeshes(CRTBranch* pBranch, BOOL bReset)
+{
+    CPrimBranch* pSkeleton = pBranch ? pBranch->m_primitive : NULL;
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
+    {
+        CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
+        if (pMesh->HasClothData() && !(pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP))
+            pMesh->BindSkeleton(pSkeleton, bReset);
+    }
+}
+
+namespace
+{
+    // The three vertex-buffer fills (0xBD3590 / 0xBD37D0 / 0xBD39D0) differ only in the format, the
+    // stride, the block vector and the buffer slot: count the vertices, create the buffer, then append
+    // every block in batch order, recording each batch's and block's first vertex.
+    template <class TElem>
+    BOOL FillVertexBuffer(CVBStatic*& pBuffer, CResObject::MeshBatchVector& vecBatches, int nFvf,
+                          BOOL bSoftware, typename LVector<TElem>::Type MeshDataBlock::* pVertices,
+                          int nAssertLine)
+    {
+        int nVertices = 0;
+        for (CResObject::MeshBatchVector::iterator it = vecBatches.begin(); it != vecBatches.end(); ++it)
+            nVertices += (*it)->SumVertexCounts();
+        if (!nVertices)
+            return 0;
+
+        pBuffer = g_poolVBStatic.New();
+        if (!pBuffer->InitializeDescriptor(&nFvf, sizeof(TElem), &nVertices, bSoftware))
+        {
+            g_poolVBStatic.Delete(pBuffer);
+            pBuffer = NULL;
+            return 0;
+        }
+
+        int nBaseVertex = 0;
+        if (!pBuffer->BeginWrite(nVertices) && !BSAssertDialog(nAssertLine, kResObjectCpp, "bOK"))
+            __debugbreak();
+        for (CResObject::MeshBatchVector::iterator it = vecBatches.begin(); it != vecBatches.end(); ++it)
+        {
+            MtlMeshDataBatch* pBatch = *it;
+            pBatch->m_nBaseVertex = nBaseVertex;
+            for (MtlMeshDataBatch::BlockVector::iterator bit = pBatch->m_vecBlocks.begin();
+                 bit != pBatch->m_vecBlocks.end(); ++bit)
+            {
+                MeshDataBlock* pBlock = *bit;
+                pBlock->m_nBaseVertex = nBaseVertex;
+                const typename LVector<TElem>::Type& vecVertices = pBlock->*pVertices;
+                // The original takes &vecVertices[0] unchecked (an empty block trips the checked iterator).
+                pBuffer->Write(&vecVertices[0], sizeof(TElem) * vecVertices.size());
+                nBaseVertex += pBlock->GetVertexCount();
+            }
+        }
+        pBuffer->EndWrite();
+        return 1;
+    }
+
+    const int kFvfSkinned  = D3DFVF_XYZB2 | D3DFVF_NORMAL | D3DFVF_TEX1 | D3DFVF_LASTBETA_UBYTE4;   // 0x1118
+    const int kFvfMesh     = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;                             // 0x112
+    const int kFvfLightmap = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;                             // 0x212
+}
+
+// 0xBD3590
+BOOL CResObject::CreateSkinnedVertexBuffer(MeshBatchVector& vecBatches)
+{
+    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pVertexBuffer, vecBatches, kFvfSkinned,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecB, 3589);
+}
+
+// 0xBD37D0
+BOOL CResObject::CreateMeshVertexBuffer(MeshBatchVector& vecBatches)
+{
+    return FillVertexBuffer<MeshDataBlock::Elem32>(m_pVertexBuffer, vecBatches, kFvfMesh,
+                                                   g_GlobalObj.IsSoftwareSkinning(), &MeshDataBlock::m_vecA, 3636);
+}
+
+// 0xBD39D0
+BOOL CResObject::CreateLightmapVertexBuffer(MeshBatchVector& vecBatches)
+{
+    return FillVertexBuffer<MeshDataBlock::Elem40>(m_pLightmapVertexBuffer, vecBatches, kFvfLightmap, 0,
+                                                   &MeshDataBlock::m_vecC, 3688);
+}
+
+// 0xBE3940
+BOOL CResObject::BuildMeshBatches(CRTBranch* pBranch, MeshBatchVector& vecBatches, BOOL bLod)
+{
+    int nMaterials = GetMaterialCount(m_nCurMaterialSet);
+    vecBatches.resize(nMaterials, NULL);
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (int nMaterial = 0; nMaterial < nMaterials; ++nMaterial)
+    {
+        MtlMeshDataBatch* pBatch = g_poolMtlMeshDataBatch.New();
+        vecBatches[nMaterial] = pBatch;
+
+        int nMesh = 0;
+        for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it, ++nMesh)
+        {
+            CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
+            if (pMesh->m_nMaterialIndex == nMaterial
+                && !(pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
+                && (!g_dwClothMeshAsSkinned || !pMesh->HasClothData()))
+            {
+                pBatch->AddMesh(pBranch, nMesh, pMesh,
+                                pBranch ? MeshDataBlock::KIND_SKINNED : MeshDataBlock::KIND_MESH, bLod);
+            }
+        }
+    }
+
+    if (pBranch)
+    {
+        m_bSkinnedPass = 1;
+        return CreateSkinnedVertexBuffer(vecBatches);
+    }
+    m_bSkinnedPass = 0;
+    return CreateMeshVertexBuffer(vecBatches);
+}
+
+// 0xBE3BD0
+BOOL CResObject::BuildLightmapBatches(MeshBatchVector& vecBatches, BOOL bLod)
+{
+    int nMaterials = GetMaterialCount(m_nCurMaterialSet);
+    vecBatches.resize(nMaterials, NULL);
+    PrimitiveVector& vecMeshes = m_avecPrimitives[PRIMLIST_MESH];
+    for (int nMaterial = 0; nMaterial < nMaterials; ++nMaterial)
+    {
+        MtlMeshDataBatch* pBatch = g_poolMtlMeshDataBatch.New();
+        vecBatches[nMaterial] = pBatch;
+
+        int nMesh = 0;
+        for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it, ++nMesh)
+        {
+            CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
+            if ((pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
+                && pMesh->m_nMaterialIndex == nMaterial
+                && (!g_dwClothMeshAsSkinned || !pMesh->HasClothData()))
+            {
+                pBatch->AddMesh(NULL, nMesh, pMesh, MeshDataBlock::KIND_LIGHTMAP, bLod);
+            }
+        }
+    }
+    return CreateLightmapVertexBuffer(vecBatches);
+}
+
+// 0xBE7640
+BOOL CResObject::BuildRenderBuffers(CRTBranch* pBranch, BOOL bForce)
+{
+    const DWORD dwClothAsSkinned = g_dwClothMeshAsSkinned;
+
+    // A cloth mesh whose skinned / unskinned state no longer matches the last build forces a rebuild.
+    if (m_bHasClothMesh)
+    {
+        BOOL bBuiltAsSkinned = (m_dwRenderPasses & PASS_CLOTH) != 0;
+        if ((dwClothAsSkinned != 0) != (bBuiltAsSkinned != 0))
+            bForce = 1;
+    }
+    if (bForce)
+    {
+        ReleaseRenderBuffers(0);
+        m_pBoundSkeleton = NULL;
+        m_dwRenderPasses = 0;
+        for (int i = 0; i < MATERIALSET_MAXCOUNT; ++i)
+        {
+            m_avecBatches[i].erase(m_avecBatches[i].begin(), m_avecBatches[i].end());
+            m_avecLightmapBatches[i].erase(m_avecLightmapBatches[i].begin(), m_avecLightmapBatches[i].end());
+        }
+    }
+
+    if (!GetMaterialCount(m_nCurMaterialSet))
+        return 1;
+    if (m_avecPrimitives[PRIMLIST_MESH].empty())
+        return 1;
+
+    if (dwClothAsSkinned)
+        BindSkeletonToClothMeshes(pBranch, bForce);
+
+    // Nothing to do while the buffers already match the skeleton (or exist at all, unskinned).
+    if (m_bHasSkinnedMesh && pBranch)
+    {
+        if (pBranch->m_primitive == m_pBoundSkeleton || m_pVertexBuffer)
+            return 1;
+        m_pBoundSkeleton = pBranch->m_primitive;
+    }
+    else
+    {
+        m_pBoundSkeleton = NULL;
+        if (m_pVertexBuffer || m_pLightmapVertexBuffer)
+            return 1;
+    }
+
+    m_dwRenderPasses = 0;
+    MeshBatchVector vecMeshBatches;
+    MeshBatchVector vecLightmapBatches;
+    WORD wClassification = GetClassification();
+    BOOL bLod = wClassification < 2 || wClassification == 5;
+
+    BOOL bOk = 1;
+    BOOL bHaveMeshPass = 0;
+    if (m_dwMeshKinds & PASS_MESH)
+    {
+        bOk = BuildMeshBatches(pBranch, vecMeshBatches, bLod);
+        bHaveMeshPass = bOk;
+    }
+    if (bOk)
+    {
+        if (m_dwMeshKinds & PASS_LIGHTMAP)
+        {
+            bOk = BuildLightmapBatches(vecLightmapBatches, bLod);
+            if (bOk)
+                bOk = BuildRenderIndexBuffers(vecMeshBatches, vecLightmapBatches, bLod);
+        }
+        else if (bHaveMeshPass)
+        {
+            bOk = BuildRenderIndexBuffers(vecMeshBatches, vecLightmapBatches, bLod);
+        }
+        if (bOk)
+        {
+            m_dwRenderPasses = m_dwMeshKinds;
+            if (dwClothAsSkinned && m_bHasClothMesh)
+                m_dwRenderPasses |= PASS_CLOTH;
+        }
+    }
+
+    for (MeshBatchVector::iterator it = vecMeshBatches.begin(); it != vecMeshBatches.end(); ++it)
+        g_poolMtlMeshDataBatch.Delete(*it);
+    for (MeshBatchVector::iterator it = vecLightmapBatches.begin(); it != vecLightmapBatches.end(); ++it)
+        g_poolMtlMeshDataBatch.Delete(*it);
+    return bOk;
 }
 
 // ==================================================================================================

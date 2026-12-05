@@ -79,9 +79,9 @@ CPrimMesh::CPrimMesh()
     // 0xFFFF. The CPrimMesh vftable is installed by the compiler; m_geoSub / m_meshBlock and every
     // LString / LVector member default-construct. Re-select the format and seed the geometry defaults.
     m_formatType = 1;             // .bms selector ("JMXVBMS 0110")
-    m_field38    = -1;
+    m_nMaterialIndex    = -1;
 
-    m_field3C  = 0;
+    m_dwVertexFlags  = 0;
     m_field40  = 0;
     m_field7C  = 0;
 
@@ -175,7 +175,7 @@ int CPrimMesh::OnQueryName(void* pNamePath, int nContext)
 
     if (HasClothData())
         BuildVertexBounds();
-    else if (m_field3C & 0x400)
+    else if (m_dwVertexFlags & 0x400)
     {
         BuildSkinnedLodIndices();
         EnsureVertexBuffer(0);
@@ -220,7 +220,7 @@ void CPrimMesh::ClearElements()
 // original receives the geometry block S (this+0x3C) in ECX; the members are flat here.
 void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
 {
-    ar.ReadValue(m_field3C);         // 1. vertex-format flags
+    ar.ReadValue(m_dwVertexFlags);         // 1. vertex-format flags
     ar.ReadValue(m_field40);         // 2.
     ReadArchiveString(&ar, &m_str1); // 3.
     ReadArchiveString(&ar, &m_str2); // 4.
@@ -229,7 +229,7 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
     ar.ReadValue(vertexCount);       // 6.
 
     // 7. vertices, by format.
-    if (m_field3C & 0x400)
+    if (m_dwVertexFlags & 0x400)
     {
         Elem52 fill;
         memset(&fill, 0, sizeof(fill));
@@ -241,7 +241,7 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
             ar.Read((char*)&m_vec52[0], 52 * vertexCount);
         ReadArchiveString(&ar, &m_str3);   // skinned vertex-buffer resource name
     }
-    else if (m_field3C & 0x800)
+    else if (m_dwVertexFlags & 0x800)
     {
         Elem80 fill;
         memset(&fill, 0, sizeof(fill));
@@ -550,9 +550,9 @@ void CPrimMesh::BindSkeleton(CPrim* skeleton, int bReset)
 // 0xC11BC0
 int CPrimMesh::VertexCount() const
 {
-    if (m_field3C & 0x400)
+    if (m_dwVertexFlags & 0x400)
         return (int)m_vec52.size();
-    if (m_field3C & 0x800)
+    if (m_dwVertexFlags & 0x800)
         return (int)m_vec80.size();
     return (int)m_vec44.size();
 }

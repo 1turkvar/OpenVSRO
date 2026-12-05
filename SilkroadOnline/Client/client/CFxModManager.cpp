@@ -26,7 +26,7 @@ static const char PROG_MODSET_NAME[] = "!prog_modset";
 // (CRTGeometry::m_resource). Only that pointer is read here, so just the prefix is modelled.
 struct SModPaletteResObject
 {
-    DWORD                  field00[107];          // +0x000..+0x1AB (unexamined; see SCRTGeometryResourceElem)
+    DWORD                  field00[107];          // +0x000..+0x1AB (CResObject; +0x1AC is its m_pPalette)
     const SModPaletteDesc* m_pModPaletteDesc;     // +0x1AC
 };
 C_ASSERT(offsetof(SModPaletteResObject, m_pModPaletteDesc) == 0x1AC);

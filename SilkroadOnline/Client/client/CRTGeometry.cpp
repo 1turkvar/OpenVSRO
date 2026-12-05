@@ -1,5 +1,9 @@
 #include "CRTGeometry.h"
 #include "CCompoundObj.h"    // m_owner->m_lodIndex (GetIndexBufferVariant)
+#include "CResObject.h"      // m_resource: the meshes, material sets, render buffers and batch slots
+#include "CPrimMesh.h"       // the resource's mesh primitives
+#include "PrimGroup.h"       // the resource's mesh groups
+#include "CPrimMtrlSet.h"    // CResObject::GetMaterialCount
 #include "CGlobalObj.h"      // g_GlobalObj (0x01112FB0): the dynamic batching switch
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
@@ -46,9 +50,7 @@ extern int  (__thiscall* AppendGeometryCpuBuffers_C649A0)(SCRTGeometryBatchElem*
 // --- named dual-hash cache record destruction (owner '?', on the cache view). ----------------------
 extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheElem* cache); // 0xC3BAE0
 
-// --- borrowed resource / material-resource lookups (owner '?', member-like on the foreign views). ---
-extern SCRTGeometryMaterialResourceElem* (__thiscall* Resource_FindMaterial_BC7FF0)(SCRTGeometryResourceElem* resource, int materialSet, DWORD materialId); // 0xBC7FF0
-extern int   (__thiscall* Resource_GetMaterialSlotCount_BC8050)(SCRTGeometryResourceElem* resource, int materialSet); // 0xBC8050
+// --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
 extern DWORD (__thiscall* Material_GetHandle_BF8280)(SCRTGeometryMaterialResourceElem* material); // 0xBF8280
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
@@ -193,7 +195,7 @@ void CRTGeometry::Clear()
 // --------------------------------------------------------------------------------------------------
 
 // 0xC3FF50
-BOOL CRTGeometry::InitializeRuntimeGeometry(CCompoundObj* owner, SCRTGeometryResourceElem* resource, int materialSet)
+BOOL CRTGeometry::InitializeRuntimeGeometry(CCompoundObj* owner, CResObject* resource, int materialSet)
 {
     m_owner = owner;
     m_resource = resource;
@@ -208,20 +210,18 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
 
     const int dynamicBatchEnabled = g_GlobalObj.IsDynamicBatchEnabled();   // 0x0111314C (g_GlobalObj + 0x19C)
 
-    for (LVector<SCRTGeometryBranchElem*>::Type::iterator bit = m_resource->branches.begin();
-         bit != m_resource->branches.end(); ++bit)
+    for (CResObject::MeshGroupVector::iterator bit = m_resource->m_vecMeshGroups.begin();
+         bit != m_resource->m_vecMeshGroups.end(); ++bit)
     {
-        SCRTGeometryBranchElem* branch = *bit;
-        for (LVector<SCRTGeometryPrimitiveElem*>::Type::iterator pit = branch->primitives.begin();
-             pit != branch->primitives.end(); ++pit)
+        PrimGroup* group = *bit;
+        for (LVector<CPrimMesh*>::Type::iterator pit = group->vecMeshes.begin();
+             pit != group->vecMeshes.end(); ++pit)
         {
-            SCRTGeometryPrimitiveElem* primitive = *pit;
+            CPrimMesh* primitive = *pit;
 
-            // Eligible for dynamic batching when the global switch is on and the primitive carries both
-            // dynamic CPU-vertex vectors.
-            bool eligible = dynamicBatchEnabled != 0 &&
-                            !primitive->dynamicPairs.empty() &&
-                            !primitive->dynamicTriples.empty();
+            // Eligible for dynamic batching when the global switch is on and the mesh carries cloth data
+            // (both cloth vectors).
+            bool eligible = dynamicBatchEnabled != 0 && primitive->HasClothData();
 
             // Allocate the runtime mesh from the matching pool. BUG: a failed pool Alloc is used
             // unchecked by the original (the vtable call below would then fault).
@@ -249,7 +249,8 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
                 return FALSE;
             }
 
-            if (primitive->alternateFlag && m_resource->alternateFlag)
+            // A mesh with a navigation sub-mesh on a resource with a skeleton.
+            if (primitive->m_node254 && m_resource->m_pSkeleton)
             {
                 m_alternateMesh = mesh;
                 CCompoundObj_SetAlternateFlag(m_owner, 1);
@@ -260,9 +261,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
                 continue;
 
             // Group the mesh into the batch sharing its primitive's material id.
-            SCRTGeometryPrimitiveElem* meshPrimitive =
-                reinterpret_cast<SCRTGeometryPrimitiveElem*>(mesh->m_primitive);
-            DWORD materialId = meshPrimitive->materialId;
+            DWORD materialId = static_cast<DWORD>(primitive->m_nMaterialIndex);   // mesh->m_primitive is it
 
             SCRTGeometryBatchElem* batch = NULL;
             for (LVector<SCRTGeometryBatchElem*>::Type::iterator batchIt = m_batches.begin();
@@ -284,7 +283,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
 
                 // BUG: the material lookup and handle results are assumed non-null before dereference.
                 SCRTGeometryMaterialResourceElem* material =
-                    Resource_FindMaterial_BC7FF0(m_resource, m_materialSet, materialId);
+                    m_resource->GetMaterial(m_materialSet, materialId);
                 DWORD handle = Material_GetHandle_BF8280(material);
 
                 batch->materialId = materialId;
@@ -371,7 +370,7 @@ void CRTGeometry::SetMeshState(int nIndex, int enabled)
 }
 
 // 0xC39300
-CRTMesh* CRTGeometry::FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) const
+CRTMesh* CRTGeometry::FindMeshByPrimitive(CPrimMesh* primitive) const
 {
     for (LVector<CRTMesh*>::Type::const_iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
     {
@@ -385,7 +384,7 @@ CRTMesh* CRTGeometry::FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) 
 // 0xC337C0
 int CRTGeometry::GetIndexBufferVariant() const
 {
-    WORD wClassification = m_resource->wClassification;
+    WORD wClassification = m_resource->GetClassification();
     if (wClassification < 2 || wClassification == 5)
         return m_owner->m_lodIndex;
     return 0;
@@ -394,12 +393,12 @@ int CRTGeometry::GetIndexBufferVariant() const
 // 0xC35030
 IIndexBuffer<unsigned short>* CRTGeometry::GetLightmapIndexBuffer() const
 {
-    if (m_resource->pLightmapIndexBuffer)
-        return m_resource->pLightmapIndexBuffer;
+    if (m_resource->m_pLightmapIndexBuffer)
+        return m_resource->m_pLightmapIndexBuffer;
     int nVariant = GetIndexBufferVariant();
-    if (!m_resource->apIndexBuffer[nVariant])
+    if (!m_resource->m_apIndexBuffer[nVariant])
         nVariant = 0;
-    return m_resource->apIndexBuffer[nVariant];
+    return m_resource->m_apIndexBuffer[nVariant];
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -548,10 +547,9 @@ BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const DWORD* pair
 // 0xC40A50
 void CRTGeometry::BuildMaterialCoverage()
 {
-    // The resource's classification (virtual slot 1, 16-bit) gates coverage: nonzero means "skip".
-    typedef unsigned short (__thiscall* FnResourceClassify)(SCRTGeometryResourceElem*);
-    FnResourceClassify classify = reinterpret_cast<FnResourceClassify>(m_resource->vftable[1]);
-    if (classify(m_resource))
+    // The resource's classification (virtual slot 1, the packed type read as 16 bits) gates coverage:
+    // nonzero means "skip".
+    if (static_cast<unsigned short>(m_resource->GetPackedType()))
         return;
 
     m_materialCoverageBuilt = 0;
@@ -561,25 +559,25 @@ void CRTGeometry::BuildMaterialCoverage()
         __debugbreak();
 
     // Require the selected material-set pointer and a nonempty resource descriptor vector.
-    if (!m_resource->materialSets[m_materialSet])
+    if (!m_resource->m_apMaterialSets[m_materialSet])
         return;
-    if (m_resource->field174.empty())
+    if (m_resource->m_avecPrimitives[CResObject::PRIMLIST_MESH].empty())
         return;
 
-    int slotCount = Resource_GetMaterialSlotCount_BC8050(m_resource, m_materialSet);
+    int slotCount = m_resource->GetMaterialCount(m_materialSet);
     if (slotCount <= 0)
         return;
 
     // Detection: scan source variant 0; only slots with a nonzero triangle count participate. The run
     // is rebuilt only if at least one of their primitives maps to a disabled runtime mesh.
     bool disabledFound = false;
-    LVector<SCRTGeometryMaterialSlotElem>::Type& sourceSlots0 = m_resource->materialSlots[0];
+    LVector<SCRTGeometryMaterialSlotElem>::Type& sourceSlots0 = m_resource->m_avecBatches[0];
     for (int slotIndex = 0; slotIndex < slotCount && !disabledFound; ++slotIndex)
     {
         SCRTGeometryMaterialSlotElem& sourceSlot = sourceSlots0[slotIndex];
         if (!sourceSlot.triangleCount)
             continue;
-        for (LVector<SCRTGeometryPrimitiveElem*>::Type::iterator pit = sourceSlot.primitives.begin();
+        for (LVector<CPrimMesh*>::Type::iterator pit = sourceSlot.primitives.begin();
              pit != sourceSlot.primitives.end(); ++pit)
         {
             // BUG: FindMeshByPrimitive result is dereferenced (+0x10) without a null check.
@@ -603,7 +601,7 @@ void CRTGeometry::BuildMaterialCoverage()
         if (outputSlots.empty())
             outputSlots.resize(slotCount);
 
-        LVector<SCRTGeometryMaterialSlotElem>::Type& sourceSlots = m_resource->materialSlots[variant];
+        LVector<SCRTGeometryMaterialSlotElem>::Type& sourceSlots = m_resource->m_avecBatches[variant];
 
         // The 56-byte range accumulator is shared across all output slots of this variant; its nested
         // vectors stay empty in this path. firstIndex/indexCount and runningIndex carry across slots.
@@ -638,18 +636,18 @@ void CRTGeometry::BuildMaterialCoverage()
                 tempRange.vertexCount = sourceRange.vertexCount;
                 tempRange.sourceRange = &sourceRange;
 
-                for (LVector<SCRTGeometryPrimitiveElem*>::Type::iterator ppit = sourceRange.primitives.begin();
+                for (LVector<CPrimMesh*>::Type::iterator ppit = sourceRange.primitives.begin();
                      ppit != sourceRange.primitives.end(); ++ppit)
                 {
-                    SCRTGeometryPrimitiveElem* primitive = *ppit;
+                    CPrimMesh* primitive = *ppit;
                     // BUG: result dereferenced (+0x10) without a null check.
                     CRTMesh* mesh = FindMeshByPrimitive(primitive);
 
                     int nIndices;
-                    if (!primitive->dynamicPairs.empty() && !primitive->dynamicTriples.empty())
-                        nIndices = 3 * static_cast<int>(primitive->triangles.size());   // dynamic: 6-byte triangles
+                    if (primitive->HasClothData())
+                        nIndices = 3 * static_cast<int>(primitive->m_vec6a.size());     // cloth: the 6-byte triangles
                     else
-                        nIndices = static_cast<int>(primitive->materialIndices[variant].size()); // WORD indices
+                        nIndices = static_cast<int>(primitive->m_wideVec[variant].size()); // the level's WORD indices
 
                     if (mesh->m_field10)          // enabled: extend the current run
                     {

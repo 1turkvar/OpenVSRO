@@ -19,6 +19,9 @@ template <class T> class CIBStatic;
 struct PrimGroup;
 struct PrimAniGroup;
 struct SResFileHeader;
+struct MtlMeshDataBatch;
+class CRTBranch;
+struct SCRTGeometryMaterialResourceElem;   // the CPrimMtrl render view (CRTGeometry.h)
 
 // CResObject (RTTI .?AVCResObject@@, vftable 0x00E0B5D0, 10 slots; objengine\ResObject.cpp). The
 // loaded resource-object file (.bsr): the material sets, meshes, skeleton, animations, the named mesh
@@ -34,8 +37,14 @@ public:
         PRIMLIST_MESH        = 0,     // m_avecPrimitives[0]: kind 1 (CPrimMesh)
         PRIMLIST_ANIMATION   = 1,     // m_avecPrimitives[1]: every other kind (the animations)
         KIND_MESH            = 1,
-        MESHKIND_STATIC      = 0x01,  // m_dwMeshKinds: a mesh without the 0x400 skinned format
-        MESHKIND_SKINNED     = 0x02   // m_dwMeshKinds: a 0x400-format (skinned) mesh
+        // m_dwMeshKinds (the passes the meshes need) / m_dwRenderPasses (the passes built):
+        PASS_MESH            = 0x01,  // a mesh without the lightmap vertex format: m_pVertexBuffer
+                                      // (bone-skinned when m_bSkinnedPass)
+        PASS_LIGHTMAP        = 0x02,  // a CPrimMesh::VERTEX_LIGHTMAP mesh: m_pLightmapVertexBuffer
+        PASS_CLOTH           = 0x04,  // m_dwRenderPasses only: cloth meshes counted as skinned
+                                      // (g_dwClothMeshAsSkinned) at the last build
+        FILEFLAG_KEEP_MESH_DATA = 0x01, // m_dwFileFlags
+        FILEFLAG_TWO_SIDED   = 0x02   // m_dwFileFlags: CObjRendererVS draws the object two-sided
     };
 
     typedef LVector<CPrim*>::Type                       PrimitiveVector;
@@ -44,6 +53,7 @@ public:
     typedef LVector<PrimAniGroup*>::Type                AnimGroupVector;
     typedef LHashMap<LString, PrimAniGroup*>::Type      AnimGroupMap;
     typedef LVector<SCRTGeometryMaterialSlotElem>::Type BatchVector;
+    typedef LVector<MtlMeshDataBatch*>::Type            MeshBatchVector;
 
     // 0xBE6210
     CResObject();
@@ -75,6 +85,13 @@ public:
     int  FindMaterialIndex(int nSet, const char* pszMaterial);
     // 0xBD04E0: acquire material set nSet by its name (bReload: release it first). Makes it current.
     BOOL LoadMaterialSet(unsigned int nSet, BOOL bReload);
+    // 0xBC7FF0: material nIndex of material set nSet (NULL: no such set / material).
+    SCRTGeometryMaterialResourceElem* GetMaterial(int nSet, DWORD nIndex);
+    // 0xBC8050: the number of materials in material set nSet (0: the set is not loaded).
+    int  GetMaterialCount(unsigned int nSet);
+    // The resource classification: the low word of the packed type (0, 1 and 5 follow the level of
+    // detail with their index buffers; CRTGeometry::GetIndexBufferVariant, BuildRenderBuffers).
+    WORD GetClassification() const   { return static_cast<WORD>(m_generalInfo.packedType); }
     // 0xBCB2D0: release material set nSet (tool programs only).
     void ReleaseMaterialSet(unsigned int nSet);
     // 0xBCB370: release all material sets.
@@ -127,15 +144,37 @@ public:
     // 0xBD2900: free the render buffers (nWhich 0: all, 1: the mesh pass, 2: the lightmap pass; the
     // index buffers go in every case).
     void ReleaseRenderBuffers(unsigned int nWhich);
+    // 0xBE7640: (re)build the vertex and index buffers and the batch slots of the current material set
+    // for pBranch's skeleton (NULL: unskinned). bForce drops the existing buffers first; a build is also
+    // skipped while the buffers already match. Returns 0 when a buffer cannot be created.
+    BOOL BuildRenderBuffers(CRTBranch* pBranch, BOOL bForce);
+
+private:
+    // 0xBD34D0: bind the skeleton of pBranch to every cloth mesh that is not a lightmap mesh.
+    void BindSkeletonToClothMeshes(CRTBranch* pBranch, BOOL bReset);
+    // 0xBE3940: one batch per material with its PASS_MESH meshes (skinned when pBranch is set), then the
+    // mesh-pass vertex buffer.
+    BOOL BuildMeshBatches(CRTBranch* pBranch, MeshBatchVector& vecBatches, BOOL bLod);
+    // 0xBE3BD0: one batch per material with its lightmap meshes, then the lightmap vertex buffer.
+    BOOL BuildLightmapBatches(MeshBatchVector& vecBatches, BOOL bLod);
+    // 0xBD3590: m_pVertexBuffer from the batches' skinned vertex blocks (XYZB2|NORMAL|TEX1|UBYTE4, 40 bytes).
+    BOOL CreateSkinnedVertexBuffer(MeshBatchVector& vecBatches);
+    // 0xBD37D0: m_pVertexBuffer from the batches' vertex blocks (XYZ|NORMAL|TEX1, 32 bytes).
+    BOOL CreateMeshVertexBuffer(MeshBatchVector& vecBatches);
+    // 0xBD39D0: m_pLightmapVertexBuffer from the batches' lightmap blocks (XYZ|NORMAL|TEX2, 40 bytes).
+    BOOL CreateLightmapVertexBuffer(MeshBatchVector& vecBatches);
+    // 0xBE6710: the index buffers (one per level of detail when bLod, else one) and the batch slots
+    // m_avecBatches / m_avecLightmapBatches from the batches' face data (body follows: 3.9 KB).
+    BOOL BuildRenderIndexBuffers(MeshBatchVector& vecMeshBatches, MeshBatchVector& vecLightmapBatches, BOOL bLod);
 
 public:
-    DWORD                     m_dwFileFlags;             // +0x000 .bsr header field 8: bit0 keep the mesh data in
-                                                         //        memory; FLAG_TWO_SIDED 0x02 (CObjRendererVS);
+    DWORD                     m_dwFileFlags;             // +0x000 .bsr header field 8: FILEFLAG_*: keep the mesh data in
+                                                         //        memory, FILEFLAG_TWO_SIDED (CObjRendererVS);
                                                          //        the destructor sets -1
     DWORD                     m_dwFileVersion;           // +0x008 .bsr header field 9 (the palette's stream tag)
     ObjGeneralInfo            m_generalInfo;             // +0x00C
-    DWORD                     m_dwRenderPasses;          // +0x038 SCRTGeometryResourceElem::PASS_*
-    DWORD                     m_dwMeshKinds;             // +0x03C MESHKIND_*
+    DWORD                     m_dwRenderPasses;          // +0x038 PASS_*
+    DWORD                     m_dwMeshKinds;             // +0x03C PASS_MESH / PASS_LIGHTMAP
     CVBStatic*                m_pVertexBuffer;           // +0x040 the mesh pass vertices
     CIBStatic<unsigned short>* m_apIndexBuffer[MATERIALSET_MAXCOUNT]; // +0x044 per level of detail
     CIBStatic<unsigned short>* m_pLightmapIndexBuffer;   // +0x058
@@ -160,10 +199,12 @@ public:
     D3DXVECTOR3               m_vBoundMin2;              // +0x29C section 7
     D3DXVECTOR3               m_vBoundMax2;              // +0x2A8
     BOOL                      m_bSectionsRead;           // +0x2B4 ReadFromArchive sets it, Clear resets it
-    BOOL                      m_bSkinnedPass;            // +0x2B8 SCRTGeometryResourceElem::dwSkinned
+    BOOL                      m_bSkinnedPass;            // +0x2B8 1: m_pVertexBuffer holds bone-skinned vertices
+                                                         //        (the build had a skeleton branch)
     BOOL                      m_bHasLocalMatrix;         // +0x2BC section 7
     D3DXMATRIX                m_matLocal;                // +0x2C0 identity unless read
-    DWORD                     m_dw300;                   // +0x300
+    CPrimBranch*              m_pBoundSkeleton;          // +0x300 the skeleton the mesh-pass buffers were built
+                                                         //        for (BuildRenderBuffers; NULL: unskinned)
     BOOL                      m_bHasClothMesh;           // +0x304 a mesh carries cloth data
     BOOL                      m_bHasSkinnedMesh;         // +0x308 a mesh carries skin weights
     unsigned int              m_nCurMaterialSet;         // +0x30C the last acquired material set

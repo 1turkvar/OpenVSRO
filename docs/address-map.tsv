@@ -25235,3 +25235,24 @@ sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
 sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
 sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
 sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage
+sro_client	0xbc7ff0	sub_BC7FF0	CResObject::GetMaterial
+sro_client	0xbc8050	sub_BC8050	CResObject::GetMaterialCount
+sro_client	0xbc4f80	sub_BC4F80	CPrimMtrlSet::GetMaterialCount (inline)
+sro_client	0xbf8610	sub_BF8610	CPrimMtrlSet::GetMaterial (inline)
+sro_client	0xbd34d0	sub_BD34D0	CResObject::BindSkeletonToClothMeshes
+sro_client	0xbd3590	sub_BD3590	CResObject::CreateSkinnedVertexBuffer
+sro_client	0xbd37d0	sub_BD37D0	CResObject::CreateMeshVertexBuffer
+sro_client	0xbd39d0	sub_BD39D0	CResObject::CreateLightmapVertexBuffer
+sro_client	0xbe3940	sub_BE3940	CResObject::BuildMeshBatches
+sro_client	0xbe3bd0	sub_BE3BD0	CResObject::BuildLightmapBatches
+sro_client	0xbe7640	sub_BE7640	CResObject::BuildRenderBuffers
+sro_client	0xbdf430	sub_BDF430	MtlMeshDataBatch::MtlMeshDataBatch
+sro_client	0xbdf5e0	sub_BDF5E0	g_poolMtlMeshDataBatch.New (CMemPool<MtlMeshDataBatch>::New)
+sro_client	0xbd63f0	sub_BD63F0	MtlMeshDataBatch::~MtlMeshDataBatch
+sro_client	0xbce140	sub_BCE140	MtlMeshDataBatch::SumVertexCounts
+sro_client	0xbd3440	sub_BD3440	MtlMeshDataBatch::FindCompatibleBlock
+sro_client	0xbe37e0	sub_BE37E0	MtlMeshDataBatch::AddMesh
+sro_client	0xbd4bb0	sub_BD4BB0	FaceDataBlock::ClearIndices (inline)
+sro_client	0xbdf570	sub_BDF570	g_poolFaceDataBlock.New (CMemPool<FaceDataBlock>::New)
+sro_client	0xbcb520	sub_BCB520	MeshDataBlock::GetVertexCount (inline)
+sro_client	0xbe08b0	sub_BE08B0	g_poolMeshDataBlock.New (CMemPool<MeshDataBlock>::New)
