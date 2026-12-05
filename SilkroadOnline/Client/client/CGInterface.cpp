@@ -10,11 +10,19 @@
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "SCharDependentDataView.h"             // g_charDependentDataView
-#include "ClientOptions.h"                      // FillDefaultHotkeyVKs
+#include "ClientOptions.h"                      // FillDefaultHotkeyVKs / LoadClientOptions
+#include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
+#include "CControler.h"                         // g_pControler
+#include "CICPlayer.h"                          // g_pLocalPlayer
+#include "SFrPvpWndView.h"
+#include "SNIFCommunityWndView.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free
 #include <new>                                  // placement new
+#include <stdio.h>                              // vswprintf_s
+#include <stdarg.h>
+#include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 extern CSkillCoolTimeManager* (__thiscall* CSkillCoolTimeManager_Construct)(void* pMemory);        // 0x9BB080
@@ -35,6 +43,15 @@ extern bool (__thiscall* CIFSystemMessage_IsMessageTypeEnabled)(CIFWnd* pWnd, in
 extern void (__thiscall* CIFSystemMessage_AppendFilteredMessage)(CIFWnd* pWnd, int nAlpha, DWORD dwColor,
                                                                  const wchar_t* pszText, int nArg4,
                                                                  int nArg5);                       // 0x7B89E0
+extern void (__thiscall* CIFSystemMessage_DispatchSystemMessage)(CIFWnd* pWnd, char cType, int nTextId,
+                                                                 DWORD dwColor, int nArg4, int nArg5); // 0x7B8B40
+// CIFNotify (controls 35 / 42): show a notice line.
+extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
+// CIFPlayerMiniInfo (control 11): the Hwan gauge animation.
+extern void (__thiscall* CIFPlayerMiniInfo_SetBerserkAnimation)(CIFWnd* pWnd, BYTE bAnimate);      // 0x7B4F40
+// CAlramGuideMgrWnd (control 158): the guide icons by control id.
+extern CGWnd* (__thiscall* CAlramGuideMgrWnd_GetOrCreateGuideWindow)(CGWnd* pManager, int nControlId); // 0x65C6F0
+extern void (__thiscall* CAlramGuideMgrWnd_RemoveGuideWindow)(CGWnd* pManager, int nControlId);        // 0x65C870
 
 // The message map of CGInterface (0xDB8D30; entries OnKeyDown 0x780610, OnKeyUp 0x78B660,
 // HandleMessageBoxResult 0x788840).
@@ -66,6 +83,21 @@ namespace
     const DWORD NIF_WORLD_MAP          = 28;
     const DWORD NIF_COMMUNITY          = 176;
     const DWORD TIMER_11               = 11;
+    const DWORD TIMER_CAMERA_TWEEN_A   = 4;
+    const DWORD TIMER_CAMERA_TWEEN_B   = 5;
+    const DWORD TIMER_22               = 22;
+    const int  CONTROL_PLAYER_MINI_INFO = 11;
+    const int  CONTROL_MAIN_POPUP      = 25;
+    const int  CONTROL_NOTIFY          = 35;
+    const int  CONTROL_NOTIFY_42       = 42;
+    const int  GUIDE_LETTER_ALARM      = 55;
+    const DWORD NIF_UNDER_MENU_BAR     = 175;
+    const DWORD NIF_SERVER_EVENT       = 180;
+    const DWORD NIF_FR_PVP             = 187;
+    const DWORD NIF_OPEN_MARKET        = 197;
+    const int  FR_PVP_RIGHT_MARGIN     = 207;
+    const int  FR_PVP_TOP              = 77;
+    const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
 
     const int   SYSTEM_MESSAGE_ALPHA   = 0xFF;
     const int   SYSTEM_MESSAGE_NOTICE  = 6;
@@ -493,4 +525,272 @@ void CGInterface::ShowSystemMessageByType(int nType, const wchar_t* pszText)
         return;
     const DWORD dwColor = ( nType == SYSTEM_MESSAGE_NOTICE ) ? COLOR_NOTICE : COLOR_DEFAULT;
     CIFSystemMessage_AppendFilteredMessage(pWnd, SYSTEM_MESSAGE_ALPHA, dwColor, pszText, 0, 1);
+}
+
+// --- system messages and notices ---
+
+// 0x778190
+void CGInterface::ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5)
+{
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
+        CIFSystemMessage_DispatchSystemMessage(pWnd, (char)nType, nTextId, dwColor, nArg4, nArg5);
+}
+
+// 0x778280
+void __cdecl CGInterface::ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5,
+                                                       const wchar_t* pszFormat, ...)
+{
+    wchar_t szText[SYSTEM_MESSAGE_FORMAT_CHARS];
+    va_list args;
+    va_start(args, pszFormat);
+    vswprintf_s(szText, SYSTEM_MESSAGE_FORMAT_CHARS, pszFormat, args);
+    va_end(args);
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(CONTROL_SYSTEM_MESSAGE, true) )
+        CIFSystemMessage_AppendFilteredMessage(pWnd, nAlpha, dwColor, szText, 0, nArg5);
+}
+
+// 0x77B580
+void CGInterface::ShowNotificationIfNonEmpty(const LWString* pText)
+{
+    if ( pText->empty() )
+        return;
+    CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY, true), pText);
+}
+
+// 0x77B5B0
+void CGInterface::ShowNotificationIfNonEmpty42(const LWString* pText)
+{
+    if ( pText->empty() )
+        return;
+    CIFNotify_ShowNotification(m_windows.FindValueByKey(CONTROL_NOTIFY_42, true), pText);
+}
+
+// 0x778AE0: the count goes into the local player; the gauge animates when forced, else a nonzero
+// count shows it still and 0 leaves the window alone.
+void CGInterface::SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce)
+{
+    g_pLocalPlayer->m_byHwanCount = byHwanCount;
+    BYTE bAnimate;
+    if ( bForce )
+        bAnimate = 1;
+    else if ( byHwanCount )
+        bAnimate = 0;
+    else
+        return;
+    CIFPlayerMiniInfo_SetBerserkAnimation(m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true), bAnimate);
+}
+
+// --- timers, cursor, camera tween ---
+
+// 0x778DA0
+void CGInterface::StopTimer22()
+{
+    m_dwCountdownValue = 0;
+    KillTimer(TIMER_22);
+}
+
+// 0x777EC0
+void CGInterface::SetBaseValue(int nValue)
+{
+    if ( m_n50C == -1 && (int)m_dw510 != nValue )
+        g_pControler->SetCursorResource(nValue);
+    m_dw510 = nValue;
+}
+
+// 0x78DB50: restart timers 4 and 5 with the new periods; the tween progress starts at 0.
+void CGInterface::StartCameraTween(int nKind, int nRange, int nTimer4Period, int nTimer5Period)
+{
+    m_adwTimerState[0] = nKind;
+    m_adwTimerState[1] = nTimer4Period;
+    m_dw420 = nRange;
+    m_adwTimerState[3] = nRange;
+    m_adwTimerState[2] = nTimer5Period;
+    if ( HasTimer(TIMER_CAMERA_TWEEN_A) )
+        KillTimer(TIMER_CAMERA_TWEEN_A);
+    if ( HasTimer(TIMER_CAMERA_TWEEN_B) )
+        KillTimer(TIMER_CAMERA_TWEEN_B);
+    m_f418 = 0.0f;
+    m_f41C = 0.0f;
+    AddTimer(TIMER_CAMERA_TWEEN_A, m_adwTimerState[1]);
+    AddTimer(TIMER_CAMERA_TWEEN_B, m_adwTimerState[2]);
+    m_by424 = 1;
+}
+
+// --- option file ---
+
+// 0x77C190: only the hotkey table and the option byte are kept; the other option sets are read into
+// defaults and dropped.
+BOOL CGInterface::LoadControlSettings()
+{
+    SDisplaySettings displaySettings;
+    SGameOptions gameOptions;
+    SAudioOptions audioOptions;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_MUSIC] = 30;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_EFFECT] = 50;
+    audioOptions.anVolume[SAudioOptions::CHANNEL_ENVIRONMENT] = 50;
+    audioOptions.abMute[SAudioOptions::CHANNEL_MUSIC] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_EFFECT] = 0;
+    audioOptions.abMute[SAudioOptions::CHANNEL_ENVIRONMENT] = 0;
+    BYTE byOptionFlag = 0;
+
+    char szPath[512];
+    StringCchPrintfA(szPath, sizeof(szPath), "%s\\Setting\\%s", g_pMainFrame->m_szProgramDir, "SROptionSet.dat");
+    if ( !LoadClientOptions(szPath, &displaySettings, &audioOptions, &gameOptions, m_adwPrimaryKeyBinding,
+                            &byOptionFlag) )
+        return FALSE;
+    WriteInterfaceOptionByte((char)byOptionFlag);
+    return TRUE;
+}
+
+// --- window helpers ---
+
+// 0x798D00
+CIFMainPopup* CGInterface::GetMainPopup()
+{
+    // A CIFMainPopup (unported) registered as control 25.
+    return reinterpret_cast<CIFMainPopup*>(m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true));
+}
+
+// 0x7994E0
+CNIFUnderMenuBar* CGInterface::GetUnderMenuBar()
+{
+    // A CNIFUnderMenuBar (unported) registered as NIF interface 175.
+    return reinterpret_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
+}
+
+// 0x799A10
+SFrPvpWndView* CGInterface::GetFrPvpWnd()
+{
+    // The free-PVP window (unported) registered as NIF interface 187.
+    return reinterpret_cast<SFrPvpWndView*>(g_NInterfaceResource.GetInterface(NIF_FR_PVP));
+}
+
+// 0x7994F0: the tab window of the community window (no NULL test, as the original).
+CGWnd* CGInterface::GetCommunityTabWnd()
+{
+    return reinterpret_cast<SNIFCommunityWndView*>(g_NInterfaceResource.GetInterface(NIF_COMMUNITY))->pTabWnd;
+}
+
+// 0x798B70
+void CGInterface::CenterWndOnScreen(CGWnd* pWnd, int nUnused)
+{
+    const SDisplayConfig* pDisplay = GetCurrentDisplayConfig();
+    const int nCenterX = pDisplay->nScreenWidth / 2;
+    const int nCenterY = pDisplay->nScreenHeight / 2;
+    RECT rc;
+    pWnd->GetRect(&rc);   // {x, y, cx, cy}
+    static_cast<CIFWnd*>(pWnd)->MoveToAlias(nCenterX - rc.right / 2, nCenterY - rc.bottom / 2);   // slot 39
+}
+
+// 0x798FE0
+void CGInterface::ToggleLetterAlarmIcon(BYTE bOn)
+{
+    CGWnd* pManager = GetAlarmGuideManager();
+    if ( bOn )
+        CAlramGuideMgrWnd_GetOrCreateGuideWindow(pManager, GUIDE_LETTER_ALARM);
+    else
+        CAlramGuideMgrWnd_RemoveGuideWindow(pManager, GUIDE_LETTER_ALARM);
+}
+
+// 0x799C30
+void CGInterface::ToggleOpenMarketResources(BYTE bOpen)
+{
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET);   // inlined 0x7999A0
+    if ( bOpen )
+    {
+        if ( !pWnd )
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\open_market_2.2dt", this, false);
+    }
+    else if ( pWnd )
+    {
+        g_NInterfaceResource.RemoveInterface(NIF_OPEN_MARKET);
+    }
+}
+
+// 0x799CC0
+void CGInterface::ToggleFrPvpWnd(BYTE bOpen)
+{
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_FR_PVP);
+    if ( bOpen )
+    {
+        if ( !pWnd )
+            g_NInterfaceResource.LoadInterfaceFile("res_ui\\frpvp.2dt", this, false);
+        if ( g_NInterfaceResource.GetInterface(NIF_FR_PVP) )
+            PositionFrPvpWnd();
+    }
+    else if ( pWnd )
+    {
+        g_NInterfaceResource.RemoveInterface(NIF_FR_PVP);
+    }
+}
+
+// 0x799A20
+void CGInterface::PositionFrPvpWnd()
+{
+    if ( !g_NInterfaceResource.GetInterface(NIF_FR_PVP) )
+        return;
+    const int x = GetCurrentDisplayConfig()->nScreenWidth - FR_PVP_RIGHT_MARGIN;
+    if ( CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_FR_PVP) )
+        pWnd->MoveTo(x, FR_PVP_TOP);   // slot 38
+}
+
+// 0x79E5E0
+void CGInterface::FocusServerEventWnd()
+{
+    if ( !g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT) )   // inlined 0x799490
+        return;
+    g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT)->ToggleVisible();
+    OnWndToggled(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT));   // the twin 0x79AB80
+}
+
+// 0x79A7E0
+void CGInterface::OnWndToggled(CGWnd* pWnd)
+{
+    if ( !IsVisible() )
+        return;
+    if ( pWnd->IsVisible() )
+    {
+        pWnd->RequestTailReorder();   // slot 20
+        RaiseOverlayWindows();
+        g_pSoundBody->PlayUiSound(L"snd_window_open");
+    }
+    else
+    {
+        g_pSoundBody->PlayUiSound(L"snd_window_close");
+    }
+}
+
+// --- the open-market windows ---
+
+// 0x7795E0
+void CGInterface::DestroyWindow520()
+{
+    if ( m_pOpenMarket )
+    {
+        m_pOpenMarket->~CNIFWnd();   // slot 2, flags 1: then MemCacheFree
+        MemCacheFree(m_pOpenMarket);
+        m_pOpenMarket = NULL;
+    }
+}
+
+// 0x779610
+void CGInterface::DestroyWindow521()
+{
+    if ( m_pOpenMarketRegister )
+    {
+        m_pOpenMarketRegister->~CNIFWnd();
+        MemCacheFree(m_pOpenMarketRegister);
+        m_pOpenMarketRegister = NULL;
+    }
+}
+
+// 0x779640
+void CGInterface::DestroyWindow522()
+{
+    if ( m_pOpenMarketBalance )
+    {
+        m_pOpenMarketBalance->~CNIFWnd();
+        MemCacheFree(m_pOpenMarketBalance);
+        m_pOpenMarketBalance = NULL;
+    }
 }

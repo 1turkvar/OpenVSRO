@@ -26037,3 +26037,27 @@ sro_client	0x609a80	sub_609A80	CNIFSummonPartyUserSlot::DispatchInputTree
 sro_client	0x60a100	sub_60A100	CNIFSummonPartyUserSlot::OnBindControls
 sro_client	0x607c20	sub_607C20	CNIFSummonPartyUserSlot::StartSummonCooldown
 sro_client	0x608780	sub_608780	CNIFSummonPartyUserSlot::SetEntry
+sro_client	0x778190	sub_778190	CGInterface::ShowSystemMessage
+sro_client	0x778280	sub_778280	CGInterface::ShowSystemMessageColorFormat
+sro_client	0x77b580	sub_77B580	CGInterface::ShowNotificationIfNonEmpty
+sro_client	0x77b5b0	sub_77B5B0	CGInterface::ShowNotificationIfNonEmpty42
+sro_client	0x778ae0	sub_778AE0	CGInterface::SetAutoFlagNotifyWnd11
+sro_client	0x778da0	sub_778DA0	CGInterface::StopTimer22
+sro_client	0x777ec0	sub_777EC0	CGInterface::SetBaseValue
+sro_client	0x78db50	sub_78DB50	CGInterface::StartCameraTween
+sro_client	0x77c190	sub_77C190	CGInterface::LoadControlSettings
+sro_client	0x798d00	sub_798D00	CGInterface::GetMainPopup
+sro_client	0x7994e0	sub_7994E0	CGInterface::GetUnderMenuBar
+sro_client	0x799a10	sub_799A10	CGInterface::GetFrPvpWnd
+sro_client	0x7994f0	sub_7994F0	CGInterface::GetCommunityTabWnd
+sro_client	0x798b70	sub_798B70	CGInterface::CenterWndOnScreen
+sro_client	0x798fe0	sub_798FE0	CGInterface::ToggleLetterAlarmIcon
+sro_client	0x799c30	sub_799C30	CGInterface::ToggleOpenMarketResources
+sro_client	0x799cc0	sub_799CC0	CGInterface::ToggleFrPvpWnd
+sro_client	0x799a20	sub_799A20	CGInterface::PositionFrPvpWnd
+sro_client	0x79e5e0	sub_79E5E0	CGInterface::FocusServerEventWnd
+sro_client	0x79a7e0	sub_79A7E0	CGInterface::OnWndToggled
+sro_client	0x79ab80	sub_79AB80	CGInterface::OnWndToggled (twin)
+sro_client	0x7795e0	sub_7795E0	CGInterface::DestroyWindow520
+sro_client	0x779610	sub_779610	CGInterface::DestroyWindow521
+sro_client	0x779640	sub_779640	CGInterface::DestroyWindow522

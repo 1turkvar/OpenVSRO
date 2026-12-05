@@ -28,9 +28,7 @@ class CSkillCoolTimeManager;   // unported (SkillCoolTimeManager.cpp)
 class CSkillRunTimeManager;    // unported
 class CAutoPotion;             // unported
 class CBattleArenaMgr;         // unported
-class CNIFOpenMarket;          // unported
-class CNIFOpenMarketRegistrationWnd;
-class CNIFOpenMarketBalanceWnd;
+class CNIFWnd;
 class CIFMainPopup;            // unported
 class CNIFUnderMenuBar;        // unported
 class CIFMessageBox;
@@ -118,11 +116,50 @@ public:
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
     BOOL  SetPendingResource(DWORD dwResource);
-    // 0x779430 / 0x7795E0 / 0x779610 / 0x779640: delete the auxiliary object / open-market windows.
+    // 0x779430: delete the auxiliary object (CBattleArenaMgr, unported; its slot 0 is the deleting
+    // destructor) - not ported yet.
     void  DestroyAuxiliaryObject();
+    // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();
     void  DestroyWindow522();
+    // 0x778280 (cdecl varargs): a formatted line in the system message window (control 68), appended
+    // with alpha nAlpha, colour dwColor and the append flag nArg5.
+    void __cdecl ShowSystemMessageColorFormat(int nAlpha, DWORD dwColor, int nArg5, const wchar_t* pszFormat, ...);
+    // 0x778190: dispatch the system message nTextId of type nType to the system message window.
+    void  ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5);
+    // 0x778AE0: show the Hwan gauge count byHwanCount (stored in the local player) on the player info
+    // window (control 11); bForce animates it even at 0.
+    void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int bForce);
+    // 0x778DA0: clear the countdown value and stop timer 22.
+    void  StopTimer22();
+    // 0x777EC0: remember the cursor resource nValue; while no override is set (m_n50C == -1) a changed
+    // value goes to the controller at once.
+    void  SetBaseValue(int nValue);
+    // 0x77B580 / 0x77B5B0: show pText in the notice window 35 / 42 unless it is empty.
+    void  ShowNotificationIfNonEmpty(const LWString* pText);
+    void  ShowNotificationIfNonEmpty42(const LWString* pText);
+    // 0x77C190: read the hotkey table (+0x514) and the interface option byte from
+    // Setting\SROptionSet.dat; FALSE when the file does not open.
+    BOOL  LoadControlSettings();
+    // 0x798B70 (stdcall, this unused): centre the interface window pWnd on the screen (slot 39).
+    void  CenterWndOnScreen(CGWnd* pWnd, int nUnused);
+    // 0x78DB50: start the camera tween (kind, range, the periods of timers 4 and 5).
+    void  StartCameraTween(int nKind, int nRange, int nTimer4Period, int nTimer5Period);
+    // 0x798FE0: add / remove the letter alarm guide icon (55) on the alarm guide manager.
+    void  ToggleLetterAlarmIcon(BYTE bOn);
+    // 0x799C30: load / remove the open-market interface (197, res_ui\open_market_2.2dt).
+    void  ToggleOpenMarketResources(BYTE bOpen);
+    // 0x799CC0: load (and place) / remove the free-PVP interface (187, res_uirpvp.2dt).
+    void  ToggleFrPvpWnd(BYTE bOpen);
+    // 0x799A20: put the free-PVP window at (screen width - 207, 77).
+    void  PositionFrPvpWnd();
+    // 0x79E5E0: when the server-event window (NIF 180) exists, toggle it and bring it up.
+    void  FocusServerEventWnd();
+    // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
+    // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
+    // sound.
+    void  OnWndToggled(CGWnd* pWnd);
     // 0x778DC0: start timer 11 with the period dwPeriod.
     void  StartTimer11(DWORD dwPeriod);
     // 0x77E0A0 / 0x77E0B0
@@ -140,33 +177,20 @@ public:
 
     // --- not ported yet (bodies in later units; see the queue release notes) ---
     void  ClearEntryMap();                                                  // 0x785060
-    void  LoadControlSettings();                                            // 0x77C190
     void  SetSelectedTarget(CIGIDObject* pTarget);                          // 0x778650 (NULL: none)
-    void  ShowSystemMessage(int nType, int nTextId, DWORD dwColor, int nArg4, int nArg5);   // 0x778190
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  SetAutoFlagNotifyWnd11(BYTE byHwanCount, int nZero);              // 0x778AE0
-    void  StopTimer22();                                                    // 0x778DA0
+    void  RaiseOverlayWindows();                                            // 0x79A620 (OnWndToggled)
     void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
-    void  SetBaseValue(int nValue);                                         // 0x777EC0
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
-    void  ShowNotificationIfNonEmpty(const LWString* pText);                // 0x77B580
-    void  ShowNotificationIfNonEmpty42(const LWString* pText);              // 0x77B5B0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
-    void  StartCameraTween(int nKind, int nRange, int nDurationMs, int nStepMs);   // 0x78DB50
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
-    void  CenterWndOnScreen(CGWnd* pWnd, int nParam);                       // 0x798B70
     void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
-    void  ToggleLetterAlarmIcon(BYTE bOn);                                  // 0x798FE0
-    void  ToggleOpenMarketResources(BYTE bOpen);                            // 0x799C30
-    void  ToggleFrPvpWnd(BYTE bOpen);                                       // 0x799CC0
-    void  OnWndToggled(CIFWnd* pWnd);                                       // 0x79A7E0
     void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270
     void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580
     void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
-    void  FocusServerEventWnd();                                            // 0x79E5E0
 
 public:
     CInterfaceResource m_windows;                 // +0x36C the panels (resinfo\ginterface.txt), by control id
@@ -324,9 +348,9 @@ public:
     DWORD  m_dw814;                               // +0x814
     DWORD  m_dwPendingResource;                   // +0x818 SetPendingResource / LoadPendingResource 0x779340
     CBattleArenaMgr* m_pBattleArena;              // +0x81C GetOrCreateAuxiliaryObject 0x7793C0 (CICharactor::UpdateNameColor tests it)
-    CNIFOpenMarket*                m_pOpenMarket;          // +0x820 GetOrCreateWindow520
-    CNIFOpenMarketRegistrationWnd* m_pOpenMarketRegister;  // +0x824 GetOrCreateWindow521
-    CNIFOpenMarketBalanceWnd*      m_pOpenMarketBalance;   // +0x828 GetOrCreateWindow522
+    CNIFWnd* m_pOpenMarket;                       // +0x820 a CNIFOpenMarket (unported; GetOrCreateWindow520)
+    CNIFWnd* m_pOpenMarketRegister;               // +0x824 a CNIFOpenMarketRegistrationWnd (GetOrCreateWindow521)
+    CNIFWnd* m_pOpenMarketBalance;                // +0x828 a CNIFOpenMarketBalanceWnd (GetOrCreateWindow522)
     BYTE   m_bDragging;                           // +0x82C HandleMouseInput
     BYTE   m_bDragMoved;                          // +0x82D
     BYTE   abyPad82E[2];
