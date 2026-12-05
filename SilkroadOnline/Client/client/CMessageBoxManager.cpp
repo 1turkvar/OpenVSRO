@@ -2,9 +2,7 @@
 
 #include "CGWnd.h"
 #include "CIFMessageBox.h"   // CIFMessageBox, g_CIFMessageBoxRuntimeClass (0x00EE95A0)
-
-// 0x79A620 (free, unported): close every popup window of the interface.
-extern void CloseAllPopupWnds();
+#include "CGInterface.h"     // g_pCGInterface (RaiseOverlayWindows)
 
 // 0x6EBF50
 CMessageBoxManager::CMessageBoxManager()
@@ -68,7 +66,7 @@ CIFMessageBox* CMessageBoxManager::CreateMessageBox(CGWnd* pParent, int nType, D
     pBox->m_dwTargetId = dwTargetId;                // inline setter 0x63B6C0
     pBox->SetupMessageBox(nType, dwParam);
     m_listBoxes.push_back(pBox);
-    CloseAllPopupWnds();
+    g_pCGInterface->RaiseOverlayWindows();         // 0x79A620 on the singleton
     return pBox;
 }
 
