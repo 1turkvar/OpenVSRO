@@ -34,10 +34,6 @@ extern CShaderBlock* (__thiscall* CShaderBlockManager_GetOrLoadShaderBlock)(CSha
                                                                             const LString* pPath);       // 0xC59650
 extern BOOL (__thiscall* CShaderBlockManager_ResolveDefines)(CShaderBlockManager* pManager, const LString* pDefines,
                                                              LString* pSource);                          // 0xC57B50
-// 0xC39F70 (CRTGeometry, index GetAnimationGroup): the texture of a material - the m_materialOverrides
-// entry of (materialSet << 16 | materialId) when its object (an unmodelled type, vtable slot 2) has
-// one, else the resource material's (0xBF8280).
-extern IDirect3DBaseTexture9* (__thiscall* CRTGeometry_GetMaterialTexture)(CRTGeometry* pGeometry, DWORD dwMaterialId);
 // Skeleton branch lookups (as in CCompoundObj.cpp).
 extern CRTBranch* (__thiscall* Skeleton_FindBranch)(CRTSkeleton* skeleton, DWORD branchId);        // 0xBF0580
 extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton);                  // 0xC4C2E0
@@ -1074,7 +1070,7 @@ void CObjRendererVS::RenderStaticMeshes()
             ApplyMaterialFlags(dwFlags);
             SetMaterialColorConstants(pMaterial->diffuse);
         }
-        SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        SetMaterialTexture(dwFlags, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
 
         const D3DCOLOR dwBlendColor = GetBlendColor();
         ApplyColorBlend(dwBlendColor, dwFlags);
@@ -1119,14 +1115,14 @@ void CObjRendererVS::RenderLightmapPass(const D3DXMATRIX* pWorld, BOOL bSingleOb
         if (bSingleObject)
         {
             const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
-            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+            g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
             dwFlags = m_dwModifierFlags | (pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED);
             if (!(dwFlags & MTRL_KEEP_STATES))
             {
                 ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
                 g_RStateMgr.m_pDevice->SetMaterial(AsD3DMaterial(pMaterial));
             }
-            if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+            if (!m_pCurrentGeometry->GetMaterialTexture(nMaterial))
                 SetUntexturedLightmapStages();
         }
         else
@@ -1171,7 +1167,7 @@ void CObjRendererVS::RenderLightmappedMeshes()
         if (!slot.triangleCount)
             continue;
         const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
-        g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
         DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
         SelectVertexShader(TECHNIQUE_LIGHTMAP, SelectMaterialLight(dwFlags), TEXCOORD_TEXTURE0);
         if (m_pModDriver)
@@ -1181,7 +1177,7 @@ void CObjRendererVS::RenderLightmappedMeshes()
             ApplyMaterialFlags(dwFlags & ~MTRL_MODULATE2X);
             SetMaterialColorConstants(pMaterial->diffuse);
         }
-        if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+        if (!m_pCurrentGeometry->GetMaterialTexture(nMaterial))
             SetUntexturedLightmapStages();
 
         const D3DCOLOR dwBlendColor = GetBlendColor();
@@ -1259,7 +1255,7 @@ void CObjRendererVS::RenderDynamicMeshes()
                                                       &dwStartIndex);
         if (bVertices && bIndices)
         {
-            SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, pBatch->materialId));
+            SetMaterialTexture(dwFlags, m_pCurrentGeometry->GetMaterialTexture(pBatch->materialId));
             const D3DCOLOR dwBlendColor = GetBlendColor();
             ApplyColorBlend(dwBlendColor, dwFlags);
             g_RStateMgr.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, nBaseVertex, 0, pBatch->usedVertexCount, dwStartIndex,
@@ -1299,7 +1295,7 @@ void CObjRendererVS::RenderSkinnedPass(const D3DXMATRIX* pWorld, BOOL bSingleObj
         const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
         if (bSingleObject)
         {
-            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+            g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
             dwFlags = pMaterial->dwMaterialFlags & ~MTRL_TWO_SIDED;
             ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
             SetMaterialColorConstants(pMaterial->diffuse);
@@ -1368,7 +1364,7 @@ void CObjRendererVS::RenderSkinnedMeshes()
             ApplyMaterialFlags(dwFlags);
             SetMaterialColorConstants(pMaterial->diffuse);
         }
-        SetMaterialTexture(dwFlags, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        SetMaterialTexture(dwFlags, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
 
         const D3DCOLOR dwBlendColor = GetBlendColor();
         ApplyColorBlend(dwBlendColor, dwFlags);
@@ -1413,7 +1409,7 @@ void CObjRendererVS::RenderDynamicMeshPass(BOOL bSingleObject)
             // The batch's texture, then the geometry's for its material (the original also looks the
             // material record up here and drops it).
             g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(pBatch->materialHandle));
-            g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, pBatch->materialId));
+            g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(pBatch->materialId));
             ApplyMaterialFlags(dwFlags | MTRL_MODULATE2X);
             // The batch's material becomes the model's (diffuse, specular, power).
             SetCompoundVec4(pObject->m_material.rgba[0], pBatch->diffuse);
@@ -1461,7 +1457,7 @@ void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
         if (!slot.triangleCount)
             continue;
         const SCRTGeometryMaterialResourceElem* pMaterial = FindMaterial(m_pCurrentGeometry, nMaterial);
-        g_RStateMgr.SetTexture(0, CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial));
+        g_RStateMgr.SetTexture(0, m_pCurrentGeometry->GetMaterialTexture(nMaterial));
         DWORD dwFlags = m_dwModifierFlags | pMaterial->dwMaterialFlags;
         if (g_GlobalObj.GetOption1A8() && (dwFlags & MTRL_SELF_LIT_AT_NIGHT))
             g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -1481,7 +1477,7 @@ void CObjRendererVS::RenderLightmappedMeshesFixedFunction()
                 g_RStateMgr.m_pDevice->SetMaterial(AsD3DMaterial(pMaterial));
             }
         }
-        if (!CRTGeometry_GetMaterialTexture(m_pCurrentGeometry, nMaterial))
+        if (!m_pCurrentGeometry->GetMaterialTexture(nMaterial))
             SetUntexturedLightmapStages();
 
         const D3DCOLOR dwBlendColor = GetBlendColor();

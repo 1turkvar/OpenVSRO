@@ -32267,3 +32267,4 @@ sro_client	0xa4a470	sub_A4A470	CClassLink<CIDecoMoveObj>::~CClassLink
 sro_client	0xa49e70	sub_A49E70	CClassLink<CIDecoMoveObj>::Unlink
 sro_client	0xa4a480	sub_A4A480	CClassLink<CIDecoMoveObj>::~CClassLink scalar deleting destructor (vslot 0)
 sro_client	0xa4b3d0	sub_A4B3D0	CIDecoMoveObj::~CIDecoMoveObj scalar deleting destructor (vslot 2)
+sro_client	0xc39f70	sub_C39F70	CRTGeometry::GetMaterialTexture
