@@ -34350,3 +34350,8 @@ sro_client	0xcb80f0	sub_CB80F0	SRefCache<LString,CEFMesh*>::~SRefCache (compiler
 sro_client	0xcb8210	sub_CB8210	SRefCache<LString,CPrimAnimation*>::~SRefCache (compiler-generated)
 sro_client	0xd7bc90	sub_D7BC90	CharacterVisualChange::CDataManager::~CDataManager (static destructor of the 0xEE73C0 instance)
 sro_client	0x9c8ab0	sub_9C8AB0	CClassLink<CICharactor>::~CClassLink
+sro_client	0xc85800	sub_C85800	CInstPool<CEFElement>::~CInstPool
+sro_client	0xc027f0	sub_C027F0	CVBDynamic::~CVBDynamic (scalar deleting)
+sro_client	0xc02690	sub_C02690	CVBDynamic::~CVBDynamic (scalar deleting, this-adjustor thunk of the +0x18 base)
+sro_client	0xc02a70	sub_C02A70	CVBStatic::~CVBStatic (scalar deleting)
+sro_client	0xc02750	sub_C02750	CVBStatic::~CVBStatic (scalar deleting, this-adjustor thunk of the +0x18 base)
