@@ -16,6 +16,10 @@ struct SInterfaceNetSenderView
     void SendUIEvent(SUIEventInfo* pEvent);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x823290 / 0x8234F0 (index SendOp7519 / SendOp751D): the party summon / leave the dungeon
+    // (CIF_NPCTalk, dwNpcId: the NPC talked with).
+    void SendPartySummonRequest(DWORD dwNpcId);
+    void SendDungeonExit(DWORD dwNpcId);
     // 0x822D10 (index SendPacket74E0): request 0x74E0, the Egypt shrine reputation state
     // (CNIFConfirmReputation's timer).
     void SendShrineStateRequest();
@@ -49,6 +53,40 @@ struct SInterfaceNetSenderView
     void SendExchangeCancel();
     // 0x81DB80 (index SendOp3080Type1Value): request 0x3080 {1, byAnswer}, answer the exchange request.
     void SendExchangeAnswer(BYTE byAnswer);
+    // The NPC talk requests (CIF_NPCTalk; dwNpcId: the unique id of the NPC talked with), in address
+    // order:
+    // 0x81DDF0 (index SendTeleportRequest): teleport through the gate dwNpcId to dwTarget (nMode 1:
+    // the resurrect point, 2: a teleport target, 5: the reverse portal).
+    void SendTeleportRequest(DWORD dwNpcId, DWORD dwTarget, int nMode);
+    // 0x81F1A0 / 0x81F270 (index SendOp70E1 / SendOp70E2): join the job byJobType / withdraw from the
+    // job.
+    void SendJobJoin(DWORD dwNpcId, BYTE byJobType);
+    void SendJobWithdraw(DWORD dwNpcId);
+    // 0x81F330 (index SendOp70E4): the job ranking of byJobType (bContribution: the contribution
+    // ranking instead of the job ranking).
+    void SendJobRankRequest(DWORD dwNpcId, BYTE byJobType, int bContribution);
+    // 0x81F410 / 0x81F4E0 (index SendOp70E5 / SendOp70E6): the job outcome (nKind 0 hunter, 1 all) /
+    // the old job information.
+    void SendJobOutcomeRequest(DWORD dwNpcId, int nKind);
+    void SendJobInfoOldRequest(DWORD dwNpcId);
+    // 0x81FE80 / 0x81FF50 (index SendOp7103 / SendOp7105): release the guild master dwMasterId / the
+    // guild master leaves.
+    void SendGuildMasterRelease(DWORD dwNpcId, DWORD dwMasterId);
+    void SendGuildMasterLeave(DWORD dwNpcId);
+    // 0x820010 (index SendOp7106): vote for the master release dwVoteId.
+    void SendGuildMasterReleaseVote(DWORD dwVoteId);
+    // 0x820600 (index SendOp7114): the guild war compensation.
+    void SendGuildWarCompensation(DWORD dwNpcId);
+    // 0x8206C0 (index SendOp7501): the guild GP history.
+    void SendGuildGPHistoryRequest(DWORD dwNpcId);
+    // 0x820780 (index SendOp7113): take the guild war compensation (the box answer).
+    void SendGuildWarCompensationAccept(DWORD dwNpcId);
+    // 0x821920 (index RequestWinterEventExchange): the Christmas event exchange.
+    void RequestWinterEventExchange();
+    // 0x821E40 (index SendOp7470): open the training camp.
+    void SendTrainingCampOpen(DWORD dwNpcId);
+    // 0x8222E0 (index SendOp7478): the training camp honor ranking.
+    void SendTrainingCampRanking(DWORD dwNpcId);
     // 0x81DF20 (index SendOp70B1NameString): request 0x70B1 with the stall title *pTitle (ANSI).
     void SendStallOpen(const LWString* pTitle);
     // 0x81E0D0 / 0x81E250 (index SendOp70B2 / SendOp70B5): request 0x70B2 close the own stall / 0x70B5

@@ -42,7 +42,8 @@
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGameProcessView.h"                   // g_pGameProcess (0x00EED870)
 #include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
-#include "SNPCWindowView.h"                     // the NPC window's talk target (control 30)
+#include "CIF_NPCWindow.h"                      // the NPC window (control 30)
+#include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
 #include "CICNPC.h"                             // g_CICNPCRuntimeClass
@@ -3031,8 +3032,6 @@ void CGInterface::ToggleEnchantWnd(int bShow)
 
 // CIFQuestReward (38): the reward window is open.
 extern bool (__thiscall* CIFQuestReward_IsOpen)(CGWnd* pWnd);         // 0x6E4A60
-// CIF_NPCWindow (30): hide the storage windows the NPC opened.
-extern void (__thiscall* CIF_NPCWindow_HideStorageWindows)(CIFWnd* pWnd);   // 0x7058C0
 
 namespace
 {
@@ -3094,7 +3093,7 @@ void CGInterface::HandleEscape()
     }
     if ( m_by7B4 )
     {
-        CIF_NPCWindow_HideStorageWindows(m_windows.FindValueByKey(WND_NPC, true));
+        static_cast<CIF_NPCWindow*>(m_windows.FindValueByKey(WND_NPC, true))->HideStorageWindows();
         m_windows.FindValueByKey(WND_STORAGE, true)->CloseWindow();
         return;
     }
@@ -3246,7 +3245,7 @@ void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
 {
     CGWnd* pNpcWnd = m_pWnd30;
     if ( pNpcWnd->IsVisible()
-         && reinterpret_cast<SNPCWindowView*>(pNpcWnd)->dwTalkTargetId == dwTargetId )
+         && static_cast<CIF_NPCWindow*>(pNpcWnd)->GetNpcUniqueId() == dwTargetId )
     {
         SetActionFlag(0);
         return;
@@ -4039,9 +4038,7 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
 extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
-// CIFStorageRoom / the COS window / SCOSInfo (unported members).
-extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
-extern BYTE     (__thiscall* CIFStorageRoom_FindEmptySlotInTab)(CIFWnd* pStorage, int nSlot);         // 0x6CCE10
+// The COS window / SCOSInfo (unported members).
 extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
 extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
 // 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
@@ -4176,7 +4173,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         else
             break;
         op.dwObjectId = m_dwTalkNpcId;
-        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pStorage, nSrcSlot / kStorageTabSlots,
+        op.wQuantity = (WORD)static_cast<CIFStorageRoom*>(pStorage)->GetItem(nSrcSlot / kStorageTabSlots,
                                                      nSrcSlot % kStorageTabSlots)->GetOverlapCount();
         bSend = TRUE;
         break;
@@ -4209,8 +4206,8 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             break;
         case kAreaStorage:
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
-            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(m_windows.FindValueByKey(WND_STORAGE, true),
-                                                            nDstSlot);
+            op.bySlotTo = (BYTE)static_cast<CIFStorageRoom*>(m_windows.FindValueByKey(WND_STORAGE, true))
+                              ->FindEmptySlotNear(nDstSlot);
             op.byOperation = 2;
             op.dwObjectId = m_dwTalkNpcId;
             bSend = TRUE;
@@ -4306,7 +4303,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
                 break;
             }
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
-            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(pGuildStorage, nDstSlot);
+            op.bySlotTo = (BYTE)static_cast<CIFStorageRoom*>(pGuildStorage)->FindEmptySlotNear(nDstSlot);
             op.byOperation = 30;
             op.dwObjectId = m_dwTalkNpcId;
             bSend = TRUE;
@@ -4430,7 +4427,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
         else
             break;
         op.dwObjectId = m_dwTalkNpcId;
-        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pGuildStorage, nSrcSlot / kStorageTabSlots,
+        op.wQuantity = (WORD)static_cast<CIFStorageRoom*>(pGuildStorage)->GetItem(nSrcSlot / kStorageTabSlots,
                                                      nSrcSlot % kStorageTabSlots)->GetOverlapCount();
         bSend = TRUE;
         break;
@@ -4520,8 +4517,6 @@ void CGInterface::UpdateFollowCamera()
 // 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
 // grid); nFlags 1 also picks the objects marked unpickable.
 extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
-// 0x704050 (CIF_NPCWindow, index GetNpcName): the localized name of the NPC the window talks with.
-extern const LWString* (__thiscall* CIF_NPCWindow_GetNpcName)(CGWnd* pNpcWnd);                     // 0x704050
 // 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
 // active COS the command byCommand with the argument byArg.
 extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
@@ -4798,7 +4793,7 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
             }
             pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
             pTradeWnd->SetVisible(1);
-            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*CIF_NPCWindow_GetNpcName(m_pWnd30));
+            static_cast<CIFStoreForPackage*>(pTradeWnd)->SetTitleText(*static_cast<CIF_NPCWindow*>(m_pWnd30)->GetNpcName());
             POINT pt;
             pTradeWnd->GetPosition(&pt);
             pTradeWnd->MoveToAlias(pt.x, pt.y);
@@ -5571,7 +5566,7 @@ void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName,
     case CIFMessageBox::MSGBOX_SET_REBIRTH_POINT:
         if ( nAnswer == 1 )
         {
-            const DWORD dwNpcId = reinterpret_cast<SNPCWindowView*>(GetChildById(WND_NPC))->dwTalkTargetId;
+            const DWORD dwNpcId = static_cast<CIF_NPCWindow*>(GetChildById(WND_NPC))->GetNpcUniqueId();
             if ( BeginNetRequest(kOpRebirthAtNpc, FALSE) )
             {
                 CMsgStreamBuffer msg(kOpRebirthAtNpc);

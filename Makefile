@@ -1704,6 +1704,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CInterfaceResource.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCTalk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableAreaWithDeco.obj \

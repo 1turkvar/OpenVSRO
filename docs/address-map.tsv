@@ -28336,6 +28336,123 @@ sro_client	0x8819b0	sub_8819B0	CNetProcessIn::OnGuildDataReleased
 sro_client	0x881f30	sub_881F30	CNetProcessIn::OnResult2Error16
 sro_client	0x882280	sub_882280	CNetProcessIn::OnEquipmentSlot7
 sro_client	0x882de0	sub_882DE0	CNetProcessIn::OnInterfaceValues4AC
+sro_client	0x5b9180	sub_5B9180	CIF_NPCTalk::HasFunction
+sro_client	0x6f7260	sub_6F7260	SNPCTalkOption::SNPCTalkOption
+sro_client	0x6f7280	sub_6F7280	CIF_NPCTalk::DestroyObject
+sro_client	0x6f7330	sub_6F7330	CIF_NPCTalk::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6f7340	sub_6F7340	CIF_NPCTalk::OnWndMessage (vslot 19)
+sro_client	0x6f7350	sub_6F7350	CIF_NPCTalk::OnMouseWheel (vslot 36)
+sro_client	0x6f73b0	sub_6F73B0	CIF_NPCTalk (inlined m_pScroll->SetPos(0))
+sro_client	0x6f73c0	sub_6F73C0	CIF_NPCTalk::GetSelectedOption (inlined)
+sro_client	0x6f73d0	sub_6F73D0	CIF_NPCTalk::CloseSimpleMsgBox
+sro_client	0x6f7460	sub_6F7460	CIF_NPCTalk::GetRequest (inlined)
+sro_client	0x6f7470	sub_6F7470	CIF_NPCTalk::OpenFortressMap
+sro_client	0x6f74a0	sub_6F74A0	CIF_NPCTalk::SetGateUserCounts (inlined)
+sro_client	0x6f74c0	sub_6F74C0	CIF_NPCTalk::SetShrineEntrance (inlined)
+sro_client	0x6f77c0	sub_6F77C0	CIF_NPCTalk::OpenInputMsgBox
+sro_client	0x6f79c0	sub_6F79C0	CIF_NPCTalk::OnSimpleMsgBoxResult
+sro_client	0x6f7fc0	sub_6F7FC0	CIF_NPCTalk::AddScriptAnswer
+sro_client	0x6f8080	sub_6F8080	CIF_NPCTalk::AddScriptEnd
+sro_client	0x6f84d0	sub_6F84D0	CIF_NPCTalk::GetQuestColor
+sro_client	0x6f8560	sub_6F8560	CIF_NPCTalk::AddFlagWarOption
+sro_client	0x6f87b0	sub_6F87B0	CIF_NPCTalk::AddArenaOption
+sro_client	0x6f8cb0	sub_6F8CB0	CIF_NPCTalk::CreateSimpleMsgBoxByType
+sro_client	0x6f91b0	sub_6F91B0	CIF_NPCTalk::OnGuildNameEntered
+sro_client	0x6f9370	sub_6F9370	CIF_NPCTalk::ShowGuildMasterLeaveConfirmation
+sro_client	0x6f9510	sub_6F9510	CIF_NPCTalk::ShowGuildWarCompensation
+sro_client	0x6f98d0	sub_6F98D0	CIF_NPCTalk::AddReversePortalOptions
+sro_client	0x6fa110	sub_6FA110	CIF_NPCTalk::OnCreate (vslot 10)
+sro_client	0x6fa250	sub_6FA250	CIF_NPCTalk::OnInputMsgBoxResult
+sro_client	0x6faa70	sub_6FAA70	CIF_NPCTalk::ClearRowOption
+sro_client	0x6fabc0	sub_6FABC0	CIF_NPCTalk::ClearTalkLines
+sro_client	0x6fac20	sub_6FAC20	CIF_NPCTalk::AppendTeleportOptions
+sro_client	0x6fb530	sub_6FB530	CIF_NPCTalk::SetDialogText
+sro_client	0x6fb630	sub_6FB630	CIF_NPCTalk::AddShopEntries
+sro_client	0x6fc1c0	sub_6FC1C0	CIF_NPCTalk::SetupTalkMenu
+sro_client	0x6fc910	sub_6FC910	CIF_NPCTalk::GetDiscountedPrice
+sro_client	0x6fcd60	sub_6FCD60	CIF_NPCTalk::AddMenuOption
+sro_client	0x6fd3e0	sub_6FD3E0	CIF_NPCTalk::ShowTeleportList
+sro_client	0x6fdd40	sub_6FDD40	CIF_NPCTalk::ShowJobOutcome
+sro_client	0x6fdeb0	sub_6FDEB0	CIF_NPCTalk::AddJobMenuOptions
+sro_client	0x6fe030	sub_6FE030	CIF_NPCTalk::AddFortressOptions
+sro_client	0x6ff8d0	sub_6FF8D0	CIF_NPCTalk::HandleFortressOption
+sro_client	0x7001a0	sub_7001A0	CIF_NPCTalk::FinishMenu
+sro_client	0x700200	sub_700200	CIF_NPCTalk::AddFortressMenuOptions
+sro_client	0x700440	sub_700440	CIF_NPCTalk::BuildNpcMenu
+sro_client	0x701540	sub_701540	CIF_NPCTalk::ShowNpcMenu
+sro_client	0x701560	sub_701560	CIF_NPCTalk::ShowGuildSoldierAbilityMenu
+sro_client	0x701fb0	sub_701FB0	CIF_NPCTalk::~CIF_NPCTalk
+sro_client	0x702090	sub_702090	CIF_NPCTalk::GetClassMetadataAddress (vslot 0)
+sro_client	0x7020a0	sub_7020A0	CIF_NPCTalk::~CIF_NPCTalk (CTextBoard deleting thunk)
+sro_client	0x7020b0	sub_7020B0	CIF_NPCTalk::GetClassMetadataValue (vslot 1)
+sro_client	0x7020c0	sub_7020C0	CIF_NPCTalk::OnSelectOption
+sro_client	0x703d70	sub_703D70	CIF_NPCTalk::SetRequest
+sro_client	0x703dd0	sub_703DD0	CIF_NPCTalk::CIF_NPCTalk
+sro_client	0x703ef0	sub_703EF0	CIF_NPCTalk::~CIF_NPCTalk (scalar deleting, vslot 2)
+sro_client	0x703f10	sub_703F10	CIF_NPCTalk::OnTalkListSelected
+sro_client	0x703f20	sub_703F20	CIF_NPCTalk::CreateObject
+sro_client	0x703f90	sub_703F90	CIF_NPCWindow::DestroyObject
+sro_client	0x703fc0	sub_703FC0	CIF_NPCWindow::GetTalk (inlined)
+sro_client	0x703ff0	sub_703FF0	CIF_NPCWindow::SetWindowMode
+sro_client	0x704050	sub_704050	CIF_NPCWindow::GetNpcName
+sro_client	0x704080	sub_704080	CIF_NPCWindow::GetNpcUniqueId (inlined)
+sro_client	0x7040a0	sub_7040A0	CIF_NPCWindow::GetNpcRefObjId (inlined)
+sro_client	0x7040b0	sub_7040B0	CIF_NPCWindow::CloseWindow (vslot 43)
+sro_client	0x704100	sub_704100	CIF_NPCWindow::SetVisible (vslot 23)
+sro_client	0x7045f0	sub_7045F0	CIF_NPCWindow::SetNpcName
+sro_client	0x704620	sub_704620	CIF_NPCWindow::SetNpcUniqueId
+sro_client	0x704b40	sub_704B40	CIF_NPCWindow::OnCreate (vslot 10)
+sro_client	0x7054c0	sub_7054C0	CIF_NPCWindow::CreateStorageWindow
+sro_client	0x7057f0	sub_7057F0	CIF_NPCWindow::FindVisibleStorageWindow
+sro_client	0x705860	sub_705860	CIF_NPCWindow::FindStorageWindow
+sro_client	0x7058c0	sub_7058C0	CIF_NPCWindow::HideStorageWindows
+sro_client	0x705930	sub_705930	CIF_NPCWindow::RemoveStorageWindow
+sro_client	0x705ae0	sub_705AE0	CIF_NPCWindow::~CIF_NPCWindow
+sro_client	0x705b80	sub_705B80	CIF_NPCWindow::GetClassMetadataAddress (vslot 0)
+sro_client	0x705b90	sub_705B90	CIF_NPCWindow::~CIF_NPCWindow (CTextBoard deleting thunk)
+sro_client	0x705ba0	sub_705BA0	CIF_NPCWindow::GetClassMetadataValue (vslot 1)
+sro_client	0x705bb0	sub_705BB0	CIF_NPCWindow::CIF_NPCWindow
+sro_client	0x705c50	sub_705C50	CIF_NPCWindow::~CIF_NPCWindow (scalar deleting, vslot 2)
+sro_client	0x705c70	sub_705C70	CIF_NPCWindow::CreateObject
+sro_client	0x926990	sub_926990	CGlobalDataManager::FindTeleportIdByObjectId
+sro_client	0x926d50	sub_926D50	CGlobalDataManager::FindQuestByCodeName
+sro_client	0x9271e0	sub_9271E0	CGlobalDataManager::FindSiegeFortressByText20
+sro_client	0x9370d0	sub_9370D0	CGlobalDataManager::FindTeleportData
+sro_client	0x937130	sub_937130	CGlobalDataManager::FindTeleportLink
+sro_client	0x937190	sub_937190	CGlobalDataManager::FindTeleportBuilding
+sro_client	0x93a390	sub_93A390	CGlobalDataManager::FindSiegeBlessBuffs
+sro_client	0x93a3f0	sub_93A3F0	CGlobalDataManager::FindGameWorldData
+sro_client	0x93a550	sub_93A550	CGlobalDataManager::GetMap5E4Value
+sro_client	0x93fa50	sub_93FA50	CGlobalDataManager::FindShopTabGroupData
+sro_client	0x6cbfb0	sub_6CBFB0	CIFStorageRoom::DestroyObject
+sro_client	0x6cc000	sub_6CC000	CIFStorageRoom::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6cc010	sub_6CC010	CIFStorageRoom::DispatchEnabledPhases (vslot 13)
+sro_client	0x6cc030	sub_6CC030	CIFStorageRoom::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6cc040	sub_6CC040	CIFStorageRoom::IsActive (inlined)
+sro_client	0x6cc060	sub_6CC060	CIFStorageRoom::OnGoldButtonClicked
+sro_client	0x6cc080	sub_6CC080	CIFStorageRoom::CloseWindow (vslot 43)
+sro_client	0x6cc120	sub_6CC120	CIFStorageRoom::HidePageControls
+sro_client	0x6cc190	sub_6CC190	CIFStorageRoom::CanStoreItem
+sro_client	0x6cc470	sub_6CC470	CIFStorageRoom::SetGold
+sro_client	0x6cc600	sub_6CC600	CIFStorageRoom::~CIFStorageRoom
+sro_client	0x6cc690	sub_6CC690	CIFStorageRoom::GetClassMetadataAddress (vslot 0)
+sro_client	0x6cc6a0	sub_6CC6A0	CIFStorageRoom::~CIFStorageRoom (CTextBoard deleting thunk)
+sro_client	0x6cc6b0	sub_6CC6B0	CIFStorageRoom::GetClassMetadataValue (vslot 1)
+sro_client	0x6cc6c0	sub_6CC6C0	CIFStorageRoom::~CIFStorageRoom (scalar deleting, vslot 2)
+sro_client	0x6cc6e0	sub_6CC6E0	CIFStorageRoom::OnDragBegin (vslot 25)
+sro_client	0x6cc780	sub_6CC780	CIFStorageRoom::OnCreate (vslot 10)
+sro_client	0x6ccbf0	sub_6CCBF0	CIFStorageRoom::ClearAllSlots
+sro_client	0x6ccd00	sub_6CCD00	CIFStorageRoom::GetItem
+sro_client	0x6ccd60	sub_6CCD60	CIFStorageRoom::FindEmptySlot
+sro_client	0x6cce10	sub_6CCE10	CIFStorageRoom::FindEmptySlotNear
+sro_client	0x6ccf00	sub_6CCF00	CIFStorageRoom::RefreshChangedItems
+sro_client	0x6ccf80	sub_6CCF80	CIFStorageRoom::OnTabChanged
+sro_client	0x6cd220	sub_6CD220	CIFStorageRoom::IsEmpty
+sro_client	0x6cd350	sub_6CD350	CIFStorageRoom::DefaultReject (vslot 28)
+sro_client	0x6cd780	sub_6CD780	CIFStorageRoom::CIFStorageRoom
+sro_client	0x6cd820	sub_6CD820	CIFStorageRoom::CreateObject
+sro_client	0x6cda30	sub_6CDA30	CIFStorageRoom::SetItem
+sro_client	0x6ce720	sub_6CE720	CIFStorageRoom::SetSlotCount
 sro_client	0x880430	sub_880430	CNetProcessIn::OnExchangePartnerLocked
 sro_client	0x8804a0	sub_8804A0	CNetProcessIn::OnExchangeConfirmed
 sro_client	0x880520	sub_880520	CNetProcessIn::OnExchangeClosed

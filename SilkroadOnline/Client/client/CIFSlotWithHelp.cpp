@@ -58,6 +58,8 @@
 #include <new>                                  // placement new
 #include "CNIFCollectionWnd.h"
 #include "CNIFCollectionMsgBox.h"
+#include "CIF_NPCWindow.h"
+#include "CIF_NPCTalk.h"
 #include <stdio.h>                              // sprintf_s
 #include <stdlib.h>                             // rand, _itoa_s
 #include <string.h>                             // strlen
@@ -4388,14 +4390,8 @@ void CIFSlotWithHelp::AppendMagicOptions(CIFHelperBubbleWindow* pBubble)
 }
 
 // --- the price lines (AppendItemPriceInfo) ----------------------------------------------------------
-// Unported window members (typed externs).
-class CIFNPCTalk;
-// 0x703FC0 (index GetField0x7C8, inline getter, owner unresolved): the NPC talk object of window 30.
-extern CIFNPCTalk* (__thiscall* GetField0x7C8)(CIFWnd* pWnd30);                                       // 0x703FC0
-// 0x6FC910 (CIFNPCTalk, index GetDiscountedPrice): n64Price changed by the talk's discount percent
-// (up with bIncrease, else down).
-extern __int64 (__thiscall* CIFNPCTalk_GetDiscountedPrice)(CIFNPCTalk* pTalk, __int64 n64Price,
-                                                           bool bIncrease);                           // 0x6FC910
+// The NPC talk panel of window 30 (CIF_NPCWindow::GetTalk, inlined 0x703FC0) prices with the fortress
+// tax (CIF_NPCTalk::GetDiscountedPrice).
 
 namespace
 {
@@ -4415,7 +4411,7 @@ namespace
     // expendable sells by its stack (the window kind 69 by the slot's own count, the discount only
     // raising it); other items by one sell price (discounted; the window kind 69 again only
     // raising it when bRaiseOnly69), 1 when the item cannot be repaired.
-    __int64 GetStorePrice(CSOItem* pItem, const SItemRecord* pRecord, CIFNPCTalk* pTalk, int nKind,
+    __int64 GetStorePrice(CSOItem* pItem, const SItemRecord* pRecord, CIF_NPCTalk* pTalk, int nKind,
                           short wOverlapCount, bool bRaiseOnly69)
     {
         __int64 n64Price;
@@ -4426,7 +4422,7 @@ namespace
                 n64Price = wOverlapCount * (__int64)pRecord->qwSellPrice;
                 if ( pTalk )
                 {
-                    const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+                    const __int64 n64Discounted = pTalk->GetDiscountedPrice(n64Price, false);
                     if ( n64Price <= n64Discounted )
                         n64Price = n64Discounted;
                 }
@@ -4434,13 +4430,13 @@ namespace
             }
             n64Price = (int)pItem->GetOverlapCount() * (__int64)pRecord->qwSellPrice;
             if ( pTalk )
-                n64Price = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+                n64Price = pTalk->GetDiscountedPrice(n64Price, false);
             return n64Price;
         }
         n64Price = (__int64)pRecord->qwSellPrice;
         if ( pTalk )
         {
-            const __int64 n64Discounted = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Price, false);
+            const __int64 n64Discounted = pTalk->GetDiscountedPrice(n64Price, false);
             if ( !(bRaiseOnly69 && nKind == 69) || n64Price <= n64Discounted )
                 n64Price = n64Discounted;
         }
@@ -4487,7 +4483,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
     CSOItem*           pItem   = m_pItem;
     const STypeID      type(pItem->GetRefObjData()->wTypeBits);
     const SItemRecord* pRecord = pItem->GetRefObjData();
-    CIFNPCTalk*        pTalk   = GetField0x7C8(g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_30, true));
+    CIF_NPCTalk*       pTalk   = static_cast<CIF_NPCWindow*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_30, true))->GetTalk();
 
     if ( !g_pCGInterface->m_by7B5 )
     {
@@ -4597,7 +4593,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
                 CIFWnd* pStore = g_pCGInterface->m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
                 __int64 n64Unit = static_cast<CIFStoreForPackage*>(pStore)->FindItemPrice(pRecord->dwID);
                 if ( pTalk )
-                    n64Unit = (DWORD)CIFNPCTalk_GetDiscountedPrice(pTalk, n64Unit, false);
+                    n64Unit = (DWORD)pTalk->GetDiscountedPrice(n64Unit, false);
                 if ( n64Unit == -1 )
                     return;
                 swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_PRICE"), (int)((int)pItem->GetOverlapCount() * n64Unit));
@@ -4634,7 +4630,7 @@ void CIFSlotWithHelp::AppendItemPriceInfo(CIFHelperBubbleWindow* pBubble)
             continue;
         __int64 n64Amount = payment.allPrice[nDevice];
         if ( nDevice == 0 && pTalk )
-            n64Amount = CIFNPCTalk_GetDiscountedPrice(pTalk, n64Amount, true);
+            n64Amount = pTalk->GetDiscountedPrice(n64Amount, true);
         const SPaymentLine& line = kPaymentLines[nDevice];
         swprintf_s(szPayment, 128, line.pszFormat, Text(line.pszNameKey), n64Amount, Text(line.pszUnitKey));
         strLine = szPayment;

@@ -33,6 +33,7 @@
 #include "CISkillObj.h"                 // g_CISkillObjRuntimeClass
 #include "TypeID.h"
 #include "CGInterface.h"                // g_pCGInterface
+#include "CIFStorageRoom.h"             // the storage window's gold
 #include "CGScript.h"                   // the quest scripts
 #include "CGFXMainFrame.h"              // g_pMainFrame: the current process
 #include "CProcess.h"
@@ -58,8 +59,6 @@
 #include <string.h>                     // _strlwr_s
 
 // --- unported callees ---
-// 0x6CC470 (CIFStorageRoom, index SetGold): the storage window's gold.
-extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold);              // 0x6CC470
 // The skill decoration factory (data-section function pointer) and the skill action starter on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -634,7 +633,7 @@ void CNetProcessIn::OnStorageBegin(CMsgStreamBuffer* pMsg)
     m_pChunkStream->BeginWrite();
     __int64 nGold = 0;
     *pMsg >> nGold;
-    CIFStorageRoom_SetGold(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), nGold);
+    static_cast<CIFStorageRoom*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true))->SetGold(nGold);
 }
 
 // 0x8A7870

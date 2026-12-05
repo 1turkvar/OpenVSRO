@@ -2562,6 +2562,61 @@ CRefPackageItemData* CGlobalDataManager::FindPackageByName(const LWString& strCo
 // The quest finders (questcontentsdata.txt, SQuest)
 // ================================================================================================
 
+// 0x926990
+DWORD CGlobalDataManager::FindTeleportIdByObjectId(DWORD dwRefObjId)
+{
+    for (LMap<DWORD, CTeleportData*>::Type::iterator it = m_mapTeleport.begin(); it != m_mapTeleport.end(); ++it)
+    {
+        if ((DWORD)it->second->GetData()->nAssocRefObjID == dwRefObjId)
+            return (DWORD)it->second->GetData()->nID;
+    }
+    return 0;
+}
+
+// 0x926D50
+CQuestData* CGlobalDataManager::FindQuestByCodeName(LWString strCodeName)
+{
+    for (LMap<DWORD, CQuestData*>::Type::iterator it = m_mapQuest.begin(); it != m_mapQuest.end(); ++it)
+    {
+        if (it->second->m_strCodeName == strCodeName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9271E0
+SSiegeFortressRecord* CGlobalDataManager::FindSiegeFortressByText20(LWString strName)
+{
+    for (LMap<DWORD, SSiegeFortressRecord*>::Type::iterator it = m_mapSiegeFortress.begin();
+         it != m_mapSiegeFortress.end(); ++it)
+    {
+        if (it->second && it->second->strText20 == strName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x9370D0
+CTeleportData* CGlobalDataManager::FindTeleportData(DWORD dwId)
+{
+    LMap<DWORD, CTeleportData*>::Type::iterator it = m_mapTeleport.find(dwId);
+    return it != m_mapTeleport.end() ? it->second : NULL;
+}
+
+// 0x937130
+CTeleportLink* CGlobalDataManager::FindTeleportLink(DWORD dwId)
+{
+    LMap<DWORD, CTeleportLink*>::Type::iterator it = m_mapTeleportLink.find(dwId);
+    return it != m_mapTeleportLink.end() ? it->second : NULL;
+}
+
+// 0x937190
+CTeleportBuilding* CGlobalDataManager::FindTeleportBuilding(DWORD dwId)
+{
+    LMap<DWORD, CTeleportBuilding*>::Type::iterator it = m_mapTeleportBuilding.find(dwId);
+    return it != m_mapTeleportBuilding.end() ? it->second : NULL;
+}
+
 // 0x938140
 CQuestData* CGlobalDataManager::FindQuest(DWORD dwQuestId)
 {
@@ -3407,6 +3462,27 @@ LWString CGlobalDataManager::GetFortressGuildName(DWORD dwFortressId)
     return it->second;
 }
 
+// 0x93A390
+LVector<SSiegeBlessBuff*>::Type* CGlobalDataManager::FindSiegeBlessBuffs(DWORD dwFortressId)
+{
+    LMap<DWORD, LVector<SSiegeBlessBuff*>::Type>::Type::iterator it = m_mapSiegeBlessBuff.find(dwFortressId);
+    return it != m_mapSiegeBlessBuff.end() ? &it->second : NULL;
+}
+
+// 0x93A3F0 (the record through the folded "return this" 0x7531E0)
+SGameWorldData* CGlobalDataManager::FindGameWorldData(WORD wWorldId)
+{
+    LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.find(wWorldId);
+    return it != m_mapGameWorld.end() ? it->second : NULL;
+}
+
+// 0x93A550
+DWORD CGlobalDataManager::GetMap5E4Value(DWORD dwKey)
+{
+    LMap<DWORD, DWORD>::Type::iterator it = m_map5E4.find(dwKey);
+    return it != m_map5E4.end() ? it->second : 0;
+}
+
 // 0x93A610. A fortress without an owner (empty name) never matches.
 DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
 {
@@ -3418,6 +3494,13 @@ DWORD CGlobalDataManager::FindFortressIdByGuildName(LWString strGuildName)
             return it->first;
     }
     return 0;
+}
+
+// 0x93FA50 (the record through the folded GetData 0x985A30)
+SRefShopTabGroupData* CGlobalDataManager::FindShopTabGroupData(DWORD dwId)
+{
+    LMap<DWORD, CRefShopTabGroupData*>::Type::iterator it = m_mapRefShopTabGroup.find(dwId);
+    return it != m_mapRefShopTabGroup.end() ? it->second->GetData() : NULL;
 }
 
 // 0x941000. The title key through the text table (an unknown level gives the text of L"").
