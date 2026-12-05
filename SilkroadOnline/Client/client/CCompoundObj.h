@@ -23,7 +23,9 @@
 class CResObject;   // foreign resource descriptor (unported); only borrowed pointers are stored here
 class CAniMixer;    // foreign animation mixer (unported); pool-owned, stored at +0xF8
 class CRTModParticle; // the particle render modifier (m_paletteModifiers values)
-class CRTAnimation; // foreign runtime animation (unported); returned by FindOrCreateAnimation
+class CRTAnimation; // a runtime animation of the mixer; returned by FindOrCreateAnimation
+class CRTAniCyclic;
+class CRTAniOneShot;
 // The archive parameter of Load/SaveCompoundArchive is the ported CJArchiveFm; those two slots are
 // deferred, so the signature carries it as void* here to avoid pulling the file-manager header until
 // their bodies (which use the real CJArchiveFm) land.
@@ -234,6 +236,15 @@ public:
     void         AddAttachmentCallback(SCompoundCallbackView* callback); // 0xC31F80
     CRTGeometry* FindRuntimeGeometry(DWORD key);                      // 0xC1F720
     void         SetAlternateFlag(int on);                            // 0xC25410
+    // The mixer commands (queued command 6 / 7 / 0 / 1; nothing without a mixer). bMovement goes to the
+    // animation's +0x3C (its curve samples count as the object's movement).
+    void         SetAnimationRate(CRTAnimation* pAnimation, float fRate);                        // 0xC256A0
+    BOOL         PlayCyclicAnimationInState(int nState, CRTAniCyclic* pAnimation, float fWeight,
+                                            DWORD dwBlendTime, float fRate, DWORD bMovement);    // 0xC256D0
+    BOOL         PlayCyclicAnimation(CRTAniCyclic* pAnimation, float fWeight, DWORD dwBlendTime,
+                                     float fRate, DWORD bMovement);                               // 0xC25730
+    BOOL         PlayOneShotAnimation(CRTAniOneShot* pAnimation, DWORD dwFadeInTime, DWORD dwFadeOutTime,
+                                      float fRate, DWORD bMovement);                             // 0xC25780
     int          InvokeAttachedCallback(int event);                   // 0xC257D0
     int          HasAnyTrailSource();                                 // 0xC25910
     unsigned int RefreshAfterimageFlag();                             // 0xC25940

@@ -15,6 +15,7 @@
 #include "CPrimAnimation.h"               // a resource's animations (m_loaded)
 #include "CAniMixer.h"                   // m_pMixer (g_poolAniMixer)
 #include "CRTAniCyclic.h"
+#include "CRTAniOneShot.h"
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
@@ -135,10 +136,6 @@ extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, i
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
 // compound object as receiver; types 2/3/5 take the animation mixer.
-extern void (__thiscall* Cmd_ApplyType0)(CCompoundObj* self, CRTGeometry* geom, float range, DWORD mode, float blend, DWORD flags); // 0xC25730
-extern void (__thiscall* Cmd_ApplyType1)(CCompoundObj* self, CRTGeometry* geom, DWORD param0, DWORD param1, float blend, DWORD flags); // 0xC25780
-extern void (__thiscall* Cmd_ApplyType6)(CCompoundObj* self, CRTGeometry* geom, float weight);                                       // 0xC256A0
-extern void (__thiscall* Cmd_ApplyType7)(CCompoundObj* self, DWORD resource, CRTGeometry* geom, float range, DWORD mode, float blend, DWORD flags); // 0xC256D0
 
 // --------------------------------------------------------------------------------------------------
 // Additional foreign bindings used by the 17 heavy methods below.
@@ -477,6 +474,55 @@ void CCompoundObj::SetNormalizedLod(float normalized, int forced)
         if (m_pMixer)
             m_pMixer->SetFrameSkipLevel(m_lodIndex);   // 0xC52A70
     }
+}
+
+// 0xC256A0
+void CCompoundObj::SetAnimationRate(CRTAnimation* pAnimation, float fRate)
+{
+    if (m_pMixer && pAnimation)
+        pAnimation->SetPlaybackRate(fRate);   // 0xC72FD0
+}
+
+// 0xC256D0
+BOOL CCompoundObj::PlayCyclicAnimationInState(int nState, CRTAniCyclic* pAnimation, float fWeight,
+                                              DWORD dwBlendTime, float fRate, DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayCyclic(pAnimation, fWeight, dwBlendTime, fRate);   // 0xC55360
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->m_field3C = bMovement;
+    if (nState != 1)
+        pPlaying->SetState(1);   // 0xC73140
+    return TRUE;
+}
+
+// 0xC25730
+BOOL CCompoundObj::PlayCyclicAnimation(CRTAniCyclic* pAnimation, float fWeight, DWORD dwBlendTime, float fRate,
+                                       DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayCyclic(pAnimation, fWeight, dwBlendTime, fRate);   // 0xC55360
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->m_field3C = bMovement;
+    return TRUE;
+}
+
+// 0xC25780
+BOOL CCompoundObj::PlayOneShotAnimation(CRTAniOneShot* pAnimation, DWORD dwFadeInTime, DWORD dwFadeOutTime,
+                                        float fRate, DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayOneShot(pAnimation, dwFadeInTime, dwFadeOutTime);   // 0xC554E0
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->SetPlaybackRate(fRate);   // 0xC72FD0
+    pPlaying->m_field3C = bMovement;
+    return TRUE;
 }
 
 // slot 26 (0xC259D0). Store the empty-type source; set/clear emptyType bit 0.
@@ -1100,14 +1146,14 @@ void CCompoundObj::ProcessQueuedCommands()
         const SCCompoundObjCommandElem& c = *it;
         switch (c.type)
         {
-        case 0: Cmd_ApplyType0(this, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
-        case 1: Cmd_ApplyType1(this, c.geometry, c.field0C, c.field10, c.blendOrWeight, c.flags); break;
+        case 0: PlayCyclicAnimation(reinterpret_cast<CRTAniCyclic*>(c.geometry), c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
+        case 1: PlayOneShotAnimation(reinterpret_cast<CRTAniOneShot*>(c.geometry), c.field0C, c.field10, c.blendOrWeight, c.flags); break;
         // Commands 2 and 5 carry the animation in the geometry slot.
         case 2: m_pMixer->SyncToCycleAndFadeOut(reinterpret_cast<CRTAniCyclic*>(c.geometry), c.field0C); break;
         case 3: m_pMixer->StopAnimations(c.stopFilter, c.resourceFilter); break;
         case 5: m_pMixer->StopOneShot(reinterpret_cast<CRTAnimation*>(c.geometry), c.field0C); break;
-        case 6: Cmd_ApplyType6(this, c.geometry, c.blendOrWeight); break;
-        case 7: Cmd_ApplyType7(this, c.resourceFilter, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
+        case 6: SetAnimationRate(reinterpret_cast<CRTAnimation*>(c.geometry), c.blendOrWeight); break;
+        case 7: PlayCyclicAnimationInState((int)c.resourceFilter, reinterpret_cast<CRTAniCyclic*>(c.geometry), c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
         default: break;
         }
     }

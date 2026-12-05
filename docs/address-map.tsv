@@ -34763,3 +34763,7 @@ sro_client	0xbfc620	sub_BFC620	EvaluateBlendCurve (PrimAniGroup.cpp)
 sro_client	0xc528c0	sub_C528C0	CPrimAnimation::GetDuration
 sro_client	0xc72fd0	sub_C72FD0	CRTAnimation::SetPlaybackRate
 sro_client	0xc549b0	sub_C549B0	CAniMixer::`scalar deleting destructor' (compiler)
+sro_client	0xc256a0	sub_C256A0	CCompoundObj::SetAnimationRate
+sro_client	0xc256d0	sub_C256D0	CCompoundObj::PlayCyclicAnimationInState
+sro_client	0xc25730	sub_C25730	CCompoundObj::PlayCyclicAnimation
+sro_client	0xc25780	sub_C25780	CCompoundObj::PlayOneShotAnimation
