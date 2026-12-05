@@ -30638,3 +30638,9 @@ sro_client	0x631fe0	sub_631FE0	CIFButtonPopup::GetClassMetadataValue (vslot 1)
 sro_client	0x631ff0	sub_631FF0	CIFButtonPopup::CIFButtonPopup
 sro_client	0x6320a0	sub_6320A0	CIFButtonPopup::`scalar deleting destructor' (vslot 2)
 sro_client	0x6320c0	sub_6320C0	CIFButtonPopup::CreateObject
+sro_client	0x46d9a0	sub_46D9A0	ResetViewport
+sro_client	0x9ecfd0	sub_9ECFD0	ComputeRegionPositionDelta
+sro_client	0x9d7830	sub_9D7830	CICPlayer::GetInteriorNameKey
+sro_client	0x9d7880	sub_9D7880	CICPlayer::GetInteriorFloorKey
+sro_client	0x612e60	sub_612E60	CNIFWorldMap::ValidateMapDestination
+sro_client	0x614950	sub_614950	CNIFWorldMap::ShowOverlayTooltip

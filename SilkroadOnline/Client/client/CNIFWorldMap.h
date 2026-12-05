@@ -180,8 +180,9 @@ public:
     // 0x610ED0: wRegion is an instance region and the height of pPos is floor nFloor (1-based) of a
     // dungeon map (the floor bands below 70, 210, 350 and above).
     bool IsOnDungeonFloor(int nUnused, int nFloor, short wRegion, const D3DXVECTOR3* pPos);
-    // 0x612E60 (stdcall, this unused): the quest dwQuestId has a place to show on the map; otherwise
-    // the system message UIIT_MSG_MAP_ERR.
+    // 0x612E60 (stdcall, this unused): the quest dwQuestId has a place to show on the map (a target
+    // list quest: target ids; else QUEST guides of its code name); otherwise the system message
+    // UIIT_MSG_MAP_ERR. The quest must be one of the local player's.
     bool ValidateMapDestination(DWORD dwQuestId);
     // 0x612FD0: the title of the map dwMapId (bLocal 0: the world overview; a fortress map adds its
     // occupying guild); the world button shows on a local map.
@@ -193,8 +194,9 @@ public:
     void UpdateDungeonMapTitle(DWORD dwMapId);
     // 0x614890: the player marker is drawn (bAutoMove, or not on another floor of the dungeon).
     BYTE ShouldDrawPlayerMarker(BYTE bAutoMove);
-    // 0x614950 (not ported yet): the tooltip of an overlay.
-    void ShowOverlayTooltip();
+    // 0x614950: the tooltip (200 wide) of the text key strTextKey next to the rectangle rcTarget
+    // ({x, y, cx, cy}); only on a local or dungeon map or with custom overlays, else it hides.
+    void ShowOverlayTooltip(LWString strTextKey, RECT rcTarget);
     // 0x616870: the auto move button (its picture and tooltip), the world button and the floor
     // selector by the map mode.
     void UpdateAutoMoveControls();

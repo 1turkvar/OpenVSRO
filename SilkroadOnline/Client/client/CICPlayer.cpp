@@ -31,6 +31,7 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "SNavCellView.h"
 #include "SInteriorManagerView.h"
+#include "CDungeonObj.h"                        // IDungeonObj / CRTDunBlock (GetInteriorNameKey)
 #include "SGameProcessView.h"
 #include "CGFXMainFrame.h"                      // the main frame (0x0110F7D0): game camera
 #include "CNIFUnderMenuBar.h"
@@ -1325,4 +1326,32 @@ void CICPlayer::ToggleFreePvpMode()
     if (g_pLocalPlayer->GetEquipCooldownSeconds())
         return;
     SetCapeMenuButton(g_pLocalPlayer->GetPvpCape());
+}
+
+// 0x9D7830
+const LString* CICPlayer::GetInteriorNameKey()
+{
+    IDungeonObj* pDungeon = g_World.m_pDungeon;
+    if ( !pDungeon )
+        return NULL;
+    CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
+    LVector<LString>::Type* pNames = pDungeon->GetStringListA();
+    const int nIndex = pBlock->vtbl->GetNameIndex(pBlock);
+    if ( nIndex < 0 )
+        return NULL;
+    return &(*pNames)[nIndex];
+}
+
+// 0x9D7880
+const LString* CICPlayer::GetInteriorFloorKey()
+{
+    IDungeonObj* pDungeon = g_World.m_pDungeon;
+    if ( !pDungeon )
+        return NULL;
+    CRTDunBlock* pBlock = pDungeon->GetBlock(g_World.m_nCurrentInterior);
+    LVector<LString>::Type* pLabels = pDungeon->GetStringListB();
+    const int nIndex = pBlock->vtbl->GetFloorIndex(pBlock);
+    if ( nIndex < 0 )
+        return NULL;
+    return &(*pLabels)[nIndex];
 }

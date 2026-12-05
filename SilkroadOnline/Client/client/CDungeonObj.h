@@ -29,7 +29,10 @@ class CRTDunBlock;
 struct CRTDunBlockVtbl
 {
     void*          (__thiscall* ScalarDeletingDtor)(CRTDunBlock* self, int flags); // slot 0
-    void*           reserved1_2[2];                                                // slots 1..2
+    // slots 1 / 2 (CICPlayer 0x9D7830 / 0x9D7880): the block's index into the dungeon's string lists
+    // A (the dungeon names) / B (the floor labels).
+    int            (__thiscall* GetNameIndex)(CRTDunBlock* self);
+    int            (__thiscall* GetFloorIndex)(CRTDunBlock* self);
     // slot 3 (+0x0C; SWorld::PrepareRegionArea 0xA2ACD0): the block placed at the dungeon nav mesh's
     // position of the block.
     void           (__thiscall* SetPosition)(CRTDunBlock* self, const Vector3* pPosition);

@@ -1,9 +1,10 @@
+#include "Landscape/MapEngine/SWorld.h"          // g_World, ComputeRegionPositionDelta (first: winsock2.h)
 #include "CNIFWorldMap.h"
 #include "CNIFWorldMapGuide.h"
 #include "CWorldMapGuideData.h"
 #include "CNIFVerticalSpinButtonCtrl.h"
 #include "CNIFCheckBox.h"
-#include "CNIFEdit.h"                           // SetNIFClippedViewport
+#include "CNIFEdit.h"                           // SetNIFClippedViewport / ResetViewport
 #include "CIFMessageBox.h"
 #include "CIFButtonPopup.h"
 #include "CIFHelperBubbleWindow.h"
@@ -12,6 +13,7 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CQuestManager.h"
 #include "SQuest.h"
+#include "CQuestData.h"
 #include "CNIFQuest.h"                          // CNIFQuest::s_dwSelectedQuestId
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName / ReleaseCachedTextureNow
 #include "CTextStringManager.h"                 // g_TextStringManager
@@ -72,15 +74,9 @@ extern void (__thiscall* CGlobalDataManager_BuildMapDisplayRecords)(CGlobalDataM
 // CGlobalDataManager 0x938260 (index GetNpcPosData): the place of the NPC dwNpcId (npcpos.txt), NULL
 // when unknown.
 extern NavPlace* (__thiscall* CGlobalDataManager_GetNpcPosData)(CGlobalDataManager* pManager, DWORD dwNpcId);   // 0x938260
-// CICPlayer 0x9D7830 / 0x9D7880 (index GetPreviousHistoryTarget / GetNextHistoryTarget): the text keys
-// of the instance the player is in (its name / its floor label); NULL outside an instance.
-extern const char* (__thiscall* CICPlayer_GetPreviousHistoryTarget)(CICPlayer* pPlayer);   // 0x9D7830
-extern const char* (__thiscall* CICPlayer_GetNextHistoryTarget)(CICPlayer* pPlayer);       // 0x9D7880
-// 0x9ECFD0 (index ComputeRegionPositionDelta, cdecl): the position *pPos of region *pRegion relative to
-// the local player's region, into *pOut.
-extern void ComputeRegionPositionDelta(const WORD* pRegion, const D3DXVECTOR3* pPos, D3DXVECTOR3* pOut);   // 0x9ECFD0
-// 0x46D9A0 (index ResetViewport, free): the full-screen viewport back after SetNIFClippedViewport.
-extern void ResetViewport();   // 0x46D9A0
+// CGlobalDataManager 0x9418D0 (index FindRecordByCodeName4): the QUEST guides of the quest code name
+// strCodeName (m_hashQuestGuides, +0x808); NULL when none.
+extern LVector<CWorldMapGuideData*>::Type* (__thiscall* CGlobalDataManager_FindQuestGuides)(CGlobalDataManager* pManager, LWString strCodeName);   // 0x9418D0
 
 namespace
 {
@@ -133,6 +129,8 @@ namespace
         CONTROL_30              = 30,
         CONTROL_MONSTER_AREA    = 31,
     };
+    const int kTooltipWidth    = 200;   // the overlay / structure tooltips
+    const BYTE kQuestKindTargetList = 8;   // SQuestInfo::m_byte10: the quest lists its target ids (m_ids)
     const int kViewportLeft    = 6;
     const int kViewportTop     = 34;
     const int kMarkerFrameIntervalMs = 500;
@@ -911,15 +909,32 @@ bool CNIFWorldMap::IsOnDungeonFloor(int /*nUnused*/, int nFloor, short wRegion, 
 // 0x612920
 int CNIFWorldMap::CompareDungeonInstance(BYTE byFloor, LWString strName)
 {
-    const char* pszFloorKey = CICPlayer_GetNextHistoryTarget(g_pLocalPlayer);
-    if ( !pszFloorKey )
+    const LString* pFloorKey = g_pLocalPlayer->GetInteriorFloorKey();
+    if ( !pFloorKey )
         return 1;
-    const LWString& strPlayerFloor = *g_TextStringManager.GetText(MultiToLWString(pszFloorKey));
+    const LWString& strPlayerFloor = *g_TextStringManager.GetText(MultiToLWString(*pFloorKey).c_str());
     // The first character of the dungeon name as a byte ("%s" of the wide name into 2 chars).
     const char chFirst = strName.empty() ? '\0' : (char)(strName[0] & 0xFF);
     const wchar_t* pszFloor = ( chFirst == 'F' ) ? FormatToStaticWString(L"%d%c", byFloor, chFirst)
                                                  : FormatToStaticWString(L"%c%d", chFirst, byFloor);
     return lstrcmpW(pszFloor, strPlayerFloor.c_str());
+}
+
+// 0x612E60
+bool CNIFWorldMap::ValidateMapDestination(DWORD dwQuestId)
+{
+    // CGlobalDataManager 0x9381A0 (FindQuest + CQuestData::GetData; the code name follows the id).
+    const CQuestData* pQuestData = g_GlobalDataManager.FindQuest(dwQuestId);
+    SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwQuestId);
+    bool bHasPlace;
+    if ( pQuest->m_byte10 == kQuestKindTargetList )
+        bHasPlace = !pQuest->m_ids.empty();
+    else
+        bHasPlace = CGlobalDataManager_FindQuestGuides(&g_GlobalDataManager, pQuestData->m_strCodeName) != NULL;
+    if ( bHasPlace )
+        return true;
+    g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_MAP_ERR")->c_str());
+    return false;
 }
 
 // 0x612FD0
@@ -979,11 +994,11 @@ void CNIFWorldMap::UpdateDungeonMapTitle(DWORD dwMapId)
     {
         if ( m_bAutoMovePending || !CompareDungeonInstance(pDungeon->byType, LWString(pDungeon->strName.c_str())) )
         {
-            const char* pszInstanceKey = CICPlayer_GetPreviousHistoryTarget(g_pLocalPlayer);
-            if ( pszInstanceKey )
+            const LString* pInstanceKey = g_pLocalPlayer->GetInteriorNameKey();
+            if ( pInstanceKey )
             {
                 strTitle.append(L" - ");
-                strTitle.append(*g_TextStringManager.GetText(MultiToLWString(pszInstanceKey)));
+                strTitle.append(*g_TextStringManager.GetText(MultiToLWString(*pInstanceKey).c_str()));
             }
         }
     }
@@ -1003,6 +1018,34 @@ BYTE CNIFWorldMap::ShouldDrawPlayerMarker(BYTE bAutoMove)
             return bAutoMove;
     }
     return 1;
+}
+
+// 0x614950
+void CNIFWorldMap::ShowOverlayTooltip(LWString strTextKey, RECT rcTarget)
+{
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->GetHelperBubble();   // 0x798DB0
+    pBubble->SetVisible(1);
+    pBubble->m_pTextBox->SetExtentAlias(kTooltipWidth, 1);
+    pBubble->ResetBubble();
+    pBubble->SetMarksVisible(0, 0, 0);
+    if ( m_nMapMode != MAP_MODE_LOCAL && m_nMapMode != MAP_MODE_DUNGEON && m_listCustomOverlays.empty() )
+    {
+        pBubble->SetVisible(0);
+        return;
+    }
+    LWString strText;
+    strText.assign(*g_TextStringManager.GetText(strTextKey), 0, LWString::npos);
+    if ( !strText.empty() )
+    {
+        pBubble->AddTextLine(strText, 0, 0xFFFFFFFF, 0, 1);
+        pBubble->ResizeToText();
+        pBubble->PositionNear(&rcTarget, 0);
+        pBubble->RequestTailReorder();
+    }
+    else
+    {
+        pBubble->SetVisible(0);
+    }
 }
 
 // 0x616870
