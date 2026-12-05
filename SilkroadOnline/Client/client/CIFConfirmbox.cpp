@@ -1,4 +1,5 @@
 #include "client/ClientNet.h"                 // g_pClientNet (winsock2.h before windows.h)
+#include "CIFBltImage.h"                       // the image control (child 4)
 #include "CIFConfirmbox.h"
 #include "CIFEdit.h"                            // the code box (child 6)
 #include "SGWndRuntimeClass.h"
@@ -19,12 +20,6 @@ SGWndRuntimeClass g_CIFConfirmboxRuntimeClass("CIFConfirmbox", CIFConfirmbox::Cr
 // (0x102) -> OnChar 0x62CE80; command 1 of child 7 (the OK button) -> SubmitInput 0x62CBE0. The
 // handlers are stored by a dynamic initializer (0xD6A480); the dispatcher is the unported 0xB92790.
 extern BYTE g_CIFConfirmboxMessageMap_D9A3F4;
-
-// --- unported controls of the layout ---
-// 0x62C6A0: CIFBltImage::LoadCompressedBitmap (the image control, child 4).
-extern char (__thiscall* CIFBltImage_LoadCompressedBitmap)(CIFWnd* pImage, int nWidth, int nHeight,
-                                                            int nPackedSize, size_t nDataSize,
-                                                            const BYTE* pData);                    // 0x62C6A0
 
 namespace
 {
@@ -135,8 +130,8 @@ void CIFConfirmbox::SubmitInput()
 char CIFConfirmbox::LoadConfirmationBitmap(int nWidth, int nHeight, int nPackedSize, size_t nDataSize,
                                            const BYTE* pData)
 {
-    return CIFBltImage_LoadCompressedBitmap(m_resource.FindValueByKey(CONTROL_IMAGE, true),
-                                            nWidth, nHeight, nPackedSize, nDataSize, pData);
+    return static_cast<CIFBltImage*>(m_resource.FindValueByKey(CONTROL_IMAGE, true))
+        ->LoadCompressedBitmap(nWidth, nHeight, nPackedSize, nDataSize, pData);
 }
 
 // 0x62CAF0

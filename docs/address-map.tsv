@@ -35121,3 +35121,15 @@ sro_client	0x776570	sub_776570	CIFChatBubbleWindow::DispatchEnabledPhases
 sro_client	0x776580	sub_776580	CIFChatBubbleWindow::GetTextWidth
 sro_client	0x776590	sub_776590	CIFChatBubbleWindow::UpdateLayerPositions
 sro_client	0x776660	sub_776660	CIFChatBubbleWindow::~CIFChatBubbleWindow (scalar deleting)
+sro_client	0x62c650	sub_62C650	CIFBltImage::CIFBltImage
+sro_client	0x62c460	sub_62C460	CIFBltImage::~CIFBltImage
+sro_client	0x62c8c0	sub_62C8C0	CIFBltImage::CreateObject
+sro_client	0x62c440	sub_62C440	CIFBltImage::DestroyObject
+sro_client	0x62c480	sub_62C480	CIFBltImage::GetClassMetadataAddress
+sro_client	0x62c640	sub_62C640	CIFBltImage::GetClassMetadataValue
+sro_client	0x62c490	sub_62C490	CIFBltImage::OnCreate
+sro_client	0x62c4a0	sub_62C4A0	CIFBltImage::OnDestroy
+sro_client	0x62c930	sub_62C930	CIFBltImage::DispatchEnabledPhases
+sro_client	0x62c6a0	sub_62C6A0	CIFBltImage::LoadCompressedBitmap
+sro_client	0x62c500	sub_62C500	CIFBltImage::UploadMonochromeBitmap
+sro_client	0x62c680	sub_62C680	CIFBltImage::~CIFBltImage (scalar deleting)
