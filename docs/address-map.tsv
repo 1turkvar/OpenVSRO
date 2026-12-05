@@ -30778,3 +30778,29 @@ sro_client	0x7e6420	sub_7E6420	CIFNewItemMallShopSubSlot::SetSpecialText
 sro_client	0x9372f0	sub_9372F0	CGlobalDataManager::FindMallItemMenu
 sro_client	0x937d40	sub_937D40	CGlobalDataManager::FindRefShopTab
 sro_client	0x93fa10	sub_93FA10	CGlobalDataManager::GetRefShopTabRecord
+sro_client	0x7d92a0	sub_7D92A0	CIFNewItemMallConfirmSlot::DestroyObject
+sro_client	0x7d92c0	sub_7D92C0	CIFNewItemMallConfirmSlot::GetSharedDispatchMetadata
+sro_client	0x7d92d0	sub_7D92D0	CIFNewItemMallConfirmSlot::CIFNewItemMallConfirmSlot
+sro_client	0x7d9300	sub_7D9300	CIFNewItemMallConfirmSlot::GetClassMetadataAddress
+sro_client	0x7d9310	sub_7D9310	CIFNewItemMallConfirmSlot::~CIFNewItemMallConfirmSlot
+sro_client	0x7d9330	sub_7D9330	CIFNewItemMallConfirmSlot::SetValue
+sro_client	0x7d9380	sub_7D9380	CIFNewItemMallConfirmSlot::GetClassMetadataValue
+sro_client	0x7d9390	sub_7D9390	CIFNewItemMallConfirmSlot::CreateObject
+sro_client	0x7d9400	sub_7D9400	CIFNewItemMallConfirmSlot::`scalar deleting destructor'
+sro_client	0x7d9420	sub_7D9420	CIFNewItemMallConfirmSlot::SetRow
+sro_client	0x7d9880	sub_7D9880	CIFNewItemMallConfirmSlot::OnCreate
+sro_client	0x7d9980	sub_7D9980	CIFNewItemMallConfirmSlot::ShowConfirmPoint
+sro_client	0x7d9a20	sub_7D9A20	CIFNewItemMallConfirmSlot::ConfirmPoints
+sro_client	0x7d9a50	sub_7D9A50	CIFNewItemMallConfirmSlot::OnPointButton
+sro_client	0x7dd2f0	sub_7DD2F0	CIFNewItemMallMyInfo::DestroyObject
+sro_client	0x7dd310	sub_7DD310	CIFNewItemMallMyInfo::GetSharedDispatchMetadata
+sro_client	0x7dd320	sub_7DD320	CIFNewItemMallMyInfo::CIFNewItemMallMyInfo
+sro_client	0x7dd370	sub_7DD370	CIFNewItemMallMyInfo::GetClassMetadataAddress
+sro_client	0x7dd380	sub_7DD380	CIFNewItemMallMyInfo::~CIFNewItemMallMyInfo
+sro_client	0x7dd3a0	sub_7DD3A0	CIFNewItemMallMyInfo::RefreshSilk
+sro_client	0x7dd450	sub_7DD450	CIFNewItemMallMyInfo::GetClassMetadataValue
+sro_client	0x7dd460	sub_7DD460	CIFNewItemMallMyInfo::CreateObject
+sro_client	0x7dd4d0	sub_7DD4D0	CIFNewItemMallMyInfo::`scalar deleting destructor'
+sro_client	0x7dd630	sub_7DD630	CIFNewItemMallMyInfo::RefreshLevel
+sro_client	0x7dd6a0	sub_7DD6A0	CIFNewItemMallMyInfo::UpdateChildrenAndOrder
+sro_client	0x7dd710	sub_7DD710	CIFNewItemMallMyInfo::OnCreate
