@@ -1,4 +1,5 @@
 #include "CNIFBattleArenaResultWnd.h"
+#include "CIFNumberWnd.h"                     // the score digits, g_CIFNumberWndRuntimeClass
 #include "CNIFStatic.h"
 #include "CIFWnd.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
@@ -20,12 +21,6 @@ SGWndRuntimeClass g_CNIFBattleArenaResultWndRuntimeClass("CNIFBattleArenaResultW
 // 0xD8CE9C: the CNIFBattleArenaResultWnd message map, walked by the unported dispatcher.
 extern BYTE g_CNIFBattleArenaResultWndMessageMap_D8CE9C;
 
-// --- unported callees: CIFNumberWnd (a CIFStatic that draws a number from digit pictures) ---
-extern SGWndRuntimeClass g_CIFNumberWndRuntimeClass;   // 0x00EE7940 CIFNumberWnd (CIFStatic, 0x4BC)
-// The digit pictures "<*pPrefix><digit>.ddj" of cx x cy pixels; nVariant picks the colour set.
-extern void (__thiscall* CIFNumberWnd_ConfigureDigits)(CIFWnd* pWnd, const LString* pPrefix, int cx, int cy,
-                                                       int nArg4, int nArg5, int nVariant);            // 0x55CE10
-extern void (__thiscall* CIFNumberWnd_SetNumber)(CIFWnd* pWnd, int nNumber);                            // 0x55D5B0
 
 namespace
 {
@@ -120,8 +115,8 @@ void CNIFBattleArenaResultWnd::SetScores(int nDragonScore, int nTigerScore)
 {
     m_nDragonScore = nDragonScore;
     m_nTigerScore  = nTigerScore;
-    CIFNumberWnd_SetNumber(m_pDragonNumber, nDragonScore);
-    CIFNumberWnd_SetNumber(m_pTigerNumber, nTigerScore);
+    m_pDragonNumber->SetNumber(nDragonScore);
+    m_pTigerNumber->SetNumber(nTigerScore);
 }
 
 // 0x583390
@@ -148,19 +143,19 @@ int CNIFBattleArenaResultWnd::OnBindControls(const int* /*pInfo*/, const void* /
     RECT rcDigits;
     SetRect(&rcDigits, 0, 0, DIGIT_WIDTH, DIGIT_HEIGHT);
     static_cast<CNIFWnd*>(FindChildById(CONTROL_DRAGON_EMBLEM))->SetPrimaryTextureName(LString(kDragonTeamTexture), 0, 0);
-    m_pDragonNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(FindChildById(CONTROL_DRAGON_NUMBER_HOST),
+    m_pDragonNumber = static_cast<CIFNumberWnd*>(CGWnd::CreateWnd(FindChildById(CONTROL_DRAGON_NUMBER_HOST),
                                                             &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                             CONTROL_DRAGON_NUMBER, 0));
     const LString strDigitPrefix(kDigitPrefix);
-    CIFNumberWnd_ConfigureDigits(m_pDragonNumber, &strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 0);
-    CIFNumberWnd_SetNumber(m_pDragonNumber, 0);
+    m_pDragonNumber->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 0);
+    m_pDragonNumber->SetNumber(0);
 
     static_cast<CNIFWnd*>(FindChildById(CONTROL_TIGER_EMBLEM))->SetPrimaryTextureName(LString(kTigerTeamTexture), 0, 0);
-    m_pTigerNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(FindChildById(CONTROL_TIGER_NUMBER_HOST),
+    m_pTigerNumber = static_cast<CIFNumberWnd*>(CGWnd::CreateWnd(FindChildById(CONTROL_TIGER_NUMBER_HOST),
                                                            &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                            CONTROL_TIGER_NUMBER, 0));
-    CIFNumberWnd_ConfigureDigits(m_pTigerNumber, &strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 1);
-    CIFNumberWnd_SetNumber(m_pTigerNumber, 0);
+    m_pTigerNumber->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 1);
+    m_pTigerNumber->SetNumber(0);
     return 1;
 }
 

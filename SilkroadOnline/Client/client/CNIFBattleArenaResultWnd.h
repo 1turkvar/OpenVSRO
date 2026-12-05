@@ -3,6 +3,8 @@
 #include <stddef.h>           // offsetof
 #include "CNIFMainFrame.h"
 
+class CIFNumberWnd;
+
 class CIFWnd;
 struct SGWndRuntimeClass;
 
@@ -82,8 +84,8 @@ private:
 public:
     int     m_nDragonScore;    // +0x798 (not set by the constructor)
     int     m_nTigerScore;     // +0x79C
-    CIFWnd* m_pDragonNumber;   // +0x7A0 CIFNumberWnd 100 (ctor NULL)
-    CIFWnd* m_pTigerNumber;    // +0x7A4 CIFNumberWnd 101 (ctor NULL)
+    CIFNumberWnd* m_pDragonNumber;   // +0x7A0 control 100 (ctor NULL)
+    CIFNumberWnd* m_pTigerNumber;    // +0x7A4 control 101 (ctor NULL)
 
 private:
     CNIFBattleArenaResultWnd(const CNIFBattleArenaResultWnd&);            // not defined

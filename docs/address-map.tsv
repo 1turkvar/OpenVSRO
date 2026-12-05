@@ -35203,3 +35203,13 @@ sro_client	0x56a440	sub_56A440	CIFWndResizer::StubReturnZero30
 sro_client	0x56a4b0	sub_56A4B0	CIFWndResizer::SetResizeBounds
 sro_client	0x56a580	sub_56A580	CIFWndResizer::ClampSize
 sro_client	0x56a670	sub_56A670	CIFWndResizer::~CIFWndResizer (scalar deleting)
+sro_client	0x55d290	sub_55D290	CIFNumberWnd::CIFNumberWnd
+sro_client	0x55cae0	sub_55CAE0	CIFNumberWnd::~CIFNumberWnd
+sro_client	0x55d400	sub_55D400	CIFNumberWnd::CreateObject
+sro_client	0x55c4e0	sub_55C4E0	CIFNumberWnd::DestroyObject
+sro_client	0x55cb90	sub_55CB90	CIFNumberWnd::GetClassMetadataAddress
+sro_client	0x55cbb0	sub_55CBB0	CIFNumberWnd::GetClassMetadataValue
+sro_client	0x55ce10	sub_55CE10	CIFNumberWnd::ConfigureDigits
+sro_client	0x55c500	sub_55C500	CIFNumberWnd::GetDigitRect
+sro_client	0x55d5b0	sub_55D5B0	CIFNumberWnd::SetNumber
+sro_client	0x55cbf0	sub_55CBF0	CIFNumberWnd::~CIFNumberWnd (scalar deleting)
