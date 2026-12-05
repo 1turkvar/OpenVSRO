@@ -35015,3 +35015,9 @@ sro_client	0xc48770	sub_C48770	RotateVectorByQuaternion
 sro_client	0xc48a40	sub_C48A40	MultiplyQuaternion
 sro_client	0xc0b460	sub_C0B460	CreateModData
 sro_client	0xc061e0	sub_C061E0	DestroyModData
+sro_client	0xc09f60	sub_C09F60	ModDataBumpEnv::ModDataBumpEnv
+sro_client	0xc5fb50	sub_C5FB50	ModDataBumpEnv::~ModDataBumpEnv
+sro_client	0xc62c80	sub_C62C80	ModDataBumpEnv::ResizeBumpTextures
+sro_client	0xc5fed0	sub_C5FED0	ModDataBumpEnv::SetBumpTexture
+sro_client	0xc5ee60	sub_C5EE60	ModDataBumpEnv::Serialize
+sro_client	0xc62cf0	sub_C62CF0	ModDataBumpEnv::DeserializePayload

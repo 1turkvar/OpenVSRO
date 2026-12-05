@@ -7,6 +7,7 @@
 #include "ModDataMultiTexRev.h"
 #include "ModDataParticle.h"
 #include "ModDataEnvMap.h"
+#include "ModDataBumpEnv.h"
 #include "ModDataSound.h"
 #include "ModDataDyVertex.h"
 #include "ModDataDyJoint.h"
@@ -20,18 +21,13 @@ CMemPool<0x5330303032370000ui64, ModDataMultiTex,     1000, 1> g_modDataMultiTex
 CMemPool<0x5330303032380000ui64, ModDataMultiTexRev,  1000, 1> g_modDataMultiTexRevPool;    // 0x1113C20 "S00028"
 CMemPool<0x5330303032390000ui64, ModDataParticle,     1000, 1> g_modDataParticlePool;       // 0x1113C78 "S00029"
 CMemPool<0x5330303033300000ui64, ModDataEnvMap,       1000, 1> g_modDataEnvMapPool;         // 0x1113CD0 "S00030"
+CMemPool<0x5330303033310000ui64, ModDataBumpEnv,      1000, 1> g_modDataBumpEnvPool;        // 0x1113D28 "S00031"
 CMemPool<0x5330303033320000ui64, ModDataSound,        1000, 1> g_modDataSoundPool;          // 0x1113D80 "S00032"
 CMemPool<0x5330303033330000ui64, ModDataDyVertex,     1000, 1> g_modDataDyVertexPool;       // 0x1113DD8 "S00033"
 CMemPool<0x5330303033340000ui64, ModDataDyJoint,      1000, 1> g_modDataDyJointPool;        // 0x1113E30 "S00034"
 CMemPool<0x5330303033350000ui64, ModDataDyLattice,    1000, 1> g_modDataDyLatticePool;      // 0x1113E88 "S00035"
 CMemPool<0x5330303033360000ui64, ModDataProgEquipPow, 1000, 1> g_modDataProgEquipPowPool;   // 0x1113EE0 "S00036"
 
-// ModDataBumpEnv (RTTI .?AUModDataBumpEnv@@, vftable 0xE0C5DC, sizeof 0x5C, a ModDataEnvMap plus six
-// floats and a vector of pooled texture names; ctor 0xC09F60, Serialize 0xC5EE60, DeserializePayload
-// 0xC62CF0, dtor 0xC0A010 / 0xC5FB50) is not ported yet: its pool S00031 (0x1113D28) is reached through
-// the original New / Delete instantiations until it lands.
-extern IModData* NewModDataBumpEnv();                  // 0xC0A590 (pool Alloc + ctor 0xC09F60)
-extern void      DeleteModDataBumpEnv(IModData* pMod); // 0xC05160 (dtor + pool push)
 
 // 0xC0B460
 IModData* CreateModData(int nClassId)
@@ -51,7 +47,7 @@ IModData* CreateModData(int nClassId)
         return wVariant == 0 ? g_modDataParticlePool.New() : NULL;     // 0xC0AF10
     case 4:
         if (wVariant == 0) return g_modDataEnvMapPool.New();
-        if (wVariant == 1) return NewModDataBumpEnv();                 // 0xC0A590
+        if (wVariant == 1) return g_modDataBumpEnvPool.New();            // 0xC0A590
         return NULL;
     case 5:
         return wVariant == 0 ? g_modDataSoundPool.New() : NULL;        // 0xC0B3F0
@@ -87,7 +83,7 @@ void DestroyModData(IModData* pMod)
         break;
     case 4:
         if (wVariant == 0) g_modDataEnvMapPool.Delete(static_cast<ModDataEnvMap*>(pMod));                // 0xC05060
-        else if (wVariant == 1) DeleteModDataBumpEnv(pMod);                                             // 0xC05160
+        else if (wVariant == 1) g_modDataBumpEnvPool.Delete(static_cast<ModDataBumpEnv*>(pMod));       // 0xC05160
         break;
     case 5:
         if (wVariant == 0) g_modDataSoundPool.Delete(static_cast<ModDataSound*>(pMod));                  // 0xC05260
