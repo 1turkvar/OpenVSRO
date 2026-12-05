@@ -1,8 +1,6 @@
 // CNetProcessThird.cpp: the third handler set of the game server's messages (see CNetProcessThird.h).
 #include "CNetProcessThird.h"
 #include "MsgStreamBuffer.h"
-#include "CGFXMainFrame.h"              // g_pMainFrame: the current process
-#include "CProcess.h"                   // RegisterHandler / UnregisterHandler
 #include "CGInterface.h"                // g_pCGInterface
 #include "CGlobalDataManager.h"         // g_GlobalDataManager: the item mall stock
 #include "Data/CShopItemStockQuantity.h"
@@ -85,19 +83,6 @@ namespace
         { 0x3532, NULL },  // 0x89B000
     };
     C_ASSERT(sizeof(kPacketHandlers) / sizeof(kPacketHandlers[0]) == 62);
-
-    // 0xB92970 / 0xB92990 (CObjChild helpers): the current process (when there is one) takes / drops
-    // pHandler from its handler set.
-    void RegisterWithCurrentProcess(CObjChild* pHandler)
-    {
-        if ( CProcess* pProcess = g_pMainFrame->m_pProcess )
-            pProcess->RegisterHandler(pHandler, 1);
-    }
-    void UnregisterFromCurrentProcess(CObjChild* pHandler)
-    {
-        if ( CProcess* pProcess = g_pMainFrame->m_pProcess )
-            pProcess->UnregisterHandler(pHandler);
-    }
 }
 
 // 0x8A4820
@@ -105,14 +90,14 @@ CNetProcessThird::CNetProcessThird()
     : m_pChunkStream(NULL)
 {
     RegisterPacketHandlers();
-    RegisterWithCurrentProcess(this);
+    RegisterWithCurrentProcess(1);
     m_pChunkStream = new CMsgStreamBuffer();
 }
 
 // 0x89C2C0 (deleting 0x89C380)
 CNetProcessThird::~CNetProcessThird()
 {
-    UnregisterFromCurrentProcess(this);
+    UnregisterFromCurrentProcess();
     delete m_pChunkStream;
 }
 

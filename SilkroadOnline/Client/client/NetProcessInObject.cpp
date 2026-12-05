@@ -137,8 +137,6 @@ extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pMan
 class CIFMainPopup;                     // unported
 // 0x6A1D20 (CIFMainPopup): the inventory panel of the main popup.
 extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
-// 0x6CE720 (CIFStorageRoom, index SetSlotCount): the usable slot count.
-extern void (__thiscall* CIFStorageRoom_SetSlotCount)(CIFWnd* pStorage, int nSlots);            // 0x6CE720
 // 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
 extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 
@@ -194,10 +192,6 @@ extern void (__thiscall* STimeCheck_GetCurrentTime)(STimeCheck* pTimer, SLocalCl
 // *pstrFile (NULL: resumes), any other mode stops it.
 extern void (__thiscall* CGInterface_ToggleGlobalWndWithText)(CGInterface* pInterface, int nMode,
                                                               const LString* pstrFile);             // 0x77CB80
-// 0x6CCBF0 / 0x6CDA30 / 0x6CC050 (CIFStorageRoom, index ClearAllSlots / SetItem / SetByteField0x7BC).
-extern void (__thiscall* CIFStorageRoom_ClearAllSlots)(CIFWnd* pStorage);                           // 0x6CCBF0
-extern void (__thiscall* CIFStorageRoom_SetItem)(CIFWnd* pStorage, int nPage, int nSlot, CSOItem* pItem); // 0x6CDA30
-extern void (__thiscall* CIFStorageRoom_SetLoaded)(CIFWnd* pStorage, BYTE bLoaded);                 // 0x6CC050
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
@@ -973,7 +967,7 @@ void CNetProcessIn::OnSlotCount(CMsgStreamBuffer* pMsg)
         CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup())->SetSlotCount(
             static_cast<BYTE>(byCount - EQUIPMENT_SLOT_COUNT));
     else if ( byKind == SLOT_COUNT_STORAGE )
-        CIFStorageRoom_SetSlotCount(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true), byCount);
+        static_cast<CIFStorageRoom*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true))->SetSlotCount(byCount);
 }
 
 // 0x8A6DC0 [0x3020]
@@ -1153,11 +1147,11 @@ SCameraData* CNetProcessIn::LoadCameraData(NavPlace place)
 // 0x8A8C20
 void CNetProcessIn::HandleStorageItemList(CMsgStreamBuffer* pMsg)
 {
-    CIFWnd* pStorage = g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true);   // 0x7994C0
-    CIFStorageRoom_ClearAllSlots(pStorage);
+    CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_STORAGE, true));   // 0x7994C0
+    pStorage->ClearAllSlots();
     BYTE bySlotCount = 0;
     *pMsg >> bySlotCount;
-    CIFStorageRoom_SetSlotCount(pStorage, bySlotCount);
+    pStorage->SetSlotCount(bySlotCount);
     BYTE byItemCount = 0;
     *pMsg >> byItemCount;
     for ( int nLeft = byItemCount; nLeft > 0; --nLeft )
@@ -1167,9 +1161,9 @@ void CNetProcessIn::HandleStorageItemList(CMsgStreamBuffer* pMsg)
         CSOItem item;
         item.m_bValid = 1;
         item.Read(pMsg, 1);
-        CIFStorageRoom_SetItem(pStorage, bySlot / STORAGE_SLOTS_PER_PAGE, bySlot % STORAGE_SLOTS_PER_PAGE, &item);
+        pStorage->SetItem(bySlot / STORAGE_SLOTS_PER_PAGE, bySlot % STORAGE_SLOTS_PER_PAGE, &item);
     }
-    CIFStorageRoom_SetLoaded(pStorage, 1);
+    pStorage->m_bActive = 1;                                            // inline setter 0x6CC050
     g_pCGInterface->m_dw644 = INTERFACE_STATE_STORAGE_OPEN;               // inline setter 0x778C10
     if ( BeginNetRequest(MSG_STORAGE_OPEN_ACK, FALSE) )
     {

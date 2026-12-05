@@ -144,6 +144,9 @@ struct SInterfaceNetSenderView
     // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
     // sends the storage window's +0x7C8 value with 0 on close.
     void SendOp7250Or7251(DWORD dwValue, int nOpen);
+    // 0x820980 (index SendOp7252): request 0x7252, the guild storage contents (CNetProcessSecond, the
+    // guild storage opened).
+    void SendOp7252();
     // 0x820B20 (index SendOp3303AndClose): request 0x3303 {dwRequestA, dwRequestB, bAccept}, answer the
     // friend request.
     void SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);

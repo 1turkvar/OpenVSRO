@@ -1428,7 +1428,7 @@ void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
     pGuild->byLevel       = by05;
     pGuild->dwGuildPoints = dw0C;
     pGuild->dw08      = dw08;
-    pGuild->dw10      = by10;   // the original stores the byte only (the upper bytes keep their value)
+    pGuild->bySoldierAbilities = by10;
 
     for (BYTE byIndex = 0; byIndex < byMemberCount; ++byIndex)
     {

@@ -34,7 +34,9 @@ struct SGuildInfo
     BYTE                                        abyReserved06[2];
     DWORD                                       dw08;               // +0x08
     DWORD                                       dwGuildPoints;      // +0x0C the guild points (GP)
-    DWORD                                       dw10;               // +0x10
+    BYTE                                        bySoldierAbilities; // +0x10 the guild soldier abilities bits
+                                                                    //        0x01..0x10 (handler 0x88D9C0, CIF_NPCTalk)
+    BYTE                                        abyReserved11[3];   // +0x11
     DWORD                                       dwFortressId;       // +0x14 the guild's siege fortress
                                                                     //        (CSOItem::CanUseFortressItem)
     LWString                                    strName;            // +0x18
@@ -50,6 +52,7 @@ struct SGuildInfo
 };
 C_ASSERT(sizeof(SGuildInfo) == 0xB8);
 C_ASSERT(offsetof(SGuildInfo, byLevel)           == 0x05);
+C_ASSERT(offsetof(SGuildInfo, bySoldierAbilities) == 0x10);
 C_ASSERT(offsetof(SGuildInfo, dwFortressId)      == 0x14);
 C_ASSERT(offsetof(SGuildInfo, strName)           == 0x18);
 C_ASSERT(offsetof(SGuildInfo, strNoticeText)     == 0x6C);

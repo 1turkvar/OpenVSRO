@@ -1874,8 +1874,8 @@ void CIF_NPCTalk::ShowNpcMenu()
 void CIF_NPCTalk::ShowGuildSoldierAbilityMenu(int* pIndex)
 {
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
-    // The text names the abilities the guild soldiers have (the low byte of dw10).
-    const BYTE byAbilities = (BYTE)pGuild->dw10;
+    // The text names the abilities the guild soldiers have.
+    const BYTE byAbilities = pGuild->bySoldierAbilities;
     static const struct { BYTE byBit; const wchar_t* pszKey; } s_aOwned[] =
     {
         { 0x01, L"UIIT_MSG_GUILD_SOLDIER_ABILITY_DEFENSE" },
@@ -2423,7 +2423,7 @@ char CIF_NPCTalk::OnSelectOption()
         if ( pOption->dwKind != 1 )
             break;
         // Learn the ability bit dwValue (0: reset them): at most two, each once.
-        const BYTE byAbilities = (BYTE)pGuild->dw10;
+        const BYTE byAbilities = pGuild->bySoldierAbilities;
         const BYTE byWanted    = (BYTE)pOption->dwValue;
         if ( !byAbilities && !byWanted )
         {
