@@ -26,6 +26,7 @@
 #include "MsgStreamBuffer.h"
 #include "SChatMessage.h"
 #include "StringConvert.h"                      // WideToLString / MultiToLWString / ...
+#include "ScriptText.h"                         // LoadNamedFileSection
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "SGWndRuntimeClass.h"
@@ -94,8 +95,6 @@ extern BOOL ParseHexString(const LString& strHex, DWORD* pdwValue);             
 extern BOOL ParsePrefixedWideHexString(LWString* pstrHex, DWORD* pdwValue);                         // 0x53B830
 // The event action script file pszFile sent to the server (EventOn); non-zero when sent.
 extern int  LoadEventActionScript(const char* pszFile, void* pScratch);                             // 0x4F3310
-// The section *pstrSection of the text file *pstrPath into *pstrOut; FALSE when missing.
-extern BOOL LoadNamedFileSection(const LString* pstrPath, const LWString* pstrSection, LWString* pstrOut); // 0x4F0350
 // RegSetValueEx of a DWORD under hRoot\pszKey (created when missing).
 extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue); // 0xBB78C0
 // nCount ghost users (random players) within fRadius of the local player.
@@ -2098,7 +2097,7 @@ int CIFConsole::CmdChatString(LVector<LWString>::Type& vecArgs)
     LString strPath(g_pMainFrame->m_szProgramDir);
     strPath.append("ChatString.txt", 14);
     LWString strText;
-    if ( LoadNamedFileSection(&strPath, &vecArgs[1], &strText) )
+    if ( LoadNamedFileSection(strPath, vecArgs[1], &strText) )
     {
         g_pCGInterface->SendChatMessage(3, strText, NULL);
     }

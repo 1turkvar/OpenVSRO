@@ -1,5 +1,7 @@
 #include "client/ScriptText.h"
 
+#include "client/StringConvert.h"       // WideToLString, MultiToWide
+
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -180,4 +182,49 @@ int ParseDateTime(CStringProcessW* pLine, __time32_t* ptOut)
     if (bRead == 1)
         *ptOut = MakeDaylightTime(&tmTime);
     return bRead;
+}
+
+// 0x4F0350
+BOOL LoadNamedFileSection(const LString& strPath, const LWString& strSection, LWString* pstrOut)
+{
+    HANDLE hFile = CreateFileA(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hFile == INVALID_HANDLE_VALUE)
+        return FALSE;
+    DWORD dwFileSize = GetFileSize(hFile, NULL);
+    if (!dwFileSize)
+    {
+        CloseHandle(hFile);
+        return FALSE;
+    }
+    // ::operator new maps to malloc in this CRT, so the buffer is released with free.
+    char* pszFile = static_cast<char*>(::operator new(dwFileSize + 1));
+    pszFile[dwFileSize] = '\0';
+    DWORD dwRead;
+    ReadFile(hFile, pszFile, dwFileSize, &dwRead, NULL);
+    CloseHandle(hFile);
+
+    // Every line of the text is preceded by a CR LF, also the first one.
+    const LString strLineEnd("\r\n", 2);
+    LString strContent(strLineEnd, 0, LString::npos);
+    strContent.append(pszFile, strlen(pszFile));
+    free(pszFile);
+
+    LString strMarker(strLineEnd, 0, LString::npos);
+    strMarker.append("##\"", 3);
+    strMarker.append(WideToLString(strSection));
+    strMarker.append("\"\r\n", 3);
+
+    const LString::size_type nMarker = strContent.find(strMarker.c_str(), 0, strMarker.size());
+    if (nMarker == LString::npos)
+        return FALSE;
+
+    const LString::size_type nBegin = nMarker + strMarker.size();
+    const LString::size_type nLineEnd = strContent.find(strLineEnd.c_str(), nBegin, strLineEnd.size());
+    // BUG(CL-2210): without a closing CR LF the end is the marker size (not the text size), so the
+    // length below wraps around; with one, the last character of the section is cut off.
+    const LString::size_type nEnd = (nLineEnd == LString::npos) ? strMarker.size()
+                                                                : nLineEnd - strLineEnd.size();
+    MultiToWide(strContent.substr(nBegin, nEnd - nBegin + 1).c_str(), pstrOut);
+    return TRUE;
 }

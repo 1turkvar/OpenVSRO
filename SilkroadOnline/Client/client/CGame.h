@@ -23,6 +23,7 @@ class CGEffSoundBody;
 class CStringCheck;
 class CMsgStreamBuffer;
 class CCompoundObj;
+class CFTPRuntimeTexture;
 class IDxSound;
 
 // CGame (RTTI .?AVCGame@@, primary vftable 0xDD3F4C, 18 slots; secondary vftable 0xDD3F44 for the
@@ -386,6 +387,9 @@ void EndNetRequest(WORD wAckOpcode);
 // starts its open animation on the side its structure record selects; nMode 1 unregisters the slot.
 // Returns 0.
 int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel);
+// 0x4FEA80: the guild flags bound to dwGuildId (BindControl kind 0) show the new emblems: pGuildEmblem on side 0, pUnionEmblem
+// on side 1, both on side 2 (either may be NULL to clear).
+void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem);
 // 0x5004A0: the config\define.txt value of pszName (g_Game.m_mapDefineValues); 0 when not defined.
 int GetDefineValue(const char* pszName);
 

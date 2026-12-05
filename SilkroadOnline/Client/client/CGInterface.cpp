@@ -114,6 +114,7 @@
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "IndexedBitmap.h"                   // BmpToPaletteIndices
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
@@ -5338,10 +5339,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
-// indices of the closest colours of the 256-colour palette abyPalette; 0 done, 1 open failed, 2 bad
-// format, 3 no output buffer.
-extern char  (__cdecl* BmpToPaletteIndices)(const char* pszPath, BYTE* abyOut, const BYTE* abyPalette); // 0x4F9D70
 
 // CImitationObj (unported; base CIGIDObject): the placement preview of an item targeting.
 extern SGWndRuntimeClass g_CImitationObjRuntimeClass;   // 0x00EEF64C

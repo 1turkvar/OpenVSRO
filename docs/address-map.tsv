@@ -33322,3 +33322,8 @@ sro_client	0x4d4230	sub_4D4230	CQue<PEER_ENTRY*>::CQue
 sro_client	0x43c440	sub_43C440	CJArchiveFm::Seek
 sro_client	0x8348a0	sub_8348A0	CClientMsg::QueueMessage
 sro_client	0x4c5060	sub_4C5060	CThreadManager::ForEachThread
+sro_client	0x4f0350	sub_4F0350	LoadNamedFileSection
+sro_client	0x4f9d70	sub_4F9D70	BmpToPaletteIndices
+sro_client	0x4fb2a0	sub_4FB2A0	WriteIndexedBmpWithTag
+sro_client	0x4fea80	sub_4FEA80	NotifyBoundControls
+sro_client	0x4ffb50	sub_4FFB50	UpdateAsyncObjects

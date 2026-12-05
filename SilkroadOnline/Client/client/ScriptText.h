@@ -29,3 +29,9 @@ int ParseDateTimeStrings(DWORD* pdwPacked, const LWString& strDate, const LWStri
 // 0x4FAC00: the quoted date "yyyy/mm/dd hh:mm" at the position of pLine as a local time (daylight
 // saving time on) into *ptOut. 1 when every part was read, else 0 (*ptOut untouched); 0 without a line.
 int ParseDateTime(CStringProcessW* pLine, __time32_t* ptOut);
+
+// 0x4F0350 (cdecl): reads the whole file strPath and copies the section "##\"strSection\"" of it into
+// *pstrOut. The text is searched as CR LF + file, a section starts on the line after the marker line
+// CR LF "##\"name\"" CR LF and ends at the next CR LF. FALSE when the file is missing / empty or has no
+// such section. BUG(CL-2210): the section length is taken from the marker size, not from the text.
+BOOL LoadNamedFileSection(const LString& strPath, const LWString& strSection, LWString* pstrOut);
