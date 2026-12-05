@@ -13,7 +13,8 @@ SGWndRuntimeClass g_CIFEquipSkillSlotWndRuntimeClass("CIFEquipSkillSlotWnd", CIF
                                                      sizeof(CIFEquipSkillSlotWnd), 0);
 
 // 0xDA7500: the CIFEquipSkillSlotWnd message map (no entries of its own).
-extern BYTE g_CIFEquipSkillSlotWndMessageMap_DA7500;
+BEGIN_MSGMAP(CIFEquipSkillSlotWnd, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -66,7 +67,7 @@ int CIFEquipSkillSlotWnd::GetClassMetadataValue()
 // slot 3 (0x6AEBD0)
 void* CIFEquipSkillSlotWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFEquipSkillSlotWndMessageMap_DA7500;
+    return &g_CIFEquipSkillSlotWndMessageMap;
 }
 
 // slot 10 (0x6AEDE0)

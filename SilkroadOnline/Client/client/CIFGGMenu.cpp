@@ -28,7 +28,12 @@ SGWndRuntimeClass g_CIFGGMenuRuntimeClass("CIFGGMenu",
                                           sizeof(CIFGGMenu), 0);
 
 // 0xDB7D74: the CIFGGMenu message map (static data of the original).
-extern BYTE g_CIFGGMenuMessageMap_DB7D74;
+BEGIN_MSGMAP(CIFGGMenu, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFGGMenu::OnCategoryClicked)               // 0x7688B0
+    MSGMAP_ENTRY(0x2, 0x806C, 1, 1, MSGSIG_V_MESSAGE_HWND, CIFGGMenu::OnMainSlotClicked)   // 0x766FB0
+    MSGMAP_ENTRY(0x2, 0x806D, 1, 1, MSGSIG_V_MESSAGE_HWND, CIFGGMenu::OnSubSlotClicked)    // 0x767340
+    MSGMAP_ENTRY(0x2, 0x1, 13, 13, MSGSIG_V_MESSAGE_HWND, CIFGGMenu::OnScrollCommand)      // 0x766130
+END_MSGMAP()
 
 // --- unported callees ---
 // The player's event guide mask (bit n - 1 for event n).
@@ -172,7 +177,7 @@ int CIFGGMenu::GetClassMetadataValue()
 // slot 3 (0x7660F0)
 void* CIFGGMenu::GetSharedDispatchMetadata()
 {
-    return &g_CIFGGMenuMessageMap_DB7D74;
+    return &g_CIFGGMenuMessageMap;
 }
 
 // slot 4 (0x766100)

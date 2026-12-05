@@ -14,7 +14,10 @@ SGWndRuntimeClass g_CIFGuildNotifyContentsRuntimeClass("CIFGuildNotifyContents",
 
 // 0xDB0338: the CIFGuildNotifyContents message map (OnClose 0x70B100, OnScrollMessage 0x70B130), walked by
 // the dispatcher.
-extern BYTE g_CIFGuildNotifyContentsMessageMap_DB0338;
+BEGIN_MSGMAP(CIFGuildNotifyContents, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 4, 4, MSGSIG_V, CIFGuildNotifyContents::OnClose)                        // 0x70B100
+    MSGMAP_ENTRY(0x2, 0x1, 5, 5, MSGSIG_V_MESSAGE_HWND, CIFGuildNotifyContents::OnScrollMessage)   // 0x70B130
+END_MSGMAP()
 
 namespace
 {
@@ -74,7 +77,7 @@ int CIFGuildNotifyContents::GetClassMetadataValue()
 // slot 3 (0x70AFB0)
 void* CIFGuildNotifyContents::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildNotifyContentsMessageMap_DB0338;
+    return &g_CIFGuildNotifyContentsMessageMap;
 }
 
 // slot 10 (0x70B210)

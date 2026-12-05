@@ -20,7 +20,11 @@ SGWndRuntimeClass g_CIFGuildWarRuntimeClass("CIFGuildWar", CIFGuildWar::CreateOb
                                             &g_CIFWndRuntimeClass, sizeof(CIFGuildWar), 0);
 
 // 0xDB1584: the CIFGuildWar message map, walked by the dispatcher.
-extern BYTE g_CIFGuildWarMessageMap_DB1584;
+BEGIN_MSGMAP(CIFGuildWar, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFGuildWar::EnableHostileGuildNameSort)   // 0x71A010
+    MSGMAP_ENTRY(0x1, 0x0, 60, 60, MSGSIG_V, CIFGuildWar::OnContributionSortSelected)   // 0x71A030
+    MSGMAP_ENTRY(0x1, 0x0, 200, 200, MSGSIG_V, CIFGuildWar::OnHostileGuildSelected)     // 0x718880
+END_MSGMAP()
 
 // --- unported callees ---
 // 0x8C1D50 (free): nValue in decimal with a separator every nGroupDigits digits into *pOut.
@@ -148,7 +152,7 @@ int CIFGuildWar::GetClassMetadataValue()
 // slot 3 (0x7128C0)
 void* CIFGuildWar::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildWarMessageMap_DB1584;
+    return &g_CIFGuildWarMessageMap;
 }
 
 // slot 4 (0x7128D0)

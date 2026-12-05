@@ -12,7 +12,9 @@ SGWndRuntimeClass g_CIFGameOptionSlotRuntimeClass("CIFGameOptionSlot", CIFGameOp
                                                   sizeof(CIFGameOptionSlot), 0);
 
 // 0xDAB000: the CIFGameOptionSlot message map, walked by the dispatcher.
-extern BYTE g_CIFGameOptionSlotMessageMap_DAB000;
+BEGIN_MSGMAP(CIFGameOptionSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFGameOptionSlot::OnCheckClicked)   // 0x6ECD00
+END_MSGMAP()
 
 namespace
 {
@@ -71,7 +73,7 @@ int CIFGameOptionSlot::GetClassMetadataValue()
 // slot 3 (0x6ECBB0)
 void* CIFGameOptionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFGameOptionSlotMessageMap_DAB000;
+    return &g_CIFGameOptionSlotMessageMap;
 }
 
 // slot 10 (0x6ED040)

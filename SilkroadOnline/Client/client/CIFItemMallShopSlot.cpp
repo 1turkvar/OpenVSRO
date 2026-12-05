@@ -34,7 +34,10 @@ SGWndRuntimeClass g_CIFItemMallShopSlotRuntimeClass("CIFItemMallShopSlot",
                                                     sizeof(CIFItemMallShopSlot), 0);
 
 // 0xDCAB38: the CIFItemMallShopSlot message map, walked by the dispatcher.
-extern BYTE g_CIFItemMallShopSlotMessageMap_DCAB38;
+BEGIN_MSGMAP(CIFItemMallShopSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 3, 3, MSGSIG_V, CIFItemMallShopSlot::OnActionButtonClicked)                 // 0x7CF960
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFItemMallShopSlot::OnMessageBoxResult)   // 0x7CF040
+END_MSGMAP()
 
 // --- unported classes ---
 
@@ -110,7 +113,7 @@ int CIFItemMallShopSlot::GetClassMetadataValue()
 // slot 3 (0x7CE420)
 void* CIFItemMallShopSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallShopSlotMessageMap_DCAB38;
+    return &g_CIFItemMallShopSlotMessageMap;
 }
 
 // slot 4 (0x7CE430)

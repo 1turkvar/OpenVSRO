@@ -16,7 +16,9 @@ SGWndRuntimeClass g_CIFGGMainSlotRuntimeClass("CIFGGMainSlot",
                                               sizeof(CIFGGMainSlot), 0);
 
 // 0xDB7C0C: the CIFGGMainSlot message map (static data of the original).
-extern BYTE g_CIFGGMainSlotMessageMap_DB7C0C;
+BEGIN_MSGMAP(CIFGGMainSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFGGMainSlot::NotifyIndexClicked)   // 0x765EA0
+END_MSGMAP()
 
 namespace
 {
@@ -82,7 +84,7 @@ int CIFGGMainSlot::GetClassMetadataValue()
 // slot 3 (0x765D50)
 void* CIFGGMainSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFGGMainSlotMessageMap_DB7C0C;
+    return &g_CIFGGMainSlotMessageMap;
 }
 
 // slot 10 (0x766020)

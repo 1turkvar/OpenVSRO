@@ -13,7 +13,8 @@ SGWndRuntimeClass g_CIFFortressBusinessSlotRuntimeClass("CIFFortressBusinessSlot
 
 // 0xDB62D8: the CIFFortressBusinessSlot message map (filled by a dynamic initializer, walked by
 // CObjChild::DispatchMessageToHandlers 0xB92790; its entries were not read for this port).
-extern BYTE g_CIFFortressBusinessSlotMessageMap_DB62D8;
+BEGIN_MSGMAP(CIFFortressBusinessSlot, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -66,7 +67,7 @@ int CIFFortressBusinessSlot::GetClassMetadataValue()
 // slot 3 (0x7555D0)
 void* CIFFortressBusinessSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressBusinessSlotMessageMap_DB62D8;
+    return &g_CIFFortressBusinessSlotMessageMap;
 }
 
 // slot 10 (0x7557F0)

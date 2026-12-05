@@ -22,7 +22,9 @@ SGWndRuntimeClass g_CIFFortressMakeItemWndSlotRuntimeClass("CIFFortressMakeItemW
 
 // 0xDB66E0: the CIFFortressMakeItemWndSlot message map (filled by a dynamic initializer, walked by
 // CObjChild::DispatchMessageToHandlers 0xB92790; its entries were not read for this port).
-extern BYTE g_CIFFortressMakeItemWndSlotMessageMap_DB66E0;
+BEGIN_MSGMAP(CIFFortressMakeItemWndSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFFortressMakeItemWndSlot::OnMakeClicked)   // 0x75B9F0
+END_MSGMAP()
 
 namespace
 {
@@ -91,7 +93,7 @@ int CIFFortressMakeItemWndSlot::GetClassMetadataValue()
 // slot 3 (0x75B8B0)
 void* CIFFortressMakeItemWndSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFFortressMakeItemWndSlotMessageMap_DB66E0;
+    return &g_CIFFortressMakeItemWndSlotMessageMap;
 }
 
 // slot 10 (0x75BB60)

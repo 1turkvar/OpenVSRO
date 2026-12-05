@@ -24,8 +24,10 @@ SGWndRuntimeClass g_CIFItemMallInventoryRuntimeClass("CIFItemMallInventory",
                                                      &g_CIFWndRuntimeClass,
                                                      sizeof(CIFItemMallInventory), 0);
 
-// 0xDCB1D0: the CIFItemMallInventory message map, walked by the unported dispatcher.
-extern BYTE g_CIFItemMallInventoryMessageMap_DCB1D0;
+// 0xDCB1D0: the CIFItemMallInventory message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFItemMallInventory, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFItemMallInventory::RefreshSelectedPage)   // 0x7D2540
+END_MSGMAP()
 
 namespace
 {
@@ -103,7 +105,7 @@ int CIFItemMallInventory::GetClassMetadataValue()
 // slot 3 (0x7D22C0)
 void* CIFItemMallInventory::GetSharedDispatchMetadata()
 {
-    return &g_CIFItemMallInventoryMessageMap_DCB1D0;
+    return &g_CIFItemMallInventoryMessageMap;
 }
 
 // slot 4 (0x7D22D0)

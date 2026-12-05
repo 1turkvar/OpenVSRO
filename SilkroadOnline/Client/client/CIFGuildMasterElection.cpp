@@ -21,8 +21,12 @@
 SGWndRuntimeClass g_CIFGuildMasterElectionRuntimeClass("CIFGuildMasterElection", CIFGuildMasterElection::CreateObject, CIFGuildMasterElection::DestroyObject,
                                    &g_CIFFrameRuntimeClass, sizeof(CIFGuildMasterElection), 0);
 
-// 0xDAFD08: the CIFGuildMasterElection message map, walked by the unported dispatcher.
-extern BYTE g_CIFGuildMasterElectionMessageMap_DAFD08;
+// 0xDAFD08: the CIFGuildMasterElection message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFGuildMasterElection, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFGuildMasterElection::OnVote)                   // 0x708310
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFGuildMasterElection::OnCancel)                 // 0x708370
+    MSGMAP_ENTRY(0x1, 0x0, 301, 301, MSGSIG_V, CIFGuildMasterElection::UpdateSelectionIndex)   // 0x709600
+END_MSGMAP()
 
 namespace
 {
@@ -105,7 +109,7 @@ int CIFGuildMasterElection::GetClassMetadataValue()
 // slot 3 (0x708240)
 void* CIFGuildMasterElection::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildMasterElectionMessageMap_DAFD08;
+    return &g_CIFGuildMasterElectionMessageMap;
 }
 
 // slot 10 (0x708D50)

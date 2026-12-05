@@ -9,8 +9,10 @@
 SGWndRuntimeClass g_CIFGuildMasterElectionSlotRuntimeClass("CIFGuildMasterElectionSlot", CIFGuildMasterElectionSlot::CreateObject, CIFGuildMasterElectionSlot::DestroyObject,
                                    &g_CIFWndRuntimeClass, sizeof(CIFGuildMasterElectionSlot), 0);
 
-// 0xDAFEB0: the CIFGuildMasterElectionSlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFGuildMasterElectionSlotMessageMap_DAFEB0;
+// 0xDAFEB0: the CIFGuildMasterElectionSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFGuildMasterElectionSlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFGuildMasterElectionSlot::OnSelectionClick)   // 0x7098A0
+END_MSGMAP()
 
 namespace
 {
@@ -66,7 +68,7 @@ int CIFGuildMasterElectionSlot::GetClassMetadataValue()
 // slot 3 (0x709710)
 void* CIFGuildMasterElectionSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFGuildMasterElectionSlotMessageMap_DAFEB0;
+    return &g_CIFGuildMasterElectionSlotMessageMap;
 }
 
 // slot 10 (0x709990)

@@ -45,8 +45,13 @@ SGWndRuntimeClass g_CIFInventoryRuntimeClass("CIFInventory", CIFInventory::Creat
                                              CIFInventory::DestroyObject, &g_CIFWndRuntimeClass,
                                              sizeof(CIFInventory), 0);
 
-// 0xDA7650: the CIFInventory message map, walked by the unported dispatcher.
-extern BYTE g_CIFInventoryMessageMap_DA7650;
+// 0xDA7650: the CIFInventory message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFInventory, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 80, 80, MSGSIG_V, CIFInventory::OnTabClicked)                           // 0x6B45B0
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFInventory::OnGoldButtonClicked)                    // 0x6B2E10
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFInventory::OnItemDialogResult)      // 0x6B4610
+    MSGMAP_ENTRY(0x8076, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFInventory::OnSplitStackConfirmed)   // 0x6B62D0
+END_MSGMAP()
 
 
 // --- unported callees ---
@@ -289,7 +294,7 @@ int CIFInventory::GetClassMetadataValue()
 // slot 3 (0x6AEF10)
 void* CIFInventory::GetSharedDispatchMetadata()
 {
-    return &g_CIFInventoryMessageMap_DA7650;
+    return &g_CIFInventoryMessageMap;
 }
 
 // slot 4 (0x6AF4E0)

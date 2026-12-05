@@ -23,7 +23,9 @@ SGWndRuntimeClass g_CIFDelayInfoRuntimeClass("CIFDelayInfo", CIFDelayInfo::Creat
 // 0xDBCC08: the CIFDelayInfo message map {base map: CIFWnd's, entries 0xEBF008}: its one entry ->
 // CancelDelay 0x7B1A10 (stored by the dynamic initializer 0xD71BB0); the dispatcher is the unported
 // 0xB92790.
-extern BYTE g_CIFDelayInfoMessageMap_DBCC08;
+BEGIN_MSGMAP(CIFDelayInfo, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFDelayInfo::CancelDelay)   // 0x7B1A10
+END_MSGMAP()
 
 namespace
 {
@@ -93,7 +95,7 @@ int CIFDelayInfo::GetClassMetadataValue()
 // slot 3 (0x7B18F0)
 void* CIFDelayInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFDelayInfoMessageMap_DBCC08;
+    return &g_CIFDelayInfoMessageMap;
 }
 
 // slot 10 (0x7B1B70)
