@@ -34183,3 +34183,4 @@ sro_client	0x78def0	sub_78DEF0	CGInterface::UpdateCameraCollision
 sro_client	0x78d870	sub_78D870	CGInterface::`scalar deleting destructor'
 sro_client	0x674b90	sub_674B90	CIFSlotWithHelp::UseItem
 sro_client	0x668aa0	sub_668AA0	MatchesItemRestriction (CIFSlotWithHelp.cpp)
+sro_client	0x683290	sub_683290	CIFSlotWithHelp::AppendAlchemyItemHelp

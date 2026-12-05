@@ -372,7 +372,7 @@ public:
     void  AppendCosItemHelp(CIFHelperBubbleWindow* pBubble);             // 0x684740 (3/2/1)
     void  AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble);   // 0x685B80 (3/2/2)
     void  AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble);            // 0x6860A0 (expendables, TypeID2 3)
-    void  AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble);         // 0x683290 (expendable TypeID3 11 / TypeID4 1, 2, 7; not ported yet)
+    void  AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble);         // 0x683290 (expendable TypeID3 11 / TypeID4 1, 2, 7)
     char  AppendPetHelp(CIFHelperBubbleWindow* pBubble);                 // 0x6771C0 (summon scrolls; 1: lines added)
     void  AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble);           // 0x677980 (expendable TypeID3 11)
     void  AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble);         // 0x677E70 (expendable TypeID3 14, TypeID4 2)

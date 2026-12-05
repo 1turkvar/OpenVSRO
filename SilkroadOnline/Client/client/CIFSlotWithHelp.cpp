@@ -3302,6 +3302,126 @@ namespace
     }
 }
 
+// --- the alchemy stones (AppendAlchemyItemHelp) -----------------------------------------------------
+namespace
+{
+    // The item groups an alchemy stone applies to and the text of each in the "target item" line, in
+    // the line's order (the stone's targets come from its option's AvailItemGroup columns or from its
+    // fourth parameter).
+    struct SAlchemyTargetGroup
+    {
+        const wchar_t* pszGroup;     // the AvailItemGroup name
+        const wchar_t* pszTextKey;   // its text
+    };
+    const SAlchemyTargetGroup s_aAlchemyTargetGroups[] =
+    {
+        { L"weapon",                L"UIIT_STT_WEAPON_TYPE" },
+        { L"armor",                 L"UIIT_STT_ARMOR_TYPE" },
+        { L"shield",                L"UIIT_STT_SHIELD" },
+        { L"accessory",             L"UIIT_STT_ACCESSARY_TYPE" },
+        { L"helm",                  L"UIIT_STT_ARMOR_POSITION_HEAD" },
+        { L"shoulderguard",         L"UIIT_STT_ARMOR_POSITION_SHOULDER" },
+        { L"mail",                  L"UIIT_STT_ARMOR_POSITION_BREAST" },
+        { L"pants",                 L"UIIT_STT_ARMOR_POSITION_LEG" },
+        { L"gauntlet",              L"UIIT_STT_ARMOR_POSITION_HAND" },
+        { L"boots",                 L"UIIT_STT_ARMOR_POSITION_FOOT" },
+        { L"earring",               L"UIIT_STT_ACCESSARY_EARRING" },
+        { L"necklace",              L"UIIT_STT_ACCESSARY_NECKLACE" },
+        { L"ring",                  L"UIIT_STT_ACCESSARY_RING" },
+        { L"honor",                 L"UIIT_STT_HONOR_TYPE" },
+        { L"avatar_special_armlet", L"PARAM_NASRUN" },
+    };
+    // The group of the avatar armlet stones: they have no degree line.
+    const wchar_t kAvatarArmletGroup[] = L"avatar_special_armlet";
+    // The magic stone option whose targets are its fourth parameter (as for the attribute stones).
+    const wchar_t kRepairOptionName[]  = L"MATTR_REPAIR";
+}
+
+// 0x683290: the help of an alchemy stone (expendable 3/3/11: the attribute stone /2, the magic stones /1
+// and /7): its kind, the item kinds it applies to, the degree it needs (not for the avatar armlet stones)
+// and its assimilation probability.
+void CIFSlotWithHelp::AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem )
+        return;
+    const LWString strBlank(L" ");
+    LWString strLine;
+    LWString strDelimiters;     // between the target groups of the stone (none for other items)
+    LWString strTargets;        // the target groups
+    wchar_t szLine[512];
+
+    const SItemRecord* pRecord = pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    if ( type.IsTypeId_3_3_11_2() )
+    {
+        // the attribute stone: its targets are its fourth parameter, comma separated
+        strDelimiters = L",";
+        swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"), Text(L"UIIT_STT_ITEM_TYPE_ALCHEMY_ATTRSTONE"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        strTargets = pItem->GetRefObjData()->astrParam[3];
+    }
+    else if ( type.IsTypeId_3_3_11_1() || type.IsTypeId_3_3_11_7() )
+    {
+        // the magic stones: the item groups of the option they carry, space separated
+        strDelimiters = L" ";
+        swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"), Text(L"UIIT_STT_ITEM_TYPE_ALCHEMY_MAGICSTONE"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        const LWString strOptionName(pItem->GetRefObjData()->astrParam[0]);
+        LWString strGroups;
+        const SMagicOptionRecord* pOption = g_GlobalDataManager.FindMagicOptionByName(strOptionName);
+        for ( int i = 0; i < 10; ++i )
+        {
+            if ( pOption )
+            {
+                strGroups.append(pOption->astrAvailItemGroup[i]);
+                strGroups.append(L" ");
+            }
+        }
+        strTargets = strGroups;
+        if ( strOptionName == kRepairOptionName )
+            strTargets = pItem->GetRefObjData()->astrParam[3];
+    }
+
+    LSet<LWString>::Type setTargets;
+    size_t nPos = 0;
+    LWString strToken;
+    while ( SplitToken(strTargets, &strToken, strDelimiters.c_str(), &nPos) )
+        setTargets.insert(strToken);
+
+    // "<target item>: " followed by the text of every group the stone applies to
+    swprintf_s(szLine, 512, L"%s: ", Text(L"UIIT_STT_TARGET_ITEM"));
+    strLine = szLine;
+    for ( int i = 0; i < _countof(s_aAlchemyTargetGroups); ++i )
+    {
+        if ( setTargets.find(LWString(s_aAlchemyTargetGroups[i].pszGroup)) != setTargets.end() )
+        {
+            strLine.append(Text(s_aAlchemyTargetGroups[i].pszTextKey));
+            strLine.append(L" ");
+        }
+    }
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+
+    if ( setTargets.find(LWString(kAvatarArmletGroup)) == setTargets.end() )
+    {
+        // "<target item degree>: <n><degree>"
+        swprintf_s(szLine, 512, L"%s: %d%s", Text(L"UIIT_STT_TARGET_ITEM_CLASS"),
+                   (BYTE)pItem->GetRefObjData()->adwParamType[0], Text(L"UIIT_STT_CLASS"));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+    }
+
+    // "<assimilation><probability>: <n>%" (the stone's option level)
+    const BYTE byProbability = pItem->GetOptLevel();
+    swprintf_s(szLine, 512, L"%s%s: %d%%", Text(L"PARAM_ATTR_ASSIMILATION"), Text(L"UIIT_STT_PROBABILITY"),
+               byProbability);
+    strLine = szLine;
+    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+}
+
 // 0x686DB0 (vslot 48): fill the helper bubble for the slot (the tooltip text, the skill / mastery /
 // action / item help) and place it next to the slot; the second bubble (set and socket lines) goes
 // to its right.
