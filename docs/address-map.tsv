@@ -31262,3 +31262,16 @@ sro_client	0xa626f0	sub_A626F0	CIOBillboard::UpdateBillboardElements
 sro_client	0xa62790	sub_A62790	CIOBillboard::SetVertexFormat
 sro_client	0xa62860	sub_A62860	CIOBillboard::RenderBillboard
 sro_client	0xa62590	sub_A62590	CIOBillboard::ScalarDeletingDestructor
+sro_client	0x4f4b50	sub_4F4B50	CCountBox::CCountBox
+sro_client	0x4f4d90	sub_4F4D90	CCountBox::~CCountBox
+sro_client	0x4f5040	sub_4F5040	CCountBox::CreateObject
+sro_client	0x4f4670	sub_4F4670	CCountBox::DestroyObject
+sro_client	0x4f4d60	sub_4F4D60	CCountBox::GetClassMetadataAddress
+sro_client	0x4f4d80	sub_4F4D80	CCountBox::GetClassMetadataValue
+sro_client	0x4f4690	sub_4F4690	CCountBox::GetSharedDispatchMetadata
+sro_client	0x4f46a0	sub_4F46A0	CCountBox::PositionPowerIndicator
+sro_client	0x4f4730	sub_4F4730	CCountBox::SetAnchorPosition
+sro_client	0x4f4810	sub_4F4810	CCountBox::OnTimer
+sro_client	0x4f4e90	sub_4F4E90	CCountBox::OnCreate
+sro_client	0x4f50b0	sub_4F50B0	CCountBox::ScalarDeletingDestructor
+sro_client	0x4f4d70	sub_4F4D70	CCountBox::ScalarDeletingDestructorThunk

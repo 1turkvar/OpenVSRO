@@ -1734,6 +1734,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCountBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
