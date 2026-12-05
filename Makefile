@@ -1753,6 +1753,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFServerEventGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSilkRecieveListSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillGroup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMastery.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillMasteryWndManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \

@@ -2,6 +2,8 @@
 #include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFSelectableArea.h"
+#include "CIFSkillBoard.h"
+#include "CIFSkillMasteryWndManager.h"
 #include "CIFStatic.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CGInterface.h"                        // g_pCGInterface
@@ -23,20 +25,6 @@ SGWndRuntimeClass g_CIFSkillRuntimeClass("CIFSkill", CIFSkill::CreateObject, CIF
 
 // 0xDA6BA4: the CIFSkill message map (tabs 200..202 -> OnCategoryTabClicked), walked by the dispatcher.
 extern BYTE g_CIFSkillMessageMap_DA6BA4;
-
-// --- unported callees ---
-// 0xEEA67C: the CIFSkillMasteryWndManager runtime-class record (one manager per mastery category).
-extern SGWndRuntimeClass g_CIFSkillMasteryWndManagerRuntimeClass;
-// CIFSkillMasteryWndManager (unported): its mastery tabs emptied / one tab for dwMasteryId added; the
-// mastery dwMasteryId selected / the first one selected.
-extern void (__thiscall* CIFSkillMasteryWndManager_ClearMasteryTabs)(CIFWnd* pManager);                   // 0x6A0380
-extern void (__thiscall* CIFSkillMasteryWndManager_AddMasteryTab)(CIFWnd* pManager, DWORD dwMasteryId);   // 0x6A0400
-extern void (__thiscall* CIFSkillMasteryWndManager_SelectMastery)(CIFWnd* pManager, DWORD dwMasteryId);   // 0x6A04E0
-extern void (__thiscall* CIFSkillMasteryWndManager_SelectFirstMastery)(CIFWnd* pManager);                 // 0x6A0650
-// CIFSkillBoard (unported, control 10): the skill points changed; the skills of the mastery (nMode 1:
-// skill window, 2: withdrawal).
-extern void (__thiscall* CIFSkillBoard_OnSkillPointsChanged)(CIFWnd* pBoard, int nParam);                 // 0x69D790
-extern void (__thiscall* CIFSkillBoard_SetMastery)(CIFWnd* pBoard, int nMastery, int nMode);              // 0x69D930
 
 namespace
 {
@@ -210,16 +198,16 @@ int CIFSkill::SetVisible(unsigned char bVisible)
 void CIFSkill::UpdateSkillPoints(int nBoardParam)
 {
     ShowSkillPoints(*this);
-    CIFSkillBoard_OnSkillPointsChanged(m_pSkillBoard, nBoardParam);
+    m_pSkillBoard->OnSkillPointsChanged(nBoardParam);
 }
 
 // 0x6A5260
 void CIFSkill::UpdateMasterySkills(int nMastery)
 {
     if ( m_byWindowType == SKILLWND_TYPE_MAIN )
-        CIFSkillBoard_SetMastery(m_pSkillBoard, nMastery, 1);
+        m_pSkillBoard->SetMastery(nMastery, CIFSkillBoard::MODE_LEARN);
     else if ( m_byWindowType == SKILLWND_TYPE_WITHDRAWAL || m_byWindowType == SKILLWND_TYPE_CIRCULAR_GROWUP )
-        CIFSkillBoard_SetMastery(m_pSkillBoard, nMastery, 2);
+        m_pSkillBoard->SetMastery(nMastery, CIFSkillBoard::MODE_WITHDRAW);
 }
 
 // 0x6A6BC0
@@ -258,10 +246,9 @@ void CIFSkill::SelectMasteryCategory(int nCategory)
     m_masteryManagers[m_nSelectedCategory]->SetVisible(1);
     m_ppCategoryTabs[m_nSelectedCategory]->SetSelected(1);
     if ( m_selectedMasteries[m_nSelectedCategory] )
-        CIFSkillMasteryWndManager_SelectMastery(m_masteryManagers[m_nSelectedCategory],
-                                                m_selectedMasteries[m_nSelectedCategory]);
+        m_masteryManagers[m_nSelectedCategory]->SelectMastery(m_selectedMasteries[m_nSelectedCategory]);
     else
-        CIFSkillMasteryWndManager_SelectFirstMastery(m_masteryManagers[m_nSelectedCategory]);
+        m_masteryManagers[m_nSelectedCategory]->SelectFirstMastery();
 }
 
 // 0x6A9DB0
@@ -302,7 +289,7 @@ void CIFSkill::RefreshSkills()
             UpdateWithdrawalInfo();
 
         for ( MasteryManagerMap::iterator it = m_masteryManagers.begin(); it != m_masteryManagers.end(); ++it )
-            CIFSkillMasteryWndManager_ClearMasteryTabs(it->second);
+            it->second->ClearMasteryTabs();
 
         // Every learned mastery gets a tab in the manager of its category (a copy of the list).
         SPlayerSkillLists::EntryMap masteries = PopupSkillWnd()->m_skillLists.masteries;
@@ -310,21 +297,20 @@ void CIFSkill::RefreshSkills()
         {
             SSkillListEntry* pEntry = it->second;
             SMasteryRecord* pMastery = static_cast<CMasteryData*>(pEntry->pRecord)->GetData();
-            CIFSkillMasteryWndManager_AddMasteryTab(m_masteryManagers[pMastery->nTabID], pEntry->dwId);
+            m_masteryManagers[pMastery->nTabID]->AddMasteryTab(pEntry->dwId);
         }
     }
 
     if ( m_selectedMasteries[m_nSelectedCategory] )
-        CIFSkillMasteryWndManager_SelectMastery(m_masteryManagers[m_nSelectedCategory],
-                                                m_selectedMasteries[m_nSelectedCategory]);
+        m_masteryManagers[m_nSelectedCategory]->SelectMastery(m_selectedMasteries[m_nSelectedCategory]);
     else
-        CIFSkillMasteryWndManager_SelectFirstMastery(m_masteryManagers[m_nSelectedCategory]);
+        m_masteryManagers[m_nSelectedCategory]->SelectFirstMastery();
 }
 
 // 0x6AACF0
 void CIFSkill::RebuildMasteryCategories()
 {
-    m_pSkillBoard = m_resource.FindValueByKey(CONTROL_SKILL_BOARD, true);
+    m_pSkillBoard = static_cast<CIFSkillBoard*>(m_resource.FindValueByKey(CONTROL_SKILL_BOARD, true));
     LMap<int, LWString>::Type categoryNames;    // category -> its tab name key
     m_byCategoryCount = 0;
     m_selectedMasteries.clear();
@@ -346,8 +332,9 @@ void CIFSkill::RebuildMasteryCategories()
             continue;
         RECT rcManager = { MANAGER_X, MANAGER_Y, MANAGER_CX, MANAGER_CY };
         m_selectedMasteries.insert(SelectedMasteryMap::value_type(nCategory, 0));
-        CIFWnd* pManager = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFSkillMasteryWndManagerRuntimeClass,
-                                                                 &rcManager, nCategory + CONTROL_MASTERY_MANAGER_BASE, 0));
+        CIFSkillMasteryWndManager* pManager = static_cast<CIFSkillMasteryWndManager*>(
+            CGWnd::CreateWnd(this, &g_CIFSkillMasteryWndManagerRuntimeClass, &rcManager,
+                             nCategory + CONTROL_MASTERY_MANAGER_BASE, 0));
         if ( nCategory > 0 )
             pManager->SetVisible(0);
         m_masteryManagers.insert(MasteryManagerMap::value_type(nCategory, pManager));

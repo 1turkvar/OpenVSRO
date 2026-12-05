@@ -27,6 +27,9 @@ struct SPlayerSkillLists
     // 0x9C0C80: the skill dwSkillId is not learned yet and the first mastery it requires is learned at
     // the required level (the skill window shows its icon instead of the disabled one).
     bool HasRequiredMastery(DWORD dwSkillId);
+    // 0x9C0D30: no learned skill requires the skill dwSkillId's line at its level or above
+    // (ReqLearn_Skill1..3), so the level can be withdrawn.
+    bool IsSkillWithdrawable(DWORD dwSkillId);
     // 0x9C0E30: how many levels of the learned skill dwSkillId can be withdrawn: its level minus the
     // highest level of its line another learned skill requires (ReqLearn_Skill1..3).
     int GetWithdrawableLevelCount(DWORD dwSkillId);
@@ -40,6 +43,12 @@ struct SPlayerSkillLists
     void AddSkill(DWORD dwSkillId);
     // 0x9C1370: the sum of the mastery levels.
     int GetTotalMasteryLevel();
+    // 0x9C13D0: no learned skill requires the mastery dwMasteryId at its level or above
+    // (ReqCommon_Mastery1 / 2), so a level can be withdrawn.
+    bool IsMasteryWithdrawable(DWORD dwMasteryId);
+    // 0x9C14D0: how many levels of the mastery dwMasteryId can be withdrawn: its level minus the
+    // highest level of it a learned skill requires.
+    int GetWithdrawableMasteryLevelCount(DWORD dwMasteryId);
     // 0x9C15D0: a learned skill: a level above 1 replaces the previous level of its line.
     void LearnSkill(DWORD dwSkillId);
     // 0x9C1750: a withdrawn skill level: the learned dwLearnedSkillId leaves the list (asserts it is

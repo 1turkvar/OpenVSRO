@@ -41,6 +41,8 @@ public:
     // 0x96EEC0: the columns after the Service column (the group name and MasteryTempName
     // columns are skipped). Returns MAKELONG(wRow, wMasteryID).
     DWORD Read(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
+    // 0x96EE20 (inline)
+    SSkillGroupRecord* GetData() { return &m_Data; }
 
 public:
     SSkillGroupRecord m_Data;   // +04

@@ -63,6 +63,23 @@ bool SPlayerSkillLists::HasRequiredMastery(DWORD dwSkillId)
     return pMastery && pSkill->abyReqCommonMasteryLevel[0] <= pMastery->byLevel;
 }
 
+// 0x9C0D30
+bool SPlayerSkillLists::IsSkillWithdrawable(DWORD dwSkillId)
+{
+    SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+    for ( EntryMap::iterator it = skills.begin(); it != skills.end(); ++it )
+    {
+        SSkillRecord* pLearned = SkillRecordOf(it->second);
+        for ( int i = 0; i < 3; ++i )
+        {
+            if ( pLearned->adwReqLearnSkill[i] == pSkill->dwGroupID
+              && pLearned->abyReqLearnSkillLevel[i] >= pSkill->byBasicLevel )
+                return false;
+        }
+    }
+    return true;
+}
+
 // 0x9C0E30
 int SPlayerSkillLists::GetWithdrawableLevelCount(DWORD dwSkillId)
 {
@@ -126,6 +143,41 @@ int SPlayerSkillLists::GetTotalMasteryLevel()
     for ( EntryMap::iterator it = masteries.begin(); it != masteries.end(); ++it )
         nTotal += it->second->byLevel;
     return nTotal;
+}
+
+// 0x9C13D0
+bool SPlayerSkillLists::IsMasteryWithdrawable(DWORD dwMasteryId)
+{
+    SSkillListEntry* pMastery = FindMastery(dwMasteryId);
+    for ( EntryMap::iterator it = skills.begin(); it != skills.end(); ++it )
+    {
+        SSkillRecord* pLearned = SkillRecordOf(it->second);
+        for ( int i = 0; i < 2; ++i )
+        {
+            if ( pLearned->adwReqCommonMastery[i] == dwMasteryId
+              && pLearned->abyReqCommonMasteryLevel[i] >= pMastery->byLevel )
+                return false;
+        }
+    }
+    return true;
+}
+
+// 0x9C14D0
+int SPlayerSkillLists::GetWithdrawableMasteryLevelCount(DWORD dwMasteryId)
+{
+    SSkillListEntry* pMastery = FindMastery(dwMasteryId);
+    BYTE byRequiredLevel = 0;
+    for ( EntryMap::iterator it = skills.begin(); it != skills.end(); ++it )
+    {
+        SSkillRecord* pLearned = SkillRecordOf(it->second);
+        for ( int i = 0; i < 2; ++i )
+        {
+            if ( pLearned->adwReqCommonMastery[i] == dwMasteryId
+              && byRequiredLevel <= pLearned->abyReqCommonMasteryLevel[i] )
+                byRequiredLevel = pLearned->abyReqCommonMasteryLevel[i];
+        }
+    }
+    return pMastery->byLevel - byRequiredLevel;
 }
 
 // 0x9C15D0

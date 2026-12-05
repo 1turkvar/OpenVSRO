@@ -3148,6 +3148,27 @@ CMasteryData* CGlobalDataManager::FindMasteryData(DWORD dwMasteryId)
     return it->second;
 }
 
+// 0x936F90
+CSkillGroupData* CGlobalDataManager::FindSkillGroupData(WORD wMasteryId, DWORD nRow)
+{
+    LMap<WORD, LVector<CSkillGroupData*>::Type*>::Type::iterator it = m_mapSkillGroups.find(wMasteryId);
+    if ( it == m_mapSkillGroups.end() )
+        return NULL;
+    return (*it->second)[nRow];
+}
+
+// 0x937690
+SSkillGroupRecord* CGlobalDataManager::GetSkillGroupRecord(WORD wMasteryId, DWORD nRow)
+{
+    return FindSkillGroupData(wMasteryId, nRow)->GetData();
+}
+
+// 0x9376B0
+SMasteryRecord* CGlobalDataManager::GetMasteryRecord(DWORD dwMasteryId)
+{
+    return FindMasteryData(dwMasteryId)->GetData();
+}
+
 // 0x8D83A0: the tables are in the mastery map's order (AllocateMasterySlotTables).
 SMasterySlotTable* CGlobalDataManager::FindMasterySlotTable(DWORD dwMasteryId)
 {

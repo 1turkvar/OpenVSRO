@@ -7,6 +7,8 @@
 
 struct SGWndRuntimeClass;
 class CIFSelectableArea;
+class CIFSkillBoard;
+class CIFSkillMasteryWndManager;
 
 // CIFSkill (RTTI .?AVCIFSkill@@, IFSkill.cpp): the skill window, the third panel of CIFMainPopup
 // (control 73), also the skill withdrawal / circular growth windows: the local character's mastery and
@@ -98,7 +100,7 @@ public:
     };
 
     typedef LMap<int, DWORD>::Type   SelectedMasteryMap;
-    typedef LMap<int, CIFWnd*>::Type MasteryManagerMap;
+    typedef LMap<int, CIFSkillMasteryWndManager*>::Type MasteryManagerMap;
 
 public:
     SPlayerSkillLists       m_skillLists;           // +0x36C learned masteries and skills
@@ -110,7 +112,7 @@ public:
     DWORD                   m_dwSelectedMastery;    // +0x38C SetSelectedMastery
     CIFWnd*                 m_pSkillPointText;      // +0x390 control 22 (SetWindowType)
     CIFSelectableArea**     m_ppCategoryTabs;       // +0x394 operator new array of m_byCategoryCount
-    CIFWnd*                 m_pSkillBoard;          // +0x398 control 10, a CIFSkillBoard
+    CIFSkillBoard*          m_pSkillBoard;          // +0x398 control 10
     SelectedMasteryMap      m_selectedMasteries;    // +0x39C category -> its last selected mastery
     MasteryManagerMap       m_masteryManagers;      // +0x3A8 category -> CIFSkillMasteryWndManager
 
