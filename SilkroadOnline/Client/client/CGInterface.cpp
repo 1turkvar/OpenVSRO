@@ -18,6 +18,7 @@
 #include "CSOItem.h"
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
+#include "CIFNewItemMall.h"                     // the new item mall window (167)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
@@ -5320,18 +5321,6 @@ extern char  (__cdecl* BmpToPaletteIndices)(const char* pszPath, BYTE* abyOut, c
 // CImitationObj (unported; base CIGIDObject): the placement preview of an item targeting.
 extern SGWndRuntimeClass g_CImitationObjRuntimeClass;   // 0x00EEF64C
 
-// The item mall window (CIFNewItemMall, control 167; unported): its shop slot window and the purchase
-// count in progress.
-struct SNewItemMallView
-{
-    BYTE  abyIFWnd[0x7CC];
-    void* pShopSlot;                  // +0x7CC the CIFNewItemMallShopSlot (FindMallItem)
-    BYTE  abyPad7D0[0x7DC - 0x7D0];
-    int   nItemMallDealing;           // +0x7DC the purchases in progress (asserted > 0)
-};
-C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
-C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
-
 
 namespace
 {
@@ -5647,17 +5636,18 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
         PostItemOperationError(kTextMallNoSilk);
         return 0;
     }
-    SNewItemMallView* pMall = reinterpret_cast<SNewItemMallView*>(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
-    if ( pMall->nItemMallDealing <= 0 )
+    CIFNewItemMall* pMall = static_cast<CIFNewItemMall*>(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
+    const int nItemMallDealing = (int)pMall->m_dwPendingPurchase;   // the purchases in progress
+    if ( nItemMallDealing <= 0 )
     {
-        if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", pMall->nItemMallDealing) )
+        if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", nItemMallDealing) )
             __debugbreak();
         return 0;
     }
 
     const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
     CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
-    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
+    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, byTab, bySlot);
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;

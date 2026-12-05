@@ -167,6 +167,12 @@ public:
     void  SetExtentMultipliers(float fMulX, float fMulY) { m_fExtentMulX = fMulX; m_fExtentMulY = fMulY; }
 
     // --- geometry / texture ---
+    // 0x652790 (this unused): pPoint inside the rect {x, y, cx, cy} (edges included).
+    bool  IsPointInRect(const POINT* pPoint, const RECT* pRect) const
+    {
+        return pPoint->x >= pRect->left && pPoint->y >= pRect->top
+            && pPoint->x <= pRect->left + pRect->right && pPoint->y <= pRect->top + pRect->bottom;
+    }
     // 0x6527D0: store the client margins {left, top, right, bottom}.
     int   SetClientMargins(const RECT* pMargins);
     // 0x652800: the window rect {x, y, cx, cy} shrunk by the client margins.

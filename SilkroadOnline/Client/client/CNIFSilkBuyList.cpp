@@ -1,4 +1,5 @@
 #include "CNIFSilkBuyList.h"
+#include "CIFNewItemMall.h"
 #include "CNIFSilkRecieveListSlot.h"
 #include "SNIFSilkCaptionHostView.h"
 #include "CNIFStatic.h"
@@ -22,10 +23,6 @@ SGWndRuntimeClass g_CNIFSilkBuyListRuntimeClass("CNIFSilkBuyList", CNIFSilkBuyLi
 
 // 0xDCD4BC: the CNIFSilkBuyList message map, walked by the unported dispatcher.
 extern BYTE g_CNIFSilkBuyListMessageMap_DCD4BC;
-
-// --- unported callees ---
-// CIFNewItemMall (interface window 167): close its purchase / gift history page.
-extern void (__thiscall* CIFNewItemMall_CloseHistoryWindow)(CIFWnd* pItemMall);   // 0x7D6FF0
 
 namespace
 {
@@ -98,7 +95,7 @@ int CNIFSilkBuyList::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int /*y*
 // slot 43 (0x7E9B80): the window itself is not hidden here.
 char CNIFSilkBuyList::CloseWindow()
 {
-    CIFNewItemMall_CloseHistoryWindow(g_pCGInterface->m_windows.FindValueByKey(kItemMallWndId, true));
+    static_cast<CIFNewItemMall*>(g_pCGInterface->m_windows.FindValueByKey(kItemMallWndId, true))->CloseHistoryWindow();
     return 1;
 }
 
