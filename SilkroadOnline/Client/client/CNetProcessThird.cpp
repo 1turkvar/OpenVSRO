@@ -19,6 +19,11 @@
 #include <new>                          // placement new
 #include <string.h>                     // memset
 #include <time.h>                       // _mktime32
+#include "CNInterfaceResource.h"        // g_NInterfaceResource
+#include "CNIFConfirmReputation.h"
+#include "CNIFSummonPartyUserWnd.h"
+#include "CGFXMainFrame.h"              // g_pMainFrame: the current process
+#include "CProcess.h"                   // DispatchToHandlers
 
 // --- unported callees ---
 // 0x777F20 (CGInterface, index SendMessageByType).
@@ -50,6 +55,15 @@ extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);        
 extern void (__thiscall* CIFGrantMagicAttributeWnd_OnAttributeRemoved)(CIFWnd* pWnd, DWORD dwRefItemId); // 0x80A6F0
 // 0x800030 (CIFMagicStateBoard, index HasState).
 extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId);   // 0x800030
+// 0x805430 (CIFMagicStateBoard, index DecrementSkillStateCount).
+extern void (__thiscall* CIFMagicStateBoard_DecrementSkillStateCount)(CIFWnd* pBoard, DWORD dwItemId); // 0x805430
+// 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
+extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
+// CGlobalDataManager (unported members of the map +0x764): the two reputation entries.
+extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManager* pData, DWORD dwIndex, DWORD dwKey,
+                                                                const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
+extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
+                                                                 DWORD dwValue1, DWORD dwValue2); // 0x93AE90
 
 namespace
 {
@@ -75,6 +89,21 @@ namespace
     const DWORD ITEM_PARAM_CODE_THP     = 0x00706874;   // the timed item parameter codes (four characters)
     const DWORD ITEM_PARAM_CODE_PREU    = 0x70657275;
     const DWORD ITEM_PARAM_CODE_PRSU    = 0x70737275;
+    const BYTE  REPUTATION_INFO_ENTRIES = 0;        // OnReputationInfo kinds
+    const BYTE  REPUTATION_INFO_NOTICE  = 1;
+    const DWORD REPUTATION_ENTRY_COUNT  = 2;
+    const int   TEXT_REPUTATION_NOTICE  = 7206;
+    const DWORD NIF_REPUTATION          = 166;      // CNInterfaceResource ids
+    const DWORD NIF_SUMMON_PARTY_USER   = 214;
+    const int   CONTROL_COMPOSITE_ITEM  = 36;       // CGInterface panel: CIFCompositeItemWnd (0x798D20)
+    const WORD  MSG_ITEM_USE_ANSWER     = 0xB04C;
+
+    // The reputation window shows the reputation entries again (when it is open).
+    void RefreshReputationWnd()
+    {
+        if ( g_NInterfaceResource.GetInterface(NIF_REPUTATION) )
+            static_cast<CNIFConfirmReputation*>(g_NInterfaceResource.GetInterface(NIF_REPUTATION))->RefreshReputation();
+    }
 
     CIFWnd* MagicStateBoard()
     {
@@ -125,7 +154,7 @@ namespace
         { 0x315D, &CNetProcessThird::OnSkipThreeDwords },  // 0x8994E0
         { 0x315E, &CNetProcessThird::OnItemStateRemoved },  // 0x899530
         { 0x3161, &CNetProcessThird::OnSkillStateCount },  // 0x899420
-        { 0xB15F, NULL },  // 0x89B660
+        { 0xB15F, &CNetProcessThird::OnSkillStateUsed },  // 0x89B660
         { 0xB160, &CNetProcessThird::OnSkipResultB160 },  // 0x899580
         { 0x325C, &CNetProcessThird::OnCosTimedEffectAdded },  // 0x899CF0
         { 0x325D, &CNetProcessThird::OnCosTimedEffectDuration },  // 0x899E60
@@ -154,12 +183,12 @@ namespace
         { 0x3261, &CNetProcessThird::OnItemParamTimerEnded },  // 0x89A1A0
         { 0x34BE, &CNetProcessThird::OnServerDate },  // 0x89A250
         { 0x34D2, NULL },  // 0x89F860
-        { 0xB4DF, NULL },  // 0x89A310
-        { 0xB4E0, NULL },  // 0x89A4C0
+        { 0xB4DF, &CNetProcessThird::OnReputationInfo },  // 0x89A310
+        { 0xB4E0, &CNetProcessThird::OnReputationValues },  // 0x89A4C0
         { 0x34E1, &CNetProcessThird::OnEventIconState },  // 0x89A540
         { 0x34F2, NULL },  // 0x89DBF0
-        { 0xB519, NULL },  // 0x89A590
-        { 0x751A, NULL },  // 0x89F010
+        { 0xB519, &CNetProcessThird::OnPartySummonUsers },  // 0x89A590
+        { 0x751A, &CNetProcessThird::OnPartySummonRequest },  // 0x89F010
         { 0xB51A, &CNetProcessThird::OnResultError35 },  // 0x89A6C0
         { 0xB51C, &CNetProcessThird::OnResult2Error13 },  // 0x89A710
         { 0xB51D, &CNetProcessThird::OnResultError1 },  // 0x89A760
@@ -672,4 +701,132 @@ void CNetProcessThird::OnServerDate(CMsgStreamBuffer* pMsg)
     _mktime32(&tmServer);
     g_Game.SetServerTimeBase(&tmServer);
     g_Game.UpdateServerTimeDrift();
+}
+
+// 0x89A310 [0xB4DF]: kind 0 the two reputation entries (key, two groups of four bytes, two values; the
+// reputation window opens and is refreshed); kind 1 a byte (1 shows text 7206 of system message 13).
+void CNetProcessThird::OnReputationInfo(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    if ( byKind == REPUTATION_INFO_ENTRIES )
+    {
+        for ( DWORD dwIndex = 0; dwIndex < REPUTATION_ENTRY_COUNT; ++dwIndex )
+        {
+            BYTE byKey = 0;
+            BYTE abyFirst[4] = { 0, 0, 0, 0 };
+            BYTE abySecond[4] = { 0, 0, 0, 0 };
+            *pMsg >> byKey;
+            for ( int i = 0; i < 4; ++i )
+                *pMsg >> abyFirst[i];
+            for ( int i = 0; i < 4; ++i )
+                *pMsg >> abySecond[i];
+            CGlobalDataManager_SetReputationEntry(&g_GlobalDataManager, dwIndex, byKey, abySecond, abyFirst);
+            DWORD dwValue1 = 0;
+            DWORD dwValue2 = 0;
+            *pMsg >> dwValue1;
+            *pMsg >> dwValue2;
+            CGlobalDataManager_SetReputationValues(&g_GlobalDataManager, dwIndex, dwValue1, dwValue2);
+        }
+        g_pCGInterface->ToggleReputationWnd(1);
+        RefreshReputationWnd();
+    }
+    else if ( byKind == REPUTATION_INFO_NOTICE )
+    {
+        BYTE byNotice = 0;
+        *pMsg >> byNotice;
+        if ( byNotice == 1 )
+            g_pCGInterface->ShowSystemMessage(13, TEXT_REPUTATION_NOTICE, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x89A4C0 [0xB4E0]: the values of the two reputation entries (the reputation window is refreshed).
+void CNetProcessThird::OnReputationValues(CMsgStreamBuffer* pMsg)
+{
+    for ( DWORD dwIndex = 0; dwIndex < REPUTATION_ENTRY_COUNT; ++dwIndex )
+    {
+        DWORD dwValue1 = 0;
+        DWORD dwValue2 = 0;
+        *pMsg >> dwValue1;
+        *pMsg >> dwValue2;
+        CGlobalDataManager_SetReputationValues(&g_GlobalDataManager, dwIndex, dwValue1, dwValue2);
+    }
+    RefreshReputationWnd();
+}
+
+// 0x89A590 [0xB519]: result 1 the party members a summon can reach (the summon window shows them),
+// else an error (13).
+void CNetProcessThird::OnPartySummonUsers(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    static_cast<CNIFSummonPartyUserWnd*>(g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER))->ClearUsers();
+    if ( byResult != RESULT_OK )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(13, wError, kSystemMessageColor, 0, 1);
+        return;
+    }
+    BYTE byCount = 0;
+    *pMsg >> byCount;
+    g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER)->SetVisible(1);
+    g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER)->RequestTailReorder();
+    for ( int nLeft = byCount; nLeft > 0; --nLeft )
+    {
+        DWORD dwPlayerId = 0;
+        BYTE  byState = 0;
+        BYTE  byLevel = 0;
+        WORD  wMinutes = 0;
+        *pMsg >> dwPlayerId;
+        *pMsg >> byState;
+        *pMsg >> byLevel;
+        *pMsg >> wMinutes;
+        static_cast<CNIFSummonPartyUserWnd*>(g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER))
+            ->AddUser(dwPlayerId, byState, byLevel, wMinutes);
+    }
+}
+
+// 0x89F010 [0x751A]: a party member's summon call (the summon window asks).
+void CNetProcessThird::OnPartySummonRequest(CMsgStreamBuffer* pMsg)
+{
+    DWORD   dwRequestId = 0;
+    DWORD   dwValue = 0;
+    DWORD   dwUnused = 0;
+    LString strName;
+    *pMsg >> dwRequestId;
+    *pMsg >> dwValue;
+    *pMsg >> dwUnused;
+    *pMsg >> strName;
+    static_cast<CNIFSummonPartyUserWnd*>(g_NInterfaceResource.GetInterface(NIF_SUMMON_PARTY_USER))
+        ->ShowSummonRequest(dwRequestId, dwValue, strName.c_str());
+}
+
+// 0x89B660 [0xB15F]: result 1 a counted skill state was used (the magic state board and the composite
+// item window's delay); result 2 is handed on as the item use answer 0xB04C {2, error}.
+void CNetProcessThird::OnSkillStateUsed(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == RESULT_OK )
+    {
+        DWORD dwItemId = 0;
+        *pMsg >> dwItemId;                      // a DWORD first, overwritten by the item id
+        *pMsg >> dwItemId;
+        CIFMagicStateBoard_DecrementSkillStateCount(MagicStateBoard(), dwItemId);
+        CIFCompositeItemWnd_StartDelayForItem(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COMPOSITE_ITEM, true),
+                                              dwItemId);
+    }
+    else if ( byResult == RESULT_ERROR )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        CMsgStreamBuffer msgUseAnswer(MSG_ITEM_USE_ANSWER);
+        msgUseAnswer.BeginWrite();
+        BYTE byAnswer = RESULT_ERROR;
+        msgUseAnswer.WriteBytes(&byAnswer, sizeof(byAnswer));
+        msgUseAnswer.WriteBytes(&wError, sizeof(wError));
+        msgUseAnswer.BeginRead();
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msgUseAnswer);
+    }
 }

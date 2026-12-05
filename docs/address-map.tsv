@@ -28797,3 +28797,8 @@ sro_client	0x899f40	sub_899F40	CNetProcessThird::OnItemGranted
 sro_client	0x89a0d0	sub_89A0D0	CNetProcessThird::OnItemParamTimerStarted
 sro_client	0x89a1a0	sub_89A1A0	CNetProcessThird::OnItemParamTimerEnded
 sro_client	0x89a250	sub_89A250	CNetProcessThird::OnServerDate
+sro_client	0x89a310	sub_89A310	CNetProcessThird::OnReputationInfo
+sro_client	0x89a4c0	sub_89A4C0	CNetProcessThird::OnReputationValues
+sro_client	0x89a590	sub_89A590	CNetProcessThird::OnPartySummonUsers
+sro_client	0x89f010	sub_89F010	CNetProcessThird::OnPartySummonRequest
+sro_client	0x89b660	sub_89B660	CNetProcessThird::OnSkillStateUsed

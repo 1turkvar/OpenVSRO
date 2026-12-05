@@ -96,6 +96,16 @@ public:
     void OnItemParamTimerEnded(CMsgStreamBuffer* pMsg);
     // 0x89A250 [0x34BE]: the server date re-bases the server clock.
     void OnServerDate(CMsgStreamBuffer* pMsg);
+    // 0x89A310 [0xB4DF]: kind 0 the two reputation entries (the reputation window opens), 1 a notice.
+    void OnReputationInfo(CMsgStreamBuffer* pMsg);
+    // 0x89A4C0 [0xB4E0]: the values of the two reputation entries.
+    void OnReputationValues(CMsgStreamBuffer* pMsg);
+    // 0x89A590 [0xB519]: result 1 the party members a summon reaches (the summon window), else an error (13).
+    void OnPartySummonUsers(CMsgStreamBuffer* pMsg);
+    // 0x89F010 [0x751A]: a party member's summon call.
+    void OnPartySummonRequest(CMsgStreamBuffer* pMsg);
+    // 0x89B660 [0xB15F]: result 1 a counted skill state was used; result 2 goes on as the answer 0xB04C.
+    void OnSkillStateUsed(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler
