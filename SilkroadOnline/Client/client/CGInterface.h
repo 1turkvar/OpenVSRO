@@ -37,6 +37,8 @@ class CNIFUnderMenuBar;
 class CIFMessageBox;
 class CIFQuickPartyWnd;
 class CIFHelperBubbleWindow;
+class CIFCameraDataWnd;
+class CIFCameraDataMainWnd;
 struct SItemRecord;
 struct NavPlace;               // NavMesh_new/RegionID.h
 class CNIFFreeBattlePvp;
@@ -600,8 +602,8 @@ public:
     BYTE   abyPad3F5[3];
     float  m_f3F8;                                // +0x3F8 50.0
     CCameraWorking* m_pCameraWorking;             // +0x3FC owned (operator new 0x118)
-    CIFWnd* m_pCameraDataWnd;                     // +0x400 the console's "Camera" key window (CIFCameraDataWnd)
-    CIFWnd* m_pCameraDataMainWnd;                 // +0x404 its main window (CIFCameraDataMainWnd)
+    CIFCameraDataWnd*     m_pCameraDataWnd;       // +0x400 the console's "Camera" key window
+    CIFCameraDataMainWnd* m_pCameraDataMainWnd;   // +0x404 its main window
     DWORD  m_adwTimerState[4];                    // +0x408 .. +0x414 OnTimer
     float  m_f418;                                // +0x418
     float  m_f41C;                                // +0x41C
