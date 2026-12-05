@@ -102,6 +102,12 @@ public:
         m_pCur += nSize;
         return (DWORD)m_pCur;
     }
+    // sro_client 0x43C440: the buffer flushed, then the file position moved (IFileManager::Seek).
+    DWORD Seek(LONG lDistance, DWORD dwMoveMethod)
+    {
+        Flush();
+        return m_pFileManager->Seek(m_hFile, lDistance, dwMoveMethod);
+    }
 
 public:
     IFileManager*    m_pFileManager; // +04

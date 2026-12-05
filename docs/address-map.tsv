@@ -31940,3 +31940,24 @@ sro_client	0x4fc9d0	sub_4FC9D0	WideToUtf8
 sro_client	0x4fcb20	sub_4FCB20	Utf8ToWide
 sro_client	0x4f9fd0	sub_4F9FD0	FileTailEquals
 sro_client	0x4fb780	sub_4FB780	PrepareWorkingDirectory
+sro_client	0x4aae40	sub_4AAE40	CUdpPingServer::~CUdpPingServer (scalar deleting)
+sro_client	0x4aaf60	sub_4AAF60	CUdpPingServer::Stop
+sro_client	0x4aafb0	sub_4AAFB0	CUdpPingServer::Resume
+sro_client	0x4ab050	sub_4AB050	CUdpPingServer::OnRecv
+sro_client	0x4af8d0	sub_4AF8D0	SOCK_OVERLAPPED::GetWritePtr
+sro_client	0x4af900	sub_4AF900	SOCK_OVERLAPPED::GetUnread
+sro_client	0x4af9d0	sub_4AF9D0	SOCK_OVERLAPPED::SetOwner
+sro_client	0x4c4690	sub_4C4690	SOCK_OVERLAPPED::Init
+sro_client	0x4c46c0	sub_4C46C0	SOCK_OVERLAPPED::Release
+sro_client	0x4c46f0	sub_4C46F0	SOCK_OVERLAPPED::AllocBuffer
+sro_client	0x4c4720	sub_4C4720	SOCK_OVERLAPPED::Reset
+sro_client	0x4add20	sub_4ADD20	CClassLink<CSession>::~CClassLink
+sro_client	0x4add30	sub_4ADD30	CClassLink<CSession>::Link
+sro_client	0x4add80	sub_4ADD80	CClassLink<CSession>::~CClassLink (scalar deleting)
+sro_client	0x4c24d0	sub_4C24D0	CScheduledCallbacker<CMaintainer,unsigned long>::~CScheduledCallbacker
+sro_client	0x4d3550	sub_4D3550	PEER_ENTRY::PEER_ENTRY
+sro_client	0x4d0700	sub_4D0700	PEER_ENTRY::~PEER_ENTRY
+sro_client	0x4d3e20	sub_4D3E20	CQue<PEER_ENTRY*>::~CQue
+sro_client	0x4d3e80	sub_4D3E80	CQue<PEER_ENTRY*>::~CQue (scalar deleting)
+sro_client	0x4d4230	sub_4D4230	CQue<PEER_ENTRY*>::CQue
+sro_client	0x43c440	sub_43C440	CJArchiveFm::Seek
