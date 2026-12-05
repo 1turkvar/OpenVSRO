@@ -37,7 +37,7 @@ namespace
         { 0x300A, &CNetProcessIn::OnLeaveGame },
         { 0x3405, &CNetProcessIn::OnGmPunishment },
         { 0x34B5, &CNetProcessIn::OnResetClientRequest },
-        { 0x300C, NULL },  // 0x874EA0
+        { 0x300C, &CNetProcessIn::OnGameNotify },
         { 0x34A5, &CNetProcessIn::OnCharacterDataBegin },
         { 0x3013, &CNetProcessIn::OnAppendChunk },
         { 0x34A6, &CNetProcessIn::OnCharacterDataEnd },

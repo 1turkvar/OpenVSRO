@@ -30814,3 +30814,7 @@ sro_client	0x82d0e0	sub_82D0E0	CAutoPotion::UpdateHealthPotion
 sro_client	0x82d160	sub_82D160	CAutoPotion::UpdateManaPotion
 sro_client	0x82d1d0	sub_82D1D0	CAutoPotion::UpdateCurePotion
 sro_client	0x82d2e0	sub_82D2E0	CAutoPotion::SendSettings
+sro_client	0x874ea0	sub_874EA0	CNetProcessIn::OnGameNotify
+sro_client	0x9399b0	sub_9399B0	CGlobalDataManager::GetGameWorldCodeName
+sro_client	0x93adb0	sub_93ADB0	CGlobalDataManager::SetShrineSchedule
+sro_client	0x93aef0	sub_93AEF0	CGlobalDataManager::SetShrineUnionKind

@@ -1,7 +1,7 @@
 #include "client/CGlobalDataManager.h"
 
 #include <stdlib.h>     // _wtol, free
-#include <string.h>     // strlen, _strlwr_s
+#include <string.h>     // strlen, _strlwr_s, memcpy, memset
 #include <wchar.h>      // wcscmp, wcslen
 #include <new>          // ::operator new
 #include <time.h>         // struct tm, _mktime32
@@ -56,6 +56,7 @@
 #include "client/Data/CShopItemStockQuantity.h"
 #include "client/Data/CShopItemStockPeriod.h"
 #include "client/Data/GameWorldData.h"
+#include "client/SShrineReputationEntry.h"    // the shrine entries of m_map764
 #include "client/Data/GameWorldConfigData.h"
 #include "client/Data/EventData.h"
 #include "client/Data/MallItemMenuListData.h"
@@ -2366,6 +2367,45 @@ void CGlobalDataManager::ClearForceAddObjects()
     m_listForceAddObject.clear();
 }
 
+// 0x93ADB0. A new entry is operator new memory (malloc in this CRT), freed with free by
+// ClearEntryMap764.
+void CGlobalDataManager::SetShrineSchedule(BYTE byShrine, BYTE byUnionKind, const BYTE* abyEntranceTime,
+                                           const BYTE* abyPeriodStart)
+{
+    SShrineReputationEntry* pEntry;
+    LMap<DWORD, void*>::Type::iterator it = m_map764.find(byShrine);
+    if (it == m_map764.end())
+    {
+        pEntry = static_cast<SShrineReputationEntry*>(operator new(sizeof(SShrineReputationEntry)));
+        memset(pEntry, 0, sizeof(SShrineReputationEntry));
+        m_map764.insert(std::make_pair((DWORD)byShrine, (void*)pEntry));
+    }
+    else
+    {
+        pEntry = static_cast<SShrineReputationEntry*>(it->second);
+    }
+    pEntry->byUnionKind = byUnionKind;
+    memcpy(pEntry->abyEntranceTime, abyEntranceTime, sizeof(pEntry->abyEntranceTime));
+    memcpy(pEntry->abyPeriodStart, abyPeriodStart, sizeof(pEntry->abyPeriodStart));
+}
+
+// 0x93AEF0
+void CGlobalDataManager::SetShrineUnionKind(BYTE byShrine, BYTE byUnionKind)
+{
+    LMap<DWORD, void*>::Type::iterator it = m_map764.find(byShrine);
+    if (it == m_map764.end())
+    {
+        SShrineReputationEntry* pEntry = static_cast<SShrineReputationEntry*>(operator new(sizeof(SShrineReputationEntry)));
+        memset(pEntry, 0, sizeof(SShrineReputationEntry));
+        pEntry->byUnionKind = byUnionKind;
+        m_map764.insert(std::make_pair((DWORD)byShrine, (void*)pEntry));
+    }
+    else
+    {
+        static_cast<SShrineReputationEntry*>(it->second)->byUnionKind = byUnionKind;
+    }
+}
+
 // 0x93AFB0 (also called by 0x89A540)
 void CGlobalDataManager::ClearEntryMap764()
 {
@@ -3482,6 +3522,15 @@ LWString CGlobalDataManager::GetSiegeFortressName(DWORD dwFortressId)
         }
     }
     return LWString(L"");
+}
+
+// 0x9399B0
+LWString CGlobalDataManager::GetGameWorldCodeName(WORD wWorldId)
+{
+    LMap<WORD, SGameWorldData*>::Type::iterator it = m_mapGameWorld.find(wWorldId);
+    if (it == m_mapGameWorld.end())
+        return LWString(L"");
+    return it->second->strWorldCodeName;
 }
 
 // 0x939A60

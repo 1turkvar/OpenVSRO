@@ -126,6 +126,10 @@ public:
     // 0x8743A0 [0xB010]: the answer to a GM command (notice, object counts, move / recall, siege manager,
     // trigger action) on the system messages or the console.
     void OnGmCommandResult(CMsgStreamBuffer* pMsg);
+    // 0x874EA0 [0x300C]: the game notices by sub kind (unique monsters appear / killed, event badges, the
+    // tomb teleport, the Roc quest, the Egypt shrines and their unions, server text keys) on the system
+    // messages and / or the notice window; an unknown kind shows system message 17.
+    void OnGameNotify(CMsgStreamBuffer* pMsg);
     // 0x876810 (stdcall, no this): the chat line *pText of *pSender in the chat of byChatType (1 all,
     // 2 whisper, 3 GM, 4 party, 5 guild, 6 global, 7 notice, 9 stall, 10 ask, 11 union, 13 text key,
     // 16 training camp): blocked senders dropped, backslash-n pairs / line feeds removed, the type's colour and

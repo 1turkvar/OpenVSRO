@@ -93,9 +93,7 @@ extern bool (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind,
 extern void (__thiscall* CIFMagicStateBoard_DecrementSkillStateCount)(CIFWnd* pBoard, DWORD dwItemId); // 0x805430
 // 0x7B0440 (CIFCompositeItemWnd, index StartDelayForItem; interface panel 36).
 extern void (__thiscall* CIFCompositeItemWnd_StartDelayForItem)(CIFWnd* pWnd, DWORD dwItemId);   // 0x7B0440
-// CGlobalDataManager (unported members of the map +0x764): the two reputation entries.
-extern void (__thiscall* CGlobalDataManager_SetReputationEntry)(CGlobalDataManager* pData, DWORD dwIndex, DWORD dwKey,
-                                                                const BYTE* pabySecond, const BYTE* pabyFirst); // 0x93ADB0
+// CGlobalDataManager (unported member of the map +0x764): the values of the two reputation entries.
 extern void (__thiscall* CGlobalDataManager_SetReputationValues)(CGlobalDataManager* pData, DWORD dwIndex,
                                                                  DWORD dwValue1, DWORD dwValue2); // 0x93AE90
 // 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
@@ -1948,7 +1946,7 @@ void CNetProcessThird::OnReputationInfo(CMsgStreamBuffer* pMsg)
                 *pMsg >> abyFirst[i];
             for ( int i = 0; i < 4; ++i )
                 *pMsg >> abySecond[i];
-            CGlobalDataManager_SetReputationEntry(&g_GlobalDataManager, dwIndex, byKey, abySecond, abyFirst);
+            g_GlobalDataManager.SetShrineSchedule((BYTE)dwIndex, byKey, abySecond, abyFirst);
             DWORD dwValue1 = 0;
             DWORD dwValue2 = 0;
             *pMsg >> dwValue1;
