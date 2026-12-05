@@ -34947,3 +34947,16 @@ sro_client	0x75c750	sub_75C750	CIFFortressMap::OnUpgradeClicked
 sro_client	0x75c990	sub_75C990	CIFFortressMap::OnUpgradeTypeSelected
 sro_client	0x75bf70	sub_75BF70	CIFFortressMap::OnMessageBoxAnswer
 sro_client	0x68e360	sub_68E360	CIFWorldMap::EnableRefreshTimer
+sro_client	0x665880	sub_665880	CIFRegionView::CIFRegionView
+sro_client	0x665900	sub_665900	CIFRegionView::~CIFRegionView
+sro_client	0x665960	sub_665960	CIFRegionView::CreateObject
+sro_client	0x6656c0	sub_6656C0	CIFRegionView::DestroyObject
+sro_client	0x6658d0	sub_6658D0	CIFRegionView::GetClassMetadataAddress
+sro_client	0x6658f0	sub_6658F0	CIFRegionView::GetClassMetadataValue
+sro_client	0x6656e0	sub_6656E0	CIFRegionView::GetSharedDispatchMetadata
+sro_client	0x665be0	sub_665BE0	CIFRegionView::OnCreate
+sro_client	0x6656f0	sub_6656F0	CIFRegionView::UpdateChildrenAndOrder
+sro_client	0x665740	sub_665740	CIFRegionView::CenterRegionTitle
+sro_client	0x6657f0	sub_6657F0	CIFRegionView::OnResolutionChanged
+sro_client	0x665aa0	sub_665AA0	CIFRegionView::IsRegionTitleShown
+sro_client	0x665d00	sub_665D00	CIFRegionView::UpdateRegionTitle

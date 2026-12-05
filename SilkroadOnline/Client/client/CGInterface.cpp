@@ -30,6 +30,7 @@
 #include "CIFWholeChat.h"                        // the global chat window (56)
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFAction.h"                           // the action panel (main popup 74)
+#include "CIFRegionView.h"                       // the region title (83)
 #include "CIFSystemMessage.h"                    // the system message window (68)
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
@@ -172,12 +173,6 @@ struct SIFFadeView
 {
     BYTE     abyIFWnd[0x36C];  // the CIFWnd base
     D3DCOLOR dwColor;          // +0x36C
-};
-// Window 83 keeps the main frame at +0x38C (set by OnCreate).
-struct SMainFrameHolderView
-{
-    BYTE           abyIFWnd[0x38C];
-    CGFXMainFrame* pMainFrame;  // +0x38C
 };
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
@@ -1650,7 +1645,7 @@ char CGInterface::OnCreate(int nParam)
     m_dwSubstituteRefObjId = g_Game.GetEventRefObjId(0);
     m_pCameraSlid = new CCameraSlid();
     m_pCameraSlid->m_pCamera = &g_pMainFrame->m_Camera;
-    reinterpret_cast<SMainFrameHolderView*>(m_windows.FindValueByKey(CONTROL_WINDOW_83, true))->pMainFrame = g_pMainFrame;
+    static_cast<CIFRegionView*>(m_windows.FindValueByKey(CONTROL_WINDOW_83, true))->m_pGame = static_cast<CGame*>(g_pMainFrame);
     return 1;
 }
 
@@ -5994,10 +5989,6 @@ void CGInterface::AppendWindowRefChat(BYTE byIndex, const wchar_t* pszText, DWOR
 extern void (__thiscall* CIFDelayGaugeBoard_ClearDelays)(CIFWnd* pWnd);                              // 0x7B1300
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag);    // 0x8113D0
-// 0x665AA0 / 0x665D00 (CIFRegionView, unported; window 83): the region title differs from wRegionId's /
-// show the title of wRegionId.
-extern bool (__thiscall* CIFRegionView_HasRegionTextChanged)(CIFWnd* pRegionView, WORD wRegionId);   // 0x665AA0
-extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);      // 0x665D00
 // 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
 extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
@@ -6576,10 +6567,10 @@ void CGInterface::TranslateCameraTarget(const D3DXVECTOR3* pOffset)
     m_afFollowLookAt[1] += pOffset->y;
     m_afFollowLookAt[2] += pOffset->z;
     m_pCameraWorking->OffsetPositions(&pOffset->x);
-    CIFWnd* pRegionView = m_windows.FindValueByKey(WND_REGION_VIEW, true);
-    if ( wRegionId && !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    CIFRegionView* pRegionView = static_cast<CIFRegionView*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
+    if ( wRegionId && !pRegionView->IsRegionTitleShown(wRegionId) )
     {
-        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->UpdateRegionTitle(wRegionId);
         pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
     }
 }
@@ -7058,13 +7049,13 @@ void CGInterface::InitializeGameWindows()
         }
     }
 
-    CIFWnd* pRegionView = static_cast<CIFWnd*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
+    CIFRegionView* pRegionView = static_cast<CIFRegionView*>(m_windows.FindValueByKey(WND_REGION_VIEW, true));
     const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
     if ( !wRegionId )
         return;
-    if ( !CIFRegionView_HasRegionTextChanged(pRegionView, wRegionId) )
+    if ( !pRegionView->IsRegionTitleShown(wRegionId) )
     {
-        CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+        pRegionView->UpdateRegionTitle(wRegionId);
         pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
     }
     m_pSkillRunTime->ResetSkillCounts();
