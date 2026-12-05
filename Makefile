@@ -1957,6 +1957,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsole.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ConsoleHexString.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ConsoleLocalMessage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsoleObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \

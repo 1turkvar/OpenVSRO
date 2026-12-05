@@ -35696,3 +35696,10 @@ sro_client	0x516080	sub_516080	CGScript::DestroyAllScriptsNow
 sro_client	0x516140	sub_516140	CGScript::DestroyScript
 sro_client	0x518190	sub_518190	CGScript::GetScriptFunctionName
 sro_client	0x518250	sub_518250	CGScript::FormatScriptCommand
+sro_client	0x531750	sub_531750	AreAllStructuresBroken
+sro_client	0x5317f0	sub_5317F0	AreAllStructuresOpen
+sro_client	0x53b830	sub_53B830	ParsePrefixedWideHexString
+sro_client	0x53b9b0	sub_53B9B0	ParseHexString
+sro_client	0x53baa0	sub_53BAA0	DespawnConsoleObject
+sro_client	0x53bb00	sub_53BB00	ProcessConsoleObjectList
+sro_client	0x53bba0	sub_53BBA0	DispatchConsoleMessage
