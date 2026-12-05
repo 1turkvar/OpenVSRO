@@ -261,6 +261,12 @@ struct SInterfaceNetSenderView
     // 0x8210F0 (index SendAlchemyStart): cancel the reinforcement: byKind 0 (elixir) request 0x7150
     // {1}, 1 / 2 (attribute / magic stone) request 0x7151 {1} (CAlchemyMgrReinforce::SendCancelRequest).
     void SendAlchemyCancel(BYTE byKind);
+    // 0x8214F0 (index SendReinforcementSlots): request 0x7150 {byCount, the byCount inventory slots + 13}:
+    // the elixir reinforcement of CIFAlchemyReinforce.
+    void SendReinforcementSlots(BYTE byCount, const BYTE* pSlots);
+    // 0x8215F0 (index SendAdvancedReinforcementSlots): request 0x7151 {4 for byKind 1 / 5 for byKind 2 (nothing
+    // otherwise), byCount, the slots + 13}: the attribute (1) / magic (2) stone reinforcement of CIFAlchemyReinforce.
+    void SendAdvancedReinforcementSlots(BYTE byCount, const BYTE* pSlots, BYTE byKind);
     // 0x825830 (index SendAccessoryDecompositionSlots): request 0x7155 {byMode}: 2 disjoint *pSlots
     // (count, slots + 13), 1 cancel (NULL).
     void SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots);

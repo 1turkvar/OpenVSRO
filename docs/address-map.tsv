@@ -31445,3 +31445,26 @@ sro_client	0xc4aee0	sub_C4AEE0	CMemPool<S00053,CRTBone>::Delete (g_runtimeBonePo
 sro_client	0xc4aff0	sub_C4AFF0	CMemPool<S00054,CRTDummy>::Delete (g_runtimeDummyPool)
 sro_client	0xc80ef0	sub_C80EF0	CEffectParticle::ReleaseRuntime
 sro_client	0xc816c0	sub_C816C0	ParticleEntry::InitRuntimeEffect (CRTModParticle.cpp)
+sro_client	0x727570	sub_727570	CIFAlchemyReinforce::CIFAlchemyReinforce
+sro_client	0x7275d0	sub_7275D0	CIFAlchemyReinforce::~CIFAlchemyReinforce
+sro_client	0x7276b0	sub_7276B0	CIFAlchemyReinforce::CreateObject
+sro_client	0x727540	sub_727540	CIFAlchemyReinforce::DestroyObject
+sro_client	0x7275c0	sub_7275C0	CIFAlchemyReinforce::GetClassMetadataAddress
+sro_client	0x7276a0	sub_7276A0	CIFAlchemyReinforce::GetClassMetadataValue
+sro_client	0x727560	sub_727560	CIFAlchemyReinforce::GetSharedDispatchMetadata
+sro_client	0x727610	sub_727610	CIFAlchemyReinforce::ResetPending
+sro_client	0x727650	sub_727650	CIFAlchemyReinforce::UnlockSlots
+sro_client	0x727900	sub_727900	CIFAlchemyReinforce::CancelReinforcement
+sro_client	0x7279b0	sub_7279B0	CIFAlchemyReinforce::OnCreate
+sro_client	0x727b50	sub_727B50	CIFAlchemyReinforce::ResetSlots
+sro_client	0x727ce0	sub_727CE0	CIFAlchemyReinforce::SetVisible
+sro_client	0x72dcb0	sub_72DCB0	CIFAlchemyReinforce::CanApplyMagicStone
+sro_client	0x72de50	sub_72DE50	CIFAlchemyReinforce::BeginMagicStoneReinforcement
+sro_client	0x72e3f0	sub_72E3F0	CIFAlchemyReinforce::SnapshotTargetItem
+sro_client	0x72e4d0	sub_72E4D0	CIFAlchemyReinforce::SendReinforcementRequest
+sro_client	0x72fe30	sub_72FE30	CIFAlchemyReinforce::OnTimer
+sro_client	0x72e5c0	sub_72E5C0	CIFAlchemyReinforce::DefaultReject
+sro_client	0x727720	sub_727720	CIFAlchemyReinforce::`scalar deleting destructor'
+sro_client	0x727690	sub_727690	CIFAlchemyReinforce::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x8214f0	sub_8214F0	SInterfaceNetSenderView::SendReinforcementSlots
+sro_client	0x8215f0	sub_8215F0	SInterfaceNetSenderView::SendAdvancedReinforcementSlots
