@@ -80,7 +80,7 @@ class CIFMainPopup;
 class CIFInventory;
 class CIFAction;
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-#include "SInterfaceNetSenderView.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
+#include "CInterfaceNetSender.h"   // g_InterfaceNetSender: the movement-mode request (0x81E750)
 // Insert a key into a distance index (lib code; returns the node, the caller stores its value).
 
 namespace

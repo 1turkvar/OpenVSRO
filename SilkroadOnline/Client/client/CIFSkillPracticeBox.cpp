@@ -10,7 +10,7 @@
 #include "Data/CSkillData.h"                    // CSkillData / SSkillRecord
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
 #include "Data/LevelData.h"                     // CLevelData / SLevelRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

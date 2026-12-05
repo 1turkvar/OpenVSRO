@@ -6,7 +6,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "Data/CCharacterData.h"                // CCharacterData / SCharacterRecord
 #include "Data/MasteryData.h"                   // CMasteryData / SMasteryRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "StringConvert.h"                      // MultiToLWString
 #include "SGWndRuntimeClass.h"

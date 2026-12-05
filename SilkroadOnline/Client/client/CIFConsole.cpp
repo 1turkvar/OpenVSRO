@@ -55,7 +55,7 @@
 #include "CNIFWnd.h"
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager
 #include "SCharLodData.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CProcess.h"
 #include <algorithm>                            // std::transform
 #include <time.h>

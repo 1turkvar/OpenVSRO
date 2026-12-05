@@ -10,7 +10,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CCharacterDependentData.h"            // g_charDependentData guild roles
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SUIEventInfo.h"
 #include "WStringFormat.h"                      // FormatWString
 #include "TypeID.h"

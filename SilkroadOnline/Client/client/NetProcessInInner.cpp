@@ -23,7 +23,7 @@
 #include "CGlobalDataManager.h"         // g_GlobalDataManager
 #include "CNIFEventWord.h"
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
-#include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"    // g_InterfaceNetSender
 #include "CIFStoreForPackage.h"         // the trade goods store (0x300C kind 0x0C0A)
 #include "CNIFConfirmReputation.h"      // the shrine reputation window (0x300C)
 #include "Data/CCharacterData.h"       // SCharacterRecord::strNameStrID

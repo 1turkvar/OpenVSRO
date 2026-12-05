@@ -10,7 +10,7 @@
 #include "CQuestRewardData.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new

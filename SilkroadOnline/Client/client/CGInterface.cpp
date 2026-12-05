@@ -89,7 +89,7 @@
 #include "CGFXVideo3d.h"                        // g_pCamera
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CPSMission.h"                         // g_pGameProcess (0x00EED870)
-#include "SInterfaceNetSenderView.h"           // g_InterfaceNetSender (0x00EECBF4)
+#include "CInterfaceNetSender.h"           // g_InterfaceNetSender (0x00EECBF4)
 #include "CIFSkill.h"                           // RefreshHudAfterAction
 #include "CIFSkillRemovalBox.h"
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)

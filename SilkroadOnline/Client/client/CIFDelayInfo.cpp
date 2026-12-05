@@ -1,4 +1,4 @@
-#include "client/ClientNet.h"                 // winsock2.h before windows.h (SInterfaceNetSenderView.h)
+#include "client/ClientNet.h"                 // winsock2.h before windows.h (CInterfaceNetSender.h)
 #include "CIFDelayInfo.h"
 #include "CIFDelayGaugeBoard.h"
 #include "CIFGauge.h"
@@ -8,7 +8,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "Data/CItemData.h"                     // SItemRecord
 #include "Data/CSkillData.h"                    // CSkillData / SSkillRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime (0x0110F7F8)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

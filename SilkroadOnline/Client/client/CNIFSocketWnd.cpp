@@ -13,7 +13,7 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CSOItem.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord

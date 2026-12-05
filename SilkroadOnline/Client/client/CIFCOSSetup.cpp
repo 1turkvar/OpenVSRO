@@ -4,7 +4,7 @@
 #include "CIFButton.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer, GetCosDataMgr
 #include "CCOSDataMgr.h"                        // FindCos, SCOSInfo
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "BSLib/BSDebug.h"                      // BS_ASSERT_DIALOG
 #include "SGWndRuntimeClass.h"

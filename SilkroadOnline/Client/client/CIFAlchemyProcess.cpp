@@ -11,7 +11,7 @@
 #include "CSOItem.h"
 #include "TypeID.h"
 #include "Data/CItemData.h"                     // SItemRecord
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdio.h>                              // swprintf_s

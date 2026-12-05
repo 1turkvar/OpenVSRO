@@ -2,19 +2,28 @@
 
 #include <windows.h>
 #include "BSLib/PoolStl.h"    // LVector, LWString
+#include "CObjChild.h"
 
 struct SUIEventInfo;
 struct SPartyMatchRegistration;
 struct SMentorRegPacket;
 struct SAlchemyProcessSlot;
 
-// SInterfaceNetSender: the object at 0xEECBF4 the interface packets are sent through (original source
-// D:ss-od\Silkroad\Client\client\InterfaceNetSender.cpp; no RTTI, no data: every member is
-// __stdcall / ignores ECX). Each sender asks BeginNetRequest for its opcode and sends one message.
-// Bodies: InterfaceNetSender.cpp (0x81C5B0 .. 0x825DC0).
-// SInterfaceNetSenderView is the old name of the class (kept for the files that still use it).
-struct SInterfaceNetSender
+// CInterfaceNetSender: the object at 0xEECBF4 (g_InterfaceNetSender) the interface packets are sent
+// through (original source D:\vss-od\Silkroad\Client\client\InterfaceNetSender.cpp). Base CObjChild at
+// +0 and no data of its own: sizeof 0x20. vftable 0xDD249C (7 slots) overrides only slot 2, the
+// destructor (scalar deleting 0x81B980); slots 0/1/3..6 are CObjChild's. Its static initializer
+// (0xD74300) runs the constructor and registers the destructor (0xD7C5E0) with atexit. The senders
+// never touch the object (every one is __stdcall or ignores ECX). Each sender asks BeginNetRequest
+// for its opcode and sends one message. Bodies: InterfaceNetSender.cpp (0x81B710 .. 0x826460).
+class CInterfaceNetSender : public CObjChild
 {
+public:
+    // 0x81B710: the CObjChild base, then the vftable.
+    CInterfaceNetSender();
+    // 0x81B730 (scalar deleting 0x81B980, slot 2): nothing of its own; ~CObjChild follows.
+    virtual ~CInterfaceNetSender();
+
     // 0x81E690 (index SendPacket70A7): request 0x70A7 {byArg}, release the Hwan (berserk) gauge.
     void SendHwanRelease(BYTE byArg);
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
@@ -370,6 +379,6 @@ struct SInterfaceNetSender
     void SendGuildWarRequest(const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod, __int64 n64Gold);
 };
 
-typedef SInterfaceNetSender SInterfaceNetSenderView;
+C_ASSERT(sizeof(CInterfaceNetSender) == 0x20);
 
-extern SInterfaceNetSender g_InterfaceNetSender;   // 0xEECBF4
+extern CInterfaceNetSender g_InterfaceNetSender;   // 0xEECBF4

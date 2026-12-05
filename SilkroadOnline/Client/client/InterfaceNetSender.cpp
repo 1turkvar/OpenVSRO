@@ -1,5 +1,5 @@
 #include "NavMesh_new/RegionManagerBody.h"   // (winsock2.h before windows.h, as the other CIGIDObject users)
-#include "SInterfaceNetSenderView.h"
+#include "CInterfaceNetSender.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "CGame.h"                              // BeginNetRequest / SendNetMessage
@@ -48,8 +48,8 @@
 #include <d3dx9math.h>                          // D3DXVec3Normalize
 #include "CCObjAnimation.h"              // ScreenToWorldRay (0xA5ADE0)
 
-// 0x00EECBF4: the sender (no data).
-SInterfaceNetSender g_InterfaceNetSender;
+// 0x00EECBF4: the sender (constructed by the static initializer 0xD74300).
+CInterfaceNetSender g_InterfaceNetSender;
 
 // 0x00EEB198 (CIF_NPCTalk.cpp): the fortress of the last fortress option (request type 32).
 extern DWORD g_dwNpcTalkFortressId;
@@ -333,8 +333,18 @@ namespace
     }
 }
 
+// 0x81B710
+CInterfaceNetSender::CInterfaceNetSender()
+{
+}
+
+// 0x81B730
+CInterfaceNetSender::~CInterfaceNetSender()
+{
+}
+
 // 0x81C5B0
-void SInterfaceNetSender::SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg)
+void CInterfaceNetSender::SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg)
 {
     if ( !BeginNetRequest(OPCODE_ITEM_ACTION, FALSE) )
         return;
@@ -349,7 +359,7 @@ void SInterfaceNetSender::SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg)
 }
 
 // 0x81C6D0
-void SInterfaceNetSender::SendPartyCreateRequest(DWORD dwTargetId)
+void CInterfaceNetSender::SendPartyCreateRequest(DWORD dwTargetId)
 {
     if ( !dwTargetId )
         dwTargetId = g_pCGInterface->GetSelectedObjectId();
@@ -377,7 +387,7 @@ void SInterfaceNetSender::SendPartyCreateRequest(DWORD dwTargetId)
 }
 
 // 0x81C8F0
-void SInterfaceNetSender::SendPartyInviteRequest(DWORD dwTargetId)
+void CInterfaceNetSender::SendPartyInviteRequest(DWORD dwTargetId)
 {
     if ( !dwTargetId )
         dwTargetId = g_pCGInterface->GetSelectedObjectId();
@@ -392,103 +402,103 @@ void SInterfaceNetSender::SendPartyInviteRequest(DWORD dwTargetId)
 }
 
 // 0x81CAD0
-void SInterfaceNetSender::SendPartyLeaveRequest()
+void CInterfaceNetSender::SendPartyLeaveRequest()
 {
     SendEmpty(OPCODE_PARTY_LEAVE);
 }
 
 // 0x81CB70
-void SInterfaceNetSender::SendPartyBanRequest(DWORD dwPlayerId)
+void CInterfaceNetSender::SendPartyBanRequest(DWORD dwPlayerId)
 {
     SendValue(OPCODE_PARTY_BAN, dwPlayerId);
 }
 
 // 0x81CC30
-void SInterfaceNetSender::SendPartyInviteAccept()
+void CInterfaceNetSender::SendPartyInviteAccept()
 {
     SendAnswerAccept();
 }
 
 // 0x81CD20
-void SInterfaceNetSender::SendPartyInviteRefuse()
+void CInterfaceNetSender::SendPartyInviteRefuse()
 {
     SendAnswerRefuse(TEXT_PARTY_INVITE_REFUSED);
 }
 
 // 0x81CE00
-void SInterfaceNetSender::SendPartyInvite2Accept()
+void CInterfaceNetSender::SendPartyInvite2Accept()
 {
     SendAnswerAccept();
 }
 
 // 0x81CEF0
-void SInterfaceNetSender::SendPartyInvite2Refuse()
+void CInterfaceNetSender::SendPartyInvite2Refuse()
 {
     SendAnswerRefuse(TEXT_PARTY_INVITE2_REFUSED);
 }
 
 // 0x81CFD0
-void SInterfaceNetSender::SendPartyMatchDelete(DWORD dwRegId)
+void CInterfaceNetSender::SendPartyMatchDelete(DWORD dwRegId)
 {
     SendValue(OPCODE_PARTY_MATCH_DELETE, dwRegId);
 }
 
 // 0x81D090
-void SInterfaceNetSender::SendPartyMatchListRequest(BYTE byPage)
+void CInterfaceNetSender::SendPartyMatchListRequest(BYTE byPage)
 {
     SendValue(OPCODE_PARTY_MATCH_LIST, byPage);
 }
 
 // 0x81D150
-void SInterfaceNetSender::SendPartyMatchJoinRequest(DWORD dwRegId)
+void CInterfaceNetSender::SendPartyMatchJoinRequest(DWORD dwRegId)
 {
     SendValue(OPCODE_PARTY_MATCH_JOIN, dwRegId);
 }
 
 // 0x81D210
-void SInterfaceNetSender::SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer)
+void CInterfaceNetSender::SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer)
 {
     SendTwoDwordsAndByte(OPCODE_PARTY_MATCH_JOIN_ANSWER, dwRequestA, dwRequestB, byAnswer);
 }
 
 // 0x81D2F0
-void SInterfaceNetSender::SendMentorMatchDelete(DWORD dwRegId)
+void CInterfaceNetSender::SendMentorMatchDelete(DWORD dwRegId)
 {
     SendValue(OPCODE_MENTOR_MATCH_DELETE, dwRegId);
 }
 
 // 0x81D3B0
-void SInterfaceNetSender::SendMentorMatchListRequest(BYTE byPage)
+void CInterfaceNetSender::SendMentorMatchListRequest(BYTE byPage)
 {
     SendValue(OPCODE_MENTOR_MATCH_LIST, byPage);
 }
 
 // 0x81D470
-void SInterfaceNetSender::SendMentorMatchJoinRequest(DWORD dwRegId)
+void CInterfaceNetSender::SendMentorMatchJoinRequest(DWORD dwRegId)
 {
     SendValue(OPCODE_MENTOR_MATCH_JOIN, dwRegId);
 }
 
 // 0x81D530
-void SInterfaceNetSender::SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept)
+void CInterfaceNetSender::SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept)
 {
     SendTwoDwordsAndByte(OPCODE_PARTY_MATCH_JOIN_REPLY, dwRequestA, dwRequestB, bAccept);
 }
 
 // 0x81D610
-void SInterfaceNetSender::SendRequest7031(DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
+void CInterfaceNetSender::SendRequest7031(DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
 {
     SendTwoDwordsAndByte(OPCODE_REQUEST_7031, dwArg1, dwArg2, byArg3);
 }
 
 // 0x81D6F0
-void SInterfaceNetSender::SendRequest725A()
+void CInterfaceNetSender::SendRequest725A()
 {
     SendEmpty(OPCODE_REQUEST_725A);
 }
 
 // 0x81D790
-void SInterfaceNetSender::SendExchangeRequest(DWORD dwArg)
+void CInterfaceNetSender::SendExchangeRequest(DWORD dwArg)
 {
     CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
     if ( pEnchant && pEnchant->IsVisible() )
@@ -514,25 +524,25 @@ void SInterfaceNetSender::SendExchangeRequest(DWORD dwArg)
 }
 
 // 0x81D9A0
-void SInterfaceNetSender::SendExchangeLock()
+void CInterfaceNetSender::SendExchangeLock()
 {
     SendEmpty(OPCODE_EXCHANGE_LOCK);
 }
 
 // 0x81DA40
-void SInterfaceNetSender::SendExchangeAgree()
+void CInterfaceNetSender::SendExchangeAgree()
 {
     SendEmpty(OPCODE_EXCHANGE_AGREE);
 }
 
 // 0x81DAE0
-void SInterfaceNetSender::SendExchangeCancel()
+void CInterfaceNetSender::SendExchangeCancel()
 {
     SendEmpty(OPCODE_EXCHANGE_CANCEL);
 }
 
 // 0x81DB80
-void SInterfaceNetSender::SendExchangeAnswer(BYTE byAnswer)
+void CInterfaceNetSender::SendExchangeAnswer(BYTE byAnswer)
 {
     if ( !BeginNetRequest(OPCODE_ANSWER_3080, FALSE) )
         return;
@@ -543,13 +553,13 @@ void SInterfaceNetSender::SendExchangeAnswer(BYTE byAnswer)
 }
 
 // 0x81DC60
-void SInterfaceNetSender::SendSkillLearn(DWORD dwSkillId)
+void CInterfaceNetSender::SendSkillLearn(DWORD dwSkillId)
 {
     SendValue(OPCODE_SKILL_LEARN, dwSkillId);
 }
 
 // 0x81DD20
-void SInterfaceNetSender::SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels)
+void CInterfaceNetSender::SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels)
 {
     if ( !BeginNetRequest(OPCODE_MASTERY_LEVEL_UP, FALSE) )
         return;
@@ -560,7 +570,7 @@ void SInterfaceNetSender::SendMasteryLevelUp(DWORD dwMasteryId, BYTE byLevels)
 }
 
 // 0x81DDF0
-void SInterfaceNetSender::SendTeleportRequest(DWORD dwNpcId, DWORD dwTarget, int nMode)
+void CInterfaceNetSender::SendTeleportRequest(DWORD dwNpcId, DWORD dwTarget, int nMode)
 {
     BYTE byMode = (BYTE)nMode;
     BSDebugOutput("TELEPORTGATE -> Type(%d), Target(%d)", byMode, (BYTE)dwTarget);
@@ -578,7 +588,7 @@ void SInterfaceNetSender::SendTeleportRequest(DWORD dwNpcId, DWORD dwTarget, int
 }
 
 // 0x81DF20
-void SInterfaceNetSender::SendStallOpen(const LWString* pTitle)
+void CInterfaceNetSender::SendStallOpen(const LWString* pTitle)
 {
     CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);   // inlined 0x799580
     if ( pEnchant && pEnchant->IsVisible() )
@@ -597,49 +607,49 @@ void SInterfaceNetSender::SendStallOpen(const LWString* pTitle)
 }
 
 // 0x81E0D0
-void SInterfaceNetSender::SendStallClose()
+void CInterfaceNetSender::SendStallClose()
 {
     SendEmpty(OPCODE_STALL_CLOSE);
 }
 
 // 0x81E170
-void SInterfaceNetSender::SendOp70B3(DWORD dwTargetId)
+void CInterfaceNetSender::SendOp70B3(DWORD dwTargetId)
 {
     SendValue(OPCODE_STALL_VISIT, dwTargetId ? dwTargetId : g_pCGInterface->GetSelectedObjectId());
 }
 
 // 0x81E250
-void SInterfaceNetSender::SendStallLeave()
+void CInterfaceNetSender::SendStallLeave()
 {
     SendEmpty(OPCODE_STALL_LEAVE);
 }
 
 // 0x81E690
-void SInterfaceNetSender::SendHwanRelease(BYTE byArg)
+void CInterfaceNetSender::SendHwanRelease(BYTE byArg)
 {
     SendValue(OPCODE_HWAN_RELEASE, byArg);
 }
 
 // 0x81E750
-void SInterfaceNetSender::SendRequest704F(BYTE byArg)
+void CInterfaceNetSender::SendRequest704F(BYTE byArg)
 {
     SendValue(OPCODE_REQUEST_704F, byArg);
 }
 
 // 0x81E810
-void SInterfaceNetSender::SendCosClean(DWORD dwCosId)
+void CInterfaceNetSender::SendCosClean(DWORD dwCosId)
 {
     SendValue(OPCODE_COS_CLEAN, dwCosId);
 }
 
 // 0x81E8D0
-void SInterfaceNetSender::SendRequest7116(DWORD dwArg)
+void CInterfaceNetSender::SendRequest7116(DWORD dwArg)
 {
     SendValue(OPCODE_REQUEST_7116, dwArg);
 }
 
 // 0x81E990
-void SInterfaceNetSender::SendNpcRequest70C7()
+void CInterfaceNetSender::SendNpcRequest70C7()
 {
     if ( !BeginNetRequest(OPCODE_NPC_70C7, FALSE) )
         return;
@@ -651,7 +661,7 @@ void SInterfaceNetSender::SendNpcRequest70C7()
 }
 
 // 0x81EA70
-void SInterfaceNetSender::SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg3)
+void CInterfaceNetSender::SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg3)
 {
     if ( !BeginNetRequest(OPCODE_REQUEST_7420, FALSE) )
         return;
@@ -662,7 +672,7 @@ void SInterfaceNetSender::SendRequest7420(DWORD dwArg1, BYTE byArg2, DWORD dwArg
 }
 
 // 0x81EB50
-void SInterfaceNetSender::SendRequest70CB(DWORD dwArg, BYTE byKind)
+void CInterfaceNetSender::SendRequest70CB(DWORD dwArg, BYTE byKind)
 {
     if ( !BeginNetRequest(OPCODE_REQUEST_70CB, FALSE) )
         return;
@@ -673,19 +683,19 @@ void SInterfaceNetSender::SendRequest70CB(DWORD dwArg, BYTE byKind)
 }
 
 // 0x81EC20
-void SInterfaceNetSender::SendRequest70D8(DWORD dwArg)
+void CInterfaceNetSender::SendRequest70D8(DWORD dwArg)
 {
     SendValue(OPCODE_REQUEST_70D8, dwArg);
 }
 
 // 0x81ECE0
-void SInterfaceNetSender::SendRequest70D9(DWORD dwArg)
+void CInterfaceNetSender::SendRequest70D9(DWORD dwArg)
 {
     SendValue(OPCODE_REQUEST_70D9, dwArg);
 }
 
 // 0x81EE60
-void SInterfaceNetSender::SendCastingCancel(BYTE byKind, DWORD dwArg)
+void CInterfaceNetSender::SendCastingCancel(BYTE byKind, DWORD dwArg)
 {
     switch ( byKind )
     {
@@ -706,20 +716,20 @@ void SInterfaceNetSender::SendCastingCancel(BYTE byKind, DWORD dwArg)
 }
 
 // 0x81F030
-void SInterfaceNetSender::SendRestartRequest(BYTE byType)
+void CInterfaceNetSender::SendRestartRequest(BYTE byType)
 {
     BSDebugOutput("Restart Request : Type(%d)", byType);
     SendValue(OPCODE_RESTART, byType);
 }
 
 // 0x81F100
-void SInterfaceNetSender::SendRestartCancel()
+void CInterfaceNetSender::SendRestartCancel()
 {
     SendEmpty(OPCODE_RESTART_CANCEL);
 }
 
 // 0x81F1A0
-void SInterfaceNetSender::SendJobJoin(DWORD dwNpcId, BYTE byJobType)
+void CInterfaceNetSender::SendJobJoin(DWORD dwNpcId, BYTE byJobType)
 {
     if ( !BeginNetRequest(OPCODE_JOB_JOIN, FALSE) )
         return;
@@ -730,13 +740,13 @@ void SInterfaceNetSender::SendJobJoin(DWORD dwNpcId, BYTE byJobType)
 }
 
 // 0x81F270
-void SInterfaceNetSender::SendJobWithdraw(DWORD dwNpcId)
+void CInterfaceNetSender::SendJobWithdraw(DWORD dwNpcId)
 {
     SendValue(OPCODE_JOB_WITHDRAW, dwNpcId);
 }
 
 // 0x81F330
-void SInterfaceNetSender::SendJobRankRequest(DWORD dwNpcId, BYTE byJobType, int bContribution)
+void CInterfaceNetSender::SendJobRankRequest(DWORD dwNpcId, BYTE byJobType, int bContribution)
 {
     if ( !BeginNetRequest(OPCODE_JOB_RANK, FALSE) )
         return;
@@ -747,7 +757,7 @@ void SInterfaceNetSender::SendJobRankRequest(DWORD dwNpcId, BYTE byJobType, int 
 }
 
 // 0x81F410
-void SInterfaceNetSender::SendJobOutcomeRequest(DWORD dwNpcId, int nKind)
+void CInterfaceNetSender::SendJobOutcomeRequest(DWORD dwNpcId, int nKind)
 {
     if ( !BeginNetRequest(OPCODE_JOB_OUTCOME, FALSE) )
         return;
@@ -758,13 +768,13 @@ void SInterfaceNetSender::SendJobOutcomeRequest(DWORD dwNpcId, int nKind)
 }
 
 // 0x81F4E0
-void SInterfaceNetSender::SendJobInfoOldRequest(DWORD dwNpcId)
+void CInterfaceNetSender::SendJobInfoOldRequest(DWORD dwNpcId)
 {
     SendValue(OPCODE_JOB_INFO_OLD, dwNpcId);
 }
 
 // 0x81F5A0
-void SInterfaceNetSender::SendGuildCreate(LWString* pName)
+void CInterfaceNetSender::SendGuildCreate(LWString* pName)
 {
     if ( !g_Game.m_pStringCheck->IsAllowedName(*pName) )   // 0x4F9C90 (inline)
     {
@@ -781,19 +791,19 @@ void SInterfaceNetSender::SendGuildCreate(LWString* pName)
 }
 
 // 0x81F710
-void SInterfaceNetSender::SendGuildDisband()
+void CInterfaceNetSender::SendGuildDisband()
 {
     SendValue(OPCODE_GUILD_DISBAND, g_pCGInterface->GetSelectedObjectId());
 }
 
 // 0x81F7D0
-void SInterfaceNetSender::SendGuildLeave()
+void CInterfaceNetSender::SendGuildLeave()
 {
     SendValue(OPCODE_GUILD_LEAVE, g_pCGInterface->GetSelectedObjectId());
 }
 
 // 0x81F890
-void SInterfaceNetSender::SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName)
+void CInterfaceNetSender::SendGuildNicknameGrant(DWORD dwMemberId, LWString* pName)
 {
     if ( !BeginNetRequest(OPCODE_GUILD_NICKNAME, FALSE) )
         return;
@@ -806,7 +816,7 @@ void SInterfaceNetSender::SendGuildNicknameGrant(DWORD dwMemberId, LWString* pNa
 }
 
 // 0x81F9E0
-void SInterfaceNetSender::SendRequest70FF(DWORD dwArg1, BYTE byArg2)
+void CInterfaceNetSender::SendRequest70FF(DWORD dwArg1, BYTE byArg2)
 {
     if ( !BeginNetRequest(OPCODE_REQUEST_70FF, FALSE) )
         return;
@@ -817,13 +827,13 @@ void SInterfaceNetSender::SendRequest70FF(DWORD dwArg1, BYTE byArg2)
 }
 
 // 0x81FAB0
-void SInterfaceNetSender::SendRequest7258(DWORD dwArg)
+void CInterfaceNetSender::SendRequest7258(DWORD dwArg)
 {
     SendValue(OPCODE_REQUEST_7258, dwArg);
 }
 
 // 0x81FB70
-void SInterfaceNetSender::SendGuildInvite(DWORD dwTargetId)
+void CInterfaceNetSender::SendGuildInvite(DWORD dwTargetId)
 {
     if ( !dwTargetId )
         dwTargetId = g_pCGInterface->GetSelectedObjectId();
@@ -845,13 +855,13 @@ void SInterfaceNetSender::SendGuildInvite(DWORD dwTargetId)
 }
 
 // 0x81FDC0
-void SInterfaceNetSender::SendRequest70FA()
+void CInterfaceNetSender::SendRequest70FA()
 {
     SendValue(OPCODE_REQUEST_70FA, g_pCGInterface->GetSelectedObjectId());
 }
 
 // 0x81FE80
-void SInterfaceNetSender::SendGuildMasterRelease(DWORD dwNpcId, DWORD dwMasterId)
+void CInterfaceNetSender::SendGuildMasterRelease(DWORD dwNpcId, DWORD dwMasterId)
 {
     if ( !BeginNetRequest(OPCODE_GUILD_MASTER_RELEASE, FALSE) )
         return;
@@ -862,19 +872,19 @@ void SInterfaceNetSender::SendGuildMasterRelease(DWORD dwNpcId, DWORD dwMasterId
 }
 
 // 0x81FF50
-void SInterfaceNetSender::SendGuildMasterLeave(DWORD dwNpcId)
+void CInterfaceNetSender::SendGuildMasterLeave(DWORD dwNpcId)
 {
     SendValue(OPCODE_GUILD_MASTER_LEAVE, dwNpcId);
 }
 
 // 0x820010
-void SInterfaceNetSender::SendGuildMasterReleaseVote(DWORD dwVoteId)
+void CInterfaceNetSender::SendGuildMasterReleaseVote(DWORD dwVoteId)
 {
     SendValue(OPCODE_GUILD_MASTER_RELEASE_VOTE, dwVoteId);
 }
 
 // 0x8200D0
-void SInterfaceNetSender::SendRequest7107(DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
+void CInterfaceNetSender::SendRequest7107(DWORD dwArg1, DWORD dwArg2, BYTE byArg3)
 {
     if ( !BeginNetRequest(OPCODE_REQUEST_7107, FALSE) )
         return;
@@ -885,7 +895,7 @@ void SInterfaceNetSender::SendRequest7107(DWORD dwArg1, DWORD dwArg2, BYTE byArg
 }
 
 // 0x8201B0
-void SInterfaceNetSender::SendAllianceInvite()
+void CInterfaceNetSender::SendAllianceInvite()
 {
     DWORD dwTargetId = g_pCGInterface->GetSelectedObjectId();
     CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
@@ -906,19 +916,19 @@ void SInterfaceNetSender::SendAllianceInvite()
 }
 
 // 0x8202F0
-void SInterfaceNetSender::SendAllianceLeave()
+void CInterfaceNetSender::SendAllianceLeave()
 {
     SendEmpty(OPCODE_ALLIANCE_LEAVE);
 }
 
 // 0x820390
-void SInterfaceNetSender::SendAllianceExpel(DWORD dwGuildId)
+void CInterfaceNetSender::SendAllianceExpel(DWORD dwGuildId)
 {
     SendValue(OPCODE_ALLIANCE_EXPEL, dwGuildId);
 }
 
 // 0x820450
-void SInterfaceNetSender::SendGuildWarResponse(DWORD /*dwOverlappedJobId*/, DWORD /*dwSenderJid*/, BYTE bAccept)
+void CInterfaceNetSender::SendGuildWarResponse(DWORD /*dwOverlappedJobId*/, DWORD /*dwSenderJid*/, BYTE bAccept)
 {
     if ( BeginNetRequest(OPCODE_ANSWER_3080, FALSE) )
     {
@@ -931,37 +941,37 @@ void SInterfaceNetSender::SendGuildWarResponse(DWORD /*dwOverlappedJobId*/, DWOR
 }
 
 // 0x820540
-void SInterfaceNetSender::SendEndGuildWar(DWORD dwWarId)
+void CInterfaceNetSender::SendEndGuildWar(DWORD dwWarId)
 {
     SendValue(OPCODE_END_GUILD_WAR, dwWarId);
 }
 
 // 0x820600
-void SInterfaceNetSender::SendGuildWarCompensation(DWORD dwNpcId)
+void CInterfaceNetSender::SendGuildWarCompensation(DWORD dwNpcId)
 {
     SendValue(OPCODE_GUILD_WAR_COMPENSATION, dwNpcId);
 }
 
 // 0x8206C0
-void SInterfaceNetSender::SendGuildGPHistoryRequest(DWORD dwNpcId)
+void CInterfaceNetSender::SendGuildGPHistoryRequest(DWORD dwNpcId)
 {
     SendValue(OPCODE_GUILD_GP_HISTORY, dwNpcId);
 }
 
 // 0x820780
-void SInterfaceNetSender::SendGuildWarCompensationAccept(DWORD dwNpcId)
+void CInterfaceNetSender::SendGuildWarCompensationAccept(DWORD dwNpcId)
 {
     SendValue(OPCODE_GUILD_WAR_COMP_ACCEPT, dwNpcId);
 }
 
 // 0x820840
-void SInterfaceNetSender::SendOp7250Or7251(DWORD dwValue, int nOpen)
+void CInterfaceNetSender::SendOp7250Or7251(DWORD dwValue, int nOpen)
 {
     SendValue((WORD)((BYTE)nOpen ? OPCODE_GUILD_STORAGE_OPEN : OPCODE_GUILD_STORAGE_CLOSE), dwValue);
 }
 
 // 0x820980
-void SInterfaceNetSender::SendOp7252()
+void CInterfaceNetSender::SendOp7252()
 {
     CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(
         g_pCGInterface->m_windows.FindValueByKey(WND_GUILD_STORAGE, true));   // inlined 0x799640
@@ -974,13 +984,13 @@ void SInterfaceNetSender::SendOp7252()
 }
 
 // 0x820A60
-void SInterfaceNetSender::SendDeleteFriend(DWORD dwFriendId)
+void CInterfaceNetSender::SendDeleteFriend(DWORD dwFriendId)
 {
     SendValue(OPCODE_DELETE_FRIEND, dwFriendId);
 }
 
 // 0x820B20
-void SInterfaceNetSender::SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept)
+void CInterfaceNetSender::SendFriendRequestReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept)
 {
     if ( BeginNetRequest(OPCODE_FRIEND_REQUEST_REPLY, FALSE) )
     {
@@ -993,25 +1003,25 @@ void SInterfaceNetSender::SendFriendRequestReply(DWORD dwRequestA, DWORD dwReque
 }
 
 // 0x820C10
-void SInterfaceNetSender::SendLetterListRequest()
+void CInterfaceNetSender::SendLetterListRequest()
 {
     SendEmpty(OPCODE_LETTER_LIST);
 }
 
 // 0x820CB0
-void SInterfaceNetSender::SendLetterRead(BYTE byIndex)
+void CInterfaceNetSender::SendLetterRead(BYTE byIndex)
 {
     SendValue(OPCODE_LETTER_READ, byIndex);
 }
 
 // 0x820D70
-void SInterfaceNetSender::SendLetterDelete(BYTE byIndex)
+void CInterfaceNetSender::SendLetterDelete(BYTE byIndex)
 {
     SendValue(OPCODE_LETTER_DELETE, byIndex);
 }
 
 // 0x820E30
-void SInterfaceNetSender::SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillId, BYTE byNewLevel)
+void CInterfaceNetSender::SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillId, BYTE byNewLevel)
 {
     if ( !BeginNetRequest(OPCODE_SKILL_WITHDRAW, FALSE) )
         return;
@@ -1022,7 +1032,7 @@ void SInterfaceNetSender::SendSkillWithdraw(DWORD dwScrollItemId, DWORD dwSkillI
 }
 
 // 0x820F10
-void SInterfaceNetSender::SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMasteryId, BYTE byNewLevel)
+void CInterfaceNetSender::SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMasteryId, BYTE byNewLevel)
 {
     if ( !BeginNetRequest(OPCODE_MASTERY_WITHDRAW, FALSE) )
         return;
@@ -1033,7 +1043,7 @@ void SInterfaceNetSender::SendMasteryWithdraw(DWORD dwScrollItemId, DWORD dwMast
 }
 
 // 0x820FF0
-void SInterfaceNetSender::SendAlchemySlotPair(BYTE byCount, BYTE bySlotA, BYTE bySlotB)
+void CInterfaceNetSender::SendAlchemySlotPair(BYTE byCount, BYTE bySlotA, BYTE bySlotB)
 {
     if ( !BeginNetRequest(OPCODE_DISMANTLE, FALSE) )
         return;
@@ -1044,7 +1054,7 @@ void SInterfaceNetSender::SendAlchemySlotPair(BYTE byCount, BYTE bySlotA, BYTE b
 }
 
 // 0x8210F0
-void SInterfaceNetSender::SendAlchemyCancel(BYTE byKind)
+void CInterfaceNetSender::SendAlchemyCancel(BYTE byKind)
 {
     const BYTE byCancel = 1;
     if ( byKind == 0 )
@@ -1054,7 +1064,7 @@ void SInterfaceNetSender::SendAlchemyCancel(BYTE byKind)
 }
 
 // 0x821250
-void SInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, DWORD dwCount, BYTE byItemCount,
+void CInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, DWORD dwCount, BYTE byItemCount,
                                                      const SAlchemyProcessSlot* pSlots)
 {
     if ( !BeginNetRequest(OPCODE_ALCHEMY_PROCESS, FALSE) )
@@ -1076,7 +1086,7 @@ void SInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, DWORD dwCount,
 }
 
 // 0x8213B0
-void SInterfaceNetSender::SendAlchemyManufacture(BYTE byMode, DWORD dwCount, BYTE byItemCount,
+void CInterfaceNetSender::SendAlchemyManufacture(BYTE byMode, DWORD dwCount, BYTE byItemCount,
                                                  const SAlchemyProcessSlot* pSlots)
 {
     if ( !BeginNetRequest(OPCODE_ALCHEMY_PROCESS, FALSE) )
@@ -1094,7 +1104,7 @@ void SInterfaceNetSender::SendAlchemyManufacture(BYTE byMode, DWORD dwCount, BYT
 }
 
 // 0x8214F0
-void SInterfaceNetSender::SendReinforcementSlots(BYTE byCount, const BYTE* pbySlots)
+void CInterfaceNetSender::SendReinforcementSlots(BYTE byCount, const BYTE* pbySlots)
 {
     if ( !BeginNetRequest(OPCODE_REINFORCE, FALSE) )
         return;
@@ -1107,7 +1117,7 @@ void SInterfaceNetSender::SendReinforcementSlots(BYTE byCount, const BYTE* pbySl
 }
 
 // 0x8215F0
-void SInterfaceNetSender::SendStoneReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind)
+void CInterfaceNetSender::SendStoneReinforcementSlots(BYTE byCount, const BYTE* pbySlots, BYTE byKind)
 {
     if ( !BeginNetRequest(OPCODE_REINFORCE_STONE, FALSE) )
         return;
@@ -1124,7 +1134,7 @@ void SInterfaceNetSender::SendStoneReinforcementSlots(BYTE byCount, const BYTE* 
 }
 
 // 0x821720
-void SInterfaceNetSender::SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode)
+void CInterfaceNetSender::SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMode)
 {
     if ( !BeginNetRequest(OPCODE_REVERSE_RETURN, FALSE) )
         return;
@@ -1145,7 +1155,7 @@ void SInterfaceNetSender::SendReverseReturn(DWORD dwSlot, DWORD dwArg, BYTE byMo
 }
 
 // 0x821850
-void SInterfaceNetSender::SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId)
+void CInterfaceNetSender::SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId)
 {
     if ( !BeginNetRequest(OPCODE_ITEM_STATE, FALSE) )
         return;
@@ -1156,7 +1166,7 @@ void SInterfaceNetSender::SendItemStateRequest(DWORD dwKind, DWORD dwRefItemId)
 }
 
 // 0x821AE0
-void SInterfaceNetSender::SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass)
+void CInterfaceNetSender::SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass)
 {
     if ( !BeginNetRequest(OPCODE_STALL_NETWORK_SEARCH, FALSE) )
         return;
@@ -1167,13 +1177,13 @@ void SInterfaceNetSender::SendStallNetworkSearch(BYTE byMode, BYTE byPage, DWORD
 }
 
 // 0x821BD0
-void SInterfaceNetSender::SendOp7462()
+void CInterfaceNetSender::SendOp7462()
 {
     SendEmpty(OPCODE_STALL_NETWORK_CANCEL);
 }
 
 // 0x821C70
-void SInterfaceNetSender::SendStallNetworkBuy(DWORD dwStallId, BYTE byStallSlot, __int64 n64Price, WORD wQuantity,
+void CInterfaceNetSender::SendStallNetworkBuy(DWORD dwStallId, BYTE byStallSlot, __int64 n64Price, WORD wQuantity,
                                               BYTE byExtraValue, __int64 n64ItemSerial)
 {
     if ( !BeginNetRequest(OPCODE_STALL_NETWORK_BUY, FALSE) )
@@ -1185,19 +1195,19 @@ void SInterfaceNetSender::SendStallNetworkBuy(DWORD dwStallId, BYTE byStallSlot,
 }
 
 // 0x821D80
-void SInterfaceNetSender::SendItemMallStockRequest(WORD wShopGroupId)
+void CInterfaceNetSender::SendItemMallStockRequest(WORD wShopGroupId)
 {
     SendValue(OPCODE_ITEM_MALL_STOCK, wShopGroupId);
 }
 
 // 0x821E40
-void SInterfaceNetSender::SendTrainingCampOpen(DWORD dwNpcId)
+void CInterfaceNetSender::SendTrainingCampOpen(DWORD dwNpcId)
 {
     SendValue(OPCODE_TC_OPEN, dwNpcId);
 }
 
 // 0x821F00
-void SInterfaceNetSender::SendTrainingCampProposal(DWORD dwArg)
+void CInterfaceNetSender::SendTrainingCampProposal(DWORD dwArg)
 {
     DWORD dwTargetId = dwArg ? dwArg : g_pCGInterface->GetSelectedObjectId();
     CIGIDObject* pTarget = CIGIDObject::GetGidObject(dwTargetId);
@@ -1226,37 +1236,37 @@ void SInterfaceNetSender::SendTrainingCampProposal(DWORD dwArg)
 }
 
 // 0x8220E0
-void SInterfaceNetSender::SendTrainingCampDissolve()
+void CInterfaceNetSender::SendTrainingCampDissolve()
 {
     SendEmpty(OPCODE_TC_DISSOLVE);
 }
 
 // 0x822180
-void SInterfaceNetSender::SendTrainingCampGraduate(BYTE byArg)
+void CInterfaceNetSender::SendTrainingCampGraduate(BYTE byArg)
 {
     SendValue(OPCODE_TC_GRADUATE, byArg);
 }
 
 // 0x822240
-void SInterfaceNetSender::SendTrainingCampLeave()
+void CInterfaceNetSender::SendTrainingCampLeave()
 {
     SendEmpty(OPCODE_TC_LEAVE);
 }
 
 // 0x8222E0
-void SInterfaceNetSender::SendTrainingCampRanking(DWORD dwNpcId)
+void CInterfaceNetSender::SendTrainingCampRanking(DWORD dwNpcId)
 {
     SendValue(OPCODE_TC_RANKING, dwNpcId);
 }
 
 // 0x822970
-void SInterfaceNetSender::SendOp705D(DWORD dwFortressId)
+void CInterfaceNetSender::SendOp705D(DWORD dwFortressId)
 {
     SendValue(OPCODE_FORTRESS_RETURN, dwFortressId);
 }
 
 // 0x822A30
-void SInterfaceNetSender::SendGrantMagicAttribute(BYTE bySlot, const LWString* pText)
+void CInterfaceNetSender::SendGrantMagicAttribute(BYTE bySlot, const LWString* pText)
 {
     if ( !BeginNetRequest(OPCODE_GRANT_MAGIC_ATTRIBUTE, FALSE) )
         return;
@@ -1268,13 +1278,13 @@ void SInterfaceNetSender::SendGrantMagicAttribute(BYTE bySlot, const LWString* p
 }
 
 // 0x822B70
-void SInterfaceNetSender::SendRequest74D4(DWORD dwArg)
+void CInterfaceNetSender::SendRequest74D4(DWORD dwArg)
 {
     SendValue(OPCODE_REQUEST_74D4, dwArg);
 }
 
 // 0x822C30
-void SInterfaceNetSender::SendOp74DF(BYTE byMode, DWORD dwNpcId)
+void CInterfaceNetSender::SendOp74DF(BYTE byMode, DWORD dwNpcId)
 {
     if ( !BeginNetRequest(OPCODE_REPUTATION_74DF, FALSE) )
         return;
@@ -1287,13 +1297,13 @@ void SInterfaceNetSender::SendOp74DF(BYTE byMode, DWORD dwNpcId)
 }
 
 // 0x822D10
-void SInterfaceNetSender::SendShrineStateRequest()
+void CInterfaceNetSender::SendShrineStateRequest()
 {
     SendEmpty(OPCODE_SHRINE_STATE);
 }
 
 // 0x822DB0
-void SInterfaceNetSender::SendSocketCreate(BYTE bySocket, BYTE byItemSlot, int /*nUnused*/)
+void CInterfaceNetSender::SendSocketCreate(BYTE bySocket, BYTE byItemSlot, int /*nUnused*/)
 {
     if ( !BeginNetRequest(OPCODE_SOCKET, FALSE) )
         return;
@@ -1304,7 +1314,7 @@ void SInterfaceNetSender::SendSocketCreate(BYTE bySocket, BYTE byItemSlot, int /
 }
 
 // 0x822EC0
-void SInterfaceNetSender::SendSocketRemove(BYTE bySocket, BYTE byItemSlot, int /*nUnused*/)
+void CInterfaceNetSender::SendSocketRemove(BYTE bySocket, BYTE byItemSlot, int /*nUnused*/)
 {
     if ( !BeginNetRequest(OPCODE_SOCKET, FALSE) )
         return;
@@ -1315,7 +1325,7 @@ void SInterfaceNetSender::SendSocketRemove(BYTE bySocket, BYTE byItemSlot, int /
 }
 
 // 0x822FD0
-void SInterfaceNetSender::SendSocketInsert(BYTE bySocket, BYTE byItemSlot, BYTE byStoneSlot, int /*nUnused*/)
+void CInterfaceNetSender::SendSocketInsert(BYTE bySocket, BYTE byItemSlot, BYTE byStoneSlot, int /*nUnused*/)
 {
     if ( !BeginNetRequest(OPCODE_SOCKET, FALSE) )
         return;
@@ -1327,7 +1337,7 @@ void SInterfaceNetSender::SendSocketInsert(BYTE bySocket, BYTE byItemSlot, BYTE 
 }
 
 // 0x8230F0
-void SInterfaceNetSender::SendSocketCancel()
+void CInterfaceNetSender::SendSocketCancel()
 {
     if ( !BeginNetRequest(OPCODE_SOCKET, FALSE) )
         return;
@@ -1338,25 +1348,25 @@ void SInterfaceNetSender::SendSocketCancel()
 }
 
 // 0x8231D0
-void SInterfaceNetSender::SendFreePvpCape(BYTE byCape)
+void CInterfaceNetSender::SendFreePvpCape(BYTE byCape)
 {
     SendValue(OPCODE_FREE_PVP_CAPE, byCape);
 }
 
 // 0x823290
-void SInterfaceNetSender::SendPartySummonByNpc(DWORD dwNpcId)
+void CInterfaceNetSender::SendPartySummonByNpc(DWORD dwNpcId)
 {
     SendValue(OPCODE_PARTY_SUMMON_BY_NPC, dwNpcId);
 }
 
 // 0x823350
-void SInterfaceNetSender::SendPartySummonRequest(DWORD dwPlayerId)
+void CInterfaceNetSender::SendPartySummonRequest(DWORD dwPlayerId)
 {
     SendValue(OPCODE_PARTY_SUMMON, dwPlayerId);
 }
 
 // 0x823410
-void SInterfaceNetSender::SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept)
+void CInterfaceNetSender::SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept)
 {
     if ( !BeginNetRequest(OPCODE_PARTY_SUMMON_REPLY, FALSE) )
         return;
@@ -1367,13 +1377,13 @@ void SInterfaceNetSender::SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyI
 }
 
 // 0x8234F0
-void SInterfaceNetSender::SendDungeonExit(DWORD dwNpcId)
+void CInterfaceNetSender::SendDungeonExit(DWORD dwNpcId)
 {
     SendValue(OPCODE_DUNGEON_EXIT, dwNpcId);
 }
 
 // 0x8235B0
-void SInterfaceNetSender::SendOpenMarketBuy(LString strSeller, DWORD dwId, DWORD dwRefItemId)
+void CInterfaceNetSender::SendOpenMarketBuy(LString strSeller, DWORD dwId, DWORD dwRefItemId)
 {
     if ( !BeginNetRequest(OPCODE_OPEN_MARKET_BUY, FALSE) )
         return;
@@ -1385,7 +1395,7 @@ void SInterfaceNetSender::SendOpenMarketBuy(LString strSeller, DWORD dwId, DWORD
 }
 
 // 0x8237A0
-void SInterfaceNetSender::SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass, LString strName)
+void CInterfaceNetSender::SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass, LString strName)
 {
     if ( !BeginNetRequest(OPCODE_OPEN_MARKET_SEARCH, FALSE) )
         return;
@@ -1397,7 +1407,7 @@ void SInterfaceNetSender::SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD d
 }
 
 // 0x823900
-void SInterfaceNetSender::SendOpenMarketClose()
+void CInterfaceNetSender::SendOpenMarketClose()
 {
     SendEmpty(OPCODE_OPEN_MARKET_CLOSE);
 }
@@ -1417,7 +1427,7 @@ void SMentorRegPacket::Write(CMsgStreamBuffer& msg) const
 }
 
 // 0x823D30
-void SInterfaceNetSender::SendPartyMatchRegister(const SPartyMatchRegistration* pReg)
+void CInterfaceNetSender::SendPartyMatchRegister(const SPartyMatchRegistration* pReg)
 {
     if ( !BeginNetRequest(OPCODE_PARTY_MATCH_REGISTER, FALSE) )
         return;
@@ -1428,7 +1438,7 @@ void SInterfaceNetSender::SendPartyMatchRegister(const SPartyMatchRegistration* 
 }
 
 // 0x823DF0
-void SInterfaceNetSender::SendPartyMatchUpdate(const SPartyMatchRegistration* pReg)
+void CInterfaceNetSender::SendPartyMatchUpdate(const SPartyMatchRegistration* pReg)
 {
     if ( !BeginNetRequest(OPCODE_PARTY_MATCH_UPDATE, FALSE) )
         return;
@@ -1439,7 +1449,7 @@ void SInterfaceNetSender::SendPartyMatchUpdate(const SPartyMatchRegistration* pR
 }
 
 // 0x823EB0
-void SInterfaceNetSender::SendMentorMatchRegister(const SMentorRegPacket* pReg)
+void CInterfaceNetSender::SendMentorMatchRegister(const SMentorRegPacket* pReg)
 {
     if ( !BeginNetRequest(OPCODE_MENTOR_MATCH_REGISTER, FALSE) )
         return;
@@ -1450,7 +1460,7 @@ void SInterfaceNetSender::SendMentorMatchRegister(const SMentorRegPacket* pReg)
 }
 
 // 0x823F70
-void SInterfaceNetSender::SendMentorMatchUpdate(const SMentorRegPacket* pReg)
+void CInterfaceNetSender::SendMentorMatchUpdate(const SMentorRegPacket* pReg)
 {
     if ( !BeginNetRequest(OPCODE_MENTOR_MATCH_UPDATE, FALSE) )
         return;
@@ -1461,7 +1471,7 @@ void SInterfaceNetSender::SendMentorMatchUpdate(const SMentorRegPacket* pReg)
 }
 
 // 0x824030
-void SInterfaceNetSender::SendJobAlias(DWORD dwNpcId, BYTE byArg, LWString strAlias)
+void CInterfaceNetSender::SendJobAlias(DWORD dwNpcId, BYTE byArg, LWString strAlias)
 {
     if ( !BeginNetRequest(OPCODE_JOB_ALIAS, FALSE) )
         return;
@@ -1473,7 +1483,7 @@ void SInterfaceNetSender::SendJobAlias(DWORD dwNpcId, BYTE byArg, LWString strAl
 }
 
 // 0x824360
-void SInterfaceNetSender::SendGuildNotice(const LWString* pTitle, const LWString* pText)
+void CInterfaceNetSender::SendGuildNotice(const LWString* pTitle, const LWString* pText)
 {
     const LString strTitle = WideToLString(SanitizeQuotesAndSemicolon(*pTitle));
     const LString strText = WideToLString(SanitizeQuotesAndSemicolon(*pText));
@@ -1486,7 +1496,7 @@ void SInterfaceNetSender::SendGuildNotice(const LWString* pTitle, const LWString
 }
 
 // 0x824560
-void SInterfaceNetSender::SendTrainingCampNotice(const LWString* pTitle, const LWString* pText)
+void CInterfaceNetSender::SendTrainingCampNotice(const LWString* pTitle, const LWString* pText)
 {
     const LString strTitle = WideToLString(SanitizeQuotesAndSemicolon(*pTitle));
     const LString strText = WideToLString(SanitizeQuotesAndSemicolon(*pText));
@@ -1499,7 +1509,7 @@ void SInterfaceNetSender::SendTrainingCampNotice(const LWString* pTitle, const L
 }
 
 // 0x824A30
-void SInterfaceNetSender::SendGuildWarRequest(const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod,
+void CInterfaceNetSender::SendGuildWarRequest(const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod,
                                               __int64 n64Gold)
 {
     const BYTE  byReserved = 0;
@@ -1516,7 +1526,7 @@ void SInterfaceNetSender::SendGuildWarRequest(const LWString* pGuildName, BYTE b
 }
 
 // 0x824C30
-void SInterfaceNetSender::SendFriendRequest(const LWString* pName)
+void CInterfaceNetSender::SendFriendRequest(const LWString* pName)
 {
     if ( BeginNetRequest(OPCODE_FRIEND_REQUEST, FALSE) )
     {
@@ -1529,7 +1539,7 @@ void SInterfaceNetSender::SendFriendRequest(const LWString* pName)
 }
 
 // 0x824DD0
-void SInterfaceNetSender::SendChatBlockRequest(BYTE byOp, LWString strName)
+void CInterfaceNetSender::SendChatBlockRequest(BYTE byOp, LWString strName)
 {
     if ( !BeginNetRequest(OPCODE_CHAT_BLOCK, FALSE) )
         return;
@@ -1542,7 +1552,7 @@ void SInterfaceNetSender::SendChatBlockRequest(BYTE byOp, LWString strName)
 }
 
 // 0x824F80
-void SInterfaceNetSender::SendTrainingCampBan(const LWString* pName)
+void CInterfaceNetSender::SendTrainingCampBan(const LWString* pName)
 {
     if ( !BeginNetRequest(OPCODE_TC_BAN, FALSE) )
         return;
@@ -1553,7 +1563,7 @@ void SInterfaceNetSender::SendTrainingCampBan(const LWString* pName)
 }
 
 // 0x825100
-void SInterfaceNetSender::SendTrainingCampForceGraduation(const LWString* pName)
+void CInterfaceNetSender::SendTrainingCampForceGraduation(const LWString* pName)
 {
     if ( !BeginNetRequest(OPCODE_TC_FORCE_GRADUATION, FALSE) )
         return;
@@ -1564,7 +1574,7 @@ void SInterfaceNetSender::SendTrainingCampForceGraduation(const LWString* pName)
 }
 
 // 0x8252D0
-void SInterfaceNetSender::SendQuestRewardSelection(LVector<DWORD>::Type* pItemIds, DWORD dwRewardId)
+void CInterfaceNetSender::SendQuestRewardSelection(LVector<DWORD>::Type* pItemIds, DWORD dwRewardId)
 {
     if ( !BeginNetRequest(OPCODE_QUEST_REWARD_SELECTION, FALSE) )
         return;
@@ -1581,7 +1591,7 @@ void SInterfaceNetSender::SendQuestRewardSelection(LVector<DWORD>::Type* pItemId
 }
 
 // 0x825830
-void SInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots)
+void CInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>::Type* pSlots)
 {
     if ( !BeginNetRequest(OPCODE_ALCHEMY_PROCESS, FALSE) )
         return;
@@ -1597,7 +1607,7 @@ void SInterfaceNetSender::SendAccessoryDecomposition(BYTE byMode, LVector<BYTE>:
 }
 
 // 0x8259A0
-void SInterfaceNetSender::SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots)
+void CInterfaceNetSender::SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots)
 {
     if ( !BeginNetRequest(OPCODE_DISMANTLE, FALSE) )
         return;
@@ -1609,7 +1619,7 @@ void SInterfaceNetSender::SendEquipmentDecomposition(LVector<BYTE>::Type* pSlots
 }
 
 // 0x825AE0
-void SInterfaceNetSender::SendManufacturing(BYTE byMode, LVector<BYTE>::Type* pSlots)
+void CInterfaceNetSender::SendManufacturing(BYTE byMode, LVector<BYTE>::Type* pSlots)
 {
     if ( !pSlots || !BeginNetRequest(OPCODE_ALCHEMY_PROCESS, FALSE) )
         return;
@@ -1625,7 +1635,7 @@ void SInterfaceNetSender::SendManufacturing(BYTE byMode, LVector<BYTE>::Type* pS
 }
 
 // 0x825C50
-void SInterfaceNetSender::SendReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind)
+void CInterfaceNetSender::SendReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind)
 {
     if ( !pSlots || !BeginNetRequest(OPCODE_REINFORCE, FALSE) )
         return;
@@ -1637,7 +1647,7 @@ void SInterfaceNetSender::SendReinforcement(LVector<BYTE>::Type* pSlots, BYTE by
 }
 
 // 0x825DC0
-void SInterfaceNetSender::SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind)
+void CInterfaceNetSender::SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind)
 {
     if ( !pSlots || !BeginNetRequest(OPCODE_REINFORCE_STONE, FALSE) )
         return;
@@ -1680,7 +1690,7 @@ namespace
 }
 
 // 0x821920
-void SInterfaceNetSender::RequestWinterEventExchange()
+void CInterfaceNetSender::RequestWinterEventExchange()
 {
     // The inventory is searched for the event's red socks, but the slot found is never used (the
     // request has no body; the server does the check).
@@ -1695,7 +1705,7 @@ void SInterfaceNetSender::RequestWinterEventExchange()
 }
 
 // 0x8223A0
-void SInterfaceNetSender::SendUIEvent(SUIEventInfo* pEvent)
+void CInterfaceNetSender::SendUIEvent(SUIEventInfo* pEvent)
 {
     if ( !BeginNetRequest(OPCODE_UI_EVENT, FALSE) )
         return;
@@ -1774,7 +1784,7 @@ void SInterfaceNetSender::SendUIEvent(SUIEventInfo* pEvent)
 }
 
 // 0x824190
-void SInterfaceNetSender::SendGuildExpel(DWORD dwMemberId)
+void CInterfaceNetSender::SendGuildExpel(DWORD dwMemberId)
 {
     SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
     if ( !pMember )
@@ -1797,7 +1807,7 @@ void SInterfaceNetSender::SendGuildExpel(DWORD dwMemberId)
 }
 
 // 0x824760
-void SInterfaceNetSender::SendLetter(LWString* pAddressee, LWString* pText)
+void CInterfaceNetSender::SendLetter(LWString* pAddressee, LWString* pText)
 {
     const LWString strName = SanitizeQuotesAndSemicolon(*pAddressee);
     const LWString strText = SanitizeQuotesAndSemicolon(*pText);
@@ -1818,7 +1828,7 @@ void SInterfaceNetSender::SendLetter(LWString* pAddressee, LWString* pText)
 }
 
 // 0x825490
-void SInterfaceNetSender::SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind)
+void CInterfaceNetSender::SendMultiLetter(LVector<LWString>::Type* pNames, LWString strText, BYTE byKind)
 {
     const BYTE byCount = (BYTE)pNames->size();
     const LWString strSafeText = SanitizeQuotesAndSemicolon(strText);
@@ -1836,7 +1846,7 @@ void SInterfaceNetSender::SendMultiLetter(LVector<LWString>::Type* pNames, LWStr
 }
 
 // 0x826460
-void SInterfaceNetSender::SendItemMallPurchase(DWORD dwPackageId, DWORD dwShopId, BYTE byTab, BYTE bySlot,
+void CInterfaceNetSender::SendItemMallPurchase(DWORD dwPackageId, DWORD dwShopId, BYTE byTab, BYTE bySlot,
                                                WORD wQuantity, int nUnused, __int64 llPointPrice,
                                                LString strItemCode)
 {
@@ -1884,7 +1894,7 @@ namespace
 }
 
 // 0x81E3B0
-void SInterfaceNetSender::SendStallUpdate(BYTE byType, BYTE bySlot, BYTE byInventorySlot, WORD wQuantity,
+void CInterfaceNetSender::SendStallUpdate(BYTE byType, BYTE bySlot, BYTE byInventorySlot, WORD wQuantity,
                                           __int64 n64Price, BYTE bOpen, BYTE byArg8, const wchar_t* pszMessage,
                                           const wchar_t* pszTitle, WORD wFlags)
 {
@@ -2041,7 +2051,7 @@ namespace
 }
 
 // 0x81BA10
-void SInterfaceNetSender::RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar)
+void CInterfaceNetSender::RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar)
 {
     if ( g_pCGInterface->IsUiBlockingInput(0) )
         return;

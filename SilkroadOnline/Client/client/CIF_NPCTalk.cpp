@@ -25,7 +25,7 @@
 #include "CGame.h"                           // BeginNetRequest / SendNetMessage, CGame::m_pStringCheck
 #include "CGFXMainFrame.h"                   // g_pMainFrame
 #include "MsgStreamBuffer.h"                 // CMsgStreamBuffer
-#include "SInterfaceNetSenderView.h"         // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"         // g_InterfaceNetSender
 #include "SInteriorManagerView.h"            // g_pInteriorManager
 #include "SNavCellView.h"
 #include "CPSMission.h"                      // g_pGameProcess

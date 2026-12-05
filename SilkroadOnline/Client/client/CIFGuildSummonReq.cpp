@@ -2,7 +2,7 @@
 #include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CGInterface.h"                        // g_pCGInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

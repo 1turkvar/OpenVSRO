@@ -20,7 +20,7 @@
 #include "CGEffSoundBody.h"                     // g_pSoundBody
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SAbnormalState.h"
 #include "SAttachedEffectInfo.h"
 #include "StringConvert.h"                      // WideToLString

@@ -5,7 +5,7 @@
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CCharacterDependentData.h"            // g_charDependentData (the party)
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "StringConvert.h"                      // MultiToLWString
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

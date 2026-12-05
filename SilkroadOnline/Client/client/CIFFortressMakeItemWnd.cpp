@@ -14,7 +14,7 @@
 #include "CIFInventory.h"                       // RefreshSlot
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SSiegeItemForgeRecord.h"
 #include "Data/CItemData.h"                     // SItemRecord
 #include "SGWndRuntimeClass.h"

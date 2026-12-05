@@ -4,7 +4,7 @@
 #include "CIFSlotWithHelp.h"
 #include "CNIFButton.h"
 #include "CTextStringManager.h"         // g_TextStringManager
-#include "SInterfaceNetSenderView.h"    // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"    // g_InterfaceNetSender
 #include "TypeID.h"
 #include "Data/CItemData.h"             // SItemRecord
 #include "Data/MagicOptionData.h"       // SMagicOptionRecord

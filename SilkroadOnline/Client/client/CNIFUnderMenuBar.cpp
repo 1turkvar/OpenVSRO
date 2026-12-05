@@ -21,7 +21,7 @@
 #include "Data/LevelData.h"                     // SLevelRecord
 #include "MsgStreamBuffer.h"
 #include "SGWndRuntimeClass.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SPendingQuickSlot.h"
 #include "CIFSlotWithHelpEx.h"                // g_CIFSlotWithHelpExRuntimeClass, the quick-bar slot hosts
 #include "TypeID.h"

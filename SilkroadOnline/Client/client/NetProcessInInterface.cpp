@@ -33,7 +33,7 @@
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIFMessageBox.h"              // MSGBOX_*
 #include "CNIFQuestReward.h"
-#include "SInterfaceNetSenderView.h"     // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"     // g_InterfaceNetSender
 #include "StringConvert.h"              // MultiToLWString
 #include "Data/LevelData.h"             // SLevelRecord
 #include "BSLib/BSDebug.h"              // BSDebugOutput

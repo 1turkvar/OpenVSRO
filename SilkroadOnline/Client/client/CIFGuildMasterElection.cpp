@@ -10,7 +10,7 @@
 #include "CCharacterDependentData.h"            // g_charDependentData (votes, guild members)
 #include "SGuildVote.h"
 #include "SGuildMember.h"
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

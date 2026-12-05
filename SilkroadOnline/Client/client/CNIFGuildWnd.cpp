@@ -35,7 +35,7 @@
 #include "WStringFromQuotedLine.h"
 #include "StringConvert.h"                      // MultiToWide / WideToLString
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "SGWndRuntimeClass.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

@@ -19,7 +19,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "CTextureCache.h"                      // AcquireCachedTextureByName / ReleaseCachedTextureByName
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree

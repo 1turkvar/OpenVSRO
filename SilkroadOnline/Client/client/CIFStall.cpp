@@ -18,7 +18,7 @@
 #include "CGFXMainFrame.h"                      // g_pMainFrame: GetFontHandle
 #include "CControler.h"                         // g_pControler: the mouse position
 #include "CNInterfaceResource.h"                // g_NInterfaceResource.GetInterface
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender: the stall requests
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender: the stall requests
 #include "Data/CItemData.h"                     // SItemRecord
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"

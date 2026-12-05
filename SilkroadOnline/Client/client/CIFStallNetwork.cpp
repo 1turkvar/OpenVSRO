@@ -10,7 +10,7 @@
 #include "Data/StallNetworkData.h"              // CStallNetworkData, SFmnCategoryTreeRecord
 #include "FmnCategoryTreeRecord.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "CIFInventory.h"
 #include "CIFMainPopup.h"
 #include "StringConvert.h"                      // MultiToLWString

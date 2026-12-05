@@ -6,7 +6,7 @@
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (fortress names)
 #include "CCharacterDependentData.h"            // g_charDependentData (the guild)
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SInterfaceNetSenderView.h"            // g_InterfaceNetSender
+#include "CInterfaceNetSender.h"            // g_InterfaceNetSender
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
