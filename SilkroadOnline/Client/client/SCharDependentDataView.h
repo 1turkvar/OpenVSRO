@@ -34,7 +34,9 @@ struct SCharDependentDataView
     WORD                     wStrength;            // +0x220
     WORD                     wIntellect;           // +0x222
     LWString                 strLocalName;         // +0x224
-    BYTE                     reserved_240[0xCC];   // +0x240 .. +0x30B
+    DWORD                    dwGuildId240;         // +0x240 (inlined accessor 0x987110) a guild id: the alliance row of
+                                                   //        that guild is drawn in orange (CNIFAllianceSlot)
+    BYTE                     reserved_244[0xC8];   // +0x244 .. +0x30B
     DWORD                    dwUnknown30C;         // +0x30C 0: the siege attachment is 0 (CICUser::UpdateEquipmentColor)
 };
 C_ASSERT(sizeof(LList<LWString>::Type) == 0x0C);
@@ -47,5 +49,6 @@ C_ASSERT(offsetof(SCharDependentDataView, strLocalGuildName) == 0x160);
 C_ASSERT(offsetof(SCharDependentDataView, dwMaxHealth)       == 0x218);
 C_ASSERT(offsetof(SCharDependentDataView, wIntellect)        == 0x222);
 C_ASSERT(offsetof(SCharDependentDataView, strLocalName)      == 0x224);
+C_ASSERT(offsetof(SCharDependentDataView, dwGuildId240)      == 0x240);
 C_ASSERT(offsetof(SCharDependentDataView, dwUnknown30C)      == 0x30C);
 extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
