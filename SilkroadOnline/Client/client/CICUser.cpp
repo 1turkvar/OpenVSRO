@@ -47,10 +47,6 @@ extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
 
-// The guilds the local guild is at war with (a set at 0x00EEDC04: its insert 0x469A60 walks nodes
-// with the nil flag at +0x11, a DWORD-key set node).
-extern LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
-
 // The guild manager (CGuildManager, unported) that shares the guild records.
 class CGuildManager;
 extern CGuildManager g_guildManager;             // 0x00EEEF70

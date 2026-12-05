@@ -75,9 +75,6 @@ extern D3DXVECTOR3 g_vUpNormal;          // 0x00EE5C54  (0, 1, 0): the normal in
 
 // The navigation cell under the character (SNavCellView.h): typed-vtable view of the unported object.
 
-// The guilds the local guild is at war with (a DWORD set at 0x00EEDC04; only find() is used).
-extern LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
-
 // The spawn packet's buff list: count, skill ids, tokens and flags (globals of ICharactor.cpp),
 // consumed by CreatePendingSkillEffects. The local CICPlayer also keeps (skill, token) entries in its
 // list CICPlayer::m_listBuffTokens (+0x204C).

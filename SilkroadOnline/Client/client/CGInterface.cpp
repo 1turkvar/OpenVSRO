@@ -87,8 +87,6 @@ struct SMainFrameHolderView
 // CIFNotify (controls 20 / 35 / 42): the line's vertical position and its text colour.
 extern void (__thiscall* CIFNotify_SetVerticalPosition)(CIFWnd* pWnd, int y);                      // 0x7B3D40
 extern void (__thiscall* CIFNotify_SetTextColor)(CIFWnd* pWnd, int nRed, int nGreen, int nBlue);    // 0x7B3D10
-// CCharacterDependentData (unported; the static object g_charDependentDataView): the default camera.
-extern void (__thiscall* CCharacterDependentData_SetDefaultCameraParameters)(SCharDependentDataView* pData); // 0x986FC0
 // CIFEquipment: the slot object of equipment slot nSlot; its byte +0x28 is set while an item is in it.
 struct SEquipSlotObjectView
 {
@@ -1111,7 +1109,7 @@ char CGInterface::OnCreate(int nParam)
     SetVisible(0);
     LoadCommandDefinitions();
     if (!nParam)
-        CCharacterDependentData_SetDefaultCameraParameters(&g_charDependentDataView);
+        g_charDependentData.SetDefaultCameraParameters();
 
     m_fCameraDistance = g_pMainFrame->m_Camera.fDistance;
     m_fCameraZoom     = m_fCameraDistance;

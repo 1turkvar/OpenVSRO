@@ -50,6 +50,10 @@ public:
     void SetLocalName(const wchar_t* pszName);
     // 0x99A290: reset all the character data (logout / character select).
     void ResetCharacterData();
+    // 0x986FC0: the default orbit of the game camera (CGInterface::OnCreate on a fresh login):
+    // field of view 60, focus (0, 0, 80), pitch 0.19, yaw 3.14, roll 0, distance 40. The receiver is
+    // unused; the main frame's camera is written.
+    void SetDefaultCameraParameters();
 
     // --- party -----------------------------------------------------------------------------
     // 0x998BE0: free every member's name label, empty the member list, reset the leader / count.
@@ -210,6 +214,12 @@ public:
     void          CopyTrainingCampValues(LMap<DWORD, STrainingCampValue*>::Type& mapOut); // 0x997DB0
     STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
     void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
+    // 0x98CB60: assign the camp name (m_camp.strName) from a member name.
+    void          SetTrainingCampName(const LWString& strName);
+    // 0x98E120 (index name ComputeRankFromValue): the member's rank from its grade (byValue44) and
+    // level (byValue59): grade 0 at level 60+ is rank 7 and names the camp after the member; grade 1
+    // at 40..49 / 50+ is 5 / 6; grade 2 at 1..10 / 11..20 / 21..30 / 31+ is 1 / 2 / 3 / 4.
+    void          ComputeRankFromValue(STrainingCampMember* pMember);
 
     // --- packet readers (the strings arrive narrow and are converted) -----------------------------
     // 0x9965E0: the guild header (id, name, the texts +0x50 / +0x6C, ...), its members (the member
@@ -283,6 +293,10 @@ C_ASSERT(offsetof(CCharacterDependentData, m_vecRankedPositions)      == 0x320);
 C_ASSERT(offsetof(CCharacterDependentData, m_mapReferenceFlags)       == 0x330);
 
 extern CCharacterDependentData g_charDependentData;   // 0x00EEEBD8
+
+// 0x00EEDC04: the ids of the guilds at war with the local guild (ReadHostileGuilds inserts the local
+// guild; CICUser keeps it current; CICharactor colours the names of their members). Owner unresolved.
+extern LSet<DWORD>::Type g_guildWarMap;
 
 // 0x98CAA0 (free, cdecl, returns by value): the kindred icon of a country (0 China, 1 Europe; an
 // empty path otherwise); bSmall picks the 16-pixel icon.

@@ -9,6 +9,7 @@
 #include "StringConvert.h"          // MultiToWide / MultiToLWString
 #include "CIGIDObject.h"            // GetGidObjectByName
 #include "CICharactor.h"            // GetStealthKind (the life state)
+#include "CGFXMainFrame.h"          // g_pMainFrame (the default camera)
 #include "CTextStringManager.h"     // g_TextStringManager (the fortress role titles)
 #include "WStringFromQuotedLine.h"
 #include "MsgStreamBuffer.h"        // the packet readers
@@ -47,12 +48,7 @@ extern CGuildManager g_guildManager;     // 0x00EEEF70
 extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
                                                            DWORD dwCrestRevision, DWORD dwUnionId,
                                                            DWORD dwUnionCrestRevision);         // 0x9A4780
-// 0x98E120 (free, index name ComputeRankFromValue; unported): the last call of AddTrainingCampMember,
-// on the new member.
-extern int ComputeRankFromValue(STrainingCampMember* pMember);                                 // 0x98E120
-// The guilds at war (a DWORD set at 0x00EEDC04, owner unresolved; ReadHostileGuilds inserts the local
-// guild).
-extern LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
+LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // 0x99C1C0: the members construct themselves (the party, the party matching manager, the dungeon
 // block set, the guild, the containers); the scalars below are the original's explicit stores.
@@ -78,6 +74,20 @@ CCharacterDependentData::~CCharacterDependentData()
 void CCharacterDependentData::SetLocalName(const wchar_t* pszName)
 {
     m_strLocalName.assign(pszName, wcslen(pszName));
+}
+
+// 0x986FC0
+void CCharacterDependentData::SetDefaultCameraParameters()
+{
+    SGFXCamera& camera = g_pMainFrame->m_Camera;
+    camera.fFovDegrees = 60.0f;
+    camera.vLookAt.x   = 0.0f;
+    camera.vLookAt.y   = 0.0f;
+    camera.vLookAt.z   = 80.0f;
+    camera.fPitch      = 0.19f;
+    camera.fYaw        = 3.14f;
+    camera.fRoll       = 0.0f;
+    camera.fDistance   = 40.0f;
 }
 
 // 0x99A290
@@ -1270,6 +1280,46 @@ void CCharacterDependentData::AddTrainingCampMember(DWORD dwValue00, DWORD dwMem
     pMember->pNameLabel = pLabel;
     pLabel->SetTextWithDefaultFont(&strName);
     ComputeRankFromValue(pMember);
+}
+
+// 0x98CB60
+void CCharacterDependentData::SetTrainingCampName(const LWString& strName)
+{
+    m_camp.strName.assign(strName.c_str(), wcslen(strName.c_str()));
+}
+
+// 0x98E120
+void CCharacterDependentData::ComputeRankFromValue(STrainingCampMember* pMember)
+{
+    const BYTE byLevel = pMember->byValue59;
+    switch (pMember->byValue44)
+    {
+    case 0:
+        if (byLevel >= 60)
+        {
+            SetTrainingCampName(pMember->strName);
+            pMember->byRank = 7;
+        }
+        break;
+    case 1:
+        if (byLevel >= 50)
+            pMember->byRank = 6;
+        else if (byLevel >= 40)
+            pMember->byRank = 5;
+        break;
+    case 2:
+        if (byLevel == 0)
+            break;
+        if (byLevel <= 10)
+            pMember->byRank = 1;
+        else if (byLevel <= 20)
+            pMember->byRank = 2;
+        else if (byLevel <= 30)
+            pMember->byRank = 3;
+        else
+            pMember->byRank = 4;
+        break;
+    }
 }
 
 // 0x997B20
