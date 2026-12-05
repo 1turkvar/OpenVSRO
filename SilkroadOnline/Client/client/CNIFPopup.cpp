@@ -3,24 +3,24 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
 
-// --- runtime-class record ---
-// 0x0115E2E0 (registered at 0xD64F50): "CNIFPopup", sizeof 0x7A8, base CNIFStretchWnd.
+// --- runtime-class record (built by the unported class-registration code) ---
+// 0x0115E2E0: "CNIFPopup", sizeof 0x7A8, base CNIFStretchWnd.
 SGWndRuntimeClass g_CNIFPopupRuntimeClass("CNIFPopup", CNIFPopup::CreateObject, CNIFPopup::DestroyObject,
                                           &g_CNIFStretchWndRuntimeClass, sizeof(CNIFPopup), 0);
 
-// 0xE15EC0: the CNIFPopup message map {base map 0xE15F38 (CNIFWnd's), entries 0x115E300 (filled by a
-// dynamic initializer)}; the dispatcher is CObjChild::DispatchMessageToHandlers (0xB92790).
+// 0xE15EC0: the CNIFPopup message map, walked by the unported dispatcher.
 extern BYTE g_CNIFPopupMessageMap_E15EC0;
 
-// (inlined into 0x49BCC0)
+// Inlined into 0x49BCC0
 CNIFPopup::CNIFPopup()   // : CNIFStretchWnd() (0x498E20)
+    : m_bDispatching(FALSE)
 {
-    m_bDispatching = FALSE;
 }
 
-// (the scalar deleting destructor 0x49BDB0 runs ~CNIFStretchWnd 0x498FD0 directly)
+// Inlined into the scalar deleting destructor 0x49BDB0 (CNIFTextBoard thunk 0x49BE50)
 CNIFPopup::~CNIFPopup()
 {
+    // ~CNIFStretchWnd (0x498FD0) - implicit.
 }
 
 // 0x49BCC0
@@ -71,9 +71,8 @@ char CNIFPopup::OnCreate(int /*nParam*/)
 // slot 12 (0x49BE10)
 void CNIFPopup::UpdateChildrenAndOrder()
 {
-    if ( IsCapture() || HasCaptureInChildren() )
-        return;
-    SetCapture();
+    if ( !IsCapture() && !HasCaptureInChildren() )
+        SetCapture();
 }
 
 // slot 17 (0x49BDE0)

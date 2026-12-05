@@ -194,7 +194,9 @@ void CNIFComboBox::OpenDropDown()
     CNIFPopup* pPopup = static_cast<CNIFPopup*>(CGWnd::CreateWnd(this, &g_CNIFPopupListCtrlRuntimeClass, &rc,
                                                                  CONTROL_DROPDOWN, 0));
     pPopup->AddToTopLevelList();
-    pPopup->SetOwnerWindowId(GetWindowId());
+    // +0x7A0 of the pop-up holds the opener's window id (CNIFPopupListCtrl reads it back through
+    // CGWnd::GetWindowById); CNIFPopup types the field as the owner pointer.
+    pPopup->SetPopupOwner(reinterpret_cast<CGWnd*>(static_cast<DWORD_PTR>(GetWindowId())));
     pPopup->LoadFrameTextures(strFrame);
     pPopup->VirtualHook49(0);
     pPopup->VirtualHook40();
