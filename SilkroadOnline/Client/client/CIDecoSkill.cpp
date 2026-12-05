@@ -17,7 +17,8 @@
 #include "CIDecoStopObj.h"
 #include "CIDecoMoveObj.h"
 #include "CIDecoDamageEffect.h"
-#include "SDPHawkView.h"
+#include "CIDPHawk.h"                           // the hawk of SCRIPT_HAWK entries; ApproachAngle (0xA56CD0)
+#include "SkillManager.h"                       // RegisterSkillInstance / UnregisterSkillInstance
 #include "CEntityManager.h"                     // g_pEntityManager: CreateEntity / FindEntity
 #include "CRuntimeClassRegistry.h"              // g_RuntimeClassRegistry: FindClass (0xB9B6A0)
 #include "CGEffSoundBody.h"                     // g_pSoundBody (0x0110AAD8)
@@ -48,20 +49,9 @@
                                                 // ComputeAttachWorldPosition
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "Landscape/MapEngine/ModelResourceCache.h" // the model instances (0x9EF0C0 / 0x9EF2F0)
 
 // --- unported callees (typed externs with their addresses) ------------------------------------------------
-// The model instance cache (free; also used by CCObjAnimation / CIDecoStopObj).
-extern ICompoundObj* AnimInstance_Acquire(LString* pPath, DWORD dwKey, int nFlags);  // 0x9EF2F0
-extern void          AnimInstance_Release(ICompoundObj* pAnim, LString* pKey);      // 0x9EF0C0
-// The skill manager (SkillManager.cpp; free): the skill decoration of an instance id.
-extern void RegisterSkillInstance(DWORD dwInstanceId, CIDecoSkill* pDeco);         // 0xA569B0
-extern void UnregisterSkillInstance(DWORD dwInstanceId);                            // 0xA56570
-// 0xA4A680 (index ComputeSkillAttachmentTransform, free; unported): the world transform (without the
-// position) of the target column pTarget on pOwner's model into *pTransform.
-extern void ComputeSkillAttachmentTransform(CICharactor* pOwner, const SSkillEffectTarget* pTarget,
-                                            D3DXMATRIX* pTransform);
-// 0xA56CD0 (index ApproachAngle, free; unported): fCurrent turned towards fTarget by at most fStep (radians).
-extern float ApproachAngle(float fCurrent, float fTarget, float fStep);
 
 // --- globals ------------------------------------------------------------------------------------------------
 // 0x0110A808 (registered at 0xD77160): "CIDecoSkill", sizeof 0x190, base CIDeco.
@@ -1134,7 +1124,7 @@ void CIDecoSkill::ExecuteInitialEffectGroups(const SSkillEffectPhaseTable* pTabl
                     // A hawk takes the model and flies it; the decoration only keeps the hawk.
                     CIEntity* pHawk = g_pEntityManager->CreateEntity(g_RuntimeClassRegistry.FindClass(s_strHawkClass),
                                                                      effect.pModel);
-                    SDPHawkView::From(pHawk)->pLauncher = this;
+                    static_cast<CIDPHawk*>(pHawk)->m_pLauncher = this;
                     effect.pEffect    = NULL;
                     effect.pModel     = NULL;
                     effect.dwEntityId = pHawk->m_dwEntityId;
@@ -1286,8 +1276,8 @@ void CIDecoSkill::ExecuteSkillEffectCommands(const SSkillEffectPhaseGroup* pGrou
                 {
                     CIEntity* pHawk = g_pEntityManager->CreateEntity(g_RuntimeClassRegistry.FindClass(s_strHawkClass),
                                                                      NULL);
-                    SDPHawkView::From(pHawk)->pLauncher = this;
-                    SDPHawkView::From(pHawk)->m_effect  = effect;
+                    static_cast<CIDPHawk*>(pHawk)->m_pLauncher = this;
+                    static_cast<CIDPHawk*>(pHawk)->m_effect     = effect;
                     effect.pEffect    = NULL;
                     effect.pModel     = NULL;
                     effect.dwEntityId = pHawk->m_dwEntityId;

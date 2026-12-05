@@ -1,4 +1,5 @@
 #include "CIFSetPartyMode.h"
+#include "CIFDragableArea.h"                    // g_CIFDragableAreaRuntimeClass
 #include "CIFStatic.h"
 #include "CIFRadioButton.h"
 #include "CIFParty.h"
@@ -20,7 +21,6 @@ SGWndRuntimeClass g_CIFSetPartyModeRuntimeClass("CIFSetPartyMode", CIFSetPartyMo
 extern BYTE g_CIFSetPartyModeMessageMap_DA9964;
 
 // --- unported callees ---
-extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDragableArea
 
 namespace
 {

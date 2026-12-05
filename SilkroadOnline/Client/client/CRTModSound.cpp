@@ -1,5 +1,6 @@
 #include "CRTModSound.h"
 #include "CPrimSound.h"           // the ported 3D-sound primitive (Play / StopChannel)
+#include "ModDataSound.h"        // ModDataSound::FindSndSet
 #include "BSLib/BSDebug.h"        // BSAssertDialog
 
 extern "C" void __cdecl _invalid_parameter_noinfo(void);   // CRT: _SECURE_SCL range-check trap
@@ -9,24 +10,8 @@ static const char kSrcFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTModSound.cpp";
 
 // ---- unported foreign helpers this modifier calls (addresses in comments) --------------------------
-// 0xC5FA20: look the sound set's Tracks vector up in the owning manager by key; returns the vector addr.
-extern int (__thiscall* FindSoundSetTracks_C5FA20)(void* pManager, int pKey, int bCreate);
 // 0xC77470: insert a track record into the registry map (fills a pair node at pOutPair).
 extern void* (__thiscall* RegisterSoundTrack_C77470)(void* pRegistry, void* pOutPair, void* pRecord);
-// 0xC5DDA0: release/teardown every track in the vector (ModDataMtrl compiland helper).
-extern void (__thiscall* ReleaseSoundTracks_C5DDA0)(void* pTracksVector, int param);
-// 0xC1DD60: true when the given channel of the sound object is currently playing.
-extern int (__thiscall* SoundChannelIsPlaying_C1DD60)(void* pSound, int channel);
-
-// The foreign sound-track record (Tracks vector element). Only the touched fields are modeled.
-struct RTModSoundTrack
-{
-    int         key;        // +0x00  identity key copied into the registry record
-    CPrimSound* pSound;     // +0x04  the 3D-sound primitive to drive
-    int         desc;       // +0x08  wave/descriptor block; its address is handed to the sound manager
-};
-C_ASSERT(offsetof(RTModSoundTrack, pSound) == 0x04);
-C_ASSERT(offsetof(RTModSoundTrack, desc)   == 0x08);
 
 // The animated mesh/material subobject m_field04 points to (only the listener parameter is read).
 struct SoundMeshView
@@ -44,8 +29,8 @@ struct SoundManagerVtbl
 struct SoundManager { SoundManagerVtbl* vtbl; };
 struct SoundDevice  { BYTE _r00[0x14]; SoundManager* pManager; };          // device+0x14
 
-// The context/descriptor object m_context08 points to. Holds the sound device, the lookup key, the gate
-// flag, and the set name (used only in the oversize-assert message).
+// The context/descriptor object m_context08 points to. Holds the sound device, the sound-set key (an empty
+// key means no sound set) and the set name (used only in the oversize-assert message).
 struct SoundContextView
 {
     BYTE         _r00[0xD4];
@@ -53,14 +38,11 @@ struct SoundContextView
     BYTE         _rF0[0xF8 - (0xD4 + 0x1C)];
     SoundDevice* pDevice;     // +0xF8
     BYTE         _rFC[0x120 - 0xFC];
-    int          key120;      // +0x120  lookup key (its address is passed to the finder)
-    BYTE         _r124[0x134 - 0x124];
-    int          field134;    // +0x134  nonzero gate
+    LString      key;         // +0x120  the sound-set key (ModDataSound::FindSndSet)
 };
 C_ASSERT(offsetof(SoundContextView, name)     == 0xD4);
 C_ASSERT(offsetof(SoundContextView, pDevice)  == 0xF8);
-C_ASSERT(offsetof(SoundContextView, key120)   == 0x120);
-C_ASSERT(offsetof(SoundContextView, field134) == 0x134);
+C_ASSERT(offsetof(SoundContextView, key)      == 0x120);
 
 // The registry record slot 9 builds for each track (key, owner, index).
 struct SoundTrackRecord
@@ -81,7 +63,7 @@ struct CheckedIter
 CRTModSound::CRTModSound()
 {
     // CRTMod::CRTMod ran first; the compiler installs the CRTModSound vftable.
-    m_pTracks = 0;
+    m_pSndSet = 0;
     for (int i = 0; i < MAX_SOUND_TRACK_PER_ANI; ++i)
     {
         m_active[i]   = 0;
@@ -100,19 +82,17 @@ int CRTModSound::Initialize(int param0C, int context08, int param10, int param04
         return 0;
 
     SoundContextView* pCtx = reinterpret_cast<SoundContextView*>(context08);
-    if (!pCtx->field134)
+    if (pCtx->key.empty())
         return 0;
 
-    m_pTracks = reinterpret_cast<LVector<RTModSoundTrack*>::Type*>(
-        FindSoundSetTracks_C5FA20(reinterpret_cast<void*>(param04),
-                                  reinterpret_cast<int>(&pCtx->key120), 1));
-    if (!m_pTracks)
+    m_pSndSet = reinterpret_cast<ModDataSound*>(param04)->FindSndSet(pCtx->key, 1);
+    if (!m_pSndSet)
         return 0;
 
     // Debug guard: the Tracks vector must fit the fixed per-animation channel arrays.
-    if (m_pTracks->size() > (size_t)MAX_SOUND_TRACK_PER_ANI
+    if (m_pSndSet->Tracks.size() > (size_t)MAX_SOUND_TRACK_PER_ANI
         && !BSAssertDialog(46, kSrcFile, "(%s) m_pSndSet->Tracks.size()(%d) <= MAX_SOUND_TRACK_PER_ANI",
-                           pCtx->name.c_str(), (int)m_pTracks->size()))
+                           pCtx->name.c_str(), (int)m_pSndSet->Tracks.size()))
     {
         __debugbreak();
     }
@@ -127,14 +107,14 @@ int CRTModSound::Reserved02(int)
 
     const SoundMeshView* pMesh = reinterpret_cast<const SoundMeshView*>(m_field04);
     int k = 0;
-    for (LVector<RTModSoundTrack*>::Type::iterator it = m_pTracks->begin();
-         it != m_pTracks->end(); ++it, ++k)
+    for (LVector<SndTrack*>::Type::iterator it = m_pSndSet->Tracks.begin();
+         it != m_pSndSet->Tracks.end(); ++it, ++k)
     {
-        RTModSoundTrack* pTrack = *it;
-        if (pTrack && pTrack->pSound
-            && !SoundChannelIsPlaying_C1DD60(pTrack->pSound, m_channels[k]))
+        SndTrack* pTrack = *it;
+        if (pTrack && pTrack->m_pSound
+            && !pTrack->m_pSound->IsChannelPlaying(m_channels[k]))
         {
-            m_channels[k] = pTrack->pSound->Play(0, 1, pMesh->param44, 0);
+            m_channels[k] = pTrack->m_pSound->Play(0, 1, pMesh->param44, 0);
         }
     }
     return 0;
@@ -145,15 +125,15 @@ int CRTModSound::Reserved07(int)
 {
     const SoundMeshView* pMesh = reinterpret_cast<const SoundMeshView*>(m_field04);
     int k = 0;
-    for (LVector<RTModSoundTrack*>::Type::iterator it = m_pTracks->begin();
-         it != m_pTracks->end(); ++it, ++k)
+    for (LVector<SndTrack*>::Type::iterator it = m_pSndSet->Tracks.begin();
+         it != m_pSndSet->Tracks.end(); ++it, ++k)
     {
         m_active[k] = 1;
         if ((pMesh->param44 & 1) != 0)
         {
-            RTModSoundTrack* pTrack = *it;
+            SndTrack* pTrack = *it;
             if (pTrack)
-                pTrack->pSound->StopChannel(m_channels[k]);
+                pTrack->m_pSound->StopChannel(m_channels[k]);
             m_channels[k] = -1;
         }
     }
@@ -168,7 +148,7 @@ int CRTModSound::Reserved08(int index)
     {
         __debugbreak();
     }
-    if ((unsigned)index >= m_pTracks->size()
+    if ((unsigned)index >= m_pSndSet->Tracks.size()
         && !BSAssertDialog(84, kSrcFile, "index < m_pSndSet->Tracks.size()"))
     {
         __debugbreak();
@@ -176,16 +156,16 @@ int CRTModSound::Reserved08(int index)
 
     SoundContextView* pCtx = reinterpret_cast<SoundContextView*>(m_context08);
     SoundManager* pMgr = pCtx->pDevice->pManager;
-    RTModSoundTrack* pTrack = (*m_pTracks)[index];        // _SECURE_SCL range-checked
+    SndTrack* pTrack = m_pSndSet->Tracks[index];          // _SECURE_SCL range-checked
 
-    int result = reinterpret_cast<int>(&*m_pTracks->begin());
+    int result = reinterpret_cast<int>(&*m_pSndSet->Tracks.begin());
     if (pMgr)
     {
-        result = pMgr->vtbl->PrepareTrack(pMgr, 0, reinterpret_cast<int>(&pTrack->desc), 0);
-        if (pTrack->pSound)
+        result = pMgr->vtbl->PrepareTrack(pMgr, 0, reinterpret_cast<int>(&pTrack->m_name), 0);
+        if (pTrack->m_pSound)
         {
             const SoundMeshView* pMesh = reinterpret_cast<const SoundMeshView*>(m_field04);
-            result = pTrack->pSound->Play(0, 1, pMesh->param44, 0);
+            result = pTrack->m_pSound->Play(0, 1, pMesh->param44, 0);
             m_channels[index] = result;
         }
     }
@@ -196,14 +176,14 @@ int CRTModSound::Reserved08(int index)
 int CRTModSound::Reserved09(int pRegistry)
 {
     int index = 0;
-    for (LVector<RTModSoundTrack*>::Type::iterator it = m_pTracks->begin();
-         it != m_pTracks->end(); ++it, ++index)
+    for (LVector<SndTrack*>::Type::iterator it = m_pSndSet->Tracks.begin();
+         it != m_pSndSet->Tracks.end(); ++it, ++index)
     {
-        RTModSoundTrack* pTrack = *it;
+        SndTrack* pTrack = *it;
         if (pTrack)
         {
             SoundTrackRecord record;
-            record.key   = pTrack->key;
+            record.key   = pTrack->m_id;
             record.owner = reinterpret_cast<int>(this);
             record.index = index;
             char outPair[12];
@@ -216,8 +196,7 @@ int CRTModSound::Reserved09(int pRegistry)
 // 0xC83EB0 (vslot 11)
 int CRTModSound::Reserved11(int param)
 {
-    // tail-forwards to the track-set teardown helper with the Tracks vector as its object.
-    ReleaseSoundTracks_C5DDA0(m_pTracks, param);
+    m_pSndSet->SetAttenuation(param);
     return 0;
 }
 

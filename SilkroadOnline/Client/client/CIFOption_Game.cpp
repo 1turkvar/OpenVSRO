@@ -1,4 +1,5 @@
 #include "CIFOption_Game.h"
+#include "CIFOption.h"                          // g_CIFOptionRuntimeClass (the parent window)
 #include "CIFGameOptionSlot.h"
 #include "CIFScrollManager.h"
 #include "CIFQuickPartyWnd.h"
@@ -22,7 +23,6 @@ SGWndRuntimeClass g_CIFOption_GameRuntimeClass("CIFOption_Game", CIFOption_Game:
 // 0xDABB24: the CIFOption_Game message map, walked by the dispatcher.
 extern BYTE g_CIFOption_GameMessageMap_DABB24;
 
-extern SGWndRuntimeClass g_CIFOptionRuntimeClass;          // 0x00EEB038  CIFOption (unported)
 
 // --- unported callees ---
 // 0x5016D0 (SGameOptions, index SetCharacterOptionBit): the beginner mark switch.

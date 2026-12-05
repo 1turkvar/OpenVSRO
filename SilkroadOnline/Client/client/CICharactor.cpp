@@ -1334,8 +1334,6 @@ void ApplyMaxToMaskedSlots(int bReset, const CSkillData::SLevelMask* pMask, DWOR
         dwMask >>= 1;
     }
 }
-// Return a pending health update to its pool, applying its health to pOwner (lib:pool).
-extern void (__thiscall* PoolReleaseHandle)(SHealthUpdate* pUpdate, CICharactor* pOwner);       // 0xA560B0
 // The interface windows (unported; CGWnd-derived receivers).
 class CIFMainPopup;
 class CIFEquipment;
@@ -2569,7 +2567,7 @@ void CICharactor::ClearEffects()
     for (LList<SHealthUpdate*>::Type::iterator it = m_healthUpdates.begin(); it != m_healthUpdates.end(); ++it)
     {
         if (!(*it)->nPendingHits)
-            PoolReleaseHandle(*it, this);
+            (*it)->ReturnToPool(this);
     }
     m_healthUpdates.clear();
 }
@@ -2809,7 +2807,7 @@ void CICharactor::QueueHealthUpdate(SHealthUpdate* pUpdate)
         // Nothing waiting: an update without pending hits applies at once.
         if (!pUpdate->nPendingHits)
         {
-            PoolReleaseHandle(pUpdate, this);
+            pUpdate->ReturnToPool(this);
             return;
         }
         m_dwHealthUpdateTime = g_dwFrameTime;
@@ -2828,7 +2826,7 @@ void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
         while (it != m_healthUpdates.end() && *it != pUpdate)
             ++it;
         if (it == m_healthUpdates.end())
-            PoolReleaseHandle(pUpdate, this);
+            pUpdate->ReturnToPool(this);
     }
 
     // Apply the front updates whose hits have been shown; a front update that still waits blocks
@@ -2848,7 +2846,7 @@ void CICharactor::ProcessHealthUpdates(SHealthUpdate* pUpdate)
             return;
         }
         m_dwHealthUpdateTime = g_dwFrameTime;
-        PoolReleaseHandle(pFront, this);
+        pFront->ReturnToPool(this);
         m_healthUpdates.pop_front();
     }
 }

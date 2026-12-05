@@ -12,9 +12,6 @@
 CGuildManager g_guildManager;
 
 // --- unported callees (typed externs with their addresses) ---
-// 0x4FEA80 (free, cdecl): tell the controls bound to the guild (fortress) dwGuildId about the emblems of its
-// owner guild.
-extern void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem);
 // 0x501120 (index RequestRemoteTexture, free, cdecl): the factory of CFTPRuntimeTexture: the downloaded
 // picture pszFileName of the given revision.
 extern CFTPRuntimeTexture* RequestRemoteTexture(const char* pszFileName, int nRevision);

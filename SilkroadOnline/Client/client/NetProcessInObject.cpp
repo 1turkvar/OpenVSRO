@@ -23,6 +23,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CNIFUnderMenuBar.h"
 #include "CIFWnd.h"
+#include "SkillManager.h"                // AttachHandleToActorActions (0xA56230)
 #include "CIFPlayerMiniInfo.h"
 #include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CICNPC.h"                      // g_CICNPCRuntimeClass
@@ -86,9 +87,6 @@ extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon)
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
-// 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
-// for its running skill actions.
-extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x780EE0 / 0x7890C0 (CGInterface, index OnTargetChanged / ClearPendingObjectList).
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0

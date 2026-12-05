@@ -19,9 +19,9 @@ extern DWORD GetGoldAmountColor(__int64 n64Gold);
 
 namespace
 {
-    const char* const s_szLayout      = "resinfo\ifstallnetworkslot.txt";
-    const char* const s_szBar         = "interface\ifcommon\com_bar01_";
-    const char* const s_szBarSelected = "interface\ifcommon\com_bar01select_";
+    const char* const s_szLayout      = "resinfo\\ifstallnetworkslot.txt";
+    const char* const s_szBar         = "interface\\ifcommon\\com_bar01_";
+    const char* const s_szBarSelected = "interface\\ifcommon\\com_bar01select_";
 
     const DWORD SLOT_KIND_STALL_NETWORK = 15;
     const DWORD SUB_KIND_STALL_NETWORK  = 150;

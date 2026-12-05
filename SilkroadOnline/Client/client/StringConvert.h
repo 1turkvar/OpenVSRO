@@ -23,6 +23,11 @@ LWString MultiToLWString(const LString& str);
 LString WideToLString(LPCWSTR psz);
 // 0x4FC950
 LString WideToLString(const LWString& str);
+// 0x4FC9D0: the UTF-8 twin of WideToMulti (code page 65001): converts psz into *pstrOut (resized
+// first, the second call has room for the characters only). Returns the length. BUG(CL-006) here too.
+int WideToUtf8(LPCWSTR psz, LString* pstrOut);
+// 0x4FCB20: the UTF-8 twin of MultiToWide: converts psz into *pstrOut. Returns the length.
+int Utf8ToWide(LPCSTR psz, LWString* pstrOut);
 // 0x4FCB90: the UTF-8 text psz converted (code page 65001); the length comes from a first counting
 // call.
 LWString Utf8ToLWString(LPCSTR psz);

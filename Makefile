@@ -1520,6 +1520,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOperation.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SSiegeItemForgeRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IFTText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \
@@ -1534,6 +1535,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildVote.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\MapLoader.obj \
+	$(CL_OBJ)\JMX_Library\NavMesh_new\RegionManagerBody.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdgeGlobal.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMesh.obj \
@@ -1542,7 +1545,13 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavCellTri.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavEdge.obj \
 	$(CL_OBJ)\JMX_Library\GFXFileManager\JArchiveFm.obj \
+	$(CL_OBJ)\JMX_Library\GFXFileManager\AutoFileManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\StringConvert.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptText.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\IndexedBitmap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ScriptKeywordTable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\AsyncTextureList.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClientFileHelpers.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\WStringFromQuotedLine.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CItemEffect.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPhysiqueModifier.obj \
@@ -1684,7 +1693,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DecoEffectPlacement.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoMoveObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoSkill.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SkillManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDecoStopObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPHawk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIDPMover.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIDamageText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWeather.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWRain.obj \
@@ -1768,6 +1780,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotMain.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFQuestSlotSub.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSupporterChatWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
@@ -1795,6 +1808,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCosInfoSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataWnd.obj \
@@ -1853,7 +1867,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStoreForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusinessSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressWarApplyWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
@@ -1885,6 +1902,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
@@ -1893,6 +1911,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMall.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFItemMallConfirmSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
@@ -1989,6 +2008,10 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataProgEquipPow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataParticle.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndTrack.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SndSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
@@ -2072,6 +2095,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.obj \

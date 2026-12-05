@@ -51,6 +51,9 @@ struct SSiegeItemForgeRecord
     {
         vecTypeId3332Ids.push_back(dwItemID);
     }
+    // 0x752D80 (index SortIdVectorsByKey; CIFFortressMakeItemWnd::SetModeAndFillTabs): both id lists
+    // re-ordered by the items' first required level (stable: equal levels keep their order).
+    void SortItemIdsByLevel();
 };
 
 C_ASSERT(offsetof(SSiegeItemForgeRecord, vecTypeId3332Ids) == 0x10);

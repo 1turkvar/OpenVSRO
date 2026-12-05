@@ -34,25 +34,14 @@
 #include <stdio.h>                      // swprintf_s
 #include <wchar.h>                      // wcslen
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "SkillManager.h"                // the skill action handlers (0xA56600 .. 0xA56720)
 
 // --- unported callees ---
-// 0xA56680 (free, index HandleSkillActionPacket): a skill action state change (type, action id).
-extern void (__stdcall* HandleSkillActionPacket)(CMsgStreamBuffer* pMsg);                       // 0xA56680
 // 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
 extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
                                                           const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
-// 0xA56720 (free, index HandleSkillActionPacket2): the second skill action message (0x30D1).
-extern void (__stdcall* HandleSkillActionPacket2)(CMsgStreamBuffer* pMsg);                      // 0xA56720
-// 0xA56620 (free, index FinishSkillActionById): end the skill action dwToken; *pdwSkillId gets its skill.
-// Bit 1 of the result: the action was a buff shown in the interface.
-extern DWORD (__cdecl* FinishSkillActionById)(DWORD dwToken, DWORD* pdwSkillId);                  // 0xA56620
-// 0xA56230 (free, index AttachHandleToActorActions): the health change nDelta (to nHealth) of pCharactor
-// for its running skill actions.
-extern void (__cdecl* AttachHandleToActorActions)(CICharactor* pCharactor, int nHealth, int nDelta); // 0xA56230
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
 extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
-// 0xA56600 (free, index GetSkillActionSkillId): the skill of the running action dwToken (0: none).
-extern DWORD (__cdecl* GetSkillActionSkillId)(DWORD dwToken);                                    // 0xA56600
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
@@ -89,7 +78,7 @@ namespace
     const int   EFFECT_PHASE_TARGET     = 2;     // SSkillEffectDef::apPhaseTables
     const int   ASSERT_LINE_SKILL_HEALTH = 450;  // the GetGidObjectChecked lines of OnSkillEvent
     const int   ASSERT_LINE_BLOOD_EXPLOSION = 552;
-    const DWORD BUFF_RESULT_SHOWN       = 2;     // FinishSkillActionById: the buff had an icon
+    const DWORD BUFF_RESULT_SHOWN       = 2;     // FinishSkillActionById: the action was the local player's (3)
     const int   CONTROL_MAGIC_STATE_BOARD = 22;  // CGInterface panels (0x799860 / 0x7994D0)
     const int   CONTROL_DELAY_GAUGE_BOARD = 40;
     const BYTE  DELAY_KIND_BUFF         = 4;     // CIFDelayGaugeBoard::RemoveDelay

@@ -4,6 +4,9 @@
 #include "BSLib/BSDebug.h"                         // BS_ASSERT
 #include "GFXFileManager/JArchiveFm.h"             // CJArchiveFm (the real archive)
 
+// 0xC0B460 (cdecl, index CreateModData): a new modifier of class id nClassId from its pool (the header is not set).
+extern IModData* (__cdecl* CreateModData)(int nClassId);   // 0xC0B460
+
 // 0xC061E0 DestroyModData(IModData*): a class-id switch that pool-deletes the modifier through the right
 // per-class pool. Still unported (the 12 per-class pool-delete thunks + their pool tags are a separate
 // chunk), so it stays a typed extern on its address; its signature is known from the call site.
@@ -76,6 +79,19 @@ BOOL CModDataSet::AddModifier(IModData* pMod)
 
     m_mods[(int)pMod->m_header] = pMod;
     return TRUE;
+}
+
+// 0xC0B5A0
+void CModDataSet::CloneModifiersFrom(const CModDataSet* pSource)
+{
+    for ( ModMap::const_iterator it = pSource->m_mods.begin(); it != pSource->m_mods.end(); ++it )
+    {
+        const int nClassId = it->first;
+        IModData* pClone = CreateModData(nClassId);
+        pClone->m_header = nClassId;
+        pClone->CopyPayload(it->second);
+        AddModifier(pClone);
+    }
 }
 
 // 0xC02D50

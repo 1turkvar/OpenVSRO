@@ -2542,6 +2542,37 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
     return 0;
 }
 
+// 0x4FEA80
+void NotifyBoundControls(DWORD dwGuildId, CFTPRuntimeTexture* pGuildEmblem, CFTPRuntimeTexture* pUnionEmblem)
+{
+    for (BoundControlList::iterator it = g_listBoundControls.begin(); it != g_listBoundControls.end(); ++it)
+    {
+        const DWORD dwKey = it->dwKey;
+        // Only the guild flags (kind 0, first side) bound to this guild.
+        if ((dwKey & 0xFF000000) != 0 || (WORD)dwKey != dwGuildId || !g_pCGInterface)
+            continue;
+
+        const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+        ICompoundObj* pModel = it->pSlot->pModel;
+        if ((dwKey & 0xF0000) != 0)
+        {
+            if (bySide == 1)
+            {
+                pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pUnionEmblem));
+            }
+            else if (bySide == 2)
+            {
+                pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pGuildEmblem));
+                pModel->QueryGeometryTransform(1, 0, 1, reinterpret_cast<DWORD>(pUnionEmblem));
+            }
+        }
+        else
+        {
+            pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(pGuildEmblem));
+        }
+    }
+}
+
 // 0x5004A0
 int GetDefineValue(const char* pszName)
 {

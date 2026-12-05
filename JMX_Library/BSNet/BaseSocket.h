@@ -138,6 +138,12 @@ struct SOCK_OVERLAPPED : public BS_OVERLAPPED
     {
         return nUsed - nRead;
     }
+
+    // sro_client 0x4AF9D0 (this in eax, the socket in ecx): the socket the block belongs to.
+    void SetOwner(CBaseSocket* pSocket)
+    {
+        pOwner = pSocket;
+    }
 };
 
 C_ASSERT(FIELD_OFFSET(SOCK_OVERLAPPED, WsaBuf) == 0x24);

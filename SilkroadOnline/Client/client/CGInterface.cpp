@@ -79,6 +79,7 @@
 #include "CIFSkill.h"                           // RefreshHudAfterAction
 #include "CIFSkillRemovalBox.h"
 #include "CIF_NPCWindow.h"                      // the NPC window (control 30)
+#include "CIFFortressMakeItemWnd.h"                // the fortress item-making window (304)
 #include "CIFStorageRoom.h"                     // the storage windows (19 / 145)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
@@ -113,14 +114,15 @@
 #include <stdarg.h>
 #include "NavPlaceMath.h"                       // the free navigation helpers (0x9EC850 .. 0x9ED850)
 #include "NearestItemSearch.h"                  // FindNearestItemId (0x9E18F0)
+#include "CCObjAnimation.h"                     // ScreenToWorldRay (0xA5ADE0)
 #include <math.h>                               // sin
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
+#include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "IndexedBitmap.h"                   // BmpToPaletteIndices
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 
 // --- other unported callees ---
-// 0xA5ADE0 (free): the near / far points of the screen position (px, py) on the camera ray.
-extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
 // CIFFade (unported, record 0x00EECA34): the screen fade window; its colour at +0x36C.
 extern SGWndRuntimeClass g_CIFFadeRuntimeClass;   // 0x00EECA34
 struct SIFFadeView
@@ -1824,7 +1826,6 @@ extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);    
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
-extern void (__thiscall* CIFFortressMakeItemWnd_SetModeAndFillTabs)(CIFWnd* pWnd, int nMode);    // 0x75B5B0
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2659,7 +2660,7 @@ void CGInterface::ToggleFortressMakeItemWnd(BYTE bOpen, int nMode)
             CenterWndAndSavePosition(WND_FORTRESS_MAKE_ITEM, NULL);
             pWnd->SetVisible(1);
         }
-        CIFFortressMakeItemWnd_SetModeAndFillTabs(pWnd, nMode);
+        static_cast<CIFFortressMakeItemWnd*>(pWnd)->SetModeAndFillTabs((BYTE)nMode);
     }
     else if ( pWnd )
     {
@@ -5335,10 +5336,6 @@ extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, 
 extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
 // 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
-// 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
-// indices of the closest colours of the 256-colour palette abyPalette; 0 done, 1 open failed, 2 bad
-// format, 3 no output buffer.
-extern char  (__cdecl* BmpToPaletteIndices)(const char* pszPath, BYTE* abyOut, const BYTE* abyPalette); // 0x4F9D70
 
 // CImitationObj (unported; base CIGIDObject): the placement preview of an item targeting.
 extern SGWndRuntimeClass g_CImitationObjRuntimeClass;   // 0x00EEF64C

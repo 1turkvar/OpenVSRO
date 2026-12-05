@@ -20,9 +20,9 @@ extern BYTE g_CIFFortressBusinessMessageMap_DB5E18;
 
 namespace
 {
-    const char* const s_szLayout          = "resinfo\iffortressbusiness.txt";
-    const char* const s_szAppliedPicture  = "interface\guild\gil_application_on.ddj";
-    const char* const s_szNoApplyPicture  = "interface\guild\gil_application_off.ddj";
+    const char* const s_szLayout          = "resinfo\\iffortressbusiness.txt";
+    const char* const s_szAppliedPicture  = "interface\\guild\\gil_application_on.ddj";
+    const char* const s_szNoApplyPicture  = "interface\\guild\\gil_application_off.ddj";
     // The weekday names by SYSTEMTIME::wDayOfWeek (0 = Sunday).
     const wchar_t* const s_apszWeekdays[7] =
     {

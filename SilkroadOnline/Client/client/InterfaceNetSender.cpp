@@ -45,14 +45,13 @@
 #include "NavPlaceMath.h"                       // MoveTowardPositionStepwise
 #include "Landscape/MapEngine/SWorld.h"         // g_World (accessor 0x9EDD60 inlined)
 #include <d3dx9math.h>                          // D3DXVec3Normalize
+#include "CCObjAnimation.h"              // ScreenToWorldRay (0xA5ADE0)
 
 // 0x00EECBF4: the sender (no data).
 SInterfaceNetSender g_InterfaceNetSender;
 
 // 0x00EEB198 (CIF_NPCTalk.cpp): the fortress of the last fortress option (request type 32).
 extern DWORD g_dwNpcTalkFortressId;
-// 0xA5ADE0 (free, unported): the world ray under the screen point (px, py).
-extern void   ScreenToWorldRay(int px, int py, float* pOrigin, float* pFar);                    // 0xA5ADE0
 
 // 0x7B07A0 (CIFDelayGaugeBoard, inline getter; unported): the delay state of the gauge board (window 40).
 extern DWORD (__thiscall* CIFDelayGaugeBoard_GetDelayState)(CIFWnd* pBoard);                    // 0x7B07A0

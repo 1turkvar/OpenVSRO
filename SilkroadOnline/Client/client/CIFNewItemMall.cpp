@@ -1,4 +1,5 @@
 #include "CIFNewItemMall.h"
+#include "ScriptText.h"                          // ParseDateTime
 #include "CIFEdit.h"
 #include "CIFNewItemSlotPopupWnd.h"
 #include "CIFNewItemMallMessageBox.h"
@@ -54,8 +55,6 @@ extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
 // --- unported callees ---
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
-// The quoted date "yyyy-mm-dd hh:mm" of a notice line as a time; 1 when it was read.
-extern int  (__cdecl* ParseDateTime)(CStringProcessW* pLine, __time32_t* ptOut);                          // 0x4FAC00
 // (GInterface) the item move / purchase wait flag.
 extern void (__cdecl* SetItemMovePending)(BYTE bPending);                                                 // 0x7999C0
 

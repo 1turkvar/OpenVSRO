@@ -20,10 +20,10 @@ public:
     DWORD   m_dw54;      // +0x54
     LString m_strName;   // +0x58 source name (copied from the factory argument)
     DWORD   m_dwParam;   // +0x74 factory tag
-    DWORD   m_dw78;      // +0x78
+    DWORD   m_dwTimeoutMs; // +0x78 ms left before the download is requested again (UpdateAsyncObjects 0x4FFB50)
 };
 
 C_ASSERT(sizeof(CFTPRuntimeTexture) == 0x7C);
 C_ASSERT(offsetof(CFTPRuntimeTexture, m_strName) == 0x58);
 C_ASSERT(offsetof(CFTPRuntimeTexture, m_dwParam) == 0x74);
-C_ASSERT(offsetof(CFTPRuntimeTexture, m_dw78)    == 0x78);
+C_ASSERT(offsetof(CFTPRuntimeTexture, m_dwTimeoutMs) == 0x78);
