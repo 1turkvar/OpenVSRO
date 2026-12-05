@@ -7,9 +7,10 @@
 class CMsgStreamBuffer;
 
 // SPartyMemberPacket: one party member as the party packet handlers (0x883CC0, 0x886B10) hand it to
-// CCharacterDependentData::AddPartyMember (0x99A2E0), passed by value (retn 6Ch). The names are
-// narrow; AddPartyMember converts them. Destructor 0x65FE90 (the two strings), copy constructor
-// 0x883400 (the compiler's). 0x6C bytes. Read (0x883620) fills the fields its mask byte names; the
+// CCharacterDependentData::AddPartyMember (0x99A2E0), passed by value together with the two gauge
+// maxima (retn 6Ch = 0x64 + 8). The names are narrow; AddPartyMember converts them. Destructor 0x65FE90
+// (the two strings), copy constructor 0x883400 (the compiler's). 0x64 bytes (the handlers' buffers and
+// CIFPartyMatchReqJoin's member at +0x7D0, which ends the 0x834-byte window). Read (0x883620) fills the fields its mask byte names; the
 // party update handler (0x886B10, job 6) applies only those. (The original's two names are CRT
 // std::strings, read by 0x873560; LString here.)
 struct SPartyMemberPacket
@@ -50,10 +51,8 @@ struct SPartyMemberPacket
     DWORD    dwState1;         // +0x58
     DWORD    dwState2;         // +0x5C
     DWORD    dw60;             // +0x60 (not read by AddPartyMember)
-    int      nMaxHealth;       // +0x64
-    int      nMaxMana;         // +0x68
 };
-C_ASSERT(sizeof(SPartyMemberPacket) == 0x6C);
+C_ASSERT(sizeof(SPartyMemberPacket) == 0x64);
 C_ASSERT(offsetof(SPartyMemberPacket, strName)         == 0x04);
 C_ASSERT(offsetof(SPartyMemberPacket, strGuildName)    == 0x20);
 C_ASSERT(offsetof(SPartyMemberPacket, byLevel)         == 0x40);
@@ -62,5 +61,3 @@ C_ASSERT(offsetof(SPartyMemberPacket, wRegionId)       == 0x44);
 C_ASSERT(offsetof(SPartyMemberPacket, nPosX)           == 0x48);
 C_ASSERT(offsetof(SPartyMemberPacket, dwPositionExtra) == 0x54);
 C_ASSERT(offsetof(SPartyMemberPacket, dwState1)        == 0x58);
-C_ASSERT(offsetof(SPartyMemberPacket, nMaxHealth)      == 0x64);
-C_ASSERT(offsetof(SPartyMemberPacket, nMaxMana)        == 0x68);

@@ -30108,3 +30108,22 @@ sro_client	0x73f300	sub_73F300	SPartyMatchRegistration::SPartyMatchRegistration
 sro_client	0x73f370	sub_73F370	CIFPartyMatchRegister::OnRegisterButton
 sro_client	0x73f610	sub_73F610	CIFPartyMatchRegister::OnPurposeChanged
 sro_client	0x73f820	sub_73F820	CIFPartyMatchRegister::OnCreate
+sro_client	0x73fb40	sub_73FB40	CIFPartyMatchReqJoin::DestroyObject
+sro_client	0x73fb60	sub_73FB60	CIFPartyMatchReqJoin::GetSharedDispatchMetadata
+sro_client	0x73fb70	sub_73FB70	CIFPartyMatchReqJoin::OnTimer
+sro_client	0x73fbc0	sub_73FBC0	CIFPartyMatchReqJoin::LayoutHeader
+sro_client	0x73fc40	sub_73FC40	CIFPartyMatchReqJoin::OnAcceptButton
+sro_client	0x73fc90	sub_73FC90	CIFPartyMatchReqJoin::OnRefuseButton
+sro_client	0x73fcd0	sub_73FCD0	CIFPartyMatchReqJoin::SetExtentAlias
+sro_client	0x73fd60	sub_73FD60	CIFPartyMatchReqJoin::~CIFPartyMatchReqJoin
+sro_client	0x73fd90	sub_73FD90	CIFPartyMatchReqJoin::GetClassMetadataAddress
+sro_client	0x73fdb0	sub_73FDB0	CIFPartyMatchReqJoin::GetClassMetadataValue
+sro_client	0x73fdc0	sub_73FDC0	CIFPartyMatchReqJoin::~CIFPartyMatchReqJoin (scalar deleting, vslot 2)
+sro_client	0x73fde0	sub_73FDE0	CIFPartyMatchReqJoin::CIFPartyMatchReqJoin
+sro_client	0x73fe60	sub_73FE60	CIFPartyMatchReqJoin::CreateObject
+sro_client	0x73fed0	sub_73FED0	CIFPartyMatchReqJoin::ShowMasteries
+sro_client	0x740030	sub_740030	CIFPartyMatchReqJoin::GetRegionNameText
+sro_client	0x7400c0	sub_7400C0	CIFPartyMatchReqJoin::OnCreate
+sro_client	0x7403f0	sub_7403F0	CIFPartyMatchReqJoin::SetRequest
+sro_client	0x6600a0	sub_6600A0	SPartyJoinRequest::SPartyJoinRequest
+sro_client	0x884660	sub_884660	CNetProcessIn::OnPartyMatchJoinRequest

@@ -65,6 +65,9 @@ struct SInterfaceNetSenderView
     void SendPartyMatchDelete(DWORD dwRegId);
     void SendPartyMatchListRequest(BYTE byPage);
     void SendPartyMatchJoinRequest(DWORD dwRegId);
+    // 0x81D210 (index SendPacket306E): request 0x306E {dwRequestA, dwRequestB, byAnswer}, the party
+    // leader answers a party match join request (CIFPartyMatchReqJoin: 0 refuse, 1 accept, 2 timed out).
+    void SendPartyMatchJoinAnswer(DWORD dwRequestA, DWORD dwRequestB, BYTE byAnswer);
     // 0x81D530 (index SendOp347F): request 0x347F {dwRequestA, dwRequestB, bAccept}, answer the party
     // match join request.
     void SendPartyMatchJoinReply(DWORD dwRequestA, DWORD dwRequestB, BYTE bAccept);

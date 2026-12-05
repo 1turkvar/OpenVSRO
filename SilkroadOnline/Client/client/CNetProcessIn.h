@@ -258,6 +258,9 @@ public:
     // 0x8841F0 [0xB06C]: result 1 a page of the party-match list (the own registration kept apart), 2 an
     // error.
     void OnPartyMatchList(CMsgStreamBuffer* pMsg);
+    // 0x884660 [0x706D]: a player asks to join the own party (party match): the request window (131)
+    // opens and shows it.
+    void OnPartyMatchJoinRequest(CMsgStreamBuffer* pMsg);
     // 0x8847D0 [0xB06D]: the answer to the own join request (1 accepted, 0 refused, 2 no reply; the
     // auto match asks the next party), or an error; the join progress closes.
     void OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg);

@@ -71,6 +71,7 @@
 #include "CIFVerticalScroll.h"
 #include "CIFSkill.h"
 #include "CIFQuickPartyWnd.h"
+#include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
 #include "SQuest.h"
@@ -210,6 +211,7 @@ namespace
     const BYTE  PARTY_LEAVE_BOOTED      = 4;
     const int   PARTY_GAUGE_STEPS       = 10;       // the health / mana nibbles of a party member
     const UINT  CONTROL_PARTY_MATCH     = 130;      // CGInterface panel: CIFPartyMatch (0x799680)
+    const UINT  CONTROL_PARTY_MATCH_REQ_JOIN = 131; // CGInterface panel: CIFPartyMatchReqJoin (0x7996A0)
 
     // 0x799680: the party match window (NULL when not created).
     CIFPartyMatch* PartyMatchWnd()
@@ -2254,7 +2256,7 @@ void CNetProcessIn::OnPartyInfo(CMsgStreamBuffer* pMsg)
             member.Read(pMsg);
             if ( member.strName.empty() )
                 g_pCGInterface->ShowSystemMessageColorFormat(255, kSystemMessageColor, 1, L"Party  member name very short!!");
-            g_charDependentData.AddPartyMember(member);
+            g_charDependentData.AddPartyMember(member, PARTY_GAUGE_STEPS, PARTY_GAUGE_STEPS);
             g_charDependentData.FindPartyPlayerById(member.dwPlayerId)->dwModelId = member.dwModelId;
         }
         CICUser::UpdateListedNameColors();
@@ -2458,6 +2460,21 @@ static void ContinueAutoMatch()
     g_pCGInterface->ShowSystemMessageByType(4, g_TextStringManager.GetText(pszText)->c_str());
 }
 
+// 0x884660 [0x706D]
+void CNetProcessIn::OnPartyMatchJoinRequest(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwRequestA = 0;
+    DWORD dwRequestB = 0;
+    SPartyJoinRequest request;
+    *pMsg >> dwRequestA >> dwRequestB >> request.dw00 >> request.dwMastery1 >> request.dwMastery2
+          >> request.byObjectKind;
+    request.member.Read(pMsg);
+    g_pCGInterface->TogglePartyMatchReqJoinWnd(1);
+    CIFWnd* pReqJoin = g_pCGInterface->m_windows.FindValueByKey(CONTROL_PARTY_MATCH_REQ_JOIN, true);
+    if ( pReqJoin )
+        static_cast<CIFPartyMatchReqJoin*>(pReqJoin)->SetRequest(dwRequestA, dwRequestB, request);
+}
+
 // 0x8847D0 [0xB06D]
 void CNetProcessIn::OnPartyMatchJoinAnswer(CMsgStreamBuffer* pMsg)
 {
@@ -2530,7 +2547,7 @@ void CNetProcessIn::OnPartyUpdate(CMsgStreamBuffer* pMsg)
     {
         SPartyMemberPacket member;
         member.Read(pMsg);
-        g_charDependentData.AddPartyMember(member);
+        g_charDependentData.AddPartyMember(member, PARTY_GAUGE_STEPS, PARTY_GAUGE_STEPS);
         g_charDependentData.FindPartyPlayerById(member.dwPlayerId)->dwModelId = member.dwModelId;
         g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();
         g_pCGInterface->m_by509 = 0;            // inline setter 0x777BD0

@@ -97,8 +97,9 @@ public:
     // 0x9958A0: set the party master and move its member to the front of the list.
     void          SetPartyLeader(DWORD dwLeaderId);
     // 0x99A2E0: append a member (window slot = the old member count) with its name label and its
-    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set.
-    void          AddPartyMember(SPartyMemberPacket packet);
+    // id -> name entry. The label shows "*" + name while SPartyInfo::by0C is set. nMaxHealth /
+    // nMaxMana: the gauge steps of the packet's health / mana nibbles (the handlers pass 10, 10).
+    void          AddPartyMember(SPartyMemberPacket packet, int nMaxHealth, int nMaxMana);
     // 0x998CB0: remove the member dwPlayerId (its label too) and close the window-slot gap.
     void          RemovePartyMember(DWORD dwPlayerId);
     // 0x992490: swap the window slots of two members; false when either is missing.
