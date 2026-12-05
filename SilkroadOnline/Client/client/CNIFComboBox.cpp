@@ -2,7 +2,7 @@
 #include "SNIFComboItem.h"
 #include "CNIFButton.h"                         // the arrow button (g_CNIFButtonRuntimeClass)
 #include "CNIFStretchWnd.h"                     // the background frame (g_CNIFStretchWndRuntimeClass)
-#include "CNIFPopup.h"                          // the drop-down list's base
+#include "CNIFPopupListCtrl.h"                  // the drop-down list (g_CNIFPopupListCtrlRuntimeClass)
 #include "CNIFListCtrl.h"                       // the drop-down list's rows (control 4 of the popup)
 #include "CNGFontCharManager.h"                 // g_NGFontCharManager.m_fonts: the entries' font
 #include "SGWndRuntimeClass.h"
@@ -14,9 +14,6 @@
 SGWndRuntimeClass g_CNIFComboBoxRuntimeClass("CNIFComboBox", CNIFComboBox::CreateObject,
                                              CNIFComboBox::DestroyObject, &g_CNIFStaticRuntimeClass,
                                              sizeof(CNIFComboBox), 0);
-
-// 0x0115E2C0: the CNIFPopupListCtrl runtime-class record (the drop-down list; class unported).
-extern SGWndRuntimeClass g_CNIFPopupListCtrlRuntimeClass;
 
 // 0xE15EF8: the CNIFComboBox message map {base map 0xE15F38 (CNIFWnd's), entries 0xEE6200}: control 1
 // (the arrow), notify code 1 command 0, MSGSIG_V: OpenDropDown; control 4 (the drop-down list), code 2

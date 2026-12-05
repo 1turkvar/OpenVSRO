@@ -25110,3 +25110,23 @@ sro_client	0x480f80	AddLine	CNIFTextBox::AddLine
 sro_client	0x4810c0	AddTextLine	CNIFTextBox::AddTextW
 sro_client	0x481210	Clear	CNIFTextBox::Clear
 sro_client	0x481e30	ScalarDeletingDestructorThunk	CNIFTextBox::~CNIFTextBox (CNIFTextBoard thunk)
+sro_client	0x49b5b0	sub_49B5B0	CNIFPopupListCtrl::GetClassMetadataAddress
+sro_client	0x49b5c0	sub_49B5C0	CNIFPopupListCtrl::GetClassMetadataValue
+sro_client	0x49b5d0	CreateGlobalCNIFPopupListCtrl	CNIFPopupListCtrl::CreateObject
+sro_client	0x49b640	DestroyGlobalCNIFPopupListCtrl	CNIFPopupListCtrl::DestroyObject
+sro_client	0x49b660	sub_49B660	CNIFPopupListCtrl::GetSharedDispatchMetadata
+sro_client	0x49b670	sub_49B670	CNIFPopupListCtrl::CNIFPopupListCtrl
+sro_client	0x49b720	sub_49B720	CNIFPopupListCtrl::`scalar deleting destructor'
+sro_client	0x49b740	ThunkTo_CNIFStretchWnd_Destruct	CNIFPopupListCtrl::~CNIFPopupListCtrl (thunk to ~CNIFStretchWnd)
+sro_client	0x49b750	sub_49B750	CNIFPopupListCtrl::~CNIFPopupListCtrl
+sro_client	0x49b820	sub_49B820	CNIFPopupListCtrl::OnCreate
+sro_client	0x49b910	sub_49B910	CNIFPopupListCtrl::OnDestroy
+sro_client	0x49b920	sub_49B920	CNIFPopupListCtrl::SetExtent
+sro_client	0x49b9d0	sub_49B9D0	CNIFPopupListCtrl::OnListActivated
+sro_client	0x49b9e0	sub_49B9E0	CNIFPopupListCtrl::OnListSelected
+sro_client	0x49b9f0	sub_49B9F0	CNIFPopupListCtrl::CommitSelection
+sro_client	0x49ba70	sub_49BA70	CNIFPopupListCtrl::OnScrollPosChanged
+sro_client	0x49ba90	sub_49BA90	CNIFPopupListCtrl::OnMouseWheel
+sro_client	0x49baf0	sub_49BAF0	CNIFPopupListCtrl::DispatchInputTree
+sro_client	0x49bba0	sub_49BBA0	CNIFPopupListCtrl::LayoutScrollBar
+sro_client	0x49bc90	ScalarDeletingDestructorThunk	CNIFPopupListCtrl::`scalar deleting destructor' (CNIFTextBoard thunk)
