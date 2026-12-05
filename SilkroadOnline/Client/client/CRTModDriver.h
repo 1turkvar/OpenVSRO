@@ -90,6 +90,9 @@ public:
     // pass's modifier flags (*pModifierFlags).
     // 0xC44FF0: reset every set's modifiers (after the model is drawn).
     void ResetModifiers();
+    // 0xC45080 (CCompoundObj::Update while the object is not updated): every set's
+    // StopUnfinishedParticles.
+    void StopUnfinishedParticles();
     // 0xC45110: before a geometry (RenderObjects): the model's material and the pass flags.
     void SetModifierRange(DWORD dwSetId, SCompoundMaterial* pMaterial, DWORD* pModifierFlags);
     // 0xC452B0: after a geometry (RenderObjects).

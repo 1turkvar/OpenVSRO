@@ -2,14 +2,13 @@
 
 #include "IModData.h"       // the modifiers' source records (class id m_header, pass kind m_word1)
 #include "CModDataSet.h"    // InitializeRuntimeModSet's descriptor
+#include "CFxModManager.h"  // CreateRuntimeModifier / FreeRuntimeModifier (0xC797F0 / 0xC7AFE0)
 
 // The modifier list is a real pooled LList<CRTMod*> member (see CRTModSet.h), so the original's
 // intrusive-list sentinel-allocate (0xC7C0B0) / clear (0xC799F0) / node-allocate (0xC7C0D0) /
 // size-bump (0xC7D3D0) thunks and the checked-iterator guards (_invalid_parameter_noinfo) are gone; the
 // list manages its own nodes. The two names are pooled LString members whose construct/free/reset
-// is re-inlined by the compiler, so the remaining callees are just the modifier create/release helpers.
-extern int   CreateModifierForDescriptor(int nKind, int nDescriptor); // 0xC797F0; EAX = modifier or 0
-extern int   ReleaseModifierByType(void* pModifier);                  // 0xC7AFE0; release by +0x18 type tag
+// is re-inlined by the compiler, so the remaining callees are just the modifier create/release helpers (FxModManager.cpp).
 
 namespace
 {
@@ -67,7 +66,7 @@ void* CRTModSet::ClearModifiers()
     // (node teardown is std::list's). The original's detach-and-free second pass and its checked-iterator
     // guards collapse into clear().
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
-        ReleaseModifierByType(*it);
+        FreeRuntimeModifier(*it);
     m_modifiers.clear();
     return 0;   // original returned the retained sentinel in EAX; callers ignore it
 }
@@ -89,7 +88,7 @@ int CRTModSet::RemoveModifierBySourceId(int nSourceId)
     {
         if (SourceOf(*it)->m_header != (unsigned int)nSourceId)
             continue;
-        ReleaseModifierByType(*it);
+        FreeRuntimeModifier(*it);
         m_modifiers.erase(it);   // unlink + free the node, decrement the size
         return 1;
     }
@@ -134,6 +133,14 @@ void CRTModSet::Reset()
     // The original pushes no argument for slot 3; the typed slot takes one (unused).
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
         (*it)->Reserved03(0);
+}
+
+// 0xC7B440
+void CRTModSet::StopUnfinishedParticles()
+{
+    // The original pushes no argument for slot 12; the typed slot takes one (unused).
+    for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
+        (*it)->Reserved12(0);
 }
 
 // 0xC7B490
@@ -194,14 +201,14 @@ void CRTModSet::SetNameAndType(const LString* pName, DWORD dwValue)
 CRTMod* CRTModSet::CreateAndAttachModifier(int nInitArg0, int nInitArg1, int pDescriptor)
 {
     const IModData* pSource = reinterpret_cast<const IModData*>(pDescriptor);
-    CRTMod* pModifier = reinterpret_cast<CRTMod*>(CreateModifierForDescriptor((int)pSource->m_header, pDescriptor));
+    CRTMod* pModifier = CreateRuntimeModifier(pSource->m_header, pSource);
     if (!pModifier)
         return NULL;
 
     // Slot 1: (the set, nInitArg0, nInitArg1, the descriptor, the context).
     if (!pModifier->Initialize(reinterpret_cast<int>(this), nInitArg0, nInitArg1, pDescriptor, (int)m_dw14Context))
     {
-        ReleaseModifierByType(pModifier);
+        FreeRuntimeModifier(pModifier);
         return NULL;
     }
 

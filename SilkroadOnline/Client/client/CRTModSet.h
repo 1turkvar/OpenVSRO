@@ -61,6 +61,8 @@ public:
     void SetModifierSetValue56(DWORD dwValue);
     // 0xC7B3F0: every modifier's slot 3 (the reset).
     void Reset();
+    // 0xC7B440: every modifier's slot 12 (CRTModParticle: stop its unfinished particles).
+    void StopUnfinishedParticles();
     // 0xC7B490: every modifier's slot 13 with the region-change offset.
     void OnRegionShift(const D3DXVECTOR3* pOffset);
     // 0xC7B4E0: the per-object (kind 1) modifiers' slot 4 (render) with no material id.

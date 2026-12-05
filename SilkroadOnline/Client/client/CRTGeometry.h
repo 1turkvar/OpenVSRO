@@ -130,6 +130,16 @@ C_ASSERT(sizeof(SCRTGeometryCacheElem) == 0x50);
 // --------------------------------------------------------------------------------------------------
 struct SCRTGeometryBatchElem
 {
+    // The CPU geometry data stream (objengine\RTGeomDS.cpp), filled by CRTGeometry::RebuildGeometryDataStreams.
+    // 0xC647B0: free both CPU buffers; the used counts 0.
+    void ReleaseCpuBuffers();
+    // 0xC64860: size the CPU buffers for every mesh of the batch (their mesh blocks' vertices and whole
+    // triangles; asserts both are non-zero), the blend parameter 0. Returns 1.
+    int  AllocateCpuBuffers();
+    // 0xC649A0: append pMesh's mesh-block vertices at *pVertexOffset and its indices (rebased by the
+    // vertex offset) at *pIndexOffset, record the offsets in the mesh and its block, advance both.
+    void AppendMeshGeometry(CRTMesh* pMesh, DWORD* pVertexOffset, int* pIndexOffset);
+
     DWORD  vertexBlendParam;                                   // +0x00  ctor sets 0xFFFFFFFF (-1)
     DWORD  field04;                                            // +0x04
     DWORD  vertexCapacity;                                     // +0x08

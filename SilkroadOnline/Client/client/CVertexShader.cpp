@@ -1,4 +1,5 @@
 #include "client/CVertexShader.h"
+#include "client/Shader.h"   // AssembleShader (0xC81970)
 
 #include <d3dx9.h>              // ID3DXBuffer (shader assembly blob)
 
@@ -6,11 +7,6 @@
 #include "BSLib/PoolStl.h"      // LString (c_str / size)
 #include "BSLib/BSDebug.h"      // BSAssertDialog
 
-// --- Shader assembler (owner unported; typed extern) ---------------------------------------------
-
-// 0xC81970: AssembleShader (Shader.cpp free fn) -- D3DXAssembleShader(src, len, 0, 0, 0, &blob, 0) plus
-// an assert on failure. Returns the HRESULT.
-extern HRESULT AssembleShader(const void* pSrcData, UINT srcLen, ID3DXBuffer** ppShader);  // 0xC81970
 
 static const char* const s_szVertexShaderFile =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\VertexShader.cpp";

@@ -56,3 +56,15 @@ public:
 C_ASSERT(sizeof(CFxModManager) == 0x14);
 C_ASSERT(offsetof(CFxModManager, m_pOwner)   == 0x04);
 C_ASSERT(offsetof(CFxModManager, m_palettes) == 0x08);
+
+class CRTMod;
+struct IModData;
+
+// The runtime-modifier factory of FxModManager.cpp. Each modifier class has its own pool (the
+// S00009..S00020 CMemPools, 1000 objects). The source record's m_header is the kind: the category in
+// the high word, the variant in the low word.
+// 0xC797F0: a new modifier of that kind (not initialised; NULL for an unknown kind, and for a
+// multi-texture kind whose record names no texture, after an assert).
+CRTMod* CreateRuntimeModifier(DWORD dwKind, const IModData* pSource);
+// 0xC7AFE0: give a modifier back to the pool of its type (CRTMod::m_field18); nothing for others.
+void FreeRuntimeModifier(CRTMod* pModifier);

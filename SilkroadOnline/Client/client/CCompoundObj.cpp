@@ -129,7 +129,6 @@ extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundO
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
 
-extern void  (__thiscall* ModDriver_UpdateInactive)(CRTModDriver* driver, int leftover); // 0xC45080
 
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
 extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
@@ -1580,7 +1579,7 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
     }
 
     if (m_pModDriver)
-        ModDriver_UpdateInactive(m_pModDriver, leftover);
+        m_pModDriver->StopUnfinishedParticles();   // 0xC45080
     DrainAttachedCallbacks();
     return accumulated;
 }

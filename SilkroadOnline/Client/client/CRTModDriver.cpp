@@ -285,6 +285,15 @@ void CRTModDriver::ResetModifiers()
         (*ani)->Reset();
 }
 
+// 0xC45080
+void CRTModDriver::StopUnfinishedParticles()
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+        (*active)->StopUnfinishedParticles();
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+        (*ani)->StopUnfinishedParticles();
+}
+
 // 0xC45110
 void CRTModDriver::SetModifierRange(DWORD dwSetId, SCompoundMaterial* pMaterial, DWORD* pModifierFlags)
 {

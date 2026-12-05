@@ -7,6 +7,40 @@
 #include "CModDataSet.h"              // the temporary set descriptor
 #include "EngineCommon/MemPool.h"     // CMemPool<tag,T,count,flag> : the engine's typed object pool
 #include <new>                        // placement new over a pool block (inlined by CMemPool::New)
+#include <intrin.h>                   // __debugbreak
+#include "BSLib/BSDebug.h"            // BSAssertDialog (0x49E490)
+#include "IModData.h"
+#include "ModDataMultiTex.h"
+#include "ModDataMultiTexRev.h"
+#include "CRTModMtrl.h"
+#include "CRTModTexAni.h"
+#include "CRTModMultiTex.h"
+#include "CRTModMultiTexRev.h"
+#include "CRTModParticle.h"           // g_modParticlePool (0x11149E8, S00013)
+#include "CRTModEnvMap.h"
+#include "CRTModBumpEnv.h"
+#include "CRTModSound.h"
+#include "CRTModDyVertex.h"
+#include "CRTModDyJoint.h"
+#include "CRTModDyLattice.h"
+#include "CRTModProgEquipPow.h"
+
+// The runtime-modifier pools (static initialisers 0xD7A970..0xD7AC80, destroyed at exit by
+// 0xD7EB10..0xD7EBC0). The particle pool S00013 (0x11149E8) is defined in CRTModParticle.cpp.
+CMemPool<0x5330303030390000ui64, CRTModMtrl,         1000, 1> g_modMtrlPool;           // 0x1114888 "S00009"
+CMemPool<0x5330303031300000ui64, CRTModTexAni,       1000, 1> g_modTexAniPool;         // 0x11148E0 "S00010"
+CMemPool<0x5330303031310000ui64, CRTModMultiTex,     1000, 1> g_modMultiTexPool;       // 0x1114938 "S00011"
+CMemPool<0x5330303031320000ui64, CRTModMultiTexRev,  1000, 1> g_modMultiTexRevPool;    // 0x1114990 "S00012"
+CMemPool<0x5330303031340000ui64, CRTModEnvMap,       1000, 1> g_modEnvMapPool;         // 0x1114A40 "S00014"
+CMemPool<0x5330303031350000ui64, CRTModBumpEnv,      1000, 1> g_modBumpEnvPool;        // 0x1114A98 "S00015"
+CMemPool<0x5330303031360000ui64, CRTModSound,        1000, 1> g_modSoundPool;          // 0x1114AF0 "S00016"
+CMemPool<0x5330303031370000ui64, CRTModDyVertex,     1000, 1> g_modDyVertexPool;       // 0x1114B48 "S00017"
+CMemPool<0x5330303031380000ui64, CRTModDyJoint,      1000, 1> g_modDyJointPool;        // 0x1114BA0 "S00018"
+CMemPool<0x5330303031390000ui64, CRTModDyLattice,    1000, 1> g_modDyLatticePool;      // 0x1114BF8 "S00019"
+CMemPool<0x5330303032300000ui64, CRTModProgEquipPow, 1000, 1> g_modProgEquipPowPool;   // 0x1114C50 "S00020"
+
+static const char s_szFxModManagerFile[] =
+    "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\FxModManager.cpp";
 
 // The palette pool, a GLOBAL (not a member): CMemPool<"S00021",CRTModPalette,1000,1> at 0x1114CA8.
 // CRTModPalette is complete, so New()/Delete() re-inline the original's free-list pop/push and the
@@ -161,4 +195,116 @@ int CFxModManager::RemoveProgramModifier(DWORD id, DWORD param)
     // The program modifier is the last one: drop the whole set.
     pPalette->RemoveModSet(name);
     return 0;
+}
+
+// ==================================================================================================
+// The runtime-modifier factory
+// ==================================================================================================
+
+namespace
+{
+    // The modifier categories of a source record's kind (its high word) and the type ids the modifiers
+    // stamp in CRTMod::m_field18.
+    enum
+    {
+        MODKIND_MATERIAL = 0,   // 0 CRTModMtrl
+        MODKIND_TEXTURE  = 1,   // 0 CRTModTexAni, 1 CRTModMultiTex, 2 CRTModMultiTexRev
+        MODKIND_PARTICLE = 3,   // 0 CRTModParticle
+        MODKIND_ENVMAP   = 4,   // 0 CRTModEnvMap, 1 CRTModBumpEnv
+        MODKIND_SOUND    = 5,   // 0 CRTModSound
+        MODKIND_DYNAMIC  = 6,   // 0 CRTModDyVertex, 1 CRTModDyJoint, 2 CRTModDyLattice
+        MODKIND_PROGRAM  = 7    // 0 CRTModProgEquipPow
+    };
+    enum
+    {
+        MODTYPE_MTRL = 0, MODTYPE_MULTITEX, MODTYPE_TEXANI, MODTYPE_ENVMAP, MODTYPE_BUMPENV, MODTYPE_PARTICLE,
+        MODTYPE_SOUND, MODTYPE_DYJOINT, MODTYPE_DYVERTEX, MODTYPE_DYLATTICE, MODTYPE_MULTITEXREV,
+        MODTYPE_PROGEQUIPPOW
+    };
+
+    // A multi-texture modifier needs the texture its record names.
+    bool HasTextureName(const LString& strName, int nLine)
+    {
+        if (!strName.empty())
+            return true;
+        if (!BSAssertDialog(nLine, s_szFxModManagerFile, "Texture"))
+            __debugbreak();
+        return false;
+    }
+}
+
+// 0xC797F0
+CRTMod* CreateRuntimeModifier(DWORD dwKind, const IModData* pSource)
+{
+    const int nVariant = (short)LOWORD(dwKind);
+    switch ((DWORD)(int)(short)HIWORD(dwKind))
+    {
+    case MODKIND_MATERIAL:
+        if (nVariant == 0)
+            return g_modMtrlPool.New();
+        break;
+    case MODKIND_TEXTURE:
+        if (nVariant == 0)
+            return g_modTexAniPool.New();
+        if (nVariant == 1)
+        {
+            if (HasTextureName(static_cast<const ModDataMultiTex*>(pSource)->m_name, 227))
+                return g_modMultiTexPool.New();
+            return NULL;
+        }
+        if (nVariant == 2)
+        {
+            if (HasTextureName(static_cast<const ModDataMultiTexRev*>(pSource)->m_name, 239))
+                return g_modMultiTexRevPool.New();
+            return NULL;
+        }
+        break;
+    case MODKIND_PARTICLE:
+        if (nVariant == 0)
+            return g_modParticlePool.New();
+        break;
+    case MODKIND_ENVMAP:
+        if (nVariant == 0)
+            return g_modEnvMapPool.New();
+        if (nVariant == 1)
+            return g_modBumpEnvPool.New();
+        break;
+    case MODKIND_SOUND:
+        if (nVariant == 0)
+            return g_modSoundPool.New();
+        break;
+    case MODKIND_DYNAMIC:
+        if (nVariant == 0)
+            return g_modDyVertexPool.New();
+        if (nVariant == 1)
+            return g_modDyJointPool.New();
+        if (nVariant == 2)
+            return g_modDyLatticePool.New();
+        break;
+    case MODKIND_PROGRAM:
+        if (nVariant == 0)
+            return g_modProgEquipPowPool.New();
+        break;
+    }
+    return NULL;
+}
+
+// 0xC7AFE0
+void FreeRuntimeModifier(CRTMod* pModifier)
+{
+    switch (pModifier->m_field18)
+    {
+    case MODTYPE_MTRL:         g_modMtrlPool.Delete(static_cast<CRTModMtrl*>(pModifier));                 break;   // 0xC79B10
+    case MODTYPE_MULTITEX:     g_modMultiTexPool.Delete(static_cast<CRTModMultiTex*>(pModifier));         break;   // 0xC79D20
+    case MODTYPE_TEXANI:       g_modTexAniPool.Delete(static_cast<CRTModTexAni*>(pModifier));             break;   // 0xC79C20
+    case MODTYPE_ENVMAP:       g_modEnvMapPool.Delete(static_cast<CRTModEnvMap*>(pModifier));             break;   // 0xC79FC0
+    case MODTYPE_BUMPENV:      g_modBumpEnvPool.Delete(static_cast<CRTModBumpEnv*>(pModifier));           break;   // 0xC7A0C0
+    case MODTYPE_PARTICLE:     g_modParticlePool.Delete(static_cast<CRTModParticle*>(pModifier));         break;   // 0xC29050
+    case MODTYPE_SOUND:        g_modSoundPool.Delete(static_cast<CRTModSound*>(pModifier));               break;   // 0xC7A1D0
+    case MODTYPE_DYJOINT:      g_modDyJointPool.Delete(static_cast<CRTModDyJoint*>(pModifier));           break;   // 0xC7A3D0
+    case MODTYPE_DYVERTEX:     g_modDyVertexPool.Delete(static_cast<CRTModDyVertex*>(pModifier));         break;   // 0xC7A2D0
+    case MODTYPE_DYLATTICE:    g_modDyLatticePool.Delete(static_cast<CRTModDyLattice*>(pModifier));       break;   // 0xC7A4D0
+    case MODTYPE_MULTITEXREV:  g_modMultiTexRevPool.Delete(static_cast<CRTModMultiTexRev*>(pModifier));   break;   // 0xC79E20
+    case MODTYPE_PROGEQUIPPOW: g_modProgEquipPowPool.Delete(static_cast<CRTModProgEquipPow*>(pModifier)); break;   // 0xC7A5E0
+    }
 }

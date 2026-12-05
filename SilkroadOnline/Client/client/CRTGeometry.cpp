@@ -11,6 +11,8 @@
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pools backing the meshes/batches/caches
 #include <new>                        // placement new over a pool block (the mapped object ctors)
+#include <string.h>                   // memcpy
+#include <stdlib.h>                   // free
 #include <intrin.h>                   // __debugbreak
 
 // The material-set bounds assert dialog used by the original (0x49E490, AL = continue/stop); declared
@@ -41,8 +43,6 @@ extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC
 // --- material batch lifecycle + CPU-buffer helpers (owner '?', kept opaque on the batch view). ------
 extern SCRTGeometryBatchElem* (__thiscall* ConstructMaterialBatch_C3E490)(SCRTGeometryBatchElem* batch); // 0xC3E490
 extern void (__thiscall* DestroyGeometryDataStream_C3A5B0)(SCRTGeometryBatchElem* batch);                // 0xC3A5B0
-extern int  (__thiscall* AllocateGeometryCpuBuffers_C64860)(SCRTGeometryBatchElem* batch);               // 0xC64860
-extern int  (__thiscall* AppendGeometryCpuBuffers_C649A0)(SCRTGeometryBatchElem* batch, CRTMesh* mesh, DWORD* vertexOffset, int* indexOffset); // 0xC649A0
 
 // --- named dual-hash cache record destruction (owner '?', on the cache view). ----------------------
 extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheElem* cache); // 0xC3BAE0
@@ -313,7 +313,7 @@ void CRTGeometry::RebuildGeometryDataStreams()
     for (LVector<SCRTGeometryBatchElem*>::Type::iterator it = m_batches.begin(); it != m_batches.end(); ++it)
     {
         SCRTGeometryBatchElem* batch = *it;
-        AllocateGeometryCpuBuffers_C64860(batch);           // capacity sized from all meshes
+        batch->AllocateCpuBuffers();                        // capacity sized from all meshes
 
         DWORD cpuVertexOffset = 0;
         int   cpuIndexOffset = 0;
@@ -321,7 +321,7 @@ void CRTGeometry::RebuildGeometryDataStreams()
         {
             CRTMesh* mesh = *mit;
             if (mesh->m_field10)                            // mesh enabled (+0x10)
-                AppendGeometryCpuBuffers_C649A0(batch, mesh, &cpuVertexOffset, &cpuIndexOffset);
+                batch->AppendMeshGeometry(mesh, &cpuVertexOffset, &cpuIndexOffset);
         }
         if (batch->usedIndexCount > 0)
             m_hasGeometryData = 1;
@@ -714,4 +714,96 @@ IDirect3DTexture9* SCRTGeometryRangeElem::GetLightmapTexture() const
     if (!pLightmapTexture)
         return NULL;
     return pLightmapTexture->m_runtime.GetTexture();
+}
+
+// ==================================================================================================
+// SCRTGeometryBatchElem: the CPU geometry data stream (objengine\RTGeomDS.cpp)
+// ==================================================================================================
+
+static const char s_szRTGeomDSFile[] =
+    "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTGeomDS.cpp";
+
+// 0xC647B0
+void SCRTGeometryBatchElem::ReleaseCpuBuffers()
+{
+    // The buffers come from operator new (malloc in this CRT); the original frees them with free.
+    if (vertexBuffer)
+    {
+        free(vertexBuffer);
+        vertexBuffer = NULL;
+    }
+    if (indexBuffer)
+    {
+        free(indexBuffer);
+        indexBuffer = NULL;
+    }
+    usedIndexCount = 0;
+    usedVertexCount = 0;
+}
+
+// 0xC64860
+int SCRTGeometryBatchElem::AllocateCpuBuffers()
+{
+    if (vertexBuffer || indexBuffer)
+        ReleaseCpuBuffers();
+
+    int nVertexCount = 0;
+    int nFaceCount = 0;
+    for (LVector<CRTMesh*>::Type::const_iterator it = meshes.begin(); it != meshes.end(); ++it)
+    {
+        const MeshBlock& block = (*it)->m_primitive->m_meshBlock;
+        nVertexCount += static_cast<int>(block.m_verts.size());
+        nFaceCount   += static_cast<int>(block.m_indices.size() / 3);
+    }
+    field04 = 0;
+    vertexBlendParam = 0;   // D3DVBF_DISABLE
+    if ((nVertexCount <= 0 || nFaceCount <= 0)
+        && !BSAssertDialog(400, s_szRTGeomDSFile, "(nVCount > 0) && (nFCount > 0)"))
+        __debugbreak();
+
+    indexCapacity  = 3 * nFaceCount;
+    vertexCapacity = nVertexCount;
+    vertexBuffer = static_cast<SCRTGeometryCpuVertexElem*>(::operator new(sizeof(SCRTGeometryCpuVertexElem) * nVertexCount));
+    indexBuffer  = static_cast<WORD*>(::operator new(sizeof(WORD) * indexCapacity));
+    return 1;
+}
+
+// 0xC649A0
+void SCRTGeometryBatchElem::AppendMeshGeometry(CRTMesh* pMesh, DWORD* pVertexOffset, int* pIndexOffset)
+{
+    MeshBlock& block = pMesh->m_primitive->m_meshBlock;
+    pMesh->m_field0C = *pVertexOffset;   // the mesh's first vertex in the stream
+    block.m_field08 = *pVertexOffset;
+    block.m_field0C = *pIndexOffset;
+
+    if (vertexBlendParam && !BSAssertDialog(427, s_szRTGeomDSFile, "VBlendParam == D3DVBF_DISABLE"))
+        __debugbreak();
+
+    const DWORD nVertices = static_cast<DWORD>(block.m_verts.size());
+    if (nVertices + *pVertexOffset > vertexCapacity
+        && !BSAssertDialog(433, s_szRTGeomDSFile, "(nVOffset+Vs.size()) <= (DWORD)m_iCountVB"))
+        __debugbreak();
+    if (nVertices)
+        memcpy(vertexBuffer + *pVertexOffset, &block.m_verts[0], sizeof(SCRTGeometryCpuVertexElem) * nVertices);
+
+    const DWORD nIndices = static_cast<DWORD>(block.m_indices.size());
+    if (nIndices + *pIndexOffset > indexCapacity
+        && !BSAssertDialog(438, s_szRTGeomDSFile, "(nIOffset+Is.size()) <= (DWORD)m_iCountIB"))
+        __debugbreak();
+    WORD* pDst = indexBuffer + *pIndexOffset;
+    if (*pVertexOffset)
+    {
+        // Rebase the mesh's indices onto its first vertex in the stream.
+        for (LVector<unsigned short>::Type::const_iterator it = block.m_indices.begin(); it != block.m_indices.end(); ++it)
+            *pDst++ = static_cast<WORD>(*pVertexOffset + *it);
+    }
+    else if (nIndices)
+    {
+        memcpy(pDst, &block.m_indices[0], sizeof(WORD) * nIndices);
+    }
+
+    *pVertexOffset += nVertices;
+    *pIndexOffset  += 3 * (nIndices / 3);
+    usedVertexCount = *pVertexOffset;
+    usedIndexCount  = *pIndexOffset;
 }

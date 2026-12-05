@@ -34712,3 +34712,15 @@ sro_client	0xc845d0	sub_C845D0	CRTModProgEquipPow::Reserved02
 sro_client	0xc848a0	sub_C848A0	CRTModProgEquipPow::Reserved04
 sro_client	0xc84b00	sub_C84B00	CRTModProgEquipPow::Reserved05
 sro_client	0xc845b0	sub_C845B0	CRTModProgEquipPow::`scalar deleting destructor' (compiler)
+sro_client	0xc7b440	sub_C7B440	CRTModSet::StopUnfinishedParticles
+sro_client	0xc45080	sub_C45080	CRTModDriver::StopUnfinishedParticles
+sro_client	0xc647b0	sub_C647B0	SCRTGeometryBatchElem::ReleaseCpuBuffers
+sro_client	0xc64860	sub_C64860	SCRTGeometryBatchElem::AllocateCpuBuffers
+sro_client	0xc649a0	sub_C649A0	SCRTGeometryBatchElem::AppendMeshGeometry
+sro_client	0xc797f0	sub_C797F0	CreateRuntimeModifier (CFxModManager.cpp)
+sro_client	0xc7afe0	sub_C7AFE0	FreeRuntimeModifier (CFxModManager.cpp)
+sro_client	0xc81970	sub_C81970	AssembleShader (Shader.cpp)
+sro_client	0xc6b3b0	sub_C6B3B0	SDunBlockObject::SDunBlockObject (copy; compiler)
+sro_client	0xc6b560	sub_C6B560	SDunBlockObject::operator= (compiler)
+sro_client	0xc6b490	sub_C6B490	SLight::SLight (copy; compiler)
+sro_client	0xc6b5f0	sub_C6B5F0	SLight::operator= (compiler)
