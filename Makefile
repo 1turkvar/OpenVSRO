@@ -2131,6 +2131,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlockManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModDataSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataFactory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModPalette.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageTipManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \

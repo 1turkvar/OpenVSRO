@@ -13,6 +13,9 @@ struct ModDataProgEquipPow : public IModData
 {
     // 0xC03C40 (body) / 0xC03CA0 (scalar-deleting thunk): release the +0x2C resource, then the base
     // vptr reset (compiler-emitted).
+    // Inlined in the factory CreateModData (0xC0B460): the defaults and no texture yet; the other
+    // fields stay unset until the payload is read.
+    ModDataProgEquipPow() : m_pResource(NULL) { InitDefaults(0x110); }
     virtual ~ModDataProgEquipPow();
 
     // 0xC5B8F0: release the +0x2C primitive (CResourceMgr::ReleasePrimitiveRef) and clear it.

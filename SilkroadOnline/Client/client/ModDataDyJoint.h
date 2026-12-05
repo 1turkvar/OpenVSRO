@@ -9,6 +9,8 @@
 struct ModDataDyJoint : public IModData
 {
     // 0xC02CC0 -> 0xC5AD90 (scalar-deleting thunk): only the base vptr reset.
+    // Inlined in the factory CreateModData (0xC0B460).
+    ModDataDyJoint() { InitDefaults(0); }
     virtual ~ModDataDyJoint();
     // 0xC5C6D0 (vslot 3): forwards to the base and returns success as a boolean.
     virtual int Serialize(SModDataArchive* ar);

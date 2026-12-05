@@ -34,6 +34,24 @@ struct IModData
     // slot 4 (0xC5C2A0): read the payload (NOT the header) back from the archive.
     virtual int DeserializePayload(SModDataArchive* ar);
 
+    // The header + payload defaults every modifier constructor writes (inlined into the factory
+    // CreateModData 0xC0B460 and the out-of-line derived ctors): no class id yet, value 0.5, word2 the
+    // class's default.
+    void InitDefaults(unsigned int word2)
+    {
+        m_header = 0xFFFFFFFF;
+        m_value  = 0.5f;
+        m_word1  = 1;
+        m_word2  = word2;
+        m_word3  = 0xFFFFFFFF;
+        m_word4  = 1;
+        m_word5  = 0;
+        m_byte1  = 0;
+        m_byte2  = 0;
+        m_byte3  = 0;
+        m_byte4  = 0;
+    }
+
     unsigned int  m_header;    // +0x04: serialized first, never touched by copy/deserialize
     float         m_value;     // +0x08
     unsigned int  m_word1;     // +0x0C

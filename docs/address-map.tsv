@@ -35013,3 +35013,5 @@ sro_client	0xc4aaf0	sub_C4AAF0	CRTSocket::SetScale
 sro_client	0xc4bfa0	sub_C4BFA0	CRTSocket::ClearDirtyRecursive
 sro_client	0xc48770	sub_C48770	RotateVectorByQuaternion
 sro_client	0xc48a40	sub_C48A40	MultiplyQuaternion
+sro_client	0xc0b460	sub_C0B460	CreateModData
+sro_client	0xc061e0	sub_C061E0	DestroyModData

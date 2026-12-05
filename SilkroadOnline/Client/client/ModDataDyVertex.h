@@ -9,6 +9,8 @@
 struct ModDataDyVertex : public IModData
 {
     // 0xC02C60 -> 0xC5AD80 (scalar-deleting thunk): only the base vptr reset.
+    // Inlined in the factory CreateModData (0xC0B460).
+    ModDataDyVertex() { InitDefaults(0); }
     virtual ~ModDataDyVertex();
     // 0xC5C690 (vslot 3): forwards to the base and returns success as a boolean.
     virtual int Serialize(SModDataArchive* ar);

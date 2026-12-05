@@ -1,16 +1,11 @@
 #include "CModDataSet.h"
+#include "ModDataFactory.h"                       // CreateModData / DestroyModData
 
 #include <mbstring.h>                              // _mbstrlen
 #include "BSLib/BSDebug.h"                         // BS_ASSERT
 #include "GFXFileManager/JArchiveFm.h"             // CJArchiveFm (the real archive)
 
-// 0xC0B460 (cdecl, index CreateModData): a new modifier of class id nClassId from its pool (the header is not set).
-extern IModData* (__cdecl* CreateModData)(int nClassId);   // 0xC0B460
 
-// 0xC061E0 DestroyModData(IModData*): a class-id switch that pool-deletes the modifier through the right
-// per-class pool. Still unported (the 12 per-class pool-delete thunks + their pool tags are a separate
-// chunk), so it stays a typed extern on its address; its signature is known from the call site.
-extern void (__cdecl* DestroyModData)(IModData* pMod);   // 0xC061E0
 
 // 0xC0ACE0
 CModDataSet::CModDataSet()
