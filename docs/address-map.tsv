@@ -31731,3 +31731,5 @@ sro_client	0x4ad250	sub_4AD250	CSession::PostEvent
 sro_client	0x4ad430	sub_4AD430	CSession::FindTask
 sro_client	0x4b2860	sub_4B2860	CSockListener::CreateSessionForAccepted
 sro_client	0x4b7200	sub_4B7200	CFileSystem::CloseFile
+sro_client	0x95e5f0	sub_95E5F0	CShopData::Read
+sro_client	0x95e790	sub_95E790	CShopData::LinkTabs

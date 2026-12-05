@@ -3,8 +3,7 @@
 // CShopData.h: CShopData, one row of shopdata.txt (a store / NPC shop: id, code name, up to 10 tab
 // ids ...). Created and read by the data loader 0x952890 (GlobalDataManager.cpp, case 14): new(0xDC)
 // -> ctor 0x95EAF0 -> Read 0x95E5F0 (returns the ID) -> LinkTabs 0x95E790, then inserted into the
-// shop map at CGlobalDataManager+0x308 keyed by ID. Read / LinkTabs live in their own obj; this file
-// holds the lifetime methods (ctor, dtor, scalar deleting dtor). One class per file.
+// shop map at CGlobalDataManager+0x308 keyed by ID. One class per file.
 
 #include <windows.h>                // C_ASSERT, FIELD_OFFSET, DWORD
 
@@ -55,9 +54,11 @@ public:
     // 0x95E950 (scalar deleting dtor 0x95EC20, vtable slot 0)
     virtual ~CShopData();                                               // slot 0
 
-    // 0x95E5F0 (unported): one refshop row of shopdata.txt into m_Data; returns the shop ID.
+    // 0x95E5F0: one row of shopdata.txt into m_Data (the id, the code name, the second name, the two
+    // unproven numbers, the ten tab ids, the two last names); returns the shop ID.
     int Read(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);
-    // 0x95E790 (unported): groups the shop's tabs into m_mapTabsByGroup.
+    // 0x95E790 (`cdecl`, the shop in ecx): group the shop's tabs that have shop items by the tab's group number
+    // into m_mapTabsByGroup (the lists are created on the first tab of a group).
     void LinkTabs();
 
 public:
