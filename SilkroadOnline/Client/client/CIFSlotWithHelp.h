@@ -25,8 +25,9 @@ class CIFHelperBubbleWindow;
 //  32 0x6665B0 StubReturnZero32        33 0x685EE0 OnRightButtonDown      48 0x686DB0 ShowTooltip
 // Secondary (CTextBoard, 0xDA189C): 0 0x66B440 (dtor thunk), 13 0x670CE0 SetPrimaryTextureName.
 //
-// Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the tooltip builders
-// (Append*Help / Append*), the item use / activation (UseItem 0x674B90, ActivateInventoryItem
+// Not ported yet (units C_CIFSlotWithHelp_1 .. _3 of the port queue): the two large tooltip builders
+// (AppendEquipmentStats 0x66C5B0, AppendMagicOptionHelp 0x670DD0) and the ShowTooltip assemblers that
+// call the builders, the item use / activation (UseItem 0x674B90, ActivateInventoryItem
 // 0x676570), the render passes (Render 0x685E50 and RenderItemOverlays 0x67CFB0 with the number /
 // cool-down helpers), OnSlotAction 0x680FA0, OnRightButtonDown 0x685EE0, ShowTooltip 0x686DB0 and the
 // slot-object setters (SetSlotObject 0x6871D0 ...). Until then the CIFWnd versions of slots 13, 29,
