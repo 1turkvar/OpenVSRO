@@ -18,7 +18,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (FindObjectRecordById 0x93F710)
 #include "SStateHandler.h"                      // g_aStateHandlers
-#include "SDecoView.h"                          // slots 14-16 of the attached decorations
+#include "CIDeco.h"                             // the attached decorations (m_decoList): IsRunning / Draw / OnRegionShift
 #include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
 #include "Data/CSkillData.h"
 #include "SSkillEffectDef.h"
@@ -473,7 +473,7 @@ void CICharactor::Update()
     while (it != m_decoList.end())
     {
         CIEntity* pDeco = *it;
-        if (SDecoView::From(pDeco)->vfptr->IsRunning(SDecoView::From(pDeco)))
+        if (static_cast<CIDeco*>(pDeco)->IsRunning())
         {
             ++it;
         }
@@ -514,7 +514,7 @@ void CICharactor::Render()
     if (m_bVisible || (g_pLocalPlayer == this && pRide))
     {
         for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-            SDecoView::From(*it)->vfptr->Render(SDecoView::From(*it));
+            static_cast<CIDeco*>(*it)->Draw();
         DrawNameLabels();
     }
 }
@@ -532,7 +532,7 @@ void CICharactor::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     CIObject::OnRegionShift(pOffset);
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-        SDecoView::From(*it)->vfptr->OnRegionShift(SDecoView::From(*it), pOffset);
+        static_cast<CIDeco*>(*it)->OnRegionShift(pOffset);
 }
 
 // 0x9CF1B0 (slot 15)

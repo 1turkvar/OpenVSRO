@@ -31235,3 +31235,13 @@ sro_client	0x87b770	sub_87B770	CNetProcessIn::MergeInventoryItemStacks
 sro_client	0x87ba20	sub_87BA20	CNetProcessIn::ApplyItemMove
 sro_client	0x8bc0c0	sub_8BC0C0	CSOItem::SetExtraText
 sro_client	0x8839e0	sub_8839E0	CNetProcessIn::ShowNetOffMessage
+sro_client	0xa47c80	sub_A47C80	CIDeco::CIDeco
+sro_client	0xa47ce0	sub_A47CE0	CIDeco::~CIDeco
+sro_client	0xa47e70	sub_A47E70	CIDeco::CreateObject
+sro_client	0xa47c60	sub_A47C60	CIDeco::DestroyObject
+sro_client	0xa47ca0	sub_A47CA0	CIDeco::GetClassMetadataAddress
+sro_client	0xa47e60	sub_A47E60	CIDeco::GetClassMetadataValue
+sro_client	0xa47cb0	sub_A47CB0	CIDeco::IsRunning
+sro_client	0xa47cc0	sub_A47CC0	CIDeco::Draw
+sro_client	0xa47cd0	sub_A47CD0	CIDeco::OnRegionShift
+sro_client	0xa48010	sub_A48010	CIDeco::ScalarDeletingDestructor
