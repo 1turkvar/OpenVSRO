@@ -1,0 +1,58 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>           // offsetof
+#include "BSLib/PoolStl.h"    // LMap, LWString
+#include "SGuildMember.h"
+#include "SAllianceGuild.h"
+#include "SGuildVote.h"
+#include "SHostileGuildInfo.h"
+
+// SGuildInfo: the local guild, CCharacterDependentData +0x148 (inlined accessor 0x9870D0). Constructor
+// 0x99BD90 (builds the maps, then runs the four Clear* of CCharacterDependentData on them), destructor
+// 0x99B540. 0xB8 bytes.
+struct SGuildInfo
+{
+    // 0x99BD90: builds the maps, then runs the four clears below.
+    SGuildInfo();
+    // 0x99B540: deletes nothing itself (the clears run from CCharacterDependentData).
+    ~SGuildInfo() {}
+
+    // 0x9959E0: delete the members, empty the map, reset the guild id / flags / names.
+    void ClearMembers();
+    // 0x995AF0: delete the alliance guilds, empty the map.
+    void ClearAllianceGuilds();
+    // 0x9929C0 (0x992A80 forwards to it from CCharacterDependentData): delete the hostile guild
+    // entries through their virtual destructor, empty the map.
+    void ClearHostileGuilds();
+    // 0x995C30: delete the votes, empty the map.
+    void ClearVotes();
+
+    DWORD                                       dwGuildId;          // +0x00 the local guild (0 = none)
+    BYTE                                        by04;               // +0x04
+    BYTE                                        by05;               // +0x05 1 after ClearGuildMembers
+    BYTE                                        abyReserved06[2];
+    DWORD                                       dw08;               // +0x08
+    DWORD                                       dw0C;               // +0x0C
+    DWORD                                       dw10;               // +0x10
+    DWORD                                       dwFortressId;       // +0x14 the guild's siege fortress
+                                                                    //        (CSOItem::CanUseFortressItem)
+    LWString                                    strName;            // +0x18
+    LWString                                    str34;              // +0x34 (cleared by ClearGuildMembers)
+    LWString                                    str50;              // +0x50 (cleared by ClearGuildMembers)
+    LWString                                    str6C;              // +0x6C (not cleared by ClearGuildMembers)
+    LMap<DWORD, SGuildMember*>::Type            mapMembers;         // +0x88
+    LMap<DWORD, SAllianceGuild*>::Type          mapAllianceGuilds;  // +0x94
+    LMap<DWORD, SHostileGuildInfo*>::Type       mapHostileGuilds;   // +0xA0 keyed by the war id; the
+                                                                    //        values are SHostileGuildWar
+    LMap<DWORD, SGuildVote*>::Type              mapVotes;           // +0xAC
+};
+C_ASSERT(sizeof(SGuildInfo) == 0xB8);
+C_ASSERT(offsetof(SGuildInfo, by05)              == 0x05);
+C_ASSERT(offsetof(SGuildInfo, dwFortressId)      == 0x14);
+C_ASSERT(offsetof(SGuildInfo, strName)           == 0x18);
+C_ASSERT(offsetof(SGuildInfo, str6C)             == 0x6C);
+C_ASSERT(offsetof(SGuildInfo, mapMembers)        == 0x88);
+C_ASSERT(offsetof(SGuildInfo, mapAllianceGuilds) == 0x94);
+C_ASSERT(offsetof(SGuildInfo, mapHostileGuilds)  == 0xA0);
+C_ASSERT(offsetof(SGuildInfo, mapVotes)          == 0xAC);

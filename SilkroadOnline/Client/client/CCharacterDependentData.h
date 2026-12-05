@@ -1,0 +1,245 @@
+#pragma once
+
+#include <windows.h>
+#include <stddef.h>           // offsetof
+#include "BSLib/PoolStl.h"    // LList, LMap, LSet, LVector, LWString
+#include "CObjChild.h"
+#include "CPartyRegDataMgr.h"
+#include "SPartyInfo.h"
+#include "SRTDunBlockSet.h"
+#include "SGuildInfo.h"
+#include "SCharacterDerivedStats.h"
+#include "SFriend.h"
+#include "SStoredEntry.h"
+#include "SInvitation.h"
+#include "STrainingCampInfo.h"
+#include "STrainingCampValue.h"
+#include "SGuildPositionRecord.h"
+#include "SGuildWarDef.h"
+
+// CCharacterDependentData: the data of the logged-in character that the server streams after the
+// character select (party, party matching, guild, alliance, hostile guilds, votes, friends, stored
+// entries, invitations, training camp, guild positions, reference flags). RTTI
+// .?AVCCharacterDependentData@@, base CObjChild, vftable 0xDE1594 (CObjChild's seven slots; only the
+// scalar deleting destructor 0x99C3C0 is its own). Source CharacterDependentData.cpp. One static
+// instance g_charDependentData (0xEEEBD8, 0x33C bytes; constructed by the CRT initialiser 0xD75D85,
+// destroyed by 0xD7CD30).
+class CCharacterDependentData : public CObjChild
+{
+public:
+    // 0x99C1C0
+    CCharacterDependentData();
+    // 0x99BAF0 (scalar deleting destructor 0x99C3C0)
+    virtual ~CCharacterDependentData();
+
+    // --- inlined accessors (they take the global as ECX) -------------------------------------
+    SPartyInfo*              GetParty()                 { return &m_party; }            // 0x986F50
+    bool                     IsPartyActive() const      { return m_party.bActive != 0; } // 0x987070
+    SCharacterDerivedStats*  GetDerivedStats()          { return &m_derivedStats; }     // 0x987090
+    SGuildInfo*              GetGuild()                 { return &m_guild; }            // 0x9870D0
+    LWString*                GetLocalName()             { return &m_strLocalName; }     // 0x9870F0
+    DWORD                    GetAllianceMasterGuildId() const { return m_dwAllianceMasterGuildId; } // 0x987110
+    STrainingCampInfo*       GetTrainingCamp()          { return &m_camp; }             // 0x987130
+    DWORD                    GetSiegeGuildCount() const { return (DWORD)m_setSiegeGuilds.size(); } // 0x988A90
+
+    // 0x98C8E0: assign the local character name.
+    void SetLocalName(const wchar_t* pszName);
+    // 0x99A290: reset all the character data (logout / character select).
+    void ResetCharacterData();
+
+    // --- party -----------------------------------------------------------------------------
+    // 0x998BE0: free every member's name label, empty the member list, reset the leader / count.
+    void          ClearPartyMembers();
+    // 0x991E80 / 0x991EF0 / 0x991F60 / 0x992020 / 0x9920A0 / 0x992160: update the member dwPlayerId.
+    void          SetPartyMemberModelId(DWORD dwPlayerId, DWORD dwModelId);
+    void          SetPartyMemberLevel(DWORD dwPlayerId, DWORD dwLevel);
+    void          SetPartyMemberVitals(DWORD dwPlayerId, int nHealth, int nMaxHealth, int nMana, int nMaxMana);
+    void          SetPartyMemberGuildName(DWORD dwPlayerId, const LWString& strGuildName);
+    void          SetPartyMemberPosition(DWORD dwPlayerId, short nRegionId, short nX, short nY, short nZ,
+                                         DWORD dwExtra);
+    void          SetPartyMemberState(DWORD dwPlayerId, DWORD dwState1, DWORD dwState2);
+    // 0x9921E0 / 0x992260 / 0x992380: the member with that player id / name / window slot, or NULL.
+    SPartyMember* FindPartyPlayerById(DWORD dwPlayerId);
+    SPartyMember* FindPartyPlayerByName(const LWString& strName);
+    SPartyMember* FindPartyPlayerByIndex(int nSlotIndex);
+    // 0x992400: the nIndex-th member in list order, or NULL.
+    SPartyMember* GetPartyMemberByIndex(int nIndex);
+    // 0x992710: the window slot of the member named strName, -1 when there is none.
+    int           FindPartyMemberIndexByName(LWString strName);
+    // 0x9928F0 / 0x992940: whether the active party has that member.
+    bool          HasPartyMember(DWORD dwPlayerId);
+    bool          HasPartyMemberNamed(const LWString& strName);
+    // 0x9958A0: set the party master and move its member to the front of the list.
+    void          SetPartyLeader(DWORD dwLeaderId);
+
+    // --- friends -----------------------------------------------------------------------------
+    void          ClearFriends();                                                       // 0x9970E0
+    void          AddFriend(DWORD dwFriendId, const LWString& strName, DWORD dwRefObjId, BYTE byStatus); // 0x9971C0
+    void          RemoveFriend(DWORD dwFriendId);                                       // 0x997290
+    void          SetFriendStatus(DWORD dwFriendId, BYTE byStatus);                     // 0x997350
+    bool          HasFriendName(const LWString& strName);                               // 0x997410
+    SFriend*      FindFriend(DWORD dwFriendId);                                         // 0x997510
+    void          CopyFriends(LMap<DWORD, SFriend*>::Type& mapOut);                     // 0x997570
+
+    // --- stored entries ------------------------------------------------------------------------
+    void          ClearStoredEntries();                                                 // 0x992C10
+    void          AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged); // 0x992CA0
+    SStoredEntry* GetStoredEntry(BYTE byIndex);                                         // 0x992E00
+    void          CopyStoredEntries(LList<SStoredEntry*>::Type& listOut);               // 0x992E50
+    void          SetStoredEntryName(BYTE byIndex, const LWString& strName);            // 0x997840
+    void          RemoveStoredEntry(BYTE byIndex);                                      // 0x997870
+
+    // --- invitations ---------------------------------------------------------------------------
+    void          AddInvitation(DWORD dwValue00, BYTE byValue04, LWString strName, BYTE byValue24,
+                                BYTE byValue25, DWORD dwValue28, LWString strText);     // 0x993230
+    void          ClearInvitations();                                                   // 0x993360
+    void          CopyInvitations(LList<SInvitation*>::Type& listOut);                  // 0x9933E0
+
+    // --- guild ---------------------------------------------------------------------------------
+    void          RefreshAllianceGuildDisplay();                                        // 0x995BC0
+    void          ClearAllianceData();                                                  // 0x996C50
+    void          ClearAllGuildData();                                                  // 0x9990F0
+    DWORD         FindGuildMemberWithRole16();                                          // 0x995D00
+    DWORD         FindGuildMemberWithRole8();                                           // 0x995D70
+    void          CopyGuildMembers(LMap<DWORD, SGuildMember*>::Type& mapOut);           // 0x995DE0
+    bool          HasGuildMemberName(const LWString& strName);                          // 0x995ED0
+    LWString*     GetGuildMemberName(DWORD dwMemberId);                                 // 0x995FD0
+    SGuildMember* FindGuildMember(DWORD dwMemberId);                                    // 0x996040
+    SGuildMember* FindGuildMemberByName(const LWString& strName);                       // 0x9960A0
+    void          RemoveGuildMember(DWORD dwMemberId);                                  // 0x996540
+    void          SetGuildMemberName(DWORD dwMemberId, const LWString& strName);        // 0x996C20
+    bool          IsGuildMemberWithRole1(const LWString& strName);                      // 0x997EA0
+    bool          IsGuildMemberWithRole2(const LWString& strName);                      // 0x997ED0
+    bool          IsGuildMemberWithRole4(const LWString& strName);                      // 0x997F00
+    int           CountGuildMembersWithRole2()  { return CountGuildMembersWithRole(2); }   // 0x997FC0
+    int           CountGuildMembersWithRole4()  { return CountGuildMembersWithRole(4); }   // 0x998030
+    int           CountGuildMembersWithRole8()  { return CountGuildMembersWithRole(8); }   // 0x9980A0
+    int           CountGuildMembersWithRole16() { return CountGuildMembersWithRole(16); }  // 0x998110
+    int           CountGuildMembersWithRole32() { return CountGuildMembersWithRole(32); }  // 0x998180
+    // The shared body of the five counters above (each original is its own copy).
+    int           CountGuildMembersWithRole(BYTE byRole);
+
+    void            AddAllianceGuild(DWORD dwGuildId, BYTE byMemberCount, const LWString& strName,
+                                     const LWString& strMasterName, DWORD dwValue40, BYTE byValue44); // 0x999120
+    void            RemoveAllianceGuild(DWORD dwGuildId);                               // 0x996C70
+    bool            IsAllianceGuild(DWORD dwGuildId);                                   // 0x996D10
+    bool            IsAllianceGuildName(const LWString& strName);                       // 0x996D60
+    SAllianceGuild* FindAllianceGuild(DWORD dwGuildId);                                 // 0x996E70
+    SAllianceGuild* FindAllianceMasterGuild();                                          // 0x996ED0
+    bool            SetAllianceGuildName(DWORD dwGuildId, const LWString& strName);     // 0x996F30
+    bool            SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount);         // 0x996F60
+    bool            SetAllianceGuildValue44(DWORD dwGuildId, BYTE byValue);             // 0x996F80
+
+    void               AddHostileGuild(const SGuildWarDef& def, const LWString& strName); // 0x999260
+    void               RemoveHostileGuild(DWORD dwWarId);                               // 0x996FA0
+    bool               IsHostileGuild(DWORD dwWarId);                                   // 0x997030
+    SHostileGuildInfo* FindHostileGuild(DWORD dwWarId);                                 // 0x997080
+    SHostileGuildInfo* FindHostileGuildById(DWORD dwGuildId);                           // 0x992BA0
+    bool               IsHostileGuildName(const LWString& strName);                     // 0x992A90
+
+    // 0x998230: whether dwGuildId is in the siege guild set (+0x304; 0 never).
+    bool          IsSiegeGuild(DWORD dwGuildId);
+    // 0x998280: the relation code of a guild to the local character: 0xCD no fortress war, 0xC8 no
+    // guild, 0xC9 both siege, 0xCA only it, 0xCB ally / own, 0xCC other.
+    int           GetGuildRelationshipCode(DWORD dwGuildId);
+
+    // --- guild votes ---------------------------------------------------------------------------
+    SGuildVote*   FindVoteByType(BYTE byType);                                          // 0x99D640
+    void          AddVote(DWORD dwVoteId, BYTE byType, DWORD dwValue0C);                // 0x99D7E0
+    void          RemoveVote(DWORD dwVoteId);                                           // 0x99D8A0
+    DWORD         GetPendingVoteValue();                                                // 0x99DA70
+    SGuildVote*   FindVote(DWORD dwVoteId);                                             // 0x99DA90
+    void          ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex);     // 0x99DAF0
+    SGuildVote*   SetVoteValue0C(DWORD dwVoteId, DWORD dwValue);                        // 0x99DB20
+
+    // --- guild positions / the vector +0x320 ------------------------------------------------------
+    SGuildPositionRecord* FindLocalGuildPosition();                                     // 0x998480
+    LVector<DWORD>::Type GetValues320() const { return m_vec320; }                      // 0x998560 (a copy)
+
+    // --- reference flags (a bit vector per key) -------------------------------------------------
+    void          ClearReferenceFlags();                                                // 0x998640
+    bool          TestReferenceFlag(DWORD dwKey, DWORD nFlag);                          // 0x998590
+    void          AppendReferenceFlagWord(DWORD dwKey, DWORD dwWord);                   // 0x99BFF0
+    bool          SetReferenceFlags(DWORD dwKey, DWORD nWordIndex, DWORD dwBits);       // 0x99C130
+
+    // --- training camp ---------------------------------------------------------------------------
+    void          ClearTrainingCampValueMap();                                          // 0x98B1C0
+    void          ClearTrainingCampMembers();                                           // 0x992EC0
+    void          ResetTrainingCampState();                                             // 0x992FE0
+    bool          IsCategoryFull(BYTE byGrade);                                         // 0x993040
+    STrainingCampMember* FindTrainingCampMemberByName(const LWString& strName);         // 0x993120
+    STrainingCampMember* FindTrainingCampMemberByKey(DWORD dwMemberId);                 // 0x997AC0
+    void          AddTrainingCampMember(DWORD dwValue00, DWORD dwMemberId, DWORD dwValue08,
+                                        const LWString& strName, BYTE byValue44, BYTE byValue46,
+                                        DWORD dwValue48, DWORD dwValue4C, DWORD dwValue50,
+                                        DWORD dwValue54, BYTE byValue58, BYTE byValue59,
+                                        DWORD dwValue5C, BYTE byValue74, DWORD dwValue78,
+                                        WORD wValue7C, WORD wValue7E, WORD wValue80, WORD wValue82,
+                                        const LWString& strText);                       // 0x997900
+    void          UpdateTrainingCampMember(DWORD dwMemberId, LWString strText, WORD wValue7C,
+                                           WORD wValue7E, WORD wValue80, WORD wValue82,
+                                           DWORD dwValue78);                            // 0x997B20
+    void          RemoveTrainingCampMember(DWORD dwMemberId);                           // 0x997C10
+    bool          SetTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x997CA0
+    void          EraseTrainingCampValue(DWORD dwKey);                                  // 0x997D30
+    void          CopyTrainingCampValues(LMap<DWORD, STrainingCampValue*>::Type& mapOut); // 0x997DB0
+    STrainingCampValue* FindTrainingCampValue(DWORD dwKey);                             // 0x997E40
+    void          AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue);               // 0x999960
+
+    // Not ported yet (bodies dumped in work/GPT_tmp, see the queue note): AddPartyMember 0x99A2E0,
+    // RemovePartyMember 0x998CB0, SwapPartyMemberSlots 0x992490, CollectPartyObjects 0x998F70,
+    // AddGuildMember 0x9961A0, ReadGuildData 0x9965E0, ReadFriends 0x9993B0, ReadStoredEntries
+    // 0x9976A0, ReadAllianceGuilds 0x99A810, ReadHostileGuilds 0x99AB20, ReadTrainingCampMembers
+    // 0x999550, ReadTrainingCampData 0x99ACE0, ReadVoteResult 0x99D920, RecomputeGuildMemberRanks
+    // 0x99C3E0, BuildCharacterReferenceIndexes 0x99C5B0.
+
+public:
+    SPartyInfo                                      m_party;                   // +0x020
+    CPartyRegDataMgr                                m_partyReg;                // +0x080 (global 0xEEEC58)
+    SRTDunBlockSet                                  m_dunBlocks;               // +0x0DC
+    SGuildInfo                                      m_guild;                   // +0x148
+    SCharacterDerivedStats                          m_derivedStats;            // +0x200 (uninitialised by
+                                                                               //   the original; zeroed)
+    LWString                                        m_strLocalName;            // +0x224
+    DWORD                                           m_dwAllianceMasterGuildId; // +0x240 FindAllianceMasterGuild key
+                                                                               //   (CNIFAllianceSlot: orange row)
+    DWORD                                           m_dwAllianceId;            // +0x244 (cleared with +0x240)
+    DWORD                                           m_dw248;                   // +0x248
+    LMap<DWORD, SFriend*>::Type                     m_mapFriends;              // +0x24C
+    BYTE                                            m_bStoredEntriesLoaded;    // +0x258
+    BYTE                                            m_abyReserved259[3];
+    LList<SStoredEntry*>::Type                      m_listStoredEntries;       // +0x25C
+    STrainingCampInfo                               m_camp;                    // +0x268
+    LList<SInvitation*>::Type                       m_listInvitations;         // +0x2E4
+    DWORD                                           m_dw2F0;                   // +0x2F0 (not accessed)
+    LMap<DWORD, STrainingCampValue*>::Type          m_mapCampValues;           // +0x2F4
+    DWORD                                           m_dw300;                   // +0x300
+    LSet<DWORD>::Type                               m_setSiegeGuilds;          // +0x304
+    DWORD                                           m_dw310;                   // +0x310
+    LMap<LWString, SGuildPositionRecord*>::Type     m_mapGuildPositions;       // +0x314 keyed by the member name
+    LVector<DWORD>::Type                            m_vec320;                  // +0x320
+    LMap<DWORD, LVector<DWORD>::Type>::Type         m_mapReferenceFlags;       // +0x330
+
+};
+
+
+C_ASSERT(sizeof(CCharacterDependentData) == 0x33C);
+C_ASSERT(offsetof(CCharacterDependentData, m_party)                   == 0x020);
+C_ASSERT(offsetof(CCharacterDependentData, m_partyReg)                == 0x080);
+C_ASSERT(offsetof(CCharacterDependentData, m_dunBlocks)               == 0x0DC);
+C_ASSERT(offsetof(CCharacterDependentData, m_guild)                   == 0x148);
+C_ASSERT(offsetof(CCharacterDependentData, m_derivedStats)            == 0x200);
+C_ASSERT(offsetof(CCharacterDependentData, m_strLocalName)            == 0x224);
+C_ASSERT(offsetof(CCharacterDependentData, m_dwAllianceMasterGuildId) == 0x240);
+C_ASSERT(offsetof(CCharacterDependentData, m_mapFriends)              == 0x24C);
+C_ASSERT(offsetof(CCharacterDependentData, m_bStoredEntriesLoaded)    == 0x258);
+C_ASSERT(offsetof(CCharacterDependentData, m_listStoredEntries)       == 0x25C);
+C_ASSERT(offsetof(CCharacterDependentData, m_camp)                    == 0x268);
+C_ASSERT(offsetof(CCharacterDependentData, m_listInvitations)         == 0x2E4);
+C_ASSERT(offsetof(CCharacterDependentData, m_mapCampValues)           == 0x2F4);
+C_ASSERT(offsetof(CCharacterDependentData, m_setSiegeGuilds)          == 0x304);
+C_ASSERT(offsetof(CCharacterDependentData, m_mapGuildPositions)       == 0x314);
+C_ASSERT(offsetof(CCharacterDependentData, m_vec320)                  == 0x320);
+C_ASSERT(offsetof(CCharacterDependentData, m_mapReferenceFlags)       == 0x330);
+
+extern CCharacterDependentData g_charDependentData;   // 0x00EEEBD8
