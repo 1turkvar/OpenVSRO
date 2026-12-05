@@ -86,6 +86,9 @@ struct SInterfaceNetSenderView
     void SendAllianceExpel(DWORD dwGuildId);
     // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
     void SendEndGuildWar(DWORD dwWarId);
+    // 0x8231D0 (index SendOp7516): request 0x7516, wear free-PVP cape byCape (1 .. 5; 0 takes it off)
+    // (CNIFFreeBattlePvpSlot).
+    void SendFreePvpCape(BYTE byCape);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
     // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,

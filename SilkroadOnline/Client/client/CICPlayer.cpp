@@ -21,6 +21,7 @@
 #include "SPlayerSkillLists.h"
 #include "SSkillWndView.h"
 #include "CNIFFreeBattlePvp.h"
+#include "CNIFFreeBattlePvpSlot.h"
 #include "CCharacterDependentData.h"
 #include "CGInterface.h"
 #include "Landscape/MapEngine/SWorld.h"
@@ -81,13 +82,6 @@ extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPop
 extern void (__thiscall* CIFInventory_InitializeInventory)(CIFInventory* pInv, BYTE bySize, ULONGLONG qwGold); // 0x6B6620
 extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
-// The cape buttons of the free-PVP window (free; receiver = CNIFFreeBattlePvp::m_pCapeButtons).
-extern void (__thiscall* SetGameMenuBtnState0)(void* pButtons, BYTE bOn);                       // 0x5A5330
-extern void (__thiscall* SetGameMenuBtnState1)(void* pButtons, BYTE bOn);                       // 0x5A5350
-extern void (__thiscall* SetGameMenuBtnState2)(void* pButtons, BYTE bOn);                       // 0x5A5370
-extern void (__thiscall* SetGameMenuBtnState3)(void* pButtons, BYTE bOn);                       // 0x5A5390
-extern void (__thiscall* SetGameMenuBtnState4)(void* pButtons, BYTE bOn);                       // 0x5A53B0
-extern void (__thiscall* SetFiveButtonsState)(void* pButtons, BYTE bOn);                        // 0x5A54E0
 // CAutoPotion::UpdatePotionThreshold (unported; nKind 0 = HP, 1 = MP).
 extern void (__thiscall* CAutoPotion_UpdatePotionThreshold)(CAutoPotion* pPotion, int nKind);   // 0x82CDB0
 // The movement-mode request (free, cdecl).
@@ -434,7 +428,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         GetInterfaceObject()->KillTimer(dwTimer);
     CNIFFreeBattlePvp* pFrPvp = g_pCGInterface->GetFrPvpWnd();
     if (pFrPvp && pFrPvp->m_pCapeButtons)
-        SetFiveButtonsState(g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons, 1);
+        g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons->SetCapeChecksEnabled(1);
 
     // The free PVP state of the cape.
     if (m_byPvpCape == PVP_CAPE_NONE || m_byPvpCape == 0)
@@ -1298,14 +1292,14 @@ void CICPlayer::SetFreePvpIcons(int nIcon)
 
 void CICPlayer::SetCapeMenuButton(BYTE byCape)
 {
-    void* pButtons = g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons;
+    CNIFFreeBattlePvpSlot* pButtons = g_pCGInterface->GetFrPvpWnd()->m_pCapeButtons;
     switch (byCape)
     {
-    case 1: SetGameMenuBtnState0(pButtons, 1); break;
-    case 2: SetGameMenuBtnState1(pButtons, 1); break;
-    case 3: SetGameMenuBtnState2(pButtons, 1); break;
-    case 4: SetGameMenuBtnState3(pButtons, 1); break;
-    case 5: SetGameMenuBtnState4(pButtons, 1); break;
+    case 1: pButtons->SetRedCapeChecked(1); break;
+    case 2: pButtons->SetGrayCapeChecked(1); break;
+    case 3: pButtons->SetBlueCapeChecked(1); break;
+    case 4: pButtons->SetWhiteCapeChecked(1); break;
+    case 5: pButtons->SetYellowCapeChecked(1); break;
     default: break;
     }
 }

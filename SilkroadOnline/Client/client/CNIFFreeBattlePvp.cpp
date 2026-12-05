@@ -1,4 +1,5 @@
 #include "CNIFFreeBattlePvp.h"
+#include "CNIFFreeBattlePvpSlot.h"
 #include "CGInterface.h"                        // g_pCGInterface
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -88,7 +89,7 @@ int CNIFFreeBattlePvp::OnBindControls(const int* /*pInfo*/, const void* /*pArgum
     GetRect(&rc);
     rc.left = 0;
     rc.top = 0;
-    m_pCapeButtons = static_cast<CNIFWnd*>(FindChildById(CONTROL_CAPE_ROW));
+    m_pCapeButtons = static_cast<CNIFFreeBattlePvpSlot*>(FindChildById(CONTROL_CAPE_ROW));
     m_pToggleButton = static_cast<CNIFWnd*>(FindChildById(CONTROL_TOGGLE));
     m_pDragArea = static_cast<CNIFWnd*>(CGWnd::CreateWnd(this, &g_CNIFDragableAreaRuntimeClass, &rc,
                                                          CONTROL_DRAG_AREA, 0));

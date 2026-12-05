@@ -28162,3 +28162,31 @@ sro_client	0x6cada0	sub_6CADA0	CIFStallNetworkSlot::SetEntry
 sro_client	0x6cb340	sub_6CB340	CIFStallNetworkSlot::SetSelected
 sro_client	0x6cb3d0	sub_6CB3D0	CIFStallNetworkSlot::ClearEntry
 sro_client	0x6ca610	sub_6CA610	CIFStallNetworkSlot::HasEntry (inline)
+sro_client	0x5a4fc0	sub_5A4FC0	CNIFFreeBattlePvpSlot::CNIFFreeBattlePvpSlot
+sro_client	0x5a5000	sub_5A5000	CNIFFreeBattlePvpSlot::~CNIFFreeBattlePvpSlot
+sro_client	0x5a55c0	sub_5A55C0	CNIFFreeBattlePvpSlot::`scalar deleting destructor'
+sro_client	0x5a5530	sub_5A5530	CNIFFreeBattlePvpSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5a5550	sub_5A5550	CNIFFreeBattlePvpSlot::CreateObject
+sro_client	0x5a4f90	sub_5A4F90	CNIFFreeBattlePvpSlot::DestroyObject
+sro_client	0x5a4ff0	sub_5A4FF0	CNIFFreeBattlePvpSlot::GetClassMetadataAddress
+sro_client	0x5a5540	sub_5A5540	CNIFFreeBattlePvpSlot::GetClassMetadataValue
+sro_client	0x5a4fb0	sub_5A4FB0	CNIFFreeBattlePvpSlot::GetSharedDispatchMetadata
+sro_client	0x5a5020	sub_5A5020	CNIFFreeBattlePvpSlot::OnCreate
+sro_client	0x5a5030	sub_5A5030	CNIFFreeBattlePvpSlot::SetVisible
+sro_client	0x5a5040	sub_5A5040	CNIFFreeBattlePvpSlot::CloseWindow
+sro_client	0x5a5050	sub_5A5050	CNIFFreeBattlePvpSlot::OnBindControls
+sro_client	0x5a5670	sub_5A5670	CNIFFreeBattlePvpSlot::OnRedCapeClicked
+sro_client	0x5a5860	sub_5A5860	CNIFFreeBattlePvpSlot::OnGrayCapeClicked
+sro_client	0x5a5a50	sub_5A5A50	CNIFFreeBattlePvpSlot::OnBlueCapeClicked
+sro_client	0x5a5c40	sub_5A5C40	CNIFFreeBattlePvpSlot::OnWhiteCapeClicked
+sro_client	0x5a5e30	sub_5A5E30	CNIFFreeBattlePvpSlot::OnYellowCapeClicked
+sro_client	0x5a6020	sub_5A6020	CNIFFreeBattlePvpSlot::OnCancelClicked
+sro_client	0x5a5330	sub_5A5330	CNIFFreeBattlePvpSlot::SetRedCapeChecked
+sro_client	0x5a5350	sub_5A5350	CNIFFreeBattlePvpSlot::SetGrayCapeChecked
+sro_client	0x5a5370	sub_5A5370	CNIFFreeBattlePvpSlot::SetBlueCapeChecked
+sro_client	0x5a5390	sub_5A5390	CNIFFreeBattlePvpSlot::SetWhiteCapeChecked
+sro_client	0x5a53b0	sub_5A53B0	CNIFFreeBattlePvpSlot::SetYellowCapeChecked
+sro_client	0x5a54e0	sub_5A54E0	CNIFFreeBattlePvpSlot::SetCapeChecksEnabled
+sro_client	0x5a53d0	sub_5A53D0	CNIFFreeBattlePvpSlot::IsCapeChecked (inline, cape 1)
+sro_client	0x5a5440	sub_5A5440	CNIFFreeBattlePvpSlot::SetCapeRequested (inline, cape 1)
+sro_client	0x5a5490	sub_5A5490	CNIFFreeBattlePvpSlot::IsCapeRequested (inline, cape 1)
