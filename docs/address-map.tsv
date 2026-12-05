@@ -35465,3 +35465,38 @@ sro_client	0x764f50	sub_764F50	CIFTaxManagement::OnCollectTaxClicked
 sro_client	0x764f70	sub_764F70	CIFTaxManagement::OnChangeTaxClicked
 sro_client	0x764fa0	sub_764FA0	CIFTaxManagement::OnTaxInfoReceived
 sro_client	0x764540	sub_764540	CIFTaxManagement::~CIFTaxManagement (scalar deleting)
+sro_client	0x71f5e0	sub_71F5E0	CIFChattingBlocking::CIFChattingBlocking
+sro_client	0x71f4e0	sub_71F4E0	CIFChattingBlocking::~CIFChattingBlocking
+sro_client	0x71f6f0	sub_71F6F0	CIFChattingBlocking::CreateObject
+sro_client	0x71ce30	sub_71CE30	CIFChattingBlocking::DestroyObject
+sro_client	0x71f5b0	sub_71F5B0	CIFChattingBlocking::GetClassMetadataAddress
+sro_client	0x71f5d0	sub_71F5D0	CIFChattingBlocking::GetClassMetadataValue
+sro_client	0x71ce50	sub_71CE50	CIFChattingBlocking::GetSharedDispatchMetadata
+sro_client	0x71ce60	sub_71CE60	CIFChattingBlocking::ReturnMinusOneForArgument
+sro_client	0x71ce90	sub_71CE90	CIFChattingBlocking::CloseNameInput
+sro_client	0x71d150	sub_71D150	CIFChattingBlocking::UpdateBlockedCount
+sro_client	0x71d190	sub_71D190	CIFChattingBlocking::OpenNameInput
+sro_client	0x71d340	sub_71D340	CIFChattingBlocking::OnAddClicked
+sro_client	0x71d5f0	sub_71D5F0	CIFChattingBlocking::ShowDeleteConfirmation
+sro_client	0x71d980	sub_71D980	CIFChattingBlocking::OnCreate
+sro_client	0x71dba0	sub_71DBA0	CIFChattingBlocking::OnDeleteClicked
+sro_client	0x71df90	sub_71DF90	CIFChattingBlocking::FindUnusedSlotId
+sro_client	0x71e8c0	sub_71E8C0	CIFChattingBlocking::AddBlockedName
+sro_client	0x71ec80	sub_71EC80	CIFChattingBlocking::RemoveBlockedName
+sro_client	0x71ef00	sub_71EF00	CIFChattingBlocking::OnSlotClicked
+sro_client	0x71f030	sub_71F030	CIFChattingBlocking::OnNameInputResult
+sro_client	0x71f110	sub_71F110	CIFChattingBlocking::OnDeleteConfirmationResult
+sro_client	0x71f7d0	sub_71F7D0	CIFChattingBlockingSlot::CIFChattingBlockingSlot
+sro_client	0x71f850	sub_71F850	CIFChattingBlockingSlot::~CIFChattingBlockingSlot
+sro_client	0x71f8b0	sub_71F8B0	CIFChattingBlockingSlot::CreateObject
+sro_client	0x71f760	sub_71F760	CIFChattingBlockingSlot::DestroyObject
+sro_client	0x71f820	sub_71F820	CIFChattingBlockingSlot::GetClassMetadataAddress
+sro_client	0x71f840	sub_71F840	CIFChattingBlockingSlot::GetClassMetadataValue
+sro_client	0x71f940	sub_71F940	CIFChattingBlockingSlot::OnCreate
+sro_client	0x71f780	sub_71F780	CIFChattingBlockingSlot::DispatchInputTree
+sro_client	0x71fb60	sub_71FB60	CIFChattingBlockingSlot::SetSelected
+sro_client	0x71f9e0	sub_71F9E0	CIFChattingBlockingSlot::SetBlockedName
+sro_client	0x71fad0	sub_71FAD0	CIFChattingBlockingSlot::ClearBlockedName
+sro_client	0x71f6d0	sub_71F6D0	CIFChattingBlocking::~CIFChattingBlocking (scalar deleting)
+sro_client	0x71f920	sub_71F920	CIFChattingBlockingSlot::~CIFChattingBlockingSlot (scalar deleting)
+sro_client	0x71d5b0	sub_71D5B0	CIFChattingBlockingSlot::GetBlockedName

@@ -1946,6 +1946,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyReinforce.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChattingBlocking.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChattingBlockingSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsole.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsoleObj.obj \
