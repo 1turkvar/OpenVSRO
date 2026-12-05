@@ -34680,3 +34680,4 @@ sro_client	0x674b00	sub_674B00	CIFSlotWithHelp::ResetAllSlotAlpha
 sro_client	0x680fa0	sub_680FA0	CIFSlotWithHelp::StubReturnZero29
 sro_client	0x684740	sub_684740	CIFSlotWithHelp::AppendCosItemHelp
 
+sro_client	0x67eec0	sub_67EEC0	CIFSlotWithHelp::AppendItemRequirements
