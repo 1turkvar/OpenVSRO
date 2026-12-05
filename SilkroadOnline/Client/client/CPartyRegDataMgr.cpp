@@ -11,10 +11,10 @@
 
 // --- Foreign dependencies (owners not yet ported; typed views / externs, address in a comment) ---
 
-// The global CPartyRegData object pool. ClearRegistrations returns each mapped registration to it.
-// The inserter that calls New() lives in another module, so only Delete() is used here. Its own
-// static ctor/dtor (0x97BFE0 / 0x97C000) are the pool's, not part of this class.
-extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;   // 0xEEEB80
+// 0xEEEB80: the global CPartyRegData object pool (its static constructor / destructor 0x97BFE0 /
+// 0x97C000 are the pool's). The party-match list answer allocates the pages from it; ClearRegistrations
+// and SetPageRegistrations return them.
+CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;
 
 // The local character is the real CICPlayer (g_pLocalPlayer, CICPlayer.h): its name and the country of
 // its effective reference record (slot 36, CICharactor::GetEffectiveReferenceData).

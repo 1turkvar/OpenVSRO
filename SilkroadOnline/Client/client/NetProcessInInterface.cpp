@@ -86,8 +86,6 @@
 // free in the index): dropped / the next queued registration asked (false: none left).
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
-// The global CPartyRegData pool (copied from CPartyRegDataMgr.cpp); the list answer makes the pages.
-extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;              // 0xEEEB80
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.

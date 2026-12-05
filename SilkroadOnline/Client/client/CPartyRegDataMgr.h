@@ -5,6 +5,7 @@
 
 #include "BSLib/PoolStl.h"          // LMap<K,V>::Type
 class CMsgStreamBuffer;
+#include "EngineCommon/MemPool.h"   // CMemPool (g_poolPartyRegData)
 #include "client/CPartyRegData.h"   // SPartyRegEntry (the +0x08 entry), CPartyRegData (the map value)
 
 // SPartyRegPacket (0x28): the party-registration request the packet handlers build on their own stack
@@ -77,3 +78,6 @@ C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_byPageCount) == 0x05);
 C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_entry) == 0x08);
 C_ASSERT(FIELD_OFFSET(CPartyRegDataMgr, m_mapRegistrations) == 0x50);
 C_ASSERT(sizeof(CPartyRegDataMgr) == 0x5C);
+
+// 0xEEEB80: the CPartyRegData pool (defined in CPartyRegDataMgr.cpp).
+extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;
