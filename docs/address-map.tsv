@@ -35883,3 +35883,39 @@ sro_client	0xa04470	sub_A04470	SRegionCell::~SRegionCell (implicit: the three ve
 sro_client	0xa09d00	sub_A09D00	SRegionCache::~SRegionCache (implicit: the cells, the hash map, the texture)
 sro_client	0x6c7a20	sub_6C7A20	SStallNetworkEntry::SStallNetworkEntry (implicit copy constructor)
 sro_client	0x9a1650	sub_9A1650	CMemPool<0x434F533030310000,SCOSInfo,1,1>::New (g_poolCosInfo)
+sro_client	0x45d960	sub_45D960	CRTNavMeshTerrain::GetCell
+sro_client	0x40ab50	sub_40AB50	CRTNavEdgeInternal::CRTNavEdgeInternal (implicit copy constructor)
+sro_client	0x4107e0	sub_4107E0	CRTNavEdgeInternal::~CRTNavEdgeInternal (inline vftable store; the EH unwind copy)
+sro_client	0x43dc40	sub_43DC40	_SDunBlock::ReadLinkedBlocks
+sro_client	0x431d60	sub_431D60	CInstPool<5644784052317847552,CRTNavMeshObj,1000,1>::DestroyFreeInstances
+sro_client	0x42fa30	sub_42FA30	SNavMeshInst::~SNavMeshInst (implicit: the 6-byte entry vector +0xA4)
+sro_client	0x40ada0	sub_40ADA0	NavEdgeGlobal::NavEdgeGlobal (implicit copy constructor)
+sro_client	0x40d710	sub_40D710	NavEdgeGlobal::operator= (implicit)
+sro_client	0x414b90	sub_414B90	SNavBuildRecord3C::SNavBuildRecord3C (implicit copy constructor)
+sro_client	0x41d880	sub_41D880	SNavBuildRecord3C::SNavBuildRecord3C (implicit copy constructor, second copy)
+sro_client	0x45d9f0	sub_45D9F0	SNavBuildRecord3C::SetVertices
+sro_client	0x45da00	sub_45DA00	SNavBuildRecord3C::SetCells
+sro_client	0x45db40	sub_45DB40	SNavBuildRecord3C::GetCellCount
+sro_client	0x44c6d0	sub_44C6D0	CRTNavCellTri::IsFree
+sro_client	0x457390	sub_457390	CRTNavCellTri::CRTNavCellTri (implicit copy constructor)
+sro_client	0x45bf60	sub_45BF60	CRTNavCellTri::Slot02
+sro_client	0x45dc10	sub_45DC10	CRTNavCellTri::SetVertices
+sro_client	0x45dc50	sub_45DC50	CRTNavCellTri::m_dw08 store (inline in CRTNavMeshObj::CollapseEdges)
+sro_client	0x448540	sub_448540	SNavObjGrid::Load
+sro_client	0x402d50	sub_402D50	CRTNavMeshTerrain::`scalar deleting destructor'
+sro_client	0x4030e0	sub_4030E0	CRTNavMeshTerrain::ResetForPool
+sro_client	0x403320	sub_403320	CRTNavMeshTerrain::LinkEdges
+sro_client	0x4033e0	sub_4033E0	CRTNavMeshTerrain::RemoveNonInternalCellEdges
+sro_client	0x4071a0	sub_4071A0	CRTNavCellQuad::CRTNavCellQuad (implicit)
+sro_client	0x40abf0	sub_40ABF0	CRTNavCellQuad::CRTNavCellQuad (implicit copy constructor)
+sro_client	0x40e930	sub_40E930	CRTNavCell::Slot02 (the CRTNavCellQuad vftable's copy, al 1)
+sro_client	0x447110	sub_447110	CRTNavCellQuad::~CRTNavCellQuad (implicit body; scalar deleting 0x407280)
+sro_client	0x43c630	sub_43C630	CRTNavMeshDungeon::GetValue7C
+sro_client	0x43dd50	sub_43DD50	_SDunBlock::FindNearestHit
+sro_client	0x43e410	sub_43E410	CRTNavMeshDungeon::IsSameEdgeInWorld
+sro_client	0x43ed30	sub_43ED30	CRTNavMeshDungeon::LinkBlockEdges
+sro_client	0x43ef90	sub_43EF90	CRTNavMeshDungeon::FindBlockIndex
+sro_client	0x43f120	sub_43F120	CRTNavMeshDungeon::FindHeight
+sro_client	0x43f8f0	sub_43F8F0	CRTNavMeshDungeon::Slot08
+sro_client	0x43fa30	sub_43FA30	CRTNavMeshDungeon::Activate
+sro_client	0x446980	sub_446980	SNavDungeonGrid::SNavDungeonGrid
