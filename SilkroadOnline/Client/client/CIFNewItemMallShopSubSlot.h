@@ -60,7 +60,7 @@ public:
     void SetSpecialText(LWString strTextKey);
 
 public:
-    DWORD               m_dw36C;        // +0x36C (ctor 0, not read)
+    int                 m_nColumnPageId;    // +0x36C the shop panel's column page of this button (ctor 0)
     CIFStatic*          m_pLabel;       // +0x370 control 700
     SRefShopTabData*    m_pShopTab;     // +0x374 SetShopTab
 

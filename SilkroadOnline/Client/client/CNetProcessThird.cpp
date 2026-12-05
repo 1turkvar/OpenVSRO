@@ -57,6 +57,9 @@
 #include "CNIFOpenMarketAlramWnd.h"
 #include "CNIFPageManager.h"
 #include "SMarketEntry.h"
+#include "CIFNewItemMall.h"               // the history window ids
+#include "CNIFSilkBuyList.h"
+#include "CNIFSilkRecieveList.h"
 
 // --- unported callees ---
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
@@ -350,7 +353,7 @@ namespace
         { 0x3209, &CNetProcessThird::OnInterfaceIconSet },  // 0x898F80
         { 0x320A, &CNetProcessThird::OnInterfaceIconSet },  // 0x898FF0
         { 0x320B, &CNetProcessThird::OnInterfaceIconCleared },  // 0x899060
-        { 0xB11A, NULL },  // 0x8990C0
+        { 0xB11A, &CNetProcessThird::OnSilkHistory },  // 0x8990C0
         { 0x3159, &CNetProcessThird::OnSkillStateAdded },  // 0x8992B0
         { 0x315A, &CNetProcessThird::OnSkipStateRecord },  // 0x899350
         { 0x315B, &CNetProcessThird::OnSkillStateRemoved },  // 0x8993B0
@@ -507,6 +510,55 @@ void CNetProcessThird::OnInterfaceIconCleared(CMsgStreamBuffer* pMsg)
     *pMsg >> dwUnused;
     *pMsg >> dwId;
     g_pCGInterface->SendMessageByType(INTERFACE_MESSAGE_ICON, dwId, 0, 0, 0, 1, 0);
+}
+
+// 0x8990C0 [0xB11A]
+void CNetProcessThird::OnSilkHistory(CMsgStreamBuffer* pMsg)
+{
+    BYTE byList = 0;
+    BYTE byUnused = 0;
+    BYTE byResult = 0;
+    *pMsg >> byList;
+    *pMsg >> byUnused;
+    *pMsg >> byResult;
+    if ( byResult )
+        return;
+    WORD wCount = 0;
+    *pMsg >> wCount;
+    DWORD dwAmount = 0;
+    DWORD dwDate = 0;
+    if ( byList == 1 )
+    {
+        CNIFSilkBuyList* pList = static_cast<CNIFSilkBuyList*>(
+            g_NInterfaceResource.GetInterface(CIFNewItemMall::WINDOW_PURCHASE_HISTORY));   // 0x7D6E30 (inline)
+        pList->m_mapRecords.clear();
+        for ( WORD i = 0; i < wCount; ++i )
+        {
+            *pMsg >> dwAmount;
+            *pMsg >> dwDate;
+            pList->AddRecord(i, dwAmount, dwDate);
+        }
+        if ( !wCount )
+            pList->ShowNotInquired();
+        pList->UpdateScrollRange();
+        pList->RefreshRows();
+    }
+    else
+    {
+        CNIFSilkRecieveList* pList = static_cast<CNIFSilkRecieveList*>(
+            g_NInterfaceResource.GetInterface(CIFNewItemMall::WINDOW_RECEIVE_HISTORY));    // 0x7D6E20 (inline)
+        pList->m_mapRecords.clear();
+        for ( WORD i = 0; i < wCount; ++i )
+        {
+            *pMsg >> dwAmount;
+            *pMsg >> dwDate;
+            pList->AddRecord(i, dwAmount, dwDate, byList);
+        }
+        if ( !wCount )
+            pList->ShowNotInquired();
+        pList->UpdateScrollRange();
+        pList->RefreshRows(byList);
+    }
 }
 
 // 0x8992B0 [0x3159]
