@@ -14,6 +14,9 @@
 #include "CCOSDataMgr.h"
 #include "CIFCOS.h"
 #include "CIFInventory.h"
+#include "CCObjCharacter.h"
+#include "SEquipmentWndView.h"            // CIFEquipment (unported): the preview model
+#include "CItemEffect.h"
 #include "CGEffSoundBody.h"             // g_pSoundBody
 #include "CICUser.h"                    // g_CICUserRuntimeClass
 #include "Data/CCharacterData.h"        // SCharacterRecord
@@ -51,6 +54,10 @@ extern void (__thiscall* CIFStorageRoom_SetGold)(CIFWnd* pStorage, __int64 nGold
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
+// 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
+extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
+// 0x6A1D50 (CIFMainPopup): its second panel, the equipment window.
+extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
@@ -122,6 +129,8 @@ extern void (__thiscall* CIFStorageRoom_SetLoaded)(CIFWnd* pStorage, BYTE bLoade
 // 0x4F6F40 (owner of 0x00EE75C4 unresolved; ECX unused): message 0x3013 hides the arena window when
 // the local player is in no event team. Always 1.
 extern int (__thiscall* sub_4F6F40)(LMap<DWORD, DWORD>::Type* pOwner, DWORD dwMsgId, int nParam);   // 0x4F6F40
+// 0xA950A0: the id of the skill code name pszName (*pFound: found).
+extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
 // 0x9ECDB0: the 3D distance from pFrom to pTo; pOutDelta optional.
 extern float ComputeRegionDistance3D(const NavPlace* pFrom, const NavPlace* pTo, Vector3* pOutDelta);
 
@@ -173,6 +182,37 @@ namespace
     const WORD  MSG_STORAGE_OPEN_ACK    = 0x7046;   // the answer of HandleStorageItemList
     const BYTE  STORAGE_ACTION_OPENED   = 3;
     const DWORD MSG_CHARACTER_DATA      = 0x3013;   // the own character's data (sub_4F6F40)
+
+    const BYTE  PET_STATE_GOLD_PET      = 1;        // OnPetStateUpdate kinds
+    const BYTE  PET_STATE_CASH_PET      = 2;
+    const BYTE  COS_TYPE_CASH_PET       = 2;        // SCOSInfo::byType
+    const BYTE  COS_TYPE_GOLD_PET       = 3;
+    const int   ASSERT_LINE_CASH_PET    = 3587;
+    const int   ASSERT_LINE_GOLD_PET    = 3606;
+    const int   COS_CONTROL_PET_STATE   = 6;        // CIFCOSManager::RelayFlagToActiveCOSControl
+    const int   ASSERT_LINE_ITEM_EQUIPPED   = 2142; // the GetGidObjectChecked lines of 0x3038 / 0x3039
+    const int   ASSERT_LINE_ITEM_UNEQUIPPED = 2220;
+    const BYTE  ITEM_EFFECT_EQUIP       = 0;        // CItemEffect::AttachEffect categories
+    const BYTE  ITEM_EFFECT_UNEQUIP     = 1;
+
+    // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
+    struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
+
+    // An avatar / time-limited equipment (TypeID 3-1-13 / 3-1-14): it only changes the item visuals.
+    bool IsAvatarItem(const SObjectDefinition* pItem)
+    {
+        STypeID typeId(pItem->wTypeBits);
+        return typeId.IsTypeId_3_1_13() || typeId.IsTypeId_3_1_14();
+    }
+
+    // The set-item effect on pUser (system skill pszEffect) with its interface sound.
+    void PlaySetItemEffect(CICUser* pUser, const wchar_t* pszEffect, const wchar_t* pszSound)
+    {
+        CIEntity* pDeco = g_pfnCreateSkillDeco();
+        StartSkillActionById(pDeco, 0, pUser, ResolveNameToId(pszEffect, NULL), 0, 1, 0);
+        pUser->AddAttachedEntity(pDeco);
+        g_pSoundBody->PlayUiSound(pszSound);
+    }
 
     // The process the local-time / weather handlers write (the current one: the CPSMission).
     SGameProcessView* GetCurrentMission()
@@ -1083,4 +1123,156 @@ void CNetProcessIn::OnCosAdded(CMsgStreamBuffer* pMsg)
     CIFCOSManager_AddCOS(g_pCGInterface->GetCosManagerWnd(), pMsg);
     if ( CIFCOS* pCos = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
         pCos->SetCosId(g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId, COS_TAB_SUMMONED);   // 0x99DE40
+}
+
+// 0x8A7D20 [0xB420]
+void CNetProcessIn::OnPetStateUpdate(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(12, wError, kSystemMessageColor, 0, 1);
+        return;
+    }
+    if ( byResult != 1 )
+        return;
+    DWORD dwCosId = 0;
+    BYTE  byKind = 0;
+    DWORD dwState = 0;
+    *pMsg >> dwCosId;
+    *pMsg >> byKind;
+    *pMsg >> dwState;
+    if ( !dwCosId )
+        return;
+    SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+    if ( !pCos )
+        return;
+    if ( byKind == PET_STATE_CASH_PET )
+    {
+        if ( pCos->byType != COS_TYPE_CASH_PET                                    // inline 0x99DD80
+             && !BSAssertDialog(ASSERT_LINE_CASH_PET, kSourceFile, "pCOSInfo->IsCashPet()") )
+            __debugbreak();
+        DWORD dwOldState = pCos->dwField163A8;
+        if ( static_cast<char>(dwOldState) >= 0 && static_cast<char>(dwState) < 0 )
+            pCos->dwField163B4 = 0;
+        if ( dwOldState == dwState )
+            return;
+        pCos->dwField163A8 = dwState;
+        CIFCOS* pCosWnd = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true));
+        if ( !pCosWnd )
+            return;
+        DWORD dwShownCosId = 0;
+        if ( *pCosWnd->GetCosId(&dwShownCosId) != dwCosId || !pCosWnd->IsSetupWindowVisible() )
+            return;
+        CIFWnd* pSetup = pCosWnd->GetSetupWnd();
+        if ( reinterpret_cast<SCosSetupWndView*>(pSetup)->dwCosId == dwCosId )   // inline 0x7A83D0
+            CIFCOSSetup_SetPet(pSetup, dwCosId);
+    }
+    else if ( byKind == PET_STATE_GOLD_PET )
+    {
+        if ( pCos->byType != COS_TYPE_GOLD_PET                                    // inline 0x99DD70
+             && !BSAssertDialog(ASSERT_LINE_GOLD_PET, kSourceFile, "pCOSInfo->IsGoldPet()") )
+            __debugbreak();
+        if ( pCos->dwField163A8 != dwState )
+        {
+            pCos->dwField163A8 = dwState;
+            CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_CONTROL_PET_STATE);
+        }
+    }
+}
+
+// 0x8A9260 [0x3038]
+void CNetProcessIn::OnItemEquipped(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  bySlot = 0;
+    DWORD dwItemId = 0;
+    BYTE  byPlus = 0;
+    *pMsg >> dwGID;
+    *pMsg >> bySlot;                             // (not used: the slot comes from the item's type)
+    *pMsg >> dwItemId;
+    SObjectDefinition* pItem = g_GlobalDataManager.FindObjectRecordById(dwItemId);
+    STypeID typeId(pItem->wTypeBits);
+    if ( typeId.IsItem() && typeId.GetTID2() == 1 )   // equipment carries its plus value
+        *pMsg >> byPlus;
+    CICUser* pUser = static_cast<CICUser*>(
+        CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_ITEM_EQUIPPED));
+    int nEquipSlot = GetEquipSlotFromTypeId(pItem->wTypeBits);
+    bool bAvatarItem = typeId.IsTypeId_3_1_13() || typeId.IsTypeId_3_1_14();
+    if ( bAvatarItem )
+        pUser->ApplyItemVisualChange(dwItemId);
+    else
+        pUser->SetEquipVisual(nEquipSlot, dwItemId, byPlus);
+    pUser->RefreshModel();
+    if ( CItemEffect::GetInstance()->AttachEffect(ITEM_EFFECT_EQUIP, pItem->strCodeName, pItem->wTypeBits, pUser) )
+        return;
+
+    CCObjCharacter* pModel = static_cast<CCObjCharacter*>(pUser->m_pAnimation);
+    if ( pModel->m_bSetModelsApplied == 1 )
+    {
+        PlaySetItemEffect(pUser, L"ITEM_SETITEM_ACTIVE", L"snd_setitem_active");
+        pModel->m_bSetModelsApplied = 0;
+    }
+    else if ( pModel->m_bSetModelsRestored == 1 )
+    {
+        PlaySetItemEffect(pUser, L"ITEM_SETITEM_DEACTIVE", L"snd_setitem_deactive");
+        pModel->m_bSetModelsRestored = 0;
+    }
+    if ( dwGID != g_dwLocalPlayerGID )
+        return;
+
+    // The preview model of the equipment window follows.
+    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
+    CCObjCharacter& preview = SEquipmentWndView::From(pEquipment)->previewModel;
+    preview.m_pAnim->QueueFilteredStopCommand(-1, 1);
+    if ( bAvatarItem )
+        preview.AddItemVisuals(dwItemId);
+    else
+        preview.SetEquipVisual(nEquipSlot, dwItemId, byPlus, 0);
+    preview.RefreshAnimation();
+    preview.PlayNamedAnimationWithFallback(const_cast<LString*>(preview.GetAnimationSetName()), 0, 0, 0, 0, 1.0f, 1.0f);
+}
+
+// 0x8A9560 [0x3039]
+void CNetProcessIn::OnItemUnequipped(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwGID = 0;
+    BYTE  bySlot = 0;
+    DWORD dwItemId = 0;
+    *pMsg >> dwGID;
+    *pMsg >> bySlot;
+    *pMsg >> dwItemId;
+    CICUser* pUser = static_cast<CICUser*>(
+        CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_ITEM_UNEQUIPPED));
+    SObjectDefinition* pItem = g_GlobalDataManager.FindObjectRecordById(dwItemId);
+    if ( pItem && IsAvatarItem(pItem) )
+        pUser->RemoveItemVisuals(dwItemId);
+    else
+        pUser->SetEquipVisual(bySlot, 0, 0);
+    pUser->RefreshModel();
+    // BUG(CL-1930): pItem is used here without the NULL test above (an unknown item id crashes).
+    if ( CItemEffect::GetInstance()->AttachEffect(ITEM_EFFECT_UNEQUIP, pItem->strCodeName, pItem->wTypeBits, pUser) )
+        return;
+
+    CCObjCharacter* pModel = static_cast<CCObjCharacter*>(pUser->m_pAnimation);
+    if ( pModel->m_bSetModelsRestored == 1 )
+    {
+        PlaySetItemEffect(pUser, L"ITEM_SETITEM_DEACTIVE", L"snd_setitem_deactive");
+        pModel->m_bSetModelsRestored = 0;
+    }
+    if ( dwGID != g_dwLocalPlayerGID )
+        return;
+
+    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(g_pCGInterface->GetMainPopup());
+    CCObjCharacter& preview = SEquipmentWndView::From(pEquipment)->previewModel;
+    SObjectDefinition* pPreviewItem = g_GlobalDataManager.FindObjectRecordById(dwItemId);
+    if ( pPreviewItem && IsAvatarItem(pPreviewItem) )
+        preview.RemoveItemVisuals(dwItemId);
+    else
+        preview.SetEquipVisual(bySlot, 0, 0, 0);
+    preview.RefreshAnimation();
+    preview.PlayNamedAnimationWithFallback(const_cast<LString*>(preview.GetAnimationSetName()), 0, 0, 0, 0, 1.0f, 1.0f);
 }

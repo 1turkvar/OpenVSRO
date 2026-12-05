@@ -28197,3 +28197,6 @@ sro_client	0x8a59e0	OnPacketSkillBeginCast	CNetProcessIn::OnSkillCast
 sro_client	0x8a5da0	OnPacketSkillCastResult	CNetProcessIn::OnOwnBuffStarted
 sro_client	0x8a5fd0	OnPacketSkillResult	CNetProcessIn::OnSkillActionResult
 sro_client	0x8a4920	GetOtherPartyMemberId	CNetProcessIn::GetChainRootSkillId (file-local)
+sro_client	0x8a7d20	OnPacketPetStateUpdate	CNetProcessIn::OnPetStateUpdate
+sro_client	0x8a9260	OnPacketEquipItemSetEffect	CNetProcessIn::OnItemEquipped
+sro_client	0x8a9560	OnPacketUnequipItem	CNetProcessIn::OnItemUnequipped

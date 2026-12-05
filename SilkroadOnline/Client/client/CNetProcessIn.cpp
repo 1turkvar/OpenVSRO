@@ -70,7 +70,7 @@ namespace
         { 0x30CA, &CNetProcessIn::OnObjectKindAndPk },
         { 0xB116, &CNetProcessIn::OnResultError12Only2 },
         { 0xB117, NULL },  // 0x8A7B80
-        { 0xB420, NULL },  // 0x8A7D20
+        { 0xB420, &CNetProcessIn::OnPetStateUpdate },
         { 0x30D4, NULL },  // 0x889D90
         { 0x3054, &CNetProcessIn::OnLevelUpEffect },
         { 0x3056, NULL },  // 0x8A97C0
@@ -109,8 +109,8 @@ namespace
         { 0xB203, NULL },  // 0x880E90
         { 0xB202, NULL },  // 0x880DB0
         { 0xB034, NULL },  // 0x87F370
-        { 0x3038, NULL },  // 0x8A9260
-        { 0x3039, NULL },  // 0x8A9560
+        { 0x3038, &CNetProcessIn::OnItemEquipped },
+        { 0x3039, &CNetProcessIn::OnItemUnequipped },
         { 0x3036, &CNetProcessIn::OnObjectHeadingByte },
         { 0xB03E, NULL },  // 0x880A20
         { 0xB03F, &CNetProcessIn::OnResultError13 },

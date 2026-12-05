@@ -224,6 +224,8 @@ public:
     // 0x8A7C50 (part of OnMyCharacterEntered): the quick-bar list for the under-menu bar; a marker byte
     // other than 7 discards it.
     void ReadPendingQuickSlots(CMsgStreamBuffer* pMsg);
+    // 0x8A7D20 [0xB420]: a pet state: the cash pet's flags (its setup page follows) or the gold pet's state.
+    void OnPetStateUpdate(CMsgStreamBuffer* pMsg);
     // 0x8A7EE0 [0x30DC]: flag 1 shows the bless effect on the selected character.
     void OnSelectedObjectEffect(CMsgStreamBuffer* pMsg);
     // 0x8A85B0 (cdecl): the camera preset of config\cameradata.txt for place (operator new; the caller
@@ -241,6 +243,11 @@ public:
     void OnNpcRecordsBegin(CMsgStreamBuffer* pMsg);
     // 0x8A9100 [0x3048]: read the collected storage items (0x8A8C20).
     void OnStorageEnd(CMsgStreamBuffer* pMsg);
+    // 0x8A9260 [0x3038]: a user equipped an item: its model, the item effect, the set-item effect and,
+    // for the own character, the equipment window's preview.
+    void OnItemEquipped(CMsgStreamBuffer* pMsg);
+    // 0x8A9560 [0x3039]: a user took an item off (the same steps).
+    void OnItemUnequipped(CMsgStreamBuffer* pMsg);
     // 0x8AAAF0 (part of OnMyCharacterEntered): the names of the block list (into the community block window).
     void ReadBlockedNames(CMsgStreamBuffer* pMsg);
     // 0x8AB0E0: the collected own character's data: the server date, the local player object and its
