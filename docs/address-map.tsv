@@ -31235,3 +31235,18 @@ sro_client	0x87b770	sub_87B770	CNetProcessIn::MergeInventoryItemStacks
 sro_client	0x87ba20	sub_87BA20	CNetProcessIn::ApplyItemMove
 sro_client	0x8bc0c0	sub_8BC0C0	CSOItem::SetExtraText
 sro_client	0x8839e0	sub_8839E0	CNetProcessIn::ShowNetOffMessage
+sro_client	0x895bb0	sub_895BB0	CNetProcessSecond::OnFortressWarNotify
+sro_client	0x90b070	sub_90B070	CGlobalDataManager::ClearFortressGuildNames
+sro_client	0x939cf0	sub_939CF0	CGlobalDataManager::SetMap5F0Value
+sro_client	0x939d70	sub_939D70	CGlobalDataManager::ResetMap5E4And5F0Values
+sro_client	0x939e20	sub_939E20	CGlobalDataManager::SetFortressStateFlag
+sro_client	0x939ea0	sub_939EA0	CGlobalDataManager::SetFortressGuildName
+sro_client	0x93a010	sub_93A010	CGlobalDataManager::SetMapB70Text
+sro_client	0x93a130	sub_93A130	CGlobalDataManager::SetStringById
+sro_client	0x93a5b0	sub_93A5B0	CGlobalDataManager::GetMap5F0Value
+sro_client	0x940cd0	sub_940CD0	CGlobalDataManager::SetFortressInfo
+sro_client	0x8cba10	sub_8CBA10	CGlobalDataManager::GetStructureMap (inline)
+sro_client	0x98b200	sub_98B200	CCharacterDependentData::ClearSiegeGuilds
+sro_client	0x9981f0	sub_9981F0	CCharacterDependentData::AddSiegeGuild
+sro_client	0x88f5a0	sub_88F5A0	SFortressGuildInfo::SFortressGuildInfo
+sro_client	0x88ed60	sub_88ED60	SFortressGuildInfo::~SFortressGuildInfo (implicit)
