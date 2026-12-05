@@ -22,6 +22,10 @@
 #include "CGame.h"                              // GetCurrentDisplayConfig, the option sets
 #include "CControler.h"                         // g_pControler
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CQuestManager.h"
+#include "CNIFQuest.h"
+#include "CNIFMiniQuestWnd.h"
+#include "SQuestInfo.h"
 #include "CIODecal.h"                           // the selection marker
 #include "CBattleArenaMgr.h"                    // m_pBattleArena
 #include "gfx/gfxmainframe/FrameTime.h"         // g_fElapsedTime
@@ -278,6 +282,7 @@ namespace
 
     const DWORD NIF_WORLD_MAP              = 28;
     const DWORD NIF_QUEST_LIST             = 76;
+    const DWORD NIF_MINI_QUEST             = 173;
     const DWORD NIF_STALL_NETWORK          = 150;
     const DWORD NIF_REPUTATION             = 166;
     const DWORD NIF_ENCHANT                = 168;
@@ -1032,6 +1037,35 @@ void CGInterface::SetActionFlag(BYTE bOn)
     if ( bOn )
         m_dw4F4 = GetTickCount();
     m_by4F8 = bOn;
+}
+
+// 0x778C70
+void CGInterface::AddQuest(const SQuestInfo* pInfo)
+{
+    g_pLocalPlayer->GetQuestManager()->AddQuest(pInfo);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+}
+
+// 0x778CB0
+void CGInterface::RefreshQuest(const SQuestInfo* pQuest)
+{
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RefreshQuest(pQuest->m_questId);
+}
+
+// 0x778D10
+void CGInterface::RemoveQuest(DWORD dwQuestId)
+{
+    g_pLocalPlayer->GetQuestManager()->RemoveQuestEntry(dwQuestId);
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_LIST) )
+        static_cast<CNIFQuest*>(g_NInterfaceResource.GetInterface(NIF_QUEST_LIST))->RefreshQuestList();
+    if ( g_NInterfaceResource.GetInterface(NIF_MINI_QUEST) )
+        static_cast<CNIFMiniQuestWnd*>(g_NInterfaceResource.GetInterface(NIF_MINI_QUEST))->RemoveActiveQuest(dwQuestId);
+    if ( dwQuestId == CNIFQuest::s_dwSelectedQuestId )
+        CNIFQuest::s_dwSelectedQuestId = 0;
 }
 
 // 0x778E50

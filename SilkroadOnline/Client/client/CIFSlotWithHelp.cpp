@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "SSkillWndView.h"              // the skill window's learned masteries / skills
 #include "CIFInventory.h"
 #include "CIFSlotWithHelpForPackage.h"           // g_CIFSlotWithHelpForPackageRuntimeClass
 #include "SGWndRuntimeClass.h"
@@ -112,28 +113,8 @@ extern SBufStatusEntry* __stdcall LookupBufStatusByName(DWORD dwCode, const LStr
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
 // --- the skill window (CIFMainPopup's third panel, +0x7C4; unported) ---
-// 0x6A1D80 (index GetThirdPanel).
-extern CIFWnd* (__thiscall* CIFMainPopup_GetThirdPanel)(CIFMainPopup* pPopup);
-// The skill window's progress of a mastery (the value of its map; +0x04 the mastery level).
-struct SMasteryProgress
-{
-    DWORD dw00;             // +0x00
-    BYTE  byLevel;          // +0x04 the mastery level
-};
-// The skill window's first own member: its masteries by id (find 0x9C1180).
-class CIFSkillPanelView : public CIFWnd
-{
-public:
-    LMap<BYTE, SMasteryProgress*>::Type m_mapMasteryProgress;   // +0x36C
-};
-C_ASSERT(offsetof(CIFSkillPanelView, m_mapMasteryProgress) == 0x36C);
-// The skill window's skill tree (the object at +0x36C of the skill panel; unported, owner unresolved).
-// 0x9C0B90: the skill dwSkillId or a higher level of its line is learned.
-extern bool  (__thiscall* SkillTree_IsSkillOrHigherKnown)(LMap<BYTE, SMasteryProgress*>::Type* pTree,
-                                                          DWORD dwSkillId);                        // 0x9C0B90
-// 0x9C0F40: the learned skill of the skill line dwGroupId.
-extern DWORD (__thiscall* SkillTree_FindSkillByGroup)(LMap<BYTE, SMasteryProgress*>::Type* pTree,
-                                                      DWORD dwGroupId);                            // 0x9C0F40
+// 0x6A1D80 (index GetThirdPanel): the skill window; its learned masteries / skills (SPlayerSkillLists).
+extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
 // --- the source windows of a quick-bar item (unported) ---
 // 0x6A1D20 (index GetFirstPanel): the inventory window of the main popup.
 extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
@@ -1383,10 +1364,7 @@ void CIFSlotWithHelp::AppendMasteryHelp(CIFHelperBubbleWindow* pBubble)
 
     // The mastery level the skill window keeps (the original reads through a NULL entry when the
     // mastery is missing).
-    CIFSkillPanelView* pSkillPanel =
-        static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
-    LMap<BYTE, SMasteryProgress*>::Type::iterator it = pSkillPanel->m_mapMasteryProgress.find((BYTE)dwMasteryId);
-    SMasteryProgress* pProgress = it != pSkillPanel->m_mapMasteryProgress.end() ? it->second : NULL;
+    SSkillListEntry* pProgress = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindMastery(dwMasteryId);
     BYTE byLevel = pProgress->byLevel;
     SMasteryRecord* pMastery = g_GlobalDataManager.FindMasteryData(dwMasteryId)->GetData();
 
@@ -1827,15 +1805,11 @@ void CIFSlotWithHelp::RefreshSlotTexture()
     CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId());
     if ( pSkill )
     {
-        CIFSkillPanelView* pSkillPanel =
-            static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
-        if ( SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, pSkill->GetRecord()->dwID) )
+        if ( CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.IsSkillOrHigherKnown(pSkill->GetRecord()->dwID) )
         {
             // The learned level of the skill's line, when it is higher.
-            pSkillPanel =
-                static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
-            DWORD dwLearned = SkillTree_FindSkillByGroup(&pSkillPanel->m_mapMasteryProgress,
-                                                         pSkill->GetRecord()->dwGroupID);
+            DWORD dwLearned = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindSkillByGroup(
+                pSkill->GetRecord()->dwGroupID);
             CSkillData* pLearned = g_GlobalDataManager.FindSkillDataOnDemand(dwLearned);
             CSkillData* pShown = pSkill;
             if ( pLearned && pSkill->GetRecord()->byBasicLevel < pLearned->GetRecord()->byBasicLevel )
@@ -2322,15 +2296,14 @@ void CIFSlotWithHelp::RenderItemOverlays()
          || (GetSlotKind() == SLOT_KIND_QUICKBAR && GetSubKind() == SLOT_KIND_SKILL_2)
          || GetSubKind() == SLOT_KIND_SKILL )
     {
-        CIFSkillPanelView* pSkillPanel =
-            static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
+        SPlayerSkillLists& skillLists = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists;
         const DWORD dwSkillId = GetHelpTargetId();
         if ( !dwSkillId )
             return;
         CSkillData* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
         CSkillCoolTimeManager* pCoolTime = g_pCGInterface->m_pSkillCoolTime;   // 0x778BB0
         float fRatio = 0.0f;
-        if ( (SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, dwSkillId)
+        if ( (skillLists.IsSkillOrHigherKnown(dwSkillId)
               || g_GlobalDataManager.IsItemOptSkill(dwSkillId) || pSkill)
              && (fRatio = CSkillCoolTimeManager_GetCooldownRatio(pCoolTime, dwSkillId)) != 0.0f )
         {
@@ -2340,7 +2313,7 @@ void CIFSlotWithHelp::RenderItemOverlays()
                  && (GetSubKind() == SLOT_KIND_SKILL_2 || GetSubKind() == SLOT_KIND_SKILL) )
                 RenderCooldown(CSkillCoolTimeManager_GetRemainTime(pCoolTime, dwSkillId));
         }
-        else if ( SkillTree_IsSkillOrHigherKnown(&pSkillPanel->m_mapMasteryProgress, dwSkillId) )
+        else if ( skillLists.IsSkillOrHigherKnown(dwSkillId) )
         {
             // skill_charge.ddj: 16 frames of 16 pixels, 4 x 4 in 64 x 64.
             float fCharge = CSkillCoolTimeManager_GetChargeRatio(pCoolTime, dwSkillId);
@@ -3553,7 +3526,7 @@ namespace
     // requirement colour when the local player meets it, red otherwise. A row of an unknown kind
     // keeps dwPrevious (the original's colour variable is not reset per row).
     DWORD RequirementRowColor(const SSkillTooltipRow& row, const SSkillRecord* pSkill,
-                              LMap<BYTE, SMasteryProgress*>::Type* pSkillTree, DWORD dwPrevious)
+                              SPlayerSkillLists* pSkillTree, DWORD dwPrevious)
     {
         switch (row.dwKind)
         {
@@ -3562,10 +3535,7 @@ namespace
             return kColorWhite;
         case SSkillTooltipRow::KIND_MASTERY:
         {
-            // 0x9C1180: the map find of the skill window's mastery progress.
-            LMap<BYTE, SMasteryProgress*>::Type::iterator it =
-                pSkillTree->find((BYTE)pSkill->adwReqCommonMastery[0]);
-            const SMasteryProgress* pProgress = (it != pSkillTree->end()) ? it->second : NULL;
+            const SSkillListEntry* pProgress = pSkillTree->FindMastery(pSkill->adwReqCommonMastery[0]);
             return (pProgress->byLevel < row.dwValue) ? kColorUnmet : kColorRequirement;
         }
         case SSkillTooltipRow::KIND_STR:
@@ -3575,7 +3545,7 @@ namespace
         case SSkillTooltipRow::KIND_SP:
             return (g_pLocalPlayer->m_dwSkillPoints < row.dwValue) ? kColorUnmet : kColorRequirement;
         case SSkillTooltipRow::KIND_PREVIOUS:
-            return SkillTree_IsSkillOrHigherKnown(pSkillTree, row.dwValue) ? kColorRequirement : kColorUnmet;
+            return pSkillTree->IsSkillOrHigherKnown(row.dwValue) ? kColorRequirement : kColorUnmet;
         }
         return dwPrevious;
     }
@@ -3656,12 +3626,10 @@ void CIFSlotWithHelp::AppendSkillDetails(CIFHelperBubbleWindow* pBubble)
         return;
 
     SMasterySlotTable* pSlotTable  = g_GlobalDataManager.FindMasterySlotTable(pRecord->adwReqCommonMastery[0]);
-    CIFSkillPanelView* pSkillPanel =
-        static_cast<CIFSkillPanelView*>(CIFMainPopup_GetThirdPanel(g_pCGInterface->GetMainPopup()));
-    LMap<BYTE, SMasteryProgress*>::Type* pSkillTree = &pSkillPanel->m_mapMasteryProgress;
+    SPlayerSkillLists* pSkillTree = &CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists;
     DWORD dwColor = kColorWhite;   // the original's colour variable starts at -1
 
-    if (pRecord->byBasicLevel != 1 || SkillTree_IsSkillOrHigherKnown(pSkillTree, dwSkillId))
+    if (pRecord->byBasicLevel != 1 || pSkillTree->IsSkillOrHigherKnown(dwSkillId))
     {
         // The last skill of its window line has no next level.
         if (pSlotTable->ContainsSkill(dwSkillId))
@@ -3687,9 +3655,7 @@ void CIFSlotWithHelp::AppendSkillDetails(CIFHelperBubbleWindow* pBubble)
     }
 
     // An unlearned first level: the learn conditions, when its mastery is in the skill window.
-    LMap<BYTE, SMasteryProgress*>::Type::iterator itMastery =
-        pSkillTree->find((BYTE)pRecord->adwReqCommonMastery[0]);
-    if (itMastery == pSkillTree->end() || !itMastery->second)
+    if (!pSkillTree->FindMastery(pRecord->adwReqCommonMastery[0]))
         return;
     swprintf_s(szLine, 128, L"%s", Text(L"PARAM_CONDITION_OF_LEARN"));
     strLine.assign(szLine);

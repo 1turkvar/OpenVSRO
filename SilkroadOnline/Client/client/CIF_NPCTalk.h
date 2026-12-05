@@ -262,9 +262,11 @@ private:
     static DWORD GetQuestColor(LWString strCodeName);
 
     // --- the menu builders ---
-    // 0x6FCD60: the menu line of the option dwOption (bySub: the job / kind) numbered nIndex.
-    // Returns the next number.
+public:
+    // 0x6FCD60 (also CNetProcessIn::OnXmasEventResult): the menu line of the option dwOption (bySub:
+    // the job / kind) numbered nIndex. Returns the next number.
     int  AddMenuOption(int nIndex, DWORD dwOption, BYTE bySub);
+private:
     // 0x6FB630: the shop tabs of the NPC's shop group, numbered from *pIndex (the guild / union shop
     // lines are red unless the guild may use them).
     void AddShopEntries(int* pIndex);

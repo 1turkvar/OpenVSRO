@@ -28740,3 +28740,27 @@ sro_client	0x895530	sub_895530	CNetProcessSecond::OnGuildLetterSent
 sro_client	0x895810	sub_895810	CNetProcessSecond::OnGuildEmblemChanged
 sro_client	0xb92970	sub_B92970	CObjChild::RegisterWithCurrentProcess
 sro_client	0xb92990	sub_B92990	CObjChild::UnregisterFromCurrentProcess
+sro_client	0x88b200	sub_88B200	CNetProcessIn::OnNpcSelected
+sro_client	0x88bf30	sub_88BF30	CNetProcessIn::OnItemChanged
+sro_client	0x937fa0	sub_937FA0	CGlobalDataManager::FindNpcChatData
+sro_client	0x938000	sub_938000	CGlobalDataManager::GetMessageTipData
+sro_client	0x880be0	sub_880BE0	CNetProcessIn::OnSkillLearned
+sro_client	0x880cc0	sub_880CC0	CNetProcessIn::OnMasteryLevelUp
+sro_client	0x880db0	sub_880DB0	CNetProcessIn::OnSkillWithdrawn
+sro_client	0x880e90	sub_880E90	CNetProcessIn::OnMasteryWithdrawn
+sro_client	0x8811e0	sub_8811E0	CNetProcessIn::OnQuestStateChanged
+sro_client	0x8812b0	sub_8812B0	CNetProcessIn::OnQuestUpdate
+sro_client	0x8821c0	sub_8821C0	CNetProcessIn::OnXmasEventResult
+sro_client	0x888da0	sub_888DA0	CNetProcessIn::OnDumpSentOpcodes
+sro_client	0x778c70	sub_778C70	CGInterface::AddQuest
+sro_client	0x778cb0	sub_778CB0	CGInterface::RefreshQuest
+sro_client	0x778d10	sub_778D10	CGInterface::RemoveQuest
+sro_client	0x778840	sub_778840	CGInterface::UpdateSkillShortcuts (inline: GetUnderMenuBar()->UpdateSkillShortcuts)
+sro_client	0x9c0b50	sub_9C0B50	SPlayerSkillLists::HasMastery
+sro_client	0x9c0b90	sub_9C0B90	SPlayerSkillLists::IsSkillOrHigherKnown
+sro_client	0x9c0f40	sub_9C0F40	SPlayerSkillLists::FindSkillByGroup
+sro_client	0x9c1180	sub_9C1180	SPlayerSkillLists::FindMastery
+sro_client	0x9c1240	sub_9C1240	SPlayerSkillLists::RemoveSkill
+sro_client	0x9c12b0	sub_9C12B0	SPlayerSkillLists::AddSkill
+sro_client	0x9c15d0	sub_9C15D0	SPlayerSkillLists::LearnSkill
+sro_client	0x9c1750	sub_9C1750	SPlayerSkillLists::ReplaceSkill

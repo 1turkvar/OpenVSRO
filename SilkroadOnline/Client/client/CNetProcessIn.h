@@ -120,6 +120,16 @@ public:
     // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
     // result 3 shows an error (system message 25).
     void OnActionLockMode(CMsgStreamBuffer* pMsg);
+    // 0x880BE0 [0xB0A1]: result 1 a skill was learned (the skill window's list, the quick bar), 2 an
+    // error (system message 5).
+    void OnSkillLearned(CMsgStreamBuffer* pMsg);
+    // 0x880CC0 [0xB0A2]: result 1 a mastery level (the skill window's list), 2 an error (7).
+    void OnMasteryLevelUp(CMsgStreamBuffer* pMsg);
+    // 0x880DB0 [0xB202]: result 1 a skill level was withdrawn (the skill window's list, the quick bar),
+    // 2 an error (8).
+    void OnSkillWithdrawn(CMsgStreamBuffer* pMsg);
+    // 0x880E90 [0xB203]: result 1 a mastery level after a withdrawal, 2 an error (8).
+    void OnMasteryWithdrawn(CMsgStreamBuffer* pMsg);
     // 0x880F80 [0x303D]: the own character's derived stats (max HP / MP, strength, intellect, ...).
     void OnDerivedStats(CMsgStreamBuffer* pMsg);
     // 0x881090 [0x30CD]: the PK penalty seconds (GM accounts also see them).
@@ -128,6 +138,10 @@ public:
     void OnDailyPkCount(CMsgStreamBuffer* pMsg);
     // 0x881170 [0x30D3]: the total PK count (PK level).
     void OnTotalPkCount(CMsgStreamBuffer* pMsg);
+    // 0x8811E0 [0x30D6]: a quest state of the own character (CICPlayer::UpdateQuestState, added).
+    void OnQuestStateChanged(CMsgStreamBuffer* pMsg);
+    // 0x8812B0 [0x30D5]: a quest of the own character: 1 added, 2 changed, 3 / 4 removed.
+    void OnQuestUpdate(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
     // 0x881450 [0xB0D8]: result 1 a quest started (snd_quest).
@@ -173,6 +187,8 @@ public:
     void OnLetterSent(CMsgStreamBuffer* pMsg);
     // 0x882130 [0xB30A]: result 1 a stored letter was removed (the list is rebuilt), 2 an error (20).
     void OnLetterDeleted(CMsgStreamBuffer* pMsg);
+    // 0x8821C0 [0xB0ED]: the Christmas event answer: the NPC talk shows its text.
+    void OnXmasEventResult(CMsgStreamBuffer* pMsg);
     // 0x882280 [0x3201]: the equipment window's slot 7 value.
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
@@ -194,6 +210,8 @@ public:
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x888DA0 [0x2000]: a debug dump of the sent-message history, then an assert.
+    void OnDumpSentOpcodes(CMsgStreamBuffer* pMsg);
     // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).
     void OnJobGuildJoined(CMsgStreamBuffer* pMsg);
     // 0x889210 [0xB0E2]: result 1 the job guild was left (job cleared), 2 an error (24).

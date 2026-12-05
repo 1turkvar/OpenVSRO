@@ -47,6 +47,16 @@
 #include "CNInterfaceResource.h"        // g_NInterfaceResource
 #include "CNIFUnderMenuBar.h"
 #include "CNIFEventWord.h"
+#include "CIFVerticalScroll.h"
+#include "SSkillWndView.h"
+#include "SQuestStateRecord.h"
+#include "SQuestInfo.h"
+#include "SQuest.h"
+#include "CQuestManager.h"
+#include "SSentOpcode.h"
+#include "CGame.h"                      // GetSentOpcodeHistory
+#include "Data/CSkillData.h"
+#include <string.h>                     // memset
 
 // --- unported callees ---
 class CIFMainPopup;                     // unported
@@ -76,6 +86,10 @@ extern void (__thiscall* CIFGhaCha_ClearInventorySlot)(CIFWnd* pGhaCha, int nSlo
 extern CSOItem* (__thiscall* CIFEquipment_GetEquipSlotObject)(CIFWnd* pEquipment, int nSlot);     // 0x6AB6E0
 extern void (__thiscall* CIFEquipment_UpdateEquipSlot)(CIFWnd* pEquipment, int nSlot, CSOItem* pItem); // 0x6AE1B0
 extern void (__thiscall* CIFEquipment_StartSlotFlash2)(CIFWnd* pEquipment, int nSlot);            // 0x6AB8C0
+// 0x6A1D80 (CIFMainPopup, index GetThirdPanel): the skill window (CIFSkill, unported).
+extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
+// 0x8CBA80 (CGlobalDataManager, index NotifyKind2): a quest was added.
+extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pData, DWORD dwQuestId); // 0x8CBA80
 // 0x8CBA40 (CGlobalDataManager, index NotifyKind5): the job type change notification.
 extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
@@ -159,6 +173,17 @@ namespace
     const BYTE  ITEM_CHANGE_MAGIC_PARAMS = 0x20;
     const BYTE  ITEM_CHANGE_STATE       = 0x40;
     const BYTE  ITEM_CHANGE_REMAIN_TIME = 0x80;
+    const int   ASSERT_LINE_SKILL_LEARNED     = 2223;   // the skill / mastery answers
+    const int   ASSERT_LINE_MASTERY_LEVEL_UP  = 2247;
+    const int   ASSERT_LINE_MASTERY_WITHDRAWN = 2318;
+    const int   ASSERT_LINE_DUMP_SENT_OPCODES = 6295;
+    const BYTE  QUEST_STATE_ADDED       = 0;        // CICPlayer::UpdateQuestState kind
+    const BYTE  QUEST_UPDATE_ADD        = 1;        // OnQuestUpdate kinds
+    const BYTE  QUEST_UPDATE_CHANGE     = 2;
+    const BYTE  QUEST_UPDATE_REMOVE     = 3;
+    const BYTE  QUEST_UPDATE_REMOVE_2   = 4;
+    const WORD  XMAS_ERROR_SOCKS        = 3;        // OnXmasEventResult errors
+    const WORD  XMAS_ERROR_INVENTORY    = 4;
 
     CIFExchange* GetExchangeWnd()
     {
@@ -1532,4 +1557,222 @@ void CNetProcessIn::OnItemChanged(CMsgStreamBuffer* pMsg)
             pInventory->RefreshSlot(nInventorySlot, &item);
         }
     }
+}
+
+// 0x880BE0 [0xB0A1]
+void CNetProcessIn::OnSkillLearned(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwSkillId = 0;
+        *pMsg >> dwSkillId;
+        if ( CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.IsSkillOrHigherKnown(dwSkillId)
+             && !BSAssertDialog(ASSERT_LINE_SKILL_LEARNED, kSourceFile,
+                                "!m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedSkill(dwSkillID)") )
+            __debugbreak();
+        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.LearnSkill(dwSkillId);
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 1);     // inline 0x778840
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(5, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880CC0 [0xB0A2]
+void CNetProcessIn::OnMasteryLevelUp(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwMasteryId = 0;
+        BYTE  byLevel = 0;
+        *pMsg >> dwMasteryId;
+        *pMsg >> byLevel;
+        if ( !CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.HasMastery(dwMasteryId)
+             && !BSAssertDialog(ASSERT_LINE_MASTERY_LEVEL_UP, kSourceFile,
+                                "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
+            __debugbreak();
+        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(7, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880DB0 [0xB202]
+void CNetProcessIn::OnSkillWithdrawn(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        // The skill id of the answer is the level that stays (the withdrawn first level: the learned one).
+        DWORD dwSkillId = 0;
+        *pMsg >> dwSkillId;
+        SSkillRecord* pSkill = g_GlobalDataManager.GetSkillData(dwSkillId);
+        SPlayerSkillLists& lists = CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists;
+        const DWORD dwLearnedSkillId = lists.FindSkillByGroup(pSkill->dwGroupID);
+        if ( dwLearnedSkillId == dwSkillId )
+            CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.ReplaceSkill(dwLearnedSkillId, 0);
+        else
+            CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.ReplaceSkill(dwLearnedSkillId, dwSkillId);
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+        g_pCGInterface->GetUnderMenuBar()->UpdateSkillShortcuts(dwSkillId, 0);     // inline 0x778840
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(8, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880E90 [0xB203]
+void CNetProcessIn::OnMasteryWithdrawn(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwMasteryId = 0;
+        BYTE  byLevel = 0;
+        *pMsg >> dwMasteryId;
+        *pMsg >> byLevel;
+        if ( !CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.HasMastery(dwMasteryId)
+             && !BSAssertDialog(ASSERT_LINE_MASTERY_WITHDRAWN, kSourceFile,
+                                "m_pGInterface->GetMainPopup()->GetSkillAddress()->GetLearnedSkill()->IsLearnedMastery(dwMasteryID)") )
+            __debugbreak();
+        CIFMainPopup_GetSkillWnd(g_pCGInterface->GetMainPopup())->lists.FindMastery(dwMasteryId)->byLevel = byLevel;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(8, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8811E0 [0x30D6]
+void CNetProcessIn::OnQuestStateChanged(CMsgStreamBuffer* pMsg)
+{
+    SQuestStateRecord record;
+    memset(&record, 0, sizeof(record));
+    DWORD dwQuestId = 0;
+    *pMsg >> dwQuestId;
+    *pMsg >> record.byFlags;
+    *pMsg >> record.byState;
+    *pMsg >> record.wValue;
+    pMsg->ReadBytes(record.adwPosition, sizeof(record.adwPosition));
+    if ( record.byFlags & SQuestStateRecord::FLAG_HAS_EXTRA )
+        *pMsg >> record.dwExtra;
+    g_pLocalPlayer->UpdateQuestState(QUEST_STATE_ADDED, dwQuestId, &record);
+}
+
+// 0x8812B0 [0x30D5]
+void CNetProcessIn::OnQuestUpdate(CMsgStreamBuffer* pMsg)
+{
+    // The debug lines are the original's (EUC-KR): "quest add / change / delete request : %d".
+    BYTE  byKind = 0;
+    DWORD dwQuestId = 0;
+    *pMsg >> byKind;
+    *pMsg >> dwQuestId;
+    switch ( byKind )
+    {
+    case QUEST_UPDATE_ADD:
+    {
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        SQuestInfo info;
+        info.m_questId = dwQuestId;
+        info.ReadFromPacket(pMsg);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xc3\xdf\xb0\xa1 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
+        g_pCGInterface->AddQuest(&info);
+        CGlobalDataManager_NotifyKind2(&g_GlobalDataManager, dwQuestId);
+        break;
+    }
+    case QUEST_UPDATE_CHANGE:
+    {
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        SQuest* pQuest = g_pLocalPlayer->GetQuestManager()->FindQuest(dwQuestId);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d(\xb1\xe2\xc1\xb8 \xc1\xa4\xba\xb8 \xc8\xae\xc0\xce \xbc\xba\xb0\xf8)", dwQuestId);
+        pQuest->ReadFromPacket(pMsg);
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbc\xf6\xc1\xa4 \xbf\xe4\xc3\xbb : %d(PopData\xbc\xba\xb0\xf8)", dwQuestId);
+        g_pCGInterface->RefreshQuest(pQuest);
+        break;
+    }
+    case QUEST_UPDATE_REMOVE:
+    case QUEST_UPDATE_REMOVE_2:
+        BSDebugOutput("CNetProcessIn:\xc4\xf9\xbd\xba\xc6\xae \xbb\xe8\xc1\xa6 \xbf\xe4\xc3\xbb : %d", dwQuestId);
+        g_pCGInterface->RemoveQuest(dwQuestId);
+        g_pLocalPlayer->GetQuestManager()->AddObjectiveId(dwQuestId);
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x8821C0 [0xB0ED]
+void CNetProcessIn::OnXmasEventResult(CMsgStreamBuffer* pMsg)
+{
+    CIFWnd* pNpcWindow = g_pCGInterface->GetNpcWindow();
+    CIF_NPCTalk* pTalk = static_cast<CIF_NPCWindow*>(pNpcWindow)->GetTalk();
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    const LWString* pText = NULL;
+    if ( byResult == 1 )
+    {
+        pTalk->m_setNpcFunctions.clear();
+        pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_COMPENSATION");
+    }
+    else
+    {
+        if ( byResult != 2 )
+            return;
+        WORD wError = 0;
+        *pMsg >> wError;
+        if ( wError == XMAS_ERROR_SOCKS )
+        {
+            pTalk->m_setNpcFunctions.clear();
+            pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_ERROR_SOCKS");
+        }
+        else if ( wError == XMAS_ERROR_INVENTORY )
+        {
+            pTalk->m_setNpcFunctions.clear();
+            pText = g_TextStringManager.GetText(L"UIIT_MSG_XMAS_EVENT_ERROR_INVENTORY");
+        }
+        else
+        {
+            return;
+        }
+    }
+    pTalk->SetDialogText(*pText);
+    pTalk->AddMenuOption(1, 0, 0);
+    pTalk->m_pScroll->SetPos(0);                // inline 0x6F73B0
+    pNpcWindow->SetVisible(1);
+}
+
+// 0x888DA0 [0x2000]
+void CNetProcessIn::OnDumpSentOpcodes(CMsgStreamBuffer* /*pMsg*/)
+{
+    // The sent-message history as "opcode minutes:seconds:hundredths" (the time is in 1/10 s), then
+    // an assert.
+    const LList<SSentOpcode>::Type& history = GetSentOpcodeHistory();
+    for ( LList<SSentOpcode>::Type::const_iterator it = history.begin(); it != history.end(); ++it )
+    {
+        const int nSeconds = it->wTime / 10;
+        BSDebugOutput("SMSG[0x%04X] %02d:%02d:%02d", it->wOpcode, nSeconds / 60, nSeconds % 60, (it->wTime % 10) * 10);
+    }
+    if ( !BSAssertDialog(ASSERT_LINE_DUMP_SENT_OPCODES, kSourceFile, "0") )
+        __debugbreak();
 }

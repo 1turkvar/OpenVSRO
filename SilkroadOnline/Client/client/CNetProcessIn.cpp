@@ -104,10 +104,10 @@ namespace
         { 0x30A6, &CNetProcessIn::OnIgnore },  // nullsub_7
         { 0x30D1, &CNetProcessIn::OnSkillActionUpdate },
         { 0x3206, &CNetProcessIn::OnBuffStateUpdate },
-        { 0xB0A1, NULL },  // 0x880BE0
-        { 0xB0A2, NULL },  // 0x880CC0
-        { 0xB203, NULL },  // 0x880E90
-        { 0xB202, NULL },  // 0x880DB0
+        { 0xB0A1, &CNetProcessIn::OnSkillLearned },
+        { 0xB0A2, &CNetProcessIn::OnMasteryLevelUp },
+        { 0xB203, &CNetProcessIn::OnMasteryWithdrawn },
+        { 0xB202, &CNetProcessIn::OnSkillWithdrawn },
         { 0xB034, NULL },  // 0x87F370
         { 0x3038, &CNetProcessIn::OnItemEquipped },
         { 0x3039, &CNetProcessIn::OnItemUnequipped },
@@ -173,9 +173,9 @@ namespace
         { 0x30BB, NULL },  // 0x873D60
         { 0xB0A7, &CNetProcessIn::OnResultError26 },
         { 0xB010, NULL },  // 0x8743A0
-        { 0x30D6, NULL },  // 0x8811E0
+        { 0x30D6, &CNetProcessIn::OnQuestStateChanged },
         { 0x30D7, &CNetProcessIn::OnQuestRemoved },
-        { 0x30D5, NULL },  // 0x8812B0
+        { 0x30D5, &CNetProcessIn::OnQuestUpdate },
         { 0xB0D8, &CNetProcessIn::OnQuestStarted },
         { 0xB0D9, &CNetProcessIn::OnQuestAbortResult },
         { 0x30EC, NULL },  // 0x884A30
@@ -240,11 +240,11 @@ namespace
         { 0xB151, NULL },  // 0x872CD0
         { 0xB16A, NULL },  // 0x872FA0
         { 0x3207, NULL },  // 0x88A820
-        { 0xB0ED, NULL },  // 0x8821C0
+        { 0xB0ED, &CNetProcessIn::OnXmasEventResult },
         { 0x34BA, NULL },  // 0x8867A0
         { 0xB402, &CNetProcessIn::OnUserNameFlags },
         { 0x0FFC, &CNetProcessIn::OnServerNotice },
-        { 0x2000, NULL },  // 0x888DA0
+        { 0x2000, &CNetProcessIn::OnDumpSentOpcodes },
         { 0x0FFD, &CNetProcessIn::OnIgnore },  // nullsub_6
         { 0xB05E, NULL },  // 0x878B40
         { 0x3078, NULL },  // 0x873140
