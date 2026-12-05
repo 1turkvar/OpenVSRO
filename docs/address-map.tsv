@@ -26792,3 +26792,32 @@ sro_client	0x5bf730	sub_5BF730	CNIFLetterSlot::`scalar deleting destructor'
 sro_client	0x5c13d0	sub_5C13D0	CNIFLetterSlot::SetLetter
 sro_client	0x5c2b10	sub_5C2B10	CNIFLetterSlot::DispatchInputTree
 sro_client	0x5c4110	sub_5C4110	CNIFLetterSlot::OnBindControls
+sro_client	0x795020	sub_795020	SItemOperation::SItemOperation
+sro_client	0x790400	sub_790400	SItemOperation::~SItemOperation
+sro_client	0x7923a0	sub_7923A0	SItemOperation::Serialize
+sro_client	0x794f70	sub_794F70	SItemOperation::Reset
+sro_client	0x7950b0	sub_7950B0	CGInterface::SendItemMovePacket
+sro_client	0x67a330	sub_67A330	CIFSlotWithHelp::AppendEquipmentSetHelp
+sro_client	0x679fc0	sub_679FC0	AppendSetSummary
+sro_client	0x67a0f0	sub_67A0F0	AppendSetEquipmentList
+sro_client	0x67a250	sub_67A250	AppendSetBonusTiers
+sro_client	0x675b60	sub_675B60	AppendSetBonusTier
+sro_client	0x677980	sub_677980	CIFSlotWithHelp::AppendQuestItemHelp
+sro_client	0x677e70	sub_677E70	CIFSlotWithHelp::AppendGachaRewardHelp
+sro_client	0x6771c0	sub_6771C0	CIFSlotWithHelp::AppendPetHelp
+sro_client	0x541630	sub_541630	SChatMessage::SChatMessage
+sro_client	0x53e980	sub_53E980	SChatMessage::~SChatMessage
+sro_client	0x787c10	sub_787C10	CGInterface::QueueChatMessage
+sro_client	0x7907d0	sub_7907D0	CGInterface::SendChatMessage
+sro_client	0x77c9b0	sub_77C9B0	CGInterface::IsActionLocked
+sro_client	0x792190	sub_792190	CGInterface::HandleDoubleClick
+sro_client	0x792f00	sub_792F00	CGInterface::HandleObjectInteraction
+sro_client	0x79dbd0	sub_79DBD0	CGInterface::ToggleNpcTradeWnd
+sro_client	0x78e7a0	sub_78E7A0	STypeID::IsTypeId_1_2_3_6
+sro_client	0x78e7e0	sub_78E7E0	STypeID::IsTypeId_1_2_3_7
+sro_client	0x78e820	sub_78E820	STypeID::IsTypeId_1_2_3_8
+sro_client	0x52dc30	sub_52DC30	STypeID::IsTypeId_1_2_5_5
+sro_client	0x778120	sub_778120	CGInterface::HandleObjectInteraction (inlined window 16 click option)
+sro_client	0x7992d0	sub_7992D0	CGInterface::m_by7B4 (inlined setter)
+sro_client	0x7992f0	sub_7992F0	CGInterface::m_by7B5 (inlined setter)
+sro_client	0x799310	sub_799310	CGInterface::m_by7B6 (inlined setter)

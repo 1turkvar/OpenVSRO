@@ -458,7 +458,7 @@ char CIFWnd::CloseWindow()
     if ( IsKindOf(&g_CIFStoreRuntimeClass) && g_pCGInterface->m_by7B4 )
     {
         g_pSoundBody->PlayUiSound(L"snd_window_close");   // slot 10
-        g_pCGInterface->ToggleInventoryWnd(0, 0);
+        g_pCGInterface->ToggleNpcTradeWnd(0, 0);
         return 0;
     }
     if ( IsExactKindOf(&g_CNIFEnchantWndRuntimeClass) )

@@ -23,6 +23,7 @@
 #include "CICMonster.h"                         // g_CICMonsterRuntimeClass
 #include "CICCos.h"                             // g_CICCosRuntimeClass
 #include "CICUser.h"                            // g_CICUserRuntimeClass
+#include "CICMonsterNPC.h"                      // g_CICMonsterNPCRuntimeClass
 #include "SFrPvpWndView.h"
 #include "SNIFCommunityWndView.h"
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
@@ -41,6 +42,8 @@
 #include "SItemOperation.h"                     // the item operation request (0x7034)
 #include "TypeID.h"                             // STypeID
 #include "Data/CItemData.h"                     // SItemRecord
+#include "CSOPackageItem.h"                     // the package of a pending purchase
+#include "Data/CRefPackageItemData.h"            // its payment devices
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
 #include "CProcess.h"                           // CProcess::DispatchToHandlers
@@ -147,15 +150,9 @@ namespace
     const int  CONTROL_SYSTEM_MESSAGE  = 68;
     const int  CONTROL_QUEST_INFO      = 45;
     const int  CONTROL_WINDOW_55       = 55;
-    const int  CONTROL_WINDOW_98       = 98;
     const int  CONTROL_WINDOW_99       = 99;
     const int  CONTROL_CHECK_CONFIRM   = 101;
     const int  CONTROL_ALARM_GUIDE     = 158;
-    const int  CONTROL_WINDOW_300      = 300;
-    const int  CONTROL_WINDOW_301      = 301;
-    const int  CONTROL_WINDOW_304      = 304;
-    const DWORD NIF_WORLD_MAP          = 28;
-    const DWORD NIF_COMMUNITY          = 176;
     const DWORD TIMER_11               = 11;
     const DWORD TIMER_CAMERA_TWEEN_A   = 4;
     const DWORD TIMER_CAMERA_TWEEN_B   = 5;
@@ -185,12 +182,9 @@ namespace
     const int  NOTIFY_20_Y             = 100;
     const int  NOTIFY_35_Y             = 130;
     const int  NOTIFY_42_Y             = 160;
-    const int  CONTROL_WINDOW_15       = 15;
     const int  CONTROL_WINDOW_16       = 16;
     const int  CONTROL_WINDOW_19       = 19;
     const int  CONTROL_WINDOW_23       = 23;
-    const int  CONTROL_WINDOW_26       = 26;
-    const int  CONTROL_WINDOW_30       = 30;
     const int  CONTROL_MESSAGE_BOX     = 31;
     const int  CONTROL_WINDOW_83       = 83;
     const int  CONTROL_WINDOW_103      = 103;
@@ -209,18 +203,10 @@ namespace
     const int  CONTROL_NOTIFY          = 35;
     const int  CONTROL_NOTIFY_42       = 42;
     const int  GUIDE_LETTER_ALARM      = 55;
-    const DWORD NIF_UNDER_MENU_BAR     = 175;
-    const DWORD NIF_SERVER_EVENT       = 180;
-    const DWORD NIF_FR_PVP             = 187;
-    const DWORD NIF_OPEN_MARKET        = 197;
     const int  FR_PVP_RIGHT_MARGIN     = 207;
     const int  FR_PVP_TOP              = 77;
     const int  SYSTEM_MESSAGE_FORMAT_CHARS = 1024;
     const int  TEXT_ROW_LIST_COUNT     = 3;
-    const DWORD NIF_QUEST_LIST         = 76;
-    const DWORD NIF_REPUTATION         = 166;
-    const DWORD NIF_WINDOW_177         = 177;
-    const DWORD NIF_QUEST_RE           = 188;
     const int  WND177_CHILD_646        = 646;
     const int  WND177_CHILD_700        = 700;
 
@@ -232,6 +218,69 @@ namespace
     const DWORD COLOR_DEFAULT          = 0xFFDBC99B;
 
     const char* const s_szCreateSection = "Create";
+
+    // The window ids: m_windows keys (CGInterface::FindValueByKey) and the g_NInterfaceResource panels.
+    const int   WND_EVENT_VALUE_16         = 16;   // the window whose value some scrolls send (GetWnd16Value)
+    const int   WND_NPC_STORE              = 15;   // CIFStore
+    const int   WND_STORAGE                = 19;   // CIFStorageRoom
+    const int   WND_MAGIC_STATE_22         = 22;   // CIFMagicStateBoard
+    const int   WND_23                     = 23;
+    const int   WND_EXCHANGE               = 26;
+    const int   WND_NPC                    = 30;
+    const int   WND_GAME_GUIDE             = 32;
+    const int   WND_STALL                  = 33;
+    const int   WND_COMPOSITE_ITEM         = 36;
+    const int   WND_QUEST_REWARD           = 38;
+    const int   WND_BUSY_40                = 40;
+    const int   WND_SKILL_WITHDRAWAL       = 43;
+    const int   WND_GUILD_NOTIFY_WRITE     = 47;
+    const int   WND_GUILD_LEVEL_UP         = 49;
+    const int   WND_PLAYER_MODEL_CHANGE    = 54;
+    const int   WND_WHOLE_CHAT             = 56;
+    const int   WND_GUILD_MASTER_ELECTION  = 57;
+    const int   WND_GUILD_MASTER_LEAVE     = 58;
+    const int   WND_REQUEST_GUILD_WAR      = 59;
+    const int   WND_JOB_ALIAS              = 63;
+    const int   WND_JOB_ACTIVE_RANK        = 64;
+    const int   WND_JOB_CONTRIBUTION_RANK  = 65;
+    const int   WND_PREV_JOB_INFO          = 66;
+    const int   WND_SPECIALTY_DEAL         = 67;
+    const int   WND_SYSTEM_MENU            = 98;
+    const int   WND_COS                    = 120;
+    const int   WND_PARTY_MATCH            = 130;
+    const int   WND_PARTY_MATCH_REQ_JOIN   = 131;
+    const int   WND_GUILD_SUMMON_REQ       = 132;
+    const int   WND_EXT_QUICK_SLOT         = 133;
+    const int   WND_AUTO_POTION            = 135;
+    const int   WND_GHACHA                 = 140;
+    const int   WND_GUILD_STORAGE          = 145;
+    const int   WND_SUMMONED_MOB_TIMER     = 151;
+    const int   WND_MENTOR_MATCH           = 153;
+    const int   WND_HONOR_RANK             = 154;
+    const int   WND_APPRENTICESHIP_JUDGE   = 155;
+    const int   WND_GRANT_MAGIC_ATTRIBUTE  = 156;
+    const int   WND_NEW_ITEM_MALL          = 167;
+    const int   WND_TAX_MANAGEMENT         = 300;
+    const int   WND_FORTRESS_MAP           = 301;
+    const int   WND_FORTRESS_BUSINESS      = 302;
+    const int   WND_FORTRESS_WAR_APPLY     = 303;
+    const int   WND_FORTRESS_MAKE_ITEM     = 304;
+
+    const DWORD NIF_WORLD_MAP              = 28;
+    const DWORD NIF_QUEST_LIST             = 76;
+    const DWORD NIF_STALL_NETWORK          = 150;
+    const DWORD NIF_REPUTATION             = 166;
+    const DWORD NIF_ENCHANT                = 168;
+    const DWORD NIF_SOCKET                 = 172;
+    const DWORD NIF_UNDER_MENU_BAR         = 175;
+    const DWORD NIF_COMMUNITY              = 176;
+    const DWORD NIF_WINDOW_177             = 177;
+    const DWORD NIF_SERVER_EVENT           = 180;
+    const DWORD NIF_FR_PVP                 = 187;
+    const DWORD NIF_QUEST_RE               = 188;
+    const DWORD NIF_189                    = 189;
+    const DWORD NIF_OPEN_MARKET_WND        = 190;
+    const DWORD NIF_OPEN_MARKET            = 197;
 }
 
 // 0x78D050
@@ -241,7 +290,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     CNavigationDeadreckon_Construct(&m_navDeadreckon);
 
     m_afCameraOffset[0] = 0.0f;
-    m_by664 = 0;
+    m_byChatSequence = 0;
     m_afCameraOffset[1] = 0.0f;
     m_bInterfaceOption = 0;
     m_afCameraOffset[2] = 0.0f;
@@ -472,7 +521,7 @@ char CGInterface::OnDestroy()
 // 0x798D10
 CIFWnd* CGInterface::FindWindow98()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_98, true);
+    return m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
 }
 
 // 0x798D50
@@ -502,19 +551,19 @@ CIFWnd* CGInterface::GetCheckConfirmWindow()
 // 0x799770
 CIFWnd* CGInterface::GetWnd300()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_300, true);
+    return m_windows.FindValueByKey(WND_TAX_MANAGEMENT, true);
 }
 
 // 0x799750
 CIFWnd* CGInterface::GetWnd301()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_301, true);
+    return m_windows.FindValueByKey(WND_FORTRESS_MAP, true);
 }
 
 // 0x7997D0
 CIFWnd* CGInterface::GetWnd304()
 {
-    return m_windows.FindValueByKey(CONTROL_WINDOW_304, true);
+    return m_windows.FindValueByKey(WND_FORTRESS_MAKE_ITEM, true);
 }
 
 // 0x799900
@@ -1092,8 +1141,8 @@ bool CGInterface::LoadCommandDefinitions()
 // 0x79A620
 void CGInterface::RaiseOverlayWindows()
 {
-    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->RequestTailReorder();
-    if (m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->IsVisible())
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->RequestTailReorder();
+    if (m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->IsVisible())
     {
         CIFWnd* pWnd32 = m_windows.FindValueByKey(CONTROL_OVERLAY_32, true);
         if (pWnd32 && pWnd32->IsVisible())
@@ -1147,7 +1196,7 @@ char CGInterface::OnCreate(int nParam)
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true);   // results unused
     m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true);
     m_pMainPopupWnd = m_windows.FindValueByKey(CONTROL_MAIN_POPUP, true);
-    m_pWnd30        = m_windows.FindValueByKey(CONTROL_WINDOW_30, true);
+    m_pWnd30        = m_windows.FindValueByKey(WND_NPC, true);
     if (!m_pMainPopupWnd && !BSAssertDialog(MAIN_POPUP_ASSERT_LINE, s_szSourceFile, "Main Popup Window is not made"))
         __debugbreak();
     m_pMainPopupWnd->SetVisible(0);
@@ -1156,12 +1205,12 @@ char CGInterface::OnCreate(int nParam)
 
     m_windows.FindValueByKey(CONTROL_PLAYER_MINI_INFO, true)->SetVisible(1);
     m_windows.FindValueByKey(CONTROL_WINDOW_16, true)->SetVisible(1);
-    m_windows.FindValueByKey(CONTROL_WINDOW_98, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_SYSTEM_MENU, true)->SetVisible(0);
     m_windows.FindValueByKey(CONTROL_WINDOW_23, true)->SetVisible(0);
-    m_windows.FindValueByKey(CONTROL_WINDOW_26, true)->SetVisible(0);
+    m_windows.FindValueByKey(WND_EXCHANGE, true)->SetVisible(0);
 
     CIFMainPopup* pMainPopup = reinterpret_cast<CIFMainPopup*>(m_pMainPopupWnd);
-    CIFWnd* pWnd15 = m_windows.FindValueByKey(CONTROL_WINDOW_15, true);
+    CIFWnd* pWnd15 = m_windows.FindValueByKey(WND_NPC_STORE, true);
     CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd15 = pWnd15;
     CIFWnd* pWnd19 = m_windows.FindValueByKey(CONTROL_WINDOW_19, true);
     CIFMainPopup_GetFirstPanel(pMainPopup)->pWnd19 = pWnd19;
@@ -1495,48 +1544,16 @@ namespace
     const int  WHOLE_CHAT_SLOT_LINE    = 1221;
     const int  WHOLE_CHAT_COUNT_UNSET  = -1;
 
-    const DWORD NIF_WORLD_MAP_GUIDE    = 28;
     const int  PANEL_INVENTORY         = 70;
     const int  PANEL_72                = 72;
     const int  PANEL_SKILL             = 73;
     const int  PANEL_QUEST             = 75;
     const int  PANEL_77                = 77;
-    const int  WND_GAME_GUIDE          = 32;
     const int  GAME_GUIDE_X            = 230;
     const int  GAME_GUIDE_Y            = 80;
-    const int  WND_SKILL_WITHDRAWAL    = 43;
-    const int  WND_GUILD_NOTIFY_WRITE  = 47;
-    const int  WND_GUILD_LEVEL_UP      = 49;
-    const int  WND_PLAYER_MODEL_CHANGE = 54;
-    const int  WND_WHOLE_CHAT          = 56;
-    const int  WND_GUILD_MASTER_ELECTION = 57;
-    const int  WND_GUILD_MASTER_LEAVE  = 58;
-    const int  WND_REQUEST_GUILD_WAR   = 59;
-    const int  WND_JOB_ALIAS           = 63;
-    const int  WND_JOB_ACTIVE_RANK     = 64;
-    const int  WND_JOB_CONTRIBUTION_RANK = 65;
-    const int  WND_PREV_JOB_INFO       = 66;
-    const int  WND_SPECIALTY_DEAL      = 67;
-    const int  WND_COMPOSITE_ITEM      = 36;
     const int  PANEL_74                = 74;
-    const int  WND_EXT_QUICK_SLOT      = 133;
     const int  EXT_QUICK_SLOT_RIGHT    = 26;    // default place: right edge - width - 26, y 181
     const int  EXT_QUICK_SLOT_Y        = 181;
-    const int  WND_HONOR_RANK          = 154;
-    const int  WND_APPRENTICESHIP_JUDGE = 155;
-    const int  WND_GRANT_MAGIC_ATTRIBUTE = 156;
-    const int  WND_TAX_MANAGEMENT      = 300;
-    const int  WND_FORTRESS_MAP        = 301;
-    const int  WND_FORTRESS_BUSINESS   = 302;
-    const int  WND_FORTRESS_WAR_APPLY  = 303;
-    const int  WND_FORTRESS_MAKE_ITEM  = 304;
-    const int  WND_PARTY_MATCH_REQ_JOIN = 131;
-    const int  WND_GUILD_SUMMON_REQ    = 132;
-    const int  WND_AUTO_POTION         = 135;
-    const int  WND_GHACHA              = 140;
-    const int  WND_MENTOR_MATCH        = 153;
-    const int  WND_NEW_ITEM_MALL       = 167;
-    const int  WND_ENCHANT             = 168;
 
     // The main popup panel toggles: hide the popup when it already shows nPanelId, else show it and
     // switch to that panel unless the panel is already visible.
@@ -1627,14 +1644,14 @@ void CGInterface::ToggleWorldMapGuide()
 {
     if ( GetWorldMapWnd() )
     {
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
-        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE));   // the twin 0x79AB80
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->ToggleVisible();
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP));   // the twin 0x79AB80
     }
     else
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
     }
-    CenterNifWnd(NIF_WORLD_MAP_GUIDE);
+    CenterNifWnd(NIF_WORLD_MAP);
 }
 
 // --- the main popup panels ---
@@ -1985,7 +2002,7 @@ void CGInterface::ToggleGhachaWindow(BYTE bOpen)
 {
     if ( bOpen )
     {
-        if ( m_windows.FindValueByKey(WND_ENCHANT, true) )   // inlined 0x799580
+        if ( g_NInterfaceResource.GetInterface(NIF_ENCHANT) )   // inlined 0x799580
             ToggleEnchantWnd(0);
         if ( m_windows.FindValueByKey(WND_GHACHA, true) )    // inlined 0x799660
             return;
@@ -2232,13 +2249,13 @@ void CGInterface::RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap)
     if ( !GetWorldMapWnd() )
     {
         g_NInterfaceResource.LoadInterfaceFile("res_ui\\worldmapguide.2dt", this, false);
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE)->ToggleVisible();
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->ToggleVisible();
     }
     else if ( !GetWorldMapWnd() )
     {
         return;
     }
-    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE), 0);
+    CNIFWorldMap_UpdatePlayerMapPosition(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP), 0);
 }
 
 // 0x79CAF0
@@ -2569,22 +2586,8 @@ extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
 namespace
 {
-    const int   WND_EXCHANGE           = 26;
-    const int   WND_STALL              = 33;
-    const int   WND_QUEST_REWARD       = 38;
-    const int   WND_BUSY_40            = 40;
-    const int   WND_COS                = 120;
-    const int   WND_PARTY_MATCH        = 130;
-    const int   WND_GHACHA             = 140;
-    const int   WND_GUILD_STORAGE      = 145;
-    const int   WND_SUMMONED_MOB_TIMER = 151;
     const int   GUIDE_QUEST_ALARM      = 46;
     const int   MAX_AVAILABLE_QUESTS   = 40;
-    const DWORD NIF_STALL_NETWORK      = 150;
-    const DWORD NIF_ENCHANT            = 168;
-    const DWORD NIF_SOCKET             = 172;
-    const DWORD NIF_OPEN_MARKET_WND    = 190;
-    const DWORD NIF_OPEN_MARKET_REG    = 197;
     const int   QUEST_REWARD_CX        = 376;
     const int   QUEST_REWARD_CY        = 384;
     const int   SERVER_EVENT_RIGHT     = 244;
@@ -2732,15 +2735,15 @@ void CGInterface::ShowOpenMarketWindow(BYTE bShow)
 // 0x799260
 void CGInterface::ShowOpenMarketRegistration(BYTE bShow)
 {
-    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_REG);
+    CNIFWnd* pWnd = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET);
     if ( !bShow )
     {
         pWnd->SetVisible(0);
         return;
     }
     pWnd->SetVisible(1);
-    g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_REG)->RequestTailReorder();
-    CenterNifWnd(NIF_OPEN_MARKET_REG);
+    g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET)->RequestTailReorder();
+    CenterNifWnd(NIF_OPEN_MARKET);
 }
 
 // 0x799390
@@ -2991,20 +2994,8 @@ extern void (__thiscall* CIF_NPCWindow_HideStorageWindows)(CIFWnd* pWnd);   // 0
 
 namespace
 {
-    const int   WND_SYSTEM_MENU        = 98;
-    const int   WND_GAME_GUIDE_32      = 32;
-    const int   WND_43                 = 43;
-    const int   WND_ITEM_MALL          = 167;
-    const int   WND_NPC                = 30;
-    const int   WND_STORE_19           = 19;
-    const int   WND_23                 = 23;
-    const int   WND_COMPOSITE_ITEM     = 36;
-    const int   WND_MENTOR_MATCH       = 153;
     const int   MSGBOX_TYPE_30         = 30;
     const int   CURSOR_SYSTEM_MENU     = 149;
-    const DWORD NIF_WORLD_MAP_GUIDE_28 = 28;
-    const DWORD NIF_188                = 188;
-    const DWORD NIF_189                = 189;
 }
 
 // 0x79D620
@@ -3022,7 +3013,7 @@ void CGInterface::HandleEscape()
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( !m_windows.FindValueByKey(WND_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
+    if ( !m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) && m_msgBoxManager.HasMessageBox(MSGBOX_TYPE_30) )
     {
         m_msgBoxManager.CloseMessageBox(MSGBOX_TYPE_30);
         return;
@@ -3036,25 +3027,25 @@ void CGInterface::HandleEscape()
         return;
     }
 
-    CIFWnd* pGameGuide = m_windows.FindValueByKey(WND_GAME_GUIDE_32, true);
+    CIFWnd* pGameGuide = m_windows.FindValueByKey(WND_GAME_GUIDE, true);
     if ( pGameGuide && pGameGuide->IsVisible() )
     {
         pGameGuide->CloseWindow();
         OnWndToggled(m_windows.FindValueByKey(WND_SYSTEM_MENU, true));
         return;
     }
-    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->IsVisible() )
+    if ( g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->IsVisible() )
     {
-        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28)->SetVisible(0);
-        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP_GUIDE_28));   // the twin 0x79AB80
+        g_NInterfaceResource.GetInterface(NIF_WORLD_MAP)->SetVisible(0);
+        OnWndToggled(g_NInterfaceResource.GetInterface(NIF_WORLD_MAP));   // the twin 0x79AB80
         return;
     }
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_43, true) )
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_SKILL_WITHDRAWAL, true) )
     {
         pWnd->CloseWindow();
         return;
     }
-    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_ITEM_MALL, true) )
+    if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true) )
     {
         pWnd->CloseWindow();
         return;
@@ -3062,7 +3053,7 @@ void CGInterface::HandleEscape()
     if ( m_by7B4 )
     {
         CIF_NPCWindow_HideStorageWindows(m_windows.FindValueByKey(WND_NPC, true));
-        m_windows.FindValueByKey(WND_STORE_19, true)->CloseWindow();
+        m_windows.FindValueByKey(WND_STORAGE, true)->CloseWindow();
         return;
     }
     if ( CIFWnd* pWnd = m_windows.FindValueByKey(WND_GUILD_STORAGE, true) )
@@ -3136,9 +3127,9 @@ void CGInterface::HandleEscape()
         g_NInterfaceResource.GetInterface(NIF_189)->CloseWindow();   // slot 43
         return;
     }
-    if ( g_NInterfaceResource.GetInterface(NIF_188) )
+    if ( g_NInterfaceResource.GetInterface(NIF_QUEST_RE) )
     {
-        g_NInterfaceResource.GetInterface(NIF_188)->CloseWindow();
+        g_NInterfaceResource.GetInterface(NIF_QUEST_RE)->CloseWindow();
         return;
     }
     SetBaseValue(CURSOR_SYSTEM_MENU);
@@ -3193,6 +3184,7 @@ namespace
     const WORD kOpSelectObject        = 0x7045;
     const WORD kOpNpcClose            = 0x704B;
     const WORD kOpUseItem             = 0x704C;
+    const WORD kOpChat                = 0x7025;
     const WORD kOpPlayerAction        = 0x7074;
     const WORD kOpTargetRequest       = 0x70B3;
     const WORD kOpCosAction           = 0x70C5;
@@ -3203,6 +3195,10 @@ namespace
 
     // CICMonster's custom flag: the character can be attacked.
     const BYTE kCustomFlagAttackable  = 5;
+
+    // The chat lines: at most 100 characters; the sequence numbers run 0..250.
+    const size_t kMaxChatLength       = 100;
+    const BYTE kMaxChatSequence       = 250;
 }
 
 // 0x78F5F0
@@ -3315,6 +3311,70 @@ char CGInterface::UseGlobalChatItem(int nSlot, LWString strMessage)
     return 1;
 }
 
+// 0x787C10
+void CGInterface::QueueChatMessage(SChatMessage* pMessage)
+{
+    // The original first looks the sequence number up (its result unused); insert keeps an entry still
+    // pending under the same number.
+    pMessage->bySequence = m_byChatSequence;
+    m_mapPendingChats.insert(std::make_pair(pMessage->bySequence, *pMessage));
+    if ( ++m_byChatSequence > kMaxChatSequence )
+        m_byChatSequence = 0;
+}
+
+// 0x7907D0
+void CGInterface::SendChatMessage(BYTE byChatType, const LWString& strMessage, const LWString* pstrReceiver)
+{
+    SChatMessage chat;
+    chat.byChatType = byChatType;
+    chat.strMessage.assign(strMessage, 0, LWString::npos);
+    if ( pstrReceiver )
+        chat.strReceiver.assign(*pstrReceiver, 0, LWString::npos);
+    if ( chat.strMessage.size() > kMaxChatLength )
+    {
+        chat.strMessage.erase(kMaxChatLength);
+        chat.strMessage[kMaxChatLength - 1] = L' ';   // the 100th character is cleared, the size stays 100
+    }
+
+    switch ( byChatType )
+    {
+    case 1: case 3: case 4: case 5: case 6: case 11:
+        QueueChatMessage(&chat);
+        if ( BeginNetRequest(kOpChat, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpChat);
+            msg.BeginWrite();
+            msg << chat.byChatType << chat.bySequence;
+            LString strText;
+            WideToMulti(chat.strMessage.c_str(), &strText);
+            msg.WriteString(strText.c_str());
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        break;
+    case 2:   // whisper: only with a receiver
+        if ( !chat.strReceiver.empty() )
+        {
+            QueueChatMessage(&chat);
+            if ( BeginNetRequest(kOpChat, FALSE) )
+            {
+                CMsgStreamBuffer msg(kOpChat);
+                msg.BeginWrite();
+                msg << chat.byChatType << chat.bySequence;
+                msg << WideToLString(chat.strReceiver);
+                LString strText;
+                WideToMulti(chat.strMessage.c_str(), &strText);
+                msg.WriteString(strText.c_str());
+                msg.BeginRead();
+                SendNetMessage(&msg);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 // 0x791D40
 void CGInterface::AttackTarget(DWORD dwTargetId)
 {
@@ -3425,9 +3485,6 @@ namespace
     const int  kAvatarArea         = 78;
     const BYTE kItemOpUseSummon    = 42;       // SItemOperation::byOperation of a summon scroll
 
-    const int  WND_EVENT_VALUE_16  = 16;       // the window whose value some scrolls send (GetWnd16Value)
-    const int  WND_MAGIC_STATE_22  = 22;       // CIFMagicStateBoard
-    const int  WND_BUSY_40_USE     = 40;
 
     // The param types (adwParamType[1]) of the TypeID3 3 / TypeID4 10 scrolls that cannot be stacked.
     const DWORD kParamTypeHwan     = 0x00706874;
@@ -3489,14 +3546,14 @@ char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
     CICPlayer* pPlayer = g_pLocalPlayer;
 
     if ( !type.IsTypeId_3_3_1or2()
-         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40_USE, true))->bBusy )
+         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40, true))->bBusy )
         return 1;
 
     // a summon scroll goes through the item operation request
     if ( type.IsTypeId_3_2_3_1() )
     {
         SItemOperation op;
-        op.bySourceSlot = (BYTE)(nSlot + kEquipmentSlotCount);
+        op.bySlotTo = (BYTE)(nSlot + kEquipmentSlotCount);    // operation 42 sends only the second slot
         op.byOperation = kItemOpUseSummon;
         if ( BeginNetRequest(kOpItemOperation, FALSE) )
         {
@@ -3937,6 +3994,430 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
     return pBox;
 }
 
+// --- moving an item between two slots (request 0x7034) ---
+
+// The free helpers of the slot windows (unported).
+extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
+extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
+extern void  (__cdecl* SetItemMovePending)(BYTE bPending);                                            // 0x7999C0
+// CIFInventory / CIFStorageRoom / the COS window / SCOSInfo (unported members).
+extern BYTE     (__thiscall* CIFInventory_GetItemListSize)(CGWnd* pInventoryWnd);                     // 0x6AF600
+extern CSOItem* (__thiscall* CIFStorageRoom_GetItem)(CIFWnd* pStorage, int nTab, int nSlot);          // 0x6CCD00
+extern BYTE     (__thiscall* CIFStorageRoom_FindEmptySlotInTab)(CIFWnd* pStorage, int nSlot);         // 0x6CCE10
+extern BOOL     (__thiscall* CIFCOS_IsInventoryOpen)(CIFWnd* pCosWnd);                                // 0x79F8C0 (index GetField0x7D4)
+extern DWORD*   (__thiscall* CIFCOS_GetCosId)(CIFWnd* pCosWnd, DWORD* pdwOut);                        // 0x79F8E0 (index GetField0x7BCToOutParam)
+extern CSOItem* (__thiscall* SCOSInfo_GetInventorySlotByIndex)(SCOSInfo* pCos, int nSlot);            // 0x99DBD0
+extern int      (__thiscall* SCOSInfo_FindEmptySlotNear)(SCOSInfo* pCos, int nSlot);                  // 0x99DC70
+// 0x667CB0 (owner ?, index TestFlag): whether the price block can be paid with device nDevice.
+extern BOOL     (__thiscall* sub_667CB0)(const SPackagePaymentData* pPayment, int nDevice);           // 0x667CB0
+
+namespace
+{
+    // The slot areas of the item moves (the original's window ids; 71 / 78 are kEquipmentArea /
+    // kAvatarArea above).
+    const int kAreaGround        = 0;
+    const int kAreaNpcShop       = 15;
+    const int kAreaStorage       = 19;
+    const int kAreaExchange      = 26;
+    const int kAreaStall         = 33;
+    const int kAreaInventory     = 70;
+    const int kAreaCos           = 122;
+    const int kAreaGuildStorage  = 145;
+
+    const int kStorageTabSlots   = 30;     // a storage tab holds 30 slots
+    const int kShopTabSlots      = 240;    // a shop slot is packed as tab * 240 + slot
+
+    const BYTE kCosTypeTrade     = 1;      // SCOSInfo::byType of a COS that can sell to an NPC
+    const BYTE kCosTypePet       = 2;      // SCOSInfo::byType of a pet that trades with the inventory
+
+    // The payment devices that turn a shop purchase into a mall purchase (operation 43), in the
+    // original's test order.
+    const int kMallDevices[] = { 6, 7, 8, 10, 9 };
+
+    // The inventory window's package item of a pending purchase (+0x3D4).
+    struct SInventoryWndView { BYTE abyIFWnd[0x3D4]; CSOPackageItem* pPendingPackage; };
+}
+
+// 0x7950B0
+void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, int nDstSlot, int nQuantity,
+                                     int /*nUnused*/)
+{
+    // The windows that lock the item slots.
+    if ( m_windows.FindValueByKey(WND_EXCHANGE, true)->IsVisible()
+         && (nSrcArea == kEquipmentArea || nDstArea == kEquipmentArea) )
+    {
+        ResetAllSlotAlpha();
+        return;
+    }
+    if ( CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true) )
+    {
+        if ( pStall->IsVisible() && (nDstArea == kEquipmentArea || nSrcArea != kAreaStall) )
+        {
+            ResetAllSlotAlpha();
+            return;
+        }
+    }
+    CGWnd* apLockingWnds[] =
+    {
+        g_NInterfaceResource.GetInterface(NIF_ENCHANT),              // 0x799580
+        m_windows.FindValueByKey(WND_GHACHA, true),                  // 0x799660
+        m_windows.FindValueByKey(WND_GRANT_MAGIC_ATTRIBUTE, true),   // 0x7998C0
+    };
+    for ( int i = 0; i < 3; ++i )
+    {
+        if ( apLockingWnds[i] && apLockingWnds[i]->IsVisible() )
+        {
+            ResetAllSlotAlpha();
+            return;
+        }
+    }
+    if ( (nSrcArea == nDstArea && nSrcSlot == nDstSlot)
+         || IsItemOperationLocked()
+         || g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND)->IsVisible() )
+    {
+        ResetAllSlotAlpha();
+        return;
+    }
+
+    CGWnd* pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
+    const BYTE kInv = kEquipmentSlotCount;      // inventory slot numbers follow the equipment slots
+
+    SItemOperation op;
+    BOOL bSend = FALSE;         // the paths of the original that reach the request
+    BOOL bPending = TRUE;       // SetItemMovePending(1) first (not for the avatar move)
+    switch ( nSrcArea )
+    {
+    case kAreaNpcShop:
+        if ( nDstArea == kAreaInventory )
+        {
+            op.by002 = (BYTE)(nSrcSlot / kShopTabSlots);
+            op.bySlotFrom = (BYTE)(nSrcSlot % kShopTabSlots);
+            op.wQuantity = (WORD)nQuantity;
+            CSOPackageItem* pPackage = reinterpret_cast<SInventoryWndView*>(pInventory)->pPendingPackage;
+            if ( !pPackage )
+                break;
+            op.byOperation = 8;
+            for ( int i = 0; i < 5; ++i )
+            {
+                const SPackagePaymentData payment = pPackage->GetPackage()->GetPaymentData();
+                if ( sub_667CB0(&payment, kMallDevices[i]) )
+                {
+                    op.byOperation = 43;
+                    break;
+                }
+            }
+            op.dwObjectId = m_dwTalkNpcId;
+            op.by010 = 0;
+            bSend = TRUE;
+        }
+        else if ( nDstArea == kAreaCos )
+        {
+            op.wQuantity = (WORD)nQuantity;
+            op.bySlotFrom = (BYTE)(nSrcSlot % kShopTabSlots);
+            op.by002 = (BYTE)(nSrcSlot / kShopTabSlots);
+            op.byOperation = 0x13;
+            op.dwObjectId = m_dwTalkNpcId;
+            op.by010 = 0;
+            bSend = TRUE;
+        }
+        break;
+
+    case kAreaStorage:
+    {
+        CIFWnd* pStorage = m_windows.FindValueByKey(WND_STORAGE, true);
+        if ( nDstArea == kAreaStorage )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.byOperation = 1;
+        }
+        else if ( nDstArea == kAreaInventory && nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)(nDstSlot + kInv);
+            op.byOperation = 3;
+        }
+        else
+            break;
+        op.dwObjectId = m_dwTalkNpcId;
+        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pStorage, nSrcSlot / kStorageTabSlots,
+                                                     nSrcSlot % kStorageTabSlots)->GetOverlapCount();
+        bSend = TRUE;
+        break;
+    }
+
+    case kAreaExchange:
+        if ( nDstArea == kAreaInventory )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.byOperation = 5;
+            bSend = TRUE;
+        }
+        break;
+
+    case kAreaInventory:
+        switch ( nDstArea )
+        {
+        case kAreaGround:
+            CIFInventory_GetItemAt(pInventory, nSrcSlot);        // read but unused by the original
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.byOperation = 7;
+            bSend = TRUE;
+            break;
+        case kAreaNpcShop:
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.wQuantity = (WORD)nQuantity;
+            op.byOperation = 9;
+            op.dwObjectId = m_dwTalkNpcId;
+            bSend = TRUE;
+            break;
+        case kAreaStorage:
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(m_windows.FindValueByKey(WND_STORAGE, true),
+                                                            nDstSlot);
+            op.byOperation = 2;
+            op.dwObjectId = m_dwTalkNpcId;
+            bSend = TRUE;
+            break;
+        case kAreaExchange:
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.wQuantity = (WORD)nQuantity;
+            op.byOperation = 4;
+            bSend = TRUE;
+            break;
+        case kAreaInventory:
+        {
+            const int nInventorySize = CIFInventory_GetItemListSize(pInventory);
+            if ( nSrcSlot >= nInventorySize || nDstSlot >= nInventorySize )
+                break;
+            CSOItem* pSource = CIFInventory_GetItemAt(pInventory, nSrcSlot);
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.bySlotTo = (BYTE)(nDstSlot + kInv);
+            op.byOperation = 0;
+            CSOItem* pTarget = CIFInventory_GetItemAt(pInventory, nDstSlot);
+            SItemRecord* pSourceRec = pSource->GetRefObjData();
+            // two summon scrolls of the same kind (param 9) merge (operation 39)
+            if ( pTarget->IsValid() )
+            {
+                SItemRecord* pTargetRec = pTarget->GetRefObjData();
+                if ( STypeID(pTargetRec->wTypeBits).IsTypeId_3_2_3_1()
+                     && pTargetRec->adwParamType[9] == pSourceRec->adwParamType[9] )
+                    op.byOperation = 39;
+            }
+            if ( nQuantity == -1 )
+            {
+                SItemRecord* pRec = pSource->GetRefObjData();
+                if ( pRec->IsEquipment() || STypeID(pRec->wTypeBits).IsCosItem() )
+                    op.wQuantity = 1;
+                else if ( STypeID(pRec->wTypeBits).IsExpendable() )
+                    op.wQuantity = (WORD)pSource->GetOverlapCount();
+            }
+            else
+            {
+                // a summon scroll moved onto an empty slot splits (operation 40)
+                if ( STypeID(pSourceRec->wTypeBits).IsTypeId_3_2_3_1() && !pTarget->IsValid() )
+                    op.byOperation = 40;
+                op.wQuantity = (WORD)nQuantity;
+            }
+            SetItemMovePending(1);
+            bPending = FALSE;
+            // a flagged 3/3/13/15 stack is not moved onto a stack of the same item
+            SItemRecord* pRec = pSource->GetRefObjData();
+            if ( !pRec->IsTypeId_3_3_13_15() || !(pRec->adwParamType[5] & 2)
+                 || CIFInventory_GetItemAt(pInventory, nDstSlot)->GetRefItemId() != pSource->GetRefItemId() )
+                bSend = TRUE;
+            break;
+        }
+        case kEquipmentArea:
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.byOperation = 0;
+            bSend = TRUE;
+            break;
+        case kAvatarArea:
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.byOperation = 36;
+            bPending = FALSE;
+            bSend = TRUE;
+            break;
+        case kAreaCos:
+        {
+            CIFWnd* pCosWnd = m_windows.FindValueByKey(WND_COS, true);
+            if ( !g_pLocalPlayer || !pCosWnd || !CIFCOS_IsInventoryOpen(pCosWnd) )
+                break;
+            DWORD dwOpenCosId = 0;
+            dwOpenCosId = *CIFCOS_GetCosId(pCosWnd, &dwOpenCosId);
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwOpenCosId);
+            if ( !pCos )
+                break;
+            const int nCosSlot = SCOSInfo_FindEmptySlotNear(pCos, nDstSlot);
+            if ( nCosSlot < 0 || nCosSlot >= (int)pCos->dwItemCount )
+                break;
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.bySlotTo = (BYTE)nCosSlot;
+            op.byOperation = 27;
+            op.dwObjectId = pCos->dwCosId;
+            bSend = TRUE;
+            break;
+        }
+        case kAreaGuildStorage:
+        {
+            CIFWnd* pGuildStorage = m_windows.FindValueByKey(WND_GUILD_STORAGE, true);
+            if ( !pGuildStorage )
+            {
+                ResetAllSlotAlpha();
+                break;
+            }
+            op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
+            op.bySlotTo = CIFStorageRoom_FindEmptySlotInTab(pGuildStorage, nDstSlot);
+            op.byOperation = 30;
+            op.dwObjectId = m_dwTalkNpcId;
+            bSend = TRUE;
+            break;
+        }
+        default:
+            break;
+        }
+        break;
+
+    case kEquipmentArea:
+        if ( nDstArea == kAreaGround )
+        {
+            op.wQuantity = (WORD)nQuantity;
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.byOperation = 7;
+            bSend = TRUE;
+        }
+        else if ( nDstArea == kAreaInventory )
+        {
+            if ( nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+            {
+                op.bySlotFrom = (BYTE)nSrcSlot;
+                op.bySlotTo = (BYTE)(nDstSlot + kInv);
+                op.byOperation = 0;
+                bSend = TRUE;
+            }
+        }
+        else if ( nDstArea == kEquipmentArea )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.byOperation = 0;
+            bSend = TRUE;
+        }
+        break;
+
+    case kAvatarArea:
+        if ( nDstArea == kAreaInventory )
+        {
+            const int nInventorySize = CIFInventory_GetItemListSize(pInventory);
+            CIFMainPopup_GetSecondPanel(GetMainPopup());          // read but unused by the original
+            if ( nSrcSlot < nInventorySize && nDstSlot < nInventorySize )
+            {
+                op.bySlotFrom = (BYTE)nSrcSlot;
+                op.bySlotTo = (BYTE)(nDstSlot + kInv);
+                op.byOperation = 35;
+                bSend = TRUE;
+            }
+        }
+        break;
+
+    case kAreaCos:
+    {
+        // the summoned COS of the local player (CCOSDataMgr +0x10, 0x99DE40)
+        const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;
+        SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+        switch ( nDstArea )
+        {
+        case kAreaGround:
+            if ( !pCos )
+                break;
+            op.dwObjectId = dwCosId;
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.byOperation = 0x12;
+            bSend = TRUE;
+            break;
+        case kAreaNpcShop:
+            if ( !pCos || pCos->byType != kCosTypeTrade )
+                break;
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.wQuantity = (WORD)nQuantity;
+            op.byOperation = 0x14;
+            op.dwObjectId = m_dwTalkNpcId;
+            op.dwCosId = dwCosId;
+            bSend = TRUE;
+            break;
+        case kAreaInventory:
+            if ( nDstSlot >= CIFInventory_GetItemListSize(pInventory) || !pCos || pCos->byType != kCosTypePet )
+                break;
+            op.dwObjectId = dwCosId;
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)(nDstSlot + kInv);
+            op.byOperation = 26;
+            bSend = TRUE;
+            break;
+        case kAreaCos:
+        {
+            if ( !pCos )
+                break;
+            CSOItem* pItem = SCOSInfo_GetInventorySlotByIndex(pCos, nSrcSlot);
+            op.dwCosId = dwCosId;
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.wQuantity = (WORD)(nQuantity == -1 ? pItem->GetOverlapCount() : nQuantity);
+            op.byOperation = 0x10;
+            bSend = TRUE;
+            break;
+        }
+        default:
+            break;
+        }
+        break;
+    }
+
+    case kAreaGuildStorage:
+    {
+        CIFWnd* pGuildStorage = m_windows.FindValueByKey(WND_GUILD_STORAGE, true);
+        if ( nDstArea == kAreaInventory && nDstSlot < CIFInventory_GetItemListSize(pInventory) )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)(nDstSlot + kInv);
+            op.byOperation = 31;
+        }
+        else if ( nDstArea == kAreaGuildStorage )
+        {
+            op.bySlotFrom = (BYTE)nSrcSlot;
+            op.bySlotTo = (BYTE)nDstSlot;
+            op.byOperation = 29;
+        }
+        else
+            break;
+        op.dwObjectId = m_dwTalkNpcId;
+        op.wQuantity = (WORD)CIFStorageRoom_GetItem(pGuildStorage, nSrcSlot / kStorageTabSlots,
+                                                     nSrcSlot % kStorageTabSlots)->GetOverlapCount();
+        bSend = TRUE;
+        break;
+    }
+
+    default:
+        break;
+    }
+
+    if ( !bSend )
+        return;
+    if ( bPending )
+        SetItemMovePending(1);
+    if ( BeginNetRequest(kOpItemOperation, FALSE) )
+    {
+        CMsgStreamBuffer msg(kOpItemOperation);
+        msg.BeginWrite();
+        op.Serialize(&msg, 0);
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+}
+
 // --- the follow camera ---
 
 // 0x78DC50
@@ -3996,4 +4477,326 @@ void CGInterface::UpdateFollowCamera()
     m_afFollowAngles[1] = camera.fYaw;
     m_afFollowAngles[2] = camera.fRoll;
     m_afFollowAngles[3] = camera.fDistance;
+}
+
+// --- the mouse paths: double click, object interaction, the NPC trade windows ---
+
+// 0x78EE20 (free, index PickObjectAtScreenPosition): the object under the screen point (x, y) (a 3x3 ray
+// grid); nFlags 1 also picks the objects marked unpickable.
+extern CIGIDObject* (__cdecl* PickObjectAtScreenPosition)(int x, int y, int nFlags);              // 0x78EE20
+// 0x704050 (CIF_NPCWindow, index GetNpcName): the localized name of the NPC the window talks with.
+extern const LWString* (__thiscall* CIF_NPCWindow_GetNpcName)(CGWnd* pNpcWnd);                     // 0x704050
+// 0x6D2A90 (CIFStore, index SetTitleText): the store's title text.
+extern void  (__thiscall* CIFStore_SetTitleText)(CIFWnd* pStore, const LWString* pstrTitle);       // 0x6D2A90
+// 0x6D4670 (CIFStore, index UpdateSellAllButtonForCos): leave the COS trade mode of the store.
+extern void  (__thiscall* CIFStore_LeaveCosTrade)(CIFWnd* pStore);                                  // 0x6D4670
+// 0x811130 / 0x811310 (CIFCOSManager): activate the owned COS of type byType (FALSE: none) / give the
+// active COS the command byCommand with the argument byArg.
+extern BYTE  (__thiscall* CIFCOSManager_SelectCOSByType)(CIFWnd* pWnd, BYTE byType);                // 0x811130
+extern void  (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
+                                                                  BYTE byArg);                      // 0x811310
+// 0x99DDD0 (SCOSInfo, inline GetInventoryFlag): the COS inventory is open.
+extern BYTE  (__thiscall* SCOSInfo_GetInventoryFlag)(SCOSInfo* pCos);                               // 0x99DDD0
+
+namespace
+{
+    const int   kNpcKindStorage       = 5;       // ToggleNpcTradeWnd: the storage keeper
+    const BYTE  kTalkOptionPetTrade   = 12;      // m_set4FC: the NPC trades with the trade COS
+    const BYTE  kTalkOptionShop       = 1;       // m_set4FC: the NPC sells (the inventory opens beside)
+    const BYTE  kCosTypeTradeCos      = 1;       // CIFCOSManager_SelectCOSByType
+    const int   CURSOR_NPC_TRADE      = 149;
+    const BYTE  kLevelPvpFree         = 20;      // below it a player without a PVP cape cannot attack players
+    const int   TEXT_PVP_LEVEL        = 12310;
+    const int   TEXT_COS_NOT_ATTACKABLE = 12323;
+    const int   SYSMSG_TYPE_ATTACK    = 4;
+    const DWORD SYSMSG_ATTACK_COLOR   = 0xFFDBC99B;
+    const int   kMagicStateTradeMode  = 6;       // CIFMagicStateBoard: the trade (job) state
+    const int   kSimpleMsgBoxTradeShop = 6;      // the simple_msgbox_type of the trade-shop warning
+    const DWORD kActionFlagTimeout    = 20000;   // IsActionLocked drops the action flag after 20 s
+
+    // GetGuildRelationshipCode: the relations that may be attacked in a fortress war.
+    const int   kRelationOnlyTarget   = 0xCA;
+    const int   kRelationOther        = 0xCC;
+
+    // Window 16's dword at +0x36C (inline 0x778120): clicking the selected target attacks it.
+    struct SClickOptionWnd16View { BYTE abyIFWnd[0x36C]; DWORD bAttackOnReselect; };
+    // CIFStore's (window 15) COS trade fields (inline 0x6D29C0 / 0x6D29D0).
+    struct SStoreTradeView { BYTE abyIFWnd[0x25F0]; BYTE bCosTradeMode; BYTE abyPad[3]; DWORD dwCosTradeId; };
+
+    // The local player wears a PVP cape (GetPvpCape not 0xFF / 0).
+    bool LocalPlayerHasPvpCape()
+    {
+        const BYTE byCape = g_pLocalPlayer->GetPvpCape();
+        return byCape != 0xFF && byCape != 0;
+    }
+}
+
+// 0x77C9B0
+BOOL CGInterface::IsActionLocked()
+{
+    if ( IsUiBlockingInput(0) )
+        return TRUE;
+    if ( GetTickCount() - m_dw4F4 > kActionFlagTimeout )
+        m_by4F8 = 0;
+    return m_by620 >= 2;
+}
+
+// 0x792190
+void CGInterface::HandleDoubleClick(const MSG* pMsg)
+{
+    CIGIDObject* pObject = PickObjectAtScreenPosition(pMsg->pt.x, pMsg->pt.y, 0);
+    if ( !pObject )
+        return;
+    const DWORD dwId = pObject->m_dwGID;
+
+    if ( pObject->IsKindOf(&g_CICUserRuntimeClass) && pObject != g_pLocalPlayer )
+    {
+        const int bForce = GetKeyState(VK_MENU) & 0x8000;
+        if ( g_charDependentData.HasPartyMemberNamed(pObject->m_strName) )
+            return;
+        if ( !static_cast<CICharactor*>(pObject)->CanAttack(bForce) )
+            return;
+        if ( !LocalPlayerHasPvpCape() && g_pLocalPlayer->m_byLevel < kLevelPvpFree )
+            return;
+        SendSelectTargetPacket(dwId);
+    }
+    else if ( pObject->IsKindOf(&g_CICCosRuntimeClass) )
+    {
+        if ( g_pLocalPlayer->GetCosDataMgr()->FindCos(dwId) )
+            return;   // an own COS
+        const int bForce = GetKeyState(VK_MENU) & 0x8000;
+        if ( static_cast<CICCos*>(pObject)->IsOwnerPartyMember() )
+            return;
+        if ( !static_cast<CICharactor*>(pObject)->CanAttack(bForce) )
+            return;
+        if ( !LocalPlayerHasPvpCape() && g_pLocalPlayer->m_byLevel < kLevelPvpFree )
+            return;
+    }
+    else if ( !pObject->IsKindOf(&g_CICMonsterRuntimeClass) )
+    {
+        return;
+    }
+    else if ( pObject->IsKindOf(&g_CICMonsterNPCRuntimeClass)
+              && !static_cast<CICMonster*>(pObject)->IsSelectableForLocalJob() )
+    {
+        return;
+    }
+
+    if ( !IsActionLocked() )
+    {
+        SetActionFlag(1);
+        AttackTarget(dwId);
+    }
+}
+
+// 0x792F00
+char CGInterface::HandleObjectInteraction(CIGIDObject* pObject)
+{
+    char bSelected = 0;
+    const int bCtrl = GetKeyState(VK_CONTROL) & 0x8000;
+    GetKeyState(VK_SHIFT);
+    const int bAlt = GetKeyState(VK_MENU) & 0x8000;
+    const DWORD dwId = pObject->m_dwGID;
+
+    if ( pObject->IsKindOf(&g_CICUserRuntimeClass) && pObject != g_pLocalPlayer
+         && (dwId == m_dwSelectedObjectId || bAlt) )
+    {
+        if ( !static_cast<CICharactor*>(pObject)->CanAttack(bAlt) )
+            return 0;
+        if ( g_charDependentData.HasPartyMemberNamed(pObject->m_strName) )
+        {
+            // A party member only in a fortress war, by the relation of its guild. The original tests
+            // the party membership a second time, so this path never attacks.
+            if ( !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress())
+                 || g_charDependentData.HasPartyMemberNamed(pObject->m_strName) )
+                return 0;
+            const int nRelation = g_charDependentData.GetGuildRelationshipCode(
+                static_cast<CICUser*>(pObject)->GetGuild()->dwGuildId);
+            if ( nRelation != kRelationOnlyTarget && nRelation != kRelationOther )
+                return 0;
+        }
+        else if ( !LocalPlayerHasPvpCape() && g_pLocalPlayer->m_byLevel < kLevelPvpFree
+                  && !g_charDependentData.HasHostileGuilds() )
+        {
+            ShowSystemMessage(SYSMSG_TYPE_ATTACK, TEXT_PVP_LEVEL, SYSMSG_ATTACK_COLOR, 0, 1);
+            return 0;
+        }
+        SendSelectTargetPacket(dwId);
+        if ( IsActionLocked() )
+            return 0;
+        SetActionFlag(1);
+        AttackTarget(dwId);
+        return 1;
+    }
+
+    if ( pObject->IsKindOf(&g_CICCosRuntimeClass) )
+    {
+        if ( g_pLocalPlayer->GetCosDataMgr()->FindCos(dwId) || (dwId != m_dwSelectedObjectId && !bAlt) )
+            return 0;
+        CICCos* pCos = static_cast<CICCos*>(pObject);
+        const STypeID cosType(pCos->m_pCharRecord->wTypeBits);
+        if ( !pCos->IsOwnerPartyMember() )
+        {
+            if ( pCos->CanAttack(bAlt) )
+            {
+                if ( !LocalPlayerHasPvpCape() && g_pLocalPlayer->m_byLevel < kLevelPvpFree )
+                {
+                    ShowSystemMessage(SYSMSG_TYPE_ATTACK, TEXT_PVP_LEVEL, SYSMSG_ATTACK_COLOR, 0, 1);
+                    return 0;
+                }
+                if ( IsActionLocked() )
+                    return 0;
+                SetActionFlag(1);
+                AttackTarget(dwId);
+                return 1;
+            }
+            if ( cosType.IsTypeId_1_2_3_6() )
+                ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_QUEST_ERR_CAPTUREMONSTER_ATTACK")->c_str());
+            return 0;
+        }
+        if ( cosType.IsTypeId_1_2_3_6() )
+            ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_QUEST_ERR_CAPTUREMONSTER_ATTACK")->c_str());
+        else if ( !cosType.IsTypeId_1_2_3_8() && !cosType.IsTypeId_1_2_3_7() && bAlt )
+            ShowSystemMessage(SYSMSG_TYPE_ATTACK, TEXT_COS_NOT_ATTACKABLE, SYSMSG_ATTACK_COLOR, 0, 1);
+        return 0;
+    }
+
+    // A monster, a fortress structure or a guard: Ctrl+click, or a click on the selected one while the
+    // click option (window 16, inline 0x778120) is set, selects it and attacks.
+    const bool bMonster = pObject->IsKindOf(&g_CICMonsterRuntimeClass);
+    const bool bStruct  = !bMonster && pObject->IsKindOf(&g_CICATStructRuntimeClass);
+    const bool bGuard   = !bMonster && !bStruct && pObject->IsKindOf(&g_CICGuardRuntimeClass);
+    if ( !bMonster && !bStruct && !bGuard )
+        return 0;
+    if ( !bCtrl )
+    {
+        if ( dwId != m_dwSelectedObjectId )
+            return 0;
+        SClickOptionWnd16View* pClickOption =
+            reinterpret_cast<SClickOptionWnd16View*>(m_windows.FindValueByKey(WND_EVENT_VALUE_16, true));
+        if ( !pClickOption->bAttackOnReselect )
+            return 0;
+    }
+
+    SetSelectedTarget(pObject);
+    if ( bCtrl )
+    {
+        m_bSelectRequested = 0;
+        SendSelectTargetPacket(dwId);
+        bSelected = 1;
+    }
+
+    if ( bStruct )
+    {
+        // Only in a fortress war: a siege guild attacks the gates (TypeID 1/2/5/5) only; another guild
+        // attacks the other structures, and a gate only as an enemy (relation 0xCC).
+        if ( !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+            return bSelected;
+        const int nRelation = g_charDependentData.GetGuildRelationshipCode(
+            static_cast<CICATStruct*>(pObject)->GetGuildId());
+        const STypeID structType = g_GlobalDataManager.GetTIDFromObjectID(pObject->m_dwRefObjId);
+        if ( g_charDependentData.IsSiegeGuild(g_pLocalPlayer->GetGuildId()) )
+        {
+            if ( !structType.IsTypeId_1_2_5_5() )
+                return bSelected;
+        }
+        else if ( structType.IsTypeId_1_2_5_5() && nRelation != kRelationOther )
+        {
+            return bSelected;
+        }
+        SendSelectTargetPacket(dwId);
+    }
+    else if ( bGuard )
+    {
+        if ( !g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()) )
+            return bSelected;
+        const int nRelation = g_charDependentData.GetGuildRelationshipCode(
+            static_cast<CICGuard*>(pObject)->GetGuildId());
+        if ( nRelation != kRelationOnlyTarget && nRelation != kRelationOther )
+            return bSelected;
+        SendSelectTargetPacket(dwId);
+    }
+
+    if ( IsActionLocked() )
+        return bSelected;
+    SetActionFlag(1);
+    AttackTarget(dwId);
+    return 1;
+}
+
+// 0x79DBD0
+void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
+{
+    if ( bOpen )
+    {
+        if ( m_by7B4 )
+            return;
+        SetBaseValue(CURSOR_NPC_TRADE);
+        HideMainPopupWnd();
+        m_by7B4 = 1;
+
+        CIFWnd* pTradeWnd;
+        if ( nNpcKind == kNpcKindStorage )
+        {
+            // the storage (19) beside the inventory
+            static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
+            CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+            static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
+            pTradeWnd = m_windows.FindValueByKey(WND_STORAGE, true);
+            pTradeWnd->SetVisible(1);
+            POINT pt;
+            pTradeWnd->GetPosition(&pt);
+            pTradeWnd->MoveToAlias(pt.x, pt.y);
+            pTradeWnd->RequestTailReorder();
+            m_by7B6 = 1;
+        }
+        else
+        {
+            if ( m_set4FC.find(kTalkOptionPetTrade) != m_set4FC.end() )
+            {
+                // the trade COS trades with the NPC
+                CIFWnd* pCosManager = m_windows.FindValueByKey(CONTROL_COS_MANAGER, true);
+                if ( CIFCOSManager_SelectCOSByType(pCosManager, kCosTypeTradeCos) )
+                    CIFCOSManager_RelayToActiveCOSControl(m_windows.FindValueByKey(CONTROL_COS_MANAGER, true),
+                                                          0, 0xFF);
+            }
+            else if ( m_set4FC.find(kTalkOptionShop) != m_set4FC.end() )
+            {
+                static_cast<CIFWnd*>(m_pMainPopupWnd)->SetVisible(1);
+                CIFMainPopup_ShowPanel(GetMainPopup(), PANEL_INVENTORY);
+                static_cast<CIFWnd*>(m_pMainPopupWnd)->RequestTailReorder();
+            }
+            pTradeWnd = m_windows.FindValueByKey(WND_NPC_STORE, true);
+            pTradeWnd->SetVisible(1);
+            CIFStore_SetTitleText(pTradeWnd, CIF_NPCWindow_GetNpcName(m_pWnd30));
+            POINT pt;
+            pTradeWnd->GetPosition(&pt);
+            pTradeWnd->MoveToAlias(pt.x, pt.y);
+            pTradeWnd->RequestTailReorder();
+            m_by7B5 = 1;
+        }
+        OnWndToggled(pTradeWnd);
+        return;
+    }
+
+    // Close: a trade COS still trading at the shop keeps it open behind the trade-shop warning.
+    CIFWnd* pStore = m_windows.FindValueByKey(WND_NPC_STORE, true);
+    SStoreTradeView* pStoreView = reinterpret_cast<SStoreTradeView*>(pStore);
+    CCOSDataMgr* pCosData = g_pLocalPlayer->GetCosDataMgr();
+    SCOSInfo* pCos = pCosData->FindCos(pCosData->m_dwCurrentCosId);
+    if ( !pCos || !pStoreView->dwCosTradeId || !pStoreView->bCosTradeMode || !SCOSInfo_GetInventoryFlag(pCos)
+         || CIFMagicStateBoard_HasState(m_windows.FindValueByKey(WND_MAGIC_STATE_22, true),
+                                        kMagicStateTradeMode, 0) )
+    {
+        CIFStore_LeaveCosTrade(pStore);
+        SendNpcCloseRequest();
+        return;
+    }
+    if ( nNpcKind == kNpcKindStorage || m_set4FC.find(kTalkOptionPetTrade) == m_set4FC.end() )
+        return;
+    CIFMessageBox* pBox = CreateSimpleMsgBox(
+        GetParent(), *g_TextStringManager.GetText(L"UIIT_MSG_SPECIALTY_TRADESHOP_WINDOW"),
+        LWString(L"UIIT_STT_CONFIRM_BOX"), 1, this);
+    if ( pBox )
+        pBox->SetParam("simple_msgbox_type", kSimpleMsgBoxTradeShop);
 }

@@ -1518,6 +1518,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFRenderSystem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOperation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceControl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IFTText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTControl.obj \

@@ -25,6 +25,9 @@
 #include "Data/MagicOptionData.h"               // SMagicOptionRecord (AvailItemGroup)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (the monster of a special consumable)
 #include "CGhachaItemSetData.h"                  // the gacha item sets (GetPreviewReinforcementLevel)
+#include "SRefSetItemGroup.h"                    // the set of an item (AppendEquipmentSetHelp)
+#include "SSetItemList.h"                       // the pieces of a set key
+#include "SMagicOptGroupRecord.h"               // the bonus option groups of a set tier
 #include "IFDrawHelpers.h"                     // IFDraw::DrawQuadFan, g_RStateMgr (the number / mark quads)
 #include "CIGIDObject.h"                        // CIGIDObject::GetGidObject (the summoned COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer (the 0xB04C client error message)
@@ -3628,4 +3631,313 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
     }
     AppendItemRequirements(pBubble);
     AppendItemPriceInfo(pBubble);
+}
+
+// --- the set help (AppendEquipmentSetHelp and its parts) -------------------------------------------
+// The equipped set pieces of the local player's model (CCObjCharacter members, not ported yet).
+extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
+extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
+// 0x926B30 (CGlobalDataManager, not ported yet): the magic option of a code name at a level.
+extern SMagicOptionRecord* (__thiscall* CGlobalDataManager_FindMagicOptionByNameAndLevel)(CGlobalDataManager* pMgr,
+                                                                                          const LWString* pName,
+                                                                                          int nLevel);   // 0x926B30
+
+// The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
+// table; only these three strings are read here).
+struct SMagicAttributeText
+{
+    LWString strAttrName;    // +0x00 the attribute (empty: no description)
+    LWString strNameKey;     // +0x1C the text key of its name
+    LWString strUnitKey;     // +0x38 the text key of its unit
+};
+C_ASSERT(offsetof(SMagicAttributeText, strNameKey) == 0x1C);
+C_ASSERT(offsetof(SMagicAttributeText, strUnitKey) == 0x38);
+// 0x669E20 (free, cdecl, 2.7 KB, not ported yet): the text keys of the attribute strAttrName.
+extern const SMagicAttributeText* __cdecl FindAvatarAttributeDescription(LWString strAttrName);   // 0x669E20
+
+namespace
+{
+    const DWORD kColorSetTierOther = 0xFF808080;   // the set bonus tiers around the active one
+    const DWORD kColorSetBonus     = 0xFF00EEFF;   // the option lines of the active tier
+    const DWORD kColorSetPiece     = 0xFF888888;   // a set piece that is not equipped
+
+    // 0x679FC0 (stdcall): "<set name> (<equipped>/<pieces>)".
+    void AppendSetSummary(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel)
+    {
+        wchar_t szLine[64];
+        swprintf_s(szLine, 64, L"%s (%d/%d)", Text(pSet->strSetName),
+                   CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID), pSet->CountEquipSlots());
+        pBubble->AddTextLine(LWString(szLine), 0, kColorSetName, 1, 3);
+    }
+
+    // 0x67A0F0 (stdcall): the names of the set's pieces for the item record pRecord (the armor kind
+    // of its own country, degree and rarity group), the equipped ones highlighted; at most 10.
+    void AppendSetEquipmentList(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel,
+                                const SItemRecord* pRecord)
+    {
+        const STypeID type(pRecord->wTypeBits);
+        const DWORD dwGroup = pRecord->byCountry + 3 * (pRecord->byExt1D0 + 37 * (BYTE)pRecord->dwRarity);
+        DWORD dwKey;
+        if ( type.IsArmor() )
+            dwKey = pSet->PackArmorSetKey(type.GetTID3(), pRecord->byCountry, (BYTE)pRecord->dwExt1C4,
+                                          pRecord->byExt1D0, (BYTE)pRecord->dwRarity);
+        else
+            dwKey = (pSet->dwID << 16) | (9 * dwGroup + 5);
+        const SSetItemList* pList = g_GlobalDataManager.GetOrCreateSetItemList(dwKey);
+        const DWORD dwEquippedMask = CCObjCharacter_GetEquippedSetMask(pModel, pSet->dwID);
+        int nNextRingSlot = 11;   // the two rings share slot 11: the second one counts as 12
+        for ( int i = 0; i < SSetItemList::ITEM_COUNT && pList->adwItem[i]; ++i )
+        {
+            const SItemRecord* pPiece = g_GlobalDataManager.GetItemData(pList->adwItem[i]);
+            int nSlot = GetEquipSlotFromTypeId(pPiece->wTypeBits);
+            if ( nSlot == 11 )
+                nSlot = nNextRingSlot++;
+            const bool bEquipped = ((1u << nSlot) & dwEquippedMask) != 0;
+            pBubble->AddTextLine(LWString(Text(pPiece->strNameStrID)), 0, bEquipped ? kColorWhite : kColorSetPiece,
+                                 0, bEquipped ? 3 : 0);
+        }
+    }
+
+    // 0x675B60 (cdecl): the bonus of the set for nPieces equipped pieces: "<set name>(<n>)" in
+    // dwColor, then one line per magic option of its group (in the active tier's colour only when
+    // dwColor is the set colour).
+    void AppendSetBonusTier(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, int nPieces, DWORD dwColor)
+    {
+        DWORD dwOptionColor = kColorSetBonus;
+        int nStyle = 3;
+        LList<SMagicOptGroupRecord*>::Type options;
+        g_GlobalDataManager.CollectMagicOptGroups(pSet->adwBonusGroupId[nPieces - 1], &options);
+        if ( !options.empty() )
+            pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
+        if ( dwColor != kColorSetName )
+        {
+            dwOptionColor = kColorSetTierOther;
+            nStyle = 1;
+        }
+        wchar_t szLine[256];
+        swprintf_s(szLine, 256, L"%s(%d)", Text(pSet->strSetName), nPieces);
+        pBubble->AddTextLine(LWString(szLine), 0, dwColor, 0, nStyle);
+        for ( LList<SMagicOptGroupRecord*>::Type::iterator it = options.begin(); it != options.end(); ++it )
+        {
+            const SMagicOptGroupRecord* pGroup = *it;   // (0x97AF60 returns the node value itself)
+            SMagicOptionRecord* pOption = g_GlobalDataManager.GetMagicOptionRecord(pGroup->dwValue24);
+            SMagicOptionRecord* pLevelled = CGlobalDataManager_FindMagicOptionByNameAndLevel(
+                &g_GlobalDataManager, &pOption->strMOptName128, pGroup->dwValue28);
+            const SMagicAttributeText* pText = FindAvatarAttributeDescription(pLevelled->strMOptName128);
+            if ( pText->strAttrName.empty() )
+                continue;
+            swprintf_s(szLine, 256, L"%s : %d %s", Text(pText->strNameKey), pGroup->dwValue2C,
+                       Text(pText->strUnitKey));
+            pBubble->AddTextLine(LWString(szLine), 0, dwOptionColor, 0, nStyle);
+        }
+    }
+
+    // The highest tier at or below nFrom that has a bonus group (0: none; tiers below 2 never count).
+    int FindTierDown(const SRefSetItemGroup* pSet, int nFrom)
+    {
+        if ( nFrom < 2 )
+            return 0;
+        for ( int nTier = nFrom; nTier > 0; --nTier )
+            if ( pSet->adwBonusGroupId[nTier - 1] )
+                return nTier;
+        return 0;
+    }
+
+    // 0x67A250 (stdcall): the active bonus tier of the equipped count in the set colour, with the
+    // tiers below and above it in grey.
+    void AppendSetBonusTiers(CIFHelperBubbleWindow* pBubble, const SRefSetItemGroup* pSet, CCObjAnimation* pModel)
+    {
+        const int nActive = FindTierDown(pSet, CCObjCharacter_GetEquippedSetCount(pModel, pSet->dwID));
+        const int nBelow = (nActive - 1 > 0) ? FindTierDown(pSet, nActive - 1) : 0;
+        int nAbove = 0;
+        for ( int nTier = (nActive < 2 ? 1 : nActive) + 1; nTier < SRefSetItemGroup::BONUS_COUNT + 1; ++nTier )
+        {
+            if ( pSet->adwBonusGroupId[nTier - 1] )
+            {
+                nAbove = nTier;
+                break;
+            }
+        }
+        if ( nBelow )
+            AppendSetBonusTier(pBubble, pSet, nBelow, kColorSetTierOther);
+        if ( nActive )
+            AppendSetBonusTier(pBubble, pSet, nActive, kColorSetName);
+        if ( nAbove )
+            AppendSetBonusTier(pBubble, pSet, nAbove, kColorSetTierOther);
+    }
+}
+
+// 0x67A330: the set lines of m_pItem in the second bubble: the set name and count, its pieces and
+// its bonus tiers (only for a set of two or more pieces).
+void CIFSlotWithHelp::AppendEquipmentSetHelp(CIFHelperBubbleWindow* pBubble)
+{
+    SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const SRefSetItemGroup* pSet = g_GlobalDataManager.FindSetItemGroup(pRecord->dwSetId);
+    if ( pSet->CountEquipSlots() < 2 )
+        return;
+    CCObjAnimation* pModel = g_pLocalPlayer->m_pAnimation;
+    AppendSetSummary(pBubble, pSet, pModel);
+    AppendSetEquipmentList(pBubble, pSet, pModel, pRecord);
+    AppendSetBonusTiers(pBubble, pSet, pModel);
+}
+
+// --- the quest and gacha item builders ---------------------------------------------------------------
+// 0x677980: the help of a quest item (expendable TypeID3 11): for a recipe (TypeID4 3) the items it
+// makes with their description, then the ingredients (TypeID4 5) the references ask for, with the
+// counts of the item's parameters. A TypeID4 5 item itself shows nothing.
+void CIFSlotWithHelp::AppendQuestItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return;
+    SItemRecord* pData = g_GlobalDataManager.GetItemData(m_pItem->GetRefItemId());
+    if ( !pData )
+        return;
+    const LWString strBlank(kBlankLine);
+    wchar_t szLine[2048];
+    // (the original reads the reference vector without a NULL test; quest items always have one)
+    LVector<SItemReferenceEntry>::Type* pRefs = pData->pSpecialItemRefs;
+    const STypeID own(m_pItem->GetRefObjData()->wTypeBits);
+    if ( !own.IsTypeId_3_3_11_4() )
+    {
+        if ( own.IsTypeId_3_3_11_5() )
+            return;
+        if ( own.IsTypeId_3_3_11_3() && pRefs )
+        {
+            for ( size_t i = 0; i < pRefs->size(); ++i )
+            {
+                SItemRecord* pMade = g_GlobalDataManager.GetItemData((*pRefs)[i].adwRefObjIds[4]);
+                const STypeID made(pMade->wTypeBits);
+                if ( !made.IsTypeId_3_3_11_2() && !made.IsTypeId_3_3_11_1() && !made.IsTypeId_3_3_11_7() )
+                    continue;
+                swprintf_s(szLine, 2048, L"%s: %s", Text(L"UIIT_STT_MAKE_ITEM"), Text(pMade->strNameStrID));
+                pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+                pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+                swprintf_s(szLine, 2048, L"%s", Text(pMade->strDescStrID));
+                pBubble->SetPmlText(LWString(szLine));
+            }
+        }
+    }
+    pBubble->AddTextLine(strBlank, 0, kColorWhite, 0, 1);
+    if ( !pRefs )
+        return;
+    const SItemRecord* pOwnRecord = m_pItem->GetRefObjData();
+    for ( size_t i = 0; i < pRefs->size(); ++i )
+    {
+        const SItemReferenceEntry& entry = (*pRefs)[i];
+        for ( int k = 0; k < 5; ++k )
+        {
+            if ( !entry.adwRefObjIds[k] )
+                continue;
+            SItemRecord* pIngredient = g_GlobalDataManager.GetItemData(entry.adwRefObjIds[k]);
+            const STypeID type(pIngredient->wTypeBits);
+            if ( !type.IsTypeId_3_3_11_5() )
+                continue;
+            // "<ingredient> <count> <unit>": the count is the item's parameter of the same column
+            swprintf_s(szLine, 2048, L"%s %d %s", Text(pIngredient->strNameStrID), (int)pOwnRecord->adwParamType[k],
+                       Text(L"UIIT_STT_UNIT"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        }
+    }
+}
+
+// 0x6771C0 (index AppendPetHelp): the help of a summon scroll (expendable TypeID3 3, TypeID4 2): the
+// COS it summons (the reference of the player's level) with its kind, HP, speed and slots; for the
+// other scrolls their cool-down. 1 when lines were added.
+char CIFSlotWithHelp::AppendPetHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const SItemRecord* pRecord = m_pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    wchar_t szLine[256];
+    if ( type.IsTypeId_3_3_3(2) )
+    {
+        CItemData* pData = g_GlobalDataManager.FindItemDataOnDemand(m_pItem->GetRefItemId());
+        if ( !pData )
+            return 0;
+        const SItemRecord* pDataRecord = pData->GetRecord();
+        const LVector<SItemReferenceEntry>::Type& refs = *pDataRecord->pSpecialItemRefs;
+        DWORD dwCosId = 0;
+        if ( pDataRecord->astrParam[1].empty() )
+        {
+            dwCosId = refs.at(0).dwRefObjId;
+        }
+        else
+        {
+            // the last reference the player's level reaches (the first one at least)
+            for ( size_t i = 0; i < refs.size(); ++i )
+                if ( refs[i].byReqLevel <= g_pLocalPlayer->m_byLevel || i == 0 )
+                    dwCosId = refs[i].dwRefObjId;
+        }
+        const SCharacterRecord* pCos = g_GlobalDataManager.GetCharacterData(dwCosId);
+        const STypeID cos(pCos->wTypeBits);
+        if ( cos.IsCos() )
+        {
+            if ( cos.GetTID4() == 1 )
+                swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_SUMMON"), Text(L"SN_TAB_VEHICLE"));
+            else if ( cos.IsTypeId_1_2_3_2() )
+                swprintf_s(szLine, 256, L"%s: %s", Text(L"UIIT_STT_ITEM_SUMMON"), Text(L"SN_TAB_CART"));
+            else
+                szLine[0] = L'\0';
+            pBubble->AddTextLine(LWString(szLine), 0, kItemTypeLineColor, 0, 1);
+            swprintf_s(szLine, 256, L"%s %d", Text(L"PARAM_HP"), (int)pCos->dwExt1C8);
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            // the speed in decimetres: "<n.n> m", a whole number with the distance unit
+            if ( (int)pCos->dwSpeed2 % 10 )
+                swprintf_s(szLine, 256, L"%s %0.1f m", Text(L"PARAM_HSTE"), (double)(int)pCos->dwSpeed2 / 10.0);
+            else
+                swprintf_s(szLine, 256, L"%s %d %s", Text(L"PARAM_HSTE"), (int)pCos->dwSpeed2 / 10,
+                           Text(L"UIIT_STT_DISTANCE_UNIT"));
+            pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            if ( cos.GetTID4() == 2 )
+            {
+                swprintf_s(szLine, 256, L"%s %d", Text(L"UIIT_STT_SLOT_AMOUNT"), pCos->byExt1D0);
+                pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+            }
+            return 1;
+        }
+    }
+
+    switch ( type.GetTID4() )
+    {
+    case 1:
+        // BUG(CL-2117): the recall time line ("PARAM_RECALL_TIME <n> s" of parameter 0) is formatted
+        // but never added; nothing is shown.
+        return 0;
+    case 6: case 7: case 8: case 9: case 11:
+    {
+        // the cool-down: the remaining time of the group / item delay (re-shown every second), else
+        // the full cool-down of the record
+        CItemReuseDelayManager* pDelays = g_pCGInterface->m_pItemReuseDelay;   // 0x778BC0
+        int nRemainMs = pRecord->byCoolTime ? pDelays->GetGroupRemainTime(pRecord->byCoolTime)
+                                            : pDelays->GetItemRemainTime(m_pItem->GetRefItemId());
+        if ( nRemainMs )
+            AddTimer(15, 1000);
+        else if ( !(nRemainMs = (int)pRecord->dwCoolTimeParamId) )
+            return 0;
+        swprintf_s(szLine, 256, L"%s %d%s", Text(L"UIIT_STT_ITEM_FORMAT_COOLTIME"), nRemainMs / 1000,
+                   Text(L"PARAM_SECOND"));
+        pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+        return 1;
+    }
+    default:
+        return 0;
+    }
+}
+
+// 0x677E70: the prize of a gacha ticket (expendable TypeID3 14, TypeID4 2) with two magic
+// parameters: parameter 0 the prize item, parameter 1 its count.
+void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
+{
+    if ( !m_pItem )
+        return;
+    CSOItem::MagicParamMap* pParams = m_pItem->GetMagicParams();
+    if ( pParams->size() != 2 )
+        return;
+    // (the original's checked iterators assert when a key is missing)
+    const DWORD dwPrizeId = pParams->find(0)->second;
+    const DWORD dwCount = pParams->find(1)->second;
+    CItemData* pPrize = g_GlobalDataManager.FindItemDataOnDemand(dwPrizeId);
+    wchar_t szLine[512];
+    swprintf_s(szLine, 512, Text(L"UIIT_STT_GACHA_WIN_ITEM"), Text(pPrize->GetRecord()->strNameStrID), dwCount);
+    pBubble->AddTextLine(LWString(szLine), 0, kColorWhite, 0, 1);
+    pBubble->AddTextLine(LWString(kBlankLine), 0, kColorWhite, 0, 1);
 }
