@@ -8,6 +8,7 @@
 class CGWnd;
 class CAutoPotion;
 class CIFHelperBubbleWindow;
+class CItemReuseDelayManager;
 
 // SGInterfaceView: a minimal view of the game interface singleton CGInterface (pointer global
 // 0x110F80C; unported). Only the fields the entity layer reads are named: the selected-object id
@@ -38,9 +39,14 @@ struct SGInterfaceView
     BYTE   reserved_71D[0x13];    // +0x71D .. +0x72F
     CIFHelperBubbleWindow* pHelperBubble; // +0x730  the tooltip bubble (inlined
                                   //         getter 0x798DB0; CIFWnd::ShowTooltip / OnWndMessage)
-    BYTE   reserved_734[0x14];    // +0x734 .. +0x747
+    CIFHelperBubbleWindow* pHelperBubble2; // +0x734  the second tooltip bubble (inlined getter
+                                  //         0x798DC0; CIFSlotWithHelp hides both on hover leave)
+    BYTE   reserved_738[0x10];    // +0x738 .. +0x747
     CMessageBoxManager msgBoxManager; // +0x748  the open message boxes (inlined getter 0x778B90)
-    BYTE   reserved_774[0x40];    // +0x774 .. +0x7B3
+    BYTE   reserved_774[0x08];    // +0x774 .. +0x77B
+    CItemReuseDelayManager* pItemReuseDelayManager; // +0x77C  item reuse delays (inlined getter 0x778BC0)
+    void*  pSkillRunTimeManager;  // +0x780  CSkillRunTimeManager, unported (inlined getter 0x778BD0)
+    BYTE   reserved_784[0x30];    // +0x784 .. +0x7B3
     BYTE   byUnknown7B4;          // +0x7B4  inlined getter 0x7992E0: while set, CIFWnd::CloseWindow
                                   //         closes the store through the inventory toggle
     BYTE   reserved_7B5[0x67];    // +0x7B5 .. +0x81B
@@ -55,7 +61,10 @@ C_ASSERT(offsetof(SGInterfaceView, byUnknown648)       == 0x648);
 C_ASSERT(offsetof(SGInterfaceView, deadreckon)         == 0x6AC);
 C_ASSERT(offsetof(SGInterfaceView, pAutoPotion)        == 0x6FC);
 C_ASSERT(offsetof(SGInterfaceView, pHelperBubble)      == 0x730);
+C_ASSERT(offsetof(SGInterfaceView, pHelperBubble2)     == 0x734);
 C_ASSERT(offsetof(SGInterfaceView, msgBoxManager)      == 0x748);
+C_ASSERT(offsetof(SGInterfaceView, pItemReuseDelayManager) == 0x77C);
+C_ASSERT(offsetof(SGInterfaceView, pSkillRunTimeManager) == 0x780);
 C_ASSERT(offsetof(SGInterfaceView, byUnknown7B4)       == 0x7B4);
 C_ASSERT(offsetof(SGInterfaceView, bHideStatusBars)    == 0x71C);
 C_ASSERT(offsetof(SGInterfaceView, dwUnknown81C)       == 0x81C);

@@ -7,6 +7,7 @@
 #include "client/SGWndRuntimeClass.h" // the GUI runtime-class record + IsDerivedFrom
 #include "client/CRuntimeClassRegistry.h" // the registry name lookup (0xB9B6A0)
 #include "client/CIFStretchWnd.h"     // g_CIFStretchWndRuntimeClass (0xEECB94)
+#include "client/CIFSlotWithHelp.h"   // g_CIFSlotWithHelpRuntimeClass (0xEE9B18)
 
 // The media pack file manager is g_Game.m_pMediaFM (0xEED344, inlined accessor 0x4F9C70).
 
@@ -14,8 +15,6 @@
 // reference into the table). Free, unported.
 extern const LWString& __cdecl sub_8C9C30(const wchar_t* pszKey);
 
-// 0xEE9B18: runtime-class record of CIFSlotWithHelp (the help-bearing slot family base).
-extern SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass;   // unk_EE9B18
 
 // 0xEEDE08 (dynamic initializer 0xD75BC0, atexit 0xD7CB70)
 CIRMManager g_IRMManager;
