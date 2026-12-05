@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <d3dx9math.h>   // D3DXVECTOR3 (slot 11)
+struct FogParameter;      // the fog a fog-override model applies (FogParameter.h; slot 26)
 #include "BSLib/PoolStl.h"   // LString: used in the recovered slot signatures (17/31/32/42)
 
 // ICompoundObj (RTTI .?AVICompoundObj@@, type descriptor 0xED9978, vftable 0xE0D25C). Abstract root
@@ -77,7 +78,7 @@ public:
     // slot 25 (0xC1F120) store and return the auxiliary value.
     virtual int SetAuxiliaryValue(int value) = 0;
     // slot 26 (0xC259D0) store the empty-type source; set/clear emptyType bit 0.
-    virtual void* SetEmptyTypeSource(void* source) = 0;
+    virtual FogParameter* SetEmptyTypeSource(FogParameter* source) = 0;
     // slot 27 (0xC306C0) refresh geometry and animation after a resource-set change.
     virtual void RefreshGeometryAndAnimation() = 0;
     // slot 28 (0xC255A0) return the attached operation index, or -1.
@@ -124,8 +125,10 @@ public:
     virtual int QueueWeightCommand(void* geometry, float weight) = 0;
     // slot 49 (0xC2CA90) set a weight on an indexed node from the global name table.
     virtual void SetIndexedNodeWeight(unsigned int index, float weight) = 0;
-    // slot 50 (0xC2B260) find geometry, forward nine effect words to ConfigureGeometryEffectData.
-    virtual int ConfigureGeometryEffect(int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10) = 0;
+    // slot 50 (0xC2B260) find the geometry of nKey, forward the equipment glow to ConfigureGeometryEffectData.
+    virtual int ConfigureGeometryEffect(int nKey, const float* pScroll, const LString* pTexture, DWORD dwStage0ColorOp,
+                                        DWORD dwStage1ColorOp, const float* pColorFrom, const float* pColorTo,
+                                        DWORD dwPulsePeriod, BOOL bAlphaTest) = 0;
     // slot 51 (0xC30C20) find/create a pooled palette and configure its effect.
     virtual int ConfigurePaletteModifier(int arg2, int arg3, int arg4, int arg5, int arg6, float arg7, int arg8) = 0;
     // slot 52 (0xC2BD20) destroy/pool-release palettes and clear the map.

@@ -1,5 +1,8 @@
 #include "CRTModParticle.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "CRTSkeleton.h"  // the context skeleton: FindBranch (0xBF0580)
+#include "CRTBranch.h"    // FindSocket (0xC2C820): the attachment socket
+#include "CRTSocket.h"    // the attachment socket's pose matrices
 #include "ModDataParticle.h"          // ParticleKeyframe = the per-source descriptor records (m_keyframes)
 #include "EngineCommon/MemPool.h"     // CMemPool: g_modParticlePool
 #include "EngineCommon/AllocPool.h"   // CAllocPool: the real engine pool that backs the entry objects
@@ -79,23 +82,10 @@ struct SParticleContext
 {
     SParticleContextVtbl* vtbl;        // +0x00
     BYTE  _pad04[0xF4 - 0x04];         // +0x04..+0xF3
-    void* attachments;                 // +0xF4  attachment-set pointer (0 when the context has none)
+    CRTSkeleton* attachments;          // +0xF4  the context's skeleton (0 when the context has none)
 };
 C_ASSERT(offsetof(SParticleContext, attachments) == 0xF4);
 
-// --- the attachment frame holding the bind matrix used by the attached transform path. --------------
-struct SParticleAttachmentFrame
-{
-    BYTE  _pad00[0x40];     // +0x00..+0x3F
-    float matrix[16];       // +0x40
-};
-C_ASSERT(offsetof(SParticleAttachmentFrame, matrix) == 0x40);
-struct SParticleAttachment
-{
-    BYTE _pad00[0x80];                 // +0x00..+0x7F
-    SParticleAttachmentFrame* frame;   // +0x80
-};
-C_ASSERT(offsetof(SParticleAttachment, frame) == 0x80);
 
 // --- the particle factory (render-context +0x24). -------------------------------------------------
 struct SParticleFactory;
@@ -113,9 +103,6 @@ extern char g_particleEntryPool_1114830;       // 0x1114830
 //     drawn (+0x1B0, 0x1113160), the occlusion query exists (+0x1AC, 0x111315C) and the occlusion test
 //     of the flare particles is on (+0x1A4, 0x1113154). --------------------------------------------
 
-// --- attachment lookup + matrix helpers + the compound-object detach sink (free index names). -------
-extern void*               (__thiscall* ParticleAttachmentSet_FindSelector)(void* attachmentSet, char selector);      // 0xBF0580
-extern SParticleAttachment* (__thiscall* ParticleAttachmentCollection_FindName)(void* collection, const LString* name); // 0xC2C820
 
 
 static void MakeIdentityMatrix(float m[16])
@@ -169,7 +156,7 @@ struct ParticleEntry
     float              rotation[16];     // +0x0C  pre-built euler rotation matrix
     BYTE               _field4C;         // +0x4C
     BYTE               _pad4D[3];        // +0x4D
-    SParticleAttachment* attachment;     // +0x50  resolved attachment (null => free/direct entry)
+    CRTSocket* attachment;               // +0x50  resolved attachment socket (null => free/direct entry)
     SParticleRuntime*    runtime;        // +0x54  the foreign particle-effect runtime
     const float*       contextMatrix;    // +0x58  cached context bind matrix
     ParticleDescriptor desc;             // +0x5C..+0x93
@@ -438,7 +425,7 @@ void ParticleEntry::UpdateTransform()
     if (attachment)
     {
         const float* contextMat = desc.context->vtbl->GetMatrix(desc.context);
-        D3DXMatrixMultiply(reinterpret_cast<D3DXMATRIX*>(product), reinterpret_cast<const D3DXMATRIX*>(attachment->frame->matrix),
+        D3DXMatrixMultiply(reinterpret_cast<D3DXMATRIX*>(product), &attachment->m_pPose[1],   // the socket's second pose matrix
                            reinterpret_cast<const D3DXMATRIX*>(contextMat));
     }
     else
@@ -552,8 +539,9 @@ BOOL ParticleEntry::InitAttached(int selector, const LString* attachmentName,
     if (!source->context->attachments)
         return FALSE;
 
-    void* collection = ParticleAttachmentSet_FindSelector(source->context->attachments, static_cast<char>(selector));
-    attachment = ParticleAttachmentCollection_FindName(collection, attachmentName);
+    // BUG(CL-2305): the branch FindBranch returns is not null-checked before its FindSocket.
+    CRTBranch* pBranch = source->context->attachments->FindBranch(static_cast<char>(selector));
+    attachment = pBranch->FindSocket(*attachmentName);
     if (!attachment)
     {
         reinterpret_cast<CEffectParticle*>(this)->ReleaseRuntime();
@@ -605,8 +593,9 @@ BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, c
     {
         if (!desc.context->attachments)
             return FALSE;
-        void* collection = ParticleAttachmentSet_FindSelector(desc.context->attachments, static_cast<char>(selector));
-        attachment = ParticleAttachmentCollection_FindName(collection, attachmentName);
+        // BUG(CL-2305): the branch is not null-checked (as in InitAttached).
+        CRTBranch* pBranch = desc.context->attachments->FindBranch(static_cast<char>(selector));
+        attachment = pBranch->FindSocket(*attachmentName);
         if (!attachment)
             return FALSE;
     }
@@ -615,26 +604,6 @@ BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, c
     delayRemaining = delay;
     return TRUE;
 }
-
-// The external registry (slot 9 argument) is a pooled multimap<DWORD, {CRTModParticle*, index}> we do
-// not own. We model the stored value/pair and insert through the tree's typed __thiscall insert; the
-// 0x0C-byte iterator result is a scratch output.
-struct SParticleRegistryValue
-{
-    CRTModParticle* owner;     // +0x00
-    DWORD           entryIndex;// +0x04
-};
-struct SParticleRegistryPair
-{
-    DWORD                  key;    // +0x00
-    SParticleRegistryValue value;  // +0x04
-};
-C_ASSERT(sizeof(SParticleRegistryPair) == 0x0C);
-
-
-
-// 0xC77470: std::multimap::insert for the external particle registry (receiver = the registry tree).
-extern void* (__thiscall* ParticleRegistry_Insert)(void* registry, void* outIterator, const SParticleRegistryPair* value);
 
 // ==================================================================================================
 // CRTModParticle
@@ -763,7 +732,7 @@ int CRTModParticle::Reserved02(int delta)
 }
 
 // slot 3 (0xC76BE0): threshold-gated per-entry render.
-int CRTModParticle::Reserved03(int)
+int CRTModParticle::Reserved03()
 {
     if (MeetsContextThreshold())
     {
@@ -783,7 +752,7 @@ int CRTModParticle::Reserved06(int)
 }
 
 // slot 7 (0xC76A90): release every entry that has become disabled.
-int CRTModParticle::Reserved07(int)
+int CRTModParticle::Reserved07()
 {
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
         AsEntry(*it)->ReleaseIfDisabled();
@@ -800,26 +769,21 @@ int CRTModParticle::Reserved08(int index)
 }
 
 // slot 9 (0xC778A0): register {entry.registryKey, this, index} for every entry into the external tree.
-int CRTModParticle::Reserved09(int registry)
+int CRTModParticle::Reserved09(CRTModRegistry* pRegistry)
 {
-    int index = 0;
+    DWORD index = 0;
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it, ++index)
     {
-        ParticleEntry* entry = AsEntry(*it);
-
-        SParticleRegistryPair pair;
-        pair.key = entry->registryKey;
-        pair.value.owner = this;
-        pair.value.entryIndex = static_cast<DWORD>(index);
-
-        BYTE iteratorResult[0x0C];
-        ParticleRegistry_Insert(reinterpret_cast<void*>(registry), iteratorResult, &pair);
+        SRTModRegistryEntry entry;
+        entry.modifier = this;
+        entry.index = index;
+        pRegistry->insert(CRTModRegistry::value_type(AsEntry(*it)->registryKey, entry));   // 0xC77470
     }
     return 0;
 }
 
 // slot 10 (0xC76AF0): threshold-gated; release/detach every active, unattached entry.
-int CRTModParticle::Reserved10(int)
+int CRTModParticle::Reserved10()
 {
     if (MeetsContextThreshold())
     {
@@ -834,7 +798,7 @@ int CRTModParticle::Reserved10(int)
 }
 
 // slot 12 (0xC76CB0): stop every entry whose runtime is not already finished.
-int CRTModParticle::Reserved12(int)
+int CRTModParticle::Reserved12()
 {
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
     {

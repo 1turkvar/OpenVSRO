@@ -1,16 +1,11 @@
 #include "CModDataSet.h"
+#include "ModDataFactory.h"                       // CreateModData / DestroyModData
 
 #include <mbstring.h>                              // _mbstrlen
 #include "BSLib/BSDebug.h"                         // BS_ASSERT
 #include "GFXFileManager/JArchiveFm.h"             // CJArchiveFm (the real archive)
 
-// 0xC0B460 (cdecl, index CreateModData): a new modifier of class id nClassId from its pool (the header is not set).
-extern IModData* (__cdecl* CreateModData)(int nClassId);   // 0xC0B460
 
-// 0xC061E0 DestroyModData(IModData*): a class-id switch that pool-deletes the modifier through the right
-// per-class pool. Still unported (the 12 per-class pool-delete thunks + their pool tags are a separate
-// chunk), so it stays a typed extern on its address; its signature is known from the call site.
-extern void (__cdecl* DestroyModData)(IModData* pMod);   // 0xC061E0
 
 // 0xC0ACE0
 CModDataSet::CModDataSet()
@@ -92,6 +87,29 @@ void CModDataSet::CloneModifiersFrom(const CModDataSet* pSource)
         pClone->CopyPayload(it->second);
         AddModifier(pClone);
     }
+}
+
+// 0xC0B640
+BOOL CModDataSet::ReadFromArchive(CJArchiveFm* ar)
+{
+    ar->ReadValue(m_flags);
+    ar->ReadValue(m_dwKey);
+    ar->ReadString(m_name);   // 0xA09210
+
+    int count = 0;
+    ar->ReadValue(count);
+    for ( int i = 0; i < count; ++i )
+    {
+        int nClassId = 0;
+        ar->ReadValue(nClassId);
+        IModData* pMod = CreateModData(nClassId);
+        pMod->m_header = nClassId;
+        // The original also passes m_pContext->m_dwFileVersion (the stream tag) to slot 4; the ported
+        // IModData::DeserializePayload is single-argument across the ModData family (see WriteToArchive).
+        pMod->DeserializePayload(reinterpret_cast<SModDataArchive*>(ar));
+        m_mods[nClassId] = pMod;   // BUG(CL-2058): a duplicate class id replaces the entry without freeing the old modifier
+    }
+    return TRUE;
 }
 
 // 0xC02D50

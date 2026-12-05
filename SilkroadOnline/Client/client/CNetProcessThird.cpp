@@ -62,6 +62,7 @@
 #include "CNIFSilkBuyList.h"
 #include "CNIFSilkRecieveList.h"
 #include "CIFTimerWnd.h"
+#include "CIFNotify.h"   // ShowNotification (0x7B3EB0)
 
 // --- unported callees ---
 // 0x799B90 (CGInterface, index ToggleIcon165): show / hide icon 165 of window 158.
@@ -70,8 +71,6 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 // the board in esi).
 // 0x5359C0 (CIEventRuntimeObj, inside UpdateVisualState 0x535750): the event object shows byState.
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
-// 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
-extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x00EC387C: the key of the pet-inventory buff (built by a static initialiser of this unit).
 extern LString g_strCosInventoryBuffName;
 // 0x80A6F0 (CIFGrantMagicAttributeWnd, index OnAttributeRemoved).
@@ -1713,7 +1712,7 @@ void CNetProcessThird::OnBattleArena(CMsgStreamBuffer* pMsg)
         {
             // inline 0x777BF0: the notify window (20) shows the text.
             const LWString strNotice = ArenaText(L"UIIT_MGS_ARENA_JOIN_GUIDANCE_DISPLAY_NOTIFY");
-            CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+            static_cast<CIFNotify*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true))->ShowNotification(&strNotice);
         }
         ShowArenaText(L"UIIT_MGS_ARENA_JOIN_GUIDANCE");
         break;

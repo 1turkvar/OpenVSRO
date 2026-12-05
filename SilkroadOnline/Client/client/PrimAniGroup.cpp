@@ -173,3 +173,33 @@ BOOL ReadAnimationCurve(CJArchiveFm* pAr, SAniTypeEntry::CurveVector& vecCurve, 
         pAr->Read(reinterpret_cast<char*>(&vecCurve[0]), nCount * sizeof(D3DXVECTOR2));
     return TRUE;
 }
+
+// 0xBFC620
+float EvaluateBlendCurve(const SAniTypeEntry::CurveVector& curve, float t)
+{
+    if (t <= 0.0f)
+        return 0.0f;
+    if (t >= 1.0f)
+        return 1.0f;
+    const int nPoints = static_cast<int>(curve.size());
+    if (!nPoints)
+        return t;
+
+    // The first point at or after t (a point at x 0 never qualifies).
+    int nNext = 0;
+    while (nNext < nPoints && !(curve[nNext].x >= t && curve[nNext].x != 0.0f))
+        ++nNext;
+
+    if (nNext == nPoints)
+    {
+        // Past the last point: toward (1, 1).
+        const D3DXVECTOR2& last = curve[nPoints - 1];
+        return (float)((t - last.x) * ((1.0 - last.y) / (1.0 - last.x)) + last.y);
+    }
+    if (nNext == 0)
+        return (float)(t * (curve[0].y / curve[0].x));   // from (0, 0)
+
+    const D3DXVECTOR2& prev = curve[nNext - 1];
+    const D3DXVECTOR2& next = curve[nNext];
+    return (float)((next.y - prev.y) / (next.x - prev.x) * (t - prev.x) + prev.y);
+}

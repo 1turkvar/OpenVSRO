@@ -77,6 +77,9 @@ extern CMemPool<0x5330303034310000ui64, SAniTypeEntry, 1000, 1> g_poolAniTypeEnt
 BOOL WriteAnimationEvents(CJArchiveFm* pAr, const SAniTypeEntry::EventMap& mapEvents);
 // 0xC00EB0: the events back (an event with a zero second word is skipped).
 BOOL ReadAnimationEvents(CJArchiveFm* pAr, SAniTypeEntry::EventMap& mapEvents);
+// 0xBFC620 (__stdcall; CRTAnimation::SampleRange): the blend curve at t: 0 up to t 0, 1 from t 1, t itself
+// for an empty curve; otherwise the piecewise-linear curve through (0,0), the points and (1,1).
+float EvaluateBlendCurve(const SAniTypeEntry::CurveVector& curve, float t);
 // 0xC00770: the point count, fScale, the points (an empty curve is first set to (0,0)-(1,1)).
 BOOL WriteAnimationCurve(CJArchiveFm* pAr, SAniTypeEntry::CurveVector& vecCurve, float fScale);
 // 0xC00890: the curve back; 0 when the stream holds no points.

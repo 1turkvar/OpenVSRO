@@ -4,7 +4,7 @@
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
 
-struct SCRTGeometryMaterialResourceElem;   // the CPrimMtrl render view (CRTGeometry.h)
+class CPrimMtrl;   // the materials of the set (CPrimMtrl.h)
 
 // CPrimMtrlSet (RTTI .?AVCPrimMtrlSet@@, vftable 0x00E0BFC8) : public CPrim.
 //
@@ -38,13 +38,12 @@ public:
     // 0xBC4F80: the number of materials in the set.
     int GetMaterialCount() const   { return static_cast<int>(m_elements.size()); }
 
-    // 0xBF8610: material nIndex (NULL when out of range). The entries are CPrimMtrl records (unported;
-    // their render view is SCRTGeometryMaterialResourceElem in CRTGeometry.h).
-    SCRTGeometryMaterialResourceElem* GetMaterial(int nIndex) const
+    // 0xBF8610: material nIndex (NULL when out of range).
+    CPrimMtrl* GetMaterial(int nIndex) const
     {
         if (nIndex < 0 || nIndex >= GetMaterialCount())
             return NULL;
-        return reinterpret_cast<SCRTGeometryMaterialResourceElem*>(m_elements[nIndex]);
+        return reinterpret_cast<CPrimMtrl*>(m_elements[nIndex]);   // the handle vector stores the pointers
     }
 
     // 0xBF8AD0: write the material set back to its .bmt file (header + count + one record per material).

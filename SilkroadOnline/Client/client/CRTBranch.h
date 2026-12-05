@@ -52,10 +52,15 @@ public:
     // Returns 1 on success, 0 on a socket initialise failure.
     int CreateSockets(CRTSkeleton* owner, CPrimBranch* primitive, int slotId);
 
-private:
-    // 0xC50AA0: release every socket to its pool, clear the socket/name/record containers, and null
-    // primitive/owner/attachmentSocket. Called by the destructor and by CreateSockets.
-    void ReleaseSocketState();
+    // 0xC4BFF0: when enabled and the branch has sockets whose first socket is a bone (dirty, or any when
+    // !bOnlyDirty): scale-update that root bone (CRTBone::UpdateTransformScaled), then its children --
+    // a bracket-named root ('[...]') scale-updates its bone children, any other root runs each child's
+    // UpdateTransformRecursive (slot 3) -- and finally recurse into every child branch.
+    void EvaluateHierarchy(int bOnlyDirty);
+    // 0xC4C120: every socket's FlushBlend (slot 5) with bOnlyDirty.
+    void FlushSocketBlends(int bOnlyDirty);
+    // 0xC4C180: every socket's ResetBlend (slot 4) with bOnlyDirty.
+    void ResetSocketBlends(int bOnlyDirty);
 
     // 0xBCE230: the socket whose primitive's name equals name (case-insensitive); *pnIndex (when given)
     // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
@@ -63,6 +68,11 @@ private:
 
     // 0xC2C820: the socket named name through the name map m_socketByName; NULL when absent.
     CRTSocket* FindSocket(const LString& name);
+
+private:
+    // 0xC50AA0: release every socket to its pool, clear the socket/name/record containers, and null
+    // primitive/owner/attachmentSocket. Called by the destructor and by CreateSockets.
+    void ReleaseSocketState();
 
 public:
     CRTSkeleton* m_owner;             // +0x04  owning skeleton (CreateSockets arg 1)

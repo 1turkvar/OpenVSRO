@@ -33,6 +33,11 @@
 #include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChangePlayerModel.h"                // the skin change window (54)
 #include "CIFDurabilityErr.h"                    // the durability warning (34)
+#include "CIFPrevJobInfo.h"                      // the previous job levels (66)
+#include "CIFQuestInfo.h"                        // the quest report window
+#include "CIFTimeDrivenWnd.h"                    // the timed message box
+#include "CIFGuildNotifyWrite.h"                 // the notice editor (47)
+#include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
 #include "CIFTargetWindow.h"                     // the target window (16)
 #include "CIFSystemMessage.h"                    // the system message window (68)
@@ -1884,15 +1889,11 @@ void CGInterface::CloseSimpleMsgBox(DWORD dwBoxId)
 // =====================================================================================================
 
 // The windows the section toggles hand their arguments to (all unported).
-extern void (__thiscall* CIFQuestInfo_RebuildQuestEntries)(CIFWnd* pWnd);                        // 0x7318D0
-extern void (__thiscall* CIFGuildNotifyWrite_SetNoticeType)(CIFWnd* pWnd, int nNoticeType);      // 0x70B720
 extern void (__thiscall* CIFWholeChat_SetInventorySlot)(CIFWnd* pWnd, int nSlot);                // 0x7EF3E0
 extern void (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, int nCount);           // 0x7EF400
 extern void (__thiscall* CIFJobAlias_SetMode)(CIFWnd* pWnd, BYTE byMode, int nArg);              // 0x74B6C0
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFJobContributionRank_SetJobType)(CIFWnd* pWnd, BYTE byJobType);       // 0x74C100
-extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
-                                                        BYTE byC, int nC);                       // 0x74D8E0
 extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
@@ -2145,12 +2146,12 @@ void CGInterface::ShowQuestInfo(BYTE bOpen)
     {
         if ( !GetQuestInfoWindow()->IsVisible() )
             return;
-        CIFQuestInfo_RebuildQuestEntries(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true));
+        static_cast<CIFQuestInfo*>(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true))->RebuildQuestEntries();
     }
     else
     {
         CreateSectionWindow(this, "QuestInfo", CONTROL_QUEST_INFO);
-        CIFQuestInfo_RebuildQuestEntries(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true));
+        static_cast<CIFQuestInfo*>(m_windows.FindValueByKey(CONTROL_QUEST_INFO, true))->RebuildQuestEntries();
         CenterWndAndSavePosition(CONTROL_QUEST_INFO, NULL);
         m_windows.FindValueByKey(CONTROL_QUEST_INFO, true)->SetVisible(1);
     }
@@ -2170,7 +2171,7 @@ void CGInterface::ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType)
         m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true)->SetVisible(1);
         OnWndToggled(m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true));
         if ( CIFWnd* pNew = m_windows.FindValueByKey(WND_GUILD_NOTIFY_WRITE, true) )
-            CIFGuildNotifyWrite_SetNoticeType(pNew, nNoticeType);
+            static_cast<CIFGuildNotifyWrite*>(pNew)->SetNoticeType((BYTE)nNoticeType);
     }
     else if ( pWnd )
     {
@@ -2642,7 +2643,7 @@ void CGInterface::TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, i
         if ( pWnd )
             return;
         pWnd = CreateSectionWindow(this, "PrevJobInfo", WND_PREV_JOB_INFO);
-        CIFPrevJobInfo_SetJobProgress(pWnd, byA, nA, byB, nB, byC, nC);
+        static_cast<CIFPrevJobInfo*>(pWnd)->SetJobProgress(byA, nA, byB, nB, byC, nC);
         CenterWndAndSavePosition(WND_PREV_JOB_INFO, NULL);
         pWnd->SetVisible(1);
         OnWndToggled(pWnd);
@@ -2916,8 +2917,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 LVector<DWORD>::Type CGInterface::s_vecHiddenWindows;
 
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
-// CIFQuestReward (38, record 0x00EEAEB4, unported).
-extern SGWndRuntimeClass g_CIFQuestRewardRuntimeClass;   // 0x00EEAEB4
 
 namespace
 {
@@ -3301,8 +3300,6 @@ void CGInterface::ToggleEnchantWnd(int bShow)
 
 // --- the Escape key ---
 
-// CIFQuestReward (38): the reward window is open.
-extern bool (__thiscall* CIFQuestReward_IsOpen)(CGWnd* pWnd);         // 0x6E4A60
 
 namespace
 {
@@ -3334,7 +3331,7 @@ void CGInterface::HandleEscape()
 
     if ( CGWnd* pQuestReward = GetChildById(WND_QUEST_REWARD) )
     {
-        if ( CIFQuestReward_IsOpen(pQuestReward) )
+        if ( static_cast<CIFQuestReward*>(pQuestReward)->IsOpen() )
             static_cast<CIFWnd*>(GetChildById(WND_QUEST_REWARD))->CloseWindow();   // slot 43
         return;
     }
@@ -4327,7 +4324,6 @@ CIFMessageBox* CGInterface::CreateSimpleMsgBoxUnder(CGWnd* pParent, LWString str
 // --- moving an item between two slots (request 0x7034) ---
 
 // The free helpers of the slot windows (unported).
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 extern BYTE  (__cdecl* IsItemOperationLocked)();                                                      // 0x6668E0 (byte 0xEE9B10)
 
 namespace
@@ -4365,14 +4361,14 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
     if ( m_windows.FindValueByKey(WND_EXCHANGE, true)->IsVisible()
          && (nSrcArea == kEquipmentArea || nDstArea == kEquipmentArea) )
     {
-        ResetAllSlotAlpha();
+        CIFSlotWithHelp::ResetAllSlotAlpha();
         return;
     }
     if ( CIFWnd* pStall = m_windows.FindValueByKey(WND_STALL, true) )
     {
         if ( pStall->IsVisible() && (nDstArea == kEquipmentArea || nSrcArea != kAreaStall) )
         {
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
             return;
         }
     }
@@ -4386,7 +4382,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
     {
         if ( apLockingWnds[i] && apLockingWnds[i]->IsVisible() )
         {
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
             return;
         }
     }
@@ -4394,7 +4390,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
          || IsItemOperationLocked()
          || g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND)->IsVisible() )
     {
-        ResetAllSlotAlpha();
+        CIFSlotWithHelp::ResetAllSlotAlpha();
         return;
     }
 
@@ -4585,7 +4581,7 @@ void CGInterface::SendItemMovePacket(int nSrcArea, int nSrcSlot, int nDstArea, i
             CIFWnd* pGuildStorage = m_windows.FindValueByKey(WND_GUILD_STORAGE, true);
             if ( !pGuildStorage )
             {
-                ResetAllSlotAlpha();
+                CIFSlotWithHelp::ResetAllSlotAlpha();
                 break;
             }
             op.bySlotFrom = (BYTE)(nSrcSlot + kInv);
@@ -5997,8 +5993,6 @@ extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, W
 // 0xBA62D0 (free, index DirectInputScanToVirtualKey): the virtual key of the DirectInput scan code.
 extern int (__cdecl* DirectInputScanToVirtualKey)(BYTE byScanCode);                                  // 0xBA62D0
 
-// 0x00EE75A0: the open timed message box (CIFTimeDrivenWnd), NULL for none.
-extern CGWnd* g_pCIFTimeDrivenWnd;                                                                    // 0x00EE75A0
 
 namespace
 {
@@ -6530,7 +6524,7 @@ void CGInterface::OnTargetChanged(DWORD dwTargetId)
     static_cast<CIFTargetWindow*>(m_windows.FindValueByKey(WND_TARGET, true))->SetTarget(dwTargetId);
     static_cast<CIFQuickPartyWnd*>(m_windows.FindValueByKey(CONTROL_QUICK_PARTY, true))->m_dwTargetGid = dwTargetId;   // inline 0x6D9610
     // The dead local player selected: the revive box (unless a timed box or one of its kind is open).
-    if ( dwTargetId == g_dwLocalPlayerGID && !g_pCIFTimeDrivenWnd && !(g_pLocalPlayer->m_wActiveStates & 1)
+    if ( dwTargetId == g_dwLocalPlayerGID && !CIFTimeDrivenWnd::s_pInstance && !(g_pLocalPlayer->m_wActiveStates & 1)
          && !m_msgBoxManager.HasMessageBox(MSGBOX_REVIVE) )
     {
         m_msgBoxManager.CreateMessageBox(g_pCGInterface, MSGBOX_REVIVE, g_pCGInterface->m_by648, g_dwLocalPlayerGID,
@@ -7104,8 +7098,8 @@ void CGInterface::InitializeGameWindows()
     }
     m_windows.FindValueByKey(WND_EQUIP_STATE_IMG, true)->SetVisible(TRUE);
     static_cast<CNIFWorldMap*>(GetWorldMapWnd())->SetAutoMove(1);
-    if ( g_pCIFTimeDrivenWnd )
-        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
+    if ( CIFTimeDrivenWnd::s_pInstance )
+        static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();   // slot 43
     m_windows.FindValueByKey(WND_DELAY_GAUGE, true)->RequestHeadReorder();
 }
 
@@ -7161,8 +7155,8 @@ void CGInterface::CloseInterfaceWindows()
         ToggleGrantMagicAttributeWnd(0);
     SetVisible(0);
     CIFCOSManager_ClearCOSInterfaces(GetCosManagerWnd());
-    if ( g_pCIFTimeDrivenWnd )
-        static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();
+    if ( CIFTimeDrivenWnd::s_pInstance )
+        static_cast<CIFWnd*>(CIFTimeDrivenWnd::s_pInstance)->CloseWindow();
     g_DropItemManager.ClearAll();
     g_NInterfaceResource.ReconcileWindows();
     ClearOwnedData();

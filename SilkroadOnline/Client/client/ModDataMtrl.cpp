@@ -62,6 +62,32 @@ ModDataMtrl::~ModDataMtrl()
 {
 }
 
+// 0xC625D0 (vslot 1)
+void ModDataMtrl::OnSlot1()
+{
+    MtrlLayer first;
+    first.m_slot = 0;
+    first.m_data[0] = 0.58f;
+    first.m_data[1] = 0.58f;
+    first.m_data[2] = 0.58f;
+    first.m_data[3] = 1.0f;
+    MtrlLayer last = first;
+    last.m_slot = 1000;
+    m_layers.reserve(2);    // 0xC616A0
+    m_layers.push_back(first);   // 0xC62160
+    m_layers.push_back(last);
+
+    MtrlTexFrame firstFrame;
+    firstFrame.m_index = 0;
+    firstFrame.m_value = 10.0f;
+    MtrlTexFrame lastFrame;
+    lastFrame.m_index = 1000;
+    lastFrame.m_value = 10.0f;
+    m_texFrames.reserve(2);   // 0xC617F0
+    m_texFrames.push_back(firstFrame);   // 0xC62220
+    m_texFrames.push_back(lastFrame);
+}
+
 // 0xC62A80 (vslot 2): copy the base payload and every material field from another ModDataMtrl.
 char ModDataMtrl::CopyPayload(const IModData* src)
 {

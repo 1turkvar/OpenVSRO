@@ -7,6 +7,7 @@
 #include <new>                                  // operator new
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "EngineCommon/EngineMath.h"            // Matrix44_RotationY (the shadow map's view)
+#include "client/SSegmentHit.h"                 // the segment tests' result (IntersectVisibleWorld)
 #include "GFXFileManager/JArchiveFm.h"          // CJArchiveFm, IFileManager::OpenArchive
 #include "client/CRStateMgr.h"                  // g_RStateMgr (0x01112428): the render-state cache and the device
 #include "client/CGlobalObj.h"                  // g_GlobalObj (0x01112FB0): the resource manager, the texture LOD
@@ -4200,10 +4201,10 @@ bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
     {
         CRTDunBlock* pBlock = m_pDungeon->GetBlock(m_nCurrentInterior);
         pBlock->LoadRuntimeObjects();
-        D3DXVECTOR3 vHit(0.0f, 0.0f, 0.0f);     // 0xBBDF60
-        if ( !pBlock->IntersectSegment(pStart, pEnd, &vHit) )
+        SSegmentHit hit;                        // 0xBBDF60
+        if ( !pBlock->IntersectSegment(pStart, pEnd, &hit) )
             return false;
-        *pHit = vHit;
+        *pHit = hit.point;
         return true;
     }
 
@@ -4239,14 +4240,14 @@ bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
             D3DXVECTOR3 vLocalEnd;
             D3DXVec3TransformCoord(&vLocalStart, &vStartOffset, &matInverse);     // 0x410C30
             D3DXVec3TransformCoord(&vLocalEnd, &vEndOffset, &matInverse);
-            D3DXVECTOR3 vLocalHit(0.0f, 0.0f, 0.0f);                              // 0xBBDF60
-            // The slot's neutral int arguments are the three vectors.
+            SSegmentHit localHit;                                                 // 0xBBDF60
+            // The slot's neutral int arguments are the two vectors and the hit.
             if ( !pObject->pResource->TestGeometryIntersection(reinterpret_cast<int>(&vLocalStart),
                                                                reinterpret_cast<int>(&vLocalEnd),
-                                                               reinterpret_cast<int>(&vLocalHit)) )
+                                                               reinterpret_cast<int>(&localHit)) )
                 continue;
             D3DXVECTOR3 vHit;
-            D3DXVec3TransformCoord(&vHit, &vLocalHit, &matRotation);
+            D3DXVec3TransformCoord(&vHit, &localHit.point, &matRotation);
             vHit += vPosition;
             const float fDistanceSq = DistanceSq(pStart, &vHit);
             if ( fDistanceSq < fBestDistanceSq )

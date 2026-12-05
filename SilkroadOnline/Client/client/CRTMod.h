@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stddef.h>
 #include "BSLib/PoolStl.h"   // LString : the client's pooled (allocator_nonthread) std::string
+#include "SRTModRegistryEntry.h"   // CRTModRegistry: the runtime animation's event registry (slot 9)
 
 // CRTMod (RTTI .?AVCRTMod@@, vftable 0x00E0DA84, 15 slots). Root class, no base. A render/animation
 // modifier base: it holds five configuration words, a -1 sentinel, an embedded pooled narrow-string
@@ -37,18 +38,23 @@ public:
     virtual int Initialize(int param0C, int context08, int param10, int param04, int param14);
 
     // slots 2..14: thirteen reserved virtuals, each a bare `retn 4` in CRTMod (an undefined value left in
-    // eax). Typed so derived classes can bind a real body to a slot and return the value the generic
+    // eax); slots 3, 7, 10 and 12 take NO argument (every caller pushes none and the CRTModParticle overrides
+    // 0xC76BE0 / 0xC76A90 / 0xC76AF0 / 0xC76CB0 end in a bare `retn`). Typed so derived classes can bind a real body to a slot and return the value the generic
     // caller expects; the empty base bodies just return 0. Most slots carry a single int (e.g.
     // CRTModDyVertex slot 2 returns MeetsContextThreshold, the CRTModSound slots return channel/handle
     // results). Slots 4 and 5 carry the render-pass interface the env/bump modifiers override:
     //   slot 4  Render(id, param, pStateFlags*)  (CRTModEnvMap 0xC83690, CRTModBumpEnv 0xC83C30)
     //   slot 5  Unrender(id, pStateFlags*)        (CRTModEnvMap 0xC83910, CRTModBumpEnv 0xC83BA0)
-    virtual int Reserved02(int); virtual int Reserved03(int);
+    virtual int Reserved02(int); virtual int Reserved03();
     virtual int Reserved04(int id, int param2, int* pStateFlags);
     virtual int Reserved05(int id, int* pStateFlags);
-    virtual int Reserved06(int); virtual int Reserved07(int);
-    virtual int Reserved08(int); virtual int Reserved09(int); virtual int Reserved10(int);
-    virtual int Reserved11(int); virtual int Reserved12(int); virtual int Reserved13(int);
+    virtual int Reserved06(int); virtual int Reserved07();
+    // slots 8..10: the runtime-animation event interface (CRTAnimation / CRTAniCyclic / CRTAniOneShot):
+    //   slot 8   fire the registered event `index` (CRTAniCyclic / CRTAniOneShot FireRegisteredEvents)
+    //   slot 9   register this modifier's events into the animation's registry (CRTAnimation::BindTargets)
+    //   slot 10  reset (CRTAnimation::Reset / ResetRegisteredTargets); slot 7 is the refresh, no argument
+    virtual int Reserved08(int index); virtual int Reserved09(CRTModRegistry* pRegistry); virtual int Reserved10();
+    virtual int Reserved11(int); virtual int Reserved12(); virtual int Reserved13(int);
     virtual int Reserved14(int);
 
     // 0xC43780 (non-virtual): true when m_threshold >= the float at context+0x7C.

@@ -29,9 +29,9 @@ class CPrimTexture;                     // CPrimTexture.h: a lightmap range's te
 struct IDirect3DTexture9;
 struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
-struct SCRTGeometryMaterialResourceElem;
+class CPrimMtrl;                        // a resource material (CPrimMtrl.h)
 struct IDirect3DBaseTexture9;
-struct SCRTGeometryEffectElem;
+struct ModDataProgEquipPow;             // the equipment glow modifier data (ModDataProgEquipPow.h)
 class CResObject;
 struct SCompoundMatrix;                 // CCompoundObj.h: a 4x4 float matrix
 
@@ -130,6 +130,16 @@ C_ASSERT(sizeof(SCRTGeometryCacheElem) == 0x50);
 // --------------------------------------------------------------------------------------------------
 struct SCRTGeometryBatchElem
 {
+    // The CPU geometry data stream (objengine\RTGeomDS.cpp), filled by CRTGeometry::RebuildGeometryDataStreams.
+    // 0xC647B0: free both CPU buffers; the used counts 0.
+    void ReleaseCpuBuffers();
+    // 0xC64860: size the CPU buffers for every mesh of the batch (their mesh blocks' vertices and whole
+    // triangles; asserts both are non-zero), the blend parameter 0. Returns 1.
+    int  AllocateCpuBuffers();
+    // 0xC649A0: append pMesh's mesh-block vertices at *pVertexOffset and its indices (rebased by the
+    // vertex offset) at *pIndexOffset, record the offsets in the mesh and its block, advance both.
+    void AppendMeshGeometry(CRTMesh* pMesh, DWORD* pVertexOffset, int* pIndexOffset);
+
     DWORD  vertexBlendParam;                                   // +0x00  ctor sets 0xFFFFFFFF (-1)
     DWORD  field04;                                            // +0x04
     DWORD  vertexCapacity;                                     // +0x08
@@ -145,7 +155,7 @@ struct SCRTGeometryBatchElem
     float  specular[4];                                        // +0x54  source material +0x30..0x3C
     float  field64[4];                                         // +0x64  ctor 0,0,0,1
     float  power;                                              // +0x74  ctor 10, then source material +0x50
-    DWORD  materialHandle;                                     // +0x78  BF8280 result: the material's texture
+    IDirect3DTexture9* pTexture;                               // +0x78  the material's texture (CPrimMtrl::GetTexture)
     DWORD  dwMaterialFlags;                                    // +0x7C  source material +0x70 (CObjRenderer MTRL_*)
 };
 C_ASSERT(offsetof(SCRTGeometryBatchElem, meshes) == 0x18);
@@ -159,42 +169,6 @@ C_ASSERT(sizeof(SCRTGeometryBatchElem) == 0x80);
 // modelled, DWORD arrays preserve the unexamined scalar regions).
 // --------------------------------------------------------------------------------------------------
 
-struct SCRTGeometryMaterialResourceElem
-{
-    DWORD field00, field04, field08;                          // +0x00..0x0B
-    void* rendererMaterial;                                   // +0x0C  BF8280 dispatches at pointee+0x50
-    float diffuse[4];                                         // +0x10
-    DWORD field20[4];                                         // +0x20..0x2F
-    float specular[4];                                        // +0x30
-    DWORD field40[4];                                         // +0x40..0x4F
-    float power;                                              // +0x50
-    DWORD field54[7];                                         // +0x54..0x6F
-    DWORD dwMaterialFlags;                                    // +0x70  CObjRenderer / CObjRendererVS MTRL_*
-};
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, diffuse) == 0x10);
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, specular) == 0x30);
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, power) == 0x50);
-C_ASSERT(sizeof(SCRTGeometryMaterialResourceElem) == 0x74);
-
-// Owned modifier-data object (0x58) installed on the owner; built by the 0x70000 factory (C0B460),
-// filled by C5D550, released by C061E0.
-struct SCRTGeometryEffectElem
-{
-    void** vftable;                                           // +0x00  factory creates ModDataProgEquipPow
-    DWORD type;                                               // +0x04  = 0x00070000
-    DWORD field08, field0C, field10, field14, field18, field1C, field20;  // +0x08..0x23
-    DWORD pair24[2];                                          // +0x24..0x2B
-    void* resource;                                           // +0x2C  filled by C5D550
-    DWORD field30, field34;                                  // +0x30, +0x34
-    DWORD triple38[3];                                        // +0x38..0x43
-    DWORD triple44[3];                                        // +0x44..0x4F
-    DWORD field50, field54;                                  // +0x50, +0x54
-};
-C_ASSERT(offsetof(SCRTGeometryEffectElem, pair24) == 0x24);
-C_ASSERT(offsetof(SCRTGeometryEffectElem, resource) == 0x2C);
-C_ASSERT(offsetof(SCRTGeometryEffectElem, triple38) == 0x38);
-C_ASSERT(offsetof(SCRTGeometryEffectElem, triple44) == 0x44);
-C_ASSERT(sizeof(SCRTGeometryEffectElem) == 0x58);
 
 // --------------------------------------------------------------------------------------------------
 
@@ -239,9 +213,9 @@ public:
 
     // Material-pair overrides and effect modifier data.
     BOOL SetMaterialPairOverride(unsigned first, unsigned second, DWORD value);  // 0xC3F880
-    BOOL ConfigureGeometryEffectData(int modifierKey, const DWORD* pair24, int resourceId,
-                                     DWORD field30, DWORD field34, const DWORD* triple38,
-                                     const DWORD* triple44, DWORD field50, DWORD field54); // 0xC350A0
+    BOOL ConfigureGeometryEffectData(int modifierKey, const float* pScroll, const LString* pTexture,
+                                     DWORD dwStage0ColorOp, DWORD dwStage1ColorOp, const float* pColorFrom,
+                                     const float* pColorTo, DWORD dwPulsePeriod, BOOL bAlphaTest); // 0xC350A0
 
     // 0xC405C0 (also called by CCompoundObj): the material coverage of the runtime meshes is dropped.
     void ClearMaterialCoverage();
@@ -264,7 +238,7 @@ public:
     LVector<SCRTGeometryMaterialSlotElem>::Type     m_materialSlots[5];       // +0x48  per-variant coverage
     DWORD                                           m_field98;                // +0x98  ctor writes 1
     LHashMap<DWORD, DWORD>::Type                    m_materialOverrides;      // +0x9C  packed-pair -> payload
-    SCRTGeometryEffectElem*                         m_effectData;             // +0xC4  owned modifier data
+    ModDataProgEquipPow*                            m_effectData;             // +0xC4  owned equipment glow (class id 0x70000)
 };
 
 C_ASSERT(sizeof(void*) == 4);

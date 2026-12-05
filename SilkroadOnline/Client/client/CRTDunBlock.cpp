@@ -453,7 +453,7 @@ SLight* CRTDunBlock::FindNearestLight(const D3DXVECTOR3* pPosition, int* pnIndex
 }
 
 // 0xC67ED0
-BOOL CRTDunBlock::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit)
+BOOL CRTDunBlock::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, SSegmentHit* pHit)
 {
     if (!m_pRuntimeObject)
         return FALSE;
@@ -476,8 +476,8 @@ BOOL CRTDunBlock::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
         return FALSE;
 
     // The hit back into world space (0x854E30, in place).
-    D3DXVECTOR3 vLocalHit = *pHit;
-    Vector3::TransformCoord(reinterpret_cast<Vector3*>(pHit), reinterpret_cast<const Vector3*>(&vLocalHit),
+    D3DXVECTOR3 vLocalHit = pHit->point;
+    Vector3::TransformCoord(reinterpret_cast<Vector3*>(&pHit->point), reinterpret_cast<const Vector3*>(&vLocalHit),
                             reinterpret_cast<const Matrix44*>(m_pMatrix));
     return TRUE;
 }

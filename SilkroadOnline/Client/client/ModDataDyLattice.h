@@ -9,6 +9,8 @@
 struct ModDataDyLattice : public IModData
 {
     // 0xC02D20 -> 0xC5ADA0 (scalar-deleting thunk): only the base vptr reset.
+    // Inlined in the factory CreateModData (0xC0B460).
+    ModDataDyLattice() { InitDefaults(0); }
     virtual ~ModDataDyLattice();
     // 0xC5C710 (vslot 3): forwards to the base and returns success as a boolean.
     virtual int Serialize(SModDataArchive* ar);

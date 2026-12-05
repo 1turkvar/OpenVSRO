@@ -1,4 +1,5 @@
 #include "CNIFQuestSlot.h"
+#include "CIFQuestReward.h"
 #include "CNIFQuest.h"
 #include "CNIFCheckBox.h"
 #include "CNIFMiniQuestWnd.h"
@@ -28,10 +29,6 @@ extern BYTE g_CNIFQuestSlotMessageMap_DAA15C;
 
 // 0x00EEAED4
 BYTE CNIFQuestSlot::s_byTrackedQuestCount = 0;
-
-// --- unported callees ---
-// CIFQuestReward (the quest reward window 38): show the reward of the quest record dwQuestId.
-extern void (__thiscall* CIFQuestReward_SetQuest)(CGWnd* pRewardWnd, DWORD dwQuestId, BYTE byState); // 0x6E4C00
 
 namespace
 {
@@ -329,7 +326,7 @@ void CNIFQuestSlot::OnClickReward()
         return;
     CGWnd* pRewardWnd = g_pCGInterface->EnsureQuestRewardWnd();
     // CQuestData::GetData (0x97E460): the record's id.
-    CIFQuestReward_SetQuest(pRewardWnd, m_pQuest->m_questData->m_dwId, m_pQuest->m_byte10);
+    static_cast<CIFQuestReward*>(pRewardWnd)->SetQuest(m_pQuest->m_questData->m_dwId, m_pQuest->m_byte10);
 }
 
 // 0x6E55D0

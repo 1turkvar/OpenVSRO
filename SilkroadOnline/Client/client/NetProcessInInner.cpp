@@ -67,9 +67,7 @@
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-// 0x7B15A0 (CIFDelayGaugeBoard, index AddDelay; panel 40): a gauge of kind byKind for dwOperationId.
-extern void  (__thiscall* CIFDelayGaugeBoard_AddDelay)(CIFWnd* pBoard, BYTE byKind, DWORD dwOperationId,
-                                                       DWORD dwTime, int nArg);                    // 0x7B15A0
+#include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 // 0x7EF400 (CIFWholeChat, index UpdateRemainingCount; panel 56): the global chat items left.
 extern void  (__thiscall* CIFWholeChat_UpdateRemainingCount)(CIFWnd* pWnd, WORD wCount);             // 0x7EF400
 // 0x7B4C00 (CIFPlayerMiniInfo, index MarkPortraitDirty; interface child 11): the portrait is redrawn.
@@ -1251,7 +1249,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
                     // The skill of the kit's first special reference is looked up (loaded on demand);
                     // the result is not used.
                     g_GlobalDataManager.FindSkillDataOnDemand(pRecord->pSpecialItemRefs->begin()->dwLinkedId)->GetRecord();
-                    CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_RECOVERY, pUsed->GetRefItemId(), 0, 0);
+                    static_cast<CIFDelayGaugeBoard*>(pGauge)->AddDelay(DELAY_GAUGE_RECOVERY, pUsed->GetRefItemId(), 0, 0);
                     CIFInventory* pInventoryNow = g_pCGInterface->GetMainPopup()->GetInventory();
                     CNIFUnderMenuBar* pUnderBar =
                         static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR));
@@ -1301,7 +1299,7 @@ void CNetProcessIn::OnItemUseResult(CMsgStreamBuffer* pMsg)
                     BSDebugOutput("Teleport Casting Start");
                 CSOItem* pScroll = pInventory->GetItemAt(nSlot);
                 CIFWnd* pGauge = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
-                CIFDelayGaugeBoard_AddDelay(pGauge, DELAY_GAUGE_TELEPORT, pScroll->GetRefItemId(), 0, 0);
+                static_cast<CIFDelayGaugeBoard*>(pGauge)->AddDelay(DELAY_GAUGE_TELEPORT, pScroll->GetRefItemId(), 0, 0);
                 g_pGameProcess->SetState(GAME_PROCESS_TELEPORT_CAST);     // inline setter 0x84AB10
             }
             break;

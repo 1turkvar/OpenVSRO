@@ -1,4 +1,5 @@
 #include "CIFWnd.h"
+#include "CIFQuestInfo.h"                      // g_CIFQuestInfoRuntimeClass (0x00EEB848)
 #include "CIFWndResizer.h"                    // the resizer child, g_CIFWndResizerRuntimeClass
 #include "CIFSelectableArea.h"                // g_CIFSelectableAreaRuntimeClass
 #include "CGFontTexture.h"                      // the text board's colour slots
@@ -27,7 +28,6 @@
 SGWndRuntimeClass g_CIFWndRuntimeClass("CIFWnd", CIFWnd::CreateObject, CIFWnd::DestroyObject,
                                        &g_CGWndRuntimeClass, sizeof(CIFWnd), 1000);
 extern SGWndRuntimeClass g_CNIFEnchantWndRuntimeClass;     // 0x00EE82D4  CNIFEnchantWnd
-extern SGWndRuntimeClass g_CIFQuestInfoRuntimeClass;       // 0x00EEB848  CIFQuestInfo
 extern SGWndRuntimeClass g_CIFNewItemMallRuntimeClass;     // 0x00EEC5E8  CIFNewItemMall
 
 // 0xD9E6CC: the CIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEB6A68}: command

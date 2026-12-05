@@ -36,6 +36,10 @@ public:
     // 0xC0B5A0: for every modifier of pSource a new one of the same class id (factory 0xC0B460) is built,
     // gets its payload copied and is added to this set (AddModifier).
     void CloneModifiersFrom(const CModDataSet* pSource);
+    // 0xC0B640: read the set (flags, key, name, modifier count, then per modifier its class id and payload)
+    // from the archive; each modifier comes from the factory 0xC0B460 and replaces the map entry of its
+    // class id. Always returns TRUE.
+    BOOL ReadFromArchive(CJArchiveFm* ar);
 
     // 0xC02D50: set the palette context and the flag stamped onto modifiers added afterwards.
     void SetContext(CResObject* pContext, DWORD pendingFlag);

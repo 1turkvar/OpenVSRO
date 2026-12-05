@@ -4,6 +4,7 @@
 #include <d3d9.h>                 // D3DCOLOR
 #include <d3dx9math.h>            // D3DXVECTOR3, D3DXMATRIX
 #include "BSLib/PoolStl.h"        // LString, LVector
+#include "SSegmentHit.h"          // IntersectSegment's result
 
 struct Vector3;
 struct FogParameter;
@@ -38,7 +39,7 @@ public:
     virtual SLight* FindNearestLight(const D3DXVECTOR3* pPosition, int* pnIndex) = 0;          // 9
     // The block's geometry hit by the segment pStart -> pEnd; *pHit the hit point.
     virtual BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd,
-                                  D3DXVECTOR3* pHit) = 0;                                       // 10
+                                  SSegmentHit* pHit) = 0;                                       // 10
     virtual const LString* GetName() = 0;                                                      // 11
     // The block's bounds (min.xyz, max.xyz).
     virtual const float* GetBounds() = 0;                                                      // 12

@@ -81,7 +81,7 @@ int CRTModTexAni::Initialize(int param0C, int context08, int param10, int param0
     int result = CRTMod::Initialize(param0C, context08, param10, param04, param14);
     if (!result)
         return result;
-    Reserved07(0);   // virtual Start (slot 7)
+    Reserved07();   // virtual Start (slot 7)
     return 1;
 }
 
@@ -108,7 +108,7 @@ int CRTModTexAni::UpdateCellUV()
 }
 
 // 0xC82930 (vslot 7): start/restart from the mesh's first cell.
-int CRTModTexAni::Reserved07(int)
+int CRTModTexAni::Reserved07()
 {
     const TexAniMeshView* mesh = reinterpret_cast<const TexAniMeshView*>(m_field04);
     m_active = 1;
