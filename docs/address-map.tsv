@@ -27712,3 +27712,63 @@ sro_client	0x506250	sub_506250	SC_CameraTeleport::SC_CameraTeleport
 sro_client	0x5062f0	sub_5062F0	SC_CameraTeleport::~SC_CameraTeleport
 sro_client	0x5037f0	sub_5037F0	SC_CameraShake::SC_CameraShake
 sro_client	0x5064f0	sub_5064F0	SC_CameraShake::~SC_CameraShake
+sro_client	0x6aee90	sub_6AEE90	CIFInventory::DestroyObject
+sro_client	0x6aef10	sub_6AEF10	CIFInventory::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6aef20	sub_6AEF20	CIFInventory::DestroyItemDialog
+sro_client	0x6aef80	sub_6AEF80	CIFInventory::SetSelectedSlot (inlined)
+sro_client	0x6aef90	sub_6AEF90	CIFInventory::GetSelectedSlot (inlined)
+sro_client	0x6aefa0	sub_6AEFA0	CIFInventory::CacheGuildStorageWnd
+sro_client	0x6af4e0	sub_6AF4E0	CIFInventory::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6af530	sub_6AF530	CIFInventory::CreateItemDialog
+sro_client	0x6af5b0	sub_6AF5B0	CIFInventory::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6af5e0	sub_6AF5E0	CIFInventory::GetTabCount (inlined)
+sro_client	0x6af600	sub_6AF600	CIFInventory::GetItemListSize
+sro_client	0x6af620	sub_6AF620	CIFInventory::GetSlotCount (inlined)
+sro_client	0x6b03a0	sub_6B03A0	CIFInventory::SetGold
+sro_client	0x6b0520	sub_6B0520	CIFInventory::OpenBuybackDialog
+sro_client	0x6b07d0	sub_6B07D0	CIFInventory::OpenSellDialog
+sro_client	0x6b0e90	sub_6B0E90	CIFInventory::OpenStorageDepositDialog
+sro_client	0x6b15b0	sub_6B15B0	CIFInventory::OpenStorageWithdrawDialog
+sro_client	0x6b1980	sub_6B1980	CIFInventory::OpenExchangeDialog
+sro_client	0x6b1ce0	sub_6B1CE0	CIFInventory::OpenStallSellDialog
+sro_client	0x6b2070	sub_6B2070	CIFInventory::OpenStallBuyDialog
+sro_client	0x6b2440	sub_6B2440	CIFInventory::OnCreate (vslot 10)
+sro_client	0x6b24c0	sub_6B24C0	CIFInventory::ShowBuyConfirmation
+sro_client	0x6b2570	sub_6B2570	CIFInventory::PreparePackagePurchase
+sro_client	0x6b2620	sub_6B2620	CIFInventory::OpenGoldDropDialog
+sro_client	0x6b2800	sub_6B2800	CIFInventory::OpenGoldDepositDialog
+sro_client	0x6b29f0	sub_6B29F0	CIFInventory::OpenGoldWithdrawDialog
+sro_client	0x6b2c30	sub_6B2C30	CIFInventory::OpenExchangeGoldDialog
+sro_client	0x6b2e10	sub_6B2E10	CIFInventory::OnGoldButtonClicked
+sro_client	0x6b3d00	sub_6B3D00	CIFInventory::SetCurrentTab
+sro_client	0x6b3df0	sub_6B3DF0	CIFInventory::SetSlotTooltipContext
+sro_client	0x6b3e50	sub_6B3E50	CIFInventory::GetItemAt
+sro_client	0x6b3ea0	sub_6B3EA0	CIFInventory::GetSlotWnd
+sro_client	0x6b3f00	sub_6B3F00	CIFInventory::SetSlotEnabled
+sro_client	0x6b3f40	sub_6B3F40	CIFInventory::SetAllSlotsEnabled
+sro_client	0x6b3fa0	sub_6B3FA0	CIFInventory::OpenSplitStackDialog
+sro_client	0x6b4390	sub_6B4390	CIFInventory::ApplySlotStateAt
+sro_client	0x6b43e0	sub_6B43E0	CIFInventory::SetPetItemInfo
+sro_client	0x6b44a0	sub_6B44A0	CIFInventory::FlashSlot1
+sro_client	0x6b44d0	sub_6B44D0	CIFInventory::FlashSlot2
+sro_client	0x6b4500	sub_6B4500	CIFInventory::StartSlotTimer5
+sro_client	0x6b4530	sub_6B4530	CIFInventory::RefreshChangedItems
+sro_client	0x6b45b0	sub_6B45B0	CIFInventory::OnTabClicked
+sro_client	0x6b4610	sub_6B4610	CIFInventory::OnItemDialogResult
+sro_client	0x6b5770	sub_6B5770	CIFInventory::CIFInventory
+sro_client	0x6b5860	sub_6B5860	CIFInventory::GetClassMetadataAddress (vslot 0)
+sro_client	0x6b5880	sub_6B5880	CIFInventory::GetClassMetadataValue (vslot 1)
+sro_client	0x6b5890	sub_6B5890	CIFInventory::~CIFInventory
+sro_client	0x6b5b80	sub_6B5B80	CIFInventory::DefaultReject (vslot 28)
+sro_client	0x6b6050	sub_6B6050	CIFInventory::SumRepairCost
+sro_client	0x6b6130	sub_6B6130	CIFInventory::CountItemQuantity
+sro_client	0x6b61b0	sub_6B61B0	CIFInventory::FindItemByCosUniqueId
+sro_client	0x6b6230	sub_6B6230	CIFInventory::CountEmptySlots
+sro_client	0x6b6280	sub_6B6280	CIFInventory::FindFirstEmptySlotIndex
+sro_client	0x6b62d0	sub_6B62D0	CIFInventory::OnSplitStackConfirmed
+sro_client	0x6b6590	sub_6B6590	CIFInventory::CreateObject
+sro_client	0x6b6620	sub_6B6620	CIFInventory::InitializeInventory
+sro_client	0x6b7020	sub_6B7020	CIFInventory::SetSlotCount
+sro_client	0x6b7770	sub_6B7770	CIFInventory::RefreshSlot
+sro_client	0x6b8020	sub_6B8020	CIFInventory::RefreshInventory
+sro_client	0x8cba60	sub_8CBA60	CGlobalDataManager::RequestItemGuide

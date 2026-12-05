@@ -3,7 +3,7 @@
 #include "CIFHelperBubbleWindow.h"
 #include "CIFTextBox.h"
 #include "CIFStoreForPackage.h"
-#include "SIFInventoryView.h"                    // the inventory's purchase package (CIFInventory unported)
+#include "CIFInventory.h"                        // the inventory's purchase package
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "CCOSDataMgr.h"                        // IsCurrentCosType
@@ -34,7 +34,7 @@ SGWndRuntimeClass g_CIFSlotWithHelpForPackageRuntimeClass("CIFSlotWithHelpForPac
 // --- unported callees ---
 class CIFMainPopup;
 // CIFMainPopup (unported): its inventory panel.
-extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);   // 0x6A1D20
+extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);   // 0x6A1D20
 
 namespace
 {
@@ -277,9 +277,8 @@ int CIFSlotWithHelpForPackage::StubReturnZero29(int /*arg1*/, int /*arg2*/, int 
     if ( !pRecord->IsTypeId_3_3_8() )
     {
         // Into the inventory, which remembers the package bought.
-        SIFInventoryView* pInventory =
-            reinterpret_cast<SIFInventoryView*>(CIFMainPopup_GetInventoryWnd(g_pCGInterface->GetMainPopup()));
-        pInventory->pPurchasePackage = m_pPackage;
+        CIFInventory* pInventory = CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        pInventory->m_pPurchasePackage = m_pPackage;
         int nQuantity;
         if ( m_pPackage->HasSeveralItems() )
         {

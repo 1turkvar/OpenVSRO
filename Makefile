@@ -1755,6 +1755,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \

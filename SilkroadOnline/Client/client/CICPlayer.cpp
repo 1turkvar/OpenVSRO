@@ -3,6 +3,7 @@
 #include "CGWorld.h"                    // g_pGWorld (the region loader)
 #include "SGWndRuntimeClass.h"
 #include "CICPlayer.h"
+#include "CIFInventory.h"
 #include <new>                                  // placement new
 #include <stdlib.h>                             // rand
 #include <math.h>                               // sqrt
@@ -77,7 +78,6 @@ class CAutoPotion;
 extern CIFInventory*  (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);            // 0x6A1D20
 extern SSkillWndView* (__thiscall* CIFMainPopup_GetSkillWnd)(CIFMainPopup* pPopup);             // 0x6A1D80
 extern CIFAction*     (__thiscall* CIFMainPopup_GetActionWnd)(CIFMainPopup* pPopup);            // 0x6A1DB0
-extern void (__thiscall* CIFInventory_InitializeInventory)(CIFInventory* pInv, BYTE bySize, ULONGLONG qwGold); // 0x6B6620
 extern void (__thiscall* CIFSkill_RebuildMasteryCategories)(SSkillWndView* pSkill);             // 0x6AACF0
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 extern void (__thiscall* CNIFUnderMenuBar_UpdateActionShortcutIcons)(CNIFUnderMenuBar* pBar, int nEvent); // 0x60C600
@@ -373,7 +373,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         }
     }
     CIFMainPopup* pPopup = g_pCGInterface->GetMainPopup();
-    CIFInventory_InitializeInventory(CIFMainPopup_GetInventory(pPopup), m_byInventorySize, g_qwGold);
+    CIFMainPopup_GetInventory(pPopup)->InitializeInventory(m_byInventorySize, (__int64)g_qwGold);
 
     // The avatar items.
     if (!m_mapAvatarItem.empty() && !BSAssertDialog(511, s_szPlayerFile, "m_mapAvatarItem.empty()"))
