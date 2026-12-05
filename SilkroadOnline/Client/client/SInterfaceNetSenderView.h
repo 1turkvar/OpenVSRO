@@ -3,12 +3,17 @@
 #include <windows.h>
 #include "BSLib/PoolStl.h"    // LWString
 
+struct SUIEventInfo;
+
 // SInterfaceNetSenderView: the object at 0xEECBF4 the interface packets are sent through (index:
 // "InterfaceNetSender", members of owner free). Unported; a view with the one method used here.
 struct SInterfaceNetSenderView
 {
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
     void SendGuideShownMask(unsigned __int64 qwMask);
+    // 0x8223A0 (index SendOp705EItemAction): send the interface request pEvent (CNIFGuildIntroWnd: type
+    // 26, the guild introduction text).
+    void SendUIEvent(SUIEventInfo* pEvent);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
     // 0x81E170 (index SendPacket70B3, stdcall on this object): request 0x70B3 for the object dwTargetId

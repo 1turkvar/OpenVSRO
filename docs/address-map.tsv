@@ -26901,3 +26901,34 @@ sro_client	0x58e580	sub_58E580	CNIFCollectionWnd::RegisterItemSlot
 sro_client	0x58e690	sub_58E690	CNIFCollectionWnd::FillThemeList
 sro_client	0x58e8b0	sub_58E8B0	CNIFCollectionItemSlot::OnBindControls
 sro_client	0x58eaa0	sub_58EAA0	CNIFCollectionWnd::OnBindControls
+sro_client	0x5a9ab0	sub_5A9AB0	CNIFGuildNotifyView::DestroyObject
+sro_client	0x5a9ca0	sub_5A9CA0	CNIFGuildNotifyView::GetSharedDispatchMetadata
+sro_client	0x5a9cb0	sub_5A9CB0	CNIFGuildNotifyView::CNIFGuildNotifyView
+sro_client	0x5a9cd0	sub_5A9CD0	CNIFGuildNotifyView::GetClassMetadataAddress
+sro_client	0x5a9ce0	sub_5A9CE0	CNIFGuildNotifyView::~CNIFGuildNotifyView
+sro_client	0x5a9d00	sub_5A9D00	CNIFGuildNotifyView::OnBindControls
+sro_client	0x5a9d90	sub_5A9D90	CNIFGuildNotifyView::OnCloseClicked
+sro_client	0x5aa2a0	sub_5AA2A0	CNIFGuildNotifyView::GetClassMetadataValue
+sro_client	0x5aa2b0	sub_5AA2B0	CNIFGuildNotifyView::CreateObject
+sro_client	0x5aa340	sub_5AA340	CNIFGuildNotifyView::`scalar deleting destructor'
+sro_client	0x5b3ae0	sub_5B3AE0	CNIFGuildNotifySlot::DestroyObject
+sro_client	0x5b3b00	sub_5B3B00	CNIFGuildIntroWnd::DestroyObject
+sro_client	0x5b3dd0	sub_5B3DD0	CNIFGuildNotifySlot::GetSharedDispatchMetadata
+sro_client	0x5b3de0	sub_5B3DE0	CNIFGuildNotifySlot::CNIFGuildNotifySlot
+sro_client	0x5b3e10	sub_5B3E10	CNIFGuildNotifySlot::GetClassMetadataAddress
+sro_client	0x5b3e20	sub_5B3E20	CNIFGuildNotifySlot::~CNIFGuildNotifySlot
+sro_client	0x5b3e50	sub_5B3E50	CNIFGuildIntroWnd::GetSharedDispatchMetadata
+sro_client	0x5b3e60	sub_5B3E60	CNIFGuildIntroWnd::CNIFGuildIntroWnd
+sro_client	0x5b3e80	sub_5B3E80	CNIFGuildIntroWnd::GetClassMetadataAddress
+sro_client	0x5b4520	sub_5B4520	CNIFGuildNotifySlot::GetClassMetadataValue
+sro_client	0x5b4530	sub_5B4530	CNIFGuildNotifySlot::CreateObject
+sro_client	0x5b45a0	sub_5B45A0	CNIFGuildIntroWnd::GetClassMetadataValue
+sro_client	0x5b45b0	sub_5B45B0	CNIFGuildIntroWnd::CreateObject
+sro_client	0x5b4680	sub_5B4680	CNIFGuildNotifySlot::`scalar deleting destructor'
+sro_client	0x5b4aa0	sub_5B4AA0	CNIFGuildIntroWnd::UpdateChildrenAndOrder
+sro_client	0x5b7110	sub_5B7110	CNIFGuildNotifySlot::DispatchInputTree
+sro_client	0x5b71b0	sub_5B71B0	CNIFGuildNotifySlot::SetChecked
+sro_client	0x5b7210	sub_5B7210	CNIFGuildIntroWnd::OnConfirmClicked
+sro_client	0x5b95f0	sub_5B95F0	CNIFGuildIntroWnd::~CNIFGuildIntroWnd
+sro_client	0x5b9940	sub_5B9940	CNIFGuildIntroWnd::`scalar deleting destructor'
+sro_client	0x5b9960	sub_5B9960	CNIFGuildIntroWnd::OnBindControls
