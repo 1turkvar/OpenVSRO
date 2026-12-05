@@ -7,6 +7,7 @@
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
+#include "CNIFServerEvent.h"
 #include "CNIFUnderMenuBar.h"
 #include "CCameraSlid.h"
 #include "CGEffSoundBody.h"                     // g_pSoundBody
@@ -2614,9 +2615,6 @@ BYTE g_bStallNetworkRequested = 0;
 extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
                                                                    BYTE byCountry, LList<DWORD>::Type* pList,
                                                                    int nMax);   // 0x940210
-// CNIFServerEvent (NIF 180): its progress display.
-extern void (__thiscall* CNIFServerEvent_SetEventProgress)(CNIFWnd* pWnd, int nEventId, int nProgress,
-                                                           int nMax);   // 0x7FA8B0
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
 // CIFCOS (120): the COS the window shows.
@@ -2822,7 +2820,8 @@ void CGInterface::ShowServerEventWnd(int nEventId, int nProgress, int nMax)
         CNIFWnd* pWnd = g_NInterfaceResource.LoadInterfaceFile("res_ui\\nifserverevent.2dt", this, false);
         pWnd->MoveTo(GetCurrentDisplayConfig()->nScreenWidth - SERVER_EVENT_RIGHT, SERVER_EVENT_Y);   // slot 38
     }
-    CNIFServerEvent_SetEventProgress(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT), nEventId, nProgress, nMax);
+    static_cast<CNIFServerEvent*>(g_NInterfaceResource.GetInterface(NIF_SERVER_EVENT))
+        ->SetEventProgress(nEventId, nProgress, nMax);
 }
 
 // 0x799EC0

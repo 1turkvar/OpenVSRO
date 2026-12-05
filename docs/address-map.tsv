@@ -27693,3 +27693,19 @@ sro_client	0x60e540	sub_60E540	CNIFUnderMenuBar::RemapShortcutReferences
 sro_client	0x60e950	sub_60E950	CNIFUnderMenuBar::DefaultReject (vslot 28)
 sro_client	0x799840	sub_799840	CGInterface::GetExtQuickSlotWnd
 sro_client	0x7995e0	sub_7995E0	CGInterface::GetNewItemMallWnd
+
+sro_client	0x7fa700	sub_7FA700	CNIFServerEvent::DestroyObject
+sro_client	0x7fa720	sub_7FA720	CNIFServerEvent::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x7fa730	sub_7FA730	CNIFServerEvent::CNIFServerEvent
+sro_client	0x7fa760	sub_7FA760	CNIFServerEvent::GetClassMetadataAddress (vslot 0)
+sro_client	0x7fa770	sub_7FA770	CNIFServerEvent::~CNIFServerEvent
+sro_client	0x7fa790	sub_7FA790	CNIFServerEvent::OnBindControls
+sro_client	0x7fa830	sub_7FA830	CNIFServerEvent::SetEventTooltip
+sro_client	0x7fa8b0	sub_7FA8B0	CNIFServerEvent::SetEventProgress
+sro_client	0x7fa9b0	sub_7FA9B0	CNIFServerEvent::UpdateProgress
+sro_client	0x7faa90	sub_7FAA90	CNIFServerEvent::CloseWindow (vslot 43)
+sro_client	0x7faaa0	sub_7FAAA0	CNIFServerEvent::OnCloseClicked
+sro_client	0x7faab0	sub_7FAAB0	CNIFServerEvent::~CNIFServerEvent (CNIFTextBoard thunk)
+sro_client	0x7faac0	sub_7FAAC0	CNIFServerEvent::GetClassMetadataValue (vslot 1)
+sro_client	0x7faad0	sub_7FAAD0	CNIFServerEvent::CreateObject
+sro_client	0x7fab40	sub_7FAB40	CNIFServerEvent::~CNIFServerEvent (scalar deleting, vslot 2)
