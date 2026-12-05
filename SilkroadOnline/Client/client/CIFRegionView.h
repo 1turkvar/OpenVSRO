@@ -57,6 +57,8 @@ public:
     void CenterRegionTitle();
     // 0x6657F0 (message-map handler): the window and its lines placed for the screen size. 0.
     int  OnResolutionChanged(unsigned int nScreenWidth, int nScreenHeight);
+    // 0x6659F0: true when wRegionId has a region name (a title to show).
+    bool HasRegionTitle(WORD wRegionId);
     // 0x665AA0: true when the title of wRegionId is the one shown (an empty name clears the shown
     // one and counts as shown).
     bool IsRegionTitleShown(WORD wRegionId);

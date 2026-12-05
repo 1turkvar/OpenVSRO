@@ -57,20 +57,15 @@
 #include "Data/SSkillTooltipInfo.h"
 #include <wchar.h>                      // wcslen
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CIFAction.h"
+#include "CIFTradeInfoWnd.h"
+#include "CIFRegionView.h"
+#include "CIFFortressMap.h"
 
 // --- unported callees ---
-class CIFAction;                        // unported
-// 0x6A2B40 (CIFAction, index StartCooldown): the cool down seconds (+0x390) and its timer 10.
-extern void (__thiscall* CIFAction_StartCooldown)(CIFAction* pAction, int nSeconds);            // 0x6A2B40
-// 0x6A3FB0 (CIFAction, unported): the action window's icon.
-extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);               // 0x6A3FB0
 // 0x65FDA0 (CIFGuildSummonReq, index SetSummonRequest): the request's three values.
 extern void (__thiscall* CIFGuildSummonReq_SetSummonRequest)(CIFWnd* pWnd, DWORD dwRequesterId,
                                                              DWORD dwGuildId, DWORD dwWaitTime); // 0x65FDA0
-// CIFTradeInfoWnd (unported; interface panel 159): the quotation list and its slots.
-extern void (__thiscall* CIFTradeInfoWnd_AddQuotation)(CIFWnd* pWnd, DWORD dwItemId, WORD wPrice);  // 0x56A3C0
-extern void (__thiscall* CIFTradeInfoWnd_UpdateQuotationScroll)(CIFWnd* pWnd);                    // 0x5676C0
-extern void (__thiscall* CIFTradeInfoWnd_FillStoreSlots)(CIFWnd* pWnd);                           // 0x5696C0
 
 // --- the fortress war notification (0x895BB0) ---
 // CGInterface (unported members): the fortress owner guilds of the interface and its notice list.
@@ -78,18 +73,10 @@ extern void (__thiscall* CGInterface_AddFortressNotice)(CGInterface* pInterface,
 extern void (__thiscall* CGInterface_AddFortressGuild)(CGInterface* pInterface, DWORD dwFortressId,
                                                        SFortressGuildInfo* pGuild);                   // 0x7891F0
 extern void (__thiscall* CGInterface_RemoveFortressGuild)(CGInterface* pInterface, DWORD dwFortressId);  // 0x789290
-// CIFRegionView (unported, window 83): the region title of wRegionId exists / is shown.
-extern char (__thiscall* CIFRegionView_HasRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);           // 0x6659F0
-extern void (__thiscall* CIFRegionView_UpdateRegionTitle)(CIFWnd* pRegionView, WORD wRegionId);        // 0x665D00
 // 0x622A90 (CNIFWorldMap, index lib): the fortress owner markers of the world map again.
 extern void (__thiscall* CNIFWorldMap_RefreshFortressGuilds)(CGWnd* pWorldMap);                        // 0x622A90
 // 0x531D60 (CICATStruct, index lib): the structure flags wFlags (the open / broken animation).
 extern void (__thiscall* CICATStruct_SetStructFlags)(CICATStruct* pStruct, WORD wFlags);               // 0x531D60
-// 0x75C070 (index CallRefreshMap_OnField0x7C8, inline): the fortress map window's (301) world map
-// (+0x7C8, CIFWorldMap) is refreshed.
-extern void (__thiscall* FortressMapWnd_RefreshWorldMap)(CIFWnd* pFortressWnd);                        // 0x75C070
-// 0x75CB60 (index RefreshSelectedInfo, owner unresolved): the fortress window shows the selected marker's info.
-extern void (__thiscall* RefreshSelectedInfo)(CGWnd* pFortressWnd);                                    // 0x75CB60
 
 namespace
 {
@@ -613,7 +600,7 @@ void CNetProcessSecond::OnReuseDelayInfo(CMsgStreamBuffer* pMsg)
     case REUSE_ERROR_ACTION:
         *pMsg >> nSeconds;
         if ( nSeconds > 0 )
-            CIFAction_StartCooldown(g_pCGInterface->GetMainPopup()->GetActionWnd(), nSeconds);
+            g_pCGInterface->GetMainPopup()->GetActionWnd()->StartCooldown(nSeconds);
         break;
     default:
         break;
@@ -793,12 +780,12 @@ void CNetProcessSecond::OnTradeQuotations(CMsgStreamBuffer* pMsg)
         *pMsg >> dwItemId;
         *pMsg >> wPrice;
         if ( CIFWnd* pTradeInfo = InterfaceWindow(CONTROL_TRADE_INFO) )
-            CIFTradeInfoWnd_AddQuotation(pTradeInfo, dwItemId, wPrice);
+            static_cast<CIFTradeInfoWnd*>(pTradeInfo)->AddQuotation(dwItemId, wPrice);
     }
     if ( CIFWnd* pTradeInfo = InterfaceWindow(CONTROL_TRADE_INFO) )
     {
-        CIFTradeInfoWnd_UpdateQuotationScroll(pTradeInfo);
-        CIFTradeInfoWnd_FillStoreSlots(pTradeInfo);
+        static_cast<CIFTradeInfoWnd*>(pTradeInfo)->UpdateQuotationScroll();
+        static_cast<CIFTradeInfoWnd*>(pTradeInfo)->FillQuotationSlots();
     }
 }
 
@@ -1166,7 +1153,7 @@ namespace
     // The action window's icon and the under-menu bar's action shortcuts.
     void SetFreePvpActionIcon(int nIcon)
     {
-        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), nIcon);
+        g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(nIcon);
         g_pCGInterface->GetUnderMenuBar()->UpdateActionShortcutIcons((BYTE)nIcon);
     }
 
@@ -1599,10 +1586,10 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         {
             // The region title of the own region again (unless the character is in its fortress).
             const WORD wRegionId = g_pLocalPlayer->m_wRegionId;
-            if ( wRegionId && CIFRegionView_HasRegionTitle(pRegionView, wRegionId)
+            if ( wRegionId && static_cast<CIFRegionView*>(pRegionView)->HasRegionTitle(wRegionId)
                  && !g_pLocalPlayer->QuerySiegeFortress() )
             {
-                CIFRegionView_UpdateRegionTitle(pRegionView, wRegionId);
+                static_cast<CIFRegionView*>(pRegionView)->UpdateRegionTitle(wRegionId);
                 pRegionView->SetFadeMode(0, 255, 0.5f, 0.0f, 1);
             }
         }
@@ -1908,8 +1895,8 @@ void CNetProcessSecond::OnFortressWarNotify(CMsgStreamBuffer* pMsg)
         static_cast<CNIFWorldMap*>(g_pCGInterface->GetWorldMapWnd())->OnRegionChanged();
         if ( g_pCGInterface->GetWnd301() )
         {
-            FortressMapWnd_RefreshWorldMap(g_pCGInterface->GetWnd301());
-            RefreshSelectedInfo(g_pCGInterface->GetWnd301());
+            static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshWorldMap();
+            static_cast<CIFFortressMap*>(g_pCGInterface->GetWnd301())->RefreshSelectedInfo();
         }
         return;
     }

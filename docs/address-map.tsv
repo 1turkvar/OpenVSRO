@@ -35350,3 +35350,4 @@ sro_client	0x70b5a0	sub_70B5A0	CIFGuildNotifyWrite::OnTabKey
 sro_client	0x70b7b0	sub_70B7B0	CIFGuildNotifyWrite::SubmitNotice
 sro_client	0x70ba30	sub_70BA30	CIFGuildNotifyWrite::OnConfirm
 sro_client	0x70b5f0	sub_70B5F0	CIFGuildNotifyWrite::OnCancel
+sro_client	0x6659f0	sub_6659F0	CIFRegionView::HasRegionTitle

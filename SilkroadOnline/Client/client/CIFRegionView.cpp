@@ -162,6 +162,13 @@ int CIFRegionView::OnResolutionChanged(unsigned int nScreenWidth, int /*nScreenH
     return 0;
 }
 
+// 0x6659F0
+bool CIFRegionView::HasRegionTitle(WORD wRegionId)
+{
+    const LWString strName = m_pGame->GetRegionName(wRegionId);
+    return !strName.empty();
+}
+
 // 0x665AA0
 bool CIFRegionView::IsRegionTitleShown(WORD wRegionId)
 {

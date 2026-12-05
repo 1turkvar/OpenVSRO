@@ -71,26 +71,18 @@
 #include <string.h>                     // _strlwr_s
 #include "CIDecoSkill.h"
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
+#include "CIFAction.h"
+#include "CIFDelayGaugeBoard.h"
+#include "CIFCOSManager.h"
+#include "CIFCOSStatus.h"
 
 // --- unported callees ---
 // 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
 extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
-class CIFAction;                        // unported
-extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
-// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
-extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 // The flag-war countdown window (CIFTimeDrivenWnd, unported): the open one, NULL for none.
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// CIFCOSManager / CIFCOSInfo / CIFCOSStatus (unported).
-extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
-extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
-extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
-// 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
-extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
-// 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
-extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
 
 namespace
 {
@@ -792,7 +784,7 @@ void CNetProcessIn::OnRideStateResult(CMsgStreamBuffer* pMsg)
             pCharactor->m_dwUnknown2A4 = dwValue;
             pCharactor->PlayAnimation(0, 0, 0, 0, 1.0f, 1.0f);
         }
-        CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 1);
+        static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayFlagToActiveCOSControl(1);
     }
     else if ( byResult == 2 )
     {
@@ -1264,7 +1256,7 @@ void CNetProcessIn::OnMyCharacterEntered(CMsgStreamBuffer* pMsg)
 // 0x8A6650 [0x30C8]
 void CNetProcessIn::OnCosAdded(CMsgStreamBuffer* pMsg)
 {
-    CIFCOSManager_AddCOS(g_pCGInterface->GetCosManagerWnd(), pMsg);
+    static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->AddCOS(pMsg);
     if ( CIFCOS* pCos = static_cast<CIFCOS*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_COS, true)) )
         pCos->SetCosId(g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId, COS_TAB_SUMMONED);   // 0x99DE40
 }
@@ -1323,7 +1315,7 @@ void CNetProcessIn::OnPetStateUpdate(CMsgStreamBuffer* pMsg)
         if ( pCos->dwField163A8 != dwState )
         {
             pCos->dwField163A8 = dwState;
-            CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), COS_CONTROL_PET_STATE);
+            static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayFlagToActiveCOSControl(COS_CONTROL_PET_STATE);
         }
     }
 }
@@ -1539,7 +1531,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
             {
                 if ( g_pCIFTimeDrivenWnd )
                     static_cast<CIFWnd*>(g_pCIFTimeDrivenWnd)->CloseWindow();   // slot 43
-                CIFCOSManager_RelayFlagToActiveCOSControl(g_pCGInterface->GetCosManagerWnd(), 0);
+                static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RelayFlagToActiveCOSControl(0);
                 g_pCGInterface->CloseInteractionWindows();
             }
         }
@@ -1559,7 +1551,7 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         CICharactor* pCharactor = static_cast<CICharactor*>(
             CIGIDObject::GetGidObjectChecked(dwGID, kSourceFile, ASSERT_LINE_STATE_MOTION));
         pCharactor->GetDisplayCharacter()->SetMotionMode(byValue);
-        CIFAction_SetActionIcon(g_pCGInterface->GetMainPopup()->GetActionWnd(), byValue);
+        g_pCGInterface->GetMainPopup()->GetActionWnd()->SetActionIcon(byValue);
         static_cast<CNIFUnderMenuBar*>(g_NInterfaceResource.GetInterface(NIF_UNDER_MENU_BAR))
             ->UpdateActionShortcutIcons(byValue);
         break;
@@ -1615,8 +1607,8 @@ void CNetProcessIn::OnCharacterStateRefresh(CMsgStreamBuffer* pMsg)
         CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
         if ( reinterpret_cast<SDelayGaugeBoardView*>(pBoard)->dwActiveGauges )
             g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_MSG_TRANSITION_CANCEL_RESULT")->c_str());
-        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 0);
-        CIFDelayGaugeBoard_RemoveDelay(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true), 2);
+        static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(0);
+        static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true))->RemoveDelay(2);
         break;
     }
     default:
@@ -1795,7 +1787,7 @@ void CNetProcessIn::OnHealthManaUpdate(CMsgStreamBuffer* pMsg)
                 CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true);
                 if ( g_pCGInterface->m_nTargetingMode == TARGETING_FORTRESS_ITEM && dwGID == g_dwLocalPlayerGID && pBoard )
                 {
-                    CIFDelayGaugeBoard_RemoveDelay(pBoard, DELAY_KIND_FORTRESS_ITEM);
+                    static_cast<CIFDelayGaugeBoard*>(pBoard)->RemoveDelay(DELAY_KIND_FORTRESS_ITEM);
                     g_pCGInterface->ClearTargetHighlights();
                     g_pCGInterface->SetTargetingMode(0);
                     LWString strText(g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_INTERRUPT")->c_str());
@@ -2035,7 +2027,7 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
         {
             if ( GetCosWndShowing(dwCosId) )
                 g_pCGInterface->ToggleCOSWnd(0, 0, 0);
-            CIFCOSManager_RemoveCOS(g_pCGInterface->GetCosManagerWnd(), dwCosId);
+            static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->RemoveCOS(dwCosId);
         }
         break;
     case COS_UPDATE_ITEMS:
@@ -2189,8 +2181,8 @@ void CNetProcessIn::OnCosUpdate(CMsgStreamBuffer* pMsg)
             if ( pCosWnd->GetInfoWnd() )
                 pCosWnd->GetInfoWnd()->RefreshPetInfo();
         }
-        if ( CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(g_pCGInterface->GetCosManagerWnd(), dwCosId) )
-            CIFCOSStatus_SetPet(pStatus, dwCosId);
+        if ( CIFCOSStatus* pStatus = static_cast<CIFCOSManager*>(g_pCGInterface->GetCosManagerWnd())->FindCOSWindowByCOSId(dwCosId) )
+            pStatus->SetPet(dwCosId);
         if ( CSOItem* pItem = g_pCGInterface->GetMainPopup()->GetInventory()->FindItemByCosUniqueId(dwCosId) )
             pItem->SetCosRefObjId(dwRefObjId);
         if ( pCos->byType == COS_TYPE_GOLD_PET )
