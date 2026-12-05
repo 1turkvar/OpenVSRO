@@ -232,7 +232,76 @@ public:
     // then every message box child.
     void  RaiseOverlayWindows();
 
+    // 0x79A840: remember (x, y) as the saved position of window nControlId.
+    void  SaveWndPosition(DWORD nControlId, int x, int y);
+    // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
+    // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
+    void  LoadWindowPositions();
+
+    // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
+    // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
+    // the window present the position is kept inside the screen.
+    BOOL  GetSavedWndPosition(int nId, POINT* pPos, BOOL bClamp);
+    // 0x79AC50: centre the window nId (a child of pParent; NULL: of the interface) on the screen and
+    // remember that position.
+    void  CenterWndAndSavePosition(int nId, CGWnd* pParent);
+    // 0x798C50 (stdcall, this unused): centre the NIF interface dwNifId on the screen.
+    static void CenterNifWnd(DWORD dwNifId);
+    // 0x79ABE0: toggle the world map guide (NIF 28), loading res_ui\worldmapguide.2dt the first time.
+    void  ToggleWorldMapGuide();
+    // The main popup panels: show the popup on panel n, or hide it when it already shows panel n.
+    void  ToggleInventoryPanel();                                           // 0x79B020 (70)
+    void  ShowInventoryPanel();                                             // 0x79AF20 (70)
+    void  ToggleWindow72();                                                 // 0x79AE90 (72)
+    void  ToggleSkillPanel();                                               // 0x79AE00 (73)
+    void  ToggleQuestPanel();                                               // 0x79ACE0 (75)
+    void  ToggleWindow77();                                                 // 0x79B0B0 (77)
+    void  ShowPanel77();                                                    // 0x79AF70 (77)
+    // The section windows: bOpen creates the section's controls (once) and shows the window; else the
+    // window is hidden and its controls destroyed.
+    void  ToggleGameGuideWnd(BYTE bOpen);                                   // 0x79B140 (32)
+    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270 (45)
+    void  ToggleGuildNotifyWriteWnd(BYTE bOpen, int nNoticeType);           // 0x79B380 (47)
+    void  ToggleGuildLevelUpWnd(BYTE bOpen);                                // 0x79B490 (49)
+    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580 (167)
+    void  ToggleSkillWithdrawalWnd(BYTE bOpen, int nWithdrawalType);        // 0x79B690 (43)
+    void  ShowPlayerModelChange(BYTE bOpen, int nInventorySlot);            // 0x79B790 (54)
+    void  ShowWholeChat(BYTE bOpen, int nInventorySlot);                    // 0x79B8A0 (56)
+    void  ToggleGuildMasterElectionWnd(BYTE bOpen, int nArg, int nIndex);   // 0x79B9B0 (57)
+    void  ToggleGuildMasterLeaveWnd(BYTE bOpen);                            // 0x79BAD0 (58)
+    void  ToggleRequestGuildWarWnd(BYTE bOpen, BYTE byDialogMode);          // 0x79BBB0 (59)
+    void  ToggleGhachaWindow(BYTE bOpen);                                   // 0x79C060 (140)
+    void  TogglePartyMatchReqJoinWnd(BYTE bOpen);                           // 0x79C330 (131)
+    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420 (153)
+    void  ToggleGuildSummonReqWnd(BYTE bOpen);                              // 0x79C510 (132)
+    void  ToggleAutoPotionWnd(BYTE bOpen);                                  // 0x79C750 (135)
+    void  ToggleJobAliasWnd(BYTE bOpen, BYTE byMode, int nArg);             // 0x79C850 (63)
+    void  ToggleJobActiveRankWnd(BYTE bOpen, int nJobType);                 // 0x79C930 (64)
+    void  ToggleJobContributionRankWnd(BYTE bOpen, BYTE byJobType);         // 0x79CA10 (65)
+    void  TogglePrevJobInfoWnd(BYTE bOpen, BYTE byA, int nA, BYTE byB, int nB, BYTE byC, int nC);  // 0x79CAF0 (66)
+    void  ToggleTaxManagementWnd(BYTE bOpen);                               // 0x79CD80 (300)
+    void  ToggleFortressMapWnd(BYTE bOpen);                                 // 0x79CF10 (301)
+    void  ToggleFortressBusinessWnd(BYTE bOpen);                            // 0x79CBF0 (302)
+    void  ToggleFortressWarApplyWnd(BYTE bOpen);                            // 0x79CCB0 (303)
+    void  ToggleFortressMakeItemWnd(BYTE bOpen, int nMode);                 // 0x79CE40 (304)
+    CIFWnd* ShowCheckConfirm(BYTE bOpen);                                   // 0x79CFD0 (101)
+    CIFWnd* ShowSpecialtyDeal(BYTE bOpen);                                  // 0x79D0A0 (67)
+    void  ToggleApprenticeShipHonorRankWnd(BYTE bOpen);                     // 0x79D180 (154)
+    void  ShowApprenticeshipJudge(BYTE bOpen);                              // 0x79D290 (155)
+    void  ToggleCompositeItemWnd(BYTE bOpen, int nArg);                     // 0x79D390 (36)
+    void  ToggleGrantMagicAttributeWnd(BYTE bOpen);                         // 0x79D4A0 (156)
+    void  ToggleWindow74();                                                 // 0x79D5B0 (panel 74)
+    void  ToggleExtQuickSlotWnd(BYTE bOpen);                                // 0x79C600 (133)
+    // 0x799330: the fortress war application window is shown (m_by7B7).
+    void  SetFortressWarApplyShown(BYTE bShown) { m_by7B7 = bShown; }
+private:
+    // The shared body of the three plain fortress toggles (300 / 301 / 302).
+    void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
+public:
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
+    void  SaveWindowPositions();                                            // 0x79E620
+    void  ArrangeWindows();                                                 // 0x79F030
     void  ClearEntryMap();                                                  // 0x785060
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
     void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
@@ -241,9 +310,6 @@ public:
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
     void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
-    void  ShowQuestInfo(BYTE bOpen);                                        // 0x79B270
-    void  ToggleNewItemMallWnd(int bShow);                                  // 0x79B580
-    void  ToggleMentorMatchWnd(BYTE bOpen);                                 // 0x79C420
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -349,7 +415,8 @@ public:
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
     DWORD  m_dw70C;                               // +0x70C
-    LMap<DWORD, SGInterfaceValuePair>::Type m_map710;   // +0x710
+    LMap<DWORD, POINT>::Type m_mapWndPositions;   // +0x710 the saved position of a window by control id
+                                                  //        (SaveWndPosition; Setting\wndpos.dat)
     BYTE   m_bHideStatusBars;                     // +0x71C no status bar is drawn over characters while set
     BYTE   abyPad71D[3];
     CGWnd* m_pRootWnd;                            // +0x720 the 1600x1200 root (OnCreate)
@@ -366,7 +433,7 @@ public:
     CSkillCoolTimeManager*  m_pSkillCoolTime;     // +0x778 owned (operator new 0x14)
     CItemReuseDelayManager* m_pItemReuseDelay;    // +0x77C owned (operator new 0x28)
     CSkillRunTimeManager*   m_pSkillRunTime;      // +0x780 owned (operator new 0x24)
-    LList<DWORD>::Type m_list784;                 // +0x784 OnTimer
+    LList<CGWndBase*>::Type m_listHoverWindows;   // +0x784 the windows under the mouse (OnCreate, OnTimer)
     DWORD  m_dw790;                               // +0x790
     int    m_nScreenX;                            // +0x794 200 (SetScreenCoordinates)
     int    m_nScreenY;                            // +0x798 200
@@ -458,7 +525,7 @@ C_ASSERT(offsetof(CGInterface, m_hashCommandIds)       == 0x674);
 C_ASSERT(offsetof(CGInterface, m_listChatHistory)      == 0x69C);
 C_ASSERT(offsetof(CGInterface, m_navDeadreckon)        == 0x6AC);
 C_ASSERT(offsetof(CGInterface, m_pAutoPotion)          == 0x6FC);
-C_ASSERT(offsetof(CGInterface, m_map710)               == 0x710);
+C_ASSERT(offsetof(CGInterface, m_mapWndPositions)      == 0x710);
 C_ASSERT(offsetof(CGInterface, m_bHideStatusBars)      == 0x71C);
 C_ASSERT(offsetof(CGInterface, m_pRootWnd)             == 0x720);
 C_ASSERT(offsetof(CGInterface, m_pHelperBubble)        == 0x730);
@@ -466,7 +533,7 @@ C_ASSERT(offsetof(CGInterface, m_apWindowRef)          == 0x740);
 C_ASSERT(offsetof(CGInterface, m_msgBoxManager)        == 0x748);
 C_ASSERT(offsetof(CGInterface, m_pMessageTip)          == 0x774);
 C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
-C_ASSERT(offsetof(CGInterface, m_list784)              == 0x784);
+C_ASSERT(offsetof(CGInterface, m_listHoverWindows)     == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
 C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);

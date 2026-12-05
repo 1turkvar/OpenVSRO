@@ -336,6 +336,9 @@ public:
     // 0x8CBC20 (index SetControllerFlags, free): the already-shown guide bits of the event guide
     // manager (the character's login data).
     void                       SetShownGuideMask(ULONGLONG qwMask);                // 0x8CBC20
+    // 0x8CBAC0 (index NotifyKind8, free): ask the event guide manager for the guide of the opened
+    // window dwWndId (category 8); 0 without a manager.
+    int                        RequestWindowGuide(DWORD dwWndId);                  // 0x8CBAC0
 
     // --- event zones / structures ---
     // 0x9383E0 (index name FindRecordAt1364): the event zone byZoneId (map +0x554); NULL if none.

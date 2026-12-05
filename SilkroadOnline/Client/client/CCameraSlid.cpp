@@ -6,7 +6,7 @@ CCameraSlid::CCameraSlid()
     // The compiler installs the vftable; the body zeroes the byte, dword, three x87 floats and the
     // +0x28 byte exactly as the original (which interleaves the vptr store among the float zeroes).
     m_byte04  = 0;
-    m_dword08 = 0;
+    m_pCamera = NULL;
     m_byte28  = 0;
     m_float18 = 0.0f;
     m_float1C = 0.0f;
