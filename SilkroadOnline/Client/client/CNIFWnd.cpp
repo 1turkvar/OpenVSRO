@@ -2,7 +2,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CNIFHelperBubbleWindow.h"   // the tooltip bubble; g_CNIFHelperBubbleWindowRuntimeClass
 #include "CNIFTextBox.h"
-#include "SNIFTabButtonView.h"
+#include "CNIFTabButton.h"                 // g_CNIFTabButtonRuntimeClass, the tab group id
 #include "CNInterfaceManager.h"
 #include "IFDrawHelpers.h"                      // the cached FVF / texture binds and the quad draw
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -17,7 +17,6 @@
 // 0x0115DEA0 (registered at 0xD64563): "CNIFWnd", sizeof 0x348, base CGWnd, type id 1001.
 SGWndRuntimeClass g_CNIFWndRuntimeClass("CNIFWnd", CNIFWnd::CreateObject, CNIFWnd::DestroyObject,
                                         &g_CGWndRuntimeClass, sizeof(CNIFWnd), 1001);
-extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;             // 0x0115DFC8  CNIFTabButton
 
 // 0xE15F38: the CNIFWnd message map {base map 0xE08E2C (CObjChild's), entries 0xEE5DA0}: command
 // 0x4001 -> OnWindowCreatedMessage (0x46C810), 0x4006 -> OnWindowMovedMessage (0x46C830). The entry
@@ -696,7 +695,7 @@ void CNIFWnd::CollectTabGroup(int nGroupId, LList<CNIFWnd*>::Type* pOut)
     {
         CGWnd* pChild = static_cast<CGWnd*>(*it);
         if ( pChild->IsExactKindOf(&g_CNIFTabButtonRuntimeClass)
-            && static_cast<SNIFTabButtonView*>(pChild)->nGroupId == nGroupId )
+            && static_cast<CNIFTabButton*>(pChild)->m_nGroupId == nGroupId )
             pOut->push_back(static_cast<CNIFWnd*>(pChild));
     }
 }

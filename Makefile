@@ -1927,6 +1927,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStretchWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTabButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTextBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGIGInterface.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GIG.obj \

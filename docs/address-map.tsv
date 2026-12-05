@@ -24903,3 +24903,19 @@ sro_client	0x49bde0	OnMessage	CNIFPopup::DispatchInputTree
 sro_client	0x49be10	OnUpdate	CNIFPopup::UpdateChildrenAndOrder
 sro_client	0x49be40	SetPopupOwner	CNIFPopup::SetPopupOwner
 sro_client	0x49be50	DeletingDestructorThunk	CNIFPopup::~CNIFPopup (CNIFTextBoard thunk)
+sro_client	0x479e40	GetRuntimeClass	CNIFTabButton::GetClassMetadataAddress
+sro_client	0x479e50	GetRuntimeClassId	CNIFTabButton::GetClassMetadataValue
+sro_client	0x479e60	CreateGlobalCNIFTabButton	CNIFTabButton::CreateObject
+sro_client	0x479ed0	DestroyGlobalCNIFTabButton	CNIFTabButton::DestroyObject
+sro_client	0x479ef0	GetMessageMap	CNIFTabButton::GetSharedDispatchMetadata
+sro_client	0x479f00	CNIFTabButton	CNIFTabButton::CNIFTabButton
+sro_client	0x47a000	ScalarDeletingDestructor	CNIFTabButton::`scalar deleting destructor'
+sro_client	0x47a020	~CNIFTabButton	CNIFTabButton::~CNIFTabButton
+sro_client	0x47a1e0	ReturnTrue	CNIFTabButton::OnCreate
+sro_client	0x47a1f0	SetTabGroup	CNIFTabButton::SetTabGroup
+sro_client	0x47a200	SetActive	CNIFTabButton::SetActive
+sro_client	0x47a240	HandleMouseRelease	CNIFTabButton::DispatchInputTree
+sro_client	0x47a470	UpdateVertices	CNIFTabButton::OnContentChanged
+sro_client	0x47a4e0	SetTextureSetFromBaseName	CNIFTabButton::SetTextureSetFromBaseName
+sro_client	0x47a950	SetSelected	CNIFTabButton::SetSelected
+sro_client	0x47a9d0	ScalarDeletingDestructorThunk	CNIFTabButton::~CNIFTabButton (CNIFTextBoard thunk)

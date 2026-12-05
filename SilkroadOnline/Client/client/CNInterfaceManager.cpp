@@ -3,6 +3,7 @@
 #include "SNInterfaceRecord.h"
 #include "SNInterfaceFileRecord.h"
 #include "CNIFTextBox.h"          // g_CNIFTextBoxRuntimeClass (0x0115E070)
+#include "CNIFTabButton.h"        // g_CNIFTabButtonRuntimeClass (0x0115DFC8)
 #include "CNIFWnd.h"
 #include "CNIFTileWnd.h"
 #include "CNIFNormalTile.h"       // g_CNIFNormalTileRuntimeClass (0x0115E328)
@@ -27,7 +28,6 @@ extern SGWndRuntimeClass g_CNIFComboBoxRuntimeClass;        // 0x0115E130  CNIFC
 extern SGWndRuntimeClass g_CNIFVirticalScrollRuntimeClass;  // 0x0115DF88  CNIFVirticalScroll
 extern SGWndRuntimeClass g_CNIFPageManagerRuntimeClass;     // 0x0115E110  CNIFPageManager
 extern SGWndRuntimeClass g_CNIFBarWndRuntimeClass;          // 0x0115DF08  CNIFBarWnd
-extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;       // 0x0115DFC8  CNIFTabButton
 extern SGWndRuntimeClass g_CNIFBothSidesGaugeRuntimeClass;  // 0x0115E050  CNIFBothSidesGauge
 extern SGWndRuntimeClass g_CNIFSlideCtrlRuntimeClass;       // 0x0115E150  CNIFSlideCtrl
 extern SGWndRuntimeClass g_CNIFSpinButtonCtrlRuntimeClass;  // 0x0115E368  CNIFSpinButtonCtrl
@@ -49,8 +49,6 @@ extern void (__thiscall* CNGFontTexture_SetStateColor)(CNGFontTexture* pFont, in
                                                        DWORD dwColor);                     // 0x475D10
 
 // --- the sriflib window classes CreateInterfaceWindow configures (unported) ---
-// 0x47A4E0 (window in ESI, name by value): the tab button's texture set from one base name.
-extern void (__thiscall* CNIFTabButton_SetTextureSetFromBaseName)(CNIFWnd* pTab, LString strBaseName); // 0x47A4E0
 // 0x485EE0: create the page manager's page buttons.
 extern void (__thiscall* CNIFPageManager_InitializePageButtons)(CNIFWnd* pPageManager);    // 0x485EE0
 
@@ -282,7 +280,7 @@ SNInterfaceRecord* CNInterfaceManager::CreateInterfaceWindow(CGWnd* pParent, int
         {
             LString strPath(pFile->szTexture);
             pRec->strTexture = strPath;
-            CNIFTabButton_SetTextureSetFromBaseName(pRec->pWnd, strPath);
+            static_cast<CNIFTabButton*>(pRec->pWnd)->SetTextureSetFromBaseName(strPath);
         }
         break;
     case WND_BOTHSIDESGAUGE:

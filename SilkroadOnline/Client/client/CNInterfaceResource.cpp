@@ -5,13 +5,12 @@
 #include "CNGFontCharManager.h"            // g_NGFontCharManager: the interface fonts
 #include "SNInterfaceRecord.h"
 #include "SNInterfaceFileRecord.h"
-#include "SNIFTabButtonView.h"
+#include "CNIFTabButton.h"                 // g_CNIFTabButtonRuntimeClass (0x0115DFC8)
 #include "SGWndRuntimeClass.h"
 #include "StringConvert.h"                 // MultiToLWString
 #include "GFXFileManager/FileManager.h"    // IFileManager (ported): Open(11) / Close(17) / Read(18)
 #include <string.h>                        // strlen
 
-extern SGWndRuntimeClass g_CNIFTabButtonRuntimeClass;   // 0x0115DFC8  CNIFTabButton
 
 // IsExactKindOf (0xB94B70): pObject's class is exactly pClassMeta (NULL -> false).
 extern BYTE (__thiscall* IsExactKindOf)(CObj* pObject, const void* pClassMeta);   // 0xB94B70
@@ -43,9 +42,9 @@ namespace
     {
         if ( IsExactKindOf(pWnd, &g_CNIFTabButtonRuntimeClass) )
         {
-            SNIFTabButtonView* pTab = static_cast<SNIFTabButtonView*>(pWnd);
-            pTab->nGroupId = rec.nTabGroup;
-            pTab->nTabParam = rec.nTabParam;
+            CNIFTabButton* pTab = static_cast<CNIFTabButton*>(pWnd);
+            pTab->m_nGroupId = rec.nTabGroup;
+            pTab->m_nPageId = rec.nTabParam;
         }
     }
 
