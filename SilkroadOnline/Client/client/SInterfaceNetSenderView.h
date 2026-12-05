@@ -10,6 +10,20 @@ struct SInterfaceNetSenderView
     void SendGuideShownMask(unsigned __int64 qwMask);
     // 0x822C30 (index SendOp74DF): request 0x74DF with the two words (CIFConfirmReputationGuide: 1, 0).
     void SendOp74DF(int nArg1, int nArg2);
+    // 0x820540 (index SendOp7112): request 0x7112, end the guild war dwWarId (CNIFHostileGuild).
+    void SendEndGuildWar(DWORD dwWarId);
+    // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
+    void SendOpenMarketClose();
+    // 0x821BD0 (index SendOp7462): cancel the pending stall network request (CGInterface::ToggleStallNetworkWnd).
+    void SendOp7462();
+    // 0x820840 (index SendOp7250Or7251): the guild storage request; CGInterface::ToggleGuildStorageRoomWnd
+    // sends the storage window's +0x7C8 value with 0 on close.
+    void SendOp7250Or7251(DWORD dwValue, int nOpen);
+    // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
+    void SendPartySummonRequest(DWORD dwPlayerId);
+    // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party
+    // dwPartyId (bAccept 1 / 0).
+    void SendPartySummonReply(DWORD dwRequestId, DWORD dwPartyId, BYTE bAccept);
     // 0x81BA10 (index RequestActionOnTarget): use the skill dwSkillId on the current target
     // (CIFSlotWithHelp::OnRightClick: 0 from the skill window, 1 from a quick-bar skill slot).
     void RequestActionOnTarget(DWORD dwSkillId, int bFromQuickBar);

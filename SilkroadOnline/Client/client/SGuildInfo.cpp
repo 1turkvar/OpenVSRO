@@ -22,7 +22,7 @@ void SGuildInfo::ClearMembers()
     by05      = 1;
     by04      = 0;
     strName.clear();
-    str34.clear();
+    strMasterName.clear();
     str50.clear();
     dw0C         = 0;
     dw08         = 0;

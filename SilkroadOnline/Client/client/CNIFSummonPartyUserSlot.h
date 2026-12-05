@@ -60,6 +60,8 @@ public:
     void SetEntry(const SSummonPartyEntry* pEntry);
     // 0x607C20: start the 20 second summon cooldown (timer 100) and disable the window's summon button.
     void StartSummonCooldown();
+    // 0x607630 (index IsUserStateTwo): the row shows a member in state 2 ("summon possible").
+    bool IsSummonable() const { return m_pEntry != NULL && m_pEntry->byState == 2; }
 
     enum { TIMER_SUMMON_COOLDOWN = 100 };
 

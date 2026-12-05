@@ -1,13 +1,10 @@
 #include "CIFContributionSlot.h"
 #include "CIFStatic.h"                          // the number labels (g_CIFStaticRuntimeClass)
 #include "SGWndRuntimeClass.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0x00EEEBD8)
-#include "SGuildMemberView.h"
+#include "CCharacterDependentData.h"            // g_charDependentData (0x00EEEBD8)
+#include "SGuildMember.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
-
-// --- game data (unported) ---
-extern SGuildMemberView* (__thiscall* CCharacterDependentData_FindGuildMember)(SCharDependentDataView* pData, DWORD dwMemberId); // 0x996040
 
 // --- runtime-class record ---
 // 0x00EEB4D0 (registered at 0xD6F160): "CIFContributionSlot", sizeof 0x514, base CIFBarWnd.
@@ -103,11 +100,11 @@ int CIFContributionSlot::StubReturnZero29(int /*nFlags*/, int /*x*/, int /*y*/)
 // 0x7127C0
 void CIFContributionSlot::SetMember(DWORD dwMemberId)
 {
-    SGuildMemberView* pMember = CCharacterDependentData_FindGuildMember(&g_charDependentDataView, dwMemberId);
+    SGuildMember* pMember = g_charDependentData.FindGuildMember(dwMemberId);
     if ( !pMember )
         return;
     m_pLabel->SetText(pMember->strName.c_str());
-    m_pLevelLabel->SetTextFormatted(L"%d", pMember->dwLevel);
+    m_pLevelLabel->SetTextFormatted(L"%d", pMember->dwRank);
     m_pPointsLabel->SetTextFormatted(L"%d", pMember->dwDonatedPoints);
     m_dwMemberId = dwMemberId;
 }

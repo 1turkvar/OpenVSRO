@@ -47,7 +47,7 @@
 #include "CStreamingMusicPlayer.h"            // CreateGlobalAudioStream / DestroyGlobalAudioStream
 #include "Landscape/MapEngine/SWorld.h"
 #include "client/ClientNet.h"               // g_pClientNet (CClientNet)
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CIntro.h"                             // g_Intro (the intro camera script and its regions)
 #include "SEventZoneRecord.h"                   // the siege fortress structures' event zones
@@ -122,7 +122,6 @@ CGame g_Game;
 
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
-extern SCharDependentDataView g_charDependentDataView;   // 0x00EEEBD8
 // 0x01113310: the animation type version the resource objects are written with / must carry (inlined
 // setter 0xBBDB70; CGame sets 4096; defined in CResObject.cpp).
 extern DWORD               g_dwAnimationTypeVersion;
@@ -132,7 +131,6 @@ extern DWORD               g_dwAnimationTypeVersion;
 // Audio.
 
 // Shut-down of the data managers.
-extern void (__thiscall* CCharacterDependentData_ClearTrainingCampMembers)(SCharDependentDataView* pData); // 0x992EC0
 extern void ShutdownAsyncObjects();                                                                   // 0x4FFAA0
 
 // The game data (LoadGameData).
@@ -473,7 +471,7 @@ char CGame::Shutdown()
     ReleaseEngineDC();
     CGFXMainFrame::Shutdown();
     g_GlobalEffectManager.ClearSkillEffectTables();
-    CCharacterDependentData_ClearTrainingCampMembers(&g_charDependentDataView);
+    g_charDependentData.ClearTrainingCampMembers();
     g_GFontCharManager.ClearGlyphCache();
     g_NGFontCharManager.m_cache.DrainAll();   // 0x468C40
     DestroyAllTexturePages();                 // 0xBBDD00
@@ -2497,20 +2495,20 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
         const DWORD dwKind = (dwKey & 0x7FFFFFFF) >> 24;
         if (dwKind == 0)
         {
-            // An interface action binding: the model shows the bound value of side 0, side 1, or
+            // A guild flag: the model shows the guild's emblem (side 0), its union's (side 1), or
             // (side 2) both.
             if (!g_pCGInterface)
                 return 0;
-            const WORD wActionId = (WORD)dwKey;
+            const WORD wGuildId = (WORD)dwKey;
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(bySide, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(bySide, wGuildId));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetActionBindingValue(0, wActionId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetActionBindingValue(1, wActionId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(0, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetGuildEmblemHandle(1, wGuildId));
             }
         }
         else if (dwKind == 1)

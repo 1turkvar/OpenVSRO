@@ -1905,6 +1905,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DNameNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IResObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CBufRender.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CBattleArenaMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\_ICell.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\sFadeBase.obj \
@@ -1967,10 +1968,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMenuButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMainFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVerticalScroll.obj \
@@ -1986,6 +1989,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSummonPartyUserWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBothSidesGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEdit.obj \

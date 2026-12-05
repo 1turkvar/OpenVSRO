@@ -21,7 +21,7 @@
 #include "SPlayerSkillLists.h"
 #include "SSkillWndView.h"
 #include "SFrPvpWndView.h"
-#include "SCharDependentDataView.h"
+#include "CCharacterDependentData.h"
 #include "CGInterface.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
@@ -67,11 +67,6 @@ extern DWORD g_bManyCharacters;                      // 0x01113194
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The debug log (free, cdecl; owner '?').
-// CCharacterDependentData members (unported; receiver = g_charDependentDataView).
-extern void (__thiscall* CCharacterDependentData_ClearReferenceFlags)(SCharDependentDataView* pData); // 0x998640
-extern void (__thiscall* CCharacterDependentData_ClearAllGuildData)(SCharDependentDataView* pData);   // 0x9990F0
-extern void (__thiscall* CCharacterDependentData_AppendReferenceFlagWord)(SCharDependentDataView* pData, DWORD dwKey,
-                                                                          DWORD dwFlag);       // 0x99BFF0
 // CGInterface members (unported; receiver = g_pCGInterface).
 class CIFMainPopup;
 class CIFInventory;
@@ -339,10 +334,10 @@ void CICPlayer::LoadReferenceData(CMsgStreamBuffer* pMsg)
     pMsg->ReadBytes(&m_byPvpCape, 1);
 
     SetHealth(m_dwUnknown450);
-    SetMaxHealth(g_charDependentDataView.dwMaxHealth);
-    SetMaxMana(g_charDependentDataView.dwMaxMana);
-    SetStrength(g_charDependentDataView.wStrength);
-    SetIntellect(g_charDependentDataView.wIntellect);
+    SetMaxHealth(g_charDependentData.m_derivedStats.dwMaxHealth);
+    SetMaxMana(g_charDependentData.m_derivedStats.dwMaxMana);
+    SetStrength(g_charDependentData.m_derivedStats.wStrength);
+    SetIntellect(g_charDependentData.m_derivedStats.wIntellect);
 }
 
 // 0x9D9A80 (slot 25)
@@ -412,7 +407,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     ReadQuestData(pMsg);
 
     // The reference flags: (key, unused, flag) triples.
-    CCharacterDependentData_ClearReferenceFlags(&g_charDependentDataView);
+    g_charDependentData.ClearReferenceFlags();
     DWORD dwFlagCount;
     pMsg->ReadBytes(&dwFlagCount, 4);
     for (DWORD i = 0; i < dwFlagCount; ++i)
@@ -423,7 +418,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
         pMsg->ReadBytes(&dwKey, 4);
         pMsg->ReadBytes(&dwUnused, 4);
         pMsg->ReadBytes(&dwFlag, 4);
-        CCharacterDependentData_AppendReferenceFlagWord(&g_charDependentDataView, dwKey, dwFlag);
+        g_charDependentData.AppendReferenceFlagWord(dwKey, dwFlag);
     }
 
     ReadSpawnPosition(pMsg);
@@ -471,7 +466,7 @@ void CICPlayer::ReadSpawnData(CMsgStreamBuffer* pMsg)
     g_GlobalDataManager.SetShownGuideMask(qwControllerFlags);
     if ((qwControllerFlags & 1) == 0)
         m_byUnknown20D9 = 1;
-    CCharacterDependentData_ClearAllGuildData(&g_charDependentDataView);
+    g_charDependentData.ClearAllGuildData();
     pMsg->ReadBytes(&m_dwAccountId, 4);
     pMsg->ReadBytes(&m_byAccountFlags, 1);
     if (g_pCGInterface)

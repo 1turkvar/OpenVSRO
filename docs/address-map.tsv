@@ -26278,6 +26278,26 @@ sro_client	0x98c720	sub_98C720	SStoredEntry::SStoredEntry
 sro_client	0x98b060	sub_98B060	SStoredEntry::~SStoredEntry
 sro_client	0x99bf50	sub_99BF50	STrainingCampInfo::STrainingCampInfo
 sro_client	0x99b7b0	sub_99B7B0	STrainingCampInfo::~STrainingCampInfo
+sro_client	0x99a2e0	sub_99A2E0	CCharacterDependentData::AddPartyMember
+sro_client	0x998cb0	sub_998CB0	CCharacterDependentData::RemovePartyMember
+sro_client	0x992490	sub_992490	CCharacterDependentData::SwapPartyMemberSlots
+sro_client	0x998f70	sub_998F70	CCharacterDependentData::CollectPartyObjects
+sro_client	0x65fe90	sub_65FE90	SPartyMemberPacket::~SPartyMemberPacket
+sro_client	0x9961a0	sub_9961A0	CCharacterDependentData::AddGuildMember
+sro_client	0x99c3e0	sub_99C3E0	CCharacterDependentData::RecomputeGuildMemberRanks
+sro_client	0x99c5b0	sub_99C5B0	CCharacterDependentData::RankGuildPositions
+sro_client	0x98caa0	sub_98CAA0	GetKindredIconPath
+sro_client	0x998560	sub_998560	CCharacterDependentData::GetRankedPositions
+sro_client	0x9965e0	sub_9965E0	CCharacterDependentData::ReadGuildData
+sro_client	0x9993b0	sub_9993B0	CCharacterDependentData::ReadFriends
+sro_client	0x9976a0	sub_9976A0	CCharacterDependentData::ReadStoredEntries
+sro_client	0x99a810	sub_99A810	CCharacterDependentData::ReadAllianceGuilds
+sro_client	0x99ab20	sub_99AB20	CCharacterDependentData::ReadHostileGuilds
+sro_client	0x999550	sub_999550	CCharacterDependentData::ReadTrainingCampMembers
+sro_client	0x99ace0	sub_99ACE0	CCharacterDependentData::ReadTrainingCampData
+sro_client	0x99d920	sub_99D920	CCharacterDependentData::ReadVoteResult
+sro_client	0x87ff10	sub_87FF10	SGuildWarDef::Read
+sro_client	0x987100	sub_987100	CCharacterDependentData::SetAllianceMasterGuildId
 sro_client	0xa62fd0	sub_A62FD0	CIODecal::CIODecal
 sro_client	0xa630d0	sub_A630D0	CIODecal::GetClassMetadataAddress
 sro_client	0xa630e0	sub_A630E0	CIODecal::Update
@@ -26382,6 +26402,138 @@ sro_client	0x79d4a0	sub_79D4A0	CGInterface::ToggleGrantMagicAttributeWnd
 sro_client	0x79d5b0	sub_79D5B0	CGInterface::ToggleWindow74
 sro_client	0x79c600	sub_79C600	CGInterface::ToggleExtQuickSlotWnd
 sro_client	0x799330	sub_799330	CGInterface::SetFortressWarApplyShown
+sro_client	0x4de400	sub_4DE400	CBattleArenaMgr::CBattleArenaMgr
+sro_client	0x4de420	sub_4DE420	CBattleArenaMgr::CreateRankWindow
+sro_client	0x4de470	sub_4DE470	CBattleArenaMgr::CreateScoreWindow
+sro_client	0x4de4c0	sub_4DE4C0	CBattleArenaMgr::GetArenaMode
+sro_client	0x4de4f0	sub_4DE4F0	CBattleArenaMgr::EnsureResultWindow
+sro_client	0x4de530	sub_4DE530	CBattleArenaMgr::SetArenaMode
+sro_client	0x4de550	sub_4DE550	CBattleArenaMgr::SetArenaWindowVisible
+sro_client	0x4de5c0	sub_4DE5C0	CBattleArenaMgr::EnsureScoreWindow
+sro_client	0x4de5e0	sub_4DE5E0	CBattleArenaMgr::SetWindowsVisible
+sro_client	0x4de620	sub_4DE620	CBattleArenaMgr::~CBattleArenaMgr (body)
+sro_client	0x4de730	sub_4DE730	CBattleArenaMgr::~CBattleArenaMgr
+sro_client	0x4de740	sub_4DE740	CBattleArenaMgr::`scalar deleting destructor'
+sro_client	0x468f80	sub_468F80	CNInterfaceResource::KeepInterface
+sro_client	0x777a30	sub_777A30	CGInterface::GetArenaWnd
+sro_client	0x7793c0	sub_7793C0	CGInterface::GetOrCreateBattleArena
+sro_client	0x779430	sub_779430	CGInterface::DestroyBattleArena
+sro_client	0x779260	sub_779260	CGInterface::SetTargetingMode
+sro_client	0x785060	sub_785060	CGInterface::ClearGuilds
+sro_client	0x777a70	sub_777A70	CGInterface::RefreshCameraAndWorldMap
+sro_client	0x789300	sub_789300	CGInterface::GetGuildEmblemHandle
+sro_client	0x986fc0	sub_986FC0	CCharacterDependentData::SetDefaultCameraParameters
+sro_client	0x98cb60	sub_98CB60	CCharacterDependentData::SetTrainingCampName
+sro_client	0x98e120	sub_98E120	CCharacterDependentData::ComputeRankFromValue
+sro_client	0x5bcf50	sub_5BCF50	CNIFHostileGuild::GetClassMetadataAddress
+sro_client	0x5bcf70	sub_5BCF70	CNIFHostileGuild::GetClassMetadataValue
+sro_client	0x5bcfa0	sub_5BCFA0	CNIFHostileGuild::`scalar deleting destructor'
+sro_client	0x5bcf60	sub_5BCF60	CNIFHostileGuild::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5bce70	sub_5BCE70	CNIFHostileGuild::~CNIFHostileGuild
+sro_client	0x5bbdc0	sub_5BBDC0	CNIFHostileGuild::GetSharedDispatchMetadata
+sro_client	0x5bbdd0	sub_5BBDD0	CNIFHostileGuild::ReturnMinusOneForArgument
+sro_client	0x5beb00	sub_5BEB00	CNIFHostileGuild::SetVisible
+sro_client	0x5bde90	sub_5BDE90	CNIFHostileGuild::OnMouseWheel
+sro_client	0x5be260	sub_5BE260	CNIFHostileGuild::CNIFHostileGuild
+sro_client	0x5be400	sub_5BE400	CNIFHostileGuild::CreateObject
+sro_client	0x5bbd80	sub_5BBD80	CNIFHostileGuild::DestroyObject
+sro_client	0x5bdd40	sub_5BDD40	CNIFHostileGuild::SelectGuild
+sro_client	0x5be4e0	sub_5BE4E0	CNIFHostileGuild::RegisterGuildSlot
+sro_client	0x5bbde0	sub_5BBDE0	CNIFHostileGuild::OnBindControls
+sro_client	0x5be930	sub_5BE930	CNIFHostileGuild::OnSortButtonClicked
+sro_client	0x5bd180	sub_5BD180	CNIFHostileGuild::OnButtonClicked
+sro_client	0x5bbf80	sub_5BBF80	CNIFHostileGuild::OnSimpleMsgBoxResult
+sro_client	0x5bca80	sub_5BCA80	CNIFHostileGuild::UpdateActionButtons
+sro_client	0x5bcb80	sub_5BCB80	CNIFHostileGuild::RefreshHostileGuildPanel
+sro_client	0x5bddb0	sub_5BDDB0	CNIFHostileGuild::RefreshVisibleGuilds
+sro_client	0x5be660	sub_5BE660	CNIFHostileGuild::SortGuilds
+sro_client	0x5be960	sub_5BE960	CNIFHostileGuild::RebuildHostileGuildList
+sro_client	0x5bcfe0	sub_5BCFE0	CNIFHostileGuild::ShowEndWarConfirmMsgBox
+sro_client	0x5bbf10	sub_5BBF10	CNIFHostileGuild::DestroyMsgBox
+sro_client	0x9870e0	sub_9870E0	CCharacterDependentData::IsGuildByte04Set
+sro_client	0x988a70	sub_988A70	CCharacterDependentData::HasHostileGuilds
+sro_client	0x989ce0	sub_989CE0	CCharacterDependentData::IsGuildMaster
+sro_client	0x5cb340	sub_5CB340	CNIFMultiLetter::GetClassMetadataAddress
+sro_client	0x5cb360	sub_5CB360	CNIFMultiLetter::GetClassMetadataValue
+sro_client	0x5cb940	sub_5CB940	CNIFMultiLetter::`scalar deleting destructor'
+sro_client	0x5cb350	sub_5CB350	CNIFMultiLetter::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x5cb280	sub_5CB280	CNIFMultiLetter::~CNIFMultiLetter
+sro_client	0x5c9070	sub_5C9070	CNIFMultiLetter::GetSharedDispatchMetadata
+sro_client	0x5cb5d0	sub_5CB5D0	CNIFMultiLetter::OnMouseWheel
+sro_client	0x5cbb50	sub_5CBB50	CNIFMultiLetter::CNIFMultiLetter
+sro_client	0x5cbda0	sub_5CBDA0	CNIFMultiLetter::CreateObject
+sro_client	0x5c9030	sub_5C9030	CNIFMultiLetter::DestroyObject
+sro_client	0x5c9080	sub_5C9080	CNIFMultiLetter::OnBindControls
+sro_client	0x5cb5b0	sub_5CB5B0	CNIFMultiLetter::OnScrollChanged
+sro_client	0x5cb620	sub_5CB620	CNIFMultiLetter::ToggleSelectAll
+sro_client	0x5cb370	sub_5CB370	CNIFMultiLetter::RefreshVisibleSlots
+sro_client	0x5cb540	sub_5CB540	CNIFMultiLetter::SetRecipientSelected
+sro_client	0x5cbf10	sub_5CBF10	CNIFMultiLetter::RegisterSlot
+sro_client	0x5cc1e0	sub_5CC1E0	CNIFMultiLetter::SetListMode
+sro_client	0x5cc0a0	sub_5CC0A0	CNIFMultiLetter::CollectSelectedNames
+sro_client	0x5cc1a0	sub_5CC1A0	CNIFMultiLetter::CountSelectedNames
+sro_client	0x77c8e0	sub_77C8E0	CGInterface::IsUiBlockingInput
+sro_client	0x798f60	sub_798F60	CGInterface::UpdateQuestAlarmIcon
+sro_client	0x799020	sub_799020	CGInterface::ToggleStallNetworkWnd
+sro_client	0x799170	sub_799170	CGInterface::ShowOpenMarketWindow
+sro_client	0x799260	sub_799260	CGInterface::ShowOpenMarketRegistration
+sro_client	0x799390	sub_799390	CGInterface::EnsureQuestRewardWnd
+sro_client	0x799b10	sub_799B10	CGInterface::ShowServerEventWnd
+sro_client	0x799ec0	sub_799EC0	CGInterface::SetWindow99Texture
+sro_client	0x799f70	sub_799F70	CGInterface::ShowSummonedMobTimer
+sro_client	0x79a9b0	sub_79A9B0	CGInterface::SaveCommonWndPositions
+sro_client	0x79bcd0	sub_79BCD0	CGInterface::ToggleCOSWnd
+sro_client	0x79be20	sub_79BE20	CGInterface::ToggleStallWnd
+sro_client	0x79bf40	sub_79BF40	CGInterface::ToggleGuildStorageRoomWnd
+sro_client	0x79c170	sub_79C170	CGInterface::TogglePartyMatchWnd
+sro_client	0x79df10	sub_79DF10	CGInterface::ToggleExchangeWnd
+sro_client	0x798e20	sub_798E20	CGInterface::ToggleEnchantWnd
+sro_client	0x7994d0	sub_7994D0	CGInterface::FindValueByKey(40) (inlined)
+sro_client	0x799580	sub_799580	CNInterfaceResource::GetInterface(168) (inlined)
+sro_client	0x799640	sub_799640	CGInterface::FindValueByKey(145) (inlined)
+sro_client	0x799660	sub_799660	CGInterface::FindValueByKey(140) (inlined)
+sro_client	0x799680	sub_799680	CGInterface::FindValueByKey(130) (inlined)
+sro_client	0x798d30	sub_798D30	CGInterface::FindValueByKey(26) (inlined)
+sro_client	0x799490	sub_799490	CNInterfaceResource::GetInterface(180) (inlined)
+sro_client	0x778a30	sub_778A30	CGInterface::FindValueByKey(33) (inlined)
+sro_client	0x778a40	sub_778A40	CNInterfaceResource::GetInterface(150) (inlined)
+sro_client	0x778ab0	sub_778AB0	CNInterfaceResource::GetInterface(190) (inlined)
+sro_client	0x777bd0	sub_777BD0	CGInterface::m_by509 (inlined setter)
+sro_client	0x777d60	sub_777D60	CGInterface::m_by508 (inlined setter)
+sro_client	0x79d620	sub_79D620	CGInterface::HandleEscape
+sro_client	0x7993f0	sub_7993F0	CGWndBase::GetChildById(38) (inlined)
+sro_client	0x799570	sub_799570	CGInterface::FindValueByKey(43) (inlined)
+sro_client	0x7995e0	sub_7995E0	CGInterface::FindValueByKey(167) (inlined)
+sro_client	0x7992e0	sub_7992E0	CGInterface::m_by7B4 (inlined getter)
+sro_client	0x798d40	sub_798D40	CGInterface::FindValueByKey(30) (inlined)
+sro_client	0x7994c0	sub_7994C0	CGInterface::FindValueByKey(19) (inlined)
+sro_client	0x798d20	sub_798D20	CGInterface::FindValueByKey(36) (inlined)
+sro_client	0x7996c0	sub_7996C0	CGInterface::FindValueByKey(153) (inlined)
+sro_client	0x7995b0	sub_7995B0	CNInterfaceResource::GetInterface(188) (inlined)
+sro_client	0x79e620	sub_79E620	CGInterface::SaveWindowPositions
+sro_client	0x6086b0	sub_6086B0	CNIFSummonPartyUserWnd::GetClassMetadataAddress
+sro_client	0x6086d0	sub_6086D0	CNIFSummonPartyUserWnd::GetClassMetadataValue
+sro_client	0x608720	sub_608720	CNIFSummonPartyUserWnd::`scalar deleting destructor'
+sro_client	0x6086c0	sub_6086C0	CNIFSummonPartyUserWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x608610	sub_608610	CNIFSummonPartyUserWnd::~CNIFSummonPartyUserWnd
+sro_client	0x607650	sub_607650	CNIFSummonPartyUserWnd::GetSharedDispatchMetadata
+sro_client	0x607680	sub_607680	CNIFSummonPartyUserWnd::OnTimer
+sro_client	0x6077a0	sub_6077A0	CNIFSummonPartyUserWnd::SetVisible
+sro_client	0x609c90	sub_609C90	CNIFSummonPartyUserWnd::CNIFSummonPartyUserWnd
+sro_client	0x609f10	sub_609F10	CNIFSummonPartyUserWnd::CreateObject
+sro_client	0x607590	sub_607590	CNIFSummonPartyUserWnd::DestroyObject
+sro_client	0x607730	sub_607730	CNIFSummonPartyUserWnd::SetSummonButtonEnabled
+sro_client	0x6096e0	sub_6096E0	CNIFSummonPartyUserWnd::SetSelectedSlot
+sro_client	0x609ff0	sub_609FF0	CNIFSummonPartyUserWnd::AddSlot
+sro_client	0x609d40	sub_609D40	CNIFSummonPartyUserWnd::ClearUsers
+sro_client	0x609d60	sub_609D60	CNIFSummonPartyUserWnd::AddUser
+sro_client	0x608a60	sub_608A60	CNIFSummonPartyUserWnd::ShowSummonRequest
+sro_client	0x607780	sub_607780	CNIFSummonPartyUserWnd::OnKeyDown
+sro_client	0x607660	sub_607660	CNIFSummonPartyUserWnd::OnSummonClicked
+sro_client	0x607c80	sub_607C80	CNIFSummonPartyUserWnd::SummonSelectedUser
+sro_client	0x6076d0	sub_6076D0	CNIFSummonPartyUserWnd::OnSummonConfirmation
+sro_client	0x609ac0	sub_609AC0	CNIFSummonPartyUserWnd::RefreshSlots
+sro_client	0x607630	sub_607630	CNIFSummonPartyUserSlot::IsSummonable
 sro_client	0x67cfb0	sub_67CFB0	CIFSlotWithHelp::RenderItemOverlays
 sro_client	0x685e50	sub_685E50	CIFSlotWithHelp::DispatchEnabledPhases
 sro_client	0x685ee0	sub_685EE0	CIFSlotWithHelp::StubReturnZero33

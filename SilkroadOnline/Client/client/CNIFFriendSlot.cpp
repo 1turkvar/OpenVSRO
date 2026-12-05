@@ -2,8 +2,8 @@
 #include "CNIFStatic.h"
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager (0xEEDF08)
 #include "Data/CCharacterData.h"                // CCharacterData::GetRecord (country)
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
-#include "SFriendInfoView.h"
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
+#include "SFriend.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -20,15 +20,10 @@ SGWndRuntimeClass g_CNIFFriendSlotRuntimeClass("CNIFFriendSlot", CNIFFriendSlot:
 extern BYTE g_CNIFFriendSlotMessageMap_D91754;
 
 // --- foreign (unported) ---
-// CCharacterDependentData::FindFriend: the friend record of an id (NULL when unknown).
-extern SFriendInfoView* (__thiscall* CCharacterDependentData_FindFriend)(SCharDependentDataView* pData,
-                                                                         DWORD dwFriendId);          // 0x997510
 // CNIFFriendWnd (the friend list, the row's parent): select the friend dwFriendId.
 extern void (__thiscall* CNIFFriendWnd_SelectFriend)(CGWnd* pList, DWORD dwFriendId);               // 0x5A8700
 // CNIFFriendWnd: take pSlot as one of the list's rows.
 extern void (__thiscall* CNIFFriendWnd_RegisterFriendSlot)(CGWnd* pList, CNIFFriendSlot* pSlot);    // 0x5A92B0
-// The kindred (country) icon of a character: "interface\..." picture name (bSmall: the small icon).
-extern LString GetKindredIconPath(BYTE byCountry, int bSmall);                                      // 0x98CAA0
 
 namespace
 {
@@ -128,7 +123,7 @@ void CNIFFriendSlot::SetFriend(DWORD dwFriendId)
         return;
     }
 
-    const SFriendInfoView* pFriend = CCharacterDependentData_FindFriend(&g_charDependentDataView, dwFriendId);
+    const SFriend* pFriend = g_charDependentData.FindFriend(dwFriendId);
     if ( pFriend->byStatus == FRIEND_ONLINE )
         m_pStatusIcon->SetPrimaryTextureName(LString(kOnlineTexture), 0, 0);
     else if ( pFriend->byStatus == FRIEND_OFFLINE )

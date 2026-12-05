@@ -14,7 +14,7 @@
 #include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SGInterfaceCommandDef.h"
-#include "SGInterfaceActionBinding.h"
+#include "SGuildView.h"
 
 class CObj;
 class CGWnd;
@@ -117,9 +117,21 @@ public:
     void  ClearMessageBoxReference(CObj* pWnd);
     // 0x779390: keep pResource as the pending resource unless one is pending; 1 when taken.
     BOOL  SetPendingResource(DWORD dwResource);
-    // 0x779430: delete the auxiliary object (CBattleArenaMgr, unported; its slot 0 is the deleting
-    // destructor) - not ported yet.
-    void  DestroyAuxiliaryObject();
+    // 0x7793C0: the battle arena manager, created on the first call.
+    CBattleArenaMgr* GetOrCreateBattleArena();
+    // 0x779430: delete the battle arena manager (when there is one) and forget it.
+    void  DestroyBattleArena();
+    // 0x777A30: the arena window (control 410).
+    CGWnd* GetArenaWnd()          { return m_pWnd410; }
+    // 0x785060: release every guild record of m_mapGuilds to the guild manager (and tell the bound
+    // controls the guild is gone), then empty the map.
+    void  ClearGuilds();
+    // 0x777A70: while the local player exists and no camera flag 3CE is set: bCamera updates the follow
+    // camera (keeping the frame time), bWorldMap refreshes the minimap (10) and the world map guide (NIF
+    // 28, loaded and shown the first time) with the player's position.
+    void  RefreshCameraAndWorldMap(BYTE bCamera, BYTE bWorldMap);
+    // 0x779260: set the targeting mode; mode 0 also hides the selection marker and drops its target.
+    void  SetTargetingMode(int nMode);
     // 0x7795E0 / 0x779610 / 0x779640: delete the open-market windows (slot 2, flags 1) and forget them.
     void  DestroyWindow520();
     void  DestroyWindow521();
@@ -212,8 +224,9 @@ public:
     BOOL  RegisterOwnedData(DWORD dwKey, void* pData);
     void* FindOwnedData(DWORD dwKey);
     void  RemoveOwnedData(DWORD dwKey);
-    // 0x789300: the bound value of an action (nSide 0 primary, 1 secondary); 0 when unbound.
-    DWORD GetActionBindingValue(int nSide, WORD wActionId);
+    // 0x789300: the emblem of the guild wGuildId (nSide 0 the guild's, 1 its union's) as the texture
+    // handle a model's guild flag takes (CGame); 0 when the guild is not known.
+    DWORD GetGuildEmblemHandle(int nSide, WORD wGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
@@ -237,6 +250,9 @@ public:
     // 0x79EB20: read Setting\wndpos.dat (version 3, written for the current resolution) and move the ten
     // movable windows to their saved positions; any other file is rewritten (SaveWindowPositions).
     void  LoadWindowPositions();
+    // 0x79E620: write Setting\wndpos.dat: version 3, the window count, the resolution, then the position
+    // of each movable window (a closed one: its saved position).
+    void  SaveWindowPositions();
 
     // --- the panel windows (GInterfaceWndRelation.cpp of the original): layout sections of m_windows ---
     // 0x79A8D0: the saved position of window nId into *pPos (FALSE when none is saved); with bClamp and
@@ -299,17 +315,67 @@ private:
     void  ToggleFortressSectionWnd(BYTE bOpen, const char* pszSection, int nId);
 public:
 
+    // 0x77C8E0: an interface state that blocks opening another trade window: a pending input lock entry
+    // (m_set4FC), the enchant window (NIF 168), a visible stall (33), the Ghacha window (140), the stall
+    // network (NIF 150), a busy window 40, a visible exchange (26) or open market (NIF 190), and with
+    // bCheckHiddenWindows the hide-all-windows mode (s_vecHiddenWindows not empty).
+    BOOL  IsUiBlockingInput(BYTE bCheckHiddenWindows);
+    // 0x798F60: with bShow, collect the quests the local player can take now into m_listQuestInfo (at most
+    // 40); while there are any the quest alarm icon (46) shows on the alarm guide manager, else it goes.
+    void  UpdateQuestAlarmIcon(BYTE bShow);
+    // 0x799020: open the stall network (NIF 150, res_ui\stallnetwork.2dt) in a town unless the interface
+    // blocks it or a stall is open; close it (cancelling a pending stall network request first).
+    void  ToggleStallNetworkWnd(BYTE bOpen);
+    // 0x799170: show the open market (NIF 190) with its search, registration and balance pages reset and
+    // centred; hide it (leaving the market mode) and tell the server.
+    void  ShowOpenMarketWindow(BYTE bShow);
+    // 0x799260 (stdcall, this unused): show (raised and centred) / hide the open market interface (NIF 197).
+    static void ShowOpenMarketRegistration(BYTE bShow);
+    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists.
+    void  EnsureQuestRewardWnd();
+    // 0x799B10: load the server event window (NIF 180) the first time (placed at the screen's right),
+    // then hand it the event progress.
+    void  ShowServerEventWnd(int nEventId, int nProgress, int nMax);
+    // 0x799EC0 (stdcall): window 99's text board texture.
+    void  SetWindow99Texture(LString strTexture);
+    // 0x799F70: show (created on first use, at the screen's right) the summoned-monster timer (151) with
+    // nSeconds left; hide and destroy it.
+    void  ShowSummonedMobTimer(BYTE bShow, int nSeconds);
+    // 0x79A9B0: remember the current positions of the ten movable windows (s_anSavedWndIds).
+    void  SaveCommonWndPositions();
+    // 0x79BCD0: open the COS window (120) for the COS dwCosId; close it (saving its position).
+    void  ToggleCOSWnd(BYTE bOpen, DWORD dwCosId, int nArg);
+    // 0x79BE20: create the stall window (33, hidden; the stall network leaves its stall mode); close it.
+    // FALSE when the interface blocks opening it.
+    char  ToggleStallWnd(BYTE bOpen);
+    // 0x79BF40: open the guild storage (145); close it and tell the server.
+    void  ToggleGuildStorageRoomWnd(BYTE bOpen);
+    // 0x79C170: open the party match window (130); close it unless a join request is in progress.
+    void  TogglePartyMatchWnd(BYTE bOpen);
+    // 0x79DF10: show the exchange window (26) beside the inventory panel of the main popup; hide it.
+    void  ToggleExchangeWnd(BYTE bOpen);
+    // 0x798E20: load the enchant window (NIF 168, res_ui\nifenchantwnd.2dt) unless the interface blocks
+    // it; close it (and its socket window, NIF 172), cancelling a running operation.
+    void  ToggleEnchantWnd(int bShow);
+    // 0x79D620: the Escape key: drop a forced cursor; else hide the visible system menu (98); else close
+    // a message box of type 30; else close the topmost open window in a fixed order (quest reward 38, game
+    // guide 32, world map guide NIF 28, 43, item mall 167, the NPC store, guild storage 145, window 30,
+    // stall 33, exchange 26, 23, enchant, main popup, COS, composite item, stall network, party match,
+    // mentor match, NIF 189 / 188); with nothing open, show the system menu (98).
+    void  HandleEscape();
+
+    // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
+    // 0x79E1A0); empty while the mode is off.
+    static LVector<CGWnd*>::Type s_vecHiddenWindows;
+
     // --- not ported yet (bodies in later units; see the queue release notes) ---
-    void  SaveWindowPositions();                                            // 0x79E620
     void  ArrangeWindows();                                                 // 0x79F030
-    void  ClearEntryMap();                                                  // 0x785060
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
-    void  RefreshCameraAndWorldMap(int nArg, BYTE byArg);                   // 0x777A70
+    void  UpdateFollowCamera();                                             // 0x78DC50
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  SendPetItemAction(int nAction, int nSlot1, int nSlot2);           // 0x78FCF0
-    void  ToggleEnchantWnd(int bShow);                                      // 0x798E20
     void  ToggleInventoryWnd(int bShow, int nArg);                          // 0x79DBD0
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
 
@@ -361,7 +427,8 @@ public:
     DWORD  m_dw4B4;                               // +0x4B4
     LList<SGInterfaceValuePair>::Type m_listQueuedActions;    // +0x4B8 UpdateQueuedAction 0x783CB0
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
-    LMap<DWORD, SGInterfaceActionBinding*>::Type m_mapActionBindings;   // +0x4D0 GetActionBindingValue
+    LMap<DWORD, SGuildView*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
+                                                  //        guild manager; GetGuildEmblemHandle, ClearGuilds)
     LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
     DWORD  m_dw4EC;                               // +0x4EC OnTimer
@@ -371,8 +438,8 @@ public:
     BYTE   m_bInterfaceOption;                    // +0x4F9 Read/WriteInterfaceOptionByte
     BYTE   abyPad4FA[2];
     LSet<BYTE>::Type m_set4FC;                    // +0x4FC
-    BYTE   m_by508;                               // +0x508
-    BYTE   m_by509;                               // +0x509
+    BYTE   m_by508;                               // +0x508 ToggleExchangeWnd: the exchange window is shown
+    BYTE   m_by509;                               // +0x509 ToggleExchangeWnd clears it
     BYTE   m_by50A;                               // +0x50A
     BYTE   abyPad50B;
     int    m_nCursorOverride;                     // +0x50C the cursor resource SetCursor forced (-1: the default)
@@ -504,7 +571,7 @@ C_ASSERT(offsetof(CGInterface, m_alistTextB)           == 0x47C);
 C_ASSERT(offsetof(CGInterface, m_listTransientItems)   == 0x4A0);
 C_ASSERT(offsetof(CGInterface, m_listQueuedActions)    == 0x4B8);
 C_ASSERT(offsetof(CGInterface, m_listPendingActions)   == 0x4C4);
-C_ASSERT(offsetof(CGInterface, m_mapActionBindings)    == 0x4D0);
+C_ASSERT(offsetof(CGInterface, m_mapGuilds)            == 0x4D0);
 C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);

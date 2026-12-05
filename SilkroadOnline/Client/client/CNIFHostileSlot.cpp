@@ -1,7 +1,8 @@
 #include "CNIFHostileSlot.h"
+#include "CNIFHostileGuild.h"                   // the parent list
 #include "CNIFStatic.h"
 #include "SHostileGuildInfo.h"
-#include "SCharDependentDataView.h"             // g_charDependentDataView (0xEEEBD8)
+#include "CCharacterDependentData.h"             // g_charDependentData (0xEEEBD8)
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -16,15 +17,6 @@ SGWndRuntimeClass g_CNIFHostileSlotRuntimeClass("CNIFHostileSlot", CNIFHostileSl
 // OnBindControls (0x5BE5F0), stored by the dynamic initializer 0xD68290; the dispatcher is
 // CObjChild::DispatchMessageToHandlers (0xB92790).
 extern BYTE g_CNIFHostileSlotMessageMap_D93624;
-
-// --- foreign (unported) ---
-// CCharacterDependentData::FindHostileGuild: the hostile guild record of an id.
-extern SHostileGuildInfo* (__thiscall* CCharacterDependentData_FindHostileGuild)(SCharDependentDataView* pData,
-                                                                                 DWORD dwGuildId);   // 0x997080
-// CNIFHostileGuild (the hostile guild list, the row's parent): select the guild dwGuildId.
-extern void (__thiscall* CNIFHostileGuild_SelectGuild)(CGWnd* pList, DWORD dwGuildId);              // 0x5BDD40
-// CNIFHostileGuild: take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFHostileGuild_RegisterSlot)(CGWnd* pList, CNIFHostileSlot* pSlot);     // 0x5BE4E0
 
 namespace
 {
@@ -96,7 +88,7 @@ void* CNIFHostileSlot::GetSharedDispatchMetadata()
 char CNIFHostileSlot::DispatchInputTree(MSG* pMsg)
 {
     if ( pMsg->message == WM_LBUTTONDOWN && m_dwGuildId )
-        CNIFHostileGuild_SelectGuild(GetParent(), m_dwGuildId);
+        static_cast<CNIFHostileGuild*>(GetParent())->SelectGuild(m_dwGuildId);   // the row's parent list
     return 1;
 }
 
@@ -108,7 +100,7 @@ int CNIFHostileSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgumen
     m_pName->SetVisible(0);
     m_pSecondColumn->SetVisible(0);
     FindChildById(CONTROL_DECORATION)->SetVisible(0);
-    CNIFHostileGuild_RegisterSlot(GetParent(), this);
+    static_cast<CNIFHostileGuild*>(GetParent())->RegisterGuildSlot(this);
     return 0;
 }
 
@@ -126,7 +118,7 @@ void CNIFHostileSlot::SetGuild(DWORD dwGuildId)
     }
 
     const SHostileGuildInfo* pGuild =
-        CCharacterDependentData_FindHostileGuild(&g_charDependentDataView, dwGuildId);
+        g_charDependentData.FindHostileGuild(dwGuildId);
     m_pName->SetText(pGuild->strHostileGuildName.c_str());
     m_pSecondColumn->SetText(kSecondColumnText);
     m_pName->SetVisible(1);
