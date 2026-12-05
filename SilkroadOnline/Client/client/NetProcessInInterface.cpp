@@ -19,6 +19,8 @@
 #include "CPartyRegDataMgr.h"
 #include "CIFParty.h"
 #include "CIFPartyMatch.h"
+#include "EngineCommon/MemPool.h"            // CMemPool (the registration pool)
+#include "gfx/gfxmainframe/FrameTime.h"     // g_dwFrameTime
 #include "CMessageBoxManager.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "CIFMessageBox.h"              // MSGBOX_*
@@ -78,6 +80,8 @@
 #include <string.h>                     // memset
 
 // --- unported callees ---
+// The global CPartyRegData pool (copied from CPartyRegDataMgr.cpp); the list answer makes the pages.
+extern CMemPool<0x5245474441540000ui64, CPartyRegData, 100, 1> g_poolPartyRegData;              // 0xEEEB80
 // 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
@@ -2303,6 +2307,127 @@ void CNetProcessIn::OnPartyMatchModified(CMsgStreamBuffer* pMsg)
             pPartyMatch->RefreshButtonStates();
         }
         g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(L"UIIT_MSG_PARTYMATCH_MODIFY_COMPLETE"));   // 0xDDBAF8
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8801E0 [0xB06B]
+void CNetProcessIn::OnPartyMatchDeleted(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        DWORD dwRegId = 0;
+        *pMsg >> dwRegId;
+        CPartyRegDataMgr& partyReg = g_charDependentData.m_partyReg;
+        if ( partyReg.GetEntry()->dwRegId == dwRegId )
+        {
+            // The own registration is gone: the party settings may be changed again.
+            partyReg.SetEntry(NULL);
+            CIFParty* pPartyWnd = g_pCGInterface->GetMainPopup()->GetPartyWnd();
+            if ( pPartyWnd && !g_charDependentData.IsPartyActive() && !PartyMatchWnd() )
+                pPartyWnd->SetSettingsButtonEnabled(1);
+        }
+        else if ( CPartyRegData* pPage = partyReg.GetCurrentPageRegistrations() )
+        {
+            pPage->RemoveEntry(dwRegId);
+        }
+        else
+        {
+            g_InterfaceNetSender.SendPartyMatchListRequest(partyReg.m_byPage);
+        }
+        if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
+        {
+            pPartyMatch->RemovePartyId(dwRegId);
+            pPartyMatch->RefreshMemberRows();
+            pPartyMatch->RefreshButtonStates();
+        }
+        // A delete made to register again (CIFPartyMatch::ReRegisterOwnParty) reports its own text.
+        g_pCGInterface->ShowNotificationIfNonEmpty(g_TextStringManager.GetText(
+            CIFPartyMatch::s_bDeleteForReRegister ? L"UIIT_MSG_PARTYMATCH_DELETE_COMPLETE2"
+                                                  : L"UIIT_MSG_PARTYMATCH_DELETE_COMPLETE"));
+        CIFPartyMatch::s_bDeleteForReRegister = 0;
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(2, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8841F0 [0xB06C]
+void CNetProcessIn::OnPartyMatchList(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        BYTE byPageCount = 0;
+        BYTE byPage = 0;
+        BYTE byCount = 0;
+        *pMsg >> byPageCount;
+        *pMsg >> byPage;
+        *pMsg >> byCount;
+        CPartyRegDataMgr& partyReg = g_charDependentData.m_partyReg;
+        partyReg.SetPageInfo(byPage, byPageCount);
+
+        // The own registration is the one of the party master (or the local character alone).
+        LWString strOwnMaster;
+        if ( g_charDependentData.IsPartyActive() )
+            strOwnMaster.assign(
+                g_charDependentData.FindPartyPlayerById(g_charDependentData.GetParty()->dwLeaderId)->strName,
+                0, LWString::npos);
+        if ( strOwnMaster.empty() )
+            strOwnMaster.assign(g_pLocalPlayer->m_strName, 0, LWString::npos);
+
+        CPartyRegData* pPage = NULL;
+        if ( byCount )
+        {
+            pPage = g_poolPartyRegData.New();                  // 0x882FF0
+            pPage->m_dwReserved04 = g_dwFrameTime;
+        }
+        SPartyRegEntry entry;
+        bool bOwnFound = false;
+        for ( int i = 0; i < byCount; ++i )
+        {
+            LString strMaster;
+            LString strTitle;
+            *pMsg >> entry.dwRegId;
+            *pMsg >> entry.dwReserved04;
+            *pMsg >> strMaster;
+            *pMsg >> entry.byCountry;
+            *pMsg >> entry.byMemberCount;
+            *pMsg >> entry.byPartyMode;
+            *pMsg >> entry.byPurpose;
+            *pMsg >> entry.byMinLevel;
+            *pMsg >> entry.byMaxLevel;
+            *pMsg >> strTitle;
+            MultiToWide(strTitle.c_str(), &entry.strLeader);
+            MultiToWide(strMaster.c_str(), &entry.strTitle);
+            // Only the first registration can be the own one; it is kept apart from the page.
+            if ( i == 0 && entry.strTitle == strOwnMaster )
+            {
+                partyReg.SetEntry(&entry);
+                bOwnFound = true;
+            }
+            else if ( !bOwnFound || entry.strTitle != strOwnMaster )
+            {
+                pPage->AddEntry(&entry);
+            }
+        }
+        partyReg.SetPageRegistrations(byPage, pPage);
+        if ( CIFPartyMatch* pPartyMatch = PartyMatchWnd() )
+        {
+            pPartyMatch->RefreshPartyList();
+            pPartyMatch->RefreshButtonStates();
+        }
     }
     else if ( byResult == 2 )
     {

@@ -29764,3 +29764,6 @@ sro_client	0x97b930	sub_97B930	CPartyRegDataMgr::SetPageInfo
 sro_client	0x97ddf0	sub_97DDF0	CPartyRegDataMgr::SetPageRegistrations
 sro_client	0x97df00	sub_97DF00	CPartyRegDataMgr::FindPageRegistrations
 sro_client	0x987050	sub_987050	CCharacterDependentData::IsPartyFull
+sro_client	0x8801e0	sub_8801E0	CNetProcessIn::OnPartyMatchDeleted
+sro_client	0x8841f0	sub_8841F0	CNetProcessIn::OnPartyMatchList
+sro_client	0x882ff0	sub_882FF0	CMemPool<CPartyRegData>::New (g_poolPartyRegData)

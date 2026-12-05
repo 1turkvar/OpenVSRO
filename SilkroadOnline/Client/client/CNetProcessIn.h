@@ -252,6 +252,12 @@ public:
     // changed, 2 an error (2).
     void OnPartyMatchRegistered(CMsgStreamBuffer* pMsg);
     void OnPartyMatchModified(CMsgStreamBuffer* pMsg);
+    // 0x8801E0 [0xB06B]: result 1 the registration dwRegId was deleted (the own one, or one of the page),
+    // 2 an error.
+    void OnPartyMatchDeleted(CMsgStreamBuffer* pMsg);
+    // 0x8841F0 [0xB06C]: result 1 a page of the party-match list (the own registration kept apart), 2 an
+    // error.
+    void OnPartyMatchList(CMsgStreamBuffer* pMsg);
     // 0x886B10 [0x3864]: the party changed: disbanded, a member joined / left / changed, a new leader.
     void OnPartyUpdate(CMsgStreamBuffer* pMsg);
     // 0x88A420 [0x30FF]: the guild of a user (name, grant name, crests, siege authority, the guild war
