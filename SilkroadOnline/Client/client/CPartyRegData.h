@@ -14,7 +14,7 @@
 // SPartyRegEntry (0x48): the map value_type's value part. No RTTI; struct name and member names are
 // ours. The teardown TreeEraseSubtree 0x97C620 destroys exactly two wide SSO strings at value-rel
 // 0x10 and 0x2C; CPartyRegDataMgr::SetRegistration (0x97C530) fills the plain fields, the copy
-// assignment is 0x740C30. The four request bytes +0x0A .. +0x0D keep their offsets as names.
+// assignment is 0x740C30 (the compiler-generated one; constructor 0x740A40, destructor 0x737320).
 struct SPartyRegEntry
 {
     // 0x97C3B0: zero the plain fields up to +0x0D (the last two bytes stay) and clear both strings.
@@ -24,10 +24,10 @@ struct SPartyRegEntry
         dwReserved04 = 0;
         byCountry = 0;
         byMemberCount = 0;
-        by0A = 0;
-        by0B = 0;
-        by0C = 0;
-        by0D = 0;
+        byPurpose = 0;
+        byPartyMode = 0;
+        byMinLevel = 0;
+        byMaxLevel = 0;
         strTitle.clear();
         strLeader.clear();
     }
@@ -36,10 +36,10 @@ struct SPartyRegEntry
     DWORD    dwReserved04;      // +04  always 0
     BYTE     byCountry;         // +08  the local character's country
     BYTE     byMemberCount;     // +09  the party members (1 without a party)
-    BYTE     by0A;              // +0A  the request's +0x09 byte
-    BYTE     by0B;              // +0B  the request's +0x08 byte
-    BYTE     by0C;              // +0C  the request's +0x0A byte
-    BYTE     by0D;              // +0D  the request's +0x0B byte
+    BYTE     byPurpose;         // +0A  0 hunting, 1 quest, 2 trader, 3 thief (2 / 3 hide the names)
+    BYTE     byPartyMode;       // +0B  bit 0: experience shared (8 members), bit 1: items shared
+    BYTE     byMinLevel;        // +0C  the level range of the wanted members
+    BYTE     byMaxLevel;        // +0D
     WORD     wReserved0E;       // +0E  not cleared by Reset
     LWString strTitle;          // +10  wide SSO string (node-rel 0x20): the local character's name
     LWString strLeader;         // +2C  wide SSO string (node-rel 0x3C): the party title text
@@ -47,7 +47,7 @@ struct SPartyRegEntry
 
 C_ASSERT(sizeof(SPartyRegEntry) == 0x48);
 C_ASSERT(FIELD_OFFSET(SPartyRegEntry, byCountry) == 0x08);
-C_ASSERT(FIELD_OFFSET(SPartyRegEntry, by0D) == 0x0D);
+C_ASSERT(FIELD_OFFSET(SPartyRegEntry, byMaxLevel) == 0x0D);
 C_ASSERT(FIELD_OFFSET(SPartyRegEntry, strTitle) == 0x10);
 C_ASSERT(FIELD_OFFSET(SPartyRegEntry, strLeader) == 0x2C);
 // The RB-tree node is 0x5C: 0x0C control block + value_type pair + _Color/_Isnil at 0x58/0x59. The

@@ -29685,3 +29685,18 @@ sro_client	0x6d6470	sub_6D6470	CIFParty::OnSettingsDialogClosed
 sro_client	0x6d6620	sub_6D6620	CIFParty::OnSettingsButton
 sro_client	0x6d6640	sub_6D6640	CIFParty::RefreshParty
 sro_client	0x6d6d00	sub_6D6D00	CIFParty::ClearParty
+sro_client	0x740b10	sub_740B10	CIFPartyMatchSlot::CIFPartyMatchSlot
+sro_client	0x740ab0	sub_740AB0	CIFPartyMatchSlot::~CIFPartyMatchSlot
+sro_client	0x740ba0	sub_740BA0	CIFPartyMatchSlot::~CIFPartyMatchSlot (scalar deleting, vslot 2)
+sro_client	0x740af0	sub_740AF0	CIFPartyMatchSlot::~CIFPartyMatchSlot (CTextBoard thunk, compiler)
+sro_client	0x740bc0	sub_740BC0	CIFPartyMatchSlot::CreateObject
+sro_client	0x740710	sub_740710	CIFPartyMatchSlot::DestroyObject
+sro_client	0x740ae0	sub_740AE0	CIFPartyMatchSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x740b00	sub_740B00	CIFPartyMatchSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x741250	sub_741250	CIFPartyMatchSlot::OnCreate (vslot 10)
+sro_client	0x740750	sub_740750	CIFPartyMatchSlot::ShowTooltip (vslot 48)
+sro_client	0x740740	sub_740740	CIFPartyMatchSlot::GetRegId
+sro_client	0x740870	sub_740870	CIFPartyMatchSlot::SetRaceText
+sro_client	0x740910	sub_740910	CIFPartyMatchSlot::SetPurposeText
+sro_client	0x740ca0	sub_740CA0	CIFPartyMatchSlot::SetSelected
+sro_client	0x740d30	sub_740D30	CIFPartyMatchSlot::SetEntry

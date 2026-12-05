@@ -65,10 +65,10 @@ void CPartyRegDataMgr::SetRegistration(const SPartyRegPacket* pPacket)
     else
         m_entry.byMemberCount = 1;
 
-    m_entry.by0A = pPacket->byte09;   // note the +8/+9 swap into +0x0B / +0x0A
-    m_entry.by0B = pPacket->byte08;
-    m_entry.by0C = pPacket->byte0A;
-    m_entry.by0D = pPacket->byte0B;
+    m_entry.byPurpose = pPacket->byte09;   // note the +8/+9 swap into +0x0B / +0x0A
+    m_entry.byPartyMode = pPacket->byte08;
+    m_entry.byMinLevel = pPacket->byte0A;
+    m_entry.byMaxLevel = pPacket->byte0B;
 
     // First string = the local character's name (singleton +0x110); second = the party title text.
     // Field names (strTitle/strLeader) stay as declared in CPartyRegData.h; only the semantics differ.
