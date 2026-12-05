@@ -15,6 +15,10 @@
 #include "CMessageBoxManager.h"
 #include "CTextStringManager.h"         // g_TextStringManager
 #include "BSLib/BSDebug.h"              // BSDebugOutput
+#include "CNIFGuildWnd.h"
+#include "CNIFGuildWar.h"
+#include "SGuildInfo.h"
+#include "SGuildMember.h"
 
 // --- unported callees ---
 class CIFMainPopup;                     // unported
@@ -26,6 +30,12 @@ extern void (__thiscall* CIFEquipment_CopySlot7To)(CIFWnd* pEquipment, WORD wVal
 extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x6AE4E0 (CIFEquipment, index ConsumeEquippedItem).
 extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
+// 0x6A1EA0 (CIFMainPopup): refresh its party panel (+0x7CC, CIFParty::RefreshParty 0x6D6640).
+extern void (__thiscall* CIFMainPopup_RefreshParty)(CIFMainPopup* pPopup);                         // 0x6A1EA0
+class CGuildManager;                    // unported
+extern CGuildManager g_guildManager;     // 0x00EEEF70
+// 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
+extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
 
 namespace
 {
@@ -322,4 +332,36 @@ void CNetProcessIn::OnInterfaceValues4AC(CMsgStreamBuffer* pMsg)
     *pMsg >> dwB;
     *pMsg >> dwC;
     g_pCGInterface->SetValues4AC(dwA, dwB, dwC);
+}
+
+// 0x885550
+void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
+{
+    g_charDependentData.ClearAllGuildData();
+    g_charDependentData.ReadGuildData(pMsg);
+    static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RefreshGuildInfo();
+    static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->RebuildMemberList();
+    CIFMainPopup_RefreshParty(g_pCGInterface->GetMainPopup());
+
+    SGuildInfo* pGuild = g_charDependentData.GetGuild();
+    SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(g_pLocalPlayer->GetCharName());
+    if ( !pGuild->strName.empty() )
+    {
+        g_pLocalPlayer->SetGuildByName(&pGuild->strName, pGuild->dwGuildId, pGuild->dw08,
+                                       g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
+        if ( !pMember->strNickName.empty() )
+            g_pLocalPlayer->SetGrantName(pMember->strNickName);
+        if ( pMember->byAuthority )
+            g_pLocalPlayer->SetSiegeAuthority(pMember->byAuthority);
+    }
+    g_charDependentData.RecomputeGuildMemberRanks();
+    if ( CNIFGuildWar* pGuildWar = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetGuildWarWnd() )
+        pGuildWar->SortContributions(0);
+    if ( g_charDependentData.GetPendingVoteValue() )
+    {
+        g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface,
+                                           LWString(*g_TextStringManager.GetText(L"UIIT_CTL_MASTERRELEASE_NOTICE")),
+                                           LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+    }
+    CGuildManager_UpdateGuildNameColors(&g_guildManager);
 }

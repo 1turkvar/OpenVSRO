@@ -6,8 +6,10 @@
 #include "CGObj.h"
 #include "SNetObjectList.h"
 #include "SUIEventInfo.h"
+#include "NavMesh_new/RegionID.h"   // NavPlace
 
 class CMsgStreamBuffer;
+struct SCameraData;
 
 // CNetProcessIn (RTTI .?AVCNetProcessIn@@, vftable 0xDD9550, 7 slots; sources NetProcessIn*.cpp of
 // D:\vss-od\Silkroad\Client\client: NetProcessInObject.cpp, NetProcessInInner.cpp, NetProcessInInterface.cpp,
@@ -125,6 +127,9 @@ public:
     void OnEquipmentSlot7(CMsgStreamBuffer* pMsg);
     // 0x882DE0 [0x3153]: the three interface values at +0x4AC.
     void OnInterfaceValues4AC(CMsgStreamBuffer* pMsg);
+    // 0x885550: the collected guild information: the guild data re-read, the guild windows refreshed, the
+    // local player's guild / grant name / siege authority set; a pending master release vote shows its notice.
+    void ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
     // 0x8A4960 [0xB071]: a skill action state change (HandleSkillActionPacket 0xA56680); flags that one
@@ -150,6 +155,13 @@ public:
     // 0x8A6CC0 [0x3016] (cdecl in the original; also the despawn record of a group): the object of the
     // GID disappears (CIGIDObject::Despawn); logged when it is the own character.
     void OnObjectDespawn(CMsgStreamBuffer* pMsg);
+    // 0x8A6DC0 [0x3020]: the own character's new GID and the local time (day, hour, minute) for the timer.
+    void OnPlayerGidAndLocalTime(CMsgStreamBuffer* pMsg);
+    // 0x8A6E80 [0x3027]: the local time (day, hour, minute); restarts the timer unless the interface holds it.
+    void OnLocalTime(CMsgStreamBuffer* pMsg);
+    // 0x8A6F50 [0x3809]: the weather type and intensity (an active event 1 forces type 3 / intensity 20);
+    // skipped while the interface holds the weather.
+    void OnWeather(CMsgStreamBuffer* pMsg);
     // 0x8A7020 [0x3054]: the level-up effect on a character or COS; the own ones also play "snd_levup".
     void OnLevelUpEffect(CMsgStreamBuffer* pMsg);
     // 0x8A74F0 [0x3047]: rewind the chunk stream for the storage; the storage gold.
@@ -181,17 +193,35 @@ public:
     void OnSlotAlphaResult(CMsgStreamBuffer* pMsg);
     // 0x8A7B30 [0xB116]: result 2 carries an error (system message 12); other results nothing.
     void OnResultError12Only2(CMsgStreamBuffer* pMsg);
+    // 0x8A7BD0 (part of OnMyCharacterEntered): three WORD options and a byte of the own character
+    // (all-zero byte: the defaults 0x3211 / 0x3212 / 0x13 / 0x8A).
+    void ReadCharacterOptionWords(CMsgStreamBuffer* pMsg);
+    // 0x8A7C50 (part of OnMyCharacterEntered): the quick-bar list for the under-menu bar; a marker byte
+    // other than 7 discards it.
+    void ReadPendingQuickSlots(CMsgStreamBuffer* pMsg);
     // 0x8A7EE0 [0x30DC]: flag 1 shows the bless effect on the selected character.
     void OnSelectedObjectEffect(CMsgStreamBuffer* pMsg);
+    // 0x8A85B0 (cdecl): the camera preset of config\cameradata.txt for place (operator new; the caller
+    // frees it); NULL when the file is missing or no line matches.
+    static SCameraData* LoadCameraData(NavPlace place);
     // 0x8A8C00 [0x3013], 0x8A8C10 [0x3049], 0x8A9000 [0x30C2], 0x883060 [0x3101] (four copies): append the
     // message to the chunk stream.
     void OnAppendChunk(CMsgStreamBuffer* pMsg);
+    // 0x8A8C20: the collected storage items (slot count, then the items by slot); then the storage is
+    // marked loaded and the storage NPC is answered (0x7046).
+    void HandleStorageItemList(CMsgStreamBuffer* pMsg);
     // 0x8A8EA0 [0xB03C]: error 0x1C0E sends the target request (0x703C) for the selected object again.
     void OnTargetRequestError(CMsgStreamBuffer* pMsg);
     // 0x8A8FC0 [0x30C1]: a non-zero byte rewinds the chunk stream for NPC records and keeps the byte.
     void OnNpcRecordsBegin(CMsgStreamBuffer* pMsg);
     // 0x8A9100 [0x3048]: read the collected storage items (0x8A8C20).
     void OnStorageEnd(CMsgStreamBuffer* pMsg);
+    // 0x8AAAF0 (part of OnMyCharacterEntered): the names of the block list (into the community block window).
+    void ReadBlockedNames(CMsgStreamBuffer* pMsg);
+    // 0x8AB0E0: the collected own character's data: the server date, the local player object and its
+    // spawn data, the options, quick bar and block list, the active events, the camera preset and the
+    // fortress war music.
+    void OnMyCharacterEntered(CMsgStreamBuffer* pMsg);
     // 0x8ABBA0 [0x34A6]: read the collected own character's data (OnMyCharacterEntered 0x8AB0E0).
     void OnCharacterDataEnd(CMsgStreamBuffer* pMsg);
     // 0x8ABCC0 [0x3CA2] (stdcall in the original): run the quest script of the message (name, DWORD).

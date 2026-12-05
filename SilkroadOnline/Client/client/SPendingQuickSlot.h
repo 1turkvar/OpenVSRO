@@ -15,6 +15,9 @@ struct SPendingQuickSlot
 #pragma pack(pop)
 C_ASSERT(sizeof(SPendingQuickSlot) == 6);
 
+// 0x00EF1B64: TRUE when the server's list carried no valid marker (the list is then dropped; defined in
+// NetProcessInObject.cpp, CNetProcessIn::ReadPendingQuickSlots).
+extern BOOL g_bPendingQuickSlotsDiscarded;
 // 0x00EF1B68 / 0x00EF1B6C: the pending list (malloc'd) and its entry count (defined in
 // CNIFUnderMenuBar.cpp; CICPlayer::OnDestroy frees it too).
 extern SPendingQuickSlot* g_pPendingQuickSlots;

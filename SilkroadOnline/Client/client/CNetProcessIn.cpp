@@ -29,8 +29,8 @@ namespace
     };
     const SPacketHandlerEntry kPacketHandlers[] =
     {
-        { 0x3027, NULL },  // 0x8A6E80
-        { 0x3809, NULL },  // 0x8A6F50
+        { 0x3027, &CNetProcessIn::OnLocalTime },
+        { 0x3809, &CNetProcessIn::OnWeather },
         { 0x3055, &CNetProcessIn::OnResetClient },
         { 0xB005, NULL },  // 0x86DB40
         { 0xB006, NULL },  // 0x86DBD0
@@ -41,7 +41,7 @@ namespace
         { 0x34A5, &CNetProcessIn::OnCharacterDataBegin },
         { 0x3013, &CNetProcessIn::OnAppendChunk },
         { 0x34A6, &CNetProcessIn::OnCharacterDataEnd },
-        { 0x3020, NULL },  // 0x8A6DC0
+        { 0x3020, &CNetProcessIn::OnPlayerGidAndLocalTime },
         { 0x3017, &CNetProcessIn::OnGroupSpawnBegin },
         { 0x3019, &CNetProcessIn::OnGroupSpawnData },
         { 0x3018, &CNetProcessIn::OnGroupSpawnEnd },

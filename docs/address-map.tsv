@@ -28175,3 +28175,14 @@ sro_client	0x8726e0	sub_8726E0	CNetProcessIn::OnSkipDwordByte
 sro_client	0x872710	sub_872710	CNetProcessIn::OnInterfaceByte648
 sro_client	0x872740	sub_872740	CNetProcessIn::OnHealthChange
 sro_client	0x8727a0	sub_8727A0	CNetProcessIn::OnTransitionCancelResult
+sro_client	0x885550	ApplyGuildInfoBlock	CNetProcessIn::ApplyGuildInfoBlock
+sro_client	0x8a6560	sub_8A6560	CNetProcessIn::DegreesToRadians (file-local)
+sro_client	0x8a6dc0	OnPacketSetLocalTimeFields	CNetProcessIn::OnPlayerGidAndLocalTime
+sro_client	0x8a6e80	OnPacketInitLocalTime	CNetProcessIn::OnLocalTime
+sro_client	0x8a6f50	OnPacketDayNightWeather	CNetProcessIn::OnWeather
+sro_client	0x8a7bd0	sub_8A7BD0	CNetProcessIn::ReadCharacterOptionWords
+sro_client	0x8a7c50	sub_8A7C50	CNetProcessIn::ReadPendingQuickSlots
+sro_client	0x8a85b0	LoadCameraData	CNetProcessIn::LoadCameraData
+sro_client	0x8a8c20	HandleStorageItemList	CNetProcessIn::HandleStorageItemList
+sro_client	0x8aaaf0	sub_8AAAF0	CNetProcessIn::ReadBlockedNames
+sro_client	0x8ab0e0	sub_8AB0E0	CNetProcessIn::OnMyCharacterEntered
