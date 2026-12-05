@@ -6,6 +6,7 @@
 #include "CNIFEdit.h"
 #include "CNIFButton.h"
 #include "CNIFPageManager.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CGInterface.h"                        // g_pCGInterface
@@ -38,9 +39,6 @@ BYTE CNIFOpenMarketSearchWnd::s_bSearchRequested = 0;
 SMarketEntry CNIFOpenMarketSearchWnd::s_buyEntry;
 
 // --- unported callees ---
-class CIFMainPopup;
-// CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
 // CIFChatViewer (the chat viewer, interface 1).
 extern void   (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
 // The viewer's input line (its +0x4A0 child).
@@ -68,7 +66,7 @@ namespace
 
     CIFInventory* GetInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 }
 

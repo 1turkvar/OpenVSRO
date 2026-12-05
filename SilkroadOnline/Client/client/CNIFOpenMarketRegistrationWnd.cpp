@@ -9,6 +9,7 @@
 #include "CNIFStatic.h"
 #include "CNIFPageManager.h"
 #include "CIFSlotWithHelp.h"
+#include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CICPlayer.h"                          // g_dwLocalPlayerGID
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
@@ -37,8 +38,6 @@ extern BYTE g_CNIFOpenMarketRegistrationWndMessageMap_D94BB8;
 // 0x8C1D50: nValue in decimal with a separator every nGroupDigits digits into *pOut; *pdwColor (when
 // not NULL) gets the colour of the amount.
 extern LWString* FormatInt64Grouped(LWString* pOut, __int64 nValue, int nGroupDigits, DWORD* pdwColor);
-// 0x6A1D20: the inventory panel of the main popup (CIFMainPopup, unported).
-extern CIFInventory* (__thiscall* CIFMainPopup_GetInventory)(CIFMainPopup* pPopup);                       // 0x6A1D20
 // CGlobalDataManager (unported member, index FindRecordAt1340ByMaskedWord): the market type group of
 // an item type word.
 extern DWORD (__thiscall* CGlobalDataManager_FindMarketTypeGroup)(CGlobalDataManager* pData, WORD wTypeBits);  // 0x938370
@@ -64,7 +63,7 @@ namespace
 
     CIFInventory* GetInventory()
     {
-        return CIFMainPopup_GetInventory(g_pCGInterface->GetMainPopup());
+        return g_pCGInterface->GetMainPopup()->GetInventory();
     }
 
     // A row that holds a waiting item (an item in its slot but no registration).
