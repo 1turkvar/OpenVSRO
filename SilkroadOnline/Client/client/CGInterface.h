@@ -242,6 +242,10 @@ public:
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
     void  SetSelectedTarget(CIGIDObject* pTarget);
+    // 0x777DD0 (index ExecuteActionAndClose): hand the answer of the message box pBox (its type, answer,
+    // name, target id and "default" parameter; the party-match join box passes itself) to
+    // OnMessageBoxResult, then close the box. The two other arguments are unused.
+    bool  ExecuteActionAndClose(CIFMessageBox* pBox, int nUnused, LWString* pUnused);
     // 0x777E70: force the cursor resource nCursor (-1: back to the default cursor m_nDefaultCursor);
     // g_bClickToDrag is set only while the default cursor shows.
     void  SetCursor(int nCursor);
@@ -427,6 +431,13 @@ public:
     // window 16), structures and guards only in a fortress war by guild relation. 1 when an attack
     // started.
     char  HandleObjectInteraction(CIGIDObject* pObject);
+    // 0x793570: the left click of pMsg (its pt) in the world: the object under the cursor (a broken /
+    // open structure or an untargetable job monster counts as none) is handled by
+    // HandleObjectInteraction, then a teleport gate (walked to beyond 800), a dropped item (picked up
+    // unless it belongs to another player outside the party), a stall (opened within 100, else walked to)
+    // or an NPC (walked to beyond 240) is approached; another character is selected. A click on the
+    // ground ends a pending item targeting and the NPC talk and moves the player there.
+    void  HandleLeftClick(const MSG* pMsg);
     // 0x793B00: run the hotkey command dwCommandId (config\command.txt ids): 1000 sit, 1001 walk / run,
     // 1002 attack the selection, 1003 trace it, 1005 select the nearest monster, 1006 exchange, 1007 party
     // setting, 1008 pick up the nearest item, 1009 stall (asks first with a premium avatar shop state),
@@ -445,6 +456,18 @@ public:
     // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes
     // through the item operation request 0x7034. 0: refused with a message, 1: sent or ignored.
     char  SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea);
+    // 0x7978A0 (GInterfaceSend.cpp): buy nQuantity of the item mall item (shop dwShopId, tab byTab, slot
+    // bySlot) for llPrice silk each, or llPointPrice silk points, through the item operation request
+    // 0x7034 (operation 24, the item code strItemCode). Only nMallKind 12 is handled. 0 with the
+    // inventory too small (text 0x1807) or both balances too low (text 0x1880); 1 when sent.
+    char  SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab, BYTE bySlot, __int64 llPrice,
+                              int nQuantity, int nUnused, __int64 llPointPrice, LString strItemCode);
+    // 0x797D90: the answer nAnswer (1 yes, 0 no, 2 / 3 the other buttons) of a message box of type
+    // nMsgType (CIFMessageBox::MSGBOX_*): sends the request of the box (rebirth, party / guild / friend
+    // answers, the crest registration, the reverse return scroll, ...). pName is the box's name argument,
+    // dwParam its "default" parameter (the party-match join box itself, or the parameter count of the
+    // multi-parameter boxes); the box's target object dwTargetId is unused.
+    void  OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName, DWORD dwTargetId, DWORD dwParam);
     // 0x78DC50: unless camera flag 3CD / 3CE is set, aim the game camera at the local player (or the COS
     // it rides): the look-at point above the character by a lift that grows with the zoom, the yaw
     // behind the player in camera mode 1, the zoom limited by a low pitch; the result is kept in

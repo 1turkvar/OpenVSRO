@@ -26831,3 +26831,7 @@ sro_client	0x677100	sub_677100	SSkillTooltipInfo::~SSkillTooltipInfo
 sro_client	0x67a480	sub_67A480	CIFSlotWithHelp::AppendItemSkillHelp
 sro_client	0x67a970	sub_67A970	CIFSlotWithHelp::AppendSkillDetails
 sro_client	0x93f770	sub_93F770	CGlobalDataManager::FindSkillInGroupByLevel
+sro_client	0x777dd0	sub_777DD0	CGInterface::ExecuteActionAndClose
+sro_client	0x793570	sub_793570	CGInterface::HandleLeftClick
+sro_client	0x7978a0	sub_7978A0	CGInterface::SendBuyItemMallItem
+sro_client	0x797d90	sub_797D90	CGInterface::OnMessageBoxResult

@@ -36,6 +36,9 @@
 #include "SNPCWindowView.h"                     // the NPC window's talk target (control 30)
 #include "CICATStruct.h"                        // g_CICATStructRuntimeClass
 #include "CICGuard.h"                           // g_CICGuardRuntimeClass
+#include "CICNPC.h"                             // g_CICNPCRuntimeClass
+#include "CITeleportGate.h"                     // g_CITeleportGateRuntimeClass
+#include "Data/CRefShopGroupData.h"            // the item mall shop group
 #include "Data/CCharacterData.h"                // SCharacterRecord (the ridden COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "StringConvert.h"                      // WideToLString
@@ -5095,6 +5098,650 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         break;
     case HOTKEY_FREE_PVP:
         g_pLocalPlayer->ToggleFreePvpMode();
+        break;
+    default:
+        break;
+    }
+}
+
+// --- the left click, the item mall purchase and the message box answers ---
+
+// 0x78F8D0 (CGInterface, index MovePlayerFromMouse; unported): move the player to the click of pMsg;
+// bTarget approaches the object m_dw634 (to within m_f638), nMode 0 / 2 the action on arrival.
+extern void  (__thiscall* CGInterface_MovePlayerFromMouse)(CGInterface* pInterface, const MSG* pMsg,
+                                                            int bTarget, int nMode);                   // 0x78F8D0
+// 0x780EE0 (CGInterface, index OnTargetChanged; unported): the target windows follow dwObjectId.
+extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
+// 0x788FB0 (CGInterface, index RemoveTargetHighlights; unported): drop the entity dwEntityId from
+// m_listTargetHighlights.
+extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInterface, DWORD dwEntityId); // 0x788FB0
+// 0x7890C0 (CGInterface, index ClearPendingObjectList; unported)
+extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
+// 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
+extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
+// 0x7AB470 (CIFChatViewer, index SetWhisperPrefix): start a whisper line to *pName.
+extern void  (__thiscall* CIFChatViewer_SetWhisperPrefix)(CIFWnd* pViewer, const LWString* pName);    // 0x7AB470
+// 0x6B6230 (CIFInventory, index CountEmptySlots): the empty slots of the inventory.
+extern int   (__thiscall* CIFInventory_CountEmptySlots)(CGWnd* pInventoryWnd);                        // 0x6B6230
+// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
+// slot bySlot (NULL: none).
+struct SMallItemView;
+extern SMallItemView* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
+                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
+// CGlobalDataManager (unported members).
+// 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
+extern BYTE  (__thiscall* CGlobalDataManager_FindChildIndexByKey4)(CGlobalDataManager* pData, DWORD dwShopId); // 0x9379C0
+// 0x9262C0 (index FindFirstRecordWithFlag28): the first shop group of refshopgroup.txt with the item
+// mall flag (+0x28) set; NULL when none.
+extern CRefShopGroupData* (__thiscall* CGlobalDataManager_FindItemMallShopGroup)(CGlobalDataManager* pData); // 0x9262C0
+// 0x8CBC80 (index SetControllerEnabled): re-enable the game controller.
+extern void  (__thiscall* CGlobalDataManager_SetControllerEnabled)(CGlobalDataManager* pData);        // 0x8CBC80
+// 0x4F9D70 (free, index BmpToPaletteIndices): read the 16 x 16 24-bit bitmap pszPath into abyOut as the
+// indices of the closest colours of the 256-colour palette abyPalette; 0 done, 1 open failed, 2 bad
+// format, 3 no output buffer.
+extern char  (__cdecl* BmpToPaletteIndices)(const char* pszPath, BYTE* abyOut, const BYTE* abyPalette); // 0x4F9D70
+
+// CImitationObj (unported; base CIGIDObject): the placement preview of an item targeting.
+extern SGWndRuntimeClass g_CImitationObjRuntimeClass;   // 0x00EEF64C
+
+// The item mall window (CIFNewItemMall, control 167; unported): its shop slot window and the purchase
+// count in progress.
+struct SNewItemMallView
+{
+    BYTE  abyIFWnd[0x7CC];
+    void* pShopSlot;                  // +0x7CC the CIFNewItemMallShopSlot (FindMallItem)
+    BYTE  abyPad7D0[0x7DC - 0x7D0];
+    int   nItemMallDealing;           // +0x7DC the purchases in progress (asserted > 0)
+};
+C_ASSERT(offsetof(SNewItemMallView, pShopSlot)        == 0x7CC);
+C_ASSERT(offsetof(SNewItemMallView, nItemMallDealing) == 0x7DC);
+
+// A mall item of the shop slot window: its package item at +0x10 (inline 0x97FA90).
+struct SMallItemView
+{
+    BYTE            abyHead[0x10];
+    CSOPackageItem* pPackageItem;     // +0x10
+};
+C_ASSERT(offsetof(SMallItemView, pPackageItem) == 0x10);
+
+// The world map (CNIFWorldMap, NIF 28; unported): the auto-move flags of its inline accessors.
+struct SNIFWorldMapAutoMoveView
+{
+    BYTE  ab000[0x7B1];
+    BYTE  bAutoMovePending;           // +0x7B1 read 0x60FC00, set 0x60FC10
+    BYTE  ab7B2[0x9990 - 0x7B2];
+    BYTE  bDestinationMode;           // +0x9990 read 0x60FC40
+    BYTE  ab9991[0x229AC - 0x9991];
+    BYTE  bAutoMoveSuspended;         // +0x229AC read 0x60FC20, set 0x60FC30
+};
+C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMovePending)   == 0x7B1);
+C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bDestinationMode)   == 0x9990);
+C_ASSERT(offsetof(SNIFWorldMapAutoMoveView, bAutoMoveSuspended) == 0x229AC);
+
+namespace
+{
+    const WORD  kOpItemOperationResult = 0xB034;   // the client-side item operation error {2, WORD text id}
+    const WORD  kOpRebirth             = 0x3053;
+    const WORD  kOpRequestAnswer       = 0x3080;   // {1, answer} / {2, WORD refusal text}
+    const WORD  kOpRebirthAtNpc        = 0x7059;   // the set-rebirth-point answer {DWORD NPC}
+    const BYTE  kActionPickUp          = 2;        // request 0x7074 {1, 2, 1, item}
+
+    const int   kMallKindItemMall      = 12;       // SendBuyItemMallItem handles only this kind
+    const BYTE  kItemOpBuyMallItem     = 24;       // SItemOperation::byOperation
+    const int   kMallPointDevice       = 4;        // the payment device of the silk points
+    const DWORD kPaymentKindSilk       = 3;        // GetPaymentDeviceKinds: a silk device
+    const WORD  kTextMallNoSlots       = 0x1807;
+    const WORD  kTextMallNoSilk        = 0x1880;
+    const int   kMallDealingAssertLine = 3158;
+    const char* const s_szSendFile     = "D:\\vss-od\\Silkroad\\Client\\client\\GInterfaceSend.cpp";
+
+    const int   kTargetingModeItem     = 2;        // m_nTargetingMode: an item waits for its target
+    const WORD  kStateBit0             = 0x0001;   // CICharactor::m_wActiveStates bit of state 0
+    const BYTE  kStanceStall           = 4;        // CICharactor::m_byStance of a stall
+    const float kTeleportWalkRange     = 800.0f;   // beyond it a clicked gate is walked to
+    const float kTeleportApproach      = 640.0f;
+    const float kStallOpenRange        = 100.0f;
+    const float kStallApproach         = 80.0f;
+    const float kNpcTalkRange          = 240.0f;
+    const float kApproachStep          = 20.0f;    // m_f63C while approaching
+    const int   TEXT_ITEM_NOT_OWNED    = 0x1812;
+    const int   TEXT_ENCHANT_BUSY      = 21527;
+    const int   SYSMSG_TYPE_ITEM       = 1;
+    const int   SYSMSG_TYPE_STALL      = 18;
+
+    const BYTE  kMaxLevelFreeRebirth   = 10;       // up to it the player may also revive in place
+    const int   kCursorItemUse         = 166;      // the cursor of the silk-mall item use (SetCursor)
+    const size_t kCrestImageSize       = 0x100;    // 16 x 16 palette indices
+    const WORD  kTextGuildRefuse       = 0x4C16;
+
+    // Post the client-side item operation error wTextId (0xB034) to the current process's handlers.
+    void PostItemOperationError(WORD wTextId)
+    {
+        CMsgStreamBuffer msg(kOpItemOperationResult);
+        msg.BeginWrite();
+        BYTE byType = 2;
+        msg << byType << wTextId;
+        msg.BeginRead();
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    // Request wOpcode with the byte byFirst.
+    void SendByte(WORD wOpcode, BYTE byFirst)
+    {
+        if ( !BeginNetRequest(wOpcode, FALSE) )
+            return;
+        CMsgStreamBuffer msg(wOpcode);
+        msg.BeginWrite();
+        msg << byFirst;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    // Request 0x3080 {1, byAnswer}: accept a request.
+    void SendRequestAnswer(BYTE byAnswer)
+    {
+        if ( !BeginNetRequest(kOpRequestAnswer, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpRequestAnswer);
+        msg.BeginWrite();
+        BYTE byAccept = 1;
+        msg << byAccept << byAnswer;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    // Request 0x3080 {2, wTextId}: refuse a request.
+    void SendRequestRefusal(WORD wTextId)
+    {
+        if ( !BeginNetRequest(kOpRequestAnswer, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpRequestAnswer);
+        msg.BeginWrite();
+        BYTE byRefuse = 2;
+        msg << byRefuse << wTextId;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+
+    // The parameters "1" .. "dwCount" of the open message box of type nMsgType into adwParams (the rest
+    // stay -1).
+    // BUG(CL-1916): the original writes all dwCount parameters into its fixed stack array.
+    void ReadMessageBoxParams(CGInterface* pInterface, int nMsgType, DWORD dwCount, DWORD* adwParams,
+                              DWORD dwCapacity)
+    {
+        for ( DWORD i = 0; i < dwCapacity; ++i )
+            adwParams[i] = (DWORD)-1;
+        CIFMessageBox* pBox = pInterface->GetMessageBoxManager()->FindMessageBox(nMsgType);
+        for ( DWORD i = 0; i < dwCount && i < dwCapacity; ++i )
+        {
+            char szName[128];
+            sprintf_s(szName, sizeof(szName), "%d", i + 1);
+            adwParams[i] = pBox->GetParam(szName);
+        }
+    }
+
+    // The guild / union crest registration: read guildmark.bmp / unionmark.bmp of the program folder
+    // into the crest image and use the crest item dwSlot with it; the reader's errors become messages.
+    void RegisterCrest(CGInterface* pInterface, const char* pszBitmap, DWORD dwSlot)
+    {
+        LString strPath(g_pMainFrame->m_szProgramDir);
+        strPath += pszBitmap;
+        pInterface->m_pCrestImage = static_cast<BYTE*>(operator new(kCrestImageSize));
+        switch ( BmpToPaletteIndices(strPath.c_str(), pInterface->m_pCrestImage, g_GlobalDataManager.m_abSilkData) )
+        {
+        case 0:
+            g_pCGInterface->SendUseItemPacket(dwSlot, -1, -1);
+            break;
+        case 1:
+            ShowTextMessage(pInterface, 0, L"UIIT_MSG_CREST_REGISTER_FAIL");
+            break;
+        case 2:
+            ShowTextMessage(pInterface, 0, L"UIIT_MSG_CREST_REGISTER_ERROR");
+            break;
+        default:
+            break;
+        }
+        free(pInterface->m_pCrestImage);   // operator new is malloc in this CRT
+        pInterface->m_pCrestImage = NULL;
+    }
+}
+
+// 0x777DD0
+bool CGInterface::ExecuteActionAndClose(CIFMessageBox* pBox, int /*nUnused*/, LWString* /*pUnused*/)
+{
+    const int nMsgType = pBox->m_nMsgType;
+    if ( nMsgType == CIFMessageBox::MSGBOX_PARTYMATCH_JOIN )
+        OnMessageBoxResult(nMsgType, pBox->m_nAnswer, &pBox->m_wstrName, pBox->m_dwTargetId,
+                           reinterpret_cast<DWORD>(pBox));
+    else
+        OnMessageBoxResult(nMsgType, pBox->m_nAnswer, &pBox->m_wstrName, pBox->m_dwTargetId,
+                           pBox->GetParam("default"));
+    return m_msgBoxManager.CloseMessageBoxByWnd(pBox);
+}
+
+// 0x793570
+void CGInterface::HandleLeftClick(const MSG* pMsg)
+{
+    if ( IsUiBlockingInput(0) )
+        return;
+    GetKeyState(VK_CONTROL);
+    const int bShift = GetKeyState(VK_SHIFT) & 0x8000;
+    GetKeyState(VK_MENU);
+    const BOOL bPlayerState0 = (g_pLocalPlayer->m_wActiveStates & kStateBit0) != 0;
+    CIGIDObject* pObject = PickObjectAtScreenPosition(pMsg->pt.x, pMsg->pt.y, bShift | (bPlayerState0 ? 0 : 1));
+    if ( pObject )
+    {
+        // an open or broken structure and an untargetable job monster cannot be clicked
+        if ( pObject->IsKindOf(&g_CICATStructRuntimeClass)
+             && (static_cast<CICATStruct*>(pObject)->IsOpen() || static_cast<CICATStruct*>(pObject)->IsBroken()) )
+            pObject = NULL;
+        if ( pObject && pObject->IsKindOf(&g_CICMonsterNPCRuntimeClass)
+             && !static_cast<CICMonsterNPC*>(pObject)->IsTargetable() )
+            pObject = NULL;
+    }
+    if ( pObject == g_pLocalPlayer && !(g_pLocalPlayer->m_wActiveStates & kStateBit0) )
+        CGInterface_OnTargetChanged(this, g_pLocalPlayer->m_dwGID);
+
+    if ( !pObject )
+    {
+        // a click on the ground
+        if ( m_nTargetingMode == kTargetingModeItem )
+        {
+            CGInterface_ClearPendingObjectList(this);
+            SetTargetingMode(0);
+        }
+        if ( m_windows.FindValueByKey(WND_NPC, true)->IsVisible() )
+            SendNpcCloseRequest();
+        SDungeonEntry& entry = g_pLocalPlayer->m_aDungeon[0];
+        entry.byUnknown0 = 0;
+        entry.dwUnknown1 = 0;
+        entry.byUnknown5 = 0;
+        CGInterface_MovePlayerFromMouse(this, pMsg, 0, 0);
+
+        // resume the world map's suspended auto move
+        SNIFWorldMapAutoMoveView* pWorldMap = reinterpret_cast<SNIFWorldMapAutoMoveView*>(GetWorldMapWnd());
+        if ( !pWorldMap->bDestinationMode && pWorldMap->bAutoMoveSuspended && !pWorldMap->bAutoMovePending )
+        {
+            pWorldMap->bAutoMoveSuspended = 0;
+            pWorldMap->bAutoMovePending = 1;
+        }
+        return;
+    }
+
+    HandleObjectInteraction(pObject);
+    if ( m_nTargetingMode == kTargetingModeItem )
+    {
+        if ( pObject->IsKindOf(&g_CImitationObjRuntimeClass) )
+        {
+            if ( m_nTargetingMode == kTargetingModeItem )
+            {
+                CGInterface_RemoveTargetHighlights(this, pObject->m_dwEntityId);
+                CPreUseItem_BeginItemTargeting(m_pTargetingObject, m_nTargetingContext);
+            }
+            return;
+        }
+        CGInterface_ClearPendingObjectList(this);
+        SetTargetingMode(0);
+    }
+
+    const DWORD dwId = pObject->m_dwGID;
+    if ( pObject->IsKindOf(&g_CITeleportGateRuntimeClass) )
+    {
+        if ( pObject->m_fDistanceToPlayer <= kTeleportWalkRange )
+        {
+            SendSelectTargetPacket(dwId);
+            return;
+        }
+        m_f63C = kApproachStep;
+        m_f638 = kTeleportApproach;
+        m_dw634 = dwId;
+        CGInterface_MovePlayerFromMouse(this, pMsg, 1, 0);
+        return;
+    }
+
+    if ( pObject->IsKindOf(&g_CIItemRuntimeClass) )
+    {
+        CIItem* pItem = static_cast<CIItem*>(pObject);
+        if ( pItem->m_dwOwnerId == (DWORD)-1 )
+            return;
+        if ( pItem->m_bHasOwner && !g_charDependentData.IsPartyActive() )
+        {
+            // another player's drop
+            if ( pItem->m_dwOwnerId != g_pLocalPlayer->GetAccountId() )
+                ShowSystemMessage(SYSMSG_TYPE_ITEM, TEXT_ITEM_NOT_OWNED, kSystemMessageColor, 0, 1);
+            return;
+        }
+        if ( IsActionLocked() )
+            return;
+        SetActionFlag(1);
+        if ( BeginNetRequest(kOpPlayerAction, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpPlayerAction);
+            msg.BeginWrite();
+            BYTE byCommand = 1;
+            BYTE byAction = kActionPickUp;
+            BYTE byTargetType = 1;
+            msg << byCommand << byAction << byTargetType << dwId;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        return;
+    }
+
+    if ( !pObject->IsKindOf(&g_CICharactorRuntimeClass) )
+        return;
+    CICharactor* pCharactor = static_cast<CICharactor*>(pObject);
+    SetSelectedTarget(pCharactor);
+    if ( pObject->IsKindOf(&g_CICUserRuntimeClass) )
+    {
+        if ( bShift )   // inline 0x777D10: whisper to the clicked player
+            CIFChatViewer_SetWhisperPrefix(g_pCGInterface->m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true),
+                                           &pObject->m_strName);
+        if ( pCharactor->m_byStance == kStanceStall )
+        {
+            SendSelectTargetPacket(dwId);
+            CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);
+            if ( pEnchant && pEnchant->IsVisible() )
+                ShowSystemMessage(SYSMSG_TYPE_STALL, TEXT_ENCHANT_BUSY, kSystemMessageColor, 0, 1);
+            else if ( pObject->m_fDistanceToPlayer > kStallOpenRange )
+            {
+                m_f63C = kApproachStep;
+                m_dw634 = dwId;
+                m_f638 = kStallApproach;
+                CGInterface_MovePlayerFromMouse(this, pMsg, 1, 2);
+            }
+            else
+            {
+                g_InterfaceNetSender.SendOp70B3(dwId);
+            }
+            return;
+        }
+    }
+
+    if ( pObject->IsKindOf(&g_CICMonsterRuntimeClass) || pObject->IsKindOf(&g_CICCosRuntimeClass) )
+        m_bSelectRequested = 0;   // inline 0x7787B0
+    if ( m_bSelectRequested )
+        return;
+    if ( !pObject->IsKindOf(&g_CICNPCRuntimeClass) || pObject->m_fDistanceToPlayer <= kNpcTalkRange )
+    {
+        SendSelectTargetPacket(dwId);
+        return;
+    }
+    m_f63C = kApproachStep;
+    m_f638 = kNpcTalkRange;
+    m_dw634 = dwId;
+    CGInterface_MovePlayerFromMouse(this, pMsg, 1, 0);
+}
+
+// 0x7978A0
+char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab, BYTE bySlot, __int64 llPrice,
+                                      int nQuantity, int /*nUnused*/, __int64 llPointPrice, LString strItemCode)
+{
+    SItemOperation op;
+    if ( nMallKind != kMallKindItemMall )
+        return 0;
+
+    if ( CIFInventory_CountEmptySlots(CIFMainPopup_GetInventoryWnd(GetMainPopup())) < nQuantity )
+    {
+        PostItemOperationError(kTextMallNoSlots);
+        return 0;
+    }
+    // the silk (own + gift, inline 0x778E10) and the silk points (inline 0x778E40)
+    const int nSilk = (int)(m_dw4AC + m_dw4B0);
+    const int nPoints = (int)m_dw4B4;
+    if ( nSilk < (__int64)nQuantity * llPrice && nPoints < llPointPrice )
+    {
+        PostItemOperationError(kTextMallNoSilk);
+        return 0;
+    }
+    SNewItemMallView* pMall = reinterpret_cast<SNewItemMallView*>(m_windows.FindValueByKey(WND_NEW_ITEM_MALL, true));
+    if ( pMall->nItemMallDealing <= 0 )
+    {
+        if ( !BSAssertDialog(kMallDealingAssertLine, s_szSendFile, "ItemMallDealing[%d] <= 0", pMall->nItemMallDealing) )
+            __debugbreak();
+        return 0;
+    }
+
+    const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
+    CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+    SMallItemView* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->pShopSlot, dwShopId, byTab, bySlot);
+    CSOPackageItem* pPackageItem = pMallItem->pPackageItem;
+
+    op.byOperation = kItemOpBuyMallItem;
+    op.by014 = byShopIndex;
+    op.strName = strItemCode;
+    op.w012 = pShopGroup->GetData()->wGroupID;
+    op.by002 = byTab;
+    op.bySlotFrom = bySlot;
+    op.wQuantity = (WORD)nQuantity;
+    if ( GetPaymentDeviceKinds()[kMallPointDevice] != kPaymentKindSilk || !op.payment.GetKind3Price() )
+    {
+        op.payment.dwDeviceMask |= 1 << kMallPointDevice;
+        op.payment.allPrice[kMallPointDevice] = llPointPrice;
+    }
+    op.dwObjectId = pPackageItem->GetPackage()->GetData()->nID;
+    SetItemMovePending(1);
+    if ( BeginNetRequest(kOpItemOperation, FALSE) )
+    {
+        CMsgStreamBuffer msg(kOpItemOperation);
+        msg.BeginWrite();
+        op.Serialize(&msg, 0);
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+    BSDebugOutput("SendNetMsgItemMall : ShopID(%d), Tab(%d), Index(%d)", dwShopId, byTab, bySlot);
+    return 1;
+}
+
+// 0x797D90
+void CGInterface::OnMessageBoxResult(int nMsgType, int nAnswer, LWString* pName, DWORD /*dwTargetId*/,
+                                     DWORD dwParam)
+{
+    switch ( nMsgType )
+    {
+    case CIFMessageBox::MSGBOX_REBIRTH:
+        if ( nAnswer == 1 )
+            CGlobalDataManager_SetControllerEnabled(&g_GlobalDataManager);
+        // 1: at the rebirth point; 2: in place (only up to level 10)
+        if ( nAnswer == 1 )
+            SendByte(kOpRebirth, 1);
+        else if ( g_pLocalPlayer->GetMaxLevel() <= kMaxLevelFreeRebirth )
+            SendByte(kOpRebirth, 2);
+        break;
+    case CIFMessageBox::MSGBOX_SKILL_RESURRECTION:
+        SendRequestAnswer((BYTE)nAnswer);
+        break;
+    case CIFMessageBox::MSGBOX_SET_REBIRTH_POINT:
+        if ( nAnswer == 1 )
+        {
+            const DWORD dwNpcId = reinterpret_cast<SNPCWindowView*>(GetChildById(WND_NPC))->dwTalkTargetId;
+            if ( BeginNetRequest(kOpRebirthAtNpc, FALSE) )
+            {
+                CMsgStreamBuffer msg(kOpRebirthAtNpc);
+                msg.BeginWrite();
+                msg << dwNpcId;
+                msg.BeginRead();
+                SendNetMessage(&msg);
+            }
+        }
+        break;
+    case CIFMessageBox::MSGBOX_PARTY_PROPOSAL:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendPartyInviteAccept();
+        else
+            g_InterfaceNetSender.SendPartyInviteRefuse();
+        break;
+    case CIFMessageBox::MSGBOX_DEAL_ASK:
+        g_InterfaceNetSender.SendExchangeAnswer((BYTE)nAnswer);
+        break;
+    case CIFMessageBox::MSGBOX_PARTY_PROPOSAL2:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendPartyInvite2Accept();
+        else
+            g_InterfaceNetSender.SendPartyInvite2Refuse();
+        break;
+    case CIFMessageBox::MSGBOX_COS_CLEAN:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendCosClean(dwParam);
+        break;
+    case CIFMessageBox::MSGBOX_PARTYMATCH_JOIN:
+    {
+        const CIFMessageBox* pBox = reinterpret_cast<const CIFMessageBox*>(dwParam);
+        g_InterfaceNetSender.SendPartyMatchJoinReply(pBox->m_dwRequestParam1, pBox->m_dwRequestParam2,
+                                                     nAnswer == 1 ? 1 : 0);
+        break;
+    }
+    case CIFMessageBox::MSGBOX_GUILD_JOIN_REQUEST:
+        if ( nAnswer == 1 )
+            SendRequestAnswer(1);
+        else
+            SendRequestRefusal(kTextGuildRefuse);
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_NAME_CONFIRM:
+        if ( nAnswer == 1 )
+            GetMessageBoxManager()->CreateMessageBox(g_pCGInterface, CIFMessageBox::MSGBOX_GUILD_CREATE, 0,
+                                                     g_dwLocalPlayerGID, *pName);
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_CREATE:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendGuildCreate(pName);
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_BREAK:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendGuildDisband();
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_SECESSION:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendGuildLeave();
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_CREST_REGISTER:
+        if ( nAnswer != 1 )
+            break;
+        if ( g_charDependentData.GetGuild()->dw08 )
+            ShowTextMessage(this, 0, L"UIIT_MSG_CREST_REGISTER_OVERLAP");
+        else
+            RegisterCrest(this, "guildmark.bmp", dwParam);
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_CREST_DELETE:
+        if ( nAnswer != 1 )
+            break;
+        if ( g_charDependentData.GetGuild()->dw08 )
+            g_pCGInterface->SendUseItemPacket(dwParam, -1, -1);
+        else
+            ShowTextMessage(this, 0, L"UIIT_MSG_GUILD_DELETE_ERROR");
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_NAME_GRANT:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendGuildNicknameGrant(dwParam, pName);
+        break;
+    case CIFMessageBox::MSGBOX_UNION_CREST_REGISTER:
+        if ( nAnswer != 1 )
+            break;
+        if ( g_charDependentData.m_dwAllianceId )
+            ShowTextMessage(this, 0, L"UIIT_MSG_CREST_REGISTER_OVERLAP");
+        else
+            RegisterCrest(this, "unionmark.bmp", dwParam);
+        break;
+    case CIFMessageBox::MSGBOX_UNION_CREST_DELETE:
+        if ( nAnswer != 1 )
+            break;
+        if ( g_charDependentData.m_dwAllianceId )
+            g_pCGInterface->SendUseItemPacket(dwParam, -1, -1);
+        else
+            ShowTextMessage(this, 0, L"UIIT_MSG_UNION_DELETE_ERROR");
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_RECALL:
+    case CIFMessageBox::MSGBOX_NASRUN_START:
+    case CIFMessageBox::MSGBOX_MAGIC_HOLE_GATE:
+        if ( nAnswer == 1 )
+            g_pCGInterface->SendUseItemPacket(dwParam, -1, -1);
+        break;
+    case CIFMessageBox::MSGBOX_GUILD_ALLY_JOIN:
+        if ( nAnswer == 1 )
+            SendRequestAnswer(1);
+        else
+            SendRequestRefusal(0);
+        break;
+    case CIFMessageBox::MSGBOX_SILKMALL_ENTER:
+        if ( nAnswer == 1 )
+        {
+            // a shop with a limited stock asks the server for it first
+            CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
+            const WORD wGroupId = pShopGroup->GetData()->wGroupID;
+            if ( g_GlobalDataManager.m_setStockQuantityKey.find(wGroupId)
+                 != g_GlobalDataManager.m_setStockQuantityKey.end() )
+                g_InterfaceNetSender.SendItemMallStockRequest(wGroupId);
+            else
+                ToggleNewItemMallWnd(1);
+        }
+        break;
+    case CIFMessageBox::MSGBOX_SILKMALL_ITEM_USE:
+        if ( nAnswer == 1 )
+        {
+            DWORD adwParams[3];
+            ReadMessageBoxParams(this, CIFMessageBox::MSGBOX_SILKMALL_ITEM_USE, dwParam, adwParams, 3);
+            g_pCGInterface->SendUseItemPacket(adwParams[0], adwParams[1], adwParams[2]);
+        }
+        if ( g_pCGInterface->m_nCursorOverride == kCursorItemUse )
+            g_pCGInterface->SetCursor(-1);
+        break;
+    case CIFMessageBox::MSGBOX_SILKMALL_ITEM_CANCEL:
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendSilkMallItemCancel(dwParam, 0);
+        break;
+    case CIFMessageBox::MSGBOX_REVERSE_PORTAL:
+        // CP949 "reverse return scroll used: to the previous portal location" / "... to the previous
+        // death location" / "... to the designated coordinates"
+        switch ( nAnswer )
+        {
+        case 1:
+            BSDebugOutput("\xbf\xaa\xb1\xcd\xc8\xaf\xbc\xad \xbb\xe7\xbf\xeb : \xc0\xcc\xc0\xfc "
+                          "\xc6\xf7\xc5\xbb\xc0\xe5\xbc\xd2\xb7\xce");
+            g_pCGInterface->SendUseItemPacket(dwParam, 2, -1);
+            break;
+        case 2:
+            BSDebugOutput("\xbf\xaa\xb1\xcd\xc8\xaf\xbc\xad \xbb\xe7\xbf\xeb : \xc0\xcc\xc0\xfc "
+                          "\xc1\xd7\xc0\xba\xc0\xe5\xbc\xd2\xb7\xce");
+            g_pCGInterface->SendUseItemPacket(dwParam, 3, -1);
+            break;
+        case 3:
+            BSDebugOutput("\xbf\xaa\xb1\xcd\xc8\xaf\xbc\xad \xbb\xe7\xbf\xeb : \xc1\xf6\xc1\xa4\xb5\xc8 "
+                          "\xc1\xc2\xc7\xa5\xb7\xce");
+            g_pCGInterface->SendUseItemPacket(dwParam, 7, -1);
+            break;
+        default:
+            break;
+        }
+        break;
+    case CIFMessageBox::MSGBOX_FRIEND_REQUEST:
+    {
+        DWORD adwParams[2];
+        ReadMessageBoxParams(this, CIFMessageBox::MSGBOX_FRIEND_REQUEST, dwParam, adwParams, 2);
+        g_InterfaceNetSender.SendFriendRequestReply(adwParams[0], adwParams[1], nAnswer == 1 ? 1 : 0);
+        break;
+    }
+    case CIFMessageBox::MSGBOX_REVERSE_PORTAL2:
+    {
+        DWORD adwParams[2];
+        ReadMessageBoxParams(this, CIFMessageBox::MSGBOX_REVERSE_PORTAL2, dwParam, adwParams, 2);
+        if ( nAnswer == 1 )
+            g_InterfaceNetSender.SendReverseReturn(adwParams[0], adwParams[1], 2);
+        else if ( nAnswer == 2 )
+            g_InterfaceNetSender.SendReverseReturn(adwParams[0], adwParams[1], 3);
+        else if ( nAnswer == 3 )
+            g_InterfaceNetSender.SendReverseReturn(adwParams[0], adwParams[1], 7);
+        break;
+    }
+    case CIFMessageBox::MSGBOX_FORT_GUARD_SET:
+    case CIFMessageBox::MSGBOX_FORT_SUMMON_SET:
+        if ( nAnswer == 1 )
+        {
+            g_pCGInterface->SendUseItemPacket(dwParam, -1, -1);
+            break;
+        }
+        // cancelled: leave the placement targeting and hide the marker
+        m_nTargetingContext = -1;   // inline 0x7792B0
+        SetTargetingMode(0);
+        m_pSelectionDecal->m_bShown = 0;
+        m_pSelectionDecal->m_dwTrackedGID = 0;
         break;
     default:
         break;
