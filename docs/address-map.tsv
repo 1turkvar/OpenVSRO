@@ -28378,3 +28378,36 @@ sro_client	0x8a6650	OnPacketSelectEntityRefresh	CNetProcessIn::OnCosAdded
 sro_client	0x8a5360	OnPacketBuffStateUpdate	CNetProcessIn::OnBuffStateUpdate
 sro_client	0x8a59e0	OnPacketSkillBeginCast	CNetProcessIn::OnSkillCast
 sro_client	0x8a5da0	OnPacketSkillCastResult	CNetProcessIn::OnOwnBuffStarted
+sro_client	0x5c7df0	sub_5C7DF0	CNIFMiniQuestSlot::CNIFMiniQuestSlot
+sro_client	0x5c6170	sub_5C6170	CNIFMiniQuestSlot::~CNIFMiniQuestSlot
+sro_client	0x5c63a0	sub_5C63A0	CNIFMiniQuestSlot::`scalar deleting destructor'
+sro_client	0x5c80c0	sub_5C80C0	CNIFMiniQuestSlot::CreateObject
+sro_client	0x5c4e80	sub_5C4E80	CNIFMiniQuestSlot::DestroyObject
+sro_client	0x5c61d0	sub_5C61D0	CNIFMiniQuestSlot::GetClassMetadataAddress
+sro_client	0x5c61f0	sub_5C61F0	CNIFMiniQuestSlot::GetClassMetadataValue
+sro_client	0x5c4ed0	sub_5C4ED0	CNIFMiniQuestSlot::GetSharedDispatchMetadata
+sro_client	0x5c6ec0	sub_5C6EC0	CNIFMiniQuestSlot::SetQuestListOpenState
+sro_client	0x5c81a0	sub_5C81A0	CNIFMiniQuestSlot::DestroyQuestEntryWnds
+sro_client	0x5c8320	sub_5C8320	CNIFMiniQuestSlot::ShowQuestEntryDetail
+sro_client	0x5c8c50	sub_5C8C50	CNIFMiniQuestSlot::RefreshQuestEntry
+sro_client	0x5c8bf0	sub_5C8BF0	CNIFMiniQuestSlot::OnBindControls
+sro_client	0x5c8c60	sub_5C8C60	CNIFMiniQuestSlot::OnToggleQuestList
+sro_client	0x5c7e70	sub_5C7E70	CNIFMiniQuestWnd::CNIFMiniQuestWnd
+sro_client	0x5c63e0	sub_5C63E0	CNIFMiniQuestWnd::~CNIFMiniQuestWnd
+sro_client	0x5c64f0	sub_5C64F0	CNIFMiniQuestWnd::`scalar deleting destructor'
+sro_client	0x5c8130	sub_5C8130	CNIFMiniQuestWnd::CreateObject
+sro_client	0x5c4eb0	sub_5C4EB0	CNIFMiniQuestWnd::DestroyObject
+sro_client	0x5c6480	sub_5C6480	CNIFMiniQuestWnd::GetClassMetadataAddress
+sro_client	0x5c64a0	sub_5C64A0	CNIFMiniQuestWnd::GetClassMetadataValue
+sro_client	0x5c4ee0	sub_5C4EE0	CNIFMiniQuestWnd::GetSharedDispatchMetadata
+sro_client	0x5c4ef0	sub_5C4EF0	CNIFMiniQuestWnd::OnCreate
+sro_client	0x5c5540	sub_5C5540	CNIFMiniQuestWnd::IsExpanded
+sro_client	0x5c88c0	sub_5C88C0	CNIFMiniQuestWnd::RegisterSlot
+sro_client	0x5c89d0	sub_5C89D0	CNIFMiniQuestWnd::RefreshQuestEntries
+sro_client	0x5c7b90	sub_5C7B90	CNIFMiniQuestWnd::ContainsQuest
+sro_client	0x5c8d60	sub_5C8D60	CNIFMiniQuestWnd::AddActiveQuest
+sro_client	0x5c8f40	sub_5C8F40	CNIFMiniQuestWnd::AddTrackedQuests
+sro_client	0x5c8e80	sub_5C8E80	CNIFMiniQuestWnd::RemoveTrackedQuest
+sro_client	0x5c8db0	sub_5C8DB0	CNIFMiniQuestWnd::RemoveActiveQuest
+sro_client	0x5c8fb0	sub_5C8FB0	CNIFMiniQuestWnd::RefreshQuest
+sro_client	0x5c8ba0	sub_5C8BA0	CNIFMiniQuestWnd::GetTrackedQuestIds
