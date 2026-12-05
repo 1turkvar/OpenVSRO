@@ -30,18 +30,18 @@ struct SGuildInfo
 
     DWORD                                       dwGuildId;          // +0x00 the local guild (0 = none)
     BYTE                                        by04;               // +0x04
-    BYTE                                        by05;               // +0x05 1 after ClearGuildMembers
+    BYTE                                        byLevel;            // +0x05 the guild level 1..5 (1 after ClearGuildMembers)
     BYTE                                        abyReserved06[2];
     DWORD                                       dw08;               // +0x08
-    DWORD                                       dw0C;               // +0x0C
+    DWORD                                       dwGuildPoints;      // +0x0C the guild points (GP)
     DWORD                                       dw10;               // +0x10
     DWORD                                       dwFortressId;       // +0x14 the guild's siege fortress
                                                                     //        (CSOItem::CanUseFortressItem)
     LWString                                    strName;            // +0x18
     LWString                                    strMasterName;      // +0x34 ReadGuildData: the member whose by25 is 0
                                                                     //        (cleared by ClearGuildMembers)
-    LWString                                    str50;              // +0x50 (cleared by ClearGuildMembers)
-    LWString                                    str6C;              // +0x6C (not cleared by ClearGuildMembers)
+    LWString                                    strNoticeTitle;     // +0x50 the guild notice title (cleared by ClearGuildMembers)
+    LWString                                    strNoticeText;      // +0x6C the guild notice text (not cleared by ClearGuildMembers)
     LMap<DWORD, SGuildMember*>::Type            mapMembers;         // +0x88
     LMap<DWORD, SAllianceGuild*>::Type          mapAllianceGuilds;  // +0x94
     LMap<DWORD, SHostileGuildInfo*>::Type       mapHostileGuilds;   // +0xA0 keyed by the war id; the
@@ -49,10 +49,10 @@ struct SGuildInfo
     LMap<DWORD, SGuildVote*>::Type              mapVotes;           // +0xAC
 };
 C_ASSERT(sizeof(SGuildInfo) == 0xB8);
-C_ASSERT(offsetof(SGuildInfo, by05)              == 0x05);
+C_ASSERT(offsetof(SGuildInfo, byLevel)           == 0x05);
 C_ASSERT(offsetof(SGuildInfo, dwFortressId)      == 0x14);
 C_ASSERT(offsetof(SGuildInfo, strName)           == 0x18);
-C_ASSERT(offsetof(SGuildInfo, str6C)             == 0x6C);
+C_ASSERT(offsetof(SGuildInfo, strNoticeText)     == 0x6C);
 C_ASSERT(offsetof(SGuildInfo, mapMembers)        == 0x88);
 C_ASSERT(offsetof(SGuildInfo, mapAllianceGuilds) == 0x94);
 C_ASSERT(offsetof(SGuildInfo, mapHostileGuilds)  == 0xA0);

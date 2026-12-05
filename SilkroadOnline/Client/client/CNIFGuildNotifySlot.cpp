@@ -1,4 +1,6 @@
 #include "CNIFGuildNotifySlot.h"
+#include "CNIFGuildWnd.h"
+#include "CNGFontTexture.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <new>                                  // placement new
@@ -11,10 +13,6 @@ SGWndRuntimeClass g_CNIFGuildNotifySlotRuntimeClass("CNIFGuildNotifySlot", CNIFG
 
 // 0xD92360: the CNIFGuildNotifySlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGuildNotifySlotMessageMap_D92360;
-
-// --- unported callees ---
-// CNIFGuildWnd (the toggle's grandparent): show (1) or hide (0) the guild notice view.
-extern void (__thiscall* CNIFGuildWnd_ShowGuildNotice)(CGWnd* pGuildWnd, BYTE bShow);   // 0x5B3C80
 
 namespace
 {
@@ -83,9 +81,16 @@ char CNIFGuildNotifySlot::DispatchInputTree(MSG* pMsg)
     {
         m_bChecked = !m_bChecked;
         ShowStatePicture();
-        CNIFGuildWnd_ShowGuildNotice(GetParent()->GetParent(), m_bChecked);
+        static_cast<CNIFGuildWnd*>(GetParent()->GetParent())->ShowGuildNotice(m_bChecked);
     }
     return 1;
+}
+
+// 0x5B54C0
+void CNIFGuildNotifySlot::SetNoticeTitle(LWString strTitle)
+{
+    CNIFWnd* pTitle = static_cast<CNIFWnd*>(FindChildById(CONTROL_TITLE));
+    pTitle->m_font.SetTruncatedText(strTitle.c_str(), TITLE_MAX_WIDTH, 1, 0);
 }
 
 // 0x5B71B0

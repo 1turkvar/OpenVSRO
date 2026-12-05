@@ -46,6 +46,9 @@ public:
     // 0x5A9D90: uncheck the guild window's notice toggle and hide the view.
     void OnCloseClicked();
 
+    // 0x5AAD40 (CNIFGuildWnd): the notice text.
+    void SetNoticeText(LWString strText);
+
 private:
     enum { CONTROL_NOTICE = 155, NOTICE_MAX_LENGTH = 1024 };
 

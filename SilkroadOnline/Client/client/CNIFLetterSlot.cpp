@@ -1,6 +1,7 @@
 #include "CNIFLetterSlot.h"
+#include "CNIFLetter.h"
 #include "CNIFStatic.h"
-#include "SLetter.h"
+#include "SStoredEntry.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -15,13 +16,6 @@ SGWndRuntimeClass g_CNIFLetterSlotRuntimeClass("CNIFLetterSlot", CNIFLetterSlot:
 // 0xD939D8: the CNIFLetterSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFLetterSlotMessageMap_D939D8;
 
-// --- foreign (unported): CNIFLetter, the row's parent ---
-// Take pSlot as one of the list's rows.
-extern void (__thiscall* CNIFLetter_RegisterSlot)(CGWnd* pLetterWnd, CNIFLetterSlot* pSlot);     // 0x5C3FC0
-// Select the letter of the row pSlot.
-extern void (__thiscall* CNIFLetter_SelectLetterSlot)(CGWnd* pLetterWnd, CNIFLetterSlot* pSlot); // 0x5C29C0
-// Open the selected letter.
-extern void (__thiscall* CNIFLetter_OpenSelectedLetter)(CGWnd* pLetterWnd);                      // 0x5C0D60
 
 // 0x5BED50
 CNIFLetterSlot::CNIFLetterSlot()   // : CNIFBarWnd() (0x472480)
@@ -79,14 +73,14 @@ char CNIFLetterSlot::DispatchInputTree(MSG* pMsg)
     if ( pMsg->message == WM_LBUTTONDOWN )
     {
         if ( m_pLetter )
-            CNIFLetter_SelectLetterSlot(GetParent(), this);
+            static_cast<CNIFLetter*>(GetParent())->SelectLetterSlot(this);
     }
     else if ( pMsg->message == WM_LBUTTONDBLCLK )
     {
         if ( m_pLetter )
         {
-            CNIFLetter_SelectLetterSlot(GetParent(), this);
-            CNIFLetter_OpenSelectedLetter(GetParent());
+            static_cast<CNIFLetter*>(GetParent())->SelectLetterSlot(this);
+            static_cast<CNIFLetter*>(GetParent())->OpenSelectedLetter();
         }
     }
     return 1;
@@ -97,7 +91,7 @@ int CNIFLetterSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgument
 {
     m_pTitle = static_cast<CNIFWnd*>(FindChildById(CONTROL_TITLE));
     m_pDate  = static_cast<CNIFStatic*>(FindChildById(CONTROL_DATE));
-    CNIFLetter_RegisterSlot(GetParent(), this);
+    static_cast<CNIFLetter*>(GetParent())->RegisterSlot(this);
     return 0;
 }
 
@@ -121,7 +115,7 @@ void CNIFLetterSlot::SetReadState(BYTE byReadState)
 }
 
 // 0x5C13D0
-void CNIFLetterSlot::SetLetter(SLetter* pLetter)
+void CNIFLetterSlot::SetLetter(SStoredEntry* pLetter)
 {
     m_pLetter = pLetter;
     if ( !pLetter )
@@ -131,7 +125,7 @@ void CNIFLetterSlot::SetLetter(SLetter* pLetter)
         return;
     }
 
-    m_pTitle->SetText(pLetter->strTitle.c_str());
+    m_pTitle->SetText(pLetter->strSender.c_str());
     const DWORD dwTime = pLetter->dwPackedTime;
     int nHour = (int)((dwTime >> 15) & 0x1F);
     LWString strHalfDay;

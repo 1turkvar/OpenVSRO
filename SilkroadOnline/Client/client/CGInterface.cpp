@@ -153,6 +153,7 @@ namespace
     const int  CONTROL_SYSTEM_MESSAGE  = 68;
     const int  CONTROL_QUEST_INFO      = 45;
     const int  CONTROL_WINDOW_55       = 55;
+    const int  CONTROL_NPC_WINDOW      = 30;
     const int  CONTROL_WINDOW_99       = 99;
     const int  CONTROL_CHECK_CONFIRM   = 101;
     const int  CONTROL_ALARM_GUIDE     = 158;
@@ -527,6 +528,12 @@ CIFWnd* CGInterface::FindWindow98()
     return m_windows.FindValueByKey(WND_SYSTEM_MENU, true);
 }
 
+// 0x798D40
+CIFWnd* CGInterface::GetNpcWindow()
+{
+    return m_windows.FindValueByKey(CONTROL_NPC_WINDOW, true);
+}
+
 // 0x798D50
 CIFWnd* CGInterface::GetWindow99()
 {
@@ -543,6 +550,12 @@ CIFWnd* CGInterface::GetWindow55()
 CIFWnd* CGInterface::GetQuestInfoWindow()
 {
     return m_windows.FindValueByKey(CONTROL_QUEST_INFO, true);
+}
+
+// 0x799630
+CIFWnd* CGInterface::GetChatViewer()
+{
+    return m_windows.FindValueByKey(CONTROL_CHAT_VIEWER, true);
 }
 
 // 0x7996E0
@@ -1634,6 +1647,16 @@ void CGInterface::CenterWndAndSavePosition(int nId, CGWnd* pParent)
     const int y = nCenterY - rc.bottom / 2;
     static_cast<CIFWnd*>(pWnd)->MoveToAlias(x, y);   // slot 39
     SaveWndPosition(nId, x, y);
+}
+
+// 0x798BE0
+void CGInterface::CenterNifWndOnScreen(CNIFWnd* pWnd)
+{
+    const int nCenterX = GetCurrentDisplayConfig()->nScreenWidth / 2;
+    const int nCenterY = GetCurrentDisplayConfig()->nScreenHeight / 2;
+    RECT rc;
+    pWnd->GetRect(&rc);
+    pWnd->MoveToAlias(nCenterX - rc.right / 2, nCenterY - rc.bottom / 2);   // slot 39
 }
 
 // 0x798C50

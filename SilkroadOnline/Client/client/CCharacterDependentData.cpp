@@ -534,13 +534,14 @@ void CCharacterDependentData::ClearStoredEntries()
 }
 
 // 0x992CA0
-void CCharacterDependentData::AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged)
+void CCharacterDependentData::AddStoredEntry(const LWString& strSender, DWORD dwValue1C, DWORD dwPackedTime,
+                                             BYTE byReadState)
 {
     SStoredEntry* pEntry = new SStoredEntry;
-    pEntry->strName   = strName;
-    pEntry->dwValue1C = dwValue1C;
-    pEntry->dwValue3C = dwValue3C;
-    pEntry->bChanged  = bChanged;
+    pEntry->strSender    = strSender;
+    pEntry->dwValue1C    = dwValue1C;
+    pEntry->dwPackedTime = dwPackedTime;
+    pEntry->byReadState  = byReadState;
     m_listStoredEntries.push_back(pEntry);
 }
 
@@ -565,12 +566,12 @@ void CCharacterDependentData::CopyStoredEntries(LList<SStoredEntry*>::Type& list
 }
 
 // 0x997840: BUG(CL-2013): no check for a missing entry (NULL dereference).
-void CCharacterDependentData::SetStoredEntryName(BYTE byIndex, const LWString& strName)
+void CCharacterDependentData::SetStoredEntryText(BYTE byIndex, const LWString& strText)
 {
     SStoredEntry* pEntry = GetStoredEntry(byIndex);
-    pEntry->strName = strName;
-    if (!pEntry->bChanged)
-        pEntry->bChanged = 1;
+    pEntry->strText = strText;
+    if (!pEntry->byReadState)
+        pEntry->byReadState = 1;
 }
 
 // 0x997870
@@ -727,11 +728,11 @@ void CCharacterDependentData::RemoveGuildMember(DWORD dwMemberId)
 }
 
 // 0x996C20
-void CCharacterDependentData::SetGuildMemberName(DWORD dwMemberId, const LWString& strName)
+void CCharacterDependentData::SetGuildMaster(DWORD dwMemberId)
 {
     SGuildMember* pMember = FindGuildMember(dwMemberId);
     if (pMember)
-        pMember->strName = strName;
+        GetGuild()->strMasterName = pMember->strName;
 }
 
 // 0x9961A0
@@ -742,10 +743,10 @@ void CCharacterDependentData::AddGuildMember(DWORD dwMemberId, const LWString& s
     SGuildMember* pMember   = new SGuildMember;
     pMember->dwMemberId      = dwMemberId;
     pMember->strName         = strName;
-    pMember->by25            = by25;
+    pMember->byPosition      = by25;
     pMember->dw28            = dw28;
-    pMember->by24            = by24;
-    pMember->by26            = by26;
+    pMember->byLevel         = by24;
+    pMember->byStatus        = by26;
     pMember->dwDonatedPoints = dwDonatedPoints;
     pMember->dwGrantRights   = dw2C;
     pMember->dwWarDeaths     = dw38;
@@ -769,7 +770,7 @@ void CCharacterDependentData::AddGuildMember(DWORD dwMemberId, const LWString& s
     if (pszTitleKey)
         pMember->strSiegeAuthority = WStringFromQuotedLine(g_TextStringManager.GetText(pszTitleKey)->c_str());
 
-    pMember->by27 = (pMember->by26 == 0);
+    pMember->bConnectNoticed = (pMember->byStatus == 0);
     GetGuild()->mapMembers.insert(LMap<DWORD, SGuildMember*>::Type::value_type(dwMemberId, pMember));
 }
 
@@ -887,12 +888,12 @@ SAllianceGuild* CCharacterDependentData::FindAllianceMasterGuild()
 }
 
 // 0x996F30
-bool CCharacterDependentData::SetAllianceGuildName(DWORD dwGuildId, const LWString& strName)
+bool CCharacterDependentData::SetAllianceGuildMasterName(DWORD dwGuildId, const LWString& strMasterName)
 {
     SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
     if (!pGuild)
         return false;
-    pGuild->strName = strName;
+    pGuild->strMasterName = strMasterName;
     return true;
 }
 
@@ -1411,8 +1412,8 @@ void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
     *pMsg >> strText6C;
 
     SGuildInfo* pGuild = GetGuild();
-    MultiToWide(strText50.c_str(), &pGuild->str50);
-    MultiToWide(strText6C.c_str(), &pGuild->str6C);
+    MultiToWide(strText50.c_str(), &pGuild->strNoticeTitle);
+    MultiToWide(strText6C.c_str(), &pGuild->strNoticeText);
 
     DWORD dw08 = 0;
     BYTE  by10 = 0;
@@ -1424,8 +1425,8 @@ void CCharacterDependentData::ReadGuildData(CMsgStreamBuffer* pMsg)
     pGuild->dwGuildId = dwGuildId;
     pGuild->by04      = 1;
     MultiToWide(strName.c_str(), &pGuild->strName);
-    pGuild->by05      = by05;
-    pGuild->dw0C      = dw0C;
+    pGuild->byLevel       = by05;
+    pGuild->dwGuildPoints = dw0C;
     pGuild->dw08      = dw08;
     pGuild->dw10      = by10;   // the original stores the byte only (the upper bytes keep their value)
 
@@ -1505,15 +1506,15 @@ void CCharacterDependentData::ReadStoredEntries(CMsgStreamBuffer* pMsg)
     *pMsg >> byCount;
     for (BYTE byIndex = 0; byIndex < byCount; ++byIndex)
     {
-        LString strName;
-        DWORD   dwValue1C = 0;
-        DWORD   dwValue3C = 0;
-        BYTE    bChanged  = 0;
-        *pMsg >> strName;
+        LString strSender;
+        DWORD   dwValue1C    = 0;
+        DWORD   dwPackedTime = 0;
+        BYTE    byReadState  = 0;
+        *pMsg >> strSender;
         *pMsg >> dwValue1C;
-        *pMsg >> dwValue3C;
-        *pMsg >> bChanged;
-        AddStoredEntry(MultiToLWString(strName), dwValue1C, dwValue3C, bChanged);
+        *pMsg >> dwPackedTime;
+        *pMsg >> byReadState;
+        AddStoredEntry(MultiToLWString(strSender), dwValue1C, dwPackedTime, byReadState);
     }
     m_bStoredEntriesLoaded = 1;
 }

@@ -1987,6 +1987,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkBuyList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFSilkRecieveList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildUserSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGuildWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFAllianceGuild.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileSlot.obj \
@@ -2002,6 +2003,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFBlockWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetterSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFLetter.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEventWord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTargetMenu.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCommunityWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGameOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \

@@ -39,6 +39,7 @@ public:
     // --- inlined accessors (they take the global as ECX) -------------------------------------
     SPartyInfo*              GetParty()                 { return &m_party; }            // 0x986F50
     bool                     IsPartyActive() const      { return m_party.bActive != 0; } // 0x987070
+    bool                     IsLocalPartyLeader() const { return m_party.bLocalIsLeader != 0; } // 0x987080
     SCharacterDerivedStats*  GetDerivedStats()          { return &m_derivedStats; }     // 0x987090
     SGuildInfo*              GetGuild()                 { return &m_guild; }            // 0x9870D0
     LWString*                GetLocalName()             { return &m_strLocalName; }     // 0x9870F0
@@ -108,10 +109,11 @@ public:
 
     // --- stored entries ------------------------------------------------------------------------
     void          ClearStoredEntries();                                                 // 0x992C10
-    void          AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged); // 0x992CA0
+    void          AddStoredEntry(const LWString& strSender, DWORD dwValue1C, DWORD dwPackedTime, BYTE byReadState); // 0x992CA0
     SStoredEntry* GetStoredEntry(BYTE byIndex);                                         // 0x992E00
+    bool          AreStoredEntriesLoaded() const { return m_bStoredEntriesLoaded != 0; }   // 0x987120 (inline)
     void          CopyStoredEntries(LList<SStoredEntry*>::Type& listOut);               // 0x992E50
-    void          SetStoredEntryName(BYTE byIndex, const LWString& strName);            // 0x997840
+    void          SetStoredEntryText(BYTE byIndex, const LWString& strText);            // 0x997840 (marks it read)
     void          RemoveStoredEntry(BYTE byIndex);                                      // 0x997870
 
     // --- invitations ---------------------------------------------------------------------------
@@ -132,7 +134,8 @@ public:
     SGuildMember* FindGuildMember(DWORD dwMemberId);                                    // 0x996040
     SGuildMember* FindGuildMemberByName(const LWString& strName);                       // 0x9960A0
     void          RemoveGuildMember(DWORD dwMemberId);                                  // 0x996540
-    void          SetGuildMemberName(DWORD dwMemberId, const LWString& strName);        // 0x996C20
+    // 0x996C20: member dwMemberId becomes the guild master (its name is the master name).
+    void          SetGuildMaster(DWORD dwMemberId);
     // 0x9961A0: add a member record (byAuthority picks the fortress role title text); an existing id
     // keeps its record (the new one leaks, as in the original).
     void          AddGuildMember(DWORD dwMemberId, const LWString& strName, DWORD dwRefObjId, BYTE by24,
@@ -159,7 +162,8 @@ public:
     bool            IsAllianceGuildName(const LWString& strName);                       // 0x996D60
     SAllianceGuild* FindAllianceGuild(DWORD dwGuildId);                                 // 0x996E70
     SAllianceGuild* FindAllianceMasterGuild();                                          // 0x996ED0
-    bool            SetAllianceGuildName(DWORD dwGuildId, const LWString& strName);     // 0x996F30
+    // 0x996F30: the master name of the alliance guild dwGuildId; false when there is none.
+    bool            SetAllianceGuildMasterName(DWORD dwGuildId, const LWString& strMasterName);
     bool            SetAllianceGuildLevel(DWORD dwGuildId, BYTE byLevel);               // 0x996F60
     bool            SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount);         // 0x996F80
 

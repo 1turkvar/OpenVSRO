@@ -261,6 +261,17 @@ CMsgStreamBuffer& CMsgStreamBuffer::operator>>(LString& str)
     return *this;
 }
 
+// 0x5B5E50
+CMsgStreamBuffer& CMsgStreamBuffer::operator>>(LWString& str)
+{
+    short nLength;
+    ReadBytes(&nLength, 2);
+    // The original grows with append(n, 0) or shrinks with erase(n): resize.
+    str.resize(nLength);
+    ReadBytes(&str[0], 2 * nLength);
+    return *this;
+}
+
 // 0x53D8C0
 CMsgStreamBuffer& CMsgStreamBuffer::operator<<(const LString& str)
 {

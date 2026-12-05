@@ -2,6 +2,7 @@
 
 #include <windows.h>          // MSG
 #include <stddef.h>           // offsetof
+#include "BSLib/PoolStl.h"    // LWString
 #include "CNIFSlot.h"
 
 // CNIFGuildNotifySlot (RTTI .?AVCNIFGuildNotifySlot@@, sriflib): the notice toggle of the guild window
@@ -41,10 +42,14 @@ public:
     // 0x5B3AE0: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CNIFGuildNotifySlot* pObject);
 
+    // 0x5B54C0 (CNIFGuildWnd): the notice title in the title label (117), cut to 400 pixels.
+    void SetNoticeTitle(LWString strTitle);
     // 0x5B71B0 (CNIFGuildWnd::SetGuildNotificationChecked): set the toggle and its picture.
     void SetChecked(BYTE bChecked);
 
 private:
+    enum { CONTROL_TITLE = 117, TITLE_MAX_WIDTH = 400 };
+
     // The picture of the toggle state.
     void ShowStatePicture();
 

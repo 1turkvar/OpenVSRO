@@ -86,9 +86,11 @@ public:
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
     CIFWnd*           FindWindow98();                       // 0x798D10
+    CIFWnd*           GetNpcWindow();                       // 0x798D40 (id 30, CIF_NPCWindow)
     CIFWnd*           GetWindow99();                        // 0x798D50
     CIFWnd*           GetWindow55();                        // 0x799560
     CIFWnd*           GetQuestInfoWindow();                 // 0x7995A0 (id 45)
+    CIFWnd*           GetChatViewer();                      // 0x799630 (id 1, CIFChatViewer)
     CIFWnd*           GetCheckConfirmWindow();              // 0x7996E0
 
     // --- cached members ---
@@ -280,6 +282,8 @@ public:
     // 0x79AC50: centre the window nId (a child of pParent; NULL: of the interface) on the screen and
     // remember that position.
     void  CenterWndAndSavePosition(int nId, CGWnd* pParent);
+    // 0x798BE0 (stdcall, this unused): centre the NIF window pWnd on the screen.
+    static void CenterNifWndOnScreen(CNIFWnd* pWnd);
     // 0x798C50 (stdcall, this unused): centre the NIF interface dwNifId on the screen.
     static void CenterNifWnd(DWORD dwNifId);
     // 0x79ABE0: toggle the world map guide (NIF 28), loading res_ui\worldmapguide.2dt the first time.
