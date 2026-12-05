@@ -8,6 +8,7 @@
 #include "CRTSkeleton.h"       // ported: skeleton branch-tree (m_pSkeleton)
 #include "CRTModDriver.h"      // ported: named modifier-set activation (m_pModDriver)
 #include "CFxModManager.h"     // ported: per-object palette registry (m_fxManager) + CRTModPalette
+#include "SSplinePath.h"       // the afterimage trails' splines
 #include "ObjGeneralInfo.h"     // ported: the embedded general info (m_generalInfo)
 
 // CCompoundObj (RTTI .?AVCCompoundObj@@, vftable 0xE0D4F4, 80 slots). Direct base ICompoundObj at +0
@@ -89,27 +90,6 @@ C_ASSERT(sizeof(SCCompoundObjRotationElem) == 0x20);
 C_ASSERT(offsetof(SCCompoundObjRotationElem, speed) == 0x18);
 C_ASSERT(offsetof(SCCompoundObjRotationElem, stopWhenReached) == 0x1C);
 
-// A trail spline control-point (0x10): position + remaining lifetime.
-struct SCCompoundObjTrailPointElem { SCompoundVec3 position; DWORD remainingMs; };
-C_ASSERT(sizeof(SCCompoundObjTrailPointElem) == 0x10);
-
-// One afterimage spline (0x44): bookkeeping plus a pooled list of control points. Raw-allocated inside
-// the trail object; the two point lists are real pooled lists so their teardown re-inlines.
-struct SCCompoundObjSplineElem
-{
-    DWORD field00, field04, field08;                       // +0x00
-    void* preprocessor;                                    // +0x0C
-    void* interpolator;                                    // +0x10
-    DWORD cachedOwner, cachedNode;                         // +0x14
-    DWORD maxPoints;                                       // +0x1C
-    DWORD pointCount;                                      // +0x20
-    LList<SCCompoundObjTrailPointElem>::Type points;       // +0x24  control block +0x24..+0x2F
-    int   cachedIndex;                                     // +0x30
-    SCCompoundObjTrailPointElem result;                    // +0x34
-};
-C_ASSERT(offsetof(SCCompoundObjSplineElem, points) == 0x24);
-C_ASSERT(sizeof(SCCompoundObjSplineElem) == 0x44);
-
 // Foreign socket, borrowed by the afterimage endpoints (only touched offsets modelled).
 struct SCompoundSocketView
 {
@@ -137,8 +117,12 @@ struct SCCompoundObjAfterimageElem
     DWORD field10;                         // +0x10
     SCompoundSocketView* startSocket;      // +0x14
     SCompoundSocketView* endSocket;        // +0x18
-    SCCompoundObjSplineElem startSpline;   // +0x1C
-    SCCompoundObjSplineElem endSpline;     // +0x60
+    // 0xC2C970: both splines empty (default Catmull-Rom, unbounded), flags clear; the other members
+    // are set by StartAfterimage.
+    SCCompoundObjAfterimageElem() : flags(0) {}
+
+    SSplinePath startSpline;               // +0x1C  knot flag = the point's remaining lifetime (ms)
+    SSplinePath endSpline;                 // +0x60
     DWORD fieldA4, fieldA8;                // +0xA4
     int   subdivisions;                    // +0xAC
     DWORD flags;                           // +0xB0  bit0 selects 28-byte vertex format

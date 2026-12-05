@@ -31435,3 +31435,6 @@ sro_client	0xc77da0	sub_C77DA0	CRTModSet::IsHighPriority (inline)
 sro_client	0xc40f80	sub_C40F80	CRTGeometry::`scalar deleting destructor'
 sro_client	0xc25490	sub_C25490	CCompoundObj::ActivateModSet (renamed from ForwardAnimationRange)
 sro_client	0xc254b0	sub_C254B0	CCompoundObj::DeactivateModSet (renamed from ForwardAnimationState)
+
+sro_client	0xc2ab60	sub_C2AB60	SSplinePath::ErasePoint
+sro_client	0xc2c970	sub_C2C970	SCCompoundObjAfterimageElem::SCCompoundObjAfterimageElem
