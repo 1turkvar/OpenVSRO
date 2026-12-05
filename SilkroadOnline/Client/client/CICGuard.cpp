@@ -6,7 +6,8 @@
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "StringConvert.h"                      // MultiToLWString
 #include "Data/CCharacterData.h"                // SCharacterRecord (m_pCharRecord)
-#include "SGuildView.h"
+#include "SGuildRecord.h"
+#include "CGuildManager.h"
 #include "CCharacterDependentData.h"
 
 // The runtime-class record and class id of CICGuard (data of the class registration).
@@ -16,14 +17,6 @@ SGWndRuntimeClass g_CICGuardRuntimeClass("CICGuard", CICGuard::CreateObject, CIC
 
 extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no guards of relation 201 / 203 are drawn
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no guards of relation 202 / 204 are drawn
-
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-
-// CGuildManager members (unported; receiver = g_guildManager).
-extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
-                                                            DWORD dwGuildId);                   // 0x9A4F40
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 
 namespace
 {
@@ -61,7 +54,7 @@ CICGuard::CICGuard()
 CICGuard::~CICGuard()
 {
     if (m_pGuild)
-        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        g_guildManager.ReleaseGuild(m_pGuild);
     // m_strGuildName, then ~CICNPC (0x9D4460).
 }
 
@@ -154,7 +147,7 @@ void CICGuard::ReadSpawnData(CMsgStreamBuffer* pMsg)
     *pMsg >> strNarrow;     // 0x4F7A70
     m_strGuildName = MultiToLWString(strNarrow);
     // The previous record (a second spawn of the same object) is not released.
-    m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);
+    m_pGuild = g_guildManager.AcquireGuild(&m_strGuildName, m_dwGuildId);
 
     LoadReferenceModel(1);                      // slot 24
     float fScale = 1.0f;

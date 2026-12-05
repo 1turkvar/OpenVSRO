@@ -10,6 +10,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -795,19 +796,18 @@ void CGInterface::RemoveOwnedData(DWORD dwKey)
 }
 
 // 0x789300
-DWORD CGInterface::GetGuildEmblemHandle(int nSide, WORD wGuildId)
+CFTPRuntimeTexture* CGInterface::GetGuildEmblem(int nSide, WORD wGuildId)
 {
     if ( !wGuildId )
-        return 0;
-    LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.find(wGuildId);
+        return NULL;
+    LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.find(wGuildId);
     if ( it == m_mapGuilds.end() )
-        return 0;
-    // The emblem pointer goes to the model as its DWORD texture argument (ICompoundObj slot 65).
+        return NULL;
     if ( nSide == 0 )
-        return reinterpret_cast<DWORD>(it->second->pGuildEmblem);
+        return it->second->pGuildEmblem;
     if ( nSide == 1 )
-        return reinterpret_cast<DWORD>(it->second->pUnionEmblem);
-    return 0;
+        return it->second->pUnionEmblem;
+    return NULL;
 }
 
 // 0x7781B0: a line in the system message window (control 68) when its channel nType is enabled;
@@ -2518,12 +2518,9 @@ void CGInterface::SetTargetingMode(int nMode)
 
 // --- the guild records / camera and world map refresh ---
 
-// CGuildManager (unported; receiver = g_guildManager 0xEEEF70): drop one reference of a guild record.
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
-extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
+// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild (fortress) dwGuildId about the emblems
+// of its owner guild (ClearGuilds passes none).
+extern void NotifyBoundControls(DWORD dwGuildId, int nGuildEmblem, int nUnionEmblem);
 
 namespace
 {
@@ -2533,9 +2530,9 @@ namespace
 // 0x785060
 void CGInterface::ClearGuilds()
 {
-    for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
+    for ( LMap<DWORD, SGuildRecord*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, it->second);
+        g_guildManager.ReleaseGuild(it->second);
         NotifyBoundControls(it->first, 0, 0);
     }
     m_mapGuilds.clear();

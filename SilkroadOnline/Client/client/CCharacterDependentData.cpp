@@ -1,4 +1,5 @@
 #include "CCharacterDependentData.h"
+#include "CGuildManager.h"
 
 #include <string.h>                 // memset
 #include "BSLib/BSDebug.h"          // BSAssertDialog
@@ -42,12 +43,6 @@ namespace
 }
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGuildManager (unported; receiver = g_guildManager 0xEEEF70).
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
 LSet<DWORD>::Type g_guildWarMap;   // 0x00EEDC04
 
 // 0x99C1C0: the members construct themselves (the party, the party matching manager, the dungeon
@@ -641,7 +636,7 @@ void CCharacterDependentData::RefreshAllianceGuildDisplay()
     for (LMap<DWORD, SAllianceGuild*>::Type::iterator it = m_guild.mapAllianceGuilds.begin();
          it != m_guild.mapAllianceGuilds.end(); ++it)
     {
-        CGuildManager_UpdateGuildEmblems(&g_guildManager, &it->second->strName, it->second->dwGuildId,
+        g_guildManager.UpdateGuildEmblems(&it->second->strName, it->second->dwGuildId,
                                          (DWORD)-1, 0, 0);
     }
 }
@@ -1580,7 +1575,7 @@ void CCharacterDependentData::ReadAllianceGuilds(CMsgStreamBuffer* pMsg)
 
         LWString strWideName = MultiToLWString(strName);
         AddAllianceGuild(dwGuildId, byLevel, strWideName, MultiToLWString(strMasterName), dwMasterRefObjId, byMemberCount);
-        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strWideName, dwGuildId, (DWORD)-1, m_dw248,
+        g_guildManager.UpdateGuildEmblems(&strWideName, dwGuildId, (DWORD)-1, m_dw248,
                                          m_dwAllianceId);
     }
 }

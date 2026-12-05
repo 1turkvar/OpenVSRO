@@ -18,7 +18,7 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager (FindObjectRecordById 0x93F710)
 #include "SStateHandler.h"                      // g_aStateHandlers
-#include "SDecoView.h"                          // slots 14-16 of the attached decorations
+#include "CIDeco.h"                             // the attached decorations (m_decoList): IsRunning / Draw / OnRegionShift
 #include "SDecoSkillView.h"                     // the CIDecoSkill fields of the attached decorations
 #include "Data/CSkillData.h"
 #include "SSkillEffectDef.h"
@@ -30,7 +30,7 @@
 #include "CGEffSoundBody.h"                  // g_pSoundBody
 #include "CICGuard.h"
 #include "CICCos.h"
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "Landscape/MapEngine/SWorld.h"
 #include "CGlobalObj.h"                        // g_GlobalObj (0x01112FB0): the render context
 #include "CGInterface.h"
@@ -40,7 +40,7 @@
 #include "CQuestManager.h"
 #include "SQuestStateRecord.h"
 #include "CGFXVideo3d.h"                // g_pCamera (the video object)
-#include "SPointLightParam.h"
+#include "SSkillLight.h"
 #include "CGWnd.h"                              // the quick-state windows (DrawStatusBars)
 #include "CCOSDataMgr.h"                        // CCOSDataMgr::FindCos (DrawStatusBars)
 #include "EngineCommon/EngineMath.h"            // Vector3 / Matrix44
@@ -473,7 +473,7 @@ void CICharactor::Update()
     while (it != m_decoList.end())
     {
         CIEntity* pDeco = *it;
-        if (SDecoView::From(pDeco)->vfptr->IsRunning(SDecoView::From(pDeco)))
+        if (static_cast<CIDeco*>(pDeco)->IsRunning())
         {
             ++it;
         }
@@ -514,7 +514,7 @@ void CICharactor::Render()
     if (m_bVisible || (g_pLocalPlayer == this && pRide))
     {
         for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-            SDecoView::From(*it)->vfptr->Render(SDecoView::From(*it));
+            static_cast<CIDeco*>(*it)->Draw();
         DrawNameLabels();
     }
 }
@@ -532,7 +532,7 @@ void CICharactor::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     CIObject::OnRegionShift(pOffset);
     for (LList<CIEntity*>::Type::iterator it = m_decoList.begin(); it != m_decoList.end(); ++it)
-        SDecoView::From(*it)->vfptr->OnRegionShift(SDecoView::From(*it), pOffset);
+        static_cast<CIDeco*>(*it)->OnRegionShift(pOffset);
 }
 
 // 0x9CF1B0 (slot 15)
@@ -937,7 +937,7 @@ bool CICharactor::CanAttack(int nUnused)
     BYTE byLocalRelation = g_pLocalPlayer->GetCombatRelationFlags();
     if (byLocalRelation & AsUser(this)->GetCombatRelationFlags() & kGuildWarRelation)
         return false;
-    SGuildView* pGuild = AsUser(this)->m_pGuild;
+    SGuildRecord* pGuild = AsUser(this)->m_pGuild;
     if (!pGuild)
         return true;
     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -1977,7 +1977,7 @@ void CICharactor::UpdateGuildNameColor()
     DWORD dwGuildId;
     if (IsKindOf(&g_CICUserRuntimeClass))
     {
-        SGuildView* pGuild = AsUser(this)->m_pGuild;
+        SGuildRecord* pGuild = AsUser(this)->m_pGuild;
         if (!pGuild)
         {
             SetNameColor(kColorWhite);
@@ -2089,7 +2089,7 @@ void CICharactor::UpdateNameColor()
             if (bSpecial || !g_charDependentData.IsHostileGuildName(AsUser(this)->m_strGuildName))
             {
                 // A member of a guild the local guild is at war with.
-                SGuildView* pGuild = AsUser(this)->m_pGuild;
+                SGuildRecord* pGuild = AsUser(this)->m_pGuild;
                 if (pGuild)
                 {
                     LWString strLocalGuild = g_charDependentData.m_guild.strName;
@@ -2152,7 +2152,7 @@ void CICharactor::UpdateNameColor()
             SetNameColor(kColorWhite);
         if (!bExempt && !IsExactKindOf(&g_CICPlayerRuntimeClass) && GetObjectKind() != KIND_DEFAULT)
         {
-            SGuildView* pGuild = AsUser(this)->m_pGuild;
+            SGuildRecord* pGuild = AsUser(this)->m_pGuild;
             if (pGuild && g_charDependentData.IsHostileGuildName(pGuild->strName))
                 SetNameColor(kColorHostileGuild);
         }
@@ -2341,7 +2341,7 @@ void CICharactor::UpdateOrientation()
 }
 
 // 0x9C9AC0
-void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam)
+void CICharactor::StartColorEffect(const D3DXVECTOR3* pPos, const SSkillLight* pParam)
 {
     if (!pParam)
         return;

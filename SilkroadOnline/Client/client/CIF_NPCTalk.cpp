@@ -29,7 +29,7 @@
 #include "SInteriorManagerView.h"            // g_pInteriorManager
 #include "SNavCellView.h"
 #include "SGameProcessView.h"                // g_pGameProcess
-#include "SGuildView.h"
+#include "SGuildRecord.h"
 #include "SGuildInfo.h"
 #include "SAllianceGuild.h"
 #include "SGuildVote.h"
@@ -1088,7 +1088,7 @@ void CIF_NPCTalk::AddFortressOptions(int* pIndex, int nOption, BYTE bySub)
 {
     LWString strText;
     const DWORD dwFortressId = g_pLocalPlayer->QuerySiegeFortress();
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     const LWString strOwner = g_GlobalDataManager.GetFortressGuildName(dwFortressId);
     // The player's guild owns the fortress.
     const bool bOwner = pGuild && strOwner != L"" && pGuild->strName == strOwner;
@@ -1406,7 +1406,7 @@ BOOL CIF_NPCTalk::HandleFortressOption(const SNPCTalkOption* pOption)
         return FALSE;
     DWORD dwFortressId = g_pLocalPlayer->QuerySiegeFortress();
     const LWString strOwner = g_GlobalDataManager.GetFortressGuildName(dwFortressId);
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     if ( pOption->dwType == OPTION_FORTRESS_OFFICIAL )
     {
         // The war application: the fortress of the official NPC (its code name names it).
@@ -1928,7 +1928,7 @@ __int64 CIF_NPCTalk::GetDiscountedPrice(__int64 n64Price, bool bIncrease)
     CIGIDObject::GetGidObject(g_pCGInterface->GetSelectedObjectId());          // not used
     SObjectDefinition* pRecord = g_GlobalDataManager.FindObjectRecordById(dwNpcRefObjId);
     g_GlobalDataManager.GetMessageTipData(dwNpcRefObjId);                        // not used
-    SGuildView* pGuild = g_pLocalPlayer->GetGuild();
+    SGuildRecord* pGuild = g_pLocalPlayer->GetGuild();
     short& nPercent = reinterpret_cast<short&>(m_request.wField0C);
     if ( pGuild && pRecord )
     {

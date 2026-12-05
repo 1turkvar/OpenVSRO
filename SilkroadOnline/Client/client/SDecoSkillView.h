@@ -5,6 +5,7 @@
 #include "BSLib/PoolStl.h"   // LString, LList
 #include "Data/CSkillData.h"
 #include "SSkillEffectDef.h"
+#include "SActiveEffect.h"
 
 class CIEntity;
 class CICharactor;
@@ -15,12 +16,6 @@ class CICharactor;
 // header once it is ported. Never constructed (a view of a live object).
 struct SDecoSkillView
 {
-    // One entry of the running effect list (60 bytes; unported).
-    struct SActiveEffect
-    {
-        BYTE reserved[60];
-    };
-
     BYTE                         reserved_000[0x54];   // +0x000 CIDeco / CIEntity
     int                          nPhase;               // +0x054 2 started by the server, 3 started from a script
     CICharactor*                 pCaster;              // +0x058
@@ -51,7 +46,6 @@ struct SDecoSkillView
 private:
     SDecoSkillView();   // a view only
 };
-C_ASSERT(sizeof(SDecoSkillView::SActiveEffect) == 60);
 C_ASSERT(offsetof(SDecoSkillView, nPhase)              == 0x054);
 C_ASSERT(offsetof(SDecoSkillView, nSkillId)            == 0x05C);
 C_ASSERT(offsetof(SDecoSkillView, pSkillRow)           == 0x060);

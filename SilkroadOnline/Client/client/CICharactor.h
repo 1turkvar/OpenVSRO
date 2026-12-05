@@ -18,7 +18,7 @@
 
 class CMsgStreamBuffer;
 struct SCharacterRecord;
-struct SPointLightParam;
+struct SSkillLight;
 struct SSkillAfterimage;
 struct SSkillEffectDef;
 
@@ -347,7 +347,7 @@ public:
     // 0x9C9400: apply the ground-normal and scale blends to the model rotation.
     void UpdateOrientation();
     // 0x9C9AC0: start the coloured point light at *pPos (nothing without pParam).
-    void StartColorEffect(const D3DXVECTOR3* pPos, const SPointLightParam* pParam);
+    void StartColorEffect(const D3DXVECTOR3* pPos, const SSkillLight* pParam);
     // 0x9CF880: visibility mode byMode (1 invisible, 4 translucent). Always 1.
     BYTE SetVisibilityMode(BYTE byMode, int nParam2, BYTE byParam3);
     // 0x9CE950: stealth: hidden / translucent / visible against the local character's detection.

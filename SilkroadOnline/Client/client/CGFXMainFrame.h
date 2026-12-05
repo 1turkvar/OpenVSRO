@@ -152,6 +152,18 @@ public:
     // 0xBA5460: the font handle (the SNGFont* face record) at nIndex of m_fonts.
     int GetFontHandle(UINT nIndex);
 
+    // --- constant state getters of the battery / power display (CCountBox), compiled in the CGame range ---
+    // 0x835620: the battery part of the window is available. 0.
+    int IsBatteryPartAvailable();
+    // 0x835630: a battery is in use. 0.
+    int IsBatteryInUse();
+    // 0x835640: the battery level in percent. 100.
+    int GetBatteryLevelPercent();
+    // 0x835660: the power indicator is available. 0.
+    int IsPowerIndicatorAvailable();
+    // 0x835670: the power value. -1.
+    int GetPowerValue();
+
     // --- inline accessors (folded into their callers in the original) ---
     HWND      GetHWnd() const                       { return m_hWnd; }               // 0xBA3CA0
     HINSTANCE GetInstance() const                   { return m_hInstance; }          // 0xBA3CB0

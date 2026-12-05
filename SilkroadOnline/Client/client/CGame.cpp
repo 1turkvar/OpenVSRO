@@ -2497,14 +2497,15 @@ int BindControl(int nMode, DWORD dwKey, CCompoundObj** ppModel)
                 return 0;
             const WORD wGuildId = (WORD)dwKey;
             const BYTE bySide = (BYTE)((dwKey >> 16) & 0xF);
+            // The slot takes the emblem texture object as a DWORD argument (value of slot 65, unported semantics).
             if (bySide == 0 || bySide == 1)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(bySide, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(bySide, wGuildId)));
             }
             else if (bySide == 2)
             {
-                pSlot->pModel->QueryGeometryTransform(1, 0, 0, g_pCGInterface->GetGuildEmblemHandle(0, wGuildId));
-                pSlot->pModel->QueryGeometryTransform(1, 0, 1, g_pCGInterface->GetGuildEmblemHandle(1, wGuildId));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 0, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(0, wGuildId)));
+                pSlot->pModel->QueryGeometryTransform(1, 0, 1, reinterpret_cast<DWORD>(g_pCGInterface->GetGuildEmblem(1, wGuildId)));
             }
         }
         else if (dwKind == 1)
