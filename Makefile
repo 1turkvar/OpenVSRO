@@ -1943,6 +1943,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModPalette.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageTipManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSkillRunTimeManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGlobalDataManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMasterySlotTable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEventGuideManager.obj \

@@ -91,6 +91,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free
+#include "CSkillRunTimeManager.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
@@ -100,8 +101,6 @@
 // --- unported owned objects (constructors / scalar deleting destructors) ---
 extern CSkillCoolTimeManager* (__thiscall* CSkillCoolTimeManager_Construct)(void* pMemory);        // 0x9BB080
 extern void (__thiscall* CSkillCoolTimeManager_ScalarDelete)(CSkillCoolTimeManager* p, unsigned int nFlags); // 0x9BB020
-extern CSkillRunTimeManager* (__thiscall* CSkillRunTimeManager_Construct)(void* pMemory);          // 0x9C0320
-extern void (__thiscall* CSkillRunTimeManager_ScalarDelete)(CSkillRunTimeManager* p, unsigned int nFlags);   // 0x9C03C0
 extern CAutoPotion* (__thiscall* CAutoPotion_Construct)(void* pMemory);                            // 0x82D010
 extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
 extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
@@ -381,9 +380,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
     if ( void* pMemory = operator new(0x14) )
         m_pSkillCoolTime = CSkillCoolTimeManager_Construct(pMemory);
     m_pItemReuseDelay = new CItemReuseDelayManager();
-    m_pSkillRunTime = NULL;
-    if ( void* pMemory = operator new(0x24) )
-        m_pSkillRunTime = CSkillRunTimeManager_Construct(pMemory);
+    m_pSkillRunTime = new CSkillRunTimeManager();   // operator new(0x24) + 0x9C0320
     m_pTargetingObject = NULL;
     if ( void* pMemory = MemCacheAlloc(0x20) )
         m_pTargetingObject = CPreUseItem_Construct(pMemory);
@@ -461,7 +458,7 @@ CGInterface::~CGInterface()
     m_pItemReuseDelay = NULL;
     if ( m_pSkillRunTime )
     {
-        CSkillRunTimeManager_ScalarDelete(m_pSkillRunTime, 1);
+        delete m_pSkillRunTime;   // scalar deleting destructor 0x9C03C0
         m_pSkillRunTime = NULL;
     }
     delete m_pMessageTip;

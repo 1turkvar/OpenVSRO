@@ -20,6 +20,7 @@
 #include "Data/CSkillData.h"
 #include "CIFInventory.h"
 #include "CIFMainPopup.h"
+#include "CSkillRunTimeManager.h"
 #include "CIFSlotWithHelp.h"
 #include "CIFCOS.h"
 #include "CSOItem.h"
@@ -67,11 +68,6 @@ extern void (__thiscall* CIDecoSkill_PlaySkillPhase)(CIEntity* pDeco, DWORD dwSk
 extern void (__thiscall* CIDecoSkill_SetOptionalPosition)(CIEntity* pDeco, const D3DXVECTOR3* pPos); // 0xA4D730
 // 0xA950A0: the id of the skill code name pszName (*pFound: found).
 extern int ResolveNameToId(const wchar_t* pszName, int* pFound);                                    // 0xA950A0
-// CSkillRunTimeManager (CGInterface +0x780, unported): the running skills of the interface.
-extern void (__thiscall* CSkillRunTimeManager_RefreshSkillCount)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BFB90
-extern void (__thiscall* CSkillRunTimeManager_RemoveSkillById)(CSkillRunTimeManager* pManager, DWORD dwToken);     // 0x9BFED0
-extern void (__thiscall* CSkillRunTimeManager_SetSkillPosition)(CSkillRunTimeManager* pManager, DWORD dwGID,
-                                                                WORD wRegionId, D3DXVECTOR3 vPos, float fAngle); // 0x9BFF40
 // 0x804B30 (CIFMagicStateBoard, index RemoveSkillState): drop the buff icon of dwSkillId / dwToken.
 extern void (__thiscall* CIFMagicStateBoard_RemoveSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken); // 0x804B30
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
@@ -97,10 +93,6 @@ extern void (__thiscall* CIDecoSkill_InitializeSkill)(CIEntity* pDeco, DWORD dwT
 extern void (__thiscall* CIFMagicStateBoard_AddSkillState)(CIFWnd* pBoard, DWORD dwSkillId, DWORD dwToken, int bOwn,
                                                            DWORD dwStateFlag, int nArg, LString strExtra,
                                                            BYTE byLinked);                       // 0x8048C0
-extern bool (__thiscall* CSkillRunTimeManager_HasSkill)(CSkillRunTimeManager* pManager, DWORD dwSkillId);          // 0x9BFB50
-extern void (__thiscall* CSkillRunTimeManager_RegisterSkillUsage)(CSkillRunTimeManager* pManager, DWORD dwSkillId); // 0x9BF9E0
-extern void (__thiscall* CSkillRunTimeManager_RegisterSkillEntry)(CSkillRunTimeManager* pManager, DWORD dwParam,
-                                                                  DWORD dwToken, LString* pstrExtra); // 0x9BFD10
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
 extern void  (__thiscall* CGInterface_OnTargetChanged)(CGInterface* pInterface, DWORD dwObjectId);    // 0x780EE0
 // 0x77B7D0 (CGInterface, index TurnCameraToTarget): turn the camera to the object dwGID.
@@ -590,10 +582,10 @@ void CNetProcessIn::OnBuffsEnded(CMsgStreamBuffer* pMsg)
             continue;
         CIFMagicStateBoard_RemoveSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
                                             dwSkillId, dwToken);
-        CSkillRunTimeManager_RefreshSkillCount(g_pCGInterface->m_pSkillRunTime, dwSkillId);   // getter 0x778BD0
+        g_pCGInterface->m_pSkillRunTime->RefreshSkillCount(dwSkillId);   // getter 0x778BD0
         CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(dwSkillId);
         if ( pSkill->m_params.pHntp )
-            CSkillRunTimeManager_RemoveSkillById(g_pCGInterface->m_pSkillRunTime, dwToken);
+            g_pCGInterface->m_pSkillRunTime->RemoveSkillById(dwToken);
         if ( pSkill->m_params.pRpkt )
         {
             if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
@@ -619,7 +611,7 @@ void CNetProcessIn::OnSkillObjectPosition(CMsgStreamBuffer* pMsg)
             return;
         SMovementCtl_ReconcilePosition(&pCharactor->GetDisplayCharacter()->m_movement, &wRegionId, &vPos, 0);
     }
-    CSkillRunTimeManager_SetSkillPosition(g_pCGInterface->m_pSkillRunTime, dwGID, wRegionId, vPos, fAngle);
+    g_pCGInterface->m_pSkillRunTime->SetSkillPosition(dwGID, wRegionId, vPos, fAngle);
 }
 
 // 0x8A5360 [0x3206]
@@ -809,12 +801,12 @@ void CNetProcessIn::OnOwnBuffStarted(CMsgStreamBuffer* pMsg)
     CIFMagicStateBoard_AddSkillState(g_pCGInterface->m_windows.FindValueByKey(CONTROL_MAGIC_STATE_BOARD, true),
                                      dwSkillId, dwToken, 1, dwStateFlag, 0, strExtra, byLinked);
     CSkillRunTimeManager* pRunTime = g_pCGInterface->m_pSkillRunTime;           // getter 0x778BD0
-    if ( CSkillRunTimeManager_HasSkill(pRunTime, dwSkillId) )
-        CSkillRunTimeManager_RefreshSkillCount(pRunTime, dwSkillId);
+    if ( pRunTime->HasSkill(dwSkillId) )
+        pRunTime->RefreshSkillCount(dwSkillId);
     else
-        CSkillRunTimeManager_RegisterSkillUsage(pRunTime, dwSkillId);
+        pRunTime->RegisterSkillUsage(dwSkillId);
     if ( pSkill->m_params.pHntp )
-        CSkillRunTimeManager_RegisterSkillEntry(pRunTime, dwParam, dwToken, &strExtra);
+        pRunTime->RegisterSkillEntry(dwParam, dwToken, &strExtra);
 }
 
 // 0x8A5FD0 [0xB070]
