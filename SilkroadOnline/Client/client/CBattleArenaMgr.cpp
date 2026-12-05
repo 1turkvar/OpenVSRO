@@ -1,7 +1,17 @@
 #include "CBattleArenaMgr.h"
+#include <string.h>
 #include "CGInterface.h"           // g_pCGInterface (the windows' parent, the arena window 410)
 #include "CNInterfaceResource.h"   // g_NInterfaceResource
 #include "CNIFWnd.h"
+#include "CICPlayer.h"           // g_pLocalPlayer
+#include "SSkillResult.h"
+
+// 0xA47BF0 (index SpawnHitNumberEffect, free, cdecl; unported): the hit number of pResult over pVictim, and
+// the "snd_blocking" cue of a blocked hit.
+extern void SpawnHitNumberEffect(CICharactor* pVictim, const SSkillResult* pResult, int bAttackerNotCharacter,
+                                 float fDelay);
+// 0xA56130 (index ReleaseHandle, thiscall; unported): drops one reference of a result's handle.
+extern void (__thiscall* SkillHandle_Release)(void* pHandle);        // 0xA56130
 
 namespace
 {
@@ -98,6 +108,18 @@ void CBattleArenaMgr::SetWindowsVisible(BYTE bVisible)
     if ( m_pScoreWnd )
         m_pScoreWnd->SetVisible(bVisible);
     SetArenaWindowVisible(bVisible);
+}
+
+// 0x4DE6A0
+void CBattleArenaMgr::PlayArenaEffect(DWORD dwScore)
+{
+    SSkillResult result;
+    memset(&result, 0, sizeof(result));
+    result.byFlags = SSkillResult::FLAG_UNKNOWN_1;
+    result.nDamage = dwScore;
+    SpawnHitNumberEffect(g_pLocalPlayer, &result, 0, 1.0f);
+    if ( result.pHandle )
+        SkillHandle_Release(result.pHandle);
 }
 
 // 0x4DE550

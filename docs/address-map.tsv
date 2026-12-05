@@ -31903,3 +31903,25 @@ sro_client	0x4c0910	sub_4C0910	CServiceObject::Initialize
 sro_client	0x4c0940	sub_4C0940	CServiceObject::~CServiceObject (scalar deleting)
 sro_client	0x4c48f0	sub_4C48F0	CServiceObject::GetRuntimeClass
 sro_client	0x4b5ec0	sub_4B5EC0	CFileMem::Open
+sro_client	0x4c0410	sub_4C0410	ResolveHostIPv4
+sro_client	0x4c0460	sub_4C0460	Winsock_LoadAcceptExFuncs
+sro_client	0x4c06f0	sub_4C06F0	CSockSystem::Cleanup
+sro_client	0x4c6ef0	sub_4C6EF0	KeyExchange_RandomPrime
+sro_client	0x4c6f60	sub_4C6F60	KeyExchange_FermatWitness
+sro_client	0x4c6f80	sub_4C6F80	KeyExchange_IsPrime
+sro_client	0x4c74a0	sub_4C74A0	CThreadControl::Run
+sro_client	0x4c7810	sub_4C7810	CPackFileManager::ReleaseAll
+sro_client	0x4c78f0	sub_4C78F0	GetPackFileTime
+sro_client	0x4c7b30	sub_4C7B30	CPackFileManager::Find
+sro_client	0x4c86d0	sub_4C86D0	CClientNetBase::GetPeerPairValue
+sro_client	0x4d3990	sub_4D3990	CPeerTable::Clear
+sro_client	0x4d5bf0	sub_4D5BF0	SplitPackPath
+sro_client	0x4d6060	sub_4D6060	ServerFramework::CMassiveMsg::Write (without the server's asserts)
+sro_client	0x4d6330	sub_4D6330	ServerFramework::CMassiveMsg::BeginNewPacket
+sro_client	0x4d6a20	sub_4D6A20	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::Alloc
+sro_client	0x4d6ac0	sub_4D6AC0	CChunkAllocatorMT<ServerFramework::CMassiveMsg>::Free
+sro_client	0x4d7b10	sub_4D7B10	CQue<ServerFramework::CMassiveMsg*>::Pop
+sro_client	0x4de6a0	sub_4DE6A0	CBattleArenaMgr::PlayArenaEffect
+sro_client	0x4de7d0	sub_4DE7D0	NormalizeAngleDelta
+sro_client	0x4deac0	sub_4DEAC0	CCameraSlid::SetTurnTargetYawPitch
+sro_client	0x4deee0	sub_4DEEE0	UnwrapAngleSequence4

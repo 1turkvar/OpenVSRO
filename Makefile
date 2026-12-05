@@ -2304,6 +2304,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\BSNet\KeepAlive.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\NetEngine.obj \
 	$(CL_OBJ)\Common\Framework\ClientNetBase.obj \
+	$(CL_OBJ)\Common\Framework\FileTransMgrFM.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNetData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientNet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ClientProcess.obj \

@@ -6,7 +6,7 @@
 
 // SSkillResult (no RTTI; name from CIDecoSkill::m_pResult 0xE0, "SSkillResult*"): one hit of a skill as the
 // server reports it, the record CIDecoDamageEffect::InitializeDamageEffects applies to the victim. Only the
-// fields it reads are named; no sizeof claim.
+// fields it reads are named; sizeof from the frame of CBattleArenaMgr::PlayArenaEffect (0x4DE6A0).
 struct SSkillResult
 {
     // Values of byType.
@@ -20,6 +20,7 @@ struct SSkillResult
     // Bits of byFlags.
     enum
     {
+        FLAG_UNKNOWN_1 = 1,    // set by the arena score effect (CBattleArenaMgr::PlayArenaEffect)
         FLAG_CRITICAL  = 2,    // "snd_cridmg" instead of "snd_dmg"
     };
 
@@ -36,6 +37,7 @@ struct SSkillResult
     WORD        wPushRegion;        // +0x2C first argument of CIDecoSkill::BeginSkillMovement (TYPE_PUSH)
     WORD        wReserved2E;        // +0x2E
     D3DXVECTOR3 vPushPos;           // +0x30
+    void*       pHandle;            // +0x3C reference-counted handle, released with 0xA56130 (index ReleaseHandle); NULL when none
 };
 C_ASSERT(offsetof(SSkillResult, byKilled)     == 0x08);
 C_ASSERT(offsetof(SSkillResult, byType)       == 0x09);
@@ -45,3 +47,5 @@ C_ASSERT(offsetof(SSkillResult, wKnockRegion) == 0x1C);
 C_ASSERT(offsetof(SSkillResult, vKnockPos)    == 0x20);
 C_ASSERT(offsetof(SSkillResult, wPushRegion)  == 0x2C);
 C_ASSERT(offsetof(SSkillResult, vPushPos)     == 0x30);
+C_ASSERT(offsetof(SSkillResult, pHandle)      == 0x3C);
+C_ASSERT(sizeof(SSkillResult)              == 0x40);

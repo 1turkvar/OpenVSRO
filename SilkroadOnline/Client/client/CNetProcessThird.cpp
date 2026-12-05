@@ -70,8 +70,6 @@ extern void (__thiscall* CGInterface_ToggleIcon165)(CGInterface* pInterface, BYT
 extern void (__thiscall* CIEventRuntimeObj_SetVisualState)(CIGIDObject* pObject, BYTE byState);  // 0x5359C0
 // 0x7A5420 (CIFCOSInfo, index BuildStatusSlots): rebuild the status slots of the COS information page.
 extern void (__thiscall* CIFCOSInfo_BuildStatusSlots)(CIFWnd* pInfoWnd);                         // 0x7A5420
-// 0x4DE6A0 (CBattleArenaMgr, index PlayArenaEffect): the effect of an acquired score.
-extern void (__thiscall* CBattleArenaMgr_PlayArenaEffect)(CBattleArenaMgr* pArena, DWORD dwScore);  // 0x4DE6A0
 // CIFTimerWnd (the interface arena window, unported): its time range and its start.
 extern void (__thiscall* CIFTimerWnd_SetTimeRange)(CGWnd* pTimer, DWORD dwTime, DWORD dwStart);      // 0x566240
 extern void (__thiscall* CIFTimerWnd_Start)(CGWnd* pTimer);                                         // 0x566970
@@ -1552,7 +1550,7 @@ void CNetProcessThird::OnBattleArenaExtended(BYTE byCode, CMsgStreamBuffer* pMsg
     {
         DWORD dwScore = 0;
         *pMsg >> dwScore;
-        CBattleArenaMgr_PlayArenaEffect(g_pCGInterface->GetOrCreateBattleArena(), dwScore);
+        g_pCGInterface->GetOrCreateBattleArena()->PlayArenaEffect(dwScore);
         swprintf_s(szText, 256, ArenaText(L"UIIT_MGS_ARENA_SCORE_ACQUISITION").c_str(), dwScore);
         g_pCGInterface->ShowSystemMessageByType(0, szText);
         break;
