@@ -1526,6 +1526,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTDocument.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SHostileGuildInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SHostileGuildWar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CCharacterDependentData.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildVote.obj \
 	$(CL_OBJ)\JMX_Library\BSLib\PoolSpinLock.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\IRegionManager.obj \
 	$(CL_OBJ)\JMX_Library\NavMesh_new\RTNavMeshTerrain.obj \
@@ -1649,6 +1652,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEntityManagerClient.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIObject.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIODecal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIGIDObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactor.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CICharactorStates.obj \
