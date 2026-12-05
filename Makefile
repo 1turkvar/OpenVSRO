@@ -2018,6 +2018,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCOSDataMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SCOSInfo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideDataManager.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CLayerEntity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CWorldMapGuideData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestData.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CQuestRewardData.obj \
