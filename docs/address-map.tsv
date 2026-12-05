@@ -26554,3 +26554,8 @@ sro_client	0x53d8c0	sub_53D8C0	CMsgStreamBuffer::operator<<(const LString&)
 sro_client	0x53d880	sub_53D880	CMsgStreamBuffer::WriteString
 sro_client	0x509560	sub_509560	CMsgStreamBuffer::operator<< <DWORD>
 sro_client	0x9eb130	sub_9EB130	SNavDeadreckonView::SetSendDelay (inline)
+sro_client	0x796660	sub_796660	CGInterface::SendUseItemPacket
+sro_client	0x778140	sub_778140	CGInterface.cpp GetWnd16Value (inline helper)
+sro_client	0x78e870	sub_78E870	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/3 test)
+sro_client	0x78e8b0	sub_78E8B0	CGInterface::SendUseItemPacket (inline TypeID 3/3/3/10 test)
+sro_client	0x78f240	sub_78F240	CMsgStreamBuffer::WriteBytes (256-byte crest image, inlined)

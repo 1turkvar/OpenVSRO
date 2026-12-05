@@ -38,6 +38,12 @@
 #include "Data/CCharacterData.h"                // SCharacterRecord (the ridden COS)
 #include "MsgStreamBuffer.h"                    // CMsgStreamBuffer
 #include "StringConvert.h"                      // WideToLString
+#include "SItemOperation.h"                     // the item operation request (0x7034)
+#include "TypeID.h"                             // STypeID
+#include "Data/CItemData.h"                     // SItemRecord
+#include "CEntityManager.h"                     // g_pEntityManager
+#include "CGFXMainFrame.h"                      // g_pMainFrame (the current process)
+#include "CProcess.h"                           // CProcess::DispatchToHandlers
 #include <imm.h>                                // ImmGetContext / ImmSetConversionStatus
 #include "GFXFileManager/FileManager.h"         // IFileManager (config\command.txt)
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -339,7 +345,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
         m_alistTextA[i].clear();
     for ( int i = 0; i < 3; ++i )
         m_alistTextB[i].clear();
-    m_dw700 = 0;
+    m_pCrestImage = NULL;
     m_listPendingActions.clear();
     m_listTransientItems.clear();
     m_by64B = 0;
@@ -3392,4 +3398,493 @@ void CGInterface::AttackTarget(DWORD dwTargetId)
         }
     }
     m_navDeadreckon.SetSendDelay();
+}
+
+// --- using an inventory item (request 0x704C) ---
+
+// 0x00EEEB7C: the ITEM_ETC_AUTOMOB reference object id (CGame::LoadGameData publishes it).
+extern DWORD g_dwAutoMobItemRefObjId;
+// CIFEquipment / CIFInventory / CIFMagicStateBoard / CNIFWorldMap (unported).
+extern CSOItem* (__thiscall* CIFEquipment_GetAvatarSlotItem)(CIFWnd* pEquipment, int nSlot);      // 0x6AB800
+extern BYTE     (__thiscall* CIFEquipment_AreAvatarSlotsEmpty)(CIFWnd* pEquipment);               // 0x6AB7A0
+extern int      (__thiscall* CIFEquipment_SumEquipmentRepairCost)(CIFWnd* pEquipment);            // 0x6ABD50
+extern int      (__thiscall* CIFInventory_SumQuantityOfMatchingItems)(CGWnd* pInventory);         // 0x6B6050
+extern bool     (__thiscall* CIFMagicStateBoard_HasState)(CIFWnd* pBoard, int nKind, DWORD dwRefId); // 0x800030
+extern DWORD    (__thiscall* CNIFWorldMap_GetDestinationSelection)(CNIFWnd* pWorldMap);          // 0x60F650
+
+namespace
+{
+    const WORD kOpItemOperation    = 0x7034;
+    const WORD kOpClientError      = 0xB04C;   // the client-side error message {2, WORD text id}
+
+    const int  kEquipmentArea      = 71;
+    const int  kAvatarArea         = 78;
+    const BYTE kItemOpUseSummon    = 42;       // SItemOperation::byOperation of a summon scroll
+
+    const int  WND_EVENT_VALUE_16  = 16;       // the window whose value some scrolls send (GetWnd16Value)
+    const int  WND_MAGIC_STATE_22  = 22;       // CIFMagicStateBoard
+    const int  WND_BUSY_40_USE     = 40;
+
+    // The param types (adwParamType[1]) of the TypeID3 3 / TypeID4 10 scrolls that cannot be stacked.
+    const DWORD kParamTypeHwan     = 0x00706874;
+    const DWORD kParamTypeSpeedUp  = 0x70646175;
+
+    const DWORD kSystemMessageColor = 0xFFDBC99B;
+
+    // Window 40's byte at +0x36C (its first own field) is set while it is busy.
+    struct SBusyWnd40View { BYTE abyIFWnd[0x36C]; BYTE bBusy; };
+    // Window 16's value at +0x370 (inline 0x698BD0).
+    struct SValueWnd16View { BYTE abyIFWnd[0x370]; DWORD dwValue; };
+    // The object a TypeID4 8 scroll targets (the first entry of m_listTargetHighlights): its record
+    // pointer at +0x2BC; the record's first dword is sent.
+    struct SScrollTargetView { BYTE abyObject[0x2BC]; DWORD* pTargetRecord; };
+
+    // Post the client error message wTextId (0xB04C) to the current process's handlers.
+    void PostClientError(WORD wTextId)
+    {
+        CMsgStreamBuffer msg(kOpClientError);
+        msg.BeginWrite();
+        BYTE byType = 2;
+        msg << byType << wTextId;
+        msg.BeginRead();
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    // 0x778140 (inline): the value of window 16.
+    DWORD GetWnd16Value(CGInterface* pInterface)
+    {
+        return reinterpret_cast<SValueWnd16View*>(
+            pInterface->m_windows.FindValueByKey(WND_EVENT_VALUE_16, true))->dwValue;
+    }
+
+    // Show the text of the text key pszKey as a system message of type nType.
+    void ShowTextMessage(CGInterface* pInterface, int nType, const wchar_t* pszKey)
+    {
+        pInterface->ShowSystemMessageByType(nType, g_TextStringManager.GetText(pszKey)->c_str());
+    }
+}
+
+// 0x796660
+char CGInterface::SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea)
+{
+    CGWnd*  pInventory = CIFMainPopup_GetInventoryWnd(GetMainPopup());
+    CIFWnd* pEquipment = CIFMainPopup_GetSecondPanel(GetMainPopup());
+    CSOItem* pItem = CIFInventory_GetItemAt(pInventory, nSlot);
+    if ( !pItem->m_bValid )
+        return 0;
+
+    const BOOL bHasTarget = nTargetSlot != -1;
+    if ( g_dwAutoMobItemRefObjId == pItem->GetRefObjData()->dwID )
+        return 0;
+
+    BOOL bSendCosId = FALSE;    // the request carries the current COS
+    BOOL bCrest = FALSE;        // the request carries the crest image (m_pCrestImage)
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    const STypeID type(pRecord->wTypeBits);
+    const BYTE byTid4 = type.GetTID4();
+    CICPlayer* pPlayer = g_pLocalPlayer;
+
+    if ( !type.IsTypeId_3_3_1or2()
+         && reinterpret_cast<SBusyWnd40View*>(m_windows.FindValueByKey(WND_BUSY_40_USE, true))->bBusy )
+        return 1;
+
+    // a summon scroll goes through the item operation request
+    if ( type.IsTypeId_3_2_3_1() )
+    {
+        SItemOperation op;
+        op.bySourceSlot = (BYTE)(nSlot + kEquipmentSlotCount);
+        op.byOperation = kItemOpUseSummon;
+        if ( BeginNetRequest(kOpItemOperation, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpItemOperation);
+            msg.BeginWrite();
+            op.Serialize(&msg, 0);
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        return 1;
+    }
+
+    const BOOL bPotion = type.IsTypeId_3_3_1or2();
+    BOOL bCheckCure = TRUE;     // run the cure-pill cooldown checks (LABEL_22 of the original)
+    if ( bPotion )
+    {
+        if ( type.IsTypeId_3_3_1() )
+        {
+            int nRemain;
+            switch ( byTid4 )
+            {
+            case 1:
+            case 2:
+                if ( m_pItemReuseDelay->GetRemainTime(byTid4) )
+                    return 1;
+                break;
+            case 3:
+                if ( pRecord->dwCoolTimeParamId )
+                    nRemain = pRecord->byCoolTime
+                        ? m_pItemReuseDelay->GetGroupRemainTime(pRecord->byCoolTime)
+                        : m_pItemReuseDelay->GetItemRemainTime(pItem->GetRefItemId());
+                else
+                    nRemain = m_pItemReuseDelay->GetRemainTime(3);
+                if ( nRemain )
+                    return 1;
+                break;
+            case 4:
+            case 5:
+            case 7:
+                // the COS potions: kinds 4, 5, 6
+                if ( m_pItemReuseDelay->GetRemainTime(byTid4 == 7 ? 6 : byTid4) )
+                    return 1;
+                bSendCosId = TRUE;
+                break;
+            case 6:
+            {
+                // a pet revival on the summon scroll in the inventory slot nTargetSlot
+                if ( nTargetArea != kInventoryArea )
+                {
+                    ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                    return 0;
+                }
+                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                if ( !STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
+                {
+                    ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                    return 0;
+                }
+                CCharacterData* pCosData = g_GlobalDataManager.FindCharacterDataOnDemand(pScroll->GetCosRefObjId());
+                if ( pCosData )
+                {
+                    if ( !STypeID(pCosData->GetRecord()->wTypeBits).IsTypeId_1_2_3_3() )
+                    {
+                        ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                        return 0;
+                    }
+                    if ( pScroll->GetState() != 4 )
+                    {
+                        ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USEITEM");
+                        return 0;
+                    }
+                }
+                break;
+            }
+            case 9:
+            {
+                // the pet food: only while the pet is not full
+                if ( m_pItemReuseDelay->GetRemainTime(7) )
+                    return 1;
+                CCOSDataMgr* pCosMgr = pPlayer->GetCosDataMgr();
+                SCOSInfo* pCos = pCosMgr->FindCos(pCosMgr->m_dwCurrentCosId);
+                float fHunger;
+                if ( !pCos || pCos->byType != 3
+                     || (fHunger = (float)(pCos->wHunger / 10000.0), 1 - (int)(fHunger * -100.0) < 100) )
+                {
+                    bSendCosId = TRUE;
+                    break;
+                }
+                ShowSystemMessage(1, 6323, kSystemMessageColor, 0, 1);
+                return 1;
+            }
+            default:
+                break;
+            }
+        }
+    }
+    else
+    {
+        bCheckCure = FALSE;
+        if ( pRecord->IsTypeId_3_3_3_2() )
+        {
+            if ( pItem->GetRefItemId() == g_dwAutoMobItemRefObjId && m_pItemReuseDelay->GetRemainTime(17) )
+                return 1;
+        }
+        else if ( type.IsTypeId_3_3_13() )
+        {
+            switch ( byTid4 )
+            {
+            case 6:
+                if ( pPlayer->m_wActiveStates & 1 )
+                {
+                    PostClientError(6279);
+                    return 0;
+                }
+                break;
+            case 7:
+                if ( !(CIFEquipment_SumEquipmentRepairCost(pEquipment) + CIFInventory_SumQuantityOfMatchingItems(pInventory)) )
+                {
+                    PostClientError(6280);
+                    return 0;
+                }
+                break;
+            case 8:
+                if ( nTargetArea == kEquipmentArea )
+                {
+                    PostClientError(6274);
+                    return 0;
+                }
+                if ( nTargetArea != kInventoryArea )
+                    return 0;
+                if ( !STypeID(CIFInventory_GetItemAt(pInventory, nTargetSlot)->GetRefObjData()->wTypeBits).IsArmor() )
+                {
+                    PostClientError(6276);
+                    return 0;
+                }
+                break;
+            case 9:
+            {
+                // the avatar remover: only on a character of another kind, with the avatar slots free
+                const SCharacterRecord* pTargetRecord = static_cast<const SCharacterRecord*>(
+                    g_GlobalDataManager.FindObjectRecordById(nTargetSlot));
+                if ( pPlayer->m_pCharRecord->dwExt1C4 != pTargetRecord->dwExt1C4 )
+                {
+                    for ( int nEquip = 8; nEquip >= 0; --nEquip )
+                    {
+                        if ( pPlayer->GetEquipmentItem(nEquip) && (nEquip < 6 || nEquip == 8) )
+                        {
+                            PostClientError(6290);
+                            return 0;
+                        }
+                    }
+                    if ( pEquipment && !CIFEquipment_AreAvatarSlotsEmpty(pEquipment) )
+                    {
+                        PostClientError(6290);
+                        return 0;
+                    }
+                }
+                if ( !BeginNetRequest(kOpUseItem, FALSE) )
+                    return 1;
+                CMsgStreamBuffer msg(kOpUseItem);
+                msg.BeginWrite();
+                BYTE bySlot = (BYTE)(nSlot + kEquipmentSlotCount);
+                BYTE byArea = (BYTE)nTargetArea;
+                msg << bySlot << pRecord->wTypeBits << nTargetSlot << byArea;
+                msg.BeginRead();
+                SendNetMessage(&msg);
+                return 1;
+            }
+            case 11:
+                // the original only reads the target slot here
+                break;
+            case 12:
+            {
+                // a grown pet's item: only on a scroll of a TypeID4 4 COS
+                if ( nTargetArea != kInventoryArea )
+                {
+                    ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                    return 0;
+                }
+                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                CCharacterData* pCosData = NULL;
+                if ( STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
+                    pCosData = g_GlobalDataManager.FindCharacterDataOnDemand(pScroll->GetCosRefObjId());
+                if ( !pCosData || !STypeID(pCosData->GetRecord()->wTypeBits).IsTypeId_1_2_3_4() )
+                {
+                    ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                    return 0;
+                }
+                break;
+            }
+            case 15:
+            {
+                // the pet skill items: the param flags select the COS kind they fit
+                if ( nTargetArea != kInventoryArea )
+                    break;
+                CSOItem* pScroll = CIFInventory_GetItemAt(pInventory, nTargetSlot);
+                if ( !STypeID(pScroll->GetRefObjData()->wTypeBits).IsTypeId_3_2_1() )
+                    break;
+                CCharacterData* pCosData = g_GlobalDataManager.FindCharacterDataOnDemand(pScroll->GetCosRefObjId());
+                if ( !pCosData )
+                    break;
+                const STypeID cosType(pCosData->GetRecord()->wTypeBits);
+                if ( cosType.IsTypeId_1_2_3_3() && pRecord->IsTypeId_3_3_13_15() && (pRecord->adwParamType[5] & 1) )
+                    break;
+                if ( !cosType.IsTypeId_1_2_3_4() || !pRecord->IsTypeId_3_3_13_15() || !(pRecord->adwParamType[5] & 2) )
+                {
+                    ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                    return 0;
+                }
+                break;
+            }
+            case 16:
+                // the avatar extension: only on an extendable avatar (TypeID3 14)
+                if ( nTargetArea == kInventoryArea )
+                {
+                    if ( !STypeID(CIFInventory_GetItemAt(pInventory, nTargetSlot)->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+                    {
+                        ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                        return 0;
+                    }
+                    pItem->SetCosRefObjId((DWORD)nTargetSlot);
+                    break;
+                }
+                if ( nTargetArea == kAvatarArea )
+                {
+                    CSOItem* pAvatar = CIFEquipment_GetAvatarSlotItem(pEquipment, nTargetSlot);
+                    if ( pAvatar && STypeID(pAvatar->GetRefObjData()->wTypeBits).IsTypeId_3_1_14() )
+                    {
+                        ShowTextMessage(this, 5, L"UIIT_MSG_NASRUN_WEAR_EXTENSION_ITEM_NOT_USE");
+                        return 0;
+                    }
+                }
+                ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+                return 0;
+            default:
+                break;
+            }
+        }
+        else if ( type.IsTypeId_3_3_12_2() )
+        {
+            bCrest = pRecord->strCodeName == L"ITEM_ETC_GUILD_CREST_USER"
+                  || pRecord->strCodeName == L"ITEM_ETC_UNION_CREST_USER";
+        }
+        else
+        {
+            int nRemain = pRecord->byCoolTime
+                ? m_pItemReuseDelay->GetGroupRemainTime(pRecord->byCoolTime)
+                : m_pItemReuseDelay->GetItemRemainTime(pItem->GetRefItemId());
+            if ( nRemain )
+            {
+                ShowSystemMessage(1, 6235, kSystemMessageColor, 0, 1);
+                return 1;
+            }
+        }
+    }
+
+    // the cure pills (consumable TypeID3 2)
+    if ( bCheckCure && type.IsTypeId_3_3_2() )
+    {
+        switch ( byTid4 )
+        {
+        case 1:
+            if ( m_pItemReuseDelay->GetRemainTime(13) )
+                return 1;
+            break;
+        case 6:
+            if ( m_pItemReuseDelay->GetRemainTime(14) )
+                return 1;
+            break;
+        case 7:
+            if ( m_pItemReuseDelay->GetRemainTime(15) )
+                return 1;
+            bSendCosId = TRUE;
+            break;
+        }
+    }
+
+    // the scrolls whose effect does not stack (consumable TypeID3 3, TypeID4 10; 0x78E8B0)
+    if ( type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 3 && byTid4 == 10 )
+    {
+        const DWORD dwParamType = pRecord->adwParamType[1];
+        if ( dwParamType == kParamTypeHwan )
+        {
+            if ( pPlayer->m_byHwanCount == 5 )
+            {
+                ShowTextMessage(this, 0, L"UIIT_MSG_HWAN_FAIL_OVERLAP_1");
+                return 0;
+            }
+        }
+        else if ( dwParamType == kParamTypeSpeedUp )
+        {
+            const DWORD dwRefId = pRecord->dwID;
+            CIFWnd* pBoard = m_windows.FindValueByKey(WND_MAGIC_STATE_22, true);
+            if ( CIFMagicStateBoard_HasState(pBoard, 10, dwRefId) )
+            {
+                ShowTextMessage(this, 0, L"UIIT_MSG_MOVE_SPEED_UP_FAIL_OVERLAP");
+                return 0;
+            }
+        }
+    }
+
+    DWORD dwCosId = 0;
+    if ( bSendCosId )
+    {
+        CCOSDataMgr* pCosMgr = pPlayer->GetCosDataMgr();
+        SCOSInfo* pCos = pCosMgr->FindCos(pCosMgr->m_dwCurrentCosId);
+        if ( !pCos )
+        {
+            ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USEITEM");
+            return 1;
+        }
+        dwCosId = pCos->dwCosId;
+        if ( pCos->byType == 2 || pCos->byType == 4 )
+        {
+            ShowTextMessage(this, 5, L"UIIT_MSG_COSPETERR_CANT_USE_WRONGOBJECT");
+            return 0;
+        }
+    }
+
+    if ( !BeginNetRequest(kOpUseItem, FALSE) )
+        return 1;
+    CMsgStreamBuffer msg(kOpUseItem);
+    msg.BeginWrite();
+    BYTE bySlot = (BYTE)(nSlot + kEquipmentSlotCount);
+    if ( bHasTarget )
+    {
+        BYTE byTarget = (BYTE)(nTargetArea == kInventoryArea ? nTargetSlot + kEquipmentSlotCount : nTargetSlot);
+        msg << bySlot << pRecord->wTypeBits << byTarget;
+        // the teleport scroll on the world map: the chosen destination (0x78E870: TypeID3 3, TypeID4 3)
+        if ( byTarget == 7 && type.IsItem() && type.GetTID2() == 3 && type.GetTID3() == 3 && byTid4 == 3 )
+        {
+            CNIFWnd* pWorldMap = static_cast<CNIFWnd*>(GetWorldMapWnd());
+            if ( DWORD dwDestination = CNIFWorldMap_GetDestinationSelection(pWorldMap) )
+                msg << dwDestination;
+        }
+    }
+    else
+    {
+        msg << bySlot << pRecord->wTypeBits;
+        if ( bSendCosId )
+            msg << dwCosId;
+        if ( bCrest )
+        {
+            BYTE abyCrest[0x100];
+            memcpy(abyCrest, m_pCrestImage, sizeof(abyCrest));
+            msg.WriteBytes(abyCrest, sizeof(abyCrest));     // 0x78F240
+        }
+        if ( type.IsTypeId_3_3_3() )
+        {
+            // the position scrolls send the fortress and the selection marker's place
+            DWORD dwFortress = pPlayer->QuerySiegeFortress();
+            switch ( byTid4 )
+            {
+            case 6:
+            case 7:
+            case 9:
+                msg << dwFortress << m_pSelectionDecal->m_wRegionId
+                    << m_pSelectionDecal->m_vLocalPos.x << m_pSelectionDecal->m_vLocalPos.y
+                    << m_pSelectionDecal->m_vLocalPos.z;
+                m_nTargetingContext = -1;
+                SetTargetingMode(0);
+                m_pSelectionDecal->m_bShown = FALSE;
+                m_pSelectionDecal->m_dwTrackedGID = 0;
+                break;
+            case 8:
+            {
+                CIEntity* pTarget = g_pEntityManager->FindEntity(m_listTargetHighlights.front());
+                DWORD* pTargetRecord = reinterpret_cast<SScrollTargetView*>(pTarget)->pTargetRecord;
+                if ( pTargetRecord )
+                {
+                    DWORD dwTargetValue = *pTargetRecord;
+                    dwFortress = pPlayer->QuerySiegeFortress();
+                    msg << dwFortress << dwTargetValue;
+                }
+                m_nTargetingContext = -1;
+                break;
+            }
+            default:
+                break;
+            }
+        }
+        else if ( type.IsTypeId_3_3_6() )
+        {
+            if ( byTid4 == 2 )
+                msg << GetWnd16Value(this);
+        }
+        else if ( bPotion && byTid4 == 10 )
+        {
+            msg << GetWnd16Value(this);
+        }
+    }
+    msg.BeginRead();
+    SendNetMessage(&msg);
+    return 1;
 }

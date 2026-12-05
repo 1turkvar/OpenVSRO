@@ -388,6 +388,11 @@ public:
     // (request 0x70C5 {COS, 2, id}); another character only when it is an attackable structure or a
     // guard (else it is selected). A sitting player stands up instead.
     void  AttackTarget(DWORD dwTargetId);
+    // 0x796660 (index SendUseItemPacket): use the inventory item of slot nSlot (request 0x704C), on the
+    // item nTargetSlot of area nTargetArea (70 inventory, 71 equipment, 78 avatar; -1: no target). The
+    // cooldowns, COS / pet checks and the non-stacking scrolls are tested first; a summon scroll goes
+    // through the item operation request 0x7034. 0: refused with a message, 1: sent or ignored.
+    char  SendUseItemPacket(int nSlot, int nTargetSlot, int nTargetArea);
 
     // 0x00EEC038: the windows the hide-all-windows mode hid (SetHideAllWndsMode 0x79DFF0 / ToggleAllWindows
     // 0x79E1A0); empty while the mode is off.
@@ -501,7 +506,7 @@ public:
     SNavDeadreckonView m_navDeadreckon;           // +0x6AC CNavigationDeadreckon (ctor 0x9EB200, dtor 0x9EB110)
     DWORD  m_dw6F8;                               // +0x6F8 last dword of the dead reckoner
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
-    DWORD  m_dw700;                               // +0x700
+    BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
     BYTE   m_by704;                               // +0x704
     BYTE   abyPad705[3];
     DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
