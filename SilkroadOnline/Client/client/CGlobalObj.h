@@ -6,7 +6,7 @@
 #include <d3dx9math.h>              // D3DXVECTOR3, D3DXMATRIX
 #include "ResourceMgr.h"            // CResourceMgr
 #include "IObjRenderer.h"
-#include "SEffectManagerView.h"
+#include "IEasyFxSystem.h"
 
 class IDxSound;
 class IFileManager;
@@ -71,8 +71,8 @@ public:
     // The inline accessors (the thunks 0xBBDxxx inline them).
     CResourceMgr*        GetResourceManager() const          { return m_pResourceMgr; }        // 0xBC1020
     IObjRenderer*        GetRenderer() const                 { return m_pRenderer; }           // 0xBC1030
-    SEffectManagerView*  GetEffectManager() const            { return m_pEffectManager; }      // 0xBC1070
-    void SetEffectManager(SEffectManagerView* pManager)      { m_pEffectManager = pManager; }  // 0xBC1080
+    IEasyFxSystem*  GetEffectManager() const            { return m_pEffectManager; }      // 0xBC1070
+    void SetEffectManager(IEasyFxSystem* pManager)      { m_pEffectManager = pManager; }  // 0xBC1080
     IDxSound*            GetAudioDevice() const              { return m_pAudioDevice; }        // 0xBC10A0
     void SetAudioDevice(IDxSound* pAudioDevice)              { m_pAudioDevice = pAudioDevice; }// 0xBC1090
     IDirect3D9*          GetD3D() const                      { return m_pD3D; }                // 0xBC10D0
@@ -132,7 +132,7 @@ public:
     IFileManager*        m_apFileManager[FILE_MANAGER_COUNT];     // +0x010
     CResourceMgr*        m_pResourceMgr;                          // +0x01C (owned)
     IObjRenderer*        m_pRenderer;                             // +0x020 the CObjRendererVS (owned)
-    SEffectManagerView*  m_pEffectManager;                        // +0x024 the EasyFx manager (InitializeEasyFx)
+    IEasyFxSystem*  m_pEffectManager;                        // +0x024 the EasyFx manager (InitializeEasyFx)
     D3DXVECTOR3          m_vViewDirection;                        // +0x028 the camera's normalized view direction
                                                                   //        (CGame::PrepareSceneRendering)
     D3DCAPS9             m_caps;                                  // +0x034 the device caps (InitDeviceCaps)

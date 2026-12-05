@@ -35,7 +35,7 @@ void SActiveEffect::StopChildEffects()
     for (LVector<SEffectSlot>::Type::iterator it = pChildren->begin(); it != pChildren->end(); ++it)
     {
         if (it->pEffect)
-            it->pEffect->vfptr->SetLoop(it->pEffect, 0);
+            it->pEffect->SetLoop(0);
     }
 }
 
@@ -53,13 +53,13 @@ int SActiveEffect::UpdateChildEffects()
         {
             child.fade.Update(g_fElapsedTime);
             if (child.pEffect)
-                child.pEffect->vfptr->SetAlpha(child.pEffect, (BYTE)child.fade.wAlpha);
+                child.pEffect->SetAlpha((BYTE)child.fade.wAlpha);
             if (child.fade.bDone)
             {
                 // Faded out: the effect is released.
                 if (child.pEffect)
                 {
-                    child.pEffect->vfptr->Release(child.pEffect);
+                    child.pEffect->Release();
                     child.pEffect = NULL;
                 }
                 continue;
@@ -73,9 +73,9 @@ int SActiveEffect::UpdateChildEffects()
             D3DXMATRIX matTransform;
             D3DXMatrixIdentity(&matTransform);
             ComputeAttachedEffectTransform(pModel, child.pTarget, &matTransform);
-            child.pEffect->vfptr->SetTransform(child.pEffect, &matTransform);
+            child.pEffect->SetTransform(&matTransform);
         }
-        if (child.pEffect->vfptr->Update(child.pEffect, g_nFrameTickDelta))
+        if (child.pEffect->Update(g_nFrameTickDelta))
             bRunning = 1;
         else
             child.pEffect = NULL;   // the effect ended (not released here)
@@ -91,7 +91,7 @@ void SActiveEffect::RenderChildEffects()
     for (LVector<SEffectSlot>::Type::iterator it = pChildren->begin(); it != pChildren->end(); ++it)
     {
         if (it->pEffect)
-            it->pEffect->vfptr->Render(it->pEffect);
+            it->pEffect->Render();
     }
 }
 
@@ -109,7 +109,7 @@ void SActiveEffect::ClearChildEffects()
         for (LVector<SEffectSlot>::Type::iterator it = pChildren->begin(); it != pChildren->end(); ++it)
         {
             if (it->pEffect)
-                it->pEffect->vfptr->Release(it->pEffect);
+                it->pEffect->Release();
         }
         delete pChildren;   // the vector's buffer (0x402AE0), then the vector object (free)
         pChildren = NULL;

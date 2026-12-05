@@ -4,7 +4,9 @@
 #include <string.h>
 
 #include "CEFController.h"
+#include "CEFUpdater.h"
 #include "CEEMemSaveArchive.h"
+#include "EFGlobal.h"         // ReleaseEFAnimation
 #include "IEESaveArchive.h"
 #include "SEERuntimeClass.h"
 #include "SEETypeRegistry.h"
@@ -13,9 +15,6 @@
 #include "GFXFileManager/JArchiveFm.h"
 
 class CPrimAnimation;
-
-// 0xCB72A0 (EasyFx animation cache, unported): drop one reference of an animation.
-extern void ReleaseEFAnimation(CPrimAnimation* pAnimation);
 
 // 0xCC2440: the registry name of a controller's class.
 static const LString& GetControllerName(CEFController* pController)
@@ -213,6 +212,19 @@ void CEFStoredObject::EvaluatePrograms()
     m_transformProgram.EvaluateSources();
 }
 
+// 0xCC20B0
+CEFUpdater* CEFStoredObject::InstantiateUpdater(CEFEffect* pEffect)
+{
+    CEFUpdater* pUpdater = CEFUpdater::Allocate();
+    pUpdater->m_pStoredObject = this;
+    pUpdater->m_pEffect = pEffect;
+    pUpdater->m_pGroupTailSnapshot = NULL;
+    pUpdater->m_pElementTailSnapshot = NULL;
+    for (CEFStoredObject* pChild = m_children.GetHead(); pChild; pChild = m_children.GetNext(pChild))
+        pUpdater->m_children.Append(pChild->InstantiateUpdater(pEffect));
+    return pUpdater;
+}
+
 // 0xCC3A10
 CEFStoredObject* CEFStoredObject::AddChild()
 {
@@ -242,7 +254,11 @@ void CEFStoredObject::Load(CJArchiveFm* pArchive)
             char szFileName[260];
             memset(szMessage, 0, sizeof(szMessage));
             pArchive->m_pFileManager->GetFileName(pArchive->m_hFile, szFileName, sizeof(szFileName));
-            sprintf_s(szMessage, sizeof(szMessage), "%s", szFileName);
+            // 0xE0FB5C (CP949): "%s file has an error. Delete it!!"
+            sprintf_s(szMessage, sizeof(szMessage),
+                      "%s \xc6\xc4\xc0\xcf\xbf\xa1 \xbf\xc0\xb7\xf9\xb0\xa1 \xc0\xd6\xbd\xc0\xb4\xcf\xb4\xd9. "
+                      "\xbb\xe8\xc1\xa6 \xbf\xe4\xb8\xc1!!",
+                      szFileName);
             MessageBoxA(NULL, szMessage, "Error!", MB_OK);
 
             char szDirectory[260];

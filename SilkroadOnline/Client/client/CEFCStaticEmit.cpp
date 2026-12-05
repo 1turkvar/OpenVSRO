@@ -12,11 +12,11 @@ const SEERuntimeClass CEFCStaticEmit::classCEFCStaticEmit =
 CEFCStaticEmit::CEFCStaticEmit()
 {
     m_pSourceSettings = NULL;
-    m_settings.dwValue0 = 0;
-    m_settings.dwValue1 = 1;
-    m_settings.dwValue2 = 1;
-    m_settings.dwValue3 = 1;
-    m_settings.fValue4 = 1.0f;
+    m_settings.nStartFrame = 0;
+    m_settings.nDuration = 1;
+    m_settings.nInterval = 1;
+    m_settings.nMaxCount = 1;
+    m_settings.fCountPerEmit = 1.0f;
 }
 
 // 0xCBB090

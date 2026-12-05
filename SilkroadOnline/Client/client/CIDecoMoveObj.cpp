@@ -178,7 +178,7 @@ BOOL CIDecoMoveObj::UpdateEffects()
 {
     if (m_effect.pModel)
         m_effect.pModel->Update(g_dwElapsedTime, 1, 0.0f);
-    return !m_effect.pEffect || m_effect.pEffect->vfptr->Update(m_effect.pEffect, g_nFrameTickDelta);
+    return !m_effect.pEffect || m_effect.pEffect->Update(g_nFrameTickDelta);
 }
 
 // 0xA49D50
@@ -204,7 +204,7 @@ void CIDecoMoveObj::UpdateParticleMovement()
     if (trajectory.Update(g_dwElapsedTime))
     {
         if (m_effect.pEffect)
-            m_effect.pEffect->vfptr->SetPosition(m_effect.pEffect, &trajectory.vPos);
+            m_effect.pEffect->SetPosition(reinterpret_cast<const D3DXVECTOR3*>(&trajectory.vPos));
         UpdateEffects();
         return;
     }
@@ -270,7 +270,7 @@ void CIDecoMoveObj::UpdateSingleTargetMovement()
         // Arrived: a faded-out effect of a fading entry is released.
         if (m_effect.pPhase->wColumn0C > 0 && m_effect.fade.bDone && m_effect.pEffect)
         {
-            m_effect.pEffect->vfptr->Release(m_effect.pEffect);
+            m_effect.pEffect->Release();
             m_effect.pEffect = NULL;
         }
     }
@@ -302,7 +302,7 @@ void CIDecoMoveObj::UpdateSingleTargetMovement()
             else
             {
                 if (m_effect.pEffect)
-                    m_effect.pEffect->vfptr->SetLoop(m_effect.pEffect, 0);
+                    m_effect.pEffect->SetLoop(0);
                 m_effect.StopChildEffects();
             }
         }
@@ -356,13 +356,13 @@ void CIDecoMoveObj::UpdateSingleTargetMovement()
     int bRunning = 0;
     if (m_effect.pEffect)
     {
-        if (m_effect.pEffect->vfptr->Update(m_effect.pEffect, g_nFrameTickDelta))
+        if (m_effect.pEffect->Update(g_nFrameTickDelta))
         {
             bRunning = 1;
         }
         else
         {
-            m_effect.pEffect->vfptr->Release(m_effect.pEffect);
+            m_effect.pEffect->Release();
             m_effect.pEffect = NULL;
         }
     }
@@ -415,7 +415,7 @@ void CIDecoMoveObj::UpdateMultipleTargetMovement()
         m_bStopped = 1;
         m_effect.StopChildEffects();
         if (m_effect.pEffect)
-            m_effect.pEffect->vfptr->SetLoop(m_effect.pEffect, 0);
+            m_effect.pEffect->SetLoop(0);
         if ((short)m_effect.pPhase->wColumn0C < 0)
         {
             RemoveEntity(this);
@@ -448,7 +448,7 @@ void CIDecoMoveObj::Initialize(CICharactor* pOwner, const SSkillEffectPhase* pPh
     {
         LoadEffect(pPhase, pOwner);
         if (m_effect.pEffect)
-            m_effect.pEffect->vfptr->SetLoop(m_effect.pEffect, 1);
+            m_effect.pEffect->SetLoop(1);
     }
 
     m_target.wRegionID = wTargetRegionId;
@@ -550,7 +550,7 @@ void CIDecoMoveObj::Update()
     {
         m_effect.fade.Update(g_fElapsedTime);
         if (m_effect.pEffect)
-            m_effect.pEffect->vfptr->SetAlpha(m_effect.pEffect, (BYTE)m_effect.fade.wAlpha);
+            m_effect.pEffect->SetAlpha((BYTE)m_effect.fade.wAlpha);
     }
 
     (this->*m_pfnMove)();
@@ -567,13 +567,13 @@ void CIDecoMoveObj::Update()
                                                  static_cast<CICharactor*>(g_pEntityManager->FindEntity(m_dwAttackerId)));
         if (trail.pEffect)
         {
-            trail.pEffect->vfptr->SetLoop(trail.pEffect, 1);
+            trail.pEffect->SetLoop(1);
             D3DXMATRIX matTransform;
             D3DXMatrixRotationY(&matTransform, m_fYaw);   // 0x43CDA0
             matTransform._41 = m_vWorldPos.x;
             matTransform._42 = m_vWorldPos.y;
             matTransform._43 = m_vWorldPos.z;
-            trail.pEffect->vfptr->SetTransform(trail.pEffect, &matTransform);
+            trail.pEffect->SetTransform(&matTransform);
             m_effect.EnsureChildStorage();
             m_effect.pChildren->push_back(trail);
         }

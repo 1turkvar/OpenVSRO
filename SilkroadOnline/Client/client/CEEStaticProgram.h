@@ -19,6 +19,10 @@ public:
     // 0xCA6C70 (vslot 2): one new command per source (NULL for a source without a type).
     virtual void RebuildCommands();
 
+    // 0xCA3510: run every command on pTarget (the effect updater), in order. A source without a type
+    // has a NULL command, which is not checked.
+    void Execute(void* pTarget);
+
 public:
     LList<IEECommand*>::Type m_commands;    // +0x18 released with free()
 };

@@ -16,7 +16,7 @@
 #include "SSkillLight.h"
 #include "SCharLodData.h"
 #include "Data/CCharacterData.h"                // SCharacterRecord
-#include "SEffectManagerView.h"
+#include "IEasyFxSystem.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_nFrameTickDelta
 #include "CIDecoSkill.h"
 
@@ -106,8 +106,8 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
             effect.pTarget  = NULL;
             effect.byFlag30 = 0;
 
-            SEffectManagerView* pEffects = g_GlobalObj.GetEffectManager();
-            pEffects->vfptr->CreateEffect(pEffects, pEffectFile, &effect.pEffect);
+            IEasyFxSystem* pEffects = g_GlobalObj.GetEffectManager();
+            pEffects->CreateEffect(pEffectFile, &effect.pEffect);
 
             // The attacker's model transform; the effect origin goes into its translation row.
             D3DXMATRIX matTransform =
@@ -120,7 +120,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
             matTransform._41 = vOrigin.x;
             matTransform._42 = vOrigin.y;
             matTransform._43 = vOrigin.z;
-            effect.pEffect->vfptr->SetTransform(effect.pEffect, &matTransform);
+            effect.pEffect->SetTransform(&matTransform);
             m_listEffects.push_back(effect);
 
             if (pSkillRow)
@@ -141,7 +141,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
                 {
                     effect.pTarget = NULL;
                     pEffects = g_GlobalObj.GetEffectManager();
-                    pEffects->vfptr->CreateEffect(pEffects, pHitEffectFile, &effect.pEffect);
+                    pEffects->CreateEffect(pHitEffectFile, &effect.pEffect);
                     if (pEffectPos)
                         vOrigin = *pEffectPos;
                     else
@@ -149,7 +149,7 @@ void CIDecoDamageEffect::InitializeDamageEffects(const SSkillEffectDef* pSkillRo
                     matTransform._41 = vOrigin.x;
                     matTransform._42 = vOrigin.y;
                     matTransform._43 = vOrigin.z;
-                    effect.pEffect->vfptr->SetTransform(effect.pEffect, &matTransform);
+                    effect.pEffect->SetTransform(&matTransform);
                     m_listEffects.push_back(effect);
                 }
             }
@@ -259,15 +259,15 @@ int CIDecoDamageEffect::IsRunning()
 
     for (LList<SActiveEffect>::Type::iterator it = m_listEffects.begin(); it != m_listEffects.end(); )
     {
-        SEffectInstanceView* pEffect = it->pEffect;
-        pEffect->vfptr->SetAlpha(pEffect, 255);
-        if (pEffect->vfptr->Update(pEffect, g_nFrameTickDelta))
+        IEasyFxEffect* pEffect = it->pEffect;
+        pEffect->SetAlpha(255);
+        if (pEffect->Update(g_nFrameTickDelta))
         {
             ++it;
         }
         else
         {
-            pEffect->vfptr->Release(pEffect);
+            pEffect->Release();
             it = m_listEffects.erase(it);
         }
     }
@@ -278,5 +278,5 @@ int CIDecoDamageEffect::IsRunning()
 void CIDecoDamageEffect::Draw()
 {
     for (LList<SActiveEffect>::Type::iterator it = m_listEffects.begin(); it != m_listEffects.end(); ++it)
-        it->pEffect->vfptr->Render(it->pEffect);
+        it->pEffect->Render();
 }

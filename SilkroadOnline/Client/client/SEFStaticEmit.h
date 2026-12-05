@@ -8,11 +8,11 @@
 // float, read and written as one block. Defaults (CEFCStaticEmit) {0, 1, 1, 1, 1.0f}.
 struct SEFStaticEmit
 {
-    DWORD   dwValue0;   // +00
-    DWORD   dwValue1;   // +04
-    DWORD   dwValue2;   // +08
-    DWORD   dwValue3;   // +0C
-    float   fValue4;    // +10
+    int     nStartFrame;    // +00 first frame of the emission (frame of the source element)
+    int     nDuration;      // +04 frames the emission lasts
+    int     nInterval;      // +08 frames between two emissions (<= 0: none)
+    int     nMaxCount;      // +0C elements a group emits at most
+    float   fCountPerEmit;  // +10 elements per emission (fractions accumulate)
 };
 
 C_ASSERT(sizeof(SEFStaticEmit) == 0x14);

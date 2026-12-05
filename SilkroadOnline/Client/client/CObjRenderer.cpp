@@ -125,9 +125,9 @@ void CObjRenderer::InvalidateDeviceObjects()
         delete m_pTexturedVB;
         m_pTexturedVB = NULL;
     }
-    SEffectManagerView* pEffectManager = g_GlobalObj.GetEffectManager();
+    IEasyFxSystem* pEffectManager = g_GlobalObj.GetEffectManager();
     if (pEffectManager)
-        pEffectManager->vfptr->InvalidateDeviceObjects(pEffectManager);
+        pEffectManager->InvalidateDeviceObjects();
     m_visibleChecker.ReleaseQuery();
 }
 
@@ -172,9 +172,9 @@ BOOL CObjRenderer::RestoreDeviceObjects()
         }
     }
 
-    SEffectManagerView* pEffectManager = g_GlobalObj.GetEffectManager();
+    IEasyFxSystem* pEffectManager = g_GlobalObj.GetEffectManager();
     if (pEffectManager)
-        pEffectManager->vfptr->RestoreDeviceObjects(pEffectManager);
+        pEffectManager->RestoreDeviceObjects();
     g_GlobalObj.SetOcclusionQueryAvailable(m_visibleChecker.CreateQuery() ? TRUE : FALSE);
     ResetShaderConstants();
     return TRUE;
