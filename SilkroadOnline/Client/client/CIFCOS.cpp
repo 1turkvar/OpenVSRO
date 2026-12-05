@@ -1,4 +1,5 @@
 #include "CIFCOS.h"
+#include "CIFCOSSetup.h"
 #include "CIFSelectableArea.h"
 #include "CIFCOSInfo.h"
 #include "CIFCOSInventory.h"
@@ -20,8 +21,6 @@ SGWndRuntimeClass g_CIFCOSRuntimeClass("CIFCOS", CIFCOS::CreateObject, CIFCOS::D
 extern BYTE g_CIFCOSMessageMap_DBA074;
 
 // --- unported callees ---
-// CIFCOSSetup (control 123): show the COS dwCosId.
-extern void   (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);   // 0x7A8290
 
 namespace
 {
@@ -202,7 +201,7 @@ void CIFCOS::ShowSetupWindow(BYTE bShow)
         m_resource.CreateControlsFromLayout(LString("COSSetupWnd"), this);
         m_pSetupWnd = m_resource.FindValueByKey(CONTROL_SETUP, true);
     }
-    CIFCOSSetup_SetPet(m_pSetupWnd, m_dwCosId);
+    static_cast<CIFCOSSetup*>(m_pSetupWnd)->SetPet(m_dwCosId);
 }
 
 // 0x79FE10

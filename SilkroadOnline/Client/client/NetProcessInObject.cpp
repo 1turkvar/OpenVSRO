@@ -1,6 +1,7 @@
 // NetProcessInObject.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInObject.cpp): the CNetProcessIn handlers
 // of the object spawns and the multi-message transfers collected in the chunk stream.
 #include "Landscape/MapEngine/SWorld.h"   // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "CIFCOSSetup.h"
 #include "CIFSlotWithHelp.h"            // ResetAllSlotAlpha
 #include "CNetProcessIn.h"
 #include "CIFMagicStateBoard.h"
@@ -73,8 +74,6 @@
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
 // --- unported callees ---
-// 0x7A8290 (CIFCOSSetup, index SetPet): show the settings of the pet dwCosId.
-extern void (__thiscall* CIFCOSSetup_SetPet)(CIFWnd* pSetup, DWORD dwCosId);                     // 0x7A8290
 class CIFAction;                        // unported
 extern void (__thiscall* CIFAction_SetActionIcon)(CIFAction* pAction, int nIcon);                 // 0x6A3FB0
 // 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
@@ -308,8 +307,6 @@ namespace
     const BYTE  COS_UPDATE_REFERENCE    = 7;
     const int   CONTROL_PLAYER_MINI_INFO = 11;      // CGInterface child: CIFPlayerMiniInfo
 
-    // The pet window's setup page (CIFCOSSetup, unported): the pet it shows (inline getter 0x7A83D0).
-    struct SCosSetupWndView { BYTE abyIFWnd[0x36C]; DWORD dwCosId; };
 
     // An avatar / time-limited equipment (TypeID 3-1-13 / 3-1-14): it only changes the item visuals.
     bool IsAvatarItem(const SObjectDefinition* pItem)
@@ -1312,8 +1309,8 @@ void CNetProcessIn::OnPetStateUpdate(CMsgStreamBuffer* pMsg)
         if ( *pCosWnd->GetCosId(&dwShownCosId) != dwCosId || !pCosWnd->IsSetupWindowVisible() )
             return;
         CIFWnd* pSetup = pCosWnd->GetSetupWnd();
-        if ( reinterpret_cast<SCosSetupWndView*>(pSetup)->dwCosId == dwCosId )   // inline 0x7A83D0
-            CIFCOSSetup_SetPet(pSetup, dwCosId);
+        if ( static_cast<CIFCOSSetup*>(pSetup)->GetCosId() == dwCosId )
+            static_cast<CIFCOSSetup*>(pSetup)->SetPet(dwCosId);
     }
     else if ( byKind == PET_STATE_GOLD_PET )
     {

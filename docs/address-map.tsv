@@ -35294,3 +35294,18 @@ sro_client	0x65c540	sub_65C540	CAlramGuideMgrWnd::HasGuideWindow
 sro_client	0x65c6f0	sub_65C6F0	CAlramGuideMgrWnd::GetOrCreateGuideWindow
 sro_client	0x65c870	sub_65C870	CAlramGuideMgrWnd::RemoveGuideWindow
 sro_client	0x65c900	sub_65C900	CAlramGuideMgrWnd::~CAlramGuideMgrWnd (scalar deleting)
+sro_client	0x7a8230	sub_7A8230	CIFCOSSetup::CIFCOSSetup
+sro_client	0x7a8270	sub_7A8270	CIFCOSSetup::~CIFCOSSetup
+sro_client	0x7a8630	sub_7A8630	CIFCOSSetup::CreateObject
+sro_client	0x7a8200	sub_7A8200	CIFCOSSetup::DestroyObject
+sro_client	0x7a8260	sub_7A8260	CIFCOSSetup::GetClassMetadataAddress
+sro_client	0x7a8620	sub_7A8620	CIFCOSSetup::GetClassMetadataValue
+sro_client	0x7a8220	sub_7A8220	CIFCOSSetup::GetSharedDispatchMetadata
+sro_client	0x7a86c0	sub_7A86C0	CIFCOSSetup::OnCreate
+sro_client	0x7a8290	sub_7A8290	CIFCOSSetup::SetPet
+sro_client	0x7a83e0	sub_7A83E0	CIFCOSSetup::OnPickupOptionChanged
+sro_client	0x7a84c0	sub_7A84C0	CIFCOSSetup::OnItemFilterChanged
+sro_client	0x7a85c0	sub_7A85C0	CIFCOSSetup::ApplySettings
+sro_client	0x7a8600	sub_7A8600	CIFCOSSetup::ResetSettings
+sro_client	0x7a86a0	sub_7A86A0	CIFCOSSetup::~CIFCOSSetup (scalar deleting)
+sro_client	0x7a83d0	sub_7A83D0	CIFCOSSetup::GetCosId

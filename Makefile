@@ -1827,6 +1827,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBuffViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInventory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSSetup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCommunity.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
