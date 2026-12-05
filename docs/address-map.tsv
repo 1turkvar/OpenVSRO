@@ -33367,3 +33367,28 @@ sro_client	0x415600	sub_415600	CRegionMeshCache::Find
 sro_client	0x415660	sub_415660	CRegionMeshCache::Acquire
 sro_client	0x415760	sub_415760	CRegionMeshCache::Release
 sro_client	0x4158e0	sub_4158E0	CRegionMeshCache::FlushUnused
+sro_client	0x4260c0	sub_4260C0	CMapLoader::~CMapLoader (scalar deleting)
+sro_client	0x426270	sub_426270	CMapLoader::~CMapLoader
+sro_client	0x4263e0	sub_4263E0	CMapLoader::LoadMapInfo
+sro_client	0x426450	sub_426450	CMapLoader::LoadObjectInfo
+sro_client	0x426810	sub_426810	CMapLoader::LoadObjectExtInfo
+sro_client	0x426cf0	sub_426CF0	CMapLoader::FindNvmObject
+sro_client	0x426fe0	sub_426FE0	CMapLoader::LoadDungeonInfo
+sro_client	0x4277b0	sub_4277B0	CMapLoader::LoadTile2D
+sro_client	0x427cc0	sub_427CC0	CMapLoader::Initialize
+sro_client	0x428970	sub_428970	CMapLoader::InitDirectionTable
+sro_client	0x4289e0	sub_4289E0	CMapLoader::GetDirection
+sro_client	0x429340	sub_429340	CMapLoader::Clear
+sro_client	0x4295f0	sub_4295F0	CMapLoader::GetDungeonInfo(const std::string*)
+sro_client	0x429670	sub_429670	CMapLoader::GetDungeonInfo(WORD)
+sro_client	0x4296f0	sub_4296F0	CMapLoader::IsRegionBitSet
+sro_client	0x429780	sub_429780	CMapLoader::LoadTerrainMesh
+sro_client	0x4298e0	sub_4298E0	CMapLoader::AcquireDungeonMesh(WORD)
+sro_client	0x429960	sub_429960	CMapLoader::AcquireDungeonMesh(const std::string*, WORD, BOOL)
+sro_client	0x42b8b0	sub_42B8B0	CMapLoader::LoadInstance
+sro_client	0x42bab0	sub_42BAB0	CMapLoader::ReleaseInstance
+sro_client	0x42bc00	sub_42BC00	CMapLoader::LoadCompoundMesh
+sro_client	0x42bed0	sub_42BED0	CMapLoader::LoadDungeonMesh
+sro_client	0x42c4a0	sub_42C4A0	CMapLoader::LoadResourceMesh
+sro_client	0x42cbc0	sub_42CBC0	CMapLoader::LoadBmsMesh
+sro_client	0x42e020	sub_42E020	CNavObjMeshCache::AcquireEx
