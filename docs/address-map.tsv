@@ -29738,3 +29738,4 @@ sro_client	0x6ab410	sub_6AB410	CIFSkill::CreateObject
 sro_client	0x9c0c80	sub_9C0C80	SPlayerSkillLists::HasRequiredMastery
 sro_client	0x9c0e30	sub_9C0E30	SPlayerSkillLists::GetWithdrawableLevelCount
 sro_client	0x9c1370	sub_9C1370	SPlayerSkillLists::GetTotalMasteryLevel
+sro_client	0x800a10	sub_800A10	CIFMagicStateBoard::BuildHoveredStateTooltip

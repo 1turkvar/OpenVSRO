@@ -4,6 +4,14 @@
 #include "CIFBuffViewer.h"                      // GetStateIconPath
 #include "CIFMessageBox.h"
 #include "CIFHelperBubbleWindow.h"
+#include "CCharacterDependentData.h"             // g_charDependentData
+#include "STrainingCampMember.h"
+#include "STrainingCampValue.h"
+#include "STrainingCampInfo.h"
+#include "SGroupWorldConfig.h"
+#include "SBufStatusEntry.h"                    // LookupBufStatusByName
+#include "CGame.h"                              // g_Game (its settings' language)
+#include "Data/SSkillTooltipInfo.h"
 #include "CICPlayer.h"                          // g_pLocalPlayer, g_dwLocalPlayerGID
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CMessageBoxManager.h"
@@ -21,7 +29,9 @@
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
-#include <stdio.h>                              // swprintf_s
+#include <stdio.h>                              // swprintf_s, vswprintf_s
+#include <stdarg.h>                             // va_list
+#include <string.h>                             // memset
 #include <stdlib.h>                             // free
 #include <new>                                  // placement new, operator new
 
@@ -32,26 +42,22 @@ SGWndRuntimeClass g_CIFMagicStateBoardRuntimeClass("CIFMagicStateBoard", CIFMagi
                                                    sizeof(CIFMagicStateBoard), 0);
 
 // --- unported callees ---
-// 0x800A10 (12790 bytes, not ported yet): the tooltip text of the hovered icon into the bubble.
-extern CIFWnd* (__thiscall* CIFMagicStateBoard_BuildHoveredStateTooltip)(CIFMagicStateBoard* pBoard,
-                                                                          CIFHelperBubbleWindow* pBubble); // 0x800A10
 // 0x77BA50 (free, index GetTimeThresholds): the two hour thresholds of the Vietnam fatigue condition.
 extern const BYTE* (__cdecl* GetTimeThresholds)();                                         // 0x77BA50
-// 0x82F2B0 (free, index LookupBufStatusByName; stdcall): the buff-status entry named *pName; its byte
-// +0x2C is the count RefreshSkillStateCount reads (dwCode is not read).
-struct SBufStatusCountView
-{
-    BYTE abyHead[0x2C];
-    BYTE byCount;           // +0x2C
-};
-extern SBufStatusCountView* (__stdcall* LookupBufStatusCount)(DWORD dwCode, const LString* pName); // 0x82F2B0
-// The data CGInterface::FindOwnedData keeps for a special state of kind 12 (owner unresolved).
+// The data CGInterface::FindOwnedData keeps for a special state of kind 12, a server event mission
+// (owner unresolved).
 struct SOwnedTimerData
 {
-    DWORD adwHead[3];
+    DWORD dwMissionId;          // +0x00 the text key SN_SERVER_EVENT_MISSION_<id>
+    DWORD dw04;                 // +0x04
+    DWORD dwRewardType;         // +0x08 1: the experience rewards below
     DWORD dwDurationSeconds;    // +0x0C
     DWORD dwRemainingSeconds;   // +0x10
+    BYTE  byJobExpPercent;      // +0x14
+    BYTE  bySkillExpPercent;    // +0x15
 };
+C_ASSERT(offsetof(SOwnedTimerData, dwRemainingSeconds) == 0x10);
+C_ASSERT(offsetof(SOwnedTimerData, bySkillExpPercent)  == 0x15);
 
 namespace
 {
@@ -87,6 +93,99 @@ namespace
         return g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(L""), LWString(L"UIIT_STT_CONFIRM_BOX"),
                                                   CIFMessageBox::LISTBUTTONS_YES_NO, NULL);
     }
+
+    // --- BuildHoveredStateTooltip ---
+    const BYTE    TOOLTIP_PARTS_ALL         = 7;            // CSkillData::BuildSkillTooltip parts
+    const __int64 ONE_MINUTE_MS             = 60000;
+    const DWORD   COLOR_WHITE               = 0xFFFFFFFF;
+    const DWORD   COLOR_OPERATION_STOP      = 0xFFFF4A4A;
+    const DWORD   LANGUAGE_PREFERRED_ACCESS = 4;            // SClientSettings::dwLanguage of the global service
+
+    const wchar_t* Text(const wchar_t* pszKey)
+    {
+        return g_TextStringManager.GetText(pszKey)->c_str();
+    }
+
+    const wchar_t* Text(const LWString& strKey)
+    {
+        return g_TextStringManager.GetText(strKey)->c_str();
+    }
+
+    // The skills whose tooltip title has no level.
+    const wchar_t* const s_aszNoLevelSkills[] =
+    {
+        L"SN_SKILL_MALL_PRE_APRU_4W",
+        L"SN_SKILL_ASSAULTING_SOILDER",
+        L"SN_SKILL_ELITE_ASSAULTING_SOILDER",
+        L"SN_SKILL_CENTURION",
+        L"SN_SKILL_ASSAULTING_LEADER",
+        L"SN_SKILL_ELITE_IMPERIAL_GUARD",
+        L"SN_SKILL_COMBAT_COMMANDER",
+        L"SN_SKILL_MALL_PET_GROWTH_POTION",
+        L"SN_SKILL_MALL_PET_SKILL_COLD",
+        L"SN_SKILL_MALL_PET_SKILL_FIRE",
+        L"SN_SKILL_MALL_PET_SKILL_LIGHTNING",
+        L"SN_SKILL_MALL_PET_WATCH_CHULHYEN",
+        L"SN_SKILL_MALL_PET_WATCH_AGOL",
+    };
+
+    bool IsNoLevelSkill(const LWString& strName)
+    {
+        for ( int i = 0; i < (int)(sizeof(s_aszNoLevelSkills) / sizeof(s_aszNoLevelSkills[0])); ++i )
+        {
+            if ( strName == s_aszNoLevelSkills[i] )
+                return true;
+        }
+        return false;
+    }
+
+    // The state of list whose icon is (or holds) the hover window; NULL when none.
+    SMagicState* FindHoveredState(CIFMagicStateBoard::StateList& list)
+    {
+        for ( CIFMagicStateBoard::StateList::iterator it = list.begin(); it != list.end(); ++it )
+        {
+            if ( it->pSlot->IsAncestorOf(CGWnd::GetHoverWindow()) )
+                return &*it;
+        }
+        return NULL;
+    }
+
+    // The bubble text of BuildHoveredStateTooltip: a 128-character format buffer, the title (SetTipText)
+    // and the white lines (AddTextLine), " " as the empty separator line.
+    struct STooltipWriter
+    {
+        explicit STooltipWriter(CIFHelperBubbleWindow* pBubble) : m_pBubble(pBubble), m_strSeparator(L" ") {}
+
+        void Format(const wchar_t* pszFormat, ...)
+        {
+            va_list args;
+            va_start(args, pszFormat);
+            vswprintf_s(m_szBuffer, 128, pszFormat, args);
+            va_end(args);
+        }
+        // The formatted buffer as the title / as a line.
+        void Title()
+        {
+            m_strLine.assign(m_szBuffer);
+            m_pBubble->SetTipText(m_strLine, 0, COLOR_WHITE, 1);
+        }
+        void Line(DWORD dwColor = COLOR_WHITE)
+        {
+            m_strLine.assign(m_szBuffer);
+            m_pBubble->AddTextLine(m_strLine, 0, dwColor, 0, 1);
+        }
+        void TitleString(const LWString& strText) { m_pBubble->SetTipText(strText, 0, COLOR_WHITE, 1); }
+        void AddLine(const LWString& strText)     { m_pBubble->AddTextLine(strText, 0, COLOR_WHITE, 0, 1); }
+        void Separator()                          { AddLine(m_strSeparator); }
+
+        CIFHelperBubbleWindow*  m_pBubble;
+        LWString                m_strSeparator;
+        LWString                m_strLine;
+        wchar_t                 m_szBuffer[128];
+
+    private:
+        STooltipWriter& operator=(const STooltipWriter&); // not defined
+    };
 }
 
 // 0x806350
@@ -392,7 +491,371 @@ void CIFMagicStateBoard::ShowStateTooltip()
 // 0x800A10
 CIFWnd* CIFMagicStateBoard::BuildHoveredStateTooltip(CIFHelperBubbleWindow* pBubble)
 {
-    return CIFMagicStateBoard_BuildHoveredStateTooltip(this, pBubble);
+    SMagicState* pState = FindHoveredState(m_listTimed);
+    if ( !pState )
+        pState = FindHoveredState(m_listLower);
+    if ( !pState )
+        return NULL;
+
+    STooltipWriter tip(pBubble);
+    pBubble->ResetBubble();
+    const __int64 llRemaining = pState->llDuration - pState->llElapsed;
+    switch ( pState->byKind )
+    {
+    case SMagicState::KIND_SKILL:
+    {
+        CSkillData* pSkill = g_GlobalDataManager.FindSkillDataOnDemand(pState->dwId);
+        SSkillTooltipInfo info;
+        pSkill->BuildSkillTooltip(TOOLTIP_PARTS_ALL, &info, 1);
+        SSkillRecord* pRecord = pSkill->GetRecord();
+        if ( pState->dwId == SPECIAL_OPERATION_SKILL )
+        {
+            tip.Format(L"%s", Text(pRecord->strUISkillName));
+            tip.Title();
+            tip.Separator();
+            tip.AddLine(*g_TextStringManager.GetText(pRecord->strUISkillToolTip));
+        }
+        else
+        {
+            if ( IsNoLevelSkill(pRecord->strUISkillName) )
+                tip.Format(L"%s", Text(pRecord->strUISkillName));
+            else
+                tip.Format(L"%s %s %d", Text(pRecord->strUISkillName), Text(L"UIIT_STT_LEVEL_LV"),
+                           pRecord->byBasicLevel);
+            tip.Title();
+            if ( pState->pSlot->m_bAdmittance )
+            {
+                tip.Format(L"(%s)", Text(L"UIIT_TOOLTIP_OPERATION_STOP"));
+                tip.Line(COLOR_OPERATION_STOP);
+            }
+            tip.Separator();
+            LWString strDescription(*g_TextStringManager.GetText(pRecord->strUISkillToolTipDesc));
+            if ( !strDescription.empty() )
+            {
+                strDescription.append(L"\n", 1);
+                tip.AddLine(strDescription);
+            }
+            tip.AddLine(info.strEffect);
+        }
+
+        if ( !pState->strName.empty() )
+        {
+            const LWString strTarget = MultiToLWString(pState->strName);
+            tip.Format(L"%s : %s", Text(L"UIIT_STT_TARGETTING"), strTarget.c_str());
+            tip.Line();
+        }
+        if ( pState->llDuration != NO_END )
+        {
+            if ( llRemaining >= ONE_HOUR_MS )
+                tip.Format(L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"),
+                           (int)(llRemaining / ONE_DAY_MS), Text(L"PARAM_DAY"),
+                           (int)(llRemaining % ONE_DAY_MS / ONE_HOUR_MS), Text(L"PARAM_HOUR"),
+                           (int)(llRemaining % ONE_DAY_MS % ONE_HOUR_MS / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"));
+            else if ( llRemaining < ONE_MINUTE_MS )
+                tip.Format(L"%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / 1000),
+                           Text(L"PARAM_SECOND"));
+            else    // the extra PARAM_REMAIN argument has no place in the format
+                tip.Format(L"%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / ONE_MINUTE_MS),
+                           Text(L"PARAM_MINUTE"), (int)(llRemaining % ONE_MINUTE_MS / 1000),
+                           Text(L"PARAM_SECOND"), Text(L"PARAM_REMAIN"));
+            tip.Line();
+        }
+        if ( pRecord->strUISkillName == L"SN_SKILL_MALL_PRE_APRU_GLOBAL_4W"
+          && g_Game.m_settings.dwLanguage == LANGUAGE_PREFERRED_ACCESS )
+        {
+            tip.AddLine(*g_TextStringManager.GetText(L"UIIT_STT_PREMIUM_PREFERRED_GAME_ACCESS "));
+        }
+        break;
+    }
+
+    case 4:     // an item timer
+    {
+        tip.Format(L"%s", Text(g_GlobalDataManager.GetItemData(pState->dwId)->strNameStrID));
+        tip.Title();
+        tip.Separator();
+        if ( pState->llDuration == NO_END )
+            break;
+        const int nDays    = (int)(llRemaining / ONE_DAY_MS);
+        const int nHours   = (int)(llRemaining % ONE_DAY_MS / ONE_HOUR_MS);
+        const int nMinutes = (int)(llRemaining % ONE_DAY_MS % ONE_HOUR_MS / ONE_MINUTE_MS);
+        if ( pState->llDuration / 1000 <= ONE_MINUTE_MS )
+            tip.Format(L"%s: %d%s", Text(L"PARAM_DURA"), (int)(pState->llDuration / ONE_MINUTE_MS),
+                       Text(L"PARAM_MINUTE"));
+        else
+            tip.Format(L"%s: %d%s", Text(L"PARAM_DURA"), (int)(pState->llDuration / ONE_HOUR_MS),
+                       Text(L"PARAM_HOUR"));
+        tip.Line();
+        tip.Separator();
+        if ( llRemaining < ONE_MINUTE_MS )
+            tip.Format(L"%s: %d%s", Text(L"PARAM_REMAINED_PERIOD"), (int)(llRemaining / 1000),
+                       Text(L"PARAM_SECOND"));
+        else
+            tip.Format(L"%s: %d%s %d%s %d%s", Text(L"PARAM_REMAINED_PERIOD"), nDays, Text(L"PARAM_DAY"),
+                       nHours, Text(L"PARAM_HOUR"), nMinutes, Text(L"PARAM_MINUTE"));
+        tip.Line();
+        break;
+    }
+
+    case SMagicState::KIND_PREMIUM_ITEM:
+    {
+        tip.Format(L"%s", Text(g_GlobalDataManager.GetItemData(pState->dwId)->strNameStrID));
+        tip.Title();
+        tip.Separator();
+        if ( pState->llDuration != NO_END )
+        {
+            tip.Format(L"%s: %d%s", Text(L"PARAM_REMAINED_PERIOD"), (int)(llRemaining / ONE_DAY_MS),
+                       Text(L"PARAM_DAY"));
+            tip.Line();
+            tip.Format(L"(%d%s %d%s %d%s)", (int)(llRemaining / ONE_DAY_MS), Text(L"PARAM_DAY"),
+                       (int)(llRemaining % ONE_DAY_MS / ONE_HOUR_MS), Text(L"PARAM_HOUR"),
+                       (int)(llRemaining % ONE_DAY_MS % ONE_HOUR_MS / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"));
+            tip.Line();
+        }
+        if ( pState->llSecondTotal == NO_END )
+            break;
+        // The two pausable timers: the one carried over from the previous day and today's.
+        const DWORD dwTotal = pState->dwSecondTimer + pState->dwFirstTimer;
+        if ( dwTotal < ONE_MINUTE_MS )
+        {
+            tip.Format(L"%s: %d%s", Text(L"PARAM_REMAINED_TIME"), (int)(dwTotal / 1000), Text(L"PARAM_SECOND"));
+            tip.Line();
+            // The previous day's seconds are always shown as 0.
+            tip.Format(L"(%s %d%s + %s %d%s)", Text(L"PARAM_PREVIOUS_DAY"), 0, Text(L"PARAM_SECOND"),
+                       Text(L"PARAM_TODAY"), (int)(pState->dwFirstTimer / 1000), Text(L"PARAM_SECOND"));
+        }
+        else
+        {
+            tip.Format(L"%s: %d%s", Text(L"PARAM_REMAINED_TIME"), (int)(dwTotal / ONE_MINUTE_MS),
+                       Text(L"PARAM_MINUTE"));
+            tip.Line();
+            tip.Format(L"(%s %d%s + %s %d%s)", Text(L"PARAM_PREVIOUS_DAY"),
+                       (int)(pState->dwSecondTimer / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"), Text(L"PARAM_TODAY"),
+                       (int)(pState->dwFirstTimer / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"));
+        }
+        tip.Line();
+        break;
+    }
+
+    case SMagicState::KIND_COMPOSITE:
+    case 13:
+    {
+        tip.Format(L"%s", Text(g_GlobalDataManager.GetItemData(pState->dwId)->strNameStrID));
+        tip.Title();
+        tip.Separator();
+        if ( llRemaining < ONE_MINUTE_MS )
+            tip.Format(L"%s: %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / 1000),
+                       Text(L"PARAM_SECOND"));
+        else
+            tip.Format(L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / ONE_DAY_MS),
+                       Text(L"PARAM_DAY"), (int)(llRemaining % ONE_DAY_MS / ONE_HOUR_MS), Text(L"PARAM_HOUR"),
+                       (int)(llRemaining % ONE_DAY_MS % ONE_HOUR_MS / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"));
+        tip.Line();
+        // The uses left of the skill states this item grants ("name: count unit").
+        for ( SkillStateMap::iterator it = m_mapSkillStates.begin(); it != m_mapSkillStates.end(); ++it )
+        {
+            const SMagicSkillState* pSkillState = it->second;
+            if ( pSkillState->dwValue != pState->dwId )
+                continue;
+            tip.Format(L"%s: ", Text(g_GlobalDataManager.GetItemData(pSkillState->dwKey)->strNameStrID));
+            LWString strUses(tip.m_szBuffer);
+            tip.Format(L"%d%s", pSkillState->byCount, Text(L"UIIT_STT_UNIT"));
+            strUses.append(tip.m_szBuffer);
+            tip.AddLine(strUses);
+        }
+        break;
+    }
+
+    case 6:     // the speciality (trade) time
+    case 10:    // an item with a short timer
+    {
+        const __int64 llMinutes = llRemaining / 1000 / 60;
+        const int     nSeconds  = (int)(llRemaining / 1000 % 60);
+        const wchar_t* pszLabel = Text(L"UIIT_STT_ICON_SPECIALITY_TIME");
+        if ( pState->byKind == 10 )
+        {
+            tip.Format(L"%s", Text(g_GlobalDataManager.GetItemData(pState->dwId)->strNameStrID));
+            tip.Title();
+            tip.Separator();
+            pszLabel = Text(L"UIIT_STT_REMAIN_TIME");
+        }
+        if ( llRemaining <= ONE_MINUTE_MS )
+            tip.Format(L"%s: %d%s", pszLabel, nSeconds, Text(L"PARAM_SECOND"));
+        else
+            tip.Format(L"%s: %d%s %d%s", pszLabel, (int)llMinutes, Text(L"PARAM_MINUTE"), nSeconds,
+                       Text(L"PARAM_SECOND"));
+        if ( pState->byKind == 6 )
+            tip.Title();
+        else
+            tip.Line();
+        break;
+    }
+
+    case 11:    // a safe trade in progress
+        tip.TitleString(*g_TextStringManager.GetText(L"UIIT_STT_SAFETRADE_PROGRESS"));
+        break;
+
+    case 9:     // the Vietnam fatigue system
+    {
+        const int nHours   = (int)(llRemaining / ONE_HOUR_MS);
+        const int nMinutes = (int)(llRemaining % ONE_HOUR_MS / ONE_MINUTE_MS);
+        LWString strText;   // stays empty for another id
+        if ( pState->dwId == 0 )
+            strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_TOOLTIP_100"));
+        else if ( pState->dwId == 1 )
+            strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_TOOLTIP_50"));
+        else if ( pState->dwId == 2 )
+            strText.assign(*g_TextStringManager.GetText(L"UIIT_MSG_VIETNAM_MRSYSTEM_TOOLTIP_0"));
+        tip.TitleString(strText);
+        if ( pState->dwId != 2 )
+        {
+            tip.Separator();
+            tip.Format(L"%s: %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), nHours, Text(L"PARAM_HOUR"), nMinutes,
+                       Text(L"PARAM_MINUTE"));
+            tip.Line();
+        }
+        break;
+    }
+
+    case SMagicState::KIND_TC_BUFF:
+    case 8:     // the training camp buffs: saved (7) / reserved (8)
+    {
+        const int nHours   = (int)(llRemaining / ONE_HOUR_MS);
+        const int nMinutes = (int)(llRemaining % ONE_HOUR_MS / ONE_MINUTE_MS);
+        tip.Format(L"%s", Text(pState->byKind == SMagicState::KIND_TC_BUFF ? L"UIIT_CTL_TC_SAVE_BUFF"
+                                                                            : L"UIIT_CTL_TC_RESERVE_BUFF"));
+        tip.Title();
+        tip.Separator();
+        tip.Format(L"%s: %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), nHours, Text(L"PARAM_HOUR"), nMinutes,
+                   Text(L"PARAM_MINUTE"));
+        tip.Line();
+        if ( pState->byKind == 8 )
+        {
+            STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByKey(pState->dwId);
+            if ( !pMember )
+                break;
+            if ( !(pMember->strName == g_charDependentData.GetTrainingCamp()->strName) )
+            {
+                tip.Format(L"%s: %s", Text(L"UIIT_STT_LETTER_SENDER"), pMember->strName.c_str());
+                tip.Line();
+            }
+            STrainingCampValue* pValue = g_charDependentData.FindTrainingCampValue(pState->dwId);
+            if ( pValue->dwKey != pState->dwId )
+                break;
+            tip.Format(L"%s: %d %s", Text(L"UIIT_CTL_TC_RESERVE_BUFF_POINT"), pValue->dwValue,
+                       Text(L"UIIT_STT_SILKMALL_P_POINT"));
+        }
+        else
+        {
+            tip.Format(L"%s: %d %s", Text(L"UIIT_CTL_TC_SAVE_BUFF_POINT"), g_charDependentData.m_dw300,
+                       Text(L"UIIT_STT_SILKMALL_P_POINT"));
+        }
+        tip.Line();
+        break;
+    }
+
+    case SMagicState::KIND_ABNORMAL:
+    {
+        // "PARAM_<state>" (the name) with the grade, the description and the curse text.
+        LWString strKey(L"PARAM_");
+        const LWString strName(MultiToLWString(GetAbnormalStateInfo(pState->dwId, 1)).c_str());
+        if ( !strName.empty() )
+        {
+            wchar_t szGrade[128];
+            memset(szGrade, 0, sizeof(szGrade));
+            if ( pState->byAbnormalLevel )
+                swprintf_s(szGrade, 128, L" %d %s", pState->byAbnormalLevel, Text(L"UIIT_STT_GRADE"));
+            strKey.append(strName);
+            strKey.assign(*g_TextStringManager.GetText(strKey));
+            strKey.append(szGrade);
+            pBubble->SetTipText(strKey, 0, COLOR_WHITE, 1);
+            if ( const char* pszDescription = GetAbnormalStateInfo(pState->dwId, 2) )
+            {
+                const LWString strDescription = MultiToLWString(pszDescription);
+                swprintf_s(szGrade, 128, L"%s %s", Text(strDescription), Text(L"UIIT_STT_MACROPOTION_ABNORMAL"));
+                tip.AddLine(LWString(szGrade));
+            }
+            strKey.assign(L"DE_UIIT_MSG_STATE_SKILL_CURSING_");
+            strKey.append(strName);
+            tip.Separator();
+            tip.AddLine(*g_TextStringManager.GetText(strKey));
+        }
+        if ( pState->wAbnormalValue > 0 )
+        {
+            tip.Separator();
+            tip.Format(L"%s %d", Text(L"PARAM_POWER"), pState->wAbnormalValue);
+            tip.Line();
+        }
+        if ( pState->llDuration != NO_END )
+        {
+            if ( pState->llDuration < ONE_MINUTE_MS )
+                tip.Format(L"%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / 1000),
+                           Text(L"PARAM_SECOND"));
+            else    // the extra PARAM_REMAIN argument has no place in the format
+                tip.Format(L"%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / ONE_MINUTE_MS),
+                           Text(L"PARAM_MINUTE"), (int)(llRemaining % ONE_MINUTE_MS / 1000),
+                           Text(L"PARAM_SECOND"), Text(L"PARAM_REMAIN"));
+            tip.Line();
+        }
+        break;
+    }
+
+    case 12:    // a server event mission
+    {
+        const SOwnedTimerData* pData = static_cast<const SOwnedTimerData*>(g_pCGInterface->FindOwnedData(pState->dwId));
+        tip.Format(L"SN_SERVER_EVENT_MISSION_%d", pData->dwMissionId);
+        const LWString strMissionKey(tip.m_szBuffer);
+        tip.Format(L"%s\n", Text(strMissionKey));
+        tip.Title();
+        if ( pData->dwRewardType == 1 )
+        {
+            LWString strRewards(L"");
+            if ( pData->byJobExpPercent )
+            {
+                tip.Format(L"%s %d%%", Text(L"UIIT_STT_JOBEXP"), pData->byJobExpPercent);
+                strRewards.append(LWString(tip.m_szBuffer).c_str());
+            }
+            if ( pData->bySkillExpPercent )
+            {
+                tip.Format(pData->byJobExpPercent ? L"\n%s %d%%" : L"%s %d%%", Text(L"PARAM_SEXP"),
+                           pData->bySkillExpPercent);
+                strRewards.append(LWString(tip.m_szBuffer).c_str());
+            }
+            tip.AddLine(strRewards);
+        }
+        if ( pState->llDuration != NO_END )
+        {
+            if ( pState->llDuration < ONE_MINUTE_MS )
+                tip.Format(L"\n%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / 1000),
+                           Text(L"PARAM_SECOND"));
+            else    // the extra PARAM_REMAIN argument has no place in the format
+                tip.Format(L"\n%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / ONE_MINUTE_MS),
+                           Text(L"PARAM_MINUTE"), (int)(llRemaining % ONE_MINUTE_MS / 1000),
+                           Text(L"PARAM_SECOND"), Text(L"PARAM_REMAIN"));
+            tip.Line();
+        }
+        break;
+    }
+
+    case SMagicState::KIND_TIMED_EVENT:
+    {
+        SGroupWorldConfig* pConfig = g_GlobalDataManager.FindRecordAt2132(pState->dwId);
+        tip.Format(L"%s", Text(pConfig->strSubject));
+        tip.Title();
+        tip.Separator();
+        tip.Format(L"%s", Text(pConfig->strExplanation));
+        tip.Line();
+        tip.Separator();
+        tip.Format(L"%s: %d%s %d%s %d%s", Text(L"UIIT_STT_REMAIN_TIME"), (int)(llRemaining / ONE_HOUR_MS),
+                   Text(L"PARAM_HOUR"), (int)(llRemaining % ONE_HOUR_MS / ONE_MINUTE_MS), Text(L"PARAM_MINUTE"),
+                   (int)(llRemaining / 1000 % 60), Text(L"PARAM_SECOND"));
+        tip.Line();
+        break;
+    }
+
+    default:
+        break;
+    }
+    return pState->pSlot;
 }
 
 // 0x7FDA20
@@ -940,12 +1403,14 @@ void CIFMagicStateBoard::RefreshSkillStateCount(DWORD dwRefItemId, DWORD dwKeyIt
     const LString strCode = WideToLString(pKeyItem->GetRecord()->strCodeName);
     const LString strName(strCode.c_str());
     pItem->GetExtra();
-    SBufStatusCountView* pStatus = LookupBufStatusCount(BUFF_STATUS_CODE, &strName);
+    SBufStatusEntry* pStatus = LookupBufStatusByName(BUFF_STATUS_CODE, &strName);
     if ( !pStatus )
         return;
     SkillStateMap::iterator it = m_mapSkillStates.find(dwKeyItemId);
+    // BUG(CL-2148): the count is the first byte of the entry's parameter vector object (+0x2C, the
+    // low byte of its iterator proxy pointer), not one of its parameters.
     if ( it != m_mapSkillStates.end() )
-        it->second->byCount = pStatus->byCount;
+        it->second->byCount = *reinterpret_cast<const BYTE*>(&pStatus->vecParams);
 }
 
 // 0x7FDA70
