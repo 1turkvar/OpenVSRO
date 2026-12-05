@@ -4,6 +4,7 @@
 #include "CIFEdit.h"
 #include "CIFStatic.h"
 #include "CIFTextBox.h"                         // g_pScriptLogTextBox (CGScript.cpp)
+#include "CIFTreeCtrl.h"
 #include "CIFVerticalScroll.h"
 #include "CIFPopupListCtrl.h"
 #include "CICUser.h"
@@ -78,18 +79,12 @@ CIEntity* g_pConsoleRegionDrawer = NULL;
 CGWnd*   g_pConsoleScriptWnd = NULL;
 
 // --- unported callees and globals ---
-extern SGWndRuntimeClass g_CIFTreeCtrlRuntimeClass;   // 0x00EE97A0  CIFTreeCtrl (unported)
 extern SGWndRuntimeClass g_CIFCameraDataWndRuntimeClass;     // 0x00EE7818 CIFCameraDataWnd (unported)
 extern SGWndRuntimeClass g_CIFCameraDataMainWndRuntimeClass; // 0x00EE77F8 CIFCameraDataMainWnd (unported)
 extern SGWndRuntimeClass g_CIFEventGateRuntimeClass;  // 0x00EE9A08  CIFEventGate (unported)
 extern SGWndRuntimeClass g_CIFConsoleObjRuntimeClass; // 0x00EE7888  CIFConsoleObj (unported)
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
-// CIFTreeCtrl (unported): clear the nodes; a node of text pszText under hParent (0: a root), its
-// handle; expand / collapse node hNode.
-extern void (__thiscall* CIFTreeCtrl_ClearNodes)(CIFWnd* pTree);                                     // 0x651AD0
-extern int  (__thiscall* CIFTreeCtrl_AddNode)(CIFWnd* pTree, const wchar_t* pszText, int hParent, int nParam); // 0x651F10
-extern void (__thiscall* CIFTreeCtrl_SetNodeExpanded)(CIFWnd* pTree, int hNode, int bExpand);       // 0x651BD0
 // IFConsole.cpp text helpers (unported): remove the comments of a narrow text in place; the value
 // of a hex digit string.
 extern BOOL StripTextComments(char* pszText, int nParam);                                           // 0x4EFDF0
@@ -1275,7 +1270,7 @@ int CIFConsole::LoadHexByteResourceFile(const LString& strPath, WORD* pwOpcode, 
 }
 
 // 0x54F170
-void CIFConsole::PopulateWidgetTree(CGWnd* pParent, CIFWnd* pTree, int hParent, int bExpand)
+void CIFConsole::PopulateWidgetTree(CGWnd* pParent, CIFTreeCtrl* pTree, DWORD dwParentNode, BOOL bCollapsed)
 {
     LVector<DWORD>::Type vecChildIds;
     pParent->CollectChildWindowIds(&vecChildIds);
@@ -1289,11 +1284,11 @@ void CIFConsole::PopulateWidgetTree(CGWnd* pParent, CIFWnd* pTree, int hParent, 
         swprintf_s(szLine, 512, L"%s[H:%X,R:%X] L:%d, T:%d, R:%d, B:%d, %d%d", strClass.c_str(),
                    pChild->GetWindowId(), pChild->m_nControlId, rc.left, rc.top, rc.right, rc.bottom,
                    pChild->IsVisible() != 0, pChild->m_bEnabled != 0);
-        const int hNode = CIFTreeCtrl_AddNode(pTree, szLine, hParent, 0);
-        if ( bExpand != 1 )
-            CIFTreeCtrl_SetNodeExpanded(pTree, hNode, bExpand);
+        const DWORD dwNode = pTree->AddNode(szLine, dwParentNode, 0);
+        if ( bCollapsed != TRUE )
+            pTree->SetNodeCollapsed(dwNode, bCollapsed);
         if ( pChild != pParent )
-            PopulateWidgetTree(pChild, pTree, hNode, 1);
+            PopulateWidgetTree(pChild, pTree, dwNode, TRUE);
     }
 }
 
@@ -1626,7 +1621,7 @@ int CIFConsole::CmdTreeCtrl(LVector<LWString>::Type& vecArgs)
     if ( m_pWidgetTree || vecArgs.size() != 1 )
         return 0;
     RECT rc = { 0, 100, 300, 300 };
-    m_pWidgetTree = static_cast<CIFWnd*>(CGWnd::CreateWnd(g_pCGInterface, &g_CIFTreeCtrlRuntimeClass, &rc, 0, 0));
+    m_pWidgetTree = static_cast<CIFTreeCtrl*>(CGWnd::CreateWnd(g_pCGInterface, &g_CIFTreeCtrlRuntimeClass, &rc, 0, 0));
     return 1;
 }
 
@@ -1635,7 +1630,7 @@ int CIFConsole::ShowWidgetAncestors(LVector<LWString>::Type& vecArgs)
 {
     if ( !m_pWidgetTree || vecArgs.size() != 1 )
         return 0;
-    CIFTreeCtrl_ClearNodes(m_pWidgetTree);
+    m_pWidgetTree->ClearNodes();
     CGWnd* pHover = CGWnd::GetHoverWindow();
     if ( !pHover )
         return 1;
@@ -1643,11 +1638,11 @@ int CIFConsole::ShowWidgetAncestors(LVector<LWString>::Type& vecArgs)
     LList<CGWnd*>::Type lstChain;
     for ( CGWnd* pWnd = pHover; pWnd; pWnd = pWnd->GetParent() )
         lstChain.push_front(pWnd);
-    int hNode = 0;
+    DWORD dwNode = 0;
     for ( LList<CGWnd*>::Type::iterator it = lstChain.begin(); it != lstChain.end(); ++it )
     {
         const char* pszClass = static_cast<SGWndRuntimeClass*>((*it)->GetClassMetadataAddress())->pszName;
-        hNode = CIFTreeCtrl_AddNode(m_pWidgetTree, MultiToLWString(pszClass).c_str(), hNode, 0);
+        dwNode = m_pWidgetTree->AddNode(MultiToLWString(pszClass).c_str(), dwNode, 0);
     }
     LVector<DWORD>::Type vecChildIds;
     pHover->CollectChildWindowIds(&vecChildIds);
@@ -1655,7 +1650,7 @@ int CIFConsole::ShowWidgetAncestors(LVector<LWString>::Type& vecArgs)
     {
         CGWnd* pChild = CGWnd::GetWindowById(*it);
         const char* pszClass = static_cast<SGWndRuntimeClass*>(pChild->GetClassMetadataAddress())->pszName;
-        CIFTreeCtrl_AddNode(m_pWidgetTree, MultiToLWString(pszClass).c_str(), hNode, 0);
+        m_pWidgetTree->AddNode(MultiToLWString(pszClass).c_str(), dwNode, 0);
     }
     return 1;
 }
@@ -1665,8 +1660,8 @@ int CIFConsole::ShowWidgetTree(LVector<LWString>::Type& vecArgs)
 {
     if ( !m_pWidgetTree || vecArgs.size() != 1 )
         return 0;
-    CIFTreeCtrl_ClearNodes(m_pWidgetTree);
-    PopulateWidgetTree(g_pMainFrame->m_pProcess, m_pWidgetTree, 0, 0);
+    m_pWidgetTree->ClearNodes();
+    PopulateWidgetTree(g_pMainFrame->m_pProcess, m_pWidgetTree, 0, FALSE);
     return 1;
 }
 

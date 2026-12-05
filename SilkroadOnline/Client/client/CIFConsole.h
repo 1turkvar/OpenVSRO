@@ -12,6 +12,7 @@
 class CIFListCtrl;
 class CIFEdit;
 class CIFStatic;
+class CIFTreeCtrl;
 struct SGWndRuntimeClass;
 class CICharactor;
 
@@ -294,9 +295,10 @@ public:
     // first one is the opcode (*pwOpcode), the rest is written into *pMsg. 0 when the file is missing,
     // empty or malformed.
     static int  LoadHexByteResourceFile(const LString& strPath, WORD* pwOpcode, class CMsgStreamBuffer* pMsg);
-    // 0x54F170 (recursive): the child windows of pParent under tree node hParent of pTree, one line
-    // each (name, ids, rectangle, visibility); with bExpand != 1 the node is expanded.
-    static void PopulateWidgetTree(CGWnd* pParent, CIFWnd* pTree, int hParent, int bExpand);
+    // 0x54F170 (recursive): the child windows of pParent under tree node dwParentNode of pTree, one
+    // line each (name, ids, rectangle, visibility); with bCollapsed != TRUE the new nodes are set to
+    // bCollapsed (their children shown), else they stay collapsed.
+    static void PopulateWidgetTree(CGWnd* pParent, CIFTreeCtrl* pTree, DWORD dwParentNode, BOOL bCollapsed);
 
     enum
     {
@@ -321,7 +323,7 @@ public:
     CIFListCtrl*        m_pOutputList;          // +0x36C control 2 (OnCreate)
     CIFEdit*            m_pInputEdit;           // +0x370 control 3 while shown (SetVisible)
     CIFStatic*          m_pPrompt;              // +0x374 the "C:>" label (OnCreate)
-    CIFWnd*             m_pWidgetTree;          // +0x378 the "TreeCtrl" window (a CIFTreeCtrl)
+    CIFTreeCtrl*        m_pWidgetTree;          // +0x378 the "TreeCtrl" window
     LList<LWString>::Type m_lstHistory;         // +0x37C the lines entered (at most HISTORY_MAX)
     LWString            m_strSavedInput;        // +0x388 the edit text while hidden
     int                 m_nHistoryCursor;       // +0x3A4 the m_lstHistory entry Up / Down shows
