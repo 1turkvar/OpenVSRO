@@ -4,15 +4,12 @@
 #include "BSLib/PoolStl.h"                  // LSet, LMap
 #include "Data/RefShopLookups.h"            // g_GlobalDataManager (FindEventZone 0x9383E0)
 #include "SEventZoneRecord.h"
+#include "SStructureVisual.h"               // AreAllStructuresBroken / Open (the zone's structures)
 #include "CICPlayer.h"                      // g_pLocalPlayer (its event team)
 #include "CIEventRuntimeObj.h"                // g_setActiveEventZones (0x00EE77CC)
 
 // The event zones currently entered (CIEventRuntimeObj::OnLeave 0x5356F0 erases its zone id).
 // Per-zone state values (the flag war status packet, FlagWarStatus.h): 0 = enterable.
-
-// Stage-condition checks of a zone (free; 1 when the zone has no conditions or all of them hold).
-extern BOOL AllStageConditionsMetA(DWORD dwZoneId);    // 0x531750
-extern BOOL AllStageConditionsMetB(DWORD dwZoneId);    // 0x5317F0
 
 namespace
 {
@@ -57,11 +54,11 @@ int __cdecl OnEventZoneObject(void* pZone, DWORD dwFlags, void* pObj)
     case SEventZoneRecord::RULE_OPEN:
         return 1;
     case SEventZoneRecord::RULE_CONDITION_A:
-        if (AllStageConditionsMetA(dwZoneId))
+        if (AreAllStructuresBroken(dwZoneId))
             return 0;
         break;
     case SEventZoneRecord::RULE_CONDITION_AB:
-        if (AllStageConditionsMetA(dwZoneId) || AllStageConditionsMetB(dwZoneId))
+        if (AreAllStructuresBroken(dwZoneId) || AreAllStructuresOpen(dwZoneId))
             return 0;
         break;
     default:

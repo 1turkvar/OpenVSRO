@@ -14,12 +14,6 @@
 // 0x00EE7BE8 (constructed by 0xD660B0, destructor registered with atexit: 0xD7C140)
 CIntro g_Intro;
 
-// Free functions (unported).
-// 0x516080: release every registered client script.
-extern void ClearScripts();
-// 0x516140: remove pScript from the script registry and release it.
-extern void UnregisterObject(CGWnd* pScript);
-
 namespace
 {
     const float kRegionSize       = 1920.0f;     // units per region side
@@ -93,7 +87,7 @@ void CIntro::ReleaseScript()
     if ( m_pScriptWnd )
     {
         static_cast<CGScript*>(m_pScriptWnd)->ClearAll(1);
-        UnregisterObject(m_pScriptWnd);
+        CGScript::DestroyScript(static_cast<CGScript*>(m_pScriptWnd));
         m_pScriptWnd = NULL;
     }
 }
@@ -103,7 +97,7 @@ void CIntro::StartScriptPlayback()
 {
     if ( m_strScript.empty() )
         return;
-    ClearScripts();
+    CGScript::DestroyAllScriptsNow();
     // Off screen, no parent: {x, y, cx, cy}.
     RECT rcHidden = { -10000, -10000, 0, 0 };
     m_pScriptWnd = CGWnd::CreateWnd(reinterpret_cast<CGWnd*>(-1), &g_CGScriptRuntimeClass, &rcHidden, 0, 0);

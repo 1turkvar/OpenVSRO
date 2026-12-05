@@ -654,6 +654,36 @@ int CountRegisteredStructures(DWORD dwStructId)
     return (int)it->second.size();
 }
 
+// 0x531750
+BOOL AreAllStructuresBroken(DWORD dwStructId)
+{
+    StructureGroupMap::iterator itGroup = g_mapStructureGroup.find(dwStructId);
+    if (itGroup == g_mapStructureGroup.end())
+        return TRUE;
+    StructureList& list = itGroup->second;
+    for (StructureList::iterator it = list.begin(); it != list.end(); ++it)
+    {
+        if (!(*it)->IsBroken())
+            return FALSE;
+    }
+    return TRUE;
+}
+
+// 0x5317F0
+BOOL AreAllStructuresOpen(DWORD dwStructId)
+{
+    StructureGroupMap::iterator itGroup = g_mapStructureGroup.find(dwStructId);
+    if (itGroup == g_mapStructureGroup.end())
+        return TRUE;
+    StructureList& list = itGroup->second;
+    for (StructureList::iterator it = list.begin(); it != list.end(); ++it)
+    {
+        if (!(*it)->IsOpen())
+            return FALSE;
+    }
+    return TRUE;
+}
+
 // 0x5306C0
 void ClearRegisteredStructures()
 {

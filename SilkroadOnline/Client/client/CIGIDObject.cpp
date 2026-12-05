@@ -15,6 +15,7 @@
 #include "CICMonster.h"                          // CICMonster substitution flag (Despawn)
 #include "CGInterface.h"
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
+#include "SSpawnPositionBlock.h"                // the 14-byte position block of the spawn packet
 
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
 LMap<DWORD, CIGIDObject*>::Type g_sHashGID;           // 0x00EEF5F8
@@ -76,15 +77,7 @@ namespace
         return static_cast<CICharactor*>(pObject);
     }
 
-    // The 14-byte position block of the spawn packet.
-    struct SSpawnPositionBlock
-    {
-        D3DXVECTOR3 vPos;       // +0x00
-        WORD        wHeading;   // +0x0C  0..65535 = one turn
-        WORD        wPad;       // +0x0E  not read
-    };
-    C_ASSERT(offsetof(SSpawnPositionBlock, wHeading) == 0x0C);
-    const int kSpawnPositionBlockSize = 0x0E;
+    const int kSpawnPositionBlockSize = SSpawnPositionBlock::PACKET_SIZE;
 }
 
 // 0x9C2340

@@ -30,6 +30,9 @@ public:
     // marker "##<name>" between the next '{' and '}', resolved into *pOut (ResolveDefines). FALSE (with
     // *pOut cleared) when the name is empty or the marker or a delimiter is missing.
     BOOL ExtractSectionByName(const LString* pName, LString* pOut);
+    // 0xC59650: the block loaded from pPath -- the cached one, else a new block read through pFileManager
+    // (CShaderBlock::LoadFromFile) and cached under the path. NULL when the file cannot be read.
+    CShaderBlock* GetOrLoadShaderBlock(IFileManager* pFileManager, const LString* pPath);
 
 public:
     BlockMap m_blocks;   // +0x04

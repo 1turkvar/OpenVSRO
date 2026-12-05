@@ -35701,6 +35701,34 @@ sro_client	0xc625d0	sub_C625D0	ModDataMtrl::OnSlot1
 sro_client	0xc81080	sub_C81080	CEffectParticle::UpdateVisibilityAlpha
 sro_client	0xc81130	sub_C81130	CEffectParticle::RenderVisibleRuntime
 sro_client	0xc81180	sub_C81180	CEffectParticle::TickVisibilityAlpha
+sro_client	0xc59650	sub_C59650	CShaderBlockManager::GetOrLoadShaderBlock
+sro_client	0xc5d550	sub_C5D550	ModDataProgEquipPow::LoadTexture
+
+sro_client	0xc0d010	sub_C0D010	SimulateClothStep
+sro_client	0xc0d610	sub_C0D610	UpdateClothAndWriteVertices
+sro_client	0xc0d720	sub_C0D720	UpdateAllClothInObject
+sro_client	0xc52270	sub_C52270	BlendBoneVertexPositions
+sro_client	0xc526e0	sub_C526E0	UpdateMeshBlendedVertices
+sro_client	0xc006f0	sub_C006F0	AnimationTrack::AnimationTrack(const AnimationTrack&) (compiler-generated)
+sro_client	0xc06f90	sub_C06F90	ParticleKeyframe::~ParticleKeyframe (compiler-generated)
+sro_client	0xc0aa00	sub_C0AA00	ParticleKeyframe::operator= (compiler-generated)
+sro_client	0xc5fd20	sub_C5FD20	ParticleKeyframe::ParticleKeyframe(const ParticleKeyframe&) (compiler-generated)
+sro_client	0xc10ab0	sub_C10AB0	CPrimMesh::Elem80::Elem80(const Elem80&) (compiler-generated)
+sro_client	0xc104e0	sub_C104E0	CPrimMesh::Elem44::Elem44
+sro_client	0xc1b430	sub_C1B430	CPrimMesh::CPrimMesh (factored member init)
+sro_client	0xc1a0a0	sub_C1A0A0	CPrimMesh::~CPrimMesh (factored member teardown)
+sro_client	0xc3a5b0	sub_C3A5B0	SCRTGeometryBatchElem::~SCRTGeometryBatchElem
+sro_client	0xc3e490	sub_C3E490	SCRTGeometryBatchElem::SCRTGeometryBatchElem
+sro_client	0xc40150	sub_C40150	SCRTGeometryCacheElem::SCRTGeometryCacheElem (compiler-generated)
+sro_client	0xc3bae0	sub_C3BAE0	SCRTGeometryCacheElem::~SCRTGeometryCacheElem (compiler-generated)
+sro_client	0xbb78c0	sub_BB78C0	WriteRegistryDword
+sro_client	0xba62d0	sub_BA62D0	DirectInputScanToVirtualKey
+sro_client	0xb3faf0	sub_B3FAF0	ClearProcessCheckList
+sro_client	0xc10a50	sub_C10A50	CPrimMesh::Elem52::Elem52(const Elem52&) (compiler-generated)
+sro_client	0xbea070	sub_BEA070	CMemPool<0x5330303037360000,CDungeonObj,1,1>::Notify
+sro_client	0xbea090	sub_BEA090	CMemPool<0x5330303037360000,CDungeonObj,1,1>::~CMemPool
+sro_client	0x411440	sub_411440	CStringLineReader::~CStringLineReader (compiler-generated)
+sro_client	0x413c50	sub_413C50	CStringLineReader::~CStringLineReader (compiler-generated, second copy)
 sro_client	0x687ce0	sub_687CE0	CIFSlotWithHelpEx::CIFSlotWithHelpEx
 sro_client	0x687d20	sub_687D20	CIFSlotWithHelpEx::~CIFSlotWithHelpEx
 sro_client	0x687de0	sub_687DE0	CIFSlotWithHelpEx::CreateObject
@@ -36115,6 +36143,56 @@ sro_client	0x75e920	sub_75E920	CIFFortressMapFrame::~CIFFortressMapFrame (CTextB
 sro_client	0x75d830	sub_75D830	CIFFortressMapFrame::OnTimer (jump thunk to CIFWorldMap::OnTimer)
 sro_client	0x75d790	sub_75D790	CIFFortressMapFrame::VirtualHook40 (jump thunk to CIFWorldMap)
 sro_client	0x4f8890	sub_4F8890	HandleFlagWarStatusPacket
+sro_client	0xbaa5c0	sub_BAA5C0	JpegErrorExit
+sro_client	0xbaa690	sub_BAA690	ScreenshotCrc32
+sro_client	0xbaa6d0	sub_BAA6D0	ComputeScreenshotChecksum
+sro_client	0xbaa780	sub_BAA780	AppendScreenshotChecksum
+sro_client	0xbaabf0	sub_BAABF0	SaveJpegWithMetadata
+sro_client	0xbf7a40	sub_BF7A40	SDxListenerPose::SDxListenerPose
+sro_client	0xcc8ba0	sub_CC8BA0	jpeg_CreateCompress (libjpeg, library)
+sro_client	0xcc8c60	sub_CC8C60	jpeg_destroy_compress (libjpeg, library)
+sro_client	0xcc8cf0	sub_CC8CF0	jpeg_finish_compress (libjpeg, library)
+sro_client	0xcc8ed0	sub_CC8ED0	jpeg_start_compress (libjpeg, library)
+sro_client	0xcc8f50	sub_CC8F50	jpeg_write_scanlines (libjpeg, library)
+sro_client	0xcc9320	sub_CC9320	jpeg_set_quality (libjpeg, library)
+sro_client	0xcc99e0	sub_CC99E0	jpeg_set_defaults (libjpeg, library)
+sro_client	0xcc9bc0	sub_CC9BC0	jpeg_stdio_dest (libjpeg, library)
+sro_client	0xcc9d90	sub_CC9D90	jpeg_std_error (libjpeg, library)
+sro_client	0x4045f0	sub_4045F0	CRTNavMeshTerrain::HitsCellInstance
+sro_client	0x405370	sub_405370	CRTNavMeshTerrain::FindNearestObjectHit
+sro_client	0x447810	sub_447810	CRTNavCellQuad::RemoveNonInternalEdges
+sro_client	0x44a690	sub_44A690	CRTNavMeshObj::ContainsPoint
+sro_client	0x44c540	sub_44C540	NavBuild_IsEdgeClear
+sro_client	0x45ec80	sub_45EC80	CRTNavMesh::IsSameEdge
+sro_client	0x4985f0	sub_4985F0	CNIFGauge::DestroyObject
+sro_client	0x49e950	sub_49E950	BSSETranslator (BSDebug.cpp)
+sro_client	0x49e970	sub_49E970	BSInstallSETranslator
+sro_client	0x49f170	sub_49F170	CTask::GetJob
+sro_client	0x49f210	sub_49F210	CTaskManager::FindTask
+sro_client	0x49f660	sub_49F660	BSNET_INIT_PARAM::DefaultDumpMsgPool
+sro_client	0x49f680	sub_49F680	BSNET_INIT_PARAM::BSNET_INIT_PARAM
+sro_client	0x4b0ad0	sub_4B0AD0	CSockStream::GetConnectTime
+sro_client	0x4b1a20	sub_4B1A20	Session_CheckPtrErr8009 (inlined in CSession::BeginFileTransfer)
+sro_client	0x4b6cd0	sub_4B6CD0	CFileSystem::Cleanup
+sro_client	0x4b76e0	sub_4B76E0	CFileSystem::ReleaseFileEntry
+sro_client	0x4bea10	sub_4BEA10	StringToLowerMbcs
+sro_client	0x4bf900	sub_4BF900	Security_BuildCrcTable
+sro_client	0x513680	sub_513680	CGScript::ShowPartyMembers
+sro_client	0x516080	sub_516080	CGScript::DestroyAllScriptsNow
+sro_client	0x516140	sub_516140	CGScript::DestroyScript
+sro_client	0x518190	sub_518190	CGScript::GetScriptFunctionName
+sro_client	0x518250	sub_518250	CGScript::FormatScriptCommand
+sro_client	0x531750	sub_531750	AreAllStructuresBroken
+sro_client	0x5317f0	sub_5317F0	AreAllStructuresOpen
+sro_client	0x53b830	sub_53B830	ParsePrefixedWideHexString
+sro_client	0x53b9b0	sub_53B9B0	ParseHexString
+sro_client	0x53baa0	sub_53BAA0	DespawnConsoleObject
+sro_client	0x53bb00	sub_53BB00	ProcessConsoleObjectList
+sro_client	0x53bba0	sub_53BBA0	DispatchConsoleMessage
+sro_client	0x5016d0	sub_5016D0	SGameOptions::SetBeginnerMark
+sro_client	0x509580	sub_509580	CMsgStreamBuffer::operator<< <BYTE>
+sro_client	0x5095a0	sub_5095A0	CMsgStreamBuffer::operator<< <DWORD> (second instantiation)
+sro_client	0x745ab0	sub_745AB0	HasGachaCoinInInventory
 sro_client	0x4f3310	sub_4F3310	LoadEventActionScript
 sro_client	0x8a7820	sub_8A7820	CNetProcessIn::OnNpcRecordsEnd (inline record reader)
 sro_client	0x8ba1d0	sub_8BA1D0	CQuestManager::GetObjectiveIds (list copy, inlined at its callers)
@@ -36507,7 +36585,6 @@ sro_client	0x799460	sub_799460	CGInterface::ToggleAchievementGuideIcon
 sro_client	0x799b90	sub_799B90	CGInterface::ToggleModeGuideIcon
 sro_client	0x799c00	sub_799C00	CGInterface::ShowOpenMarketIcon
 sro_client	0x7bcfa0	sub_7BCFA0	CIFSkillWithdrawal::CloseWindow
-sro_client	0x5016d0	sub_5016D0	SGameOptions::SetBeginnerMark
 sro_client	0x6f2ed0	sub_6F2ED0	CIFOption_Video::ResetDefaults
 sro_client	0x6ef330	sub_6EF330	CIFOption_Audio::ResetDefaults
 sro_client	0x6efa40	sub_6EFA40	CIFOption_Camera::ResetDefaults
@@ -36517,3 +36594,32 @@ sro_client	0x7a8ae0	sub_7A8AE0	CIFCOSStatus::OnRequest70C7Clicked
 sro_client	0x65f700	sub_65F700	CIFExtQuickSlot::SelectHorizontalLayout
 sro_client	0x65f710	sub_65F710	CIFExtQuickSlot::SelectVerticalLayout
 sro_client	0x763d60	sub_763D60	CIFTaxManagement::OnRateSliderChanged
+sro_client	0x8a67d0	sub_8A67D0	SSpawnPositionBlock::Set
+sro_client	0x8abbd0	sub_8ABBD0	SelectRandomCharacterReference (GhostUserSpawn.cpp)
+sro_client	0x8ac500	sub_8AC500	AppendNamedEquipment (GhostUserSpawn.cpp)
+sro_client	0x8ac610	sub_8AC610	BuildEquipmentData (GhostUserSpawn.cpp)
+sro_client	0x8ace90	sub_8ACE90	BuildRandomCharacterEquipment (GhostUserSpawn.cpp)
+sro_client	0x8ad030	sub_8AD030	SpawnGhostUsers (GhostUserSpawn.cpp)
+sro_client	0x9c4060	sub_9C4060	AngleMinusHalfPiNormalized (NavPlaceMath.cpp)
+
+sro_client	0x849680	sub_849680	CGIGInterface::DestroyObject
+sro_client	0x8498d0	sub_8498D0	CGIGInterface::CreateObject
+sro_client	0x842090	sub_842090	DrawSegmentedHorizontalLine (ScreenPrimitives.cpp)
+sro_client	0x9fc580	sub_9FC580	SCompoundBounds::IntersectsSegment
+sro_client	0x9e11e0	sub_9E11E0	SMovementCtl::ReconcilePosition
+sro_client	0x49f330	sub_49F330	CTaskManager::AddTask (BSLib/thread/Task.cpp)
+sro_client	0x49f450	sub_49F450	CTaskManager::RemoveAndDeleteTask (BSLib/thread/Task.cpp)
+sro_client	0x49f750	sub_49F750	CFileSystem::GetCounters (BSNet/NetEngine.cpp)
+sro_client	0x84d130	sub_84D130	D3DXVECTOR4::operator!= (d3dx9math.inl, compiler-emitted)
+sro_client	0xa49fa0	sub_A49FA0	D3DXMatrixScaling (d3dx9math.inl, compiler-emitted)
+sro_client	0xa28a20	sub_A28A20	SRefCache<WORD,SRegionCache*>::~SRefCache
+sro_client	0xa28b40	sub_A28B40	SRefCache<DWORD,SBlockCache*>::~SRefCache
+sro_client	0xa28c60	sub_A28C60	SRefCache<LString,void*>::~SRefCache
+sro_client	0xa28ff0	sub_A28FF0	SRefCacheEx<DWORD,SIsBig*>::~SRefCacheEx
+sro_client	0xa29110	sub_A29110	SRefCacheEx<DWORD,SLOD*>::~SRefCacheEx
+sro_client	0x4f9470	sub_4F9470	CSimpleFTP::Connect
+sro_client	0x4f96a0	sub_4F96A0	CSimpleFTP::Close
+sro_client	0x4f9b70	sub_4F9B70	CSimpleFTP::GetFile
+sro_client	0x4fabb0	sub_4FABB0	CSimpleFTP::~CSimpleFTP
+sro_client	0x500950	sub_500950	AsyncTextureDownloadThread (AsyncTextureList.cpp)
+sro_client	0x4f9450	sub_4F9450	CSimpleFTP::CSimpleFTP (inline)

@@ -37,11 +37,6 @@
 #include "SkillManager.h"                // the skill action handlers (0xA56600 .. 0xA56720)
 #include "CIFDelayGaugeBoard.h"   // the delay gauges (panel 40)
 
-// --- unported callees ---
-// 0x9E11E0 (SMovementCtl, index ReconcilePosition): move the server position to *pPos of region *pwRegion.
-extern void (__thiscall* SMovementCtl_ReconcilePosition)(SMovementCtl* pMovement, const WORD* pwRegion,
-                                                          const D3DXVECTOR3* pPos, int nFlags);   // 0x9E11E0
-
 // 0x0110A7D0: a skill action message arrived (set by OnSkillAction; read by the skill deco code).
 BYTE g_bSkillActionReceived = 0;
 
@@ -234,7 +229,7 @@ void CNetProcessIn::OnObjectStop(CMsgStreamBuffer* pMsg)
     SMovementCtl* pMovement = &pDisplay->GetDisplayCharacter()->m_movement;
     const float fHeading = HeadingFromMessage(position.wAngle);
     pMovement->ResetMovement(wRegionId, 0, fHeading);     // the first two arguments are not read
-    SMovementCtl_ReconcilePosition(pMovement, &wRegionId, &position.vPos, 0);
+    pMovement->ReconcilePosition(&wRegionId, &position.vPos, 0);
 }
 
 // 0x8A5750 [0xB021]
@@ -284,7 +279,7 @@ void CNetProcessIn::OnObjectMove(CMsgStreamBuffer* pMsg)
         }
         D3DXVECTOR3 vSource((float)(nX / 10.0), fY, (float)(nZ / 10.0));
         SMovementCtl* pMovement = &pDisplay->m_movement;
-        SMovementCtl_ReconcilePosition(pMovement, &wRegionId, &vSource, 1);
+        pMovement->ReconcilePosition(&wRegionId, &vSource, 1);
         if ( !dest.moveDestMode )
             pMovement->BeginMoveWithHeading(wRegionId, &vSource, CIGIDObject::NormalizeAnglePlusHalfPi(dest.destAngle));
     }
@@ -539,7 +534,7 @@ void CNetProcessIn::OnSkillObjectPosition(CMsgStreamBuffer* pMsg)
     {
         if ( pCharactor->m_bMovementFrozen )
             return;
-        SMovementCtl_ReconcilePosition(&pCharactor->GetDisplayCharacter()->m_movement, &wRegionId, &vPos, 0);
+        pCharactor->GetDisplayCharacter()->m_movement.ReconcilePosition(&wRegionId, &vPos, 0);
     }
     g_pCGInterface->m_pSkillRunTime->SetSkillPosition(dwGID, wRegionId, vPos, fAngle);
 }

@@ -85,15 +85,15 @@ CPrimMesh::CPrimMesh()
     m_field40  = 0;
     m_field7C  = 0;
 
-    m_field100 = 0;
-    m_f104     = 0.0f;
-    m_f108     = 0.0f;
-    m_f10C     = 1.0f;
-    m_gravity  = 9.8000002f;
-    m_f114     = 1.0f;
-    m_f118     = 0.0f;
-    m_friction = 0.94999999f;
-    m_field120 = 2;
+    m_bOwnWind   = 0;
+    m_windDir[0] = 0.0f;
+    m_windDir[1] = 0.0f;
+    m_windDir[2] = 1.0f;
+    m_gravity    = 9.8000002f;
+    m_gravityWeightScale = 1.0f;
+    m_windWeightScale    = 0.0f;
+    m_friction   = 0.94999999f;
+    m_windChance = 2;
 
     // Inverted bounding box so the first vertex expands it in every axis.
     m_boundMinX = m_boundMinY = m_boundMinZ =  9.9999997e37f;
@@ -306,8 +306,8 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
     int clothConstraintCount = 0;
     ar.ReadValue(clothConstraintCount);
     Elem8 clothFill;
-    clothFill.field00 = 1.0f;
-    clothFill.field04 = 0;
+    clothFill.weight = 1.0f;
+    clothFill.pinned = 0;
     m_vec8.reserve(clothConstraintCount);
     m_vec8.resize(clothConstraintCount, clothFill);
     if (clothConstraintCount > 0)
@@ -319,16 +319,16 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
     if (clothLinkCount > 0)
     {
         Elem12 linkFill;
-        linkFill.field00 = -1;
-        linkFill.field04 = -1;
-        linkFill.field08 = 0.0f;
+        linkFill.particleA  = -1;
+        linkFill.particleB  = -1;
+        linkFill.restLength = 0.0f;
         m_vec12.reserve(clothLinkCount);
         m_vec12.resize(clothLinkCount, linkFill);
         m_vec4.reserve(clothLinkCount);
         m_vec4.resize(clothLinkCount, 0);
         ar.Read((char*)&m_vec12[0], 12 * clothLinkCount);
         ar.Read((char*)&m_vec4[0], 4 * clothLinkCount);
-        ar.Read((char*)&m_field100, 0x24);
+        ar.Read((char*)&m_bOwnWind, 0x24);
     }
 
     // 12. bounding box (two 12-byte reads).
@@ -489,12 +489,12 @@ void CPrimMesh::BuildVertexBounds()
     {
         const Elem44& vertex = m_vec44[i];
         Elem24& bounds = m_vec24[i];
-        bounds.max[0] = vertex.pos[0];
-        bounds.max[1] = vertex.pos[1];
-        bounds.max[2] = vertex.pos[2];
-        bounds.min[0] = bounds.max[0];
-        bounds.min[1] = bounds.max[1];
-        bounds.min[2] = bounds.max[2];
+        bounds.prevPos[0] = vertex.pos[0];
+        bounds.prevPos[1] = vertex.pos[1];
+        bounds.prevPos[2] = vertex.pos[2];
+        bounds.pos[0] = bounds.prevPos[0];
+        bounds.pos[1] = bounds.prevPos[1];
+        bounds.pos[2] = bounds.prevPos[2];
     }
 }
 

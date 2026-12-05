@@ -69,6 +69,10 @@ void RegisterStructure(CICATStruct* pStruct);
 BOOL UnregisterStructure(CICATStruct* pStruct);
 // 0x5316F0: the number of structures registered under dwStructId.
 int CountRegisteredStructures(DWORD dwStructId);
+// 0x531750 / 0x5317F0: every structure registered under dwStructId is broken (CICATStruct::IsBroken) /
+// open (CICATStruct::IsOpen); TRUE when none is registered.
+BOOL AreAllStructuresBroken(DWORD dwStructId);
+BOOL AreAllStructuresOpen(DWORD dwStructId);
 // 0x5306C0: forget every registered structure (the map's clear; CPSMission::ShowRegionLoadingScreen).
 void ClearRegisteredStructures();
 // 0x531890: the gate models of (dwFortressId, dwStructId) bound to the world (FindBoundControl, both

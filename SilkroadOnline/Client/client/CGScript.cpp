@@ -97,6 +97,7 @@
 #include "sIFStaticFade.h"
 #include "CTextStringManager.h"                 // g_TextStringManager: the "*<key>" texts
 #include "CCharacterDependentData.h"            // g_charDependentData: the party ("#party(")
+#include "CIGIDObject.h"                       // CIGIDObject::GetGidObjectByName (ShowPartyMembers)
 #include "StringConvert.h"                      // Utf8ToLWString
 #include "GFXFileManager/FileManager.h"         // IFileManager
 #include "gfx/gfxmainframe/StringLineReaderW.h" // CStringLineReaderW
@@ -130,11 +131,6 @@ BEGIN_MSGMAP(CGScript, CObjChild)
     MSGMAP_ENTRY(0x80A, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CGScript::RepositionWindows)   // 0x51A900
 END_MSGMAP()
 
-// --- unported callees ---
-// 0x513680 (free, index SetObjectsHiddenFlag): hide / show the world objects for a script.
-extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
-// 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
-extern LWString (__cdecl* FormatScriptCommand)(CScriptCommandBase* pCommand);                       // 0x518250
 
 namespace
 {
@@ -376,7 +372,7 @@ void CGScript::ClearAll(int bImmediate)
 
     if ( m_bObjectsHidden )
     {
-        SetObjectsHiddenFlag(1);
+        ShowPartyMembers(TRUE);
         m_bObjectsHidden = 0;
     }
 
@@ -4872,6 +4868,25 @@ int CGScript::SpawnEuropeIntroObjects()
     return 1;
 }
 
+// 0x513680
+void CGScript::ShowPartyMembers(BOOL bShow)
+{
+    SPartyInfo* pParty = g_charDependentData.GetParty();
+    if ( !pParty->listMembers.size() )
+        return;
+    for ( LList<SPartyMember>::Type::iterator it = pParty->listMembers.begin(); it != pParty->listMembers.end(); ++it )
+    {
+        const SPartyMember member = *it;   // the original walks a copy of each member
+        CIGIDObject* pObject = CIGIDObject::GetGidObjectByName(member.strName);
+        if ( !pObject )
+            continue;
+        if ( bShow == TRUE )
+            pObject->m_dwRenderFlags &= ~CIObject::RENDER_HIDDEN;
+        else
+            pObject->m_dwRenderFlags |= CIObject::RENDER_HIDDEN;
+    }
+}
+
 // 0x515FC0
 void CGScript::DestroyAllScripts()
 {
@@ -4884,4 +4899,50 @@ void CGScript::DestroyAllScripts()
 int CGScript::OnKeyUp(int /*nChar*/, int /*nRepeat*/, int /*nFlags*/)
 {
     return 1;
+}
+
+// 0x516080
+void CGScript::DestroyAllScriptsNow()
+{
+    for ( LSet<CGScript*>::Type::iterator it = s_setInstances.begin(); it != s_setInstances.end(); ++it )
+        CGWnd::DestroyWnd(*it);
+    s_setInstances.clear();
+}
+
+// 0x516140
+void CGScript::DestroyScript(CGScript* pScript)
+{
+    LSet<CGScript*>::Type::iterator it = s_setInstances.find(pScript);
+    if ( it != s_setInstances.end() )
+    {
+        s_setInstances.erase(it);
+        CGWnd::DestroyWnd(pScript);
+    }
+}
+
+// 0x518190
+LWString CGScript::GetScriptFunctionName(PFN_SCRIPT_PROCESS pfnProcess)
+{
+    if ( s_hashScriptFunctions.size() == 0 )
+        return LWString(L"g_GScriptFunction.size() == 0");
+    for ( LHashMap<LWString, UScriptFunction>::Type::iterator it = s_hashScriptFunctions.begin();
+          it != s_hashScriptFunctions.end(); ++it )
+    {
+        if ( it->second.pfnProcess == pfnProcess )
+            return it->first;
+    }
+    // BUG(CL-2061): the original builds the result from a NULL string here (an access violation).
+    return LWString();
+}
+
+// 0x518250
+LWString CGScript::FormatScriptCommand(CScriptCommandBase* pCommand)
+{
+    wchar_t szTime[16] = { 0 };
+    LWString strText(L"Time : ");
+    _itow_s((int)pCommand->m_dwTimeMs, szTime, 16, 10);
+    strText.append(szTime);
+    strText.append(L", FunName: ");
+    strText.append(GetScriptFunctionName(pCommand->m_pfnProcess));
+    return strText;
 }

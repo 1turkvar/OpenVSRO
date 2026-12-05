@@ -47,6 +47,9 @@ public:
 
     // ---- recovered geometry element records (sizes fix the vector strides) -----------------------
     struct Elem44 {                   // +0x80 vertex when (flags & 0xC00) == 0
+        // 0xC104E0 (the element constructor of new Elem44[n]): the texture coordinates and the collapse
+        // data; the position and normal stay unset.
+        Elem44() : field32(0.0f), collapseParent(-1), collapseTris(0) { uv[0] = 0.0f; uv[1] = 0.0f; }
         float pos[3];                 // +0x00
         float normal[3];              // +0x0C
         float uv[2];                  // +0x18
@@ -72,18 +75,18 @@ public:
     struct Elem6  {                   // +0xB0 triangle index list (fill {0,0,0})
         unsigned short a, b, c;       // indices read through (short) sign extension in the LOD code
     };
-    struct Elem8  {                   // +0xD0 cloth constraint (fill {1.0f, 0})
-        float field00;                // +0x00
-        DWORD field04;                // +0x04
+    struct Elem8  {                   // +0xD0 cloth particle definition, one per vertex (fill {1.0f, 0})
+        float weight;                 // +0x00  scales gravity/wind and the share of a link correction
+        DWORD pinned;                 // +0x04  1: the particle does not integrate (stays attached)
     };
     struct Elem12 {                   // +0xE0 cloth link (fill {-1,-1,0.0f}; parallel to m_vec4)
-        int   field00;                // +0x00
-        int   field04;                // +0x04
-        float field08;                // +0x08
+        int   particleA;              // +0x00  particle index
+        int   particleB;              // +0x04  particle index
+        float restLength;             // +0x08  the link is pulled back when longer than this
     };
-    struct Elem24 {                   // +0x244 per-vertex bounds (built from vec44 positions)
-        float min[3];                 // +0x00
-        float max[3];                 // +0x0C
+    struct Elem24 {                   // +0x244 cloth particle state (built from vec44 positions)
+        float pos[3];                 // +0x00  current position
+        float prevPos[3];             // +0x0C  position of the previous step (Verlet velocity)
     };
 
     // The 0x3C-byte ".bms" file header (C121F0 / C1C170 / C1B800). Only bytes 4..7 / 8..11 of the
@@ -180,15 +183,14 @@ public:
     LVector<Elem8>::Type  m_vec8;   // +0xD0  cloth constraints (stride 8)
     LVector<Elem12>::Type m_vec12;  // +0xE0  cloth links (stride 12)
     LVector<int>::Type    m_vec4;   // +0xF0  cloth link indices (stride 4, parallel to m_vec12)
-    int         m_field100;       // +0x100 ctor = 0
-    float       m_f104;           // +0x104 ctor = 0.0
-    float       m_f108;           // +0x108 ctor = 0.0
-    float       m_f10C;           // +0x10C ctor = 1.0
+    // The 0x24-byte cloth physics block (read in one piece, +0x100..+0x123).
+    int         m_bOwnWind;       // +0x100 ctor = 0: use m_windDir instead of the object's wind
+    float       m_windDir[3];     // +0x104 ctor = (0, 0, 1)
     float       m_gravity;        // +0x110 ctor = 9.8
-    float       m_f114;           // +0x114 ctor = 1.0
-    float       m_f118;           // +0x118 ctor = 0.0
-    float       m_friction;       // +0x11C ctor = 0.95
-    int         m_field120;       // +0x120 ctor = 2
+    float       m_gravityWeightScale; // +0x114 ctor = 1.0: gravity *= 1 + this * particle weight
+    float       m_windWeightScale;    // +0x118 ctor = 0.0: wind *= 1 + this * particle weight
+    float       m_friction;       // +0x11C ctor = 0.95 (velocity damping per step)
+    int         m_windChance;     // +0x120 ctor = 2: wind blows on a particle with chance 1/this
     float       m_boundMinX;      // +0x124 ctor = +1e37
     float       m_boundMinY;      // +0x128 ctor = +1e37
     float       m_boundMinZ;      // +0x12C ctor = +1e37
@@ -221,9 +223,9 @@ C_ASSERT(offsetof(CPrimMesh, m_vec6b)           == 0xC0);
 C_ASSERT(offsetof(CPrimMesh, m_vec8)            == 0xD0);
 C_ASSERT(offsetof(CPrimMesh, m_vec12)           == 0xE0);
 C_ASSERT(offsetof(CPrimMesh, m_vec4)            == 0xF0);
-C_ASSERT(offsetof(CPrimMesh, m_field100)        == 0x100);
+C_ASSERT(offsetof(CPrimMesh, m_bOwnWind)        == 0x100);
 C_ASSERT(offsetof(CPrimMesh, m_gravity)         == 0x110);
-C_ASSERT(offsetof(CPrimMesh, m_field120)        == 0x120);
+C_ASSERT(offsetof(CPrimMesh, m_windChance)      == 0x120);
 C_ASSERT(offsetof(CPrimMesh, m_boundMinX)       == 0x124);
 C_ASSERT(offsetof(CPrimMesh, m_boundMaxX)       == 0x130);
 C_ASSERT(offsetof(CPrimMesh, m_geoSub)          == 0x13C);

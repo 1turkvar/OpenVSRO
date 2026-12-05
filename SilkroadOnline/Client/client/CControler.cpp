@@ -4,6 +4,7 @@
 #include "SGWndRuntimeClass.h"
 #include "CGFXMainFrame.h"                      // g_pMainFrame (module handle, window, program directory)
 #include "CGFXVideo3d.h"                        // g_pd3dDevice
+#include "JpegFile.h"                           // SaveJpegWithMetadata (0xBAABF0)
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <d3d9.h>
 #include <d3dx9tex.h>                           // D3DXLoadSurfaceFromSurface (lib:d3dx 0xAA9E39)
@@ -16,10 +17,6 @@ SGWndRuntimeClass g_CControlerRuntimeClass("CControler", CControler::CreateObjec
                                            &g_CObjChildRuntimeClass, sizeof(CControler), 0);
 
 // Diagnostics (free): the BSTrace logger.
-// Screenshots (free): write a JPEG of a 24-bit RGB image (bColor 0 = grayscale) with the comment
-// appended (libjpeg).
-extern void SaveJpegWithMetadata(const char* pszPath, const BYTE* pRgb, int nWidth, int nHeight,
-                                 int bColor, int nQuality, const char* pszComment);         // 0xBAABF0
 
 BOOL g_bAppActive = TRUE;               // 0x00ED7CB4
 char g_szScreenShotTag[128];            // 0x0110F9D0
@@ -306,4 +303,53 @@ MSG* CControler::PollEvent(MSG* pOut)
         break;
     }
     return pOut;
+}
+
+// 0xBA62D0
+int DirectInputScanToVirtualKey(int nScanCode)
+{
+    switch (nScanCode)
+    {
+    // The digit row (DIK_1 .. DIK_0).
+    case 0x02: return '1';
+    case 0x03: return '2';
+    case 0x04: return '3';
+    case 0x05: return '4';
+    case 0x06: return '5';
+    case 0x07: return '6';
+    case 0x08: return '7';
+    case 0x09: return '8';
+    case 0x0A: return '9';
+    case 0x0B: return '0';
+    // The top letter row (DIK_Q .. DIK_P).
+    case 0x10: return 'Q';
+    case 0x11: return 'W';
+    case 0x12: return 'E';
+    case 0x13: return 'R';
+    case 0x14: return 'T';
+    case 0x15: return 'Y';
+    case 0x16: return 'U';
+    case 0x17: return 'I';
+    case 0x18: return 'O';
+    case 0x19: return 'P';
+    // The middle letter row (DIK_A .. DIK_L).
+    case 0x1E: return 'A';
+    case 0x1F: return 'S';
+    case 0x20: return 'D';
+    case 0x21: return 'F';
+    case 0x22: return 'G';
+    case 0x23: return 'H';
+    case 0x24: return 'J';
+    case 0x25: return 'K';
+    case 0x26: return 'L';
+    // The bottom letter row (DIK_Z .. DIK_M).
+    case 0x2C: return 'Z';
+    case 0x2D: return 'X';
+    case 0x2E: return 'C';
+    case 0x2F: return 'V';
+    case 0x30: return 'B';
+    case 0x31: return 'N';
+    case 0x32: return 'M';
+    default:   return 0;
+    }
 }

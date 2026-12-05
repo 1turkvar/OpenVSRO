@@ -1,5 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "CIFConsole.h"
+#include "ConsoleHexString.h"                  // ParseHexString / ParsePrefixedWideHexString (0x53B9B0 / 0x53B830)
+#include "gfx/gfxmainframe/RegistryString.h"   // WriteRegistryDword (0xBB78C0)
 #include "CIFListCtrl.h"
 #include "CIFEdit.h"
 #include "CIFStatic.h"
@@ -92,14 +94,7 @@ CGWnd*   g_pConsoleScriptWnd = NULL;
 // --- unported callees and globals ---
 extern CIFTextBox* g_pScriptLogTextBox;               // 0x00EE785C  (CGScript.cpp)
 
-// IFConsole.cpp text helper (unported): the value of a hex digit string.
-extern BOOL ParseHexString(const LString& strHex, DWORD* pdwValue);                                 // 0x53B9B0
-// The wide twin: a "0x"-prefixed hex string into *pdwValue.
-extern BOOL ParsePrefixedWideHexString(LWString* pstrHex, DWORD* pdwValue);                         // 0x53B830
-// RegSetValueEx of a DWORD under hRoot\pszKey (created when missing).
-extern void WriteRegistryDword(HKEY hRoot, const char* pszKey, const char* pszValue, DWORD dwValue); // 0xBB78C0
-// nCount ghost users (random players) within fRadius of the local player.
-extern void SpawnGhostUsers(int nCount, float fRadius);                                             // 0x8AD030
+#include "GhostUserSpawn.h"                     // SpawnGhostUsers (0x8AD030)
 // The forced object LOD of "PLOD" (level 0 = off, distance).
 extern int  g_nForcedLodLevel;      // 0x01114D54
 extern int  g_nForcedLodDistance;   // 0x01114D58

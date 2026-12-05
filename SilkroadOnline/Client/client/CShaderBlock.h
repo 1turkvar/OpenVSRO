@@ -9,6 +9,7 @@ class IFileManager;   // GFXFileManager/FileManager.h
 // CShaderBlock (vftable 0xE0DE78, 1 slot; heap object, operator new(0x2C)) — the parsed "#ifdef … #endif"
 // parameter block of one shader source file. Each parameter is a preprocessor macro: a name mapped to a
 // freshly-allocated C-string value. Owned by CShaderBlockManager (keyed by file path).
+
 class CShaderBlock
 {
 public:

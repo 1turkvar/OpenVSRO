@@ -37,9 +37,9 @@ DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
 // The animation type version of section 3.
 DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 
-// Segment tests of the meshes (IntersectSegment). The AABB test is a free helper (owner unresolved, as in
-// CFrustum.cpp); the triangle walks are CPrimMesh::FindSegmentHit44 / 52.
-extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
+// Segment tests of the meshes (IntersectSegment): the AABB test SCompoundBounds::IntersectsSegment (0x9FC580),
+// the triangle walks CPrimMesh::FindSegmentHit44 / 52.
+#include "CCompoundObj.h"   // SCompoundBounds
 
 namespace
 {
@@ -616,7 +616,7 @@ BOOL CResObject::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* 
     for (PrimitiveVector::iterator it = vecMeshes.begin(); it != vecMeshes.end(); ++it)
     {
         CPrimMesh* pMesh = static_cast<CPrimMesh*>(*it);
-        if (!AabbIntersectsSegment_9FC580(&pMesh->m_boundMinX, pStart, pEnd) || !pMesh->m_serializedFlag)
+        if (!reinterpret_cast<const SCompoundBounds*>(&pMesh->m_boundMinX)->IntersectsSegment(pStart, pEnd) || !pMesh->m_serializedFlag)
             continue;
         const int nResult = (pMesh->m_dwVertexFlags & CPrimMesh::VERTEX_LIGHTMAP)
                                 ? pMesh->FindSegmentHit52(pStart, pEnd, pHit)    // 0xC15180

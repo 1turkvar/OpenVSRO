@@ -44,9 +44,9 @@ int   g_nImeLanguage = 0;               // 0x0110F9C8
 
 // Free functions (unported).
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
-// 0x841F30 / 0x842090: screen-space primitives in a colour (0x842230 in ScreenPrimitives.h).
+// 0x841F30: a screen-space line in a colour.
 extern void DrawScreenLine(int x1, int y1, int x2, int y2, DWORD dwColor, float fZ);
-extern void DrawSegmentedHorizontalLine(int x1, int y, int x2, int nSegment, DWORD dwColor);
+#include "ScreenPrimitives.h"   // DrawSegmentedHorizontalLine (0x842090)
 
 namespace
 {

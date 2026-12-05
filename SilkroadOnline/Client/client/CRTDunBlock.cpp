@@ -24,9 +24,6 @@ static const float kBoundsEmpty = 9.9999997e37f;
 static const DWORD kResObjectType = 0x2FFFF;
 static const DWORD kCompoundType  = 0x3FFFF;
 
-// 0x9FC580 (__thiscall on the aabb float[6]; index BoundingBoxIntersectsSegment, unported): whether the
-// segment (a..b) crosses the axis-aligned box (as CFrustum.cpp declares it).
-extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
 
 CMemPool<0x5330303030370000ui64, CRTDunBlock, 100, 1>   g_dunBlockPool;       // 0x11140A0
 CMemPool<0x5330303034340000ui64, FogParameter, 100, 1>  g_fogParameterPool;   // 0x1114728
@@ -469,7 +466,7 @@ BOOL CRTDunBlock::IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
                             reinterpret_cast<const Matrix44*>(pInverse));
 
     const float* pBounds = static_cast<const float*>(m_pRuntimeObject->GetBounds());
-    if (!AabbIntersectsSegment_9FC580(pBounds, &vLocalStart, &vLocalEnd))
+    if (!reinterpret_cast<const SCompoundBounds*>(pBounds)->IntersectsSegment(&vLocalStart, &vLocalEnd))
         return FALSE;
     if (!m_pRuntimeObject->IntersectGeometry(reinterpret_cast<DWORD>(&vLocalStart), reinterpret_cast<DWORD>(&vLocalEnd),
                                              reinterpret_cast<DWORD>(pHit), 1))

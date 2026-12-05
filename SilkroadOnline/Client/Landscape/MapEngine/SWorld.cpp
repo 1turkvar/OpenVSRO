@@ -4122,9 +4122,6 @@ IDirect3DTexture9* SWorld::GetSnowTexture(int nIndex)
 
 // --- F7: the world's segment tests ------------------------------------------------------------------
 
-// 0x9FC580 (__thiscall on the aabb float[6]; index BoundingBoxIntersectsSegment, unported): whether the
-// segment (a..b) crosses the axis-aligned box (as CFrustum.cpp declares it).
-extern bool (__thiscall* AabbIntersectsSegment_9FC580)(const float* aabb, const D3DXVECTOR3* a, const D3DXVECTOR3* b);
 
 namespace
 {
@@ -4213,7 +4210,7 @@ bool SWorld::IntersectVisibleWorld(const D3DXVECTOR3* pStart, const D3DXVECTOR3*
     for ( int nBlock = 0; nBlock < m_nSortedBlocks && nBlock < kIntersectBlockCount; ++nBlock )
     {
         SBlockCache* pBlock = m_ppSortedBlocks[nBlock];
-        if ( !pBlock->bHorizonTested || !AabbIntersectsSegment_9FC580(pBlock->GetWorldAabb(), pStart, pEnd) )
+        if ( !pBlock->bHorizonTested || !reinterpret_cast<const SCompoundBounds*>(pBlock->GetWorldAabb())->IntersectsSegment(pStart, pEnd) )
             continue;
 
         // The map objects of the block's cell (the cell's other blocks share them: the stamp).

@@ -1,9 +1,25 @@
 #include "CGIGInterface.h"
 #include "SGWndRuntimeClass.h"
+#include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
+#include <new>                                  // placement new
 
-// The CGIGInterface runtime-class record (registered at 0xD745A0 with the factories 0x8498D0 / 0x849680,
-// which are not ported yet, so the record is not defined here yet).
-extern SGWndRuntimeClass g_CGIGInterfaceRuntimeClass;   // 0x00EED82C
+// 0x00EED82C (registered at 0xD745A0): "CGIGInterface", sizeof 0x88, base CGWnd.
+extern SGWndRuntimeClass g_CGWndRuntimeClass;
+SGWndRuntimeClass g_CGIGInterfaceRuntimeClass("CGIGInterface", CGIGInterface::CreateObject,
+                                              CGIGInterface::DestroyObject, &g_CGWndRuntimeClass,
+                                              sizeof(CGIGInterface), 0);
+
+// 0x849680
+void CGIGInterface::DestroyObject(CGIGInterface* pObject)
+{
+    // The original calls the scalar deleting destructor (slot 2) with flags 1: virtual destruction, then
+    // MemCacheFree of the block (0x849780).
+    if (pObject)
+    {
+        pObject->~CGIGInterface();
+        MemCacheFree(pObject);
+    }
+}
 
 // 0x8496A0 — construct through CGWnd, then clear the game-DLL handle.
 CGIGInterface::CGIGInterface()
@@ -55,4 +71,13 @@ char CGIGInterface::DispatchInputTree(MSG* pMsg)
 {
     (void)pMsg;
     return 0;
+}
+
+// 0x8498D0 (the constructor 0x8496A0 inlined)
+CGIGInterface* CGIGInterface::CreateObject()
+{
+    void* pBlock = MemCacheAlloc(sizeof(CGIGInterface));
+    if (!pBlock)
+        return NULL;
+    return new (pBlock) CGIGInterface();
 }

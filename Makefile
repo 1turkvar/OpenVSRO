@@ -1565,6 +1565,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMsgHooker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVisibleChecker.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CScreenDistortion.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CSimpleFTP.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVBStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVBDynamic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MemBufManager.obj \
@@ -1766,6 +1767,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWorldMap.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCTalk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GachaInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
@@ -1990,6 +1992,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChattingBlockingSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCharacterWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsole.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ConsoleHexString.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ConsoleLocalMessage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsoleObj.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallConfirmSlot.obj \
@@ -2161,6 +2165,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\GhostUserSpawn.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SkinedNavMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEProgramBase.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEEMemSaveArchive.obj \
@@ -2275,6 +2280,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEffectParticle.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMeshDynamic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ClothSimulation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshDataBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MtlMeshDataBatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \
@@ -2492,6 +2498,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SServerNotice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSLogo.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSMission.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ProcessCheckList.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSVersionCheck.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuit.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPSQuickStart.obj \
@@ -2502,6 +2509,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DApplication.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CGFXVideo3d.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CControler.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\JpegFile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\DXUtil.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CD3DSettingsDialog.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRuntimeClassRegistry.obj \
@@ -2561,7 +2569,8 @@ CL_OBJS = \
 	$(CL_OBJ)\Common\Framework\MassiveMsg.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\COggStreamDecoder.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CStreamingMusicPlayer.obj \
-	$(CL_VORBIS_OBJS)
+	$(CL_VORBIS_OBJS) \
+	$(CL_JPEG_OBJS)
 
 # libogg 1.1.3 / libvorbis 1.2.0 (the official Xiph sources in ThirdParty): the client links
 # libvorbisfile statically (sro_client 0xCC5080..0xCC77C0, OggVorbis_File 0x2D0) for the streaming
@@ -2592,6 +2601,63 @@ CL_VORBIS_OBJS = $(CL_OBJ)\ThirdParty\libogg-1.1.3\src\bitwise.obj \
 	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\window.obj \
 	$(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib\vorbisfile.obj
 
+# IJG libjpeg 6b (the official jpegsrc.v6b sources in ThirdParty, jconfig.h = jconfig.vc): the client links
+# libjpeg statically for the screenshot writer (sro_client 0xBAA780 / 0xBAABF0). The library files of
+# makefile.vc (LIBOBJECTS) with the jmemnobs memory back end.
+CL_JPEG_INC = /IThirdParty\jpeg-6b
+CL_DEFS = $(CL_DEFS) $(CL_JPEG_INC)
+CL_JPEG_OBJS = $(CL_OBJ)\ThirdParty\jpeg-6b\jcapimin.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcapistd.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jccoefct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jccolor.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcdctmgr.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jchuff.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcinit.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcmainct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcmarker.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcmaster.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcomapi.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcparam.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcphuff.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcprepct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jcsample.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jctrans.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdapimin.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdapistd.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdatadst.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdatasrc.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdcoefct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdcolor.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jddctmgr.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdhuff.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdinput.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdmainct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdmarker.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdmaster.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdmerge.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdphuff.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdpostct.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdsample.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jdtrans.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jerror.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jfdctflt.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jfdctfst.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jfdctint.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jidctflt.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jidctfst.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jidctint.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jidctred.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jquant1.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jquant2.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jutils.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jmemmgr.obj \
+	$(CL_OBJ)\ThirdParty\jpeg-6b\jmemnobs.obj
+
+{ThirdParty\jpeg-6b}.c{$(CL_OBJ)\ThirdParty\jpeg-6b}.obj::
+	cl @<<
+$(CFLAGS) $(CL_JPEG_INC) /wd4244 /wd4267 /wd4996 /Fo$(CL_OBJ)\ThirdParty\jpeg-6b\ /Fd$(CL_OBJ)\ThirdParty\jpeg-6b\ $<
+<<
+
 {ThirdParty\libogg-1.1.3\src}.c{$(CL_OBJ)\ThirdParty\libogg-1.1.3\src}.obj::
 	cl @<<
 $(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4996 /Fo$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ /Fd$(CL_OBJ)\ThirdParty\libogg-1.1.3\src\ $<
@@ -2604,6 +2670,7 @@ $(CFLAGS) $(CL_VORBIS_INC) /wd4244 /wd4267 /wd4305 /wd4996 /Fo$(CL_OBJ)\ThirdPar
 
 $(CL_OBJ)\ThirdParty\libogg-1.1.3\src \
 $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib \
+$(CL_OBJ)\ThirdParty\jpeg-6b \
 $(CL_OBJ)\JMX_Library\BSLib \
 $(CL_OBJ)\Common\Framework \
 $(CL_OBJ)\JMX_Library\BSLib\thread \
@@ -2697,7 +2764,7 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Landscape\
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJS)
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJ)\ThirdParty\jpeg-6b $(CL_OBJS)
 	lib $(LIBFLAGS) /out:$@ $(CL_OBJS)
 # <<< sro_client
 

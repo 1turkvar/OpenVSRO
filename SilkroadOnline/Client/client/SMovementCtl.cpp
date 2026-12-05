@@ -644,6 +644,53 @@ int SMovementCtl::SetDestination(WORD wRegion, const Vector3* pPos)
     return ApplyMovementPacket(&place);
 }
 
+// 0x9E11E0
+int SMovementCtl::ReconcilePosition(const WORD* pwRegion, const D3DXVECTOR3* pPos, int bKeepOnRefuse)
+{
+    if (!serverPos.place.dw00)
+    {
+        NavPlace place;
+        place.dw00      = 0;
+        place.dw04      = 0;
+        place.wRegionID = *pwRegion;
+        place.w0A       = 0;   // not set by the original (stack residue; ApplyMovementPacket does not read it)
+        place.pos       = *reinterpret_cast<const Vector3*>(pPos);
+        int nResult = ApplyMovementPacket(&place);
+        byMode     = 0;
+        bAdvancing = 0;
+        bMoving    = 0;
+        return nResult;
+    }
+
+    SNavPosition target;
+    target.place.dw00      = 0;
+    target.place.dw04      = 0;
+    target.place.wRegionID = *pwRegion;
+    target.place.w0A       = 0;   // stack residue in the original
+    target.place.pos       = *reinterpret_cast<const Vector3*>(pPos);
+    target.fAngle          = serverPos.fAngle;
+    DWORD dwResult = g_pRegionManager->ResolveMove(IsDrivenByLocalPlayer(), 1, &serverPos.place, &target.place,
+                                                   NULL, AsMoveObject(pOwner));
+    if (bKeepOnRefuse)
+    {
+        if (dwResult & kMoveRefused)
+            return (int)dwResult;
+    }
+    else if (dwResult & (kMoveRefused | kMoveCollided))
+    {
+        // Snap to the requested place (the cell found again by the region manager).
+        target.place.wRegionID = *pwRegion;
+        target.place.pos       = *reinterpret_cast<const Vector3*>(pPos);
+        g_pRegionManager->ResolveCell(&target.place, NULL);
+    }
+    serverPos = target;
+
+    int nResult = ValidateDestinationDistance();
+    if (nResult && !bLocalControl && byMode == 2)
+        BeginSmoothTurn();
+    return nResult;
+}
+
 // Inlined in AdvanceMovement, StepMovement and SetDestination.
 int SMovementCtl::IsDrivenByLocalPlayer() const
 {
