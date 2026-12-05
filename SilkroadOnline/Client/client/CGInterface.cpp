@@ -13,6 +13,10 @@
 #include "CNIFWnd.h"
 #include "CNIFEnchantWnd.h"
 #include "CNIFFreeBattlePvp.h"
+#include "CNIFOpenMarket.h"
+#include "CNIFOpenMarketSearchWnd.h"
+#include "CNIFOpenMarketRegistrationWnd.h"
+#include "CNIFOpenMarketBalanceWnd.h"
 #include "CNIFServerEvent.h"
 #include "CNIFStallNetwork.h"
 #include "CNIFUnderMenuBar.h"
@@ -2626,11 +2630,6 @@ void CGInterface::ToggleExtQuickSlotWnd(BYTE bOpen)
 // 0x00EEC038
 LVector<CGWnd*>::Type CGInterface::s_vecHiddenWindows;
 
-// 0x00EE8E90: the open market mode (inline accessors 0x5E78E0 / 0x5E78F0 of the unported open market
-// windows; CNIFOpenMarketSearchWnd::OnSearchButtonClicked 0x5F2CE0 sets it). Defined here until those
-// windows are ported.
-BYTE g_byOpenMarketMode = 0;
-
 // CGlobalDataManager (unported member): the quests a character of level byLevel and country byCountry can
 // take now, at most nMax into *pList; their number.
 extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataManager* pData, BYTE byLevel,
@@ -2643,11 +2642,6 @@ extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible
 extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
 // CIFPartyMatch (130): a join request window is open (owner free in the index).
 extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
-// The open market (NIF 190) and its pages.
-extern void (__thiscall* CNIFOpenMarketSearchWnd_ResetOpenMarketSearch)(CNIFWnd* pWnd);             // 0x5F30A0
-extern void (__thiscall* CNIFOpenMarketRegistrationWnd_ResetCurrentPage)(CNIFWnd* pWnd);           // 0x5E6B90
-extern void (__thiscall* CNIFOpenMarketBalanceWnd_ResetOpenMarketBalance)(CNIFWnd* pWnd);          // 0x5DAC70
-extern void (__thiscall* CNIFOpenMarket_ResetOpenMarketPanels)(CNIFWnd* pWnd);                     // 0x5CC6E0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
 extern bool (__thiscall* CallActiveTabVfn248)(CNIFWnd* pTab);   // 0x59C5B0 (owner free)
 extern void (__thiscall* CallActiveTabVfn160)(CNIFWnd* pTab);   // 0x59C640 (owner free)
@@ -2676,14 +2670,6 @@ namespace
     {
         BYTE abyNIFWnd[0x7AC];
         BYTE bOperationActive; // +0x7AC
-    };
-    // The open market (CNIFOpenMarket, unported) keeps its three pages.
-    struct SNIFOpenMarketView
-    {
-        BYTE     abyNIFWnd[0x79C];
-        CNIFWnd* pSearchWnd;         // +0x79C
-        CNIFWnd* pRegistrationWnd;   // +0x7A0
-        CNIFWnd* pBalanceWnd;        // +0x7A4
     };
     // The guild storage window (CIFGuildStorage, unported): the value its close request sends.
     struct SGuildStorageWndView
@@ -2780,19 +2766,18 @@ void CGInterface::ShowOpenMarketWindow(BYTE bShow)
 {
     if ( bShow )
     {
-        CNIFWnd* pMarket = g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND);
+        CNIFOpenMarket* pMarket = static_cast<CNIFOpenMarket*>(g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND));
         pMarket->SetVisible(1);
         pMarket->RequestTailReorder();
-        SNIFOpenMarketView* pView = reinterpret_cast<SNIFOpenMarketView*>(pMarket);
-        CNIFOpenMarketSearchWnd_ResetOpenMarketSearch(pView->pSearchWnd);
-        CNIFOpenMarketRegistrationWnd_ResetCurrentPage(pView->pRegistrationWnd);
-        CNIFOpenMarketBalanceWnd_ResetOpenMarketBalance(pView->pBalanceWnd);
-        CNIFOpenMarket_ResetOpenMarketPanels(pMarket);
+        pMarket->m_pSearchWnd->ResetSearch();
+        pMarket->m_pRegistrationWnd->ResetPages();
+        pMarket->m_pBalanceWnd->ResetPages();
+        pMarket->ShowSearchPage();
         CenterNifWnd(NIF_OPEN_MARKET_WND);
         return;
     }
-    if ( g_byOpenMarketMode )
-        g_byOpenMarketMode = 0;
+    if ( CNIFOpenMarketSearchWnd::IsSearchRequested() )
+        CNIFOpenMarketSearchWnd::SetSearchRequested(0);
     g_NInterfaceResource.GetInterface(NIF_OPEN_MARKET_WND)->SetVisible(0);
     g_InterfaceNetSender.SendOpenMarketClose();
 }

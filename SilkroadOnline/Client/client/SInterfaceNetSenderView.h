@@ -133,6 +133,13 @@ struct SInterfaceNetSenderView
     // 0x8231D0 (index SendOp7516): request 0x7516, wear free-PVP cape byCape (1 .. 5; 0 takes it off)
     // (CNIFFreeBattlePvpSlot).
     void SendFreePvpCape(BYTE byCape);
+    // 0x8235B0 (index SendMarketSearchByName): request 0x750A, buy an open market search result (the
+    // seller, the entry's id and item id; CNIFOpenMarketSearchWnd::SendBuyRequest).
+    void SendOpenMarketBuy(LString strSeller, DWORD dwId, DWORD dwRefItemId);
+    // 0x8237A0 (index SendMarketSearchByCategory): request 0x750C, the open market search: mode (1
+    // first, 2 new, 3 another page), the page, the item group, the class and the item name
+    // (CNIFOpenMarketSearchWnd::RequestSearch).
+    void SendOpenMarketSearch(BYTE byMode, BYTE byPage, DWORD dwGroupId, BYTE byClass, LString strName);
     // 0x823900 (index SendOpenMarketClose): tell the server the open market window closed.
     void SendOpenMarketClose();
     // 0x821AE0 (index SendOp7461): request 0x7461, the stall network search: mode (1 first, 2 new,
