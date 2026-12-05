@@ -10,8 +10,9 @@ SGWndRuntimeClass g_CIFPopupRuntimeClass("CIFPopup", CIFPopup::CreateObject, CIF
                                          &g_CIFStretchWndRuntimeClass, sizeof(CIFPopup), 0);
 
 // 0xD9DAD4: the CIFPopup message map: the list scroll message -> OnListScrollMessage (0x64C6E0), filled
-// by a dynamic initializer and walked by the unported dispatcher.
-extern BYTE g_CIFPopupMessageMap_D9DAD4;
+// by a dynamic initializer and walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPopup, CIFWnd)
+END_MSGMAP()
 
 // 0x64C400
 CIFPopup::CIFPopup()   // : CIFStretchWnd() (0x819120)
@@ -60,7 +61,7 @@ int CIFPopup::GetClassMetadataValue()
 // slot 3 (0x64C3F0)
 void* CIFPopup::GetSharedDispatchMetadata()
 {
-    return &g_CIFPopupMessageMap_D9DAD4;
+    return &g_CIFPopupMessageMap;
 }
 
 // slot 10 (0x64C450)

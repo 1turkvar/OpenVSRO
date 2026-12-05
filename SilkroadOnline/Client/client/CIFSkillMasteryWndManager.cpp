@@ -15,7 +15,9 @@ SGWndRuntimeClass g_CIFSkillMasteryWndManagerRuntimeClass("CIFSkillMasteryWndMan
                                                           sizeof(CIFSkillMasteryWndManager), 0);
 
 // 0xDA6018: the CIFSkillMasteryWndManager message map (tab 100 -> OnMasteryTabClicked).
-extern BYTE g_CIFSkillMasteryWndManagerMessageMap_DA6018;
+BEGIN_MSGMAP(CIFSkillMasteryWndManager, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFSkillMasteryWndManager::OnMasteryTabClicked)   // 0x6A05D0
+END_MSGMAP()
 
 namespace
 {
@@ -80,7 +82,7 @@ int CIFSkillMasteryWndManager::GetClassMetadataValue()
 // slot 3 (0x69F9E0)
 void* CIFSkillMasteryWndManager::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillMasteryWndManagerMessageMap_DA6018;
+    return &g_CIFSkillMasteryWndManagerMessageMap;
 }
 
 // slot 4 (0x6A0320)

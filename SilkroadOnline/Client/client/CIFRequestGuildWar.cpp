@@ -29,7 +29,16 @@ SGWndRuntimeClass g_CIFRequestGuildWarRuntimeClass("CIFRequestGuildWar", CIFRequ
                                                    sizeof(CIFRequestGuildWar), 0);
 
 // 0xDB1838: the CIFRequestGuildWar message map, walked by the dispatcher.
-extern BYTE g_CIFRequestGuildWarMessageMap_DB1838;
+BEGIN_MSGMAP(CIFRequestGuildWar, CIFWnd)
+    MSGMAP_ENTRY(0x102, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFRequestGuildWar::OnKeyChar)     // 0x71A6F0
+    MSGMAP_ENTRY(0x1, 0x0, 5, 5, MSGSIG_V, CIFRequestGuildWar::OnButtonClicked)                      // 0x71C480
+    MSGMAP_ENTRY(0x1, 0x0, 6, 6, MSGSIG_V, CIFRequestGuildWar::OnButtonClicked)                      // 0x71C480
+    MSGMAP_ENTRY(0x1, 0x0, 28, 28, MSGSIG_V, CIFRequestGuildWar::OnGoldClicked)                      // 0x71AE80
+    MSGMAP_ENTRY(0x2, 0x806F, 24, 24, MSGSIG_V_MESSAGE_HWND, CIFRequestGuildWar::OnPeriodSelected)   // 0x71A5A0
+    MSGMAP_ENTRY(0x2, 0x806F, 25, 25, MSGSIG_V_MESSAGE_HWND, CIFRequestGuildWar::OnPeriodSelected)   // 0x71A5A0
+    MSGMAP_ENTRY(0x2, 0x806F, 26, 26, MSGSIG_V_MESSAGE_HWND, CIFRequestGuildWar::OnPeriodSelected)   // 0x71A5A0
+    MSGMAP_ENTRY(0x8074, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFRequestGuildWar::OnGoldBoxResult)     // 0x71A880
+END_MSGMAP()
 
 
 // --- unported callees ---
@@ -194,7 +203,7 @@ int CIFRequestGuildWar::GetClassMetadataValue()
 // slot 3 (0x71A4E0)
 void* CIFRequestGuildWar::GetSharedDispatchMetadata()
 {
-    return &g_CIFRequestGuildWarMessageMap_DB1838;
+    return &g_CIFRequestGuildWarMessageMap;
 }
 
 // --- the war period ---

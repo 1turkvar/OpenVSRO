@@ -36,8 +36,12 @@ SGWndRuntimeClass g_CIFQuickPartySlotRuntimeClass("CIFQuickPartySlot", CIFQuickP
                                                   CIFQuickPartySlot::DestroyObject, &g_CIFWndRuntimeClass,
                                                   sizeof(CIFQuickPartySlot), 0);
 
-// 0xDA9314: the CIFQuickPartySlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFQuickPartySlotMessageMap_DA9314;
+// 0xDA9314: the CIFQuickPartySlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFQuickPartySlot, CIFWnd)
+    MSGMAP_ENTRY(0x809, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFQuickPartySlot::OnMessage809)    // 0x6D7F60
+    MSGMAP_ENTRY(0x801, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFQuickPartySlot::OnDeviceLost)    // 0x6D7E60
+    MSGMAP_ENTRY(0x802, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFQuickPartySlot::OnDeviceReset)   // 0x6D7ED0
+END_MSGMAP()
 
 namespace
 {
@@ -164,7 +168,7 @@ int CIFQuickPartySlot::GetClassMetadataValue()
 // slot 3 (0x6D7DA0)
 void* CIFQuickPartySlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuickPartySlotMessageMap_DA9314;
+    return &g_CIFQuickPartySlotMessageMap;
 }
 
 // slot 10 (0x6D8890)

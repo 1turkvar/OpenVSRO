@@ -30,8 +30,15 @@
 SGWndRuntimeClass g_CIFPartyRuntimeClass("CIFParty", CIFParty::CreateObject, CIFParty::DestroyObject,
                                          &g_CIFWndRuntimeClass, sizeof(CIFParty), 0);
 
-// 0xDA8E90: the CIFParty message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartyMessageMap_DA8E90;
+// 0xDA8E90: the CIFParty message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFParty, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFParty::OnInviteButton)                        // 0x6D5970
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CIFParty::OnSettingsButton)                      // 0x6D6620
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFParty::OnPartyMatchButton)                    // 0x6D59F0
+    MSGMAP_ENTRY(0x1, 0x0, 48, 48, MSGSIG_V, CIFParty::OnLeaveButton)                         // 0x6D5A00
+    MSGMAP_ENTRY(0x1, 0x0, 30, 30, MSGSIG_V, CIFParty::OnMemberButton)                        // 0x6D5A40
+    MSGMAP_ENTRY(0xC8, 0x0, 0, 0, MSGSIG_V_WPARAM_LPARAM, CIFParty::OnSettingsDialogClosed)   // 0x6D6470
+END_MSGMAP()
 
 // --- unported callees ---
 class CIFAction;
@@ -131,7 +138,7 @@ int CIFParty::GetClassMetadataValue()
 // slot 3 (0x6D58D0)
 void* CIFParty::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartyMessageMap_DA8E90;
+    return &g_CIFPartyMessageMap;
 }
 
 // slot 4 (0x6D58E0)

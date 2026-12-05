@@ -12,8 +12,9 @@
 SGWndRuntimeClass g_CIFMultiLetterSlotRuntimeClass("CIFMultiLetterSlot", CIFMultiLetterSlot::CreateObject, CIFMultiLetterSlot::DestroyObject,
                                    &g_CIFWndRuntimeClass, sizeof(CIFMultiLetterSlot), 0);
 
-// 0xDB130C: the CIFMultiLetterSlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFMultiLetterSlotMessageMap_DB130C;
+// 0xDB130C: the CIFMultiLetterSlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFMultiLetterSlot, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -67,7 +68,7 @@ int CIFMultiLetterSlot::GetClassMetadataValue()
 // slot 3 (0x712030)
 void* CIFMultiLetterSlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFMultiLetterSlotMessageMap_DB130C;
+    return &g_CIFMultiLetterSlotMessageMap;
 }
 
 // slot 10 (0x712280)

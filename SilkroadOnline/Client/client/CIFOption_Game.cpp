@@ -21,7 +21,9 @@ SGWndRuntimeClass g_CIFOption_GameRuntimeClass("CIFOption_Game", CIFOption_Game:
                                                sizeof(CIFOption_Game), 0);
 
 // 0xDABB24: the CIFOption_Game message map, walked by the dispatcher.
-extern BYTE g_CIFOption_GameMessageMap_DABB24;
+BEGIN_MSGMAP(CIFOption_Game, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Game::OnKeyUp)   // 0x6F04E0
+END_MSGMAP()
 
 
 // --- unported callees ---
@@ -155,7 +157,7 @@ int CIFOption_Game::GetClassMetadataValue()
 // slot 3 (0x6EFD50)
 void* CIFOption_Game::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_GameMessageMap_DABB24;
+    return &g_CIFOption_GameMessageMap;
 }
 
 // slot 10 (0x6F0890)

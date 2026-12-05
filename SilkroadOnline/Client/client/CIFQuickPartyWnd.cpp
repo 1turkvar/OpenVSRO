@@ -23,8 +23,10 @@ SGWndRuntimeClass g_CIFQuickPartyWndRuntimeClass("CIFQuickPartyWnd", CIFQuickPar
                                                  CIFQuickPartyWnd::DestroyObject, &g_CIFWndRuntimeClass,
                                                  sizeof(CIFQuickPartyWnd), 0);
 
-// 0xDA961C: the CIFQuickPartyWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFQuickPartyWndMessageMap_DA961C;
+// 0xDA961C: the CIFQuickPartyWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFQuickPartyWnd, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFQuickPartyWnd::OnLockButton)   // 0x6DA9D0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -127,7 +129,7 @@ int CIFQuickPartyWnd::GetClassMetadataValue()
 // slot 3 (0x6D95F0)
 void* CIFQuickPartyWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuickPartyWndMessageMap_DA961C;
+    return &g_CIFQuickPartyWndMessageMap;
 }
 
 // slot 10 (0x6DB290)

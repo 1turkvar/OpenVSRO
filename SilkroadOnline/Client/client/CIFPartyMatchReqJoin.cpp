@@ -20,8 +20,11 @@ SGWndRuntimeClass g_CIFPartyMatchReqJoinRuntimeClass("CIFPartyMatchReqJoin", CIF
                                                      CIFPartyMatchReqJoin::DestroyObject, &g_CIFFrameRuntimeClass,
                                                      sizeof(CIFPartyMatchReqJoin), 0);
 
-// 0xDB40E4: the CIFPartyMatchReqJoin message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartyMatchReqJoinMessageMap_DB40E4;
+// 0xDB40E4: the CIFPartyMatchReqJoin message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPartyMatchReqJoin, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 45, 45, MSGSIG_V, CIFPartyMatchReqJoin::OnAcceptButton)   // 0x73FC40
+    MSGMAP_ENTRY(0x1, 0x0, 46, 46, MSGSIG_V, CIFPartyMatchReqJoin::OnRefuseButton)   // 0x73FC90
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -93,7 +96,7 @@ int CIFPartyMatchReqJoin::GetClassMetadataValue()
 // slot 3 (0x73FB60)
 void* CIFPartyMatchReqJoin::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartyMatchReqJoinMessageMap_DB40E4;
+    return &g_CIFPartyMatchReqJoinMessageMap;
 }
 
 // slot 5 (0x73FB70)

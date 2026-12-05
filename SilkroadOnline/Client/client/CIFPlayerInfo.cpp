@@ -23,8 +23,11 @@ SGWndRuntimeClass g_CIFPlayerInfoRuntimeClass("CIFPlayerInfo", CIFPlayerInfo::Cr
                                               CIFPlayerInfo::DestroyObject, &g_CIFWndRuntimeClass,
                                               sizeof(CIFPlayerInfo), 0);
 
-// 0xDA7A14: the CIFPlayerInfo message map, walked by the unported dispatcher.
-extern BYTE g_CIFPlayerInfoMessageMap_DA7A14;
+// 0xDA7A14: the CIFPlayerInfo message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPlayerInfo, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 14, 14, MSGSIG_V, CIFPlayerInfo::OnIncreaseStr)   // 0x6B83F0
+    MSGMAP_ENTRY(0x1, 0x0, 15, 15, MSGSIG_V, CIFPlayerInfo::OnIncreaseInt)   // 0x6B8410
+END_MSGMAP()
 
 namespace
 {
@@ -150,7 +153,7 @@ int CIFPlayerInfo::GetClassMetadataValue()
 // slot 3 (0x6B8200)
 void* CIFPlayerInfo::GetSharedDispatchMetadata()
 {
-    return &g_CIFPlayerInfoMessageMap_DA7A14;
+    return &g_CIFPlayerInfoMessageMap;
 }
 
 // slot 23 (0x6B8310): the start values divide the health by ten times the strength / intellect.

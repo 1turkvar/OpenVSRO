@@ -23,7 +23,10 @@ SGWndRuntimeClass g_CIFQuestSlotMainRuntimeClass("CIFQuestSlotMain", CIFQuestSlo
                                                  sizeof(CIFQuestSlotMain), 0);
 
 // 0xDAA55C: the CIFQuestSlotMain message map, walked by the dispatcher.
-extern BYTE g_CIFQuestSlotMainMessageMap_DAA55C;
+BEGIN_MSGMAP(CIFQuestSlotMain, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFQuestSlotMain::OnToggleExpand)   // 0x6E7D40
+    MSGMAP_ENTRY(0x1, 0x0, 13, 13, MSGSIG_V, CIFQuestSlotMain::OnContentView)    // 0x6E6100
+END_MSGMAP()
 
 namespace
 {
@@ -117,7 +120,7 @@ int CIFQuestSlotMain::GetClassMetadataValue()
 // slot 3 (0x6E6060)
 void* CIFQuestSlotMain::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuestSlotMainMessageMap_DAA55C;
+    return &g_CIFQuestSlotMainMessageMap;
 }
 
 // slot 10 (0x6E6D80)

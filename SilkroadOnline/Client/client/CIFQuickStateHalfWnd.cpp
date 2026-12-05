@@ -9,8 +9,9 @@
 SGWndRuntimeClass g_CIFQuickStateHalfWndRuntimeClass("CIFQuickStateHalfWnd", CIFQuickStateHalfWnd::CreateObject, CIFQuickStateHalfWnd::DestroyObject,
                                    &g_CIFWndRuntimeClass, sizeof(CIFQuickStateHalfWnd), 0);
 
-// 0xD899C4: the CIFQuickStateHalfWnd message map, walked by the unported dispatcher.
-extern BYTE g_CIFQuickStateHalfWndMessageMap_D899C4;
+// 0xD899C4: the CIFQuickStateHalfWnd message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFQuickStateHalfWnd, CIFWnd)
+END_MSGMAP()
 
 namespace
 {
@@ -62,7 +63,7 @@ int CIFQuickStateHalfWnd::GetClassMetadataValue()
 // slot 3 (0x55E050)
 void* CIFQuickStateHalfWnd::GetSharedDispatchMetadata()
 {
-    return &g_CIFQuickStateHalfWndMessageMap_D899C4;
+    return &g_CIFQuickStateHalfWndMessageMap;
 }
 
 // slot 10 (0x55E190)

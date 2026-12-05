@@ -13,7 +13,12 @@ SGWndRuntimeClass g_CIFOption_CameraRuntimeClass("CIFOption_Camera", CIFOption_C
                                                  sizeof(CIFOption_Camera), 0);
 
 // 0xDAB9D8: the CIFOption_Camera message map, walked by the dispatcher.
-extern BYTE g_CIFOption_CameraMessageMap_DAB9D8;
+BEGIN_MSGMAP(CIFOption_Camera, CIFWnd)
+    MSGMAP_ENTRY(0x101, 0x0, 0, 0, MSGSIG_I_WPARAM_LOWORD_LPARAM, CIFOption_Camera::OnKeyUp)   // 0x6EFB10
+    MSGMAP_ENTRY(0x1, 0x0, 10, 10, MSGSIG_V, CIFOption_Camera::SelectMode0)                    // 0x6EFB60
+    MSGMAP_ENTRY(0x1, 0x0, 11, 11, MSGSIG_V, CIFOption_Camera::SelectMode1)                    // 0x6EFB90
+    MSGMAP_ENTRY(0x1, 0x0, 12, 12, MSGSIG_V, CIFOption_Camera::SelectMode2)                    // 0x6EFBC0
+END_MSGMAP()
 
 namespace
 {
@@ -67,7 +72,7 @@ int CIFOption_Camera::GetClassMetadataValue()
 // slot 3 (0x6EF950)
 void* CIFOption_Camera::GetSharedDispatchMetadata()
 {
-    return &g_CIFOption_CameraMessageMap_DAB9D8;
+    return &g_CIFOption_CameraMessageMap;
 }
 
 // slot 10 (0x6EFCA0)

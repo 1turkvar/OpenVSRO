@@ -26,8 +26,13 @@ SGWndRuntimeClass g_CIFSkillRemovalBoxRuntimeClass("CIFSkillRemovalBox", CIFSkil
                                                    CIFSkillRemovalBox::DestroyObject, &g_CIFPracticeRuntimeClass,
                                                    sizeof(CIFSkillRemovalBox), 0);
 
-// 0xDAF554: the CIFSkillRemovalBox message map, walked by the unported dispatcher.
-extern BYTE g_CIFSkillRemovalBoxMessageMap_DAF554;
+// 0xDAF554: the CIFSkillRemovalBox message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFSkillRemovalBox, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 20, 20, MSGSIG_V, CIFSkillRemovalBox::OnIncrease)   // 0x707380
+    MSGMAP_ENTRY(0x1, 0x0, 21, 21, MSGSIG_V, CIFSkillRemovalBox::OnDecrease)   // 0x7073A0
+    MSGMAP_ENTRY(0x1, 0x0, 22, 22, MSGSIG_V, CIFSkillRemovalBox::OnConfirm)    // 0x706E20
+    MSGMAP_ENTRY(0x1, 0x0, 23, 23, MSGSIG_V, CIFSkillRemovalBox::OnCancel)     // 0x706EB0
+END_MSGMAP()
 
 // --- unported callees ---
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
@@ -112,7 +117,7 @@ int CIFSkillRemovalBox::GetClassMetadataValue()
 // slot 3 (0x706B80)
 void* CIFSkillRemovalBox::GetSharedDispatchMetadata()
 {
-    return &g_CIFSkillRemovalBoxMessageMap_DAF554;
+    return &g_CIFSkillRemovalBoxMessageMap;
 }
 
 // slot 10 (0x7077C0)

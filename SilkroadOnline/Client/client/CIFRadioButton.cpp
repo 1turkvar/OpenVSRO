@@ -17,8 +17,19 @@ SGWndRuntimeClass g_CIFRadioButtonRuntimeClass("CIFRadioButton", CIFRadioButton:
 // 0xD9EE50: the CIFRadioButton message map {base map 0xD9E6CC (CIFWnd's), entries 0xEB6C20}: ten
 // entries, command 0 (code 1) of the controls 100..109 (signature 12, void ()) -> OnButtonPressed
 // 0x657AD0. The handlers are stored by a dynamic initializer (0xD6B360); the dispatcher is the
-// unported 0xB92790.
-extern BYTE g_CIFRadioButtonMessageMap_D9EE50;
+// CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFRadioButton, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 100, 100, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 101, 101, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 102, 102, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 103, 103, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 104, 104, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 105, 105, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 106, 106, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 107, 107, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 108, 108, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+    MSGMAP_ENTRY(0x1, 0x0, 109, 109, MSGSIG_V, CIFRadioButton::OnButtonPressed)   // 0x657AD0
+END_MSGMAP()
 
 namespace
 {
@@ -102,7 +113,7 @@ int CIFRadioButton::GetClassMetadataValue()
 // slot 3 (0x6576E0)
 void* CIFRadioButton::GetSharedDispatchMetadata()
 {
-    return &g_CIFRadioButtonMessageMap_D9EE50;
+    return &g_CIFRadioButtonMessageMap;
 }
 
 // slot 10 (0x6577E0)

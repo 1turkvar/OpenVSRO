@@ -20,8 +20,11 @@ SGWndRuntimeClass g_CIFOListCtrlRuntimeClass("CIFOListCtrl", CIFOListCtrl::Creat
 
 // 0xDD13D0: the CIFOListCtrl message map {CIFWnd's map, entries}; the entries (notifications 0x806D /
 // 0x806E from id 10000 -> NotifyParentItemSelected / NotifyParentItemActivated) are filled by the
-// dynamic initializer near 0xD73FF0 and walked by the unported dispatcher 0xB92790.
-extern BYTE g_CIFOListCtrlMessageMap_DD13D0;
+// dynamic initializer near 0xD73FF0 and walked by CObjChild::DispatchMessageToHandlers (0xB92790).
+BEGIN_MSGMAP(CIFOListCtrl, CIFWnd)
+    MSGMAP_ENTRY(0x2, 0x806D, 10000, 10000, MSGSIG_V_MESSAGE_HWND, CIFOListCtrl::NotifyParentItemSelected)    // 0x80CDF0
+    MSGMAP_ENTRY(0x2, 0x806E, 10000, 10000, MSGSIG_V_MESSAGE_HWND, CIFOListCtrl::NotifyParentItemActivated)   // 0x80CE30
+END_MSGMAP()
 
 // --- render-state caches (the stage-0 texture-stage states) ---
 
@@ -117,7 +120,7 @@ int CIFOListCtrl::GetClassMetadataValue()
 // slot 3 (0x80CBA0)
 void* CIFOListCtrl::GetSharedDispatchMetadata()
 {
-    return &g_CIFOListCtrlMessageMap_DD13D0;
+    return &g_CIFOListCtrlMessageMap;
 }
 
 // slot 4 (0x80D0F0)

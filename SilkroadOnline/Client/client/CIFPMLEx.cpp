@@ -9,8 +9,9 @@
 SGWndRuntimeClass g_CIFPMLExRuntimeClass("CIFPMLEx", CIFPMLEx::CreateObject, CIFPMLEx::DestroyObject,
                                    &g_CNIFWndRuntimeClass, sizeof(CIFPMLEx), 0);
 
-// 0xD89780: the CIFPMLEx message map, walked by the unported dispatcher.
-extern BYTE g_CIFPMLExMessageMap_D89780;
+// 0xD89780: the CIFPMLEx message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPMLEx, CNIFWnd)
+END_MSGMAP()
 
 // 0x55DA60
 CIFPMLEx::CIFPMLEx()   // : CNIFWnd() (0x46C3D0)
@@ -58,7 +59,7 @@ int CIFPMLEx::GetClassMetadataValue()
 // slot 3 (0x55DA50)
 void* CIFPMLEx::GetSharedDispatchMetadata()
 {
-    return &g_CIFPMLExMessageMap_D89780;
+    return &g_CIFPMLExMessageMap;
 }
 
 // slot 10 (0x55DAC0)

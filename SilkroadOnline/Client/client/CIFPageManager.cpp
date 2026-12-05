@@ -13,8 +13,21 @@ SGWndRuntimeClass g_CIFPageManagerRuntimeClass("CIFPageManager", CIFPageManager:
                                                CIFPageManager::DestroyObject, &g_CIFWndRuntimeClass,
                                                sizeof(CIFPageManager), 0);
 
-// 0xD9D838: the CIFPageManager message map, walked by the unported dispatcher.
-extern BYTE g_CIFPageManagerMessageMap_D9D838;
+// 0xD9D838: the CIFPageManager message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPageManager, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 1, 1, MSGSIG_V, CIFPageManager::OnPrevGroupClicked)       // 0x6493F0
+    MSGMAP_ENTRY(0x1, 0x0, 2, 2, MSGSIG_V, CIFPageManager::OnNextGroupClicked)       // 0x6495A0
+    MSGMAP_ENTRY(0x1, 0x0, 50, 50, MSGSIG_V, CIFPageManager::OnPageButton0Clicked)   // 0x6498A0
+    MSGMAP_ENTRY(0x1, 0x0, 51, 51, MSGSIG_V, CIFPageManager::OnPageButton1Clicked)   // 0x6498B0
+    MSGMAP_ENTRY(0x1, 0x0, 52, 52, MSGSIG_V, CIFPageManager::OnPageButton2Clicked)   // 0x6498C0
+    MSGMAP_ENTRY(0x1, 0x0, 53, 53, MSGSIG_V, CIFPageManager::OnPageButton3Clicked)   // 0x6498D0
+    MSGMAP_ENTRY(0x1, 0x0, 54, 54, MSGSIG_V, CIFPageManager::OnPageButton4Clicked)   // 0x6498E0
+    MSGMAP_ENTRY(0x1, 0x0, 55, 55, MSGSIG_V, CIFPageManager::OnPageButton5Clicked)   // 0x6498F0
+    MSGMAP_ENTRY(0x1, 0x0, 56, 56, MSGSIG_V, CIFPageManager::OnPageButton6Clicked)   // 0x649900
+    MSGMAP_ENTRY(0x1, 0x0, 57, 57, MSGSIG_V, CIFPageManager::OnPageButton7Clicked)   // 0x649910
+    MSGMAP_ENTRY(0x1, 0x0, 58, 58, MSGSIG_V, CIFPageManager::OnPageButton8Clicked)   // 0x649920
+    MSGMAP_ENTRY(0x1, 0x0, 59, 59, MSGSIG_V, CIFPageManager::OnPageButton9Clicked)   // 0x649930
+END_MSGMAP()
 
 namespace
 {
@@ -99,7 +112,7 @@ int CIFPageManager::GetClassMetadataValue()
 // slot 3 (0x6488A0)
 void* CIFPageManager::GetSharedDispatchMetadata()
 {
-    return &g_CIFPageManagerMessageMap_D9D838;
+    return &g_CIFPageManagerMessageMap;
 }
 
 // slot 10 (0x649940)

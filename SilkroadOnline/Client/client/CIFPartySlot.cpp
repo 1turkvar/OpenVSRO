@@ -25,8 +25,10 @@ SGWndRuntimeClass g_CIFPartySlotRuntimeClass("CIFPartySlot", CIFPartySlot::Creat
                                              CIFPartySlot::DestroyObject, &g_CIFWndRuntimeClass,
                                              sizeof(CIFPartySlot), 0);
 
-// 0xDA917C: the CIFPartySlot message map, walked by the unported dispatcher.
-extern BYTE g_CIFPartySlotMessageMap_DA917C;
+// 0xDA917C: the CIFPartySlot message map, walked by CObjChild::DispatchMessageToHandlers.
+BEGIN_MSGMAP(CIFPartySlot, CIFWnd)
+    MSGMAP_ENTRY(0x1, 0x0, 18, 18, MSGSIG_V, CIFPartySlot::OnBanButton)   // 0x6D74F0
+END_MSGMAP()
 
 // --- unported callees ---
 
@@ -106,7 +108,7 @@ int CIFPartySlot::GetClassMetadataValue()
 // slot 3 (0x6D7290)
 void* CIFPartySlot::GetSharedDispatchMetadata()
 {
-    return &g_CIFPartySlotMessageMap_DA917C;
+    return &g_CIFPartySlotMessageMap;
 }
 
 // slot 10 (0x6D7BE0)
