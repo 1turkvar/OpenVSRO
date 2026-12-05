@@ -150,6 +150,7 @@
 #include "CNIFGuildWnd.h"                       // the hostile guild tab (OnTimer 13)
 #include "CNIFHostileGuild.h"
 #include "CNIFLetter.h"                         // the letter window (OnTimer 25)
+#include "CIFSlotWithHelp.h"                    // the pending sale slot (HandleMessageBoxResult)
 
 // Module statics of ICPlayer.cpp: the auto potion settings of the character (CNetProcessIn::
 // ReadCharacterOptionWords writes them).
@@ -7830,6 +7831,193 @@ int CGInterface::OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags)
     default:
         break;
     }
+    return 1;
+}
+
+namespace
+{
+    // "simple_msgbox_type" of the boxes HandleMessageBoxResult answers.
+    const int   SIMPLE_MSGBOX_DROP_ITEM     = 1;    // invenitem_*: drop the inventory item
+    const int   SIMPLE_MSGBOX_REQUEST_2     = 2;    // answer a request (0x3080 {1, answer})
+    const int   SIMPLE_MSGBOX_OPEN_STALL    = 3;
+    const int   SIMPLE_MSGBOX_REQUEST_4     = 4;    // as 2
+    const int   SIMPLE_MSGBOX_CLOSE_NPC     = 6;
+    const int   SIMPLE_MSGBOX_SELL_ITEM     = 7;    // is_quick_sell: the store's pending sale
+    const int   SIMPLE_MSGBOX_REQUEST_8     = 8;    // yes: {1, 1}; no: {2, WORD 0}
+    const int   SIMPLE_MSGBOX_REQUEST_7483  = 9;
+    const int   SIMPLE_MSGBOX_PREMIUM       = 10;   // category_premium_item / active_state / id
+    const int   SIMPLE_MSGBOX_USE_SLOT      = 11;   // SLOT: use the inventory item
+    const int   ANSWER_YES                  = 1;
+    const BYTE  REQUEST_ANSWER              = 1;    // 0x3080 kinds
+    const BYTE  REQUEST_REFUSE              = 2;
+    const WORD  kOpRequest7483              = 0x7483;
+    const WORD  kOpPremiumState             = 0x34BF;   // {BYTE category, BYTE active}
+    const int   SLOT_AREA_INVENTORY         = 70;
+    const int   SLOT_AREA_STORE             = 15;
+    const int   WND_STORE_15                = 15;   // CIFStoreForPackage
+    const BYTE  OBJECT_KIND_NO_JOB          = 4;    // CICharactor::GetObjectKind: a stall may be opened
+    const int   TEXT_STALL_JOB_SUIT         = 15419;
+    const int   TEXT_STALL_ENCHANT_BUSY     = 21526;
+    const int   SYSMSG_TYPE_10              = 10;
+
+    // Request 0x3080 {byKind, byAnswer}.
+    void SendRequestAnswer(BYTE byKind, BYTE byAnswer)
+    {
+        if ( !BeginNetRequest(kOpRequestAnswer, FALSE) )
+            return;
+        CMsgStreamBuffer msg(kOpRequestAnswer);
+        msg.BeginWrite();
+        msg << byKind << byAnswer;
+        msg.BeginRead();
+        SendNetMessage(&msg);
+    }
+}
+
+// 0x788840 (message map: the answer of a simple message box). dwBox is the id of a simple message
+// box (CreateSimpleMsgBox) or the box window itself; its "simple_msgbox_type" parameter decides.
+int CGInterface::HandleMessageBoxResult(DWORD dwBox, int nAnswer)
+{
+    CIFMessageBox* pBox = static_cast<CIFMessageBox*>(GetSimpleMsgBox(dwBox));
+    const bool bNotSimple = pBox == NULL;
+    if ( bNotSimple )
+        pBox = reinterpret_cast<CIFMessageBox*>(dwBox);
+
+    switch ( pBox->GetParam("simple_msgbox_type") )
+    {
+    case SIMPLE_MSGBOX_DROP_ITEM:
+        if ( nAnswer == ANSWER_YES )
+        {
+            const int nParentKind = pBox->GetParam("invenitem_ParentWndKind");
+            const int nSlot = pBox->GetParam("invenitem_slotIndex");
+            if ( nParentKind == SLOT_AREA_INVENTORY )
+            {
+                // only while the slot still holds the item the box asked about
+                CSOItem* pItem = GetMainPopup()->GetInventory()->GetItemAt(nSlot);
+                const DWORD dwRefId = pBox->GetParam("invenitem_refID");
+                if ( pItem->GetRefItemId() == dwRefId )
+                    SendItemMovePacket(SLOT_AREA_INVENTORY, nSlot, 0, 0, 1, 0);
+            }
+        }
+        break;
+
+    case SIMPLE_MSGBOX_REQUEST_2:
+    case SIMPLE_MSGBOX_REQUEST_4:
+        SendRequestAnswer(REQUEST_ANSWER, (BYTE)nAnswer);
+        break;
+
+    case SIMPLE_MSGBOX_OPEN_STALL:
+    {
+        if ( g_pLocalPlayer->GetObjectKind() != OBJECT_KIND_NO_JOB )
+        {
+            ShowSystemMessage(SYSMSG_TYPE_10, TEXT_STALL_JOB_SUIT, kSystemMessageColor, 0, 1);
+            break;
+        }
+        if ( nAnswer == ANSWER_YES )
+            static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
+                ->RefreshItemStateData();
+        g_pCGInterface->ToggleStallWnd(1);
+        CIFStall* pStall = static_cast<CIFStall*>(m_windows.FindValueByKey(WND_STALL, true));
+        CNIFWnd* pEnchant = g_NInterfaceResource.GetInterface(NIF_ENCHANT);
+        if ( pEnchant && pEnchant->IsVisible() )
+        {
+            g_pCGInterface->ShowSystemMessage(SYSMSG_TYPE_STALL, TEXT_STALL_ENCHANT_BUSY, kSystemMessageColor, 0, 1);
+            break;
+        }
+        if ( pStall->IsVisible() || pStall->GetInputKind() )
+            break;
+        pStall->ResetStall();
+        pStall->SetOwner(g_dwLocalPlayerGID);
+        break;
+    }
+
+    case SIMPLE_MSGBOX_CLOSE_NPC:
+        if ( nAnswer == ANSWER_YES )
+            g_pCGInterface->SendNpcCloseRequest();
+        break;
+
+    case SIMPLE_MSGBOX_SELL_ITEM:
+    {
+        if ( nAnswer != ANSWER_YES )
+            break;
+        CIFSlotWithHelp* pSlot = static_cast<CIFSlotWithHelp*>(
+            static_cast<CIFStoreForPackage*>(g_pCGInterface->m_windows.FindValueByKey(WND_STORE_15, true))->m_pPendingSellSlot);
+        const bool bQuickSell = pBox->GetParam("is_quick_sell") != 0;
+        if ( !pSlot )
+            break;
+        if ( bQuickSell )
+        {
+            // an expendable sells its whole stack, anything else one piece
+            CSOItem* pItem = pSlot->GetSlotObject();
+            const int nQuantity = STypeID(pItem->GetRefObjData()->wTypeBits).IsExpendable() ? (int)pItem->GetOverlapCount() : 1;
+            g_pCGInterface->SendItemMovePacket(SLOT_AREA_INVENTORY, pSlot->GetSourceIndex(), SLOT_AREA_STORE, -1, nQuantity, 0);
+        }
+        else
+        {
+            g_pCGInterface->GetMainPopup()->GetInventory()->OpenSellDialog(pSlot, pSlot->GetSlotKind());
+        }
+        break;
+    }
+
+    case SIMPLE_MSGBOX_REQUEST_8:
+        if ( nAnswer == ANSWER_YES )
+        {
+            SendRequestAnswer(REQUEST_ANSWER, 1);
+        }
+        else if ( BeginNetRequest(kOpRequestAnswer, FALSE) )
+        {
+            const BYTE byKind = REQUEST_REFUSE;
+            const WORD wTextId = 0;
+            CMsgStreamBuffer msg(kOpRequestAnswer);
+            msg.BeginWrite();
+            msg << byKind << wTextId;
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        break;
+
+    case SIMPLE_MSGBOX_REQUEST_7483:
+        if ( nAnswer == ANSWER_YES && BeginNetRequest(kOpRequest7483, FALSE) )
+        {
+            CMsgStreamBuffer msg(kOpRequest7483);
+            msg.BeginWrite();
+            msg.BeginRead();
+            SendNetMessage(&msg);
+        }
+        break;
+
+    case SIMPLE_MSGBOX_PREMIUM:
+        if ( nAnswer == ANSWER_YES )
+        {
+            const BYTE byCategory = (BYTE)pBox->GetParam("category_premium_item");
+            if ( BeginNetRequest(kOpPremiumState, FALSE) )
+            {
+                CMsgStreamBuffer msg(kOpPremiumState);
+                msg.BeginWrite();
+                const BYTE byActive = (BYTE)pBox->GetParam("active_state");
+                msg << byCategory << byActive;
+                msg.BeginRead();
+                SendNetMessage(&msg);
+            }
+            static_cast<CIFMagicStateBoard*>(g_pCGInterface->m_windows.FindValueByKey(WND_MAGIC_STATE_22, true))
+                ->SetPremiumStateFlag(byCategory, pBox->GetParam("id"), 1);
+        }
+        break;
+
+    case SIMPLE_MSGBOX_USE_SLOT:
+        if ( nAnswer )
+            SendUseItemPacket(pBox->GetParam("SLOT"), -1, -1);
+        if ( !g_bClickToDrag )
+            g_bClickToDrag = 1;
+        break;
+
+    default:
+        break;
+    }
+
+    if ( bNotSimple )
+        CGWnd::ScheduleWindowDelete(pBox);
+    else
+        CloseSimpleMsgBox(dwBox);
     return 1;
 }
 

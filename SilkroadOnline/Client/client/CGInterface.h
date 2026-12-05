@@ -291,6 +291,9 @@ public:
     // forget it (asserts that it exists).
     CGWnd* GetSimpleMsgBox(DWORD dwBoxId);
     void  CloseSimpleMsgBox(DWORD dwBoxId);
+    // 0x788840 (message map): the answer nAnswer of the simple message box dwBox (an id of
+    // CreateSimpleMsgBox or the box window itself) by its "simple_msgbox_type"; the box is closed. 1.
+    int   HandleMessageBoxResult(DWORD dwBox, int nAnswer);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.

@@ -34683,3 +34683,4 @@ sro_client	0x789820	sub_789820	CGInterface::OnTimer
 sro_client	0x77c260	sub_77C260	CGInterface::DispatchInputTree
 sro_client	0x799120	sub_799120	CGInterface::ToggleGuildWindow
 sro_client	0x780610	sub_780610	CGInterface::OnKeyDown
+sro_client	0x788840	sub_788840	CGInterface::HandleMessageBoxResult
