@@ -1772,6 +1772,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CCountBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGhaCha.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWar.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFRadioButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
@@ -1791,6 +1792,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBuffViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInventory.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOS.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSCommand.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCosInfoSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFExchange.obj \
@@ -1806,6 +1810,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterAlarmGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLetterSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOpenMarketAlramGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Game.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFOption_Video.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFParty.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyJoinProgress.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPartyMatch.obj \
@@ -1848,6 +1854,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressBusiness.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFortressMakeItemWndSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameGuide.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGameOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGMenu.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGGSubSlot.obj \
@@ -1887,6 +1894,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobContributionRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFJobRankSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotView.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVScrollColumnView.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SVScrollColumn.obj \

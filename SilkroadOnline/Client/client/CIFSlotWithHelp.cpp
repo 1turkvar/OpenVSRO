@@ -1,4 +1,5 @@
 #include "CIFSlotWithHelp.h"
+#include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
 #include "CIFMainPopup.h"
@@ -77,9 +78,6 @@ class CIFAction;
 // CIFAction (unported): the action slot of an action id, the running cool-down.
 extern CIFWnd*       (__thiscall* CIFAction_FindActionSlot)(CIFAction* pAction, DWORD dwActionId); // 0x6A29E0
 extern int           (__thiscall* CIFAction_GetCooldown)(CIFAction* pAction);                 // 0x6A2B60
-// CIFCOSCommand (unported, free helpers): the icon path / tooltip of a pet command.
-extern const char* CIFCOSCommand_GetCommandIconPath(DWORD dwCosId, DWORD dwCommandId);         // 0x7A0210
-extern LWString    CIFCOSCommand_GetCommandTooltip(DWORD dwCosId, DWORD dwCommandId);          // 0x7A0F90
 
 // 0x00EB7904: the key of the pet-inventory buff (a string built by a static initialiser, not read).
 extern LString g_strPetInventoryBuffName;
@@ -806,7 +804,7 @@ void CIFSlotWithHelp::SetHelpTarget(DWORD dwTargetId)
     {
         DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // inlined 0x99DE40
         if ( dwCosId )
-            SetPrimaryTextureName(LString(CIFCOSCommand_GetCommandIconPath(dwCosId, dwTargetId)), 0, 0);
+            SetPrimaryTextureName(LString(CIFCOSCommand::GetCommandIconPath(dwCosId, dwTargetId)), 0, 0);
         return;
     }
 
@@ -827,8 +825,8 @@ void CIFSlotWithHelp::RefreshSlotIconFromPlayer()
         return;
     DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // inlined 0x99DE40
     DWORD dwCommandId = (BYTE)GetHelpTargetId();
-    SetPrimaryTextureName(LString(CIFCOSCommand_GetCommandIconPath(dwCosId, dwCommandId)), 0, 0);
-    LWString strTooltip = CIFCOSCommand_GetCommandTooltip(dwCosId, dwCommandId);
+    SetPrimaryTextureName(LString(CIFCOSCommand::GetCommandIconPath(dwCosId, dwCommandId)), 0, 0);
+    LWString strTooltip = CIFCOSCommand::GetCommandTooltip(dwCosId, dwCommandId);
     SetTooltipText(&strTooltip);
 }
 
