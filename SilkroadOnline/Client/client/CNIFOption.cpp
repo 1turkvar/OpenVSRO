@@ -1,4 +1,5 @@
 #include "CNIFOption.h"
+#include "CIFSystemWnd.h"
 #include "CIFMainPopup.h"
 #include "CNIFCheckBox.h"
 #include "CNIFComboBox.h"
@@ -37,8 +38,6 @@ extern BYTE g_CNIFOptionMessageMap_D96094;
 // --- unported callees ---
 class CIFAction;
 class CIFMainPopup;
-// CIFSystemWnd::ToggleOptionWnd (the system menu; bShow 0 removes the option window, interface 98).
-extern int  (__thiscall* CIFSystemWnd_ToggleOptionWnd)(CGWnd* pSystemWnd, char bShow);                // 0x6F5100
 extern void (__thiscall* CIFAction_RefreshActionCaptions)(CIFAction* pAction);                       // 0x6A4320
 // CIFCOSManager::FindCOSControlWindow: the command window of COS dwCosId (NULL when none).
 extern CGWnd* (__thiscall* CIFCOSManager_FindCOSControlWindow)(CIFWnd* pManager, DWORD dwCosId);     // 0x810EF0
@@ -274,7 +273,7 @@ int CNIFOption::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int /*y*/)
 char CNIFOption::CloseWindow()
 {
     SetVisible(0);
-    CIFSystemWnd_ToggleOptionWnd(GetParent(), 0);
+    static_cast<CIFSystemWnd*>(GetParent())->ToggleOptionWnd(0);
     g_pCGInterface->FindWindow98()->SetVisible(0);
     return 1;
 }

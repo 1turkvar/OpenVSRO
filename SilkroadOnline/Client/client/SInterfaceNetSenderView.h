@@ -11,6 +11,9 @@ struct SInterfaceNetSenderView
 {
     // 0x81EDA0 (index SendOp70EA): request 0x70EA with the 8-byte mask of the shown event guides.
     void SendGuideShownMask(unsigned __int64 qwMask);
+    // 0x81F030 (index SendRestartRequest): request 0x7005 {byType}: back to the character selection (2)
+    // or out of the game (1) (CIFSystemWnd).
+    void SendRestartRequest(BYTE byType);
     // 0x8223A0 (index SendOp705EItemAction): send the interface request pEvent (CNIFGuildIntroWnd: type
     // 26, the guild introduction text).
     void SendUIEvent(SUIEventInfo* pEvent);

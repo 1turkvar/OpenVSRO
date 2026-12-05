@@ -28464,3 +28464,19 @@ sro_client	0x634a80	sub_634A80	CIFDraggedStatic::~CIFDraggedStatic (CTextBoard t
 sro_client	0x634a90	sub_634A90	CIFDraggedStatic::GetClassMetadataValue (vslot 1)
 sro_client	0x634aa0	sub_634AA0	CIFDraggedStatic::CreateObject
 sro_client	0x634b10	sub_634B10	CIFDraggedStatic::~CIFDraggedStatic (scalar deleting, vslot 2)
+sro_client	0x6f50d0	sub_6F50D0	CIFSystemWnd::DestroyObject
+sro_client	0x6f50f0	sub_6F50F0	CIFSystemWnd::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6f5100	sub_6F5100	CIFSystemWnd::ToggleOptionWnd
+sro_client	0x6f5160	sub_6F5160	CIFSystemWnd::OnChar
+sro_client	0x6f5190	sub_6F5190	CIFSystemWnd::OnOptionButton
+sro_client	0x6f51c0	sub_6F51C0	CIFSystemWnd::OnHelpButton
+sro_client	0x6f51f0	sub_6F51F0	CIFSystemWnd::OnRestartButton
+sro_client	0x6f5260	sub_6F5260	CIFSystemWnd::OnExitButton
+sro_client	0x6f6610	sub_6F6610	CIFSystemWnd::OnCreate (vslot 10)
+sro_client	0x6f69a0	sub_6F69A0	CIFSystemWnd::~CIFSystemWnd
+sro_client	0x6f6a40	sub_6F6A40	CIFSystemWnd::GetClassMetadataAddress (vslot 0)
+sro_client	0x6f6a50	sub_6F6A50	CIFSystemWnd::~CIFSystemWnd (CTextBoard thunk, compiler)
+sro_client	0x6f6a60	sub_6F6A60	CIFSystemWnd::GetClassMetadataValue (vslot 1)
+sro_client	0x6f6a70	sub_6F6A70	CIFSystemWnd::CIFSystemWnd
+sro_client	0x6f6b00	sub_6F6B00	CIFSystemWnd::~CIFSystemWnd (scalar deleting, vslot 2)
+sro_client	0x6f6b20	sub_6F6B20	CIFSystemWnd::CreateObject
