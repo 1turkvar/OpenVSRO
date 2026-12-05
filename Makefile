@@ -2007,6 +2007,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEventWord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFTargetMenu.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCommunityWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGameOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFKeyOptionSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFVideoOptionSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionThemeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemParent.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFCollectionItemSlot.obj \

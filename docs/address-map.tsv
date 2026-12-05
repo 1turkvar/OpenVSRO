@@ -27102,3 +27102,44 @@ sro_client	0x58ec40	sub_58EC40	CNIFCommunityWnd::SetVisible
 sro_client	0x58ec70	sub_58EC70	CNIFCommunityWnd::OnBindControls
 sro_client	0x58ef20	sub_58EF20	CNIFCommunityWnd::OnTabSelected
 sro_client	0x58eec0	sub_58EEC0	CNIFCommunityWnd::OpenCommunityTab
+sro_client	0x6ecdd0	sub_6ECDD0	CNIFGameOptionSlot::CreateObject
+sro_client	0x6ec930	sub_6EC930	CNIFGameOptionSlot::DestroyObject
+sro_client	0x6ec980	sub_6EC980	CNIFGameOptionSlot::CNIFGameOptionSlot
+sro_client	0x6ec9c0	sub_6EC9C0	CNIFGameOptionSlot::~CNIFGameOptionSlot
+sro_client	0x6ecec0	sub_6ECEC0	CNIFGameOptionSlot::`scalar deleting destructor'
+sro_client	0x6ec9b0	sub_6EC9B0	CNIFGameOptionSlot::GetClassMetadataAddress
+sro_client	0x6ecdc0	sub_6ECDC0	CNIFGameOptionSlot::GetClassMetadataValue
+sro_client	0x6ec970	sub_6EC970	CNIFGameOptionSlot::GetSharedDispatchMetadata
+sro_client	0x6ec9e0	sub_6EC9E0	CNIFGameOptionSlot::OnCreate
+sro_client	0x6ec9f0	sub_6EC9F0	CNIFGameOptionSlot::OnBindControls
+sro_client	0x6ecad0	sub_6ECAD0	CNIFGameOptionSlot::OnCheckChanged
+sro_client	0x6eca50	sub_6ECA50	CNIFGameOptionSlot::SetOptionEnabled
+sro_client	0x6ecab0	sub_6ECAB0	CNIFGameOptionSlot::SetChecked
+sro_client	0x6ecf00	sub_6ECF00	CNIFGameOptionSlot::SetOption
+sro_client	0x6ed930	sub_6ED930	CNIFKeyOptionSlot::CreateObject
+sro_client	0x6ed670	sub_6ED670	CNIFKeyOptionSlot::DestroyObject
+sro_client	0x6ed760	sub_6ED760	CNIFKeyOptionSlot::CNIFKeyOptionSlot
+sro_client	0x6ed7a0	sub_6ED7A0	CNIFKeyOptionSlot::~CNIFKeyOptionSlot
+sro_client	0x6ed9c0	sub_6ED9C0	CNIFKeyOptionSlot::`scalar deleting destructor'
+sro_client	0x6ed790	sub_6ED790	CNIFKeyOptionSlot::GetClassMetadataAddress
+sro_client	0x6ed920	sub_6ED920	CNIFKeyOptionSlot::GetClassMetadataValue
+sro_client	0x6ed750	sub_6ED750	CNIFKeyOptionSlot::GetSharedDispatchMetadata
+sro_client	0x6ed820	sub_6ED820	CNIFKeyOptionSlot::DispatchInputTree
+sro_client	0x6ed7c0	sub_6ED7C0	CNIFKeyOptionSlot::OnBindControls
+sro_client	0x6ed9e0	sub_6ED9E0	CNIFKeyOptionSlot::SetVirtualKeyLabel
+sro_client	0x6ee0c0	sub_6EE0C0	CNIFKeyOptionSlot::SetSelected
+sro_client	0x6ee130	sub_6EE130	CNIFKeyOptionSlot::RefreshKeyBinding
+sro_client	0x6ee1e0	sub_6EE1E0	CNIFKeyOptionSlot::SetBindingData
+sro_client	0x6f6e70	sub_6F6E70	CNIFVideoOptionSlot::CreateObject
+sro_client	0x6f6b90	sub_6F6B90	CNIFVideoOptionSlot::DestroyObject
+sro_client	0x6f6be0	sub_6F6BE0	CNIFVideoOptionSlot::CNIFVideoOptionSlot
+sro_client	0x6f6c20	sub_6F6C20	CNIFVideoOptionSlot::~CNIFVideoOptionSlot
+sro_client	0x6f6f60	sub_6F6F60	CNIFVideoOptionSlot::`scalar deleting destructor'
+sro_client	0x6f6c10	sub_6F6C10	CNIFVideoOptionSlot::GetClassMetadataAddress
+sro_client	0x6f6e60	sub_6F6E60	CNIFVideoOptionSlot::GetClassMetadataValue
+sro_client	0x6f6bd0	sub_6F6BD0	CNIFVideoOptionSlot::GetSharedDispatchMetadata
+sro_client	0x6f6c40	sub_6F6C40	CNIFVideoOptionSlot::OnCreate
+sro_client	0x6f6c50	sub_6F6C50	CNIFVideoOptionSlot::OnBindControls
+sro_client	0x6f6cc0	sub_6F6CC0	CNIFVideoOptionSlot::OnSelectionChanged
+sro_client	0x6f6d30	sub_6F6D30	CNIFVideoOptionSlot::RefreshSelection
+sro_client	0x6f7040	sub_6F7040	CNIFVideoOptionSlot::SetOptionData
