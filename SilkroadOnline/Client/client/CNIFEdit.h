@@ -286,3 +286,6 @@ extern SGWndRuntimeClass g_CNIFEditRuntimeClass;
 // 0x46D920 (sriflib, free; CNIFEdit::DispatchEnabledPhases and 0x624380): the device viewport to the
 // window rect *pRect {x, y, cx, cy}, its origin clamped to the screen (a negative origin shortens it).
 void SetNIFClippedViewport(const RECT* pRect);
+// 0x46D9A0 (sriflib, free; CNIFWorldMap::DispatchEnabledPhases): the device viewport back to the
+// whole back buffer (after SetNIFClippedViewport).
+void ResetViewport();

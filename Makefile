@@ -1729,6 +1729,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFMainFrame.obj \
 	$(CL_OBJ)\JMX_Library\BSNet\UdpPing.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButton.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
@@ -2058,6 +2059,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_GoldWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestReward_ItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMap.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SGuildMarkGroup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMapMarker.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMapOverlay.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuide.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideMainSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFWorldMapGuideSubSlot.obj \

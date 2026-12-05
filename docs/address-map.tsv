@@ -30442,6 +30442,71 @@ sro_client	0x57a390	sub_57A390	CAlchemyMgrReinforce::UpdateEquipmentSnapshot
 sro_client	0x56fa00	sub_56FA00	STypeID::IsTypeId_3_1_7
 sro_client	0x56fbb0	sub_56FBB0	STypeID::IsTypeId_3_3_10_1
 sro_client	0x56fde0	sub_56FDE0	STypeID::IsTypeId_3_3_11_6
+sro_client	0x60f660	sub_60F660	CNIFWorldMap::UpdateDungeonPlayerPosition
+sro_client	0x60f7d0	sub_60F7D0	CNIFWorldMap::ClampAndScrollDungeonTiles
+sro_client	0x60fa90	sub_60FA90	CNIFWorldMap::ProjectDungeonEntrance
+sro_client	0x610980	sub_610980	CNIFWorldMap::UpdatePlayerMapPosition
+sro_client	0x610d30	sub_610D30	CNIFWorldMap::FindMapIdAtPosition
+sro_client	0x610ed0	sub_610ED0	CNIFWorldMap::IsOnDungeonFloor
+sro_client	0x612920	sub_612920	CNIFWorldMap::CompareDungeonInstance
+sro_client	0x612fd0	sub_612FD0	CNIFWorldMap::UpdateMapTitle
+sro_client	0x6145e0	sub_6145E0	CNIFWorldMap::UpdateDungeonMapTitle
+sro_client	0x614890	sub_614890	CNIFWorldMap::ShouldDrawPlayerMarker
+sro_client	0x6160d0	sub_6160D0	CNIFWorldMap::VirtualHook40 (vslot 40, LoadMapTextures)
+sro_client	0x616870	sub_616870	CNIFWorldMap::UpdateAutoMoveControls
+sro_client	0x616a20	sub_616A20	CNIFWorldMap::RefreshTitle
+sro_client	0x616ba0	sub_616BA0	CNIFWorldMap::SetGuidePanelVisible
+sro_client	0x6189c0	sub_6189C0	CNIFWorldMap::ClearMapMarkers
+sro_client	0x619070	sub_619070	CNIFWorldMap::ClearMapOverlays
+sro_client	0x6191d0	sub_6191D0	CNIFWorldMap::OnTimer (vslot 5)
+sro_client	0x6192f0	sub_6192F0	CNIFWorldMap::LoadDestinationMarkers
+sro_client	0x6196d0	sub_6196D0	CNIFWorldMap::UpdateDungeonGeometry
+sro_client	0x619ae0	sub_619AE0	CNIFWorldMap::AddCustomMapOverlay
+sro_client	0x61a620	sub_61A620	CNIFWorldMap::ClearCustomMapOverlays
+sro_client	0x61b510	sub_61B510	CNIFWorldMap::UpdateMapGeometry
+sro_client	0x61bac0	sub_61BAC0	CNIFWorldMap::DrawQuestNpcMarkers
+sro_client	0x61c360	sub_61C360	CNIFWorldMap::DrawMapOverlays
+sro_client	0x61c4e0	sub_61C4E0	CNIFWorldMap::DrawWindowBorder
+sro_client	0x61c5a0	sub_61C5A0	CNIFWorldMap::ScrollMap
+sro_client	0x61ce40	sub_61CE40	CNIFWorldMap::DrawStructureMarkers
+sro_client	0x61d700	sub_61D700	CNIFWorldMap::DrawSelectedMarker
+sro_client	0x61e270	sub_61E270	CNIFWorldMap::DrawDestinationMarkers
+sro_client	0x61e5e0	sub_61E5E0	CNIFWorldMap::DrawDungeonTiles
+sro_client	0x61e700	sub_61E700	CNIFWorldMap::DrawCustomMapTiles
+sro_client	0x61e890	sub_61E890	CNIFWorldMap::DrawCustomMapOverlays
+sro_client	0x620400	sub_620400	CNIFWorldMap::DrawMapTiles
+sro_client	0x620c10	sub_620C10	CNIFWorldMap::DrawGuildMarks
+sro_client	0x620f70	sub_620F70	CNIFWorldMap::OnBindControls
+sro_client	0x6210b0	sub_6210B0	CNIFWorldMap::LoadMapOverlays
+sro_client	0x6217e0	sub_6217E0	CNIFWorldMap::SelectDungeonMap
+sro_client	0x621dd0	sub_621DD0	CNIFWorldMap::ClearGuildMarks
+sro_client	0x622750	sub_622750	CNIFWorldMap::LoadGuildMarks
+sro_client	0x622dd0	sub_622DD0	CNIFWorldMap::SetDestinationMode
+sro_client	0x622f00	sub_622F00	CNIFWorldMap::CenterOnMapLocation
+sro_client	0x624380	sub_624380	CNIFWorldMap::DispatchEnabledPhases (vslot 13)
+sro_client	0x624550	sub_624550	CNIFWorldMap::SetVisible (vslot 23)
+sro_client	0x6125e0	sub_6125E0	SMapOverlay::SMapOverlay
+sro_client	0x612800	sub_612800	SMapOverlay::~SMapOverlay
+sro_client	0x612670	sub_612670	SMapMarker::SMapMarker
+sro_client	0x6127a0	sub_6127A0	SMapMarker::~SMapMarker
+sro_client	0x612210	sub_612210	SCustomMapTile::SCustomMapTile
+sro_client	0x610930	sub_610930	SGuildMarkIcon::SGuildMarkIcon
+sro_client	0x61a8e0	sub_61A8E0	SGuildMarkGroup::SGuildMarkGroup
+sro_client	0x616cb0	sub_616CB0	SGuildMarkGroup::Init
+sro_client	0x61a940	sub_61A940	SGuildMarkGroup::ReleaseTextures
+sro_client	0x61e9e0	sub_61E9E0	SGuildMarkGroup::~SGuildMarkGroup
+sro_client	0x61ea60	sub_61EA60	SGuildMarkGroup::AddGuildMark
+sro_client	0x61ed00	sub_61ED00	SGuildMarkGroup::Draw
+sro_client	0x61acc0	sub_61ACC0	SGuildMarkGroup::OffsetPosition
+sro_client	0x61add0	sub_61ADD0	SGuildMarkGroup::UpdateFramePosition
+sro_client	0x60fc60	sub_60FC60	SGuildMarkGroup::SetScreenPosition (inline)
+sro_client	0x60fc80	sub_60FC80	SGuildMarkGroup::SetMapPosition (inline)
+sro_client	0x60fca0	sub_60FCA0	SGuildMarkGroup::GetMapPosition (inline)
+sro_client	0x60fcb0	sub_60FCB0	SGuildMarkGroup::SetRegionId (inline)
+sro_client	0x60fcc0	sub_60FCC0	SGuildMarkGroup::SetWorldPosition (inline)
+sro_client	0x617eb0	sub_617EB0	CNIFWorldMap::OnToggleAutoMove
+sro_client	0x617ed0	sub_617ED0	CNIFWorldMap::OnToggleGuidePanel
+sro_client	0x6255c0	sub_6255C0	CNIFWorldMap::OnMonsterAreaToggle
 sro_client	0x59e390	sub_59E390	CNIFAlchemyWnd::CNIFAlchemyWnd
 sro_client	0x59d200	sub_59D200	CNIFAlchemyWnd::~CNIFAlchemyWnd
 sro_client	0x59e530	sub_59E530	CNIFAlchemyWnd::`scalar deleting destructor'
@@ -30579,3 +30644,23 @@ sro_client	0x77ba50	sub_77BA50	CGInterface::GetFatigueThresholds
 sro_client	0x77cb80	sub_77CB80	CGInterface::PlayEventMusic
 sro_client	0x778960	sub_778960	CGInterface::AddReuseDelayByType
 sro_client	0x778f90	sub_778F90	CGInterface::SendMessageType14ForItem
+sro_client	0x630d70	sub_630D70	CIFButtonPopup::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x630d80	sub_630D80	CIFButtonPopup::OnCreate (vslot 10)
+sro_client	0x630f30	sub_630F30	CIFButtonPopup::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6319a0	sub_6319A0	CIFButtonPopup::OnPopupItemSelected
+sro_client	0x631bc0	sub_631BC0	CIFButtonPopup::ResetPopupButtons
+sro_client	0x631d60	sub_631D60	CIFButtonPopup::AddPopupButton
+sro_client	0x631ee0	sub_631EE0	CIFButtonPopup::~CIFButtonPopup
+sro_client	0x631fc0	sub_631FC0	CIFButtonPopup::GetClassMetadataAddress (vslot 0)
+sro_client	0x631fe0	sub_631FE0	CIFButtonPopup::GetClassMetadataValue (vslot 1)
+sro_client	0x631ff0	sub_631FF0	CIFButtonPopup::CIFButtonPopup
+sro_client	0x6320a0	sub_6320A0	CIFButtonPopup::`scalar deleting destructor' (vslot 2)
+sro_client	0x6320c0	sub_6320C0	CIFButtonPopup::CreateObject
+sro_client	0x46d9a0	sub_46D9A0	ResetViewport
+sro_client	0x9ecfd0	sub_9ECFD0	ComputeRegionPositionDelta
+sro_client	0x9d7830	sub_9D7830	CICPlayer::GetInteriorNameKey
+sro_client	0x9d7880	sub_9D7880	CICPlayer::GetInteriorFloorKey
+sro_client	0x612e60	sub_612E60	CNIFWorldMap::ValidateMapDestination
+sro_client	0x614950	sub_614950	CNIFWorldMap::ShowOverlayTooltip
+sro_client	0x624f40	sub_624F40	CNIFWorldMap::AddMonsterAreaOverlay
+sro_client	0x6256e0	sub_6256E0	CNIFWorldMap::ShowTargetLocations
