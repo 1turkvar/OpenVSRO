@@ -31522,3 +31522,92 @@ sro_client	0x54cc50	sub_54CC50	CIFConsole::CmdSetHitPos
 sro_client	0x54cd00	sub_54CD00	CIFConsole::CmdMakeRentItem
 sro_client	0x54d020	sub_54D020	CIFConsole::CmdTriggerAction
 sro_client	0x5427a0	sub_5427A0	CIFConsole::CmdBanSelected
+sro_client	0x7267f0	sub_7267F0	CIFAlchemyProcess::CIFAlchemyProcess
+sro_client	0x726720	sub_726720	CIFAlchemyProcess::~CIFAlchemyProcess
+sro_client	0x7268a0	sub_7268A0	CIFAlchemyProcess::`scalar deleting destructor'
+sro_client	0x7268c0	sub_7268C0	CIFAlchemyProcess::CreateObject
+sro_client	0x723850	sub_723850	CIFAlchemyProcess::DestroyObject
+sro_client	0x7267c0	sub_7267C0	CIFAlchemyProcess::GetClassMetadataAddress
+sro_client	0x7267e0	sub_7267E0	CIFAlchemyProcess::GetClassMetadataValue
+sro_client	0x723870	sub_723870	CIFAlchemyProcess::GetSharedDispatchMetadata
+sro_client	0x723880	sub_723880	CIFAlchemyProcess::UpdatePageText
+sro_client	0x723910	sub_723910	CIFAlchemyProcess::UpdateProcessableCount
+sro_client	0x723bb0	sub_723BB0	CIFAlchemyProcess::SetQuantityControlsVisible
+sro_client	0x723c70	sub_723C70	CIFAlchemyProcess::OnKeyTabEnter
+sro_client	0x723ea0	sub_723EA0	CIFAlchemyProcess::OnPrevPage
+sro_client	0x723ed0	sub_723ED0	CIFAlchemyProcess::OnNextPage
+sro_client	0x724080	sub_724080	CIFAlchemyProcess::CheckInventorySpace
+sro_client	0x724420	sub_724420	CIFAlchemyProcess::SendProcessRequest
+sro_client	0x724750	sub_724750	CIFAlchemyProcess::OnProcessAllClicked
+sro_client	0x724ac0	sub_724AC0	CIFAlchemyProcess::OnCreate
+sro_client	0x724e60	sub_724E60	CIFAlchemyProcess::ReadProcessQuantity
+sro_client	0x724fc0	sub_724FC0	CIFAlchemyProcess::RefreshItemSlots
+sro_client	0x7250b0	sub_7250B0	CIFAlchemyProcess::OnStartClicked
+sro_client	0x725580	sub_725580	CIFAlchemyProcess::OnTimer
+sro_client	0x725740	sub_725740	CIFAlchemyProcess::SetVisible
+sro_client	0x726130	sub_726130	CIFAlchemyProcess::ClearItemCache
+sro_client	0x7263f0	sub_7263F0	CIFAlchemyProcess::ResetProcess
+sro_client	0x726650	sub_726650	CIFAlchemyProcess::OnStopClicked
+sro_client	0x726930	sub_726930	CIFAlchemyProcess::DefaultReject
+sro_client	0xc6d410	sub_C6D410	CRTDunBlock::CRTDunBlock
+sro_client	0xc6df30	sub_C6DF30	CRTDunBlock::~CRTDunBlock
+sro_client	0xc6d750	sub_C6D750	CRTDunBlock::ClearObjects
+sro_client	0xc6d8b0	sub_C6D8B0	CRTDunBlock::ClearLights
+sro_client	0xc6da30	sub_C6DA30	CRTDunBlock::Clear
+sro_client	0xc66a30	sub_C66A30	CRTDunBlock::GetNameIndex
+sro_client	0xc66a40	sub_C66A40	CRTDunBlock::GetFloorIndex
+sro_client	0xc677d0	sub_C677D0	CRTDunBlock::SetPosition
+sro_client	0xc6dc00	sub_C6DC00	CRTDunBlock::LoadRuntimeObjects
+sro_client	0xc66a50	sub_C66A50	CRTDunBlock::GetFogParameters
+sro_client	0xc66a60	sub_C66A60	CRTDunBlock::GetAmbientColor
+sro_client	0xc66d70	sub_C66D70	CRTDunBlock::QueueRenderObjects
+sro_client	0xc687c0	sub_C687C0	CRTDunBlock::Update
+sro_client	0xc6ac70	sub_C6AC70	CRTDunBlock::FindNearestLight
+sro_client	0xc67ed0	sub_C67ED0	CRTDunBlock::IntersectSegment
+sro_client	0xc66a70	sub_C66A70	CRTDunBlock::GetName
+sro_client	0xc66a80	sub_C66A80	CRTDunBlock::GetBounds
+sro_client	0xc67720	sub_C67720	CRTDunBlock::SetRotation
+sro_client	0xc66ab0	sub_C66AB0	CRTDunBlock::GetPortalVertices
+sro_client	0xc66ac0	sub_C66AC0	CRTDunBlock::GetPortalId
+sro_client	0xc6d710	sub_C6D710	CRTDunBlock::GetTransform
+sro_client	0xc6d730	sub_C6D730	CRTDunBlock::GetPosition
+sro_client	0xc6d720	sub_C6D720	CRTDunBlock::GetRotation
+sro_client	0xc66ad0	sub_C66AD0	CRTDunBlock::GetCollisionBounds
+sro_client	0xc66db0	sub_C66DB0	CRTDunBlock::ResetMotion
+sro_client	0xc67870	sub_C67870	CRTDunBlock::UpdateMotion
+sro_client	0xc67810	sub_C67810	CRTDunBlock::GetLight
+sro_client	0xc6c870	sub_C6C870	CRTDunBlock::BuildPortalVertices
+sro_client	0xc6f1d0	sub_C6F1D0	CRTDunBlock::Load
+sro_client	0xc6e7b0	sub_C6E7B0	CRTDunBlock::`scalar deleting destructor'
+sro_client	0xc20bf0	sub_C20BF0	CMemPool<S00007,CRTDunBlock>::New (g_dunBlockPool)
+sro_client	0xc67fe0	sub_C67FE0	CMemPool<S00044,FogParameter>::New (g_fogParameterPool)
+sro_client	0xc68d00	sub_C68D00	CMemPool<S00044,FogParameter>::Delete (g_fogParameterPool)
+sro_client	0xc66a20	sub_C66A20	IRTDunBlock::IRTDunBlock
+sro_client	0xc676f0	sub_C676F0	IRTDunBlock::~IRTDunBlock
+sro_client	0xc20860	sub_C20860	IsTranslatedBoxCulled (CRTDunBlock.cpp)
+sro_client	0xc68640	sub_C68640	BuildPointLight (CRTDunBlock.cpp)
+sro_client	0xc6be00	sub_C6BE00	LoadDungeonObject (CRTDunBlock.cpp)
+sro_client	0xc67500	sub_C67500	BuildEulerRotationMatrix
+sro_client	0xbbe6e0	sub_BBE6E0	SLight::SLight
+sro_client	0xc77db0	sub_C77DB0	CRTModSet::SetHighPriority
+sro_client	0xc7b140	sub_C7B140	CRTModSet::RefreshModifiers
+sro_client	0xc7b280	sub_C7B280	CRTModSet::FindModifier
+sro_client	0xc7b300	sub_C7B300	CRTModSet::SetModifierSetActive
+sro_client	0xc7b350	sub_C7B350	CRTModSet::BroadcastSlot2
+sro_client	0xc7b3a0	sub_C7B3A0	CRTModSet::SetModifierSetValue56
+sro_client	0xc7b3f0	sub_C7B3F0	CRTModSet::Reset
+sro_client	0xc7b490	sub_C7B490	CRTModSet::OnRegionShift
+sro_client	0xc7b4e0	sub_C7B4E0	CRTModSet::SetRange
+sro_client	0xc7b540	sub_C7B540	CRTModSet::SetParameters
+sro_client	0xc7b5a0	sub_C7B5A0	CRTModSet::SetModValue
+sro_client	0xc7b600	sub_C7B600	CRTModSet::SetModTrackValue
+sro_client	0xc7cb00	sub_C7CB00	CRTModSet::SetNameAndType
+sro_client	0xc7eb90	sub_C7EB90	CRTModSet::InitializeRuntimeModSet
+sro_client	0xc391e0	sub_C391E0	CRTGeometry::CalculateTransformedBounds
+sro_client	0xc77da0	sub_C77DA0	CRTModSet::IsHighPriority (inline)
+sro_client	0xc40f80	sub_C40F80	CRTGeometry::`scalar deleting destructor'
+sro_client	0xc25490	sub_C25490	CCompoundObj::ActivateModSet (renamed from ForwardAnimationRange)
+sro_client	0xc254b0	sub_C254B0	CCompoundObj::DeactivateModSet (renamed from ForwardAnimationState)
+
+sro_client	0xc2ab60	sub_C2AB60	SSplinePath::ErasePoint
+sro_client	0xc2c970	sub_C2C970	SCCompoundObjAfterimageElem::SCCompoundObjAfterimageElem

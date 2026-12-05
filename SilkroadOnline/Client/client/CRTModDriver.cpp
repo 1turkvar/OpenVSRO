@@ -4,10 +4,9 @@
 // CFxModManager and CRTModPalette are ported (CFxModManager.h / CRTModPalette.h via CRTModDriver.h), so
 // the driver calls their real members. CRTAniMixer is still unported and modelled as the minimal typed
 // view the driver touches, reached through the typed __thiscall function pointer below (VC2005 forbids a
-// free __thiscall declaration, so the ECX receiver is the first pointer parameter). The CRTModSet method
-// entries below are reached the same way (CRTModSet is ported but these are not yet in its header). They
-// are unresolved externs in the FAST client_lib (a .lib with no exe link) and resolve when their owners
-// land.
+// free __thiscall declaration, so the ECX receiver is the first pointer parameter); CRTModSet's members
+// are called directly. It is an unresolved extern in the FAST client_lib (a .lib with no exe link) and resolves when its
+// owner lands.
 // --------------------------------------------------------------------------------------------------
 
 // One animation-mixer entry. Only the driven set at +0x44 is read; the rest is unexamined.
@@ -17,28 +16,6 @@ struct SAniEntry
     CRTModSet* pModSet;         // +0x44  the modifier set this animation entry drives
 };
 C_ASSERT(offsetof(SAniEntry, pModSet) == 0x44);
-
-// --- CRTModSet methods used here (CRTModSet is ported, but these entries are not yet declared in its
-//     header, so they are reached by address with the exact __thiscall signature).
-extern void (__thiscall* CRTModSet_RefreshModifiers)(CRTModSet* pSet);                      // 0xC7B140 (index: free; walks the set's modifier list, vtable slot 7)
-extern void (__thiscall* CRTModSet_SetModifierSetActive)(CRTModSet* pSet, int bActive);     // 0xC7B300
-extern void (__thiscall* CRTModSet_SetModifierSetValue56)(CRTModSet* pSet, DWORD value);    // 0xC7B3A0
-// 0xC7B490 (index: SetAllModifiersEnabled): pass the region-change offset to every modifier (slot 13).
-extern void (__thiscall* CRTModSet_OnRegionShift)(CRTModSet* pSet, const D3DXVECTOR3* pOffset);
-extern void (__thiscall* CRTModSet_SetNameAndType)(CRTModSet* pSet, const LString* pName, DWORD value); // 0xC7CB00 (index: SetModifierNameAndType; +0x18=value, +0x1C=name)
-extern int  (__thiscall* CRTModSet_IsHighPriority)(CRTModSet* pSet);                         // 0xC77DA0 (flags&1 at +0x54)
-extern void (__thiscall* CRTModSet_sub_C7B350)(CRTModSet* pSet, DWORD mode);                 // 0xC7B350 (index: free; the C472E0 active-set value walk)
-// The render-pass forwards (each walks the set's modifier list; the modifier type of CRTModSet's
-// LList<void*> list is not modelled yet, so these stay by address).
-extern void (__thiscall* CRTModSet_Reset)(CRTModSet* pSet);                                   // 0xC7B3F0 (every modifier's slot 3)
-extern void (__thiscall* CRTModSet_SetRange)(CRTModSet* pSet, SCompoundMaterial* pMaterial,
-                                             DWORD* pModifierFlags);                          // 0xC7B4E0
-extern void (__thiscall* CRTModSet_SetParameters)(CRTModSet* pSet, DWORD dwMaterialId,
-                                                  SCompoundMaterial* pMaterial,
-                                                  DWORD* pModifierFlags);                     // 0xC7B540 (type-2 modifiers' slot 4)
-extern void (__thiscall* CRTModSet_SetModValue)(CRTModSet* pSet, DWORD* pModifierFlags);     // 0xC7B5A0
-extern void (__thiscall* CRTModSet_SetModTrackValue)(CRTModSet* pSet, DWORD dwMaterialId,
-                                                     DWORD* pModifierFlags);                  // 0xC7B600 (type-2 modifiers' slot 5)
 
 // --- CRTAniMixer (unported) ---  returns the 12-byte std::list<SAniEntry*> control block for nAniType.
 extern LList<SAniEntry*>::Type* (__thiscall* CRTAniMixer_GetAniTypeList)(CRTAniMixer* pMixer, int nAniType); // 0xC52A30 (this+36+12*nAniType, nAniType<2)
@@ -85,7 +62,7 @@ BOOL CRTModDriver::ActivateModSet(const LString& name, DWORD value)
         if (!pSet)
             continue;
 
-        CRTModSet_SetNameAndType(pSet, &name, value);
+        pSet->SetNameAndType(&name, value);
 
         // If this set is already active the original returns here, so later palettes are not visited.
         bool bAlreadyActive = false;
@@ -100,9 +77,9 @@ BOOL CRTModDriver::ActivateModSet(const LString& name, DWORD value)
         if (bAlreadyActive)
             return TRUE;
 
-        CRTModSet_RefreshModifiers(pSet);
-        CRTModSet_SetModifierSetActive(pSet, 1);
-        if (CRTModSet_IsHighPriority(pSet))
+        pSet->RefreshModifiers();
+        pSet->SetModifierSetActive(1);
+        if (pSet->IsHighPriority())
             m_activeSets.push_front(pSet);
         else
             m_activeSets.push_back(pSet);
@@ -158,7 +135,7 @@ BOOL CRTModDriver::DeactivateModSet(const LString& name)
         CRTModSet* pSet = it->second->FindModSet(name);
         if (!pSet)
             continue;
-        CRTModSet_RefreshModifiers(pSet);
+        pSet->RefreshModifiers();
         for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
         {
             if (*active == pSet)
@@ -191,7 +168,7 @@ void CRTModDriver::ClearNamedModSets()
             CRTModSet* pSet = it->second->FindModSet(name);
             if (!pSet)
                 continue;
-            CRTModSet_RefreshModifiers(pSet);
+            pSet->RefreshModifiers();
             for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
             {
                 if (*active == pSet)
@@ -218,7 +195,7 @@ void CRTModDriver::ReactivateAllModSets()
         CRTModSet* pSet = m_pModSource->GetActiveSet(it->first);
         if (pSet)
         {
-            CRTModSet_RefreshModifiers(pSet);
+            pSet->RefreshModifiers();
             m_activeSets.push_back(pSet);
         }
     }
@@ -233,9 +210,9 @@ void CRTModDriver::ReactivateAllModSets()
             CRTModSet* pSet = it->second->FindModSet(name);
             if (!pSet)
                 continue;
-            CRTModSet_SetNameAndType(pSet, &name, value);
-            CRTModSet_RefreshModifiers(pSet);
-            if (CRTModSet_IsHighPriority(pSet))
+            pSet->SetNameAndType(&name, value);
+            pSet->RefreshModifiers();
+            if (pSet->IsHighPriority())
                 m_activeSets.push_front(pSet);
             else
                 m_activeSets.push_back(pSet);
@@ -250,13 +227,13 @@ void CRTModDriver::SetNamedModsValue(DWORD id, DWORD value)
     {
         CRTModSet* pSet = *active;
         if (pSet->m_dw04 == id)                 // CRTModSet+0x04 = the set id
-            CRTModSet_SetModifierSetValue56(pSet, value);
+            pSet->SetModifierSetValue56(value);
     }
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
     {
         CRTModSet* pSet = *ani;
         if (pSet->m_dw04 == id)
-            CRTModSet_SetModifierSetValue56(pSet, value);
+            pSet->SetModifierSetValue56(value);
     }
 }
 
@@ -265,9 +242,9 @@ void CRTModDriver::OnRegionShift(const D3DXVECTOR3* pOffset)
 {
     RebuildAniSets();
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
-        CRTModSet_OnRegionShift(*active, pOffset);
+        (*active)->OnRegionShift(pOffset);
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
-        CRTModSet_OnRegionShift(*ani, pOffset);
+        (*ani)->OnRegionShift(pOffset);
 }
 
 // 0xC472E0
@@ -275,7 +252,7 @@ void CRTModDriver::RefreshActiveMods(DWORD mode)
 {
     RebuildAniSets();
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
-        CRTModSet_sub_C7B350(*active, mode);
+        (*active)->BroadcastSlot2(mode);
 }
 
 // 0xC471E0
@@ -303,9 +280,9 @@ void CRTModDriver::RebuildAniSets()
 void CRTModDriver::ResetModifiers()
 {
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
-        CRTModSet_Reset(*active);
+        (*active)->Reset();
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
-        CRTModSet_Reset(*ani);
+        (*ani)->Reset();
 }
 
 // 0xC45110
@@ -314,12 +291,12 @@ void CRTModDriver::SetModifierRange(DWORD dwSetId, SCompoundMaterial* pMaterial,
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
     {
         if ((*active)->m_dw04 == dwSetId)
-            CRTModSet_SetRange(*active, pMaterial, pModifierFlags);
+            (*active)->SetRange(pMaterial, pModifierFlags);
     }
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
     {
         if ((*ani)->m_dw04 == dwSetId)
-            CRTModSet_SetRange(*ani, pMaterial, pModifierFlags);
+            (*ani)->SetRange(pMaterial, pModifierFlags);
     }
 }
 
@@ -329,12 +306,12 @@ void CRTModDriver::SetModifierValue(DWORD dwSetId, DWORD* pModifierFlags)
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
     {
         if ((*active)->m_dw04 == dwSetId)
-            CRTModSet_SetModValue(*active, pModifierFlags);
+            (*active)->SetModValue(pModifierFlags);
     }
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
     {
         if ((*ani)->m_dw04 == dwSetId)
-            CRTModSet_SetModValue(*ani, pModifierFlags);
+            (*ani)->SetModValue(pModifierFlags);
     }
 }
 
@@ -345,12 +322,12 @@ void CRTModDriver::SetModifierParameters(DWORD dwSetId, DWORD dwMaterialId, SCom
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
     {
         if ((*active)->m_dw04 == dwSetId)
-            CRTModSet_SetParameters(*active, dwMaterialId, pMaterial, pModifierFlags);
+            (*active)->SetParameters(dwMaterialId, pMaterial, pModifierFlags);
     }
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
     {
         if ((*ani)->m_dw04 == dwSetId)
-            CRTModSet_SetParameters(*ani, dwMaterialId, pMaterial, pModifierFlags);
+            (*ani)->SetParameters(dwMaterialId, pMaterial, pModifierFlags);
     }
 }
 
@@ -360,11 +337,11 @@ void CRTModDriver::SetModifierValues(DWORD dwSetId, DWORD dwMaterialId, DWORD* p
     for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
     {
         if ((*active)->m_dw04 == dwSetId)
-            CRTModSet_SetModTrackValue(*active, dwMaterialId, pModifierFlags);
+            (*active)->SetModTrackValue(dwMaterialId, pModifierFlags);
     }
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
     {
         if ((*ani)->m_dw04 == dwSetId)
-            CRTModSet_SetModTrackValue(*ani, dwMaterialId, pModifierFlags);
+            (*ani)->SetModTrackValue(dwMaterialId, pModifierFlags);
     }
 }

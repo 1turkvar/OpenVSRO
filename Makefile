@@ -1515,6 +1515,7 @@ CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CDungeonObj.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTDunBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CEFRenderSystem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IInterfaceVariable.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SIFTVariable.obj \
@@ -1814,6 +1815,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModule.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatModeViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatOptionBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyProcess.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChatViewer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConsole.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMall.obj \

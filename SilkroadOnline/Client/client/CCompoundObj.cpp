@@ -135,22 +135,18 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 
-extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
 extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
 
 extern void  (__thiscall* ModDriver_UpdateInactive)(CRTModDriver* driver, int leftover); // 0xC45080
-extern int   (__thiscall* ModDriver_ForwardAnimationState)(CRTModDriver* driver, int value); // 0xC46130
 
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
 extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
 
 extern int   (__thiscall* FxMgr_EnsureRuntimeModPalette)(CFxModManager* mgr, DWORD key, CResObject* res); // 0xC80140
 
-extern void  (__thiscall* Geometry_ResetBuffers)(CRTGeometry* geom);               // 0xC405C0
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
-extern void  (__thiscall* Geometry_ComputeTransformedBounds)(CRTGeometry* geom, float* out, const SCompoundMatrix* m); // 0xC391E0
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
 // compound object as receiver; types 2/3/5 take the animation mixer.
@@ -189,19 +185,12 @@ extern int  (__thiscall* FxMgr_RemoveFxResource)(CFxModManager* mgr, DWORD id); 
 extern int  (__thiscall* ModParticle_CreateRuntimeEffect)(CRTModPalette* palette, DWORD key, DWORD arg3, DWORD arg4, DWORD arg5, DWORD arg6, float arg7, DWORD arg8); // 0xC77CA0
 
 // Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
-extern SCCompoundObjAfterimageElem* (__thiscall* ConstructAfterimageState)(void* block);                       // 0xC2C970
-extern SCCompoundObjTrailPointElem* (__thiscall* SplinePointAt)(SCCompoundObjSplineElem* spline, int index);   // 0xA586D0
-extern unsigned int (__thiscall* SplinePushPoint)(SCCompoundObjSplineElem* spline, const SCompoundVec3* position, DWORD lifetime); // 0xA587D0
-extern SCCompoundObjTrailPointElem* (__thiscall* SplineEvaluate)(SCCompoundObjSplineElem* spline, float t, int index); // 0xA58890
-extern void (__thiscall* EraseSplinePoint)(SCCompoundObjSplineElem* spline, int index);                        // 0xC2AB60
 
 // Node-rotation math (free math helpers).
 extern void QuaternionFromEuler(float* out, float x, float y, float z);                            // 0xAA5553
 extern void QuaternionMultiply(float* out, const float* a, const float* b);                        // 0xAA563F
 
 
-// Archive string reader (receiver the archive) and the raw header writer.
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);                   // 0xA09210
 
 // The global registry of live compound objects (20-byte set nodes @0x111414C; the constructor inserts,
 // the destructor erases; CResourceMgr::NotifyAllRegisteredObjects walks it).
@@ -385,7 +374,6 @@ void CCompoundObj::Clear()
     }
 
     // Free both afterimage trails (vertex array, both spline point lists incl. their sentinels, trail).
-    typedef LList<SCCompoundObjTrailPointElem>::Type TrailPointList;
     for (int t = 0; t < 2; ++t)
     {
         SCCompoundObjAfterimageElem* trail = m_pTrails[t];
@@ -396,9 +384,8 @@ void CCompoundObj::Clear()
             free(trail->vertices);
             trail->vertices = NULL;
         }
-        trail->endSpline.points.~TrailPointList();
-        trail->startSpline.points.~TrailPointList();
-        free(trail);
+        trail->~SCCompoundObjAfterimageElem();
+        free(trail);   // operator new maps to malloc in this CRT
         m_pTrails[t] = NULL;
     }
 
@@ -562,19 +549,19 @@ const LString* CCompoundObj::GetResourceCacheKey()
     return &res->m_strCacheKey;
 }
 
-// slot 23 (0xC25490). Forward two words to the mod driver's ActivateModSet; EAX undefined if absent.
-int CCompoundObj::ForwardAnimationRange(int a, int b)
+// slot 23 (0xC25490). Forward to the mod driver's ActivateModSet; EAX undefined if absent.
+int CCompoundObj::ActivateModSet(const LString* pName, DWORD dwValue)
 {
     if (m_pModDriver)
-        return m_pModDriver->ActivateModSet(*reinterpret_cast<const LString*>(a), (DWORD)b);
+        return m_pModDriver->ActivateModSet(*pName, dwValue);
     return 0;
 }
 
-// slot 24 (0xC254B0). Forward one word to the mod driver (0xC46130); EAX undefined if absent.
-int CCompoundObj::ForwardAnimationState(int a)
+// slot 24 (0xC254B0). Forward to the mod driver's DeactivateModSet (0xC46130); EAX undefined if absent.
+int CCompoundObj::DeactivateModSet(const LString* pName)
 {
     if (m_pModDriver)
-        return ModDriver_ForwardAnimationState(m_pModDriver, a);
+        return m_pModDriver->DeactivateModSet(*pName);
     return 0;
 }
 
@@ -900,7 +887,7 @@ void CCompoundObj::ResetResourceAndGeometryBuffers()
     if (m_pSkeleton)
     {
         for (LMap<DWORD, CRTGeometry*>::Type::iterator g = m_geometry.begin(); g != m_geometry.end(); ++g)
-            Geometry_ResetBuffers(g->second);
+            g->second->ClearMaterialCoverage();
     }
 }
 
@@ -913,10 +900,10 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     resource->GetPackedType();
 
     // Validate the LOD, falling back to 0.
-    if (!ValidateLod_BD04E0(lod, 0))
+    if (!resource->LoadMaterialSet(lod, 0))      // 0xBD04E0
     {
         lod = 0;
-        ValidateLod_BD04E0(0, 0);
+        resource->LoadMaterialSet(0, 0);
     }
 
     // Save the current LOD and force it to 0 while the resource set changes.
@@ -1047,7 +1034,7 @@ int CCompoundObj::TestGeometryIntersection(int a, int b, int c)
 void CCompoundObj::ComputeGeometryBounds(float* outBounds)
 {
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
-        Geometry_ComputeTransformedBounds(it->second, outBounds, m_pTransform);
+        it->second->CalculateTransformedBounds(outBounds, m_pTransform);
 }
 
 // slot 38 (0xC2A8C0). Short-circuit false when any geometry/lod mesh's referenced animation is not ready.
@@ -1651,7 +1638,7 @@ void CCompoundObj::RebuildResourceBuffers()
     if (primary)
     {
         if (m_geometry.size() == 1)
-            Geometry_ResetBuffers(primary);
+            primary->ClearMaterialCoverage();
         else if (m_geometry.size() > 1)
             primary->BuildMaterialCoverage();
     }
@@ -1669,7 +1656,7 @@ void CCompoundObj::RefreshGeometryAndAnimation()
     if (primary)
     {
         if (m_geometry.size() == 1)
-            Geometry_ResetBuffers(primary);
+            primary->ClearMaterialCoverage();
         else if (m_geometry.size() > 1)
             primary->BuildMaterialCoverage();
     }
@@ -1989,7 +1976,7 @@ BOOL CCompoundObj::StartAfterimage(unsigned channel, DWORD resourceKey, DWORD li
     SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
     if (!trail)
     {
-        trail = ConstructAfterimageState(::operator new(0xB8));
+        trail = new (::operator new(0xB8)) SCCompoundObjAfterimageElem;   // 0xC2C970
         m_pTrails[channel] = trail;
         trail->vertexCapacity = 0;
         trail->vertices = NULL;
@@ -1999,10 +1986,10 @@ BOOL CCompoundObj::StartAfterimage(unsigned channel, DWORD resourceKey, DWORD li
 
     trail->fieldB4 = 0;
     trail->startSpline.points.clear();
-    trail->startSpline.cachedIndex = -1;   // invalidate the cached iterator
+    trail->startSpline.cacheIndex = -1;   // invalidate the cached iterator
     trail->startSpline.pointCount = 0;
     trail->endSpline.points.clear();
-    trail->endSpline.cachedIndex = -1;
+    trail->endSpline.cacheIndex = -1;
     trail->endSpline.pointCount = 0;
 
     trail->fieldA4 = arg6;
@@ -2073,21 +2060,21 @@ int CCompoundObj::StartSecondAfterimage(DWORD key, DWORD lifetime, DWORD arg4, D
 // positions and the shared u-texcoord (v was seeded in StartAfterimage). Both vertex formats keep the
 // position at +0x00 and u at +0x0C, so one body serves the 20- and 28-byte strides.
 static void EmitTrailVertexPair(BYTE* vertexBuffer, int stride, int pairIndex,
-                                SCCompoundObjSplineElem* startSpline, float startT, int startIndex,
-                                SCCompoundObjSplineElem* endSpline, float endT, int endIndex, float u)
+                                SSplinePath* startSpline, float startT, int startIndex,
+                                SSplinePath* endSpline, float endT, int endIndex, float u)
 {
     BYTE* startVertex = vertexBuffer + stride * (2 * pairIndex);
     BYTE* endVertex = vertexBuffer + stride * (2 * pairIndex + 1);
 
-    const SCCompoundObjTrailPointElem* a = SplineEvaluate(startSpline, startT, startIndex);
-    *reinterpret_cast<float*>(startVertex + 0x0) = a->position.x;
-    *reinterpret_cast<float*>(startVertex + 0x4) = a->position.y;
-    *reinterpret_cast<float*>(startVertex + 0x8) = a->position.z;
+    const float* a = startSpline->Evaluate(startT, startIndex);
+    *reinterpret_cast<float*>(startVertex + 0x0) = a[0];
+    *reinterpret_cast<float*>(startVertex + 0x4) = a[1];
+    *reinterpret_cast<float*>(startVertex + 0x8) = a[2];
 
-    const SCCompoundObjTrailPointElem* b = SplineEvaluate(endSpline, endT, endIndex);
-    *reinterpret_cast<float*>(endVertex + 0x0) = b->position.x;
-    *reinterpret_cast<float*>(endVertex + 0x4) = b->position.y;
-    *reinterpret_cast<float*>(endVertex + 0x8) = b->position.z;
+    const float* b = endSpline->Evaluate(endT, endIndex);
+    *reinterpret_cast<float*>(endVertex + 0x0) = b[0];
+    *reinterpret_cast<float*>(endVertex + 0x4) = b[1];
+    *reinterpret_cast<float*>(endVertex + 0x8) = b[2];
 
     *reinterpret_cast<float*>(startVertex + 0xC) = u;
     *reinterpret_cast<float*>(endVertex + 0xC) = u;
@@ -2107,9 +2094,9 @@ unsigned int CCompoundObj::UpdateAfterimageChannel(unsigned int channel, unsigne
     // Age every point by dt (saturating at zero); the end-spline point mirrors the start-spline point.
     for (int i = 0; i < (int)trail->startSpline.pointCount; ++i)
     {
-        DWORD* startMs = &SplinePointAt(&trail->startSpline, i)->remainingMs;
+        DWORD* startMs = &trail->startSpline.GetPoint(i)->flag;
         DWORD* endMs = (i < (int)trail->endSpline.pointCount)
-                       ? &SplinePointAt(&trail->endSpline, i)->remainingMs : NULL;
+                       ? &trail->endSpline.GetPoint(i)->flag : NULL;
         if (*startMs > dt)
         {
             DWORD left = *startMs - dt;
@@ -2128,11 +2115,11 @@ unsigned int CCompoundObj::UpdateAfterimageChannel(unsigned int channel, unsigne
     // Discard expired leading pairs.
     while (trail->startSpline.pointCount > 0)
     {
-        SCCompoundObjTrailPointElem* head = SplinePointAt(&trail->startSpline, 0);
-        if (!head || head->remainingMs != 0)
+        SSplinePathPoint* head = trail->startSpline.GetPoint(0);
+        if (!head || head->flag != 0)
             break;
-        EraseSplinePoint(&trail->startSpline, 0);
-        EraseSplinePoint(&trail->endSpline, 0);
+        trail->startSpline.ErasePoint(0);
+        trail->endSpline.ErasePoint(0);
     }
 
     result = channel;
@@ -2140,18 +2127,18 @@ unsigned int CCompoundObj::UpdateAfterimageChannel(unsigned int channel, unsigne
     {
         // Each socket's world matrix is the matrix after its transform (transform + 1).
         const SCompoundMatrix& startWorld = trail->startSocket->transform[1];
-        SCompoundVec3 startPos;
+        Vector3 startPos;
         startPos.x = startWorld.m[12];
         startPos.y = startWorld.m[13];
         startPos.z = startWorld.m[14];
-        SplinePushPoint(&trail->startSpline, &startPos, trail->pointLifetimeMs);
+        trail->startSpline.AddPoint(startPos, (int)trail->pointLifetimeMs);
 
         const SCompoundMatrix& endWorld = trail->endSocket->transform[1];
-        SCompoundVec3 endPos;
+        Vector3 endPos;
         endPos.x = endWorld.m[12];
         endPos.y = endWorld.m[13];
         endPos.z = endWorld.m[14];
-        result = SplinePushPoint(&trail->endSpline, &endPos, trail->pointLifetimeMs);
+        trail->endSpline.AddPoint(endPos, (int)trail->pointLifetimeMs);   // (its eax result is not modelled)
     }
     else if (trail->startSpline.pointCount == 0)
     {
@@ -2207,15 +2194,15 @@ unsigned int CCompoundObj::UpdateAfterimageChannel(unsigned int channel, unsigne
     int finalIndex = count - used;
     BYTE* finalStart = vb + stride * (2 * segVerts);
     BYTE* finalEnd = vb + stride * (2 * segVerts + 1);
-    const SCCompoundObjTrailPointElem* fa = SplineEvaluate(&trail->startSpline, 0.0f, finalIndex);
-    *reinterpret_cast<float*>(finalStart + 0x0) = fa->position.x;
-    *reinterpret_cast<float*>(finalStart + 0x4) = fa->position.y;
-    *reinterpret_cast<float*>(finalStart + 0x8) = fa->position.z;
-    const SCCompoundObjTrailPointElem* fb = SplineEvaluate(&trail->endSpline, 0.0f, finalIndex);
-    *reinterpret_cast<float*>(finalEnd + 0x0) = fb->position.x;
-    *reinterpret_cast<float*>(finalEnd + 0x4) = fb->position.y;
-    *reinterpret_cast<float*>(finalEnd + 0x8) = fb->position.z;
-    result = *reinterpret_cast<const unsigned int*>(&fb->position.z);
+    const float* fa = trail->startSpline.Evaluate(0.0f, finalIndex);
+    *reinterpret_cast<float*>(finalStart + 0x0) = fa[0];
+    *reinterpret_cast<float*>(finalStart + 0x4) = fa[1];
+    *reinterpret_cast<float*>(finalStart + 0x8) = fa[2];
+    const float* fb = trail->endSpline.Evaluate(0.0f, finalIndex);
+    *reinterpret_cast<float*>(finalEnd + 0x0) = fb[0];
+    *reinterpret_cast<float*>(finalEnd + 0x4) = fb[1];
+    *reinterpret_cast<float*>(finalEnd + 0x8) = fb[2];
+    result = *reinterpret_cast<const unsigned int*>(&fb[2]);
     *reinterpret_cast<float*>(finalStart + 0xC) = 1.0f;
     *reinterpret_cast<float*>(finalEnd + 0xC) = 1.0f;
     return result;
@@ -2249,7 +2236,7 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
     // Object-name section.
     archive->Flush();
     archive->m_pFileManager->Seek(archive->m_hFile, (LONG)header->nameOffset, FILE_BEGIN);
-    ReadArchiveString(archive, &m_name);
+    archive->ReadString(m_name);
 
     // Resource section: count, then each path.
     archive->Flush();
@@ -2267,7 +2254,7 @@ int CCompoundObj::LoadCompoundArchive(void* archivePtr, int lod, const void* hea
     {
         LString name;
         void* cacheAux = NULL;
-        ReadArchiveString(archive, &name);
+        archive->ReadString(name);
 
         // The inlined AcquireResObject template of ResourceMgr.h (packed type -1).
         CResourceMgr* pResourceMgr = g_GlobalObj.GetResourceManager();

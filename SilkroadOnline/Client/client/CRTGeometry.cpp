@@ -33,8 +33,6 @@ extern char g_geometryCachePool_1114368;// 0x1114368  SCRTGeometryCacheElem pool
 extern SCRTGeometryEffectElem* CreateGeometryEffectData_C0B460(int type);     // 0xC0B460
 extern int ReleaseGeometryEffectData_C061E0(SCRTGeometryEffectElem* effect);  // 0xC061E0
 extern BOOL (__thiscall* GeometryEffect_LoadResource_C5D550)(SCRTGeometryEffectElem* effect, int resourceId); // 0xC5D550
-extern BOOL (__thiscall* CCompoundObj_SetResourceModifier)(CCompoundObj* owner, int key, DWORD type, SCRTGeometryEffectElem* effect); // 0xC2B200
-extern void (__thiscall* CCompoundObj_SetAlternateFlag)(CCompoundObj* owner, int flag); // 0xC25410
 
 // --- runtime mesh construction (CRTMeshDynamic is unported) / enable / release. --------------------
 extern void (__thiscall* CRTMesh_SetEnabled)(CRTMesh* mesh, int enabled); // 0xC33760 (writes mesh+0x10)
@@ -50,6 +48,9 @@ extern void (__thiscall* DestroyGeometryCacheRecord_C3BAE0)(SCRTGeometryCacheEle
 
 // --- the material record's texture handle (CPrimMtrl, unported; on the material view). ---------------
 extern DWORD (__thiscall* Material_GetHandle_BF8280)(SCRTGeometryMaterialResourceElem* material); // 0xBF8280
+// 0xC362C0 (CRTMesh::TransformVerticesIntoBounds, deferred in CRTMesh.h): grow the bounds by the mesh's
+// vertices placed by the matrix.
+extern void (__thiscall* CRTMesh_TransformVerticesIntoBounds)(CRTMesh* mesh, float* pBounds, const SCompoundMatrix* pMatrix);
 
 // ResObject.h assert path reproduced from the original material-set bounds check.
 static const char s_szResObjectFile[] =
@@ -248,7 +249,7 @@ BOOL CRTGeometry::BuildRuntimeGeometry()
             if (primitive->m_node254 && m_resource->m_pSkeleton)
             {
                 m_alternateMesh = mesh;
-                CCompoundObj_SetAlternateFlag(m_owner, 1);
+                m_owner->SetAlternateFlag(1);
             }
             m_meshes.push_back(mesh);
 
@@ -348,6 +349,20 @@ int CRTGeometry::CountGeometryVertices() const
          it != m_batches.end(); ++it)
         total += (*it)->usedVertexCount;
     return total;
+}
+
+// 0xC391E0
+void CRTGeometry::CalculateTransformedBounds(float* pOutBounds, const SCompoundMatrix* pMatrix)
+{
+    const float kBoundsEmpty = 9.9999997e37f;
+    pOutBounds[0] = kBoundsEmpty;
+    pOutBounds[1] = kBoundsEmpty;
+    pOutBounds[3] = -kBoundsEmpty;
+    pOutBounds[2] = kBoundsEmpty;
+    pOutBounds[4] = -kBoundsEmpty;
+    pOutBounds[5] = -kBoundsEmpty;
+    for (LVector<CRTMesh*>::Type::iterator it = m_meshes.begin(); it != m_meshes.end(); ++it)
+        CRTMesh_TransformVerticesIntoBounds(*it, pOutBounds, pMatrix);
 }
 
 // 0xC392A0
@@ -525,7 +540,7 @@ BOOL CRTGeometry::ConfigureGeometryEffectData(int modifierKey, const DWORD* pair
     effect->field50 = field50;
     effect->field54 = field54;
 
-    if (!CCompoundObj_SetResourceModifier(m_owner, modifierKey, 0x70000, effect))
+    if (!m_owner->SetResourceModifier((DWORD)modifierKey, 0x70000, effect))
     {
         ReleaseGeometryEffectData_C061E0(effect);
         return FALSE;

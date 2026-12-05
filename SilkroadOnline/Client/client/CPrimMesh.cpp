@@ -14,8 +14,6 @@
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
 // client lib only. CPrim base members and the archive reader (CJArchiveFm) are the ported real symbols.
 
-// -- archive string reader (pooled LString COMDAT copy; archive bound in ECX) --------------------------
-extern void (__thiscall* ReadArchiveString)(CJArchiveFm* archive, LString* out);   // 0xA09210
 
 
 // -- dev diagnostics -----------------------------------------------------------------------------------
@@ -222,8 +220,8 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
 {
     ar.ReadValue(m_dwVertexFlags);         // 1. vertex-format flags
     ar.ReadValue(m_field40);         // 2.
-    ReadArchiveString(&ar, &m_str1); // 3.
-    ReadArchiveString(&ar, &m_str2); // 4.
+    ar.ReadString(m_str1); // 3.
+    ar.ReadString(m_str2); // 4.
     ar.ReadValue(m_field7C);         // 5. collapsible-vertex count
     int vertexCount = 0;
     ar.ReadValue(vertexCount);       // 6.
@@ -239,7 +237,7 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
         m_vec52.resize(vertexCount, fill);
         if (vertexCount > 0)
             ar.Read((char*)&m_vec52[0], 52 * vertexCount);
-        ReadArchiveString(&ar, &m_str3);   // skinned vertex-buffer resource name
+        ar.ReadString(m_str3);   // skinned vertex-buffer resource name
     }
     else if (m_dwVertexFlags & 0x800)
     {
@@ -271,7 +269,7 @@ void CPrimMesh::ReadMeshData(CJArchiveFm& ar)
         for (int i = 0; i < boneNameCount; ++i)
         {
             LString boneName;
-            ReadArchiveString(&ar, &boneName);
+            ar.ReadString(boneName);
             // BUG(CL-PRIMMESH-SPINE): the root bone is renamed at load (exact, case-sensitive);
             // later bone lookup is case-INSENSITIVE.
             if (boneName == "Bip01 Spine")

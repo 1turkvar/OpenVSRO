@@ -20,13 +20,10 @@ static const char s_szFxModManagerFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\FxModManager.cpp";
 
 // --------------------------------------------------------------------------------------------------
-// Foreign members reached from here. CRTModSet is ported, but these two entries are not yet declared in
-// its header, and CCompoundObj::FindRuntimeGeometry is not in CCompoundObj.h, so each is reached through
-// a typed __thiscall function pointer (VC2005 forbids a free __thiscall declaration, so the ECX receiver
+// Foreign member reached from here. CCompoundObj::FindRuntimeGeometry is not in CCompoundObj.h, so it is
+// reached through a typed __thiscall function pointer (VC2005 forbids a free __thiscall declaration, so the ECX receiver
 // is the first pointer parameter).
 // --------------------------------------------------------------------------------------------------
-extern int  (__thiscall* CRTModSet_InitializeRuntimeModSet)(CRTModSet* pSet, CCompoundObj* pOwner, DWORD dwKey, const CModDataSet* pDesc); // 0xC7EB90 (always TRUE)
-extern void (__thiscall* CRTModSet_SetHighPriority)(CRTModSet* pSet, int bHighPriority);           // 0xC77DB0 (bit0 of CRTModSet+0x54)
 extern CRTGeometry* (__thiscall* CCompoundObj_FindRuntimeGeometry)(CCompoundObj* pOwner, DWORD dwKey); // 0xC1F720 (map @owner+0x94, DWORD key)
 
 // --------------------------------------------------------------------------------------------------
@@ -108,7 +105,7 @@ BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKe
         CRTModSet* pSet = g_modSetPool.New();
         // BUG: the pool New is never null-checked before InitializeRuntimeModSet; a dry pool is a null
         // `this` write. Kept as in the original.
-        if (CRTModSet_InitializeRuntimeModSet(pSet, pOwner, dwKey, pSetDesc))
+        if (pSet->InitializeRuntimeModSet(pOwner, dwKey, pSetDesc))
         {
             m_descSets.push_back(pSet);
             if (pSetDesc->m_flags == 2)
@@ -134,7 +131,7 @@ BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKe
         {
             const CModDataSet* pSetDesc = *it;
             CRTModSet* pSet = g_modSetPool.New();
-            if (CRTModSet_InitializeRuntimeModSet(pSet, pOwner, dwKey, pSetDesc))
+            if (pSet->InitializeRuntimeModSet(pOwner, dwKey, pSetDesc))
             {
                 m_geometrySets.push_back(pSet);
                 pGeom->SetNamedGeometryCacheValueB(pSetDesc->m_name, pSetDesc->m_dwKey,
@@ -157,7 +154,7 @@ BOOL CRTModPalette::InitializeRuntimeModPalette(CCompoundObj* pOwner, DWORD dwKe
 CRTModSet* CRTModPalette::CreateRuntimeModSet(DWORD dwKey, const LString& name, const CModDataSet* pDesc)
 {
     CRTModSet* pSet = g_modSetPool.New();           // BUG: not null-checked before InitializeRuntimeModSet
-    if (!CRTModSet_InitializeRuntimeModSet(pSet, m_pOwner, dwKey, pDesc))
+    if (!pSet->InitializeRuntimeModSet(m_pOwner, dwKey, pDesc))
     {
         g_modSetPool.Delete(pSet);
         return NULL;
@@ -166,7 +163,7 @@ CRTModSet* CRTModPalette::CreateRuntimeModSet(DWORD dwKey, const LString& name, 
     // BUG: overwrites an existing m_namedSets[name] without releasing the previous set (it stays in
     // m_runtimeSets until Clear).
     m_namedSets[name] = pSet;
-    CRTModSet_SetHighPriority(pSet, TRUE);
+    pSet->SetHighPriority(TRUE);
     return pSet;
 }
 

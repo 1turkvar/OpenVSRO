@@ -1,5 +1,6 @@
 #include "CRTBranch.h"
 #include "BSLib/BSDebug.h"   // BSAssertDialog (0x49E490)
+#include "CRTSkeleton.h"     // FindBranchContainingSocket (0xC2C890)
 #include <intrin.h>   // __debugbreak
 #include <string.h>   // _stricmp
 
@@ -52,10 +53,7 @@ extern char g_runtimeDummyPool;   // 0x11144C0  CMemPool<...,CRTDummy,...>
 //     __cdecl pointer parameter. No ordinary delete: pooled objects return through their pool. ----------
 extern int ReleaseRuntimeSocket(SRTSocket* socket);   // 0xC4BF70
 
-// --- CRTSkeleton (unported) and the skeleton branch-registry lookups. -------------------------------
-//     FindBranchContainingSocket walks the skeleton's branch list, returning the first branch whose name
-//     map holds `name` (and optionally the matching socket through outSocket).
-extern CRTBranch* (__thiscall* FindBranchContainingSocket)(CRTSkeleton* skeleton, const LString* name, SRTSocket** outSocket); // 0xC2C890
+// --- the skeleton branch-registry lookups. -----------------------------------------------------------
 //     FindBranchSocket looks `name` up in one branch's socket name map, returning the socket or NULL.
 extern SRTSocket* (__thiscall* FindBranchSocket)(CRTBranch* branch, const LString* name);                 // 0xC2C820
 //     ResolveSkeletonSocketHierarchy rebuilds parent/child socket links from the root runtime socket.
@@ -154,7 +152,7 @@ int CRTBranch::ResolveAttachment()
     if (m_primitive->m_meshName.empty())
         return 0;
 
-    CRTBranch* containingBranch = FindBranchContainingSocket(m_owner, &m_primitive->m_meshName, NULL);
+    CRTBranch* containingBranch = m_owner->FindBranchContainingSocket(m_primitive->m_meshName, NULL);
     if (!containingBranch)
         return 0;
     m_attachmentBranch = containingBranch;
