@@ -30664,3 +30664,5 @@ sro_client	0x61eec0	sub_61EEC0	CNIFWorldMap::DrawPlayerAndPartyMarkers
 sro_client	0x61dd30	sub_61DD30	CNIFWorldMap::RefreshFortressMap
 sro_client	0x6205b0	sub_6205B0	CNIFWorldMap::RefreshMapMarkers
 sro_client	0x624a50	sub_624A50	CNIFWorldMap::OnRegionChanged
+sro_client	0x623220	sub_623220	CNIFWorldMap::DispatchInputTree (vslot 17)
+sro_client	0x613260	sub_613260	CNIFWorldMap::ShowFortressTooltip

@@ -29,6 +29,9 @@
 #include "SMapOverlay.h"
 #include "SCustomMapTile.h"
 #include "SGuildMarkGroup.h"
+#include "CICUser.h"
+#include "SSiegeFortressRecord.h"
+#include "SOptionalTeleport.h"
 #include "WorldMapMapData.h"
 #include "Data/CCharacterData.h"
 #include "SStructNameRecord.h"
@@ -93,6 +96,29 @@ extern void (__thiscall* CGlobalDataManager_BuildMapDisplayRecords)(CGlobalDataM
 // CGlobalDataManager 0x938260 (index GetNpcPosData): the place of the NPC dwNpcId (npcpos.txt), NULL
 // when unknown.
 extern NavPlace* (__thiscall* CGlobalDataManager_GetNpcPosData)(CGlobalDataManager* pManager, DWORD dwNpcId);   // 0x938260
+// CGlobalDataManager 0x938460 (index FindMapCategoryRecord): the siegefortress.txt row dwFortressId (+0x548);
+// NULL when none.
+extern SSiegeFortressRecord* (__thiscall* CGlobalDataManager_FindSiegeFortress)(CGlobalDataManager* pManager, DWORD dwFortressId);   // 0x938460
+// CGlobalDataManager 0x938520 (index ResolveRemappedId): the structure upgrade of dwStructId (+0x5D8: the
+// entry of dwStructId + nStep, nStep -1 meaning + 0x40000000, else of dwStructId; dwStructId when neither).
+extern DWORD (__thiscall* CGlobalDataManager_ResolveStructUpgrade)(CGlobalDataManager* pManager, DWORD dwStructId, int nStep);   // 0x938520
+// CGlobalDataManager 0x938C70 (index FindLocalizedMapName): the code name of the map object of type
+// strRefType for the map name strName into *pResult; returns pResult.
+extern LWString* (__thiscall* CGlobalDataManager_FindLocalizedMapName)(CGlobalDataManager* pManager, LWString* pResult,
+                                                                     LWString strName, LWString strRefType);   // 0x938C70
+// CGlobalDataManager 0x93A250 / 0x93A2F0 (index GetWStringAt2928 / GetStringById): the text of dwId in the
+// map +0xB70 (the fortress's guild master) / +0xB7C into *pResult (L"" when none); returns pResult.
+extern LWString* (__thiscall* CGlobalDataManager_GetStringB70)(CGlobalDataManager* pManager, LWString* pResult, DWORD dwId);    // 0x93A250
+extern LWString* (__thiscall* CGlobalDataManager_GetStringById)(CGlobalDataManager* pManager, LWString* pResult, DWORD dwId);   // 0x93A2F0
+// 0x653A20 (index FormatWString, cdecl): *pOut = the formatted text; returns pOut.
+extern LWString* __cdecl FormatWString(LWString* pOut, const wchar_t* pszFormat, ...);
+// CGlobalDataManager 0x93AC50 (index FindMapDisplaySource): the refoptionalteleport.txt row byId (+0x690);
+// NULL when none.
+extern SOptionalTeleport* (__thiscall* CGlobalDataManager_FindOptionalTeleport)(CGlobalDataManager* pManager, BYTE byId);   // 0x93AC50
+// CGlobalDataManager 0x94D270 (index GetReferenceIds): the teleport ids of the region dwRegion (+0x69C) into
+// *pIds (untouched when the region has none).
+extern void (__thiscall* CGlobalDataManager_GetOptionalTeleportsByRegion)(CGlobalDataManager* pManager, DWORD dwRegion,
+                                                                         LVector<DWORD>::Type* pIds);   // 0x94D270
 // CGlobalDataManager 0x946B90: the event zones filed under strName (the multimap at +0x560).
 extern LVector<SEventZoneRecord*>::Type* (__thiscall* CGlobalDataManager_CollectEventZonesByName)(
     CGlobalDataManager* pManager, LVector<SEventZoneRecord*>::Type* pResult, LWString strName);       // 0x946B90
@@ -155,6 +181,8 @@ namespace
     const DWORD kUntintedTexel = 0xFFFFFF;   // a monster area tile's cell left untinted
     const float kRegionUnits = 1920.0f;   // world units per region
     const WORD kStructureMarkerSize = 24;   // the fortress structure markers (RefreshMapMarkers)
+    const unsigned short kPopupButtonWidth  = 155;   // the destination popup's buttons
+    const unsigned short kPopupButtonHeight = 22;
     const wchar_t s_szBarricadeZone[] = L"BARRICADE";         // 0xD99A90: SEventZoneRecord::strZoneType
     const wchar_t s_szHeadquartersZone[] = L"HEADQUARTERS";   // 0xD9954C
     const char s_szGateTexture[] = "interface\\worldmap\\map\\gate.ddj";
@@ -176,6 +204,24 @@ namespace
     void SetQuadRect(SMapQuad* pQuad, int left, int top, int right, int bottom)
     {
         pQuad->SetRect((float)left, (float)top, (float)right, (float)bottom);
+    }
+
+    // (x, y) lies inside quad (strictly; its top left and right / bottom edges).
+    bool IsPointInQuad(const SMapQuad& quad, int x, int y)
+    {
+        return quad.aVertices[0].x < (float)x && quad.aVertices[1].x > (float)x
+            && quad.aVertices[0].y < (float)y && quad.aVertices[2].y > (float)y;
+    }
+
+    // The tooltip target of a marker / overlay quad: its rectangle {x, y, cx, cy} two pixels in.
+    RECT GetTooltipTarget(const SMapQuad& quad)
+    {
+        RECT rc;
+        rc.left = (int)quad.aVertices[0].x + 2;
+        rc.top = (int)quad.aVertices[0].y + 2;
+        rc.right = (int)(quad.aVertices[2].x - quad.aVertices[0].x) - 2;
+        rc.bottom = (int)(quad.aVertices[2].y - quad.aVertices[0].y) - 2;
+        return rc;
     }
 
     // The positions of pQuad moved by the texel offset.
@@ -224,8 +270,8 @@ CNIFWorldMap::CNIFWorldMap()   // : CNIFMainFrame() (0x4799C0)
       m_nSizeMode(SIZE_LARGE),
       m_nMapMode(MAP_MODE_WORLD),
       m_dw97D4(0),
-      m_dw9800(0),
-      m_dw9804(0),
+      m_dwPressedLink(0),
+      m_dwPressedMarkerId(0),
       m_pSelectedMarker(NULL),
       m_pMapInfo(NULL),
       m_byMarkerFrame(0),
@@ -455,6 +501,340 @@ int CNIFWorldMap::DispatchEnabledPhases()
         }
     }
     return 0;
+}
+
+// slot 17 (0x623220)
+char CNIFWorldMap::DispatchInputTree(MSG* pMsg)
+{
+    const int x = pMsg->pt.x;
+    const int y = pMsg->pt.y;
+    switch ( pMsg->message )
+    {
+    case WM_MOUSEMOVE:
+        return OnMapMouseMove(x, y);
+    case WM_LBUTTONDOWN:
+        return OnMapButtonDown(x, y);
+    case WM_LBUTTONUP:
+        return OnMapButtonUp(x, y);
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+// 0x623220 (WM_MOUSEMOVE): a drag scrolls the map; otherwise the tooltips of the fortress links,
+// overlays, custom overlays and structure markers under the cursor, and the hovered destination.
+char CNIFWorldMap::OnMapMouseMove(int x, int y)
+{
+    if ( GetFlag1F4() )
+    {
+        m_ptPrevCursor = m_ptCursor;
+        m_ptCursor.x = x;
+        m_ptCursor.y = y;
+        ScrollMap(m_ptCursor.x - m_ptPrevCursor.x, m_ptCursor.y - m_ptPrevCursor.y);
+        UpdatePlayerMapPosition(0);
+        return 1;
+    }
+    m_ptCursor.x = x;
+    m_ptCursor.y = y;
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->GetHelperBubble();   // 0x798DB0
+    bool bShown = false;
+
+    // The overlays: on the world overview the fortress links (a link map id 1001 .. 1999), on a
+    // local or dungeon map the icons of the map.
+    if ( m_nMapMode == MAP_MODE_WORLD )
+    {
+        for ( LList<SMapOverlay*>::Type::iterator it = m_listOverlays.begin(); it != m_listOverlays.end(); ++it )
+        {
+            SMapOverlay* pOverlay = *it;
+            const DWORD dwLink = (DWORD)pOverlay->nDirection;   // an icon's link map
+            if ( dwLink <= kLocalMapIdLast || dwLink >= (DWORD)DUNGEON_MAP_ID_FIRST || pOverlay->nType != SMapOverlay::TYPE_ICON )
+                continue;
+            if ( IsPointInQuad(pOverlay->quad, x, y) )
+            {
+                ShowFortressTooltip(dwLink, GetTooltipTarget(pOverlay->quad), NULL);
+                bShown = true;
+                break;
+            }
+            pBubble->SetVisible(0);
+        }
+    }
+    else if ( m_nMapMode == MAP_MODE_LOCAL || m_nMapMode == MAP_MODE_DUNGEON )
+    {
+        for ( LList<SMapOverlay*>::Type::iterator it = m_listOverlays.begin(); it != m_listOverlays.end(); ++it )
+        {
+            SMapOverlay* pOverlay = *it;
+            if ( pOverlay->nType != SMapOverlay::TYPE_ICON || !IsOverlayOfCurrentMap(pOverlay, false) )
+                continue;
+            if ( IsPointInQuad(pOverlay->quad, x, y) )
+            {
+                ShowOverlayTooltip(pOverlay->strTooltip, GetTooltipTarget(pOverlay->quad));
+                bShown = true;
+                break;
+            }
+        }
+    }
+
+    // The custom overlays of the current map (not the ones linking a local or fortress map).
+    bool bCustomShown = false;
+    for ( LList<SMapOverlay*>::Type::iterator it = m_listCustomOverlays.begin(); it != m_listCustomOverlays.end(); ++it )
+    {
+        SMapOverlay* pOverlay = *it;
+        if ( !IsOverlayOfCurrentMap(pOverlay, true) )
+            continue;
+        const DWORD dwLink = (DWORD)pOverlay->nDirection;
+        if ( dwLink && dwLink <= (DWORD)DUNGEON_MAP_ID_FIRST )
+            continue;
+        if ( IsPointInQuad(pOverlay->quad, x, y) )
+        {
+            ShowOverlayTooltip(pOverlay->strTooltip, GetTooltipTarget(pOverlay->quad));
+            bCustomShown = true;
+            break;
+        }
+    }
+    if ( !bCustomShown && !bShown )
+        pBubble->SetVisible(0);
+
+    // The structure markers of a fortress map.
+    for ( LList<SMapMarker*>::Type::iterator it = m_listStructureMarkers.begin(); it != m_listStructureMarkers.end(); ++it )
+    {
+        if ( m_dwMapId <= kLocalMapIdLast || m_dwMapId >= (DWORD)DUNGEON_MAP_ID_FIRST )
+            continue;
+        SMapMarker* pMarker = *it;
+        if ( IsPointInQuad(pMarker->quad, x, y) )
+        {
+            ShowFortressTooltip(pMarker->dwID, GetTooltipTarget(pMarker->quad), pMarker);
+            break;
+        }
+        pBubble->SetVisible(0);
+    }
+
+    // The destination under the cursor shows its focus picture; the others (unless pressed) their
+    // normal one.
+    for ( LList<SMapMarker*>::Type::iterator it = m_listDestinationMarkers.begin(); it != m_listDestinationMarkers.end(); ++it )
+    {
+        SMapMarker* pMarker = *it;
+        if ( IsPointInQuad(pMarker->quad, x, y) )
+        {
+            pMarker->pTexture = pMarker->apTexAlt[0];
+            return 1;
+        }
+        if ( !pMarker->bBlink )
+            pMarker->pTexture = pMarker->pTexNormal;
+    }
+    return 1;
+}
+
+// 0x623220 (WM_LBUTTONDOWN): in the view: the press of a fortress link (world overview) or a
+// structure marker (local map) is remembered and a drag starts; a pending auto move is suspended.
+char CNIFWorldMap::OnMapButtonDown(int x, int y)
+{
+    m_dwPressedLink = 0;
+    POINT pt = { x, y };
+    if ( IsPointInViewport(pt) )
+    {
+        if ( m_bDestinationMode == 1 )
+        {
+            m_pDestinationPopup->SetVisible(0);
+            for ( LList<SMapMarker*>::Type::iterator it = m_listDestinationMarkers.begin();
+                  it != m_listDestinationMarkers.end(); ++it )
+                (*it)->bBlink = 0;
+        }
+        if ( m_nMapMode == MAP_MODE_WORLD )
+        {
+            for ( LList<SMapOverlay*>::Type::iterator it = m_listOverlays.begin(); it != m_listOverlays.end(); ++it )
+            {
+                SMapOverlay* pOverlay = *it;
+                if ( pOverlay->nType == SMapOverlay::TYPE_ICON && IsPointInQuad(pOverlay->quad, x, y) )
+                {
+                    if ( pOverlay->nDirection )
+                        m_dwPressedLink = (DWORD)pOverlay->nDirection;
+                    break;
+                }
+            }
+        }
+        else if ( m_nMapMode == MAP_MODE_LOCAL )
+        {
+            // The last list with a marker under the cursor wins.
+            if ( SMapMarker* pMarker = FindMarkerAt(&m_listStructureMarkers, x, y) )
+            {
+                if ( pMarker->dwID )
+                    m_dwPressedMarkerId = pMarker->dwID;
+            }
+            if ( m_bShowMarkers9840 )
+            {
+                if ( SMapMarker* pMarker = FindMarkerAt(&m_listMarkers9840, x, y) )
+                {
+                    if ( pMarker->dwID )
+                        m_dwPressedMarkerId = pMarker->dwID;
+                }
+            }
+            if ( m_bShowAnimatedMarkers )
+            {
+                if ( SMapMarker* pMarker = FindMarkerAt(&m_listAnimatedMarkers, x, y) )
+                {
+                    if ( pMarker->dwID )
+                        m_dwPressedMarkerId = pMarker->dwID;
+                }
+            }
+        }
+        SetFlag1F4(1);
+        m_ptPrevCursor = pt;
+        m_ptCursor = pt;
+    }
+    if ( m_bAutoMovePending )
+    {
+        m_bAutoMoveSuspended = 1;
+        m_bAutoMovePending = 0;
+    }
+    return 1;
+}
+
+// 0x623220 (WM_LBUTTONUP): the end of a press: in the destination mode a pressed destination opens
+// the popup of its teleports; on the world overview a released link opens its local or dungeon map;
+// on a local map the released structure marker becomes the selected one.
+char CNIFWorldMap::OnMapButtonUp(int x, int y)
+{
+    if ( !GetFlag1F4() )
+        return 1;
+    if ( m_bDestinationMode == 1 )
+    {
+        for ( LList<SMapMarker*>::Type::iterator it = m_listDestinationMarkers.begin();
+              it != m_listDestinationMarkers.end(); ++it )
+        {
+            SMapMarker* pMarker = *it;
+            if ( !IsPointInQuad(pMarker->quad, x, y) )
+            {
+                m_pDestinationPopup->SetVisible(0);
+                continue;
+            }
+            pMarker->pTexture = pMarker->apTexAlt[1];
+            pMarker->bBlink = 1;
+            SOptionalTeleport* pTeleport = CGlobalDataManager_FindOptionalTeleport(&g_GlobalDataManager, (BYTE)pMarker->dwID);
+            if ( pTeleport )
+            {
+                // One button per teleport of the destination's region (the hidden ones left out), or
+                // the destination itself without a region.
+                LVector<DWORD>::Type vecIds;
+                m_pDestinationPopup->ResetPopupButtons();
+                if ( pTeleport->dwRegion == (DWORD)-1 )
+                {
+                    m_pDestinationPopup->AddPopupButton(kPopupButtonWidth, kPopupButtonHeight, pTeleport->strName,
+                                                        pTeleport->dwID);
+                }
+                else
+                {
+                    CGlobalDataManager_GetOptionalTeleportsByRegion(&g_GlobalDataManager, pTeleport->dwRegion, &vecIds);
+                    for ( unsigned int i = 0; i < vecIds.size(); ++i )
+                    {
+                        SOptionalTeleport* pEntry = CGlobalDataManager_FindOptionalTeleport(&g_GlobalDataManager,
+                                                                                            (BYTE)vecIds[i]);
+                        if ( pEntry->byValue54 != 1 )
+                            m_pDestinationPopup->AddPopupButton(kPopupButtonWidth, kPopupButtonHeight,
+                                                                pEntry->strName, pEntry->dwID);
+                    }
+                }
+                m_pDestinationPopup->SetVisible(1);
+                m_pDestinationPopup->MoveTo((int)pMarker->quad.aVertices[3].x, (int)pMarker->quad.aVertices[3].y + 4);
+            }
+            break;
+        }
+        SetFlag1F4(0);
+        return 1;
+    }
+
+    if ( m_nMapMode == MAP_MODE_WORLD )
+    {
+        // The released link must be the pressed one; a fortress link (1001 .. 1999) is passed over.
+        for ( LList<SMapOverlay*>::Type::iterator it = m_listOverlays.begin(); it != m_listOverlays.end(); ++it )
+        {
+            SMapOverlay* pOverlay = *it;
+            if ( pOverlay->nType != SMapOverlay::TYPE_ICON || !IsPointInQuad(pOverlay->quad, x, y) )
+                continue;
+            const DWORD dwLink = (DWORD)pOverlay->nDirection;
+            if ( !dwLink || m_dwPressedLink != dwLink )
+                break;
+            if ( dwLink > kLocalMapIdLast && dwLink < (DWORD)DUNGEON_MAP_ID_FIRST )
+                continue;
+            if ( dwLink <= (DWORD)DUNGEON_MAP_ID_FIRST )
+                SelectMap(1, dwLink);
+            else
+                SelectDungeonMap(dwLink);
+            CenterOnPlayer();
+            break;
+        }
+    }
+    else if ( m_nMapMode == MAP_MODE_LOCAL )
+    {
+        bool bSelected = false;
+        for ( LList<SMapMarker*>::Type::iterator it = m_listStructureMarkers.begin(); it != m_listStructureMarkers.end(); ++it )
+        {
+            SMapMarker* pMarker = *it;
+            if ( IsPointInQuad(pMarker->quad, x, y) && pMarker->strName != s_szHeadquartersZone
+                 && m_dwPressedMarkerId == pMarker->dwID )
+            {
+                bSelected = true;
+                m_pSelectedMarker = pMarker;
+                break;
+            }
+        }
+        if ( m_bShowMarkers9840 )
+        {
+            if ( SMapMarker* pMarker = FindPressedMarkerAt(&m_listMarkers9840, x, y) )
+                m_pSelectedMarker = pMarker;
+        }
+        if ( m_bShowAnimatedMarkers )
+        {
+            if ( SMapMarker* pMarker = FindPressedMarkerAt(&m_listAnimatedMarkers, x, y) )
+                m_pSelectedMarker = pMarker;
+        }
+        // BUG(CL-2033): a gate selected above is dropped again unless a structure was selected.
+        if ( !bSelected )
+            m_pSelectedMarker = NULL;
+        m_dwPressedMarkerId = 0;
+    }
+    m_dwPressedLink = 0;
+    SetFlag1F4(0);
+    m_ptPrevCursor.x = x;
+    m_ptPrevCursor.y = y;
+    m_ptCursor.x = x;
+    m_ptCursor.y = y;
+    return 1;
+}
+
+// 0x623220 (part): the overlay pOverlay belongs to the shown map (the current local map - with bWorldModes
+// also the world overview -, or the current dungeon map).
+bool CNIFWorldMap::IsOverlayOfCurrentMap(const SMapOverlay* pOverlay, bool bWorldModes) const
+{
+    if ( m_pMapInfo && (bWorldModes ? (DWORD)m_nMapMode <= MAP_MODE_LOCAL : m_nMapMode == MAP_MODE_LOCAL) )
+        return pOverlay->dwMapId == (DWORD)m_pMapInfo->m_Data.nID;   // GetData 0x96F4E0
+    if ( m_nMapMode == MAP_MODE_DUNGEON && m_pDungeonInfo )
+        return pOverlay->dwMapId == (DWORD)m_pDungeonInfo->GetData()->nID;
+    return false;
+}
+
+// 0x623220 (part): the first marker of pList under (x, y); NULL when none.
+SMapMarker* CNIFWorldMap::FindMarkerAt(LList<SMapMarker*>::Type* pList, int x, int y)
+{
+    for ( LList<SMapMarker*>::Type::iterator it = pList->begin(); it != pList->end(); ++it )
+    {
+        if ( IsPointInQuad((*it)->quad, x, y) )
+            return *it;
+    }
+    return NULL;
+}
+
+// 0x623220 (part): the first marker of pList under (x, y) that is the pressed one; NULL when none.
+SMapMarker* CNIFWorldMap::FindPressedMarkerAt(LList<SMapMarker*>::Type* pList, int x, int y)
+{
+    for ( LList<SMapMarker*>::Type::iterator it = pList->begin(); it != pList->end(); ++it )
+    {
+        if ( IsPointInQuad((*it)->quad, x, y) && m_dwPressedMarkerId == (*it)->dwID )
+            return *it;
+    }
+    return NULL;
 }
 
 // slot 23 (0x624550)
@@ -1007,6 +1387,215 @@ void CNIFWorldMap::UpdateMapTitle(int bLocal, DWORD dwMapId)
     }
     m_pFloorSelector->SetVisible(0);
     SetText(strTitle.c_str());
+}
+
+// 0x613260
+void CNIFWorldMap::ShowFortressTooltip(DWORD dwId, RECT rcTarget, SMapMarker* pMarker)
+{
+    CIFHelperBubbleWindow* pBubble = g_pCGInterface->GetHelperBubble();   // 0x798DB0
+    pBubble->SetVisible(1);
+    pBubble->m_pTextBox->SetExtentAlias(kTooltipWidth, 1);
+    pBubble->ResetBubble();
+    pBubble->SetMarksVisible(0, 0, 0);
+    LWString strLine;
+    LWString strText;
+    const LWString strBlank(L"");
+    wchar_t szBuffer[256];
+
+    if ( m_nMapMode == MAP_MODE_WORLD && !m_dwMapId )
+    {
+        // A fortress link of the world overview (dwId the fortress map): the fortress's name and
+        // scale, its occupying guild with its master and its notice.
+        CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwId);
+        if ( !pInfo )
+            return;   // (the original logs "EventZoneID" through a disabled debug output)
+        LWString strCodeName;
+        strText.assign(*CGlobalDataManager_FindLocalizedMapName(&g_GlobalDataManager, &strCodeName,
+                                                                 LWString(pInfo->m_Data.strOption1),
+                                                                 LWString(L"REF_SIEGE_FORTRESS")),
+                       0, LWString::npos);
+        const DWORD dwFortressId = g_GlobalDataManager.FindMapCategoryIdByName(LWString(strText));
+        strLine.assign(g_GlobalDataManager.GetSiegeFortressName(dwFortressId), 0, LWString::npos);
+        const SSiegeFortressRecord* pFortress = CGlobalDataManager_FindSiegeFortress(&g_GlobalDataManager, dwFortressId);
+        strText.assign(Text(pFortress->byValue90 ? L"UIIT_STT_FORT_SCALE_SMALL" : L"UIIT_STT_FORT_SCALE_BIG"),
+                       0, LWString::npos);
+        swprintf_s(szBuffer, 256, L"(%s)", strText.c_str());
+        strText.assign(szBuffer, wcslen(szBuffer));
+        strLine.append(strText, 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+
+        strText.assign(g_GlobalDataManager.GetFortressGuildName(dwFortressId), 0, LWString::npos);
+        if ( !strText.empty() )
+        {
+            swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_STT_FORT_OFFICAL_OCCUPYGUILD").c_str(), strText.c_str());
+            strLine = szBuffer;
+            pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+            LWString strMaster;
+            CGlobalDataManager_GetStringB70(&g_GlobalDataManager, &strMaster, dwFortressId);
+            LWString strFormatted;
+            FormatWString(&strFormatted, Text(L"UIIT_STT_MAP_FORTRESS_GUILD_MASTER").c_str(), strMaster.c_str());
+            strLine.assign(strFormatted, 0, LWString::npos);
+            pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+            LWString strNotice;
+            strLine.assign(*CGlobalDataManager_GetStringById(&g_GlobalDataManager, &strNotice, dwFortressId), 0,
+                           LWString::npos);
+            if ( !strLine.empty() )
+                pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+        }
+        else
+        {
+            swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_STT_FORT_OFFICAL_OCCUPYGUILD").c_str(),
+                       Text(L"UIIT_STT_NONE").c_str());
+            strLine = szBuffer;
+            pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+        }
+        FinishTooltip(pBubble, &rcTarget);
+        return;
+    }
+
+    // A structure of a fortress map (dwId its event zone).
+    const SStructNameRecord* pStruct = g_GlobalDataManager.FindStructure((BYTE)dwId);
+    if ( !pStruct )
+        return;
+    const int nCurrent = (int)pStruct->adwValue00[3];   // the structure's state value
+    const int nMaximum = (int)pStruct->adwValue00[2];
+    if ( !m_bUnionHoldsFortress )
+    {
+        // Another union's fortress: the name; on the headquarters of the player's guild the
+        // guild, the defence and the state.
+        if ( !pMarker )
+        {
+            pBubble->SetVisible(0);
+            return;
+        }
+        strLine.assign(*g_TextStringManager.GetText(pStruct->strNameKey), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+        if ( pMarker->strName == s_szHeadquartersZone )
+        {
+            const LWString* pGuildName = g_pLocalPlayer->GetGuildName();   // 0x9DB100
+            if ( pStruct->strText78 == *pGuildName && pGuildName->size() )
+            {
+                pBubble->AddTextLine(strBlank, 0, 0xFFFFFFFF, 0, 1);
+                swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_STT_FORT_HEADQUARTERS_GUILD").c_str(),
+                           pStruct->strText78.c_str());
+                strLine = szBuffer;
+                pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+                swprintf_s(szBuffer, 256, L"%s : %d", Text(L"UIIT_STT_FORT_BATTLEAIDE_DEFENSE").c_str(),
+                           pStruct->adwValue00[5]);
+                strLine = szBuffer;
+                pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+                swprintf_s(szBuffer, 256, L"%s : %d/%d", Text(L"PARAM_DUR").c_str(), nCurrent, nMaximum);
+                strLine = szBuffer;
+                pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+            }
+        }
+        FinishTooltip(pBubble, &rcTarget);
+        return;
+    }
+
+    // The player's union's fortress: the name (at the top upgrade with its "max" mark), then for
+    // a structure other than the headquarters its state, rank, durability, defence, feature and the
+    // next upgrade's conditions.
+    strLine.assign(*g_TextStringManager.GetText(pStruct->strNameKey), 0, LWString::npos);
+    if ( !CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1) )
+    {
+        const LWString strMax(Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE_MAX"));
+        strLine.append(strMax, 0, LWString::npos);
+    }
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    if ( pMarker && pMarker->strName == s_szHeadquartersZone )
+    {
+        FinishTooltip(pBubble, &rcTarget);
+        return;
+    }
+    pBubble->AddTextLine(strBlank, 0, 0xFFFFFFFF, 0, 1);
+    const wchar_t* pszStatusKey = NULL;
+    if ( nCurrent > 0 && nMaximum == nCurrent )
+        pszStatusKey = L"UIIT_STT_FORT_BATTLEAIDE_STRUCTSTATUS_01";
+    else if ( pStruct->byValue18 && pStruct->adwValue00[5] )
+        pszStatusKey = nCurrent > 0 ? L"UIIT_STT_FORT_BATTLEAIDE_STRUCTSTATUS_02"
+                                    : L"UIIT_STT_FORT_BATTLEAIDE_STRUCTSTATUS_03";
+    if ( pszStatusKey )
+        strText.assign(Text(pszStatusKey), 0, LWString::npos);
+    else
+        strText = L"";
+    swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_MSG_GUILD_CONDITION").c_str(), strText.c_str());
+    strLine.assign(szBuffer, wcslen(szBuffer));
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    wchar_t szRank[256];
+    swprintf_s(szRank, 256, Text(L"UIIT_STT_RANK").c_str(), pStruct->byValue18);
+    swprintf_s(szBuffer, 256, L"%s : %s", Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE").c_str(), szRank);
+    strLine.assign(szBuffer, wcslen(szBuffer));
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    swprintf_s(szBuffer, 256, L"%s : %d/%d", Text(L"PARAM_DUR").c_str(), nCurrent, nMaximum);
+    strLine.assign(szBuffer, wcslen(szBuffer));
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    swprintf_s(szBuffer, 256, L"%s : %d", Text(L"UIIT_STT_FORT_BATTLEAIDE_DEFENSE").c_str(), pStruct->adwValue00[5]);
+    strLine.assign(szBuffer, wcslen(szBuffer));
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    pBubble->AddTextLine(strBlank, 0, 0xFFFFFFFF, 0, 1);
+    if ( pStruct->strText40.size() && pStruct->strText5C.size() )
+    {
+        strLine.assign(Text(L"UIIT_STT_FORT_BATTLEAIDE_FEATURE"), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+        pBubble->AddTextLine(*g_TextStringManager.GetText(pStruct->strText40), 0, 0xFFFFFFFF, 0, 1);
+        pBubble->AddTextLine(strBlank, 0, 0xFFFFFFFF, 0, 1);
+        pBubble->AddTextLine(pStruct->strText5C, 0, 0xFFFFFFFF, 0, 1);
+    }
+    if ( !m_bShowSelectedMarker )
+    {
+        FinishTooltip(pBubble, &rcTarget);
+        return;
+    }
+    const DWORD dwNextId = CGlobalDataManager_ResolveStructUpgrade(&g_GlobalDataManager, pStruct->adwValue00[0], -1);
+    if ( !dwNextId )
+    {
+        FinishTooltip(pBubble, &rcTarget);
+        return;
+    }
+    // The next upgrade: its required level, gold, guild points and time.
+    const SCharacterRecord* pCurrent = g_GlobalDataManager.GetCharacterData(pStruct->adwValue00[0]);
+    const SCharacterRecord* pNext = g_GlobalDataManager.GetCharacterData(dwNextId);
+    swprintf_s(szBuffer, 256, L"%s", Text(L"PARAM_CONDITION_OF_NEXT_LEVEL").c_str());
+    strLine = szBuffer;
+    pBubble->AddDiamondTextLine(strLine, 0, 0xFFFFFFFF, 1, 1);
+    swprintf_s(szBuffer, 256, L"%s %d", Text(L"PARAM_REQ_LV").c_str(), pNext->adwReqLevel[0]);
+    strLine = szBuffer;
+    pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    const DWORD dwUpgradeGold = pCurrent->adwExt264[0];
+    if ( dwUpgradeGold )
+    {
+        swprintf_s(szBuffer, 256, L"%s %d %s", Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE_GOLD").c_str(), dwUpgradeGold,
+                   Text(L"UIIT_STT_GOLD").c_str());
+        strLine = szBuffer;
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    }
+    const DWORD dwUpgradeGP = pCurrent->adwExt264[1];
+    if ( dwUpgradeGP )
+    {
+        swprintf_s(szBuffer, 256, L"%s %d %s", Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE_GP").c_str(), dwUpgradeGP,
+                   Text(L"UIIT_STT_GUILD_POINT_GP").c_str());
+        strLine = szBuffer;
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    }
+    if ( pStruct->dwValue1C )
+    {
+        // The upgrade time in minutes and seconds.
+        swprintf_s(szBuffer, 256, Text(L"UIIT_STT_FORT_BATTLEAIDE_UPGRADE_TIME").c_str(), pStruct->dwValue1C / 60,
+                   pStruct->dwValue1C % 60);
+        strLine = szBuffer;
+        pBubble->AddTextLine(strBlank, 0, 0xFFFFFFFF, 0, 1);
+        pBubble->AddTextLine(strLine, 0, 0xFFFFFFFF, 0, 1);
+    }
+    FinishTooltip(pBubble, &rcTarget);
+}
+
+// 0x613260 (part): the bubble sized to its text, placed next to *pTarget and brought to the top.
+void CNIFWorldMap::FinishTooltip(CIFHelperBubbleWindow* pBubble, const RECT* pTarget)
+{
+    pBubble->ResizeToText();
+    pBubble->PositionNear(pTarget, 0);
+    pBubble->RequestTailReorder();
 }
 
 // 0x6145E0
