@@ -1997,6 +1997,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFMultiLetter.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuest.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFQuestSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFGauge.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFHostileGuild.obj \

@@ -21,7 +21,7 @@ extern BYTE g_CNIFMiniQuestWndMessageMap_D93F0C;
 
 // 0x5C7E70
 CNIFMiniQuestWnd::CNIFMiniQuestWnd()   // : CNIFWnd() (0x46C3D0)
-    : m_bExpanded(0)
+    : m_byte348(0)
 {
     m_bConsumeMouse = 0;
 }

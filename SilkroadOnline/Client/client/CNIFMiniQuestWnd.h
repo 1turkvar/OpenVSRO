@@ -39,8 +39,8 @@ public:
     // 0x5C4EB0: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CNIFMiniQuestWnd* pObject);
 
-    // 0x5C5540 (inlined): m_bExpanded.
-    bool IsExpanded() const                  { return m_bExpanded != 0; }
+    // 0x5C5540 (inlined): the tracked quests (CNIFQuestSlot keeps its count in step with it).
+    BYTE GetTrackedQuestCount() const        { return (BYTE)m_listTrackedQuests.size(); }
 
     // 0x5C88C0 (CNIFMiniQuestSlot::OnBindControls): take pSlot as one of the list's slots (the slot
     // vector is rebuilt from the slot list).
@@ -79,7 +79,7 @@ private:
     CNIFMiniQuestWnd& operator=(const CNIFMiniQuestWnd&); // not defined
 
 public:
-    BYTE      m_bExpanded;                                 // +0x348 (ctor 0)
+    BYTE      m_byte348;                                   // +0x348 (ctor 0, not read by the class)
     BYTE      m_pad349[3];
     LVector<CNIFMiniQuestSlot*>::Type m_vecSlots;          // +0x34C the slots, in registration order
     LList<CNIFMiniQuestSlot*>::Type   m_listSlots;         // +0x35C the registered slots
@@ -87,7 +87,7 @@ public:
 };
 
 C_ASSERT(sizeof(CNIFMiniQuestWnd) == 0x374);
-C_ASSERT(offsetof(CNIFMiniQuestWnd, m_bExpanded)         == 0x348);
+C_ASSERT(offsetof(CNIFMiniQuestWnd, m_byte348)           == 0x348);
 C_ASSERT(offsetof(CNIFMiniQuestWnd, m_vecSlots)          == 0x34C);
 C_ASSERT(offsetof(CNIFMiniQuestWnd, m_listSlots)         == 0x35C);
 C_ASSERT(offsetof(CNIFMiniQuestWnd, m_listTrackedQuests) == 0x368);

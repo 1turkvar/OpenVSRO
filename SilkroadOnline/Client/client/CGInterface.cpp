@@ -2793,12 +2793,12 @@ void CGInterface::ShowOpenMarketRegistration(BYTE bShow)
 }
 
 // 0x799390
-void CGInterface::EnsureQuestRewardWnd()
+CGWnd* CGInterface::EnsureQuestRewardWnd()
 {
-    if ( GetChildById(WND_QUEST_REWARD) )
-        return;
+    if ( CGWnd* pWnd = GetChildById(WND_QUEST_REWARD) )
+        return pWnd;
     RECT rc = { m_nScreenX, m_nScreenY, QUEST_REWARD_CX, QUEST_REWARD_CY };   // {x, y, cx, cy}
-    CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
+    return CGWnd::CreateWnd(this, &g_CIFQuestRewardRuntimeClass, &rc, WND_QUEST_REWARD, 0);
 }
 
 // 0x799B10

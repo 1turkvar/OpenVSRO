@@ -366,8 +366,8 @@ public:
     void  ShowOpenMarketWindow(BYTE bShow);
     // 0x799260 (stdcall, this unused): show (raised and centred) / hide the open market interface (NIF 197).
     static void ShowOpenMarketRegistration(BYTE bShow);
-    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists.
-    void  EnsureQuestRewardWnd();
+    // 0x799390: create the quest reward window (38) at m_nScreenX / m_nScreenY unless it exists; the window.
+    CGWnd* EnsureQuestRewardWnd();
     // 0x799B10: load the server event window (NIF 180) the first time (placed at the screen's right),
     // then hand it the event progress.
     void  ShowServerEventWnd(int nEventId, int nProgress, int nMax);

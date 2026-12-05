@@ -28411,3 +28411,43 @@ sro_client	0x5c8e80	sub_5C8E80	CNIFMiniQuestWnd::RemoveTrackedQuest
 sro_client	0x5c8db0	sub_5C8DB0	CNIFMiniQuestWnd::RemoveActiveQuest
 sro_client	0x5c8fb0	sub_5C8FB0	CNIFMiniQuestWnd::RefreshQuest
 sro_client	0x5c8ba0	sub_5C8BA0	CNIFMiniQuestWnd::GetTrackedQuestIds
+sro_client	0x5c5540	sub_5C5540	CNIFMiniQuestWnd::GetTrackedQuestCount
+sro_client	0x6e4760	sub_6E4760	CNIFQuest::CNIFQuest
+sro_client	0x6e4560	sub_6E4560	CNIFQuest::~CNIFQuest
+sro_client	0x6e4880	sub_6E4880	CNIFQuest::`scalar deleting destructor'
+sro_client	0x6e4740	sub_6E4740	CNIFQuest::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6e48a0	sub_6E48A0	CNIFQuest::CreateObject
+sro_client	0x6dbd80	sub_6DBD80	CNIFQuest::DestroyObject
+sro_client	0x6e4730	sub_6E4730	CNIFQuest::GetClassMetadataAddress
+sro_client	0x6e4750	sub_6E4750	CNIFQuest::GetClassMetadataValue
+sro_client	0x6dbde0	sub_6DBDE0	CNIFQuest::GetSharedDispatchMetadata
+sro_client	0x6dbdf0	sub_6DBDF0	CNIFQuest::ReturnMinusOneForArgument
+sro_client	0x6e39d0	sub_6E39D0	CNIFQuest::OnTimer
+sro_client	0x6e12b0	sub_6E12B0	CNIFQuest::SetVisible
+sro_client	0x6dbe00	sub_6DBE00	CNIFQuest::OnMouseWheel
+sro_client	0x6dbe40	sub_6DBE40	CNIFQuest::OnKeyDown
+sro_client	0x6e3ff0	sub_6E3FF0	CNIFQuest::OnCreate
+sro_client	0x6e03c0	sub_6E03C0	CNIFQuest::OnScrollChanged
+sro_client	0x6e3700	sub_6E3700	CNIFQuest::RegisterQuestSlot
+sro_client	0x6e3810	sub_6E3810	CNIFQuest::RefreshQuestList
+sro_client	0x6dcd50	sub_6DCD50	CNIFQuest::HasNextSlot
+sro_client	0x6e0570	sub_6E0570	CNIFQuest::AppendObjectiveSlot
+sro_client	0x6e5150	sub_6E5150	CNIFQuestSlot::CNIFQuestSlot
+sro_client	0x6e51b0	sub_6E51B0	CNIFQuestSlot::~CNIFQuestSlot
+sro_client	0x6e5440	sub_6E5440	CNIFQuestSlot::`scalar deleting destructor'
+sro_client	0x6e5320	sub_6E5320	CNIFQuestSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6e5350	sub_6E5350	CNIFQuestSlot::CreateObject
+sro_client	0x6e5100	sub_6E5100	CNIFQuestSlot::DestroyObject
+sro_client	0x6e51a0	sub_6E51A0	CNIFQuestSlot::GetClassMetadataAddress
+sro_client	0x6e5340	sub_6E5340	CNIFQuestSlot::GetClassMetadataValue
+sro_client	0x6e5140	sub_6E5140	CNIFQuestSlot::GetSharedDispatchMetadata
+sro_client	0x6e51d0	sub_6E51D0	CNIFQuestSlot::OnCreate
+sro_client	0x6e5a60	sub_6E5A60	CNIFQuestSlot::UpdateChildrenAndOrder
+sro_client	0x6e5bf0	sub_6E5BF0	CNIFQuestSlot::SetQuest
+sro_client	0x6e5480	sub_6E5480	CNIFQuestSlot::SetObjectiveText
+sro_client	0x6e5830	sub_6E5830	CNIFQuestSlot::SetObjectiveMode
+sro_client	0x6e5760	sub_6E5760	CNIFQuestSlot::UpdateDifficultyIcon
+sro_client	0x6e5a10	sub_6E5A10	CNIFQuestSlot::OnBindControls
+sro_client	0x6e51e0	sub_6E51E0	CNIFQuestSlot::OnSelect
+sro_client	0x6e5290	sub_6E5290	CNIFQuestSlot::OnClickReward
+sro_client	0x6e55d0	sub_6E55D0	CNIFQuestSlot::OnToggleQuestTracking
