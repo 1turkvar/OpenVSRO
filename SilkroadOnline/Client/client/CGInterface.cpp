@@ -100,6 +100,7 @@
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include <stdlib.h>                             // free
+#include "CSkillRunTimeManager.h"
 #include <new>                                  // placement new
 #include <stdio.h>                              // vswprintf_s
 #include <stdarg.h>
@@ -107,8 +108,6 @@
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
 // --- unported owned objects (constructors / scalar deleting destructors) ---
-extern CSkillRunTimeManager* (__thiscall* CSkillRunTimeManager_Construct)(void* pMemory);          // 0x9C0320
-extern void (__thiscall* CSkillRunTimeManager_ScalarDelete)(CSkillRunTimeManager* p, unsigned int nFlags);   // 0x9C03C0
 extern CObj* (__thiscall* CPreUseItem_Construct)(void* pMemory);                                   // 0x629ED0
 extern void (__thiscall* CNavigationDeadreckon_Construct)(SNavDeadreckonView* pNav);               // 0x9EB200
 extern void (__thiscall* CNavigationDeadreckon_Destruct)(SNavDeadreckonView* pNav);                // 0x9EB110
@@ -389,9 +388,7 @@ CGInterface::CGInterface()   // : CIFWnd() (0x654520)
 
     m_pSkillCoolTime = new CSkillCoolTimeManager();
     m_pItemReuseDelay = new CItemReuseDelayManager();
-    m_pSkillRunTime = NULL;
-    if ( void* pMemory = operator new(0x24) )
-        m_pSkillRunTime = CSkillRunTimeManager_Construct(pMemory);
+    m_pSkillRunTime = new CSkillRunTimeManager();   // operator new(0x24) + 0x9C0320
     m_pTargetingObject = NULL;
     if ( void* pMemory = MemCacheAlloc(0x20) )
         m_pTargetingObject = CPreUseItem_Construct(pMemory);
@@ -464,7 +461,7 @@ CGInterface::~CGInterface()
     m_pItemReuseDelay = NULL;
     if ( m_pSkillRunTime )
     {
-        CSkillRunTimeManager_ScalarDelete(m_pSkillRunTime, 1);
+        delete m_pSkillRunTime;   // scalar deleting destructor 0x9C03C0
         m_pSkillRunTime = NULL;
     }
     delete m_pMessageTip;

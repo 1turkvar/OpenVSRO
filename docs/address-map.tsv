@@ -30774,6 +30774,82 @@ sro_client	0x612e60	sub_612E60	CNIFWorldMap::ValidateMapDestination
 sro_client	0x614950	sub_614950	CNIFWorldMap::ShowOverlayTooltip
 sro_client	0x624f40	sub_624F40	CNIFWorldMap::AddMonsterAreaOverlay
 sro_client	0x6256e0	sub_6256E0	CNIFWorldMap::ShowTargetLocations
+sro_client	0x9befd0	sub_9BEFD0	CSkillRunTimeManager::ResetSkillCounts
+sro_client	0x9bf9e0	sub_9BF9E0	CSkillRunTimeManager::RegisterSkillUsage
+sro_client	0x9bfb00	sub_9BFB00	CSkillRunTimeManager::RemoveSkill
+sro_client	0x9bfb50	sub_9BFB50	CSkillRunTimeManager::HasSkill
+sro_client	0x9bfb90	sub_9BFB90	CSkillRunTimeManager::RefreshSkillCount
+sro_client	0x9bfcb0	sub_9BFCB0	CSkillRunTimeManager::FindSkill
+sro_client	0x9bfd10	sub_9BFD10	CSkillRunTimeManager::RegisterSkillEntry
+sro_client	0x9bfed0	sub_9BFED0	CSkillRunTimeManager::RemoveSkillById
+sro_client	0x9bff40	sub_9BFF40	CSkillRunTimeManager::SetSkillPosition
+sro_client	0x9c0270	sub_9C0270	CSkillRunTimeManager::~CSkillRunTimeManager
+sro_client	0x9c0320	sub_9C0320	CSkillRunTimeManager::CSkillRunTimeManager
+sro_client	0x9c03c0	sub_9C03C0	CSkillRunTimeManager::`scalar deleting destructor' (vslot 0)
+sro_client	0x9be240	sub_9BE240	SSkillRunTimeEntry::SSkillRunTimeEntry
+sro_client	0x61be40	sub_61BE40	CNIFWorldMap::DrawHuntingPointMarkers
+sro_client	0x61eec0	sub_61EEC0	CNIFWorldMap::DrawPlayerAndPartyMarkers
+sro_client	0x61dd30	sub_61DD30	CNIFWorldMap::RefreshFortressMap
+sro_client	0x6205b0	sub_6205B0	CNIFWorldMap::RefreshMapMarkers
+sro_client	0x624a50	sub_624A50	CNIFWorldMap::OnRegionChanged
+sro_client	0x623220	sub_623220	CNIFWorldMap::DispatchInputTree (vslot 17)
+sro_client	0x613260	sub_613260	CNIFWorldMap::ShowFortressTooltip
+sro_client	0x68e0d0	sub_68E0D0	CIFWorldMap::DestroyObject
+sro_client	0x68e0f0	sub_68E0F0	CIFWorldMap::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x68e100	sub_68E100	CIFWorldMap::UpdateBorderVertices
+sro_client	0x68e280	sub_68E280	CIFWorldMap::UpdateViewport (vslot 50)
+sro_client	0x68e2e0	sub_68E2E0	CIFWorldMap::IsPointInViewport
+sro_client	0x68e3a0	sub_68E3A0	CIFWorldMap::OnDestinationConfirmed
+sro_client	0x68e510	sub_68E510	CIFWorldMap::UpdatePlayerMapPosition
+sro_client	0x68e8b0	sub_68E8B0	CIFWorldMap::FindMapIdAtPosition
+sro_client	0x68eae0	sub_68EAE0	CIFWorldMap::UpdateAutoMoveControls
+sro_client	0x68eba0	sub_68EBA0	CIFWorldMap::SetAutoMove
+sro_client	0x68ec00	sub_68EC00	CIFWorldMap::OnToggleAutoMove
+sro_client	0x68ef80	sub_68EF80	CIFWorldMap::UpdateMapTitle
+sro_client	0x68f200	sub_68F200	CIFWorldMap::ShowFortressTooltip
+sro_client	0x68ffa0	sub_68FFA0	CIFWorldMap::FindMapContainingRegion
+sro_client	0x6900b0	sub_6900B0	CIFWorldMap::RefreshTitle
+sro_client	0x690400	sub_690400	CIFWorldMap::CIFWorldMap
+sro_client	0x6905e0	sub_6905E0	CIFWorldMap::GetClassMetadataAddress (vslot 0)
+sro_client	0x6905f0	sub_6905F0	CIFWorldMap::~CIFWorldMap (CTextBoard thunk)
+sro_client	0x690600	sub_690600	CIFWorldMap::GetClassMetadataValue (vslot 1)
+sro_client	0x690610	sub_690610	CIFWorldMap::VirtualHook40 (vslot 40)
+sro_client	0x690ce0	sub_690CE0	CIFWorldMap::CreateObject
+sro_client	0x690e40	sub_690E40	CIFWorldMap::UpdateMapGeometry
+sro_client	0x691290	sub_691290	CIFWorldMap::ScrollMap
+sro_client	0x6915b0	sub_6915B0	CIFWorldMap::ToggleMapSize
+sro_client	0x6916e0	sub_6916E0	CIFWorldMap::ClearMapMarkers
+sro_client	0x691d90	sub_691D90	CIFWorldMap::ClearMapOverlays
+sro_client	0x691ee0	sub_691EE0	CIFWorldMap::CenterOnPlayer
+sro_client	0x692060	sub_692060	CIFWorldMap::OnTimer (vslot 5)
+sro_client	0x692180	sub_692180	CIFWorldMap::LoadDestinationMarkers
+sro_client	0x692560	sub_692560	CIFWorldMap::~CIFWorldMap
+sro_client	0x692bb0	sub_692BB0	CIFWorldMap::OnToggleSize
+sro_client	0x692bf0	sub_692BF0	CIFWorldMap::MoveTo (vslot 38)
+sro_client	0x692c50	sub_692C50	CIFWorldMap::`scalar deleting destructor' (vslot 2)
+sro_client	0x692c70	sub_692C70	CIFWorldMap::DrawQuestNpcMarkers
+sro_client	0x693000	sub_693000	CIFWorldMap::DrawHuntingPointMarkers
+sro_client	0x693520	sub_693520	CIFWorldMap::DrawMapTiles
+sro_client	0x693660	sub_693660	CIFWorldMap::DrawMapOverlays
+sro_client	0x6937e0	sub_6937E0	CIFWorldMap::DrawWindowBorder
+sro_client	0x6938a0	sub_6938A0	CIFWorldMap::MoveToAlias (vslot 39)
+sro_client	0x6938c0	sub_6938C0	CIFWorldMap::DrawStructureMarkers
+sro_client	0x694180	sub_694180	CIFWorldMap::DrawSelectedMarker
+sro_client	0x6947b0	sub_6947B0	CIFWorldMap::DrawDestinationMarkers
+sro_client	0x694b20	sub_694B20	CIFWorldMap::DrawPlayerAndPartyMarkers
+sro_client	0x695940	sub_695940	CIFWorldMap::RefreshFortressMap
+sro_client	0x695e80	sub_695E80	CIFWorldMap::RefreshMapMarkers
+sro_client	0x696590	sub_696590	CIFWorldMap::LoadMapOverlays
+sro_client	0x6964e0	sub_6964E0	CIFWorldMap::OnCreate (vslot 10)
+sro_client	0x696ca0	sub_696CA0	CIFWorldMap::SelectMap
+sro_client	0x696f10	sub_696F10	CIFWorldMap::SetDestinationMode
+sro_client	0x697000	sub_697000	CIFWorldMap::InitializeCurrentMap
+sro_client	0x697120	sub_697120	CIFWorldMap::OnShowWorldOverview
+sro_client	0x697140	sub_697140	CIFWorldMap::DispatchInputTree (vslot 17)
+sro_client	0x697e70	sub_697E70	CIFWorldMap::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x697e90	sub_697E90	CIFWorldMap::DispatchEnabledPhases (vslot 13)
+sro_client	0x698000	sub_698000	CIFWorldMap::SetVisible (vslot 23)
+sro_client	0x6984b0	sub_6984B0	CIFWorldMap::OnRegionChanged
 sro_client	0x9bb080	sub_9BB080	CSkillCoolTimeManager::CSkillCoolTimeManager
 sro_client	0x9baf70	sub_9BAF70	CSkillCoolTimeManager::~CSkillCoolTimeManager
 sro_client	0x9bb020	sub_9BB020	CSkillCoolTimeManager::`scalar deleting destructor'
