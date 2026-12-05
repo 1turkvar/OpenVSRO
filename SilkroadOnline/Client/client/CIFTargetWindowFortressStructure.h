@@ -29,6 +29,7 @@ public:
     {
         CONTROL_NAME    = 0,
         CONTROL_HEALTH  = 1,
+        CONTROL_ICON    = 10,
         CONTROL_ACTION  = 11,
     };
 
@@ -92,6 +93,9 @@ public:
     // 0x564DF0 (CIFTargetWindow::SetTarget): show the structure dwTargetId: its health, the frame, and
     // the action button when the local player's guild may act on it.
     void SetTargetObject(DWORD dwTargetId);
+    // 0x5653E0 (CIFTargetWindow::SetTarget; stdcall in the original, this in ECX): the icon picture
+    // strIcon.
+    void SetIconTexture(const LString& strIcon);
     // 0x565590: open the confirm box of byType (MSGBOX_*) about the target; returns the box.
     CIFMessageBox* ShowSimpleMsgBox(BYTE byType);
 

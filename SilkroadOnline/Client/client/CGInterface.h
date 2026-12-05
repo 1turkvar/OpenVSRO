@@ -11,7 +11,6 @@
 #include "SGInterfaceTextRowA.h"
 #include "SGInterfaceTextRowB.h"
 #include "SGInterfaceValuePair.h"
-#include "SGInterfaceRecord1C.h"
 #include "SGInterfaceChatLine.h"
 #include "SGInterfaceAutoMatchQueue.h"
 #include "SChatMessage.h"
@@ -222,6 +221,8 @@ public:
     void  StartCameraTween(int nKind, int nRange, int nTimer4Period, int nTimer5Period);
     // 0x798FE0: add / remove the letter alarm guide icon (55) on the alarm guide manager.
     void  ToggleLetterAlarmIcon(BYTE bOn);
+    // 0x799440: show the beginner guide icon (30006) on the alarm guide manager.
+    void  ShowBeginnerGuideIcon();
     // 0x799C30: load / remove the open-market interface (197, res_ui\open_market_2.2dt).
     void  ToggleOpenMarketResources(BYTE bOpen);
     // 0x799CC0: load (and place) / remove the free-PVP interface (187, res_uirpvp.2dt).
@@ -273,6 +274,8 @@ public:
     void  ToggleQuestReWnd(BYTE bOpen);
     // 0x7990E0: flip the visibility of the quest list (NIF 76).
     void  ToggleQuestListWindow();
+    // 0x799120: toggle the guild window (NIF 176), opened in the guild view.
+    void  ToggleGuildWindow();
     // 0x788270: create a simple message box (CIFMessageBox, layout 9: text dialog 360 x 151) under
     // pParent (NULL: the interface) with the text strText, the title text key strTitleKey and the buttons
     // byListButtons; its buttons notify pNotifyTarget (NULL: the parent). It is centred, gets the next
@@ -288,6 +291,9 @@ public:
     // forget it (asserts that it exists).
     CGWnd* GetSimpleMsgBox(DWORD dwBoxId);
     void  CloseSimpleMsgBox(DWORD dwBoxId);
+    // 0x788840 (message map): the answer nAnswer of the simple message box dwBox (an id of
+    // CreateSimpleMsgBox or the box window itself) by its "simple_msgbox_type"; the box is closed. 1.
+    int   HandleMessageBoxResult(DWORD dwBox, int nAnswer);
     // 0x79A7E0 (twin 0x79AB80; this in ECX, window on the stack): while the interface is shown, raise
     // a now visible pWnd (slot 20), restack the overlay windows and play the open sound; else the close
     // sound.
@@ -328,6 +334,10 @@ public:
     // 0x78BB50: read config\command.txt (lines `<id> "<name>"`) into m_hashCommandIds; a duplicate
     // name asserts. FALSE when the file does not open.
     bool  LoadCommandDefinitions();
+    // 0x78BEA0: a line starting with '/' whose first token (the '/' included) is a command of
+    // config\command.txt: its id, a non-empty second token appended to *pArgs; -1 otherwise.
+    // pnUnused is not touched.
+    int   ResolveSlashCommand(const wchar_t* pszLine, int* pnUnused, LVector<LWString>::Type* pArgs);
     // 0x77BA50 (free): the two hour thresholds of the fatigue condition (a function-local pair, zero
     // until written).
     static BYTE* GetFatigueThresholds();
@@ -620,6 +630,10 @@ public:
     void  SetCameraMode(int nMode);
     // 0x780590: the next (-1) / previous (-2) camera mode, or nMode itself.
     void  CycleCameraMode(int nMode);
+    // 0x780610 (message map, WM_KEYDOWN): the arrows move, F1 .. F4 page the quick bar, F9 / F10 / F12;
+    // then the bound hotkey (TranslateHotkeyToCommand): the windows, COS commands, targets, the siege
+    // filters, or (unbound) the quick bar digits and Ctrl + digit party members.
+    int   OnKeyDown(int nChar, int nRepCnt, DWORD dwFlags);
     // 0x780EE0: dwTargetId is the selection of the target and quick party windows; the dead local player
     // selected opens the revive box.
     void  OnTargetChanged(DWORD dwTargetId);
@@ -641,6 +655,10 @@ public:
     void  ApplyOptionMask(DWORD dwMask, int nUnused, const LVector<SAbnormalState>::Type* pSlots);
     // 0x7851E0 (index ClearInterfaceOwnedTree): free every owned data block and empty the map.
     void  ClearOwnedData();
+    // 0x786F30 (CPSMission, entering the game world): the in-game windows: the equipment / inventory
+    // panels, the NIF panels, the layout of the under menu bar and the chat, the timers 1 / 2 / 3 / 12,
+    // the selection marker, the buff icons, the region title, the event gates and the default quick bar.
+    void  InitializeGameWindows();
     // 0x787860: leaving the game world: stop the music, close every game window and COS interface,
     // clear the drop items and the owned data.
     void  CloseInterfaceWindows();
@@ -673,6 +691,11 @@ public:
     BOOL  CanCycleToTarget(CICharactor* pTarget);
     // 0x78F7C0: stop the moving local character (request 0x7074 {2}), at most every 2 s.
     void  RequestStopMovement();
+    // 0x78F8D0: the click of pMsg moves the player (the ride when riding): with bTarget it approaches
+    // the object m_dw634 (byArrivalAction: what happens on arrival), else it walks to the ground point
+    // under the cursor or, over the sky, along that heading. Stops the current action (m_by620) and the
+    // restart countdown first; a sitting player only stands up.
+    void  MovePlayerFromMouse(const MSG* pMsg, BYTE bTarget, BYTE byArrivalAction);
     // 0x79DFF0: bHide hides every visible child window (remembered in s_vecHiddenWindows, the target
     // window excepted); off shows the remembered ones again.
     void  SetHideAllWndsMode(BYTE bHide);
@@ -685,7 +708,8 @@ public:
     void  ShowGameGuideTopic(int nTopic, int bShow);
     // 0x79E510: create and show the trade information window (159, layout "TradeInfo"); close it.
     void  ToggleTradeInfoWnd(BYTE bOpen);
-    // 0x79F030 (unported)
+    // 0x79F030: place the HUD windows for the current screen size, centre the dialog windows and pull
+    // every child window that left the screen back in.
     void  ArrangeWindows();
     // 0x79F690: the help key: close the game guide or open it.
     void  ToggleHelpWindow();
@@ -744,9 +768,9 @@ public:
     LList<SGInterfaceValuePair>::Type m_listPendingActions;   // +0x4C4 {nAction, nParam}
     LMap<DWORD, SGuildRecord*>::Type m_mapGuilds;   // +0x4D0 the guild records by guild id (shared through the
                                                   //        guild manager; GetGuildEmblem, ClearGuilds)
-    LList<SGInterfaceRecord1C>::Type m_list4DC;   // +0x4DC OnTimer
+    LList<LWString>::Type m_listConquerStrings;   // +0x4DC the queued fortress conquest lines (OnTimer 24)
     DWORD  m_dwSubstituteRefObjId;                // +0x4E8 ref object a CICMonster of the substitute record takes
-    DWORD  m_dw4EC;                               // +0x4EC OnTimer
+    int    m_nSlotFrame;                          // +0x4EC the slot warning frame 0..16 (OnTimer 3)
     DWORD  m_dwShownAbnormalMask;                 // +0x4F0 the abnormal states ApplyOptionMask last showed
     DWORD  m_dw4F4;                               // +0x4F4
     BYTE   m_by4F8;                               // +0x4F8
@@ -764,7 +788,7 @@ public:
     DWORD  m_dw61C;                               // +0x61C
     BYTE   m_by620;                               // +0x620
     BYTE   abyPad621[3];
-    DWORD  m_dw624;                               // +0x624
+    DWORD  m_dwHoverEntityId;                     // +0x624 the entity under the mouse (OnTimer 1 marks it)
     DWORD  m_dwSelectedObjectId;                  // +0x628 GID of the selected object
     DWORD  m_dwTalkNpcId;                         // +0x62C the NPC the player talks with (SendNpcCloseRequest)
     DWORD  m_dwPrevSelectedObjectId;              // +0x630 the previous selection (SetSelectedTarget; not
@@ -790,9 +814,9 @@ public:
     CNavigationDeadreckon m_navDeadreckon;        // +0x6AC (ctor 0x9EB200, dtor 0x9EB110)
     CAutoPotion* m_pAutoPotion;                   // +0x6FC owned (operator new 0x3C)
     BYTE*  m_pCrestImage;                         // +0x700 the 256-byte crest image a crest item sends (SendUseItemPacket)
-    BYTE   m_by704;                               // +0x704
+    BYTE   m_bEventGatesCreated;                  // +0x704 the event gates / mall notice exist (InitializeGameWindows)
     BYTE   abyPad705[3];
-    DWORD  m_dw708;                               // +0x708 auto-potion state (OnTimer)
+    int    m_nCapeBlinkTicks;                     // +0x708 the ticks left of a free-PVP cape timer (RestartTimer; OnTimer 27..31)
     DWORD  m_dw70C;                               // +0x70C
     LMap<DWORD, POINT>::Type m_mapWndPositions;   // +0x710 the saved position of a window by control id
                                                   //        (SaveWndPosition; Setting\wndpos.dat)
@@ -828,7 +852,7 @@ public:
     BYTE   m_by7B5;                               // +0x7B5
     BYTE   m_by7B6;                               // +0x7B6
     BYTE   m_by7B7;                               // +0x7B7
-    WORD   m_wInputState;                         // +0x7B8 OnTimer
+    WORD   m_wPlaySeconds;                        // +0x7B8 the play time of the fatigue system (OnTimer 12; at most 60000)
     BYTE   m_bInputLock;                          // +0x7BA 1: key / wheel / mouse input ignored
     BYTE   abyPad7BB;
     LMap<DWORD, CGWnd*>::Type m_mapSimpleMsgBox;  // +0x7BC the simple message boxes by id (CreateSimpleMsgBox 0x788270)
@@ -859,9 +883,8 @@ public:
     BYTE   m_bDragging;                           // +0x82C HandleMouseInput
     BYTE   m_bDragMoved;                          // +0x82D
     BYTE   abyPad82E[2];
-    int    m_nDragX;                              // +0x830
-    int    m_nDragY;                              // +0x834
-    LVector<DWORD>::Type m_vec838;                // +0x838
+    POINT  m_ptDragStart;                         // +0x830 the screen cursor where a camera drag began (GetCursorPos)
+    LVector<DWORD>::Type m_vecTrackedQuestIds;    // +0x838 the mini quest list's quests kept over CloseInterfaceWindows
     LMap<DWORD, void*>::Type m_mapOwnedData;      // +0x848 Register / Find / RemoveOwnedData (malloc'ed blocks)
 
 private:
@@ -885,7 +908,7 @@ C_ASSERT(offsetof(CGInterface, m_listTransientItems)   == 0x4A0);
 C_ASSERT(offsetof(CGInterface, m_listQueuedActions)    == 0x4B8);
 C_ASSERT(offsetof(CGInterface, m_listPendingActions)   == 0x4C4);
 C_ASSERT(offsetof(CGInterface, m_mapGuilds)            == 0x4D0);
-C_ASSERT(offsetof(CGInterface, m_list4DC)              == 0x4DC);
+C_ASSERT(offsetof(CGInterface, m_listConquerStrings)              == 0x4DC);
 C_ASSERT(offsetof(CGInterface, m_dwSubstituteRefObjId) == 0x4E8);
 C_ASSERT(offsetof(CGInterface, m_bInterfaceOption)     == 0x4F9);
 C_ASSERT(offsetof(CGInterface, m_set4FC)               == 0x4FC);
@@ -916,7 +939,7 @@ C_ASSERT(offsetof(CGInterface, m_pSkillRunTime)        == 0x780);
 C_ASSERT(offsetof(CGInterface, m_listHoverWindows)     == 0x784);
 C_ASSERT(offsetof(CGInterface, m_n7B0)                 == 0x7B0);
 C_ASSERT(offsetof(CGInterface, m_by7B4)                == 0x7B4);
-C_ASSERT(offsetof(CGInterface, m_wInputState)          == 0x7B8);
+C_ASSERT(offsetof(CGInterface, m_wPlaySeconds)          == 0x7B8);
 C_ASSERT(offsetof(CGInterface, m_mapSimpleMsgBox)      == 0x7BC);
 C_ASSERT(offsetof(CGInterface, m_f7D0)                 == 0x7D0);
 C_ASSERT(offsetof(CGInterface, m_adwArrowKey)          == 0x7E0);
@@ -928,8 +951,8 @@ C_ASSERT(offsetof(CGInterface, m_nScreenX)             == 0x794);
 C_ASSERT(offsetof(CGInterface, m_pPendingItemRecord)   == 0x818);
 C_ASSERT(offsetof(CGInterface, m_pBattleArena)         == 0x81C);
 C_ASSERT(offsetof(CGInterface, m_pOpenMarket)          == 0x820);
-C_ASSERT(offsetof(CGInterface, m_nDragX)               == 0x830);
-C_ASSERT(offsetof(CGInterface, m_vec838)               == 0x838);
+C_ASSERT(offsetof(CGInterface, m_ptDragStart)          == 0x830);
+C_ASSERT(offsetof(CGInterface, m_vecTrackedQuestIds)               == 0x838);
 C_ASSERT(offsetof(CGInterface, m_mapOwnedData)         == 0x848);
 
 // 0x0110F80C: the interface (set by the constructor, cleared by the destructor).

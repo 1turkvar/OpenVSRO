@@ -1,6 +1,7 @@
 // NetProcessInObject.cpp (D:\vss-od\Silkroad\Client\client\NetProcessInObject.cpp): the CNetProcessIn handlers
 // of the object spawns and the multi-message transfers collected in the chunk stream.
 #include "Landscape/MapEngine/SWorld.h"   // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "CIFSlotWithHelp.h"            // ResetAllSlotAlpha
 #include "CNetProcessIn.h"
 #include "CIFMagicStateBoard.h"
 #include "MsgStreamBuffer.h"
@@ -25,6 +26,7 @@
 #include "CIFWnd.h"
 #include "SkillManager.h"                // AttachHandleToActorActions (0xA56230)
 #include "CIFPlayerMiniInfo.h"
+#include "CIFPetMiniInfo.h"
 #include "GlobalEffectManager.h"         // ResolveNameToId
 #include "CICNPC.h"                      // g_CICNPCRuntimeClass
 #include "Data/LevelData.h"               // SLevelRecord
@@ -81,19 +83,14 @@ extern void (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE by
 extern CGWnd* g_pCIFTimeDrivenWnd;                                                              // 0x00EE75A0
 // 0x9A0D70 (CCOSDataMgr, index HandleCosRemoved): the hunger state of the COS dwCosId changed.
 extern void (__thiscall* CCOSDataMgr_HandleCosRemoved)(CCOSDataMgr* pMgr, DWORD dwCosId, int bHungry); // 0x9A0D70
-// 0x799440 (CGInterface, inline in the original): the beginner guide icon 30006 (NIF 158).
-extern void (__thiscall* CGInterface_ShowIcon30006)(CGInterface* pInterface);                     // 0x799440
-// CIFCOSManager / CIFCOSInfo / CIFCOSStatus / CIFPlayerMiniInfo / CIFPetMiniInfo (unported).
+// CIFCOSManager / CIFCOSInfo / CIFCOSStatus (unported).
 extern void (__thiscall* CIFCOSManager_RemoveCOS)(CIFWnd* pManager, DWORD dwCosId);                 // 0x8116F0
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);  // 0x8106C0
 extern void (__thiscall* CIFCOSStatus_SetPet)(CIFWnd* pStatus, DWORD dwCosId);                    // 0x7A8D70
-extern void (__thiscall* CIFPetMiniInfo_BindPet)(CIFWnd* pMiniInfo, DWORD dwCosId);               // 0x7B4800
 // 0x811500 (CIFCOSManager, index AddCOS): a COS of the local player from the message.
 extern void (__thiscall* CIFCOSManager_AddCOS)(CIFWnd* pManager, CMsgStreamBuffer* pMsg);              // 0x811500
 // 0x8113D0 (CIFCOSManager, index RelayFlagToActiveCOSControl): hand bFlag to the active COS control.
 extern void (__thiscall* CIFCOSManager_RelayFlagToActiveCOSControl)(CIFWnd* pManager, int bFlag); // 0x8113D0
-// 0x674B00 (free, index ResetAllSlotAlpha): every slot of the interface opaque again.
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                     // 0x674B00
 
 namespace
 {
@@ -299,7 +296,7 @@ namespace
     void BindPetMiniInfo(DWORD dwCosId)
     {
         if ( CIFWnd* pMiniInfo = static_cast<CIFPlayerMiniInfo*>(g_pCGInterface->GetChildById(CONTROL_PLAYER_MINI_INFO))->GetVisiblePetMiniInfo() )
-            CIFPetMiniInfo_BindPet(pMiniInfo, dwCosId);
+            static_cast<CIFPetMiniInfo*>(pMiniInfo)->BindPet(dwCosId);
     }
 
     const BYTE  COS_UPDATE_REMOVED      = 1;        // OnCosUpdate kinds
@@ -697,7 +694,7 @@ void CNetProcessIn::OnSlotAlphaResult(CMsgStreamBuffer* pMsg)
 {
     BYTE byResult = 0;
     *pMsg >> byResult;
-    ResetAllSlotAlpha();
+    CIFSlotWithHelp::ResetAllSlotAlpha();
     if ( byResult == 1 )
     {
         BYTE byValue = 0;
@@ -2020,7 +2017,7 @@ void CNetProcessIn::OnExperienceGain(CMsgStreamBuffer* pMsg)
         }
     }
     if ( bLevelUp && pPlayer->m_byLevel < LEVEL_GUIDE_ICON_LIMIT && !g_charDependentData.m_camp.byValue20 )
-        CGInterface_ShowIcon30006(g_pCGInterface);
+        g_pCGInterface->ShowBeginnerGuideIcon();
 }
 
 // 0x8AA340 [0x30C9]

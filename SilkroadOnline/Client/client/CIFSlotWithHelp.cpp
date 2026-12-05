@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
 #include "CIFSlotWithHelp.h"
+#include "CIFDelayGaugeBoard.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
 #include "CIFSkill.h"                  // the skill window's learned masteries / skills
@@ -80,6 +81,18 @@
 #include "CEntityManager.h"                     // g_pEntityManager->CreateEntity
 #include "CNIFWorldMap.h"                       // the world map's markers (UseItem)
 #include "SEventZoneRecord.h"                   // the fortress zones (UseItem)
+#include "CIFStore.h"                            // the old item store (OnSlotAction, kind 15)
+#include "CIFExchange.h"                         // the exchange locks (OnSlotAction)
+#include "CIFStorageRoom.h"                      // the (guild) storage (OnSlotAction)
+#include "CIFCOS.h"                              // the pet window (OnSlotAction)
+#include "CIFCOSInventory.h"
+#include "CIFGhaCha.h"                           // IsDrawing
+#include "CNIFSocketWnd.h"                       // the socket page (OnSlotAction)
+#include "Data/SpecialItemSet.h"                  // GetSpecialItemSet (the quick sale)
+#include "SMagicAttributeText.h"                // Find / FormatAvatarAttributeDescription
+#include "SGuildMember.h"               // the guild roles of a fortress item
+#include "SGuildInfo.h"                 // the guild level / fortress
+#include "SSkillListEntry.h"            // the mastery levels
 
 // --- the main popup panels ---
 class CIFAction;
@@ -126,7 +139,7 @@ SGWndRuntimeClass g_CIFSlotWithHelpRuntimeClass("CIFSlotWithHelp", CIFSlotWithHe
 
 int                 CIFSlotWithHelp::s_nInstanceCount = 0;      // 0x00EE9B0C
 BOOL                CIFSlotWithHelp::s_bRefreshHoverTooltip = FALSE;   // 0x00EE9B14
-LList<DWORD>::Type* CIFSlotWithHelp::s_pSharedList    = NULL;   // 0x00EE9B08
+LList<CIFSlotWithHelp*>::Type* CIFSlotWithHelp::s_pSharedList = NULL;   // 0x00EE9B08
 
 namespace
 {
@@ -222,7 +235,7 @@ CIFSlotWithHelp::CIFSlotWithHelp()   // : CIFWnd() (0x654520), m_slotItem (0x8BE
 
     ++s_nInstanceCount;
     if ( !s_pSharedList )
-        s_pSharedList = new LList<DWORD>::Type;
+        s_pSharedList = new LList<CIFSlotWithHelp*>::Type;
 
     m_nSlotIndex = -1;
     m_fOverlayAlpha = 0.0f;
@@ -2623,8 +2636,6 @@ int CIFSlotWithHelp::StubReturnZero33(int /*arg1*/, int /*arg2*/, int /*arg3*/)
 // Unported callees (typed externs; the owners are not ported yet).
 // 0x811310 (CIFCOSManager, index RelayToActiveCOSControl): give the active COS the command byCommand.
 extern void  (__thiscall* CIFCOSManager_RelayCommand)(CIFWnd* pCosPanel, BYTE byCommand, BYTE byArg); // 0x811310
-// 0x7B1740 (CIFDelayGaugeBoard, index RemoveDelay): drop the delay gauges of kind byKind.
-extern void  (__thiscall* CIFDelayGaugeBoard_RemoveDelay)(CIFWnd* pBoard, BYTE byKind);              // 0x7B1740
 
 namespace
 {
@@ -3040,16 +3051,16 @@ char CIFSlotWithHelp::ActivateInventoryItem()
     switch ( g_pCGInterface->m_nTargetingMode )
     {
     case 2:
-        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
+        if ( CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)) )
         {
             g_pCGInterface->ClearTargetHighlights();
-            CIFDelayGaugeBoard_RemoveDelay(pBoard, 3);
+            pBoard->RemoveDelay(3);
         }
         g_pCGInterface->SetTargetingMode(0);
         break;
     case 3:
-        if ( CIFWnd* pBoard = g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true) )
-            CIFDelayGaugeBoard_RemoveDelay(pBoard, 4);
+        if ( CIFDelayGaugeBoard* pBoard = static_cast<CIFDelayGaugeBoard*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_DELAY_GAUGE_BOARD, true)) )
+            pBoard->RemoveDelay(4);
         g_pCGInterface->SetTargetingMode(0);
         break;
     case 1: case 4: case 10:
@@ -3420,6 +3431,215 @@ void CIFSlotWithHelp::AppendAlchemyItemHelp(CIFHelperBubbleWindow* pBubble)
                byProbability);
     strLine = szLine;
     pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+}
+
+// --- the COS items (AppendCosItemHelp) ------------------------------------------------------------
+namespace
+{
+    // The colour of the type line and of the headings of the COS item help.
+    const DWORD kCosHeadingColor = 0xFFEFDAA4;
+    // The slot byte of the COS timed entry that is the pet inventory (SCOSInfo::m_mapCooldown).
+    const BYTE  kCosInventoryEntrySlot = 1;
+    // STimedEffect kinds of a pet item: 0 a skill cool-down, 5 (value 1) the pet inventory.
+    const BYTE  kTimedEffectSkill     = 0;
+    const BYTE  kTimedEffectCosEntry  = 5;
+
+    // szLine (128) becomes "<d><day> <h><hour> <m><minute>", "<h><hour> <m><minute>", "<m><minute>"
+    // or "<s><second>" of nSeconds (the first unit that is not zero decides the form); it is left as
+    // it is when all are zero.
+    void FormatCosTimeLeft(wchar_t* szLine, int nSeconds)
+    {
+        const int nDays    = nSeconds / 86400;
+        const int nRest    = nSeconds % 86400;
+        const int nHours   = nRest / 3600;
+        const int nMinutes = nRest % 3600 / 60;
+        const int nSecs    = nRest % 3600 % 60;
+        if ( nDays )
+            swprintf_s(szLine, 128, L"%d%s %d%s %d%s", nDays, Text(L"PARAM_DAY"), nHours, Text(L"PARAM_HOUR"),
+                       nMinutes, Text(L"PARAM_MINUTE"));
+        else if ( nHours )
+            swprintf_s(szLine, 128, L"%d%s %d%s", nHours, Text(L"PARAM_HOUR"), nMinutes, Text(L"PARAM_MINUTE"));
+        else if ( nMinutes )
+            swprintf_s(szLine, 128, L"%d%s", nMinutes, Text(L"PARAM_MINUTE"));
+        else if ( nSecs )
+            swprintf_s(szLine, 128, L"%d%s", nSecs, Text(L"PARAM_SECOND"));
+    }
+
+    // A running timer of a rented COS: the heading pszHeadingKey, then the time left (nSeconds) in
+    // white; szLine is cleared afterwards.
+    void AddCosTimerLines(CIFHelperBubbleWindow* pBubble, LWString& strLine, wchar_t* szLine,
+                          const wchar_t* pszHeadingKey, int nSeconds)
+    {
+        swprintf_s(szLine, 127, L"%s", Text(pszHeadingKey));
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
+        FormatCosTimeLeft(szLine, nSeconds);
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+        memset(szLine, 0, 128 * sizeof(wchar_t));
+    }
+}
+
+// 0x684740: the help of a COS item (3/2/1): the type line and the description, then by the pet the
+// item summons: an ability pet (COS 1/2/3/4) with a rental period shows its state (not summoned yet,
+// expired, or rented: the rental time left and the pet's running timers, the pet inventory and the
+// skill cool-downs); a guard pet (COS 1/2/3/3) its name, level (red above the player's) and state; an
+// item without a pet record its rental days before the first summon. Then the requirements and the
+// price lines.
+void CIFSlotWithHelp::AppendCosItemHelp(CIFHelperBubbleWindow* pBubble)
+{
+    const LWString strBlank(L" ");
+    LWString strLine;
+    wchar_t szLine[128];
+    szLine[0] = 0;
+
+    if ( AppendItemName(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    CSOItem* pItem = m_pItem;
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    g_GlobalDataManager.GetItemGroupingText(&strLine, pRecord->wTypeBits, &pRecord->strCodeName);
+    swprintf_s(szLine, 128, L"%s: %s", Text(L"UIIT_STT_ITEM_TYPE"), Text(strLine.c_str()));
+    strLine = szLine;
+    pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 1);
+    pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    if ( AppendItemDescription(pBubble) )
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+
+    CCharacterData* pPetData = g_GlobalDataManager.FindCharacterDataOnDemand(pItem->GetCosRefObjId());
+    if ( pPetData )
+    {
+        SCharacterRecord* pPet = pPetData->GetRecord();
+        const STypeID petType(pPet->wTypeBits);
+        if ( petType.IsTypeId_1_2_3_4() )
+        {
+            // an ability pet: its rental state (Param1 -1: the item is not rented)
+            if ( pRecord->adwParamType[0] != (DWORD)-1 )
+            {
+                switch ( pItem->GetState() )
+                {
+                case 1:
+                    swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_ITEM_BEFORESUM"));
+                    break;
+                case 4:
+                    swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_ITEM_EXPIRERENT"));
+                    break;
+                case 2:
+                case 3:
+                {
+                    swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_RENTTIME"));
+                    strLine = szLine;
+                    pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
+                    const __int64 n64Remain = pItem->GetRemainTime();
+                    const int nDays = (int)(n64Remain / 86400000);
+                    const DWORD dwRest = (DWORD)(n64Remain % 86400000);
+                    swprintf_s(szLine, 127, L"%d%s %d%s %d%s", nDays, Text(L"PARAM_DAY"), dwRest / 3600000,
+                               Text(L"PARAM_HOUR"), dwRest % 3600000 / 60000, Text(L"PARAM_MINUTE"));
+                    // BUG(CL-2221): the rental time line stays in szLine below; it is printed a second
+                    // time when no timer line follows, and dropped when only the skill cool-down does.
+                    CSOItem::TimedEffectVec* pEffects = pItem->GetTimedEffects();
+                    if ( pEffects->empty() )
+                    {
+                        // the summoned pet's own timers
+                        SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(pItem->GetCosUniqueId());
+                        if ( !pCos )
+                            break;
+                        if ( !pCos->m_mapCooldown.empty() )
+                        {
+                            strLine = szLine;
+                            if ( !strLine.empty() )
+                                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                            for ( LMap<BYTE, SCosCooldown*>::Type::iterator it = pCos->m_mapCooldown.begin();
+                                  it != pCos->m_mapCooldown.end(); ++it )
+                            {
+                                if ( it->second->byField4 == kCosInventoryEntrySlot )
+                                    AddCosTimerLines(pBubble, strLine, szLine, L"UIIT_STT_COS_INVENTORY",
+                                                     it->second->nRemaining);
+                            }
+                        }
+                        if ( !pCos->m_mapSkillCooldown.empty() )
+                            AddCosTimerLines(pBubble, strLine, szLine, L"UIIT_PAG_SKILL", pCos->GetCooldown(0, 0));
+                    }
+                    else
+                    {
+                        // the item's own timed effects (the pet is not summoned)
+                        strLine = szLine;
+                        if ( !strLine.empty() )
+                            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+                        for ( CSOItem::TimedEffectVec::iterator it = pEffects->begin(); it != pEffects->end(); ++it )
+                        {
+                            const CSOItem::STimedEffect* pEffect = *it;
+                            if ( pEffect->byKind == kTimedEffectSkill )
+                                AddCosTimerLines(pBubble, strLine, szLine, L"UIIT_PAG_SKILL",
+                                                 (int)(pEffect->dwRemainMs / 1000));
+                            else if ( pEffect->byKind == kTimedEffectCosEntry && pEffect->dwValue == 1 )
+                                AddCosTimerLines(pBubble, strLine, szLine, L"UIIT_STT_COS_INVENTORY",
+                                                 (int)(pEffect->dwRemainMs / 1000));
+                        }
+                    }
+                    break;
+                }
+                default:
+                    memset(szLine, 0, sizeof(szLine));
+                    break;
+                }
+                strLine = szLine;
+                if ( !strLine.empty() )
+                    pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+            }
+        }
+        else if ( petType.IsTypeId_1_2_3_3() )
+        {
+            // a guard pet: "<info>", "<name> : <the item's pet name or the default title>",
+            // "<level> : <n>" and "<state> : <dead / normal>"
+            swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETINFO"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
+            const LWString strName = pItem->GetName();
+            const wchar_t* pszName = strName.empty() ? Text(L"UIIT_STT_COSNEWUI_TITLE") : strName.c_str();
+            swprintf_s(szLine, 127, L"%s : %s", Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETNAME"), pszName);
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+            swprintf_s(szLine, 127, L"%s : %d", Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETLEVEL"), pPet->dwExt1C0);
+            strLine = szLine;
+            const bool bAboveLevel = g_pLocalPlayer && (int)g_pLocalPlayer->m_byLevel < (int)pPet->dwExt1C0;
+            pBubble->AddTextLine(strLine, 0, bAboveLevel ? kColorUnmet : kColorWhite, 0, 1);
+            if ( pItem->GetState() == 4 )
+            {
+                swprintf_s(szLine, 127, L"%s : %s", Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETSTATE"),
+                           Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETSTATE_DEAD"));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorUnmet, 0, 1);
+            }
+            else
+            {
+                swprintf_s(szLine, 127, L"%s : %s", Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETSTATE"),
+                           Text(L"UIIT_STT_COSNEWUI_TOOLTIP_PETSTATE_NORMAL"));
+                strLine = szLine;
+                pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+            }
+        }
+    }
+    else if ( STypeID(pRecord->wTypeBits).IsTypeId_3_2_1() && pRecord->adwParamType[0] != (DWORD)-1 )
+    {
+        // no pet record: before the first summon the rental days (Param1 is the period in minutes)
+        if ( pItem->GetState() == 1 )
+        {
+            swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_ITEM_BEFORESUM"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 2);
+            swprintf_s(szLine, 127, L"%s", Text(L"UIIT_STT_COSNEWUI_RENTTIME"));
+            strLine = szLine;
+            pBubble->AddTextLine(strLine, 0, kCosHeadingColor, 0, 2);
+            swprintf_s(szLine, 127, L"%d%s", pRecord->adwParamType[0] / 60 / 24, Text(L"PARAM_DAY"));
+        }
+        // BUG(CL-2222): for another state szLine still holds the type line, shown again in white.
+        strLine = szLine;
+        if ( !strLine.empty() )
+            pBubble->AddTextLine(strLine, 0, kColorWhite, 0, 1);
+    }
+
+    AppendItemRequirements(pBubble);
+    AppendItemPriceInfo(pBubble);
 }
 
 // 0x686DB0 (vslot 48): fill the helper bubble for the slot (the tooltip text, the skill / mastery /
@@ -4221,18 +4441,6 @@ void CIFSlotWithHelp::AppendSpecialConsumableHelp(CIFHelperBubbleWindow* pBubble
 extern int   (__thiscall* CCObjCharacter_GetEquippedSetCount)(CCObjAnimation* pModel, DWORD dwSetId); // 0x6763E0
 extern DWORD (__thiscall* CCObjCharacter_GetEquippedSetMask)(CCObjAnimation* pModel, DWORD dwSetId);  // 0x676440
 
-// The text keys of a magic attribute (returned by FindAvatarAttributeDescription 0x669E20, a static
-// table; only these three strings are read here).
-struct SMagicAttributeText
-{
-    LWString strAttrName;    // +0x00 the attribute (empty: no description)
-    LWString strNameKey;     // +0x1C the text key of its name
-    LWString strUnitKey;     // +0x38 the text key of its unit
-};
-C_ASSERT(offsetof(SMagicAttributeText, strNameKey) == 0x1C);
-C_ASSERT(offsetof(SMagicAttributeText, strUnitKey) == 0x38);
-// 0x669E20 (free, cdecl, 2.7 KB, not ported yet): the text keys of the attribute strAttrName.
-extern const SMagicAttributeText* __cdecl FindAvatarAttributeDescription(LWString strAttrName);   // 0x669E20
 
 namespace
 {
@@ -4522,11 +4730,6 @@ void CIFSlotWithHelp::AppendGachaRewardHelp(CIFHelperBubbleWindow* pBubble)
 }
 
 // --- the magic option lines (AppendMagicOptionHelp, AppendMagicOptions) -----------------------------
-// 0x66A8C0 (free, cdecl, not ported yet): the avatar attribute line of the option strAttrName with
-// the value dwValue in the range wMin..wMax (bDetailed: with the percent); empty when the attribute
-// has no description.
-extern LWString __cdecl FormatAvatarAttributeDescription(LWString strAttrName, WORD wMax, WORD wMin,
-                                                         DWORD dwValue, bool bDetailed);   // 0x66A8C0
 
 namespace
 {
@@ -5320,4 +5523,797 @@ void CIFSlotWithHelp::AppendMiscItemHelp(CIFHelperBubbleWindow* pBubble)
         pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
     AppendPetInventoryHelp(pBubble);
     AppendItemPriceInfo(pBubble);
+}
+
+// --- the dimmed slots (AddToDimmedList, ResetAllSlotAlpha) ----------------------------------------
+
+// 0x674AC0
+void CIFSlotWithHelp::AddToDimmedList(CIFSlotWithHelp* pSlot)
+{
+    s_pSharedList->push_back(pSlot);
+}
+
+// 0x674B00
+void CIFSlotWithHelp::ResetAllSlotAlpha()
+{
+    for ( LList<CIFSlotWithHelp*>::Type::iterator it = s_pSharedList->begin(); it != s_pSharedList->end(); ++it )
+        (*it)->SetAlpha(255);
+    s_pSharedList->clear();
+}
+
+// 0x666850
+void CIFSlotWithHelp::SetRemainTimer(int nOn)
+{
+    if ( nOn == 1 )
+        AddTimer(TIMER_REMAIN_200, 1000);
+    else
+        KillTimer(TIMER_REMAIN_200);
+}
+
+// --- the click actions (OnSlotAction) ---------------------------------------------------------------
+namespace
+{
+    // The cursor modes (CGInterface::m_nCursorOverride) a slot click answers besides CURSOR_SELECT_SLOT.
+    const int   CURSOR_REPAIR            = 150;   // repair the clicked item
+    const int   CURSOR_SOCKET_1          = 174;   // the socket operations: a click cancels them
+    const int   CURSOR_SOCKET_2          = 175;
+    // The message box of the inventory slot selection (CMessageBoxManager type, setup parameter).
+    const int   MSGBOX_SELECT_SLOT       = 31;
+    const DWORD MSGBOX_SELECT_SLOT_PARAM = 3;
+    // The item repair result the client posts itself (0xB03E {2 failed, the error}).
+    const WORD  MSG_REPAIR_RESULT        = 0xB03E;
+    const WORD  REPAIR_ERROR_CANNOT      = 0x1C11;
+    // The simple message box of a quick sale without buy-back.
+    const int   SIMPLE_MSGBOX_SELL_NO_BUYBACK = 7;
+
+    // The windows (CGInterface::m_windows control ids) and the item areas of SendItemMovePacket.
+    const int   WND_STORE                = 15;    // the NPC store
+    const int   WND_STORAGE              = 19;    // the storage (CIFStorageRoom)
+    const int   WND_MAIN_POPUP           = 25;    // the character / inventory popup
+    const int   WND_EXCHANGE             = 26;    // the exchange (CIFExchange)
+    const int   WND_COS_MANAGER          = 39;    // CIFCOSManager
+    const int   WND_COS                  = 120;   // the pet window (CIFCOS)
+    const int   WND_GACHA                = 140;   // CIFGhaCha
+    const int   WND_GUILD_STORAGE        = 145;   // the guild storage (CIFStorageRoom)
+    const int   WND_ENCHANT              = 168;   // g_NInterfaceResource: CNIFEnchantWnd
+    const int   PANEL_INVENTORY          = 70;    // the inventory panel of the main popup
+    const int   AREA_STORE               = 15;
+    const int   AREA_STORAGE             = 19;
+    const int   AREA_EXCHANGE            = 26;
+    const int   AREA_INVENTORY           = 70;
+    const int   AREA_COS                 = 122;
+    const int   AREA_GUILD_STORAGE       = 145;
+    // The pages of the old item store (CIFStore: 8 pages of 30 per shop tab) and of the pet inventory.
+    const int   STORE_PAGES_PER_TAB      = 8;
+    const int   STORE_SLOTS_PER_PAGE     = 30;
+    const int   STORAGE_SLOTS_PER_PAGE   = 30;
+    const int   COS_SLOTS_PER_PAGE       = 28;
+    // CGWnd::SendCommandMessage code the gacha window answers (the slot was clicked).
+    const int   CMD_GACHA_SLOT_CLICKED   = 200;
+    // The interface state (CGInterface::m_set4FC) the pet command of the COS manager slot needs.
+    const BYTE  STATE_COS_COMMAND        = 11;
+    // The COS kind that buys the store's specialty goods.
+    const BYTE  COS_TYPE_TRADE           = 1;
+
+    // The system messages (CGInterface::ShowSystemMessage channel / text id).
+    const int   SYSMSG_CHANNEL_ITEM      = 1;
+    const int   SYSMSG_CHANNEL_PET       = 12;
+    const int   SYSMSG_CANNOT_STORE      = 0x1843;
+    const int   SYSMSG_COS_COMMAND_OFF   = 0x1845;
+    const int   SYSMSG_PET_RIDING        = 0x4409;
+    const int   SYSMSG_PET_CANNOT_SELL   = 0x440A;
+    const int   SYSMSG_PET_NOT_EMPTY     = 0x440B;
+
+    void ShowSlotMessage(int nChannel, int nTextId)
+    {
+        g_pCGInterface->ShowSystemMessage(nChannel, nTextId, kSystemMessageColor, 0, 1);
+    }
+
+    // Post the item repair failure wError to the current process's handlers.
+    void PostRepairError(WORD wError)
+    {
+        CMsgStreamBuffer msg(MSG_REPAIR_RESULT);
+        BYTE byResult = 2;
+        msg.WriteBytes(&byResult, 1);
+        msg.WriteBytes(&wError, 2);
+        g_pMainFrame->m_pProcess->DispatchToHandlers(&msg);
+    }
+
+    CIFWnd* FindInterfaceWnd(int nId)
+    {
+        return g_pCGInterface->m_windows.FindValueByKey(nId, true);
+    }
+
+    CNIFEnchantWnd* GetEnchantWnd()
+    {
+        return static_cast<CNIFEnchantWnd*>(g_NInterfaceResource.GetInterface(WND_ENCHANT));   // inlined 0x799580
+    }
+}
+
+// 0x00EEA4D0: the CIFSlotWithHelpEx runtime-class record (the class is not ported yet).
+extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
+extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
+extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
+// 0x7A6D00 (thiscall on the pet inventory window, not ported yet): pItem may go into the pet
+// inventory (its record's +0xA7 high bit).
+extern char (__thiscall* CIFCOSInventory_CanStoreItem)(CIFCOSInventory* pThis, CSOItem* pItem);           // 0x7A6D00
+
+// 0x680FA0 (vslot 29, the left button released).
+int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
+{
+    // --- a cursor mode is on ---
+    if ( g_pCGInterface->m_nCursorOverride >= 0 )
+    {
+        // a socket slot (25) of the socket window (also inside a CIFSlotWithHelpEx) selects it
+        CGWnd* pParent = GetParent();
+        if ( pParent->IsExactKindOf(&g_CIFSlotWithHelpExRuntimeClass) )
+            pParent = pParent->GetParent();
+        if ( GetSlotKind() == 25 && pParent->IsExactKindOf(&g_CNIFSocketWndRuntimeClass) )
+        {
+            if ( GetEnchantWnd()->m_by7A0 == 1 )
+                static_cast<CNIFSocketWnd*>(GetEnchantWnd()->m_pSocketWnd)->OnSocketSlotSelected(this);
+            return 1;
+        }
+
+        // the item clicked: an equipment, inventory or avatar slot
+        CSOItem* pTarget;
+        if ( GetSlotKind() == SLOT_KIND_REUSE_ITEM_2 )
+            pTarget = g_pCGInterface->GetMainPopup()->GetEquipment()->GetEquipSlotObject(GetSourceIndex());
+        else if ( GetSlotKind() == SLOT_KIND_REUSE_ITEM )
+            pTarget = g_pCGInterface->GetMainPopup()->GetInventory()->GetItemAt(GetSourceIndex());
+        else if ( GetSlotKind() == SLOT_KIND_RENT_ITEM )
+            pTarget = g_pCGInterface->GetMainPopup()->GetEquipment()->GetAvatarSlotItem(GetSourceIndex());
+        else
+            return 1;
+        const int nSelected = g_pCGInterface->GetMainPopup()->GetInventory()->GetSelectedSlot();
+        if ( !pTarget || !pTarget->m_bValid )
+            return 1;
+
+        const int nCursor = g_pCGInterface->m_nCursorOverride;
+        if ( nCursor == CURSOR_SELECT_SLOT )
+        {
+            // the slot selection of a scroll: confirm the use on this slot
+            if ( nSelected == -1 )
+                return 0;
+            CIFMessageBox* pBox = g_pCGInterface->GetMessageBoxManager()->CreateMessageBox(
+                g_pCGInterface, MSGBOX_SELECT_SLOT, MSGBOX_SELECT_SLOT_PARAM, g_dwLocalPlayerGID, LWString(L""));
+            if ( pBox )
+            {
+                pBox->SetParam("1", nSelected);
+                pBox->SetParam("2", GetSourceIndex());
+                pBox->SetParam("3", GetSlotKind());
+            }
+            g_pCGInterface->SetCursor(-1);
+            return 0;
+        }
+        if ( nCursor == CURSOR_REPAIR )
+        {
+            if ( !pTarget->GetRefObjData()->byCanRepair )
+                return 1;
+            if ( !pTarget->IsRepairable() )
+            {
+                PostRepairError(REPAIR_ERROR_CANNOT);
+                return 1;
+            }
+            if ( (int)pTarget->GetDurability() >= pTarget->GetStats()->nDurability )
+                return 1;
+            g_pCGInterface->SendPetItemAction(1, GetSlotKind(), (BYTE)GetSourceIndex());
+            return 0;
+        }
+        if ( nCursor == CURSOR_SOCKET_1 || nCursor == CURSOR_SOCKET_2 )
+        {
+            if ( CNIFEnchantWnd* pEnchant = GetEnchantWnd() )
+                static_cast<CNIFSocketWnd*>(pEnchant->m_pSocketWnd)->CancelOperation();
+            g_pCGInterface->SetCursor(-1);
+            return 0;
+        }
+        if ( !BSAssertDialog(1507, "D:\\vss-od\\Silkroad\\Client\\client\\IFSlotWithHelp.cpp",
+                             "What kind mode? I don't understand!") )
+            __debugbreak();
+        return 0;
+    }
+
+    // a gacha preview slot starts the draw (not while one runs)
+    if ( GetSlotKind() == 140 )
+    {
+        if ( CIFGhaCha::IsDrawing() )
+            return 0;
+        m_b596 = 1;
+        FindInterfaceWnd(WND_GACHA)->SendCommandMessage(CMD_GACHA_SLOT_CLICKED, (int)this, 0);
+    }
+
+    if ( g_pCGInterface->GetMessageBoxManager()->HasMessageBoxes() || m_primaryTextureName.empty()
+         || !m_bSlotEnabled )
+        return 0;
+
+    // --- Ctrl with the store open: the quick sale / purchase ---
+    if ( GetKeyState(VK_CONTROL) < 0 && g_pCGInterface->m_by7B5 )
+    {
+        if ( GetSlotKind() == SLOT_KIND_REUSE_ITEM )
+        {
+            CSOItem* pItem = m_pItem;
+            SItemRecord* pRecord = pItem->GetRefObjData();
+            if ( pRecord->IsCashTypeId1_3() || CSOItem::IsRarity2Or6(pItem->GetRefObjData()) )
+            {
+                g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_STRGERR_CANT_QUICKSELL_CASHITEM"));
+                return 1;
+            }
+            // a special item cannot be bought back: ask first
+            SpecialItemIdSet& setSpecial = GetSpecialItemSet();
+            if ( setSpecial.find(pItem->GetRefItemId()) != setSpecial.end() )
+            {
+                CIFMessageBox* pBox = g_pCGInterface->CreateSimpleMsgBox(
+                    g_pCGInterface, LWString(L""), LWString(L"UIIT_STT_CONFIRM_BOX"), 1, NULL);
+                if ( pBox )
+                {
+                    wchar_t szText[256];
+                    swprintf_s(szText, 256, Text(L"UIIT_MSG_CANNOT_BUYBACK_ITEM_SELL"),
+                               Text(pItem->GetRefObjData()->strNameStrID));
+                    const LWString strText(szText);
+                    pBox->SetMessageText(strText, (DWORD)-1, 1);
+                    pBox->SetParam("simple_msgbox_type", SIMPLE_MSGBOX_SELL_NO_BUYBACK);
+                    pBox->SetParam("is_quick_sell", 1);
+                    static_cast<CIFStoreForPackage*>(FindInterfaceWnd(WND_STORE))->SetPendingSellSlot(this);
+                    pBox->AddToTopLevelList();
+                    return 1;
+                }
+            }
+            // sell the whole stack of an expendable, one piece else
+            const int nQuantity = STypeID(pRecord->wTypeBits).IsExpendable() ? pItem->GetOverlapCount() : 1;
+            g_pCGInterface->SendItemMovePacket(AREA_INVENTORY, GetSourceIndex(), AREA_STORE, -1, nQuantity, 0);
+            return 1;
+        }
+        if ( GetSlotKind() == 15 )
+        {
+            // a slot of the old item store (CIFStore; window 15 is the package store in this client):
+            // buy a full stack, the specialty goods into the trade pet
+            CIFStore* pStore = static_cast<CIFStore*>(FindInterfaceWnd(WND_STORE));
+            SItemRecord* pRecord = m_pItem->GetRefObjData();
+            const int nStoreSlot = GetSourceIndex() + STORE_SLOTS_PER_PAGE
+                * (pStore->m_nCurPage + STORE_PAGES_PER_TAB * pStore->m_anTabIds[pStore->m_nCurTab]);
+            if ( m_pItem->GetRefObjData()->IsTypeId_3_3_8() )
+            {
+                if ( !g_pLocalPlayer->GetCosDataMgr()->IsCurrentCosType(COS_TYPE_TRADE) )
+                {
+                    g_pCGInterface->ShowSystemMessageByType(0, Text(L"UIIT_MSG_COS_CANNOT_BUY_SPECIALTY_TO_INVENTORY"));
+                    return 1;
+                }
+                g_pCGInterface->SendItemMovePacket(AREA_STORE, nStoreSlot, AREA_COS, -1, pRecord->dwExt1C0, 0);
+            }
+            else
+            {
+                g_pCGInterface->SendItemMovePacket(AREA_STORE, nStoreSlot, AREA_INVENTORY, -1, pRecord->dwExt1C0, 0);
+            }
+            return 1;
+        }
+        if ( GetSlotKind() == AREA_COS )
+        {
+            // sell from the pet inventory
+            CSOItem* pItem = m_pItem;
+            CIFCOS* pCosWnd = static_cast<CIFCOS*>(FindInterfaceWnd(WND_COS));
+            if ( !pCosWnd || !pCosWnd->IsInventoryWindowVisible() )
+                return 1;
+            CIFCOSInventory* pCosInventory = pCosWnd->GetInventoryWnd();
+            g_pCGInterface->SendItemMovePacket(AREA_COS,
+                GetSourceIndex() + COS_SLOTS_PER_PAGE * pCosInventory->GetCurrentPage(), AREA_STORE, -1,
+                pItem->GetOverlapCount(), 0);
+            return 1;
+        }
+        if ( GetSlotKind() == 39 )
+        {
+            // the pet of the COS manager: show its details for the sale
+            if ( g_pCGInterface->m_set4FC.find(STATE_COS_COMMAND) == g_pCGInterface->m_set4FC.end() )
+            {
+                ShowSlotMessage(SYSMSG_CHANNEL_ITEM, SYSMSG_COS_COMMAND_OFF);
+                SetAlpha(255);
+                return 1;
+            }
+            const DWORD dwCosId = g_pLocalPlayer->GetCosDataMgr()->m_dwCurrentCosId;   // inlined 0x99DE40
+            SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(dwCosId);
+            if ( g_pLocalPlayer->m_bMovementFrozen == 1 )
+            {
+                ShowSlotMessage(SYSMSG_CHANNEL_PET, SYSMSG_PET_RIDING);
+                SetAlpha(255);
+                return 1;
+            }
+            if ( !pCos )
+                return 1;
+            if ( !pCos->IsInventoryEmpty() )
+            {
+                ShowSlotMessage(SYSMSG_CHANNEL_PET, SYSMSG_PET_NOT_EMPTY);
+                SetAlpha(255);
+                return 1;
+            }
+            CIFWnd* pStatus = CIFCOSManager_FindCOSWindowByCOSId(FindInterfaceWnd(WND_COS_MANAGER), pCos->dwCosId);
+            if ( pStatus )
+            {
+                SCharacterRecord* pChar = g_GlobalDataManager.GetCharacterData(pCos->dwRefId);
+                if ( pChar && pChar->byCanSell )
+                {
+                    CIFCOSStatus_ShowPetDetails(pStatus);
+                    return 1;
+                }
+            }
+            ShowSlotMessage(SYSMSG_CHANNEL_PET, SYSMSG_PET_CANNOT_SELL);
+            SetAlpha(255);
+            return 1;
+        }
+    }
+
+    // --- Shift on an inventory slot: split the stack ---
+    if ( GetKeyState(VK_SHIFT) < 0 && GetSlotKind() == SLOT_KIND_REUSE_ITEM )
+    {
+        g_pCGInterface->GetMainPopup()->GetInventory()->OpenSplitStackDialog(GetSourceIndex());
+        return 1;
+    }
+
+    // --- Alt: move the item to the open window ---
+    if ( GetKeyState(VK_MENU) < 0 )
+    {
+        CSOItem* pItem = m_pItem;
+        CIFInventory* pInventory = g_pCGInterface->GetMainPopup()->GetInventory();
+        if ( !pItem || !pInventory )
+            return 0;
+        switch ( GetSlotKind() )
+        {
+        case SLOT_KIND_REUSE_ITEM:
+        {
+            // from the inventory: to the alchemy / socket page, the pet, the storage, the guild
+            // storage or the exchange
+            if ( CNIFEnchantWnd* pEnchant = GetEnchantWnd() )
+            {
+                CGWnd* pPage;
+                if ( !pEnchant->m_by7A0 )
+                    pPage = pEnchant->m_pTabWnd;
+                else if ( pEnchant->m_by7A0 == 1 )
+                    pPage = pEnchant->m_pSocketWnd;
+                else
+                    return 1;
+                if ( pPage )
+                    pPage->DefaultReject(this, 0, 0);
+                return 1;
+            }
+            if ( g_pCGInterface->IsWndVisible(WND_COS) )
+            {
+                CIFCOS* pCosWnd = static_cast<CIFCOS*>(FindInterfaceWnd(WND_COS));
+                if ( !pCosWnd || !pCosWnd->IsInventoryWindowVisible() )
+                    return 1;
+                DWORD dwCosId;
+                SCOSInfo* pCos = g_pLocalPlayer->GetCosDataMgr()->FindCos(*pCosWnd->GetCosId(&dwCosId));
+                CIFCOSInventory* pCosInventory = pCosWnd->GetInventoryWnd();
+                if ( !pCos || !pCosInventory )
+                    return 1;
+                int nEmpty = pCos->FindEmptySlotInPage(pCosInventory->GetCurrentPage());
+                if ( nEmpty == -1 )
+                    nEmpty = 0;
+                if ( CIFCOSInventory_CanStoreItem(pCosInventory, GetSlotObject()) != 1 )
+                {
+                    ShowSlotMessage(SYSMSG_CHANNEL_ITEM, SYSMSG_CANNOT_STORE);
+                    return 1;
+                }
+                g_pCGInterface->SendItemMovePacket(AREA_INVENTORY, GetSourceIndex(), AREA_COS, nEmpty,
+                                                   pItem->GetOverlapCount(), 0);
+                return 1;
+            }
+            if ( g_pCGInterface->IsWndVisible(WND_STORAGE) )
+            {
+                CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(FindInterfaceWnd(WND_STORAGE));
+                if ( !pStorage )
+                    return 1;
+                int nEmpty = pStorage->FindEmptySlot(pStorage->m_nCurTab);
+                if ( nEmpty == -1 )
+                    nEmpty = 0;
+                if ( pStorage->CanStoreItem(GetSlotObject()) != 1 )
+                {
+                    ShowSlotMessage(SYSMSG_CHANNEL_ITEM, SYSMSG_CANNOT_STORE);
+                    return 1;
+                }
+                g_pCGInterface->SendItemMovePacket(AREA_INVENTORY, GetSourceIndex(), AREA_STORAGE, nEmpty,
+                                                   pItem->GetOverlapCount(), 0);
+                return 1;
+            }
+            if ( g_pCGInterface->IsWndVisible(WND_GUILD_STORAGE) )
+            {
+                CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(FindInterfaceWnd(WND_GUILD_STORAGE));
+                if ( !pStorage )
+                    return 1;
+                int nEmpty = pStorage->FindEmptySlot(pStorage->m_nCurTab);
+                if ( nEmpty == -1 )
+                    nEmpty = 0;
+                g_pCGInterface->SendItemMovePacket(AREA_INVENTORY, GetSourceIndex(), AREA_GUILD_STORAGE, nEmpty,
+                                                   pItem->GetOverlapCount(), 0);
+                return 1;
+            }
+            if ( g_pCGInterface->IsWndVisible(WND_EXCHANGE) )
+            {
+                if ( CIFWnd* pExchange = FindInterfaceWnd(WND_EXCHANGE) )
+                    pExchange->DefaultReject(this, 0, 0);
+            }
+            return 1;
+        }
+        case AREA_COS:
+        {
+            // from the pet inventory to the inventory
+            if ( !g_pCGInterface->IsWndVisible(WND_MAIN_POPUP)
+                 || !g_pCGInterface->GetMainPopup()->IsPanelShown(PANEL_INVENTORY) )
+                return 1;
+            CIFCOS* pCosWnd = static_cast<CIFCOS*>(FindInterfaceWnd(WND_COS));
+            if ( !pCosWnd || !pCosWnd->IsInventoryWindowVisible() )
+                return 1;
+            CIFCOSInventory* pCosInventory = pCosWnd->GetInventoryWnd();
+            int nEmpty = pInventory->FindFirstEmptySlotIndex();
+            if ( pCosInventory && nEmpty == -1 )
+                nEmpty = 0;
+            g_pCGInterface->SendItemMovePacket(AREA_COS,
+                GetSourceIndex() + COS_SLOTS_PER_PAGE * pCosInventory->GetCurrentPage(), AREA_INVENTORY, nEmpty,
+                pItem->GetOverlapCount(), 0);
+            return 1;
+        }
+        case AREA_STORAGE:
+        case AREA_GUILD_STORAGE:
+        {
+            // from the (guild) storage to the inventory
+            const int nWnd = GetSlotKind() == AREA_STORAGE ? WND_STORAGE : WND_GUILD_STORAGE;
+            if ( !g_pCGInterface->IsWndVisible(WND_MAIN_POPUP)
+                 || !g_pCGInterface->GetMainPopup()->IsPanelShown(PANEL_INVENTORY) )
+                return 1;
+            CIFStorageRoom* pStorage = static_cast<CIFStorageRoom*>(FindInterfaceWnd(nWnd));
+            if ( !pStorage || !g_pCGInterface->IsWndVisible(nWnd) )
+                return 1;
+            int nEmpty = pInventory->FindFirstEmptySlotIndex();
+            if ( nEmpty == -1 )
+                nEmpty = 0;
+            g_pCGInterface->SendItemMovePacket(GetSlotKind(),
+                GetSourceIndex() + STORAGE_SLOTS_PER_PAGE * pStorage->m_nCurTab, AREA_INVENTORY, nEmpty,
+                pItem->GetOverlapCount(), 0);
+            return 1;
+        }
+        case WND_ENCHANT:
+        {
+            // the item of the alchemy page back to the inventory
+            CNIFEnchantWnd* pEnchant = GetEnchantWnd();
+            if ( !pEnchant || pEnchant->m_by7A0 )
+                return 1;
+            CNIFAlchemyWnd* pAlchemy = pEnchant->m_pTabWnd;
+            pInventory->FindFirstEmptySlotIndex();      // the result is not used
+            if ( pAlchemy->m_bBusy == 1 )
+                return 1;
+            pAlchemy->OnItemUpdated(this);
+            ClearSlot();
+            SetAlpha(255);
+            return 1;
+        }
+        case AREA_EXCHANGE:
+        {
+            // the own exchange offer back to the inventory (not when an offer is locked)
+            if ( !g_pCGInterface->IsWndVisible(WND_EXCHANGE) )
+                return 1;
+            CIFExchange* pExchange = static_cast<CIFExchange*>(FindInterfaceWnd(WND_EXCHANGE));
+            if ( pExchange->IsPartnerLocked() || pExchange->IsSelfLocked() )
+                return 1;
+            g_pCGInterface->SendItemMovePacket(AREA_EXCHANGE, GetSourceIndex(), AREA_INVENTORY, -1, 1, 0);
+            return 1;
+        }
+        default:
+            return 1;
+        }
+    }
+
+    // --- a plain click (the slot kinds are the item area numbers) ---
+    const DWORD dwKind = GetSlotKind();
+    if ( dwKind == AREA_EXCHANGE || (dwKind == SLOT_KIND_REUSE_ITEM && g_pCGInterface->m_by508) )
+    {
+        // an inventory item with the exchange open is marked (dimmed) for the offer
+        if ( dwKind == SLOT_KIND_REUSE_ITEM )
+            AddToDimmedList(this);
+        return 1;
+    }
+    if ( dwKind == WND_ENCHANT )
+    {
+        // the socket page marks the item while no socket operation runs
+        CNIFEnchantWnd* pEnchant = GetEnchantWnd();
+        if ( pEnchant->m_by7A0 == 1 )
+        {
+            CNIFSocketWnd* pSocket = static_cast<CNIFSocketWnd*>(pEnchant->m_pSocketWnd);
+            if ( pSocket && !pSocket->m_bBusy )
+                AddToDimmedList(this);
+        }
+        return 1;
+    }
+    if ( dwKind == SLOT_KIND_SKILL_2 )
+    {
+        // the skill is loaded (on demand) and its record looked up; nothing else happens
+        g_GlobalDataManager.FindSkillDataOnDemand(GetHelpTargetId())->GetRecord();
+        return 1;
+    }
+    if ( dwKind == 15 || dwKind == AREA_STORAGE || dwKind == SLOT_KIND_ITEM_167 )
+        return 1;
+    if ( dwKind == 39 )
+        return 0;
+    if ( dwKind == 188 )
+        BubbleMessage(GetParent()->GetControlId(), 0, NULL, NULL);
+    return 1;
+}
+
+// --- the requirement lines (AppendItemRequirements) ------------------------------------------------
+namespace
+{
+    // SObjectDefinition::adwReqLevelType values: the character level, the job grades, the guild level
+    // and the masteries (their mastery ids).
+    const DWORD REQ_NONE           = (DWORD)-1;
+    const DWORD REQ_LEVEL          = 1;
+    const DWORD REQ_JOB_MERCHANT   = 2;
+    const DWORD REQ_JOB_THIEF      = 3;
+    const DWORD REQ_JOB_HUNTER     = 4;
+    const DWORD REQ_GUILD_LEVEL    = 10;
+    // The "any" values of the gender (dwExt1C4) and country requirements.
+    const DWORD GENDER_ANY         = 2;
+    const BYTE  COUNTRY_ANY        = 3;
+
+    // The mastery requirements and their names.
+    struct SMasteryReqKey
+    {
+        DWORD          dwMasteryId;
+        const wchar_t* pszNameKey;
+    };
+    const SMasteryReqKey s_aMasteryReqKeys[] =
+    {
+        { 0x101, L"UIIT_STT_MASTERY_VI" },   { 0x102, L"UIIT_STT_MASTERY_HEUK" }, { 0x103, L"UIIT_STT_MASTERY_PA" },
+        { 0x111, L"UIIT_STT_MASTERY_HAN" },  { 0x112, L"UIIT_STT_MASTERY_PUNG" }, { 0x113, L"UIIT_STT_MASTERY_HWA" },
+        { 0x114, L"UIIT_STT_MASTERY_GI" },   { 0x201, L"UIIT_STT_WARRIOR" },      { 0x202, L"UIIT_STT_WIZARD" },
+        { 0x203, L"UIIT_STT_ROG" },          { 0x204, L"UIIT_STT_WARLOCK" },      { 0x205, L"UIIT_STT_BARD" },
+        { 0x206, L"UIIT_STT_CLERIC" },
+    };
+
+    // The job grade text keys (a %d for the grade) of the Chinese / European items.
+    const wchar_t* JobGradeKeyFormat(DWORD dwReqType, BYTE byCountry)
+    {
+        const bool bEuropean = byCountry == 1;
+        switch ( dwReqType )
+        {
+        case REQ_JOB_MERCHANT: return bEuropean ? L"UIIT_STT_CLASS_EU_MERCHANT_%d" : L"UIIT_STT_CLASS_MERCHANT_%d";
+        case REQ_JOB_THIEF:    return bEuropean ? L"UIIT_STT_CLASS_EU_THIEF_%d"    : L"UIIT_STT_CLASS_THIEF_%d";
+        default:               return bEuropean ? L"UIIT_STT_CLASS_EU_HUNTER_%d"   : L"UIIT_STT_CLASS_HUNTER_%d";
+        }
+    }
+
+    // The fortress items whose use is limited to guild roles / places / times (3/3/3/6..9 and 11,
+    // 3/3/1..2/10, 3/3/6/2, and 3/1/6/16 with the role line only).
+    bool IsFortressUseItem(const STypeID& type)
+    {
+        if ( type.Bionic() || type.GetTID1() != 3 )
+            return false;
+        const BYTE byTid3 = type.GetTID3();
+        const BYTE byTid4 = type.GetTID4();
+        if ( type.GetTID2() == 3 )
+            return (byTid3 == 3 && ((byTid4 >= 6 && byTid4 <= 9) || byTid4 == 11))
+                || ((byTid3 == 1 || byTid3 == 2) && byTid4 == 10)
+                || (byTid3 == 6 && byTid4 == 2);
+        return type.GetTID2() == 1 && byTid3 == 6 && byTid4 == 16;
+    }
+    bool IsFortressGradeOnlyItem(const STypeID& type)
+    {
+        return !type.Bionic() && type.GetTID1() == 3 && type.GetTID2() == 1 && type.GetTID3() == 6
+               && type.GetTID4() == 16;
+    }
+
+    // The guild role bits of a fortress item (Param5) and their names, in the line's order.
+    const wchar_t* const s_apszFortressRoleKeys[] =
+    {
+        L"UIIT_STT_FORT_GUILD_COMMANDER",      L"UIIT_STT_FORT_GUILD_SUBCOMMANDER",
+        L"UIIT_STT_FORT_GUILD_BATTLEMANAGER",  L"UIIT_STT_FORT_GUILD_PRODUCTMANAGER",
+        L"UIIT_STT_FORT_GUILD_TRAINERMANAGER", L"UIIT_STT_FORT_GUILD_ENGINEER",
+    };
+    // The place (Param2) and time (Param3) bits of a fortress item.
+    const DWORD FORT_PLACE_INSIDE   = 1;
+    const DWORD FORT_PLACE_OUTSIDE  = 2;
+    const DWORD FORT_TIME_WAR       = 1;
+    const DWORD FORT_TIME_NOT_WAR   = 2;
+}
+
+// 0x67EEC0: the requirements of m_pItem: the level / job grade / guild level / mastery lines (red
+// unless met), strength, intellect, gender and country (red when the player does not match), and the
+// guild roles, places and times a fortress item may be used at. 1 when one of the strength /
+// intellect / gender / country lines was added.
+char CIFSlotWithHelp::AppendItemRequirements(CIFHelperBubbleWindow* pBubble)
+{
+    CSOItem* pItem = m_pItem;
+    if ( !pItem || !g_pLocalPlayer )
+        return 0;
+    SCharacterRecord* pPlayerRecord = g_GlobalDataManager.GetCharacterData(g_pLocalPlayer->GetRefObjId());
+    LWString strLine;
+    wchar_t szLine[512];
+    memset(szLine, 0, sizeof(szLine));
+    const LWString strBlank(L" ");
+    char bLineAdded = 0;
+    if ( m_pItem->GetObjectFlags() != 1
+         && !BSAssertDialog(6647, "D:\\vss-od\\Silkroad\\Client\\client\\IFSlotWithHelp.cpp",
+                            "m_pObject->GetAttr() == AX_ATTR_SOBJECT_ITEM") )
+        __debugbreak();
+
+    SItemRecord* pRecord = pItem->GetRefObjData();
+    // a blank line first when there is a requirement (not for an expendable)
+    if ( pRecord->adwReqLevelType[0] != REQ_NONE || (int)pRecord->dwExt1C8 > 0 || (int)pRecord->dwExt1CC > 0
+         || pRecord->dwExt1C4 != GENDER_ANY || pRecord->byCountry != COUNTRY_ANY )
+    {
+        const STypeID type(pRecord->wTypeBits);
+        if ( type.Bionic() || type.GetTID1() != 3 || type.GetTID2() != 3 )
+            pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+    }
+
+    // the level / job / guild / mastery requirements: collected, then shown in one colour
+    // BUG(CL-2223): one met requirement turns every one of these lines white.
+    bool bMet = false;
+    LVector<LWString>::Type vecLines;
+    for ( int i = 0; i < 4; ++i )
+    {
+        const DWORD dwType = pRecord->adwReqLevelType[i];
+        if ( dwType == REQ_NONE )
+            continue;
+        const int nLevel = (int)pRecord->adwReqLevel[i];
+        if ( dwType == REQ_LEVEL )
+        {
+            swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_REQ_LV"), nLevel);
+            if ( (int)g_pLocalPlayer->m_byLevel >= nLevel )
+                bMet = true;
+        }
+        else if ( dwType == REQ_JOB_MERCHANT || dwType == REQ_JOB_THIEF || dwType == REQ_JOB_HUNTER )
+        {
+            if ( pRecord->byCountry == 0 || pRecord->byCountry == 1 )
+            {
+                wchar_t szKey[128];
+                swprintf_s(szKey, 128, JobGradeKeyFormat(dwType, pRecord->byCountry), nLevel);
+                swprintf_s(szLine, 512, L"%s: %s", Text(L"UIIT_STT_CHAR_JOBGRADE"), Text(szKey));
+            }
+            if ( (int)g_pLocalPlayer->GetJobLevel() >= nLevel )
+                bMet = true;
+        }
+        else if ( dwType == REQ_GUILD_LEVEL )
+        {
+            swprintf_s(szLine, 512, L"%s %d", Text(L"UIIT_STT_GUILD_REQUIRE_LEVEL"), nLevel);
+            if ( (int)g_charDependentData.GetGuild()->byLevel >= nLevel )
+                bMet = true;
+        }
+        else
+        {
+            for ( int k = 0; k < _countof(s_aMasteryReqKeys); ++k )
+            {
+                if ( s_aMasteryReqKeys[k].dwMasteryId != dwType )
+                    continue;
+                swprintf_s(szLine, 512, L"%s: %s %s %d", Text(L"PARAM_MASTERY_LEVEL"),
+                           Text(s_aMasteryReqKeys[k].pszNameKey), Text(L"PARAM_MASTERY"), nLevel);
+                const SSkillListEntry* pMastery =
+                    g_pCGInterface->GetMainPopup()->GetSkillWnd()->m_skillLists.FindMastery(dwType);
+                if ( pMastery && (int)pMastery->byLevel >= nLevel )
+                    bMet = true;
+                break;
+            }
+        }
+        strLine = szLine;
+        if ( !strLine.empty() )
+        {
+            vecLines.push_back(strLine);
+            memset(szLine, 0, sizeof(szLine));
+        }
+    }
+    for ( LVector<LWString>::Type::iterator it = vecLines.begin(); it != vecLines.end(); ++it )
+        pBubble->AddTextLine(LWString(*it), 0, bMet ? kColorWhite : kColorUnmet, 0, 1);
+    vecLines.clear();
+
+    // strength / intellect
+    if ( pRecord->dwExt1C8 )
+    {
+        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_STR"), pRecord->dwExt1C8);
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, (int)g_pLocalPlayer->m_wStrength < (int)pRecord->dwExt1C8 ? kColorUnmet
+                                                                                                    : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+    if ( pRecord->dwExt1CC )
+    {
+        // BUG(CL-2224): the intellect line shows the strength requirement (dwExt1C8).
+        swprintf_s(szLine, 512, L"%s %d", Text(L"PARAM_INT"), pRecord->dwExt1C8);
+        strLine = szLine;
+        pBubble->AddTextLine(strLine, 0, (int)g_pLocalPlayer->m_wIntellect < (int)pRecord->dwExt1CC ? kColorUnmet
+                                                                                                     : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+
+    // gender / country (a value the text does not know keeps the previous line's text)
+    if ( pRecord->dwExt1C4 != GENDER_ANY )
+    {
+        const BYTE byPlayerGender = (BYTE)pPlayerRecord->dwExt1C4;
+        if ( pRecord->dwExt1C4 == 0 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_FEMALE"), 0, LWString::npos);
+        else if ( pRecord->dwExt1C4 == 1 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_MALE"), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, byPlayerGender != pRecord->dwExt1C4 ? kColorUnmet : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+    if ( pRecord->byCountry != COUNTRY_ANY )
+    {
+        const BYTE byPlayerCountry = pPlayerRecord->byCountry;
+        if ( pRecord->byCountry == 0 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_CHINESE"), 0, LWString::npos);
+        else if ( pRecord->byCountry == 1 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_EUROPEAN"), 0, LWString::npos);
+        else if ( pRecord->byCountry == 2 )
+            strLine.assign(*g_TextStringManager.GetText(L"UIO_NEWCHAR_CTL_ARABIAN"), 0, LWString::npos);
+        pBubble->AddTextLine(strLine, 0, byPlayerCountry != pRecord->byCountry ? kColorUnmet : kColorWhite, 0, 1);
+        bLineAdded = 1;
+    }
+
+    // a fortress item: the guild roles (Param5), places (Param2) and times (Param3) of its use
+    const STypeID type(pRecord->wTypeBits);
+    if ( IsFortressUseItem(type) )
+    {
+        pBubble->AddTextLine(strBlank, 0, 0, 0, 1);
+        const DWORD dwRoles = pRecord->adwParamType[4];
+        strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USEGRADE"), 0, LWString::npos);
+        strLine.append(L": ", 2);
+        if ( !dwRoles )
+            strLine.append(*g_TextStringManager.GetText(L"UIIT_CTL_PARTYMATCH_PSEARCH_OBJECTALL"), 0, LWString::npos);
+        for ( int nBit = 0; nBit < _countof(s_apszFortressRoleKeys); ++nBit )
+        {
+            if ( !(dwRoles & (1 << nBit)) )
+                continue;
+            if ( nBit )
+                strLine.append(L", ", 2);
+            strLine.append(*g_TextStringManager.GetText(s_apszFortressRoleKeys[nBit]), 0, LWString::npos);
+        }
+        const SGuildMember* pMember = g_charDependentData.FindGuildMemberByName(g_pLocalPlayer->GetCharName());
+        DWORD dwColor = pMember && ((pMember->byAuthority & (BYTE)dwRoles) || !dwRoles) ? kColorWhite : kColorUnmet;
+        pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+
+        if ( !IsFortressGradeOnlyItem(type) )
+        {
+            // the places; the colour of the role line stays for a place value without a known bit
+            const DWORD dwPlaces = pRecord->adwParamType[1];
+            strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USESPOT"), 0, LWString::npos);
+            strLine.append(L": ", 2);
+            if ( !dwPlaces )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_QUEST_UNLIMITED"), 0, LWString::npos);
+                dwColor = kColorWhite;
+            }
+            if ( dwPlaces & FORT_PLACE_INSIDE )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_PLACE_FORTIN"), 0,
+                               LWString::npos);
+                dwColor = g_pLocalPlayer->QuerySiegeFortress() ? kColorWhite : kColorUnmet;
+            }
+            if ( dwPlaces & FORT_PLACE_OUTSIDE )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_PLACE_FORTOUT"), 0,
+                               LWString::npos);
+                dwColor = g_pLocalPlayer->QuerySiegeFortress() ? kColorUnmet : kColorWhite;
+            }
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+
+            // the times: during the guild's fortress war or outside it
+            SGuildInfo* pGuild = g_charDependentData.GetGuild();
+            const DWORD dwTimes = pRecord->adwParamType[2];
+            strLine.assign(*g_TextStringManager.GetText(L"UIIT_STT_ITEM_FORMAT_FORT_USETIME"), 0, LWString::npos);
+            strLine.append(L": ", 2);
+            dwColor = kColorWhite;
+            if ( !dwTimes )
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_QUEST_UNLIMITED"), 0, LWString::npos);
+            if ( dwTimes & FORT_TIME_WAR )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_TIME_FORTPERIOD"), 0,
+                               LWString::npos);
+                if ( pGuild && !g_GlobalDataManager.IsFortressWarActive(pGuild->dwFortressId) )
+                    dwColor = kColorUnmet;
+            }
+            if ( dwTimes & FORT_TIME_NOT_WAR )
+            {
+                strLine.append(*g_TextStringManager.GetText(L"UIIT_STT_FORT_ITEMUSE_CONDITION_TIME_NOTFORTPERIOD"), 0,
+                               LWString::npos);
+                if ( pGuild && g_GlobalDataManager.IsFortressWarActive(pGuild->dwFortressId) )
+                    dwColor = kColorUnmet;
+            }
+            pBubble->AddTextLine(strLine, 0, dwColor, 0, 1);
+        }
+    }
+    return bLineAdded;
 }

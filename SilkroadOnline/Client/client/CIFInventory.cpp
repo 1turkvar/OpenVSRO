@@ -60,8 +60,6 @@ extern void    (__thiscall* CGInterface_SendPacket7168)(CGInterface* pInterface,
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 // 0x5D3DF0 (CNIFOpenMarketBalanceWnd.cpp): the colour of a gold amount (by its size).
 extern DWORD GetGoldAmountColor(__int64 n64Gold);
-// The quick-slot / drag alpha of every slot back to opaque (free function).
-extern void  (__cdecl* ResetAllSlotAlpha)();                                                          // 0x674B00
 
 namespace
 {
@@ -1662,7 +1660,7 @@ int CIFInventory::OnItemDialogResult(CIFMessageBox* pBox, int nResult)
     case CIFMessageBox::LAYOUT_STORE:
         if ( nResult != 1 || nQuantity <= 0 )
         {
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
             break;
         }
         switch ( nMode )
@@ -1708,7 +1706,7 @@ int CIFInventory::OnItemDialogResult(CIFMessageBox* pBox, int nResult)
     case CIFMessageBox::LAYOUT_STORE_MONEY:
         if ( nResult != 1 || nQuantity <= 0 )
         {
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
             break;
         }
         switch ( nMode )
@@ -1747,7 +1745,7 @@ int CIFInventory::OnItemDialogResult(CIFMessageBox* pBox, int nResult)
             CIFStall* pStall = static_cast<CIFStall*>(InterfaceWindow(WND_STALL));
             if ( pStall && !pStall->IsOwnStall() )
                 g_InterfaceNetSender.SendStallBuy((BYTE)m_pItemDialog->m_dw8D0);   // 0x63BDC0: the row
-            ResetAllSlotAlpha();
+            CIFSlotWithHelp::ResetAllSlotAlpha();
             break;
         }
         }

@@ -54,10 +54,6 @@ extern BYTE g_CIFChatViewerMessageMap_DBB6F0;
 // --- unported callees ---
 class CStringCheck;
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// CGInterface (unported member): the debug-mode slash commands (only with g_bDebugMode); >= 0 when
-// pszLine was one.
-extern int (__thiscall* CGInterface_ResolveSlashCommand)(CGInterface* pInterface, const wchar_t* pszLine,
-                                                         int* pnCommand, LVector<LWString>::Type* pArgs); // 0x78BEA0
 // CIFCOSManager (unported, CGInterface panel 39): give the active COS the command byCommand.
 extern void (__thiscall* CIFCOSManager_RelayToActiveCOSControl)(CIFWnd* pWnd, BYTE byCommand,
                                                                 BYTE byArg);                 // 0x811310
@@ -658,7 +654,7 @@ int CIFChatViewer::OnKeyDownSubmitChat(int nKey, int /*nParam2*/, int /*nParam3*
     LVector<LWString>::Type vecDebugArgs;
     int nDebugCommand = 0;
     if ( g_bDebugMode
-      && CGInterface_ResolveSlashCommand(g_pCGInterface, pszText, &nDebugCommand, &vecDebugArgs) >= 0 )
+      && g_pCGInterface->ResolveSlashCommand(pszText, &nDebugCommand, &vecDebugArgs) >= 0 )
     {
         m_pInputEdit->SetText(L"");
         return 1;

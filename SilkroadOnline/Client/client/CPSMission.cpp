@@ -61,8 +61,6 @@ static BYTE s_bGameProcessAlive = 0;
 // 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
 // changes are matched against; refreshes the time probe when it changes.
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
-// 0x786F30 (CGInterface, index InitializeGameWindows): the in-game windows.
-extern void (__thiscall* CGInterface_InitializeGameWindows)(CGInterface* pInterface);              // 0x786F30
 // 0xB3FAF0 (free, index ResetMissionEntries): empty the global entry vector 0x0110D640 (its count
 // 0x0110D63C = 0). The original pushes g_Game.m_pMediaFM, which it does not read.
 extern void __cdecl ResetMissionEntries();                                                      // 0xB3FAF0
@@ -487,7 +485,7 @@ void CPSMission::UpdateLoadingProgress()
     CIFWnd* pPanel = m_loadingLayout.FindValueByKey(CONTROL_LOADING_PANEL, true);
     if ( pPanel )
         pPanel->SetVisible(0);
-    CGInterface_InitializeGameWindows(g_pCGInterface);
+    g_pCGInterface->InitializeGameWindows();
     m_nState = STATE_IN_WORLD;
 }
 

@@ -1798,6 +1798,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDropDownButton.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonPopup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFButtonTree.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestHelp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestResult.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASRequestService.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASResultSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCASUserAnswer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFChangePlayerModel.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAllianceGuildSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShip.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFApprenticeShipHonorRanking.obj \
@@ -1820,6 +1826,11 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFAlchemyBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client$n.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayGaugeBoard.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDelayInfo.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDurabilityErr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDraggedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEventGate.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmReputationGuide.obj \
@@ -1887,6 +1898,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFFriendSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGrantMagicAttributeSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFGuildWarSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowCommonEnemy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowFortressStructure.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFTargetWindowJobPlayer.obj \
@@ -2130,6 +2142,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SItemOptAbilityRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SEventZoneRecord.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicOptGroupRecord.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\SMagicAttributeText.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorld.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.obj \
