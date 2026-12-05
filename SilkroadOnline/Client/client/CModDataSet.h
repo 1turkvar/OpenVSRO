@@ -6,15 +6,7 @@
 #include "IModData.h"        // IModData (the owned modifier), SModDataArchive view
 
 class CJArchiveFm;           // JMX_Library/GFXFileManager/JArchiveFm.h (the real file archive)
-
-// The palette context CModDataSet points at (set by the caller 0xC02D50). It is a foreign object; only
-// its +0x08 version word is ever read, so only the touched prefix is modelled.
-struct SModPaletteContext
-{
-    DWORD _pad00[2];   // +0x00
-    DWORD version;     // +0x08  stream version / type tag passed to each modifier's serialize
-};
-C_ASSERT(offsetof(SModPaletteContext, version) == 0x08);
+class CResObject;            // the palette's owner (its m_dwFileVersion is the modifiers' stream tag)
 
 // CModDataSet (RTTI .?AVCModDataSet@@, vftable 0xE0C5F4, 1 slot; object extent 0x3C; pool-allocated).
 // The per-set descriptor: an ordered map of modifier class-id -> owned IModData*, plus the set's flags,
@@ -42,12 +34,12 @@ public:
     BOOL AddModifier(IModData* pMod);
 
     // 0xC02D50: set the palette context and the flag stamped onto modifiers added afterwards.
-    void SetContext(SModPaletteContext* pContext, DWORD pendingFlag);
+    void SetContext(CResObject* pContext, DWORD pendingFlag);
 
 public:
     ModMap              m_mods;         // +0x04
     DWORD               m_pendingFlag;  // +0x10  stamped onto each added modifier's m_word4 (always 0 from callers)
-    SModPaletteContext* m_pContext;     // +0x14
+    CResObject*         m_pContext;     // +0x14  the owning resource object
     DWORD               m_flags;        // +0x18  &2 is the context flag; ==2 selects the program set
     DWORD               m_dwKey;        // +0x1C  geometry-cache key (ctor default -1)
     LString             m_name;         // +0x20

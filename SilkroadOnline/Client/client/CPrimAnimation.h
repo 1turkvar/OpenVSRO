@@ -55,6 +55,15 @@ public:
     // (returns 1 immediately once loaded). Non-virtual. Returns 1 on success, 0 on failure.
     int Load(void* pFileManager, void* pPath);
 
+    // 0xC02050: load the set on first use (from m_name2 through file manager 0); 1 once loaded, 0 when
+    // no source path is set or the load fails.
+    int IsResourceReady();
+
+    // 0xBFB9F0: the base primitive record (CPrim's slot 3 with no flags).
+    BOOL WriteToArchive(CJArchiveFm* pAr)   { return CPrim::WriteToArchive(pAr, 0) != 0; }
+    // 0xBFBA10: read it back (CPrim's slot 4, the data not kept).
+    BOOL ReadFromArchive(CJArchiveFm* pAr)  { return CPrim::ReadFromArchive(pAr, FALSE) != 0; }
+
 public:
     AnimationData        m_animation;  // +0x38  Animation sub-object (ctor 0xC00D90 / dtor 0xC01550)
     LString              m_name2;      // +0x84  second copy of the source path (set by OnQueryName)

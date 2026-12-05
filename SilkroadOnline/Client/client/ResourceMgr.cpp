@@ -21,6 +21,7 @@
 #include "CPrimTexture.h"
 #include "CPrimSound.h"
 #include "CCompoundObj.h"
+#include "CCompChar.h"
 #include "CCompBldg.h"
 #include "CCompSimple.h"
 #include "CDungeonObj.h"
@@ -41,15 +42,7 @@
 // The manager's object pools are global CMemPool objects (the engine's typed object pool: Alloc +
 // placement-new on New(), CheckFree + destruct + PushFree on Delete()), built by the static initialisers
 // 0xD79xxx in this order (tag = the pool's 8-char type name as a qword, "S00064" .. "S00076"; 1000
-// elements per block, flag 1; the dungeon pool 1 element). The pools of ported element classes are defined
-// here. The resource-object pools (CResChar / CResObjSimple / CResAttachable) and the character compound
-// pool (CCompChar) hold classes that are not ported yet: their New()/Delete() need the complete type, so
-// they stay deferred thunks (receiver = the pool global) and the pool objects are defined with their
-// classes. When those classes port, each thunk collapses to pool.New() / pool.Delete(p).
-class CResChar;
-class CResObjSimple;
-class CResAttachable;
-class CCompChar;
+// elements per block, flag 1; the dungeon pool 1 element).
 
 CMemPool<0x5330303036340000ui64, CPrimMtrlSet,   1000, 1> g_poolPrimMtrlSet;    // 0x11135D8 "S00064"
 CMemPool<0x5330303036350000ui64, CPrimMesh,      1000, 1> g_poolPrimMesh;       // 0x1113630 "S00065"
@@ -65,18 +58,7 @@ CMemPool<0x5330303037300000ui64, CResChar,       1000, 1> g_poolResChar;        
 CMemPool<0x5330303037310000ui64, CResObjSimple,  1000, 1> g_poolResObjSimple;   // 0x1113840 "S00071"
 CMemPool<0x5330303037320000ui64, CResAttachable, 1000, 1> g_poolResAttachable;  // 0x1113898 "S00072"
 
-typedef CMemPool<0x5330303037330000ui64, CCompChar,      1000, 1> CCompCharPool;       // "S00073"
-extern CCompCharPool      g_poolCompChar;       // 0x11138F0
-
-extern "C" {
-// pool.New() of the unported element classes (the element's constructor installs its vtable).
-extern CCompoundObj* (__thiscall* CompCharPool_New)(CCompCharPool* pPool);               // 0xBE8E90
-// pool.Delete(p) of the same classes.
-extern void (__thiscall* CompCharPool_Delete)(CCompCharPool* pPool, CCompoundObj* pObj);         // 0xBE9DC0
-
-// CPrimAnimation (ported class, this member not yet): prepare the loaded animation for playback.
-extern void (__thiscall* CPrimAnimation_IsResourceReady)(CPrimAnimation* pAnimation);   // 0xC02050
-}
+CMemPool<0x5330303037330000ui64, CCompChar,      1000, 1> g_poolCompChar;       // 0x11138F0 "S00073"
 
 namespace
 {
@@ -405,7 +387,7 @@ CCompoundObj* CreateCompoundByPackedType(DWORD dwPackedType)
         return wHigh == 3 ? reinterpret_cast<CCompoundObj*>(static_cast<INT_PTR>(wLow)) : 0;
     switch (wLow)
     {
-        case 0:  return CompCharPool_New(&g_poolCompChar);
+        case 0:  return g_poolCompChar.New();
         case 2:  return g_poolCompBldg.New();
         default: return g_poolCompSimple.New();
     }
@@ -416,7 +398,7 @@ void DestroyCompound(CCompoundObj* pCompound)
 {
     switch (PackedKind(pCompound->m_generalInfo.packedType))
     {
-        case 0:  CompCharPool_Delete(&g_poolCompChar, pCompound);                     break;
+        case 0:  g_poolCompChar.Delete(static_cast<CCompChar*>(pCompound));            break;
         case 2:  g_poolCompBldg.Delete(static_cast<CCompBldg*>(pCompound));            break;
         default: g_poolCompSimple.Delete(static_cast<CCompSimple*>(pCompound));        break;
     }
@@ -657,7 +639,7 @@ void* CResourceMgr::AcquireAnimation(void* pszKey, int bInitialize)
         return 0;
     CPrimAnimation* pAnimation = static_cast<CPrimAnimation*>(pPrim);
     if (bInitialize)
-        CPrimAnimation_IsResourceReady(pAnimation);
+        pAnimation->IsResourceReady();
     return pAnimation;
 }
 

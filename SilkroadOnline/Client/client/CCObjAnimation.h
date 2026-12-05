@@ -69,8 +69,9 @@ public:
     bool HasAnimation(LString* pName, int nIndex, int nKind);
     // 0xA5ABF0: add a resource to the model (ICompoundObj slot 15, guarded).
     int  AttachResource(void* pResource);
-    // 0xA5AC40: hand pRequest to ICompoundObj slot 61 (guarded; quirk 1 on the null path).
-    void DetachResource(void* pRequest);
+    // 0xA5AC40: remove the resource of key dwKey (ICompoundObj slot 61; guarded; quirk 1 on the null
+    // path).
+    void DetachResource(DWORD dwKey);
     // 0xA5A880 / 0xA5A8C0 / 0xA5A8A0: guarded single-argument forwarders (quirk 1 on the null path).
     void SetModelPosition(const D3DXVECTOR3* pPosition);   // ICompoundObj slot 10
     void SetModelYaw(float fYaw);                          // ICompoundObj slot 12

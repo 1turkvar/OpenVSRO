@@ -51,9 +51,9 @@ namespace
 }
 
 // 0x483130
-void SNIFListItem::CreateText(SNGFont* pFontFace, DWORD dwColorAll, LWString strText, DWORD dwStateFlags)
+void SNIFListItem::CreateText(SNGFont* pWindowFont, DWORD dwColorAll, LWString strText, DWORD dwStateFlags)
 {
-    pFont = new CNGFontTexture(pFontFace);
+    pFont = new CNGFontTexture(pWindowFont);
     pFont->SetAllColorSlots(dwColorAll);
     pFont->SetMaskSlot(CNGFontTexture::SLOT_ALL, dwStateFlags);
     pFont->SetText(strText.c_str());

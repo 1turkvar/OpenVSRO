@@ -363,6 +363,13 @@ void CRTGeometry::ApplyMeshState(int enabled)
         CRTMesh_SetEnabled(*it, enabled);     // writes mesh+0x10; no rebuild
 }
 
+// 0xC35050
+void CRTGeometry::SetMeshState(int nIndex, int enabled)
+{
+    if (nIndex >= 0 && nIndex < (int)m_meshes.size())
+        CRTMesh_SetEnabled(m_meshes[nIndex], enabled);
+}
+
 // 0xC39300
 CRTMesh* CRTGeometry::FindMeshByPrimitive(SCRTGeometryPrimitiveElem* primitive) const
 {

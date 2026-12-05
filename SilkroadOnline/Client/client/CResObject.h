@@ -55,7 +55,7 @@ public:
     // slot 2 (0xBE6010): the general info block.
     virtual const void*  GetGeneralInfo();
     // slot 3 (0xBE6020): no attachment block (CResAttachable overrides).
-    virtual const void*  GetAttachmentInfo();
+    virtual const SAttachmentInfo* GetAttachmentInfo();
     // slot 4 (0xBD3BF0): prepare every animation for playback.
     virtual void         ResetAnimations();
     // slot 5 (0xBD8C20): copy the packed type, the name and both trailing fields; returns 1.
@@ -99,21 +99,33 @@ public:
     PrimGroup* FindOrCreateMeshGroup(const LString& strName, BOOL bCreate);
     // 0xBE3F60: move pMesh into the group named strGroup (dropping it from its old group).
     PrimGroup* AssignMeshToGroup(int nKind, const LString& strGroup, CPrimMesh* pMesh);
-    // 0xBD8C60
-    void RemoveMeshGroup(PrimGroup* pGroup, BOOL bReleaseMeshes);
+    // 0xBD8C60: drop the group named strName (bReleaseMeshes 1: its meshes leave the object too).
+    void RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes);
+    // 0xBD3130: bit0 of the file flags: set while any mesh has no serialized data.
+    void UpdateMeshFlags();
+    // 0xBD2E70: nWhich 0: a mesh carries cloth data; 1: the skeleton carries its cloth records.
+    BOOL HasWeightedGeometry(int nWhich);
 
     // --- animations ---------------------------------------------------------------------------------
-    // 0xBDECF0
+    // 0xBDEB50: acquire the animation strName and append it (bReuse: an animation already in the list
+    // is not added again); its index, -1 when it cannot be acquired.
+    int  FindOrAddAnimation(const LString& strName, BOOL bReuse);
+    // 0xBDECF0: section 3 (the animation type version, the user-defined count, the animations).
     BOOL ReadAnimations(CJArchiveFm* pAr);
-    // 0xBE2700
+    // 0xBCE2E0
+    BOOL WriteAnimations(CJArchiveFm* pAr);
+    // 0xBE2700: section 5 (the animation groups).
     BOOL ReadAnimationGroups(CJArchiveFm* pAr);
-    // 0xBE1E40
+    // 0xBD2F80
+    BOOL WriteAnimationGroups(CJArchiveFm* pAr);
+    // 0xBE1E40: release every animation, return every animation group to its pool.
     BOOL ClearAnimations();
 
     // --- render data --------------------------------------------------------------------------------
     // 0xBCB4F0: the palette holds any modifier data set.
     BOOL HasResourceRenderEntries() const;
-    // 0xBD2900: free the render buffers (nWhich 0: all, 1: the mesh pass, 2: the lightmap pass).
+    // 0xBD2900: free the render buffers (nWhich 0: all, 1: the mesh pass, 2: the lightmap pass; the
+    // index buffers go in every case).
     void ReleaseRenderBuffers(unsigned int nWhich);
 
 public:
@@ -186,3 +198,10 @@ C_ASSERT(offsetof(CResObject, m_bSkinnedPass)        == 0x2B8);
 C_ASSERT(offsetof(CResObject, m_matLocal)            == 0x2C0);
 C_ASSERT(offsetof(CResObject, m_nCurMaterialSet)     == 0x30C);
 C_ASSERT(sizeof(CResObject) == 0x314);
+
+// 0x0111314C: a cloth mesh counts as a skinned one (LoadMesh / the render builders); never set by the
+// client.
+extern DWORD g_dwClothMeshAsSkinned;
+// 0x01113310: the animation type version written to / required in section 3 (CGame sets 4096; the
+// setter 0xBBDB70 is inlined).
+extern DWORD g_dwAnimationTypeVersion;

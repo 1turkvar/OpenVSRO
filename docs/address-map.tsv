@@ -25189,3 +25189,162 @@ sro_client	0x60f210	sub_60F210	CNIFVerticalSpinButtonCtrl::BindControls
 sro_client	0x60fc00	GetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 getter)
 sro_client	0x60fc10	SetByteField0x7B1	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x7B1 setter)
 sro_client	0x60fc30	SetByteField0x229AC	CNIFVerticalSpinButtonCtrl::EndWorldMapPendingState (inlined CNIFWorldMap +0x229AC setter)
+sro_client	0xbe0340	sub_BE0340	PrimAniGroup::PrimAniGroup
+sro_client	0xbe03c0	sub_BE03C0	PrimAniGroup::~PrimAniGroup
+sro_client	0xc0f650	sub_C0F650	PrimAniGroup::ClearAnimationTypes
+sro_client	0xc0e950	sub_C0E950	PrimAniGroup::FindAnimationType
+sro_client	0xc0f470	sub_C0F470	PrimAniGroup::SetAnimationType
+sro_client	0xc0f8a0	sub_C0F8A0	PrimAniGroup::RemoveAnimationType
+sro_client	0xc0e660	sub_C0E660	PrimAniGroup::WriteAnimationTypes
+sro_client	0xc0f500	sub_C0F500	PrimAniGroup::ReadAnimationTypes
+sro_client	0xc0f370	sub_C0F370	SAniTypeEntry::SAniTypeEntry
+sro_client	0xbfe130	sub_BFE130	WriteAnimationEvents
+sro_client	0xc00eb0	sub_C00EB0	ReadAnimationEvents
+sro_client	0xc00770	sub_C00770	WriteAnimationCurve
+sro_client	0xc00890	sub_C00890	ReadAnimationCurve
+sro_client	0xbbe100	sub_BBE100	WriteAnimationEventKey
+sro_client	0xbbe190	sub_BBE190	ReadAnimationEventKey
+sro_client	0xc02050	sub_C02050	CPrimAnimation::IsResourceReady
+sro_client	0xbfb9f0	sub_BFB9F0	CPrimAnimation::WriteToArchive
+sro_client	0xbfba10	sub_BFBA10	CPrimAnimation::ReadFromArchive
+sro_client	0xbcb220	sub_BCB220	CPrimBranch::HasVertexAndIndexData
+sro_client	0xbd8c60	sub_BD8C60	CResObject::RemoveMeshGroup
+sro_client	0xbd3130	sub_BD3130	CResObject::UpdateMeshFlags
+sro_client	0xbd2e70	sub_BD2E70	CResObject::HasWeightedGeometry
+sro_client	0xbdeb50	sub_BDEB50	CResObject::FindOrAddAnimation
+sro_client	0xbdecf0	sub_BDECF0	CResObject::ReadAnimations
+sro_client	0xbce2e0	sub_BCE2E0	CResObject::WriteAnimations
+sro_client	0xbe2700	sub_BE2700	CResObject::ReadAnimationGroups
+sro_client	0xbd2f80	sub_BD2F80	CResObject::WriteAnimationGroups
+sro_client	0xbe1e40	sub_BE1E40	CResObject::ClearAnimations
+sro_client	0xbd2900	sub_BD2900	CResObject::ReleaseRenderBuffers
+sro_client	0xbd9040	sub_BD9040	CResObject::WriteToArchive
+sro_client	0xbda070	sub_BDA070	CResAttachable::WriteToArchive
+sro_client	0xbc64c0	sub_BC64C0	CPrim::WriteToArchive
+sro_client	0xbc4a80	sub_BC4A80	CPrim::ReadFromArchive
+sro_client	0xbfa0f0	sub_BFA0F0	CPrimBranch::WriteToArchive
+sro_client	0xbfad90	sub_BFAD90	CPrimBranch::ReadFromArchive
+sro_client	0xc124c0	sub_C124C0	CPrimMesh::WriteToArchive
+sro_client	0xc12510	sub_C12510	CPrimMesh::ReadFromArchive
+sro_client	0xc1f080	sub_C1F080	CCompChar::CCompChar
+sro_client	0xc1f170	sub_C1F170	CCompChar::~CCompChar
+sro_client	0xc1f2e0	sub_C1F2E0	CCompChar::`scalar deleting destructor'
+sro_client	0xc1f1d0	sub_C1F1D0	CCompChar::DispatchResourceOperation
+sro_client	0xc1f560	sub_C1F560	CCompChar::FindResourceKeyByKind
+sro_client	0xc1f600	sub_C1F600	CCompChar::RemoveResourceByKind
+sro_client	0xc1fa00	sub_C1FA00	CCompChar::RemoveResourceByKey
+sro_client	0xc1fa80	sub_C1FA80	CCompChar::RefreshResourceAnimations
+sro_client	0xc1fa90	sub_C1FA90	CCompChar::AddResource
+sro_client	0xc1f790	sub_C1F790	CCompChar::HideOverlappingMeshes
+sro_client	0xc1f890	sub_C1F890	CCompChar::UpdateMeshVisibility
+sro_client	0xc35050	sub_C35050	CRTGeometry::SetMeshState
+sro_client	0xc1fbb0	sub_C1FBB0	ICompoundObj::FindResourceKeyByKind
+sro_client	0xc1fbc0	sub_C1FBC0	ICompoundObj::RemoveResourceByKind
+sro_client	0xc1fbd0	sub_C1FBD0	ICompoundObj::RemoveResourceByKey
+sro_client	0x4967b0	GetRuntimeClass	CNIFHelperBubbleWindow::GetClassMetadataAddress
+sro_client	0x4967c0	GetClassId	CNIFHelperBubbleWindow::GetClassMetadataValue
+sro_client	0x4967d0	CreateObject	CNIFHelperBubbleWindow::CreateObject
+sro_client	0x496860	DestroyGlobalObject_At0xD64DEC	CNIFHelperBubbleWindow::DestroyObject
+sro_client	0x4968c0	ScalarDeletingDestructor	CNIFHelperBubbleWindow::`scalar deleting destructor'
+sro_client	0x496910	OnCreate	CNIFHelperBubbleWindow::OnCreate
+sro_client	0x496c00	OnUpdate	CNIFHelperBubbleWindow::DispatchEnabledPhases
+sro_client	0x496c90	RecalcLayout	CNIFHelperBubbleWindow::ResizeToText
+sro_client	0x4972b0	ShowHelperBubble	CNIFHelperBubbleWindow::ShowText
+sro_client	0x497350	PositionHelperBubble	CNIFHelperBubbleWindow::PositionNear
+sro_client	0x4977b0	DeletingDestructorThunk	CNIFHelperBubbleWindow::~CNIFHelperBubbleWindow (CNIFTextBoard thunk)
+sro_client	0x64c3d0	sub_64C3D0	CIFPopup::DestroyObject
+sro_client	0x64c3f0	GetMessageMap	CIFPopup::GetSharedDispatchMetadata
+sro_client	0x64c400	Construct	CIFPopup::CIFPopup
+sro_client	0x64c430	GetRuntimeClass	CIFPopup::GetClassMetadataAddress
+sro_client	0x64c450	AcquireCurrentWindow	CIFPopup::OnCreate
+sro_client	0x64c460	DispatchInput	CIFPopup::DispatchInputTree
+sro_client	0x64c490	EnsureCurrentWindow	CIFPopup::UpdateChildrenAndOrder
+sro_client	0x64c4c0	SetNotificationTarget	CIFPopup::SetNotificationTarget
+sro_client	0x64c4d0	ScalarDeletingDestructorThunk	CIFPopup::~CIFPopup (CTextBoard thunk)
+sro_client	0x64c4e0	GetClassId	CIFPopup::GetClassMetadataValue
+sro_client	0x64c4f0	sub_64C4F0	CIFPopup::CreateObject
+sro_client	0x64c560	ScalarDeletingDestructor	CIFPopup::`scalar deleting destructor'
+sro_client	0x64c6c0	CallSub_B90B00_With4	CGWndBase::GetChildById (inlined copy, id 4)
+sro_client	0x64c6e0	OnListScrollMessage	CIFPopup::OnListScrollMessage
+sro_client	0x49bca0	GetRuntimeClass	CNIFPopup::GetClassMetadataAddress
+sro_client	0x49bcb0	GetClassId	CNIFPopup::GetClassMetadataValue
+sro_client	0x49bcc0	CreateObject	CNIFPopup::CreateObject
+sro_client	0x49bd50	sub_49BD50	CNIFPopup::DestroyObject
+sro_client	0x49bd70	GetMessageMap	CNIFPopup::GetSharedDispatchMetadata
+sro_client	0x49bdb0	ScalarDeletingDestructor	CNIFPopup::`scalar deleting destructor'
+sro_client	0x49bdd0	OnCreate	CNIFPopup::OnCreate
+sro_client	0x49bde0	OnMessage	CNIFPopup::DispatchInputTree
+sro_client	0x49be10	OnUpdate	CNIFPopup::UpdateChildrenAndOrder
+sro_client	0x49be40	SetPopupOwner	CNIFPopup::SetPopupOwner
+sro_client	0x49be50	DeletingDestructorThunk	CNIFPopup::~CNIFPopup (CNIFTextBoard thunk)
+sro_client	0x479e40	GetRuntimeClass	CNIFTabButton::GetClassMetadataAddress
+sro_client	0x479e50	GetRuntimeClassId	CNIFTabButton::GetClassMetadataValue
+sro_client	0x479e60	CreateGlobalCNIFTabButton	CNIFTabButton::CreateObject
+sro_client	0x479ed0	DestroyGlobalCNIFTabButton	CNIFTabButton::DestroyObject
+sro_client	0x479ef0	GetMessageMap	CNIFTabButton::GetSharedDispatchMetadata
+sro_client	0x479f00	CNIFTabButton	CNIFTabButton::CNIFTabButton
+sro_client	0x47a000	ScalarDeletingDestructor	CNIFTabButton::`scalar deleting destructor'
+sro_client	0x47a020	~CNIFTabButton	CNIFTabButton::~CNIFTabButton
+sro_client	0x47a1e0	ReturnTrue	CNIFTabButton::OnCreate
+sro_client	0x47a1f0	SetTabGroup	CNIFTabButton::SetTabGroup
+sro_client	0x47a200	SetActive	CNIFTabButton::SetActive
+sro_client	0x47a240	HandleMouseRelease	CNIFTabButton::DispatchInputTree
+sro_client	0x47a470	UpdateVertices	CNIFTabButton::OnContentChanged
+sro_client	0x47a4e0	SetTextureSetFromBaseName	CNIFTabButton::SetTextureSetFromBaseName
+sro_client	0x47a950	SetSelected	CNIFTabButton::SetSelected
+sro_client	0x47a9d0	ScalarDeletingDestructorThunk	CNIFTabButton::~CNIFTabButton (CNIFTextBoard thunk)
+sro_client	0x62fbc0	Construct	CIFBubbleFrame::CIFBubbleFrame
+sro_client	0x62fd20	Destruct	CIFBubbleFrame::~CIFBubbleFrame
+sro_client	0x62ecb0	SetFirstQuadUv	CIFBubbleFrame::SetCornerTexCoords0
+sro_client	0x62ed10	SetSecondQuadUv	CIFBubbleFrame::SetCornerTexCoords1
+sro_client	0x62ed70	SetThirdQuadUv	CIFBubbleFrame::SetCornerTexCoords2
+sro_client	0x62edd0	SetFourthQuadUv	CIFBubbleFrame::SetCornerTexCoords3
+sro_client	0x62eef0	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords0
+sro_client	0x62ef50	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords1
+sro_client	0x62efb0	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords2
+sro_client	0x62f010	SetFifthQuadUv	CIFBubbleFrame::SetEdgeTexCoords3
+sro_client	0x62f140	SetFirstCornerSize	CIFBubbleFrame::SetTopLeftCornerSize
+sro_client	0x62f160	SetSecondCornerSize	CIFBubbleFrame::SetTopRightCornerSize
+sro_client	0x62f180	SetThirdCornerSize	CIFBubbleFrame::SetBottomRightCornerSize
+sro_client	0x62f1a0	SetFourthCornerSize	CIFBubbleFrame::SetBottomLeftCornerSize
+sro_client	0x62f280	SetFirstEdgeSize	CIFBubbleFrame::SetLeftEdgeSize
+sro_client	0x62f220	SetSecondEdgeSize	CIFBubbleFrame::SetTopEdgeSize
+sro_client	0x62f240	SetThirdEdgeSize	CIFBubbleFrame::SetRightEdgeSize
+sro_client	0x62f260	SetFourthEdgeSize	CIFBubbleFrame::SetBottomEdgeSize
+sro_client	0x62f720	SetCornerUvMode	CIFBubbleFrame::SetCornerUvMode
+sro_client	0x62f910	SetEdgeUvMode	CIFBubbleFrame::SetEdgeUvMode
+sro_client	0x630700	Draw	CIFBubbleFrame::Draw
+sro_client	0x630340	Construct	CIFBubbleWindow::CIFBubbleWindow
+sro_client	0x6303e0	Destruct	CIFBubbleWindow::~CIFBubbleWindow
+sro_client	0x6306e0	ScalarDeletingDestructor	CIFBubbleWindow::~CIFBubbleWindow (scalar deleting)
+sro_client	0x6303c0	AdjustThisAndDelete	CIFBubbleWindow::~CIFBubbleWindow (CTextBoard thunk)
+sro_client	0x630450	CreateCIFBubbleWindow	CIFBubbleWindow::CreateObject
+sro_client	0x630d50	DeleteCIFBubbleWindow	CIFBubbleWindow::DestroyObject
+sro_client	0x6303b0	GetRuntimeClass	CIFBubbleWindow::GetClassMetadataAddress (vslot 0)
+sro_client	0x6303d0	GetRuntimeClassId	CIFBubbleWindow::GetClassMetadataValue (vslot 1)
+sro_client	0x62f620	OnCreate	CIFBubbleWindow::OnCreate (vslot 10)
+sro_client	0x630d30	Render	CIFBubbleWindow::DispatchEnabledPhases (vslot 13)
+sro_client	0x62fba0	Resize	CIFBubbleWindow::MoveToAlias (vslot 39)
+sro_client	0x62f6b0	Resize	CIFBubbleWindow::MoveToAlias jump to CIFWnd::MoveTo
+sro_client	0x64d490	sub_64D490	CIFSlot::CIFSlot
+sro_client	0x64d4c0	sub_64D4C0	CIFSlot::~CIFSlot
+sro_client	0x64d5b0	ScalarDeletingDestructor	CIFSlot::~CIFSlot (scalar deleting)
+sro_client	0x64d520	ScalarDeletingDestructorThunk	CIFSlot::~CIFSlot (CTextBoard thunk)
+sro_client	0x64d540	sub_64D540	CIFSlot::CreateObject
+sro_client	0x64d470	sub_64D470	CIFSlot::DestroyObject
+sro_client	0x64d4b0	sub_64D4B0	CIFSlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x64d530	sub_64D530	CIFSlot::GetClassMetadataValue (vslot 1)
+sro_client	0x64d4e0	sub_64D4E0	CIFSlot::StubReturnZero29 (vslot 29)
+sro_client	0x64d500	sub_64D500	CIFSlot::StubReturnZero31 (vslot 31)
+sro_client	0x656c70	sub_656C70	CIFCheckBox::CIFCheckBox
+sro_client	0x656cb0	sub_656CB0	CIFCheckBox::~CIFCheckBox
+sro_client	0x656ea0	sub_656EA0	CIFCheckBox::~CIFCheckBox (scalar deleting)
+sro_client	0x656e30	sub_656E30	CIFCheckBox::CreateObject
+sro_client	0x656c50	sub_656C50	CIFCheckBox::DestroyObject
+sro_client	0x656ca0	sub_656CA0	CIFCheckBox::GetClassMetadataAddress (vslot 0)
+sro_client	0x656e20	sub_656E20	CIFCheckBox::GetClassMetadataValue (vslot 1)
+sro_client	0x656f90	sub_656F90	CIFCheckBox::OnCreate (vslot 10)
+sro_client	0x656cd0	sub_656CD0	CIFCheckBox::DispatchEnabledPhases (vslot 13)
+sro_client	0x656ce0	sub_656CE0	CIFCheckBox::DispatchInputTree (vslot 17)
+sro_client	0x656dc0	sub_656DC0	CIFCheckBox::SetEnabled
+sro_client	0x656ec0	sub_656EC0	CIFCheckBox::SetCheckImage

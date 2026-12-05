@@ -1012,7 +1012,7 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
         if (!g_pCGInterface->byUnknown3CE)
             return;
         ICompoundObj* pModel = GetCompoundObj();
-        int nShieldKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(PART_SHIELD));
+        int nShieldKey = pModel->FindResourceKeyByKind(PART_SHIELD);
         if (nShieldKey != -1)
         {
             const SSkillEffectDef* pDef =
@@ -1022,7 +1022,7 @@ void CICUser::OnPendingStateEntered(DWORD dwStateBit)
                                              reinterpret_cast<DWORD>(pDef->afterimage.pTexture),
                                              pDef->afterimage.dwColor, pDef->afterimage.dwBlend, 0);
         }
-        int nWeaponKey = pModel->ReturnZeroForRequestA(reinterpret_cast<void*>(PART_WEAPON));
+        int nWeaponKey = pModel->FindResourceKeyByKind(PART_WEAPON);
         if (nWeaponKey != -1)
         {
             const SSkillEffectDef* pDef =

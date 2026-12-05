@@ -19,10 +19,10 @@ struct SNIFListItem
         pad02[1] = 0;
     }
 
-    // 0x483130 (dwColor in ESI): give the row a heap CNGFontTexture with the font
-    // pFontFace, all colour slots dwColor, the state flags dwStateFlags (state 5 = all) and the
+    // 0x483130 (dwColor in ESI): give the row a heap CNGFontTexture with the window's font
+    // pWindowFont, all colour slots dwColor, the style word dwStateFlags (slot 5 = all) and the
     // text strText.
-    void CreateText(SNGFont* pFontFace, DWORD dwColor, LWString strText, DWORD dwStateFlags);
+    void CreateText(SNGFont* pWindowFont, DWORD dwColor, LWString strText, DWORD dwStateFlags);
 
     enum
     {

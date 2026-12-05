@@ -55,13 +55,16 @@ public:
     // CPrim::m_elements, then link the hierarchy. Returns 1 on success, 0 on failure.
     virtual int OnQueryName(void* pNamePath, int nContext);
 
-    // vtable slot 3 (0xBFA0F0) — overrides CPrim::WriteNameToArchive: write the base prim name, then append
+    // vtable slot 3 (0xBFA0F0) — overrides CPrim::WriteToArchive: write the base prim name, then append
     // the mesh-name string (length prefix + bytes). Returns 1.
-    virtual int WriteNameToArchive(void* pArchive, int nContext);
+    virtual int WriteToArchive(CJArchiveFm* pAr, int nFlags);
 
-    // vtable slot 4 (0xBFAD90) — overrides CPrim::OnValidate: run CPrim::OnValidate; on success touch the
-    // physics axis block (A09210 on &m_axis) and return 1.
-    virtual int OnValidate(int nContext, int nUserData);
+    // vtable slot 4 (0xBFAD90) — overrides CPrim::ReadFromArchive: run the base, then read back the mesh
+    // name WriteToArchive appended (0xA09210 on &m_meshName) and return 1.
+    virtual int ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData);
+
+    // 0xBCB220: both record vectors hold data (CResObject::HasWeightedGeometry).
+    BOOL HasVertexAndIndexData() const   { return !m_pairs.empty() && !m_triples.empty(); }
 
     // (slot 2 ClearElements is NOT overridden; CPrimBranch inherits CPrim::ClearElements, which the dtor
     //  invokes directly.)

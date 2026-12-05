@@ -6,7 +6,7 @@
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
-// client lib only. CPrim base members (CPrim::OnQueryName / WriteNameToArchive / OnValidate /
+// client lib only. CPrim base members (CPrim::OnQueryName / WriteToArchive / ReadFromArchive /
 // CheckFileSignature / CreatePrimByFormat / ReleaseElement / ClearElements / ~CPrim) are the already-ported
 // real symbols and are called directly.
 
@@ -153,29 +153,28 @@ done:
 // Serialize name (vtable slot 3) - 0xBFA0F0
 // ------------------------------------------------------------------------------------------------
 
-int CPrimBranch::WriteNameToArchive(void* pArchive, int nContext)
+int CPrimBranch::WriteToArchive(CJArchiveFm* pAr, int nFlags)
 {
     // Write the base prim name first, then append the mesh-name string (length prefix + bytes).
-    if (!CPrim::WriteNameToArchive(pArchive, nContext))
+    if (!CPrim::WriteToArchive(pAr, nFlags))
         return 0;
 
     const char* name = m_meshName.c_str();
     size_t length = _mbstrlen(name);
-    CJArchiveFm* ar = (CJArchiveFm*)pArchive;
-    ar->Write((const char*)&length, 4);
-    ar->Write(name, (UINT)length);
+    pAr->Write((const char*)&length, 4);
+    pAr->Write(name, (UINT)length);
     return 1;
 }
 
 // ------------------------------------------------------------------------------------------------
-// Validate (vtable slot 4) - 0xBFAD90
+// Read back (vtable slot 4) - 0xBFAD90
 // ------------------------------------------------------------------------------------------------
 
-int CPrimBranch::OnValidate(int nContext, int nUserData)
+int CPrimBranch::ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData)
 {
-    if (!CPrim::OnValidate(nContext, nUserData))
+    if (!CPrim::ReadFromArchive(pAr, bKeepData))
         return 0;
-    sub_A09210(&m_meshName);   // register/normalise the mesh name
+    pAr->ReadString(m_meshName);   // the mesh name WriteToArchive appended
     return 1;
 }
 

@@ -26,6 +26,7 @@ namespace
     const int    kIndentPixels         = 20;          // the indent of a wrapped continuation line
     const DWORD  kDisabledTextColor    = 0xFFB4B4B4;  // the rows' colour slot 3
     const DWORD  kSetTextMaskValue     = 1;           // SetText's state slot 5 value
+
 }
 
 // 0x480360

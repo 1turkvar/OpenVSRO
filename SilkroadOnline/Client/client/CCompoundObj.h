@@ -12,7 +12,7 @@
 
 // CCompoundObj (RTTI .?AVCCompoundObj@@, vftable 0xE0D4F4, 80 slots). Direct base ICompoundObj at +0
 // (shared vptr). It overrides interface slots 0..58 and 62..66 (inheriting the three
-// ReturnZeroForRequest slots 59..61 unchanged) and introduces 13 new slots 67..79. sizeof 0x270.
+// return-0 resource slots 59..61 unchanged) and introduces 13 new slots 67..79. sizeof 0x270.
 //
 // The owned STL containers are the real pooled types, so the decompiler's inlined construct / insert /
 // find / erase / destroy machinery (the ~45 std:: template thunks in the dump) is re-inlined by the

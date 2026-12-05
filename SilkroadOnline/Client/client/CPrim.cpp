@@ -132,21 +132,21 @@ void CPrim::ClearElements()
 }
 
 // 0xBC64C0 (vtable slot 3)
-int CPrim::WriteNameToArchive(void* pArchive, int /*a2*/)
+int CPrim::WriteToArchive(CJArchiveFm* pAr, int /*nFlags*/)
 {
     // Write the name's mbcs length (4 bytes) followed by its bytes. The original first materializes a
     // throwaway std::string copy of the name via GetName()+assign; that copy is behaviourally inert, so
     // it is dropped and the name is read in place.
     const char* name = m_name.c_str();
     size_t length = _mbstrlen(name);
-    CJArchiveFm* ar = (CJArchiveFm*)pArchive;
+    CJArchiveFm* ar = pAr;
     ar->Write((const char*)&length, 4);
     ar->Write(name, (UINT)length);
     return 1;
 }
 
 // 0xBC4A80 (vtable slot 4)
-int CPrim::OnValidate(int /*a1*/, int /*a2*/)
+int CPrim::ReadFromArchive(CJArchiveFm* /*pAr*/, BOOL /*bKeepData*/)
 {
     return 1;
 }

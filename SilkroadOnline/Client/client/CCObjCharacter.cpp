@@ -821,9 +821,9 @@ void CCObjCharacter::ApplyItemVisualEffects(DWORD dwItemId, int nResource, BYTE 
 void CCObjCharacter::ReleaseEquipVisual(const SEquipVisual* pVisual)
 {
     if (pVisual->nResource)
-        DetachResource(reinterpret_cast<void*>(pVisual->nResource));
+        DetachResource(pVisual->nResource);
     if (pVisual->nResource2)
-        DetachResource(reinterpret_cast<void*>(pVisual->nResource2));
+        DetachResource(pVisual->nResource2);
     CharacterVisualChange::CObject* pObject = g_charVisualChangeData.GetObject(pVisual->dwVisualId);
     if (pObject)
         pObject->RestoreVisualChange(m_pOwner);
@@ -1041,7 +1041,7 @@ void CCObjCharacter::RemoveDefaultWear(UINT nWear)
     BS_ASSERT_DIALOG(nWear < DEFAULT_WEAR_NUM);
     if (!m_defaultWear[nWear].pResource)
         return;
-    DetachResource(reinterpret_cast<void*>(m_defaultWear[nWear].nResource));
+    DetachResource(m_defaultWear[nWear].nResource);
     m_defaultWear[nWear].pResource = NULL;
     m_defaultWear[nWear].nResource = 0;
 }
