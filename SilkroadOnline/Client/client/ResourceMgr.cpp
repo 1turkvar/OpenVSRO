@@ -289,7 +289,7 @@ BOOL ReadAndValidateResourceHeader(CJArchiveFm& ar, SResFileHeader& header)
 // 0xBCFD10 (ResObject.cpp; caller CResObject's saver 0xBD9040): the signature, then each section offset.
 CJArchiveFm& WriteResourceHeader(CJArchiveFm& ar, const SResFileHeader& header)
 {
-    ar.WriteValue(header.szSignature);
+    ar.Write(header.szSignature, sizeof(header.szSignature));
     for (int i = 0; i < 13; ++i)
         ar.WriteValue(header.adwSectionOffset[i]);
     return ar;
