@@ -6,14 +6,14 @@
 #include "EngineCommon/MemPool.h"   // CMemPool
 #include "CIFWnd.h"
 #include "CLinkedScroll.h"
-#include "SPMLDocument.h"
+#include "__PML_DATA_OUTPUT.h"
 
 struct SGWndRuntimeClass;
 class CPMLLayer;
 
 // CIFPML (RTTI .?AVCIFPML@@, IFPML.cpp): a window that shows a PML markup text (the help bubbles,
 // the message boxes' extra texts, the game guide): SetText parses the markup into its document
-// (__PML_DATA_OUTPUT, our SPMLDocument) and lays it out into a CPMLLayer drawn inside the client
+// (__PML_DATA_OUTPUT) and lays it out into a CPMLLayer drawn inside the client
 // area, optionally scrolled by a linked vertical scroll bar. CLinkedScroll at +0x36C. sizeof 0x384
 // (the factory CreateObject 0x64A1A0 allocates 900 bytes). Runtime-class record 0xEE9634 (registered
 // at 0xD6ADF0, deleter 0x649A20), base CIFWnd.
@@ -90,7 +90,7 @@ private:
 public:
     BYTE                m_bUnescapeQuoted;      // +0x374 (OnCreate: 1)
     BYTE                m_abyPad375[3];         // +0x375
-    SPMLDocument*       m_pDocument;            // +0x378 OnCreate (g_pmlDocumentPool)
+    __PML_DATA_OUTPUT*  m_pDocument;            // +0x378 OnCreate (g_pmlDocumentPool)
     CPMLLayer*          m_pLayer;               // +0x37C RebuildLayout (g_pmlLayerPool)
     BYTE                m_bScrollable;          // +0x380 the linked bar scrolls the layer (set by the users)
     BYTE                m_abyPad381[3];         // +0x381
@@ -110,4 +110,4 @@ C_ASSERT(offsetof(CIFPML, m_bScrollable)     == 0x380);
 extern SGWndRuntimeClass g_CIFPMLRuntimeClass;
 // 0x00EE95E0 (static ctor 0xD6ADB0): the document pool, "PML007" (RTTI CMemPool<...,__PML_DATA_OUTPUT,100,1>;
 // defined in CIFPML.cpp).
-extern CMemPool<0x504D4C3030370000ui64, SPMLDocument, 100, 1> g_pmlDocumentPool;
+extern CMemPool<0x504D4C3030370000ui64, __PML_DATA_OUTPUT, 100, 1> g_pmlDocumentPool;

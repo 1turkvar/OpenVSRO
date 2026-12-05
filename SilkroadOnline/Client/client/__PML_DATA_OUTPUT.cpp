@@ -1,11 +1,11 @@
-#include "SPMLDocument.h"
+#include "__PML_DATA_OUTPUT.h"
 
 #include <intrin.h>           // __debugbreak
 #include "BSLib/BSDebug.h"    // BSAssertDialog (0x49E490)
 #include "PMLTagPools.h"
 
 // 0x9B6B70
-void SPMLDocument::ClearTags()
+void __PML_DATA_OUTPUT::ClearTags()
 {
     for (LList<__PML_TAG_BASIC*>::Type::iterator it = m_listTags.begin(); it != m_listTags.end(); ++it)
     {
@@ -52,14 +52,14 @@ void SPMLDocument::ClearTags()
 }
 
 // 0x9B65A0
-SPMLTableInfo* SPMLDocument::FindTable(char chKey)
+SPMLTableInfo* __PML_DATA_OUTPUT::FindTable(char chKey)
 {
     LMap<char, SPMLTableInfo>::Type::iterator it = m_mapTables.find(chKey);
     return it == m_mapTables.end() ? NULL : &it->second;
 }
 
 // 0x9B6540
-const SPMLTableInfo* SPMLDocument::FindTable(char chKey) const
+const SPMLTableInfo* __PML_DATA_OUTPUT::FindTable(char chKey) const
 {
     LMap<char, SPMLTableInfo>::Type::const_iterator it = m_mapTables.find(chKey);
     return it == m_mapTables.end() ? NULL : &it->second;
