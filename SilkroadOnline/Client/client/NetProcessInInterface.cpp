@@ -8,6 +8,8 @@
 #include "CGInterface.h"                // g_pCGInterface
 #include "CIFCOS.h"
 #include "CIFCOSInventory.h"
+#include "CIFExchange.h"
+#include "CIFButton.h"
 
 // --- unported callees ---
 class CIFMainPopup;                     // unported
@@ -15,6 +17,8 @@ class CIFMainPopup;                     // unported
 extern CIFWnd* (__thiscall* CIFMainPopup_GetSecondPanel)(CIFMainPopup* pPopup);                    // 0x6A1D50
 // 0x6AB830 (CIFEquipment, index CopySlot7To): the equipment window's slot 7 value.
 extern void (__thiscall* CIFEquipment_CopySlot7To)(CIFWnd* pEquipment, WORD wValue);              // 0x6AB830
+// 0x778860 (CGInterface, index RefreshHudAfterAction): refresh the character window pages.
+extern void (__thiscall* CGInterface_RefreshHudAfterAction)(CGInterface* pInterface);           // 0x778860
 // 0x6AE4E0 (CIFEquipment, index ConsumeEquippedItem).
 extern void (__thiscall* CIFEquipment_ConsumeEquippedItem)(CIFWnd* pEquipment, int nParam);       // 0x6AE4E0
 
@@ -22,6 +26,13 @@ namespace
 {
     const DWORD kSystemMessageColor = 0xFFDBC99B;
     const UINT  CONTROL_COS         = 120;      // CGInterface panel: CIFCOS
+    const UINT  CONTROL_EXCHANGE    = 26;       // CGInterface panel: CIFExchange
+    const BYTE  ACTION_LOCK_MODE    = 2;        // CGInterface::m_by620 values from 2 keep the action flag
+
+    CIFExchange* GetExchangeWnd()
+    {
+        return static_cast<CIFExchange*>(g_pCGInterface->m_windows.FindValueByKey(CONTROL_EXCHANGE, true));
+    }
     const BYTE  QUEST_STATE_REMOVED = 1;        // CICPlayer::UpdateQuestState kind
 
     // Result 2 carries a WORD text id shown as a system message of nType; other results nothing.
@@ -34,6 +45,58 @@ namespace
         WORD wError = 0;
         *pMsg >> wError;
         g_pCGInterface->ShowSystemMessage(nType, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880430 [0xB082]
+void CNetProcessIn::OnExchangePartnerLocked(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        GetExchangeWnd()->SetPartnerLocked(1);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x8804A0 [0xB083]
+void CNetProcessIn::OnExchangeConfirmed(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    GetExchangeWnd()->SetConfirmed(1);
+    if ( byResult == 1 )
+    {
+        GetExchangeWnd()->m_pConfirmButton->SetEnabled(false);     // inline 0x7B22F0
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
+    }
+}
+
+// 0x880520 [0xB084]
+void CNetProcessIn::OnExchangeClosed(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        GetExchangeWnd()->CIFWnd::CloseWindow();     // a direct call in the original
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(1, wError, kSystemMessageColor, 0, 1);
     }
 }
 
@@ -58,6 +121,41 @@ void CNetProcessIn::OnResult2Error13(CMsgStreamBuffer* pMsg)
 void CNetProcessIn::OnResultError13(CMsgStreamBuffer* pMsg)
 {
     ShowResultError(pMsg, 13);
+}
+
+// 0x880AC0 [0xB050]
+void CNetProcessIn::OnStatPointUsed(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    *pMsg >> byResult;
+    if ( byResult == 1 )
+    {
+        --g_pLocalPlayer->m_wStatPoints;
+        CGInterface_RefreshHudAfterAction(g_pCGInterface);
+    }
+    else if ( byResult == 2 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;                         // dropped
+    }
+}
+
+// 0x880B60 [0xB074]
+void CNetProcessIn::OnActionLockMode(CMsgStreamBuffer* pMsg)
+{
+    BYTE byResult = 0;
+    BYTE byMode = 0;
+    *pMsg >> byResult;
+    *pMsg >> byMode;
+    g_pCGInterface->m_by620 = byMode;           // inline setter 0x778C30
+    if ( byMode < ACTION_LOCK_MODE )
+        g_pCGInterface->SetActionFlag(0);
+    if ( byResult == 3 )
+    {
+        WORD wError = 0;
+        *pMsg >> wError;
+        g_pCGInterface->ShowSystemMessage(25, wError, kSystemMessageColor, 0, 1);
+    }
 }
 
 // 0x881280 [0x30D7]

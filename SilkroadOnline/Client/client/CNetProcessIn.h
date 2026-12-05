@@ -71,12 +71,23 @@ public:
     void OnResetClientRequest(CMsgStreamBuffer* pMsg);
     // 0x87FCD0 [0x34B3]: rewind the chunk stream for the guild information.
     void OnGuildInfoBegin(CMsgStreamBuffer* pMsg);
+    // 0x880430 [0xB082]: result 1 the exchange partner locked his offer; 2 an error (system message 1).
+    void OnExchangePartnerLocked(CMsgStreamBuffer* pMsg);
+    // 0x8804A0 [0xB083]: the exchange is confirmed; result 1 disables the confirm button, 2 an error.
+    void OnExchangeConfirmed(CMsgStreamBuffer* pMsg);
+    // 0x880520 [0xB084]: result 1 closes the exchange window; 2 an error.
+    void OnExchangeClosed(CMsgStreamBuffer* pMsg);
     // 0x880970 [0x30E8]: the own COS grade (stored in the local player, shown in the COS inventory).
     void OnCosGrade(CMsgStreamBuffer* pMsg);
     // 0x8809D0 [0xB05A]: result 2 carries an error (system message 13).
     void OnResult2Error13(CMsgStreamBuffer* pMsg);
     // 0x880A70 [0xB03F]: a result; an error is shown as system message 13.
     void OnResultError13(CMsgStreamBuffer* pMsg);
+    // 0x880AC0 [0xB050]: result 1 a stat point was spent (the character window is refreshed).
+    void OnStatPointUsed(CMsgStreamBuffer* pMsg);
+    // 0x880B60 [0xB074]: the interface action lock mode (+0x620); below 2 the action flag is cleared;
+    // result 3 shows an error (system message 25).
+    void OnActionLockMode(CMsgStreamBuffer* pMsg);
     // 0x881280 [0x30D7]: a quest is removed from the own character.
     void OnQuestRemoved(CMsgStreamBuffer* pMsg);
     // 0x881670 [0x30EB]: a DWORD, dropped.

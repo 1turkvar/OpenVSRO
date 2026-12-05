@@ -128,12 +128,12 @@ namespace
         { 0xB046, NULL },  // 0x888E30
         { 0xB04B, NULL },  // 0x886AC0
         { 0xB0C0, NULL },  // 0x87FFD0
-        { 0xB050, NULL },  // 0x880AC0
+        { 0xB050, &CNetProcessIn::OnStatPointUsed },
         { 0xB051, NULL },  // 0x880B10
         { 0xB0C5, NULL },  // 0x872590
         { 0xB059, NULL },  // 0x883520
         { 0xB05A, &CNetProcessIn::OnResult2Error13 },
-        { 0xB074, NULL },  // 0x880B60
+        { 0xB074, &CNetProcessIn::OnActionLockMode },
         { 0x30EB, &CNetProcessIn::OnSkipDword },
         { 0xB0EA, NULL },  // 0x881690
         { 0xB05B, NULL },  // 0x8727A0
@@ -152,9 +152,9 @@ namespace
         { 0xB081, NULL },  // 0x880330
         { 0x3080, NULL },  // 0x88AA60
         { 0x3085, NULL },  // 0x8803F0
-        { 0xB082, NULL },  // 0x880430
-        { 0xB083, NULL },  // 0x8804A0
-        { 0xB084, NULL },  // 0x880520
+        { 0xB082, &CNetProcessIn::OnExchangePartnerLocked },
+        { 0xB083, &CNetProcessIn::OnExchangeConfirmed },
+        { 0xB084, &CNetProcessIn::OnExchangeClosed },
         { 0x3089, NULL },  // 0x880590
         { 0x3086, NULL },  // 0x87FCB0
         { 0x3087, NULL },  // 0x88BB50

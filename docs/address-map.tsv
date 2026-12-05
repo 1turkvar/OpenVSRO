@@ -28012,3 +28012,8 @@ sro_client	0x8819b0	sub_8819B0	CNetProcessIn::OnGuildDataReleased
 sro_client	0x881f30	sub_881F30	CNetProcessIn::OnResult2Error16
 sro_client	0x882280	sub_882280	CNetProcessIn::OnEquipmentSlot7
 sro_client	0x882de0	sub_882DE0	CNetProcessIn::OnInterfaceValues4AC
+sro_client	0x880430	sub_880430	CNetProcessIn::OnExchangePartnerLocked
+sro_client	0x8804a0	sub_8804A0	CNetProcessIn::OnExchangeConfirmed
+sro_client	0x880520	sub_880520	CNetProcessIn::OnExchangeClosed
+sro_client	0x880ac0	sub_880AC0	CNetProcessIn::OnStatPointUsed
+sro_client	0x880b60	sub_880B60	CNetProcessIn::OnActionLockMode
