@@ -24760,3 +24760,13 @@ sro_client	0x4791c0	sub_4791C0	CNIFVerticalScroll::SetupVertical
 sro_client	0x479370	sub_479370	CNIFVerticalScroll::DrawPrimaryTexture
 sro_client	0x479810	sub_479810	CNIFVerticalScroll::SetExtentAlias
 sro_client	0x4798b0	sub_4798B0	CNIFVerticalScroll::~CNIFVerticalScroll (CNIFTextBoard thunk)
+sro_client	0x47f6c0	sub_47F6C0	CNIFSlot::GetClassMetadataAddress
+sro_client	0x47f6d0	sub_47F6D0	CNIFSlot::GetClassMetadataValue
+sro_client	0x47f6e0	sub_47F6E0	CNIFSlot::CreateObject
+sro_client	0x47f750	sub_47F750	CNIFSlot::DestroyObject
+sro_client	0x47f770	sub_47F770	CNIFSlot::CNIFSlot
+sro_client	0x47f790	sub_47F790	CNIFSlot::~CNIFSlot (scalar deleting)
+sro_client	0x47f7c0	sub_47F7C0	CNIFSlot::~CNIFSlot
+sro_client	0x47f7e0	sub_47F7E0	CNIFSlot::StubReturnZero29
+sro_client	0x47f800	sub_47F800	CNIFSlot::StubReturnZero31
+sro_client	0x47f820	sub_47F820	CNIFSlot::~CNIFSlot (CNIFTextBoard thunk)
