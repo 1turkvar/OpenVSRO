@@ -130,9 +130,6 @@ extern void (__thiscall* CGInterface_ClearPendingActionAndNotify)(CGInterface* p
 extern void HandleStatusMessagePacket(CMsgStreamBuffer* pMsg);                                      // 0x4F8890
 extern void (__thiscall* CGInterface_ResetAutoMatchQueue)(DWORD* pQueue);                           // 0x786E20
 extern bool (__thiscall* CGInterface_ProcessNextAutoMatchId)(DWORD* pQueue);                        // 0x786E70
-// 0x594F40 (free, index ShowItemStatChangeMessages, cdecl; 29 KB): the changed stats of pItem as
-// system messages.
-extern void __cdecl ShowItemStatChangeMessages(CSOItem* pItem);                                   // 0x594F40
 // 0x7B3EB0 (CIFNotify, index ShowNotification): the notify line pText.
 extern void (__thiscall* CIFNotify_ShowNotification)(CIFWnd* pWnd, const LWString* pText);         // 0x7B3EB0
 // 0x780EE0 (CGInterface, index OnTargetChanged): the target windows follow dwObjectId.
@@ -4777,7 +4774,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 if ( pPane )
                 {
                     pPane->OnAlchemyResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);   // 0x59EB20
-                    ShowItemStatChangeMessages(pItem);                                              // 0x594F40
+                    CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);                                              // 0x594F40
                     if ( pItem )
                     {
                         pItem->~CSOItem();
@@ -4788,7 +4785,7 @@ void CNetProcessIn::OnElixirResult(CMsgStreamBuffer* pMsg)
                 {
                     CNIFEnchantWnd::ShowReinforceResult(bySlotIndex, REINFORCE_SUCCESS, 0, 0);
                     // BUG(CL-1944): without the alchemy pane the item copy is never deleted.
-                    ShowItemStatChangeMessages(pItem);
+                    CNIFEnchantWnd::ShowItemStatChangeMessages(pItem);
                 }
             }
             else

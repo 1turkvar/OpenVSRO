@@ -34098,3 +34098,4 @@ sro_client	0xcb7140	sub_CB7140	AllocateEFStagingBuffers
 sro_client	0xcb1740	sub_CB1740	CreateEFDeviceObjects
 sro_client	0xcb0f60	sub_CB0F60	ReleaseEFDeviceObjects
 sro_client	0x854e30	sub_854E30	TransformPoint3Affine
+sro_client	0x594f40	sub_594F40	CNIFEnchantWnd::ShowItemStatChangeMessages
