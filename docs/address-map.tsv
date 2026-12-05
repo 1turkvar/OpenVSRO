@@ -31841,3 +31841,35 @@ sro_client	0x7a25c0	sub_7A25C0	CIFCOSCommand::AddCommandButton
 sro_client	0x7a2d90	sub_7A2D90	CIFCOSCommand::~CIFCOSCommand (scalar deleting)
 sro_client	0x7a2cd0	sub_7A2CD0	CIFCOSCommand::~CIFCOSCommand (CTextBoard thunk)
 sro_client	0x7a0120	sub_7A0120	CIFCOSCommand::SCommandButton::SCommandButton (inline)
+sro_client	0x6f3090	sub_6F3090	CIFOption_Video::CIFOption_Video
+sro_client	0x6f2fb0	sub_6F2FB0	CIFOption_Video::~CIFOption_Video
+sro_client	0x6f3120	sub_6F3120	CIFOption_Video::CreateObject
+sro_client	0x6f2c90	sub_6F2C90	CIFOption_Video::DestroyObject
+sro_client	0x6f3040	sub_6F3040	CIFOption_Video::GetClassMetadataAddress
+sro_client	0x6f3060	sub_6F3060	CIFOption_Video::GetClassMetadataValue
+sro_client	0x6f2cb0	sub_6F2CB0	CIFOption_Video::GetSharedDispatchMetadata
+sro_client	0x6f2fa0	sub_6F2FA0	CIFOption_Video::OnDestroy
+sro_client	0x6f2cc0	sub_6F2CC0	CIFOption_Video::SetVisible
+sro_client	0x6f3190	sub_6F3190	CIFOption_Video::OnCreate
+sro_client	0x6f2d40	sub_6F2D40	CIFOption_Video::SelectQualityPreset
+sro_client	0x6f2e00	sub_6F2E00	CIFOption_Video::DetectCustomQuality
+sro_client	0x6f4210	sub_6F4210	CIFOption_Video::ApplySettings
+sro_client	0x6f43c0	sub_6F43C0	CIFOption_Video::SelectVideoProfile
+sro_client	0x6f46b0	sub_6F46B0	CIFOption_Video::LoadSettings
+sro_client	0x6f2ce0	sub_6F2CE0	CIFOption_Video::OnKeyUp
+sro_client	0x6f6d70	sub_6F6D70	CIFVideoOptionSlot::CIFVideoOptionSlot
+sro_client	0x6f6db0	sub_6F6DB0	CIFVideoOptionSlot::~CIFVideoOptionSlot
+sro_client	0x6f6ef0	sub_6F6EF0	CIFVideoOptionSlot::CreateObject
+sro_client	0x6f6bb0	sub_6F6BB0	CIFVideoOptionSlot::DestroyObject
+sro_client	0x6f6da0	sub_6F6DA0	CIFVideoOptionSlot::GetClassMetadataAddress
+sro_client	0x6f6ee0	sub_6F6EE0	CIFVideoOptionSlot::GetClassMetadataValue
+sro_client	0x6f6d60	sub_6F6D60	CIFVideoOptionSlot::GetSharedDispatchMetadata
+sro_client	0x6f6fa0	sub_6F6FA0	CIFVideoOptionSlot::OnCreate
+sro_client	0x6f6dd0	sub_6F6DD0	CIFVideoOptionSlot::OnSelectionChanged
+sro_client	0x6f3070	sub_6F3070	CIFOption_Video::~CIFOption_Video (scalar deleting)
+sro_client	0x6f3050	sub_6F3050	CIFOption_Video::~CIFOption_Video (CTextBoard thunk)
+sro_client	0x6f4850	sub_6F4850	CIFOption_Video::OnProfileTab0
+sro_client	0x6f4860	sub_6F4860	CIFOption_Video::OnProfileTab1
+sro_client	0x6f6f80	sub_6F6F80	CIFVideoOptionSlot::~CIFVideoOptionSlot (scalar deleting)
+sro_client	0x6f6e40	sub_6F6E40	CIFVideoOptionSlot::~CIFVideoOptionSlot (CTextBoard thunk)
+sro_client	0x6f6e30	sub_6F6E30	CIFVideoOptionSlot::SetKind
