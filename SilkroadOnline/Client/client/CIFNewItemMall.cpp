@@ -2,6 +2,7 @@
 #include "CIFEdit.h"
 #include "CIFNewItemSlotPopupWnd.h"
 #include "CIFNewItemMallMessageBox.h"
+#include "CIFNewItemMallShopSlot.h"
 #include "CIFButton.h"                          // SetEnabled of the history buttons
 #include "CIFStatic.h"                          // the caption's font style
 #include "CIFRenderStatic.h"
@@ -51,14 +52,7 @@ extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
 
 // --- unported callees ---
 // The children of the new item mall (unported classes): their runtime-class records and members.
-extern SGWndRuntimeClass g_CIFNewItemMallShopSlotRuntimeClass;      // 0x00EEC6A8
 extern SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass;      // 0x00EEC708
-// CIFNewItemMallShopSlot: the items whose name holds strKeyword / the category column / the main
-// category / the sub-category shown.
-extern void (__thiscall* CIFNewItemMallShopSlot_SearchItems)(CIFWnd* pShopSlot, LWString strKeyword);      // 0x7E32D0
-extern void (__thiscall* CIFNewItemMallShopSlot_CreateCategoryItemColumn)(CIFWnd* pShopSlot, int nCategory); // 0x7E4070
-extern void (__thiscall* CIFNewItemMallShopSlot_SelectMainCategory)(CIFWnd* pShopSlot, int nCategory);    // 0x7E4660
-extern void (__thiscall* CIFNewItemMallShopSlot_SelectSubcategory)(CIFWnd* pShopSlot, int nSubcategory);  // 0x7E4840
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
 // The quoted date "yyyy-mm-dd hh:mm" of a notice line as a time; 1 when it was read.
@@ -96,19 +90,6 @@ namespace
     const float       kPreviewFar      = 500.0f;
     const D3DXVECTOR3 kLeftModelPosition(-5.5f, 0.0f, -2.5f);
     const D3DXVECTOR3 kRightModelPosition(4.5f, 0.0f, -2.5f);
-
-    // The selection of the shop panel (CIFNewItemMallShopSlot +0x374 / +0x378; a view until that class
-    // is ported).
-    struct SNewItemMallShopSlotView : public CIFWnd
-    {
-        DWORD   dw36C;
-        BYTE    bInitialised;
-        BYTE    abyPad371[3];
-        int     nSelectedMainCategory;      // +0x374
-        int     nSelectedSubCategory;       // +0x378
-    };
-    C_ASSERT(offsetof(SNewItemMallShopSlotView, nSelectedMainCategory) == 0x374);
-    C_ASSERT(offsetof(SNewItemMallShopSlotView, nSelectedSubCategory)  == 0x378);
 
     // Post the client-side item operation error wTextId (0xB034) to the current process's handlers.
     void PostItemOperationError(WORD wTextId)
@@ -267,8 +248,8 @@ char CIFNewItemMall::OnCreate(int nParam)
     m_resource.CreateControlsFromLayout(LString("Create"), this);
     m_resource.CreateControlsFromLayout(LString("MyInfo"), this);
 
-    m_pShopSlot = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFNewItemMallShopSlotRuntimeClass,
-                                                        &kShopSlotRect, CONTROL_SHOP_SLOT, 0));
+    m_pShopSlot = static_cast<CIFNewItemMallShopSlot*>(CGWnd::CreateWnd(this, &g_CIFNewItemMallShopSlotRuntimeClass,
+                                                                        &kShopSlotRect, CONTROL_SHOP_SLOT, 0));
     m_pPreviewArea = m_resource.FindValueByKey(CONTROL_PREVIEW_AREA, true);
     m_pSlotPopup = static_cast<CIFNewItemSlotPopupWnd*>(m_resource.FindValueByKey(CONTROL_SLOT_POPUP, true));
     m_pSlotPopup->RequestTailReorder();
@@ -284,7 +265,7 @@ char CIFNewItemMall::OnCreate(int nParam)
     m_pSearchEdit->AddEditStyle(kSearchEditStyle);
 
     m_pCategoryHost = m_resource.FindValueByKey(CONTROL_CATEGORY_HOST, true);
-    CIFNewItemMallShopSlot_CreateCategoryItemColumn(m_pShopSlot, m_pCategoryHost->GetControlId());
+    m_pShopSlot->CreateCategoryItemColumn(m_pCategoryHost->GetControlId());
 
     // The two captions take the title's font style without its first bit.
     CIFWnd* pCaption1 = m_resource.FindValueByKey(CONTROL_CAPTION_1, true);
@@ -630,7 +611,7 @@ void CIFNewItemMall::SearchItems()
         m_pSlotPopup->SetSourceSlot(NULL);
         m_pSlotPopup->SetVisible(0);
     }
-    CIFNewItemMallShopSlot_SearchItems(m_pShopSlot, strKeyword);
+    m_pShopSlot->SearchItems(strKeyword);
 }
 
 // 0x7D88C0
@@ -792,9 +773,8 @@ char CIFNewItemMall::RefreshPreview()
         return 0;
     const BYTE bModal = m_bModalActive;
     m_bRefreshing = 1;
-    const SNewItemMallShopSlotView* pOldShop = static_cast<SNewItemMallShopSlotView*>(m_pShopSlot);
-    const int nSubcategory = pOldShop->nSelectedSubCategory;
-    const int nMainCategory = pOldShop->nSelectedMainCategory;
+    const int nSubcategory = m_pShopSlot->m_nSelectedSubCategory;
+    const int nMainCategory = m_pShopSlot->m_nSelectedMainCategory;
 
     // A shown buy / item information dialog closes.
     if ( bModal && m_pActiveDialog && !m_pOpenHistoryWnd
@@ -811,20 +791,20 @@ char CIFNewItemMall::RefreshPreview()
     // A new shop panel with the old selection.
     CGWnd::ScheduleWindowDelete(m_pShopSlot);
     m_pShopSlot = NULL;
-    m_pShopSlot = static_cast<CIFWnd*>(CGWnd::CreateWnd(this, &g_CIFNewItemMallShopSlotRuntimeClass,
-                                                        &kShopSlotRect, CONTROL_SHOP_SLOT, 0));
-    CIFNewItemMallShopSlot_CreateCategoryItemColumn(m_pShopSlot, m_pCategoryHost->GetControlId());
+    m_pShopSlot = static_cast<CIFNewItemMallShopSlot*>(CGWnd::CreateWnd(this, &g_CIFNewItemMallShopSlotRuntimeClass,
+                                                                        &kShopSlotRect, CONTROL_SHOP_SLOT, 0));
+    m_pShopSlot->CreateCategoryItemColumn(m_pCategoryHost->GetControlId());
     if ( nMainCategory )
     {
         if ( nMainCategory != m_pCategoryHost->GetControlId() )
-            CIFNewItemMallShopSlot_SelectMainCategory(m_pShopSlot, nMainCategory);
+            m_pShopSlot->SelectMainCategory(nMainCategory);
     }
     else
     {
         SearchItems();
     }
     if ( nSubcategory )
-        CIFNewItemMallShopSlot_SelectSubcategory(m_pShopSlot, nSubcategory);
+        m_pShopSlot->SelectSubcategory(nSubcategory);
     m_pSlotPopup->RequestTailReorder();
     if ( m_pOpenHistoryWnd )
         m_pOpenHistoryWnd->RequestTailReorder();

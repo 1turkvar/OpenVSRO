@@ -21,6 +21,7 @@
 #include "CIFMessageBox.h"                      // g_CIFMessageBoxRuntimeClass
 #include "CIFMentorMatch.h"                     // the mentor match window (153)
 #include "CIFNewItemMall.h"                     // the new item mall window (167)
+#include "CIFNewItemMallShopSlot.h"              // FindMallItem
 #include "CIFChatModule.h"                      // AppendWindowRefChat
 #include "CNInterfaceResource.h"                // g_NInterfaceResource: the NIF panels
 #include "CNIFWnd.h"
@@ -5358,10 +5359,6 @@ extern void  (__thiscall* CGInterface_RemoveTargetHighlights)(CGInterface* pInte
 extern void  (__thiscall* CGInterface_ClearPendingObjectList)(CGInterface* pInterface);               // 0x7890C0
 // 0x629F00 (CPreUseItem, index BeginItemTargeting): start the item targeting of the context nContext.
 extern BYTE  (__thiscall* CPreUseItem_BeginItemTargeting)(CObj* pPreUseItem, int nContext);           // 0x629F00
-// 0x7E28E0 (CIFNewItemMallShopSlot, index FindMallItem): the mall item of shop dwShopId, tab byTab,
-// slot bySlot (NULL: none).
-extern CMallItemData* (__thiscall* CIFNewItemMallShopSlot_FindMallItem)(void* pShopSlot, DWORD dwShopId,
-                                                                        BYTE byTab, BYTE bySlot);       // 0x7E28E0
 // CGlobalDataManager (unported members).
 // 0x9379C0 (index FindChildIndexByKey4): the index of the item mall shop dwShopId.
 extern BYTE  (__thiscall* CGlobalDataManager_FindChildIndexByKey4)(CGlobalDataManager* pData, DWORD dwShopId); // 0x9379C0
@@ -5704,7 +5701,7 @@ char CGInterface::SendBuyItemMallItem(int nMallKind, DWORD dwShopId, BYTE byTab,
 
     const BYTE byShopIndex = CGlobalDataManager_FindChildIndexByKey4(&g_GlobalDataManager, dwShopId);
     CRefShopGroupData* pShopGroup = CGlobalDataManager_FindItemMallShopGroup(&g_GlobalDataManager);
-    CMallItemData* pMallItem = CIFNewItemMallShopSlot_FindMallItem(pMall->m_pShopSlot, dwShopId, byTab, bySlot);
+    CMallItemData* pMallItem = pMall->m_pShopSlot->FindMallItem(dwShopId, byTab, bySlot);
     CSOPackageItem* pPackageItem = pMallItem->GetPackageItem();
 
     op.byOperation = kItemOpBuyMallItem;

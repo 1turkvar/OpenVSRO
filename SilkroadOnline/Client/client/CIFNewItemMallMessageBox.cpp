@@ -1,6 +1,7 @@
 #include "CIFNewItemMallMessageBox.h"
 #include "CIFNewItemMall.h"
 #include "CIFNewItemMallShopItemSlot.h"
+#include "CIFNewItemMallShopSlot.h"
 #include "CIFSlotView.h"
 #include "CIFVScrollColumnView.h"
 #include "CIFStatic.h"
@@ -41,10 +42,6 @@ SGWndRuntimeClass g_CIFNewItemMallMessageBoxRuntimeClass("CIFNewItemMallMessageB
 
 // 0xDCC3EC: the CIFNewItemMallMessageBox message map, walked by the dispatcher.
 extern BYTE g_CIFNewItemMallMessageBoxMessageMap_DCC3EC;
-
-// --- unported callees ---
-// CIFNewItemMallShopSlot (unported): the category column rebuilt with its current page selected.
-extern void (__thiscall* CIFNewItemMallShopSlot_RebuildAndSelectColumnPage)(CIFWnd* pShopSlot);  // 0x7E4590
 
 namespace
 {
@@ -574,7 +571,7 @@ void CIFNewItemMallMessageBox::EndBasketPurchase()
     m_nPendingCount = 0;
     g_pCGInterface->m_listQueuedActions.clear();
     CIFNewItemMall* pMall = NewItemMall();
-    CIFNewItemMallShopSlot_RebuildAndSelectColumnPage(pMall->m_pShopSlot);
+    pMall->m_pShopSlot->RefreshBasket();
     pMall->m_bBuyFromBasket = 0;
     CloseWindow();
 }
@@ -592,7 +589,7 @@ void CIFNewItemMallMessageBox::OnBasketConfirm()
     else
     {
         g_pCGInterface->RemoveQueuedAction(nPackageId);
-        CIFNewItemMallShopSlot_RebuildAndSelectColumnPage(NewItemMall()->m_pShopSlot);
+        NewItemMall()->m_pShopSlot->RefreshBasket();
     }
     CloseWindow();
 }
