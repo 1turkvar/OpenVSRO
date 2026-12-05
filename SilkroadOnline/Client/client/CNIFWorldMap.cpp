@@ -30,6 +30,10 @@ extern BYTE g_CNIFWorldMapMessageMap_D99074;
 // info of the region wRegion (its map +0x1E4), NULL when unknown.
 extern CWorldMap_MapInfo*      (__thiscall* CGlobalDataManager_FindWorldMapInfo)(CGlobalDataManager* pManager, DWORD dwMapId);    // 0x937550
 extern CWorldMap_InstanceInfo* (__thiscall* CGlobalDataManager_FindInstanceInfo)(CGlobalDataManager* pManager, WORD wRegion);     // 0x9375B0
+// CGlobalDataManager 0x927940 / 0x93AD50: the number of dungeon map infos / the dungeon map info nMapId
+// (its map +0x224), NULL when unknown.
+extern int                       (__thiscall* CGlobalDataManager_GetDungeonMapCount)(CGlobalDataManager* pManager);              // 0x927940
+extern CWorldMap_DungeonMapInfo* (__thiscall* CGlobalDataManager_FindDungeonMapInfo)(CGlobalDataManager* pManager, int nMapId);  // 0x93AD50
 
 namespace
 {
@@ -61,6 +65,8 @@ namespace
     const int kRegionOriginX   = 135;   // the region the world X / Z coordinates count from
     const int kRegionOriginZ   = 92;
     const WORD kInstanceRegionBit = 0x8000;
+    const DWORD kFortressMapIdFirst = 1001;   // the fortress maps 1001 ..
+    const int   kDungeonMapIdFirst  = 2001;   // the dungeon maps 2001 ..
     enum
     {
         CONTROL_SIZE_BUTTON = 26,
@@ -499,4 +505,84 @@ void CNIFWorldMap::InitializeCurrentMap()
     }
     if ( m_pMapInfo )
         UpdateMapGeometry();
+}
+
+// 0x60FBD0
+CWorldMap_InstanceInfo* CNIFWorldMap::FindDungeonRegion(WORD wRegion)
+{
+    // 0x8D83E0 (inline): the instance infos exist.
+    if ( g_GlobalDataManager.m_mapWorldMapInstanceInfo.empty() )
+        return NULL;
+    return CGlobalDataManager_FindInstanceInfo(&g_GlobalDataManager, wRegion);
+}
+
+// 0x614170
+LWString CNIFWorldMap::FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 /*vPos*/, DWORD* pMapId)
+{
+    // The fortress maps 1001 .. 1000 + their count: the first one whose region rectangle holds wRegion
+    // (low byte X, high byte Z).
+    const int nX = wRegion & 0xFF;
+    const int nZ = wRegion >> 8;
+    const DWORD dwEnd = kFortressMapIdFirst + (BYTE)g_GlobalDataManager.GetSiegeFortressMap()->size();
+    for ( DWORD dwMapId = kFortressMapIdFirst; dwMapId < dwEnd; ++dwMapId )
+    {
+        CWorldMap_MapInfo* pInfo = CGlobalDataManager_FindWorldMapInfo(&g_GlobalDataManager, dwMapId);
+        if ( !pInfo )
+            break;
+        const SWorldMapMapData& map = pInfo->m_Data;   // GetData 0x96F4E0
+        if ( map.nRegionLeft <= nX && map.nRegionRight >= nX && map.nRegionTop >= nZ && map.nRegionBottom <= nZ )
+        {
+            if ( pMapId )
+                *pMapId = map.nID;
+            return LWString(map.strOption1);
+        }
+    }
+    return LWString(L"");
+}
+
+// 0x614280
+DWORD CNIFWorldMap::FindDungeonMapForRegion(WORD wRegion)
+{
+    const int nEnd = CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst;
+    for ( int nMapId = kDungeonMapIdFirst; nMapId < nEnd; ++nMapId )
+    {
+        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        if ( !pInfo )
+            break;
+        const SWorldMapDungeonData* pDungeon = pInfo->GetData();
+        if ( wRegion != (DWORD)pDungeon->anArea[0] )
+            continue;
+        // byType: the floor of this dungeon map.
+        if ( !CompareDungeonInstance(pDungeon->byType, LWString(pDungeon->strName.c_str())) )
+            return pInfo->GetData()->nID;
+    }
+    return 0;
+}
+
+// 0x6143B0
+DWORD CNIFWorldMap::FindDungeonFloorMap(DWORD dwMapId, int nFloor)
+{
+    // The code name of the dungeon map dwMapId (the last match) ...
+    LWString strCodeName;
+    const int nEnd = CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst;
+    for ( int nMapId = kDungeonMapIdFirst; nMapId < nEnd; ++nMapId )
+    {
+        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        if ( !pInfo )
+            return 0;
+        if ( (DWORD)pInfo->GetData()->nID == dwMapId )
+            strCodeName = pInfo->GetData()->strNameCode;
+    }
+    // ... then the map of the same code name on floor nFloor (byType: the floor of a dungeon map).
+    for ( int nMapId = kDungeonMapIdFirst;
+          nMapId < CGlobalDataManager_GetDungeonMapCount(&g_GlobalDataManager) + kDungeonMapIdFirst; ++nMapId )
+    {
+        CWorldMap_DungeonMapInfo* pInfo = CGlobalDataManager_FindDungeonMapInfo(&g_GlobalDataManager, nMapId);
+        if ( !pInfo )
+            return 0;
+        const SWorldMapDungeonData* pDungeon = pInfo->GetData();
+        if ( strCodeName == pDungeon->strNameCode && nFloor == pDungeon->byType )
+            return pDungeon->nID;
+    }
+    return 0;
 }

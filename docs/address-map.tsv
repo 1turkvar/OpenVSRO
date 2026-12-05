@@ -29235,3 +29235,7 @@ sro_client	0x61ca20	sub_61CA20	CNIFWorldMap::ToggleMapSize
 sro_client	0x61cc30	sub_61CC30	CNIFWorldMap::CenterOnPlayer
 sro_client	0x622b60	sub_622B60	CNIFWorldMap::SelectMap
 sro_client	0x623060	sub_623060	CNIFWorldMap::InitializeCurrentMap
+sro_client	0x60fbd0	sub_60FBD0	CNIFWorldMap::FindDungeonRegion
+sro_client	0x614170	sub_614170	CNIFWorldMap::FindMapContainingRegion
+sro_client	0x614280	sub_614280	CNIFWorldMap::FindDungeonMapForRegion
+sro_client	0x6143b0	sub_6143B0	CNIFWorldMap::FindDungeonFloorMap

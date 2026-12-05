@@ -14,6 +14,7 @@ class CNIFWorldMapGuide;
 class CWorldMapGuideData;
 class CWorldMap_DungeonMapInfo;
 class CWorldMap_MapInfo;
+class CWorldMap_InstanceInfo;
 struct SMapOverlay;           // 0x160 (ctor 0x6125E0, dtor 0x612800): a text label / texture quad of the map
 struct SMapMarker;            // (dtor 0x6127A0): a marker (name, icon path, flags)
 struct SCustomMapTile;        // 0x28 (ctor 0x612210): a tile of a custom map picture
@@ -206,11 +207,21 @@ public:
     void OnRegionChanged();                                     // 0x624A50
     void AddMonsterAreaOverlay(CWorldMapGuideData* pGuide, int nArg, DWORD dwColor);   // 0x624F40
     void ShowTargetLocations(DWORD dwQuestId);                  // 0x6256E0
-    // The NIFWorldMap.cpp helpers (free functions of the original, not ported yet):
-    static int FindDungeonRegion(short wRegion);                                        // 0x60FBD0
-    static LWString FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 vPos, DWORD* pMapId);   // 0x614170
-    static DWORD FindDungeonMapForRegion(WORD wRegion);                                 // 0x614280 (this unused)
-    static DWORD FindDungeonFloorMap(DWORD dwMapId, int nFloor);                        // 0x6143B0
+    // 0x612920 (free, not ported yet): the dungeon floor byFloor named strName is not the local
+    // player's instance.
+    static BYTE CompareDungeonInstance(BYTE byFloor, LWString strName);
+
+    // --- the NIFWorldMap.cpp helpers (free functions of the original) ---
+    // 0x60FBD0: the instance info of the region wRegion (NULL without instance infos).
+    static CWorldMap_InstanceInfo* FindDungeonRegion(WORD wRegion);
+    // 0x614170: the name (Option1 column) of the fortress map whose region rectangle holds wRegion
+    // (its id into *pMapId); empty when none.
+    static LWString FindMapContainingRegion(WORD wRegion, D3DXVECTOR3 vPos, DWORD* pMapId);
+    // 0x614280 (thiscall, this unused): the dungeon map of the region wRegion (the local player's
+    // instance of it); 0 when none.
+    static DWORD FindDungeonMapForRegion(WORD wRegion);
+    // 0x6143B0: the dungeon map of the same dungeon as dwMapId on floor nFloor; 0 when none.
+    static DWORD FindDungeonFloorMap(DWORD dwMapId, int nFloor);
 
 public:
     BYTE                        m_bMapInitialized;          // +0x798 InitializeCurrentMap ran (ctor 0)
