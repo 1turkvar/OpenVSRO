@@ -60,3 +60,11 @@ CEEMemSaveArchive::SChunk* CEEMemSaveArchive::Concatenate()
     m_chunks.push_back(whole);
     return &m_chunks.back();
 }
+
+// 0xCC4B90
+void CEEMemSaveArchive::WriteTo(IEESaveArchive* pArchive)
+{
+    SChunk* pWhole = Concatenate();
+    if (pWhole)
+        pArchive->Write(pWhole->pData, pWhole->nSize);
+}

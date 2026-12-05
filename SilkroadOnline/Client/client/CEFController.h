@@ -3,8 +3,9 @@
 #include <stddef.h>
 
 #include "CEEObject.h"
+// First: its CEELinkedList<CEFController> must be instantiated while CEFController is incomplete.
+#include "CEFStoredObject.h"
 
-class CEFStoredObject;
 class IEESaveArchive;
 class CJArchiveFm;
 

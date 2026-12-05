@@ -33122,6 +33122,105 @@ sro_client	0xc8fc80	sub_C8FC80	IEECommand::GetParameter0 (vslot 2)
 sro_client	0xc8fc90	sub_C8FC90	IEECommand::GetParameter1 (vslot 3)
 sro_client	0xc8fca0	nullsub_4073	IEECommand::Execute (vslot 4)
 sro_client	0xca1a10	nullsub_4105	CEEProgramBase::EvaluateSources (vslot 1)
+
+sro_client	0xca56c0	CreateObjectByName	CEEGlobalData::GetValue
+sro_client	0xcc4b90	MemoryStreamWriteTo	CEEMemSaveArchive::WriteTo
+sro_client	0xcbcc70	ResourceHandleSetReleaseAll	SEFRenderData::SResource::ReleaseHandles
+sro_client	0xcc2a90	Destroy	SEFRenderData::~SEFRenderData
+sro_client	0xcbceb0	ResourceBatchReset	SEFRenderData::Reset
+sro_client	0xcc3760	CEFStoredObjectCtor	CEFStoredObject::CEFStoredObject
+sro_client	0xcc2b00	Destroy	CEFStoredObject::~CEFStoredObject
+sro_client	0xcc1e20	Reset	CEFStoredObject::Reset
+sro_client	0xcc1e80	DetachAndRelease	CEFStoredObject::DetachAndRelease
+sro_client	0xcc1ef0	ApplyControllers	CEFStoredObject::ApplyControllers
+sro_client	0xcc28f0	ResetPrograms	CEFStoredObject::ResetPrograms
+sro_client	0xcc2510	Save	CEFStoredObject::SavePrograms
+sro_client	0xcc3500	Load	CEFStoredObject::LoadPrograms
+sro_client	0xcc18f0	EvaluatePrograms	CEFStoredObject::EvaluatePrograms
+sro_client	0xcc3a10	sub_CC3A10	CEFStoredObject::AddChild
+sro_client	0xcc3a40	Load	CEFStoredObject::Load
+sro_client	0xcc27e0	Save	CEFStoredObject::SaveTree
+sro_client	0xcc2f30	LoadController	CEFStoredObject::LoadController
+sro_client	0xcc2640	FindController	CEFStoredObject::FindController
+sro_client	0xcc2c30	RemoveController	CEFStoredObject::RemoveController
+sro_client	0xcc3e10	CreateController	CEFStoredObject::AddController
+sro_client	0xcbb060	sub_CBB060	CEFCNormalTimeLife::CreateObject
+sro_client	0xcb92d0	GetRuntimeType	CEFCNormalTimeLife::GetRuntimeClass
+sro_client	0xcb92e0	Apply	CEFCNormalTimeLife::Apply
+sro_client	0xcbb030	sub_CBB030	CEFCNormalTimeLoopLife::CreateObject
+sro_client	0xcb92a0	GetRuntimeType	CEFCNormalTimeLoopLife::GetRuntimeClass
+sro_client	0xcb92b0	Apply	CEFCNormalTimeLoopLife::Apply
+sro_client	0xcba510	sub_CBA510	CEFCStaticEmit::CEFCStaticEmit
+sro_client	0xcbb090	sub_CBB090	CEFCStaticEmit::CreateObject
+sro_client	0xcb9300	GetRuntimeType	CEFCStaticEmit::GetRuntimeClass
+sro_client	0xcba570	Save	CEFCStaticEmit::Save
+sro_client	0xcbb0b0	Load	CEFCStaticEmit::Load
+sro_client	0xcb9310	Apply	CEFCStaticEmit::Apply
+sro_client	0xcba590	sub_CBA590	CEFCLinkMode::CEFCLinkMode
+sro_client	0xcbb0d0	sub_CBB0D0	CEFCLinkMode::CreateObject
+sro_client	0xcb9360	GetRuntimeType	CEFCLinkMode::GetRuntimeClass
+sro_client	0xcba5e0	Save	CEFCLinkMode::Save
+sro_client	0xcbb0f0	Load	CEFCLinkMode::Load
+sro_client	0xcb9370	Apply	CEFCLinkMode::ApplyLinks
+sro_client	0xcba630	sub_CBA630	CEFCProgram::CEFCProgram
+sro_client	0xcb9460	Destroy	CEFCProgram::~CEFCProgram
+sro_client	0xcbb1a0	sub_CBB1A0	CEFCProgram::CreateObject
+sro_client	0xcb9450	GetRuntimeType	CEFCProgram::GetRuntimeClass
+sro_client	0xcb9540	Save	CEFCProgram::Save
+sro_client	0xcb9560	Save	CEFCProgram::Load
+sro_client	0xcb94c0	CreateSourceList	CEFCProgram::Init
+sro_client	0xcbc240	Apply	CEFCProgram::Apply
+sro_client	0xcbe190	Constructor	CEFCViewMode::CEFCViewMode
+sro_client	0xcbe750	NewObject0x30	CEFCViewMode::CreateObject
+sro_client	0xcb95b0	GetRuntimeType	CEFCViewMode::GetRuntimeClass
+sro_client	0xcbb850	Save	CEFCViewMode::Save
+sro_client	0xcbe290	Save	CEFCViewMode::Load
+sro_client	0xcbb1c0	Apply	CEFCViewMode::Apply
+sro_client	0xcc2440	GetControllerMetadata	GetControllerName (CEFStoredObject.cpp)
+sro_client	0xcc2780	CreateController	CreateRegisteredController (CEFStoredObject.cpp)
+sro_client	0xcc2710	WriteRegisteredObject	SaveController (CEFStoredObject.cpp)
+sro_client	0xcc2380	SaveRenderState	operator<<(IEESaveArchive&, SEFRenderData&)
+sro_client	0xcc3400	LoadRenderState	operator>>(CJArchiveFm&, SEFRenderData&)
+sro_client	0xcc2270	SaveMeshReferences	operator<<(IEESaveArchive&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc21c0	SaveStoredObjectReference	operator<<(IEESaveArchive&, SEFRenderData&) (object name, inline)
+sro_client	0xcc32b0	LoadMeshReferences	operator>>(CJArchiveFm&, SEFRenderData&) (resource entry, inline)
+sro_client	0xcc2de0	LoadStoredObjectReference	operator>>(CJArchiveFm&, SEFRenderData&) (object name, inline)
+sro_client	0xcbcdc0	ResourceHandleSetClear	SEFRenderData::SResource::~SResource
+sro_client	0xcc33c0	InitRenderStates	SEFRenderData::SEFRenderData
+sro_client	0xca45f0	SaveSourceList	operator<<(IEESaveArchive&, CEEGlobalData&)
+sro_client	0xca85f0	LoadSourceList	operator>>(CJArchiveFm&, CEEGlobalData&)
+sro_client	0xcc4c20	CallStoredCallback0x8	SEERuntimeClass::CreateObject
+sro_client	0xcc2dc0	ScalarDeletingDestructor	CEFStoredObject::scalar_deleting_dtor
+sro_client	0xcb8d30	ReleaseToPool	CEFChunkObj<CEFStoredObject,512>::Recycle
+sro_client	0xcc3940	Allocate	CEFChunkObj<CEFStoredObject,512>::Allocate (CInstPool::Alloc)
+sro_client	0xcc3a00	sub_CC3A00	CEFChunkObj<CEFStoredObject,512>::Allocate (pool-binding wrapper)
+sro_client	0xcb8a00	Delete	CInstPool<CEFStoredObject>::Free
+sro_client	0xcba490	sub_CBA490	CEFCNormalTimeLoopLife::CEFCNormalTimeLoopLife
+sro_client	0xcba4b0	ScalarDeletingDestructor	CEFCNormalTimeLoopLife::scalar_deleting_dtor
+sro_client	0xcba4d0	sub_CBA4D0	CEFCNormalTimeLife::CEFCNormalTimeLife
+sro_client	0xcba4f0	ScalarDeletingDestructor	CEFCNormalTimeLife::scalar_deleting_dtor
+sro_client	0xcba550	ScalarDeletingDestructor	CEFCStaticEmit::scalar_deleting_dtor
+sro_client	0xcba5c0	ScalarDeletingDestructor	CEFCLinkMode::scalar_deleting_dtor
+sro_client	0xcba650	ScalarDeletingDestructor	CEFCProgram::scalar_deleting_dtor
+sro_client	0xcbe240	DeletingDestroy	CEFCViewMode::scalar_deleting_dtor
+sro_client	0xe0f8bc	off_E0F8BC	CEFCNormalTimeLoopLife::classCEFCNormalTimeLoopLife
+sro_client	0xe0f8cc	off_E0F8CC	CEFCNormalTimeLife::classCEFCNormalTimeLife
+sro_client	0xe0f8dc	off_E0F8DC	CEFCStaticEmit::classCEFCStaticEmit
+sro_client	0xe0f8ec	off_E0F8EC	CEFCLinkMode::classCEFCLinkMode
+sro_client	0xe0f8fc	off_E0F8FC	CEFCProgram::classCEFCProgram
+sro_client	0xe0f93c	off_E0F93C	CEFCViewMode::classCEFCViewMode
+sro_client	0x1119e28	dword_1119E28	g_EFControllerRegistry (SEFControllerRegistry)
+sro_client	0x1119eac	dword_1119EAC	g_bEFControllerMode
+sro_client	0x1114f40	dword_1114F40	CEFChunkObj<CEFStoredObject,512>::ms_pool
+sro_client	0xcbe4f0	GetParameterValueByName	CEEGlobalData::GetOrCreateValue
+sro_client	0xcbeda0	Construct	CEFCBAN::CEFCBAN
+sro_client	0xcbf5c0	NewObject0x24	CEFCBAN::CreateObject
+sro_client	0xcb95a0	GetTypeDescriptor	CEFCBAN::GetRuntimeClass
+sro_client	0xcbb780	Save	CEFCBAN::Save
+sro_client	0xcc0b70	Load	CEFCBAN::Load
+sro_client	0xcbee10	Apply	CEFCBAN::ApplyLinks
+sro_client	0xcbf630	DeletingDestroy	CEFCBAN::scalar_deleting_dtor
+sro_client	0xe0f92c	off_E0F92C	CEFCBAN::classCEFCBAN
 sro_client	0x535580	sub_535580	CIEventRuntimeObj::CIEventRuntimeObj
 sro_client	0x5354f0	sub_5354F0	CIEventRuntimeObj::~CIEventRuntimeObj
 sro_client	0x535640	sub_535640	CIEventRuntimeObj::CreateObject
