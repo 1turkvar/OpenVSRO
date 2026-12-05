@@ -23,7 +23,9 @@
 class CResObject;   // foreign resource descriptor (unported); only borrowed pointers are stored here
 class CAniMixer;    // foreign animation mixer (unported); pool-owned, stored at +0xF8
 class CRTModParticle; // the particle render modifier (m_paletteModifiers values)
-class CRTAnimation; // foreign runtime animation (unported); returned by FindOrCreateAnimation
+class CRTAnimation; // a runtime animation of the mixer; returned by FindOrCreateAnimation
+class CRTAniCyclic;
+class CRTAniOneShot;
 // The archive parameter of Load/SaveCompoundArchive is the ported CJArchiveFm; those two slots are
 // deferred, so the signature carries it as void* here to avoid pulling the file-manager header until
 // their bodies (which use the real CJArchiveFm) land.
@@ -169,7 +171,7 @@ public:
     virtual int    ActivateModSet(const LString* pName, DWORD dwValue);                   // slot 23
     virtual int    DeactivateModSet(const LString* pName);                                // slot 24
     virtual int    SetAuxiliaryValue(int value);                                          // slot 25
-    virtual void*  SetEmptyTypeSource(void* source);                                      // slot 26
+    virtual FogParameter* SetEmptyTypeSource(FogParameter* source);                       // slot 26
     virtual void   RefreshGeometryAndAnimation();                                         // slot 27 (DEFERRED)
     virtual int    GetAttachedOperationIndex(void* entry);                                // slot 28
     virtual int    QueueGeometryCommandTypeZero(void* geometry, float range, DWORD mode, float blend, DWORD flags); // slot 29
@@ -211,7 +213,7 @@ public:
     // --- new CCompoundObj slots 67..79 ---
     virtual int           AddResource(CResObject* resource, int lod, int flags);          // slot 67
     virtual void*         GetGeometryStorage();                                           // slot 68
-    virtual void*         GetResourceStorage();                                           // slot 69
+    virtual LMap<DWORD, CResObject*>::Type* GetResourceStorage();                         // slot 69
     virtual CResObject*   FindResourceByKey(DWORD key);                                   // slot 70
     virtual CResObject*   FindResourceByName(const LString& name, DWORD* outKey);         // slot 71
     virtual CRTModDriver* GetModDriver();                                                 // slot 72
@@ -234,6 +236,15 @@ public:
     void         AddAttachmentCallback(SCompoundCallbackView* callback); // 0xC31F80
     CRTGeometry* FindRuntimeGeometry(DWORD key);                      // 0xC1F720
     void         SetAlternateFlag(int on);                            // 0xC25410
+    // The mixer commands (queued command 6 / 7 / 0 / 1; nothing without a mixer). bMovement goes to the
+    // animation's +0x3C (its curve samples count as the object's movement).
+    void         SetAnimationRate(CRTAnimation* pAnimation, float fRate);                        // 0xC256A0
+    BOOL         PlayCyclicAnimationInState(int nState, CRTAniCyclic* pAnimation, float fWeight,
+                                            DWORD dwBlendTime, float fRate, DWORD bMovement);    // 0xC256D0
+    BOOL         PlayCyclicAnimation(CRTAniCyclic* pAnimation, float fWeight, DWORD dwBlendTime,
+                                     float fRate, DWORD bMovement);                               // 0xC25730
+    BOOL         PlayOneShotAnimation(CRTAniOneShot* pAnimation, DWORD dwFadeInTime, DWORD dwFadeOutTime,
+                                      float fRate, DWORD bMovement);                             // 0xC25780
     int          InvokeAttachedCallback(int event);                   // 0xC257D0
     int          HasAnyTrailSource();                                 // 0xC25910
     unsigned int RefreshAfterimageFlag();                             // 0xC25940
@@ -258,6 +269,13 @@ public:
     void         UpdateNodeRotations(int dt);                         // 0xC2F850 (DEFERRED)
     void         BindAfterimageEndpoints();                           // 0xC2F4C0 (DEFERRED)
     int          RemoveResource(DWORD dwKey);                                   // 0xC307F0
+    // The afterimage draws (CObjRendererVS): the projected (28-byte, flags bit 0) trails with screen-space
+    // second texture coordinates, then the plain (20-byte) trails with their own render states.
+    void         RenderProjectedOverlays();                           // 0xC30D50
+    void         RenderOverlays();                                    // 0xC30FA0
+    // A fog-override model (m_emptyType bit 0): apply its fog to the device and the renderer;
+    // *pFogParameter receives m_emptyParameter either way.
+    void         ApplyFogState(DWORD* pFogParameter);                 // 0xC31450
     BOOL         StartAfterimage(unsigned channel, DWORD resourceKey, DWORD lifetime, DWORD arg5, DWORD arg6, DWORD arg7, int colored); // 0xC2FCF0 (DEFERRED)
     unsigned int UpdateAfterimageChannel(unsigned int channel, unsigned int dt); // 0xC328A0 (DEFERRED)
     unsigned int UpdateAfterimages(unsigned int dt);                  // 0xC331F0 (DEFERRED)
@@ -311,7 +329,7 @@ public:
     BYTE                 m_trailPositionActive[2];         // +0x1DA
     SCCompoundObjAfterimageElem* m_pTrails[2];  // +0x1DC lazy new(0xB8)
     DWORD                m_auxiliaryValue;      // +0x1E4
-    void*                m_pEmptyTypeSource;    // +0x1E8
+    FogParameter*        m_pEmptyTypeSource;    // +0x1E8 the fog of a fog-override model (m_emptyType bit 0)
     BYTE                 m_movementEnabled;     // +0x1EC
     BYTE                 m_pad1ED[3];           // +0x1ED
     DWORD                m_field1F0;            // +0x1F0

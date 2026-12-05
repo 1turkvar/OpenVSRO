@@ -10,8 +10,6 @@ static const char kSrcFile[] =
     "D:\\Project\\SilkroadOnline\\TOOLS & PLUGINS\\SimpleViewer\\objengine\\RTModSound.cpp";
 
 // ---- unported foreign helpers this modifier calls (addresses in comments) --------------------------
-// 0xC77470: insert a track record into the registry map (fills a pair node at pOutPair).
-extern void* (__thiscall* RegisterSoundTrack_C77470)(void* pRegistry, void* pOutPair, void* pRecord);
 
 // The animated mesh/material subobject m_field04 points to (only the listener parameter is read).
 struct SoundMeshView
@@ -43,14 +41,6 @@ struct SoundContextView
 C_ASSERT(offsetof(SoundContextView, name)     == 0xD4);
 C_ASSERT(offsetof(SoundContextView, pDevice)  == 0xF8);
 C_ASSERT(offsetof(SoundContextView, key)      == 0x120);
-
-// The registry record slot 9 builds for each track (key, owner, index).
-struct SoundTrackRecord
-{
-    int key;      // = track->key
-    int owner;    // = this
-    int index;    // track index
-};
 
 // A checked pointer-vector iterator image ({container, cursor}) used by AdvanceIterator.
 struct CheckedIter
@@ -121,7 +111,7 @@ int CRTModSound::Reserved02(int)
 }
 
 // 0xC840C0 (vslot 7)
-int CRTModSound::Reserved07(int)
+int CRTModSound::Reserved07()
 {
     const SoundMeshView* pMesh = reinterpret_cast<const SoundMeshView*>(m_field04);
     int k = 0;
@@ -173,21 +163,19 @@ int CRTModSound::Reserved08(int index)
 }
 
 // 0xC84240 (vslot 9)
-int CRTModSound::Reserved09(int pRegistry)
+int CRTModSound::Reserved09(CRTModRegistry* pRegistry)
 {
-    int index = 0;
+    DWORD index = 0;
     for (LVector<SndTrack*>::Type::iterator it = m_pSndSet->Tracks.begin();
          it != m_pSndSet->Tracks.end(); ++it, ++index)
     {
         SndTrack* pTrack = *it;
         if (pTrack)
         {
-            SoundTrackRecord record;
-            record.key   = pTrack->m_id;
-            record.owner = reinterpret_cast<int>(this);
-            record.index = index;
-            char outPair[12];
-            RegisterSoundTrack_C77470(reinterpret_cast<void*>(pRegistry), outPair, &record);
+            SRTModRegistryEntry entry;
+            entry.modifier = this;
+            entry.index = index;
+            pRegistry->insert(CRTModRegistry::value_type(pTrack->m_id, entry));   // 0xC77470
         }
     }
     return 0;

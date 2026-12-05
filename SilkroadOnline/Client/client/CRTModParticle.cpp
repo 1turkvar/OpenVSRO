@@ -616,26 +616,6 @@ BOOL ParticleEntry::InitRuntimeEffect(int selector, const LString* effectName, c
     return TRUE;
 }
 
-// The external registry (slot 9 argument) is a pooled multimap<DWORD, {CRTModParticle*, index}> we do
-// not own. We model the stored value/pair and insert through the tree's typed __thiscall insert; the
-// 0x0C-byte iterator result is a scratch output.
-struct SParticleRegistryValue
-{
-    CRTModParticle* owner;     // +0x00
-    DWORD           entryIndex;// +0x04
-};
-struct SParticleRegistryPair
-{
-    DWORD                  key;    // +0x00
-    SParticleRegistryValue value;  // +0x04
-};
-C_ASSERT(sizeof(SParticleRegistryPair) == 0x0C);
-
-
-
-// 0xC77470: std::multimap::insert for the external particle registry (receiver = the registry tree).
-extern void* (__thiscall* ParticleRegistry_Insert)(void* registry, void* outIterator, const SParticleRegistryPair* value);
-
 // ==================================================================================================
 // CRTModParticle
 // ==================================================================================================
@@ -763,7 +743,7 @@ int CRTModParticle::Reserved02(int delta)
 }
 
 // slot 3 (0xC76BE0): threshold-gated per-entry render.
-int CRTModParticle::Reserved03(int)
+int CRTModParticle::Reserved03()
 {
     if (MeetsContextThreshold())
     {
@@ -783,7 +763,7 @@ int CRTModParticle::Reserved06(int)
 }
 
 // slot 7 (0xC76A90): release every entry that has become disabled.
-int CRTModParticle::Reserved07(int)
+int CRTModParticle::Reserved07()
 {
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
         AsEntry(*it)->ReleaseIfDisabled();
@@ -800,26 +780,21 @@ int CRTModParticle::Reserved08(int index)
 }
 
 // slot 9 (0xC778A0): register {entry.registryKey, this, index} for every entry into the external tree.
-int CRTModParticle::Reserved09(int registry)
+int CRTModParticle::Reserved09(CRTModRegistry* pRegistry)
 {
-    int index = 0;
+    DWORD index = 0;
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it, ++index)
     {
-        ParticleEntry* entry = AsEntry(*it);
-
-        SParticleRegistryPair pair;
-        pair.key = entry->registryKey;
-        pair.value.owner = this;
-        pair.value.entryIndex = static_cast<DWORD>(index);
-
-        BYTE iteratorResult[0x0C];
-        ParticleRegistry_Insert(reinterpret_cast<void*>(registry), iteratorResult, &pair);
+        SRTModRegistryEntry entry;
+        entry.modifier = this;
+        entry.index = index;
+        pRegistry->insert(CRTModRegistry::value_type(AsEntry(*it)->registryKey, entry));   // 0xC77470
     }
     return 0;
 }
 
 // slot 10 (0xC76AF0): threshold-gated; release/detach every active, unattached entry.
-int CRTModParticle::Reserved10(int)
+int CRTModParticle::Reserved10()
 {
     if (MeetsContextThreshold())
     {
@@ -834,7 +809,7 @@ int CRTModParticle::Reserved10(int)
 }
 
 // slot 12 (0xC76CB0): stop every entry whose runtime is not already finished.
-int CRTModParticle::Reserved12(int)
+int CRTModParticle::Reserved12()
 {
     for (LVector<CEffectParticle*>::Type::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
     {

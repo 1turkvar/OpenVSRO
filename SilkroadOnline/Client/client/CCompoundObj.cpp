@@ -10,9 +10,15 @@
 #include "GFXFileManager/JArchiveFm.h"  // CJArchiveFm: the ported buffered file reader/writer
 #include "ResourceMgr.h"                // CResourceMgr: the resource-object cache
 #include "CResObject.h"                 // the resource objects (cache reference count)
+#include "CPrimMtrl.h"                  // a resource material's texture readiness
+#include "FogParameter.h"               // the fog of a fog-override model (ApplyFogState)
+#include "IObjRenderer.h"               // the renderer's fog (ApplyFogState)
 #include "IResObject.h"
 #include "SAttachmentInfo.h"              // GetAttachmentInfo (the attachment kind)
 #include "CPrimAnimation.h"               // a resource's animations (m_loaded)
+#include "CAniMixer.h"                   // m_pMixer (g_poolAniMixer)
+#include "CRTAniCyclic.h"
+#include "CRTAniOneShot.h"
 #include "SCompoundFileHeader.h"        // the .cpd header; ReadAndValidateCompoundHeader (0xC27FD0)
 #include "JmxvFileHeader.h"             // ReadJmxvFileHeader: the shared header check
 #include <new>                        // placement new over a pooled block (inlined by CMemPool::New)
@@ -113,9 +119,6 @@ extern CMemPool<0x5330303030350000ui64, CRTModDriver,  1000, 1> g_modDriverPool;
 // The particle modifiers of m_paletteModifiers: g_modParticlePool (CRTModParticle.h; Delete inlined in
 // 0xC2BD20 / 0xC29050).
 
-extern char g_aniMixerPool;   // 0x11141B0  CMemPool<...,CAniMixer,1000,1> block
-extern CAniMixer* (__thiscall* PoolAllocAniMixer)(void* pool);                 // 0xC28280
-extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  // 0xC28EF0
 
 // --------------------------------------------------------------------------------------------------
 // Other foreign bindings (typed __thiscall function pointers; the raw pool-return/manager helpers are
@@ -125,42 +128,22 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 
 
-extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
-extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
-extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
 
-extern void  (__thiscall* ModDriver_UpdateInactive)(CRTModDriver* driver, int leftover); // 0xC45080
 
 extern void  UpdateCompoundPhysiqueState_C526E0(CCompoundObj* self, BOOL predicate);        // 0xC526E0
 extern void  EmitCompoundParticles_C0D720(int count, CCompoundObj* self, void* geometryMap, int zero, float scale); // 0xC0D720
-
-extern int   (__thiscall* FxMgr_EnsureRuntimeModPalette)(CFxModManager* mgr, DWORD key, CResObject* res); // 0xC80140
 
 extern int   (__thiscall* Geometry_TestIntersection)(CRTGeometry* geom, int a, int b, int c, int d); // 0xC337F0
 
 // Queued-command dispatch helpers (transitive through ProcessQueuedCommands). Types 0/1/6/7 take the
 // compound object as receiver; types 2/3/5 take the animation mixer.
-extern void (__thiscall* Cmd_ApplyType0)(CCompoundObj* self, CRTGeometry* geom, float range, DWORD mode, float blend, DWORD flags); // 0xC25730
-extern void (__thiscall* Cmd_ApplyType1)(CCompoundObj* self, CRTGeometry* geom, DWORD param0, DWORD param1, float blend, DWORD flags); // 0xC25780
-extern void (__thiscall* Cmd_ApplyType6)(CCompoundObj* self, CRTGeometry* geom, float weight);                                       // 0xC256A0
-extern void (__thiscall* Cmd_ApplyType7)(CCompoundObj* self, DWORD resource, CRTGeometry* geom, float range, DWORD mode, float blend, DWORD flags); // 0xC256D0
-extern void (__thiscall* Mixer_ApplyType2)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC529D0
-extern void (__thiscall* Mixer_ApplyType5)(CAniMixer* mixer, CRTGeometry* geom, DWORD param); // 0xC53BF0
-extern void (__thiscall* Mixer_ApplyType3)(CAniMixer* mixer, int stopFilter, DWORD resourceFilter); // 0xC53C90
 
 // --------------------------------------------------------------------------------------------------
 // Additional foreign bindings used by the 17 heavy methods below.
 // --------------------------------------------------------------------------------------------------
 
 // Animation mixer creation / binding (receiver m_pMixer).
-extern void* (__thiscall* Mixer_CreateAnimationByName)(CAniMixer* mixer, DWORD key, const LString& name, int arg4, CRTSkeleton* skeleton); // 0xC551A0
-extern void* (__thiscall* Mixer_CreateAnimationFromPrimitive)(CAniMixer* mixer, DWORD key, void* primitive, CRTSkeleton* skeleton);      // 0xC550D0
-extern void  (__thiscall* Mixer_BindAnimationSockets)(CAniMixer* mixer, CRTSkeleton* skeleton);    // 0xC53A90
-extern void  (__thiscall* Mixer_RemoveAnimation)(CAniMixer* mixer, DWORD key, void* animation);    // 0xC53AE0
 
-// FX manager (receiver &m_fxManager).
-extern BOOL (__thiscall* FxMgr_InitializeFxModManager)(CFxModManager* mgr, CCompoundObj* owner);   // 0xC80050
-extern int  (__thiscall* FxMgr_RemoveFxResource)(CFxModManager* mgr, DWORD id);                    // 0xC7DA80
 
 // Afterimage trail construction + spline helpers (receiver the raw trail block / the spline sub-object).
 
@@ -342,7 +325,7 @@ void CCompoundObj::Clear()
     }
     if (m_pMixer)
     {
-        PoolFreeAniMixer(&g_aniMixerPool, m_pMixer);
+        g_poolAniMixer.Delete(m_pMixer);
         m_pMixer = NULL;
     }
     if (m_pModDriver)
@@ -396,7 +379,7 @@ int CCompoundObj::ReturnNoSpecialObject() { return 0; }
 // slot 68 (0xC1F0F0)
 void* CCompoundObj::GetGeometryStorage() { return &m_geometry; }
 // slot 69 (0xC1F100)
-void* CCompoundObj::GetResourceStorage() { return &m_resources; }
+LMap<DWORD, CResObject*>::Type* CCompoundObj::GetResourceStorage() { return &m_resources; }
 // slot 72 (0xC1F110)
 CRTModDriver* CCompoundObj::GetModDriver() { return m_pModDriver; }
 // slot 66 (0xC25930) - returns the raw mask, not a normalized bool.
@@ -482,16 +465,66 @@ void CCompoundObj::SetNormalizedLod(float normalized, int forced)
     float clamped = normalized;
     if (clamped < 0.0f) clamped = 0.0f;
     if (clamped > 1.0f) clamped = 1.0f;
-    int newIndex = (int)(clamped * 4.0f);
-    if (forced || newIndex != m_lodIndex)
+    if (forced || clamped != m_lodNormalized)
     {
         m_lodNormalized = clamped;
-        m_lodIndex = newIndex;
+        m_lodIndex = (int)(clamped * 4.0f);
+        if (m_pMixer)
+            m_pMixer->SetFrameSkipLevel(m_lodIndex);   // 0xC52A70
     }
 }
 
+// 0xC256A0
+void CCompoundObj::SetAnimationRate(CRTAnimation* pAnimation, float fRate)
+{
+    if (m_pMixer && pAnimation)
+        pAnimation->SetPlaybackRate(fRate);   // 0xC72FD0
+}
+
+// 0xC256D0
+BOOL CCompoundObj::PlayCyclicAnimationInState(int nState, CRTAniCyclic* pAnimation, float fWeight,
+                                              DWORD dwBlendTime, float fRate, DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayCyclic(pAnimation, fWeight, dwBlendTime, fRate);   // 0xC55360
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->m_field3C = bMovement;
+    if (nState != 1)
+        pPlaying->SetState(1);   // 0xC73140
+    return TRUE;
+}
+
+// 0xC25730
+BOOL CCompoundObj::PlayCyclicAnimation(CRTAniCyclic* pAnimation, float fWeight, DWORD dwBlendTime, float fRate,
+                                       DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayCyclic(pAnimation, fWeight, dwBlendTime, fRate);   // 0xC55360
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->m_field3C = bMovement;
+    return TRUE;
+}
+
+// 0xC25780
+BOOL CCompoundObj::PlayOneShotAnimation(CRTAniOneShot* pAnimation, DWORD dwFadeInTime, DWORD dwFadeOutTime,
+                                        float fRate, DWORD bMovement)
+{
+    if (!m_pMixer)
+        return FALSE;
+    CRTAnimation* pPlaying = m_pMixer->PlayOneShot(pAnimation, dwFadeInTime, dwFadeOutTime);   // 0xC554E0
+    if (!pPlaying)
+        return FALSE;
+    pPlaying->SetPlaybackRate(fRate);   // 0xC72FD0
+    pPlaying->m_field3C = bMovement;
+    return TRUE;
+}
+
 // slot 26 (0xC259D0). Store the empty-type source; set/clear emptyType bit 0.
-void* CCompoundObj::SetEmptyTypeSource(void* source)
+FogParameter* CCompoundObj::SetEmptyTypeSource(FogParameter* source)
 {
     m_pEmptyTypeSource = source;
     if (source) m_emptyType |= 0x1u; else m_emptyType &= ~0x1u;
@@ -769,7 +802,7 @@ CResObject* CCompoundObj::FindResourceByName(const LString& name, DWORD* outKey)
 BOOL CCompoundObj::CreateModDriver()
 {
     m_pModDriver = g_modDriverPool.New();
-    if (!m_pModDriver->SetModDriverSources(&m_fxManager, reinterpret_cast<CRTAniMixer*>(m_pMixer)))
+    if (!m_pModDriver->SetModDriverSources(&m_fxManager, m_pMixer))
     {
         g_modDriverPool.Delete(m_pModDriver);
         m_pModDriver = NULL;
@@ -799,8 +832,8 @@ int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
     bool needMixer = !vecAnimations.empty() && resource->m_pSkeleton && !m_pMixer;
     if (needMixer)
     {
-        m_pMixer = PoolAllocAniMixer(&g_aniMixerPool);
-        Mixer_InitializePhysique(m_pMixer, this);
+        m_pMixer = g_poolAniMixer.New();
+        m_pMixer->BindCompoundObject(this);
         // The original treats init failure as the only path that releases the mixer; the recovered
         // helper has no distinct false return in the dump body, so initialization is taken to succeed.
     }
@@ -829,7 +862,7 @@ int CCompoundObj::ReleaseEmptyAnimationControllers()
     }
     if (m_pMixer && !m_pSkeleton)
     {
-        PoolFreeAniMixer(&g_aniMixerPool, m_pMixer);
+        g_poolAniMixer.Delete(m_pMixer);
         m_pMixer = NULL;
     }
     RefreshResourceFlags();
@@ -936,7 +969,7 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
     }
 
     // Ensure the FX-manager runtime palette for this resource.
-    if (!FxMgr_EnsureRuntimeModPalette(&m_fxManager, key, resource))
+    if (!m_fxManager.EnsureRuntimeModPalette(key, resource))
         return -1;
 
     // Finally publish the resource pointer and return the key.
@@ -1015,11 +1048,18 @@ void CCompoundObj::ComputeGeometryBounds(float* outBounds)
         it->second->CalculateTransformedBounds(outBounds, m_pTransform);
 }
 
-// slot 38 (0xC2A8C0). Short-circuit false when any geometry/lod mesh's referenced animation is not ready.
-// The readiness query is part of the deferred render-ready path; model the conservative true result
-// (every geometry currently ready) until that wave lands.
+// slot 38 (0xC2A8C0). FALSE while any material of any geometry's material set still waits for its texture.
 int CCompoundObj::AreAllGeometryBuffersReady()
 {
+    for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
+    {
+        CRTGeometry* geom = it->second;
+        for (int nMaterial = 0; nMaterial < geom->m_resource->GetMaterialCount(geom->m_materialSet); ++nMaterial)
+        {
+            if (!geom->m_resource->GetMaterial(geom->m_materialSet, nMaterial)->IsTextureReady())   // 0xBF82A0
+                return 0;
+        }
+    }
     return 1;
 }
 
@@ -1111,13 +1151,14 @@ void CCompoundObj::ProcessQueuedCommands()
         const SCCompoundObjCommandElem& c = *it;
         switch (c.type)
         {
-        case 0: Cmd_ApplyType0(this, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
-        case 1: Cmd_ApplyType1(this, c.geometry, c.field0C, c.field10, c.blendOrWeight, c.flags); break;
-        case 2: Mixer_ApplyType2(m_pMixer, c.geometry, c.field0C); break;
-        case 3: Mixer_ApplyType3(m_pMixer, c.stopFilter, c.resourceFilter); break;
-        case 5: Mixer_ApplyType5(m_pMixer, c.geometry, c.field0C); break;
-        case 6: Cmd_ApplyType6(this, c.geometry, c.blendOrWeight); break;
-        case 7: Cmd_ApplyType7(this, c.resourceFilter, c.geometry, c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
+        case 0: PlayCyclicAnimation(reinterpret_cast<CRTAniCyclic*>(c.geometry), c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
+        case 1: PlayOneShotAnimation(reinterpret_cast<CRTAniOneShot*>(c.geometry), c.field0C, c.field10, c.blendOrWeight, c.flags); break;
+        // Commands 2 and 5 carry the animation in the geometry slot.
+        case 2: m_pMixer->SyncToCycleAndFadeOut(reinterpret_cast<CRTAniCyclic*>(c.geometry), c.field0C); break;
+        case 3: m_pMixer->StopAnimations(c.stopFilter, c.resourceFilter); break;
+        case 5: m_pMixer->StopOneShot(reinterpret_cast<CRTAnimation*>(c.geometry), c.field0C); break;
+        case 6: SetAnimationRate(reinterpret_cast<CRTAnimation*>(c.geometry), c.blendOrWeight); break;
+        case 7: PlayCyclicAnimationInState((int)c.resourceFilter, reinterpret_cast<CRTAniCyclic*>(c.geometry), c.range, c.rangeMode, c.blendOrWeight, c.flags); break;
         default: break;
         }
     }
@@ -1348,7 +1389,7 @@ void CCompoundObj::ResetActivePaletteModifiers()
     {
         CRTGeometry* geom = FindRuntimeGeometry(it->first);
         if (reinterpret_cast<SCompoundGeometryView*>(geom)->visible)
-            it->second->Reserved03(0);   // slot 3: render the entries
+            it->second->Reserved03();   // slot 3: render the entries
     }
 }
 
@@ -1523,10 +1564,10 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
             double stepDelta = 0.0;
             if (m_pMixer)
             {
-                stepDelta = (double)Mixer_Update(m_pMixer, step);
+                stepDelta = (double)m_pMixer->Update(step);
                 if (active)
                 {
-                    Mixer_UpdateTransform(m_pMixer, step, intermediate);
+                    m_pMixer->ApplyAnimations(step, intermediate);
                     UpdateAfterimages(step);
                 }
             }
@@ -1580,7 +1621,7 @@ double CCompoundObj::Update(int dt, int active, float emissionScale)
     }
 
     if (m_pModDriver)
-        ModDriver_UpdateInactive(m_pModDriver, leftover);
+        m_pModDriver->StopUnfinishedParticles();   // 0xC45080
     DrainAttachedCallbacks();
     return accumulated;
 }
@@ -1648,7 +1689,7 @@ void CCompoundObj::RefreshGeometryAndAnimation()
     SetNormalizedLod(m_savedLod, 1);
 
     if (m_pSkeleton && m_pMixer)
-        Mixer_BindAnimationSockets(m_pMixer, m_pSkeleton);
+        m_pMixer->BindAnimationTargets(m_pSkeleton);
 
     BindAfterimageEndpoints();
 
@@ -1694,7 +1735,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
             if (animation->m_loaded)
             {
                 RemoveQueuedCommandsForResource(dwKey, animation);
-                Mixer_RemoveAnimation(m_pMixer, dwKey, animation);
+                m_pMixer->RemoveAnimation(dwKey, animation);
             }
         }
     }
@@ -1731,7 +1772,7 @@ int CCompoundObj::RemoveResource(DWORD dwKey)
     }
 
     RemovePaletteModifier(dwKey);
-    return FxMgr_RemoveFxResource(&m_fxManager, dwKey);
+    return m_fxManager.RemovePalette(dwKey);
 }
 
 // ==================================================================================================
@@ -1751,7 +1792,7 @@ void* CCompoundObj::FindOrCreateAnimation(DWORD key, const LString& name, int ar
     DWORD animation = geom->FindNamedGeometryValueA(name, (DWORD)arg4);
     if (!animation)
     {
-        animation = reinterpret_cast<DWORD>(Mixer_CreateAnimationByName(m_pMixer, key, name, arg4, m_pSkeleton));
+        animation = reinterpret_cast<DWORD>(m_pMixer->CreateAnimation(key, name, (DWORD)arg4, m_pSkeleton));
         if (animation)
             geom->SetNamedGeometryCacheValueA(name, (DWORD)arg4, animation);
     }
@@ -1767,7 +1808,7 @@ void* CCompoundObj::SetGeometryAnimation(DWORD key, void* primitive)
     CRTGeometry* geom = FindRuntimeGeometry(key);
     if (!geom)
         return NULL;
-    return Mixer_CreateAnimationFromPrimitive(m_pMixer, key, primitive, m_pSkeleton);
+    return m_pMixer->CreatePrimitiveAnimation(key, static_cast<CPrimAnimation*>(primitive), m_pSkeleton);
 }
 
 // slot 41 (0xC2F460). Clear, copy the general-info fields (flags, name, two ints), then initialize the
@@ -1780,7 +1821,150 @@ int CCompoundObj::ApplyGeneralInfo(const void* info)
     m_generalInfo.name.assign(src->name, 0, LString::npos);
     m_generalInfo.fieldA = src->fieldA;
     m_generalInfo.fieldB = src->fieldB;
-    return FxMgr_InitializeFxModManager(&m_fxManager, this) != 0;
+    return m_fxManager.InitializeFxModManager(this) != 0;
+}
+
+// A float render-state value (D3DRS_FOG*) as the DWORD the device takes.
+static DWORD RenderStateFloatBits(float fValue)
+{
+    DWORD dwBits;
+    memcpy(&dwBits, &fValue, sizeof(dwBits));
+    return dwBits;
+}
+
+// The two afterimage vertex formats (SCCompoundObjAfterimageElem::vertices, flags bit 0 selects).
+struct STrailVertex20                  // D3DFVF_XYZ | D3DFVF_TEX1
+{
+    float pos[3];                      // +0x00
+    float u, v;                        // +0x0C
+};
+C_ASSERT(sizeof(STrailVertex20) == 20);
+struct STrailVertex28                  // the projected trail: a second, screen-space texture coordinate
+{
+    float pos[3];                      // +0x00
+    float u, v;                        // +0x0C
+    float screenU, screenV;            // +0x14  rebuilt by RenderProjectedOverlays every draw
+};
+C_ASSERT(sizeof(STrailVertex28) == 28);
+
+// 0xC30D50
+void CCompoundObj::RenderProjectedOverlays()
+{
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        if (!m_trailEnabled[channel])
+            continue;
+        SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+        if (!trail || !(trail->flags & 1) || !trail->primitiveCount)
+            continue;
+
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, trail->fieldA8);       // 0x471360
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, trail->fieldA4);
+        g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(trail->field10));   // the trail texture
+
+        // World transform, then world * view-projection into the global scratch matrix.
+        STrailVertex28* vertex = static_cast<STrailVertex28*>(trail->vertices);
+        D3DXMATRIX* pWorldViewProjection = static_cast<D3DXMATRIX*>(g_GlobalObj.m_pBlock192);
+        const D3DXMATRIX* pWorld = static_cast<const D3DXMATRIX*>(GetTransform());   // slot 6
+        g_RStateMgr.m_pTransformCache->matWorld = *pWorld;
+        g_RStateMgr.m_pDevice->SetTransform(D3DTS_WORLD, pWorld);
+        D3DXMatrixMultiply(pWorldViewProjection, static_cast<const D3DXMATRIX*>(GetTransform()),
+                           g_GlobalObj.m_pViewProjection);   // 0xAA37F1
+
+        // Each strip vertex gets its projected screen position (scaled by 0.9) as texture coordinates.
+        const D3DXMATRIX& m = *pWorldViewProjection;
+        for (DWORD i = 0; i < trail->primitiveCount + 2; ++i, ++vertex)
+        {
+            const float x = m._11 * vertex->pos[0] + m._21 * vertex->pos[1] + m._31 * vertex->pos[2] + m._41;
+            const float y = m._22 * vertex->pos[1] + vertex->pos[0] * m._12 + vertex->pos[2] * m._32 + m._42;
+            const float w = m._13 * vertex->pos[0] + m._23 * vertex->pos[1] + vertex->pos[2] * m._33 + m._43;
+            const float sx = x / w * 0.9f;
+            const float sy = y / w * 0.9f;
+            vertex->screenU = sx * 0.5f + 0.5f;
+            vertex->screenV = 1.0f - (sy * 0.5f + 0.5f);
+        }
+
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, trail->primitiveCount, trail->vertices,
+                                    sizeof(STrailVertex28));   // 0x478620
+    }
+}
+
+// 0xC30FA0
+void CCompoundObj::RenderOverlays()
+{
+    BOOL bDrawn = FALSE;
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        if (!m_trailEnabled[channel])
+            continue;
+        SCCompoundObjAfterimageElem* trail = m_pTrails[channel];
+        if (!trail || (trail->flags & 1) || !trail->primitiveCount)
+            continue;
+
+        bDrawn = TRUE;
+        g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_RStateMgr.SetRenderState(D3DRS_LIGHTING, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_ZENABLE, FALSE);
+        g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        g_RStateMgr.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        g_RStateMgr.SetTexture(0, reinterpret_cast<IDirect3DBaseTexture9*>(trail->field10));   // the trail texture
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetRenderState(D3DRS_DESTBLEND, trail->fieldA8);
+        g_RStateMgr.SetRenderState(D3DRS_TEXTUREFACTOR, trail->fieldA4);
+        g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+        g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
+        g_RStateMgr.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, trail->primitiveCount, trail->vertices,
+                                    sizeof(STrailVertex20));   // 0x478620
+    }
+
+    if (!bDrawn)
+        return;
+
+    // Back to the mesh passes' states.
+    g_RStateMgr.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+    g_RStateMgr.SetRenderState(D3DRS_LIGHTING, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_FOGENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    g_RStateMgr.SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+    g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    g_RStateMgr.SetRenderState(D3DRS_ZENABLE, TRUE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    g_RStateMgr.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    g_RStateMgr.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    g_RStateMgr.SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
+    g_RStateMgr.SetTexture(0, NULL);
+    g_RStateMgr.SetTexture(1, NULL);
+}
+
+// 0xC31450
+void CCompoundObj::ApplyFogState(DWORD* pFogParameter)
+{
+    if (m_emptyType & 1)
+    {
+        const FogParameter* pFog = m_pEmptyTypeSource;
+        g_RStateMgr.SetRenderState(D3DRS_FOGCOLOR, pFog->dwColor);
+        g_RStateMgr.SetRenderState(D3DRS_FOGSTART, RenderStateFloatBits(pFog->fNear));
+        g_RStateMgr.SetRenderState(D3DRS_FOGEND, RenderStateFloatBits(pFog->fFar));
+        g_RStateMgr.SetRenderState(D3DRS_FOGDENSITY, RenderStateFloatBits(pFog->fDensity));
+        g_GlobalObj.GetRenderer()->SetFog(pFog->fNear, pFog->fFar, pFog->fDensity);   // slot 14
+        if (pFog->bEnable)
+            g_GlobalObj.GetRenderer()->SetHeightFog(pFog->afExtra[0], pFog->afExtra[1], pFog->afExtra[2],
+                                                    pFog->afExtra[3]);   // slot 15
+        else
+            g_GlobalObj.GetRenderer()->SetHeightFog(0.0f, 999999.0f, 1.0f, 0.0f);
+    }
+    *pFogParameter = m_emptyParameter;
 }
 
 // slot 51 (0xC30C20). Find or pool-create the palette for the resource id (initializing a new one),

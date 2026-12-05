@@ -29,7 +29,7 @@ class CPrimTexture;                     // CPrimTexture.h: a lightmap range's te
 struct IDirect3DTexture9;
 struct SCRTGeometryCacheElem;
 struct SCRTGeometryBatchElem;
-struct SCRTGeometryMaterialResourceElem;
+class CPrimMtrl;                        // a resource material (CPrimMtrl.h)
 struct IDirect3DBaseTexture9;
 struct SCRTGeometryEffectElem;
 class CResObject;
@@ -130,6 +130,16 @@ C_ASSERT(sizeof(SCRTGeometryCacheElem) == 0x50);
 // --------------------------------------------------------------------------------------------------
 struct SCRTGeometryBatchElem
 {
+    // The CPU geometry data stream (objengine\RTGeomDS.cpp), filled by CRTGeometry::RebuildGeometryDataStreams.
+    // 0xC647B0: free both CPU buffers; the used counts 0.
+    void ReleaseCpuBuffers();
+    // 0xC64860: size the CPU buffers for every mesh of the batch (their mesh blocks' vertices and whole
+    // triangles; asserts both are non-zero), the blend parameter 0. Returns 1.
+    int  AllocateCpuBuffers();
+    // 0xC649A0: append pMesh's mesh-block vertices at *pVertexOffset and its indices (rebased by the
+    // vertex offset) at *pIndexOffset, record the offsets in the mesh and its block, advance both.
+    void AppendMeshGeometry(CRTMesh* pMesh, DWORD* pVertexOffset, int* pIndexOffset);
+
     DWORD  vertexBlendParam;                                   // +0x00  ctor sets 0xFFFFFFFF (-1)
     DWORD  field04;                                            // +0x04
     DWORD  vertexCapacity;                                     // +0x08
@@ -145,7 +155,7 @@ struct SCRTGeometryBatchElem
     float  specular[4];                                        // +0x54  source material +0x30..0x3C
     float  field64[4];                                         // +0x64  ctor 0,0,0,1
     float  power;                                              // +0x74  ctor 10, then source material +0x50
-    DWORD  materialHandle;                                     // +0x78  BF8280 result: the material's texture
+    IDirect3DTexture9* pTexture;                               // +0x78  the material's texture (CPrimMtrl::GetTexture)
     DWORD  dwMaterialFlags;                                    // +0x7C  source material +0x70 (CObjRenderer MTRL_*)
 };
 C_ASSERT(offsetof(SCRTGeometryBatchElem, meshes) == 0x18);
@@ -158,23 +168,6 @@ C_ASSERT(sizeof(SCRTGeometryBatchElem) == 0x80);
 // Borrowed foreign-object prefix views (not owners of the foreign storage; only accessed offsets are
 // modelled, DWORD arrays preserve the unexamined scalar regions).
 // --------------------------------------------------------------------------------------------------
-
-struct SCRTGeometryMaterialResourceElem
-{
-    DWORD field00, field04, field08;                          // +0x00..0x0B
-    void* rendererMaterial;                                   // +0x0C  BF8280 dispatches at pointee+0x50
-    float diffuse[4];                                         // +0x10
-    DWORD field20[4];                                         // +0x20..0x2F
-    float specular[4];                                        // +0x30
-    DWORD field40[4];                                         // +0x40..0x4F
-    float power;                                              // +0x50
-    DWORD field54[7];                                         // +0x54..0x6F
-    DWORD dwMaterialFlags;                                    // +0x70  CObjRenderer / CObjRendererVS MTRL_*
-};
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, diffuse) == 0x10);
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, specular) == 0x30);
-C_ASSERT(offsetof(SCRTGeometryMaterialResourceElem, power) == 0x50);
-C_ASSERT(sizeof(SCRTGeometryMaterialResourceElem) == 0x74);
 
 // Owned modifier-data object (0x58) installed on the owner; built by the 0x70000 factory (C0B460),
 // filled by C5D550, released by C061E0.

@@ -2037,6 +2037,8 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTGeometry.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAniOneShot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CAniMixer.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CRTAniCyclic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTBranch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTSocket.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTSkeleton.obj \
@@ -2078,6 +2080,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPrimSoundDesc.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IPrim.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrim.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMtrlSet.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimAnimation.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\Animation.obj \
@@ -2086,6 +2089,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimNode.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimBranch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimSound.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CWaveFile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPrimMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\GeoSubBlock.obj \
@@ -2142,9 +2146,12 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNavigatedObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShader.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CVertexShader.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\Shader.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlock.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShaderBlockManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModDataSet.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataFactory.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\ModDataBumpEnv.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CModPalette.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CMessageTipManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CShopData.obj \

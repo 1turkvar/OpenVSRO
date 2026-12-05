@@ -1,24 +1,10 @@
 #include "CRTModDriver.h"
+#include "CAniMixer.h"     // the animation mixer (its animation-type lists)
+#include "CRTAnimation.h"
 
 // --------------------------------------------------------------------------------------------------
-// CFxModManager and CRTModPalette are ported (CFxModManager.h / CRTModPalette.h via CRTModDriver.h), so
-// the driver calls their real members. CRTAniMixer is still unported and modelled as the minimal typed
-// view the driver touches, reached through the typed __thiscall function pointer below (VC2005 forbids a
-// free __thiscall declaration, so the ECX receiver is the first pointer parameter); CRTModSet's members
-// are called directly. It is an unresolved extern in the FAST client_lib (a .lib with no exe link) and resolves when its
-// owner lands.
+// CFxModManager, CRTModPalette, CAniMixer and CRTModSet are ported; the driver calls their real members.
 // --------------------------------------------------------------------------------------------------
-
-// One animation-mixer entry. Only the driven set at +0x44 is read; the rest is unexamined.
-struct SAniEntry
-{
-    DWORD      field00[17];     // +0x00..+0x43  (unexamined)
-    CRTModSet* pModSet;         // +0x44  the modifier set this animation entry drives
-};
-C_ASSERT(offsetof(SAniEntry, pModSet) == 0x44);
-
-// --- CRTAniMixer (unported) ---  returns the 12-byte std::list<SAniEntry*> control block for nAniType.
-extern LList<SAniEntry*>::Type* (__thiscall* CRTAniMixer_GetAniTypeList)(CRTAniMixer* pMixer, int nAniType); // 0xC52A30 (this+36+12*nAniType, nAniType<2)
 
 // Name of the implicit "program modifier" set (12 chars).
 static const char PROG_MODSET_NAME[] = "!prog_modset";
@@ -43,7 +29,7 @@ CRTModDriver::~CRTModDriver()
 }
 
 // 0xC437B0
-BOOL CRTModDriver::SetModDriverSources(CFxModManager* pModSource, CRTAniMixer* pAniMixer)
+BOOL CRTModDriver::SetModDriverSources(CFxModManager* pModSource, CAniMixer* pAniMixer)
 {
     m_pModSource = pModSource;
     m_pAniMixer = pAniMixer;
@@ -264,10 +250,11 @@ void CRTModDriver::RebuildAniSets()
 
     for (int nAniType = 0; nAniType < 2; ++nAniType)
     {
-        LList<SAniEntry*>::Type& entries = *CRTAniMixer_GetAniTypeList(m_pAniMixer, nAniType);
-        for (LList<SAniEntry*>::Type::iterator entry = entries.begin(); entry != entries.end(); ++entry)
+        CAniMixer::AnimationList& entries = *m_pAniMixer->GetAniTypeList(nAniType);   // 0xC52A30
+        for (CAniMixer::AnimationList::iterator entry = entries.begin(); entry != entries.end(); ++entry)
         {
-            CRTModSet* pSet = (*entry)->pModSet;
+            // The animation's modifier set (CRTAnimation +0x44).
+            CRTModSet* pSet = (*entry)->m_modSet;
             if (pSet)
                 m_aniSets.push_back(pSet);
         }
@@ -283,6 +270,15 @@ void CRTModDriver::ResetModifiers()
         (*active)->Reset();
     for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
         (*ani)->Reset();
+}
+
+// 0xC45080
+void CRTModDriver::StopUnfinishedParticles()
+{
+    for (LList<CRTModSet*>::Type::iterator active = m_activeSets.begin(); active != m_activeSets.end(); ++active)
+        (*active)->StopUnfinishedParticles();
+    for (LVector<CRTModSet*>::Type::iterator ani = m_aniSets.begin(); ani != m_aniSets.end(); ++ani)
+        (*ani)->StopUnfinishedParticles();
 }
 
 // 0xC45110

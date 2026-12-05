@@ -34722,6 +34722,61 @@ sro_client	0xc845d0	sub_C845D0	CRTModProgEquipPow::Reserved02
 sro_client	0xc848a0	sub_C848A0	CRTModProgEquipPow::Reserved04
 sro_client	0xc84b00	sub_C84B00	CRTModProgEquipPow::Reserved05
 sro_client	0xc845b0	sub_C845B0	CRTModProgEquipPow::`scalar deleting destructor' (compiler)
+sro_client	0xc7b440	sub_C7B440	CRTModSet::StopUnfinishedParticles
+sro_client	0xc45080	sub_C45080	CRTModDriver::StopUnfinishedParticles
+sro_client	0xc647b0	sub_C647B0	SCRTGeometryBatchElem::ReleaseCpuBuffers
+sro_client	0xc64860	sub_C64860	SCRTGeometryBatchElem::AllocateCpuBuffers
+sro_client	0xc649a0	sub_C649A0	SCRTGeometryBatchElem::AppendMeshGeometry
+sro_client	0xc797f0	sub_C797F0	CreateRuntimeModifier (CFxModManager.cpp)
+sro_client	0xc7afe0	sub_C7AFE0	FreeRuntimeModifier (CFxModManager.cpp)
+sro_client	0xc81970	sub_C81970	AssembleShader (Shader.cpp)
+sro_client	0xc6b3b0	sub_C6B3B0	SDunBlockObject::SDunBlockObject (copy; compiler)
+sro_client	0xc6b560	sub_C6B560	SDunBlockObject::operator= (compiler)
+sro_client	0xc6b490	sub_C6B490	SLight::SLight (copy; compiler)
+sro_client	0xc6b5f0	sub_C6B5F0	SLight::operator= (compiler)
+sro_client	0xc52990	sub_C52990	CAniMixer::BindCompoundObject
+sro_client	0xc529d0	sub_C529D0	CAniMixer::SyncToCycleAndFadeOut
+sro_client	0xc52a30	sub_C52A30	CAniMixer::GetAniTypeList
+sro_client	0xc52a70	sub_C52A70	CAniMixer::SetFrameSkipLevel
+sro_client	0xc53a60	sub_C53A60	CAniMixer::ReleaseAnimation
+sro_client	0xc53a90	sub_C53A90	CAniMixer::BindAnimationTargets
+sro_client	0xc53ae0	sub_C53AE0	CAniMixer::RemoveAnimation
+sro_client	0xc53bf0	sub_C53BF0	CAniMixer::StopOneShot
+sro_client	0xc53c90	sub_C53C90	CAniMixer::StopAnimations
+sro_client	0xc53dc0	sub_C53DC0	CAniMixer::IsPlaying
+sro_client	0xc53e20	sub_C53E20	CAniMixer::UpdateAnimationLayers
+sro_client	0xc53e80	sub_C53E80	CAniMixer::Update
+sro_client	0xc54200	sub_C54200	CAniMixer::ApplyAnimations
+sro_client	0xc54630	sub_C54630	CAniMixer::Clear
+sro_client	0xc549f0	sub_C549F0	CAniMixer::CAniMixer
+sro_client	0xc54860	sub_C54860	CAniMixer::~CAniMixer
+sro_client	0xc550d0	sub_C550D0	CAniMixer::CreatePrimitiveAnimation
+sro_client	0xc551a0	sub_C551A0	CAniMixer::CreateAnimation
+sro_client	0xc55360	sub_C55360	CAniMixer::PlayCyclic
+sro_client	0xc554e0	sub_C554E0	CAniMixer::PlayOneShot
+sro_client	0xc75c80	sub_C75C80	CRTAniCyclic::CRTAniCyclic
+sro_client	0xc74f70	sub_C74F70	CRTAniCyclic::InitializeBound
+sro_client	0xc74240	sub_C74240	CRTAniCyclic::Reset
+sro_client	0xc74790	sub_C74790	CRTAniCyclic::Update
+sro_client	0xc73170	sub_C73170	CRTAniCyclic::InitializeUnbound
+sro_client	0xc731a0	sub_C731A0	CRTAniCyclic::SetBlendTarget
+sro_client	0xc74540	sub_C74540	CRTAniCyclic::FireRegisteredEvents
+sro_client	0xc74610	sub_C74610	CRTAniCyclic::AdvanceCycle
+sro_client	0xc731c0	sub_C731C0	CRTAnimation::SetFrameRange
+sro_client	0xc758f0	sub_C758F0	CRTAnimation::BindAnimationTargets
+sro_client	0xc4c120	sub_C4C120	CRTBranch::FlushSocketBlends
+sro_client	0xc4c180	sub_C4C180	CRTBranch::ResetSocketBlends
+sro_client	0xc4c320	sub_C4C320	CRTSkeleton::EvaluateRootBranches
+sro_client	0xc4c370	sub_C4C370	CRTSkeleton::FlushBlends
+sro_client	0xc4c3f0	sub_C4C3F0	CRTSkeleton::ResetBlends
+sro_client	0xbfc620	sub_BFC620	EvaluateBlendCurve (PrimAniGroup.cpp)
+sro_client	0xc528c0	sub_C528C0	CPrimAnimation::GetDuration
+sro_client	0xc72fd0	sub_C72FD0	CRTAnimation::SetPlaybackRate
+sro_client	0xc549b0	sub_C549B0	CAniMixer::`scalar deleting destructor' (compiler)
+sro_client	0xc256a0	sub_C256A0	CCompoundObj::SetAnimationRate
+sro_client	0xc256d0	sub_C256D0	CCompoundObj::PlayCyclicAnimationInState
+sro_client	0xc25730	sub_C25730	CCompoundObj::PlayCyclicAnimation
+sro_client	0xc25780	sub_C25780	CCompoundObj::PlayOneShotAnimation
 sro_client	0x698a60	sub_698A60	CIFTargetWindow::CIFTargetWindow
 sro_client	0x698ac0	sub_698AC0	CIFTargetWindow::~CIFTargetWindow
 sro_client	0x698c70	sub_698C70	CIFTargetWindow::CreateObject
@@ -35187,3 +35242,51 @@ sro_client	0x707bd0	sub_707BD0	CIFGuildLevelUp::GetSharedDispatchMetadata
 sro_client	0x707c90	sub_707C90	CIFGuildLevelUp::SetExtentAlias
 sro_client	0x707c40	sub_707C40	CIFGuildLevelUp::LayoutControls
 sro_client	0x707da0	sub_707DA0	CIFGuildLevelUp::OnCreate
+sro_client	0xc4bff0	sub_C4BFF0	CRTBranch::EvaluateHierarchy
+sro_client	0xbf8f80	sub_BF8F80	CPrimMtrl::CPrimMtrl
+sro_client	0xbf9000	sub_BF9000	CPrimMtrl::~CPrimMtrl
+sro_client	0xbf93d0	sub_BF93D0	CPrimMtrl::Load
+sro_client	0xbf8ff0	sub_BF8FF0	CPrimMtrl::GetName
+sro_client	0xbf84d0	sub_BF84D0	CPrimMtrl::Release
+sro_client	0xbf8280	sub_BF8280	CPrimMtrl::GetTexture
+sro_client	0xbf82a0	sub_BF82A0	CPrimMtrl::IsTextureReady
+sro_client	0xbf9090	sub_BF9090	CPrimMtrl::LoadTexture
+sro_client	0xbf91b0	sub_BF91B0	operator>>(CJArchiveFm&, SPrimMtrlTexture&)
+sro_client	0xbf9270	sub_BF9270	operator>>(CJArchiveFm&, SPrimMtrlData&)
+sro_client	0xc7eed0	sub_C7EED0	CFxModManager::CFxModManager
+sro_client	0xc7da80	sub_C7DA80	CFxModManager::RemovePalette
+sro_client	0xc80050	sub_C80050	CFxModManager::InitializeFxModManager
+sro_client	0xc80140	sub_C80140	CFxModManager::EnsureRuntimeModPalette
+sro_client	0xc0b640	sub_C0B640	CModDataSet::ReadFromArchive
+sro_client	0xc14f10	sub_C14F10	CPrimMesh::FindSegmentHit44
+sro_client	0xc15180	sub_C15180	CPrimMesh::FindSegmentHit52
+sro_client	0xc30d50	sub_C30D50	CCompoundObj::RenderProjectedOverlays
+sro_client	0xc30fa0	sub_C30FA0	CCompoundObj::RenderOverlays
+sro_client	0xc31450	sub_C31450	CCompoundObj::ApplyFogState
+sro_client	0xc66770	sub_C66770	CWaveFile::OpenFromArchive
+sro_client	0xc66050	sub_C66050	CWaveFile::ResetFile
+sro_client	0xc65e50	sub_C65E50	CWaveFile::CWaveFile
+sro_client	0xc66040	sub_C66040	CWaveFile::GetSize
+sro_client	0xc66100	sub_C66100	CWaveFile::Read
+sro_client	0xc66260	sub_C66260	CWaveFile::ReadFromData
+sro_client	0xc66290	sub_C66290	CWaveFile::Close
+sro_client	0xc66580	sub_C66580	CWaveFile::~CWaveFile
+sro_client	0xbbdf60	sub_BBDF60	SSegmentHit::SSegmentHit
+sro_client	0xc48d50	sub_C48D50	STransform7::Compose
+sro_client	0xc47a40	sub_C47A40	CRTSocket::MarkAncestorsDirty
+sro_client	0xc4aaf0	sub_C4AAF0	CRTSocket::SetScale
+sro_client	0xc4bfa0	sub_C4BFA0	CRTSocket::ClearDirtyRecursive
+sro_client	0xc48770	sub_C48770	RotateVectorByQuaternion
+sro_client	0xc48a40	sub_C48A40	MultiplyQuaternion
+sro_client	0xc0b460	sub_C0B460	CreateModData
+sro_client	0xc061e0	sub_C061E0	DestroyModData
+sro_client	0xc09f60	sub_C09F60	ModDataBumpEnv::ModDataBumpEnv
+sro_client	0xc5fb50	sub_C5FB50	ModDataBumpEnv::~ModDataBumpEnv
+sro_client	0xc62c80	sub_C62C80	ModDataBumpEnv::ResizeBumpTextures
+sro_client	0xc5fed0	sub_C5FED0	ModDataBumpEnv::SetBumpTexture
+sro_client	0xc5ee60	sub_C5EE60	ModDataBumpEnv::Serialize
+sro_client	0xc62cf0	sub_C62CF0	ModDataBumpEnv::DeserializePayload
+sro_client	0xc625d0	sub_C625D0	ModDataMtrl::OnSlot1
+sro_client	0xc81080	sub_C81080	CEffectParticle::UpdateVisibilityAlpha
+sro_client	0xc81130	sub_C81130	CEffectParticle::RenderVisibleRuntime
+sro_client	0xc81180	sub_C81180	CEffectParticle::TickVisibilityAlpha

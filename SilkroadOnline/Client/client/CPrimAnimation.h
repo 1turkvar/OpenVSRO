@@ -36,6 +36,9 @@ public:
     // no source path is set or the load fails.
     int IsResourceReady();
 
+    // 0xC528C0: the animation length in ms (the set is loaded first).
+    DWORD GetDuration()   { if (!m_loaded) IsResourceReady(); return m_animation.m_dwDuration; }
+
     // 0xBFB9F0: the base primitive record (CPrim's slot 3 with no flags).
     BOOL WriteToArchive(CJArchiveFm* pAr)   { return CPrim::WriteToArchive(pAr, 0) != 0; }
     // 0xBFBA10: read it back (CPrim's slot 4, the data not kept).

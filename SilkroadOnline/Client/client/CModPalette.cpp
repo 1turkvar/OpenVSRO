@@ -7,10 +7,6 @@
 // Alloc + CModDataSet ctor; Delete(p) = CheckFree + dtor + push on the free list.
 extern CMemPool<0x5330303033370000ui64, CModDataSet, 1000, 1> g_modDataSetPool;   // 0x1113F38
 
-// 0xC0B640 CModDataSet::ReadFromArchive — the per-descriptor deserializer. Still unported (it drives the
-// modifier factory 0xC0B460, its own chunk); called at its address until it lands. thiscall on the set.
-extern BOOL (__thiscall* CModDataSet_ReadFromArchive)(CModDataSet* pSet, CJArchiveFm* ar);   // 0xC0B640
-
 // 0xC0AD50
 CModPalette::CModPalette()
     : m_pContext(0)   // the original leaves it uninitialised; the caller sets it before use
@@ -88,7 +84,7 @@ BOOL CModPalette::ReadFromArchive(CJArchiveFm* ar)
     {
         CModDataSet* pSet = g_modDataSetPool.New();
         pSet->SetContext(m_pContext, 0);
-        if ( !CModDataSet_ReadFromArchive(pSet, ar) || pSet->m_name.empty() )
+        if ( !pSet->ReadFromArchive(ar) || pSet->m_name.empty() )
         {
             g_modDataSetPool.Delete(pSet);
             return FALSE;
@@ -107,7 +103,7 @@ BOOL CModPalette::ReadFromArchive(CJArchiveFm* ar)
         {
             CModDataSet* pSet = g_modDataSetPool.New();
             pSet->SetContext(m_pContext, 0);
-            if ( !CModDataSet_ReadFromArchive(pSet, ar) )   // no empty-name check on the geometry path
+            if ( !pSet->ReadFromArchive(ar) )   // no empty-name check on the geometry path
             {
                 g_modDataSetPool.Delete(pSet);
                 return FALSE;

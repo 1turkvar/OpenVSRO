@@ -13,8 +13,6 @@
 // -- resource / sound engine -----------------------------------------------------------------------------
 extern int   g_soundRangeLow;                    // 0x01113180 lowest 3D channel-range value
 extern int   g_soundRangeHigh;                   // 0x01113184 highest 3D channel-range value
-extern int   sub_C66770(int pSource, int nReserved, int bInMemory); // 0xC66770 CWaveFile load-to-memory (LoadWaveFileToMemory)
-extern int   sub_C66050(int pWaveFile);          // 0xC66050 free: CWaveFile ResetFile
 
 // -- globals referenced by address (never raw g_dword_XXXX in code) --------------------------------------
 extern BYTE  g_iidDirectSound3DBuffer;           // 0x00E10910 IID_IDirectSound3DBuffer
@@ -47,31 +45,6 @@ typedef HRESULT (__stdcall* Fn3DSetAllParams)(void*, void*, DWORD);             
 typedef HRESULT (__stdcall* Fn3DSetComponent)(void*, DWORD, DWORD);                   // 3D setter (value, DS3D_IMMEDIATE)
 
 inline void** VtblOf(void* p) { return *(void***)p; }
-
-// CWaveFile reader image (DXUT-style, emitted into Dx3DSoundBuffer.obj). Only the fields the C66xxx helpers
-// touch are named; the mmio-info region and the memory-source cursor are the standard DXUT members.
-struct CWaveFile
-{
-    WAVEFORMATEX* pwfx;          // +0x00
-    HMMIO         hmmio;         // +0x04
-    MMCKINFO      ck;            // +0x08  (data chunk; ck.cksize carries the file-mode remaining count)
-    MMCKINFO      ckRiff;        // +0x1C
-    DWORD         dwSize;        // +0x30  total data size
-    BYTE          mmioInfo[0x48];// +0x34  MMIOINFO used by Close (mmioSetInfo)
-    DWORD         mode;          // +0x7C  1 = write/record mode
-    DWORD         inMemory;      // +0x80  non-zero when the source is an in-memory image
-    BYTE*         memBase;       // +0x84  memory source base
-    BYTE*         memCursor;     // +0x88  memory source read cursor
-    DWORD         memSize;       // +0x8C  memory source size
-    void*         allocBuffer;   // +0x90  owned allocation (freed on destroy)
-};
-C_ASSERT(offsetof(CWaveFile, hmmio)   == 0x04);
-C_ASSERT(offsetof(CWaveFile, ck)      == 0x08);
-C_ASSERT(offsetof(CWaveFile, ckRiff)  == 0x1C);
-C_ASSERT(offsetof(CWaveFile, dwSize)  == 0x30);
-C_ASSERT(offsetof(CWaveFile, mode)    == 0x7C);
-C_ASSERT(offsetof(CWaveFile, memBase) == 0x84);
-C_ASSERT(offsetof(CWaveFile, allocBuffer) == 0x90);
 
 } // namespace
 
@@ -160,7 +133,7 @@ int CPrimSound::OnCreateFromArchive(const LString* pName, const void* pDesc)
     m_desc = *static_cast<const SPrimSoundDesc*>(pDesc);
     m_desc.dwFlags = 0xC0;
 
-    if (!CreateSoundBuffer((int)pName, 0))
+    if (!CreateSoundBuffer(pName, 0))
         return 0;
 
     // Rewind every channel to its start.
@@ -238,20 +211,12 @@ int CPrimSound::Play(int nPriority, int bRestart, int nFlags, const float* pPosi
         if (RestoreBuffer((int)buf) < 0)
             return -1;
 
-        WORD* wave[37];
-        WaveFile_Init(wave);
-        if (!OpenWaveFormat(wave, (int)&m_name, (char)m_desc.dwFlags))
-        {
-            WaveFile_Destroy((int)wave);
+        CWaveFile wave;   // 0xC65E50; its destructor 0xC66580 runs on every way out
+        if (!OpenWaveFormat(&wave, &m_name, (char)m_desc.dwFlags))
             return -1;
-        }
-        if (FillBufferWithSound(this, (int)wave, (int)buf, 0) < 0)
-        {
-            WaveFile_Destroy((int)wave);
+        if (FillBufferWithSound(this, &wave, (int)buf, 0) < 0)
             return -1;
-        }
         ResetChannel(channel);
-        WaveFile_Destroy((int)wave);
     }
     else if (bRestart)
     {
@@ -489,7 +454,7 @@ int CPrimSound::CreateSound3DBuffers()
 }
 
 // 0xC1E840
-int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
+int CPrimSound::CreateSoundBuffer(const LString* pName, int nLoop)
 {
     if (!g_GlobalObj.GetAudioDevice())
         return 0;
@@ -499,24 +464,20 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
             return 0;
     }
 
-    WORD* wave[35];
-    WaveFile_Init(wave);
-    if (!OpenWaveFormat(wave, pWaveFile, (char)m_desc.dwFlags))
-    {
-        WaveFile_Destroy((int)wave);
+    CWaveFile wave;   // 0xC65E50; its destructor 0xC66580 runs on every way out
+    if (!OpenWaveFormat(&wave, pName, (char)m_desc.dwFlags))
         return 0;
-    }
 
     m_soundBuffers = (void**)malloc(4 * (size_t)m_desc.dwBufferCount);
     memset(m_soundBuffers, 0, 4 * (size_t)m_desc.dwBufferCount);
 
     // Derive the playback length (ms) from the data size and the sample rate (wfx->nSamplesPerSec).
-    int dataSize = WaveFile_GetSize(wave);
+    int dataSize = wave.GetSize();
     m_bufferBytes = dataSize;
     double size = (double)dataSize;
     if (dataSize < 0)
         size += 4294967300.0;
-    m_durationMs = (int)(size / (double)(((unsigned int*)wave[0])[2]) * 1000.0);
+    m_durationMs = (int)(size / (double)wave.GetFormat()->nSamplesPerSec * 1000.0);
 
     // Fill a DSBUFFERDESC block: dwSize, dwFlags, dwBufferBytes, dwReserved, lpwfxFormat, then the 3D
     // parameter block (or the module default when the 3D flag bit is clear).
@@ -525,7 +486,7 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
     desc[1] = m_desc.dwFlags;            // dwFlags
     desc[2] = (DWORD)dataSize;           // dwBufferBytes
     desc[3] = 0;                         // dwReserved
-    desc[4] = (DWORD)(DWORD_PTR)wave[0]; // lpwfxFormat
+    desc[4] = (DWORD)(DWORD_PTR)wave.GetFormat(); // lpwfxFormat
     const GUID* pAlgorithm = &m_desc.guid3DAlgorithm;   // DSBUFFERDESC::guid3DAlgorithm
     if ((m_desc.dwFlags & 0x10) == 0)
         pAlgorithm = &g_guidDefault3DAlgorithm;
@@ -538,7 +499,6 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
     {
         if (hr != (HRESULT)0x88780034 && (m_desc.dwFlags & 0x10) != 0)
             LogDirectSoundError(hr);   // 0xBF7D60
-        WaveFile_Destroy((int)wave);
         return 0;
     }
 
@@ -554,20 +514,16 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
             if (((FnDsDuplicate)VtblOf(dev)[5])(dev, m_soundBuffers[0], &m_soundBuffers[ch]) < 0)
             {
                 // Dev assert "DuplicateSoundBuffer Failed"; suppressed in retail.
-                WaveFile_Destroy((int)wave);
                 return 0;
             }
         }
 
-        if (!FillBufferWithSound(this, (int)wave, (int)m_soundBuffers[0], nLoop))
+        if (!FillBufferWithSound(this, &wave, (int)m_soundBuffers[0], nLoop))
         {
             // Dev assert "Sound Buffer Fill Failed"; suppressed in retail.
-            WaveFile_Destroy((int)wave);
             return 0;
         }
     }
-
-    WaveFile_Destroy((int)wave);
     return 1;
 }
 
@@ -623,7 +579,7 @@ void CPrimSound::Compute3DPan(float* pSelf, float* pListenerPos, int* pOutRange,
 }
 
 // 0xC1E460
-int CPrimSound::FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffer, int loop)
+int CPrimSound::FillBufferWithSound(CPrimSound* pSelf, CWaveFile* pWaveFile, int pBuffer, int loop)
 {
     void* buffer = (void*)pBuffer;
     if (!pBuffer)
@@ -641,11 +597,11 @@ int CPrimSound::FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffe
                                         &locked, (DWORD*)&lockedSize, 0, 0, 0) < 0)
         return 0;   // dev assert "Failed to lock buffer!" suppressed
 
-    sub_C66050(pWaveFile);   // rewind the wave file
-    if (WaveFile_ReadMemory(pWaveFile, locked, lockedSize, &read) < 0)
+    pWaveFile->ResetFile();   // 0xC66050: rewind the wave file
+    if (pWaveFile->ReadFromData(static_cast<BYTE*>(locked), (DWORD)lockedSize, (DWORD*)&read) < 0)   // 0xC66260
         return 0;   // dev assert "Failed to read!" suppressed
 
-    WAVEFORMATEX* wfx = *(WAVEFORMATEX**)pWaveFile;   // wave->pwfx
+    const WAVEFORMATEX* wfx = pWaveFile->GetFormat();
     BYTE silence = (wfx->wBitsPerSample != 8) ? 0 : 0x80;
 
     size_t filled = read;
@@ -664,10 +620,10 @@ int CPrimSound::FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffe
             // Loop the wave until the buffer is full.
             for (;;)
             {
-                int hr = sub_C66050(pWaveFile);
+                HRESULT hr = pWaveFile->ResetFile();   // 0xC66050
                 if (hr < 0)
                     return 0;   // dev assert "Failed to ResetFile()!" suppressed
-                if ((int)WaveFile_Read(pWaveFile, (char*)locked + filled, lockedSize - filled, &read) < 0)
+                if (pWaveFile->Read(static_cast<BYTE*>(locked) + filled, (DWORD)(lockedSize - filled), (DWORD*)&read) < 0)   // 0xC66100
                     return 0;   // dev assert "Failed to read from wavefile()!" suppressed
                 filled += read;
                 if (filled >= lockedSize)
@@ -685,20 +641,20 @@ int CPrimSound::FillBufferWithSound(CPrimSound* pSelf, int pWaveFile, int pBuffe
 // ------------------------------------------------------------------------------------------------
 
 // 0xC1DA40
-int CPrimSound::OpenWaveFormat(WORD** pWaveFile, int pSource, char flags)
+int CPrimSound::OpenWaveFormat(CWaveFile* pWaveFile, const LString* pName, char flags)
 {
-    if (sub_C66770(pSource, 0, 1) < 0)
+    if (pWaveFile->OpenFromArchive(*pName, NULL, CWaveFile::WAVEFILE_READ) < 0)   // 0xC66770
         return 0;
-    if (!WaveFile_GetSize(pWaveFile))
+    if (!pWaveFile->GetSize())
         return 0;   // dev assert "Blank Wave!" suppressed
-    WORD* wfx = *pWaveFile;
+    const WAVEFORMATEX* wfx = pWaveFile->GetFormat();
     if (!wfx)
         return 0;   // dev assert "Invalid Wave File Format." suppressed
     if ((flags & 0x10) == 0)
         return 1;                       // not 3D: any format accepted
-    if (wfx[1] > 1)
+    if (wfx->nChannels > 1)
         return 0;   // 3D requires mono; dev assert suppressed
-    if (wfx[0] == 1)                    // WAVE_FORMAT_PCM
+    if (wfx->wFormatTag == WAVE_FORMAT_PCM)
         return 1;
     return 0;        // dev assert suppressed
 }
@@ -723,170 +679,3 @@ int CPrimSound::RestoreBuffer(int pBuffer)
     return 1;
 }
 
-// 0xC65E50
-void* CPrimSound::WaveFile_Init(void* pWaveFile)
-{
-    CWaveFile* wave = (CWaveFile*)pWaveFile;
-    wave->pwfx    = 0;
-    wave->hmmio   = 0;
-    wave->dwSize  = 0;
-    wave->allocBuffer = 0;
-    wave->memBase   = 0;
-    wave->memCursor = 0;
-    wave->inMemory  = 0;
-    return pWaveFile;
-}
-
-// 0xC66040
-int CPrimSound::WaveFile_GetSize(void* pWaveFile)
-{
-    return (int)((CWaveFile*)pWaveFile)->dwSize;
-}
-
-// 0xC66100
-MMRESULT CPrimSound::WaveFile_Read(int pWaveFile, void* pDst, size_t size, size_t* pRead)
-{
-    CWaveFile* wave = (CWaveFile*)pWaveFile;
-
-    if (wave->inMemory)
-    {
-        if (!wave->memCursor)
-            return 0x80004005;          // E_FAIL
-        if (pRead)
-            *pRead = 0;
-        size_t avail = (size_t)(wave->memSize + (DWORD)wave->memBase) - (size_t)wave->memCursor;
-        size_t n = size;
-        if ((size_t)wave->memCursor + size > (size_t)wave->memBase + wave->memSize)
-            n = avail;
-        memcpy(pDst, wave->memCursor, n);
-        if (pRead)
-            *pRead = n;
-        return 0;
-    }
-
-    if (!wave->hmmio)
-        return 0x80004005;              // E_FAIL
-    if (!pDst)
-        return 0x80070057;              // E_INVALIDARG
-    if (!pRead)
-        return 0x80004005;
-
-    *pRead = 0;
-    MMIOINFO info;
-    if (mmioGetInfo(wave->hmmio, &info, 0))
-        return 0x80004005;
-
-    size_t want = size;
-    size_t remaining = wave->ck.cksize;
-    if (size > remaining)
-        want = remaining;
-    wave->ck.cksize = remaining - want;
-
-    size_t done = 0;
-    if (want)
-    {
-        HPSTR end  = info.pchEndRead;
-        char* next = info.pchNext;
-        for (;;)
-        {
-            if (next == end)
-            {
-                if (mmioAdvance(wave->hmmio, &info, 0))
-                    break;
-                next = info.pchNext;
-                end  = info.pchEndRead;
-                if (info.pchNext == info.pchEndRead)
-                    break;
-            }
-            *((BYTE*)pDst + done++) = *next++;
-            info.pchNext = next;
-            if (done >= want)
-            {
-                MMRESULT r = mmioSetInfo(wave->hmmio, &info, 0);
-                if (!r)
-                    *pRead = want;
-                return r;
-            }
-        }
-        return 0x80004005;
-    }
-
-    MMRESULT r = mmioSetInfo(wave->hmmio, &info, 0);
-    if (!r)
-        *pRead = want;
-    return r;
-}
-
-// 0xC66260
-int CPrimSound::WaveFile_ReadMemory(int pWaveFile, void* pDst, size_t size, size_t* pRead)
-{
-    CWaveFile* wave = (CWaveFile*)pWaveFile;
-    size_t n = size;
-    if (size > wave->dwSize)
-        n = wave->dwSize;
-    memcpy(pDst, wave->memBase, n);
-    *pRead = n;
-    return 0;
-}
-
-// 0xC66290
-int CPrimSound::WaveFile_Close(int pWaveFile)
-{
-    CWaveFile* wave = (CWaveFile*)pWaveFile;
-
-    if (wave->mode == 1)   // write/record mode: close the mmio handle and free the capture buffer
-    {
-        mmioClose(wave->hmmio, 0);
-        void* alloc = wave->allocBuffer;
-        wave->hmmio = 0;
-        if (alloc)
-        {
-            free(alloc);
-            wave->allocBuffer = 0;
-            return 0;
-        }
-        return 0;
-    }
-
-    HMMIO h = wave->hmmio;
-    *(DWORD*)(wave->mmioInfo) |= 0x10000000u;   // MMIO_DIRTY on the stored MMIOINFO
-    if (!h)
-        return 0x80004005;
-    if (mmioSetInfo(h, (LPMMIOINFO)wave->mmioInfo, 0))
-        return 0x80004005;
-    if (mmioAscend(wave->hmmio, &wave->ck, 0))
-        return 0x80004005;
-    if (mmioAscend(wave->hmmio, &wave->ckRiff, 0))
-        return 0x80004005;
-    mmioSeek(wave->hmmio, 0, 0);
-    if (mmioDescend(wave->hmmio, &wave->ckRiff, 0, 0))
-        return 0x80004005;
-
-    wave->ck.ckid = mmioFOURCC('d', 'a', 't', 'a');
-    if (!mmioDescend(wave->hmmio, &wave->ck, &wave->ckRiff, MMIO_FINDCHUNK))
-    {
-        DWORD zero = 0;
-        mmioWrite(wave->hmmio, (const char*)&zero, 4);
-        mmioAscend(wave->hmmio, &wave->ck, 0);
-    }
-    if (mmioAscend(wave->hmmio, &wave->ckRiff, 0))
-        return 0x80004005;
-    mmioClose(wave->hmmio, 0);
-    wave->hmmio = 0;
-    return 0;
-}
-
-// 0xC66580
-void CPrimSound::WaveFile_Destroy(int pWaveFile)
-{
-    CWaveFile* wave = (CWaveFile*)pWaveFile;
-    WaveFile_Close(pWaveFile);
-    if (!wave->inMemory)
-    {
-        if (wave->pwfx)
-        {
-            free(wave->pwfx);
-            wave->pwfx = 0;
-        }
-    }
-}
