@@ -17,6 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager, SItemRecord
 #include "Data/SObjectDefinition.h"             // GetEffectiveReferenceData()->byCountry
 #include "SGuildView.h"
+#include "CGuildManager.h"
 #include "CCharacterDependentData.h"
 #include "CICPlayer.h"                         // g_pLocalPlayer and the local character's members
 #include "SDecoSkillView.h"
@@ -47,22 +48,12 @@ extern BYTE  g_bHideSiegeAllies;         // 0x00EEF5F6  no users of relation 201
 extern BYTE  g_bHideSiegeEnemies;        // 0x00EEF5F7  no users of relation 202 / 204 are drawn
 
 
-// The guild manager (CGuildManager, unported) that shares the guild records.
-class CGuildManager;
-extern CGuildManager g_guildManager;             // 0x00EEEF70
 
 
 // The text tables (unported): the name table.
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CGuildManager members (unported; receiver = g_guildManager).
-extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
-                                                            DWORD dwGuildId);                   // 0x9A4F40
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // The skill decoration factory (data-section function pointer), the skill action starters on it.
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
@@ -1116,7 +1107,7 @@ void CICUser::ReleaseGuildData()
 {
     if (m_pGuild)
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        g_guildManager.ReleaseGuild(m_pGuild);
         m_pGuild = NULL;
     }
 }
@@ -1198,8 +1189,8 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
 {
     SGuildView* pOldGuild = m_pGuild;
     m_pGuild = NULL;
-    m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, pName, dwGuildId);
-    CGuildManager_UpdateGuildEmblems(&g_guildManager, pName, dwGuildId, dwCrestRevision, dwUnionId,
+    m_pGuild = g_guildManager.AcquireGuild(pName, dwGuildId);
+    g_guildManager.UpdateGuildEmblems(pName, dwGuildId, dwCrestRevision, dwUnionId,
                                      dwUnionCrestRevision);
     m_strGuildName.assign(*pName);
     // BUG(CL-1023): the record is not null-checked for the local character.
@@ -1213,7 +1204,7 @@ void CICUser::SetGuildByName(const LWString* pName, DWORD dwGuildId, DWORD dwCre
             RefreshModel();
     }
     if (pOldGuild)
-        CGuildManager_ReleaseGuild(&g_guildManager, pOldGuild);
+        g_guildManager.ReleaseGuild(pOldGuild);
 }
 
 // 0x9DC520

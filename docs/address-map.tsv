@@ -31275,3 +31275,12 @@ sro_client	0x4f4810	sub_4F4810	CCountBox::OnTimer
 sro_client	0x4f4e90	sub_4F4E90	CCountBox::OnCreate
 sro_client	0x4f50b0	sub_4F50B0	CCountBox::ScalarDeletingDestructor
 sro_client	0x4f4d70	sub_4F4D70	CCountBox::ScalarDeletingDestructorThunk
+sro_client	0x9a4f00	sub_9A4F00	CGuildManager::CGuildManager
+sro_client	0x9a3e50	sub_9A3E50	CGuildManager::~CGuildManager
+sro_client	0x9a2d70	sub_9A2D70	CGuildManager::GetGuildName
+sro_client	0x9a2e30	sub_9A2E30	CGuildManager::SetGuildName
+sro_client	0x9a4f40	sub_9A4F40	CGuildManager::AcquireGuild
+sro_client	0x9a4650	sub_9A4650	CGuildManager::ReleaseGuild
+sro_client	0x9a4780	sub_9A4780	CGuildManager::UpdateGuildEmblems
+sro_client	0x9a4450	sub_9A4450	CGuildManager::UpdateGuildNameColors
+sro_client	0x9a4430	sub_9A4430	CGuildManager::ScalarDeletingDestructor

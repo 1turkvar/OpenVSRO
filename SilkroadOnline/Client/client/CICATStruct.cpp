@@ -17,6 +17,7 @@
 #include "Data/RefShopLookups.h"                // g_GlobalDataManager
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "SGuildView.h"
+#include "CGuildManager.h"
 #include "CGInterface.h"
 #include "CGame.h"                      // g_Game (its options / settings / pack files)
 #include "CGEffSoundBody.h"                  // g_pSoundBody
@@ -36,18 +37,12 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 
 
 
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
 
 // The text table (unported).
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
 extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
-// CGuildManager members (unported; receiver = g_guildManager).
-extern SGuildView* (__thiscall* CGuildManager_AcquireGuild)(CGuildManager* pMgr, const LWString* pName,
-                                                            DWORD dwGuildId);                   // 0x9A4F40
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
 
@@ -329,7 +324,7 @@ void CICATStruct::Despawn(int /*bImmediate*/)
     UpdateStructureAnimation(m_dwFortressId, m_dwStructId, 1, m_wStructFlags);
     if (m_pGuild)
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, m_pGuild);
+        g_guildManager.ReleaseGuild(m_pGuild);
         m_pGuild = NULL;
     }
     // The base despawn gets the spawn's animation result, not bImmediate.
@@ -387,7 +382,7 @@ void CICATStruct::ReadSpawnData(CMsgStreamBuffer* pMsg)
             *pMsg >> strNarrow;     // 0x4F7A70
             MultiToWide(strNarrow.c_str(), &m_strGuildName);
         }
-        m_pGuild = CGuildManager_AcquireGuild(&g_guildManager, &m_strGuildName, m_dwGuildId);
+        m_pGuild = g_guildManager.AcquireGuild(&m_strGuildName, m_dwGuildId);
     }
 
     if (g_pLocalPlayer)

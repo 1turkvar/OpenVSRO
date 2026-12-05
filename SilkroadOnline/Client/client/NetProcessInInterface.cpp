@@ -84,6 +84,7 @@
 #include "CIFQuickPartyWnd.h"
 #include "SInstanceEnterRequest.h"
 #include "SGuildView.h"
+#include "CGuildManager.h"
 #include "CNIFAllianceGuild.h"
 #include "SAllianceGuild.h"
 #include "SHostileGuildWar.h"
@@ -158,22 +159,11 @@ extern void (__thiscall* CGlobalDataManager_NotifyKind2)(CGlobalDataManager* pDa
 extern void (__thiscall* CGlobalDataManager_NotifyKind5)(CGlobalDataManager* pData, DWORD dwJobType); // 0x8CBA40
 // 0x79E350 (CGInterface, index OnEscapeCloseWnds): close the windows an escape closes.
 extern void (__thiscall* CGInterface_OnEscapeCloseWnds)(CGInterface* pInterface);              // 0x79E350
-class CGuildManager;                    // unported
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-// 0x9A4450 (CGuildManager, index UpdateGuildNameColors): recolour the guild names (hostile / allied / own).
-extern void (__thiscall* CGuildManager_UpdateGuildNameColors)(CGuildManager* pMgr);                 // 0x9A4450
 // 0x74AD60 (CIFJobAlias, unported): the server accepted the alias strAlias.
 extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString strAlias);            // 0x74AD60
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
-// 0x9A2E30 (CGuildManager): the name of the member that is joining (the guild window prints its
-// join message once and clears it).
-extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
-// 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
-extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
-                                                           DWORD dwCrestRevision, DWORD dwUnionId,
-                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
 // 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
 extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
 // The fortress windows (unported): the tax manager (300), the business (302), the war application
@@ -542,7 +532,7 @@ void CNetProcessIn::OnAllianceGuilds(CMsgStreamBuffer* pMsg)
     CNIFAllianceGuild* pAlliance = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetAllianceGuildWnd();
     pAlliance->RebuildGuildIdList();
     pAlliance->UpdateAllianceInfo(0);
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
     SGuildInfo* pGuild = g_charDependentData.GetGuild();
     g_pLocalPlayer->SetGuildByName(&pGuild->strName, pGuild->dwGuildId, pGuild->dw08,
                                    g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
@@ -555,7 +545,7 @@ void CNetProcessIn::OnHostileGuilds(CMsgStreamBuffer* pMsg)
     CNIFGuildWar* pGuildWar = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd())->GetGuildWarWnd();
     if ( pGuildWar )
         pGuildWar->OnGuildWarChanged();
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
     CICUser::UpdateAllUserNameColors();
 }
 
@@ -900,7 +890,7 @@ void CNetProcessIn::ApplyGuildInfoBlock(CMsgStreamBuffer* pMsg)
                                            LWString(*g_TextStringManager.GetText(L"UIIT_CTL_MASTERRELEASE_NOTICE")),
                                            LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
     }
-    CGuildManager_UpdateGuildNameColors(&g_guildManager);
+    g_guildManager.UpdateGuildNameColors();
 }
 
 // 0x880330 [0xB081]
@@ -1825,12 +1815,12 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         strName.assign(MultiToLWString(strNameNarrow), 0, LWString::npos);
         strNickName.assign(MultiToLWString(strNickNarrow), 0, LWString::npos);
         // The guild manager remembers the joining name (the guild window prints the join message once).
-        CGuildManager_SetGuildName(&g_guildManager, strName);
+        g_guildManager.SetGuildName(strName);
         // (The original reads the authority byte but passes 0.)
         pGuildWnd->AddMember(dwMemberId, strName, dwRefObjId, byLevel, byPosition, dw28, dwGrantRights,
                              byStatus, dwDonatedPoints, dwWarKills, dwWarDeaths, strNickName, 0);
         g_pCGInterface->m_by509 = 0;                                        // inline setter 0x777BD0
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -1865,7 +1855,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
                        strMemberName.c_str());
             g_pCGInterface->ShowSystemMessageByType(0, szText);
         }
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -1899,8 +1889,8 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         LWString strMasterName = MultiToLWString(strMasterNarrow);
         if ( pAlliance )
             pAlliance->OnAllianceGuildAdded(dwGuildId, byLevel, strName, strMasterName, dwMasterRefObjId, byMemberCount);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
-        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1,
+        g_guildManager.UpdateGuildNameColors();
+        g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1,
                                          g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
         break;
     }
@@ -1965,12 +1955,12 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
                 if ( g_charDependentData.GetAllianceMasterGuildId() == dwGuildId )
                     g_charDependentData.RefreshAllianceGuildDisplay();
                 else
-                    CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                    g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1, 0, 0);
                 pszKey = L"UIIT_MSG_GUILD_ALLY_EXIT_RESULT";                            // 0xDDC328
             }
             else
             {
-                CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                g_guildManager.UpdateGuildEmblems(&strName, dwGuildId, (DWORD)-1, 0, 0);
                 pszKey = L"UIIT_MSG_GUILD_RESPECT_ALLY_EXPEL_RESULT";                   // 0xDDC2D0
             }
             swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strName.c_str());
@@ -1992,7 +1982,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
             else
                 pAlliance->OnAllianceGuildRemoved(dwGuildId);
         }
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 
@@ -2035,7 +2025,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         LWString strHostileName = MultiToLWString(strNarrow);
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarStarted(&def, &strHostileName);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         CICUser::UpdateAllUserNameColors();
         break;
     }
@@ -2088,7 +2078,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         }
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarEnded(dwWarId, dwWinnerGuildId);
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         CICUser::UpdateAllUserNameColors();
         break;
     }
@@ -2133,7 +2123,7 @@ void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
         g_charDependentData.FindHostileGuildById(dwGuildId)->strHostileGuildName.assign(strName, 0, LWString::npos);
         if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
             pGuildWar->OnGuildWarChanged();
-        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        g_guildManager.UpdateGuildNameColors();
         break;
     }
 

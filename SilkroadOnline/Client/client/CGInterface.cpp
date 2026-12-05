@@ -8,6 +8,7 @@
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
+#include "CGuildManager.h"                   // g_guildManager (0x00EEEF70)
 #include "CIFChatViewer.h"
 #include "CIFCOS.h"
 #include "CCameraWorking.h"
@@ -2519,12 +2520,9 @@ void CGInterface::SetTargetingMode(int nMode)
 
 // --- the guild records / camera and world map refresh ---
 
-// CGuildManager (unported; receiver = g_guildManager 0xEEEF70): drop one reference of a guild record.
-class CGuildManager;
-extern CGuildManager g_guildManager;     // 0x00EEEF70
-extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuildView* pGuild);  // 0x9A4650
-// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild dwGuildId about a change.
-extern void NotifyBoundControls(DWORD dwGuildId, int nArg2, int nArg3);
+// 0x4FEA80 (free, cdecl; unported): tell the controls bound to the guild (fortress) dwGuildId about the emblems
+// of its owner guild.
+extern void NotifyBoundControls(DWORD dwGuildId, SGuildEmblemView* pGuildEmblem, SGuildEmblemView* pUnionEmblem);
 // CIFMinimap (control 10) / CNIFWorldMap (NIF 28): follow the local player.
 extern void (__thiscall* CIFMinimap_UpdateMapRegion)(CIFWnd* pMinimap, int nArg);                // 0x661CE0
 
@@ -2538,7 +2536,7 @@ void CGInterface::ClearGuilds()
 {
     for ( LMap<DWORD, SGuildView*>::Type::iterator it = m_mapGuilds.begin(); it != m_mapGuilds.end(); ++it )
     {
-        CGuildManager_ReleaseGuild(&g_guildManager, it->second);
+        g_guildManager.ReleaseGuild(it->second);
         NotifyBoundControls(it->first, 0, 0);
     }
     m_mapGuilds.clear();
