@@ -1699,6 +1699,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFLattice.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNormalTile.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopup.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFPopupListCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStretchWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHelperBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSubFrame.obj \
@@ -1710,8 +1711,13 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleFrame.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFBubbleWindow.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCheckBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFComboBox.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDecoratedStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFScrollBar.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHScroll_Option.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFVerticalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSliderCtrl.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFConfirmbox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFEdit.obj \
@@ -1878,6 +1884,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMesh.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CRTMeshDynamic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MeshDataBlock.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\MtlMeshDataBatch.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IIBStaticW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIBStaticW.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\IObjRenderer.obj \

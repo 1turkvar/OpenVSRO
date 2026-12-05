@@ -59,7 +59,7 @@ int CCompChar::RemoveResourceByKind(int nAttachKind)
 {
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
     {
-        if (it->second->GetResourceObject()->GetAttachmentInfo()->nAttachKind == nAttachKind)
+        if (it->second->m_resource->GetAttachmentInfo()->nAttachKind == nAttachKind)
             return RemoveResourceByKey(it->first);
     }
     return 0;
@@ -72,7 +72,7 @@ int CCompChar::RemoveResourceByKey(DWORD dwKey)
     if (!pGeometry)
         return 0;
 
-    CResObject* pResource = pGeometry->GetResourceObject();
+    CResObject* pResource = pGeometry->m_resource;
     const SAttachmentInfo* pInfo = pResource->GetAttachmentInfo();
     if (pInfo->nAttachKind == ATTACHKIND_FIRST)
         ClearFirstAfterimagePosition();
@@ -80,8 +80,7 @@ int CCompChar::RemoveResourceByKey(DWORD dwKey)
         ClearSecondAfterimagePosition();
 
     BOOL bCoveredBody = ResourceKind(pResource) == RESKIND_ATTACHABLE && pInfo->dwFlags == 1;
-    // The original passes the one key; the ported RemoveResource keeps its two key parameters apart.
-    RemoveResource(dwKey, dwKey);
+    RemoveResource(dwKey);
     if (bCoveredBody)
         UpdateMeshVisibility();
     return 1;
@@ -123,7 +122,7 @@ void CCompChar::HideOverlappingMeshes(CResObject* pResource)
     if (pInfo->dwFlags != 1)
         return;
     CRTGeometry* pBody = FindRuntimeGeometry(RESKEY_BODY);
-    HideCoveredBodyMeshes(pBody, pBody->GetResourceObject()->GetAttachmentInfo(), pInfo);
+    HideCoveredBodyMeshes(pBody, pBody->m_resource->GetAttachmentInfo(), pInfo);
 }
 
 // 0xC1F890
@@ -131,12 +130,12 @@ void CCompChar::UpdateMeshVisibility()
 {
     CRTGeometry* pBody = FindRuntimeGeometry(RESKEY_BODY);
     pBody->ApplyMeshState(1);
-    const SAttachmentInfo* pBodyInfo = pBody->GetResourceObject()->GetAttachmentInfo();
+    const SAttachmentInfo* pBodyInfo = pBody->m_resource->GetAttachmentInfo();
     for (LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.begin(); it != m_geometry.end(); ++it)
     {
         if (it->first == RESKEY_BODY)
             continue;
-        const SAttachmentInfo* pInfo = it->second->GetResourceObject()->GetAttachmentInfo();
+        const SAttachmentInfo* pInfo = it->second->m_resource->GetAttachmentInfo();
         if (pInfo->dwFlags == 1)
             HideCoveredBodyMeshes(pBody, pBodyInfo, pInfo);
     }

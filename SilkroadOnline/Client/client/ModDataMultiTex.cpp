@@ -8,10 +8,6 @@ static inline CJArchiveFm* AsArchive(SModDataArchive* ar) { return reinterpret_c
 
 extern "C" size_t __cdecl _mbstrlen(const char* s);   // 0xCC8378 (CRT multibyte string length)
 
-// 0xA09210 (archive read-string helper; coverage index owner 'free', name still sub_A09210, archive
-// bound in ecx): reads a DWORD length, resizes the pooled string and reads that many bytes into it.
-// Kept as sub_ + comment per the index; same helper CPrimBranch uses for its mesh name.
-extern int sub_A09210(void* pString);
 
 // 0xC06FF0: the decompiled body is the inlined LString teardown (pool-free when the name spilled to
 // the heap, reset to the empty SSO state) plus the base vptr reset - both emitted by the compiler for
@@ -48,7 +44,7 @@ int ModDataMultiTex::DeserializePayload(SModDataArchive* ar)
 
     CJArchiveFm* fm = AsArchive(ar);
     fm->ReadValue(m_texIndex);    // +0x24
-    sub_A09210(&m_name);          // read the length-prefixed name into the pooled string
+    fm->ReadString(m_name);       // the length-prefixed name (0xA09210)
     fm->ReadValue(m_option);      // +0x44
     return 1;
 }

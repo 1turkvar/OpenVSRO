@@ -8,7 +8,7 @@
 // takes it when created and again whenever neither it nor a child holds it) and routes the input to
 // its whole window tree. Own members +0x7C4..+0x7CB, sizeof 0x7CC (factory CreateObject 0x64C4F0
 // allocates 1996 bytes). Runtime-class record 0xEE9658 (registered under CIFStretchWnd's 0xEECB94);
-// base of the class of record 0xEE96A0 (sizeof 0x804).
+// base of CIFPopupListCtrl (record 0xEE96A0, sizeof 0x804).
 //
 // Primary vtable 0xD9DB2C (49 slots, CIFStretchWnd's layout); overrides:
 //   0 0x64C430 GetClassMetadataAddress   1 0x64C4E0 GetClassMetadataValue   2 0x64C560 ~CIFPopup
@@ -46,8 +46,9 @@ public:
     // 0x64C3D0: deleting destructor (slot 2, flags 1) on a non-null object.
     static void DestroyObject(CIFPopup* pObject);
 
-    // 0x64C4C0: the window the popup reports to.
-    void SetNotificationTarget(CGWnd* pTarget) { m_pNotificationTarget = pTarget; }
+    // 0x64C4C0: the window id (CGWnd::GetWindowId) of the window the popup reports to; looked up again
+    // with CGWnd::GetWindowById when the popup reports (CIFPopupListCtrl::CommitSelection).
+    void SetOwnerId(DWORD dwOwnerId) { m_dwOwnerId = dwOwnerId; }
 
     // 0x64C6E0 (message-map handler): scroll the list child (control 4) to the message's position
     // (lParam).
@@ -56,7 +57,7 @@ public:
     enum { CONTROL_LIST = 4 };
 
 public:
-    CGWnd*        m_pNotificationTarget;   // +0x7C4 (not initialised by the constructor)
+    DWORD         m_dwOwnerId;             // +0x7C4 window id of the opener (not initialised by the constructor)
     BOOL          m_bDispatching;          // +0x7C8 inside DispatchInputTree
 
 private:
@@ -65,7 +66,7 @@ private:
 };
 
 C_ASSERT(sizeof(CIFPopup) == 0x7CC);
-C_ASSERT(offsetof(CIFPopup, m_pNotificationTarget) == 0x7C4);
+C_ASSERT(offsetof(CIFPopup, m_dwOwnerId)           == 0x7C4);
 C_ASSERT(offsetof(CIFPopup, m_bDispatching)        == 0x7C8);
 
 // 0x00EE9658: the CIFPopup runtime-class record (defined in CIFPopup.cpp).

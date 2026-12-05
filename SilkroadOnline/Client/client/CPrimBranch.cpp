@@ -3,6 +3,7 @@
 #include <string.h>   // memset, memcpy
 #include "GFXFileManager/JArchiveFm.h"   // real CJArchiveFm reader + IFileManager (OpenArchive slot 10)
 #include "client/BoneData.h"             // BoneData (the promoted bone record; this TU keeps the CPrimBranchNode alias)
+#include "EngineCommon/MemPool.h"        // CMemPool (the bone record pool)
 
 // Foreign callees resolved through the sro_client coverage index (house style: named typed externs at
 // their original address; the real symbols resolve at the final client link). This TU compiles into the
@@ -19,18 +20,13 @@ extern "C" size_t __cdecl _mbstrlen(const char* s);               // 0xCC8378
 extern "C" const char* unknown_libname_4(const char* s);          // 0x402BF0 CRT mbcs string helper
 
 // -- PrimSkeleton.obj free helpers (index owner 'free'; names still sub_XXXX, kept verbatim + comment) ----
-extern void* sub_425400();                     // 0x425400 pool-allocate one raw bone record
 extern DWORD* sub_BF9CC0(int pSlot);          // 0xBF9CC0 initialise one runtime pose-slot (quaternion part)
 extern int   sub_BF9880(int pVector, int count, int fill);  // 0xBF9880 reserve/resize CPrim::m_elements
-extern int   sub_A09210(void* pString);        // 0xA09210 deserialize/assign one std::string (archive bound in ecx)
-extern int   sub_73ABB0(void* pList, void* pString);        // 0x73ABB0 append a name to the record's child-name list
-extern int   sub_737400(void* pTreeHeader);    // 0x737400 std::_Tree default ctor (child-name map head)
-extern int   sub_738FB0(int* pIter);           // 0x738FB0 std::_Tree iterator advance (_Inc)
 extern DWORD* sub_BFA490(char one);           // 0xBFA490 std::_Tree::_Buynode raw allocate (lib:stl)
 extern int   sub_BFAC50(char one);             // 0xBFAC50 std::_Tree insert rebalance (lib:stl)
 extern char  sub_49E490(int line, int file, const char* expr, char dummy); // 0x49E490 BSAssertDialog (dev)
 
-// Bone record built by AllocBoneRecord/InitBoneRecord and filled by ReadBoneRecord. Promoted to its own
+// Bone record built by AllocBoneRecord (BoneData::BoneData) and filled by ReadBoneRecord. Promoted to its own
 // header as BoneData (so CPrimNode can reference it by type); this TU keeps the historical spelling.
 typedef BoneData CPrimBranchNode;
 
@@ -111,8 +107,8 @@ int CPrimBranch::OnQueryName(void* pNamePath, int nContext)
 
         for (int i = 0; i < count; ++i)
         {
-            CPrimBranchNode* record = (CPrimBranchNode*)AllocBoneRecord();
-            ReadBoneRecord((int)&ar, (BYTE*)record);
+            CPrimBranchNode* record = AllocBoneRecord();
+            ReadBoneRecord(ar, record);
 
             // Format byte selects the child primitive kind (0 -> format 1, 1 -> format 2).
             void* child;
@@ -182,119 +178,44 @@ int CPrimBranch::ReadFromArchive(CJArchiveFm* pAr, BOOL bKeepData)
 // Bone-record build / read - 0xBFB430 / 0xBFB350 / 0xBFAE90 / 0xBF9FD0 / 0xBF9E60
 // ------------------------------------------------------------------------------------------------
 
-// 0xBFB430
-void* CPrimBranch::AllocBoneRecord()
+// 0x01113AC0: the bone record pool ("S00043").
+CMemPool<0x5330303034330000ULL, BoneData, 1000, 1> g_boneDataPool_1113AC0;
+
+// 0xBFB430 (0xBFB350 is the record's constructor, BoneData::BoneData)
+BoneData* CPrimBranch::AllocBoneRecord()
 {
-    void* raw = sub_425400();
-    if (!raw)
-        return 0;
-    return InitBoneRecord(raw);
-}
-
-// 0xBFB350
-void* CPrimBranch::InitBoneRecord(void* pRecord)
-{
-    CPrimBranchNode* node = (CPrimBranchNode*)pRecord;
-
-    // Two empty names (length 0, capacity 15, empty inline buffer).
-    *(DWORD*)((char*)node + offsetof(CPrimBranchNode, name1) + 0x14) = 0;    // size
-    *(DWORD*)((char*)node + offsetof(CPrimBranchNode, name1) + 0x18) = 15;   // capacity
-    *((char*)node + offsetof(CPrimBranchNode, name1) + 0x04)         = 0;    // buffer[0]
-    *(DWORD*)((char*)node + offsetof(CPrimBranchNode, name2) + 0x14) = 0;
-    *(DWORD*)((char*)node + offsetof(CPrimBranchNode, name2) + 0x18) = 15;
-    *((char*)node + offsetof(CPrimBranchNode, name2) + 0x04)         = 0;
-
-    // Three identity bone transforms: quaternion (0,0,0,1); the 3-float translation is left for ReadBoneRecord.
-    float* xform = node->transform0;
-    for (int n = 0; n < 3; ++n, xform += 7)   // original do/while (v3 from 2) runs the body three times
-    {
-        xform[0] = 0.0f;
-        xform[1] = 0.0f;
-        xform[2] = 0.0f;
-        xform[3] = 1.0f;
-    }
-
-    // Child-name map head (std::_Tree sentinel) self-linked.
-    int head = sub_737400(&node->childMapProxy);
-    node->childMapHead = (void**)head;
-    *((char*)head + 41) = 1;
-    *(int*)((char*)head + 4) = head;
-    *(int*)head = head;
-    *(int*)((char*)head + 8) = head;
-    node->childMapSize = 0;
-    node->flag = 0;
-    return node;
+    return g_boneDataPool_1113AC0.New();
 }
 
 // 0xBFAE90
-int CPrimBranch::ReadBoneRecord(int pArchive, BYTE* pRecord)
+CJArchiveFm& CPrimBranch::ReadBoneRecord(CJArchiveFm& ar, BoneData* pRecord)
 {
-    CPrimBranchNode* node = (CPrimBranchNode*)pRecord;
-    void* ar = (void*)pArchive;
+    ar.ReadValue(pRecord->flag);
+    ar.ReadString(pRecord->name1);
+    ar.ReadString(pRecord->name2);
+    ReadTransform(ar, pRecord->transform0);
+    ReadTransform(ar, pRecord->transform1);
+    ReadTransform(ar, pRecord->transform2);
 
-    // Flag byte straight off the stream cursor (with a refill if the cursor is within 1 of the end).
+    // A counted list of child bone names.
+    int nChildren = 0;
+    ar.ReadValue(nChildren);
+    for (int i = nChildren; i > 0; --i)
     {
-        int* cursor = *(int**)((char*)ar + 32);
-        unsigned int end = *(unsigned int*)((char*)ar + 36);
-        if ((unsigned int)((char*)cursor + 1) > end)
-            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)cursor + 1 - end));
-        node->flag = *(BYTE*)(*(int*)((char*)ar + 32))++;
+        LString strChild;
+        ar.ReadString(strChild);
+        pRecord->childNames.insert(strChild);
     }
-
-    // Two names and three 7-float transforms.
-    sub_A09210(&node->name1);
-    sub_A09210(&node->name2);
-    int a = ReadTransform(pArchive, (int)node->transform0);
-    int b = ReadTransform(a, (int)node->transform1);
-    ReadTransform(b, (int)node->transform2);
-
-    // A counted list of child names appended into the record's child map.
-    int* cursor = *(int**)((char*)ar + 32);
-    unsigned int end = *(unsigned int*)((char*)ar + 36);
-    if ((unsigned int)(cursor + 1) > end)
-        ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)(cursor + 1) - end));
-    int childCount = *cursor;
-    *(int**)((char*)ar + 32) = cursor + 1;
-
-    for (int i = childCount; i > 0; --i)
-    {
-        BYTE tmpName[12];     // throwaway std::string (ctor + read + push into the map)
-        sub_A09210(tmpName);
-        sub_73ABB0(&node->childMapProxy, tmpName);
-    }
-    return pArchive;
+    return ar;
 }
 
-// 0xBF9FD0
-int CPrimBranch::ReadTransform(int pArchive, int pTransform)
+// 0xBF9FD0: the quaternion (four floats, one by one) then the translation (one 12-byte read).
+CJArchiveFm& CPrimBranch::ReadTransform(CJArchiveFm& ar, float* pTransform)
 {
-    void*  ar  = (void*)pArchive;
-    float* dst = (float*)pTransform;
-
-    // Seven floats read one at a time (quaternion 4 + translation 3), each with a short-read refill check.
     for (int i = 0; i < 4; ++i)
-    {
-        int*         cursor = *(int**)((char*)ar + 32);
-        unsigned int end    = *(unsigned int*)((char*)ar + 36);
-        if ((unsigned int)(cursor + 1) > end)
-            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)(cursor + 1) - end));
-        dst[i] = **(float**)((char*)ar + 32);
-        *(int**)((char*)ar + 32) = *(int**)((char*)ar + 32) + 1;
-    }
-
-    // The last three floats are copied as a 12-byte block (one refill check for all three).
-    {
-        int*         cursor = *(int**)((char*)ar + 32);
-        unsigned int end    = *(unsigned int*)((char*)ar + 36);
-        if ((unsigned int)((char*)cursor + 12) > end)
-            ((CJArchiveFm*)ar)->Refill((unsigned int)((char*)cursor + 12 - end));
-        int* src = *(int**)((char*)ar + 32);
-        ((int*)dst)[4] = src[0];
-        ((int*)dst)[5] = src[1];
-        ((int*)dst)[6] = src[2];
-        *(int**)((char*)ar + 32) = src + 3;
-    }
-    return pArchive;
+        ar.ReadValue(pTransform[i]);
+    ar.Read(reinterpret_cast<char*>(&pTransform[4]), 3 * sizeof(float));
+    return ar;
 }
 
 // 0xBF9E60
@@ -360,11 +281,9 @@ void CPrimBranch::LinkHierarchy(int* pNode)
         element->parentHandle = FindChildByName((DWORD*)owner, (int)&record->name2);
 
     // In-order walk of the record's child-name map; resolve each name to a child element, link it, recurse.
-    int head = (int)record->childMapHead;
-    int node = *(int*)head;                         // leftmost (begin) node
-    while (node != head)
+    for (LSet<LString>::Type::const_iterator it = record->childNames.begin(); it != record->childNames.end(); ++it)
     {
-        int childHandle = FindChildByName((DWORD*)owner, node + 12);   // node key (name) at +0x0C
+        int childHandle = FindChildByName((DWORD*)owner, (int)&*it);
         if (childHandle)
         {
             // Push the resolved child into this element's child list, then descend.
@@ -375,7 +294,6 @@ void CPrimBranch::LinkHierarchy(int* pNode)
             *(int*)inserted[1] = (int)inserted;
             LinkHierarchy((int*)childHandle);
         }
-        sub_738FB0(&node);                          // std::_Tree iterator advance (_Inc)
     }
 }
 

@@ -17,7 +17,7 @@ class CEffectParticle;
 class ICompoundObj;
 class CRTGeometry;
 class CRTModDriver;
-struct SCRTGeometryResourceElem;
+class CResObject;
 
 // CObjRenderer (RTTI .?AVCObjRenderer@@, vftable 0xE0D93C, 39 slots) : public IObjRenderer. The object
 // renderer base of the object engine (source objengine/ObjRenderer.cpp): it owns the dynamic vertex /
@@ -137,7 +137,7 @@ public:
     // +0xB8..+0xE0: the per-object state of the CObjRendererVS passes.
     DWORD                           m_dwSavedFogEnable;     // +0xB8 1; D3DRS_FOGENABLE while RenderObjects runs
     CRTGeometry*                    m_pCurrentGeometry;     // +0xBC the geometry being drawn
-    SCRTGeometryResourceElem*       m_pCurrentGeometryResource; // +0xC0 its resource (m_pCurrentGeometry->m_resource)
+    CResObject*                     m_pCurrentGeometryResource; // +0xC0 its resource (m_pCurrentGeometry->m_resource)
     ICompoundObj*                   m_pCurrentObject;       // +0xC4 the model being drawn
     const D3DXMATRIX*               m_pItemWorldMatrix;     // +0xC8 the queue item's world matrix (NULL: the
                                                             //       model's; not set by the constructor)

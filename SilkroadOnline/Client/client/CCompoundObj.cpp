@@ -185,9 +185,6 @@ extern void       (__thiscall* PoolFreeAniMixer)(void* pool, CAniMixer* mix);  /
 
 extern int   ValidateLod_BD04E0(int lod, int flag);                                // 0xBD04E0
 extern void  MergeBounds_C26A40(SCompoundBounds* dst, const SCompoundBounds* src); // 0xC26A40
-extern int   (__thiscall* Resource_QueryRenderFlags)(CResObject* res, int mode);   // 0xBD2E70
-extern int   (__thiscall* Resource_HasRenderEntries)(CResObject* res);             // 0xBCB4F0
-extern void  (__thiscall* Resource_ResetBuffers)(CResObject* res, int mode);       // 0xBD2900
 extern void  (__thiscall* Mixer_InitializePhysique)(CAniMixer* mixer, CCompoundObj* owner); // 0xC52990
 extern float (__thiscall* Mixer_Update)(CAniMixer* mixer, DWORD dt);               // 0xC53E80
 extern void  (__thiscall* Mixer_UpdateTransform)(CAniMixer* mixer, DWORD dt, int intermediate); // 0xC54200
@@ -226,8 +223,6 @@ extern CRTBranch* (__thiscall* Skeleton_GetPrimaryBranch)(CRTSkeleton* skeleton)
 extern void*      (__thiscall* Branch_FindSocket)(CRTBranch* branch, const LString& name);         // 0xC2C820
 extern void       (__thiscall* Skeleton_RemoveBranch)(CRTSkeleton* skeleton, DWORD branchId);      // 0xC4FE80
 
-// Resource rebuild / render helpers (receiver the resource descriptor).
-extern int  (__thiscall* Resource_RebuildRenderData)(CResObject* res, CRTBranch* branch, int force); // 0xBE7640
 
 // Animation mixer creation / binding (receiver m_pMixer).
 extern void* (__thiscall* Mixer_CreateAnimationByName)(CAniMixer* mixer, DWORD key, const LString& name, int arg4, CRTSkeleton* skeleton); // 0xC551A0
@@ -886,15 +881,15 @@ int CCompoundObj::EnsureAnimationControllers(CResObject* resource)
 
     if (g_GlobalObj.IsDynamicBatchEnabled())
     {
-        m_resourceFlags0 |= (DWORD)Resource_QueryRenderFlags(resource, 0);
-        m_resourceFlags1 |= (DWORD)Resource_QueryRenderFlags(resource, 1);
+        m_resourceFlags0 |= (DWORD)resource->HasWeightedGeometry(0);
+        m_resourceFlags1 |= (DWORD)resource->HasWeightedGeometry(1);
     }
     else
     {
         m_resourceFlags0 = 0;
         m_resourceFlags1 = 0;
     }
-    return Resource_HasRenderEntries(resource) != 1 || m_pModDriver || CreateModDriver();
+    return resource->HasResourceRenderEntries() != 1 || m_pModDriver || CreateModDriver();
 }
 
 // slot 79 (0xC2A000). Release the skeleton if it has no branches, the mixer if the skeleton is gone,
@@ -924,8 +919,8 @@ void CCompoundObj::RefreshResourceFlags()
         return;
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
     {
-        m_resourceFlags0 |= (DWORD)Resource_QueryRenderFlags(it->second, 0);
-        m_resourceFlags1 |= (DWORD)Resource_QueryRenderFlags(it->second, 1);
+        m_resourceFlags0 |= (DWORD)it->second->HasWeightedGeometry(0);
+        m_resourceFlags1 |= (DWORD)it->second->HasWeightedGeometry(1);
     }
 }
 
@@ -940,7 +935,7 @@ void CCompoundObj::ResetAllResources()
 void CCompoundObj::ResetResourceAndGeometryBuffers()
 {
     for (LMap<DWORD, CResObject*>::Type::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
-        Resource_ResetBuffers(it->second, 0);
+        it->second->ReleaseRenderBuffers(0);
     if (m_pSkeleton)
     {
         for (LMap<DWORD, CRTGeometry*>::Type::iterator g = m_geometry.begin(); g != m_geometry.end(); ++g)
@@ -1007,8 +1002,7 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
         ((reinterpret_cast<char*>(res->meshEnd) - reinterpret_cast<char*>(res->meshBegin)) >> 2))
     {
         CRTGeometry* geom = g_geometryPool.New();
-        if (!geom->InitializeRuntimeGeometry(this,
-                reinterpret_cast<SCRTGeometryResourceElem*>(resource), lod))
+        if (!geom->InitializeRuntimeGeometry(this, resource, lod))
         {
             g_geometryPool.Delete(geom);
             return -1;
@@ -1675,11 +1669,10 @@ int CCompoundObj::CreateResourceBuffer(DWORD key, CResObject* resource, int forc
         if (!branch)
             branch = Skeleton_GetPrimaryBranch(m_pSkeleton);
     }
-    int ok = Resource_RebuildRenderData(resource, branch, force);
+    int ok = resource->BuildRenderBuffers(branch, force);
     if (!ok)
     {
-        // The resource's inline name string lives at resource+0x14 (SSO data +0x18, capacity +0x2C).
-        const LString& name = *reinterpret_cast<const LString*>(reinterpret_cast<char*>(resource) + 0x14);
+        const LString& name = resource->m_generalInfo.name;
         if (!BSAssertDialog(392, s_szCompoundFile, "[%s] Buffer Create Error.", name.c_str()))
             __debugbreak();
     }
@@ -1734,13 +1727,12 @@ void CCompoundObj::RefreshGeometryAndAnimation()
         m_pModDriver->ReactivateAllModSets();
 }
 
-// 0xC307F0 (nonvirtual; ECX=this, two stack keys). Remove the geometry/branch/animation links keyed by
-// the geometry key, release the mapped resource, recompute the remaining bounds and remove the palette
-// and FX entry keyed by the resource key. The initial lookup and palette/FX removal use the resource
-// key; the geometry/branch/command/resource-map removals use the geometry key (kept distinct).
-int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
+// 0xC307F0 (nonvirtual; ECX=this, one stack key: `retn 4`). Remove the geometry/branch/animation links
+// keyed by dwKey, release the mapped resource, recompute the remaining bounds and remove the palette
+// and FX entry of the same key.
+int CCompoundObj::RemoveResource(DWORD dwKey)
 {
-    CResObject* resource = FindResourceByKey(resourceKey);
+    CResObject* resource = FindResourceByKey(dwKey);
     if (!resource)
         return 0;
 
@@ -1751,7 +1743,7 @@ int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
 
     // Remove the runtime geometry registered under the geometry key.
     {
-        LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.find(geometryKey);
+        LMap<DWORD, CRTGeometry*>::Type::iterator it = m_geometry.find(dwKey);
         if (it != m_geometry.end())
         {
             g_geometryPool.Delete(it->second);
@@ -1761,7 +1753,7 @@ int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
 
     // Remove the skeleton branch for the geometry key.
     if (m_pSkeleton)
-        Skeleton_RemoveBranch(m_pSkeleton, geometryKey);
+        Skeleton_RemoveBranch(m_pSkeleton, dwKey);
 
     // Drop queued commands and mixer animations for every animation this resource drives.
     if (m_pMixer)
@@ -1772,15 +1764,15 @@ int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
             void* animation = *p;
             if (*(reinterpret_cast<BYTE*>(animation) + 0xA0))
             {
-                RemoveQueuedCommandsForResource(geometryKey, animation);
-                Mixer_RemoveAnimation(m_pMixer, geometryKey, animation);
+                RemoveQueuedCommandsForResource(dwKey, animation);
+                Mixer_RemoveAnimation(m_pMixer, dwKey, animation);
             }
         }
     }
 
     // Release the resource reference mapped under the geometry key and erase it from the resource map.
     {
-        LMap<DWORD, CResObject*>::Type::iterator it = m_resources.find(geometryKey);
+        LMap<DWORD, CResObject*>::Type::iterator it = m_resources.find(dwKey);
         if (it != m_resources.end())
         {
             g_GlobalObj.GetResourceManager()->ReleaseResObjectRef(AsResObject(it->second));
@@ -1810,8 +1802,8 @@ int CCompoundObj::RemoveResource(DWORD resourceKey, DWORD geometryKey)
             break;
     }
 
-    RemovePaletteModifier(resourceKey);
-    return FxMgr_RemoveFxResource(&m_fxManager, resourceKey);
+    RemovePaletteModifier(dwKey);
+    return FxMgr_RemoveFxResource(&m_fxManager, dwKey);
 }
 
 // ==================================================================================================

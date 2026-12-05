@@ -25434,3 +25434,146 @@ sro_client	0x472c30	sub_472C30	CNIFBarWnd::LoadPartTextures
 sro_client	0x472ea0	sub_472EA0	CNIFBarWnd::SetText
 sro_client	0x472eb0	sub_472EB0	CNIFBarWnd::DispatchEnabledPhases
 sro_client	0x473530	sub_473530	CNIFBarWnd::`vector deleting destructor' (CNIFTextBoard thunk)
+sro_client	0xbc7ff0	sub_BC7FF0	CResObject::GetMaterial
+sro_client	0xbc8050	sub_BC8050	CResObject::GetMaterialCount
+sro_client	0xbc4f80	sub_BC4F80	CPrimMtrlSet::GetMaterialCount (inline)
+sro_client	0xbf8610	sub_BF8610	CPrimMtrlSet::GetMaterial (inline)
+sro_client	0xbd34d0	sub_BD34D0	CResObject::BindSkeletonToClothMeshes
+sro_client	0xbd3590	sub_BD3590	CResObject::CreateSkinnedVertexBuffer
+sro_client	0xbd37d0	sub_BD37D0	CResObject::CreateMeshVertexBuffer
+sro_client	0xbd39d0	sub_BD39D0	CResObject::CreateLightmapVertexBuffer
+sro_client	0xbe3940	sub_BE3940	CResObject::BuildMeshBatches
+sro_client	0xbe3bd0	sub_BE3BD0	CResObject::BuildLightmapBatches
+sro_client	0xbe7640	sub_BE7640	CResObject::BuildRenderBuffers
+sro_client	0xbdf430	sub_BDF430	MtlMeshDataBatch::MtlMeshDataBatch
+sro_client	0xbdf5e0	sub_BDF5E0	g_poolMtlMeshDataBatch.New (CMemPool<MtlMeshDataBatch>::New)
+sro_client	0xbd63f0	sub_BD63F0	MtlMeshDataBatch::~MtlMeshDataBatch
+sro_client	0xbce140	sub_BCE140	MtlMeshDataBatch::SumVertexCounts
+sro_client	0xbd3440	sub_BD3440	MtlMeshDataBatch::FindCompatibleBlock
+sro_client	0xbe37e0	sub_BE37E0	MtlMeshDataBatch::AddMesh
+sro_client	0xbd4bb0	sub_BD4BB0	FaceDataBlock::ClearIndices (inline)
+sro_client	0xbdf570	sub_BDF570	g_poolFaceDataBlock.New (CMemPool<FaceDataBlock>::New)
+sro_client	0xbcb520	sub_BCB520	MeshDataBlock::GetVertexCount (inline)
+sro_client	0xbe08b0	sub_BE08B0	g_poolMeshDataBlock.New (CMemPool<MeshDataBlock>::New)
+sro_client	0xbe6710	sub_BE6710	CResObject::BuildRenderIndexBuffers
+sro_client	0xbcb100	sub_BCB100	SCRTGeometryMaterialSlotElem::RecountTriangles (inline)
+sro_client	0xbe1dc0	sub_BE1DC0	SCRTGeometryMaterialSlotElem::Clear (inline)
+sro_client	0xbc7f60	sub_BC7F60	SCRTGeometryRangeElem::GetLightmapTexture
+sro_client	0xbfb350	sub_BFB350	BoneData::BoneData
+sro_client	0x65a2b0	Construct	CIFVerticalScroll::CIFVerticalScroll
+sro_client	0x65a2f0	Destruct	CIFVerticalScroll::~CIFVerticalScroll
+sro_client	0x65a700	ScalarDeletingDestructor	CIFVerticalScroll::~CIFVerticalScroll (scalar deleting)
+sro_client	0x65a670	ScalarDeletingDestructorThunk	CIFVerticalScroll::~CIFVerticalScroll (CTextBoard thunk)
+sro_client	0x65a690	CreateCIFVerticalScroll	CIFVerticalScroll::CreateObject
+sro_client	0x65a280	DeleteCIFSliderCtrl	CIFVerticalScroll::DestroyObject
+sro_client	0x65a2e0	GetRuntimeClass	CIFVerticalScroll::GetClassMetadataAddress (vslot 0)
+sro_client	0x65a680	GetRuntimeClassValue	CIFVerticalScroll::GetClassMetadataValue (vslot 1)
+sro_client	0x65a2a0	GetMessageMap	CIFVerticalScroll::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x65a9c0	OnCreate	CIFVerticalScroll::OnCreate (vslot 10)
+sro_client	0x65a310	SetChildrenEnabled	CIFVerticalScroll::SetChildrenEnabled (vslot 49)
+sro_client	0x65aac0	Render	CIFVerticalScroll::DrawPrimaryTexture (CTextBoard vslot 11)
+sro_client	0x65a350	OnScrollUp	CIFVerticalScroll::ScrollUp
+sro_client	0x65a370	OnScrollDown	CIFVerticalScroll::ScrollDown
+sro_client	0x65a720	ScrollToCursor	CIFVerticalScroll::ScrollToCursor
+sro_client	0x65a390	Initialize	CIFVerticalScroll::Initialize
+sro_client	0x65a430	FitVerticalTrack	CIFVerticalScroll::FitVerticalTrack
+sro_client	0x65a500	SetVerticalExtent	CIFVerticalScroll::SetTrackLength
+sro_client	0x65a5a0	ScrollBackward	CIFVerticalScroll::ScrollBackward
+sro_client	0x65a590	SetByteField0x3B8	CIFVerticalScroll::SetDrawTrack (inline)
+sro_client	0x65a7e0	SetDecrementTexture	CIFVerticalScroll::SetUpTexture
+sro_client	0x65a880	SetIncrementTexture	CIFVerticalScroll::SetDownTexture
+sro_client	0x65a920	SetThumbTexture	CIFVerticalScroll::SetThumbTexture
+sro_client	0x6589b0	Construct	CIFHorizontalScroll::CIFHorizontalScroll
+sro_client	0x6589f0	Destruct	CIFHorizontalScroll::~CIFHorizontalScroll
+sro_client	0x658c40	ScalarDeletingDestructor	CIFHorizontalScroll::~CIFHorizontalScroll (scalar deleting)
+sro_client	0x658bb0	ScalarDeletingDestructorThunk	CIFHorizontalScroll::~CIFHorizontalScroll (CTextBoard thunk)
+sro_client	0x658bd0	CreateCIFHorizontalScroll	CIFHorizontalScroll::CreateObject
+sro_client	0x658990	sub_658990	CIFHorizontalScroll::DestroyObject
+sro_client	0x6589e0	GetRuntimeClass	CIFHorizontalScroll::GetClassMetadataAddress (vslot 0)
+sro_client	0x658bc0	GetRuntimeClassValue	CIFHorizontalScroll::GetClassMetadataValue (vslot 1)
+sro_client	0x658c60	OnCreate	CIFHorizontalScroll::OnCreate (vslot 10)
+sro_client	0x658e30	Render	CIFHorizontalScroll::DrawPrimaryTexture (CTextBoard vslot 11)
+sro_client	0x634350	Construct	CIFDecoratedStatic::CIFDecoratedStatic
+sro_client	0x634550	Destruct	CIFDecoratedStatic::~CIFDecoratedStatic
+sro_client	0x634620	ScalarDeletingDestructor	CIFDecoratedStatic::~CIFDecoratedStatic (scalar deleting)
+sro_client	0x6343e0	AdjustThisAndDelete	CIFDecoratedStatic::~CIFDecoratedStatic (CTextBoard thunk)
+sro_client	0x634400	CreateCIFDecoratedStatic	CIFDecoratedStatic::CreateObject
+sro_client	0x6338f0	sub_6338F0	CIFDecoratedStatic::DestroyObject
+sro_client	0x6343d0	GetRuntimeClass	CIFDecoratedStatic::GetClassMetadataAddress (vslot 0)
+sro_client	0x6343f0	GetRuntimeClassId	CIFDecoratedStatic::GetClassMetadataValue (vslot 1)
+sro_client	0x633c80	OnCreate	CIFDecoratedStatic::OnCreate (vslot 10)
+sro_client	0x633920	OnUpdate	CIFDecoratedStatic::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x634640	Render	CIFDecoratedStatic::DispatchEnabledPhases (vslot 13)
+sro_client	0x633bd0	UpdateDecorationGeometry	CIFDecoratedStatic::RebuildGeometry (vslot 41)
+sro_client	0x633bb0	ReturnFalse	CIFDecoratedStatic::VirtualHook52 (vslot 52)
+sro_client	0x633990	CopyDecorationVertices	CIFDecoratedStatic::CopyDecorationVertices
+sro_client	0x633ca0	UpdateDecorationUVs	CIFDecoratedStatic::UpdateDecorationUVs
+sro_client	0x634300	AdvanceFrame	CIFDecoratedStatic::AdvanceFrame
+sro_client	0x634330	SetDecorationProgress	CIFDecoratedStatic::SetDecorationProgress
+sro_client	0x634470	SetDecorationTexture	CIFDecoratedStatic::SetDecorationTexture
+sro_client	0x633940	GetDecorationTextureName	CIFDecoratedStatic::GetDecorationTextureName
+sro_client	0x633980	GetCurrentFrame	CIFDecoratedStatic::GetCurrentFrame
+sro_client	0x633910	SetByteField0x388	CIFDecoratedStatic::SetBlendMode (inline)
+sro_client	0x633950	SetByteField0x39C	CIFDecoratedStatic::SetCellGrid (inline)
+sro_client	0x633960	SetByteField0x39D	CIFDecoratedStatic::SetFlag39D (inline)
+sro_client	0x633970	SetField0x394	CIFDecoratedStatic::SetFrameCount (inline)
+sro_client	0x633b90	SetDecorationCellSize	CIFDecoratedStatic::SetDecorationCellSize
+sro_client	0x633bc0	SetAnimationDuration	CIFDecoratedStatic::SetAnimationDuration
+sro_client	0x633c70	SetByteField0x380	CIFDecoratedStatic::SetFollowGeometry (inline)
+sro_client	0x6326b0	sub_6326B0	CIFComboBox::CIFComboBox
+sro_client	0x632ef0	sub_632EF0	CIFComboBox::~CIFComboBox
+sro_client	0x633570	sub_633570	CIFComboBox::`scalar deleting destructor'
+sro_client	0x632760	sub_632760	CIFComboBox::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x632780	sub_632780	CIFComboBox::CreateObject
+sro_client	0x632140	sub_632140	CIFComboBox::DestroyObject
+sro_client	0x632750	sub_632750	CIFComboBox::GetClassMetadataAddress
+sro_client	0x632770	sub_632770	CIFComboBox::GetClassMetadataValue
+sro_client	0x632160	sub_632160	CIFComboBox::GetSharedDispatchMetadata
+sro_client	0x6327f0	sub_6327F0	CIFComboBox::OnCreate
+sro_client	0x632180	sub_632180	CIFComboBox::DispatchEnabledPhases
+sro_client	0x632190	sub_632190	CIFComboBox::OnPhaseLast
+sro_client	0x6321e0	sub_6321E0	CIFComboBox::SetLayoutValue1
+sro_client	0x633590	sub_633590	CIFComboBox::OpenDropDown
+sro_client	0x633840	sub_633840	CIFComboBox::OnDropDownSelect
+sro_client	0x6321a0	sub_6321A0	CIFComboBox::SetMaxVisibleItems
+sro_client	0x633020	sub_633020	CIFComboBox::SetCurrentSelection
+sro_client	0x6333a0	sub_6333A0	CIFComboBox::SetSelection
+sro_client	0x6331d0	sub_6331D0	CIFComboBox::InsertItem
+sro_client	0x633380	sub_633380	CIFComboBox::AppendItem
+sro_client	0x633860	sub_633860	CIFComboBox::RemoveItem
+sro_client	0x632230	sub_632230	CIFComboBox::SetDropDownColor
+sro_client	0x64c9b0	sub_64C9B0	CIFPopupListCtrl::CIFPopupListCtrl
+sro_client	0x64ca30	sub_64CA30	CIFPopupListCtrl::~CIFPopupListCtrl
+sro_client	0x64cb30	sub_64CB30	CIFPopupListCtrl::`scalar deleting destructor'
+sro_client	0x64ca10	sub_64CA10	CIFPopupListCtrl::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x64cac0	sub_64CAC0	CIFPopupListCtrl::CreateObject
+sro_client	0x64c580	sub_64C580	CIFPopupListCtrl::DestroyObject
+sro_client	0x64ca00	sub_64CA00	CIFPopupListCtrl::GetClassMetadataAddress
+sro_client	0x64ca20	sub_64CA20	CIFPopupListCtrl::GetClassMetadataValue
+sro_client	0x64c5a0	sub_64C5A0	CIFPopupListCtrl::GetSharedDispatchMetadata
+sro_client	0x64c5b0	sub_64C5B0	CIFPopupListCtrl::OnCreate
+sro_client	0x64c6b0	sub_64C6B0	CIFPopupListCtrl::OnDestroy
+sro_client	0x64c910	sub_64C910	CIFPopupListCtrl::DispatchInputTree
+sro_client	0x64c820	sub_64C820	CIFPopupListCtrl::SetExtent
+sro_client	0x64c700	sub_64C700	CIFPopupListCtrl::OnMouseWheel
+sro_client	0x64c740	sub_64C740	CIFPopupListCtrl::UpdateScrollBar
+sro_client	0x64c890	sub_64C890	CIFPopupListCtrl::CommitSelection
+sro_client	0x64c990	sub_64C990	CIFPopupListCtrl::OnListActivated
+sro_client	0x64c9a0	sub_64C9A0	CIFPopupListCtrl::OnListSelected
+sro_client	0x64c6d0	sub_64C6D0	CIFPopupListCtrl::GetScrollBar
+sro_client	0x64c4c0	SetNotificationTarget	CIFPopup::SetOwnerId
+sro_client	0x6ed130	sub_6ED130	CIFHScroll_Option::CIFHScroll_Option
+sro_client	0x6ed170	sub_6ED170	CIFHScroll_Option::~CIFHScroll_Option
+sro_client	0x6ed300	sub_6ED300	CIFHScroll_Option::`scalar deleting destructor'
+sro_client	0x6ed270	sub_6ED270	CIFHScroll_Option::`scalar deleting destructor' (CTextBoard thunk)
+sro_client	0x6ed290	sub_6ED290	CIFHScroll_Option::CreateObject
+sro_client	0x6ed100	sub_6ED100	CIFHScroll_Option::DestroyObject
+sro_client	0x6ed160	sub_6ED160	CIFHScroll_Option::GetClassMetadataAddress
+sro_client	0x6ed280	sub_6ED280	CIFHScroll_Option::GetClassMetadataValue
+sro_client	0x6ed120	sub_6ED120	CIFHScroll_Option::GetSharedDispatchMetadata
+sro_client	0x6ed3c0	sub_6ED3C0	CIFHScroll_Option::OnCreate
+sro_client	0x6ed490	sub_6ED490	CIFHScroll_Option::DispatchEnabledPhases
+sro_client	0x6ed190	sub_6ED190	CIFHScroll_Option::ConfigureRange
+sro_client	0x6ed230	sub_6ED230	CIFHScroll_Option::DecreaseValue
+sro_client	0x6ed250	sub_6ED250	CIFHScroll_Option::IncreaseValue
+sro_client	0x6ed320	sub_6ED320	CIFHScroll_Option::UpdateValueFromCursor

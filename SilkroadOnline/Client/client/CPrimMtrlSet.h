@@ -4,6 +4,8 @@
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
 
+struct SCRTGeometryMaterialResourceElem;   // the CPrimMtrl render view (CRTGeometry.h)
+
 // CPrimMtrlSet (RTTI .?AVCPrimMtrlSet@@, vftable 0x00E0BFC8) : public CPrim.
 //
 // Source compiland: "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\PrimMtrlSet.cpp".
@@ -32,6 +34,18 @@ public:
     // 0xBF8D60: linear search of m_elements for the material whose name (its resource info string)
     // case-insensitively equals pszName. Returns the 0-based index, or -1 when absent. Non-virtual.
     int FindMaterialIndex(const char* pszName);
+
+    // 0xBC4F80: the number of materials in the set.
+    int GetMaterialCount() const   { return static_cast<int>(m_elements.size()); }
+
+    // 0xBF8610: material nIndex (NULL when out of range). The entries are CPrimMtrl records (unported;
+    // their render view is SCRTGeometryMaterialResourceElem in CRTGeometry.h).
+    SCRTGeometryMaterialResourceElem* GetMaterial(int nIndex) const
+    {
+        if (nIndex < 0 || nIndex >= GetMaterialCount())
+            return NULL;
+        return reinterpret_cast<SCRTGeometryMaterialResourceElem*>(m_elements[nIndex]);
+    }
 
     // 0xBF8AD0: write the material set back to its .bmt file (header + count + one record per material).
     // DEAD in retail (no callers); retained for completeness. Returns 1 on success, 0 on open failure.
