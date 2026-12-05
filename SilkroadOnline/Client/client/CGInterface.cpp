@@ -3510,6 +3510,28 @@ namespace
     const BYTE kMaxChatSequence       = 250;
 }
 
+// 0x78F4E0
+void CGInterface::SendStatIncrease(int nWindowId, int nStat, int /*nUnused3*/, int /*nUnused4*/)
+{
+    const int  kPlayerInfoWindow = 75;
+    const WORD kOpIncreaseStr    = 0x7050;
+    const WORD kOpIncreaseInt    = 0x7051;
+    if ( nWindowId != kPlayerInfoWindow )
+        return;
+    WORD wOpcode;
+    if ( nStat == 1 )
+        wOpcode = kOpIncreaseStr;
+    else if ( nStat == 2 )
+        wOpcode = kOpIncreaseInt;
+    else
+        return;
+    if ( !BeginNetRequest(wOpcode, FALSE) )
+        return;
+    CMsgStreamBuffer msg(wOpcode);
+    msg.BeginRead();
+    SendNetMessage(&msg);
+}
+
 // 0x78F5F0
 void CGInterface::SendSelectTargetPacket(DWORD dwTargetId)
 {

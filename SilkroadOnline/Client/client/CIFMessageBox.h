@@ -145,6 +145,10 @@ public:
     // 0x63C0F0 / 0x63C120: command 0x8075 with 0 to the interface's window 304, hide.
     void  OnButtonCancel();
     void  OnButtonCancel2();
+    // 0x63C150 / 0x63C170: the mentor radio buttons (children 507 / 508): the clicked one checked, the
+    // other one cleared.
+    void  OnSelectFirstMentorOption();
+    void  OnSelectSecondMentorOption();
     // 0x6434A0: request type 15 / 19 (param "type" 400 / 401) to the interface's window 304.
     void  ConfirmAction();
     // 0x643310: the typed count as request value, type 14 / 18 (param "type" 100 / 101).

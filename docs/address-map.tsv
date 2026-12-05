@@ -35637,3 +35637,9 @@ sro_client	0x43a3c0	sub_43A3C0	std::operator+ (the "data\\" prefix of CMapLoader
 sro_client	0x43c860	sub_43C860	CAutoFileManager::CreateObject
 sro_client	0x43c9c0	sub_43C9C0	CAutoFileManager::LoadDll
 sro_client	0x4ad9e0	sub_4AD9E0	CreateDirectoryTreeForPath
+sro_client	0x6b83f0	sub_6B83F0	CIFPlayerInfo::OnIncreaseStr
+sro_client	0x6b8410	sub_6B8410	CIFPlayerInfo::OnIncreaseInt
+sro_client	0x78f4e0	sub_78F4E0	CGInterface::SendStatIncrease
+sro_client	0x63c150	sub_63C150	CIFMessageBox::OnSelectFirstMentorOption
+sro_client	0x63c170	sub_63C170	CIFMessageBox::OnSelectSecondMentorOption
+sro_client	0x6382e0	sub_6382E0	CIFGauge::DestroyObject (the registered deleter; same body as 0x638AD0)

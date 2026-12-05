@@ -493,6 +493,10 @@ public:
     // 0x787DB0: take the pending chat line bySequence out of m_mapPendingChats (byChatType, the type the
     // server echoes, is not used). A sequence number not pending gives an empty line of type 1.
     SChatMessage TakePendingChat(BYTE byChatType, BYTE bySequence);
+    // 0x78F4E0 (stdcall in the original, this passed through; CIFPlayerInfo's buttons): from the player
+    // info window (75) nStat 1 raises STR (request 0x7050), 2 raises INT (0x7051), unless that request is
+    // pending. The last two arguments are not used.
+    void  SendStatIncrease(int nWindowId, int nStat, int nUnused3, int nUnused4);
     // 0x78F5F0: select the object dwTargetId (request 0x7045) unless the NPC window (30) already talks
     // with it; then only the action flag is dropped.
     void  SendSelectTargetPacket(DWORD dwTargetId);
