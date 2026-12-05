@@ -31026,3 +31026,8 @@ sro_client	0x93aef0	sub_93AEF0	CGlobalDataManager::SetShrineUnionKind
 sro_client	0x8735d0	sub_8735D0	CNetProcessIn::OnItemUseEffect
 sro_client	0x87a7b0	sub_87A7B0	CNetProcessIn::OnItemUseResult
 sro_client	0x89dbf0	sub_89DBF0	CNetProcessThird::OnServerEventMission
+sro_client	0x887330	sub_887330	CNetProcessIn::OnGuildNotice
+sro_client	0x5bbf40	sub_5BBF40	CNIFHostileGuild::GetMsgBox
+sro_client	0x5bbf70	sub_5BBF70	CNIFHostileGuild::m_by78C (inlined getter)
+sro_client	0x988a60	sub_988A60	SGuildInfo::mapAllianceGuilds.size (inlined)
+sro_client	0x777bf0	sub_777BF0	CIFNotify_ShowNotification on panel 20 (inlined CGInterface helper)

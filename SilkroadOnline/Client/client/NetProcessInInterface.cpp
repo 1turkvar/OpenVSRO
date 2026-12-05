@@ -85,6 +85,9 @@
 #include "SInstanceEnterRequest.h"
 #include "SGuildView.h"
 #include "CNIFAllianceGuild.h"
+#include "SAllianceGuild.h"
+#include "SHostileGuildWar.h"
+#include "SGuildWarDef.h"
 #include "CIFPartyMatchReqJoin.h"
 #include "SQuestStateRecord.h"
 #include "SQuestInfo.h"
@@ -159,6 +162,15 @@ extern void (__thiscall* CIFJobAlias_OnAliasValidated)(CIFWnd* pWnd, LWString st
 // CIFGuildMasterElection (unported; panel 57): the choice list / the remaining time of the vote.
 extern void (__thiscall* CIFGuildMasterElection_RefreshListItems)(CIFWnd* pWnd);                   // 0x709590
 extern void (__thiscall* CIFGuildMasterElection_SetRemainingTime)(CIFWnd* pWnd, DWORD dwRemaining);  // 0x708540
+// 0x9A2E30 (CGuildManager): the name of the member that is joining (the guild window prints its
+// join message once and clears it).
+extern void (__thiscall* CGuildManager_SetGuildName)(CGuildManager* pMgr, LWString strName);       // 0x9A2E30
+// 0x9A4780 (CGuildManager, index UpdateGuildEmblems).
+extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
+                                                           DWORD dwCrestRevision, DWORD dwUnionId,
+                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
+// 0x781250 (CGInterface, index StartTimer13): start the guild-war end count timer (13) for nSeconds.
+extern void (__thiscall* CGInterface_StartTimer13)(CGInterface* pInterface, int nSeconds);         // 0x781250
 
 namespace
 {
@@ -322,6 +334,43 @@ namespace
     const int   EQUIPMENT_SLOT_COUNT    = 13;       // inventory slots of the messages count the equipment
     const BYTE  SILK_RESULT_FAILURE     = 0xFF;     // OnSilkResult
     const UINT  CONTROL_NOTIFY          = 20;       // CGInterface panel: CIFNotify (inline 0x777BF0)
+    // OnGuildNotice (0x38F5) kinds.
+    const BYTE  GUILD_NOTICE_REFRESH            = 0;
+    const BYTE  GUILD_NOTICE_DISBANDED          = 1;
+    const BYTE  GUILD_NOTICE_MEMBER_JOINED      = 2;
+    const BYTE  GUILD_NOTICE_MEMBER_LEFT        = 3;
+    const BYTE  GUILD_NOTICE_GUILD_UPDATE       = 5;
+    const BYTE  GUILD_NOTICE_MEMBER_UPDATE      = 6;
+    const BYTE  GUILD_NOTICE_ALLIANCE_JOINED    = 13;
+    const BYTE  GUILD_NOTICE_ALLIANCE_GUILD_UPDATE = 14;
+    const BYTE  GUILD_NOTICE_ALLIANCE_LEFT      = 18;
+    const BYTE  GUILD_NOTICE_GRANT_RIGHTS       = 20;
+    const BYTE  GUILD_NOTICE_MEMBERS_UPDATE     = 22;
+    const BYTE  GUILD_NOTICE_WAR_STARTED        = 25;
+    const BYTE  GUILD_NOTICE_WAR_END_COUNT      = 26;
+    const BYTE  GUILD_NOTICE_WAR_END_COUNT2     = 27;
+    const BYTE  GUILD_NOTICE_WAR_ENDED          = 28;
+    const BYTE  GUILD_NOTICE_WAR_KILL           = 29;
+    const BYTE  GUILD_NOTICE_WAR_VALUE          = 31;
+    const BYTE  GUILD_NOTICE_HOSTILE_RENAMED    = 35;
+    const BYTE  GUILD_NOTICE_WAR_REQUEST        = 50;
+    const BYTE  GUILD_LEAVE_EXIT                = 1;    // GUILD_NOTICE_MEMBER_LEFT reasons
+    const BYTE  GUILD_LEAVE_EXPELLED            = 2;
+    const BYTE  ALLIANCE_LEAVE_EXIT             = 1;    // GUILD_NOTICE_ALLIANCE_LEFT reasons
+    const BYTE  ALLIANCE_LEAVE_EXPELLED         = 2;
+    const BYTE  ALLIANCE_LEAVE_DISSOLVED        = 3;
+    const BYTE  ALLIANCE_UPDATE_NAME            = 0x01; // GUILD_NOTICE_ALLIANCE_GUILD_UPDATE field bits
+    const BYTE  ALLIANCE_UPDATE_LEVEL           = 0x02;
+    const BYTE  ALLIANCE_UPDATE_MASTER          = 0x04;
+    const BYTE  ALLIANCE_UPDATE_MEMBER_COUNT    = 0x08;
+    const BYTE  WAR_REQUEST_REFUSED             = 0;    // GUILD_NOTICE_WAR_REQUEST answers
+    const BYTE  WAR_REQUEST_TIMED_OUT           = 2;
+    const BYTE  WAR_REQUEST_SUGGESTION          = 3;
+    const BYTE  HOSTILE_STATE_REQUESTING        = 1;    // CNIFHostileGuild::m_by78C
+    const BYTE  HOSTILE_STATE_ASKED             = 2;
+    const int   GUILD_WAR_END_COUNT_SECONDS     = 60;
+    const WORD  OPCODE_PLAYER_ACTION            = 0x7074;
+    const BYTE  PLAYER_ACTION_CANCEL            = 2;
     const WORD  ERROR_GUILD_SECESSION_PENALTY = 0x4C3C;   // OnGuildCreated: the remaining penalty follows
     const BYTE  EXCHANGE_OFFER_GOLD     = 2;
     const BYTE  GUILD_WAR_LIST_ADD      = 0;        // OnGuildWarListChange operations
@@ -1219,6 +1268,418 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
         *pMsg >> wError;
     }
     // (The original also assigns "" to an unused local string here.)
+}
+
+// 0x887330 [0x38F5] (stdcall in the original)
+void CNetProcessIn::OnGuildNotice(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    CNIFGuildWnd* pGuildWnd = static_cast<CNIFGuildWnd*>(g_pCGInterface->GetCommunityWnd());
+    wchar_t szText[256];
+    switch ( byKind )
+    {
+    case GUILD_NOTICE_REFRESH:
+        pGuildWnd->RefreshGuildInfo();
+        pGuildWnd->RebuildMemberList();
+        break;
+
+    case GUILD_NOTICE_DISBANDED:
+    {
+        swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_BREAK_RESULT")->c_str(),   // 0xDDC3E0
+                   g_charDependentData.GetGuild()->strName.c_str());
+        g_pCGInterface->ShowSystemMessageByType(0, szText);
+        LWString strNotice(szText);
+        // inline 0x777BF0: the notify window (20) shows the text.
+        CIFNotify_ShowNotification(g_pCGInterface->m_windows.FindValueByKey(CONTROL_NOTIFY, true), &strNotice);
+        g_charDependentData.ClearAllGuildData();
+        pGuildWnd->RefreshGuildInfo();
+        pGuildWnd->RebuildMemberList();
+        g_pCGInterface->GetMainPopup()->GetPartyWnd()->RefreshParty();     // 0x6A1EA0
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBER_JOINED:
+    {
+        DWORD dwMemberId = 0, dwRefObjId = 0, dw28 = 0, dwGrantRights = 0, dwDonatedPoints = 0;
+        DWORD dwWarKills = 0, dwWarDeaths = 0;
+        BYTE byLevel = 0, byPosition = 0, byStatus = 0, byAuthority = 0;
+        LString strNameNarrow(""), strNickNarrow;
+        LWString strName(L""), strNickName;
+        *pMsg >> dwMemberId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> byPosition;
+        *pMsg >> byLevel;
+        *pMsg >> dw28;
+        *pMsg >> dwGrantRights;
+        *pMsg >> dwDonatedPoints;
+        *pMsg >> dwWarKills;
+        *pMsg >> dwWarDeaths;
+        *pMsg >> strNickNarrow;
+        *pMsg >> dwRefObjId;
+        *pMsg >> byAuthority;
+        *pMsg >> byStatus;
+        strName.assign(MultiToLWString(strNameNarrow), 0, LWString::npos);
+        strNickName.assign(MultiToLWString(strNickNarrow), 0, LWString::npos);
+        // The guild manager remembers the joining name (the guild window prints the join message once).
+        CGuildManager_SetGuildName(&g_guildManager, strName);
+        // (The original reads the authority byte but passes 0.)
+        pGuildWnd->AddMember(dwMemberId, strName, dwRefObjId, byLevel, byPosition, dw28, dwGrantRights,
+                             byStatus, dwDonatedPoints, dwWarKills, dwWarDeaths, strNickName, 0);
+        g_pCGInterface->m_by509 = 0;                                        // inline setter 0x777BD0
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBER_LEFT:
+    {
+        DWORD dwMemberId = 0;
+        *pMsg >> dwMemberId;
+        LWString strMemberName = g_charDependentData.FindGuildMember(dwMemberId)->strName;
+        LWString strGuildName = g_charDependentData.GetGuild()->strName;
+        const bool bSelf = strMemberName == g_pLocalPlayer->GetCharName();
+        if ( bSelf )
+            pGuildWnd->ResetGuild();
+        else
+            pGuildWnd->RemoveMember(dwMemberId);
+        BYTE byReason = 0;
+        *pMsg >> byReason;
+        if ( byReason == GUILD_LEAVE_EXIT )
+        {
+            // Only the own exit is announced.
+            if ( strMemberName == g_pLocalPlayer->GetCharName() )
+            {
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_EXIT_RESULT")->c_str(),   // 0xDDC3A8
+                           strGuildName.c_str());
+                g_pCGInterface->ShowSystemMessageByType(0, szText);
+            }
+        }
+        else if ( byReason == GUILD_LEAVE_EXPELLED )
+        {
+            if ( strMemberName == g_pLocalPlayer->GetCharName() )
+                static_cast<CNIFLetter*>(g_pCGInterface->FindWnd177Child700())->UpdateGuildLetterButtons();
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILD_EXPULSION_RESULT")->c_str(),   // 0xDDC368
+                       strMemberName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+        }
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_GUILD_UPDATE:
+        pGuildWnd->OnGuildUpdate(pMsg);
+        break;
+
+    case GUILD_NOTICE_MEMBER_UPDATE:
+    {
+        DWORD dwMemberId = 0;
+        BYTE byFlags = 0;
+        *pMsg >> dwMemberId;
+        *pMsg >> byFlags;
+        pGuildWnd->OnMemberUpdate(dwMemberId, byFlags, pMsg);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_JOINED:
+    {
+        DWORD dwGuildId = 0, dwMasterRefObjId = 0;
+        BYTE byLevel = 0, byMemberCount = 0;
+        LString strNameNarrow, strMasterNarrow;
+        *pMsg >> dwGuildId;
+        *pMsg >> strNameNarrow;
+        *pMsg >> byLevel;
+        *pMsg >> strMasterNarrow;
+        *pMsg >> dwMasterRefObjId;
+        *pMsg >> byMemberCount;
+        CNIFAllianceGuild* pAlliance = pGuildWnd->GetAllianceGuildWnd();
+        LWString strName = MultiToLWString(strNameNarrow);
+        LWString strMasterName = MultiToLWString(strMasterNarrow);
+        if ( pAlliance )
+            pAlliance->OnAllianceGuildAdded(dwGuildId, byLevel, strName, strMasterName, dwMasterRefObjId, byMemberCount);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1,
+                                         g_charDependentData.m_dw248, g_charDependentData.m_dwAllianceId);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_GUILD_UPDATE:
+    {
+        BYTE byFlags = 0;
+        DWORD dwGuildId = 0, dwMasterRefObjId = 0;
+        *pMsg >> byFlags;
+        *pMsg >> dwGuildId;
+        SAllianceGuild* pGuild = g_charDependentData.FindAllianceGuild(dwGuildId);
+        if ( byFlags & ALLIANCE_UPDATE_NAME )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            pGuild->strName.assign(MultiToLWString(strNarrow), 0, LWString::npos);
+        }
+        if ( byFlags & ALLIANCE_UPDATE_LEVEL )
+            *pMsg >> pGuild->byLevel;
+        if ( byFlags & ALLIANCE_UPDATE_MASTER )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            pGuild->strMasterName.assign(MultiToLWString(strNarrow), 0, LWString::npos);
+            *pMsg >> dwMasterRefObjId;
+        }
+        if ( byFlags & ALLIANCE_UPDATE_MEMBER_COUNT )
+            *pMsg >> pGuild->byMemberCount;
+        pGuildWnd->GetAllianceGuildWnd()->OnAllianceGuildChanged(dwGuildId, byFlags);
+        // (The original does not check the alliance master guild for NULL.)
+        if ( g_charDependentData.FindAllianceMasterGuild()->dwGuildId == dwGuildId )
+            pGuildWnd->GetAllianceGuildWnd()->SetAllianceMaster(pGuild->strMasterName, dwMasterRefObjId);
+        break;
+    }
+
+    case GUILD_NOTICE_ALLIANCE_LEFT:
+    {
+        BYTE byReason = 0;
+        DWORD dwGuildId = 0;
+        bool bAllianceGone = false;
+        *pMsg >> byReason;
+        switch ( byReason )
+        {
+        case ALLIANCE_LEAVE_EXIT:
+        case ALLIANCE_LEAVE_EXPELLED:
+        {
+            *pMsg >> dwGuildId;
+            LWString strName = g_charDependentData.FindAllianceGuild(dwGuildId)->strName;
+            if ( strName == g_charDependentData.GetGuild()->strName )
+            {
+                // The own guild left: the alliance is gone for us.
+                bAllianceGone = true;
+                g_charDependentData.m_dwAllianceId = 0;
+            }
+            else
+            {
+                bAllianceGone = g_charDependentData.GetGuild()->mapAllianceGuilds.size() < 2;   // inline 0x988A60
+            }
+            const wchar_t* pszKey;
+            if ( byReason == ALLIANCE_LEAVE_EXIT )
+            {
+                if ( g_charDependentData.GetAllianceMasterGuildId() == dwGuildId )
+                    g_charDependentData.RefreshAllianceGuildDisplay();
+                else
+                    CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                pszKey = L"UIIT_MSG_GUILD_ALLY_EXIT_RESULT";                            // 0xDDC328
+            }
+            else
+            {
+                CGuildManager_UpdateGuildEmblems(&g_guildManager, &strName, dwGuildId, (DWORD)-1, 0, 0);
+                pszKey = L"UIIT_MSG_GUILD_RESPECT_ALLY_EXPEL_RESULT";                   // 0xDDC2D0
+            }
+            swprintf_s(szText, 256, g_TextStringManager.GetText(pszKey)->c_str(), strName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            break;
+        }
+        case ALLIANCE_LEAVE_DISSOLVED:
+            bAllianceGone = true;
+            g_pCGInterface->ShowSystemMessageByType(0,
+                g_TextStringManager.GetText(L"UIIT_MSG_QUESTION_GUILD_RESPECT_ALLY_BREAKUP")->c_str());   // 0xDDC270
+            g_charDependentData.RefreshAllianceGuildDisplay();
+            break;
+        }
+        CNIFAllianceGuild* pAlliance = pGuildWnd->GetAllianceGuildWnd();
+        if ( pAlliance )
+        {
+            if ( bAllianceGone )
+                pAlliance->OnAllianceCleared();
+            else
+                pAlliance->OnAllianceGuildRemoved(dwGuildId);
+        }
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_GRANT_RIGHTS:
+    {
+        BYTE byCount = 0;
+        *pMsg >> byCount;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            DWORD dwMemberId = 0, dwGrantRights = 0;
+            *pMsg >> dwMemberId;
+            *pMsg >> dwGrantRights;
+            g_charDependentData.FindGuildMember(dwMemberId)->dwGrantRights = dwGrantRights;
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_MEMBERS_UPDATE:
+    {
+        BYTE byCount = 0, byFlags = 0;
+        *pMsg >> byCount;
+        *pMsg >> byFlags;
+        for ( BYTE i = 0; i < byCount; ++i )
+        {
+            DWORD dwMemberId = 0;
+            *pMsg >> dwMemberId;
+            pGuildWnd->OnMemberUpdate(dwMemberId, byFlags, pMsg);
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_STARTED:
+    {
+        SGuildWarDef def;
+        def.Read(pMsg);
+        if ( !def.dwGuildWarID )
+            break;
+        LString strNarrow;
+        *pMsg >> strNarrow;
+        LWString strHostileName = MultiToLWString(strNarrow);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarStarted(&def, &strHostileName);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CICUser::UpdateAllUserNameColors();
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_END_COUNT:
+    case GUILD_NOTICE_WAR_END_COUNT2:
+    {
+        DWORD dwWarId = 0;
+        *pMsg >> dwWarId;
+        SHostileGuildInfo* pHostile = g_charDependentData.FindHostileGuild(dwWarId);
+        LWString strGuildName = g_charDependentData.GetGuild()->strName;
+        if ( pHostile )
+        {
+            wchar_t szBox[512];
+            swprintf_s(szBox, 512, g_TextStringManager.GetText(L"UIIT_CTL_GUILDWAR_ENDCOUNT")->c_str(),   // 0xDDC1E0
+                       strGuildName.c_str(), pHostile->strHostileGuildName.c_str());
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szBox), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+            CGInterface_StartTimer13(g_pCGInterface, GUILD_WAR_END_COUNT_SECONDS);
+            pGuildWnd->GetHostileGuildWnd()->SetEndWarEnabled(0);
+        }
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_ENDED:
+    {
+        DWORD dwWarId = 0, dwWinnerGuildId = 0;
+        *pMsg >> dwWarId;
+        *pMsg >> dwWinnerGuildId;
+        if ( g_pLocalPlayer->m_nActionDelayMs )
+        {
+            // The own character (or the owner of the own COS) of a hostile guild stops its action.
+            LWString strLocalName = *g_charDependentData.GetLocalName();
+            CIGIDObject* pObject = CIGIDObject::GetGidObject(CIGIDObject::GetGidByName(strLocalName));
+            CIGIDObject* pUser = NULL;
+            if ( pObject )
+            {
+                if ( pObject->IsExactKindOf(&g_CICCosRuntimeClass) )
+                    pUser = CIGIDObject::GetGidObject(static_cast<CICCos*>(pObject)->m_dwOwnerGID);
+                else if ( pObject->IsExactKindOf(&g_CICUserRuntimeClass) )
+                    pUser = pObject;
+            }
+            if ( pUser && g_charDependentData.IsHostileGuildName(*static_cast<CICUser*>(pUser)->GetGuildName())
+                 && BeginNetRequest(OPCODE_PLAYER_ACTION, FALSE) )
+            {
+                CMsgStreamBuffer msg(OPCODE_PLAYER_ACTION);
+                BYTE byAction = PLAYER_ACTION_CANCEL;
+                msg << byAction;
+                SendNetMessage(&msg);
+            }
+        }
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarEnded(dwWarId, dwWinnerGuildId);
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        CICUser::UpdateAllUserNameColors();
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_KILL:
+    {
+        BYTE byKillKind = 0;
+        DWORD dwWarId = 0, dwScore = 0, dwMemberId = 0;
+        LString strEnemyNarrow, strEnemyAltNarrow;
+        *pMsg >> byKillKind;
+        *pMsg >> dwWarId;
+        *pMsg >> dwScore;
+        *pMsg >> dwMemberId;
+        *pMsg >> strEnemyNarrow;
+        LWString strEnemyName = MultiToLWString(strEnemyNarrow);
+        if ( strEnemyNarrow.empty() )
+            *pMsg >> strEnemyAltNarrow;
+        LWString strEnemyAltName = MultiToLWString(strEnemyAltNarrow);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarKill(byKillKind, dwWarId, dwScore, dwMemberId, &strEnemyName, &strEnemyAltName);
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_VALUE:
+    {
+        DWORD dwWarId = 0, dwValue = 0;
+        *pMsg >> dwWarId;
+        *pMsg >> dwValue;
+        SHostileGuildWar* pWar = static_cast<SHostileGuildWar*>(g_charDependentData.FindHostileGuild(dwWarId));
+        pGuildWnd->GetGuildWarWnd();   // (the original fetches the war page without using it)
+        pWar->dwField3C = dwValue;
+        break;
+    }
+
+    case GUILD_NOTICE_HOSTILE_RENAMED:
+    {
+        DWORD dwGuildId = 0;
+        LString strNarrow;
+        *pMsg >> dwGuildId;
+        *pMsg >> strNarrow;
+        LWString strName = MultiToLWString(strNarrow);
+        g_charDependentData.FindHostileGuildById(dwGuildId)->strHostileGuildName.assign(strName, 0, LWString::npos);
+        if ( CNIFGuildWar* pGuildWar = pGuildWnd->GetGuildWarWnd() )
+            pGuildWar->OnGuildWarChanged();
+        CGuildManager_UpdateGuildNameColors(&g_guildManager);
+        break;
+    }
+
+    case GUILD_NOTICE_WAR_REQUEST:
+    {
+        BYTE byAnswer = 0;
+        *pMsg >> byAnswer;
+        if ( byAnswer == WAR_REQUEST_REFUSED )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            LWString strName = MultiToLWString(strNarrow);
+            swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_WARREFUSAL")->c_str(),   // 0xDB1B14
+                       strName.c_str());
+            g_pCGInterface->ShowSystemMessageByType(0, szText);
+            LWString strNotice(szText);
+            g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+        }
+        else if ( byAnswer == WAR_REQUEST_TIMED_OUT )
+        {
+            LString strNarrow;
+            *pMsg >> strNarrow;
+            LWString strName = MultiToLWString(strNarrow);
+            CNIFHostileGuild* pHostile = pGuildWnd->GetHostileGuildWnd();
+            const BYTE byState = pHostile->m_by78C;                         // inline 0x5BBF70
+            if ( byState == HOSTILE_STATE_REQUESTING )
+            {
+                swprintf_s(szText, 256, g_TextStringManager.GetText(L"UIIT_MSG_GUILDWARERR_REQUISITION_TIME_OUT")->c_str(),   // 0xDDC218
+                           strName.c_str());
+                g_pCGInterface->ShowSystemMessageByType(0, szText);
+                LWString strNotice(szText);
+                g_pCGInterface->ShowNotificationIfNonEmpty(&strNotice);
+            }
+            else if ( byState == HOSTILE_STATE_ASKED && pHostile->GetMsgBox() )
+            {
+                pHostile->DestroyMsgBox();
+            }
+        }
+        else if ( byAnswer == WAR_REQUEST_SUGGESTION )
+        {
+            wchar_t szBox[512];
+            swprintf_s(szBox, 256, L"%s\n%s",                                                   // 0xD93900
+                       g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SUGGESTIONS_01")->c_str(),   // 0xDC0CC8
+                       g_TextStringManager.GetText(L"UIIT_MSG_GUILDWAR_SUGGESTIONS_02")->c_str());  // 0xDC0D10
+            g_pCGInterface->CreateSimpleMsgBox(g_pCGInterface, LWString(szBox), LWString(L"UIIT_STT_EVENTGUIDE"), 0, NULL);
+        }
+        break;
+    }
+    }
 }
 
 // 0x881740 [0xB0E6]

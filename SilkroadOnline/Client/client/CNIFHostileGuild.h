@@ -109,8 +109,11 @@ private:
     void SortGuilds(BYTE bySortMode);
     // 0x5BCFE0: open the end-war confirmation box for war dwWarId (one at a time).
     void ShowEndWarConfirmMsgBox(DWORD dwWarId);
+public:
     // 0x5BBF10: drop the confirmation box.
     void DestroyMsgBox();
+    // 0x5BBF40: the open confirmation box (NULL when none).
+    CGWnd* GetMsgBox();
 
 public:
     BYTE                               m_by78C;              // +0x78C (ctor 0)

@@ -191,7 +191,7 @@ namespace
         { 0xB0E5, &CNetProcessIn::OnJobDonationResult },
         { 0xB0E6, &CNetProcessIn::OnPrevJobInfo },
         { 0xB0F0, &CNetProcessIn::OnGuildCreated },
-        { 0x38F5, NULL },  // 0x887330
+        { 0x38F5, &CNetProcessIn::OnGuildNotice },
         { 0xB0F1, &CNetProcessIn::OnGuildNpcMenuResult },
         { 0xB0F8, &CNetProcessIn::OnGuildDataRefresh },
         { 0xB0F3, &CNetProcessIn::OnResult2Error16ClearWait },

@@ -385,6 +385,10 @@ public:
     void OnEscapeResult(CMsgStreamBuffer* pMsg);
     // 0x887300 [0x34B4]: read the collected guild information (0x885550).
     void OnGuildInfoEnd(CMsgStreamBuffer* pMsg);
+    // 0x887330 [0x38F5] (stdcall): a guild notice: refresh, disbanded, a member joined / left / changed,
+    // the alliance (joined / changed / left), granted rights, the guild war (started / end count / ended /
+    // kills / values / renamed hostile guild / request answers).
+    void OnGuildNotice(CMsgStreamBuffer* pMsg);
     // 0x888DA0 [0x2000]: a debug dump of the sent-message history, then an assert.
     void OnDumpSentOpcodes(CMsgStreamBuffer* pMsg);
     // 0x8890B0 [0xB0E1]: result 1 the job type and level after joining a job guild, 2 an error (24).
