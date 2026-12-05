@@ -115,6 +115,7 @@
 #include "client/SMapMarker.h"
 #include "client/GlobalEffectManager.h"         // GetSkillIdByCodeNameMap
 #include <stdio.h>                               // swprintf_s
+#include "client/WStringFormat.h"                // FormatWString
 
 // --- the data loader's free helpers --------------------------------------------------------------
 
@@ -3600,6 +3601,31 @@ void CGlobalDataManager::AssignShopNpcIdsToItems()
             }
         }
     }
+}
+
+// 0x901AD0
+LWString CGlobalDataManager::GetBattleRankTitle(BYTE byRank)
+{
+    // The text keys of ranks 1 .. 6.
+    static const wchar_t* const s_apszRankKeys[] =
+    {
+        L"SN_SKILL_ASSAULTING_SOILDER",
+        L"SN_SKILL_ELITE_ASSAULTING_SOILDER",
+        L"SN_SKILL_CENTURION",
+        L"SN_SKILL_ASSAULTING_LEADER",
+        L"SN_SKILL_ELITE_IMPERIAL_GUARD",
+        L"SN_SKILL_COMBAT_COMMANDER",
+    };
+    const int RANK_COUNT = sizeof(s_apszRankKeys) / sizeof(s_apszRankKeys[0]);
+
+    LWString strTitle;
+    if ( byRank >= 1 && byRank <= RANK_COUNT )
+    {
+        LWString strText;
+        FormatWString(&strText, g_TextStringManager.GetText(s_apszRankKeys[byRank - 1])->c_str());
+        strTitle = strText;
+    }
+    return strTitle;
 }
 
 // 0x90B070

@@ -32019,3 +32019,5 @@ sro_client	0x997f90	sub_997F90	CCharacterDependentData::IsGuildMemberWithRole32
 sro_client	0x989d20	sub_989D20	CCharacterDependentData::IsTrainingCampMaster
 sro_client	0x808f60	sub_808F60	STypeID::IsTypeId_3_1_13_4
 sro_client	0x835510	sub_835510	ApplyClientResolution
+sro_client	0x901ad0	sub_901AD0	CGlobalDataManager::GetBattleRankTitle
+sro_client	0x653a20	sub_653A20	FormatWString
