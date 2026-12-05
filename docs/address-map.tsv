@@ -26553,3 +26553,14 @@ sro_client	0x5a85c0	sub_5A85C0	CNIFFriendWnd::RefreshVisibleFriends
 sro_client	0x5a94f0	sub_5A94F0	CNIFFriendWnd::SortFriends
 sro_client	0x5a97b0	sub_5A97B0	CNIFFriendWnd::RebuildFriendList
 sro_client	0x5a7490	sub_5A7490	CNIFFriendWnd::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x7ea1d0	sub_7EA1D0	CNIFSilkRecieveListSlot::CreateObject
+sro_client	0x7e9b50	sub_7E9B50	CNIFSilkRecieveListSlot::DestroyObject
+sro_client	0x7e9c30	sub_7E9C30	CNIFSilkRecieveListSlot::CNIFSilkRecieveListSlot
+sro_client	0x7e9c60	sub_7E9C60	CNIFSilkRecieveListSlot::~CNIFSilkRecieveListSlot
+sro_client	0x7ea2f0	sub_7EA2F0	CNIFSilkRecieveListSlot::`scalar deleting destructor'
+sro_client	0x7ea1b0	sub_7EA1B0	CNIFSilkRecieveListSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x7e9c50	sub_7E9C50	CNIFSilkRecieveListSlot::GetClassMetadataAddress
+sro_client	0x7ea1c0	sub_7EA1C0	CNIFSilkRecieveListSlot::GetClassMetadataValue
+sro_client	0x7e9c20	sub_7E9C20	CNIFSilkRecieveListSlot::GetSharedDispatchMetadata
+sro_client	0x7ed4e0	sub_7ED4E0	CNIFSilkRecieveListSlot::OnBindControls
+sro_client	0x7e9c80	sub_7E9C80	CNIFSilkRecieveListSlot::ClearColumns
