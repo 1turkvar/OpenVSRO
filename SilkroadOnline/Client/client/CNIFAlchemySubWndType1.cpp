@@ -4,7 +4,7 @@
 #include "CIFSlotWithHelp.h"
 #include "CNIFGauge.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
-#include "SSlotWithHelpExView.h"                // CIFSlotWithHelpEx (unported) host of an item slot
+#include "CIFSlotWithHelpEx.h"                // CIFSlotWithHelpEx host of an item slot
 #include <stddef.h>                             // offsetof
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -101,7 +101,7 @@ void CNIFAlchemySubWndType1::ResetDisjointingSlots()
     SetHelpText(LWString(L"UIIT_STT_ALCHEMYBOX_HELP_DISJOINTING"));
     for ( LMap<BYTE, CNIFWnd*>::Type::iterator it = m_mapSlotHosts.begin(); it != m_mapSlotHosts.end(); ++it )
     {
-        CIFSlotWithHelp* pSlot = reinterpret_cast<SSlotWithHelpExView*>(it->second)->pSlot;
+        CIFSlotWithHelp* pSlot = static_cast<CIFSlotWithHelpEx*>(it->second)->m_pSlot;
         pSlot->ClearSlot();
         pSlot->SetTooltipText(g_TextStringManager.GetText(L"UIIT_STT_ALCHEMYBOX_TIP_DISJOINTING_BYPRODUCT_SLOT"));
     }

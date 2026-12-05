@@ -5,7 +5,7 @@
 #include "SMarketEntry.h"
 
 struct SGWndRuntimeClass;
-struct SSlotWithHelpExView;
+class CIFSlotWithHelpEx;
 
 // CNIFOpenMarketSearchSlot (RTTI .?AVCNIFOpenMarketSearchSlot@@, sriflib): one result row of the open
 // market search page (CNIFOpenMarketSearchWnd): the row bar (control 9), the row number (10), the
@@ -91,7 +91,7 @@ private:
 
 public:
     SMarketEntry            m_entryUnused;      // +0x348 constructed / destroyed only
-    SSlotWithHelpExView*    m_pItemSlotHost;    // +0x5A8 control 20 (ctor NULL)
+    CIFSlotWithHelpEx*      m_pItemSlotHost;    // +0x5A8 control 20 (ctor NULL)
     CNIFWnd*                m_pDetailsButton;   // +0x5AC control 21 (ctor NULL)
     SMarketEntry*           m_pEntry;           // +0x5B0 the shown page entry (ctor NULL)
     BYTE                    m_bHasEntry;        // +0x5B4 (ctor 0)

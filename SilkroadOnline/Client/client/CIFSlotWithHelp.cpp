@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"      // SNavCallBack (winsock2.h before windows.h)
 #include "CIFSlotWithHelp.h"
+#include "CIFSlotWithHelpEx.h"                // g_CIFSlotWithHelpExRuntimeClass
 #include "CIFDelayGaugeBoard.h"
 #include "CIFCOSCommand.h"                      // the pet command icons and tooltips
 #include "CSkillRunTimeManager.h"
@@ -5630,8 +5631,6 @@ namespace
     }
 }
 
-// 0x00EEA4D0: the CIFSlotWithHelpEx runtime-class record (the class is not ported yet).
-extern SGWndRuntimeClass g_CIFSlotWithHelpExRuntimeClass;
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
 // 0x7A6D00 (thiscall on the pet inventory window, not ported yet): pItem may go into the pet

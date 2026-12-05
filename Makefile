@@ -1870,6 +1870,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSkillSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelp.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpEx.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSlotWithHelpForPackage.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSpecialtyDeal.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSystemMessage.obj \
