@@ -27,13 +27,13 @@
 #include "SStructureVisual.h"                   // the structure visual table / registry (below)
 #include "SBoundControl.h"                      // FindBoundControl (the gates of UpdateStructureAnimation)
 #include "gfx/gfxmainframe/StringProcessW.h"    // CStringProcessW (ParseStructureVisualRecord)
+#include "CIDecoAppear.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICATStruct (data of the class registration).
 // 0x00EE774C (registered at 0xD65580): "CICATStruct", sizeof 0x7F8, base CICNonuser.
 SGWndRuntimeClass g_CICATStructRuntimeClass("CICATStruct", CICATStruct::CreateObject, CICATStruct::DestroyObject,
                                             &g_CICNonuserRuntimeClass, sizeof(CICATStruct), 0);
-extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 
 
@@ -41,8 +41,6 @@ extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppe
 // The text table (unported).
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIDecoAppear: fade the entity dwTargetEntityId in over fSeconds.
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 // The text table lookup (free; receiver = the table).
 // CGInterface members (unported; receiver = g_pCGInterface).
 
@@ -173,7 +171,7 @@ void CICATStruct::InitializeVisual(int bFadeIn)
     {
         // BUG(CL-1021): the decoration is NULL while the entity manager is locked.
         CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-        SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+        static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
     }
     else if (g_pLocalPlayer)
     {

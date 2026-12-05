@@ -32201,3 +32201,19 @@ sro_client	0x5e8bd0	sub_5E8BD0	CMsgStreamBuffer::operator>> <8-byte value>
 sro_client	0x78f480	sub_78F480	CMsgStreamBuffer::operator<<(const LString&)
 sro_client	0x4b5170	sub_4B5170	IFile::Reset
 sro_client	0x4b5a30	sub_4B5A30	IFile::Read
+sro_client	0xa489e0	sub_A489E0	CIDecoAppear::CIDecoAppear
+sro_client	0xa48a10	sub_A48A10	CIDecoAppear::~CIDecoAppear
+sro_client	0xa48a50	sub_A48A50	CIDecoAppear::CreateObject
+sro_client	0xa489c0	sub_A489C0	CIDecoAppear::DestroyObject
+sro_client	0xa48a00	sub_A48A00	CIDecoAppear::GetClassMetadataAddress
+sro_client	0xa48a40	sub_A48A40	CIDecoAppear::GetClassMetadataValue
+sro_client	0xa48a20	sub_A48A20	CIDecoAppear::SetFadeFromZero
+sro_client	0xa48ae0	sub_A48AE0	CIDecoAppear::Update
+sro_client	0xa49930	sub_A49930	CIDecoDisappear::CIDecoDisappear
+sro_client	0xa49960	sub_A49960	CIDecoDisappear::~CIDecoDisappear
+sro_client	0xa499a0	sub_A499A0	CIDecoDisappear::CreateObject
+sro_client	0xa49910	sub_A49910	CIDecoDisappear::DestroyObject
+sro_client	0xa49950	sub_A49950	CIDecoDisappear::GetClassMetadataAddress
+sro_client	0xa49990	sub_A49990	CIDecoDisappear::GetClassMetadataValue
+sro_client	0xa49970	sub_A49970	CIDecoDisappear::SetFadeFromFull
+sro_client	0xa49a30	sub_A49A30	CIDecoDisappear::Update

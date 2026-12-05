@@ -53,6 +53,7 @@
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 #include "TypeID.h"                             // STypeID: the job-suit predicates
+#include "CIDecoAppear.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
@@ -65,7 +66,6 @@ extern SGWndRuntimeClass g_CICNonuserRuntimeClass;   // 0x00EF1AA4  base of COS 
 extern SGWndRuntimeClass g_CICNPCRuntimeClass;   // 0x00EF1AC4  CICNPC
 extern SGWndRuntimeClass g_CICCosRuntimeClass;   // 0x00EEF6F0  CICCos
 extern SGWndRuntimeClass g_CICATStructRuntimeClass;   // 0x00EE774C  CICATStruct
-extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (the spawn fade-in)
 
 // The capture-mode flag, frame time and the current time (the local character g_pLocalPlayer is
 // declared in CICPlayer.h).
@@ -91,8 +91,6 @@ extern const wchar_t g_szMonsterRankTextKey[];       // 0x00DA51E4
 
 // --- foreign functions (thiscall members modelled as typed pointers; VC8 forbids __thiscall on a free
 // function, so the first parameter is the ECX receiver) -----------------------------------------------
-// CIDecoAppear (owner of the record 0x110A770): fade the entity dwTargetEntityId in over fSeconds.
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds); // 0xA48A20
 // The text table lookups (free; receiver = the table).
 // CQuestManager::FindActiveQuest (unported): the active quest of the NPC dwGID, or NULL. The local
 // player's quest manager is CICPlayer::m_pQuestManager (+0x20D0, inline getter 0x9D4C60).
@@ -673,7 +671,7 @@ void CICharactor::ApplySpawnPosition()
     if (m_byUnknown770)
     {
         CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-        SetFadeFromZero(pAppear, m_dwEntityId, kSpawnFadeSeconds);
+        static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(m_dwEntityId, kSpawnFadeSeconds);
     }
 
     CIGIDObject::ApplySpawnPosition();

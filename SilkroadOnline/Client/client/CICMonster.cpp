@@ -26,6 +26,8 @@
 #include "CICPlayer.h"                          // g_pLocalPlayer
 #include "TypeID.h"                             // STypeID: the trade-job monster predicates
 #include "GlobalEffectManager.h"   // g_ppCommonIconTextures (0..2 job icons, 4 name flag, 5 monster marker, 6..11 siege marks)
+#include "CIDecoAppear.h"
+#include "CIDecoDisappear.h"
 
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class records (each class's slot 0 returns its record) and CICMonster's class id.
@@ -33,8 +35,6 @@
 SGWndRuntimeClass g_CICMonsterRuntimeClass("CICMonster", CICMonster::CreateObject, CICMonster::DestroyObject,
                                            &g_CICNonuserRuntimeClass, sizeof(CICMonster), 0);
 extern SGWndRuntimeClass g_CICRideRuntimeClass;   // 0x00EF1B98  CICRide (slot 0 0x9DAAF0): the ride a monster spawns on
-extern SGWndRuntimeClass g_CIDecoAppearRuntimeClass;   // 0x0110A770  CIDecoAppear (fade-in)
-extern SGWndRuntimeClass g_CIDecoDisappearRuntimeClass;   // 0x0110A790  CIDecoDisappear (fade-out)
 
 // The game interface singleton (the local character g_pLocalPlayer is declared in CICPlayer.h).
 
@@ -61,9 +61,6 @@ extern SAvatarListsView g_avatarListsView;      // 0x00EEDF08 (same object as g_
 
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
-// CIDecoDisappear / CIDecoAppear: fade the entity dwTargetEntityId out / in over fSeconds.
-extern void (__thiscall* SetFadeFromFull)(CIEntity* pDisappear, DWORD dwTargetEntityId, float fSeconds); // 0xA49970
-extern void (__thiscall* SetFadeFromZero)(CIEntity* pAppear, DWORD dwTargetEntityId, float fSeconds);    // 0xA48A20
 // CGlobalDataManager members (unported).
 // The job-monster record types (free; receiver = the record): type 1/2/3/2 and 1/2/3/3.
 // The gear-by-level equip routine (free, cdecl; the character is the first argument).
@@ -279,13 +276,13 @@ void CICMonster::Despawn(int bImmediate)
         // Leave fading copies of the model and of the ride behind.
         CIEntity* pDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
         // BUG(CL-1021): pDisappear is NULL while the entity manager is locked.
-        SetFadeFromFull(pDisappear, m_dwEntityId, GetDespawnFadeSeconds(this));
+        static_cast<CIDecoDisappear*>(pDisappear)->SetFadeFromFull(m_dwEntityId, GetDespawnFadeSeconds(this));
         if (m_pLodData->pRideModelFile)
         {
             // BUG(CL-1021): the ride is not null-checked.
             CICharactor* pRide = GetRideObject();
             CIEntity* pRideDisappear = g_pEntityManager->CreateEntity(&g_CIDecoDisappearRuntimeClass, NULL);
-            SetFadeFromFull(pRideDisappear, pRide->m_dwEntityId, GetDespawnFadeSeconds(this));
+            static_cast<CIDecoDisappear*>(pRideDisappear)->SetFadeFromFull(pRide->m_dwEntityId, GetDespawnFadeSeconds(this));
         }
         return;
     }
@@ -413,7 +410,7 @@ void CICMonster::ReadSpawnData(CMsgStreamBuffer* pMsg)
 
     // BUG(CL-1021): no null check of the created entity.
     CIEntity* pAppear = g_pEntityManager->CreateEntity(&g_CIDecoAppearRuntimeClass, NULL);
-    SetFadeFromZero(pAppear, pRide->m_dwEntityId, kSpawnFadeSeconds);
+    static_cast<CIDecoAppear*>(pAppear)->SetFadeFromZero(pRide->m_dwEntityId, kSpawnFadeSeconds);
 }
 
 // 0x9D3010 (slot 41)
