@@ -31871,3 +31871,14 @@ sro_client	0x4c7700	sub_4C7700	CPackFileManager::CPackFileManager
 sro_client	0x4c7760	sub_4C7760	CPackFileManager::~CPackFileManager
 sro_client	0xc58010	sub_C58010	CShaderBlock::ExtractSectionByName
 sro_client	0xc21ed0	sub_C21ED0	CDungeonObj::SaveLayerLists
+sro_client	0x4afc70	sub_4AFC70	CKeyRepicient::~CKeyRepicient
+sro_client	0x4c4590	sub_4C4590	CKeyRepicient::CKeyRepicient
+sro_client	0x4c4430	sub_4C4430	CKeySender::CKeySender
+sro_client	0x4c4490	sub_4C4490	CKeySender::GenerateServerParams
+sro_client	0x4c6fc0	sub_4C6FC0	KEYEXCHANGE_DH::GenerateBaseModulus
+sro_client	0x4c6ff0	sub_4C6FF0	KEYEXCHANGE_DH::GenerateServerPublic
+sro_client	0x4c7040	sub_4C7040	KEYEXCHANGE_DH::ComputeServerSecret
+sro_client	0x4c70c0	sub_4C70C0	KEYEXCHANGE_DH::ComputeClientSecret
+sro_client	0x4cca00	sub_4CCA00	CUncompZlib::Uncompress
+sro_client	0x4c23e0	sub_4C23E0	CMaintainer::SignalStop
+sro_client	0x4c4520	sub_4C4520	CKeySender::VerifyChallenge (corrects the earlier GenerateServerPublic row)
