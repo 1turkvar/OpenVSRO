@@ -2175,7 +2175,6 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SGachaExprToken.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CPMLParser.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PMLTagPools.obj \
-	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLDocument.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\SPMLTableInfo.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\AllocPool.obj \
 	$(CL_OBJ)\JMX_Library\EngineCommon\MemPoolManager.obj \
@@ -2184,6 +2183,7 @@ CL_OBJS = \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LDDRAW.obj \
 	$(CL_OBJ)\JMX_Library\gfx\gfxmainframe\LVIDEO.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_DATA_OUTPUT.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_COMMAND.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_IMAGE.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\__PML_TAG_LAYER.obj \
