@@ -119,6 +119,9 @@ public:
     void OnMentorMatchJoinRequest(CMsgStreamBuffer* pMsg);
     // 0x891080 [0x34D5]: the safe trade state (progress notice / the count error).
     void OnSafeTradeState(CMsgStreamBuffer* pMsg);
+    // 0x891250 [0xB516] (stdcall): the free-PVP cape answer: result 1 a character's new cape (the own one
+    // also drives the cape window, the action icon and the timers), 2 an error (the cape window reset).
+    void OnFreePvpCapeAnswer(CMsgStreamBuffer* pMsg);
     // 0x892C50 [0xB47E]: the answer to the own join request (complete / refused / no reply, or an
     // error 29); the join progress closes.
     void OnMentorMatchJoinAnswer(CMsgStreamBuffer* pMsg);

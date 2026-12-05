@@ -31031,3 +31031,4 @@ sro_client	0x5bbf40	sub_5BBF40	CNIFHostileGuild::GetMsgBox
 sro_client	0x5bbf70	sub_5BBF70	CNIFHostileGuild::m_by78C (inlined getter)
 sro_client	0x988a60	sub_988A60	SGuildInfo::mapAllianceGuilds.size (inlined)
 sro_client	0x777bf0	sub_777BF0	CIFNotify_ShowNotification on panel 20 (inlined CGInterface helper)
+sro_client	0x891250	sub_891250	CNetProcessSecond::OnFreePvpCapeAnswer
