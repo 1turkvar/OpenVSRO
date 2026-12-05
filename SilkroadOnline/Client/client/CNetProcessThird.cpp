@@ -26,6 +26,7 @@
 #include "CProcess.h"                   // DispatchToHandlers
 #include "CCharacterDependentData.h"     // g_charDependentData: the training camp
 #include "STrainingCampInfo.h"
+#include "STrainingCampMember.h"
 #include "CIF_NPCWindow.h"
 #include "CIF_NPCTalk.h"
 
@@ -106,6 +107,15 @@ namespace
     const int   CONTROL_COMPOSITE_ITEM  = 36;       // CGInterface panel: CIFCompositeItemWnd (0x798D20)
     const WORD  MSG_ITEM_USE_ANSWER     = 0xB04C;
     const WORD  ERROR_TRAINING_CAMP_OPEN_WITH_VALUE = 0x681C;
+    const DWORD MS_PER_MINUTE           = 60000;
+    const int   INTERFACE_MESSAGE_CAMP_BUFF  = 7;   // CGInterface_SendMessageByType types
+    const int   INTERFACE_MESSAGE_HONOR_BUFF = 8;
+    const BYTE  CAMP_BUFF_STARTED_0     = 0;        // OnTrainingCampBuff kinds
+    const BYTE  CAMP_BUFF_STARTED_1     = 1;
+    const BYTE  CAMP_BUFF_ENDED_5       = 5;
+    const BYTE  CAMP_BUFF_SAVED         = 7;
+    const BYTE  CAMP_BUFF_ENDED_8       = 8;
+    const BYTE  CAMP_BUFF_ENDED_9       = 9;
 
     // The reputation window shows the reputation entries again (when it is open).
     void RefreshReputationWnd()
@@ -182,10 +192,10 @@ namespace
         { 0xB477, &CNetProcessThird::OnTrainingCampNoticeUpdated },  // 0x899940
         { 0xB478, NULL },  // 0x89C620
         { 0x3C80, NULL },  // 0x8A2110
-        { 0x3C82, NULL },  // 0x89BCC0
-        { 0x3C86, NULL },  // 0x89BF00
+        { 0x3C82, &CNetProcessThird::OnTrainingCampBuff },  // 0x89BCC0
+        { 0x3C86, &CNetProcessThird::OnTrainingCampBuffTime },  // 0x89BF00
         { 0xB483, NULL },  // 0x89B7B0
-        { 0x3C87, NULL },  // 0x89BAE0
+        { 0x3C87, &CNetProcessThird::OnTrainingCampHonorBuff },  // 0x89BAE0
         { 0x3122, NULL },  // 0x8999B0
         { 0x34AA, &CNetProcessThird::OnItemGranted },  // 0x899F40
         { 0x325F, &CNetProcessThird::OnItemParamTimerStarted },  // 0x89A0D0
@@ -880,4 +890,65 @@ void CNetProcessThird::OnTrainingCampOpened(CMsgStreamBuffer* pMsg)
             *pMsg >> dwValue;
         }
     }
+}
+
+// 0x89BAE0 [0x3C87]: the minutes of a training camp honor buff (interface message 8; 0 minutes: 1 ms).
+void CNetProcessThird::OnTrainingCampHonorBuff(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwMinutes = 0;
+    DWORD dwId = 0;
+    *pMsg >> dwMinutes;
+    *pMsg >> dwId;
+    const DWORD dwTimeMs = dwMinutes ? MS_PER_MINUTE * dwMinutes : 0;
+    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_HONOR_BUFF, dwId, 1, dwTimeMs + 1, 0, 1, 0);
+}
+
+// 0x89BCC0 [0x3C82]: the own training camp buff: 0 / 1 started, 7 saved (a notice), 5 / 8 / 9 ended
+// (interface message 7 on the own camp member; the buff value kept in g_charDependentData +0x300).
+void CNetProcessThird::OnTrainingCampBuff(CMsgStreamBuffer* pMsg)
+{
+    BYTE byKind = 0;
+    *pMsg >> byKind;
+    DWORD dwMinutes = 0;
+    DWORD dwValue = 0;
+    switch ( byKind )
+    {
+    case CAMP_BUFF_STARTED_0:
+    case CAMP_BUFF_STARTED_1:
+    case CAMP_BUFF_SAVED:
+    {
+        *pMsg >> dwMinutes;
+        *pMsg >> dwValue;
+        const DWORD dwTimeMs = dwMinutes ? MS_PER_MINUTE * dwMinutes : 0;
+        if ( byKind == CAMP_BUFF_SAVED )
+            g_pCGInterface->ShowSystemMessageByType(0, g_TextStringManager.GetText(L"UIIT_CTL_TC_SAVE_BUFF_TIME_OVER")->c_str());
+        g_charDependentData.m_dw300 = dwValue;  // inline setter 0x987160
+        STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
+        break;
+    }
+    case CAMP_BUFF_ENDED_5:
+    case CAMP_BUFF_ENDED_8:
+    case CAMP_BUFF_ENDED_9:
+    {
+        g_charDependentData.m_dw300 = 0;
+        STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
+        CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 0, 0, 0, 1, 0);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+// 0x89BF00 [0x3C86]: the minutes of the own training camp buff (interface message 7).
+void CNetProcessThird::OnTrainingCampBuffTime(CMsgStreamBuffer* pMsg)
+{
+    DWORD dwMinutes = 0;
+    *pMsg >> dwMinutes;
+    const DWORD dwTimeMs = dwMinutes ? MS_PER_MINUTE * dwMinutes : 0;
+    if ( !g_pLocalPlayer )
+        return;
+    STrainingCampMember* pMember = g_charDependentData.FindTrainingCampMemberByName(g_pLocalPlayer->GetCharName());
+    CGInterface_SendMessageByType(g_pCGInterface, INTERFACE_MESSAGE_CAMP_BUFF, pMember->dwMemberId, 1, dwTimeMs + 1, 0, 1, 0);
 }

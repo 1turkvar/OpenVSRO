@@ -110,6 +110,12 @@ public:
     void OnTrainingCampData(CMsgStreamBuffer* pMsg);
     // 0x899630 [0xB470]: result 1 the training camp was opened, 2 an error (29).
     void OnTrainingCampOpened(CMsgStreamBuffer* pMsg);
+    // 0x89BAE0 [0x3C87]: the minutes of a training camp honor buff (interface message 8).
+    void OnTrainingCampHonorBuff(CMsgStreamBuffer* pMsg);
+    // 0x89BCC0 [0x3C82]: the own training camp buff started / saved / ended (interface message 7).
+    void OnTrainingCampBuff(CMsgStreamBuffer* pMsg);
+    // 0x89BF00 [0x3C86]: the minutes of the own training camp buff.
+    void OnTrainingCampBuffTime(CMsgStreamBuffer* pMsg);
 
 public:
     LHashMap<WORD, PFN_PACKET_HANDLER>::Type m_hashHandlers;  // +0x20 opcode -> handler

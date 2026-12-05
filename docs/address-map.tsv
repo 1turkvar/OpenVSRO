@@ -28804,3 +28804,6 @@ sro_client	0x89f010	sub_89F010	CNetProcessThird::OnPartySummonRequest
 sro_client	0x89b660	sub_89B660	CNetProcessThird::OnSkillStateUsed
 sro_client	0x8986c0	sub_8986C0	CNetProcessThird::OnTrainingCampData
 sro_client	0x899630	sub_899630	CNetProcessThird::OnTrainingCampOpened
+sro_client	0x89bae0	sub_89BAE0	CNetProcessThird::OnTrainingCampHonorBuff
+sro_client	0x89bcc0	sub_89BCC0	CNetProcessThird::OnTrainingCampBuff
+sro_client	0x89bf00	sub_89BF00	CNetProcessThird::OnTrainingCampBuffTime
