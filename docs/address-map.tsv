@@ -35034,3 +35034,16 @@ sro_client	0x74ba30	sub_74BA30	CIFJobContributionRank::CloseWindow
 sro_client	0x74be50	sub_74BE50	CIFJobContributionRank::RefreshRankPage
 sro_client	0x74c100	sub_74C100	CIFJobContributionRank::SetJobType
 sro_client	0x74c0f0	sub_74C0F0	CIFJobContributionRank::OnPageChanged
+sro_client	0x7b0600	sub_7B0600	CIFCompositeItemWnd::CIFCompositeItemWnd
+sro_client	0x7b0520	sub_7B0520	CIFCompositeItemWnd::~CIFCompositeItemWnd
+sro_client	0x7b06c0	sub_7B06C0	CIFCompositeItemWnd::CreateObject
+sro_client	0x7af630	sub_7AF630	CIFCompositeItemWnd::DestroyObject
+sro_client	0x7b05d0	sub_7B05D0	CIFCompositeItemWnd::GetClassMetadataAddress
+sro_client	0x7b05f0	sub_7B05F0	CIFCompositeItemWnd::GetClassMetadataValue
+sro_client	0x7af650	sub_7AF650	CIFCompositeItemWnd::GetSharedDispatchMetadata
+sro_client	0x7af730	sub_7AF730	CIFCompositeItemWnd::OnCreate
+sro_client	0x7af660	sub_7AF660	CIFCompositeItemWnd::CloseWindow
+sro_client	0x7af830	sub_7AF830	CIFCompositeItemWnd::PopulateCompositeChoices
+sro_client	0x7afbf0	sub_7AFBF0	CIFCompositeItemWnd::OnCompositeChoiceClicked
+sro_client	0x7b03e0	sub_7B03E0	CIFCompositeItemWnd::OnChoiceControlClicked
+sro_client	0x7b0440	sub_7B0440	CIFCompositeItemWnd::StartDelayForItem

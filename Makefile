@@ -1821,6 +1821,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSInfo.obj \
 	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSManager.obj \
 	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCOSStatus.obj \
+	$(CL_OBJ)\$(CL_OBJ)\SilkroadOnline\Client\client\CIFCompositeItemWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFDragableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCosInfoSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFCameraDataMainWnd.obj \

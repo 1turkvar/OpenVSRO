@@ -2,6 +2,7 @@
 #include "CIFCOSManager.h"
 #include "CIFJobAlias.h"
 #include "CIFJobContributionRank.h"
+#include "CIFCompositeItemWnd.h"
 #include "CIFPlayerMiniInfo.h"                  // the player info window (11)
 #include "CIFRequestGuildWar.h"                 // the guild war dialog (59)
 #include "CIFMainPopup.h"
@@ -1890,7 +1891,6 @@ extern void (__thiscall* CIFGuildMasterElection_ResetListAndFill)(CIFWnd* pWnd, 
 extern void (__thiscall* CIFJobRank_SetJobType)(CIFWnd* pWnd, int nJobType);                     // 0x74D2E0
 extern void (__thiscall* CIFPrevJobInfo_SetJobProgress)(CIFWnd* pWnd, BYTE byA, int nA, BYTE byB, int nB,
                                                         BYTE byC, int nC);                       // 0x74D8E0
-extern void (__thiscall* CIFCompositeItemWnd_PopulateCompositeChoices)(CIFWnd* pWnd, int nArg);  // 0x7AF830
 
 namespace
 {
@@ -2829,7 +2829,7 @@ void CGInterface::ToggleCompositeItemWnd(BYTE bOpen, int nArg)
             return;
         CreateSectionWindow(this, "CompositeItem", WND_COMPOSITE_ITEM);
         g_pCGInterface->CenterWndAndSavePosition(WND_COMPOSITE_ITEM, NULL);
-        CIFCompositeItemWnd_PopulateCompositeChoices(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true), nArg);
+        static_cast<CIFCompositeItemWnd*>(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true))->PopulateCompositeChoices(nArg);
         m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true)->SetVisible(1);
         g_pCGInterface->OnWndToggled(m_windows.FindValueByKey(WND_COMPOSITE_ITEM, true));
         return;
