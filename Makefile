@@ -1638,6 +1638,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\JArchiveMem.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\MsgStreamBuffer.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessIn.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNetProcessThird.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInObject.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInner.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\NetProcessInInterface.obj \
@@ -1703,6 +1704,9 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextBoard.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CInterfaceResource.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFWnd.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCTalk.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIF_NPCWindow.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStorageRoom.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFStatic.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableArea.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFSelectableAreaWithDeco.obj \
