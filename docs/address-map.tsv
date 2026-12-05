@@ -28596,3 +28596,32 @@ sro_client	0x5b3ef0	sub_5B3EF0	CNIFGPHistoryWnd::HideAndClearHistory
 sro_client	0x5ba0d0	sub_5BA0D0	CNIFGPHistoryWnd::OnCreate
 sro_client	0x5b9d70	sub_5B9D70	CNIFGPHistoryWnd::InitializeHistoryLabels
 sro_client	0x5b9b30	sub_5B9B30	CNIFGPHistoryWnd::AddHistoryEntry
+sro_client	0x629910	sub_629910	CNIFWorldMapGuideMainSlot::CNIFWorldMapGuideMainSlot
+sro_client	0x629880	sub_629880	CNIFWorldMapGuideMainSlot::~CNIFWorldMapGuideMainSlot
+sro_client	0x6298f0	sub_6298F0	CNIFWorldMapGuideMainSlot::`scalar deleting destructor'
+sro_client	0x6298d0	sub_6298D0	CNIFWorldMapGuideMainSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x6299a0	sub_6299A0	CNIFWorldMapGuideMainSlot::CreateObject
+sro_client	0x6295a0	sub_6295A0	CNIFWorldMapGuideMainSlot::DestroyObject
+sro_client	0x6298c0	sub_6298C0	CNIFWorldMapGuideMainSlot::GetClassMetadataAddress
+sro_client	0x6298e0	sub_6298E0	CNIFWorldMapGuideMainSlot::GetClassMetadataValue
+sro_client	0x6295e0	sub_6295E0	CNIFWorldMapGuideMainSlot::GetSharedDispatchMetadata
+sro_client	0x6295f0	sub_6295F0	CNIFWorldMapGuideMainSlot::OnCreate
+sro_client	0x629800	sub_629800	CNIFWorldMapGuideMainSlot::DispatchInputTree
+sro_client	0x6297c0	sub_6297C0	CNIFWorldMapGuideMainSlot::NotifyClicked
+sro_client	0x629a10	sub_629A10	CNIFWorldMapGuideMainSlot::InitializeContents
+sro_client	0x629c10	sub_629C10	CNIFWorldMapGuideMainSlot::SetExpanded
+sro_client	0x629610	sub_629610	CNIFWorldMapGuideMainSlot::IsExpanded
+sro_client	0x629e50	sub_629E50	CNIFWorldMapGuideMainSlot::AddSubSlot
+sro_client	0x629630	sub_629630	CNIFWorldMapGuideSubSlot::CNIFWorldMapGuideSubSlot
+sro_client	0x629670	sub_629670	CNIFWorldMapGuideSubSlot::~CNIFWorldMapGuideSubSlot
+sro_client	0x629850	sub_629850	CNIFWorldMapGuideSubSlot::`scalar deleting destructor'
+sro_client	0x629730	sub_629730	CNIFWorldMapGuideSubSlot::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x629750	sub_629750	CNIFWorldMapGuideSubSlot::CreateObject
+sro_client	0x6295c0	sub_6295C0	CNIFWorldMapGuideSubSlot::DestroyObject
+sro_client	0x629660	sub_629660	CNIFWorldMapGuideSubSlot::GetClassMetadataAddress
+sro_client	0x629740	sub_629740	CNIFWorldMapGuideSubSlot::GetClassMetadataValue
+sro_client	0x629620	sub_629620	CNIFWorldMapGuideSubSlot::GetSharedDispatchMetadata
+sro_client	0x629690	sub_629690	CNIFWorldMapGuideSubSlot::OnCreate
+sro_client	0x629870	sub_629870	CNIFWorldMapGuideSubSlot::StubReturnZero30
+sro_client	0x6296c0	sub_6296C0	CNIFWorldMapGuideSubSlot::SetSelected
+sro_client	0x629c70	sub_629C70	CNIFWorldMapGuideSubSlot::InitializeContents
