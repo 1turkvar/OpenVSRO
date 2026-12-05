@@ -1812,6 +1812,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopSubSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemMallShopItemSlot.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNewItemMallConfirmBuy.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFNewItemSlotPopupWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHorizontalScroll.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CIFHostileGuildSlot.obj \

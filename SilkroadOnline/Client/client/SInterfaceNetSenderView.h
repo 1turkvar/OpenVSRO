@@ -263,6 +263,12 @@ struct SInterfaceNetSenderView
     // 0x825DC0 (index SendAdvancedReinforcementSlotVector): the attribute (1) / magic (2) stone
     // reinforcement.
     void SendStoneReinforcement(LVector<BYTE>::Type* pSlots, BYTE byKind);
+    // 0x826460 (index SendItemMallPurchase): request 0x7034 (operation 24), buy wQuantity of the item
+    // mall package dwPackageId (shop dwShopId, tab byTab, slot bySlot; the shop's index and the mall
+    // group added), llPointPrice silk points of it unless the point device is the only kind-3 one;
+    // strItemCode is logged. nUnused is not read.
+    void SendItemMallPurchase(DWORD dwPackageId, DWORD dwShopId, BYTE byTab, BYTE bySlot, WORD wQuantity,
+                              int nUnused, __int64 llPointPrice, LString strItemCode);
     // 0x823350 (index SendPacket751A): request 0x751A, summon the party member dwPlayerId.
     void SendPartySummonRequest(DWORD dwPlayerId);
     // 0x823410 (index SendPacket751C): request 0x751C, answer the summon call dwRequestId of the party

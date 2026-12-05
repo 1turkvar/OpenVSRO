@@ -1,4 +1,5 @@
 #include "CIFNewItemMallConfirmSlot.h"
+#include "CNewItemMallConfirmBuy.h"
 #include "CIFEdit.h"
 #include "CTextStringManager.h"                 // g_TextStringManager
 #include "SGWndRuntimeClass.h"
@@ -17,8 +18,6 @@ SGWndRuntimeClass g_CIFNewItemMallConfirmSlotRuntimeClass("CIFNewItemMallConfirm
 extern BYTE g_CIFNewItemMallConfirmSlotMessageMap_DCC208;
 
 // --- unported callees ---
-// CNewItemMallConfirmBuy (unported): the silk points the buy spends.
-extern void (__thiscall* CNewItemMallConfirmBuy_SetSelectedPoints)(CGWnd* pDialog, __int64 llPoints);  // 0x7E8900
 
 namespace
 {
@@ -185,7 +184,7 @@ void CIFNewItemMallConfirmSlot::ShowConfirmPoint(BYTE bShow)
 // 0x7D9A20
 void CIFNewItemMallConfirmSlot::ConfirmPoints(int nPoints)
 {
-    CNewItemMallConfirmBuy_SetSelectedPoints(GetParent(), (__int64)nPoints);
+    static_cast<CNewItemMallConfirmBuy*>(GetParent())->SetSelectedPoints((__int64)nPoints);
     ShowConfirmPoint(0);
 }
 

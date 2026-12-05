@@ -3,6 +3,7 @@
 #include "CIFNewItemSlotPopupWnd.h"
 #include "CIFNewItemMallMessageBox.h"
 #include "CIFNewItemMallShopSlot.h"
+#include "CNewItemMallConfirmBuy.h"
 #include "CIFButton.h"                          // SetEnabled of the history buttons
 #include "CIFStatic.h"                          // the caption's font style
 #include "CIFRenderStatic.h"
@@ -51,8 +52,6 @@ SGWndRuntimeClass g_CIFNewItemMallRuntimeClass("CIFNewItemMall", CIFNewItemMall:
 extern BYTE g_CIFNewItemMallMessageMap_DCBFF0;
 
 // --- unported callees ---
-// The children of the new item mall (unported classes): their runtime-class records and members.
-extern SGWndRuntimeClass g_CNewItemMallConfirmBuyRuntimeClass;      // 0x00EEC708
 // CNIFSilkBuyList (free in the index): the purchase history request sent again.
 extern void (__thiscall* SendPacket711A_FF01)(CNIFSilkBuyList* pList);                                   // 0x7EABE0
 // The quoted date "yyyy-mm-dd hh:mm" of a notice line as a time; 1 when it was read.
