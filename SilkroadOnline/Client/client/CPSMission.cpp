@@ -40,6 +40,7 @@
 #include "Landscape/MapEngine/SEnvironmentInfo.h"
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime
 #include "AsyncTextureList.h"                  // UpdateAsyncObjects
+#include "CGlobalObj.h"                        // g_GlobalObj.AdvanceFrameClock (thunk 0xBBDA80)
 
 // 0x00EED874 (registered at 0xD745E0): "CPSMission", sizeof 0x13C, base CPSilkroad.
 SGWndRuntimeClass g_CPSMissionRuntimeClass("CPSMission", CPSMission::CreateObject, CPSMission::DestroyObject,
@@ -54,11 +55,9 @@ static SObjectDefinition* s_pAutoMobItemRecord = NULL;
 // 0x00EECEC9: 1 while a game process exists (written by the constructor / destructor only).
 static BYTE s_bGameProcessAlive = 0;
 
-extern BYTE g_soundManager;                              // 0x011123CC (receiver of the frame clock)
 
 // --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
 // The frame clock of the renderer / sound facade (free, unported; the receiver is ECX).
-extern void (__thiscall* FrameClock_Advance)(void* pOwner, DWORD dwElapsedMs);                  // 0xBBDA80
 // 0x4E8890 (CharacterVisualChange::CDataManager, index SetRegion): the game time (hour) the visual
 // changes are matched against; refreshes the time probe when it changes.
 extern int (__thiscall* CDataManager_SetGameTime)(CharacterVisualChange::CDataManager* pData, WORD wHour); // 0x4E8890
@@ -502,7 +501,7 @@ void CPSMission::UpdateChildrenAndOrder()
         if ( m_bLoading )
             return;
     }
-    FrameClock_Advance(&g_soundManager, g_dwElapsedTime);
+    g_GlobalObj.AdvanceFrameClock(g_dwElapsedTime);   // the thunk 0xBBDA80
     UpdateWorldTimeOfDay(0);
     if ( !g_dwElapsedTime )
     {

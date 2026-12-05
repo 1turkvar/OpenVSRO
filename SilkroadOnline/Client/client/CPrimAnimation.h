@@ -4,23 +4,14 @@
 #include <stddef.h>   // offsetof
 #include "CPrim.h"    // base: CPrim : public IPrim (sizeof 0x38, LString m_name, LVector<int> m_elements)
 #include "Animation.h" // m_animation (+0x38)
-
-// One entry of CPrimAnimation's animation-key list (the std::list node value; node = 8-byte links + this
-// 16-byte value, matching the 24-byte node freed by the original). The leading pair is the bone handle
-// and its sequential index; the trailing 8 bytes are animation fields filled by the insert helper.
-struct AnimKeyRef
-{
-    int boneHandle;    // +0x00  child-primitive handle for this bone/track
-    int index;         // +0x04  sequential index within the set
-    int _reserved[2];  // +0x08  filled by the insert helper (foreign)
-};
-C_ASSERT(sizeof(AnimKeyRef) == 16);
+#include "SAnimSampleCursor.h"
+#include "STransform7.h"
 
 // CPrimAnimation (RTTI .?AVCPrimAnimation@@, vftable 0x00E0C1C4) : public CPrim.
 //
 // Source compiland: "D:\Project\SilkroadOnline\TOOLS & PLUGINS\SimpleViewer\objengine\PrimAnimation.cpp".
 // The ".ban" animation-set primitive (magic "JMXVBAN 0102"). Beyond the CPrim base it owns an Animation
-// sub-object, a second name string, a loaded flag and the animation-key list.
+// sub-object, a second name string, a loaded flag and the key-time -> keyframe-index map.
 class CPrimAnimation : public CPrim
 {
 public:
@@ -37,7 +28,7 @@ public:
     virtual int OnQueryName(void* pNamePath, int nContext);
 
     // 0xC01E20: open the .ban archive named by pPath through pFileManager, validate the header, read the
-    // animation data into the Animation sub-object and build the key list (one entry per bone). Idempotent
+    // animation data into the Animation sub-object and map each keyframe time to its index. Idempotent
     // (returns 1 immediately once loaded). Non-virtual. Returns 1 on success, 0 on failure.
     int Load(void* pFileManager, void* pPath);
 
@@ -50,15 +41,26 @@ public:
     // 0xBFBA10: read it back (CPrim's slot 4, the data not kept).
     BOOL ReadFromArchive(CJArchiveFm* pAr)  { return CPrim::ReadFromArchive(pAr, FALSE) != 0; }
 
+    // 0xBFCE70: the keyframe of track nTrack at the cursor: keyframe nKey0, and when nKey1 differs the
+    // translation lerped and the rotation slerped toward keyframe nKey1 by fBlend.
+    void SampleTrackKeyframe(const SAnimSampleCursor& cursor, DWORD nTrack, STransform7* pOut) const;
+
+    // 0xBFDFE0: bracket cursor.dwTime by the keyframe times: the first key after the time and the one
+    // before it (or the first key when the time precedes it, then both indices equal and fBlend 0).
+    // Returns 0 (cursor untouched) when no key lies after the time, 1 otherwise.
+    BOOL FindKeyframeSpan(SAnimSampleCursor& cursor) const;
+
 public:
+    typedef LMap<DWORD, DWORD>::Type KeyTimeIndexMap;   // keyframe time (ms) -> keyframe index
+
     Animation            m_animation;  // +0x38  Animation sub-object (ctor 0xC00D90 / dtor 0xC01550)
     LString              m_name2;      // +0x84  second copy of the source path (set by OnQueryName)
     BYTE                 m_loaded;     // +0xA0  non-zero once Load() has populated the set
-    LList<AnimKeyRef>::Type m_animKeys; // +0xA4 per-bone animation-key list
+    KeyTimeIndexMap      m_keyTimeIndex; // +0xA4 each Animation::m_vecKeyTimes entry -> its index
 };
 
 C_ASSERT(sizeof(CPrimAnimation)               == 0xB0);
 C_ASSERT(offsetof(CPrimAnimation, m_animation) == 0x38);
 C_ASSERT(offsetof(CPrimAnimation, m_name2)     == 0x84);
 C_ASSERT(offsetof(CPrimAnimation, m_loaded)    == 0xA0);
-C_ASSERT(offsetof(CPrimAnimation, m_animKeys)  == 0xA4);
+C_ASSERT(offsetof(CPrimAnimation, m_keyTimeIndex) == 0xA4);

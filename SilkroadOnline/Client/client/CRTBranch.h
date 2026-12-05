@@ -61,6 +61,9 @@ private:
     // receives its index in m_sockets. NULL when no socket matches (*pnIndex untouched).
     CRTSocket* FindSocketByName(const LString* name, int* pnIndex);
 
+    // 0xC2C820: the socket named name through the name map m_socketByName; NULL when absent.
+    CRTSocket* FindSocket(const LString& name);
+
 public:
     CRTSkeleton* m_owner;             // +0x04  owning skeleton (CreateSockets arg 1)
     CRTBranch*   m_attachmentBranch;  // +0x08  resolved containing branch

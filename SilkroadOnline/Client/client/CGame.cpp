@@ -1,6 +1,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (winsock2.h before windows.h)
 #include "AnimationSetNames.h"            // g_aAnimationSetNames (0x00EC6280)
 #include "CGame.h"
+#include "NumberFormat.h"   // FormatUnsignedNumber (0xBAA2A0)
 #include "AsyncTextureList.h"                    // ShutdownAsyncObjects
 #include "CTextStringManager.h"                 // g_TextStringManager (0x00EEDE90): the UI text table
 #include "client.h"                             // TopLevelExceptionFilter, g_bDebugMode
@@ -152,8 +153,6 @@ DWORD g_dwAutoMobItemRefObjId = 0;             // 0x00EEEB7C the ITEM_ETC_AUTOMO
 // The debug overlay (RenderOverlay).
 extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
 extern int  g_nDebugRefCount;                  // 0x00EC5DC8 the "[Ref:%d]" value (no writer found)
-extern BOOL FormatUnsignedNumber(DWORD dwValue, char* pszOut, int nRadix, size_t nSize, char nPadMode,
-                                 char bGrouping);                                                  // 0xBAA2A0
 
 // 0x00EEF6A8 / 0x0110AFD8: two code pointers LoadGameData calls between the data loads and the entity
 // manager reset. The image holds -1 in both and the client never writes them: they are filled at run

@@ -1,5 +1,6 @@
 #include "CPrimSound.h"
 #include "CGlobalObj.h"   // g_GlobalObj (0x01112FB0): the render context
+#include "CDxSound.h"     // LogDirectSoundError (0xBF7D60)
 #include <math.h>     // sqrt
 #include <stdlib.h>   // malloc, free, rand, abs
 #include <string.h>   // memset, memcpy
@@ -12,7 +13,6 @@
 // -- resource / sound engine -----------------------------------------------------------------------------
 extern int   g_soundRangeLow;                    // 0x01113180 lowest 3D channel-range value
 extern int   g_soundRangeHigh;                   // 0x01113184 highest 3D channel-range value
-extern void  sub_BF7D60(int hr);                 // 0xBF7D60 free: log a wave/sound error
 extern int   sub_C66770(int pSource, int nReserved, int bInMemory); // 0xC66770 CWaveFile load-to-memory (LoadWaveFileToMemory)
 extern int   sub_C66050(int pWaveFile);          // 0xC66050 free: CWaveFile ResetFile
 
@@ -537,7 +537,7 @@ int CPrimSound::CreateSoundBuffer(int pWaveFile, int nLoop)
     if (hr < 0)
     {
         if (hr != (HRESULT)0x88780034 && (m_desc.dwFlags & 0x10) != 0)
-            sub_BF7D60(hr);   // log "Wave File Error" for the 3D path
+            LogDirectSoundError(hr);   // 0xBF7D60
         WaveFile_Destroy((int)wave);
         return 0;
     }

@@ -118,12 +118,21 @@ public:
     PrimGroup* AssignMeshToGroup(int nKind, const LString& strGroup, CPrimMesh* pMesh);
     // 0xBD8C60: drop the group named strName (bReleaseMeshes 1: its meshes leave the object too).
     void RemoveMeshGroup(const LString& strName, BOOL bReleaseMeshes);
+    // 0xBD3C50: the first mesh (in list order, with serialized data) whose bounds the segment pStart..pEnd
+    // crosses and whose triangles it hits; the hit into pHit. TRUE on a hit.
+    BOOL IntersectSegment(const D3DXVECTOR3* pStart, const D3DXVECTOR3* pEnd, D3DXVECTOR3* pHit);
+    // 0xBD2CD0 (CCompoundObj::RefreshResourceAnimations): recompute m_dwMeshKinds from the meshes, as
+    // LoadMesh adds them: PASS_LIGHTMAP for a lightmap mesh, PASS_MESH for any other one unless it is a
+    // cloth mesh drawn as skinned.
+    void UpdateMeshKinds();
     // 0xBD3130: bit0 of the file flags: set while any mesh has no serialized data.
     void UpdateMeshFlags();
     // 0xBD2E70: nWhich 0: a mesh carries cloth data; 1: the skeleton carries its cloth records.
     BOOL HasWeightedGeometry(int nWhich);
 
     // --- animations ---------------------------------------------------------------------------------
+    // 0xBD68E0 (CAniMixer::CreateAnimation): the animation group named strName, NULL when none.
+    PrimAniGroup* FindAnimGroup(const LString& strName);
     // 0xBDEB50: acquire the animation strName and append it (bReuse: an animation already in the list
     // is not added again); its index, -1 when it cannot be acquired.
     int  FindOrAddAnimation(const LString& strName, BOOL bReuse);

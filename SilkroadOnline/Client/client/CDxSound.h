@@ -35,6 +35,10 @@ public:
     // 0xBF7890: create a primary buffer and query its IDirectSound3DListener (used by the listener).
     BOOL Get3DListenerInterface(IDirectSound3DListener8** ppListener);
 
+    // 0xBF7980 (adjustor thunk into 0xC5AA40): commit the listener's deferred 3D settings; TRUE when
+    // the listener exists and the commit succeeded. CGlobalObj::AdvanceFrameClock runs it each frame.
+    BOOL CommitDeferredSettings()   { return m_listener.CommitDeferredSettings(); }
+
 private:
     // 0xBF7FF0: set the primary buffer to a PCM format derived from the rate code.
     BOOL SetPrimaryBufferFormat(int nRateCode, WORD wBitsPerSample, WORD wChannels);
@@ -45,7 +49,10 @@ private:
 public:
     IDirectSound8*     m_pDirectSound;    // +0x04
     CDx3DSoundListener m_listener;        // +0x08
-    BYTE               m_reserved[0x60];  // +0x50 never touched by any CDxSound method (listener tail / unused)
+    BYTE               m_reserved[0x44];  // +0x50 never touched by any CDxSound method (listener tail / unused)
+    DWORD              m_dw94;            // +0x94 no writer found; LogDirectSoundError prints it (second)
+    DWORD              m_dw98;            // +0x98 no writer found; LogDirectSoundError prints it (first)
+    BYTE               m_reserved9C[0x14];// +0x9C
     SDxListenerPose    m_pose;            // +0xB0
     float              m_fDistanceMin;    // +0xE0 (not initialised by the ctor)
     float              m_fDistanceMax;    // +0xE4 (not initialised by the ctor)
@@ -55,6 +62,11 @@ C_ASSERT(sizeof(CDxSound) == 0xE8);
 C_ASSERT(offsetof(CDxSound, m_pDirectSound) == 0x04);
 C_ASSERT(offsetof(CDxSound, m_listener)     == 0x08);
 C_ASSERT(offsetof(CDxSound, m_reserved)     == 0x50);
+C_ASSERT(offsetof(CDxSound, m_dw94)         == 0x94);
 C_ASSERT(offsetof(CDxSound, m_pose)         == 0xB0);
 C_ASSERT(offsetof(CDxSound, m_fDistanceMin) == 0xE0);
 C_ASSERT(offsetof(CDxSound, m_fDistanceMax) == 0xE4);
+
+// 0xBF7D60: log a DirectSound error code by its DSERR_ name ("Unknown Error" for others): "DirectSound
+// Error: %s", with the audio device's two values (+0x98, +0x94) appended when g_GlobalObj has one.
+void LogDirectSoundError(HRESULT hr);
