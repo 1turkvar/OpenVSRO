@@ -28190,3 +28190,31 @@ sro_client	0x5a54e0	sub_5A54E0	CNIFFreeBattlePvpSlot::SetCapeChecksEnabled
 sro_client	0x5a53d0	sub_5A53D0	CNIFFreeBattlePvpSlot::IsCapeChecked (inline, cape 1)
 sro_client	0x5a5440	sub_5A5440	CNIFFreeBattlePvpSlot::SetCapeRequested (inline, cape 1)
 sro_client	0x5a5490	sub_5A5490	CNIFFreeBattlePvpSlot::IsCapeRequested (inline, cape 1)
+sro_client	0x485580	sub_485580	CNIFPageManager::CNIFPageManager
+sro_client	0x485600	sub_485600	CNIFPageManager::`scalar deleting destructor'
+sro_client	0x486990	sub_486990	CNIFPageManager::`scalar deleting destructor' (CNIFTextBoard thunk)
+sro_client	0x4854e0	sub_4854E0	CNIFPageManager::CreateObject
+sro_client	0x485550	sub_485550	CNIFPageManager::DestroyObject
+sro_client	0x4854c0	sub_4854C0	CNIFPageManager::GetClassMetadataAddress
+sro_client	0x4854d0	sub_4854D0	CNIFPageManager::GetClassMetadataValue
+sro_client	0x485570	sub_485570	CNIFPageManager::GetSharedDispatchMetadata
+sro_client	0x485690	sub_485690	CNIFPageManager::OnCreate
+sro_client	0x4858c0	sub_4858C0	CNIFPageManager::OnWndMessage
+sro_client	0x485e40	sub_485E40	CNIFPageManager::StubReturnZero35
+sro_client	0x4858f0	sub_4858F0	CNIFPageManager::ClearPageHover
+sro_client	0x485940	sub_485940	CNIFPageManager::OnPrevGroupClicked
+sro_client	0x485b60	sub_485B60	CNIFPageManager::OnNextGroupClicked
+sro_client	0x485ee0	sub_485EE0	CNIFPageManager::InitializePageButtons
+sro_client	0x4863a0	sub_4863A0	CNIFPageManager::LayoutButtons
+sro_client	0x4865b0	sub_4865B0	CNIFPageManager::SelectPage
+sro_client	0x4866c0	sub_4866C0	CNIFPageManager::SetPages
+sro_client	0x485da0	sub_485DA0	CNIFPageManager::OnPageButton0Clicked (inline)
+sro_client	0x485db0	sub_485DB0	CNIFPageManager::OnPageButton1Clicked (inline)
+sro_client	0x485dc0	sub_485DC0	CNIFPageManager::OnPageButton2Clicked (inline)
+sro_client	0x485dd0	sub_485DD0	CNIFPageManager::OnPageButton3Clicked (inline)
+sro_client	0x485de0	sub_485DE0	CNIFPageManager::OnPageButton4Clicked (inline)
+sro_client	0x485df0	sub_485DF0	CNIFPageManager::OnPageButton5Clicked (inline)
+sro_client	0x485e00	sub_485E00	CNIFPageManager::OnPageButton6Clicked (inline)
+sro_client	0x485e10	sub_485E10	CNIFPageManager::OnPageButton7Clicked (inline)
+sro_client	0x485e20	sub_485E20	CNIFPageManager::OnPageButton8Clicked (inline)
+sro_client	0x485e30	sub_485E30	CNIFPageManager::OnPageButton9Clicked (inline)

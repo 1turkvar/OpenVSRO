@@ -4,6 +4,7 @@
 #include "CNIFComboBox.h"
 #include "CNIFStatic.h"
 #include "CNIFButton.h"
+#include "CNIFPageManager.h"
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CGInterface.h"                        // g_pCGInterface
 #include "CGlobalDataManager.h"                 // g_GlobalDataManager.m_mapFmnCategoryTree
@@ -35,8 +36,6 @@ SStallNetworkEntry CNIFStallNetwork::s_buyEntry;
 
 // --- unported callees ---
 class CIFMainPopup;
-// CNIFPageManager (control 16, unported): show the page buttons around nPage of nPageCount.
-extern void   (__thiscall* CNIFPageManager_SetPages)(CNIFWnd* pPages, int nPage, int nPageCount);   // 0x4866C0
 // CIFMainPopup / CIFInventory (unported): the inventory panel; show an item in a slot (-1: the info view).
 extern CGWnd* (__thiscall* CIFMainPopup_GetInventoryWnd)(CIFMainPopup* pPopup);                       // 0x6A1D20
 extern void   (__thiscall* CIFInventory_RefreshSlot)(CGWnd* pInventory, int nSlot, CSOItem* pItem);   // 0x6B7770
@@ -179,8 +178,8 @@ int CNIFStallNetwork::OnBindControls(const int* /*pInfo*/, const void* /*pArgume
     for ( int nKey = 0; nKey < SORT_KEY_COUNT; ++nKey )
         m_apSortButtons[nKey] = ChildButton(this, s_anSortButtonIds[nKey]);
     m_pGoldLabel   = static_cast<CNIFStatic*>(FindChildById(CONTROL_GOLD));
-    m_pPageManager = ChildWnd(this, CONTROL_PAGES);
-    CNIFPageManager_SetPages(m_pPageManager, 4, 1);
+    m_pPageManager = static_cast<CNIFPageManager*>(FindChildById(CONTROL_PAGES));
+    m_pPageManager->SetPages(4, 1);
     m_pPageManager->SetVisible(0);
 
     // The combos: layout value 2 on their text boards, a first row, 12 visible rows.
@@ -263,7 +262,7 @@ void CNIFStallNetwork::OnPageChanged(const int* pInfo, const void* /*pArgument*/
 
     m_byCurrentPage = (BYTE)pInfo[3];
     if ( (m_byCurrentPage + 1) % 4 == 0 && m_byPageCount )
-        CNIFPageManager_SetPages(m_pPageManager, m_byCurrentPage, m_byPageCount);
+        m_pPageManager->SetPages(m_byCurrentPage, m_byPageCount);
 
     bool bRequested = false;
     for ( unsigned int i = 0; i < m_vecRequestedPages.size(); ++i )

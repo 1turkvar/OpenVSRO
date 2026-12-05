@@ -11,6 +11,7 @@ class CNIFStallNetworkMsgBox;
 class CNIFComboBox;
 class CNIFStatic;
 class CNIFButton;
+class CNIFPageManager;
 class CStallNetworkData;
 class CMsgStreamBuffer;
 
@@ -164,7 +165,7 @@ public:
     // 0x6BC750
     BYTE     SetPageCount(BYTE byCount)            { m_byPageCount = byCount; return byCount; }
     // 0x6BC6D0
-    CNIFWnd* GetPageManager() const                { return m_pPageManager; }
+    CNIFPageManager* GetPageManager() const        { return m_pPageManager; }
     // 0x6BC690 / 0x6BC6A0 (CGInterface::ToggleStallNetworkWnd, handler 0x88DCA0)
     static BYTE IsSearchRequested()                { return s_bSearchRequested; }
     static BYTE SetSearchRequested(BYTE bRequested){ s_bSearchRequested = bRequested; return bRequested; }
@@ -216,7 +217,7 @@ public:
     CNIFComboBox*                           m_pSubcategoryCombo;// +0x810 control 7
     CNIFComboBox*                           m_pClassCombo;      // +0x814 control 8
     CNIFStatic*                             m_pGoldLabel;       // +0x818 control 22
-    CNIFWnd*                                m_pPageManager;     // +0x81C control 16 (CNIFPageManager, unported)
+    CNIFPageManager*                        m_pPageManager;     // +0x81C control 16
     DWORD                                   m_dwReserved820;    // +0x820 OnBindControls: 0
     CNIFButton*                             m_apSortButtons[SORT_KEY_COUNT];  // +0x824 keys 1 .. 5
     CNIFStatic*                             m_pSellerCaption;   // +0x838 control 13

@@ -2033,6 +2033,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFFreeBattlePvpSlot.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFEnchantWnd.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFServerEvent.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFPageManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetwork.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkMsgBox.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CNIFStallNetworkSlot.obj \
