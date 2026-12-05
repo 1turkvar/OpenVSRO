@@ -1,4 +1,5 @@
 #include "Landscape/MapEngine/SWorld.h"          // g_World (accessor 0x9EDD60 inlined; first: winsock2.h)
+#include "NavMesh_new/RegionManagerBody.h"      // g_pRegionManager (IsLineWalkable)
 #include "CGScript.h"
 #include "SGWndRuntimeClass.h"
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
@@ -101,6 +102,7 @@
 #include <stdio.h>                              // swprintf_s / vswprintf_s / sprintf_s
 #include <stdlib.h>                             // _wtof / _wtol / _itow_s / rand
 #include <string.h>                             // wcsncmp / wcsncpy_s / wcscpy_s / strcmp
+#include <math.h>                               // fabs / sinf / cosf
 
 // --- runtime-class record (built by the unported class-registration code) ---
 SGWndRuntimeClass g_CGScriptRuntimeClass("CGScript",
@@ -126,10 +128,6 @@ extern BYTE g_CGScriptMessageMap_D82F84;
 extern void (__cdecl* SetObjectsHiddenFlag)(int bShow);                                             // 0x513680
 // 0x4EFC00: blank out the /* */ and // comments of the script text in place; 0 on an unclosed comment.
 extern int  StripScriptComments(wchar_t* pszText);                                                 // 0x4EFC00
-// 0x507F30 (free, index LoadUtf16TextFile): the UTF-16 disk file strPath into a new buffer *ppszText of
-// *pnChars characters (its byte-order mark replaced by the terminator at the end); FALSE when it does
-// not open or is empty.
-extern BOOL LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);         // 0x507F30
 // 0x79DFF0 (CGInterface, index SetHideAllWndsMode; unported): hide (bHide 1) / show every interface window.
 extern void (__thiscall* CGInterface_SetHideAllWndsMode)(CGInterface* pInterface, int bHide);         // 0x79DFF0
 // 0x518250 (free, index FormatScriptCommand): "Time : N, FunName: Name" of pCommand.
@@ -4535,4 +4533,385 @@ void CGScript::RegisterScriptFunctions()
         s_hashScriptFunctions.insert(LHashMap<LWString, UScriptFunction>::Type::value_type(
             LWString(kScriptProcessEntries[i].pszName), function));
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The random crowds of the intro scripts ("|EUROP_INTRO" / "|CHINA_JANGAN", ExecuteScriptFile).
+// ---------------------------------------------------------------------------------------------------------
+
+namespace
+{
+    const float kRegionSize = 1920.0f;          // a field region's X / Z extent
+
+    // The character code names of the crowd (SpawnRandomObjects builds the 60 strings on its stack each
+    // call): the European and Chinese player look-alikes and the COS mounts.
+    const wchar_t* const kCrowdCodeNames[] =
+    {
+        L"CHAR_EU_MAN_ADVENTURER",      L"CHAR_EU_MAN_ANGEL",           L"CHAR_EU_MAN_BARBARIAN",
+        L"CHAR_EU_MAN_DEVIL",           L"CHAR_EU_MAN_EXORCIST",        L"CHAR_EU_MAN_GLADIATOR",
+        L"CHAR_EU_MAN_KNIGHT",          L"CHAR_EU_MAN_MERCHANT",        L"CHAR_EU_MAN_NECROMENCER",
+        L"CHAR_EU_MAN_NOBLE",           L"CHAR_EU_MAN_PRIEST",          L"CHAR_EU_MAN_WARRIOR",
+        L"CHAR_EU_MAN_WEREWOLF",        L"CHAR_EU_WOMAN_ADVENTURER",    L"CHAR_EU_WOMAN_AMAZONESS",
+        L"CHAR_EU_WOMAN_ANGEL",         L"CHAR_EU_WOMAN_CRUSADER",      L"CHAR_EU_WOMAN_DEVIL",
+        L"CHAR_EU_WOMAN_GLADIATOR",     L"CHAR_EU_WOMAN_KNIGHT",        L"CHAR_EU_WOMAN_MERCHANT",
+        L"CHAR_EU_WOMAN_NOBLE",         L"CHAR_EU_WOMAN_ORACLE",        L"CHAR_EU_WOMAN_SUCCUBUS",
+        L"CHAR_EU_WOMAN_SUMMONER",      L"CHAR_EU_WOMAN_WITCH",         L"CHAR_CH_MAN_ADVENTURER",
+        L"CHAR_CH_MAN_BOGY",            L"CHAR_CH_MAN_FIGHTER",         L"CHAR_CH_MAN_MERCHANT",
+        L"CHAR_CH_MAN_MONK",            L"CHAR_CH_MAN_MONKEY",          L"CHAR_CH_MAN_NECROMANCER",
+        L"CHAR_CH_MAN_NOBLEBOY",        L"CHAR_CH_MAN_PERFORMER",       L"CHAR_CH_MAN_PRIEST",
+        L"CHAR_CH_MAN_SCHOLAR",         L"CHAR_CH_MAN_TATTOO",          L"CHAR_CH_MAN_WARRIOR",
+        L"CHAR_CH_WOMAN_ADVENTURER",    L"CHAR_CH_WOMAN_ASSASSIN",      L"CHAR_CH_WOMAN_BOGY",
+        L"CHAR_CH_WOMAN_FIGHTER",       L"CHAR_CH_WOMAN_FOX",           L"CHAR_CH_WOMAN_KANGSI",
+        L"CHAR_CH_WOMAN_KISAENG",       L"CHAR_CH_WOMAN_MERCHANT",      L"CHAR_CH_WOMAN_NECROMENCERB",
+        L"CHAR_CH_WOMAN_NECROMENCERW",  L"CHAR_CH_WOMAN_NOBLEGIRL",     L"CHAR_CH_WOMAN_SCHOLAR",
+        L"CHAR_CH_WOMAN_WARRIOR",       L"COS_T_DONKEY",                L"COS_T_HORSE1",
+        L"COS_T_HORSE2",                L"COS_T_HORSE3",                L"COS_T_CAMEL1",
+        L"COS_T_CAMEL2",                L"COS_T_CAMEL3",                L"COS_T_DHORSE1",
+    };
+    const int kCrowdCodeNameCount = sizeof(kCrowdCodeNames) / sizeof(kCrowdCodeNames[0]);
+    C_ASSERT(sizeof(kCrowdCodeNames) / sizeof(kCrowdCodeNames[0]) == 60);
+
+    const int   kStartPointTries    = 30;       // SpawnRandomObjects: a start point
+    const int   kRiderTries         = 20;       //                     a rider for a mount
+    const int   kRoutePointTries    = 10;       //                     a route point in a circle
+    const int   kWalkablePointTries = 50;       // PickRandomWalkablePoint
+    const BYTE  kCrowdState         = 3;        // CICharactor::TryEnterState
+    const BYTE  kCrowdMotionMode    = 2;        // CICharactor::SetMotionMode
+    const BYTE  kMoveOnce           = 1;        // CICScriptObj::QueueMoveCommand flags
+
+    // The weapon kinds RandomizeCharacterLook picks from (rand() % 5 / rand() % 8, in case order).
+    const int kChinaWeaponKinds[]  = { 3, 2, 5, 4, 6 };
+    const int kEuropeWeaponKinds[] = { 7, 8, 9, 15, 11, 12, 13, 14 };
+
+    // A random crowd scale 0.9 .. 1.099.
+    float RandomCrowdScale()
+    {
+        return (float)((double)(rand() % 200) / 1000.0 + 0.9f);
+    }
+
+    // IsLineWalkable: the ResolveMove result bits that stop the walk.
+    const DWORD kMoveBlocked   = 0x00000001;
+    const DWORD kMoveOutOfMesh = 0x10000000;
+
+    // The circles of SpawnChinaJanganObjects (0x51DBA0; Jangan, regions 24999 .. 25001).
+    const SScriptSpawnArea kChinaJanganAreas[] =
+    {
+        { 25000, 0, D3DXVECTOR3(1007.0f, -32.6f, 1118.0f), 200.0f },
+        { 25000, 0, D3DXVECTOR3( 987.0f,  -3.9f, 1721.0f), 200.0f },
+        { 24999, 0, D3DXVECTOR3( 628.0f,  -5.0f, 1888.0f), 200.0f },
+        { 25001, 0, D3DXVECTOR3(1148.0f,  -4.9f, 1796.0f), 200.0f },
+        { 25000, 0, D3DXVECTOR3( 498.0f,  -0.5f, 1371.0f), 100.0f },
+        { 25000, 0, D3DXVECTOR3( 401.0f,  -6.0f, 1777.0f), 100.0f },
+        { 24999, 0, D3DXVECTOR3(1702.0f,  -6.5f, 1830.0f), 100.0f },
+        { 25000, 0, D3DXVECTOR3(1424.0f,  -0.4f, 1518.0f), 100.0f },
+        { 25000, 0, D3DXVECTOR3(1606.0f,  -6.0f, 1738.0f), 100.0f },
+        { 25001, 0, D3DXVECTOR3( 279.0f,  -4.6f, 1821.0f), 100.0f },
+    };
+    const int kChinaJanganCrowd = 1000;
+
+    // The circles of SpawnEuropeIntroObjects (0x51DEA0; Constantinople, regions 26959 / 26960). The
+    // original fills 20 entries but passes 19: the last one (0, 80, 0) is never used.
+    const WORD kConstantinopleRegion1 = 26959;  // 0x694F
+    const WORD kConstantinopleRegion2 = 26960;  // 0x6950
+    const SScriptSpawnArea kEuropeIntroAreas[] =
+    {
+        { 26959, 0, D3DXVECTOR3(1693.0f, 80.0f, 1075.0f), 100.0f },
+        { 26960, 0, D3DXVECTOR3( 127.0f, 80.0f, 1030.0f), 200.0f },
+        { 26960, 0, D3DXVECTOR3( 317.0f, 80.0f,  857.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3(1411.0f, 80.0f, 1074.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3(1188.0f, 80.0f, 1174.0f), 300.0f },
+        { 26959, 0, D3DXVECTOR3(1898.8f, 84.0f, 1165.8f), 100.0f },
+        { 26959, 0, D3DXVECTOR3(1177.0f, 80.0f,  964.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3( 996.0f, 83.7f,  855.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3( 946.0f, 83.7f,  708.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3(1119.0f, 80.0f,  491.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3( 811.0f, 80.9f,  467.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3( 237.0f, 80.1f,  532.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3( 158.0f, 80.0f,  750.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3( 216.0f, 79.7f,  947.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3( 305.0f, 79.9f, 1254.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3( 779.0f, 80.0f, 1378.0f), 200.0f },
+        { 26959, 0, D3DXVECTOR3( 197.0f, 80.0f,  746.0f), 100.0f },
+        { 26959, 0, D3DXVECTOR3( 414.0f, 83.7f,  688.0f),  50.0f },
+        { 26959, 0, D3DXVECTOR3( 373.0f, 83.7f,  953.0f),  50.0f },
+        { 26959, 0, D3DXVECTOR3(   0.0f, 80.0f,    0.0f), 200.0f },
+    };
+    const int kEuropeIntroAreasUsed = 19;
+    const int kEuropeIntroCrowd     = 150;
+}
+
+// 0x506710
+BOOL CGScript::IsLineWalkable(WORD wFromRegion, const D3DXVECTOR3* pFrom, WORD wToRegion, const D3DXVECTOR3* pTo)
+{
+    NavPlace from;
+    from.dw00      = 0;
+    from.dw04      = 0;
+    from.wRegionID = wFromRegion;
+    from.w0A       = 0;     // not set by the original (stack residue)
+    from.x         = pFrom->x;
+    from.y         = pFrom->y;
+    from.z         = pFrom->z;
+    NavPlace to;
+    to.dw00 = 0;
+    to.dw04 = 0;
+    to.w0A  = 0;            // not set by the original (stack residue)
+    // The client's region manager (0x0111A02C) is the shared NavMesh_new one (slots 11 and 12).
+    if ( !g_pRegionManager->ResolveCell(&from, NULL) )
+        return FALSE;
+    to.x         = pTo->x;
+    to.y         = pTo->y;
+    to.z         = pTo->z;
+    to.wRegionID = wToRegion;
+    if ( wToRegion == wFromRegion )
+    {
+        if ( fabs(from.x - to.x) >= kRegionSize || fabs(from.z - to.z) >= kRegionSize )
+            return FALSE;
+    }
+    else
+    {
+        // The target in the start region's coordinates (region X in the low byte, Z in the high byte).
+        const float fToX = (float)((double)(LOBYTE(wToRegion) - LOBYTE(wFromRegion)) * kRegionSize + pTo->x);
+        if ( fabs(from.x - fToX) >= kRegionSize )
+            return FALSE;
+        const float fToZ = (float)((double)(HIBYTE(wToRegion) - HIBYTE(wFromRegion)) * kRegionSize + pTo->z);
+        if ( fabs(from.z - fToZ) >= kRegionSize )
+            return FALSE;
+    }
+    const DWORD dwResult = g_pRegionManager->ResolveMove(0, 1, &from, &to, NULL, NULL);
+    return (dwResult & kMoveOutOfMesh) == 0 && (dwResult & kMoveBlocked) == 0;
+}
+
+// 0x5068F0
+BOOL CGScript::PickRandomWalkablePoint(WORD wRegion, const D3DXVECTOR3* pCenter, int nRadius, WORD* pwOutRegion,
+                                       D3DXVECTOR3* pvOut)
+{
+    for ( int nTry = 0; ; )
+    {
+        const float fAngle    = (float)((double)(rand() % 360) * kDegreesToRadians);
+        const float fDistance = (float)((double)(rand() % (10 * nRadius)) / 10.0);
+        const D3DXVECTOR3 vDirection(sinf(fAngle), 0.0f, -cosf(fAngle));
+        *pvOut = *pCenter + vDirection * fDistance;
+        // Past the region's far edges the point moves into the next region (no step below 0).
+        BYTE byRegionX = LOBYTE(wRegion);
+        BYTE byRegionZ = HIBYTE(wRegion);
+        for ( ; pvOut->x > kRegionSize; pvOut->x -= kRegionSize )
+            ++byRegionX;
+        for ( ; pvOut->z > kRegionSize; pvOut->z -= kRegionSize )
+            ++byRegionZ;
+        *pwOutRegion = MAKEWORD(byRegionX, byRegionZ);
+        if ( IsLineWalkable(wRegion, pCenter, *pwOutRegion, pvOut) )
+            return TRUE;
+        if ( ++nTry >= kWalkablePointTries )
+            return FALSE;
+    }
+}
+
+// 0x506BF0
+void CGScript::RandomizeCharacterLook(STypeID type, CICharactor* pCharactor)
+{
+    if ( !type.IsPlayer() )
+        return;
+    const BYTE  byCountry = pCharactor->GetEffectiveReferenceData()->byCountry;   // 0 China, 1 Europe
+    const DWORD dwGender  = pCharactor->m_pCharRecord->dwExt1C4;
+    int nArmorClass;
+    switch ( rand() % 3 )
+    {
+    case 0:  nArmorClass = 3; break;
+    case 1:  nArmorClass = 2; break;
+    default: nArmorClass = 1; break;
+    }
+    int nLevel;
+    int nWeaponKind;
+    if ( byCountry == 0 )
+    {
+        nLevel = rand() % 88 + 1;
+        nWeaponKind = kChinaWeaponKinds[rand() % 5];
+    }
+    else if ( byCountry == 1 )
+    {
+        nLevel = rand() % 14 + 1;
+        // (the original's switch also has an unreachable case 8: weapon kind 10)
+        nWeaponKind = kEuropeWeaponKinds[rand() % 8];
+    }
+    else
+    {
+        nLevel = (int)dwGender;
+        nWeaponKind = (int)dwGender;
+    }
+    pCharactor->EquipGearByLevel(byCountry, (int)dwGender, nLevel, nArmorClass, nWeaponKind, 0);
+}
+
+// 0x507F30
+BOOL CGScript::LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath)
+{
+    HANDLE hFile = CreateFileA(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+    if ( hFile == INVALID_HANDLE_VALUE )
+        return FALSE;
+    const DWORD dwFileSize = GetFileSize(hFile, NULL);
+    if ( !dwFileSize )
+    {
+        CloseHandle(hFile);
+        return FALSE;
+    }
+    // UTF-16LE: the byte-order mark, then the text; the last character becomes the terminator.
+    // BUG(CL-1925): a one-byte file gives nChars 0 and the terminator lands before the buffer.
+    const DWORD nChars = dwFileSize >> 1;
+    wchar_t* pszText = new wchar_t[nChars];
+    *ppszText = pszText;
+    pszText[nChars - 1] = 0;
+    DWORD dwByteOrderMark = 0;
+    DWORD dwRead = 0;
+    ReadFile(hFile, &dwByteOrderMark, sizeof(wchar_t), &dwRead, NULL);
+    ReadFile(hFile, pszText, 2 * nChars - 2, &dwRead, NULL);
+    CloseHandle(hFile);
+    *pnChars = nChars;
+    return TRUE;
+}
+
+// 0x518920
+void CGScript::SpawnRandomObjects(int nCount, int nAreas, const SScriptSpawnArea* pAreas)
+{
+    LVector<int>::Type vecAreaOrder;
+    for ( int nObject = 0; nObject < nCount; ++nObject )
+    {
+        // A random character at a walkable point of a random circle.
+        const LWString strCodeName(kCrowdCodeNames[rand() % kCrowdCodeNameCount]);
+        WORD wRegion = 0;
+        D3DXVECTOR3 vPosition;
+        BOOL bPlaced = FALSE;
+        for ( int nTry = 0; nTry < kStartPointTries; ++nTry )
+        {
+            const SScriptSpawnArea& area = pAreas[rand() % nAreas];
+            if ( PickRandomWalkablePoint(area.wRegionId, &area.vCenter, (int)area.fRadius, &wRegion, &vPosition) )
+            {
+                bPlaced = TRUE;
+                break;
+            }
+        }
+        if ( !bPlaced )
+            continue;
+        const float fAngle = (float)((double)(rand() % 360) * kDegreesToRadians);
+        const float fScale = RandomCrowdScale();
+        int nKey = -1;
+        CICScriptObj* pObject = g_ICScriptObjManager.CreateScriptObject(&nKey);
+        if ( !pObject )
+            continue;
+        if ( !pObject->SetupScriptCharacter(strCodeName, wRegion, &vPosition, fAngle, fScale) )
+        {
+            g_ICScriptObjManager.RemoveObjectByKey(nKey, 0);
+            continue;
+        }
+        m_lstScriptObjKeys.push_back(nKey);
+        if ( !pObject->m_pAnimation->m_pAnim )
+            continue;
+
+        // The object that walks: the character itself, or for a mount its rider / the mount carrying it.
+        CICScriptObj* pWalker = pObject;
+        STypeID type = g_GlobalDataManager.GetTIDFromObjectID(pObject->m_dwRefObjId);
+        if ( type.Bionic() )
+        {
+            if ( type.IsTypeId_1_2_3() )
+            {
+                // A COS mount: a random player character beside it, which it follows or which rides it.
+                CICScriptObj* pMount = pObject;
+                const int nMountKey = nKey;
+                pMount->TryEnterState(kCrowdState, 0);
+                pMount->SetMotionMode(kCrowdMotionMode);
+                int nRide = 0;
+                if ( pMount->m_pCharRecord->byExt1D4 )
+                    nRide = rand() % 3;
+                const float fRiderScale = RandomCrowdScale();
+                CICScriptObj* pRider = g_ICScriptObjManager.CreateScriptObject(&nKey);
+                if ( !pRider )
+                    continue;
+                BOOL bRider = FALSE;
+                for ( int nTry = 0; nTry < kRiderTries; ++nTry )
+                {
+                    const LWString strRiderName(kCrowdCodeNames[rand() % kCrowdCodeNameCount]);
+                    CCharacterData* pData = g_GlobalDataManager.FindCharacterDataByCodeName(strRiderName);
+                    if ( !pData )
+                        continue;
+                    type = g_GlobalDataManager.GetTIDFromObjectID(pData->GetRecord()->dwID);
+                    if ( type.IsPlayer()
+                         && pRider->SetupScriptCharacter(strRiderName, wRegion, &vPosition, fAngle, fRiderScale)
+                         && pRider->m_pAnimation->m_pAnim )
+                    {
+                        bRider = TRUE;
+                        break;
+                    }
+                }
+                m_lstScriptObjKeys.push_back(nKey);
+                pWalker = pRider;
+                if ( bRider )
+                {
+                    RandomizeCharacterLook(type, pRider);
+                    pMount->SetFollowTarget(nKey);
+                    if ( nRide )
+                    {
+                        pRider->AttachToScriptObject(nMountKey);
+                        pWalker = pMount;
+                    }
+                }
+            }
+            else if ( type.IsPlayer() )
+            {
+                RandomizeCharacterLook(type, pObject);
+            }
+        }
+        pWalker->TryEnterState(kCrowdState, 0);
+        pWalker->SetMotionMode(kCrowdMotionMode);
+
+        // A route through every circle in random order: a walkable point of each circle reachable in a
+        // straight line from the previous one, 1 .. 5 s after the previous walk.
+        vecAreaOrder.clear();
+        for ( int i = 0; i < nAreas; ++i )
+            vecAreaOrder.push_back(i);
+        for ( int nStep = 0; nStep < nAreas; ++nStep )
+        {
+            const size_t nPick = rand() % vecAreaOrder.size();
+            const SScriptSpawnArea& area = pAreas[vecAreaOrder[nPick]];
+            vecAreaOrder.erase(vecAreaOrder.begin() + nPick);
+            if ( !IsLineWalkable(wRegion, &vPosition, area.wRegionId, &area.vCenter) )
+                continue;
+            for ( int nTry = 0; nTry < kRoutePointTries; ++nTry )
+            {
+                WORD wNextRegion = 0;
+                D3DXVECTOR3 vNext;
+                if ( !PickRandomWalkablePoint(area.wRegionId, &area.vCenter, (int)area.fRadius, &wNextRegion,
+                                              &vNext) )
+                    break;
+                if ( IsLineWalkable(wRegion, &vPosition, wNextRegion, &vNext) )
+                {
+                    wRegion = wNextRegion;
+                    vPosition = vNext;
+                    pWalker->QueueMoveCommand(kMoveOnce, wRegion, &vPosition, rand() % 4000 + 1000);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// 0x519900: the compiler kept a second, byte-identical body of SpawnRandomObjects.
+void CGScript::SpawnRandomObjects2(int nCount, int nAreas, const SScriptSpawnArea* pAreas)
+{
+    SpawnRandomObjects(nCount, nAreas, pAreas);
+}
+
+// 0x51DBA0
+int CGScript::SpawnChinaJanganObjects()
+{
+    SpawnRandomObjects2(kChinaJanganCrowd, sizeof(kChinaJanganAreas) / sizeof(kChinaJanganAreas[0]),
+                        kChinaJanganAreas);
+    return 1;
+}
+
+// 0x51DEA0
+int CGScript::SpawnEuropeIntroObjects()
+{
+    g_pGWorld->LoadRegionWithNeighbours(kConstantinopleRegion1, true);
+    g_pGWorld->LoadRegionWithNeighbours(kConstantinopleRegion2, true);
+    SpawnRandomObjects(kEuropeIntroCrowd, kEuropeIntroAreasUsed, kEuropeIntroAreas);
+    return 1;
 }

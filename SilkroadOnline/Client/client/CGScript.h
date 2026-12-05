@@ -9,6 +9,8 @@
 #include "SScriptCameraShake.h"
 #include "SScriptLetterbox.h"
 #include "SScriptLoopVar.h"
+#include "SScriptSpawnArea.h"
+#include "TypeID.h"                // STypeID (RandomizeCharacterLook)
 
 class CStringLineReaderW;
 class IFileManager;
@@ -341,9 +343,32 @@ public:
     // top and the bottom of the back buffer.
     void  RenderLetterbox();
 
-    // --- not ported yet (bodies in the CGScript units; see the queue release notes) ---
-    void  SpawnChinaJanganObjects();            // 0x51DBA0
-    void  SpawnEuropeIntroObjects();            // 0x51DEA0
+    // --- the random crowds of the intro scripts ("|EUROP_INTRO" / "|CHINA_JANGAN") ---
+    // 0x506710 (cdecl): pTo in wToRegion lies less than one region (1920) from pFrom in wFromRegion on X and
+    // Z and the navigation mesh lets a character walk from pFrom straight to it. FALSE when pFrom has no
+    // navigation cell.
+    static BOOL IsLineWalkable(WORD wFromRegion, const D3DXVECTOR3* pFrom, WORD wToRegion, const D3DXVECTOR3* pTo);
+    // 0x5068F0 (cdecl): a random point of the circle nRadius around pCenter in wRegion that IsLineWalkable
+    // reaches from the centre, into *pwOutRegion / *pvOut (at most 50 tries; FALSE when none was found).
+    static BOOL PickRandomWalkablePoint(WORD wRegion, const D3DXVECTOR3* pCenter, int nRadius, WORD* pwOutRegion,
+                                        D3DXVECTOR3* pvOut);
+    // 0x506BF0 (stdcall): a player-type character gets random gear of its country (a random degree, armor
+    // class and weapon kind; CICharactor::EquipGearByLevel).
+    static void  RandomizeCharacterLook(STypeID type, CICharactor* pCharactor);
+    // 0x507F30 (cdecl): the UTF-16 disk file strPath into a new buffer *ppszText (delete[]) of *pnChars
+    // characters (its byte-order mark replaced by the terminator at the end); FALSE when it does not open or
+    // is empty.
+    static BOOL  LoadUtf16TextFile(wchar_t** ppszText, DWORD* pnChars, const LString& strPath);
+    // 0x518920: nCount random players and COS mounts (with a rider) in the nAreas circles of pAreas, each
+    // walking a random route through the circles (their manager keys go to m_lstScriptObjKeys).
+    void  SpawnRandomObjects(int nCount, int nAreas, const SScriptSpawnArea* pAreas);
+    // 0x519900: a byte-identical copy of SpawnRandomObjects (SpawnChinaJanganObjects calls this one).
+    void  SpawnRandomObjects2(int nCount, int nAreas, const SScriptSpawnArea* pAreas);
+    // 0x51DBA0: 1000 crowd characters in ten circles of Jangan (regions 24999 .. 25001). 1.
+    int   SpawnChinaJanganObjects();
+    // 0x51DEA0: load the Constantinople regions 26959 / 26960 with their neighbours, then 150 crowd
+    // characters in 19 circles there. 1.
+    int   SpawnEuropeIntroObjects();
 
 public:
     // A loaded animation file of the script (S_ObjectAniToName): the animation handle of its last play

@@ -67,8 +67,11 @@ extern void (__thiscall* CGuildManager_ReleaseGuild)(CGuildManager* pMgr, SGuild
 extern CIEntity* (__cdecl* g_pfnCreateSkillDeco)();                                             // 0x110A820
 extern void (__thiscall* StartSkillActionById)(CIEntity* pDeco, DWORD dwToken, CICharactor* pChar,
                                                DWORD dwEffectId, int nArg3, int nArg4, int nArg5); // 0xA54020
-extern void (__thiscall* BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pTarget, DWORD dwEffectId,
-                                           int nZero, CMsgStreamBuffer* pParams, int nZero2);   // 0xA54F00
+// 0xA54F00 (CIDecoSkill, index BeginSkillAction): start the skill dwSkillId of pSource at pTarget with the
+// action parameters pParams (five arguments, retn 0x14).
+extern void (__thiscall* CIDecoSkill_BeginSkillAction)(CIEntity* pDeco, DWORD dwToken, CIGIDObject* pSource,
+                                                        DWORD dwSkillId, CMsgStreamBuffer* pParams,
+                                                        CIGIDObject* pTarget);                      // 0xA54F00
 
 // --- statics of ICUser.cpp ------------------------------------------------------------------------------
 int   CICUser::s_nRenderCount     = 0;   // 0x00EF1BBC
@@ -1354,7 +1357,8 @@ void CICUser::SetHwanEffect(int bOn, int nParam, BYTE byLink)
             params.WriteBytes(&byZero, 1);
             params.BeginRead();
             CIEntity* pLinkDeco = g_pfnCreateSkillDeco();
-            BeginSkillAction(pLinkDeco, 0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL), 0, &params, 0);
+            CIDecoSkill_BeginSkillAction(pLinkDeco, 0, pMember, ResolveNameToId(L"SYSTEM_CH_HWAN2LINK_START", NULL),
+                                         &params, NULL);
         }
         StartSkillActionById(pDeco, 0, this, ResolveNameToId(L"SYSTEM_CH_HWAN2LINKMODE", NULL), nParam, 0, 0);
     }

@@ -27946,3 +27946,11 @@ sro_client	0x798cf0	sub_798CF0	CGInterface::GetQuickPartyWnd
 sro_client	0x799360	sub_799360	CGInterface::GetCosManagerWnd
 sro_client	0x777be0	sub_777BE0	CGInterface::GetCameraMode
 sro_client	0x778c00	sub_778C00	CGInterface::GetPrimaryKeyBindings
+sro_client	0x506710	sub_506710	CGScript::IsLineWalkable
+sro_client	0x5068f0	sub_5068F0	CGScript::PickRandomWalkablePoint
+sro_client	0x506bf0	sub_506BF0	CGScript::RandomizeCharacterLook
+sro_client	0x507f30	sub_507F30	CGScript::LoadUtf16TextFile
+sro_client	0x518920	sub_518920	CGScript::SpawnRandomObjects
+sro_client	0x519900	sub_519900	CGScript::SpawnRandomObjects2
+sro_client	0x51dba0	sub_51DBA0	CGScript::SpawnChinaJanganObjects
+sro_client	0x51dea0	sub_51DEA0	CGScript::SpawnEuropeIntroObjects
