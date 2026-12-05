@@ -1,0 +1,1101 @@
+#include "CCharacterDependentData.h"
+
+#include <string.h>                 // memset
+#include "BSLib/BSDebug.h"          // BSAssertDialog
+#include "CGFontTexture.h"          // the party / camp name labels
+#include "CICPlayer.h"              // g_pLocalPlayer
+#include "CGlobalDataManager.h"     // g_GlobalDataManager (IsFortressWarActive)
+#include "SHostileGuildWar.h"       // the hostile guild entries
+
+// 0x00EEEBD8: the one instance (CRT initialiser 0xD75D85, atexit destructor 0xD7CD30).
+CCharacterDependentData g_charDependentData;
+
+namespace
+{
+    const char s_szFile[] = "D:\\vss-od\\Silkroad\\Client\\client\\CharacterDependentData.cpp";
+
+    // The member functions of the party list assert a named member at the given source line; two
+    // of the original texts spell it "Incorrent".
+    void CheckPartyMemberName(const SPartyMember& member, int nLine, const char* pszText)
+    {
+        if (member.strName.empty() && !BSAssertDialog(nLine, s_szFile, pszText))
+            __debugbreak();
+    }
+    const char s_szNameSizeZero[]  = "Incorrect Party Player Info (Name Size == 0)";
+    const char s_szNameSizeZero2[] = "Incorrent Party Player Info (Name Size == 0)";
+
+    void Assert(bool bCondition, int nLine, const char* pszText)
+    {
+        if (!bCondition && !BSAssertDialog(nLine, s_szFile, pszText))
+            __debugbreak();
+    }
+}
+
+// --- foreign functions (thiscall members modelled as typed pointers; the first parameter is ECX) ------
+// CGuildManager (unported; receiver = g_guildManager 0xEEEF70).
+class CGuildManager;
+extern CGuildManager g_guildManager;     // 0x00EEEF70
+extern void (__thiscall* CGuildManager_UpdateGuildEmblems)(CGuildManager* pMgr, const LWString* pName, DWORD dwGuildId,
+                                                           DWORD dwCrestRevision, DWORD dwUnionId,
+                                                           DWORD dwUnionCrestRevision);         // 0x9A4780
+// 0x98E120 (free, index name ComputeRankFromValue; unported): the last call of AddTrainingCampMember,
+// on the new member.
+extern int ComputeRankFromValue(STrainingCampMember* pMember);                                 // 0x98E120
+
+// 0x99C1C0: the members construct themselves (the party, the party matching manager, the dungeon
+// block set, the guild, the containers); the scalars below are the original's explicit stores.
+CCharacterDependentData::CCharacterDependentData()
+    : m_dwAllianceMasterGuildId(0), m_dwAllianceId(0), m_dw248(0), m_bStoredEntriesLoaded(0),
+      m_dw2F0(0), m_dw300(0), m_dw310(0)
+{
+    // The original leaves +0x200 .. +0x223 uninitialised; zeroed here.
+    memset(&m_derivedStats, 0, sizeof(m_derivedStats));
+    memset(m_abyReserved259, 0, sizeof(m_abyReserved259));
+}
+
+// 0x99BAF0: empties the party list and the camp value map first (the values of that map leak,
+// BUG(CL-2011)), runs ClearPartyMembers, then the members destroy themselves.
+CCharacterDependentData::~CCharacterDependentData()
+{
+    m_party.listMembers.clear();
+    m_mapCampValues.clear();
+    ClearPartyMembers();
+}
+
+// 0x98C8E0
+void CCharacterDependentData::SetLocalName(const wchar_t* pszName)
+{
+    m_strLocalName.assign(pszName, wcslen(pszName));
+}
+
+// 0x99A290
+void CCharacterDependentData::ResetCharacterData()
+{
+    m_party.dw00 = 1;
+    m_party.dw04 = 0;
+    ClearPartyMembers();
+    ClearAllGuildData();
+    ClearFriends();
+    ClearStoredEntries();
+    ResetTrainingCampState();
+    ClearInvitations();
+    m_partyReg.ClearRegistrations();
+}
+
+// --- party ---------------------------------------------------------------------------------------
+
+// 0x998BE0
+void CCharacterDependentData::ClearPartyMembers()
+{
+    while (!m_party.listMembers.empty())
+    {
+        SPartyMember& member = m_party.listMembers.front();
+        LHashMap<LWString, CGFontTexture*>::Type::iterator itLabel = m_party.hashNameLabels.find(member.strName);
+        if (itLabel != m_party.hashNameLabels.end())
+        {
+            delete itLabel->second;
+            m_party.hashNameLabels.erase(itLabel);
+        }
+        m_party.listMembers.pop_front();
+    }
+    m_party.dwLeaderId     = 0;
+    m_party.nMemberCount   = 0;
+    m_party.bActive        = 0;
+    m_party.bLocalIsLeader = 0;
+}
+
+// 0x991E80
+void CCharacterDependentData::SetPartyMemberModelId(DWORD dwPlayerId, DWORD dwModelId)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 345, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+            it->dwModelId = dwModelId;
+    }
+}
+
+// 0x991EF0
+void CCharacterDependentData::SetPartyMemberLevel(DWORD dwPlayerId, DWORD dwLevel)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 363, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+            it->dwLevel = dwLevel;
+    }
+}
+
+// 0x991F60: -1 leaves a pair unchanged; a health of 0 marks the member dead.
+void CCharacterDependentData::SetPartyMemberVitals(DWORD dwPlayerId, int nHealth, int nMaxHealth, int nMana,
+                                                   int nMaxMana)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 380, s_szNameSizeZero);
+        if (it->dwPlayerId != dwPlayerId)
+            continue;
+        if (nHealth != -1)
+        {
+            if (nHealth)
+            {
+                it->bDead      = 0;
+                it->nHealth    = nHealth - 1;
+                it->nMaxHealth = nMaxHealth - 1;
+            }
+            else
+            {
+                it->bDead      = 1;
+                it->nHealth    = 0;
+                it->nMaxHealth = nMaxHealth;
+            }
+        }
+        if (nMana != -1)
+        {
+            it->nMana    = nMana;
+            it->nMaxMana = nMaxMana;
+        }
+    }
+}
+
+// 0x992020
+void CCharacterDependentData::SetPartyMemberGuildName(DWORD dwPlayerId, const LWString& strGuildName)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 423, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+            it->strGuildName = strGuildName;
+    }
+}
+
+// 0x9920A0
+void CCharacterDependentData::SetPartyMemberPosition(DWORD dwPlayerId, short nRegionId, short nX, short nY,
+                                                     short nZ, DWORD dwExtra)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 441, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+        {
+            it->wRegionId       = (WORD)nRegionId;
+            it->fPosX           = (float)nX;
+            it->dwPositionExtra = dwExtra;
+            it->fPosY           = (float)nY;
+            it->fPosZ           = (float)nZ;
+        }
+    }
+}
+
+// 0x992160
+void CCharacterDependentData::SetPartyMemberState(DWORD dwPlayerId, DWORD dwState1, DWORD dwState2)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 463, s_szNameSizeZero);
+        if (it->dwPlayerId == dwPlayerId)
+        {
+            it->dwState1 = dwState1;
+            it->dwState2 = dwState2;
+        }
+    }
+}
+
+// 0x9921E0
+SPartyMember* CCharacterDependentData::FindPartyPlayerById(DWORD dwPlayerId)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 512, s_szNameSizeZero2);
+        if (it->dwPlayerId == dwPlayerId)
+            return &*it;
+    }
+    return NULL;
+}
+
+// 0x992260
+SPartyMember* CCharacterDependentData::FindPartyPlayerByName(const LWString& strName)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 531, s_szNameSizeZero2);
+        if (it->strName == strName)
+            return &*it;
+    }
+    return NULL;
+}
+
+// 0x992380
+SPartyMember* CCharacterDependentData::FindPartyPlayerByIndex(int nSlotIndex)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 550, s_szNameSizeZero2);
+        if (it->nSlotIndex == nSlotIndex)
+            return &*it;
+    }
+    return NULL;
+}
+
+// 0x992400
+SPartyMember* CCharacterDependentData::GetPartyMemberByIndex(int nIndex)
+{
+    int nPos = 0;
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end();
+         ++it, ++nPos)
+    {
+        CheckPartyMemberName(*it, 576, s_szNameSizeZero2);
+        if (nPos == nIndex)
+            return &*it;
+    }
+    return NULL;
+}
+
+// 0x992710
+int CCharacterDependentData::FindPartyMemberIndexByName(LWString strName)
+{
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        CheckPartyMemberName(*it, 701, s_szNameSizeZero2);
+        if (it->strName == strName)
+            return it->nSlotIndex;
+    }
+    return -1;
+}
+
+// 0x9928F0
+bool CCharacterDependentData::HasPartyMember(DWORD dwPlayerId)
+{
+    if (!m_party.bActive)
+        return false;
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        if (it->dwPlayerId == dwPlayerId)
+            return true;
+    }
+    return false;
+}
+
+// 0x992940
+bool CCharacterDependentData::HasPartyMemberNamed(const LWString& strName)
+{
+    if (!m_party.bActive)
+        return false;
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        if (it->strName == strName)
+            return true;
+    }
+    return false;
+}
+
+// 0x9958A0: the original copies the member, erases its node and inserts the copy at the front.
+void CCharacterDependentData::SetPartyLeader(DWORD dwLeaderId)
+{
+    m_party.dwLeaderId = dwLeaderId;
+    if (dwLeaderId == g_pLocalPlayer->GetAccountId())
+        m_party.bLocalIsLeader = 1;
+
+    for (LList<SPartyMember>::Type::iterator it = m_party.listMembers.begin(); it != m_party.listMembers.end(); ++it)
+    {
+        if (it->dwPlayerId == dwLeaderId)
+        {
+            m_party.listMembers.splice(m_party.listMembers.begin(), m_party.listMembers, it);
+            return;
+        }
+    }
+    // BUG(CL-2012): the original goes on with the end iterator when the leader is not a member
+    // (checked-iterator failure); the port leaves the list unchanged.
+}
+
+// --- friends --------------------------------------------------------------------------------------
+
+// 0x9970E0
+void CCharacterDependentData::ClearFriends()
+{
+    for (LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.begin(); it != m_mapFriends.end(); ++it)
+        delete it->second;
+    m_mapFriends.clear();
+}
+
+// 0x9971C0: an existing key keeps its entry (the new one leaks, as in the original).
+void CCharacterDependentData::AddFriend(DWORD dwFriendId, const LWString& strName, DWORD dwRefObjId, BYTE byStatus)
+{
+    SFriend* pFriend   = new SFriend;
+    pFriend->dwFriendId = dwFriendId;
+    pFriend->strName    = strName;
+    pFriend->dwRefObjId = dwRefObjId;
+    pFriend->byStatus   = byStatus;
+    m_mapFriends.insert(LMap<DWORD, SFriend*>::Type::value_type(dwFriendId, pFriend));
+}
+
+// 0x997290
+void CCharacterDependentData::RemoveFriend(DWORD dwFriendId)
+{
+    LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.find(dwFriendId);
+    Assert(it != m_mapFriends.end(), 1973, "You can't delete friend");
+    if (it == m_mapFriends.end())
+        return;
+    delete it->second;
+    m_mapFriends.erase(it);
+}
+
+// 0x997350
+void CCharacterDependentData::SetFriendStatus(DWORD dwFriendId, BYTE byStatus)
+{
+    LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.find(dwFriendId);
+    if (it != m_mapFriends.end())
+        it->second->byStatus = byStatus;
+}
+
+// 0x997410
+bool CCharacterDependentData::HasFriendName(const LWString& strName)
+{
+    for (LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.begin(); it != m_mapFriends.end(); ++it)
+    {
+        if (it->second->strName == strName)
+            return true;
+    }
+    return false;
+}
+
+// 0x997510
+SFriend* CCharacterDependentData::FindFriend(DWORD dwFriendId)
+{
+    LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.find(dwFriendId);
+    return (it != m_mapFriends.end()) ? it->second : NULL;
+}
+
+// 0x997570
+void CCharacterDependentData::CopyFriends(LMap<DWORD, SFriend*>::Type& mapOut)
+{
+    for (LMap<DWORD, SFriend*>::Type::iterator it = m_mapFriends.begin(); it != m_mapFriends.end(); ++it)
+        mapOut.insert(*it);
+}
+
+// --- stored entries ---------------------------------------------------------------------------------
+
+// 0x992C10
+void CCharacterDependentData::ClearStoredEntries()
+{
+    for (LList<SStoredEntry*>::Type::iterator it = m_listStoredEntries.begin(); it != m_listStoredEntries.end(); ++it)
+        delete *it;
+    m_listStoredEntries.clear();
+    m_bStoredEntriesLoaded = 0;
+}
+
+// 0x992CA0
+void CCharacterDependentData::AddStoredEntry(const LWString& strName, DWORD dwValue1C, DWORD dwValue3C, BYTE bChanged)
+{
+    SStoredEntry* pEntry = new SStoredEntry;
+    pEntry->strName   = strName;
+    pEntry->dwValue1C = dwValue1C;
+    pEntry->dwValue3C = dwValue3C;
+    pEntry->bChanged  = bChanged;
+    m_listStoredEntries.push_back(pEntry);
+}
+
+// 0x992E00
+SStoredEntry* CCharacterDependentData::GetStoredEntry(BYTE byIndex)
+{
+    BYTE byPos = 0;
+    for (LList<SStoredEntry*>::Type::iterator it = m_listStoredEntries.begin(); it != m_listStoredEntries.end();
+         ++it, ++byPos)
+    {
+        if (byPos == byIndex)
+            return *it;
+    }
+    return NULL;
+}
+
+// 0x992E50
+void CCharacterDependentData::CopyStoredEntries(LList<SStoredEntry*>::Type& listOut)
+{
+    for (LList<SStoredEntry*>::Type::iterator it = m_listStoredEntries.begin(); it != m_listStoredEntries.end(); ++it)
+        listOut.push_back(*it);
+}
+
+// 0x997840: BUG(CL-2013): no check for a missing entry (NULL dereference).
+void CCharacterDependentData::SetStoredEntryName(BYTE byIndex, const LWString& strName)
+{
+    SStoredEntry* pEntry = GetStoredEntry(byIndex);
+    pEntry->strName = strName;
+    if (!pEntry->bChanged)
+        pEntry->bChanged = 1;
+}
+
+// 0x997870
+void CCharacterDependentData::RemoveStoredEntry(BYTE byIndex)
+{
+    BYTE byPos = 0;
+    for (LList<SStoredEntry*>::Type::iterator it = m_listStoredEntries.begin(); it != m_listStoredEntries.end();
+         ++it, ++byPos)
+    {
+        if (byPos == byIndex)
+        {
+            delete *it;
+            m_listStoredEntries.erase(it);
+            return;
+        }
+    }
+}
+
+// --- invitations -----------------------------------------------------------------------------------
+
+// 0x993230
+void CCharacterDependentData::AddInvitation(DWORD dwValue00, BYTE byValue04, LWString strName, BYTE byValue24,
+                                            BYTE byValue25, DWORD dwValue28, LWString strText)
+{
+    SInvitation* pInvitation = new SInvitation;
+    pInvitation->dwValue00 = dwValue00;
+    pInvitation->byValue04 = byValue04;
+    pInvitation->strName   = strName;
+    pInvitation->byValue24 = byValue24;
+    pInvitation->byValue25 = byValue25;
+    pInvitation->dwValue28 = dwValue28;
+    pInvitation->strText   = strText;
+    m_listInvitations.push_back(pInvitation);
+}
+
+// 0x993360
+void CCharacterDependentData::ClearInvitations()
+{
+    for (LList<SInvitation*>::Type::iterator it = m_listInvitations.begin(); it != m_listInvitations.end(); ++it)
+        delete *it;
+    m_listInvitations.clear();
+}
+
+// 0x9933E0
+void CCharacterDependentData::CopyInvitations(LList<SInvitation*>::Type& listOut)
+{
+    for (LList<SInvitation*>::Type::iterator it = m_listInvitations.begin(); it != m_listInvitations.end(); ++it)
+        listOut.push_back(*it);
+}
+
+// --- guild ------------------------------------------------------------------------------------------
+
+// 0x995BC0
+void CCharacterDependentData::RefreshAllianceGuildDisplay()
+{
+    for (LMap<DWORD, SAllianceGuild*>::Type::iterator it = m_guild.mapAllianceGuilds.begin();
+         it != m_guild.mapAllianceGuilds.end(); ++it)
+    {
+        CGuildManager_UpdateGuildEmblems(&g_guildManager, &it->second->strName, it->second->dwGuildId,
+                                         (DWORD)-1, 0, 0);
+    }
+}
+
+// 0x996C50
+void CCharacterDependentData::ClearAllianceData()
+{
+    m_dwAllianceMasterGuildId = 0;
+    m_dwAllianceId            = 0;
+    m_guild.ClearAllianceGuilds();
+}
+
+// 0x9990F0
+void CCharacterDependentData::ClearAllGuildData()
+{
+    m_guild.ClearMembers();
+    ClearAllianceData();
+    m_guild.ClearHostileGuilds();
+    m_guild.ClearVotes();
+}
+
+// 0x995D00
+DWORD CCharacterDependentData::FindGuildMemberWithRole16()
+{
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+    {
+        if (it->second->byAuthority == 16)
+            return it->second->dwMemberId;
+    }
+    return 0;
+}
+
+// 0x995D70
+DWORD CCharacterDependentData::FindGuildMemberWithRole8()
+{
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+    {
+        if (it->second->byAuthority == 8)
+            return it->second->dwMemberId;
+    }
+    return 0;
+}
+
+// 0x995DE0
+void CCharacterDependentData::CopyGuildMembers(LMap<DWORD, SGuildMember*>::Type& mapOut)
+{
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+        mapOut.insert(*it);
+}
+
+// 0x995ED0
+bool CCharacterDependentData::HasGuildMemberName(const LWString& strName)
+{
+    return FindGuildMemberByName(strName) != NULL;
+}
+
+// 0x995FD0
+LWString* CCharacterDependentData::GetGuildMemberName(DWORD dwMemberId)
+{
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+    {
+        if (it->first == dwMemberId)
+            return &it->second->strName;
+    }
+    return NULL;
+}
+
+// 0x996040
+SGuildMember* CCharacterDependentData::FindGuildMember(DWORD dwMemberId)
+{
+    LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.find(dwMemberId);
+    return (it != m_guild.mapMembers.end()) ? it->second : NULL;
+}
+
+// 0x9960A0
+SGuildMember* CCharacterDependentData::FindGuildMemberByName(const LWString& strName)
+{
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+    {
+        if (it->second->strName == strName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x996540
+void CCharacterDependentData::RemoveGuildMember(DWORD dwMemberId)
+{
+    LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.find(dwMemberId);
+    Assert(it != m_guild.mapMembers.end(), 1264, "You can't delete non-guild member");
+    if (it == m_guild.mapMembers.end())
+        return;
+    delete it->second;
+    m_guild.mapMembers.erase(it);
+}
+
+// 0x996C20
+void CCharacterDependentData::SetGuildMemberName(DWORD dwMemberId, const LWString& strName)
+{
+    SGuildMember* pMember = FindGuildMember(dwMemberId);
+    if (pMember)
+        pMember->strName = strName;
+}
+
+// 0x997EA0 / 0x997ED0 / 0x997F00
+bool CCharacterDependentData::IsGuildMemberWithRole1(const LWString& strName)
+{
+    const SGuildMember* pMember = FindGuildMemberByName(strName);
+    return pMember && pMember->byAuthority == 1;
+}
+
+bool CCharacterDependentData::IsGuildMemberWithRole2(const LWString& strName)
+{
+    const SGuildMember* pMember = FindGuildMemberByName(strName);
+    return pMember && pMember->byAuthority == 2;
+}
+
+bool CCharacterDependentData::IsGuildMemberWithRole4(const LWString& strName)
+{
+    const SGuildMember* pMember = FindGuildMemberByName(strName);
+    return pMember && pMember->byAuthority == 4;
+}
+
+int CCharacterDependentData::CountGuildMembersWithRole(BYTE byRole)
+{
+    int nCount = 0;
+    for (LMap<DWORD, SGuildMember*>::Type::iterator it = m_guild.mapMembers.begin(); it != m_guild.mapMembers.end(); ++it)
+    {
+        if (it->second->byAuthority == byRole)
+            ++nCount;
+    }
+    return nCount;
+}
+
+// 0x999120
+void CCharacterDependentData::AddAllianceGuild(DWORD dwGuildId, BYTE byMemberCount, const LWString& strName,
+                                               const LWString& strMasterName, DWORD dwValue40, BYTE byValue44)
+{
+    Assert(!IsAllianceGuild(dwGuildId), 1568, "!IsAllianceGuild(dwGuildID)");
+    SAllianceGuild* pGuild = new SAllianceGuild;
+    pGuild->dwGuildId     = dwGuildId;
+    pGuild->byMemberCount = byMemberCount;
+    pGuild->strName       = strName;
+    pGuild->strMasterName = strMasterName;
+    pGuild->byValue44     = byValue44;
+    pGuild->dwValue40     = dwValue40;
+    m_guild.mapAllianceGuilds.insert(LMap<DWORD, SAllianceGuild*>::Type::value_type(dwGuildId, pGuild));
+}
+
+// 0x996C70
+void CCharacterDependentData::RemoveAllianceGuild(DWORD dwGuildId)
+{
+    LMap<DWORD, SAllianceGuild*>::Type::iterator it = m_guild.mapAllianceGuilds.find(dwGuildId);
+    Assert(it != m_guild.mapAllianceGuilds.end(), 1589, "itMap != pMap->end()");
+    if (it == m_guild.mapAllianceGuilds.end())
+        return;
+    delete it->second;
+    m_guild.mapAllianceGuilds.erase(it);
+}
+
+// 0x996D10
+bool CCharacterDependentData::IsAllianceGuild(DWORD dwGuildId)
+{
+    return m_guild.mapAllianceGuilds.find(dwGuildId) != m_guild.mapAllianceGuilds.end();
+}
+
+// 0x996D60
+bool CCharacterDependentData::IsAllianceGuildName(const LWString& strName)
+{
+    for (LMap<DWORD, SAllianceGuild*>::Type::iterator it = m_guild.mapAllianceGuilds.begin();
+         it != m_guild.mapAllianceGuilds.end(); ++it)
+    {
+        if (it->second->strName == strName)
+            return true;
+    }
+    return false;
+}
+
+// 0x996E70
+SAllianceGuild* CCharacterDependentData::FindAllianceGuild(DWORD dwGuildId)
+{
+    LMap<DWORD, SAllianceGuild*>::Type::iterator it = m_guild.mapAllianceGuilds.find(dwGuildId);
+    return (it != m_guild.mapAllianceGuilds.end()) ? it->second : NULL;
+}
+
+// 0x996ED0
+SAllianceGuild* CCharacterDependentData::FindAllianceMasterGuild()
+{
+    return FindAllianceGuild(m_dwAllianceMasterGuildId);
+}
+
+// 0x996F30
+bool CCharacterDependentData::SetAllianceGuildName(DWORD dwGuildId, const LWString& strName)
+{
+    SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
+    if (!pGuild)
+        return false;
+    pGuild->strName = strName;
+    return true;
+}
+
+// 0x996F60
+bool CCharacterDependentData::SetAllianceGuildMemberCount(DWORD dwGuildId, BYTE byCount)
+{
+    SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
+    if (!pGuild)
+        return false;
+    pGuild->byMemberCount = byCount;
+    return true;
+}
+
+// 0x996F80
+bool CCharacterDependentData::SetAllianceGuildValue44(DWORD dwGuildId, BYTE byValue)
+{
+    SAllianceGuild* pGuild = FindAllianceGuild(dwGuildId);
+    if (!pGuild)
+        return false;
+    pGuild->byValue44 = byValue;
+    return true;
+}
+
+// 0x999260: the entry takes the side of the war that is not the local guild; a war the local guild
+// is not part of is dropped.
+void CCharacterDependentData::AddHostileGuild(const SGuildWarDef& def, const LWString& strName)
+{
+    Assert(!IsHostileGuild(def.dwGuildWarID), 1784, "!IsHostileGuild(sGuildWarDef.dwGuildWarID)");
+
+    SHostileGuildWar* pWar = new SHostileGuildWar;
+    pWar->bActive             = 1;
+    pWar->dwGuildWarID        = def.dwGuildWarID;
+    pWar->strHostileGuildName = strName;
+
+    const DWORD dwLocalGuildId = m_guild.dwGuildId;
+    if (def.dwGuildIdA == dwLocalGuildId)
+    {
+        pWar->dwScoreMine      = def.dwScoreA;
+        pWar->dwHostileGuildID = def.dwGuildIdB;
+        pWar->dwScoreOther     = def.dwScoreB;
+    }
+    else if (def.dwGuildIdB == dwLocalGuildId)
+    {
+        pWar->dwScoreMine      = def.dwScoreB;
+        pWar->dwHostileGuildID = def.dwGuildIdA;
+        pWar->dwScoreOther     = def.dwScoreA;
+    }
+    else
+    {
+        delete pWar;
+        return;
+    }
+    pWar->byWarFlag = def.byWarFlag;
+    pWar->dwField38 = def.dwValue0C;
+    pWar->dwField3C = def.dwValue04;
+    m_guild.mapHostileGuilds.insert(LMap<DWORD, SHostileGuildInfo*>::Type::value_type(def.dwGuildWarID, pWar));
+}
+
+// 0x996FA0
+void CCharacterDependentData::RemoveHostileGuild(DWORD dwWarId)
+{
+    LMap<DWORD, SHostileGuildInfo*>::Type::iterator it = m_guild.mapHostileGuilds.find(dwWarId);
+    Assert(it != m_guild.mapHostileGuilds.end(), 1826, "itMap != pMap->end()");
+    if (it == m_guild.mapHostileGuilds.end())
+        return;
+    delete it->second;
+    m_guild.mapHostileGuilds.erase(it);
+}
+
+// 0x997030
+bool CCharacterDependentData::IsHostileGuild(DWORD dwWarId)
+{
+    return m_guild.mapHostileGuilds.find(dwWarId) != m_guild.mapHostileGuilds.end();
+}
+
+// 0x997080
+SHostileGuildInfo* CCharacterDependentData::FindHostileGuild(DWORD dwWarId)
+{
+    LMap<DWORD, SHostileGuildInfo*>::Type::iterator it = m_guild.mapHostileGuilds.find(dwWarId);
+    return (it != m_guild.mapHostileGuilds.end()) ? it->second : NULL;
+}
+
+// 0x992BA0
+SHostileGuildInfo* CCharacterDependentData::FindHostileGuildById(DWORD dwGuildId)
+{
+    for (LMap<DWORD, SHostileGuildInfo*>::Type::iterator it = m_guild.mapHostileGuilds.begin();
+         it != m_guild.mapHostileGuilds.end(); ++it)
+    {
+        if (it->second->dwHostileGuildID == dwGuildId)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x992A90
+bool CCharacterDependentData::IsHostileGuildName(const LWString& strName)
+{
+    for (LMap<DWORD, SHostileGuildInfo*>::Type::iterator it = m_guild.mapHostileGuilds.begin();
+         it != m_guild.mapHostileGuilds.end(); ++it)
+    {
+        if (it->second->strHostileGuildName == strName)
+            return true;
+    }
+    return false;
+}
+
+// 0x998230
+bool CCharacterDependentData::IsSiegeGuild(DWORD dwGuildId)
+{
+    if (!dwGuildId)
+        return false;
+    return m_setSiegeGuilds.find(dwGuildId) != m_setSiegeGuilds.end();
+}
+
+// 0x998280
+int CCharacterDependentData::GetGuildRelationshipCode(DWORD dwGuildId)
+{
+    if (!g_GlobalDataManager.IsFortressWarActive(g_pLocalPlayer->QuerySiegeFortress()))
+        return 0xCD;
+    if (!dwGuildId || !m_guild.dwGuildId)
+        return 0xC8;
+    if (IsSiegeGuild(m_guild.dwGuildId))
+        return IsSiegeGuild(dwGuildId) ? 0xC9 : 0xCC;
+    if (IsSiegeGuild(dwGuildId))
+        return 0xCA;
+    if (IsAllianceGuild(dwGuildId) || m_guild.dwGuildId == dwGuildId)
+        return 0xCB;
+    return 0xCC;
+}
+
+// --- guild votes -----------------------------------------------------------------------------------
+
+// 0x99D640
+SGuildVote* CCharacterDependentData::FindVoteByType(BYTE byType)
+{
+    for (LMap<DWORD, SGuildVote*>::Type::iterator it = m_guild.mapVotes.begin(); it != m_guild.mapVotes.end(); ++it)
+    {
+        if (it->second->byType == byType)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x99D7E0
+void CCharacterDependentData::AddVote(DWORD dwVoteId, BYTE byType, DWORD dwValue0C)
+{
+    SGuildVote* pVote = new SGuildVote;
+    pVote->dwVoteId  = dwVoteId;
+    pVote->byType    = byType;
+    pVote->dwValue0C = dwValue0C;
+    m_guild.mapVotes.insert(LMap<DWORD, SGuildVote*>::Type::value_type(dwVoteId, pVote));
+}
+
+// 0x99D8A0
+void CCharacterDependentData::RemoveVote(DWORD dwVoteId)
+{
+    LMap<DWORD, SGuildVote*>::Type::iterator it = m_guild.mapVotes.find(dwVoteId);
+    if (it == m_guild.mapVotes.end())
+        return;
+    delete it->second;
+    m_guild.mapVotes.erase(it);
+}
+
+// 0x99DA70
+DWORD CCharacterDependentData::GetPendingVoteValue()
+{
+    const SGuildVote* pVote = FindVoteByType(0);
+    return pVote ? pVote->dwVoteId : 0;
+}
+
+// 0x99DA90
+SGuildVote* CCharacterDependentData::FindVote(DWORD dwVoteId)
+{
+    LMap<DWORD, SGuildVote*>::Type::iterator it = m_guild.mapVotes.find(dwVoteId);
+    return (it != m_guild.mapVotes.end()) ? it->second : NULL;
+}
+
+// 0x99DAF0: BUG(CL-2014): no check for a missing vote (NULL dereference).
+void CCharacterDependentData::ChangeVoteChoice(DWORD dwVoteId, char nOldIndex, char nNewIndex)
+{
+    SGuildVote* pVote = FindVote(dwVoteId);
+    if (nOldIndex != -1)
+        pVote->DecrementVoteCount(nOldIndex);
+    pVote->IncrementVoteCount(nNewIndex);
+}
+
+// 0x99DB20
+SGuildVote* CCharacterDependentData::SetVoteValue0C(DWORD dwVoteId, DWORD dwValue)
+{
+    SGuildVote* pVote = FindVote(dwVoteId);
+    if (pVote)
+        pVote->dwValue0C = dwValue;
+    return pVote;
+}
+
+// --- guild positions --------------------------------------------------------------------------------
+
+// 0x998480: the record of the local character's name.
+SGuildPositionRecord* CCharacterDependentData::FindLocalGuildPosition()
+{
+    LMap<LWString, SGuildPositionRecord*>::Type::iterator it = m_mapGuildPositions.find(g_pLocalPlayer->GetCharName());
+    return (it != m_mapGuildPositions.end()) ? it->second : NULL;
+}
+
+// --- reference flags --------------------------------------------------------------------------------
+
+// 0x998640
+void CCharacterDependentData::ClearReferenceFlags()
+{
+    m_mapReferenceFlags.clear();
+}
+
+// 0x998590: flag n (1-based) is bit (n - 1) % 32 of word (n - 1) / 32.
+bool CCharacterDependentData::TestReferenceFlag(DWORD dwKey, DWORD nFlag)
+{
+    if (!nFlag)
+        return false;
+    LMap<DWORD, LVector<DWORD>::Type>::Type::iterator it = m_mapReferenceFlags.find(dwKey);
+    if (it == m_mapReferenceFlags.end())
+        return false;
+    const DWORD nWord = (nFlag - 1) >> 5;
+    return (it->second.at(nWord) & (1u << ((nFlag - 1) & 31))) != 0;
+}
+
+// 0x99BFF0
+void CCharacterDependentData::AppendReferenceFlagWord(DWORD dwKey, DWORD dwWord)
+{
+    m_mapReferenceFlags[dwKey].push_back(dwWord);
+}
+
+// 0x99C130: a missing key appends dwBits as its first word (and reports false).
+bool CCharacterDependentData::SetReferenceFlags(DWORD dwKey, DWORD nWordIndex, DWORD dwBits)
+{
+    LMap<DWORD, LVector<DWORD>::Type>::Type::iterator it = m_mapReferenceFlags.find(dwKey);
+    if (it == m_mapReferenceFlags.end())
+    {
+        AppendReferenceFlagWord(dwKey, dwBits);
+        return false;
+    }
+    if (nWordIndex >= it->second.size())
+        return false;
+    it->second[nWordIndex] |= dwBits;
+    return true;
+}
+
+// --- training camp ----------------------------------------------------------------------------------
+
+// 0x98B1C0: BUG(CL-2011): empties the value map without freeing the values.
+void CCharacterDependentData::ClearTrainingCampValueMap()
+{
+    m_mapCampValues.clear();
+}
+
+// 0x992EC0
+void CCharacterDependentData::ClearTrainingCampMembers()
+{
+    LMap<DWORD, STrainingCampMember*>::Type& members = m_camp.mapMembers;
+    for (LMap<DWORD, STrainingCampMember*>::Type::iterator it = members.begin(); it != members.end(); ++it)
+    {
+        delete it->second->pNameLabel;
+        delete it->second;
+    }
+    members.clear();
+}
+
+// 0x992FE0
+void CCharacterDependentData::ResetTrainingCampState()
+{
+    ClearTrainingCampMembers();
+    m_camp.dwCampId  = 0;
+    m_camp.byValue20 = 0;
+    m_camp.byValue34 = 0;
+    m_camp.strName.clear();
+    m_camp.strText38.clear();
+    m_camp.strText54.clear();
+}
+
+// 0x993040: grade 1 holds two members, grade 2 five.
+bool CCharacterDependentData::IsCategoryFull(BYTE byGrade)
+{
+    int nCount = 0;
+    for (LMap<DWORD, STrainingCampMember*>::Type::iterator it = m_camp.mapMembers.begin();
+         it != m_camp.mapMembers.end(); ++it)
+    {
+        if (it->second->byValue44 == byGrade)
+            ++nCount;
+    }
+    if (byGrade == 1)
+        return nCount == 2;
+    if (byGrade == 2)
+        return nCount == 5;
+    return false;
+}
+
+// 0x993120
+STrainingCampMember* CCharacterDependentData::FindTrainingCampMemberByName(const LWString& strName)
+{
+    for (LMap<DWORD, STrainingCampMember*>::Type::iterator it = m_camp.mapMembers.begin();
+         it != m_camp.mapMembers.end(); ++it)
+    {
+        if (it->second->strName == strName)
+            return it->second;
+    }
+    return NULL;
+}
+
+// 0x997AC0
+STrainingCampMember* CCharacterDependentData::FindTrainingCampMemberByKey(DWORD dwMemberId)
+{
+    LMap<DWORD, STrainingCampMember*>::Type::iterator it = m_camp.mapMembers.find(dwMemberId);
+    return (it != m_camp.mapMembers.end()) ? it->second : NULL;
+}
+
+// 0x997900
+void CCharacterDependentData::AddTrainingCampMember(DWORD dwValue00, DWORD dwMemberId, DWORD dwValue08,
+                                                    const LWString& strName, BYTE byValue44, BYTE byValue46,
+                                                    DWORD dwValue48, DWORD dwValue4C, DWORD dwValue50,
+                                                    DWORD dwValue54, BYTE byValue58, BYTE byValue59,
+                                                    DWORD dwValue5C, BYTE byValue74, DWORD dwValue78,
+                                                    WORD wValue7C, WORD wValue7E, WORD wValue80, WORD wValue82,
+                                                    const LWString& strText)
+{
+    STrainingCampMember* pMember = new STrainingCampMember;
+    pMember->dwValue08  = dwValue08;
+    pMember->dwValue00  = dwValue00;
+    pMember->dwMemberId = dwMemberId;
+    pMember->strName.assign(strName.c_str(), wcslen(strName.c_str()));
+    pMember->byValue44  = byValue44;
+    pMember->dwValue48  = dwValue48;
+    pMember->byValue46  = byValue46;
+    pMember->dwValue4C  = dwValue4C;
+    pMember->dwValue50  = dwValue50;
+    pMember->byValue58  = byValue58;
+    pMember->dwValue54  = dwValue54;
+    pMember->byValue59  = byValue59;
+    pMember->byValue74  = byValue74;
+    pMember->dwValue5C  = dwValue5C;
+    pMember->dwValue78  = dwValue78;
+    pMember->wValue7E   = wValue7E;
+    pMember->wValue7C   = wValue7C;
+    pMember->wValue80   = wValue80;
+    pMember->wValue82   = wValue82;
+    pMember->strText    = strText;
+    m_camp.mapMembers.insert(LMap<DWORD, STrainingCampMember*>::Type::value_type(dwMemberId, pMember));
+
+    CGFontTexture* pLabel = new CGFontTexture;
+    pMember->pNameLabel = pLabel;
+    pLabel->SetTextWithDefaultFont(&strName);
+    ComputeRankFromValue(pMember);
+}
+
+// 0x997B20
+void CCharacterDependentData::UpdateTrainingCampMember(DWORD dwMemberId, LWString strText, WORD wValue7C,
+                                                       WORD wValue7E, WORD wValue80, WORD wValue82,
+                                                       DWORD dwValue78)
+{
+    STrainingCampMember* pMember = FindTrainingCampMemberByKey(dwMemberId);
+    if (!pMember)
+        return;
+    pMember->strText   = strText;
+    pMember->dwValue78 = dwValue78;
+    pMember->wValue7C  = wValue7C;
+    pMember->wValue7E  = wValue7E;
+    pMember->wValue80  = wValue80;
+    pMember->wValue82  = wValue82;
+}
+
+// 0x997C10
+void CCharacterDependentData::RemoveTrainingCampMember(DWORD dwMemberId)
+{
+    LMap<DWORD, STrainingCampMember*>::Type::iterator it = m_camp.mapMembers.find(dwMemberId);
+    if (it == m_camp.mapMembers.end())
+        return;
+    delete it->second->pNameLabel;
+    delete it->second;
+    m_camp.mapMembers.erase(it);
+}
+
+// 0x997CA0: a missing key is logged (format 0xDE1440) and reported false.
+bool CCharacterDependentData::SetTrainingCampMemberValue(DWORD dwKey, DWORD dwValue)
+{
+    LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.find(dwKey);
+    if (it == m_mapCampValues.end())
+        return false;
+    it->second->dwValue = dwValue;
+    return true;
+}
+
+// 0x997D30: BUG(CL-2011): erases the entry without freeing its value.
+void CCharacterDependentData::EraseTrainingCampValue(DWORD dwKey)
+{
+    LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.find(dwKey);
+    if (it != m_mapCampValues.end())
+        m_mapCampValues.erase(it);
+}
+
+// 0x997DB0
+void CCharacterDependentData::CopyTrainingCampValues(LMap<DWORD, STrainingCampValue*>::Type& mapOut)
+{
+    for (LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.begin(); it != m_mapCampValues.end(); ++it)
+        mapOut.insert(*it);
+}
+
+// 0x997E40
+STrainingCampValue* CCharacterDependentData::FindTrainingCampValue(DWORD dwKey)
+{
+    LMap<DWORD, STrainingCampValue*>::Type::iterator it = m_mapCampValues.find(dwKey);
+    return (it != m_mapCampValues.end()) ? it->second : NULL;
+}
+
+// 0x999960: an existing key is erased first.
+void CCharacterDependentData::AddTrainingCampMemberValue(DWORD dwKey, DWORD dwValue)
+{
+    if (m_mapCampValues.find(dwKey) != m_mapCampValues.end())
+        EraseTrainingCampValue(dwKey);
+    STrainingCampValue* pValue = new STrainingCampValue;
+    pValue->dwKey   = dwKey;
+    pValue->dwValue = dwValue;
+    m_mapCampValues.insert(LMap<DWORD, STrainingCampValue*>::Type::value_type(dwKey, pValue));
+}
