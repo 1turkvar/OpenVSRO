@@ -1,5 +1,6 @@
 #include "CEFElement.h"
 
+#include <math.h>            // fabs
 #include <string.h>          // memcpy
 
 #include "CEEBlend.h"
@@ -11,6 +12,8 @@
 #include "CEFMesh.h"
 #include "CEFSystem.h"          // EFRandomFloat01 / EFRandomFloatSigned
 #include "defblend.h"
+#include "EFGlobal.h"           // g_matEFView / g_matEFProjection / g_matEFBillboard
+#include "SEFRibbonPoint.h"
 #include "EngineCommon/EngineMath.h"   // Vector4
 
 LVector<SEFVertex>::Type g_EFScratchVertices;    // 0x01114F9C
@@ -237,6 +240,296 @@ void CEFElement::RenderMesh()
         g_EFRenderSystem.Flush();
         g_RStateMgr.SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     }
+}
+
+// ---- the ribbons of a group ----------------------------------------------------------------------
+// The first element of a group (no m_pPrevInGroup) draws one ribbon through the positions of all the
+// group's elements; the others draw nothing.
+
+LVector<SEFRibbonPoint>::Type g_EFSplinePoints;         // 0x01114FCC the control points of the splines
+LVector<SEFRibbonPoint>::Type g_EFRibbonPoints;         // 0x01114FDC the centre line of the ribbon
+LVector<D3DXVECTOR3>::Type    g_EFRibbonScreenPoints;   // 0x01114FBC that line projected to the screen
+
+// Two positions closer than 1e-6 on every axis are one point of the line.
+static bool IsSamePoint(const D3DXVECTOR3& a, const D3DXVECTOR3& b)
+{
+    return fabs(a.x - b.x) <= 0.000001f && fabs(a.y - b.y) <= 0.000001f && fabs(a.z - b.z) <= 0.000001f;
+}
+
+// The uniform cubic B-spline weights of the four control points at t in [0, 1].
+static void BSplineWeights(float t, float afWeight[4])
+{
+    float fInv = 1.0f - t;
+    afWeight[0] = fInv * fInv * fInv / 6.0f;
+    afWeight[1] = (3.0f * t * t * t - 6.0f * t * t + 4.0f) / 6.0f;
+    afWeight[2] = (-3.0f * t * t * t + 3.0f * t * t + 3.0f * t + 1.0f) / 6.0f;
+    afWeight[3] = t * t * t / 6.0f;
+}
+
+// The colour between c1 (t = 0) and c2 (t = 1), channel by channel (truncated).
+static DWORD LerpColor(DWORD c1, DWORD c2, float t)
+{
+    DWORD dwColor = 0;
+    for (int nShift = 0; nShift < 32; nShift += 8)
+    {
+        float f1 = (float)((c1 >> nShift) & 0xFF);
+        float f2 = (float)((c2 >> nShift) & 0xFF);
+        dwColor |= ((DWORD)(int)(t * f2 + (1.0f - t) * f1) & 0xFF) << nShift;
+    }
+    return dwColor;
+}
+
+// 0xC8D0E0 (free, __stdcall): the first nPoints of g_EFRibbonPoints as a camera-facing triangle strip:
+// at every point the two vertices half its width to either side of the line as it runs on the screen
+// (the screen direction turned by 90 degrees and taken back to world space with the billboard
+// orientation), the texture running from u 0 to 1 along the line and v 0 to 1 across it.
+static void RenderRibbonStrip(UINT nPoints)
+{
+    if (nPoints < 2)
+        return;
+
+    float fStep = 1.0f / (float)(nPoints - 1);
+    if (g_EFScratchVertices.size() < 2 * nPoints)
+        g_EFScratchVertices.resize(2 * nPoints);
+    if (g_EFRibbonScreenPoints.size() < nPoints)
+        g_EFRibbonScreenPoints.resize(nPoints);
+    for (UINT i = 0; i < nPoints; ++i)
+        D3DXVec3Project(&g_EFRibbonScreenPoints[i], &g_EFRibbonPoints[i].vPosition, NULL, &g_matEFProjection,
+                        &g_matEFView, NULL);
+
+    float fU = 0.0f;
+    for (UINT i = 0; i < nPoints; ++i)
+    {
+        // The screen direction of the line here (from the next point back to the previous one; one-sided
+        // at the ends), turned by 90 degrees.
+        const D3DXVECTOR3& vBefore = g_EFRibbonScreenPoints[i == 0 ? 0 : i - 1];
+        const D3DXVECTOR3& vAfter = g_EFRibbonScreenPoints[i == nPoints - 1 ? i : i + 1];
+        float dx = vBefore.x - vAfter.x;
+        float dy = vBefore.y - vAfter.y;
+        D3DXVECTOR3 vSide(dy, -dx, 0.0f);
+        TransformPoint3Affine(&vSide, &g_matEFBillboard);
+        D3DXVec3Normalize(&vSide, &vSide);
+        const SEFRibbonPoint& point = g_EFRibbonPoints[i];
+        vSide *= point.fHalfWidth;
+
+        if (i == nPoints - 1)
+            fU = 1.0f;
+        else if (i != 0)
+            fU += fStep;
+
+        SEFVertex& vertexLeft = g_EFScratchVertices[2 * i];
+        SEFVertex& vertexRight = g_EFScratchVertices[2 * i + 1];
+        vertexLeft.x = point.vPosition.x + vSide.x;
+        vertexLeft.y = point.vPosition.y + vSide.y;
+        vertexLeft.z = point.vPosition.z + vSide.z;
+        vertexLeft.color = point.dwColor;
+        vertexLeft.u = fU;
+        vertexLeft.v = 0.0f;
+        vertexRight.x = point.vPosition.x - vSide.x;
+        vertexRight.y = point.vPosition.y - vSide.y;
+        vertexRight.z = point.vPosition.z - vSide.z;
+        vertexRight.color = point.dwColor;
+        vertexRight.u = fU;
+        vertexRight.v = 1.0f;
+    }
+
+    UINT nVertices = 2 * nPoints;
+    if (g_EFScratchIndices.size() < nVertices)
+        g_EFScratchIndices.resize(nVertices, 0);
+    for (UINT i = 0; i < nVertices; ++i)
+        g_EFScratchIndices[i] = (WORD)i;
+    g_EFRenderSystem.AppendGeometry(D3DPT_TRIANGLESTRIP, &g_EFScratchVertices[0], nVertices, &g_EFScratchIndices[0],
+                                    nVertices);
+    g_EFRenderSystem.Flush();
+}
+
+// 0xC8DE80
+void CEFElement::RenderRibbon()
+{
+    if (m_pPrevInGroup)
+        return;
+
+    CEELinkedList<CEFElement>& elements = m_pGroup->m_elements;
+    if (g_EFRibbonPoints.size() < (size_t)(2 * elements.GetCount() + 4))
+        g_EFRibbonPoints.resize(2 * elements.GetCount() + 4);
+
+    // The positions of the elements in emission order, a repeated position once.
+    UINT nPoints = 0;
+    D3DXVECTOR3 vLast;
+    for (CEFElement* pElement = this; pElement; pElement = elements.GetNext(pElement))
+    {
+        SEFRibbonPoint& point = g_EFRibbonPoints[nPoints];
+        point.vPosition = pElement->m_vPosition;
+        point.dwColor = pElement->m_dwDiffuse;
+        point.fHalfWidth = pElement->m_vScale.x;
+        if (nPoints == 0 || !IsSamePoint(vLast, point.vPosition))
+        {
+            vLast = point.vPosition;
+            ++nPoints;
+        }
+    }
+    RenderRibbonStrip(nPoints);
+}
+
+// 0xC8E020
+void CEFElement::RenderSplineRibbon()
+{
+    if (m_pPrevInGroup)
+        return;
+
+    // The control points: the positions of the elements from index 1 (a repeated position once).
+    CEELinkedList<CEFElement>& elements = m_pGroup->m_elements;
+    if (g_EFSplinePoints.size() < (size_t)(elements.GetCount() + 2))
+        g_EFSplinePoints.resize(elements.GetCount() + 2);
+    UINT nLast = 1;
+    D3DXVECTOR3 vLast;
+    for (CEFElement* pElement = this; pElement; pElement = elements.GetNext(pElement))
+    {
+        SEFRibbonPoint& point = g_EFSplinePoints[nLast];
+        point.vPosition = pElement->m_vPosition;
+        point.dwColor = pElement->m_dwDiffuse;
+        point.fHalfWidth = pElement->m_vScale.x;
+        // (The original compares the first point with an uninitialised "last" position, so it is taken.)
+        if (nLast == 1 || !IsSamePoint(vLast, point.vPosition))
+        {
+            vLast = point.vPosition;
+            ++nLast;
+        }
+    }
+    if (nLast < 3)
+        return;
+
+    // The end points are doubled so that the spline runs through the whole line.
+    g_EFSplinePoints[0] = g_EFSplinePoints[1];
+    g_EFSplinePoints[nLast] = g_EFSplinePoints[nLast - 1];
+    UINT nControls = nLast + 1;
+
+    if (g_EFRibbonPoints.size() < 6 * (nControls - 3) + 2)
+        g_EFRibbonPoints.resize(6 * (nControls - 3) + 2);
+
+    // Three points per segment (t = 0, 1/3, 2/3): position on the B-spline of its four control points,
+    // colour and half width from its two inner points.
+    UINT nPoints = 0;
+    for (UINT nSegment = 0; nSegment < nControls - 3; ++nSegment)
+    {
+        const SEFRibbonPoint* pControl = &g_EFSplinePoints[nSegment];
+        float fWidth = pControl[1].fHalfWidth;
+        float fWidthStep = (pControl[2].fHalfWidth - pControl[1].fHalfWidth) / 3.0f;
+        float t = 0.0f;
+        for (int nStep = 0; nStep < 3; ++nStep)
+        {
+            float afWeight[4];
+            BSplineWeights(t, afWeight);
+            SEFRibbonPoint& point = g_EFRibbonPoints[nPoints++];
+            point.vPosition = pControl[1].vPosition * afWeight[1] + pControl[0].vPosition * afWeight[0]
+                            + pControl[2].vPosition * afWeight[2] + pControl[3].vPosition * afWeight[3];
+            point.dwColor = LerpColor(pControl[1].dwColor, pControl[2].dwColor, t);
+            point.fHalfWidth = fWidth;
+            fWidth += fWidthStep;
+            t += 0.33333334f;
+        }
+    }
+    g_EFRibbonPoints[nPoints] = g_EFSplinePoints[nControls - 1];
+    RenderRibbonStrip(nPoints + 1);
+}
+
+// 0xC8C3A0
+void CEFElement::RenderTrail()
+{
+    if (m_pPrevInGroup)
+        return;
+
+    // Per element a pair of control points: its position moved up and down its own y axis by half its
+    // width (scale.x); a repeated position overwrites its pair. The pairs start at index 2.
+    CEELinkedList<CEFElement>& elements = m_pGroup->m_elements;
+    if (g_EFSplinePoints.size() < (size_t)(2 * elements.GetCount() + 4))
+        g_EFSplinePoints.resize(2 * elements.GetCount() + 4);
+    UINT nPairEnd = 0;
+    D3DXVECTOR3 vLast;
+    for (CEFElement* pElement = this; pElement; pElement = elements.GetNext(pElement))
+    {
+        if (nPairEnd == 0 || !IsSamePoint(vLast, pElement->m_vPosition))
+        {
+            vLast = pElement->m_vPosition;
+            nPairEnd += 2;
+        }
+        D3DXVECTOR3 vUp(pElement->m_matLocal._21, pElement->m_matLocal._22, pElement->m_matLocal._23);
+        vUp *= pElement->m_vScale.x;
+        SEFRibbonPoint* pPair = &g_EFSplinePoints[nPairEnd];
+        pPair[0].vPosition = pElement->m_vPosition + vUp;
+        pPair[0].dwColor = pElement->m_dwDiffuse;
+        pPair[1].vPosition = pElement->m_vPosition - vUp;
+    }
+    if (nPairEnd < 4)
+        return;
+
+    // The end pairs are doubled so that the spline runs through the whole trail.
+    g_EFSplinePoints[0] = g_EFSplinePoints[2];
+    g_EFSplinePoints[1] = g_EFSplinePoints[3];
+    g_EFSplinePoints[nPairEnd + 2] = g_EFSplinePoints[nPairEnd];
+    g_EFSplinePoints[nPairEnd + 3] = g_EFSplinePoints[nPairEnd + 1];
+
+    UINT nSegmentEnd = nPairEnd - 4;
+    if (g_EFRibbonPoints.size() < 6 * nSegmentEnd + 2)
+        g_EFRibbonPoints.resize(6 * nSegmentEnd + 2);
+
+    // Three pairs per segment (t = 0, 1/3, 2/3) on the B-splines of both sides; the colour of the pair
+    // from the upper points of its two inner pairs (the lower point's colour is not used).
+    UINT nPoints = 0;
+    for (UINT nControl = 0; nControl < nSegmentEnd; nControl += 2)
+    {
+        const SEFRibbonPoint* pControl = &g_EFSplinePoints[nControl];
+        float t = 0.0f;
+        do
+        {
+            float afWeight[4];
+            BSplineWeights(t, afWeight);
+            SEFRibbonPoint& upper = g_EFRibbonPoints[nPoints];
+            SEFRibbonPoint& lower = g_EFRibbonPoints[nPoints + 1];
+            upper.vPosition = pControl[4].vPosition * afWeight[2] + pControl[0].vPosition * afWeight[0]
+                            + pControl[2].vPosition * afWeight[1] + pControl[6].vPosition * afWeight[3];
+            lower.vPosition = pControl[3].vPosition * afWeight[1] + pControl[1].vPosition * afWeight[0]
+                            + pControl[5].vPosition * afWeight[2] + pControl[7].vPosition * afWeight[3];
+            upper.dwColor = LerpColor(pControl[2].dwColor, pControl[4].dwColor, t);
+            nPoints += 2;
+            t += 0.33333334f;
+        }
+        while (t < 1.0f);
+    }
+    g_EFRibbonPoints[nPoints] = g_EFSplinePoints[nSegmentEnd + 2];
+    g_EFRibbonPoints[nPoints + 1] = g_EFSplinePoints[nSegmentEnd + 3];
+    UINT nVertices = nPoints + 2;
+
+    // The strip: each pair across the trail, u running from 1 down to 0 along it.
+    float fUStep = 2.0f / (float)(nVertices - 2);
+    float fU = 1.0f;
+    if (g_EFScratchVertices.size() < nVertices)
+        g_EFScratchVertices.resize(nVertices);
+    for (UINT i = 0; i < nVertices; i += 2)
+    {
+        SEFVertex& vertexLeft = g_EFScratchVertices[i];
+        SEFVertex& vertexRight = g_EFScratchVertices[i + 1];
+        vertexLeft.x = g_EFRibbonPoints[i].vPosition.x;
+        vertexLeft.y = g_EFRibbonPoints[i].vPosition.y;
+        vertexLeft.z = g_EFRibbonPoints[i].vPosition.z;
+        vertexLeft.color = g_EFRibbonPoints[i].dwColor;
+        vertexLeft.u = fU;
+        vertexLeft.v = 0.0f;
+        vertexRight = vertexLeft;
+        vertexRight.x = g_EFRibbonPoints[i + 1].vPosition.x;
+        vertexRight.y = g_EFRibbonPoints[i + 1].vPosition.y;
+        vertexRight.z = g_EFRibbonPoints[i + 1].vPosition.z;
+        vertexRight.v = 1.0f;
+        fU -= fUStep;
+    }
+
+    if (g_EFScratchIndices.size() < nVertices)
+        g_EFScratchIndices.resize(nVertices, 0);
+    for (UINT i = 0; i < nVertices; ++i)
+        g_EFScratchIndices[i] = (WORD)i;
+    g_EFRenderSystem.AppendGeometry(D3DPT_TRIANGLESTRIP, &g_EFScratchVertices[0], nVertices, &g_EFScratchIndices[0],
+                                    nVertices);
+    g_EFRenderSystem.Flush();
 }
 
 // ---- the key commands of the user program ----------------------------------------------------------

@@ -33851,3 +33851,7 @@ sro_client	0xc92700	sub_C92700	SEECFuncP1<CEFUpdater,SEFStaticEmit>::Execute
 sro_client	0xc90ba0	sub_C90BA0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::BindParameter0 (vslot 0; identical code shared with SEECommandP1<T>)
 sro_client	0xc90bc0	sub_C90BC0	SEECFuncP1<CEFUpdater,SEFStaticEmit>::GetParameter0 (vslot 2; identical code shared with SEECommandP1<T>)
 sro_client	0x410920	sub_410920	D3DXVECTOR3::operator+= (Vector3 AddAssign, inline)
+sro_client	0xc8d0e0	sub_C8D0E0	RenderRibbonStrip (CEFElement.cpp)
+sro_client	0xc8de80	sub_C8DE80	CEFElement::RenderRibbon
+sro_client	0xc8e020	sub_C8E020	CEFElement::RenderSplineRibbon
+sro_client	0xc8c3a0	sub_C8C3A0	CEFElement::RenderTrail
