@@ -39,6 +39,7 @@
 #include "CIFPrevJobInfo.h"                      // the previous job levels (66)
 #include "CIFQuestInfo.h"                        // the quest report window
 #include "CIFTimeDrivenWnd.h"                    // the timed message box
+#include "CIFGameGuide.h"                       // the game guide (32): SetSidePanelState
 #include "CIFGuildNotifyWrite.h"                 // the notice editor (47)
 #include "CIFQuestReward.h"                      // the quest reward window (38)
 #include "CIFDelayGaugeBoard.h"
@@ -8277,8 +8278,6 @@ void CGInterface::UpdateCameraMotion()
 
 // --- the window modes and the game guide (unit C_CGInterface_3) ---
 
-// 0x765C90 (CIFGameGuide, index SetSidePanelState): open the side panel at topic byTopic.
-extern void (__thiscall* CIFGameGuide_SetSidePanelState)(CIFWnd* pGuide, BYTE byTopic, int bShow);   // 0x765C90
 
 namespace
 {
@@ -8378,7 +8377,7 @@ void CGInterface::ShowGameGuideTopic(int nTopic, int bShow)
         ToggleGameGuideWnd(1);
         m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(0);
     }
-    CIFGameGuide_SetSidePanelState(m_windows.FindValueByKey(WND_GAME_GUIDE, true), (BYTE)nTopic, 1);
+    static_cast<CIFGameGuide*>(m_windows.FindValueByKey(WND_GAME_GUIDE, true))->SetSidePanelState((BYTE)nTopic, 1);
     m_windows.FindValueByKey(WND_GAME_GUIDE, true)->SetVisible(bShow != 0);
 }
 

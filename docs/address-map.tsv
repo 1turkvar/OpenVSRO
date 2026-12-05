@@ -36082,3 +36082,4 @@ sro_client	0x657020	sub_657020	CIFCloseButton::DestroyObject
 sro_client	0x657060	sub_657060	CIFCloseButton::GetClassMetadataAddress
 sro_client	0x6570a0	sub_6570A0	CIFCloseButton::GetClassMetadataValue
 sro_client	0x657140	sub_657140	CIFCloseButton::OnCreate
+sro_client	0x765c90	sub_765C90	CIFGameGuide::SetSidePanelState

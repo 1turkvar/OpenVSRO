@@ -24,6 +24,10 @@ extern BYTE g_CIFGameGuideMessageMap_DB7A54;
 
 namespace
 {
+    // SetSidePanelState: the event category of the menu and the window's position.
+    const int GUIDE_POSITION_EVENT_CATEGORY = 1;
+    const int GUIDE_POSITION_X = 30;
+    const int GUIDE_POSITION_Y = 80;
     const char* const s_szLayout          = "resinfo\\ifgameguide.txt";
     const char* const s_szScrollThumb     = "interface\\guide\\gd_scroll_button.ddj";
     const char* const s_szScrollDown      = "interface\\guide\\gd_scroll_down.ddj";
@@ -150,6 +154,37 @@ void CIFGameGuide::SetSidePanelVisible(BYTE bShow)
     m_resource.FindValueByKey(CONTROL_SIDE_BUTTON, true)->MoveTo(bShow ? rc.left - 217 : rc.left - 15, rc.top + 183);
     m_resource.FindValueByKey(CONTROL_SIDE_BUTTON, true)
         ->SetPrimaryTextureName(LString(bShow ? s_szSideButtonOpen : s_szSideButtonShut), 0, 0);
+}
+
+// 0x765C90
+void CIFGameGuide::SetSidePanelState(DWORD dwEvent, BYTE bShow)
+{
+    if ( IsVisible() )
+    {
+        if ( m_pMenu->GetSelectedCategory() == GUIDE_POSITION_EVENT_CATEGORY )
+        {
+            if ( !bShow || !dwEvent )
+            {
+                m_pMenu->AddEventGuideSlot(dwEvent);
+                MoveTo(GUIDE_POSITION_X, GUIDE_POSITION_Y);
+                return;
+            }
+        }
+        else if ( !dwEvent )
+        {
+            MoveTo(GUIDE_POSITION_X, GUIDE_POSITION_Y);
+            return;
+        }
+        m_pMenu->SelectCategory(GUIDE_POSITION_EVENT_CATEGORY);
+        m_pMenu->SelectEventGuide(dwEvent);
+    }
+    else if ( dwEvent )
+    {
+        m_pMenu->SelectCategory(GUIDE_POSITION_EVENT_CATEGORY);
+        m_pMenu->SelectEventGuide(dwEvent);
+        SetSidePanelVisible(0);
+    }
+    MoveTo(GUIDE_POSITION_X, GUIDE_POSITION_Y);   // slot 38
 }
 
 // 0x765570
