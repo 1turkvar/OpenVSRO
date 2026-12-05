@@ -1,4 +1,5 @@
 #include "CNIFGameOptionSlot.h"
+#include "CNIFOption.h"
 #include "CNIFStatic.h"
 #include "CNIFCheckBox.h"
 #include "CNGFontTexture.h"
@@ -16,18 +17,11 @@ SGWndRuntimeClass g_CNIFGameOptionSlotRuntimeClass("CNIFGameOptionSlot", CNIFGam
 // 0xDAAFF8: the CNIFGameOptionSlot message map, walked by the unported dispatcher.
 extern BYTE g_CNIFGameOptionSlotMessageMap_DAAFF8;
 
-// --- unported callees: CNIFOption (the option window, the row's great-grandparent) ---
-class CNIFOption;
-// Take pSlot as one of the game options page's rows.
-extern void (__thiscall* CNIFOption_AddGameOptionSlot)(CNIFOption* pOption, CNIFGameOptionSlot* pSlot);   // 0x5FED90
-// A game option changed: recompute the linked switches (option 0: only the combined ones).
-extern void (__thiscall* CNIFOption_OnGameOptionChanged)(CNIFOption* pOption, DWORD dwOptionId);          // 0x5FCF40
-
 namespace
 {
     CNIFOption* GetOptionWnd(CGWnd* pSlot)
     {
-        return reinterpret_cast<CNIFOption*>(pSlot->GetParent()->GetParent()->GetParent());
+        return static_cast<CNIFOption*>(pSlot->GetParent()->GetParent()->GetParent());
     }
 }
 
@@ -93,7 +87,7 @@ int CNIFGameOptionSlot::OnBindControls(const int* /*pInfo*/, const void* /*pArgu
 {
     m_pLabel    = static_cast<CNIFStatic*>(FindChildById(CONTROL_LABEL));
     m_pCheckBox = static_cast<CNIFCheckBox*>(FindChildById(CONTROL_CHECK_BOX));
-    CNIFOption_AddGameOptionSlot(GetOptionWnd(this), this);
+    GetOptionWnd(this)->AddGameOptionSlot(this);
     SetVisible(0);
     return 0;
 }
@@ -121,12 +115,12 @@ void CNIFGameOptionSlot::OnCheckChanged()
     if ( !pOption )
         return;
     if ( m_pEntry->dwOptionId == 9 || m_pEntry->dwOptionId == 10 )
-        CNIFOption_OnGameOptionChanged(pOption, 0);
+        pOption->OnGameOptionChanged(0);
     if ( m_pEntry->dwOptionId == 14 || m_pEntry->dwOptionId == 15 )
     {
         SetChecked(1);
         m_pEntry->bChecked = 1;
-        CNIFOption_OnGameOptionChanged(pOption, m_pEntry->dwOptionId);
+        pOption->OnGameOptionChanged(m_pEntry->dwOptionId);
     }
 }
 

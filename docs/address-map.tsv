@@ -27588,3 +27588,66 @@ sro_client	0x6bbd80	sub_6BBD80	CIFStall::UpdateChildrenAndOrder
 sro_client	0x6bbe80	sub_6BBE80	CIFStall::RemoveChatUser
 sro_client	0x6bbff0	sub_6BBFF0	CIFStall::RemoveRow
 sro_client	0x6bc0c0	sub_6BC0C0	CIFStall::ShowRowItem
+sro_client	0x5f6380	sub_5F6380	CNIFOption::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x5f6390	sub_5F6390	CNIFOption::OnCreate (vslot 10)
+sro_client	0x5f63a0	sub_5F63A0	CNIFOption::OnTabChanged
+sro_client	0x5f63b0	sub_5F63B0	CNIFOption::CloseWindow (vslot 43)
+sro_client	0x5f63f0	sub_5F63F0	CNIFOption::OnMouseWheel (vslot 36)
+sro_client	0x5f6470	sub_5F6470	CNIFOption::OnKeyDown
+sro_client	0x5f6490	sub_5F6490	CNIFOption::OnCancel
+sro_client	0x5f64a0	sub_5F64A0	CNIFOption::OnGraphicsRadioClicked
+sro_client	0x5f6570	sub_5F6570	CNIFOption::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x5f6660	sub_5F6660	CNIFOption::ResetAudioOptions
+sro_client	0x5f66c0	sub_5F66C0	CNIFOption::LoadAudioSettings
+sro_client	0x5f6750	sub_5F6750	CNIFOption::ApplyAudioSettings
+sro_client	0x5f6800	sub_5F6800	CNIFOption::OnMuteChanged
+sro_client	0x5f68e0	sub_5F68E0	CNIFOption::LoadHotkeySettings
+sro_client	0x5f6970	sub_5F6970	CNIFOption::ApplyHotkeySettings
+sro_client	0x5f69d0	sub_5F69D0	CNIFOption::OnHotkeyMode0
+sro_client	0x5f6a00	sub_5F6A00	CNIFOption::OnHotkeyMode1
+sro_client	0x5f6a30	sub_5F6A30	CNIFOption::ApplyGameSettings
+sro_client	0x5f6350	sub_5F6350	CNIFOption::DestroyObject
+sro_client	0x5f7680	sub_5F7680	CNIFOption::InitializeAudioOptions
+sro_client	0x5f7ce0	sub_5F7CE0	CNIFOption::SaveOptions
+sro_client	0x5f8f40	sub_5F8F40	SKeyOptionEntry::SKeyOptionEntry
+sro_client	0x5f8f60	sub_5F8F60	SGameOptionEntry::SGameOptionEntry
+sro_client	0x5fb0c0	sub_5FB0C0	SVideoOptionEntry::~SVideoOptionEntry
+sro_client	0x5fb120	sub_5FB120	CNIFOption::~CNIFOption
+sro_client	0x5fb430	sub_5FB430	CNIFOption::GetClassMetadataAddress (vslot 0)
+sro_client	0x5fb450	sub_5FB450	CNIFOption::GetClassMetadataValue (vslot 1)
+sro_client	0x5fb460	sub_5FB460	CNIFOption::OnHotkeyInput
+sro_client	0x5fb620	sub_5FB620	CNIFOption::SelectGraphicsPreset
+sro_client	0x5fb820	sub_5FB820	CNIFOption::UpdateCustomGraphicsPreset
+sro_client	0x5fb9e0	sub_5FB9E0	CNIFOption::InitializeHotkeyOptions
+sro_client	0x5fc340	sub_5FC340	CNIFOption::ResetGraphicsOptions
+sro_client	0x5fc490	sub_5FC490	CNIFOption::OnGraphicsScroll
+sro_client	0x5fc530	sub_5FC530	CNIFOption::OnHotkeyScroll
+sro_client	0x5fc5f0	sub_5FC5F0	CNIFOption::SelectHotkey
+sro_client	0x5fc690	sub_5FC690	CNIFOption::RefreshGameOptionRows
+sro_client	0x5fcd40	sub_5FCD40	CNIFOption::~CNIFOption (scalar deleting, vslot 2)
+sro_client	0x5fcda0	sub_5FCDA0	CNIFOption::ResetHotkeys
+sro_client	0x5fce10	sub_5FCE10	CNIFOption::ResetGameOptions
+sro_client	0x5fcf40	sub_5FCF40	CNIFOption::OnGameOptionChanged
+sro_client	0x5fd390	sub_5FD390	SVideoOptionEntry::SVideoOptionEntry
+sro_client	0x5fd3f0	sub_5FD3F0	CNIFOption::CNIFOption
+sro_client	0x5fd5f0	sub_5FD5F0	CNIFOption::SelectDisplayMode
+sro_client	0x5fda90	sub_5FDA90	CNIFOption::ResetCurrentTab
+sro_client	0x5fdae0	sub_5FDAE0	CNIFOption::ApplyGraphicsSettings
+sro_client	0x5fddb0	sub_5FDDB0	CNIFOption::OnDisplayConfig0
+sro_client	0x5fddc0	sub_5FDDC0	CNIFOption::OnDisplayConfig1
+sro_client	0x5fddd0	sub_5FDDD0	CNIFOption::LoadGameSettings
+sro_client	0x5fe2c0	sub_5FE2C0	CNIFOption::CreateObject
+sro_client	0x5fe330	sub_5FE330	CNIFOption::LoadGraphicsSettings
+sro_client	0x5fe5a0	sub_5FE5A0	CNIFOption::OnAccept
+sro_client	0x5fe670	sub_5FE670	CNIFOption::OnApply
+sro_client	0x5feb50	sub_5FEB50	CNIFOption::AddGraphicsOptionSlot
+sro_client	0x5fec80	sub_5FEC80	CNIFOption::AddHotkeyOptionSlot
+sro_client	0x5fed90	sub_5FED90	CNIFOption::AddGameOptionSlot
+sro_client	0x5feea0	sub_5FEEA0	CNIFOption::OnGameCategoryChanged
+sro_client	0x5fef70	sub_5FEF70	CNIFOption::InitializeGraphicsOptions
+sro_client	0x600140	sub_600140	CNIFOption::InitializeGameOptions
+sro_client	0x600850	sub_600850	CNIFOption::OnBindControls
+sro_client	0x798cf0	sub_798CF0	CGInterface::GetQuickPartyWnd
+sro_client	0x799360	sub_799360	CGInterface::GetCosManagerWnd
+sro_client	0x777be0	sub_777BE0	CGInterface::GetCameraMode
+sro_client	0x778c00	sub_778C00	CGInterface::GetPrimaryKeyBindings

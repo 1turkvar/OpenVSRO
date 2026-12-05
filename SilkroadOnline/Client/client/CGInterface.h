@@ -75,6 +75,7 @@ public:
     static void DestroyObject(CGInterface* pObject);
 
     // --- panels by control id (inlined FindValueByKey(id, 1) on m_windows) ---
+    CIFWnd*           GetQuickPartyWnd();                   // 0x798CF0 (id 24, CIFQuickPartyWnd)
     CIFMainPopup*     GetMainPopup();                       // 0x798D00 (id 25)
     CNIFUnderMenuBar* GetUnderMenuBar();                    // 0x7994E0 (id 175)
     SFrPvpWndView*    GetFrPvpWnd();                        // 0x799A10 (id 187)
@@ -83,6 +84,7 @@ public:
     CIFWnd*           GetWnd300();                          // 0x799770
     CIFWnd*           GetWnd301();                          // 0x799750
     CIFWnd*           GetWnd304();                          // 0x7997D0
+    CIFWnd*           GetCosManagerWnd();                   // 0x799360 (id 39, CIFCOSManager)
     CGWnd*            GetAlarmGuideManager();               // 0x799900
     CGWnd*            GetWorldMapWnd();                     // 0x799920
     CIFWnd*           FindWindow98();                       // 0x798D10
@@ -103,9 +105,11 @@ public:
     SNavDeadreckonView* GetMovementController() { return &m_navDeadreckon; }   // 0x78E4B0
     CMessageBoxManager* GetMessageBoxManager() { return &m_msgBoxManager; }     // 0x778B90
     DWORD GetSelectedObjectId()   { return m_dwSelectedObjectId; }   // 0x778B70
+    int   GetCameraMode()         { return m_nCameraMode; }         // 0x777BE0
     char  ReadInterfaceOptionByte() { return m_bInterfaceOption; }   // 0x778B60
     char  WriteInterfaceOptionByte(char bValue) { m_bInterfaceOption = bValue; return bValue; }  // 0x778BE0
     DWORD* GetSecondaryKeyBindings() { return m_adwSecondaryKeyBinding; }  // 0x778BF0
+    DWORD* GetPrimaryKeyBindings() { return m_adwPrimaryKeyBinding; }    // 0x778C00
     LList<SGInterfaceValuePair>::Type* GetPendingActionList() { return &m_listPendingActions; }  // 0x778EC0
     BOOL  IsTargetingModeActive() { return m_nTargetingMode != 0; }  // 0x779180 / 0x779190
     int   GetTargetingContext()   { return m_nTargetingContext; }    // 0x7792C0
@@ -489,6 +493,8 @@ public:
     void  ArrangeWindows();                                                 // 0x79F030
     void  ShowSystemMessageByType(int nType, const wchar_t* pszText);       // 0x7781B0
     void  RefreshPlayerActionState(int nParam);                             // 0x7796D0
+    void  SetCameraMode(int nMode);                                       // 0x780420
+    void  CycleCameraMode(int nParam);                                    // 0x780590
     void  SetFortressReviveCount(int nCount);                               // 0x781120
     void  TranslateCameraTarget(const D3DXVECTOR3* pOffset);                // 0x783610
     void  ShowGameGuideTopic(int nState, int nOpen);                        // 0x79E490
