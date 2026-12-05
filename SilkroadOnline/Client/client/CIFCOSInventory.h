@@ -8,6 +8,7 @@ class CIFSlotWithHelp;
 class CIFStatic;
 class CIFMessageBox;
 class CIFSpinButtonCtrl;
+class CSOItem;
 
 // CIFCOSInventory (RTTI .?AVCIFCOSInventory@@, IFCOSInventory.cpp): the item window of a pet (COS) -
 // a grid of 7 x 4 item slots (slot kind 122) over the COS's pages of 28 (resinfo\ifcosinventory.txt), a
@@ -88,6 +89,9 @@ public:
     // specialty store and wait for the answer (timer 1, 5 s); 0 when nothing is left (the sell-all
     // stops) or no sell-all runs.
     bool SellNextItem();
+    // 0x7A6D00 (the slot's left-button release 0x680FA0): pItem may be stored in a pet (its record's
+    // CanBorrow bit 7); 0 for no item. The window itself is not read.
+    char CanStoreItem(CSOItem* pItem);
     // 0x7A6E00 (the specialty store 0x6D1400 / 0x6D4D10): a COS slot dropped on the specialty store:
     // the deal window sells its goods (COS slot -> store).
     void OpenSellItemDialog(CIFSlotWithHelp* pSlot, int nSlotKind);

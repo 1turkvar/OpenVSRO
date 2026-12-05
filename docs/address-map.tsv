@@ -34951,3 +34951,4 @@ sro_client	0x687d40	sub_687D40	CIFSlotWithHelpEx::OnCreate
 sro_client	0x687db0	sub_687DB0	CIFSlotWithHelpEx::OnDragEnd
 sro_client	0x687d80	sub_687D80	CIFSlotWithHelpEx::DefaultReject
 sro_client	0x687e50	sub_687E50	CIFSlotWithHelpEx::~CIFSlotWithHelpEx (scalar deleting)
+sro_client	0x7a6d00	sub_7A6D00	CIFCOSInventory::CanStoreItem

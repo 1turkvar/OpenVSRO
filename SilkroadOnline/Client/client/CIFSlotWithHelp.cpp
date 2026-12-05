@@ -5633,9 +5633,6 @@ namespace
 
 extern CIFWnd* (__thiscall* CIFCOSManager_FindCOSWindowByCOSId)(CIFWnd* pManager, DWORD dwCosId);            // 0x8106C0
 extern void    (__thiscall* CIFCOSStatus_ShowPetDetails)(CIFWnd* pStatus);                                   // 0x7A90F0
-// 0x7A6D00 (thiscall on the pet inventory window, not ported yet): pItem may go into the pet
-// inventory (its record's +0xA7 high bit).
-extern char (__thiscall* CIFCOSInventory_CanStoreItem)(CIFCOSInventory* pThis, CSOItem* pItem);           // 0x7A6D00
 
 // 0x680FA0 (vslot 29, the left button released).
 int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
@@ -5885,7 +5882,7 @@ int CIFSlotWithHelp::StubReturnZero29(int nFlags, int x, int y)
                 int nEmpty = pCos->FindEmptySlotInPage(pCosInventory->GetCurrentPage());
                 if ( nEmpty == -1 )
                     nEmpty = 0;
-                if ( CIFCOSInventory_CanStoreItem(pCosInventory, GetSlotObject()) != 1 )
+                if ( pCosInventory->CanStoreItem(GetSlotObject()) != 1 )
                 {
                     ShowSlotMessage(SYSMSG_CHANNEL_ITEM, SYSMSG_CANNOT_STORE);
                     return 1;

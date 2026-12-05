@@ -381,6 +381,14 @@ int CIFCOSInventory::OnQuantityToInventoryResult(CIFMessageBox* /*pBox*/, int nR
     return 1;
 }
 
+// 0x7A6D00
+char CIFCOSInventory::CanStoreItem(CSOItem* pItem)
+{
+    if ( !pItem )
+        return 0;
+    return (char)(pItem->GetRefObjData()->byCanBorrow >> 7);
+}
+
 // 0x7A6E00: the second argument is not used.
 void CIFCOSInventory::OpenSellItemDialog(CIFSlotWithHelp* pSlot, int /*nSlotKind*/)
 {
