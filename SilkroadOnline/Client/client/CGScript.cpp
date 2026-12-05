@@ -9,6 +9,20 @@
 #include "CGFXMainFrame.h"                      // g_pMainFrame: the game camera
 #include "CGInterface.h"                        // g_pCGInterface: the camera zoom
 #include "CICPlayer.h"                          // g_pLocalPlayer
+#include "CICUser.h"                            // g_CICUserRuntimeClass, GetEquipSlotFromTypeId
+#include "CGlobalDataManager.h"                 // g_GlobalDataManager: the item data
+#include "Data/CItemData.h"
+#include "CCObjAnimation.h"                     // CIObject::m_pAnimation
+#include "ICompoundObj.h"                       // the animation model
+#include "SC_ObjectRelease.h"
+#include "SC_ObjectMoveTo.h"
+#include "SC_ObjectTurn.h"
+#include "SC_ObjectMotionState.h"
+#include "SC_ObjectOptionSet.h"
+#include "SC_ObjectEquipSet.h"
+#include "SC_AniToNameDel.h"
+#include "SC_ObjectAniToIndex.h"
+#include "SC_ObjectAniToName.h"
 #include "CIObject.h"
 #include "CEntityManager.h"                     // g_pEntityManager
 #include "ICScriptObjManager.h"                 // g_ICScriptObjManager
@@ -320,7 +334,7 @@ void CGScript::ClearAll(int bImmediate)
     }
     m_mapStopEffects.clear();
 
-    for ( LHashMap<LWString, SAnimation>::Type::iterator it = m_hashAnimations.begin();
+    for ( LHashMap<LString, SAnimation>::Type::iterator it = m_hashAnimations.begin();
           it != m_hashAnimations.end(); ++it )
         g_GlobalObj.GetResourceManager()->ReleasePrimitive(it->second.pPrimitive);
     m_hashAnimations.clear();
@@ -331,7 +345,7 @@ void CGScript::ClearAll(int bImmediate)
         m_bObjectsHidden = 0;
     }
 
-    m_mapTextBoxes.clear();   // the text boxes are child windows
+    m_mapIFWnd.clear();   // the windows are child windows
 
     if ( !m_lstStaticFades.empty() )
     {
@@ -340,13 +354,13 @@ void CGScript::ClearAll(int bImmediate)
         m_lstStaticFades.clear();
     }
 
-    for ( LMap<DWORD, CIEntity*>::Type::iterator it = m_mapEffects.begin(); it != m_mapEffects.end(); ++it )
+    for ( LMap<DWORD, CICharactor*>::Type::iterator it = m_mapObject.begin(); it != m_mapObject.end(); ++it )
     {
-        CIEntity* pEffect = it->second;
-        if ( g_pEntityManager->FindEntity(pEffect->m_dwEntityId) )
-            g_pEntityManager->DeferEntityRemoval(pEffect);
+        CICharactor* pObject = it->second;
+        if ( g_pEntityManager->FindEntity(pObject->m_dwEntityId) )
+            g_pEntityManager->DeferEntityRemoval(pObject);
     }
-    m_mapEffects.clear();
+    m_mapObject.clear();
 
     for ( LMap<DWORD, DWORD>::Type::iterator it = m_mapScriptObjects.begin(); it != m_mapScriptObjects.end(); ++it )
         g_ICScriptObjManager.RemoveObjectByKey(it->second, 0);
@@ -1002,5 +1016,621 @@ int CGScript::HandleRegionTransition(const LString& strArea)
 {
     if ( strcmp(strArea.c_str(), "CHINA_WHARF") && !strcmp(strArea.c_str(), "EUROP_CONSTANTINOPLE") )
         SpawnEuropeIntroObjects();
+    return 1;
+}
+
+// --- the script objects, windows and animation files ---
+
+// 0x51AA50
+CICharactor* CGScript::GetScriptObject(DWORD dwObjectId)
+{
+    LMap<DWORD, CICharactor*>::Type::iterator it = m_mapObject.find(dwObjectId);
+    if ( it == m_mapObject.end() )
+    {
+        DebugLog(L"%s", L"GetScriptObject, it == m_mapObject.end()");
+        return NULL;
+    }
+    return it->second;
+}
+
+// 0x51AAC0
+CIFWnd* CGScript::GetIFWnd(DWORD dwId)
+{
+    LMap<DWORD, CIFWnd*>::Type::iterator it = m_mapIFWnd.find(dwId);
+    if ( it == m_mapIFWnd.end() )
+    {
+        DebugLog(L"%s", L"GetIFWnd, it == m_mapIFWnd.end()");
+        return NULL;
+    }
+    return it->second;
+}
+
+// 0x51AB30
+void CGScript::ReleaseIFWnd(DWORD dwId)
+{
+    LMap<DWORD, CIFWnd*>::Type::iterator it = m_mapIFWnd.find(dwId);
+    if ( it == m_mapIFWnd.end() )
+        DebugLog(L"%s", L"ReleaseIFWnd, it == m_mapIFWnd.end()");
+    else
+        m_mapIFWnd.erase(it);
+}
+
+// 0x51ABA0
+BOOL CGScript::ScriptObjectRelease(DWORD dwObjectId)
+{
+    LMap<DWORD, CICharactor*>::Type::iterator it = m_mapObject.find(dwObjectId);
+    if ( it == m_mapObject.end() )
+    {
+        DebugLog(L"%s", L"ScriptObjectRelease, it == m_mapObject.end()");
+        return FALSE;
+    }
+    CICharactor* pObject = it->second;
+    if ( g_pEntityManager->FindEntity(pObject->m_dwEntityId) )
+        g_pEntityManager->DeferEntityRemoval(pObject);
+    m_mapObject.erase(it);
+    return TRUE;
+}
+
+// 0x51D3E0
+void* CGScript::GetPrimAni(const LWString& strName)
+{
+    LHashMap<LString, SAnimation>::Type::iterator it = m_hashAnimations.find(WideToLString(strName));
+    if ( it == m_hashAnimations.end() )
+        return NULL;
+    return it->second.pPrimitive;
+}
+
+// 0x51D4D0
+void* CGScript::FindAnimationHandle(const LWString& strName)
+{
+    LHashMap<LString, SAnimation>::Type::iterator it = m_hashAnimations.find(WideToLString(strName));
+    if ( it == m_hashAnimations.end() )
+        return NULL;
+    return it->second.pHandle;
+}
+
+// 0x51D5C0
+void CGScript::SetAnimationHandle(const LWString& strName, void* pHandle)
+{
+    LHashMap<LString, SAnimation>::Type::iterator it = m_hashAnimations.find(WideToLString(strName));
+    if ( it != m_hashAnimations.end() )
+        it->second.pHandle = pHandle;
+}
+
+// 0x5203E0
+void* CGScript::LoadAnimation(const LWString& strName)
+{
+    const LString strKey = WideToLString(strName);
+    LHashMap<LString, SAnimation>::Type::iterator it = m_hashAnimations.find(strKey);
+    if ( it != m_hashAnimations.end() )
+        return it->second.pPrimitive;
+    void* pPrimitive = g_GlobalObj.GetResourceManager()->AcquireAnimation(const_cast<LString*>(&strKey), 1);
+    SAnimation animation;
+    animation.pHandle = NULL;   // the original leaves it unset until the first play
+    animation.pPrimitive = pPrimitive;
+    m_hashAnimations.insert(LHashMap<LString, SAnimation>::Type::value_type(strKey, animation));
+    return pPrimitive;
+}
+
+// --- the commands ---
+
+namespace
+{
+    // The next argument of a command line into strArg; false when the line has none left.
+    bool ReadArgument(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators, LWString& strArg)
+    {
+        pLine->ReadToken(&strArg, pSeparators, true, false);
+        return !strArg.empty();
+    }
+
+    // The animation name of an S_ObjectAniToName* line: the text between the line's first two quotes
+    // (strFallback when the line has none), then expanded and lowered by the caller.
+    void ReadQuotedName(CStringProcessW* pLine, const LWString& strFallback, LWString& strName)
+    {
+        const LWString strLine(pLine->m_pszLine);
+        const int nOpen = (int)strLine.find(L'"', 0);
+        const int nClose = (int)strLine.find(L'"', nOpen + 1);
+        if ( nOpen <= 0 || nClose <= 0 )
+            strName.assign(strFallback, 0, LWString::npos);
+        else
+            strName.assign(strLine.substr(nOpen + 1, nClose - nOpen - 1), 0, LWString::npos);
+    }
+
+    // The lower case of a string in place.
+    void LowerString(LWString& str)
+    {
+        _wcslwr_s(&str[0], str.size() + 1);
+    }
+
+    // "*SCR_ANI_NOBLEND" (0xD857F8): the S_ObjectAniTo* mix argument that stops the running animations.
+    const wchar_t kAniNoBlend[] = L"*SCR_ANI_NOBLEND";
+
+    // The S_ObjectOptionSet options (SC_ObjectOptionSet::m_nOption), tried in this order; each name is
+    // compared over nChars characters (0xD85724 .. 0xD85628).
+    enum
+    {
+        OPTION_NOIDLE     = 1,   // no idle emotes (CICharactor::m_dwUnknown464 bit 0)
+        OPTION_NODRAWNAME = 2,   // no name (bit 1)
+        OPTION_WALKSPEED  = 3,
+        OPTION_RUNSPEED   = 4,
+        OPTION_NODRAW     = 5,   // CIObject::RENDER_HIDDEN on
+        OPTION_DRAW       = 6,   // and off
+        OPTION_NOFRUSTUM  = 7,   // CIObject::RENDER_NO_CULL on
+        OPTION_FRUSTUM    = 8,   // and off
+    };
+    struct SObjectOptionName
+    {
+        const wchar_t* pszName;
+        size_t         nChars;
+        int            nOption;
+    };
+    const SObjectOptionName kObjectOptionNames[] =
+    {
+        { L"*SCR_OBJ_NOIDLE",     15, OPTION_NOIDLE },
+        { L"*SCR_OBJ_NODRAWNAME", 17, OPTION_NODRAWNAME },
+        { L"*SCR_OBJ_WALKSPEED",  16, OPTION_WALKSPEED },
+        { L"*SCR_OBJ_RUNSPEED",   15, OPTION_RUNSPEED },
+        { L"*SCR_OBJ_NODRAW",     15, OPTION_NODRAW },
+        { L"*SCR_OBJ_DRAW",       13, OPTION_DRAW },
+        { L"*SCR_OBJ_NOFRUSTUM",  18, OPTION_NOFRUSTUM },
+        { L"*SCR_OBJ_FRUSTUM",    16, OPTION_FRUSTUM },
+    };
+    const DWORD kNoIdleFlag      = 0x01;   // CICharactor::m_dwUnknown464 (inline 0x9C7A90)
+    const DWORD kNoDrawNameFlag  = 0x02;
+    const int   kMotionWalk      = 0;      // SMovementCtl::SetSpeed
+    const int   kMotionRun       = 1;
+    const BYTE  kStateMoving     = 9;      // CICharactor::TryEnterState
+    const double kDegreesToRadians = 0.01745329238474369;
+    const DWORD kAnimationFade   = 200;    // the animation blend times (ms)
+}
+
+// 0x522280
+void CGScript::Parse_S_ObjectRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                     STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectRelease* pCommand = new SC_ObjectRelease;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwObjectId = ResolveObjectName(strArg);
+}
+
+// 0x522370
+void CGScript::Parse_S_ObjectMoveTo(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                    STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectMoveTo* pCommand = new SC_ObjectMoveTo;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRegionX = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byRegionZ = (BYTE)_wtol(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.x = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.y = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_vPosition.z = (float)_wtof(strArg.c_str());
+}
+
+// 0x5225A0
+void CGScript::Parse_S_ObjectTurn(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                  STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectTurn* pCommand = new SC_ObjectTurn;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_fDegrees = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_bWithPlayer = (BYTE)_wtol(strArg.c_str());
+}
+
+// 0x522720
+void CGScript::Parse_S_ObjectMotionState(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                         STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectMotionState* pCommand = new SC_ObjectMotionState;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byState = (BYTE)_wtol(strArg.c_str());
+}
+
+// 0x521520
+void CGScript::Parse_S_ObjectOptionSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                       STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectOptionSet* pCommand = new SC_ObjectOptionSet;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    for ( size_t i = 0; i < sizeof(kObjectOptionNames) / sizeof(kObjectOptionNames[0]); ++i )
+    {
+        if ( wcsncmp(strArg.c_str(), kObjectOptionNames[i].pszName, kObjectOptionNames[i].nChars) )
+            continue;
+        pCommand->m_nOption = kObjectOptionNames[i].nOption;
+        if ( pCommand->m_nOption == OPTION_WALKSPEED || pCommand->m_nOption == OPTION_RUNSPEED )
+        {
+            if ( ReadArgument(pLine, pSeparators, strArg) )
+                pCommand->m_fSpeed = (float)_wtof(strArg.c_str());
+        }
+        return;
+    }
+}
+
+// 0x526E50
+void CGScript::Parse_S_ObjectEquipSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                      STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectEquipSet* pCommand = new SC_ObjectEquipSet;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwItemId = g_GlobalDataManager.GetItemIdByWideName(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_byPlus = (BYTE)_wtol(strArg.c_str());
+}
+
+// 0x526FD0
+void CGScript::Parse_S_ObjectAniToName(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                       STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectAniToName* pCommand = new SC_ObjectAniToName;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_bMix = wcscmp(strArg.c_str(), kAniNoBlend) != 0;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_fBlend = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    ReadQuotedName(pLine, strArg, pCommand->m_strAnimation);
+    ExpandText(pCommand->m_strAnimation);
+    LowerString(pCommand->m_strAnimation);
+    LoadAnimation(pCommand->m_strAnimation);
+}
+
+// 0x5272A0
+void CGScript::Parse_S_ObjectAniToNameDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                          STRING_SEPARATORS_W* pSeparators)
+{
+    SC_AniToNameDel* pCommand = new SC_AniToNameDel;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    LWString strName(pLine->m_pszLine);
+    const int nOpen = (int)strName.find(L'"', 0);
+    const int nClose = (int)strName.find(L'"', nOpen + 1);
+    if ( nOpen > 0 && nClose > 0 )
+        strName.assign(strName.substr(nOpen + 1, nClose - nOpen - 1), 0, LWString::npos);
+    ExpandText(strName);
+    LowerString(strName);
+    pCommand->m_dwAnimation = reinterpret_cast<DWORD>(FindAnimationHandle(strName));
+}
+
+// 0x5274D0
+void CGScript::Parse_S_ObjectAniToIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                        STRING_SEPARATORS_W* pSeparators)
+{
+    SC_ObjectAniToIndex* pCommand = new SC_ObjectAniToIndex;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_bMix = wcscmp(strArg.c_str(), kAniNoBlend) != 0;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_fBlend = (float)_wtof(strArg.c_str());
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    // "*ANI_<name>": the name without the star (an argument without it looks up "").
+    LWString strName;
+    if ( strArg.c_str()[0] == L'*' )
+        strName.assign(strArg.substr(1, strArg.size() - 1), 0, LWString::npos);
+    pCommand->m_dwAnimation = (DWORD)g_ICScriptObjManager.GetAnimationID(strName);
+}
+
+// 0x527730
+void CGScript::Parse_S_ObjectAniToIndexDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                           STRING_SEPARATORS_W* pSeparators)
+{
+    SC_AniToNameDel* pCommand = new SC_AniToNameDel;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    pCommand->m_dwObjectId = ResolveObjectName(strArg);
+    if ( !ReadArgument(pLine, pSeparators, strArg) )
+        return;
+    LWString strName;
+    if ( strArg.c_str()[0] == L'*' )
+        strName.assign(strArg.substr(1, strArg.size() - 1), 0, LWString::npos);
+    // BUG(CL-1920): the name is looked up among the loaded animation files (a handle), not in the
+    // animation index table S_ObjectAniToIndex uses, although Process_S_ObjectAniToIndexDel takes it
+    // as an index.
+    pCommand->m_dwAnimation = reinterpret_cast<DWORD>(FindAnimationHandle(strName));
+}
+
+// 0x527900
+void CGScript::Parse_S_ObjectAniStopAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine,
+                                        STRING_SEPARATORS_W* pSeparators)
+{
+    SC_AniToNameDel* pCommand = new SC_AniToNameDel;
+    *ppCommand = pCommand;
+    LWString strArg;
+    if ( ReadArgument(pLine, pSeparators, strArg) )
+        pCommand->m_dwObjectId = ResolveObjectName(strArg);
+}
+
+// 0x51AE40
+int CGScript::Process_S_ObjectOptionSet(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectOptionSet* pCommand = static_cast<SC_ObjectOptionSet*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectOptionSet, pObj == NULL");
+        return 0;
+    }
+    switch ( pCommand->m_nOption )
+    {
+    case OPTION_NOIDLE:     pObject->m_dwUnknown464 |= kNoIdleFlag; break;
+    case OPTION_NODRAWNAME: pObject->m_dwUnknown464 |= kNoDrawNameFlag; break;
+    case OPTION_WALKSPEED:  pObject->m_movement.SetSpeed(kMotionWalk, pCommand->m_fSpeed, 1.0f, 1.0f); break;
+    case OPTION_RUNSPEED:   pObject->m_movement.SetSpeed(kMotionRun, pCommand->m_fSpeed, 1.0f, 1.0f); break;
+    case OPTION_NODRAW:     pObject->AddRenderFlags(CIObject::RENDER_HIDDEN); break;
+    case OPTION_DRAW:       pObject->RemoveRenderFlags(CIObject::RENDER_HIDDEN); break;
+    case OPTION_NOFRUSTUM:  pObject->AddRenderFlags(CIObject::RENDER_NO_CULL); break;
+    case OPTION_FRUSTUM:    pObject->RemoveRenderFlags(CIObject::RENDER_NO_CULL); break;
+    }
+    return 1;
+}
+
+// 0x51B000
+int CGScript::Process_S_ObjectEquipSet(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectEquipSet* pCommand = static_cast<SC_ObjectEquipSet*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectEquipSet, pObj == NULL");
+        return 0;
+    }
+    if ( !pObject->IsExactKindOf(&g_CICUserRuntimeClass) )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectEquipSet, pObj != GFX_RUNTIME_CLASS(CICUser)");
+        return 0;
+    }
+    CItemData* pItem = g_GlobalDataManager.FindItemDataOnDemand(pCommand->m_dwItemId);
+    const int nSlot = GetEquipSlotFromTypeId(pItem->GetRecord()->wTypeBits);
+    static_cast<CICUser*>(pObject)->SetEquipVisual(nSlot, pItem->GetRecord()->dwID, pCommand->m_byPlus);
+    pObject->RefreshModel();
+    return 1;
+}
+
+// 0x51B0A0
+int CGScript::Process_S_ObjectRelease(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectRelease* pCommand = static_cast<SC_ObjectRelease*>(pCommandBase);
+    if ( ScriptObjectRelease(pCommand->m_dwObjectId) )
+        return 1;
+    DebugLog(L"%s", L"Process_SCRObjectRelease, dwObjID == SCR_INVALID_VALUE");
+    return 0;
+}
+
+// 0x51B0E0
+int CGScript::Process_S_ObjectMoveTo(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectMoveTo* pCommand = static_cast<SC_ObjectMoveTo*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_SCRObjectMoveTo, pUser == NULL");
+        return 0;
+    }
+    pObject->m_movement.BeginMoveToPosition(MAKEWORD(pCommand->m_byRegionX, pCommand->m_byRegionZ),
+                                            &pCommand->m_vPosition);
+    pObject->TryEnterState(kStateMoving, 0);
+    return 1;
+}
+
+// 0x51B140
+int CGScript::Process_S_ObjectAniToNameDel(CScriptCommandBase* pCommandBase)
+{
+    SC_AniToNameDel* pCommand = static_cast<SC_AniToNameDel*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToNameDel, pObj == NULL");
+        return 0;
+    }
+    if ( !pCommand->m_dwAnimation )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToNameDel, dwRTAni == 0");
+        return 0;
+    }
+    ICompoundObj* pModel = pObject->m_pAnimation->m_pAnim;
+    void* pHandle = reinterpret_cast<void*>(pCommand->m_dwAnimation);
+    const int nType = pModel->GetAttachedOperationIndex(pHandle);
+    if ( nType == -1 )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToNameDel, type == ANI_INVALID");
+        return 0;
+    }
+    if ( nType == 0 )
+        pModel->QueueGeometryCommandTypeTwo(pHandle, kAnimationFade);
+    else if ( nType == 1 )
+        pModel->QueueGeometryCommandTypeFive(pHandle, kAnimationFade);
+    return 1;
+}
+
+// 0x51B1F0
+int CGScript::Process_S_ObjectAniToIndex(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectAniToIndex* pCommand = static_cast<SC_ObjectAniToIndex*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToIndex, pObj == NULL");
+        return 0;
+    }
+    if ( pCommand->m_dwAnimation == (DWORD)-1 )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToIndex, dwAni == SCR_INVALID_VALUE");
+        return 0;
+    }
+    if ( !pCommand->m_bMix )
+        pObject->ResetAnimation();
+    pObject->PlayAnimation((int)pCommand->m_dwAnimation, kAnimationFade, kAnimationFade, 0, pCommand->m_fBlend, 1.0f);
+    return 1;
+}
+
+// 0x51B280
+int CGScript::Process_S_ObjectAniToIndexDel(CScriptCommandBase* pCommandBase)
+{
+    SC_AniToNameDel* pCommand = static_cast<SC_AniToNameDel*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToIndexDel, pObj == NULL");
+        return 0;
+    }
+    if ( pCommand->m_dwAnimation == (DWORD)-1 )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToIndexDel, dwAni == SCR_INVALID_VALUE");
+        return 0;
+    }
+    pObject->SetAnimationOption((int)pCommand->m_dwAnimation, 0);
+    return 1;
+}
+
+// 0x51B2E0
+int CGScript::Process_S_ObjectAniStopAll(CScriptCommandBase* pCommandBase)
+{
+    SC_AniToNameDel* pCommand = static_cast<SC_AniToNameDel*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniStopAll, pObj == NULL");
+        return 0;
+    }
+    pObject->ResetAnimation();
+    return 1;
+}
+
+// 0x51B330
+int CGScript::Process_S_ObjectTurn(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectTurn* pCommand = static_cast<SC_ObjectTurn*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_SCRObjectTurn, pUser == NULL");
+        return 0;
+    }
+    const float fHeading = (float)(pCommand->m_fDegrees * kDegreesToRadians);
+    if ( !pObject->m_movement.bCorrecting )
+        pObject->m_movement.TurnTowards(fHeading, 0);
+    pObject->m_movement.SetTargetHeading(fHeading);
+    if ( pCommand->m_bWithPlayer == 1 && g_pLocalPlayer )
+    {
+        CICharactor* pDisplay = g_pLocalPlayer->GetDisplayCharacter();
+        const float fPlayerHeading = (float)(pCommand->m_fDegrees * kDegreesToRadians);
+        if ( !pDisplay->m_movement.bCorrecting )
+            pDisplay->m_movement.TurnTowards(fPlayerHeading, 0);
+        pDisplay->m_movement.SetTargetHeading(fPlayerHeading);
+    }
+    return 1;
+}
+
+// 0x51B410
+int CGScript::Process_S_ObjectMotionState(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectMotionState* pCommand = static_cast<SC_ObjectMotionState*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_SCRObjectMotionState, pChar == NULL");
+        return 0;
+    }
+    switch ( pCommand->m_byState )
+    {
+    case 0: pObject->SetMotionMode(0); break;
+    case 1: pObject->SetMotionMode(2); break;
+    case 2: pObject->SetMotionMode(3); break;
+    case 3: pObject->SetMotionMode(4); break;
+    }
+    return 1;
+}
+
+// 0x51EEA0
+int CGScript::Process_S_ObjectAniToName(CScriptCommandBase* pCommandBase)
+{
+    SC_ObjectAniToName* pCommand = static_cast<SC_ObjectAniToName*>(pCommandBase);
+    CICharactor* pObject = GetScriptObject(pCommand->m_dwObjectId);
+    if ( !pObject )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToName, pObj == NULL");
+        return 0;
+    }
+    void* pPrimitive = GetPrimAni(pCommand->m_strAnimation);
+    if ( !pPrimitive )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToName, pPrimAni == NULL");
+        return 0;
+    }
+    if ( !pCommand->m_bMix )
+        pObject->ResetAnimation();
+    ICompoundObj* pModel = pObject->m_pAnimation->m_pAnim;
+    void* pHandle = pModel->SetGeometryAnimation(1, pPrimitive);
+    SetAnimationHandle(pCommand->m_strAnimation, pHandle);
+    const int nType = pModel->GetAttachedOperationIndex(pHandle);
+    if ( nType == -1 )
+    {
+        DebugLog(L"%s", L"Process_S_ObjectAniToName, type == ANI_INVALID");
+        return 0;
+    }
+    if ( nType == 0 )
+        pModel->QueueGeometryCommandTypeZero(pHandle, 1.0f, kAnimationFade, pCommand->m_fBlend, 0);
+    else if ( nType == 1 )
+        pModel->QueueGeometryCommandTypeOne(pHandle, kAnimationFade, kAnimationFade, pCommand->m_fBlend, 0);
     return 1;
 }

@@ -14,6 +14,7 @@ class CStringLineReaderW;
 class IFileManager;
 class CIEntity;
 class CIObject;
+class CICharactor;
 class CIFWnd;
 class CCameraWorking;
 struct sIFStaticFade;
@@ -118,6 +119,50 @@ public:
     // 0x520580: entering the area strArea ("EUROP_CONSTANTINOPLE": the Europe intro objects). 1.
     int   HandleRegionTransition(const LString& strArea);
 
+    // 0x51AA50: the script character dwObjectId; NULL (logged) when there is none.
+    CICharactor* GetScriptObject(DWORD dwObjectId);
+    // 0x51AAC0: the window dwId; NULL (logged) when there is none.
+    CIFWnd* GetIFWnd(DWORD dwId);
+    // 0x51AB30: forget the window dwId (logged when there is none).
+    void  ReleaseIFWnd(DWORD dwId);
+    // 0x51ABA0: remove the script character dwObjectId from the world and the script. FALSE (logged)
+    // when there is none.
+    BOOL  ScriptObjectRelease(DWORD dwObjectId);
+    // 0x51D3E0: the animation primitive of the loaded animation file strName; NULL when not loaded.
+    void* GetPrimAni(const LWString& strName);
+    // 0x51D4D0: the animation handle of the loaded animation file strName; NULL when not loaded.
+    void* FindAnimationHandle(const LWString& strName);
+    // 0x51D5C0: remember pHandle as the animation handle of the loaded animation file strName.
+    void  SetAnimationHandle(const LWString& strName, void* pHandle);
+    // 0x5203E0: load the animation file strName once (through the resource manager); its primitive.
+    void* LoadAnimation(const LWString& strName);
+
+    // --- the parse handlers (the function table's "<token>" entries) ---
+    void  Parse_S_ObjectRelease(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);       // 0x522280
+    void  Parse_S_ObjectMoveTo(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);        // 0x522370
+    void  Parse_S_ObjectTurn(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);          // 0x5225A0
+    void  Parse_S_ObjectMotionState(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);   // 0x522720
+    void  Parse_S_ObjectOptionSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x521520
+    void  Parse_S_ObjectEquipSet(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);      // 0x526E50
+    void  Parse_S_ObjectAniToName(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);     // 0x526FD0
+    void  Parse_S_ObjectAniToNameDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);  // 0x5272A0
+    void  Parse_S_ObjectAniToIndex(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x5274D0
+    void  Parse_S_ObjectAniToIndexDel(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators); // 0x527730
+    void  Parse_S_ObjectAniStopAll(CScriptCommandBase** ppCommand, CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators);    // 0x527900
+
+    // --- the execute handlers (the function table's "Process_<token>" entries; see PFN_SCRIPT_PROCESS) ---
+    int   Process_S_ObjectOptionSet(CScriptCommandBase* pCommand);       // 0x51AE40
+    int   Process_S_ObjectEquipSet(CScriptCommandBase* pCommand);        // 0x51B000
+    int   Process_S_ObjectRelease(CScriptCommandBase* pCommand);         // 0x51B0A0
+    int   Process_S_ObjectMoveTo(CScriptCommandBase* pCommand);          // 0x51B0E0
+    int   Process_S_ObjectAniToNameDel(CScriptCommandBase* pCommand);    // 0x51B140
+    int   Process_S_ObjectAniToIndex(CScriptCommandBase* pCommand);      // 0x51B1F0
+    int   Process_S_ObjectAniToIndexDel(CScriptCommandBase* pCommand);   // 0x51B280
+    int   Process_S_ObjectAniStopAll(CScriptCommandBase* pCommand);      // 0x51B2E0
+    int   Process_S_ObjectTurn(CScriptCommandBase* pCommand);            // 0x51B330
+    int   Process_S_ObjectMotionState(CScriptCommandBase* pCommand);     // 0x51B410
+    int   Process_S_ObjectAniToName(CScriptCommandBase* pCommand);       // 0x51EEA0
+
     // 0x51CBE0 (cdecl): the function table's entry for strName (both handlers NULL when it is missing).
     static UScriptFunction FindScriptFunction(const LWString& strName);
     // 0x507E40 (stdcall): the UTF-16 file strPath from pFileManager into a new buffer *ppszText of
@@ -136,27 +181,28 @@ public:
     void  SpawnEuropeIntroObjects();            // 0x51DEA0
 
 public:
-    // A loaded animation of the script (S_ObjectAniToName): its id and the animation primitive
-    // (released through the resource manager by ClearAll).
+    // A loaded animation file of the script (S_ObjectAniToName): the animation handle of its last play
+    // (ICompoundObj::SetGeometryAnimation) and the animation primitive (released through the resource
+    // manager by ClearAll).
     struct SAnimation
     {
-        DWORD dwId;
+        void* pHandle;
         void* pPrimitive;
     };
 
     DWORD  m_dwFlags;                               // +0x084 bit 0: the camera follows the camera track
     BYTE   m_bGameStateSaved;                       // +0x088 SaveGameData ran (the destructor restores)
     BYTE   abyPad089[3];
-    LHashMap<LWString, SAnimation>::Type m_hashAnimations;   // +0x08C the animations by name
+    LHashMap<LString, SAnimation>::Type m_hashAnimations;    // +0x08C the animation files by name
     LList<DWORD>::Type m_lstScriptObjKeys;          // +0x0B4 the script objects (CICScriptObjManager keys)
     DWORD  m_dwNextObjectId;                        // +0x0C0 the id RegisterObjectName hands out next
     LHashMap<LWString, DWORD>::Type m_hashObjectNames;       // +0x0C4 the object names -> ids
-    LMap<DWORD, CIEntity*>::Type m_mapEffects;      // +0x0EC the effects by id (removed through the
-                                                    //        entity manager)
+    LMap<DWORD, CICharactor*>::Type m_mapObject;    // +0x0EC the script characters by id (removed
+                                                    //        through the entity manager)
     LMap<DWORD, DWORD>::Type m_map0F8;              // +0x0F8 (only emptied by the destructor)
     LMap<DWORD, DWORD>::Type m_mapScriptObjects;    // +0x104 the script objects by id (manager keys)
     LMap<DWORD, CScriptCommandBase*>::Type m_mapDeferredCommands;   // +0x110 owned commands kept by id
-    LMap<DWORD, CIFWnd*>::Type m_mapTextBoxes;      // +0x11C the text boxes by id (child windows)
+    LMap<DWORD, CIFWnd*>::Type m_mapIFWnd;          // +0x11C the windows by id (child windows)
     LMap<DWORD, DWORD>::Type m_mapStopEffects;      // +0x128 the stop effects by id (entity ids, -1:
                                                     //        none; finished by ClearAll)
     DWORD  m_dwScriptTimeMs;                        // +0x134 the script time
@@ -206,11 +252,11 @@ C_ASSERT(offsetof(CGScript, m_hashAnimations)      == 0x08C);
 C_ASSERT(offsetof(CGScript, m_lstScriptObjKeys)    == 0x0B4);
 C_ASSERT(offsetof(CGScript, m_dwNextObjectId)      == 0x0C0);
 C_ASSERT(offsetof(CGScript, m_hashObjectNames)     == 0x0C4);
-C_ASSERT(offsetof(CGScript, m_mapEffects)          == 0x0EC);
+C_ASSERT(offsetof(CGScript, m_mapObject)           == 0x0EC);
 C_ASSERT(offsetof(CGScript, m_map0F8)              == 0x0F8);
 C_ASSERT(offsetof(CGScript, m_mapScriptObjects)    == 0x104);
 C_ASSERT(offsetof(CGScript, m_mapDeferredCommands) == 0x110);
-C_ASSERT(offsetof(CGScript, m_mapTextBoxes)        == 0x11C);
+C_ASSERT(offsetof(CGScript, m_mapIFWnd)            == 0x11C);
 C_ASSERT(offsetof(CGScript, m_mapStopEffects)      == 0x128);
 C_ASSERT(offsetof(CGScript, m_dwScriptTimeMs)      == 0x134);
 C_ASSERT(offsetof(CGScript, m_lstParsed)           == 0x138);
