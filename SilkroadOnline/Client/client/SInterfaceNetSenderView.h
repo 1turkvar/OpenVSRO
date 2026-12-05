@@ -48,6 +48,10 @@ struct SInterfaceNetSenderView
     // 0x81C5B0 (index SendActionRequestSubtype5): request 0x7074 {1, 5, dwSlot, [dwArg,] 0}, the answer of
     // the silk-mall item cancel box (MSGBOX_SILKMALL_ITEM_CANCEL) for the item dwSlot.
     void SendSilkMallItemCancel(DWORD dwSlot, DWORD dwArg);
+    // 0x81CAD0 (index SendPartyLeaveRequest): request 0x7061 (no body), leave the party.
+    void SendPartyLeaveRequest();
+    // 0x81CB70 (index SendPartyBanRequest): request 0x7063 {dwPlayerId}, the leader bans a member.
+    void SendPartyBanRequest(DWORD dwPlayerId);
     // 0x81CC30 / 0x81CD20: request 0x3080, accept {1, 1} / refuse {2, text 0x2C0C} the party invitation.
     void SendPartyInviteAccept();
     void SendPartyInviteRefuse();

@@ -1,5 +1,6 @@
 #include "NavMesh_new/RegionManagerBody.h"   // IRegionManager / g_pRegionManager (winsock2.h before windows.h)
 #include "CIFMainPopup.h"
+#include "CIFParty.h"
 #include "CIFEquipment.h"
 #include "CIFInventory.h"
 #include "CGInterface.h"
@@ -2639,9 +2640,6 @@ extern int (__thiscall* CGlobalDataManager_CollectAvailableQuests)(CGlobalDataMa
                                                                    int nMax);   // 0x940210
 // CIFTimerSummonedMob (151): start the countdown.
 extern void (__thiscall* CIFTimerSummonedMob_StartCountdown)(CIFWnd* pWnd, int nSeconds);   // 0x7BC710
-// CIFParty (the main popup's fifth panel): control 21 and the settings dialog.
-extern void (__thiscall* CIFParty_SetCtrl21Visible)(CGWnd* pParty, BYTE bVisible);   // 0x6D5AB0
-extern void (__thiscall* CIFParty_DestroySettingsDialog)(CGWnd* pParty);             // 0x6D5AF0
 // CIFPartyMatch (130): a join request window is open (owner free in the index).
 extern bool (__thiscall* IsJoinProgressWndOpen)(CIFWnd* pWnd);   // 0x732AE0
 // The enchant window (NIF 168): its tab page (+0x798) and socket window (+0x79C).
@@ -2967,8 +2965,8 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
         m_windows.FindValueByKey(WND_PARTY_MATCH, true)->SetVisible(1);
         LiftTradeWindow(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
         OnWndToggled(m_windows.FindValueByKey(WND_PARTY_MATCH, true));
-        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 0);
-        CIFParty_DestroySettingsDialog(GetMainPopup()->GetPartyWnd());
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(0);
+        GetMainPopup()->GetPartyWnd()->DestroySettingsDialog();
         return;
     }
     if ( !pWnd || IsJoinProgressWndOpen(pWnd) )
@@ -2979,7 +2977,7 @@ void CGInterface::TogglePartyMatchWnd(BYTE bOpen)
     // The original copies the local character's registration entry and tests its first byte: no own
     // registration shows control 21 of the party panel again.
     if ( !(BYTE)g_charDependentData.m_partyReg.m_entry.dwRegId )
-        CIFParty_SetCtrl21Visible(GetMainPopup()->GetPartyWnd(), 1);
+        GetMainPopup()->GetPartyWnd()->SetSettingsButtonEnabled(1);
 }
 
 // 0x79DF10
@@ -4843,8 +4841,6 @@ void CGInterface::ToggleNpcTradeWnd(int nNpcKind, BYTE bOpen)
 extern void  (__thiscall* CGlobalDataManager_NotifyKind7)(CGlobalDataManager* pData, DWORD dwCommandId); // 0x8CBB00
 // 0x9E18F0 (free, index FindNearestItemId): the GID of the nearest dropped item (0: none).
 extern DWORD (__cdecl* FindNearestItemId)();                                                         // 0x9E18F0
-// 0x6D5970 (free, index SyncPartySetting): the party panel (main popup panel 72) re-sends its setting.
-extern void  (__thiscall* CIFParty_SyncPartySetting)(CGWnd* pPartyPanel);                            // 0x6D5970
 // 0x78F700 (CGInterface, index SendPacket7402Byte): send the name effect flags byNameEffects.
 extern void  (__thiscall* CGInterface_SendNameEffects)(CGInterface* pInterface, BYTE byNameEffects); // 0x78F700
 // 0x7FDAA0 (CIFMagicStateBoard, inline GetItemStateMap): the item states of the board (window 22).
@@ -4996,7 +4992,7 @@ void CGInterface::OnHotkeyCommand(int /*nUnused*/, DWORD dwCommandId)
         g_InterfaceNetSender.SendExchangeRequest(0);
         break;
     case HOTKEY_PARTY_SETTING:
-        CIFParty_SyncPartySetting(GetMainPopup()->GetPartyWnd());
+        GetMainPopup()->GetPartyWnd()->OnInviteButton();
         break;
     case HOTKEY_PICK_UP_ITEM:
     {

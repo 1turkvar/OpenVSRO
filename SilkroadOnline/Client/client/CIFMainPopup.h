@@ -8,6 +8,7 @@ struct SSkillWndView;
 class CIFInventory;
 class CIFEquipment;
 class CIFAction;
+class CIFParty;
 
 // CIFMainPopup (RTTI .?AVCIFMainPopup@@, IFMainPopup.cpp): the main popup of the game interface
 // (control 25 of CGInterface, resinfo\ifmainpopup.txt). It hosts the character panels - the inventory
@@ -117,7 +118,7 @@ public:
     CIFEquipment*   GetEquipment();         // 0x6A1D50 (71)
     SSkillWndView*  GetSkillWnd();          // 0x6A1D80 (73, CIFSkill)
     CIFAction*      GetActionWnd();         // 0x6A1DB0 (74)
-    CIFWnd*         GetPartyWnd();          // 0x6A1DE0 (72, CIFParty)
+    CIFParty*       GetPartyWnd();          // 0x6A1DE0 (72)
     CIFWnd*         GetPlayerInfoWnd();     // 0x6A1E10 (75)
     CIFWnd*         GetQuestWnd();          // 0x6A1E40 (76)
     CIFWnd*         GetApprenticeShipWnd(); // 0x6A1E70 (77)
@@ -127,7 +128,7 @@ public:
     CIFEquipment*   m_pEquipment;           // +0x7C0 control 71
     CIFWnd*         m_pSkillWnd;            // +0x7C4 control 73 (CIFSkill)
     CIFWnd*         m_pActionWnd;           // +0x7C8 control 74 (CIFAction)
-    CIFWnd*         m_pPartyWnd;            // +0x7CC control 72 (CIFParty)
+    CIFParty*       m_pPartyWnd;            // +0x7CC control 72
     CIFWnd*         m_pPlayerInfoWnd;       // +0x7D0 control 75
     CIFWnd*         m_pQuestWnd;            // +0x7D4 control 76
     CIFWnd*         m_pApprenticeShipWnd;   // +0x7D8 control 77

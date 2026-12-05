@@ -29646,3 +29646,42 @@ sro_client	0x6764e0	sub_6764E0	CIFPopupWnd::ClearPopupEntries
 sro_client	0x55dea0	sub_55DEA0	CIFPopupWnd::StackPopupChildren
 sro_client	0x55dbd0	sub_55DBD0	CIFPopupWnd::PlacePopupWithinFrame
 sro_client	0x55df50	sub_55DF50	CIFPopupWnd::SetPopupAnchor
+sro_client	0x6d72a0	sub_6D72A0	CIFPartySlot::CIFPartySlot
+sro_client	0x6d7b20	sub_6D7B20	CIFPartySlot::~CIFPartySlot
+sro_client	0x6d7d60	sub_6D7D60	CIFPartySlot::~CIFPartySlot (scalar deleting, vslot 2)
+sro_client	0x6d7460	sub_6D7460	CIFPartySlot::~CIFPartySlot (CTextBoard thunk, compiler)
+sro_client	0x6d7480	sub_6D7480	CIFPartySlot::CreateObject
+sro_client	0x6d7270	sub_6D7270	CIFPartySlot::DestroyObject
+sro_client	0x6d72e0	sub_6D72E0	CIFPartySlot::GetClassMetadataAddress (vslot 0)
+sro_client	0x6d7470	sub_6D7470	CIFPartySlot::GetClassMetadataValue (vslot 1)
+sro_client	0x6d7290	sub_6D7290	CIFPartySlot::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6d7be0	sub_6D7BE0	CIFPartySlot::OnCreate (vslot 10)
+sro_client	0x6d72f0	sub_6D72F0	CIFPartySlot::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6d74f0	sub_6D74F0	CIFPartySlot::OnBanButton
+sro_client	0x6d7520	sub_6D7520	CIFPartySlot::Reset
+sro_client	0x6d7680	sub_6D7680	CIFPartySlot::SetMember
+sro_client	0x6d5920	sub_6D5920	CIFParty::CIFParty
+sro_client	0x6d6560	sub_6D6560	CIFParty::~CIFParty
+sro_client	0x6d6fa0	sub_6D6FA0	CIFParty::~CIFParty (scalar deleting, vslot 2)
+sro_client	0x6d5b20	sub_6D5B20	CIFParty::~CIFParty (CTextBoard thunk, compiler)
+sro_client	0x6d5b40	sub_6D5B40	CIFParty::CreateObject
+sro_client	0x6d58a0	sub_6D58A0	CIFParty::DestroyObject
+sro_client	0x6d5950	sub_6D5950	CIFParty::GetClassMetadataAddress (vslot 0)
+sro_client	0x6d5b30	sub_6D5B30	CIFParty::GetClassMetadataValue (vslot 1)
+sro_client	0x6d58d0	sub_6D58D0	CIFParty::GetSharedDispatchMetadata (vslot 3)
+sro_client	0x6d58e0	sub_6D58E0	CIFParty::ReturnMinusOneForArgument (vslot 4)
+sro_client	0x6d6fc0	sub_6D6FC0	CIFParty::OnCreate (vslot 10)
+sro_client	0x6d5ca0	sub_6D5CA0	CIFParty::UpdateChildrenAndOrder (vslot 12)
+sro_client	0x6d5960	sub_6D5960	CIFWnd::DispatchEnabledPhases (CIFParty vslot 13 thunk, compiler)
+sro_client	0x6d5970	sub_6D5970	CIFParty::OnInviteButton
+sro_client	0x6d59f0	sub_6D59F0	CIFParty::OnPartyMatchButton
+sro_client	0x6d5a00	sub_6D5A00	CIFParty::OnLeaveButton
+sro_client	0x6d5a40	sub_6D5A40	CIFParty::OnMemberButton
+sro_client	0x6d5ab0	sub_6D5AB0	CIFParty::SetSettingsButtonEnabled
+sro_client	0x6d5af0	sub_6D5AF0	CIFParty::DestroySettingsDialog
+sro_client	0x6d5ef0	sub_6D5EF0	CIFParty::UpdatePartySettingText
+sro_client	0x6d61e0	sub_6D61E0	CIFParty::OpenSettingsDialog
+sro_client	0x6d6470	sub_6D6470	CIFParty::OnSettingsDialogClosed
+sro_client	0x6d6620	sub_6D6620	CIFParty::OnSettingsButton
+sro_client	0x6d6640	sub_6D6640	CIFParty::RefreshParty
+sro_client	0x6d6d00	sub_6D6D00	CIFParty::ClearParty

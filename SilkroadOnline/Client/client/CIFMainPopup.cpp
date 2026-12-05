@@ -1,6 +1,7 @@
 #include "CIFMainPopup.h"
 #include "CIFInventory.h"
 #include "CIFEquipment.h"
+#include "CIFParty.h"
 #include "CIFButton.h"                          // AddButtonFlags
 #include "CGame.h"                              // GetCurrentDisplayConfig
 #include "SDisplayConfig.h"
@@ -117,7 +118,7 @@ char CIFMainPopup::OnCreate(int nParam)
     m_pEquipment         = static_cast<CIFEquipment*>(m_resource.FindValueByKey(PANEL_EQUIPMENT, true));
     m_pSkillWnd          = m_resource.FindValueByKey(PANEL_SKILL, true);
     m_pActionWnd         = m_resource.FindValueByKey(PANEL_ACTION, true);
-    m_pPartyWnd          = m_resource.FindValueByKey(PANEL_PARTY, true);
+    m_pPartyWnd          = static_cast<CIFParty*>(m_resource.FindValueByKey(PANEL_PARTY, true));
     m_pPlayerInfoWnd     = m_resource.FindValueByKey(PANEL_PLAYER_INFO, true);
     m_pQuestWnd          = m_resource.FindValueByKey(PANEL_QUEST, true);
     m_pApprenticeShipWnd = m_resource.FindValueByKey(PANEL_APPRENTICESHIP, true);
@@ -333,7 +334,7 @@ CIFAction* CIFMainPopup::GetActionWnd()
 }
 
 // 0x6A1DE0
-CIFWnd* CIFMainPopup::GetPartyWnd()
+CIFParty* CIFMainPopup::GetPartyWnd()
 {
     AssertPanel(m_pPartyWnd, 306, "Mainpop\xbf\xa1 \xbc\xbc\xc6\xc3\xb5\xc8 Party\xb0\xa1 \xc0\xcc\xbb\xf3\xc7\xcf\xb4\xd9");
     return m_pPartyWnd;
