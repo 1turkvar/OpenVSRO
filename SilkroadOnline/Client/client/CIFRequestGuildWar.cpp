@@ -34,12 +34,6 @@ extern SGWndRuntimeClass g_CIFDragableAreaRuntimeClass;    // 0x00EEA6BC  CIFDra
 
 // --- unported callees ---
 #include "BSLib/Util/StringCheck.h"   // CStringCheck: the name / text filters
-// 0x824A30 (SInterfaceNetSender, index SendGuildWarRequest; unported): the guild war request.
-extern void (__thiscall* SInterfaceNetSender_SendGuildWarRequest)(SInterfaceNetSenderView* pSender,
-    const LWString* pGuildName, BYTE byVictoryPointId, DWORD dwWarPeriod, __int64 n64Gold);         // 0x824A30
-// 0x820450 (SInterfaceNetSender, index SendGuildWarResponse; unported): the answer to a received request.
-extern void (__thiscall* SInterfaceNetSender_SendGuildWarResponse)(SInterfaceNetSenderView* pSender,
-    DWORD dwOverlappedJobId, DWORD dwSenderJid, BYTE bAccept);                                       // 0x820450
 #include "TextUtil.h"   // FormatInt / FormatInt64Grouped / WStringLessNoCase
 
 namespace
@@ -679,11 +673,11 @@ void CIFRequestGuildWar::OnButtonClicked()
         const DWORD dwSenderJid = GetParam(s_szParamSenderJid);
         if ( bOk )
         {
-            SInterfaceNetSender_SendGuildWarResponse(&g_InterfaceNetSender, dwJobId, dwSenderJid, 1);
+            g_InterfaceNetSender.SendGuildWarResponse(dwJobId, dwSenderJid, 1);
         }
         else
         {
-            SInterfaceNetSender_SendGuildWarResponse(&g_InterfaceNetSender, dwJobId, dwSenderJid, 0);
+            g_InterfaceNetSender.SendGuildWarResponse(dwJobId, dwSenderJid, 0);
             const LWString strOwnGuild(g_charDependentData.GetGuild()->strName);
             wchar_t szText[256];
             swprintf_s(szText, 256, g_TextStringManager.GetText(s_szWarRefusal)->c_str(), strOwnGuild.c_str());
@@ -696,8 +690,7 @@ void CIFRequestGuildWar::OnButtonClicked()
     {
         const BYTE byVictoryPointId = (BYTE)GetParam(s_szParamVictoryPoint);
         const DWORD dwPeriod = GetParam(s_szParamWarPeriod);
-        SInterfaceNetSender_SendGuildWarRequest(&g_InterfaceNetSender, &m_strGuildName, byVictoryPointId, dwPeriod,
-                                                m_n64Gold);
+        g_InterfaceNetSender.SendGuildWarRequest(&m_strGuildName, byVictoryPointId, dwPeriod, m_n64Gold);
     }
     g_pCGInterface->ToggleRequestGuildWarWnd(0, 0);
 }

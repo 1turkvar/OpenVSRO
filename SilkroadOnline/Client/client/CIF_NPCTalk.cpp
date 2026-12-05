@@ -2576,7 +2576,7 @@ char CIF_NPCTalk::OnSelectOption()
         break;
 
     case OPTION_PARTY_SUMMON:
-        g_InterfaceNetSender.SendPartySummonRequest(dwNpcId);
+        g_InterfaceNetSender.SendPartySummonByNpc(dwNpcId);
         break;
 
     case OPTION_DUNGEON_EXIT:

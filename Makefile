@@ -1879,6 +1879,7 @@ CL_OBJS = \
 	$(CL_OBJ)\SilkroadOnline\Client\client\PrimAniGroup.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CTextStringManager.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\TextUtil.obj \
+	$(CL_OBJ)\SilkroadOnline\Client\client\InterfaceNetSender.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\ScreenPrimitives.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgr.obj \
 	$(CL_OBJ)\SilkroadOnline\Client\client\CAlchemyMgrDecompAccessory.obj \
