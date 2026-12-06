@@ -410,8 +410,8 @@ BOOL CWFileManager::GetRootDirectory(char* pszOut)
 // 0x1000C05A
 void CWFileManager::ConvertFindData(FM_FIND_DATA* pData)
 {
-    // Forward byte copy in the original: a name of 91+ characters runs on into findData itself
-    // (its first fields, read below, are then overwritten) - kept as is.
+    // BUG(GFX-008): forward byte copy in the original: a name of 91+ characters runs on into
+    // findData itself (its first fields, read below, are then overwritten) - kept as is.
     memmove(pData->szName, pData->findData.cFileName, strlen(pData->findData.cFileName) + 1);
 
     pData->qwDataPos = 0;

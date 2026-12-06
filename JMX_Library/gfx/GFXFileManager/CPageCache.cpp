@@ -74,7 +74,7 @@ BOOL CPageCache::FlushDirty()
 SCachePage* CPageCache::AcquirePage(int nIndex)
 {
     SCachePage* pPage;
-    // "<=" as the original: the cache holds up to m_nLimit + 1 pages.
+    // BUG(GFX-007): "<=" as the original: the cache holds up to m_nLimit + 1 pages.
     if (m_lru.size() <= (size_t)m_nLimit)
     {
         pPage = new SCachePage;

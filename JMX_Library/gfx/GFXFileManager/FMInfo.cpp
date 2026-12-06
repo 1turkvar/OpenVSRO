@@ -20,6 +20,8 @@ SFMInfo* RegisterFMInfo(const char* pszContainerName)
     // Counted also when the table is full.
     ++g_nFMInfoCount;
 
+    // BUG(GFX-002): a full table returns NULL; the callers keep it unchecked as m_pInfo and the
+    // first file open dereferences it. Entries of a process that died are never freed.
     int nIndex = 0;
     while (g_FMInfo[nIndex].bUsed)
     {
@@ -34,7 +36,7 @@ SFMInfo* RegisterFMInfo(const char* pszContainerName)
     pInfo->adwReserved[0] = 0;
     pInfo->adwReserved[1] = 0;
     pInfo->qwBytesTransferred = 0;
-    // nOpenFiles keeps the value of the previous user of the entry.
+    // BUG(GFX-003): nOpenFiles keeps the value of the previous user of the entry.
     strcpy(pInfo->szName, pszContainerName);
     GetLocalTime(&pInfo->stOpened);
     pInfo->dwProcessId = GetCurrentProcessId();

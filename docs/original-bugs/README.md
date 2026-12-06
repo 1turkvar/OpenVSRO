@@ -103,6 +103,19 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FWUTIL-005](FWUTIL-005.md) | Monitor | minor | The monitor thread handle is never closed; a stale stop event is kept |
 | [FWUTIL-006](FWUTIL-006.md) | Date/time | crash | `CDateTime` getters dereference NULL when `localtime` rejects the time |
 | [FWUTIL-007](FWUTIL-007.md) | Date/time | wrong | Local smalldatetime ignores daylight saving time |
+| [GFX-001](GFX-001.md) | GFXFileManager | crash | `InitExePath` copies the whole command line into a MAX_PATH buffer; long command lines crash the host |
+| [GFX-002](GFX-002.md) | GFXFileManager | crash | A full shared container table leaves `m_pInfo` NULL; the first file open writes through it |
+| [GFX-003](GFX-003.md) | GFXFileManager | minor | The shared open-file counter drifts (`OpenFindData` does not count; slots are not reset) |
+| [GFX-004](GFX-004.md) | GFXFileManager | wrong | `OpenFindData` leaves an uninitialised open-file entry behind when it refuses a record |
+| [GFX-005](GFX-005.md) | GFXFileManager | minor | `OpenFile` reports an unknown access mode as a missing folder |
+| [GFX-006](GFX-006.md) | GFXFileManager | crash | `GetFileName` picks the name by the current lock state; garbage or freed name pointer |
+| [GFX-007](GFX-007.md) | GFXFileManager | minor | The page cache holds one page more than its limit |
+| [GFX-008](GFX-008.md) | GFXFileManager | wrong | Plain file system find: a name of 91+ characters overwrites the attributes, times and size |
+| [GFX-009](GFX-009.md) | GFXFileManager | minor | `ImportFile` leaks the source file handle when the target exists and overwrite is off |
+| [GFX-010](GFX-010.md) | GFXFileManager | wrong | Import/ExportDirectory with overwrite copy into `<name>\<name>` when the directory exists |
+| [GFX-011](GFX-011.md) | GFXFileManager | minor | The file dialog shows files below 25 bytes as 0 KB |
+| [GFX-012](GFX-012.md) | GFXFileManager | minor | RemoveDirectory and SetCurrentDirectory error texts state the opposite of the failed check |
+| [GFX-013](GFX-013.md) | GFXFileManager | minor | A `MakeDirectoryPath` error text is cut short |
 | [GW-001](GW-001.md) | Gateway | crash | Unknown shard ID in 0x6105 writes through a NULL pointer (any handshaked client) |
 | [GW-002](GW-002.md) | Gateway | wrong | One shard without an AgentServer ends the shard map build |
 | [GW-003](GW-003.md) | Gateway | crash | Failed `_PrivilegedIP` load frees the module version lists twice |

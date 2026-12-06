@@ -91,7 +91,7 @@ static void FillFileList()
         if (!(findData.byType & PACK_OBJ_DIRECTORY))
         {
             g_FMFile.InsertItem(nItem, findData.szName);
-            // Original: below 1 KB the size is rounded with + 999 (not + 1023).
+            // BUG(GFX-011): below 1 KB the size is rounded with + 999 (not + 1023).
             DWORD dwSize = findData.dwSize;
             if (dwSize < 0x400)
                 wsprintfA(szText, "%d KB ", (dwSize + 999) >> 10);

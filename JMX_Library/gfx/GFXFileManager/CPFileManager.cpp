@@ -241,6 +241,7 @@ BOOL CPFileManager::RemoveDirectory(const char* pszName)
 {
     if (!m_bWritable)
     {
+        // BUG(GFX-012): the text states the opposite of the failed check.
         // "Opened in write mode... RemoveDirectory is not possible." (sic: shown for read mode)
         const char* pszText = "\xbe\xb2\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 RemoveDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
         if (m_pfnCallback == NULL || !m_pfnCallback(1, pszText, "false"))
@@ -304,6 +305,7 @@ BOOL CPFileManager::SetCurrentDirectory(const char* pszName)
 {
     if (m_bLocked)
     {
+        // BUG(GFX-012): the text states the opposite of the failed check.
         // "Folder LOCK is not set but SetCurrentDirectory was tried." (sic: shown while locked)
         const char* pszText = "\xc6\xfa\xb4\xf5 LOCK \xc0\xcc \xb0\xc9\xb7\xc1 \xc0\xd6\xc1\xf6 \xbe\xca\xb4\xc2\xb5\xa5 SetCurrentDirectory \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
         if (m_pfnCallback == NULL || !m_pfnCallback(1, pszText, "false"))
@@ -482,7 +484,7 @@ BOOL CPFileManager::MakeDirectoryPath(const char* pszPath)
             }
             if (findData.byType != PACK_OBJ_FILE)
             {
-                // "Of the same name ... did." (sic: the original text is cut)
+                // BUG(GFX-013): "Of the same name ... did." - the original text is cut.
                 pszText = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7  \xc7\xdf\xb4\xd9.";
                 break;
             }
@@ -1323,8 +1325,8 @@ int CPFileManager::GetOpenFileCount()
 // 0x1000B260
 HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
 {
-    // Original: the id is taken (inserted into m_openFiles) before the type is checked, so a
-    // refused record leaves an unused entry behind.
+    // BUG(GFX-004): the id is taken (inserted into m_openFiles) before the type is checked, so
+    // a refused record leaves an unused entry behind.
     int nId = NewFileId();
     if (pData->byType != PACK_OBJ_FILE)
     {
@@ -1333,7 +1335,7 @@ HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
         return INVALID_HANDLE_VALUE;
     }
 
-    // Original: neither qwDirPos is set nor m_pInfo->nOpenFiles counted (Close decrements it).
+    // BUG(GFX-003): m_pInfo->nOpenFiles is not counted (Close decrements it); qwDirPos unset.
     SOpenFile& file = m_openFiles[nId];
     file.bWrite = 0;
     file.qwEntryPos = pData->qwEntryPos;
@@ -1593,6 +1595,8 @@ BOOL CPFileManager::GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut)
     SOpenFile& file = it->second;
     if (m_bLocked)
     {
+        // BUG(GFX-006): the lock state of now, not of the open: a file opened outside this lock
+        // has no valid pszLockName (uninitialised, or a key of an earlier lock cache).
         strcpy(pszOut, file.pszLockName);
     }
     else
@@ -1794,7 +1798,7 @@ HANDLE CPFileManager::OpenFile(const std::string& strName, DWORD dwAccess, DWORD
 
     if (dwAccess != GENERIC_WRITE)
     {
-        // Original: an unknown access mode reports the "folder does not exist" text.
+        // BUG(GFX-005): an unknown access mode reports the "folder does not exist" text.
         if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
             MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
@@ -1958,8 +1962,8 @@ BOOL CPFileManager::ImportDirectory(const char* pszSrcDir, const char* pszDstDir
     SetCallback(&CPFileManager::SilentCallback);
     if (!bContentsOnly)
     {
-        // An existing directory is entered by the test itself; with bOverwrite the original then
-        // creates and enters pszName once more below it.
+        // BUG(GFX-010): an existing directory is entered by the test itself; with bOverwrite the
+        // original then creates and enters pszName once more below it.
         if (SetCurrentDirectory(pszName) && !bOverwrite)
         {
             m_pfnCallback = pfnSaved;
@@ -2031,7 +2035,7 @@ BOOL CPFileManager::ImportFile(const char* pszSrcDir, const char* pszDstDir,
 
     if (findHandle.bFound)
     {
-        // BUG: the original returns here without closing hSrc.
+        // BUG(GFX-009): the original returns here without closing hSrc.
         if (!bOverwrite)
             return FALSE;
 
@@ -2105,8 +2109,8 @@ BOOL CPFileManager::ExportDirectory(const char* pszSrcDir, const char* pszDstDir
     strcat(szDstPath, pszName);
     strcat(szDstPath, "\\");
 
-    // An existing directory is entered by the test itself; with bOverwrite the original then
-    // creates and enters pszName once more below it.
+    // BUG(GFX-010): an existing directory is entered by the test itself; with bOverwrite the
+    // original then creates and enters pszName once more below it.
     if (!::SetCurrentDirectoryA(pszDstDir) || (::SetCurrentDirectoryA(pszName) && !bOverwrite))
         return FALSE;
     ::CreateDirectoryA(pszName, NULL);
