@@ -445,8 +445,8 @@ void CCompoundObj::SetYaw(float yaw)
     float c = (float)cos((double)yaw);
     float s = (float)sin((double)yaw);
     m_pTransform->m[0]  = c;
-    m_pTransform->m[2]  = -s;
-    m_pTransform->m[8]  = s;
+    m_pTransform->m[2]  = s;    // 0xC26EB6: _13 = sin
+    m_pTransform->m[8]  = -s;   // 0xC26EC1: _31 = -sin (the Matrix44_RotationY layout)
     m_pTransform->m[10] = c;
     m_forward.x = -m_pTransform->m[8];
     m_forward.y = -m_pTransform->m[9];
