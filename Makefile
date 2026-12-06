@@ -4,6 +4,7 @@
 #   nmake servers    build all server exes (gateway download machine farm agent global shard)
 #   nmake gameserver build SR_GameServer.exe (not in "servers" yet, see the SR_GameServer block)
 #   nmake client_lib build the ported sro_client files into build\lib\sro_client.lib (no exe yet)
+#   nmake gfxfilemanager  build GFXFileManager.dll (the pack file manager DLL)
 #   nmake clean
 
 # The inference rules are batch rules (::) and /MP compiles each batch on all cores. /Z7 (debug
@@ -2923,6 +2924,58 @@ $(BIN)\Silkroad.exe: $(BIN) $(LN_OBJ)\SilkroadOnline\Client\Launcher $(LN_OBJ)\C
 	link $(LDFLAGS) /out:$@ $(LN_OBJS) $(LN_ZLIB_OBJS) $(LN_RES) $(LN_LIBS) $(LN_SYSLIBS)
 	$(MT_EMBED)
 # <<< launcher
+
+# >>> GFXFileManager.dll
+# GFXFileManager.dll (JMX_Library\gfx\GFXFileManager; Joymax build 1.0.0.7 of 2006-07-11): the
+# pack file / plain file system managers the client, the launcher and the tools load (IFileManager,
+# GFXFileManager\FileManager.h). A /MT DLL with the default std::allocator containers, so not the
+# pooled BSLib types. Code generation as the other targets, but without /D_SECURE_SCL_THROWS=1:
+# the original's checked iterators call _invalid_parameter (the substitution renames the define to
+# an unused one; nmake cannot remove a "name=value" word). The exports come from the .def
+# (ordinals 1-3); .shared is the cross-process container registry (FMInfo.cpp, read / write /
+# shared like the original's 0xD0000040 section); the manifest goes in as RT_MANIFEST 2 like the
+# original's. Imports: KERNEL32, USER32 and GDI32 only (no comctl32: the dialog's list view is
+# registered by the host process).
+GFX_OBJ = $(OBJ)\gfx
+GFX_SRC = JMX_Library\gfx\GFXFileManager
+GFX_CFLAGS = $(CFLAGS:/D_SECURE_SCL_THROWS=/D_GFX_UNUSED_SECURE_SCL_THROWS) /D_CRT_SECURE_NO_DEPRECATE
+GFX_OBJS = \
+	$(GFX_OBJ)\CPFileManager.obj \
+	$(GFX_OBJ)\CAutoSavePath.obj \
+	$(GFX_OBJ)\CPageCache.obj \
+	$(GFX_OBJ)\CAlloc.obj \
+	$(GFX_OBJ)\PackPath.obj \
+	$(GFX_OBJ)\CBlowFish.obj \
+	$(GFX_OBJ)\CWFileManager.obj \
+	$(GFX_OBJ)\FMInfo.obj \
+	$(GFX_OBJ)\FMExePath.obj \
+	$(GFX_OBJ)\IFileManager.obj \
+	$(GFX_OBJ)\FM_FILE_DIALOG.obj \
+	$(GFX_OBJ)\ILinkedNode.obj \
+	$(GFX_OBJ)\ILinkedList.obj \
+	$(GFX_OBJ)\CWin32ListCtrl.obj \
+	$(GFX_OBJ)\CFMFile.obj \
+	$(GFX_OBJ)\FileDialog.obj \
+	$(GFX_OBJ)\GFXFileManager.obj
+GFX_SYSLIBS = kernel32.lib user32.lib gdi32.lib
+
+gfxfilemanager: $(BIN)\GFXFileManager.dll
+
+$(GFX_OBJ):
+	@if not exist $@ mkdir $@
+
+{JMX_Library\gfx\GFXFileManager}.cpp{$(GFX_OBJ)}.obj::
+	cl $(GFX_CFLAGS) /Fo$(GFX_OBJ)\ /Fd$(GFX_OBJ)\ $<
+
+$(GFX_OBJ)\GFXFileManager.res: $(GFX_SRC)\GFXFileManager.rc $(GFX_SRC)\resource.h
+	rc /c949 /fo$@ $(GFX_SRC)\GFXFileManager.rc
+
+$(BIN)\GFXFileManager.dll: $(BIN) $(GFX_OBJ) $(GFX_OBJS) $(GFX_OBJ)\GFXFileManager.res \
+                           $(GFX_SRC)\GFXFileManager.def
+	link $(LDFLAGS) /DLL /DEF:$(GFX_SRC)\GFXFileManager.def /SECTION:.shared,RWS /out:$@ \
+	     $(GFX_OBJS) $(GFX_OBJ)\GFXFileManager.res $(GFX_SYSLIBS)
+	mt /nologo /manifest $@.manifest /outputresource:$@;2
+# <<< GFXFileManager.dll
 
 # >>> sro_client exe
 # sro_client.exe: the client objects (CL_OBJS, linked as objects, not through sro_client.lib, so
