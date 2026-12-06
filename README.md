@@ -21,6 +21,10 @@ installed on Windows.
 
 ## Build
 
+A step by step setup -- the portable compiler, the DirectX SDK, the keys read from your own
+original binaries, and the command line, Visual Studio, Rider and CLion builds -- is in
+[docs/INSTALL.md](docs/INSTALL.md).
+
 ```bat
 toolchain\env.cmd
 nmake

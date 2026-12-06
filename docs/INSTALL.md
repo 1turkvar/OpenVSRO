@@ -1,0 +1,301 @@
+# Install and build
+
+Everything this repository needs lives inside the repository folder: the compiler is a portable
+copy, the DirectX SDK is reached through a junction, and the machine specific paths sit in one
+generated file. Nothing is installed system wide, and no original game data is ever copied in.
+
+- [1. What you need](#1-what-you-need)
+- [2. Clone](#2-clone)
+- [3. The DirectX SDK](#3-the-directx-sdk-client-only)
+- [4. Run the setup script](#4-run-the-setup-script)
+- [5. Build from the command line](#5-build-from-the-command-line)
+- [6. Build in an IDE](#6-build-in-an-ide)
+- [7. Keys from your own binaries](#7-keys-from-your-own-binaries)
+- [8. Troubleshooting](#8-troubleshooting)
+
+---
+
+## 1. What you need
+
+| | Why | Where |
+|---|---|---|
+| **Windows 10/11, x64** | the build is x86, the tools are Windows only | — |
+| **Git** | clone the repository | <https://git-scm.com/download/win> |
+| **Python 3.8+ on `PATH` as `python`** | the Makefile calls `python` for the resource copier, and the key generators are Python | <https://www.python.org/downloads/windows/> — tick *Add python.exe to PATH* |
+| **Visual C++ 2005 SP1** | the compiler the original binaries were built with (`cl 14.00.50727.762`) | fetched into `toolchain\msvc8sp1` by the setup script — **nothing is installed** |
+| **DirectX SDK (August 2009)** | only to link `sro_client.exe` | see [step 3](#3-the-directx-sdk-client-only) |
+| **Your own original binaries** | they carry keys and resources that are not in this repository | your own legitimately obtained copy of the game |
+
+Visual Studio is **not** required to build. It is only one of the ways to drive the build, see
+[step 6](#6-build-in-an-ide).
+
+### The original binaries
+
+No original code, binary, game data or database content is in this repository, and none will be
+accepted. Four files from your own copy are read at build time (never copied in, never committed):
+
+| File | Supplies |
+|---|---|
+| `SR_GameServer.exe` | the silk data hash key of the billing calls |
+| `GatewayServer.exe` | the certification publisher key |
+| `silkroad.exe` (the launcher) | the pack file key and the launcher's dialogs, bitmaps and icons |
+| `sro_client.exe` | the client's icons, cursors, dialogs, string tables and version info |
+
+Everything still builds without them; the affected key is simply empty and the affected exe gets
+no resources. [Step 7](#7-keys-from-your-own-binaries) says what breaks at run time in each case.
+
+---
+
+## 2. Clone
+
+```bat
+git clone https://github.com/OpenVSRO/OpenVSRO
+cd OpenVSRO
+```
+
+Keep the path short and free of spaces if you can — the 2005 toolchain is old enough to dislike
+very long paths.
+
+---
+
+## 3. The DirectX SDK (client only)
+
+Needed only for `nmake client`: the client links `d3d9.lib`, `d3dx9.lib`, `dsound.lib`,
+`ddraw.lib` and `dxguid.lib`. The **headers** are already in `ThirdParty\DirectX`, so only the
+libraries come from the SDK. Server builds do not need it at all.
+
+Use the **August 2009** SDK — the same vintage as the original client:
+
+1. Download `DXSDK_Aug09.exe`: <https://archive.org/details/dxsdk_aug09>
+2. Run it and accept the licence.
+3. On the **Installation Options** page, open the dropdown next to **DirectX Symbol Files** and
+   pick *This feature will be installed on local hard drive*. The other features can stay as they
+   are.
+
+   ```
+   Install DirectX Runtime
+   DirectX Documentation
+   DirectX Samples and Source Code
+   DirectX Utilities
+   DirectX Headers and Libs          <- needed
+   DirectX Redistributable Files
+   DirectX Symbol Files              <- switch this on
+   ```
+4. Finish the install. The default location is
+   `C:\Program Files (x86)\Microsoft DirectX SDK (August 2009)`.
+
+The setup script finds it there by itself. If you installed it somewhere else, pass the folder:
+`-DxSdk "E:\SDKs\Microsoft DirectX SDK (August 2009)"`.
+
+> The June 2010 SDK also works for the libraries, but its installer fails with error **S1023** on
+> machines that have a newer Visual C++ 2010 redistributable. August 2009 avoids that.
+
+---
+
+## 4. Run the setup script
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1
+```
+
+With your own binaries — one or more folders, searched for all four files:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup.ps1 -Originals "D:\vSRO\server,D:\vSRO\client\bin"
+```
+
+What it does:
+
+| Step | Result |
+|---|---|
+| fetches the compiler | `toolchain\msvc8sp1` (~300 MB, pinned by SHA-256 and cross-checked against a second copy) |
+| finds the DirectX SDK | `toolchain\dxsdk` — a directory junction, so no absolute SDK path ends up in the build |
+| reads your originals (`-Originals`) | `*Constants.inl` next to the code that uses them |
+| writes `toolchain\local.cmd` | `DXSDK_LIB`, and `CLIENT_RES` / `LAUNCHER_RES` when the matching exe was found |
+| checks | prints the `cl` banner; it must say `14.00.50727.762` |
+
+`toolchain\env.cmd` calls `toolchain\local.cmd`, so the command line build and the IDE projects
+both see those variables. Both generated files are in `.gitignore`.
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `-DxSdk <folder>` | use this DirectX SDK instead of searching |
+| `-Originals <folder>[,<folder>...]` | folders holding your own original binaries |
+| `-SkipToolchain` | do not download the compiler |
+
+---
+
+## 5. Build from the command line
+
+```bat
+build.cmd                     the libraries
+build.cmd servers             every server exe
+build.cmd gameserver          SR_GameServer.exe
+build.cmd gfxfilemanager      GFXFileManager.dll
+build.cmd launcher            Silkroad.exe
+build.cmd client              sro_client.exe
+build.cmd clean               delete build\
+build.cmd clean gameserver    a clean SR_GameServer.exe
+```
+
+`build.cmd` puts the portable toolchain on `PATH` for that one call and runs `nmake`. Everything
+lands in `build\bin`. To run `nmake` yourself instead:
+
+```bat
+toolchain\env.cmd
+nmake gameserver
+```
+
+`toolchain\env.cmd` changes only the current shell.
+
+| Target | Builds |
+|---|---|
+| `all` (default) | the static libraries, base build and per-module builds |
+| `servers` | `gateway download machine farm agent global shard` |
+| `gameserver` | `SR_GameServer.exe` |
+| `client_lib` | the ported client files into `build\lib\sro_client.lib` |
+| `client` | `sro_client.exe` |
+| `launcher` | `Silkroad.exe` |
+| `gfxfilemanager` | `GFXFileManager.dll` |
+| `clean` | removes `build\` |
+
+> `nmake` decides what to rebuild from file timestamps, not from compiler options. After
+> generating a key include or changing a define, delete the matching folder under `build\obj`
+> (or the single `.obj`) so the file is compiled again.
+
+---
+
+## 6. Build in an IDE
+
+`OpenVSRO.sln` holds one project per nmake target:
+
+| Project | Target |
+|---|---|
+| `Libraries` | `all` |
+| `Servers` | `servers` |
+| `GameServer` | `gameserver` |
+| `GFXFileManager` | `gfxfilemanager` |
+| `Launcher` | `launcher` |
+| `Client` | `client` |
+
+They are **Makefile projects**: the IDE never compiles anything itself, it runs `build.cmd`, which
+uses the 2005 toolchain. The IDE's own compiler is irrelevant to the result — it is used only for
+code navigation and IntelliSense, from the include paths and defines in `ide\OpenVSRO.props`.
+
+### Visual Studio 2022 (and newer)
+
+1. Install the **Desktop development with C++** workload (the C++ project system; its toolset is
+   not used for the build).
+2. `File > Open > Project/Solution` → `OpenVSRO.sln`.
+3. The configuration is `Release | Win32`; there is no other one.
+4. `Build > Build Solution`, or right-click a single project → `Build`.
+5. To debug a server, right-click it → `Set as Startup Project` → `Debug > Start New Instance`.
+   The PDBs next to the exes are real: breakpoints and call stacks work.
+
+### JetBrains Rider
+
+1. Rider needs a Microsoft toolchain present for the C++ project model — the Build Tools for
+   Visual Studio are enough, no full VS install.
+2. `File > Open` → `OpenVSRO.sln`. Rider loads the same Makefile projects.
+3. Pick `Release | Win32` in the configuration dropdown and press `Build Solution`.
+4. `Run > Edit Configurations` → an *Executable* configuration pointing at `build\bin\<exe>` to
+   run or debug one of the outputs.
+
+### JetBrains CLion
+
+CLion does not read `.sln`. Open the repository folder and add a **custom build target**
+(`Settings > Build, Execution, Deployment > Custom Build Targets`) with a toolchain whose build
+tool is `build.cmd` and the target name as its argument. For CLion to accept a Visual Studio
+toolchain at all, `vcvarsall.bat` has to define `VisualStudioVersion`; the
+[SRO_DevKit notes](https://florian0.gitlab.io/sro_devkit/getting-started/supported-ides/clion/)
+describe that trick for Visual Studio 2005.
+
+### Visual Studio 2005
+
+Not needed, and not supported as a project: `.vcxproj` is a 2010-and-later format. The compiler in
+`toolchain\msvc8sp1` *is* the 2005 compiler, so if you have the 2005 IDE installed, use its
+command prompt — or just this repository's `build.cmd`, which is independent of any installed
+Visual Studio.
+
+### Visual Studio Code
+
+Add a task that runs `build.cmd`:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "gameserver", "type": "shell", "command": "build.cmd gameserver", "group": "build" }
+  ]
+}
+```
+
+---
+
+## 7. Keys from your own binaries
+
+Four generators read a value out of your own copy of an original binary and write a small
+`.inl` next to the code that uses it. The Makefile compiles the include in when the file exists.
+None of them ever prints the value, and all four outputs are in `.gitignore`.
+
+| Generator | Reads | Writes | Without it |
+|---|---|---|---|
+| `tools\gen_silk_constants.py` | `SR_GameServer.exe` | `SilkroadOnline\Server\ServerCommon\CgiSilkConstants.inl` | every silk answer is refused: *Failed to getting silk data: received md5 string is invalid* |
+| `tools\gen_certify_constants.py` | `GatewayServer.exe` | `JMX_CommonServers\GatewayServer\CertifyConstants.inl` | the certification queries send an empty publisher key |
+| `tools\gen_launcher_constants.py` | `silkroad.exe` | `SilkroadOnline\Client\Launcher\LauncherConstants.inl` | the launcher hands `GFXFileManager` an empty key and `Media.pk2` is refused |
+| `tools\gen_security_constants.py` | `GatewayServer.exe` | `JMX_Library\BSNet\security\SecurityConstants.inl` | nothing — the vSRO tables are built in; this one is only for another client version (`nmake SECURITY_CONSTANTS=1`) |
+
+`tools\setup.ps1 -Originals ...` runs the first three for you. By hand:
+
+```bat
+py tools\gen_silk_constants.py "D:\vSRO\server\SR_GameServer.exe"
+```
+
+Each script refuses a binary whose SHA-256 is not the one its addresses were taken from, and
+prints the hash it saw. That is a safety check, not a bug: a different build has the value
+somewhere else.
+
+### Resources
+
+The repository keeps no `.rc` for the client or the launcher, because their dialogs, bitmaps and
+icons are original data. `tools\copy_pe_resources.py` lifts them out of your own exe at build
+time:
+
+```bat
+nmake client   CLIENT_RES="D:\vSRO\client\bin\sro_client.exe"
+nmake launcher LAUNCHER_RES="D:\vSRO\client\bin\silkroad.exe"
+```
+
+`tools\setup.ps1 -Originals ...` puts both into `toolchain\local.cmd`, so plain `build.cmd client`
+picks them up. Without them the exes link against a minimal resource script and their dialogs
+cannot open.
+
+---
+
+## 8. Troubleshooting
+
+| Message | Cause |
+|---|---|
+| `'cl' is not recognized` | the toolchain is missing or `env.cmd` was not called — run `tools\setup.ps1`, or use `build.cmd` |
+| `nmake client needs DXSDK_LIB=<DirectX 9 SDK Lib folder>` | the setup script found no SDK: install the August 2009 SDK or pass `-DxSdk` |
+| `unexpected SR_GameServer.exe (sha256 ...)` | your copy is not the build the generator's addresses came from |
+| `LNK1104: cannot open file 'd3d9.lib'` | `DXSDK_LIB` points at a folder without the x86 libraries — it must be the SDK's `Lib\x86` |
+| the build does not pick up a new key include | `nmake` compares timestamps, not defines: delete the matching folder under `build\obj` |
+| `python is not recognized` | Python is not on `PATH` under the name `python` (the Makefile calls it for the resource copier) |
+| the toolchain download fails a SHA-256 check | the pinned archive changed upstream — do not bypass the check, open an issue |
+
+---
+
+## What you get
+
+```
+build\bin\
+    GatewayServer.exe  DownloadServer.exe  MachineManager.exe  FarmManager.exe
+    AgentServer.exe    GlobalManager.exe   SR_ShardManager.exe SR_GameServer.exe
+    GFXFileManager.dll Silkroad.exe        sro_client.exe
+```
+
+Running any of them needs your own legitimately obtained game files, database and configuration.
+This repository ships none of that.
