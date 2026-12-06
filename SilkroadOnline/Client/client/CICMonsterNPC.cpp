@@ -10,6 +10,9 @@
 #include "CIFWnd.h"                             // the quick-state windows are CIFWnd-derived
 #include "CGInterface.h"
 
+// The client links every object of the list in its constructor (auto-link flag 1, as the other entity lists).
+template <> BOOL CClassLink<CICMonsterNPC>::ms_bAutoLink = TRUE;
+
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // The runtime-class record and class id of CICMonsterNPC (data of the class registration).
 // 0x00EE77AC (registered at 0xD65670): "CICMonsterNPC", sizeof 0x7CC, base CICMonster.

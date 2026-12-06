@@ -43,6 +43,9 @@ extern SGWndRuntimeClass g_CICRideRuntimeClass;   // 0x00EF1B98  CICRide (slot 0
 #include "EquipGearByLevel.h"   // EquipGearByLevelImpl (0x9E3C40)
 #include "CGlobalDataManager.h"   // g_GlobalDataManager: the avatar character ids
 
+// The client links every object of the list in its constructor (auto-link flag 1, as the other entity lists).
+template <> BOOL CClassLink<CICMonster>::ms_bAutoLink = TRUE;
+
 
 
 // The device texture / stage-state caches and frame statistics.

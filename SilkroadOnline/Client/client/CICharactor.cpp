@@ -57,6 +57,9 @@
 #include "TypeID.h"                             // STypeID: the job-suit predicates
 #include "CIDecoAppear.h"
 
+// 0x00EC4CE4: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CICharactor>::ms_bAutoLink = TRUE;
+
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // Runtime-class records (each class's slot 0 returns its record) and CICharactor's class id.
 // 0x00EF1A5C (registered at 0xD76480): "CICharactor", sizeof 0x78C, base CIGIDObject.

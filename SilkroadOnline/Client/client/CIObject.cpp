@@ -15,6 +15,9 @@
 #include "gfx/gfxmainframe/FrameTime.h"   // g_dwElapsedTime / g_fElapsedTime / g_dwFrameTime
 #include <strsafe.h>                            // StringCchPrintfA (last: it deprecates the unsafe CRT names)
 
+// 0x00EC4B7C: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CIObject>::ms_bAutoLink = TRUE;
+
 // --- foreign globals (owned elsewhere; typed externs with their addresses) ---------------------------
 // 0x00EEF6B0 (registered at 0xD763A0): "CIObject", sizeof 0xDC, base CIEntity.
 SGWndRuntimeClass g_CIObjectRuntimeClass("CIObject", CIObject::CreateObject, CIObject::DestroyObject,

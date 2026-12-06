@@ -26,6 +26,9 @@
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwElapsedTime / g_fElapsedTime / g_nFrameTickDelta
 #include "NavPlaceMath.h"                // the free navigation helpers (0x9EC850 .. 0x9ED850)
 
+// 0x00EC5DC4: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CIDecoMoveObj>::ms_bAutoLink = TRUE;
+
 // --- foreign globals ---------------------------------------------------------------------------------------
 extern WORD g_wOriginRegionId;                  // 0x00EEF68C the region the world coordinates start in
 extern SGWndRuntimeClass g_CICUserRuntimeClass; // 0x00EF1BC0 CICUser

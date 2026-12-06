@@ -5,6 +5,9 @@
 #include "BSLib/BSDebug.h"                      // BSAssertDialog
 #include "CEntityManager.h"                     // g_pEntityManager: DeferEntityRemoval
 
+// 0x00ED7D10: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CIEntity>::ms_bAutoLink = TRUE;
+
 // 0x0110F86C (registered at 0xD78DCD): "CIEntity", sizeof 0x54, base CObjChild.
 SGWndRuntimeClass g_CIEntityRuntimeClass("CIEntity", CIEntity::CreateObject, CIEntity::DestroyObject,
                                          &g_CObjChildRuntimeClass, sizeof(CIEntity), 0);

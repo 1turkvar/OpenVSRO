@@ -4,6 +4,9 @@
 #include "EngineCommon/MemPoolManager.h"        // MemCacheAlloc / MemCacheFree
 #include "CCObjAnimation.h"
 
+// 0x00EC4D90: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CICNonuser>::ms_bAutoLink = TRUE;
+
 // The runtime-class record and class id of CICNonuser (data of the class registration).
 // 0x00EF1AA4 (registered at 0xD764E0): "CICNonuser", sizeof 0x79C, base CICharactor.
 SGWndRuntimeClass g_CICNonuserRuntimeClass("CICNonuser", CICNonuser::CreateObject, CICNonuser::DestroyObject,

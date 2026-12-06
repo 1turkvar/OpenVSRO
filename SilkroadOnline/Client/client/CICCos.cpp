@@ -28,6 +28,9 @@
 #include "CIDecoDisappear.h"
 #include "CIDecoSkill.h"
 
+// 0x00EC4C3C: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CICCos>::ms_bAutoLink = TRUE;
+
 // The runtime-class record and class id of CICCos (data of the class registration).
 // 0x00EEF6F0 (registered at 0xD76400): "CICCos", sizeof 0x838, base CICNonuser.
 SGWndRuntimeClass g_CICCosRuntimeClass("CICCos", CICCos::CreateObject, CICCos::DestroyObject,

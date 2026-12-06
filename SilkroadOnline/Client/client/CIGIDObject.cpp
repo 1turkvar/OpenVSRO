@@ -17,6 +17,9 @@
 #include "GlobalEffectManager.h"                // g_GlobalEffectManager (0x0110AF80): FindCharLodData
 #include "SSpawnPositionBlock.h"                // the 14-byte position block of the spawn packet
 
+// 0x00EC4ADC: the auto-link flag of the list is 1 in the client, so every object links itself in its constructor.
+template <> BOOL CClassLink<CIGIDObject>::ms_bAutoLink = TRUE;
+
 // --- the GID maps (IGIDObject.cpp statics) -----------------------------------------------------------
 LMap<DWORD, CIGIDObject*>::Type g_sHashGID;           // 0x00EEF5F8
 LHashMap<LWString, DWORD>::Type g_sHashGIDByName;     // 0x00EEF604
