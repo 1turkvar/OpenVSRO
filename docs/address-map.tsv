@@ -36663,3 +36663,70 @@ sro_client	0xbf88a0	sub_BF88A0	operator<<(CJArchiveFm&, const SPrimMtrlTexture&)
 sro_client	0xb3f380	sub_B3F380	AppendSystemInfo (stand-in, CSysInfo unported)
 sro_client	0xb78ee0	sub_B78EE0	XTrap_C_KeepAlive (stand-in)
 sro_client	0xb78fd0	sub_B78FD0	XTrap_CS_Step2 (stand-in)
+GFXFileManager	0x10007921	sub_10007921	CPFileManager::CloseAllFiles
+GFXFileManager	0x100069d4	sub_100069D4	CPFileManager::GetOpenFileCount
+GFXFileManager	0x1000b260	sub_1000B260	CPFileManager::OpenFindData
+GFXFileManager	0x1000bc5d	sub_1000BC5D	CPFileManager::OpenArchive
+GFXFileManager	0x1000bc16	sub_1000BC16	CPFileManager::Open
+GFXFileManager	0x1000bbaa	sub_1000BBAA	CPFileManager::OpenStub
+GFXFileManager	0x1000bbae	sub_1000BBAE	CPFileManager::QueryStub
+GFXFileManager	0x100069db	sub_100069DB	CPFileManager::CreateWriteArchive
+GFXFileManager	0x10008d6b	sub_10008D6B	CPFileManager::CreateWriteFile
+GFXFileManager	0x10007988	sub_10007988	CPFileManager::DeleteFile
+GFXFileManager	0x10007d38	sub_10007D38	CPFileManager::Close
+GFXFileManager	0x10007e82	sub_10007E82	CPFileManager::Read
+GFXFileManager	0x10007fcf	sub_10007FCF	CPFileManager::Write
+GFXFileManager	0x10008179	sub_10008179	CPFileManager::GetFileName
+GFXFileManager	0x10008320	sub_10008320	CPFileManager::GetFileSize
+GFXFileManager	0x100083c8	sub_100083C8	CPFileManager::GetFileTime
+GFXFileManager	0x100084d9	sub_100084D9	CPFileManager::SetFileTime
+GFXFileManager	0x10008613	sub_10008613	CPFileManager::Seek
+GFXFileManager	0x1000b30b	sub_1000B30B	CPFileManager::OpenFile
+GFXFileManager	0x1000b84f	sub_1000B84F	CPFileManager::OpenArchiveInternal
+GFXFileManager	0x100016fc	sub_100016FC	IFileManager::ShowFileDialog
+GFXFileManager	0x10001950	sub_10001950	IFileManager::TraverseDirectory
+GFXFileManager	0x10001994	sub_10001994	IFileManager::GetVersion
+GFXFileManager	0x1000199a	sub_1000199A	IFileManager::CheckVersion
+GFXFileManager	0x1000fd8e	sub_1000FD8E	CWin32ListCtrl::CWin32ListCtrl
+GFXFileManager	0x10010175	sub_10010175	CWin32ListCtrl::~CWin32ListCtrl
+GFXFileManager	0x1000fdff	sub_1000FDFF	CWin32ListCtrl::Attach
+GFXFileManager	0x1000fea8	sub_1000FEA8	CWin32ListCtrl::InsertColumn
+GFXFileManager	0x1000fefa	sub_1000FEFA	CWin32ListCtrl::HitTest
+GFXFileManager	0x1000ff62	sub_1000FF62	CWin32ListCtrl::OnMeasureItem
+GFXFileManager	0x1000ff70	sub_1000FF70	CWin32ListCtrl::GetItemText
+GFXFileManager	0x1000ffa1	sub_1000FFA1	CWin32ListCtrl::GetColumnImage
+GFXFileManager	0x10010191	sub_10010191	CWin32ListCtrl::OnGetDispInfo
+GFXFileManager	0x10010059	sub_10010059	CWin32ListCtrl::OnClick
+GFXFileManager	0x1001007f	sub_1001007F	CWin32ListCtrl::OnDblClick
+GFXFileManager	0x10010202	sub_10010202	CWin32ListCtrl::AddItem
+GFXFileManager	0x10010247	sub_10010247	CWin32ListCtrl::GetCellRect
+GFXFileManager	0x100103b5	sub_100103B5	CWin32ListCtrl::InsertItem
+GFXFileManager	0x10010475	sub_10010475	CWin32ListCtrl::OnDrawItem
+GFXFileManager	0x100106e2	sub_100106E2	CWin32ListCtrl::OnMessage
+GFXFileManager	0x10010744	sub_10010744	CWin32ListCtrl::DeleteAllItems
+GFXFileManager	0x100107e1	sub_100107E1	CWin32ListCtrl::Reset
+GFXFileManager	0x10001a1a	sub_10001A1A	CFMFile::CFMFile
+GFXFileManager	0x10001a3f	sub_10001A3F	CFMFile::~CFMFile
+GFXFileManager	0x1000fc74	sub_1000FC74	ILinkedNode::ILinkedNode
+GFXFileManager	0x10010399	sub_10010399	ILinkedNode::~ILinkedNode
+GFXFileManager	0x1000fd46	sub_1000FD46	ILinkedNode::ClearName
+GFXFileManager	0x1000fc98	sub_1000FC98	ILinkedNode::Init
+GFXFileManager	0x1000fce9	sub_1000FCE9	ILinkedNode::SetName
+GFXFileManager	0x10010159	sub_10010159	ILinkedList::~ILinkedList
+GFXFileManager	0x1000fd78	sub_1000FD78	ILinkedList::ClearNodes
+GFXFileManager	0x1001012d	sub_1001012D	ILinkedList::Add
+GFXFileManager	0x100100a5	sub_100100A5	ILinkedList::AppendNode
+GFXFileManager	0x100100cf	sub_100100CF	ILinkedList::GetHead
+GFXFileManager	0x100100dd	sub_100100DD	ILinkedList::Next
+GFXFileManager	0x100019fb	sub_100019FB	FM_FILE_DIALOG::FM_FILE_DIALOG
+GFXFileManager	0x1000fdf8	sub_1000FDF8	CWin32ListCtrl::~CWin32ListCtrl (body)
+GFXFileManager	0x1001036f	sub_1001036F	ILinkedNode::~ILinkedNode (body)
+GFXFileManager	0x100100ee	sub_100100EE	ILinkedList::~ILinkedList (body)
+GFXFileManager	0x1000ffca	sub_1000FFCA	DrawBox
+GFXFileManager	0x100017e6	sub_100017E6	TraverseSubDirs
+GFXFileManager	0x10001005	sub_10001005	FillFileList
+GFXFileManager	0x100013ea	sub_100013EA	DialogFunc
+GFXFileManager	0x10001a5b	sub_10001A5B	GFXDllCreateObject
+GFXFileManager	0x10001b02	sub_10001B02	GFXDllReleaseObject
+GFXFileManager	0x10001b25	sub_10001B25	GFXFMInfo
+GFXFileManager	0x10019a68	sub_10019A68	DllMain
