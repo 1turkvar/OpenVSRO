@@ -119,6 +119,11 @@ public:
     }
 
 public:
+    // GFXFileManager.dll fills +04 / +08 / +14 / +15 / +20 when it opens the file for the archive
+    // (OpenArchive 0x1000B84F, CreateWriteArchive 0x100069DB; CW 0x1000CDE6 / 0x1000CE77): the
+    // manager, the handle, the write flag ((dwAccess & GENERIC_WRITE) != 0; 1 for
+    // CreateWriteArchive), m_bOwnHandle = 1, and m_pCur = m_pEnd (reading: nothing buffered) or
+    // m_abBuffer (writing). The offsets below are the ones the DLL writes.
     IFileManager*    m_pFileManager; // +04
     HANDLE              m_hFile;        // +08
     DWORD               m_dwWritten;    // +0C
@@ -131,6 +136,11 @@ public:
     BYTE                m_abBuffer[0x1000]; // +28
 };
 
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_pFileManager) == 0x04);
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_hFile) == 0x08);
 C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_bWrite) == 0x14);
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_bOwnHandle) == 0x15);
 C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_pCur) == 0x20);
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_pEnd) == 0x24);
+C_ASSERT(FIELD_OFFSET(CJArchiveFm, m_abBuffer) == 0x28);
 C_ASSERT(sizeof(CJArchiveFm) == 0x1028);

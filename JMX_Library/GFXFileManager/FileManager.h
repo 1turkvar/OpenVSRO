@@ -22,13 +22,13 @@ class CJArchiveFm;
 // CreateDirectory ...) are A/W macros: with windows.h included first the slots become the ...A
 // names in every translation unit alike.
 
-// The find records of FindFirstFile / FindNextFile / FindClose (layouts not ported: the handle
-// record is 0x390 bytes, the data record 0x1C0 bytes with a WIN32_FIND_DATAA at +0x80 in the
-// plain file system).
+// The find records of FindFirstFile / FindNextFile / FindClose (the handle record is 0x390 bytes,
+// the data record 0x1C0 bytes with a WIN32_FIND_DATAA at +0x80 in the plain file system; layouts in
+// gfx/GFXFileManager/FM_FIND_HANDLE.h / FM_FIND_DATA.h).
 struct FM_FIND_HANDLE;
 struct FM_FIND_DATA;
-// The parameter block of ShowFileDialog (owner window at +0, the chosen path / name copied to the
-// buffers at +0C / +10; layout not ported).
+// The parameter block of ShowFileDialog (owner window at +0, the chosen directory path / file
+// name copied to the buffers at +0C / +10; layout in gfx/GFXFileManager/FM_FILE_DIALOG.h).
 struct FM_FILE_DIALOG;
 
 // Message / progress callback (slot 41): nType 1 = an error text (nonzero result: no message
@@ -95,9 +95,12 @@ public:
     virtual const char* GetExeDirectory() = 0;                                  // 20
     // File name and extension of the program. CP 0x10005970 / CW 0x10011870.
     virtual const char* GetExeFileName() = 0;                                   // 21
-    // The pack file position of the current directory block (the root is 256); returned
-    // through the hidden pointer. CP 0x10005980 / CW 0x10011880 (0).
-    virtual LARGE_INTEGER GetCurrentDirectoryPos() = 0;                         // 22
+    // The pack file position of the current directory block (the root is 256) into *pPos;
+    // returns pPos. The DLL returns the 8 bytes through a hidden pointer (GFXFileManager.dll
+    // 0x10004043: retn 4, *a2 = position, eax = a2), which a POD LARGE_INTEGER return value
+    // would not do (MSVC returns it in edx:eax), so the hidden pointer is the explicit argument:
+    // the same thiscall frame. CP 0x10005980 / CW 0x10011880 (0).
+    virtual LARGE_INTEGER* GetCurrentDirectoryPos(LARGE_INTEGER* pPos) = 0;     // 22
     // CP 0x100059A0 / CW 0x100118A0 (0).
     virtual BOOL SetCurrentDirectoryPos(LARGE_INTEGER pos) = 0;                 // 23
     // CP 0x10010FC0 / CW 0x100118B0.
