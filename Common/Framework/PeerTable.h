@@ -6,6 +6,20 @@
 
 #include "BSLib/ChunkAllocator.h"
 #include "BSLib/PoolStl.h"
+#include <string>
+#include <vector>
+
+// The containers of the network objects. The launcher builds them on its (locked) pooled allocator;
+// in the game client this code runs on the network thread and the original allocates through the
+// locked pool (std::allocator: 0x406700 / 0x40F7B0 in 0x4CE000..0x4E0000), never the client's
+// unlocked LString / LVector pool, which only the main thread may touch.
+#ifdef SRO_CLIENT
+typedef std::string NetString;
+template <class T> struct NetVector { typedef std::vector<T> Type; };
+#else
+typedef LString NetString;
+template <class T> struct NetVector { typedef typename LVector<T>::Type Type; };
+#endif
 
 // A peer of the client network object's datagram peer table (60 bytes, pooled). The generated destructor
 // is 0x407910.
@@ -32,7 +46,7 @@ struct PEER_ENTRY
     DWORD           m_dw4;          // +4
     sockaddr_in     m_Addr;         // +8   datagram address of the peer
     DWORD           m_dw18;         // +18
-    LString     m_str1C;        // +1C
+    NetString   m_str1C;        // +1C
     BYTE            m_b38;          // +38
 };
 
@@ -40,7 +54,7 @@ C_ASSERT(FIELD_OFFSET(PEER_ENTRY, m_Addr) == 8);
 C_ASSERT(FIELD_OFFSET(PEER_ENTRY, m_str1C) == 0x1C);
 C_ASSERT(sizeof(PEER_ENTRY) == 0x3C);
 
-typedef LVector<PEER_ENTRY*>::Type PeerSlotVector;
+typedef NetVector<PEER_ENTRY*>::Type PeerSlotVector;
 
 // Fixed number of peer slots (a member of the program's CClientNetData). Slot 0 is the server:
 // CClientNetBase sends to the server address for it.
@@ -82,7 +96,7 @@ C_ASSERT(sizeof(CPeerTable) == 0x58);
 // a + b * (m_nMax + 1). m_nMax is not initialised by the constructor.
 struct PEER_PAIR_TABLE
 {
-    LVector<WORD>::Type m_vecValues;    // +0
+    NetVector<WORD>::Type m_vecValues;  // +0
     BYTE                m_nMax;         // +10
 };
 

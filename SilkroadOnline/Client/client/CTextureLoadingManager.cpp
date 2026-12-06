@@ -139,7 +139,7 @@ void CTextureLoadingManager::RegisterRuntimeTexture(CTextureRuntime* pRT)
 void CTextureLoadingManager::UnregisterRuntimeTexture(CTextureRuntime* pRT)
 {
     EnterCriticalSection(&m_csRegistry);
-    LSet<CTextureRuntime*>::Type::iterator it = m_setRegistry.find(pRT);
+    std::set<CTextureRuntime*>::iterator it = m_setRegistry.find(pRT);
     if (it == m_setRegistry.end())
         BSAssertDialog(506, s_szRtLoadingFile, "itFind != m_sListRTTexture.end()");
     else
@@ -156,7 +156,7 @@ void CTextureLoadingManager::QueueTextureLoad(CTextureRuntime* pRT)
 {
     EnterCriticalSection(&m_csWork);
     IDirect3DTexture9* pDisplaced = NULL;
-    LMap<CTextureRuntime*, IDirect3DTexture9*>::Type::iterator it = m_mapWork.find(pRT);
+    std::map<CTextureRuntime*, IDirect3DTexture9*>::iterator it = m_mapWork.find(pRT);
     if (it != m_mapWork.end())
     {
         pDisplaced = it->second;
@@ -182,7 +182,7 @@ void CTextureLoadingManager::QueueTextureDisposal(CTextureRuntime* pRT)
     IDirect3DTexture9* pTex = pRT->GetTexture();   // quirk: read (and lazy-promote) outside m_csWork
     EnterCriticalSection(&m_csWork);
     IDirect3DTexture9* pDisplaced = NULL;
-    LMap<CTextureRuntime*, IDirect3DTexture9*>::Type::iterator it = m_mapWork.find(pRT);
+    std::map<CTextureRuntime*, IDirect3DTexture9*>::iterator it = m_mapWork.find(pRT);
     if (it != m_mapWork.end())
     {
         IDirect3DTexture9* pQueued = it->second;
@@ -210,7 +210,7 @@ void CTextureLoadingManager::QueueTextureDisposal(CTextureRuntime* pRT)
 void CTextureLoadingManager::ClearQueuedTextures()
 {
     EnterCriticalSection(&m_csWork);
-    for (LMap<CTextureRuntime*, IDirect3DTexture9*>::Type::iterator it = m_mapWork.begin();
+    for (std::map<CTextureRuntime*, IDirect3DTexture9*>::iterator it = m_mapWork.begin();
          it != m_mapWork.end(); ++it)
     {
         if (it->second)
@@ -243,8 +243,8 @@ BOOL CTextureLoadingManager::CopyRegisteredLoadRequest(CTextureRuntime* pRT, STe
 // 0xB8B5D0
 void CTextureLoadingManager::ProcessTextureWorkBatch()
 {
-    LSet<CTextureRuntime*>::Type   setLoads;
-    LSet<IDirect3DTexture9*>::Type setDispose;
+    std::set<CTextureRuntime*>   setLoads;
+    std::set<IDirect3DTexture9*> setDispose;
 
     EnterCriticalSection(&m_csWork);
     if (m_mapWork.empty())
@@ -252,7 +252,7 @@ void CTextureLoadingManager::ProcessTextureWorkBatch()
         LeaveCriticalSection(&m_csWork);
         return;
     }
-    for (LMap<CTextureRuntime*, IDirect3DTexture9*>::Type::iterator it = m_mapWork.begin();
+    for (std::map<CTextureRuntime*, IDirect3DTexture9*>::iterator it = m_mapWork.begin();
          it != m_mapWork.end(); ++it)
     {
         if (it->second)
@@ -263,14 +263,14 @@ void CTextureLoadingManager::ProcessTextureWorkBatch()
     m_mapWork.clear();
     LeaveCriticalSection(&m_csWork);
 
-    for (LSet<IDirect3DTexture9*>::Type::iterator itd = setDispose.begin(); itd != setDispose.end(); ++itd)
+    for (std::set<IDirect3DTexture9*>::iterator itd = setDispose.begin(); itd != setDispose.end(); ++itd)
         (*itd)->Release();
 
     if (!setLoads.empty())
     {
         IDirect3DDevice9* pDev = GetDevice();
         STextureLoadRequest req;
-        for (LSet<CTextureRuntime*>::Type::iterator itl = setLoads.begin(); itl != setLoads.end(); ++itl)
+        for (std::set<CTextureRuntime*>::iterator itl = setLoads.begin(); itl != setLoads.end(); ++itl)
         {
             CTextureRuntime* pRT = *itl;
             if (CopyRegisteredLoadRequest(pRT, &req))

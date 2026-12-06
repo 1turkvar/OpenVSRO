@@ -5,6 +5,7 @@
 #include <mmsystem.h>       // WAVEFORMATEX, LPWAVEFORMATEX (dsound.h; WIN32_LEAN_AND_MEAN drops it)
 #include <dsound.h>                      // IDirectSound8, IDirectSoundBuffer, IDirectSoundNotify
 #include "BSLib/PoolStl.h"               // LString
+#include <string>
 #include "GFXFileManager/JArchiveFm.h"   // CJArchiveFm (the open music file)
 #include "SOggStream.h"
 
@@ -80,7 +81,7 @@ public:
     // 0xBB6C40: queue pszName (NULL: an empty name) as the next file; a new generation, returned.
     LONG SetPendingName(const char* pszName);
     // 0xBB6BA0: a copy of the queued name, and its generation into *plGeneration.
-    LString TakePendingName(LONG* plGeneration);
+    std::string TakePendingName(LONG* plGeneration);
 
     // 0xBB6DC0 (worker): act on the state under the state lock. *pbQuit 1 when the thread must end;
     // TRUE while a track plays (the caller then refills the buffer).
@@ -130,7 +131,8 @@ public:
     CRITICAL_SECTION        m_csState;              // +0x0034
     DWORD                   m_nState;               // +0x004C EState
     CRITICAL_SECTION        m_csName;               // +0x0050
-    LString                 m_strPendingName;       // +0x0068 the file to open next
+    std::string             m_strPendingName;       // +0x0068 the file to open next (std::string: the locked
+                                                    //         pool; the playback thread copies it, 0xBB6BA0)
     volatile LONG           m_lRequestGeneration;   // +0x0084 incremented by every SetPendingName
     int                     m_nNextQuarter;         // +0x0088 the quarter whose start triggers the next refill
     SOggStream              m_stream;               // +0x008C

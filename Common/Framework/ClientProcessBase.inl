@@ -116,7 +116,7 @@ void CClientProcessBase<TDerived, TData>::InitPeerPairTable(PEER_PAIR_TABLE* pTa
 {
     pTable->m_nMax = nMax;
     pTable->m_vecValues.resize((nMax + 1) * (nMax + 1));
-    for (LVector<WORD>::Type::iterator it = pTable->m_vecValues.begin();
+    for (NetVector<WORD>::Type::iterator it = pTable->m_vecValues.begin();
          it != pTable->m_vecValues.end(); ++it)
     {
         *it = 0xFFFF;

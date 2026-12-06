@@ -132,7 +132,7 @@ void CTextureRuntime::SnapshotLoadRequest(STextureLoadRequest* pOut)
     EnterCriticalSection(&m_cs);
     pOut->pFileManager = m_pFileManager;
     pOut->dwOffset     = m_dwFileOffset;
-    pOut->strPath.assign(m_strPath, 0, LString::npos);
+    pOut->strPath.assign(m_strPath.c_str(), m_strPath.size());
     pOut->bFlag        = m_bFlag;
     pOut->nLOD         = m_nLOD;
     LeaveCriticalSection(&m_cs);

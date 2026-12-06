@@ -254,11 +254,11 @@ LONG CStreamingMusicPlayer::SetPendingName(const char* pszName)
 }
 
 // 0xBB6BA0
-LString CStreamingMusicPlayer::TakePendingName(LONG* plGeneration)
+std::string CStreamingMusicPlayer::TakePendingName(LONG* plGeneration)
 {
-    LString strName;
+    std::string strName;
     EnterCriticalSection(&m_csName);
-    strName.assign(m_strPendingName, 0, LString::npos);
+    strName = m_strPendingName;
     *plGeneration = GetRequestGeneration();
     LeaveCriticalSection(&m_csName);
     return strName;
@@ -306,7 +306,7 @@ BOOL CStreamingMusicPlayer::ProcessPlaybackState(BOOL* pbQuit, int* pnEndQuarter
 BOOL CStreamingMusicPlayer::OpenPendingPlayback(LONG* plGeneration, LONG* plAppliedVolume)
 {
     ResetPlayback();
-    LString strName = TakePendingName(plGeneration);
+    std::string strName = TakePendingName(plGeneration);
     if ( !m_pFileManager->OpenArchive(&m_archive, strName.c_str(), GENERIC_READ, 0) )
         return FALSE;
     ResetStreamingCounters();

@@ -3,7 +3,9 @@
 #include <windows.h>
 #include <stddef.h>
 #include <d3d9.h>            // IDirect3DDevice9, IDirect3DTexture9
-#include "BSLib/PoolStl.h"   // LMap, LSet
+#include <map>
+#include <set>                // the client std::allocator: the LOCKED pool (frees via 0x40F7B0), since the
+                              // loader thread and the main thread both allocate nodes; LMap/LSet (unlocked) corrupt it
 
 class IFileManager;          // JMX_Library/GFXFileManager/FileManager.h
 class CTextureRuntime;       // CTextureRuntime.h
@@ -63,8 +65,8 @@ private:
 
 public:
     IDirect3DDevice9*                                  m_pDevice;                             // +0x00
-    LMap<CTextureRuntime*, IDirect3DTexture9*>::Type   m_mapWork;                             // +0x04
-    LSet<CTextureRuntime*>::Type                       m_setRegistry;                         // +0x10
+    std::map<CTextureRuntime*, IDirect3DTexture9*>   m_mapWork;                             // +0x04
+    std::set<CTextureRuntime*>                       m_setRegistry;                         // +0x10
     CRITICAL_SECTION                                   m_csWork;                              // +0x1C
     CRITICAL_SECTION                                   m_csRegistry;                          // +0x34
     IFileManager*                                      m_apFileManager[THREADTEXTURE_FMTYPE_NUM]; // +0x4C
