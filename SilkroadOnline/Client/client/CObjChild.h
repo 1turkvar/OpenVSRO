@@ -6,6 +6,7 @@
 #include "STimerEntry.h"
 #include "STimerListNode.h"
 #include "SMsgMap.h"
+#include "EngineCommon/MemPoolManager.h"   // MemCacheAlloc / MemCacheFree (class operator new / delete)
 
 // CObjChild (RTTI .?AVCObjChild@@, vftable 0xD949F8, 7 slots). Direct base CObj at +0 (nonvirtual);
 // base chain CObjChild(+0) -> CObj(+0), no further base. sizeof 0x20: the factory CreateObject
@@ -32,6 +33,13 @@ public:
     // unlinks the object from the timer-owner list when the table was non-empty; the thunk frees this
     // via MemCacheFree (0xB96130) when its flags bit 0 is set and returns the original this.
     virtual ~CObjChild();
+
+    // The scalar deleting destructors of the whole CObjChild family free through MemCacheFree (the
+    // factories allocate through MemCacheAlloc), so a plain delete / new pairs with the cache too.
+    static void* operator new(size_t nSize)            { return MemCacheAlloc(nSize); }
+    static void  operator delete(void* p)              { if ( p ) MemCacheFree(p); }
+    static void* operator new(size_t, void* pPlace)    { return pPlace; }   // placement (factories, pools)
+    static void  operator delete(void*, void*)         {}
     // 0xB924F0 (slot 3): return the fixed shared dispatch-metadata address 0x00E08E2C. No object access.
     virtual void* GetSharedDispatchMetadata();
     // 0x46FDA0 (slot 4): ignore the argument, return -1.
