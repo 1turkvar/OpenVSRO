@@ -90,7 +90,7 @@ public:
     virtual BOOL SetCurrentDirectory(const char* pszName);                      // 27
     // 0x1000BFE7: m_szCwd copied; its length (cchOut not used).
     virtual DWORD GetCurrentDirectory(DWORD cchOut, char* pszOut);              // 28
-    // 0x1000C010: m_szRoot = pszPath with a trailing backslash.
+    // 0x1000C010: m_szRoot = m_szCwd = pszPath (as given).
     virtual BOOL SetRootDirectory(const char* pszPath);                         // 29
     // 0x1000C041
     virtual BOOL GetRootDirectory(char* pszOut);                                // 30
@@ -126,7 +126,7 @@ public:
                                  const char* pszName, BYTE bOverwrite);         // 44
     virtual BOOL ExportFile(const char* pszSrcDir, const char* pszDstDir,
                             const char* pszFileName, BYTE bOverwrite);          // 45
-    // 0x1000C1EB: _access-style test through CreateFileA (GetFileAttributesA is not imported).
+    // 0x1000C1EB: _access(m_szCwd + pszName, nMode).
     virtual int Access(const char* pszName, int nMode);                         // 46
     // 47 ShowFileDialog, 48 TraverseDirectory: IFileManager bodies.
     // 0x1000C266: 0.
@@ -152,7 +152,7 @@ private:
     CWFileManager& operator=(const CWFileManager&);
 
 public:
-    char                                    m_szRoot[MAX_PATH];     // +004 with a trailing backslash
+    char                                    m_szRoot[MAX_PATH];     // +004 SetRootDirectory text
     char                                    m_szCwd[MAX_PATH];      // +108 with a trailing backslash
     SFMInfo*                                m_pInfo;                // +20C RegisterFMInfo entry
     stdext::hash_map<int, SOpenFileW>       m_openFiles;            // +210 id -> open file
