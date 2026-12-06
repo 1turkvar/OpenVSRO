@@ -121,23 +121,23 @@ int CNIFBattleArenaScoreWnd::OnBindControls(const int* /*pInfo*/, const void* /*
     CNIFWnd* pPassThrough = static_cast<CNIFWnd*>(FindChildById(CONTROL_PASS_THROUGH));
     if ( pPassThrough )
         pPassThrough->m_bConsumeMouse = 0;
-    static_cast<CNIFWnd*>(FindChildById(CONTROL_COUNT_IMAGE))->SetPrimaryTextureName(LString(kCountTexture), 0, 0);
+    static_cast<CNIFWnd*>(pPassThrough->FindChildById(CONTROL_COUNT_IMAGE))->SetPrimaryTextureName(LString(kCountTexture), 0, 0);
 
     RECT rcDigits;
     SetRect(&rcDigits, 0, 0, DIGIT_WIDTH, DIGIT_HEIGHT);
-    m_pDragonNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(static_cast<CGWnd*>(FindChildById(CONTROL_DRAGON_NUMBER_HOST)),
+    m_pDragonNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(static_cast<CGWnd*>(pPassThrough->FindChildById(CONTROL_DRAGON_NUMBER_HOST)),
                                                             &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                             CONTROL_DRAGON_NUMBER, 0));
     const LString strDigitPrefix(kDigitPrefix);
     static_cast<CIFNumberWnd*>(m_pDragonNumber)->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 0);
     static_cast<CIFNumberWnd*>(m_pDragonNumber)->SetNumber(0);
-    static_cast<CNIFWnd*>(FindChildById(CONTROL_DRAGON_EMBLEM))->SetPrimaryTextureName(LString(kRedDragonTexture), 0, 0);
+    static_cast<CNIFWnd*>(pPassThrough->FindChildById(CONTROL_DRAGON_EMBLEM))->SetPrimaryTextureName(LString(kRedDragonTexture), 0, 0);
 
-    m_pTigerNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(static_cast<CGWnd*>(FindChildById(CONTROL_TIGER_NUMBER_HOST)),
+    m_pTigerNumber = static_cast<CIFWnd*>(CGWnd::CreateWnd(static_cast<CGWnd*>(pPassThrough->FindChildById(CONTROL_TIGER_NUMBER_HOST)),
                                                            &g_CIFNumberWndRuntimeClass, &rcDigits,
                                                            CONTROL_TIGER_NUMBER, 0));
     static_cast<CIFNumberWnd*>(m_pTigerNumber)->ConfigureDigits(&strDigitPrefix, DIGIT_WIDTH, DIGIT_HEIGHT, 0, 0, 1);
     static_cast<CIFNumberWnd*>(m_pTigerNumber)->SetNumber(0);
-    static_cast<CNIFWnd*>(FindChildById(CONTROL_TIGER_EMBLEM))->SetPrimaryTextureName(LString(kBlueTigerTexture), 0, 0);
+    static_cast<CNIFWnd*>(pPassThrough->FindChildById(CONTROL_TIGER_EMBLEM))->SetPrimaryTextureName(LString(kBlueTigerTexture), 0, 0);
     return 0;
 }

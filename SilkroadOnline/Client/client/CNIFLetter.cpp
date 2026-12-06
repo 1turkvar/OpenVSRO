@@ -525,8 +525,8 @@ int CNIFLetter::OnBindControls(const int* /*pInfo*/, const void* /*pArgument*/)
     m_pDetail->SetVisible(0);
     m_pMultiLetter       = static_cast<CNIFMultiLetter*>(FindChildById(CONTROL_MULTI_LETTER));
     m_pScrollBar         = static_cast<CNIFScrollBar*>(FindChildById(CONTROL_SCROLL_BAR));
-    m_pName              = static_cast<CNIFEdit*>(FindChildById(CONTROL_NAME));
-    m_pText              = static_cast<CNIFEdit*>(FindChildById(CONTROL_TEXT));
+    m_pName              = static_cast<CNIFEdit*>(m_pDetail->FindChildById(CONTROL_NAME));   // children of the detail page
+    m_pText              = static_cast<CNIFEdit*>(m_pDetail->FindChildById(CONTROL_TEXT));
     m_pName->SetMaxLength(NAME_MAX_LENGTH);
     m_pName->AddEditStyle(CNIFEdit::EDIT_STYLE_NOTIFY_KEYS);
     m_pText->SetMaxLength(TEXT_MAX_LENGTH);
