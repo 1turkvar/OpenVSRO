@@ -179,7 +179,13 @@ LList<CNIFWnd*>::Type CNInterfaceResource::ParseInterfaceFile(const char* pszFil
     DWORD dwCount = 0;
     DWORD dwRead = 0;
 
-    if ( m_bEditMode )
+    // The original runs this on m_pRMManager (LoadInterfaceFile 0x469196: mov ecx, [this]): the edit
+    // mode is the manager's +0x30 and the layout source its +0x2C, the pack Initialize stores there.
+    // CNInterfaceResource's own +0x2C is never written after the constructor.
+    IFileManager* pFileManager = m_pRMManager ? reinterpret_cast<IFileManager*>(m_pRMManager->m_dw2C) : NULL;
+    const BYTE bEditMode = m_pRMManager ? m_pRMManager->m_mode : m_bEditMode;
+
+    if ( bEditMode )
     {
         // Editor: a fresh set of records, every entry straight under pParent, all record fields kept.
         pManager->ClearAllRecords();
@@ -223,19 +229,19 @@ LList<CNIFWnd*>::Type CNInterfaceResource::ParseInterfaceFile(const char* pszFil
     {
         // Game: the first entry under pParent, every other one under the first, at a position relative
         // to the first one's.
-        if ( !m_pFileManager )
+        if ( !pFileManager )
             return listRoots;
-        HANDLE hFile = m_pFileManager->Open(pszFile, GENERIC_READ, 0);
+        HANDLE hFile = pFileManager->Open(pszFile, GENERIC_READ, 0);
         if ( hFile == INVALID_HANDLE_VALUE )
             return listRoots;
-        m_pFileManager->Read(hFile, &dwCount, sizeof(dwCount), &dwRead);
+        pFileManager->Read(hFile, &dwCount, sizeof(dwCount), &dwRead);
 
         CNIFWnd* pLayoutRoot = NULL;
         int nRootX = 0;
         int nRootY = 0;
         for ( DWORD i = 0; i < dwCount; ++i )
         {
-            m_pFileManager->Read(hFile, &rec, sizeof(rec), &dwRead);
+            pFileManager->Read(hFile, &rec, sizeof(rec), &dwRead);
             SNInterfaceRecord* pRec;
             if ( i == 0 )
             {
@@ -276,7 +282,7 @@ LList<CNIFWnd*>::Type CNInterfaceResource::ParseInterfaceFile(const char* pszFil
 
         for ( LList<CNIFWnd*>::Type::iterator it = listNamed.begin(); it != listNamed.end(); ++it )
             (*it)->SendCommandMessage(CMD_LAYOUT_LOADED, 0, 0);
-        m_pFileManager->Close(hFile);
+        pFileManager->Close(hFile);
     }
 
     if ( bKeepOnTop )
