@@ -32,8 +32,10 @@ CMemPool<0x5330303036310000ui64, CModPalette, 1000, 1> g_poolModPalette;   // 0x
 CMemPool<0x5330303036300000ui64, CVBStatic,                 1000, 1> g_poolVBStatic;       // 0x1113478 "S00060"
 CMemPool<0x5330303036330000ui64, CIBStatic<unsigned short>, 1000, 1> g_poolIBStaticWord;   // 0x1113580 "S00063"
 
-// The opaque-mesh gate of LoadMesh (a cloth mesh counts as static only while it is 0).
-DWORD g_dwClothMeshAsSkinned = 0;      // 0x0111314C
+// The opaque-mesh gate of LoadMesh (a cloth mesh counts as static only while it is 0). 0x0111314C is
+// g_GlobalObj+0x19C, the same DWORD CRTGeometry reads as the dynamic batch switch (1 by default): a
+// separate copy left cloth meshes batched but never bound, so their MeshBlocks stayed empty.
+DWORD& g_dwClothMeshAsSkinned = g_GlobalObj.m_dw19C;   // 0x0111314C
 // The animation type version of section 3.
 DWORD g_dwAnimationTypeVersion = 0;    // 0x01113310
 

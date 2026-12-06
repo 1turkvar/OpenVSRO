@@ -252,7 +252,7 @@ C_ASSERT(sizeof(CResObject) == 0x314);
 
 // 0x0111314C: a cloth mesh counts as a skinned one (LoadMesh / the render builders); never set by the
 // client.
-extern DWORD g_dwClothMeshAsSkinned;
+extern DWORD& g_dwClothMeshAsSkinned;
 // 0x01113310: the animation type version written to / required in section 3 (CGame sets 4096; the
 // setter 0xBBDB70 is inlined).
 extern DWORD g_dwAnimationTypeVersion;
