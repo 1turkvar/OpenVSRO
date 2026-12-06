@@ -176,8 +176,9 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
     m_record.dwExt2AC = (DWORD)(int)pLine->ReadFloat(NULL, true);
     m_record.dwExt2B0 = (DWORD)(int)pLine->ReadFloat(NULL, true);
 
-    // 20 param slots: (type, string). A string "name:value" is replaced by name; COOLTIME:<hex>
-    // sets the cool-time byte and remembers its param type (quirk 2).
+    // 20 param slots: (type, string). A string "name:value" is split into local copies (the slot keeps
+    // the whole text -- the expression objects below parse it); COOLTIME:<hex> sets the cool-time byte
+    // and remembers its param type (quirk 2).
     m_record.byCoolTime = 0;
     m_record.dwCoolTimeParamId = 0;
     LWString strToken;
@@ -195,7 +196,6 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
             {
                 LWString strName = strParam.substr(0, nColon);
                 LWString strValue = strParam.substr(nColon + 1);
-                strParam = strName;                             // keep only the name part
                 if (strName == L"COOLTIME")
                 {
                     m_record.byCoolTime = (BYTE)wcstol(strValue.c_str(), NULL, 16);

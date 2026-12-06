@@ -935,13 +935,15 @@ int CCompoundObj::AddResource(CResObject* resource, int lod, int flags)
         m_bounds = ResourceBounds(resource);
     }
 
-    // Allocate an unused, nonzero resource key.
+    // Allocate an unused, nonzero resource key: the counter is advanced first and its new value is the
+    // key (the first resource of a cleared compound gets 1); past 0xFFFFFFFF it wraps to 1.
     DWORD key;
     do
     {
-        key = m_nextResourceKey++;
-        if (m_nextResourceKey == 0xFFFFFFFFu)
+        const DWORD previous = m_nextResourceKey++;
+        if (previous == 0xFFFFFFFFu)
             m_nextResourceKey = 1;
+        key = m_nextResourceKey;
     }
     while (FindResourceByKey(key));
 

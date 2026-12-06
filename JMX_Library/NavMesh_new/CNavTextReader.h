@@ -42,13 +42,15 @@ inline int NavLine_ReadInt(CStringProcess* pLine)
 #endif
 }
 
-// The characters up to a separator (or the end) into *pstrToken (blanks kept, no terminator written).
+// The characters up to a separator (or the end) into *pstrToken (no terminator written). The client
+// skips the leading blanks first -- every one of its 67 loader calls of 0x4018D0 passes (1, 0) -- which
+// also steps over the tab the previous token stopped at.
 inline BOOL NavLine_ReadToken(CStringProcess* pLine, std::string* pstrToken,
                               STRING_SEPARATORS* pSeparators)
 {
 #ifdef SRO_CLIENT
     LString strToken;
-    BOOL bResult = pLine->ReadToken(&strToken, pSeparators, false, false);
+    BOOL bResult = pLine->ReadToken(&strToken, pSeparators, true, false);
     pstrToken->assign(strToken.c_str(), strToken.size());
     return bResult;
 #else
