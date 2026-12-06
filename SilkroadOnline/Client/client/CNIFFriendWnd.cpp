@@ -323,6 +323,10 @@ void CNIFFriendWnd::SortFriends(BYTE bySortMode)
 // 0x5A97B0
 void CNIFFriendWnd::RebuildFriendList()
 {
+    // Not bound yet (the community window activates the friend tab from its own OnBindControls,
+    // before this window's CMD_LAYOUT_LOADED arrives); OnBindControls rebuilds the list.
+    if ( !m_pScrollBar )   // the ctor clears it (m_pCount is not initialised)
+        return;
     LMap<DWORD, SFriend*>::Type mapFriends;
     g_charDependentData.CopyFriends(mapFriends);
     m_vecFriendIds.clear();

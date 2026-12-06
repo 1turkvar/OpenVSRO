@@ -2117,6 +2117,6 @@ int CIDecoSkill::UpdateSkillMovement()
 // 0xA4D600
 int CIDecoSkill::EnableEndTimer()
 {
-    EnableTimer(kMoveEndTimer);
+    m_pCaster->EnableTimer(kMoveEndTimer);   // 0xA4D600: mov ecx, [this+0x58] (the caster)
     return 1;
 }

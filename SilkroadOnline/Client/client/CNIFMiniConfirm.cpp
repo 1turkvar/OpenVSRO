@@ -85,23 +85,23 @@ void* CNIFMiniConfirm::GetSharedDispatchMetadata()
     return &g_CNIFMiniConfirmMessageMap;
 }
 
-// slot 43 (0x591740): the command goes to this box's own map (the parent is not involved here).
+// slot 43 (0x591740): the result goes to the owner pane (0x591743: mov ecx, [this+0x7A8]).
 char CNIFMiniConfirm::CloseWindow()
 {
-    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
+    m_pOwner->SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
     return 1;
 }
 
 // 0x591760
 void CNIFMiniConfirm::OnOkClicked()
 {
-    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 1);
+    m_pOwner->SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 1);
 }
 
 // 0x591780
 void CNIFMiniConfirm::OnCancelClicked()
 {
-    SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
+    m_pOwner->SendCommandMessage(CMD_MSGBOX_RESULT, (int)this, 0);
 }
 
 // 0x592840
