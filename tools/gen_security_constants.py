@@ -1,4 +1,4 @@
-"""Extract the security layer's CRC seed table and default count seed from GatewayServer.exe.
+r"""Extract the security layer's CRC seed table and default count seed from GatewayServer.exe.
 
 The vSRO values are already in JMX_Library/BSNet/security/SecurityConstantsVSRO.inl (identical
 in every vSRO server module). This script regenerates them for checking:

@@ -1,4 +1,4 @@
-"""Extract the pack file key of the launcher from Silkroad.exe.
+r"""Extract the pack file key of the launcher from Silkroad.exe.
 
 The launcher opens Media.pk2 (CBSClientApp::LoadMediaPk2) and the pack files of the file transfer
 manager (CPackFileManager::LoadPackFiles, Common/Framework/FileTransMgrFM.cpp) through

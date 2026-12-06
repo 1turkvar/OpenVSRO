@@ -1,4 +1,4 @@
-"""Extract the publisher key of the _CertifyUser call from GatewayServer.exe.
+r"""Extract the publisher key of the _CertifyUser call from GatewayServer.exe.
 
 The certification handlers of GatewayServer (JMX_CommonServers/GatewayServer/CertifyDB.cpp) call
 the stored procedure _CertifyUser with the account name, the password hash and a fixed key as
