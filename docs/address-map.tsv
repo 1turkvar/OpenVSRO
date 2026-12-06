@@ -36663,3 +36663,72 @@ sro_client	0xbf88a0	sub_BF88A0	operator<<(CJArchiveFm&, const SPrimMtrlTexture&)
 sro_client	0xb3f380	sub_B3F380	AppendSystemInfo (stand-in, CSysInfo unported)
 sro_client	0xb78ee0	sub_B78EE0	XTrap_C_KeepAlive (stand-in)
 sro_client	0xb78fd0	sub_B78FD0	XTrap_CS_Step2 (stand-in)
+GFXFileManager	0x1000baf0	sub_1000BAF0	CPFileManager::CPFileManager
+GFXFileManager	0x1000bbb1	??1SchedulerBase@details@Concurrency@@UAE@XZ	CPFileManager::~CPFileManager
+GFXFileManager	0x10003b31	sub_10003B31	CPFileManager::GetType
+GFXFileManager	0x10003fed	sub_10003FED	CPFileManager::SetConfig
+GFXFileManager	0x1000400d	sub_1000400D	CPFileManager::GetConfig
+GFXFileManager	0x10005bd6	sub_10005BD6	CPFileManager::CreateContainer
+GFXFileManager	0x10005c7a	sub_10005C7A	CPFileManager::OpenContainer
+GFXFileManager	0x1000b1f2	sub_1000B1F2	CPFileManager::CloseContainer
+GFXFileManager	0x1000402a	sub_1000402A	CPFileManager::IsOpen
+GFXFileManager	0x10004037	sub_10004037	CPFileManager::GetExeDirectory
+GFXFileManager	0x1000403d	sub_1000403D	CPFileManager::GetExeFileName
+GFXFileManager	0x10004043	sub_10004043	CPFileManager::GetCurrentDirectoryPos
+GFXFileManager	0x1000405b	sub_1000405B	CPFileManager::SetCurrentDirectoryPos
+GFXFileManager	0x1000b899	sub_1000B899	CPFileManager::CreateDirectory
+GFXFileManager	0x10005d3b	sub_10005D3B	CPFileManager::RemoveDirectory
+GFXFileManager	0x10004075	sub_10004075	CPFileManager::ResetDirectory
+GFXFileManager	0x1000408a	sub_1000408A	CPFileManager::SetCurrentDirectory
+GFXFileManager	0x10004249	sub_10004249	CPFileManager::GetCurrentDirectory
+GFXFileManager	0x10004468	sub_10004468	CPFileManager::GetDirectoryPath
+GFXFileManager	0x1000464a	sub_1000464A	CPFileManager::MakeDirectoryPath
+GFXFileManager	0x1000484c	sub_1000484C	CPFileManager::SetRootDirectory
+GFXFileManager	0x10004868	sub_10004868	CPFileManager::GetRootDirectory
+GFXFileManager	0x1000490a	sub_1000490A	CPFileManager::FindFirstFile
+GFXFileManager	0x10004884	sub_10004884	CPFileManager::InitFindHandle
+GFXFileManager	0x10005f89	sub_10005F89	CPFileManager::FindNextFile
+GFXFileManager	0x10004990	sub_10004990	CPFileManager::FindClose
+GFXFileManager	0x10003f21	sub_10003F21	CPFileManager::DeleteDirectoryContents
+GFXFileManager	0x10010804	sub_10010804	CPFileManager::GetHwnd
+GFXFileManager	0x1001080b	sub_1001080B	CPFileManager::SetHwnd
+GFXFileManager	0x10010818	sub_10010818	CPFileManager::SetCallback
+GFXFileManager	0x10004996	sub_10004996	CPFileManager::SilentCallback
+GFXFileManager	0x100049a4	sub_100049A4	CPFileManager::Access
+GFXFileManager	0x100110fd	sub_100110FD	CPFileManager::RefreshCurrentDirectory
+GFXFileManager	0x1001115c	sub_1001115C	CPFileManager::OptionStub
+GFXFileManager	0x1000588d	sub_1000588D	CPFileManager::WriteNewHeader
+GFXFileManager	0x10005a01	sub_10005A01	CPFileManager::ReadHeader
+GFXFileManager	0x10005665	sub_10005665	CPFileManager::ReadObjPlain
+GFXFileManager	0x100056c9	sub_100056C9	CPFileManager::WriteObjPlain
+GFXFileManager	0x1000572d	sub_1000572D	CPFileManager::ReadObjEncrypted
+GFXFileManager	0x100057dd	sub_100057DD	CPFileManager::WriteObjEncrypted
+GFXFileManager	0x10003b35	sub_10003B35	CPFileManager::WriteCachePage
+GFXFileManager	0x10003bc7	sub_10003BC7	CPFileManager::ReadRaw
+GFXFileManager	0x10003d66	sub_10003D66	CPFileManager::WriteRaw
+GFXFileManager	0x10003f12	sub_10003F12	CPFileManager::ResetIoPos
+GFXFileManager	0x10007893	sub_10007893	CPFileManager::ClearFreeSpaceMap
+GFXFileManager	0x1000a3aa	sub_1000A3AA	CPFileManager::AddFreeSpace
+GFXFileManager	0x1000aa05	sub_1000AA05	CPFileManager::EnumerateUsedSpace
+GFXFileManager	0x1000ad2a	sub_1000AD2A	CPFileManager::NewFileId
+GFXFileManager	0x1000ad9d	sub_1000AD9D	CPFileManager::RebuildFreeSpaceMap
+GFXFileManager	0x1000aeea	sub_1000AEEA	CPFileManager::AllocateSpace
+GFXFileManager	0x1000b015	sub_1000B015	CPFileManager::AllocDirEntry
+GFXFileManager	0x1000acfd	sub_1000ACFD	CPageCache::CPageCache
+GFXFileManager	0x10002e82	sub_10002E82	CPageCache::Clear
+GFXFileManager	0x10002f10	sub_10002F10	CPageCache::SetLimit
+GFXFileManager	0x10002fb0	sub_10002FB0	CPageCache::FindPage
+GFXFileManager	0x10002ffc	sub_10002FFC	CPageCache::FlushDirty
+GFXFileManager	0x100039e2	sub_100039E2	CPageCache::AcquirePage
+GFXFileManager	0x10003ae8	sub_10003AE8	CPFileManager::CAutoSavePath::~CAutoSavePath
+GFXFileManager	0x1000a909	sub_1000A909	CAlloc::CAlloc
+GFXFileManager	0x1000a93d	sub_1000A93D	CAlloc::~CAlloc
+GFXFileManager	0x1000a971	sub_1000A971	CAlloc::Add
+GFXFileManager	0x1000bca8	sub_1000BCA8	CPFileManager::~CPFileManager (scalar deleting)
+GFXFileManager	0x10003afd	sub_10003AFD	CPFileManager::CAutoSavePath::~CAutoSavePath (scalar deleting)
+GFXFileManager	0x1000a9e4	sub_1000A9E4	CAlloc::~CAlloc (scalar deleting)
+GFXFileManager	0x1001268d	sub_1001268D	ParseFindPattern
+GFXFileManager	0x100127ad	sub_100127AD	MatchFindPattern
+GFXFileManager	0x10012821	sub_10012821	SplitFullPath
+GFXFileManager	0x100128b5	sub_100128B5	NextPathToken
+GFXFileManager	0x100128e5	sub_100128E5	AlwaysTrue
