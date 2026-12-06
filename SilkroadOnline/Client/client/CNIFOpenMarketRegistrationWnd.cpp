@@ -193,7 +193,7 @@ int CNIFOpenMarketRegistrationWnd::OnBindControls(const int* /*pInfo*/, const vo
 
     for ( int nRow = 0; nRow < SLOT_COUNT; ++nRow )
     {
-        m_apRows[nRow] = static_cast<CNIFOpenMarketRegistrationSlot*>(FindChildById(CONTROL_FIRST_ROW + nRow));
+        m_apRows[nRow] = static_cast<CNIFOpenMarketRegistrationSlot*>(ChildWnd(this, CONTROL_SORT_GROUP)->FindChildById(CONTROL_FIRST_ROW + nRow));   // the rows sit in group 121
         m_apRows[nRow]->SetSlotIndex(nRow);
     }
     ResetRows();
