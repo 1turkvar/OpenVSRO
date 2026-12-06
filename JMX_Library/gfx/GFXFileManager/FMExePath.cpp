@@ -22,6 +22,8 @@ void InitExePath()
     char szExt[256];
 
     // The command line without its leading quote; the arguments stay in the text.
+    // BUG: the whole command line goes into the MAX_PATH buffer: a command line of 260+
+    // characters overruns it (the original then dies on its /GS check, 0xC0000409).
     const char* pszCommandLine = GetCommandLineA();
     if (*pszCommandLine == '"')
         strcpy(szFullPath, pszCommandLine + 1);
