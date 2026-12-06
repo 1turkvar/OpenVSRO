@@ -276,8 +276,10 @@ LList<CNIFWnd*>::Type CNInterfaceResource::ParseInterfaceFile(const char* pszFil
             pRec->dwBackColor = rec.dwBackColor;
             pManager->ReparentSelectionInto(rec.nParentId, rec.nGrandParentId, pWnd);
 
+            // 0x48FC09: inserted at the FRONT (Buynode(head->_Next, head)), so the layout-loaded command
+            // reaches the entries in reverse file order: children are bound before their parents.
             if ( !LString(rec.szClassName).empty() )
-                listNamed.push_back(pWnd);
+                listNamed.push_front(pWnd);
         }
 
         for ( LList<CNIFWnd*>::Type::iterator it = listNamed.begin(); it != listNamed.end(); ++it )
