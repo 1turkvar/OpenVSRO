@@ -37,6 +37,8 @@ public:
     // 0x1000FEFA: LVM_SUBITEMHITTEST at the last message position; the item (or -1), *pItem /
     // *pSubItem set when one was hit.
     int HitTest(int* pItem, int* pSubItem);
+    // 0x1000FF62 (WM_MEASUREITEM; the dialog procedure calls it on g_FMFile): row height 20.
+    void OnMeasureItem(MEASUREITEMSTRUCT* pItem);
     // 0x1000FF70: LVM_GETITEMTEXTA.
     LRESULT GetItemText(int nItem, int nSubItem, char* pszOut, int cchOut);
     // 0x1000FFA1: LVM_GETCOLUMNA with LVCF_IMAGE: iImage of column nCol.
