@@ -286,7 +286,7 @@ namespace
         OPTION_SUN_FLARE            = 13,
         OPTION_GLOBAL_19C           = 14,   // CGlobalObj +0x19C, the characters' animations refreshed
         OPTION_WIREFRAME            = 18,
-        OPTION_22                   = 22,   // cleared by Draw
+        OPTION_22                   = 22,   // the characters of the camera index are drawn (set 1 by the ctor)
         OPTION_MODEL_LOD            = 23,
         OPTION_FIXED_ENVIRONMENT    = 25,   // 1: UpdateEnvironment uses its built-in colours, not the record's
         OPTION_DAY_CYCLE            = 50,   // the time of day advances (UpdateWorld)
@@ -3064,7 +3064,7 @@ int SWorld::Draw(BYTE byPass)
         g_RStateMgr.SetRenderState(D3DRS_FILLMODE, D3DFILL_SOLID);
     }
     m_bReflectionPass = 0;
-    m_adwOption[OPTION_22] = 0;
+    m_adwOption[24] = 0;   // 0xA2DAAB: [this+0x2EB0] = option 24 (the reflection pass), not 22 (the characters)
     m_bDrawing = 1;
     s_byDrawPass = byPass;
     SetLinearSamplerFilters(2);
