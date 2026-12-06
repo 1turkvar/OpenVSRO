@@ -53,8 +53,9 @@ int                g_nRegionLoadCount = 0;              // 0x0110A7D4
 
 // 0x00EF1A80: the object record of EVENT_REF_AUTOMOB_ITEM (the constructor looks it up; nothing reads it).
 static SObjectDefinition* s_pAutoMobItemRecord = NULL;
-// 0x00EECEC9: 1 while a game process exists (written by the constructor / destructor only).
-static BYTE s_bGameProcessAlive = 0;
+// 0x00EECEC9 is g_Game.m_bFrameUpdateAlways (CGFXMainFrame+0x49): 1 while a game process exists, so
+// frames keep updating without a child process (the constructor sets it, the destructor clears it).
+static BYTE& s_bGameProcessAlive = g_Game.m_bFrameUpdateAlways;
 
 
 

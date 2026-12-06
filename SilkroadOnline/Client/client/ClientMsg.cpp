@@ -4,6 +4,8 @@
 #include "BSNet/Msg.h"
 #include "CMsgHooker.h"             // g_pMsgHooker
 #include "MsgStreamBuffer.h"
+#include "CGame.h"                  // g_Game.m_pAudioDevice
+#include "IDxSound.h"
 
 // 0x832C60
 void __stdcall ReleaseMessageStream(CMsgStreamBuffer* pStream)
@@ -42,31 +44,14 @@ CMsgStreamBuffer* CClientMsg::PopFrontStream()
     return p;
 }
 
-namespace
-{
-    // The camera-frame listener: an object with the callback in its vtable slot 4 (class unknown).
-    struct SCameraFrameListenerView
-    {
-        struct Vtbl
-        {
-            void* reserved_00_03[4];                                                    // slots 0..3
-            // slot 4 (+0x10)
-            void (__thiscall* OnCameraFrame)(SCameraFrameListenerView* pListener, const D3DXVECTOR3* pPosition,
-                                             const D3DXVECTOR3* pFront, const D3DXVECTOR3* pTop);
-        };
-        const Vtbl* vfptr;   // +0x00
-    };
-}
-
-// 0x00EED340: read only by DispatchOptionalClientCallback; never assigned in this client.
-static SCameraFrameListenerView* g_pCameraFrameListener = NULL;
-
-// 0x834BC0
+// 0x834BC0: hand the camera frame to the sound device's 3D listener. 0x00EED340 is
+// g_Game.m_pAudioDevice (CGame+0x4C0); slot 4 is IDxSound::SetListenerTransform.
 void DispatchOptionalClientCallback(const D3DXVECTOR3* pPosition, const D3DXVECTOR3* pFront,
                                     const D3DXVECTOR3* pTop)
 {
-    if ( g_pCameraFrameListener )
-        g_pCameraFrameListener->vfptr->OnCameraFrame(g_pCameraFrameListener, pPosition, pFront, pTop);
+    IDxSound* pDevice = g_Game.m_pAudioDevice;
+    if ( pDevice )
+        pDevice->SetListenerTransform(pPosition, const_cast<D3DXVECTOR3*>(pFront), const_cast<D3DXVECTOR3*>(pTop));
 }
 
 // 0x834720
