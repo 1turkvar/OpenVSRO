@@ -107,7 +107,7 @@ public:
     DWORD GetEditStyle() const { return m_dwEditStyle; }
 
     // --- limits ---
-    // 0x634F80: the character limit (0: 1, over 4096: 4096).
+    // 0x634F80: the multibyte (IME code page) limit m_nMaxBytes (0: 1, over 4096: 4096).
     UINT SetMaxLength(UINT nLength);
     // 0x634EE0: the smallest number (at least -999999999999999999).
     void SetNumericLowerBound(__int64 nMin);

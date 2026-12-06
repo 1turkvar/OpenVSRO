@@ -466,7 +466,9 @@ UINT CNIFEdit::SetMaxLength(UINT nLength)
         nLength = kMaxLengthLimit;
     else if ( nLength == 0 )
         nLength = 1;
-    m_nMaxLength = (int)nLength;
+    // The original stores the limit in m_nMaxBytes (+0x3E4), the IME-code-page byte limit the
+    // character input and the name checks count; m_nMaxLength keeps its default.
+    m_nMaxBytes = (int)nLength;
     return nLength;
 }
 
