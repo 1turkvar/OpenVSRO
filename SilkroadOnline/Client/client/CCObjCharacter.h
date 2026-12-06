@@ -87,7 +87,7 @@ public:
     // slot 1 (0xA5CF90): the base reset, no body shape, the attached visuals forgotten (not detached),
     // the default clothes and the fortress fields cleared.
     virtual void ResetAnimationResource();
-    // slot 2 (0xA5B900, inline stub): characters load their model through LoadAnimationByName.
+    // slot 2 (0xA5B900): jmp to the base slot 0xA5B520 (record lookup + LoadAnimationByName).
     virtual void LoadCharacterAnimationResource(DWORD dwRefObjId, int nFlags);
     // slot 3 (0xA5FAF0): play nIndex of the visual-change animation set (not while riding), else of
     // the weapon set.

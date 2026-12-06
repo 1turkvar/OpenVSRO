@@ -209,8 +209,10 @@ void CCObjCharacter::ResetAnimationResource()
 }
 
 // 0xA5B900
-void CCObjCharacter::LoadCharacterAnimationResource(DWORD /*dwRefObjId*/, int /*nFlags*/)
+// The original body is a jmp to the base slot (0xA5B520): resolve the record and load its model file.
+void CCObjCharacter::LoadCharacterAnimationResource(DWORD dwRefObjId, int nFlags)
 {
+    CCObjAnimation::LoadCharacterAnimationResource(dwRefObjId, nFlags);
 }
 
 // 0xA5FAF0
