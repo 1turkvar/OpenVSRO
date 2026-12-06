@@ -219,6 +219,10 @@ private:
     BOOL WriteNewHeader(const char* pszKey);
     // 0x10005A01: header read and checked (signature, version, key check); m_qwFileSize.
     BOOL ReadHeader(const char* pszKey);
+    // 0x10004996 (PFN_FM_CALLBACK, FLIRT-classed as library): nonzero for nType 1, so the error
+    // messages (type 1) are swallowed and the assertion boxes (type 0) still shown. Installed by
+    // Access 0x100049A4 and ImportDirectory 0x10010825 while they probe.
+    static int __cdecl SilentCallback(int nType, const char* pszText, const char* pszCaption);
 
     // --- CPFileManager_Files.cpp ---------------------------------------------------------------
     // 0x1000B30B: GENERIC_READ (an existing file; locked: through m_lockCache) or GENERIC_WRITE
