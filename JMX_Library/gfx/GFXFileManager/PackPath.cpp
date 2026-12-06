@@ -19,7 +19,7 @@ void ParseFindPattern(const char* pszPattern, SFindPattern* pOut)
     while (nDot >= 0)
     {
         const char c = pszPattern[nDot];
-        if (c == '\' || nDot <= nLen - 5)
+        if (c == '\\' || nDot <= nLen - 5)
         {
             nDot = -1;
             break;
@@ -83,11 +83,11 @@ bool NextPathToken(const char** ppszPath, char* pszToken)
         if (c == 0)
             break;
         ++*ppszPath;
-        if (c == '\')
+        if (c == '\\')
         {
             // "X:\" keeps its backslash (the root token "Z:\").
             if (cPrev == ':')
-                *pszToken++ = '\';
+                *pszToken++ = '\\';
             break;
         }
         *pszToken++ = c;
