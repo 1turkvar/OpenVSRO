@@ -26,12 +26,6 @@ struct SFMInfo;
 // format: SPackHeader at 0, directory blocks of 20 SPackObj entries from PACK_ROOT_DIR_POS, file data
 // anywhere; all raw I/O through the 4 KB page cache m_cache.
 //
-// The definitions are split over four files only to give three porters separate files:
-// CPFileManager.cpp (container, directories, find, header, entries, raw I/O),
-// CPFileManager_Space.cpp (free-space management), CPFileManager_Files.cpp (open files, slots 7-19
-// and 34-38), CPFileManager_Transfer.cpp (import / export, LOCK). The operator merges them into
-// CPFileManager.cpp before the build.
-//
 // Layout: the original class is byte packed (BYTE m_bWritable at +4180 is followed by the header at
 // +4182 and m_openFiles at +4439), so the class is declared under #pragma pack(1). The containers
 // take that packing where they are instantiated here: the value of m_lockCache lies at +28 of its
@@ -74,7 +68,7 @@ public:
     virtual BOOL CloseContainer();                                              // 5
     // 0x1000402A: m_hFile != INVALID_HANDLE_VALUE.
     virtual BOOL IsOpen();                                                      // 6
-    // CPFileManager_Files.cpp
+    // open files
     // 0x10007921: Close (slot 17) on every open file.
     virtual BOOL CloseAllFiles();                                               // 7
     // 0x100069D4: m_openFiles.size().
@@ -96,7 +90,8 @@ public:
     // 0x10008D6B: MakeDirectoryPath, an existing file deleted (slot 16), OpenFile(GENERIC_WRITE);
     // the current directory restored.
     virtual HANDLE CreateWriteFile(const char* pszName, DWORD dwSize);          // 15
-    // 0x10007988: refuses an open file (" DeleteFile "); the entry cleared, its space freed.
+    // 0x10007988: refuses an open file (" DeleteFile "); the entry cleared (qwNextChain kept);
+    // its space is NOT given back (no AddFreeSpace).
     virtual BOOL DeleteFile(const char* pszName);                               // 16
     // 0x10007D38: write handle: the SPackObj gets the size, m_cache.FlushDirty.
     virtual BOOL Close(HANDLE hFile);                                           // 17
@@ -136,8 +131,9 @@ public:
     virtual BOOL FindNextFile(FM_FIND_HANDLE* pHandle, FM_FIND_DATA* pData);    // 32
     // 0x10004990: 1.
     virtual BOOL FindClose(FM_FIND_HANDLE* pHandle);                            // 33
-    // CPFileManager_Files.cpp
-    // 0x10008179: locked: the m_lockCache name; else GetDirectoryPath + "\" + the entry name.
+    // open files
+    // 0x10008179: locked: the m_lockCache name; else GetDirectoryPath + the entry name (no
+    // backslash added).
     virtual BOOL GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut);         // 34
     // 0x10008320: *pdwSizeHigh = 0; SOpenFile::dwSize.
     virtual DWORD GetFileSize(HANDLE hFile, DWORD* pdwSizeHigh);                // 35
@@ -154,7 +150,7 @@ public:
     virtual HWND SetHwnd(HWND hWnd);                                            // 40
     // 0x10010818
     virtual PFN_FM_CALLBACK SetCallback(PFN_FM_CALLBACK pfnCallback);           // 41
-    // CPFileManager_Transfer.cpp
+    // import / export, LOCK
     // 0x10010825: a plain directory (FindFirstFileA walk) into the pack, recursively.
     virtual BOOL ImportDirectory(const char* pszSrcDir, const char* pszDstDir,
                                  const char* pszName, BYTE bOverwrite);         // 42
@@ -177,7 +173,7 @@ public:
     // 0x1001115C: 0.
     virtual int OptionStub(DWORD dwOption);                                     // 50
     // 51 GetVersion, 52 CheckVersion: IFileManager bodies.
-    // CPFileManager_Transfer.cpp
+    // import / export, LOCK
     // 0x10011C2D: " LOCK ": refused when locked or writable; TraverseDirectory (slot 48) with
     // LockEnumCallback fills m_lockCache; m_bLocked = 1.
     virtual BOOL LockDirectory(DWORD dwParam);                                  // 53
@@ -224,7 +220,7 @@ private:
     // Access 0x100049A4 and ImportDirectory 0x10010825 while they probe.
     static int __cdecl SilentCallback(int nType, const char* pszText, const char* pszCaption);
 
-    // --- CPFileManager_Files.cpp ---------------------------------------------------------------
+    // --- open files ----------------------------------------------------------------------------
     // 0x1000B30B: GENERIC_READ (an existing file; locked: through m_lockCache) or GENERIC_WRITE
     // (a new entry with dwSize bytes reserved); the new id or -1.
     HANDLE OpenFile(const std::string& strName, DWORD dwAccess, DWORD dwSize);
@@ -233,7 +229,7 @@ private:
     BOOL OpenArchiveInternal(CJArchiveFm* pArchive, const std::string& strName, DWORD dwAccess,
                              DWORD dwSize);
 
-    // --- CPFileManager_Space.cpp ---------------------------------------------------------------
+    // --- free-space management -------------------------------------------------------------------
     // 0x10007893: every free-position list freed, m_freeMap cleared, m_bFreeMapDirty = 1.
     void ClearFreeSpaceMap();
     // 0x1000A3AA: qwPos added to the list of the size cb (created on first use).
@@ -252,7 +248,7 @@ private:
     // its position, the entry into *pOut.
     unsigned __int64 AllocDirEntry(SPackObj* pOut);
 
-    // --- CPFileManager_Transfer.cpp ------------------------------------------------------------
+    // --- import / export, LOCK ------------------------------------------------------------------
     // 0x10011A8D: m_lockCache[pszPath] = qwPos.
     BOOL AddLockEntry(const char* pszPath, unsigned __int64 qwPos);
     // 0x10011ADA (PFN_FM_TRAVERSE, pContext = SLockEnumContext*): keeps the traversal path in the

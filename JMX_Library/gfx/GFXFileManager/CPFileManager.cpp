@@ -6,6 +6,10 @@
 #include "FMExePath.h"
 #include "FMInfo.h"
 #include "PackPath.h"
+#include "CAlloc.h"
+#include "GFXFileManager/JArchiveFm.h"
+#include "SFMInfo.h"
+#include "SLockEnumContext.h"
 
 // CPFileManager.cpp: the pack container itself (create / open / close, header, entry I/O through
 // the page cache), the directory and find members and the small IFileManager slots. The message
@@ -993,4 +997,1312 @@ BOOL CPFileManager::WriteRaw(const void* pBuffer, DWORD cb, DWORD* pcbWritten)
 void CPFileManager::ResetIoPos()
 {
     m_qwIoPos = 0;
+}
+
+// Free-space management of the pack container. m_freeMap maps an extent size to the positions of the free
+// extents of that size; AllocateSpace takes the best fit (the smallest size >= the request) and
+// returns the rest. The map is rebuilt from the used extents (CAlloc) when marked dirty or older
+// than 10 s; space appended at the end of the file is not entered (WriteRaw grows m_qwFileSize).
+
+// 0x10007893
+void CPFileManager::ClearFreeSpaceMap()
+{
+    m_bFreeMapDirty = TRUE;
+    for (std::map<DWORD, std::list<unsigned __int64>*>::iterator it = m_freeMap.begin();
+         it != m_freeMap.end(); ++it)
+    {
+        if (it->second)
+            delete it->second;
+    }
+    m_freeMap.clear();
+}
+
+// 0x1000A3AA
+void CPFileManager::AddFreeSpace(DWORD cb, unsigned __int64 qwPos)
+{
+    std::list<unsigned __int64>* pPositions;
+    std::map<DWORD, std::list<unsigned __int64>*>::iterator it = m_freeMap.find(cb);
+    if (it == m_freeMap.end())
+    {
+        pPositions = new std::list<unsigned __int64>;
+        m_freeMap[cb] = pPositions;
+    }
+    else
+    {
+        pPositions = it->second;
+    }
+    pPositions->push_back(qwPos);
+}
+
+// 0x1000AA05
+void CPFileManager::EnumerateUsedSpace(CAlloc* pAlloc)
+{
+    pAlloc->Add(m_qwCurDirPos, PACK_DIR_BLOCK_SIZE, 2);
+
+    // Every entry (also the empty ones) of the current directory, block by block.
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    InitFindHandle(&findHandle, "*.*", &findData);
+    while (findHandle.bFound)
+    {
+        if (findHandle.bChained)
+            pAlloc->Add(findHandle.qwBlockStart, PACK_DIR_BLOCK_SIZE, 3);
+
+        if (findData.byType == PACK_OBJ_DIRECTORY)
+        {
+            if (findData.szName[0] != '.')
+            {
+                if (SetCurrentDirectory(findData.szName))
+                {
+                    EnumerateUsedSpace(pAlloc);
+                    if (!SetCurrentDirectory(".."))
+                    {
+                        // "Could not move to the parent folder."
+                        const char* pszText = "\xbb\xf3\xc0\xa7 \xc6\xfa\xb4\xf5\xb8\xa6 \xc0\xcc\xb5\xbf \xc7\xcf\xc1\xf6 \xb8\xf8\xc7\xdf\xb4\xd9.";
+                        if (m_pfnCallback == NULL || !m_pfnCallback(0, pszText, "false"))
+                            MessageBoxA(m_hWnd, pszText, "false", 0);
+                    }
+                }
+                else
+                {
+                    // "Could not move to the sub folder."
+                    const char* pszText = "\xc7\xcf\xc0\xa7 \xc6\xfa\xb4\xf5\xb8\xa6 \xc0\xcc\xb5\xbf \xc7\xcf\xc1\xf6 \xb8\xf8\xc7\xdf\xb4\xd9.";
+                    if (m_pfnCallback == NULL || !m_pfnCallback(0, pszText, "false"))
+                        MessageBoxA(m_hWnd, pszText, "false", 0);
+                }
+            }
+        }
+        else if (findData.byType == PACK_OBJ_FILE && findData.dwSize != 0)
+        {
+            pAlloc->Add(findData.qwDataPos, findData.dwSize, 4);
+        }
+        FindNextFile(&findHandle, &findData);
+    }
+    FindClose(&findHandle);
+}
+
+// 0x1000AD2A
+int CPFileManager::NewFileId()
+{
+    do
+    {
+        if ((DWORD)++m_nNextFileId >= 0x7FFFFFFF)
+            m_nNextFileId = 1;
+    }
+    while (m_openFiles.find(m_nNextFileId) != m_openFiles.end());
+
+    // Only nId is set here; OpenFile fills the rest (the original copies an uninitialised block).
+    SOpenFile openFile;
+    memset(&openFile, 0, sizeof(openFile));
+    openFile.nId = m_nNextFileId;
+    m_openFiles[m_nNextFileId] = openFile;
+    return m_nNextFileId;
+}
+
+// 0x1000AD9D
+void CPFileManager::RebuildFreeSpaceMap()
+{
+    ClearFreeSpaceMap();
+    CAutoSavePath savePath(&m_qwCurDirPos);
+    CAlloc alloc;
+    alloc.Add(0, PACK_ROOT_DIR_POS, 1);     // the header
+    ResetDirectory();
+    EnumerateUsedSpace(&alloc);
+    AlwaysTrue();
+
+    // The gaps between consecutive used extents become free space.
+    std::map<unsigned __int64, SAllocExtent>::iterator it = alloc.m_extents.begin();
+    if (it != alloc.m_extents.end())
+    {
+        SAllocExtent prev = it->second;
+        for (++it; it != alloc.m_extents.end(); ++it)
+        {
+            const SAllocExtent next = it->second;
+            const unsigned __int64 qwPrevEnd = prev.qwPos + prev.dwSize;
+            if ((__int64)qwPrevEnd < (__int64)next.qwPos)
+                AddFreeSpace((DWORD)(next.qwPos - qwPrevEnd), qwPrevEnd);
+            prev = next;
+        }
+    }
+
+    m_bFreeMapDirty = FALSE;
+    m_dwFreeMapTick = GetTickCount();
+}
+
+// 0x1000AEEA
+unsigned __int64 CPFileManager::AllocateSpace(DWORD cb)
+{
+    unsigned __int64 qwPos = m_qwFileSize;
+    if (cb == 0)
+        return qwPos;
+
+    if (GetTickCount() - m_dwFreeMapTick > 10000)
+        m_bFreeMapDirty = TRUE;
+    if (m_bFreeMapDirty)
+        RebuildFreeSpaceMap();
+
+    std::map<DWORD, std::list<unsigned __int64>*>::iterator it = m_freeMap.lower_bound(cb);
+    if (it != m_freeMap.end())
+    {
+        const DWORD cbFree = it->first;
+        std::list<unsigned __int64>* pPositions = it->second;
+        qwPos = pPositions->front();
+        pPositions->pop_front();
+        if (pPositions->empty())
+        {
+            delete pPositions;
+            m_freeMap.erase(it);
+        }
+        if (cbFree - cb)
+            AddFreeSpace(cbFree - cb, qwPos + cb);
+    }
+    return qwPos;
+}
+
+// 0x1000B015
+unsigned __int64 CPFileManager::AllocDirEntry(SPackObj* pOut)
+{
+    unsigned __int64 qwBlockStart = m_qwCurDirPos;
+    unsigned __int64 qwCursor = m_qwCurDirPos;
+    m_qwIoPos = qwCursor;
+
+    SPackObj obj;
+    memset(&obj, 0, sizeof(obj));
+    for (;;)
+    {
+        (this->*m_pfnReadObj)(&obj);
+        if (obj.byType == PACK_OBJ_EMPTY)
+            break;
+
+        qwCursor += sizeof(SPackObj);
+        if ((__int64)(qwCursor - qwBlockStart) >= PACK_DIR_BLOCK_SIZE)
+        {
+            if (obj.qwNextChain)
+            {
+                qwBlockStart = obj.qwNextChain;
+                qwCursor = obj.qwNextChain;
+                m_qwIoPos = qwCursor;
+            }
+            else
+            {
+                // Every entry is used: a new zeroed block chained to the last entry.
+                const unsigned __int64 qwNewBlock = AllocateSpace(PACK_DIR_BLOCK_SIZE);
+                m_qwIoPos = qwCursor - sizeof(SPackObj);
+                obj.qwNextChain = qwNewBlock;
+                (this->*m_pfnWriteObj)(&obj);
+
+                qwBlockStart = qwNewBlock;
+                qwCursor = qwNewBlock;
+                m_qwIoPos = qwNewBlock;
+                SPackObj empty;
+                memset(&empty, 0, sizeof(empty));
+                for (int i = 0; i < PACK_DIR_ENTRIES; ++i)
+                    (this->*m_pfnWriteObj)(&empty);
+                m_qwIoPos = qwNewBlock;
+            }
+        }
+    }
+
+    memcpy(pOut, &obj, sizeof(SPackObj));
+    return qwCursor;
+}
+
+// The open-file operations of CPFileManager (slots 7-19 and 34-38, OpenFile,
+// OpenArchiveInternal). A file handle is the id of its SOpenFile in m_openFiles (NewFileId); every
+// entry read / write goes through m_qwIoPos and m_pfnReadObj / m_pfnWriteObj. The message texts are
+// the original's CP949 (Korean) texts, kept byte for byte; the English meaning is in the comment.
+//
+
+// The message box caption of most texts (0x100322B1, an empty string).
+static const char s_szFilesNoCaption[] = "";
+
+// 0x100327AC: "(%s) a file that is open cannot be deleted."
+static const char s_szFilesDeleteOpen[] =
+    "(%s)\xC0\xCC\xB9\xCC \xBF\xAD\xB7\xC1 \xC0\xD6\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBA "
+    "\xC1\xF6\xBF\xEF\xBC\xF6 \xBE\xF8\xBD\xC0\xB4\xCF\xB4\xD9.";
+// 0x100327D8: "(%s) tried to delete a file that does not exist."
+static const char s_szFilesDeleteMissing[] =
+    "(%s)\xBE\xF8\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBB \xC1\xF6\xBF\xEC\xB7\xC1\xB0\xED "
+    "\xC7\xD5\xB4\xCF\xB4\xD9.";
+// 0x100327FC: "opened in read mode: no DeleteFile."
+static const char s_szFilesDeleteReadOnly[] =
+    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 DeleteFile "
+    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+// 0x10032834: "the object to close does not exist."
+static const char s_szFilesCloseUnknown[] =
+    "\xB4\xDD\xB1\xE2 \xBD\xC3\xB5\xB5\xC7\xD1 \xB0\xB4\xC3\xBC\xB0\xA1 \xC1\xB8\xC0\xE7 "
+    "\xC7\xCF\xC1\xF6 \xBE\xCA\xBD\xC0\xB4\xCF\xB4\xD9.";
+// 0x1003285C: "file read failed! The file seems to be damaged."
+static const char s_szFilesReadFailed[] =
+    "\xC6\xC4\xC0\xCF\xC0\xD0\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
+    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+// 0x10032884: "invalid file object."
+static const char s_szFilesBadHandle[] =
+    "\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
+    "\xC0\xCC\xB4\xD9.";
+// 0x100328A4: "file write failed! The file seems to be damaged."
+static const char s_szFilesWriteFailed[] =
+    "\xC6\xC4\xC0\xCF\xBE\xB2\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
+    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+// 0x100328CC: "write attempted without opening in write mode."
+static const char s_szFilesWriteReadHandle[] =
+    "\xBE\xB2\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xC1\xF6 \xBE\xCA\xB0\xED\xBC\xAD "
+    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+// 0x100328F0: "the file pointer went past the end."
+static const char s_szFilesSeekPastEnd[] =
+    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xB3\xA1 \xC0\xA7\xC4\xA1\xB8\xA6 "
+    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+// 0x10032914: "the file pointer went before the start."
+static const char s_szFilesSeekBeforeStart[] =
+    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xBD\xC3\xC0\xDB \xC0\xA7\xC4\xA1\xB8\xA6 "
+    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+// 0x1003293C: "dwMoveMethod is an unknown value."
+static const char s_szFilesSeekBadMethod[] =
+    "dwMoveMethod \xB0\xA1 \xBE\xCB\xB7\xC1\xC1\xF6\xC1\xF6 \xBE\xCA\xC0\xBA \xB0\xAA\xC0\xCC"
+    "\xB4\xD9.";
+// 0x10032994: "deleting the existing file failed."
+static const char s_szFilesReplaceFailed[] =
+    "\xC0\xCC\xB9\xCC \xC1\xB8\xC0\xE7 \xC7\xCF\xB4\xC2 \xC6\xC4\xC0\xCF \xBB\xE8\xC1\xA6 "
+    "\xBD\xC7\xC6\xD0.";
+// 0x100329B4: "a folder cannot be turned into a file."
+static const char s_szFilesFolderToFile[] =
+    "\xC6\xFA\xB4\xF5\xB8\xA6 \xC6\xC4\xC0\xCF\xB7\xCE \xC0\xFC\xC8\xAF \xC7\xD2\xBC\xF6\xB4\xC2 "
+    "\xBE\xF8\xB4\xD9.";
+// 0x100329D4: "opened in read mode: no CreateWriteFile."
+static const char s_szFilesCreateReadOnly[] =
+    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 CreateWriteFile "
+    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+// 0x10032A50: "tried to open something that is not a file."
+static const char s_szFilesNotAFile[] =
+    "\xC6\xC4\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD1\xB5\xA5 \xBF\xAD\xB7\xC1\xB0\xED \xBD\xC3\xB5\xB5 "
+    "\xC7\xDF\xB4\xD9.";
+// 0x10032A70: "the folder does not exist."
+static const char s_szFilesNoFolder[] =
+    "\xC6\xFA\xB4\xF5\xB0\xA1 \xC1\xB8\xC0\xE7 \xC7\xCF\xC1\xF6 \xBE\xCA\xB4\xC2\xB4\xD9.";
+// 0x10032A8C: "the file name is too long."
+static const char s_szFilesNameTooLong[] =
+    "\xC6\xC4\xC0\xCF \xC0\xCC\xB8\xA7\xC0\xCC \xB3\xCA\xB9\xAB \xB1\xE6\xB4\xD9.";
+// 0x10032AA4: "the same name already exists."
+static const char s_szFilesNameExists[] =
+    "\xC0\xCC\xB9\xCC \xB0\xB0\xC0\xBA \xC0\xCC\xB8\xA7\xC0\xCC \xC1\xB8\xC0\xE7 \xC7\xD1\xB4\xD9.";
+// 0x10032AC0: "only one write file is supported."
+static const char s_szFilesOneWriteFile[] =
+    "\xBE\xB2\xB1\xE2 \xC6\xC4\xC0\xCF\xC0\xBA 1\xB0\xB3\xB8\xB8 \xC1\xF6\xBF\xF8 "
+    "\xC7\xD5\xB4\xCF\xB4\xD9.";
+// 0x10032AE0: "write attempted on a pack opened in read mode."
+static const char s_szFilesPackReadOnly[] =
+    "\xC6\xD1\xC0\xBB \xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xB0\xED\xBC\xAD "
+    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+
+// The id of an open-file handle (the key of m_openFiles).
+static int FilesHandleToId(HANDLE hFile)
+{
+    return (int)(INT_PTR)hFile;
+}
+
+static HANDLE FilesIdToHandle(int nId)
+{
+    return (HANDLE)(INT_PTR)nId;
+}
+
+// 0x10007921
+BOOL CPFileManager::CloseAllFiles()
+{
+    // Close erases the file from the map; a file Close refuses stays and is tried again.
+    while (m_openFiles.begin() != m_openFiles.end())
+        Close(FilesIdToHandle(m_openFiles.begin()->second.nId));
+    return TRUE;
+}
+
+// 0x100069D4
+int CPFileManager::GetOpenFileCount()
+{
+    return (int)m_openFiles.size();
+}
+
+// 0x1000B260
+HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
+{
+    // Original: the id is taken (inserted into m_openFiles) before the type is checked, so a
+    // refused record leaves an unused entry behind.
+    int nId = NewFileId();
+    if (pData->byType != PACK_OBJ_FILE)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNotAFile, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNotAFile, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+
+    // Original: neither qwDirPos is set nor m_pInfo->nOpenFiles counted (Close decrements it).
+    SOpenFile& file = m_openFiles[nId];
+    file.bWrite = 0;
+    file.qwEntryPos = pData->qwEntryPos;
+    file.qwDataPos = pData->qwDataPos;
+    file.dwSize = pData->dwSize;
+    file.qwCursor = pData->qwDataPos;
+    file.dwCapacity = pData->dwSize;
+    return FilesIdToHandle(nId);
+}
+
+// 0x1000BC5D
+BOOL CPFileManager::OpenArchive(CJArchiveFm* pArchive, const char* pszName, DWORD dwAccess,
+                                DWORD dwSize)
+{
+    return OpenArchiveInternal(pArchive, std::string(pszName), dwAccess, dwSize);
+}
+
+// 0x1000BC16
+HANDLE CPFileManager::Open(const char* pszName, DWORD dwAccess, DWORD dwSize)
+{
+    return OpenFile(std::string(pszName), dwAccess, dwSize);
+}
+
+// 0x1000BBAA
+HANDLE CPFileManager::OpenStub()
+{
+    return INVALID_HANDLE_VALUE;
+}
+
+// 0x1000BBAE
+int CPFileManager::QueryStub()
+{
+    return 0;
+}
+
+// 0x100069DB
+BOOL CPFileManager::CreateWriteArchive(CJArchiveFm* pArchive, const char* pszName, DWORD dwSize)
+{
+    pArchive->m_bOwnHandle = true;
+    pArchive->m_pFileManager = this;
+    pArchive->m_bWrite = true;
+    HANDLE hFile = CreateWriteFile(pszName, dwSize);
+    pArchive->m_hFile = hFile;
+    pArchive->m_pCur = pArchive->m_bWrite ? pArchive->m_abBuffer : pArchive->m_pEnd;
+    return hFile != INVALID_HANDLE_VALUE;
+}
+
+// 0x10008D6B
+HANDLE CPFileManager::CreateWriteFile(const char* pszName, DWORD dwSize)
+{
+    if (!m_bWritable)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesCreateReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesCreateReadOnly, s_szFilesNoCaption, 0);
+        return NULL;
+    }
+
+    // The current directory is put back on every way out.
+    CAutoSavePath savePath(&m_qwCurDirPos);
+
+    char szDir[MAX_PATH];
+    char szFile[MAX_PATH];
+    SplitFullPath(pszName, szDir, szFile);
+    if (!MakeDirectoryPath(szDir))
+        return NULL;
+    if (szFile[0] == '\0')
+        return INVALID_HANDLE_VALUE;
+
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    FindFirstFile(&findHandle, szFile, &findData);
+    FindClose(&findHandle);
+    if (findHandle.bFound)
+    {
+        if (findData.byType == PACK_OBJ_DIRECTORY)
+        {
+            if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesFolderToFile, "false"))
+                MessageBoxA(m_hWnd, s_szFilesFolderToFile, s_szFilesNoCaption, 0);
+            return INVALID_HANDLE_VALUE;
+        }
+        if (findData.byType == PACK_OBJ_FILE && !DeleteFile(szFile))
+        {
+            if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesReplaceFailed, "false"))
+                MessageBoxA(m_hWnd, s_szFilesReplaceFailed, s_szFilesNoCaption, 0);
+            return INVALID_HANDLE_VALUE;
+        }
+    }
+    return Open(szFile, GENERIC_WRITE, dwSize);
+}
+
+// 0x10007988
+BOOL CPFileManager::DeleteFile(const char* pszName)
+{
+    if (!m_bWritable)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesDeleteReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesDeleteReadOnly, s_szFilesNoCaption, 0);
+        return FALSE;
+    }
+
+    char szText[256];
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    FindFirstFile(&findHandle, pszName, &findData);
+    FindClose(&findHandle);
+    if (findHandle.bFound)
+    {
+        stdext::hash_map<int, SOpenFile>::iterator it;
+        for (it = m_openFiles.begin(); it != m_openFiles.end(); ++it)
+        {
+            if (it->second.qwEntryPos == findData.qwEntryPos)
+                break;
+        }
+        if (it == m_openFiles.end())
+        {
+            // The entry cleared except its chain link (the last entry of a block keeps the
+            // next block). Original: the file's data space is not returned to the free map.
+            SPackObj obj;
+            memset(&obj, 0, sizeof(obj));
+            m_qwIoPos = findData.qwEntryPos;
+            (this->*m_pfnReadObj)(&obj);
+            unsigned __int64 qwNextChain = obj.qwNextChain;
+            memset(&obj, 0, sizeof(obj));
+            obj.qwNextChain = qwNextChain;
+            m_qwIoPos = findData.qwEntryPos;
+            (this->*m_pfnWriteObj)(&obj);
+            return TRUE;
+        }
+        wsprintfA(szText, s_szFilesDeleteOpen, pszName);
+    }
+    else
+    {
+        wsprintfA(szText, s_szFilesDeleteMissing, pszName);
+    }
+    if (m_pfnCallback == NULL || !m_pfnCallback(1, szText, "false"))
+        MessageBoxA(m_hWnd, szText, s_szFilesNoCaption, 0);
+    return FALSE;
+}
+
+// 0x10007D38
+BOOL CPFileManager::Close(HANDLE hFile)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesCloseUnknown, "false"))
+            MessageBoxA(m_hWnd, s_szFilesCloseUnknown, s_szFilesNoCaption, 0);
+        return FALSE;
+    }
+
+    SOpenFile& file = it->second;
+    if (file.bWrite)
+    {
+        // The entry gets the size the writes reached; the dirty pages go to the disk.
+        m_bWriteFileOpen = 0;
+        SPackObj obj;
+        m_qwIoPos = file.qwEntryPos;
+        memset(&obj, 0, sizeof(obj));
+        (this->*m_pfnReadObj)(&obj);
+        m_qwIoPos = file.qwEntryPos;
+        obj.dwSize = file.dwSize;
+        (this->*m_pfnWriteObj)(&obj);
+        m_cache.FlushDirty();
+    }
+    m_openFiles.erase(it);
+    --m_pInfo->nOpenFiles;
+    return TRUE;
+}
+
+// 0x10007E82
+BOOL CPFileManager::Read(HANDLE hFile, void* pBuffer, DWORD dwSize, DWORD* pdwRead)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return FALSE;
+    }
+
+    SOpenFile& file = it->second;
+    __int64 nRemaining = (__int64)(file.qwDataPos + file.dwSize - file.qwCursor);
+    DWORD dwToRead = nRemaining >= (__int64)dwSize ? dwSize : (DWORD)nRemaining;
+    if (dwToRead == 0)
+    {
+        *pdwRead = 0;
+        return TRUE;
+    }
+
+    m_qwIoPos = file.qwCursor;
+    if (ReadRaw(pBuffer, dwToRead, pdwRead))
+    {
+        file.qwCursor += *pdwRead;
+        return TRUE;
+    }
+    ResetIoPos();
+    if (m_pfnCallback == NULL || !m_pfnCallback(0, s_szFilesReadFailed, "false"))
+        MessageBoxA(m_hWnd, s_szFilesReadFailed, "false", 0);
+    return FALSE;
+}
+
+// 0x10007FCF
+BOOL CPFileManager::Write(HANDLE hFile, const void* pBuffer, DWORD dwSize, DWORD* pdwWritten)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return FALSE;
+    }
+
+    SOpenFile& file = it->second;
+    if (!file.bWrite)
+    {
+        *pdwWritten = 0;
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesWriteReadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesWriteReadHandle, s_szFilesNoCaption, 0);
+        return FALSE;
+    }
+
+    // Clipped to the space reserved when the file was created (no clipping without one).
+    DWORD dwToWrite = dwSize;
+    if (file.dwCapacity != 0)
+    {
+        unsigned __int64 qwAvailable = file.qwDataPos - file.qwCursor + file.dwCapacity;
+        if (dwSize >= qwAvailable)
+            dwToWrite = (DWORD)qwAvailable;
+    }
+
+    m_qwIoPos = file.qwCursor;
+    if (!WriteRaw(pBuffer, dwToWrite, pdwWritten))
+    {
+        ResetIoPos();
+        if (m_pfnCallback == NULL || !m_pfnCallback(0, s_szFilesWriteFailed, "false"))
+            MessageBoxA(m_hWnd, s_szFilesWriteFailed, "false", 0);
+        return FALSE;
+    }
+    file.qwCursor += *pdwWritten;
+    DWORD dwEnd = (DWORD)(file.qwCursor - file.qwDataPos);
+    if (file.dwSize < dwEnd)
+        file.dwSize = dwEnd;
+    return TRUE;
+}
+
+// 0x10008179
+BOOL CPFileManager::GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return FALSE;
+    }
+
+    SOpenFile& file = it->second;
+    if (m_bLocked)
+    {
+        strcpy(pszOut, file.pszLockName);
+    }
+    else
+    {
+        // The path of the directory the file was opened in, then the entry's name.
+        SPackObj obj;
+        m_qwIoPos = file.qwEntryPos;
+        memset(&obj, 0, sizeof(obj));
+        (this->*m_pfnReadObj)(&obj);
+
+        CAutoSavePath savePath(&m_qwCurDirPos);
+        m_qwCurDirPos = file.qwDirPos;
+        GetDirectoryPath(cchOut, pszOut);
+        strcat(pszOut, obj.szName);
+    }
+    return TRUE;
+}
+
+// 0x10008320
+DWORD CPFileManager::GetFileSize(HANDLE hFile, DWORD* pdwSizeHigh)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return 0;
+    }
+    if (pdwSizeHigh != NULL)
+        *pdwSizeHigh = 0;
+    return it->second.dwSize;
+}
+
+// 0x100083C8
+BOOL CPFileManager::GetFileTime(HANDLE hFile, FILETIME* pftCreation, FILETIME* pftLastWrite)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return FALSE;
+    }
+
+    SPackObj obj;
+    m_qwIoPos = it->second.qwEntryPos;
+    memset(&obj, 0, sizeof(obj));
+    (this->*m_pfnReadObj)(&obj);
+    if (pftCreation != NULL)
+        *pftCreation = obj.ftCreate;
+    if (pftLastWrite != NULL)
+        *pftLastWrite = obj.ftModify;
+    return TRUE;
+}
+
+// 0x100084D9
+BOOL CPFileManager::SetFileTime(HANDLE hFile, FILETIME* pftCreation, FILETIME* pftLastWrite)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return FALSE;
+    }
+
+    SOpenFile& file = it->second;
+    SPackObj obj;
+    m_qwIoPos = file.qwEntryPos;
+    memset(&obj, 0, sizeof(obj));
+    (this->*m_pfnReadObj)(&obj);
+    if (pftCreation != NULL)
+        obj.ftCreate = *pftCreation;
+    if (pftLastWrite != NULL)
+        obj.ftModify = *pftLastWrite;
+    m_qwIoPos = file.qwEntryPos;
+    (this->*m_pfnWriteObj)(&obj);
+    return TRUE;
+}
+
+// 0x10008613
+DWORD CPFileManager::Seek(HANDLE hFile, LONG lDistance, DWORD dwMoveMethod)
+{
+    stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
+    if (it == m_openFiles.end())
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
+        return 0;
+    }
+
+    SOpenFile& file = it->second;
+    __int64 nPos;
+    switch (dwMoveMethod)
+    {
+    case FILE_BEGIN:
+        nPos = lDistance;
+        break;
+    case FILE_CURRENT:
+        nPos = (__int64)(file.qwCursor - file.qwDataPos) + lDistance;
+        break;
+    case FILE_END:
+        nPos = (__int64)file.dwSize + lDistance;
+        break;
+    default:
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekBadMethod, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekBadMethod, s_szFilesNoCaption, 0);
+        return (DWORD)-1;
+    }
+
+    if (nPos < 0)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekBeforeStart, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekBeforeStart, s_szFilesNoCaption, 0);
+        return (DWORD)-1;
+    }
+    // Original: dwSize compared as a signed int.
+    if (nPos > (int)file.dwSize)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekPastEnd, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekPastEnd, s_szFilesNoCaption, 0);
+        return (DWORD)-1;
+    }
+    file.qwCursor = file.qwDataPos + nPos;
+    return (DWORD)nPos;
+}
+
+// 0x1000B30B
+HANDLE CPFileManager::OpenFile(const std::string& strName, DWORD dwAccess, DWORD dwSize)
+{
+    if (m_bLocked)
+    {
+        // Locked: read only, the name resolved through the cache of LockDirectory.
+        if (dwAccess != GENERIC_READ)
+            return INVALID_HANDLE_VALUE;
+        stdext::hash_map<std::string, unsigned __int64>::iterator itLock =
+            m_lockCache.find(strName);
+        if (itLock == m_lockCache.end())
+        {
+            strcpy(g_szLastName, strName.c_str());
+            return INVALID_HANDLE_VALUE;
+        }
+
+        int nId = NewFileId();
+        SOpenFile& file = m_openFiles[nId];
+        SPackObj obj;
+        m_qwIoPos = itLock->second;
+        memset(&obj, 0, sizeof(obj));
+        (this->*m_pfnReadObj)(&obj);
+        file.bWrite = 0;
+        file.qwDirPos = m_qwCurDirPos;
+        file.qwEntryPos = itLock->second;
+        file.qwDataPos = obj.qwPos;
+        file.dwSize = obj.dwSize;
+        file.qwCursor = obj.qwPos;
+        file.dwCapacity = obj.dwSize;
+        file.pszLockName = itLock->first.c_str();
+        ++m_pInfo->nOpenFiles;
+        return FilesIdToHandle(nId);
+    }
+
+    // The current directory is put back on every way out.
+    CAutoSavePath savePath(&m_qwCurDirPos);
+
+    char szDir[MAX_PATH];
+    char szFile[MAX_PATH];
+    SplitFullPath(strName.c_str(), szDir, szFile);
+    if (!SetCurrentDirectory(szDir))
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    FindFirstFile(&findHandle, szFile, &findData);
+    FindClose(&findHandle);
+
+    if (dwAccess == GENERIC_READ)
+    {
+        if (!findHandle.bFound)
+        {
+            strcpy(g_szLastName, strName.c_str());
+            return INVALID_HANDLE_VALUE;
+        }
+        int nId = NewFileId();
+        SOpenFile& file = m_openFiles[nId];
+        file.bWrite = 0;
+        file.qwDirPos = m_qwCurDirPos;
+        file.qwEntryPos = findData.qwEntryPos;
+        file.qwDataPos = findData.qwDataPos;
+        file.dwSize = findData.dwSize;
+        file.qwCursor = findData.qwDataPos;
+        file.dwCapacity = findData.dwSize;
+        ++m_pInfo->nOpenFiles;
+        return FilesIdToHandle(nId);
+    }
+
+    if (dwAccess != GENERIC_WRITE)
+    {
+        // Original: an unknown access mode reports the "folder does not exist" text.
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+    if (!m_bWritable)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesPackReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesPackReadOnly, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+    if (m_bWriteFileOpen == 1)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesOneWriteFile, "false"))
+            MessageBoxA(m_hWnd, s_szFilesOneWriteFile, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+    if (findHandle.bFound)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNameExists, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNameExists, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+    if (strlen(szFile) >= (size_t)PACK_NAME_MAX)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNameTooLong, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNameTooLong, s_szFilesNoCaption, 0);
+        return INVALID_HANDLE_VALUE;
+    }
+
+    // A new entry in the current directory with dwSize bytes of data space. Original: the
+    // entry's dwSize stays as AllocDirEntry left it (Close writes the real size).
+    SPackObj obj;
+    memset(&obj, 0, sizeof(obj));
+    unsigned __int64 qwEntryPos = AllocDirEntry(&obj);
+    if (qwEntryPos == 0)
+        return INVALID_HANDLE_VALUE;
+    FILETIME ftNow;
+    GetSystemTimeAsFileTime(&ftNow);
+    obj.ftCreate = ftNow;
+    obj.ftModify = ftNow;
+    strcpy(obj.szName, szFile);
+    obj.byType = PACK_OBJ_FILE;
+    obj.qwPos = AllocateSpace(dwSize);
+    m_qwIoPos = qwEntryPos;
+    (this->*m_pfnWriteObj)(&obj);
+
+    int nId = NewFileId();
+    SOpenFile& file = m_openFiles[nId];
+    file.bWrite = 1;
+    file.qwDirPos = m_qwCurDirPos;
+    file.qwEntryPos = qwEntryPos;
+    file.qwDataPos = obj.qwPos;
+    file.dwSize = 0;
+    file.qwCursor = obj.qwPos;
+    file.dwCapacity = dwSize;
+    ++m_pInfo->nOpenFiles;
+    m_bWriteFileOpen = 1;
+    return FilesIdToHandle(nId);
+}
+
+// 0x1000B84F
+BOOL CPFileManager::OpenArchiveInternal(CJArchiveFm* pArchive, const std::string& strName,
+                                        DWORD dwAccess, DWORD dwSize)
+{
+    pArchive->m_bOwnHandle = true;
+    pArchive->m_pFileManager = this;
+    pArchive->m_bWrite = (dwAccess & GENERIC_WRITE) != 0;
+    HANDLE hFile = OpenFile(strName, dwAccess, dwSize);
+    pArchive->m_hFile = hFile;
+    // Writing: the buffer is empty; reading: nothing buffered yet (the first read refills).
+    pArchive->m_pCur = pArchive->m_bWrite ? pArchive->m_abBuffer : pArchive->m_pEnd;
+    return hFile != INVALID_HANDLE_VALUE;
+}
+
+// Import / export between the plain file system and the pack (slots
+// 42-45) and the directory LOCK (slots 53 / 54) of CPFileManager (CPFileManager.h).
+
+
+
+
+// Message texts (CP949, kept byte for byte).
+// 0x10032DB8: "the folder is not LOCKed, yet UNLOCK was tried."
+static const char s_szLockNotSet[] =
+    "\xC6\xFA\xB4\xF5 LOCK \xC0\xCC \xB0\xC9\xB7\xC1 \xC0\xD6\xC1\xF6 \xBE\xCA\xB4\xC2\xB5\xA5"
+    "\xB5\xB5 UNLOCK \xBD\xC3\xB5\xB5 \xC7\xDF\xB4\xD9.";
+// 0x10032E14: "the folder is already LOCKed, yet LOCK was tried again."
+static const char s_szLockAlreadySet[] =
+    "\xC0\xCC\xB9\xCC \xC6\xFA\xB4\xF5 LOCK \xC0\xCC \xB0\xC9\xB7\xC1 \xC0\xD6\xB4\xC2\xB5\xA5"
+    "\xB5\xB5 \xB4\xD9\xBD\xC3 \xBD\xC3\xB5\xB5 \xC7\xDF\xB4\xD9.";
+// 0x10032DEC: "opened in write mode, LOCK is not possible."
+static const char s_szLockWritable[] =
+    "\xBE\xB2\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 LOCK \xC7\xD2"
+    "\xBC\xF6 \xBE\xF8\xB4\xD9.";
+
+// Callback events of the import / export progress (PFN_FM_CALLBACK nType).
+enum
+{
+    TRANSFER_CB_ERROR       = 1,    // an error text
+    TRANSFER_CB_DIRECTORY   = 2,    // pszText = the source directory
+    TRANSFER_CB_FILE        = 3,    // pszText = the file name
+    TRANSFER_CB_PROGRESS    = 4,    // pszText = the progress 0..1000 (not a text)
+    TRANSFER_PROGRESS_DONE  = 1000,
+};
+
+// TraverseDirectory events (PFN_FM_TRAVERSE nEvent).
+enum
+{
+    LOCK_ENUM_START = 0,
+    LOCK_ENUM_ENTER = 1,            // entering the directory pData
+    LOCK_ENUM_LEAVE = 2,
+    LOCK_ENUM_FILE  = 3,            // the file pData
+};
+
+// LockDirectory dwParam: the case of the cached names.
+enum
+{
+    LOCK_CASE_UPPER = 1,
+    LOCK_CASE_LOWER = 2,
+};
+
+// 0x1003B96C: directory depth of the running LOCK traversal.
+static int  s_nLockEnumDepth;
+// 0x1003B970: path of the directory being traversed, with a trailing backslash ("" = the start).
+static char s_szLockEnumPath[MAX_PATH];
+
+// The progress value travels in the text argument of the callback.
+static void TransferReportProgress(PFN_FM_CALLBACK pfnCallback, int nPermille)
+{
+    pfnCallback(TRANSFER_CB_PROGRESS, static_cast<const char*>(IntToPtr(nPermille)), NULL);
+}
+
+// 0x10010825
+BOOL CPFileManager::ImportDirectory(const char* pszSrcDir, const char* pszDstDir,
+                                    const char* pszName, BYTE bOverwrite)
+{
+    // "*.*" imports the contents of pszSrcDir into pszDstDir itself.
+    const bool bContentsOnly = (strcmp(pszName, "*.*") == 0);
+
+    char szSrcPath[MAX_PATH];
+    strcpy(szSrcPath, pszSrcDir);
+    if (!bContentsOnly)
+    {
+        strcat(szSrcPath, pszName);
+        strcat(szSrcPath, "\\");
+    }
+    if (!::SetCurrentDirectoryA(szSrcPath))
+        return FALSE;
+
+    char szDstPath[MAX_PATH];
+    strcpy(szDstPath, pszDstDir);
+    if (!bContentsOnly)
+    {
+        strcat(szDstPath, pszName);
+        strcat(szDstPath, "\\");
+    }
+    if (!SetCurrentDirectory(pszDstDir))
+        return FALSE;
+
+    PFN_FM_CALLBACK pfnSaved = m_pfnCallback;
+    // 0x10004996: accepts every error text, so the probe below shows no message box.
+    SetCallback(&CPFileManager::SilentCallback);
+    if (!bContentsOnly)
+    {
+        // An existing directory is entered by the test itself; with bOverwrite the original then
+        // creates and enters pszName once more below it.
+        if (SetCurrentDirectory(pszName) && !bOverwrite)
+        {
+            m_pfnCallback = pfnSaved;
+            return FALSE;
+        }
+        CreateDirectory(pszName);
+    }
+    m_pfnCallback = pfnSaved;
+
+    if (!bContentsOnly && !SetCurrentDirectory(pszName))
+        return FALSE;
+
+    WIN32_FIND_DATAA findData;
+    HANDLE hFind = ::FindFirstFileA("*.*", &findData);
+    if (hFind == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    do
+    {
+        if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        {
+            if (findData.cFileName[0] != '.')
+            {
+                ImportDirectory(szSrcPath, szDstPath, findData.cFileName, bOverwrite);
+                ::SetCurrentDirectoryA("..");
+                SetCurrentDirectory("..");
+            }
+        }
+        else
+        {
+            ImportFile(szSrcPath, szDstPath, findData.cFileName, bOverwrite);
+        }
+    } while (::FindNextFileA(hFind, &findData));
+
+    ::FindClose(hFind);
+    return TRUE;
+}
+
+// 0x10010A6C
+BOOL CPFileManager::ImportFile(const char* pszSrcDir, const char* pszDstDir,
+                               const char* pszFileName, BYTE bOverwrite)
+{
+    if (strlen(pszFileName) >= PACK_NAME_MAX
+        || !::SetCurrentDirectoryA(pszSrcDir)
+        || !SetCurrentDirectory(pszDstDir))
+    {
+        return FALSE;
+    }
+
+    if (m_pfnCallback != NULL)
+    {
+        m_pfnCallback(TRANSFER_CB_DIRECTORY, pszSrcDir, NULL);
+        m_pfnCallback(TRANSFER_CB_FILE, pszFileName, NULL);
+        TransferReportProgress(m_pfnCallback, 0);
+    }
+
+    HANDLE hSrc = ::CreateFileA(pszFileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                                FILE_ATTRIBUTE_ARCHIVE, NULL);
+    if (hSrc == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    const int nSize = (int)::SetFilePointer(hSrc, 0, NULL, FILE_END);
+    ::SetFilePointer(hSrc, 0, NULL, FILE_BEGIN);
+
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    FindFirstFile(&findHandle, pszFileName, &findData);
+    FindClose(&findHandle);
+
+    if (findHandle.bFound)
+    {
+        // BUG: the original returns here without closing hSrc.
+        if (!bOverwrite)
+            return FALSE;
+
+        BOOL bRemoved = TRUE;
+        if (findData.byType == PACK_OBJ_DIRECTORY)
+            bRemoved = RemoveDirectory(findData.szName);
+        else if (findData.byType == PACK_OBJ_FILE)
+            bRemoved = DeleteFile(findData.szName);
+
+        if (!bRemoved)
+        {
+            ::CloseHandle(hSrc);
+            return FALSE;
+        }
+    }
+
+    HANDLE hDst = Open(pszFileName, GENERIC_WRITE, nSize);
+    if (hDst == INVALID_HANDLE_VALUE)
+    {
+        ::CloseHandle(hSrc);
+        return FALSE;
+    }
+
+    const int nBlocks = nSize / (int)sizeof(m_abCopyBuf);
+    const DWORD dwRest = nSize % (int)sizeof(m_abCopyBuf);
+    DWORD dwRead;
+    DWORD dwWritten;
+
+    for (int nBlock = 0; nBlock < nBlocks; ++nBlock)
+    {
+        ::ReadFile(hSrc, m_abCopyBuf, sizeof(m_abCopyBuf), &dwRead, NULL);
+        Write(hDst, m_abCopyBuf, sizeof(m_abCopyBuf), &dwWritten);
+        if (m_pfnCallback != NULL)
+        {
+            TransferReportProgress(m_pfnCallback,
+                (int)((double)(nBlock + 1) * sizeof(m_abCopyBuf) * TRANSFER_PROGRESS_DONE
+                      / (double)nSize));
+        }
+    }
+
+    if (dwRest != 0)
+    {
+        ::ReadFile(hSrc, m_abCopyBuf, dwRest, &dwRead, NULL);
+        Write(hDst, m_abCopyBuf, dwRest, &dwWritten);
+        if (m_pfnCallback != NULL)
+            TransferReportProgress(m_pfnCallback, TRANSFER_PROGRESS_DONE);
+    }
+
+    FILETIME ftCreation;
+    FILETIME ftLastWrite;
+    ::GetFileTime(hSrc, &ftCreation, NULL, &ftLastWrite);
+    SetFileTime(hDst, &ftCreation, &ftLastWrite);
+    ::CloseHandle(hSrc);
+    Close(hDst);
+    return TRUE;
+}
+
+// 0x10010D07
+BOOL CPFileManager::ExportDirectory(const char* pszSrcDir, const char* pszDstDir,
+                                    const char* pszName, BYTE bOverwrite)
+{
+    char szSrcPath[MAX_PATH];
+    strcpy(szSrcPath, pszSrcDir);
+    strcat(szSrcPath, pszName);
+    strcat(szSrcPath, "\\");
+    if (!SetCurrentDirectory(szSrcPath))
+        return FALSE;
+
+    char szDstPath[MAX_PATH];
+    strcpy(szDstPath, pszDstDir);
+    strcat(szDstPath, pszName);
+    strcat(szDstPath, "\\");
+
+    // An existing directory is entered by the test itself; with bOverwrite the original then
+    // creates and enters pszName once more below it.
+    if (!::SetCurrentDirectoryA(pszDstDir) || (::SetCurrentDirectoryA(pszName) && !bOverwrite))
+        return FALSE;
+    ::CreateDirectoryA(pszName, NULL);
+    if (!::SetCurrentDirectoryA(pszName))
+        return FALSE;
+
+    FM_FIND_HANDLE findHandle;
+    FM_FIND_DATA findData;
+    FindFirstFile(&findHandle, "*.*", &findData);
+    if (!findHandle.bFound)
+        return FALSE;
+
+    do
+    {
+        if (findData.byType & PACK_OBJ_DIRECTORY)
+        {
+            if (findData.szName[0] != '.')
+            {
+                ExportDirectory(szSrcPath, szDstPath, findData.szName, bOverwrite);
+                SetCurrentDirectory("..");
+                ::SetCurrentDirectoryA("..");
+            }
+        }
+        else
+        {
+            ExportFile(szSrcPath, szDstPath, findData.szName, bOverwrite);
+        }
+        FindNextFile(&findHandle, &findData);
+    } while (findHandle.bFound);
+
+    FindClose(&findHandle);
+    return TRUE;
+}
+
+// 0x10010F14 (bOverwrite unused: CREATE_ALWAYS replaces an existing file)
+BOOL CPFileManager::ExportFile(const char* pszSrcDir, const char* pszDstDir,
+                               const char* pszFileName, BYTE bOverwrite)
+{
+    if (!::SetCurrentDirectoryA(pszDstDir) || !SetCurrentDirectory(pszSrcDir))
+        return FALSE;
+
+    if (m_pfnCallback != NULL)
+    {
+        m_pfnCallback(TRANSFER_CB_DIRECTORY, pszSrcDir, NULL);
+        m_pfnCallback(TRANSFER_CB_FILE, pszFileName, NULL);
+        TransferReportProgress(m_pfnCallback, 0);
+    }
+
+    HANDLE hSrc = Open(pszFileName, GENERIC_READ, 0);
+    if (hSrc == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    const int nSize = (int)Seek(hSrc, 0, FILE_END);
+    Seek(hSrc, 0, FILE_BEGIN);
+
+    HANDLE hDst = ::CreateFileA(pszFileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                                FILE_ATTRIBUTE_ARCHIVE, NULL);
+    if (hDst == INVALID_HANDLE_VALUE)
+    {
+        Close(hSrc);
+        return FALSE;
+    }
+
+    const int nBlocks = nSize / (int)sizeof(m_abCopyBuf);
+    const DWORD dwRest = nSize % (int)sizeof(m_abCopyBuf);
+    DWORD dwRead;
+    DWORD dwWritten;
+
+    for (int nBlock = 0; nBlock < nBlocks; ++nBlock)
+    {
+        Read(hSrc, m_abCopyBuf, sizeof(m_abCopyBuf), &dwRead);
+        ::WriteFile(hDst, m_abCopyBuf, sizeof(m_abCopyBuf), &dwWritten, NULL);
+        if (m_pfnCallback != NULL)
+        {
+            TransferReportProgress(m_pfnCallback,
+                (int)((double)(nBlock + 1) * sizeof(m_abCopyBuf) * TRANSFER_PROGRESS_DONE
+                      / (double)nSize));
+        }
+    }
+
+    if (dwRest != 0)
+    {
+        Read(hSrc, m_abCopyBuf, dwRest, &dwRead);
+        ::WriteFile(hDst, m_abCopyBuf, dwRest, &dwWritten, NULL);
+        if (m_pfnCallback != NULL)
+            TransferReportProgress(m_pfnCallback, TRANSFER_PROGRESS_DONE);
+    }
+
+    FILETIME ftCreation;
+    FILETIME ftLastWrite;
+    GetFileTime(hSrc, &ftCreation, &ftLastWrite);
+    ::SetFileTime(hDst, &ftCreation, NULL, &ftLastWrite);
+    Close(hSrc);
+    ::CloseHandle(hDst);
+    return TRUE;
+}
+
+// 0x10011689
+BOOL CPFileManager::UnlockDirectory()
+{
+    if (!m_bLocked)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(TRANSFER_CB_ERROR, s_szLockNotSet, "false"))
+            MessageBoxA(m_hWnd, s_szLockNotSet, "", 0);
+        return FALSE;
+    }
+
+    m_bLocked = 0;
+    m_lockCache.clear();
+    return TRUE;
+}
+
+// 0x10011A8D
+BOOL CPFileManager::AddLockEntry(const char* pszPath, unsigned __int64 qwPos)
+{
+    m_lockCache[std::string(pszPath)] = qwPos;
+    return TRUE;
+}
+
+// 0x10011ADA
+void __cdecl CPFileManager::LockEnumCallback(int nEvent, FM_FIND_DATA* pData, void* pContext)
+{
+    SLockEnumContext* pLock = static_cast<SLockEnumContext*>(pContext);
+
+    if (pData != NULL)
+    {
+        if (pLock->dwCaseMode == LOCK_CASE_UPPER)
+            _strupr(pData->szName);
+        else if (pLock->dwCaseMode == LOCK_CASE_LOWER)
+            _strlwr(pData->szName);
+    }
+
+    switch (nEvent)
+    {
+    case LOCK_ENUM_START:
+        s_nLockEnumDepth = 0;
+        s_szLockEnumPath[0] = '\0';
+        break;
+
+    case LOCK_ENUM_ENTER:
+        ++s_nLockEnumDepth;
+        strcat(s_szLockEnumPath, pData->szName);
+        strcat(s_szLockEnumPath, "\\");
+        break;
+
+    case LOCK_ENUM_LEAVE:
+        if (--s_nLockEnumDepth != 0)
+        {
+            // The last component removed, its parent's backslash kept.
+            size_t nPos = strlen(s_szLockEnumPath) - 1;
+            do
+            {
+                --nPos;
+            } while (s_szLockEnumPath[nPos] != '\\');
+            s_szLockEnumPath[nPos + 1] = '\0';
+        }
+        else
+        {
+            s_szLockEnumPath[0] = '\0';
+        }
+        break;
+
+    case LOCK_ENUM_FILE:
+        {
+            char szFullPath[MAX_PATH];
+            strcpy(szFullPath, s_szLockEnumPath);
+            strcat(szFullPath, pData->szName);
+            pLock->pManager->AddLockEntry(szFullPath, pData->qwEntryPos);
+        }
+        break;
+    }
+}
+
+// 0x10011C2D
+BOOL CPFileManager::LockDirectory(DWORD dwParam)
+{
+    if (m_bLocked)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(TRANSFER_CB_ERROR, s_szLockAlreadySet, "false"))
+            MessageBoxA(m_hWnd, s_szLockAlreadySet, "", 0);
+        return FALSE;
+    }
+    if (m_bWritable)
+    {
+        if (m_pfnCallback == NULL || !m_pfnCallback(TRANSFER_CB_ERROR, s_szLockWritable, "false"))
+            MessageBoxA(m_hWnd, s_szLockWritable, "", 0);
+        return FALSE;
+    }
+
+    m_lockCache.clear();
+
+    SLockEnumContext context;
+    context.pManager = this;
+    context.dwCaseMode = dwParam;
+    TraverseDirectory(LockEnumCallback, "*.*", &context);
+
+    m_bLocked = 1;
+    return TRUE;
 }

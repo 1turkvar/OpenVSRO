@@ -6,7 +6,7 @@
 // ours; 50 bytes, unaligned fields). Inserted by NewFileId 0x1000AD2A (only nId set), filled by
 // OpenFile 0x1000B30B (read: from the FM_FIND_DATA of the entry; write: from the new SPackObj;
 // locked: from m_lockCache), used by Close / Read / Write / Seek / GetFileSize / GetFileTime /
-// SetFileTime / GetFileName (CPFileManager_Files.cpp).
+// SetFileTime / GetFileName (CPFileManager.cpp).
 
 #pragma pack(push, 1)
 struct SOpenFile
