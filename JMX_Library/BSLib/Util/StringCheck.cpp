@@ -947,7 +947,8 @@ BOOL CStringCheck::LoadFromFile(const char* pszFile, IFileManager* pFileManager)
         if (pLine->m_nPos >= pLine->m_nLen)
             continue;
         pLine->ReadToken(&strToken, &separators, false, false);
-        strWord = strToken.c_str();
+        // 0x8C4DAE: the token is lower-cased (the file writes #ALLOW_ID_TABLE and mixed-case words).
+        AssignLowercase(&strWord, strToken.c_str());
         if (strWord == L"#allow_id_table")
         {
             // Character codes of the ANSI code page (above 255: lead byte, trail byte), set as
