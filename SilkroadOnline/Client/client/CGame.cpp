@@ -13,7 +13,8 @@
 #include "CNInterfaceResource.h"                // g_NInterfaceResource
 #include "CDataManager.h"                       // g_charVisualChangeData (0xEE73C0)
 #include "DistanceIndexes.h"
-#include "CGWorld.h"                            // g_pGWorld (the world loader)
+#include "CGWorld.h"                            // g_pGWorld (the world loader), g_CGWorldRuntimeClass
+#include "CEntityManagerClient.h"               // g_CEntityManagerClientRuntimeClass
 #include "BSLib/BSDebug.h"                      // BSAssertDialog (0x49E490)
 #include "CGFontCharManager.h"                  // g_GFontCharManager (0x00EEDD28)
 #include "CTextureMgr.h"                        // DestroyAllTexturePages (the texture page manager)
@@ -128,6 +129,10 @@ SGWndRuntimeClass g_CGameRuntimeClass("CGame", CGame::CreateObject, CGame::Destr
 // 0x00EECE80: constructed by the static initializer 0xD74530, destroyed at exit (0xD7C9A0).
 CGame g_Game;
 
+// 0x00EED310: g_Game.m_bPumpMessages, written by the processes through the setter 0x849C50
+// (CPSilkroad.h).
+DWORD& g_nOuterScreenFlag = g_Game.m_bPumpMessages;
+
 // --- foreign objects and functions (unported; typed externs) -------------------------------------
 extern SGWndRuntimeClass   g_CIFConsoleRuntimeClass;     // 0x00EE78A8 CIFConsole
 // 0x01113310: the animation type version the resource objects are written with / must carry (inlined
@@ -155,11 +160,6 @@ DWORD g_dwAutoMobItemRefObjId = 0;             // 0x00EEEB7C the ITEM_ETC_AUTOMO
 // The debug overlay (RenderOverlay).
 extern char g_szRenderStats[256];              // 0x01101820 "USER:..,PRIM:..,POLYS:.." of the last overlay
 
-// 0x00EEF6A8 / 0x0110AFD8: two code pointers LoadGameData calls between the data loads and the entity
-// manager reset. The image holds -1 in both and the client never writes them: they are filled at run
-// time by code outside the client (the protector). Defined here as NULL and called only when set.
-void (__cdecl* g_pfnRuntimeHook_EEF6A8)() = NULL;
-void (__cdecl* g_pfnRuntimeHook_110AFD8)() = NULL;
 
 namespace
 {
@@ -2306,11 +2306,12 @@ char CGame::LoadGameData()
     g_GlobalEffectManager.LoadSkillEffectTables();
     g_charVisualChangeData.LoadData();
 
-    if ( g_pfnRuntimeHook_EEF6A8 )
-        g_pfnRuntimeHook_EEF6A8();
+    // The entity manager and the world loader are made through their runtime-class factories
+    // (call [0xEEF6A8] / call [0x110AFD8]: the pfnCreateObject fields of the two records); the
+    // constructors publish g_pEntityManager and g_pGWorld.
+    g_CEntityManagerClientRuntimeClass.pfnCreateObject();
     g_pEntityManager->ResetEntityMaps(30000);                                    // slot 7
-    if ( g_pfnRuntimeHook_110AFD8 )
-        g_pfnRuntimeHook_110AFD8();
+    g_CGWorldRuntimeClass.pfnCreateObject();
     g_pGWorld->Initialize(0);                                                    // slot 7
     g_World.SetRenderPhaseCallback(UiRenderStateCallback);   // slot 40
 

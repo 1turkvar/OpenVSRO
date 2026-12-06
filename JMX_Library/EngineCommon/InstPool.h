@@ -29,16 +29,23 @@ public:
     // objects, +10 for the 8-aligned ones (CEFGroup 0x78 -> item 0x88, CEFEffect 0x2A8 -> item
     // 0x2B8; CEFElement 0x23C stays at +0C -> item 0x248; pool constructors 0xC855A0 / 0xC85640 /
     // 0xC855F0 store the header size in m_nObjOffset and Alloc returns item + 0x10 / + 0x0C).
-    enum { kObjOffset = (sizeof(Item) + __alignof(T) - 1) & ~(__alignof(T) - 1) };
+    // A function, not a class-scope constant: the pools are members of CEFChunkObj<T>, a base of T, so
+    // the class is instantiated while T is still incomplete, where __alignof(T) is 0 and a constant
+    // came out as 0 (the header then overlapped the object's vptr). Function bodies are instantiated
+    // where T is complete.
+    static size_t ObjOffset()
+    {
+        return (sizeof(Item) + __alignof(T) - 1) & ~(__alignof(T) - 1);
+    }
 
     // The instance inside an item and back.
     static T* ObjectOf(Item* pItem)
     {
-        return reinterpret_cast<T*>(reinterpret_cast<BYTE*>(pItem) + kObjOffset);
+        return reinterpret_cast<T*>(reinterpret_cast<BYTE*>(pItem) + ObjOffset());
     }
     static Item* ItemOf(T* p)
     {
-        return reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - kObjOffset);
+        return reinterpret_cast<Item*>(reinterpret_cast<BYTE*>(p) - ObjOffset());
     }
 
     // 0x9AC5F1 (inline in the static constructor; client 0xA01F20): items of the header and the
@@ -47,15 +54,15 @@ public:
     // CEFGroup 16 + 120 = 136).
     CInstPool()
 #ifdef SRO_CLIENT
-        : CAllocPool(qwTypeName, (kObjOffset + sizeof(T) + 7) & ~7, nCount, nFlag, FALSE)
+        : CAllocPool(qwTypeName, (ObjOffset() + sizeof(T) + 7) & ~7, nCount, nFlag, FALSE)
 #else
-        : CAllocPool(qwTypeName, kObjOffset + sizeof(T), nCount)
+        : CAllocPool(qwTypeName, ObjOffset() + sizeof(T), nCount)
 #endif
     {
         m_pInstTail = NULL;
         m_pInstHead = NULL;
         m_nInst = 0;
-        m_nObjOffset = kObjOffset;
+        m_nObjOffset = ObjOffset();
         m_nObjSize2 = sizeof(T);
     }
 

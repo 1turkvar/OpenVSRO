@@ -77,6 +77,8 @@ class CIFWnd;
 // the scaled rect.
 void ScaleInterfaceToViewport(CIFWnd* pWnd, int bKeepAspect);
 
-// 0x00EED310 (the inlined setter 0x849C50): 1 while an outer screen (title, character select / create,
-// restart) runs, 0 on the logo / version check and in the game; nothing in this client reads it.
-extern int g_nOuterScreenFlag;
+// 0x00EED310 (the inlined setter 0x849C50) is g_Game.m_bPumpMessages (0x00EECE80 + 0x490): the processes
+// switch the network message pump of CGame::PumpClientMessages on and off with it (1 while the outer
+// screens and the game take messages, 0 on the logo and until the version check has loaded the data).
+// A reference to that member, defined in CGame.cpp.
+extern DWORD& g_nOuterScreenFlag;
