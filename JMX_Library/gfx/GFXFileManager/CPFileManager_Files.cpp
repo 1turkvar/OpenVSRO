@@ -94,15 +94,6 @@ static const char s_szFilesPackReadOnly[] =
     "\xC6\xD1\xC0\xBB \xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xB0\xED\xBC\xAD "
     "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
 
-// The message pattern of every function here (inlined in the original): the callback gets
-// (nType, text, "false"); when there is none or it returns 0 the text goes to a message box.
-static void FilesReportMessage(CPFileManager* pManager, int nType, const char* pszText,
-                               const char* pszCaption)
-{
-    if (pManager->m_pfnCallback == NULL || !pManager->m_pfnCallback(nType, pszText, "false"))
-        MessageBoxA(pManager->m_hWnd, pszText, pszCaption, 0);
-}
-
 // The id of an open-file handle (the key of m_openFiles).
 static int FilesHandleToId(HANDLE hFile)
 {
@@ -137,7 +128,8 @@ HANDLE CPFileManager::OpenFindData(FM_FIND_DATA* pData)
     int nId = NewFileId();
     if (pData->byType != PACK_OBJ_FILE)
     {
-        FilesReportMessage(this, 1, s_szFilesNotAFile, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNotAFile, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNotAFile, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
 
@@ -194,7 +186,8 @@ HANDLE CPFileManager::CreateWriteFile(const char* pszName, DWORD dwSize)
 {
     if (!m_bWritable)
     {
-        FilesReportMessage(this, 1, s_szFilesCreateReadOnly, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesCreateReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesCreateReadOnly, s_szFilesNoCaption, 0);
         return NULL;
     }
 
@@ -217,12 +210,14 @@ HANDLE CPFileManager::CreateWriteFile(const char* pszName, DWORD dwSize)
     {
         if (findData.byType == PACK_OBJ_DIRECTORY)
         {
-            FilesReportMessage(this, 1, s_szFilesFolderToFile, s_szFilesNoCaption);
+            if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesFolderToFile, "false"))
+                MessageBoxA(m_hWnd, s_szFilesFolderToFile, s_szFilesNoCaption, 0);
             return INVALID_HANDLE_VALUE;
         }
         if (findData.byType == PACK_OBJ_FILE && !DeleteFile(szFile))
         {
-            FilesReportMessage(this, 1, s_szFilesReplaceFailed, s_szFilesNoCaption);
+            if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesReplaceFailed, "false"))
+                MessageBoxA(m_hWnd, s_szFilesReplaceFailed, s_szFilesNoCaption, 0);
             return INVALID_HANDLE_VALUE;
         }
     }
@@ -234,7 +229,8 @@ BOOL CPFileManager::DeleteFile(const char* pszName)
 {
     if (!m_bWritable)
     {
-        FilesReportMessage(this, 1, s_szFilesDeleteReadOnly, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesDeleteReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesDeleteReadOnly, s_szFilesNoCaption, 0);
         return FALSE;
     }
 
@@ -272,7 +268,8 @@ BOOL CPFileManager::DeleteFile(const char* pszName)
     {
         wsprintfA(szText, s_szFilesDeleteMissing, pszName);
     }
-    FilesReportMessage(this, 1, szText, s_szFilesNoCaption);
+    if (m_pfnCallback == NULL || !m_pfnCallback(1, szText, "false"))
+        MessageBoxA(m_hWnd, szText, s_szFilesNoCaption, 0);
     return FALSE;
 }
 
@@ -282,7 +279,8 @@ BOOL CPFileManager::Close(HANDLE hFile)
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesCloseUnknown, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesCloseUnknown, "false"))
+            MessageBoxA(m_hWnd, s_szFilesCloseUnknown, s_szFilesNoCaption, 0);
         return FALSE;
     }
 
@@ -311,7 +309,8 @@ BOOL CPFileManager::Read(HANDLE hFile, void* pBuffer, DWORD dwSize, DWORD* pdwRe
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return FALSE;
     }
 
@@ -331,7 +330,8 @@ BOOL CPFileManager::Read(HANDLE hFile, void* pBuffer, DWORD dwSize, DWORD* pdwRe
         return TRUE;
     }
     ResetIoPos();
-    FilesReportMessage(this, 0, s_szFilesReadFailed, "false");
+    if (m_pfnCallback == NULL || !m_pfnCallback(0, s_szFilesReadFailed, "false"))
+        MessageBoxA(m_hWnd, s_szFilesReadFailed, "false", 0);
     return FALSE;
 }
 
@@ -341,7 +341,8 @@ BOOL CPFileManager::Write(HANDLE hFile, const void* pBuffer, DWORD dwSize, DWORD
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return FALSE;
     }
 
@@ -349,7 +350,8 @@ BOOL CPFileManager::Write(HANDLE hFile, const void* pBuffer, DWORD dwSize, DWORD
     if (!file.bWrite)
     {
         *pdwWritten = 0;
-        FilesReportMessage(this, 1, s_szFilesWriteReadHandle, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesWriteReadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesWriteReadHandle, s_szFilesNoCaption, 0);
         return FALSE;
     }
 
@@ -366,7 +368,8 @@ BOOL CPFileManager::Write(HANDLE hFile, const void* pBuffer, DWORD dwSize, DWORD
     if (!WriteRaw(pBuffer, dwToWrite, pdwWritten))
     {
         ResetIoPos();
-        FilesReportMessage(this, 0, s_szFilesWriteFailed, "false");
+        if (m_pfnCallback == NULL || !m_pfnCallback(0, s_szFilesWriteFailed, "false"))
+            MessageBoxA(m_hWnd, s_szFilesWriteFailed, "false", 0);
         return FALSE;
     }
     file.qwCursor += *pdwWritten;
@@ -382,7 +385,8 @@ BOOL CPFileManager::GetFileName(HANDLE hFile, char* pszOut, DWORD cchOut)
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return FALSE;
     }
 
@@ -413,7 +417,8 @@ DWORD CPFileManager::GetFileSize(HANDLE hFile, DWORD* pdwSizeHigh)
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return 0;
     }
     if (pdwSizeHigh != NULL)
@@ -427,7 +432,8 @@ BOOL CPFileManager::GetFileTime(HANDLE hFile, FILETIME* pftCreation, FILETIME* p
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return FALSE;
     }
 
@@ -448,7 +454,8 @@ BOOL CPFileManager::SetFileTime(HANDLE hFile, FILETIME* pftCreation, FILETIME* p
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return FALSE;
     }
 
@@ -472,7 +479,8 @@ DWORD CPFileManager::Seek(HANDLE hFile, LONG lDistance, DWORD dwMoveMethod)
     stdext::hash_map<int, SOpenFile>::iterator it = m_openFiles.find(FilesHandleToId(hFile));
     if (it == m_openFiles.end())
     {
-        FilesReportMessage(this, 1, s_szFilesBadHandle, g_szLastName);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesBadHandle, "false"))
+            MessageBoxA(m_hWnd, s_szFilesBadHandle, g_szLastName, 0);
         return 0;
     }
 
@@ -490,19 +498,22 @@ DWORD CPFileManager::Seek(HANDLE hFile, LONG lDistance, DWORD dwMoveMethod)
         nPos = (__int64)file.dwSize + lDistance;
         break;
     default:
-        FilesReportMessage(this, 1, s_szFilesSeekBadMethod, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekBadMethod, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekBadMethod, s_szFilesNoCaption, 0);
         return (DWORD)-1;
     }
 
     if (nPos < 0)
     {
-        FilesReportMessage(this, 1, s_szFilesSeekBeforeStart, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekBeforeStart, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekBeforeStart, s_szFilesNoCaption, 0);
         return (DWORD)-1;
     }
     // Original: dwSize compared as a signed int.
     if (nPos > (int)file.dwSize)
     {
-        FilesReportMessage(this, 1, s_szFilesSeekPastEnd, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesSeekPastEnd, "false"))
+            MessageBoxA(m_hWnd, s_szFilesSeekPastEnd, s_szFilesNoCaption, 0);
         return (DWORD)-1;
     }
     file.qwCursor = file.qwDataPos + nPos;
@@ -551,7 +562,8 @@ HANDLE CPFileManager::OpenFile(const std::string& strName, DWORD dwAccess, DWORD
     SplitFullPath(strName.c_str(), szDir, szFile);
     if (!SetCurrentDirectory(szDir))
     {
-        FilesReportMessage(this, 1, s_szFilesNoFolder, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
 
@@ -583,27 +595,32 @@ HANDLE CPFileManager::OpenFile(const std::string& strName, DWORD dwAccess, DWORD
     if (dwAccess != GENERIC_WRITE)
     {
         // Original: an unknown access mode reports the "folder does not exist" text.
-        FilesReportMessage(this, 1, s_szFilesNoFolder, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNoFolder, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNoFolder, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
     if (!m_bWritable)
     {
-        FilesReportMessage(this, 1, s_szFilesPackReadOnly, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesPackReadOnly, "false"))
+            MessageBoxA(m_hWnd, s_szFilesPackReadOnly, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
     if (m_bWriteFileOpen == 1)
     {
-        FilesReportMessage(this, 1, s_szFilesOneWriteFile, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesOneWriteFile, "false"))
+            MessageBoxA(m_hWnd, s_szFilesOneWriteFile, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
     if (findHandle.bFound)
     {
-        FilesReportMessage(this, 1, s_szFilesNameExists, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNameExists, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNameExists, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
     if (strlen(szFile) >= (size_t)PACK_NAME_MAX)
     {
-        FilesReportMessage(this, 1, s_szFilesNameTooLong, s_szFilesNoCaption);
+        if (m_pfnCallback == NULL || !m_pfnCallback(1, s_szFilesNameTooLong, "false"))
+            MessageBoxA(m_hWnd, s_szFilesNameTooLong, s_szFilesNoCaption, 0);
         return INVALID_HANDLE_VALUE;
     }
 
