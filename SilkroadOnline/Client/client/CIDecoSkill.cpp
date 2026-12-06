@@ -2072,7 +2072,7 @@ void CIDecoSkill::BeginSkillMovement(WORD wRegionId, const D3DXVECTOR3* pvPositi
     m_fTrailDistance   = 0.0f;
     m_fTrailInterval   = fTrailInterval;
     m_fMoveSpeed       = fSpeed;
-    DisableTimer(kMoveEndTimer);
+    m_pCaster->DisableTimer(kMoveEndTimer);   // 0xA51360: mov ecx, [this+0x58] (the caster)
 }
 
 // 0xA50F70

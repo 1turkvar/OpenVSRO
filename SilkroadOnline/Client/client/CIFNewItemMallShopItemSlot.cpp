@@ -29,6 +29,7 @@
 #include <string.h>                             // memset
 #include <new>                                  // placement new
 #include "WStringFormat.h"               // FormatWString (0x653A20)
+#include "CIFNewItemMallShopSlot.h"         // m_pShopSlot->GetRect
 
 // --- runtime-class record ---
 // 0x00EEC668 (registered at 0xD72F10): "CIFNewItemMallShopItemSlot", sizeof 0x5E0, base CIFWnd.
@@ -525,7 +526,7 @@ bool CIFNewItemMallShopItemSlot::IsMouseInside()
     if ( !ItemMall() )
         return false;
     RECT rcTile;
-    GetRect(&rcTile);
+    ItemMall()->m_pShopSlot->GetRect(&rcTile);   // 0x7DE110: the shop list area, not the tile
     const POINT ptCursor = { g_pControler->m_nMouseX, g_pControler->m_nMouseY };
     return IsPointInRect(&ptCursor, &rcTile);
 }

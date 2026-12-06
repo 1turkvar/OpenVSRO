@@ -4,7 +4,8 @@
 CMentorRegData::CMentorRegData()
     : m_mapEntries()
 {
-    // The map's own constructor allocates the tree head; m_dwArrivalTime is not written (as original).
+    // The map's own constructor allocates the tree head; 0x776160 then zeroes m_dwArrivalTime.
+    m_dwArrivalTime = 0;
 }
 
 // 0x776000

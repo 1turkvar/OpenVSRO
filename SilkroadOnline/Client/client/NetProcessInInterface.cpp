@@ -1283,7 +1283,7 @@ void CNetProcessIn::OnEscapeResult(CMsgStreamBuffer* pMsg)
         WORD wError = 0;
         *pMsg >> wError;
     }
-    // (The original also assigns "" to an unused local string here.)
+    m_strLastTalkKey.assign("", (size_t)0);   // 0x886AFB: both branches clear the member (+0x58)
 }
 
 namespace

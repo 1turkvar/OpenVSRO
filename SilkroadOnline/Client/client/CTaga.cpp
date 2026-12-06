@@ -137,7 +137,7 @@ void CTaga::Release()
     m_height = 0;
     m_bpp    = 0;
     m_pitch  = 0;
-    // NOTE: m_fmt (+0x04) is deliberately NOT cleared - the original Release leaves it untouched.
+    m_fmt    = 0;   // 0xC64B90: mov [esi+4], edi (0)
 }
 
 // 0x00C64BC0
