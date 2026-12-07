@@ -132,7 +132,7 @@ void CNIFSummonPartyUserWnd::SetSelectedSlot(CNIFSummonPartyUserSlot* pSlot)
 // 0x609FF0
 void CNIFSummonPartyUserWnd::AddSlot(CNIFSummonPartyUserSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFSummonPartyUserSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

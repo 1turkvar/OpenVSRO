@@ -94,7 +94,7 @@ private:
 public:
     CNIFScrollBar*                          m_pScrollBar;     // +0x348 control 97
     LList<CNIFGuildGrantPowSlot*>::Type     m_listSlots;      // +0x34C the registered rows
-    LVector<CNIFGuildGrantPowSlot*>::Type   m_vecSlots;       // +0x358 the rows, in registration order
+    LVector<CNIFGuildGrantPowSlot*>::Type   m_vecSlots;       // +0x358 the rows, last registered first
     LVector<DWORD>::Type                    m_vecMemberIds;   // +0x368 the listed members
     LVector<DWORD>::Type                    m_vecRights;      // +0x378 their edited rights, by row
 

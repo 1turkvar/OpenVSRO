@@ -85,7 +85,7 @@ private:
 
 public:
     LList<CNIFSummonPartyUserSlot*>::Type    m_listSlots;       // +0x798 the registered rows
-    LVector<CNIFSummonPartyUserSlot*>::Type  m_vecSlots;        // +0x7A4 the rows, in registration order
+    LVector<CNIFSummonPartyUserSlot*>::Type  m_vecSlots;        // +0x7A4 the rows, last registered first
     LList<SSummonPartyEntry>::Type           m_listEntries;     // +0x7B4 the party members shown
     CNIFSummonPartyUserSlot*                 m_pSelectedSlot;   // +0x7C0
     CIFMessageBox*                           m_pRequestBox;     // +0x7C4 the summon confirmation box

@@ -374,7 +374,7 @@ void CNIFAllianceGuild::RefreshVisibleGuilds()
 // 0x57FC70
 void CNIFAllianceGuild::RegisterSlot(CNIFAllianceSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFAllianceSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

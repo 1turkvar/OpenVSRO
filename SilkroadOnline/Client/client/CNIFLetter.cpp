@@ -398,7 +398,7 @@ int CNIFLetter::OnMouseWheel(int /*nKeys*/, int nDelta, int /*x*/, int /*y*/)
 // 0x5C3FC0
 void CNIFLetter::RegisterSlot(CNIFLetterSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFLetterSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

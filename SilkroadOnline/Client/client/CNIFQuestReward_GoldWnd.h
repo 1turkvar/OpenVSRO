@@ -82,7 +82,7 @@ private:
     CNIFQuestReward_GoldWnd& operator=(const CNIFQuestReward_GoldWnd&); // not defined
 
 public:
-    LVector<CNIFGoldSlot*>::Type m_vecSlots;     // +0x348 the rows, in registration order
+    LVector<CNIFGoldSlot*>::Type m_vecSlots;     // +0x348 the rows, last registered first
     LMap<int, SReward>::Type     m_mapRewards;   // +0x358 the values by entry key (72-byte nodes)
     LList<CNIFGoldSlot*>::Type   m_listSlots;    // +0x364 the registered rows
     CNIFScrollBar*               m_pScrollBar;   // +0x370 control 40 (ctor NULL)

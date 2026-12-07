@@ -262,7 +262,7 @@ void CNIFFriendWnd::SelectFriend(DWORD dwFriendId)
 // 0x5A92B0
 void CNIFFriendWnd::RegisterFriendSlot(CNIFFriendSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFFriendSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

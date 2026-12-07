@@ -115,7 +115,7 @@ public:
     DWORD                                   m_dwTotal;          // +0x7C0 the silk of the listed lines
     LMap<DWORD, SSilkHistoryRecord>::Type   m_mapRecords;       // +0x7C4 the history lines by index
     LList<CNIFSilkRecieveListSlot*>::Type   m_listSlots;        // +0x7D0 the registered rows
-    LVector<CNIFSilkRecieveListSlot*>::Type m_vecSlots;         // +0x7DC the rows, in registration order
+    LVector<CNIFSilkRecieveListSlot*>::Type m_vecSlots;         // +0x7DC the rows, last registered first
 
 private:
     CNIFSilkBuyList(const CNIFSilkBuyList&);            // not defined

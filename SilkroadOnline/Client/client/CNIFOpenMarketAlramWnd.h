@@ -108,7 +108,7 @@ public:
     LVector<SMarketAlarm>::Type                 m_vecSold;          // +0x7B8 section 1
     LVector<SMarketAlarm>::Type                 m_vecExpired;       // +0x7C8 section 2
     LList<DWORD>::Type                          m_listUnused;       // +0x7D8 (no access but the ctor / dtor)
-    LList<CNIFOpenMarketAlramSlot*>::Type       m_listSlots;        // +0x7E4 the lines in registration order
+    LList<CNIFOpenMarketAlramSlot*>::Type       m_listSlots;        // +0x7E4 the lines last registered first
     DWORD                                       m_dwReserved7F0;    // +0x7F0
     CNIFVerticalScroll*                         m_pScroll;          // +0x7F4 control 80
     CNIFWnd*                                    m_pLastToggle;      // +0x7F8 the button 58 of the last line bound

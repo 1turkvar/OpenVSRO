@@ -224,7 +224,7 @@ public:
     CNIFButton*                         m_apMemberButton[MEMBER_BUTTON_COUNT]; // +0x7E8 controls 37..41
     CNIFButton*                         m_pNoticeWriteButton;  // +0x7FC control 81 under 222
     CIFMessageBox*                      m_pMsgBox;             // +0x800 the expel / nickname box (ctor NULL)
-    LVector<CNIFGuildUserSlot*>::Type   m_vecSlots;            // +0x804 the rows, in registration order
+    LVector<CNIFGuildUserSlot*>::Type   m_vecSlots;            // +0x804 the rows, last registered first
     LList<CNIFGuildUserSlot*>::Type     m_listSlots;           // +0x814 the registered rows
     LVector<DWORD>::Type                m_vecMemberIds;        // +0x820 the member ids (map order)
     LVector<DWORD>::Type                m_vecSortedMemberIds;  // +0x830 m_vecMemberIds in the shown order

@@ -105,7 +105,7 @@ void CNIFQuestReward_GoldWnd::OnScrollChanged(int /*nUnused1*/, int /*nUnused2*/
 // 0x605510
 void CNIFQuestReward_GoldWnd::RegisterSlot(CNIFGoldSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFGoldSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

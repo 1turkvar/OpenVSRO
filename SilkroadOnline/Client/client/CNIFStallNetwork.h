@@ -207,7 +207,7 @@ public:
     LVector<CStallNetworkData*>::Type       m_vecCategories;    // +0x798 combo 6 rows 1.. (top-level categories)
     LVector<CStallNetworkData*>::Type       m_vecSubcategories; // +0x7A8 combo 7 rows 1..
     LVector<CNIFStallNetworkSlot*>::Type    m_vecSlots;         // +0x7B8 the result rows (rebuilt by RegisterSlot)
-    LList<CNIFStallNetworkSlot*>::Type      m_listSlots;        // +0x7C8 the rows in registration order
+    LList<CNIFStallNetworkSlot*>::Type      m_listSlots;        // +0x7C8 the rows last registered first
     StallNetworkPage*                       m_pCurrentPage;     // +0x7D4 &m_vecPages[m_byCurrentPage] (RefreshPage)
     LVector<StallNetworkPage>::Type         m_vecPages;         // +0x7D8 the result pages
     LVector<BYTE>::Type                     m_vecRequestedPages;// +0x7E8 pages asked for (SendSearch)

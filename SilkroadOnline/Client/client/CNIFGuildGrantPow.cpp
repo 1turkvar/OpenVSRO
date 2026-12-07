@@ -131,7 +131,7 @@ void CNIFGuildGrantPow::RefreshRows()
 // 0x5AD140
 void CNIFGuildGrantPow::RegisterSlot(CNIFGuildGrantPowSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFGuildGrantPowSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

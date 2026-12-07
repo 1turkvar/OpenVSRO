@@ -150,7 +150,7 @@ public:
     BYTE                               m_bySortMode;         // +0x7C8 (ctor SORT_UNSORTED)
     BYTE                               abyReserved7C9[3];
     DWORD                              m_dwSimpleMsgBoxId;   // +0x7CC the open confirmation box
-    LVector<CNIFAllianceSlot*>::Type   m_vecSlots;           // +0x7D0 the rows, in registration order
+    LVector<CNIFAllianceSlot*>::Type   m_vecSlots;           // +0x7D0 the rows, last registered first
     LList<CNIFAllianceSlot*>::Type     m_listSlots;          // +0x7E0 the registered rows
     LVector<DWORD>::Type               m_vecSortedGuildIds;  // +0x7EC m_vecGuildIds in the shown order
     LVector<DWORD>::Type               m_vecGuildIds;        // +0x7FC the alliance guild ids

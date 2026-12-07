@@ -255,7 +255,7 @@ void CNIFOpenMarketAlramWnd::FillRows(BYTE bExpanded, BYTE bySection, BYTE byFir
 // 0x5D2370
 void CNIFOpenMarketAlramWnd::RegisterSlot(CNIFOpenMarketAlramSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFOpenMarketAlramSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

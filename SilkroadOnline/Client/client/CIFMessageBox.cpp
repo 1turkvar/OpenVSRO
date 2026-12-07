@@ -822,9 +822,11 @@ void CIFMessageBox::AcceptNumericMessage()
     int nAnswer = 1;
     if ( m_nInputMode == 2 )
     {
-        // The original also copies the edit text into an unused string.
+        // An empty quantity counts as cancelled.
+        const LWString strText(m_pQuantityEdit->GetText());
         m_nQuantity = m_pQuantityEdit->GetNumericValue();
-        nAnswer = 0;
+        if ( strText.empty() )
+            nAnswer = 0;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
     pTarget->SendCommandMessage(CMD_MSGBOX_OK, (int)this, nAnswer);
@@ -837,9 +839,11 @@ void CIFMessageBox::OnButtonOkWithNumber()
     int nAnswer = 1;
     if ( m_nInputMode == 2 )
     {
-        // The original also copies the edit text into an unused string.
+        // An empty quantity counts as cancelled.
+        const LWString strText(m_pQuantityEdit->GetText());
         m_nQuantity = m_pQuantityEdit->GetNumericValue();
-        nAnswer = 0;
+        if ( strText.empty() )
+            nAnswer = 0;
     }
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
     pTarget->SendCommandMessage(CMD_MSGBOX_OK, (int)this, nAnswer);
@@ -849,11 +853,13 @@ void CIFMessageBox::OnButtonOkWithNumber()
 // 0x63D920
 void CIFMessageBox::AcceptSecondNumericMessage()
 {
-    // The original also copies the edit text into an unused string.
+    // An empty or zero quantity counts as cancelled.
+    const LWString strText(m_pDivideCtl900->GetText());
     m_nQuantity = m_pDivideCtl900->GetNumericValue();
+    const int nAnswer = (!strText.empty() && m_nQuantity != 0) ? 1 : 0;
     SetVisible(0);
     CGWnd* pTarget = m_pNotifyTarget ? m_pNotifyTarget : GetParent();
-    pTarget->SendCommandMessage(CMD_MSGBOX_SECOND, (int)this, 0);
+    pTarget->SendCommandMessage(CMD_MSGBOX_SECOND, (int)this, nAnswer);
 }
 
 // 0x63DA40

@@ -149,7 +149,7 @@ void CNIFCollectionWnd::ShowItemStory(const SCollectionBookItem* pItem)
 // 0x58E470
 void CNIFCollectionWnd::RegisterThemeSlot(CNIFCollectionThemeSlot* pSlot)
 {
-    m_listThemeSlots.push_back(pSlot);
+    m_listThemeSlots.push_front(pSlot);
     m_vecThemeSlots.clear();
     for ( LList<CNIFCollectionThemeSlot*>::Type::iterator it = m_listThemeSlots.begin();
           it != m_listThemeSlots.end(); ++it )
@@ -159,7 +159,7 @@ void CNIFCollectionWnd::RegisterThemeSlot(CNIFCollectionThemeSlot* pSlot)
 // 0x58E580
 void CNIFCollectionWnd::RegisterItemSlot(CNIFCollectionItemSlot* pSlot)
 {
-    m_listItemSlots.push_back(pSlot);
+    m_listItemSlots.push_front(pSlot);
     m_vecItemSlots.clear();
     for ( LList<CNIFCollectionItemSlot*>::Type::iterator it = m_listItemSlots.begin();
           it != m_listItemSlots.end(); ++it )

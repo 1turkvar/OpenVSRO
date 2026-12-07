@@ -195,7 +195,7 @@ public:
     LVector<void*>::Type                            m_vecUnused34C;     // +0x34C (no access but the destructor)
     LVector<void*>::Type                            m_vecUnused35C;     // +0x35C (no access but the destructor)
     LVector<CNIFOpenMarketRegistrationSlot*>::Type  m_vecSlots;         // +0x36C the rows (rebuilt by RegisterSlot)
-    LList<CNIFOpenMarketRegistrationSlot*>::Type    m_listSlots;        // +0x37C the rows in registration order
+    LList<CNIFOpenMarketRegistrationSlot*>::Type    m_listSlots;        // +0x37C the rows last registered first
     MarketPage*                                     m_pCurrentPage;     // +0x388 the page last walked
     LVector<MarketPage>::Type                       m_vecPages;         // +0x38C the pages
     LVector<BYTE>::Type                             m_vecUnused39C;     // +0x39C (no access but the destructor)

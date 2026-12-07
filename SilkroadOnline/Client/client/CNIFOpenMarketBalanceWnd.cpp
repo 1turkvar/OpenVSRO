@@ -84,6 +84,8 @@ DWORD GetGoldAmountColor(__int64 n64Gold)
 
 // 0x5DC320
 CNIFOpenMarketBalanceWnd::CNIFOpenMarketBalanceWnd()   // : CNIFWnd() (0x46C3D0)
+    : m_pSelectedSlot(NULL)
+    , m_byCurrentPage(0)
 {
     // (The pages vector is cleared once more here - it is empty already.)
     m_vecPages.clear();
@@ -295,7 +297,7 @@ BYTE CNIFOpenMarketBalanceWnd::RecountEntries()
 // 0x5D9D70
 void CNIFOpenMarketBalanceWnd::RegisterSlot(CNIFOpenMarketBalanceSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFOpenMarketBalanceSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

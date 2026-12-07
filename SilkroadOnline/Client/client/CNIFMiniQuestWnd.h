@@ -81,7 +81,7 @@ private:
 public:
     BYTE      m_byte348;                                   // +0x348 (ctor 0, not read by the class)
     BYTE      m_pad349[3];
-    LVector<CNIFMiniQuestSlot*>::Type m_vecSlots;          // +0x34C the slots, in registration order
+    LVector<CNIFMiniQuestSlot*>::Type m_vecSlots;          // +0x34C the slots, last registered first
     LList<CNIFMiniQuestSlot*>::Type   m_listSlots;         // +0x35C the registered slots
     LList<SQuest*>::Type              m_listTrackedQuests; // +0x368 the tracked quests (at most 3)
 };

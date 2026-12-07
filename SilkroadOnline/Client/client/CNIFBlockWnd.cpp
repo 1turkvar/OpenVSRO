@@ -330,7 +330,7 @@ void CNIFBlockWnd::SetSelectedSlot(CNIFBlockSlot* pSlot)
 // 0x588210
 void CNIFBlockWnd::RegisterSlot(CNIFBlockSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFBlockSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

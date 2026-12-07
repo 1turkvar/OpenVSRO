@@ -135,7 +135,7 @@ public:
     DWORD                              m_dwSimpleMsgBoxId;   // +0x7C4 the open confirmation box
     BYTE                               m_bEndWarLocked;      // +0x7C8 (ctor 0) keeps "end war" disabled
     BYTE                               abyReserved7C9[3];
-    LVector<CNIFHostileSlot*>::Type    m_vecSlots;           // +0x7CC the rows, in registration order
+    LVector<CNIFHostileSlot*>::Type    m_vecSlots;           // +0x7CC the rows, last registered first
     LList<CNIFHostileSlot*>::Type      m_listSlots;          // +0x7DC the registered rows
     LVector<DWORD>::Type               m_vecSortedWarIds;    // +0x7E8 m_vecWarIds in the shown order
     LVector<DWORD>::Type               m_vecWarIds;          // +0x7F8 the local guild's war ids
