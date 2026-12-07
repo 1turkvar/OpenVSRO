@@ -1,4 +1,4 @@
-"""Extract the silk data hash key of the billing calls from SR_GameServer.exe.
+r"""Extract the silk data hash key of the billing calls from SR_GameServer.exe.
 
 CCgiCallForMuiltiFarmMgr::GetSilkData (SilkroadOnline/Server/ServerCommon/CgiCallForMuiltiFarmMgr.cpp)
 checks the answer of billing_silkdatacall.asp with an MD5 over "<JID>.<silk>.<gift>.<point>.<key>".
@@ -8,50 +8,47 @@ SR_GameServer.exe:
     py tools\gen_silk_constants.py <path to SR_GameServer.exe> [output .inl]
 
 Without an output path it writes SilkroadOnline/Server/ServerCommon/CgiSilkConstants.inl (ignored
-by git); the Makefile compiles it in when the file exists. Only the SR_GameServer.exe the address
-was taken from is accepted.
+by git); the Makefile compiles it in when the file exists. Any build of SR_GameServer.exe whose
+GetSilkData has the same shape is accepted.
 
-Where the value is: the format call of GetSilkData pushes the key string (push imm32 at
-0x6A19CE). The script never prints it.
+Where the value is: GetSilkData formats "%d.%d.%d.%d.%s" with the key as the last argument, so the
+key string is pushed (push imm32) a few instructions before the format string (0x6A19CE and
+0xB08F5C in the vSRO build). The script finds the format string, every push of it and the nearest
+preceding push of a key-like .rdata string. The script never prints the key.
 """
 import hashlib
 import os
-import struct
 import sys
 
-EXPECTED_SHA256 = '0efe7eafe6e0b8ae3284c377b59211f3a8864713d8674d274105739baac35e35'
-SILK_KEY_PUSH_VA = 0x6A19CE
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from exe_scan import PeImage, is_key_text, one_value
 
-
-def va_to_offset(data, va):
-    pe = struct.unpack_from('<I', data, 0x3C)[0]
-    nsec = struct.unpack_from('<H', data, pe + 6)[0]
-    opt = struct.unpack_from('<H', data, pe + 20)[0]
-    base = struct.unpack_from('<I', data, pe + 52)[0]
-    for i in range(nsec):
-        sec = pe + 24 + opt + 40 * i
-        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', data, sec + 8)
-        rva = va - base
-        if vaddr <= rva < vaddr + max(vsize, rsize):
-            return raddr + rva - vaddr
-    raise ValueError('address 0x%X not in any section' % va)
+FORMAT = b'%d.%d.%d.%d.%s'
+# How far before the push of the format string the key push may be (five pushes in between).
+PUSH_WINDOW = 0x30
 
 
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    data = open(sys.argv[1], 'rb').read()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != EXPECTED_SHA256:
-        sys.exit('unexpected SR_GameServer.exe (sha256 %s)' % digest)
+    image = PeImage(sys.argv[1])
+    digest = hashlib.sha256(image.data).hexdigest()
 
-    off = va_to_offset(data, SILK_KEY_PUSH_VA)
-    if data[off] != 0x68:
-        sys.exit('no push imm32 at 0x%X' % SILK_KEY_PUSH_VA)
-    str_off = va_to_offset(data, struct.unpack_from('<I', data, off + 1)[0])
-    key = data[str_off:data.index(b'\0', str_off)]
-    if not key or not all(0x21 <= c < 0x7F and c not in b'"\\' for c in key):
-        sys.exit('unexpected characters in the key')
+    keys = []
+    for fmt_va in image.find_strings(FORMAT):
+        for push_va in image.pushes_of(fmt_va):
+            for back in range(5, PUSH_WINDOW):
+                va = push_va - back
+                if image.data[image.offset(va)] != 0x68:
+                    continue
+                target = image.dword(va + 1)
+                if not image.in_section(target, '.rdata'):
+                    continue
+                text = image.c_string(target)
+                if text and len(text) >= 8 and is_key_text(text):
+                    keys.append(text)
+                    break
+    key = one_value(keys, 'the silk data key (the push before "%d.%d.%d.%d.%s")')
 
     out = sys.argv[2] if len(sys.argv) == 3 else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '..', 'SilkroadOnline', 'Server',

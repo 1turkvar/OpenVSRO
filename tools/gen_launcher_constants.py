@@ -1,58 +1,47 @@
-"""Extract the pack file key of the launcher from Silkroad.exe.
+r"""Extract the pack file key of the launcher from Silkroad.exe.
 
 The launcher opens Media.pk2 (CBSClientApp::LoadMediaPk2) and the pack files of the file transfer
 manager (CPackFileManager::LoadPackFiles, Common/Framework/FileTransMgrFM.cpp) through
 GFXFileManager.dll with a key string (LAUNCHER_PACK_KEY). The key is not part of this repository.
 This script reads it from your own copy of the launcher:
 
-    py tools\\gen_launcher_constants.py <path to Silkroad.exe> [output .inl]
+    py tools\gen_launcher_constants.py <path to Silkroad.exe> [output .inl]
 
 Without an output path it writes SilkroadOnline/Client/Launcher/LauncherConstants.inl (ignored by
 git); the Makefile compiles it in when the file exists. Without it the launcher builds with an
-empty key and GFXFileManager.dll refuses Media.pk2 ("Media.pk2 file is damaged."). Only the
-Silkroad.exe the address was taken from is accepted.
+empty key and GFXFileManager.dll refuses Media.pk2 ("Media.pk2 file is damaged."). Any build of
+Silkroad.exe whose LoadPackFiles has the same shape is accepted.
 
-Where the value is: LoadPackFiles (0x4088A0) pushes the key string to the container open
-(push imm32 at 0x408A17). The script never prints it.
+Where the value is: LoadPackFiles (0x4088A0 in the vSRO build) opens the container with
+push <key>, push <callback>, push 1, push 2, sub esp, 1Ch (the std::string name argument)
+(push imm32 at 0x408A17). The script searches .text for that instruction sequence. The script
+never prints the key.
 """
 import hashlib
 import os
-import struct
 import sys
 
-EXPECTED_SHA256 = 'e17853e3fb61d649414a66f8047124d8133ade70c863077d116abd6457ba4461'
-PACK_KEY_PUSH_VA = 0x408A17
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from exe_scan import PeImage, is_key_text, one_value
 
-
-def va_to_offset(data, va):
-    pe = struct.unpack_from('<I', data, 0x3C)[0]
-    nsec = struct.unpack_from('<H', data, pe + 6)[0]
-    opt = struct.unpack_from('<H', data, pe + 20)[0]
-    base = struct.unpack_from('<I', data, pe + 52)[0]
-    for i in range(nsec):
-        sec = pe + 24 + opt + 40 * i
-        vsize, vaddr, rsize, raddr = struct.unpack_from('<IIII', data, sec + 8)
-        rva = va - base
-        if vaddr <= rva < vaddr + max(vsize, rsize):
-            return raddr + rva - vaddr
-    raise ValueError('address 0x%X not in any section' % va)
+# push offset <key>; push offset <callback>; push 1; push 2; sub esp, 1Ch
+OPEN_CONTAINER_CALL = '68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 6A 01 6A 02 83 EC 1C'
 
 
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    data = open(sys.argv[1], 'rb').read()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != EXPECTED_SHA256:
-        sys.exit('unexpected Silkroad.exe (sha256 %s)' % digest)
+    image = PeImage(sys.argv[1])
+    digest = hashlib.sha256(image.data).hexdigest()
 
-    off = va_to_offset(data, PACK_KEY_PUSH_VA)
-    if data[off] != 0x68:
-        sys.exit('no push imm32 at 0x%X' % PACK_KEY_PUSH_VA)
-    str_off = va_to_offset(data, struct.unpack_from('<I', data, off + 1)[0])
-    key = data[str_off:data.index(b'\0', str_off)]
-    if not key or not all(0x21 <= c < 0x7F and c not in b'"\\' for c in key):
-        sys.exit('unexpected characters in the key')
+    keys = []
+    for va in image.find_code(OPEN_CONTAINER_CALL):
+        target = image.dword(va + 1)
+        if image.in_section(target, '.rdata'):
+            text = image.c_string(target)
+            if is_key_text(text):
+                keys.append(text)
+    key = one_value(keys, 'the pack file key (the container open of LoadPackFiles)')
 
     out = sys.argv[2] if len(sys.argv) == 3 else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '..', 'SilkroadOnline', 'Client',

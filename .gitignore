@@ -1,6 +1,9 @@
 # portable toolchain is downloaded by toolchain/fetch_msvc8.ps1, never committed
 toolchain/msvc8sp1/
 toolchain/_dl/
+# junction to the DirectX SDK and the machine specific variables, both from tools/setup.ps1
+toolchain/dxsdk
+toolchain/local.cmd
 # build outputs
 build/
 *.obj
@@ -9,6 +12,11 @@ build/
 *.ilk
 *.map
 *.lib
+# IDE scratch files (ide/*.vcxproj and OpenVSRO.sln are committed)
+.vs/
+.idea/
+*.vcxproj.user
+*.sln.docstates
 # generated from the original binary by tools/gen_security_constants.py
 JMX_Library/BSNet/security/SecurityConstants.inl
 # generated from the original binary by tools/gen_certify_constants.py (publisher key)
@@ -17,3 +25,5 @@ JMX_CommonServers/GatewayServer/CertifyConstants.inl
 SilkroadOnline/Server/ServerCommon/CgiSilkConstants.inl
 # generated from the original binary by tools/gen_launcher_constants.py (pack file key)
 SilkroadOnline/Client/Launcher/LauncherConstants.inl
+# Python bytecode cache of tools/
+__pycache__/
