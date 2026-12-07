@@ -2758,7 +2758,11 @@ $(CFLAGS) $(CL_DEFS) $(CL_APP_INC) /Fo$(CL_OBJ)\SilkroadOnline\Client\Landscape\
 
 client_lib: $(LIBDIR)\sro_client.lib
 
-$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJ)\ThirdParty\jpeg-6b $(CL_OBJS)
+# The object folders of the client build (created by the rule below); both the library and the
+# exe depend on them, so "nmake client" works without a "nmake client_lib" first.
+CL_DIRS = $(CL_OBJ)\JMX_Library\BSLib $(CL_OBJ)\Common\Framework $(CL_OBJ)\JMX_Library\BSLib\thread $(CL_OBJ)\JMX_Library\BSLib\file $(CL_OBJ)\JMX_Library\BSNet $(CL_OBJ)\JMX_Library\BSNet\security $(CL_OBJ)\JMX_Library\NavMesh_new $(CL_OBJ)\JMX_Library\GFXFileManager $(CL_OBJ)\SilkroadOnline\Client\client $(CL_OBJ)\SilkroadOnline\Client\client\Data $(CL_OBJ)\JMX_Library\BSLib\Util $(CL_OBJ)\JMX_Library\gfx\gfxmainframe $(CL_OBJ)\JMX_Library\EngineCommon $(CL_OBJ)\SilkroadOnline\Client\Landscape\MapEngine $(CL_OBJ)\ThirdParty\libogg-1.1.3\src $(CL_OBJ)\ThirdParty\libvorbis-1.2.0\lib $(CL_OBJ)\ThirdParty\jpeg-6b
+
+$(LIBDIR)\sro_client.lib: $(LIBDIR) $(CL_DIRS) $(CL_OBJS)
 	lib @<<
 $(LIBFLAGS) /out:$@ $(CL_OBJS)
 <<
@@ -2985,7 +2989,7 @@ $(CL_OBJ)\client.res: $(CLIENT_RES)
 $(CL_OBJ)\client_min.res: SilkroadOnline\Client\client\client_min.rc
 	rc /fo$@ SilkroadOnline\Client\client\client_min.rc
 
-$(BIN)\sro_client.exe: $(BIN) $(LN_OBJ)\ThirdParty\zlib-1.1.4 $(CL_OBJS) $(LN_ZLIB_OBJS) $(CL_RES)
+$(BIN)\sro_client.exe: $(BIN) $(CL_DIRS) $(LN_OBJ)\ThirdParty\zlib-1.1.4 $(CL_OBJS) $(LN_ZLIB_OBJS) $(CL_RES)
 !IFNDEF DXSDK_LIB
 	@echo nmake client needs DXSDK_LIB=^<DirectX 9 SDK Lib folder^> (see the Makefile) && exit 1
 !ENDIF
