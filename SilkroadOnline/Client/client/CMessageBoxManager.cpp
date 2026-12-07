@@ -53,10 +53,7 @@ CIFMessageBox* CMessageBoxManager::CreateMessageBox(CGWnd* pParent, int nType, D
         CGWnd::CreateWnd(pParent, &g_CIFMessageBoxRuntimeClass, &rcBox, 0, 0));
     pBox->SwitchBoxType(1);
     if (!strText.empty())
-    {
-        // The original passes a copy of the text to a member with an empty body (0x63D780 only
-        // destroys its by-value argument): the text is not shown.
-    }
+        pBox->m_wstrName = strText;                 // inline setter 0x63D780
     if (nOpen)
     {
         POINT pt;
