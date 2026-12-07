@@ -1,13 +1,20 @@
-# Builds the server executables, the launcher and GFXFileManager.dll on every push to master
-# (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, uploads them as
+# Builds the server executables, the launcher, the client and GFXFileManager.dll on every push to
+# master (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, uploads them as
 # workflow artifacts and publishes them as a release (vX.Y.Z, the patch number of the highest
 # existing version + 1; one asset per file, no PDBs) when every build succeeded.
 #
 # No key is compiled in: the servers read the silk data and _CertifyUser keys from Server.cfg
-# (docs/INSTALL.md, step 7) and the launcher's pack file key is built in, so these exes are the
-# same for every setup. What the runners do not have, so these builds go without it:
-# - the original resources (CLIENT_RES / LAUNCHER_RES): the launcher gets the minimal resources;
-# - the DirectX 9 SDK libraries: sro_client.exe is not built here.
+# (docs/INSTALL.md, step 7) and the pack file key of the launcher and the client is built in, so
+# these exes are the same for every setup.
+#
+# The client links the DirectX 9 libraries of the DirectX 9.0 SDK (December 2002), the SDK the
+# headers in ThirdParty/DirectX/DX90 come from (its static d3dx9.lib is the D3DX the original
+# client has built in). The SDK license does not allow the libraries in the repository, so the
+# dxsdk job downloads dx9sdk.exe from the Internet Archive (pinned by SHA-256, see
+# ThirdParty/DirectX/DX90/README.txt), extracts only the five libraries with 7-Zip and caches them.
+#
+# What the runners do not have: the original resources (CLIENT_RES / LAUNCHER_RES), so the client
+# and the launcher get the minimal resources.
 name: Build
 
 on:
@@ -18,6 +25,11 @@ on:
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  DXSDK_URL: https://archive.org/download/dx9sdk/dx9sdk.exe
+  DXSDK_SHA256: 3825dec89efddf2501a66d50ccddc92030b5f9c9b207f9ade4c15ae16292a20a
+  DXSDK_CACHE: dx9sdk-dec2002-libs-v1
 
 jobs:
   toolchain:
@@ -34,10 +46,35 @@ jobs:
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File toolchain/fetch_msvc8.ps1
 
-  build:
-    needs: toolchain
+  dxsdk:
     runs-on: windows-2022
-    timeout-minutes: 120
+    steps:
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: dxsdk
+          key: ${{ env.DXSDK_CACHE }}
+      - name: Fetch the DirectX 9.0 SDK libraries (pinned)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          & "$env:SystemRoot\System32\curl.exe" -sSL --retry 3 -o dx9sdk.exe $env:DXSDK_URL
+          if ($LASTEXITCODE) { throw "download failed: $env:DXSDK_URL" }
+          $hash = (Get-FileHash dx9sdk.exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:DXSDK_SHA256) { throw "SHA-256 mismatch for dx9sdk.exe: $hash" }
+          & "C:\Program Files\7-Zip\7z.exe" e dx9sdk.exe -odxsdk -y `
+              'Lib\d3d9.lib' 'Lib\d3dx9.lib' 'Lib\dsound.lib' 'Lib\ddraw.lib' 'Lib\dxguid.lib'
+          if ($LASTEXITCODE) { throw '7-Zip could not extract the libraries' }
+          Get-ChildItem dxsdk | Format-Table Name, Length
+          if ((Get-ChildItem dxsdk -Filter *.lib).Count -ne 5) { throw 'not all five libraries found' }
+          Remove-Item dx9sdk.exe
+
+  build:
+    needs: [toolchain, dxsdk]
+    runs-on: windows-2022
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -57,6 +94,9 @@ jobs:
             files: build/bin/GFXFileManager.dll
           - target: launcher
             files: build/bin/Silkroad.exe
+          - target: client
+            dxsdk: true
+            files: build/bin/sro_client.exe
     name: build (${{ matrix.target }})
     steps:
       - uses: actions/checkout@v4
@@ -65,9 +105,17 @@ jobs:
           path: toolchain/msvc8sp1
           key: msvc8sp1-${{ hashFiles('toolchain/fetch_msvc8.ps1') }}
           fail-on-cache-miss: true
+      - if: matrix.dxsdk
+        uses: actions/cache/restore@v4
+        with:
+          path: dxsdk
+          key: ${{ env.DXSDK_CACHE }}
+          fail-on-cache-miss: true
       - name: nmake ${{ matrix.target }}
         shell: cmd
-        run: build.cmd ${{ matrix.target }}
+        run: |
+          if "${{ matrix.dxsdk }}"=="true" set "DXSDK_LIB=%GITHUB_WORKSPACE%\dxsdk"
+          build.cmd ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}-${{ github.sha }}
@@ -108,6 +156,8 @@ jobs:
             echo "\`GatewayServer\` block (tools/gen_silk_constants.py and tools/gen_certify_constants.py"
             echo "write them from your own original exes; docs/INSTALL.md, step 7)."
             echo
-            echo "sro_client.exe is not part of the automatic builds."
+            echo "sro_client.exe and Silkroad.exe carry only the minimal resources (the original dialogs,"
+            echo "bitmaps and icons are copied from your own originals in a local build, CLIENT_RES /"
+            echo "LAUNCHER_RES)."
           } > notes.md
           gh release create "$next" dist/* --target "$GITHUB_SHA" --title "$next" --notes-file notes.md
