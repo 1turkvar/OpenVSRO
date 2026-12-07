@@ -1,11 +1,11 @@
 # Builds the server executables, the launcher and GFXFileManager.dll on every push to master
-# (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, and uploads them as
-# workflow artifacts.
+# (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, uploads them as
+# workflow artifacts and publishes them as a release (vX.Y.Z, the patch number of the highest
+# existing version + 1; one asset per file, no PDBs) when every build succeeded.
 #
-# What the runners do not have, so these builds go without it:
-# - the keys read from the original binaries (tools/gen_*_constants.py): the servers and the
-#   launcher are built with the empty fallbacks (silk check, _CertifyUser key, pack file key);
-#   build with your own originals for a working setup (docs/INSTALL.md);
+# No key is compiled in: the servers read the silk data and _CertifyUser keys from Server.cfg
+# (docs/INSTALL.md, step 7) and the launcher's pack file key is built in, so these exes are the
+# same for every setup. What the runners do not have, so these builds go without it:
 # - the original resources (CLIENT_RES / LAUNCHER_RES): the launcher gets the minimal resources;
 # - the DirectX 9 SDK libraries: sro_client.exe is not built here.
 name: Build
@@ -73,3 +73,41 @@ jobs:
           name: ${{ matrix.target }}-${{ github.sha }}
           path: ${{ matrix.files }}
           if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l dist
+          last=$( { gh release list --limit 1000 --json tagName --jq '.[].tagName';
+                    gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name'; } |
+                  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 )
+          if [ -z "$last" ]; then
+            next=v0.0.1
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v$major.$minor.$((patch + 1))"
+          fi
+          short=${GITHUB_SHA::8}
+          {
+            echo "Built from $short by the Build workflow (run $GITHUB_RUN_ID)."
+            echo
+            echo "No key is compiled in. Before starting the servers, put the keys of your setup into"
+            echo "Server.cfg: \`SilkDataHashKey\` in the \`SR_GameServer\` block and \`CertifyUserKey\` in the"
+            echo "\`GatewayServer\` block (tools/gen_silk_constants.py and tools/gen_certify_constants.py"
+            echo "write them from your own original exes; docs/INSTALL.md, step 7)."
+            echo
+            echo "sro_client.exe is not part of the automatic builds."
+          } > notes.md
+          gh release create "$next" dist/* --target "$GITHUB_SHA" --title "$next" --notes-file notes.md

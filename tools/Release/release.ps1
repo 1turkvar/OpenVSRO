@@ -15,8 +15,9 @@
 # Obfuscation: -Obfuscator <exe> (or env OPENSRO_OBFUSCATOR) runs that tool on every built exe in place before
 # zipping; -ObfuscatorArgs is its argument template ('{in}' = the exe path, default '{in}'). No native
 # obfuscator ships here (VMProtect / Themida are separate commercial tools); without one the step is skipped
-# with a warning. Point it at your own tool. The exe holds the constants generated from the original binaries
-# (security, certify and silk keys; see .gitignore), so a binary release publishes them.
+# with a warning. Point it at your own tool. No certify or silk key is compiled in (the servers read them from
+# Server.cfg), so a binary release does not publish them. The .github/workflows/build.yml workflow publishes a
+# release the same way after every push to master.
 param(
     [string]$Version,
     [switch]$Clean,
