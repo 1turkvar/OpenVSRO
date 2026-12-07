@@ -1,0 +1,75 @@
+# Builds the server executables, the launcher and GFXFileManager.dll on every push to master
+# (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, and uploads them as
+# workflow artifacts.
+#
+# What the runners do not have, so these builds go without it:
+# - the keys read from the original binaries (tools/gen_*_constants.py): the servers and the
+#   launcher are built with the empty fallbacks (silk check, _CertifyUser key, pack file key);
+#   build with your own originals for a working setup (docs/INSTALL.md);
+# - the original resources (CLIENT_RES / LAUNCHER_RES): the launcher gets the minimal resources;
+# - the DirectX 9 SDK libraries: sro_client.exe is not built here.
+name: Build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toolchain:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: toolchain/msvc8sp1
+          key: msvc8sp1-${{ hashFiles('toolchain/fetch_msvc8.ps1') }}
+      - name: Fetch the VC++ 2005 SP1 toolchain (pinned, cross-checked)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File toolchain/fetch_msvc8.ps1
+
+  build:
+    needs: toolchain
+    runs-on: windows-2022
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: servers
+            files: |
+              build/bin/GatewayServer.exe
+              build/bin/DownloadServer.exe
+              build/bin/MachineManager.exe
+              build/bin/FarmManager.exe
+              build/bin/AgentServer.exe
+              build/bin/GlobalManager.exe
+              build/bin/SR_ShardManager.exe
+          - target: gameserver
+            files: build/bin/SR_GameServer.exe
+          - target: gfxfilemanager
+            files: build/bin/GFXFileManager.dll
+          - target: launcher
+            files: build/bin/Silkroad.exe
+    name: build (${{ matrix.target }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: toolchain/msvc8sp1
+          key: msvc8sp1-${{ hashFiles('toolchain/fetch_msvc8.ps1') }}
+          fail-on-cache-miss: true
+      - name: nmake ${{ matrix.target }}
+        shell: cmd
+        run: build.cmd ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}-${{ github.sha }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
