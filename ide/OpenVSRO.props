@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Settings every ide\*.vcxproj shares. The build itself is the repository's nmake build:
      these are Makefile ("NMake") projects, so the IDE only runs build.cmd and uses the values
-     below for navigation and IntelliSense. -->
+     below for navigation and IntelliSense. Written by tools\gen_ide_projects.py. -->
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</RepoRoot>
