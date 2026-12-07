@@ -218,6 +218,8 @@ void SpawnGhostUsers(int nCount, float fRadius)
     const DWORD dwStart = GetTickCount();
     const WORD        wCenterRegion = g_pLocalPlayer->m_wRegionId;
     const D3DXVECTOR3 vCenter       = g_pLocalPlayer->m_vLocalPos;
+    // BUG(CL-2308): PickRandomWalkablePoint divides by the radius; the original passes one below 1 on.
+    const int         nRadius       = (fRadius >= 1.0f) ? (int)fRadius : 1;
 
     DWORD dwGID = kFirstGhostGID;
     for ( int nSpawned = 0; nSpawned < nCount; ++nSpawned )
@@ -229,7 +231,7 @@ void SpawnGhostUsers(int nCount, float fRadius)
         const DWORD dwRefObjId = SelectRandomCharacterReference(byCountry);
         WORD        wRegion;
         D3DXVECTOR3 vPos;
-        if ( !CGScript::PickRandomWalkablePoint(wCenterRegion, &vCenter, (int)fRadius, &wRegion, &vPos) )
+        if ( !CGScript::PickRandomWalkablePoint(wCenterRegion, &vCenter, nRadius, &wRegion, &vPos) )
         {
             wRegion = wCenterRegion;
             vPos    = vCenter;
@@ -262,10 +264,13 @@ void SpawnGhostUsers(int nCount, float fRadius)
         LString strGuildName;
         LString strGrantName;
 
+        // BUG(CL-2308): the original leaves out byNameFlags and byVisibility, which CICUser::LoadReferenceData
+        // and CICharactor::ReadSpawnPosition read; every field after them is read shifted.
         // The reference block and the equipment.
         const BYTE byBodyShape      = 36;
         const BYTE byHwanLevel      = 0;
         const BYTE byPvpCape        = 0;
+        const BYTE byNameFlags      = 0;
         const BYTE byInventorySize  = 45;
         // The avatar items and the transform.
         const BYTE byAvatarSlots    = 4;
@@ -278,6 +283,7 @@ void SpawnGhostUsers(int nCount, float fRadius)
         const WORD  wMoveAngle       = 13324;
         const BYTE  byLifeState      = 1;
         const BYTE  byMotionState    = 0;
+        const BYTE  byVisibility     = 0;
         const float fWalkSpeed       = 16.0f;
         const float fRunSpeed        = 50.0f;
         const float fHwanSpeed       = 100.0f;
@@ -304,14 +310,14 @@ void SpawnGhostUsers(int nCount, float fRadius)
 
         CMsgStreamBuffer msg(MSG_SINGLE_SPAWN);
         msg.BeginWrite();
-        msg << dwRefObjId << byBodyShape << byHwanLevel << byPvpCape << byInventorySize << byEquipCount;
+        msg << dwRefObjId << byBodyShape << byHwanLevel << byPvpCape << byNameFlags << byInventorySize << byEquipCount;
         for ( int i = 0; i < byEquipCount; ++i )
             msg << equipment.vecEquipRefs[i] << equipment.vecOpLevels[i];
         msg << byAvatarSlots << byAvatarCount << byTransformed;
         msg << dwGID << wRegion;
         msg.WriteBytes(&position, SSpawnPositionBlock::PACKET_SIZE);
         msg << byHasDestination << byRunFlag << byAngleFlag << wMoveAngle;
-        msg << byLifeState << byLifeState << byMotionState;     // the life-state byte goes out twice
+        msg << byLifeState << byLifeState << byMotionState << byVisibility;     // the life-state byte goes out twice
         msg << fWalkSpeed << fRunSpeed << fHwanSpeed << byBuffCount;
         for ( int nBuff = 0; nBuff < byBuffCount; ++nBuff )
         {
