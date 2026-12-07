@@ -84,7 +84,8 @@ namespace
 
 // 0x5F2B50
 CNIFOpenMarketSearchWnd::CNIFOpenMarketSearchWnd()   // : CNIFWnd() (0x46C3D0)
-    : m_pPurchaseBox(NULL)
+    : m_pSelectedSlot(NULL)
+    , m_pPurchaseBox(NULL)
     , m_byCurrentPage(0)
     , m_byPageCount(0)
 {

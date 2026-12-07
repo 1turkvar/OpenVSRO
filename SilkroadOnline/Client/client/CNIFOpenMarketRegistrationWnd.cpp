@@ -90,7 +90,8 @@ namespace
 
 // 0x5E74B0
 CNIFOpenMarketRegistrationWnd::CNIFOpenMarketRegistrationWnd()   // : CNIFWnd() (0x46C3D0)
-    : m_pPriceBox(NULL)
+    : m_pSelectedSlot(NULL)
+    , m_pPriceBox(NULL)
     , m_pCancelBox(NULL)
     , m_pConfirmBox(NULL)
     , m_byCurrentPage(0)
