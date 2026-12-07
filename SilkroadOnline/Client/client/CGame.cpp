@@ -660,11 +660,20 @@ char CGame::Startup()
     CreateEngineDC();
     LoadStartupOptions();
 
+    // Not in the original: CLIENT_UI_LANGUAGE_OVERRIDE (Makefile CLIENT_UI_LANGUAGE, 4 = English
+    // by default) picks the text column of the text tables. Only the texts change;
+    // m_settings.dwLanguage, which the rest of the client and the network code use, stays as the
+    // original sets it.
+    DWORD dwTextLanguage = m_settings.dwLanguage;
+#if defined(CLIENT_UI_LANGUAGE_OVERRIDE)
+    dwTextLanguage = CLIENT_UI_LANGUAGE_OVERRIDE;
+#endif
+
     char szPath[512];
     for ( size_t i = 0; i < sizeof(kTextTables) / sizeof(kTextTables[0]); ++i )
     {
         sprintf_s(szPath, sizeof(szPath), kTextTables[i].pszFormat, m_settings.strMediaPath.c_str());
-        g_TextStringManager.LoadTextStrings(szPath, m_settings.dwLanguage, m_pMediaFM, -1,
+        g_TextStringManager.LoadTextStrings(szPath, dwTextLanguage, m_pMediaFM, -1,
                                   kTextTables[i].bFlag);
     }
 

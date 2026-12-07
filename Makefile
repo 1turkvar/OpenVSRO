@@ -1500,6 +1500,16 @@ $(BIN)\GatewayServer.exe: $(BIN) $(LIBS) $(OBJ)\GatewayServer $(GATEWAY_OBJS) \
 # std::allocator_nonthread (BSLib/PoolStl.h). Both pools: BSLib/PoolAlloc.h.
 # DirectX: the DirectX 9.0 SDK (December 2002) headers (ThirdParty\DirectX\DX90\README.txt).
 CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl /IThirdParty\DirectX\DX90\Include
+# Not in the original: the text language of the client UI (CGame::Startup), 4 = English by
+# default; "nmake client CLIENT_UI_LANGUAGE=" keeps the language of the client settings, like the
+# original. Only the text column changes, not the runtime / protocol language. Delete
+# build\obj\cl\SilkroadOnline\Client\client\CGame.obj after changing it.
+!IFNDEF CLIENT_UI_LANGUAGE
+CLIENT_UI_LANGUAGE = 4
+!ENDIF
+!IF "$(CLIENT_UI_LANGUAGE)" != ""
+CL_DEFS = $(CL_DEFS) /DCLIENT_UI_LANGUAGE_OVERRIDE=$(CLIENT_UI_LANGUAGE)
+!ENDIF
 CL_APP_INC = /ISilkroadOnline\Client /ISilkroadOnline
 CL_OBJ = $(OBJ)\cl
 CL_OBJS = \
