@@ -36,8 +36,8 @@ namespace
 
     // The interface windows the NPC window closes when it hides.
     const int WND_TRADE_INFO_159 = 159;
-    const int WND_185            = 185;
-    const int WND_186            = 186;
+    const int NIF_GUILD_INTRO    = 185;    // CNIFGuildIntroWnd (0x7997F0)
+    const int NIF_GP_HISTORY     = 186;    // CNIFGPHistoryWnd (0x799800)
     const int NIF_INTERFACE_214  = 214;
     const int WND_STORAGE        = 19;     // CIFStorageRoom of this server
     const int WND_FORTRESS_BUSINESS  = 302;
@@ -131,10 +131,12 @@ int CIF_NPCWindow::SetVisible(unsigned char bVisible)
             g_pCGInterface->ToggleTaxManagementWnd(0);
         if ( InterfaceWindow(WND_FORTRESS_BUSINESS) )          // inlined 0x799790
             g_pCGInterface->ToggleFortressBusinessWnd(0);
-        if ( InterfaceWindow(WND_185) )                        // inlined 0x7997F0
-            InterfaceWindow(WND_185)->CloseWindow();
-        if ( InterfaceWindow(WND_186) )                        // inlined 0x799800
-            InterfaceWindow(WND_186)->CloseWindow();
+        // The guild introduction and GP history windows live in g_NInterfaceResource, not in
+        // the CGInterface window list (0x7041A4..0x7041D9).
+        if ( g_NInterfaceResource.GetInterface(NIF_GUILD_INTRO) )     // inlined 0x7997F0
+            g_NInterfaceResource.GetInterface(NIF_GUILD_INTRO)->CloseWindow();
+        if ( g_NInterfaceResource.GetInterface(NIF_GP_HISTORY) )      // inlined 0x799800
+            g_NInterfaceResource.GetInterface(NIF_GP_HISTORY)->CloseWindow();
         if ( InterfaceWindow(WND_TRADE_INFO_159) )             // inlined 0x799930
             g_pCGInterface->ToggleTradeInfoWnd(0);
         if ( g_NInterfaceResource.GetInterface(NIF_INTERFACE_214) )

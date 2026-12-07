@@ -218,8 +218,10 @@ void SpawnGhostUsers(int nCount, float fRadius)
     const DWORD dwStart = GetTickCount();
     const WORD        wCenterRegion = g_pLocalPlayer->m_wRegionId;
     const D3DXVECTOR3 vCenter       = g_pLocalPlayer->m_vLocalPos;
-    // BUG(CL-2308): PickRandomWalkablePoint divides by the radius; the original passes one below 1 on.
-    const int         nRadius       = (fRadius >= 1.0f) ? (int)fRadius : 1;
+    // BUG(CL-2308): PickRandomWalkablePoint divides by radius * 10; the original passes on a radius
+    // that truncates to 0 (|fRadius| < 1). Only that case is changed: a negative radius of -1 or
+    // less works like |r| in the original and stays as it is.
+    const int         nRadius       = ((int)fRadius == 0) ? 1 : (int)fRadius;
 
     DWORD dwGID = kFirstGhostGID;
     for ( int nSpawned = 0; nSpawned < nCount; ++nSpawned )
