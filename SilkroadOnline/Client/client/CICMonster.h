@@ -66,7 +66,7 @@ public:
 
     // --- new slot ---
     // 0x9D3160 (slot 55): false when the local character's job (GetObjectKind 1 / 2 / 3) is the side
-    // this job monster belongs to (record type 1/2/3/3, 1/2/3/2 and 1/2/3/3 respectively).
+    // this job monster belongs to (record type 1/2/1/3, 1/2/1/2 and 1/2/1/3 respectively).
     virtual bool IsSelectableForLocalJob();
 
 public:
