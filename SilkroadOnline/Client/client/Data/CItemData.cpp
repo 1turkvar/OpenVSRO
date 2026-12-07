@@ -1,6 +1,6 @@
 #include "client/Data/CItemData.h"
 
-#include <stdio.h>                          // _snwprintf
+#include <stdio.h>                          // swprintf_s
 #include <stdlib.h>                         // free, wcstol
 #include <string.h>                         // memset
 
@@ -278,7 +278,8 @@ int CItemData::CollectReferences(LVector<SItemReferenceEntry>::Type* pOutRefs)
 
                 // 0x975191..0x9751EB: the original format at 0xDA214C is L"%s_%d".
                 wchar_t szCode[256];
-                _snwprintf(szCode, 256, L"%s_%d", m_record.astrParam[0].c_str(), static_cast<int>(byLevel));
+                swprintf_s(szCode, 0x100, L"%s_%d", m_record.astrParam[0].c_str(),
+                           static_cast<int>(byLevel));
                 const SObjectDefinition* pObject =
                     g_GlobalDataManager.FindObjectRecordByCodeName(LWString(szCode));
                 if (pObject)
