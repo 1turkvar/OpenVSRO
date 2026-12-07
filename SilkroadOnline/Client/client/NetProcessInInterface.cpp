@@ -1455,8 +1455,7 @@ namespace
             *pMsg >> strNarrow;
             MultiToWide(strNarrow.c_str(), &info.strText);
             info.dwField00 = g_pCGInterface->GetSelectedObjectId();
-            CNIFWnd* pIntro = static_cast<CNIFWnd*>(static_cast<CGWnd*>(
-                g_pCGInterface->m_windows.FindValueByKey(CONTROL_GUILD_INTRO, true)));   // inline 0x7997F0
+            CNIFWnd* pIntro = g_NInterfaceResource.GetInterface(CONTROL_GUILD_INTRO);   // inline 0x7997F0
             if ( pIntro )
             {
                 CGInterface::CenterNifWndOnScreen(pIntro);
@@ -1470,10 +1469,10 @@ namespace
         {
             BYTE byCount = 0;
             *pMsg >> byCount;
-            CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+            CNIFWnd* pPanel = g_NInterfaceResource.GetInterface(CONTROL_GP_HISTORY);   // inline 0x799800
             if ( !pPanel )
                 break;
-            CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+            CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(pPanel);
             CGInterface::CenterNifWndOnScreen(pHistory);
             pHistory->SetVisible(1);
             pHistory->RequestTailReorder();
@@ -2712,10 +2711,10 @@ void CNetProcessIn::OnGuildPointHistory(CMsgStreamBuffer* pMsg)
     {
         BYTE byCount = 0;
         *pMsg >> byCount;
-        CIFWnd* pPanel = g_pCGInterface->m_windows.FindValueByKey(CONTROL_GP_HISTORY, true);   // inline 0x799800
+        CNIFWnd* pPanel = g_NInterfaceResource.GetInterface(CONTROL_GP_HISTORY);   // inline 0x799800
         if ( !pPanel )
             return;
-        CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(static_cast<CGWnd*>(pPanel));
+        CNIFGPHistoryWnd* pHistory = static_cast<CNIFGPHistoryWnd*>(pPanel);
         CGInterface::CenterNifWndOnScreen(pHistory);
         pHistory->CloseWindow();                        // hidden and emptied
         pHistory->SetVisible(1);
