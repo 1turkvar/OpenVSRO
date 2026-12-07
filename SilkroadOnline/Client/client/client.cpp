@@ -248,14 +248,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
     srand(timeGetTime());
 
-    // The shipped client is patched here (0x8329DA: the developer-mode test jumps straight past the
-    // check), so it starts without the launcher. Kept switched off for that reason.
-    static const bool kLauncherCheck = false;
-    if ( kLauncherCheck && !g_bDevMode && !CheckLauncherHandshake(lpCmdLine) )
-    {
-        MessageBoxA(NULL, "Please Execute the \"Silkroad.exe.\"", "ERROR", MB_OK);
-        return 0;
-    }
+    // The launcher handshake (0x8329E1): outside developer mode the client tells the launcher that
+    // started it to close and waits for it. The vSRO clients are patched at this spot: in the build
+    // of VSRO_Analysis (SHA-256 58b9da3a...) 0x8329DA jumps past the call too, in other builds
+    // (65393EEB...) only the failure branch after it (0x8329EB) is skipped. The rewrite follows the
+    // second one: the launcher is closed, and a client started without it still runs (no
+    // "Please Execute the Silkroad.exe" exit).
+    if ( !g_bDevMode )
+        CheckLauncherHandshake(lpCmdLine);
 
     g_Game.Startup();
     MsgHooker_Startup();
