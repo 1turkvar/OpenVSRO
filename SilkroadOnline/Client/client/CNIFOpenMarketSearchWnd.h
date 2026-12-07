@@ -209,7 +209,7 @@ public:
     LVector<CStallNetworkData*>::Type           m_vecCategories;    // +0x34C combo 80 rows 1.. (top-level categories)
     LVector<CStallNetworkData*>::Type           m_vecSubcategories; // +0x35C combo 81 rows 1..
     LVector<CNIFOpenMarketSearchSlot*>::Type    m_vecSlots;         // +0x36C the result rows (rebuilt by RegisterSlot)
-    LList<CNIFOpenMarketSearchSlot*>::Type      m_listSlots;        // +0x37C the rows in registration order
+    LList<CNIFOpenMarketSearchSlot*>::Type      m_listSlots;        // +0x37C the rows last registered first
     MarketPage*                                 m_pCurrentPage;     // +0x388 &m_vecPages[m_byCurrentPage] (RefreshPage)
     LVector<MarketPage>::Type                   m_vecPages;         // +0x38C the result pages
     LVector<BYTE>::Type                         m_vecRequestedPages;// +0x39C pages asked for (RequestSearch)

@@ -511,7 +511,7 @@ void CNIFOpenMarketSearchWnd::UpdateEntryItem(CMsgStreamBuffer* pMsg)
 // 0x5EF210
 void CNIFOpenMarketSearchWnd::RegisterSlot(CNIFOpenMarketSearchSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFOpenMarketSearchSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

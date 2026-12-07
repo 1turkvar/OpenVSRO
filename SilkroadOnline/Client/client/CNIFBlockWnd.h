@@ -131,7 +131,7 @@ public:
     CNIFBlockSlot*                  m_pSelectedSlot;      // +0x79C
     LWString                        m_strSelectedName;    // +0x7A0
     LList<CNIFBlockSlot*>::Type     m_listSlots;          // +0x7BC the registered rows
-    LVector<CNIFBlockSlot*>::Type   m_vecSlots;           // +0x7C8 the rows, in registration order
+    LVector<CNIFBlockSlot*>::Type   m_vecSlots;           // +0x7C8 the rows, last registered first
     LVector<LWString>::Type         m_vecSessionNames;    // +0x7D8 blocked on the server
     LVector<LWString>::Type         m_vecPermanentNames;  // +0x7E8 blocked on this PC
 

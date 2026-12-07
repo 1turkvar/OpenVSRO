@@ -212,7 +212,7 @@ void CNIFGuildWar::SelectGuild(DWORD dwWarId)
 // 0x5B2D80
 void CNIFGuildWar::RegisterGuildSlot(CNIFGuildWarSlot* pSlot)
 {
-    m_listGuildSlots.push_back(pSlot);
+    m_listGuildSlots.push_front(pSlot);
     m_vecGuildSlots.clear();
     for ( LList<CNIFGuildWarSlot*>::Type::iterator it = m_listGuildSlots.begin();
           it != m_listGuildSlots.end(); ++it )
@@ -222,7 +222,7 @@ void CNIFGuildWar::RegisterGuildSlot(CNIFGuildWarSlot* pSlot)
 // 0x5B2E90
 void CNIFGuildWar::RegisterContributionSlot(CNIFContributionSlot* pSlot)
 {
-    m_listContributionSlots.push_back(pSlot);
+    m_listContributionSlots.push_front(pSlot);
     m_vecContributionSlots.clear();
     for ( LList<CNIFContributionSlot*>::Type::iterator it = m_listContributionSlots.begin();
           it != m_listContributionSlots.end(); ++it )

@@ -173,7 +173,7 @@ public:
     CNIFLetterSlot*                     m_pSelectedSlot;         // +0x7B4 (ctor NULL)
     DWORD                               m_dwSelectedIndex;       // +0x7B8 the selected letter's index (NO_SELECTION)
     LList<CNIFLetterSlot*>::Type        m_listSlots;             // +0x7BC the registered rows
-    LVector<CNIFLetterSlot*>::Type      m_vecSlots;              // +0x7C8 the rows, in registration order
+    LVector<CNIFLetterSlot*>::Type      m_vecSlots;              // +0x7C8 the rows, last registered first
     LVector<SStoredEntry*>::Type        m_vecLetters;            // +0x7D8 the stored letters (list order)
     LVector<SStoredEntry*>::Type        m_vecSortedLetters;      // +0x7E8 m_vecLetters in the shown order
 

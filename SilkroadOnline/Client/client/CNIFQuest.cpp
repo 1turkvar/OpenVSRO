@@ -158,7 +158,7 @@ int CNIFQuest::OnCreate(const int* /*pInfo*/, const void* /*pArgument*/)
 // 0x6E3700
 void CNIFQuest::RegisterQuestSlot(CNIFQuestSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFQuestSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

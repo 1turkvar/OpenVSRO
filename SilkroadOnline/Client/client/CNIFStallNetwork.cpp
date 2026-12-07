@@ -467,7 +467,7 @@ int CNIFStallNetwork::GetCurrentPageEntryCount()
 // 0x6C40E0
 void CNIFStallNetwork::RegisterSlot(CNIFStallNetworkSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFStallNetworkSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

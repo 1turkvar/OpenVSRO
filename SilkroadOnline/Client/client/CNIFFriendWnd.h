@@ -106,7 +106,7 @@ public:
     BYTE                                m_bySortMode;         // +0x7A0 (ctor 0)
     BYTE                                abyReserved7A1[3];
     LList<CNIFFriendSlot*>::Type        m_listSlots;          // +0x7A4 the registered rows
-    LVector<CNIFFriendSlot*>::Type      m_vecSlots;           // +0x7B0 the rows, in registration order
+    LVector<CNIFFriendSlot*>::Type      m_vecSlots;           // +0x7B0 the rows, last registered first
     LVector<DWORD>::Type                m_vecFriendIds;       // +0x7C0 the friend ids (map order)
     LVector<DWORD>::Type                m_vecSortedFriendIds; // +0x7D0 m_vecFriendIds in the shown order
 

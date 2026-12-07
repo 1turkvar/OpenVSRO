@@ -164,7 +164,7 @@ void CNIFMultiLetter::SetRecipientSelected(DWORD dwId, unsigned char bSelected)
 // 0x5CBF10
 void CNIFMultiLetter::RegisterSlot(CNIFMultiLetterSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFMultiLetterSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

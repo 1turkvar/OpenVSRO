@@ -106,7 +106,7 @@ private:
 
 public:
     LMap<DWORD, DWORD>::Type      m_map798;           // +0x798 (only built and torn down here)
-    LVector<CNIFQuestSlot*>::Type m_vecSlots;         // +0x7A4 the rows, in registration order
+    LVector<CNIFQuestSlot*>::Type m_vecSlots;         // +0x7A4 the rows, last registered first
     LList<CNIFQuestSlot*>::Type   m_listSlots;        // +0x7B4 the registered rows
     void*                         m_pRawBlock;        // +0x7C0 CRT block freed by the destructor (ctor NULL)
     LVector<SQuest*>::Type        m_vecQuests;        // +0x7C4 the player's quests (RefreshQuestList)

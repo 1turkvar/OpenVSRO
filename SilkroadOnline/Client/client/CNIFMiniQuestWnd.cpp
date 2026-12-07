@@ -83,7 +83,7 @@ int CNIFMiniQuestWnd::OnCreate(const int* /*pInfo*/, const void* /*pArgument*/)
 // 0x5C88C0
 void CNIFMiniQuestWnd::RegisterSlot(CNIFMiniQuestSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFMiniQuestSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

@@ -182,7 +182,7 @@ void CNIFSilkRecieveList::OnScrollChanged(const int* /*pInfo*/, const void* /*pA
 // 0x7ED3D0
 void CNIFSilkRecieveList::RegisterSlot(CNIFSilkRecieveListSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFSilkRecieveListSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

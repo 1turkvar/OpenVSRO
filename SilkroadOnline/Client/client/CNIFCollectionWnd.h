@@ -114,10 +114,10 @@ public:
     CNIFCollectionItemStoryWnd*                 m_pItemStoryWnd;    // +0x79C res_ui\nifcollectionitemstory.2dt
     const SCollectionBookTheme*                 m_pSelectedTheme;   // +0x7A0
     LList<CNIFCollectionThemeSlot*>::Type       m_listThemeSlots;   // +0x7A4 the registered theme rows
-    LVector<CNIFCollectionThemeSlot*>::Type     m_vecThemeSlots;    // +0x7B0 ... in registration order
+    LVector<CNIFCollectionThemeSlot*>::Type     m_vecThemeSlots;    // +0x7B0 ... last registered first
     LVector<const SCollectionBookTheme*>::Type  m_vecThemes;        // +0x7C0 every theme, by id
     LList<CNIFCollectionItemSlot*>::Type        m_listItemSlots;    // +0x7D0 the registered item cells
-    LVector<CNIFCollectionItemSlot*>::Type      m_vecItemSlots;     // +0x7DC ... in registration order
+    LVector<CNIFCollectionItemSlot*>::Type      m_vecItemSlots;     // +0x7DC ... last registered first
     LVector<SCollectionBookItem*>::Type         m_vecItems;         // +0x7EC the selected theme's items
     DWORD                                       m_adwUnused7FC[8];  // +0x7FC never touched
     CNIFEdit*                                   m_pDescription;     // +0x81C control 53 (not set by the

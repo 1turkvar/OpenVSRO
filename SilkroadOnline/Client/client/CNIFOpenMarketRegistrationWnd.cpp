@@ -636,7 +636,7 @@ BYTE CNIFOpenMarketRegistrationWnd::RecountEntries()
 // 0x5E4030
 void CNIFOpenMarketRegistrationWnd::RegisterSlot(CNIFOpenMarketRegistrationSlot* pSlot)
 {
-    m_listSlots.push_back(pSlot);
+    m_listSlots.push_front(pSlot);
     m_vecSlots.clear();
     for ( LList<CNIFOpenMarketRegistrationSlot*>::Type::iterator it = m_listSlots.begin(); it != m_listSlots.end(); ++it )
         m_vecSlots.push_back(*it);

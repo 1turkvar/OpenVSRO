@@ -96,7 +96,7 @@ public:
     BYTE                                     abyReserved351[3];
     CNIFScrollBar*                           m_pScrollBar;        // +0x354 control 117
     LList<CNIFMultiLetterSlot*>::Type        m_listSlots;         // +0x358 the registered rows
-    LVector<CNIFMultiLetterSlot*>::Type      m_vecSlots;          // +0x364 the rows, in registration order
+    LVector<CNIFMultiLetterSlot*>::Type      m_vecSlots;          // +0x364 the rows, last registered first
     LVector<SMultiLetterRecipient>::Type     m_vecRecipients;     // +0x374
     LVector<LWString>::Type                  m_vecSelectedNames;  // +0x384 CollectSelectedNames' result
 

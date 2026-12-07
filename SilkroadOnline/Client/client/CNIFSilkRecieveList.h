@@ -111,7 +111,7 @@ public:
     CNIFScrollBar*                          m_pScrollBar;       // +0x7B8 control 67
     LMap<DWORD, SSilkHistoryRecord>::Type   m_mapRecords;       // +0x7BC the history lines by index
     LList<CNIFSilkRecieveListSlot*>::Type   m_listSlots;        // +0x7C8 the registered rows
-    LVector<CNIFSilkRecieveListSlot*>::Type m_vecSlots;         // +0x7D4 the rows, in registration order
+    LVector<CNIFSilkRecieveListSlot*>::Type m_vecSlots;         // +0x7D4 the rows, last registered first
 
 private:
     CNIFSilkRecieveList(const CNIFSilkRecieveList&);            // not defined
