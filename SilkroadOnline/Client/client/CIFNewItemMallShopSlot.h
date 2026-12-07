@@ -128,7 +128,7 @@ private:
     // scheduled for deletion, no tabs.
     void ClearCategories();
     // 0x7E2810: the shown buttons taken out of the category bar and hidden; the lit button and the
-    // opened tab (see BUG(CL-2156)) turned off.
+    // opened tab (+0x9D4) turned off.
     void ClearVisibleItems();
     // 0x7E3660: back to the start view: the category bar cleared, no category selected, the column
     // view on page m_nHotColumnId of column 1, laid out again.
