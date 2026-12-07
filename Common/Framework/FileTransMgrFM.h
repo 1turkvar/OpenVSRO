@@ -12,15 +12,9 @@ class IFile;
 
 typedef LMap<LString, IFileManager*>::Type GFXFileManagerMap;
 
-// Key of the client's pack files, handed to GFXFileManager.dll. Not part of the sources: generated
-// from the user's own Silkroad.exe by tools/gen_launcher_constants.py (LAUNCHER_CONSTANTS, set by
-// the Makefile when the file exists).
-#ifdef LAUNCHER_CONSTANTS
-#include "Launcher/LauncherConstants.inl"
-#endif
-#ifndef LAUNCHER_PACK_KEY
-#define LAUNCHER_PACK_KEY ""
-#endif
+// Key of the client's pack files, handed to GFXFileManager.dll (the string pushed at 0x408A17 of
+// Silkroad.exe; sro_client opens the same pack files with the same key, CGame.cpp).
+#define LAUNCHER_PACK_KEY "169841"
 
 // 0x4215e0: callback handed to the DLL with every container (a shared "return 1" function).
 int __cdecl PackCallback();

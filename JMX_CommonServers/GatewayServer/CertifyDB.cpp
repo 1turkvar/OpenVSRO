@@ -1,5 +1,6 @@
 #include "CertifyDB.h"
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wininet.h>
@@ -9,11 +10,27 @@
 #include "BSLib/DB/DBQuery.h"
 #include "BSNet/security/MD5.h"
 #include "ServerFramework/ServerDataExtern.h"
-#include "CertifyConstants.h"
-#include "GatewayServer.h"
+#include "GatewayServer.h"                      // ServerConfig_FindExtraValue
 #include "UserCertifier.h"
 
-#define CERTIFY_USER_KEY_SQL "exec _CertifyUser '%s','%s','" GATEWAY_CERTIFY_USER_KEY "'"
+// _CertifyUser takes a fixed publisher key as third argument. The original has it compiled into
+// the format string "exec _CertifyUser '%s','%s','<key>'" (0x4DA0EC); the key is not part of this
+// repository. Not in the original: the rewrite reads it from the CertifyUserKey line of the
+// module's Server.cfg block (tools\gen_certify_constants.py writes it from your own
+// GatewayServer.exe) and builds the same format string. Only letters and digits are taken (the
+// key goes into SQL text); without a key _CertifyUser refuses the logins.
+static std::string CertifyUserKeySql()
+{
+    std::string strSql("exec _CertifyUser '%s','%s','");
+    const char* pszKey = ServerConfig_FindExtraValue("CertifyUserKey");
+    for (; pszKey && *pszKey; ++pszKey)
+    {
+        if (isalnum((unsigned char)*pszKey))
+            strSql += *pszKey;
+    }
+    strSql += "'";
+    return strSql;
+}
 
 // Result rows of the certification procedures.
 #pragma pack(push, 1)
@@ -146,7 +163,7 @@ int __cdecl Certify_TBUser_4(int nSession, sCertifyParam* pParam)
 
 int __cdecl DB_CertifyUser_WithBlockGuide(int nSession, sCertifyParam* pParam)
 {
-    return CertifyWithRow7(nSession, pParam, CERTIFY_USER_KEY_SQL, FALSE);
+    return CertifyWithRow7(nSession, pParam, CertifyUserKeySql().c_str(), FALSE);
 }
 
 int __cdecl Certify_TBUser_Ext(int nSession, sCertifyParam* pParam)
@@ -166,7 +183,8 @@ int __cdecl Certify_CertifyUserWithKey(int nSession, sCertifyParam* pParam)
     InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat(CERTIFY_USER_KEY_SQL, pParam->strID.c_str(), md5.GetHexDigest()) < 0)
+    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), pParam->strID.c_str(),
+                            md5.GetHexDigest()) < 0)
         return CERTIFY_RESULT_ERROR;
     if (!row.dwJID)
         return CERTIFY_RESULT_WRONG_PASSWORD;
@@ -185,7 +203,8 @@ int __cdecl DB_CertifyUser(int nSession, sCertifyParam* pParam)
     InitQuery(&query, g_pAccountDBSession, &row, sizeof(row), nSession);
     CMD5 md5;
     md5.Compute(pParam->str24.c_str());
-    if (query.ExecuteFormat(CERTIFY_USER_KEY_SQL, pParam->strID.c_str(), md5.GetHexDigest()) < 0)
+    if (query.ExecuteFormat(CertifyUserKeySql().c_str(), pParam->strID.c_str(),
+                            md5.GetHexDigest()) < 0)
         return CERTIFY_RESULT_ERROR;
     if (!row.dwJID)
         return CERTIFY_RESULT_WRONG_PASSWORD;

@@ -14,19 +14,19 @@
                               CLIENT_RES / LAUNCHER_RES); toolchain\env.cmd calls it, so both
                               the command line build and the IDE projects see them
 
-    With -Originals it also generates the key includes the build needs from your own copies of
-    the original binaries (tools\gen_*_constants.py). No original data is stored in the
-    repository and nothing generated from one is ever committed.
+    With -Originals it also finds the original executables whose resources the client and the
+    launcher builds copy. No original data is stored in the repository. The keys of the servers
+    are not part of the build: they are read at run time from Server.cfg (docs\INSTALL.md,
+    tools\gen_silk_constants.py and tools\gen_certify_constants.py).
 
 .PARAMETER DxSdk
     The DirectX SDK install folder. Found automatically when omitted (DXSDK_DIR, then the
     "Microsoft DirectX SDK*" folders under Program Files).
 
 .PARAMETER Originals
-    One or more folders holding your own original binaries (SR_GameServer.exe,
-    GatewayServer.exe, silkroad.exe, sro_client.exe). Every folder is searched for every file,
-    so the server exes and the client folder can be passed together. Each file is optional;
-    whatever is found is used.
+    One or more folders holding your own original binaries (sro_client.exe, silkroad.exe).
+    Every folder is searched for every file, so several folders can be passed together. Each
+    file is optional; whatever is found is used.
 
 .PARAMETER SkipToolchain
     Do not download the compiler, even when toolchain\msvc8sp1 is missing.
@@ -115,30 +115,13 @@ if ($sdk) {
 $clientRes = $null
 $launcherRes = $null
 if ($Originals) {
-    Write-Head 'Keys and resources from your own original binaries'
+    Write-Head 'Resources from your own original binaries'
     # "powershell -File" hands a comma separated list over as one string: split it again.
     $Originals = @($Originals | ForEach-Object { $_ -split '[;,]' } |
                    ForEach-Object { $_.Trim() } | Where-Object { $_ })
     foreach ($o in $Originals) {
         if (-not (Test-Path $o)) { throw "-Originals folder not found: $o" }
     }
-    $python = 'py'
-    if (-not (Get-Command $python -ErrorAction SilentlyContinue)) { $python = 'python' }
-    if (-not (Get-Command $python -ErrorAction SilentlyContinue)) { throw 'no Python on PATH' }
-
-    $jobs = @(
-        @{ exe = 'SR_GameServer.exe'; script = 'gen_silk_constants.py';     what = 'silk data hash key' },
-        @{ exe = 'GatewayServer.exe'; script = 'gen_certify_constants.py';  what = 'certification publisher key' },
-        @{ exe = 'silkroad.exe';      script = 'gen_launcher_constants.py'; what = 'pack file key' }
-    )
-    foreach ($j in $jobs) {
-        $exe = Find-Original $Originals $j.exe
-        if (-not $exe) { Write-Skip "$($j.exe) not found - $($j.what) stays empty"; continue }
-        & $python -I (Join-Path $here $j.script) $exe
-        if ($LASTEXITCODE -eq 0) { Write-Good "$($j.what) generated from $($j.exe)" }
-        else { Write-Fail "$($j.script) refused $($j.exe) - $($j.what) stays empty" }
-    }
-
     $clientRes = Find-Original $Originals 'sro_client.exe'
     if ($clientRes) { Write-Good 'sro_client.exe supplies the client resources (CLIENT_RES)' }
     $launcherRes = Find-Original $Originals 'silkroad.exe'

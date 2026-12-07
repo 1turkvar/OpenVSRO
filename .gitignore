@@ -19,11 +19,5 @@ build/
 *.sln.docstates
 # generated from the original binary by tools/gen_security_constants.py
 JMX_Library/BSNet/security/SecurityConstants.inl
-# generated from the original binary by tools/gen_certify_constants.py (publisher key)
-JMX_CommonServers/GatewayServer/CertifyConstants.inl
-# generated from the original binary by tools/gen_silk_constants.py (silk data hash key)
-SilkroadOnline/Server/ServerCommon/CgiSilkConstants.inl
-# generated from the original binary by tools/gen_launcher_constants.py (pack file key)
-SilkroadOnline/Client/Launcher/LauncherConstants.inl
 # Python bytecode cache of tools/
 __pycache__/

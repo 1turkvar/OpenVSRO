@@ -24,7 +24,7 @@ generated file. Nothing is installed system wide, and no original game data is e
 | **Python 3.8+ on `PATH` as `python`** | the Makefile calls `python` for the resource copier, and the key generators are Python | <https://www.python.org/downloads/windows/> — tick *Add python.exe to PATH* |
 | **Visual C++ 2005 SP1** | the compiler the original binaries were built with (`cl 14.00.50727.762`) | fetched into `toolchain\msvc8sp1` by the setup script — **nothing is installed** |
 | **DirectX SDK (August 2009)** | only to link `sro_client.exe` | see [step 3](#3-the-directx-sdk-client-only) |
-| **Your own original binaries** | they carry keys and resources that are not in this repository | your own legitimately obtained copy of the game |
+| **Your own original binaries** | they carry the resources and the server keys that are not in this repository | your own legitimately obtained copy of the game |
 
 Visual Studio is **not** required to build. It is only one of the ways to drive the build, see
 [step 6](#6-build-in-an-ide).
@@ -32,17 +32,17 @@ Visual Studio is **not** required to build. It is only one of the ways to drive 
 ### The original binaries
 
 No original code, binary, game data or database content is in this repository, and none will be
-accepted. Four files from your own copy are read at build time (never copied in, never committed):
+accepted. Two files from your own copy are read at build time (never copied in, never
+committed):
 
 | File | Supplies |
 |---|---|
-| `SR_GameServer.exe` | the silk data hash key of the billing calls |
-| `GatewayServer.exe` | the certification publisher key |
-| `silkroad.exe` (the launcher) | the pack file key and the launcher's dialogs, bitmaps and icons |
+| `silkroad.exe` (the launcher) | the launcher's dialogs, bitmaps and icons |
 | `sro_client.exe` | the client's icons, cursors, dialogs, string tables and version info |
 
-Everything still builds without them; the affected key is simply empty and the affected exe gets
-no resources. [Step 7](#7-keys-from-your-own-binaries) says what breaks at run time in each case.
+Everything still builds without them; the affected exe just gets no resources. No key is compiled
+in: the servers read theirs from `Server.cfg` at run time
+([step 7](#7-keys-from-your-own-binaries)), so the same exes work with any setup.
 
 ---
 
@@ -110,7 +110,7 @@ What it does:
 |---|---|
 | fetches the compiler | `toolchain\msvc8sp1` (~300 MB, pinned by SHA-256 and cross-checked against a second copy) |
 | finds the DirectX SDK | `toolchain\dxsdk` — a directory junction, so no absolute SDK path ends up in the build |
-| reads your originals (`-Originals`) | `*Constants.inl` next to the code that uses them |
+| finds your originals (`-Originals`) | the `sro_client.exe` / `silkroad.exe` whose resources the client and launcher builds copy |
 | writes `toolchain\local.cmd` | `DXSDK_LIB`, and `CLIENT_RES` / `LAUNCHER_RES` when the matching exe was found |
 | checks | prints the `cl` banner; it must say `14.00.50727.762` |
 
@@ -162,7 +162,7 @@ nmake gameserver
 | `clean` | removes `build\` |
 
 > `nmake` decides what to rebuild from file timestamps, not from compiler options. After
-> generating a key include or changing a define, delete the matching folder under `build\obj`
+> changing a define, delete the matching folder under `build\obj`
 > (or the single `.obj`) so the file is compiled again.
 
 ---
@@ -236,27 +236,42 @@ Add a task that runs `build.cmd`:
 
 ## 7. Keys from your own binaries
 
-Four generators read a value out of your own copy of an original binary and write a small
-`.inl` next to the code that uses it. The Makefile compiles the include in when the file exists.
-None of them ever prints the value, and all four outputs are in `.gitignore`.
+The originals have two keys compiled in that must match the other side of the setup. The
+rewrite does not compile them in: it reads them at run time from the module's block of
+`Server.cfg` (the file every server module reads, next to the exe). Without the line the key is
+empty.
 
-| Generator | Reads | Writes | Without it |
-|---|---|---|---|
-| `tools\gen_silk_constants.py` | `SR_GameServer.exe` | `SilkroadOnline\Server\ServerCommon\CgiSilkConstants.inl` | every silk answer is refused: *Failed to getting silk data: received md5 string is invalid* |
-| `tools\gen_certify_constants.py` | `GatewayServer.exe` | `JMX_CommonServers\GatewayServer\CertifyConstants.inl` | the certification queries send an empty publisher key |
-| `tools\gen_launcher_constants.py` | `silkroad.exe` | `SilkroadOnline\Client\Launcher\LauncherConstants.inl` | the launcher hands `GFXFileManager` an empty key and `Media.pk2` is refused |
-| `tools\gen_security_constants.py` | `GatewayServer.exe` | `JMX_Library\BSNet\security\SecurityConstants.inl` | nothing — the vSRO tables are built in; this one is only for another client version (`nmake SECURITY_CONSTANTS=1`) |
+| `Server.cfg` block / line | Must match | Without it |
+|---|---|---|
+| `SR_GameServer` / `SilkDataHashKey` | the billing side (`SilkHashKey` of `tools\CertificationServer`'s `Certification.xml`) | every silk answer is refused: *Failed to getting silk data: received md5 string is invalid* |
+| `GatewayServer` / `CertifyUserKey` | the `_CertifyUser` procedure of the account database | `_CertifyUser` gets an empty publisher key and refuses the logins |
 
-`tools\setup.ps1 -Originals ...` runs the first three for you. By hand:
+```
+SR_GameServer
+{
+	Certification "192.168.1.121",15882
+	SilkDataHashKey                 "<key>"
+}
+```
+
+Two generators read the key out of your own copy of the original exe and write the line into
+`Server.cfg` (the one next to the exe, or the path given as second argument). They never print
+the key:
 
 ```bat
 py tools\gen_silk_constants.py "D:\vSRO\server\SR_GameServer.exe"
+py tools\gen_certify_constants.py "D:\vSRO\server\GatewayServer.exe" "D:\OpenVSRO\server\Server.cfg"
 ```
 
 The scripts accept any build: they find the value by structure (a string, the instruction that
 pushes it, a code signature), not at a fixed address. When the code has a different shape, or
 the candidates disagree, the script stops with "... was not found" / "... is ambiguous" and
-writes nothing, instead of a wrong key.
+writes nothing, instead of a wrong key. The original servers ignore the two extra lines, so one
+`Server.cfg` serves both.
+
+The launcher's pack file key is built in (`169841`, the same key `sro_client` uses for the same
+pack files). `tools\gen_security_constants.py` only regenerates the security tables that are
+already built in (`nmake SECURITY_CONSTANTS=1`, for another client version).
 
 ### Resources
 
@@ -283,7 +298,7 @@ cannot open.
 | `nmake client needs DXSDK_LIB=<DirectX 9 SDK Lib folder>` | the setup script found no SDK: install the August 2009 SDK or pass `-DxSdk` |
 | `the silk data key ... was not found` (or another generator's "not found") | the file is not the module the script reads (e.g. GatewayServer.exe given to the silk script), or a build whose code has a different shape |
 | `LNK1104: cannot open file 'd3d9.lib'` | `DXSDK_LIB` points at a folder without the x86 libraries — it must be the SDK's `Lib\x86` |
-| the build does not pick up a new key include | `nmake` compares timestamps, not defines: delete the matching folder under `build\obj` |
+| *Failed to getting silk data: received md5 string is invalid* | `SilkDataHashKey` is missing from the `SR_GameServer` block of `Server.cfg`, or it differs from the billing side's key |
 | `python is not recognized` | Python is not on `PATH` under the name `python` (the Makefile calls it for the resource copier) |
 | the toolchain download fails a SHA-256 check | the pinned archive changed upstream — do not bypass the check, open an issue |
 

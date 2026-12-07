@@ -8,22 +8,22 @@
 #include "BSLib/BSDebug.h"
 #include "BSNet/security/MD5.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "ServerFramework/ServerConfig.h"       // ServerConfig_FindExtraValue
 
 // CgiCallForMuiltiFarmMgr.cpp: the billing calls of the game server's CCgiCallForMuiltiFarmMgr
 // (0x6A1090 .. 0x6A1750), the singleton object, its constructor and destructor (chunk 111). The
 // base URL setter (0x6A1060, C111).
 
-// The fixed key the binary appends to the silk data hash ("%d.%d.%d.%d.%s", the string pushed at
-// 0x6A19CE). It is a secret of the billing web pages and is not reproduced here:
-// tools\gen_silk_constants.py extracts it from the original SR_GameServer.exe into
-// CgiSilkConstants.inl (ignored by git), which the Makefile compiles in when the file exists
-// (CGI_SILK_CONSTANTS). Without it every silk answer fails the MD5 check.
-#ifdef CGI_SILK_CONSTANTS
-#include "CgiSilkConstants.inl"
-#endif
-#ifndef CGI_SILKDATA_HASH_KEY
-#define CGI_SILKDATA_HASH_KEY   ""
-#endif
+// The key the binary appends to the silk data hash ("%d.%d.%d.%d.%s"). The original has it
+// compiled in (the string pushed at 0x6A19CE); it is a secret shared with the billing side and is
+// not part of this repository. Not in the original: the rewrite reads it from the SilkDataHashKey
+// line of the module's Server.cfg block (tools\gen_silk_constants.py writes it from your own
+// SR_GameServer.exe). Without it every silk answer fails the MD5 check.
+static const char* SilkDataHashKey()
+{
+    const char* pszKey = ServerConfig_FindExtraValue("SilkDataHashKey");
+    return pszKey ? pszKey : "";
+}
 
 // sub_6A1090
 BOOL CCgiCallForMuiltiFarmMgr::HttpGet(const char* pszURL, char* pBuffer, DWORD* pdwElapsed)
@@ -221,7 +221,7 @@ BOOL CCgiCallForMuiltiFarmMgr::GetSilkData(DWORD dwJID, int* pnSilk, int* pnSilk
     SplitAt(strAnswer, ',', strThird, strAnswer);
     char szHashText[1024];
     StringCchPrintfA(szHashText, 0x400, "%d.%d.%d.%d.%s", dwJID, anValues[0], anValues[1],
-                     anValues[2], CGI_SILKDATA_HASH_KEY);
+                     anValues[2], SilkDataHashKey());
     CMD5 md5;
     md5.Compute(szHashText);
     std::string strHash(md5.GetHexDigest());
