@@ -253,9 +253,10 @@ None of them ever prints the value, and all four outputs are in `.gitignore`.
 py tools\gen_silk_constants.py "D:\vSRO\server\SR_GameServer.exe"
 ```
 
-Each script refuses a binary whose SHA-256 is not the one its addresses were taken from, and
-prints the hash it saw. That is a safety check, not a bug: a different build has the value
-somewhere else.
+The scripts accept any build: they find the value by structure (a string, the instruction that
+pushes it, a code signature), not at a fixed address. When the code has a different shape, or
+the candidates disagree, the script stops with "... was not found" / "... is ambiguous" and
+writes nothing, instead of a wrong key.
 
 ### Resources
 
@@ -280,7 +281,7 @@ cannot open.
 |---|---|
 | `'cl' is not recognized` | the toolchain is missing or `env.cmd` was not called — run `tools\setup.ps1`, or use `build.cmd` |
 | `nmake client needs DXSDK_LIB=<DirectX 9 SDK Lib folder>` | the setup script found no SDK: install the August 2009 SDK or pass `-DxSdk` |
-| `unexpected SR_GameServer.exe (sha256 ...)` | your copy is not the build the generator's addresses came from |
+| `the silk data key ... was not found` (or another generator's "not found") | the file is not the module the script reads (e.g. GatewayServer.exe given to the silk script), or a build whose code has a different shape |
 | `LNK1104: cannot open file 'd3d9.lib'` | `DXSDK_LIB` points at a folder without the x86 libraries — it must be the SDK's `Lib\x86` |
 | the build does not pick up a new key include | `nmake` compares timestamps, not defines: delete the matching folder under `build\obj` |
 | `python is not recognized` | Python is not on `PATH` under the name `python` (the Makefile calls it for the resource copier) |
