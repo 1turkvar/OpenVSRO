@@ -247,6 +247,9 @@ DWORD CItemData::Parse(CStringProcessW* pLine, STRING_SEPARATORS_W* pSeparators)
 }
 
 // 0x974FA0: companion objects, five-object lists, item skills, and socket-stone skills.
+// Not in the original: the original leaves the fields of its stack SItemReferenceEntry that a
+// branch does not set uninitialised (and reuses one entry for every push of a branch); here every
+// entry starts zeroed. The consumers read only the fields each branch sets.
 int CItemData::CollectReferences(LVector<SItemReferenceEntry>::Type* pOutRefs)
 {
     if (m_record.IsTypeId_3_3_3_2())

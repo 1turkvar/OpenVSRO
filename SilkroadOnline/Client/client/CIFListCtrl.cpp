@@ -443,8 +443,8 @@ int CIFListCtrl::InsertItem(int nIndex, SIFListItem* pItem)
 {
     if ( nIndex < 0 )
     {
-        // 0x63A395 zero-extends the byte, then 0x63A399 compares it with DWORD -1.
-        // That original guard is unreachable: preserve the 0xFF text-group boundary.
+        // BUG(CL-2309): 0x63A395 zero-extends byId, then 0x63A399 compares it with DWORD -1, so
+        // the original's "give a group start the row index" never runs; 0xFF stays in byId.
         m_items.push_back(*pItem);
         ++m_nItemCount;
         UpdateScrollBar(1);
