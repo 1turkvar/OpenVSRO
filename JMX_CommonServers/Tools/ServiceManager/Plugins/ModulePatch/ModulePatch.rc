@@ -1,0 +1,11 @@
+// Generado por EVID\smc\rsrc2rc.py a partir del .rsrc de ModulePatch.dll. No editar a mano.
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE 0x12, 0x01
+101 ICON "resources\\101.ico"
+
+LANGUAGE 0x12, 0x01
+102 ICON "resources\\102.ico"
+LANGUAGE 0x12, 0x01
+103 BITMAP "resources\\103.bmp"
