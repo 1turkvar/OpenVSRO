@@ -26,8 +26,8 @@ three libraries are built a second time from the same sources:
 - everything linked with `AGENT_LIBS` (the AgentServer sources) is compiled with `AGENT_DEFS`
   too.
 
-`nmake` does not track header dependencies: after changing a header, delete `build\obj\agent`
-and `build\lib\agent`.
+`build.cmd` tracks header dependencies (Ninja, `/showIncludes`): a changed header recompiles
+the objects of every framework build that include it.
 
 ## Layout changes
 

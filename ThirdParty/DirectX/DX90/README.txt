@@ -18,7 +18,7 @@ Files     d3d9.h d3d9types.h d3d9caps.h, d3dx9.h d3dx9anim.h d3dx9core.h d3dx9ef
           d3dx9math.inl d3dx9mesh.h d3dx9shader.h d3dx9shape.h d3dx9tex.h, dxfile.h (included by
           d3dx9mesh.h), ddraw.h, dsound.h. No libraries: client_lib is a static library; the exe link
           adds them later.
-Used by   the client build only (Makefile CL_DEFS /IThirdParty\DirectX\DX90\Include); the servers do
+Used by   the client build only (targets.py CL_DEFS /IThirdParty\DirectX\DX90\Include); the servers do
           not include DirectX.
 
 Release of the original client
