@@ -6,6 +6,10 @@
 #   nmake client_lib build the ported sro_client files into build\lib\sro_client.lib (no exe yet)
 #   nmake gfxfilemanager  build GFXFileManager.dll (the pack file manager DLL)
 #   nmake clean
+#
+# build.cmd runs the same targets through Ninja: tools\gen_ninja.py writes $(OUT)\build.ninja
+# from this file (nmake expands it; every flag, object list and link order stays here) with one
+# compile per object and /showIncludes, so a changed header or define rebuilds what it affects.
 
 # The inference rules are batch rules (::) and /MP compiles each batch on all cores. /Z7 (debug
 # info in each .obj, no shared PDB): /MP with /Zi deadlocks on mspdbsrv; the code is the same.
@@ -53,8 +57,8 @@ CFLAGS = $(CFLAGS) /DBSNET_SECURITY_CONSTANTS
 
 # Not in the originals: "nmake <target> DB_FETCH_SINGLE_ROW=1" fetches table rows one by one
 # (default result set) instead of in rowsets (a server cursor, one round trip per rowset), for a
-# database behind a high-latency link. Delete the Database.obj files under build\obj first:
-# nmake does not see a changed define.
+# database behind a high-latency link. build.cmd (Ninja) recompiles what the define changes; with
+# plain nmake delete the Database.obj files under build\obj first: nmake does not see it.
 !IFDEF DB_FETCH_SINGLE_ROW
 CFLAGS = $(CFLAGS) /DDB_FETCH_SINGLE_ROW
 !ENDIF
@@ -1493,7 +1497,9 @@ $(BIN)\GatewayServer.exe: $(BIN) $(LIBS) $(OBJ)\GatewayServer $(GATEWAY_OBJS) \
 CL_DEFS = /wd4503 /DSRO_CLIENT /IJMX_Library\BSLib\ClientStl /IThirdParty\DirectX\DX90\Include
 # Not in the original: the text language of the client UI (CGame::Startup), 4 = English by
 # default; "nmake client CLIENT_UI_LANGUAGE=" keeps the language of the client settings, like the
-# original. Only the text column changes, not the runtime / protocol language. Delete
+# original. Only the text column changes, not the runtime / protocol language. build.cmd (Ninja)
+# recompiles by itself (every client object: the define is on the CL_DEFS command line); with
+# plain nmake delete
 # build\obj\cl\SilkroadOnline\Client\client\CGame.obj after changing it.
 !IFNDEF CLIENT_UI_LANGUAGE
 CLIENT_UI_LANGUAGE = 4
