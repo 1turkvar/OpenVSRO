@@ -14,7 +14,7 @@ installed on Windows.
 | `toolchain/` | Fetch script, environment script and smoke test for the portable compiler |
 | `JMX_Library/` | Shared libraries, laid out like the original `D:\WORK2005\JMX_Library` tree (BSLib, BSNet) |
 | `JMX_ServerFramework/` | Server framework, laid out like `D:\WORK2005\JMX_ServerFramework` (server application base, processes, overlap jobs, server data, config, monitor GUI, NT service) |
-| `JMX_CommonServers/` | Server applications: GatewayServer, DownloadServer, MachineManager, FarmManager (`nmake gateway download machine farm`). FarmManager is built on the older 2007 framework, see [its README](JMX_CommonServers/FarmManager/README.md) |
+| `JMX_CommonServers/` | Server applications: GatewayServer, DownloadServer, MachineManager, FarmManager (`build.cmd gateway download machine farm`). FarmManager is built on the older 2007 framework, see [its README](JMX_CommonServers/FarmManager/README.md) |
 | `docs/address-map.tsv` | Original function address and IDA name for every ported function |
 | `docs/original-bugs/` | Bugs found in the originals; reproduced on purpose and marked `BUG(<ID>)` in the code |
 | `toolchain/test/` | Smoke test: `hello.cpp` must report `_MSC_FULL_VER=140050727` |
@@ -33,20 +33,20 @@ build.cmd FAST=1 gameserver
 
 `build.cmd` builds the libraries (the base build and the per-module builds), `build.cmd servers`
 the server exes (`gateway download machine farm agent global shard`), `build.cmd gameserver`
-SR_GameServer.exe. The `Makefile` holds every flag, define, object list and link order;
-`build.cmd` runs it through [Ninja](https://ninja-build.org/) (`toolchain
-inja`, fetched by
-`tools\setup.ps1`): `tools\gen_ninja.py` lets nmake expand the Makefile and writes
-`builduild.ninja` (`FAST=1`: `buildastuild.ninja`), one compile per object with
-`/showIncludes`. Ninja so rebuilds what a changed header or a changed define / flag affects (nmake
-sees neither), compiles across targets in parallel and finds nothing to do in a fraction of a
-second. `build.cmd NMAKE=1 ...` (or `nmake` after `toolchain\env.cmd`) is the plain nmake build.
+SR_GameServer.exe. [`targets.py`](targets.py) is the build description: every target, flag set,
+define set and source list (in link order), with the reasons behind them. `tools\gen_ninja.py`
+turns it into `build\build.ninja` (`FAST=1`: `build\fast\build.ninja`) and `build.cmd` runs it
+with [Ninja](https://ninja-build.org/) (`toolchain\ninja`, fetched by `tools\setup.ps1`): one
+compile per object with `/showIncludes`, so a changed header or a changed define / flag rebuilds
+exactly what it affects, the targets compile in parallel and a build with nothing to do takes a
+fraction of a second. `tools\gen_ninja.py` also writes `compile_commands.json` next to the build
+file for clangd / editors.
 
 Compiler and linker options follow the original binaries (PE headers, Rich headers, code
 patterns): `/O2 /GL /EHa /GS /MT`, link `/LTCG /DEBUG /INCREMENTAL:NO /RELEASE`, `/OPT:NOREF
 /OPT:NOICF` for the 2007-project servers and `/OPT:REF /OPT:ICF` for SR_ShardManager and
 SR_GameServer (plus `/LARGEADDRESSAWARE`), system libraries in the original import order and the
-empty `/MT` manifest embedded with `mt.exe` as the only resource. See the Makefile comments.
+empty `/MT` manifest embedded with `mt.exe` as the only resource. See the comments in `targets.py`.
 
 The original source paths survive in assert strings (`D:\WORK2005\JMX_Library\BSLib\...`,
 `D:\WORK2005\JMX_ServerFramework\ServerFramework\...`, `D:\WORK2005\JMX_CommonServers\<Server>\...`);

@@ -21,7 +21,7 @@ generated file. Nothing is installed system wide, and no original game data is e
 |---|---|---|
 | **Windows 10/11, x64** | the build is x86, the tools are Windows only | — |
 | **Git** | clone the repository | <https://git-scm.com/download/win> |
-| **Python 3.8+ on `PATH` as `python`** | the Makefile calls `python` for the resource copier, and the key generators are Python | <https://www.python.org/downloads/windows/> — tick *Add python.exe to PATH* |
+| **Python 3.8+ on `PATH` as `python`** | `build.cmd` runs `tools\gen_ninja.py` and the resource copier, and the key generators are Python | <https://www.python.org/downloads/windows/> — tick *Add python.exe to PATH* |
 | **Visual C++ 2005 SP1** | the compiler the original binaries were built with (`cl 14.00.50727.762`) | fetched into `toolchain\msvc8sp1` by the setup script — **nothing is installed** |
 | **DirectX SDK (August 2009)** | only to link `sro_client.exe` | see [step 3](#3-the-directx-sdk-client-only) |
 | **Your own original binaries** | they carry the resources and the server keys that are not in this repository | your own legitimately obtained copy of the game |
@@ -60,7 +60,7 @@ very long paths.
 
 ## 3. The DirectX SDK (client only)
 
-Needed only for `nmake client`: the client links `d3d9.lib`, `d3dx9.lib`, `dsound.lib`,
+Needed only for `build.cmd client`: the client links `d3d9.lib`, `d3dx9.lib`, `dsound.lib`,
 `ddraw.lib` and `dxguid.lib`. The **headers** are already in `ThirdParty\DirectX`, so only the
 libraries come from the SDK. Server builds do not need it at all.
 
@@ -139,26 +139,32 @@ build.cmd client              sro_client.exe
 build.cmd clean               delete build\
 build.cmd clean gameserver    a clean SR_GameServer.exe
 build.cmd FAST=1 client       without /GL and /LTCG, into build\fast\bin
-build.cmd NMAKE=1 gameserver  the same build with nmake instead of Ninja
 ```
 
-`build.cmd` puts the portable toolchain on `PATH` for that one call and builds the Makefile's
-targets with Ninja (`toolchain\ninja\ninja.exe`, fetched by `tools\setup.ps1` or
-`toolchain\fetch_ninja.ps1`). The Makefile stays the only build description: `tools\gen_ninja.py`
-lets nmake expand it and writes `build\build.ninja` (`FAST=1`: `build\fast\build.ninja`) with the
-Makefile's command lines, one compile per object with `/showIncludes`, so Ninja knows every
-header each object includes. A changed header, define or flag rebuilds exactly the objects it
-affects; the build file regenerates itself when the Makefile changes, and `build.cmd` writes it
-again when the macros of its command line (`FAST=1`, `DXSDK_LIB=...`, `CLIENT_UI_LANGUAGE=...`,
-...) or of `toolchain\local.cmd` change. Everything lands in `build\bin`. To run `nmake` yourself
-instead:
+`build.cmd` puts the portable toolchain on `PATH` for that one call and builds the targets with
+Ninja (`toolchain\ninja\ninja.exe`, fetched by `tools\setup.ps1` or `toolchain\fetch_ninja.ps1`).
+The build description is `targets.py` in the repository root: per target its compile flags and
+defines, its source files in link order, libraries, resources and link options, with the
+reasons. `tools\gen_ninja.py` turns it into `build\build.ninja` (`FAST=1`:
+`build\fast\build.ninja`) and `build\compile_commands.json`: one compile per object with
+`/showIncludes`, so Ninja knows every header each object includes. A changed header, define or
+flag rebuilds exactly the objects it affects; the build file writes itself again when
+`targets.py` changes, and `build.cmd` writes it again when its options (`FAST=1`,
+`DXSDK_LIB=...`, `CLIENT_UI_LANGUAGE=...`, ...) or the ones of `toolchain\local.cmd` change.
+Everything lands in `build\bin`.
 
-```bat
-toolchain\env.cmd
-nmake gameserver
-```
+`build.cmd` is the only entry point; `toolchain\env.cmd` alone puts the toolchain on `PATH` of
+the current shell (for running `cl` by hand).
 
-`toolchain\env.cmd` changes only the current shell.
+### Adding a source file or a target
+
+Put the `.cpp` into the source list of its target in `targets.py` (`CLIENT` for the client,
+`GS` for SR_GameServer, ...), at the place its code has in the original (link order), or at the
+end when that is unknown. A source folder the target has not compiled from yet also needs an
+entry in that target's `b.compiler(...)` folder map (the compilers without a map mirror every
+folder). A new target: a compiler, a source list, `b.link` / `b.lib` and `b.alias` - see the
+header of `targets.py`. Then run `build.cmd <target>`; `tools\gen_ide_projects.py` again for the
+IDE file lists.
 
 | Target | Builds |
 |---|---|
@@ -171,10 +177,8 @@ nmake gameserver
 | `gfxfilemanager` | `GFXFileManager.dll` |
 | `clean` | removes `build\` |
 
-> `build.cmd` (Ninja) rebuilds the objects a changed define or header affects by itself. Plain
-> `nmake` decides what to rebuild from file timestamps only, not from compiler options or
-> headers: after changing a define, delete the matching folder under `build\obj` (or the single
-> `.obj`) so the file is compiled again.
+> `build.cmd` rebuilds the objects a changed define, flag or header affects by itself; no object
+> folder has to be deleted after changing an option.
 
 ---
 
@@ -184,7 +188,7 @@ nmake gameserver
 project per library, framework, server and client part. The numbers exist only in the solution;
 the folders on disk keep the original source tree.
 
-| Solution folder | Projects (nmake target) |
+| Solution folder | Projects (build target) |
 |---|---|
 | `10-Library` | `BSLib`, `BSNet`, `EngineCommon`, `GFXFileManager` (`gfxfilemanager`), `gfxmainframe`, `NavMesh_new`, `ThirdParty` |
 | `20-Framework` | `ClientNet` (`Common\Framework`), `ServerFramework` (`all`, the libraries) |
@@ -199,13 +203,13 @@ a chain, so the IDE never runs two builds at once (the build compiles in paralle
 `tools\gen_ide_projects.py` writes the solution and the projects; run it again after adding or
 removing files.
 
-They are **Makefile projects**: the IDE never compiles anything itself, it runs `build.cmd`, which
+They are MSBuild **Makefile projects**: the IDE never compiles anything itself, it runs `build.cmd`, which
 uses the 2005 toolchain. The IDE's own compiler is irrelevant to the result — it is used only for
 code navigation and IntelliSense, from the include paths and defines in `ide\OpenVSRO.props`.
 
 ### The two configurations
 
-Both of them are the same Makefile build, with the Makefile's own `FAST` switch as the difference:
+Both of them are the same build, with the `FAST` option of `targets.py` as the difference:
 
 | Configuration | Runs | Code generation | Output |
 |---|---|---|---|
@@ -235,8 +239,8 @@ py tools\gen_ide_projects.py
 Run it after adding or removing source files, or just let Visual Studio add the file — with real
 file lists (instead of the `**\*.cpp` wildcards this used to have) it can do that itself, and it
 no longer warns about "Wildcards and/or some other MSBuild constructs" on every load. Adding a
-file to a project is only for navigation; what actually gets compiled is the object list in the
-`Makefile`.
+file to a project is only for navigation; what actually gets compiled is the source list in
+`targets.py`.
 
 ### Visual Studio 2022 (and newer)
 
@@ -255,7 +259,7 @@ file to a project is only for navigation; what actually gets compiled is the obj
 
 1. Rider needs a Microsoft toolchain present for the C++ project model — the Build Tools for
    Visual Studio are enough, no full VS install.
-2. `File > Open` → `OpenVSRO.sln`. Rider loads the same Makefile projects, with the same folders
+2. `File > Open` → `OpenVSRO.sln`. Rider loads the same MSBuild Makefile projects, with the same folders
    and the same two configurations.
 3. Pick `Debug | Win32` or `Release | Win32` in the configuration dropdown and press
    `Build Solution`.
@@ -331,7 +335,7 @@ writes nothing, instead of a wrong key. The original servers ignore the two extr
 
 The launcher's pack file key is built in (`169841`, the same key `sro_client` uses for the same
 pack files). `tools\gen_security_constants.py` only regenerates the security tables that are
-already built in (`nmake SECURITY_CONSTANTS=1`, for another client version).
+already built in (`build.cmd SECURITY_CONSTANTS=1 ...`, for another client version).
 
 ### Public address
 
@@ -358,8 +362,8 @@ icons are original data. `tools\copy_pe_resources.py` lifts them out of your own
 time:
 
 ```bat
-nmake client   CLIENT_RES="D:\vSRO\client\bin\sro_client.exe"
-nmake launcher LAUNCHER_RES="D:\vSRO\client\bin\silkroad.exe"
+build.cmd client   CLIENT_RES="D:\vSRO\client\bin\sro_client.exe"
+build.cmd launcher LAUNCHER_RES="D:\vSRO\client\bin\silkroad.exe"
 ```
 
 `tools\setup.ps1 -Originals ...` puts both into `toolchain\local.cmd`, so plain `build.cmd client`
@@ -373,11 +377,11 @@ cannot open.
 | Message | Cause |
 |---|---|
 | `'cl' is not recognized` | the toolchain is missing or `env.cmd` was not called — run `tools\setup.ps1`, or use `build.cmd` |
-| `nmake client needs DXSDK_LIB=<DirectX 9 SDK Lib folder>` | the setup script found no SDK: install the August 2009 SDK or pass `-DxSdk` |
+| `build.cmd client needs DXSDK_LIB=<DirectX 9 SDK Lib folder>` | the setup script found no SDK: install the August 2009 SDK or pass `-DxSdk` |
 | `the silk data key ... was not found` (or another generator's "not found") | the file is not the module the script reads (e.g. GatewayServer.exe given to the silk script), or a build whose code has a different shape |
 | `LNK1104: cannot open file 'd3d9.lib'` | `DXSDK_LIB` points at a folder without the x86 libraries — it must be the SDK's `Lib\x86` |
 | *Failed to getting silk data: received md5 string is invalid* | `SilkDataHashKey` is missing from the `SR_GameServer` block of `Server.cfg`, or it differs from the billing side's key |
-| `python is not recognized` | Python is not on `PATH` under the name `python` (the Makefile calls it for the resource copier) |
+| `python is not recognized` | Python is not on `PATH` under the name `python` (`build.cmd` runs `tools\gen_ninja.py` with it) |
 | the toolchain download fails a SHA-256 check | the pinned archive changed upstream — do not bypass the check, open an issue |
 
 ---
