@@ -99,7 +99,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CertificationServer", "ide\
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{C370682F-627D-5FCC-885A-B82FAC3C2176}"
 	ProjectSection(SolutionItems) = preProject
-		Makefile = Makefile
+		targets.py = targets.py
 		README.md = README.md
 		build.cmd = build.cmd
 		tools\setup.ps1 = tools\setup.ps1

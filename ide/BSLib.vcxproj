@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- BSLib (10-Library): for navigation and IntelliSense only. Its code has no nmake target of
+<!-- BSLib (10-Library): for navigation and IntelliSense only. Its code has no build target of
      its own: the exes that use it compile it, so the project is not part of the
      solution build.
      Written by tools\gen_ide_projects.py; run it again after adding or removing files. -->
