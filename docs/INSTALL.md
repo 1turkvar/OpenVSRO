@@ -169,16 +169,24 @@ nmake gameserver
 
 ## 6. Build in an IDE
 
-`OpenVSRO.sln` holds one project per nmake target:
+`OpenVSRO.sln` is laid out like the original `SRO_Server.sln`: numbered solution folders with one
+project per library, framework, server and client part. The numbers exist only in the solution;
+the folders on disk keep the original source tree.
 
-| Project | Target |
+| Solution folder | Projects (nmake target) |
 |---|---|
-| `Libraries` | `all` |
-| `Servers` | `servers` |
-| `GameServer` | `gameserver` |
-| `GFXFileManager` | `gfxfilemanager` |
-| `Launcher` | `launcher` |
-| `Client` | `client` |
+| `10-Library` | `BSLib`, `BSNet`, `EngineCommon`, `GFXFileManager` (`gfxfilemanager`), `gfxmainframe`, `NavMesh_new`, `ThirdParty` |
+| `20-Framework` | `ClientNet` (`Common\Framework`), `ServerFramework` (`all`, the libraries) |
+| `30-Common Servers` | `AgentServer` (`agent`), `DownloadServer` (`download`), `FarmManager` (`farm`), `GatewayServer` (`gateway`), `GlobalManager` (`global`), `MachineManager` (`machine`) |
+| `40-ContentsServers` | `SR_GameServer` (`gameserver`), `SR_Quest` (`SR_GameServer\Quest`), `SR_ShardManager` (`shard`), `ServerCommon` |
+| `50-Tools` | `CertificationServer` (cargo) |
+| `60-Client` | `Client` (`client`), `Landscape`, `Launcher` (`launcher`) |
+
+The projects without a target are for navigation only: their code is compiled into the exes that
+use it, so they are not part of the solution build. The built projects depend on each other in
+a chain, so the IDE never runs two nmake builds at once (nmake compiles in parallel itself).
+`tools\gen_ide_projects.py` writes the solution and the projects; run it again after adding or
+removing files.
 
 They are **Makefile projects**: the IDE never compiles anything itself, it runs `build.cmd`, which
 uses the 2005 toolchain. The IDE's own compiler is irrelevant to the result — it is used only for

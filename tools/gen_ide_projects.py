@@ -2,8 +2,19 @@ r"""Generate OpenVSRO.sln and the ide\*.vcxproj / *.vcxproj.filters files.
 
     py tools\gen_ide_projects.py
 
+The solution is laid out like the original SRO_Server.sln: numbered solution folders
+(10-Library, 20-Framework, 30-Common Servers, 40-ContentsServers, 50-Tools, 60-Client) with one
+project per library, framework, server and client part. The numbers exist only in the solution:
+the folders on disk keep the original source tree (JMX_Library, JMX_ServerFramework,
+JMX_CommonServers, SilkroadOnline\...), so nothing on disk is renamed or moved.
+
 The build itself is always the repository's nmake build: the projects are Makefile ("NMake")
-projects, so the IDE runs build.cmd and uses the rest only for navigation and IntelliSense.
+projects, so the IDE runs build.cmd and uses the rest only for navigation and IntelliSense. A
+project whose code has no nmake target of its own (BSLib, BSNet, EngineCommon, NavMesh_new,
+ServerCommon, the quest scripts, ...: they are compiled into the targets that use them) is there
+for navigation only and is left out of the solution build; ServerFramework builds "nmake all",
+the libraries. The built projects form a dependency chain, so the IDE never runs two nmake builds
+at once. The Rust certification server runs cargo.
 
 Why the file lists are written out instead of using <ClCompile Include="...\**\*.cpp" />:
 Visual Studio cannot put wildcard items into folders (Solution Explorer shows one flat list per
@@ -14,10 +25,8 @@ matching .vcxproj.filters, both show the same folders and neither warns. Run thi
 after adding or removing source files (or let Visual Studio do it: with real items it can add
 and remove files itself).
 
-The folders mirror the source tree, the way Rider lays it out: a file keeps the path it has under
-its source root, below a folder named after that root - unless the root holds no files of its own,
-in which case its subdirectories are the top level folders (JMX_CommonServers -> AgentServer,
-DownloadServer, ...; JMX_ServerFramework -> ServerFramework; Landscape -> MapEngine).
+Inside a project the folders mirror the source tree below the project's root; a project with
+several roots gets one top folder per root.
 
 Two configurations, both the same nmake build:
 
@@ -45,9 +54,7 @@ NS = uuid.UUID('6f5f4a1e-4a2d-5b7c-9e1f-0c3a8d2b6e74')
 # The GUIDs the solution already had. Pinned so that regenerating keeps the identity of the
 # projects and no one's .suo, .user or Rider settings are thrown away.
 PINNED = {
-    'Libraries':      '{EA230E5C-656C-5FC7-9C3D-9FCEA4A6C523}',
-    'Servers':        '{C4B4E15A-20B5-507C-8DA6-01C4E8932533}',
-    'GameServer':     '{F468163B-C98B-5772-B728-9AA68ECCB7C7}',
+    'SR_GameServer':  '{F468163B-C98B-5772-B728-9AA68ECCB7C7}',
     'GFXFileManager': '{E2D92AE6-5DFE-54A5-9D79-2E140408FB77}',
     'Launcher':       '{DE6BC5CD-C354-5329-BA0A-C0FCB2313983}',
     'Client':         '{47E0E1B5-565B-5F8F-BF29-A433397D83B9}',
@@ -58,6 +65,7 @@ PINNED = {
 SOURCES = 'cpp', 'c'
 HEADERS = 'h', 'hpp', 'inl'
 OTHERS = 'rc', 'def'
+RUST = 'rs', 'toml', 'xml', 'md'
 
 # Everything the Makefile's CFLAGS define, without the code generation switches.
 DEFINES = ('WIN32;NDEBUG;_WINDOWS;_WIN32_WINNT=0x0500;WIN32_LEAN_AND_MEAN;'
@@ -80,30 +88,63 @@ LAUNCHER_INCLUDES = [
     '$(RepoRoot)ThirdParty\\zlib-1.1.4',
 ]
 
-# name, nmake target, what the target produces (under the bin or lib folder of the build), the
-# source roots, extra defines, extra include folders, debuggable.
+LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT = ('10-Library', '20-Framework', '30-Common Servers',
+                                           '40-ContentsServers', '50-Tools', '60-Client')
+# The solution folders, in this order (the numbers sort them in the IDE as well).
+SOLUTION_FOLDERS = [LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT]
+
+# Each project: the solution folder, the name, the nmake target (None: navigation only), the file
+# the target produces in the bin folder of the build (an exe is also the debugger's command), the
+# source roots, source path prefixes to leave out, extra defines, extra include folders.
 PROJECTS = [
-    ('Libraries', 'all', 'lib/BSLib.lib',
-     ['JMX_Library/BSLib', 'JMX_Library/BSNet', 'JMX_Library/EngineCommon',
-      'JMX_ServerFramework'], [], [], False),
-    ('Servers', 'servers', 'bin/GatewayServer.exe',
-     ['JMX_CommonServers', 'SilkroadOnline/Server/SR_ShardManager',
-      'SilkroadOnline/Server/ServerCommon'], [], [], True),
-    ('GameServer', 'gameserver', 'bin/SR_GameServer.exe',
-     ['SilkroadOnline/Server/SR_GameServer', 'SilkroadOnline/Server/ServerCommon',
-      'JMX_Library/NavMesh_new'], [], [], True),
-    ('GFXFileManager', 'gfxfilemanager', 'bin/GFXFileManager.dll',
-     ['JMX_Library/gfx/GFXFileManager'], [], [], False),
-    ('Launcher', 'launcher', 'bin/Silkroad.exe',
-     ['SilkroadOnline/Client/Launcher', 'Common/Framework', 'JMX_Library/GFXFileManager'],
-     ['AUTOFILEMANAGER_LAUNCHER', 'BS_LINKS_MFC'], LAUNCHER_INCLUDES, True),
-    ('Client', 'client', 'bin/sro_client.exe',
-     ['SilkroadOnline/Client/client', 'SilkroadOnline/Client/Landscape',
-      'JMX_Library/EngineCommon'], ['SRO_CLIENT'], CLIENT_INCLUDES, True),
+    (LIB, 'BSLib', None, None, ['JMX_Library/BSLib'], [], [], []),
+    (LIB, 'BSNet', None, None, ['JMX_Library/BSNet'], [], [], []),
+    (LIB, 'EngineCommon', None, None, ['JMX_Library/EngineCommon'], [], [], []),
+    (LIB, 'GFXFileManager', 'gfxfilemanager', 'GFXFileManager.dll',
+     [('JMX_Library/gfx/GFXFileManager', 'DLL'), ('JMX_Library/GFXFileManager', 'Interface')],
+     [], [], []),
+    (LIB, 'gfxmainframe', None, None, ['JMX_Library/gfx/gfxmainframe'], [], ['SRO_CLIENT'],
+     CLIENT_INCLUDES),
+    (LIB, 'NavMesh_new', None, None, ['JMX_Library/NavMesh_new'], [], [], []),
+    (LIB, 'ThirdParty', None, None, ['ThirdParty'], [], [], []),
+    (FW, 'ClientNet', None, None, ['Common/Framework'], [], ['SRO_CLIENT'], CLIENT_INCLUDES),
+    (FW, 'ServerFramework', 'all', None, ['JMX_ServerFramework'], [], [], []),
+    (COMMON, 'AgentServer', 'agent', 'AgentServer.exe', ['JMX_CommonServers/AgentServer'],
+     [], [], []),
+    (COMMON, 'DownloadServer', 'download', 'DownloadServer.exe',
+     ['JMX_CommonServers/DownloadServer'], [], [], []),
+    (COMMON, 'FarmManager', 'farm', 'FarmManager.exe', ['JMX_CommonServers/FarmManager'],
+     [], [], []),
+    (COMMON, 'GatewayServer', 'gateway', 'GatewayServer.exe',
+     ['JMX_CommonServers/GatewayServer'], [], [], []),
+    (COMMON, 'GlobalManager', 'global', 'GlobalManager.exe', ['JMX_CommonServers/GlobalManager'],
+     [], [], []),
+    (COMMON, 'MachineManager', 'machine', 'MachineManager.exe',
+     ['JMX_CommonServers/MachineManager'], [], [], []),
+    (CONTENTS, 'SR_GameServer', 'gameserver', 'SR_GameServer.exe',
+     ['SilkroadOnline/Server/SR_GameServer'], ['SilkroadOnline/Server/SR_GameServer/Quest/'],
+     [], []),
+    (CONTENTS, 'SR_Quest', None, None, ['SilkroadOnline/Server/SR_GameServer/Quest'], [], [], []),
+    (CONTENTS, 'SR_ShardManager', 'shard', 'SR_ShardManager.exe',
+     ['SilkroadOnline/Server/SR_ShardManager'], [], [], []),
+    (CONTENTS, 'ServerCommon', None, None, ['SilkroadOnline/Server/ServerCommon'], [], [], []),
+    (CLIENT, 'Client', 'client', 'sro_client.exe', ['SilkroadOnline/Client/client'], [],
+     ['SRO_CLIENT'], CLIENT_INCLUDES),
+    (CLIENT, 'Landscape', None, None, ['SilkroadOnline/Client/Landscape'], [], ['SRO_CLIENT'],
+     CLIENT_INCLUDES),
+    (CLIENT, 'Launcher', 'launcher', 'Silkroad.exe', ['SilkroadOnline/Client/Launcher'], [],
+     ['AUTOFILEMANAGER_LAUNCHER', 'BS_LINKS_MFC'], LAUNCHER_INCLUDES),
 ]
 
-# The two configurations: name, the macro build.cmd gets before the target, the build folder.
-CONFIGS = [('Release', '', 'build'), ('Debug', 'FAST=1 ', 'build\\fast')]
+# The Rust certification / billing server: a Makefile project that runs cargo (on PATH).
+CERT_FOLDER, CERT_NAME, CERT_ROOT = TOOLS, 'CertificationServer', 'tools/CertificationServer'
+
+# The two configurations: name, the macro build.cmd gets before the target, the build folder,
+# the cargo profile of the certification server.
+CONFIGS = [('Release', '', 'build', 'release'), ('Debug', 'FAST=1 ', 'build\\fast', 'debug')]
+
+VCXPROJ_TYPE = '{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}'
+FOLDER_TYPE = '{2150E333-8FDC-42A3-9474-1A3956D46DE8}'
 
 
 def guid(name):
@@ -118,8 +159,10 @@ def tracked(root):
     return [p for p in out.decode('utf-8').split('\0') if p]
 
 
-def classify(path):
+def classify(path, rust=False):
     ext = path.rsplit('.', 1)[-1].lower() if '.' in path else ''
+    if rust:
+        return 'None' if ext in RUST else None
     if ext in SOURCES:
         return 'ClCompile'
     if ext in HEADERS:
@@ -129,25 +172,26 @@ def classify(path):
     return None
 
 
-def items(roots):
+def items(roots, exclude=(), rust=False):
     """[(item kind, path relative to ide\\, folder in Solution Explorer)], sorted.
 
-    A source root that holds no files of its own is not a folder: its subdirectories are the
-    top level ones instead (JMX_CommonServers -> AgentServer, DownloadServer, ...;
-    JMX_ServerFramework -> ServerFramework; Landscape -> MapEngine). That is how Rider lays
-    the tree out, and it keeps the two IDEs showing the same thing.
+    With one root the folders are the directories below it; with several roots each root is a
+    top folder of its own, named after its last path part or the label given with it
+    ((root, label) instead of root).
     """
     found = []
     for root in roots:
-        paths = [p for p in tracked(root) if classify(p)]
-        below = [p[len(root) + 1:] for p in paths]        # the path below the root
-        keep = any('/' not in rest for rest in below)     # files directly in the root
-        label = root.rsplit('/', 1)[-1]
-        for path, rest in zip(paths, below):
-            parts = rest.split('/')[:-1]                  # the directories, without the file
-            if keep:
+        label = None
+        if isinstance(root, tuple):
+            root, label = root
+        paths = [p for p in tracked(root) if classify(p, rust)
+                 and not any(p.startswith(x) for x in exclude)]
+        label = label or root.rsplit('/', 1)[-1]
+        for path in paths:
+            parts = path[len(root) + 1:].split('/')[:-1]   # the directories, without the file
+            if len(roots) > 1:
                 parts.insert(0, label)
-            found.append((classify(path), '..\\' + path.replace('/', '\\'),
+            found.append((classify(path, rust), '..\\' + path.replace('/', '\\'),
                           '\\'.join(parts)))
     return sorted(found, key=lambda i: (i[2].lower(), i[1].lower()))
 
@@ -156,6 +200,8 @@ def folders(found):
     """Every folder of the project and all of its parents, parents first."""
     all_of_them = set()
     for _, _, folder in found:
+        if not folder:
+            continue
         parts = folder.split('\\')
         for n in range(1, len(parts) + 1):
             all_of_them.add('\\'.join(parts[:n]))
@@ -168,23 +214,15 @@ def write(path, text):
     print('    ' + os.path.relpath(path, ROOT))
 
 
-def vcxproj(name, target, output, roots, defines, includes, debuggable):
-    found = items(roots)
-    inc = ';'.join(['$(OpenVsroIncludes)'] + includes)
-    defs = ';'.join(['$(OpenVsroDefines)'] + defines + ['$(NMakePreprocessorDefinitions)'])
-
-    out = []
+def project_header(out, name, comment):
     out.append('<?xml version="1.0" encoding="utf-8"?>')
-    out.append('<!-- %s: "nmake %s" of the repository Makefile, driven from the IDE.' % (name, target))
-    out.append('     ConfigurationType "Makefile" means the IDE never compiles anything itself - it runs')
-    out.append('     build.cmd, which puts the portable VC++ 2005 SP1 toolchain on PATH first.')
-    out.append('     Written by tools\\gen_ide_projects.py; run it again after adding or removing files. -->')
+    out.extend(comment)
     out.append('<Project DefaultTargets="Build" ToolsVersion="15.0" '
                'xmlns="http://schemas.microsoft.com/developer/msbuild/2003">')
     out.append('  <ItemGroup Label="ProjectConfigurations">')
-    for cfg, _, _ in CONFIGS:
-        out.append('    <ProjectConfiguration Include="%s|Win32">' % cfg)
-        out.append('      <Configuration>%s</Configuration>' % cfg)
+    for cfg in CONFIGS:
+        out.append('    <ProjectConfiguration Include="%s|Win32">' % cfg[0])
+        out.append('      <Configuration>%s</Configuration>' % cfg[0])
         out.append('      <Platform>Win32</Platform>')
         out.append('    </ProjectConfiguration>')
     out.append('  </ItemGroup>')
@@ -203,26 +241,8 @@ def vcxproj(name, target, output, roots, defines, includes, debuggable):
     out.append('    <Import Project="OpenVSRO.props" />')
     out.append('  </ImportGroup>')
 
-    for cfg, macro, folder in CONFIGS:
-        cond = "'$(Configuration)|$(Platform)'=='%s|Win32'" % cfg
-        exe = '$(RepoRoot)%s\\%s' % (folder, output.replace('/', '\\'))
-        out.append('  <PropertyGroup Condition="%s">' % cond)
-        out.append('    <OutDir>$(RepoRoot)%s\\bin\\</OutDir>' % folder)
-        out.append('    <IntDir>$(RepoRoot)build\\obj\\ide\\$(ProjectName)\\$(Configuration)\\</IntDir>')
-        out.append('    <NMakeBuildCommandLine>$(OpenVsroBuild) %s%s</NMakeBuildCommandLine>' % (macro, target))
-        out.append('    <NMakeReBuildCommandLine>$(OpenVsroBuild) %sclean %s</NMakeReBuildCommandLine>'
-                   % (macro, target))
-        out.append('    <NMakeCleanCommandLine>$(OpenVsroBuild) %sclean</NMakeCleanCommandLine>' % macro)
-        out.append('    <NMakeOutput>%s</NMakeOutput>' % exe)
-        out.append('    <NMakePreprocessorDefinitions>%s</NMakePreprocessorDefinitions>' % defs)
-        out.append('    <NMakeIncludeSearchPath>%s</NMakeIncludeSearchPath>' % inc)
-        if debuggable:
-            out.append('    <LocalDebuggerCommand>%s</LocalDebuggerCommand>' % exe)
-            out.append('    <LocalDebuggerWorkingDirectory>$(RepoRoot)%s\\bin</LocalDebuggerWorkingDirectory>'
-                       % folder)
-            out.append('    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>')
-        out.append('  </PropertyGroup>')
 
+def project_items(out, found):
     for kind in ('ClCompile', 'ClInclude', 'None'):
         group = [i for i in found if i[0] == kind]
         if not group:
@@ -230,10 +250,86 @@ def vcxproj(name, target, output, roots, defines, includes, debuggable):
         out.append('  <ItemGroup>')
         out.extend('    <%s Include="%s" />' % (kind, path) for _, path, _ in group)
         out.append('  </ItemGroup>')
-
     out.append('  <Import Project="$(VCTargetsPath)\\Microsoft.Cpp.targets" />')
     out.append('</Project>')
+
+
+def vcxproj(folder, name, target, output, roots, exclude, defines, includes):
+    found = items(roots, exclude)
+    inc = ';'.join(['$(OpenVsroIncludes)'] + includes)
+    defs = ';'.join(['$(OpenVsroDefines)'] + defines + ['$(NMakePreprocessorDefinitions)'])
+
+    out = []
+    if target:
+        comment = ['<!-- %s (%s): "nmake %s" of the repository Makefile, driven from the IDE.'
+                   % (name, folder, target),
+                   '     ConfigurationType "Makefile" means the IDE never compiles anything itself - it runs',
+                   '     build.cmd, which puts the portable VC++ 2005 SP1 toolchain on PATH first.']
+    else:
+        comment = ['<!-- %s (%s): for navigation and IntelliSense only. Its code has no nmake target of'
+                   % (name, folder),
+                   '     its own: the exes that use it compile it, so the project is not part of the',
+                   '     solution build.']
+    comment.append('     Written by tools\\gen_ide_projects.py; run it again after adding or removing files. -->')
+    project_header(out, name, comment)
+
+    for cfg, macro, build, _ in CONFIGS:
+        cond = "'$(Configuration)|$(Platform)'=='%s|Win32'" % cfg
+        exe = '$(RepoRoot)%s\\bin\\%s' % (build, output) if output else ''
+        out.append('  <PropertyGroup Condition="%s">' % cond)
+        out.append('    <OutDir>$(RepoRoot)%s\\bin\\</OutDir>' % build)
+        out.append('    <IntDir>$(RepoRoot)build\\obj\\ide\\$(ProjectName)\\$(Configuration)\\</IntDir>')
+        if target:
+            out.append('    <NMakeBuildCommandLine>$(OpenVsroBuild) %s%s</NMakeBuildCommandLine>'
+                       % (macro, target))
+            out.append('    <NMakeReBuildCommandLine>$(OpenVsroBuild) %sclean %s</NMakeReBuildCommandLine>'
+                       % (macro, target))
+            out.append('    <NMakeCleanCommandLine>$(OpenVsroBuild) %sclean</NMakeCleanCommandLine>' % macro)
+        if exe:
+            out.append('    <NMakeOutput>%s</NMakeOutput>' % exe)
+        out.append('    <NMakePreprocessorDefinitions>%s</NMakePreprocessorDefinitions>' % defs)
+        out.append('    <NMakeIncludeSearchPath>%s</NMakeIncludeSearchPath>' % inc)
+        if exe.endswith('.exe'):
+            out.append('    <LocalDebuggerCommand>%s</LocalDebuggerCommand>' % exe)
+            out.append('    <LocalDebuggerWorkingDirectory>$(RepoRoot)%s\\bin</LocalDebuggerWorkingDirectory>'
+                       % build)
+            out.append('    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>')
+        out.append('  </PropertyGroup>')
+
+    project_items(out, found)
     write(os.path.join(IDE, name + '.vcxproj'), '\n'.join(out) + '\n')
+    return found
+
+
+def cert_vcxproj():
+    found = items([CERT_ROOT], ('tools/CertificationServer/target/',), rust=True)
+    out = []
+    comment = ['<!-- %s (%s): the Rust certification / billing server (%s), built with cargo'
+               % (CERT_NAME, CERT_FOLDER, CERT_ROOT.replace('/', '\\')),
+               '     (cargo has to be on PATH). Written by tools\\gen_ide_projects.py. -->']
+    project_header(out, CERT_NAME, comment)
+    crate = '$(RepoRoot)%s' % CERT_ROOT.replace('/', '\\')
+    for cfg, _, _, profile in CONFIGS:
+        cond = "'$(Configuration)|$(Platform)'=='%s|Win32'" % cfg
+        flag = ' --release' if profile == 'release' else ''
+        exe = '%s\\target\\%s\\CertificationServer.exe' % (crate, profile)
+        out.append('  <PropertyGroup Condition="%s">' % cond)
+        out.append('    <OutDir>%s\\target\\%s\\</OutDir>' % (crate, profile))
+        out.append('    <IntDir>$(RepoRoot)build\\obj\\ide\\$(ProjectName)\\$(Configuration)\\</IntDir>')
+        out.append('    <NMakeBuildCommandLine>cargo build%s --manifest-path "%s\\Cargo.toml"'
+                   '</NMakeBuildCommandLine>' % (flag, crate))
+        out.append('    <NMakeReBuildCommandLine>cargo clean --manifest-path "%s\\Cargo.toml" &amp;&amp; '
+                   'cargo build%s --manifest-path "%s\\Cargo.toml"</NMakeReBuildCommandLine>'
+                   % (crate, flag, crate))
+        out.append('    <NMakeCleanCommandLine>cargo clean --manifest-path "%s\\Cargo.toml"'
+                   '</NMakeCleanCommandLine>' % crate)
+        out.append('    <NMakeOutput>%s</NMakeOutput>' % exe)
+        out.append('    <LocalDebuggerCommand>%s</LocalDebuggerCommand>' % exe)
+        out.append('    <LocalDebuggerWorkingDirectory>%s</LocalDebuggerWorkingDirectory>' % crate)
+        out.append('    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>')
+        out.append('  </PropertyGroup>')
+    project_items(out, found)
+    write(os.path.join(IDE, CERT_NAME + '.vcxproj'), '\n'.join(out) + '\n')
     return found
 
 
@@ -256,7 +352,10 @@ def filters(name, found):
             continue
         out.append('  <ItemGroup>')
         for _, path, folder in group:
-            out.append('    <%s Include="%s"><Filter>%s</Filter></%s>' % (kind, path, folder, kind))
+            if folder:
+                out.append('    <%s Include="%s"><Filter>%s</Filter></%s>' % (kind, path, folder, kind))
+            else:
+                out.append('    <%s Include="%s" />' % (kind, path))
         out.append('  </ItemGroup>')
     out.append('</Project>')
     write(os.path.join(IDE, name + '.vcxproj.filters'), '\n'.join(out) + '\n')
@@ -282,20 +381,35 @@ def props():
 
 
 def solution():
-    vcxproj_type = '{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}'
-    folder_type = '{2150E333-8FDC-42A3-9474-1A3956D46DE8}'
+    # (solution folder, name, built by the solution build)
+    projects = [(p[0], p[1], p[2] is not None) for p in PROJECTS]
+    projects.append((CERT_FOLDER, CERT_NAME, True))
     out = []
     out.append('')
     out.append('Microsoft Visual Studio Solution File, Format Version 12.00')
     out.append('# Visual Studio Version 17')
     out.append('VisualStudioVersion = 17.0.31903.59')
     out.append('MinimumVisualStudioVersion = 10.0.40219.1')
-    for name, _, _, _, _, _, _ in PROJECTS:
+    for folder in SOLUTION_FOLDERS:
+        out.append('Project("%s") = "%s", "%s", "%s"' % (FOLDER_TYPE, folder, folder, guid(folder)))
+        out.append('EndProject')
+    # The built projects depend on each other in a chain, so the IDE runs one nmake at a time:
+    # several nmake runs at once would compile the shared libraries (BSLib, BSNet,
+    # ServerFramework) into the same object files together. nmake itself compiles in parallel
+    # (/MP).
+    previous = None
+    for _, name, built in projects:
         out.append('Project("%s") = "%s", "ide\\%s.vcxproj", "%s"'
-                   % (vcxproj_type, name, name, guid(name)))
+                   % (VCXPROJ_TYPE, name, name, guid(name)))
+        if built and previous:
+            out.append('\tProjectSection(ProjectDependencies) = postProject')
+            out.append('\t\t%s = %s' % (guid(previous), guid(previous)))
+            out.append('\tEndProjectSection')
+        if built:
+            previous = name
         out.append('EndProject')
     out.append('Project("%s") = "Solution Items", "Solution Items", "%s"'
-               % (folder_type, guid('Solution Items')))
+               % (FOLDER_TYPE, guid('Solution Items')))
     out.append('\tProjectSection(SolutionItems) = preProject')
     for f in ('Makefile', 'README.md', 'build.cmd', 'tools\\setup.ps1',
               'tools\\gen_ide_projects.py', 'toolchain\\env.cmd'):
@@ -304,17 +418,22 @@ def solution():
     out.append('EndProject')
     out.append('Global')
     out.append('\tGlobalSection(SolutionConfigurationPlatforms) = preSolution')
-    for cfg, _, _ in CONFIGS:
-        out.append('\t\t%s|Win32 = %s|Win32' % (cfg, cfg))
+    for cfg in CONFIGS:
+        out.append('\t\t%s|Win32 = %s|Win32' % (cfg[0], cfg[0]))
     out.append('\tEndGlobalSection')
     out.append('\tGlobalSection(ProjectConfigurationPlatforms) = postSolution')
-    for name, _, _, _, _, _, _ in PROJECTS:
-        for cfg, _, _ in CONFIGS:
-            out.append('\t\t%s.%s|Win32.ActiveCfg = %s|Win32' % (guid(name), cfg, cfg))
-            out.append('\t\t%s.%s|Win32.Build.0 = %s|Win32' % (guid(name), cfg, cfg))
+    for _, name, built in projects:
+        for cfg in CONFIGS:
+            out.append('\t\t%s.%s|Win32.ActiveCfg = %s|Win32' % (guid(name), cfg[0], cfg[0]))
+            if built:
+                out.append('\t\t%s.%s|Win32.Build.0 = %s|Win32' % (guid(name), cfg[0], cfg[0]))
     out.append('\tEndGlobalSection')
     out.append('\tGlobalSection(SolutionProperties) = preSolution')
     out.append('\t\tHideSolutionNode = FALSE')
+    out.append('\tEndGlobalSection')
+    out.append('\tGlobalSection(NestedProjects) = preSolution')
+    for folder, name, _ in projects:
+        out.append('\t\t%s = %s' % (guid(name), guid(folder)))
     out.append('\tEndGlobalSection')
     out.append('\tGlobalSection(ExtensibilityGlobals) = postSolution')
     out.append('\t\tSolutionGuid = %s' % guid('OpenVSRO.sln'))
@@ -331,13 +450,25 @@ def main():
     print('writing:')
     props()
     total = 0
+    names = []
     for project in PROJECTS:
         found = vcxproj(*project)
-        filters(project[0], found)
+        filters(project[1], found)
         total += len(found)
+        names.append(project[1])
+    found = cert_vcxproj()
+    filters(CERT_NAME, found)
+    total += len(found)
+    names.append(CERT_NAME)
     solution()
-    print('%d projects, %d files, %d configurations'
-          % (len(PROJECTS), total, len(CONFIGS)))
+    # Project files of earlier layouts.
+    for f in os.listdir(IDE):
+        base = f.split('.vcxproj')[0]
+        if f.endswith(('.vcxproj', '.vcxproj.filters')) and base not in names:
+            os.remove(os.path.join(IDE, f))
+            print('    removed ide\\' + f)
+    print('%d projects in %d solution folders, %d files, %d configurations'
+          % (len(names), len(SOLUTION_FOLDERS), total, len(CONFIGS)))
 
 
 if __name__ == '__main__':

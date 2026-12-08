@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of gfxmainframe.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ArrayList.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ETime.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\FrameTime.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LBaseVideo.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDDRAW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDibMem.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LogViewer.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LogViewerMgr.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LVIDEO.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\RegistryString.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\StringLineReaderW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\StringProcessW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\Tga.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\TimeSleep.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ArrayList.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ETime.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\FrameTime.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LBaseVideo.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDDRAW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDibMem.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LogViewer.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LogViewerMgr.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LVIDEO.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\RegistryString.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringLineReaderW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringProcessW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringSeparatorsW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\Tga.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TgaColor.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TgaHeader.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TimeSleep.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoFont.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoFontResource.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoLock.h" />
+  </ItemGroup>
+</Project>

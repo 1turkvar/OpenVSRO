@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- CertificationServer (50-Tools): the Rust certification / billing server (tools\CertificationServer), built with cargo
+     (cargo has to be on PATH). Written by tools\gen_ide_projects.py. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{A3E324D5-5BA2-5C07-B60F-5CC8E6F7588E}</ProjectGuid>
+    <ProjectName>CertificationServer</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="OpenVSRO.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(RepoRoot)tools\CertificationServer\target\release\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>cargo build --release --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>cargo clean --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml" &amp;&amp; cargo build --release --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>cargo clean --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeCleanCommandLine>
+    <NMakeOutput>$(RepoRoot)tools\CertificationServer\target\release\CertificationServer.exe</NMakeOutput>
+    <LocalDebuggerCommand>$(RepoRoot)tools\CertificationServer\target\release\CertificationServer.exe</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(RepoRoot)tools\CertificationServer</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(RepoRoot)tools\CertificationServer\target\debug\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>cargo build --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>cargo clean --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml" &amp;&amp; cargo build --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>cargo clean --manifest-path "$(RepoRoot)tools\CertificationServer\Cargo.toml"</NMakeCleanCommandLine>
+    <NMakeOutput>$(RepoRoot)tools\CertificationServer\target\debug\CertificationServer.exe</NMakeOutput>
+    <LocalDebuggerCommand>$(RepoRoot)tools\CertificationServer\target\debug\CertificationServer.exe</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(RepoRoot)tools\CertificationServer</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\tools\CertificationServer\Cargo.toml" />
+    <None Include="..\tools\CertificationServer\README.md" />
+    <None Include="..\tools\CertificationServer\Config\Certification.example.xml" />
+    <None Include="..\tools\CertificationServer\src\billing.rs" />
+    <None Include="..\tools\CertificationServer\src\cert_server.rs" />
+    <None Include="..\tools\CertificationServer\src\config.rs" />
+    <None Include="..\tools\CertificationServer\src\constants.rs" />
+    <None Include="..\tools\CertificationServer\src\db.rs" />
+    <None Include="..\tools\CertificationServer\src\lib.rs" />
+    <None Include="..\tools\CertificationServer\src\logging.rs" />
+    <None Include="..\tools\CertificationServer\src\main.rs" />
+    <None Include="..\tools\CertificationServer\src\massive.rs" />
+    <None Include="..\tools\CertificationServer\src\packet.rs" />
+    <None Include="..\tools\CertificationServer\src\security.rs" />
+    <None Include="..\tools\CertificationServer\src\topology.rs" />
+    <None Include="..\tools\CertificationServer\tests\loopback.rs" />
+    <None Include="..\tools\CertificationServer\tests\original_binaries.rs" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- ClientNet (20-Framework): for navigation and IntelliSense only. Its code has no nmake target of
+     its own: the exes that use it compile it, so the project is not part of the
+     solution build.
+     Written by tools\gen_ide_projects.py; run it again after adding or removing files. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{3B59C171-415C-5D36-9601-C44F1B4B8E2A}</ProjectGuid>
+    <ProjectName>ClientNet</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="OpenVSRO.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(RepoRoot)build\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(RepoRoot)build\fast\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Common\Framework\ClientNetBase.cpp" />
+    <ClCompile Include="..\Common\Framework\FileTransMgrFM.cpp" />
+    <ClCompile Include="..\Common\Framework\MassiveMsg.cpp" />
+    <ClCompile Include="..\Common\Framework\PeerTable.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Common\Framework\ClientNetBase.h" />
+    <ClInclude Include="..\Common\Framework\ClientNetBase.inl" />
+    <ClInclude Include="..\Common\Framework\ClientNetDataBase.h" />
+    <ClInclude Include="..\Common\Framework\ClientProcessBase.h" />
+    <ClInclude Include="..\Common\Framework\ClientProcessBase.inl" />
+    <ClInclude Include="..\Common\Framework\ED_Action.h" />
+    <ClInclude Include="..\Common\Framework\ED_POS.h" />
+    <ClInclude Include="..\Common\Framework\FileTransMgrFM.h" />
+    <ClInclude Include="..\Common\Framework\MassiveMsg.h" />
+    <ClInclude Include="..\Common\Framework\PeerTable.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

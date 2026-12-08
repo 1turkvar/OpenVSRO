@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of NavMesh_new.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_Library\NavMesh_new\IRegionManager.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\MapLoader.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RegionID.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RegionManagerBody.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavCellTri.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavEdge.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavEdgeGlobal.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavMesh.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavMeshDungeon.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavMeshObj.cpp" />
+    <ClCompile Include="..\JMX_Library\NavMesh_new\RTNavMeshTerrain.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_Library\NavMesh_new\CNavTextReader.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\MapLoader.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RegionID.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RegionManagerBody.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavCellTri.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavEdge.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavEdgeGlobal.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavMesh.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavMeshDungeon.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavMeshObj.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\RTNavMeshTerrain.h" />
+    <ClInclude Include="..\JMX_Library\NavMesh_new\SEventObjMarker.h" />
+  </ItemGroup>
+</Project>

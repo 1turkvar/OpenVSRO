@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of Landscape.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="MapEngine">
+      <UniqueIdentifier>{19F2F78F-6424-579B-B9B1-B24080AE2C53}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCacheHandle.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalProjector.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentRecord.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectFade.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectRecord.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainHeightPlane.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorld.cpp"><Filter>MapEngine</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.cpp"><Filter>MapEngine</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\CAvlTree.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\fast_multi_map.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\fast_set.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\IMAP.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCacheHandle.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockDetailEntry.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockGridVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockMapData.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SCellTexCoordVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalObj2.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalProjector.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentGroup.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentInfo.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentObjectEntry.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentRecord.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIfoHeader.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SLOD.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectFade.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectRecord.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectSource.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SModelNameEntry.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SNamedHashMap.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SObjectString.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SObjExtInfo.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRefCache.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRefCacheEx.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCell.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowSlot.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowTriangleBatch.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SSkyTriangle.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SSkyVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainHeightPlane.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainQuad.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainTileBatch.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STile2DInfo.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STile2DObject.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STileAtlasLayout.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STileTexCoordVertex.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorld.h"><Filter>MapEngine</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.h"><Filter>MapEngine</Filter></ClInclude>
+  </ItemGroup>
+</Project>

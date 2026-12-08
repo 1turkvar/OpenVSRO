@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of GatewayServer.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\ArticleManager.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\CertifyDB.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\GatewayMainProcess.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\GatewayMainProcessCert.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\GatewayServer.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\IBUVProcess.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\PrivilegedIPManager.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\ShardConditionManager.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\UserCertifier.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GatewayServer\WinMain.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\ArticleManager.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\CertifierFwd.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\CertifyDB.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\CertifyParam.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\GatewayMainProcess.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\GatewayServer.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\IBUVProcess.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\PrivilegedIPManager.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\ShardConditionManager.h" />
+    <ClInclude Include="..\JMX_CommonServers\GatewayServer\UserCertifier.h" />
+  </ItemGroup>
+</Project>

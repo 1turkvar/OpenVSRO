@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- gfxmainframe (10-Library): for navigation and IntelliSense only. Its code has no nmake target of
+     its own: the exes that use it compile it, so the project is not part of the
+     solution build.
+     Written by tools\gen_ide_projects.py; run it again after adding or removing files. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6D5E5371-38CC-592B-B06E-6DDD48B8BB95}</ProjectGuid>
+    <ProjectName>gfxmainframe</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="OpenVSRO.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(RepoRoot)build\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(RepoRoot)build\fast\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ArrayList.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ETime.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\FrameTime.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LBaseVideo.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDDRAW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDibMem.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LogViewer.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LogViewerMgr.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\LVIDEO.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\RegistryString.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\StringLineReaderW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\StringProcessW.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\Tga.cpp" />
+    <ClCompile Include="..\JMX_Library\gfx\gfxmainframe\TimeSleep.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ArrayList.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ETime.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\ETimeHighPerformance.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\FrameTime.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\FrameTimeSmoother.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LBaseVideo.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDDRAW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDibMem.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LDIBVIDEO.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LogViewer.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LogViewerMgr.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\LVIDEO.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\RegistryString.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringLineReaderW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringProcessW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\StringSeparatorsW.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\Tga.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TgaColor.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TgaHeader.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\TimeSleep.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoFont.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoFontResource.h" />
+    <ClInclude Include="..\JMX_Library\gfx\gfxmainframe\VideoLock.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,114 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape (60-Client): for navigation and IntelliSense only. Its code has no nmake target of
+     its own: the exes that use it compile it, so the project is not part of the
+     solution build.
+     Written by tools\gen_ide_projects.py; run it again after adding or removing files. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{502946BE-EE52-5B83-B0A4-1CB8A861B47F}</ProjectGuid>
+    <ProjectName>Landscape</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="OpenVSRO.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(RepoRoot)build\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(RepoRoot)build\fast\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);SRO_CLIENT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes);$(RepoRoot)JMX_Library\BSLib\ClientStl;$(RepoRoot)ThirdParty\DirectX\DX90\Include;$(RepoRoot)SilkroadOnline\Client;$(RepoRoot)SilkroadOnline;$(RepoRoot)ThirdParty\zlib-1.1.4</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCacheHandle.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalProjector.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentRecord.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectFade.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectRecord.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainHeightPlane.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorld.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\CAvlTree.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\fast_multi_map.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\fast_set.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\IMAP.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\ModelResourceCache.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SAtmosphere.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCache.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockCacheHandle.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockDetailEntry.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockGridVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SBlockMapData.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SCellTexCoordVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalObj2.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalProjector.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SDecalVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentGroup.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentInfo.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentObjectEntry.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SEnvironmentRecord.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIfoHeader.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SIsBig.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SLOD.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapDungeon.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectFade.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectRecord.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapObjectSource.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SMapVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SModelNameEntry.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SNamedHashMap.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SObjectString.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SObjExtInfo.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRefCache.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRefCacheEx.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCache.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCacheHandle.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SRegionCell.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowBatchList.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowSlot.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SShadowTriangleBatch.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SSkyTriangle.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SSkyVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainHeightPlane.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainQuad.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STerrainTileBatch.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STile2DInfo.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STile2DObject.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STileAtlasLayout.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\STileTexCoordVertex.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorld.h" />
+    <ClInclude Include="..\SilkroadOnline\Client\Landscape\MapEngine\SWorldSlotArray.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

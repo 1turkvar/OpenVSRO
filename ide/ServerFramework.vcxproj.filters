@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of ServerFramework.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="ServerFramework">
+      <UniqueIdentifier>{07472BA3-2EB9-527E-AD64-06592E65AD19}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\CertArch.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\CertData.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\CrashDump.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\FileTransMgr.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\GdiUtil.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\LogQueue.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ModuleVersion.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\MonitorGraph.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\NTService.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\OverlapJob.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerApp.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerArchitectureView.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerBody.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerConfig.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerFrameWindow.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerFramework.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerMoniterView.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerProcess.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\ServerProcessMain.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\SimpleFTP.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\Win32Control.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\Win32Dialog.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\Win32PopupMenu.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\Win32SizeRuler.cpp"><Filter>ServerFramework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_ServerFramework\ServerFramework\WindowBase.cpp"><Filter>ServerFramework</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\CertArch.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\CertData.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\CrashDump.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\FileTransMgr.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\GdiUtil.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\LogQueue.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ModuleVersion.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\MonitorGraph.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\NTService.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\OverlapJob.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerApp.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerArchitectureView.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerBody.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerChildWindowBase.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerConfig.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerDataExtern.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerFrameWindow.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerFramework.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerMoniterView.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerProcess.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerProcessMain.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\ServerUiExtern.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\SimpleFTP.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\Trigger.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\Win32Control.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\Win32Dialog.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\Win32PopupMenu.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\Win32SizeRuler.h"><Filter>ServerFramework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_ServerFramework\ServerFramework\WindowBase.h"><Filter>ServerFramework</Filter></ClInclude>
+  </ItemGroup>
+</Project>

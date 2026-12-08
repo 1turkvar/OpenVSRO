@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of GlobalManager.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Billing">
+      <UniqueIdentifier>{902CD90B-E668-50AA-BA14-533DF22C4A26}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\CASChat.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ContentUser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\GlobalManager.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\GlobalManagerDB.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\GlobalManagerJobs.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\GlobalManagerMainProcess.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\GlobalManagerSlave.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\IPCountryTable.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\PunishmentMgr.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerAccount.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerControl.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerJobs.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerLog.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerPatch.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\ServiceManagerProcess.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\UserValidationHistory.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\WinMain.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\Billing\BaseBillingMgr.cpp"><Filter>Billing</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\Billing\IOCP.cpp"><Filter>Billing</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\Billing\StandardBillingMgr.cpp"><Filter>Billing</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\GlobalManager\Billing\ThreadEx.cpp"><Filter>Billing</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\CASChat.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\ContentUser.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManager.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerDB.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerJobs.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerMainFwd.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerMainProcess.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerSlave.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\GlobalManagerSvcFwd.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\IPCountryTable.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\PunishmentMgr.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\ServiceManagerJobs.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\ServiceManagerProcess.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\UserValidationHistory.h" />
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\Billing\BaseBillingMgr.h"><Filter>Billing</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\Billing\IBillingMgr.h"><Filter>Billing</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\Billing\IOCP.h"><Filter>Billing</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\Billing\StandardBillingMgr.h"><Filter>Billing</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\GlobalManager\Billing\ThreadEx.h"><Filter>Billing</Filter></ClInclude>
+  </ItemGroup>
+</Project>

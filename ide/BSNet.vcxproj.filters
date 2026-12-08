@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of BSNet.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="security">
+      <UniqueIdentifier>{DE225E20-D8DC-529D-8DE8-472341CBECBD}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_Library\BSNet\BaseSocket.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\FileTransfer.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\KeepAlive.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\Maintainer.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\Msg.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\MsgPool.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\NetEngine.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\NetEngineGlobals.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\NetEngineLog.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\PeerProcess.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\Proactor.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\Session.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SessionTable.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SockDatagram.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SockListener.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SockPool.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SockStream.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\SockSystem.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\UdpPing.cpp" />
+    <ClCompile Include="..\JMX_Library\BSNet\security\BlowFish.cpp"><Filter>security</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\BSNet\security\KeyExchange.cpp"><Filter>security</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\BSNet\security\MD5.cpp"><Filter>security</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\BSNet\security\Security.cpp"><Filter>security</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\BSNet\security\SecurityConstants.cpp"><Filter>security</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_Library\BSNet\BaseSocket.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\CClassLink.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\CClassLinkTraits.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\IBSNet.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\KeepAlive.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\Maintainer.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\Msg.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\MsgPool.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\NetEngine.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\NetEngineLog.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\PeerProcess.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\Proactor.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\QueMT.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\ScheduledCallbacker.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\Session.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SessionTable.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SockDatagram.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SockListener.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SockPool.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SockStream.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\SockSystem.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\UdpPing.h" />
+    <ClInclude Include="..\JMX_Library\BSNet\security\BlowFish.h"><Filter>security</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\BSNet\security\KeyExchange.h"><Filter>security</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\BSNet\security\MD5.h"><Filter>security</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\BSNet\security\Security.h"><Filter>security</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\BSNet\security\SecurityConstants.h"><Filter>security</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\BSNet\security\SecurityConstantsVSRO.inl"><Filter>security</Filter></ClInclude>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of ServerCommon.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\CgiCallForMuiltiFarmMgr.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\GameWorldCommon.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\GMLevelManager.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\GuildCommon.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\InstanceRecords.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\PartyInfo.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\PoolObject.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataDrop.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataGacha.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataMisc.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataObj.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataQuest.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataShop.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefDataTeleport.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\ReferenceData.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefInstanceGenerator.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefItemDrop.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\RefRecords.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\ShardDB.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\ShardInfo.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\ShopApp.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\StringUtil.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\TableKeeper.cpp" />
+    <ClCompile Include="..\SilkroadOnline\Server\ServerCommon\TrainingCampCommon.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\ByteStream.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\CgiCallForMuiltiFarmMgr.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\GameReferenceData.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\GameWorldCommon.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\GMLevelManager.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\GuildCommon.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\InstanceRecords.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\PartyInfo.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\PoolObject.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RecordT.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataDrop.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataMisc.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataObj.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataQuest.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataShop.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefDataTeleport.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\ReferenceData.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefInstanceGenerator.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\RefRecords.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\ShardDB.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\ShardInfo.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\ShopApp.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\StringUtil.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\TableKeeper.h" />
+    <ClInclude Include="..\SilkroadOnline\Server\ServerCommon\TrainingCampCommon.h" />
+  </ItemGroup>
+</Project>
