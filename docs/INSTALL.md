@@ -123,7 +123,7 @@ Options:
 |---|---|
 | `-DxSdk <folder>` | use this DirectX SDK instead of searching |
 | `-Originals <folder>[,<folder>...]` | folders holding your own original binaries |
-| `-SkipToolchain` | do not download the compiler |
+| `-SkipToolchain` | do not download the compiler and Ninja |
 
 ---
 
@@ -138,10 +138,20 @@ build.cmd launcher            Silkroad.exe
 build.cmd client              sro_client.exe
 build.cmd clean               delete build\
 build.cmd clean gameserver    a clean SR_GameServer.exe
+build.cmd FAST=1 client       without /GL and /LTCG, into build\fast\bin
+build.cmd NMAKE=1 gameserver  the same build with nmake instead of Ninja
 ```
 
-`build.cmd` puts the portable toolchain on `PATH` for that one call and runs `nmake`. Everything
-lands in `build\bin`. To run `nmake` yourself instead:
+`build.cmd` puts the portable toolchain on `PATH` for that one call and builds the Makefile's
+targets with Ninja (`toolchain\ninja\ninja.exe`, fetched by `tools\setup.ps1` or
+`toolchain\fetch_ninja.ps1`). The Makefile stays the only build description: `tools\gen_ninja.py`
+lets nmake expand it and writes `build\build.ninja` (`FAST=1`: `build\fast\build.ninja`) with the
+Makefile's command lines, one compile per object with `/showIncludes`, so Ninja knows every
+header each object includes. A changed header, define or flag rebuilds exactly the objects it
+affects; the build file regenerates itself when the Makefile changes, and `build.cmd` writes it
+again when the macros of its command line (`FAST=1`, `DXSDK_LIB=...`, `CLIENT_UI_LANGUAGE=...`,
+...) or of `toolchain\local.cmd` change. Everything lands in `build\bin`. To run `nmake` yourself
+instead:
 
 ```bat
 toolchain\env.cmd
@@ -161,9 +171,10 @@ nmake gameserver
 | `gfxfilemanager` | `GFXFileManager.dll` |
 | `clean` | removes `build\` |
 
-> `nmake` decides what to rebuild from file timestamps, not from compiler options. After
-> changing a define, delete the matching folder under `build\obj`
-> (or the single `.obj`) so the file is compiled again.
+> `build.cmd` (Ninja) rebuilds the objects a changed define or header affects by itself. Plain
+> `nmake` decides what to rebuild from file timestamps only, not from compiler options or
+> headers: after changing a define, delete the matching folder under `build\obj` (or the single
+> `.obj`) so the file is compiled again.
 
 ---
 
@@ -184,7 +195,7 @@ the folders on disk keep the original source tree.
 
 The projects without a target are for navigation only: their code is compiled into the exes that
 use it, so they are not part of the solution build. The built projects depend on each other in
-a chain, so the IDE never runs two nmake builds at once (nmake compiles in parallel itself).
+a chain, so the IDE never runs two builds at once (the build compiles in parallel itself).
 `tools\gen_ide_projects.py` writes the solution and the projects; run it again after adding or
 removing files.
 
@@ -194,7 +205,7 @@ code navigation and IntelliSense, from the include paths and defines in `ide\Ope
 
 ### The two configurations
 
-Both of them are the same nmake build, with the Makefile's own `FAST` switch as the difference:
+Both of them are the same Makefile build, with the Makefile's own `FAST` switch as the difference:
 
 | Configuration | Runs | Code generation | Output |
 |---|---|---|---|

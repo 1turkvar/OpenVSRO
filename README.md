@@ -26,14 +26,21 @@ and the command line, Visual Studio, Rider and CLion builds -- is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 ```bat
-toolchain\env.cmd
-nmake
-nmake servers
+build.cmd
+build.cmd servers
+build.cmd FAST=1 gameserver
 ```
 
-`nmake` builds the libraries (the base build and the per-module builds), `nmake servers` the
-server exes (`gateway download machine farm agent global shard`), `nmake gameserver`
-SR_GameServer.exe.
+`build.cmd` builds the libraries (the base build and the per-module builds), `build.cmd servers`
+the server exes (`gateway download machine farm agent global shard`), `build.cmd gameserver`
+SR_GameServer.exe. The `Makefile` holds every flag, define, object list and link order;
+`build.cmd` runs it through [Ninja](https://ninja-build.org/) (`toolchain
+inja`, fetched by
+`tools\setup.ps1`): `tools\gen_ninja.py` lets nmake expand the Makefile and writes
+`builduild.ninja` (`FAST=1`: `buildastuild.ninja`), one compile per object with
+`/showIncludes`. Ninja so rebuilds what a changed header or a changed define / flag affects (nmake
+sees neither), compiles across targets in parallel and finds nothing to do in a fraction of a
+second. `build.cmd NMAKE=1 ...` (or `nmake` after `toolchain\env.cmd`) is the plain nmake build.
 
 Compiler and linker options follow the original binaries (PE headers, Rich headers, code
 patterns): `/O2 /GL /EHa /GS /MT`, link `/LTCG /DEBUG /INCREMENTAL:NO /RELEASE`, `/OPT:NOREF
