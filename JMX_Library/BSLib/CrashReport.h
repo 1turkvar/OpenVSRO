@@ -7,9 +7,11 @@
 // field "upload_file_minidump", the fields "release", "environment", "module", "kind" and for
 // asserts "assert_text", "assert_file", "assert_line", "suppressed_count").
 //
-// Nothing happens until CrashReport_Configure gets a non-empty URL: the servers take it from the
-// CrashReportURL line of Server.cfg, the client from Setting\CrashReport.ini (opt-in, off by
-// default). Without it every function below returns at once and no file is written.
+// On by default: the URL comes from the configuration (the servers: the CrashReportURL line of
+// Server.cfg; the client and the launcher: URL= in Setting\CrashReport.ini) and, when that names
+// none, from CRASH_REPORT_URL (a define, targets.py option; CI compiles the project's intake in).
+// "off" or "0" as the configured value turns it off. Without a URL (local builds without the
+// option and no configuration) every function below returns at once and no file is written.
 //
 // A dump to send is written (or copied) into <base dir>\CrashReports\ as
 // <module>_<date>-<time>_<pid>_<n>.dmp together with <same name>.dmp.fields (the form fields,
@@ -22,8 +24,9 @@
 //
 // The release reported is OPENVSRO_RELEASE (a define CI sets to openvsro@vX.Y.Z; "dev" without).
 
-// pszURL: the minidump URL, e.g. https://host/api/<project>/minidump/?sentry_key=<key>; NULL or
-// "" leaves the feature off. pszModule: the module name ("SR_GameServer", "sro_client"), also
+// pszURL: the configured minidump URL, e.g. https://host/api/<project>/minidump/?sentry_key=<key>;
+// NULL or "": the compiled-in CRASH_REPORT_URL (off when that is empty); "off" / "0": off.
+// pszModule: the module name ("SR_GameServer", "sro_client"), also
 // the prefix of its pending files. pszEnvironment: NULL or "" = "production". pszBaseDir: the
 // folder that gets the CrashReports subfolder (the module's exe folder). Starts the background
 // uploader, which first sends the dumps a previous run left behind. Call it once, at start-up.
@@ -37,6 +40,10 @@ bool CrashReport_IsEnabled();
 // own on the crashing thread; the upload runs on a new thread (WinINet), and what it cannot send
 // is sent at the next start.
 void CrashReport_SubmitCrashDump(const char* pszDumpFile);
+
+// An unhandled exception filter of a module without a dump of its own (the launcher): writes a
+// minidump of pExceptionInfo into the pending folder and sends it, waiting at most 10 seconds.
+void CrashReport_SubmitException(EXCEPTION_POINTERS* pExceptionInfo);
 
 // The assert paths: a minidump of the calling thread is written into the pending folder and sent.
 // Per call site (pszFile + nLine, or pSite when pszFile is NULL) at most one report per 10

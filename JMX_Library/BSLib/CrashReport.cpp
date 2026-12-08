@@ -13,6 +13,12 @@
 #define OPENVSRO_RELEASE "dev"
 #endif
 
+// The minidump URL used when the configuration names none (targets.py option CRASH_REPORT_URL;
+// CI compiles the project's intake in). Empty: off unless configured.
+#ifndef CRASH_REPORT_URL
+#define CRASH_REPORT_URL ""
+#endif
+
 namespace {
 
 const DWORD CRASHREPORT_TIMEOUT_MS = 10000;          // one upload attempt, and the wait for it
@@ -672,7 +678,12 @@ void FormatCodeAddress(char* pszOut, size_t cchOut, void* pAddress)
 void CrashReport_Configure(const char* pszURL, const char* pszModule, const char* pszEnvironment,
                            const char* pszBaseDir)
 {
-    if (s_bEnabled || !pszURL || !*pszURL || !pszModule || !*pszModule || !pszBaseDir)
+    // a configured value wins; "off" / "0" turn it off; none: the compiled-in default
+    if (!pszURL || !*pszURL)
+        pszURL = CRASH_REPORT_URL;
+    else if (lstrcmpiA(pszURL, "off") == 0 || lstrcmpA(pszURL, "0") == 0)
+        return;
+    if (s_bEnabled || !*pszURL || !pszModule || !*pszModule || !pszBaseDir)
         return;
     if (FAILED(StringCchCopyA(s_szURL, sizeof(s_szURL), pszURL))
         || FAILED(StringCchCopyA(s_szModule, sizeof(s_szModule), pszModule))
@@ -717,6 +728,23 @@ void CrashReport_SubmitCrashDump(const char* pszDumpFile)
         return;
     char szDump[MAX_PATH];
     if (!MakePendingName(szDump) || !CopyFileA(pszDumpFile, szDump, FALSE))
+        return;
+    char szFields[512];
+    AddCommonFields(szFields, sizeof(szFields), "crash");
+    if (!WriteFieldsFile(szDump, szFields))
+    {
+        DeleteFileA(szDump);
+        return;
+    }
+    UploadNowAndWait();
+}
+
+void CrashReport_SubmitException(EXCEPTION_POINTERS* pExceptionInfo)
+{
+    if (!s_bEnabled || !pExceptionInfo || IsUploaderThread())
+        return;
+    char szDump[MAX_PATH];
+    if (!MakePendingName(szDump) || !WriteMiniDump(szDump, pExceptionInfo))
         return;
     char szFields[512];
     AddCommonFields(szFields, sizeof(szFields), "crash");
