@@ -157,8 +157,8 @@ DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
                 if (!pszError)
                 {
                     g_bCrashDumpWritten = 1;
-                    // Not in the original: with a CrashReportURL the dump is sent (at most 10 s;
-                    // otherwise at the next start). Nothing without it.
+                    // Not in the original: crash reporting (CrashReport.h) sends the dump (at
+                    // most 10 s; otherwise at the next start). Nothing when it is off.
                     CrashReport_SubmitCrashDump(szFile);
                     return 1;
                 }
@@ -289,8 +289,8 @@ LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo
                 if (!pszError)
                 {
                     g_bCrashDumpWritten = 1;
-                    // Not in the original: with a CrashReportURL the dump is sent (at most 10 s;
-                    // otherwise at the next start). Nothing without it.
+                    // Not in the original: crash reporting (CrashReport.h) sends the dump (at
+                    // most 10 s; otherwise at the next start). Nothing when it is off.
                     CrashReport_SubmitCrashDump(szFile);
                     return EXCEPTION_EXECUTE_HANDLER;
                 }

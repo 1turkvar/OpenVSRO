@@ -86,19 +86,19 @@ static const char* ConfiguredPublicIP()
     return nParts == 4 ? it->second.c_str() : NULL;
 }
 
-// Not in the originals: crash reporting (BSLib/CrashReport.h). The CrashReportURL line of
-// Server.cfg ("common" block or the module's own block) is the minidump URL of a Sentry /
-// Breakpad compatible intake; CrashReportEnvironment (default "production") is sent with every
-// report. Without CrashReportURL nothing is sent and nothing changes.
+// Not in the originals: crash reporting (BSLib/CrashReport.h), on by default. The CrashReportURL
+// line of Server.cfg ("common" block or the module's own block) is the minidump URL of a Sentry /
+// Breakpad compatible intake, "off" turns reporting off; without the line the URL compiled into
+// the build is used (CI builds: the project's intake; local builds without the option: off).
+// CrashReportEnvironment (default "production") is sent with every report.
 static void ConfigureCrashReport()
 {
     std::map<std::string, std::string>::const_iterator itURL =
         g_ServerGlobals.mapExtra.find(std::string("CrashReportURL"));
-    if (itURL == g_ServerGlobals.mapExtra.end() || itURL->second.empty())
-        return;
     std::map<std::string, std::string>::const_iterator itEnv =
         g_ServerGlobals.mapExtra.find(std::string("CrashReportEnvironment"));
-    CrashReport_Configure(itURL->second.c_str(), SERVER_MODULE_NAME,
+    CrashReport_Configure(itURL == g_ServerGlobals.mapExtra.end() ? NULL : itURL->second.c_str(),
+                          SERVER_MODULE_NAME,
                           itEnv == g_ServerGlobals.mapExtra.end() ? NULL : itEnv->second.c_str(),
                           g_ServerGlobals.szModuleDir);
 }
