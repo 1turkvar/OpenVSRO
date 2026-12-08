@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of Launcher.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Framework">
+      <UniqueIdentifier>{26570C60-61D5-50CB-A7D2-93A77CB97194}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="GFXFileManager">
+      <UniqueIdentifier>{7BE81B62-D84E-57EE-9C78-1CFC438AE65B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Launcher">
+      <UniqueIdentifier>{8592D320-9E53-5C16-A235-A396F66458F4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\Common\Framework\ClientNetBase.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\Common\Framework\FileTransMgrFM.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\Common\Framework\MassiveMsg.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\Common\Framework\PeerTable.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\GFXFileManager\AutoFileManager.cpp"><Filter>GFXFileManager</Filter></ClCompile>
+    <ClCompile Include="..\JMX_Library\GFXFileManager\JArchiveFm.cpp"><Filter>GFXFileManager</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\Agreement.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ArticleManager.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ArticleWindow.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\BitmapCheckButton.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\BSClientApp.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\BSClientDlg.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ClientNet.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ClientNetData.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ClientProcess.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ConfigWindow.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DialogUtil.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DIB.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DivisionInfoButton.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DivisionManager.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DivisionWindow.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DlgHoverButton.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DlgSelectHomePage.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DownloadMgr.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DownloadWindow.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\DXVersion.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\FStream.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\HTMLDrawer.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ImageResource.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ImgComboBox.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ImgScrollBar.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ImgStaticWnd.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\LauncherConfig.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\MemDC.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\MStream.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\Progress.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\TextParser.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\TextStringManager.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ToolBarButton.cpp"><Filter>Launcher</Filter></ClCompile>
+    <ClCompile Include="..\SilkroadOnline\Client\Launcher\ToolBarManager.cpp"><Filter>Launcher</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\Common\Framework\ClientNetBase.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ClientNetBase.inl"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ClientNetDataBase.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ClientProcessBase.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ClientProcessBase.inl"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ED_Action.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\ED_POS.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\FileTransMgrFM.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\MassiveMsg.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\Common\Framework\PeerTable.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\GFXFileManager\AutoFileManager.h"><Filter>GFXFileManager</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\GFXFileManager\FileManager.h"><Filter>GFXFileManager</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\GFXFileManager\GFXFileManager.h"><Filter>GFXFileManager</Filter></ClInclude>
+    <ClInclude Include="..\JMX_Library\GFXFileManager\JArchiveFm.h"><Filter>GFXFileManager</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\Agreement.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ArticleManager.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ArticleWindow.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\BitmapCheckButton.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\BSClientApp.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\BSClientDlg.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ClientNet.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ClientNetData.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ClientProcess.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ConfigWindow.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DialogUtil.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DIB.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DivisionInfo.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DivisionInfoButton.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DivisionManager.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DivisionStatus.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DivisionWindow.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DlgHoverButton.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DlgSelectHomePage.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DownloadMgr.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DownloadWindow.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\DXVersion.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\FStream.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\HTMLDrawer.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ImageResource.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ImgComboBox.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ImgScrollBar.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ImgStaticWnd.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\LauncherConfig.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\MemDC.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\MStream.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\Progress.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\resource.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\StdAfx.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\TextParser.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\TextStringManager.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ToolBarButton.h"><Filter>Launcher</Filter></ClInclude>
+    <ClInclude Include="..\SilkroadOnline\Client\Launcher\ToolBarManager.h"><Filter>Launcher</Filter></ClInclude>
+  </ItemGroup>
+</Project>

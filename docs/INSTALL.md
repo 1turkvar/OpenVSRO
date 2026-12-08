@@ -184,24 +184,65 @@ They are **Makefile projects**: the IDE never compiles anything itself, it runs 
 uses the 2005 toolchain. The IDE's own compiler is irrelevant to the result — it is used only for
 code navigation and IntelliSense, from the include paths and defines in `ide\OpenVSRO.props`.
 
+### The two configurations
+
+Both of them are the same nmake build, with the Makefile's own `FAST` switch as the difference:
+
+| Configuration | Runs | Code generation | Output |
+|---|---|---|---|
+| `Release` | `build.cmd <target>` | `/O2 /GL` + `/LTCG` | `build\bin` |
+| `Debug` | `build.cmd FAST=1 <target>` | `/O2`, no `/GL`, no `/LTCG` | `build\fast\bin` |
+
+`Release` is the build that reproduces the originals' code layout, and the one to ship. Its
+single-threaded LTCG link is slow — about 13 minutes for `SR_GameServer.exe`. `Debug` moves the
+code generation into the parallel compile instead, which makes the link short; use it while
+working. Neither is a `/MD` + `_DEBUG` build (there is no debug CRT here, the originals are `/MT`
+release builds), and **both** are `/Z7 /DEBUG` builds with a PDB next to the exe, so you can set
+breakpoints and get a real call stack in either one.
+
+The two trees are separate, so switching configuration does not invalidate the other build.
+
+### Regenerating the project files
+
+`ide\*.vcxproj` lists every source file, and `ide\*.vcxproj.filters` puts it in a folder that
+mirrors the source tree. A directory that holds no files of its own is not a folder — its
+subdirectories are (`JMX_CommonServers` → `AgentServer`, `DownloadServer`, ...). Both files are
+generated:
+
+```
+py tools\gen_ide_projects.py
+```
+
+Run it after adding or removing source files, or just let Visual Studio add the file — with real
+file lists (instead of the `**\*.cpp` wildcards this used to have) it can do that itself, and it
+no longer warns about "Wildcards and/or some other MSBuild constructs" on every load. Adding a
+file to a project is only for navigation; what actually gets compiled is the object list in the
+`Makefile`.
+
 ### Visual Studio 2022 (and newer)
 
 1. Install the **Desktop development with C++** workload (the C++ project system; its toolset is
    not used for the build).
 2. `File > Open > Project/Solution` → `OpenVSRO.sln`.
-3. The configuration is `Release | Win32`; there is no other one.
-4. `Build > Build Solution`, or right-click a single project → `Build`.
-5. To debug a server, right-click it → `Set as Startup Project` → `Debug > Start New Instance`.
-   The PDBs next to the exes are real: breakpoints and call stacks work.
+3. Pick `Debug | Win32` or `Release | Win32` in the toolbar (see the table above), then
+   `Build > Build Solution`, or right-click a single project → `Build`.
+4. Solution Explorer shows each project as its source folders (`GatewayServer`, `ServerCommon`,
+   `SR_GameServer`, `client` ...) — the same tree Rider shows. `Ctrl+,` searches all of them.
+5. To debug a server, right-click it → `Set as Startup Project` and press `F5`. The debugger
+   command of every exe project is already set to that configuration's output, so there is
+   nothing to configure. The PDBs next to the exes are real: breakpoints and call stacks work.
 
 ### JetBrains Rider
 
 1. Rider needs a Microsoft toolchain present for the C++ project model — the Build Tools for
    Visual Studio are enough, no full VS install.
-2. `File > Open` → `OpenVSRO.sln`. Rider loads the same Makefile projects.
-3. Pick `Release | Win32` in the configuration dropdown and press `Build Solution`.
-4. `Run > Edit Configurations` → an *Executable* configuration pointing at `build\bin\<exe>` to
-   run or debug one of the outputs.
+2. `File > Open` → `OpenVSRO.sln`. Rider loads the same Makefile projects, with the same folders
+   and the same two configurations.
+3. Pick `Debug | Win32` or `Release | Win32` in the configuration dropdown and press
+   `Build Solution`.
+4. The projects that produce an exe come with their debugger command set, so Rider's generated
+   run configuration starts the right binary. `Run > Edit Configurations` → an *Executable*
+   configuration if you want different arguments or a different working directory.
 
 ### JetBrains CLion
 

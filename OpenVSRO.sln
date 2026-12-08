@@ -21,26 +21,40 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		README.md = README.md
 		build.cmd = build.cmd
 		tools\setup.ps1 = tools\setup.ps1
+		tools\gen_ide_projects.py = tools\gen_ide_projects.py
 		toolchain\env.cmd = toolchain\env.cmd
 	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Release|Win32 = Release|Win32
+		Debug|Win32 = Debug|Win32
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{EA230E5C-656C-5FC7-9C3D-9FCEA4A6C523}.Release|Win32.ActiveCfg = Release|Win32
 		{EA230E5C-656C-5FC7-9C3D-9FCEA4A6C523}.Release|Win32.Build.0 = Release|Win32
+		{EA230E5C-656C-5FC7-9C3D-9FCEA4A6C523}.Debug|Win32.ActiveCfg = Debug|Win32
+		{EA230E5C-656C-5FC7-9C3D-9FCEA4A6C523}.Debug|Win32.Build.0 = Debug|Win32
 		{C4B4E15A-20B5-507C-8DA6-01C4E8932533}.Release|Win32.ActiveCfg = Release|Win32
 		{C4B4E15A-20B5-507C-8DA6-01C4E8932533}.Release|Win32.Build.0 = Release|Win32
+		{C4B4E15A-20B5-507C-8DA6-01C4E8932533}.Debug|Win32.ActiveCfg = Debug|Win32
+		{C4B4E15A-20B5-507C-8DA6-01C4E8932533}.Debug|Win32.Build.0 = Debug|Win32
 		{F468163B-C98B-5772-B728-9AA68ECCB7C7}.Release|Win32.ActiveCfg = Release|Win32
 		{F468163B-C98B-5772-B728-9AA68ECCB7C7}.Release|Win32.Build.0 = Release|Win32
+		{F468163B-C98B-5772-B728-9AA68ECCB7C7}.Debug|Win32.ActiveCfg = Debug|Win32
+		{F468163B-C98B-5772-B728-9AA68ECCB7C7}.Debug|Win32.Build.0 = Debug|Win32
 		{E2D92AE6-5DFE-54A5-9D79-2E140408FB77}.Release|Win32.ActiveCfg = Release|Win32
 		{E2D92AE6-5DFE-54A5-9D79-2E140408FB77}.Release|Win32.Build.0 = Release|Win32
+		{E2D92AE6-5DFE-54A5-9D79-2E140408FB77}.Debug|Win32.ActiveCfg = Debug|Win32
+		{E2D92AE6-5DFE-54A5-9D79-2E140408FB77}.Debug|Win32.Build.0 = Debug|Win32
 		{DE6BC5CD-C354-5329-BA0A-C0FCB2313983}.Release|Win32.ActiveCfg = Release|Win32
 		{DE6BC5CD-C354-5329-BA0A-C0FCB2313983}.Release|Win32.Build.0 = Release|Win32
+		{DE6BC5CD-C354-5329-BA0A-C0FCB2313983}.Debug|Win32.ActiveCfg = Debug|Win32
+		{DE6BC5CD-C354-5329-BA0A-C0FCB2313983}.Debug|Win32.Build.0 = Debug|Win32
 		{47E0E1B5-565B-5F8F-BF29-A433397D83B9}.Release|Win32.ActiveCfg = Release|Win32
 		{47E0E1B5-565B-5F8F-BF29-A433397D83B9}.Release|Win32.Build.0 = Release|Win32
+		{47E0E1B5-565B-5F8F-BF29-A433397D83B9}.Debug|Win32.ActiveCfg = Debug|Win32
+		{47E0E1B5-565B-5F8F-BF29-A433397D83B9}.Debug|Win32.Build.0 = Debug|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
