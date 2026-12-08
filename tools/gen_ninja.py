@@ -116,6 +116,12 @@ class Builder:
         return compile_
 
     def _tool(self, output, tool, args, ins, post=(), fail_msg=None, desc=None):
+        seen = set()
+        for i in ins:
+            if i.lower() in seen:
+                fail('%s: %s is listed twice (a source in two lists, or twice in one)'
+                     % (output, i))
+            seen.add(i.lower())
         line = ' '.join(args)
         rsp = None
         if len(line) > RSP_OVER:
