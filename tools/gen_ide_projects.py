@@ -8,13 +8,14 @@ project per library, framework, server and client part. The numbers exist only i
 the folders on disk keep the original source tree (JMX_Library, JMX_ServerFramework,
 JMX_CommonServers, SilkroadOnline\...), so nothing on disk is renamed or moved.
 
-The build itself is always the repository's nmake build: the projects are Makefile ("NMake")
-projects, so the IDE runs build.cmd and uses the rest only for navigation and IntelliSense. A
-project whose code has no nmake target of its own (BSLib, BSNet, EngineCommon, NavMesh_new,
-ServerCommon, the quest scripts, ...: they are compiled into the targets that use them) is there
-for navigation only and is left out of the solution build; ServerFramework builds "nmake all",
-the libraries. The built projects form a dependency chain, so the IDE never runs two nmake builds
-at once. The Rust certification server runs cargo.
+The build itself is always the repository's build (targets.py through build.cmd and Ninja): the
+projects are MSBuild "Makefile" projects, so the IDE runs build.cmd and uses the rest only for
+navigation and IntelliSense. The targets, the output files and each project's defines and include
+folders come from targets.py. A project whose code has no target of its own (BSLib, BSNet,
+EngineCommon, NavMesh_new, ServerCommon, the quest scripts, ...: they are compiled into the
+targets that use them) is there for navigation only and is left out of the solution build;
+ServerFramework builds "all", the libraries. The built projects form a dependency chain, so the
+IDE never runs two builds at once. The Rust certification server runs cargo.
 
 Why the file lists are written out instead of using <ClCompile Include="...\**\*.cpp" />:
 Visual Studio cannot put wildcard items into folders (Solution Explorer shows one flat list per
@@ -28,12 +29,12 @@ and remove files itself).
 Inside a project the folders mirror the source tree below the project's root; a project with
 several roots gets one top folder per root.
 
-Two configurations, both the same nmake build:
+Two configurations, both the same build:
 
     Release   build.cmd <target>           /O2 /GL + /LTCG, output in build\bin  (what ships)
     Debug     build.cmd FAST=1 <target>    no /GL, no /LTCG, output in build\fast\bin
 
-FAST=1 is the Makefile's own switch (see the FAST block at the top of the Makefile): the code
+FAST=1 is the FAST option of targets.py: the code
 generation runs in the parallel compile instead of the single threaded LTCG link, which turns
 SR_GameServer's 13 minute link into a short one. Both configurations are /Z7 /DEBUG builds with
 a PDB next to the exe, so both can be debugged; Debug is the one to use while working, Release
@@ -67,7 +68,8 @@ HEADERS = 'h', 'hpp', 'inl'
 OTHERS = 'rc', 'def'
 RUST = 'rs', 'toml', 'xml', 'md'
 
-# Everything the Makefile's CFLAGS define, without the code generation switches.
+# What every compile of targets.py defines (CFLAGS), without the code generation switches; the
+# defines and include folders of a project beyond these come from its compiles in targets.py.
 DEFINES = ('WIN32;NDEBUG;_WINDOWS;_WIN32_WINNT=0x0500;WIN32_LEAN_AND_MEAN;'
            '_SECURE_SCL_THROWS=1;_CRT_SECURE_NO_DEPRECATE')
 INCLUDES = [
@@ -78,65 +80,97 @@ INCLUDES = [
     '$(RepoRoot)toolchain\\msvc8sp1\\VC\\PlatformSDK\\Include',
 ]
 
-CLIENT_INCLUDES = [
-    '$(RepoRoot)JMX_Library\\BSLib\\ClientStl', '$(RepoRoot)ThirdParty\\DirectX\\DX90\\Include',
-    '$(RepoRoot)SilkroadOnline\\Client', '$(RepoRoot)SilkroadOnline',
-    '$(RepoRoot)ThirdParty\\zlib-1.1.4',
-]
-LAUNCHER_INCLUDES = [
-    '$(RepoRoot)SilkroadOnline\\Client', '$(RepoRoot)SilkroadOnline',
-    '$(RepoRoot)ThirdParty\\zlib-1.1.4',
-]
-
 LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT = ('10-Library', '20-Framework', '30-Common Servers',
                                            '40-ContentsServers', '50-Tools', '60-Client')
 # The solution folders, in this order (the numbers sort them in the IDE as well).
 SOLUTION_FOLDERS = [LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT]
 
-# Each project: the solution folder, the name, the nmake target (None: navigation only), the file
-# the target produces in the bin folder of the build (an exe is also the debugger's command), the
-# source roots, source path prefixes to leave out, extra defines, extra include folders.
+# Each project: the solution folder, the name, the build.cmd target (None: navigation only), the
+# source roots, source path prefixes to leave out, and the target whose compile flags give the
+# project's defines and include folders (None: the project's own target, or the first build of
+# the files). The target, its output file (the debugger's command) and the flags come from
+# targets.py, the build description.
 PROJECTS = [
-    (LIB, 'BSLib', None, None, ['JMX_Library/BSLib'], [], [], []),
-    (LIB, 'BSNet', None, None, ['JMX_Library/BSNet'], [], [], []),
-    (LIB, 'EngineCommon', None, None, ['JMX_Library/EngineCommon'], [], [], []),
-    (LIB, 'GFXFileManager', 'gfxfilemanager', 'GFXFileManager.dll',
+    (LIB, 'BSLib', None, ['JMX_Library/BSLib'], [], None),
+    (LIB, 'BSNet', None, ['JMX_Library/BSNet'], [], None),
+    (LIB, 'EngineCommon', None, ['JMX_Library/EngineCommon'], [], None),
+    (LIB, 'GFXFileManager', 'gfxfilemanager',
      [('JMX_Library/gfx/GFXFileManager', 'DLL'), ('JMX_Library/GFXFileManager', 'Interface')],
-     [], [], []),
-    (LIB, 'gfxmainframe', None, None, ['JMX_Library/gfx/gfxmainframe'], [], ['SRO_CLIENT'],
-     CLIENT_INCLUDES),
-    (LIB, 'NavMesh_new', None, None, ['JMX_Library/NavMesh_new'], [], [], []),
-    (LIB, 'ThirdParty', None, None, ['ThirdParty'], [], [], []),
-    (FW, 'ClientNet', None, None, ['Common/Framework'], [], ['SRO_CLIENT'], CLIENT_INCLUDES),
-    (FW, 'ServerFramework', 'all', None, ['JMX_ServerFramework'], [], [], []),
-    (COMMON, 'AgentServer', 'agent', 'AgentServer.exe', ['JMX_CommonServers/AgentServer'],
-     [], [], []),
-    (COMMON, 'DownloadServer', 'download', 'DownloadServer.exe',
-     ['JMX_CommonServers/DownloadServer'], [], [], []),
-    (COMMON, 'FarmManager', 'farm', 'FarmManager.exe', ['JMX_CommonServers/FarmManager'],
-     [], [], []),
-    (COMMON, 'GatewayServer', 'gateway', 'GatewayServer.exe',
-     ['JMX_CommonServers/GatewayServer'], [], [], []),
-    (COMMON, 'GlobalManager', 'global', 'GlobalManager.exe', ['JMX_CommonServers/GlobalManager'],
-     [], [], []),
-    (COMMON, 'MachineManager', 'machine', 'MachineManager.exe',
-     ['JMX_CommonServers/MachineManager'], [], [], []),
-    (CONTENTS, 'SR_GameServer', 'gameserver', 'SR_GameServer.exe',
-     ['SilkroadOnline/Server/SR_GameServer'], ['SilkroadOnline/Server/SR_GameServer/Quest/'],
-     [], []),
-    (CONTENTS, 'SR_Quest', None, None, ['SilkroadOnline/Server/SR_GameServer/Quest'], [], [], []),
-    (CONTENTS, 'SR_ShardManager', 'shard', 'SR_ShardManager.exe',
-     ['SilkroadOnline/Server/SR_ShardManager'], [], [], []),
-    (CONTENTS, 'ServerCommon', None, None, ['SilkroadOnline/Server/ServerCommon'], [], [], []),
-    (CLIENT, 'Client', 'client', 'sro_client.exe', ['SilkroadOnline/Client/client'], [],
-     ['SRO_CLIENT'], CLIENT_INCLUDES),
-    (CLIENT, 'Landscape', None, None, ['SilkroadOnline/Client/Landscape'], [], ['SRO_CLIENT'],
-     CLIENT_INCLUDES),
-    (CLIENT, 'Launcher', 'launcher', 'Silkroad.exe', ['SilkroadOnline/Client/Launcher'], [],
-     ['AUTOFILEMANAGER_LAUNCHER', 'BS_LINKS_MFC'], LAUNCHER_INCLUDES),
+     [], None),
+    (LIB, 'gfxmainframe', None, ['JMX_Library/gfx/gfxmainframe'], [], 'client'),
+    (LIB, 'NavMesh_new', None, ['JMX_Library/NavMesh_new'], [], None),
+    (LIB, 'ThirdParty', None, ['ThirdParty'], [], None),
+    (FW, 'ClientNet', None, ['Common/Framework'], [], 'client'),
+    (FW, 'ServerFramework', 'all', ['JMX_ServerFramework'], [], None),
+    (COMMON, 'AgentServer', 'agent', ['JMX_CommonServers/AgentServer'], [], None),
+    (COMMON, 'DownloadServer', 'download', ['JMX_CommonServers/DownloadServer'], [], None),
+    (COMMON, 'FarmManager', 'farm', ['JMX_CommonServers/FarmManager'], [], None),
+    (COMMON, 'GatewayServer', 'gateway', ['JMX_CommonServers/GatewayServer'], [], None),
+    (COMMON, 'GlobalManager', 'global', ['JMX_CommonServers/GlobalManager'], [], None),
+    (COMMON, 'MachineManager', 'machine', ['JMX_CommonServers/MachineManager'], [], None),
+    (CONTENTS, 'SR_GameServer', 'gameserver', ['SilkroadOnline/Server/SR_GameServer'],
+     ['SilkroadOnline/Server/SR_GameServer/Quest/'], None),
+    (CONTENTS, 'SR_Quest', None, ['SilkroadOnline/Server/SR_GameServer/Quest'], [],
+     'gameserver'),
+    (CONTENTS, 'SR_ShardManager', 'shard', ['SilkroadOnline/Server/SR_ShardManager'], [], None),
+    (CONTENTS, 'ServerCommon', None, ['SilkroadOnline/Server/ServerCommon'], [], 'shard'),
+    (CLIENT, 'Client', 'client', ['SilkroadOnline/Client/client'], [], None),
+    (CLIENT, 'Landscape', None, ['SilkroadOnline/Client/Landscape'], [], 'client'),
+    (CLIENT, 'Launcher', 'launcher', ['SilkroadOnline/Client/Launcher'], [], None),
 ]
 
-# The Rust certification / billing server: a Makefile project that runs cargo (on PATH).
+
+def build_description():
+    """The FAST configuration of targets.py (tools\\gen_ninja.py reads it)."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import gen_ninja
+    b, _ = gen_ninja.describe([('FAST', '1'), ('DXSDK_LIB', '')])
+    return b
+
+
+def reachable(b, name):
+    """The compiles (source, object, command) a target or alias builds, in build order."""
+    seen, stack = set(), [name]
+    while stack:
+        t = stack.pop()
+        if t in b.aliases:
+            stack += b.aliases[t]
+            continue
+        e = b.edges.get(t.lower())
+        if e is None or t.lower() in seen:
+            continue
+        seen.add(t.lower())
+        stack += e['ins']
+    return [c for c in b.compiles if c[1].lower() in seen]
+
+
+def project_settings(b, target, roots, flags_from):
+    """(output file, extra defines, extra include folders) of a project from targets.py."""
+    output = None
+    if target:
+        if target not in b.aliases:
+            sys.exit('%s is no target of targets.py' % target)
+        outs = b.aliases[target]
+        if len(outs) == 1 and outs[0].lower().endswith(('.exe', '.dll')):
+            output = os.path.basename(outs[0])
+    paths = [(r[0] if isinstance(r, tuple) else r).replace('/', '\\') + '\\' for r in roots]
+    source = flags_from or target
+    compiles = reachable(b, source) if source else b.compiles
+    cmd = next((c[2] for c in compiles if c[0].startswith(tuple(paths))), None)
+    if cmd is None:
+        cmd = next((c[2] for c in b.compiles if c[0].startswith(tuple(paths))), '')
+    base_defs = set(DEFINES.split(';'))
+    base_incs = {'.', 'JMX_Library', 'JMX_ServerFramework', 'JMX_CommonServers'}
+    defines, includes = [], []
+    for w in cmd.split():
+        if w.startswith('/D') and w[2:] not in base_defs:
+            defines.append(w[2:].replace('\\"', '&quot;'))
+        elif w.startswith('/I') and w[2:] not in base_incs:
+            includes.append('$(RepoRoot)' + w[2:])
+    return output, defines, includes
+
+
+# The Rust certification / billing server: an MSBuild Makefile project that runs cargo (on PATH).
 CERT_FOLDER, CERT_NAME, CERT_ROOT = TOOLS, 'CertificationServer', 'tools/CertificationServer'
 
 # The two configurations: name, the macro build.cmd gets before the target, the build folder,
@@ -254,19 +288,20 @@ def project_items(out, found):
     out.append('</Project>')
 
 
-def vcxproj(folder, name, target, output, roots, exclude, defines, includes):
+def vcxproj(b, folder, name, target, roots, exclude, flags_from):
     found = items(roots, exclude)
+    output, defines, includes = project_settings(b, target, roots, flags_from)
     inc = ';'.join(['$(OpenVsroIncludes)'] + includes)
     defs = ';'.join(['$(OpenVsroDefines)'] + defines + ['$(NMakePreprocessorDefinitions)'])
 
     out = []
     if target:
-        comment = ['<!-- %s (%s): "nmake %s" of the repository Makefile, driven from the IDE.'
+        comment = ['<!-- %s (%s): "build.cmd %s" of the repository (targets.py), driven from the IDE.'
                    % (name, folder, target),
                    '     ConfigurationType "Makefile" means the IDE never compiles anything itself - it runs',
                    '     build.cmd, which puts the portable VC++ 2005 SP1 toolchain on PATH first.']
     else:
-        comment = ['<!-- %s (%s): for navigation and IntelliSense only. Its code has no nmake target of'
+        comment = ['<!-- %s (%s): for navigation and IntelliSense only. Its code has no build target of'
                    % (name, folder),
                    '     its own: the exes that use it compile it, so the project is not part of the',
                    '     solution build.']
@@ -364,15 +399,15 @@ def filters(name, found):
 def props():
     out = []
     out.append('<?xml version="1.0" encoding="utf-8"?>')
-    out.append('<!-- Settings every ide\\*.vcxproj shares. The build itself is the repository\'s nmake build:')
-    out.append('     these are Makefile ("NMake") projects, so the IDE only runs build.cmd and uses the values')
+    out.append('<!-- Settings every ide\\*.vcxproj shares. The build itself is the repository\'s build (targets.py):')
+    out.append('     these are MSBuild Makefile projects, so the IDE only runs build.cmd and uses the values')
     out.append('     below for navigation and IntelliSense. Written by tools\\gen_ide_projects.py. -->')
     out.append('<Project ToolsVersion="4.0" '
                'xmlns="http://schemas.microsoft.com/developer/msbuild/2003">')
     out.append('  <PropertyGroup>')
     out.append("    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\\'))</RepoRoot>")
     out.append('    <OpenVsroBuild>"$(RepoRoot)build.cmd"</OpenVsroBuild>')
-    out.append('    <!-- CFLAGS of the Makefile, without the code generation switches. -->')
+    out.append('    <!-- CFLAGS of targets.py, without the code generation switches. -->')
     out.append('    <OpenVsroDefines>%s</OpenVsroDefines>' % DEFINES)
     out.append('    <OpenVsroIncludes>%s</OpenVsroIncludes>' % ';'.join(INCLUDES))
     out.append('  </PropertyGroup>')
@@ -393,10 +428,10 @@ def solution():
     for folder in SOLUTION_FOLDERS:
         out.append('Project("%s") = "%s", "%s", "%s"' % (FOLDER_TYPE, folder, folder, guid(folder)))
         out.append('EndProject')
-    # The built projects depend on each other in a chain, so the IDE runs one nmake at a time:
-    # several nmake runs at once would compile the shared libraries (BSLib, BSNet,
-    # ServerFramework) into the same object files together. nmake itself compiles in parallel
-    # (/MP).
+    # The built projects depend on each other in a chain, so the IDE runs one build at a time:
+    # several builds at once would compile the shared libraries (BSLib, BSNet, ServerFramework)
+    # into the same object files together (and share Ninja's log). The build itself compiles in
+    # parallel.
     previous = None
     for _, name, built in projects:
         out.append('Project("%s") = "%s", "ide\\%s.vcxproj", "%s"'
@@ -411,7 +446,7 @@ def solution():
     out.append('Project("%s") = "Solution Items", "Solution Items", "%s"'
                % (FOLDER_TYPE, guid('Solution Items')))
     out.append('\tProjectSection(SolutionItems) = preProject')
-    for f in ('Makefile', 'README.md', 'build.cmd', 'tools\\setup.ps1',
+    for f in ('targets.py', 'README.md', 'build.cmd', 'tools\\setup.ps1',
               'tools\\gen_ide_projects.py', 'toolchain\\env.cmd'):
         out.append('\t\t%s = %s' % (f, f))
     out.append('\tEndProjectSection')
@@ -451,8 +486,9 @@ def main():
     props()
     total = 0
     names = []
+    b = build_description()
     for project in PROJECTS:
-        found = vcxproj(*project)
+        found = vcxproj(b, *project)
         filters(project[1], found)
         total += len(found)
         names.append(project[1])
