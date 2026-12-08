@@ -147,7 +147,7 @@ Write-Head 'toolchain\local.cmd'
 $lines = New-Object System.Collections.ArrayList
 [void]$lines.Add('@echo off')
 [void]$lines.Add('rem Written by tools\setup.ps1. Machine specific, never committed.')
-[void]$lines.Add('rem toolchain\env.cmd calls this file, so nmake and the IDE projects see the values.')
+[void]$lines.Add('rem toolchain\env.cmd calls this file, so build.cmd and the IDE projects see the values.')
 if ($sdk)         { [void]$lines.Add('set "DXSDK_LIB=%~dp0dxsdk\Lib\x86"') }
 if ($clientRes)   { [void]$lines.Add("set `"CLIENT_RES=$clientRes`"") }
 if ($launcherRes) { [void]$lines.Add("set `"LAUNCHER_RES=$launcherRes`"") }

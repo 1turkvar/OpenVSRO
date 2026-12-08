@@ -1,6 +1,6 @@
 # Builds the server executables, the launcher, the client and GFXFileManager.dll on every push to
-# master (and on demand) with the repository's portable VC++ 2005 SP1 toolchain (build.cmd: the
-# Makefile through Ninja, toolchain/fetch_ninja.ps1), and the Rust
+# master (and on demand) with the repository's portable VC++ 2005 SP1 toolchain (build.cmd: targets.py
+# through Ninja, toolchain/fetch_ninja.ps1), and the Rust
 # certification / billing server (tools/CertificationServer) with cargo, uploads them as
 # workflow artifacts and publishes them as a release (vX.Y.Z, the patch number of the highest
 # existing version + 1; one asset per file, no PDBs) when every build succeeded.

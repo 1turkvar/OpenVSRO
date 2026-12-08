@@ -2,7 +2,7 @@
 
 Usage: python -I tools/copy_pe_resources.py <input.exe> <output.res>
 
-Used by "nmake launcher LAUNCHER_RES=<Silkroad.exe>": the repository keeps no launcher .rc (no
+Used by "build.cmd launcher LAUNCHER_RES=<Silkroad.exe>": the repository keeps no launcher .rc (no
 original data is stored here), so the dialogs, bitmaps, icons and string tables come from the
 user's own copy of the launcher at build time. RT_MANIFEST is left out (the build embeds its own
 manifest with mt.exe).

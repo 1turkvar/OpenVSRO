@@ -6,7 +6,7 @@ or any other server module that links the security layer:
 
     py tools\gen_security_constants.py <path to GatewayServer.exe> [output .inl]
 
-Without an output path it writes SecurityConstants.inl, which `nmake SECURITY_CONSTANTS=1`
+Without an output path it writes SecurityConstants.inl, which `build.cmd SECURITY_CONSTANTS=1`
 compiles in instead of the vSRO preset.
 
 Where the values are (addresses of the vSRO GatewayServer.exe):
