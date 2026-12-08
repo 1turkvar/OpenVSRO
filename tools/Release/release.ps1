@@ -63,9 +63,9 @@ Write-Host "release $Version from private $($Head.Substring(0, 8))$(if ($Dirty) 
 if (-not $NoBuild) {
     $Targets = 'servers gameserver'
     if ($Clean) { $Targets = "clean $Targets" }
-    Write-Host "nmake $Targets"
+    Write-Host "build.cmd $Targets"
     if (-not $DryRun) {
-        & cmd /c "cd /d `"$Root`" && call toolchain\env.cmd && nmake /nologo $Targets"
+        & cmd /c "cd /d `"$Root`" && build.cmd $Targets"
         if ($LASTEXITCODE) { throw 'build failed' }
     }
 }
