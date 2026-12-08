@@ -2,6 +2,7 @@
 #include <mmsystem.h>                           // timeGetTime
 #include <dbghelp.h>                            // MINIDUMP_EXCEPTION_INFORMATION (before BSDebug.h)
 #include "BSLib/BSDebug.h"                      // BSDebugSet*, BSDebugOutput, BSDebugLoadDbgHelp, g_pfnMiniDumpWriteDump
+#include "BSLib/CrashReport.h"                  // not in the original: CrashReport_Configure / _SubmitCrashDump
 #include "BSLib/PoolStl.h"                      // LString
 #include "EngineCommon/MemPoolManager.h"        // g_MemPoolManager
 #include "gfx/gfxmainframe/FrameTime.h"         // g_dwFrameTime, InitFrameTime
@@ -96,6 +97,8 @@ static char       s_cDumpTag = 'N';             // 0x00EC2454 dump file name tag
 static const char* s_pszBuildInfo = "Build(exe) : [2000-00-00] [00:00:00]";
 // 0x00EECD1C: the debug-log lines BSDebugOutput produced (newest last).
 static CLockedQueue<SLogEntry*> s_logQueue;
+
+static void ConfigureCrashReport();             // not in the original (below, with the crash filter)
 
 // --- the BSLib hooks ------------------------------------------------------------------------------------
 // 0x830DA0: the BSLib assert callback. Logs the assert and, unless the developer mode runs windowed,
@@ -223,6 +226,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
     s_dwStartTime = timeGetTime();
     GetLocalTime(&s_stStartTime);
     SetUnhandledExceptionFilter(TopLevelExceptionFilter);
+    ConfigureCrashReport();     // not in the original
     BSDebugSetAssertCallback(AssertFailHandler);
     if ( g_bDevMode )
         BSDebugSetFlags(0x512, 0x52A);
@@ -332,6 +336,32 @@ static errno_t GetDumpDirectory(char* pszOut, rsize_t cbOut)
     return strcat_s(pszOut, cbOut, "Dump\\");
 }
 
+// Not in the original: crash reporting (BSLib/CrashReport.h), opt-in and off by default because a
+// client dump holds player data. <exe dir>\Setting\CrashReport.ini:
+//     [CrashReport]
+//     URL=https://host/api/<project>/minidump/?sentry_key=<key>
+//     Environment=production
+// No file or an empty URL: nothing is sent, as in the original.
+static void ConfigureCrashReport()
+{
+    char szDir[MAX_PATH];
+    DWORD n = GetModuleFileNameA(NULL, szDir, MAX_PATH);
+    if ( n == 0 || n >= MAX_PATH )
+        return;
+    while ( n > 0 && szDir[n - 1] != '\\' )
+        --n;
+    szDir[n] = '\0';
+    char szIni[MAX_PATH];
+    if ( sprintf_s(szIni, MAX_PATH, "%sSetting\\CrashReport.ini", szDir) < 0 )
+        return;
+    char szURL[2048];
+    char szEnvironment[64];
+    GetPrivateProfileStringA("CrashReport", "URL", "", szURL, sizeof(szURL), szIni);
+    GetPrivateProfileStringA("CrashReport", "Environment", "", szEnvironment, sizeof(szEnvironment),
+                             szIni);
+    CrashReport_Configure(szURL, "sro_client", szEnvironment, szDir);
+}
+
 // 0x832110
 LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
 {
@@ -419,6 +449,10 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
     WriteFile(hFile, strInfo.c_str(), (DWORD)strInfo.size(), &dwWritten, NULL);
     WriteFile(hFile, &dwInfoOffset, 4, &dwWritten, NULL);
     CloseHandle(hFile);
+
+    // Not in the original: with a Setting\CrashReport.ini URL the dump is sent (at most 10 s;
+    // otherwise at the next start). Nothing without it.
+    CrashReport_SubmitCrashDump(szFileName);
 
     // 4. hand the dump to the error reporter
     char szSender[512];
