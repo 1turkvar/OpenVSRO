@@ -10,7 +10,12 @@
 # (OPENVSRO_RELEASE=openvsro@vX.Y.Z). Each build job uploads its exes / DLL with their PDBs
 # (build/bin, never release assets) to the symbol endpoint of the crash intake: the repository
 # secrets KESTREL_SYMBOLS_URL and KESTREL_UPLOAD_TOKEN; without them (forks) the step is skipped.
-# The minidump URL is not compiled in: the server admin puts it into Server.cfg (CrashReportURL).
+# Crash reporting is on by default: the build jobs compile the intake's minidump URL in
+# (CRASH_REPORT_URL from the secret KESTREL_MINIDUMP_URL), the certification job the Sentry DSN
+# (OPENVSRO_SENTRY_DSN from the secret KESTREL_DSN). The secrets reach the steps only through env
+# and are trimmed and masked, never echoed; without them (forks) nothing is compiled in.
+# Server.cfg CrashReportURL, Setting\CrashReport.ini URL= and Certification.xml CrashReportDsn
+# override it per installation ("off" turns it off).
 #
 # No key is compiled in: the servers read the silk data and _CertifyUser keys from Server.cfg
 # (docs/INSTALL.md, step 7) and the pack file key of the launcher and the client is built in, so
@@ -160,6 +165,21 @@ jobs:
           path: dxsdk
           key: ${{ env.DXSDK_CACHE }}
           fail-on-cache-miss: true
+      # The crash intake's minidump URL, compiled in as the default of every program
+      # (targets.py CRASH_REPORT_URL, read by build.cmd from the environment): trimmed of stray
+      # line breaks / spaces, masked, passed on through GITHUB_ENV; never echoed.
+      - name: Crash report URL
+        shell: bash
+        env:
+          KESTREL_MINIDUMP_URL: ${{ secrets.KESTREL_MINIDUMP_URL }}
+        run: |
+          url=$(printf %s "$KESTREL_MINIDUMP_URL" | tr -d '\r\n ')
+          if [ -z "$url" ]; then
+            echo "No KESTREL_MINIDUMP_URL secret: no crash report URL compiled in."
+            exit 0
+          fi
+          echo "::add-mask::$url"
+          echo "CRASH_REPORT_URL=$url" >> "$GITHUB_ENV"
       - name: build.cmd ${{ matrix.target }}
         shell: cmd
         run: |
@@ -176,10 +196,15 @@ jobs:
           KESTREL_SYMBOLS_URL: ${{ secrets.KESTREL_SYMBOLS_URL }}
           FILES: ${{ matrix.files }}
         run: |
-          if [ -z "$KESTREL_UPLOAD_TOKEN" ] || [ -z "$KESTREL_SYMBOLS_URL" ]; then
+          # trimmed: a stray line break in a secret must not break the URL or the header
+          token=$(printf %s "$KESTREL_UPLOAD_TOKEN" | tr -d '\r\n ')
+          url=$(printf %s "$KESTREL_SYMBOLS_URL" | tr -d '\r\n ')
+          if [ -z "$token" ] || [ -z "$url" ]; then
             echo "No KESTREL_UPLOAD_TOKEN / KESTREL_SYMBOLS_URL secret: symbol upload skipped."
             exit 0
           fi
+          echo "::add-mask::$token"
+          echo "::add-mask::$url"
           status=0
           for f in $FILES; do
             pdb="${f%.*}.pdb"
@@ -189,9 +214,12 @@ jobs:
               continue
             fi
             echo "Uploading $f and $pdb"
-            curl -sS --fail --retry 3 --max-time 600 -o /dev/null \
-                 -H "Authorization: Bearer $KESTREL_UPLOAD_TOKEN" \
-                 -F "file=@$pdb" -F "file=@$f" "$KESTREL_SYMBOLS_URL" || status=1
+            code=$(curl --fail-with-body -sS --retry 3 --max-time 600 -o /dev/null \
+                        -w '%{http_code}' -H "Authorization: Bearer $token" \
+                        -F "file=@$pdb" -F "file=@$f" "$url") || {
+              echo "::warning::symbol upload failed for $f (HTTP ${code:-000})"
+              status=1
+            }
           done
           exit $status
       - uses: actions/upload-artifact@v4
@@ -203,7 +231,10 @@ jobs:
   # The certification / billing server (tools/CertificationServer, Rust): the runner's stable
   # MSVC toolchain, the locked dependency versions, the unit and loopback tests (the tests against
   # the original binaries are ignored by default).
+  # Crash reporting: the Sentry DSN (secret KESTREL_DSN) and the release are compiled in
+  # (option_env! in src/crash_report.rs).
   certification:
+    needs: [version]
     runs-on: windows-2022
     defaults:
       run:
@@ -217,6 +248,21 @@ jobs:
             ~/.cargo/git
             tools/CertificationServer/target
           key: cargo-${{ hashFiles('tools/CertificationServer/Cargo.lock') }}
+      # trimmed of stray line breaks / spaces, masked, passed on through GITHUB_ENV; never echoed
+      - name: Crash report DSN and release
+        shell: bash
+        env:
+          KESTREL_DSN: ${{ secrets.KESTREL_DSN }}
+          NEXT: ${{ needs.version.outputs.tag }}
+        run: |
+          echo "OPENVSRO_RELEASE=openvsro@$NEXT" >> "$GITHUB_ENV"
+          dsn=$(printf %s "$KESTREL_DSN" | tr -d '\r\n ')
+          if [ -z "$dsn" ]; then
+            echo "No KESTREL_DSN secret: no crash report DSN compiled in."
+            exit 0
+          fi
+          echo "::add-mask::$dsn"
+          echo "OPENVSRO_SENTRY_DSN=$dsn" >> "$GITHUB_ENV"
       - name: cargo test
         run: cargo test --release --locked
       - name: cargo build
@@ -259,11 +305,15 @@ jobs:
             echo "bitmaps and icons are copied from your own originals in a local build, CLIENT_RES /"
             echo "LAUNCHER_RES)."
             echo
-            echo "Crash reporting (not in the originals): with a \`CrashReportURL\` line in the \`Common\`"
-            echo "block of Server.cfg the servers send the minidumps of crashes and asserts (one per assert"
-            echo "site per 10 minutes) to that Sentry / Breakpad compatible minidump URL, as release"
-            echo "\`openvsro@$next\`; without the line nothing is sent. The client sends nothing unless"
-            echo "Setting\\CrashReport.ini sets a URL (opt-in: its dumps hold player data). See"
-            echo "docs/INSTALL.md, \"Crash reports\"."
+            echo "Crash reporting is on by default (not in the originals): the servers, sro_client.exe,"
+            echo "Silkroad.exe and CertificationServer.exe send their crashes to the OpenVSRO developers"
+            echo "(release \`openvsro@$next\`): the C++ programs a minidump of crashes and asserts (one per"
+            echo "assert site per 10 minutes; threads, stacks, part of the process memory - for the client"
+            echo "this can include character and account data), the certification server the message and"
+            echo "stack of a panic. To turn it off: servers"
+            echo "\`CrashReportURL \"off\"\` in the \`Common\` block of Server.cfg; client and launcher"
+            echo "\`URL=off\` in the \`[CrashReport]\` section of Setting\\CrashReport.ini; certification server"
+            echo "\`<CrashReportDsn>off</CrashReportDsn>\` in Certification.xml. See docs/INSTALL.md,"
+            echo "\"Crash reports\"."
           } > notes.md
           gh release create "$next" dist/* --target "$GITHUB_SHA" --title "$next" --notes-file notes.md
