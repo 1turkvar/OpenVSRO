@@ -7,6 +7,7 @@
     installation and no hard-coded path is involved:
 
       1. toolchain\msvc8sp1   the portable VC++ 2005 SP1 compiler (toolchain\fetch_msvc8.ps1)
+         toolchain\ninja      the Ninja build tool build.cmd runs (toolchain\fetch_ninja.ps1)
       2. toolchain\dxsdk      a directory junction to your DirectX SDK install (the client link
                               needs d3d9.lib / d3dx9.lib / dsound.lib / ddraw.lib / dxguid.lib;
                               the headers are already in ThirdParty\DirectX)
@@ -29,7 +30,8 @@
     file is optional; whatever is found is used.
 
 .PARAMETER SkipToolchain
-    Do not download the compiler, even when toolchain\msvc8sp1 is missing.
+    Do not download the compiler or Ninja, even when toolchain\msvc8sp1 / toolchain\ninja is
+    missing.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\setup.ps1
@@ -76,6 +78,18 @@ if (Test-Path $cl) {
     & (Join-Path $toolchain 'fetch_msvc8.ps1')
     if (-not (Test-Path $cl)) { throw 'the toolchain download did not produce VC\bin\cl.exe' }
     Write-Good 'toolchain\msvc8sp1 fetched'
+}
+
+Write-Head 'Ninja build tool (build.cmd)'
+$ninja = Join-Path $toolchain 'ninja\ninja.exe'
+if (Test-Path $ninja) {
+    Write-Good 'toolchain\ninja is present'
+} elseif ($SkipToolchain) {
+    Write-Skip 'toolchain\ninja is missing (-SkipToolchain)'
+} else {
+    & (Join-Path $toolchain 'fetch_ninja.ps1')
+    if (-not (Test-Path $ninja)) { throw 'the Ninja download did not produce ninja.exe' }
+    Write-Good 'toolchain\ninja fetched'
 }
 
 # ---------------------------------------------------------------- 2. the DirectX SDK
