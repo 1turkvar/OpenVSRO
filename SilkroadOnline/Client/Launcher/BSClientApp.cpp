@@ -15,6 +15,7 @@
 #include "GFXFileManager/GFXFileManager.h"
 #include "Launcher/LauncherConfig.h"
 #include "BSLib/PoolStl.h"
+#include "BSLib/CrashReport.h"      // not in the original
 
 CBSClientApp theApp;
 
@@ -24,6 +25,41 @@ BEGIN_MESSAGE_MAP(CBSClientApp, CWinApp)
     ON_COMMAND(ID_HELP, &CWinApp::OnHelp)
 END_MESSAGE_MAP()
 
+// Not in the original: crash reporting (BSLib/CrashReport.h), on by default, configured like the
+// client's: <exe dir>\Setting\CrashReport.ini (optional, shared with sro_client)
+//     [CrashReport]
+//     URL=off                  (or another minidump URL)
+//     Environment=production
+// No file or no URL: the URL compiled into the build (CI builds: the project's intake; local
+// builds without CRASH_REPORT_URL: off). URL=off or URL=0: nothing is sent, as in the original.
+static void ConfigureCrashReport()
+{
+    char szDir[MAX_PATH];
+    DWORD n = GetModuleFileNameA(NULL, szDir, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH)
+        return;
+    while (n > 0 && szDir[n - 1] != '\\')
+        --n;
+    szDir[n] = '\0';
+    char szIni[MAX_PATH];
+    if (sprintf_s(szIni, MAX_PATH, "%sSetting\\CrashReport.ini", szDir) < 0)
+        return;
+    char szURL[2048];
+    char szEnvironment[64];
+    GetPrivateProfileStringA("CrashReport", "URL", "", szURL, sizeof(szURL), szIni);
+    GetPrivateProfileStringA("CrashReport", "Environment", "", szEnvironment, sizeof(szEnvironment),
+                             szIni);
+    CrashReport_Configure(szURL, "Silkroad", szEnvironment, szDir);
+}
+
+// Not in the original: the launcher writes no dump of its own; a crash is reported and then
+// handled as before (the system's default handling).
+static LONG WINAPI LauncherCrashFilter(EXCEPTION_POINTERS* pExceptionInfo)
+{
+    CrashReport_SubmitException(pExceptionInfo);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 CBSClientApp::CBSClientApp()
 {
     m_pMediaPk2 = NULL;
@@ -31,6 +67,8 @@ CBSClientApp::CBSClientApp()
 
 BOOL CBSClientApp::InitInstance()
 {
+    ConfigureCrashReport();                             // not in the original
+    SetUnhandledExceptionFilter(LauncherCrashFilter);   // not in the original
     AfxEnableControlContainer();
     srand((unsigned int)time(NULL));
 
