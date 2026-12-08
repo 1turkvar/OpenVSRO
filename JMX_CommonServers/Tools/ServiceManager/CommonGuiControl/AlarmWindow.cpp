@@ -315,5 +315,5 @@ void CAlarmWindow::SetItemTextToList(int index, int column, const char* format, 
     item.iSubItem = column;
     item.pszText = text;
     item.cchTextMax = static_cast<int>(strlen(text));
-    SendMessageA(m_list, LVM_SETITEMTEXTA, index, reinterpret_cast<LPARAM>(&item));
+    SendMessageA(m_list, LVM_SETITEMA, 0, reinterpret_cast<LPARAM>(&item));
 }

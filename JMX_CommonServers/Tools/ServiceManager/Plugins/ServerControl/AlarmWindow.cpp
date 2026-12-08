@@ -52,7 +52,7 @@ static LRESULT ListView_SetItemTextF(HWND hList, int nItem, int nSubItem, const 
     item.iSubItem = nSubItem;
     item.pszText = szText;
     item.cchTextMax = (int)strlen(szText);
-    return SendMessageA(hList, LVM_SETITEMTEXTA, nItem, (LPARAM)&item);
+    return SendMessageA(hList, LVM_SETITEMA, 0, (LPARAM)&item);
 }
 
 // 0x10001000
