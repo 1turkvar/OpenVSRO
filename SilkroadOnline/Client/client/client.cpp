@@ -336,12 +336,13 @@ static errno_t GetDumpDirectory(char* pszOut, rsize_t cbOut)
     return strcat_s(pszOut, cbOut, "Dump\\");
 }
 
-// Not in the original: crash reporting (BSLib/CrashReport.h), opt-in and off by default because a
-// client dump holds player data. <exe dir>\Setting\CrashReport.ini:
+// Not in the original: crash reporting (BSLib/CrashReport.h), on by default. <exe dir>\Setting// CrashReport.ini (optional, shared with the launcher):
 //     [CrashReport]
-//     URL=https://host/api/<project>/minidump/?sentry_key=<key>
+//     URL=off                  (or another minidump URL, e.g.
+//                               https://host/api/<project>/minidump/?sentry_key=<key>)
 //     Environment=production
-// No file or an empty URL: nothing is sent, as in the original.
+// No file or no URL: the URL compiled into the build (CI builds: the project's intake; local
+// builds without CRASH_REPORT_URL: off). URL=off or URL=0: nothing is sent, as in the original.
 static void ConfigureCrashReport()
 {
     char szDir[MAX_PATH];
@@ -450,8 +451,8 @@ LONG WINAPI TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo)
     WriteFile(hFile, &dwInfoOffset, 4, &dwWritten, NULL);
     CloseHandle(hFile);
 
-    // Not in the original: with a Setting\CrashReport.ini URL the dump is sent (at most 10 s;
-    // otherwise at the next start). Nothing without it.
+    // Not in the original: crash reporting (CrashReport.h) sends the dump (at most 10 s;
+    // otherwise at the next start). Nothing when it is off.
     CrashReport_SubmitCrashDump(szFileName);
 
     // 4. hand the dump to the error reporter
