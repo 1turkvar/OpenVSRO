@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of ModulePatch.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatch.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatchWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleTreeWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileDirectoryWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileGroupListWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileListWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\VersionCheck.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatch.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatchWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleTreeWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileDirectoryWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileGroupListWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileListWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\VersionCheck.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatch.rc" />
+  </ItemGroup>
+</Project>

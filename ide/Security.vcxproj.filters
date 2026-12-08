@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of Security.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\MainWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\Security.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\SecurityDescriptionWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserPropertyDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserSecurityGroupWindow.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\Security.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\SecurityDescriptionWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserPropertyDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserSecurityGroupWindow.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Security\Security.rc" />
+  </ItemGroup>
+</Project>

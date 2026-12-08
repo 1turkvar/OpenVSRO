@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of ConcurrentUserLog.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\ConcurrentUserLog.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\MainWindow.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\ConcurrentUserLog.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\resource.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\ConcurrentUserLog.rc" />
+  </ItemGroup>
+</Project>

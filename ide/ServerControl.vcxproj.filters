@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of ServerControl.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\AlarmWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ArchitectureView.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ChangeShardDataWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControl.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControlWindow.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\AlarmWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ArchitectureView.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ChangeShardDataWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControl.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControlWindow.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControl.rc" />
+  </ItemGroup>
+</Project>

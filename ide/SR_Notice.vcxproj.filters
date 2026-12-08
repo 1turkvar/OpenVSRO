@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of SR_Notice.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\MainWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\SR_Notice.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\SR_Notice.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\SR_Notice.rc" />
+  </ItemGroup>
+</Project>

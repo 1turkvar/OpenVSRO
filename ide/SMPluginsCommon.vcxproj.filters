@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of SMPluginsCommon.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\ComboUtil.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\LineParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\MassiveString.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser2.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\LineParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser2.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.h" />
+  </ItemGroup>
+</Project>

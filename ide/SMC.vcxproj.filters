@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of SMC.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Framework">
+      <UniqueIdentifier>{D5C35216-FFE3-5B92-A9B2-D5707FFC8C86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SMC">
+      <UniqueIdentifier>{DDA991A9-1D62-5158-A516-97E0A3CE7C9C}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp"><Filter>Framework</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\FrameWindow.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\LoginDlg.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\LogWindow.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\ServerArchitecture.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMCSetting.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMNet.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMProcess.cpp"><Filter>SMC</Filter></ClCompile>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\WinMain.cpp"><Filter>SMC</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\ISMNet.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\ISMPlugin.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\ISMServerArchitecture.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\SMCSetting.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\TabItem.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.h"><Filter>Framework</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\FrameWindow.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\LoginDlg.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\LogWindow.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\resource.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\ServerArchitecture.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMNet.h"><Filter>SMC</Filter></ClInclude>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMProcess.h"><Filter>SMC</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\SMC\SMC.rc"><Filter>SMC</Filter></None>
+  </ItemGroup>
+</Project>

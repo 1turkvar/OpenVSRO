@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of SR_Scheduler.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\MainWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleControler.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleData.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleLog.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\SR_Scheduler.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleControler.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleData.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleLog.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\SR_Scheduler.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\SR_Scheduler.rc" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,119 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- SR_UserEdit (ServiceManager): "build.cmd smc_useredit" of the repository (targets.py), driven from the IDE.
+     ConfigurationType "Makefile" means the IDE never compiles anything itself - it runs
+     build.cmd, which puts the portable VC++ 2005 SP1 toolchain on PATH first.
+     Written by tools\gen_ide_projects.py; run it again after adding or removing files. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{EB1FCD47-37C0-57EC-B726-A0BC5ED341ED}</ProjectGuid>
+    <ProjectName>SR_UserEdit</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="OpenVSRO.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>$(RepoRoot)build\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>$(OpenVsroBuild) smc_useredit</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(OpenVsroBuild) clean smc_useredit</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>$(OpenVsroBuild) clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(RepoRoot)build\bin\SR_UserEdit.dll</NMakeOutput>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);BSNET_MSG_EXCEPTIONS;BSNET_WININET_SLOT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes)</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <OutDir>$(RepoRoot)build\fast\bin\</OutDir>
+    <IntDir>$(RepoRoot)build\obj\ide\$(ProjectName)\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>$(OpenVsroBuild) FAST=1 smc_useredit</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(OpenVsroBuild) FAST=1 clean smc_useredit</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>$(OpenVsroBuild) FAST=1 clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(RepoRoot)build\fast\bin\SR_UserEdit.dll</NMakeOutput>
+    <NMakePreprocessorDefinitions>$(OpenVsroDefines);BSNET_MSG_EXCEPTIONS;BSNET_WININET_SLOT;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OpenVsroIncludes)</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharAttrWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharItemWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharNameChangeWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPKWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPositionWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTimedJobWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTrijobWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ChestGoldDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\DialogControls.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GameRefData.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildItemWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildMemberNickWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemChooseDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemEditDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemMagOptDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemUtil.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemVarianceDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\LineParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\MainWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\NickEditDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser2.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefRecords.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\SR_UserEdit.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberHonorPointEditDlg.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrijobNickWindow.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharAttrWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharItemWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharNameChangeWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPKWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPositionWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTimedJobWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTrijobWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ChestGoldDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\DialogControls.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GameRefData.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildItemWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildMemberNickWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemChooseDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemEditDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemMagOptDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemRecord.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemUtil.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemVarianceDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\LineParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\NickEditDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser2.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefRecords.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\SR_UserEdit.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberHonorPointEditDlg.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrijobNickWindow.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\SR_UserEdit.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

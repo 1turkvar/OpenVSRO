@@ -84,6 +84,20 @@ LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT = ('10-Library', '20-Framework', '30-Co
                                            '40-ContentsServers', '50-Tools', '60-Client')
 # The solution folders, in this order (the numbers sort them in the IDE as well).
 SOLUTION_FOLDERS = [LIB, FW, COMMON, CONTENTS, TOOLS, CLIENT]
+# Solution folders inside another one: (name, parent). ServiceManager (50-Tools\ServiceManager)
+# holds the service manager console, its CommonGuiControl.dll and its plugins
+# (JMX_CommonServers\Tools\ServiceManager).
+SMC = 'ServiceManager'
+SUBFOLDERS = [(SMC, TOOLS)]
+SMC_ROOT = 'JMX_CommonServers/Tools/ServiceManager'
+SMC_PLUGINS = [('ServerControl', 'smc_servercontrol'), ('Notice', 'smc_notice'),
+               ('SR_Notice', 'smc_srnotice'), ('IPBlock', 'smc_ipblock'),
+               ('UserStatistics', 'smc_userstatistics'), ('UserControl', 'smc_usercontrol'),
+               ('SR_UserPunishment', 'smc_userpunishment'), ('Security', 'smc_security'),
+               ('CAS', 'smc_cas'), ('ConcurrentUserLog', 'smc_concurrentuserlog'),
+               ('SR_Scheduler', 'smc_scheduler'), ('ModulePatch', 'smc_modulepatch'),
+               ('SR_UserLog', 'smc_userlog'), ('SR_Statistics', 'smc_statistics'),
+               ('SR_UserEdit', 'smc_useredit'), ('SR_UserData', 'smc_userdata')]
 
 # Each project: the solution folder, the name, the build.cmd target (None: navigation only), the
 # source roots, source path prefixes to leave out, and the target whose compile flags give the
@@ -117,7 +131,12 @@ PROJECTS = [
     (CLIENT, 'Client', 'client', ['SilkroadOnline/Client/client'], [], None),
     (CLIENT, 'Landscape', None, ['SilkroadOnline/Client/Landscape'], [], 'client'),
     (CLIENT, 'Launcher', 'launcher', ['SilkroadOnline/Client/Launcher'], [], None),
-]
+    (SMC, 'SMC', 'smc', [(SMC_ROOT + '/SMC', 'SMC'), (SMC_ROOT + '/Framework', 'Framework')],
+     [], None),
+    (SMC, 'CommonGuiControl', 'smc_commongui', [SMC_ROOT + '/CommonGuiControl'], [], None),
+    (SMC, 'SMPluginsCommon', None, [SMC_ROOT + '/Plugins/Common'], [], 'smc_scheduler'),
+] + [(SMC, name, target, [SMC_ROOT + '/Plugins/' + name], [], None)
+     for name, target in SMC_PLUGINS]
 
 
 def build_description():
@@ -425,7 +444,7 @@ def solution():
     out.append('# Visual Studio Version 17')
     out.append('VisualStudioVersion = 17.0.31903.59')
     out.append('MinimumVisualStudioVersion = 10.0.40219.1')
-    for folder in SOLUTION_FOLDERS:
+    for folder in SOLUTION_FOLDERS + [sub for sub, _ in SUBFOLDERS]:
         out.append('Project("%s") = "%s", "%s", "%s"' % (FOLDER_TYPE, folder, folder, guid(folder)))
         out.append('EndProject')
     # The built projects depend on each other in a chain, so the IDE runs one build at a time:
@@ -469,6 +488,8 @@ def solution():
     out.append('\tGlobalSection(NestedProjects) = preSolution')
     for folder, name, _ in projects:
         out.append('\t\t%s = %s' % (guid(name), guid(folder)))
+    for sub, parent in SUBFOLDERS:
+        out.append('\t\t%s = %s' % (guid(sub), guid(parent)))
     out.append('\tEndGlobalSection')
     out.append('\tGlobalSection(ExtensibilityGlobals) = postSolution')
     out.append('\t\tSolutionGuid = %s' % guid('OpenVSRO.sln'))
@@ -504,7 +525,7 @@ def main():
             os.remove(os.path.join(IDE, f))
             print('    removed ide\\' + f)
     print('%d projects in %d solution folders, %d files, %d configurations'
-          % (len(names), len(SOLUTION_FOLDERS), total, len(CONFIGS)))
+          % (len(names), len(SOLUTION_FOLDERS) + len(SUBFOLDERS), total, len(CONFIGS)))
 
 
 if __name__ == '__main__':

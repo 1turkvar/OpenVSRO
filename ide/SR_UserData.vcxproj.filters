@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The Solution Explorer folders of SR_UserData.vcxproj: the source tree, one folder per
+     directory. Written by tools\gen_ide_projects.py. -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CharacterWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ChildBindOptWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CLineParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser2.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildItemWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ItemWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\MainWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\PetWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\QuestWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefDataMgr.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefLevelExpOffset.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOptAssign.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOption.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjChar.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjCommon.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjItem.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefQuest.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefServerEventID.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSiegeFortress.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkill.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkillMastery.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SiegeFortressWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SkillWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SR_UserData.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrainingCampWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrijobRankingWindow.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserDataUtil.cpp" />
+    <ClCompile Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserWindow.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CharacterWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ChildBindOptWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CLineParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser2.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildItemWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ItemWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\MainWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\PetWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\QuestWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefDataMgr.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefDataRead.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefLevelExpOffset.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOptAssign.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOption.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjChar.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjCommon.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjItem.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefQuest.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefServerEventID.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSiegeFortress.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkill.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkillMastery.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\resource.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SiegeFortressWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SkillWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SR_UserData.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrainingCampWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrijobRankingWindow.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserDataUtil.h" />
+    <ClInclude Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserWindow.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SR_UserData.rc" />
+  </ItemGroup>
+</Project>

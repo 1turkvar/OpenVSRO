@@ -56,6 +56,7 @@
     <None Include="..\tools\CertificationServer\src\cert_server.rs" />
     <None Include="..\tools\CertificationServer\src\config.rs" />
     <None Include="..\tools\CertificationServer\src\constants.rs" />
+    <None Include="..\tools\CertificationServer\src\crash_report.rs" />
     <None Include="..\tools\CertificationServer\src\db.rs" />
     <None Include="..\tools\CertificationServer\src\lib.rs" />
     <None Include="..\tools\CertificationServer\src\logging.rs" />
@@ -64,6 +65,7 @@
     <None Include="..\tools\CertificationServer\src\packet.rs" />
     <None Include="..\tools\CertificationServer\src\security.rs" />
     <None Include="..\tools\CertificationServer\src\topology.rs" />
+    <None Include="..\tools\CertificationServer\tests\crash_report.rs" />
     <None Include="..\tools\CertificationServer\tests\loopback.rs" />
     <None Include="..\tools\CertificationServer\tests\original_binaries.rs" />
   </ItemGroup>
