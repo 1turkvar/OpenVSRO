@@ -4,7 +4,8 @@ r"""Compares two PE files (exe / dll) section by section.
     python -I tools\compare_pe_sections.py [--same X=Y ...] --dirs <folder a> <folder b>
         every exe / dll / lib below folder a against the same path below folder b
 
-A .lib is compared member by member (names, then the data without the object time stamp);
+A .lib is compared member by member (names, then the data without the bytes two compiles of the
+same source differ in anyway: time stamp, aux record padding, .debug$S - see obj_noise);
 --same X=Y counts the string Y in b's objects as X (the output folder name the debug info of
 an object contains, e.g. --same fnmk=fnjx).
 
@@ -126,12 +127,57 @@ def lib_members(data):
     return members
 
 
+BIGOBJ = bytes.fromhex('c7a1bad1eebaa94baf20faf66aa4dcb8')
+
+
+def obj_noise(data):
+    """The byte ranges of an object that differ between two compiles of the same source with the
+    same command (cl 14.00 is not deterministic): the time stamp, the unused bytes of the section
+    symbols' aux records (left uninitialized) and the CodeView debug info (.debug$S: the
+    object's path and signature). Everything else - code, data, relocations, symbols - must be
+    identical. A /GL object (anonymous header, LTCG intermediate code) only has its time stamp
+    masked."""
+    if data[:4] == b'\0\0\xff\xff':
+        if data[12:28] != BIGOBJ:
+            return [(8, 12)]
+        nsec, symptr, nsym = struct.unpack_from('<III', data, 44)
+        shdr, symsize, aux_noise, naux_at = 56, 20, (18, 20), 19
+        noise = [(8, 12)]
+    else:
+        nsec, _, symptr, nsym = struct.unpack_from('<HIII', data, 2)
+        nsec, shdr, symsize, aux_noise, naux_at = nsec, 20 + struct.unpack_from(
+            '<H', data, 16)[0], 18, (15, 18), 17
+        noise = [(4, 8)]
+    for k in range(nsec):
+        off = shdr + 40 * k
+        if data[off:off + 8].rstrip(b'\0').startswith(b'.debug$S'):
+            rsize, rptr = struct.unpack_from('<II', data, off + 16)
+            noise.append((rptr, rptr + rsize))
+    i = 0
+    while i < nsym:
+        sym = symptr + symsize * i
+        naux = data[sym + naux_at]
+        sclass = data[sym + naux_at - 1]
+        for j in range(naux):      # the unused bytes of the aux records
+            aux = sym + symsize * (1 + j)
+            if symsize == 20:
+                noise.append((aux + 18, aux + 20))
+            elif sclass == 3:      # section definition
+                noise.append((aux + aux_noise[0], aux + aux_noise[1]))
+            elif sclass == 105:    # weak external
+                noise.append((aux + 8, aux + 18))
+        i += 1 + naux
+    return noise
+
+
 def compare_lib(a_path, b_path, same):
-    """Member by member: the names, then the data without the object's time stamp (the COFF
-    header's, or the /GL anonymous object header's). same: (bytes, bytes) pairs that count as
+    """Member by member: the names, then the data without the bytes that differ between two
+    compiles of the same source anyway (obj_noise). same: (bytes, bytes) pairs that count as
     equal (the two output folder names, which the objects' debug info names)."""
     ma = lib_members(open(a_path, 'rb').read())
     mb = lib_members(open(b_path, 'rb').read())
+    for x, y in same:
+        mb = [(n.replace(y.decode('latin-1'), x.decode('latin-1')), d) for n, d in mb]
     print('%s  vs  %s' % (a_path, b_path))
     if [m[0].lower() for m in ma] != [m[0].lower() for m in mb]:
         print('  the member lists differ')
@@ -140,9 +186,10 @@ def compare_lib(a_path, b_path, same):
     for (name, da), (_, db) in zip(ma, mb):
         for x, y in same:
             db = db.replace(y, x)
-        stamp = slice(8, 12) if da[:4] == b'\0\0\xff\xff' else slice(4, 8)
         da, db = bytearray(da), bytearray(db)
-        da[stamp] = db[stamp] = b'\0\0\0\0'
+        if len(da) == len(db):
+            for lo, hi in obj_noise(da) + obj_noise(db):
+                da[lo:hi] = db[lo:hi] = bytes(hi - lo)
         if da != db:
             bad += 1
             print('  DIFFERENT %s (%d of %d bytes)' % (name, sum(
