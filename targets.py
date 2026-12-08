@@ -70,6 +70,12 @@ OPTIONS = {
     # e.g. OPENVSRO_RELEASE=openvsro@v0.0.6; CI sets it to the release it publishes. Unset:
     # "dev". Every object is compiled with it, so changing it rebuilds everything.
     'OPENVSRO_RELEASE': None,
+    # Not in the originals: the crash report URL every program uses when its configuration names
+    # none (Server.cfg CrashReportURL, Setting\CrashReport.ini URL=; "off" there turns it off),
+    # e.g. CRASH_REPORT_URL=https://host/api/2/minidump/?sentry_key=<key>. CI sets it from a
+    # secret, through the environment; the repository holds no URL. Unset: off unless
+    # configured. Every object is compiled with it, so changing it rebuilds everything.
+    'CRASH_REPORT_URL': None,
 }
 
 
@@ -106,6 +112,16 @@ def describe(b, o):
             raise SystemExit('OPENVSRO_RELEASE=%s: only A-Z a-z 0-9 @ . _ + - (at most 64)'
                              % o.OPENVSRO_RELEASE)
         CFLAGS.append(r'/DOPENVSRO_RELEASE=\"%s\"' % o.OPENVSRO_RELEASE)
+    if o.CRASH_REPORT_URL:
+        import re
+        # Only URL characters that need no quoting for cl (a direct process, no cmd) or Ninja
+        # ("$" is not allowed); no "??" (a trigraph in a VC++ 2005 string literal).
+        if (not re.match(r'^[A-Za-z0-9:/?=&.\-_%]{1,512}$', o.CRASH_REPORT_URL)
+                or '??' in o.CRASH_REPORT_URL):
+            raise SystemExit('CRASH_REPORT_URL: only A-Z a-z 0-9 : / ? = & . - _ % '
+                             '(at most 512, no "??")')
+        # cl rejects a % in a /D value (D8038): it goes in as the octal escape \045.
+        CFLAGS.append(r'/DCRASH_REPORT_URL=\"%s\"' % o.CRASH_REPORT_URL.replace('%', r'\045'))
 
     # Link as the originals: LTCG, not incremental (no .idata section, the imports in .rdata), a
     # PDB next to the exe (debug directory with a PDB path; the originals name
