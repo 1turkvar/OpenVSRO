@@ -1783,6 +1783,7 @@ CLIENT = files(r"""
     SilkroadOnline\Client\client\CIFQuestSlotMain.cpp
     SilkroadOnline\Client\client\CIFQuestSlotSub.cpp
     SilkroadOnline\Client\client\CIFStretchWnd.cpp
+    SilkroadOnline\Client\client\CSysInfo.cpp
     SilkroadOnline\Client\client\CIFSupporterChatWnd.cpp
     SilkroadOnline\Client\client\CIFHelperBubbleWindow.cpp
     SilkroadOnline\Client\client\CIFSubFrame.cpp
