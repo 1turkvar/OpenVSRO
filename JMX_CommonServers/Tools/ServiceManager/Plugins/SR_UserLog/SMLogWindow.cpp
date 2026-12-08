@@ -219,4 +219,5 @@ void CSMLogWindow::ReadReply(CMassiveMsg& reply)
     }
     if (nCount == 100)
         SMLog(SM_LOG_WARNING, "query SMLOG count is limited : ^2100");
+    SMLog(SM_LOG_NOTIFY, "^4%d^0 log found", nCount);
 }
