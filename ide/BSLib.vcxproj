@@ -42,6 +42,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="..\JMX_Library\BSLib\BSDebug.cpp" />
+    <ClCompile Include="..\JMX_Library\BSLib\CrashReport.cpp" />
     <ClCompile Include="..\JMX_Library\BSLib\PoolSpinLock.cpp" />
     <ClCompile Include="..\JMX_Library\BSLib\DB\Database.cpp" />
     <ClCompile Include="..\JMX_Library\BSLib\DB\DBQuery.cpp" />
@@ -73,6 +74,7 @@
     <ClInclude Include="..\JMX_Library\BSLib\BSAlloc.h" />
     <ClInclude Include="..\JMX_Library\BSLib\BSDebug.h" />
     <ClInclude Include="..\JMX_Library\BSLib\ChunkAllocator.h" />
+    <ClInclude Include="..\JMX_Library\BSLib\CrashReport.h" />
     <ClInclude Include="..\JMX_Library\BSLib\IDPool.h" />
     <ClInclude Include="..\JMX_Library\BSLib\PoolAlloc.h" />
     <ClInclude Include="..\JMX_Library\BSLib\PoolAllocator.h" />

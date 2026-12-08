@@ -9,7 +9,7 @@ rem   build.cmd FAST=1 client   sro_client.exe without /GL and /LTCG, into build
 rem   build.cmd clean client    a clean sro_client.exe
 rem
 rem NAME=VALUE arguments are options of targets.py (FAST, OUT, DXSDK_LIB, CLIENT_RES,
-rem LAUNCHER_RES, CLIENT_UI_LANGUAGE, SECURITY_CONSTANTS, DB_FETCH_SINGLE_ROW,
+rem LAUNCHER_RES, CLIENT_UI_LANGUAGE, SECURITY_CONSTANTS, DB_FETCH_SINGLE_ROW, OPENVSRO_RELEASE,
 rem AGENT_XTRAP_DETECTION_OFF), the others are targets. tools\gen_ninja.py writes
 rem build\build.ninja (FAST=1: build\fast\build.ninja) from targets.py when it is missing or the
 rem options changed, and runs toolchain\ninja\ninja.exe on it; the build file writes itself again

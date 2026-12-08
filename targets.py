@@ -66,6 +66,10 @@ OPTIONS = {
     # LAUNCHER_RES the launcher links without resources (its dialogs cannot open).
     'CLIENT_RES': None,
     'LAUNCHER_RES': None,
+    # Not in the originals: the release the crash reports name (JMX_Library\BSLib\CrashReport.h),
+    # e.g. OPENVSRO_RELEASE=openvsro@v0.0.6; CI sets it to the release it publishes. Unset:
+    # "dev". Every object is compiled with it, so changing it rebuilds everything.
+    'OPENVSRO_RELEASE': None,
 }
 
 
@@ -96,6 +100,12 @@ def describe(b, o):
         CFLAGS.append('/DBSNET_SECURITY_CONSTANTS')
     if o.DB_FETCH_SINGLE_ROW is not None:
         CFLAGS.append('/DDB_FETCH_SINGLE_ROW')
+    if o.OPENVSRO_RELEASE:
+        import re
+        if not re.match(r'^[A-Za-z0-9@._+-]{1,64}$', o.OPENVSRO_RELEASE):
+            raise SystemExit('OPENVSRO_RELEASE=%s: only A-Z a-z 0-9 @ . _ + - (at most 64)'
+                             % o.OPENVSRO_RELEASE)
+        CFLAGS.append(r'/DOPENVSRO_RELEASE=\"%s\"' % o.OPENVSRO_RELEASE)
 
     # Link as the originals: LTCG, not incremental (no .idata section, the imports in .rdata), a
     # PDB next to the exe (debug directory with a PDB path; the originals name
@@ -494,6 +504,7 @@ BSLIB = files(r"""
     JMX_Library\BSLib\NewSchedule\Schedule.cpp
     JMX_Library\BSLib\NewSchedule\ScheduleManager.cpp
     JMX_Library\BSLib\NewSchedule\ScheduleExecutor.cpp
+    JMX_Library\BSLib\CrashReport.cpp           # not in the original (crash reporting)
 """)
 
 BSNET = files(r"""
@@ -1237,6 +1248,7 @@ GS = files(r"""
     JMX_Library\EngineCommon\EngineMath.cpp
     JMX_Library\NavMesh_new\RTNavMesh.cpp
     JMX_Library\NavMesh_new\RTNavEdge.cpp
+    JMX_Library\BSLib\CrashReport.cpp           # not in the original (crash reporting)
 """)
 
 GS_LUA = files(r"""
@@ -2408,6 +2420,7 @@ CLIENT = files(r"""
     Common\Framework\PeerTable.cpp
     SilkroadOnline\Client\client\COggStreamDecoder.cpp
     SilkroadOnline\Client\client\CStreamingMusicPlayer.cpp
+    JMX_Library\BSLib\CrashReport.cpp           # not in the original (crash reporting)
 """)
 
 CL_OGG = files(r"""
