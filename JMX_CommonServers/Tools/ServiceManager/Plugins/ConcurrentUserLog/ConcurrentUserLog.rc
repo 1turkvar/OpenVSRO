@@ -1,0 +1,25 @@
+// Generado por EVID\smc\rsrc2rc.py a partir del .rsrc de ConcurrentUserLog.dll. No editar a mano.
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE 0x12, 0x01
+IDD_CONCURRENTUSERLOG DIALOG 0, 0, 555, 280
+STYLE 0x40800040
+FONT 8, "Arial"
+BEGIN
+    CONTROL "Shard", IDC_STATIC, "STATIC", 0x50020002, 7, 15, 23, 9
+    CONTROL "", IDC_SHARD, "COMBOBOX", 0x50210002, 35, 13, 125, 86
+    CONTROL "DateTimePicker1", IDC_BEGIN_DATE, "SysDateTimePick32", 0x50010020, 35, 29, 61, 13
+    CONTROL "DateTimePicker2", IDC_BEGIN_TIME, "SysDateTimePick32", 0x50010029, 99, 29, 61, 13
+    CONTROL "Begin", IDC_STATIC, "STATIC", 0x50020000, 15, 31, 19, 8
+    CONTROL "End", IDC_STATIC, "STATIC", 0x50020000, 179, 31, 13, 8
+    CONTROL "DateTimePicker1", IDC_END_DATE, "SysDateTimePick32", 0x50010020, 194, 29, 61, 13
+    CONTROL "DateTimePicker2", IDC_END_TIME, "SysDateTimePick32", 0x50010029, 258, 29, 61, 13
+    CONTROL "Query", IDC_QUERY, "BUTTON", 0x50010000, 322, 29, 74, 13
+    CONTROL "Period", IDC_STATIC, "STATIC", 0x50020002, 166, 15, 23, 9
+    CONTROL "", IDC_PERIOD, "COMBOBOX", 0x50210002, 194, 13, 124, 86
+    CONTROL "List1", IDC_LOG_LIST, "SysListView32", 0x50810005, 7, 49, 541, 224
+    CONTROL "Copy To Clipboard", IDC_COPY_TO_CLIPBOARD, "BUTTON", 0x50010000, 322, 13, 73, 13
+    CONTROL "Reload Statistics Data", IDC_RELOAD_STATISTICS, "BUTTON", 0x50010000, 400, 29, 148, 13
+    CONTROL "", IDC_RELOAD_EDIT, "EDIT", 0x50810880, 400, 13, 148, 13
+END
