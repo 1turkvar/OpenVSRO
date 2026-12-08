@@ -1,0 +1,24 @@
+// Generado por EVID\smc\rsrc2rc.py a partir del .rsrc de CommonGuiControl.dll. No editar a mano.
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE 0x12, 0x01
+101 DIALOGEX 0, 0, 572, 175
+STYLE 0x80CC0040
+EXSTYLE 0x00000004
+CAPTION "Alarm"
+FONT 8, "Arial", 400, 0, 0
+BEGIN
+    CONTROL "Stop and No More Alarm", IDC_1002, "BUTTON", 0x50010000, 425, 153, 89, 15, 0x00020000
+    CONTROL "Stop", IDC_1001, "BUTTON", 0x50010001, 515, 153, 50, 15, 0x00020000
+    CONTROL "", IDC_1003, "SysListView32", 0x50010009, 7, 7, 558, 119, 0x00020000
+    CONTROL "Current Time", IDC_1004, "STATIC", 0x50020000, 13, 131, 42, 8
+    CONTROL "Static", IDC_1005, "STATIC", 0x50020000, 60, 129, 196, 13, 0x00020000
+    CONTROL "", IDC_1006, "msctls_progress32", 0x50000001, 7, 145, 558, 6, 0x00020000
+END
+
+LANGUAGE 0x12, 0x01
+102 WAVE "resources\\102.wav"
+
+LANGUAGE 0x12, 0x01
+103 WAVE "resources\\103.wav"

@@ -1,0 +1,30 @@
+LIBRARY CommonGuiControl
+EXPORTS
+    ??0CAlarmWindow@@QAE@ABV0@@Z @1
+    ??0CAlarmWindow@@QAE@XZ @2
+    ??1CAlarmWindow@@UAE@XZ @3
+    ??4CAlarmWindow@@QAEAAV0@ABV0@@Z @4
+    ??_7CAlarmWindow@@6B@ @5 DATA
+    ?Alarm@CAlarmWindow@@QAEXH@Z @6
+    ?Create@CAlarmWindow@@UAE_NPAUHWND__@@H@Z @7
+    ?EnableStopNoMoreAlarm@CAlarmWindow@@IAEXH@Z @8
+    ?InsertColumnToList@CAlarmWindow@@IAEXHPBDHK@Z @9
+    ?InsertItemToList@CAlarmWindow@@IAEHPBDJ@Z @10
+    ?IsAlarmTrue@CAlarmWindow@@IBEHXZ @11
+    ?IsNoMoreAlarm@CAlarmWindow@@QBEHXZ @12
+    ?ListClear@CAlarmWindow@@MAEXXZ @13
+    ?OnNotify@CAlarmWindow@@IAEJIJ@Z @14
+    ?OnSize@CAlarmWindow@@IAEJIJ@Z @15
+    ?OnStop@CAlarmWindow@@IAEJIJ@Z @16
+    ?OnStop_n_NoMoreAlarm@CAlarmWindow@@IAEJIJ@Z @17
+    ?OnTimer@CAlarmWindow@@IAEJIJ@Z @18
+    ?ProcessBeep@CAlarmWindow@@IAEXKK@Z @19
+    ?ProcessProgress@CAlarmWindow@@IAEXXZ @20
+    ?Release@CAlarmWindow@@UAEXXZ @21
+    ?SetAlarm@CAlarmWindow@@IAEXH@Z @22
+    ?SetCurrentTime@CAlarmWindow@@IAEXXZ @23
+    ?SetItemTextToList@CAlarmWindow@@IAAXHHPBDZZ @24
+    ?SetNoMoreAlarm@CAlarmWindow@@QAEXH@Z @25
+    ?SetProgress@CAlarmWindow@@IAEXH@Z @26
+    ?StartAlarm@CAlarmWindow@@IAEXXZ @27
+    ?StopAlarm@CAlarmWindow@@IAEXXZ @28
