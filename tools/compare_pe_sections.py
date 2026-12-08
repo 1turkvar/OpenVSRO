@@ -1,7 +1,12 @@
 r"""Compares two PE files (exe / dll) section by section.
 
     python -I tools\compare_pe_sections.py <a.exe> <b.exe> [<a2> <b2> ...]
-    python -I tools\compare_pe_sections.py --dirs <folder a> <folder b>   (every exe / dll of a)
+    python -I tools\compare_pe_sections.py [--same X=Y ...] --dirs <folder a> <folder b>
+        every exe / dll / lib below folder a against the same path below folder b
+
+A .lib is compared member by member (names, then the data without the object time stamp);
+--same X=Y counts the string Y in b's objects as X (the output folder name the debug info of
+an object contains, e.g. --same fnmk=fnjx).
 
 For every section it prints the size and the number of differing bytes. The link time stamps -
 the debug directory (its entries' time stamps and the CodeView record: PDB GUID, age and path)
@@ -101,13 +106,69 @@ def compare(a_path, b_path):
     return ok
 
 
+def lib_members(data):
+    """[(name, data)] of the object members of a .lib (ar archive), in archive order."""
+    if not data.startswith(b'!<arch>\n'):
+        raise ValueError('not a library')
+    members, longnames, pos = [], b'', 8
+    while pos + 60 <= len(data):
+        name = data[pos:pos + 16].rstrip()
+        size = int(data[pos + 48:pos + 58])
+        body = data[pos + 60:pos + 60 + size]
+        pos += 60 + size + (size & 1)
+        if name == b'//':
+            longnames = body
+        elif name != b'/':
+            if name.startswith(b'/'):
+                off = int(name[1:])
+                name = longnames[off:longnames.index(b'\0', off)]
+            members.append((name.rstrip(b'/').decode('latin-1'), body))
+    return members
+
+
+def compare_lib(a_path, b_path, same):
+    """Member by member: the names, then the data without the object's time stamp (the COFF
+    header's, or the /GL anonymous object header's). same: (bytes, bytes) pairs that count as
+    equal (the two output folder names, which the objects' debug info names)."""
+    ma = lib_members(open(a_path, 'rb').read())
+    mb = lib_members(open(b_path, 'rb').read())
+    print('%s  vs  %s' % (a_path, b_path))
+    if [m[0].lower() for m in ma] != [m[0].lower() for m in mb]:
+        print('  the member lists differ')
+        return False
+    bad = 0
+    for (name, da), (_, db) in zip(ma, mb):
+        for x, y in same:
+            db = db.replace(y, x)
+        stamp = slice(8, 12) if da[:4] == b'\0\0\xff\xff' else slice(4, 8)
+        da, db = bytearray(da), bytearray(db)
+        da[stamp] = db[stamp] = b'\0\0\0\0'
+        if da != db:
+            bad += 1
+            print('  DIFFERENT %s (%d of %d bytes)' % (name, sum(
+                1 for i in range(min(len(da), len(db))) if da[i] != db[i]) + abs(len(da) - len(db)),
+                len(da)))
+    print('  %d members, %s' % (len(ma), 'identical' if not bad else '%d differ' % bad))
+    return not bad
+
+
 def main():
     args = sys.argv[1:]
+    same = []
+    while args[:1] == ['--same']:
+        x, _, y = args[1].partition('=')
+        same.append((x.encode('latin-1'), y.encode('latin-1')))
+        args = args[2:]
     pairs = []
     if args[:1] == ['--dirs'] and len(args) == 3:
-        for f in sorted(os.listdir(args[1])):
-            if f.lower().endswith(('.exe', '.dll')):
-                pairs.append((os.path.join(args[1], f), os.path.join(args[2], f)))
+        for dirpath, _, names in os.walk(args[1]):
+            for f in sorted(names):
+                if f.lower().endswith(('.exe', '.dll', '.lib')):
+                    a = os.path.join(dirpath, f)
+                    rel = os.path.relpath(a, args[1])
+                    if f.lower().endswith('.lib') and os.path.exists(a[:-4] + '.dll'):
+                        continue   # a DLL's import library
+                    pairs.append((a, os.path.join(args[2], rel)))
     elif args and len(args) % 2 == 0:
         pairs = list(zip(args[0::2], args[1::2]))
     else:
@@ -118,7 +179,10 @@ def main():
             print('%s: missing' % b)
             ok = False
             continue
-        ok = compare(a, b) and ok
+        if a.lower().endswith('.lib'):
+            ok = compare_lib(a, b, same) and ok
+        else:
+            ok = compare(a, b) and ok
     sys.exit(0 if ok else 1)
 
 
