@@ -781,3 +781,109 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0984](CL-0984.md) | sro_client CLinkedScroll | uninit-read | SetScrollBar returns an uninitialized value when the current and new bars are both null |
 | [CL-0985](CL-0985.md) | sro_client CBufRender | robustness/leak | BeginRendering/EndRendering ignore graphics failures and never roll back |
 | [CL-0987](CL-0987.md) | sro_client CPartyRegDataMgr | minor | Destructor leaks the pooled CPartyRegData registration values (only ClearRegistrations deletes them) |
+| [SMC-001](SMC-001.md) | SMC smc.exe | low | a user count for an unknown shard dereferences NULL |
+| [SMC-002](SMC-002.md) | SMC smc.exe | low | a massive message header drops an incomplete massive message |
+| [SMC-003](SMC-003.md) | SMC smc.exe | low | a plugin whose name ends in "d" loses that letter |
+| [SMC-004](SMC-004.md) | SMC smc.exe | low | the log list draws a log line as a format string |
+| [SMCCAS-001](SMCCAS-001.md) | SMC CAS | crash | CAS writes the shard names to its combo boxes as format strings |
+| [SMCCAS-002](SMCCAS-002.md) | SMC CAS | wrong | CAS puts the terminator of a full-length text one byte after its field |
+| [SMCCAS-003](SMCCAS-003.md) | SMC CAS | crash | CAS formats the texts of a new CAS item with the texts as format strings |
+| [SMCCAS-004](SMCCAS-004.md) | SMC CAS | minor | CAS leaks the massive message of "Confirm" when it gives up |
+| [SMCCAS-005](SMCCAS-005.md) | SMC CAS | wrong | CAS never clears the form of the GM who dropped a CAS item |
+| [SMCCAS-006](SMCCAS-006.md) | SMC CAS | wrong | CAS shows the GM name of a GM statistics row without a terminator |
+| [SMCCAS-007](SMCCAS-007.md) | SMC CAS | wrong | CAS shows the texts of an earlier search for an item found again |
+| [SMCCAS-008](SMCCAS-008.md) | SMC CAS | wrong | CAS opens a direct GM call on the shard selected when the answer arrives |
+| [SMCCG-001](SMCCG-001.md) | SMC CommonGuiControl | - | Segundo formateo del texto de las alarmas |
+| [SMCCU-001](SMCCU-001.md) | SMC ConcurrentUserLog | low | ConcurrentUserLog adds the shard names to its combo box as format strings |
+| [SMCMP-001](SMCMP-001.md) | SMC ModulePatch | - | La ventana devuelve `false` tras crearse |
+| [SMCNT-001](SMCNT-001.md) | SMC Notice | minor (leak) | Notice frees only the article of the selected row when it empties the list |
+| [SMCSC-001](SMCSC-001.md) | SMC ServerControl | low | ServerControl draws and lists texts as format strings |
+| [SMCSC-002](SMCSC-002.md) | SMC ServerControl | medium | the suspected user request reuses a released message |
+| [SMCSC-003](SMCSC-003.md) | SMC ServerControl | low | a long line of ExceptedMonitoringShard.txt overruns the stack |
+| [SMCSC-004](SMCSC-004.md) | SMC ServerControl | low | an unknown shard service type prints the shard record |
+| [SMCSC-005](SMCSC-005.md) | SMC ServerControl | low | ServerControl trusts the IDs and error codes of the answers |
+| [SMCSEC-001](SMCSEC-001.md) | SMC Security | crash | Security writes security and account texts into its lists as format strings |
+| [SMCSEC-002](SMCSEC-002.md) | SMC Security | crash | Security takes the name of an unknown security group from NULL + 1 |
+| [SMCSEC-003](SMCSEC-003.md) | SMC Security | crash | Security reads past the end of a failed account query answer |
+| [SMCSEC-004](SMCSEC-004.md) | SMC Security | wrong | Security's password change clears the account's name and organization |
+| [SMCSH-001](SMCSH-001.md) | SMC SR_Scheduler | minor | The 2010 tab window of SR_Scheduler creates a new memory DC and bitmap on every layout |
+| [SMCSH-002](SMCSH-002.md) | SMC SR_Scheduler | wrong | SR_Scheduler passes one argument too many to the text of a "Somedays" schedule |
+| [SMCSH-003](SMCSH-003.md) | SMC SR_Scheduler | crash | SR_Scheduler returns the weekday value itself as the name of an unknown weekday |
+| [SMCSH-004](SMCSH-004.md) | SMC SR_Scheduler | low | SR_Scheduler adds the shard names to its two shard combo boxes as format strings |
+| [SMCSH-005](SMCSH-005.md) | SMC SR_Scheduler | crash | SR_Scheduler writes the texts of the database rows into its lists as format strings |
+| [SMCSH-006](SMCSH-006.md) | SMC SR_Scheduler | crash | SR_Scheduler copies the "Param" and "Desc" texts of a new schedule without a size limit |
+| [SMCSH-007](SMCSH-007.md) | SMC SR_Scheduler | minor | SR_Scheduler clears the schedule log row, which holds std::string members, with memset |
+| [SMCSH-008](SMCSH-008.md) | SMC SR_Scheduler | minor | SR_Scheduler sets the text of control 10 instead of the day box of the duration |
+| [SMCSH-009](SMCSH-009.md) | SMC SR_Scheduler | minor | SR_Scheduler does not enable "Query" again when the log answer reports a failure |
+| [SMCSN-001](SMCSN-001.md) | SMC SR_Notice | low | SR_Notice adds the shard names to its combo box as format strings |
+| [SMCSN-002](SMCSN-002.md) | SMC SR_Notice | low (crash on an unexpected answer) | SR_Notice logs the shard of the notice answer without looking at it |
+| [SMCST-001](SMCST-001.md) | SMC SR_Statistics | - | Crear el plugin informa éxito aunque falle el diálogo |
+| [SMCST-002](SMCST-002.md) | SMC SR_Statistics | - | Un fallo de relay ajeno vuelve a habilitar la consulta |
+| [SMCUC-001](SMCUC-001.md) | SMC UserControl | crash | UserControl adds a user row without checking its content and shard |
+| [SMCUD-002](SMCUD-002.md) | SMC SR_UserData | minor | the USER page leaves "Query By NickName" disabled after a query |
+| [SMCUD-003](SMCUD-003.md) | SMC SR_UserData | - | El menú de historial puede consultar al cerrarse |
+| [SMCUD-004](SMCUD-004.md) | SMC SR_UserData | - | Lectura de una sola palabra de 64 bits en inventarios |
+| [SMCUD-010](SMCUD-010.md) | SMC SR_UserData | crash | SR_UserData uses shard names, user IDs and character names as format strings |
+| [SMCUD-011](SMCUD-011.md) | SMC SR_UserData | minor | closing the USER page's copy menu copies the user ID |
+| [SMCUD-012](SMCUD-012.md) | SMC SR_UserData | crash | the Trijob Ranking query does not check the shard |
+| [SMCUD-013](SMCUD-013.md) | SMC SR_UserData | minor | the USER page copies the rows of earlier queries |
+| [SMCUD-014](SMCUD-014.md) | SMC SR_UserData | crash | Dispatch accepts an opcode outside the handler table |
+| [SMCUD-024](SMCUD-024.md) | SMC SR_UserData | minor | ITEM and GUILD ITEM add list columns again on each response |
+| [SMCUD-025](SMCUD-025.md) | SMC SR_UserData | uninit-read | Bind options copy uses an uninitialized column count |
+| [SMCUD-030](SMCUD-030.md) | SMC SR_UserData | crash | SR_UserData passes a std::string object as the "%s" argument of a log line |
+| [SMCUD-031](SMCUD-031.md) | SMC SR_UserData | crash | The PET page uses the character's ObjName128 as a format string |
+| [SMCUD-032](SMCUD-032.md) | SMC SR_UserData | minor | The PET page shows a stale or uninitialised state text |
+| [SMCUD-033](SMCUD-033.md) | SMC SR_UserData | minor | The PET page shows only the low 32 bits of the pet's experience |
+| [SMCUD-040](SMCUD-040.md) | SMC SR_UserData | minor | Skill and mastery lists can reuse the previous row's text |
+| [SMCUD-041](SMCUD-041.md) | SMC SR_UserData | minor | Alliance columns use indices continuing from the member list |
+| [SMCUD-050](SMCUD-050.md) | SMC SR_UserData | minor | SR_UserData puts every magic option into every race's option set |
+| [SMCUD-051](SMCUD-051.md) | SMC SR_UserData | minor | SR_UserData does not free its reference records |
+| [SMCUD-052](SMCUD-052.md) | SMC SR_UserData | crash | SR_UserData pages crash when a reference file is missing |
+| [SMCUD-053](SMCUD-053.md) | SMC SR_UserData | crash | SR_UserData reads past the end of a reference text without a final CR LF |
+| [SMCUD-054](SMCUD-054.md) | SMC SR_UserData | minor | SR_UserData leaks the read buffer of an empty reference text |
+| [SMCUD-055](SMCUD-055.md) | SMC SR_UserData | minor | SR_UserData leaks records and parsers when a reference file cannot be read |
+| [SMCUE-001](SMCUE-001.md) | SMC SR_UserEdit | - | Cada redimensionamiento de pestañas pierde objetos GDI |
+| [SMCUE-002](SMCUE-002.md) | SMC SR_UserEdit | - | Los campos PK truncan el número al ancho de destino |
+| [SMCUE-003](SMCUE-003.md) | SMC SR_UserEdit | - | El apodo original queda desactualizado tras editarlo |
+| [SMCUE-004](SMCUE-004.md) | SMC SR_UserEdit | - | El nombre del shard se usa como cadena de formato |
+| [SMCUE-010](SMCUE-010.md) | SMC SR_UserEdit | - | Los lectores de SR_GameRefData no se detienen al final del texto |
+| [SMCUE-011](SMCUE-011.md) | SMC SR_UserEdit | - | La carga de un archivo de texto vacío lee fuera del búfer o lo pierde |
+| [SMCUE-012](SMCUE-012.md) | SMC SR_UserEdit | - | Las cargas de SR_GameRefData pierden memoria al fallar |
+| [SMCUE-013](SMCUE-013.md) | SMC SR_UserEdit | - | Un mensaje de carga de SR_GameRefData pierde su código de color |
+| [SMCUE-014](SMCUE-014.md) | SMC SR_UserEdit | - | La experiencia de nivel se lee con 32 bits |
+| [SMCUE-015](SMCUE-015.md) | SMC SR_UserEdit | - | Las opciones mágicas por raza no se filtran |
+| [SMCUE-016](SMCUE-016.md) | SMC SR_UserEdit | - | Los registros de referencia no se liberan nunca |
+| [SMCUE-017](SMCUE-017.md) | SMC SR_UserEdit | - | Una fila de texto incompleta hereda valores de la anterior |
+| [SMCUE-040](SMCUE-040.md) | SMC SR_UserEdit | - | La longitud del nombre de un punto de gmwpfort.dat desborda la pila |
+| [SMCUE-041](SMCUE-041.md) | SMC SR_UserEdit | - | El tamaño de InstallPath se pasa sin inicializar |
+| [SMCUE-042](SMCUE-042.md) | SMC SR_UserEdit | - | La búsqueda de la clave del cliente la borra si no puede abrirla |
+| [SMCUE-043](SMCUE-043.md) | SMC SR_UserEdit | - | Sin punto elegido, el cambio de posición usa el primero de la lista |
+| [SMCUE-044](SMCUE-044.md) | SMC SR_UserEdit | - | Clear de Occupation deja elegido el nivel 2 |
+| [SMCUE-045](SMCUE-045.md) | SMC SR_UserEdit | - | El error de Occupation dice "Character PK Data" |
+| [SMCUE-046](SMCUE-046.md) | SMC SR_UserEdit | - | Tras cambiar un gremio, el SP original queda desactualizado |
+| [SMCUE-047](SMCUE-047.md) | SMC SR_UserEdit | - | gmwpfort.dat se abre para escritura |
+| [SMCUE-050](SMCUE-050.md) | SMC SR_UserEdit | - | Guild Member Nick redibuja la lista con objetos std::string como "%s" |
+| [SMCUE-051](SMCUE-051.md) | SMC SR_UserEdit | - | Las páginas de miembros no vacían su copia de filas al consultar |
+| [SMCUE-052](SMCUE-052.md) | SMC SR_UserEdit | - | Textos equivocados en la página TrainingCamp |
+| [SMCUE-053](SMCUE-053.md) | SMC SR_UserEdit | - | El diálogo de HonorPoint acepta valores inválidos |
+| [SMCUE-054](SMCUE-054.md) | SMC SR_UserEdit | - | FindShard sin comprobación en Guild Member Nick y TrainingCamp |
+| [SMCUE-060](SMCUE-060.md) | SMC SR_UserEdit | - | FindShard sin comprobación en Char PK y Occupation Nick |
+| [SMCUE-061](SMCUE-061.md) | SMC SR_UserEdit | - | Textos de respuesta sin terminador en Char Name y Occupation Nick |
+| [SMCUE-062](SMCUE-062.md) | SMC SR_UserEdit | - | La tabla de mensajes del plugin mezcla CMsg y CMassiveMsg y no cubre 0xFFFF |
+| [SMCUE-063](SMCUE-063.md) | SMC SR_UserEdit | - | Mensaje de gremio en Char Stat. |
+| [SMCUE-064](SMCUE-064.md) | SMC SR_UserEdit | - | Validación de Char Stat. |
+| [SMCUE-065](SMCUE-065.md) | SMC SR_UserEdit | - | Descripción de reducción de durabilidad |
+| [SMCUL-001](SMCUL-001.md) | SMC SR_UserLog | - | La lista vacía de divisiones interrumpe la creación |
+| [SMCUL-002](SMCUL-002.md) | SMC SR_UserLog | - | Crear el plugin informa éxito aunque falle la ventana |
+| [SMCUL-003](SMCUL-003.md) | SMC SR_UserLog | - | Cash Log intenta desactivar otro control al repetir una página |
+| [SMCUP-001](SMCUP-001.md) | SMC SR_UserPunishment | crash | SR_UserPunishment reads the punishment type name without checking the type |
+| [SMCUP-002](SMCUP-002.md) | SMC SR_UserPunishment | crash | SR_UserPunishment writes DB texts into its lists as format strings |
+| [SMCUP-003](SMCUP-003.md) | SMC SR_UserPunishment | crash | SR_UserPunishment copies the selected accounts even when none is selected |
+| [SMCUP-004](SMCUP-004.md) | SMC SR_UserPunishment | minor (leak) | SR_UserPunishment leaks a mail template on a parsing error |
+| [SMCUP-005](SMCUP-005.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment scans past the end of the mail text after a shortening replacement |
+| [SMCUP-006](SMCUP-006.md) | SMC SR_UserPunishment | minor (leak, dead code) | SR_UserPunishment leaks a punishment template on an unreadable CSV line |
+| [SMCUP-007](SMCUP-007.md) | SMC SR_UserPunishment | low | SR_UserPunishment adds the shard names to its combo box as format strings |
+| [SMCUP-008](SMCUP-008.md) | SMC SR_UserPunishment | minor | SR_UserPunishment checks the serial number of a new punishment against 1 |
+| [SMCUP-009](SMCUP-009.md) | SMC SR_UserPunishment | wrong | SR_UserPunishment puts the begin time of a punishment into the end time picker |
+| [SMCUP-010](SMCUP-010.md) | SMC SR_UserPunishment | crash | SR_UserPunishment looks up the texts of a failed punishment job without checking the codes |
+| [SMCUS-001](SMCUS-001.md) | SMC UserStatistics | crash | UserStatistics draws the legend texts as format strings |
