@@ -636,10 +636,7 @@ bool CNetEngine::SetWinInetMaxConnectionsKey(const char* pszSubKey)
     {
         DWORD dwValue = 0;
         reg.QueryDword(apszName[i], &dwValue);
-        // SR_UserEdit.dll (BSNET_WININET_SLOT) writes 100 whatever the value is.
-#ifndef BSNET_WININET_SLOT
         if (dwValue != 100)
-#endif
         {
             dwValue = 100;
             if (!reg.SetDword(apszName[i], dwValue))
