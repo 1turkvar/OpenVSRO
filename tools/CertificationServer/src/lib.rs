@@ -7,6 +7,7 @@ pub mod billing;
 pub mod cert_server;
 pub mod config;
 pub mod constants;
+pub mod crash_report;
 pub mod db;
 pub mod massive;
 pub mod packet;

@@ -23,6 +23,10 @@ md-5 = "0.10"
 sha2 = "0.10"
 chrono = { version = "=0.4.39", default-features = false, features = ["clock"] }
 rand = "0.8"
+# Crash reporting (not in the original tool): panics go to a Sentry intake (src/crash_report.rs).
+# Kept below the versions that need getrandom 0.3+ / backtrace 0.3.76+ (raw-dylib, see below);
+# no "contexts" feature (its hostname / os_info pull windows-link as well).
+sentry = { version = "=0.37.0", default-features = false, features = ["backtrace", "panic", "reqwest", "native-tls"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Console"] }
@@ -31,6 +35,7 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_
 mio = "=1.0.4"
 socket2 = "=0.6.0"
 schannel = "=0.1.27"
+backtrace = "=0.3.74"
 
 [profile.release]
 opt-level = 3

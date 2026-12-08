@@ -14,6 +14,7 @@
 //!   <CertificationModule>Certification</CertificationModule>        (extension)
 //!   <Security Mode="None" ConstantsSource="..\GatewayServer.exe"/>  (extension)
 //!   <Listen IP="" Port=""/>                                         (extension)
+//!   <CrashReportDsn>https://key@host/1</CrashReportDsn>             (extension)
 //! </CertificationConfig>
 //! ```
 
@@ -52,6 +53,8 @@ pub struct Config {
     pub security_constants_source: Option<PathBuf>,
     pub listen_ip: Option<String>,
     pub listen_port: Option<u16>,
+    /// Sentry DSN of the crash reports, `off` / `0` to turn them off (crash_report.rs).
+    pub crash_report_dsn: Option<String>,
 }
 
 fn child<'a, 'i>(node: roxmltree::Node<'a, 'i>, name: &str) -> Option<roxmltree::Node<'a, 'i>> {
@@ -154,6 +157,7 @@ impl Config {
             security_constants_source: constants,
             listen_ip,
             listen_port,
+            crash_report_dsn: child_text(root, "CrashReportDsn").filter(|s| !s.is_empty()),
         })
     }
 }
@@ -191,18 +195,21 @@ mod tests {
         assert_eq!(c.certification_module, "Certification");
         assert_eq!(c.security_mode, SecurityMode::None);
         assert!(c.listen_port.is_none());
+        assert!(c.crash_report_dsn.is_none());
     }
 
     #[test]
     fn parses_extensions() {
         let text = SAMPLE.replace("</Billing>",
             "<SilkHashKeySource>..\\SR_GameServer.exe</SilkHashKeySource></Billing>\
-             <Security Mode=\"Basic\" ConstantsSource=\"gw.exe\"/><Listen IP=\"0.0.0.0\" Port=\"32001\"/>");
+             <Security Mode=\"Basic\" ConstantsSource=\"gw.exe\"/><Listen IP=\"0.0.0.0\" Port=\"32001\"/>\
+             <CrashReportDsn> off </CrashReportDsn>");
         let c = Config::parse(&text, Path::new("C:/srv/Config/Certification.xml")).unwrap();
         assert_eq!(c.security_mode, SecurityMode::Basic);
         assert_eq!(c.security_constants_source.unwrap(), Path::new("C:/srv/Config").join("gw.exe"));
         assert_eq!(c.listen_port, Some(32001));
         assert_eq!(c.listen_ip.as_deref(), Some("0.0.0.0"));
         assert!(c.billing.unwrap().silk_hash_key_source.is_some());
+        assert_eq!(c.crash_report_dsn.as_deref(), Some("off"));
     }
 }

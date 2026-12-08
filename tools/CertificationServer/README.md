@@ -58,6 +58,7 @@ GlobalManager. Press ESC or Ctrl+C to stop it.
 | `Security@Mode` *(extension)* | `None` (default, the same as Replace.Certification) or `Basic` |
 | `Security@ConstantsSource` *(extension)* | For `Basic`: `GatewayServer.exe` or a `SecurityConstants.inl` with the CRC seed table |
 | `Listen@IP`, `Listen@Port` *(extension)* | Override of the listen address |
+| `CrashReportDsn` *(extension)* | Sentry DSN for panic reports, `off` to turn them off; without it `OPENVSRO_SENTRY_DSN` (environment, then the DSN CI compiled in) - on by default in release builds |
 
 Replace.Certification ignores the elements marked as extensions, so both tools can use one file.
 Relative paths are relative to the configuration file.

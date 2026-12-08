@@ -14,7 +14,7 @@ use certification_server::cert_server::{self, ServerContext, ShardDb};
 use certification_server::config::{Config, SecurityMode};
 use certification_server::security::CrcTable;
 use certification_server::topology::{state, Topology};
-use certification_server::{constants, db, logging};
+use certification_server::{constants, crash_report, db, logging};
 use certification_server::{error, fatal, info, warn};
 
 const LOG: &str = "Program";
@@ -109,7 +109,11 @@ async fn run() -> i32 {
         fatal!(LOG, "Config\\Certification.xml not found (pass the path as argument)");
         return 1;
     };
-    let cfg = match Config::load(&path) {
+    let cfg = Config::load(&path);
+    // Not in Replace.Certification: panics are reported (crash_report.rs); kept until run ends.
+    let _crash_report =
+        crash_report::init(cfg.as_ref().ok().and_then(|c| c.crash_report_dsn.as_deref()));
+    let cfg = match cfg {
         Ok(c) => c,
         Err(e) => {
             fatal!(LOG, "Failed to deserialize config {}: {}", path.display(), e);
