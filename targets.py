@@ -594,6 +594,7 @@ GLOBAL_APP = files(r"""
     JMX_CommonServers\GlobalManager\GlobalManager.cpp
 """)
 
+# The main process (needs GLOBAL_EXE) and the application object (needs the main process).
 GLOBAL_MAIN = files(r"""
     JMX_CommonServers\GlobalManager\GlobalManagerMainProcess.cpp
 """)
@@ -604,6 +605,8 @@ GLOBAL = files(r"""
     JMX_CommonServers\GlobalManager\GlobalManagerDB.cpp
 """)
 
+# The service manager part (CServiceManagerProcess). Its SM log members and overlap jobs are in
+# GLOBAL_JOB; the exe needs GLOBAL_SVC and GLOBAL_JOB.
 GLOBAL_SVC = files(r"""
     JMX_CommonServers\GlobalManager\ServiceManagerProcess.cpp
     JMX_CommonServers\GlobalManager\ServiceManagerControl.cpp
@@ -611,11 +614,16 @@ GLOBAL_SVC = files(r"""
     JMX_CommonServers\GlobalManager\ServiceManagerPatch.cpp
 """)
 
+# The overlap jobs of the service manager and the SMC log (the functions of GlobalManagerSvcFwd.h).
+# They call the punishment manager; the exe needs them with GLOBAL_SVC.
 GLOBAL_JOB = files(r"""
     JMX_CommonServers\GlobalManager\ServiceManagerJobs.cpp
     JMX_CommonServers\GlobalManager\ServiceManagerLog.cpp
 """)
 
+# The punishment manager, the user validation history, billing, the slave process with the IP
+# country table and the CAS chat manager. The exe needs these objects with GLOBAL,
+# GLOBAL_SVC and GLOBAL_JOB (GLOBAL_EXE).
 GLOBAL_BILL = files(r"""
     JMX_CommonServers\GlobalManager\PunishmentMgr.cpp
     JMX_CommonServers\GlobalManager\UserValidationHistory.cpp
@@ -634,10 +642,14 @@ SHARD_REC = files(r"""
     SilkroadOnline\Server\ServerCommon\RefRecords.cpp
 """)
 
+# SHARD_INST: the instance record classes (they need ReferenceData_FindRefObj of the
+# reference data).
 SHARD_INST = files(r"""
     SilkroadOnline\Server\ServerCommon\InstanceRecords.cpp
 """)
 
+# SHARD_REFDATA: the reference data (CReferenceData, the table builders and row readers).
+# Needs SHARD_REC (the siege rows are the data parts of the record classes).
 SHARD_REFDATA = files(r"""
     SilkroadOnline\Server\ServerCommon\ReferenceData.cpp
     SilkroadOnline\Server\ServerCommon\RefDataQuest.cpp
@@ -649,11 +661,19 @@ SHARD_REFDATA = files(r"""
     SilkroadOnline\Server\ServerCommon\RefDataGacha.cpp
 """)
 
+# SR_ShardManager shard DB (SM_db): CShardDB (ServerCommon\ShardDB.cpp, the static object, SQL
+# keyword check, connections, table registration) and CTableKeeper. Needs SHARD_REC,
+# SHARD_INST and SHARD_REFDATA; "build.cmd shard_db" compiles it.
 SHARD_DB = files(r"""
     SilkroadOnline\Server\ServerCommon\TableKeeper.cpp
     SilkroadOnline\Server\ServerCommon\ShardDB.cpp
 """)
 
+# SR_ShardManager social classes (SM_social1..4): party info, guilds / alliances / guild manager,
+# crest uploader, messenger, party manager and party matching, training camps, GM levels and
+# votes. ServerCommon parts in obj\ServerCommon, the shard manager classes in
+# obj\ShardManager. "build.cmd shard_social" compiles them (the exe links wininet.lib for
+# CSimpleFTP).
 SHARD_SOCIAL = files(r"""
     SilkroadOnline\Server\ServerCommon\PoolObject.cpp
     SilkroadOnline\Server\ServerCommon\PartyInfo.cpp
@@ -669,6 +689,10 @@ SHARD_SOCIAL = files(r"""
     SilkroadOnline\Server\SR_ShardManager\Vote.cpp
 """)
 
+# SR_ShardManager game worlds (SilkroadOnline\Server\SR_ShardManager): the climate, the game worlds
+# and their layers, siege fortress, flag world and battle arena managers and the schedule jobs.
+# Compiled with SHARD_DEFS and SHARD_APP_INC (directory and inference rule with the social
+# objects below); "build.cmd shard_world" compiles them, "build.cmd shard" links them.
 SHARD_WORLD = files(r"""
     SilkroadOnline\Server\SR_ShardManager\Climate.cpp
     SilkroadOnline\Server\SR_ShardManager\GameWorld.cpp
@@ -680,17 +704,24 @@ SHARD_WORLD = files(r"""
     SilkroadOnline\Server\SR_ShardManager\BattleArena.cpp
 """)
 
+# SR_ShardManager schedules (CShard_ScheduleManager and the temple gates; the jobs are in
+# SHARD_WORLD). "build.cmd shard_sched" compiles them with the jobs.
 SHARD_SCHED = files(r"""
     SilkroadOnline\Server\SR_ShardManager\ShardSchedule.cpp
     SilkroadOnline\Server\SR_ShardManager\ShardTempleGate.cpp
 """)
 
+# SR_ShardManager server events (CServerEvent, CServerEventReward, the delayed jobs,
+# CServerEventMgr and the detecting notifications). "build.cmd shard_server_event" compiles them.
 SHARD_SERVER_EVENT = files(r"""
     SilkroadOnline\Server\SR_ShardManager\ServerEvent.cpp
     SilkroadOnline\Server\SR_ShardManager\ServerEventMgr.cpp
     SilkroadOnline\Server\SR_ShardManager\ServerEventProcessing.cpp
 """)
 
+# SR_ShardManager association reputation, the log jobs of the server events and schedules, the
+# guild siege authority and the world parts of the main process, client manager and user.
+# "build.cmd shard_world1" compiles them.
 SHARD_WORLD1 = files(r"""
     SilkroadOnline\Server\SR_ShardManager\AssociationReputation.cpp
     SilkroadOnline\Server\SR_ShardManager\ShardLogJobs.cpp
@@ -700,6 +731,9 @@ SHARD_WORLD1 = files(r"""
     SilkroadOnline\Server\SR_ShardManager\ClientManagerWorld1.cpp
 """)
 
+# SR_ShardManager admin queries: the AQ jobs of the service manager console, the shard
+# maintainer and the one-by-one processor. "build.cmd shard_admin" compiles them (the exe links
+# wininet.lib for CCgiCallForMuiltiFarmMgr).
 SHARD_ADMIN = files(r"""
     SilkroadOnline\Server\SR_ShardManager\AQBase.cpp
     SilkroadOnline\Server\SR_ShardManager\AdminQueryJobs.cpp
@@ -717,6 +751,8 @@ SHARD_ADMIN = files(r"""
     SilkroadOnline\Server\SR_ShardManager\AQSiegeJobs.cpp
 """)
 
+# SR_ShardManager main process, client manager and application object (SM_main1, SM_main2,
+# SM_main3, SM_main4).
 SHARD_MAIN = files(r"""
     SilkroadOnline\Server\ServerCommon\ShardInfo.cpp
     SilkroadOnline\Server\SR_ShardManager\User.cpp
