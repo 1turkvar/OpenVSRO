@@ -8,8 +8,9 @@
 namespace ServerFramework
 {
 
-// Win32 child controls as window objects (only the game server's display window uses them: the
-// command line under the map is a CWin32Control_EditBox).
+// Win32 child controls as window objects (among the servers only the game server's display window
+// uses them: the command line under the map is a CWin32Control_EditBox; the SMC plugin
+// UserControl.dll has an edit box and two buttons).
 
 // CWin32Control_Base (vftable 0xAFA564, 6 slots, 0x70 bytes): a child control.
 class CWin32Control_Base : public CWindowBase
@@ -48,5 +49,17 @@ public:
 };
 
 C_ASSERT(sizeof(CWin32Control_EditBox) == 112);
+
+// CWin32Control_Button (the slots of CWin32Control_Base): a push button. Only the 2008 window
+// framework of the SMC plugins has it (UserControl.dll: vftable 0x1006FE80, ctor 0x10001820,
+// dtor 0x10001880, deleting 0x10001980); the plugin creates the window itself.
+class CWin32Control_Button : public CWin32Control_Base
+{
+public:
+    CWin32Control_Button();
+    virtual ~CWin32Control_Button();                                            // 0
+};
+
+C_ASSERT(sizeof(CWin32Control_Button) == 112);
 
 } // namespace ServerFramework

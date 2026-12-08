@@ -50,6 +50,14 @@ CWin32Control_EditBox::~CWin32Control_EditBox()
 {
 }
 
+CWin32Control_Button::CWin32Control_Button()
+{
+}
+
+CWin32Control_Button::~CWin32Control_Button()
+{
+}
+
 // sub_955E10 (chunk 69; the files plan puts the address at the start of the MassiveMsg.cpp
 // range, but the body is this class's).
 bool CWin32Control_EditBox::Create(HINSTANCE hInstance, HWND hParent)
