@@ -171,7 +171,8 @@ def project_settings(b, target, roots, flags_from):
             sys.exit('%s is no target of targets.py' % target)
         outs = b.aliases[target]
         if len(outs) == 1 and outs[0].lower().endswith(('.exe', '.dll')):
-            output = os.path.basename(outs[0])
+            # The path below the bin folder (SMC plugins: SMPlugins\\<name>.dll).
+            output = outs[0].split('\\bin\\', 1)[-1]
     paths = [(r[0] if isinstance(r, tuple) else r).replace('/', '\\') + '\\' for r in roots]
     source = flags_from or target
     compiles = reachable(b, source) if source else b.compiles

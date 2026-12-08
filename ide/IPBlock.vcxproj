@@ -34,7 +34,7 @@
     <NMakeBuildCommandLine>$(OpenVsroBuild) smc_ipblock</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>$(OpenVsroBuild) clean smc_ipblock</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>$(OpenVsroBuild) clean</NMakeCleanCommandLine>
-    <NMakeOutput>$(RepoRoot)build\bin\IPBlock.dll</NMakeOutput>
+    <NMakeOutput>$(RepoRoot)build\bin\SMPlugins\IPBlock.dll</NMakeOutput>
     <NMakePreprocessorDefinitions>$(OpenVsroDefines);$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <NMakeIncludeSearchPath>$(OpenVsroIncludes)</NMakeIncludeSearchPath>
   </PropertyGroup>
@@ -44,7 +44,7 @@
     <NMakeBuildCommandLine>$(OpenVsroBuild) FAST=1 smc_ipblock</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>$(OpenVsroBuild) FAST=1 clean smc_ipblock</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>$(OpenVsroBuild) FAST=1 clean</NMakeCleanCommandLine>
-    <NMakeOutput>$(RepoRoot)build\fast\bin\IPBlock.dll</NMakeOutput>
+    <NMakeOutput>$(RepoRoot)build\fast\bin\SMPlugins\IPBlock.dll</NMakeOutput>
     <NMakePreprocessorDefinitions>$(OpenVsroDefines);$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
     <NMakeIncludeSearchPath>$(OpenVsroIncludes)</NMakeIncludeSearchPath>
   </PropertyGroup>
