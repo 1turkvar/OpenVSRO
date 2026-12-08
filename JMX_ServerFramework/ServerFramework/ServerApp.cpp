@@ -52,20 +52,52 @@ bool Net_IsPrivateIPv4(DWORD dwIP)
     return false;
 }
 
-#ifdef SERVER_PUBLIC_IP
-// Not in the originals: nmake PUBLIC_IP=a.b.c.d (see the Makefile). Like the "IP patch" of the
-// original exes, only the format argument changes: the string is fixed, dwIP stays the detected
-// address. The address is a preprocessing number (digits and dots), so it is passed unquoted.
-#define SERVER_PUBLIC_IP_STR2(x) #x
-#define SERVER_PUBLIC_IP_STR(x) SERVER_PUBLIC_IP_STR2(x)
-#define SERVER_IPV4_FORMAT SERVER_PUBLIC_IP_STR(SERVER_PUBLIC_IP)
-#else
-#define SERVER_IPV4_FORMAT "%d.%d.%d.%d"
-#endif
+// Not in the originals: the PublicIP line of Server.cfg ("common" block or the module's own
+// block), e.g. PublicIP "203.0.113.10". Like the usual vSRO "IP patch" of the original exes, only
+// the address string changes: dwIP stays the detected address. For a machine with several
+// adapters (VPN, Hyper-V) where the detected address is the wrong one. NULL without a valid
+// a.b.c.d value.
+static const char* ConfiguredPublicIP()
+{
+    std::map<std::string, std::string>::const_iterator it =
+        g_ServerGlobals.mapExtra.find(std::string("PublicIP"));
+    if (it == g_ServerGlobals.mapExtra.end())
+        return NULL;
+    const char* p = it->second.c_str();
+    int nParts = 0;
+    while (*p)
+    {
+        int nValue = 0;
+        int nDigits = 0;
+        while (*p >= '0' && *p <= '9' && nDigits < 4)
+        {
+            nValue = nValue * 10 + (*p++ - '0');
+            ++nDigits;
+        }
+        if (!nDigits || nValue > 255)
+            return NULL;
+        ++nParts;
+        if (*p == '.' && nParts < 4)
+            ++p;
+        else if (*p)
+            return NULL;
+    }
+    return nParts == 4 ? it->second.c_str() : NULL;
+}
 
 static bool FormatIPv4(char* pszIP, DWORD dwIP)
 {
-    if (StringCchPrintfA(pszIP, 16, SERVER_IPV4_FORMAT, dwIP & 0xFF, (dwIP >> 8) & 0xFF,
+    const char* pszConfigured = ConfiguredPublicIP();
+    if (pszConfigured)
+    {
+        if (StringCchCopyA(pszIP, 16, pszConfigured))
+        {
+            BSAssertFail();
+            return false;
+        }
+        return true;
+    }
+    if (StringCchPrintfA(pszIP, 16, "%d.%d.%d.%d", dwIP & 0xFF, (dwIP >> 8) & 0xFF,
                          (dwIP >> 16) & 0xFF, dwIP >> 24))
     {
         BSAssertFail();

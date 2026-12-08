@@ -314,6 +314,24 @@ The launcher's pack file key is built in (`169841`, the same key `sro_client` us
 pack files). `tools\gen_security_constants.py` only regenerates the security tables that are
 already built in (`nmake SECURITY_CONSTANTS=1`, for another client version).
 
+### Public address
+
+Every server module reports the first non-loopback address of its machine as its public
+address (a public one when there is one). On a machine with several adapters (VPN, Hyper-V) that
+can be the wrong one. A `PublicIP` line in the `Common` block of `Server.cfg` (or in one module's
+block) fixes the reported address, like the "IP patch" of the original exes:
+
+```
+Common
+{
+	PublicIP                        "203.0.113.10"
+	...
+}
+```
+
+Only a valid `a.b.c.d` value is taken; without the line the detected address is used, as in the
+original. The original servers ignore the line.
+
 ### Resources
 
 The repository keeps no `.rc` for the client or the launcher, because their dialogs, bitmaps and
