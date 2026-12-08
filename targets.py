@@ -421,6 +421,131 @@ def describe(b, o):
            deps=[GFX_SRC + '\\GFXFileManager.def'])
     b.alias('gfxfilemanager', BIN + '\\GFXFileManager.dll')
 
+    # ------------------------------------------------------------------ SMC (service manager console)
+    # JMX_CommonServers\Tools\ServiceManager: smc.exe (b34d1f3c of 2008-11-06), the console's
+    # CommonGuiControl.dll and the 16 plugins of SMPlugins\ (the original layout: bin\smc.exe,
+    # bin\CommonGuiControl.dll, bin\SMPlugins\*.dll; "build.cmd smc_all"). The plugin contract
+    # (sPluginCreateInfo, ISMNet, ISMServerArchitecture, ISMPlugin), the tab window, the window
+    # class registration and the shared log function are in ...\ServiceManager\Framework; the
+    # helpers several plugins share in ...\Plugins\Common. Every module compiles its own copy of
+    # the Framework / Common files it uses into its object folder, as each original DLL carries
+    # its own copy. A plugin DLL exports only CreatePlugin (__declspec(dllexport)). The resources
+    # come from each module's .rc (generated from the original's .rsrc); the DLL manifest goes in
+    # as RT_MANIFEST 2 (SR_Statistics and SR_UserLog carry theirs in the .rc). Unreferenced
+    # functions are kept (/OPT:NOREF) as in the originals, and the /INCLUDE lists keep the
+    # library objects the originals carry without calling them (BSNet's whole engine without a
+    # CNetEngine of their own, BSLib's CRegistry, the framework's popup menu class).
+    # The framework versions: the 2008 one (LIBS) for most; ServerControl, SR_Scheduler,
+    # SR_Statistics and SR_UserLog are built on the 2009 framework whose inlined message readers
+    # throw CMsgException (BSNET_MSG_EXCEPTIONS, BSNet\Msg.h, header only); SR_UserEdit (2011)
+    # also has the 42-slot IBSNet (BSNET_WININET_SLOT), so BSNet is built a second time for it
+    # into obj\ue; SR_UserData (January 2011) links GLOBAL_LIBS. ModulePatch links zlib 1.1.4
+    # (the launcher's objects).
+    SMC_T = 'JMX_CommonServers\\Tools\\ServiceManager'
+
+    def smc_rc(res, src, rc):
+        b.command(res, [src + '\\' + rc, src + '\\resource.h'],
+                  'rc /i%s /fo%s %s\\%s' % (src, res, src, rc), 'RC')
+    MSGEXC = ['/DBSNET_MSG_EXCEPTIONS']
+    CNETENGINE = '/INCLUDE:??0CNetEngine@@QAE@XZ'
+    CREGISTRY = '/INCLUDE:??0CRegistry@@QAE@XZ'
+    POPUPMENU = '/INCLUDE:??0CWin32Control_PopupMenu@ServerFramework@@QAE@XZ'
+
+    # smc.exe: GUI exe like the original; no NT service code (the console is not a server). Like
+    # the original it keeps BSLib's CRegistry (0x404A80..0x404D10), which nothing calls, and with
+    # it the ADVAPI32 registry imports. System libraries in the original's import order.
+    SMC_OBJ = OBJ + '\\SMC'
+    cc = b.compiler(CFLAGS, SMC_OBJ, {SMC_T + '\\SMC': '', SMC_T + '\\Framework': ''})
+    smc_rc(SMC_OBJ + '\\SMC.res', SMC_T + '\\SMC', 'SMC.rc')
+    b.link(BIN + '\\smc.exe', LDFLAGS + [CREGISTRY],
+           cc([SMC_T + '\\SMC\\WinMain.cpp']) + cc(SMC) + [SMC_OBJ + '\\SMC.res'] + LIBS +
+           ['kernel32.lib', 'user32.lib', 'advapi32.lib', 'comctl32.lib', 'ws2_32.lib',
+            'winmm.lib', 'iphlpapi.lib', 'gdi32.lib', 'ole32.lib'], manifest=1)
+    b.alias('smc', BIN + '\\smc.exe')
+
+    # CommonGuiControl.dll (6fd40d05): the exported CAlarmWindow (the .def names its ordinals).
+    CG_SRC, CG_OBJ = SMC_T + '\\CommonGuiControl', OBJ + '\\CommonGuiControl'
+    cc = b.compiler(CFLAGS, CG_OBJ, {CG_SRC: ''})
+    smc_rc(CG_OBJ + '\\CommonGuiControl.res', CG_SRC, 'CommonGuiControl.rc')
+    b.link(BIN + '\\CommonGuiControl.dll',
+           LDFLAGS_ICF + ['/DLL', '/BASE:0x10000000', '/DEF:%s\\CommonGuiControl.def' % CG_SRC],
+           cc([CG_SRC + '\\AlarmWindow.cpp']) + [CG_OBJ + '\\CommonGuiControl.res'] + LIBS +
+           ['kernel32.lib', 'user32.lib', 'gdi32.lib', 'winmm.lib'], manifest=2,
+           deps=[CG_SRC + '\\CommonGuiControl.def'])
+    b.alias('smc_commongui', BIN + '\\CommonGuiControl.dll')
+
+    # SR_UserEdit's BSNet: the base library sources with the 42-slot IBSNet.
+    UE_DEFS = MSGEXC + ['/DBSNET_WININET_SLOT']
+    uebsnet = b.compiler(CFLAGS + UE_DEFS, OBJ + '\\ue', {
+        'JMX_Library\\BSNet': 'BSNet', 'JMX_Library\\BSNet\\security': 'BSNet'})
+    b.lib(LIBDIR + '\\ue\\BSNet.lib', uebsnet(BSNET))
+    UE_LIBS = [LIBS[0], LIBDIR + '\\ue\\BSNet.lib', LIBS[2]]
+
+    # (alias, name, sources, defines, libraries, extra link flags, system libraries, has .rc,
+    #  manifest step). System libraries in each original's import order.
+    NET_SYS = ['kernel32.lib', 'user32.lib', 'ws2_32.lib', 'iphlpapi.lib', 'gdi32.lib',
+               'ole32.lib']
+    NET_SYS_REG = ['kernel32.lib', 'user32.lib', 'ws2_32.lib', 'iphlpapi.lib', 'gdi32.lib',
+                   'advapi32.lib', 'ole32.lib']
+    BASE = '/BASE:0x10000000'
+    plugins = [
+        ('smc_servercontrol', 'ServerControl', SMC_SERVERCONTROL, MSGEXC, LIBS, [],
+         ['kernel32.lib', 'user32.lib', 'gdi32.lib', 'winmm.lib'], 1, 2),
+        ('smc_notice', 'Notice', SMC_NOTICE, [], LIBS, [CNETENGINE], NET_SYS, 1, 2),
+        ('smc_srnotice', 'SR_Notice', SMC_SR_NOTICE, [], LIBS, [POPUPMENU],
+         ['kernel32.lib', 'user32.lib', 'gdi32.lib'], 1, 2),
+        ('smc_ipblock', 'IPBlock', SMC_IPBLOCK, [], LIBS, [POPUPMENU],
+         ['kernel32.lib', 'user32.lib', 'gdi32.lib'], 1, 2),
+        ('smc_userstatistics', 'UserStatistics', SMC_USERSTATISTICS, [], LIBS, [],
+         ['kernel32.lib', 'user32.lib', 'gdi32.lib'], 0, 2),
+        ('smc_usercontrol', 'UserControl', SMC_USERCONTROL, [], LIBS, [CNETENGINE, POPUPMENU],
+         ['kernel32.lib', 'user32.lib', 'gdi32.lib', 'comctl32.lib', 'ws2_32.lib',
+          'iphlpapi.lib', 'ole32.lib'], 1, 2),
+        ('smc_userpunishment', 'SR_UserPunishment', SMC_SR_USERPUNISHMENT, [], LIBS,
+         [CNETENGINE], NET_SYS, 1, 2),
+        ('smc_security', 'Security', SMC_SECURITY, [], LIBS, [CNETENGINE], NET_SYS, 1, 2),
+        ('smc_cas', 'CAS', SMC_CAS, [], LIBS, [CNETENGINE], NET_SYS, 1, 2),
+        ('smc_concurrentuserlog', 'ConcurrentUserLog', SMC_CONCURRENTUSERLOG, [], LIBS,
+         [CNETENGINE, POPUPMENU], NET_SYS, 1, 2),
+        ('smc_scheduler', 'SR_Scheduler', SMC_SR_SCHEDULER, MSGEXC, LIBS,
+         [CNETENGINE, CREGISTRY, POPUPMENU], NET_SYS_REG, 1, 2),
+        ('smc_modulepatch', 'ModulePatch', SMC_MODULEPATCH, [], LIBS,
+         [BASE, CNETENGINE, '/INCLUDE:??0CWin32Dialog@ServerFramework@@QAE@XZ', POPUPMENU,
+          '/INCLUDE:??0CWin32Control_EditBox@ServerFramework@@QAE@XZ'],
+         LN_ZLIB + ['kernel32.lib', 'user32.lib', 'gdi32.lib', 'comctl32.lib', 'ws2_32.lib',
+                    'iphlpapi.lib', 'ole32.lib'], 1, 2),
+        ('smc_userlog', 'SR_UserLog', SMC_SR_USERLOG, MSGEXC, LIBS,
+         ['/MANIFEST:NO', BASE, CNETENGINE, CREGISTRY, '/INCLUDE:??0CCashLogWindow@@QAE@XZ',
+          POPUPMENU],
+         ['kernel32.lib', 'user32.lib', 'comctl32.lib', 'ws2_32.lib', 'iphlpapi.lib',
+          'gdi32.lib', 'advapi32.lib', 'ole32.lib'], 1, None),
+        ('smc_statistics', 'SR_Statistics', SMC_SR_STATISTICS, MSGEXC, LIBS,
+         ['/MANIFEST:NO', BASE, CNETENGINE, CREGISTRY, POPUPMENU], NET_SYS_REG, 1, None),
+        ('smc_useredit', 'SR_UserEdit', SMC_SR_USEREDIT, UE_DEFS, UE_LIBS,
+         [BASE, CNETENGINE, CREGISTRY],
+         ['kernel32.lib', 'user32.lib', 'comdlg32.lib', 'advapi32.lib', 'ws2_32.lib',
+          'iphlpapi.lib', 'gdi32.lib', 'ole32.lib'], 1, 2),
+        ('smc_userdata', 'SR_UserData', SMC_SR_USERDATA,
+         ['/DJMX_FRAMEWORK_2011', '/DJMX_FRAMEWORK_2011_01'] + MSGEXC, GLOBAL_LIBS,
+         [BASE, CNETENGINE, CREGISTRY, POPUPMENU], NET_SYS_REG, 1, 2),
+    ]
+    smc_all = [BIN + '\\smc.exe', BIN + '\\CommonGuiControl.dll']
+    for alias, name, sources, defs, libs, extra, syslibs, rc, manifest in plugins:
+        src, pobj = SMC_T + '\\Plugins\\' + name, OBJ + '\\SMPlugins\\' + name
+        cc = b.compiler(CFLAGS + defs, pobj, {
+            src: '', SMC_T + '\\Plugins\\Common': '', SMC_T + '\\Framework': '',
+            'JMX_ServerFramework\\ServerFramework': ''})
+        res = []
+        if rc:
+            res = [pobj + '\\' + name + '.res']
+            smc_rc(res[0], src, name + '.rc')
+        dll = BIN + '\\SMPlugins\\' + name + '.dll'
+        b.link(dll, LDFLAGS + ['/DLL'] + extra, cc(sources) + res + libs + syslibs,
+               manifest=manifest)
+        b.alias(alias, dll)
+        smc_all.append(dll)
+    b.alias('smc_all', smc_all)
+
     # ------------------------------------------------------------------ sro_client
     # sro_client (the 2011-07-28 vSRO game client, VC++ 2005 SP1). SRO_CLIENT selects the client
     # build of the shared code (JMX_Library\..., Common\...); CL_APP_INC makes the original client
@@ -2514,4 +2639,239 @@ CL_JPEG = files(r"""
     ThirdParty\jpeg-6b\jutils.c
     ThirdParty\jpeg-6b\jmemmgr.c
     ThirdParty\jpeg-6b\jmemnobs.c
+""")
+
+# The service manager console (the SMC block of describe()), in the originals' link order.
+# smc.exe is WinMain.cpp and SMC; every plugin compiles its own copies of the Framework /
+# Common files it lists.
+SMC = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\SMC\SMCSetting.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\SMNet.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\SMProcess.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\ServerArchitecture.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\FrameWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\LogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\SMC\LoginDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SERVERCONTROL = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControl.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ServerControlWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ArchitectureView.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\AlarmWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ServerControl\ChangeShardDataWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_NOTICE = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Notice\Notice.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Notice\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SR_NOTICE = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\SR_Notice.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Notice\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_IPBLOCK = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\IPBlock\IPBlock.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\IPBlock\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\IPBlock\InsertIPDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\IPBlock\IPString.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_USERSTATISTICS = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserStatistics\UserStatistics.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserStatistics\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserStatistics\MoniterGraphData.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_USERCONTROL = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserControl\UserControl.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserControl\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserControl\UserControlWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\UserControl\UserListWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+    JMX_ServerFramework\ServerFramework\Win32Control.cpp
+""")
+SMC_SR_USERPUNISHMENT = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\SR_UserPunishment.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\UserListWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\PunishmentWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\PunishmentMail.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\PunishmentTemplateList.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserPunishment\PunishmentUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\MassiveString.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SECURITY = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Security\Security.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Security\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Security\SecurityDescriptionWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserSecurityGroupWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Security\UserPropertyDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_CAS = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\CAS.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\ProcessWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\SearchWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\GMCallSearchWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\StatisticsWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\DirectGMCallWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\GMCallDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\GMCallManager.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\CAS\CASUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\TabWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\ComboUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_CONCURRENTUSERLOG = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\ConcurrentUserLog.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ConcurrentUserLog\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SR_SCHEDULER = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\SR_Scheduler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleControler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleLog.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Scheduler\ScheduleData.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\MassiveString.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SR_USEREDIT = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\SR_UserEdit.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\DialogControls.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPositionWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharNameChangeWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharAttrWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharPKWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharItemWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTimedJobWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\CharTrijobWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrijobNickWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildItemWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GuildMemberNickWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\NickEditDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\TrainingCampMemberHonorPointEditDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\LineParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefDataParser2.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\RefRecords.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\GameRefData.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemEditDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemChooseDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemVarianceDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemMagOptDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ChestGoldDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserEdit\ItemUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SR_USERDATA = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SR_UserData.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CharacterWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ItemWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SkillWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\GuildItemWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrainingCampWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\QuestWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\PetWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\TrijobRankingWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\SiegeFortressWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\ChildBindOptWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\UserDataUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CLineParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\CRefDataParser2.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefDataMgr.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjCommon.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjItem.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefObjChar.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkill.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSkillMastery.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefQuest.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOptAssign.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefMagicOption.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefLevelExpOffset.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefServerEventID.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserData\RefSiegeFortress.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\ComboUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\MassiveString.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_MODULEPATCH = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatch.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModulePatchWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleTreeWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileListWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileGroupListWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\ModuleVersionFileDirectoryWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\ModulePatch\VersionCheck.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+    JMX_ServerFramework\ServerFramework\Win32Control.cpp
+""")
+SMC_SR_STATISTICS = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Statistics\SR_Statistics.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Statistics\StatisticsWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_Statistics\StatisticsRefData.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\LineParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser2.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
+""")
+SMC_SR_USERLOG = files(r"""
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\SR_UserLog.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\MainWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\SMLogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\GameLogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\CashLogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\ItemSerialHistoryDlg.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\SiegeLogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\SR_UserLog\ServerEventLogWindow.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\TabWindow2010.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\PluginUtil.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\LineParser.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\RefDataParser2.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\MassiveString.cpp
+    JMX_CommonServers\Tools\ServiceManager\Plugins\Common\CommandHandler.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\WindowClass.cpp
+    JMX_CommonServers\Tools\ServiceManager\Framework\SMLog.cpp
 """)
