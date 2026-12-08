@@ -10,6 +10,11 @@
 #include <strsafe.h>
 
 #include "BSLib/BSAlloc.h"
+#include "BSLib/CrashReport.h"   // not in the original
+
+// Not <intrin.h>: after <strsafe.h> it warns about the deprecated string functions it declares.
+extern "C" void* _ReturnAddress();
+#pragma intrinsic(_ReturnAddress)
 
 #ifdef JMX_FRAMEWORK_2011
 #include "BSLib/Util/StringUtil.h"
@@ -350,6 +355,9 @@ BOOL BSAssertFail()
         {
         }
     }
+    // Not in the original: with a CrashReportURL the assert is reported (CrashReport.h; one
+    // report per call site per 10 minutes, sent in the background). Nothing without it.
+    CrashReport_ReportAssert(NULL, 0, NULL, _ReturnAddress(), false);
     return noDebugger;
 }
 #endif
@@ -421,6 +429,11 @@ bool BSAssertDialog(int nLine, const char* pszFile, const char* pszFormat, ...)
     if (n == 0x3FF)
         szExpr[0x3FF] = 0;
 
+    // Not in the original: with a CrashReportURL the assert is reported (CrashReport.h; one
+    // report per file and line per 10 minutes). Waits for the upload (at most 10 s): the dialog
+    // or the exit follows.
+    CrashReport_ReportAssert(pszFile, nLine, szExpr, NULL, true);
+
     if (dwFlags & BSDBG_CALLBACK)
         g_pfnAssertCallback(nLine, pszFile, szExpr);
 
@@ -465,6 +478,9 @@ static bool BSAssertDialog_ShowMessage(const char* pszFile, const char* pszExpr,
                                        DWORD dwFlags)
 {
     char szText[4096];
+
+    // Not in the original: as in BSAssertDialog.
+    CrashReport_ReportAssert(pszFile, nLine, pszExpr, NULL, true);
 
     if (dwFlags & BSDBG_CALLBACK)
         g_pfnAssertCallback(nLine, pszFile, pszExpr);
