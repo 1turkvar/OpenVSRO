@@ -136,6 +136,7 @@ build.cmd gameserver          SR_GameServer.exe
 build.cmd gfxfilemanager      GFXFileManager.dll
 build.cmd launcher            Silkroad.exe
 build.cmd client              sro_client.exe
+build.cmd smc_all             SMC: smc.exe, CommonGuiControl.dll, SMPlugins\*.dll
 build.cmd clean               delete build\
 build.cmd clean gameserver    a clean SR_GameServer.exe
 build.cmd FAST=1 client       without /GL and /LTCG, into build\fast\bin
@@ -450,6 +451,41 @@ cannot open.
 
 ---
 
+### The service manager console (SMC)
+
+`build.cmd smc_all` builds the console the way the original ships: `buildin\smc.exe`,
+`buildin\CommonGuiControl.dll` and the 16 plugins in `buildin\SMPlugins\` (single
+targets: `smc`, `smc_commongui`, `smc_servercontrol`, `smc_security`, `smc_useredit`, ...; see
+the SMC block of `targets.py`). To run it, put next to `smc.exe`:
+
+- `SMPlugins\` with the plugin DLLs (the console offers a plugin only to an account whose
+  security group has the description `SMC_Plugin_<name>`),
+- `ServiceManager.cfg` with the address of the GlobalManager (the "division manager"):
+
+  ```
+  SMC
+  {
+  	DivisionManager "192.168.1.121",15880
+  }
+
+  ModulePatch
+  {
+  	SrcPath ".\Patch_Internal"
+  	DestPath ".\Patch_Internal_Comp"
+  }
+  ```
+
+- for the plugins that read them: `SR_GameRefData\` (SR_UserData, SR_UserEdit, SR_UserLog,
+  SR_Statistics), `SMC_ServerControl.cfg`, `SMC_Punishment.cfg` and `MailSender.dll`
+  (SR_UserPunishment), `verdata.dll` / `gfxfilemanager.dll` (ModulePatch) - from your own SMC
+  folder.
+
+Start it with `smc.exe 1` (like the original it refuses to start without the argument `1`,
+which `SMCUpdater.exe` passes). The certification server and the GlobalManager must be running:
+the console logs in with an SMC account of the GlobalManager and closes when the connection
+drops. The rebuilt console also loads the original plugins and the other way round (same plugin
+interface).
+
 ## 8. Troubleshooting
 
 | Message | Cause |
@@ -471,6 +507,7 @@ build\bin\
     GatewayServer.exe  DownloadServer.exe  MachineManager.exe  FarmManager.exe
     AgentServer.exe    GlobalManager.exe   SR_ShardManager.exe SR_GameServer.exe
     GFXFileManager.dll Silkroad.exe        sro_client.exe
+    smc.exe            CommonGuiControl.dll SMPlugins\*.dll
 ```
 
 Running any of them needs your own legitimately obtained game files, database and configuration.
