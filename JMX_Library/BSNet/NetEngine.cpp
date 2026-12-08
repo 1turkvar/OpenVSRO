@@ -14,8 +14,10 @@
 #include "BSNet/SockPool.h"
 #include "BSNet/SockSystem.h"
 #include "BSNet/security/Security.h"
-#ifdef JMX_FRAMEWORK_2011
+#if defined(JMX_FRAMEWORK_2011) || defined(BSNET_WININET_SLOT)
 #include "BSLib/Util/Registry.h"
+#endif
+#ifdef JMX_FRAMEWORK_2011
 #include "BSNet/NetEngine.h"
 #include "BSNet/SockStream.h"
 #endif
@@ -622,7 +624,7 @@ void CNetEngine::DumpMsgPool(BYTE bFlags, DWORD)
 }
 #endif
 
-#ifdef JMX_FRAMEWORK_2011
+#if defined(JMX_FRAMEWORK_2011) || defined(BSNET_WININET_SLOT)
 bool CNetEngine::SetWinInetMaxConnectionsKey(const char* pszSubKey)
 {
     CRegistry reg;
@@ -634,7 +636,10 @@ bool CNetEngine::SetWinInetMaxConnectionsKey(const char* pszSubKey)
     {
         DWORD dwValue = 0;
         reg.QueryDword(apszName[i], &dwValue);
+        // SR_UserEdit.dll (BSNET_WININET_SLOT) writes 100 whatever the value is.
+#ifndef BSNET_WININET_SLOT
         if (dwValue != 100)
+#endif
         {
             dwValue = 100;
             if (!reg.SetDword(apszName[i], dwValue))
@@ -645,7 +650,7 @@ bool CNetEngine::SetWinInetMaxConnectionsKey(const char* pszSubKey)
     return true;
 }
 
-// AgentServer 0x46d380
+// AgentServer 0x46d380, SR_UserEdit.dll 0x10056F30
 bool CNetEngine::SetWinInetMaxConnections(DWORD)
 {
     char szKey[60];

@@ -28,7 +28,10 @@ enum
     MSG_OP_ACK           = 0x8000,
 };
 
-#ifdef JMX_FRAMEWORK_2011
+// BSNET_MSG_EXCEPTIONS: the readers throw CMsgException as in the 2011 library, for code built
+// on the 2009 framework of the service manager plugins (ServerControl.dll f847dbbf has the
+// classes and throws them from its inlined readers) without the rest of JMX_FRAMEWORK_2011.
+#if defined(JMX_FRAMEWORK_2011) || defined(BSNET_MSG_EXCEPTIONS)
 // Exceptions of the 2011 library. Nothing catches them by type: a short read in a packet handler
 // ends in the __except of the server process message loop like the 2008 access violation (the
 // session is closed), but destructors run on the way.

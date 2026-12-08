@@ -235,7 +235,7 @@ public:
     virtual int __stdcall OpenDatagramSocket(WORD wPort) = 0;                           // 38
     virtual int __stdcall SendDatagram(const sockaddr* pTo, CMsg* pMsg) = 0;            // 39
     virtual ~IBSNet() {}                                                                // 40
-#ifdef JMX_FRAMEWORK_2011
+#if defined(JMX_FRAMEWORK_2011) || defined(BSNET_WININET_SLOT)
     // Raises the WinINet connection limits of the current user to 100 (AgentServer 0x46d380).
     virtual bool __stdcall SetWinInetMaxConnections(DWORD dwUnused) = 0;                // 41
 #endif

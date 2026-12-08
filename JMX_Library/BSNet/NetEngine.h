@@ -136,7 +136,7 @@ public:
     virtual BOOL __stdcall RegisterDatagramProactor(DWORD dwTaskID);                    // 37
     virtual int __stdcall OpenDatagramSocket(WORD wPort);                               // 38
     virtual int __stdcall SendDatagram(const sockaddr* pTo, CMsg* pMsg);                // 39
-#ifdef JMX_FRAMEWORK_2011
+#if defined(JMX_FRAMEWORK_2011) || defined(BSNET_WININET_SLOT)
     // CNetEngine::SetWinInetMaxConnectionsKey with the WinINet key; not called in AgentServer.
     virtual bool __stdcall SetWinInetMaxConnections(DWORD dwUnused);                    // 41
 #endif
