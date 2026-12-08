@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/CrashReport.h"     // not in the original
 #include "ServerFramework/ServerConfig.h"
 #ifdef JMX_FRAMEWORK_2011
 #include "ServerFramework/LogQueue.h"
@@ -156,6 +157,9 @@ DWORD WINAPI CrashDump_WriteDump(LPVOID pParam)
                 if (!pszError)
                 {
                     g_bCrashDumpWritten = 1;
+                    // Not in the original: with a CrashReportURL the dump is sent (at most 10 s;
+                    // otherwise at the next start). Nothing without it.
+                    CrashReport_SubmitCrashDump(szFile);
                     return 1;
                 }
             }
@@ -285,6 +289,9 @@ LONG WINAPI CrashDump_TopLevelExceptionFilter(EXCEPTION_POINTERS* pExceptionInfo
                 if (!pszError)
                 {
                     g_bCrashDumpWritten = 1;
+                    // Not in the original: with a CrashReportURL the dump is sent (at most 10 s;
+                    // otherwise at the next start). Nothing without it.
+                    CrashReport_SubmitCrashDump(szFile);
                     return EXCEPTION_EXECUTE_HANDLER;
                 }
             }

@@ -8,6 +8,7 @@
 #include <tlhelp32.h>
 
 #include "BSLib/BSDebug.h"
+#include "BSLib/CrashReport.h"
 #include "BSNet/Msg.h"
 #include "ServerFramework/CertArch.h"
 #include "ServerFramework/CertData.h"
@@ -83,6 +84,23 @@ static const char* ConfiguredPublicIP()
             return NULL;
     }
     return nParts == 4 ? it->second.c_str() : NULL;
+}
+
+// Not in the originals: crash reporting (BSLib/CrashReport.h). The CrashReportURL line of
+// Server.cfg ("common" block or the module's own block) is the minidump URL of a Sentry /
+// Breakpad compatible intake; CrashReportEnvironment (default "production") is sent with every
+// report. Without CrashReportURL nothing is sent and nothing changes.
+static void ConfigureCrashReport()
+{
+    std::map<std::string, std::string>::const_iterator itURL =
+        g_ServerGlobals.mapExtra.find(std::string("CrashReportURL"));
+    if (itURL == g_ServerGlobals.mapExtra.end() || itURL->second.empty())
+        return;
+    std::map<std::string, std::string>::const_iterator itEnv =
+        g_ServerGlobals.mapExtra.find(std::string("CrashReportEnvironment"));
+    CrashReport_Configure(itURL->second.c_str(), SERVER_MODULE_NAME,
+                          itEnv == g_ServerGlobals.mapExtra.end() ? NULL : itEnv->second.c_str(),
+                          g_ServerGlobals.szModuleDir);
 }
 
 static bool FormatIPv4(char* pszIP, DWORD dwIP)
@@ -844,6 +862,7 @@ int CServerApp::Startup(HINSTANCE hInstance, const char* pszCmdLine)
                             "cannot identity machine public ip");
     }
 
+    ConfigureCrashReport();     // not in the originals
     CrashDump_InstallFilter();
     BSDebugSetFlags(g_ServerGlobals.dwDebugOptionDebuggerPresent,
                     g_ServerGlobals.dwDebugOptionStandAlone);
