@@ -357,32 +357,69 @@ original. The original servers ignore the line.
 
 ### Crash reports
 
-Not in the originals. The servers can send the minidumps of their crashes and asserts to a
-Sentry / Breakpad compatible minidump intake (for OpenVSRO: the Kestrel server; the URL is the
-`KESTREL_MINIDUMP_URL` of the project, it is not compiled in). Put the minidump URL into the
-`Common` block of `Server.cfg` (or into one module's block):
+Not in the originals. **Crash reporting is on by default** in the release builds: every program
+(the eight servers, `sro_client.exe`, `Silkroad.exe` and `CertificationServer.exe`) sends its
+crashes to the OpenVSRO crash intake (the Kestrel server, a Sentry / Breakpad compatible
+intake), so that they can be fixed. `GFXFileManager.dll` has no handler of its own: it runs
+inside these programs, and their reports cover it (its PDB is uploaded with the others).
+
+Where the URL comes from, for each program (the first that applies):
+
+1. its configuration: `CrashReportURL` in `Server.cfg`, `URL=` in `Setting\CrashReport.ini`,
+   `<CrashReportDsn>` in `Certification.xml` (see below); the value `off` (any case) or `0`
+   turns reporting off;
+2. otherwise the URL compiled into the build: CI builds compile the project's intake in (the
+   repository secrets `KESTREL_MINIDUMP_URL` and, for the certification server, `KESTREL_DSN`).
+   A local build has none unless you pass `build.cmd CRASH_REPORT_URL=<minidump URL>` (or set
+   it in the environment; characters `A-Z a-z 0-9 : / ? = & . - _ %`), so a local build without
+   it and without a configured URL sends nothing, as the originals.
+
+**Servers**: in the `Common` block of `Server.cfg` (or in one module's block):
 
 ```
 Common
 {
-	CrashReportURL                  "https://<host>/api/<project>/minidump/?sentry_key=<public key>"
+	CrashReportURL                  "off"
 	CrashReportEnvironment          "production"
 	...
 }
 ```
 
-`CrashReportEnvironment` is optional (default `production`). Without a `CrashReportURL` line
-nothing is sent and nothing changes: the dumps are written as by the original servers.
+`CrashReportURL "off"` turns it off; another value is the minidump URL to use instead
+(`https://<host>/api/<project>/minidump/?sentry_key=<public key>`). Without the line the
+compiled-in URL is used. `CrashReportEnvironment` is optional (default `production`).
 
-What is sent: one HTTP POST (`multipart/form-data`) per dump, the dump in the field
-`upload_file_minidump`, plus the fields `release` (`openvsro@vX.Y.Z` for a release build, `dev`
-for a local one: the `OPENVSRO_RELEASE=` option of `build.cmd`), `environment`, `module`
-(`SR_GameServer`, `GatewayServer`, ...) and `kind` (`crash` or `assert`); an assert adds
-`assert_text`, `assert_file`, `assert_line` and `suppressed_count`.
+**Client and launcher**: `Setting\CrashReport.ini` next to `sro_client.exe` / `Silkroad.exe`
+(one file for both; it does not exist by default, the original exes ignore it):
 
-- **Crashes**: the dump the crash handler writes (`<module>_[date time].dmp` next to the exe,
-  kept as before) is copied into `CrashReports\` next to the exe and sent at once; the crashing
-  process waits at most 10 seconds for it.
+```
+[CrashReport]
+URL=off
+Environment=production
+```
+
+`URL=off` turns it off for both; another value is the URL to use; no file or no `URL` line: the
+compiled-in URL. Note for players and server owners: a client dump holds memory of the game
+process (character and server name in the file name, what was loaded at the time of the crash).
+The release notes say that reporting is on and how to turn it off.
+
+**Certification server**: `<CrashReportDsn>off</CrashReportDsn>` in `Certification.xml` turns it
+off; another value is the Sentry DSN to use (`https://<public key>@<host>/<project>`); without the
+element the environment variable `OPENVSRO_SENTRY_DSN`, then the DSN compiled in. It reports
+panics (message and stack, release `openvsro@vX.Y.Z`) through the Sentry SDK; it writes no dumps.
+
+What the C++ programs send: one HTTP POST (`multipart/form-data`) per dump, the dump in the
+field `upload_file_minidump`, plus the fields `release` (`openvsro@vX.Y.Z` for a release build,
+`dev` for a local one: the `OPENVSRO_RELEASE=` option of `build.cmd`), `environment`, `module`
+(`SR_GameServer`, `GatewayServer`, ..., `sro_client`, `Silkroad`) and `kind` (`crash` or
+`assert`); an assert adds `assert_text`, `assert_file`, `assert_line` and `suppressed_count`.
+
+- **Crashes**: the dump the crash handler writes (servers: `<module>_[date time].dmp` next to
+  the exe; client: the dump in `Dump\`, which also holds the last debug-output lines and the
+  system / graphics card information; both kept as before) is copied into `CrashReports\` next
+  to the exe and sent at once; the crashing process waits at most 10 seconds for it. The
+  launcher has no crash handler of its own: a minidump of the crash is written into
+  `CrashReports\` and sent, then the system's default handling follows.
 - **Asserts** (`BSAssertFail`, the assert dialog): a minidump of the asserting thread is written
   into `CrashReports\` and sent - independent of `DEBUG_OPTION_ASSERT_WRITE_MINIDUMP`, whose dumps
   next to the exe stay as they are. The same assert site (file and line, or the calling address)
@@ -395,22 +432,6 @@ for a local one: the `OPENVSRO_RELEASE=` option of `build.cmd`), `environment`, 
 
 The release builds upload their PDBs to the intake's symbol endpoint, so the stacks are
 symbolicated; a local build reports `dev` and has no symbols there.
-
-**The client** sends nothing by default: its dumps hold player data (character and server name
-in the file name, memory of the game). Crash reporting is opt-in through
-`Setting\CrashReport.ini` next to `sro_client.exe` (the file does not exist by default; the
-original client ignores it):
-
-```
-[CrashReport]
-URL=https://<host>/api/<project>/minidump/?sentry_key=<public key>
-Environment=production
-```
-
-An empty `URL` turns it off again. The client then sends its crash dumps (the crash handler's
-dump in `Dump\`, which also holds the last debug-output lines and the system / graphics card
-information) and its asserts as above, with `module` = `sro_client`, and keeps the pending ones
-in `CrashReports\` next to the exe. Only enable it for testers who agreed to that.
 
 ### Resources
 
