@@ -1,5 +1,6 @@
 # Builds the server executables, the launcher, the client and GFXFileManager.dll on every push to
-# master (and on demand) with the repository's portable VC++ 2005 SP1 toolchain, and the Rust
+# master (and on demand) with the repository's portable VC++ 2005 SP1 toolchain (build.cmd: the
+# Makefile through Ninja, toolchain/fetch_ninja.ps1), and the Rust
 # certification / billing server (tools/CertificationServer) with cargo, uploads them as
 # workflow artifacts and publishes them as a release (vX.Y.Z, the patch number of the highest
 # existing version + 1; one asset per file, no PDBs) when every build succeeded.
@@ -46,6 +47,15 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File toolchain/fetch_msvc8.ps1
+      - id: ninja
+        uses: actions/cache@v4
+        with:
+          path: toolchain/ninja
+          key: ninja-${{ hashFiles('toolchain/fetch_ninja.ps1') }}
+      - name: Fetch Ninja (pinned)
+        if: steps.ninja.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File toolchain/fetch_ninja.ps1
 
   dxsdk:
     runs-on: windows-2022
@@ -106,13 +116,18 @@ jobs:
           path: toolchain/msvc8sp1
           key: msvc8sp1-${{ hashFiles('toolchain/fetch_msvc8.ps1') }}
           fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: toolchain/ninja
+          key: ninja-${{ hashFiles('toolchain/fetch_ninja.ps1') }}
+          fail-on-cache-miss: true
       - if: matrix.dxsdk
         uses: actions/cache/restore@v4
         with:
           path: dxsdk
           key: ${{ env.DXSDK_CACHE }}
           fail-on-cache-miss: true
-      - name: nmake ${{ matrix.target }}
+      - name: build.cmd ${{ matrix.target }}
         shell: cmd
         run: |
           if "${{ matrix.dxsdk }}"=="true" set "DXSDK_LIB=%GITHUB_WORKSPACE%\dxsdk"
