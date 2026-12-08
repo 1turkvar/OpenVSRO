@@ -355,6 +355,63 @@ Common
 Only a valid `a.b.c.d` value is taken; without the line the detected address is used, as in the
 original. The original servers ignore the line.
 
+### Crash reports
+
+Not in the originals. The servers can send the minidumps of their crashes and asserts to a
+Sentry / Breakpad compatible minidump intake (for OpenVSRO: the Kestrel server; the URL is the
+`KESTREL_MINIDUMP_URL` of the project, it is not compiled in). Put the minidump URL into the
+`Common` block of `Server.cfg` (or into one module's block):
+
+```
+Common
+{
+	CrashReportURL                  "https://<host>/api/<project>/minidump/?sentry_key=<public key>"
+	CrashReportEnvironment          "production"
+	...
+}
+```
+
+`CrashReportEnvironment` is optional (default `production`). Without a `CrashReportURL` line
+nothing is sent and nothing changes: the dumps are written as by the original servers.
+
+What is sent: one HTTP POST (`multipart/form-data`) per dump, the dump in the field
+`upload_file_minidump`, plus the fields `release` (`openvsro@vX.Y.Z` for a release build, `dev`
+for a local one: the `OPENVSRO_RELEASE=` option of `build.cmd`), `environment`, `module`
+(`SR_GameServer`, `GatewayServer`, ...) and `kind` (`crash` or `assert`); an assert adds
+`assert_text`, `assert_file`, `assert_line` and `suppressed_count`.
+
+- **Crashes**: the dump the crash handler writes (`<module>_[date time].dmp` next to the exe,
+  kept as before) is copied into `CrashReports\` next to the exe and sent at once; the crashing
+  process waits at most 10 seconds for it.
+- **Asserts** (`BSAssertFail`, the assert dialog): a minidump of the asserting thread is written
+  into `CrashReports\` and sent - independent of `DEBUG_OPTION_ASSERT_WRITE_MINIDUMP`, whose dumps
+  next to the exe stay as they are. The same assert site (file and line, or the calling address)
+  is sent at most once per 10 minutes; how often it fired in between is sent with its next report
+  as `suppressed_count`. `BSAssertFail` sends in the background; the assert dialog waits at most
+  10 seconds (the dialog or the exit of the process follows).
+- A dump is deleted from `CrashReports\` after an HTTP 2xx answer. What could not be sent (no
+  network, the process died first, an error answer) stays there and is sent at the next start of
+  the same module. Only `CrashReports\` is ever touched.
+
+The release builds upload their PDBs to the intake's symbol endpoint, so the stacks are
+symbolicated; a local build reports `dev` and has no symbols there.
+
+**The client** sends nothing by default: its dumps hold player data (character and server name
+in the file name, memory of the game). Crash reporting is opt-in through
+`Setting\CrashReport.ini` next to `sro_client.exe` (the file does not exist by default; the
+original client ignores it):
+
+```
+[CrashReport]
+URL=https://<host>/api/<project>/minidump/?sentry_key=<public key>
+Environment=production
+```
+
+An empty `URL` turns it off again. The client then sends its crash dumps (the crash handler's
+dump in `Dump\`, which also holds the last debug-output lines and the system / graphics card
+information) and its asserts as above, with `module` = `sro_client`, and keeps the pending ones
+in `CrashReports\` next to the exe. Only enable it for testers who agreed to that.
+
 ### Resources
 
 The repository keeps no `.rc` for the client or the launcher, because their dialogs, bitmaps and
