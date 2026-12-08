@@ -1,203 +1,163 @@
-r"""Generates the Ninja build file of the Makefile, and runs it (the back end of build.cmd).
+r"""Writes the Ninja build file of targets.py, and runs it (the back end of build.cmd).
 
     python -I tools\gen_ninja.py [NAME=VALUE ...]
-        writes $(OUT)\build.ninja for that configuration: build\build.ninja, with FAST=1
-        build\fast\build.ninja (OUT=<folder> moves it like every other output)
+        writes <OUT>\build.ninja and <OUT>\compile_commands.json for that configuration:
+        build\build.ninja, with FAST=1 build\fast\build.ninja (OPTIONS of targets.py)
     python -I tools\gen_ninja.py --build [NAME=VALUE ...] [target ...]
-        what build.cmd runs: "clean" deletes $(OUT) like "nmake clean"; the build file is written
-        when it is missing or was written with other macros; then
-        toolchain\ninja\ninja.exe -f $(OUT)\build.ninja <targets> (default: all)
+        what build.cmd runs: "clean" deletes the configuration's output folder; the build file
+        is written when it is missing or was written with other options; then
+        toolchain\ninja\ninja.exe -f <OUT>\build.ninja <targets> (default: all)
 
-Run it where toolchain\env.cmd was called (nmake on PATH), from any folder.
-
-The Makefile stays the source of truth: nmake reads it and the script takes nmake's result.
-- "nmake /P" prints the database after preprocessing: every inference rule, every target with
-  its dependents (expanded when nmake reads the rule) and its commands (the !IF / !IFDEF blocks
-  of a rule body already decided, inline files included);
-- a generated makefile that includes the Makefile writes every command text into one inline
-  file, so nmake expands the macros as it does when it runs a command (with the final values);
-  $@ / $(@D) / $(@F) / $(@B) / $(@R) / $* expand to the name of that dump rule and are put back,
-  $< $** $? are kept as placeholders.
-
-From the named targets (all, servers, gateway, ...: the targets that name no file) it follows the
-dependents and writes one edge per file:
-- an explicit rule: its commands joined with "&&" (through cmd /c when needed), "@" dropped, its
-  inline file (<<) as the edge's response file; the dependents that are not folders are inputs;
-- an object without an explicit rule: the inference rule {src}.cpp/.c{objdir}.obj whose source
-  exists (in .SUFFIXES order), one cl per object without /MP, with /showIncludes and
-  "deps = msvc": Ninja learns every header an object includes and rebuilds it when one changes;
-- the command line belongs to the edge, so a changed flag or define rebuilds what it changes;
-- the source path stays relative to the repository root as nmake passes it (cl puts it into
-  __FILE__, the assert texts);
-- folder targets (the "if not exist $@ mkdir $@" rules) are dropped: Ninja creates the folder
-  of every output.
-The named targets become phony edges, "all" the default; the build file regenerates itself (with
-the same command line macros) when the Makefile or this script changes.
+targets.py describes the build (see its header); this script only turns it into Ninja edges:
+- one cl per object with /showIncludes and "deps = msvc": Ninja learns every header an object
+  includes and rebuilds it when one changes. The source path stays relative to the repository
+  root (cl puts it into __FILE__, the assert texts);
+- the command line belongs to every edge, so a changed flag or define rebuilds what it changes;
+- a lib / link with a long command line gets a response file; the manifest step (mt) runs in
+  the link edge, after the link;
+- every alias of targets.py becomes a phony edge, "all" the default; the build file writes
+  itself again (with the same options) when targets.py or this script changes.
+Ninja creates the folder of every output, so no folder appears in targets.py.
 """
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAKEFILE = 'Makefile'
+TARGETS = 'targets.py'
 NINJA = os.path.join('toolchain', 'ninja', 'ninja.exe')
-MARK = '@@@ '
-# The dump rule's target: its parts are what $@ and its modifiers expand to, also inside a macro.
-DUMP = (('GNDD9\\GNDB9.GNDE9', '@@T@@'), ('GNDD9\\GNDB9', '@@TR@@'), ('GNDB9.GNDE9', '@@TF@@'),
-        ('GNDB9', '@@TB@@'), ('GNDD9', '@@TD@@'))
-# Placeholders: the source of an inference rule ($<) and the dependents ($** $?).
-SRC, ALL = '@@S@@', '@@A@@'
-# "<<" in a text would end the dump's inline file: it goes through nmake as this.
-INLINE = '@@LT@@'
-SHELL_WORDS = {'echo', 'if', 'exit', 'rem', 'mkdir', 'md', 'rmdir', 'rd', 'copy', 'del', 'erase',
-               'type', 'set', 'cd', 'move', 'ren', 'call', 'for'}
-TOOLS = {'cl': 'CC', 'link': 'LINK', 'lib': 'LIB', 'rc': 'RC', 'mt': 'MT'}
+RSP_OVER = 7000   # command lines longer than this get a response file (cmd.exe takes 8191)
 
 
 def fail(msg):
     sys.exit('gen_ninja: ' + msg)
 
 
-# ------------------------------------------------------------------------------ nmake
-
-def run_nmake(args):
-    p = subprocess.run(['nmake', '/nologo'] + args, cwd=ROOT, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT)
-    out = p.stdout.decode('latin-1')
-    if p.returncode:
-        fail('nmake %s failed:\n%s' % (' '.join(args), out))
-    return out
+def load_targets():
+    spec = importlib.util.spec_from_file_location('targets', os.path.join(ROOT, TARGETS))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def macro_args(macros):
-    return ['%s=%s' % kv for kv in macros]
+class Options:
+    """The options of targets.py: attribute per name, None when not set."""
+    def __init__(self, names, values):
+        self.__dict__.update({n: values.get(n) for n in names})
 
 
-def database(macros, work):
-    """The text of "nmake /P" for the Makefile with these macros."""
-    mak = os.path.join(work, 'db.mak')
-    with open(mak, 'w', encoding='latin-1', newline='\r\n') as f:
-        f.write('!INCLUDE "%s"\n\n__gen_ninja_noop:\n' % os.path.join(ROOT, MAKEFILE))
-    return run_nmake(['/P', '/N', '/f', mak] + macro_args(macros) + ['__gen_ninja_noop'])
+def resolve_options(mod, macros):
+    """Command line NAME=VALUE first, then the environment (toolchain\\local.cmd), then the
+    defaults of targets.py. Returns (Options, the values that differ from the defaults)."""
+    given = {}
+    for name, value in macros:
+        if name.upper() not in mod.OPTIONS:
+            fail('unknown option %s (targets.py OPTIONS: %s)' % (name, ', '.join(mod.OPTIONS)))
+        given[name.upper()] = value
+    values = {}
+    for name, default in mod.OPTIONS.items():
+        if name in given:
+            values[name] = given[name]
+        elif name in os.environ:
+            values[name] = os.environ[name]
+        else:
+            values[name] = default
+    return Options(mod.OPTIONS, values), {n: v for n, v in values.items()
+                                          if v != mod.OPTIONS[n]}
 
 
-def expand(texts, macros, work):
-    """Every text expanded by nmake the way it expands a command (special macros: placeholders)."""
-    out = os.path.join(work, 'expanded.txt')
-    mak = os.path.join(work, 'dump.mak')
-    with open(mak, 'w', encoding='latin-1', newline='\r\n') as f:
-        f.write('!INCLUDE "%s"\n\n%s:\n\t@rem <<%s\n' % (os.path.join(ROOT, MAKEFILE),
-                                                         DUMP[0][0], out))
-        for t in texts:
-            t = re.sub(r'\$\(<[DFBR]\)|\$<', SRC, t)
-            t = t.replace('$**', ALL).replace('$?', ALL).replace('<<', INLINE)
-            f.write(MARK + t + '\n')
-        f.write('<<KEEP\n')
-    run_nmake(['/f', mak] + macro_args(macros) + [DUMP[0][0]])
-    with open(out, encoding='latin-1') as f:
-        values = [l.rstrip('\r\n')[len(MARK):] for l in f if l.startswith(MARK)]
-    if len(values) != len(texts):
-        fail('nmake expanded %d of %d texts' % (len(values), len(texts)))
-    res = []
-    for v in values:
-        v = v.replace(INLINE, '<<')
-        for raw, ph in DUMP:
-            v = v.replace(raw, ph)
-        res.append(v)
-    return res
+class Builder:
+    """What targets.py calls: compilers, libraries, links, commands and aliases."""
+
+    def __init__(self):
+        self.out = None
+        self.edges = {}      # output (lower case) -> edge dict
+        self.order = []      # outputs in the order they were added
+        self.aliases = {}    # name -> [targets]
+        self.compiles = []   # (source, object, command without /showIncludes)
+
+    def _add(self, output, edge):
+        key = output.lower()
+        old = self.edges.get(key)
+        if old is not None:
+            if old != edge:
+                fail('%s is built two different ways:\n  %s\n  %s' % (output, old, edge))
+            return False
+        self.edges[key] = edge
+        self.order.append(output)
+        return True
+
+    def compiler(self, flags, obj, folders=None):
+        flags = list(flags)
+
+        def compile_(sources):
+            objs = []
+            for src in sources:
+                folder, name = os.path.split(src)
+                if folders is None:
+                    odir = obj + '\\' + folder
+                elif folder in folders:
+                    odir = obj + ('\\' + folders[folder] if folders[folder] else '')
+                else:
+                    fail('%s: no object folder for the source folder %s' % (src, folder))
+                if not os.path.isfile(os.path.join(ROOT, src)):
+                    fail('%s does not exist' % src)
+                out = odir + '\\' + os.path.splitext(name)[0] + '.obj'
+                cmd = ' '.join(['cl'] + flags + ['/Fo%s\\' % odir, '/Fd%s\\' % odir])
+                if self._add(out, {'kind': 'cc', 'out': out, 'ins': [src],
+                                   'cmd': cmd + ' /showIncludes ' + src}):
+                    self.compiles.append((src, out, cmd + ' ' + src))
+                objs.append(out)
+            return objs
+        return compile_
+
+    def _tool(self, output, tool, args, ins, post=(), fail_msg=None, desc=None):
+        line = ' '.join(args)
+        rsp = None
+        if len(line) > RSP_OVER:
+            rsp, line = line, '@%s.rsp' % output
+        parts = ([('echo %s && exit 1' % fail_msg)] if fail_msg else []) + \
+                ['%s %s' % (tool, line)] + list(post)
+        cmd = ' && '.join(parts)
+        if len(parts) > 1:
+            cmd = 'cmd /c ' + cmd
+        self._add(output, {'kind': 'run', 'out': output, 'ins': ins, 'cmd': cmd, 'rsp': rsp,
+                           'desc': desc or tool.upper()})
+
+    def lib(self, path, objs):
+        self._tool(path, 'lib', ['/nologo', '/out:' + path] + objs, objs)
+
+    def link(self, path, flags, inputs, manifest=None, deps=(), fail=None):
+        post = ['mt /nologo /manifest %s.manifest /outputresource:%s;%d' % (path, path, manifest)
+                ] if manifest else []
+        ins = [i for i in inputs if i.lower() in self.edges] + list(deps)
+        self._tool(path, 'link', list(flags) + ['/out:' + path] + list(inputs), ins, post,
+                   fail_msg=fail)
+
+    def command(self, output, inputs, cmd, desc):
+        self._add(output, {'kind': 'run', 'out': output, 'ins': list(inputs), 'cmd': cmd,
+                           'rsp': None, 'desc': desc})
+
+    def alias(self, name, targets):
+        self.aliases[name] = [targets] if isinstance(targets, str) else list(targets)
 
 
-def subst(s, target, sources):
-    """The placeholders of an expanded text for one edge."""
-    base = os.path.basename(target)
-    for ph, val in (('@@TR@@', os.path.splitext(target)[0]), ('@@TF@@', base),
-                    ('@@TB@@', os.path.splitext(base)[0]),
-                    ('@@TD@@', os.path.dirname(target) or '.'), ('@@T@@', target),
-                    (SRC, sources[0] if sources else ''), (ALL, ' '.join(sources))):
-        s = s.replace(ph, val)
-    return s
-
-
-# --------------------------------------------------------------- the nmake /P database
-
-def parse_commands(lines, i):
-    """The commands of the /P entry line lines[i] ("\\tcommands:\\t..."): [(line, inline)]."""
-    cmds = []
-    first = lines[i].split('commands:', 1)[1].lstrip('\t')
-    pending = [first] if first.strip() else []
-    i += 1
-    while True:
-        while pending:
-            cmd = pending.pop(0)
-            inline = None
-            if '<<' in cmd:
-                inline = []
-                while i < len(lines) and not lines[i].startswith('<<'):
-                    inline.append(lines[i])
-                    i += 1
-                i += 1  # the closing <<
-            cmds.append((cmd.strip(), inline))
-        if i < len(lines) and lines[i].startswith('\t\t\t'):
-            pending.append(lines[i][3:])
-            i += 1
-            continue
-        return cmds, i
-
-
-def parse_database(text):
-    lines = text.replace('\r\n', '\n').split('\n')
-    rules, targets, suffixes = [], {}, []
-    section = None
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if line in ('MACROS:', 'INFERENCE RULES:', 'TARGETS:'):
-            section = line
-            i += 1
-            continue
-        if line.startswith('.SUFFIXES:'):
-            suffixes = line.split(':', 1)[1].split()
-            i += 1
-            continue
-        if section == 'INFERENCE RULES:':
-            m = re.match(r'^\{([^}]*)\}(\.\w+)\{([^}]*)\}\.obj::?\s*$', line)
-            if m and i + 1 < len(lines) and 'commands:' in lines[i + 1]:
-                cmds, i = parse_commands(lines, i + 1)
-                rules.append((m.group(1), m.group(2), m.group(3), cmds))
-                continue
-        elif section == 'TARGETS:':
-            m = re.match(r'^(\S.*?)::?\s*$', line)
-            if m and i + 1 < len(lines) and lines[i + 1].startswith('\tflags:'):
-                name = m.group(1)
-                i += 2
-                deps, cmds = [], []
-                if i < len(lines) and lines[i].startswith('\tdependents:'):
-                    deps += lines[i].split(':', 1)[1].split()
-                    i += 1
-                    while i < len(lines) and lines[i].startswith('\t\t\t'):
-                        deps += lines[i].split()
-                        i += 1
-                if i < len(lines) and lines[i].startswith('\tcommands:'):
-                    cmds, i = parse_commands(lines, i)
-                targets[name] = (deps, cmds)
-                continue
-        i += 1
-    return rules, targets, suffixes
-
-
-# ------------------------------------------------------------------- the build graph
-
-def is_named(name):
-    """A target that names no file (all, servers, gateway, clean, ...)."""
-    return '\\' not in name and '/' not in name and '.' not in name
-
-
-def is_folder_rule(cmds):
-    return bool(cmds) and all('mkdir' in c.lower() for c, _ in cmds)
+def describe(macros):
+    mod = load_targets()
+    opts, changed = resolve_options(mod, macros)
+    b = Builder()
+    mod.describe(b, opts)
+    if not b.out:
+        fail('targets.py sets no b.out')
+    for name, targets in b.aliases.items():
+        for t in targets:
+            if t not in b.aliases and t.lower() not in b.edges:
+                fail('alias %s: %s is neither a target nor an alias' % (name, t))
+    return b, changed
 
 
 def ninja_path(s):
@@ -208,205 +168,61 @@ def ninja_value(s):
     return s.replace('$', '$$')
 
 
-def compile_command(cmds, target, source):
-    """The cl command of an inference rule for one source: no /MP, /showIncludes."""
-    if len(cmds) != 1 or cmds[0][0].lstrip('@').split()[0].lower() != 'cl':
-        fail('%s: the inference rule is not one cl command' % target)
-    cmd, inline = cmds[0]
-    words = cmd.lstrip('@').replace('@<<', ' ').split()
-    words += [w for l in inline or [] for w in l.split()]
-    out = []
-    for w in words:
-        if re.match(r'^/MP\d*$', w):
-            continue
-        if w == SRC:
-            out += ['/showIncludes', source]
-        elif SRC in w:
-            fail('%s: $< inside the word %s' % (target, w))
-        else:
-            out.append(subst(w, target, [source]))
-    if source not in out:
-        fail('%s: the inference rule has no $<' % target)
-    return ' '.join(out)
+def config_key(changed):
+    return json.loads(json.dumps(changed, sort_keys=True))
 
 
-def rule_command(cmds, target, sources):
-    """One command line for the commands of an explicit rule: (command, inline file, desc)."""
-    parts, rsp = [], None
-    for cmd, inline in cmds:
-        cmd = subst(cmd, target, sources).strip()
-        while cmd[:1] in ('@', '-', '!'):
-            if cmd[0] != '@':
-                fail('%s: the command prefix "%s" is not supported: %s' % (target, cmd[0], cmd))
-            cmd = cmd[1:].lstrip()
-        if inline is not None:
-            if rsp is not None:
-                fail('%s: more than one inline file' % target)
-            rsp = ' '.join(subst(l, target, sources).strip() for l in inline if l.strip())
-            cmd = re.sub(r'<<\S*', lambda _: target + '.rsp', cmd, count=1)
-        parts.append(cmd)
-    shell = len(parts) > 1 or any(p.split()[0].lower() in SHELL_WORDS or
-                                  re.search(r'[&|<>^]', p) for p in parts)
-    if shell and sum(len(p) + 4 for p in parts) > 8000 and rsp is None:
-        # cmd.exe takes 8191 characters: the arguments of the longest command (link, lib) go
-        # into the response file, as with an inline file.
-        n = max(range(len(parts)), key=lambda k: len(parts[k]))
-        tool, _, rsp = parts[n].partition(' ')
-        parts[n] = '%s @%s.rsp' % (tool, target)
-    desc = next((TOOLS[p.split()[0].lower()] for p in parts if p.split()[0].lower() in TOOLS),
-                'RUN')
-    command = ' && '.join(parts)
-    return ('cmd /c ' + command if shell else command), rsp, desc
-
-
-def generate(macros, work):
-    rules, targets, suffixes = parse_database(database(macros, work))
-
-    # Every text nmake has to expand: OUT and the commands of every rule.
-    texts = ['$(OUT)']
-    for cmds in [r[3] for r in rules] + [t[1] for t in targets.values()]:
-        for c, inline in cmds:
-            texts.append(c)
-            texts += inline or []
-    values = iter(expand(texts, macros, work))
-    out_dir = next(values)
-
-    def take(cmds):
-        return [(next(values), [next(values) for _ in inline] if inline is not None else None)
-                for _, inline in cmds]
-    rules = [(src, ext, odir, take(cmds)) for src, ext, odir, cmds in rules]
-    targets = {t: (deps, take(cmds)) for t, (deps, cmds) in targets.items()}
-    tkey = {t.lower(): t for t in targets}
-
-    # Inference rules by object folder, in the order nmake tries them (.SUFFIXES order).
-    order = {s.lower(): n for n, s in enumerate(suffixes)}
-    by_dir = {}
-    for src, ext, odir, cmds in sorted(rules, key=lambda r: order.get(r[1].lower(), 99)):
-        by_dir.setdefault(odir.lower().rstrip('\\'), []).append((src, ext, cmds))
-
-    warnings = []
-    edges = {}      # output (lower case) -> (kind, output, inputs, commands)
-    phony = {}      # named target -> dependents
-    folders = set()
-
-    def resolve(name, parent):
-        low = name.lower()
-        if low in edges or low in folders or name in phony:
-            return
-        t = tkey.get(low)
-        deps, cmds = targets[t] if t is not None else ([], [])
-        if t is not None and is_named(t):
-            if cmds:
-                if t.lower() != 'clean':    # build.cmd does "clean"
-                    warnings.append('"%s" has commands; not in build.ninja' % t)
-                return
-            phony[t] = deps
-            for d in deps:
-                resolve(d, t)
-            return
-        if is_folder_rule(cmds):
-            folders.add(low)
-            return
-        edges[low] = None   # in progress
-        for d in deps:
-            resolve(d, name)
-        live = [d for d in deps if d.lower() not in folders]
-        if cmds:
-            edges[low] = ('cmd', name, live, cmds)
-        elif low.endswith('.obj'):
-            odir, base = os.path.split(name)
-            stem = os.path.splitext(base)[0]
-            hits = [(src, ext, rc) for src, ext, rc in by_dir.get(odir.lower(), [])
-                    if os.path.isfile(os.path.join(ROOT, src, stem + ext))]
-            if not hits:
-                fail('no inference rule or source for %s (needed by %s)' % (name, parent))
-            if len(hits) > 1:
-                warnings.append('%s: a source in %s; nmake takes %s' % (
-                    name, ', '.join(h[0] for h in hits), hits[0][0]))
-            src, ext, rc = hits[0]
-            edges[low] = ('cc', name, [os.path.join(src, stem + ext)] + live, rc)
-        else:
-            if t is None and not os.path.exists(os.path.join(ROOT, name)):
-                warnings.append('%s (needed by %s) does not exist and has no rule'
-                                % (name, parent))
-            edges[low] = ('src', name, [], [])
-
-    for t in sorted(targets):
-        if is_named(t) and not t.startswith('__gen_ninja'):
-            resolve(t, t)
-
-    def canon(d):
-        e = edges.get(d.lower())
-        return e[1] if e else d
-
-    manifest = os.path.join(out_dir, 'build.ninja')
-    nj = ['# Written by tools\\gen_ninja.py from the Makefile. Do not edit.',
-          '# key: ' + json.dumps(config_key(macros), sort_keys=True),
+def generate(macros):
+    b, changed = describe(macros)
+    manifest = os.path.join(b.out, 'build.ninja')
+    regen = ' '.join(subprocess.list2cmdline(['%s=%s' % (n, v)]) for n, v in macros)
+    nj = ['# Written by tools\\gen_ninja.py from targets.py. Do not edit.',
+          '# key: ' + json.dumps(config_key(changed), sort_keys=True),
           'ninja_required_version = 1.10',
           'msvc_deps_prefix = Note: including file:',
-          'builddir = %s' % ninja_path(out_dir),
+          'builddir = %s' % ninja_path(b.out),
           '',
           'rule cc', '  command = $cmd', '  deps = msvc', '  description = CC $in',
           'rule run', '  command = $cmd', '  description = $desc $out',
           'rule run_rsp', '  command = $cmd', '  rspfile = $out.rsp', '  rspfile_content = $rsp',
           '  description = $desc $out',
-          'rule regen',
-          '  command = python -I tools\\gen_ninja.py %s'
-          % ninja_value(subprocess.list2cmdline(macro_args(macros))),
+          'rule regen', '  command = python -I tools\\gen_ninja.py %s' % ninja_value(regen),
           '  generator = 1', '  description = REGEN $out',
           '',
-          'build %s: regen %s tools\\gen_ninja.py' % (ninja_path(manifest), MAKEFILE),
+          'build %s: regen %s tools\\gen_ninja.py' % (ninja_path(manifest), TARGETS),
           '']
-    n_cc = n_cmd = 0
-    for low, (kind, name, ins, cmds) in sorted(edges.items()):
-        if kind == 'src':
+    for out in b.order:
+        e = b.edges[out.lower()]
+        ins = ' '.join(ninja_path(b.edges[i.lower()]['out'] if i.lower() in b.edges else i)
+                       for i in e['ins'])
+        if e['kind'] == 'cc':
+            nj += ['build %s: cc %s' % (ninja_path(out), ins), '  cmd = ' + ninja_value(e['cmd'])]
             continue
-        ins = [canon(d) for d in ins]
-        head = 'build %s: %%s %s' % (ninja_path(name), ' '.join(ninja_path(d) for d in ins))
-        if kind == 'cc':
-            nj += [head % 'cc', '  cmd = ' + ninja_value(compile_command(cmds, name, ins[0]))]
-            n_cc += 1
-            continue
-        command, rsp, desc = rule_command(cmds, name, ins)
-        nj += [head % ('run' if rsp is None else 'run_rsp'), '  cmd = ' + ninja_value(command),
-               '  desc = ' + desc]
-        if rsp is not None:
-            nj.append('  rsp = ' + ninja_value(rsp))
-        n_cmd += 1
+        rule = 'run_rsp' if e['rsp'] is not None else 'run'
+        nj += ['build %s: %s %s' % (ninja_path(out), rule, ins),
+               '  cmd = ' + ninja_value(e['cmd']), '  desc = ' + e['desc']]
+        if e['rsp'] is not None:
+            nj.append('  rsp = ' + ninja_value(e['rsp']))
     nj.append('')
-    for t, deps in sorted(phony.items()):
-        live = [canon(d) for d in deps if d.lower() not in folders]
-        nj.append('build %s: phony %s' % (ninja_path(t), ' '.join(ninja_path(d) for d in live)))
-    if 'all' in phony:
+    for name, targets in b.aliases.items():
+        nj.append('build %s: phony %s' % (ninja_path(name), ' '.join(
+            ninja_path(t if t in b.aliases else b.edges[t.lower()]['out']) for t in targets)))
+    if 'all' in b.aliases:
         nj.append('default all')
 
-    os.makedirs(os.path.join(ROOT, out_dir), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, b.out), exist_ok=True)
     tmp = os.path.join(ROOT, manifest + '.tmp')
     with open(tmp, 'w', encoding='latin-1', newline='\n') as f:
         f.write('\n'.join(nj) + '\n')
     os.replace(tmp, os.path.join(ROOT, manifest))
-    for w in warnings:
-        print('gen_ninja: warning: ' + w)
-    print('gen_ninja: wrote %s (%d compile edges, %d other edges, %d named targets)'
-          % (manifest, n_cc, n_cmd, len(phony)))
-
-
-# ------------------------------------------------------------------------ front end
-
-def referenced_names():
-    with open(os.path.join(ROOT, MAKEFILE), encoding='latin-1') as f:
-        text = f.read()
-    names = set(re.findall(r'\$\((\w+)', text))
-    names |= set(re.findall(r'!\s*IFN?DEF\s+(\w+)', text, re.I))
-    names |= set(re.findall(r'DEFINED\s*\(\s*(\w+)', text, re.I))
-    return {n.upper() for n in names}
-
-
-def config_key(macros):
-    """What the build file depends on besides the files: the command line macros and the
-    environment variables the Makefile uses as macros (DXSDK_LIB of toolchain\\local.cmd, ...)."""
-    env = {n: os.environ[n] for n in sorted(referenced_names()) if n in os.environ}
-    return json.loads(json.dumps({'macros': [list(m) for m in macros], 'env': env}))
+    db = [{'directory': ROOT, 'file': src, 'output': obj, 'command': cmd}
+          for src, obj, cmd in b.compiles]
+    with open(os.path.join(ROOT, b.out, 'compile_commands.json'), 'w', encoding='latin-1') as f:
+        json.dump(db, f, indent=1)
+    n_cc = sum(1 for e in b.edges.values() if e['kind'] == 'cc')
+    print('gen_ninja: wrote %s (%d compile edges, %d other edges, %d aliases)'
+          % (manifest, n_cc, len(b.edges) - n_cc, len(b.aliases)))
+    return b
 
 
 def stored_key(path):
@@ -435,33 +251,24 @@ def split_args(args):
 
 def build(args):
     macros, targets = split_args(args)
-    macros = [m for m in macros if m[0].upper() != 'NMAKE']
-    work = tempfile.mkdtemp(prefix='gen_ninja_')
-    try:
-        out_dir = expand(['$(OUT)'], macros, work)[0].strip()
-        if not out_dir:
-            fail('the Makefile defines no OUT')
-        if 'clean' in [t.lower() for t in targets]:
-            # "nmake clean": the configuration's output folder goes, build.ninja with it.
-            path = os.path.join(ROOT, out_dir)
-            if os.path.isdir(path):
-                print('build.cmd: deleting %s' % out_dir)
-                shutil.rmtree(path)
-            targets = [t for t in targets if t.lower() != 'clean']
-            if not targets:
-                return 0
-        if not os.path.isfile(os.path.join(ROOT, NINJA)):
-            print('build.cmd: Ninja is missing (toolchain\\ninja\\ninja.exe). Run\n'
-                  '    powershell -ExecutionPolicy Bypass -File tools\\setup.ps1\n'
-                  'or only\n'
-                  '    powershell -ExecutionPolicy Bypass -File toolchain\\fetch_ninja.ps1\n'
-                  '(build.cmd NMAKE=1 ... builds with nmake instead).')
-            return 1
-        manifest = os.path.join(out_dir, 'build.ninja')
-        if stored_key(os.path.join(ROOT, manifest)) != config_key(macros):
-            generate(macros, work)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    b, changed = describe(macros)
+    if 'clean' in [t.lower() for t in targets]:
+        path = os.path.join(ROOT, b.out)
+        if os.path.isdir(path):
+            print('build.cmd: deleting %s' % b.out)
+            shutil.rmtree(path)
+        targets = [t for t in targets if t.lower() != 'clean']
+        if not targets:
+            return 0
+    if not os.path.isfile(os.path.join(ROOT, NINJA)):
+        print('build.cmd: Ninja is missing (toolchain\\ninja\\ninja.exe). Run\n'
+              '    powershell -ExecutionPolicy Bypass -File tools\\setup.ps1\n'
+              'or only\n'
+              '    powershell -ExecutionPolicy Bypass -File toolchain\\fetch_ninja.ps1')
+        return 1
+    manifest = os.path.join(b.out, 'build.ninja')
+    if stored_key(os.path.join(ROOT, manifest)) != config_key(changed):
+        generate(macros)
     return subprocess.call([os.path.join(ROOT, NINJA), '-f', manifest] + (targets or ['all']),
                            cwd=ROOT)
 
@@ -472,12 +279,8 @@ def main():
         sys.exit(build(args[1:]))
     macros, targets = split_args(args)
     if targets:
-        fail('unexpected arguments %s (NAME=VALUE macros only; --build to build)' % targets)
-    work = tempfile.mkdtemp(prefix='gen_ninja_')
-    try:
-        generate(macros, work)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+        fail('unexpected arguments %s (NAME=VALUE options only; --build to build)' % targets)
+    generate(macros)
 
 
 if __name__ == '__main__':
