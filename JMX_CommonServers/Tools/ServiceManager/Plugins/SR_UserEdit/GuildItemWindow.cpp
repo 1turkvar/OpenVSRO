@@ -237,6 +237,12 @@ void CGuildItemWindow::UpdateItem(const UserEditItemRecord& item, BYTE operation
             return;
         updated = dialog.m_item;
     }
+    else if (item.slot == 0xFF)
+    {
+        // 0x1001E090: the gold row is never deleted (its menu item is grayed as well).
+        SMLog(SM_LOG_WARNING, "Gold in guild chest cannot be removed!");
+        return;
+    }
     else if (MessageBoxA(NULL, "CAUTION: Are you want to delete this item permanantly?",
                           "Item delete", MB_YESNO | MB_ICONWARNING) != IDYES)
         return;
