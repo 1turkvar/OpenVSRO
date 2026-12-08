@@ -1,0 +1,15 @@
+// Generado por EVID\smc\rsrc2rc.py a partir del .rsrc de SR_Notice.dll. No editar a mano.
+#include <windows.h>
+#include "resource.h"
+
+LANGUAGE 0x12, 0x01
+IDD_SR_NOTICE DIALOGEX 0, 0, 471, 260
+STYLE 0x40000040
+EXSTYLE 0x00000200
+FONT 8, "Arial", 0, 0, 1
+BEGIN
+    CONTROL "Shard", IDC_STATIC, "STATIC", 0x50020000, 7, 8, 20, 8
+    CONTROL "", IDC_NOTICE_TEXT, "EDIT", 0x50010080, 7, 21, 457, 14, 0x00020000
+    CONTROL "Send", IDC_SEND, "BUTTON", 0x50010000, 7, 37, 50, 14, 0x00020000
+    CONTROL "", IDC_SHARD, "COMBOBOX", 0x50210003, 30, 7, 89, 159
+END
