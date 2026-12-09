@@ -152,8 +152,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
 | [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
 | [GS-350](GS-350.md) | SR_GameServer open market | minor | The open market fee setters leak their copy of the value |
-| [GS-351](GS-351.md) | SR_GameServer open market | crash | The open market fee setters write past the rate array |
-| [GS-352](GS-352.md) | SR_GameServer open market | crash | The invalid stock count log passes its arguments out of order |
 | [GS-353](GS-353.md) | SR_GameServer trades | minor | A trade whose exchange job cannot be posted leaks the job |
 | [GS-354](GS-354.md) | SR_GameServer trades | minor | A failed exchange job is logged as a failed post too |
 | [GS-370](GS-370.md) | SR_GameServer trades | minor | The pet abuse log of DealIt names the donor twice |

@@ -720,12 +720,12 @@ WORD COpenMarketMgr::CheckPutonItemList(GoodsList* pGoods, CGObjPC* pPC)
         }
         else if (GObj_Cast(pItem)->IsExpendables() && pEntry->SellCnt != (int)(WORD)pItem->GetStockCount())
         {
-            // BUG(GS-352): the arguments do not follow the format (the CharID is read as %s).
             LogPrintf(0x2000001,
                       "##%s %d## Invalid stock count used! : CharID[%I64d] Slot[%d] RefItemID[%d] "
                       "Recv Count[%d] Stock Count[%d]",
-                      pPC->GetCharID64(), pEntry->RefItemID, pEntry->SellCnt,
-                      (int)(WORD)pItem->GetStockCount(), "COpenMarketMgr::CheckPutonItemList", 1981);
+                      "COpenMarketMgr::CheckPutonItemList", 1981, pPC->GetCharID64(),
+                      (int)pEntry->m_bySlot, pEntry->RefItemID, pEntry->SellCnt,
+                      (int)(WORD)pItem->GetStockCount());
             return 0x7018;
         }
     }
@@ -1307,14 +1307,15 @@ void COpenMarketMgr::ParseFeeRates(const char* pszValue, int* pnRate)
     }
     // BUG(GS-350): the copy of the value is never freed.
     const char* pszCursor = Cfg_ReadNextToken(pszText, szToken, sizeof(szToken));
-    while (pszCursor)
+    int nRates = 0;
+    while (pszCursor && nRates < 4)                     // the price tiers 0 .. 3
     {
         int nTokenLen = lstrlenA(szToken);
         if (CompareStringA(0x400, 0, ",", lstrlenA(","), szToken, nTokenLen) != CSTR_EQUAL)
         {
-            // BUG(GS-351): no bound on the count of rates (4 per array).
             *pnRate = atol(szToken);
             ++pnRate;
+            ++nRates;
         }
         pszCursor = Cfg_ReadNextToken(pszCursor, szToken, sizeof(szToken));
     }
