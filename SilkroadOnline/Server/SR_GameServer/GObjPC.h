@@ -86,8 +86,7 @@ struct RefGachaItemSetRow;
 
 // The trijob block of a player (+0x1FB4, 0x0C; its class name is not known; ctor sub_60D940
 // (block in eax), dtor sub_60D950 (block in esi)): the owner, the CInstanceCharTrijob record and
-// the CInstanceCharTrijobSafeTrade record (AQTrijob.h). The TrijobBlock_* placeholders of later
-// chunks (GObj.h, LogBuilder.h, GObjCombat.h, ...) take its address.
+// the CInstanceCharTrijobSafeTrade record (AQTrijob.h).
 class CInstanceCharTrijob;
 
 class CInstanceCharTrijobSafeTrade;
@@ -95,68 +94,64 @@ class CInstanceCharTrijobSafeTrade;
 struct PC_TRIJOB_BLOCK
 {
     PC_TRIJOB_BLOCK();                          // sub_60D940
-    // sub_60D950: Release (al: its leftover).
+    // sub_60D950: Release.
     ~PC_TRIJOB_BLOCK();
 
-    // sub_60D960 (block in esi; CGObjPC::vf214, the dtor): both records go back to their owner
-    // tables (logged "Cant't find OwnerTable to delete(Trijob / SafeTrade is not NULL)!" without
-    // one), the three members NULL. al: a leftover; the callers ignore it.
+    // sub_60D960 (CGObjPC::vf214, the dtor): both records go back to their owner tables (logged
+    // "Cant't find OwnerTable to delete(Trijob / SafeTrade is not NULL)!" without one), the three
+    // members NULL.
     void Release();
-    // sub_60D9D0 (block in esi; owner, trijob record, safe trade record pushed; CGObjPC::vf212):
-    // each member asserted NULL, then set. Returns 1.
+    // sub_60D9D0 (CGObjPC::vf212): each member asserted NULL, then set. Returns 1.
     BOOL Init(CGObjPC* pOwner, CDBRecord* pTrijob, CDBRecord* pSafeTrade);
-    // sub_60E1E0 (block in esi; CGObjPC::OnTrijobRewardReq): the Reward of the trijob record
+    // sub_60E1E0 (CGObjPC::OnTrijobRewardReq): the Reward of the trijob record
     // (asserted to exist).
     int GetReward();
-    // sub_60E200 (block in esi; CGObjPC::OnTrijobRewardReq): the Reward set to 0 (update group 4).
-    // eax: the record; the caller ignores it.
+    // sub_60E200 (CGObjPC::OnTrijobRewardReq): the Reward set to 0 (update group 4).
     void ClearReward();
-    // sub_60E370 (block in edi, stream in ebx, mode pushed; CGObjPC::WriteStateToStream): the job
-    // type and level; with mode 1 also the exp, contribution and reward. eax: the stream.
+    // sub_60E370 (CGObjPC::WriteStateToStream): the job type and level; with mode 1 also the exp,
+    // contribution and reward.
     void WriteToStream(CByteStream* pStream, int nMode);
-    // sub_60E040 (block in esi; CDataDrivenGameWorld::GetEntryPoint, CAssociationReputationMgr::
+    // sub_60E040 (CDataDrivenGameWorld::GetEntryPoint, CAssociationReputationMgr::
     // RemoveTempleUser): the JobType of the trijob record (asserted; 0 none, 1 trader, 2 thief,
     // 3 hunter).
     BYTE GetJobType();
-    // sub_60E0A0 (__stdcall block, offset; chunk 66): the Contribution of the trijob record
+    // sub_60E0A0 (chunk 66): the Contribution of the trijob record
     // (asserted) plus nOffset in 64 bits: 0 or less stores 0; above 2000000000 the CLAMP log
     // (TrijobMgr.cpp line 306) and the offset is added a second time; the result is the sum
     // when it is above the old value, else the old value capped at 2000000000 (update group 2).
-    // eax: the record; the callers ignore it.
     void AddContribution(int nOffset);
-    // sub_60E240 (block in ecx, list in edx; CGObjPC::CollectUpdateQueries 0x400): with a
+    // sub_60E240 (CGObjPC::CollectUpdateQueries 0x400): with a
     // trijob record (and for a trader the safe trade record) the update statements of the
     // records (CDBRecord::BuildUpdate -1) go to the list when they are not empty.
     void CollectUpdateQueries(std::list<std::string>* pList);
-    // sub_60E3D0 (block in eax; the state 0x34D5): the AbleCount of the safe trade record
+    // sub_60E3D0 (the state 0x34D5): the AbleCount of the safe trade record
     // (asserted) for a trader, 0 otherwise; the trijob record is asserted.
     int GetSafeTradeAbleCount();
-    // sub_60E400 (block in eax): for a trader the AbleCount of the safe trade record (asserted)
+    // sub_60E400: for a trader the AbleCount of the safe trade record (asserted)
     // becomes 0 (update group 2); the trijob record is asserted.
     void ClearSafeTradeAbleCount();
-    // Chunk 108 (block in eax unless noted):
-    // sub_60DD90 (amount pushed; CGObjPC::GainTrijobExp): the job exp (a level up below level 7,
-    // the contribution for a thief / hunter, _LogChar 90 / 91). al: 1, 0 for a loss at exp 0.
+    // Chunk 108:
+    // sub_60DD90 (CGObjPC::GainTrijobExp): the job exp (a level up below level 7,
+    // the contribution for a thief / hunter, _LogChar 90 / 91). 1, 0 for a loss at exp 0.
     BYTE AddExp(int nAmount);                                               // 0x60DD90
-    // sub_60E890 (block in esi): the safe trade check of a trader: 1, 65 (the able count is used
+    // sub_60E890: the safe trade check of a trader: 1, 65 (the able count is used
     // up) or 0x482D (no safe trade here).
     WORD CheckSafeTrade();                                                  // 0x60E890
-    // sub_60E800 (NPC in edi; the end of a talk): a trader at an NPC with interaction 12 starts or
+    // sub_60E800 (the end of a talk): a trader at an NPC with interaction 12 starts or
     // ends the safe trade (CheckSafeTrade, the state 0x50 / 0x41 / 0x40), then BackupData.
     void OnTalkEnd(CGObj* pNPC);                                            // 0x60E800
-    // Chunk 80 (block in esi unless noted; the trijob record asserted):
-    // sub_60DA10 (string in edi): "None" / "Trader" / "Robber" / "Hunter" by the JobType,
+    // Chunk 80 (the trijob record asserted):
+    // sub_60DA10: "None" / "Trader" / "Robber" / "Hunter" by the JobType,
     // "UNKNOWN" for another value.
     void GetJobTypeName(std::string& strName);                              // 0x60DA10
-    // sub_60DAC0 (type in bl; level, exp pushed): asserts a job already set and a type above 3,
-    // then JobType (update group 3), Level and Exp (group 2) of the trijob record. eax: the
-    // record; the callers ignore it.
+    // sub_60DAC0: asserts a job already set and a type above 3, then JobType (update group 3),
+    // Level and Exp (group 2) of the trijob record.
     void SetJob(BYTE byType, BYTE byLevel, int nExp);                       // 0x60DAC0
-    // sub_60DA90 (exp in eax, type in dl, level in cl, safe trade record in edi, block pushed):
-    // SetJob, a type other than 1 (trader) asserted, then the safe trade record is kept.
+    // sub_60DA90: SetJob, a type other than 1 (trader) asserted, then the safe trade record is
+    // kept.
     void SetTraderJob(BYTE byType, BYTE byLevel, int nExp,
                       CInstanceCharTrijobSafeTrade* pSafeTrade);            // 0x60DA90
-    // sub_60DB70 (__stdcall block): "NickName: %s, JobType: %s, Lvl: %d, Exp: %d,
+    // sub_60DB70: "NickName: %s, JobType: %s, Lvl: %d, Exp: %d,
     // Contribution: %d" to the _LogChar of the owner (operation 94), then JobType 0, Level 1,
     // Exp 0, Contribution 0, Reward 0 (groups 3 / 2 / 2 / 2 / 4) and the safe trade record back
     // to its table (logged without one).
@@ -166,27 +161,24 @@ struct PC_TRIJOB_BLOCK
     int GetExp();                                                           // 0x60E080
     // Chunk 86: the safe trade record of a trader (the trijob record asserted; for another job
     // type or without the safe trade record "I'm Not Trader, My JID is %d !!!" is logged).
-    // sub_60E4D0 (block in eax; the state 0x34D5, the trade checks): the low byte of Status;
+    // sub_60E4D0 (the state 0x34D5, the trade checks): the low byte of Status;
     // 0 when not a trader.
     BYTE GetSafeTradeStatus();                                              // 0x60E4D0
-    // sub_60E520 (block in eax, status pushed; formerly TrijobBlock_SetTraderValue20): Status
-    // (update group 2). al: a leftover (ignored).
+    // sub_60E520: Status (update group 2).
     void SetSafeTradeStatus(BYTE byStatus);                                 // 0x60E520
-    // sub_60E5A0 (block in eax, out in edi): LastSafeTrade; the local time when not a trader.
-    // eax: pOut.
+    // sub_60E5A0: LastSafeTrade into pOut (the local time when not a trader); pOut.
     TIMESTAMP_STRUCT* GetLastSafeTrade(TIMESTAMP_STRUCT* pOut);             // 0x60E5A0
-    // sub_60E630 (block in eax, time in edi): LastSafeTrade (update group 3).
+    // sub_60E630: LastSafeTrade (update group 3).
     void SetLastSafeTrade(const TIMESTAMP_STRUCT* pTime);                   // 0x60E630
-    // sub_60E450 (block in eax; no caller in the binary): for a trader (the safe trade record
+    // sub_60E450 (no caller in the binary): for a trader (the safe trade record
     // asserted) AbleCount becomes TRADE_SAFETY_NUM, or AbleCount + 1 when the setting is
     // above it: 1. 0 for another job type or without the setting.
     int UpdateSafeTradeAbleCount();                                         // 0x60E450
-    // sub_60E690 (object in eax; block, packet pushed; formerly TrijobBlock_Sub60E690; the
-    // select answer of CGObjPC sub_52B040): a NULL object asserts; for an NPC (slot 9) with the
+    // sub_60E690 (the select answer of CGObjPC sub_52B040): a NULL object asserts; for an NPC (slot 9) with the
     // interaction 12 and a trader block: TRADE_SAFETY_OPTION (0xFF without the setting) as
     // BYTE; with option 0 a LastSafeTrade of another day clears AbleCount, becomes today
     // 00:00:00 (the fraction stays) and the owner backs up (slot 157: 0x400, 0); then
-    // TRADE_SAFETY_NUM (0 without) and AbleCount as BYTEs. al: a leftover (ignored).
+    // TRADE_SAFETY_NUM (0 without) and AbleCount as BYTEs.
     void WriteSafeTradeState(CGObjChar* pTarget, CMsg* pMsg);               // 0x60E690
 
     CGObjPC*                        m_pOwner;       // +00
@@ -1549,7 +1541,7 @@ public:
     void* GetBuffC1C();                                     // rewrite helper
     CInstancePC* GetPCRecord();                             // rewrite helper
     CGStorage* GetStorage(DWORD dwOffset);                  // rewrite helper
-    void* GetTrijobBlock();                                 // rewrite helper
+    PC_TRIJOB_BLOCK* GetTrijobBlock();                      // rewrite helper
     // sub_48B840 (player in esi): CGObjMobile::GetMoveAngle (defined in GObjMobile.cpp); the angle
     // goes to slot 172.
     float PrepareWorldEntry();                              // rewrite helper
@@ -2107,22 +2099,6 @@ namespace Quest { class CQuestManager; }
 // CGObjPC_COSManager::OnCOSJob; sub_418100 Game_OnTraderCart (GObjPC_COSManager.h).
 
 // GS74: sub_5E3760 is TrainingCampMember::AddHonorPoint (TrainingCampCommon.h).
-
-// GS80 (the trijob block +0x1FB4 of the player, PC_TRIJOB_BLOCK; the record +04 asserted in
-// each): sub_60DA10 (block in esi, string in edi) the name of the job type ("None", "Trader",
-// "Robber", "Hunter"); sub_60DAC0 (block in esi, type in bl; level, experience pushed) the job
-// of the record (type +1C, level +1D, experience +20; the type 0 .. 3 asserted, the record
-// type 0 asserted); sub_60DA90 (type in dl, level in cl, experience in eax, safe trade record
-// in edi; block pushed) the same, type 1 asserted, the safe trade record +08; sub_60DB70
-// (__stdcall block; the AQ_Trijob kind 7 answer, the job is left).
-void TrijobBlock_GetJobName(PC_TRIJOB_BLOCK* pBlock, std::string* pstrName);
-
-void TrijobBlock_SetJob(PC_TRIJOB_BLOCK* pBlock, BYTE byType, BYTE byLevel, DWORD dwExp);
-
-void TrijobBlock_SetTraderJob(PC_TRIJOB_BLOCK* pBlock, BYTE byType, BYTE byLevel, DWORD dwExp,
-                              CDBRecord* pSafeTrade);
-
-void __stdcall TrijobBlock_Sub60DB70(PC_TRIJOB_BLOCK* pBlock);
 
 // The binding option operator 2 of a character (+0x1C64): slot 6 (+0x18) the options of an
 // item put on, slot 7 (+0x1C) of an item taken off (__thiscall; character, item).

@@ -49,7 +49,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/AsyncQuery_Trijob.h"
 #include "SR_GameServer/Game.h"
-#include "SR_GameServer/GObj.h"              // TrijobBlock_GetType
+#include "SR_GameServer/GObj.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/ShopAppFactory.h"       // CShopAppFactory

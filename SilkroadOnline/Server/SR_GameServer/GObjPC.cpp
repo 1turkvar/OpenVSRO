@@ -1045,12 +1045,13 @@ QUERY_RESULT OnTrijobJoined(CGObjPC* pPC, AQ_Trijob* pJob)
             pPC->SendError(0xB0E1, 2);
             return QUERY_DONE;
         }
-        TrijobBlock_SetTraderJob(&pPC->m_Trijob, *pbyType, pOld->byValue, (DWORD)pOld->nValue,
-                                 listSafeTrade.front());
+        pPC->m_Trijob.SetTraderJob(
+            *pbyType, pOld->byValue, (int)pOld->nValue,
+            static_cast<CInstanceCharTrijobSafeTrade*>(listSafeTrade.front()));
     }
     else
     {
-        TrijobBlock_SetJob(&pPC->m_Trijob, *pbyType, pOld->byValue, (DWORD)pOld->nValue);
+        pPC->m_Trijob.SetJob(*pbyType, pOld->byValue, (int)pOld->nValue);
     }
 
     CMsg* pMsg = pPC->AllocMsgForPeer(0xB0E1);
@@ -1063,7 +1064,7 @@ QUERY_RESULT OnTrijobJoined(CGObjPC* pPC, AQ_Trijob* pJob)
     pPC->BackupData(0x480, 0);
 
     std::string strJob;
-    TrijobBlock_GetJobName(&pPC->m_Trijob, &strJob);
+    pPC->m_Trijob.GetJobTypeName(strJob);
     char szLog[0x104];
     sprintf_s(szLog, 0x104, "JobType: %s, Enroll Fee: %u", strJob.c_str(), dwFee);
     GetSingleton_CLogBuilder()->LogChar(szLog, pPC, 0x5D, 0, 0);
@@ -1205,7 +1206,7 @@ QUERY_RESULT OnTrijobSafeTradeInserted(CGObjPC* pPC, AQ_Trijob* pJob)
 QUERY_RESULT OnTrijobLeft(CGObjPC* pPC, AQ_Trijob* pJob)
 {
     pPC->RegisterTimedJob(2, 2, 604800, 0, 0, 0, 0, 0, 0, 0);
-    TrijobBlock_Sub60DB70(&pPC->m_Trijob);
+    pPC->m_Trijob.ResetJob();
     pPC->PassTextToRecord("");
     pPC->BackupData(0x480, 0);
     CMsg* pMsg = pPC->AllocMsgForPeer(0xB0E2);
@@ -3743,13 +3744,13 @@ void CGObjPC::OffsetTrijobExp(int nAmount)
             return;
         nAmount = (int)(fRate * nAmount);
     }
-    void* pBlock = &m_Trijob;
+    PC_TRIJOB_BLOCK* pBlock = &m_Trijob;
     if (m_Trijob.AddExp(nAmount))
     {
         CMsg* pMsg = AllocMsgForPeer(0x30E6);
-        DWORD dwExp = TrijobBlock_GetExp(pBlock);
-        BYTE byLevel = TrijobBlock_GetLevel(pBlock);
-        BYTE byType = TrijobBlock_GetType(pBlock);
+        DWORD dwExp = (DWORD)pBlock->GetExp();
+        BYTE byLevel = pBlock->GetLevel();
+        BYTE byType = pBlock->GetJobType();
         pMsg->WriteBytes(&byType, 1);
         pMsg->WriteBytes(&byLevel, 1);
         pMsg->WriteBytes(&dwExp, 4);
@@ -9440,7 +9441,7 @@ void CGObjPC::WriteAvailableInteractions(DWORD /*dwArg1*/, CMsg* pMsg)
     pMsg->WriteBytes(&byJobState, 1);
     if (byJobState != 4)
     {
-        BYTE byLevel = TrijobBlock_GetLevel(&m_Trijob);
+        BYTE byLevel = m_Trijob.GetLevel();
         pMsg->WriteBytes(&byLevel, 1);
     }
 }
@@ -11315,7 +11316,7 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_BLOCKED);
                     return;
                 }
-                BYTE byJob = TrijobBlock_GetType(&m_Trijob);
+                BYTE byJob = m_Trijob.GetJobType();
                 if (byJob == 3 || byJob == 1)
                 {
                     SendTeleportError(this, pMsg, TELEPORT_ERROR_TRIJOB);

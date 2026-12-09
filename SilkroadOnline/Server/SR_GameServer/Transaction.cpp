@@ -1510,7 +1510,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         if (GObj_Cast(pTo)->IsSpecialty())
         {
             BYTE byTrijobLevel =
-                TrijobBlock_GetLevel(&static_cast<CGObjPC*>(pChar)->m_Trijob);  // +0x1FB4
+                static_cast<CGObjPC*>(pChar)->m_Trijob.GetLevel();    // +0x1FB4
             if (StringCchPrintfA(szText, sizeof(szText), "%I64d, Trader JobLvl: %d",
                                  GetRemainGold(pChar), byTrijobLevel) != S_OK)
                 return AssertFalse();

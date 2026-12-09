@@ -982,9 +982,6 @@ int GameRegion_Slot11(void* pRegion);
 // ---------------------------------------------------------------------------------------------
 // Provided by GS80 / GS35 (the player parts read by the spawn conditions)
 
-// sub_60E040 (block in esi): the trijob type (1 trader, 2 hunter, 3 thief) of the trijob block of
-// a player (+0x1FB4).
-BYTE TrijobBlock_GetType(void* pBlock);
 
 // ---------------------------------------------------------------------------------------------
 // The game time of the server (CGame + 0x10): CGameTime of GameTime.h.

@@ -595,9 +595,6 @@ class CGStorage;
 // Item fields: two 64-bit values (+0x160 / +0x168), a string (+0x170) and a WORD (+0x194).
 // CGItem::ReadID64 / GetSerial64 / GetDropper (GItem.h), GetMaxDurability (GItemEquip.cpp).
 
-// sub_60E060 (block in esi; GS80): the trijob level of the trijob block of a player (+0x1FB4;
-// asserts its record +4, BYTE +0x1D of it).
-BYTE TrijobBlock_GetLevel(void* pBlock);
 
 // The player fields of the logs (the chest gold +0x1CA8, the guild chest gold +0x2000, the three
 // DWORDs +0x2188, the tokens +0x22A4) are members of CGObjPC (GObjPC.h).

@@ -763,7 +763,7 @@ BOOL CGItemEquip::CheckEquip(WORD* pwResult)
         }
         const RefObjCommon* pRef = m_pRecord->m_pRefObj;
         BYTE byTrijobLevel = pRef->ReqLevel[1].Type >= 0 ? pRef->ReqLevel[1].Level : 0;
-        if (byTrijobLevel > TrijobBlock_GetLevel(&pPC->m_Trijob))
+        if (byTrijobLevel > pPC->m_Trijob.GetLevel())
         {
             *pwResult = 0x18A3;
             return FALSE;

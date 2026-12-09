@@ -996,7 +996,7 @@ void SendMenuEnd(CGObjChar* pChar)
 }  // namespace
 
 // The block of the trijob of a player (+0x1FB4); the original tests its address for NULL.
-void* CGObjPC::GetTrijobBlock()
+PC_TRIJOB_BLOCK* CGObjPC::GetTrijobBlock()
 {
     return &m_Trijob;
 }
@@ -2871,7 +2871,7 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
                 bChanger = TRUE;
                 if (GetTrijobBlock())
                 {
-                    BYTE byType = TrijobBlock_GetType(GetTrijobBlock());
+                    BYTE byType = GetTrijobBlock()->GetJobType();
                     bRefused = byType == 0 || byType == 2;
                 }
             }
@@ -2881,7 +2881,7 @@ void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
                 bChanger = TRUE;
                 if (GetTrijobBlock())
                 {
-                    BYTE byType = TrijobBlock_GetType(GetTrijobBlock());
+                    BYTE byType = GetTrijobBlock()->GetJobType();
                     bRefused = byType <= 1 || byType == 3;
                 }
             }
@@ -3725,7 +3725,7 @@ void CGObjPC::OnTrijobJoinReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_LEVEL);
         return;
     }
-    if (TrijobBlock_GetType(&m_Trijob))
+    if (m_Trijob.GetJobType())
     {
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_HAS_JOB);
         return;
@@ -3764,7 +3764,7 @@ void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_LEAVE_ACK, 3);
         return;
     }
-    BYTE byType = TrijobBlock_GetType(&m_Trijob);
+    BYTE byType = m_Trijob.GetJobType();
     if (byType < 1 || byType > 3)
     {
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_TYPE);
@@ -3785,16 +3785,16 @@ void CGObjPC::OnTrijobLeaveReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_LEAVE_ACK, TRIJOB_ERR_QUEST);
         return;
     }
-    if (TrijobBlock_GetType(&m_Trijob) == 1)
+    if (m_Trijob.GetJobType() == 1)
     {
         TRIJOB_JOB_DATA data;
-        data.byValue = TrijobBlock_GetType(&m_Trijob);
+        data.byValue = m_Trijob.GetJobType();
         if (!PostTrijobJob(this, TRIJOB_DELETE_SAFE_TRADE, data, 0))
             SendError(MSG_TRIJOB_LEAVE_ACK, 2);
         return;
     }
     RegisterTimedJob(2, 2, TRIJOB_REJOIN_DELAY, 0, 0, 0, 0, 0, 0, 0);
-    TrijobBlock_Sub60DB70(&m_Trijob);
+    m_Trijob.ResetJob();
     // byte_AE07FC: the empty text.
     PassTextToRecord("");
     BackupData(0x480, 0);
@@ -3820,7 +3820,7 @@ void CGObjPC::OnTrijobNickNameReq(CMsg* pMsg)
         SendNickNameError(this, 3, byKind, strName);
         return;
     }
-    BYTE byType = TrijobBlock_GetType(&m_Trijob);
+    BYTE byType = m_Trijob.GetJobType();
     if (byType < 1 || byType > 3)
     {
         SendNickNameError(this, TRIJOB_ERR_TYPE, byKind, strName);
@@ -3936,7 +3936,7 @@ void CGObjPC::OnTrijobRewardReq(CMsg* pMsg)
         return;
     }
     BYTE byInteraction;
-    switch (TrijobBlock_GetType(&m_Trijob))
+    switch (m_Trijob.GetJobType())
     {
     case 2:
         byInteraction = 21;
@@ -6507,7 +6507,7 @@ void CGObjPC::SendTrijobState(DWORD dwMask)
     CGObjPC* pPC = (CGObjPC*)pChar;
     BYTE byMask = (BYTE)dwMask;
     PC_TRIJOB_BLOCK* pBlock = &pPC->m_Trijob;
-    if (!pBlock || TrijobBlock_GetType(pBlock) != 1)
+    if (!pBlock || pBlock->GetJobType() != 1)
         return;
     BYTE bySafetyNum = 0;
     int nSafetyNum = 0;
@@ -6625,7 +6625,7 @@ void CGObjPC::OnAssociationInfoReq(CMsg* pMsg)
         SendAssociationFailure(this, pAck, 0);
         return;
     }
-    if (!TrijobBlock_GetType(pBlock))
+    if (!pBlock->GetJobType())
     {
         SendAssociationFailure(this, pAck, 3);
         return;
@@ -6653,14 +6653,14 @@ void CGObjPC::OnAssociationInfoReq(CMsg* pMsg)
                 SendAssociationFailure(this, pAck, 2);
                 return;
             }
-            if (TrijobBlock_GetType(&m_Trijob) == 3 ||
-                TrijobBlock_GetType(&m_Trijob) == 1)
+            if (m_Trijob.GetJobType() == 3 ||
+                m_Trijob.GetJobType() == 1)
             {
                 SendAssociationFailure(this, pAck, 1);
                 return;
             }
         }
-        else if (TrijobBlock_GetType(&m_Trijob) == 2)
+        else if (m_Trijob.GetJobType() == 2)
         {
             SendAssociationFailure(this, pAck, 1);
             return;

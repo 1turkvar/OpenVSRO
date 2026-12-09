@@ -991,7 +991,7 @@ BOOL GOBJ_SPAWN_X::Check(CGObj* pObj) const
         return FALSE;
     }
     // The trijob block of a player (+0x1FB4), tested against NULL as the original does.
-    BYTE* pTrijob = (BYTE*)&static_cast<CGObjPC*>(pObj)->m_Trijob;
+    PC_TRIJOB_BLOCK* pTrijob = &static_cast<CGObjPC*>(pObj)->m_Trijob;
     if ((nKind == GOBJ_SPAWN_TRADER || nKind == GOBJ_SPAWN_HUNTER ||
          nKind == GOBJ_SPAWN_THIEF || nKind == GOBJ_SPAWN_TRADER_THIEF) && !pTrijob)
     {
@@ -1001,13 +1001,13 @@ BOOL GOBJ_SPAWN_X::Check(CGObj* pObj) const
     switch (nKind)
     {
     case GOBJ_SPAWN_TRADER:
-        return TrijobBlock_GetType(pTrijob) == 1;
+        return pTrijob->GetJobType() == 1;
     case GOBJ_SPAWN_HUNTER:
-        return TrijobBlock_GetType(pTrijob) == 2;
+        return pTrijob->GetJobType() == 2;
     case GOBJ_SPAWN_THIEF:
-        return TrijobBlock_GetType(pTrijob) == 3;
+        return pTrijob->GetJobType() == 3;
     case GOBJ_SPAWN_TRADER_THIEF:
-        if (TrijobBlock_GetType(pTrijob) == 1 || TrijobBlock_GetType(pTrijob) == 3)
+        if (pTrijob->GetJobType() == 1 || pTrijob->GetJobType() == 3)
             return TRUE;
         return FALSE;
     case GOBJ_SPAWN_ID:

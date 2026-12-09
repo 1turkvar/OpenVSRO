@@ -2114,7 +2114,7 @@ BOOL CGObjPC::CanEnterJobMode(BYTE byJob, WORD* pwError)
         *pwError = 1;
         return 0;
     }
-    if (TrijobBlock_GetType(&m_Trijob) != byJob)                   // sub_60E040
+    if (m_Trijob.GetJobType() != byJob)                   // sub_60E040
         return Refuse(pwError, 0x189E);
     int nLength = lstrlenA(GetNickName());
     if (!nLength)
