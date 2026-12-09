@@ -85,7 +85,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FWDATA-001](FWDATA-001.md) | Server data | minor | The second route map is freed only when it is already empty |
 | [FWDATA-002](FWDATA-002.md) | Server data | minor | Status broadcasts go to session 0 for notify bodies that are not connected |
 | [FWDATA-003](FWDATA-003.md) | Server data | minor | A duplicate privileged-IP group leaks its address set |
-| [FWUI-001](FWUI-001.md) | Monitor GUI | none | Withdrawn: the popup menus do pass `TPM_RETURNCMD` (0x100); not a bug |
 | [FWUI-002](FWUI-002.md) | Monitor GUI | crash | The monitor view is deleted while its window still exists (use after free at shutdown) |
 | [FWUI-003](FWUI-003.md) | Monitor GUI | crash | Graph names copied with a 256-character limit into a 64-byte field |
 | [FWUI-004](FWUI-004.md) | Monitor GUI | minor | Architecture view icons are freed with `DeleteObject`; overlay handle not cleared |
@@ -204,7 +203,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-032](SM-032.md) | SR_ShardManager reference data | minor | A drop item of a country above 3 is added past the drop class tables |
 | [SM-033](SM-033.md) | SR_ShardManager reference data | wrong | A customizing drop of group 16 is written over the monster's Except columns |
 | [SM-040](SM-040.md) | SR_ShardManager reference data | minor | A _RefObjCommon row with a duplicate ID leaks its object |
-| [SM-041](SM-041.md) | SR_ShardManager reference data | none | Withdrawn: a missing object item row returns 0 after the assert; not a bug |
 | [SM-042](SM-042.md) | SR_ShardManager reference data | minor | A structure is added to its region twice |
 | [SM-050](SM-050.md) | SR_ShardManager reference data | major | A teleport link with an unknown owner teleport crashes the start-up |
 | [SM-051](SM-051.md) | SR_ShardManager reference data | minor | A teleport link out of service leaks |
@@ -268,9 +266,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-276](SM-276.md) | SR_ShardManager training camps | minor | A failed camp disband removes the members from the character map |
 | [SM-277](SM-277.md) | SR_ShardManager votes | major | A reused vote keeps the tally of the previous vote |
 | [SM-300](SM-300.md) | SR_ShardManager admin queries | minor | The association reputation statement is used as a format string |
-| [SM-301](SM-301.md) | SR_ShardManager admin queries | withdrawn | A character data request with an unknown mode calls through a NULL editor (withdrawn: the original catches it) |
 | [SM-302](SM-302.md) | SR_ShardManager shard maintainer | minor | A failed revive statement is reported as a restored character |
-| [SM-303](SM-303.md) | SR_ShardManager shard maintainer | none | Withdrawn: the delete buckets are searched with find (0x49E1A0); not a bug |
 | [SM-304](SM-304.md) | SR_ShardManager one-by-one processor | major | The job timeout check steps from an erased map node |
 | [SM-305](SM-305.md) | SR_ShardManager one-by-one processor | minor | Silk history queries leak their message in the group 3 divisions |
 | [SM-306](SM-306.md) | SR_ShardManager one-by-one processor | minor | A repeated silk history key leaks its request data |
@@ -324,7 +320,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-061](GS-061.md) | SR_GameServer game | minor | The Chin's tomb gate notice is not released when its reference data is missing |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
 | [GS-120](GS-120.md) | SR_GameServer shard manager link | minor | A packet for a missing shard manager session is never released |
-| [GS-140](GS-140.md) | SR_GameServer game objects | none | Withdrawn: the relation notice checks the observer set with find (0x42A230); not a bug |
 | [GS-141](GS-141.md) | SR_GameServer lobby | minor | The character data job of a login is lost when it cannot be posted |
 | [GS-160](GS-160.md) | SR_GameServer lobby | minor | The data saver job of a player who leaves the world is lost when it cannot be posted |
 | [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
@@ -403,11 +398,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-611](GS-611.md) | SR_GameServer reference data | minor | The gacha codes "LOSE" and "WIN" are tested as prefixes |
 | [GS-630](GS-630.md) | SR_GameServer COS | minor | A turn / stop command of a COS the queue refused is never released |
 | [GS-631](GS-631.md) | SR_GameServer COS | wrong | A pet may give a picked item to a dead or far-away party member |
-| [GS-632](GS-632.md) | SR_GameServer COS | none | Withdrawn: the gold pet experience shares are looked up with find (0x9A25C0); not a bug |
-| [GS-670](GS-670.md) | SR_GameServer player | none | Withdrawn: the PK partner is erased after find (0x4B3D50); not a bug |
 | [GS-671](GS-671.md) | SR_GameServer player | wrong | The camp buff list of the world entry counts other slots than its count |
 | [GS-672](GS-672.md) | SR_GameServer player | minor | A failed inventory expansion leaks its database job |
-| [GS-673](GS-673.md) | SR_GameServer player | none | Withdrawn: a new PK partner is looked up with find (0x4B3D50); not a bug |
 | [GS-674](GS-674.md) | SR_GameServer player | wrong | Taking off a weapon swaps the base values of the parameters 35 and 36 |
 | [GS-675](GS-675.md) | SR_GameServer player | wrong | An overflowing skill point gain sets the skill points to 0 |
 | [GS-690](GS-690.md) | SR_GameServer player | crash | The trijob death penalty reads the level row without a check |
@@ -466,13 +458,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-873](GS-873.md) | SR_GameServer storage | wrong | The cart range check of a specialty pick-up measures a zero vector and never fails |
 | [GS-874](GS-874.md) | SR_GameServer storage | wrong | A dead or other-world party member can stay the receiver of a shared pick-up when last in the rotation |
-| [GS-875](GS-875.md) | SR_GameServer storage | none | Withdrawn: the silk mall group is looked up with find (0x5A2090); not a bug |
 | [GS-876](GS-876.md) | SR_GameServer storage | crash | Storage ops 0x19, 0x1C, 0x25, 0x26, 0x29 and 0x2C..0x35 call an empty table entry |
 | [GS-877](GS-877.md) | SR_GameServer storage | wrong | A failed 0x20 / 0x21 post rolls back the chest gold instead of the guild chest gold |
 | [GS-890](GS-890.md) | SR_GameServer combat | minor | The player's slot 307 trade-state switch has no case for the open market search |
-| [GS-891](GS-891.md) | SR_GameServer combat | none | Withdrawn: the NPC damage map is looked up with find (0x4B3D50); not a bug |
 | [GS-892](GS-892.md) | SR_GameServer combat | crash | The siege structure's slot 318 calls IsPC on a NULL attacker |
-| [GS-893](GS-893.md) | SR_GameServer combat | none | Withdrawn: the self-defence map is looked up with find (0x4B3D50); not a bug |
 | [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
@@ -609,7 +598,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2457](GS-2457.md) | SR_GameServer quest scripts | crash | Potion quest talk writes five answers into an array of three |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |
 | [GS-2459](GS-2459.md) | SR_GameServer quest scripts | crash | Quest clear deletes the static mission handlers |
-| [GS-2460](GS-2460.md) | SR_GameServer quest scripts | none | Withdrawn: the quest value list looks the key up with find; not a bug |
 | [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
 | [GS-2462](GS-2462.md) | SR_GameServer quest scripts | minor | Quest reward index list runs over its array |
 | [GS-2463](GS-2463.md) | SR_GameServer quest scripts | minor | Quest talk log formats the code name with %d |
