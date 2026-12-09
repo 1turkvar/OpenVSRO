@@ -27,8 +27,8 @@
 # dxsdk job downloads dx9sdk.exe from the Internet Archive (pinned by SHA-256, see
 # ThirdParty/DirectX/DX90/README.txt), extracts only the five libraries with 7-Zip and caches them.
 #
-# What the runners do not have: the original resources (CLIENT_RES / LAUNCHER_RES), so the client
-# and the launcher get the minimal resources.
+# The client's and the launcher's resources are in the repository (res\*.res), so the release
+# exes carry the original dialogs, bitmaps and icons.
 name: Build
 
 on:
@@ -350,10 +350,6 @@ jobs:
             echo "Server.cfg: \`SilkDataHashKey\` in the \`SR_GameServer\` block and \`CertifyUserKey\` in the"
             echo "\`GatewayServer\` block (tools/gen_silk_constants.py and tools/gen_certify_constants.py"
             echo "write them from your own original exes; docs/INSTALL.md, step 7)."
-            echo
-            echo "sro_client.exe and Silkroad.exe carry only the minimal resources (the original dialogs,"
-            echo "bitmaps and icons are copied from your own originals in a local build, CLIENT_RES /"
-            echo "LAUNCHER_RES)."
             echo
             echo "Crash reporting is on by default (not in the originals): the servers, sro_client.exe,"
             echo "Silkroad.exe and CertificationServer.exe send their crashes to the OpenVSRO developers"

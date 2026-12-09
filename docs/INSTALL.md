@@ -436,9 +436,10 @@ symbolicated; a local build reports `dev` and has no symbols there.
 
 ### Resources
 
-The repository keeps no `.rc` for the client or the launcher, because their dialogs, bitmaps and
-icons are original data. `tools\copy_pe_resources.py` lifts them out of your own exe at build
-time:
+The client's and the launcher's resources (dialogs, bitmaps, icons, cursors, strings) are in the
+repository: `SilkroadOnline\Client\client\res\sro_client.res` and
+`SilkroadOnline\Client\Launcher\res\Silkroad.res`, copied from the original 1.188 exes by
+`tools\copy_pe_resources.py`. To take them from another exe instead (another client version):
 
 ```bat
 build.cmd client   CLIENT_RES="D:\vSRO\client\bin\sro_client.exe"
@@ -446,8 +447,7 @@ build.cmd launcher LAUNCHER_RES="D:\vSRO\client\bin\silkroad.exe"
 ```
 
 `tools\setup.ps1 -Originals ...` puts both into `toolchain\local.cmd`, so plain `build.cmd client`
-picks them up. Without them the exes link against a minimal resource script and their dialogs
-cannot open.
+picks them up; without them the repository's copies are used.
 
 ---
 
