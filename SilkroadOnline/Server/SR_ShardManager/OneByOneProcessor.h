@@ -47,6 +47,10 @@ struct _HISTORY_FOR_BUYING_SILK_DATA
     BYTE                by11;           // +11
     BYTE                m_bInUse;       // +12 taken from the pool
 
+    // sSilkHistoryData_Write (0x41fbf0; OneByOneProcessor.cpp): the JID, the key (two DWORDs)
+    // and the two BYTEs.
+    void Write(CMsg* pMsg) const;
+
     // SilkHistoryDataPool_Alloc (0x41c870) / _Free (0x41c8a0)
     static CChunkAllocatorST<_HISTORY_FOR_BUYING_SILK_DATA> s_Pool;
 };
@@ -57,8 +61,6 @@ C_ASSERT(FIELD_OFFSET(_HISTORY_FOR_BUYING_SILK_DATA, by11) == 0x11);
 C_ASSERT(FIELD_OFFSET(_HISTORY_FOR_BUYING_SILK_DATA, m_bInUse) == 0x12);
 C_ASSERT(sizeof(_HISTORY_FOR_BUYING_SILK_DATA) == 0x14);
 
-// sSilkHistoryData_Write (0x41fbf0): three DWORDs and two BYTEs from +4.
-void sSilkHistoryData_Write(const _HISTORY_FOR_BUYING_SILK_DATA* pData, CMsg* pMsg);
 
 enum
 {

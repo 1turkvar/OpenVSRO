@@ -119,7 +119,7 @@ BOOL TempleSeth_OpenGameWorld(WORD* pwWorldID, WORD* pwLayerID)
 // ---------------------------------------------------------------------------------------------
 // Suspected users
 
-void SuspectedUser_LoadFromFile(CMainProcess* pProcess, DWORD dwCommand)
+void CMainProcess::LoadSuspectedUsers(DWORD dwCommand)
 {
     std::vector<DWORD> vecJID;
     FILE* pFile = NULL;
@@ -140,13 +140,12 @@ void SuspectedUser_LoadFromFile(CMainProcess* pProcess, DWORD dwCommand)
     }
     while (nRead == 1);
     fclose(pFile);
-    SuspectedUser_SendCommand(&vecJID, pProcess, dwCommand);
+    SendSuspectedUserCommand(&vecJID, dwCommand);
 }
 
-DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProcess,
-                                DWORD dwCommand)
+DWORD CMainProcess::SendSuspectedUserCommand(std::vector<DWORD>* pvecJID, DWORD dwCommand)
 {
-    std::set<DWORD>& setSuspected = pProcess->m_setSuspectedUser;
+    std::set<DWORD>& setSuspected = m_setSuspectedUser;
     if (dwCommand < 2)
     {
         DWORD dwCount = (DWORD)pvecJID->size();

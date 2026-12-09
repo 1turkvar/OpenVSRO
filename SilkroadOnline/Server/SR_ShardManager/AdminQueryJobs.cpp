@@ -336,7 +336,7 @@ bool AQ_CharDataEditor2::OnComplete()
         BSAssertFail();
     if (!g_pMainProcess)
         BSAssertFail();
-    ShardIntegrate_OnQueryResult(this, TRUE);
+    OnIntegrateResult(TRUE);
     return true;
 }
 
@@ -346,7 +346,7 @@ bool AQ_CharDataEditor2::OnFail()
         BSAssertFail();
     if (!g_pMainProcess)
         BSAssertFail();
-    ShardIntegrate_OnQueryResult(this, FALSE);
+    OnIntegrateResult(FALSE);
     return true;
 }
 

@@ -198,5 +198,5 @@ bool CShardManager::OnShutdown()
 void CShardManager::OnSuspectedUserCommand(DWORD dwReserved, DWORD dwCommand)
 {
     if (!dwReserved)
-        SuspectedUser_LoadFromFile(GetSingleton_CMainProcess(), dwCommand);
+        GetSingleton_CMainProcess()->LoadSuspectedUsers(dwCommand);
 }

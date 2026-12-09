@@ -351,7 +351,7 @@ void CMainProcess::OnMsg_4014(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     }
     CMsg* pReply = AllocMsg(0x8014);
     Msg_WriteString(pReply, std::string("Invetigate Suspect User").c_str());
-    DWORD dwResult = SuspectedUser_SendCommand(&vecJID, this, dwCommand);
+    DWORD dwResult = SendSuspectedUserCommand(&vecJID, dwCommand);
     DWORD dwCount = (DWORD)vecJID.size();
     pReply->WriteBytes(&dwResult, 4);
     pReply->WriteBytes(&g_pSelfBody->wShardID, 2);

@@ -283,6 +283,14 @@ public:
     DWORD                               m_dwPlayTimeTick;       // +423C0
     CScheduledCallbacker<CMainProcess, DWORD> m_Timers;               // +423C4
     std::set<DWORD>                     m_setSuspectedUser;     // +423D8 JIDs (0x4014 command 0)
+    // SuspectedUser_LoadFromFile (0x415ca0, CShardManager::vf17; MainProcessWorld1.cpp): the JIDs
+    // of SuspectedUserJID.txt and SendSuspectedUserCommand with them.
+    void LoadSuspectedUsers(DWORD dwCommand);
+    // SuspectedUser_SendCommand (0x415df0, also CMainProcess::OnMsg_4014; MainProcessWorld1.cpp):
+    // command 0 registers,
+    // 1 unregisters the JIDs of *pvecJID (0x3CC3 to the game servers), 2 logs the registered ones
+    // (and appends them to *pvecJID): 1. Any other command is logged as unhandled: 2.
+    DWORD SendSuspectedUserCommand(std::vector<DWORD>* pvecJID, DWORD dwCommand);
 };
 
 C_ASSERT(FIELD_OFFSET(CMainProcess, m_pMainTask) == 0x400CC);
@@ -319,11 +327,6 @@ HRESULT StringCchPrintfA_wrap(char* pszDest, size_t cchDest, const char* pszForm
 // CMsg::WriteString of the shard = CMsg::operator>> / operator<<).
 void Msg_ReadString(CMsg* pMsg, std::string& str);
 void Msg_WriteString(CMsg* pMsg, const char* psz);
-
-// ShardIntegrate_OnQueryResult_B450 (0x413c50): the end of a shard integration rename job
-// (AQ_CharDataEditor2::OnComplete with TRUE, OnFail with FALSE).
-class AQ_CharDataEditor2;
-void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded);
 
 // The 8-byte member pointer of CMainProcess makes the entries 24 bytes, as in the original.
 typedef CScheduledCallbacker<CMainProcess, DWORD> CMainProcessScheduler;

@@ -77,7 +77,7 @@ enum
 
 // 0x7450 {BYTE type, ..., trailing DWORD JID}: 1 character {old, new name}, 2 guild {character,
 // new guild name}, 3 checks a guild name. A rename runs as AQ_CharDataEditor2 job; the answer
-// is ShardIntegrate_OnQueryResult.
+// is AQ_CharDataEditor2::OnIntegrateResult.
 void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     DWORD dwJID = 0;
@@ -221,11 +221,11 @@ void CMainProcess::OnMsg_7450(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 // ShardIntegrate_OnQueryResult_B450: the end of a rename job (AQ_CharDataEditor2::OnComplete
 // with TRUE, OnFail with FALSE). A renamed character goes to the GlobalManager (0x6210) and the
 // character list, a renamed guild to the guild manager; the user gets 0xB450.
-void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded)
+void AQ_CharDataEditor2::OnIntegrateResult(BOOL bSucceeded)
 {
-    BYTE byType = pJob->m_byType;
+    BYTE byType = m_byType;
     CMsg* pAck = NULL;
-    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(pJob->m_dwParam);
+    CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(m_dwParam);
     if (pUser)
     {
         pUser->m_dwState = MAKELONG(USER_STATE_LOBBY, 0);
@@ -239,22 +239,22 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded)
         {
             CMsg* pRenamed = AllocMsg(SHARD_MSG_CHAR_RENAMED);
             pRenamed->WriteBytes(&g_pSelfBody->pShard->wID, 2);
-            pRenamed->WriteBytes(&pJob->m_dwParam, 4);
-            Msg_WriteString(pRenamed, pJob->m_strNewName.c_str());
-            Msg_WriteString(pRenamed, pJob->m_strOldName.c_str());
+            pRenamed->WriteBytes(&m_dwParam, 4);
+            Msg_WriteString(pRenamed, m_strNewName.c_str());
+            Msg_WriteString(pRenamed, m_strOldName.c_str());
             RelayMsgToBody_6008(GetSingleton_CMainProcess(), pRenamed,
                                 g_pSelfBody->pDivision->wGlobalManagerID, 0, 0, 0);
             // BUG(SM-437): the user may be gone; the character is still looked up through it.
-            CCharacter* pChar = pUser->FindCharacterByName(pJob->m_strOldName.c_str());
+            CCharacter* pChar = pUser->FindCharacterByName(m_strOldName.c_str());
             if (pChar)
-                pChar->ApplyRename(pJob->m_strNewName);
+                pChar->ApplyRename(m_strNewName);
         }
         else if (byType == RENAME_GUILD)
         {
             Asserted(g_pGuildManager);
-            CGuild* pGuild = g_pGuildManager->FindGuildT(pJob->m_dwCharID);
+            CGuild* pGuild = g_pGuildManager->FindGuildT(m_dwCharID);
             if (pGuild)
-                pGuild->Rename(pJob->m_strNewName);
+                pGuild->Rename(m_strNewName);
         }
         else
         {
@@ -274,7 +274,7 @@ void ShardIntegrate_OnQueryResult(AQ_CharDataEditor2* pJob, BOOL bSucceeded)
             WriteByte(pAck, 2);
             WriteByte(pAck, 8);
         }
-        SendAndRelease(pJob->m_dwSessionID, pAck);
+        SendAndRelease(m_dwSessionID, pAck);
     }
 }
 

@@ -4237,8 +4237,8 @@ SR_ShardManager	0x435920	GuildMemberRecord::SetField92	CInstanceGuildMember::Set
 SR_ShardManager	0x435950	GuildMemberRecord::SetField96	CInstanceGuildMember::SetColumn
 SR_ShardManager	0x435980	GuildMemberRecord::SetSiegeAuthority	CInstanceGuildMember::SetColumn
 SR_ShardManager	0x4359d0	GuildWarRecord::SetSlotValue	CInstanceGuildWar::SetPointGain
-SR_ShardManager	0x435a10	GuildWarRecord::Update	GuildWarRecord_Update
-SR_ShardManager	0x435c10	GuildMember_WriteInfo	GuildWarRecord_WriteToMsg
+SR_ShardManager	0x435a10	GuildWarRecord::Update	CInstanceGuildWar::Update
+SR_ShardManager	0x435c10	GuildMember_WriteInfo	CInstanceGuildWar::WriteToMsg
 SR_ShardManager	0x435ce0	CGuildCommon::FindMemberEntry	CGuildCommon::FindHostileEntry
 SR_ShardManager	0x435d40	CGuild::ctor	CGuild::CGuild
 SR_ShardManager	0x435dc0	CGuild::dtor	CGuild::~CGuild
@@ -5002,8 +5002,8 @@ SR_ShardManager	0x40e140	CMainProcess::DisconnectUser	CMainProcess::DisconnectUs
 SR_ShardManager	0x40e9b0	CMainProcess::SendSwitchSession_7803	CMainProcess::SendSwitchSession
 SR_ShardManager	0x40ea50	CMainProcess::OnMsg_A207	CMainProcess::OnMsg_A207
 SR_ShardManager	0x414450	UniqueSpawn_BroadcastL3Uniques_34BB	UniqueSpawn_BroadcastL3Uniques_34BB
-SR_ShardManager	0x415ca0	SuspectedUser_LoadFromFile	SuspectedUser_LoadFromFile
-SR_ShardManager	0x415df0	SuspectedUser_SendCommand	SuspectedUser_SendCommand
+SR_ShardManager	0x415ca0	SuspectedUser_LoadFromFile	CMainProcess::LoadSuspectedUsers
+SR_ShardManager	0x415df0	SuspectedUser_SendCommand	CMainProcess::SendSuspectedUserCommand
 SR_ShardManager	0x416ea0	TempleSeth_OpenGameWorld	TempleSeth_OpenGameWorld
 SR_ShardManager	0x41b380	sPunishment_SetSlot	sPunishmentPeriod::SetSlot
 SR_ShardManager	0x4292e0	GameWorldContext_SetFromCharPos	GameWorldContext::SetFromCharPos
@@ -5074,7 +5074,7 @@ SR_ShardManager	0x41d160	COneByOneProcessor::CompleteJob	COneByOneProcessor::Com
 SR_ShardManager	0x41d1f0	COneByOneProcessor::PopPendingKey	COneByOneProcessor::PopPendingKey
 SR_ShardManager	0x41d280	COneByOneProcessor::StartSilkQuery_631A	COneByOneProcessor::StartSilkQuery_631A
 SR_ShardManager	0x41d3b0	COneByOneProcessor::FreeJobParam	COneByOneProcessor::FreeJobParam
-SR_ShardManager	0x41fbf0	sSilkHistoryData_Write	sSilkHistoryData_Write
+SR_ShardManager	0x41fbf0	sSilkHistoryData_Write	_HISTORY_FOR_BUYING_SILK_DATA::Write
 SR_ShardManager	0x430a80	DeletedCharEntry::dtor	DeletedChar::~DeletedChar
 SR_ShardManager	0x430b00	ShardMaintainer_GetRemainUntilPermanentDelete	ShardMaintainer_GetRemainUntilPermanentDelete
 SR_ShardManager	0x430bc0	DeletedCharEntry::ctor	DeletedChar::DeletedChar
@@ -5416,7 +5416,7 @@ SR_ShardManager	0x413260	CMainProcess::OnMsg_6904	CMainProcess::OnMsg_6904
 SR_ShardManager	0x413350	CMainProcess::OnMsg_6317	CMainProcess::OnMsg_6317
 SR_ShardManager	0x4135b0	CMainProcess::OnMsg_A318	CMainProcess::OnMsg_A318
 SR_ShardManager	0x413670	CMainProcess::OnMsg_7450	CMainProcess::OnMsg_7450
-SR_ShardManager	0x413c50	ShardIntegrate_OnQueryResult_B450	ShardIntegrate_OnQueryResult
+SR_ShardManager	0x413c50	ShardIntegrate_OnQueryResult_B450	AQ_CharDataEditor2::OnIntegrateResult
 SR_ShardManager	0x413ec0	CMainProcess::OnMsg_711B	CMainProcess::OnMsg_711B
 SR_ShardManager	0x414010	CMainProcess::OnMsg_B11C	CMainProcess::OnMsg_B11C
 SR_ShardManager	0x4140d0	CMainProcess::OnMsg_A31A	CMainProcess::OnMsg_A31A

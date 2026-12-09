@@ -1538,6 +1538,13 @@ public:
     // sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0; Guild.cpp):
     // ID, dwSecondsLeft, victory point index, lodged gold, the two guilds and their points.
     void WriteToMsg(CMsg* pMsg, DWORD dwSecondsLeft) const;
+#else
+    // GuildWarRecord::Update (SR_ShardManager 0x435a10; Guild.cpp): a new war of dwGuild1
+    // against dwGuild2.
+    void Update(DWORD dwGuild1, const struct GUILD_WAR_REQUEST& request, DWORD dwGuild2);
+    // GuildMember_WriteInfo (SR_ShardManager 0x435c10, misnamed; Guild.cpp): ID, packed end time
+    // (0 when unset), victory point index, lodged gold, the two guilds and their points.
+    void WriteToMsg(CMsg* pMsg) const;
 #endif
 };
 

@@ -87,15 +87,14 @@ static void SendAckResult(DWORD dwSessionID, DWORD dwRequestID, WORD wResult)
 // ---------------------------------------------------------------------------------------------
 // Guild war record helpers
 
-void GuildWarRecord_Update(CInstanceGuildWar* pWar, DWORD dwGuild1,
-                           const GUILD_WAR_REQUEST& request, DWORD dwGuild2)
+void CInstanceGuildWar::Update(DWORD dwGuild1, const GUILD_WAR_REQUEST& request, DWORD dwGuild2)
 {
-    DBRecord_SetColumn(pWar, CInstanceGuildWar::s_TableInfo, pWar->VictoryPointIndex,
+    DBRecord_SetColumn(this, s_TableInfo, VictoryPointIndex,
                        request.bVictoryPointIndex, 2);
-    DBRecord_SetColumn(pWar, CInstanceGuildWar::s_TableInfo, pWar->LodgedGold,
+    DBRecord_SetColumn(this, s_TableInfo, LodgedGold,
                        (int)(2 * request.dwLodgedGold), 2);
     CDateTime now = CDateTime::GetCurrent();
-    TIMESTAMP_STRUCT& end = pWar->WarEndTime;
+    TIMESTAMP_STRUCT& end = WarEndTime;
     if (request.dwDuration >= 0x7FFFFFFF)
     {
         end.second = 0;
@@ -118,31 +117,31 @@ void GuildWarRecord_Update(CInstanceGuildWar* pWar, DWORD dwGuild1,
         end.minute = (SQLUSMALLINT)dtEnd.GetMinute();
         end.second = (SQLUSMALLINT)dtEnd.GetSecond();
     }
-    const CDBTableInfo& info = CInstanceGuildWar::s_TableInfo;
-    DBRecord_SetColumn(pWar, info, pWar->Guild[0], (int)dwGuild1, 3);
-    DBRecord_SetColumn(pWar, info, pWar->Guild[1], (int)dwGuild2, 3);
-    DBRecord_SetColumn(pWar, info, pWar->PointGain[0], 0, 3);
-    DBRecord_SetColumn(pWar, info, pWar->PointGain[1], 0, 3);
-    DBRecord_SetColumn(pWar, info, pWar->Data1, 0, 4);
-    DBRecord_SetColumn(pWar, info, pWar->Data2, 0, 4);
+    const CDBTableInfo& info = s_TableInfo;
+    DBRecord_SetColumn(this, info, Guild[0], (int)dwGuild1, 3);
+    DBRecord_SetColumn(this, info, Guild[1], (int)dwGuild2, 3);
+    DBRecord_SetColumn(this, info, PointGain[0], 0, 3);
+    DBRecord_SetColumn(this, info, PointGain[1], 0, 3);
+    DBRecord_SetColumn(this, info, Data1, 0, 4);
+    DBRecord_SetColumn(this, info, Data2, 0, 4);
 }
 
-void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg)
+void CInstanceGuildWar::WriteToMsg(CMsg* pMsg) const
 {
-    pMsg->WriteBytes(&pWar->ID, 4);
-    const TIMESTAMP_STRUCT& end = pWar->WarEndTime;
+    pMsg->WriteBytes(&ID, 4);
+    const TIMESTAMP_STRUCT& end = WarEndTime;
     DWORD dwEnd = 0;
     if (end.year || end.month || end.day || end.hour || end.minute || end.second)
         RefObj_PackTypeID(dwEnd, (const WORD*)&end);
     else
         dwEnd = 0;
     pMsg->WriteBytes(&dwEnd, 4);
-    pMsg->WriteBytes(&pWar->VictoryPointIndex, 1);
-    pMsg->WriteBytes(&pWar->LodgedGold, 4);
-    pMsg->WriteBytes(&pWar->Guild[0], 4);
-    pMsg->WriteBytes(&pWar->Guild[1], 4);
-    pMsg->WriteBytes(&pWar->PointGain[0], 4);
-    pMsg->WriteBytes(&pWar->PointGain[1], 4);
+    pMsg->WriteBytes(&VictoryPointIndex, 1);
+    pMsg->WriteBytes(&LodgedGold, 4);
+    pMsg->WriteBytes(&Guild[0], 4);
+    pMsg->WriteBytes(&Guild[1], 4);
+    pMsg->WriteBytes(&PointGain[0], 4);
+    pMsg->WriteBytes(&PointGain[1], 4);
 }
 
 
@@ -1406,7 +1405,7 @@ void CGuildManager::SendGuildWarBegun(const CInstanceGuildWar* pWar)
     DWORD dwNow = 0;
     PackedDateTime_GetLocal(&dwNow);
     CMsg* pMsg = AllocNotify(25);
-    GuildWarRecord_WriteToMsg(pWar, pMsg);
+    pWar->WriteToMsg(pMsg);
     pMsg->WriteBytes(&dwNow, 4);
     BroadcastToGameServers(pMsg);
 }
@@ -1805,7 +1804,7 @@ WORD CGuildManager::DBBeginGuildWar(DWORD dwGuildID1, DWORD dwGuildID2,
         return 0x4C3A;
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(SHARD_DB_TABLE_GUILDWAR);
     CInstanceGuildWar* pWar = static_cast<CInstanceGuildWar*>(pTable->CreateRecord());
-    GuildWarRecord_Update(pWar, dwGuildID1, request, dwGuildID2);
+    pWar->Update(dwGuildID1, request, dwGuildID2);
     DWORD dwMaster2 = pGuild2->m_pMasterRecord->CharID;
     DWORD dwMaster1 = pGuild1->m_pMasterRecord->CharID;
     char szSql[0xC00];
