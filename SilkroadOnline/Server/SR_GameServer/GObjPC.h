@@ -1853,11 +1853,6 @@ void ShopStock_ReduceQuantity(void* pStock, BYTE byCount);
 // a single scrap of an item 3-3 (bit 1 clear) without data, else the count clamped to 1 .. 5.
 BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods);
 
-// sub_4D8BF0 (__thiscall on the message; CGObjPC::vf386, CGObjCOS_Pet::vf386): the storage
-// operation request: the operation byte, the fields of the operation (a table of the 44 cases),
-// then the gold amount clamped (0x0A / 0x18: 100000000, else 1000000000) into the price block.
-void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC.cpp calls.
 
@@ -2017,7 +2012,7 @@ struct STORAGE_UPDATE;
 // Provided by later parts: what GObjPC_Death.cpp calls
 
 // GS34: sub_4E2830 CGObjPC::OffsetTrijobExp (GObjPCState.h). GS37: sub_4F76E0
-// Msg_WriteStorageUpdate (GObjPC_StorageMsg.h).
+// STORAGE_UPDATE::Write (GObjPC_StorageMsg.h).
 
 // GObjPC_Exp.cpp: CGObjPC slot 92 (OffsetExpPoint), slot 420 (GainKillExp; GObjNPC.h's
 // CGObjPC::GainKillExp calls it), sub_4E4D90 and sub_4E4D00 (CGObjPC::AddHwanCount, declared in

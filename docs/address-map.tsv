@@ -7748,7 +7748,7 @@ SR_GameServer	0x4d6f40	CGObjCOS_SilkPet::vf212	CGObjCOS_SilkPet::Initialize
 SR_GameServer	0x4d6f70	CGObjCOS_SilkPet::vf349	CGObjCOS_SilkPet::CreateInventory
 SR_GameServer	0x4d6fe0	CGObjCOS_SilkPet::vf211	CGObjCOS_SilkPet::Update
 SR_GameServer	0x4d6ff0	CGObjCOS_SilkPet::vf368	CGObjCOS_SilkPet::OnTick30s
-SR_GameServer	0x4d8bf0	sub_4D8BF0	Msg_ReadStorageUpdate
+SR_GameServer	0x4d8bf0	sub_4D8BF0	STORAGE_UPDATE::Read
 SR_GameServer	0x4d9440	CGObjCOS_Summoned::GetRuntimeClass	CGObjCOS_Summoned::GetRuntimeClass
 SR_GameServer	0x4d9450	CGObjCOS_Summoned::ctor	CGObjCOS_Summoned::CGObjCOS_Summoned
 SR_GameServer	0x4d94d0	sub_4D94D0	CGObjCOS_Summoned::~CGObjCOS_Summoned
@@ -8183,7 +8183,7 @@ SR_GameServer	0x4f2b10	sub_4F2B10	GObjPC_GetService11Days
 SR_GameServer	0x4f2b50	sub_4F2B50	GObjPC_OnTeleportRequest
 SR_GameServer	0x4f37f0	sub_4F37F0	GAMEWORLD_CREATE_REQUEST::GAMEWORLD_CREATE_REQUEST
 SR_GameServer	0x4f3850	sub_4F3850	GAMEWORLD_CREATE_REQUEST::~GAMEWORLD_CREATE_REQUEST
-SR_GameServer	0x4f76e0	sub_4F76E0	Msg_WriteStorageUpdate
+SR_GameServer	0x4f76e0	sub_4F76E0	STORAGE_UPDATE::Write
 SR_GameServer	0x4f8240	sub_4F8240	Msg_WriteWordByteByte
 SR_GameServer	0x4f8820	sub_4F8820	TypeID_Is4_1_1_1
 SR_GameServer	0x4f8860	sub_4F8860	SystemTime_Pack

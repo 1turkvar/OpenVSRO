@@ -82,6 +82,16 @@ struct STORAGE_UPDATE
     std::string         m_str11C;       // +11C
     WORD Post();
     const RefPrice& GetPrice() const;
+    // sub_4D8BF0 (__thiscall on the message; CGObjPC::vf386, CGObjCOS_Pet::vf386): the storage
+    // operation request: the operation byte, the fields of the operation (a table of the 44 cases),
+    // then the gold amount clamped (0x0A / 0x18: 100000000, else 1000000000) into the price block.
+    void Read(CMsg* pMsg);
+    // sub_4F76E0 (message in eax; update, mode pushed; CGObjPC::vf386, sub_4DF6B0, sub_4E6980,
+    // sub_4E9480, sub_4EC340): the operation byte, the gold amount clamped into the price block
+    // (0x0A / 0x18: 100000000, else 1000000000), then the fields of the operation. nMode 1 writes
+    // the answer form of some operations (the moved stacks, the slot lists), any other value the
+    // request form. An unknown operation is asserted.
+    void Write(CMsg* pMsg, int nMode);
 };
 
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_vecSub) == 0x18);

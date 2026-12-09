@@ -2526,7 +2526,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
     CMsg* pMsg = (CMsg*)dwArg1;
     StopMove(GetMoveAngle(), 1);
     STORAGE_UPDATE update;
-    Msg_ReadStorageUpdate(pMsg, &update);
+    update.Read(pMsg);
 
     WORD wResult = 0;
     BYTE byOperation = update.m_byOperation;
@@ -2627,7 +2627,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
                         CMsg* pAck = AllocMsgForPeer(MSG_STORAGE_ACK);
                         BYTE byOk = 1;
                         pAck->WriteBytes(&byOk, 1);
-                        Msg_WriteStorageUpdate(pAck, &update, 1);
+                        update.Write(pAck, 1);
                         SendMsgToPeer(pAck);
                     }
                     return;

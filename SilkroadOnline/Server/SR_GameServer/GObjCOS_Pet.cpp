@@ -471,7 +471,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
 {
     CMsg* pMsg = (CMsg*)dwArg1;
     STORAGE_UPDATE update;
-    Msg_ReadStorageUpdate(pMsg, &update);
+    update.Read(pMsg);
     CGObjChar* pOwner = m_pOwner;
     update.m_pPC = (CGObjPC*)pOwner;
     update.m_pPC2 = (CGObjPC*)this;
@@ -1276,11 +1276,11 @@ void CGObjCOS_SilkPet::OnTick30s()
     Despawn();
 }
 
-void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate)
+void STORAGE_UPDATE::Read(CMsg* pMsg)
 {
-    *pMsg >> pUpdate->m_byOperation;
+    *pMsg >> m_byOperation;
 
-    BYTE byOperation = pUpdate->m_byOperation;
+    BYTE byOperation = m_byOperation;
     if (byOperation >= STORAGE_REQUEST_OPERATION_COUNT)
     {
         BSAssertFail();                                 // default case
@@ -1292,34 +1292,34 @@ void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate)
         {
             switch (*pField)
             {
-            case SRF_BY02:  *pMsg >> pUpdate->m_by02; break;
-            case SRF_BY03:  *pMsg >> pUpdate->m_bySrcSlot; break;
-            case SRF_BY04:  *pMsg >> pUpdate->m_bySlot; break;
-            case SRF_W06:   *pMsg >> pUpdate->m_wCount; break;
-            case SRF_DW0C:  *pMsg >> pUpdate->m_dw0C; break;
-            case SRF_DW30:  *pMsg >> pUpdate->m_dw30; break;
-            case SRF_DW34:  *pMsg >> pUpdate->m_dwOwnerID; break;
-            case SRF_DW44:  *pMsg >> pUpdate->m_adwParam[3]; break;
-            case SRF_DW118: *pMsg >> pUpdate->m_dw118; break;
+            case SRF_BY02:  *pMsg >> m_by02; break;
+            case SRF_BY03:  *pMsg >> m_bySrcSlot; break;
+            case SRF_BY04:  *pMsg >> m_bySlot; break;
+            case SRF_W06:   *pMsg >> m_wCount; break;
+            case SRF_DW0C:  *pMsg >> m_dw0C; break;
+            case SRF_DW30:  *pMsg >> m_dw30; break;
+            case SRF_DW34:  *pMsg >> m_dwOwnerID; break;
+            case SRF_DW44:  *pMsg >> m_adwParam[3]; break;
+            case SRF_DW118: *pMsg >> m_dw118; break;
             case SRF_GOLD:
                 {
                     __int64 nGold;
                     *pMsg >> nGold;                     // CMsg_ReadQword_Either
-                    StorageRequest_SetCost(pUpdate, 0, nGold);
+                    StorageRequest_SetCost(this, 0, nGold);
                 }
                 break;
             case SRF_SHOP:
                 {
                     __int64 nPrice;
-                    *pMsg >> pUpdate->m_w12;
-                    *pMsg >> pUpdate->m_by14;
-                    *pMsg >> pUpdate->m_by02;
-                    *pMsg >> pUpdate->m_bySrcSlot;
-                    *pMsg >> pUpdate->m_str11C;
-                    *pMsg >> pUpdate->m_wCount;
+                    *pMsg >> m_w12;
+                    *pMsg >> m_by14;
+                    *pMsg >> m_by02;
+                    *pMsg >> m_bySrcSlot;
+                    *pMsg >> m_str11C;
+                    *pMsg >> m_wCount;
                     *pMsg >> nPrice;                    // CMsg_ReadQword_Either
-                    *pMsg >> pUpdate->m_dw0C;
-                    StorageRequest_SetCost(pUpdate, 4, nPrice);
+                    *pMsg >> m_dw0C;
+                    StorageRequest_SetCost(this, 4, nPrice);
                 }
                 break;
             default:
@@ -1332,12 +1332,12 @@ void Msg_ReadStorageUpdate(CMsg* pMsg, STORAGE_UPDATE* pUpdate)
     // Every operation (the asserted ones too): the gold amount (+0x90) clamped and set again.
     __int64 nLimit = (byOperation == 0x0A || byOperation == 0x18)
                    ? STORAGE_REQUEST_GOLD_LIMIT_SMALL : STORAGE_REQUEST_GOLD_LIMIT;
-    __int64 nGold = pUpdate->m_List.anValue[0];
+    __int64 nGold = m_List.anValue[0];
     if (nGold < 0)
         nGold = 0;
     else if (nGold >= nLimit)
         nGold = nLimit;
-    StorageRequest_SetCost(pUpdate, 0, nGold);
+    StorageRequest_SetCost(this, 0, nGold);
 }
 
 BS_IMPLEMENT_RUNTIME_CLASS(CGObjCOS_Summoned, NULL, NULL, &CGObjCOS::classCGObjCOS)

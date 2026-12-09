@@ -2763,7 +2763,7 @@ void CGObjPC::OnEnteredWorld()
                 update.m_wCount = 1;
                 CMsg msg;
                 msg.Reset(0);
-                Msg_WriteStorageUpdate(&msg, &update, 0);
+                update.Write(&msg, 0);
                 StorageOperation((DWORD)&msg);
             }
         }
@@ -5995,7 +5995,7 @@ void CGObjPC::DeathPenalty(CGObjChar* pKiller)
                 update.m_bySrcSlot = bySlot;
                 CMsg msg;
                 msg.Reset(0);
-                Msg_WriteStorageUpdate(&msg, &update, 0);
+                update.Write(&msg, 0);
                 StorageOperation((DWORD)&msg);
             }
         }
@@ -6547,7 +6547,7 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
     CMsg* pMsg = AllocMsgForPeer(0xB034);
     BYTE byResult = 1;
     pMsg->WriteBytes(&byResult, 1);
-    Msg_WriteStorageUpdate(pMsg, pUpdate, 1);
+    pUpdate->Write(pMsg, 1);
 
     switch (pUpdate->m_byOperation)
     {
@@ -8111,7 +8111,7 @@ int CGObjPC::ReloadAmmo(CGItem* pAmmo)
         update.m_wCount = (WORD)pNext->GetStockCount();
         CMsg msg;
         msg.Reset(0);
-        Msg_WriteStorageUpdate(&msg, &update, 0);
+        update.Write(&msg, 0);
         StorageOperation((DWORD)&msg);
         return 1;
     }

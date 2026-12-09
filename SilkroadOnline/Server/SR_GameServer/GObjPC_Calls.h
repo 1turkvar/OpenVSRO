@@ -45,7 +45,7 @@ struct TrainingCampMember;
 // (sub_4E2940), CGObjPC::SetStateByte0D (sub_4E2910), CGObjPC::SetStateByte12 (sub_4E0C20) and
 // CGObjPC::SetStateByte14 (sub_4E0DB0); sub_4E3FB0 CGObjPC::SendStatUpdate, sub_4E4410
 // CGObjPC::Sub4E4410. GS37 / GS38 (included above): sub_4F9820 Timestamp_GetSpanToNow, sub_4F76E0
-// Msg_WriteStorageUpdate, sub_4F8A50 CReferenceData::FindB0CByName (the binding option list of
+// STORAGE_UPDATE::Write, sub_4F8A50 CReferenceData::FindB0CByName (the binding option list of
 // a name), sub_4F89F0 DwordPtrMap_Find (the teleport map +0xB8), sub_4F88D0 Vector3C_Front (the
 // first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ItemOptionBlock_Reset.
 

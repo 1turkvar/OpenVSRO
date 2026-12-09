@@ -27,7 +27,7 @@ struct STORAGE_UPDATE;
 // files of the second run of this part call in later parts. Each block names its owner; the
 // owner replaces the declaration with its definition (or a member).
 
-// GS37 / GS38: sub_4F76E0 Msg_WriteStorageUpdate (GObjPC_StorageMsg.h), sub_4FA430
+// GS37 / GS38: sub_4F76E0 STORAGE_UPDATE::Write (GObjPC_StorageMsg.h), sub_4FA430
 // CGObjPC_COSManager::SpawnLoaded, sub_4F9820 Timestamp_GetSpanToNow / sub_4F9380
 // CReferenceData::FindQuestID (GObjPCRecord.h).
 

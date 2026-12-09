@@ -150,7 +150,7 @@ extern CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperF
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjCOS_Pet.cpp calls.
 
-// sub_4D8BF0 (CGObjCOS_Pet::vf386, CGObjPC::vf386): Msg_ReadStorageUpdate, GObjPC.h.
+// sub_4D8BF0 (CGObjCOS_Pet::vf386, CGObjPC::vf386): STORAGE_UPDATE::Read, GObjPC.h.
 
 // GS67: sub_5BDC80 is CParty::NotifyPickedItem (Party.h).
 
