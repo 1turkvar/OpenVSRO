@@ -17,6 +17,7 @@ class CGObjStruct;
 
 // The structures are linked in CClassLink<CGObjStruct> (0xC82608 .. 0xC8261C) from slot 212 on;
 // its Unlink (sub_52F1E0) asserts that the list has a head.
+// The specialisation precedes the CClassLink<> member, so every Unlink instantiation sees it.
 template <>
 struct CClassLinkTraits<CGObjStruct>
 {

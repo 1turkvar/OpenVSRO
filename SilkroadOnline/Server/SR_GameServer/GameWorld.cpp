@@ -494,12 +494,12 @@ void CGameWorld::SetWorldMap(CWorldMap* pMap)
 }
 
 // CGameWorld::vf10. Another kind is asserted; eax is then the assert's leftover (0 here).
-int CGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4)
+int CGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD dwArg1, DWORD dwArg2)
 {
     if (!wKind)
-        return Slot11(pwWorldID, a3, a4);
+        return Slot11(pwWorldID, dwArg1, dwArg2);
     if (wKind == 1)
-        return Slot12(pwWorldID, a3, a4);
+        return Slot12(pwWorldID, dwArg1, dwArg2);
     BSAssertFail();
     return 0;
 }
@@ -831,12 +831,12 @@ WORD CGameWorld::CreateRelayEntry(CGObjPC* pPC, DWORD* pdwInstance)
 // sub_5ECF80 (assert, 0), ReturnConst_1_3 0x5ECFD0 (1), ReturnConst_0 0x4A66C0 (0, ret 0xC).
 
 // Slots 11 / 12: nullsub_7. The binary leaves eax as the caller (slot 10) had it; 0 here.
-int CGameWorld::Slot11(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld::Slot11(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     return 0;
 }
 
-int CGameWorld::Slot12(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld::Slot12(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     return 0;
 }
@@ -888,7 +888,7 @@ int CGameWorld::Slot37()
 }
 
 // Slot 38: nullsub_4 (ret 4).
-void CGameWorld::Slot38(DWORD /*a1*/)
+void CGameWorld::Slot38(DWORD /*dwArg*/)
 {
 }
 
@@ -967,8 +967,8 @@ int CGameWorld::Slot53()
 // CGameWorld_Chins (chunk 93; the constructor 0x5EEFC0 and destructor 0x5EF040 are inline)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
-int CGameWorld_Chins::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
-                             DWORD /*a4*/)
+int CGameWorld_Chins::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwArg1*/,
+                             DWORD /*dwArg2*/)
 {
     if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
         return BSAssertFail();
@@ -1243,8 +1243,8 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
 // CGameWorld_BattleArena (chunk 75)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
-int CGameWorld_BattleArena::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
-                                   DWORD /*a4*/)
+int CGameWorld_BattleArena::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwArg1*/,
+                                   DWORD /*dwArg2*/)
 {
     if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
         return BSAssertFail();
@@ -1310,7 +1310,7 @@ BYTE CGameWorld_BattleArena::OnPCLeave(CGObjPC* pPC, WORD wLayerID)
 // CGameWorld_Flag (chunk 86)
 
 // sub_5EE6B0 (folded with CGameWorld_RocTop::Slot10)
-int CGameWorld_Flag::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/, DWORD /*a4*/)
+int CGameWorld_Flag::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
         return BSAssertFail();

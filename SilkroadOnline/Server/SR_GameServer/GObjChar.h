@@ -53,6 +53,7 @@ typedef int (CGObjChar::*PFN_CHAR_MSG_HANDLER)(CMsg* pMsg);
 
 // The characters are linked in CClassLink<CGObjChar> (0xC825F0 .. 0xC82604); its Unlink
 // (sub_4AB4B0) asserts a list without a head.
+// The specialisation precedes the CClassLink<> member, so every Unlink instantiation sees it.
 template <>
 struct CClassLinkTraits<CGObjChar>
 {

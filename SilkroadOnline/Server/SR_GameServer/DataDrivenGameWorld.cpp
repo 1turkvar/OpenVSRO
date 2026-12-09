@@ -246,11 +246,11 @@ void* CDataDrivenGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const B
 }
 
 // CDataDrivenGameWorld::vf10
-int CDataDrivenGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4)
+int CDataDrivenGameWorld::Slot10(const WORD* pwWorldID, WORD wKind, DWORD dwArg1, DWORD dwArg2)
 {
     if (*pwWorldID != (WORD)m_pRef->ID)
         BSAssertFail();
-    return CGameWorld::Slot10(pwWorldID, wKind, a3, a4);
+    return CGameWorld::Slot10(pwWorldID, wKind, dwArg1, dwArg2);
 }
 
 // CDataDrivenGameWorld::vf14 (0x60A070; CGameWorld_Normalize_A inherits it): CGameWorld's entry,

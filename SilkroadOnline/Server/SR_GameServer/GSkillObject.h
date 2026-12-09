@@ -23,6 +23,7 @@ class CGSkillObject;
 
 // The skill objects are linked in CClassLink<CGSkillObject> (0xC825D8 .. 0xC825EC); its Unlink
 // (sub_48DCD0) asserts that the list has a head.
+// The specialisation precedes the CClassLink<> member, so every Unlink instantiation sees it.
 template <>
 struct CClassLinkTraits<CGSkillObject>
 {

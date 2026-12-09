@@ -43,7 +43,7 @@ public:
                               int nAI, GOBJ_PLACE* pPlace, float fAngle, DWORD dwFlags,
                               int nArg11, float f3);                                // 6
     // CDataDrivenGameWorld::vf10 (0x609810): the world ID asserted, then CGameWorld::Slot10.
-    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4);      // 10
+    virtual int Slot10(const WORD* pwWorldID, WORD wKind, DWORD dwArg1, DWORD dwArg2);      // 10
     // CDataDrivenGameWorld::vf14 (0x60A070, chunk 107).
     virtual BYTE OnObjectEnter(WORD wLayerID, CGObj* pObj);                         // 14
     // CDataDrivenGameWorld::vf15 (0x60A190): CGameWorld::OnPCLeave; a player leaving (result 1)

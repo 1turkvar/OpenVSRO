@@ -90,24 +90,24 @@ CGameWorld_Siege::~CGameWorld_Siege()
 }
 
 // CGameWorld_Siege::vf10
-int CGameWorld_Siege::Slot10(const WORD* pwWorldID, WORD wKind, DWORD a3, DWORD a4)
+int CGameWorld_Siege::Slot10(const WORD* pwWorldID, WORD wKind, DWORD dwArg1, DWORD dwArg2)
 {
     if (*pwWorldID != (WORD)m_pRef->ID)
         BSAssertFail();
     switch ((short)wKind)
     {
     case 0:
-        return Slot11(pwWorldID, a3, a4);
+        return Slot11(pwWorldID, dwArg1, dwArg2);
     case 1:
-        return Slot12(pwWorldID, a3, a4);
+        return Slot12(pwWorldID, dwArg1, dwArg2);
     case 2:
-        return Slot55(pwWorldID, a3, a4);
+        return Slot55(pwWorldID, dwArg1, dwArg2);
     case 3:
-        return Slot56(pwWorldID, a3, a4);
+        return Slot56(pwWorldID, dwArg1, dwArg2);
     case 4:
-        return Slot57(pwWorldID, a3, a4);
+        return Slot57(pwWorldID, dwArg1, dwArg2);
     case 5:
-        return Slot58(pwWorldID, a3, a4);
+        return Slot58(pwWorldID, dwArg1, dwArg2);
     default:
         return BSAssertFail();
     }
@@ -311,19 +311,19 @@ int CGameWorld_Siege::Slot44()
 }
 
 // CGameWorld_Siege::vf55
-int CGameWorld_Siege::Slot55(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld_Siege::Slot55(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     return Slot61(0);
 }
 
 // CGameWorld_Siege::vf56
-int CGameWorld_Siege::Slot56(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld_Siege::Slot56(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     return Slot61(2);
 }
 
 // CGameWorld_Siege::vf57
-int CGameWorld_Siege::Slot57(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld_Siege::Slot57(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     SetDword8C(180);
     DWORD dwTick = GetTickCount();
@@ -338,7 +338,7 @@ int CGameWorld_Siege::Slot57(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3
 }
 
 // CGameWorld_Siege::vf58
-int CGameWorld_Siege::Slot58(const WORD* /*pwWorldID*/, DWORD /*a2*/, DWORD /*a3*/)
+int CGameWorld_Siege::Slot58(const WORD* /*pwWorldID*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     return Slot61(1);
 }
@@ -599,8 +599,8 @@ void CGameWorld_Siege::Update()
 // CGameWorld_RocFront (chunk 80)
 
 // sub_5EE6B0 (shared with CGameWorld_RocTop::Slot10)
-int CGameWorld_RocFront::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/,
-                                DWORD /*a4*/)
+int CGameWorld_RocFront::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwArg1*/,
+                                DWORD /*dwArg2*/)
 {
     if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
     {
@@ -993,7 +993,7 @@ CGameWorld_RocTop::~CGameWorld_RocTop()
 }
 
 // sub_5EE6B0 (shared slot 10)
-int CGameWorld_RocTop::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*a3*/, DWORD /*a4*/)
+int CGameWorld_RocTop::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwArg1*/, DWORD /*dwArg2*/)
 {
     if ((DWORD)*pwWorldID != (DWORD)m_pRef->ID)
     {
