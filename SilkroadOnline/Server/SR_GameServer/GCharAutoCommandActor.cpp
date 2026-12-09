@@ -1238,8 +1238,9 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         }
         else
         {
-            // BUG(GS-513): the skill of sub_59D600 is used below without a NULL test.
             pSkill = SkillBlockOf(m_pOwner)->FindUsableSkill(SkillRow(pCmd->m_pSkill)->ID);
+            if (!pSkill)                        // no longer usable: the command ends
+                return FALSE;
         }
         Skill::sSkillActor* pSummon = m_pOwner->m_SkillBlock.m_pSummonAction;
         if (pSummon && pSkill->ParamValueAt(SKILLPTR_att))

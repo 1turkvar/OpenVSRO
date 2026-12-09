@@ -1110,13 +1110,11 @@ BOOL CGObjNPC::Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
     const BYTE* pZone = g_pGameReferenceData->FindEventZoneByName(strZone);
     if (!pZone)
     {
-        // BUG(GS-593): the three names are passed as std::string objects (bitwise copies) to
-        // the %s of the format, not as character pointers.
         const std::string& strCodeName = *(const std::string*)(pRef + 0x10);
         LogPrintf(0x1000000,
                   "Siege Fortress Pulley CodeName is not registered!!. _RefObjCommon[CodeName = "
                   "%s, ObjCodeName = %s] exist, but _RefEventZone.ZoneName[%s] is not exist!",
-                  strCodeName, strZone, strZone);
+                  strCodeName.c_str(), strZone.c_str(), strZone.c_str());
         BSAssertFail();
         return 0;
     }

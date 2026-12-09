@@ -146,11 +146,12 @@ void CGObjSiegeObject::WriteToStream(CByteStream* pStream, int nMode)
     pStream->Write<DWORD>(GetOwnerGuildID());
     CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
     CGuild* pGuild = pGuildMgr->FindGuild(GetOwnerGuildID());
-    // BUG(GS-610): an unknown owner guild is only asserted; its name is read from NULL.
+    // An unknown owner guild is asserted and written with an empty name.
     if (!pGuild)
         BSAssertFail();
     std::string strGuildName;
-    pGuild->GetName(strGuildName);
+    if (pGuild)
+        pGuild->GetName(strGuildName);
     pStream->WriteString(strGuildName.c_str());
 }
 

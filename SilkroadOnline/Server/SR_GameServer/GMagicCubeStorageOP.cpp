@@ -27,8 +27,9 @@ CGItem* CGMagicCubeStorageOP::PopItemByUpdate(CGStorage* pStorage, int nSlot)
     int nLast = GetLatestAvailableSlot(pStorage);
     if (nLast == 0xFF)
         return NULL;
-    // BUG(GS-552): an empty cube gives slot 0, and the record of its NULL item is read.
     CGItem* pItem = GetItem(pStorage, nLast);
+    if (!pItem)                                 // an empty cube gives slot 0
+        return NULL;
     int nRoom = GetMaxStack(pItem->GetRecord()) - pItem->GetRecord()->Data;
     STORAGE_UPDATE update;
     update.m_byOperation = pUpdate->m_byOperation;

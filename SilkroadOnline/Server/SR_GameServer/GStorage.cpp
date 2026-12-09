@@ -564,8 +564,8 @@ void CGStorage::WriteToStream(CByteStream* pStream, int nMode)
     if (!pOP)
     {
         DumpToFatalLog(0, m_nSize);
+        return;
     }
-    // BUG(GS-551): after the dump the call goes through the NULL operation object.
     pOP->WriteToStream(this, pStream, nMode);
 }
 
@@ -581,8 +581,8 @@ void CGStorage::WriteRangeToPCData(int nFirst, int nEnd)
     if (!pOP)
     {
         DumpToFatalLog(nFirst, nEnd);
+        return;
     }
-    // BUG(GS-551): after the dump the call goes through the NULL operation object.
     pOP->WriteRangeToStream(this, nFirst, nEnd, &g_PCDataStream, 1);
 }
 
