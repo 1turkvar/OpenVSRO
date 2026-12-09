@@ -9,6 +9,7 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow, RefHiveRow
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
+#include "SR_GameServer/AISquad.h"                // AI::CSquad (the squad pool deletes its blocks)
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/AIStateManager.h"
 #include "SR_GameServer/GameExtern.h"              // g_pGameAI
