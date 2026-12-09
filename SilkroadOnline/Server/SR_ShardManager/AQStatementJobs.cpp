@@ -19,8 +19,8 @@ using ServerFramework::CMassiveMsg;
         query.Setup(&trigger, 4);                                                           \
         if (pRow)                                                                           \
             query.SetRow(pRow, nRowSize);                                                   \
-        /* BUG(SM-307): the statement text is passed as the format string. */               \
-        return query.ExecuteFormat(m_strQuery.c_str());                                     \
+        /* "%s": the original passes the statement as the format string. */                 \
+        return query.ExecuteFormat("%s", m_strQuery.c_str());                               \
     }
 
 AQ_STATEMENT_RUN_IMPLEMENT(AQ_Statistics)
@@ -37,7 +37,8 @@ bool AQ_Statistics::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     m_strQuery.clear();
     *pMsg >> m_byQueryTarget;
 
-    // BUG(SM-308): the names and dates of the request go into the statement unchecked.
+    // The names and dates of the request are checked like the name of AQ_CharDataSelector (the
+    // original puts them into the statement unchecked).
     char szQuery[0xC00];
     HRESULT hr;
     BYTE byValue = 0;
@@ -133,6 +134,15 @@ bool AQ_Statistics::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
         return false;
     }
 
+    std::string strFound;
+    if (!g_pShardDB)
+        BSAssertFail();
+    if (g_pShardDB->CheckSqlInjection(strFirst, strFound) == 1 ||
+        g_pShardDB->CheckSqlInjection(strSecond, strFound) == 1)
+    {
+        m_byResult = AQ_RESULT_INJECTION;
+        return false;
+    }
     if (hr != S_OK)
     {
         BSAssertFail();
@@ -350,7 +360,16 @@ bool AQ_UserDataSelector::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
     *pMsg >> m_byQueryTarget;
     *pMsg >> strName;
 
-    // BUG(SM-308): the name goes into the statement unchecked.
+    // The name is checked like the one of AQ_CharDataSelector (the original puts it into the
+    // statement unchecked).
+    std::string strFound;
+    if (!g_pShardDB)
+        BSAssertFail();
+    if (g_pShardDB->CheckSqlInjection(strName, strFound) == 1)
+    {
+        m_byResult = AQ_RESULT_INJECTION;
+        return false;
+    }
     char szQuery[0xC00];
     HRESULT hr;
     switch (m_byQueryTarget)

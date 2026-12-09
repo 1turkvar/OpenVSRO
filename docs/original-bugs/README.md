@@ -135,16 +135,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-275](SM-275.md) | SR_ShardManager training camps | minor | Training camp honor points are cut to one byte |
 | [SM-276](SM-276.md) | SR_ShardManager training camps | minor | A failed camp disband removes the members from the character map |
 | [SM-277](SM-277.md) | SR_ShardManager votes | major | A reused vote keeps the tally of the previous vote |
-| [SM-300](SM-300.md) | SR_ShardManager admin queries | minor | The association reputation statement is used as a format string |
 | [SM-302](SM-302.md) | SR_ShardManager shard maintainer | minor | A failed revive statement is reported as a restored character |
 | [SM-304](SM-304.md) | SR_ShardManager one-by-one processor | major | The job timeout check steps from an erased map node |
 | [SM-305](SM-305.md) | SR_ShardManager one-by-one processor | minor | Silk history queries leak their message in the group 3 divisions |
 | [SM-306](SM-306.md) | SR_ShardManager one-by-one processor | minor | A repeated silk history key leaks its request data |
-| [SM-307](SM-307.md) | SR_ShardManager admin queries | minor | The statement jobs use their statement as a format string |
-| [SM-308](SM-308.md) | SR_ShardManager admin queries | major | Statement jobs put console strings into SQL unchecked |
 | [SM-316](SM-316.md) | SR_ShardManager admin queries | minor | The siege data answer counts requests it does not write |
-| [SM-318](SM-318.md) | SR_ShardManager admin queries | minor | A cut SMC log statement of the character data editor is still executed |
-| [SM-340](SM-340.md) | SR_ShardManager admin queries | major | A timed job edit with an unknown operation runs an uninitialised statement |
 | [SM-341](SM-341.md) | SR_ShardManager admin queries | major | Item edits put unchecked names from the item row into the statement |
 | [SM-350](SM-350.md) | SR_ShardManager admin queries | minor | Some magic options replace the item description built so far |
 | [SM-400](SM-400.md) | SR_ShardManager main process | minor | The main loop's exception filter writes a dump only for repeated faults |

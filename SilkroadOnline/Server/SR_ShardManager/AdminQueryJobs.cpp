@@ -119,8 +119,8 @@ bool AQ_AssociationReputation::Execute()
     query.m_nBufferSize = 4;
     query.m_nRowSize = 4;
     query.m_nSession = 0;
-    // BUG(SM-300): the statement text is passed as the format string.
-    return query.ExecuteFormat(m_strQuery.c_str()) >= 0;
+    // The statement goes through "%s" (the original passes it as the format string).
+    return query.ExecuteFormat("%s", m_strQuery.c_str()) >= 0;
 }
 
 bool AQ_AssociationReputation::OnComplete()

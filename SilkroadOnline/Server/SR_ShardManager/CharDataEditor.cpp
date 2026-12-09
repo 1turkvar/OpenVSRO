@@ -316,8 +316,8 @@ bool CCharDataSelector::Execute()
     if (m_byQueryType <= 20 && s_anSelectorRowSize[m_byQueryType])
         query.SetRow(abRow, s_anSelectorRowSize[m_byQueryType]);
 
-    // BUG(SM-307): the statement text is passed as the format string.
-    if (query.ExecuteFormat(m_strQuery.c_str()) < 0)
+    // The statement goes through "%s" (the original passes it as the format string).
+    if (query.ExecuteFormat("%s", m_strQuery.c_str()) < 0)
     {
         m_byResult = AQ_RESULT_NO_ROW;
         return false;
@@ -399,7 +399,7 @@ namespace
 // A format failure throws (invalid message).
 struct CDE_TEXT
 {
-    char szQuery[0xC00];    // BUG(SM-340): not initialised
+    char szQuery[0xC00];    // not initialised
     char szDesc[0x100];     // "No Log. Some Error was Occurred", formatted with 0xFF characters
     char szLog[0x80];       // empty
 
@@ -791,9 +791,10 @@ bool ReadTimedJob(CCharDataEditor* pEditor, CMsg* pMsg, CDE_TEXT& text)
                       "Delete Char TimedJob CharName[%s] Category[%d] JobID[%d]", strName.c_str(),
                       byCategory, dwJobID);
         text.Log("[%s]", strName.c_str());
+        return true;
     }
-    // BUG(SM-340): another operation succeeds with the statement buffer never written.
-    return true;
+    // Another operation fails (the original succeeds and runs the unwritten statement buffer).
+    return false;
 }
 
 // 13: guild member nickname {guild, character, nickname}.
@@ -992,8 +993,8 @@ bool CCharDataEditor::Execute()
     else
         query.SetRow(&nResult, 4);
 
-    // BUG(SM-307): the statement text is passed as the format string.
-    if (query.ExecuteFormat(m_strQuery.c_str()) < 0 || query.m_bNoRow == 1)
+    // The statement goes through "%s" (the original passes it as the format string).
+    if (query.ExecuteFormat("%s", m_strQuery.c_str()) < 0 || query.m_bNoRow == 1)
     {
         m_byResult = AQ_RESULT_NO_ROW;
         return false;
@@ -1074,11 +1075,12 @@ void BuildSMCLog(const char* pszDesc, CCharDataEditor* pEditor, char* pszOut)
     default:
         return;
     }
-    // BUG(SM-318): the cut statement of a failed format stays in pszOut and is executed.
+    // A failed format leaves no statement (the original executes the cut one, which fails).
     if (hr != S_OK)
     {
         LogPrintf(0x2000000, "BuildSMCLog() : failed to make string! [query_target: %d, desc: %s]",
                   pEditor->m_byQueryType, pszDesc);
+        pszOut[0] = 0;
     }
 }
 
