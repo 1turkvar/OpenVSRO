@@ -892,8 +892,8 @@ void CTrainingCamp::OnMemberValueChanged(CMsg* pMsg)
         break;
     }
     default:
-        // BUG(GS-1751): the notification is neither sent nor freed.
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pNotify);
         return;
     }
     BroadcastToLocalMember(pNotify, 0);

@@ -117,7 +117,7 @@ public:
     // sub_5DD4F0 (packet in eax, camp pushed; sub_5E0C40): CharID, kind (forward only); 0x3C80
     // {5, CharID, kind, value} to the local members: kind 1 the member's status (BYTE), 2 the
     // record's CharMaxLevel, 3 HonorPoint (DWORD), 6 CharCurLevel, 7 RefObjID (DWORD). Nothing
-    // for an unknown member. BUG(GS-1751): another kind asserts and leaks the packet.
+    // for an unknown member. Another kind asserts and releases the packet.
     void OnMemberValueChanged(CMsg* pMsg);
     // sub_5DE510 (__thiscall camp; CharID, name by value; sub_5E0C80): the member record's
     // CharName (no dirty group; the dirty bits are cleared), then 0x3C80 {5, CharID, 5, name} to

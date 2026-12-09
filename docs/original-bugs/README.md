@@ -259,10 +259,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
 | [GS-1730](GS-1730.md) | SR_GameServer guild | minor | The guild permission update leaks the list for the master when a pair names an unknown member |
 | [GS-1734](GS-1734.md) | SR_GameServer guild war | wrong | The guild war kill notification writes an extra empty string before a name taken from the packet |
-| [GS-1735](GS-1735.md) | SR_GameServer guild | minor | A GP history record for an unknown guild is created and never released |
-| [GS-1736](GS-1736.md) | SR_GameServer guild war | minor | A guild war start with an unknown guild or a known war ID leaks the new war record |
-| [GS-1750](GS-1750.md) | SR_GameServer guild war | minor | The guild war result packet of a guild that is not found is neither sent nor freed |
-| [GS-1751](GS-1751.md) | SR_GameServer training camp | minor | A member value message with an unknown kind asserts and leaks the 0x3C80 notification |
 | [GS-1752](GS-1752.md) | SR_GameServer training camp | wrong | The save-up buff job gets the one-character result of _itoa_s instead of the converted RemainBuffPoint |
 | [GS-1753](GS-1753.md) | SR_GameServer teleport | wrong | A refused 0x3833 teleport answer maps an entry result that holds a byte of the packet pointer to the error code |
 | [GS-1770](GS-1770.md) | SR_GameServer server event | wrong | Re-registered ExpUPForPlayers rewards add uninitialised stack values as the exp / SP rates |

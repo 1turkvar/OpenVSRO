@@ -418,7 +418,7 @@ public:
     void OnSiegeAuthorityChanged(CMsg* pMsg);
     // sub_5CC7A0 (packet in ebx, manager pushed): a new GP history record (table 0x0F) read from
     // the packet goes to the front of its guild's history. Asserts for no packet or nothing to
-    // read. BUG(GS-1735): the record leaks when its guild is not found.
+    // read; the record of a guild that is not found is freed (asserted).
     void OnGPHistoryAdded(CMsg* pMsg);
     // sub_5CC750 (packet in eax, manager pushed): guild ID; ResetSiegeAuthorities (asserted for
     // an unknown guild).
@@ -435,8 +435,7 @@ public:
     // sub_5CB1E0 (__fastcall manager, packet): war ID, winner guild ID; the winner gets the
     // lodged gold as booty, both guilds of the war get 0x38F5 {28, war ID, winner} and log 77
     // for their masters (the war record, the winner's name), then RemoveGuildWar. An unknown war
-    // or winner asserts and logs. BUG(GS-1750): the notification leaks when a guild of the war
-    // is not found.
+    // or winner asserts and logs; the notification of a guild that is not found is released.
     void OnGuildWarWon(CMsg* pMsg);
     // sub_5CBB00 (__fastcall manager, packet): guild ID, name; a name CheckSqlInjection refuses
     // skips the rest of the packet. The guild (asserted) leaves the name map under its old name

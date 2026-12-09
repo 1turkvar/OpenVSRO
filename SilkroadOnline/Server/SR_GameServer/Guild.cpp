@@ -1091,15 +1091,15 @@ void CGuildManager::OnGuildWarBegun(CMsg* pMsg)
         BSAssertFail();
     if (!pGuild1 || !pGuild2)
     {
-        // BUG(GS-1736): the new war record is not released.
         BSAssertFail();
+        pTable->FreeRecord(pWar);
         return;
     }
     if (!AddGuildWar(pWar))
     {
-        // BUG(GS-1736): as above.
         BSAssertFail();
         LogPrintf(0x2000001, "OnGuildWarBegun can't AddGuildWar Failed!!! WARID[%d]", pWar->ID);
+        pTable->FreeRecord(pWar);
         return;
     }
 
@@ -1359,8 +1359,8 @@ void CGuildManager::OnGPHistoryAdded(CMsg* pMsg)
             pGuild->AddGPHistory(pRecord, 1);
             return;
         }
+        pTable->FreeRecord(pRecord);            // a guild that is not loaded here
     }
-    // BUG(GS-1735): the new record is not released.
     BSAssertFail();
 }
 
@@ -1458,7 +1458,8 @@ void CGuildManager::OnGuildWarWon(CMsg* pMsg)
             GetSingleton_CLogBuilder()->LogCharByID(NULL, dwMasterID, 77, (DWORD)pWar,
                                                     (DWORD)strWinnerName.c_str());
         }
-        // BUG(GS-1750): without the guild the notification is never sent nor freed.
+        else
+            g_pBSNet->ReleaseMsg(pNotify);      // a guild that is not loaded here
     }
     RemoveGuildWar(pWar);
 }
