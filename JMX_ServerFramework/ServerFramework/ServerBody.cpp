@@ -281,8 +281,8 @@ void ServerBody_BroadcastToNotifySetsAndFree(CMassiveMsg* pMassive, DWORD dwExcl
         SERVER_CORD* pRoute = ServerBody_Find(*it);
         if (!pRoute)
             continue;
-        // BUG(FWDATA-002): a route without a session is not skipped; the parts go to session 0.
-        if (pRoute->dwSessionID != dwExcludeSession)
+        // A route without a session (peer not connected) is skipped, as in ServerBody_SendMsg.
+        if (pRoute->dwSessionID && pRoute->dwSessionID != dwExcludeSession)
             pMassive->SendTo(pRoute->dwSessionID, TRUE);
     }
     for (std::set<DWORD>::iterator it = g_setNotifySession.begin();

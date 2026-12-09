@@ -574,9 +574,7 @@ void ServerFramework::CServerApp::FreeCertArchData()
 
     g_hmapServerRoute.clear();
 
-    // BUG(FWDATA-001): the test is inverted; the nested lists are freed only when the map is
-    // empty, so a filled map is neither freed nor cleared.
-    if (g_hmapServerRoute2.size() == 0)
+    if (g_hmapServerRoute2.size() != 0)
     {
         for (stdext::hash_map<WORD, ServerRouteListList*>::iterator it =
                  g_hmapServerRoute2.begin();
