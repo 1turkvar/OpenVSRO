@@ -987,9 +987,8 @@ RefMagicOptLevel* CGItem::FindMagicOptLevel3(const std::string& strName)
     if (!pLevel)
     {
         BSAssertFail();
-        // BUG(GS-411): the level goes to the %s and the name to the %d of the format.
-        LogPrintf(0x2000001, "Can't find [%s] Level [%d]  Item Magic Option!", (const char*)3,
-                  strName.c_str());
+        LogPrintf(0x2000001, "Can't find [%s] Level [%d]  Item Magic Option!", strName.c_str(),
+                  3);
         return NULL;
     }
     return pLevel;

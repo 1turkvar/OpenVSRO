@@ -1671,7 +1671,7 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         return;
     }
     const BYTE* pNext = GetSingleton_CGameReferenceData()->FindObjByCodeName(*(const std::string*)(pEntry + 0x3C));
-    if (!pObj)
+    if (!pObj || !pNext)
     {
         *pwResult = 2;
         return;
@@ -1685,7 +1685,6 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
     pRequest->dwFortressID = dwFortressID;
     pRequest->dwOwnerGuildID = OwnerPC()->GetGuildID();
     pRequest->dwRefEventStructID = *(const DWORD*)pSpot;
-    // BUG(GS-451): pNext is not checked (pObj is): an entry without a known next object crashes.
     pRequest->dwRefObjID = *(const DWORD*)(pNext + 8);
     pRequest->nHP = *(const int*)(pNext + 0x19C);
     pRequest->wState = 0;
@@ -3198,8 +3197,9 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
         return 2;
     }
 
-    // BUG(GS-472): the game world of the target is not checked for NULL before its slot 21.
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(wWorldID);
+    if (!pWorld)                                // a target world this server does not have
+        return 2;
     DWORD dwResult = 0;
     if (!pWorld->CanEnter(pPC, &dwResult))
         return (WORD)dwResult;

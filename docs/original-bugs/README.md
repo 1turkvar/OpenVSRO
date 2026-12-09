@@ -163,21 +163,16 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-391](GS-391.md) | SR_GameServer movers | minor | The destination mover passes the step pointer as the elapsed time of Turn |
 | [GS-394](GS-394.md) | SR_GameServer movers | wrong | The destination mover compares angles without wrapping them |
 | [GS-410](GS-410.md) | SR_GameServer skill objects | wrong | An area buff target in a far region keeps the buff |
-| [GS-411](GS-411.md) | SR_GameServer items | crash | The log of a missing magic option level passes its arguments swapped |
 | [GS-412](GS-412.md) | SR_GameServer items | minor | The item log text prints the 64-bit parameters with "%i64d" |
 | [GS-430](GS-430.md) | SR_GameServer items | minor | The silk pet rent time of the summoner item drops the seconds |
 | [GS-450](GS-450.md) | SR_GameServer expendable items | minor | The potion recovery queues an HP potion at full HP, an MP potion only below the maximum |
-| [GS-451](GS-451.md) | SR_GameServer expendable items | crash | The fortress structure upgrade tests the caller instead of the looked-up next object |
 | [GS-452](GS-452.md) | SR_GameServer expendable items | minor | The siege summon monster failure log passes a std::string object to "%s" |
-| [GS-470](GS-470.md) | SR_GameServer abnormal states | crash | The abnormal state manager leaves nine handler slots uninitialised and calls them without a check |
 | [GS-471](GS-471.md) | SR_GameServer reference data | wrong | The value list lookup checks the wrong index (last entry never returned, index 0 throws) |
-| [GS-472](GS-472.md) | SR_GameServer expendable items | crash | The return scroll calls the target game world without a NULL check |
 | [GS-473](GS-473.md) | SR_GameServer expendable items | wrong | The BFI1 notice reads a byte past the data stream |
 | [GS-490](GS-490.md) | SR_GameServer characters | wrong | Slot 316 returns inside the bit 1 block, so the position notice of a player is never sent |
 | [GS-491](GS-491.md) | SR_GameServer characters | wrong | The turn-based party share stalls on a member that is not on this game server |
 | [GS-510](GS-510.md) | SR_GameServer automatic commands | minor | The second handler call of Update tests only kind > 5, so kind 0 would call the request time (latent) |
 | [GS-511](GS-511.md) | SR_GameServer automatic commands | wrong | A skill range of exactly 10 is not added to the command ranges |
-| [GS-512](GS-512.md) | SR_GameServer automatic commands | crash | The trace command reads its target without a NULL test |
 | [GS-513](GS-513.md) | SR_GameServer automatic commands | crash | The skill command uses the usable skill without a NULL test |
 | [GS-514](GS-514.md) | SR_GameServer character messages | wrong | The move answer compares the direction with the destination position |
 | [GS-515](GS-515.md) | SR_GameServer character messages | wrong | The alliance chat text is not cut to 128 characters |

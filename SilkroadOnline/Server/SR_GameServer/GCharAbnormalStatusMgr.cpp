@@ -148,7 +148,11 @@ CGCharAbnormalStatusMgr::CGCharAbnormalStatusMgr()
     m_apfnHandler[21] = &CGCharAbnormalStatusMgr::OnStatus21;
     m_apfnHandler[22] = &CGCharAbnormalStatusMgr::OnStatus22;
     m_apfnHandler[24] = &CGCharAbnormalStatusMgr::OnStatus24;
-    // BUG(GS-470): slots 12, 23 and 25 .. 31 keep no handler (left uninitialised).
+    // Slots 12, 23 and 25 .. 31 get the empty handler (the binary leaves them uninitialised).
+    m_apfnHandler[12] = &CGCharAbnormalStatusMgr::OnStatus05;
+    m_apfnHandler[23] = &CGCharAbnormalStatusMgr::OnStatus05;
+    for (int i = 25; i < 32; ++i)
+        m_apfnHandler[i] = &CGCharAbnormalStatusMgr::OnStatus05;
     SetClearPending(0);
 }
 

@@ -1063,9 +1063,10 @@ BOOL CGCharAutoCommandActor::HandleTrace(sAutoCommand* pCmd, WORD* pwError)
     {
         if (!CheckTarget(pCmd))
             return FALSE;
-        // BUG(GS-512): the object of the ID +0x10 is used without a NULL test; CheckTarget
-        // tested the first entry of the target list.
+        // CheckTarget tested the first entry of the target list, not the ID +0x10.
         CGObjChar* pTarget = CGame::FindObjectByID(pCmd->m_pTarget->dwTargetID);
+        if (!pTarget)
+            return FALSE;
         pCmd->m_fMinRange = (float)((double)RadiusSum(m_pOwner, pTarget) + 50.0);
         pCmd->m_fMaxRange = (float)((double)RadiusSum(pTarget, m_pOwner) + 80.0);
         pCmd->SetState(AUTO_CMD_STATE_APPROACH);
