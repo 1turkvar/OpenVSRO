@@ -89,8 +89,8 @@ struct RefObjItem;
 struct ITEM_GRADE_INFO;
 
 // Reads the columns of a CDBRecStream row one after the other (m_nReadPos, m_nFieldCount).
-// A scalar past the end of the row asserts and is read anyway; a string asserts and terminates
-// (see SM-006).
+// A column past the end of the row asserts; the original reads a scalar anyway and terminates on
+// a string, here the value reads as 0 / stays as it was and the read position goes to the end.
 class CRefRow
 {
 public:
@@ -102,9 +102,14 @@ public:
     template <class T>
     CRefRow& operator>>(T& value)
     {
-        // BUG(SM-006): the overrun is only asserted; the value is read past the row.
         if ((int)(m_pRow->m_nReadPos + sizeof(T)) > (int)m_pRow->m_nWritePos)
+        {
             BSAssertFail();
+            value = T();
+            m_pRow->m_nReadPos = m_pRow->m_nWritePos;
+            ++m_pRow->m_nFieldCount;
+            return *this;
+        }
         value = *(const T*)(m_pRow->m_pBuffer + m_pRow->m_nReadPos);
         m_pRow->m_nReadPos += sizeof(T);
         ++m_pRow->m_nFieldCount;

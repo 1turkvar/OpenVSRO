@@ -584,9 +584,10 @@ void RefObjItemLinkTables::ParseDataStreams(const std::string& strDesc)
         sDataStream* pStream = RefObjItem_CreateDataStream(Util_PackFourCC(strTag));
         if (!pStream)
         {
-            // BUG(SM-082): an unknown tag asserts twice, then calls Parse through NULL.
+            // An unknown tag ends the list (the original calls Parse through NULL).
             BSAssertFail();
             BSAssertFail();
+            return;
         }
         if (!pStream->Parse(strDesc, &nPos))
         {
@@ -837,9 +838,12 @@ int RefObjChar::Read(CRefRow& row, int nReserved)
 void RefObj_AddUniqueLinkedID(RefRegionRow* pRegion, RefObjCommon* pObj)
 {
     std::vector<RefObjCommon*>& vec = pRegion->vecStruct;
+    // A duplicate is not added again (the original asserts and adds it).
     if (std::find(vec.begin(), vec.end(), pObj) != vec.end())
+    {
         BSAssertFail();
-    // BUG(SM-042): the duplicate is only asserted and added again.
+        return;
+    }
     vec.push_back(pObj);
 }
 

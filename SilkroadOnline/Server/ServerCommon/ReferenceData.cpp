@@ -32,36 +32,32 @@ static CRefInstanceGenerator s_ReferenceData;
 
 // RefDataRow_ReadString (0x4a1e30): WORD length, WORD field size (header included), the
 // characters. The read position always moves by the field size. A length of 0 leaves the
-// string as it was.
+// string as it was. A string past the end of the row asserts and stays as it was (the original
+// rethrows without an exception and terminates); the read position goes to the end.
 CRefRow& CRefRow::operator>>(std::string& value)
 {
     int nSize = (int)m_pRow->m_nWritePos;
     int nPos = (int)m_pRow->m_nReadPos;
-    // BUG(SM-006): an overrun asserts and rethrows without an exception (terminate).
-    if (nPos + 2 > nSize)
-    {
-        BSAssertFail();
-        throw;
-    }
-    WORD wLength = *(const WORD*)(m_pRow->m_pBuffer + nPos);
-    m_pRow->m_nReadPos = nPos + 2;
     if (nPos + 4 > nSize)
     {
         BSAssertFail();
-        throw;
+        m_pRow->m_nReadPos = nSize;
+        ++m_pRow->m_nFieldCount;
+        return *this;
     }
+    WORD wLength = *(const WORD*)(m_pRow->m_pBuffer + nPos);
     WORD wFieldSize = *(const WORD*)(m_pRow->m_pBuffer + nPos + 2);
     m_pRow->m_nReadPos = nPos + 4;
     if (wLength)
     {
         if (wLength + nPos + 4 > nSize)
-            BSAssertFail();
-        value.resize(wLength);
-        if (wLength + (int)m_pRow->m_nReadPos > (int)m_pRow->m_nWritePos)
         {
             BSAssertFail();
-            throw;
+            m_pRow->m_nReadPos = nSize;
+            ++m_pRow->m_nFieldCount;
+            return *this;
         }
+        value.resize(wLength);
         memcpy(&value[0], m_pRow->m_pBuffer + m_pRow->m_nReadPos, wLength);
         m_pRow->m_nReadPos += wLength;
     }

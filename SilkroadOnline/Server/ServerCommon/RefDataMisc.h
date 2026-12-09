@@ -61,7 +61,8 @@ public:
 
     // CGachaFreeParam::Parse (0x48ce90): the "<...>" parts of a text that contains "[BIIV]" are
     // appended. A sixth part or a second part of one type (of one code for 'M') asserts and is
-    // appended anyway. A '<' without its '>' makes the loop start over (see SM-071).
+    // appended anyway. A '<' without its '>' ends the parse (the
+    // original starts over and never ends).
     void Parse(const std::string& strDesc);
 
     std::vector<CGachaFreeParamEntry*> m_vecEntry; // +4

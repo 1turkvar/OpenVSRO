@@ -278,11 +278,10 @@ BOOL CRefInstanceGenerator::ValidateCollectionBook()
         std::vector<RefCollectionBookItem*>& vecItem = pTheme->vecItem;
         if (vecItem.size() >= dwSlot + 1 && vecItem.at(dwSlot))
         {
-            // BUG(SM-070): the original passes two arguments for the three %s of the line; the
-            // last one is whatever is on its stack.
+            // The original passes only the item and the theme for the three %s of the line.
             LogPrintf(0x2000000,
                       "Theme '%s' already has this index. ItemCodeName : %s  ThemeCodeName : %s",
-                      pszItem, pItem->ThemeCodeName.c_str(), "");
+                      pItem->ThemeCodeName.c_str(), pszItem, pItem->ThemeCodeName.c_str());
             bResult = FALSE;
             continue;
         }
@@ -825,8 +824,10 @@ void CGachaFreeParam::Parse(const std::string& strDesc)
         if (m_vecEntry.size() >= 5)
             BSAssertFail();
         ++nPos;
-        // BUG(SM-071): without a '>' the search below starts over at 0 and never ends.
         std::string::size_type nEnd = strDesc.find(">", nPos);
+        // The original goes on without a '>': the next search starts over at 0 and never ends.
+        if (nEnd == std::string::npos)
+            break;
         std::string strToken = strDesc.substr(nPos, nEnd - nPos);
         CGachaFreeParamEntry* pEntry = new CGachaFreeParamEntry;
         CGachaFreeParam_ParseToken(strToken, *pEntry);

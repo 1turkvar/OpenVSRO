@@ -94,9 +94,12 @@ int CRefRow::Read(RefGachaItemSetRow& r)
         *this >> r.Param[i].Param >> r.Param[i].Desc;
 
     RefObjCommonRow* pObj = CReferenceData::GetInstance()->FindRefObj(r.RefItemID);
-    // BUG(SM-072): the original goes on with the NULL object and crashes at its MaxStack.
+    // The original goes on with the NULL object and crashes at its MaxStack; the row is dropped.
     if (!pObj)
+    {
         ::BSAssertFail();
+        return 0;
+    }
     if (!r.Count)
         ::BSAssertFail();
     const RefObjItem* pItem = static_cast<const RefObjItem*>(pObj);
@@ -208,6 +211,13 @@ static void RefGacha_BuildLoseSet(CReferenceData* pData, DWORD dwSetID,
     CReferenceData::RefGachaItemSetVector& vecRow = pData->m_vecGachaItemSet;
     CReferenceData::RefGachaItemSetVector::iterator it;
     DWORD dwTotal = mapWeight[dwSetID];
+    // With a total weight of 0 the shares are NaN, no row ever collects a point of the remainder
+    // and the original never ends the rounds below; the set gets no rewards.
+    if (!dwTotal)
+    {
+        BSAssertFail();
+        return;
+    }
     mapWeight[dwSetID] = 0;
     for (it = vecRow.begin(); it != vecRow.end(); ++it)
     {
@@ -227,8 +237,6 @@ static void RefGacha_BuildLoseSet(CReferenceData* pData, DWORD dwSetID,
     }
     const int nRemainder = 10000 - (int)mapWeight[dwSetID];
     int nLeft = nRemainder;
-    // BUG(SM-080): the rounds repeat until the remainder is given out; when no row can collect a
-    // whole point (e.g. all weights 0: the shares are NaN) the build never ends.
     while (nLeft)
     {
         unsigned int i = 0;
@@ -304,10 +312,13 @@ void CRefInstanceGenerator::BuildWinLoseRewardTable()
         CReferenceData::RefWinLoseRewardSetMap* pReward =
             itReward == pData->m_mapWinLoseReward.end() ? NULL : itReward->second;
         RefWinLoseRewardSet* pSet = mapSet.find(dwSetID)->second;  // the lookup is a find
-        // BUG(SM-081): a set without _RefGachaCode row asserts, then reads the code name through
-        // the NULL pointer.
+        // A set without _RefGachaCode row is skipped (the original reads the code name through
+        // the NULL pointer).
         if (!pCode)
+        {
             BSAssertFail();
+            continue;
+        }
         if (RefGacha_IsCode(pCode, s_szGachaWin))
         {
             // A WIN set keys its rows by their second ID.
