@@ -20,7 +20,7 @@ class CUser;
 struct sCharCreateData;
 
 // The login data of a user (376 bytes, CUser + 0x78): filled by the agent's 0x6204 request,
-// sent to the game server in 0x7802 (sUserLoginInfo_Write). The copy assignment
+// sent to the game server in 0x7802 (sUserLoginInfo::Write). The copy assignment
 // (sUserLoginInfo_Assign 0x429a70) is the implicit one.
 struct sUserLoginInfo
 {
@@ -53,6 +53,11 @@ struct sUserLoginInfo
     DWORD       dw170;              // +170 (+0x170 .. +0x175: one 6-byte block of the user
     WORD        w174;               // +174  list of SerializeUserList)
     WORD        wPlayTime;          // +176 CUser + 0x1EE play time in seconds
+    // sUserLoginInfo::BindServerBody (0x429490): the game server of the character; the old session
+    // moves to dw150. FALSE for body 0 or a body without session.
+    BOOL BindServerBody(WORD wBodyID);
+    // sUserLoginInfo_Write (0x41c520; ShardData.cpp)
+    void Write(CMsg* pMsg) const;
 };
 
 C_ASSERT(FIELD_OFFSET(sUserLoginInfo, strCharName) == 0x12C);

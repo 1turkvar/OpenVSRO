@@ -61,17 +61,17 @@ int Util_StrCmpNoCase(const char* psz1, const char* psz2)
 // ---------------------------------------------------------------------------------------------
 // Login data
 
-void sUserLoginInfo_Write(const sUserLoginInfo* pInfo, CMsg* pMsg)
+void sUserLoginInfo::Write(CMsg* pMsg) const
 {
-    pMsg->WriteBytes(&pInfo->dwJID, 4);
-    pMsg->WriteBytes(&pInfo->dwCharID, 4);
-    pMsg->WriteBytes(&pInfo->wAgentBodyID, 2);
-    pMsg->WriteBytes(&pInfo->dwClientSessionID, 4);
-    pMsg->WriteBytes(&pInfo->b014, 1);
-    pMsg->WriteBytes(&pInfo->b015, 1);
-    pMsg->WriteBytes(&pInfo->b016, 1);
-    pMsg->WriteBytes(pInfo->ab01C, sizeof(pInfo->ab01C));
-    pMsg->WriteBytes(&pInfo->dw018, 4);
+    pMsg->WriteBytes(&dwJID, 4);
+    pMsg->WriteBytes(&dwCharID, 4);
+    pMsg->WriteBytes(&wAgentBodyID, 2);
+    pMsg->WriteBytes(&dwClientSessionID, 4);
+    pMsg->WriteBytes(&b014, 1);
+    pMsg->WriteBytes(&b015, 1);
+    pMsg->WriteBytes(&b016, 1);
+    pMsg->WriteBytes(ab01C, sizeof(ab01C));
+    pMsg->WriteBytes(&dw018, 4);
 }
 
 void sCharCreateData::Read(CMsg* pMsg)
@@ -84,27 +84,12 @@ void sCharCreateData::Read(CMsg* pMsg)
 }
 
 // The accessors the character lobby of the main process uses.
-sCharCreateData* sCharCreateData_New()
+const std::string& sCharCreateData::GetName() const
 {
-    return new sCharCreateData;
+    return strName;
 }
 
-void sCharCreateData_Delete(sCharCreateData* pData)
+DWORD sCharCreateData::GetField30() const
 {
-    delete pData;
-}
-
-void sCharCreateData_Read(sCharCreateData* pData, CMsg* pMsg)
-{
-    pData->Read(pMsg);
-}
-
-const std::string& sCharCreateData_GetName(const sCharCreateData* pData)
-{
-    return pData->strName;
-}
-
-DWORD sCharCreateData_GetField30(const sCharCreateData* pData)
-{
-    return pData->adwItem[3];
+    return adwItem[3];
 }

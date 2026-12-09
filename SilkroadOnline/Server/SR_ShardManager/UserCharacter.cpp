@@ -294,7 +294,7 @@ BOOL CUser::SelectCharacter(const char* pszCharName, CMsg* pExtra, BYTE byMode, 
         *pwResult = SELECT_ERR_SERVER;
         return FALSE;
     }
-    if (!sUserLoginInfo_BindServerBody(&m_LoginInfo, wServerID))
+    if (!m_LoginInfo.BindServerBody(wServerID))
     {
         LogPrintf(0x2000000, "Failed to set UserContext Assoc-ServerID!!");
         *pwResult = SELECT_ERR_SERVER;

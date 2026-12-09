@@ -289,12 +289,12 @@ void UniqueSpawn_BroadcastL3Uniques_34BB(BYTE byFlag)
 // ---------------------------------------------------------------------------------------------
 // Punishment
 
-void sPunishment_SetSlot(int nType, const sPunishmentPeriod* pPeriod, sPunishmentSlot* aSlots)
+void sPunishmentPeriod::SetSlot(int nType, sPunishmentSlot* aSlots) const
 {
     if (nType > 4)
         BSAssertFail();
     // Types below 3 are not checked and land before the list.
     sPunishmentSlot& slot = aSlots[nType - 3];
-    slot.period = *pPeriod;
+    slot.period = *this;
     slot.bSet = 1;
 }

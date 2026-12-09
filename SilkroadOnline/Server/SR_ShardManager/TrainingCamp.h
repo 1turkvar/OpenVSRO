@@ -295,9 +295,5 @@ public:
 
 C_ASSERT(sizeof(CTrainingCampManager) == 0xA4);
 
-// TrainingCampMgr_FindCampByChar_wrap (0x459980)
-CTrainingCampCommon* TrainingCampMgr_FindCampByChar(DWORD dwCharID,
-                                                    CTrainingCampManager* pManager);
-
 // g_pTrainingCampManager (0x8a8930)
 #define g_pTrainingCampManager (CSingletonT<CTrainingCampManager>::ms_pInstance)

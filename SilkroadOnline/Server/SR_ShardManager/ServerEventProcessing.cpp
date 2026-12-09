@@ -116,10 +116,10 @@ BOOL CServerEventMgr::ProcessingEvent(DWORD dwTarget, BYTE byType, DWORD dwUserJ
             BSAssertFail();
             continue;
         }
-        if (!ServerEventLog_LogReward(dwUserJID, pEvent))
+        if (!pEvent->LogReward(dwUserJID))
             LogPrintf(0x2000001, "Failed to append completion ServerEvent[%d] Log",
                       pEvent->GetID());
-        if (!ServerEventLog_LogDetecting(pEvent))
+        if (!pEvent->LogDetecting())
             LogPrintf(0x2000001, "Failed to append start ServerEvent[%d] Log", pEvent->GetID());
         int nCompletion = pEvent->GetCompletionValue();
         ProcessingEvent(pEvent->GetID(), 2, 0, nCompletion - nSyncedCompletion);

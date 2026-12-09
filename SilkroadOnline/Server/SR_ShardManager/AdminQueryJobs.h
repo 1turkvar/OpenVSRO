@@ -38,6 +38,10 @@ public:
     std::string             m_strIntroduction;      // +74
     std::string             m_str90;                // +90
     CInstanceSiegeFortress  m_Fortress;             // +B0
+    // SiegeDataUpdaterWorld1.cpp: the siege introduction permission (0x401B50) / introduction
+    // (0x401AD0) of the job to the game servers.
+    void BroadcastIntroPermission();
+    void BroadcastIntroduction();
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_SiegeDataUpdater, m_byQueryTarget) == 0x50);

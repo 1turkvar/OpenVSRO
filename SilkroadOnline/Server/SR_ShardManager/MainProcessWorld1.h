@@ -30,10 +30,14 @@ DWORD SuspectedUser_SendCommand(std::vector<DWORD>* pvecJID, CMainProcess* pProc
 // places each (0x34BB to every game server), 1 asks the global manager (0x2327).
 void UniqueSpawn_BroadcastL3Uniques_34BB(BYTE byFlag);
 
+struct sPunishmentSlot;
+
 // A punishment period of the 0x6317 request (16 bytes).
 struct sPunishmentPeriod
 {
     DWORD   adw[4];
+    // sPunishment_SetSlot (0x41b380, CMainProcess::OnMsg_6317): slot nType - 3 of aSlots.
+    void SetSlot(int nType, sPunishmentSlot* aSlots) const;
 };
 
 #pragma pack(push, 1)
@@ -47,5 +51,3 @@ struct sPunishmentSlot
 
 C_ASSERT(sizeof(sPunishmentSlot) == 17);
 
-// sPunishment_SetSlot (0x41b380, CMainProcess::OnMsg_6317): slot nType - 3 of aSlots.
-void sPunishment_SetSlot(int nType, const sPunishmentPeriod* pPeriod, sPunishmentSlot* aSlots);

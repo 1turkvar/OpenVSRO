@@ -73,12 +73,8 @@ C_ASSERT(FIELD_OFFSET(AQ_Base, m_strOperator) == 0x30);
 C_ASSERT(FIELD_OFFSET(AQ_Base, m_pResponse) == 0x4C);
 C_ASSERT(sizeof(AQ_Base) == 0x50);
 
-// Writes a string as {WORD length, chars} (the inlined CMassiveMsg string writer, also
-// CASChat_Helper_40B650 for a std::string).
-inline void AQ_WriteString(ServerFramework::CMassiveMsg* pMsg, const std::string& str)
-{
-    pMsg->WriteString(str.c_str());
-}
+// The strings of the responses go as {WORD length, chars} through CMassiveMsg::WriteString (the
+// inlined writer, also CASChat_Helper_40B650 for a std::string).
 
 // The per-class part of an admin query job. TBase is AQ_Base, or COverlapJob_Local for the
 // jobs without a console response (AQ_CharDataEditor2).

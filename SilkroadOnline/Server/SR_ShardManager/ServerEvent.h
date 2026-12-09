@@ -120,6 +120,14 @@ public:
     int                     m_nSyncedCompletion; // +10 CompletionValue at the last update
 
     SERVER_EVENT_POOL_MEMBERS(CServerEvent)     // +14
+    // ServerEventLog_LogCompletion (0x47b7f0): the values of the event when it ends.
+    BOOL LogCompletion();
+    // ServerEventLog_LogDetecting (0x47b600): "Detecting[ref]_<KillMonster|EventCompletion> ..."
+    // when an event starts. FALSE when no job was posted.
+    BOOL LogDetecting();
+    // ServerEventLog_LogReward (0x47b980, called by ProcessingEvent): a reward of the event, to the
+    // character of dwJID or, with dwJID 0, to everybody.
+    BOOL LogReward(DWORD dwJID);
 };
 
 C_ASSERT(FIELD_OFFSET(CServerEvent, m_nSyncedCompletion) == 0x10);

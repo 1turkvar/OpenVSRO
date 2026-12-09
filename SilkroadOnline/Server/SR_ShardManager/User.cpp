@@ -1,6 +1,7 @@
 #include "SR_ShardManager/User.h"
 
 #include "BSNet/Msg.h"
+#include "SR_ShardManager/ShardData.h"         // sCharCreateData
 #include "SR_ShardManager/ShardExtern.h"
 #include "SR_ShardManager/Guild.h"
 #include "SR_ShardManager/TrainingCamp.h"
@@ -186,7 +187,7 @@ void CUser::Reset()
     ReleaseAllCharacters();
     if (m_pCreateData)
     {
-        sCharCreateData_Delete(m_pCreateData);
+        delete m_pCreateData;
         m_pCreateData = NULL;
     }
 }

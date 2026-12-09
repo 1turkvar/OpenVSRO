@@ -56,15 +56,15 @@ void GameWorldContext::SetFromCharPos(const CCharInstanceGameWorldData* pPos)
     RefObj_PackTypeID(m_dwCreateTime, (const WORD*)&pPos->OpenedTime);
 }
 
-BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID)
+BOOL sUserLoginInfo::BindServerBody(WORD wBodyID)
 {
     if (!wBodyID)
         return FALSE;
-    DWORD dwOldSession = pInfo->dwGameServerSession;
-    pInfo->wGameServerBodyID = wBodyID;
-    pInfo->dw150 = dwOldSession;
-    pInfo->dwGameServerSession = CMainProcess::GetBodySession(wBodyID);
-    return pInfo->dwGameServerSession != 0;
+    DWORD dwOldSession = dwGameServerSession;
+    wGameServerBodyID = wBodyID;
+    dw150 = dwOldSession;
+    dwGameServerSession = CMainProcess::GetBodySession(wBodyID);
+    return dwGameServerSession != 0;
 }
 
 // ---------------------------------------------------------------------------------------------

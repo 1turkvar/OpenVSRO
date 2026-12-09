@@ -31,13 +31,13 @@ void ServerEventPool_LogDoubleRelease(const char* pszName)
 }
 
 // Posts an AQ_ServerEvent prepared by the caller to the DB thread of the main process.
-static void ServerEvent_PostJob(AQ_ServerEvent* pJob)
+void AQ_ServerEvent::PostJob()
 {
     if (!g_pMainProcess)
         BSAssertFail();
     if (!g_pMainProcess)
         BSAssertFail();
-    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
+    g_pMainProcess->SendOverlapJob(this, g_pMainProcess->m_pOverlapProcessTask);
 }
 
 // The table of nIndex after the inlined size check of the callers; NULL (assert) when the
@@ -125,12 +125,12 @@ BOOL CServerEvent::RequestUpdate()
         BSAssertFail();
         return FALSE;
     }
-    if (!AQ_ServerEvent_InitUpdate(pJob, this))
+    if (!pJob->InitUpdate(this))
     {
-        AQ_ServerEvent_Free(pJob);
+        pJob->ReturnToPool();
         return FALSE;
     }
-    ServerEvent_PostJob(pJob);
+    pJob->PostJob();
     return TRUE;
 }
 
@@ -272,12 +272,12 @@ BOOL CServerEventReward::PostJob(int nKind)
         BSAssertFail();
         return FALSE;
     }
-    if (!AQ_ServerEvent_InitReward(pJob, this, nKind))
+    if (!pJob->InitReward(this, nKind))
     {
-        AQ_ServerEvent_Free(pJob);
+        pJob->ReturnToPool();
         return FALSE;
     }
-    ServerEvent_PostJob(pJob);
+    pJob->PostJob();
     return TRUE;
 }
 

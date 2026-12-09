@@ -207,7 +207,7 @@ BOOL CServerEventMgr::LoadServerEvents()
                       pEvent->GetID());
             goto failed;
         }
-        if (!ServerEventLog_LogDetecting(pEvent))
+        if (!pEvent->LogDetecting())
             LogPrintf(0x2000001, "Failed to append start ServerEvent[%d] Log", pEvent->GetID());
     }
     list.clear();
@@ -566,7 +566,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_CheckEndServerEvent(DWORD dwServerEvent
                   dwServerEventID);
     }
     // BUG(SM-141): a missing event is handed to the log as NULL.
-    if (!ServerEventLog_LogCompletion(pEvent))
+    if (!pEvent->LogCompletion())
     {
         LogPrintf(0x2000001, "Failed to append end sever event log!! ServerEventID[%d]",
                   dwServerEventID);
@@ -642,7 +642,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_WaitRegisterServerEvent(CServerEvent* p
     if (!g_pMainProcess)
         BSAssertFail();
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
-    if (!ServerEventLog_LogDetecting(pEvent))
+    if (!pEvent->LogDetecting())
         LogPrintf(0x2000001, "Failed to append start ServerEvent[%d] Log", pEvent->GetID());
     return TRUE;
 }

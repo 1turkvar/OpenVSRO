@@ -16,27 +16,26 @@ enum
 
 // The end of every log function: the row goes into the job, the job to the DB task. FALSE (the
 // job back to its pool) when the row cannot be built.
-static BOOL ServerEventLog_Post(AQ_ServerEventLog* pJob, const char* pszDesc, BYTE byType,
-                                CServerEvent* pEvent)
+BOOL AQ_ServerEventLog::Post(const char* pszDesc, BYTE byType, CServerEvent* pEvent)
 {
     std::string strDesc(pszDesc);
-    if (!DB_Insert_LogServerEvent(strDesc, byType, pJob, pEvent->GetID()))
+    if (!DB_Insert_LogServerEvent(strDesc, byType, this, pEvent->GetID()))
     {
-        pJob->ReturnToPool();
+        ReturnToPool();
         return FALSE;
     }
-    g_pMainProcess->SendOverlapJob(pJob, g_pMainProcess->m_pOverlapProcessTask);
+    g_pMainProcess->SendOverlapJob(this, g_pMainProcess->m_pOverlapProcessTask);
     return TRUE;
 }
 
 // BUG(SM-113): the log functions keep the job they took from the pool when they fail before the
 // row is built (missing reference or user, text too long).
 
-BOOL ServerEventLog_LogDetecting(CServerEvent* pEvent)
+BOOL CServerEvent::LogDetecting()
 {
     AQ_ServerEventLog* pJob = AQ_ServerEventLog::Alloc();
     RefServerEvent* pRef;
-    if (!pJob || (pRef = pEvent->m_pRef) == NULL)
+    if (!pJob || (pRef = m_pRef) == NULL)
     {
         BSAssertFail();
         return FALSE;
@@ -48,9 +47,9 @@ BOOL ServerEventLog_LogDetecting(CServerEvent* pEvent)
     else if (pRef->b4C == 2)
         strKind.assign("EventCompletion", 15);
 
-    int nProgressCount = pEvent->GetProgressCount();
-    int nAchievementCondition = pEvent->GetAchievementCondition();
-    int nCompletionValue = pEvent->GetCompletionValue();
+    int nProgressCount = GetProgressCount();
+    int nAchievementCondition = GetAchievementCondition();
+    int nCompletionValue = GetCompletionValue();
     char szDesc[SHARD_LOG_TEXT_SIZE];
     if (StringCchPrintfA(szDesc, SHARD_LOG_TEXT_SIZE,
                          "Detecting[%d]_%s CompletionValue[%d] AchievementCondition[%d] "
@@ -61,10 +60,10 @@ BOOL ServerEventLog_LogDetecting(CServerEvent* pEvent)
         BSAssertFail();
         return FALSE;
     }
-    return ServerEventLog_Post(pJob, szDesc, SERVER_EVENT_LOG_DETECTING, pEvent);
+    return pJob->Post(szDesc, SERVER_EVENT_LOG_DETECTING, this);
 }
 
-BOOL ServerEventLog_LogCompletion(CServerEvent* pEvent)
+BOOL CServerEvent::LogCompletion()
 {
     AQ_ServerEventLog* pJob = AQ_ServerEventLog::Alloc();
     if (!pJob)
@@ -73,9 +72,9 @@ BOOL ServerEventLog_LogCompletion(CServerEvent* pEvent)
         return FALSE;
     }
 
-    int nProgressCount = pEvent->GetProgressCount();
-    int nAchievementCondition = pEvent->GetAchievementCondition();
-    int nCompletionValue = pEvent->GetCompletionValue();
+    int nProgressCount = GetProgressCount();
+    int nAchievementCondition = GetAchievementCondition();
+    int nCompletionValue = GetCompletionValue();
     char szDesc[SHARD_LOG_TEXT_SIZE];
     if (StringCchPrintfA(szDesc, SHARD_LOG_TEXT_SIZE,
                          "CompletionValue[%d] AchievementCondition[%d] ProgressCount[%d]",
@@ -84,10 +83,10 @@ BOOL ServerEventLog_LogCompletion(CServerEvent* pEvent)
         BSAssertFail();
         return FALSE;
     }
-    return ServerEventLog_Post(pJob, szDesc, SERVER_EVENT_LOG_COMPLETION, pEvent);
+    return pJob->Post(szDesc, SERVER_EVENT_LOG_COMPLETION, this);
 }
 
-BOOL ServerEventLog_LogReward(DWORD dwJID, CServerEvent* pEvent)
+BOOL CServerEvent::LogReward(DWORD dwJID)
 {
     AQ_ServerEventLog* pJob = AQ_ServerEventLog::Alloc();
     if (!pJob)
@@ -100,7 +99,7 @@ BOOL ServerEventLog_LogReward(DWORD dwJID, CServerEvent* pEvent)
     HRESULT hr;
     if (dwJID == 0)
     {
-        RefServerEvent* pRef = pEvent->m_pRef;
+        RefServerEvent* pRef = m_pRef;
         if (!pRef)
         {
             BSAssertFail();
@@ -129,7 +128,7 @@ BOOL ServerEventLog_LogReward(DWORD dwJID, CServerEvent* pEvent)
         BSAssertFail();
         return FALSE;
     }
-    return ServerEventLog_Post(pJob, szDesc, SERVER_EVENT_LOG_REWARD, pEvent);
+    return pJob->Post(szDesc, SERVER_EVENT_LOG_REWARD, this);
 }
 
 void Schedule_InsertLogAsync(std::string strModule, int nServerID, std::string strDefine,

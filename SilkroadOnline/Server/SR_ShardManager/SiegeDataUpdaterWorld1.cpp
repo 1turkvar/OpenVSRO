@@ -29,28 +29,28 @@ enum
 };
 
 // AQ_SiegeDataUpdater::BroadcastIntroduction_3542 (0x401ad0)
-static void SiegeDataUpdater_BroadcastIntroduction(AQ_SiegeDataUpdater* pJob)
+void AQ_SiegeDataUpdater::BroadcastIntroduction()
 {
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
     pMsg->SetOpcode(MSG_SHARD_SIEGE_FORTRESS_INTRODUCTION);
     BYTE byKind = 0;
     pMsg->WriteBytes(&byKind, 1);
-    pMsg->WriteBytes(&pJob->m_dwFortressID, 4);
-    *pMsg << pJob->m_strIntroduction.c_str();
+    pMsg->WriteBytes(&m_dwFortressID, 4);
+    *pMsg << m_strIntroduction.c_str();
     if (!g_pMainProcess)
         BSAssertFail();
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
 }
 
 // AQ_SiegeDataUpdater::BroadcastIntroPermission_3542 (0x401b50)
-static void SiegeDataUpdater_BroadcastIntroPermission(AQ_SiegeDataUpdater* pJob)
+void AQ_SiegeDataUpdater::BroadcastIntroPermission()
 {
     CMsg* pMsg = g_pNetEngine->AllocMsg(FALSE);
     pMsg->SetOpcode(MSG_SHARD_SIEGE_FORTRESS_INTRODUCTION);
     BYTE byKind = 1;
     pMsg->WriteBytes(&byKind, 1);
-    pMsg->WriteBytes(&pJob->m_dwFortressID, 4);
-    pMsg->WriteBytes(&pJob->m_byIntroPermission, 1);
+    pMsg->WriteBytes(&m_dwFortressID, 4);
+    pMsg->WriteBytes(&m_byIntroPermission, 1);
     if (!g_pMainProcess)
         BSAssertFail();
     CMainProcess::BroadcastToGameServers(pMsg, NULL);
@@ -81,12 +81,12 @@ bool AQ_SiegeDataUpdater::ExecuteAndReply()
     m_pResponse->Write(&m_byQueryTarget, 1);
     if (m_byQueryTarget == 0)
     {
-        SiegeDataUpdater_BroadcastIntroduction(this);
+        BroadcastIntroduction();
     }
     else if (m_byQueryTarget == 1)
     {
         m_pResponse->Write(&m_byIntroPermission, 1);
-        SiegeDataUpdater_BroadcastIntroPermission(this);
+        BroadcastIntroPermission();
     }
     return true;
 }

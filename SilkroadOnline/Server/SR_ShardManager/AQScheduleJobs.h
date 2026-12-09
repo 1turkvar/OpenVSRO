@@ -207,6 +207,11 @@ struct AQ_STANDARD_SCHEDULE_ROW
 {
     char                        szDefineName[0x78];     // +000
     NewSchedule::SCHEDULE_DATA  Data;                   // +078
+    // AQ_ScheduleChangeStandardShard::CopyRecord (0x474550): the row of a standard shard schedule
+    // with the new schedule and define index, dates as SYSTEMTIMEs (weekday and milliseconds are
+    // not set).
+    NewSchedule::SCHEDULE_DATA* CopyTo(NewSchedule::SCHEDULE_DATA* pDst, DWORD dwScheduleIdx,
+                                       DWORD dwDefineIdx) const;
 };
 
 #pragma pack(pop)
@@ -241,9 +246,3 @@ public:
 C_ASSERT(FIELD_OFFSET(AQ_ScheduleChangeStandardShard, m_listSchedule) == 0x54);
 C_ASSERT(sizeof(AQ_ScheduleChangeStandardShard) == 0x60);
 
-// AQ_ScheduleChangeStandardShard::CopyRecord (0x474550): the row of a standard shard schedule
-// with the new schedule and define index, dates as SYSTEMTIMEs (weekday and milliseconds are
-// not set).
-NewSchedule::SCHEDULE_DATA* AQ_CopyStandardScheduleRow(NewSchedule::SCHEDULE_DATA* pDst,
-                                                       DWORD dwScheduleIdx, DWORD dwDefineIdx,
-                                                       const AQ_STANDARD_SCHEDULE_ROW* pSrc);

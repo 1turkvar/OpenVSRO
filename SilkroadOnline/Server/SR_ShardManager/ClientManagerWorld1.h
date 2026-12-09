@@ -20,7 +20,3 @@ enum
     USER_STEP_SWITCHED_WORLD1   = MAKELONG(1, 2),   // 0x7803 sent
 };
 
-// sUserLoginInfo_BindServerBody (0x429490): the game server of the character; the old session
-// moves to dw150. FALSE for body 0 or a body without session.
-BOOL sUserLoginInfo_BindServerBody(sUserLoginInfo* pInfo, WORD wBodyID);
-

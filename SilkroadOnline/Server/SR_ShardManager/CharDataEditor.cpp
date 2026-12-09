@@ -324,7 +324,7 @@ bool CCharDataSelector::Execute()
     }
     if (query.m_bNoRow == 1 && m_byQueryType != 20)
     {
-        AQ_WriteString(m_pReply, std::string("No Result"));
+        m_pReply->WriteString((std::string("No Result")).c_str());
         m_byResult = AQ_RESULT_NOT_FOUND;
         return false;
     }

@@ -78,7 +78,7 @@ BOOL AQ_LogSelector::IsCharIdNotRequired() const
 bool AQ_LogSelector::Execute()
 {
     BeginResponse(AQ_OPCODE_LOG_SELECT);
-    AQ_WriteString(m_pResponse, m_strDesc);
+    m_pResponse->WriteString(m_strDesc.c_str());
 
     int nCharID = 0;
     if (!IsCharIdNotRequired())
@@ -479,8 +479,8 @@ void AQ_LogSelector::WriteLogRows(CMassiveMsg* pMsg, CDBRecordList* pList)
             pMsg->Write(&pRow->EventID, 1);
             pMsg->Write(&pRow->Data1, 4);
             pMsg->Write(&pRow->Data2, 4);
-            AQ_WriteString(pMsg, pRow->EventPos);
-            AQ_WriteString(pMsg, pRow->strDesc);
+            pMsg->WriteString(pRow->EventPos.c_str());
+            pMsg->WriteString(pRow->strDesc.c_str());
             break;
         }
         case AQ_LOG_ITEM:
@@ -495,8 +495,8 @@ void AQ_LogSelector::WriteLogRows(CMassiveMsg* pMsg, CDBRecordList* pList)
             pMsg->Write(&pRow->Operation, 1);
             pMsg->Write(&pRow->Slot_From, 1);
             pMsg->Write(&pRow->Slot_To, 1);
-            AQ_WriteString(pMsg, pRow->EventPos);
-            AQ_WriteString(pMsg, pRow->strDesc);
+            pMsg->WriteString(pRow->EventPos.c_str());
+            pMsg->WriteString(pRow->strDesc.c_str());
             pMsg->Write(&pRow->Gold, 8);
             break;
         }

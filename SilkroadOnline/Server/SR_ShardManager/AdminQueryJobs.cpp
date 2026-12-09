@@ -88,7 +88,7 @@ bool AQ_SiegeDataUpdater::ReadRequest(CMsg* pMsg, DWORD dwRelayID)
 bool AQ_SiegeDataUpdater::Execute()
 {
     BeginResponse(AQ_OPCODE_SIEGE_DATA_UPDATE);
-    AQ_WriteString(m_pResponse, m_strDesc);
+    m_pResponse->WriteString(m_strDesc.c_str());
     if (!g_pShardDB)
     {
         m_byResult = AQ_RESULT_FAILED;
@@ -231,7 +231,7 @@ bool AQ_CharDataEditor::OnComplete()
         return false;
 
     CMassiveMsg* pResponse = m_pResponse;
-    AQ_WriteString(pResponse, m_pEditor->m_strMessage);
+    pResponse->WriteString(m_pEditor->m_strMessage.c_str());
     CMassiveMsg* pReply = m_pEditor->m_pReply;
     BYTE byOK = 1;
     BYTE byFlag = m_pEditor->m_byQueryType;
@@ -244,7 +244,7 @@ bool AQ_CharDataEditor::OnComplete()
 
 bool AQ_CharDataEditor::OnFail()
 {
-    AQ_WriteString(m_pResponse, m_pEditor->m_strMessage);
+    m_pResponse->WriteString(m_pEditor->m_strMessage.c_str());
     return AQ_Base::OnFail();
 }
 

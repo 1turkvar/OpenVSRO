@@ -251,7 +251,7 @@ bool AQ_ServerEventLog::Execute()
     if (m_nMode == AQ_SERVER_EVENT_LOG_SELECT)
     {
         BeginResponse(AQ_OPCODE_SERVER_EVENT_LOG);
-        AQ_WriteString(m_pResponse, m_strDesc);
+        m_pResponse->WriteString(m_strDesc.c_str());
         if (!g_pShardDB)
             BSAssertFail();
         CDBTable* pTable = ShardDB_GetLogTable(SHARD_TABLE_LOG_SERVER_EVENT);
@@ -324,7 +324,7 @@ void AQ_ServerEventLog::WriteLogRows(CDBRecordList* pList, CMassiveMsg* pMsg)
         pMsg->Write(&pLast->EventTime, 16);
         pMsg->Write(&pLast->ServerEventID, 4);
         pMsg->Write(&pLast->LogType, 1);
-        AQ_WriteString(pMsg, pLast->strDesc);
+        pMsg->WriteString(pLast->strDesc.c_str());
     }
     if (!pLast)
         return;
@@ -364,40 +364,35 @@ AQ_ServerEvent* AQ_ServerEvent_Alloc()
     return AQ_ServerEvent::Alloc();
 }
 
-void AQ_ServerEvent_Free(AQ_ServerEvent* pJob)
+BOOL AQ_ServerEvent::InitUpdate(CServerEvent* pEvent)
 {
-    pJob->ReturnToPool();
+    InitServerEventJob(this);
+    m_dwServerEventID = pEvent->GetID();
+    m_dw54 = 0;
+    m_nEventType = 1;
+    m_strQuery.clear();
+    return BuildUpdateQuery(pEvent);
 }
 
-BOOL AQ_ServerEvent_InitUpdate(AQ_ServerEvent* pJob, CServerEvent* pEvent)
+BOOL AQ_ServerEvent::InitReward(CServerEventReward* pReward, int nKind)
 {
-    InitServerEventJob(pJob);
-    pJob->m_dwServerEventID = pEvent->GetID();
-    pJob->m_dw54 = 0;
-    pJob->m_nEventType = 1;
-    pJob->m_strQuery.clear();
-    return pJob->BuildUpdateQuery(pEvent);
-}
-
-BOOL AQ_ServerEvent_InitReward(AQ_ServerEvent* pJob, CServerEventReward* pReward, int nKind)
-{
-    InitServerEventJob(pJob);
-    pJob->m_dwServerEventID = pReward->GetServerEventID();
-    pJob->m_dw54 = pReward->GetRewardID();
-    pJob->m_dw58 = pReward->GetRemainRewardTime();
-    pJob->m_nEventType = nKind;
-    pJob->m_strQuery.clear();
+    InitServerEventJob(this);
+    m_dwServerEventID = pReward->GetServerEventID();
+    m_dw54 = pReward->GetRewardID();
+    m_dw58 = pReward->GetRemainRewardTime();
+    m_nEventType = nKind;
+    m_strQuery.clear();
     switch (nKind)
     {
     case 2:
-        return pJob->BuildInsertRewardQuery();
+        return BuildInsertRewardQuery();
     case 3:
-        return pJob->BuildDeleteRewardQuery();
+        return BuildDeleteRewardQuery();
     case 4:
-        return pJob->BuildUpdateRewardQuery();
+        return BuildUpdateRewardQuery();
     }
     LogPrintf(0x2000001, "Not supported AQ_ServerEventType[%d]!!! ServerEvent[%d] RewardID[%d]",
-              nKind, pJob->m_dwServerEventID, pJob->m_dw54);
+              nKind, m_dwServerEventID, m_dw54);
     BSAssertFail();
     return FALSE;
 }

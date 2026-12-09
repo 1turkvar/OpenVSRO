@@ -111,7 +111,7 @@ bool AQ_Base::OnInitFailed(WORD wOpcode)
     BeginResponse(wOpcode);
     std::string strText;
     strText.assign("Failed to Init", 14);
-    AQ_WriteString(m_pResponse, strText);
+    m_pResponse->WriteString(strText.c_str());
     return OnFail();
 }
 

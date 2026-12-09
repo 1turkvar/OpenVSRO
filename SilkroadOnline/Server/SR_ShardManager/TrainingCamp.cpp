@@ -556,12 +556,6 @@ CTrainingCamp* CTrainingCampManager::FindCampByChar(DWORD dwCharID)
     return it->second;
 }
 
-CTrainingCampCommon* TrainingCampMgr_FindCampByChar(DWORD dwCharID,
-                                                    CTrainingCampManager* pManager)
-{
-    return pManager->FindCampByChar(dwCharID);
-}
-
 BOOL CTrainingCampManager::IsLeaderRecruiting(DWORD dwCampID)
 {
     CTrainingCamp* pCamp = FindTrainingCamp(dwCampID);

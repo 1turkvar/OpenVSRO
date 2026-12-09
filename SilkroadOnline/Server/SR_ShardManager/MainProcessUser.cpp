@@ -122,7 +122,7 @@ WORD CMainProcess::EnterGameWorld(CUser* pUser, const char* pszCharName, BYTE by
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(SHARD_MSG_ENTER_GAME_REQ);
     pMsg->WriteBytes(&byMode, 1);
-    sUserLoginInfo_Write(&pUser->m_LoginInfo, pMsg);
+    pUser->m_LoginInfo.Write(pMsg);
     if (pExtra)
         pMsg->CopyPayloadFrom(pExtra, 1);
     if (byMode == 2 || byMode == 3)
@@ -517,20 +517,20 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
         }
         else
         {
-            sCharCreateData* pData = sCharCreateData_New();
-            sCharCreateData_Read(pData, pMsg);
+            sCharCreateData* pData = new sCharCreateData;
+            pData->Read(pMsg);
             if (!(CReferenceData::GetInstance()->m_RefCharGen).ValidateNewCharacter((int)pData->dwRefObjID, (const int*)pData->adwItem))
                 wResult = SHARD_ERR_INVALID_CREATE_DATA;
-            else if (!sCharCreateData_GetField30(pData))
+            else if (!pData->GetField30())
                 wResult = SHARD_ERR_NO_CREATE_DATA;
             else
             {
-                wResult = CheckCharNameAvailable(sCharCreateData_GetName(pData).c_str());
+                wResult = CheckCharNameAvailable(pData->GetName().c_str());
                 if (wResult == SHARD_RESULT_OK)
                 {
                     if (pUser->m_pCreateData)
                     {
-                        sCharCreateData_Delete(pUser->m_pCreateData);
+                        delete pUser->m_pCreateData;
                         pUser->m_pCreateData = NULL;
                     }
                     pUser->m_pCreateData = pData;
@@ -538,7 +538,7 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
                     pReq->SetOpcode(SHARD_MSG_CHAR_CREATE_REQ);
                     pReq->WriteBytes(g_pSelfBody->pShard, 2);
                     pReq->WriteBytes(&dwJID, 4);
-                    Msg_WriteString(pReq, sCharCreateData_GetName(pData).c_str());
+                    Msg_WriteString(pReq, pData->GetName().c_str());
                     RelayMsgToBody_6008(this, pReq, GlobalManagerID(), 0, 0, dwJID);
                 }
                 // BUG(SM-402): a name that is not available leaks the create data.
@@ -546,7 +546,7 @@ WORD CMainProcess::OnCharLobbyCreate(DWORD dwJID, CMsg* pMsg)
                 SendCreateResult(wResult, pUser);
                 return wResult;
             }
-            sCharCreateData_Delete(pData);
+            delete pData;
         }
     }
     pUser->m_dwState = 0;

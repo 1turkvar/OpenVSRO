@@ -81,7 +81,7 @@ WORD GlobalManagerID()
 }
 
 // The punishment slots in the login data (sUserLoginInfo + 0x1C, 17 bytes each: an active
-// byte and the 16-byte punishment). sPunishment_SetSlot (0x41b380) indexes them with
+// byte and the 16-byte punishment). sPunishmentPeriod::SetSlot (0x41b380) indexes them with
 // bySlot - 3 and asserts bySlot <= 4.
 BYTE* PunishmentSlot(CUser* pUser, BYTE bySlot)
 {
@@ -525,7 +525,7 @@ void CMainProcess::OnMsg_380E(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
                 g_pGuildManager->RemoveMember(dwGuildID, dwCharID, 3);
             }
             CTrainingCampCommon* pCamp =
-                TrainingCampMgr_FindCampByChar(dwCharID, Asserted(g_pTrainingCampManager));
+                Asserted(g_pTrainingCampManager)->FindCampByChar(dwCharID);
             if (pCamp)
             {
                 DWORD dwCampID = pCamp->GetID();

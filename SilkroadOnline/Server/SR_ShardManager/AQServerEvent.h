@@ -41,6 +41,14 @@ public:
     DWORD           m_dw58;             // +58  remaining reward time (CTimeSpan seconds)
     int             m_nEventType;       // +5C  1 update, 2 insert reward, 3 / 4 reward change
     std::string     m_strQuery;         // +60
+    // AQ_ServerEvent::InitReward (0x47a9d0): owner task, event ID, reward ID, remaining time, type
+    // nKind (2 insert, 3 delete, 4 update) and its statement; another kind is logged and asserted.
+    BOOL InitReward(CServerEventReward* pReward, int nKind);
+    // AQ_ServerEvent::InitUpdate (0x47a960): owner task, the event ID, type 1 and the update
+    // statement of the event record.
+    BOOL InitUpdate(CServerEvent* pEvent);
+    // ServerEvent.cpp: the job to the overlap task of the main process.
+    void PostJob();
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_ServerEvent, m_nEventType) == 0x5C);
@@ -50,14 +58,6 @@ C_ASSERT(sizeof(AQ_ServerEvent) == 0x7C);
 // The entry points of the server events (CServerEvent / CServerEventReward, SM_world6).
 // UserCertifier_AllocJob (0x47a8b0): a pool job with an overlap job ID.
 AQ_ServerEvent* AQ_ServerEvent_Alloc();
-// AQ_ServerEvent::InitUpdate (0x47a960): owner task, the event ID, type 1 and the update
-// statement of the event record.
-BOOL AQ_ServerEvent_InitUpdate(AQ_ServerEvent* pJob, CServerEvent* pEvent);
-// AQ_ServerEvent::InitReward (0x47a9d0): owner task, event ID, reward ID, remaining time, type
-// nKind (2 insert, 3 delete, 4 update) and its statement; another kind is logged and asserted.
-BOOL AQ_ServerEvent_InitReward(AQ_ServerEvent* pJob, CServerEventReward* pReward, int nKind);
-// The job's vftable slot 3 (ReturnToPool).
-void AQ_ServerEvent_Free(AQ_ServerEvent* pJob);
 
 enum
 {
@@ -104,6 +104,9 @@ public:
     std::string     m_strDesc;          // +B0
     BYTE            m_byLogType;        // +CC  0xFF all
     int             m_nMode;            // +D0  AQ_SERVER_EVENT_LOG_*, -1 none
+    // ShardLogJobs.cpp: the log row of the event (DB_Insert_LogServerEvent) posted to the overlap
+    // task; FALSE (the job back to its pool) when the statement fails.
+    BOOL Post(const char* pszDesc, BYTE byType, CServerEvent* pEvent);
 };
 
 C_ASSERT(FIELD_OFFSET(AQ_ServerEventLog, m_dwServerEventID) == 0x58);

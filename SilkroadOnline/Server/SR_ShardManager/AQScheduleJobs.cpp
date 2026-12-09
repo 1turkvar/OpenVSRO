@@ -30,7 +30,7 @@ void WriteSchedulePrepare(CMassiveMsg* pMsg)
     std::string strText;
     strText.assign("Schedule Prepare", 0x10);
     BYTE byOK = 1;
-    AQ_WriteString(pMsg, strText);
+    pMsg->WriteString(strText.c_str());
     pMsg->Write(&byOK, 1);
 }
 
@@ -262,7 +262,7 @@ bool AQ_ScheduleLog::Execute()
     std::string strText;
     strText.assign("Schedule Log", 0xC);
     BYTE byOK = 1;
-    AQ_WriteString(m_pResponse, strText);
+    m_pResponse->WriteString(strText.c_str());
     m_pResponse->Write(&byOK, 1);
 
     if (!g_pShardDB)
@@ -306,11 +306,11 @@ void AQ_ScheduleLog::WriteLogRows(CMassiveMsg* pMsg, CDBRecordList* pList)
         BYTE byRow = 1;
         pMsg->Write(&byRow, 1);
         pMsg->Write(&pRow->ID, 4);
-        AQ_WriteString(pMsg, pRow->ServerType);
+        pMsg->WriteString(pRow->ServerType.c_str());
         pMsg->Write(&pRow->ServerBodyID, 4);
-        AQ_WriteString(pMsg, pRow->ScheduleDefine);
+        pMsg->WriteString(pRow->ScheduleDefine.c_str());
         pMsg->Write(&pRow->ScheduleIdx, 4);
-        AQ_WriteString(pMsg, pRow->Type);
+        pMsg->WriteString(pRow->Type.c_str());
         pMsg->Write(&pRow->OccureTime, 16);
     }
     BYTE byEnd = 0;
@@ -407,12 +407,12 @@ int AQ_StandardShardScheduleInfo::OnQueryRow(DWORD dwQuery, DWORD)
 // -------------------------------------------------------------------------------------------
 // AQ_ScheduleChangeStandardShard
 
-SCHEDULE_DATA* AQ_CopyStandardScheduleRow(SCHEDULE_DATA* pDst, DWORD dwScheduleIdx,
-                                          DWORD dwDefineIdx, const AQ_STANDARD_SCHEDULE_ROW* pSrc)
+SCHEDULE_DATA* AQ_STANDARD_SCHEDULE_ROW::CopyTo(SCHEDULE_DATA* pDst, DWORD dwScheduleIdx,
+                                                DWORD dwDefineIdx) const
 {
     // The original copies into an uninitialised local: weekday and milliseconds of the dates
     // keep stack contents there and are 0 here.
-    const SCHEDULE_DATA& src = pSrc->Data;
+    const SCHEDULE_DATA& src = Data;
     const WORD* pBegin = RowDate(src.stBegin);
     const WORD* pEnd = RowDate(src.stEnd);
     pDst->dwScheduleID = dwScheduleIdx;
@@ -492,7 +492,7 @@ bool AQ_ScheduleChangeStandardShard::Execute()
             SCHEDULE_DATA data;
             memset(&data, 0, sizeof(data));
             g_ShardScheduleManager.AddSchedule(
-                AQ_CopyStandardScheduleRow(&data, adwNew[0], adwNew[1], &row));
+                row.CopyTo(&data, adwNew[0], adwNew[1]));
         }
         else
         {

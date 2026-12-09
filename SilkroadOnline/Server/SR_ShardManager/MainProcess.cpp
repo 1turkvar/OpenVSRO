@@ -896,7 +896,7 @@ WORD CMainProcess::GetServerBodyIDIfGameServer(DWORD dwSessionID)
     return pBody->wID;
 }
 
-// CMainProcess_GetServerBodyField13 (0x40ded0, sUserLoginInfo_BindServerBody): the session of
+// CMainProcess_GetServerBodyField13 (0x40ded0, sUserLoginInfo::BindServerBody): the session of
 // the cord that routes to the running (state 5) body wBodyID, 0 otherwise. The body lookup is
 // ServerBodyInfo_Find (0x689bd0).
 DWORD CMainProcess::GetBodySession(WORD wBodyID)

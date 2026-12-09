@@ -293,7 +293,7 @@ void CCharacter::WriteLobbyInfo(CMsg* pMsg)
 
     BYTE byCamp = 0;
     CTrainingCampCommon* pCamp =
-        TrainingCampMgr_FindCampByChar(m_pRecord->CharID, Asserted(g_pTrainingCampManager));
+        Asserted(g_pTrainingCampManager)->FindCampByChar(m_pRecord->CharID);
     if (pCamp)
         byCamp = (BYTE)((pCamp->IsMemberLeader(m_pRecord->CharID) != 0) + 1);
     pMsg->WriteBytes(&byCamp, 1);
@@ -374,7 +374,7 @@ DWORD CCharacter::GetTrainingCampID()
     DWORD dwCharID = m_pRecord->CharID;
     if (!g_pTrainingCampManager)
         BSAssertFail();
-    CTrainingCampCommon* pCamp = TrainingCampMgr_FindCampByChar(dwCharID, g_pTrainingCampManager);
+    CTrainingCampCommon* pCamp = g_pTrainingCampManager->FindCampByChar(dwCharID);
     if (!pCamp)
         return 0;
     return pCamp->GetID();
