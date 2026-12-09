@@ -15,8 +15,9 @@ void StringToLowerMbcs(const char* pszSrc, std::string& strDst)
         if (ch < 0)
         {
             strDst.append(1, ch);
-            // BUG(FILE-004): a lead byte right before the terminator copies the terminator
-            // and keeps reading behind it.
+            // A lead byte right before the terminator ends the string.
+            if (*pszSrc == 0)
+                break;
             strDst.append(1, *pszSrc);
             ++pszSrc;
         }
@@ -189,12 +190,8 @@ int IFile::Read(DWORD dwContext, void* pBuffer)
     DWORD dwRemain = GetRemainingSize(pdwPos);
     if (dwRemain == 0)
     {
-        // "... (requested byte count: %d)"
-        // BUG(FILE-003): logs the block limit instead of a requested size.
-        NetEngineLog(0x2000000,
-                     "IFile::Read() - RemainBytes == 0 (\xBF\xE4\xC3\xBB\xC7\xD1 \xB9\xD9\xC0\xCC"
-                     "\xC6\xAE \xBC\xF6: %d)",
-                     IFILE_READ_BLOCK);
+        NetEngineLog(0x2000000, "IFile::Read() - RemainBytes == 0 (Position: %u, Size: %u)",
+                     *pdwPos, m_dwSize);
         return 0;
     }
 

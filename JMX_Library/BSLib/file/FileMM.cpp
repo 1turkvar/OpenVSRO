@@ -90,14 +90,13 @@ int CFileMM::Open(const std::string& strPath, DWORD dwSize, DWORD dwContext)
             dwFlags = FILE_FLAG_SEQUENTIAL_SCAN;
         }
 
-        // BUG(FILE-002): OPEN_ALWAYS also in read mode, so opening a missing file for reading
-        // creates an empty file and fails with FILE_ERR_EMPTY_FILE.
-        m_hFile = CreateFileA(strPath.c_str(), dwAccess, FILE_SHARE_READ, NULL, OPEN_ALWAYS,
-                              dwFlags, NULL);
+        // A file opened for reading must exist.
+        m_hFile = CreateFileA(strPath.c_str(), dwAccess, FILE_SHARE_READ, NULL,
+                              m_nMode == 1 ? OPEN_ALWAYS : OPEN_EXISTING, dwFlags, NULL);
         if (m_hFile == INVALID_HANDLE_VALUE)
             return FILE_ERR_CREATE_FILE;
 
-        // The failures below leave the handles open until Close().
+        // The failures below close the handles opened so far.
         BS_ASSERT(m_nMode != -1);
         if (m_nMode == 1)
         {
@@ -107,16 +106,30 @@ int CFileMM::Open(const std::string& strPath, DWORD dwSize, DWORD dwContext)
         {
             m_dwSize = GetFileSize(m_hFile, NULL);
             if (m_dwSize == 0)
+            {
+                CloseHandle(m_hFile);
+                m_hFile = INVALID_HANDLE_VALUE;
                 return FILE_ERR_EMPTY_FILE;
+            }
         }
 
         m_hMapping = CreateFileMappingA(m_hFile, NULL, dwProtect, 0, m_dwSize, NULL);
         if (m_hMapping == NULL)
+        {
+            CloseHandle(m_hFile);
+            m_hFile = INVALID_HANDLE_VALUE;
             return FILE_ERR_CREATE_MAPPING;
+        }
 
         void* pView = MapViewOfFile(m_hMapping, dwMapAccess, 0, 0, 0);
         if (pView == NULL)
+        {
+            CloseHandle(m_hMapping);
+            m_hMapping = NULL;
+            CloseHandle(m_hFile);
+            m_hFile = INVALID_HANDLE_VALUE;
             return FILE_ERR_MAP_VIEW;
+        }
         m_pView = (BYTE*)pView;
     }
 

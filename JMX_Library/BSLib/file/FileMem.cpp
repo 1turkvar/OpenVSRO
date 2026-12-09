@@ -45,10 +45,8 @@ int CFileMem::Open(const std::string& strPath, DWORD dwSize, DWORD dwContext)
     int nResult = IFile::Open(strPath, dwSize, dwContext);
     if (nResult == 0)
     {
-        if (dwContext != 0)
+        if (dwContext != 0 && !IsOpen())
         {
-            // BUG(FILE-001): allocates a new buffer on every open, also when the file is
-            // already open (the old buffer leaks, a read-mode open leaves a 0-byte buffer).
             m_dwSize = dwSize;
             m_pBuffer = new BYTE[dwSize];
         }

@@ -131,7 +131,9 @@ int CFileSystem::CloseFile(DWORD dwHandle, DWORD dwContext)
     int nUsers = pFile->ReleaseHandle(dwContext);
     --m_nOpenCount;
     BS_ASSERT(pFile->m_nMode != -1);
-    if (nUsers == 0 && (m_dwCacheLimit == 0 || pFile->m_nMode == 1))
+    // Only mapped read-mode files stay cached (RegisterOpenFile counts only those).
+    if (nUsers == 0 && (m_dwCacheLimit == 0 || pFile->m_nMode == 1 ||
+                        pFile->GetType() != FILE_TYPE_MAPPED))
     {
         ReleaseFileEntry(pFile);
         m_mapOpenFile.erase(it);
@@ -192,10 +194,9 @@ DWORD CFileSystem::PurgeUnusedFileEntries()
     for (OpenFileMap::iterator it = m_mapOpenFile.begin(); it != m_mapOpenFile.end(); ++it)
     {
         IFile* pFile = it->second;
-        if (pFile->GetUserCount() == 0)
+        if (pFile->GetUserCount() == 0 && pFile->GetType() == FILE_TYPE_MAPPED &&
+            pFile->m_nMode == 0)
         {
-            // BUG(FILE-005): every idle file is purged and its size returned, also files that
-            // never counted towards the cache.
             DWORD dwSize = pFile->m_dwSize;
             ReleaseFileEntry(pFile);
             m_mapOpenFile.erase(it);
