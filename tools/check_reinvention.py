@@ -47,12 +47,16 @@ def check(path, ported):
     # strip // and /* */ comments so comments describing the original are NOT flagged
     code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
     code = re.sub(r'//[^\n]*', '', code)
-    for i, line in enumerate(code.splitlines(), 1):
+    lines = code.splitlines()
+    for i, line in enumerate(lines, 1):
         s = line.strip()
         # 1) a LOCAL struct/class shadowing a type that is already defined elsewhere (reinvention).
-        # A bare forward declaration ("class X;" / "struct X;") is NOT a definition -> never a shadow.
+        # A bare forward declaration ("class X;" / "struct X;") is NOT a definition -> never a shadow;
+        # neither is an explicit specialisation ("template <>" + "struct X<T>") of a ported template.
         m = re.match(r'(?:struct|class)\s+([A-Za-z_][A-Za-z0-9_]*)\b', s)
-        if m and not re.match(r'(?:struct|class)\s+[A-Za-z_][A-Za-z0-9_]*\s*;', s):
+        explicit_spec = (re.match(r'(?:struct|class)\s+[A-Za-z_]\w*\s*<', s) and i >= 2
+                         and re.match(r'template\s*<\s*>', lines[i - 2].strip()))
+        if m and not explicit_spec and not re.match(r'(?:struct|class)\s+[A-Za-z_][A-Za-z0-9_]*\s*;', s):
             name = m.group(1)
             if name in REAL_TYPES:
                 findings.append((i, 'SHADOW-REAL', f'local {name} shadows the engine type -> delete it, use the real header'))
