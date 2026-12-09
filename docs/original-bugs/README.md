@@ -121,14 +121,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-436](SM-436.md) | SR_ShardManager main process | minor | An unknown rename type leaks the answer |
 | [GS-001](GS-001.md) | SR_GameServer main process | minor | The endless loop checker spins without sleeping until the main loop has run |
 | [GS-002](GS-002.md) | SR_GameServer main process | minor | The process check leaks a snapshot handle on every call |
-| [GS-003](GS-003.md) | SR_GameServer main process | crash | 0x7803 writes the relay ID into a lobby entry that EnterGame deleted |
 | [GS-004](GS-004.md) | SR_GameServer agent messages | wrong | CAgentMsg sends wrong client lists to agents with more than 1019 clients |
 | [GS-005](GS-005.md) | SR_GameServer agent jobs | minor | The town return of AJStateChanger keeps the job alive |
 | [GS-020](GS-020.md) | SR_GameServer client configuration | minor | Resetting the client configuration does not reset the option records |
 | [GS-040](GS-040.md) | SR_GameServer reference data | minor | A random value of an empty parameter range is 0 instead of the minimum |
 | [GS-041](GS-041.md) | SR_GameServer reference data | minor | The skill level cost uses a stale or uninitialised grade |
-| [GS-042](GS-042.md) | SR_GameServer reference data | crash | The level data sum reads address 0x10 for a level beyond the table |
-| [GS-043](GS-043.md) | SR_GameServer game | crash | InitializeGame uses the town guard it could not create |
 | [GS-060](GS-060.md) | SR_GameServer game | minor | The save progress line of the shutdown reads a missing argument |
 | [GS-061](GS-061.md) | SR_GameServer game | minor | The Chin's tomb gate notice is not released when its reference data is missing |
 | [GS-100](GS-100.md) | SR_GameServer buy-back | minor | A refused sale still drops the oldest buy-back item |
@@ -138,7 +135,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-161](GS-161.md) | SR_GameServer lobby | minor | A duplicated JID at the world exit deletes the other lobby entry and leaks the new one |
 | [GS-180](GS-180.md) | SR_GameServer character data load | minor | The binding options of the avatar inventory are selected with the item columns |
 | [GS-181](GS-181.md) | SR_GameServer character data load | minor | A failed magic cube storage load leaks the COS records already loaded |
-| [GS-182](GS-182.md) | SR_GameServer character data load | crash | A failed COS inventory or timed job load returns COS records that the character data still holds |
 | [GS-200](GS-200.md) | SR_GameServer database jobs | minor | The gold of a trade is logged only when it is negative |
 | [GS-201](GS-201.md) | SR_GameServer database jobs | minor | A new COS record gets the maximum HP as its MP |
 | [GS-202](GS-202.md) | SR_GameServer database jobs | wrong | COS operation 2 runs an uninitialized buffer as its statement |
@@ -293,13 +289,11 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1050](GS-1050.md) | SR_GameServer AI | wrong | AI_GetDirectionSlot divides the angle by 180, so the slot is always 0 and places are handed out in a fixed order |
 | [GS-1070](GS-1070.md) | SR_GameServer AI hive | minor | GetSlotValue: a random pick of 0 gives no spawn nest |
 | [GS-1071](GS-1071.md) | SR_GameServer AI hive | minor | OnNestLeave clamps a pick % (n+1), so the last nest is chosen twice as often |
-| [GS-1072](GS-1072.md) | SR_GameServer AI hive | minor | CNest::OnLeave reads the hive index before the NULL assert |
 | [GS-1073](GS-1073.md) | SR_GameServer AI hive | wrong | UpdateSpawnRate divides by a MaxCount of 0 |
 | [GS-1090](GS-1090.md) | SR_GameServer display window | minor | DrawEffects draws the effect text as a format string |
 | [GS-1091](GS-1091.md) | SR_GameServer display window | minor | Create calls GetDeviceCaps on a DC it already released |
 | [GS-1092](GS-1092.md) | SR_GameServer display window | minor | The ctor writes CharDrawOption_* values to the next free slot; one missing key shifts the rest |
 | [GS-1093](GS-1093.md) | SR_GameServer display window | minor | DrawAI never advances the nearest-monster iterator; only the first monster gets lines |
-| [GS-1094](GS-1094.md) | SR_GameServer display window | crash | DrawAI counts in a BYTE; more than 255 nearest monsters hang the loop |
 | [GS-1095](GS-1095.md) | SR_GameServer display window | minor | Destroy drops the effects without giving them back to the pool |
 | [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
 | [GS-1110](GS-1110.md) | SR_GameServer quest manager | crash | UpdateStartDataAll reads contents 1 .. count via operator[]; a gap inserts NULL and dereferences it |
@@ -336,7 +330,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1372](GS-1372.md) | SR_GameServer skills | crash | Withdrawing a usable but unlearned skill (riding / transformed) writes through NULL |
 | [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
 | [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |
-| [GS-1410](GS-1410.md) | SR_GameServer timed jobs | crash | A timed job record of an unknown category makes the job loading loop spin forever |
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
 | [GS-1670](GS-1670.md) | SR_GameServer items | crash | A given 'pern' magic option makes the magic option roll of an item loop forever |
 | [GS-1730](GS-1730.md) | SR_GameServer guild | minor | The guild permission update leaks the list for the master when a pair names an unknown member |
@@ -355,7 +348,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1950](GS-1950.md) | SR_GameServer navigation | crash | The region manager's object value setter has its found / not found test inverted and writes through the end iterator |
 | [GS-1951](GS-1951.md) | SR_GameServer navigation | minor | The "_r<degrees>" suffix parser of object names reads the byte before the string |
 | [GS-1970](GS-1970.md) | SR_GameServer navigation | wrong | The navmesh builder's triangle corner match joins all nine corner tests with "and" and only matches six equal values |
-| [GS-1971](GS-1971.md) | SR_GameServer navigation | crash | The map loader's direction lookup loops for ever when the direction is not in its table (BYTE index against 256) |
 | [GS-2010](GS-2010.md) | SR_GameServer quest scripts | minor | The script data constructor zero-fills its block after constructing its string, vectors and map (map head node leaked and NULL) |
 | [GS-2011](GS-2011.md) | SR_GameServer events | minor | The event reward destructor deletes its items only when the item map is empty, so loaded reward items leak |
 | [GS-2030](GS-2030.md) | SR_GameServer events | minor | Every event constructor allocates a new event script data object and leaks the previous one |

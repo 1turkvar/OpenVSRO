@@ -3509,10 +3509,11 @@ BOOL CGame::Initialize()
     pCOS->SetColumn(&InstanceCOSData::HP, *(const int*)(pRefObj + 0x19C));
     pCOS->SetColumn(&InstanceCOSData::MP, *(const int*)(pRefObj + 0x1A0));
     m_pTownGuard = CGObjFactory::CreateNPC(1, pCOS, 0, &charData, 1);
+    // A guard that could not be made is not used (the original calls it through NULL).
     if (!m_pTownGuard)
         LogPrintf(0x2000000, "Can't instantiate town guard [NPC_CH_SOLDIER_MOVE_EM1]");
-    // BUG(GS-043): the guard is used after the log even when it could not be made.
-    ((CGObjChar*)((CGObj*)m_pTownGuard))->OnTownGuardCreated();
+    else
+        ((CGObjChar*)((CGObj*)m_pTownGuard))->OnTownGuardCreated();
     charData.Clear();
 
     g_GameScheduleExecutor.m_dw14 = g_bEnableScheduleJobLogFatal;

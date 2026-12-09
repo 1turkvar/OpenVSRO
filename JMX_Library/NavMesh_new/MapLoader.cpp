@@ -545,12 +545,12 @@ void CMapLoader::GetDirection(BYTE byIndex, float* pOut)
 
 BYTE CMapLoader::FindDirection(const float* pDir)
 {
-    // BUG(GS-1971): the index is a BYTE, so "< 256" always holds: a direction that is not in
-    // the table loops for ever (the "not found" return is never reached).
-    for (BYTE byIndex = 0; byIndex < 256; ++byIndex)
+    // An int index: the original's BYTE always holds "< 256" and loops for ever on a direction
+    // that is not in the table.
+    for (int nIndex = 0; nIndex < 256; ++nIndex)
     {
-        if (pDir[0] == m_afDir[byIndex][0] && pDir[1] == m_afDir[byIndex][1])
-            return byIndex;
+        if (pDir[0] == m_afDir[nIndex][0] && pDir[1] == m_afDir[nIndex][1])
+            return (BYTE)nIndex;
     }
     return 0;
 }

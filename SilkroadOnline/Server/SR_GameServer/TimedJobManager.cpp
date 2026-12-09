@@ -74,13 +74,13 @@ BOOL CTimedJobManager::Init(CGObjChar* pOwner, CDBRecordList* pList)
         CTimedJob* pJob = CreateJob(byCategory, pRecord->GetJobID());
         if (!pJob)
         {
-            // BUG(GS-1410): the record stays the current one: the loop asserts and logs it
-            // again forever (the server thread hangs on a record of an unknown category).
+            // The record is skipped (the original keeps it the current one and logs it forever).
             BSAssertFail();
             LogPrintf(0x2000001,
                       "\xbf\xc0\xc0\xd7 \xbe\xcb \xbc\xf6 \xbe\xf8\xb4\xc2 TimedJob \xc0\xcc "
                       "\xc0\xd6\xb4\xd9!!! [Job Category: %d]",
                       byCategory);
+            ++it;
             continue;
         }
         if (!pJob->Initialize(this, pOwner, pRecord, 0))

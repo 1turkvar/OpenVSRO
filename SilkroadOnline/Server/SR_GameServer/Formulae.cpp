@@ -1356,10 +1356,11 @@ int __stdcall CFormulae::SumLevelDataValue(BYTE byFrom, BYTE byTo, BOOL bFull)
                 BSAssertFail();
                 pRef = g_pGameReferenceData;
             }
-            // BUG(GS-042): a level beyond the level table gives no record, and its field is
-            // read from address 0x10.
+            // A level beyond the level table has no record and adds nothing (the original reads
+            // address 0x10).
             const BYTE* pLevelData = pRef->GetLevelData(nLevel - 1);
-            nSum += *(const DWORD*)(pLevelData + 0x10);
+            if (pLevelData)
+                nSum += *(const DWORD*)(pLevelData + 0x10);
             --nLevel;
         }
         while (nLevel > byTo);

@@ -752,9 +752,11 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
                 if (pRefChar->InventorySize > 0 && (pCOS->State & 2) && (pCOS->State & 1) &&
                     !data.LoadStorage(CHAR_STORAGE_COS, pCOS->ID))
                 {
-                    // BUG(GS-182): the COS records go back to their table although the
-                    // entries of m_vecCharData still hold them.
+                    // The entries of m_vecCharData let go of the COS records before they go back
+                    // to their table (the original frees them twice).
                     BSAssertFail();
+                    for (WORD j = 0; j <= i; ++j)
+                        m_Data.m_vecCharData.at(j).m_pRecord = NULL;
                     CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
                     LogPrintf(0x2000000, "LOADTARGET_CHARDATA_N_INVENTORY Failed (%d)", 1708);
                     return false;
@@ -762,7 +764,9 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
             }
             if (!CharData::LoadTimedJobForPet(&m_Data.m_vecCharData.at(i).m_listTimedJob, pCOS->ID, 1))
             {
-                // BUG(GS-182): as above.
+                // As above.
+                for (WORD j = 0; j <= i; ++j)
+                    m_Data.m_vecCharData.at(j).m_pRecord = NULL;
                 CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
                 LogPrintf(0x2000000, "LOADTARGET_CHARDATA_N_INVENTORY Failed (%d)", 1717);
                 return false;

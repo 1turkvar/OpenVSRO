@@ -375,12 +375,15 @@ BYTE AI::CNest::OnLeave(CGObjChar* pOwner, DWORD dwTacticsID)
         BSAssertFail();
         return 0;
     }
+    // The hive is checked before its index is read (the original reads it first).
     CAIHive* pHive = m_pHive;
+    if (!pHive)
+    {
+        BSAssertFail();
+        return 0;
+    }
     AI_HIVE_SLOT& slot = pInstance->GetHiveSlots()->at(pHive->m_dwIndex);
     AI_NEST_SLOT& nest = slot.vecNest.at(m_dwIndex);
-    // BUG(GS-1072): the hive is used for the index before it is asserted.
-    if (!pHive)
-        BSAssertFail();
     if (nest.dwCount == m_pRef->MaxTotalCount)
         nest.dwLastTime = g_dwAITick;
     if (m_pHive)

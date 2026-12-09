@@ -324,9 +324,12 @@ void CMainProcess::OnEnterGameReq(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMs
                 SendRelayReply(g_dwShardManagerSession, dwRelayID, pReply);
                 return;
             }
-            // BUG(GS-003): EnterGame deleted the entry of every mode but 1 / 2 (it removes it
-            // from the lobby with GS_LOGIN_OK); the relay ID is written into freed memory.
-            pEntry->m_dwRelayID = dwRelayID;
+            // EnterGame deleted the entry of every mode but 1 / 2 (it removes it from the lobby
+            // with GS_LOGIN_OK): the entry is looked up again (the original writes the relay ID
+            // into freed memory).
+            pEntry = m_Lobby.Find(dwJID);
+            if (pEntry)
+                pEntry->m_dwRelayID = dwRelayID;
             return;
         }
     }
@@ -470,7 +473,8 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
             break;
         }
     }
-    // Mode 3 and the unknown modes leave the lobby here as well, with GS_LOGIN_OK (GS-003).
+    // Mode 3 and the unknown modes leave the lobby here as well, with GS_LOGIN_OK (OnEnterGameReq looks
+    // the entry up again).
     m_Lobby.Remove(dwJID);
     return wResult;
 }
