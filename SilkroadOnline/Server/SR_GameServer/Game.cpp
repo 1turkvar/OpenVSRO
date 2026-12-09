@@ -2577,8 +2577,7 @@ BOOL TempleGate_StartHaroeris(CGameWorldLayer* pLayer, DWORD dwKey, DWORD dwWorl
 //    temple, BYTE state}: the layers are unbound; the notice 0xC19 for the temples 0 / 1.
 // BUG(GS-4100): the notice leaks on every path that does not send it (kind 2 / 3 failures, the
 // close of Selkis and Neith, an unknown kind).
-// BUG(GS-4101): the world reference rows of the message are not checked for NULL before their
-// code names are compared (an unknown world ID crashes).
+// A world ID without reference row drops the message (asserted).
 void GameMsg_3CDE_TempleGate(CMsg* pMsg)
 {
     CMsg* pOut = g_pBSNet->AllocMsg(FALSE);
@@ -2629,6 +2628,11 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         pMsg->Read(wLayerA);
         const BYTE* pRefA =
             GetSingleton_CGameReferenceData()->FindWorldRef(dwWorldA);
+        if (!pRefA)
+        {
+            BSAssertFail();
+            return;
+        }
         BOOL bHaroeris = !Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO");
         if (bHaroeris)
         {
@@ -2678,7 +2682,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             pMsg->Read(wLayerB);
             pMsg->Read(byGateKind);
             pRefB = GetSingleton_CGameReferenceData()->FindWorldRef(dwWorldB);
-            if (byGateKind == 0)
+            if (byGateKind == 0 || !pRefB)
             {
                 BSAssertFail();
                 return;
@@ -2775,6 +2779,11 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         pMsg->Read(wLayerA);
         const BYTE* pRefA =
             GetSingleton_CGameReferenceData()->FindWorldRef(wWorldA);
+        if (!pRefA)
+        {
+            BSAssertFail();
+            return;
+        }
         GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldA, wLayerA);
         if (Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
         {

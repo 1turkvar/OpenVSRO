@@ -448,7 +448,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3891](GS-3891.md) | SR_GameServer quest | minor | QNO_KT_SMITH_2 checks the quest data of quest ID 42 when it reopens QNO_KT_SMITH_3 |
 | [GS-3892](GS-3892.md) | SR_GameServer quest | minor | The Qin-Shi tomb treasure boxes skip the key check when FindEmptySlotNum gives 0 or 1 |
 | [GS-4100](GS-4100.md) | SR_GameServer temple | minor | The 0x3CDE temple gate notice leaks on the paths that do not send it |
-| [GS-4101](GS-4101.md) | SR_GameServer temple | crash | The 0x3CDE handler reads the code name of a world row it did not check for NULL |
 | [GS-4120](GS-4120.md) | SR_GameServer siege | minor | The forged item insert log passes the 64-bit character ID for one %d |
 | [GS-3930](GS-3930.md) | SR_GameServer quest | wrong | QTUTORIAL2_EU_5 gives the step weapon twice on the accepted page |
 | [GS-3950](GS-3950.md) | SR_GameServer quest | minor | The instance quest OnEnterWorld / OnDead handlers write layer values with unwritten high DWORDs |
@@ -456,13 +455,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3972](GS-3972.md) | SR_GameServer quest | wrong | The TQ four-general OnUpdate keeps its all-dead flag in _MobKillTime |
 | [GS-3974](GS-3974.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate adds the elapsed time to the next sweep time |
 | [GS-3975](GS-3975.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYEOUNG_14 OnUpdate time-out messages the player once per user |
-| [GS-3990](GS-3990.md) | SR_GameServer quest | crash | The Hwan ghost instance OnUpdate spawns the ghost without its reference row |
-| [GS-3991](GS-3991.md) | SR_GameServer quest | crash | QNO_CH_HWAN_2_1 OnDeadForSoldier_2_2 uses the killer without a NULL check |
 | [GS-3992](GS-3992.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake counts the dungeon stage and attaches the teleport once per user |
 | [GS-3993](GS-3993.md) | SR_GameServer quest | wrong | QNO_TQ_BAEKRYOUNG_17 OnUpdate takes the all-dead flag for a kill and moves the party on |
-| [GS-3994](GS-3994.md) | SR_GameServer quest | crash | QNO_TQ_BAEKRYOUNG_17 OnDeadForWhiteSnake uses the killer without a NULL check |
 | [GS-3995](GS-3995.md) | SR_GameServer quest | wrong | The Hwan soldier OnUpdate end check stops at the first user that keeps the instance |
-| [GS-3996](GS-3996.md) | SR_GameServer quest | crash | The Hwan soldier OnUpdate spawns a soldier without its reference row |
 | [GS-4010](GS-4010.md) | SR_GameServer quest rewards | minor | The quest reward destructor frees its items only when the maps are empty |
 | [CL-0969](CL-0969.md) | sro_client CResourceMgr | leak | CreateCompoundFromResource leaks the compound when +0xA4 init fails |
 | [CL-0970](CL-0970.md) | sro_client CResourceMgr | crash | The vertex-buffer creators use a null allocation as receiver and leak on failed init |

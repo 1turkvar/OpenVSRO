@@ -381,8 +381,8 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
 // unless its quest is closed (4) or dropped (6): then it leaves; when none ended it the world is
 // closed and the handler unlinks itself. 0.
 // BUG(GS-3950): _Step 1 is an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3990): without the ghost's reference row the spawn still reads its ID (a NULL
-// dereference); _SOLDIER gets the reference row, not the ghost.
+// Without the ghost's reference row the player leaves and the step ends; _SOLDIER keeps the
+// spawned ghost.
 #define QUEST_ON_UPDATE_HWAN_GHOST(NS, Mob, wRegion, fX, fY, fZ, nAI, byFlags, Talk10)       \
     int NS::OnUpdate::Handle(CGameEventArg* pArg)                                           \
     {                                                                                       \
@@ -445,15 +445,13 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             const RefObjCommon* pRef = (const RefObjCommon*)(\
                 GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(strMob.c_str()));            \
             DWORD* pSoldier = QUEST_LAYER_DWORD(NS, "SOLDIER");                             \
-            if (pRef)                                                                       \
-                *pSoldier = (DWORD)(DWORD_PTR)pRef;                                         \
-            else                                                                            \
+            if (!pRef)                                                                      \
             {                                                                               \
                 BSAssertFail();                                                             \
                 pPlayer->LeaveWorldReq();                                                   \
+                return 0;                                                                   \
             }                                                                               \
             DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strMob, (nAI));                \
-            /* BUG(GS-3990): pRef is not NULL-checked here. */                              \
             IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(              \
                 (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,   \
                 (WORD)(int)fAngle, 0.0f, NULL, (byFlags));                                  \
@@ -461,6 +459,7 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             {                                                                               \
                 pMob->GetEventHandlers()->AddHandler(0, 2, new NS::OnDeadForGhost, NULL);   \
                 pMob->SetChangeObjActiveState();                                            \
+                *pSoldier = (DWORD)(DWORD_PTR)pMob;                                         \
             }                                                                               \
             else                                                                            \
             {                                                                               \
@@ -534,8 +533,8 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
     }
 
 // Q102 (OnDeadForSoldier_2_2::Handle; 0x9003D0): {dead object, killer}: the monster Mob moves the
-// killer's _bsNextSpawnObjTime 10 min past _ElapsedTime and the handler unlinks itself. 0.
-// BUG(GS-3991): the killer is not NULL-checked.
+// killer's _bsNextSpawnObjTime 10 min past _ElapsedTime and the handler unlinks itself. 0; 2
+// without a killer.
 #define QUEST_ON_DEAD_FOR_SOLDIER_RESPAWN(NS, Name, Mob)                                    \
     int NS::Name::Handle(CGameEventArg* pArg)                                               \
     {                                                                                       \
@@ -543,6 +542,8 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
         IGObj* pKiller = NULL;                                                              \
         pArg->Read(&pDead, 4);                                                              \
         pArg->Read(&pKiller, 4);                                                            \
+        if (!pKiller)                                                                       \
+            return 2;                                                                       \
         if (g_pEventGameServer->CompareText(pDead->GetCodeName(), Mob))                     \
             return 0;                                                                       \
         DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData(#NS "_ElapsedTime");           \
@@ -775,7 +776,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // GetAIOfCodeName(Mob, 1), the flags 1): it gets the handler Dead (kind 0, event 2) and becomes
 // active (slot 125); a failed spawn asserts and the player leaves. Before: ValueFetch (the
 // layer value that keeps it) and, with bRefCheck, a missing reference row asserts and the player
-// leaves (both copies go on with the row: BUG(GS-3996)). Kept: Keep (pMob).
+// leaves; without the row the step ends (0). Kept: Keep (pMob).
 #define QUEST_SOLDIER_SPAWN(NS, Mob, wRegion, fX, fY, fZ, Dead, ValueFetch, bRefCheck, Keep)  \
     {                                                                                       \
         GOBJ_PLACE place;                                                                   \
@@ -796,13 +797,16 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         const RefObjCommon* pRef = (const RefObjCommon*)(\
             GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(strMob.c_str()));                \
         ValueFetch;                                                                         \
-        if ((bRefCheck) && !pRef)                                                           \
+        if (!pRef)                                                                          \
         {                                                                                   \
-            BSAssertFail();                                                                 \
-            pPlayer->LeaveWorldReq();                                                       \
+            if (bRefCheck)                                                                  \
+            {                                                                               \
+                BSAssertFail();                                                             \
+                pPlayer->LeaveWorldReq();                                                   \
+            }                                                                               \
+            return 0;                                                                       \
         }                                                                                   \
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strMob, 1);                        \
-        /* BUG(GS-3996): pRef is not NULL-checked here. */                                  \
         IGObj* pMob = (IGObj*)(DWORD_PTR)g_pEventGameServer->SpawnMonster(                  \
             (const DWORD*)pPlayer->GetWorldID(&pos), 1, (DWORD)pRef->ID, dwAI, place,       \
             (WORD)(int)fAngle, fRadius, NULL, 1);                                           \
@@ -845,7 +849,6 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
 // BUG(GS-3995): the loop ends at the first user that keeps the instance: the users after it are
 //   not looked at, so their life does not count (a party whose first keeper is dead fails while
 //   later users live; the later dropped users do not leave).
-// BUG(GS-3996): a missing reference row of the soldiers is dereferenced (step 2 asserts first).
 #define QUEST_ON_UPDATE_HWAN_SOLDIER(NS, Mob1, wReg1, fX1, fY1, fZ1, Dead1, Mob2, wReg2, fX2, \
                                      fY2, fZ2, Dead2, bKeepSecond, nNextSpawn, Talk2, Talk3,  \
                                      TalkEnd, bWaitStep3, bCountTest)                         \

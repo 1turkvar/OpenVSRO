@@ -561,7 +561,7 @@ QUEST_ON_SETUP_INSTANCE_TIME_WORLD(QNO_CH_HWAN_1_1)
 // QNO_CH_HWAN_1_1::OnEnterWorld::vf01 (0x8F1C80; C140 porter).
 QUEST_ON_ENTER_WORLD_SOLDIER(QNO_CH_HWAN_1_1, "ARCHER")
 
-// QNO_CH_HWAN_1_1::OnUpdate::vf01 (0x8F1130; C140 porter; GS-3950 / GS-3995 / GS-3996).
+// QNO_CH_HWAN_1_1::OnUpdate::vf01 (0x8F1130; C140 porter; GS-3950 / GS-3995).
 QUEST_ON_UPDATE_HWAN_SOLDIER(QNO_CH_HWAN_1_1,
     "MOB_QT_CH_SOLDIER_01_1", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
     "MOB_QT_CH_SOLDIER_01_2", 22966, 893.0f, 52.0f, 1087.0f, QNO_CH_HWAN_1_1::OnDeadForSoldier_1_1,
@@ -2289,7 +2289,7 @@ QUEST_B17_ON_DEAD_STAGE(OnDeadForBlackSnake, "MOB_QT_TQ_BLACKSNAKE",
 // the time limit is cleared again at status 1 / 7 and the teleport is attached (a failure
 // 9999). Then _EVENT_TIMER is _ElapsedTime + 60 s and the handler unlinks itself. 0.
 // BUG(GS-3950): _Step is passed as an 8-byte value with an unwritten high DWORD.
-// BUG(GS-3994): the killer is not NULL-checked (the other handlers return 2).
+// 2 without a killer (as the other handlers).
 // BUG(GS-3992): _DungeonStage goes on and the teleport is attached once per user in the
 // stage's world (GS-3970's shape): without such a user the teleport has no capability.
 int QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake::Handle(CGameEventArg* pArg)
@@ -2300,7 +2300,8 @@ int QNO_TQ_BAEKRYOUNG_17::OnDeadForWhiteSnake::Handle(CGameEventArg* pArg)
     pArg->Read(&pKiller, 4);
     if (g_pEventGameServer->CompareText(pDead->GetCodeName(), "MOB_QT_TQ_WHITESNAKE"))
         return 0;
-    // BUG(GS-3994): pKiller is not NULL-checked.
+    if (!pKiller)
+        return 2;
     DWORD* pTimer = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_EVENT_TIMER");
     DWORD* pElapsed = (DWORD*)pKiller->GetWorldLayerData("QNO_TQ_BAEKRYOUNG_17_ElapsedTime");
     __int64 nStep = 3;
