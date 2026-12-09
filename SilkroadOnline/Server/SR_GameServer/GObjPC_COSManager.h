@@ -209,6 +209,10 @@ public:
     // 0xCD3AF8 ("COSManager::CharData", dynamic initializer around sub_4FEA40; the free list
     // is CQue_CharData)
     static CChunkAllocatorST<CharData> s_CharDataPool;
+    // sub_4FB9D0 (sub_4FAF60): the remaining rent
+    // seconds of the COS of the summon item to the owner (0xC0); asserted when the item or its
+    // COS (another COS ID) is wrong.
+    void SendRentTime(DWORD dwItemID, DWORD dwCOSID);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC_COSManager, m_Positioner) == 0x04);
@@ -236,11 +240,6 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CharData>, m_nInUse) == 0x38);
 // sub_4FB890 (item ID in eax; sub_4FAF60): slot 325 of the summon item (asserted when it is
 // gone or no container item).
 void COSItem_SendState(DWORD dwItemID);
-
-// sub_4FB9D0 (item ID in eax, __stdcall manager and COS ID; sub_4FAF60): the remaining rent
-// seconds of the COS of the summon item to the owner (0xC0); asserted when the item or its
-// COS (another COS ID) is wrong.
-void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSID);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_COSManager.cpp calls.

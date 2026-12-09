@@ -626,7 +626,7 @@ BOOL DB_Select_INVENTORYFORLINKEDSTORAGE(__int64 nLinkedItemID, PCDATA_ITEM_ENTR
         return TRUE;
 
     InterlockedIncrement(&g_lQueryCount);
-    ItemEntry_SetSlots(pEntry, &listSlot);
+    pEntry->SetSlots(&listSlot);
     CDBObjectList_DetachAndClear(&listSlot, pSlotTable);
     CDBTable* pItemTable = GetSingleton_CShardDB()->GetTable(4);
     if (StringCchPrintfA(szSql, LOAD_SQL_SIZE,

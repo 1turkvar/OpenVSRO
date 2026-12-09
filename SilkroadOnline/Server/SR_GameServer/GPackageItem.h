@@ -28,6 +28,7 @@ struct AI_SPAWN_ENTRY
     WORD            wFixedDamage;           // +1C the damage a skill does to the monster
     WORD            w1E;                    // +1E
     DWORD           dw20;                   // +20 1: no notice and no slot 398 (sub_615A60)
+    BOOL InitSnowman(float fWeight);  // 0x615B20
 };
 
 C_ASSERT(FIELD_OFFSET(AI_SPAWN_ENTRY, wFixedDamage) == 0x1C);
@@ -79,11 +80,6 @@ public:
 };
 
 C_ASSERT(sizeof(CManager_D6A9B4) == 0x10);
-
-// sub_615B20 (entry in edi, weight pushed; sub_615910): the entry of the monster
-// MOB_EV_WINTER_SNOWMAN: weight, 20000, flags 1, kind 1, fixed damage 1, +20 1; TRUE, or the
-// assert's result without the monster.
-BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight);
 
 // Manager_D6A9B0.h: the manager 0xD6A9B0 (g_pManager_D6A9B0, GameExtern.h; the object 0xD155E8):
 // a std::map whose keys go to every player that enters the world. Its name is not known; the

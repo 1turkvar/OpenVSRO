@@ -3049,19 +3049,19 @@ void CGame::StoreQueryCounts()
 
 // GetTickCount_wrap_2 (0x41D3C0, the record in esi): the end of a timed pass. Adds the time
 // since dwStartTick; after dwPeriod passes the average replaces both copies and the sums restart.
-void GameTickStat_End(GAME_TICK_STAT* pStat)
+void GAME_TICK_STAT::End()
 {
-    DWORD dwElapsed = GetTickCount() - pStat->dwStartTick;
-    ++pStat->dwCount;
-    pStat->dwSum += dwElapsed;
-    if (pStat->dwCount >= pStat->dwPeriod)
+    DWORD dwElapsed = GetTickCount() - dwStartTick;
+    ++dwCount;
+    dwSum += dwElapsed;
+    if (dwCount >= dwPeriod)
     {
-        DWORD dwAverage = pStat->dwSum / pStat->dwPeriod;
-        pStat->dw00 = 0;
-        pStat->dwAverageCopy = dwAverage;
-        pStat->dwAverage = dwAverage;
-        pStat->dwSum = 0;
-        pStat->dwCount = 0;
+        DWORD dwAverage = dwSum / dwPeriod;
+        dw00 = 0;
+        dwAverageCopy = dwAverage;
+        this->dwAverage = dwAverage;
+        dwSum = 0;
+        dwCount = 0;
     }
 }
 
@@ -3172,7 +3172,7 @@ void CGame::Update(float fElapsed)
     {
         g_SlowPassStat.dwStartTick = GetTickCount();
         UpdateSlow();
-        GameTickStat_End(&g_SlowPassStat);
+        g_SlowPassStat.End();
         g_fGameSlowElapsed = 0.0f;
     }
 }

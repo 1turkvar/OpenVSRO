@@ -330,7 +330,7 @@ C_ASSERT(sizeof(PC_CHAT_LIMITER) == 0x14);
 // The look of another object a player takes (+0x21A0, 0x34): the reference object (NULL when
 // the player looks like himself), the fixed walk / run speeds (CGObjChar::UpdateSpeed reads
 // +04 / +08 / +0C) and nine DWORDs (item IDs; the nonzero ones
-// are written by PCTransform_Write).
+// are written by PC_TRANSFORM::Write).
 struct PC_TRANSFORM
 {
     RefObjCommon*   pRefObj;            // +00
@@ -340,6 +340,7 @@ struct PC_TRANSFORM
     float           fWalkSpeed;         // +08
     float           fRunSpeed;          // +0C
     DWORD           adwItem[9];         // +10
+    void Write(CByteStream* pStream) const;
 };
 
 C_ASSERT(sizeof(PC_TRANSFORM) == 0x34);
@@ -1790,11 +1791,6 @@ BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
 // sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
 // the value 0x706874 (slot 29), NULL when there is none.
 CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet);
-
-// sub_4DD6B0 (stream in eax, look in ecx; CGObjPC::vf294, sub_4F0040, sub_4F00F0): the ID of
-// the reference object; for a player look (1-1-1 with bit 1) also +05 and the nonzero DWORDs of
-// adwItem behind their count.
-void PCTransform_Write(CByteStream* pStream, const PC_TRANSFORM* pTransform);
 
 // sub_4DDDC0 (object in eax; CGObjPC::vf391, sub_4E4170, sub_5E3A20): the element count of the
 // std::vector of 4-byte elements at +0x3C of the object.

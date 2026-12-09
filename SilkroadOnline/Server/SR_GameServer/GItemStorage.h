@@ -11,7 +11,7 @@
 
 // GItemStorage.cpp: the storage item (CGItemStorage, TypeID 3-2-3: an item that holds a storage
 // of its own) and its pool, plus the storage helpers of the item part that lie next to it
-// (CGItem::GetLinkedStorage of AQStorageUpdater.h, PCDataItemEntry_Apply of CharData.h).
+// (CGItem::GetLinkedStorage of AQStorageUpdater.h, PCDATA_ITEM_ENTRY::Apply of CharData.h).
 
 class CGItem;
 class CGStorage;

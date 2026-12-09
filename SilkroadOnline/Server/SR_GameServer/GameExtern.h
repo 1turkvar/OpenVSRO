@@ -287,14 +287,12 @@ struct GAME_TICK_STAT
     DWORD   dwAverage;      // +10
     DWORD   dwPeriod;       // +14 passes per average (100, initialised data)
     DWORD   dwAverageCopy;  // +18
+    void End();  // 0x41D3C0
 };
 
 C_ASSERT(sizeof(GAME_TICK_STAT) == 0x1C);
 
 extern GAME_TICK_STAT g_SlowPassStat;            // 0xC669AC
-
-// GetTickCount_wrap_2 (0x41D3C0, Game.cpp)
-void GameTickStat_End(GAME_TICK_STAT* pStat);
 
 // ---------------------------------------------------------------------------------------------
 // The handlers CGame::OnUnhandledMsg (sub_414260) passes packets to. The register a handler

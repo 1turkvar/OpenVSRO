@@ -276,7 +276,7 @@ BOOL PCData::ApplyItemEntry(CGItem* pItem)
     PCData::ItemEntryMap::iterator it = m_mapItemEntry.find(nKey);
     if (it == m_mapItemEntry.end())
         return TRUE;
-    if (!PCDataItemEntry_Apply(pItem, &it->second))
+    if (!it->second.Apply(pItem))
         return FALSE;
     m_mapItemEntry.erase(it);
     return TRUE;

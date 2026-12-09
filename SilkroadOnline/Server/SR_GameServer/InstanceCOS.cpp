@@ -67,7 +67,7 @@ void CharData::SetItemSlots(int bAvatar, CDBRecordList* pSlots)
         BSAssertFail();
 }
 
-void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots)
+void PCDATA_ITEM_ENTRY::SetSlots(CDBRecordList* pSlots)
 {
-    CopySlots(pSlots, &pEntry->vecValue);
+    CopySlots(pSlots, &vecValue);
 }

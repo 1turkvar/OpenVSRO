@@ -192,7 +192,7 @@ const __int64 STORAGE_REQUEST_GOLD_LIMIT_SMALL = 100000000;
 const __int64 STORAGE_REQUEST_GOLD_LIMIT = 1000000000;
 
 // RefPrice::SetCost (0x49F5B0, ServerCommon/RefDataShop.cpp) inlined on the price block +0x88 of
-// the update (StorageUpdate_GetPrice; the currency is a constant, so its two range asserts are
+// the update (STORAGE_UPDATE::GetPrice; the currency is a constant, so its two range asserts are
 // gone): a second silk price is asserted and nothing is set.
 void StorageRequest_SetCost(STORAGE_UPDATE* pUpdate, int nCurrency, __int64 nCost)
 {
@@ -550,7 +550,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
                     *pTurn << byAngle;
                     SendToRegion(this, pTurn);
 
-                    wResult = StorageUpdate_Post(&update);
+                    wResult = update.Post();
                     if (wResult == 1)
                         return;
                 }

@@ -2073,7 +2073,7 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
         const BYTE* pOrder = (const BYTE*)(DWORD_PTR)m_Update.m_dwPackageOrder;
         if (!pOrder)
             BSAssertFail();
-        const RefPrice& price = StorageUpdate_GetPrice(m_Update);
+        const RefPrice& price = m_Update.GetPrice();
         __int64 nSilk = price.GetSilkCost();
         __int64 nGold = pPC->GetRecord()->RemainGold;
         if (nGold < 0 || price.aCost[1] < 0 || price.aCost[2] < 0 || nSilk < 0 ||
@@ -2293,7 +2293,7 @@ bool AQ_StorageUpdaterForPacakageItem::OnComplete()
         pPC->OnAsyncQueryResult((DWORD)this, TRUE);
         return true;
     }
-    const RefPrice& price = StorageUpdate_GetPrice(m_Update);
+    const RefPrice& price = m_Update.GetPrice();
     DWORD dwMask = price.dwMask;
     RefPrice::GetCurrencyTypeTable();
     if (dwMask & 8)

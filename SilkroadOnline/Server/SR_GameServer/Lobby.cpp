@@ -196,7 +196,7 @@ WORD CLobby::OnPrepareUser(CMsg* pMsg, BYTE byMode, DWORD dwRelayID, DWORD* pdwJ
 {
     GAME_USER_INFO info;
     info.Clear();
-    GameUserInfo_Read(&info, pMsg);
+    info.Read(pMsg);
     GetSingleton_CMainProcess();
     // The cord to the agent server goes to +0C; +10 keeps the client ID of the packet, which the
     // session switch (CMainProcess, 0x402d7a) compares.
@@ -558,15 +558,15 @@ void CLobby::OnAgentServerClosed(WORD wAgentServerID)
 C_ASSERT(sizeof(GAME_USER_INFO_TAIL) == sizeof(GAME_USER_INFO) - 0x1C);
 
 // sub_439190
-void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg)
+void GAME_USER_INFO::Read(CMsg* pMsg)
 {
-    *pMsg >> pInfo->dwJID;
-    *pMsg >> pInfo->dw04;
-    *pMsg >> pInfo->w08;
-    *pMsg >> pInfo->dwClientID;
-    *pMsg >> pInfo->by14;
-    *pMsg >> pInfo->bySecLevel;
-    *pMsg >> pInfo->by16;
-    *pMsg >> *(GAME_USER_INFO_TAIL*)pInfo->aExtra;
-    *pMsg >> pInfo->dw18;
+    *pMsg >> dwJID;
+    *pMsg >> dw04;
+    *pMsg >> w08;
+    *pMsg >> dwClientID;
+    *pMsg >> by14;
+    *pMsg >> bySecLevel;
+    *pMsg >> by16;
+    *pMsg >> *(GAME_USER_INFO_TAIL*)aExtra;
+    *pMsg >> dw18;
 }

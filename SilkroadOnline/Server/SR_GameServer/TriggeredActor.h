@@ -562,6 +562,7 @@ public:
     std::deque<TriggeredActorCommand*> m_queueCommand;          // +00
     ActorMap                    m_mapActor;                     // +14 by name hash
     ActorMap                    m_mapPrototype;                 // +20 by name hash
+    void PushInitialize(const char* const* ppszActor, int nCount);
 };
 
 C_ASSERT(FIELD_OFFSET(CTriggeredActorMgr, m_mapActor) == 0x14);

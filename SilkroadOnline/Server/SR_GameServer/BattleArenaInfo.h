@@ -152,6 +152,7 @@ public:
     DWORD                   m_dw54;             // +54 the play time of the last UpdatePlayTime
     DWORD                   m_dw58;             // +58
     DWORD                   m_dwPlayStarted;    // +5C the shard manager knows the play began
+    void GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg);  // 0x669070
 };
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_mapTeamByJID) == 0x10);

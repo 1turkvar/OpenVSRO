@@ -127,6 +127,7 @@ struct GAME_USER_INFO
     DWORD           dw18;                   // +18
     GAME_USER_EXTRA aExtra[2];              // +1C kinds 3 and 4
     BYTE            ab3E[0x12C - 0x3E];     // +3E
+    void Read(CMsg* pMsg);  // 0x439190
 };
 #pragma pack(pop)
 

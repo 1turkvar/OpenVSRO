@@ -126,8 +126,5 @@ class CManager_D6A9B0;
 struct GS_DATETIME
 {
     BYTE    ab[0x28];
+    void GetCurrent();  // 0x4B51D0
 };
-// CDateTime::GetCurrent_4B51D0 (out in esi): now. LINKGAP pass 3: the engine uses BSLib's
-// CDateTime (BSLib\Util\TimeSpan.h, the same 0x28 bytes); this forwarder (GObjPC.cpp) stays for
-// the quest caller. DateTime_FromTime / DateTime_Diff: CDateTime(__time32_t) / operator-.
-void DateTime_GetCurrent(GS_DATETIME* pOut);

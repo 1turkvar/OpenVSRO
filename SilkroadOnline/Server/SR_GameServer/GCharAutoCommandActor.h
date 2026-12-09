@@ -73,6 +73,8 @@ public:
     DWORD               m_dwChainTime;      // +28 500 after a reset
     DWORD               m_dwChainExtra;     // +2C
     BYTE*               m_pTarget;          // +30 the skill target block (sub_5AA0B0)
+    // sub_4AC920's state setter (GetTickCount_wrap_5).
+    void SetState(int nState);
 };
 
 C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pSkill) == 0x08);
@@ -93,9 +95,6 @@ sAutoCommand* AutoCommand_New();
 // sub_4AC920 (__cdecl): Release of slot 0 inlined without the log (a command that is not in use
 // is left alone); the pointer becomes NULL.
 void AutoCommand_Free(sAutoCommand** ppCmd);
-
-// sub_4AC920's state setter (GetTickCount_wrap_5: state in eax, command in esi).
-void AutoCommand_SetState(sAutoCommand* pCmd, int nState);
 
 // ---------------------------------------------------------------------------------------------
 // CGCharAutoCommandActor (vftable 0xAECD0C, 0x34 bytes; CGObjChar +0x1BC0)

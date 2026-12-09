@@ -151,6 +151,7 @@ struct SKILL_AREA
     DWORD   dwMaxCount;     // +0C 0: any number of targets
     DWORD   dw10;           // +10
     DWORD   dwFlags;        // +14 SKILL_AREA_*
+    inline double GetRadius() const;
 };
 
 enum

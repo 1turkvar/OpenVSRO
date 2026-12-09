@@ -133,6 +133,7 @@ struct sAbnormalStatus
     WORD            w56;            // +56
     DWORD           dw58;           // +58
     DWORD           dwPvPValue;     // +5C
+    void SetIndex(BYTE byIndex);  // 0x5AA450
 };
 
 C_ASSERT(FIELD_OFFSET(sAbnormalStatus, byIndex) == 0x05);
@@ -252,14 +253,13 @@ struct PC_QUEST_DATA_HEAD
     CInstanceQuest* pRecord;        // +0D
     __int64         nQuestData1;    // +11
     __int64         nQuestData2;    // +19
+    // sub_50CDE0 (sub_516870, sub_56FDF0, sub_571600): QuestData1 / QuestData2 into
+    // the _CHARQUEST record (dirty group 2; asserted when the table may not be updated).
+    void StoreQuestData();
 };
 #pragma pack(pop)
 
 C_ASSERT(sizeof(PC_QUEST_DATA_HEAD) == 0x21);
-
-// sub_50CDE0 (entry in eax; sub_516870, sub_56FDF0, sub_571600): QuestData1 / QuestData2 into
-// the _CHARQUEST record (dirty group 2; asserted when the table may not be updated).
-void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest);
 
 // ---------------------------------------------------------------------------------------------
 // GObjPC_NPCTalk.cpp (part 41); CGObjPC::TerminateMenuReq (sub_5107C0) is declared in

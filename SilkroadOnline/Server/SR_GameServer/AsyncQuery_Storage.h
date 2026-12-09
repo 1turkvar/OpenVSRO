@@ -155,9 +155,9 @@ AQ_JOB_POOL_DECL(AQ_StorageUpdater);
 
 // The price block of an update (+0x88): the 0x88 bytes the update code calls STORAGE_UPDATE_LIST
 // are a RefPrice (mask, then 16 amounts) in the package item code.
-inline const RefPrice& StorageUpdate_GetPrice(const STORAGE_UPDATE& update)
+inline const RefPrice& STORAGE_UPDATE::GetPrice() const
 {
-    return *(const RefPrice*)&update.m_List;
+    return *(const RefPrice*)&m_List;
 }
 
 // The statement of a _Rent_Info_Manager call for the rent info of pItem (the formatting shared

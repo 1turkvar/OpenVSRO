@@ -496,40 +496,26 @@ TValue CLineUpper<TKey, TValue>::Pop()
 
 template class CLineUpper<float, unsigned long>;
 
-// sub_545550 (destination in eax, source in ecx): the fields of the target (not +0E).
-AI::AI_TARGET* AITarget_Copy(AI::AI_TARGET* pDest, const AI::AI_TARGET* pSrc)
+// sub_545550: the fields of the source target (not +0E).
+AI::AI_TARGET* AI::AI_TARGET::CopyFrom(const AI::AI_TARGET* pSrc)
 {
-    pDest->dwID = pSrc->dwID;
-    pDest->dw04 = pSrc->dw04;
-    pDest->dwAggro = pSrc->dwAggro;
-    pDest->b0C = pSrc->b0C;
-    pDest->bSet = pSrc->bSet;
-    pDest->dwTime = pSrc->dwTime;
-    return pDest;
+    dwID = pSrc->dwID;
+    dw04 = pSrc->dw04;
+    dwAggro = pSrc->dwAggro;
+    b0C = pSrc->b0C;
+    bSet = pSrc->bSet;
+    dwTime = pSrc->dwTime;
+    return this;
 }
 
-// sub_545580 (eax, ecx): the fields of the two targets swapped (std::swap through a copy).
-AI::AI_TARGET* AITarget_Swap(AI::AI_TARGET* pA, AI::AI_TARGET* pB)
+// sub_545580: the fields of the two targets swapped (std::swap through a copy; not +0E).
+AI::AI_TARGET* AI::AI_TARGET::Swap(AI::AI_TARGET* pB)
 {
-    BYTE b0C = pB->b0C;
-    BYTE bSet = pB->bSet;
-    DWORD dwAggro = pB->dwAggro;
-    DWORD dwTime = pB->dwTime;
-    DWORD dwID = pB->dwID;
-    pB->dwID = pA->dwID;
-    DWORD dw04 = pB->dw04;
-    pB->dw04 = pA->dw04;
-    pB->dwAggro = pA->dwAggro;
-    pB->b0C = pA->b0C;
-    pB->bSet = pA->bSet;
-    pB->dwTime = pA->dwTime;
-    pA->dw04 = dw04;
-    pA->dwID = dwID;
-    pA->dwAggro = dwAggro;
-    pA->b0C = b0C;
-    pA->bSet = bSet;
-    pA->dwTime = dwTime;
-    return pA;
+    AI_TARGET tmp;
+    tmp.CopyFrom(pB);
+    pB->CopyFrom(this);
+    CopyFrom(&tmp);
+    return this;
 }
 
 AI::CSquad* AI::CSquad::ReleasePlace(DWORD dwPlace, CTactics* pTactics)
@@ -592,7 +578,7 @@ CGObjChar* AI::CTactics::SelectTarget(BYTE bMode, DWORD dwID)
         {
             return pValid;
         }
-        AITarget_Swap(&m_aTarget[1], &m_aTarget[0]);
+        m_aTarget[1].Swap(&m_aTarget[0]);
         return pValidReserve;
     }
 
@@ -608,7 +594,7 @@ CGObjChar* AI::CTactics::SelectTarget(BYTE bMode, DWORD dwID)
         if (fCurDist <= fNewDist)
             return pValid;
         // The new one is nearer: the current one goes into reserve.
-        AITarget_Copy(&m_aTarget[1], &m_aTarget[0]);
+        m_aTarget[1].CopyFrom(&m_aTarget[0]);
     }
     AITarget_Clear(&m_aTarget[0]);
     m_aTarget[0].dwID = dwID;

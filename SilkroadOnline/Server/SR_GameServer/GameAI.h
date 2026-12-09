@@ -44,6 +44,9 @@ struct AI_TACTICS_GROUP
 {
     std::vector<RefTacticsRow*>     vecWithFlag;            // +00
     std::vector<RefTacticsRow*>     vecWithoutFlag;         // +10
+    // sub_54C1C0: a random row of one vector of the group
+    // (the only one without rand); NULL when it is empty.
+    RefTacticsRow* Pick(BYTE bWithoutFlag) const;
 };
 
 C_ASSERT(sizeof(AI_TACTICS_GROUP) == 0x20);
@@ -190,10 +193,6 @@ C_ASSERT(sizeof(AI::CRefClassFactory<AI::CAIMsg>) == 0x7C);
 
 // 0xCE1EC0: the CGameAI object (constructed by sub_54AC20, a static initializer).
 extern CGameAI g_GameAI;
-
-// sub_54C1C0 (group in eax, bWithoutFlag pushed): a random row of one vector of the group
-// (the only one without rand); NULL when it is empty.
-RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag);
 
 // sub_54AB10: the 36 obstacle directions g_avAIDirection (5 + 10 * n degrees). Returns the X
 // of the last one (left in eax).

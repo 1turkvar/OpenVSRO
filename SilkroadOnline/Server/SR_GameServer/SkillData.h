@@ -670,7 +670,7 @@ BYTE* SkillStoneData_New();
 
 // SkillAction_New (sub_5A9E60) / SkillTargetBlock_New (sub_5AA0B0): GSkillObject.h;
 // SkillPlace_New (sub_5AA270) / SkillFlight_New (sub_5AA2D0): SkillAction.h;
-// AbnormalStatus_SetIndex (sub_5AA450): GCharAbnormalStatusMgr.h.
+// sAbnormalStatus::SetIndex (sub_5AA450): GCharAbnormalStatusMgr.h.
 
 // sub_5AA600 (target ID in eax, flag in bl, skill ID in edi, block in esi; AISkill.cpp declares
 // it too): with flag 1 and a target the target (by04 0, by05 100) is appended to the targets of

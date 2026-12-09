@@ -16,9 +16,6 @@ class CGObjChar;
 
 class CMsg;
 
-// sub_5AA450 (status in eax, index in cl): index, mask and kind of the slot.
-void AbnormalStatus_SetIndex(Skill::sAbnormalStatus* pStatus, BYTE byIndex);
-
 extern const DWORD g_adwAbnormalStatusMask[32];                                    // 0xC63EC8
 
 // The arguments of CureStatus (sub_4A56C0).

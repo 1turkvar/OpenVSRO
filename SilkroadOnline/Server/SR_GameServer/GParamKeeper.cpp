@@ -186,7 +186,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
         if (nGold >= 0x7FFFFFFFFFFFFFFF)
             BSAssertFail();
         if (RefPrice::GetCurrencyTypeTable()[0] == 3 &&
-            (StorageUpdate_GetPrice(*pUpdate)).GetSilkCost())
+            ((*pUpdate).GetPrice()).GetSilkCost())
         {
             BSAssertFail();
         }

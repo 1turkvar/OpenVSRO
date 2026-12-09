@@ -28,7 +28,7 @@
 #include "SR_GameServer/EventArg.h"               // CGameWorldMgr::SpawnMonster
 #include "SR_GameServer/GEventDaemon.h"           // CEventDaemonMgr::GenerateEventDaemon
 #include "SR_GameServer/GObjMob.h"                // GetSingleton_CEventDaemonMgr
-#include "SR_GameServer/GObjPCProvidedB.h"        // DateTime_GetCurrent
+#include "SR_GameServer/GObjPCProvidedB.h"        // GS_DATETIME::GetCurrent
 #include "SR_GameServer/Object/GObjPC_MsgHandler_SpecialCommand.h"  // ED_Job
 #include "SR_ShardManager/PackedDateTime.h"       // PackedDateTime_GetLocal (game server copy 0x4F9320)
 
@@ -1094,7 +1094,7 @@ IGObj* CQEV_PANDORA_BOX_100LV::SpawnPandoraBox(GOBJ_ENTRY_POINT* pPos, IGObj* pP
 int CQEV_PANDORA_BOX_100LV::OnUseBox(IGObj* pPlayer, GOBJ_ENTRY_POINT* pPos)
 {
     GS_DATETIME now;
-    DateTime_GetCurrent(&now);
+    now.GetCurrent();
     DWORD dwPackedTime = 0;
     PackedDateTime_GetLocal(&dwPackedTime);
     IGObj* pBox = SpawnPandoraBox(pPos, pPlayer);

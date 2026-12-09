@@ -221,7 +221,7 @@ BOOL CManager_D6A9B4::AddEntry(AI_SPAWN_ENTRY* pEntry)
 }
 
 // sub_615B20
-BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight)
+BOOL AI_SPAWN_ENTRY::InitSnowman(float fWeight)
 {
     const BYTE* pRef;
     {
@@ -231,15 +231,15 @@ BOOL AISpawnEntry_InitSnowman(AI_SPAWN_ENTRY* pEntry, float fWeight)
     }
     if (!pRef)
         return BSAssertFail();
-    pEntry->fWeight = fWeight;
-    pEntry->dwEnabled = 1;
-    pEntry->dw00 = 20000;
-    pEntry->dw08 = 1;
-    *(DWORD*)&pEntry->wFixedDamage = 1;         // the WORDs +1C / +1E as one DWORD
-    pEntry->dw20 = 1;
-    pEntry->dwKind = 1;
-    *(DWORD*)&pEntry->byKind = 0;               // +18 .. +1B
-    pEntry->dwRefObjID = *(const DWORD*)(pRef + 8);
+    this->fWeight = fWeight;
+    dwEnabled = 1;
+    dw00 = 20000;
+    dw08 = 1;
+    *(DWORD*)&wFixedDamage = 1;         // the WORDs +1C / +1E as one DWORD
+    dw20 = 1;
+    dwKind = 1;
+    *(DWORD*)&byKind = 0;               // +18 .. +1B
+    dwRefObjID = *(const DWORD*)(pRef + 8);
     return TRUE;
 }
 
@@ -250,7 +250,7 @@ BOOL CManager_D6A9B4::AddSnowmanEntry(float fWeight)
     if (pEntry)
     {
         memset(pEntry, 0, sizeof(AI_SPAWN_ENTRY));
-        AISpawnEntry_InitSnowman(pEntry, fWeight);
+        pEntry->InitSnowman(fWeight);
     }
     return AddEntry(pEntry);
 }

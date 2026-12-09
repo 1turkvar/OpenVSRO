@@ -35,9 +35,9 @@ static inline SkillTargetVector& SkillTargetBlock_GetTargets(BYTE* pBlock)
 }
 
 // The radius of the area as the original loads it (an unsigned DWORD).
-static inline double SkillArea_GetRadius(const SKILL_AREA* pArea)
+inline double SKILL_AREA::GetRadius() const
 {
-    return (double)pArea->dwRadius;
+    return (double)dwRadius;
 }
 
 // The distance between two objects (RegionID::GetOffset of pTarget seen from pObj).
@@ -234,7 +234,7 @@ void CGSkillObject::Update(float fElapsed)
                 if (IsRegionNear(GObj_Cast(pTarget)))
                 {
                     double fDistance = GetDistance(GObj_Cast(pTarget));
-                    bOut = SkillArea_GetRadius(SkillData_GetArea(m_pSkill)) < fDistance;
+                    bOut = SkillData_GetArea(m_pSkill)->GetRadius() < fDistance;
                 }
                 void* pBuff = pTarget->m_SkillBlock.FindBuff(SkillData_GetID(m_pSkill), 0);
                 if (bOut)
@@ -253,7 +253,7 @@ void CGSkillObject::Update(float fElapsed)
     }
 
     SkillCells_Reserve();
-    double fRadius = SkillArea_GetRadius(SkillData_GetArea(m_pSkill));
+    double fRadius = SkillData_GetArea(m_pSkill)->GetRadius();
     CMap::CollectCells(&g_vecSkillCells, (const GOBJ_PLACE*)&m_WorldContext.m_dw08,
                      (const DWORD*)&m_WorldContext.m_wWorldID, (float)fRadius);
 
@@ -339,7 +339,7 @@ void CGSkillObject::Update(float fElapsed)
             if (bApply && IsRegionNear(GObj_Cast(pObj)))
             {
                 double fDistance = GetDistance(GObj_Cast(pObj));
-                if (SkillArea_GetRadius(SkillData_GetArea(m_pSkill)) > fDistance)
+                if (SkillData_GetArea(m_pSkill)->GetRadius() > fDistance)
                     bContinue = ApplyTo(pObj);
             }
         }
@@ -374,7 +374,7 @@ void CGSkillObject::Update(float fElapsed)
             if (bApply && IsRegionNear(GObj_Cast(pTarget)))
             {
                 double fDistance = GetDistance(GObj_Cast(pTarget));
-                if (SkillArea_GetRadius(SkillData_GetArea(m_pSkill)) > fDistance)
+                if (SkillData_GetArea(m_pSkill)->GetRadius() > fDistance)
                     bContinue = ApplyTo(pTarget);
             }
         }

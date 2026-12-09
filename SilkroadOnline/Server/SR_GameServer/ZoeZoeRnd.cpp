@@ -1586,7 +1586,7 @@ void SetStateSource(Skill::sAbnormalStatus* pStatus, CGObjChar* pAttacker, CGObj
 Skill::sAbnormalStatus* NewState(Skill::sTargetHitResult* pHit, BYTE byIndex)
 {
     Skill::sAbnormalStatus* pStatus = pHit->NewStatus();
-    AbnormalStatus_SetIndex(pStatus, byIndex);
+    pStatus->SetIndex(byIndex);
     return pStatus;
 }
 

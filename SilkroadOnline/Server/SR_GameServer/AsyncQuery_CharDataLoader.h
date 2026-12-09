@@ -112,10 +112,6 @@ BOOL DB_Select_CharCollectionBook(PCData* pData, DWORD dwCharID);
 // then the slot (CInstanceSlot slot 9) of every record by its position.
 void SlotList_ToVector(CDBRecordList* pSlots, CharData::ValueVector* pVector);
 
-// sub_44A830 (__stdcall): the same code as SlotList_ToVector for the vector of a linked storage
-// entry.
-void ItemEntry_SetSlots(PCDATA_ITEM_ENTRY* pEntry, CDBRecordList* pSlots);
-
 // ---------------------------------------------------------------------------------------------
 // Defined by GS35 (CGObjPC)
 

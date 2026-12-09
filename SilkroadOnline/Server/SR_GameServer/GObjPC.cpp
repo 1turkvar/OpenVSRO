@@ -1784,7 +1784,7 @@ void CGObjPC::SendTransform()
     CMsgStream& stream = PC_DataMsgStream();
     new (&stream) CMsgStream(pMsg);                     // sub_42C8F0
     if (m_Transform.pRefObj)
-        PCTransform_Write(&g_PCDataStream, &m_Transform);
+        m_Transform.Write(&g_PCDataStream);
     stream.Detach(pMsg);
     SendToRegion(this, pMsg);
 }
@@ -2253,20 +2253,20 @@ CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)
 
 // The count byte is written as 0 and patched at its position (the low WORD of the write
 // position) after the items.
-void PCTransform_Write(CByteStream* pStream, const PC_TRANSFORM* pTransform)
+void PC_TRANSFORM::Write(CByteStream* pStream) const
 {
-    pStream->Write<DWORD>(pTransform->pRefObj->ID);
-    WORD wTypeID = pTransform->pRefObj->TypeID;
+    pStream->Write<DWORD>(pRefObj->ID);
+    WORD wTypeID = pRefObj->TypeID;
     if (!(wTypeID & 2) || (wTypeID & 0x1C) != 4 || (wTypeID & 0x60) != 0x20)
         return;
 
-    pStream->Write<BYTE>(pTransform->by05);
+    pStream->Write<BYTE>(by05);
     WORD wCountPos = (WORD)pStream->m_nWritePos;
     BYTE byCount = 0;
     pStream->Write<BYTE>(0);
     for (int i = 0; i < 9; ++i)
     {
-        DWORD dwItem = pTransform->adwItem[i];
+        DWORD dwItem = adwItem[i];
         if (dwItem)
         {
             pStream->Write<DWORD>(dwItem);
@@ -4968,10 +4968,10 @@ WORD CGObjPC::CheckCreateCamp(DWORD* pdwOut)
 
 // Rewrite helper (LINKGAP pass 3; GObjPCProvidedB.h): CDateTime::GetCurrent (0x4B51D0) into the
 // GS_DATETIME view of the quest code.
-void DateTime_GetCurrent(GS_DATETIME* pOut)
+void GS_DATETIME::GetCurrent()
 {
     C_ASSERT(sizeof(GS_DATETIME) == sizeof(CDateTime));
-    *(CDateTime*)pOut = CDateTime::GetCurrent();
+    *(CDateTime*)this = CDateTime::GetCurrent();
 }
 
 // sub_4E4780 (player in esi, out pushed; sub_519120): busy / not alive, no camp (3), not its
@@ -5601,7 +5601,7 @@ void CGObjPC::WriteToStream(CByteStream* pStream, int nMode)
     {
         pStream->Write<BYTE>(1);
         if (m_Transform.pRefObj)
-            PCTransform_Write(pStream, &m_Transform);
+            m_Transform.Write(pStream);
     }
     else
     {
@@ -10501,7 +10501,7 @@ void CGObjChar::ApplyJobEquipMove()
         pPC->SendError(0xB034, 2);
         return;
     }
-    wResult = StorageUpdate_Post(&update);
+    wResult = update.Post();
     if (wResult != 1)
         pPC->SendError(0xB034, wResult);
 }

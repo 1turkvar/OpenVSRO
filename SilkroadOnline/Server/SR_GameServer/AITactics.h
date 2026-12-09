@@ -99,6 +99,8 @@ struct AI_TARGET
     BYTE            bSet;                   // +0D 1 when set by a new target
     WORD            w0E;                    // +0E
     DWORD           dwTime;                 // +10 the AI tick it was set
+    AI::AI_TARGET* CopyFrom(const AI::AI_TARGET* pSrc);  // 0x545550
+    AI::AI_TARGET* Swap(AI::AI_TARGET* pB);  // 0x545580
 };
 
 C_ASSERT(sizeof(AI_TARGET) == 0x14);

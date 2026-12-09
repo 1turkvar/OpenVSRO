@@ -628,7 +628,7 @@ WORD CGObjPC_COSManager::OnCOSJob(AQ_COSManipulator* pJob)
         OnHGPChanged((int)pJob->m_dwSubject, (DWORD)pJob->m_dwTarget);
         return 1;
     case COS_OP_UPDATE_RENTTIME:
-        COSItem_SendRentTime((DWORD)pJob->m_dwSubject, this, (DWORD)pJob->m_dwTarget);
+        SendRentTime((DWORD)pJob->m_dwSubject, (DWORD)pJob->m_dwTarget);
         return 1;
     case COS_OP_NAMING:
         if ((DWORD)pJob->m_nResult == 0xFFFFFFFE)
@@ -826,7 +826,7 @@ void CGObjPC_COSManager::OnHGPChanged(int nOldHGP, DWORD dwGameID)
     GObj_Cast(m_pOwner)->SendMsgToPeer(pMsg);
 }
 
-void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSID)
+void CGObjPC_COSManager::SendRentTime(DWORD dwItemID, DWORD dwCOSID)
 {
     CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (!pObj)
@@ -847,7 +847,7 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
     }
     if (pRecord->ID != (int)dwCOSID)
         BSAssertFail();
-    BYTE bySlot = pMgr->m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
+    BYTE bySlot = m_pOwner->m_Inventory.FindItemSlotFrom((CGItem*)pItem, 13);
     if (bySlot == 0xFF)
     {
         BSAssertFail();
@@ -859,7 +859,7 @@ void COSItem_SendRentTime(DWORD dwItemID, CGObjPC_COSManager* pMgr, DWORD dwCOSI
     CTimeSpan span = timeEnd - now;
     BYTE byState = pItem->GetSummonState(pRecord->State);
     // BUILD: the call was lost in restructure R4a (375c825); restored from its parent.
-    pMgr->m_pOwner->SendItemChange((CPCInventory*)&pMgr->m_pOwner->m_Inventory,
+    m_pOwner->SendItemChange((CPCInventory*)&m_pOwner->m_Inventory,
                                    bySlot, 0xC0, byState, span.m_lSpan);
 }
 

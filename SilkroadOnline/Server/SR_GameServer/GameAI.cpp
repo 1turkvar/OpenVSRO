@@ -529,23 +529,23 @@ AI_TACTICS_GROUP* CGameAI::FindTacticsGroup(DWORD dwKey)
     return it->second;
 }
 
-RefTacticsRow* TacticsGroup_Pick(const AI_TACTICS_GROUP* pGroup, BYTE bWithoutFlag)
+RefTacticsRow* AI_TACTICS_GROUP::Pick(BYTE bWithoutFlag) const
 {
-    int nWithFlag = (int)pGroup->vecWithFlag.size();
-    int nWithoutFlag = (int)pGroup->vecWithoutFlag.size();
+    int nWithFlag = (int)vecWithFlag.size();
+    int nWithoutFlag = (int)vecWithoutFlag.size();
     if (!bWithoutFlag)
     {
         if (!nWithFlag)
             return NULL;
         if (nWithFlag == 1)
-            return pGroup->vecWithFlag.at(0);
-        return pGroup->vecWithFlag.at((unsigned)(abs(rand()) % nWithFlag));
+            return vecWithFlag.at(0);
+        return vecWithFlag.at((unsigned)(abs(rand()) % nWithFlag));
     }
     if (!nWithoutFlag)
         return NULL;
     if (nWithoutFlag != 1)
-        return pGroup->vecWithoutFlag.at((unsigned)(abs(rand()) % nWithoutFlag));
-    return pGroup->vecWithoutFlag.at(0);
+        return vecWithoutFlag.at((unsigned)(abs(rand()) % nWithoutFlag));
+    return vecWithoutFlag.at(0);
 }
 
 // sub_54C0E0 (reference in eax, CGameAI in ecx, bWithoutFlag pushed): the tactics of the group
@@ -568,9 +568,9 @@ void* CGameAI::FindForRef(const RefObjCommon* pRef, int nZero)
         if (!pGroup)
             return NULL;
     }
-    RefTacticsRow* pTactics = TacticsGroup_Pick(pGroup, bWithoutFlag);
+    RefTacticsRow* pTactics = pGroup->Pick(bWithoutFlag);
     if (!pTactics)
-        return TacticsGroup_Pick(pGroup, bWithoutFlag == 0);
+        return pGroup->Pick(bWithoutFlag == 0);
     return pTactics;
 }
 

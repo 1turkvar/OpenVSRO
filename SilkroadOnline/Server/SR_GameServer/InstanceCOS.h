@@ -19,6 +19,10 @@ struct PCDATA_ITEM_ENTRY
 {
     std::vector<DWORD>  vecValue;   // +00
     CDBRecordList       listItem;   // +10 slot 4 (CInstanceItem)
+    // sub_44A830: the same code as SlotList_ToVector for the vector of a linked storage
+    // entry.
+    void SetSlots(CDBRecordList* pSlots);
+    BOOL Apply(CGItem* pItem);  // 0x4A30E0
 };
 
 C_ASSERT(sizeof(PCDATA_ITEM_ENTRY) == 0x1C);
@@ -68,7 +72,7 @@ public:
     // Former free functions (R4b, PCData placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     // sub_4316F0 (__stdcall; the chest / inventory operations, slot 39): the entry of the item's key
-    // (item slot 224) is handed to PCDataItemEntry_Apply and erased when that succeeds. FALSE when
+    // (item slot 224) is handed to PCDATA_ITEM_ENTRY::Apply and erased when that succeeds. FALSE when
     // it fails, TRUE otherwise (also without an entry).
     BOOL ApplyItemEntry(CGItem* pItem);                     // 0x4316F0
 };
@@ -108,5 +112,3 @@ void CharDataVector_Release(std::vector<CharData>* pVector);
 // ---------------------------------------------------------------------------------------------
 // Provided by the item part (CGItem)
 
-// sub_4A30E0 (item in eax, entry in ecx): FALSE on failure.
-BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry);

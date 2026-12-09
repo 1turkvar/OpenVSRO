@@ -1278,7 +1278,7 @@ void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
 }
 
 // sub_669070
-void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult, CMsg* pMsg)
+void CBattleArenaInfo::GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg)
 {
     DWORD dwReward = 0;
     CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
@@ -1287,7 +1287,7 @@ void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult,
     {
         // x87: the float rate times the unsigned GUST_Mob_Exp, stored with truncation as a
         // 64-bit integer whose low DWORD is the reward.
-        float fRate = pArena->GetRate(byResult);
+        float fRate = GetRate(byResult);
         double dExp = (double)*(const DWORD*)(pLevelData + 0x1C);     // GUST_Mob_Exp
         dwReward = (DWORD)(__int64)(fRate * dExp);
     }
@@ -1295,12 +1295,12 @@ void BattleArena_GiveReward(CGObj* pPC, CBattleArenaInfo* pArena, BYTE byResult,
     BYTE byCoins;
     if (byResult)
     {
-        if (!pArena->m_byKind || pArena->m_byKind == 1)
+        if (!m_byKind || m_byKind == 1)
             byCoins = 1;
         else
             byCoins = 2;
     }
-    else if (!pArena->m_byKind || pArena->m_byKind == 1)
+    else if (!m_byKind || m_byKind == 1)
         byCoins = 5;
     else
         byCoins = 7;
@@ -1429,19 +1429,19 @@ void CBattleArenaManager::FinishArenas(BYTE byKind)
             {
                 byValue = 1;
                 pMsg->WriteBytes(&byValue, 1);
-                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 0, pMsg);
+                pArena->GiveReward(GObj_Cast(pPC), 0, pMsg);
             }
             else if (byWinner == 0 || byWinner == 1)
             {
                 byValue = 2;
                 pMsg->WriteBytes(&byValue, 1);
-                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 1, pMsg);
+                pArena->GiveReward(GObj_Cast(pPC), 1, pMsg);
             }
             else
             {
                 byValue = 3;
                 pMsg->WriteBytes(&byValue, 1);
-                BattleArena_GiveReward(GObj_Cast(pPC), pArena, 2, pMsg);
+                pArena->GiveReward(GObj_Cast(pPC), 2, pMsg);
             }
             GObj_Cast(pPC)->SendMsgToPeer(pMsg);
         }

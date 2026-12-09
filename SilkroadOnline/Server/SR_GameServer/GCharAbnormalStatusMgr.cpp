@@ -162,7 +162,7 @@ void CGCharAbnormalStatusMgr::Init(CGObjChar* pOwner)
     for (BYTE i = 0; i < STATUS_COUNT; ++i)
     {
         sGCharAbnormalStatus& status = m_aStatus[i];
-        AbnormalStatus_SetIndex(&status, i);
+        status.SetIndex(i);
         status.byRefreshed = 0;
         status.byActive = 0;
         status.byCured = 0;

@@ -141,10 +141,6 @@ C_ASSERT(FIELD_OFFSET(CLobby, m_dw04) == 0x04);
 C_ASSERT(FIELD_OFFSET(CLobby, m_mapEntry) == 0x08);
 C_ASSERT(sizeof(CLobby) == 0x30);
 
-// sub_439190 (login data in edi, packet in esi): the login data of the 0x7802 request (+0C and
-// +0x17 are not read; the 0x110 bytes from +0x1C come before +0x18).
-void GameUserInfo_Read(GAME_USER_INFO* pInfo, CMsg* pMsg);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS34 / GS36 (CGObjPC)
 

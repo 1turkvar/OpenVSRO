@@ -1092,7 +1092,7 @@ const BYTE STORAGE_FIRST_INV_SLOT   = 13;
 
 const BYTE STORAGE_OP_COUNT         = 0x36;
 
-// The inlined tail of StorageUpdate_Post: a job that fails Init goes back to its pool (slot 3).
+// The inlined tail of STORAGE_UPDATE::Post: a job that fails Init goes back to its pool (slot 3).
 template <class T>
 WORD PostUpdaterJob(T* pJob, STORAGE_UPDATE* pUpdate)
 {
@@ -1754,12 +1754,12 @@ BOOL CGObjChar::HasInteraction(BYTE byKind)
     return m_setInteractionPerGObj.find(byKind) != m_setInteractionPerGObj.end();
 }
 
-void PCQuest_StoreQuestData(PC_QUEST_DATA_HEAD* pQuest)
+void PC_QUEST_DATA_HEAD::StoreQuestData()
 {
-    CInstanceQuest* pRecord = pQuest->pRecord;
-    pRecord->SetColumn(&InstanceQuestData::QuestData1, pQuest->nQuestData1);
-    pRecord = pQuest->pRecord;
-    pRecord->SetColumn(&InstanceQuestData::QuestData2, pQuest->nQuestData2);
+    CInstanceQuest* pRecord = this->pRecord;
+    pRecord->SetColumn(&InstanceQuestData::QuestData1, nQuestData1);
+    pRecord = this->pRecord;
+    pRecord->SetColumn(&InstanceQuestData::QuestData2, nQuestData2);
 }
 
 PFN_PC_MSG_HANDLER g_apfnPCMsgHandler[0x800];
@@ -2514,19 +2514,19 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
 // The storage updater job of the update: AQ_SlotUpdater for parameter 0 == 1, the package item
 // updater for the operations 8, 0x13, 0x18 and 0x2B, AQ_StorageUpdater otherwise. 1 when it is
 // posted, 0x1811 otherwise (an update without a player asserts).
-WORD StorageUpdate_Post(STORAGE_UPDATE* pUpdate)
+WORD STORAGE_UPDATE::Post()
 {
-    if (!pUpdate->m_pPC)
+    if (!m_pPC)
     {
         BSAssertFail();
         return STORAGE_ERR_POST_FAILED;
     }
-    if (pUpdate->m_adwParam[0] == 1)
-        return PostUpdaterJob(AQ_SlotUpdater::Alloc(), pUpdate);
-    BYTE byOperation = pUpdate->m_byOperation;
+    if (m_adwParam[0] == 1)
+        return PostUpdaterJob(AQ_SlotUpdater::Alloc(), this);
+    BYTE byOperation = m_byOperation;
     if (byOperation == 8 || byOperation == 0x13 || byOperation == 0x2B || byOperation == 0x18)
-        return PostUpdaterJob(AQ_StorageUpdaterForPacakageItem::Alloc(), pUpdate);
-    return PostUpdaterJob(AQ_StorageUpdater::Alloc(), pUpdate);
+        return PostUpdaterJob(AQ_StorageUpdaterForPacakageItem::Alloc(), this);
+    return PostUpdaterJob(AQ_StorageUpdater::Alloc(), this);
 }
 
 // dwArg1: the storage request (CMsg*). The player stops, the update is read and checked, the
@@ -2652,7 +2652,7 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
                 ApplyEquipChanges(&update, &wResult);
                 if (wResult != 1)
                     goto Error;
-                wResult = StorageUpdate_Post(&update);
+                wResult = update.Post();
                 if (wResult == 1)
                     return;
                 // The gold moved between the chest and the inventory goes back.
@@ -5396,7 +5396,7 @@ void CGObjPC::OnEventGuideReq(CMsg* pMsg)
     if (pData)
     {
         pData->nQuestData1 |= nBits;
-        PCQuest_StoreQuestData(pData);
+        pData->StoreQuestData();
         byResult = 1;
         pAck->WriteBytes(&byResult, 1);
         wLen = 8;

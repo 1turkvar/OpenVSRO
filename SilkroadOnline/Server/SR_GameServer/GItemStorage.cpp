@@ -95,7 +95,7 @@ BOOL CGItemStorage::LoadEmptyStorage(__int64 nID64)
     PCDATA_ITEM_ENTRY entry;
     entry.vecValue.erase(entry.vecValue.begin(), entry.vecValue.end());
     entry.listItem.clear();
-    if (!PCDataItemEntry_Apply((CGItem*)this, &entry))
+    if (!entry.Apply((CGItem*)this))
         return FALSE;
 
     ((CInstanceItem*)m_pRecord)->SetColumn(&InstanceItemData::Data, 0xFF);
@@ -128,18 +128,18 @@ CGStorage* CGItem::GetLinkedStorage()
 }
 
 // sub_4A30E0
-BOOL PCDataItemEntry_Apply(CGItem* pItem, PCDATA_ITEM_ENTRY* pEntry)
+BOOL PCDATA_ITEM_ENTRY::Apply(CGItem* pItem)
 {
     const RefObjItem* pRef = GItemStorage_GetRefItem(pItem);
     int nRowLimit = pRef ? pRef->Params[8].Param : 0;
-    int nValues = (int)pEntry->vecValue.size();
+    int nValues = (int)vecValue.size();
     if (nRowLimit < nValues)
     {
         BSAssertFail();
         return FALSE;
     }
     return (((CGItemStorage*)pItem)->GetStorage())->LoadItems(nRowLimit, 6, 
-                              (DWORD)pItem->m_pOwner, &pEntry->listItem, 0, 0, pEntry) != 0;
+                              (DWORD)pItem->m_pOwner, &listItem, 0, 0, this) != 0;
 }
 
 // sub_4A3150

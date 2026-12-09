@@ -392,17 +392,18 @@ BYTE* SkillFlight_New()
     return (BYTE*)pFlight;
 }
 
-// sub_5AA450: the binary leaves the status in eax (the callers ignore it).
-void AbnormalStatus_SetIndex(Skill::sAbnormalStatus* pStatus, BYTE byIndex)
+// sub_5AA450: the index, its mask (0xC63EC8) and the kind (1 for the mask bits 0x3F, 2 for
+// 0x17FEFC0, else 0).
+void Skill::sAbnormalStatus::SetIndex(BYTE byIndex)
 {
-    pStatus->byIndex = byIndex;
+    this->byIndex = byIndex;
     DWORD dwMask = g_adwAbnormalStatusMask[byIndex];
-    pStatus->dwMask = dwMask;
-    pStatus->byKind = 0;
+    this->dwMask = dwMask;
+    byKind = 0;
     if (dwMask & 0x3F)
-        pStatus->byKind = 1;
+        byKind = 1;
     else if (dwMask & 0x17FEFC0)
-        pStatus->byKind = 2;
+        byKind = 2;
 }
 
 // sub_5AA600: the binary leaves the target ID or the eax of the push_back in eax (the callers

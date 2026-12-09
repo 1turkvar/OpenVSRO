@@ -1060,11 +1060,10 @@ static TriggeredActorStep* ChinsFloor_AddPortal(CTriggeredActor* pActor, const c
 
 // The "Initialize" command of each actor name, in order (operator new 0x38; a failed new
 // queues NULL, which PushCommand asserts).
-static void ChinsFloor_PushInitialize(CTriggeredActorMgr* pMgr, const char* const* ppszActor,
-                                      int nCount)
+void CTriggeredActorMgr::PushInitialize(const char* const* ppszActor, int nCount)
 {
     for (int i = 0; i < nCount; ++i)
-        pMgr->PushCommand(new TriggeredActorCommand("Initialize", ppszActor[i]));
+        PushCommand(new TriggeredActorCommand("Initialize", ppszActor[i]));
 }
 
 // CGameWorld_Chins_Floor5::vf47 (0x5EF090): the four guardians (east, south, west, north, one
@@ -1166,7 +1165,7 @@ BYTE CGameWorld_Chins_Floor5::CheckWorldLayer(const WORD* pwWorldLayer)
     static const char* const s_aStart[4] = {
         "Chins_Floor5_East", "Chins_Floor5_West", "Chins_Floor5_North", "Chins_Floor5_South",
     };
-    ChinsFloor_PushInitialize(pMgr, s_aStart, 4);
+    pMgr->PushInitialize(s_aStart, 4);
     return 1;
 }
 
@@ -1274,7 +1273,7 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
     static const char* const s_aStart[4] = {
         "Chins_Floor6_East", "Chins_Floor6_West", "Chins_Floor6_North", "Chins_Floor6_South",
     };
-    ChinsFloor_PushInitialize(pMgr, s_aStart, 4);
+    pMgr->PushInitialize(s_aStart, 4);
     return 1;
 }
 

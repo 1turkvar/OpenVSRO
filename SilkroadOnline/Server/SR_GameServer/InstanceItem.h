@@ -80,6 +80,8 @@ struct STORAGE_UPDATE
     DWORD               m_dw114;        // +114
     DWORD               m_dw118;        // +118
     std::string         m_str11C;       // +11C
+    WORD Post();
+    const RefPrice& GetPrice() const;
 };
 
 C_ASSERT(FIELD_OFFSET(STORAGE_UPDATE, m_vecSub) == 0x18);

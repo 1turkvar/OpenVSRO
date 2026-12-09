@@ -152,10 +152,6 @@ extern CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperF
 
 // sub_4D8BF0 (CGObjCOS_Pet::vf386, CGObjPC::vf386): Msg_ReadStorageUpdate, GObjPC.h.
 
-// sub_50FA50 (update in edi; CGObjPC::vf386, sub_4F0C90): the storage updater job of the
-// update; 1 when it is posted (GObjPC_StorageOp.cpp).
-WORD StorageUpdate_Post(STORAGE_UPDATE* pUpdate);
-
 // GS67: sub_5BDC80 is CParty::NotifyPickedItem (Party.h).
 
 // GS35 / GS36: sub_4FC320 (a pet of the player that can take the item):
