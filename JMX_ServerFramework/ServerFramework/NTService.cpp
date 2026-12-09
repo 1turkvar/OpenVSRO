@@ -48,8 +48,6 @@ BOOL NTService_SetStatus(SERVICE_STATUS_HANDLE hStatus, DWORD dwState)
     return SetServiceStatus(hStatus, &g_ServiceStatus);
 }
 
-// BUG(FWAPP-015): CServerApp::PostQuit posts WM_CLOSE here too (bIOCPMode is never set), so a quit
-// request of the application does not end the service loop.
 void WINAPI NTService_ServiceMain(DWORD, LPSTR*)
 {
     if (!g_pServerApp)
@@ -89,6 +87,7 @@ void WINAPI NTService_ServiceMain(DWORD, LPSTR*)
         return;
     }
     g_hServerIOCP = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 0);
+    g_ServerGlobals.bIOCPMode = TRUE;       // ServerApp_PostQuit posts to the port
     if (!NTService_SetStatus(hStatus, SERVICE_RUNNING))
     {
         NTService_ReportEvent(0x2000000, "SetServiceState Error : START_RUNNING");
@@ -190,8 +189,6 @@ static int InstallService(const char* pszAccount, const char* pszPassword)
     return 1;
 }
 
-// BUG(FWAPP-016): a failed DeleteService leaks both handles, and the successful uninstall
-// returns -1 like the failures.
 static int UninstallService()
 {
     SC_HANDLE hManager = OpenSCManagerA(NULL, NULL, SC_MANAGER_ALL_ACCESS);
@@ -225,13 +222,16 @@ static int UninstallService()
                              GetLastError()))
         {
             BSAssertFail();
-            return -1;
+            szText[0] = 0;
         }
+        CloseServiceHandle(hService);
+        CloseServiceHandle(hManager);
         return ServiceMessage(szText);
     }
     CloseServiceHandle(hService);
     CloseServiceHandle(hManager);
-    return ServiceMessage("service uninstalled successfully");
+    MessageBoxA(NULL, "service uninstalled successfully", g_ServerGlobals.szServiceName, 0);
+    return 1;
 }
 
 int NTService_HandleCommandLine()

@@ -45,13 +45,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |
 | [FWAPP-003](FWAPP-003.md) | Server app | wrong | Private-address test compares bit subsets instead of prefixes |
-| [FWAPP-010](FWAPP-010.md) | Server app | crash | The frame window pointer dangles when the window cannot be created |
 | [FWAPP-011](FWAPP-011.md) | Server app | wrong | The patch-file directory is formatted but never appended |
-| [FWAPP-012](FWAPP-012.md) | Server app | crash | The file-transfer error log passes a `std::string` object for `%s` |
-| [FWAPP-013](FWAPP-013.md) | Server app | crash | The service name is copied with a 256-character limit into 64 bytes |
-| [FWAPP-014](FWAPP-014.md) | Server app | minor | A second instance writes its startup error file to the drive root |
-| [FWAPP-015](FWAPP-015.md) | Server app | wrong | The quit request never reaches the console and service loops |
-| [FWAPP-016](FWAPP-016.md) | Server app | minor | Service uninstall leaks handles and always reports failure |
 | [FWDATA-001](FWDATA-001.md) | Server data | minor | The second route map is freed only when it is already empty |
 | [FWDATA-002](FWDATA-002.md) | Server data | minor | Status broadcasts go to session 0 for notify bodies that are not connected |
 | [FWDATA-003](FWDATA-003.md) | Server data | minor | A duplicate privileged-IP group leaks its address set |
