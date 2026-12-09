@@ -40,7 +40,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [CL-0967](CL-0967.md) | sro_client CClientMsg | minor | ReleaseMessageStream returns an uninitialized value for a null stream |
 | [CL-0968](CL-0968.md) | sro_client CClientMsg | minor | Destructor drains the receive list only; streams left in the send list leak |
 | [DB-005](DB-005.md) | Database | wrong | Delete by key executes only the WHERE clause |
-| [DL-001](DL-001.md) | DownloadServer | minor | An empty patch relay names its directory from uninitialised bytes |
 | [DL-002](DL-002.md) | DownloadServer | wrong | `USER_LIMIT` counts every engine session, server connections included |
 | [FM-001](FM-001.md) | FarmManager (2007 framework) | wrong | A refused second cord session is still treated as established; patch data dropped and handshake replies sent to the closed session |
 | [FM-002](FM-002.md) | FarmManager (2007 framework) | wrong | Without a cord, the 0x6005 query lists every body the server cannot reach |

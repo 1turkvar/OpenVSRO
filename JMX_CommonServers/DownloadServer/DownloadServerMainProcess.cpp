@@ -112,8 +112,8 @@ void CDownloadServerMainProcess::OnMsg_A306(CMsg*, DWORD, DWORD, CMassiveMsg* pM
 // 0x6305 (massive) {WORD n, n * MODULE_VERSION_FILE}: the patch files replace the module
 // version data, 0xA305 {1} answers, then the files are fetched from the sending session into
 // the directory "<module ID>_<byte 9>" of the last record.
-// BUG(DL-001): without records the directory name comes from uninitialised bytes (the fetch
-// then asserts and does not start).
+// Without records there is nothing to fetch (the original built the directory name from
+// uninitialised bytes and the fetch asserted).
 void CDownloadServerMainProcess::OnMsg_6305(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
 {
     ModuleVersion_FreeAllData();
@@ -140,6 +140,11 @@ void CDownloadServerMainProcess::OnMsg_6305(CMsg*, DWORD, DWORD, CMassiveMsg* pM
     pReply->WriteBytes(&byResult, 1);
     g_pBSNet->SendMsg(pMassive->m_dw36, pReply);
     g_pBSNet->ReleaseMsg(pReply);
+    if (!wCount)
+    {
+        LogPrintf(0, "start patch relay : 0 files, nothing to fetch");
+        return;
+    }
 
     char szSubDir[MAX_PATH];
     if (FAILED(StringCchPrintfA(szSubDir, MAX_PATH, "%d_%d", byModuleID, by9)))
