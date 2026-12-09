@@ -109,8 +109,8 @@ BOOL CThreadControl::Stop()
     if (m_desc.pJob)
         m_desc.pJob->SignalStop();
     Close();
-    // BUG(THREAD-002): m_desc.pJob is dereferenced without the NULL check used above.
-    BS_THREAD_TRACE(m_desc.pJob->GetRuntimeClass()->m_lpszClassName);
+    if (m_desc.pJob)
+        BS_THREAD_TRACE(m_desc.pJob->GetRuntimeClass()->m_lpszClassName);
     m_desc.pJob = NULL;
     return TRUE;
 }
@@ -267,8 +267,8 @@ BOOL CThreadManager::CreateThreads(THREAD_AFFINITY* pAffinity, int nCount, DWORD
             int nRange = pAffinity->nMaxCPU - pAffinity->nMinCPU + 1;
             int nIdeal;
             if (pAffinity->bRandom)
-                // BUG(THREAD-003): nRange is 0 or negative when nMaxCPU < nMinCPU.
-                nIdeal = rand() % nRange + pAffinity->nMinCPU;
+                // Reversed bounds (nRange 0 or below) take no ideal processor.
+                nIdeal = nRange > 0 ? rand() % nRange + pAffinity->nMinCPU : -1;
             else if (nCPU < 0)
                 nIdeal = 0;
             else
@@ -321,15 +321,29 @@ BOOL CThreadManager::ResumeThreads(CTask* pOwner)
     return ForEachThread(pOwner, &CThreadManager::ResumeOne);
 }
 
-// BUG(THREAD-004): stopped threads stay in m_mapThreads until the manager is destroyed.
+// The stopped threads are deleted (the original kept them until the manager was destroyed).
 BOOL CThreadManager::StopThreads(CTask* pOwner)
 {
-    return ForEachThread(pOwner, &CThreadManager::StopOne);
+    CSingleLockBS lock(&m_cs, TRUE);
+    for (ThreadMap::iterator it = m_mapThreads.begin(); it != m_mapThreads.end();)
+    {
+        CThreadControl* pThread = it->second;
+        if (pThread->m_desc.pOwner != pOwner)
+        {
+            ++it;
+            continue;
+        }
+        if (!StopOne(pThread))
+            BS_THREAD_TRACE(pThread);
+        m_mapThreads.erase(it++);
+        delete pThread;
+    }
+    return TRUE;
 }
 
-// Entered from the thunk with (this, argument) on the stack. The original jumps straight into
-// Run, so the thread's return value is whatever Run left in eax; Run returns nothing here and
-// the value is 0.
+// Entered from StartProc (the original: from the thunk) with (this, argument). The original
+// jumps straight into Run, so the thread's return value is whatever Run left in eax; Run
+// returns nothing here and the value is 0.
 unsigned __stdcall CSimpleThread::ThunkProc(CSimpleThread* pThis, void* pArg)
 {
     pThis->Run(pArg);

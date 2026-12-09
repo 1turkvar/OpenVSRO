@@ -9,9 +9,28 @@ CSimpleThread::CSimpleThread()
     m_hThread = NULL;
     m_dwThreadID = 0;
     m_bSuspended = TRUE;
-    // BUG(THREAD-001): the thunk is code in the object's (heap) memory; with DEP enforced the
-    // new thread faults on its first instruction.
+    // The original starts the thread through a thunk written into the object (heap memory, which
+    // faults under DEP); here StartProc gets the object and the argument instead, the thunk
+    // bytes stay unused.
     InitThunk((DWORD_PTR)ThunkProc, this);
+}
+
+namespace
+{
+
+struct SIMPLE_THREAD_START
+{
+    CSimpleThread*  pThis;
+    void*           pArg;
+};
+
+} // namespace
+
+unsigned __stdcall CSimpleThread::StartProc(void* pParam)
+{
+    SIMPLE_THREAD_START start = *(SIMPLE_THREAD_START*)pParam;
+    delete (SIMPLE_THREAD_START*)pParam;
+    return ThunkProc(start.pThis, start.pArg);
 }
 
 CSimpleThread::~CSimpleThread()
@@ -28,11 +47,16 @@ BOOL CSimpleThread::Create(void* pArg, unsigned nStackSize, int nPriority)
     if (m_hThread)
         return TRUE;
 
-    m_hThread = (HANDLE)_beginthreadex(NULL, nStackSize,
-                                       (unsigned (__stdcall*)(void*))GetCodeAddress(), pArg,
-                                       CREATE_SUSPENDED, &m_dwThreadID);
+    SIMPLE_THREAD_START* pStart = new SIMPLE_THREAD_START;
+    pStart->pThis = this;
+    pStart->pArg = pArg;
+    m_hThread = (HANDLE)_beginthreadex(NULL, nStackSize, StartProc, pStart, CREATE_SUSPENDED,
+                                       &m_dwThreadID);
     if (!m_hThread)
+    {
+        delete pStart;
         return FALSE;
+    }
 
     SetThreadPriority(m_hThread, nPriority);
     return TRUE;

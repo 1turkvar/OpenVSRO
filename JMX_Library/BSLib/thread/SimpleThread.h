@@ -34,7 +34,8 @@ public:
 };
 #pragma pack(pop)
 
-// Thread object whose thread procedure is a per-object thunk calling the virtual Run.
+// Thread object whose thread procedure calls the virtual Run (the original: through a per-object
+// thunk; the thunk bytes are kept for the layout).
 // Threads are always created suspended; m_bSuspended mirrors that.
 class CSimpleThread : public CAuxStdThunk<CSimpleThread>
 {
@@ -52,6 +53,8 @@ public:
 
 protected:
     static unsigned __stdcall ThunkProc(CSimpleThread* pThis, void* pArg);
+    // The thread procedure: the object and the argument come in a heap block it frees.
+    static unsigned __stdcall StartProc(void* pParam);
 
 public:
     HANDLE   m_hThread;         // +14

@@ -17,8 +17,8 @@ CTask::~CTask()
     // BUG(THREAD-005): the thread manager is cleared before StopThreads, so StopThreads does
     // nothing and the job below is deleted while its worker threads may still run.
     m_pThreadManager = NULL;
-    // BUG(THREAD-006): no NULL check; a task whose queue was never created crashes here.
-    m_pQueue->Stop();
+    if (m_pQueue)       // a task whose queue was never created
+        m_pQueue->Stop();
     if (m_desc.pJob)
         m_desc.pJob->SignalStop();
     StopThreads();
@@ -117,7 +117,10 @@ void CTaskManager::DeleteAllTasks()
 void CTaskManager::StopAllQueues()
 {
     for (TaskMap::iterator it = m_mapTasks.begin(); it != m_mapTasks.end(); ++it)
-        it->second->m_pQueue->Stop();     // BUG(THREAD-006): no NULL checks
+    {
+        if (it->second && it->second->m_pQueue)
+            it->second->m_pQueue->Stop();
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
