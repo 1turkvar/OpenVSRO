@@ -373,18 +373,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2691](GS-2691.md) | SR_GameServer guild | minor | Guild vote notification leaks its packet for an unknown kind |
 | [GS-2692](GS-2692.md) | SR_GameServer messenger | minor | Memo whose delete statement fails leaves the list and leaks |
 | [GS-2712](GS-2712.md) | SR_GameServer trigger | minor | Monster kill condition runs the base set-up twice and leaks parameter copies |
-| [GS-2713](GS-2713.md) | SR_GameServer timed job | minor | Item time limit start releases or sends a NULL packet |
 | [GS-2730](GS-2730.md) | SR_GameServer shop | wrong | Goods list cached per _RefShop ID is shared between shop groups and emptied by any shop |
 | [GS-2731](GS-2731.md) | SR_GameServer shop | wrong | Yearly stock period rebuilt with the day of the month as the hour |
 | [GS-2732](GS-2732.md) | SR_GameServer shop | minor | Failed rent info frees the item record into table 0x34 and leaks the item copy |
 | [GS-2733](GS-2733.md) | SR_GameServer shop | minor | Gold reason of a shop purchase has uninitialised upper bytes |
 | [GS-2770](GS-2770.md) | SR_GameServer nav mesh | minor | Cell side values accepted up to a fourth entry, written into the cached triangle |
 | [GS-2790](GS-2790.md) | SR_GameServer training camp | minor | Manager Clear / Reload empty the camp map without deleting the camps |
-| [GS-2810](GS-2810.md) | SR_GameServer siege | crash | Fortress info writer copies the name of an owner guild that may be NULL |
 | [GS-2811](GS-2811.md) | SR_GameServer triggered actor | minor | Actor destructor drops the queued trigger data without deleting them |
 | [GS-2812](GS-2812.md) | SR_GameServer triggered actor | minor | Message sender keeps (leaks) its message when the player is offline |
 | [GS-2830](GS-2830.md) | SR_GameServer shop | minor | Package item build leaks the record of a scrap item that fails the pet scroll check |
-| [GS-2910](GS-2910.md) | SR_GameServer guild vote | crash | A refused ballot goes back to its pool but stays in the vote's ballot map |
 | [GS-2911](GS-2911.md) | SR_GameServer guild vote | minor | The end of a vote of an unknown guild removes the vote twice |
 | [GS-2930](GS-2930.md) | SR_GameServer item drop | wrong | The magic options of an assigned monster drop all go into the same parameter slot |
 | [GS-2931](GS-2931.md) | SR_GameServer schedule | minor | The running copy of an ended game schedule job deletes its own NULL instance and leaks |

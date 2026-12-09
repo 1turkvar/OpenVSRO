@@ -250,8 +250,8 @@ void CSiegeFortress::WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID, DWORD*
     if (dwOwnerID)
     {
         pGuild = GetSingleton_CGuildManager()->FindGuild(dwOwnerID);
-        // BUG(GS-2810): the guild is not checked; an owner ID without a loaded guild crashes.
-        pGuild->GetName(strGuildName);                                  // sub_5D0E60
+        if (pGuild)                                                     // else an empty name
+            pGuild->GetName(strGuildName);                              // sub_5D0E60
     }
     pStream->Write<DWORD>((DWORD)AssertedRecord(m_pRecord)->FortressID);
     pStream->WriteString(strGuildName.c_str());

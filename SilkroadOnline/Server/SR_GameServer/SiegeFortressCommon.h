@@ -519,8 +519,8 @@ public:
     // player is 4; else *pwError 0x7C07 (another guild) / 0x7C06.
     BOOL CheckGuildMember(CGObjPC* pPC, WORD* pwError);
     // sub_61D540 (__thiscall; the fortress info writer of CSiegeFortressMgr::WriteGuildInfo):
-    // FortressID, the name of the owner guild (TempGuildID when set, else GuildID), the owner
-    // ID; for a known guild the master's name, the Introduction, the guild's CurCrestRev, the
+    // FortressID, the name of the owner guild (TempGuildID when set, else GuildID; empty for a
+    // guild not loaded here), the owner ID; for a known guild the master's name, the Introduction, the guild's CurCrestRev, the
     // alliance ID and its CurCrestRev (0, 0 without an alliance), else two empty strings and
     // three zero DWORDs. Then slot 41 / 42 and 44 / 45 of the fortress world (BYTE 0, or BYTE
     // 1 and the DWORD). With a guild ID: *pdwOut takes the FortressID when the guild owns the

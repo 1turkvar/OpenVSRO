@@ -301,9 +301,7 @@ void CVote::ClearResults()
     m_mapResult.clear();
 }
 
-// sub_5E7A70
-// BUG(GS-2910): on the failure path the ballot goes back to its pool while the vote's map
-// still holds it (an existing ballot or the one just inserted): a dangling pointer.
+// sub_5E7A70. On the failure path the ballot stays in the vote's map (ClearResults frees it).
 BOOL CVote::OnBallot(DWORD dwCharID, BYTE byChoice)
 {
     BYTE byOldChoice = 0xFF;
@@ -337,7 +335,6 @@ BOOL CVote::OnBallot(DWORD dwCharID, BYTE byChoice)
     if (!pGuild)
     {
         BSAssertFail();
-        CVoteResult::FreePtr(pResult);
         return FALSE;
     }
     if (byChoice >= m_vecTally.size())

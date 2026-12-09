@@ -109,7 +109,6 @@ BOOL CTJ_NoneSkillExpDateJob::Start()
         m_bActive = 0;
         return TRUE;
     }
-    // BUG(GS-2713): a NULL packet is released or sent below.
     CMsg* pMsg = m_pPeer->AllocMsg(MSG_NONE_SKILL_EXP_START);
     if (pMsg)
     {
@@ -123,11 +122,13 @@ BOOL CTJ_NoneSkillExpDateJob::Start()
     if (GetRecord()->GetJobID())
     {
         BSAssertFail();
-        g_pBSNet->ReleaseMsg(pMsg);
+        if (pMsg)
+            g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     m_dwInterval = 3600;
     m_bActive = 1;
-    m_pPeer->SendMsg(pMsg);
+    if (pMsg)
+        m_pPeer->SendMsg(pMsg);
     return TRUE;
 }

@@ -55,7 +55,7 @@ public:
     // (asserted: an empty old tally, a full new one; at() on both). For a master vote (kind 0)
     // of a known guild (m_dw10) the guild's local members get 0x3908 {4, vote ID, old choice
     // (0xFF for a new ballot), choice, its tally} (a choice outside the tally is asserted).
-    // Otherwise an assert and the ballot goes back to its pool. See BUG(GS-2910).
+    // Otherwise an assert (the ballot stays in the map).
     BOOL OnBallot(DWORD dwCharID, BYTE byChoice);
 
     // sub_5E7580 (vote in eax, CharID pushed; sub_5E7A70): the ballot of the CharID, NULL

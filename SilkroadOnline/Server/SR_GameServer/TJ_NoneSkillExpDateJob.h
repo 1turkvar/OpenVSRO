@@ -27,7 +27,7 @@ public:
     // CTJ_NoneSkillExpDateJob::vf12 (0x6515A0): m_fTick 0; past the TimeToKeep m_bActive 0
     // (1). Else 0x3209 {JobID, the seconds left, Data1}; a JobID other than 0 asserts and the
     // packet is released unsent (0), JobID 0 sets m_dwInterval 3600 and m_bActive 1 and sends
-    // it (1). The packet is not checked for NULL there.
+    // it (1). Without a packet only the states change.
     virtual BOOL Start();                                                   // 12
 
     // sub_6517F0 (__stdcall job): the seconds from now to the TimeToKeep, 0 when it is not in
