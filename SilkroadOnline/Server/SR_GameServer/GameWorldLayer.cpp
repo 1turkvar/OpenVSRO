@@ -1,62 +1,16 @@
 #include "SR_GameServer/GameWorldLayer.h"
 
-#include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameEventArg.h"
-#include <hash_map>
-#include <map>
-#include "BSLib/BSDebug.h"
-#include "BSNet/IBSNet.h"
-#include "BSNet/Msg.h"
-#include "BSNet/NetEngineLog.h"
-#include "Common/Framework/MassiveMsg.h"     // g_pBSNet
-#include "ServerFramework/ServerDataExtern.h"   // LogPrintf
-#include "ServerCommon/InstanceRecords.h"   // InstanceRecord_IsCOSTypeID4_3or4
-#include "ServerCommon/RefDataObj.h"
 #include "SR_GameServer/GameExtern.h"          // g_wGameServerIndex
 #include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
-#include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CMap
-#include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GameWorldExtern.h"     // g_pRegionManager, CGObj::GetPlace
-#include "SR_GameServer/GItem.h"               // CMap::FitPlace
-#include "SR_GameServer/GObj.h"
-#include "SR_GameServer/WorldLayerObjContainer.h"
-#include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/GObjPC.h"             // m_WorldContext
-#include "NavMesh_new/RegionManagerBody.h"
-#include <string>
-#include <vector>
 #include "ServerCommon/RefDataTeleport.h"           // RefTeleportLinkedEvent
-#include "ServerCommon/ReferenceData.h"             // RefRegionRow
 #include "ServerCommon/ShardDB.h"                   // GetSingleton_CShardDB
-#include "SR_GameServer/GObjChar.h"                    // DBTable_ReleaseRecord
-#include "SR_GameServer/OpenMarketAgent.h"                  // CGame::RemoveObject
 #include "SR_GameServer/Region.h"
 #include "SR_GameServer/WorldMap.h"
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/MainProcess.h"
-#include "ServerCommon/PoolObject.h"
 #include "SR_GameServer/GameTriggerAction.h"   // CGameTrigger, CGameTriggerVariable
-#include "SR_GameServer/MapFind.h"
-#include "SR_GameServer/OverlappedJobMgr.h"
-#include "SR_GameServer/Transaction.h"            // trs_sm_gameworldjob
-#include "SR_GameServer/AsyncQuery.h"             // AQ_GameWorld
-#include "SR_GameServer/GObjStruct.h"             // CGObjStruct::SetStructInfo
-#include "SR_GameServer/BoxOffice.h"              // CWicket
-#include "SR_GameServer/SiegeFortressMgr.h"       // CSiegeFortressMgr::CloseDungeon
-#include "SR_GameServer/GameWorld_Siege.h"        // CGameWorld_Siege::GetFortress
-#include "SR_GameServer/QuestManager.h"           // Quest::CQuestManager::OnQuestDataJob
-#include "ServerFramework/ServerApp.h"            // CServerApp::SetServerState
-#include "ServerFramework/ServerBody.h"           // g_pSelfBody
-#include "ServerFramework/ServerFramework.h"      // g_pServerApp
-#include "SR_GameServer/BattleArenaContextController.h" // CDefaultWorldContextController
-#include "SR_GameServer/FlagWorldContextController.h"
-#include "SR_GameServer/SiegeWorldContextController.h"
-#include "SR_GameServer/InstanceWorldContextController.h"
-#include "SR_GameServer/GameWorld_Normalize_A.h"
-#include "SR_GameServer/EventHandlers.h"        // CReferenceData::GetParamString
-#include "SR_GameServer/PublicInstance.h"         // CPublicInstanceWorldMgr::Create
-#include "BSLib/DB/Database.h"
-#include "SR_GameServer/GObjExtern.h"          // CReferenceData::GetLevelData
 
 // The members of CGameWorldLayer (GameWorldLayer.h).
 
