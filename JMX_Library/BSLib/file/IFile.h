@@ -81,7 +81,7 @@ public:
     const std::string& GetPath() const { return m_strPath; }
 
     // Registers the context with position 0; FILE_ERR_ALREADY_OPENED_BY_USER if present. Also
-    // called by the session file transfer (FileTransfer_Finish, context 0).
+    // called by the session file transfer (CSession::FinishTransfer, context 0).
     int AddUser(DWORD dwContext);
 
 protected:

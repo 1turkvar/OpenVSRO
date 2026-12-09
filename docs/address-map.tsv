@@ -601,10 +601,10 @@ GatewayServer	0x492750	Session_BeginFileSendTransfer	CSession::BeginFileTransfer
 GatewayServer	0x492850	CSession::SendFile	CSession::SendFile
 GatewayServer	0x4929d0	CSession::OpenSendFile	CSession::OpenTransferFile
 GatewayServer	0x492aa0	CreateDirectoryTreeForPath	CreateDirectoryTreeForPath
-GatewayServer	0x492c40	FileTransfer_AccumulateSent	FileTransfer_AccumulateSent
+GatewayServer	0x492c40	FileTransfer_AccumulateSent	CSession::AddSent
 GatewayServer	0x492c60	FileTransfer_GetPercent	CSession::GetTransferPercent
 GatewayServer	0x492c90	FileTransfer_AddReceived	CSession::AddReceived
-GatewayServer	0x492ce0	FileTransfer_Finish	FileTransfer_Finish
+GatewayServer	0x492ce0	FileTransfer_Finish	CSession::FinishTransfer
 GatewayServer	0x492d40	CFileSystem::CloseFile_wrap	CSession::CloseTransferFile
 GatewayServer	0x492d70	CSession::SendMsg	CSession::SendMsg
 GatewayServer	0x492de0	CClassLink_CSession::dtor	CClassLink<T>::~CClassLink
@@ -2468,7 +2468,7 @@ SR_ShardManager	0x6df7f0	CStringCheck::ContainsForbiddenChar	CStringCheck::AreCh
 SR_ShardManager	0x6df850	CStringCheck::ContainsFilteredSubstring	CStringCheck::ContainsForbiddenPart
 SR_ShardManager	0x6df970	CStringCheck::ContainsFilteredWord	CStringCheck::ContainsForbiddenWord
 SR_ShardManager	0x6dfa00	CStringCheck::LoadFromFile	CStringCheck::LoadFromFile
-SR_ShardManager	0x6e1760	CStringProcess::AddSeparator	StringSeparators_Add
+SR_ShardManager	0x6e1760	CStringProcess::AddSeparator	STRING_SEPARATORS::Add
 SR_ShardManager	0x6e17a0	CStringProcess::ctor	CStringLineReader::CStringLineReader
 SR_ShardManager	0x6e1810	CStringProcess::InitToken	CStringProcess::CStringProcess
 SR_ShardManager	0x6e1860	StringCheck_IsBlankChar	CStringProcess::IsBlank

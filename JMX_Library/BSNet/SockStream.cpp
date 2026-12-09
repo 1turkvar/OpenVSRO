@@ -257,7 +257,7 @@ DWORD CSockStream::GetOwnerSessionID()
     CSingleLockBS lock(&m_cs, TRUE);
     if (!m_pSession)
         return 0;
-    return Session_GetID(m_pSession);
+    return m_pSession->m_dwID;
 }
 
 BOOL CSockStream::Connect(const sockaddr* pBindAddr, const sockaddr* pAddr)
@@ -401,7 +401,7 @@ BOOL CSockStream::SendHandshakeRequest(SECURITY_HANDSHAKE_PARAM* pParam)
 // the original.
 int CSockStream::EncodeOutgoingPacket(CMsg** ppMsg)
 {
-    if (Session_GetDword14(m_pSession) == 1)
+    if (m_pSession->m_bTrusted == 1)
         return 0;
 
     CMsg* pMsg = *ppMsg;
@@ -479,7 +479,7 @@ int CSockStream::DecodeRecvPacket(WORD* pwSize)
     CMsg* pMsg = m_pRecvMsg;
     WORD wSizeField = *pMsg->m_pSize;
     *pwSize = wSizeField & MSG_SIZE_MASK;
-    if (Session_GetDword14(m_pSession) == 1)
+    if (m_pSession->m_bTrusted == 1)
         return 0;
 
     WORD wEncrypted = wSizeField >> 15;
@@ -750,7 +750,7 @@ int CSockStream::OnFileSent(LPOVERLAPPED pOverlapped, DWORD dwBytes)
         return SOCK_ERR_NULL;
     }
 
-    IFile* pFile = Session_GetWorkingFile(pSession);
+    IFile* pFile = pSession->m_pFile;
     if (!pFile)
     {
         // "... the session's WorkingFile is NULL"
@@ -760,9 +760,9 @@ int CSockStream::OnFileSent(LPOVERLAPPED pOverlapped, DWORD dwBytes)
     }
 
     DWORD dwData = dwBytes ? dwBytes - MSG_HEADER_SIZE : 0;
-    if (FileTransfer_AccumulateSent(pSession, dwData) == TRUE)
+    if (pSession->AddSent(dwData) == TRUE)
     {
-        FileTransfer_Finish(pSession, 1);
+        pSession->FinishTransfer(1);
         return 0;
     }
 

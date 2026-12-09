@@ -96,6 +96,13 @@ public:
     static CTask* FindTask(DWORD dwTaskID);
     // Session_PostEvent_wrap (0x4924e0): SESSION_EVENT_HANDSHAKED.
     void PostHandshakeEvent();
+    // FileTransfer_AccumulateSent (0x492C40): adds dwBytes to the bytes sent; TRUE when the
+    // whole file was sent.
+    BOOL AddSent(DWORD dwBytes);
+    // FileTransfer_Finish (0x492CE0): ends the transfer: nResult != 0 keeps the file registered
+    // (context 0), closes it and posts SESSION_EVENT_FILE_DONE; otherwise closes it and posts
+    // SESSION_EVENT_FILE_FAILED.
+    void FinishTransfer(int nResult);
 };
 
 C_ASSERT(sizeof(CClassLink<CSession>) == 0x10);
@@ -107,27 +114,6 @@ C_ASSERT(FIELD_OFFSET(CSession, m_pSocket) == 0x28);
 C_ASSERT(FIELD_OFFSET(CSession, m_cs) == 0x2C);
 C_ASSERT(sizeof(CSession) == 0x68);
 
-// Adds dwBytes to the bytes sent; TRUE when the whole file was sent.
-BOOL FileTransfer_AccumulateSent(CSession* pSession, DWORD dwBytes);
-// Ends the transfer: nResult != 0 keeps the file registered (context 0), closes it and posts
-// SESSION_EVENT_FILE_DONE; otherwise closes it and posts SESSION_EVENT_FILE_FAILED.
-void FileTransfer_Finish(CSession* pSession, int nResult);
-
 // Creates every directory of the path's directory part. Always TRUE.
 BOOL CreateDirectoryTreeForPath(const std::string& strPath);
 
-// CSession fields the sockets read (they also work on objects with the same layout).
-inline BOOL Session_GetDword14(CSession* pSession)
-{
-    return pSession->m_bTrusted;
-}
-
-inline DWORD Session_GetID(CSession* pSession)
-{
-    return pSession->m_dwID;
-}
-
-inline IFile* Session_GetWorkingFile(CSession* pSession)
-{
-    return pSession->m_pFile;
-}

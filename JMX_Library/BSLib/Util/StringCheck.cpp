@@ -12,22 +12,23 @@
 // Separators and CStringProcess
 
 #ifndef SRO_CLIENT
-bool StringSeparators_Add(STRING_SEPARATORS* pSeparators, char ch)
+// 0x6e1760
+bool STRING_SEPARATORS::Add(char ch)
 {
-    int nCount = pSeparators->nCount;
-    if (nCount >= 100)
+    int nUsed = nCount;
+    if (nUsed >= 100)
         return false;
-    for (int i = 0; i < nCount; ++i)
+    for (int i = 0; i < nUsed; ++i)
     {
-        if (pSeparators->szChar[i] == ch)
+        if (szChar[i] == ch)
         {
-            pSeparators->chLast = ch;
+            chLast = ch;
             return false;
         }
     }
-    pSeparators->szChar[nCount] = ch;
-    pSeparators->byInclude[pSeparators->nCount] = 0;
-    ++pSeparators->nCount;
+    szChar[nUsed] = ch;
+    byInclude[nCount] = 0;
+    ++nCount;
     return true;
 }
 #endif
@@ -1175,9 +1176,9 @@ BOOL CStringCheck::LoadFromFile(const char* pszFile)
     STRING_SEPARATORS separators;
     separators.chLast = 0;
     separators.nCount = 0;
-    StringSeparators_Add(&separators, 0);
-    StringSeparators_Add(&separators, '\t');
-    StringSeparators_Add(&separators, '\r');
+    separators.Add(0);
+    separators.Add('\t');
+    separators.Add('\r');
 
     int nSkip = 0;
     switch (m_nLanguage)

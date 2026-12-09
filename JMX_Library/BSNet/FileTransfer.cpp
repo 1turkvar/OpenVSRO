@@ -101,7 +101,7 @@ BOOL CSession::BeginFileTransfer(int nFileType, std::string strPath, DWORD dwSiz
     // The socket is checked again (Session_CheckPtrErr8009).
     if (!OpenTransferFile(dwSize, nFileType, strPath, dwOffset) || !m_pSocket)
     {
-        FileTransfer_Finish(this, 0);
+        FinishTransfer(0);
         return FALSE;
     }
     return TRUE;
@@ -126,7 +126,7 @@ BOOL CSession::SendFile(DWORD dwOffset, int nFileType, std::string strPath)
         // "... failed!"
         NetEngineLog(0x2000000,
                      "CSession::SendFile() - _PrepareFileTransfer() \xBD\xC7\xC6\xD0!");
-        FileTransfer_Finish(this, 0);
+        FinishTransfer(0);
         return FALSE;
     }
 
@@ -142,7 +142,7 @@ BOOL CSession::SendFile(DWORD dwOffset, int nFileType, std::string strPath)
     if (m_pSocket->SendFile(m_pFile, dwOffset))
     {
         NetEngineLog(0x2000000, "CSession::SendFile() - m_pSocket->SendFile() \xBD\xC7\xC6\xD0");
-        FileTransfer_Finish(this, 0);
+        FinishTransfer(0);
         return FALSE;
     }
     return TRUE;
@@ -170,27 +170,27 @@ BOOL CSession::AddReceived(DWORD dwBytes)
 }
 
 // FileTransfer_AccumulateSent (0x492c40).
-BOOL FileTransfer_AccumulateSent(CSession* pSession, DWORD dwBytes)
+BOOL CSession::AddSent(DWORD dwBytes)
 {
-    pSession->m_dwTransferred += dwBytes;
-    return pSession->m_dwTransferred >= pSession->m_pFile->GetSize();
+    m_dwTransferred += dwBytes;
+    return m_dwTransferred >= m_pFile->GetSize();
 }
 
 // FileTransfer_Finish (0x492ce0).
-void FileTransfer_Finish(CSession* pSession, int nResult)
+void CSession::FinishTransfer(int nResult)
 {
     if (nResult)
     {
         // Context 0 keeps the file registered after the session's context is gone.
-        pSession->m_pFile->AddUser(0);
-        IFile* pFile = pSession->m_pFile;
-        pSession->CloseTransferFile();
-        pSession->PostEvent(SESSION_EVENT_FILE_DONE, pSession->m_dwID, (DWORD)(DWORD_PTR)pFile);
+        m_pFile->AddUser(0);
+        IFile* pFile = m_pFile;
+        CloseTransferFile();
+        PostEvent(SESSION_EVENT_FILE_DONE, m_dwID, (DWORD)(DWORD_PTR)pFile);
     }
     else
     {
-        pSession->CloseTransferFile();
-        pSession->PostEvent(SESSION_EVENT_FILE_FAILED, pSession->m_dwID, 0);
+        CloseTransferFile();
+        PostEvent(SESSION_EVENT_FILE_FAILED, m_dwID, 0);
     }
 }
 
@@ -213,7 +213,7 @@ int CSockStream::HandleFileTransferData(CMsg* pMsg)
                                         pMsg->m_pData + pMsg->m_wReadPos,
                                         pMsg->GetPayloadSize());
             if (pSession->AddReceived(nWritten) == TRUE)
-                FileTransfer_Finish(pSession, 1);
+                pSession->FinishTransfer(1);
         }
         else
         {

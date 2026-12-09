@@ -16,8 +16,7 @@ int Proactor_NotifyHandlerClosed(IBSNet* pEngine, CEventHandler* pHandler, DWORD
 {
     CSockListener* pListener = NetEngine_GetListener(pEngine);
     if (pListener)
-        return Listener_ForwardHandlerClosed(pListener, static_cast<CBaseSocket*>(pHandler),
-                                             dwReason);
+        return pListener->ForwardHandlerClosed(static_cast<CBaseSocket*>(pHandler), dwReason);
     return NetEngine_CloseSession(static_cast<CSockStream*>(pHandler)->GetOwnerSessionID(),
                                   dwReason);
 }

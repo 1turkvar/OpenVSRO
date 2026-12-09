@@ -56,6 +56,11 @@ struct STRING_SEPARATORS
         byInclude[nCount++] = byIncludeFlag;
         return true;
     }
+#else
+    // 0x6e1760 (formerly StringSeparators_Add): adds ch as a separator that ends a token
+    // without belonging to it, unless the set is full (100) or has it already (then
+    // chLast = ch); FALSE in both cases.
+    bool Add(char ch);
 #endif
 
     char    chLast;         // +00 the separator ReadToken stopped at
@@ -65,11 +70,6 @@ struct STRING_SEPARATORS
 };
 
 C_ASSERT(sizeof(STRING_SEPARATORS) == 0xD0);
-
-#ifndef SRO_CLIENT
-// Adds ch unless the set is full or has it already (then chLast = ch); FALSE in both cases.
-bool StringSeparators_Add(STRING_SEPARATORS* pSeparators, char ch);            // 0x6e1760
-#endif
 
 // A line of text with a read position (vftable 0x79ad94).
 class CStringProcess
