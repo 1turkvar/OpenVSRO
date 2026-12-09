@@ -718,14 +718,6 @@ typedef DWORD (*PFN_SKILL_AREA_COLLECT)(CGObjChar* pCaster, CGObjChar* pTarget,
 
 extern const PFN_SKILL_AREA_COLLECT g_apfnSkillAreaCollect[8];
 
-// sub_58CB70 (caster in ebx, target block in edi; skill, area, flag pushed): the targets of the
-// area (kind +4, asserted above 7; kind 5 also for the area flags 4 / 5 exactly) through the
-// table. The first entry of the list (a character) is the target, its game ID goes to +0x14 of
-// the block; a player caster remembers the skill ID (+0x2EC of its skill block). 0x3006 without
-// a skill, else 0 (ax; the upper half of eax is what the collection left).
-WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
-                              const SKILL_AREA* pArea, BYTE byFlag);
-
 // sub_58AF60 (caster in ebx, target in edi; direction, width pushed): TRUE when the target lies
 // within nWidth plus its BC radius of the line from the caster along the direction (Y ignored)
 // and not farther than both BC radii plus the direction's length (kinds 3 / 4).

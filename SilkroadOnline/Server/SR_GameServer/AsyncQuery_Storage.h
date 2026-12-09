@@ -26,13 +26,7 @@ class CInstanceBindingOptionWithItem;
 
 struct RefPrice;
 
-// The storages of an object (CGStorage, the inventory and the chests of a player or a pet).
 class CGStorage;
-
-inline CGStorage* GObjChar_GetStorage(CGObjChar* pChar, DWORD dwOffset)
-{
-    return (CGStorage*)((BYTE*)pChar + dwOffset);
-}
 
 // AQ_StorageUpdater (vftable 0xAE5688, 0x1D8 bytes; AsyncQuery_Storage.cpp): the statements of
 // one inventory / storage operation (STORAGE_UPDATE, operation m_Update.m_byOperation). Init
@@ -423,6 +417,7 @@ class CDBRecord;
 
 // DBRecord21D8_Slot9: CInstanceChestInfo::AddChestSize (slot 9; the record +0x21D8 is the chest info; LINKGAP pass 3).
 
+// The storage kinds of CGObjPC::GetStorage (the offsets of the storages in the object).
 enum
 {
     GOBJ_STORAGE_INVENTORY      = 0x1C10,   // every storage owner

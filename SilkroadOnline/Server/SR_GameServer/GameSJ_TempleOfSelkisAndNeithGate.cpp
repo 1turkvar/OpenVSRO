@@ -617,9 +617,8 @@ BOOL TempleGate_OpenInstance(GAME_GATE* pGates, DWORD dwKey, DWORD dwTemplateKey
 
 // sub_67A820 / sub_67B7E0 (chunk 96). The world keys are made before the gates are read (their
 // 0xFFFF asserts come earlier than in the binary).
-void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
-                            BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
-                            DWORD dwLogLevel)
+void TEMPLE_GATE_WORLDS::OpenGates(BYTE byGateKind, BYTE byNotifyKind,
+                                   CGameSJ_TempleOfAnubisAndIsisGate* pStates, DWORD dwLogLevel) const
 {
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
@@ -635,12 +634,12 @@ void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
     GAME_POINT aTarget[4];
     for (int i = 0; i < 4; ++i)
         aTarget[i].InitTarget();
-    WORD wWorldA = (WORD)pWorlds->dwWorldA;
-    WORD wWorldB = (WORD)pWorlds->dwWorldB;
+    WORD wWorldA = (WORD)dwWorldA;
+    WORD wWorldB = (WORD)dwWorldB;
     const BYTE* pRefA = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
-                                                       pWorlds->dwWorldA);
+                                                       dwWorldA);
     const BYTE* pRefB = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
-                                                       pWorlds->dwWorldB);
+                                                       dwWorldB);
     int nKind = -1;
     switch (byGateKind)
     {
@@ -663,8 +662,8 @@ void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
             aGate[i].info.x.nKind = nKind;
     }
     DWORD dwTemplateKey = GameWorld_MakeKey(dwTemplateWorld, 1);
-    DWORD dwKeyA = GameWorld_MakeKey(wWorldA, pWorlds->wLayerA);
-    DWORD dwKeyB = GameWorld_MakeKey(wWorldB, pWorlds->wLayerB);
+    DWORD dwKeyA = GameWorld_MakeKey(wWorldA, wLayerA);
+    DWORD dwKeyB = GameWorld_MakeKey(wWorldB, wLayerB);
     if (!TempleGate_ReadPair(&aGate[0], &aTarget[0], pRefA, dwTemplateKey, dwKeyA))
         return;
     if (!TempleGate_ReadPair(&aGate[2], &aTarget[2], pRefB, dwTemplateKey, dwKeyB))
@@ -686,7 +685,7 @@ void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
 // sub_67A820
 void CGameSJ_TempleOfSelkisAndNeithGate::OpenGates()
 {
-    GameSJ_OpenTempleGates(&m_Gate, m_by73, 2, NULL, 0);
+    m_Gate.OpenGates(m_by73, 2, NULL, 0);
 }
 
 // sub_67AFB0

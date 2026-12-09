@@ -1319,21 +1319,22 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
 
     // The storage the from / to slots belong to.
     CGStorage* pStorage;
-    switch (pLog->m_abyStorageOpFromTo[0])
+    BYTE byStorage = pLog->m_abyStorageOpFromTo[0];
+    switch (byStorage)
     {
     case 3:
     case 4:
     case 5:
         if (!GObj_Cast(pObj)->IsPC())
             return AssertFalse();
-        pStorage = GObjChar_GetStorage(pChar, pLog->m_abyStorageOpFromTo[0] == 3 ? GOBJ_STORAGE_CHEST :
-                                              pLog->m_abyStorageOpFromTo[0] == 4 ? GOBJ_STORAGE_GUILD_CHEST :
-                                                                     GOBJ_STORAGE_AVATAR);
+        pStorage = static_cast<CGObjPC*>(pChar)->GetStorage(
+            byStorage == 3 ? GOBJ_STORAGE_CHEST
+                           : byStorage == 4 ? GOBJ_STORAGE_GUILD_CHEST : GOBJ_STORAGE_AVATAR);
         if (!pStorage->IsValid())
             return AssertFalse();
         break;
     default:
-        pStorage = GObjChar_GetStorage((CGObjChar*)pObj, GOBJ_STORAGE_INVENTORY);
+        pStorage = &((CGObjChar*)pObj)->m_Inventory;
         break;
     }
 

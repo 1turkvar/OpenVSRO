@@ -814,11 +814,10 @@ void CSiegeFortress::Save(BYTE byFlag)
 // The common tail of the posts: AQ_Siege::Init, then the overlap task 1. The posts that log
 // (pszInitLog) give the job back without an assert; the others (bAsserting) assert after
 // giving it back. PostModifyIntroduction logs a failed Init and asserts a failed post first.
-static int SiegeFortress_InitAndPost(AQ_Siege* pJob, CSiegeFortress* pFortress, CGObjPC* pPC,
-                                     int nKind, DWORD dwFortressID, __int64 nValue,
-                                     const char* pszInitLog, BOOL bAsserting)
+int CSiegeFortress::InitAndPostJob(AQ_Siege* pJob, CGObjPC* pPC, int nKind, DWORD dwFortressID,
+                                   __int64 nValue, const char* pszInitLog, BOOL bAsserting)
 {
-    if (!pJob->Init(pFortress, pPC, nKind, dwFortressID, nValue, 0))
+    if (!pJob->Init(this, pPC, nKind, dwFortressID, nValue, 0))
     {
         if (pszInitLog)
             LogPrintf(0x2000000, pszInitLog);
@@ -858,10 +857,10 @@ int CSiegeFortress::PostTaxRatio(CGObjPC* pPC, short nTaxRatio)
 {
     // BUG(GS-2073): the job from the pool is not checked for NULL (also in Initialize_2 .. 5).
     AQ_Siege* pJob = AQ_Siege::Alloc();
-    return SiegeFortress_InitAndPost(
-        pJob, this, pPC, QUERY_SIEGE_TAX_RATIO, (DWORD)AssertedRecord(m_pRecord)->FortressID,
-        (__int64)nTaxRatio, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_RATIO",
-        FALSE);
+    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_TAX_RATIO,
+                          (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)nTaxRatio,
+                          "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_RATIO",
+                          FALSE);
 }
 
 // Initialize_2 (0x6212B0)
@@ -869,20 +868,20 @@ int CSiegeFortress::PostTaxAccumulate()
 {
     AQ_Siege* pJob = AQ_Siege::Alloc();
     __int64 nTax = AssertedRecord(m_pRecord)->Tax;
-    return SiegeFortress_InitAndPost(
-        pJob, this, NULL, QUERY_SIEGE_TAX_ACCUMULATE,
-        (DWORD)AssertedRecord(m_pRecord)->FortressID, nTax,
-        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_ACCUMULATE", FALSE);
+    return InitAndPostJob(pJob, NULL, QUERY_SIEGE_TAX_ACCUMULATE,
+                          (DWORD)AssertedRecord(m_pRecord)->FortressID, nTax,
+                          "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_ACCUMULATE",
+                          FALSE);
 }
 
 // Initialize_3 (0x621350)
 int CSiegeFortress::PostTaxCollect(CGObjPC* pPC, __int64 nOffsetTax)
 {
     AQ_Siege* pJob = AQ_Siege::Alloc();
-    if (!SiegeFortress_InitAndPost(
-            pJob, this, pPC, QUERY_SIEGE_TAX_COLLECT,
-            (DWORD)AssertedRecord(m_pRecord)->FortressID, nOffsetTax,
-            "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_COLLECT", FALSE))
+    if (!InitAndPostJob(pJob, pPC, QUERY_SIEGE_TAX_COLLECT,
+                        (DWORD)AssertedRecord(m_pRecord)->FortressID, nOffsetTax,
+                        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TAX_COLLECT",
+                        FALSE))
         return 0;
     LogPrintf(0x2000001,
               "Before QUERY_SIEGE_TAX_COLLECT, UpdateTaxCollect:: CurrentTax = %I64d, "
@@ -895,20 +894,20 @@ int CSiegeFortress::PostTaxCollect(CGObjPC* pPC, __int64 nOffsetTax)
 int CSiegeFortress::PostHiredNPC(CGObjPC* pPC, BYTE byHired)
 {
     AQ_Siege* pJob = AQ_Siege::Alloc();
-    return SiegeFortress_InitAndPost(
-        pJob, this, pPC, QUERY_SIEGE_HIRED_NPC, (DWORD)AssertedRecord(m_pRecord)->FortressID,
-        (__int64)byHired, "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_HIRED_NPC",
-        FALSE);
+    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_HIRED_NPC,
+                          (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)byHired,
+                          "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_HIRED_NPC",
+                          FALSE);
 }
 
 // Initialize_5 (0x6214B0)
 int CSiegeFortress::PostTemporalOwner(DWORD dwTempGuildID)
 {
     AQ_Siege* pJob = AQ_Siege::Alloc();
-    if (!SiegeFortress_InitAndPost(
-            pJob, this, NULL, QUERY_SIEGE_TEMPORAL_OWNER,
-            (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)dwTempGuildID,
-            "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TEMPORAL_OWNER", FALSE))
+    if (!InitAndPostJob(pJob, NULL, QUERY_SIEGE_TEMPORAL_OWNER,
+                        (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)dwTempGuildID,
+                        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_TEMPORAL_OWNER",
+                        FALSE))
         return 0;
     UpdateTempGuildID(dwTempGuildID);
     return 1;
@@ -928,11 +927,10 @@ int CSiegeFortress::PostModifyIntroduction(CGObjPC* pPC, const std::string* pTex
     // BUG(GS-2074): m_str takes the text before the statement is posted; after a failure the
     // same text is answered with 1 and never saved.
     m_str.assign(*pText, 0, std::string::npos);
-    return SiegeFortress_InitAndPost(
-        pJob, this, pPC, QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION,
-        (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
-        "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION",
-        TRUE);
+    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION,
+                          (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
+                          "Initialize(): Failed To Initialize AQ_Siege::QUERY_SIEGE_MODIFY_GUILD_INTRODUCTION",
+                          TRUE);
 }
 
 // sub_621640
@@ -949,9 +947,8 @@ int CSiegeFortress::PostQuery6(CGObjPC* pPC, DWORD dwValue)
         BSAssertFail();
         return 0;
     }
-    return SiegeFortress_InitAndPost(pJob, this, pPC, QUERY_SIEGE_6,
-                                     (DWORD)AssertedRecord(m_pRecord)->FortressID,
-                                     (__int64)dwValue, NULL, TRUE);
+    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_6, (DWORD)AssertedRecord(m_pRecord)->FortressID,
+                          (__int64)dwValue, NULL, TRUE);
 }
 
 // sub_6216D0
@@ -968,9 +965,8 @@ int CSiegeFortress::PostQuery8(CGObjPC* pPC)
         BSAssertFail();
         return 0;
     }
-    return SiegeFortress_InitAndPost(pJob, this, pPC, QUERY_SIEGE_8,
-                                     (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, NULL,
-                                     TRUE);
+    return InitAndPostJob(pJob, pPC, QUERY_SIEGE_8, (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
+                          NULL, TRUE);
 }
 
 // sub_621750
@@ -989,9 +985,8 @@ BYTE CSiegeFortress::PostQuery9()
         BSAssertFail();
         return 0;
     }
-    return (BYTE)SiegeFortress_InitAndPost(pJob, this, NULL, QUERY_SIEGE_9,
-                                           (DWORD)AssertedRecord(m_pRecord)->FortressID, 0,
-                                           NULL, TRUE);
+    return (BYTE)InitAndPostJob(pJob, NULL, QUERY_SIEGE_9,
+                                (DWORD)AssertedRecord(m_pRecord)->FortressID, 0, NULL, TRUE);
 }
 
 // ---------------------------------------------------------------------------------------------

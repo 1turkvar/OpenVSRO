@@ -211,14 +211,10 @@ inline CGObjFactory* GetSingleton_CGObjFactory()
 }
 
 // sub_644CB0: CFlagWorldManager::Initialize (FlagWorld.h).
-// ReturnConst_1_3 (a folded "return TRUE"; the calls 0x4130A4 / 0x41350F): the overlapped message
-// manager and the battle arena are created by these empty initializers (LINKGAP pass 3: bodies).
+// ReturnConst_1_3 (a folded "return TRUE"; the call 0x4130A4): the overlapped message manager is
+// created by this empty initializer (LINKGAP pass 3: bodies). The battle arena's (call 0x41350F)
+// is CBattleArenaManager::Initialize.
 inline BOOL OverlappedMsgManager_Create()
-{
-    return TRUE;
-}
-
-inline BOOL BattleArenaManager_Initialize(CBattleArenaManager* /*pMgr*/)
 {
     return TRUE;
 }

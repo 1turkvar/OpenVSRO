@@ -183,9 +183,23 @@ void CGItem::ClearRecordDirty(unsigned int nGroup)
     ((CGObjPC*)this)->ClearRecordDirty(nGroup);
 }
 
-CGStorage* CGObjPC::GetStorage(DWORD dwOffset)
+// The storage of the kind (GOBJ_STORAGE_*; the binary adds the kind to the object as an
+// offset). A pet has only the inventory.
+CGStorage* CGObjPC::GetStorage(DWORD dwKind)
 {
-    return GObjChar_GetStorage((CGObjChar*)this, dwOffset);
+    switch (dwKind)
+    {
+    case GOBJ_STORAGE_INVENTORY:
+        return &m_Inventory;
+    case GOBJ_STORAGE_AVATAR:
+        return &m_AvatarInventory;
+    case GOBJ_STORAGE_CHEST:
+        return &m_Chest;
+    case GOBJ_STORAGE_GUILD_CHEST:
+        return &m_GuildChest;
+    }
+    BSAssertFail();
+    return NULL;
 }
 
 AQ_JOB_POOL(AQ_StorageUpdater);
@@ -1692,7 +1706,7 @@ bool AQ_StorageUpdater::OnComplete()
             case 0:
             case 16:
                 if (m_Update.m_byMoveType == 2)
-                    pStorage = GObjChar_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
+                    pStorage = &pOwner->m_Inventory;
                 break;
             case 6:
             case 14:
@@ -1701,7 +1715,7 @@ bool AQ_StorageUpdater::OnComplete()
             case 28:
             case 34:
             case 42:
-                pStorage = GObjChar_GetStorage(pOwner, GOBJ_STORAGE_INVENTORY);
+                pStorage = &pOwner->m_Inventory;
                 break;
             case 1:
             case 29:
@@ -1710,7 +1724,7 @@ bool AQ_StorageUpdater::OnComplete()
                 {
                     if (!GObj_Cast(pOwner)->IsPC())
                         BSAssertFail();
-                    pStorage = GObjChar_GetStorage(pOwner, GOBJ_STORAGE_CHEST);
+                    pStorage = static_cast<CGObjPC*>(pOwner)->GetStorage(GOBJ_STORAGE_CHEST);
                 }
                 break;
             }
@@ -2227,8 +2241,7 @@ bool AQ_StorageUpdaterForPacakageItem::Execute()
     for (RowVector::iterator it = m_vecItems.begin(); it != m_vecItems.end(); ++it)
     {
         PACKAGE_ITEM_ROW* pRow = *it;
-        CGItem* pItem = (GObjChar_GetStorage((CGObjChar*)pOwner,
-                                                             GOBJ_STORAGE_INVENTORY))->GetItem((int)pRow->dwSlot);
+        CGItem* pItem = pOwner->m_Inventory.GetItem((int)pRow->dwSlot);
         if (!pItem)
         {
             nLine = 2977;

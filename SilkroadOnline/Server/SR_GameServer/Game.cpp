@@ -3543,7 +3543,7 @@ BOOL CGame::Initialize()
         return FALSE;
     }
     if (ShardInfo_IsBattleArenaEnabled(&GetSingleton_CMainProcess()->GetShardInfo()) == 1
-        && !BattleArenaManager_Initialize(GetSingleton_CBattleArenaManager()))
+        && !GetSingleton_CBattleArenaManager()->Initialize())
     {
         LogPrintf(0x2000000, "Check!! Failed to initialize Battle Arena manager");
         return FALSE;

@@ -842,6 +842,11 @@ public:
     // KilledCount (the records asserted): 1; 0 without one.
     int WriteBattleRecordToStream(CGObjPC* pPC, CByteStream* pStream);      // 0x620110
 
+private:
+    // The common tail of the posts (rewrite helper): AQ_Siege::Init, then the overlap task 1.
+    int InitAndPostJob(AQ_Siege* pJob, CGObjPC* pPC, int nKind, DWORD dwFortressID, __int64 nValue,
+                       const char* pszInitLog, BOOL bAsserting);
+
 public:  // public for the layout checks below (protected in the port; no effect on the code)
     DWORD                   m_dw78;         // +78
     DWORD                   m_dw7C;         // +7C not initialised

@@ -152,6 +152,12 @@ struct SKILL_AREA
     DWORD   dw10;           // +10
     DWORD   dwFlags;        // +14 SKILL_AREA_*
     inline double GetRadius() const;
+    // The targets of the area (kind +4, asserted above 7; kind 5 also for the area flags 4 / 5
+    // exactly) through g_apfnSkillAreaCollect. The first entry of the list (a character) is the
+    // target, its game ID goes to +0x14 of the block; a player caster remembers the skill ID.
+    // 0x3006 without a skill, else 0.
+    WORD CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
+                        BYTE byFlag) const;                                 // 0x58CB70
 };
 
 enum
@@ -225,7 +231,7 @@ BYTE* SkillTargetBlock_New();
 BYTE* SkillParamBlock_New();
 // sub_5A9B50 (the parameter block back to its pool, the pointer NULL): sSkillActorData::Delete
 // (SkillData.h).
-// sub_58CB70: SkillArea_CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
+// sub_58CB70: SKILL_AREA::CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
 // SkillAttack_HitTargets (SkillAttack.h); sub_593800: SkillAttack_ApplyHitResult (there too). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /
 // sub_59B2A0, GObjChar.h).

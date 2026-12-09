@@ -61,6 +61,13 @@ public:
     // then g_pBattleArenaManager = NULL.
     ~CBattleArenaManager();
 
+    // The initializer CGame calls with the battle arena enabled: a folded "return TRUE"
+    // (ReturnConst_1_3, call 0x41350F).
+    BOOL Initialize()
+    {
+        return TRUE;
+    }
+
     // sub_667700 (world / layer DWORD pointer in eax, manager in ecx; CGObjChar::vf396,
     // CGObjPC::vf411, chunk 110): the arena of the world has its slot (kind, m_by32) time over
     // (IsSlotTimeOver) and the table value of the slot is not 1. 0 without the arena.

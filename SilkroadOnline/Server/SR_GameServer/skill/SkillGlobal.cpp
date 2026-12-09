@@ -1001,10 +1001,9 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSki
     // A buff with a required target: every listed target.
     if (pRow->Target_Required && TargetsOf(SkillAction_Targets(pAction)).size() > 0)
     {
-        const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+        const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
         if (pEfr1
-            && SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
-                                        (const SKILL_AREA*)pEfr1, 2))
+            && pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction), pSkill, 2))
         {
             pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
             pSkillBlock->m_pCasting = NULL;
@@ -1232,11 +1231,10 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSki
     }
 
     // An area buff ('efr1', not a passive skill): every target the area holds.
-    const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+    const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
     if (pEfr1 && pRow->Basic_Activity != 1)
     {
-        if (SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
-                                     (const SKILL_AREA*)pEfr1, 2))
+        if (pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction), pSkill, 2))
         {
             pSkillBlock->SendResult(2, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
             pSkillBlock->m_pCasting = NULL;
@@ -1798,9 +1796,8 @@ int Kind3_Update(CGObjChar* pChar, CSkillAction* pAction, const CSkillData* pSki
         ParamDword(pParams2, 0x10) = 0;
         ParamDword(pParams2, 0x14) = 0;
         pParams2[0x18] = 0;
-        if (SkillArea_CollectTargets(pChar, ActionBlock(pAction, 0x1C), pSkill,
-                                     (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr2),
-                                     0))
+        const SKILL_AREA* pEfr2 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr2);
+        if (pEfr2->CollectTargets(pChar, ActionBlock(pAction, 0x1C), pSkill, 0))
         {
             break;
         }
@@ -2157,11 +2154,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         }
         if (SkillData_Ptr(pSkill, SKILLPTR_att) && !pRow->Action_CastingTime)
         {
-            const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+            const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
             if (pEfr1)
             {
-                WORD wAttackError = SkillArea_CollectTargets(
-                    pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
+                WORD wAttackError = pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction),
+                                                          pSkill, 0);
                 if (wAttackError)
                 {
                     pSkillBlock->SendError(wAttackError);
@@ -2175,12 +2172,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     || !SkillData_Ptr(pSkill, SKILLPTR_tel2)
                     || !SkillData_Ptr(pSkill, SKILLPTR_tel3)))
             {
-                const DWORD* pSecondEfr1 = SkillData_Ptr(pSecond, SKILLPTR_efr1);
+                const SKILL_AREA* pSecondEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSecond, SKILLPTR_efr1);
                 if (pSecondEfr1)
                 {
-                    WORD wAttackError = SkillArea_CollectTargets(
-                        pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pSecondEfr1,
-                        1);
+                    WORD wAttackError = pSecondEfr1->CollectTargets(
+                        pChar, SkillAction_Targets(pAction), pSkill, 1);
                     if (wAttackError)
                     {
                         pSkillBlock->SendError(wAttackError);
@@ -2287,11 +2283,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
         SkillAction_Params(pAction)[0x4C] = 0;
         if (SkillData_Ptr(pSkill, SKILLPTR_att))
         {
-            const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+            const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
             if (pEfr1)
             {
-                WORD wAttackError = SkillArea_CollectTargets(
-                    pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pEfr1, 0);
+                WORD wAttackError = pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction),
+                                                          pSkill, 0);
                 if (wAttackError)
                 {
                     pSkillBlock->SendResult(2, wAttackError,
@@ -2311,12 +2307,11 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                 *(const CSkillData**)(SkillAction_Params(pAction) + 0x78);
             if (pSecond)
             {
-                const DWORD* pSecondEfr1 = SkillData_Ptr(pSecond, SKILLPTR_efr1);
+                const SKILL_AREA* pSecondEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSecond, SKILLPTR_efr1);
                 if (pSecondEfr1)
                 {
-                    WORD wAttackError = SkillArea_CollectTargets(
-                        pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pSecondEfr1,
-                        1);
+                    WORD wAttackError = pSecondEfr1->CollectTargets(
+                        pChar, SkillAction_Targets(pAction), pSkill, 1);
                     if (wAttackError)
                     {
                         pSkillBlock->SendResult(2, wAttackError,
@@ -2537,10 +2532,9 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         }
         if (!pRow->Action_CastingTime)
         {
-            const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+            const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
             if (pEfr1
-                && SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
-                                            (const SKILL_AREA*)pEfr1, 0))
+                && pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction), pSkill, 0))
             {
                 return 2;
             }
@@ -2551,12 +2545,11 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                     || !SkillData_Ptr(pSkill, SKILLPTR_tel2)
                     || !SkillData_Ptr(pSkill, SKILLPTR_tel3)))
             {
-                const DWORD* pSecondEfr1 = SkillData_Ptr(pSecond, SKILLPTR_efr1);
+                const SKILL_AREA* pSecondEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSecond, SKILLPTR_efr1);
                 if (pSecondEfr1)
                 {
-                    WORD wAttackError = SkillArea_CollectTargets(
-                        pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pSecondEfr1,
-                        1);
+                    WORD wAttackError = pSecondEfr1->CollectTargets(
+                        pChar, SkillAction_Targets(pAction), pSkill, 1);
                     if (wAttackError)
                     {
                         pSkillBlock->SendError(wAttackError);
@@ -2626,10 +2619,9 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
         pMsg->WriteBytes(&byOne, 1);
         pMsg->WriteBytes(SkillAction_Params(pAction) + 0xC, 4);
         SkillAction_Params(pAction)[0x4C] = 0;
-        const DWORD* pEfr1 = SkillData_Ptr(pSkill, SKILLPTR_efr1);
+        const SKILL_AREA* pEfr1 = (const SKILL_AREA*)SkillData_Ptr(pSkill, SKILLPTR_efr1);
         if (pEfr1
-            && SkillArea_CollectTargets(pChar, SkillAction_Targets(pAction), pSkill,
-                                        (const SKILL_AREA*)pEfr1, 0))
+            && pEfr1->CollectTargets(pChar, SkillAction_Targets(pAction), pSkill, 0))
         {
             pSkillBlock->m_pCasting = NULL;
             g_pBSNet->ReleaseMsg(pMsg);
@@ -2650,8 +2642,8 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
                 pAreaEfr = SkillData_Ptr(pSecond, SKILLPTR_efr1);
             if (pAreaEfr && SkillData_589D20(pSkill))
             {
-                WORD wAttackError = SkillArea_CollectTargets(
-                    pChar, SkillAction_Targets(pAction), pSkill, (const SKILL_AREA*)pAreaEfr, 1);
+                WORD wAttackError = ((const SKILL_AREA*)pAreaEfr)->CollectTargets(
+                    pChar, SkillAction_Targets(pAction), pSkill, 1);
                 if (wAttackError)
                 {
                     pSkillBlock->SendResult(2, wAttackError,

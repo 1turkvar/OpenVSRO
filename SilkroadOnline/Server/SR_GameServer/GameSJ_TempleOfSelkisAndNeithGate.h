@@ -137,35 +137,35 @@ C_ASSERT(sizeof(CGameSJ_ChinsTomb) == 0x74);
 // ---------------------------------------------------------------------------------------------
 // The two temple instances a gate job opens (+0x74 of the Selkis / Anubis jobs; the update
 // message of state 2 reads them in the order world A, layer A, world B, layer B).
+class CGameSJ_TempleOfAnubisAndIsisGate;
+
 struct TEMPLE_GATE_WORLDS
 {
     DWORD   dwWorldA;       // +00 (only the WORD is used)
     DWORD   dwWorldB;       // +04
     WORD    wLayerA;        // +08
     WORD    wLayerB;        // +0A
+
+    // The body of sub_67A820 / sub_67B7E0 (one source, the slots 9 of state 2 of both jobs): the
+    // notice 0x300C {WORD 0x0C18, BYTE byNotifyKind, BYTE byGateKind, the gate bytes of pStates
+    // when given} is allocated first. Without the game world INS_TEMPLE_DEFAULT or its reference
+    // nothing else happens (the notice is not released). Four gates: the enter / leave gates of
+    // world A and of world B (GameGate_ReadEnterGate / ReadLeaveGate of their world references)
+    // between the template (layer 1) and the instance; the condition of every gate by byGateKind
+    // (1 trader or thief, 2 hunter, 3 everybody; 0 asserts and ends). A missing gate parameter
+    // asserts and ends. Then per instance (A, then B): its public instance must exist (asserted,
+    // the end) and is bound to its layer (another result asserted); its world object (a
+    // CDataDrivenGameWorld) gets the teleports "INS_TEMPLE_TELEPORT" of its two gates whose place
+    // has a cell (the enter gate's one also joins the layer objects, AddLayerObject), then its
+    // slot 47 (CheckWorldLayer) with the key when it runs on this server. For A this is skipped
+    // when byGateKind is 0 (it cannot be here). Then "[%s] And [%s] Temple gate is now Opened!!"
+    // with the code names of both world references at dwLogLevel and the notice to every game
+    // world. See BUG(GS-3094).
+    void OpenGates(BYTE byGateKind, BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
+                   DWORD dwLogLevel) const;
 };
 
 C_ASSERT(sizeof(TEMPLE_GATE_WORLDS) == 0x0C);
-
-class CGameSJ_TempleOfAnubisAndIsisGate;
-
-// sub_67A820 / sub_67B7E0 (one source; __thiscall on the job, the slots 9 of state 2): the
-// notice 0x300C {WORD 0x0C18, BYTE byNotifyKind, BYTE byGateKind, the gate bytes of pStates when
-// given} is allocated first. Without the game world INS_TEMPLE_DEFAULT or its reference nothing
-// else happens (the notice is not released). Four gates: the enter / leave gates of world A and
-// of world B (GameGate_ReadEnterGate / ReadLeaveGate of their world references) between the
-// template (layer 1) and the instance; the condition of every gate by byGateKind (1 trader or
-// thief, 2 hunter, 3 everybody; 0 asserts and ends). A missing gate parameter asserts and ends.
-// Then per instance (A, then B): its public instance must exist (asserted, the end) and is
-// bound to its layer (another result asserted); its world object (a CDataDrivenGameWorld) gets
-// the teleports "INS_TEMPLE_TELEPORT" of its two gates whose place has a cell (the enter gate's
-// one also joins the layer objects, AddLayerObject), then its slot 47 (CheckWorldLayer) with the
-// key when it runs on this server. For A this is skipped when byGateKind is 0 (it cannot be
-// here). Then "[%s] And [%s] Temple gate is now Opened!!" with the code names of both world
-// references at dwLogLevel and the notice to every game world. See BUG(GS-3094).
-void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
-                            BYTE byNotifyKind, CGameSJ_TempleOfAnubisAndIsisGate* pStates,
-                            DWORD dwLogLevel);
 
 // ---------------------------------------------------------------------------------------------
 // CGameSJ_TempleOfSelkisAndNeithGate (vftable 0xB07468, 11 slots, 0x88 bytes; ctor 0x675530
@@ -222,7 +222,7 @@ public:
     // instance manager (the world reference is looked up first and not used), then "[%s]
     // Temple gate is now closed!!" with "Selkis And Neith".
     void CloseGates();
-    // sub_67A820 (__thiscall; vf09 state 2, chunk 96): GameSJ_OpenTempleGates with the notice
+    // sub_67A820 (__thiscall; vf09 state 2, chunk 96): m_Gate.OpenGates with the notice
     // kind 2, no gate bytes, log level 0.
     void OpenGates();
 
@@ -292,7 +292,7 @@ public:
     // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
-    // sub_67B7E0 (__thiscall; vf09 state 2, chunk 96): GameSJ_OpenTempleGates with the notice
+    // sub_67B7E0 (__thiscall; vf09 state 2, chunk 96): m_Gate.OpenGates with the notice
     // kind 0, the gate bytes, the schedule log level.
     void OpenGates();
 
@@ -366,8 +366,8 @@ public:
     // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
     void WriteGateStates(CMsg* pMsg);
     // sub_67C800 (__stdcall job; vf09 state 2, chunk 111): the one-instance twin of
-    // GameSJ_OpenTempleGates. The notice 0x300C {WORD 0x0C18} is allocated first; without the
-    // game world INS_TEMPLE_DEFAULT or its reference nothing else happens (BUG(GS-3411): the
+    // TEMPLE_GATE_WORLDS::OpenGates. The notice 0x300C {WORD 0x0C18} is allocated first; without
+    // the game world INS_TEMPLE_DEFAULT or its reference nothing else happens (BUG(GS-3411): the
     // notice is not released here nor on any early end below). The gate kind m_by73 sets the
     // condition of both gates: 1 trader or thief, 2 hunter, 3 everybody, but only when the
     // shard is a teenage one (sShardInfo::bTeenage 1; else asserted, the end); another kind

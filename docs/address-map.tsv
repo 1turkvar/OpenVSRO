@@ -9940,7 +9940,7 @@ SR_GameServer	0x58b160	sub_58B160	SkillArea_CollectLine
 SR_GameServer	0x58b870	sub_58B870	SkillArea_CollectLineToTarget
 SR_GameServer	0x58c170	sub_58C170	SkillArea_CollectChain
 SR_GameServer	0x58ca60	sub_58CA60	SkillArea_CollectSquad
-SR_GameServer	0x58cb70	sub_58CB70	SkillArea_CollectTargets
+SR_GameServer	0x58cb70	sub_58CB70	SKILL_AREA::CollectTargets
 SR_GameServer	0x59b220	sub_59B220	CGCharSkillBlock::SendSkillResult
 SR_GameServer	0x59b2a0	sub_59B2A0	CGCharSkillBlock::SendObjectResult
 SR_GameServer	0x5a09f0	sub_5A09F0	CGCharSkillBlock::ApplyHeal

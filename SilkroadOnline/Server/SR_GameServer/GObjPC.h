@@ -1539,7 +1539,7 @@ public:
     void TrainingCampSub5DEE80();                           // 0x5DEE80
     void* GetBuffC1C();                                     // rewrite helper
     CInstancePC* GetPCRecord();                             // rewrite helper
-    CGStorage* GetStorage(DWORD dwOffset);                  // rewrite helper
+    CGStorage* GetStorage(DWORD dwKind);                    // rewrite helper
     PC_TRIJOB_BLOCK* GetTrijobBlock();                      // rewrite helper
     // sub_48B840 (player in esi): CGObjMobile::GetMoveAngle (defined in GObjMobile.cpp); the angle
     // goes to slot 172.

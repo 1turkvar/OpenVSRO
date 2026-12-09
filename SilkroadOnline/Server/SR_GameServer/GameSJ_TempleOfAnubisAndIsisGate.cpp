@@ -107,7 +107,7 @@ void CGameSJ_TempleOfAnubisAndIsisGate::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/
 // sub_67B7E0 (chunk 96)
 void CGameSJ_TempleOfAnubisAndIsisGate::OpenGates()
 {
-    GameSJ_OpenTempleGates(&m_Gate, m_by73, 0, this, GameSJ_ScheduleLogLevel());
+    m_Gate.OpenGates(m_by73, 0, this, GameSJ_ScheduleLogLevel());
 }
 
 // ---------------------------------------------------------------------------------------------

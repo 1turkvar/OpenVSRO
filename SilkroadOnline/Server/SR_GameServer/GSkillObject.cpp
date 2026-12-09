@@ -422,8 +422,8 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
         {
             CGObjChar* pCaster = CGame::FindObjectByID(m_dwCasterID);
             if (pCaster)
-                SkillArea_CollectTargets(pCaster, SkillAction_Block(m_pAction, 0x1C), m_pSkill,
-                                         (const SKILL_AREA*)SkillData_Get28C(m_pSkill), 0);
+                ((const SKILL_AREA*)SkillData_Get28C(m_pSkill))->CollectTargets(
+                    pCaster, SkillAction_Block(m_pAction, 0x1C), m_pSkill, 0);
         }
         DWORD dwMax = SkillData_GetArea(m_pSkill)->dwMaxCount;
         SkillTargetVector& vec = SkillTargetBlock_GetTargets(SkillAction_Block(m_pAction, 0x1C));

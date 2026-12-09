@@ -2795,10 +2795,10 @@ DWORD SkillArea_CollectSquad(CGObjChar* pCaster, CGObjChar* pTarget, const CSkil
 }
 
 // sub_58CB70. A kind of 0 is asserted and still called (the DWORD 1 at 0xC63F60).
-WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
-                              const SKILL_AREA* pArea, BYTE byFlag)
+WORD SKILL_AREA::CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSkillData* pSkill,
+                                BYTE byFlag) const
 {
-    if (pArea->dw04 > 7)
+    if (dw04 > 7)
         BSAssertFail();
     if (!pSkill)
         return 0x3006;
@@ -2814,10 +2814,10 @@ WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSki
             *(DWORD*)(pTargetBlock + 0x14) = GObj_Cast(pObj)->m_dwGameID;
         }
     }
-    int nKind = (int)pArea->dw04;
+    int nKind = (int)dw04;
     if (nKind != 5 && nKind != 6)
     {
-        if (pArea->dwFlags == 4 || pArea->dwFlags == 5)
+        if (dwFlags == 4 || dwFlags == 5)
             nKind = 5;
     }
     if (pCaster && GObj_Cast(pCaster)->IsPC() == 1)
@@ -2829,7 +2829,7 @@ WORD SkillArea_CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const CSki
     if (nKind <= 0)
         BSAssertFail();
     // BUG(GS-1330): nKind 0 calls the DWORD 1 before the table.
-    g_apfnSkillAreaCollect[nKind](pCaster, pTarget, pSkill, pTargetBlock, pArea, byFlag);
+    g_apfnSkillAreaCollect[nKind](pCaster, pTarget, pSkill, pTargetBlock, this, byFlag);
     return 0;
 }
 
