@@ -451,8 +451,10 @@ public:
     virtual CAlliance* AddAlliance(CInstanceAlliedClan* pRecord);           // 8
     // CGuildMgrCommon::vf09 (0x442030): NULL for ID 0 or an unknown alliance.
     virtual CAlliance* FindAlliance(DWORD dwAllianceID);                    // 9
-    // CGuildMgrCommon::vf10 (0x4420f0, GuildCommonShard.cpp): releases the record and erases.
-    virtual BOOL RemoveAlliance(DWORD dwAllianceID);                        // 10
+    // CGuildMgrCommon::vf10 (0x4420f0, GuildCommonShard.cpp): releases the record and erases;
+    // nothing for an unknown alliance. The binaries return al (0 then, else 1), which no caller
+    // reads (DisbandUnion / DisbandAlliance).
+    virtual void RemoveAlliance(DWORD dwAllianceID);                        // 10
     // CGuildMgrCommon::vf11 (0x442090): the alliance has the guild (FALSE when unknown).
     virtual BOOL AllianceHasGuild(DWORD dwAllianceID, DWORD dwGuildID);    // 11
 

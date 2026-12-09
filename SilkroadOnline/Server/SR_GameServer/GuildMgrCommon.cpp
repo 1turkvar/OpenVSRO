@@ -198,16 +198,15 @@ CInstanceGuild* CGuildMgrCommon::LoadGuildById(DWORD dwGuildID)
     return static_cast<CInstanceGuild*>(list.front());
 }
 
-// CGuildMgrCommon::vf10 (0x5D2480): releases the alliance's record and erases it; al: 0 for
-// an unknown alliance, else 1.
-BOOL CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
+// CGuildMgrCommon::vf10 (0x5D2480): releases the alliance's record and erases it; nothing for
+// an unknown alliance.
+void CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
 {
     AllianceMap::iterator it = m_mapAlliance.find(dwAllianceID);
     if (it == m_mapAlliance.end())
-        return FALSE;
+        return;
     it->second.ReleaseRecord();
     m_mapAlliance.erase(it);
-    return TRUE;
 }
 
 // ---------------------------------------------------------------------------------------------
