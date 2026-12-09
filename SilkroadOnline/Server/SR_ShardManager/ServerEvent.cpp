@@ -98,18 +98,19 @@ BOOL CServerEvent::ResetAndDetach()
         BSAssertFail();
         return FALSE;
     }
+    // The record is checked and reset before it goes back to its table (the original resets it
+    // after FreeRecord and without the check when there is no table).
     if (!pTable)
     {
-        m_pRecord->InitData();
+        if (m_pRecord)
+            m_pRecord->InitData();
         BSAssertFail();
         return FALSE;
     }
     if (m_pRecord)
     {
-        // BUG(SM-140): the record is used (InitData, vftable slot 5) after FreeRecord gave it
-        // back to its allocator.
-        pTable->FreeRecord(m_pRecord);
         m_pRecord->InitData();
+        pTable->FreeRecord(m_pRecord);
     }
     return TRUE;
 }
@@ -236,17 +237,18 @@ BOOL CServerEventReward::ResetAndDetach()
         BSAssertFail();
         return FALSE;
     }
+    // As CServerEvent::ResetAndDetach.
     if (!pTable)
     {
-        m_pRecord->InitData();
+        if (m_pRecord)
+            m_pRecord->InitData();
         BSAssertFail();
         return FALSE;
     }
     if (m_pRecord)
     {
-        // BUG(SM-140): as CServerEvent::ResetAndDetach.
-        pTable->FreeRecord(m_pRecord);
         m_pRecord->InitData();
+        pTable->FreeRecord(m_pRecord);
     }
     return TRUE;
 }
@@ -265,8 +267,8 @@ BOOL CServerEventReward::PostJob(int nKind)
         }
         else
         {
-            // BUG(SM-136): the update of the remaining time logs a failed delete.
-            LogPrintf(0x2000001, "Failed to DeleteServerEventReward[%d] ServerEventID[%d]",
+            // The original logs a failed delete here.
+            LogPrintf(0x2000001, "Failed to UpdateServerEventReward[%d] ServerEventID[%d]",
                       nRewardID, nServerEventID);
         }
         BSAssertFail();

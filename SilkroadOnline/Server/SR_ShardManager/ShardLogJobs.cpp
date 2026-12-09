@@ -28,8 +28,8 @@ BOOL AQ_ServerEventLog::Post(const char* pszDesc, BYTE byType, CServerEvent* pEv
     return TRUE;
 }
 
-// BUG(SM-113): the log functions keep the job they took from the pool when they fail before the
-// row is built (missing reference or user, text too long).
+// The log functions give the job they took from the pool back when they fail before the row is
+// built (missing reference or user, text too long); the original keeps it.
 
 BOOL CServerEvent::LogDetecting()
 {
@@ -38,6 +38,8 @@ BOOL CServerEvent::LogDetecting()
     if (!pJob || (pRef = m_pRef) == NULL)
     {
         BSAssertFail();
+        if (pJob)
+            pJob->ReturnToPool();
         return FALSE;
     }
 
@@ -58,6 +60,7 @@ BOOL CServerEvent::LogDetecting()
                          nProgressCount) != S_OK)
     {
         BSAssertFail();
+        pJob->ReturnToPool();
         return FALSE;
     }
     return pJob->Post(szDesc, SERVER_EVENT_LOG_DETECTING, this);
@@ -81,6 +84,7 @@ BOOL CServerEvent::LogCompletion()
                          nCompletionValue, nAchievementCondition, nProgressCount) != S_OK)
     {
         BSAssertFail();
+        pJob->ReturnToPool();
         return FALSE;
     }
     return pJob->Post(szDesc, SERVER_EVENT_LOG_COMPLETION, this);
@@ -103,6 +107,7 @@ BOOL CServerEvent::LogReward(DWORD dwJID)
         if (!pRef)
         {
             BSAssertFail();
+            pJob->ReturnToPool();
             return FALSE;
         }
         hr = StringCchPrintfA(szDesc, SHARD_LOG_TEXT_SIZE, "By ServerEvent[%d]", pRef->dw0C);
@@ -113,6 +118,7 @@ BOOL CServerEvent::LogReward(DWORD dwJID)
         if (!pUser)
         {
             BSAssertFail();
+            pJob->ReturnToPool();
             return FALSE;
         }
         // The game world context of the user (CUser + 0x1F0): region X / Z bytes, position.
@@ -126,6 +132,7 @@ BOOL CServerEvent::LogReward(DWORD dwJID)
     if (hr != S_OK)
     {
         BSAssertFail();
+        pJob->ReturnToPool();
         return FALSE;
     }
     return pJob->Post(szDesc, SERVER_EVENT_LOG_REWARD, this);

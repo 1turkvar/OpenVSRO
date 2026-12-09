@@ -161,7 +161,8 @@ BOOL CServerEventMgr::LoadServerEvents()
         LogPrintf(0x2000001, "Not exists ServerEvent Records");
         return TRUE;
     }
-    for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
+    CDBRecordList::iterator it;
+    for (it = list.begin(); it != list.end(); ++it)
     {
         CInstanceServerEvent* pRecord = static_cast<CInstanceServerEvent*>(*it);
         if (!pRecord)
@@ -214,9 +215,10 @@ BOOL CServerEventMgr::LoadServerEvents()
     return TRUE;
 
 failed:
-    // BUG(SM-138): every record of the list goes back to the table, also the ones the events
-    // registered before hold.
+    // The records before the failed one are freed or held by events and delayed jobs; only the
+    // rest goes back to the table (the original frees them all).
     BSAssertFail();
+    list.erase(list.begin(), it);
     CDBObjectList_DetachAndClear(&list, pTable);
     return FALSE;
 }
@@ -248,7 +250,8 @@ BOOL CServerEventMgr::LoadServerEventRewards()
     if (list.empty())
         return TRUE;
     CDateTime now = CDateTime::GetCurrent();
-    for (CDBRecordList::iterator it = list.begin(); it != list.end(); ++it)
+    CDBRecordList::iterator it;
+    for (it = list.begin(); it != list.end(); ++it)
     {
         CInstanceServerEventReward* pRecord = static_cast<CInstanceServerEventReward*>(*it);
         if (!pRecord)
@@ -283,8 +286,9 @@ BOOL CServerEventMgr::LoadServerEventRewards()
     return TRUE;
 
 failed:
-    // BUG(SM-138): as LoadServerEvents.
+    // As LoadServerEvents: only the records from the failed one on go back to the table.
     BSAssertFail();
+    list.erase(list.begin(), it);
     CDBObjectList_DetachAndClear(&list, pTable);
     return FALSE;
 }
@@ -442,7 +446,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_CompletionAndReward(DWORD dwServerEvent
     pMsg->Write<BYTE>(SERVER_EVENT_MSG_COMPLETION_AND_REWARD);
     pMsg->Write<DWORD>(dwServerEventID);
     pMsg->Write<BYTE>(byRewardTarget);
-    // BUG(SM-135): the error returns below leave the message allocated.
+    // The error returns below free the message (the original leaves it allocated).
     if (byRewardTarget == SERVER_EVENT_TARGET_USER)
     {
         CUser* pUser = GetSingleton_CClientManager()->FindUserByJID(dwUserJID);
@@ -452,6 +456,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_CompletionAndReward(DWORD dwServerEvent
                       "ProcessingDelayJob_CompletionAndReward()!! Not found User[%d]!!. "
                       "ServerEventID[%d]", dwUserJID, dwServerEventID);
             BSAssertFail();
+            g_pBSNet->ReleaseMsg(pMsg);
             return FALSE;
         }
         const char* pszName = pUser->GetCharName();
@@ -464,6 +469,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_CompletionAndReward(DWORD dwServerEvent
                   "NotifyCompletionAndRewardMsg()!!! Not supported RewardTarget[%d] of "
                   "ServerEvent[%d]", byRewardTarget, dwServerEventID);
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     RefServerEvent* pRef = pEvent->m_pRef;
@@ -472,6 +478,7 @@ BOOL CServerEventMgr::ProcessingDelayJob_CompletionAndReward(DWORD dwServerEvent
         LogPrintf(0x2000001, "NotifyCompletionAndRewardMsg()!!!! pRefServerEvent[%d] == NULL",
                   dwServerEventID);
         BSAssertFail();
+        g_pBSNet->ReleaseMsg(pMsg);
         return FALSE;
     }
     if (pRef->b58 == 1)
@@ -564,8 +571,9 @@ BOOL CServerEventMgr::ProcessingDelayJob_CheckEndServerEvent(DWORD dwServerEvent
         LogPrintf(0x2000001,
                   "Failed to append end sever event log!! Why not found ServerEvent[%d]",
                   dwServerEventID);
+        // The original goes on with the NULL event.
+        return FALSE;
     }
-    // BUG(SM-141): a missing event is handed to the log as NULL.
     if (!pEvent->LogCompletion())
     {
         LogPrintf(0x2000001, "Failed to append end sever event log!! ServerEventID[%d]",
@@ -679,11 +687,13 @@ BOOL CServerEventMgr::DeleteServerEvent(DWORD dwServerEventID)
     if (!pEvent)
         return FALSE;
     m_mapServerEvent.erase(it);
-    // BUG(SM-142): from here the failures return with the event out of the map but neither
-    // updated nor released.
+    // The failures below release the event that left the map (the original loses it).
     RefServerEvent* pRef = pEvent->m_pRef;
     if (!pRef)
+    {
+        pEvent->Release();
         return FALSE;
+    }
     std::pair<DetectingTargetMap::iterator, DetectingTargetMap::iterator> range =
         m_mmapDetectingTarget.equal_range(pRef->dw0C);
     for (DetectingTargetMap::iterator itTarget = range.first; itTarget != range.second;
@@ -699,6 +709,7 @@ BOOL CServerEventMgr::DeleteServerEvent(DWORD dwServerEventID)
     if (!pMsg)
     {
         BSAssertFail();
+        pEvent->Release();
         return FALSE;
     }
     pMsg->Write<BYTE>(SERVER_EVENT_MSG_END);
@@ -782,7 +793,7 @@ CServerEventReward* CServerEventMgr::AllocNewServerEventReward(DWORD dwServerEve
         BSAssertFail();
         return NULL;
     }
-    // BUG(SM-143): the failures below leave the new record and the reward allocated.
+    // The failures below free the new record and release the reward (the original leaks both).
     CInstanceServerEventReward* pRecord =
         static_cast<CInstanceServerEventReward*>(pTable->CreateRecord());
     if (!pRecord)
@@ -794,12 +805,15 @@ CServerEventReward* CServerEventMgr::AllocNewServerEventReward(DWORD dwServerEve
     if (!pReward)
     {
         BSAssertFail();
+        pTable->FreeRecord(pRecord);
         return NULL;
     }
     RefServerEventReward* pRef = ServerEvent_GetRefData()->FindServerEventReward(dwRewardID);
     if (!pRef)
     {
         BSAssertFail();
+        pTable->FreeRecord(pRecord);
+        pReward->Release();
         return NULL;
     }
     // 0x525b30 / 0x525b50 / 0x525b70: the key columns mark no update group, the remaining time
@@ -813,6 +827,8 @@ CServerEventReward* CServerEventMgr::AllocNewServerEventReward(DWORD dwServerEve
     if (!pReward->Link(pRecord, pRef))
     {
         BSAssertFail();
+        pTable->FreeRecord(pRecord);
+        pReward->Release();
         return NULL;
     }
     return pReward;
@@ -907,9 +923,10 @@ void CServerEventMgr::SyncData()
          ++it)
     {
         CServerEvent* pEvent = it->second;
-        // BUG(SM-144): these returns leave the stream writer bound to the buffer.
+        // These returns unbind the stream writer (the original leaves it bound to the buffer).
         if (!pEvent)
         {
+            EndStream();
             ClearBuffer();
             BSAssertFail();
             return;
@@ -917,6 +934,7 @@ void CServerEventMgr::SyncData()
         RefServerEvent* pRef = pEvent->m_pRef;
         if (!pRef)
         {
+            EndStream();
             ClearBuffer();
             BSAssertFail();
             return;
@@ -971,7 +989,8 @@ void CServerEventMgr::SendRewardProgressSync()
         CServerEventReward* pReward = it->second;
         if (!pReward)
         {
-            // BUG(SM-144): as SyncData.
+            // As SyncData.
+            EndStream();
             ClearBuffer();
             BSAssertFail();
             return;
