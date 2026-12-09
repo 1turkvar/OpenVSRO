@@ -1,4 +1,5 @@
 #include "SR_GameServer/Formulae.h"
+#include "SR_GameServer/skill/SkillGlobal.h"     // SKILLPTR_*
 
 #include <math.h>
 #include <stdlib.h>
@@ -28,7 +29,7 @@ const DWORD FORMULAE_CLAMP_LOG_FLAGS = 0x2000001;
 const GOBJ_PARAM_VALUE* FindSkillParam(CGObjChar* pChar, const RefSkill* pSkill,
                                        DWORD dwOffset)
 {
-    const DWORD* pdwID = SkillData_GetParamID(pSkill, dwOffset);
+    const DWORD* pdwID = pSkill->ParamValueAt((int)dwOffset);
     if (!pdwID)
         return NULL;
     return (const GOBJ_PARAM_VALUE*)pChar->m_SkillBlock.FindParam(*pdwID);
@@ -226,7 +227,7 @@ float CFormulae::GetMobAttackRate(CGObjChar* pChar) const
 float CFormulae::GetPhyAttackPoint(CGObjChar* pChar, BOOL bMax, const RefSkill* pSkill) const
 {
     float fPoint = GObj_Cast(pChar)->GetParam((WORD)(bMax != 0) + 13);
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     if (pAttack && (pAttack->dwFlags & SKILL_ATTACK_PHYSICAL))
         fPoint = (float)((double)(bMax ? pAttack->dwMax : pAttack->dwMin) + fPoint);
     if (pChar->IsMob())
@@ -240,7 +241,7 @@ float CFormulae::GetMagAttackPoint(CGObjChar* pChar, BOOL bMax, const RefSkill* 
 {
     float fParam = GObj_Cast(pChar)->GetParam((WORD)(bMax != 0) + 15);
     float fPoint = 0.0f;
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     if (pAttack && (pAttack->dwFlags & SKILL_ATTACK_MAGICAL))
         fPoint = (float)((double)(bMax ? pAttack->dwMax : pAttack->dwMin) + fParam + 0.0);
     if (pChar->IsMob())
@@ -265,9 +266,9 @@ float CFormulae::CalcPhyAttackPower(const RefSkill* pSkill, CGObjChar* pAttacker
 
     // One of the two rate parameters, 0x520 first.
     const GOBJ_PARAM_VALUE* pValue = NULL;
-    if (SkillData_GetParamID(pSkill, 0x520))
+    if (pSkill->ParamValueAt(0x520))
         pValue = FindSkillParam(pAttacker, pSkill, 0x520);
-    else if (SkillData_GetParamID(pSkill, 0x4E0))
+    else if (pSkill->ParamValueAt(0x4E0))
         pValue = FindSkillParam(pAttacker, pSkill, 0x4E0);
     if (pValue)
         fRate = (float)((double)pValue->dwValue + fRate);
@@ -279,7 +280,7 @@ float CFormulae::CalcPhyAttackPower(const RefSkill* pSkill, CGObjChar* pAttacker
     static const DWORD s_adwPowerParams[] = { 0x51C, 0x510, 0x4D4, 0x4D8, 0x4DC };
     for (int i = 0; i < _countof(s_adwPowerParams); ++i)
     {
-        if (SkillData_GetParamID(pSkill, s_adwPowerParams[i]))
+        if (pSkill->ParamValueAt(s_adwPowerParams[i]))
             return ApplySkillParamRate(fPower, pAttacker, pSkill, s_adwPowerParams[i]);
     }
     return fPower;
@@ -324,13 +325,13 @@ int CFormulae::CalcPhyDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
                              CGObjChar* pAttacker, BYTE byBonus,
                              const RefSkill* pTargetSkill) const
 {
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     if (!pAttack || GObj_Cast(pAttacker)->GetLifeState() != 1 || GObj_Cast(pTarget)->GetLifeState() != 1
-        || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_PHYSICAL))
+        || !(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags & SKILL_ATTACK_PHYSICAL))
         return 0;
 
     float fPower = CalcPhyAttackPower(pSkill, pAttacker, pTarget, byBonus);
-    if (SkillData_GetParamID(pSkill, 0x524) && (byFlags & 0x08))
+    if (pSkill->ParamValueAt(0x524) && (byFlags & 0x08))
     {
         const GOBJ_PARAM_VALUE* pValue = FindSkillParam(pAttacker, pSkill, 0x524);
         if (pValue)
@@ -352,7 +353,7 @@ int CFormulae::CalcPhyDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
     if (fDamage < 0.0)
         fDamage = 0.0f;
 
-    pAttack = SkillData_GetAttack(pSkill);
+    pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
@@ -364,8 +365,8 @@ int CFormulae::CalcPhyDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
     if (pTarget->IsMob() && pTarget->GetMobRarity() == 3)
         fUnique = (float)(GObj_Cast(pAttacker)->GetParam((WORD)0x103) / 100.0 * fDamage);
 
-    float fResist = GetResistRate(SkillData_GetAttack(pSkill)->dwFlags,
-                                  SkillData_GetAttack(pTargetSkill)->dwFlags, pTarget);
+    float fResist = GetResistRate(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags,
+                                  ((const SKILL_ATTACK*)pTargetSkill->ParamValueAt(SKILLPTR_att))->dwFlags, pTarget);
     fDamage = (float)((fParamRate / 100.0 + 1.0) * fDamage);
     fDamage = (float)(fDamage + fUnique);
     if (fResist != 0.0)
@@ -394,9 +395,9 @@ int CFormulae::CalcMagDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
                              CGObjChar* pAttacker, BYTE byBonus,
                              const RefSkill* pTargetSkill) const
 {
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     if (!pAttack || GObj_Cast(pAttacker)->GetLifeState() != 1 || GObj_Cast(pTarget)->GetLifeState() != 1
-        || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_MAGICAL))
+        || !(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags & SKILL_ATTACK_MAGICAL))
         return 0;
 
     float fPower = CalcMagAttackPower(pSkill, pAttacker, pTarget, byBonus);
@@ -416,7 +417,7 @@ int CFormulae::CalcMagDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
     if (fDamage < 0.0)
         fDamage = 0.0f;
 
-    pAttack = SkillData_GetAttack(pSkill);
+    pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
@@ -428,8 +429,8 @@ int CFormulae::CalcMagDamage(const RefSkill* pSkill, CGObjChar* pTarget, BYTE by
     if (pTarget->IsMob() && pTarget->GetMobRarity() == 3)
         fUnique = (float)(GObj_Cast(pAttacker)->GetParam((WORD)0x103) / 100.0 * fDamage);
 
-    float fResist = GetResistRate(SkillData_GetAttack(pSkill)->dwFlags,
-                                  SkillData_GetAttack(pTargetSkill)->dwFlags, pTarget);
+    float fResist = GetResistRate(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags,
+                                  ((const SKILL_ATTACK*)pTargetSkill->ParamValueAt(SKILLPTR_att))->dwFlags, pTarget);
     fDamage = (float)((fParamRate / 100.0 + 1.0) * fDamage);
     fDamage = (float)(fDamage + fUnique);
     if (fResist != 0.0)
@@ -462,14 +463,14 @@ int CFormulae::CalcPhyDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacke
                                      const FORMULA_DEFENCE* pDefence) const
 {
     BYTE byFlags = (BYTE)dwFlags;
-    if (!SkillData_GetAttack(pSkill) || GObj_Cast(pAttacker)->GetLifeState() != 1
+    if (!((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att)) || GObj_Cast(pAttacker)->GetLifeState() != 1
         || GObj_Cast(pTarget)->GetLifeState() != 1
-        || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_PHYSICAL)
+        || !(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags & SKILL_ATTACK_PHYSICAL)
         || !(pDefence->dwFlags & SKILL_ATTACK_PHYSICAL))
         return 0;
 
     float fPower = CalcPhyAttackPower(pSkill, pAttacker, pTarget, byBonus);
-    if (SkillData_GetParamID(pSkill, 0x524) && (byFlags & 0x08))
+    if (pSkill->ParamValueAt(0x524) && (byFlags & 0x08))
     {
         const GOBJ_PARAM_VALUE* pValue = FindSkillParam(pAttacker, pSkill, 0x524);
         if (pValue)
@@ -489,7 +490,7 @@ int CFormulae::CalcPhyDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacke
     if (fDamage < 0.0)
         fDamage = 0.0f;
 
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
@@ -518,9 +519,9 @@ int CFormulae::CalcMagDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacke
                                      const FORMULA_DEFENCE* pDefence) const
 {
     BYTE byFlags = (BYTE)dwFlags;
-    if (!SkillData_GetAttack(pSkill) || GObj_Cast(pAttacker)->GetLifeState() != 1
+    if (!((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att)) || GObj_Cast(pAttacker)->GetLifeState() != 1
         || GObj_Cast(pTarget)->GetLifeState() != 1
-        || !(SkillData_GetAttack(pSkill)->dwFlags & SKILL_ATTACK_MAGICAL)
+        || !(((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att))->dwFlags & SKILL_ATTACK_MAGICAL)
         || !(pDefence->dwFlags & SKILL_ATTACK_MAGICAL))
         return 0;
 
@@ -539,7 +540,7 @@ int CFormulae::CalcMagDamageToObject(const RefSkill* pSkill, CGObjChar* pAttacke
     if (fDamage < 0.0)
         fDamage = 0.0f;
 
-    const SKILL_ATTACK* pAttack = SkillData_GetAttack(pSkill);
+    const SKILL_ATTACK* pAttack = ((const SKILL_ATTACK*)pSkill->ParamValueAt(SKILLPTR_att));
     float fParamRate = 0.0f;
     fDamage = (float)((double)pAttack->dwPercent * fDamage / 100.0);
     if (pAttack->dwFlags & SKILL_ATTACK_RATE_A)
@@ -677,11 +678,11 @@ int CFormulae::GetMaxHPPercent(CGObjChar* pChar, const DWORD* pdwPercent) const
 int CFormulae::CalcAbsorb(const RefSkill* pSkill, CGObjChar* pTarget, CGObjChar* pAttacker,
                           BYTE byPercent) const
 {
-    int nValue = (int)*SkillData_GetParamID(pSkill, 0x400);
+    int nValue = (int)*pSkill->ParamValueAt(0x400);
     const GOBJ_PARAM_VALUE* pValue = FindSkillParam(pAttacker, pSkill, 0x534);
     if (pValue)
         nValue += pValue->dwValue;
-    const DWORD* pdwWeapon = SkillData_GetParamID(pSkill, 0x404);
+    const DWORD* pdwWeapon = pSkill->ParamValueAt(0x404);
     if (pdwWeapon)
         nValue += CalcWeaponMagValue(pAttacker, *pdwWeapon);
 

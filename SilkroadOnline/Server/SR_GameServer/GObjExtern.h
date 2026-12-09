@@ -83,17 +83,8 @@ enum
     SKILL_ATTACK_MAGICAL    = 0x08,
 };
 
-inline const SKILL_ATTACK* SkillData_GetAttack(const RefSkill* pSkill)
-{
-    return (const SKILL_ATTACK*)pSkill->ParamValueAt(0x230);
-}
-
-// The pointers to parameter IDs at +0x400 .. +0x560 (the parameters that change the formulas;
-// NULL without one).
-inline const DWORD* SkillData_GetParamID(const RefSkill* pSkill, DWORD dwOffset)
-{
-    return pSkill->ParamValueAt((int)dwOffset);
-}
+// The attack of a skill is its SKILLPTR_att parameter block; the parameter IDs that change the
+// formulas are the blocks +0x400 .. +0x560 (RefSkill::ParamValueAt, NULL without one).
 
 // The chain of the skill's lower levels (+0x59C) and the fields the cost sums read.
 inline const BYTE* SkillData_GetLower(const BYTE* pSkill)
