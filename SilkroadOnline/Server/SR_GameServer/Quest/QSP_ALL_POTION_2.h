@@ -110,10 +110,7 @@ extern CQSP_ALL_POTION_2 g_QSP_ALL_POTION_2;
 
 // sub_88CBF0 (count in eax, player in esi, code name pushed): nCount items of the code name are
 // to be deleted from the stacks of the player in turn. TRUE for a count of 0 or less; FALSE
-// when the player has no such item.
-// BUG(GS-2456): the result of DelItem_EXT is written to the address of the function's own
-// return address (lea of the wrong stack slot) and the WORD that is checked stays 0: the first
-// deletion asserts and returns FALSE, with the return address overwritten.
+// when the player has no such item or a deletion fails (asserted).
 BOOL QSP_DeleteItemCount(int nCount, IGObj* pObj, const char* pszCodeName);
 
 // sub_88E5A0 (count in ebx, player in edi, code name and rent code name pushed; C137,

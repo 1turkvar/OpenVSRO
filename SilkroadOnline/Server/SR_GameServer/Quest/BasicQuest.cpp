@@ -1198,7 +1198,8 @@ int CBasicQuest::Slot04()
 }
 
 // vf82. The release order is the binary's: the mission heads (freed, not destroyed), the
-// mission handlers (deleted through their slot 0), the rewards, the value lists, four of the
+// mission handlers (only emptied: they are the shared static objects of the mission kinds),
+// the rewards, the value lists, four of the
 // string vectors, the condition block, the NPC list and the catch block.
 void CBasicQuest::Clear()
 {
@@ -1209,14 +1210,6 @@ void CBasicQuest::Clear()
             operator delete(*it);
     }
     m_vecMission.clear();
-    // BUG(GS-2459): the handlers are the static objects of the mission kinds (0xD6751C ..), not
-    // heap objects; the scalar deleting destructor (slot 0 with 1) frees static memory.
-    for (std::vector<CMissionBase*>::iterator it = m_vecMissionHandler.begin();
-         it != m_vecMissionHandler.end(); ++it)
-    {
-        if (*it)
-            delete *it;
-    }
     m_vecMissionHandler.clear();
     for (RewardMap::iterator it = m_mapReward.begin(); it != m_mapReward.end(); ++it)
     {

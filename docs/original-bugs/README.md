@@ -356,14 +356,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2430](GS-2430.md) | SR_GameServer quest scripts | wrong | QNO_WC_SOLDIER_SO_1 looks the chosen reward item up by the quest ID |
 | [GS-2450](GS-2450.md) | SR_GameServer NavMesh_new | minor | CMapLoader release leaves the dungeon name map with deleted entries |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
-| [GS-2452](GS-2452.md) | SR_GameServer quest scripts | crash | Summon scroll event registers a monster code name without checking its reference object |
 | [GS-2453](GS-2453.md) | SR_GameServer quest scripts | minor | Summon scroll use leaks its position buffer |
 | [GS-2454](GS-2454.md) | SR_GameServer records | crash | Rent period getter reads the missing rent info after setting the defaults |
 | [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID (find); the chosen item is not marked |
-| [GS-2456](GS-2456.md) | SR_GameServer quest scripts | crash | Potion quest item deletion writes its result over its own return address |
-| [GS-2457](GS-2457.md) | SR_GameServer quest scripts | crash | Potion quest talk writes five answers into an array of three |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |
-| [GS-2459](GS-2459.md) | SR_GameServer quest scripts | crash | Quest clear deletes the static mission handlers |
 | [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
 | [GS-2462](GS-2462.md) | SR_GameServer quest scripts | minor | Quest reward index list runs over its array |
 | [GS-2463](GS-2463.md) | SR_GameServer quest scripts | minor | Quest talk log formats the code name with %d |

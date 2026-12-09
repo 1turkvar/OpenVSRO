@@ -486,7 +486,7 @@ int CQSP_ALL_POTION_1::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
 }
 
 // sub_88C980 (C141). Group 5 is looked up with find (0x5A2090, named STL_tree_LowerBound_3 in the
-// database). The result of QSP_DeleteItemCount is not checked (BUG(GS-2456) makes it FALSE).
+// database). The result of QSP_DeleteItemCount is not checked.
 int CQSP_ALL_POTION_1::ExchangeGroupItems(IGObj* pPlayer)
 {
     if (!m_pReward)

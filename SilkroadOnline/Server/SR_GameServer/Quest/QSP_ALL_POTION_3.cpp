@@ -139,9 +139,6 @@ int CQSP_ALL_POTION_3::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DWO
                     pCtx->m_dwPage = 0;
                     return ShowMenu(pPlayer, m_dwID, GetTalkText(pNPC, 3), ppszOk, 1, dwHandler);
                 }
-                // BUG(GS-2457): the five answers are written into a local array of three: the
-                // fourth and fifth overwrite the saved frame pointer / return address of the
-                // function (the rewrite keeps a real array of five).
                 const char* apszAnswer[5] =
                 {
                     "SN_TALK_QSP_ALL_POTION_3_07", "SN_TALK_QSP_ALL_POTION_3_08",

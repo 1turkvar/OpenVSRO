@@ -170,14 +170,17 @@ int CSummonScrollEvent::RaiseEvent(DWORD dwArg1, DWORD dwEvent, DWORD dwKind, DW
     }
 }
 
-// vf26: the reference object is not checked before its ID is read.
+// vf26: a code name without a reference object is asserted (0), as in RegisterAtRefObj.
 int CSummonScrollEvent::RegisterAtMob(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const BYTE* pRefObj =
         GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
-    // BUG(GS-2452): a code name without a reference object is not caught: its ID is read from
-    // address 8 (the assert below is reached only for an ID of 0).
+    if (!pRefObj)
+    {
+        BSAssertFail();
+        return 0;
+    }
     const DWORD& dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
     if (!dwRefObjID)
     {

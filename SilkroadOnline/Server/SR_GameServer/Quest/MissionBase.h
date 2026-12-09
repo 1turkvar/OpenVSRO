@@ -38,7 +38,6 @@ public:
     {
     }
     // sub_934E00 (the vftable only; the scalar deleting destructor 0x934DE0 is the compiler's).
-    // CBasicQuest::Clear deletes the handlers (GS-2459).
     virtual ~CMissionBase()                                                 // 0
     {
     }
