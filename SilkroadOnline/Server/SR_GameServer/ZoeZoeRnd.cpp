@@ -721,27 +721,6 @@ const PFN_SKILL_AREA_COLLECT g_apfnSkillAreaCollect[8] =
     SkillArea_CollectSquad,                 // 7 sub_58CA60
 };
 
-namespace
-{
-
-// The Delete helpers: the block goes back only while its in-use byte is set; the pointer is
-// cleared either way.
-template <class T>
-inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
-{
-    T* pData = *ppData;
-    if (!pData)
-        return;
-    if (Skill::Data_InUse(pData))
-    {
-        Skill::Data_InUse(pData) = 0;
-        pool.Free(*ppData);
-    }
-    *ppData = NULL;
-}
-
-}  // namespace
-
 // 0xC82624 (AISkill.cpp): the skill traces are logged.
 extern DWORD g_bLogDeadSkill;
 

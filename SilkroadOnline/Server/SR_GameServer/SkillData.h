@@ -44,12 +44,6 @@ namespace Skill
 // element types of the lists, maps and the second vector are not known yet (DWORD stand-ins).
 
 
-// The in-use byte (+4) of every block; also for the kinds only forward declared here.
-inline BYTE& Data_InUse(void* pData)
-{
-    return *((BYTE*)pData + 4);
-}
-
 // Skill::sSkillMastery (vftable 0xAFE160; slot 0 0x599E80, chunk 86; 0x14 bytes): a mastery of
 // the skill block (the entries of CGCharSkillBlock::m_mapMastery; layout from sub_59A680).
 struct sSkillMastery
@@ -785,15 +779,31 @@ extern CChunkAllocatorST<Skill::sBuffOnOffData>       g_SkillBuffOnOffDataPool; 
 
 extern CChunkAllocatorST<Skill::sHawkAttackData>      g_SkillHawkAttackDataPool;  // 0xCE2E18
 
+// The Delete helpers: the block goes back only while its in-use byte is set; the pointer is
+// cleared either way.
+template <class T>
+inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
+{
+    T* pData = *ppData;
+    if (!pData)
+        return;
+    if (pData->byInUse)
+    {
+        pData->byInUse = 0;
+        pool.Free(*ppData);
+    }
+    *ppData = NULL;
+}
+
 // The slot 0 (Release) of a block: a block in use goes back to its pool (the Free is a tail
 // jump); else "why do you about to delete already deleted !!! [<name>]" and an assert. eax (the
 // Free's or the assert's) is not read by the callers.
 template <class T>
 inline void SkillData_Release(CChunkAllocatorST<T>& pool, T* pData, const char* pszName)
 {
-    if (Skill::Data_InUse(pData))
+    if (pData->byInUse)
     {
-        Skill::Data_InUse(pData) = 0;
+        pData->byInUse = 0;
         pool.Free(pData);
     }
     else

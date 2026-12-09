@@ -29,22 +29,6 @@ const DWORD g_adwAbnormalStatusMask[32] =
 namespace
 {
 
-// The Delete helpers: the block goes back only while its in-use byte is set; the pointer is
-// cleared either way.
-template <class T>
-inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
-{
-    T* pData = *ppData;
-    if (!pData)
-        return;
-    if (Skill::Data_InUse(pData))
-    {
-        Skill::Data_InUse(pData) = 0;
-        pool.Free(*ppData);
-    }
-    *ppData = NULL;
-}
-
 // The 12 bytes of a target position (CMsg::Read / PopBack of a 12-byte block).
 struct SKILL_POS12
 {
