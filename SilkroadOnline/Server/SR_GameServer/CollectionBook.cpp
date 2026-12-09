@@ -373,7 +373,7 @@ BOOL PC_BLOCK_22C0::IsSlotSet(DWORD dwSlot, const std::vector<DWORD>* pvecBits)
 }
 
 // sub_6A0C30
-RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CGameReferenceData* pRef,
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CReferenceData* pRef,
                                                                   const std::string& strName)
 {
     CReferenceData::RefCollectionBookThemeMap& map =
@@ -385,7 +385,7 @@ RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CGameReference
 }
 
 // sub_6A0DD0
-RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CGameReferenceData* pRef,
+RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CReferenceData* pRef,
                                                                       DWORD dwThemeID)
 {
     CReferenceData::RefCollectionBookThemeByIDMap& map =
@@ -397,7 +397,7 @@ RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CGameRefer
 }
 
 // sub_6A0B30
-RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CGameReferenceData* pRef,
+RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CReferenceData* pRef,
                                                                 DWORD dwThemeID, DWORD dwSlot)
 {
     RefCollectionBookTheme* pTheme = GameReferenceData_FindCollectionBookThemeByID(pRef, dwThemeID);

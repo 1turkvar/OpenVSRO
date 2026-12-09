@@ -3582,7 +3582,7 @@ BYTE CBasicQuest::IsInSharedParty(IGObj* pPlayer)
 // reward row: asserted, logged, 0.
 int CBasicQuest::LoadReward(DWORD dwQuestID, BYTE byIndexCount)
 {
-    RefQuestReward* pRow = ((CReferenceData*)GetSingleton_CGameReferenceData())->FindQuestReward(dwQuestID);
+    RefQuestReward* pRow = GetSingleton_CGameReferenceData()->FindQuestReward(dwQuestID);
     if (!pRow)
     {
         BSAssertFail();
@@ -3597,7 +3597,7 @@ int CBasicQuest::LoadReward(DWORD dwQuestID, BYTE byIndexCount)
         pReward->m_adw00[i] = (DWORD)i;
     QuestScript::CopyQuestReward(pReward, pRow);
     CReferenceData::RefQuestRewardItemGroupMap* pGroups =
-        ((CReferenceData*)GetSingleton_CGameReferenceData())->FindQuestRewardItems(dwQuestID);
+        GetSingleton_CGameReferenceData()->FindQuestRewardItems(dwQuestID);
     if (pGroups)
     {
         typedef std::vector<sQuestRewardGroupItem*> GroupVector;
@@ -4379,15 +4379,14 @@ BOOL CMissionKillPlayer::IsTarget(const sQuestMission12* pMission, IGObj* pVicti
         return FALSE;
     if (pMission->m_by1A && pVictim->GetLevel() > pMission->m_by1A)
         return FALSE;
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj((int)pVictim->GetRefObjID());
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pVictim->GetRefObjID());
     if (!pRef)
         BSAssertFail();
     if (pMission->m_by1B != 3 && pMission->m_by1B != pRef->Country)
         return FALSE;
     if (pMission->m_by1C != 3 && pMission->m_by1C == pRef->Country)
         return FALSE;
-    pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+    pRef = GetSingleton_CGameReferenceData()
                ->FindRefObj((int)pVictim->GetRefObjID());
     if (!pRef)
         BSAssertFail();

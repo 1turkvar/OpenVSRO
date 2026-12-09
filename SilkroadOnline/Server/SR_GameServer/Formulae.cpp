@@ -1000,7 +1000,7 @@ int CFormulae::GetPCLevelValue(CGObjChar* pChar) const
 {
     if (!GObj_Cast(pChar)->IsPC())
         return 0;
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     int nLevel = GObj_Cast(pChar)->GetLevel();
     return 3 * GetLevelValue(pRef, nLevel);
 }
@@ -1008,7 +1008,7 @@ int CFormulae::GetPCLevelValue(CGObjChar* pChar) const
 // sub_4103E0
 int CFormulae::CalcLevelValueRate(CGObjChar* pA, CGObjChar* pB) const
 {
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     int nLevelB = GObj_Cast(pB)->GetLevel();
     int nValueB = GetLevelValue(pRef, nLevelB);
     pRef = GetSingleton_CGameReferenceData();
@@ -1100,7 +1100,7 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
     fDamage = ClampDamageShare(fDamage);
 
     // The level data is used without the NULL check of CalcPCExp.
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, GObj_Cast(pReceiver)->GetLevel());
     float fRate = (float)(pSource->vf359() * 100.0);
     float fResult = (float)((double)(DWORD)pSource->GetRefObjDword250() * fRate
@@ -1262,7 +1262,7 @@ float CFormulae::GetAttackTypeRate(DWORD dwFlags, CGObjChar* pChar) const
 int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pChar) const
 {
     int nSum = 0;
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObj_Cast(pChar)->GetMaxLevel());
     // BUG(GS-041): a level without a grade (both DWORDs at +0xA0 zero) uses the grade of the
     // previous level, or an uninitialised one for the first.
@@ -1294,7 +1294,7 @@ int CFormulae::SumSkillLevelCost(const BYTE* pSkill, BYTE byLevel, CGObjChar* pC
 int CFormulae::SumLevelCost(CGObjChar* pChar, BYTE byFrom, BYTE byTo) const
 {
     int nSum = 0;
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(GObj_Cast(pChar)->GetMaxLevel());
     if (byFrom > byTo)
     {
@@ -1349,7 +1349,7 @@ int __stdcall CFormulae::SumLevelDataValue(BYTE byFrom, BYTE byTo, BOOL bFull)
     int nLevel = byFrom;
     if (nLevel > byTo)
     {
-        CGameReferenceData* pRef = g_pGameReferenceData;
+        CReferenceData* pRef = g_pGameReferenceData;
         do
         {
             if (nLevel <= 1)
@@ -1405,7 +1405,7 @@ int CFormulae::CalcWeaponMagValue(CGObjChar* pChar, DWORD dwPercent) const
 }
 
 // sub_4111F0
-int CFormulae::GetLevelValue(CGameReferenceData* pRef, int nLevel)
+int CFormulae::GetLevelValue(CReferenceData* pRef, int nLevel)
 {
     int nValue = ((CReferenceData*)pRef)->m_MagicOpt.GetDropGoldMin(nLevel);
     return (int)((double)(10 * nValue) * 0.125);
@@ -1414,7 +1414,7 @@ int CFormulae::GetLevelValue(CGameReferenceData* pRef, int nLevel)
 // j_STL_vector_Xran_12 (0x411130; level in eax, reference data in ecx; declared in
 // GObjExtern.h): the level record of the level (CReferenceData::m_vecLevel, index level - 1);
 // NULL for a level below 1, an empty vector or an index past the end.
-const BYTE* GameReferenceData_GetLevelData(CGameReferenceData* pRef, int nLevel)
+const BYTE* GameReferenceData_GetLevelData(CReferenceData* pRef, int nLevel)
 {
     const CReferenceData::RefLevelVector& vecLevel = ((CReferenceData*)pRef)->m_vecLevel;
     int nIndex = nLevel - 1;

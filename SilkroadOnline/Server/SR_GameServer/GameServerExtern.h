@@ -45,7 +45,7 @@ class CShardDB;
 
 class CCgiCallForMuiltiFarmMgr;
 
-class CGameReferenceData;
+class CReferenceData;
 
 namespace Quest { class CQuestManager; }
 
@@ -70,7 +70,7 @@ namespace Quest { class CQuestManager; }
 #define g_pCgiCallForMuiltiFarmMgr (CSingletonT<CCgiCallForMuiltiFarmMgr>::ms_pInstance)
 
 // 0xD6AA14, = g_pReferenceData (set with it by CReferenceDataInstance, ServerCommon\ReferenceData.cpp)
-extern CGameReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (0x7158f0, chunk 112)
+extern CReferenceData*          g_pGameReferenceData;       // 0xD6AA14 (0x7158f0, chunk 112)
 
 #define g_pOpenMarketMgr (CSingletonT<COpenMarketMgr>::ms_pInstance)
 
@@ -202,7 +202,7 @@ typedef std::map<DWORD, RefRegionData*> RefRegionDataMap;
 
 // Rewrite helper (Game.cpp, LINKGAP pass 3): CReferenceData::m_mapRegion (+4), seen with the
 // record pointers as RefRegionData* (the quest scripts call it too).
-RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef);
+RefRegionDataMap& GameReferenceData_GetRegionMap(CReferenceData* pRef);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS125 (the database object g_pShardDB)

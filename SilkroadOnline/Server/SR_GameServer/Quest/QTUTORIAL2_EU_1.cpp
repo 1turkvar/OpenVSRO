@@ -41,7 +41,7 @@ inline int ShowEU1Menu(IGObj* pPlayer, DWORD dwQuestID, const char* pszText,
 // checked for NULL (vf22 reads NULL + 0x88).
 inline BYTE EU1PlayerCountry(IGObj* pPlayer)
 {
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     const RefObjCommon* pRef = pRefData->FindRefObj((int)pPlayer->GetRefObjID());
     return pRef->Country;
 }

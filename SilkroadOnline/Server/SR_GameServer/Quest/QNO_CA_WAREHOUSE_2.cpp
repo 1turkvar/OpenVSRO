@@ -117,7 +117,7 @@ int CQNO_CA_WAREHOUSE_2::OnEvent11(IGObj* pNPC, int /*nEvent*/, int /*nKind*/, I
     }
     if (bNotAble)
         return pPlayer->EnableTalkMenuItem((DWORD)(DWORD_PTR)g_pEventGameServer->GetQuestName(m_dwID), 0);
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     if (!pRefData->FindRefObj((int)pPlayer->GetRefObjID()))
     {
         BSAssertFail();

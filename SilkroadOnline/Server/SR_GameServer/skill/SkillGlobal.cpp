@@ -389,7 +389,7 @@ const BASIC_ATTACK_DEF s_aBasicAttack[] =
 
 CReferenceData::RefSkillMap& RefSkills()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+    return GetSingleton_CGameReferenceData()->m_mapSkill;
 }
 
 }  // namespace

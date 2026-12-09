@@ -253,7 +253,7 @@ BOOL GameAI_Initialize();
 // --- the town guard (InitializeGame) --- provided by GS19 / GS125
 // sub_426760 (name in eax, reference data in esi; GameRefData.cpp): the reference object of the
 // code name (+0x08 ID, +0x19C HP, +0x1A0 MP), NULL without one.
-const BYTE* GameReferenceData_FindObjByCodeName(CGameReferenceData* pRef,
+const BYTE* GameReferenceData_FindObjByCodeName(CReferenceData* pRef,
                                                 const std::string& strCodeName);
 
 // The character data the guard is created with: CharData (CharData.h). CDBConnPool_GetConnAt
@@ -367,7 +367,7 @@ void GameMsg_BD1B_InstanceEnterCheckAck(CMsg* pMsg);            // 0xBD1B
 // RefData_HashFindAt108 is CReferenceData::FindRefObj (the game reference data starts with
 // CReferenceData); the engine calls it directly. This forwarder (Game.cpp) stays for the quest
 // scripts (Quest\).
-const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID);
+const BYTE* GameReferenceData_FindObj(CReferenceData* pRef, DWORD dwRefObjID);
 
 // sub_435DB0 (the block +0x1FC0 of the player, the name by value): 2 = the sender is blocked.
 // GObjPC_CheckMessenger: WMGR::CWhisperManager::Find (sub_435DB0; LINKGAP pass 3).

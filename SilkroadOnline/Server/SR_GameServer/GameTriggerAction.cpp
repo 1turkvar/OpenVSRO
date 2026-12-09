@@ -195,7 +195,7 @@ namespace
 // The game server's reference data (0xD6AA14, asserted).
 inline CReferenceData* TriggerRefData()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    return GetSingleton_CGameReferenceData();
 }
 
 }  // namespace
@@ -887,8 +887,7 @@ int CGameTriggerAction::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigge
 {
     if (!pRef || !pTrigger)
         return 0;
-    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->RefTriggerCommonID);
+    const RefTriggerCommon* pCommon = GetSingleton_CGameReferenceData()->FindTriggerCommon(pRef->RefTriggerCommonID);
     if (!SetFromRef(pCommon))
         return 0;
     m_dwDelay = pRef->Delay;
@@ -904,8 +903,7 @@ int CGameTriggerAction::Init(const RefTriggerAction* pRef, CGameTrigger* pTrigge
 // (the copy of the second leaks).
 BOOL CGameTriggerAction::LoadParams(const std::string& strGroup)
 {
-    CReferenceData::RefTriggerActionParamMap& mmapParam = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->m_mmapTriggerActionParam;
+    CReferenceData::RefTriggerActionParamMap& mmapParam = GetSingleton_CGameReferenceData()->m_mmapTriggerActionParam;
     CReferenceData::RefTriggerActionParamMap::iterator itEnd = mmapParam.upper_bound(strGroup);
     for (CReferenceData::RefTriggerActionParamMap::iterator it = mmapParam.lower_bound(strGroup);
          it != itEnd; ++it)

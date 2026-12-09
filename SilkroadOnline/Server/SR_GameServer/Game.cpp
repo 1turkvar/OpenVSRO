@@ -189,14 +189,14 @@ void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
 }
 
 // Rewrite helper (GameExtern.h) for the quest scripts: CReferenceData::FindRefObj.
-const BYTE* GameReferenceData_FindObj(CGameReferenceData* pRef, DWORD dwRefObjID)
+const BYTE* GameReferenceData_FindObj(CReferenceData* pRef, DWORD dwRefObjID)
 {
     return (const BYTE*)((CReferenceData*)pRef)->FindRefObj(dwRefObjID);
 }
 
 // Rewrite helper (GameServerExtern.h, LINKGAP pass 3): the region map +4 of the reference data
 // (std::map<DWORD, RefRegionRow*> under the CRefOwnerMap wrapper; the same tree).
-RefRegionDataMap& GameReferenceData_GetRegionMap(CGameReferenceData* pRef)
+RefRegionDataMap& GameReferenceData_GetRegionMap(CReferenceData* pRef)
 {
     return *(RefRegionDataMap*)&((CReferenceData*)pRef)->m_mapRegion;
 }
@@ -302,7 +302,7 @@ void CShopAppGroup::LoadShopGoods()
 void CShopAppFactory::Build()
 {
     CReferenceData::RefShopGroupMap& mapGroup =
-        ((CReferenceData*)GetSingleton_CGameReferenceData())->m_mapShopGroup;
+        GetSingleton_CGameReferenceData()->m_mapShopGroup;
     for (CReferenceData::RefShopGroupMap::iterator it = mapGroup.begin(); it != mapGroup.end();
          ++it)
     {
@@ -1046,7 +1046,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
         pOut->WriteBytes(&wType, 2);
         pOut->WriteBytes(&dwRefObjID, 4);
         std::string strName("UnknownUnique");
-        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
+        const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefObjID);
         if (pRefObj)
             strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
         LogPrintf(0x2000001, "Unique Monster Entered! UNIQUE[%s] POS[rid:%d (%.2f,%.2f,%.2f)]",
@@ -1065,7 +1065,7 @@ void CGame::OnShardMsg_300C_Notice(CMsg* pMsg)
         pOut->WriteBytes(&dwRefObjID, 4);
         *pOut << strKiller.c_str();
         std::string strName("UnknownUnique");
-        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
+        const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefObjID);
         if (pRefObj)
             strName.assign(((const std::string*)(pRefObj + 0x10))->c_str());
         LogPrintf(0x2000001, "Unique Monster Killed! UNIQUE[%s] by [%s]", strName.c_str(),
@@ -2320,8 +2320,8 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
     pMsg->Read(wInstance5);
     pMsg->Read(wInstance6);
 
-    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5")));
-    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6")));
+    const BYTE* pFloor5 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5")));
+    const BYTE* pFloor6 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6")));
     if (!pFloor5 || !pFloor6)
     {
         // BUG(GS-061): the notice is not released on this path.

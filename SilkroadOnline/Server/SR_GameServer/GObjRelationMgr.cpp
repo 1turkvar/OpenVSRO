@@ -36,7 +36,7 @@
 #include "SR_GameServer/GObjPC.h"
 #include "NavMesh_new/RegionID.h"
 
-// The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
+// The lookups of the game server's reference data (CReferenceData, GS121) that the game
 // uses: the maps are reached by their offsets until the class is ported.
 
 // The X / Z offset between two characters (sub_430AD0 with the regions of sub_485C10).
@@ -236,7 +236,7 @@ void CharDataVector_Release(std::vector<CharData>* pVector)
 // sub_431590
 const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
 {
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
     float fBest = REGION_FAR_DISTANCE;
     const BYTE* pBest = NULL;

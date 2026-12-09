@@ -87,11 +87,11 @@ inline const DWORD* SkillData_GetClassMask(const CSkillData* pSkill)
     return *(const DWORD* const*)((const BYTE*)pSkill + 0x4C0);
 }
 
-// The extra skills of the reference objects (CGameReferenceData +AB0, by RefObjID; the key is
+// The extra skills of the reference objects (CReferenceData +AB0, by RefObjID; the key is
 // compared unsigned).
 typedef std::map<DWORD, RefObjCharExtraSkill*> GameRefExtraSkillMap;
 
-inline GameRefExtraSkillMap& GameReferenceData_GetExtraSkillMap(CGameReferenceData* pRef)
+inline GameRefExtraSkillMap& GameReferenceData_GetExtraSkillMap(CReferenceData* pRef)
 {
     return *(GameRefExtraSkillMap*)((BYTE*)pRef + 0xAB0);
 }

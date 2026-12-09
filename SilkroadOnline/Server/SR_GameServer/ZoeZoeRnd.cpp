@@ -236,7 +236,7 @@ void ReturnDamage(Skill::sTargetHitResult* pHit, Skill::sSingleHitResult* pSingl
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -2258,7 +2258,7 @@ C_ASSERT(sizeof(REF_AA4_RECORD) == 0x4C);
 typedef std::map<std::string, std::vector<REF_AA4_RECORD> > RefAA4Map;
 
 template <class T>
-inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
+inline T& RefData_Member(CReferenceData* pRef, DWORD dwOffset)
 {
     return *(T*)((BYTE*)pRef + dwOffset);
 }
@@ -3267,8 +3267,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
             return 0x3031;
         if (pMsch[0] == 1)
         {
-            const RefObjChar* pRef = (const RefObjChar*)reinterpret_cast<CReferenceData*>(
-                GetSingleton_CGameReferenceData())->FindRefObj(*(int*)(pTarget + 0x20));
+            const RefObjChar* pRef = (const RefObjChar*)GetSingleton_CGameReferenceData()->FindRefObj(*(int*)(pTarget + 0x20));
             if (!pRef)
                 return 0x3006;
             if (Obj(pChar)->GetLevel() < pRef->Lvl)
@@ -4246,8 +4245,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
     const DWORD* pMcap = Ptr(pSkill, SKILLPTR_mcap);
     if (pMcap)
     {
-        const RefObjCommon* pItemRef = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindRefObj((int)pMcap[1]);
+        const RefObjCommon* pItemRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pMcap[1]);
         if (pItemRef)
         {
             SkillTargetVector& targets = Targets(SkillAction_Targets(pAction))->vecTargets;
@@ -4273,8 +4271,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
         {
         case 1:
             {
-                const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-                    GetSingleton_CGameReferenceData())->FindRefObj(*(int*)(pTarget + 0x20));
+                const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj(*(int*)(pTarget + 0x20));
                 if (pRef)
                     ((CGObjPC*)pChar)->TransformToRef(pRef);
             }
@@ -4680,8 +4677,7 @@ void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction)
         if (!pEntry->dwRefObjID)
             continue;
         // BUG(GS-1353): an ID the reference data does not know reads NULL here.
-        const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindRefObj((int)pEntry->dwRefObjID);
+        const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pEntry->dwRefObjID);
         WORD wTypeID = pRef->TypeID;
         if (!(wTypeID & 2) || (wTypeID & 0x1C) != 4 || (wTypeID & 0x60) != 0x40
             || (wTypeID & 0x780) != 0x80)
@@ -4813,7 +4809,7 @@ void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction)
 }
 
 // sub_5991A0
-const BYTE* GameReferenceData_FindAA4ByName(CGameReferenceData* pRef, const std::string& strName)
+const BYTE* GameReferenceData_FindAA4ByName(CReferenceData* pRef, const std::string& strName)
 {
     RefAA4Map& map = RefData_Member<RefAA4Map>(pRef, 0xAA4);
     RefAA4Map::iterator it = map.find(strName);
@@ -4823,7 +4819,7 @@ const BYTE* GameReferenceData_FindAA4ByName(CGameReferenceData* pRef, const std:
 }
 
 // sub_5990F0
-const BYTE* GameReferenceData_FindAA4Record(CGameReferenceData* pRef, const std::string& strGroup,
+const BYTE* GameReferenceData_FindAA4Record(CReferenceData* pRef, const std::string& strGroup,
                                             const std::string& strName)
 {
     const std::vector<REF_AA4_RECORD>* pVec =
@@ -5357,7 +5353,7 @@ const CSkillData* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
     for (SkillIDVector::iterator it = vecSkill.begin(); it != vecSkill.end(); ++it)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(*it);
         const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
         // BUG(GS-1310): a learned skill ID the reference data does not know is read through NULL.
@@ -5417,7 +5413,7 @@ void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
 WORD CGCharSkillBlock::CanLearnSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(dwSkillID);
     const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
     if (!pSkill)
@@ -6540,7 +6536,7 @@ BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
     }
 
     const CReferenceData::RefObjCharExtraSkillMap& extra =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+        GetSingleton_CGameReferenceData()
             ->m_mapObjCharExtraSkill;
     CReferenceData::RefObjCharExtraSkillMap::const_iterator it = extra.find(pRef->ID);
     if (it != extra.end() && it->second)
@@ -7695,7 +7691,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
     if (wResult == 0x3400)
     {
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            GetSingleton_CGameReferenceData()->m_mapSkill;
         const CSkillData* pRefSkill =
             reinterpret_cast<const CSkillData*>(skills.find(dwSkillID)->second);
         DWORD dwPrevID = 0;
@@ -8229,7 +8225,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
         pMastery->pRecord = pRecord;
         pMastery->byState = 0;
         CReferenceData::RefSkillMasteryMap& masteries =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+            GetSingleton_CGameReferenceData()
                 ->m_mapSkillMastery;
         CReferenceData::RefSkillMasteryMap::iterator itRef =
             masteries.find((DWORD)pRecord->MasteryID);

@@ -672,8 +672,7 @@ void CSiegeFortressMgr::GiveQuestItemToParty(CParty* pParty, CGObjPC* pPC, DWORD
         BSAssertFail();
         return;
     }
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj(dwRefItemID);
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj(dwRefItemID);
     if (!pRef)
     {
         BSAssertFail();
@@ -784,7 +783,7 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
     ClearQuestDamage(pChar);
 
     CReferenceData* pRefData =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        GetSingleton_CGameReferenceData();
     typedef CReferenceData::RefSiegeQuestMap QuestMap;
     typedef CReferenceData::RefSiegeQuestRewardMap RewardMap;
     std::pair<QuestMap::iterator, QuestMap::iterator> quests =
@@ -799,7 +798,7 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
         }
         if (pCount->m_byCount != pQuest->RewardConditionTargetCount)
             continue;
-        pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        pRefData = GetSingleton_CGameReferenceData();
         std::pair<RewardMap::iterator, RewardMap::iterator> rewards =
             pRefData->m_mmapSiegeQuestReward.equal_range(pQuest->QuestID);
         for (RewardMap::iterator it = rewards.first; it != rewards.second; ++it)
@@ -818,8 +817,7 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
                                          pReward->RewardValue);
                     continue;
                 }
-                const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-                    GetSingleton_CGameReferenceData())->FindRefObj(pReward->RewardRefID);
+                const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj(pReward->RewardRefID);
                 if (!pRef)
                 {
                     BSAssertFail();
@@ -1386,8 +1384,7 @@ int SiegeForgeJob_Collect(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, BYT
             }
             else
             {
-                const RefObjItem* pRef = (const RefObjItem*)reinterpret_cast<CReferenceData*>(
-                    GetSingleton_CGameReferenceData())->FindRefObj((int)dwItemRefID);
+                const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindRefObj((int)dwItemRefID);
                 if (!pRef)
                     BSAssertFail();
                 if (SiegeForge_GetAmount(pForge) < wCount ||
@@ -1461,7 +1458,7 @@ int SiegeForgeJob_Add(CSiegeFortressMgr* pMgr, CGObjPC* pPC, CMsg* pMsg, BYTE by
             GetSingleton_CGameReferenceData(), dwItemRefID, dwFortressID);  // sub_63BCA0
     if (!pRow)
         return SiegeJob_SendError(pPC, byKind, 3);
-    WORD wTypeID = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+    WORD wTypeID = GetSingleton_CGameReferenceData()
                        ->FindRefObj((int)dwItemRefID)->TypeID;
     BOOL bType = TypeID_Is3_3_3(&wTypeID) && (wTypeID & 0xF800) == 0x1000;
     if (bType != bForgeKind)
@@ -2489,7 +2486,7 @@ int CSiegeFortressMgr::Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             goto SendError;
         }
         CReferenceData* pRefData =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+            GetSingleton_CGameReferenceData();
         RefSiegeBlessBuffData* pBless = pRefData->FindSiegeBlessBuff(dwBlessID);
         if (!pBless)
         {
@@ -2503,7 +2500,7 @@ int CSiegeFortressMgr::Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         }
         // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pBless->RefBlessBuffID);
         const CSkillData* pSkill =
             itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
@@ -2596,7 +2593,7 @@ int CSiegeFortressMgr::Sub6301A0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
     else
     {
         CReferenceData* pRefData =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+            GetSingleton_CGameReferenceData();
         const RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
         if (pDungeon)
         {
@@ -2710,7 +2707,7 @@ int CSiegeFortressMgr::Sub630760(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             goto SendError;
         }
         CReferenceData* pRefData =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+            GetSingleton_CGameReferenceData();
         RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
         if (!pDungeon)
         {
@@ -2828,7 +2825,7 @@ int CSiegeFortressMgr::Sub630AC0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             goto SendError;
         }
         CReferenceData* pRefData =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+            GetSingleton_CGameReferenceData();
         RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
         if (!pDungeon)
         {
@@ -3327,8 +3324,7 @@ int CSiegeFortressMgr::Sub630450(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         {
             dwError = 0x283E;
         }
-        else if (!(pDungeon = reinterpret_cast<CReferenceData*>(
-                       GetSingleton_CGameReferenceData())->FindSiegeDungeon(dwFortressID)) ||
+        else if (!(pDungeon = GetSingleton_CGameReferenceData()->FindSiegeDungeon(dwFortressID)) ||
                  !GetSingleton_CGameWorldMgr()->FindWorld((WORD)pDungeon->WorldID))
         {
             dwError = 0x2842;

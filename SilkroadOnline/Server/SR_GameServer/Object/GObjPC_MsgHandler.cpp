@@ -162,7 +162,7 @@
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
 // manager (+0x1D98), the spot manager (+0x1DE8) or the COS of the player (+0x1CE8).
 
-// The lookups of the game server's reference data (CGameReferenceData, GS121) that the game
+// The lookups of the game server's reference data (CReferenceData, GS121) that the game
 // uses: the maps are reached by their offsets until the class is ported.
 
 // GObjPC_CallUser.cpp: the party call requests of a player (part 43, 0xB518 .. 0xB51D).
@@ -791,7 +791,7 @@ const BYTE TRIJOB_JOB_STATE         = 4;
 // A player who leaves a hunter / thief job may not join for a week (timed job 2 / 2).
 const DWORD TRIJOB_REJOIN_DELAY     = 604800;
 
-// The ranking data of the reference data (CGameReferenceData +0x990 by job type for kind 0,
+// The ranking data of the reference data (CReferenceData +0x990 by job type for kind 0,
 // +0x9A0 for kind 1): the packet bytes of one ranking.
 struct TRIJOB_RANKING_DATA
 {
@@ -802,7 +802,7 @@ struct TRIJOB_RANKING_DATA
     int     nCapacity;      // +10
 };
 
-inline std::vector<TRIJOB_RANKING_DATA*>* RefData_TrijobRankings(CGameReferenceData* pRef,
+inline std::vector<TRIJOB_RANKING_DATA*>* RefData_TrijobRankings(CReferenceData* pRef,
                                                                  int nOffset)
 {
     return (std::vector<TRIJOB_RANKING_DATA*>*)((BYTE*)pRef + nOffset);
@@ -4112,7 +4112,7 @@ WORD CGObjPC::CheckTeleportLink(const RefTeleLink* pLink)
             if (it->Data1)
             {
                 const BYTE* pRef =
-                    (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(it->Data1);
+                    (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(it->Data1);
                 if (!pRef)
                     nResult = TELEPORT_ERROR_INVALID;
                 // A missing reference object is searched as NULL all the same.
@@ -5418,7 +5418,7 @@ void CGObjPC::OnSkillRestoreReq(CMsg* pMsg)
     *pMsg >> dwRefItemID;
     *pMsg >> dwValue;
     *pMsg >> byValue;
-    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
+    const BYTE* pRef = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefItemID);
     if (!pRef)
         return;
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
@@ -5438,7 +5438,7 @@ void CGObjPC::OnSkillRestore2Req(CMsg* pMsg)
     *pMsg >> dwRefItemID;
     *pMsg >> dwValue;
     *pMsg >> byValue;
-    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
+    const BYTE* pRef = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefItemID);
     if (!pRef)
         return;
     int nKind = GetRestoreKind(RefObj_GetCodeName(pRef));
@@ -6579,7 +6579,7 @@ void CGObjPC::NotifyClientAPIconStatus()
         return;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    CGameReferenceData* pRef = g_pGameReferenceData;
+    CReferenceData* pRef = g_pGameReferenceData;
     GOBJ_POSITION pos;
     const BYTE* pWorld = GameReferenceData_FindWorldRef(pRef, GetWorldID(&pos)->wGameWorldID);
     if (!pWorld)
@@ -7087,7 +7087,7 @@ void CGObjPC::OnReturnToSavedPlaceReq(CMsg* pMsg)
 }
 
 // sub_51D260 (the map +0xB8)
-const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD wValue,
+const BYTE* GameReferenceData_PickFortressStruct(CReferenceData* pRef, WORD wValue,
                                                  BYTE byMode, DWORD dwFortressID)
 {
     std::vector<const BYTE*> vecFound;
@@ -7150,7 +7150,7 @@ const BYTE* GameReferenceData_PickFortressStruct(CGameReferenceData* pRef, WORD 
 }
 
 // sub_51D0B0 (the map +0xA98)
-const BYTE* GameReferenceData_FindConfig(CGameReferenceData* pRef, const std::string& strName)
+const BYTE* GameReferenceData_FindConfig(CReferenceData* pRef, const std::string& strName)
 {
     RefConfigMap& map = *(RefConfigMap*)((BYTE*)pRef + 0xA98);
     RefConfigMap::iterator it = map.find(strName);

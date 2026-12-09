@@ -227,7 +227,7 @@ BOOL CMap::Initialize(const char* pszPath)
     g_pRegionManager->ActivateMeshes(0);
 
     // The objects of the event zones (counted, the map is walked in step).
-    CReferenceData* pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     CReferenceData::RefEventZoneMap& zones = pRef->m_mapEventZone;
     size_t nCount = zones.size();
     CReferenceData::RefEventZoneMap::iterator it = zones.begin();
@@ -244,7 +244,7 @@ BOOL CMap::Initialize(const char* pszPath)
         if (IsEqualNoCase(pZone->str20.c_str(), "OBJECT"))
         {
             CReferenceData* pRef2 =
-                reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+                GetSingleton_CGameReferenceData();
             RefRegionRow* pRegion = MapFindValue(pRef2->m_mapRegion,
                                                  (DWORD)((SNavCallBack*)pZone->dwDC)->m_wRegionID);
             if (pRegion)
@@ -546,10 +546,10 @@ int CMap::GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec)
     if (!g_wGameServerIndex)
         BSAssertFail();
     std::vector<DWORD> vecWorld;
-    CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     if (!GameReferenceData_GetServerRegions(pVec, pRefData, g_wGameServerIndex))
         pVec->clear();
-    CReferenceData* pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     CReferenceData::RefInstanceWorldRegionVector& vecRegion = pRef->m_vecInstanceWorldRegion;
     for (CReferenceData::RefInstanceWorldRegionVector::iterator it = vecRegion.begin();
          it != vecRegion.end(); ++it)

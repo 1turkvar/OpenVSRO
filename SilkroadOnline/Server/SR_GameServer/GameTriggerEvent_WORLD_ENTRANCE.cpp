@@ -155,8 +155,7 @@ int CGameTriggerEvent::Init(const RefTriggerEvent* pRef, CGameTrigger* pTrigger)
 {
     if (!pRef || !pTrigger)
         return 0;
-    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->Value);
+    const RefTriggerCommon* pCommon = GetSingleton_CGameReferenceData()->FindTriggerCommon(pRef->Value);
     if (!CGameTriggerCommon::SetFromRef(pCommon))
         return 0;
     m_pTrigger = pTrigger;
@@ -172,8 +171,7 @@ CGameTriggerEvent* CGameTriggerEvent::Create(const RefTriggerEvent* pRef, CGameT
         BSAssertFail();
         return NULL;
     }
-    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->Value);
+    const RefTriggerCommon* pCommon = GetSingleton_CGameReferenceData()->FindTriggerCommon(pRef->Value);
     CGameTriggerEvent* pEvent = NULL;
     BOOL bKnown = FALSE;
     if (pCommon && (BYTE)pCommon->TID1 == 1)

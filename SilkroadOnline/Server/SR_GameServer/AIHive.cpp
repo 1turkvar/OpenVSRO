@@ -67,7 +67,7 @@ int AI::CAIHive::Init(const RefHiveRow* pRef, WORD wWorldID, DWORD dwIndex)
     {
         DWORD dwNestID = *it;
         CReferenceData::RefNestMap& mapNest =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapNest;
+            GetSingleton_CGameReferenceData()->m_mapNest;
         CReferenceData::RefNestMap::iterator itNest = mapNest.find(dwNestID);
         const RefNestRow* pNestRef = itNest == mapNest.end() ? NULL : itNest->second;
         if (!pNestRef || pNestRef->HiveID != m_pRef->HiveID)

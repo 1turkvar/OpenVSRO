@@ -1281,7 +1281,7 @@ void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
 void CBattleArenaInfo::GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg)
 {
     DWORD dwReward = 0;
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, pPC->GetLevel());
     if (pLevelData)
     {
@@ -1743,7 +1743,7 @@ namespace
 // GetSingleton_CGameReferenceData).
 inline CReferenceData* SetMagicOption_GetRefData()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    return GetSingleton_CGameReferenceData();
 }
 
 // The SetID of the reference object of an item (RefObjItem +0x1AC).

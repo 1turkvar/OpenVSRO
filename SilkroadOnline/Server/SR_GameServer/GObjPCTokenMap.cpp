@@ -51,7 +51,7 @@ namespace
 // The hash map +0xB0C of the game reference data (the value of a code name).
 typedef stdext::hash_map<std::string, DWORD> GameRefNameMapB0C;
 
-inline GameRefNameMapB0C* GameReferenceData_GetB0C(CGameReferenceData* pRef)
+inline GameRefNameMapB0C* GameReferenceData_GetB0C(CReferenceData* pRef)
 {
     return (GameRefNameMapB0C*)((BYTE*)pRef + 0xB0C);
 }
@@ -384,7 +384,7 @@ void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey)
     return it->second;
 }
 
-DWORD GameReferenceData_FindB0CByName(const char* pszName, CGameReferenceData* pRef)
+DWORD GameReferenceData_FindB0CByName(const char* pszName, CReferenceData* pRef)
 {
     GameRefNameMapB0C* pMap = GameReferenceData_GetB0C(pRef);
     GameRefNameMapB0C::iterator it = pMap->find(std::string(pszName));
@@ -431,7 +431,7 @@ void CInstanceItem::CopyColumns(const CInstanceItem* pSrc)
     SetColumn(&InstanceItemData::Serial64, pSrc->Serial64);
 }
 
-DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName)
+DWORD GameRefData_FindQuestID(CReferenceData* pRef, const std::string* pstrCodeName)
 {
     CReferenceData::RefQuestMap& map = ((CReferenceData*)pRef)->m_mapQuest;
     for (CReferenceData::RefQuestMap::iterator it = map.begin(); it != map.end(); ++it)

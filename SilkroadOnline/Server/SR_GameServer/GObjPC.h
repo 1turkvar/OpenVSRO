@@ -1841,12 +1841,12 @@ class CGItem;
 
 class CGObjPC;
 
-class CGameReferenceData;
+class CReferenceData;
 
 // AlchemyMeritOp.cpp: the alchemy merit operations of a player (the vector +0x22B0 of CGObjPC,
 // seven 8-byte objects made by CGObjPC::CreateAlchemyMeritOps). Each one reads one value of an
 // item (slot 0) and looks the merit of that value up in the merit table of its group (slots 1 /
-// 2, CGameReferenceData). The classes have no destructor slot: the player frees them with
+// 2, CReferenceData). The classes have no destructor slot: the player frees them with
 // operator delete.
 
 // ---------------------------------------------------------------------------------------------
@@ -2183,8 +2183,6 @@ struct PC_BLOCK_22C0;
 
 class CMsg;
 
-class CGameReferenceData;
-
 struct PC_BLOCK_22C0;
 
 // GObjPC_TailHelpers.cpp: small helpers the compiler emitted after the members of CGObjPC
@@ -2234,7 +2232,7 @@ void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey);
 // sub_4F8A50 (name in edx, reference data in esi; CBasicQuest::vf99, CGObjPC::vf139,
 // CNormalEvent::vf26, sub_51DE90, sub_6A61B0, sub_6ADB60, sub_6AE030, sub_865910): the value of
 // the code name in the hash map +0xB0C of the game reference data, 0 without one.
-DWORD GameReferenceData_FindB0CByName(const char* pszName, CGameReferenceData* pRef);
+DWORD GameReferenceData_FindB0CByName(const char* pszName, CReferenceData* pRef);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by GS103 (the collection book of the player, PC_BLOCK_22C0)

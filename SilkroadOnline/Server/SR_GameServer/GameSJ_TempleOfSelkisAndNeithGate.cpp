@@ -281,8 +281,8 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
     pNotice->SetOpcode(0x300C);
-    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
-    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
+    const BYTE* pFloor5 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
+    const BYTE* pFloor6 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
     if (!pFloor5 || !pFloor6)
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");
@@ -352,8 +352,8 @@ void CGameSJ_ChinsTomb::OnEnd(CDateTime& /*now*/)
 {
     CMsg* pNotice = g_pBSNet->AllocMsg(FALSE);
     pNotice->SetOpcode(0x300C);
-    const BYTE* pFloor5 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
-    const BYTE* pFloor6 = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
+    const BYTE* pFloor5 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_5", 18)));
+    const BYTE* pFloor6 = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_QINSHI_FLOOR_6", 0x12)));
     if (!pFloor5 || !pFloor6)
     {
         LogPrintf(0x2000000, "Can't open chin's tomb instance!! reference data is not exists!!");

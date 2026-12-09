@@ -270,4 +270,4 @@ class CGameWorldMgr;
 // CGameWorldMgr::Sub5F9910: GameWorldMgr.h.
 // sub_7245C0 (the item records the monster drops): CRefDropData::GenerateMonsterDrops
 // (ServerCommon\RefDataDrop.h).
-class CGameReferenceData;
+class CReferenceData;

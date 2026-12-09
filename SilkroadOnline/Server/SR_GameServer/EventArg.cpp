@@ -1340,7 +1340,7 @@ BOOL IsWorldCodeName(const std::string& strCodeName, const char* pszName)
 BOOL IsArenaOfThisServer(const char* pszAreaName)
 {
     std::string strArea(pszAreaName);
-    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     BYTE byServer = (BYTE)pRefData->FindAssocServerByAreaName(strArea);   // sub_5FBA80
     return g_pSelfBody->wID == CGame::GetGameServerIDByIndex(byServer);
 }

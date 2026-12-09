@@ -150,7 +150,7 @@ BOOL CGameWorld_Siege::GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegio
         }
         else if (pFortress->IsAllianceGuild(pPC->GetGuildID()))
         {
-            CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+            CReferenceData* pRef = GetSingleton_CGameReferenceData();
             GOBJ_POSITION pos;
             WORD wWorldID = pPC->GetWorldID(&pos)->wGameWorldID;
             pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
@@ -432,7 +432,7 @@ int CGameWorld_Siege::StartSiege()
             continue;
         }
         DWORD dwWorldLayer = 0x10001;
-        CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+        CReferenceData* pRef = GetSingleton_CGameReferenceData();
         const AJ_POINT_RECORD* pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
             GameReferenceData_PickFortressStruct(pRef, 1, 1, (DWORD)Slot32()));
         if (!pPoint)
@@ -452,7 +452,7 @@ int CGameWorld_Siege::StartSiege()
 // sub_601C90
 int CGameWorld_Siege::GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vector3* pPos)
 {
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     const AJ_POINT_RECORD* pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
         GameReferenceData_PickFortressStruct(pRef, 1, 1, (DWORD)Slot32()));
     if (!pPoint)

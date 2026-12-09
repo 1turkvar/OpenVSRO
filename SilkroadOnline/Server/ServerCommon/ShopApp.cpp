@@ -19,8 +19,8 @@
 // The game server's reference data (0xD6AA14, SR_GameServer\GameServerExtern.h). Declared here
 // because ServerCommon includes no game server header; the object is the shared reference data
 // (CReferenceData layout, +0x194 the stock period rows).
-class CGameReferenceData;
-extern CGameReferenceData* g_pGameReferenceData;
+class CReferenceData;
+extern CReferenceData* g_pGameReferenceData;
 
 // 0xD6AA20
 

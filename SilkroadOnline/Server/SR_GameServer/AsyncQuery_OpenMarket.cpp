@@ -137,7 +137,7 @@ BOOL OpenMarket_SelectGoodsItems(openmarket_goods* pGoods, const OPEN_MARKET_ITE
         else
         {
             CInstanceItem* pItem = (CInstanceItem*)*pGoods->m_listItem.begin();
-            const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pItem->RefItemID);
+            const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(pItem->RefItemID);
             if (!pRefObj)
                 bFailed = TRUE;
             else if (!RefTypeID_Is(*(const WORD*)(pRefObj + 0x80), 0, 3, 2, 1) || !pItem->Data)

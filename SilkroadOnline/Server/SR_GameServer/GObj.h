@@ -19,7 +19,7 @@
 #include "SR_GameServer/GObjEventHandler.h"      // CGObjEventHandler (inline owner setter)
 #include "BSLib/SingletonT.h"
 
-class CGameReferenceData;
+class CReferenceData;
 
 class CGObj;
 
@@ -27,8 +27,6 @@ class CMsg;
 
 // The gates and teleports the game builds for its instance worlds (Chin's tomb, the temple):
 // the description of a spawned structure and the reference parameters of its gates.
-
-class CGameReferenceData;
 
 class CGObj;
 
@@ -182,10 +180,10 @@ BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POI
 // sub_4255F0 (name in ecx; reference data, parameter block, int*) / sub_4252B0 (float*): a
 // parameter of a world reference; FALSE when it is missing. Defined in GameRefData.cpp (the
 // parameter block is the std::string group name of the world reference).
-BOOL GameReferenceData_GetParamInt(const char* pszName, CGameReferenceData* pRef,
+BOOL GameReferenceData_GetParamInt(const char* pszName, CReferenceData* pRef,
                                    const BYTE* pParams, int* pnValue);
 
-BOOL GameReferenceData_GetParamFloat(const char* pszName, CGameReferenceData* pRef,
+BOOL GameReferenceData_GetParamFloat(const char* pszName, CReferenceData* pRef,
                                      const BYTE* pParams, float* pfValue);
 
 // CRefGameWorldMgr::FindByCodeName (code name, reference data): the world reference (WORD +0
@@ -194,7 +192,7 @@ BOOL GameReferenceData_GetParamFloat(const char* pszName, CGameReferenceData* pR
 
 // sub_4257E0 (map +0x92C of the reference data in eax, ID pushed; GameRefData.cpp): the world
 // reference of the ID (std::string code name at +8), NULL without one.
-const BYTE* GameReferenceData_FindWorldRef(CGameReferenceData* pRef, DWORD dwWorldID);
+const BYTE* GameReferenceData_FindWorldRef(CReferenceData* pRef, DWORD dwWorldID);
 
 // sub_426DC0 (GS6; world in edi, buffer in esi, instance pushed): the world / instance DWORD;
 // a world ID of 0xFFFF or more asserts.
@@ -923,7 +921,7 @@ void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
 
 // sub_4883B0 (reference data in edx, name pushed): the fortress ID of the code name (the list
 // +0x9FC of the reference data, compared without case), 0 without one.
-DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
+DWORD GameReferenceData_FindFortressID(CReferenceData* pRef,
                                        const std::string& strCodeName);
 
 // ---------------------------------------------------------------------------------------------

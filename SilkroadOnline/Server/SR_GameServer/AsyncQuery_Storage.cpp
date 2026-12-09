@@ -2004,7 +2004,7 @@ WORD PackageOrder_GetStockQuantity(const BYTE* pOrder)
     const BYTE* pPackage = *(const BYTE* const*)(pOrder + 0x04);
     // sub_462880 is the game server's copy of CReferenceData::FindShopGroup (the reference data of the
     // game server starts with the CReferenceData members: the map +0x1F0).
-    RefShopGroup* pShopGroup = (reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData()))->FindShopGroup(strCodeName,
+    RefShopGroup* pShopGroup = (GetSingleton_CGameReferenceData())->FindShopGroup(strCodeName,
         *(const int*)(pPackage + 0x04));
     if (!pShopGroup)
         BSAssertFail();

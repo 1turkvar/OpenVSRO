@@ -454,7 +454,7 @@ namespace
 // The reference data of the game server (0xD6AA14) has the CReferenceData layout.
 CReferenceData* Shop_GetRefData()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    return GetSingleton_CGameReferenceData();
 }
 
 // The price list of a storage update (STORAGE_UPDATE_LIST, sub_42FAB0 resets it) is a RefPrice:

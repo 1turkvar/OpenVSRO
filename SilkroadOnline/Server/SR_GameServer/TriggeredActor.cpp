@@ -173,8 +173,7 @@ BOOL CTriggeredWaveSpawner::CheckRefObjCodeName(const std::string& strCodeName)
 CGObj* CTriggeredWaveSpawner::SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwRefObjID,
                                            float fRadius, GOBJ_PLACE place)
 {
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj((int)dwRefObjID);
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj((int)dwRefObjID);
     if (!pRef)
         return NULL;
     if (!RefTypeID_Is(pRef->GetTypeID(), 1, 1, 2, 1))
@@ -201,8 +200,7 @@ CGObj* CTriggeredWaveSpawner::SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwR
 // sub_644020. The handler from operator new is used without a NULL check.
 int CTriggeredWaveSpawner::SpawnWave(CTriggerData* pData)
 {
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj((int)pData->m_dwRefObjID);
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pData->m_dwRefObjID);
     if (!pRef)
     {
         BSAssertFail();
@@ -1192,7 +1190,7 @@ int CFlagWorldManager::OnFinished()
 // read.
 void CFlagWorldManager::SendRandomMatchWorld()
 {
-    const BYTE* pWorld = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName((std::string("INS_EVENT_RANDOMMATCH")));
+    const BYTE* pWorld = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName((std::string("INS_EVENT_RANDOMMATCH")));
     if (!pWorld)
         BSAssertFail();
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);

@@ -114,8 +114,7 @@ int CGameTriggerCondition::Init(const RefTriggerCondition* pRef, CGameTrigger* p
 {
     if (!pRef || !pTrigger)
         return 0;
-    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->RefTriggerCommonID);
+    const RefTriggerCommon* pCommon = GetSingleton_CGameReferenceData()->FindTriggerCommon(pRef->RefTriggerCommonID);
     if (!SetFromRef(pCommon))
         return 0;
     DWORD dwOnTrue = TriggerCondition_ParseResult(pRef->OnTrue);
@@ -143,8 +142,7 @@ int CGameTriggerCondition::Init(const RefTriggerCondition* pRef, CGameTrigger* p
 // (the copy of the second leaks).
 BOOL CGameTriggerCondition::LoadParams(const std::string& strGroup)
 {
-    CReferenceData::RefTriggerConditionParamMap& mmapParam = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->m_mmapTriggerConditionParam;
+    CReferenceData::RefTriggerConditionParamMap& mmapParam = GetSingleton_CGameReferenceData()->m_mmapTriggerConditionParam;
     CReferenceData::RefTriggerConditionParamMap::iterator itEnd = mmapParam.upper_bound(strGroup);
     for (CReferenceData::RefTriggerConditionParamMap::iterator it = mmapParam.lower_bound(strGroup);
          it != itEnd; ++it)
@@ -231,8 +229,7 @@ CGameTriggerCondition* CGameTriggerCondition::Create(const RefTriggerCondition* 
 {
     if (!pRef || !pTrigger)
         return NULL;
-    const RefTriggerCommon* pCommon = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTriggerCommon(pRef->RefTriggerCommonID);
+    const RefTriggerCommon* pCommon = GetSingleton_CGameReferenceData()->FindTriggerCommon(pRef->RefTriggerCommonID);
     BYTE byTID1 = (BYTE)pCommon->TID1;
     BYTE byTID2 = (BYTE)pCommon->TID2;
     BYTE byTID3 = (BYTE)pCommon->TID3;
@@ -833,7 +830,7 @@ int CGameTriggerCondition_VARIABLE_SINGLE::Init(const RefTriggerCondition* pRef,
     CGameTrigger* pOwner = m_pTrigger;
     if (!pOwner)
         return 0;
-    RefTriggerVariable* pRow = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+    RefTriggerVariable* pRow = GetSingleton_CGameReferenceData()
                                    ->FindTriggerVariable(pOwner->m_nRefTriggerID, strName);
     if (!pRow)
         return 0;

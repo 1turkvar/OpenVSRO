@@ -403,7 +403,7 @@ class CGObjChar;
 
 class CGObjPC;
 
-class CGameReferenceData;
+class CReferenceData;
 
 class CGameWorld;
 

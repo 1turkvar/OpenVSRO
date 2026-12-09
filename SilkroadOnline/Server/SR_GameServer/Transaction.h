@@ -563,7 +563,7 @@ inline const Vector3* CGObj::GetPos()
 // The calls of FillCharLog / FillItemLog into the game objects. Defined by GS34 / GS36 (CGObj,
 // CGObjChar, CGObjPC, CGObjCOS); the owners turn them into the class's virtuals.
 
-class CGameReferenceData;
+class CReferenceData;
 
 struct RefSiegeFortress;
 
@@ -581,7 +581,7 @@ inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
 
 // sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
 // fortress of the ID in the fortress vector (+0x9FC), NULL when there is none.
-RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
+RefSiegeFortress* GameReferenceData_FindSiegeFortress(CReferenceData* pRef,
                                                       int nFortressID);
 
 // sub_466D70 (storage in eax; FillItemLog, sub_4E73D0): +0x14 is set and +0x18 is not -1.

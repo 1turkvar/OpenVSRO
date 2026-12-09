@@ -407,7 +407,7 @@ inline RefObjItem* ItemRef(CGItem* pItem)
 }
 
 // The magic option tables of the game reference data (+0x268).
-inline RefMagicOptTables* GameReferenceData_GetMagicOptTables(CGameReferenceData* pRef)
+inline RefMagicOptTables* GameReferenceData_GetMagicOptTables(CReferenceData* pRef)
 {
     return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
 }
@@ -3618,7 +3618,7 @@ void CGObjPC::GetReturnPoint(WORD* pwRegion, Vector3* pPos, DWORD* pdwWorld)
     }
 
     int nGate = PCRecord(m_pRecord)->AppointedTeleport;
-    const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(nGate);
+    const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(nGate);
     if (pRefObj)
     {
         const void* pTeleport = *(const void* const*)(pRefObj + 0x190);
@@ -4508,7 +4508,7 @@ void CGObjPC::PostInitialize()
         m_fRunSpeed = GetParam(24);
         SetSpeedMode(1);
     }
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     m_dw1CB0 = (DWORD)GameReferenceData_GetLevelData(pRef, GetLevel());
 }
 
@@ -6654,7 +6654,7 @@ void CGObjPC::SendStorageUpdate(DWORD dwOwnerID, STORAGE_UPDATE* pUpdate)
     case 0x09:
     {
         DWORD dwRefObjID = pUpdate->m_adwParam[1];
-        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
+        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefObjID);
         if (pRefObj && InstanceItem_IsTypeID(pRefObj->TypeID, 3, 9))
             RaiseEvent2(0x15, 0, (void*)pRefObj->CodeName128.c_str());
         break;
@@ -10114,7 +10114,7 @@ WORD CGObjPC::MutateCOS(CGObjCOS* pCOS, const BYTE* pRefObj, CGObjChar* pOwner)
 // for a wrong model or a statement that does not fit (asserted).
 WORD DB_Update_CHAR(DWORD dwRefObjID, CGObjPC* pPC, BYTE byScale)
 {
-    const BYTE* pRef = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
+    const BYTE* pRef = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefObjID);
     if (!pRef)
         return 2;
     WORD wTypeID = Ref_GetTypeID(pRef);
@@ -11532,7 +11532,7 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                 return;
             }
 
-            const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pNPC->GetRefObjID());
+            const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(pNPC->GetRefObjID());
             // BUG(GS-735): the world of the target is not checked for NULL.
             CGameWorld* pWorld =
                 GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwKey));

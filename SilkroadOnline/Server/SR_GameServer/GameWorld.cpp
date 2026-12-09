@@ -225,7 +225,7 @@ CGameWorldLayer* CGameWorld::InitLayers()
 // CGameWorld::vf03
 void CGameWorld::CollectStartPositions()
 {
-    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     CReferenceData::RefInstanceWorldStartPosVector& vecPos =
         pRefData->m_vecInstanceWorldStartPos;
     for (CReferenceData::RefInstanceWorldStartPosVector::iterator it = vecPos.begin();

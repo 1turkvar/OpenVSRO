@@ -78,7 +78,7 @@ static inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 
 static inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+    return GetSingleton_CGameReferenceData()->m_MagicOpt;
 }
 
 // The MagParamNum of the record; above 12 it is logged and asserted (and used).
@@ -274,7 +274,7 @@ void MagText_Build(CInstanceItem* pRecord, BOOL bGetText, char* pszBuffer, size_
         pszBuffer[0] = 0;
         DWORD dwValue = (DWORD)(nParam >> 32);
         DWORD dwMLevel = 0;
-        mfunc_desc* pDesc = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+        mfunc_desc* pDesc = GetSingleton_CGameReferenceData()
                                 ->m_MagicOpt.FindMagicOption((WORD)nParam, &dwMLevel);
         if (!pDesc)
             continue;
@@ -780,7 +780,7 @@ void CGItem::SetOwner(CGObj* pOwner)
 // magic parameters of an equipment (by the reference object of its RefItemID).
 void CGItem::AppendText(std::string* pstrText)
 {
-    const RefObjCommonRow* pRef = (const RefObjCommonRow*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(GetRecord()->RefItemID);
+    const RefObjCommonRow* pRef = (const RefObjCommonRow*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(GetRecord()->RefItemID);
     if (!pRef)
         return;
     WORD wTypeID = pRef->TypeID;

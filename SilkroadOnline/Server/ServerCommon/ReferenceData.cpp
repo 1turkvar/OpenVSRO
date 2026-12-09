@@ -19,10 +19,9 @@ CReferenceData* g_pReferenceData = NULL;
 #ifdef SR_GAMESERVER
 // The game server has one pointer, 0xD6AA14, set by the dynamic initializer of the static object
 // (sub_7158F0) and cleared last by its atexit destructor (sub_6F8950). Its code reaches it as
-// g_pGameReferenceData (SR_GameServer\GameServerExtern.h, an opaque CGameReferenceData*); the
-// rewrite keeps that name in step with g_pReferenceData.
-class CGameReferenceData;
-CGameReferenceData* g_pGameReferenceData = NULL;
+// g_pGameReferenceData (GameReferenceData.h); the rewrite keeps it in step with
+// g_pReferenceData.
+CReferenceData* g_pGameReferenceData = NULL;
 #endif
 
 // The static object of the original (0x89b020).
@@ -2123,7 +2122,7 @@ CReferenceDataInstance::CReferenceDataInstance()
         BSAssertFail();
     g_pReferenceData = static_cast<CReferenceData*>(this);
 #ifdef SR_GAMESERVER
-    g_pGameReferenceData = reinterpret_cast<CGameReferenceData*>(g_pReferenceData);
+    g_pGameReferenceData = g_pReferenceData;
 #endif
 }
 

@@ -34,7 +34,7 @@ const DWORD BLESS_MAX_PARAM_VALUE = 1700;
 
 inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+    return GetSingleton_CGameReferenceData()->m_MagicOpt;
 }
 
 // sub_508170 (list in eax): the twelve parameter codes the 0x94 log writes by their index.

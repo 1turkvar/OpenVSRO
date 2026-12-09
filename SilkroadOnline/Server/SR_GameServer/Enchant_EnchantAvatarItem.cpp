@@ -65,7 +65,7 @@ inline int GetRefParam(const RefObjItem* pRef, int nIndex)
 
 inline RefMagicOptTables& GameRef_GetMagicOpt()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_MagicOpt;
+    return GetSingleton_CGameReferenceData()->m_MagicOpt;
 }
 
 inline WORD GetTypeID(CGItem* pItem)

@@ -27,7 +27,7 @@ Quest::CQuestManager g_QuestManager;
 BYTE Quest::CQuestManager::Initialize()
 {
     CReferenceData::RefQuestMap& map =
-        ((CReferenceData*)GetSingleton_CGameReferenceData())->m_mapQuest;
+        GetSingleton_CGameReferenceData()->m_mapQuest;
     size_t nCount = map.size();
     CReferenceData::RefQuestMap::iterator it = map.begin();
     for (size_t i = 0; i < nCount; ++i, ++it)

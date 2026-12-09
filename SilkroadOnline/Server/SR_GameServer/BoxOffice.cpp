@@ -281,7 +281,7 @@ BOOL CWicket::SpawnItemStruct()
     CGObjPC* pPC = CGame::FindPCByJID(m_Param.m_dw0);
     if (!pPC)
         return FALSE;
-    const RefObjItem* pItem = (const RefObjItem*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(m_Param.m_dw8);
+    const RefObjItem* pItem = (const RefObjItem*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(m_Param.m_dw8);
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(m_Key.wWorldID);
     if (!pItem || !pWorld || !pWorld->GetLayer(m_Key.wLayerID) ||
         !InstanceItem_IsTypeID(pItem->TypeID, 3, 12, 7))

@@ -706,7 +706,7 @@ int CQNO_WC_SOLDIER_SO_1::GiveReward(IGObj* pNPC, IGObj* pPlayer)
 int CQNO_WC_SOLDIER_SO_1::LoadReward(DWORD dwQuestID)
 {
     RefQuestReward* pRow =
-        ((CReferenceData*)GetSingleton_CGameReferenceData())->FindQuestReward(dwQuestID);
+        GetSingleton_CGameReferenceData()->FindQuestReward(dwQuestID);
     if (!pRow)
         return 0;
     m_pReward->m_nGold = (int)pRow->dw08;

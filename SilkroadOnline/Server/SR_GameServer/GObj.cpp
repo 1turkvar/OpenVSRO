@@ -1252,7 +1252,7 @@ void CGObj::WritePositionToStream(CByteStream* pStream)
 // ---------------------------------------------------------------------------------------------
 // Reference lookups
 
-DWORD GameReferenceData_FindFortressID(CGameReferenceData* pRef,
+DWORD GameReferenceData_FindFortressID(CReferenceData* pRef,
                                        const std::string& strCodeName)
 {
     const CReferenceData::RefSiegeFortressVector& vec =

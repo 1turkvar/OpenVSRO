@@ -38,7 +38,7 @@ typedef std::multimap<DWORD, const BYTE*> RefByIDMultiMap;
 typedef std::vector<const BYTE*> RefVector;
 
 template <class T>
-inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
+inline T& RefData_Member(CReferenceData* pRef, DWORD dwOffset)
 {
     return *(T*)((BYTE*)pRef + dwOffset);
 }
@@ -59,7 +59,7 @@ inline BOOL IsSameString(const char* psz1, const char* psz2, DWORD dwFlags)
 }  // namespace
 
 // sub_63BBC0
-BOOL GameReferenceData_IsFortressRequestNPC(CGameReferenceData* pRef, DWORD dwFortressID,
+BOOL GameReferenceData_IsFortressRequestNPC(CReferenceData* pRef, DWORD dwFortressID,
                                             const std::string& strName)
 {
     RefVector& vec = RefData_Member<RefVector>(pRef, 0x9FC);
@@ -77,7 +77,7 @@ BOOL GameReferenceData_IsFortressRequestNPC(CGameReferenceData* pRef, DWORD dwFo
 }
 
 // sub_63BCA0
-const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRefItemID,
+const BYTE* GameReferenceData_FindItemForge(CReferenceData* pRef, DWORD dwRefItemID,
                                             DWORD dwFortressID)
 {
     RefByIDMultiMap& forges = RefData_Member<RefByIDMultiMap>(pRef, 0xA18);
@@ -92,7 +92,7 @@ const BYTE* GameReferenceData_FindItemForge(CGameReferenceData* pRef, DWORD dwRe
 }
 
 // sub_63C1B0
-DWORD GameReferenceData_IsSiegeBlessBuff(CGameReferenceData* pRef, DWORD dwRefBuffID)
+DWORD GameReferenceData_IsSiegeBlessBuff(CReferenceData* pRef, DWORD dwRefBuffID)
 {
     RefByIDMap& buffs = RefData_Member<RefByIDMap>(pRef, 0xA5C);
     for (RefByIDMap::iterator it = buffs.begin(); it != buffs.end(); ++it)

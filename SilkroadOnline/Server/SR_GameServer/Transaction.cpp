@@ -1021,7 +1021,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         pLog->m_strDesc = pszDesc;
 }
 
-RefSiegeFortress* GameReferenceData_FindSiegeFortress(CGameReferenceData* pRef,
+RefSiegeFortress* GameReferenceData_FindSiegeFortress(CReferenceData* pRef,
                                                       int nFortressID)
 {
     const CReferenceData::RefSiegeFortressVector& vec =
@@ -1898,7 +1898,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
         else if (dwKind == 2 || dwKind == 3)
         {
             const CReferenceData::RefSkillMap& skills =
-                reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+                GetSingleton_CGameReferenceData()->m_mapSkill;
             // sub_46C1F0: STL_tree_LowerBound_3 compares the key, so this is find() (an
             // unknown ID gives NULL).
             CReferenceData::RefSkillMap::const_iterator it = skills.find(pLog->m_dw64);
@@ -1968,7 +1968,7 @@ BOOL CLogBuilder::FillItemLog(CGItem* pItem, const void* pParam, _LogItem* pLog,
     {
         if (!pItem)
             break;
-        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(GObj_Cast(pItem)->IsBolt());
+        const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(GObj_Cast(pItem)->IsBolt());
         pLog->m_dwRefItemID = GObj_Cast(pItem)->IsBolt();
         pLog->m_dwData = GObj_Cast(pItem)->IsMPPotion();
         DWORD dwPacked;
@@ -2352,7 +2352,7 @@ void trs_wait_response::OnSuccess(CMsg* pMsg)
                 // sub_46C1F0: find in the skill map +0x888 (STL_tree_LowerBound_3 compares the
                 // key, an unknown ID gives NULL).
                 const CReferenceData::RefSkillMap& skills =
-                    reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+                    GetSingleton_CGameReferenceData()
                         ->m_mapSkill;
                 CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dwParam4);
                 const RefSkill* pSkill = it == skills.end() ? NULL : it->second;

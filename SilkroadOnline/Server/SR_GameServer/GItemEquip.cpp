@@ -65,18 +65,18 @@ void ClampLog(double dMin, double dMax, int nLine)
 typedef std::map<WORD, RefMagicOptLevel*> MagicOptLevelMap;
 
 // The magic option levels of the game reference data (CReferenceData +0x268 +0x5C0).
-MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CGameReferenceData* pRef)
+MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CReferenceData* pRef)
 {
     return *(MagicOptLevelMap*)((BYTE*)pRef + 0x828);
 }
 
-RefMagicOptTables* GameReferenceData_GetMagicOptTables(CGameReferenceData* pRef)
+RefMagicOptTables* GameReferenceData_GetMagicOptTables(CReferenceData* pRef)
 {
     return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
 }
 
 // The game server's reference data starts with CReferenceData.
-inline CReferenceData* GameReferenceData_Base(CGameReferenceData* pRef)
+inline CReferenceData* GameReferenceData_Base(CReferenceData* pRef)
 {
     return (CReferenceData*)pRef;
 }

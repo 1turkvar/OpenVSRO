@@ -257,7 +257,7 @@ void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 // sub_655F10 / sub_656060: CTimedJobManager::Init / Start (TimedJob.h).
 // GS121: j_STL_vector_Xran_12 (level in eax, reference data in ecx): the entry of the level
 // (+0x1C: the gold experience of a gold pet).
-class CGameReferenceData;
+class CReferenceData;
 
 // GameRefData_GetLevelEntry: GameReferenceData_GetLevelData (j_STL_vector_Xran_12 0x411130, asm 0x4FCE87; LINKGAP pass 3).
 

@@ -1002,8 +1002,7 @@ BOOL AQ_Siege::InsertCollectForgedItemToInventory()
     if (!pForge->m_pRecord)
         BSAssertFail();
     int nItemRefID = pForge->GetRecord()->ItemRefID;
-    const RefObjItem* pRef = (const RefObjItem*)reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj(nItemRefID);
+    const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindRefObj(nItemRefID);
     if (!pRef)
     {
         BSAssertFail();
@@ -1220,7 +1219,7 @@ void CSiegeFortress::GiveRewards(CGuild* pGuild)
 
     int nFortressID = AssertedRecord(m_pRecord)->FortressID;
     CReferenceData* pRefData =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        GetSingleton_CGameReferenceData();
     if (!pRefData->HasSiegeFortressRewards(nFortressID))
         return;
     CGuildManager* pGuildMgr = GetSingleton_CGuildManager();
@@ -1229,7 +1228,7 @@ void CSiegeFortress::GiveRewards(CGuild* pGuild)
     DWORD dwResult = 1;     // AddItem_EXT's result (its low WORD is tested)
 
     nFortressID = AssertedRecord(m_pRecord)->FortressID;
-    pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    pRefData = GetSingleton_CGameReferenceData();
     typedef CReferenceData::RefSiegeFortressRewardsMap RewardMap;
     std::pair<RewardMap::iterator, RewardMap::iterator> range =
         pRefData->m_mmapSiegeFortressRewards.equal_range(nFortressID);
@@ -1255,8 +1254,7 @@ void CSiegeFortress::GiveRewards(CGuild* pGuild)
             CGObjPC* pPC = GetSingleton_CGame()->FindPCByName(pMaster->CharName.c_str());
             if (!pPC)
                 continue;
-            const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-                GetSingleton_CGameReferenceData())->FindRefObj(pReward->RewardValue);
+            const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj(pReward->RewardValue);
             if (!pRef)
             {
                 LogPrintf(0x2000001,
@@ -1594,8 +1592,7 @@ SiegeFortressItemForge* CSiegeFortressCommon::FindItemForge(BOOL bTypeMatch)
         if (!pForge->m_pRecord)
             BSAssertFail();
         int nItemRefID = pForge->GetRecord()->ItemRefID;
-        const RefObjCommonRow* pRef = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindRefObj(nItemRefID);
+        const RefObjCommonRow* pRef = GetSingleton_CGameReferenceData()->FindRefObj(nItemRefID);
         if (!pRef)
             BSAssertFail();
         // BUG(GS-2190): an unknown item is asserted, then its TypeID is read through NULL.
@@ -1905,7 +1902,7 @@ void CSiegeFortress::EndRankBuff(CGObjPC* pPC)
         BSAssertFail();
     BYTE byRank = pRecord->GetRecord()->CurRank;
     CReferenceData* pRefData =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        GetSingleton_CGameReferenceData();
     if (!byRank)
         return;
     RefSiegeFortressBattleRank* pRank = pRefData->GetSiegeFortressBattleRank(byRank);
@@ -2487,8 +2484,7 @@ int CSiegeFortressCommon::SpawnObjects()
         CInstanceSiegeFortressObject* pRecord = m_list48.front();
         if (pRecord)
         {
-            const RefObjChar* pRef = (const RefObjChar*)reinterpret_cast<CReferenceData*>(
-                GetSingleton_CGameReferenceData())->FindRefObj(pRecord->RefObjID);
+            const RefObjChar* pRef = (const RefObjChar*)GetSingleton_CGameReferenceData()->FindRefObj(pRecord->RefObjID);
             if (!pRef)
             {
                 BSAssertFail();
@@ -2533,8 +2529,7 @@ int CSiegeFortressCommon::SpawnObjects()
         CInstanceSiegeFortressStruct* pRecord = m_list54.front();
         if (pRecord)
         {
-            const RefObjChar* pRef = (const RefObjChar*)reinterpret_cast<CReferenceData*>(
-                GetSingleton_CGameReferenceData())->FindRefObj(pRecord->RefObjID);
+            const RefObjChar* pRef = (const RefObjChar*)GetSingleton_CGameReferenceData()->FindRefObj(pRecord->RefObjID);
             if (!pRef)
             {
                 BSAssertFail();
@@ -2722,7 +2717,7 @@ int CSiegeFortress::SetRecord(CInstanceSiegeFortress* pRecord)
         return 0;
     DWORD dwFortressID = (DWORD)AssertedRecord(m_pRecord)->FortressID;
     CReferenceData* pRefData =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        GetSingleton_CGameReferenceData();
     RefSiegeDungeonData* pDungeon = pRefData->FindSiegeDungeon(dwFortressID);
     if (!pDungeon)
     {
@@ -3525,7 +3520,7 @@ int CSiegeFortress::AddBattleKill(CGObjPC* pPC)
     if (byRank >= 6)
         return PostBattleRecordUpdate(pBattle, 0);                          // Initialize_17
     CReferenceData* pRefData =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+        GetSingleton_CGameReferenceData();
     BYTE byNextRank = byRank + 1;
     RefSiegeFortressBattleRank* pNext = pRefData->GetSiegeFortressBattleRank(byNextRank);
     if (!pNext)
@@ -3542,8 +3537,7 @@ int CSiegeFortress::AddBattleKill(CGObjPC* pPC)
         return 1;
     if (byRank)
     {
-        RefSiegeFortressBattleRank* pCur = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->GetSiegeFortressBattleRank(byRank);
+        RefSiegeFortressBattleRank* pCur = GetSingleton_CGameReferenceData()->GetSiegeFortressBattleRank(byRank);
         if (!pCur)
         {
             BSAssertFail();
@@ -3556,7 +3550,7 @@ int CSiegeFortress::AddBattleKill(CGObjPC* pPC)
     }
     // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pNext->BindedSkillID);
     const CSkillData* pSkill =
         itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
@@ -3738,7 +3732,7 @@ BYTE SiegeQuery_ForgeKind(const RefObjCommonRow* pRef, BYTE byKind, BYTE byTypeK
 
 const RefObjCommonRow* SiegeQuery_FindItemRef(DWORD dwRefItemID)
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->FindRefObj(
+    return GetSingleton_CGameReferenceData()->FindRefObj(
         (int)dwRefItemID);
 }
 
@@ -4214,8 +4208,7 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
         if (!pPC)
             break;
         DWORD dwBlessID = (DWORD)pJob->m_nValue;
-        RefSiegeBlessBuffData* pBless = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindSiegeBlessBuff(dwBlessID);
+        RefSiegeBlessBuffData* pBless = GetSingleton_CGameReferenceData()->FindSiegeBlessBuff(dwBlessID);
         if (!pBless)
         {
             SiegeQuery_SendResultChecked(pPC, 28, 2, 0x2840);
@@ -4225,7 +4218,7 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
         }
         // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(pBless->RefBlessBuffID);
         const CSkillData* pSkill =
             itSkill == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(itSkill->second);
@@ -4291,8 +4284,7 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
             SiegeQuery_SendResultChecked(pPC, 31, 2, 0x280B);
             return;
         }
-        RefSiegeDungeonData* pDungeon = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindSiegeDungeon(GetFortressID());
+        RefSiegeDungeonData* pDungeon = GetSingleton_CGameReferenceData()->FindSiegeDungeon(GetFortressID());
         if (!pDungeon)
         {
             SiegeQuery_SendResultChecked(pPC, 31, 2, 0x2842);

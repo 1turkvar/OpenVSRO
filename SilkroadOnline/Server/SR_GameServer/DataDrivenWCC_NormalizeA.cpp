@@ -17,7 +17,7 @@ namespace
 BOOL NormalizeA_IsParamOn(const RefGameWorld* pWorldRef, const char* pszName, std::string& strValue)
 {
     strValue.assign("OFF", 3);
-    CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     if (GameReferenceData_GetParamString(pszName, pRef, pWorldRef->ConfigGroupCodeName128,
                                          strValue) != 1)
         return FALSE;

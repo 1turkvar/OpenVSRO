@@ -46,7 +46,7 @@ BOOL IsEqualLocale(const char* pszA, const char* pszB)
 
 CReferenceData* GameRefData()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    return GetSingleton_CGameReferenceData();
 }
 
 // The parameter readers of LoadParams: the group is the world reference's
@@ -139,7 +139,7 @@ void ReadSpecialTarget(const RefGameWorld* pRef, std::string& strValue, const ch
     strValue.assign("", (size_t)0);
     if (ReadParamString(pszWorld, pRef, strValue) == 1)
     {
-        const BYTE* pWorld = (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName(strValue);
+        const BYTE* pWorld = (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName(strValue);
         if (pWorld)
             *pwWorldID = *(const WORD*)pWorld;
     }

@@ -14,7 +14,7 @@ class CInstanceItem;
 
 class CInstancePC;
 
-class CGameReferenceData;
+class CReferenceData;
 
 // GObjPCRecord.cpp: helpers of the player part (0x4F8E90 .. 0x4F9980) on the records of a
 // player and on the item records it handles. The plain column setters of CInstancePC there
@@ -31,7 +31,7 @@ void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock);
 
 // sub_4F9380 (__fastcall, reference data in edx; sub_4E13B0): the ID of the quest with the
 // code name, 0 when there is none.
-DWORD GameRefData_FindQuestID(CGameReferenceData* pRef, const std::string* pstrCodeName);
+DWORD GameRefData_FindQuestID(CReferenceData* pRef, const std::string* pstrCodeName);
 
 // sub_4F9820 (unit in ebx, stamp pushed; CGObjPC::vf391, sub_4E4410, sub_4EB860, sub_519D40,
 // sub_5E1B10): Timestamp_GetSpan from the stamp to the local time now.

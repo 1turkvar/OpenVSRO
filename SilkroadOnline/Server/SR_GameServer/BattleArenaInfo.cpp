@@ -97,8 +97,7 @@ BOOL CBattleArenaInfo::GetGatePosition(BYTE byTeam, WORD* pwRegion, Vector3* pPo
         return FALSE;
     }
 
-    RefTeleportRow* pTeleport = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindTeleportByCodeName(strTeleport);
+    RefTeleportRow* pTeleport = GetSingleton_CGameReferenceData()->FindTeleportByCodeName(strTeleport);
     if (!pTeleport)
     {
         LogPrintf(0x2000000, "No RefTeleport in Battle Arena %s!!", strTeleport.c_str());

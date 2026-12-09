@@ -43,11 +43,11 @@ C_ASSERT(sizeof(CGItemMonsterCapsule) == 0x190);
 
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemMonsterCapsule>, m_FreeQue) == 0x10);
 
-class CGameReferenceData;
+class CReferenceData;
 
 struct RefSkill;
 
 // sub_495690 (reference data in eax, code name in edi): the skill of the code name, NULL without
 // one (also used by CGObjPC slots 200 / 204, CBattleArenaInfoFlag and the world events).
-const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
+const RefSkill* GameReferenceData_FindSkillByCodeName(CReferenceData* pRef,
                                                       const std::string& strCodeName);

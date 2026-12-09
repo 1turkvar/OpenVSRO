@@ -46,7 +46,7 @@ inline int ShowCH1Menu(IGObj* pPlayer, DWORD dwQuestID, const char* pszText,
 // binary inlines in vf22, the call in vf70). BUG(GS-3710): the row is not checked for NULL.
 inline BYTE PlayerCountry(IGObj* pPlayer)
 {
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     const RefObjCommon* pRef = pRefData->FindRefObj((int)pPlayer->GetRefObjID());
     return pRef->Country;
 }

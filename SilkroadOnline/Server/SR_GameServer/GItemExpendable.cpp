@@ -137,7 +137,7 @@ typedef std::vector<const BYTE*> RefVector;
 typedef std::multimap<std::string, const BYTE*> RefParamMap;
 
 template <class T>
-inline T& RefData_Member(CGameReferenceData* pRef, DWORD dwOffset)
+inline T& RefData_Member(CReferenceData* pRef, DWORD dwOffset)
 {
     return *(T*)((BYTE*)pRef + dwOffset);
 }
@@ -1750,7 +1750,7 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         return;
     }
     const BYTE* pMonster =
-        (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(*(const DWORD*)(pSummon + 4));
+        (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(*(const DWORD*)(pSummon + 4));
     if (!pMonster)
     {
         BSAssertFail();
@@ -1865,7 +1865,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
             break;
         int nSkillID = pRef->Params[0].Param;
         const CReferenceData::RefSkillMap& skills =
-            reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+            GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator it = skills.find(nSkillID);
         const RefSkill* pSkill = it == skills.end() ? NULL : it->second;
         if (!pSkill)
@@ -3390,7 +3390,7 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
 
     const RefObjItem* pRef = pItem->GetRefItem();
     const BYTE* pWorld =
-        (const BYTE*)((CReferenceData*)(GetSingleton_CGameReferenceData()))->FindGameWorldByCodeName(pRef->Params[1].Desc);
+        (const BYTE*)GetSingleton_CGameReferenceData()->FindGameWorldByCodeName(pRef->Params[1].Desc);
     if (!pWorld || !pRef)
     {
         *pwResult = 6206;
@@ -3438,14 +3438,14 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
 }
 
 // sub_4A1D30
-const BYTE* GameReferenceData_FindQuestByName(CGameReferenceData* pRef,
+const BYTE* GameReferenceData_FindQuestByName(CReferenceData* pRef,
                                               const std::string& strName)
 {
     return MapFindValue(RefData_Member<RefByNameMap>(pRef, 0xB7C), strName);
 }
 
 // sub_4A1F00
-const RefOptionalTeleport* GameReferenceData_FindOptionalTeleport(CGameReferenceData* pRef, DWORD dwID)
+const RefOptionalTeleport* GameReferenceData_FindOptionalTeleport(CReferenceData* pRef, DWORD dwID)
 {
     return reinterpret_cast<const RefOptionalTeleport*>(
         MapFindValue(RefData_Member<RefByIDMap>(pRef, 0xA8C), dwID));
@@ -3465,7 +3465,7 @@ BOOL RefOptionalTeleport::IsLevelInRange(BYTE byLevel) const
 }
 
 // sub_4A2030
-const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std::string& strName)
+const BYTE* GameReferenceData_FindA34ByName(CReferenceData* pRef, const std::string& strName)
 {
     RefVector& vec = RefData_Member<RefVector>(pRef, 0xA34);
     for (RefVector::iterator it = vec.begin(); it != vec.end(); ++it)
@@ -3478,7 +3478,7 @@ const BYTE* GameReferenceData_FindA34ByName(CGameReferenceData* pRef, const std:
 }
 
 // sub_4A21E0
-DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
+DWORD GameReferenceData_FindFortressIDOfWorld(CReferenceData* pRef,
                                               const std::string& strWorldCodeName)
 {
     const BYTE* pWorld = (const BYTE*)((CReferenceData*)(pRef))->FindGameWorldByCodeName(strWorldCodeName);
@@ -3502,7 +3502,7 @@ DWORD GameReferenceData_FindFortressIDOfWorld(CGameReferenceData* pRef,
 
 // sub_4A23D0 / sub_4A2490: the "STRING" value pszName of the config group strGroup (the group is
 // the key of the multimap, the name is compared with the row's ValueCodeName128).
-BOOL GameReferenceData_GetParamString(const char* pszName, CGameReferenceData* pRef,
+BOOL GameReferenceData_GetParamString(const char* pszName, CReferenceData* pRef,
                                       const std::string& strGroup, std::string& strOut)
 {
     std::string strName(pszName, strlen(pszName));
@@ -3522,7 +3522,7 @@ BOOL GameReferenceData_GetParamString(const char* pszName, CGameReferenceData* p
 }
 
 // sub_4A25C0
-DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CGameReferenceData* pRef,
+DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CReferenceData* pRef,
                                         BYTE byIndex)
 {
     if (!strCodeName.size() || (BYTE)(byIndex - 1) > 0x6D)
@@ -3538,7 +3538,7 @@ DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CGameRef
 }
 
 // sub_4A2B00
-BOOL GameReferenceData_HasA0CValue(CGameReferenceData* pRef, DWORD dwValue, DWORD dwKey)
+BOOL GameReferenceData_HasA0CValue(CReferenceData* pRef, DWORD dwValue, DWORD dwKey)
 {
     RefByIDMultiMap& entries = RefData_Member<RefByIDMultiMap>(pRef, 0xA0C);
     std::pair<RefByIDMultiMap::iterator, RefByIDMultiMap::iterator> range =

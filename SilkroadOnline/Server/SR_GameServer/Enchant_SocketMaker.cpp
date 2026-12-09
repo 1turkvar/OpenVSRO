@@ -407,7 +407,7 @@ WORD CEnchant_SocketStoneInserter::BlessItem(DWORD* pdwFlags)
     const RefObjItem* pRef = GetRefItem(pStone);
     DWORD dwGroupID = pRef ? (DWORD)pRef->Params[0].Param : 0;
     CReferenceData::RefMagicOptGroupVector vecRow;
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     if (!pRefData->GetMagicOptGroup(dwGroupID, vecRow))
     {
         BSAssertFail();

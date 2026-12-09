@@ -449,7 +449,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
     pResult->nMatA = (int)((double)nRand * fPrice / 100.0 / fStackDivisor);
     for (int i = 0; i < 2; ++i)
     {
-        CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+        CReferenceData* pRefData = GetSingleton_CGameReferenceData();
         // +0x7B0: the country 0 list of drop class 20.
         const RefDropItemAssign* pAssign = RefDropClassEntry::PickFromList(
             pRefData->m_MagicOpt.m_aDropClass[20].aEntry[0], nDegree - 1);
@@ -466,7 +466,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
                            fStackDivisor);
     for (int i = 0; i < 2; ++i)
     {
-        CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+        CReferenceData* pRefData = GetSingleton_CGameReferenceData();
         // +0x77C: the country 0 list of drop class 19.
         const RefDropItemAssign* pAssign = RefDropClassEntry::PickFromList(
             pRefData->m_MagicOpt.m_aDropClass[19].aEntry[0], nDegree - 1);
@@ -488,7 +488,7 @@ BOOL CMakeStuff_ResolveEquip::CalcResult(ALCHEMY_RESOLVE_RESULT* pResult)
         ITEM_GRADE_INFO info;
         GetRefItem(pItem)->GetGradeInfo(&info, (BYTE)nMerit);
         const RefObjItem* pGrade =
-            ((CReferenceData*)GetSingleton_CGameReferenceData())->FindGradeItem(&info);
+            GetSingleton_CGameReferenceData()->FindGradeItem(&info);
         if (!pGrade)
         {
             BSAssertFail();

@@ -1382,7 +1382,7 @@ int CQNO_TQ_BAEKRYOUNG_17::GiveRing(IGObj* pPlayer)
     param.m_dw20 = 1;
     param.m_dwValue = 3;
     listOpt.push_back(param);
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     RefObjCommon* pRefObj = pRefData->FindRefObj((int)pPlayer->GetRefObjID());
     if (!pRefObj)
         BSAssertFail();

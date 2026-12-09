@@ -113,7 +113,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
             return 0;
         }
         CInstanceItem* pRecord = pItem->GetRecord();
-        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pRecord->RefItemID);
+        const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(pRecord->RefItemID);
         if (pRecord->m_pRefObj != pRefObj)
         {
             BSAssertFail();

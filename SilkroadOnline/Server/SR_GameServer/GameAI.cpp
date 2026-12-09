@@ -308,9 +308,9 @@ int CGameAI::BuildWorldHives()
 int CGameAI::CreateHives(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap)
 {
     CReferenceData::RefHiveMap& mapHive =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapHive;
+        GetSingleton_CGameReferenceData()->m_mapHive;
     CReferenceData::RefHiveMap::iterator itEnd =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapHive.end();
+        GetSingleton_CGameReferenceData()->m_mapHive.end();
 
     for (CReferenceData::RefHiveMap::iterator it = mapHive.begin(); it != itEnd; ++it)
     {
@@ -329,7 +329,7 @@ int CGameAI::CreateHives(WORD wWorldID, HiveMap* pFirstMap, HiveMap* pAllMap)
     }
 
     for (CReferenceData::RefHiveMap::iterator it =
-             reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+             GetSingleton_CGameReferenceData()
                  ->m_mapHive.begin();
          it != itEnd; ++it)
     {
@@ -481,9 +481,9 @@ void CGameAI::OnSchedule()
 BYTE CGameAI::BuildTacticsGroups()
 {
     CReferenceData::RefTacticsMap& mapTactics =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapTactics;
+        GetSingleton_CGameReferenceData()->m_mapTactics;
     CReferenceData::RefTacticsMap::iterator itEnd =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapTactics.end();
+        GetSingleton_CGameReferenceData()->m_mapTactics.end();
 
     for (CReferenceData::RefTacticsMap::iterator it = mapTactics.begin(); it != itEnd; ++it)
     {

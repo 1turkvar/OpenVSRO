@@ -112,7 +112,7 @@ const DWORD SECONDS_PER_DAY = 86400;
 inline const RefObjItem* FindTicketItem(int nRefObjID)
 {
     return reinterpret_cast<const RefObjItem*>(
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+        GetSingleton_CGameReferenceData()
             ->FindRefObj(nRefObjID));
 }
 

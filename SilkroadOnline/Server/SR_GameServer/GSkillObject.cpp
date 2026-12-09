@@ -115,7 +115,7 @@ BOOL CGSkillObject::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceObj*
 
     // sub_46C1F0: find in the skill map +0x888, NULL for an unknown ID.
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(m_dwSkillID);
     m_pSkill = it == skills.end() ? NULL : (CSkillData*)it->second;
     if (!m_pSkill)

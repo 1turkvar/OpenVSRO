@@ -8,7 +8,7 @@
 class CFormulae;
 class CGObjChar;
 class CSkillData;
-class CGameReferenceData;
+class CReferenceData;
 
 // 0xD6A8E4
 #define g_pFormulae (CSingletonT<CFormulae>::ms_pInstance)
@@ -157,7 +157,7 @@ public:
     int CalcWeaponPhyValue(CGObjChar* pChar, DWORD dwPercent) const;
     int CalcWeaponMagValue(CGObjChar* pChar, DWORD dwPercent) const;
     // sub_4111F0: 10 x the level value / 8.
-    static int GetLevelValue(CGameReferenceData* pRef, int nLevel);
+    static int GetLevelValue(CReferenceData* pRef, int nLevel);
 };
 
 C_ASSERT(sizeof(CFormulae) == 4);

@@ -260,7 +260,7 @@ namespace
 {
 
 // The game server's reference data starts with CReferenceData.
-inline CReferenceData* GameRefData_Base(CGameReferenceData* pRef)
+inline CReferenceData* GameRefData_Base(CReferenceData* pRef)
 {
     return (CReferenceData*)pRef;
 }
@@ -1180,7 +1180,7 @@ void CMsgStream::DetachBuffer(CStreamBuffer* pBuffer)
 }
 
 // sub_4CC460. The loop counts the entries itself (at most the size of the map).
-const BYTE* GameReferenceData_FindEventZoneByName(CGameReferenceData* pRef,
+const BYTE* GameReferenceData_FindEventZoneByName(CReferenceData* pRef,
                                                   const std::string& strName)
 {
     CReferenceData::RefEventZoneMap& map = GameRefData_Base(pRef)->m_mapEventZone;
@@ -1224,7 +1224,7 @@ BOOL RefGachaCode::IsWin() const
 
 // sub_4CC5D0. The lookups are MapFindValue instances (sub_4CC650 the gacha codes, sub_4CC7C0 the
 // reward sets).
-const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* pRef,
+const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CReferenceData* pRef,
                                                            DWORD dwKey, WORD wRoll)
 {
     if (wRoll >= 10000)
@@ -1243,7 +1243,7 @@ const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CGameReferenceData* p
 }
 
 // sub_4CC9D0 (sub_4CC650, sub_4CCA10, sub_4CC7C0, then the find sub_4CCA50 of the set)
-const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pRef, DWORD dwKey,
+const RefGachaItemSetRow* GameReferenceData_FindWinReward(CReferenceData* pRef, DWORD dwKey,
                                                           DWORD dwItemKey)
 {
     CReferenceData* pData = GameRefData_Base(pRef);
@@ -1259,7 +1259,7 @@ const RefGachaItemSetRow* GameReferenceData_FindWinReward(CGameReferenceData* pR
 }
 
 // sub_4CCAA0
-const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CGameReferenceData* pRef,
+const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CReferenceData* pRef,
                                                          DWORD dwRefObjID)
 {
     CReferenceData::RefShopGroupMap& map = GameRefData_Base(pRef)->m_mapShopGroup;

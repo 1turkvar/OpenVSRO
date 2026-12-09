@@ -247,7 +247,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
                                      DWORD dwRefObjID, DWORD dwTacticsID, GOBJ_PLACE place,
                                      DWORD dwAngle, float fRadius, IGObj* pOwner, BYTE byFlags)
 {
-    const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefObjID);
+    const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefObjID);
     if (!pRefObj)
         return 0;
     WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
@@ -363,7 +363,7 @@ DWORD Quest::CGameServer::GetQuestIDByCodeName(const char* pszCodeName)
 const char* Quest::CGameServer::GetQuestName(DWORD dwQuestID)
 {
     CReferenceData::RefQuestMap& map =
-        ((CReferenceData*)GetSingleton_CGameReferenceData())->m_mapQuest;
+        GetSingleton_CGameReferenceData()->m_mapQuest;
     CReferenceData::RefQuestMap::iterator it = map.find(dwQuestID);
     const RefQuest* pQuest = it == map.end() ? NULL : it->second;
     if (!pQuest)
@@ -650,7 +650,7 @@ DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE b
 
 DWORD Quest::CGameServer::GetRandomRow9C0(const std::string* pstrKey)
 {
-    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+    const BYTE* pRow = (const BYTE*)GetSingleton_CGameReferenceData()
                            ->PickTrapMonster(*pstrKey);
     if (!pRow)
         return 0;
@@ -659,7 +659,7 @@ DWORD Quest::CGameServer::GetRandomRow9C0(const std::string* pstrKey)
 
 DWORD Quest::CGameServer::GetRandomRowByKind(int nKey, BYTE byKind)
 {
-    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+    const BYTE* pRow = (const BYTE*)GetSingleton_CGameReferenceData()
                            ->PickEventItem(nKey, byKind);
     if (!pRow)
         return 0;
@@ -668,7 +668,7 @@ DWORD Quest::CGameServer::GetRandomRowByKind(int nKey, BYTE byKind)
 
 std::string Quest::CGameServer::GetRandomRowNameByKind(int nKey, BYTE byKind)
 {
-    const BYTE* pRow = (const BYTE*)((CReferenceData*)GetSingleton_CGameReferenceData())
+    const BYTE* pRow = (const BYTE*)GetSingleton_CGameReferenceData()
                            ->PickEventItem(nKey, byKind);
     std::string str;
     if (pRow)

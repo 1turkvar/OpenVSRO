@@ -279,7 +279,7 @@ __int64 Trade_GetCartValueLimit(CGObjPC* pPC)
     WORD wFactor = CGObjCOS::GetRarityFactor(&wRarity);
     if (!wFactor)
         wFactor = pRef->Speed2;
-    CReferenceData* pRefData = (CReferenceData*)GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     BYTE byLevel = pPC->GetMaxLevel();
     int nLevelValue = pRefData->m_MagicOpt.GetDropGoldMin(byLevel);
     int nBase = (int)((double)(10 * nLevelValue) * 0.125);

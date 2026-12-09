@@ -575,7 +575,7 @@ BOOL TypeID_MatchFilter(DWORD dwTypeID, DWORD dwFilter);
 // Provided by later parts: what GObjChar.cpp calls. Raw offsets are fields of the derived
 // classes (CGObjPC, CGObjCOS, CGObjNPC) until those are declared.
 
-class CGameReferenceData;
+class CReferenceData;
 class CFlagWorldManager;
 class CBattleArenaManager;
 class CSiegeFortressMgr;
@@ -624,7 +624,7 @@ IBindingOptionOP* BindingOptionOP_New2();
 IBindingOptionOP* BindingOptionOP_New3();
 // GS121: the hwan levels of the reference data (vector +0x8CC) and sub_4AC7D0 (GS26; data in
 // edx, level pushed): the bonuses of a level.
-inline BYTE GameReferenceData_GetHwanLevelCount(CGameReferenceData* pRef)
+inline BYTE GameReferenceData_GetHwanLevelCount(CReferenceData* pRef)
 {
     const std::vector<void*>& vec = *(const std::vector<void*>*)((BYTE*)pRef + 0x8CC);
     return (BYTE)vec.size();
@@ -635,7 +635,7 @@ struct GOBJ_HWAN_BONUS
     BYTE    byValue;        // +4
     BYTE    pad5[3];
 };
-const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenceData* pRef,
+const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CReferenceData* pRef,
                                                                    BYTE byLevel);
 // GS6 / DB: sub_42FC40 (the CreaterName column of the item record +0x34), sub_845D00 (list in
 // eax, table in ecx, record pushed: the binding options of a new item), sub_972210 (table in

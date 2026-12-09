@@ -128,7 +128,7 @@ int CQNO_EU_IVY_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGOb
         operator delete(pPos);
         return 0;
     }
-    CReferenceData* pRefData = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     RefRegionRow* pRegion = MapFindValue(pRefData->m_mapRegion, (DWORD)pPos->wRegionID);
     if (!pRegion)
     {

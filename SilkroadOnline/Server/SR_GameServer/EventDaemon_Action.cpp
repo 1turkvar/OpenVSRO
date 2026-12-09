@@ -130,7 +130,7 @@ const RefObjCommon* CEDA_ObjSpawner::DecideMonsterToSpawn(int nTick)
         }
         if (!dwRefObjID)
             return NULL;
-        return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+        return GetSingleton_CGameReferenceData()
             ->FindRefObj((int)dwRefObjID);
     }
 
@@ -163,8 +163,7 @@ const RefObjCommon* CEDA_ObjSpawner::DecideMonsterToSpawn(int nTick)
         BSAssertFail();
         return NULL;
     }
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->PickMonsterByLevel(nLevel);
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->PickMonsterByLevel(nLevel);
     if (!pRef)
     {
         LogPrintf(0x2000000,

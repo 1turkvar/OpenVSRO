@@ -213,8 +213,7 @@ WORD CUsedObjectLimit::UseAvatarNotice()
     }
     CGObjPC* pPC = (CGObjPC*)m_pJob->m_pOwner;
     int nItemID = WorkRecord(m_pJob)->GetData2();
-    const RefObjCommon* pRef = reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj(nItemID);
+    const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj(nItemID);
     if (!pRef)
     {
         BSAssertFail();
@@ -305,8 +304,7 @@ WORD CUsedItemLimit::Use(CMsg* pMsg)
     }
     CGObjPC* pPC = static_cast<CGObjPC*>(pOwner);
     int nRefItemID = WorkRecord(m_pJob)->GetData2();
-    const RefObjItem* pRef = (const RefObjItem*)reinterpret_cast<CReferenceData*>(
-        GetSingleton_CGameReferenceData())->FindRefObj(nRefItemID);
+    const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindRefObj(nRefItemID);
     if (!pRef)
     {
         BSAssertFail();

@@ -688,7 +688,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         DWORD dwRefItemID = pMsg->ReadForwardOnly<DWORD>();
         BYTE byCount = pMsg->ReadForwardOnly<BYTE>();
         const BYTE* pRefObj =
-            (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(dwRefItemID);
+            (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(dwRefItemID);
         if (pRefObj)
         {
             WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
@@ -992,7 +992,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
             break;
         }
         const BYTE* pRefObj =
-            (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(*pRent);
+            (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(*pRent);
         if (!pRefObj || !RefObj_TypeIdIsClass0C(*(const WORD*)(pRefObj + 0x80)))
         {
             WriteResult(pAck, 2, wCommand);

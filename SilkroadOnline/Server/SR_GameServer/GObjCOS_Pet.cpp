@@ -802,7 +802,7 @@ BOOL CGObjCOS_GoldPet::Initialize(DWORD dwWorldLayer, DWORD dwGameID, CInstanceO
 void CGObjCOS_GoldPet::PostInitialize()
 {
     CGObjChar::PostInitialize();
-    CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     m_pLevelData = GameReferenceData_GetLevelData(pRefData, GetLevel());
     if (!m_pLevelData)
         BSAssertFail();

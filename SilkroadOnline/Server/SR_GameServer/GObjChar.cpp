@@ -1080,7 +1080,7 @@ BOOL CGObjChar::UpdateHwanLevel(DWORD dwArg1)
 
 void CGObjChar::SetRecordHwanLevel(BYTE byLevel)
 {
-    CGameReferenceData* pRefData = g_pGameReferenceData;
+    CReferenceData* pRefData = g_pGameReferenceData;
     if (!pRefData)
     {
         BSAssertFail();
@@ -2229,7 +2229,7 @@ void CGObjChar::OnSchedule600s()
 // sub_4AC7D0 (reference data in edx, level pushed; CGObjChar::vf198): the bonuses of a hwan level
 // (the vector +0x8CC); a level beyond it asserts and gives NULL.
 
-const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CGameReferenceData* pRef,
+const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CReferenceData* pRef,
                                                                    BYTE byLevel)
 {
     const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>& vec =

@@ -283,7 +283,7 @@ int CGObjMob::CreateInventory(DWORD dwArg1)
     CDBRecordList listItems;
     const RefObjChar* pRefObj = (const RefObjChar*)m_pRecord->m_pRefObj;
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(4);
-    CGameReferenceData* pRefData = GetSingleton_CGameReferenceData();
+    CReferenceData* pRefData = GetSingleton_CGameReferenceData();
     CRefDropData::GenerateMonsterDrops(pRefObj,
                                        &reinterpret_cast<CReferenceData*>(pRefData)->m_MagicOpt,
                                        pTable, byRarity, &listItems, fRatio);

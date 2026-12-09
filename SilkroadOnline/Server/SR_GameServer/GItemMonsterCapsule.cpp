@@ -18,7 +18,7 @@ CChunkAllocatorST<CGItemMonsterCapsule> CGItemMonsterCapsule::s_Pool(NULL, 0, 50
 
 // sub_495690 (reference data in eax, code name in edi; the capsule, CGObjPC slots 200 / 204, the
 // battle arena and the world events): the skill of the code name (+0x894), NULL without one.
-const RefSkill* GameReferenceData_FindSkillByCodeName(CGameReferenceData* pRef,
+const RefSkill* GameReferenceData_FindSkillByCodeName(CReferenceData* pRef,
                                                       const std::string& strCodeName)
 {
     typedef std::map<std::string, RefSkill*> RefSkillByCodeNameMap;

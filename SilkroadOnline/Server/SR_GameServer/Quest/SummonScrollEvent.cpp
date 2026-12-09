@@ -319,7 +319,7 @@ int CSummonScrollEvent::OnEvent06(IGObj* pObj, int nEvent, int nKind, IGObj* pPl
     for (int i = 3; i > 0; --i)
     {
         BYTE byLevel = pObj->GetLevel();
-        CReferenceData* pRef = (CReferenceData*)GetSingleton_CGameReferenceData();
+        CReferenceData* pRef = GetSingleton_CGameReferenceData();
         int nGold = pRef->m_MagicOpt.PickDropGold(byLevel);
         if (nGold > 0)
             pObj->ForceDropItem((DWORD)(DWORD_PTR)"ITEM_ETC_GOLD_03", (DWORD)(4 * nGold),

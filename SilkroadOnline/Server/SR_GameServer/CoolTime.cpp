@@ -124,7 +124,7 @@ void WriteCoolTimes(CMsg* pMsg, PC_BLOCK_1F40::CoolTimeMap& map)
 const CSkillData* FindRefSkill(DWORD dwSkillID)
 {
     const CReferenceData::RefSkillMap& skills =
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())->m_mapSkill;
+        GetSingleton_CGameReferenceData()->m_mapSkill;
     CReferenceData::RefSkillMap::const_iterator it = skills.find(dwSkillID);
     return it == skills.end() ? NULL : reinterpret_cast<const CSkillData*>(it->second);
 }
@@ -199,7 +199,7 @@ BOOL PC_BLOCK_1F40::RestoreItemCoolTime(DWORD dwRemain, CInstanceTimedJob* pReco
                                         DWORD dwRefObjID, int nElapsed)
 {
     const RefObjItem* pRef = reinterpret_cast<const RefObjItem*>(
-        reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+        GetSingleton_CGameReferenceData()
             ->FindRefObj((int)dwRefObjID));
     if (!pRef || !dwRemain)
         return FALSE;

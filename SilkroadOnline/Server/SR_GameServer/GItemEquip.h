@@ -150,7 +150,7 @@ C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<CGItemEquip>, m_FreeQue) == 0x10);
 // The abilities and magic options by the plus of the item (RefAbilityByItemOptLevel /
 // RefMagicOptByItemOptLevel) and the item abilities (GItemEquip.cpp).
 
-class CGameReferenceData;
+class CReferenceData;
 class CGObjChar;
 
 // RemoveParamKeeperItemEntry (0x497830, __stdcall; CGPCInventoryOP slot 42, sub_4E3760): the

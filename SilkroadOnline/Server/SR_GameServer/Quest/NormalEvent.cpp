@@ -686,7 +686,7 @@ BOOL CNormalEvent::GiveRewardOk(IGObj* pSource, IGObj* pObj)
 
 // sub_930750
 CReferenceData::RefEventRewardItemList* GameRefData_FindEventRewardItems(
-    CGameReferenceData* pRef, DWORD dwEventID)
+    CReferenceData* pRef, DWORD dwEventID)
 {
     CReferenceData::RefEventRewardItemsMap& map =
         ((CReferenceData*)pRef)->m_mapEventRewardItems;
@@ -1791,13 +1791,13 @@ int LuaSpawnObject(lua_State* L)
     const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
                                                               std::string(pszCodeName));
     EventScript_RandomizeSpawnPos(&placeTo.pos, fRange, &placeTo.wRegionID, fRange);
-    CReferenceData* pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    CReferenceData* pRef = GetSingleton_CGameReferenceData();
     RefObjCommonRow* pRow = pRef->FindRefObj(*(const int*)(pRefObj + 0x08));
-    pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    pRef = GetSingleton_CGameReferenceData();
     pRef->FindRefObj(*(const int*)(pRefObj + 0x08));
-    pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    pRef = GetSingleton_CGameReferenceData();
     RefNestRow* pNestRow = MapFindValue(pRef->m_mapNest, (DWORD)nNest);
-    pRef = reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    pRef = GetSingleton_CGameReferenceData();
     RefDataMap238_Find(&pRef->m_mapTactics, (DWORD)nTactics);
     g_pRegionManager->ResolveCell(&placeFrom, NULL);
     g_pRegionManager->ResolveCell(&placeTo, NULL);

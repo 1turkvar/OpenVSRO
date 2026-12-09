@@ -390,7 +390,7 @@ void CGameWorldLayer::GiveExpToMembers(BOOL bAlliance, DWORD dwID, __int64 nMult
         {
             continue;
         }
-        CGameReferenceData* pRef = GetSingleton_CGameReferenceData();
+        CReferenceData* pRef = GetSingleton_CGameReferenceData();
         BYTE byLevel = GObj_Cast(pPC)->GetLevel();
         // j_STL_vector_Xran_12 (0x411130): the level row.
         const BYTE* pLevel = GameReferenceData_GetLevelData(pRef, byLevel);

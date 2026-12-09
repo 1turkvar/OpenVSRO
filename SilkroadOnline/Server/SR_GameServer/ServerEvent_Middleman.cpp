@@ -42,7 +42,7 @@ namespace
 // The reference data of the game server is laid out as CReferenceData.
 inline CReferenceData* ServerEvent_GetRefData()
 {
-    return reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData());
+    return GetSingleton_CGameReferenceData();
 }
 
 // The exp / SP bonus of the server events stays within [0, 1].
@@ -190,8 +190,7 @@ BOOL CServerEvent_Middleman::LoadSyncData()
             CDBObjectList_DetachAndClear(&listRecord, pTable);
             return FALSE;
         }
-        const RefServerEvent* pRef = reinterpret_cast<CReferenceData*>(
-            GetSingleton_CGameReferenceData())->FindServerEvent((DWORD)pRecord->ID);
+        const RefServerEvent* pRef = GetSingleton_CGameReferenceData()->FindServerEvent((DWORD)pRecord->ID);
         if (!pRef)
         {
             LogPrintf(0x2000001,
@@ -243,7 +242,7 @@ BOOL CServerEvent_Middleman::LoadRemainRewardTimes()
         CInstanceServerEventReward* pRecord = static_cast<CInstanceServerEventReward*>(*it);
         if (pRecord)
         {
-            if (!reinterpret_cast<CReferenceData*>(GetSingleton_CGameReferenceData())
+            if (!GetSingleton_CGameReferenceData()
                      ->FindServerEventReward((DWORD)pRecord->RewardID))
             {
                 LogPrintf(0x2000001,
@@ -1129,7 +1128,7 @@ int CServerEvent_Middleman::SpawnMonsters(DWORD dwServerEventID,
             BSAssertFail();
             return 0;
         }
-        const BYTE* pRefObj = (const BYTE*)((CReferenceData*)((GetSingleton_CGameReferenceData())))->FindRefObj(pReward->dw10);
+        const BYTE* pRefObj = (const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(pReward->dw10);
         if (!pRefObj)
         {
             LogPrintf(0x2000001, "Not found Monster[%d]. ServerEventID[%d]", pReward->dw10,
