@@ -19,19 +19,6 @@ extern CEventHandlers* g_pGlobalEventHandlers;
 // sub_915470 (GS189): the quest scripts set up with g_pQuestGameServer. Returns 1.
 BYTE QuestScripts_Initialize();
 
-namespace
-{
-
-// What push_back leaves in eax when it does not grow the vector: the new end. A push_back that
-// reallocates leaves the result of its insert helper instead (library internals).
-template <class V>
-inline int VectorEnd(V& vec)
-{
-    return (int)(INT_PTR)vec.end()._Myptr;
-}
-
-}  // namespace
-
 Quest::CQuestManager g_QuestManager;
 
 // ---------------------------------------------------------------------------------------------
@@ -81,7 +68,9 @@ int Quest::CQuestManager::Sub57FFE0(DWORD dwArg1, DWORD dwArg2)
     if ((BYTE)nGlobal != 1)
         return nGlobal;
     g_vecGlobalEventID.push_back(dwArg1);
-    return VectorEnd(g_vecGlobalEventID);
+    // eax leftover (the vector's new end) not used by any caller: Quest::CGameServer::vf19
+    // 0x57BAB0 returns it to CBasicQuest's registration, which ignores it.
+    return 0;
 }
 
 int Quest::CQuestManager::CheckEventSlot0(DWORD dwID, DWORD dwArg)
@@ -161,11 +150,10 @@ int Quest::CQuestManager::Sub580240(DWORD dwArg2, DWORD dwArg1)
             vec.erase(it);
     }
     if (dwArg2)
-    {
         vec.push_back(dwArg1);
-        return VectorEnd(vec);
-    }
-    return (int)(INT_PTR)&vec;
+    // eax leftover (the vector or its new end) not used by any caller: Quest::CGameServer::vf24
+    // 0x57BBD0 is its only caller and no call of slot 24 reads the result.
+    return 0;
 }
 
 int Quest::CQuestManager::Sub5802D0(DWORD dwArg1)
@@ -282,7 +270,9 @@ int Quest::CQuestManager::OnQuestDataJob(DWORD dwQuestID, CGObjPC* pPC, int nKin
         }
         (*it)->RaiseEvent(dwArg1, nFive, nKind, dwPlayer);
     }
-    return VectorEnd(g_vecEventObject);
+    // eax leftover (the end of the event vector) not used: the only call that raises to every
+    // quest (EventArg 0x5F7730) overwrites eax.
+    return 0;
 }
 
 int Quest::CQuestManager::OnQuestAdded(DWORD dwQuestID, CGObjPC* pPC)
