@@ -44,7 +44,14 @@ class CGItem;
 
 class CGObjChar;
 
-namespace Skill { struct sSkillActor; }
+namespace Skill
+{
+struct sSkillActor;
+struct sSkillActorData;
+struct sSkillPreEngageData;
+struct sHitResult;
+struct sHealData;
+}
 
 struct RefSkill;
 
@@ -72,7 +79,6 @@ struct sGCharAbnormalStatus;
 
 // GCharSkillBlock.cpp: the skill block of a character (CGCharSkillBlock, CGObjChar +0xA30, 0x300
 // bytes; layout from its constructor sub_599F10 / sub_59A5E0 and destructor sub_59A420).
-// Buff_End (sub_59EFF0, a function of the buff) stays in GSkillObject.h.
 
 // The resistance of the block against one abnormal state kind at one level (sub_5A9FF0 takes it
 // from the pool 0xCE2A58 whose slot 0 is Skill::sSkillRecoveryStatus's, 0x5AA020; sub_5AA000
@@ -229,10 +235,10 @@ public:
     // action take the block; 'fitp' turns the owner to the place of the first target; without
     // the abnormal mask +0xA08 a skill with 'nmf' and 'curl' sends 0x3049 (0). A riding player
     // target hands the cast to his cart / vehicle / pet; Activity 2 stops the owner; the chain
-    // skill goes to the parameter block +0x78 (m_dw224). The buffs of flag 2 end, the action
+    // skill goes to the parameter block +0x78 (m_pChainSkill). The buffs of flag 2 end, the action
     // runs event 0, a non-player's command source gets event 4 with the cast delay, and a
     // handled action that is no buff is deleted. 1.
-    int PreEngage(BYTE* pTargets);
+    int PreEngage(Skill::sSkillPreEngageData* pTargets);
     // sub_59ACD0 (__stdcall; CGObjPC::vf391 and the revival, was SkillBlock_Sub59ACD0): every
     // learned passive skill (Activity 0) is engaged again (event 3).
     void EngagePassiveSkills();
@@ -263,13 +269,13 @@ public:
     void RemovePartyLink(Skill::sSkillActor* pAction);
     // sub_59E270 (block in eax, action pushed; PreEngage, CGItemExpendable::sub_59F020): the
     // buff pAction leaves m_listBuff: its skill's parameters (RemoveSkillParams), its entries of
-    // the owner's parameter keeper, the action itself (SkillAction_Delete). FALSE when it is not
+    // the owner's parameter keeper, the action itself (Skill::sSkillActor::Delete). FALSE when it is not
     // in the list.
     BOOL RemoveBuff(Skill::sSkillActor* pAction);
     // sub_59F020 (__thiscall, ecx unused; block, buff pushed; CGItemExpendable's transform
     // scroll with m_pTransformBuff, was GObjPC_Sub59F020): an active buff (+0x10 1) ends
     // (event 6; 3 sends 0xB072 {1, its action ID} to the region) and leaves the block
-    // (RemoveBuff): 1. A buff that is not in m_listBuff is deleted (SkillAction_Delete); 0, also
+    // (RemoveBuff): 1. A buff that is not in m_listBuff is deleted (Skill::sSkillActor::Delete); 0, also
     // for NULL or an inactive buff.
     BOOL EndBuff(Skill::sSkillActor* pAction);
     // sub_5A1A40 (skill in eax, block pushed; PreEngage): the delay of the cast: the reuse delay
@@ -324,17 +330,16 @@ public:
     // sub_59B220 (block in eax; result, skill pushed): 0xB0BC kind 2 (the character's game ID,
     // the skill ID, the attack result) to the region of the character. eax: what the region send
     // left; no caller reads it.
-    void SendSkillResult(BYTE* pResult, const RefSkill* pSkill);
+    void SendSkillResult(const Skill::sHitResult* pResult, const RefSkill* pSkill);
     // sub_59B2A0 (__stdcall): 0xB0BC kind 3 (the game ID of the skill object, the attack result)
     // to the region of the character (eax as above).
-    void SendObjectResult(DWORD dwObjectID, BYTE* pResult);
+    void SendObjectResult(DWORD dwObjectID, const Skill::sHitResult* pResult);
     // sub_5A09F0 (block in ebx, skill in esi; character, heal block pushed): the HP / MP of
     // 'heal' (+0x324: HP, HP percent of the maximum, MP, MP percent), raised by the parameters
     // 170 / 171 of the block's character and the weapon values of 'mwhh' / 'mwmh' of pChar.
-    // With a heal block the amounts go to +0x0C / +0x10 of it (eax: the block); else the
-    // character recovers them (flag 0x40) and a player pChar triggers OnHeal (eax: its result,
-    // or the IsPC result 0).
-    INT_PTR ApplyHeal(const RefSkill* pSkill, CGObjChar* pChar, BYTE* pHeal);
+    // With a heal block the amounts go into it; else the character recovers them (flag 0x40)
+    // and a player pChar triggers OnHeal.
+    void ApplyHeal(const RefSkill* pSkill, CGObjChar* pChar, Skill::sHealData* pHeal);
     // sub_5A1AD0 (block in eax, character in edi): the character is an enemy (slot 355) and may
     // be attacked (slot 393: a player with mode 3, else 1 after slot 10); a riding player target
     // (slot 336) is not. eax: the slot 393 result or 0.
@@ -384,7 +389,7 @@ public:
     // ID, the skill ID, the action ID (+0x0C; 0 without a parameter block); the parameter
     // block's BYTE +0x20 with skill +0x4B0, DWORD +0x24 with one of +0x508 / +0x518 / +0x52C,
     // DWORD +0x28 with +0x2C8} to the region (eax: its result). Asserts the skill and the owner.
-    void SendBuffData(BYTE* pParams, const RefSkill* pSkill);
+    void SendBuffData(Skill::sSkillActorData* pParams, const RefSkill* pSkill);
     // sub_59D600 (skill ID in edi, block in esi; PC_BLOCK_1F40::IsSkillReady): the skill data
     // when the character may use the skill (a riding player, a transform buff with first value 1
     // or a learned skill not in state 2), else 0.
@@ -424,7 +429,7 @@ public:
     // sub_59E8F0 (parameter block in eax; block, state, target block pushed): 0xB070 {1, state,
     // the skill ID, the owner's game ID, the action ID, the target ID, the result flags (+0x4C)
     // and the results they name} to the region. eax: the region send result; no caller reads it.
-    void SendCastStart(BYTE* pParams, WORD wState, BYTE* pTargets);
+    void SendCastStart(Skill::sSkillActorData* pParams, WORD wState, Skill::sSkillPreEngageData* pTargets);
     // sub_59EAC0 (block in eax, ID pushed): the learned skill leaves the map +0x228 and its pool.
     void RemoveSkill(DWORD dwSkillID);
     // sub_59EB30 (block in eax, character pushed): the map +0x228 holds the ten default skills of
@@ -448,16 +453,15 @@ public:
     // sub_5A0650 (__stdcall block, character, skill, amount): a heal ('H' skill, BYTE +0x166) by
     // the block's character: the members of the AI squad of the owner's game ID that are
     // mercenaries / siege objects / monsters (CGObjChar::IsAliveSiegeOrMonster) get event 2 from pChar with half
-    // the amount (for a player pChar the block's link takes its share first). eax: 0 after the
-    // squad, else the find result or the skill.
-    INT_PTR OnHeal(CGObjChar* pChar, const RefSkill* pSkill, int nAmount);
+    // the amount (for a player pChar the block's link takes its share first).
+    void OnHeal(CGObjChar* pChar, const RefSkill* pSkill, int nAmount);
     // sub_5A0850 (HP percent in eax, HP in ecx, block in esi; character, MP, MP percent, skill
     // pushed): the heal of an action: the percent of the maximum HP (+0x598), or HP raised by
     // the percent, MP raised by its percent, then the parameters 170 / 171 and 'mwhh' / 'mwmh'
     // of pChar; the block's character recovers them (flag 0x40) and a player pChar triggers
-    // OnHeal. eax: OnHeal's result or IsPC's.
-    INT_PTR ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar* pChar, int nMP,
-                            DWORD dwMPPercent, const RefSkill* pSkill);
+    // OnHeal.
+    void ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar* pChar, int nMP,
+                         DWORD dwMPPercent, const RefSkill* pSkill);
 
     // The functions of the earlier parts (their BYTE* free functions before; GCharSkillBlock.cpp).
     // sub_59AFF0 (__stdcall block, skill; link in eax): 0xB0BE to the character's peer (the
@@ -469,7 +473,7 @@ public:
     // overlap bytes of the skill being cast.
     BOOL HasOverlap(DWORD dwOverlap);
     // sub_59DE00 (block in edx, value in edi, parameter block or NULL in esi): the flags +0x1D0.
-    void UpdateFlags(DWORD dwValue, BYTE* pParams);
+    void UpdateFlags(DWORD dwValue, Skill::sSkillActorData* pParams);
     // sub_59DEB0 (item in eax, block in ecx): the item leaves mapByItem of the 17 resistances.
     void RemoveItemResists(CGItem* pItem);
     // sub_59DE70 (index in eax, value in edx, source in ecx, block pushed; was the free
@@ -489,9 +493,9 @@ public:
     // keeps an existing entry of the ID; the new skill then stays taken in its pool (like
     // GS-1350). eax: a leftover; the caller ignores it.
     void AddHarmonySkills();
-    // sub_59EF90 (block in eax, skill ID in ebx, caster in edi): the buff (list +0x268) of the
-    // skill in state 1 or 2 (of the caster when dwCasterID is not 0), NULL without one.
-    void* FindBuff(DWORD dwSkillID, DWORD dwCasterID);
+    // sub_59EF90 (block in eax, skill ID in ebx, action ID in edi): the buff (m_listBuff) of the
+    // skill in stage 1 or 2 (of the action when dwActionID is not 0), NULL without one.
+    Skill::sSkillActor* FindBuff(DWORD dwSkillID, DWORD dwActionID);
     // sub_59F7B0 (block in eax; code name, count, value pushed): deletes nCount items of the
     // code name from the character's inventory slot by slot (InquireSameItem / DelItem_EXT).
     // 0x7805: too few items, 0x7803: a deletion failed, 0x7800: done.
@@ -516,9 +520,9 @@ public:
     // 'lnks' a link action to it: SendLinkData, AddAction); otherwise a buff action in state
     // 0x3000 (AddAction, SendCastStart, SendResult) whose parameter block is renewed. TRUE.
     BOOL UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWORD dwValue);
-    // sub_59F0C0 (block in eax, skill ID in ebx): FindBuff (any caster) and Buff_End with a
-    // reason. eax: the buff, NULL without one.
-    void* EndBuff(DWORD dwSkillID);
+    // sub_59F0C0 (block in eax, skill ID in ebx): FindBuff (any action) and End with a
+    // reason.
+    void EndBuff(DWORD dwSkillID);
     // sub_59F0E0 (__stdcall block; sub_4E7160, sub_50F4E0): after an equipment change the active
     // buffs with 'reqi' (actor BYTE +0x20 1) are checked against the items: the buff of an
     // active skill (Basic_Activity) whose items are gone ends (not the SKILL_CH_FIRE_SHIELD_
@@ -569,10 +573,10 @@ public:
     DWORD                               m_dw1D4;                // +1D4
     Skill::sSkillActor*                       m_pCasting;             // +1D8 (+0x18 -> +8 the skill)
     Skill::sSkillActor*                       m_pShieldBuff;          // +1DC 'pw'
-    Skill::sSkillActor*                       m_pAction1E0;           // +1E0 the last cast (+0x18 ->
-                                                                //      +0x64: time, target)
+    Skill::sSkillActor*                 m_pSummonAction;        // +1E0 the summon (its hawk
+                                                                //      block: time, target)
     Skill::sSkillActor*                       m_pLinkedAction;        // +1E4
-    Skill::sSkillActor*                       m_pAction1E8;           // +1E8
+    Skill::sSkillActor*                 m_pHitmBuff;            // +1E8 'hitm' on the owner
     Skill::sSkillActor*                       m_pHideBuff;            // +1EC 'hide'
     Skill::sSkillActor*                       m_pTransformBuff;       // +1F0 (skill +0x4A4)
     Skill::sSkillActor*                       m_pSpeedBuff;           // +1F4 'hste' / 'hst2'
@@ -587,7 +591,7 @@ public:
     Skill::sSkillActor*                       m_pAction218;           // +218
     Skill::sSkillActor*                       m_pAction21C;           // +21C 'dtt'
     Skill::sSkillActor*                       m_pAction220;           // +220 'dttp'
-    DWORD                               m_dw224;                // +224
+    const RefSkill*                     m_pChainSkill;          // +224 the skill a chain goes on with
     std::map<DWORD, Skill::sSkill*>     m_mapSkill;             // +228 the learned skills
     std::map<DWORD, BYTE*>              m_mapMastery;           // +234 Skill::sSkillMastery*
                                                                 //      (+0x0C state, +8 ->
@@ -662,13 +666,13 @@ struct SKILL_AREA;
 
 // sub_58A020 (__cdecl): around the caster; a monster caster starts with an empty list.
 DWORD SkillArea_CollectAroundCaster(CGObjChar* pCaster, CGObjChar* pExcluded,
-                                    const RefSkill* pSkill, BYTE* pTargetBlock,
+                                    const RefSkill* pSkill, Skill::sSkillPreEngageData* pTargetBlock,
                                     const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58A7C0 (__cdecl): around the target (0 without one; nothing when the list has more than
 // one entry; a 0x3D0 skill against a player empties it first).
 DWORD SkillArea_CollectAroundTarget(CGObjChar* pCaster, CGObjChar* pTarget,
-                                    const RefSkill* pSkill, BYTE* pTargetBlock,
+                                    const RefSkill* pSkill, Skill::sSkillPreEngageData* pTargetBlock,
                                     const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58BEF0 (__cdecl; one of the kinds 3 .. 7 of the table): the caster (area flag 1) and the
@@ -676,7 +680,7 @@ DWORD SkillArea_CollectAroundTarget(CGObjChar* pCaster, CGObjChar* pTarget,
 // world within the area radius. eax: 0 when the caster is no player or has no party, else the
 // head node of the party's member list (what the loop leaves).
 DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const RefSkill* pSkill,
-                             BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
+                             Skill::sSkillPreEngageData* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58B160 (__cdecl; kind 3): the line from the caster towards the target (or, with flag 0x40
 // of the target block, towards the point +0x30 in the region +0x2C; the target is then not
@@ -685,12 +689,12 @@ DWORD SkillArea_CollectParty(CGObjChar* pCaster, CGObjChar* pExcluded, const Ref
 // around the caster; every hit lies within the area radius of the line (SkillArea_IsInLine).
 // eax: only its upper half reaches sub_58CB70's result (ignored by every caller); 0 here.
 DWORD SkillArea_CollectLine(CGObjChar* pCaster, CGObjChar* pTarget, const RefSkill* pSkill,
-                            BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
+                            Skill::sSkillPreEngageData* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58B870 (__cdecl; kind 4): the same along the whole offset from the caster to the target
 // (not normalized, Y kept); the cells around the target.
 DWORD SkillArea_CollectLineToTarget(CGObjChar* pCaster, CGObjChar* pTarget,
-                                    const RefSkill* pSkill, BYTE* pTargetBlock,
+                                    const RefSkill* pSkill, Skill::sSkillPreEngageData* pTargetBlock,
                                     const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58C170 (__cdecl; kind 6): the chain. The candidates (area flags 4 / 5: the caster and the
@@ -701,17 +705,17 @@ DWORD SkillArea_CollectLineToTarget(CGObjChar* pCaster, CGObjChar* pTarget,
 // eax: the area flags (no target), the list size (more than one entry), else 0 (see
 // SkillArea_CollectLine).
 DWORD SkillArea_CollectChain(CGObjChar* pCaster, CGObjChar* pTarget, const RefSkill* pSkill,
-                             BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
+                             Skill::sSkillPreEngageData* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
 
 // sub_58CA60 (__cdecl; kind 7): a monster caster's squad. The caster (area flag 1) and the
 // monsters of the AI squad attacking the target. eax: the IsMonster result of the caster when it
 // is 0 or there is no target, 0 without a squad, else see the definition.
 DWORD SkillArea_CollectSquad(CGObjChar* pCaster, CGObjChar* pTarget, const RefSkill* pSkill,
-                             BYTE* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
+                             Skill::sSkillPreEngageData* pTargetBlock, const SKILL_AREA* pArea, BYTE byFlag);
 
 // The collection of an area kind (0xC63F60 + 4 * kind; kinds 1 .. 7).
 typedef DWORD (*PFN_SKILL_AREA_COLLECT)(CGObjChar* pCaster, CGObjChar* pTarget,
-                                        const RefSkill* pSkill, BYTE* pTargetBlock,
+                                        const RefSkill* pSkill, Skill::sSkillPreEngageData* pTargetBlock,
                                         const SKILL_AREA* pArea, BYTE byFlag);
 
 extern const PFN_SKILL_AREA_COLLECT g_apfnSkillAreaCollect[8];
@@ -762,7 +766,7 @@ DWORD SkillAttack_ApplyAbnormalStates(Skill::sTargetHitResult* pHit, CGObjChar* 
 // answering buffs (CGCharSkillBlock::ApplyDefenderBuffs), the threat and the death (+0x40 of
 // the parameter block). A skill without 'att' / 'ck' hits only with one of the parameters of
 // its state effects (no damage formulae then). eax: a leftover; every caller ignores it.
-void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParamBlock);
+void SkillAttack_HitTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock, Skill::sSkillActorData* pParamBlock);
 
 // sub_58E540 (target in eax): TRUE (al) when the target can be knocked down: its reference
 // allows it (Knockdown bit 0), it is not down already (motion 8); a player not riding (life
@@ -778,7 +782,7 @@ BYTE SkillAttack_CanKnockDown(CGObjChar* pTarget);
 // target's 'pw' block, else the Hwan points of a kill, the damage (slot 319), the link heal and
 // the sleep / 'e' states end; then the hit's states, the berserk rolls, the knock (+0x24 move,
 // +0x3C motion) and the threat event of a monster-like target (event 2 of its command source).
-void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTargetBlock);
+void SkillAttack_ApplyHitResult(Skill::sSkillActorData* pParamBlock, CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock);
 
 class CGObjChar;
 
@@ -795,6 +799,10 @@ struct sAfterEngageSkillActor
     // g_SkillParamStatusPool; else "why do you about to delete already deleted !!!
     // [sAfterEngageSkillActor]" and an assert.
     virtual void Release();                     // 0
+    // sub_5A9BC0 / sub_5A9BF0 (sTargetHitResult.cpp): the pool getter (+08 .. +1C and +24 ..
+    // +30 cleared, +20 kept; in-use byte set) and release (back while in use, the pointer NULL).
+    static sAfterEngageSkillActor* New();
+    static void Delete(sAfterEngageSkillActor** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -831,7 +839,8 @@ class CGObjChar;
 // 'resu' / 'ca' / the link check (CGCharSkillBlock::CheckPartyLink) and accept the buff
 // (CGCharSkillBlock::CanApplyBuff); with flag 2 the positions must not be empty. 0 or the error
 // (ax; the upper half of eax is a leftover).
-WORD Skill_CheckTargets(CGObjChar* pChar, BYTE* pTarget, const RefSkill* pSkill);
+WORD Skill_CheckTargets(CGObjChar* pChar, Skill::sSkillPreEngageData* pBlock,
+                        const RefSkill* pSkill);
 
 // sub_58D480 (__cdecl character, skill): the weapon and equipment requirements of a player's
 // skill ('reqi' slots, else ReqCast_Weapon1 / 2; the siege weapon authority for kind 16). 0,
@@ -852,7 +861,8 @@ BOOL Skill_IsValidTarget(CGObjChar* pChar, CGObjChar* pTarget, const RefSkill* p
 // targets (Skill_CheckTargets, 0x3009 / 0x3018 / 0x3006), 0x10 the HP / MP costs (0x3013 /
 // 0x3004), 2 the buff rules (0x300C, CheckPartyLink), 0x20 the ammunition (0x300E), 0x40 every
 // target exists (0x3006) and is in sight (0x3010).
-WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
+WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, Skill::sSkillPreEngageData* pTargetBlock,
+                                    int nKind,
                                     const RefSkill* pSkill);
 
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): SkillGlobal.h.

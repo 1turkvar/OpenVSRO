@@ -42,6 +42,13 @@ public:
     // *ppSquad goes back to the pool and out of the map; FALSE (asserted) when the map has
     // none.
     BYTE ReleaseSquad(CSquad** ppSquad);
+    // sub_5875D0 (manager in eax, target ID pushed; the skill areas of a squad): the squad of
+    // the target, NULL without one.
+    CSquad* FindSquad(DWORD dwTargetID) const
+    {
+        std::map<DWORD, CSquad*>::const_iterator it = m_mapSquad.find(dwTargetID);
+        return it == m_mapSquad.end() ? NULL : it->second;
+    }
 
 public:
     std::map<DWORD, CSquad*>        m_mapSquad;             // +04 by target ID

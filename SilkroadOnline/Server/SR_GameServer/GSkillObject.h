@@ -13,7 +13,12 @@
 class CByteStream;
 class CGObjChar;
 struct RefSkill;
-namespace Skill { struct sSkillActor; }
+namespace Skill
+{
+struct sSkillActor;
+struct sSkillActorData;
+struct sSkillPreEngageData;
+}
 class CGSkillObject;
 
 // GSkillObject.cpp: the skill object (CGSkillObject), the object a skill leaves on the ground
@@ -162,7 +167,7 @@ struct SKILL_AREA
     // exactly) through g_apfnSkillAreaCollect. The first entry of the list (a character) is the
     // target, its game ID goes to +0x14 of the block; a player caster remembers the skill ID.
     // 0x3006 without a skill, else 0.
-    WORD CollectTargets(CGObjChar* pCaster, BYTE* pTargetBlock, const RefSkill* pSkill,
+    WORD CollectTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock, const RefSkill* pSkill,
                         BYTE byFlag) const;                                 // 0x58CB70
 };
 
@@ -178,28 +183,15 @@ enum
 
 // sub_589D20 (skill in eax): SkillGlobal.cpp.
 BOOL SkillData_589D20(const RefSkill* pSkill);
-// SkillData.cpp: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the
-// action); GS65: sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18).
-// The heal block of the parameter block +0x70 (sub_5A9DF0): SkillHealData_New (SkillData.h).
-Skill::sSkillActor* SkillAction_New();
-void SkillAction_Delete(Skill::sSkillActor** ppAction);
-BYTE* SkillTargetBlock_New();
-// sub_5A9AE0 (sTargetHitResult.cpp): a parameter block (Skill::sSkillActorData) from its pool
-// with a new action ID (SkillActionIDPool_Pop), +20 and the in-use byte 1, the counters, the
-// block pointers +50 .. +74 and +78 cleared.
-BYTE* SkillParamBlock_New();
-// sub_5A9B50 (the parameter block back to its pool, the pointer NULL): sSkillActorData::Delete
-// (SkillData.h).
 // sub_58CB70: SKILL_AREA::CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
 // SkillAttack_HitTargets (SkillAttack.h); sub_593800: SkillAttack_ApplyHitResult (there too). The
 // results to the region: CGCharSkillBlock::SendSkillResult / SendObjectResult (sub_59B220 /
 // sub_59B2A0, GObjChar.h).
 // GS63: the buffs of a character (its block +0xA30). sub_59EF90 / sub_59DB10 / sub_59E220:
-// CGCharSkillBlock::FindBuff / HasOverlap / AddAction; sub_59EFF0: ends a buff. The heal and the
-// target relations of the area flags 8, 4 and 0x20 (sub_5A09F0, sub_5A1AD0, sub_5A1B70,
-// sub_5A1BB0) are CGCharSkillBlock::ApplyHeal / IsAttackableTarget / IsPartyMember /
+// CGCharSkillBlock::FindBuff / HasOverlap / AddAction; sub_59EFF0: Skill::sSkillActor::End. The
+// heal and the target relations of the area flags 8, 4 and 0x20 (sub_5A09F0, sub_5A1AD0,
+// sub_5A1B70, sub_5A1BB0) are CGCharSkillBlock::ApplyHeal / IsAttackableTarget / IsPartyMember /
 // IsOwnGuildSiegeObject (GObjChar.h).
-void Buff_End(void* pBuff, int nReason);
 
 // ---------------------------------------------------------------------------------------------
 // CMap::CollectCells: Map.cpp; provided by GS47 (the region cells)

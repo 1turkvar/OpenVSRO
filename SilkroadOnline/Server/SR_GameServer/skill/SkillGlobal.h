@@ -11,7 +11,12 @@ class CGObjChar;
 
 struct RefSkill;
 
-namespace Skill { struct sSkillActor; }
+namespace Skill
+{
+struct sSkillActor;
+struct sSkillActorData;
+struct sSkillPreEngageData;
+}
 
 // SkillGlobal.cpp (skill\SkillGlobal.cpp): the skill system's globals and its start (sub_5893E0:
 // the parameters of every reference skill, the level chains, the basic attacks of the weapons,
@@ -370,26 +375,6 @@ class CMsg;
 // cast (0 the check of the request, 3 the engage, 4 / 5 the hits, 6 the end ...).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS65: Skill::sSkillActor, as far as the handlers read it. +0x14 the target block
-// (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the targets), +0x18 the parameter
-// block (+08 the skill, +0C the action ID, +10 / +14 the costs, +18 a flag, +20 the state ...).
-
-inline BYTE* SkillAction_Targets(Skill::sSkillActor* pAction)
-{
-    return *(BYTE**)((BYTE*)pAction + 0x14);
-}
-
-inline BYTE* SkillAction_Params(Skill::sSkillActor* pAction)
-{
-    return *(BYTE**)((BYTE*)pAction + 0x18);
-}
-
-inline const RefSkill* SkillAction_GetSkill(Skill::sSkillActor* pAction)
-{
-    return *(const RefSkill**)(SkillAction_Params(pAction) + 8);
-}
-
-// ---------------------------------------------------------------------------------------------
 // The handlers (SKILL_ACTION_HANDLER)
 
 // CheckSkillPreEngageCondition (0x586700): kind 0.
@@ -421,32 +406,19 @@ class CGObjRelationMgr;
 // skill.
 INT_PTR SkillAction_587210(Skill::sSkillActor* pAction, CGObjChar* pChar);
 
-// sub_5875D0 (owner in eax, key pushed; sub_58CA60, sub_5A0650): the value of the key in the
-// std::map<DWORD, void*> at +4 of the owner, NULL without one.
-void* SkillOwnerMap_Find(BYTE* pOwner, DWORD dwKey);
 
 // sub_582750 (character in eax, action pushed; sub_5830B0): the summoned object of the action
 // hits its target with the fixed damage of 'summ' every interval (0x30D1 to the region).
 void SkillAction_SummonTick(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
-// sub_5829D0 (__cdecl; sub_5830B0): the end of an action (state +0x20 of the parameter block 1
-// done, 2 cancelled): its summon or area buff, the marks on the skill block, HP / MP caps. 3.
+// sub_5829D0 (__cdecl; sub_5830B0): the end of an action (held by the caster or a target): its
+// link or area buff, the marks on the skill block, HP / MP caps. 3.
 int SkillAction_End(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
-// sub_585730 (result in eax, message in ebx), sub_5856D0 (target in eax, message in ecx),
-// sub_5855F0 (hit in eax, message in esi): the attack result into the message; eax the message.
-CMsg* SkillResult_Write(BYTE* pResult, CMsg* pMsg);
-
-CMsg* SkillResultTarget_Write(BYTE* pTarget, CMsg* pMsg);
-
-CMsg* SkillResultHit_Write(const BYTE* pHit, CMsg* pMsg);
-
-// sub_5862B0 (place in eax, message in esi): the region (+6) and the position (+8).
-CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
 // The skill block of a character (CGObjChar +0xA30): CGCharSkillBlock::FindBuff (sub_59EF90) /
-// AddAction (sub_59E220) (GCharSkillBlock.h), Buff_End (sub_59EFF0): GSkillObject.h.
+// AddAction (sub_59E220) (GCharSkillBlock.h), Skill::sSkillActor::End (sub_59EFF0): SkillData.h.
 
 // sub_59DF20: CGCharSkillBlock::UpdateStatusResist (edi the second value of 'real', ebx the
 // third: the level, esi 1).
@@ -468,10 +440,6 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, Skill::sSkillActor* pAction, CGO
 // Provided by GS62 / GS63 / GS65 / GS90
 
 // sub_59AE10 / sub_59E8F0: CGCharSkillBlock::SendResult / SendCastStart (GCharSkillBlock.h).
-// sub_5AA270: a place block (+6 region, +8 .. +10 the integer position) from its pool.
-BYTE* SkillPlace_New();
 
 // sub_64C700 (the cool times of a player at +0x1F40 in ecx, skill in edx): the reuse delay
 // starts; PC_BLOCK_1F40::StartSkillCoolTime (CoolTime.h).
-// sub_5AA2D0: a flight block (+8 the start tick, +0xC the flight time) from its pool.
-BYTE* SkillFlight_New();

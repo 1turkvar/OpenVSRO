@@ -122,6 +122,7 @@
 #include "SR_GameServer/EventArg.h"
 #include "NavMesh_new/RegionID.h"
 #include "SR_GameServer/MessengerMgr.h"
+#include "SR_GameServer/SkillData.h"              // Skill::sSkillActor::End
 
 // GObjPC_Guild.cpp: the guild and union requests of a player (part 42). The requests are
 // checked here and carried out by the guild manager (CGuildManager 0xD6A994); the guild of the
@@ -936,9 +937,6 @@ const WORD LOGOUT_ERR_TELEPORT      = 0x802;
 
 }  // namespace
 
-// sub_59EFF0 (buff in ecx, 0 pushed): the buff ends (Buff_End, GSkillObject.h).
-void Buff_End(void* pBuff, int nReason);
-
 // sub_60E800: PC_TRIJOB_BLOCK::OnTalkEnd (GObjPC.h).
 
 namespace
@@ -999,12 +997,6 @@ void SendMenuEnd(CGObjChar* pChar)
 PC_TRIJOB_BLOCK* CGObjPC::GetTrijobBlock()
 {
     return &m_Trijob;
-}
-
-// The buff of the skill block +0x1EC (+0xC1C of the player).
-void* CGObjPC::GetBuffC1C()
-{
-    return m_SkillBlock.m_pHideBuff;
 }
 
 // The storage operation handlers of a player, indexed by the operation byte (0xCD3B58, 0x36
@@ -2827,9 +2819,9 @@ void CGObjPC::OnResurrectReq(CMsg* pMsg)
 // the talk state: 5 for kinds 2 and 10, 6 for the others (12 only with quotations; 35 none).
 void CGObjPC::OnNPCTalkReq(CMsg* pMsg)
 {
-    void* pBuff = GetBuffC1C();
+    Skill::sSkillActor* pBuff = m_SkillBlock.m_pHideBuff;
     if (pBuff)
-        Buff_End(pBuff, 0);
+        pBuff->End(0);
     if (IsMoving() == 1)
         StopMove(GetMoveAngle(), 1);
     if (m_pLifeState[6] || IsCasting())

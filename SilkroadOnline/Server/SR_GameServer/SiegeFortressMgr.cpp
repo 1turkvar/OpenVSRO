@@ -42,7 +42,8 @@
 #include "SR_GameServer/GameWorld.h"            // CGameWorld::CheckEnter / GetEntryKind
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::m_listBuff / CanApplyBuff
 #include "SR_GameServer/TJ_PenaltyKeeper.h"     // PC_BLOCK_1F40::IsSkillReady
-#include "SR_GameServer/skill/SkillGlobal.h"    // SkillAction_Targets
+#include "SR_GameServer/skill/SkillGlobal.h"
+#include "SR_GameServer/SkillData.h"              // Skill::sSkillActor
 #include "ServerCommon/PoolObject.h"             // PoolObject_LogDoubleRelease
 #include "BSLib/Util/DateTimeUtil.h"
 
@@ -2495,7 +2496,7 @@ int CSiegeFortressMgr::Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
             Skill::sSkillActor* pAction = *it;
             if (!pAction)
                 continue;
-            DWORD dwSkillID = *(const DWORD*)(SkillAction_Targets(pAction) + 8);
+            DWORD dwSkillID = pAction->pTargetBlock->dwSkillID;
             if (GetSingleton_CGameReferenceData()->IsSiegeBlessBuff(dwSkillID) == 1)
                 return pPC->SendError(0xB070, 0x300C);
         }

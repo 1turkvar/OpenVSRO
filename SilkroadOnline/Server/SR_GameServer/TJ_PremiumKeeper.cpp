@@ -21,7 +21,7 @@
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
+#include "SR_GameServer/SkillData.h"           // Skill::sSkillActor, sSkillActorData
 #include "SR_GameServer/SkillData.h"
 #include "SR_GameServer/skill/SkillGlobal.h"         // EngageSkill, SKILLPTR_*
 

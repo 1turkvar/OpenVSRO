@@ -11,6 +11,7 @@
 #include "SR_GameServer/GObjFactory.h"
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/GSkillObject.h"
+#include "SR_GameServer/SkillData.h"            // Skill::sSkillActor::End
 #include "SR_GameServer/Transaction.h"
 
 CChunkAllocatorST<CGItemMonsterCapsule> CGItemMonsterCapsule::s_Pool(NULL, 0, 500,
@@ -109,9 +110,9 @@ void CGItemMonsterCapsule::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD n
         *pwResult = 5;
         return;
     }
-    // sub_59EFF0 (Buff_End, GSkillObject.h) with 0 on the object at +0xC1C of the player.
-    void* pC1C = *(void**)((BYTE*)m_pOwner + 0xC1C);
-    if (pC1C)
-        Buff_End(pC1C, 0);
+    // The hide buff of the player ends.
+    Skill::sSkillActor* pHideBuff = block.m_pHideBuff;
+    if (pHideBuff)
+        pHideBuff->End(0);
     *pwResult = 1;
 }

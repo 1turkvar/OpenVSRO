@@ -21,7 +21,12 @@
 class CCmdSource;
 class CGItem;
 class IBindingOptionOP;
-namespace Skill { struct sSkillActor; }
+namespace Skill
+{
+struct sSkillActor;
+struct sSkillActorData;
+struct sSkillPreEngageData;
+}
 
 class CTimedJobManager;
 struct RefSkill;
@@ -465,7 +470,7 @@ public:
     void ReturnToTown(int nZero);                           // 0x4DF290
     BOOL GetReturnPointA(WORD* pwRegion, Vector3* pPos, WORD* pwWorld); // 0x4E0130
     BOOL GetReturnPointB(WORD* pwRegion, Vector3* pPos, WORD* pwWorld); // 0x4E01C0
-    // sub_5AA0C0 / sub_5AA480 / sub_5AA630: SkillTargetBlock_Delete, Skill::sSkillPreEngageData::
+    // sub_5AA0C0 / sub_5AA480 / sub_5AA630: Skill::sSkillPreEngageData::Delete, Skill::sSkillPreEngageData::
     // Read / Write (SkillData.h). CheckSkillPreEngageCondition_2 / sub_58CC70 (Skill_CheckTargets):
     // SkillEngage.h.
     // sub_4EAD40 (out in eax, character in ecx): the TypeID of the equipped weapon (bits 11 .. 15:

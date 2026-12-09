@@ -126,6 +126,8 @@
 #include "SR_GameServer/TrijobMgr.h"
 #include "SR_GameServer/EventArg.h"
 #include "BSLib/DB/Database.h"
+#include "SR_GameServer/SkillData.h"              // Skill::sSkillActor::End
+#include "SR_GameServer/skill/SkillGlobal.h"       // SKILLPTR_msch
 
 // GObjPC_Quest.cpp: the quest, spot and catch slots of CGObjPC (0x4ECE50 .. 0x4ED660, 0x4ED100
 // .. 0x4ED160, 0x4EF030, 0x4F03B0 .. 0x4F0400). Most of them hand their arguments to the quest
@@ -1807,13 +1809,6 @@ CMsg* CGObjPC::BuildRelay(CMsg* pMsg, DWORD dwFirst)
     pRelay->WriteBytes(&dwJID, 4);
     pRelay->CopyPayloadFrom(pMsg, 1);
     return pRelay;
-}
-
-// The buff of the skill block +0x1F0 (player +0xC20) whose skill has 1 as its first parameter
-// (the transform buff): it ends before the player mounts.
-void* CGObjPC::GetTransformBuff()
-{
-    return m_SkillBlock.m_pTransformBuff;
 }
 
 // 0xB0CB: the ride state of the player (BYTE 1, the player, BYTE riding, the COS) to the region.
@@ -8258,12 +8253,13 @@ BOOL CGObjPC::MountCOS(WORD* pwResult, DWORD dwGameID)
         *pwResult = 2;
         return FALSE;
     }
-    BYTE* pBuff = (BYTE*)GetTransformBuff();
+    // The transform buff ('msch' 1) ends before the player mounts.
+    Skill::sSkillActor* pBuff = m_SkillBlock.m_pTransformBuff;
     if (pBuff)
     {
-        BYTE* pActive = *(BYTE**)(pBuff + 0x18);
-        if (pActive && **(DWORD**)(*(BYTE**)(pActive + 8) + 0x4A4) == 1)
-            Buff_End(pBuff, 0);
+        Skill::sSkillActorData* pParams = pBuff->pData;
+        if (pParams && *pParams->pSkill->ParamValueAt(SKILLPTR_msch) == 1)
+            pBuff->End(0);
     }
     vf426();
     m_pLifeState[0x0E] = 1;
@@ -10869,9 +10865,9 @@ BOOL CGObjPC::EngageBuffSkill(DWORD dwArg1, DWORD /*dwArg2*/)
         BSAssertFail();
         return FALSE;
     }
-    void* pBuff = m_SkillBlock.FindBuff(pSkill->GetID(), 0);
+    Skill::sSkillActor* pBuff = m_SkillBlock.FindBuff(pSkill->GetID(), 0);
     if (pBuff)
-        Buff_End(pBuff, 0);
+        pBuff->End(0);
     return m_SkillBlock.UseSkill(pSkill, 0, 0);
 }
 

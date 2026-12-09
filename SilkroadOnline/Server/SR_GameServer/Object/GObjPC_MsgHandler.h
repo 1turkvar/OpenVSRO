@@ -101,6 +101,10 @@ struct sAbnormalStatus
     }
     // Skill::sAbnormalStatus::vf00 (0x5AA1C0): back to the pool (+4 cleared), or logged.
     virtual void Release();                                                         // 0
+    // sub_5AA190 / sub_5AA1A0 (pointer in esi; sTargetHitResult.cpp): the pool getter (in-use
+    // byte set) and release (the pointer NULL).
+    static sAbnormalStatus* New();
+    static void Delete(sAbnormalStatus** ppStatus);
 
     BYTE            byInUse;        // +04
     BYTE            byIndex;        // +05 the status index (0 .. 31)

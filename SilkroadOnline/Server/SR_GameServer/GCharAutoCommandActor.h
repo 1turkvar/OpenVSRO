@@ -16,6 +16,11 @@ struct RefSkill;
 
 struct GOBJ_PLACE;
 
+namespace Skill
+{
+struct sSkillPreEngageData;
+}
+
 // GCharAutoCommandActor.cpp: the automatic commands of a character (attack, pick up, trace, skill,
 // buff cancel) that the client queues with 0x7074 and the server carries out over several
 // updates. The actor is the member +0x1BC0 of CGObjChar; it moves the character with the auto
@@ -72,7 +77,7 @@ public:
     DWORD               m_dwChainWait;      // +24 the duration left of the chain step
     DWORD               m_dwChainTime;      // +28 500 after a reset
     DWORD               m_dwChainExtra;     // +2C
-    BYTE*               m_pTarget;          // +30 the skill target block (sub_5AA0B0)
+    Skill::sSkillPreEngageData* m_pTarget;  // +30 the skill target block
     // sub_4AC920's state setter (GetTickCount_wrap_5).
     void SetState(int nState);
     // The pool getter (marked in use) and release (Release of slot 0 inlined without the log: a
@@ -199,7 +204,7 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
 // sub_59E710 / sub_59D600 / sub_59D680 / sub_59AD90 / sub_5A0330: CGCharSkillBlock::
 // GetBasicAttackSkillID / FindUsableSkill / FindLearnedSkill / SendError / FindParam
 // (GCharSkillBlock.h).
-// sub_59EF90 CGCharSkillBlock::FindBuff, sub_59EFF0 Buff_End, sub_5AA0B0 SkillTargetBlock_New:
+// sub_59EF90 CGCharSkillBlock::FindBuff, sub_59EFF0 Skill::sSkillActor::End, sub_5AA0B0 Skill::sSkillPreEngageData::New:
 // GSkillObject.h (GS21).
 
 // Slot 402 of a structure: CGObjSiegeStruct::GetRefEventStructID (GObjSiegeStruct.h).

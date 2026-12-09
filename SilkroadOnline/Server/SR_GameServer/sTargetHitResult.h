@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+class CGObjRelation;
+
 namespace Skill
 {
 
@@ -18,6 +20,10 @@ struct sDamageReturnData
     // sub_5A96A0: the two lists and the in-use byte.
     sDamageReturnData() : byInUse(0) {}
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5A9C40 / sub_5A9C70 (pointer in esi): the pool getter (+08 / +20 and the lists
+    // cleared, in-use byte set) and release (back while in use, the pointer NULL).
+    static sDamageReturnData* New();
+    static void Delete(sDamageReturnData** ppData);
     // sub_587430 (source in eax, this in ecx; sub_593800): the compiler-generated copy
     // assignment; the in-use byte stays (it belongs to the pool block). eax is the result of the
     // second list's insert; the only caller ignores it.
@@ -50,6 +56,10 @@ struct sParasiteData
     // sub_5A9770: the set and the in-use byte. sub_5AF900: the implicit destructor (the set).
     sParasiteData() : byInUse(0) {}
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5A9CC0 / sub_5A9D10: the pool getter (+08 .. +10 and the set cleared, in-use byte
+    // set) and release (the pointer NULL).
+    static sParasiteData* New();
+    static void Delete(sParasiteData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -70,17 +80,21 @@ struct sLinkSkillData
     // sub_5A9710: the string and the in-use byte.
     sLinkSkillData() : byInUse(0) {}
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5A9D60 / sub_5A9DA0: the pool getter (the DWORDs and the string cleared, in-use byte
+    // set) and release (the pointer NULL).
+    static sLinkSkillData* New();
+    static void Delete(sLinkSkillData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
-    DWORD           dw08;           // +08
-    DWORD           dw0C;           // +0C
-    DWORD           dw10;           // +10 the third DWORD of 0xB0BE
-    DWORD           dw14;           // +14 the second DWORD of 0xB0BE
-    DWORD           dw18;           // +18
+    DWORD           dwLastPulse;    // +08 the last 'puls' tick
+    DWORD           dwCasterID;     // +0C the game ID of the caster
+    DWORD           dwPartnerID;    // +10 the game ID of the partner (the third DWORD of 0xB0BE)
+    DWORD           dwLinkActionID; // +14 the action ID of the link (the second DWORD of 0xB0BE)
+    DWORD           dwBuffActionID; // +18 the action ID of the partner's buff
     std::string     strName;        // +1C the string of 0xB0BE
-    DWORD           dw38;           // +38
-    DWORD           dw3C;           // +3C
+    CGObjRelation*  pRelation;      // +38 the relation of a 'hntp' link (ReleaseRelation)
+    DWORD           dwShareCount;   // +3C 'lnks' [2]: the shares so far
     DWORD           dw40;           // +40
     DWORD           dw44;           // +44
     DWORD           dw48;           // +48

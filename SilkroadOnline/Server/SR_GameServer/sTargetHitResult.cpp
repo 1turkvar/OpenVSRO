@@ -48,15 +48,15 @@ inline void SkillData_Delete(CChunkAllocatorST<T>& pool, T** ppData)
 // The 12 bytes of a target position (CMsg::Read / PopBack of a 12-byte block).
 struct SKILL_POS12
 {
-    float x;
-    float y;
-    float z;
+    int nX;
+    int nY;
+    int nZ;
 };
 
 }  // namespace
 
 // sub_5A9C40
-Skill::sDamageReturnData* SkillDamageReturnData_New()
+Skill::sDamageReturnData* Skill::sDamageReturnData::New()
 {
     Skill::sDamageReturnData* pData = g_SkillDamageReturnDataPool.Alloc();
     pData->dwTargetID = 0;
@@ -68,7 +68,7 @@ Skill::sDamageReturnData* SkillDamageReturnData_New()
 }
 
 // sub_5A9CC0
-Skill::sParasiteData* SkillParasiteData_New()
+Skill::sParasiteData* Skill::sParasiteData::New()
 {
     Skill::sParasiteData* pData = g_SkillParasiteDataPool.Alloc();
     pData->dw0C = 0;
@@ -80,16 +80,16 @@ Skill::sParasiteData* SkillParasiteData_New()
 }
 
 // sub_5A9D60
-Skill::sLinkSkillData* SkillLinkData_New()
+Skill::sLinkSkillData* Skill::sLinkSkillData::New()
 {
     Skill::sLinkSkillData* pData = g_SkillLinkSkillDataPool.Alloc();
-    pData->dw08 = 0;
-    pData->dw0C = 0;
-    pData->dw10 = 0;
-    pData->dw14 = 0;
-    pData->dw18 = 0;
-    pData->dw38 = 0;
-    pData->dw3C = 0;
+    pData->dwLastPulse = 0;
+    pData->dwCasterID = 0;
+    pData->dwPartnerID = 0;
+    pData->dwLinkActionID = 0;
+    pData->dwBuffActionID = 0;
+    pData->pRelation = NULL;
+    pData->dwShareCount = 0;
     pData->dw40 = 0;
     pData->dw44 = 0;
     pData->dw48 = 0;
@@ -100,42 +100,42 @@ Skill::sLinkSkillData* SkillLinkData_New()
 }
 
 // sub_5A9DF0
-BYTE* SkillHealData_New()
+Skill::sHealData* Skill::sHealData::New()
 {
     Skill::sHealData* pData = g_SkillHealDataPool.Alloc();
     pData->dw08 = 0;
     pData->nHP = 0;
     pData->nMP = 0;
     pData->byInUse = 1;
-    return (BYTE*)pData;
+    return pData;
 }
 
 // sub_5A9E60
-Skill::sSkillActor* SkillAction_New()
+Skill::sSkillActor* Skill::sSkillActor::New()
 {
     Skill::sSkillActor* pActor = g_SkillActorPool.Alloc();
-    pActor->dw10 = 1;
+    pActor->dwActive = 1;
     pActor->byInUse = 1;
-    return (Skill::sSkillActor*)pActor;
+    return pActor;
 }
 
-// sub_5A9E80 (pointer in esi). eax is the Free result, the action or 0; the callers ignore it.
-void SkillAction_Delete(Skill::sSkillActor** ppAction)
+// sub_5A9E80 (pointer in esi)
+void Skill::sSkillActor::Delete(Skill::sSkillActor** ppAction)
 {
-    Skill::sSkillActor* pActor = (Skill::sSkillActor*)*ppAction;
+    Skill::sSkillActor* pActor = *ppAction;
     if (!pActor)
         return;
     if (pActor->byInUse)
     {
         pActor->byInUse = 0;
-        ((Skill::sSkillActor*)*ppAction)->ReleaseData();
-        g_SkillActorPool.Free((Skill::sSkillActor*)*ppAction);
+        pActor->ReleaseData();
+        g_SkillActorPool.Free(pActor);
     }
     *ppAction = NULL;
 }
 
 // sub_5A9F20
-Skill::sTargetHitResult* SkillTargetHitResult_New()
+Skill::sTargetHitResult* Skill::sTargetHitResult::New()
 {
     Skill::sTargetHitResult* pData = g_SkillTargetHitResultPool.Alloc();
     pData->by05 = 0;
@@ -152,16 +152,16 @@ Skill::sTargetHitResult* SkillTargetHitResult_New()
 }
 
 // sub_5AA0C0
-void SkillTargetBlock_Delete(BYTE** ppBlock)
+void Skill::sSkillPreEngageData::Delete(Skill::sSkillPreEngageData** ppBlock)
 {
-    Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)*ppBlock;
+    Skill::sSkillPreEngageData* pBlock = *ppBlock;
     if (!pBlock)
         return;
     if (pBlock->byInUse)
     {
         pBlock->byInUse = 0;
-        ((Skill::sSkillPreEngageData*)*ppBlock)->Clear();
-        g_SkillPreEngageDataPool.Free((Skill::sSkillPreEngageData*)*ppBlock);
+        pBlock->Clear();
+        g_SkillPreEngageDataPool.Free(pBlock);
     }
     *ppBlock = NULL;
 }
@@ -172,7 +172,7 @@ void Skill::sSkillPreEngageData::Read(CMsg* pMsg, BOOL bFromRequest)
     if (!bFromRequest)
         pMsg->Read(dwSkillID);
     pMsg->Read(byFlag);
-    dw14 = 0;
+    dwMainTargetID = 0;
     dwTargetID = 0;
     if (byFlag & 1)
     {
@@ -185,19 +185,20 @@ void Skill::sSkillPreEngageData::Read(CMsg* pMsg, BOOL bFromRequest)
         vecTargets.push_back(target);
         if (!dwTargetID)
             dwTargetID = target.dwGameID;
-        if (!dw14)
-            dw14 = target.dwGameID;
+        if (!dwMainTargetID)
+            dwMainTargetID = target.dwGameID;
     }
     if (byFlag & 2)
     {
         vecPos.erase(vecPos.begin(), vecPos.end());
         SKILL_TARGET_POS pos;
         pos.wRegionID = 0;
-        pos.x = 0.0f;
-        pos.y = 0.0f;
-        pos.z = 0.0f;
+        SKILL_POS12 xyz = { 0, 0, 0 };
         pMsg->Read(pos.wRegionID);
-        pMsg->Read(*(SKILL_POS12*)&pos.x);
+        pMsg->Read(xyz);
+        pos.nX = xyz.nX;
+        pos.nY = xyz.nY;
+        pos.nZ = xyz.nZ;
         vecPos.push_back(pos);
     }
 }
@@ -212,24 +213,24 @@ void Skill::sSkillPreEngageData::Write(CMsg* pMsg)
     if ((byFlag & 2) && !vecPos.empty())
     {
         pMsg->WriteBytes(&vecPos[0].wRegionID, 2);
-        pMsg->WriteBytes(&vecPos[0].x, 12);
+        pMsg->WriteBytes(&vecPos[0].nX, 12);
     }
 }
 
 // sub_5A9BF0
-void SkillParamStatus_Delete(Skill::sAfterEngageSkillActor** ppData)
+void Skill::sAfterEngageSkillActor::Delete(Skill::sAfterEngageSkillActor** ppData)
 {
     SkillData_Delete(g_SkillParamStatusPool, ppData);
 }
 
 // sub_5A9C70
-void SkillDamageReturnData_Delete(Skill::sDamageReturnData** ppData)
+void Skill::sDamageReturnData::Delete(Skill::sDamageReturnData** ppData)
 {
     SkillData_Delete(g_SkillDamageReturnDataPool, ppData);
 }
 
 // sub_5A9F50: the two lists are released before the block goes back.
-void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult)
+void Skill::sTargetHitResult::Delete(Skill::sTargetHitResult** ppResult)
 {
     Skill::sTargetHitResult* pResult = *ppResult;
     if (!pResult)
@@ -245,7 +246,7 @@ void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult)
 }
 
 // sub_5A9BC0
-Skill::sAfterEngageSkillActor* SkillParamStatus_New()
+Skill::sAfterEngageSkillActor* Skill::sAfterEngageSkillActor::New()
 {
     Skill::sAfterEngageSkillActor* pData = g_SkillParamStatusPool.Alloc();
     pData->dwTick = 0;
@@ -300,19 +301,25 @@ void Skill::sSkillRecoveryStatus::Delete(Skill::sSkillRecoveryStatus** ppEntry)
 }
 
 // sub_5A9AE0. The stores follow the order of the binary.
-BYTE* SkillParamBlock_New()
+Skill::sSkillActorData* Skill::sSkillActorData::New()
 {
     Skill::sSkillActorData* pData = g_SkillActorDataPool.Alloc();
-    pData->dw10 = 0;
-    pData->dw14 = 0;
-    pData->by18 = 0;
-    pData->by4C = 0;
+    pData->dwHPCost = 0;
+    pData->dwMPCost = 0;
+    pData->byHwanCost = 0;
+    pData->byResultFlags = 0;
     pData->dwActionID = SkillActionIDPool_Pop();
-    pData->by20 = 1;
+    pData->byHolder = Skill::SKILL_HOLDER_CASTER;
     pData->byInUse = 1;
-    pData->dw78 = 0;
-    for (int i = 0; i < 8; ++i)
-        pData->adw24[i] = 0;
+    pData->pSecondSkill = NULL;
+    pData->dwExtraDuration = 0;
+    pData->dwCasterID = 0;
+    pData->dwStrBonus = 0;
+    pData->dwIntBonus = 0;
+    pData->dwDefBonus1 = 0;
+    pData->dwDefBonus2 = 0;
+    pData->dwBlockFlags = 0;
+    pData->dwTargetDied = 0;
     pData->pHitResult = NULL;
     pData->pMoveResult = NULL;
     pData->pBowShotResult = NULL;
@@ -323,73 +330,73 @@ BYTE* SkillParamBlock_New()
     pData->pParasite = NULL;
     pData->pHeal = NULL;
     pData->pStone = NULL;
-    return (BYTE*)pData;
+    return pData;
 }
 
 // sub_5AA0B0
-BYTE* SkillTargetBlock_New()
+Skill::sSkillPreEngageData* Skill::sSkillPreEngageData::New()
 {
     Skill::sSkillPreEngageData* pBlock = g_SkillPreEngageDataPool.Alloc();
     pBlock->byInUse = 1;
-    return (BYTE*)pBlock;
+    return pBlock;
 }
 
 // sub_5AA050 / sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400): a block
 // from its pool (CChunkAllocatorST::Alloc), the in-use byte +4 set.
-BYTE* SkillStoneData_New()
+Skill::sStoneData* Skill::sStoneData::New()
 {
     Skill::sStoneData* pData = g_SkillStoneDataPool.Alloc();
     pData->byInUse = 1;
-    return (BYTE*)pData;
+    return pData;
 }
 
-BYTE* SkillProtectionWallData_New()
+Skill::sProtectionWallData* Skill::sProtectionWallData::New()
 {
     Skill::sProtectionWallData* pData = g_SkillProtectionWallDataPool.Alloc();
     pData->byInUse = 1;
-    return (BYTE*)pData;
+    return pData;
 }
 
-BYTE* SkillBuffOnOffData_New()
+Skill::sBuffOnOffData* Skill::sBuffOnOffData::New()
 {
     Skill::sBuffOnOffData* pData = g_SkillBuffOnOffDataPool.Alloc();
     pData->byInUse = 1;
-    return (BYTE*)pData;
+    return pData;
 }
 
-BYTE* SkillHawkAttackData_New()
+Skill::sHawkAttackData* Skill::sHawkAttackData::New()
 {
     Skill::sHawkAttackData* pData = g_SkillHawkAttackDataPool.Alloc();
     pData->byInUse = 1;
-    return (BYTE*)pData;
+    return pData;
 }
 
 // sub_5AA140
-void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult)
+void Skill::sSingleHitResult::Delete(Skill::sSingleHitResult** ppResult)
 {
     SkillData_Delete(g_SkillSingleHitResultPool, ppResult);
 }
 
 // sub_5AA1A0
-void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus)
+void Skill::sAbnormalStatus::Delete(Skill::sAbnormalStatus** ppStatus)
 {
     SkillData_Delete(g_SkillAbnormalStatusPool, ppStatus);
 }
 
 // sub_5AA270
-BYTE* SkillPlace_New()
+Skill::sMoveResult* Skill::sMoveResult::New()
 {
     Skill::sMoveResult* pPlace = g_SkillMoveResultPool.Alloc();
     pPlace->byInUse = 1;
-    return (BYTE*)pPlace;
+    return pPlace;
 }
 
 // sub_5AA2D0
-BYTE* SkillFlight_New()
+Skill::sBowShotResult* Skill::sBowShotResult::New()
 {
     Skill::sBowShotResult* pFlight = g_SkillBowShotResultPool.Alloc();
     pFlight->byInUse = 1;
-    return (BYTE*)pFlight;
+    return pFlight;
 }
 
 // sub_5AA450: the index, its mask (0xC63EC8) and the kind (1 for the mask bits 0x3F, 2 for
@@ -406,21 +413,19 @@ void Skill::sAbnormalStatus::SetIndex(BYTE byIndex)
         byKind = 2;
 }
 
-// sub_5AA600: the binary leaves the target ID or the eax of the push_back in eax (the callers
-// ignore it).
-void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget)
+// sub_5AA600
+void Skill::sSkillPreEngageData::Init(DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget)
 {
-    Skill::sSkillPreEngageData* pData = (Skill::sSkillPreEngageData*)pBlock;
     if (bTarget == 1 && dwTargetID)
     {
         SKILLOBJ_TARGET target;
         target.dwGameID = dwTargetID;
         target.by04 = 0;
         target.by05 = 100;
-        pData->vecTargets.push_back(target);
+        vecTargets.push_back(target);
     }
-    pData->dwSkillID = dwSkillID;
-    pData->byFlag = bTarget;
+    this->dwSkillID = dwSkillID;
+    byFlag = bTarget;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -462,19 +467,19 @@ CChunkAllocatorST<Skill::sHawkAttackData> g_SkillHawkAttackDataPool(NULL, 0, 500
 // Chunk 59: the parameter block (Skill::sSkillActorData) and the Delete helpers of its blocks.
 
 // sub_5A9D10 (pointer in esi)
-void SkillParasiteData_Delete(Skill::sParasiteData** ppData)
+void Skill::sParasiteData::Delete(Skill::sParasiteData** ppData)
 {
     SkillData_Delete(g_SkillParasiteDataPool, ppData);
 }
 
 // sub_5A9DA0 (pointer in esi)
-void SkillLinkSkillData_Delete(Skill::sLinkSkillData** ppData)
+void Skill::sLinkSkillData::Delete(Skill::sLinkSkillData** ppData)
 {
     SkillData_Delete(g_SkillLinkSkillDataPool, ppData);
 }
 
 // sub_5A9E10 (pointer in esi)
-void SkillHealData_Delete(Skill::sHealData** ppData)
+void Skill::sHealData::Delete(Skill::sHealData** ppData)
 {
     SkillData_Delete(g_SkillHealDataPool, ppData);
 }
@@ -515,7 +520,7 @@ void Skill::sTargetHitResult::Release()
 void Skill::sTargetHitResult::ClearHits()
 {
     for (std::list<sSingleHitResult*>::iterator it = listHit.begin(); it != listHit.end(); ++it)
-        SkillSingleHitResult_Delete(&*it);
+        Skill::sSingleHitResult::Delete(&*it);
     listHit.clear();
 }
 
@@ -525,7 +530,7 @@ void Skill::sTargetHitResult::ClearStatus()
     for (std::list<sAbnormalStatus*>::iterator it = listStatus.begin(); it != listStatus.end();
          ++it)
     {
-        SkillAbnormalStatus_Delete(&*it);
+        Skill::sAbnormalStatus::Delete(&*it);
     }
     listStatus.clear();
 }
@@ -581,13 +586,13 @@ void Skill::sHawkAttackData::Release()
 }
 
 // sub_5AA060 (pointer in esi)
-void SkillStoneData_Delete(Skill::sStoneData** ppData)
+void Skill::sStoneData::Delete(Skill::sStoneData** ppData)
 {
     SkillData_Delete(g_SkillStoneDataPool, ppData);
 }
 
 // sub_5AA200 (pointer in edi): the targets go back before the result (the list +8 in esi).
-void SkillHitResult_Delete(Skill::sHitResult** ppResult)
+void Skill::sHitResult::Delete(Skill::sHitResult** ppResult)
 {
     Skill::sHitResult* pResult = *ppResult;
     if (!pResult)
@@ -602,31 +607,31 @@ void SkillHitResult_Delete(Skill::sHitResult** ppResult)
 }
 
 // sub_5AA280 (pointer in esi)
-void SkillPlace_Delete(Skill::sMoveResult** ppPlace)
+void Skill::sMoveResult::Delete(Skill::sMoveResult** ppPlace)
 {
     SkillData_Delete(g_SkillMoveResultPool, ppPlace);
 }
 
 // sub_5AA2E0 (pointer in esi)
-void SkillFlight_Delete(Skill::sBowShotResult** ppFlight)
+void Skill::sBowShotResult::Delete(Skill::sBowShotResult** ppFlight)
 {
     SkillData_Delete(g_SkillBowShotResultPool, ppFlight);
 }
 
 // sub_5AA340 (pointer in esi)
-void SkillProtectionWallData_Delete(Skill::sProtectionWallData** ppData)
+void Skill::sProtectionWallData::Delete(Skill::sProtectionWallData** ppData)
 {
     SkillData_Delete(g_SkillProtectionWallDataPool, ppData);
 }
 
 // sub_5AA3A0 (pointer in esi)
-void SkillBuffOnOffData_Delete(Skill::sBuffOnOffData** ppData)
+void Skill::sBuffOnOffData::Delete(Skill::sBuffOnOffData** ppData)
 {
     SkillData_Delete(g_SkillBuffOnOffDataPool, ppData);
 }
 
 // sub_5AA400 (pointer in esi)
-void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData)
+void Skill::sHawkAttackData::Delete(Skill::sHawkAttackData** ppData)
 {
     SkillData_Delete(g_SkillHawkAttackDataPool, ppData);
 }
@@ -636,19 +641,19 @@ void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData)
 // leaves the eax of the last Delete or of the push_back; no caller reads it.
 void Skill::sSkillActorData::ReleaseBlocks()
 {
-    SkillHitResult_Delete(&pHitResult);
-    SkillPlace_Delete(&pMoveResult);
-    SkillFlight_Delete(&pBowShotResult);
-    SkillProtectionWallData_Delete(&pProtectionWall);
-    SkillBuffOnOffData_Delete(&pBuffOnOff);
-    SkillHawkAttackData_Delete(&pHawkAttack);
-    if (by20 == 1)
+    Skill::sHitResult::Delete(&pHitResult);
+    Skill::sMoveResult::Delete(&pMoveResult);
+    Skill::sBowShotResult::Delete(&pBowShotResult);
+    Skill::sProtectionWallData::Delete(&pProtectionWall);
+    Skill::sBuffOnOffData::Delete(&pBuffOnOff);
+    Skill::sHawkAttackData::Delete(&pHawkAttack);
+    if (byHolder == Skill::SKILL_HOLDER_CASTER)
     {
-        SkillLinkSkillData_Delete(&pLinkSkill);
-        SkillParasiteData_Delete(&pParasite);
+        Skill::sLinkSkillData::Delete(&pLinkSkill);
+        Skill::sParasiteData::Delete(&pParasite);
     }
-    SkillHealData_Delete(&pHeal);
-    SkillStoneData_Delete(&pStone);
+    Skill::sHealData::Delete(&pHeal);
+    Skill::sStoneData::Delete(&pStone);
     DWORD dwID = dwActionID;
     if (dwID)
         g_SkillActionIDPool.deqFree.push_back(dwID);
@@ -672,13 +677,13 @@ void Skill::sSkillActorData::Delete(Skill::sSkillActorData** ppData)
 // sub_5A9AA0 (actor in edi): the first pair always, the second pair only when set.
 void Skill::sSkillActor::ReleaseData()
 {
-    SkillTargetBlock_Delete(&pTargetBlock);
+    Skill::sSkillPreEngageData::Delete(&pTargetBlock);
     Skill::sSkillActorData::Delete(&pData);
     if (pTargetBlock2)
-        SkillTargetBlock_Delete(&pTargetBlock2);
+        Skill::sSkillPreEngageData::Delete(&pTargetBlock2);
     if (pData2)
         Skill::sSkillActorData::Delete(&pData2);
-    dw10 = 0;
+    dwActive = 0;
 }
 
 // Skill::sSkillActorData::vf00 (0x5A9B80)

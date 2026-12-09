@@ -13,16 +13,13 @@
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"  // GObjChar_Slot304
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjMob.h"                 // CGObjMob::GetSummonedValue
-#include "SR_GameServer/GSkillObject.h"            // SkillTargetBlock_New
+#include "SR_GameServer/SkillData.h"               // Skill::sSkillPreEngageData
 
 // AISkill.cpp: AI::CAIExecConditioner and AI::CAISkill with its kinds (0x5610B0 .. 0x562DE0).
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (GS62 / GS65)
 
-// sub_5AA600 (target ID in eax, flag in bl, skill ID in edi, block in esi): the skill and its
-// target (with the flag) in a target block.
-void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget);
 // sub_59B480 is CGCharSkillBlock::PreEngage (GCharSkillBlock.h).
 
 // 0xC82624: 1 while the dead skill of a seal stone is logged.
@@ -273,7 +270,7 @@ void AI::CAISkill::UseDeadSkill(CGObjChar* pOwner)
             fSum = (float)(fSum + (double)wWeight);
             if (wWeight && fSum < fTarget)
                 continue;
-            BYTE* pBlock = SkillTargetBlock_New();
+            Skill::sSkillPreEngageData* pBlock = Skill::sSkillPreEngageData::New();
             DWORD dwTargetID;
             BYTE bTarget;
             if (Skill_HasTarget(pSkill))
@@ -286,7 +283,7 @@ void AI::CAISkill::UseDeadSkill(CGObjChar* pOwner)
                 dwTargetID = 0;
                 bTarget = 0;
             }
-            SkillTargetBlock_Init(pBlock, Skill_GetID(pSkill), dwTargetID, bTarget);
+            pBlock->Init(Skill_GetID(pSkill), dwTargetID, bTarget);
             if (g_bLogDeadSkill)
             {
                 LogPrintf(0x3000000,

@@ -22,6 +22,11 @@ class CMsg;
 
 struct RefSkill;
 
+namespace ServerFramework
+{
+class CTrigger;
+}
+
 namespace Skill
 {
 
@@ -105,6 +110,10 @@ struct sHealData;
 struct sProtectionWallData
 {
     virtual void Release();                     // 0 (0x5AA360)
+    // sub_5AA330 (one template body with 0x5E3400): a block from its pool, the in-use byte set.
+    static sProtectionWallData* New();
+    // sub_5AA340 (pointer in esi): back to the pool while in use, the pointer NULL.
+    static void Delete(sProtectionWallData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -114,17 +123,28 @@ struct sProtectionWallData
 struct sBuffOnOffData
 {
     virtual void Release();                     // 0 (0x5AA3C0)
+    // sub_5AA390 / sub_5AA3A0: the pool getter (in-use byte set) and release (pointer NULL).
+    static sBuffOnOffData* New();
+    static void Delete(sBuffOnOffData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
     DWORD           dwLastTick;     // +08 the last MP payment of an 'onff' buff (sub_5830B0)
 };
 
+// The summoned hawk of a 'summ' skill (SkillAction_SummonTick reads +08 .. +10).
 struct sHawkAttackData
 {
     virtual void Release();                     // 0 (0x5AA420)
+    // sub_5AA3F0 / sub_5AA400: the pool getter (in-use byte set) and release (pointer NULL).
+    static sHawkAttackData* New();
+    static void Delete(sHawkAttackData** ppData);
 
     BYTE            byInUse;        // +04
+    BYTE            ab05[3];        // +05
+    DWORD           dwStartTick;    // +08 the summon
+    DWORD           dwLastTick;     // +0C the last hit
+    DWORD           dwTargetID;     // +10 the game ID of the target, 0 without one
 };
 
 struct sStoneData
@@ -132,6 +152,9 @@ struct sStoneData
     // Skill::sStoneData::vf00 (0x5AA080): a block in use goes back to g_SkillStoneDataPool;
     // else "why do you about to delete already deleted !!! [sStoneData]" and an assert.
     virtual void Release();                     // 0
+    // sub_5AA050 / sub_5AA060: the pool getter (in-use byte set) and release (pointer NULL).
+    static sStoneData* New();
+    static void Delete(sStoneData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -143,9 +166,14 @@ struct sStoneData
 };
 
 // Skill::sSkillActorData (vftable 0xAFE338; pool 0xCE2758, 0x7C bytes; the pool's array ctor in
-// sub_5AFEC0): the parameter block of a skill action (sSkillActor +0x18 / +0x20; the callers
-// that still read it by offset use SkillAction_Params). Typed here are the blocks
-// ReleaseBlocks gives back; the other members keep their offsets in the gaps.
+// sub_5AFEC0): the parameter block of a skill action (sSkillActor +0x18 / +0x20).
+// Who holds the action (byHolder): the caster (its own buff, a link) or the target.
+enum
+{
+    SKILL_HOLDER_CASTER     = 1,
+    SKILL_HOLDER_TARGET     = 2,
+};
+
 struct sSkillActorData
 {
     // Skill::sSkillActorData::vf00 (0x5A9B80): a block in use is released (ReleaseBlocks) and
@@ -160,21 +188,30 @@ struct sSkillActorData
 
     BYTE                    byInUse;            // +04
     BYTE                    ab05[3];            // +05
-    const RefSkill*       pSkill;             // +08
+    const RefSkill*         pSkill;             // +08
     DWORD                   dwActionID;         // +0C
-    DWORD                   dw10;               // +10
-    DWORD                   dw14;               // +14
-    BYTE                    by18;               // +18
+    DWORD                   dwHPCost;           // +10 Consume_HP (after the reductions)
+    DWORD                   dwMPCost;           // +14 Consume_MP (after the reductions)
+    BYTE                    byHwanCost;         // +18 Consume_WHAN
     BYTE                    ab19[7];            // +19
-    BYTE                    by20;               // +20 1 after the pool's ctor
+    BYTE                    byHolder;           // +20 SKILL_HOLDER_*; 1 after New
     BYTE                    ab21[3];            // +21
-    DWORD                   adw24[8];           // +24 cleared by SkillParamBlock_New
-    BYTE                    ab44[8];            // +44
-    BYTE                    by4C;               // +4C
+    DWORD                   dwExtraDuration;    // +24 added to 'dura' (a buff gets the caster's)
+    DWORD                   dwCasterID;         // +28 the game ID of the caster of a buff
+    DWORD                   dwStrBonus;         // +2C 'stri': the 'HLAT' parameter of the caster
+    DWORD                   dwIntBonus;         // +30 'inti': the 'HLFS' parameter
+    DWORD                   dwDefBonus1;        // +34 'defp' 5: the 'HLBP' parameter
+    DWORD                   dwDefBonus2;        // +38 'defp' 6: the 'HLSM' parameter
+    DWORD                   dwBlockFlags;       // +3C the flags of CGCharSkillBlock::UpdateFlags
+    DWORD                   dwTargetDied;       // +40 1: a target died
+    DWORD                   dwMomTick;          // +44 'mom': the start of the interval
+    DWORD                   dwMomCount;         // +48 'mom': the intervals so far
+    BYTE                    byResultFlags;      // +4C sent with the result (1 the hit result,
+                                                //     2 / 8 a move of the caster)
     BYTE                    ab4D[3];            // +4D
     sHitResult*             pHitResult;         // +50
-    sMoveResult*            pMoveResult;        // +54 SkillPlace_New
-    sBowShotResult*         pBowShotResult;     // +58 SkillFlight_New
+    sMoveResult*            pMoveResult;        // +54 Skill::sMoveResult::New
+    sBowShotResult*         pBowShotResult;     // +58 Skill::sBowShotResult::New
     sProtectionWallData*    pProtectionWall;    // +5C
     sBuffOnOffData*         pBuffOnOff;         // +60
     sHawkAttackData*        pHawkAttack;        // +64
@@ -182,14 +219,20 @@ struct sSkillActorData
     sParasiteData*          pParasite;          // +6C
     sHealData*              pHeal;              // +70
     sStoneData*             pStone;             // +74
-    DWORD                   dw78;               // +78
+    const RefSkill*         pSecondSkill;       // +78 the second skill of 'att' +0x10
+    // sub_5A9AE0: a block from the pool with a new action ID (SkillActionIDPool_Pop), +20 and
+    // the in-use byte 1, the costs, +24 .. +40, the block pointers and +78 cleared (the stores
+    // follow the order of the binary).
+    static sSkillActorData* New();
     // The blocks of a parameter block in use are released (ReleaseBlocks) first; then back to
     // the pool, the pointer NULL.
     static void Delete(sSkillActorData** ppData);           // 0x5A9B50
 };
 
-C_ASSERT(FIELD_OFFSET(sSkillActorData, by20) == 0x20);
-C_ASSERT(FIELD_OFFSET(sSkillActorData, by4C) == 0x4C);
+C_ASSERT(FIELD_OFFSET(sSkillActorData, byHolder) == 0x20);
+C_ASSERT(FIELD_OFFSET(sSkillActorData, dwExtraDuration) == 0x24);
+C_ASSERT(FIELD_OFFSET(sSkillActorData, dwMomCount) == 0x48);
+C_ASSERT(FIELD_OFFSET(sSkillActorData, byResultFlags) == 0x4C);
 
 C_ASSERT(FIELD_OFFSET(sSkillActorData, pHitResult) == 0x50);
 
@@ -199,6 +242,8 @@ C_ASSERT(sizeof(sSkillActorData) == 0x7C);
 
 // Skill::sSkillActor (slot 0 0x5A9EB0, chunk 123; 0x24 bytes): the skill action of the handlers
 // (no other class: the handlers of the binary take this block).
+struct sSkillPreEngageData;
+
 struct sSkillActor
 {
     // The pool's array ctor (CChunkAllocatorST<sSkillActor>::AllocItemBlock): the in-use byte
@@ -206,7 +251,7 @@ struct sSkillActor
     sSkillActor()
     {
         byInUse = 0;
-        dw10 = 0;
+        dwActive = 0;
         pTargetBlock = NULL;
         pData = NULL;
         pTargetBlock2 = NULL;
@@ -217,29 +262,41 @@ struct sSkillActor
     // their pools, the second pair +0x1C / +0x20 only when set; +0x10 cleared. eax: a Delete
     // helper's leftover (the callers ignore it).
     void ReleaseData();
+    // sub_5A9E60: an action from the pool, +10 and the in-use byte 1.
+    static sSkillActor* New();
+    // sub_5A9E80 (pointer in esi): an action in use gives its blocks back (ReleaseData) and goes
+    // back to the pool; the pointer NULL.
+    static void Delete(sSkillActor** ppAction);
+    // sub_59EFF0 (__thiscall; ZoeZoeRnd.cpp): the action stops (dwActive cleared) when a reason
+    // is given, without a skill, for a skill without 'nbuf' and when the caster holds it.
+    void End(int nReason);
 
     BYTE                    byInUse;        // +04
-    BYTE                    ab05[3];        // +05
-    DWORD                   dw08;           // +08
-    DWORD                   dw0C;           // +0C
-    DWORD                   dw10;           // +10 1 when new
-    BYTE*                   pTargetBlock;   // +14 sSkillPreEngageData (SkillTargetBlock_New)
+    BYTE                    by05;           // +05
+    WORD                    wCastState;     // +06 0x3000 the cast starts, 0x3002 it is cast
+    DWORD                   dwStartTick;    // +08 GetTickCount() of the cast / the buff
+    DWORD                   dwStage;        // +0C the stage of the handler (0 / 1 / 2 ...)
+    DWORD                   dwActive;       // +10 1 when new, 0: the action ends
+    sSkillPreEngageData*    pTargetBlock;   // +14 the targets
     sSkillActorData*        pData;          // +18 the parameter block
-    BYTE*                   pTargetBlock2;  // +1C
-    sSkillActorData*        pData2;         // +20
+    sSkillPreEngageData*    pTargetBlock2;  // +1C the second pair: the attack of a link or a
+    sSkillActorData*        pData2;         // +20     parasite
 };
 
+C_ASSERT(FIELD_OFFSET(sSkillActor, wCastState) == 0x06);
+C_ASSERT(FIELD_OFFSET(sSkillActor, pData2) == 0x20);
 C_ASSERT(sizeof(sSkillActor) == 0x24);
 
-// A target position of a cast (0x0E bytes, packed): the region and the position; the vector
-// +0x4C of the target block holds them (sub_5AA6F0 appends, sub_5AA630 writes the first).
+// A target position of a cast (0x0E bytes, packed): the region and the integer position (the
+// teleport of SkillAction_CalcMoveDest loads them with fild); the vector +0x4C of the target
+// block holds them (sub_5AA6F0 appends, sub_5AA630 writes the first).
 #pragma pack(push, 2)
 struct SKILL_TARGET_POS
 {
     WORD            wRegionID;      // +00
-    float           x;              // +02
-    float           y;              // +06
-    float           z;              // +0A
+    int             nX;             // +02
+    int             nY;             // +06
+    int             nZ;             // +0A
 };
 #pragma pack(pop)
 
@@ -265,6 +322,15 @@ struct sSkillPreEngageData
         fZ = 0.0f;
     }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5AA0B0: a block from the pool, the in-use byte set.
+    static sSkillPreEngageData* New();
+    // sub_5AA0C0 (pointer in esi): a block in use is emptied (Clear) and goes back to its pool;
+    // the pointer becomes NULL.
+    static void Delete(sSkillPreEngageData** ppBlock);
+    // sub_5AA600 (target ID in eax, flag in bl, skill ID in edi, block in esi): with flag 1 and
+    // a target the target (by04 0, by05 100) is appended to vecTargets; then the skill ID and
+    // the flag.
+    void Init(DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget);
 
     // sub_5A95A0 (block in edi): the block is emptied before it goes back to
     // its pool.
@@ -286,10 +352,25 @@ struct sSkillPreEngageData
     BYTE            byFlag;         // +0C
     BYTE            ab0D[3];        // +0D
     DWORD           dwTargetID;     // +10
-    DWORD           dw14;           // +14
-    float           fX;             // +18
-    float           fY;             // +1C
-    float           fZ;             // +20
+    DWORD           dwMainTargetID; // +14 the first target that is a character (Read: the one
+                                    //     read; the damage source of 'dtnt')
+    union
+    {
+        struct
+        {
+            float   fX;             // +18 (cleared by Clear)
+            float   fY;             // +1C
+            float   fZ;             // +20
+        };
+        struct
+        {
+            DWORD   dwDuration;     // +18 the time of a buff (ms; the skill keeper's)
+            ServerFramework::CTrigger* pTrigger;    // +1C told the end of the action (slot 1,
+                                                    //     OnTrigger(1, action))
+            DWORD   dwMschValue;    // +20 'msch' 1: the reference object to turn into;
+                                    //     2: the game ID of the target
+        };
+    };
     union
     {
         struct
@@ -309,6 +390,8 @@ struct sSkillPreEngageData
     std::vector<SKILL_TARGET_POS> vecPos;       // +4C
 };
 
+C_ASSERT(FIELD_OFFSET(sSkillPreEngageData, dwDuration) == 0x18);
+C_ASSERT(FIELD_OFFSET(sSkillPreEngageData, dwMschValue) == 0x20);
 C_ASSERT(FIELD_OFFSET(sSkillPreEngageData, vecTargets) == 0x3C);
 
 C_ASSERT(sizeof(sSkillPreEngageData) == 0x5C);
@@ -329,6 +412,14 @@ struct sSingleHitResult
         byInUse = 0;
     }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5AA130 / sub_5AA140 (pointer in esi): the pool getter (in-use byte set) and release
+    // (the pointer NULL).
+    static sSingleHitResult* New();
+    static void Delete(sSingleHitResult** ppResult);
+    // sub_5855F0 (hit in eax, message in esi; SkillGlobal.cpp): the kind; kinds 0 / 4 / 5 / 7
+    // the flags with the damage (<< 8); 0 / 4 / 5 the states; 4 / 5 the new place; 7 the
+    // shield values.
+    void Write(CMsg* pMsg) const;
 
     BYTE            byInUse;        // +04
     BYTE            byKind;         // +05 0 hit, 2 blocked, 4 knocked down, 5 knocked back,
@@ -374,6 +465,12 @@ struct sMoveResult
         byInUse = 0;
     }
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5AA270 / sub_5AA280 (pointer in esi): the pool getter (in-use byte set) and release
+    // (the pointer NULL).
+    static sMoveResult* New();
+    static void Delete(sMoveResult** ppPlace);
+    // sub_5862B0 (place in eax, message in esi; SkillGlobal.cpp): the region and the position.
+    void Write(CMsg* pMsg) const;
 
     BYTE            byInUse;        // +04
     BYTE            by05;           // +05
@@ -395,6 +492,10 @@ struct sBowShotResult
         byInUse = 0;
     }
     virtual void Release();                     // 0 (0x5AA300)
+    // sub_5AA2D0 / sub_5AA2E0 (pointer in esi): the pool getter (in-use byte set) and release
+    // (the pointer NULL).
+    static sBowShotResult* New();
+    static void Delete(sBowShotResult** ppFlight);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -420,6 +521,10 @@ struct sHealData
         byInUse = 0;
     }
     virtual void Release();                     // 0 (0x5A9E30)
+    // sub_5A9DF0 / sub_5A9E10 (pointer in esi): the pool getter (+08 .. +10 cleared, in-use byte
+    // set) and release (the pointer NULL).
+    static sHealData* New();
+    static void Delete(sHealData** ppData);
 
     BYTE            byInUse;        // +04
     BYTE            ab05[3];        // +05
@@ -438,8 +543,15 @@ struct sTargetHitResult
     // ClearStatus and back to g_SkillTargetHitResultPool; else "why do you about to delete
     // already deleted !!! [sTargetHitResult]" and an assert.
     virtual void Release();                     // 0
+    // sub_5A9F20: a block from the pool, the fields it names cleared, the in-use byte set.
+    static sTargetHitResult* New();
+    // sub_5A9F50 (pointer in ebx): back to the pool (ClearHits / ClearStatus first) while in
+    // use, the pointer NULL.
+    static void Delete(sTargetHitResult** ppResult);
+    // sub_5856D0 (target in eax, message in ecx; SkillGlobal.cpp): the target ID and every hit.
+    void Write(CMsg* pMsg) const;
 
-    // sub_597950 (the list +0x64 in ebx): a new abnormal status (SkillAbnormalStatus_New) at
+    // sub_597950 (the list +0x64 in ebx): a new abnormal status (Skill::sAbnormalStatus::New) at
     // the end of listStatus; eax the status.
     sAbnormalStatus* NewStatus();
     // sub_593ED0 (target hit in eax, target pushed; sub_593800, CGCharSkillBlock::Update): every
@@ -447,7 +559,7 @@ struct sTargetHitResult
     // states are sent (sub_4A5C60). eax: the last result; the callers ignore it.
     void ApplyStatus(CGObjChar* pTarget);
     // sub_5AA7A0 / sub_5AA800 (the list in edi): every block of listHit / listStatus back to its
-    // pool (SkillSingleHitResult_Delete / SkillAbnormalStatus_Delete), then the list is
+    // pool (Skill::sSingleHitResult::Delete / Skill::sAbnormalStatus::Delete), then the list is
     // emptied. eax: a leftover list node (the callers ignore it).
     void ClearHits();
     void ClearStatus();
@@ -513,12 +625,20 @@ struct sHitResult
 {
     sHitResult();                               // sub_5A99C0
     virtual void Release();                     // 0 (sTargetHitResult.cpp)
+    // sub_5AA1F0: a block from the pool, the in-use byte set.
+    static sHitResult* New();
+    // sub_5AA200 (pointer in edi): the targets go back first (ClearTargets), then the result;
+    // the pointer NULL.
+    static void Delete(sHitResult** ppResult);
+    // sub_585730 (result in eax, message in ebx; SkillGlobal.cpp): the hit count, the target
+    // count and every target.
+    void Write(CMsg* pMsg) const;
 
-    // sub_597A00 (the list +8 in ebx): a new target hit result (SkillTargetHitResult_New) at
+    // sub_597A00 (the list +8 in ebx): a new target hit result (Skill::sTargetHitResult::New) at
     // the end of listTarget; eax the target.
     sTargetHitResult* NewTarget();
     // sub_597990 (the list +8 in esi): every target goes back to its pool
-    // (SkillTargetHitResult_Delete), then the list is emptied. eax is a leftover list node;
+    // (Skill::sTargetHitResult::Delete), then the list is emptied. eax is a leftover list node;
     // the only caller ignores it.
     void ClearTargets();
 
@@ -598,96 +718,3 @@ inline void SkillData_Release(CChunkAllocatorST<T>& pool, T* pData, const char* 
         BSAssertFail();
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
-
-// sub_5A9C40: a damage return block, +08 / +20 and its two lists cleared.
-Skill::sDamageReturnData* SkillDamageReturnData_New();
-
-// sub_5A9C70 (pointer in esi): the damage return block back to its pool while in use (pool
-// 0xCE2818), the pointer NULL.
-void SkillDamageReturnData_Delete(Skill::sDamageReturnData** ppData);
-
-// sub_5A9CC0: a parasite block, its DWORDs +08 .. +10 and its map cleared.
-Skill::sParasiteData* SkillParasiteData_New();
-
-// sub_5A9D60: a link block, its DWORDs and its string cleared.
-Skill::sLinkSkillData* SkillLinkData_New();
-
-// sub_5A9DF0 (__thiscall; the skill in ecx is not used): a heal block, +08 .. +10 cleared.
-BYTE* SkillHealData_New();
-
-// sub_5A9F20 (__thiscall; ecx not used): a target hit result, the fields it names cleared.
-Skill::sTargetHitResult* SkillTargetHitResult_New();
-
-// sub_5A9F50 (pointer in ebx): the target hit result back to its pool (its lists +0x58 / +0x64
-// released first), the pointer NULL.
-void SkillTargetHitResult_Delete(Skill::sTargetHitResult** ppResult);
-
-// sub_5AA130 / sub_5AA190 / sub_5AA1F0 (one template body with 0x5E3400; ecx not used): a
-// single hit result / an abnormal status / a hit result from its pool, the in-use byte set.
-Skill::sSingleHitResult* SkillSingleHitResult_New();
-
-Skill::sAbnormalStatus* SkillAbnormalStatus_New();
-
-Skill::sHitResult* SkillHitResult_New();
-
-// sub_5AA140 (pointer in esi): the single hit result back to its pool, the pointer NULL.
-void SkillSingleHitResult_Delete(Skill::sSingleHitResult** ppResult);
-
-// sub_5AA1A0 (pointer in esi): the abnormal status back to its pool, the pointer NULL.
-void SkillAbnormalStatus_Delete(Skill::sAbnormalStatus** ppStatus);
-
-// sub_5A9BC0 (__thiscall; ecx not used): a recovery parameter block, its DWORDs +08 .. +1C and
-// +24 .. +30 cleared (+20 is left as it is).
-Skill::sAfterEngageSkillActor* SkillParamStatus_New();
-
-// sub_5A9BF0 (pointer in esi): the recovery parameter block back to its pool (0xCE27B8) while
-// in use, the pointer NULL.
-void SkillParamStatus_Delete(Skill::sAfterEngageSkillActor** ppData);
-
-// sub_5AA330 / sub_5AA390 / sub_5AA3F0 (one template body with 0x5E3400; sTargetHitResult.cpp
-// with their pools): a Skill::sProtectionWallData / sBuffOnOffData / sHawkAttackData block
-// (slot 0 0x5AA360 / 0x5AA3C0 / 0x5AA420), the in-use byte set. EngageSkill keeps them at +0x5C
-// / +0x60 / +0x64 of the parameter block and sets their +8.
-BYTE* SkillProtectionWallData_New();
-
-BYTE* SkillBuffOnOffData_New();
-
-BYTE* SkillHawkAttackData_New();
-
-// sub_5AA050 (one template body with 0x5E3400; sTargetHitResult.cpp with the pool of
-// Skill::sStoneData, slot 0 0x5AA080): a Skill::sStoneData block, the in-use byte set.
-// SkillEngage_ApplyCharParams keeps it at +0x74 of the parameter block ('stns': +8 the tick,
-// +0x10 the HP of the stone).
-BYTE* SkillStoneData_New();
-
-// SkillAction_New (sub_5A9E60) / SkillTargetBlock_New (sub_5AA0B0): GSkillObject.h;
-// SkillPlace_New (sub_5AA270) / SkillFlight_New (sub_5AA2D0): SkillAction.h;
-// sAbnormalStatus::SetIndex (sub_5AA450): GCharAbnormalStatusMgr.h.
-
-// sub_5AA600 (target ID in eax, flag in bl, skill ID in edi, block in esi; AISkill.cpp declares
-// it too): with flag 1 and a target the target (by04 0, by05 100) is appended to the targets of
-// the block; then the skill ID (+08) and the flag (+0C).
-void SkillTargetBlock_Init(BYTE* pBlock, DWORD dwSkillID, DWORD dwTargetID, BYTE bTarget);
-
-// sub_5AA0C0 (pointer in esi): a block in use is emptied (Clear) and goes back to its pool; the
-// pointer becomes NULL. eax: the Free result or the block; the callers ignore it.
-void SkillTargetBlock_Delete(BYTE** ppBlock);
-
-// Chunk 59: the Delete helpers of the parameter block and its blocks (pointer in esi, ecx unused;
-// sub_5AA200 has the pointer in edi). A block in use goes back to its pool (Free 0x5AB1C0 ..
-// 0x5AD740, 0x5AAA40), the pointer becomes NULL. eax: the Free result or the block (the callers
-// ignore it).
-void SkillParasiteData_Delete(Skill::sParasiteData** ppData);          // 0x5A9D10
-void SkillLinkSkillData_Delete(Skill::sLinkSkillData** ppData);        // 0x5A9DA0
-void SkillHealData_Delete(Skill::sHealData** ppData);                  // 0x5A9E10
-void SkillStoneData_Delete(Skill::sStoneData** ppData);                // 0x5AA060
-// sub_5AA200: the targets of the hit result go back first (sHitResult::ClearTargets).
-void SkillHitResult_Delete(Skill::sHitResult** ppResult);              // 0x5AA200
-void SkillPlace_Delete(Skill::sMoveResult** ppPlace);                  // 0x5AA280
-void SkillFlight_Delete(Skill::sBowShotResult** ppFlight);             // 0x5AA2E0
-void SkillProtectionWallData_Delete(Skill::sProtectionWallData** ppData); // 0x5AA340
-void SkillBuffOnOffData_Delete(Skill::sBuffOnOffData** ppData);        // 0x5AA3A0
-void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData);      // 0x5AA400

@@ -29,7 +29,7 @@
 #include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::ResolveMove (slot 12)
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/GObjCOS.h"
-#include "SR_GameServer/GSkillObject.h"        // Buff_End, SkillParamBlock_New
+#include "SR_GameServer/SkillData.h"           // Skill::sSkillActor, sSkillActorData
 #include "SR_GameServer/SkillData.h"
 #include "SR_GameServer/skill/SkillGlobal.h"         // EngageSkill, SKILLPTR_*
 #include "BSNet/IBSNet.h"
@@ -84,14 +84,14 @@ const RefSkill* FindRefSkill(DWORD dwSkillID)
 }
 
 // A new parameter block of the job's action (sub_5A9AE0 and the stores of vf12).
-BYTE* NewSkillParams(const RefSkill* pSkill)
+Skill::sSkillActorData* NewSkillParams(const RefSkill* pSkill)
 {
-    BYTE* pParams = SkillParamBlock_New();
-    *(DWORD*)(pParams + 0x10) = 0;
-    *(DWORD*)(pParams + 0x14) = 0;
-    pParams[0x18] = 0;
-    *(const RefSkill**)(pParams + 8) = pSkill;
-    pParams[0x4C] = 0;
+    Skill::sSkillActorData* pParams = Skill::sSkillActorData::New();
+    pParams->dwHPCost = 0;
+    pParams->dwMPCost = 0;
+    pParams->byHwanCost = 0;
+    pParams->pSkill = pSkill;
+    pParams->byResultFlags = 0;
     return pParams;
 }
 
@@ -394,10 +394,10 @@ int CTJ_SkillKeeper::Update(float fElapsed)
     if (!m_bActive && !m_bStopRequested)
     {
         CGObjChar* pOwner = (CGObjChar*)m_pOwner;
-        void* pBuff =
+        Skill::sSkillActor* pBuff =
             pOwner->m_SkillBlock.FindBuff((DWORD)pRecord->GetJobID(), 0);
         if (pBuff)
-            Buff_End(pBuff, 1);
+            pBuff->End(1);
         // Slot 5 (LogItem): the record goes in the item argument (the binary pushes m_pRecord).
         m_pPeer->LogItem(111, 0, 0, 0, RecordOf(this)->GetJobID(), NULL, (CGItem*)m_pRecord,
                          NULL);
@@ -438,14 +438,14 @@ void CTJ_SkillKeeper::Start()
         m_bActive = 0;
         return;
     }
-    BYTE* pTargets = SkillTargetBlock_New();
-    BYTE* pParams = SkillParamBlock_New();
-    Skill::sSkillActor* pAction = SkillAction_New();
+    Skill::sSkillPreEngageData* pTargets = Skill::sSkillPreEngageData::New();
+    Skill::sSkillActorData* pParams = Skill::sSkillActorData::New();
+    Skill::sSkillActor* pAction = Skill::sSkillActor::New();
     Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)pTargets;
-    pBlock->dw14 = 0;
+    pBlock->dwMainTargetID = 0;
     pBlock->dwTargetID = 0;
     pBlock->byFlag = 12;
-    DWORD* pdwDuration = (DWORD*)(pTargets + 0x18);
+    DWORD* pdwDuration = &pTargets->dwDuration;
     LONG nSeconds;
     if (pRecord->GetData2() == 1)
     {
@@ -460,7 +460,7 @@ void CTJ_SkillKeeper::Start()
     }
     *pdwDuration = 1000 * nSeconds;
     pBlock->dwSkillID = (DWORD)pRecord->GetJobID();
-    *(void**)(pTargets + 0x1C) = &m_Trigger;
+    pTargets->pTrigger = &m_Trigger;
     // BUG(GS-1351): an unknown skill ID of the record is read through NULL.
     const RefSkill* pSkill = FindRefSkill((DWORD)RecordOf(this)->GetJobID());
     if (*pdwDuration > *pSkill->ParamValueAt(SKILLPTR_dura))
@@ -473,25 +473,25 @@ void CTJ_SkillKeeper::Start()
             *pdwDuration = *pSkill->ParamValueAt(SKILLPTR_dura);
         }
     }
-    *(BYTE**)((BYTE*)pAction + 0x14) = pTargets;
-    *(BYTE**)((BYTE*)pAction + 0x18) = pParams;
-    *(DWORD*)(pParams + 0x10) = 0;
-    *(DWORD*)(pParams + 0x14) = 0;
-    pParams[0x18] = 0;
-    *(const RefSkill**)(pParams + 8) = pSkill;
-    pParams[0x4C] = 0;
-    *(WORD*)((BYTE*)pAction + 6) = 0x3000;
-    *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
-    *(DWORD*)((BYTE*)pAction + 0x0C) = 2;
+    pAction->pTargetBlock = pTargets;
+    pAction->pData = pParams;
+    pParams->dwHPCost = 0;
+    pParams->dwMPCost = 0;
+    pParams->byHwanCost = 0;
+    pParams->pSkill = pSkill;
+    pParams->byResultFlags = 0;
+    pAction->wCastState = 0x3000;
+    pAction->dwStartTick = GetTickCount();
+    pAction->dwStage = 2;
     CGObjChar* pOwner = (CGObjChar*)m_pOwner;
     CGCharSkillBlock& block = pOwner->m_SkillBlock;
     block.AddAction(pAction);
-    block.SendCastStart(SkillAction_Params(pAction), *(WORD*)((BYTE*)pAction + 6),
-                        SkillAction_Targets(pAction));
-    block.SendResult(1, 0, *(DWORD*)(SkillAction_Params(pAction) + 0x0C), 0);
-    BYTE* pNewParams = NewSkillParams(pSkill);
-    Skill::sSkillActorData::Delete((Skill::sSkillActorData**)((BYTE*)pAction + 0x18));
-    *(BYTE**)((BYTE*)pAction + 0x18) = pNewParams;
+    block.SendCastStart(pAction->pData, pAction->wCastState,
+                        pAction->pTargetBlock);
+    block.SendResult(1, 0, pAction->pData->dwActionID, 0);
+    Skill::sSkillActorData* pNewParams = NewSkillParams(pSkill);
+    Skill::sSkillActorData::Delete(&pAction->pData);
+    pAction->pData = pNewParams;
     block.SendBuffData(pNewParams, pSkill);
     CMsg* pMsg = m_pPeer->AllocMsg(0x3206);
     if (pMsg)
@@ -509,11 +509,11 @@ void CTJ_SkillKeeper::Start()
             byKind = 0;
             pMsg->WriteBytes(&byKind, 1);
         }
-        pMsg->WriteBytes(SkillAction_Params(pAction) + 0x0C, 4);
+        pMsg->WriteBytes(&pAction->pData->dwActionID, 4);
         pMsg->WriteBytes(pdwDuration, 4);
         m_pPeer->SendMsg(pMsg);
     }
-    *(DWORD*)((BYTE*)pAction + 8) = GetTickCount();
+    pAction->dwStartTick = GetTickCount();
     const RefSkill* pRow = pSkill;
     if (pRow->Action_Overlap)
         block.SetOverlapBits((DWORD)pRow->Action_Overlap, 0);
@@ -538,10 +538,10 @@ int CTJ_SkillKeeper::OnTrigger(DWORD dwKind, DWORD dwArg)
 // sub_650D40
 BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
 {
-    BYTE* pTargets = SkillTargetBlock_New();
+    Skill::sSkillPreEngageData* pTargets = Skill::sSkillPreEngageData::New();
     Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)pTargets;
     pBlock->byFlag = 0;
-    pBlock->dw14 = 0;
+    pBlock->dwMainTargetID = 0;
     pBlock->dwTargetID = 0;
     pBlock->dwSkillID = dwSkillID;
     // BUG(GS-1351): an unknown skill ID is read through NULL here too.
@@ -550,10 +550,10 @@ BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
     WORD wError;
     if (pDura)
     {
-        if (*(DWORD*)(pTargets + 0x18) > *pDura)
+        if (pTargets->dwDuration > *pDura)
         {
             BSAssertFail();
-            *(DWORD*)(pTargets + 0x18) = *pSkill->ParamValueAt(SKILLPTR_dura);
+            pTargets->dwDuration = *pSkill->ParamValueAt(SKILLPTR_dura);
         }
         wError = CheckSkillPreEngageCondition_2(pChar, pTargets, 255, NULL);
     }
@@ -562,7 +562,7 @@ BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
         BSAssertFail();
         wError = 0x3003;
     }
-    SkillTargetBlock_Delete(&pTargets);
+    Skill::sSkillPreEngageData::Delete(&pTargets);
     if (wError)
     {
         if (GObj_Cast(pChar)->IsCOS())

@@ -1537,7 +1537,6 @@ public:
     // sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted;
     // TrainingCamp.cpp).
     void TrainingCampSub5DEE80();                           // 0x5DEE80
-    void* GetBuffC1C();                                     // rewrite helper
     CInstancePC* GetPCRecord();                             // rewrite helper
     CGStorage* GetStorage(DWORD dwKind);                    // rewrite helper
     PC_TRIJOB_BLOCK* GetTrijobBlock();                      // rewrite helper
@@ -1558,7 +1557,6 @@ public:
     BOOL FindGuildNPC(CMsg* pMsg, CGObjChar** ppNPC);       // rewrite helper
     void FinishTradeStep(CMsg* pMsg, WORD wAck, WORD wResult); // rewrite helper
     CFleaMarket* GetStall();                                // rewrite helper
-    void* GetTransformBuff();                               // rewrite helper
     CGuildCommon* Guild();                                  // rewrite helper
     BOOL IsInNoPartyWorld();                                // rewrite helper
     BOOL IsSlotUsable(int nSlot);                           // rewrite helper
