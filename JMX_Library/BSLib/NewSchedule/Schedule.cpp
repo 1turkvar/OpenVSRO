@@ -1030,8 +1030,8 @@ sSchedulePeriod CSchedule_Everymonths_Dayofweek::MakePeriodAt(int nMonthOffset, 
 
 CSchedule_Everymonths_Date::CSchedule_Everymonths_Date()
 {
-    // BUG(FW11-022): the type of Everyweeks_Dayofweek instead of SCHEDULE_TYPE_EVERYMONTHS_DATE.
-    m_nType = SCHEDULE_TYPE_EVERYWEEKS_DAYOFWEEK;
+    // The original sets the type of Everyweeks_Dayofweek here (nothing reads m_nType).
+    m_nType = SCHEDULE_TYPE_EVERYMONTHS_DATE;
 }
 
 BOOL CSchedule_Everymonths_Date::GetCurrentPeriod(CDateTime& t, sSchedulePeriod* pCur,

@@ -47,8 +47,9 @@ BOOL CSimpleFTP::Connect(const char* pszURL)
                                   INTERNET_SERVICE_FTP, INTERNET_FLAG_PASSIVE, 0);
     if (!m_hConnect)
     {
-        // BUG(FW11-027): the whole URL, password included, goes into the log.
-        NetEngineLog(0x2000000, "InternetConnect[%s] Failed (%d)\n", pszURL, GetLastError());
+        // The host only: the URL holds the password.
+        NetEngineLog(0x2000000, "InternetConnect[%s] Failed (%d)\n", components.lpszHostName,
+                     GetLastError());
         return FALSE;
     }
     return TRUE;

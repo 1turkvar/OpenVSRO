@@ -808,9 +808,10 @@ void String_ToLowerMbcs(const char* psz, std::string* pstrOut)
         ++psz;
         if (ch < 0)
         {
-            // BUG(FW11-028): the byte after a lead byte is taken even when it is the
-            // terminator; the loop then reads past the end.
+            // A lead byte right before the terminator ends the string.
             pstrOut->append(1, ch);
+            if (!*psz)
+                break;
             pstrOut->append(1, *psz);
             ++psz;
         }
@@ -1041,7 +1042,8 @@ BOOL CStringCheck::ParseWords(const wchar_t* psz, CWordList* pList)
     memset(szWord, 0, sizeof(szWord));
     if (psz)
     {
-        // BUG(CL-2042): a word of 1024 characters or more overruns szWord (as the servers' FW11-029).
+        // BUG(CL-2042): a word of 1024 characters or more overruns szWord (the servers' copy
+        // is bounded).
         wchar_t* pszOut = szWord;
         while (*psz != L' ' && *psz)
             *pszOut++ = *psz++;
@@ -1274,9 +1276,11 @@ BOOL CStringCheck::AreCharsAllowed(const char* psz)
         DWORD dwCode;
         if (ch & 0x80)
         {
-            // BUG(FW11-028): a lead byte at the end takes the terminator as trail byte.
+            // A lead byte at the end is checked with the terminator as trail byte and ends the
+            // loop (the original stepped over the terminator).
             dwCode = (ch << 8) | *p;
-            ++p;
+            if (*p)
+                ++p;
         }
         else
         {
@@ -1359,10 +1363,14 @@ BOOL CStringCheck::ParseWords(const char* psz, CWordList* pList)
     memset(szWord, 0, sizeof(szWord));
     if (psz)
     {
-        // BUG(FW11-029): a word of 1024 characters or more overruns szWord.
+        // A longer word than szWord holds is cut (the rest is skipped).
         char* pszOut = szWord;
         while (*psz != ' ' && *psz)
-            *pszOut++ = *psz++;
+        {
+            if (pszOut < szWord + sizeof(szWord) - 1)
+                *pszOut++ = *psz;
+            ++psz;
+        }
     }
     std::string strWord;
     strWord.assign(szWord, strlen(szWord));
