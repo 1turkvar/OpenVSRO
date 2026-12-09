@@ -150,9 +150,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-312](GS-312.md) | SR_GameServer transactions | wrong | Game server transactions never time out |
 | [GS-314](GS-314.md) | SR_GameServer stalls | minor | A stall sale whose job cannot be posted leaks the job |
 | [GS-315](GS-315.md) | SR_GameServer stalls | minor | A failed stall sale job is logged as a failed post too |
-| [GS-330](GS-330.md) | SR_GameServer open market | crash | An open market request without its player disconnects a NULL player |
-| [GS-331](GS-331.md) | SR_GameServer open market | crash | The putout of a NULL goods entry logs through the NULL pointer |
-| [GS-332](GS-332.md) | SR_GameServer open market | wrong | A failed puton releases goods the agent still holds |
 | [GS-333](GS-333.md) | SR_GameServer open market | wrong | A partly failed receipt leaves goods marked as received |
 | [GS-350](GS-350.md) | SR_GameServer open market | minor | The open market fee setters leak their copy of the value |
 | [GS-351](GS-351.md) | SR_GameServer open market | crash | The open market fee setters write past the rate array |

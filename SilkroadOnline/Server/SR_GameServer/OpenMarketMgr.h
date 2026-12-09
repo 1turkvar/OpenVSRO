@@ -129,7 +129,7 @@ public:
     // sub_47BE40 (packet in eax, list in ebx; error, opcode, player pushed): the read cursor
     // of the packet is reset, the goods of the list (when given) are released; the error 2,
     // 0x7018 or 0x701D disconnects the player (reason 4), any other is answered with the
-    // opcode.
+    // opcode; without a player (the requester left) nothing is answered.
     static void OnRequestFailed(CMsg* pMsg, GoodsList* pGoods, WORD wError, WORD wOpcode,
                                 CGObjPC* pPC);
     // sub_47BEE0 (manager in eax; CharID, name, PersnalID pushed): the goods of the search

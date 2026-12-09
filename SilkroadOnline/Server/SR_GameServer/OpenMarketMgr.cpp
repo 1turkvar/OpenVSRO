@@ -182,6 +182,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
 {
     WORD wResult = 2;
     GoodsList list;
+    COpenMarketAgent* pRegAgent = NULL;
     CGObjPC* pPC = (CGObjPC*)CGame::FindObjectByID(dwObjectID);
     if (pPC)
     {
@@ -217,6 +218,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
                         {
                             GObj_Cast(pPC)->BackupData(0xC0, 0);
                             pPC->vf426();
+                            pRegAgent = pAgent;
                             if (!pAgent->PutonGoods(&list, pPC))
                             {
                                 LogPrintf(0x2000000,
@@ -240,8 +242,12 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-332): goods PutonGoods already registered in the agent are released here as well.
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
+    // Goods PutonGoods registered in the agent leave its list before they are released.
+    if (pRegAgent)
+    {
+        for (GoodsList::iterator it = list.begin(); it != list.end(); ++it)
+            pRegAgent->m_listGoods.remove(*it);
+    }
     OnRequestFailed(pMsg, &list, wResult, 0xB508, pPC);
 }
 
@@ -291,7 +297,6 @@ void COpenMarketMgr::OnPutoutGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, &list, wResult, 0xB509, pPC);
 }
 
@@ -355,7 +360,6 @@ void COpenMarketMgr::OnPurchaseGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, NULL, wResult, 0xB50A, pPC);
 }
 
@@ -425,7 +429,6 @@ void COpenMarketMgr::OnSearchReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, &list, wResult, 0xB50C, pPC);
 }
 
@@ -441,7 +444,6 @@ void COpenMarketMgr::OnSelectGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             return;
         BSAssertFail();
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, NULL, wResult, 0xB50E, pPC);
 }
 
@@ -504,7 +506,6 @@ void COpenMarketMgr::OnGoodsDetailDataReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, NULL, wResult, 0xB506, pPC);
 }
 
@@ -550,7 +551,6 @@ void COpenMarketMgr::OnReceiptReq(DWORD dwObjectID, CMsg* pMsg)
             }
         }
     }
-    // BUG(GS-330): without the requester pPC is NULL and error 2 disconnects it.
     OnRequestFailed(pMsg, NULL, wResult, 0xB50B, pPC);
 }
 
@@ -1266,6 +1266,8 @@ void COpenMarketMgr::OnRequestFailed(CMsg* pMsg, GoodsList* pGoods, WORD wError,
                 openmarket_goods::Delete(&pEntry);
         }
     }
+    if (!pPC)                                   // the requester left: no answer
+        return;
     if (wError == 2 || wError == 0x7018 || wError == 0x701D)
         pPC->Disconnect(4);
     else

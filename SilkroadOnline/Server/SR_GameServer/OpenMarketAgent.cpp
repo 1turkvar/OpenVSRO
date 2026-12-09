@@ -480,9 +480,10 @@ WORD COpenMarketAgent::PutoutItemWithDBIDX(CGObjPC* pPC, DWORD dwPersnalID, Good
         return 3;
     if (!*it)
     {
-        // BUG(GS-331): the log reads JID and PersnalID through the NULL entry.
+        // The JID of the player and the requested PersnalID (the entry has none).
         LogPrintf(0x2000001, "##%s %d## Put out requested item is null. [JID:%d] [PersnalID:%d]",
-                  "COpenMarketAgent::PutoutItemWithDBIDX", 416, (*it)->JID, (*it)->PersnalID);
+                  "COpenMarketAgent::PutoutItemWithDBIDX", 416, GObj_Cast(pPC)->GetJID(),
+                  dwPersnalID);
         return 2;
     }
     if ((*it)->Status && (*it)->Status != 2)
@@ -517,11 +518,10 @@ WORD COpenMarketAgent::PutoutItemOverTime(CGObjPC* pPC, GoodsList* pOut)
         openmarket_goods* pGoods = *it;
         if (!pGoods)
         {
-            // BUG(GS-331): the log reads JID and PersnalID through the NULL entry.
+            // The JID of the player; the entry has no PersnalID (0).
             LogPrintf(0x2000001,
                       "##%s %d## Put out requested item is null. [JID:%d] [PersnalID:%d]",
-                      "COpenMarketAgent::PutoutItemOverTime", 468, pGoods->JID,
-                      pGoods->PersnalID);
+                      "COpenMarketAgent::PutoutItemOverTime", 468, GObj_Cast(pPC)->GetJID(), 0);
             return 2;
         }
         if (pGoods->Status != 2)
