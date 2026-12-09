@@ -155,9 +155,8 @@ sEventReward::sEventReward()
 // sub_92DBD0
 sEventReward::~sEventReward()
 {
-    // BUG(GS-2011): the items are only freed when the map is empty, so the items of a loaded
-    // reward are never freed.
-    if (m_mapItem.empty())
+    // The binary frees the items only when the map is empty (never); here when it is not.
+    if (!m_mapItem.empty())
     {
         for (ItemMap::iterator it = m_mapItem.begin(); it != m_mapItem.end(); ++it)
         {

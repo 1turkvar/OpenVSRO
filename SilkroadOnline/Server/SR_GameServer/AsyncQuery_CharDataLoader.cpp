@@ -720,11 +720,10 @@ bool AQ_CharDataLoader::LoadCOS(CDBRecordList* pCOSList, BOOL bLoadInventory)
             {
                 if (!DB_Select_INVENTORYFORLINKEDSTORAGE(nID64, &entry))
                 {
-                    // BUG(GS-181): the COS records collected so far do not go back to their
-                    // table.
                     LogPrintf(0x2000000,
                               "LOADTARGET_CHARDATA_N_INVENTORY(MagicCubeStorage) Failed (%d)",
                               1656);
+                    CDBObjectList_DetachAndClear(&listCOS, pCOSTable);
                     return false;
                 }
                 m_Data.m_mapItemEntry.insert(PCData::ItemEntryMap::value_type(nID64, entry));
