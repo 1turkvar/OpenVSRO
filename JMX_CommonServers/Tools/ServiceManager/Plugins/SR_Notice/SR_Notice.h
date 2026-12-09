@@ -49,8 +49,3 @@ C_ASSERT(sizeof(CSR_Notice) == 0x40080);
 
 extern CSR_Notice g_SRNotice;       // 0x100410D8
 
-// Name of a shard (CERT_SHARD +4, at most 32 bytes with the terminator).
-inline const char* SM_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}

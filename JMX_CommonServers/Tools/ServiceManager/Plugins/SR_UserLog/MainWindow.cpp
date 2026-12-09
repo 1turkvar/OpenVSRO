@@ -38,7 +38,7 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
         throw std::out_of_range("invalid list<T> subscript");
     char szName[MAX_PATH];
     sprintf_s(szName, _countof(szName), "Silkroad Online - %s",
-              (const char*)pDivisions->front()->ab1);
+              pDivisions->front()->szName);
     m_Tabs.AddTab(szName, m_GameLog.m_hWnd);
 
     if (!m_SiegeLog.Create(hInstance, m_Tabs.m_hWnd))

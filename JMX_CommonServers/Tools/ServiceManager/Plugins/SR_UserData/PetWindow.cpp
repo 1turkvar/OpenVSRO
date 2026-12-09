@@ -31,12 +31,6 @@ enum
 // (0x100BDB18, 0x100BDB58, 0x100BDB98).
 static char s_szPetLocation[3][64] = { "Summoned", "Inventory", "Chest" };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* PW_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x10015D40
 CPetWindow::CPetWindow()
     : m_hShard(NULL), m_hPetList(NULL), m_hItemList(NULL)
@@ -72,7 +66,7 @@ bool CPetWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         // BUG(SMCUD-010): the shard name is the format of the combo text.
-        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", PW_ShardName(*it));
+        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ComboBox_SetCurSel(m_hShard, 0);
 

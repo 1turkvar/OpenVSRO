@@ -50,20 +50,3 @@ C_ASSERT(FIELD_OFFSET(CServerControl, m_Window) == 4);
 
 extern CServerControl g_ServerControl;      // 0x1005B488
 
-// Name of a shard (CERT_SHARD +4, at most 32 bytes with the terminator; the console's shard
-// data change keeps it to 16 characters).
-inline char* SM_ShardName(CERT_SHARD* pShard)
-{
-    return (char*)pShard->ab3 + 1;
-}
-
-// Name of a division (CERT_DIVISION +1) and of a machine (CERT_MACHINE +5).
-inline const char* SM_DivisionName(const CERT_DIVISION* pDivision)
-{
-    return (const char*)pDivision->ab1;
-}
-
-inline const char* SM_MachineName(const CERT_MACHINE* pMachine)
-{
-    return (const char*)pMachine->ab5;
-}

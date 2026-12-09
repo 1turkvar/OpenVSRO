@@ -33,12 +33,6 @@ struct SW_SORT_PARAM
     int     nSubItem;
 };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* SW_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x10019F60
 CSkillWindow::CSkillWindow()
 {
@@ -71,7 +65,7 @@ bool CSkillWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         // BUG(SMCUD-010): the shard name is the format of the combo text.
-        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", SW_ShardName(*it));
+        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ListView_InsertColumnA_2(m_hMasteryList, 0, "Description", 300, 0);
     ListView_InsertColumnA_2(m_hSkillList, 0, "Mastery", 80, 0);

@@ -196,7 +196,7 @@ bool CAlarmWindow::InsertAlarmItem(WORD wBodyID, const char* pszModule, const ch
     int nItem = (int)ListView_AppendItemText(m_hList, pszModule, (LPARAM)pBody);
     ListView_SetItemTextF(m_hList, nItem, ALARM_COLUMN_ID, "%d", wBodyID);
     ListView_SetItemTextF(m_hList, nItem, ALARM_COLUMN_SHARD, "%s",
-                          pBody->pShard ? SM_ShardName(pBody->pShard) : "###");
+                          pBody->pShard ? pBody->pShard->szName : "###");
     // BUG(SMCSC-001): the module name, the description and the time are passed as the format
     // string.
     ListView_SetItemTextF(m_hList, nItem, ALARM_COLUMN_MODULE, pszModule);

@@ -41,9 +41,11 @@ C_ASSERT(sizeof(CERT_CONTENT) == 65);
 struct CERT_DIVISION
 {
     BYTE    byID;               // +0
-    BYTE    ab1[288];           // +1
+    char    szName[32];         // +1
+    char    szDBConnect[256];   // +33 account DB connect string (CDatabase::InitEnvironment)
     WORD    wGlobalManagerID;   // +289 body of the division's GlobalManager (set locally)
 };
+C_ASSERT(FIELD_OFFSET(CERT_DIVISION, szDBConnect) == 33);
 C_ASSERT(sizeof(CERT_DIVISION) == 291);
 
 // List 4 of 0xA003.
@@ -51,8 +53,10 @@ struct CERT_FARM
 {
     BYTE    byID;               // +0
     BYTE    byDivisionID;       // +1
-    BYTE    ab2[288];           // +2
+    char    szName[32];         // +2
+    BYTE    ab34[256];          // +34
 };
+C_ASSERT(FIELD_OFFSET(CERT_FARM, ab34) == 34);
 C_ASSERT(sizeof(CERT_FARM) == 290);
 
 // List 5 of 0xA003: farm to content assignment.
@@ -69,13 +73,18 @@ struct CERT_SHARD
 {
     WORD        wID;            // +0
     BYTE        byFarmID;       // +2
-    BYTE        ab3[545];       // +3
+    BYTE        byContentID;    // +3
+    char        szName[32];     // +4 ("#$T" in it: a test shard, UserCertifier; the SMC
+                                //    shard data change keeps it to 16 characters)
+    BYTE        ab36[512];      // +36
     WORD        w548;           // +548 user limit (GatewayServer compares +557 with it)
     WORD        wManagerID;     // +550 body that manages the shard
     CERT_FARM*  pFarm;          // +552 set locally
     BYTE        b556;           // +556
     WORD        w557;           // +557 current users
 };
+C_ASSERT(FIELD_OFFSET(CERT_SHARD, szName) == 4);
+C_ASSERT(FIELD_OFFSET(CERT_SHARD, w548) == 548);
 C_ASSERT(sizeof(CERT_SHARD) == 559);
 
 // List 7 of 0xA003.
@@ -83,11 +92,12 @@ struct CERT_MACHINE
 {
     DWORD   dwID;               // +0
     BYTE    byDivisionID;       // +4
-    BYTE    ab5[32];            // +5
+    char    szName[32];         // +5
     char    szPublicIP[16];     // +37
     char    szPrivateIP[16];    // +53
     WORD    wMachineManagerID;  // +69 body of the machine's MachineManager (set locally)
 };
+C_ASSERT(FIELD_OFFSET(CERT_MACHINE, szPublicIP) == 37);
 C_ASSERT(sizeof(CERT_MACHINE) == 71);
 
 // List 8 of 0xA003: one server process.

@@ -35,12 +35,6 @@ static const WORD SL_OP_RELAY_TO_BODY = 0x7203;
 // SERVER_BODY::nState from which the shard's manager takes the request.
 static const int SL_BODY_STATE_READY = 4;
 
-// Name of a shard (CERT_SHARD +4, at most 32 bytes with the terminator).
-static inline const char* SM_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // "%02d-%02d-%02d %02d:%02d:%02d" of the time (sprintf_s into 128 characters), inlined twice
 // in OnQuery.
 static std::string FormatRangeTime(const SYSTEMTIME* pTime)
@@ -140,7 +134,7 @@ void CScheduleLog::FillShardCombo()
     {
         CERT_SHARD* pShard = *it;
         // BUG(SMCSH-004): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, SM_ShardName(pShard));
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, pShard->szName);
     }
     ShowWindow(m_hShard, SW_SHOW);
 }

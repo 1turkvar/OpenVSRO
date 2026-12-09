@@ -52,12 +52,6 @@ enum
     CW_REWARD           = 1050,
 };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* CW_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x1000F230: the name of a job type ("" for an unknown one). The trijob ranking page has its
 // own copy (0x1001C270).
 static std::string CW_GetJobTypeName(BYTE byJobType)
@@ -102,7 +96,7 @@ bool CCharacterWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         // BUG(SMCUD-010): the shard name is the format of the combo text.
-        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", CW_ShardName(*it));
+        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ComboBox_SetCurSel(m_hShard, 0);
     return true;

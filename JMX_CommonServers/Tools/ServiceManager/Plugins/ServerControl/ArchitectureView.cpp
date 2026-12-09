@@ -268,9 +268,9 @@ bool CArchitectureView::Create(HINSTANCE hInstance, HWND hParent)
     pFigure->clrSelected = GetNearestColor(hDC, RGB(0, 0, 255));
     CertDivisionList* pDivisionList = g_pSMArch->GetDivisionList();
     sprintf_s(szText, sizeof(szText), "^3Common[^0%s^3]",
-              SM_DivisionName(pDivisionList->front()));
+              (pDivisionList->front())->szName);
     pFigure->strTitle.assign(szText, strlen(szText));
-    sprintf_s(szText, sizeof(szText), "Common[%s]", SM_DivisionName(pDivisionList->front()));
+    sprintf_s(szText, sizeof(szText), "Common[%s]", (pDivisionList->front())->szName);
     pFigure->strName.assign(szText, strlen(szText));
     pFigure->bVisible = TRUE;
     pFigure->pDivision = pDivisionList->front();
@@ -299,9 +299,9 @@ bool CArchitectureView::Create(HINSTANCE hInstance, HWND hParent)
         pFigure->clrBorder = GetNearestColor(hDC, RGB(0, 0, 0));
         pFigure->clrSelected = GetNearestColor(hDC, RGB(0, 0, 255));
         sprintf_s(szText, sizeof(szText), "^3Shard[^0%d^3][^0%s^3]", pShard->wID,
-                  SM_ShardName(pShard));
+                  pShard->szName);
         pFigure->strTitle.assign(szText, strlen(szText));
-        sprintf_s(szText, sizeof(szText), "Shard[%s]", SM_ShardName(pShard));
+        sprintf_s(szText, sizeof(szText), "Shard[%s]", pShard->szName);
         pFigure->strName.assign(szText, strlen(szText));
         pFigure->bVisible = TRUE;
         m_listFigure.push_back(pFigure);
@@ -387,9 +387,9 @@ void CArchitectureView::RefreshShardTitles()
             continue;
         CERT_SHARD* pShard = pFigure->pShard;
         sprintf_s(szText, sizeof(szText), "^3Shard[^0%d^3][^0%s^3]", pShard->wID,
-                  SM_ShardName(pShard));
+                  pShard->szName);
         pFigure->strTitle.assign(szText, strlen(szText));
-        sprintf_s(szText, sizeof(szText), "Shard[%s]", SM_ShardName(pShard));
+        sprintf_s(szText, sizeof(szText), "Shard[%s]", pShard->szName);
         pFigure->strName.assign(szText, strlen(szText));
     }
 }
@@ -630,7 +630,7 @@ void CArchitectureView::DrawMachineFigure(ARCH_FIGURE* pFigure)
             DrawIconEx(m_hMemDC, x + 5, yRow, m_ahStateIcon[pManager->nState], 32, 32, 0, NULL,
                        DI_NORMAL);
             Gdi_TextOutColoredf(m_hMemDC, x + 40, yRow, 0, "%02d:^4%s", pMachine->dwID,
-                                SM_MachineName(pMachine));
+                                pMachine->szName);
             if (pManager->nState)
             {
                 Gdi_TextOutColoredf(m_hMemDC, x + 40, yText, 0,
@@ -656,7 +656,7 @@ void CArchitectureView::DrawMachineFigure(ARCH_FIGURE* pFigure)
             SetBkMode(m_hMemDC, OPAQUE);
             SetBkColor(m_hMemDC, RGB(255, 0, 0));
             SetTextColor(m_hMemDC, RGB(255, 255, 255));
-            Gdi_TextOutColoredf(m_hMemDC, x + 40, yText, 0, " -> %s", SM_MachineName(pMachine));
+            Gdi_TextOutColoredf(m_hMemDC, x + 40, yText, 0, " -> %s", pMachine->szName);
         }
         SetBkMode(m_hMemDC, TRANSPARENT);
         SetTextColor(m_hMemDC, RGB(0, 0, 0));
@@ -1405,7 +1405,7 @@ LRESULT CArchitectureView::OnTimer(WPARAM /*wParam*/, LPARAM /*lParam*/)
             if (pBody->pShard &&
                 g_pSMArch->GetShardServiceType(pBody->pShard->wID) == SM_SHARD_SERVICE_HIDDEN)
                 continue;
-            if (pBody->pShard && IsExceptedShard(SM_ShardName(pBody->pShard)) == TRUE)
+            if (pBody->pShard && IsExceptedShard(pBody->pShard->szName) == TRUE)
                 continue;
             if (pBody->nState == SC_BODY_STATE_STANDBY ||
                 pBody->nState == SC_BODY_STATE_OPERATING)
@@ -1933,7 +1933,7 @@ void CArchitectureView::SuspectedUser(WORD wShardManagerID, DWORD dwCommand)
         {
             g_pSMNet->ReleaseMsg(pMsg);
             SMLog(SM_LOG_FATAL, "[ %d ]%s is not Standby and Operating", pManager->wShardID,
-                  SM_ShardName(pManager->pShard));
+                  pManager->pShard->szName);
         }
         return;
     }

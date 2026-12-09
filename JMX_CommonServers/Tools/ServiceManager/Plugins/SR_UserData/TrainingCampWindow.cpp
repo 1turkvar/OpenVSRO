@@ -31,12 +31,6 @@ enum
     TC_BUFF_LIST            = 1107,
 };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* TC_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x1001ABB0
 CTrainingCampWindow::CTrainingCampWindow()
 {
@@ -69,7 +63,7 @@ bool CTrainingCampWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         // BUG(SMCUD-010): the shard name is the format of the combo text.
-        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", TC_ShardName(*it));
+        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ComboBox_SetCurSel(m_hShard, 0);
 

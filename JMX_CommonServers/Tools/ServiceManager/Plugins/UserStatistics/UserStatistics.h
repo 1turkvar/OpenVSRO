@@ -50,14 +50,3 @@ C_ASSERT(sizeof(CUserStatistics) == 0x144);
 
 extern CUserStatistics g_UserStatistics;    // 0x1003D118
 
-// Name of a division (CERT_DIVISION +1).
-inline const char* SM_DivisionName(const CERT_DIVISION* pDivision)
-{
-    return (const char*)pDivision->ab1;
-}
-
-// Name of a shard (CERT_SHARD +4).
-inline const char* SM_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}

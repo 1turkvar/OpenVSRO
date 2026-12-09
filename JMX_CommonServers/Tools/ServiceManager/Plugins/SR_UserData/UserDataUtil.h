@@ -48,7 +48,6 @@ extern const UserDataColumn g_itemColumns[5];
 void UserDataAddComboEntry(HWND combo, LPARAM value, const char* text);
 void UserDataFillShards(HWND combo);
 LPARAM UserDataSelection(HWND combo);
-const char* UserDataShardName(const CERT_SHARD* shard);
 HWND UserDataSetupList(ServerFramework::CWin32Dialog& page, int control, BYTE anchor,
                        DWORD style, const UserDataColumn* columns, size_t count);
 CMsg* UserDataBeginRelay(const CERT_SHARD* shard, WORD opcode);

@@ -72,7 +72,7 @@ bool CCashLogWindow::Create(HINSTANCE hInstance, HWND hParent)
     for (CertShardList::const_iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         const CERT_SHARD& shard = **it;
-        ComboBox_AddStringFmtWithData(hShard, shard.wManagerID, "%s", (const char*)shard.ab3 + 1);
+        ComboBox_AddStringFmtWithData(hShard, shard.wManagerID, "%s", shard.szName);
     }
     SendMessageA(hShard, CB_SETCURSEL, 0, 0);
     InsertMsgHandler(WM_SIZE, &CCashLogWindow::OnSize);

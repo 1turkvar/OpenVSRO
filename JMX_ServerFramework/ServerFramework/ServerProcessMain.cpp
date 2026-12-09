@@ -766,7 +766,7 @@ void CServerProcessMain::OnMsg_2311(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         CERT_SHARD* pShard = FindCertShard(wShardID);
         if (!pShard)
             return;
-        char* pszShardName = (char*)pShard->ab3 + 1;
+        char* pszShardName = pShard->szName;
         LogPrintf(0, "shard [%d] name changed : %s -> %s", pShard->wID, pszShardName,
                   strName.c_str());
 #ifdef JMX_FRAMEWORK_2011
@@ -799,7 +799,7 @@ void CServerProcessMain::OnMsg_2311(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     CERT_SHARD* pShard = FindCertShard(wShardID);
     if (!pShard)
         return;
-    LogPrintf(0, "shard [%s] max user changed : %d -> %d", (char*)pShard->ab3 + 1,
+    LogPrintf(0, "shard [%s] max user changed : %d -> %d", pShard->szName,
               pShard->w548, wMaxUser);
     pShard->w548 = wMaxUser;
     for (ServerBodyList::iterator it = g_pServerBodyList->begin(); it != g_pServerBodyList->end();

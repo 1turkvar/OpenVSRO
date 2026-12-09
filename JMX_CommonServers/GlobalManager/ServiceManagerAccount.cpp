@@ -464,7 +464,7 @@ void CServiceManagerProcess::OnMsg_7303(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     {
         // The name is passed for "%d" (the log shows its address).
         WriteLog(pMsg->m_dwSessionID, 12,
-                 "Delete Security Description Group REQ : ID[%d] Name[%d]", byID, pGroup->ab1);
+                 "Delete Security Description Group REQ : ID[%d] Name[%d]", byID, pGroup->szName);
     }
     CDBQuery query;
     InitQuery(&query);

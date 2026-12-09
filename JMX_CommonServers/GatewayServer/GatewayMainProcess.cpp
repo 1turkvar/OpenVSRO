@@ -320,7 +320,7 @@ void CGatewayMainProcess::OnMsg_6101(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         BYTE byMore = 1;
         pReply->WriteBytes(&byMore, 1);
         pReply->WriteBytes(&pFarm->byID, 1);
-        *pReply << (const char*)pFarm->ab2;
+        *pReply << pFarm->szName;
     }
     BYTE byEnd = 0;
     pReply->WriteBytes(&byEnd, 1);

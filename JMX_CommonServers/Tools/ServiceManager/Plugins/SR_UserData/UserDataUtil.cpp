@@ -28,17 +28,11 @@ void UserDataAddComboEntry(HWND combo, LPARAM value, const char* text)
     SendMessageA(combo, CB_SETITEMDATA, row, value);
 }
 
-const char* UserDataShardName(const CERT_SHARD* shard)
-{
-    // The console's CERT_SHARD stores the display name at +4, inside ab3.
-    return reinterpret_cast<const char*>(&shard->ab3[1]);
-}
-
 void UserDataFillShards(HWND combo)
 {
     const CertShardList& shards = *g_pSMArch->GetShardList();
     for (CertShardList::const_iterator shard = shards.begin(); shard != shards.end(); ++shard)
-        UserDataAddComboEntry(combo, (*shard)->wID, UserDataShardName(*shard));
+        UserDataAddComboEntry(combo, (*shard)->wID, (*shard)->szName);
     SendMessageA(combo, CB_SETCURSEL, 0, 0); // 0x1003C9D0
 }
 

@@ -271,7 +271,7 @@ bool CGlobalManager::LoadSecurityDescriptions()
 
 bool CGlobalManager::OnLocalDataInitialized()
 {
-    if (!CDatabase::InitEnvironment((const char*)g_pSelfBody->pDivision->ab1 + 32))
+    if (!CDatabase::InitEnvironment(g_pSelfBody->pDivision->szDBConnect))
     {
         LogPrintf(0x2000000, "Failed to initialize db");
         return false;

@@ -359,16 +359,16 @@ void CServerControlWindow::OnMachineStatusAck(CMsg* pMsg, CMassiveMsg* /*pMassiv
         case 1:
             SMLog(SM_LOG_FATAL,
                   "cannot query machine status : ^4%s - ^2invalid machine manager",
-                  SM_MachineName(pBody->pMachine));
+                  pBody->pMachine->szName);
             break;
         case 2:
             SMLog(SM_LOG_FATAL, "cannot query machine status : ^4%s - ^2relaymsg",
-                  SM_MachineName(pBody->pMachine));
+                  pBody->pMachine->szName);
             break;
         case 3:
             SMLog(SM_LOG_FATAL,
                   "cannot query machine status : ^4%s - ^machine manager internal error",
-                  SM_MachineName(pBody->pMachine));
+                  pBody->pMachine->szName);
             break;
         }
         return;
@@ -440,7 +440,7 @@ void CServerControlWindow::OnChangeShardDataAck(CMsg* pMsg, CMassiveMsg* /*pMass
         WORD wMaxUser;
         *pMsg >> wMaxUser;
         SMLog(SM_LOG_NOTIFY, "shard [^2%s^0] max user changed : ^4%d^0 -> ^2%d",
-              SM_ShardName(pShard), pShard->w548, wMaxUser);
+              pShard->szName, pShard->w548, wMaxUser);
         pShard->w548 = wMaxUser;
     }
     else
@@ -448,8 +448,8 @@ void CServerControlWindow::OnChangeShardDataAck(CMsg* pMsg, CMassiveMsg* /*pMass
         std::string strName;
         *pMsg >> strName;
         SMLog(SM_LOG_NOTIFY, "shard [^2%s^0] name changed : ^4%s^0 -> ^2%s",
-              SM_ShardName(pShard), SM_ShardName(pShard), strName.c_str());
-        strcpy_s(SM_ShardName(pShard), 32, strName.c_str());
+              pShard->szName, pShard->szName, strName.c_str());
+        strcpy_s(pShard->szName, 32, strName.c_str());
         m_ArchView.RefreshShardTitles();
     }
 }
@@ -494,7 +494,7 @@ void CServerControlWindow::OnSetShardServiceAck(CMsg* pMsg, CMassiveMsg* /*pMass
     *pMsg >> byType;
     // BUG(SMCSC-005): an unknown shard gives the name at NULL + 4.
     CERT_SHARD* pShard = g_pSMArch->FindShard(wShardID);
-    SMLog(SM_LOG_NOTIFY, "change shard service type success : %s", SM_ShardName(pShard));
+    SMLog(SM_LOG_NOTIFY, "change shard service type success : %s", pShard->szName);
     g_pSMArch->SetShardServiceType(wShardID, byType);
     m_ArchView.Redraw(RDW_INVALIDATE);
 }
@@ -520,7 +520,7 @@ void CServerControlWindow::OnSuspectedUserAck(CMsg* pMsg, CMassiveMsg* /*pMassiv
     if (dwResult == SC_RESULT_FAIL)
     {
         SMLog(SM_LOG_FATAL, "Failed to Investigate suspect user!! [ %d ]%s Command[ %d ]",
-              wShardID, SM_ShardName(pShard), dwCommand);
+              wShardID, pShard->szName, dwCommand);
         return;
     }
     std::string strCommand;
@@ -547,5 +547,5 @@ void CServerControlWindow::OnSuspectedUserAck(CMsg* pMsg, CMassiveMsg* /*pMassiv
         strList.append(", ", 2);
     }
     SMLog(SM_LOG_FATAL, "[ %d ]%s ==> %s suspect user count[ %d ] : %s", wShardID,
-          SM_ShardName(pShard), strCommand.c_str(), dwCount, strList.c_str());
+          pShard->szName, strCommand.c_str(), dwCount, strList.c_str());
 }

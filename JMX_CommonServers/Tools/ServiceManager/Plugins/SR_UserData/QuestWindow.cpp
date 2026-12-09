@@ -24,12 +24,6 @@ enum
     QW_QUEST_LIST       = 1075,
 };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* QW_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x10018080
 CQuestWindow::CQuestWindow()
 {
@@ -56,7 +50,7 @@ bool CQuestWindow::Create(HINSTANCE hInstance, CWindowBase* pParent)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         // BUG(SMCUD-010): the shard name is the format of the combo text.
-        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", QW_ShardName(*it));
+        ComboBox_AddStringFmtWithData(m_hShard, (*it)->wID, "%s", (*it)->szName);
     }
     ComboBox_SetCurSel(m_hShard, 0);
 

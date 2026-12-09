@@ -102,7 +102,7 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
     pCounter->nMaxSamples = USERSTAT_MAX_SAMPLES;
     pCounter->dwShardID = 0;
     pCounter->pfnUpdate = UserCounter_Update;
-    AddGraph(USERSTAT_GRAPH_DIVISION, SM_DivisionName(pDivisionList->front()), pCounter);
+    AddGraph(USERSTAT_GRAPH_DIVISION, (pDivisionList->front())->szName, pCounter);
 
     CertShardList* pShardList = g_pSMArch->GetShardList();
     for (CertShardList::iterator it = pShardList->begin(); it != pShardList->end(); ++it)
@@ -112,7 +112,7 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
         pCounter->nMaxSamples = USERSTAT_MAX_SAMPLES;
         pCounter->dwShardID = pShard->wID;
         pCounter->pfnUpdate = UserCounter_Update;
-        AddGraph(USERSTAT_GRAPH_DIVISION + pShard->wID, SM_ShardName(pShard), pCounter);
+        AddGraph(USERSTAT_GRAPH_DIVISION + pShard->wID, pShard->szName, pCounter);
     }
     return true;
 }

@@ -73,7 +73,7 @@ void CGatewayMainProcess::OnMsg_6102(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     ULONG ulIP = 0;
     CMsg* pReply = g_pBSNet->AllocMsg(FALSE);
     pReply->SetOpcode(GATEWAY_MSG_LOGIN_ACK);
-    if (!pShard || pShard->ab3[0] != byContentID || !pCondition
+    if (!pShard || pShard->byContentID != byContentID || !pCondition
         || !g_pBSNet->GetSessionPeerAddress(pMsg->m_dwSessionID, NULL, &ulIP, NULL))
     {
         WriteByte(pReply, 2);

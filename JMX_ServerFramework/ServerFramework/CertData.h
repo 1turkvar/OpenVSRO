@@ -18,7 +18,8 @@
 struct CERT_DATA_GROUP
 {
     BYTE    byID;               // +0
-    BYTE    ab1[288];           // +1
+    char    szName[32];         // +1
+    char    szDesc[256];        // +33
 };
 C_ASSERT(sizeof(CERT_DATA_GROUP) == 289);
 
@@ -26,7 +27,8 @@ C_ASSERT(sizeof(CERT_DATA_GROUP) == 289);
 struct CERT_DATA_SETTING
 {
     DWORD   dwValue;            // +0
-    char    szName[320];        // +4
+    char    szName[64];         // +4
+    char    szDesc[256];        // +68
 };
 C_ASSERT(sizeof(CERT_DATA_SETTING) == 324);
 

@@ -45,7 +45,7 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
     {
         CERT_SHARD* pShard = *it;
         // BUG(SMCSN-001): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)pShard, SM_ShardName(pShard));
+        ComboBox_AddStringFmtWithData(m_hShard, (LPARAM)pShard, pShard->szName);
     }
     ComboBox_AddStringFmtWithData(m_hShard, SR_NOTICE_ALL_SHARDS, "All");
     Show(SW_SHOW);
@@ -150,11 +150,11 @@ void CMainWindow::OnNoticeAck(CMsg* pMsg, CMassiveMsg* /*pMassive*/)
     {
         *pMsg >> strNotice;
         SMLog(SM_LOG_NOTIFY, "successfully sent notice [%s] : %s",
-              SM_ShardName(g_pSMArch->FindShard(wShardID)), strNotice.c_str());
+              g_pSMArch->FindShard(wShardID)->szName, strNotice.c_str());
     }
     else
     {
         SMLog(SM_LOG_NOTIFY, "failed to send notice [%s]",
-              SM_ShardName(g_pSMArch->FindShard(wShardID)));
+              g_pSMArch->FindShard(wShardID)->szName);
     }
 }

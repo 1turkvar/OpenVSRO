@@ -35,12 +35,6 @@ enum
     UW_QUERY_TYPE_NICKNAME  = 3,
 };
 
-// Name of a shard (CERT_SHARD +4).
-static inline const char* UW_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x1001C370
 CUserWindow::CUserWindow()
 {
@@ -202,7 +196,7 @@ void CUserWindow::AddUserRow(UD_USER_ROW* pRow)
     // BUG(SMCUD-010): the shard name, the user ID and the character name are the formats of
     // their cells.
     if (pShard)
-        ListView_SetItemTextF(m_hList, nItem, 0, "%s", UW_ShardName(pShard));
+        ListView_SetItemTextF(m_hList, nItem, 0, "%s", pShard->szName);
     else
         ListView_SetItemTextF(m_hList, nItem, 0, "Unknown(%d)", pRow->wShardID);
     ListView_SetItemTextF(m_hList, nItem, 1, "%s", pRow->szUserID);
@@ -275,7 +269,7 @@ std::string CUserWindow::GetShardName(WORD wShardID)
 {
     CERT_SHARD* pShard = g_pSMArch->FindShard(wShardID);
     if (pShard)
-        return UW_ShardName(pShard);
+        return pShard->szName;
     char szName[256];
     sprintf_s(szName, 255, "Unknown(%d)", wShardID);
     return szName;

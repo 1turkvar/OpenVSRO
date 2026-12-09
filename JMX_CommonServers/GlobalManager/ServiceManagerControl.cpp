@@ -424,7 +424,7 @@ void CServiceManagerProcess::OnMsg_7010(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
             return;
         }
         WriteLog(pMsg->m_dwSessionID, 13, "Change Shard Name %d : %s -> %s", pShard->wID,
-                 (const char*)pShard->ab3 + 1, strName.c_str());
+                 pShard->szName, strName.c_str());
         CMsg* pRelay = NewMsg(0x6310);
         pRelay->WriteBytes(&wShardID, 2);
         pRelay->WriteBytes(&byType, 1);
@@ -444,7 +444,7 @@ void CServiceManagerProcess::OnMsg_7010(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (pShard)
     {
         WriteLog(pMsg->m_dwSessionID, 13, "Change Shard Max User %d[%s] : %d -> %d",
-                 pShard->wID, (const char*)pShard->ab3 + 1, pShard->w548, wMaxUser);
+                 pShard->wID, pShard->szName, pShard->w548, wMaxUser);
         CMsg* pRelay = NewMsg(0x6310);
         pRelay->WriteBytes(&wShardID, 2);
         pRelay->WriteBytes(&byType, 1);
@@ -539,7 +539,7 @@ void CServiceManagerProcess::OnMsg_A310(CMsg* pMsg, DWORD, DWORD dwContext, CMas
         *pMsg >> strName;
         if (strName.size() >= 0x20)
             BSAssertFail();
-        char* pszShardName = (char*)pShard->ab3 + 1;
+        char* pszShardName = pShard->szName;
         if (FAILED(StringCchCopyA(pszShardName, 32, strName.c_str())))
             BSAssertFail();
         setting.pszName = pszShardName;

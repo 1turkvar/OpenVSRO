@@ -267,7 +267,7 @@ bool CGatewayServer::OnLocalDataInitialized()
     ModuleVersionList* pModules = new ModuleVersionList;
     ModuleVersionFileList* pFiles = new ModuleVersionFileList;
 
-    if (!CDatabase::InitEnvironment((const char*)g_pSelfBody->pDivision->ab1 + 32))
+    if (!CDatabase::InitEnvironment(g_pSelfBody->pDivision->szDBConnect))
         return false;
     CDBSessionMgr* pConnection = CDatabase::CreateSession(NULL);
     if (!pConnection)

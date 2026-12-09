@@ -25,9 +25,9 @@ CChangeShardDataWindow::~CChangeShardDataWindow()
 LRESULT CChangeShardDataWindow::OnInitDialog(WPARAM wParam, LPARAM lParam)
 {
     CWin32Dialog::OnInitDialog(wParam, lParam);
-    SetItemText(IDC_CURRENT_NAME, SM_ShardName(m_pShard));
+    SetItemText(IDC_CURRENT_NAME, m_pShard->szName);
     SetItemInt(IDC_CURRENT_MAX_USER, m_pShard->w548, true);
-    SetItemText(IDC_NEW_NAME, SM_ShardName(m_pShard));
+    SetItemText(IDC_NEW_NAME, m_pShard->szName);
     SetItemInt(IDC_NEW_MAX_USER, m_pShard->w548, true);
     int nFocus;
     if (m_byChange == SC_CHANGE_SHARD_NAME)

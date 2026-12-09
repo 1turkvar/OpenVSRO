@@ -32,27 +32,6 @@ enum
     SEC_OP_SECURITY_DATA            = 0x3306,   // massive; the console's architecture reads it
 };
 
-// The fields of the security data records as the page reads them (CertData.h keeps them as raw
-// bytes): a description is {DWORD ID, char name[64], char description[256]}, a group
-// {BYTE ID, char name[32], char description[256]} and an assignment {BYTE group ID,
-// DWORD description ID}.
-inline const char* SecurityDesc_GetName(const CERT_DATA_SETTING* pDesc)
-{
-    return pDesc->szName;                       // +4
-}
-inline const char* SecurityDesc_GetText(const CERT_DATA_SETTING* pDesc)
-{
-    return pDesc->szName + 64;                  // +44
-}
-inline const char* SecurityGroup_GetName(const CERT_DATA_GROUP* pGroup)
-{
-    return (const char*)pGroup->ab1;            // +1
-}
-inline const char* SecurityGroup_GetText(const CERT_DATA_GROUP* pGroup)
-{
-    return (const char*)pGroup->ab1 + 32;       // +21
-}
-
 class __single_inheritance CSecurityDescriptionWindow;
 
 // Handler of a division manager message: pMsg, or pMassive (pMsg NULL) for a massive message.

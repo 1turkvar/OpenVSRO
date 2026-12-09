@@ -24,12 +24,6 @@ enum
 // Item data of the "All Shards" item of the shard combo box.
 static const WORD CUL_ALL_SHARDS = 0;
 
-// Name of a shard (CERT_SHARD +4, at most 32 bytes with the terminator).
-static inline const char* SM_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // 0x100011C0
 CMainWindow::CMainWindow()
 {
@@ -63,7 +57,7 @@ bool CMainWindow::Create(HINSTANCE hInstance, HWND hParent)
     {
         CERT_SHARD* pShard = *it;
         // BUG(SMCCU-001): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, SM_ShardName(pShard));
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, pShard->szName);
     }
     SendMessageA(m_hShard, CB_SETCURSEL, 0, 0);
 
@@ -225,7 +219,7 @@ void CMainWindow::OnQueryLogAck(CMsg* /*pMsg*/, CMassiveMsg* pMassive)
                  itCount != pRow->mapUserCount.end(); ++itCount)
             {
                 CERT_SHARD* pShard = g_pSMArch->FindShard(itCount->first);
-                ListView_InsertColumnA_2(m_hList, m_nColumns++, SM_ShardName(pShard),
+                ListView_InsertColumnA_2(m_hList, m_nColumns++, pShard->szName,
                                          CUL_WIDTH_SHARD, 0);
             }
             ListView_InsertColumnA_2(m_hList, m_nColumns++, "Total", CUL_WIDTH_SHARD, 0);

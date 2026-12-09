@@ -112,7 +112,7 @@ bool CStatisticsWindow::Create(HINSTANCE hInstance)
     for (CertShardList::iterator it = pShards->begin(); it != pShards->end(); ++it)
     {
         const CERT_SHARD& shard = **it;
-        ComboBox_AddStringFmtWithData(m_hShard, shard.wID, "%s", (const char*)shard.ab3 + 1);
+        ComboBox_AddStringFmtWithData(m_hShard, shard.wID, "%s", shard.szName);
     }
     for (size_t i = 0; i < _countof(Targets); ++i)
         ComboBox_AddStringFmtWithData(m_hTarget, Targets[i].byID, "%s", Targets[i].pszName);

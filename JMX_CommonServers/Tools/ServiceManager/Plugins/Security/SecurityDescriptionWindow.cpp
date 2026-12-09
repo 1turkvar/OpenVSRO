@@ -166,34 +166,34 @@ void CSecurityDescriptionWindow::FillAssignList(const CERT_DATA_GROUP* pGroup)
 // 0x10001990
 void CSecurityDescriptionWindow::AddDescriptionRow(CERT_DATA_SETTING* pDesc)
 {
-    int nItem = (int)ListView_AppendItemText(m_hDescList, SecurityDesc_GetName(pDesc),
+    int nItem = (int)ListView_AppendItemText(m_hDescList, pDesc->szName,
                                              (LPARAM)pDesc);
     ListView_SetItemTextF(m_hDescList, nItem, SD_COLUMN_INDEX, "%d", pDesc->dwValue);
     // BUG(SMCSEC-001): the name and the description are used as format strings.
-    ListView_SetItemTextF(m_hDescList, nItem, SD_COLUMN_NAME, SecurityDesc_GetName(pDesc));
-    ListView_SetItemTextF(m_hDescList, nItem, SD_COLUMN_DESCRIPTION, SecurityDesc_GetText(pDesc));
+    ListView_SetItemTextF(m_hDescList, nItem, SD_COLUMN_NAME, pDesc->szName);
+    ListView_SetItemTextF(m_hDescList, nItem, SD_COLUMN_DESCRIPTION, pDesc->szDesc);
 }
 
 // 0x10001A00
 void CSecurityDescriptionWindow::AddGroupRow(CERT_DATA_GROUP* pGroup)
 {
-    int nItem = (int)ListView_AppendItemText(m_hGroupList, SecurityGroup_GetName(pGroup),
+    int nItem = (int)ListView_AppendItemText(m_hGroupList, pGroup->szName,
                                              (LPARAM)pGroup);
     ListView_SetItemTextF(m_hGroupList, nItem, SD_COLUMN_INDEX, "%d", pGroup->byID);
     // BUG(SMCSEC-001): the name and the description are used as format strings.
-    ListView_SetItemTextF(m_hGroupList, nItem, SD_COLUMN_NAME, SecurityGroup_GetName(pGroup));
+    ListView_SetItemTextF(m_hGroupList, nItem, SD_COLUMN_NAME, pGroup->szName);
     ListView_SetItemTextF(m_hGroupList, nItem, SD_COLUMN_DESCRIPTION,
-                          SecurityGroup_GetText(pGroup));
+                          pGroup->szDesc);
 }
 
 // 0x10001A70: the item data is the assignment.
 void CSecurityDescriptionWindow::AddAssignRow(CERT_DATA_GROUP_IP* pAssign,
                                               const CERT_DATA_SETTING* pDesc)
 {
-    int nItem = (int)ListView_AppendItemText(m_hAssignList, SecurityDesc_GetName(pDesc),
+    int nItem = (int)ListView_AppendItemText(m_hAssignList, pDesc->szName,
                                              (LPARAM)pAssign);
     // BUG(SMCSEC-001): the name is used as a format string.
-    ListView_SetItemTextF(m_hAssignList, nItem, 0, SecurityDesc_GetName(pDesc));
+    ListView_SetItemTextF(m_hAssignList, nItem, 0, pDesc->szName);
 }
 
 // 0x10001C00: right click on a list opens its menu; a change in the group list shows the
@@ -247,15 +247,15 @@ LRESULT CSecurityDescriptionWindow::OnDescriptionMenu()
     if (SendMessageA(m_hDescList, LVM_GETSELECTEDCOUNT, 0, 0))
     {
         pDesc = ListView_GetSelectedRecord<CERT_DATA_SETTING>(m_hDescList);
-        menu.AppendItemF(0, SD_MENU_DELETE_DESC, "Delete [%s]", SecurityDesc_GetName(pDesc));
+        menu.AppendItemF(0, SD_MENU_DELETE_DESC, "Delete [%s]", pDesc->szName);
         menu.AppendItemF(0, SD_MENU_EDIT_DESC, "Edit Description [%s]",
-                         SecurityDesc_GetName(pDesc));
+                         pDesc->szName);
         if (SendMessageA(m_hGroupList, LVM_GETSELECTEDCOUNT, 0, 0))
         {
             menu.AppendSeparator();
             pGroup = ListView_GetSelectedRecord<CERT_DATA_GROUP>(m_hGroupList);
             menu.AppendItemF(0, SD_MENU_ASSIGN, "Assign [%s] ==> [%s]",
-                             SecurityDesc_GetName(pDesc), SecurityGroup_GetName(pGroup));
+                             pDesc->szName, pGroup->szName);
         }
     }
 
@@ -270,7 +270,7 @@ LRESULT CSecurityDescriptionWindow::OnDescriptionMenu()
         CertDataSettingList* pDescs = g_pSMArch->GetSecurityDescList();
         for (CertDataSettingList::iterator it = pDescs->begin(); it != pDescs->end(); ++it)
         {
-            if (!_stricmp(SecurityDesc_GetName(*it), dlg.GetFieldText(IDC_NAME)))
+            if (!_stricmp((*it)->szName, dlg.GetFieldText(IDC_NAME)))
             {
                 SMLog(SM_LOG_WARNING, "cannot add security description : ^2same name exists");
                 return 0;
@@ -345,8 +345,8 @@ LRESULT CSecurityDescriptionWindow::OnDescriptionMenu()
     {
         // Only the description can change; the name is shown disabled.
         CWin32PropertyDialog dlg((UINT)(UINT_PTR)m_hInstance, IDD_ADD_SECURITY_DESCRIPTION, this);
-        dlg.QueueControlText(IDC_NAME, SecurityDesc_GetName(pDesc), TRUE);
-        dlg.QueueControlText(IDC_DESCRIPTION, SecurityDesc_GetText(pDesc), FALSE);
+        dlg.QueueControlText(IDC_NAME, pDesc->szName, TRUE);
+        dlg.QueueControlText(IDC_DESCRIPTION, pDesc->szDesc, FALSE);
         if (dlg.DoModal() != IDOK)
             break;
         // The pending job is not checked here.

@@ -196,7 +196,7 @@ BYTE CUserCertifier_OverlapJob::CheckAgentLogin(const BYTE** ppbyContent)
     CERT_SHARD* pShard;
     if (!pAgent || !(pShard = pAgent->pShard))
         return 4;
-    const BYTE* pbyContent = &pShard->ab3[0];
+    const BYTE* pbyContent = &pShard->byContentID;
     *ppbyContent = pbyContent;
     if (*pbyContent == 2 || *pbyContent == 24)
     {
@@ -208,7 +208,7 @@ BYTE CUserCertifier_OverlapJob::CheckAgentLogin(const BYTE** ppbyContent)
                                      "m_pCertParam->dwFreeParam1 == NULL");
                 return 6;
             }
-            BOOL bTestShard = strstr((const char*)&pShard->ab3[1], "#$T") != NULL;
+            BOOL bTestShard = strstr(pShard->szName, "#$T") != NULL;
             int nAge = m_pCertParam->pFreeParam1->nAge;
             if (m_pCertParam->dwType != 24)
             {

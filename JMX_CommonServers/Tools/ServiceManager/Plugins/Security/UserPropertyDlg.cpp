@@ -51,9 +51,9 @@ LRESULT CUserPropertyDlg::OnInitDialog(WPARAM wParam, LPARAM lParam)
         CERT_DATA_GROUP* pGroup = *it;
         // BUG(SMCSEC-001): the group name is used as a format string.
         ComboBox_AddStringFmtWithData(m_hPrimaryGroup, pGroup->byID,
-                                      SecurityGroup_GetName(pGroup));
+                                      pGroup->szName);
         ComboBox_AddStringFmtWithData(m_hContentGroup, pGroup->byID,
-                                      SecurityGroup_GetName(pGroup));
+                                      pGroup->szName);
     }
 
     switch (m_byMode)

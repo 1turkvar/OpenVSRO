@@ -43,12 +43,6 @@ enum
 // The relay of the division manager to a body.
 static const WORD SC_OP_RELAY_TO_BODY = 0x7203;
 
-// Name of a shard (CERT_SHARD +4, at most 32 bytes with the terminator).
-static inline const char* SM_ShardName(const CERT_SHARD* pShard)
-{
-    return (const char*)pShard->ab3 + 1;
-}
-
 // The SYSTEMTIME as a TIMESTAMP_STRUCT (inlined in the original; fraction 0).
 static void SystemTime_ToTimestamp(TIMESTAMP_STRUCT* pOut, const SYSTEMTIME* pTime)
 {
@@ -187,7 +181,7 @@ void CScheduleControler::FillShardCombo()
     {
         CERT_SHARD* pShard = *it;
         // BUG(SMCSH-004): the shard name is the format of the text.
-        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, SM_ShardName(pShard));
+        ComboBox_AddStringFmtWithData(m_hShard, pShard->wID, pShard->szName);
     }
     ShowWindow(m_hShard, SW_SHOW);
 }

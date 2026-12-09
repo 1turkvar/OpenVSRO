@@ -554,7 +554,7 @@ void CGlobalManagerMainProcess::OnMsg_620C(CMsg*, DWORD dwRelayID, DWORD, CMassi
             user.PlayTime.dwTime = CDateTime::GetCurrent().GetTime();
             user.wShardID = wShardID;
             user.PlayTime.wPlayTime = wPlayTime;
-            user.byContentID = pShard->ab3[0];
+            user.byContentID = pShard->byContentID;
             FormatMAC(&user.strMAC, abyMAC);
             g_ContentUserManager.Register(&user);
         }

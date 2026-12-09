@@ -562,7 +562,7 @@ void CAgentMainProcess::OnMsg_6103(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     mac.wHigh = 0;
     DWORD dwJID = 0;
     *pMsg >> dwTokenID >> strID >> strPassword >> byContent >> mac;
-    if (byContent != g_pSelfBody->pShard->ab3[0])
+    if (byContent != g_pSelfBody->pShard->byContentID)
     {
         LogPrintf(0x2000001,
                   "Someone tried to login using strange client that has another content id");
