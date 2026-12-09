@@ -54,12 +54,6 @@ inline CEventHandlers* CGObj::GetEventHandler()
     return GObj_Cast(this)->GetEventHandlers();
 }
 
-inline void GObjEventHandler_Fire(CEventHandlers* pHandlers, int nKind, int nEvent,
-                                  CEventArg* pArg)
-{
-    pHandlers->Fire(nKind, nEvent, pArg);
-}
-
 // slot 335 (+0x53C): 1 for a player of the +0x22A8 map; then CGCharSkillBlock::AddHarmonySkills
 // (sub_59AC40) on its block +0xA30.
 // GObjPC_IsGM: CGObjPC::IsGM (slot 335).

@@ -1899,7 +1899,7 @@ void CGame::RemoveObject(CGObj* pObj)
     CGameEventArg arg;
     arg.WriteDWORD((DWORD)pObj);
     arg.WriteDWORD(0);
-    GObjEventHandler_Fire(pObj->GetEventHandler(), 0, 1, &arg);
+    pObj->GetEventHandler()->Fire(0, 1, &arg);
     DWORD dwID = GetSingleton_CGObjFactory()->Release(pObj);
     if (dwID > 0)
         MapDetachValue(m_mapObject, dwID);
