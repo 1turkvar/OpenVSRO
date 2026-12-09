@@ -223,7 +223,7 @@ BYTE* SkillTargetBlock_New();
 // with a new action ID (SkillActionIDPool_Pop), +20 and the in-use byte 1, the counters, the
 // block pointers +50 .. +74 and +78 cleared.
 BYTE* SkillParamBlock_New();
-// sub_5A9B50 (the parameter block back to its pool, the pointer NULL): SkillActorData_Delete
+// sub_5A9B50 (the parameter block back to its pool, the pointer NULL): sSkillActorData::Delete
 // (SkillData.h).
 // sub_58CB70: SkillArea_CollectTargets (SkillArea.h). sub_58E5F0 (the attack):
 // SkillAttack_HitTargets (SkillAttack.h); sub_593800: SkillAttack_ApplyHitResult (there too). The

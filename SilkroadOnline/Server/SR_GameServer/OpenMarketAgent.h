@@ -102,6 +102,10 @@ public:
     CDBRecordList       m_listBindingOption;    // +AC CInstanceBindingOptionWithItem
     CDBRecordList       m_listCOS;              // +B8 CInstanceCOS
     std::string         m_strItemText;          // +C4
+
+    // The pool getter (marked in use) and release (when in use; the pointer becomes NULL).
+    static openmarket_goods* New();                         // 0x4775E0
+    static void Delete(openmarket_goods** ppGoods);         // 0x4775F0
 };
 
 C_ASSERT(FIELD_OFFSET(openmarket_goods, m_dwSellerCharID) == 0x0C);
@@ -132,13 +136,6 @@ C_ASSERT(sizeof(openmarket_goods) == 0xE0);
 
 // 0xCCED50: the pool of the goods (static initializer sub_47C6E0, atexit sub_47C7A0).
 extern CChunkAllocatorST<openmarket_goods> g_OpenMarketGoodsPool;
-
-// sub_4775E0 (pool in ecx): a goods of the pool, marked in use.
-openmarket_goods* OpenMarketGoods_Alloc();
-
-// sub_4775F0 (pool in ecx, the pointer in esi): the goods back to the pool (when in use); the
-// pointer becomes NULL.
-void OpenMarketGoods_Release(openmarket_goods** ppGoods);
 
 // sub_47EC50 (timestamp in edi, time in eax; the GS18 range, also inlined in sub_478050): the
 // local time of the time, fraction 0.

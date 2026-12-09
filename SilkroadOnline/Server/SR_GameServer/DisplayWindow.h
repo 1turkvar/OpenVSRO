@@ -248,6 +248,9 @@ struct sDisplayEffect
 
     // 0xCE2208 "sDisplayEffect" (dynamic initializer 0x568640, atexit 0x568700).
     static CChunkAllocatorST<sDisplayEffect> s_Pool;
+    // The pool getter (marked in use) and release (an effect in use goes back; *ppEffect = NULL).
+    static sDisplayEffect* New();                           // 0x564140
+    static void Delete(sDisplayEffect** ppEffect);          // 0x564150
 };
 
 C_ASSERT(FIELD_OFFSET(sDisplayEffect, m_strText) == 0x08);
@@ -260,8 +263,3 @@ C_ASSERT(sizeof(sDisplayEffect) == 0x40);
 
 C_ASSERT(FIELD_OFFSET(CChunkAllocatorST<sDisplayEffect>, m_strName) == 0x40);
 
-// sub_564140: an effect of the pool, marked in use.
-sDisplayEffect* DisplayEffect_New();
-
-// sub_564150 (the pointer in esi): an effect in use goes back to the pool; *ppEffect = NULL.
-void DisplayEffect_Delete(sDisplayEffect** ppEffect);

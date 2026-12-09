@@ -62,6 +62,10 @@ struct sSkillMastery
     BYTE            byState;        // +0C 3: not usable
     BYTE            ab0D[3];        // +0D
     const void*     pRef;           // +10 the _RefSkillMastery row (RefSkillMasteryRow)
+    // The pool getter (one template body with 0x5E3400; in-use byte set) and release (the
+    // pointer NULL).
+    static sSkillMastery* New();                            // 0x599E50
+    static void Delete(sSkillMastery** ppMastery);          // 0x599E60
 };
 
 C_ASSERT(sizeof(sSkillMastery) == 0x14);
@@ -81,6 +85,9 @@ struct sSkill
     BYTE            byState;        // +0C 2: not usable
     BYTE            ab0D[3];        // +0D
     const CSkillData* pSkill;       // +10 the reference skill
+    // The pool getter and release (the pointer NULL).
+    static sSkill* New();                                   // 0x599EB0
+    static void Delete(sSkill** ppSkill);                   // 0x599EC0
 };
 
 C_ASSERT(sizeof(sSkill) == 0x14);
@@ -178,6 +185,9 @@ struct sSkillActorData
     sHealData*              pHeal;              // +70
     sStoneData*             pStone;             // +74
     DWORD                   dw78;               // +78
+    // The blocks of a parameter block in use are released (ReleaseBlocks) first; then back to
+    // the pool, the pointer NULL.
+    static void Delete(sSkillActorData** ppData);           // 0x5A9B50
 };
 
 C_ASSERT(FIELD_OFFSET(sSkillActorData, by20) == 0x20);
@@ -594,19 +604,6 @@ inline void SkillData_Release(CChunkAllocatorST<T>& pool, T* pData, const char* 
 // ---------------------------------------------------------------------------------------------
 // New / Delete (eax: the block; the Delete helpers leave the eax of the Free or the block)
 
-// sub_599E50 (the pool's template Alloc, same body as 0x5E3400): a mastery from its pool, the
-// in-use byte set.
-Skill::sSkillMastery* SkillMastery_New();
-
-// sub_599E60 (pointer in esi): the mastery back to its pool, the pointer NULL.
-void SkillMastery_Delete(Skill::sSkillMastery** ppMastery);
-
-// sub_599EB0: a learned skill from its pool.
-Skill::sSkill* Skill_New();
-
-// sub_599EC0 (pointer in esi): the skill back to its pool, the pointer NULL.
-void Skill_Delete(Skill::sSkill** ppSkill);
-
 // sub_5A9C40: a damage return block, +08 / +20 and its two lists cleared.
 Skill::sDamageReturnData* SkillDamageReturnData_New();
 
@@ -696,5 +693,3 @@ void SkillFlight_Delete(Skill::sBowShotResult** ppFlight);             // 0x5AA2
 void SkillProtectionWallData_Delete(Skill::sProtectionWallData** ppData); // 0x5AA340
 void SkillBuffOnOffData_Delete(Skill::sBuffOnOffData** ppData);        // 0x5AA3A0
 void SkillHawkAttackData_Delete(Skill::sHawkAttackData** ppData);      // 0x5AA400
-// sub_5A9B50: the blocks of a parameter block in use are released (ReleaseBlocks) first.
-void SkillActorData_Delete(Skill::sSkillActorData** ppData);           // 0x5A9B50

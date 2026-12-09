@@ -286,15 +286,15 @@ Skill::sSkillRecoveryStatus::sSkillRecoveryStatus()
 }
 
 // sub_5A9FF0
-Skill::sSkillRecoveryStatus* SkillRecoveryStatus_New()
+Skill::sSkillRecoveryStatus* Skill::sSkillRecoveryStatus::New()
 {
     Skill::sSkillRecoveryStatus* pEntry = g_SkillRecoveryStatusPool.Alloc();
     pEntry->byInUse = 1;
     return pEntry;
 }
 
-// sub_5AA000 (pointer in esi). eax is the Free result or the entry; the callers ignore it.
-void SkillRecoveryStatus_Delete(Skill::sSkillRecoveryStatus** ppEntry)
+// sub_5AA000
+void Skill::sSkillRecoveryStatus::Delete(Skill::sSkillRecoveryStatus** ppEntry)
 {
     SkillData_Delete(g_SkillRecoveryStatusPool, ppEntry);
 }
@@ -654,8 +654,8 @@ void Skill::sSkillActorData::ReleaseBlocks()
         g_SkillActionIDPool.deqFree.push_back(dwID);
 }
 
-// sub_5A9B50 (pointer in esi)
-void SkillActorData_Delete(Skill::sSkillActorData** ppData)
+// sub_5A9B50
+void Skill::sSkillActorData::Delete(Skill::sSkillActorData** ppData)
 {
     Skill::sSkillActorData* pData = *ppData;
     if (!pData)
@@ -673,11 +673,11 @@ void SkillActorData_Delete(Skill::sSkillActorData** ppData)
 void Skill::sSkillActor::ReleaseData()
 {
     SkillTargetBlock_Delete(&pTargetBlock);
-    SkillActorData_Delete(&pData);
+    Skill::sSkillActorData::Delete(&pData);
     if (pTargetBlock2)
         SkillTargetBlock_Delete(&pTargetBlock2);
     if (pData2)
-        SkillActorData_Delete(&pData2);
+        Skill::sSkillActorData::Delete(&pData2);
     dw10 = 0;
 }
 

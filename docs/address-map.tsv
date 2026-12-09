@@ -6510,8 +6510,8 @@ SR_GameServer	0x4773b0	openmarket_goods::dtor	openmarket_goods::~openmarket_good
 SR_GameServer	0x4774b0	sub_4774B0	OpenMarketContext::OpenMarketContext
 SR_GameServer	0x477520	sub_477520	GObjServiceSet_FindByKind
 SR_GameServer	0x4775a0	sub_4775A0	GItem_GetDegree
-SR_GameServer	0x4775e0	sub_4775E0	OpenMarketGoods_Alloc
-SR_GameServer	0x4775f0	sub_4775F0	OpenMarketGoods_Release
+SR_GameServer	0x4775e0	sub_4775E0	openmarket_goods::New
+SR_GameServer	0x4775f0	sub_4775F0	openmarket_goods::Delete
 SR_GameServer	0x477610	openmarket_goods::vf00	openmarket_goods::Release
 SR_GameServer	0x477640	sub_477640	OpenMarketContext::Alloc
 SR_GameServer	0x477650	sub_477650	OpenMarketContext_Release
@@ -7278,8 +7278,8 @@ SR_GameServer	0x4ac710	sub_4AC710	CGObjChar::OnSchedule600s
 SR_GameServer	0x4ac7d0	sub_4AC7D0	GameReferenceData_GetHwanBonus
 SR_GameServer	0x4ac890	sub_4AC890	GObjChar_GetDefaultRange
 SR_GameServer	0x4ac8d0	sub_4AC8D0	GObjPC_CopyPlace2284
-SR_GameServer	0x4ac910	sub_4AC910	AutoCommand_New
-SR_GameServer	0x4ac920	sub_4AC920	AutoCommand_Free
+SR_GameServer	0x4ac910	sub_4AC910	sAutoCommand::New
+SR_GameServer	0x4ac920	sub_4AC920	sAutoCommand::Delete
 SR_GameServer	0x4ac980	sAutoCommand::vf00	sAutoCommand::Release
 SR_GameServer	0x4ac9e0	GetTickCount_wrap_5	sAutoCommand::SetState
 SR_GameServer	0x4ac9f0	sub_4AC9F0	CGCharAutoCommandActor::CGCharAutoCommandActor
@@ -9342,8 +9342,8 @@ SR_GameServer	0x56aca0	CEventHandlerList::vf00	CEventHandlerList::Release
 SR_GameServer	0x56ace0	sub_56ACE0	CEventHandlerList::Add
 SR_GameServer	0x56ad50	sub_56AD50	CEventHandlerList::Remove
 SR_GameServer	0x5640d0	sub_5640D0	GameAI_GetWorld1Hives
-SR_GameServer	0x564140	sub_564140	DisplayEffect_New
-SR_GameServer	0x564150	sub_564150	DisplayEffect_Delete
+SR_GameServer	0x564140	sub_564140	sDisplayEffect::New
+SR_GameServer	0x564150	sub_564150	sDisplayEffect::Delete
 SR_GameServer	0x564170	sDisplayEffect::vf00	sDisplayEffect::Release
 SR_GameServer	0x56ad90	sub_56AD90	EventHandler_CanRaise
 SR_GameServer	0x56afb0	sub_56AFB0	EventHandlerList_RaiseAll
@@ -9360,17 +9360,17 @@ SR_GameServer	0x56b620	sub_56B620	CGObjEventHandler::GetList
 SR_GameServer	0x56ef50	sub_56EF50	sQuestContents::sQuestContents
 SR_GameServer	0x56efb0	sub_56EFB0	sQuestManagerData::sQuestManagerData
 SR_GameServer	0x56f030	sub_56F030	sQuestManagerData::Reset
-SR_GameServer	0x56f0f0	sub_56F0F0	QuestManagerData_New
-SR_GameServer	0x56f100	sub_56F100	QuestManagerData_Delete
+SR_GameServer	0x56f0f0	sub_56F0F0	sQuestManagerData::New
+SR_GameServer	0x56f100	sub_56F100	sQuestManagerData::Delete
 SR_GameServer	0x56f130	sQuestManagerData::vf00	sQuestManagerData::Release
-SR_GameServer	0x56f170	sub_56F170	EventData_New
-SR_GameServer	0x56f180	sub_56F180	EventData_Delete
+SR_GameServer	0x56f170	sub_56F170	sEventData::New
+SR_GameServer	0x56f180	sub_56F180	sEventData::Delete
 SR_GameServer	0x56f1a0	sEventData::vf00	sEventData::Release
-SR_GameServer	0x56f1d0	sub_56F1D0	QuestContents_New
-SR_GameServer	0x56f1e0	sub_56F1E0	QuestContents_Delete
+SR_GameServer	0x56f1d0	sub_56F1D0	sQuestContents::New
+SR_GameServer	0x56f1e0	sub_56F1E0	sQuestContents::Delete
 SR_GameServer	0x56f200	sQuestContents::vf00	sQuestContents::Release
-SR_GameServer	0x56f230	sub_56F230	EventResult_New
-SR_GameServer	0x56f240	sub_56F240	EventResult_Delete
+SR_GameServer	0x56f230	sub_56F230	sEventResult::New
+SR_GameServer	0x56f240	sub_56F240	sEventResult::Delete
 SR_GameServer	0x56f260	sEventResult::vf00	sEventResult::Release
 SR_GameServer	0x56f290	sub_56F290	CGObjPC_QuestManager::CGObjPC_QuestManager
 SR_GameServer	0x56f440	CGObjPC_QuestManager::dtor	CGObjPC_QuestManager::~CGObjPC_QuestManager
@@ -9416,8 +9416,8 @@ SR_GameServer	0x5722d0	sub_5722D0	CGObjPC_QuestManager::GetEventResultInfo
 SR_GameServer	0x572340	sub_572340	QuestManager_Sub572340
 SR_GameServer	0x578140	sub_578140	QuestData_WriteToStream
 SR_GameServer	0x5785e0	sub_5785E0	QuestData_WriteToMsg
-SR_GameServer	0x579690	sub_579690	Spot_New
-SR_GameServer	0x5796a0	sub_5796A0	Spot_Delete
+SR_GameServer	0x579690	sub_579690	sSpot::New
+SR_GameServer	0x5796a0	sub_5796A0	sSpot::Delete
 SR_GameServer	0x5796c0	sSpot::vf00	sSpot::Release
 SR_GameServer	0x5796f0	sub_5796F0	CGObjPC_SpotManager::CGObjPC_SpotManager
 SR_GameServer	0x579750	CGObjPC_SpotManager::vf00	CGObjPC_SpotManager::~CGObjPC_SpotManager
@@ -9751,9 +9751,9 @@ SR_GameServer	0x58af60	sub_58AF60	SkillArea_IsInLine
 SR_GameServer	0x58bef0	sub_58BEF0	SkillArea_CollectParty
 SR_GameServer	0x58c0e0	sub_58C0E0	SkillArea_HasLowerHPRate
 SR_GameServer	0x5991a0	sub_5991A0	GameReferenceData_FindAA4ByName
-SR_GameServer	0x599e60	sub_599E60	SkillMastery_Delete
-SR_GameServer	0x599eb0	sub_599EB0	Skill_New
-SR_GameServer	0x599ec0	sub_599EC0	Skill_Delete
+SR_GameServer	0x599e60	sub_599E60	Skill::sSkillMastery::Delete
+SR_GameServer	0x599eb0	sub_599EB0	Skill::sSkill::New
+SR_GameServer	0x599ec0	sub_599EC0	Skill::sSkill::Delete
 SR_GameServer	0x59aff0	sub_59AFF0	CGCharSkillBlock::SendLinkData
 SR_GameServer	0x59b300	sub_59B300	CGCharSkillBlock::OnStatus24End
 SR_GameServer	0x5a03a0	sub_5A03A0	CGCharSkillBlock::ShareDamageWithLink
@@ -9852,7 +9852,7 @@ SR_GameServer	0x61ba30	SCNothing::vf01	SCNothing::Check
 SR_GameServer	0x61cba0	sub_61CBA0	CSiegeFortress::GetGuildIntroduction
 SR_GameServer	0x61e000	sub_61E000	CSiegeFortress::WriteStructRemainTimes
 SR_GameServer	0x62a270	sub_62A270	CSiegeFortressCommon::FindRequest
-SR_GameServer	0x62e550	sub_62E550	SiegeQuestPCStatus_Release
+SR_GameServer	0x62e550	sub_62E550	sSiegeQuestPCStatus::Delete
 SR_GameServer	0x6353a0	sub_6353A0	CSiegeFortressMgr::Sub6353A0
 SR_GameServer	0x63bbc0	sub_63BBC0	GameReferenceData_IsFortressRequestNPC
 SR_GameServer	0x63bca0	sub_63BCA0	GameReferenceData_FindItemForge
@@ -10006,7 +10006,7 @@ SR_GameServer	0x5a0330	sub_5A0330	CGCharSkillBlock::FindParam
 SR_GameServer	0x5a0650	sub_5A0650	CGCharSkillBlock::OnHeal
 SR_GameServer	0x5a0850	sub_5A0850	CGCharSkillBlock::ApplyActionHeal
 SR_GameServer	0x5a9bc0	sub_5A9BC0	SkillParamStatus_New
-SR_GameServer	0x5aa000	sub_5AA000	SkillRecoveryStatus_Delete
+SR_GameServer	0x5aa000	sub_5AA000	Skill::sSkillRecoveryStatus::Delete
 SR_GameServer	0x6500c0	CTJ_SkillKeeper::ctor	CTJ_SkillKeeper::CTJ_SkillKeeper
 SR_GameServer	0x650ce0	CTJ_SkillKeeper::vf10	CTJ_SkillKeeper::ReturnToPool
 SR_GameServer	0x650d20	CTJ_SkillKeeper::vf09	CTJ_SkillKeeper::Slot09
@@ -10068,7 +10068,7 @@ SR_GameServer	0x5bb8c0	sub_5BB8C0	Party_SendChat
 SR_GameServer	0x5c36c0	sub_5C36C0	Guild_SendChat
 SR_GameServer	0x5d0f80	sub_5D0F80	Guild_HasPermission
 SR_GameServer	0x5de760	sub_5DE760	TrainingCamp_SendChat
-SR_GameServer	0x62e540	sub_62E540	SiegeQuestPCStatus_New
+SR_GameServer	0x62e540	sub_62E540	sSiegeQuestPCStatus::New
 SR_GameServer	0x62ed60	sub_62ED60	CSiegeFortressMgr::HasStruct
 SR_GameServer	0x62edf0	sub_62EDF0	CSiegeFortressMgr::HasActiveStruct
 SR_GameServer	0x645790	sub_645790	CFlagWorldManager::GetKisaengFlag
@@ -10509,7 +10509,7 @@ SR_GameServer	0x669f00	sub_669F00	CBattleArenaManager::WriteToStream
 SR_GameServer	0x669f70	sub_669F70	BattleArena_HasGameWorld
 SR_GameServer	0x6ad800	sub_6AD800	BindingOptionList_Sub6AD800
 SR_GameServer	0x937800	sub_937800	AgentMsg_AllocForClient
-SR_GameServer	0x599e50	sub_599E50	SkillMastery_New
+SR_GameServer	0x599e50	sub_599E50	Skill::sSkillMastery::New
 SR_GameServer	0x5bb0c0	sub_5BB0C0	sPartyMember::UpdateInfo
 SR_GameServer	0x5bb970	sub_5BB970	CParty::SetShareNext
 SR_GameServer	0x5bb9e0	sub_5BB9E0	CParty::FillShare
@@ -11023,8 +11023,8 @@ SR_GameServer	0x630cb0	sub_630CB0	CSiegeFortressMgr::OnDungeonCreated
 SR_GameServer	0x601eb0	CWicket::vf10	CWicket::CollectMembers
 SR_GameServer	0x61ca70	sub_61CA70	SiegeFortressBattleRecord::SetRank
 SR_GameServer	0x622380	Initialize_17	CSiegeFortress::PostBattleRecordUpdate
-SR_GameServer	0x62e5c0	sub_62E5C0	SiegeQuestAccumulateDamage_New
-SR_GameServer	0x62e5d0	sub_62E5D0	SiegeQuestAccumulateDamage_Release
+SR_GameServer	0x62e5c0	sub_62E5C0	sSiegeQuestAccumulateDamage::New
+SR_GameServer	0x62e5d0	sub_62E5D0	sSiegeQuestAccumulateDamage::Delete
 SR_GameServer	0x630f90	sub_630F90	CSiegeFortressMgr::GetSiegeQuestType
 SR_GameServer	0x6313e0	sub_6313E0	CSiegeFortressMgr::GiveQuestItemToParty
 SR_GameServer	0x631630	sub_631630	CSiegeFortressMgr::GiveQuestSPToParty
@@ -11207,7 +11207,7 @@ SR_GameServer	0x5aa340	sub_5AA340	SkillProtectionWallData_Delete
 SR_GameServer	0x5aa3a0	sub_5AA3A0	SkillBuffOnOffData_Delete
 SR_GameServer	0x5aa400	sub_5AA400	SkillHawkAttackData_Delete
 SR_GameServer	0x5a9a20	sub_5A9A20	Skill::sSkillActorData::ReleaseBlocks
-SR_GameServer	0x5a9b50	sub_5A9B50	SkillActorData_Delete
+SR_GameServer	0x5a9b50	sub_5A9B50	Skill::sSkillActorData::Delete
 SR_GameServer	0x5a9aa0	sub_5A9AA0	Skill::sSkillActor::ReleaseData
 SR_GameServer	0x5a9b80	Skill::sSkillActorData::vf00	Skill::sSkillActorData::Release
 SR_GameServer	0x5dcbd0	sub_5DCBD0	CTrainingCampManager::NewCampNotify18
@@ -36911,3 +36911,4 @@ sro_client	0xb41d20	sub_B41D20	CompareObjectId (SNetSnmpExtension.cpp)
 sro_client	0xb41d70	sub_B41D70	FreeVarBind (SNetSnmpExtension.cpp)
 sro_client	0xb3f0f0	sub_B3F0F0	TrimLeadingSpace (CSysInfo.cpp)
 sro_client	0x4aca20	sub_4ACA20	TrimTrailingSpace (CSysInfo.cpp)
+SR_GameServer	0x5a9ff0	sub_5A9FF0	Skill::sSkillRecoveryStatus::New

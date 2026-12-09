@@ -210,14 +210,16 @@ BOOL openmarket_goods::IsExpiredAt(const TIMESTAMP_STRUCT* pTime) const
     return SecondsSinceEnd(EndDate, *pTime) > 1;
 }
 
-openmarket_goods* OpenMarketGoods_Alloc()
+// sub_4775E0
+openmarket_goods* openmarket_goods::New()
 {
     openmarket_goods* pGoods = g_OpenMarketGoodsPool.Alloc();
     pGoods->m_byInUse = 1;
     return pGoods;
 }
 
-void OpenMarketGoods_Release(openmarket_goods** ppGoods)
+// sub_4775F0
+void openmarket_goods::Delete(openmarket_goods** ppGoods)
 {
     if (!*ppGoods)
         return;
@@ -270,7 +272,7 @@ void OpenMarketContext::Clear()
         if (pGoods)
         {
             pGoods->Reset();
-            OpenMarketGoods_Release(&pGoods);
+            openmarket_goods::Delete(&pGoods);
         }
     }
     m_vecGoods.clear();
@@ -321,7 +323,7 @@ BOOL OpenMarketContext::EraseItem(int nPersnalID, const std::string& strCharName
     if (!pGoods)
         return FALSE;
     pGoods->Reset();
-    OpenMarketGoods_Release(&pGoods);
+    openmarket_goods::Delete(&pGoods);
     m_vecGoods.erase(it);
     return TRUE;
 }
@@ -361,7 +363,7 @@ void COpenMarketAgent::Clear()
         if (pGoods)
         {
             pGoods->Reset();
-            OpenMarketGoods_Release(&pGoods);
+            openmarket_goods::Delete(&pGoods);
         }
     }
     m_listGoods.clear();
@@ -369,7 +371,7 @@ void COpenMarketAgent::Clear()
 
 openmarket_goods* COpenMarketAgent::AddGoods(CGObjPC* pPC, const CInstanceOpenMarket* pRecord)
 {
-    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+    openmarket_goods* pGoods = openmarket_goods::New();
     if (!pGoods)
         return NULL;
     pGoods->CopyFromRecord(pPC, pRecord);
@@ -413,7 +415,7 @@ BOOL COpenMarketAgent::RemoveGoods(int nPersnalID)
     if (it == m_listGoods.end())
         return FALSE;
     openmarket_goods* pGoods = *it;
-    OpenMarketGoods_Release(&pGoods);
+    openmarket_goods::Delete(&pGoods);
     m_listGoods.erase(it);
     return TRUE;
 }

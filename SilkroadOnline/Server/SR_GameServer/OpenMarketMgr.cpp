@@ -196,7 +196,7 @@ void COpenMarketMgr::OnPutonGoodsReq(DWORD dwObjectID, CMsg* pMsg)
             {
                 for (int n = byCount; n; --n)
                 {
-                    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+                    openmarket_goods* pGoods = openmarket_goods::New();
                     pGoods->Reset();
                     pGoods->ReadPutonRequest(pMsg);
                     list.push_back(pGoods);
@@ -405,14 +405,14 @@ void COpenMarketMgr::OnSearchReq(DWORD dwObjectID, CMsg* pMsg)
                 else
                 {
                     PrepareContext(dwCharID, 0);
-                    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+                    openmarket_goods* pGoods = openmarket_goods::New();
                     pGoods->Reset();
                     // The text after the item class is read and not used.
                     *pMsg >> pGoods->TidGroupID >> pGoods->ItemClass >> strText;
                     if (!pGoods->TidGroupID)
                     {
                         wResult = 0x701B;
-                        OpenMarketGoods_Release(&pGoods);
+                        openmarket_goods::Delete(&pGoods);
                     }
                     else
                     {
@@ -841,7 +841,7 @@ BOOL COpenMarketMgr::AddSearchResult(DWORD dwCharID, const CInstanceOpenMarket* 
             return FALSE;
         }
     }
-    openmarket_goods* pGoods = OpenMarketGoods_Alloc();
+    openmarket_goods* pGoods = openmarket_goods::New();
     pGoods->CopyFromSearchRecord(pRecord);
     // The context is in the map already: the insert changes nothing.
     m_mapContext.insert(ContextMap::value_type(dwCharID, pContext));
@@ -1263,7 +1263,7 @@ void COpenMarketMgr::OnRequestFailed(CMsg* pMsg, GoodsList* pGoods, WORD wError,
         {
             openmarket_goods* pEntry = *it;
             if (pEntry)
-                OpenMarketGoods_Release(&pEntry);
+                openmarket_goods::Delete(&pEntry);
         }
     }
     if (wError == 2 || wError == 0x7018 || wError == 0x701D)

@@ -55,6 +55,9 @@ struct sQuestContents
 
     // "sQuestContents" (initializer 0x572FE0, AllocItemBlock 0x575890).
     static CChunkAllocatorST<sQuestContents> s_Pool;
+    // The pool getter (in use = 1) and release (*pp = NULL).
+    static sQuestContents* New();           // 0x56F1D0
+    static void Delete(sQuestContents** pp); // 0x56F1E0
 };
 
 C_ASSERT(FIELD_OFFSET(sQuestContents, m_strText) == 0x05);
@@ -96,6 +99,9 @@ struct sQuestManagerData
 
     // "sQuestManagerData" (initializer 0x572AE0, AllocItemBlock 0x575340).
     static CChunkAllocatorST<sQuestManagerData> s_Pool;
+    // The pool getter (in use = 1) and release (*pp = NULL).
+    static sQuestManagerData* New();        // 0x56F0F0
+    static void Delete(sQuestManagerData** pp); // 0x56F100
 };
 
 C_ASSERT(FIELD_OFFSET(sQuestManagerData, m_pRecord) == 0x0D);
@@ -120,6 +126,9 @@ struct sEventData
 
     // "sEventData" (initializer 0x572D60, AllocItemBlock 0x5755E0).
     static CChunkAllocatorST<sEventData> s_Pool;
+    // The pool getter (in use = 1) and release (*pp = NULL).
+    static sEventData* New();               // 0x56F170
+    static void Delete(sEventData** pp);    // 0x56F180
 };
 
 C_ASSERT(sizeof(sEventData) == 0x41);
@@ -147,23 +156,15 @@ struct sEventResult
 
     // "sEventResult" (initializer 0x573260, AllocItemBlock 0x575BB0).
     static CChunkAllocatorST<sEventResult> s_Pool;
+    // The pool getter (in use = 1) and release (*pp = NULL).
+    static sEventResult* New();             // 0x56F230
+    static void Delete(sEventResult** pp);  // 0x56F240
 };
 
 C_ASSERT(FIELD_OFFSET(sEventResult, m_byResult) == 0x06);
 C_ASSERT(sizeof(sEventResult) == 0x07);
 
 #pragma pack(pop)
-
-// The pool getters (the pool's Alloc, in use = 1; __thiscall, this unused) and releases (the
-// pointer in edi / esi; *pp = NULL).
-sQuestManagerData* QuestManagerData_New();          // sub_56F0F0
-void QuestManagerData_Delete(sQuestManagerData** pp); // sub_56F100 (edi)
-sEventData* EventData_New();                        // sub_56F170
-void EventData_Delete(sEventData** pp);             // sub_56F180 (esi)
-sQuestContents* QuestContents_New();                // sub_56F1D0
-void QuestContents_Delete(sQuestContents** pp);     // sub_56F1E0 (esi)
-sEventResult* EventResult_New();                    // sub_56F230
-void EventResult_Delete(sEventResult** pp);         // sub_56F240 (esi)
 
 // CGObjPC_QuestManager (vftable 1 slot, 0x50 bytes).
 class CGObjPC_QuestManager

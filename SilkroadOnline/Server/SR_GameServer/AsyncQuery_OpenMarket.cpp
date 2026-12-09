@@ -421,7 +421,7 @@ BOOL AQ_OpenMarket::FillSearch(GoodsList* pGoods, DWORD dwArg)
         {
             m_listQuery.push_back(std::string(szQuery));
             // A copy of the pointer: the entry of the caller's list keeps it.
-            OpenMarketGoods_Release(&p);
+            openmarket_goods::Delete(&p);
             return TRUE;
         }
     }
@@ -429,7 +429,7 @@ BOOL AQ_OpenMarket::FillSearch(GoodsList* pGoods, DWORD dwArg)
     for (GoodsList::iterator it = pGoods->begin(); it != pGoods->end(); ++it)
     {
         if (*it)
-            OpenMarketGoods_Release(&*it);
+            openmarket_goods::Delete(&*it);
     }
     return FALSE;
 }

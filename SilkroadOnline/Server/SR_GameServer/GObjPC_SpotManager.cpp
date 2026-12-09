@@ -21,7 +21,7 @@ int CGObjPC_SpotManager::RegisterSpot(DWORD dwQuestID, BYTE byKind, DWORD dwArg3
 {
     if (dwReplace)
         UnregisterSpotByQuest(dwQuestID);
-    sSpot* pSpot = Spot_New();
+    sSpot* pSpot = sSpot::New();
     pSpot->m_byKind = byKind;
     pSpot->m_Place = place;
     pSpot->m_dwObjID = dwObjID;
@@ -49,7 +49,7 @@ BOOL CGObjPC_SpotManager::UnregisterSpot(DWORD dwSpotID)
         if (pSpot->GetID() != dwSpotID)
             continue;
         SendRemoved(pSpot);
-        Spot_Delete(&pSpot);
+        sSpot::Delete(&pSpot);
         list.erase(it);
         return TRUE;
     }
@@ -70,7 +70,7 @@ BOOL CGObjPC_SpotManager::UnregisterSpotByQuest(DWORD dwQuestID)
             continue;
         }
         SendRemoved(pSpot);
-        Spot_Delete(&pSpot);
+        sSpot::Delete(&pSpot);
         it = list.erase(it);
     }
     return TRUE;
@@ -91,7 +91,7 @@ void CGObjPC_SpotManager::Clear()
     for (SpotList::iterator it = m_listSpot.begin(); it != m_listSpot.end(); ++it)
     {
         sSpot* pSpot = *it;
-        Spot_Delete(&pSpot);
+        sSpot::Delete(&pSpot);
     }
     m_listSpot.clear();
     m_pOwner = NULL;

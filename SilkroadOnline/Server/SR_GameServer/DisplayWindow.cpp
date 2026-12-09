@@ -165,12 +165,14 @@ void sDisplayEffect::Release()
     PoolObject_Release(this, "sDisplayEffect");
 }
 
-sDisplayEffect* DisplayEffect_New()
+// sub_564140
+sDisplayEffect* sDisplayEffect::New()
 {
     return PoolObject_Alloc<sDisplayEffect>();
 }
 
-void DisplayEffect_Delete(sDisplayEffect** ppEffect)
+// sub_564150
+void sDisplayEffect::Delete(sDisplayEffect** ppEffect)
 {
     PoolObject_FreePtr(*ppEffect);
 }
@@ -1072,7 +1074,7 @@ void CDisplayWindow::DrawEffects(DWORD dwElapsed)
         sDisplayEffect* pEffect = *it;
         if (pEffect->m_fRise > 1.0f)
         {
-            DisplayEffect_Delete(&pEffect);
+            sDisplayEffect::Delete(&pEffect);
             it = m_listEffect.erase(it);
             continue;
         }
@@ -1106,7 +1108,7 @@ void CDisplayWindow::AddEffect(GOBJ_PLACE* pPlace, const char* pszFormat, va_lis
     {
         szText[0x103] = 0;
     }
-    sDisplayEffect* pEffect = DisplayEffect_New();
+    sDisplayEffect* pEffect = sDisplayEffect::New();
     pEffect->m_strText.assign(szText, strlen(szText));
     pEffect->m_Place = *pPlace;
     pEffect->m_fRise = 0.0f;

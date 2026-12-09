@@ -60,7 +60,7 @@ inline CInstanceSiegeFortress* AssertedRecord(CInstanceSiegeFortress* pRecord)
 }  // namespace
 
 // sub_62E550
-void SiegeQuestPCStatus_Release(sSiegeQuestPCStatus** ppEntry)
+void sSiegeQuestPCStatus::Delete(sSiegeQuestPCStatus** ppEntry)
 {
     sSiegeQuestPCStatus* pEntry = *ppEntry;
     if (!pEntry)
@@ -173,7 +173,7 @@ DWORD CSiegeFortressMgr::Sub6353A0(DWORD dwID)
 }
 
 // sub_62E540
-sSiegeQuestPCStatus* SiegeQuestPCStatus_New()
+sSiegeQuestPCStatus* sSiegeQuestPCStatus::New()
 {
     sSiegeQuestPCStatus* pEntry = g_SiegeQuestPCStatusPool.Alloc();
     pEntry->m_bInUse = 1;
@@ -181,7 +181,7 @@ sSiegeQuestPCStatus* SiegeQuestPCStatus_New()
 }
 
 // sub_62E5C0
-sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New()
+sSiegeQuestAccumulateDamage* sSiegeQuestAccumulateDamage::New()
 {
     sSiegeQuestAccumulateDamage* pEntry = g_SiegeQuestAccumulateDamagePool.Alloc();
     pEntry->m_bInUse = 1;
@@ -189,7 +189,7 @@ sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New()
 }
 
 // sub_62E5D0
-void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry)
+void sSiegeQuestAccumulateDamage::Delete(sSiegeQuestAccumulateDamage** ppEntry)
 {
     sSiegeQuestAccumulateDamage* pEntry = *ppEntry;
     if (!pEntry)
@@ -514,7 +514,7 @@ sSiegeQuestPCStatus* CSiegeFortressMgr::AddQuestKill(DWORD dwCharID, int nQuestT
         sSiegeQuestPCStatus* pEntry = counts[dwCharID];
         if (!pEntry)
         {
-            pEntry = SiegeQuestPCStatus_New();
+            pEntry = sSiegeQuestPCStatus::New();
             if (pEntry)
             {
                 pEntry->m_dwCharID = dwCharID;
@@ -565,7 +565,7 @@ void CSiegeFortressMgr::AddQuestDamage(CGObjChar* pAttacker, CGObjChar* pChar, i
     }
     else
     {
-        pStatus = SiegeQuestAccumulateDamage_New();
+        pStatus = sSiegeQuestAccumulateDamage::New();
         if (!pStatus)
         {
             BSAssertFail();
@@ -606,7 +606,7 @@ void CSiegeFortressMgr::ClearQuestDamage(CGObjChar* pChar)
     SiegeQuestDamageMap& damage = it->second;
     for (SiegeQuestDamageMap::iterator itDamage = damage.begin(); itDamage != damage.end();
          ++itDamage)
-        SiegeQuestAccumulateDamage_Release(&itDamage->second);
+        sSiegeQuestAccumulateDamage::Delete(&itDamage->second);
     damage.clear();
     m_map24.erase(it);
     RemoveTopAttacker(pChar);
@@ -2974,7 +2974,7 @@ void CSiegeFortressMgr::ClearQuests()
          itType != m_vec14.end(); ++itType)
     {
         for (SiegeQuestCountMap::iterator it = itType->begin(); it != itType->end(); ++it)
-            SiegeQuestPCStatus_Release(&it->second);                        // sub_62E550
+            sSiegeQuestPCStatus::Delete(&it->second);                        // sub_62E550
         itType->clear();
     }
     for (SiegeQuestVictimMap::iterator itVictim = m_map24.begin(); itVictim != m_map24.end();
@@ -2982,7 +2982,7 @@ void CSiegeFortressMgr::ClearQuests()
     {
         SiegeQuestDamageMap& mapDamage = itVictim->second;
         for (SiegeQuestDamageMap::iterator it = mapDamage.begin(); it != mapDamage.end(); ++it)
-            SiegeQuestAccumulateDamage_Release(&it->second);                // sub_62E5D0
+            sSiegeQuestAccumulateDamage::Delete(&it->second);                // sub_62E5D0
         mapDamage.clear();
     }
     m_map24.clear();

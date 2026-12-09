@@ -95,6 +95,10 @@ struct sSkillRecoveryStatus
 
     // sub_599740 (entry in eax): the highest key of mapValue, 0 when it is empty.
     DWORD GetTopValue();
+    // The pool getter (one template body with 0x5E3400; in-use byte set) and release (while in
+    // use; the pointer NULL).
+    static sSkillRecoveryStatus* New();                     // 0x5A9FF0
+    static void Delete(sSkillRecoveryStatus** ppEntry);     // 0x5AA000
 };
 }
 
@@ -105,12 +109,6 @@ C_ASSERT(FIELD_OFFSET(Skill::sSkillRecoveryStatus, mapValue) == 0x08);
 template <class T> class CChunkAllocatorST;
 
 extern CChunkAllocatorST<Skill::sSkillRecoveryStatus> g_SkillRecoveryStatusPool;
-
-// sub_5A9FF0 (one template body with 0x5E3400): an entry from the pool, the in-use byte set.
-Skill::sSkillRecoveryStatus* SkillRecoveryStatus_New();
-
-// sub_5AA000 (pointer in esi): the entry back to its pool while in use, the pointer NULL.
-void SkillRecoveryStatus_Delete(Skill::sSkillRecoveryStatus** ppEntry);
 
 // The resistance of the block against one abnormal state kind (17 of them at +0x14, 0x18 bytes
 // apart; CGCharSkillBlock::GetStatusResist).

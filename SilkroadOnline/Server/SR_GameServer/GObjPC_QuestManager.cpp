@@ -170,42 +170,50 @@ void sEventResult::Release()
     PoolObject_Release(this, "sEventResult");
 }
 
-sQuestManagerData* QuestManagerData_New()
+// sub_56F0F0
+sQuestManagerData* sQuestManagerData::New()
 {
     return PoolObject_Alloc<sQuestManagerData>();
 }
 
-void QuestManagerData_Delete(sQuestManagerData** pp)
+// sub_56F100
+void sQuestManagerData::Delete(sQuestManagerData** pp)
 {
     PoolObject_FreePtr(*pp);
 }
 
-sEventData* EventData_New()
+// sub_56F170
+sEventData* sEventData::New()
 {
     return PoolObject_Alloc<sEventData>();
 }
 
-void EventData_Delete(sEventData** pp)
+// sub_56F180
+void sEventData::Delete(sEventData** pp)
 {
     PoolObject_FreePtr(*pp);
 }
 
-sQuestContents* QuestContents_New()
+// sub_56F1D0
+sQuestContents* sQuestContents::New()
 {
     return PoolObject_Alloc<sQuestContents>();
 }
 
-void QuestContents_Delete(sQuestContents** pp)
+// sub_56F1E0
+void sQuestContents::Delete(sQuestContents** pp)
 {
     PoolObject_FreePtr(*pp);
 }
 
-sEventResult* EventResult_New()
+// sub_56F230
+sEventResult* sEventResult::New()
 {
     return PoolObject_Alloc<sEventResult>();
 }
 
-void EventResult_Delete(sEventResult** pp)
+// sub_56F240
+void sEventResult::Delete(sEventResult** pp)
 {
     PoolObject_FreePtr(*pp);
 }
@@ -241,7 +249,7 @@ BOOL CGObjPC_QuestManager::Init(CGObjPC* pOwner, void* pQuestList)
         if (!pQuestRef)
             continue;
 
-        sQuestManagerData* pData = QuestManagerData_New();
+        sQuestManagerData* pData = sQuestManagerData::New();
         pData->m_pOwner = pOwner;
         pData->m_pRecord = pRecord;
         pData->m_pQuestRef = pQuestRef;
@@ -297,7 +305,7 @@ BOOL CGObjPC_QuestManager::AddAutoQuests()
         CQuestBase* pEvent = *it;
         if (m_mapEventData.find(pEvent->GetID()) != m_mapEventData.end())
             continue;
-        sEventData* pData = EventData_New();
+        sEventData* pData = sEventData::New();
         memset(pData->m_abData, 0, sizeof(pData->m_abData));
         m_mapEventData.insert(EventDataMap::value_type(pEvent->GetID(), pData));
         GetSingleton_CQuestManager();
@@ -315,7 +323,7 @@ void CGObjPC_QuestManager::Clear()
          it != m_mapEventData.end(); ++it)
     {
         sEventData* pData = it->second;
-        EventData_Delete(&pData);
+        sEventData::Delete(&pData);
     }
     m_mapEventData.clear();
 
@@ -330,12 +338,12 @@ void CGObjPC_QuestManager::Clear()
                  itC != pData->m_mapContents.end(); ++itC)
             {
                 sQuestContents* pContents = itC->second;
-                QuestContents_Delete(&pContents);
+                sQuestContents::Delete(&pContents);
             }
             pData->m_mapContents.clear();
             pData->m_vecNpcID.clear();
             ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pData->m_pRecord);
-            QuestManagerData_Delete(&pData);
+            sQuestManagerData::Delete(&pData);
         }
     }
 
@@ -349,7 +357,7 @@ void CGObjPC_QuestManager::Clear()
              it != m_mapEventResult.end(); ++it)
         {
             sEventResult* pResult = it->second;
-            EventResult_Delete(&pResult);
+            sEventResult::Delete(&pResult);
         }
     }
     m_mapEventResult.clear();
@@ -478,7 +486,7 @@ BOOL CGObjPC_QuestManager::UpdateContentsString(DWORD dwQuestID, DWORD dwIndex, 
     sQuestManagerData::ContentsMap::iterator it = pData->m_mapContents.find(byIndex);
     if (it == pData->m_mapContents.end())
     {
-        sQuestContents* pContents = QuestContents_New();
+        sQuestContents* pContents = sQuestContents::New();
         pContents->m_by32 = (BYTE)dwArg8;
         pContents->m_strText.assign(pszText, strlen(pszText));
         pContents->m_by25 = (BYTE)dwArg4;
@@ -703,7 +711,7 @@ int CGObjPC_QuestManager::AddNewQuest(DWORD dwQuestID, BYTE byOp, short nCount, 
     if (!pQuestRef)
         BSAssertFail();
 
-    sQuestManagerData* pData = QuestManagerData_New();
+    sQuestManagerData* pData = sQuestManagerData::New();
     pData->m_pOwner = m_pOwner;
     pData->m_pRecord = pRecord;
     pData->m_nQuestData1 = pRecord->QuestData1;
@@ -1109,7 +1117,7 @@ BOOL CGObjPC_QuestManager::SetEventResultInfo(DWORD dwArg1, DWORD dwArg2, DWORD 
     EventResultMap::iterator it = mapInfo.find(dwArg1);
     if (it == mapInfo.end())
     {
-        sEventResult* pResult = EventResult_New();
+        sEventResult* pResult = sEventResult::New();
         pResult->m_byResult = (BYTE)dwArg3;
         pResult->m_byKind = (BYTE)dwArg2;
         mapInfo.insert(EventResultMap::value_type(dwArg1, pResult));

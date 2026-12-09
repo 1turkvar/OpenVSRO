@@ -36,13 +36,13 @@ void sSpot::Release()
 }
 
 // sub_579690
-sSpot* Spot_New()
+sSpot* sSpot::New()
 {
     return PoolObject_Alloc<sSpot>();
 }
 
 // sub_5796A0
-void Spot_Delete(sSpot** pp)
+void sSpot::Delete(sSpot** pp)
 {
     PoolObject_FreePtr(*pp);
 }

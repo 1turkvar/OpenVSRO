@@ -54,6 +54,9 @@ struct sSpot
 
     // "sSpot" (initializer 0x579BA0, AllocItemBlock 0x57A270).
     static CChunkAllocatorST<sSpot> s_Pool;
+    // The pool getter (in use = 1) and release (*pp = NULL).
+    static sSpot* New();                    // 0x579690
+    static void Delete(sSpot** pp);         // 0x5796A0
 };
 
 C_ASSERT(FIELD_OFFSET(sSpot, m_byKind) == 0x05);
@@ -67,8 +70,3 @@ C_ASSERT(FIELD_OFFSET(sSpot, m_dwQuestID) == 0x24);
 C_ASSERT(FIELD_OFFSET(sSpot, m_by28) == 0x28);
 
 C_ASSERT(sizeof(sSpot) == 0x2C);
-
-// The pool getter (sub_579690, in use = 1) and release (sub_5796A0; *pp = NULL).
-sSpot* Spot_New();
-
-void Spot_Delete(sSpot** pp);

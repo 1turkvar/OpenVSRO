@@ -281,14 +281,16 @@ void sAutoCommand::Release()
     g_AutoCommandPool.Free(this);
 }
 
-sAutoCommand* AutoCommand_New()
+// sub_4AC910
+sAutoCommand* sAutoCommand::New()
 {
     sAutoCommand* pCmd = g_AutoCommandPool.Alloc();
     pCmd->m_bInUse = 1;
     return pCmd;
 }
 
-void AutoCommand_Free(sAutoCommand** ppCmd)
+// sub_4AC920
+void sAutoCommand::Delete(sAutoCommand** ppCmd)
 {
     sAutoCommand* pCmd = *ppCmd;
     if (!pCmd)
@@ -352,7 +354,7 @@ CGCharAutoCommandActor::PFN_HANDLER& CGCharAutoCommandActor::HandlerAt(BYTE byTy
 void CGCharAutoCommandActor::ClearCommands()
 {
     for (CommandList::iterator it = m_listCmd.begin(); it != m_listCmd.end(); ++it)
-        AutoCommand_Free(&*it);
+        sAutoCommand::Delete(&*it);
     m_listCmd.clear();
 }
 
@@ -362,7 +364,7 @@ void CGCharAutoCommandActor::PopFront()
         BSAssertFail();
     sAutoCommand* pCmd = m_listCmd.front();
     m_listCmd.erase(m_listCmd.begin());
-    AutoCommand_Free(&pCmd);
+    sAutoCommand::Delete(&pCmd);
 }
 
 void CGCharAutoCommandActor::PopBack()
@@ -371,7 +373,7 @@ void CGCharAutoCommandActor::PopBack()
         BSAssertFail();
     sAutoCommand* pCmd = m_listCmd.back();
     m_listCmd.erase(--m_listCmd.end());
-    AutoCommand_Free(&pCmd);
+    sAutoCommand::Delete(&pCmd);
 }
 
 BOOL CGCharAutoCommandActor::IsChainRunning()
@@ -504,7 +506,7 @@ WORD CGCharAutoCommandActor::Push(sAutoCommand* pCmd)
     WORD wError = 0;
     if (RunInstant(pCmd, &wError))
     {
-        AutoCommand_Free(&pCmd);
+        sAutoCommand::Delete(&pCmd);
         return wError;
     }
     if (!m_listCmd.size())
@@ -591,7 +593,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
         return;
     }
 
-    sAutoCommand* pCmd = AutoCommand_New();
+    sAutoCommand* pCmd = sAutoCommand::New();
     pCmd->m_byType = byType;
     m_dwRequestTime = GetTickCount();
     DWORD dwSkillID = 0;
@@ -656,7 +658,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
         if (pFirst->m_byType == AUTO_CMD_PICKUP
             && TargetID(pFirst->m_pTarget) == TargetID(pCmd->m_pTarget))
         {
-            AutoCommand_Free(&pCmd);
+            sAutoCommand::Delete(&pCmd);
             if (m_pOwner->IsPC() == 1)
                 SendResult(3, 0x4004);
             return;
@@ -667,7 +669,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
         WORD wError = Push(pCmd);
         if (wError)
         {
-            AutoCommand_Free(&pCmd);
+            sAutoCommand::Delete(&pCmd);
             SendResult(3, wError);
             return;
         }
@@ -677,7 +679,7 @@ void CGCharAutoCommandActor::OnRequest(CMsg* pMsg, BOOL bReject)
     return;
 
 Fail:
-    AutoCommand_Free(&pCmd);
+    sAutoCommand::Delete(&pCmd);
     SendResult(3, 0x4004);
 }
 
@@ -1370,13 +1372,13 @@ BOOL CGCharAutoCommandActor::HandleSkill(sAutoCommand* pCmd, WORD* pwError)
         }
         if (m_listCmd.size() != 1)
             return FALSE;
-        sAutoCommand* pAttack = AutoCommand_New();
+        sAutoCommand* pAttack = sAutoCommand::New();
         pAttack->m_byType = AUTO_CMD_ATTACK;
         pAttack->m_pTarget = pCmd->m_pTarget;
         pAttack->SetState(AUTO_CMD_STATE_NEW);
         pCmd->m_pTarget = NULL;
         if (Push(pAttack))
-            AutoCommand_Free(&pAttack);
+            sAutoCommand::Delete(&pAttack);
         return FALSE;
     }
 

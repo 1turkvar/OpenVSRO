@@ -75,6 +75,10 @@ public:
     BYTE*               m_pTarget;          // +30 the skill target block (sub_5AA0B0)
     // sub_4AC920's state setter (GetTickCount_wrap_5).
     void SetState(int nState);
+    // The pool getter (marked in use) and release (Release of slot 0 inlined without the log: a
+    // command that is not in use is left alone; the pointer becomes NULL).
+    static sAutoCommand* New();                             // 0x4AC910
+    static void Delete(sAutoCommand** ppCmd);               // 0x4AC920
 };
 
 C_ASSERT(FIELD_OFFSET(sAutoCommand, m_pSkill) == 0x08);
@@ -88,13 +92,6 @@ C_ASSERT(sizeof(sAutoCommand) == 0x34);
 // The pool of the commands (0xCCF0B0; dynamic initializer sub_4AF630, exit destructor
 // sub_4AF6F0): no init function, 500 per block, no name ("Unknown").
 extern CChunkAllocatorST<sAutoCommand> g_AutoCommandPool;
-
-// sub_4AC910: a command of the pool, marked in use.
-sAutoCommand* AutoCommand_New();
-
-// sub_4AC920 (__cdecl): Release of slot 0 inlined without the log (a command that is not in use
-// is left alone); the pointer becomes NULL.
-void AutoCommand_Free(sAutoCommand** ppCmd);
 
 // ---------------------------------------------------------------------------------------------
 // CGCharAutoCommandActor (vftable 0xAECD0C, 0x34 bytes; CGObjChar +0x1BC0)

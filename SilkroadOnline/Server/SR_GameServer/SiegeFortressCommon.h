@@ -876,18 +876,14 @@ struct sSiegeQuestPCStatus
     DWORD   m_dwQuestType;  // +08 1 .. 7 (CSiegeFortressMgr::GetSiegeQuestType)
     BYTE    m_byCount;      // +0C the kills (against RewardConditionTargetCount)
     BYTE    m_bInUse;       // +0D
+    // The pool getter (in-use byte set) and release (an entry in use is cleared and goes back to
+    // the pool; the pointer NULL in any case).
+    static sSiegeQuestPCStatus* New();                      // 0x62E540
+    static void Delete(sSiegeQuestPCStatus** ppEntry);      // 0x62E550
 };
 
 // 0xD15810: the pool (its dynamic initializer comes with a later chunk).
 extern CChunkAllocatorST<sSiegeQuestPCStatus> g_SiegeQuestPCStatusPool;
-
-// sub_62E550 (pointer in esi; sub_631D20): an entry in use is cleared and goes back to the pool;
-// the pointer is set to NULL in any case. eax (the pointer or the pool's result) is ignored by
-// the caller.
-void SiegeQuestPCStatus_Release(sSiegeQuestPCStatus** ppEntry);
-
-// sub_62E540 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
-sSiegeQuestPCStatus* SiegeQuestPCStatus_New();
 
 // sSiegeQuestAccumulateDamage (CQue_sSiegeQuestAccumulateDamage; pool 0xD15870): the damage one
 // attacker did to
@@ -903,14 +899,12 @@ struct sSiegeQuestAccumulateDamage
     DWORD   m_dwAttackerID;     // +08 the low DWORD of the attacker's GetID64 (the CharID)
     DWORD   m_dwDamage;         // +0C the damage summed up
     BYTE    m_bInUse;           // +10
+    // The pool getter (in-use byte set) and release (an entry in use is cleared (+04 .. +0C) and
+    // goes back to the pool; the pointer NULL in any case).
+    static sSiegeQuestAccumulateDamage* New();              // 0x62E5C0
+    static void Delete(sSiegeQuestAccumulateDamage** ppEntry); // 0x62E5D0
 };
 
 // 0xD15870: the pool (its dynamic initializer comes with a later chunk).
 extern CChunkAllocatorST<sSiegeQuestAccumulateDamage> g_SiegeQuestAccumulateDamagePool;
 
-// sub_62E5C0 (__thiscall, ecx not used): an entry from the pool, the in-use byte set.
-sSiegeQuestAccumulateDamage* SiegeQuestAccumulateDamage_New();
-
-// sub_62E5D0 (pointer in esi; sub_631A80): an entry in use is cleared (+04 .. +0C) and goes back
-// to the pool; the pointer is set to NULL in any case. eax is ignored by the caller.
-void SiegeQuestAccumulateDamage_Release(sSiegeQuestAccumulateDamage** ppEntry);

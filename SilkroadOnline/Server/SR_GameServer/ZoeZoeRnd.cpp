@@ -4883,7 +4883,7 @@ BOOL CZoeZoeRnd::Roll(int nChance, DWORD dwKey)
 }
 
 // sub_599E50
-Skill::sSkillMastery* SkillMastery_New()
+Skill::sSkillMastery* Skill::sSkillMastery::New()
 {
     Skill::sSkillMastery* pMastery = g_SkillMasteryPool.Alloc();
     pMastery->byInUse = 1;
@@ -4891,7 +4891,7 @@ Skill::sSkillMastery* SkillMastery_New()
 }
 
 // sub_599E60
-void SkillMastery_Delete(Skill::sSkillMastery** ppMastery)
+void Skill::sSkillMastery::Delete(Skill::sSkillMastery** ppMastery)
 {
     SkillData_Delete(g_SkillMasteryPool, ppMastery);
 }
@@ -4903,7 +4903,7 @@ void Skill::sSkillMastery::Release()
 }
 
 // sub_599EB0
-Skill::sSkill* Skill_New()
+Skill::sSkill* Skill::sSkill::New()
 {
     Skill::sSkill* pSkill = g_SkillPool.Alloc();
     pSkill->byInUse = 1;
@@ -4911,7 +4911,7 @@ Skill::sSkill* Skill_New()
 }
 
 // sub_599EC0
-void Skill_Delete(Skill::sSkill** ppSkill)
+void Skill::sSkill::Delete(Skill::sSkill** ppSkill)
 {
     SkillData_Delete(g_SkillPool, ppSkill);
 }
@@ -6118,7 +6118,7 @@ INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwVal
     {
         if (it == mapByLevel.end())
         {
-            Skill::sSkillRecoveryStatus* pEntry = SkillRecoveryStatus_New();
+            Skill::sSkillRecoveryStatus* pEntry = Skill::sSkillRecoveryStatus::New();
             if (pEntry)
                 pEntry->mapValue.insert(std::make_pair(dwValue, dwActionID));
             mapByLevel.insert(std::make_pair(dwLevel, pEntry));
@@ -6144,7 +6144,7 @@ INT_PTR SKILL_STATUS_RESIST::Update(DWORD dwActionID, DWORD dwLevel, DWORD dwVal
     if (pEntry->mapValue.empty())
     {
         mapByLevel.erase(dwLevel);
-        SkillRecoveryStatus_Delete(&pEntry);
+        Skill::sSkillRecoveryStatus::Delete(&pEntry);
     }
     return 0;
 }
@@ -6490,7 +6490,7 @@ void CGCharSkillBlock::RemoveSkill(DWORD dwSkillID)
     std::map<DWORD, Skill::sSkill*>::iterator it = m_mapSkill.find(dwSkillID);
     if (it == m_mapSkill.end())
         return;
-    Skill_Delete(&it->second);
+    Skill::sSkill::Delete(&it->second);
     m_mapSkill.erase(it);
 }
 
@@ -6507,14 +6507,14 @@ void CGCharSkillBlock::ResetDefaultSkills(CGObjChar* pChar)
         DWORD dwSkillID = (DWORD)pRef->DefaultSkill[i];
         if (!dwSkillID)
             continue;
-        Skill::sSkill* pSkill = Skill_New();
+        Skill::sSkill* pSkill = Skill::sSkill::New();
         pSkill->dw08 = 0;
         pSkill->pSkill = FindRefSkill(dwSkillID);
         pSkill->byState = 0;
         if (pSkill->pSkill)
             m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
         else
-            Skill_Delete(&pSkill);
+            Skill::sSkill::Delete(&pSkill);
     }
 }
 
@@ -6529,14 +6529,14 @@ BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
         DWORD dwSkillID = (DWORD)pRef->DefaultSkill[i];
         if (!dwSkillID)
             continue;
-        Skill::sSkill* pSkill = Skill_New();
+        Skill::sSkill* pSkill = Skill::sSkill::New();
         pSkill->dw08 = 0;
         pSkill->pSkill = FindRefSkill(dwSkillID);
         pSkill->byState = 0;
         if (pSkill->pSkill)
             m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
         else
-            Skill_Delete(&pSkill);
+            Skill::sSkill::Delete(&pSkill);
     }
 
     const CReferenceData::RefObjCharExtraSkillMap& extra =
@@ -6551,14 +6551,14 @@ BOOL CGCharSkillBlock::LearnDefaultSkills(CGObjChar* pChar)
             DWORD dwSkillID = (DWORD)pExtra->aSkillID[i];
             if (!dwSkillID)
                 continue;
-            Skill::sSkill* pSkill = Skill_New();
+            Skill::sSkill* pSkill = Skill::sSkill::New();
             pSkill->dw08 = 0;
             pSkill->pSkill = FindRefSkill(dwSkillID);
             pSkill->byState = 0;
             if (pSkill->pSkill)
                 m_mapSkill.insert(std::make_pair((DWORD)Row(pSkill->pSkill)->ID, pSkill));
             else
-                Skill_Delete(&pSkill);
+                Skill::sSkill::Delete(&pSkill);
         }
     }
 
@@ -6574,7 +6574,7 @@ void CGCharSkillBlock::AddHarmonySkills()
     for (std::list<CSkillData*>::iterator it = g_listHarmonySkill.begin();
          it != g_listHarmonySkill.end(); ++it)
     {
-        Skill::sSkill* pSkill = Skill_New();
+        Skill::sSkill* pSkill = Skill::sSkill::New();
         pSkill->dw08 = 0;
         pSkill->byState = 3;
         pSkill->pSkill = *it;
@@ -6820,7 +6820,7 @@ BOOL CGCharSkillBlock::UseSkill(const CSkillData* pSkill, __int64 nItemSerial, D
     SendResult(1, 0, Data_DWORD(Data_Ptr(pAction, 0x18), 0x0C), 0);
     BYTE* pNewParams = SkillParamBlock_New();
     InitBuffParams(pNewParams, pSkill);
-    SkillActorData_Delete((Skill::sSkillActorData**)(pAction + 0x18));
+    Skill::sSkillActorData::Delete((Skill::sSkillActorData**)(pAction + 0x18));
     *(BYTE**)(pAction + 0x18) = pNewParams;
     return TRUE;
 }
@@ -7045,7 +7045,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
     }
     ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pLearned->dw08);
     pLearned->dw08 = 0;
-    Skill_Delete(&pLearned);
+    Skill::sSkill::Delete(&pLearned);
     m_mapSkill.erase(dwSkillID);
 
     if (pNewSkill)
@@ -7056,7 +7056,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
         pRecord->SetColumn(&InstanceSkillData::SkillID, Row(pNewSkill)->ID);
         pRecord->SetColumn(&InstanceSkillData::Enable, (BYTE)1);
         pRecord->ClearAllDirty();
-        Skill::sSkill* pNew = Skill_New();
+        Skill::sSkill* pNew = Skill::sSkill::New();
         pNew->byState = 0;
         pNew->dw08 = (DWORD)pRecord;
         pNew->pSkill = pNewSkill;
@@ -7548,7 +7548,7 @@ int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
     const CSkillData* pRef = FindRefSkill(dwSkillID);
     if (!pRef)
         return 0;
-    Skill::sSkill* pSkill = Skill_New();
+    Skill::sSkill* pSkill = Skill::sSkill::New();
     pSkill->dw08 = 0;
     pSkill->byState = 3;
     pSkill->pSkill = pRef;
@@ -7728,7 +7728,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
             }
             ((CDBTable*)pTable)->FreeRecord((CDBRecord*)pLearned->dw08);
             pLearned->dw08 = 0;
-            Skill_Delete(&pLearned);
+            Skill::sSkill::Delete(&pLearned);
             m_mapSkill.erase(dwPrevID);
         }
 
@@ -7738,7 +7738,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
         pRecord->SetColumn(&InstanceSkillData::SkillID, (int)dwSkillID);
         pRecord->SetColumn(&InstanceSkillData::Enable, (BYTE)1);
         pRecord->ClearAllDirty();
-        Skill::sSkill* pNew = Skill_New();
+        Skill::sSkill* pNew = Skill::sSkill::New();
         pNew->dw08 = (DWORD)pRecord;
         pNew->pSkill = pRefSkill;
         pNew->byState = 0;
@@ -7913,7 +7913,7 @@ void CGCharSkillBlock::Release()
         Skill::sSkill* pSkill = it->second;
         if (pSkill->dw08)
             listSkillRecord.push_back((CDBRecord*)pSkill->dw08);
-        Skill_Delete(&pSkill);
+        Skill::sSkill::Delete(&pSkill);
         it = m_mapSkill.erase(it);
     }
     m_mapSkill.clear();
@@ -7923,7 +7923,7 @@ void CGCharSkillBlock::Release()
         BYTE* pMastery = it->second;
         if (Data_DWORD(pMastery, 8))
             listMasteryRecord.push_back((CDBRecord*)Data_Ptr(pMastery, 8));
-        SkillMastery_Delete((Skill::sSkillMastery**)&pMastery);
+        Skill::sSkillMastery::Delete((Skill::sSkillMastery**)&pMastery);
         it = m_mapMastery.erase(it);
     }
     m_mapMastery.clear();
@@ -8151,7 +8151,7 @@ int CGCharSkillBlock::AddGrantedSkill(DWORD dwSkillID)
     const CSkillData* pRef = FindRefSkill(dwSkillID);
     if (!pRef)
         return 0;
-    Skill::sSkill* pSkill = Skill_New();
+    Skill::sSkill* pSkill = Skill::sSkill::New();
     pSkill->dw08 = 0;
     pSkill->byState = 3;
     pSkill->pSkill = pRef;
@@ -8201,7 +8201,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
     for (int i = 0; i < nCount; ++i)
     {
         CInstanceSkill* pRecord = (CInstanceSkill*)pSkillList->front();
-        Skill::sSkill* pSkill = Skill_New();
+        Skill::sSkill* pSkill = Skill::sSkill::New();
         pSkill->dw08 = (DWORD)(DWORD_PTR)pRecord;
         pSkill->byState = 0;
         pSkill->pSkill = FindRefSkill((DWORD)pRecord->SkillID);
@@ -8215,7 +8215,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
             LogPrintf(0x2000001,
                       "PC learned skill reference is not exists!!! RefSkill ID[%d] CharID[%d]",
                       pRecord->SkillID, GObj_Cast(pOwner)->GetID64());
-            Skill_Delete(&pSkill);
+            Skill::sSkill::Delete(&pSkill);
             // BUG(GS-2051): the record leaves the list without being freed or kept.
             pSkillList->pop_front();
         }
@@ -8225,7 +8225,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
     for (int i = 0; i < nCount; ++i)
     {
         CInstanceSkillMastery* pRecord = (CInstanceSkillMastery*)pMasteryList->front();
-        Skill::sSkillMastery* pMastery = SkillMastery_New();
+        Skill::sSkillMastery* pMastery = Skill::sSkillMastery::New();
         pMastery->pRecord = pRecord;
         pMastery->byState = 0;
         CReferenceData::RefSkillMasteryMap& masteries =
@@ -8238,7 +8238,7 @@ BOOL CGCharSkillBlock::LoadPCSkills(CDBRecordList* pSkillList, CGObjChar* pOwner
             BSAssertFail();
         if (!pMastery->pRef)
         {
-            SkillMastery_Delete(&pMastery);
+            Skill::sSkillMastery::Delete(&pMastery);
             return FALSE;
         }
         pMasteryList->pop_front();
