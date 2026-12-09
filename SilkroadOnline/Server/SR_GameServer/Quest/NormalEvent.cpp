@@ -542,7 +542,7 @@ int CNormalEvent::HasRewardSlots(IGObj* pObj)
     return 0;
 }
 
-// vf35: no item selected. Returns the address of the item map.
+// vf35: no item selected. TRUE (the original leaves the address of the item map, non-zero).
 int CNormalEvent::ClearRewardSelection()
 {
     for (sEventReward::ItemMap::iterator it = m_Reward.m_mapItem.begin();
@@ -550,7 +550,7 @@ int CNormalEvent::ClearRewardSelection()
     {
         it->second->m_bSelected = 0;
     }
-    return (int)(INT_PTR)&m_Reward.m_mapItem;
+    return TRUE;
 }
 
 // vf36 (tail jumps)
