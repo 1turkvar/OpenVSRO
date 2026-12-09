@@ -70,7 +70,7 @@ DWORD ServerCord_FindRouteRecursive(SERVER_BODY* pFrom, WORD wTargetID, DWORD dw
         SERVER_CORD* pCord = *it;
         if (pCord->dwID == dwSkipCordID)
             continue;
-        SERVER_BODY* pPeer = ServerCord_FindPeerBody(pCord, pFrom);
+        SERVER_BODY* pPeer = pCord->FindPeerBody(pFrom);
         if (!pPeer)
             continue;
         if (pPeer->wID == wTargetID)
@@ -115,7 +115,7 @@ bool ServerBody_BuildRouteTable()
         for (ServerCordList::iterator itCord = lstCords.begin(); itCord != lstCords.end();
              ++itCord)
         {
-            if (ServerCord_FindPeerBody(*itCord, g_pSelfBody) == pTarget)
+            if ((*itCord)->FindPeerBody(g_pSelfBody) == pTarget)
             {
                 g_hmapServerRoute.insert(std::make_pair(pTarget->wID, *itCord));
                 bDirect = true;
@@ -168,19 +168,21 @@ SERVER_BODY* ServerBody_FindByPortAndPublicIP(const char* pszPublicIP, WORD wPor
     return NULL;
 }
 
-SERVER_BODY* ServerCord_FindPeerBody(SERVER_CORD* pCord, SERVER_BODY* pBody)
+// ServerCord_FindPeerBody (GatewayServer 0x424510)
+SERVER_BODY* SERVER_CORD::FindPeerBody(SERVER_BODY* pBody)
 {
-    if (pCord->wFromID != pBody->wID && pCord->wToID != pBody->wID)
+    if (wFromID != pBody->wID && wToID != pBody->wID)
         BSAssertFail();
-    WORD wPeerID = pCord->wFromID;
+    WORD wPeerID = wFromID;
     if (wPeerID == pBody->wID)
-        wPeerID = pCord->wToID;
+        wPeerID = wToID;
     return ServerBodyInfo_Find(wPeerID);
 }
 
-SERVER_BODY* ServerBody_FindSelf(SERVER_CORD* pCord)
+// ServerBody_FindSelf (GatewayServer 0x424540)
+SERVER_BODY* SERVER_CORD::FindPeerOfSelf()
 {
-    return ServerCord_FindPeerBody(pCord, g_pSelfBody);
+    return FindPeerBody(g_pSelfBody);
 }
 
 SERVER_CORD* ServerCordMap_FindById(DWORD dwCordID)

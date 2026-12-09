@@ -99,11 +99,6 @@ extern ServerFramework::CServerFrameWindow* g_pServerFrameWindow;
 // 0x4467d0: the monitor view of g_pServerFrameWindow (CServerFrameWindow +0xBC).
 ServerFramework::CServerMoniterView* ServerFrameWindow_GetMonitorView();
 
-// CServerMoniterView::AddGraph / RemoveGraph (vtable slots 5 and 6).
-void MonitorView_AddGraph(ServerFramework::CServerMoniterView* pView, DWORD dwID,
-                          const char* pszName, MONITOR_COUNTER* pCounter);
-void MonitorView_RemoveGraph(ServerFramework::CServerMoniterView* pView, DWORD dwID);
-
 // IdPool_GetUsageCounters (0x4481a0): the three counters of the overlap job ID pool (0x53B8E0,
 // 0x53B8E4, 0x53B8E8); the graph shows the second.
 void IdPool_GetUsageCounters(DWORD* pdwFirst, DWORD* pdwSecond, DWORD* pdwThird);

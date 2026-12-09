@@ -25,7 +25,7 @@ extern HANDLE g_hServerConsole;
 extern HMODULE g_hServerFrameworkRes;
 
 // StrCmpI_Locale (0x41f430), LogPrintf (0x41d790): see ServerDataExtern.h.
-// LogLevel_ToString (0x443e20), ReportLog_Save (0x45c8e0): see ServerUiExtern.h.
+// LogLevel_ToString (0x443e20): see ServerUiExtern.h.
 
 // Global4F9CF8_GetField188 (0x4467d0): the monitor view of the server window.
 ServerFramework::CServerMoniterView* ServerFrameWindow_GetMonitorView();

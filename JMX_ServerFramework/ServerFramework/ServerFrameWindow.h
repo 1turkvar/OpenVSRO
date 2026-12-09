@@ -97,6 +97,9 @@ public:
     // LogView_AppendLine (0x45bbe0): appends a line (level, text, time) to the log list of
     // g_pServerFrameWindow, dropping the first line beyond 500.
     static LRESULT AppendLogLine(const char* pszText, DWORD dwFlags);
+    // ReportLog_Save (0x45c8e0): writes the log list to
+    // "<module dir>\ReportLog_[<service>][<date time>].txt".
+    void SaveReportLog();
     // SendMessageA_wrap (0x45cd40)
     LRESULT ClearLog();
     // FrameWindow_CopySelectedLogToClipboard (0x45cd60)

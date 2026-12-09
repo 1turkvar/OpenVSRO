@@ -7,6 +7,7 @@
 #include "BSLib/thread/SynchObject.h"
 #include "BSNet/IBSNet.h"
 #include "Common/Framework/MassiveMsg.h"
+#include "ServerFramework/ServerMoniterView.h"
 #ifdef JMX_FRAMEWORK_2011
 #include <stdlib.h>
 #include "ServerFramework/ServerConfig.h"
@@ -120,7 +121,7 @@ void MonitorGraph_AddCounterLocked(DWORD dwID, const char* pszName, MONITOR_COUN
     if (s_mapCounter.find(dwID) == s_mapCounter.end())
     {
         s_mapCounter.insert(CounterMap::value_type(dwID, pCounter));
-        MonitorView_AddGraph(g_pMonitorGraphView, dwID, pszName, pCounter);
+        g_pMonitorGraphView->AddGraph(dwID, pszName, pCounter);
     }
     else
     {
@@ -137,7 +138,7 @@ void MonitorGraph_RemoveCounterLocked(DWORD dwID)
     if (it != s_mapCounter.end())
     {
         s_mapCounter.erase(it);
-        MonitorView_RemoveGraph(g_pMonitorGraphView, dwID);
+        g_pMonitorGraphView->RemoveGraph(dwID);
     }
 }
 
@@ -174,7 +175,7 @@ void MonitorGraph_RegisterNetEngineCounter(DWORD dwID)
     }
     // an ID registered twice keeps the first counter; the second one is still shown
     s_mapCounter.insert(CounterMap::value_type(dwID, pCounter));
-    MonitorView_AddGraph(g_pMonitorGraphView, dwID, pszName, pCounter);
+    g_pMonitorGraphView->AddGraph(dwID, pszName, pCounter);
 }
 
 bool __cdecl MonitorGraph_ReadNetEngineCounter(MONITOR_COUNTER* pCounter)

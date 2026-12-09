@@ -147,7 +147,7 @@ void CServerProcessMain::OnMsg_2001(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     if (pCord)
     {
         ServerBody_UpdateStatusAndNotify(pCord->dwID, 2, 0);
-        OnCordEstablished(pCord, ServerBody_FindSelf(pCord));
+        OnCordEstablished(pCord, pCord->FindPeerOfSelf());
     }
     else
     {
@@ -298,7 +298,7 @@ void CServerProcessMain::OnMsg_A003(CMsg*, DWORD, DWORD, CMassiveMsg* pMassive)
                                              SERVER_TASK_MAIN, pMassive->m_dw36);
             }
             ServerBody_UpdateStatusAndNotify(pCord->dwID, 2, 0);
-            OnCordEstablished(pCord, ServerBody_FindSelf(pCord));
+            OnCordEstablished(pCord, pCord->FindPeerOfSelf());
         }
         else
         {
@@ -630,7 +630,7 @@ void CServerProcessMain::OnSessionLost(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         }
     }
 
-    OnCordClosed(pCord, ServerBody_FindSelf(pCord));
+    OnCordClosed(pCord, pCord->FindPeerOfSelf());
     ServerCord_OnClosed(dwSessionID);
 }
 

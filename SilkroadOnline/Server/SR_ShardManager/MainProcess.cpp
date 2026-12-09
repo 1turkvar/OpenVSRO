@@ -890,7 +890,7 @@ WORD CMainProcess::GetServerBodyIDIfGameServer(DWORD dwSessionID)
     SERVER_CORD* pCord = ServerCordMap_FindBySession(dwSessionID);
     if (!pCord)
         return 0;
-    SERVER_BODY* pBody = ServerBody_FindSelf(pCord);
+    SERVER_BODY* pBody = pCord->FindPeerOfSelf();
     if (!pBody || pBody->nState != 5)
         return 0;
     return pBody->wID;

@@ -1,6 +1,7 @@
 #include "ServerFrameWindow.h"
 
 #include <commctrl.h>
+#include <stdio.h>
 #include <string.h>
 #include <strsafe.h>
 
@@ -336,11 +337,11 @@ LRESULT CServerFrameWindow::OnNotify(WPARAM wParam, LPARAM lParam)
         switch (TrackPopupMenu(hMenu, TPM_RETURNCMD, pt.x, pt.y, 0, m_hLogList, NULL))
         {
         case IDM_LOG_SAVE_CLEAR:
-            ReportLog_Save(this);
+            SaveReportLog();
             ClearLog();
             break;
         case IDM_LOG_SAVE:
-            ReportLog_Save(this);
+            SaveReportLog();
             break;
         case IDM_LOG_CLEAR:
             ClearLog();
@@ -377,11 +378,11 @@ LRESULT CServerFrameWindow::OnNotify(WPARAM wParam, LPARAM lParam)
         switch (TrackPopupMenu(hMenu, TPM_RETURNCMD, pt.x, pt.y, 0, m_hLogList, NULL))
         {
         case IDM_LOG_SAVE_CLEAR:
-            ReportLog_Save(this);
+            SaveReportLog();
             ClearLog();
             break;
         case IDM_LOG_SAVE:
-            ReportLog_Save(this);
+            SaveReportLog();
             break;
         case IDM_LOG_CLEAR:
             ClearLog();
@@ -483,6 +484,40 @@ LRESULT CServerFrameWindow::AppendLogLine(const char* pszText, DWORD dwFlags)
     s_LogItem.cchTextMax = 4;
     SendMessageA(hList, LVM_SETITEMA, 0, (LPARAM)&s_LogItem);
     return SendMessageA(hList, LVM_ENSUREVISIBLE, nItem, TRUE);
+}
+
+// ReportLog_Save (0x45c8e0)
+void CServerFrameWindow::SaveReportLog()
+{
+    std::string strLevel;
+    std::string strText;
+    std::string strTime;
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    char szFile[MAX_PATH];
+    if (StringCchPrintfA(szFile, MAX_PATH, "%s\\ReportLog_[%s][%04d-%02d-%02d %02d-%02d-%02d].txt",
+                         g_ServerGlobals.szModuleDir, g_ServerGlobals.szServiceName, st.wYear,
+                         st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond))
+    {
+        BSAssertFail();
+    }
+    FILE* pFile;
+    if (fopen_s(&pFile, szFile, "w"))
+    {
+        BSAssertFail();
+        return;
+    }
+    HWND hList = m_hLogList;
+    for (int nItem = (int)ListView_GetFirstItem(hList); nItem != -1;
+         nItem = (int)SendMessageA(hList, LVM_GETNEXTITEM, nItem, 0))
+    {
+        strLevel = ListView_GetItemTextString(hList, nItem, 0);
+        strText = ListView_GetItemTextString(hList, nItem, 1);
+        strTime = ListView_GetItemTextString(hList, nItem, 2);
+        fprintf(pFile, "%s\t%s\t%s\n", strLevel.c_str(), strText.c_str(), strTime.c_str());
+    }
+    fclose(pFile);
+    LogPrintf(0, "successfully log saved : %s", szFile);
 }
 
 LRESULT CServerFrameWindow::ClearLog()

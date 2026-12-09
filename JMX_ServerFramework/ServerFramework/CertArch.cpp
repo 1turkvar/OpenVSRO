@@ -189,7 +189,7 @@ bool CertArch_BuildServerNotifyTargets(CertContentList* pContent, CertDivisionLi
     ServerCord_CollectForBody(g_pSelfBody->wID, &lstCords);
     for (ServerCordList::iterator it = lstCords.begin(); it != lstCords.end(); ++it)
     {
-        SERVER_BODY* pPeer = ServerCord_FindPeerBody(*it, g_pSelfBody);
+        SERVER_BODY* pPeer = (*it)->FindPeerBody(g_pSelfBody);
         if (!pPeer)
             continue;
 
@@ -280,7 +280,7 @@ void CertArch_CollectPeerBodies(SERVER_BODY* pBody, ServerBodyList* pList,
     for (ServerCordList::iterator it = lstCords.begin(); it != lstCords.end(); ++it)
     {
         SERVER_CORD* pCord = *it;
-        SERVER_BODY* pPeer = ServerCord_FindPeerBody(pCord, pBody);
+        SERVER_BODY* pPeer = pCord->FindPeerBody(pBody);
         if (!pPeer)
             continue;
         if (pBodySet->find(pPeer) == pBodySet->end())

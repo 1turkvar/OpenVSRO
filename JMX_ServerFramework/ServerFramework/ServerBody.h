@@ -120,6 +120,11 @@ struct SERVER_CORD
     BYTE    byPrivate;          // +8  1: connect through the private addresses
     DWORD   dwStatus;           // +9
     DWORD   dwSessionID;        // +13 0 while not connected
+
+    // The other end of a cord that touches pBody (asserted).
+    SERVER_BODY* FindPeerBody(SERVER_BODY* pBody);
+    // The other end seen from this server (FindPeerBody of g_pSelfBody).
+    SERVER_BODY* FindPeerOfSelf();
 };
 C_ASSERT(sizeof(SERVER_CORD) == 17);
 
@@ -194,9 +199,6 @@ SERVER_BODY* ServerBodyInfo_Find(WORD wBodyID);
 // ServerList4F9CC4_FindByIdAndName (0x424460, not referenced): the body listening on wPort of the
 // machine with the public address pszPublicIP (compared ignoring case), NULL if none.
 SERVER_BODY* ServerBody_FindByPortAndPublicIP(const char* pszPublicIP, WORD wPort);
-// The other end of a cord that touches pBody.
-SERVER_BODY* ServerCord_FindPeerBody(SERVER_CORD* pCord, SERVER_BODY* pBody);
-SERVER_BODY* ServerBody_FindSelf(SERVER_CORD* pCord);
 SERVER_CORD* ServerCordMap_FindById(DWORD dwCordID);
 // The cord bound to the session, NULL if none (AgentServer 0x4100d0; inlined in GatewayServer).
 SERVER_CORD* ServerCordMap_FindBySession(DWORD dwSessionID);

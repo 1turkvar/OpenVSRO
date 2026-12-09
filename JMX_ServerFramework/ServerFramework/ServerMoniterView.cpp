@@ -551,18 +551,6 @@ LRESULT CServerMoniterView::OnRButtonUp(WPARAM /*wParam*/, LPARAM /*lParam*/)
 
 } // namespace ServerFramework
 
-// Calls of the monitor graph code into the view (vtable slots 5 and 6).
-void MonitorView_AddGraph(ServerFramework::CServerMoniterView* pView, DWORD dwID,
-                          const char* pszName, MONITOR_COUNTER* pCounter)
-{
-    pView->AddGraph(dwID, pszName, pCounter);
-}
-
-void MonitorView_RemoveGraph(ServerFramework::CServerMoniterView* pView, DWORD dwID)
-{
-    pView->RemoveGraph(dwID);
-}
-
 // AgentServer 0x45ddf0 / 0x45de00 / 0x45de20 / 0x45e100.
 bool ServerFramework::CMoniterGraphData::IsVisible() const
 {
