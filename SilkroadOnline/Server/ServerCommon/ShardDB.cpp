@@ -981,9 +981,9 @@ void CPackageItem::BuildRecords()
         pItem->m_qwDirty = 0;
         if (!CheckPetSummonScroll(pItem))
         {
-            // BUG(GS-2830): the record is neither listed nor given back to its table, and the
-            // remaining scrap items are not built.
+            // The remaining scrap items are not built; the record goes back to its table.
             BSAssertFail();
+            pTable->FreeRecord(pItem);
             return;
         }
         m_listRecord.push_back(pItem);
