@@ -563,8 +563,8 @@ BYTE AI::CTactics::Update()
 {
     if (!m_pOwner)
     {
-        // BUG(GS-951): the log reads the reference tactics, which is NULL whenever the owner is.
-        LogPrintf(0x2000001, "Tactics[ %d ] Char null pointer ", m_pRef->TacticsID);
+        // The tactics ID (+28): the reference tactics is NULL whenever the owner is.
+        LogPrintf(0x2000001, "Tactics[ %d ] Char null pointer ", m_dwID);
         return 1;
     }
     if (m_pOwner->IsNPCNPC() != 1 && m_bStarted)

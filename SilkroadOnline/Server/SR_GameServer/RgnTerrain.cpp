@@ -109,9 +109,7 @@ DWORD CRgnObject::CollectBlocks(const DWORD* /*pdwWorldLayer*/, const GOBJ_PLACE
     if (dwCell & 0x80000000)
         return dwCell;
     DWORD dwCount = (DWORD)m_vecBlock.size();
-    // BUG(GS-931): a cell index equal to the block count passes the test; the checked index
-    // below then throws std::out_of_range.
-    if (dwCell > dwCount)
+    if (dwCell >= dwCount)
         return dwCount;
     CMsgBlockObject* pBlock = &m_vecBlock[dwCell];
     if (!pBlock)

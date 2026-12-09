@@ -227,20 +227,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-853](GS-853.md) | SR_GameServer GM command | minor | GM KillMob on an unknown or non-monster target leaks the answer packet and returns without a log |
 | [GS-854](GS-854.md) | SR_GameServer GM command | minor | The GM Invisible / Invincible log names the mode twice |
 | [GS-870](GS-870.md) | SR_GameServer event daemon | minor | ED_Job frees its actions through a base without a virtual destructor; EDA_ShowMsg texts leak |
-| [GS-871](GS-871.md) | SR_GameServer event daemon | crash | EDA_SpawnGObj::Read does not check the BYTE count against its 140-entry array |
 | [GS-872](GS-872.md) | SR_GameServer event daemon | minor | EDA_SpawnGObj writes the field at +0x270 as a BYTE but reads it as a DWORD |
 | [GS-873](GS-873.md) | SR_GameServer storage | wrong | The cart range check of a specialty pick-up measures a zero vector and never fails |
 | [GS-874](GS-874.md) | SR_GameServer storage | wrong | A dead or other-world party member can stay the receiver of a shared pick-up when last in the rotation |
-| [GS-876](GS-876.md) | SR_GameServer storage | crash | Storage ops 0x19, 0x1C, 0x25, 0x26, 0x29 and 0x2C..0x35 call an empty table entry |
 | [GS-877](GS-877.md) | SR_GameServer storage | wrong | A failed 0x20 / 0x21 post rolls back the chest gold instead of the guild chest gold |
 | [GS-890](GS-890.md) | SR_GameServer combat | minor | The player's slot 307 trade-state switch has no case for the open market search |
-| [GS-892](GS-892.md) | SR_GameServer combat | crash | The siege structure's slot 318 calls IsPC on a NULL attacker |
 | [GS-894](GS-894.md) | SR_GameServer combat | minor | The COS refuses an out-of-sight target without writing the error code |
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
-| [GS-931](GS-931.md) | SR_GameServer regions | crash | CRgnObject::CollectBlocks checks cell index <= block count; index == count throws out_of_range |
 | [GS-950](GS-950.md) | SR_GameServer regions | minor | CWorldMap::Release deletes the regions only for world 1; every other world's regions leak |
-| [GS-951](GS-951.md) | SR_GameServer AI | crash | AI::CTactics::Update logs m_pRef->TacticsID when the owner is NULL, and m_pRef is NULL then too |
 | [GS-970](GS-970.md) | SR_GameServer AI | crash | AI::CTactics::MoveInDungeon asserts a NULL portal point, then reads it |
 | [GS-971](GS-971.md) | SR_GameServer AI | minor | AI::CTactics::GetWanderDirection uses the Z component of the owner's direction as its angle |
 | [GS-990](GS-990.md) | SR_GameServer AI | crash | GameAI_ReleaseCmdMsg resets the message before its NULL check |

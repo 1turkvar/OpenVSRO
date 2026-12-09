@@ -117,7 +117,11 @@ BOOL EDA_SpawnGObj::Read(CMsg* pMsg)
         break;
     case 1:
         *pMsg >> m_byCount;
-        // BUG(GS-871): the count is not checked against the 140 entries of the array.
+        if (m_byCount > MAX_REF_OBJ)            // more than the 140 entries of the array
+        {
+            BSAssertFail();
+            return FALSE;
+        }
         for (int i = 0; i < m_byCount; ++i)
             *pMsg >> m_adwRefObj[i];
         break;

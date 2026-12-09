@@ -1416,8 +1416,7 @@ int CGObjSiegeObject::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nAr
 int CGObjSiegeStruct::TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5)
 {
     CGObjChar* pAttacker = (CGObjChar*)nArg1;
-    // BUG(GS-892): the attacker is not tested for NULL (a damage tick whose caster is gone).
-    if (!pAttacker->IsPC())
+    if (!pAttacker || !pAttacker->IsPC())      // a damage tick whose caster is gone
         return 0;
     DWORD dwSkillID = pAttacker->GetCurSkillID();
     DWORD dwBasicID = pAttacker->m_SkillBlock.GetBasicAttackSkillID();

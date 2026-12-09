@@ -1004,9 +1004,8 @@ namespace
 // (CGObjPC::InitStorageOpTable 0x50CE80, reached from the dynamic initializer 0xACBC20; it
 // returns the object). The operations 0x0E, 0x0F, 0x15, 0x16, 0x19, 0x1C, 0x22, 0x25, 0x26,
 // 0x29 and 0x2C .. 0x35 keep a null handler (StorageOperation refuses 0x0E / 0x0F / 0x15 /
-// 0x16 / 0x22 before the call). The order of the stores is the original's.
-// BUG(GS-876): the other empty entries are called: operations 0x19, 0x1C, 0x25, 0x26, 0x29 and
-// 0x2C .. 0x35 jump to address 0.
+// 0x16 / 0x22 before the call, the others as out of range). The order of the stores is the
+// original's.
 struct PC_STORAGE_OP_TABLE_INIT
 {
     PC_STORAGE_OP_TABLE_INIT()
@@ -2556,7 +2555,9 @@ void CGObjPC::StorageOperation(DWORD dwArg1)
                 wResult = STORAGE_ERR_BUSY;
             }
         }
-        if (!wResult && update.m_byOperation >= STORAGE_OP_COUNT)
+        // An operation without handler is refused like one out of range.
+        if (!wResult && (update.m_byOperation >= STORAGE_OP_COUNT
+                         || !g_apfnPCStorageOp[update.m_byOperation]))
             wResult = STORAGE_ERR_INVALID_OP;
     }
 
