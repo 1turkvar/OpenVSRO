@@ -287,10 +287,8 @@ bool COverlapJob_RefreshCommercialUser_Cash::OnComplete()
         pMsg->WriteBytes(&pRow->Row.dwC, 4);
         pMsg->WriteBytes(&pRow->Row.by10, 1);
         pMsg->WriteBytes(&pRow->Row.by11, 1);
-        // BUG(GM-009): RelayMsgToBody_6008 releases the message in every case; it is released
-        // a second time when the relay fails.
-        if (!RelayMsgToBody_6008(OwnerProcess(m_pOwner), pMsg, pShard->wManagerID, 0, 0, 0))
-            g_pBSNet->ReleaseMsg(pMsg);
+        // RelayMsgToBody_6008 releases the message also when it fails.
+        RelayMsgToBody_6008(OwnerProcess(m_pOwner), pMsg, pShard->wManagerID, 0, 0, 0);
     }
     ReleaseRows();
     return true;
@@ -341,8 +339,8 @@ void COverlapJob_RefreshShardStatus::Init(CTask* pOwner)
             item.byStatus = 2;
         else if (nUp < nBodies)
             item.byStatus = 1;
-        // BUG(GM-010): a shard with the user limit 0 divides by zero.
-        item.byRatio = (BYTE)(100 * pShard->w557 / pShard->w548);
+        // A shard with the user limit 0 has the ratio 0.
+        item.byRatio = pShard->w548 ? (BYTE)(100 * pShard->w557 / pShard->w548) : 0;
         m_listShard.push_back(item);
     }
 }

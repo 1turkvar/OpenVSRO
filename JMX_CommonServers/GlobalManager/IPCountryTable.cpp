@@ -89,12 +89,13 @@ int CIPCountryTable::ReadWholeFile(char** ppBuffer, HANDLE* phFile, const char* 
     if (*phFile == INVALID_HANDLE_VALUE)
         return 0;
     GetFileSizeEx(*phFile, pliSize);
-    // BUG(GM-024): the buffer has exactly the file's size; the parser runs lstrlenA over it.
-    *ppBuffer = (char*)operator new(pliSize->LowPart);
+    // One byte more for the terminator the parser's lstrlenA needs.
+    *ppBuffer = (char*)operator new(pliSize->LowPart + 1);
     if (!*ppBuffer)
         BSAssertFail();
     if (!*ppBuffer)
         return 0;
+    (*ppBuffer)[pliSize->LowPart] = 0;
     char szBuffer[0x1000] = { 0 };
     DWORD dwRead = 0;
     ULONGLONG qwPos = 0;

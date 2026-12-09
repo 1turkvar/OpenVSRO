@@ -532,7 +532,7 @@ void CGlobalManagerMainProcess::OnMsg_620C(CMsg*, DWORD dwRelayID, DWORD, CMassi
     CERT_SHARD* pShard = itShard != g_mapCertShard.end() ? itShard->second : NULL;
     if (!pShard)
     {
-        // BUG(GM-027): the billing message is not released.
+        g_pBSNet->ReleaseMsg(pBilling);
         // "\xbe\xc6\xbb\xd4\xbd\xce" is Korean (code page 949).
         LogPrintf(0x2000000, "\xbe\xc6\xbb\xd4\xbd\xce %s(%d)",
                   "D:\\WORK2005\\Source\\JMX_CommonServers\\GlobalManager\\GlobalManager.cpp",

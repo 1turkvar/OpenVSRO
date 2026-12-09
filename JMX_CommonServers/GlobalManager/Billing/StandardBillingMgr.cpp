@@ -294,13 +294,13 @@ void CStandardBillingMgr::OnLoginAck(CBillingPacket* pPacket)
     BYTE byResult;
     pPacket->Read(dwJID);
     pPacket->Read(byResult);
-    // BUG(GM-018): the answer is not released when the user is gone.
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0xA201);
     sContentUser* pUser = g_ContentUserManager.Find(dwJID);
     if (!pUser)
     {
         BillingMgr_Log(0x2000000, s_szNoUser);
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
     }
     if (byResult)
@@ -380,7 +380,6 @@ void CStandardBillingMgr::On4006(CBillingPacket* pPacket)
     BYTE byFlag;
     pPacket->Read(dwJID);
     pPacket->Read(byFlag);
-    // BUG(GM-018): the answer is not released when the user is gone.
     CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
     pMsg->SetOpcode(0xA900);
     pMsg->WriteBytes(&dwJID, 4);
@@ -389,6 +388,7 @@ void CStandardBillingMgr::On4006(CBillingPacket* pPacket)
     if (!pUser)
     {
         BillingMgr_Log(0x2000000, s_szNoUser);
+        g_pBSNet->ReleaseMsg(pMsg);
         return;
     }
     BYTE byExtra = 0;

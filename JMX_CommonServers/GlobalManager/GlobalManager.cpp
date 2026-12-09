@@ -220,7 +220,25 @@ int CGlobalManager::OnSecurityDescriptionRow(DWORD dwQuery, DWORD)
     return 1;
 }
 
-// BUG(GM-026): the three lists (and the rows read so far) are leaked when a query fails.
+// The records of a list (operator new) and the list itself.
+template <class T>
+static void FreeSecurityRecordList(std::list<T*>* pList)
+{
+    for (typename std::list<T*>::iterator it = pList->begin(); it != pList->end(); ++it)
+        operator delete(*it);
+    delete pList;
+}
+
+// A failed query frees the three lists and the rows read so far.
+static bool FailSecurityDescriptions(CertDataSettingList* pSettings, CertDataGroupList* pGroups,
+                                     CertDataGroupIPList* pGroupIPs)
+{
+    FreeSecurityRecordList(pSettings);
+    FreeSecurityRecordList(pGroups);
+    FreeSecurityRecordList(pGroupIPs);
+    return false;
+}
+
 bool CGlobalManager::LoadSecurityDescriptions()
 {
     CDBSessionMgr* pSession = g_pDefaultDBSession;
@@ -241,30 +259,30 @@ bool CGlobalManager::LoadSecurityDescriptions()
                               "select * from _SecurityDescription with (NOLOCK)")))
     {
         BSAssertFail();
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     }
     if (query.Execute() < 0)
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     query.m_dwParam = 1;
     query.m_pUserData = pGroups;
     if (FAILED(StringCchCopyA(query.m_szQuery, sizeof(query.m_szQuery),
                               "select * from _SecurityDescriptionGroup with (NOLOCK)")))
     {
         BSAssertFail();
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     }
     if (query.Execute() < 0)
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     query.m_pUserData = pGroupIPs;
     query.m_dwParam = 2;
     if (FAILED(StringCchCopyA(query.m_szQuery, sizeof(query.m_szQuery),
                               "select * from _SecurityDescriptionGroupAssign with (NOLOCK)")))
     {
         BSAssertFail();
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     }
     if (query.Execute() < 0)
-        return false;
+        return FailSecurityDescriptions(pSettings, pGroups, pGroupIPs);
     CertData_BuildPrivilegedIPMaps(pGroups, pSettings, pGroupIPs);
     return true;
 }

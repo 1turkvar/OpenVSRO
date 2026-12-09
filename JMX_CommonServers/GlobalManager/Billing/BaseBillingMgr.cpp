@@ -98,9 +98,9 @@ void CBillingPacket::Write(const void* pData, WORD wSize)
 void CBillingPacket::WriteString(const char* psz)
 {
     DWORD dwLen = psz ? (WORD)lstrlenA(psz) : 0;
-    // BUG(GM-019): the cut does not count the length word, so a cut text never fits.
-    if ((WORD)dwLen + m_wWritePos >= 4096)
-        dwLen = (WORD)(4095 - m_wWritePos);
+    // The cut counts the length word too (the original's cut text never fitted).
+    if ((WORD)dwLen + 2 + m_wWritePos >= 4096)
+        dwLen = m_wWritePos < 4093 ? (WORD)(4093 - m_wWritePos) : 0;
     Write(&dwLen, 2);
     if ((WORD)dwLen)
         Write(psz, (WORD)dwLen);
@@ -109,9 +109,9 @@ void CBillingPacket::WriteString(const char* psz)
 void CBillingPacket::WriteString(const std::string& str)
 {
     DWORD dwLen = (WORD)str.size();
-    // BUG(GM-019): as above.
-    if ((WORD)dwLen + m_wWritePos >= 4096)
-        dwLen = (WORD)(4095 - m_wWritePos);
+    // As above.
+    if ((WORD)dwLen + 2 + m_wWritePos >= 4096)
+        dwLen = m_wWritePos < 4093 ? (WORD)(4093 - m_wWritePos) : 0;
     Write(&dwLen, 2);
     if ((WORD)dwLen)
         Write(str.c_str(), (WORD)dwLen);
@@ -210,8 +210,7 @@ void CBaseBillingMgr::OnUnhandledPacket(CBillingPacket* pPacket)
 
 BOOL CBaseBillingMgr::Initialize(const char* pszAddress, WORD wPort, WORD wPoolSize)
 {
-    // BUG(GM-016): the 16-byte field is filled with a limit of 256 characters.
-    if (FAILED(StringCchCopyA(m_szAddress, 0x100, pszAddress)))
+    if (FAILED(StringCchCopyA(m_szAddress, sizeof(m_szAddress), pszAddress)))
     {
         BSAssertFail();
         return FALSE;

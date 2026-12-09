@@ -479,6 +479,12 @@ void CGlobalManagerSlave::PollSilkHistory()
 {
     if (!IsSilkHistoryDue() || !g_pSilkDBSession)
         return;
+    // A failed query waits for the poll interval too (the original ran it again on every pass
+    // of the loop, because m_qwLastSilkPoll is set only after the queries).
+    static DWORD s_dwLastFailTick = 0;
+    if (s_dwLastFailTick && GetTickCount() - s_dwLastFailTick < 300000)
+        return;
+    s_dwLastFailTick = GetTickCount();
     SILK_POLL_ROW row;
     memset(&row, 0, sizeof(row));
     CDBQuery query;
@@ -489,8 +495,6 @@ void CGlobalManagerSlave::PollSilkHistory()
     query.m_pBuffer = (BYTE*)&row;
     query.m_nRowSize = sizeof(row);
     query.m_nBufferSize = sizeof(row);
-    // BUG(GM-025): a failed query returns before m_qwLastSilkPoll is set; it is run again on
-    // the next pass of the loop.
     if (!m_qwLastSilkPoll)
     {
         char szQuery[0x2800] = { 0 };
@@ -524,6 +528,7 @@ void CGlobalManagerSlave::PollSilkHistory()
     if (!m_pMainProcess)
         return;
     m_qwLastSilkPoll = GMSlave_GetPerfCounterMs(GMSlave_GetPerfFrequency());
+    s_dwLastFailTick = 0;
     if (!RelayMsgToBody_6008(m_pMainProcess, pMsg, g_pSelfBody->wParentID, 0, 0, 0))
         LogPrintf(0x2000001, "RelayMsg Failed (%d) / %d", 346, 100);
 }

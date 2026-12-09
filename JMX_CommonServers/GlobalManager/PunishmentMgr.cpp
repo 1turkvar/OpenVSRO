@@ -261,7 +261,9 @@ BYTE CPunishmentMgr::GetActive(DWORD dwJID, BYTE* pOut)
         int nType = pInfo->byType;
         if (nType > 4)
             BSAssertFail();
-        // BUG(GM-014): types below 3 (loaded from the DB) write before the buffer.
+        // Only types 3 and 4 have a slot; others (types below 3 come from the DB) are skipped.
+        if (nType < 3 || nType > 4)
+            continue;
         PUNISHMENT_ACTIVE_ENTRY* pEntry =
             (PUNISHMENT_ACTIVE_ENTRY*)(pOut + (nType - 3) * (int)sizeof(PUNISHMENT_ACTIVE_ENTRY));
         pEntry->stEnd = stEnd;
@@ -274,26 +276,29 @@ BYTE CPunishmentMgr::GetActive(DWORD dwJID, BYTE* pOut)
 void CPunishmentMgr::Tick()
 {
     FILETIME ftNow = Punishment_GetLocalFileTime();
-    for (PunishmentMap::iterator it = m_mapPunishment.begin(); it != m_mapPunishment.end(); ++it)
+    for (PunishmentMap::iterator it = m_mapPunishment.begin(); it != m_mapPunishment.end();)
     {
         _Punishment_Info_Internal* pInfo = it->second;
         if (pInfo->bActive == 1)
         {
             if (CompareFileTime(&pInfo->ftEnd, &ftNow) > 0)
+            {
+                ++it;
                 continue;
+            }
             SendEnded(pInfo->dwJID, pInfo->byType);
-            // BUG(GM-015): the loop goes on from the erased node (its iterator is incremented
-            // after the erase).
-            PunishmentMap::iterator itErased = it;
-            m_mapPunishment.erase(itErased);
+            // The loop goes on from the node after the erased one.
+            m_mapPunishment.erase(it++);
             pInfo->Release();
+            continue;
         }
-        else if (CompareFileTime(&pInfo->ftBegin, &ftNow) <= 0)
+        if (CompareFileTime(&pInfo->ftBegin, &ftNow) <= 0)
         {
             pInfo->bActive = 1;
             SYSTEMTIME stEnd;
             FileTimeToSystemTime(&pInfo->ftEnd, &stEnd);
             SendStarted(pInfo->dwJID, pInfo->byType, &stEnd);
         }
+        ++it;
     }
 }
