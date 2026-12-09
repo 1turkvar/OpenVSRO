@@ -92,4 +92,4 @@ marked `// RECONSTRUCTED:` in the code.
 | `XTrap.h/.cpp` | XTrap4Server.dll loading, start, challenges |
 | `WinMain.cpp` | `WinMain` |
 
-Bugs of the original: AS-001 .. AS-006 (`docs\original-bugs`).
+Bugs of the original still reproduced: AS-002, AS-005 (`docs\original-bugs`); the others found here are fixed.

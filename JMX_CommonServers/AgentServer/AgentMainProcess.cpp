@@ -318,8 +318,6 @@ bool CAgentMainProcess::IsClientMsgAllowed(CMsg* pMsg, CMassiveMsg* pMassive)
     return false;
 }
 
-// BUG(AS-001): a refused complete massive message is freed and erased here, and OnMsg_600D frees
-// and erases it again when Dispatch returns.
 void CAgentMainProcess::Dispatch(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                                  CMassiveMsg* pMassive)
 {
@@ -350,8 +348,9 @@ void CAgentMainProcess::Dispatch(CMsg* pMsg, DWORD dwRelayID, DWORD dwContext,
                 pMsg->SkipRemaining();
             if (pMassive)
             {
+                // The completed message OnMsg_600D is dispatching stays: the caller frees it.
                 MassiveMsgSessionMap::iterator it = m_mapMassive.find(dwSessionID);
-                if (it != m_mapMassive.end())
+                if (it != m_mapMassive.end() && it->second != pMassive)
                 {
                     it->second->Free();
                     m_mapMassive.erase(it);
@@ -402,11 +401,14 @@ void CAgentMainProcess::OnUnhandledMsg(CMsg* pMsg, DWORD dwRelayID, DWORD dwCont
     }
     // The client's packet goes on to the game server with the JID at the end (read back from
     // there); massive messages of users are dropped.
-    // BUG(AS-006): ServerBody_SendMsg releases the message the message loop releases again.
+    // ServerBody_SendMsg releases the message; the message loop releases it again, so it gets a
+    // reference of its own first, as OnMsg_6008 does.
     if (pMsg)
     {
         pMsg->WriteBytes(&pUser->dwJID, 4);
-        ServerBody_SendMsg(pUser->wTargetBodyID, pMsg);
+        InterlockedIncrement(&pMsg->m_lRefCount);
+        if (!ServerBody_SendMsg(pUser->wTargetBodyID, pMsg))
+            g_pBSNet->ReleaseMsg(pMsg);     // not sent: the own reference goes again
     }
 }
 
@@ -934,7 +936,6 @@ void CAgentMainProcess::OnMsg_6905(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveM
 
 // 0x2209 {DWORD session, WORD opcode, data}: the data goes to the session with the opcode. A
 // short packet is skipped.
-// BUG(AS-003): the byte count is read from the relay message after it was released.
 void CAgentMainProcess::OnMsg_2209(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     DWORD dwSessionID;
@@ -953,9 +954,11 @@ void CAgentMainProcess::OnMsg_2209(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pRelay->WriteBytes(pMsg->m_pData + pMsg->m_wReadPos,
                        (WORD)(pMsg->m_wWritePos - pMsg->m_wReadPos));
     g_pBSNet->SendMsg(dwSessionID, pRelay);
+    // The size is taken before the release returns the message to the pool.
+    WORD wSentBytes = (WORD)((*pRelay->m_pSize & MSG_SIZE_MASK) + MSG_HEADER_SIZE);
     g_pBSNet->ReleaseMsg(pRelay);
     pMsg->SkipRemaining();
-    g_dwAgentMsgSentBytes += (WORD)((*pRelay->m_pSize & MSG_SIZE_MASK) + MSG_HEADER_SIZE);
+    g_dwAgentMsgSentBytes += wSentBytes;
     ++g_dwAgentMsgSentCount;
 }
 

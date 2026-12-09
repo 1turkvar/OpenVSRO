@@ -27,8 +27,7 @@ BYTE g_abXTrapMap[XTRAP_MAP_COUNT][XTRAP_MAP_SIZE];
 
 DWORD g_dwXTrapLastBroadcastTick;
 
-// BUG(AS-004): XTrap_S_SetActiveCode (and XTrap_S_SaveLog) are not among the checked procedures,
-// although XTrap_Initialize calls XTrap_S_SetActiveCode.
+// XTrap_S_SetActiveCode, which XTrap_Initialize calls, is checked too (the original did not).
 DWORD XTrap_LoadDll()
 {
     char szDll[17];
@@ -56,7 +55,8 @@ DWORD XTrap_LoadDll()
     if (g_pfnXTrap_S_Start && g_pfnXTrap_S_SessionInit && g_pfnXTrap_CS_Step1
         && g_pfnXTrap_CS_Step3 && g_pfnXTrap_S_SessionReset && g_pfnXTrap_S_SetModuleOn
         && g_pfnXTrap_S_SetModuleOff && g_pfnXTrap_S_SetOption && g_pfnXTrap_CS_Loading
-        && g_pfnXTrap_S_SendGamePacket && g_pfnXTrap_S_RecvGamePacket)
+        && g_pfnXTrap_S_SendGamePacket && g_pfnXTrap_S_RecvGamePacket
+        && g_pfnXTrap_S_SetActiveCode)
     {
         return 0;
     }
