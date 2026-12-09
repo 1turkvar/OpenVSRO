@@ -78,6 +78,12 @@ public:
     const char* GetText(const char* pszCode);
     // 0x10028D60: the fortresses in service.
     void GetSiegeFortressList(std::vector<RefSiegeFortress*>& vecFortress);
+    // 0x10011BE0 / 0x10015BA0 (ChildBindOptWindow.obj; the plain map lookups 0x10011C30 /
+    // 0x10015C00 are unreferenced): the item / skill record of the ID, NULL when there is none.
+    // The binding option page, their only caller, tests the manager for NULL first (the
+    // original tests it inside).
+    RefObjItem* FindItem(DWORD dwID);
+    RefSkill* FindSkill(DWORD dwID);
 
 public:
     CRefDataMap<RefObjItem>         m_mapItem;              // +0   ItemData.txt (index)

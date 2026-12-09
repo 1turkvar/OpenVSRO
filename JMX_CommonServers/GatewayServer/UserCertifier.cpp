@@ -38,26 +38,27 @@ static WORD GlobalManagerBodyID()
 // ---------------------------------------------------------------------------------------------
 // Records
 
-void CertParam_Clear(sCertifyParam* pParam)
+// CUserCertifier_OverlapJob_ClearData (0x40d2a0)
+void sCertifyParam::Clear()
 {
-    pParam->dwType = 0;
-    pParam->dw0 = 0;
-    pParam->strID.clear();
-    pParam->str24.clear();
-    pParam->dwSessionID = 0;
-    pParam->pAgentBody = NULL;
-    pParam->pFreeParam1 = NULL;
-    pParam->dw268 = 0;
-    pParam->w26C = 0;
-    pParam->dw270 = 0;
-    pParam->wstrIBUVCode.clear();
+    dwType = 0;
+    dw0 = 0;
+    strID.clear();
+    str24.clear();
+    dwSessionID = 0;
+    pAgentBody = NULL;
+    pFreeParam1 = NULL;
+    dw268 = 0;
+    w26C = 0;
+    dw270 = 0;
+    wstrIBUVCode.clear();
 }
 
 sCertifyParam* CertParam_Alloc()
 {
     sCertifyParam* pParam = g_CertifyParamPool.Alloc();
     if (pParam)
-        CertParam_Clear(pParam);
+        pParam->Clear();
     return pParam;
 }
 
@@ -104,7 +105,7 @@ bool CUserCertifier_OverlapJob::Setup(CTask* pOwner, DWORD dwProcessIndex, DWORD
     CertParam_Release(&m_pCertParam);
     m_pCertParam = NULL;
     m_pCertParam = CertParam_Alloc();
-    CertParam_Clear(m_pCertParam);
+    m_pCertParam->Clear();
     DWORD dwType = byContentID;
     m_pCertParam->dwType = dwType;
     m_pCertParam->strID.assign(pszID, strlen(pszID));

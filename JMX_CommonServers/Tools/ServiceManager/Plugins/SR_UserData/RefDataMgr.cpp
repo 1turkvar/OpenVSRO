@@ -310,3 +310,21 @@ void CRefDataMgr::GetSiegeFortressList(std::vector<RefSiegeFortress*>& vecFortre
             vecFortress.push_back(pFortress);
     }
 }
+
+// 0x10011BE0
+RefObjItem* CRefDataMgr::FindItem(DWORD dwID)
+{
+    CRefDataMap<RefObjItem>::iterator it = m_mapItem.find(dwID);
+    if (it == m_mapItem.end())
+        return NULL;
+    return it->second;
+}
+
+// 0x10015BA0
+RefSkill* CRefDataMgr::FindSkill(DWORD dwID)
+{
+    CRefDataMap<RefSkill>::iterator it = m_mapSkill.find(dwID);
+    if (it == m_mapSkill.end())
+        return NULL;
+    return it->second;
+}

@@ -51,6 +51,8 @@ struct sCertifyParam
     WORD                w26E;           // +26E
     DWORD               dw270;          // +270  extra of the 15-byte _CertifyTB_User row
     std::wstring        wstrIBUVCode;   // +274  captcha code the client must type
+    // CUserCertifier_OverlapJob_ClearData (0x40d2a0)
+    void Clear();
 };
 
 C_ASSERT(FIELD_OFFSET(sCertifyParam, strID) == 0x8);

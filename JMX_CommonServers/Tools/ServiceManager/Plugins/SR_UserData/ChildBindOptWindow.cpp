@@ -25,31 +25,6 @@ enum
     CBO_LIST        = 1140,
 };
 
-// 0x10011BE0: the item record of the ID, NULL when there is none. In the original a function of
-// the reference data manager (on m_mapItem, as the unreferenced map lookup 0x10011C30); only the
-// binding options call it.
-static RefObjItem* CBO_GetRefItem(CRefDataMgr* pMgr, DWORD dwID)
-{
-    if (!pMgr)
-        return NULL;
-    CRefDataMap<RefObjItem>::iterator it = pMgr->m_mapItem.find(dwID);
-    if (it == pMgr->m_mapItem.end())
-        return NULL;
-    return it->second;
-}
-
-// 0x10015BA0: the skill record of the ID (m_mapSkill), NULL when there is none (the unreferenced
-// map lookup is 0x10015C00).
-static RefSkill* CBO_GetRefSkill(CRefDataMgr* pMgr, DWORD dwID)
-{
-    if (!pMgr)
-        return NULL;
-    CRefDataMap<RefSkill>::iterator it = pMgr->m_mapSkill.find(dwID);
-    if (it == pMgr->m_mapSkill.end())
-        return NULL;
-    return it->second;
-}
-
 // 0x10001000
 CChildBindOptWindow::CChildBindOptWindow()
 {
@@ -78,7 +53,8 @@ void CChildBindOptWindow::ReadBindOption(CMassiveMsg* pMassive, UD_BIND_OPTION* 
     case 1:
     {
         pOption->strOptType = "Socket";
-        RefSkill* pSkill = CBO_GetRefSkill(GetRefDataMgr(), pOption->dwOptID);
+        CRefDataMgr* pMgr = GetRefDataMgr();
+        RefSkill* pSkill = pMgr ? pMgr->FindSkill(pOption->dwOptID) : NULL;
         if (pSkill)
         {
             // The UI name unless it is the placeholder "xxx".
@@ -95,7 +71,8 @@ void CChildBindOptWindow::ReadBindOption(CMassiveMsg* pMassive, UD_BIND_OPTION* 
     case 2:
     {
         pOption->strOptType = "Upper Reinforce";
-        RefObjItem* pItem = CBO_GetRefItem(GetRefDataMgr(), pOption->dwOptID);
+        CRefDataMgr* pMgr = GetRefDataMgr();
+        RefObjItem* pItem = pMgr ? pMgr->FindItem(pOption->dwOptID) : NULL;
         if (pItem)
         {
             pOption->strOptName = pItem->m_strNameStrID128;

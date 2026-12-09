@@ -92,8 +92,6 @@ extern CChunkAllocatorST<sCertifyParam> g_CertifyParamPool;
 CUserCertifier_OverlapJob* UserCertifier_AllocJob();
 // CUserCertifier_OverlapJob_AllocInit (0x4143b0): a pooled record, cleared.
 sCertifyParam* CertParam_Alloc();
-// CUserCertifier_OverlapJob_ClearData (0x40d2a0)
-void CertParam_Clear(sCertifyParam* pParam);
 
 // UserCertifier_InitProcessOverlapPool (0x40de10): registers and starts the 30 certifier
 // processes (GATEWAY_TASK_CERTIFIER_FIRST + i, CServerProcessOverlap) and fills
