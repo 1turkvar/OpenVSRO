@@ -29,15 +29,11 @@ CBuffer::~CBuffer()
 }
 
 // 0x004ACB00
-size_t CBuffer::EnsureWriteCapacity(size_t count)
+void CBuffer::EnsureWriteCapacity(size_t count)
 {
-    // quirk: the original returns whatever is left in eax (the writable size, or - on the grow
-    // path - the new write pointer). No caller uses it; reproduced, not fixed.
-    size_t result = (size_t)(m_pCapEnd - m_pWrite);
-    if (count > result)
+    if (count > (size_t)(m_pCapEnd - m_pWrite))
     {
         Compact();
-        result = (size_t)m_pCapEnd;
         if (count > (size_t)(m_pCapEnd - m_pWrite))
         {
             size_t capacity = (size_t)(m_pCapEnd - m_pBegin);
@@ -61,10 +57,8 @@ size_t CBuffer::EnsureWriteCapacity(size_t count)
             m_pCapEnd = p + capacity;
             m_pRead   = p;                       // read cursor rebased to the start
             m_pWrite  = p + readable;
-            result = (size_t)m_pWrite;           // quirk: eax ends as the new write pointer
         }
     }
-    return result;
 }
 
 // 0x004ACC20

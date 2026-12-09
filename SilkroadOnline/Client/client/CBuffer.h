@@ -31,8 +31,7 @@ public:
     // 0x004ACB00: make room for `count` more bytes at the write cursor. Compacts first; if still
     // short, grows capacity x1.5 into a fresh heap block, copies only the unread bytes, frees the
     // old heap block (not the inline buffer) and rebases the cursors (read cursor -> begin).
-    // quirk: the original leaves a garbage value in eax; every caller ignores it (reproduced).
-    size_t EnsureWriteCapacity(size_t count);
+    void EnsureWriteCapacity(size_t count);
 
     // 0x004ACC20: slide the unread bytes down to m_pBegin so the consumed prefix is reclaimed.
     void Compact();
