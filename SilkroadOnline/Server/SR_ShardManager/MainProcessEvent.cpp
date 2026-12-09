@@ -342,8 +342,7 @@ void CMainProcess::OnMsg_74DB(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         Asserted(g_pAssociationReputationMgr)->AddHunterPoint(strTemple, (int)dwCount);
     else if (byKind == 2)
         Asserted(g_pAssociationReputationMgr)->AddRobberPoint(strTemple, (int)dwCount);
-    // BUG(SM-431): the request is released here and again by the message loop.
-    g_pBSNet->ReleaseMsg(pMsg);
+    // The message loop releases the request (the original released it here too).
 }
 
 namespace
@@ -406,8 +405,7 @@ void CMainProcess::OnMsg_7CDC(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         WriteByte(pAck, 1);
     }
     SendAndRelease(pMsg->m_dwSessionID, pAck);
-    // BUG(SM-431): the request is released here and again by the message loop.
-    g_pBSNet->ReleaseMsg(pMsg);
+    // The message loop releases the request (the original released it here too).
 }
 
 // 0x7CE6 {BYTE action, ...}: the temple worlds of a game server. 1 opens the Seth temple
@@ -492,6 +490,5 @@ void CMainProcess::OnMsg_7CE6(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         break;
     }
     g_pBSNet->ReleaseMsg(pAck);
-    // BUG(SM-431): the request is released here and again by the message loop.
-    g_pBSNet->ReleaseMsg(pMsg);
+    // The message loop releases the request (the original released it here too).
 }

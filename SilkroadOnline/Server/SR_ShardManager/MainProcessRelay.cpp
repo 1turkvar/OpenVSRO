@@ -477,9 +477,7 @@ void CMainProcess::RelayChat(CMsg* pMsg)
         WriteByte(pOut, 6);
         Msg_WriteString(pOut, strSender.c_str());
         Msg_WriteString(pOut, strText.c_str());
-        BroadcastToGameServers(pOut, 0);
-        // BUG(SM-404): the broadcast already released the message.
-        g_pBSNet->ReleaseMsg(pOut);
+        BroadcastToGameServers(pOut, 0);       // releases the message
     }
     else if (byType == 7)
     {

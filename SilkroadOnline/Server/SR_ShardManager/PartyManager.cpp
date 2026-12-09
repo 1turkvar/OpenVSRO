@@ -248,9 +248,7 @@ void CPartyManager::SendToShardAndFree(CMsg* pMsg, DWORD dwParam)
 {
     if (!g_pMainProcess)
         BSAssertFail();
-    g_pMainProcess->BroadcastToGameServers(pMsg, dwParam);
-    // BUG(SM-405): the broadcast already released the message.
-    g_pNetEngine->ReleaseMsg(pMsg);
+    g_pMainProcess->BroadcastToGameServers(pMsg, dwParam);     // releases the message
 }
 
 void CPartyManager::SendPartyInfo(CMsg* pMsg, CParty* pParty)

@@ -359,9 +359,7 @@ void CMainProcess::OnMsg_4014(CMsg* pMsg, DWORD dwRelayID, DWORD, CMassiveMsg*)
     pReply->WriteBytes(&dwCount, 4);
     for (size_t i = 0; i < vecJID.size(); ++i)
         pReply->WriteBytes(&vecJID.at(i), 4);
-    SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);
-    // BUG(SM-430): SendRelayReply already released the reply.
-    g_pBSNet->ReleaseMsg(pReply);
+    SendRelayReply(pMsg->m_dwSessionID, dwRelayID, pReply);   // releases the reply
 }
 
 // 0x4021 {DWORD, string, six WORDs}: sets the local time of the machine (only with
@@ -789,8 +787,8 @@ void CMainProcess::OnMsg_B11C(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pMsg->Read(dwSession);
     CMsg* pOut = AllocMsg(0xB11B);
     pOut->CopyPayloadFrom(pMsg, 1);
-    // BUG(SM-433): the message is sent but never released.
     g_pBSNet->SendMsg(dwSession, pOut);
+    g_pBSNet->ReleaseMsg(pOut);
 }
 
 // 0xA31A {DWORD request, DWORD session, DWORD, DWORD, ...}: 0xB11B {DWORD, DWORD, ...} to the
