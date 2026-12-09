@@ -1114,6 +1114,20 @@ BOOL SiegeSubRecord_BuildDelete(const TRecord* pRecord, int TData::* pKey,
 
 }  // namespace
 
+// The guild introduction (the client's text) goes into the SQL text with its quotes doubled (the
+// original puts it in as it is).
+static std::string EscapeSqlQuotes(const std::string& str)
+{
+    std::string strOut;
+    for (std::string::size_type i = 0; i < str.size(); ++i)
+    {
+        if (str[i] == '\'')
+            strOut += '\'';
+        strOut += str[i];
+    }
+    return strOut;
+}
+
 // DB_Update_SiegeFortress_2 (0x61E330). The getters assert the record again; the order of the
 // getter and slot 224 calls is the binary's.
 BOOL CSiegeFortress::BuildQuery(int nKind, __int64 nValue, CGObjPC* pPC, std::string* pstrQuery)
@@ -1160,12 +1174,10 @@ BOOL CSiegeFortress::BuildQuery(int nKind, __int64 nValue, CGObjPC* pPC, std::st
     {
         DWORD dwGuildID = GetGuildID();
         dwFortressID = GetFortressID();
-        // BUG(GS-2091): the cached introduction (the client's text) goes into the statement as
-        // it is; a quote in it ends the string literal.
         hr = StringCchPrintfA(szQuery, SIEGE_QUERY_SIZE,
                               "UPDATE _SiegeFortress SET Introduction = '%s' WHERE FortressID = "
                               "%d AND GuildID = %d",
-                              m_str.c_str(), dwFortressID, dwGuildID);
+                              EscapeSqlQuotes(m_str).c_str(), dwFortressID, dwGuildID);
         break;
     }
     case QUERY_SIEGE_6:

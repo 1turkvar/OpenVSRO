@@ -378,16 +378,17 @@ WORD CMessenger::MarkMemoRead(Memo* pMemo)
 // sub_5D70A0
 WORD CMessenger::DeleteMemo(BYTE byIndex)
 {
-    Memo* pMemo = GetMemo(byIndex, 1);
+    // The statement is built before the memo leaves the list (a failure keeps it there).
+    Memo* pMemo = GetMemo(byIndex, 0);
     if (!pMemo)
         return 0x6412;
     char szQuery[0xC00];
     if (StringCchPrintfA(szQuery, 0xC00, "{CALL _Memo_Delete (%I64d)}", pMemo->m_pRecord->ID64))
     {
-        // BUG(GS-2692): the memo has left the list already; it is neither freed nor deleted.
         BSAssertFail();
         return 2;
     }
+    GetMemo(byIndex, 1);
     std::string strQuery(szQuery);
     AQ_BrutalQuery::Post(strQuery);
     pMemo->ReleaseRecord();

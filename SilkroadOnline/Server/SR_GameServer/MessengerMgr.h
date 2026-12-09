@@ -105,7 +105,7 @@ public:
     // sub_5D70A0 (index in cl, edx unused, messenger pushed; CMessengerMgr::DeleteMemo): the memo
     // at the index leaves the list (0x6412 without one); "{CALL _Memo_Delete (%I64d)}" with its
     // ID64 is posted (AQ_BrutalQuery), the record released and the memo freed. 1; 2 (asserted)
-    // when the statement does not fit (BUG(GS-2692): the memo is lost then).
+    // when the statement does not fit (the memo stays in the list then).
     WORD DeleteMemo(BYTE byIndex);
     // sub_5D6CC0 (__stdcall messenger, ID64 pointer, sender name, RefObjID, text, number pointer;
     // a new memo from the shard manager): a new record of the memo table (0x15; asserted twice
