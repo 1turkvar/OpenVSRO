@@ -1,7 +1,6 @@
 #include "SR_GameServer/Quest/MissionBase.h"
 
 #include <string.h>
-#include <strsafe.h>
 #include <string>
 #include <vector>
 
@@ -12,6 +11,8 @@
 #include "SR_GameServer/GObj.h"                    // IGObj
 #include "SR_GameServer/Quest/BasicQuest.h"        // sQuestMissionHead, sBasicQuestData
 #include "SR_GameServer/Quest/QuestBase.h"         // g_mapRefObjEventIDs
+
+#include <strsafe.h>                               // after the CRT headers (C4995 gets)
 
 // MissionBase.cpp: the CMissionBase bodies of the .obj 0x934DA0 .. 0x9354E0 (chunk 124m). The
 // constructor sub_934DD0, the destructor sub_934E00 and slot 3 nullsub_8 are inline in the
