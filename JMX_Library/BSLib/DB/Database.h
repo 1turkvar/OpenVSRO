@@ -288,7 +288,8 @@ public:
     // SR_ShardManager 0x61a430: appends the column value to the buffer.
     virtual void SetField(const DBColumnInfo* pColumn, const void* pValue);  // 7
 
-    // CDBRecStream::WriteRaw (0x61a510): appends nSize bytes. See SM-001.
+    // CDBRecStream::WriteRaw (0x61a510): appends nSize bytes; bytes that do not fit
+    // are dropped after the assert.
     void WriteRaw(WORD nSize, const void* pData);
 #endif
 };

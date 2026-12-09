@@ -809,9 +809,10 @@ void CDBRecStream::WriteRaw(WORD nSize, const void* pData)
     {
         if (m_nWritePos + nSize > m_nCapacity)
         {
+            // The original rethrows without an active exception (terminate); the column is
+            // dropped instead.
             BSAssertFail();
-            // BUG(SM-001): rethrows without an active exception, which ends the process.
-            throw;
+            return;
         }
         memcpy(m_pBuffer + m_nWritePos, pData, nSize);
         m_nWritePos += nSize;
