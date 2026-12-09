@@ -371,8 +371,8 @@ public:
     CGObjSiegeStruct* FindStructType1();
     // sub_61DAC0 (fortress in eax, flag pushed; CSiegeFortress::CheckItemForges): the first item
     // forge whose item (by ItemRefID) is (bTypeMatch) or is not (!bTypeMatch) of the TypeID
-    // 3-3-3-2 without the bionic bit; NULL without one. More than two forges are asserted.
-    // See BUG(GS-2190).
+    // 3-3-3-2 without the bionic bit; NULL without one. More than two forges are asserted; a
+    // forge of an unknown item is skipped.
     SiegeFortressItemForge* FindItemForge(BOOL bTypeMatch);                 // 0x61DAC0
     // sub_62A2D0 (fortress in eax, CharID pushed; sub_6204E0): the battle record of the
     // character (m_mapBattleRecord), NULL without one.
@@ -706,8 +706,8 @@ public:
     // of the forge to the overlap task 1. 1; 0 (the job back to its pool; logged when Init
     // fails) on failure.
     int PostItemForgeUpdate(SiegeFortressItemForge* pForge);                // 0x621A70
-    // Chunk 80: the request and item forge queries (the job from the pool is not checked for
-    // NULL, BUG(GS-2073)); a job that cannot be initialised ("Initialize(): Failed To Initialize
+    // Chunk 80: the request and item forge queries (a job the pool could not give fails in
+    // InitAndPostJob; the original calls Init through NULL); a job that cannot be initialised ("Initialize(): Failed To Initialize
     // AQ_Siege::<kind>") or posted (overlap task 1) goes back to its pool. 1 on success.
     // Initialize_7 (0x621820; guild ID in eax; fortress, player, type pushed): a new
     // _SiegeFortressRequest record (table 0x28; FortressID, GuildID, RequestType) in a new

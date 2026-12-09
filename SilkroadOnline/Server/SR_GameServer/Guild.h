@@ -141,8 +141,8 @@ public:
     void NotifyHostileRenamed(const std::string& strName, DWORD dwGuildID);
     // sub_5C5510 (kind in al, guild in edx, CharID in ecx; sub_5CBFD0): kind 1 locks the guild
     // for the member (SetLockMember); kind 2 by the lock member clears the guild chest of its
-    // player (when online) and the lock. BUG(GS-1731): kind 2 without a lock member reads
-    // through NULL.
+    // player (when online) and the lock; without a lock member it does nothing (the original
+    // reads through NULL).
     void OnLockChanged(BYTE byKind, DWORD dwCharID);
     // sub_5C5590 (guild in edi, revision in esi; sub_5CC330): CurCrestRev, and LastCrestRev 0
     // with a revision of 0 (asserted without a record, which is used anyway).
@@ -165,7 +165,8 @@ public:
     // sub_5C50B0 (__stdcall guild, name; sub_5CBB00): the record's Name (dirty bits cleared), the
     // guild info to every online member (asserted when the member's player differs from the
     // player of its name), the alliance's NotifyGuildRenamed, and NotifyHostileRenamed on the
-    // other guild of every war. BUG(GS-1732): an unknown other guild is called through NULL.
+    // other guild of every war (a war whose other guild is not loaded is skipped; the original
+    // calls through NULL).
     void Rename(const std::string& strName);
     // sub_5C3B50 (packet in eax, guild pushed; sub_5CA480): CharID, kind, value (forward only);
     // kind 1 the CharLevel, kind 2 the member's state; 0x38F5 {6, CharID, kind, value} to the
@@ -470,8 +471,8 @@ public:
     // its alliance (if any); the target alive, the master of another, non-hostile guild of level 2
     // or more without an alliance. Then a wait response of query type 6 (the requester's game ID
     // and guild ID) goes to the target: 1, or 3 when it cannot be posted. Error codes otherwise (2
-    // without a player, 3 without a living target). BUG(GS-2052): the target is not checked to be a
-    // player.
+    // without a player, 3 without a living target or one that is not a player; the original reads
+    // any object as a player).
     static WORD CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID); // 0x5C6550
     // sub_5C72A0 (player in esi; the 0xB114 request at a guild NPC): 0xB114 {1, the booty of the
     // guild}; 2 without a player, 0x4C0D without a guild, 0x4C45 while the booty is 0, else 1.

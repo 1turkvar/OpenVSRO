@@ -2287,8 +2287,8 @@ void CGuild::OnLockChanged(BYTE byKind, DWORD dwCharID)
         SetLockMember(dwCharID);
         break;
     case 2:
-        // BUG(GS-1731): no check of the lock member before its CharID is read.
-        if (m_pLockMember->GetCharID() == dwCharID)
+        // Without a lock member there is nothing to release (the original reads through NULL).
+        if (m_pLockMember && m_pLockMember->GetCharID() == dwCharID)
         {
             CGObjPC* pPC = Member_PC(m_pLockMember);
             if (pPC)
@@ -2436,7 +2436,9 @@ void CGuild::Rename(const std::string& strName)
         const GUILD_HOSTILE_ENTRY& entry = it->second;
         DWORD dwOther = (DWORD)entry.pWar->Guild[(entry.dwSide + 1) % 2];
         CGuild* pOther = GetSingleton_CGuildManager()->FindGuild(dwOther);
-        // BUG(GS-1732): pOther is not checked for NULL.
+        // A war whose other guild is not loaded is skipped (the original calls through NULL).
+        if (!pOther)
+            continue;
         pOther->NotifyHostileRenamed(strName, ((CGuildCommon*)this)->GetID());
     }
 }
@@ -2652,7 +2654,9 @@ WORD CGuildManager::CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID)
     CGObjChar* pTarget = CGame::FindObjectByID(dwTargetID);
     if (!pTarget || pTarget->GetLifeState() != 1)
         return 3;
-    // BUG(GS-2052): any object of the ID is read as a player (+0x1CBC).
+    // A target that is not a player is refused (the original reads any object as a player).
+    if (!GObj_Cast(pTarget)->IsPC())
+        return 3;
     CGuild* pTargetGuild = (CGuild*)((CGObjPC*)pTarget)->m_pGuildMember;
     if (!pTargetGuild)
         return 0x4C25;

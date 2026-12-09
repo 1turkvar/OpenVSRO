@@ -299,7 +299,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1151](GS-1151.md) | SR_GameServer quest server | minor | Quest::CGameServer::Log passes the formatted text as the LogPrintf format |
 | [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
 | [GS-1191](GS-1191.md) | SR_GameServer skills | minor | The "unknown get param" log shows the 'getv' code, not the bad value |
-| [GS-1250](GS-1250.md) | SR_GameServer Roc world | crash | The Roc notice to the shard manager releases its packet a second time after MainProcess_SendToShardManager |
 | [GS-1331](GS-1331.md) | SR_GameServer skills | wrong | The party test of the skill areas reads +0x1CB8 of characters that are not players |
 | [GS-1333](GS-1333.md) | SR_GameServer skills | minor | The stun test of a shield is dead code: any shield keeps 'st' away |
 | [GS-1334](GS-1334.md) | SR_GameServer skills | wrong | The attack rate of an area attack is divided by every target's parameter 57 in turn |
@@ -310,10 +309,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
 | [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
-| [GS-1670](GS-1670.md) | SR_GameServer items | crash | A given 'pern' magic option makes the magic option roll of an item loop forever |
 | [GS-1730](GS-1730.md) | SR_GameServer guild | minor | The guild permission update leaks the list for the master when a pair names an unknown member |
-| [GS-1731](GS-1731.md) | SR_GameServer guild | crash | The guild chest release without a lock member reads the member through NULL |
-| [GS-1732](GS-1732.md) | SR_GameServer guild | crash | The guild rename calls the other guild of a war through NULL when it is not found |
 | [GS-1733](GS-1733.md) | SR_GameServer guild | minor | A member value update of an unknown kind leaks the allocated notification |
 | [GS-1734](GS-1734.md) | SR_GameServer guild war | wrong | The guild war kill notification writes an extra empty string before a name taken from the packet |
 | [GS-1735](GS-1735.md) | SR_GameServer guild | minor | A GP history record for an unknown guild is created and never released |
@@ -332,12 +328,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2030](GS-2030.md) | SR_GameServer events | minor | Every event constructor allocates a new event script data object and leaks the previous one |
 | [GS-2050](GS-2050.md) | SR_GameServer cool times | wrong | The world entry cool time packet counts every entry but writes only the entries with a record |
 | [GS-2051](GS-2051.md) | SR_GameServer skills | minor | A learned skill record with an unknown reference skill leaves the list without being freed |
-| [GS-2052](GS-2052.md) | SR_GameServer guilds | crash | The alliance invitation reads any object of the target ID as a player (guild pointer at +0x1CBC) |
 | [GS-2053](GS-2053.md) | SR_GameServer collection book | minor | Registering an item uses (and saves into) a theme object released after a failed Init |
 | [GS-2070](GS-2070.md) | SR_GameServer triggers | minor | A trigger variable with a duplicate code name never goes back to its pool |
 | [GS-2071](GS-2071.md) | SR_GameServer triggers | crash | Events of a trigger that failed to load stay in the layer's event map |
 | [GS-2072](GS-2072.md) | SR_GameServer triggers | minor | A trigger action, condition or event whose set-up fails is not released |
-| [GS-2073](GS-2073.md) | SR_GameServer siege | crash | Most siege fortress statements use the job from the pool without a NULL check |
 | [GS-2074](GS-2074.md) | SR_GameServer siege | wrong | The fortress introduction is cached before its statement is posted |
 | [GS-2075](GS-2075.md) | SR_GameServer siege | wrong | The saved fortress tax moves on when the tax statement could not be posted |
 | [GS-2090](GS-2090.md) | SR_GameServer siege | minor | The unknown siege reward log prints the RewardValue as the FortressID |
@@ -345,9 +339,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2150](GS-2150.md) | SR_GameServer navmesh | wrong | A dungeon block's circles never stop a move without x extent (vertical line skipped) |
 | [GS-2151](GS-2151.md) | SR_GameServer navmesh | minor | CJArchiveFm::Refill can leave fewer bytes buffered than the caller reads |
 | [GS-2170](GS-2170.md) | SR_GameServer trigger | wrong | A layer's variable lookup swaps the "Layer" and "Trigger" scopes |
-| [GS-2171](GS-2171.md) | SR_GameServer world | crash | SpawnObject crashes when a failed spawn's object has no record (NULL data pointer) |
 | [GS-2172](GS-2172.md) | SR_GameServer trigger | wrong | A game world's own variables are looked up by the scope string, not the name |
-| [GS-2190](GS-2190.md) | SR_GameServer siege | crash | An item forge with an unknown item crashes the forge check |
 | [GS-2191](GS-2191.md) | SR_GameServer world | crash | The world / layer check reads through NULL after its asserts |
 | [GS-2192](GS-2192.md) | SR_GameServer world | crash | The temple association entry check crashes without a suit |
 | [GS-2193](GS-2193.md) | SR_GameServer world | crash | The party relay entry reads the master's world through NULL |

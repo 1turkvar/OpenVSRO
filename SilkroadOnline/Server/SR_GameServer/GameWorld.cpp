@@ -432,9 +432,9 @@ void* CGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefO
         }
         if (!pObj->m_pRecord)
         {
-            // BUG(GS-2171): pData is NULL here (cleared once the object was made), so the test
-            // below reads address 4 and crashes; pTable stays NULL on the COS path, so a
-            // record of the local data goes to CDBTable::FreeRecord on a NULL table first.
+            // The local record goes back to the COS table (7) that made it and the test skips the
+            // cleared pData (the original frees it through the NULL pTable of the COS path and
+            // reads address 4).
             if (pData && pData->m_pRecord)
             {
                 pTable->FreeRecord(pData->m_pRecord);
@@ -442,10 +442,10 @@ void* CGameWorld::SpawnObject(DWORD dwWorldRegion, int nOwner, const BYTE* pRefO
             }
             else if (localData.m_pRecord)
             {
-                pTable->FreeRecord(localData.m_pRecord);                    // sub_972210
+                GetSingleton_CShardDB()->GetTable(7)->FreeRecord(localData.m_pRecord); // sub_972210
                 localData.m_pRecord = NULL;
             }
-            if (pData->m_pRecord || localData.m_pRecord)
+            if ((pData && pData->m_pRecord) || localData.m_pRecord)
                 BSAssertFail();
         }
         else

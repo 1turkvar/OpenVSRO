@@ -389,9 +389,10 @@ LONG RocTop_SendNotice(const std::string& strText)
     pMsg->WriteBytes(&wInner, 2);
     pMsg->WriteBytes(&wKind, 2);
     *pMsg << strText;
-    CMainProcess::SendToShardManager(pMsg);
-    // BUG(GS-1250): CMainProcess::SendToShardManager already gave the packet back to the pool
-    // when a shard manager session exists; it is released a second time here.
+    // CMainProcess::SendToShardManager gives the packet back to the pool when a shard manager
+    // session exists; only without one is it released here (the original releases it again).
+    if (g_dwShardManagerSession)
+        return CMainProcess::SendToShardManager(pMsg);
     return g_pBSNet->ReleaseMsg(pMsg);
 }
 

@@ -814,6 +814,13 @@ void CSiegeFortress::Save(BYTE byFlag)
 int CSiegeFortress::InitAndPostJob(AQ_Siege* pJob, CGObjPC* pPC, int nKind, DWORD dwFortressID,
                                    __int64 nValue, const char* pszInitLog, BOOL bAsserting)
 {
+    // A job the pool could not give fails like in the posts that check it (the original's
+    // Initialize .. Initialize_5 call Init through NULL).
+    if (!pJob)
+    {
+        BSAssertFail();
+        return 0;
+    }
     if (!pJob->Init(this, pPC, nKind, dwFortressID, nValue, 0))
     {
         if (pszInitLog)
@@ -852,7 +859,6 @@ void SiegeFortressBattleRecord::SetRank(BYTE byRank)
 // Initialize (0x621220)
 int CSiegeFortress::PostTaxRatio(CGObjPC* pPC, short nTaxRatio)
 {
-    // BUG(GS-2073): the job from the pool is not checked for NULL (also in Initialize_2 .. 5).
     AQ_Siege* pJob = AQ_Siege::Alloc();
     return InitAndPostJob(pJob, pPC, QUERY_SIEGE_TAX_RATIO,
                           (DWORD)AssertedRecord(m_pRecord)->FortressID, (__int64)nTaxRatio,
@@ -1590,9 +1596,12 @@ SiegeFortressItemForge* CSiegeFortressCommon::FindItemForge(BOOL bTypeMatch)
             BSAssertFail();
         int nItemRefID = pForge->GetRecord()->ItemRefID;
         const RefObjCommonRow* pRef = GetSingleton_CGameReferenceData()->FindRefObj(nItemRefID);
+        // An unknown item is skipped (the original reads its TypeID through NULL).
         if (!pRef)
+        {
             BSAssertFail();
-        // BUG(GS-2190): an unknown item is asserted, then its TypeID is read through NULL.
+            continue;
+        }
         WORD wTypeID = pRef->TypeID;
         BOOL bMatch = (wTypeID & 2) == 0
                    && (wTypeID & 0x1C) == 0x0C
@@ -1997,7 +2006,7 @@ BYTE CSiegeFortress::CountGuards()
     return byCount;
 }
 
-// Initialize_13 (0x621ED0): the job from the pool is not checked (as GS-2073).
+// Initialize_13 (0x621ED0): the job from the pool is not checked (unlike InitAndPostJob).
 int CSiegeFortress::SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildID,
                                DWORD dwRefObjID, DWORD dwMaxHP, WORD wRegion, float fAngle,
                                BYTE byLevel)
@@ -2034,8 +2043,8 @@ int CSiegeFortress::SpawnGuard(const Vector3* pPos, CGObjPC* pPC, DWORD dwGuildI
     return 1;
 }
 
-// Initialize_17 (0x622380): the job from the pool is not checked (as GS-2073); the record is
-// asserted before each count is read.
+// Initialize_17 (0x622380): the job from the pool is not checked (unlike InitAndPostJob); the
+// record is asserted before each count is read.
 int CSiegeFortress::PostBattleRecordUpdate(SiegeFortressBattleRecord* pBattle, BYTE bForce)
 {
     if (!bForce)
@@ -2785,8 +2794,8 @@ int CSiegeFortress::SetRecord(CInstanceSiegeFortress* pRecord)
     return 0;
 }
 
-// Initialize_18 (0x622460). The job from the pool is not checked (as GS-2073). The columns are
-// set through the setters (FortressID and GuildID: key columns, no dirty bit).
+// Initialize_18 (0x622460). The job from the pool is not checked (unlike InitAndPostJob). The
+// columns are set through the setters (FortressID and GuildID: key columns, no dirty bit).
 int CSiegeFortress::PostStoneStateAdd(int nDamage, CGObjPC* pPC)
 {
     if (!g_pShardDB)
@@ -3328,7 +3337,7 @@ const BYTE SIEGE_NOTIFY_REQUEST_REMOVED = 13;
 
 const BYTE SIEGE_NOTIFY_BATTLE_RANK     = 14;
 
-// The tail of Initialize_10 / Initialize_16: the job (not checked for NULL, as GS-2073) with
+// The tail of Initialize_10 / Initialize_16: the job (not checked for NULL) with
 // the sub record as its subject; Init (logged on failure) and the post to the overlap task 1.
 // TRUE when posted; the job is back in its pool otherwise.
 BOOL SiegeFortress_PostSubRecordAdd(void* pSubject, CGObjPC* pPC, int nKind, DWORD dwFortressID,

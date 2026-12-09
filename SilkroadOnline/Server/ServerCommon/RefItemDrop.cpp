@@ -1355,9 +1355,10 @@ BOOL __stdcall AddMagicOptions(const RefObjItem* pRefItem, CInstanceItem* pItem,
             continue;
         if (pLevel->pDesc->m_dwCode == 'nrep')
         {
-            // BUG(GS-1670): the slot is retried; with given parameters the same 'pern' entry is
-            // read again and the loop never ends.
-            --i;
+            // A random slot is retried; a given parameter is skipped (the original retries it too,
+            // reads the same 'pern' entry again and never ends).
+            if (!bFromBlock)
+                --i;
             continue;
         }
         if (!pLevel->CountApplicableParams(pRefItem))
