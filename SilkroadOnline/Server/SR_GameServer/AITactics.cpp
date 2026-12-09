@@ -1778,9 +1778,11 @@ int AI::CTactics::MoveInDungeon(GOBJ_PLACE* pDest, GOBJ_PLACE* pPlace)
             // In the portal cell: straight to the portal point.
             const Vector3* pPoint = (const Vector3*)((CRegion*)pRegion)->GetCellData(
                 pPortal->wBlockID, pPortal->wPointID);
-            // BUG(GS-970): a missing portal point is asserted, then read through NULL.
             if (!pPoint)
+            {
                 BSAssertFail();
+                return 1;
+            }
             pDest->x = pPoint->x;
             pDest->y = pPoint->y;
             pDest->z = pPoint->z;

@@ -236,9 +236,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-910](GS-910.md) | SR_GameServer map | minor | CMap::OnTimeChanged reads the 0x3027 message's refcount after ReleaseMsg |
 | [GS-930](GS-930.md) | SR_GameServer regions | wrong | CMsgBlock::SendToLayerPCs with layer 0xFFFF stops at the first layer without players |
 | [GS-950](GS-950.md) | SR_GameServer regions | minor | CWorldMap::Release deletes the regions only for world 1; every other world's regions leak |
-| [GS-970](GS-970.md) | SR_GameServer AI | crash | AI::CTactics::MoveInDungeon asserts a NULL portal point, then reads it |
 | [GS-971](GS-971.md) | SR_GameServer AI | minor | AI::CTactics::GetWanderDirection uses the Z component of the owner's direction as its angle |
-| [GS-990](GS-990.md) | SR_GameServer AI | crash | GameAI_ReleaseCmdMsg resets the message before its NULL check |
 | [GS-991](GS-991.md) | SR_GameServer AI | wrong | AI action 9 tests GetHPGrade() >= 0, always true, so monsters never call for help |
 | [GS-1010](GS-1010.md) | SR_GameServer AI | minor | CRefClassFactory::Alloc's CLAMP re-reads the upper bound; with fewer than 4 IDs it grows by 1 and fails |
 | [GS-1030](GS-1030.md) | SR_GameServer AI navigation | minor | CRefDungeon::GetBlock's out-of-range assert is inverted; a bad ID silently returns NULL |

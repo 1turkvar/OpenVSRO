@@ -586,7 +586,11 @@ CMsg* CGameAI::AllocCmdMsg()
 
 LONG CGameAI::ReleaseCmdMsg(CMsg* pMsg)
 {
-    // BUG(GS-990): the message is reset before the NULL check.
+    if (!pMsg)
+    {
+        BSAssertFail();
+        return 0;
+    }
     pMsg->Reset(0);
     m_MsgPool.Free(pMsg);
     return 0;
