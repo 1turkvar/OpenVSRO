@@ -176,8 +176,9 @@ void CRegMatchMgr<TCamp, TData>::RebuildListMsgs()
     typename DataMap::iterator it = m_mapData.begin();
     while (it != m_mapData.end())
     {
-        // BUG(SM-274): when every entry so far was dropped, the empty page is not released.
-        if (!nCount)
+        // A page is allocated only when none is open (the original allocates one whenever the
+        // page is empty and drops the empty page of a dropped entry without release).
+        if (!pPage)
         {
             pPage = g_pNetEngine->AllocMsg(FALSE);
             if (!pPage)
@@ -208,6 +209,7 @@ void CRegMatchMgr<TCamp, TData>::RebuildListMsgs()
         {
             pPage->SetOpcode((WORD)nCount);
             m_vecListMsg.push_back(pPage);
+            pPage = NULL;
             nCount = 0;
         }
     }

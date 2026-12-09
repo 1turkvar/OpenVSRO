@@ -178,8 +178,6 @@ GameWorldLayer* CGameWorld::CreateLayer(const sGameWorldCreateParam* pParam, DWO
     {
         if (!m_pRef->WorldMaxCount)
         {
-            // BUG(SM-103): the slot vector has one entry here, LayerAt below throws
-            // out_of_range.
             m_listFree.push_back(new GameWorldLayer((WORD)(m_vecLayer.size() + 1)));
         }
         else
@@ -202,6 +200,10 @@ GameWorldLayer* CGameWorld::CreateLayer(const sGameWorldCreateParam* pParam, DWO
 
     GameWorldLayer* pLayer = m_listFree.front();
     m_listFree.erase(m_listFree.begin());
+    // A world with WorldMaxCount 0 numbers its layers past the slot vector, which grows (the
+    // original throws out_of_range from vector::at).
+    if (pLayer->m_wLayerID >= m_vecLayer.size())
+        m_vecLayer.resize(pLayer->m_wLayerID + 1);
     if (LayerAt(pLayer->m_wLayerID) || pLayer->m_mapMember.size())
         BSAssertFail();
 
@@ -740,9 +742,9 @@ void CGameWorldMgr::OnCloseWorldRequest(CMsg* pMsg)
         BroadcastClosed(LOWORD(dwWorldLayer), HIWORD(dwWorldLayer));
         return;
     }
-    // BUG(SM-104): the whole DWORD (world | layer << 16) is logged as the world ID.
-    LogPrintf(0x2000000, "Already Closed World ( World ID = %d , Layer ID = %d ) ", dwWorldLayer,
-              HIWORD(dwWorldLayer));
+    // The original logs the whole DWORD (world | layer << 16) as the world ID.
+    LogPrintf(0x2000000, "Already Closed World ( World ID = %d , Layer ID = %d ) ",
+              LOWORD(dwWorldLayer), HIWORD(dwWorldLayer));
 }
 
 void CGameWorldMgr::OnWorldListRequest(CMsg* pMsg)

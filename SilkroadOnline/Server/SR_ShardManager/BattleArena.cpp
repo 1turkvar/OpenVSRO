@@ -910,6 +910,10 @@ void CBattleArenaMgr::OnCheckAndGoAck(CMsg* pMsg)
     BYTE byMatch;
     *pMsg >> byKind;
     *pMsg >> byMatch;
+    // The original takes any kind and match type and reads the count (StartGame writes) past
+    // the tables.
+    if (byKind >= BATTLEARENA_KIND_COUNT || byMatch >= BATTLEARENA_MATCH_COUNT)
+        return;
     switch (byKind)
     {
     case 0:
@@ -925,8 +929,6 @@ void CBattleArenaMgr::OnCheckAndGoAck(CMsg* pMsg)
         ConfirmPlayUserJob(pMsg, 3, byMatch);
         break;
     }
-    // BUG(SM-162): kind and match type of the answer are not range checked; the count is read
-    // (and StartGame writes) past the tables.
     const DWORD* pdwCount = &m_adwCheckCount[0][0];
     if (!pdwCount[byKind * BATTLEARENA_MATCH_COUNT + byMatch])
         StartGame(byKind, byMatch);
@@ -956,7 +958,6 @@ void CBattleArenaMgr::StartGame(BYTE byKind, BYTE byMatch)
     pMsg->WriteBytes(&byKind, 1);
     pMsg->WriteBytes(&byMatch, 1);
     BroadcastToGameServers(pMsg);
-    // BUG(SM-162): no range check of the kind.
     BYTE* pbClosed = &m_abClosed[0];
     pbClosed[byKind] = 0;
 }
@@ -1153,7 +1154,7 @@ void CBattleArenaMgr::CheckAndGoGuild()
 }
 
 // ---------------------------------------------------------------------------------------------
-// The answers of the check (0xB4D1); the match type is not range checked (SM-162)
+// The answers of the check (0xB4D1); OnCheckAndGoAck range checks kind and match type
 
 void CBattleArenaMgr::ConfirmPlayUserRandom(CMsg* pMsg, BYTE byKind, BYTE byMatch)
 {
@@ -1693,8 +1694,10 @@ void CBattleArenaMgr::StartGameJob(BYTE byMatch)
                 }
             }
 
-            // BUG(SM-166): no member (layer not opened, everybody offline) divides by zero.
-            team.m_byBracket = GetTeamBracket(team);
+            // A team without members (layer not opened, everybody offline) keeps bracket 0; the
+            // original divides by zero.
+            if (team.m_listMember.size())
+                team.m_byBracket = GetTeamBracket(team);
             vecTeam.push_back(team);
             SendTeamReady(team);
             dwRemainB -= dwSize;

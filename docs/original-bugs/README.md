@@ -90,8 +90,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-100](SM-100.md) | SR_ShardManager climate | minor | A second climate row with the same ID leaks its CClimate |
 | [SM-101](SM-101.md) | SR_ShardManager climate | minor | Rain and snow amounts wrap instead of being held at 255 |
 | [SM-102](SM-102.md) | SR_ShardManager game worlds | minor | A reused game world layer keeps the old create parameter list |
-| [SM-103](SM-103.md) | SR_ShardManager game worlds | minor | Instance worlds with WorldMaxCount 0 cannot open a layer |
-| [SM-104](SM-104.md) | SR_ShardManager game worlds | minor | "Already Closed World" logs the packed world and layer as the world ID |
 | [SM-110](SM-110.md) | SR_ShardManager association reputation | minor | The association records are never given back |
 | [SM-111](SM-111.md) | SR_ShardManager association reputation | minor | Unknown temple codes count as Anubis |
 | [SM-112](SM-112.md) | SR_ShardManager association reputation | minor | A Haroeris draw has no winner |
@@ -105,11 +103,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-145](SM-145.md) | SR_ShardManager schedules | minor | The running copy of a schedule job is never freed |
 | [SM-160](SM-160.md) | SR_ShardManager siege fortress | minor | Siege fortress relay broadcasts the received message and leaks the relay |
 | [SM-161](SM-161.md) | SR_ShardManager flag world | minor | Flag world level request keeps the JID of a participant who went offline |
-| [SM-162](SM-162.md) | SR_ShardManager battle arena | major | Battle arena check answer is not range checked |
 | [SM-163](SM-163.md) | SR_ShardManager battle arena | minor | Party arena layer opened before the party members are looked up |
 | [SM-164](SM-164.md) | SR_ShardManager battle arena | minor | Random arena team keeps the level of the removed member |
 | [SM-165](SM-165.md) | SR_ShardManager battle arena | minor | Party and guild level lists are not cleared before the team building |
-| [SM-166](SM-166.md) | SR_ShardManager battle arena | crash | Job arena team without members divides by zero |
 | [SM-200](SM-200.md) | SR_ShardManager guilds | minor | A guild level-up whose master is offline is answered as a failure |
 | [SM-201](SM-201.md) | SR_ShardManager guilds | minor | The failed hostile-guild withdrawal is logged with a missing argument |
 | [SM-202](SM-202.md) | SR_ShardManager guilds | minor | The GP history clean-up result of a guild load is never checked |
@@ -117,12 +113,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-240](SM-240.md) | SR_ShardManager messenger | minor | `_Friend_Remove` error codes are never recognised |
 | [SM-241](SM-241.md) | SR_ShardManager party matching | minor | The master's party matching notice names the requester |
 | [SM-242](SM-242.md) | SR_ShardManager party matching | minor | A failed accepted party matching join keeps the entry locked |
-| [SM-243](SM-243.md) | SR_ShardManager party matching | major | Party matching answer crashes when both users are gone |
-| [SM-270](SM-270.md) | SR_ShardManager party matching | minor | Party matching requests trust the user's party ID |
 | [SM-271](SM-271.md) | SR_ShardManager party matching | minor | A party matching entry that fails to write leaves bytes in the list page |
-| [SM-272](SM-272.md) | SR_ShardManager party matching | minor | Party matching list rebuild leaks a page message |
 | [SM-273](SM-273.md) | SR_ShardManager training camps | minor | A failed accepted mentor application keeps the recruit entry locked |
-| [SM-274](SM-274.md) | SR_ShardManager training camps | minor | Recruit list rebuild leaks a page message |
 | [SM-275](SM-275.md) | SR_ShardManager training camps | minor | Training camp honor points are cut to one byte |
 | [SM-276](SM-276.md) | SR_ShardManager training camps | minor | A failed camp disband removes the members from the character map |
 | [SM-277](SM-277.md) | SR_ShardManager votes | major | A reused vote keeps the tally of the previous vote |
