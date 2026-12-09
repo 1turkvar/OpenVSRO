@@ -1755,7 +1755,9 @@ BOOL ApplyStateTB(Skill::sTargetHitResult* pHit, CGObjChar* pTarget, CGObjChar* 
         if (ab[i])
             ab[4 + nCount++] = ab[i];
     }
-    // BUG(GS-1332): a 'tb' whose +0 is 0 divides by a count of 0.
+    // A 'tb' whose +0 is 0 gives no state (the original divides by a count of 0).
+    if (!nCount)
+        return FALSE;
     BYTE byPick = (BYTE)(rand() % nCount + 4);
     if (!pAttacker->m_SkillBlock.Roll(nTotal, StateRollFlags(25)))
         return FALSE;
@@ -2252,8 +2254,10 @@ NoHandler:
 int CGObjChar::IsMercenarySiegeOrMonster()
 {
     CGObj* pObj = GObj_Cast(this);
-    // BUG(GS-1192): only the first test checks the pointer; NULL goes on to slot 242.
-    if (pObj && pObj->IsMercenary())
+    // NULL gives 0 (the original checks it only in the first test and goes on to slot 242).
+    if (!pObj)
+        return 0;
+    if (pObj->IsMercenary())
         return 1;
     if (pObj->IsSiegeObjectType1())
         return 1;
@@ -2271,8 +2275,10 @@ int CGObjChar::IsMercenarySiegeOrMonster()
 int CGObjChar::IsAliveSiegeOrMonster()
 {
     CGObj* pObj = GObj_Cast(this);
-    // BUG(GS-1192): as sub_589C60.
-    if (pObj && pObj->GetLifeState() == 1 && pObj->IsSiegeObjectType1())
+    // As sub_589C60.
+    if (!pObj)
+        return 0;
+    if (pObj->GetLifeState() == 1 && pObj->IsSiegeObjectType1())
         return 1;
     if (pObj->IsSiegeObjectType4())
         return 1;
@@ -2690,7 +2696,8 @@ DWORD SkillArea_CollectSquad(CGObjChar* pCaster, CGObjChar* pTarget, const RefSk
     return 0;
 }
 
-// sub_58CB70. A kind of 0 is asserted and still called (the DWORD 1 at 0xC63F60).
+// sub_58CB70. A kind outside 1 .. 7 is asserted and answers 0x3006 (the original still calls
+// the table: kind 0 is the DWORD 1 at 0xC63F60).
 WORD SKILL_AREA::CollectTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* pTargetBlock, const RefSkill* pSkill,
                                 BYTE byFlag) const
 {
@@ -2722,9 +2729,11 @@ WORD SKILL_AREA::CollectTargets(CGObjChar* pCaster, Skill::sSkillPreEngageData* 
         if (pCaster->m_SkillBlock.m_dwLastSkillID != dwSkillID)
             pCaster->m_SkillBlock.m_dwLastSkillID = dwSkillID;
     }
-    if (nKind <= 0)
+    if (nKind <= 0 || nKind > 7)
+    {
         BSAssertFail();
-    // BUG(GS-1330): nKind 0 calls the DWORD 1 before the table.
+        return 0x3006;
+    }
     g_apfnSkillAreaCollect[nKind](pCaster, pTarget, pSkill, pTargetBlock, this, byFlag);
     return 0;
 }
@@ -4571,8 +4580,13 @@ void Skill::sSkillActor::SummonMonsters(CGObjChar* pChar)
         const SKILL_SUMMON_ENTRY* pEntry = &pTable[i];
         if (!pEntry->dwRefObjID)
             continue;
-        // BUG(GS-1353): an ID the reference data does not know reads NULL here.
+        // An ID the reference data does not know is skipped (the original reads through NULL).
         const RefObjCommon* pRef = GetSingleton_CGameReferenceData()->FindRefObj((int)pEntry->dwRefObjID);
+        if (!pRef)
+        {
+            BSAssertFail();
+            continue;
+        }
         WORD wTypeID = pRef->TypeID;
         if (!(wTypeID & 2) || (wTypeID & 0x1C) != 4 || (wTypeID & 0x60) != 0x40
             || (wTypeID & 0x780) != 0x80)
@@ -5143,8 +5157,16 @@ void CGCharSkillBlock::ShareDamageWithLink(CGObjChar* pOwner, int* pnDamage)
         return;
     int nDamage = *pnDamage;
     const RefSkill* pSkill = m_pLink->pData->pSkill;
-    // BUG(GS-1210): neither the skill nor its 'lkag' pointer is checked (sub_5A04A0 checks both).
-    DWORD dwRate = *pSkill->ParamValueAt(SKILLPTR_lkag);
+    // The skill and its 'lkag' value are checked like sub_5A04A0 does (the original reads both
+    // without a check).
+    const DWORD* pdwRate = pSkill ? pSkill->ParamValueAt(SKILLPTR_lkag) : NULL;
+    if (!pdwRate)
+    {
+        m_pLink->dwActive = 0;
+        LogPrintf(0x2000001, "Empty LinkRefSkill [%d]", m_pLink->pTargetBlock->dwSkillID);
+        return;
+    }
+    DWORD dwRate = *pdwRate;
     int nShare = (int)((double)dwRate / 100.0 * (double)nDamage);
     *pnDamage = nDamage - nShare;
     SKILL_DAMAGE_EVENT ev;
@@ -5240,7 +5262,10 @@ const RefSkill* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
             GetSingleton_CGameReferenceData()->m_mapSkill;
         CReferenceData::RefSkillMap::const_iterator itSkill = skills.find(*it);
         const RefSkill* pSkill = itSkill == skills.end() ? NULL : itSkill->second;
-        // BUG(GS-1310): a learned skill ID the reference data does not know is read through NULL.
+        // A learned skill ID the reference data does not know is skipped (the original reads it
+        // through NULL).
+        if (!pSkill)
+            continue;
         if ((DWORD)pSkill->GroupID == dwGroupID && pSkill->Basic_Level > dwTopLevel)
         {
             pTop = pSkill;
@@ -6645,6 +6670,9 @@ BOOL CGCharSkillBlock::UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWO
         CGObjChar* pNPC = CGObjFactory::CreateNPC(dwPlace, pRecord, NULL, &init, 1);
         if (!pSkill->ParamValueAt(SKILLPTR_lnks))
             return TRUE;
+        // A failed summon gets no link (the original reads its game ID through NULL).
+        if (!pNPC)
+            return FALSE;
 
         Skill::sSkillActor* pAction = Skill::sSkillActor::New();
         pAction->dwStage = 2;
@@ -6653,7 +6681,6 @@ BOOL CGCharSkillBlock::UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWO
         Skill::sLinkSkillData* pLink = Skill::sLinkSkillData::New();
         pAction->pData->pLinkSkill = pLink;
         pLink->dwCasterID = GObj_Cast(m_pOwner)->m_dwGameID;
-        // BUG(GS-1371): a failed summon (NULL) is read here.
         pLink->dwPartnerID = GObj_Cast(pNPC)->m_dwGameID;
         pLink->dwLinkActionID = pAction->pData->dwActionID;
         pLink->dwBuffActionID = 0;
@@ -6882,8 +6909,10 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
     }
 
     Skill::sSkill* pLearned = FindLearnedSkill(dwSkillID);
-    // BUG(GS-1372): FindUsableSkill also passes a skill a riding player (or a 'msch' transform)
-    // has not learned; FindLearnedSkill is NULL then and this write crashes.
+    // FindUsableSkill also passes a skill a riding player (or a 'msch' transform) has not
+    // learned: 0x7801 (the original writes through the NULL learned skill).
+    if (!pLearned)
+        return 0x7801;
     pLearned->byState = 2;
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
     {

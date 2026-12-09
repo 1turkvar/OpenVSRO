@@ -184,6 +184,13 @@ BOOL CTJ_SkillKeeper::Start()
         m_bActive = 0;
         return TRUE;
     }
+    // A job ID that is no skill ends the job like an expired one (the original reads the skill
+    // through NULL below).
+    if (!FindRefSkill((DWORD)RecordOf(this)->GetJobID()))
+    {
+        m_bActive = 0;
+        return TRUE;
+    }
     Skill::sSkillPreEngageData* pTargets = Skill::sSkillPreEngageData::New();
     Skill::sSkillActorData* pParams = Skill::sSkillActorData::New();
     Skill::sSkillActor* pAction = Skill::sSkillActor::New();
@@ -207,7 +214,6 @@ BOOL CTJ_SkillKeeper::Start()
     *pdwDuration = 1000 * nSeconds;
     pBlock->dwSkillID = (DWORD)pRecord->GetJobID();
     pTargets->pTrigger = &m_Trigger;
-    // BUG(GS-1351): an unknown skill ID of the record is read through NULL.
     const RefSkill* pSkill = FindRefSkill((DWORD)RecordOf(this)->GetJobID());
     if (*pdwDuration > *pSkill->ParamValueAt(SKILLPTR_dura))
     {
@@ -291,9 +297,10 @@ BOOL CTJ_SkillKeeper::CanEngage(DWORD dwSkillID, CGObjChar* pChar)
     pBlock->dwMainTargetID = 0;
     pBlock->dwTargetID = 0;
     pBlock->dwSkillID = dwSkillID;
-    // BUG(GS-1351): an unknown skill ID is read through NULL here too.
+    // An unknown skill ID is refused like a skill without 'dura' (the original reads it through
+    // NULL).
     const RefSkill* pSkill = FindRefSkill(dwSkillID);
-    const DWORD* pDura = pSkill->ParamValueAt(SKILLPTR_dura);
+    const DWORD* pDura = pSkill ? pSkill->ParamValueAt(SKILLPTR_dura) : NULL;
     WORD wError;
     if (pDura)
     {

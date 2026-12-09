@@ -480,8 +480,10 @@ int Quest::CQuestManager::ResetScripts()
         if (!pRow)
             continue;
         const RefQuest* pRef = (const RefQuest*)pRow;
-        // BUG(GS-1172): a listed quest without a quest object is used as NULL.
+        // A listed quest without a quest object is skipped (the original calls through NULL).
         CQuestBase* pQuest = FindQuest(pRef->ID);
+        if (!pQuest)
+            continue;
         pQuest->OnScriptReset13(pRef->ID, pRef->CodeName.c_str());
         pQuest->OnScriptReset14(pRef->ID, pRef->CodeName.c_str());
     }
@@ -2601,8 +2603,10 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sS
             SkillTargetVector& vec = pAction->pTargetBlock->vecTargets;
             for (SkillTargetVector::iterator it = vec.begin(); it != vec.end(); ++it)
             {
-                // BUG(GS-1194): a target that left the game is not checked.
+                // A target that left the game is skipped (the original calls through NULL).
                 CGObj* pTarget = (CGObj*)CGame::FindObjectByID(it->dwGameID);
+                if (!pTarget)
+                    continue;
                 if (pTarget->IsPC() && pObj->IsPC() && !pSkill->IsHurting())
                     ((CGObjPC*)pChar)->OnAttackPC((CGObjChar*)pTarget, 0);
             }
@@ -2817,13 +2821,13 @@ void RefSkill::ParseParams()
             if (!pDef)
             {
                 // BUG(GS-1191): the code 'getv' is logged, not its unknown second value.
-                // BUG(GS-1190): as below, the same code is parsed again for ever.
+                // As below, the unknown code is skipped.
                 LogPrintf(0x2000000, "unknown get param!!! [RefSkill ID: %d, ParamValue: %d]",
                           SkillRow(this)->ID, dwCode);
                 // nullsub_1 (ID, Basic_Name, *g_pSkillParamPos): the debug trace of the original.
                 BSAssertFail();
-                nCount = g_nSkillParamCount;
-                pPos = g_pSkillParamPos;
+                nCount = g_nSkillParamCount + 1;
+                pPos = g_pSkillParamPos + 1;
                 continue;
             }
             SkillPtr(this, pDef->wOffset) = pPos + 1;
@@ -2890,15 +2894,15 @@ void RefSkill::ParseParams()
             const SKILL_PARAM_DEF* pDef = FindParamDef(dwCode);
             if (!pDef)
             {
-                // BUG(GS-1190): the count and the position come back from the globals that still
-                // hold the unknown code: the loop parses it again for ever.
+                // The unknown code (one DWORD) is skipped; the original takes the count and the
+                // position back from the globals that still hold it and parses it for ever.
                 LogPrintf(0x2000000, "unknown skill param!!! [RefSkill ID: %d, ParamValue: %d]",
                           SkillRow(this)->ID, dwCode);
                 // nullsub_1 (ID, Basic_Name, g_nSkillParamCount + 1, *g_pSkillParamPos): the
                 // debug trace of the original.
                 BSAssertFail();
-                nCount = g_nSkillParamCount;
-                pPos = g_pSkillParamPos;
+                nCount = g_nSkillParamCount + 1;
+                pPos = g_pSkillParamPos + 1;
                 continue;
             }
             DWORD* pValue = (DWORD*)(pPos + 1);
@@ -3043,8 +3047,9 @@ void SkillSystem_Initialize()
             CReferenceData::RefSkillMap::iterator itChain = skills.find(pRow->Basic_ChainCode);
             RefSkill* pChain = itChain == skills.end() ? NULL : (RefSkill*)itChain->second;
             pRow->m_pChain = SkillRow(pChain);
-            // BUG(GS-1193): an unknown chain code writes through NULL.
-            SkillRow(pChain)->m_pChainedFrom = pRow;
+            // An unknown chain code gets no back link (the original writes through NULL).
+            if (pChain)
+                SkillRow(pChain)->m_pChainedFrom = pRow;
         }
         for (std::list<RefSkill*>::iterator itOther = lstGroup.begin();
              itOther != lstGroup.end(); ++itOther)

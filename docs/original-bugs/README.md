@@ -298,28 +298,15 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-1096](GS-1096.md) | SR_GameServer display window | minor | Create registers a global WM_KEYDOWN handler that returns 0; no window gets WM_KEYDOWN |
 | [GS-1151](GS-1151.md) | SR_GameServer quest server | minor | Quest::CGameServer::Log passes the formatted text as the LogPrintf format |
 | [GS-1171](GS-1171.md) | SR_GameServer quest manager | crash | sub_580240 erases inside a ++ loop; erasing the last value steps past the end and throws out_of_range |
-| [GS-1172](GS-1172.md) | SR_GameServer quest manager | crash | ResetScripts calls slots 13 / 14 on the quest object without a NULL check |
-| [GS-1190](GS-1190.md) | SR_GameServer skills | crash | An unknown skill param or 'getv' value reloads the parse position from stale globals; the server start loops forever |
 | [GS-1191](GS-1191.md) | SR_GameServer skills | minor | The "unknown get param" log shows the 'getv' code, not the bad value |
-| [GS-1192](GS-1192.md) | SR_GameServer skills | crash | The skill character tests check the character pointer only in the first test |
-| [GS-1193](GS-1193.md) | SR_GameServer skills | crash | An unknown Basic_ChainCode makes SkillSystem_Initialize write through NULL |
-| [GS-1194](GS-1194.md) | SR_GameServer skills | crash | The PK loop of CheckSkillPreEngageCondition calls IsPC on a target that left |
-| [GS-1210](GS-1210.md) | SR_GameServer skills | crash | The damage share of a link reads the skill and its 'lkag' value without a NULL check |
 | [GS-1250](GS-1250.md) | SR_GameServer Roc world | crash | The Roc notice to the shard manager releases its packet a second time after MainProcess_SendToShardManager |
-| [GS-1310](GS-1310.md) | SR_GameServer skills | crash | The top learned skill of a group reads a skill ID unknown to the reference data through NULL |
-| [GS-1330](GS-1330.md) | SR_GameServer skills | crash | An area kind 0 (or above 7) calls the DWORD before the collection table |
 | [GS-1331](GS-1331.md) | SR_GameServer skills | wrong | The party test of the skill areas reads +0x1CB8 of characters that are not players |
-| [GS-1332](GS-1332.md) | SR_GameServer skills | crash | A 'tb' skill value whose first DWORD is 0 divides by zero on every hit |
 | [GS-1333](GS-1333.md) | SR_GameServer skills | minor | The stun test of a shield is dead code: any shield keeps 'st' away |
 | [GS-1334](GS-1334.md) | SR_GameServer skills | wrong | The attack rate of an area attack is divided by every target's parameter 57 in turn |
 | [GS-1350](GS-1350.md) | SR_GameServer skills | minor | Resetting the default skills of a skill block leaks the learned skill blocks |
-| [GS-1351](GS-1351.md) | SR_GameServer timed jobs | crash | A timed skill job with a skill ID the reference data does not know reads NULL |
 | [GS-1352](GS-1352.md) | SR_GameServer skills | minor | The MP drain of a 'dmgt' skill is capped by the target's HP instead of its MP |
-| [GS-1353](GS-1353.md) | SR_GameServer skills | crash | A monster summon skill whose 'ssou' entry names an unknown reference object reads NULL |
 | [GS-1354](GS-1354.md) | SR_GameServer skills | minor | A skill with 'reqn' and five used 'reqi' slots never passes the equipment check |
 | [GS-1370](GS-1370.md) | SR_GameServer skills | minor | An item skill with 'efr3' never gives its target block back to the pool |
-| [GS-1371](GS-1371.md) | SR_GameServer skills | crash | An item skill with 'efr3' and 'lnks' reads the game ID of a failed NPC summon |
-| [GS-1372](GS-1372.md) | SR_GameServer skills | crash | Withdrawing a usable but unlearned skill (riding / transformed) writes through NULL |
 | [GS-1390](GS-1390.md) | SR_GameServer skills | minor | A mastery request for several levels charges all of them and raises the mastery by one |
 | [GS-1391](GS-1391.md) | SR_GameServer skills | minor | A recovery status with both 'pmdg' and 'pmdp' never applies 'pmdp' (one shared flag) |
 | [GS-1610](GS-1610.md) | SR_GameServer reference data | minor | The item option level lookup returns the rows of the nearest lower key (another level or item) for a key without rows |
