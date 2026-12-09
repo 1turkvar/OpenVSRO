@@ -758,8 +758,8 @@ public:
     // QUERY_SIEGE_TEMP_FINISHED, else QUERY_SIEGE_FINISHED (FortressID, GuildID) to the overlap
     // task 1; the final one first saves the structures (UpdateAllStructs) unless a temporal
     // owner other than the guild is set ("Failed to Update All Siege Struct!!! FortressID :
-    // %d" and 0 when that fails; BUG(GS-2512)). 1 when posted; else 0 with the job back to its
-    // pool (a failed Init logged).
+    // %d" and 0 when that fails). 1 when posted; else 0 with the job back to its pool (a failed
+    // Init logged).
     int PostSiegeFinished(BOOL bFinal);                                     // 0x6229A0
     // sub_61F1E0 (fortress in esi): slot 10 of the fortress world with kind 3 (the game world
     // manager asserted), then PostSiegeFinished(TRUE) ("Failed Siege End[ApplySiegeFinished]"

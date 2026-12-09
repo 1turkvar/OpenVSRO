@@ -286,7 +286,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2430](GS-2430.md) | SR_GameServer quest scripts | wrong | QNO_WC_SOLDIER_SO_1 looks the chosen reward item up by the quest ID |
 | [GS-2450](GS-2450.md) | SR_GameServer NavMesh_new | minor | CMapLoader release leaves the dungeon name map with deleted entries |
 | [GS-2451](GS-2451.md) | SR_GameServer NavMesh_new | minor | NavMesh builder segment test misses collinear overlaps |
-| [GS-2453](GS-2453.md) | SR_GameServer quest scripts | minor | Summon scroll use leaks its position buffer |
 | [GS-2455](GS-2455.md) | SR_GameServer quest scripts | wrong | Quest reward choice looks up the item by the quest ID (find); the chosen item is not marked |
 | [GS-2458](GS-2458.md) | SR_GameServer quest scripts | minor | Potion quest pay logs format the code name with %d |
 | [GS-2461](GS-2461.md) | SR_GameServer quest scripts | wrong | Quest start check uses a stale index for the "any quest done" list |
@@ -297,12 +296,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-2471](GS-2471.md) | SR_GameServer game worlds | minor | Roc top layer data starts with uninitialised high DWORDs |
 | [GS-2490](GS-2490.md) | SR_GameServer billing | minor | Silk data MD5 mismatch log prints the third value as the received MD5 |
 | [GS-2510](GS-2510.md) | SR_GameServer trijob | wrong | Contribution offset: decreases ignored, overflow past the cap adds twice |
-| [GS-2512](GS-2512.md) | SR_GameServer siege | minor | Failed structure save leaks the pooled AQ_Siege job |
 | [GS-2590](GS-2590.md) | SR_GameServer guild | wrong | Hostile war list writes a bare DWORD 0 for an unknown other guild |
 | [GS-2591](GS-2591.md) | SR_GameServer triggers | wrong | Hive kill condition keeps the spawn slot of the first layer for good |
 | [GS-2690](GS-2690.md) | SR_GameServer rent items | minor | Rent meter time always takes the first value of the rent row |
-| [GS-2691](GS-2691.md) | SR_GameServer guild | minor | Guild vote notification leaks its packet for an unknown kind |
-| [GS-2712](GS-2712.md) | SR_GameServer trigger | minor | Monster kill condition runs the base set-up twice and leaks parameter copies |
 | [GS-2730](GS-2730.md) | SR_GameServer shop | wrong | Goods list cached per _RefShop ID is shared between shop groups and emptied by any shop |
 | [GS-2731](GS-2731.md) | SR_GameServer shop | wrong | Yearly stock period rebuilt with the day of the month as the hour |
 | [GS-2732](GS-2732.md) | SR_GameServer shop | minor | Failed rent info frees the item record into table 0x34 and leaks the item copy |

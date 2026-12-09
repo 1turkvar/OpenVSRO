@@ -1945,7 +1945,7 @@ BOOL CGuild::OnVoteNotify(CVote* pVote, BYTE byKind, BYTE byFlag, DWORD dwValue)
         Msg_WriteDword(pMsg, pVote->m_dw14);
         return BroadcastToLocalMember(pMsg, 0);
     default:
-        // BUG(GS-2691): the packet is neither sent nor released.
+        g_pBSNet->ReleaseMsg(pMsg);
         return BSAssertFail();
     }
 }

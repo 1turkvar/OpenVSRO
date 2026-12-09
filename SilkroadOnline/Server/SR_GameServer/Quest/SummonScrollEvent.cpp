@@ -342,15 +342,11 @@ int CSummonScrollEvent::CheckRaise(DWORD dwArg1, DWORD dwArg2)
 {
     IGObj* pPlayer = (IGObj*)(DWORD_PTR)dwArg1;
     IGObj* pItem = (IGObj*)(DWORD_PTR)dwArg2;
-    // BUG(GS-2453): the position buffer is only freed when it is NULL or on the refused
-    // event IDs; every other path leaks its 14 bytes. It is filled before the NULL check.
-    GOBJ_ENTRY_POINT* pPos = (GOBJ_ENTRY_POINT*)operator new(sizeof(GOBJ_ENTRY_POINT));
+    // The position lives on the stack (the binary allocates 14 bytes and frees them only on two
+    // paths).
+    GOBJ_ENTRY_POINT entryPos;
+    GOBJ_ENTRY_POINT* pPos = &entryPos;
     pPlayer->GetPosInfo(pPos);
-    if (!pPos)
-    {
-        operator delete(pPos);
-        return 0;
-    }
     GOBJ_POSITION pos;
     m_dwWorldInstance = *(DWORD*)pPlayer->GetWorldID(&pos);
     RefRegionData* pRegion = MapFindValue(
@@ -395,10 +391,7 @@ int CSummonScrollEvent::CheckRaise(DWORD dwArg1, DWORD dwArg2)
         m_dwID != SUMMON_EVENT_10111)
     {
         if (m_dwID != SUMMON_EVENT_PANDORA_BOX)
-        {
-            operator delete(pPos);
             return 0;
-        }
         OnUseBox(pPlayer, pPos);
         SendEventMessage(pPlayer, "SN_TALK_QEV_CH_EVENT_KISAENG_060517_M");
         return 1;

@@ -547,9 +547,7 @@ void CGameTriggerCondition_MONSTER_KILL::Clear()
 int CGameTriggerCondition_MONSTER_KILL::Init(const RefTriggerCondition* pRef,
                                              CGameTrigger* pTrigger)
 {
-    // BUG(GS-2712): the base's set-up runs twice; the parameter copies of the first
-    // LoadParams stay in the map or leak.
-    CGameTriggerCondition::Init(pRef, pTrigger);
+    // The base's set-up runs once (the binary calls it twice).
     if (!CGameTriggerCondition::Init(pRef, pTrigger))
         return 0;
     CGameTriggerParam* pParam = m_mapParam[std::string("MONSTER_SELECT")];

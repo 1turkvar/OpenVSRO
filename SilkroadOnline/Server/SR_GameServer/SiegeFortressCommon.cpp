@@ -3139,7 +3139,7 @@ int CSiegeFortress::PostSiegeFinished(BOOL bFinal)
         {
             LogPrintf(0x2000001, "Failed to Update All Siege Struct!!! FortressID : %d",
                       AssertedRecord(m_pRecord)->FortressID);
-            // BUG(GS-2512): the job taken above is not given back to its pool.
+            pJob->ReturnToPool();
             return 0;
         }
         DWORD dwGuildID = AssertedRecord(m_pRecord)->GuildID;

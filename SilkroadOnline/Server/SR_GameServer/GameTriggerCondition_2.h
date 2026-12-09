@@ -186,8 +186,8 @@ public:
     virtual DWORD Test(const DWORD* pdwType, CGameEventArg* pArg);          // 3
     // CGameTriggerCondition_MONSTER_KILL::vf04 (0x691A90): the release to the pool.
     virtual void Release();                                                 // 4
-    // CGameTriggerCondition_MONSTER_KILL::vf05 (0x690670): the base's set-up runs twice
-    // (BUG(GS-2712)), then the reference object of the code name MONSTER_SELECT
+    // CGameTriggerCondition_MONSTER_KILL::vf05 (0x690670): the base's set-up (once; the
+    // binary runs it twice), then the reference object of the code name MONSTER_SELECT
     // (CReferenceData::FindObjByCodeName) gives m_dwRefObjID. 0 (asserted for a missing
     // parameter or no STRING) on failure.
     virtual int Init(const RefTriggerCondition* pRef, CGameTrigger* pTrigger); // 5

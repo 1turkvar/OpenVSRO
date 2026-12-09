@@ -68,8 +68,7 @@ public:
     // sub_5C4FA0 (vote in ebx; guild, kind, flag, value pushed; chunk 75): 0x3908 {kind, ...} to
     // the local members: kind 1 PushCandidate and the vote's WriteInfo; kind 3
     // RemoveMasterCandidate of the vote ID, the vote ID, the flag and with flag 1 the value;
-    // kind 5 the vote ID and its m_dw14. Another kind asserts (the packet is not sent and
-    // leaks, see BUG(GS-2691)). A NULL vote is asserted and then read. The broadcast's
+    // kind 5 the vote ID and its m_dw14. Another kind asserts (the packet is released). A NULL vote is asserted and then read. The broadcast's
     // result (the assert's leftover for another kind).
     BOOL OnVoteNotify(CVote* pVote, BYTE byKind, BYTE byFlag, DWORD dwValue);
 
