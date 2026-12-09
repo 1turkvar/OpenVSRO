@@ -1694,8 +1694,7 @@ int CTriggeredWaveSpawner::AddWaveData(TriggeredActorStep* pStep)
         BSAssertFail();
         return 0;
     }
-    // BUG(GS-3390): the code name is not checked for NULL before CheckRefObjCodeName reads it.
-    if (!CheckRefObjCodeName(*pStep->FindParam("CodeName")) ||
+    if (!pStep->FindParam("CodeName") || !CheckRefObjCodeName(*pStep->FindParam("CodeName")) ||
         !pStep->FindParam("Pos_RegionID") || !pStep->FindParam("Pos_X") ||
         !pStep->FindParam("Pos_Y") || !pStep->FindParam("Pos_Z"))
         return 0;

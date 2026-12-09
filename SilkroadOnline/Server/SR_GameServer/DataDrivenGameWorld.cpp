@@ -939,9 +939,8 @@ WORD CDataDrivenGameWorld::CreatePartyEntry(CGObjPC* pPC, DWORD* pdwInstance)
             *(WORD*)pdwInstance = HIWORD(dwWorldLayer);
             return 1;
         }
-        // BUG(GS-3352): the entry count goes back down through the record without the NULL
-        // test of the raise.
-        pData->SetColumn(&CharInstanceGameWorldData::EnterCount, pData->EnterCount - 1);
+        if (pData)
+            pData->SetColumn(&CharInstanceGameWorldData::EnterCount, pData->EnterCount - 1);
         return 2;
     }
 

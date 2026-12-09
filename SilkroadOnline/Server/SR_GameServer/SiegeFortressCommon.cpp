@@ -3400,9 +3400,11 @@ void CSiegeFortress::RemoveGuildRequest(DWORD dwGuildID, BYTE byRequestType)
         }
     }
     CGuild* pGuild = GetSingleton_CGuildManager()->FindGuild(dwGuildID);
-    // BUG(GS-3374): an unknown guild is only asserted; the broadcast goes through NULL.
     if (!pGuild)
+    {
         BSAssertFail();
+        return;
+    }
     CMsg* pMsg = GameMsg_Alloc(MSG_SIEGE_NOTIFY);
     DWORD dwFortressID = AssertedRecord(m_pRecord)->FortressID;
     BYTE byKind = SIEGE_NOTIFY_REQUEST_REMOVED;
@@ -3957,8 +3959,7 @@ void CSiegeFortress::OnQueryFailed(AQ_Siege* pJob)
     }
     case QUERY_SIEGE_BATTLE_RECORD_ADD:
     {
-        // BUG(GS-3371): a battle record missing from the map is asserted and erased anyway
-        // (erase of end()).
+        // A battle record missing from the map is asserted and not erased.
         SiegeFortressBattleRecord* pBattle = (SiegeFortressBattleRecord*)pJob->m_pSubject;
         if (!pBattle)
             BSAssertFail();
@@ -3968,7 +3969,8 @@ void CSiegeFortress::OnQueryFailed(AQ_Siege* pJob)
             (DWORD)pBattle->GetRecord()->CharID);                           // sub_61C9F0
         if (it == m_mapBattleRecord.end())
             BSAssertFail();
-        m_mapBattleRecord.erase(it);
+        else
+            m_mapBattleRecord.erase(it);
         SiegeFortressBattleRecord::FreePtr(pBattle);
         return;
     }
@@ -4812,8 +4814,7 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
     }
     case QUERY_SIEGE_24:
     {
-        // The removal of a battle record. BUG(GS-3371): a record missing from the map is
-        // asserted and erased anyway (erase of end()).
+        // The removal of a battle record; one missing from the map is asserted and not erased.
         SiegeFortressBattleRecord* pBattle = (SiegeFortressBattleRecord*)pJob->m_pSubject;
         if (!pBattle)
             BSAssertFail();
@@ -4821,7 +4822,8 @@ void CSiegeFortress::OnQuerySucceeded(AQ_Siege* pJob)
             m_mapBattleRecord.find(SiegeBattle_GetCharID(pBattle));          // CharID
         if (it == m_mapBattleRecord.end())
             BSAssertFail();
-        m_mapBattleRecord.erase(it);                                        // sub_627040
+        else
+            m_mapBattleRecord.erase(it);                                    // sub_627040
         SiegeFortressBattleRecord::FreePtr(pBattle);                        // sub_6283D0
         return;
     }

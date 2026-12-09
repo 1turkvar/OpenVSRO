@@ -426,8 +426,6 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3790](GS-3790.md) | SR_GameServer quests | minor | LuaGetInsDungeon stores the player object address in the quest data |
 | [GS-3791](GS-3791.md) | SR_GameServer quests | crash | LuaMobSpawn reads the reference object of an unknown code name (NULL) without a check |
 | [GS-3350](GS-3350.md) | SR_GameServer game world | minor | The object vectors of a data driven world layer are never freed |
-| [GS-3351](GS-3351.md) | SR_GameServer game world | crash | An unknown game world normalize type crashes the start-up |
-| [GS-3352](GS-3352.md) | SR_GameServer game world | crash | A refused party entry lowers the entry count through a NULL record |
 | [GS-3353](GS-3353.md) | SR_GameServer event daemon | minor | The event daemon's equipment spawn leaks the item record |
 | [GS-3810](GS-3810.md) | SR_GameServer quests | crash | LuaShowMenu / LuaShowMenuCommon overflow a 5-entry stack array with the script's answer count |
 | [GS-3811](GS-3811.md) | SR_GameServer quests | wrong | LuaNpcMethodCanAchieveEvent gives the NPC a stack buffer address as its talk menu title |
@@ -436,12 +434,9 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3814](GS-3814.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 indexes the bet values with the unchecked menu answer |
 | [GS-3815](GS-3815.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 writes the lottery quest data without a NULL check |
 | [GS-3370](GS-3370.md) | SR_GameServer siege | minor | The guard spawn answer keeps its block when the place has no cell |
-| [GS-3371](GS-3371.md) | SR_GameServer siege | crash | A missing battle record is erased from the map anyway |
 | [GS-3372](GS-3372.md) | SR_GameServer siege | minor | The structure update answer sends an empty packet for an unknown value |
 | [GS-3373](GS-3373.md) | SR_GameServer siege | minor | An item forge or battle record whose add fails stays taken in its pool |
-| [GS-3374](GS-3374.md) | SR_GameServer siege | crash | The request removal notice calls through a NULL guild |
 | [GS-3830](GS-3830.md) | SR_GameServer quest | minor | CQNO_EU_EASTEU_19's spawn raise leaks the 14-byte position block when MOB_QT_01_LADON is missing |
-| [GS-3390](GS-3390.md) | SR_GameServer trigger | crash | A wave step without a CodeName parameter is read through NULL |
 | [GS-3391](GS-3391.md) | SR_GameServer flag world | crash | A failed event monster spawn of the flag world is used through NULL |
 | [GS-3393](GS-3393.md) | SR_GameServer battle arena | crash | The point arena reads the NPC data vector of its world although it is missing |
 | [GS-3394](GS-3394.md) | SR_GameServer battle arena | minor | A guild arena registration with a short packet loses its shard manager message |

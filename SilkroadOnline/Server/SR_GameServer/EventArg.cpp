@@ -1442,8 +1442,7 @@ BYTE CGameWorldMgr::Initialize()
                                                                   pRef->ConfigGroupCodeName128,
                                                                   strType) == 1)
             {
-                // BUG(GS-3351): another normalize type leaves the world NULL; slot 22 below is
-                // called through it.
+                // Another normalize type is logged and the row skipped.
                 if (!Util_StrCmpNoCase(strType.c_str(), "GAME_WORLD_NORMALIZE_TYPE_A"))
                 {
                     CGameWorld_Normalize_A* pNormal = new CGameWorld_Normalize_A;
@@ -1458,6 +1457,13 @@ BYTE CGameWorldMgr::Initialize()
                                   "(World : %s)",
                                   pszCodeName);
                     }
+                }
+                else
+                {
+                    LogPrintf(0x2000001, "Unknown GAME_WORLD_NORMALIZE_TYPE [%s] (World : %s)",
+                              strType.c_str(), pszCodeName);
+                    BSAssertFail();
+                    continue;
                 }
             }
             else

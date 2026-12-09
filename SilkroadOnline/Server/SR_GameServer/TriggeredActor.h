@@ -306,8 +306,7 @@ public:
     virtual int Initialize();                                   // 5
 
     // sub_643D70 (step in ecx, spawner in edi; slot 5): a NULL step is asserted: 0. The step
-    // needs a valid "CodeName" (CheckRefObjCodeName; BUG(GS-3390): a step without it is read
-    // through NULL) and "Pos_RegionID", "Pos_X" / "_Y" / "_Z" (else 0); then a new wave data
+    // needs a valid "CodeName" (present and passing CheckRefObjCodeName) and "Pos_RegionID", "Pos_X" / "_Y" / "_Z" (else 0); then a new wave data
     // (NULL from operator new is dereferenced) is loaded (slot 1, its result ignored) and
     // queued in m_queueData. 1.
     int AddWaveData(TriggeredActorStep* pStep);                 // 0x643D70
