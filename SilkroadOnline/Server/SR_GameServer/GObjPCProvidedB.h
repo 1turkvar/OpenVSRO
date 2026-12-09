@@ -120,7 +120,7 @@ class CManager_D6A9B0;
 // Provided by the owners of the service set (0x4114D0) and of the date-time class (0x4B51D0,
 // 0x975530; sub_4E4680)
 
-// sub_4114D0 GObjServiceSet_FindEntry: GItemExpendable.h (Game.cpp).
+// sub_4114D0 CTimedJobManager::FindEntry: GItemExpendable.h (Game.cpp).
 // The date-time object of the game server (0x28 bytes on the stack of sub_4E4680; its owner
 // replaces this view).
 struct GS_DATETIME

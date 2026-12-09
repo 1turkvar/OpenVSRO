@@ -121,14 +121,8 @@ BOOL GameReferenceData_GetConfigInt(const char* pszName, int* pnValue);
 // The CCmdSrcNet of a player (+0x188).
 class CCmdSrcNet;
 
-// sub_411560 (slot 374 then sub_411440): 1 when the character holds an entry of the kind for
-// the reference ID; sub_4115A0: that entry (vf4 +0x10: its time, vf5 +0x14: its instance).
-int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID);
-
 // The entry is the timed job: vf4 / vf5 are CTimedJob::GetTimeToKeep / GetData1 (LINKGAP pass).
 class CTimedJob;
-
-CTimedJob* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
 
 // j_STL_vector_Xran_128 (world, instance ID): the layer (m_dwInstanceID +0x70), NULL when there
 // is none: CGameWorld::GetLayer. The world's +4 holds its reference (WORD +0x24: the level

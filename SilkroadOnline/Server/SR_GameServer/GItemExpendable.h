@@ -231,18 +231,6 @@ class CTimedJobManager;
 
 class CTimedJob;
 
-// sub_49A1D0 (set in eax; CGItemExpendable::vf309): TRUE when a service of kind 11 has a
-// slot 27 value other than nValue.
-BOOL GObjServiceSet_HasOtherKind11(CTimedJobManager* pSet, int nValue);
-
-// sub_49A260 (set in eax, value in ebx): TRUE when a service of kind 10 has the slot 29 value
-// (GS24: the timed job of an item with the ID, kind 10).
-BOOL GObjServiceSet_HasKind10(CTimedJobManager* pSet, int nValue);
-
-// sub_49A2F0 (set in eax; CGObjPC::vf177 .. vf180 ...): the first entry of kind 5 with the
-// slot 29 / slot 30 values, NULL when there is none.
-CTimedJob* GObjServiceSet_FindKind5(CTimedJobManager* pSet, int nValue29, int nValue30);
-
 // sub_655BE0: CTimedJobManager::AddJob (TJ_CharParamKeeper.h); the service set is the
 // player's timed job manager.
 
@@ -379,14 +367,6 @@ class CDateTime;
 
 namespace Quest { class CQuestManager; }
 
-// Provided by GS34 .. GS36, GS59 and GS90 for them (sub_495690
-// CReferenceData::FindSkillByCodeName: GItemMonsterCapsule.h).
-// sub_411440 (set in eax; Game.cpp, chunk 77): the set holds an entry of the kind for the ID.
-BOOL GObjServiceSet_HasEntry(CTimedJobManager* pSet, BYTE byKind, int nID);
-// sub_4114D0 (set in eax; kind, ID pushed; Game.cpp): the entry of the kind for the ID, NULL
-// without one (the same loop as sub_411440; the entry is the timed job).
-CTimedJob* GObjServiceSet_FindEntry(CTimedJobManager* pSet, BYTE byKind, int nID);
-
 // sub_864AA0 is sDataStream::GetStatusKind (ServerCommon\RefDataMisc.h, chunk 119).
 
 // sub_650D40 (skill ID in eax, target in ebx): the target may take the skill.
@@ -426,7 +406,7 @@ namespace Quest { class CQuestManager; }
 // ---------------------------------------------------------------------------------------------
 // Provided by GS23 (CGItemExpendable) / GS21 (CGItem) / GS34 .. GS41 (CGObjPC) / GS77
 
-// sub_49A260 GObjServiceSet_HasKind10, sub_49A390 CGObjPC::RegisterTimedJob: GItemExpendable.h.
+// sub_49A260 CTimedJobManager::HasKind10Data, sub_49A390 CGObjPC::RegisterTimedJob: GItemExpendable.h.
 // CGObjPC slot 374 (+0x5D8), the timed job manager: OpenMarket.h->vf374().
 
 // CGItem slot 319 (+0x4FC, CGItem::vf319 0x48F6D0): CGItem::GetSerial, GItem.h.

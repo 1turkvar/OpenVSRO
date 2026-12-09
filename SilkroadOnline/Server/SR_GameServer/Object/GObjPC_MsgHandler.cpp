@@ -21,7 +21,7 @@
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorldExtern.h"
 #include "SR_GameServer/AssociationReputationMgr.h"
-#include "SR_GameServer/GItemExpendable.h"     // GObjServiceSet_HasEntry, CGuild::GetLevelChecked, ...
+#include "SR_GameServer/GItemExpendable.h"     // CTimedJobManager::HasEntry, CGuild::GetLevelChecked, ...
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GObjPC.h"
@@ -39,7 +39,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/PCClientConfig.h"
 #include "SR_GameServer/AsyncQuery_ItemQuotation.h"
-#include "SR_GameServer/OpenMarketAgent.h"          // GObjServiceSet_FindByKind
+#include "SR_GameServer/OpenMarketAgent.h"          // CTimedJobManager::FindByKind
 #include "SR_GameServer/OpenMarketMgr.h"
 #include "BSNet/IBSNet.h"
 #include "SR_GameServer/GObjPC_Party.h"
@@ -975,7 +975,7 @@ inline int Util_StrCompareLocale(const char* pszA, const char* pszB)
 // The timed job of kind 7 of a player is registered again when it has one.
 void RenewTradeTimedJob(CGObjPC* pPC)
 {
-    if (GObjChar_HasEntry(pPC, TIMED_JOB_KIND_TRADE, 0))
+    if (pPC->HasServiceEntry(TIMED_JOB_KIND_TRADE, 0))
     {
         pPC->m_TimedJobMgr.RemoveTradeJob();
         if (!pPC->RegisterTimedJob(TIMED_JOB_KIND_TRADE, 1, 0, 0, 0, 0, 0, 0, 0, 0))
@@ -3371,8 +3371,7 @@ void CGObjPC::OnServiceUseReq(CMsg* pMsg)
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
-    CTimedJob* pEntry = GObjServiceSet_FindKind5(
-        ServiceSet(), SERVICE_KIND_USE, dwArg2);
+    CTimedJob* pEntry = ServiceSet()->FindKind5(SERVICE_KIND_USE, dwArg2);
     if (pEntry)
     {
         void* pObj = *(void**)((BYTE*)pEntry + 0x14);
@@ -3410,8 +3409,7 @@ void CGObjPC::OnServiceUse2Req(CMsg* pMsg)
     WORD wResult = 2;
     DWORD dwArg1 = pMsg->ReadForwardOnly<DWORD>();
     DWORD dwArg2 = pMsg->ReadForwardOnly<DWORD>();
-    CTimedJob* pEntry = GObjServiceSet_FindKind5(
-        ServiceSet(), SERVICE_KIND_USE2, dwArg2);
+    CTimedJob* pEntry = ServiceSet()->FindKind5(SERVICE_KIND_USE2, dwArg2);
     if (!pEntry)
     {
         SendError(MSG_SERVICE_USE2_ACK, wResult);
@@ -3723,7 +3721,7 @@ void CGObjPC::OnTrijobJoinReq(CMsg* pMsg)
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_GOLD);
         return;
     }
-    if (GObjServiceSet_HasEntry((CTimedJobManager*)&m_TimedJobMgr, 2, 2) == 1)
+    if (((CTimedJobManager*)&m_TimedJobMgr)->HasEntry(2, 2) == 1)
     {
         SendError(MSG_TRIJOB_JOIN_ACK, TRIJOB_ERR_SERVICE);
         return;
@@ -4641,7 +4639,7 @@ WORD CGObjPC::CheckGuildCreate(DWORD* pdwPenalty)
     if (GetJobState() != JOB_STATE_NONE)
         return GUILD_ERROR_JOB;
     CTimedJob* pEntry =
-        GObjServiceSet_FindEntry(ServiceSet(), TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
+        ServiceSet()->FindEntry(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY);
     if (!pEntry)
         return m_pGuildMember ? GUILD_ERROR_IN_GUILD : 1;
     // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
@@ -4660,8 +4658,7 @@ WORD CGObjPC::CheckGuildInvitee(CGObjPC* pInviter)
         return GUILD_ERROR_BUSY;
     if (GetLifeState() != 1)
         return GUILD_ERROR_INVALID;
-    if (GObjServiceSet_HasEntry(ServiceSet(), TIMED_JOB_PENALTY,
-                                TIMED_JOB_GUILD_PENALTY) == 1)
+    if (ServiceSet()->HasEntry(TIMED_JOB_PENALTY, TIMED_JOB_GUILD_PENALTY) == 1)
         return GUILD_ERROR_JOIN_PENALTY;
     if (m_pGuildMember)
     {
@@ -6414,7 +6411,7 @@ void CGObjPC::OnFortressTeleportReq(CMsg* pMsg)
             goto refused;
         }
     }
-    if (GObjChar_HasEntry(this, TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT))
+    if (HasServiceEntry(TIMED_JOB_KIND, TIMED_JOB_FORTRESS_TELEPORT))
     {
         wResult = FORTRESS_ERROR_TIMED_JOB;
         goto refused;
@@ -6464,7 +6461,7 @@ void CGObjPC::OnServiceEntryReq(CMsg* pMsg)
     *pMsg >> byKind;
     *pMsg >> byValue;
     CTimedJob* pEntry =
-        GObjServiceSet_FindByKind((CTimedJobManager*)&m_TimedJobMgr, byKind);
+        ((CTimedJobManager*)&m_TimedJobMgr)->FindByKind(byKind);
     if (pEntry)
         ((CTJ_PremiumKeeper*)pEntry)->OnServiceEntryReq(byValue);   // sub_653560
 }

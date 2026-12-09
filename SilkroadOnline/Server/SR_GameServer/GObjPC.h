@@ -659,10 +659,10 @@ public:
                          int nArg8, int nArg9, __int64 nItemID, int nArg12);
     // sub_49A400 (player in esi, kind in bl): sub_656570 on the service set, 0 without one.
     int HasServiceOfKind(BYTE byKind);                      // 0x49A400
-    // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): GObjServiceSet_HasKind10 on
+    // sub_49A430 (player in esi, value in ebx; CUsedItemLimit::vf07): CTimedJobManager::HasKind10Data on
     // the service set, 0 without one.
     BOOL HasServiceKind10(int nValue);                      // 0x49A430
-    // sub_49A460 (player in esi; CUsedItemLimit::vf07): GObjServiceSet_FindKind5 found an entry.
+    // sub_49A460 (player in esi; CUsedItemLimit::vf07): CTimedJobManager::FindKind5 found an entry.
     BOOL HasServiceKind5(int nValue29, int nValue30);       // 0x49A460
     // sub_4AC8D0 (out in eax, player in ecx; sub_4AD4A0, sub_4B0490): the place +0x2284 of the
     // player (a copy of the place a structure is used from).
@@ -1715,6 +1715,11 @@ public:
     // sub_60BF30 (cart in eax, player in esi; Caravan::Update): the thief / hunter monsters of
     // the trade around the cart (see the definition). 1; 0 without a count.
     int SpawnTradeRaiders(CGObjCOS* pCOS);
+    // sub_411560 (player in esi; kind, ID pushed; Game.cpp): 1 when the service set (slot 374)
+    // holds an entry of the kind for the reference ID, 0 without a set; sub_4115A0: the entry
+    // of kind 12 (vf4 +0x10: its time, vf5 +0x14: its instance), NULL without one.
+    int HasServiceEntry(int nKind, DWORD dwRefID);
+    CTimedJob* FindServiceEntry12(DWORD dwRefID);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjPC, m_bTalking) == 0x1CA0);
@@ -1815,10 +1820,6 @@ BOOL TypeID_Is1_2_3_8(const WORD* pwTypeID);
 // the database, is the set's find: it compares the key). A set node keeps _Isnil at +0x11, a
 // map<DWORD, void*> node at +0x15: searched as a map, the find never reaches the head and loops.
 BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
-
-// sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
-// the value 0x706874 (slot 29), NULL when there is none.
-CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet);
 
 // sub_4DDDC0 (object in eax; CGObjPC::vf391, sub_4E4170, sub_5E3A20): the element count of the
 // std::vector of 4-byte elements at +0x3C of the object.

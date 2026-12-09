@@ -2228,10 +2228,10 @@ BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
     return set.find((CObserver*)dwKey) != set.end();
 }
 
-CTimedJob* GObjServiceSet_FindKind10Entry(CTimedJobManager* pSet)
+CTimedJob* CTimedJobManager::FindKind10Entry()
 {
-    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
-         it != pSet->m_setJobs.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
+         it != m_setJobs.end(); ++it)
     {
         CTimedJob* pEntry = *it;
         if (pEntry->GetRecord()->GetCategory() == 10 &&
@@ -4944,7 +4944,7 @@ WORD CGObjPC::CheckCreateCamp(DWORD* pdwOut)
         return 0x680A;
     if (m_pTrainingCamp)
         return 0x6812;
-    CTimedJob* pEntry = GObjServiceSet_FindEntry(ServiceSet(), 2, 7);
+    CTimedJob* pEntry = ServiceSet()->FindEntry(2, 7);
     if (!pEntry)
         return 1;
     // CDateTime::GetCurrent (0x4B51D0), CDateTime(__time32_t) (IDA's CTJ_PenaltyKeeper::
@@ -4995,7 +4995,7 @@ WORD CGObjPC::CheckCampInvite(DWORD dwGameID)
         return 0x6816;
     if (dwGameID == m_dwGameID)
         return 3;
-    return GObjServiceSet_HasEntry(ServiceSet(), 2, 8) == 1 ? 0x681F : 1;
+    return ServiceSet()->HasEntry(2, 8) == 1 ? 0x681F : 1;
 }
 
 // sub_4E4890 (player in eax, inviter pushed; sub_519230): busy or byte 6 set (0x6806), not alive
@@ -5007,8 +5007,8 @@ WORD CGObjPC::CheckCampJoin(CGObjPC* pInviter)
         return 0x6806;
     if (GetLifeState() != 1)
         return 3;
-    if (GObjServiceSet_HasEntry(ServiceSet(), 2, 9) == 1 ||
-        GObjServiceSet_HasEntry(ServiceSet(), 2, 10) == 1)
+    if (ServiceSet()->HasEntry(2, 9) == 1 ||
+        ServiceSet()->HasEntry(2, 10) == 1)
         return 0x681E;
     CTrainingCampCommon* pCamp = m_pTrainingCamp;
     if (!pCamp)
@@ -5038,7 +5038,7 @@ WORD CGObjPC::CheckCampLeaderAction()
         return 3;
     if (!pCamp->IsMemberLeader((DWORD)GetID64()))
         return 0x6816;
-    return GObjServiceSet_HasEntry(ServiceSet(), 2, 8) == 1 ? 0x681F : 1;
+    return ServiceSet()->HasEntry(2, 8) == 1 ? 0x681F : 1;
 }
 
 // sub_4E4A10 (player in edi; sub_4E4A90, sub_5DF1E0): busy or not alive (0x6808), no camp ID
@@ -5075,8 +5075,8 @@ WORD CGObjPC::CheckCampApply()
         return 0x6808;
     if (GetLifeState() != 1 && GetLifeState() != 2)
         return 3;
-    if (GObjServiceSet_HasEntry(ServiceSet(), 2, 9) == 1 ||
-        GObjServiceSet_HasEntry(ServiceSet(), 2, 10) == 1)
+    if (ServiceSet()->HasEntry(2, 9) == 1 ||
+        ServiceSet()->HasEntry(2, 10) == 1)
         return 0x681E;
     return GetTrainingCampID() ? 0x6812 : 1;
 }
@@ -10533,8 +10533,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 {
     if (!vf374())
         return 0;
-    return GObjServiceSet_FindKind5((CTimedJobManager*)vf374(), SERVICE_COMPOSITE_QUEST,
-                                    (int)dwArg1) != NULL;
+    return ((CTimedJobManager*)vf374())->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1) != NULL;
 }
 
 // 178 (0x4F0F70): one use of the quest service of the ID while it has uses left and its slot 7
@@ -10542,7 +10541,7 @@ int CGObjPC::IsQuestByCompositeItem(DWORD dwArg1)
 int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10557,7 +10556,7 @@ int CGObjPC::UseQuestByCompositeItem(DWORD dwArg1)
 BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10570,7 +10569,7 @@ BYTE CGObjPC::GetRemainCountOfQuestByCompositeItem(DWORD dwArg1)
 BYTE CGObjPC::GetMaxCountOfQuestByCompositeItem(DWORD dwArg1)
 {
     CTimedJob* pEntry =
-        GObjServiceSet_FindKind5(ServiceSet(), SERVICE_COMPOSITE_QUEST, (int)dwArg1);
+        ServiceSet()->FindKind5(SERVICE_COMPOSITE_QUEST, (int)dwArg1);
     if (!pEntry)
         return 0;
     void* pJob = ServiceEntry_GetTimedJob(pEntry);
@@ -10584,7 +10583,7 @@ int CGObjPC::IsUsingBunusTimeOfGoldTimeItem()
 {
     if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
-    CTimedJob* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
+    CTimedJob* pEntry = ServiceSet()->FindByKind(3);
     if (!pEntry)
         return 0;
     return reinterpret_cast<CTJ_PremiumKeeper*>(pEntry)->IsBonusTime();
@@ -10596,7 +10595,7 @@ int CGObjPC::IsPremiumItemPlayState()
 {
     if (!vf374() || !reinterpret_cast<CTimedJobManager*>(vf374())->HasJobOfCategory(3))
         return 0;
-    CTimedJob* pEntry = GObjServiceSet_FindByKind(ServiceSet(), 3);
+    CTimedJob* pEntry = ServiceSet()->FindByKind(3);
     if (!pEntry)
         return 0;
     return pEntry->GetRecord()->GetData4() == 0;
@@ -10694,7 +10693,7 @@ int CGObjPC::EnterScriptMode(DWORD dwArg1, DWORD dwArg2)
 // job manager (+0x1DFC).
 CTimedJob* CGObjPC::FindKind10Service()
 {
-    return GObjServiceSet_FindKind10Entry((CTimedJobManager*)&m_TimedJobMgr);
+    return ((CTimedJobManager*)&m_TimedJobMgr)->FindKind10Entry();
 }
 
 // sub_4F14D0 (player in eax; CGObjPC::vf394): the second DWORDs of the map +0x2030 add up to 1.
@@ -11218,7 +11217,7 @@ int CGObjPC::IsRegisteredCollectionBook_Item2(DWORD dwArg1)
 int CGObjPC::GetService11Days()
 {
     CTimedJob* pEntry =
-        GObjServiceSet_FindByKind((CTimedJobManager*)&m_TimedJobMgr, SERVICE_KIND_11);
+        ((CTimedJobManager*)&m_TimedJobMgr)->FindByKind(SERVICE_KIND_11);
     if (!pEntry)
         return 0;
     return pEntry->GetRecord()->GetData2() / SECONDS_PER_DAY;

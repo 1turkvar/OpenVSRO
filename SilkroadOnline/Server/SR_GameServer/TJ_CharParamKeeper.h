@@ -112,6 +112,23 @@ public:
     CGObjChar*              m_pOwner;                                   // +04
     std::set<CTimedJob*>    m_setJobs;                                  // +08
     std::vector<CTimedJob*> m_avecJobsByKind[TIMED_JOB_KIND_COUNT];     // +14
+    BOOL HasEntry(BYTE byKind, int nID);  // 0x411440
+    CTimedJob* FindEntry(BYTE byKind, int nID);  // 0x4114D0
+    // sub_49A1D0 (set in eax; CGItemExpendable::vf309): TRUE when a service of kind 11 has a
+    // slot 27 value other than nValue.
+    BOOL HasOtherJobOfKind11(int nValue);
+    // sub_49A260 (set in eax, value in ebx): TRUE when a service of kind 10 has the slot 29 value
+    // (GS24: the timed job of an item with the ID, kind 10).
+    BOOL HasKind10Data(int nValue);
+    // sub_49A2F0 (set in eax; CGObjPC::vf177 .. vf180 ...): the first entry of kind 5 with the
+    // slot 29 / slot 30 values, NULL when there is none.
+    CTimedJob* FindKind5(int nValue29, int nValue30);
+    // sub_4DD620 (set in eax; sub_4F14C0): the first entry whose service has kind 10 (slot 26) and
+    // the value 0x706874 (slot 29), NULL when there is none.
+    CTimedJob* FindKind10Entry();
+    // sub_477520 (set in eax, kind in bl; CGObjPC::vf175 / vf176, CGItemExpendable::vf309, the
+    // open market ...): the first entry whose service has the kind, NULL when there is none.
+    CTimedJob* FindByKind(BYTE byKind);
 };
 
 C_ASSERT(FIELD_OFFSET(CTimedJobManager, m_setJobs) == 0x08);

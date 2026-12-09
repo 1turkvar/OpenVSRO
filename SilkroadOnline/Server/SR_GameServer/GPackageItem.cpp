@@ -34,8 +34,8 @@
 #include "SR_GameServer/AsyncQuery_Trijob.h"
 #include "SR_GameServer/Formulae.h"             // GetSingleton_CFormulae
 #include "SR_GameServer/GameTime.h"             // CharData
-#include "SR_GameServer/GameWorldExtern.h"      // CGObj::GetPlace, GObjChar_HasEntry
-#include "SR_GameServer/GItemExpendable.h"      // GObjServiceSet_HasEntry
+#include "SR_GameServer/GameWorldExtern.h"      // CGObj::GetPlace, CGObjPC::HasServiceEntry
+#include "SR_GameServer/GItemExpendable.h"      // CTimedJobManager::HasEntry
 #include "SR_GameServer/GItemStorage.h"
 #include "SR_GameServer/GObjNPCNPC.h"
 #include "SR_GameServer/GStorage.h"
@@ -968,7 +968,7 @@ WORD CGShop::CheckBuyItem(CGStorage* pStorage, CGItem* pItem, CGObjPC* pPC, WORD
             {
                 if (!GetSingleton_CMainProcess()->m_ShardInfo.b05)
                     return 0x18AF;
-                if (GObjChar_HasEntry(pPC, 7, 1))
+                if (pPC->HasServiceEntry(7, 1))
                     return 0x18D1;
             }
         }
@@ -1016,7 +1016,7 @@ WORD CGShop::OnItemBought(CGItem* pItem, CGObjPC* pPC, BYTE byTraderFlag)
     if (pItem->IsSpecialtyType2() == 1)
     {
         if (!pPC->vf374() ||
-            !GObjServiceSet_HasEntry((CTimedJobManager*)pPC->vf374(), 7, 0))
+            !((CTimedJobManager*)pPC->vf374())->HasEntry(7, 0))
         {
             if (!pPC->RegisterTimedJob(7, 0, 0, 0, 0, 0, 0, 0, 0, 0))
                 BSAssertFail();

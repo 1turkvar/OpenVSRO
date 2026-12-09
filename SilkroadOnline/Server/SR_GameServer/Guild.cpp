@@ -4356,7 +4356,7 @@ WORD CGuildManager::RequestB103(CGObjPC* pPC, DWORD dwCharID)
         return 0x4C1E;
     if (CGuild::IsInSiege(pGuild))
         return 0x4C5D;
-    if (GObjChar_HasEntry(pPC, 2, 4) == 1)
+    if (pPC->HasServiceEntry(2, 4) == 1)
         return 0x4C55;
     if (!pGuild->FindMember(dwCharID))
         return 0x4C1D;

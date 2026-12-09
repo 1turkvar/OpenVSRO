@@ -13,7 +13,7 @@
 #include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
 #include "SR_GameServer/GameExtern.h"           // GetSingleton_CGameAI, GetSingleton_CGuildWarManager
 #include "SR_GameServer/GameServerExtern.h"
-#include "SR_GameServer/GameWorldExtern.h"      // CReferenceData::FindWorld, GObjChar_HasEntry
+#include "SR_GameServer/GameWorldExtern.h"      // CReferenceData::FindWorld, CGObjPC::HasServiceEntry
 #include "SR_GameServer/AssociationReputationMgr.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"           // CGObjPC::IsInFreeBattleTeam
@@ -272,9 +272,9 @@ BYTE CDataDrivenGameWorld::OnObjectEnter(WORD wLayerID, CGObj* pObj)
         GetSingleton_CGuildWarManager()->AddTempleUser(pPC);
     if (!m_dwCoolTimeGroupID || m_bCoolTime != 1)
         return 1;
-    if (GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
+    if (pPC->HasServiceEntry(12, m_dwCoolTimeGroupID) == 1)
     {
-        CTimedJob* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = pPC->FindServiceEntry12(m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);
@@ -433,9 +433,9 @@ DWORD CDataDrivenGameWorld::CheckEnter(CGObjPC* pPC, WORD wLayerID)
         }
     }
     if (m_dwCoolTimeGroupID && m_bCoolTime == 1
-        && GObjChar_HasEntry(pPC, 12, m_dwCoolTimeGroupID) == 1)
+        && pPC->HasServiceEntry(12, m_dwCoolTimeGroupID) == 1)
     {
-        CTimedJob* pEntry = GObjChar_FindEntry12(pPC, m_dwCoolTimeGroupID);
+        CTimedJob* pEntry = pPC->FindServiceEntry12(m_dwCoolTimeGroupID);
         if (!pEntry)
             return 31;
         CGameWorldLayer* pLayer = GetLayer(wLayerID);

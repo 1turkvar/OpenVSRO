@@ -637,7 +637,7 @@ __int64 COpenMarketMgr::CalcSellFee(CGObjPC* pPC, __int64 nPrice)
     if (!nTier)
         return 0;
     int nRate;
-    CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
+    CTimedJob* pEntry = pPC->vf374()->FindByKind(11);
     if (pEntry)
         nRate = pEntry->GetRecord()->GetData3();
     else

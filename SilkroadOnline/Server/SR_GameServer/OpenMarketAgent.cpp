@@ -383,7 +383,7 @@ BYTE COpenMarketAgent::CalcFreeSlots(CGObjPC* pPC)
 {
     DWORD dwCount = (DWORD)m_listGoods.size();
     DWORD dwLimit = 10;
-    CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
+    CTimedJob* pEntry = pPC->vf374()->FindByKind(11);
     if (pEntry)
         dwLimit = pEntry->GetRecord()->GetData1() + 10;
     if (dwCount >= dwLimit)
@@ -424,7 +424,7 @@ BOOL COpenMarketAgent::RegisterGoods(CGObjPC* pPC, openmarket_goods* pGoods)
 {
     LONG lExtra = 0;
     int nUseCash = 0;
-    CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
+    CTimedJob* pEntry = pPC->vf374()->FindByKind(11);
     if (pEntry)
     {
         lExtra = pEntry->GetRecord()->GetData2();
@@ -661,9 +661,9 @@ WORD COpenMarketAgent::ReceiptGoods(DWORD dwPersnalID, __int64* pnGold, GoodsLis
 // ---------------------------------------------------------------------------------------------
 // The services of the player
 
-CTimedJob* GObjServiceSet_FindByKind(CTimedJobManager* pSet, BYTE byKind)
+CTimedJob* CTimedJobManager::FindByKind(BYTE byKind)
 {
-    std::set<CTimedJob*>& set = pSet->m_setJobs;
+    std::set<CTimedJob*>& set = m_setJobs;
     for (std::set<CTimedJob*>::iterator it = set.begin(); it != set.end(); ++it)
     {
         CTimedJob* pEntry = *it;

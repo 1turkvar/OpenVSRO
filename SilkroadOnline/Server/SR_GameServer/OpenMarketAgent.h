@@ -284,10 +284,6 @@ class CTimedJobManager;
 
 class CTimedJob;
 
-// sub_477520 (set in eax, kind in bl; CGObjPC::vf175 / vf176, CGItemExpendable::vf309, the
-// open market ...): the first entry whose service has the kind, NULL when there is none.
-CTimedJob* GObjServiceSet_FindByKind(CTimedJobManager* pSet, BYTE byKind);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS19 / GS27 (CGame, CGStorage)
 

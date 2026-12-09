@@ -71,6 +71,7 @@
 #include "SR_GameServer/TJ_CharParamKeeper.h"
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/SiegeFortressMgr.h"
+#include "SR_GameServer/skill/SkillGlobal.h"     // SKILLPTR_dura
 
 namespace
 {
@@ -157,16 +158,16 @@ inline BOOL IsSameString(const char* psz1, const char* psz2, DWORD dwFlags)
 
 }  // namespace
 
-// The duration of a skill in seconds: the DWORD (ms) its +0x280 points to, / 1000.
+// The duration of a skill in seconds: its 'dura' value (ms) / 1000.
 DWORD RefSkill::GetDurationSec() const
 {
-    return **(const DWORD* const*)((const BYTE*)this + 0x280) / 1000;
+    return *ParamValueAt(SKILLPTR_dura) / 1000;
 }
 
-// The ID of a skill (+4).
+// The ID of a skill.
 DWORD RefSkill::GetID() const
 {
-    return *(const DWORD*)((const BYTE*)this + 4);
+    return (DWORD)ID;
 }
 
 // The rent end time of a pet record (+0x70) as a CDateTime.
@@ -577,10 +578,10 @@ WORD CGItemExpendable::CheckEquipSlot(CGObjPC* pPC, BYTE bySlot)
 // ---------------------------------------------------------------------------------------------
 // Searches of the service set
 
-BOOL GObjServiceSet_HasOtherKind11(CTimedJobManager* pSet, int nValue)
+BOOL CTimedJobManager::HasOtherJobOfKind11(int nValue)
 {
-    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
-         it != pSet->m_setJobs.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
+         it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
         if (pItem->GetCategory() == 11 && pItem->GetJobID() != nValue)
@@ -589,10 +590,10 @@ BOOL GObjServiceSet_HasOtherKind11(CTimedJobManager* pSet, int nValue)
     return FALSE;
 }
 
-BOOL GObjServiceSet_HasKind10(CTimedJobManager* pSet, int nValue)
+BOOL CTimedJobManager::HasKind10Data(int nValue)
 {
-    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
-         it != pSet->m_setJobs.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
+         it != m_setJobs.end(); ++it)
     {
         ITimedJobCommonData* pItem = (*it)->GetRecord();
         if (pItem->GetCategory() == 10 && pItem->GetData1() == nValue)
@@ -601,10 +602,10 @@ BOOL GObjServiceSet_HasKind10(CTimedJobManager* pSet, int nValue)
     return FALSE;
 }
 
-CTimedJob* GObjServiceSet_FindKind5(CTimedJobManager* pSet, int nValue29, int nValue30)
+CTimedJob* CTimedJobManager::FindKind5(int nValue29, int nValue30)
 {
-    for (std::set<CTimedJob*>::iterator it = pSet->m_setJobs.begin();
-         it != pSet->m_setJobs.end(); ++it)
+    for (std::set<CTimedJob*>::iterator it = m_setJobs.begin();
+         it != m_setJobs.end(); ++it)
     {
         CTimedJob* pEntry = *it;
         if (pEntry->GetRecord()->GetCategory() == 5 &&
@@ -639,14 +640,14 @@ BOOL CGObjPC::HasServiceKind10(int nValue)
 {
     if (!vf374())
         return FALSE;
-    return GObjServiceSet_HasKind10(vf374(), nValue);
+    return vf374()->HasKind10Data(nValue);
 }
 
 BOOL CGObjPC::HasServiceKind5(int nValue29, int nValue30)
 {
     if (!vf374())
         return FALSE;
-    return GObjServiceSet_FindKind5(vf374(), nValue29, nValue30) != NULL;
+    return vf374()->FindKind5(nValue29, nValue30) != NULL;
 }
 
 DWORD CGCharSkillBlock::Sub49A1B0() const
@@ -968,7 +969,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             *pwResult = 2;
             return;
         }
-        if (GObjChar_HasEntry(pPC, 2, 4) == 1)
+        if (pPC->HasServiceEntry(2, 4) == 1)
         {
             *pwResult = 0x18BF;
             return;
@@ -1081,7 +1082,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         int nValue = pRef->Params[0].Param / 1000;
-        if (GObjChar_HasEntry(pPC, 2, 3))
+        if (pPC->HasServiceEntry(2, 3))
         {
             *pwResult = 0x185B;
             return;
@@ -2097,7 +2098,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         }
         int nID = pRef->ID;
         if (pPC->vf374() &&
-            GObjServiceSet_HasOtherKind11(pPC->vf374(), nID) == 1)
+            pPC->vf374()->HasOtherJobOfKind11(nID) == 1)
         {
             *pwResult = 0x1894;
             return;
@@ -2106,7 +2107,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
         int nParam2 = pRef->Params[2].Param;
         int nParam3 = pRef->Params[3].Param;
         int nParam1 = pRef->Params[1].Param;
-        CTimedJob* pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
+        CTimedJob* pEntry = pPC->vf374()->FindByKind(11);
         if (pEntry)
         {
             ITimedJobCommonData* pService = pEntry->GetRecord();
@@ -2138,7 +2139,7 @@ void CGItemExpendable::UseMiscItem(CMsg* pMsg, WORD* pwResult, int* pnUsed, DWOR
                 return;
             }
             *pwResult = 1;
-            pEntry = GObjServiceSet_FindByKind(pPC->vf374(), 11);
+            pEntry = pPC->vf374()->FindByKind(11);
         }
         ITimedJobCommonData* pService = pEntry->GetRecord();
         GetSingleton_CLogBuilder()->LogItem((CGObjChar*)pPC, NULL, 0xAA, 0xFF, 0xFF, 0, 0, this,
@@ -2662,7 +2663,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         static_cast<const RefObjItem*>(GObj_Cast(this)->m_pRecord->m_pRefObj);
     CGObjPC* pPC = (CGObjPC*)pTarget;
     if (pPC->vf374() &&
-        GObjServiceSet_HasEntry(pPC->vf374(), 5, pRef->ID))
+        pPC->vf374()->HasEntry(5, pRef->ID))
     {
         return 0x1894;
     }
@@ -2735,9 +2736,9 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 BSAssertFail();
                 return 2;
             }
-            if (GObjChar_HasEntry(pPC, 0, *(const DWORD*)((const BYTE*)pSkill + 4)))
+            if (pPC->HasServiceEntry(0, pSkill->GetID()))
                 return 0x1894;
-            if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
+            if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
                 return 2;
             if (GObj_Cast((CGObjChar*)pTarget)->IsSilkPet())
             {
@@ -2795,9 +2796,9 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                 BSAssertFail();
                 return 2;
             }
-            if (GObjChar_HasEntry(pPC, 0, *(const DWORD*)((const BYTE*)pSkill + 4)))
+            if (pPC->HasServiceEntry(0, pSkill->GetID()))
                 return 0x1894;
-            if (!GObjChar_CanTakeSkill(*(const DWORD*)((const BYTE*)pSkill + 4), pTarget))
+            if (!GObjChar_CanTakeSkill(pSkill->GetID(), pTarget))
                 return 2;
             break;
         }
@@ -3056,7 +3057,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
                 int nSeconds = pJobObj->Params[0].Param;
                 dtEnd = (__time32_t)time(NULL);
                 dtEnd += CTimeSpan(nSeconds);
-                if (GObjChar_HasEntry((CGObjPC*)pItem->GetOwner(), 10, nJobID))
+                if (((CGObjPC*)pItem->GetOwner())->HasServiceEntry(10, nJobID))
                     return 6292;
                 if (!pItem->RegisterTimedJob(pPC, 10, pJobObj->ID, dtEnd.GetTime(), nJobID,
                                             nValue, 0, 0, 0))
@@ -3309,7 +3310,7 @@ void CGItemExpendable::UseTimedJobItem(CGItem* pItem, WORD* pwResult)
 
     CGObjPC* pOwner = (CGObjPC*)pItem->GetOwner();
     if (pOwner->vf374() &&
-        GObjServiceSet_HasKind10(pOwner->vf374(), nJobID))
+        pOwner->vf374()->HasKind10Data(nJobID))
     {
         *pwResult = 6292;
         return;
