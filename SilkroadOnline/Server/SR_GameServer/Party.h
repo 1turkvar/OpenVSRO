@@ -152,9 +152,10 @@ public:
     void SendInfoTo(CGObjPC* pPC);
     // sub_5BBAE0 (__stdcall party, player; sub_5BC210, sub_5BF150): for a party with type bits 0
     // and 1, every event ID of the player's +0x21F0 gets a share (slot 423 of the player gives
-    // its kind) holding the player's JID, or the JID is added to the existing share. FALSE for no
-    // player or another type, else TRUE (both callers ignore it).
-    BOOL AddMemberShares(CGObjPC* pPC);
+    // its kind) holding the player's JID, or the JID is added to the existing share; nothing for
+    // no player or another type. The binary's FALSE / TRUE is read by neither caller (sub_5BC210;
+    // sub_5BF150 returns it to CGame::EnterWorld, which does not read it).
+    void AddMemberShares(CGObjPC* pPC);
     // sub_5BDD70 (party in eax, info pushed; CGObjPC::GetPartyInfo): the levels, the member
     // count, the type, the master JID, and every member's ID appended to the vector.
     void GetInfo(PARTY_INFO* pInfo);

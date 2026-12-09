@@ -451,12 +451,12 @@ void CParty::SendInfoTo(CGObjPC* pPC)
 }
 
 // sub_5BBAE0
-BOOL CParty::AddMemberShares(CGObjPC* pPC)
+void CParty::AddMemberShares(CGObjPC* pPC)
 {
     if (!pPC)
-        return FALSE;
+        return;
     if (!(m_byType & PARTY_TYPE_8_MEMBERS) || !(m_byType & PARTY_TYPE_SHARED))
-        return FALSE;
+        return;
 
     for (std::vector<DWORD>::iterator itID = pPC->m_vec21F0.begin();
          itID != pPC->m_vec21F0.end(); ++itID)
@@ -479,7 +479,6 @@ BOOL CParty::AddMemberShares(CGObjPC* pPC)
                 vecJID.push_back(pPC->GetJID());
         }
     }
-    return TRUE;
 }
 
 // sub_5BBD80. The second lookup of the binary is the map's operator[] (sub_5BFE90) on the same
