@@ -20,7 +20,7 @@ CTimedJob::CTimedJob()
 // 0x650970: the vftable store, then a jump into slot 9's body.
 CTimedJob::~CTimedJob()
 {
-    CTimedJob::Slot09();
+    CTimedJob::Clear();
 }
 
 // CTimedJob::vf01 (0x650C90)
@@ -130,8 +130,9 @@ BOOL CTimedJob::BuildDeleteQuery(std::string* pstrQuery)
     return TRUE;
 }
 
-// CTimedJob slot 9 (0x650BA0)
-int CTimedJob::Slot09()
+// CTimedJob slot 9 (0x650BA0). The log: the TimedJob is being deleted, m_pData is not NULL but
+// its owner table is not found.
+void CTimedJob::Clear()
 {
     ITimedJobCommonData* pRecord = GetRecord();
     if (pRecord)
@@ -149,15 +150,13 @@ int CTimedJob::Slot09()
         }
         m_pRecord = NULL;
     }
-    int nResult = (int)(INT_PTR)m_pPeer;
     if (m_pPeer)
     {
-        nResult = m_pPeer->RemoveFromKinds(this);
+        m_pPeer->RemoveFromKinds(this);
         m_pPeer = NULL;
     }
     m_pOwner = NULL;
     m_f0C = 0.0f;
-    return nResult;
 }
 
 // ReturnConst_0_6 (0x559C70, shared by several vtables)

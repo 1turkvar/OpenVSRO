@@ -25,8 +25,8 @@ public:
     // CTJ_SkillKeeper::vf08 (0x6511D0): m_bActive.
     virtual int Update(float fElapsed);                                     // 8
     // CTJ_SkillKeeper::vf09 (0x650D20): CTimedJob's slot 9, then the tick and the stop request
-    // are cleared. eax: the base result.
-    virtual int Slot09();                                                   // 9
+    // are cleared.
+    virtual void Clear();                                                   // 9
     // CTJ_SkillKeeper::vf10 (0x650CE0): slot 9, then back to g_TJSkillKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_SkillKeeper::vf12 (0x650E70): see the class comment. Always 1.

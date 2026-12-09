@@ -188,7 +188,7 @@ CChunkAllocatorST<CTJ_PremiumKeeper> g_TJPremiumKeeperPool(NULL, 0, 500, "CTJ_Pr
 // CTJ_PremiumKeeper::vf10
 void CTJ_PremiumKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJPremiumKeeperPool.Free(this);
 }
 
@@ -457,11 +457,11 @@ int CTJ_PremiumKeeper::Update(float fElapsed)
 }
 
 // CTJ_PremiumKeeper::vf09 (tail jump into CTimedJob's slot 9)
-int CTJ_PremiumKeeper::Slot09()
+void CTJ_PremiumKeeper::Clear()
 {
     m_f14 = 0.0f;
     m_f18 = 0.0f;
-    return CTimedJob::Slot09();
+    CTimedJob::Clear();
 }
 
 // CTJ_PremiumKeeper::vf15

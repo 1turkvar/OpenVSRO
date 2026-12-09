@@ -36,7 +36,7 @@ public:
     // parameters removed, 0x3206 and 0 (the job ends); else 1.
     virtual int Update(float fElapsed);                                     // 8
     // CTJ_PremiumKeeper::vf09 (0x653790): the two ticks cleared, then CTimedJob's slot 9.
-    virtual int Slot09();                                                   // 9
+    virtual void Clear();                                                   // 9
     // CTJ_PremiumKeeper::vf10 (0x652470): slot 9, then back to g_TJPremiumKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_PremiumKeeper::vf12 (0x6524B0): the parameters are set; a new ticket (Data1 0) gets

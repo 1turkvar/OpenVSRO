@@ -10009,7 +10009,7 @@ SR_GameServer	0x5a9bc0	sub_5A9BC0	Skill::sAfterEngageSkillActor::New
 SR_GameServer	0x5aa000	sub_5AA000	Skill::sSkillRecoveryStatus::Delete
 SR_GameServer	0x6500c0	CTJ_SkillKeeper::ctor	CTJ_SkillKeeper::CTJ_SkillKeeper
 SR_GameServer	0x650ce0	CTJ_SkillKeeper::vf10	CTJ_SkillKeeper::ReturnToPool
-SR_GameServer	0x650d20	CTJ_SkillKeeper::vf09	CTJ_SkillKeeper::Slot09
+SR_GameServer	0x650d20	CTJ_SkillKeeper::vf09	CTJ_SkillKeeper::Clear
 SR_GameServer	0x650d40	sub_650D40	CTJ_SkillKeeper::CanEngage
 SR_GameServer	0x650e70	CTJ_SkillKeeper::vf12	CTJ_SkillKeeper::Start
 SR_GameServer	0x6511d0	CTJ_SkillKeeper::vf08	CTJ_SkillKeeper::Update
@@ -10924,7 +10924,7 @@ SR_GameServer	0x6558e0	CTJ_EnterWorldGroupKeeper::vf08	CTJ_EnterWorldGroupKeeper
 SR_GameServer	0x654ef0	CTJ_CharParamKeeper::vf10	CTJ_CharParamKeeper::ReturnToPool
 SR_GameServer	0x655110	CTJ_CharParamKeeper::vf08	CTJ_CharParamKeeper::Update
 SR_GameServer	0x655160	CTJ_CharParamKeeper::vf11	CTJ_CharParamKeeper::Slot11
-SR_GameServer	0x6552b0	CTJ_CharParamKeeper::vf09	CTJ_CharParamKeeper::Slot09
+SR_GameServer	0x6552b0	CTJ_CharParamKeeper::vf09	CTJ_CharParamKeeper::Clear
 SR_GameServer	0x6552d0	sub_6552D0	CTJ_CharParamKeeper::InitParams
 SR_GameServer	0x654f30	CTJ_CharParamKeeper::vf03	CTJ_CharParamKeeper::Initialize
 SR_GameServer	0x6553c0	sub_6553C0	CTJ_CharParamKeeper::FindParam
@@ -11556,11 +11556,11 @@ SR_GameServer	0x6502c0	sub_6502C0	CTJ_PremiumKeeper::~CTJ_PremiumKeeper
 SR_GameServer	0x652470	CTJ_PremiumKeeper::vf10	CTJ_PremiumKeeper::ReturnToPool
 SR_GameServer	0x6524b0	CTJ_PremiumKeeper::vf12	CTJ_PremiumKeeper::Start
 SR_GameServer	0x6529d0	CTJ_PremiumKeeper::vf08	CTJ_PremiumKeeper::Update
-SR_GameServer	0x653790	CTJ_PremiumKeeper::vf09	CTJ_PremiumKeeper::Slot09
+SR_GameServer	0x653790	CTJ_PremiumKeeper::vf09	CTJ_PremiumKeeper::Clear
 SR_GameServer	0x6537a0	CTJ_PremiumKeeper::vf15	CTJ_PremiumKeeper::Slot15
 SR_GameServer	0x650980	CTimedJob::vf09	CTimedJob::BuildInsertQuery
 SR_GameServer	0x650af0	CTimedJob::vf09	CTimedJob::BuildDeleteQuery
-SR_GameServer	0x650ba0	CTimedJob::vf09	CTimedJob::Slot09
+SR_GameServer	0x650ba0	CTimedJob::vf09	CTimedJob::Clear
 SR_GameServer	0x9c1460	sub_9C1460	CRTNavCellQuad::ContainsLine
 SR_GameServer	0x9c14b0	sub_9C14B0	CRTNavCellQuad::ContainsPoint
 SR_GameServer	0x5ee6b0	sub_5EE6B0	CGameWorld_RocTop::Slot10
@@ -11571,7 +11571,7 @@ SR_GameServer	0x654c40	CTJ_CompositeItemKeeper::vf15	CTJ_CompositeItemKeeper::Cr
 SR_GameServer	0x654d50	CTJ_CompositeItemKeeper::vf03	CTJ_CompositeItemKeeper::Initialize
 SR_GameServer	0x654db0	CTJ_CompositeItemKeeper::vf12	CTJ_CompositeItemKeeper::Start
 SR_GameServer	0x654df0	CTJ_CompositeItemKeeper::vf08	CTJ_CompositeItemKeeper::Update
-SR_GameServer	0x654eb0	CTJ_CompositeItemKeeper::vf09	CTJ_CompositeItemKeeper::Slot09
+SR_GameServer	0x654eb0	CTJ_CompositeItemKeeper::vf09	CTJ_CompositeItemKeeper::Clear
 SR_GameServer	0x699900	CGameTriggerEvent_MONSTER_KILL::ctor	CGameTriggerEvent_MONSTER_KILL::CGameTriggerEvent_MONSTER_KILL
 SR_GameServer	0x699b80	CGameTriggerEvent_MONSTER_KILL::vf04	CGameTriggerEvent_MONSTER_KILL::Release
 SR_GameServer	0x6a1090	sub_6A1090	CCgiCallForMuiltiFarmMgr::HttpGet
@@ -11878,7 +11878,7 @@ SR_GameServer	0x635440	sub_635440	CSiegeFortressMgr::Sub635440
 SR_GameServer	0x635470	sub_635470	CSiegeFortressMgr::Sub635470
 SR_GameServer	0x6501b0	CTJ_NoneSkillExpDateJob::ctor	CTJ_NoneSkillExpDateJob::CTJ_NoneSkillExpDateJob
 SR_GameServer	0x651550	CTJ_NoneSkillExpDateJob::vf10	CTJ_NoneSkillExpDateJob::ReturnToPool
-SR_GameServer	0x651590	CTJ_NoneSkillExpDateJob::vf09	CTJ_NoneSkillExpDateJob::Slot09
+SR_GameServer	0x651590	CTJ_NoneSkillExpDateJob::vf09	CTJ_NoneSkillExpDateJob::Clear
 SR_GameServer	0x6517f0	sub_6517F0	CTJ_NoneSkillExpDateJob::GetRemainSeconds
 SR_GameServer	0x6515a0	CTJ_NoneSkillExpDateJob::vf12	CTJ_NoneSkillExpDateJob::Start
 SR_GameServer	0x6516a0	CTJ_NoneSkillExpDateJob::vf08	CTJ_NoneSkillExpDateJob::Update

@@ -86,17 +86,16 @@ int CTJ_NoneSkillExpDateJob::Update(float fElapsed)
 }
 
 // CTJ_NoneSkillExpDateJob::vf09
-int CTJ_NoneSkillExpDateJob::Slot09()
+void CTJ_NoneSkillExpDateJob::Clear()
 {
-    int nResult = CTimedJob::Slot09();
+    CTimedJob::Clear();
     m_fTick = 0.0f;
-    return nResult;
 }
 
 // CTJ_NoneSkillExpDateJob::vf10
 void CTJ_NoneSkillExpDateJob::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJNoneSkillExpDateJobPool.Free(this);
 }
 

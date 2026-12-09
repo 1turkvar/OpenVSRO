@@ -47,7 +47,7 @@ public:
     // job goes on; then slot 15 ends it (nonzero when slot 15 did not return 1).
     virtual int Update(float fElapsed);                                     // 8
     // CTJ_CharParamKeeper::vf09 (0x6552B0): the four slots cleared, then CTimedJob's slot 9.
-    virtual int Slot09();                                                   // 9
+    virtual void Clear();                                                   // 9
     // CTJ_CharParamKeeper::vf10 (0x654EF0): slot 9, then back to g_TJCharParamKeeperPool.
     virtual void __stdcall ReturnToPool();                                  // 10
     // CTJ_CharParamKeeper::vf11 (0x655160): TimeToKeep becomes now. Returns 1.

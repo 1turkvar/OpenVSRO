@@ -27,7 +27,7 @@ CChunkAllocatorST<CTJ_CompositeItemKeeper> g_TJCompositeItemKeeperPool(NULL, 0, 
 // CTJ_CompositeItemKeeper::vf10
 void CTJ_CompositeItemKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJCompositeItemKeeperPool.Free(this);
 }
 
@@ -94,12 +94,12 @@ int CTJ_CompositeItemKeeper::Update(float fElapsed)
 }
 
 // CTJ_CompositeItemKeeper::vf09
-int CTJ_CompositeItemKeeper::Slot09()
+void CTJ_CompositeItemKeeper::Clear()
 {
     if (m_pWork)
         m_pWork->Reset();
     if (m_pWork)
         delete m_pWork;                             // slot 0 (1)
     m_pWork = NULL;
-    return CTimedJob::Slot09();                     // JUMPOUT(0x650BA0)
+    CTimedJob::Clear();                            // JUMPOUT(0x650BA0)
 }

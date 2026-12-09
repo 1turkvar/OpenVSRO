@@ -66,19 +66,19 @@ int CTJ_CharParamKeeper::Update(float fElapsed)
 }
 
 // CTJ_CharParamKeeper::vf09 (the base's body is reached with a jump)
-int CTJ_CharParamKeeper::Slot09()
+void CTJ_CharParamKeeper::Clear()
 {
     m_adwActive[0] = 0;
     m_adwActive[1] = 0;
     m_adwActive[2] = 0;
     m_adwActive[3] = 0;
-    return CTimedJob::Slot09();
+    CTimedJob::Clear();
 }
 
 // CTJ_CharParamKeeper::vf10
 void CTJ_CharParamKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJCharParamKeeperPool.Free(this);
 }
 

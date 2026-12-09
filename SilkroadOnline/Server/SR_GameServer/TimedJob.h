@@ -49,8 +49,10 @@ public:
     virtual int Update(float fElapsed) = 0;                                 // 8
     // Slot 9 (0x650BA0): the record goes back to its table (with a shard DB; a record without a
     // table is logged), the job leaves the kind vectors of its manager, the owner and the tick
-    // are cleared. eax: 17 from the vector loop, or the manager pointer when it is NULL.
-    virtual int Slot09();                                                   // 9
+    // are cleared: the cleanup of the destructor and of every ReturnToPool (slot 10). The binary
+    // leaves 17 from the vector loop or the NULL manager in eax; no caller reads it (the ten
+    // slot 10 overrides, CTimedJob's destructor).
+    virtual void Clear();                                                   // 9
     // Slot 10 (__stdcall: the job pushed): the job goes back to the pool of its class.
     virtual void __stdcall ReturnToPool() = 0;                              // 10
     // Slot 11 (ReturnConst_0_6 0x559C70, shared code): 0.

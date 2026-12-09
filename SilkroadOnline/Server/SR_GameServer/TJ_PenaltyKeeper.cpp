@@ -198,7 +198,7 @@ CChunkAllocatorST<CTJ_PenaltyKeeper> g_TJPenaltyKeeperPool(NULL, 0, 500, "CTJ_Pe
 // CTJ_PenaltyKeeper::vf10
 void CTJ_PenaltyKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJPenaltyKeeperPool.Free(this);
 }
 

@@ -89,7 +89,7 @@ int CTJ_SpecialTradeKeeper::Update(float fElapsed)
 // CTJ_SpecialTradeKeeper::vf10
 void CTJ_SpecialTradeKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJSpecialTradeKeeperPool.Free(this);
 }
 

@@ -14,7 +14,7 @@ CChunkAllocatorST<CTJ_CompositeItemKeeperForPet> g_TJCompositeItemKeeperForPetPo
 // CTJ_CompositeItemKeeperForPet::vf10
 void CTJ_CompositeItemKeeperForPet::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJCompositeItemKeeperForPetPool.Free(this);
 }
 

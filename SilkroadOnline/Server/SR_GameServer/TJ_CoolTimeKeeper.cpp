@@ -22,7 +22,7 @@ CChunkAllocatorST<CTJ_CoolTimeKeeper> g_TJCoolTimeKeeperPool(NULL, 0, 500, "CTJ_
 // CTJ_CoolTimeKeeper::vf10
 void CTJ_CoolTimeKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJCoolTimeKeeperPool.Free(this);
 }
 

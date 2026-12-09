@@ -61,7 +61,7 @@ int CTJ_OpenMarketTicketKeeper::Update(float fElapsed)
 // CTJ_OpenMarketTicketKeeper::vf10
 void CTJ_OpenMarketTicketKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJOpenMarketTicketKeeperPool.Free(this);
 }
 

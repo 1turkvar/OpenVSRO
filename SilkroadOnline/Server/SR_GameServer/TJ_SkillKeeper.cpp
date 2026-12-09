@@ -153,18 +153,17 @@ int CTJ_SkillKeeper::Update(float fElapsed)
 }
 
 // CTJ_SkillKeeper::vf09 (0x650D20)
-int CTJ_SkillKeeper::Slot09()
+void CTJ_SkillKeeper::Clear()
 {
-    int nResult = CTimedJob::Slot09();
+    CTimedJob::Clear();
     m_fTick = 0.0f;
     m_bStopRequested = 0;
-    return nResult;
 }
 
 // CTJ_SkillKeeper::vf10 (0x650CE0).
 void __stdcall CTJ_SkillKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJSkillKeeperPool.Free(this);
 }
 

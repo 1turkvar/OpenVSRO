@@ -19,9 +19,8 @@ public:
     // taken off and 0x320A {JobID, the seconds left, Data1} goes to the owner. Past the
     // TimeToKeep m_bActive becomes 0 and 0x320B {JobID, Data1} goes out. Returns m_bActive.
     virtual int Update(float fElapsed);                                     // 8
-    // CTJ_NoneSkillExpDateJob::vf09 (0x651590): CTimedJob's slot 9, then m_fTick 0. eax: the
-    // base result.
-    virtual int Slot09();                                                   // 9
+    // CTJ_NoneSkillExpDateJob::vf09 (0x651590): CTimedJob's slot 9, then m_fTick 0.
+    virtual void Clear();                                                   // 9
     // CTJ_NoneSkillExpDateJob::vf10 (0x651550): slot 9, then back to
     // g_TJNoneSkillExpDateJobPool.
     virtual void __stdcall ReturnToPool();                                  // 10

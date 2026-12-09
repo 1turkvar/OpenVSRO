@@ -60,7 +60,7 @@ int CTJ_EnterWorldGroupKeeper::Update(float fElapsed)
 // CTJ_EnterWorldGroupKeeper::vf10
 void CTJ_EnterWorldGroupKeeper::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJEnterWorldGroupKeeperPool.Free(this);
 }
 

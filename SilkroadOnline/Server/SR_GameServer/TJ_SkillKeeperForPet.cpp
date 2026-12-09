@@ -9,7 +9,7 @@ CChunkAllocatorST<CTJ_SkillKeeperForPet> g_TJSkillKeeperForPetPool(NULL, 0, 500,
 // CTJ_SkillKeeperForPet::vf10
 void CTJ_SkillKeeperForPet::ReturnToPool()
 {
-    Slot09();
+    Clear();
     g_TJSkillKeeperForPetPool.Free(this);
 }
 
