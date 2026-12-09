@@ -67,7 +67,7 @@ public:
     BYTE GetKind() const { return m_byKind; }
     BYTE Get32() const { return m_by32; }
     // sub_662230 (arena in eax, JID in ebx; slot 5, sub_668850): the first entry of the JID
-    // leaves the member list (nothing without one). The caller ignores eax.
+    // leaves the member list (nothing without one).
     void RemoveMember(DWORD dwJID);
     // sub_662380 (__thiscall arena; team, region out, position out; slot 4, sub_668530): the
     // teleport the parameter REF_TELEPORT_BATTLE_ARENA_A_GATE (team 0) / _B_GATE (team 1) of
@@ -103,13 +103,13 @@ public:
     // arena shows for the player: slot 60 for the arena kind 3 (m_byKind), else slot 59.
     const char* GetMemberName(CGObj* pPC);
     // sub_662180 (JID in eax, team in cl, arena pushed; sub_6688F0): the JID's team into the
-    // map +0x10 (nothing when the JID is there). The caller ignores eax.
+    // map +0x10 (nothing when the JID is there).
     void AddTeamMember(DWORD dwJID, BYTE byTeam);
     // sub_662770 (player in eax, arena pushed; CBattleArenaManager::OnMemberEvent): a player's
     // JID leaves m_mapRespawnTick (find, then erase).
     void EraseRespawnTick(CGObj* pObj);
     // sub_6621B0 (arena in eax, JID pushed; sub_6687B0): the JID joins the list +04; a JID that
-    // is there asserts. The caller ignores eax.
+    // is there asserts.
     void AddMember(DWORD dwJID);
     // sub_6622F0 (arena in eax, BYTE +0x32 in dl, kind in cl; sub_6685E0): returns the arena.
     CBattleArenaInfo* SetKind(BYTE byKind, BYTE by32);
@@ -120,7 +120,6 @@ public:
     // The DWORD +0x2C (world | layer << 16), the key of the manager's map.
     DWORD GetWorldLayer() const { return MAKELONG(m_w2C, m_w2E); }
     // sub_6627E0 (arena in esi, value in bl; sub_668A70): +0x30 (asserted above 6), then slot 1.
-    // The caller ignores eax.
     void SetTeamAndInitialize(BYTE byValue);
     // 0x662800 (arena in eax): the address of the JID-to-team map.
     std::map<DWORD, BYTE>* GetTeamMap();

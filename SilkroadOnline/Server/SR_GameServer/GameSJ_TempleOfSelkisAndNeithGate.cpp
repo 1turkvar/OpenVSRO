@@ -1119,8 +1119,7 @@ void CGameSJ_SiegePeriod::OnEnd(CDateTime& /*now*/)
 
 // CGameSJ_SiegePeriod::vf09 (chunk 109): the kind byte of the update message goes to every
 // player (0x385F {kind}); kind 2 starts the siege (CSiegeFortressMgr::OnSiegeStarted). Without a
-// message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)". al: the broadcast's /
-// OnSiegeStarted's / the log's (the caller ignores it).
+// message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)".
 void CGameSJ_SiegePeriod::OnUpdateMsg(CMsg* pMsg, DWORD /*dwArg2*/)
 {
     if (!pMsg)

@@ -37,7 +37,7 @@ struct sPartyMember
     // sub_5BB0B0 (member in eax, packet in esi; sub_5BB0A0 only forwards to it): m_Info.Read.
     BYTE ReadInfo(CMsg* pMsg);
     // sub_5BAE20 (member in eax, party in esi; sub_5BC210): +00 = the party, and the player of
-    // the member's ID (when online) gets it (CGObjPC::SetParty). The caller ignores eax.
+    // the member's ID (when online) gets it (CGObjPC::SetParty).
     void SetParty(CParty* pParty);
     // sub_5BB0C0 (member in edi, player in esi; flags pushed; sub_5BC730, Party.cpp): the parts
     // of the info the flags ask for, from the player (8 level, 2 HP / MP tenths, 1 region /
@@ -145,7 +145,7 @@ public:
     DWORD CountMembers();
     // sub_5BC650 (party in eax, packet pushed): the mask 0xFF, ID, master JID, type, the member
     // count (asserted against 8 members with type bit 0, else 4) and every member's info with
-    // mask 0xFF. The caller ignores eax.
+    // mask 0xFF.
     void WriteToMsg(CMsg* pMsg);
     // sub_5BB930 (player in esi, party pushed; sub_5BC210, sub_5BF150): 0x3065 with WriteToMsg
     // to the player (nothing for NULL).

@@ -117,8 +117,7 @@ public:
     // sub_5DD4F0 (packet in eax, camp pushed; sub_5E0C40): CharID, kind (forward only); 0x3C80
     // {5, CharID, kind, value} to the local members: kind 1 the member's status (BYTE), 2 the
     // record's CharMaxLevel, 3 HonorPoint (DWORD), 6 CharCurLevel, 7 RefObjID (DWORD). Nothing
-    // for an unknown member. BUG(GS-1751): another kind asserts and leaks the packet. The caller
-    // ignores eax.
+    // for an unknown member. BUG(GS-1751): another kind asserts and leaks the packet.
     void OnMemberValueChanged(CMsg* pMsg);
     // sub_5DE510 (__thiscall camp; CharID, name by value; sub_5E0C80): the member record's
     // CharName (no dirty group; the dirty bits are cleared), then 0x3C80 {5, CharID, 5, name} to
@@ -233,7 +232,7 @@ public:
     // without one (CTrainingCampManager::FindCampByChar 0x455f70 of SR_ShardManager).
     CTrainingCampCommon* FindCampByChar(DWORD dwCharID);
     // sub_5DCAF0 (CharID in eax, camp in ecx, manager pushed; sub_5E0790): the character's
-    // camp into the map +0x20 (nothing when the CharID is there). The caller ignores eax.
+    // camp into the map +0x20 (nothing when the CharID is there).
     void AddCampByChar(DWORD dwCharID, CTrainingCampCommon* pCamp);
     // sub_5DF010 (player in edi, manager pushed; the 0xB478 request at an NPC): 0xB478 {1, the
     // payload of the packet +0x2C}; returns 1.
@@ -404,8 +403,8 @@ public:
     void OnMemberDeletedMsg(CMsg* pMsg);
     void OnMemberGraduatedMsg(CMsg* pMsg);
 
-    // The answers to the shard manager's camp messages (dispatcher sub_5E0190; the caller
-    // ignores eax). A message for an unknown camp is skipped (read position to its end).
+    // The answers to the shard manager's camp messages (dispatcher sub_5E0190). A message for an
+    // unknown camp is skipped (read position to its end).
     // sub_5E03C0 (__fastcall manager, packet): camp ID, type, name, text; SendChatToLocal.
     void OnChat(CMsg* pMsg);
     // sub_5E0940 (packet in esi): CharID, two BYTEs; 0xB47E {both} to the player of the JID,
@@ -510,7 +509,7 @@ public:
     }
     void WriteToMsg(CMsg* pMsg) const;
     // sub_5DB200 (friend in ebx, packet in esi; CMessenger::ReadFriendList): FriendCharID, name
-    // and RefObjID straight into the record, then the state (BYTE). The caller ignores eax.
+    // and RefObjID straight into the record, then the state (BYTE).
     void ReadFromMsg(CMsg* pMsg);
 
 public:
@@ -556,7 +555,7 @@ public:
         return this;
     }
     // sub_5DB310 (packet in ecx, memo in ebx; sub_5D6BC0): sender name, RefObjID, the number,
-    // status. The caller ignores eax (the result of the last CMsg::WriteBytes).
+    // status.
     void WriteToMsg(CMsg* pMsg) const;
     // Memo::ReleaseRecord (0x5DB2E0): the same code as SR_ShardManager's (0x44CAD0): the record
     // goes back to the memo table (0x15).

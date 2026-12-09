@@ -77,10 +77,10 @@ public:
     // SendChatToLocal): 0x3026 {type, name, text} to the local members; the broadcast's result.
     BOOL SendChatToLocal(const std::string& strText, const std::string& strName, BYTE byType);
     // sub_5C3540 (__stdcall guild, CharID, level; CGObjPC::SetLevel): 0x78FE {6, guild ID, CharID,
-    // 1, level (DWORD)} to the shard manager. The caller ignores eax.
+    // 1, level (DWORD)} to the shard manager.
     void OnMemberLevel(DWORD dwCharID, DWORD dwLevel);
     // sub_5C35E0 (guild in eax, position in ebx; world region pointer, region pushed; the GM
-    // recall): slot 222 (MoveTo, mode 2) of every member online by name. The caller ignores al.
+    // recall): slot 222 (MoveTo, mode 2) of every member online by name.
     void Recall(const Vector3* pPos, DWORD* pdwWorldRegion, WORD wRegionID);
     // sub_5C3770 (player in eax, guild in edi; CGObjPC::vf391, sub_5C8BF0, sub_5C8D40): the
     // member of the player's CharID gets the player (+0x10) and the player the guild
@@ -184,14 +184,13 @@ public:
     // master candidate vote of kind 0 has the CharID as a candidate; 0 without such a vote.
     BOOL IsCandidateOfMasterVote(DWORD dwCharID);
     // sub_5C5570 (CharID in eax, guild in ecx, name pushed; sub_5CC070): the member's
-    // GuildMember::SetCharName; nothing for an unknown member. The caller ignores eax.
+    // GuildMember::SetCharName; nothing for an unknown member.
     void SetMemberCharName(DWORD dwCharID, const std::string& strName);
     // sub_5C3EA0 (__stdcall guild, CharID, reason; sub_5CA360): 0x38F5 {3, CharID, reason} to the
     // local members; an online member loses the guild (0x3100 to its region) and gets the
     // three-day guild timed job (kind 2), an offline one gets it through the timed job manager
     // of the first online member (none: no job); the member is freed and erased, the alliance's
-    // NotifyGuildInfo with mask 8, CountMembers. Nothing for an unknown member. Every caller
-    // ignores eax (the head node / the CountMembers result).
+    // NotifyGuildInfo with mask 8, CountMembers. Nothing for an unknown member.
     void RemoveMember(DWORD dwCharID, BYTE byReason);
 
 public:
@@ -344,8 +343,7 @@ public:
     void OnAllianceCrestChanged(CMsg* pMsg);
 
     // The answers to the shard manager's guild messages (dispatcher sub_5C9BD0, which rewinds the
-    // packet afterwards; every caller ignores eax). The functions that get no manager use the
-    // asserted singleton.
+    // packet afterwards). The functions that get no manager use the asserted singleton.
     // sub_5CA040 (__fastcall manager, packet): guild ID, type, name, text (forward only); type 11
     // goes to the alliance (nothing without one), the rest to the guild.
     void OnChat(CMsg* pMsg);
@@ -485,12 +483,11 @@ public:
     static void LogGuildCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD020
     static void LogGuildCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD100
     // sub_5CD1E0 / sub_5CD220 (job in eax): the failed alliance crest (un)registration is logged
-    // with the name of the requester when he is online. The caller ignores eax (al).
+    // with the name of the requester when he is online.
     static void LogCrestRegisterFailed(trs_wait_response* pJob); // 0x5CD1E0
     static void LogCrestUnregisterFailed(trs_wait_response* pJob); // 0x5CD220
     // sub_5C8510 (__stdcall job, answer; trs_wait_response::OnSuccess for the query types 5, 6
-    // and 10): the answer of the target to a guild question (Guild.cpp). eax: the result of the
-    // last call (no caller reads it).
+    // and 10): the answer of the target to a guild question (Guild.cpp).
     static void OnWaitResponse(trs_wait_response* pJob, BYTE byAnswer);  // 0x5C8510
     // sub_5CCBD0 (kind in eax, job in ecx, error pushed; OnWaitResponse 5 with kind 0, the failed
     // job of query type 2 with kind 1): the failed guild join to both players and the char log.
@@ -535,7 +532,7 @@ public:
                             CGObjChar* pAttacker);                      // 0x5C7000
     // sub_5C7CC0 (result in ax, out in ecx; CGItemExpendable's guild crest item): the result
     // of the crest operations as the item's result: 1 1, 0x4C0D 0x18BA, 0x4C1E 0x18BC, 0x4C2F
-    // 0x18BD, 0x4C4A 0x18BB, else 2. The caller ignores eax.
+    // 0x18BD, 0x4C4A 0x18BB, else 2.
     static void ToItemResult(WORD wResult, WORD* pwResult);             // 0x5C7CC0
 
     // Chunk 93: the requests of CGObjPC's guild message handlers (player in a register; the
@@ -653,7 +650,7 @@ public:
 
     // The shard manager's answers to the guild jobs (trs_sm_guildjob::OnSuccess). The requester
     // (+2C, a JID) gets the answer under the job's opcode with the byte 1; a requester who is no
-    // longer online is asserted unless noted otherwise. Every caller ignores eax.
+    // longer online is asserted unless noted otherwise.
     // sub_5C8990 (job in eax, manager in ecx): by query type; 11, 13, 30, 38 .. 41, 44 and 50
     // have no answer, an unknown type asserts.
     void OnJobResult(trs_sm_guildjob* pJob);                            // 0x5C8990

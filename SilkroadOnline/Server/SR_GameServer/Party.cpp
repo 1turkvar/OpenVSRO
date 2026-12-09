@@ -762,8 +762,6 @@ WORD CParty::AddMember(sPartyMember* pMember)
 }
 
 // sub_5BDBD0 (packet in eax, party in ebx): the JID, then the member info parts of its mask.
-// eax (the broadcast's result, or NULL without the member) is passed on by the caller and
-// ignored by the dispatcher.
 void CParty::UpdateMemberInfo(CMsg* pMsg)
 {
     DWORD dwJID;
@@ -861,8 +859,7 @@ void CPartyManager::OnChat(CMsg* pMsg)
 
 // sub_5BF150 (party ID in eax, manager in edx, player in ecx; CGame, the player's login): a
 // player still in the member list of the party gets it back (CGObjPC::SetParty, the party
-// info, its shares); otherwise 0x3864 {1, WORD 0x2C0B} to the player. eax: the last call's
-// result; the caller ignores it.
+// info, its shares); otherwise 0x3864 {1, WORD 0x2C0B} to the player.
 void CPartyManager::RejoinParty(DWORD dwPartyID, CGObjPC* pPC)
 {
     if (!dwPartyID)
@@ -1374,8 +1371,7 @@ BOOL CParty::ShareTrijobExp(CGObjPC* pPC, CGObjChar* pTarget)
 
 // sub_5BDC80. Only a party with type bit 1 (the items are shared) and an update with both
 // players, the RefObjID (+0x3C), the TypeID (+0x40) and the value (+0x44) set; the value goes as
-// a DWORD (3-3-5 except TypeID4 1), a WORD (other 3-3 items) or the BYTE 1. eax: the update or
-// the broadcast result; both callers ignore it.
+// a DWORD (3-3-5 except TypeID4 1), a WORD (other 3-3 items) or the BYTE 1.
 void CParty::NotifyPickedItem(STORAGE_UPDATE* pUpdate)
 {
     if (!(m_byType & 2) || !pUpdate->m_pPC || !pUpdate->m_pPC2 || !pUpdate->m_adwParam[1] ||

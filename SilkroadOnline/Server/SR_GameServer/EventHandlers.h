@@ -38,8 +38,7 @@ public:
 
     // sub_63C4A0 (list in eax; CEventHandlers::Clear 0x63CF70, the destructor): every link
     // switches its handler off in its table (RemoveHandler without unlink; a link without
-    // table or handler asserts) and is erased; then the (empty) tree is cleared. eax is the
-    // head node; no caller reads it.
+    // table or handler asserts) and is erased; then the (empty) tree is cleared.
     void RemoveAll();
     // sub_63C360 (__thiscall list; handler, bRemove; CEVENTHandler::Unlink (sub_63CCB0, chunk 30),
     // CEventHandlers::RemoveHandler): the first link of the handler leaves the list (with

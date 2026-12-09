@@ -290,7 +290,7 @@ public:
     // m_by73} to every game world. 0.
     int CloseGates();                                                           // 0x67BF90
     // 0x67C1A0 (IDA's CMsg::WriteBytes_wrap; job in eax, packet in ebx; sub_67B7E0): the two
-    // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
+    // rows of four gate bytes, byte by byte; nothing without a packet.
     void WriteGateStates(CMsg* pMsg);
     // sub_67B7E0 (__thiscall; vf09 state 2, chunk 96): m_Gate.OpenGates with the notice
     // kind 0, the gate bytes, the schedule log level.
@@ -363,7 +363,7 @@ public:
     // m_by71, m_by73} to every game world. 0.
     int CloseGates();                                                           // 0x67CF10
     // 0x67D0C0 (IDA's CMsg::WriteBytes_wrap_2; job in eax, packet in ebx; sub_67C800): the two
-    // rows of four gate bytes, byte by byte; nothing without a packet. The caller ignores ax.
+    // rows of four gate bytes, byte by byte; nothing without a packet.
     void WriteGateStates(CMsg* pMsg);
     // sub_67C800 (__stdcall job; vf09 state 2, chunk 111): the one-instance twin of
     // TEMPLE_GATE_WORLDS::OpenGates. The notice 0x300C {WORD 0x0C18} is allocated first; without
@@ -752,7 +752,7 @@ public:
     virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
     // CGameSJ_BattleArenaScheduleParticipation::vf09 (0x677830): the BYTEs m_byType / m_byKind
     // of the message (not checked for NULL), then the manager's "Let's participate" notice of
-    // the kind (CBattleArenaManager::NotifyParticipate). The caller ignores al.
+    // the kind (CBattleArenaManager::NotifyParticipate).
     virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                         // 9
     // 0x677B80 (one folded body with CGame_BattleArenaSchedule's slot 8): the BYTEs m_byType /
     // m_byKind of the message (not checked for NULL). Returns the read's al (1 here).
@@ -833,8 +833,7 @@ public:
     virtual BOOL OnBeginMsg(CMsg* pMsg, DWORD dwArg2);                          // 8
     // CGame_BattleArenaSchedule::vf09 (0x677BD0): the BYTEs m_byType / m_byKind of the message
     // (not checked for NULL); type 14: Notify1MinuteLeft of the kind, type 9: FinishArenas of
-    // the kind, type 18: the manager's m_dw110 1 (each asserts the manager). The caller ignores
-    // al.
+    // the kind, type 18: the manager's m_dw110 1 (each asserts the manager).
     virtual void OnUpdateMsg(CMsg* pMsg, DWORD dwArg2);                         // 9
     // CGame_BattleArenaSchedule::vf10 (0x677C80): the BYTEs m_byType / m_byKind of the message;
     // without a message the log "ScheduleJob : Msg is NULL - Update(State) %s(Define)" with

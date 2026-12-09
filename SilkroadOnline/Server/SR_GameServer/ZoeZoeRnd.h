@@ -130,8 +130,7 @@ struct SKILL_STATUS_RESIST
     std::map<CGItem*, DWORD>                    mapByItem;     // +0C (sub_59DEB0)
 
     // sub_5999E0 (resist in eax; out pointers pushed): the highest level of mapByLevel and the
-    // top value of its entry (0 / 0 when empty), and the sum of the item values. eax is the
-    // address of mapByItem; the only caller ignores it.
+    // top value of its entry (0 / 0 when empty), and the sum of the item values.
     void Query(int* pnItemSum, int* pnLevel, int* pnValue);
     // sub_599840 (__stdcall resist; action ID, level, value, bRemove): the value of the action
     // joins (bRemove 0) or leaves the entry of the level; an entry without values leaves the
@@ -327,8 +326,7 @@ public:
 
     // Chunk 7 (GCharSkillBlock.cpp).
     // sub_59B220 (block in eax; result, skill pushed): 0xB0BC kind 2 (the character's game ID,
-    // the skill ID, the attack result) to the region of the character. eax: what the region send
-    // left; no caller reads it.
+    // the skill ID, the attack result) to the region of the character.
     void SendSkillResult(const Skill::sHitResult* pResult, const RefSkill* pSkill);
     // sub_59B2A0 (__stdcall): 0xB0BC kind 3 (the game ID of the skill object, the attack result)
     // to the region of the character (eax as above).
@@ -380,8 +378,7 @@ public:
     DWORD Sub49A1B0() const;
     // sub_59AE10 (block in eax; kind, error, action ID, bForce pushed): a non-player's command
     // source gets event 5 (kind, 0); a gold pet (slot 270) or a monster sends only with bForce.
-    // 0xB071 {kind; 1: action ID, DWORD 0, BYTE 0; else: error, action ID} to the region. eax:
-    // the region send result, or the slot result that stopped it; no caller reads it.
+    // 0xB071 {kind; 1: action ID, DWORD 0, BYTE 0; else: error, action ID} to the region.
     void SendResult(BYTE byKind, WORD wError, DWORD dwActionID, int bForce);
     // sub_59AF00 (parameter block in eax, skill in ecx; block pushed): 0xB0BD {the owner's game
     // ID, the skill ID, the action ID (+0x0C; 0 without a parameter block); the parameter
@@ -475,8 +472,7 @@ public:
     // sub_59DE70 (index in eax, value in edx, source in ecx, block pushed; was the free
     // ParamBlock_AddSourceValue): (source, value) into mapByItem of the resistance nIndex
     // (map::insert: a source already there keeps its value). The source is an item, or the
-    // NPC / siege structure itself for its reference resistances. eax: the address of the
-    // insert's pair<iterator, bool> on the stack; no caller reads it.
+    // NPC / siege structure itself for its reference resistances.
     void AddItemResist(int nIndex, DWORD dwValue, void* pSource);
     // sub_59E7C0 (block in eax): the sum of BYTE +0x20 of the entries (+8) of the map +0x234
     // whose BYTE +0x0C is not 3.
@@ -523,8 +519,7 @@ public:
     // buffs with 'reqi' (actor BYTE +0x20 1) are checked against the items: the buff of an
     // active skill (Basic_Activity) whose items are gone ends (not the SKILL_CH_FIRE_SHIELD_
     // ones); a passive one is applied again (sSkillActor::ApplyCharParams, +0x10 1) or taken off
-    // ('real', the parameters, CParamKeeper, +0x10 0). eax: the address of the list; the callers
-    // ignore it.
+    // ('real', the parameters, CParamKeeper, +0x10 0).
     void ReapplyItemBuffs();
     // sub_59F410 (level in al, block in ecx; code name, skill ID, flags pushed): 0x7800 when the
     // skill may go down to byLevel: 0x7801 not usable, 0x7802 not above byLevel, 0x7803 nothing

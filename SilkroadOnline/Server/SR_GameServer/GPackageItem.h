@@ -90,13 +90,12 @@ class CManager_D6A9B0
 {
 public:
     // sub_6149E0 (__stdcall; CGObjPC::PrepareEnterWorld): the count of the entries with a value
-    // (BYTE, asserted above 255), then the key of each into g_PCDataStream. The caller ignores
-    // eax.
+    // (BYTE, asserted above 255), then the key of each into g_PCDataStream.
     void WriteToPCDataStream();
     // sub_614900 (map in eax, key and value pushed; CGame::OnUnhandledMsg 0x34BA): a new key is
     // inserted with the value, a known key takes a different value; either change goes to every
     // game world as 0x34BA {key, BYTE value} (the game world manager asserted). Nothing for an
-    // unchanged value. The caller ignores eax.
+    // unchanged value.
     void OnMsg34BA(DWORD dwKey, BYTE byValue);
     // sub_614800 (the dynamic initializer of the static object 0xD155E8): asserted when the
     // singleton is set already; 0xD6A9B0 = this, then the map (sub_614B50).

@@ -35,7 +35,7 @@ struct PC_BLOCK_1F40
 
     // sub_64B340 (__stdcall; CGObjPC::vf214): back to the empty state: the owner and the four
     // delay values cleared, every item / skill cool time back to its pool, the record set and
-    // the three maps emptied. Returns 1 (the caller ignores it).
+    // the three maps emptied.
     void Clear();
     // sub_64BAE0 (__stdcall; CGObjPC::vf391): 0x3077 to the owner: the item cool times (count
     // BYTE, then RefObjID / duration of every entry with a record), the same for the skill cool

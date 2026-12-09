@@ -34,7 +34,7 @@ struct Caravan
     // sub_60BC00 (sub_60C5A0): an entry of the pool, marked in use.
     static Caravan* Alloc();                                // 0x60BC00
     // sub_60BC10 (pointer in esi, ecx passed to the pool; sub_60C610): a taken entry is cleared
-    // (+08 .. +10) and goes back to the pool, the pointer is cleared. The caller ignores eax.
+    // (+08 .. +10) and goes back to the pool, the pointer is cleared.
     static void FreePtr(Caravan*& pCaravan);                // 0x60BC10
     // sub_60BD00 (entry in esi; sub_60BC80, sub_60C5A0): m_dw0C 0, m_dw10 60000 + up to 60000 ms
     // (rand() / 32767 as a float, times 60000). Returns m_dw10.
@@ -44,7 +44,7 @@ struct Caravan
     // region and carries trade goods.
     BOOL GetTrader(CGObjCOS** ppCOS, CGObjPC** ppPC) const; // 0x60BD40
     // sub_60C5A0 (__stdcall game ID; sub_418100): a new entry (a reset time) for the game ID when
-    // the map has none. The caller ignores eax.
+    // the map has none.
     static void Add(DWORD dwGameID);                        // 0x60C5A0
     // sub_60BC80 (elapsed ms in eax, entry in ecx; UpdateAll): the time goes on; when it is up
     // (ResetTime) a trader with goods in a battle field gets raiders (CGObjPC::SpawnTradeRaiders); 0

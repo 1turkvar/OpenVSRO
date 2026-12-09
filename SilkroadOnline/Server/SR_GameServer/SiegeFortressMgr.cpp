@@ -2153,8 +2153,7 @@ int CSiegeFortressMgr::Sub634E30(CGObjPC* /*pPC*/, CMsg* pMsg, CGObjChar* pNPC)
 }
 
 // sub_634F60 (fortress ID in eax; the manager and the spot ID pushed): PostStructRemove of the
-// spot without a player when the fortress exists. eax: its result or the NULL fortress (the
-// callers ignore it).
+// spot without a player when the fortress exists.
 void CSiegeFortressMgr::Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID)
 {
     CSiegeFortress* pFortress = FindFortress(dwFortressID);
@@ -2162,8 +2161,7 @@ void CSiegeFortressMgr::Sub634F60(DWORD dwFortressID, DWORD dwRefEventStructID)
         pFortress->PostStructRemove(dwRefEventStructID, NULL);
 }
 
-// sub_635100 (chunk 94; fortress ID in eax, the manager and the object ID pushed): eax the
-// fortress (NULL) or PostObjectRemove's (the callers ignore it).
+// sub_635100 (chunk 94; fortress ID in eax, the manager and the object ID pushed).
 void CSiegeFortressMgr::RemoveObject(DWORD dwFortressID, DWORD dwObjectID)
 {
     CSiegeFortress* pFortress = FindFortress(dwFortressID);
@@ -2236,8 +2234,7 @@ void CSiegeFortressMgr::Sub634FD0(DWORD dwFortressID, DWORD dwRefEventStructID)
 // sub_6352C0 (fortress ID in eax, attacker in ecx, damage in ebx, manager pushed): the
 // attacker's guild (the attacker is a player: TakeDamageInSiege checked it) adds the damage to
 // its stone state of the fortress (PostStoneStateUpdate) or, without one, gets a new stone state
-// (PostStoneStateAdd). A missing fortress is asserted. eax: the posts' result, 0 or the assert's
-// (the caller ignores it).
+// (PostStoneStateAdd). A missing fortress is asserted.
 void CSiegeFortressMgr::Sub6352C0(DWORD dwFortressID, CGObjChar* pAttacker, int nDamage)
 {
     CSiegeFortress* pFortress = FindFortress(dwFortressID);
@@ -2316,7 +2313,8 @@ int CSiegeFortressMgr::Sub62F940(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
 // not the guild master (slot 224) 0x2807; no record or IntroductionModificationPermission not 1
 // 0x284C; a text longer than 0x78 0x283F; else PostModifyIntroduction and the answer is released
 // unsent. Asserted without the player or the answer. eax: a leftover (the binary's function
-// ends with the string's destructor); the caller ignores it.
+// ends with the string's destructor), kept for the kind table's shared int; CGObjPC::
+// OnSiegeNPCReq (0x519E60) passes it on to the player's message handler table.
 int CSiegeFortressMgr::Sub62FA80(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
 {
     if (!pPC)

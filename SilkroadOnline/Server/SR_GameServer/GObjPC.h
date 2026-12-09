@@ -1544,14 +1544,12 @@ public:
     int SelectObject(CGObjChar* pObj);                      // 0x52B040
     // sub_5C6080 (__thiscall on the player; sub_4DEF90): the player's entry in his guild forgets
     // the
-    // player (member +0x10). The caller ignores eax.
-    // sub_5C6080 (__thiscall on the player): the guild member leaves (sub_4DEF90; sub_5C62E0 before
-    // it is CGuild::GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
+    // player (member +0x10). sub_5C6080 (__thiscall on the player): the guild member leaves
+    // (sub_4DEF90; sub_5C62E0 before it is CGuild::GatherSkillPoints, GObjPC_Exp.h). Guild.cpp.
     void GuildSub5C6080();                                  // 0x5C6080
     // sub_5DEE80 (__thiscall on the player; sub_4DEF90): the player's entry in his camp forgets the
-    // player (member +0x38). The caller ignores eax.
-    // sub_5DEE80 (__thiscall on the player, after the training camp manager is asserted;
-    // TrainingCamp.cpp).
+    // player (member +0x38). sub_5DEE80 (__thiscall on the player, after the training camp manager
+    // is asserted; TrainingCamp.cpp).
     void TrainingCampSub5DEE80();                           // 0x5DEE80
     CInstancePC* GetPCRecord();                             // rewrite helper
     CGStorage* GetStorage(DWORD dwKind);                    // rewrite helper

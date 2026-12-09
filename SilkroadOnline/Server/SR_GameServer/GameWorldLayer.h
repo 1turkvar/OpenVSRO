@@ -56,7 +56,7 @@ public:
     // row's +0xDC); NULL on failure.
     CGObjChar* CreateEventZoneObject(const RefTeleportLinkedEvent* pZone);
     // sub_5F2A40 (__stdcall layer; the shard manager's 0xBC10 / 0x3C15): one event zone object
-    // per zone of every region of the layer's world (each asserted). The callers ignore eax.
+    // per zone of every region of the layer's world (each asserted).
     void CreateEventZoneObjects();
     // sub_5F3220 (__stdcall layer; CGameWorld::FindTriggerVariable for "Layer" / "Trigger"): a
     // scope other than "Layer" answers the layer's variable of the name (m_mapTriggerVariable);

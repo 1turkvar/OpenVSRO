@@ -581,7 +581,7 @@ public:
     // for the alliance of the guild (when it has one) or the owner guild; any other type, a
     // missing guild, master or item row is logged and asserted and ends the function. Then
     // 0x385F {0x13} goes to the alliance (slot 33, when it got experience) or the owner guild
-    // (slot 34) in the world. Nothing for a fortress without rewards. The caller ignores eax.
+    // (slot 34) in the world. Nothing for a fortress without rewards.
     void GiveRewards(CGuild* pGuild);                                       // 0x626BD0
     // AQ_Siege statements of the fortress (every builder writes the statement into pstrQuery
     // and returns 0 when it cannot). DB_Update_SiegeFortress_2 (0x61E330, kind in ecx,

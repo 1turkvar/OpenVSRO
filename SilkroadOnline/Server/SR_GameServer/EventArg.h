@@ -127,8 +127,7 @@ public:
     // high WORD as the layer; 2 without the world, else the slot's al.
     BYTE EnterInstanceWorld(DWORD dwWorldLayer, CGObj* pObj);
     // sub_5F7360 (player in eax): slot 15 of the player's game world (+0x98) with the player and
-    // its layer; asserted without a world. The caller ignores al (the slot's result, 6 without
-    // a world).
+    // its layer; asserted without a world.
     void OnPCLeave(CGObjPC* pPC);
     // sub_5F6D80 (manager in ebx; sub_5F7730): slot 5 of every world of the map +0x04 (a NULL
     // entry is skipped), then slot 3 of the box office +0x38; its result.
@@ -157,15 +156,14 @@ public:
     static int RequestCreateWorld(CGObjPC* pPC, DWORD dwWorldID,
                                   const sGameWorldCreateParam* pParam);   // 0x5F82D0
     // sub_5F7660 (job in eax, manager and result pushed; AQ_GameWorld::OnComplete / OnFail):
-    // the job is asserted; the answer (TRUE) or the failure. The callers ignore al.
+    // the job is asserted; the answer (TRUE) or the failure.
     void OnQueryDone(AQ_GameWorld* pJob, BOOL bSucceeded);
     // sub_5F7690 (job in esi, manager pushed): kind 0 hands the record to the box office
     // (OnTicketCreated with the requester's JID), kind 1 calls the box office's slot 9 with the
-    // JID and the record's world / layer (world 0xFFFF asserted); another kind asserts. eax: the
-    // slot's (no caller reads it).
+    // JID and the record's world / layer (world 0xFFFF asserted); another kind asserts.
     void OnGameWorldQueryDone(AQ_GameWorld* pJob);
     // sub_5F7700 (job in esi): kinds 0 / 1 assert and log "Async GameWorldQuery failed!!!
-    // TYPE[%d] RequestorJID[%d]"; another kind only asserts. The callers ignore al.
+    // TYPE[%d] RequestorJID[%d]"; another kind only asserts.
     static void OnGameWorldQueryFailed(AQ_GameWorld* pJob);
     // sub_5F83B0 (job in ecx, packet pushed; trs_sm_gameworldjob::OnSuccess, which asserts the
     // manager; the function gets no manager): query type 1 only (else asserted):
@@ -191,8 +189,7 @@ public:
     BOOL CanReturnTo(DWORD dwWorldID);
     // sub_5F8620 (manager in eax, packet in ebx; Game.cpp): the packet to every game world
     // (slot 24 SendToAll; a NULL world is asserted and used); then the packet's read position
-    // goes to its write position and the network engine releases it (vf19). The caller ignores
-    // eax (the release's).
+    // goes to its write position and the network engine releases it (vf19).
     void Broadcast(CMsg* pMsg);
     // sub_5F86C0 (world / layer DWORD and packet pushed): slot 25 (SendToInstance) of the world
     // (low WORD) with the layer (the WORD at +2); TRUE when it returned non-zero, 0 (asserted)
@@ -332,8 +329,7 @@ public:
 
 private:
     // sub_5F6CC0 (manager in eax; the destructor): every world of the map +0x04 gets slot 4
-    // (Release) and is deleted (a NULL entry is skipped); then the map is emptied. eax: the
-    // map head (ignored).
+    // (Release) and is deleted (a NULL entry is skipped); then the map is emptied.
     void DeleteWorlds();
 
 private:

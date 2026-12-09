@@ -101,8 +101,7 @@ public:
     BOOL IsTaxPeriod();
     // sub_62EBE0 (manager in ecx, stream in eax, guild ID pushed; sub_4E04D0): BYTE 0, the
     // count of the fortresses, every fortress (CSiegeFortress::WriteGuildInfo), the period
-    // flags (1 siege, 2 request, 4 tax) and the collected DWORD. eax: the stream's write
-    // position before the DWORD; the caller ignores it.
+    // flags (1 siege, 2 request, 4 tax) and the collected DWORD.
     void WriteGuildInfo(CMsgStream* pStream, DWORD dwGuildID);
     // sub_62ED60 (manager in eax, spot ID pushed; CGObjChar::UseTeleport): 1 when a fortress
     // has a structure on the spot, else 0.
@@ -134,8 +133,7 @@ public:
     // record's CreatedDungeonCount goes up by one, the key is kept (+0xC0) and the log 12 (the
     // CharID of the dungeon's player +0xD0, 0 when offline) written; then 0x385F {21} to the
     // owner guild's alliance, or to the guild's local members without one. Asserted without
-    // the fortress; asserted and logged without the guild. eax: the low byte of the last
-    // call's result; the caller ignores it.
+    // the fortress; asserted and logged without the guild.
     void OnDungeonCreated(DWORD dwFortressID, const DWORD* pdwWorldKey);
     // sub_630E50 (manager in eax, fortress ID in ecx; CGameWorldMgr for the worlds of the kind
     // 8): the open dungeon of the fortress is closed: the flag +0xFC is cleared; on this server

@@ -179,7 +179,7 @@ C_ASSERT(sizeof(trs_wait_response) == 0x54);
 // The failure answers of the guild and training camp jobs (the helpers of their managers'
 // failure handlers sub_5CC8D0 / sub_5E0FA0, job in a register): the requester (+2C, a JID) gets
 // the error under the answer opcode when he is still online. One function per opcode in the
-// binary; every caller ignores eax (the result of sub_4E7250 or the NULL player).
+// binary.
 template <WORD wOpcode>
 void WaitResponse_SendError(trs_wait_response* pJob, WORD wError)
 {

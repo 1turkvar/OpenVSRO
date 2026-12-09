@@ -2962,7 +2962,7 @@ void GameMsg_3CE8_GameWorldRemainTime(CMsg* pMsg)
     pWorld->SendToInstance(wInstanceID, pOut);
 }
 
-// sub_41B320: a jump to sub_676AA0 (0x34FE). The caller ignores eax.
+// sub_41B320: a jump to sub_676AA0 (0x34FE).
 void GameMsg_34FE_ScheduleNotify(CMsg* pMsg)
 {
     CGame_ScheduleExecutor::OnMsg34FE(pMsg);

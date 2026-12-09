@@ -39,11 +39,11 @@ public:
 
     // sub_663040 (team in al; arena, JID pushed): the JID joins the occupants of the team; a JID
     // that is there logs "%d User Already in OccupyZone", a team above 1 "Invalid Team
-    // index(%d) in BattleArena AddOccupy()". The caller ignores al.
+    // index(%d) in BattleArena AddOccupy()".
     void AddOccupant(BYTE byTeam, DWORD dwJID);
     // sub_6630F0 (team in al, JID in ebx, arena pushed): the JID leaves the occupants of the
     // team; "%d User doesn't exist in OccupyZone" / "Invalid Team index(%d) in BattleArena
-    // RemoveOccupy()" otherwise. The caller ignores al.
+    // RemoveOccupy()" otherwise.
     void RemoveOccupant(BYTE byTeam, DWORD dwJID);
 
 public:

@@ -4891,8 +4891,7 @@ BOOL CGCharSkillBlock::SendLinkData(const RefSkill* pSkill, const Skill::sLinkSk
 }
 
 // sub_59B300: the status' value (+0x1C) is the damage; a character with no more HP than that
-// takes all of it and the flag 0x80 goes out with 0xB0BC. The binary leaves the eax of
-// CGObj::SendToRegion (the caller ignores it).
+// takes all of it and the flag 0x80 goes out with 0xB0BC.
 void CGCharSkillBlock::OnStatus24End(sGCharAbnormalStatus* pStatus)
 {
     BYTE byFlag = 0;

@@ -132,7 +132,7 @@ public:
     void ProcessQueue();                                        // 0x640E50
 
     // sub_640D30 (actor in eax; sub_640A40): the DWORDs +0x40 .. +0x48, +0x94 and +0x98 are
-    // cleared and the vector +0x4C is emptied. The caller ignores eax (the erase's result).
+    // cleared and the vector +0x4C is emptied.
     void Reset();                                               // 0x640D30
     // sub_641160 (CTriggeredActor::dtor, sub_63F300): the first command of the deque +0x70,
     // taken out of it; NULL when the deque is empty.
@@ -772,8 +772,7 @@ public:
     static BOOL CanParticipate(DWORD dwJID);
     // sub_648360 (packet in edi; the shard manager's 0x74B7; the caller only asserts the
     // manager): 0xB4B7 to the shard manager with per JID of the packet {JID, 1 / 0
-    // (CanParticipate)}, or {JID, 2} for a player that is not online. eax: the low byte of the
-    // send's result; the caller ignores it.
+    // (CanParticipate)}, or {JID, 2} for a player that is not online.
     void OnParticipantLevelsReq(CMsg* pMsg);
     // sub_645C40 (manager in eax, JID in edi; sub_645E80): the JID is in the participant list.
     BOOL IsParticipant(DWORD dwJID);
@@ -793,8 +792,7 @@ public:
     // (TJ_PenaltyKeeper.cpp by the address).
     void OpenEntry();                                                       // 0x646A20
     // Chunk 93: the 0x34B1 kinds of OnMsg34B1 (each sends 0x34B1 {kind} to every game world,
-    // CGameWorldMgr::Broadcast with the game world manager asserted; eax: the broadcast's, the
-    // caller ignores it).
+    // CGameWorldMgr::Broadcast with the game world manager asserted).
     // sub_645450 (manager in eax; kind 2): m_dwLastTick 0, {2}.
     void OnMsgKind2();                                                      // 0x645450
     // sub_645EA0 (manager in esi; kind 4): m_dwState 1, m_dwTickBase GetTickCount(), {4}.

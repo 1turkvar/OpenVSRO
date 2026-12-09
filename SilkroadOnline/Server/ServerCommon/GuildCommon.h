@@ -255,7 +255,7 @@ public:
     // Game server only (SR_GameServer\Guild.cpp; the entries are written by
     // CInstanceGPHistory::WriteToMsgShort): sub_5D1560 (guild in eax, packet pushed; the 0xB0F6 guild
     // info answer, the siege code 0x62FE1E): the entry count (BYTE), then every entry from the
-    // oldest. The callers ignore eax.
+    // oldest.
     void WriteGPHistoryList(CMsg* pMsg);
 
 public:

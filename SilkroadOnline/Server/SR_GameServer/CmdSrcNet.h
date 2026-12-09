@@ -56,9 +56,7 @@ public:
     {
         return 0;
     }
-    // Gives the source up (CCmdSrcNet deletes itself, AI::CTactics reserves its deletion). The
-    // binary leaves the deleting destructor's / the reservation's eax; no caller reads it
-    // (CGObjChar::Release, CGameWorld::SpawnObject, sub_63F060 / sub_63F300).
+    // Gives the source up (CCmdSrcNet deletes itself, AI::CTactics reserves its deletion).
     virtual void Destroy() = 0;                                             // 8
     // An ID of the source (AI::CTactics::vf09 0x53D840: the tactics ID; CCmdSrcNet: 0,
     // ReturnConst_0_6 0x559C70).

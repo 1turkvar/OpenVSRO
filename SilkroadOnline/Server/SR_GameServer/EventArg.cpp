@@ -267,8 +267,7 @@ void CGameWorldMgr::RequestGameWorlds()
     }
 }
 
-// sub_5F7390: slot 16 of every world of the map +0x04 (a NULL entry is skipped). eax: the
-// iterator's container; the caller ignores it.
+// sub_5F7390: slot 16 of every world of the map +0x04 (a NULL entry is skipped).
 void CGameWorldMgr::Update()
 {
     for (WorldMap::iterator it = m_mapWorld.begin(); it != m_mapWorld.end(); ++it)
