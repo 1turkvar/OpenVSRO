@@ -161,7 +161,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
     GAME_GATE aGate[4];
     GAME_POINT aTarget[4];
     for (int i = 0; i < 4; ++i)
-        GamePoint_InitTarget(&aTarget[i]);
+        aTarget[i].InitTarget();
     DWORD dwWorld = m_dwGateWorld;
     WORD wLayer = m_wGateLayer;
     const BYTE* pRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorld);

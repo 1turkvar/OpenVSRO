@@ -30,6 +30,8 @@ class CMsg;
 
 class CGameReferenceData;
 
+class CGObj;
+
 // A point of a spawn description (0x1C bytes). In a gate (GAME_GATE) dw00 is the world /
 // instance DWORD of the gate; in the point list of a description dw00 is the kind (2: a
 // teleport target) and dw08 the world / instance of the target.
@@ -43,40 +45,38 @@ struct GAME_POINT
     float   x;              // +10
     float   y;              // +14
     float   z;              // +18
+
+    // sub_4864B0: valid by its kind: kind 0 (the return point of the object), 1 with a record
+    // (+4), 2 with a region; any other kind is not.
+    BOOL IsValid() const;                                                   // 0x4864B0
+    // sub_4864E0: the target of the point: kind 0 the teleport point of the object
+    // (CGObjChar::GetReturnPointA, its result not tested), 1 the point record (+4,
+    // AJ_POINT_RECORD::Get48), 2 the point itself. For the kinds 0 and 1 pwWorld gets the world
+    // and the instance 1; any other kind asserts (0).
+    BOOL GetTarget(Vector3* pPos, WORD* pwRegionID, WORD* pwWorld, CGObj* pObj) const; // 0x4864E0
+    // sub_411290 (CWicket::vf10 and, inlined, the point arrays on the stack of the handlers):
+    // kind -1, the rest 0 (the WORDs 1, 1 written at +8 are overwritten by the DWORD 0; w0E is
+    // left as it is).
+    void InitTarget();                                                      // 0x411290
 };
 
 C_ASSERT(sizeof(GAME_POINT) == 0x1C);
 
-// sub_411290 (point in ecx; CWicket::vf10 and, inlined, the point arrays on the stack of the
-// handlers): kind -1, the rest 0 (the WORDs 1, 1 written at +8 are overwritten by the DWORD 0;
-// w0E is left as it is).
-inline void GamePoint_InitTarget(GAME_POINT* pPoint)
+// sub_411290
+inline void GAME_POINT::InitTarget()
 {
-    pPoint->dw00 = 0xFFFFFFFF;
-    pPoint->dw04 = 0;
-    pPoint->dw08 = 0;
-    pPoint->wRegionID = 0;
-    pPoint->x = 0.0f;
-    pPoint->y = 0.0f;
-    pPoint->z = 0.0f;
+    dw00 = 0xFFFFFFFF;
+    dw04 = 0;
+    dw08 = 0;
+    wRegionID = 0;
+    x = 0.0f;
+    y = 0.0f;
+    z = 0.0f;
 }
-
-class CGObj;
 
 class CMsg;
 
 struct GOBJ_SPAWN_INFO;
-
-// A point of a spawn description: valid by its kind (sub_4864B0, point in ecx): kind 0 (the
-// return point of the object), 1 with a record (+4), 2 with a region; any other kind is not.
-BOOL GamePoint_IsValid(const GAME_POINT* pPoint);
-
-// sub_4864E0 (position in eax, region in edx, point in ecx, world in edi, object pushed): the
-// target of the point: kind 0 the teleport point of the object (CGObjChar::GetReturnPointA, its
-// result not tested), 1 the point record (+4, AJ_POINT_RECORD::Get48), 2 the point itself. For the
-// kinds 0 and 1 pwWorld gets the world and the instance 1; any other kind asserts (0).
-BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
-                         WORD* pwWorld, CGObj* pObj);
 
 // The callback of a spawn condition (+0x18): the name of the description and the object.
 typedef bool (__cdecl *GOBJ_SPAWN_CHECK_FN)(const char* pszName, CGObj* pObj);
@@ -151,7 +151,7 @@ struct GOBJ_SPAWN_INFO
     // asserted (FALSE).
     BOOL Check(CGObj* pObj) const;
     // sub_486A40 (index in eax, description in ebx): the target of the point nIndex for the
-    // object (GamePoint_GetTarget); FALSE when unset (asserted), out of range or refused.
+    // object (GAME_POINT::GetTarget); FALSE when unset (asserted), out of range or refused.
     BOOL GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID, Vector3* pPos) const;
 
     std::string                 strName;    // +00

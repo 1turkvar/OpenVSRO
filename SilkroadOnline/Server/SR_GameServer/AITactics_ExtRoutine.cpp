@@ -25,7 +25,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/GObjMoverByDest.h"
-#include "SR_GameServer/GObjMoverByCmd.h"              // MoveInfo_Write
+#include "SR_GameServer/GObjMoverByCmd.h"              // GOBJ_MOVE_INFO::Write
 #include "SR_GameServer/RefBlock.h"
 #include "SR_GameServer/AITactics_ExtRoutine.h"
 #include <windows.h>

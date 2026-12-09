@@ -142,7 +142,7 @@ BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
     GOBJ_SPAWN_INFO info;
     GAME_POINT aPoint[5];
     for (int j = 0; j < 5; ++j)
-        GamePoint_InitTarget(&aPoint[j]);
+        aPoint[j].InitTarget();
     info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
     aPoint[0].dw00 = 2;
     if (dwWorldID >= 0xFFFF)

@@ -1614,7 +1614,7 @@ void CGCharAutoNavigator::Update()
         CMsg* pMsg = AllocMoveCmd(m_pOwner, TRUE);
         if (!pMsg)
             BSAssertFail();
-        MoveInfo_Write(&move, pMsg, FALSE);
+        move.Write(pMsg, FALSE);
         if (!m_pOwner->m_pCmdSource->PushCmd(pMsg))
         {
             pMsg->SkipRemaining();
@@ -1653,7 +1653,7 @@ void CGCharAutoNavigator::Update()
     CMsg* pMsg = AllocMoveCmd(m_pOwner, FALSE);
     if (!pMsg)
         BSAssertFail();
-    MoveInfo_Write(&move, pMsg, FALSE);
+    move.Write(pMsg, FALSE);
     if (!m_pOwner->m_pCmdSource->PushCmd(pMsg))
     {
         pMsg->SkipRemaining();

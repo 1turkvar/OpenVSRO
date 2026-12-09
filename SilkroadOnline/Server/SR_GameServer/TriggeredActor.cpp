@@ -48,7 +48,7 @@
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
 #include "SR_GameServer/ZoeZoeRnd.h"
 #include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
-#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
+#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, GOBJ_MOVE_INFO::Write
 #include "NavMesh_new/RegionID.h"               // RegionID::GetOffsetXZ
 #include <strsafe.h>
 
@@ -291,7 +291,7 @@ CGObjChar* CTriggeredPortalSpawner::CreatePortal(DWORD dwWorldLayer, WORD wRegio
     GOBJ_SPAWN_INFO info;
     GAME_POINT aPoint[5];
     for (int i = 0; i < 5; ++i)
-        GamePoint_InitTarget(&aPoint[i]);
+        aPoint[i].InitTarget();
     aPoint[0].dw00 = 2;
     aPoint[0].dw08 = dwTargetWorldLayer;
     aPoint[0].wRegionID = wTargetRegionID;
@@ -2157,7 +2157,7 @@ void FlagWorld_MoveToFlag(CGObj* pPC, CGObj* pFlag)
     move.z = (int)fDestZ;
     CCmdSource* pSource = static_cast<CGObjChar*>(pPC)->m_pCmdSource;
     CMsg* pMsg = pSource->AllocCmdMsg(0x7021);
-    MoveInfo_Write(&move, pMsg, FALSE);
+    move.Write(pMsg, FALSE);
     if (!static_cast<CGObjChar*>(pPC)->m_pCmdSource->PushCmd(pMsg))
     {
         pMsg->SkipRemaining();

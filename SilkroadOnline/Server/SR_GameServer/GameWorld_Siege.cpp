@@ -718,7 +718,7 @@ int SpawnRocQuestTeleport(CGObj* pVictim, CGObj* pKiller, GOBJ_PLACE place,
     GOBJ_SPAWN_INFO info;
     GAME_POINT aPoint[5];
     for (int i = 0; i < 5; ++i)
-        GamePoint_InitTarget(&aPoint[i]);
+        aPoint[i].InitTarget();
     aPoint[0].dw00 = 2;
     aPoint[0].dw08 = MAKELONG(1, 1);
     aPoint[0].wRegionID = wRegionID;

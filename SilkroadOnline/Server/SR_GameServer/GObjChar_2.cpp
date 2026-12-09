@@ -172,7 +172,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
     move.x = 0;
     move.y = 0;
     move.z = 0;
-    MoveInfo_Read(&move, pMsg, FALSE);
+    move.Read(pMsg, FALSE);
     if (move.byType != GOBJ_MOVE_BY_CMD && move.byType != GOBJ_MOVE_BY_DEST)
     {
         pMsg->SkipRemaining();
@@ -193,7 +193,7 @@ int CGObjChar::OnMoveRequest(CMsg* pMsg)
 
     CMsg* pAnswer = GameMsg_Alloc(0xB021);
     pAnswer->WriteBytes(&m_dwGameID, 4);
-    MoveInfo_Write(&m_Move, pAnswer, FALSE);
+    m_Move.Write(pAnswer, FALSE);
     BYTE bySource = 1;
     if (m_Move.byType != GOBJ_MOVE_BY_CMD)
     {

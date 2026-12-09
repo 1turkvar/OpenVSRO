@@ -1628,7 +1628,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         GOBJ_SPAWN_INFO info;                                                               \
         GAME_POINT aPoint[5];                                                               \
         for (int i = 0; i < 5; ++i)                                                         \
-            GamePoint_InitTarget(&aPoint[i]);                                               \
+            aPoint[i].InitTarget();                                               \
         aPoint[0].dw00 = 0;                                                                 \
         info.vecPoint.push_back(aPoint[0]);                                                 \
         info.x.nKind = GOBJ_SPAWN_IN_SET;                                                   \
@@ -2325,7 +2325,7 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         GOBJ_SPAWN_INFO info;                                                               \
         GAME_POINT aPoint[5];                                                               \
         for (int i = 0; i < 5; ++i)                                                         \
-            GamePoint_InitTarget(&aPoint[i]);                                               \
+            aPoint[i].InitTarget();                                               \
         PointSetup                                                                          \
         info.vecPoint.push_back(aPoint[0]);                                                 \
         info.x.nKind = GOBJ_SPAWN_IN_SET;                                                   \

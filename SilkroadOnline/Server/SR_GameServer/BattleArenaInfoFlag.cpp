@@ -43,7 +43,7 @@
 #include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
 #include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
 #include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
-#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
+#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, GOBJ_MOVE_INFO::Write
 
 namespace
 {
@@ -459,7 +459,7 @@ int CBattleArenaInfoFlag::PullToFlag(CGObj* pPC, CGObj* pFlag, float fRange)
     move.z = (int)(vBase.z + fRange * vDir.z);
     CCmdSource* pSource = AsChar(pPC)->m_pCmdSource;
     CMsg* pMsg = pSource->AllocCmdMsg(0x7021);
-    MoveInfo_Write(&move, pMsg, FALSE);
+    move.Write(pMsg, FALSE);
     if (!AsChar(pPC)->m_pCmdSource->PushCmd(pMsg))
     {
         pMsg->SkipRemaining();

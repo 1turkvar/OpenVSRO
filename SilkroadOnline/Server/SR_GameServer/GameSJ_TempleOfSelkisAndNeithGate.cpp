@@ -311,7 +311,7 @@ BOOL CGameSJ_ChinsTomb::OnBegin()
     GOBJ_SPAWN_INFO info;
     GAME_POINT aPoint[5];
     for (int i = 0; i < 5; ++i)
-        GamePoint_InitTarget(&aPoint[i]);
+        aPoint[i].InitTarget();
     info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
     aPoint[0].dw00 = 2;
     aPoint[0].dw08 = MAKELONG(pInst5->m_w34, pInst5->m_w36);
@@ -634,7 +634,7 @@ void GameSJ_OpenTempleGates(const TEMPLE_GATE_WORLDS* pWorlds, BYTE byGateKind,
     GAME_GATE aGate[4];
     GAME_POINT aTarget[4];
     for (int i = 0; i < 4; ++i)
-        GamePoint_InitTarget(&aTarget[i]);
+        aTarget[i].InitTarget();
     WORD wWorldA = (WORD)pWorlds->dwWorldA;
     WORD wWorldB = (WORD)pWorlds->dwWorldB;
     const BYTE* pRefA = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),

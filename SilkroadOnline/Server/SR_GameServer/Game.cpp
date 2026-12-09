@@ -2353,7 +2353,7 @@ void GameMsg_3C92_ChinsTombGate(CMsg* pMsg)
         GOBJ_SPAWN_INFO info;
         GAME_POINT aPoint[5];
         for (int i = 0; i < 5; ++i)
-            GamePoint_InitTarget(&aPoint[i]);
+            aPoint[i].InitTarget();
         info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
         aPoint[0].dw00 = 2;
         aPoint[0].dw08 = MAKELONG(pInst5->m_w34, pInst5->m_w36);
@@ -2644,7 +2644,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         GAME_GATE aGate[4];
         GAME_POINT aTarget[4];
         for (int i = 0; i < 4; ++i)
-            GamePoint_InitTarget(&aTarget[i]);
+            aTarget[i].InitTarget();
         WORD wNotice = 0xC18;
         pOut->WriteBytes(&wNotice, 2);
         pMsg->Read(dwWorldA);
@@ -2877,7 +2877,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         GAME_GATE aGate[2];
         GAME_POINT aTarget[2];
         for (int i = 0; i < 2; ++i)
-            GamePoint_InitTarget(&aTarget[i]);
+            aTarget[i].InitTarget();
         if (!pWorldRef || !pTargetRef)
         {
             BSAssertFail();

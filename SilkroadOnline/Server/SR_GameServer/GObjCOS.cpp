@@ -405,9 +405,9 @@ WORD CGObjCOS::OnOwnerCommand(CMsg* pMsg)
             m_pCmdSource->OnEvent(0x13, 0, 0);
         GOBJ_MOVE_INFO move;
         memset(&move, 0, sizeof(move));
-        MoveInfo_Read(&move, pMsg, FALSE);
+        move.Read(pMsg, FALSE);
         CMsg* pCmd = m_pCmdSource->AllocCmdMsg(0x7021);
-        MoveInfo_Write(&move, pCmd, FALSE);
+        move.Write(pCmd, FALSE);
         if (!m_pCmdSource->PushCmd(pCmd))
         {
             pCmd->SkipRemaining();

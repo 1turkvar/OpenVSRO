@@ -6789,8 +6789,8 @@ SR_GameServer	0x486330	sub_486330	GObj_AddFortressTax
 SR_GameServer	0x486390	sub_486390	GObj_GetFortressTax
 SR_GameServer	0x4863c0	CGObj::vf77	CGObj::AttachCustomTeleportCapability
 SR_GameServer	0x486430	CGObj::vf296	CGObj::DetachCustomTeleportCapability
-SR_GameServer	0x4864b0	sub_4864B0	GamePoint_IsValid
-SR_GameServer	0x4864e0	sub_4864E0	GamePoint_GetTarget
+SR_GameServer	0x4864b0	sub_4864B0	GAME_POINT::IsValid
+SR_GameServer	0x4864e0	sub_4864E0	GAME_POINT::GetTarget
 SR_GameServer	0x486580	sub_486580	GOBJ_SPAWN_X::IsValid
 SR_GameServer	0x4865a0	sub_4865A0	GOBJ_SPAWN_X::Check
 SR_GameServer	0x486770	sub_486770	GOBJ_SPAWN_X::SetValueFrom
@@ -6871,9 +6871,9 @@ SR_GameServer	0x48b8c0	CGObjMobile::vf211	CGObjMobile::Update
 SR_GameServer	0x48b920	CGObjMobile::vf305	CGObjMobile::MoveBy
 SR_GameServer	0x48b9d0	CGObjMobile::vf124	CGObjMobile::SetLifeState
 SR_GameServer	0x48ba10	CGObjMobile::vf230	CGObjMobile::SetDirection
-SR_GameServer	0x48bad0	sub_48BAD0	MoveInfo_Write
-SR_GameServer	0x48bc20	sub_48BC20	MoveInfo_Read
-SR_GameServer	0x48be00	sub_48BE00	MoveInfo_WriteToStream
+SR_GameServer	0x48bad0	sub_48BAD0	GOBJ_MOVE_INFO::Write
+SR_GameServer	0x48bc20	sub_48BC20	GOBJ_MOVE_INFO::Read
+SR_GameServer	0x48be00	sub_48BE00	GOBJ_MOVE_INFO::WriteToStream
 SR_GameServer	0x48bf60	CGObjMover::vf02	CGObjMover::Refresh
 SR_GameServer	0x48bf70	sub_48BF70	CGObjMover::CGObjMover
 SR_GameServer	0x48bfc0	CGObjMover::vf01	CGObjMover::SetOwner
@@ -13839,7 +13839,7 @@ SR_GameServer	0x914420	sub_914420	CQEVChinsBox::OnEvent06
 SR_GameServer	0x914a60	sub_914A60	CQEVChinsBox::OnEvent30
 SR_GameServer	0x9149f0	sub_9149F0	CQEVChinsBox::GiveItemCount
 SR_GameServer	0x411130	j_STL_vector_Xran_12	GameReferenceData_GetLevelData
-SR_GameServer	0x411290	sub_411290	GamePoint_InitTarget
+SR_GameServer	0x411290	sub_411290	GAME_POINT::InitTarget
 SR_GameServer	0x4114d0	sub_4114D0	GObjServiceSet_FindEntry
 SR_GameServer	0x4115a0	sub_4115A0	GObjChar_FindEntry12
 SR_GameServer	0x411660	sub_411660	CWorldMap::FindRegion

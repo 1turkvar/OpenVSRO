@@ -293,7 +293,7 @@ BOOL CWicket::SpawnItemStruct()
     BYTE byValue = (BYTE)pItem->Params[6].Param;
     GAME_GATE gate;
     GAME_POINT point;
-    GamePoint_InitTarget(&point);
+    point.InitTarget();
     gate.info.x.nKind = byCondKind;
     if (!gate.info.x.SetValueFrom(pPC))
     {

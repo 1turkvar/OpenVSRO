@@ -928,26 +928,27 @@ void CGObj::DetachCustomTeleportCapability()
     OnCustomTeleportChanged();
 }
 
-BOOL GamePoint_IsValid(const GAME_POINT* pPoint)
+// sub_4864B0
+BOOL GAME_POINT::IsValid() const
 {
-    switch (pPoint->dw00)
+    switch (dw00)
     {
     case 0:
         return TRUE;
     case 1:
-        return pPoint->dw04 != 0;
+        return dw04 != 0;
     case 2:
-        return pPoint->wRegionID != 0;
+        return wRegionID != 0;
     default:
         return FALSE;
     }
 }
 
-BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoint,
-                         WORD* pwWorld, CGObj* pObj)
+// sub_4864E0
+BOOL GAME_POINT::GetTarget(Vector3* pPos, WORD* pwRegionID, WORD* pwWorld, CGObj* pObj) const
 {
     WORD wWorld;
-    switch (pPoint->dw00)
+    switch (dw00)
     {
     case 0:
         // The teleport point: the original calls sub_4E0130 (0x48655A), not the death point.
@@ -956,16 +957,16 @@ BOOL GamePoint_GetTarget(Vector3* pPos, WORD* pwRegionID, const GAME_POINT* pPoi
         pwWorld[1] = 1;
         return TRUE;
     case 1:
-        ((const AJ_POINT_RECORD*)pPoint->dw04)->Get48(pPos, pwRegionID, &wWorld);
+        ((const AJ_POINT_RECORD*)dw04)->Get48(pPos, pwRegionID, &wWorld);
         pwWorld[0] = wWorld;
         pwWorld[1] = 1;
         return TRUE;
     case 2:
-        *(DWORD*)pwWorld = pPoint->dw08;
-        *pwRegionID = pPoint->wRegionID;
-        pPos->x = pPoint->x;
-        pPos->y = pPoint->y;
-        pPos->z = pPoint->z;
+        *(DWORD*)pwWorld = dw08;
+        *pwRegionID = wRegionID;
+        pPos->x = x;
+        pPos->y = y;
+        pPos->z = z;
         return TRUE;
     default:
         BSAssertFail();
@@ -1091,7 +1092,7 @@ BOOL GOBJ_SPAWN_INFO::IsValid() const
         return FALSE;
     for (int i = 0; i < nCount; ++i)
     {
-        if (!GamePoint_IsValid(&vecPoint.at(i)))
+        if (!(&vecPoint.at(i))->IsValid())
             return FALSE;
     }
     return TRUE;
@@ -1129,7 +1130,7 @@ BOOL GOBJ_SPAWN_INFO::GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pw
     int nCount = (int)vecPoint.size();
     if (nIndex < 0 || nIndex >= nCount || !x.Check(pObj))
         return FALSE;
-    GamePoint_GetTarget(pPos, pwRegionID, &vecPoint.at(nIndex), pwWorld, pObj);
+    (&vecPoint.at(nIndex))->GetTarget(pPos, pwRegionID, pwWorld, pObj);
     return TRUE;
 }
 

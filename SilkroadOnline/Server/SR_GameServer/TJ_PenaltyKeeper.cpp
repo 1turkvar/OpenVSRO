@@ -1231,7 +1231,7 @@ CTJ_OpenMarketTicketKeeper::CTJ_OpenMarketTicketKeeper()
 
 #include "SR_GameServer/GObjChar.h"            // CGObjChar::m_pCmdSource
 #include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
-#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, MoveInfo_Write
+#include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, GOBJ_MOVE_INFO::Write
 #include "SR_GameServer/EventArg.h"             // CGameWorldLayer::GetUsers
 #include "NavMesh_new/RegionID.h"               // RegionID::GetOffsetXZ
 

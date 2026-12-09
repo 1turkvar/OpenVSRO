@@ -160,7 +160,7 @@ BYTE CGObjMobile::ReadMoveState(CMsg* pMsg)
     BYTE byValue = pMsg->ReadForwardOnly<BYTE>();
     if (byValue == 3)
     {
-        MoveInfo_Read(&m_Move, pMsg, TRUE);
+        m_Move.Read(pMsg, TRUE);
         // BUG(GS-392): only 0xFF is asserted; a type from 2 to 254 indexes past the movers.
         if (m_Move.byType == GOBJ_MOVE_NONE)
             BSAssertFail();
@@ -177,13 +177,13 @@ void CGObjMobile::WriteMoveState(CMsg* pMsg, BYTE byValue)
         m_WorldContext.m_Context40.Write(pMsg);
     pMsg->Write<BYTE>(byValue);
     if (byValue == 3)
-        MoveInfo_Write(&m_Move, pMsg, TRUE);
+        m_Move.Write(pMsg, TRUE);
 }
 
 void CGObjMobile::WriteStateToStream(CByteStream* pStream, int nMode)
 {
     CGObj::WriteStateToStream(pStream, nMode);
-    MoveInfo_WriteToStream(pStream, &m_Move);
+    m_Move.WriteToStream(pStream);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -274,90 +274,93 @@ float CGObjPC::PrepareWorldEntry()
     return ((CGObjMobile*)GObj_Cast(this))->GetMoveAngle();
 }
 
-void MoveInfo_Write(const GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode)
+// sub_48BAD0
+void GOBJ_MOVE_INFO::Write(CMsg* pMsg, BOOL bSpeedMode) const
 {
-    pMsg->Write<BYTE>(pInfo->byType);
+    pMsg->Write<BYTE>(byType);
     if (bSpeedMode)
-        pMsg->Write<BYTE>(pInfo->bySpeedMode);
-    if (pInfo->byType == GOBJ_MOVE_NONE)
+        pMsg->Write<BYTE>(bySpeedMode);
+    if (byType == GOBJ_MOVE_NONE)
         BSAssertFail();
-    if (pInfo->byType == GOBJ_MOVE_BY_CMD)
+    if (byType == GOBJ_MOVE_BY_CMD)
     {
-        WORD wAngle = MoveInfo_PackAngle(pInfo->fAngle);
-        pMsg->Write<BYTE>(pInfo->byFlags);
+        WORD wAngle = MoveInfo_PackAngle(fAngle);
+        pMsg->Write<BYTE>(byFlags);
         pMsg->Write<WORD>(wAngle);
         return;
     }
-    pMsg->Write<WORD>(pInfo->wRegionID);
-    if (pInfo->wRegionID & 0x8000)
+    pMsg->Write<WORD>(wRegionID);
+    if (wRegionID & 0x8000)
     {
-        pMsg->Write<int>(pInfo->x);
-        pMsg->Write<int>(pInfo->y);
-        pMsg->Write<int>(pInfo->z);
+        pMsg->Write<int>(x);
+        pMsg->Write<int>(y);
+        pMsg->Write<int>(z);
     }
     else
     {
-        pMsg->Write<WORD>((WORD)pInfo->x);
-        pMsg->Write<WORD>((WORD)pInfo->y);
-        pMsg->Write<WORD>((WORD)pInfo->z);
+        pMsg->Write<WORD>((WORD)x);
+        pMsg->Write<WORD>((WORD)y);
+        pMsg->Write<WORD>((WORD)z);
     }
 }
 
-void MoveInfo_Read(GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode)
+// sub_48BC20
+void GOBJ_MOVE_INFO::Read(CMsg* pMsg, BOOL bSpeedMode)
 {
-    *pMsg >> pInfo->byType;
+    *pMsg >> byType;
     if (bSpeedMode)
-        *pMsg >> pInfo->bySpeedMode;
-    if (pInfo->byType == GOBJ_MOVE_NONE)
+        *pMsg >> bySpeedMode;
+    if (byType == GOBJ_MOVE_NONE)
         BSAssertFail();
-    if (pInfo->byType == GOBJ_MOVE_BY_CMD)
+    if (byType == GOBJ_MOVE_BY_CMD)
     {
-        *pMsg >> pInfo->byFlags;
+        *pMsg >> byFlags;
         WORD wAngle;
         *pMsg >> wAngle;
-        pInfo->fAngle = (float)((double)wAngle / 65535.0 * 360.0 * 0.01745329238474369);
+        fAngle = (float)((double)wAngle / 65535.0 * 360.0 * 0.01745329238474369);
         return;
     }
-    *pMsg >> pInfo->wRegionID;
-    if (pInfo->wRegionID & 0x8000)
+    *pMsg >> wRegionID;
+    if (wRegionID & 0x8000)
     {
-        *pMsg >> pInfo->x;
-        *pMsg >> pInfo->y;
-        *pMsg >> pInfo->z;
+        *pMsg >> x;
+        *pMsg >> y;
+        *pMsg >> z;
     }
     else
     {
-        pInfo->z = 0;
-        pInfo->y = 0;
-        pInfo->x = 0;
+        z = 0;
+        y = 0;
+        x = 0;
         WORD wX, wY, wZ;
         *pMsg >> wX;
         *pMsg >> wY;
         *pMsg >> wZ;
-        pInfo->x = (short)wX;
-        pInfo->y = (short)wY;
-        pInfo->z = (short)wZ;
+        x = (short)wX;
+        y = (short)wY;
+        z = (short)wZ;
     }
 }
 
-void MoveInfo_WriteToStream(CByteStream* pStream, const GOBJ_MOVE_INFO* pInfo)
+// sub_48BE00
+void GOBJ_MOVE_INFO::WriteToStream(CByteStream* pStream) const
 {
-    pStream->Write<BYTE>(pInfo->byType);
-    pStream->Write<BYTE>(pInfo->bySpeedMode);
-    if (pInfo->byType == GOBJ_MOVE_NONE)
+    pStream->Write<BYTE>(byType);
+    pStream->Write<BYTE>(bySpeedMode);
+    if (byType == GOBJ_MOVE_NONE)
         BSAssertFail();
-    if (pInfo->byType == GOBJ_MOVE_BY_CMD)
+    if (byType == GOBJ_MOVE_BY_CMD)
     {
-        WORD wAngle = MoveInfo_PackAngle(pInfo->fAngle);
-        pStream->Write<BYTE>(pInfo->byFlags).Write<WORD>(wAngle);
+        WORD wAngle = MoveInfo_PackAngle(fAngle);
+        pStream->Write<BYTE>(byFlags).Write<WORD>(wAngle);
         return;
     }
-    pStream->Write<WORD>(pInfo->wRegionID);
-    if (pInfo->wRegionID & 0x8000)
-        pStream->Write<DWORD>(pInfo->x).Write<DWORD>(pInfo->y).Write<DWORD>(pInfo->z);
+    pStream->Write<WORD>(wRegionID);
+    if (wRegionID & 0x8000)
+        pStream->Write<DWORD>(x).Write<DWORD>(y).Write<DWORD>(z);
     else
-        pStream->Write<WORD>((WORD)pInfo->x).Write<WORD>((WORD)pInfo->y)
-                .Write<WORD>((WORD)pInfo->z);
+        pStream->Write<WORD>((WORD)x).Write<WORD>((WORD)y)
+                .Write<WORD>((WORD)z);
 }
 
 // ---------------------------------------------------------------------------------------------

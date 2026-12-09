@@ -18,6 +18,16 @@ struct GOBJ_MOVE_INFO
     float   fAngle;         // +10 type 0: the direction in radians
     BYTE    byFlags;        // +14 type 0: bit 0 moving, 0x10 / 0x20 turning left / right
     BYTE    m_pad15[3];     // +15
+
+    // sub_48BAD0 (slot 292, CGObjChar::vf377 and the skill / COS parts): type, the speed mode
+    // when bSpeedMode, then for type 0 the flags and the angle (0 .. 360 degrees as 0 .. 65535),
+    // else the region and the destination (DWORDs in a dungeon region, else WORDs).
+    void Write(CMsg* pMsg, BOOL bSpeedMode) const;                          // 0x48BAD0
+    // sub_48BC20 (slot 291, CGObjChar::vf377, sub_4D2200): the mirror of Write (the WORD
+    // coordinates sign extended).
+    void Read(CMsg* pMsg, BOOL bSpeedMode);                                 // 0x48BC20
+    // sub_48BE00 (slot 293): type, speed mode, then as Write.
+    void WriteToStream(CByteStream* pStream) const;                         // 0x48BE00
 };
 
 C_ASSERT(sizeof(GOBJ_MOVE_INFO) == 0x18);
@@ -198,19 +208,6 @@ C_ASSERT(sizeof(CGObjMobile) == 0x178);
 
 // ---------------------------------------------------------------------------------------------
 // The move in messages and streams
-
-// sub_48BAD0 (move in eax, message in edi, flag pushed; slot 292, CGObjChar::vf377 and the
-// skill / COS parts): type, the speed mode when bSpeedMode, then for type 0 the flags and the
-// angle (0 .. 360 degrees as 0 .. 65535), else the region and the destination (DWORDs in a
-// dungeon region, else WORDs).
-void MoveInfo_Write(const GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode);
-
-// sub_48BC20 (move in edi, message in esi, flag pushed; slot 291, CGObjChar::vf377, sub_4D2200):
-// the mirror of MoveInfo_Write (the WORD coordinates sign extended).
-void MoveInfo_Read(GOBJ_MOVE_INFO* pInfo, CMsg* pMsg, BOOL bSpeedMode);
-
-// sub_48BE00 (stream in eax, move in edi; slot 293): type, speed mode, then as MoveInfo_Write.
-void MoveInfo_WriteToStream(CByteStream* pStream, const GOBJ_MOVE_INFO* pInfo);
 
 // GObjMover.cpp: the movement of a mobile object (CGObjMobile +0x154) and the two movers that
 // drive it: by command (direction and turning, CGObjMoverByCmd) and by destination

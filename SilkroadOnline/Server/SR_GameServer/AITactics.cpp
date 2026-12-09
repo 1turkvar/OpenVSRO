@@ -36,7 +36,7 @@
 #include <strsafe.h>
 #include "SR_GameServer/AINavDataManager.h"
 #include "SR_GameServer/GObjMoverByDest.h"
-#include "SR_GameServer/GObjMoverByCmd.h"              // MoveInfo_Write
+#include "SR_GameServer/GObjMoverByCmd.h"              // GOBJ_MOVE_INFO::Write
 #include "SR_GameServer/RefBlock.h"
 #include "SR_GameServer/GObjCOS_Pet.h"
 #include "SR_GameServer/Region.h"
@@ -1093,7 +1093,7 @@ BOOL AI::CTactics::SendMoveCmd(const Vector3* pvDir, float fDist)
         move.z = (int)vPos.z;
     }
     CMsg* pMsg = AllocCmdMsg(0x7021);
-    MoveInfo_Write(&move, pMsg, FALSE);
+    move.Write(pMsg, FALSE);
     return PushCmd(pMsg);
 }
 
