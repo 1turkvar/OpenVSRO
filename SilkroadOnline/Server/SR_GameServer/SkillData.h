@@ -20,8 +20,6 @@ class CGObjChar;
 
 class CMsg;
 
-class CSkillAction;
-
 struct RefSkill;
 
 namespace Skill
@@ -199,8 +197,8 @@ C_ASSERT(FIELD_OFFSET(sSkillActorData, pStone) == 0x74);
 
 C_ASSERT(sizeof(sSkillActorData) == 0x7C);
 
-// Skill::sSkillActor (slot 0 0x5A9EB0, chunk 123; 0x24 bytes): the skill action (CSkillAction
-// of the handlers; SkillAction.h reads +0x14 / +0x18 through its own view).
+// Skill::sSkillActor (slot 0 0x5A9EB0, chunk 123; 0x24 bytes): the skill action of the handlers
+// (no other class: the handlers of the binary take this block).
 struct sSkillActor
 {
     // The pool's array ctor (CChunkAllocatorST<sSkillActor>::AllocItemBlock): the in-use byte

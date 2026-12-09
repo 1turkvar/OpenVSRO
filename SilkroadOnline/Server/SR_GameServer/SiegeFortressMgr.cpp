@@ -2492,7 +2492,7 @@ int CSiegeFortressMgr::Sub62FE70(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         CGCharSkillBlock::ActionList& buffs = pPC->m_SkillBlock.m_listBuff;
         for (CGCharSkillBlock::ActionList::iterator it = buffs.begin(); it != buffs.end(); ++it)
         {
-            CSkillAction* pAction = *it;
+            Skill::sSkillActor* pAction = *it;
             if (!pAction)
                 continue;
             DWORD dwSkillID = *(const DWORD*)(SkillAction_Targets(pAction) + 8);

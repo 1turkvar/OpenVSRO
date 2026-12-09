@@ -44,7 +44,7 @@ class CGItem;
 
 class CGObjChar;
 
-class CSkillAction;
+namespace Skill { struct sSkillActor; }
 
 struct RefSkill;
 
@@ -160,7 +160,7 @@ struct SKILL_SUMMON_INIT
 class CGCharSkillBlock
 {
 public:
-    typedef std::list<CSkillAction*> ActionList;
+    typedef std::list<Skill::sSkillActor*> ActionList;
 
     // sub_599F10: the members are built (the 17 resistances by the eh vector constructor), the
     // owner is cleared and the action slots are reset (sub_59A5E0).
@@ -260,18 +260,18 @@ public:
     // sub_59D760 (__thiscall): the learned skill (+0x2A8) of the group with the highest level.
     const RefSkill* FindTopSkillOfGroup(DWORD dwGroupID);
     // sub_59E430 (block in eax, action pushed): the action leaves the links +0x2E0.
-    void RemovePartyLink(CSkillAction* pAction);
+    void RemovePartyLink(Skill::sSkillActor* pAction);
     // sub_59E270 (block in eax, action pushed; PreEngage, CGItemExpendable::sub_59F020): the
     // buff pAction leaves m_listBuff: its skill's parameters (RemoveSkillParams), its entries of
     // the owner's parameter keeper, the action itself (SkillAction_Delete). FALSE when it is not
     // in the list.
-    BOOL RemoveBuff(CSkillAction* pAction);
+    BOOL RemoveBuff(Skill::sSkillActor* pAction);
     // sub_59F020 (__thiscall, ecx unused; block, buff pushed; CGItemExpendable's transform
     // scroll with m_pTransformBuff, was GObjPC_Sub59F020): an active buff (+0x10 1) ends
     // (event 6; 3 sends 0xB072 {1, its action ID} to the region) and leaves the block
     // (RemoveBuff): 1. A buff that is not in m_listBuff is deleted (SkillAction_Delete); 0, also
     // for NULL or an inactive buff.
-    BOOL EndBuff(CSkillAction* pAction);
+    BOOL EndBuff(Skill::sSkillActor* pAction);
     // sub_5A1A40 (skill in eax, block pushed; PreEngage): the delay of the cast: the reuse delay
     // (+0x7C), or for an Activity 2 skill with an action duration (casting time + duration) *
     // the owner's parameter 140 / 100.
@@ -413,14 +413,14 @@ public:
     // with a target block and a parameter block at the end of the list +0x268 (buffs), +0x2C8
     // (links), +0x2D4 (breakable buffs) or +0x2E0 (party links). eax: leftovers; no caller
     // reads it.
-    void AddAction(CSkillAction* pAction);
-    void AddLink(CSkillAction* pAction);
-    void AddBreakable(CSkillAction* pAction);
-    void AddPartyLink(CSkillAction* pAction);
+    void AddAction(Skill::sSkillActor* pAction);
+    void AddLink(Skill::sSkillActor* pAction);
+    void AddBreakable(Skill::sSkillActor* pAction);
+    void AddPartyLink(Skill::sSkillActor* pAction);
     // sub_59E350 / sub_59E3C0 (block in eax, action pushed): std::list::remove of the action
     // from +0x2C8 / +0x2D4.
-    void RemoveLink(CSkillAction* pAction);
-    void RemoveBreakable(CSkillAction* pAction);
+    void RemoveLink(Skill::sSkillActor* pAction);
+    void RemoveBreakable(Skill::sSkillActor* pAction);
     // sub_59E8F0 (parameter block in eax; block, state, target block pushed): 0xB070 {1, state,
     // the skill ID, the owner's game ID, the action ID, the target ID, the result flags (+0x4C)
     // and the results they name} to the region. eax: the region send result; no caller reads it.
@@ -567,26 +567,26 @@ public:
     unsigned __int64                    m_aqwOverlap[4];        // +1B0 256 overlap bits
     DWORD                               m_dwFlags;              // +1D0 bit 0
     DWORD                               m_dw1D4;                // +1D4
-    CSkillAction*                       m_pCasting;             // +1D8 (+0x18 -> +8 the skill)
-    CSkillAction*                       m_pShieldBuff;          // +1DC 'pw'
-    CSkillAction*                       m_pAction1E0;           // +1E0 the last cast (+0x18 ->
+    Skill::sSkillActor*                       m_pCasting;             // +1D8 (+0x18 -> +8 the skill)
+    Skill::sSkillActor*                       m_pShieldBuff;          // +1DC 'pw'
+    Skill::sSkillActor*                       m_pAction1E0;           // +1E0 the last cast (+0x18 ->
                                                                 //      +0x64: time, target)
-    CSkillAction*                       m_pLinkedAction;        // +1E4
-    CSkillAction*                       m_pAction1E8;           // +1E8
-    CSkillAction*                       m_pHideBuff;            // +1EC 'hide'
-    CSkillAction*                       m_pTransformBuff;       // +1F0 (skill +0x4A4)
-    CSkillAction*                       m_pSpeedBuff;           // +1F4 'hste' / 'hst2'
-    CSkillAction*                       m_pAction1F8;           // +1F8 'rpkt'
-    CSkillAction*                       m_pManaShieldBuff;      // +1FC 'dgmp'
-    CSkillAction*                       m_pAbnormalReturnBuff;  // +200 'abnb'
-    CSkillAction*                       m_pDamageReturnBuff;    // +204 'dmgr'
-    CSkillAction*                       m_pDamageReturnBuff2;   // +208 'dmgr' (second)
-    CSkillAction*                       m_pPartySplitBuff;      // +20C 'lkdd'
-    CSkillAction*                       m_pLink;                // +210 the character's link
-    CSkillAction*                       m_pStoneBuff;           // +214 'stns' (slot 360)
-    CSkillAction*                       m_pAction218;           // +218
-    CSkillAction*                       m_pAction21C;           // +21C 'dtt'
-    CSkillAction*                       m_pAction220;           // +220 'dttp'
+    Skill::sSkillActor*                       m_pLinkedAction;        // +1E4
+    Skill::sSkillActor*                       m_pAction1E8;           // +1E8
+    Skill::sSkillActor*                       m_pHideBuff;            // +1EC 'hide'
+    Skill::sSkillActor*                       m_pTransformBuff;       // +1F0 (skill +0x4A4)
+    Skill::sSkillActor*                       m_pSpeedBuff;           // +1F4 'hste' / 'hst2'
+    Skill::sSkillActor*                       m_pAction1F8;           // +1F8 'rpkt'
+    Skill::sSkillActor*                       m_pManaShieldBuff;      // +1FC 'dgmp'
+    Skill::sSkillActor*                       m_pAbnormalReturnBuff;  // +200 'abnb'
+    Skill::sSkillActor*                       m_pDamageReturnBuff;    // +204 'dmgr'
+    Skill::sSkillActor*                       m_pDamageReturnBuff2;   // +208 'dmgr' (second)
+    Skill::sSkillActor*                       m_pPartySplitBuff;      // +20C 'lkdd'
+    Skill::sSkillActor*                       m_pLink;                // +210 the character's link
+    Skill::sSkillActor*                       m_pStoneBuff;           // +214 'stns' (slot 360)
+    Skill::sSkillActor*                       m_pAction218;           // +218
+    Skill::sSkillActor*                       m_pAction21C;           // +21C 'dtt'
+    Skill::sSkillActor*                       m_pAction220;           // +220 'dttp'
     DWORD                               m_dw224;                // +224
     std::map<DWORD, Skill::sSkill*>     m_mapSkill;             // +228 the learned skills
     std::map<DWORD, BYTE*>              m_mapMastery;           // +234 Skill::sSkillMastery*
@@ -607,8 +607,8 @@ public:
                                                                 //      skill (sub_58CB70)
     DWORD                               m_dw2F0;                // +2F0
     DWORD                               m_dw2F4;                // +2F4
-    CSkillAction*                       m_pAction2F8;           // +2F8 'msr'
-    CSkillAction*                       m_pBlockReturnBuff;     // +2FC 'bldr'
+    Skill::sSkillActor*                       m_pAction2F8;           // +2F8 'msr'
+    Skill::sSkillActor*                       m_pBlockReturnBuff;     // +2FC 'bldr'
 };
 
 C_ASSERT(FIELD_OFFSET(CGCharSkillBlock, m_aStatusResist) == 0x14);
@@ -649,7 +649,7 @@ BYTE SkillData_IsOverlap29Or35(const RefSkill* pSkill, const RefSkill* pOther);
 // +0x338 .. +0x344 (each only when its +0x0C is not 2), +0x348 .. +0x350 or +0x364 gives the
 // character's block an sAfterEngageSkillActor (the skill, the eight parameter pointers, the tick).
 // eax: a leftover; the callers ignore it.
-void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar);
+void SkillAction_AddParamStatus(Skill::sSkillActor* pAction, CGObjChar* pChar);
 
 class CGObjChar;
 
@@ -819,7 +819,6 @@ C_ASSERT(sizeof(sAfterEngageSkillActor) == 0x34);
 
 class CGObjChar;
 
-class CSkillAction;
 
 // SkillEngage.cpp: the checks of a cast against its targets and the engage of a skill action
 // (skill\SkillEngage of the original tree is a guess; the functions sit between 0x58CC70 and
@@ -867,7 +866,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
 // target shares, 7 the lowest HP percentage or every target, else the living targets; the
 // caster without targets), the buff data (0xB0BD), 'resu' (the resurrection request to dead
 // players) and the cure ('curt' / 'curl' / 'rcur'). eax: a leftover; EngageSkill ignores it.
-void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction);
+void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 // sub_594AC0 (__cdecl character, action, bNoStatsSend; EngageSkill passes 0, on the COS owner
 // for a COS with Target_Required): the parameters of the skill on the character, keyed by the
@@ -877,11 +876,11 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction);
 // parameters 'defp' .. 'dcmp', the speed ('hste' / 'hst2' / 'hst3'), 'hide', 'dtt' / 'dttp' /
 // 'msid', CParamKeeper::Update, the speed and stats updates, 'spi' / 'hwit' / 'msr' / 'bldr'
 // and CGCharSkillBlock::AddSkillParams. eax: a leftover; EngageSkill ignores it.
-void SkillEngage_ApplyCharParams(CGObjChar* pChar, CSkillAction* pAction, BOOL bNoStatsSend);
+void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, BOOL bNoStatsSend);
 
 // sub_596E50 (character in ebx, action pushed; a monster's 'ssou'): each of the nine entries
 // (reference object 1-2-3-1 only, else an assert) spawns min .. max monsters (at most 50) at a
 // random angle within the radius of the caster plus the reference's +0xEE plus 30; the bosses
 // MOB_SD_HAROERIS / MOB_SD_SETH use their INS_DEFAULT points (the drop monsters are linked to
 // them). Each summon gets event 11 (2, the summoner). al: 0; EngageSkill ignores it.
-void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction);
+void SkillEngage_SummonMonsters(CGObjChar* pChar, Skill::sSkillActor* pAction);

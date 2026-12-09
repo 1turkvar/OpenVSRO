@@ -249,14 +249,14 @@ const DWORD s_adwStatusResistMask[17] =
 };
 
 // The parameter block of an action (+0x18).
-inline BYTE* Action_Params(CSkillAction* pAction)
+inline BYTE* Action_Params(Skill::sSkillActor* pAction)
 {
     return Data_Ptr((BYTE*)pAction, 0x18);
 }
 
 // sub_59E220 / sub_59E300 / sub_59E370 / sub_59E3E0: only an action with a target block (+0x14)
 // and a parameter block (+0x18) is listed.
-inline void PushAction(CGCharSkillBlock::ActionList& list, CSkillAction* pAction)
+inline void PushAction(CGCharSkillBlock::ActionList& list, Skill::sSkillActor* pAction)
 {
     if (Data_DWORD((BYTE*)pAction, 0x14) && Data_DWORD((BYTE*)pAction, 0x18))
         list.push_back(pAction);
@@ -377,7 +377,7 @@ void DeleteAllAndClear(std::list<T*>& list, void (*pfnDelete)(T**))
 
 // The buffs WriteToStream counts: timed (Param1 3), active (state 2) and not the target side
 // (actor BYTE +0x20 1) of a 'lnks' buff.
-inline BOOL IsStreamedBuff(CSkillAction* pAction)
+inline BOOL IsStreamedBuff(Skill::sSkillActor* pAction)
 {
     BYTE* pParams = Action_Params(pAction);
     const RefSkill* pSkill = *(const RefSkill**)(pParams + 8);
@@ -394,7 +394,7 @@ inline BOOL BeatsHide(const DWORD* pDetect, const DWORD* pHide)
 
 // The skill of an action slot of IsIncompatibleWith when it has the parameter at nOffset; NULL
 // (asserted) otherwise.
-const RefSkill* SlotSkillWith(CSkillAction* pAction, int nOffset)
+const RefSkill* SlotSkillWith(Skill::sSkillActor* pAction, int nOffset)
 {
     BYTE* pParams = Action_Params(pAction);
     if (pParams)
@@ -1010,13 +1010,13 @@ DWORD CalcResurrectionExp(CGObjChar* pTarget, const DWORD* pResu)
 
 // One modifier of the action (the key) on the character's parameter keeper (sub_4B3510). The
 // values are unsigned DWORDs (fild with the 2^32 fix), stored as float.
-inline void SetValue(CGObjChar* pChar, CSkillAction* pAction, WORD wID, int nKind, DWORD dwValue)
+inline void SetValue(CGObjChar* pChar, Skill::sSkillActor* pAction, WORD wID, int nKind, DWORD dwValue)
 {
     pChar->m_Param.Set(wID, nKind, (DWORD)(DWORD_PTR)pAction, (float)(double)dwValue);
 }
 
 // The same with the value negated (fchs before the float store).
-inline void SetNegValue(CGObjChar* pChar, CSkillAction* pAction, WORD wID, int nKind,
+inline void SetNegValue(CGObjChar* pChar, Skill::sSkillActor* pAction, WORD wID, int nKind,
                         DWORD dwValue)
 {
     pChar->m_Param.Set(wID, nKind, (DWORD)(DWORD_PTR)pAction, (float)-(double)dwValue);
@@ -1024,7 +1024,7 @@ inline void SetNegValue(CGObjChar* pChar, CSkillAction* pAction, WORD wID, int n
 
 // 'reat' / 'bgra': the bits 0x01 .. 0x20 of the first value's low byte give the parameters
 // wFirstID .. wFirstID + 5 (kind 0) the second value.
-void SetValueBySixBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues,
+void SetValueBySixBits(CGObjChar* pChar, Skill::sSkillActor* pAction, const DWORD* pValues,
                        WORD wFirstID)
 {
     for (int i = 0; i < 6; ++i)
@@ -1036,7 +1036,7 @@ void SetValueBySixBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pVa
 
 // 'dru2' / 'br' / 'dar' / 'odar' (SKILLPARAM_FLAGS): the first value holds 4 or 8 and 1 or 2;
 // 4 & 1, 4 & 2, 8 & 1, 8 & 2 give the parameters wFirstID .. wFirstID + 3 the second value.
-void SetValueByKindBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues,
+void SetValueByKindBits(CGObjChar* pChar, Skill::sSkillActor* pAction, const DWORD* pValues,
                         WORD wFirstID, int nKind, BOOL bNegative)
 {
     static const DWORD s_adwMask[4][2] = { { 4, 1 }, { 4, 2 }, { 8, 1 }, { 8, 2 } };
@@ -1054,7 +1054,7 @@ void SetValueByKindBits(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pV
 
 // 'pmhp' / 'pmmp' (only with +0x0C 2): the parameter loses the second value (kind 0), else the
 // third (kind 1). TRUE when the parameter applies (even with both values 0).
-BOOL SetReducedRecovery(CGObjChar* pChar, CSkillAction* pAction, const DWORD* pValues, WORD wID)
+BOOL SetReducedRecovery(CGObjChar* pChar, Skill::sSkillActor* pAction, const DWORD* pValues, WORD wID)
 {
     if (!pValues || pValues[3] != 2)
         return FALSE;
@@ -1150,7 +1150,7 @@ BOOL HasRequiredItems(CGObjChar* pChar, const RefSkill* pSkill)
 
 // Target kind 1 (+0x20 of the parameter block): the marks and modifiers of a buff on its
 // caster. FALSE when 'reqi' fails.
-BOOL ApplySelfBuffParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+BOOL ApplySelfBuffParams(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
     if (Ptr(pSkill, SKILLPTR_reqi) && Obj(pChar)->IsPC() && !HasRequiredItems(pChar, pSkill))
@@ -1186,7 +1186,7 @@ BOOL ApplySelfBuffParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill
 
 // Target kind 2: the links ('lkdr' / 'lkdh' / 'lkdd' / 'lkag' / 'abnb', the first one only)
 // and the stone of 'stns' (its HP: the second value in percent of the maximum HP).
-void ApplyTargetBuffParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+void ApplyTargetBuffParams(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
     if (Ptr(pSkill, SKILLPTR_lnks))
@@ -1233,7 +1233,7 @@ float CalcStatBonus(CGObjChar* pChar, const RefSkill* pSkill, int nOffset, DWORD
 
 // The stat modifiers between 'cr' and 'dcmp' (in the order of the binary). TRUE when one of
 // them changes a stat the character sends (SendCharStats).
-BOOL ApplyStatParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+BOOL ApplyStatParams(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     BOOL bChanged = FALSE;
     const DWORD* p;
@@ -1375,7 +1375,7 @@ BOOL ApplyStatParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pS
 // 'hste' / 'hst2' / 'hst3' (the first value on the speed parameters 23 / 24, kind 2): 'hste'
 // adds only without a speed buff (+0x1F4) and then takes its place; 'hst2' replaces the
 // modifiers of the speed buff and takes the place only when it is free; 'hst3' only adds.
-void ApplySpeedParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+void ApplySpeedParams(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
     const DWORD* p;
@@ -1390,7 +1390,7 @@ void ApplySpeedParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* p
     }
     else if (Ptr(pSkill, SKILLPTR_hst2))
     {
-        CSkillAction* pOld = pBlock->m_pSpeedBuff;
+        Skill::sSkillActor* pOld = pBlock->m_pSpeedBuff;
         if (pOld)
         {
             pChar->m_Param.Remove(23, (DWORD)(DWORD_PTR)pOld);
@@ -1411,7 +1411,7 @@ void ApplySpeedParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* p
 // 'hide': the third value slows the character (parameters 23 / 24 minus it; the parameter of
 // GET_STSP's ID in the block's map +0x240 adds its second value under the key 6), the first
 // value 1 / 2 is the body mode 6 / 7 (the observers' menus of a player end, the chaser stops).
-void ApplyHideParams(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+void ApplyHideParams(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     const DWORD* pHide = Ptr(pSkill, SKILLPTR_hide);
     if (pHide[2])
@@ -2301,7 +2301,7 @@ BOOL SkillData_589F10(const RefSkill* pSkill)
 }
 
 // SkillActionHandler (0x589B50)
-int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction)
+int SkillActionHandler(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     if (!pAction)
     {
@@ -3463,7 +3463,7 @@ WORD CheckSkillPreEngageCondition_2(CGObjChar* pChar, BYTE* pTarget, int nKind,
 }
 
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0)
-WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar, int nKind)
+WORD CheckSkillPreEngageCondition_2_wrap(Skill::sSkillActor* pAction, CGObjChar* pChar, int nKind)
 {
     return CheckSkillPreEngageCondition_2(pChar, SkillAction_Targets(pAction), (BYTE)nKind,
                                           SkillAction_GetSkill(pAction));
@@ -3942,7 +3942,7 @@ void SkillAttack_HitTargets(CGObjChar* pCaster, BYTE* pTargetBlock, BYTE* pParam
 // sub_5AA3F0), the marks on the skill block, the relation of 'hntp' (+0x48C) and the
 // three parts SkillEngage_ApplyCharParams (on the COS owner for a COS with Target_Required) /
 // sub_593F50 / SkillAction_AddParamStatus. eax: AddParamStatus's leftover; the callers ignore it.
-void EngageSkill(CGObjChar* pChar, CSkillAction* pAction)
+void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     if (g_bLogDeadSkill)
         LogPrintf(0x3000000, "EngageSkill() [target:%s]", CodeNameOf(pChar));
@@ -4097,7 +4097,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
             {
                 // The hit of the target's shield: its 'pw' block (+0x5C of the parameter block)
                 // loses the damage.
-                CSkillAction* pShield = pTarget->m_SkillBlock.m_pShieldBuff;
+                Skill::sSkillActor* pShield = pTarget->m_SkillBlock.m_pShieldBuff;
                 if (pShield)
                 {
                     BYTE* pWall = *(BYTE**)(SkillAction_Params(pShield) + 0x5C);
@@ -4229,7 +4229,7 @@ void SkillAttack_ApplyHitResult(BYTE* pParamBlock, CGObjChar* pCaster, BYTE* pTa
 
 // sub_593F50 (__cdecl): the target vector is walked with checked iterators in the binary
 // (Xran / Xinvarg); plain iterators here. eax is a leftover; EngageSkill ignores it.
-void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
+void SkillEngage_ApplyEffects(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     const RefSkill* pSkill = SkillAction_GetSkill(pAction);
     BYTE* pTarget = SkillAction_Targets(pAction);
@@ -4511,7 +4511,7 @@ void SkillEngage_ApplyEffects(CGObjChar* pChar, CSkillAction* pAction)
 
 // sub_594AC0 (__cdecl). eax: AddSkillParams' leftover (or the store's after a failed 'reqi');
 // EngageSkill ignores it.
-void SkillEngage_ApplyCharParams(CGObjChar* pChar, CSkillAction* pAction, BOOL bNoStatsSend)
+void SkillEngage_ApplyCharParams(CGObjChar* pChar, Skill::sSkillActor* pAction, BOOL bNoStatsSend)
 {
     const RefSkill* pSkill = SkillAction_GetSkill(pAction);
     CGCharSkillBlock* pBlock = &pChar->m_SkillBlock;
@@ -4657,7 +4657,7 @@ void SkillEngage_ApplyCharParams(CGObjChar* pChar, CSkillAction* pAction, BOOL b
 // sub_596E50 (character in ebx, action pushed): the returned al is always 0 and EngageSkill
 // ignores it. The flags DWORD of the spawn has only its low byte set in the binary (the rest is
 // a stack leftover); the place's WORD +0x0A is not copied there either.
-void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction)
+void SkillEngage_SummonMonsters(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     if (!Obj(pChar)->IsMonster())
         return;
@@ -5360,7 +5360,7 @@ const RefSkill* CGCharSkillBlock::FindTopSkillOfGroup(DWORD dwGroupID)
 }
 
 // sub_59E270. The binary deletes its own copy of the pointer (the caller's stays set).
-BOOL CGCharSkillBlock::RemoveBuff(CSkillAction* pAction)
+BOOL CGCharSkillBlock::RemoveBuff(Skill::sSkillActor* pAction)
 {
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end(); ++it)
     {
@@ -5377,7 +5377,7 @@ BOOL CGCharSkillBlock::RemoveBuff(CSkillAction* pAction)
 }
 
 // sub_59F020. The binary deletes its own copy of the pointer (the caller's stays set).
-BOOL CGCharSkillBlock::EndBuff(CSkillAction* pAction)
+BOOL CGCharSkillBlock::EndBuff(Skill::sSkillActor* pAction)
 {
     if (!pAction || Data_DWORD((BYTE*)pAction, 0x10) != 1)
         return FALSE;
@@ -5396,7 +5396,7 @@ BOOL CGCharSkillBlock::EndBuff(CSkillAction* pAction)
 }
 
 // sub_59E430: list::remove (sub_5A2AA0); eax is left at the end node, the callers ignore it.
-void CGCharSkillBlock::RemovePartyLink(CSkillAction* pAction)
+void CGCharSkillBlock::RemovePartyLink(Skill::sSkillActor* pAction)
 {
     m_listPartyLink.remove(pAction);
 }
@@ -5558,7 +5558,7 @@ void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const RefSkill* pOther)
             ++it;
             continue;
         }
-        if (SkillActionHandler(6, pOwner, (CSkillAction*)pBuff) == 3)
+        if (SkillActionHandler(6, pOwner, (Skill::sSkillActor*)pBuff) == 3)
         {
             CMsg* pMsg = GameMsg_Alloc(0xB072);
             BYTE byOne = 1;
@@ -5568,7 +5568,7 @@ void CGCharSkillBlock::EndBuffsByFlags(BYTE byFlags, const RefSkill* pOther)
         }
         RemoveSkillParams(pSkill);
         pOwner->m_Param.RemoveFromAllAndNotify((DWORD)pBuff);
-        CSkillAction* pAction = (CSkillAction*)pBuff;
+        Skill::sSkillActor* pAction = (Skill::sSkillActor*)pBuff;
         SkillAction_Delete(&pAction);
         it = list.erase(it);
     }
@@ -5764,7 +5764,7 @@ void CGCharSkillBlock::RemoveGrantedSkill(DWORD dwSkillID)
     const RefSkill* pSkill = FindRefSkill(dwSkillID);
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
     {
-        CSkillAction* pAction = *it;
+        Skill::sSkillActor* pAction = *it;
         BYTE* pParams = SkillAction_Params(pAction);
         if (pParams[0x20] == 2 || *(const RefSkill**)(pParams + 8) != pSkill)
         {
@@ -6396,37 +6396,37 @@ INT_PTR CGCharSkillBlock::UpdateStatusResist(DWORD dwMask, DWORD dwActionID, DWO
 }
 
 // sub_59E220
-void CGCharSkillBlock::AddAction(CSkillAction* pAction)
+void CGCharSkillBlock::AddAction(Skill::sSkillActor* pAction)
 {
     PushAction(m_listBuff, pAction);
 }
 
 // sub_59E300
-void CGCharSkillBlock::AddLink(CSkillAction* pAction)
+void CGCharSkillBlock::AddLink(Skill::sSkillActor* pAction)
 {
     PushAction(m_listLink, pAction);
 }
 
 // sub_59E370
-void CGCharSkillBlock::AddBreakable(CSkillAction* pAction)
+void CGCharSkillBlock::AddBreakable(Skill::sSkillActor* pAction)
 {
     PushAction(m_listBreakable, pAction);
 }
 
 // sub_59E3E0
-void CGCharSkillBlock::AddPartyLink(CSkillAction* pAction)
+void CGCharSkillBlock::AddPartyLink(Skill::sSkillActor* pAction)
 {
     PushAction(m_listPartyLink, pAction);
 }
 
 // sub_59E350 (list::remove, sub_5A2AA0)
-void CGCharSkillBlock::RemoveLink(CSkillAction* pAction)
+void CGCharSkillBlock::RemoveLink(Skill::sSkillActor* pAction)
 {
     m_listLink.remove(pAction);
 }
 
 // sub_59E3C0 (list::remove, sub_5A2AA0)
-void CGCharSkillBlock::RemoveBreakable(CSkillAction* pAction)
+void CGCharSkillBlock::RemoveBreakable(Skill::sSkillActor* pAction)
 {
     m_listBreakable.remove(pAction);
 }
@@ -6684,7 +6684,7 @@ INT_PTR CGCharSkillBlock::ApplyActionHeal(DWORD dwHPPercent, int nHP, CGObjChar*
 }
 
 // sub_596960
-void SkillAction_AddParamStatus(CSkillAction* pAction, CGObjChar* pChar)
+void SkillAction_AddParamStatus(Skill::sSkillActor* pAction, CGObjChar* pChar)
 {
     const RefSkill* pSkill = Actor_Skill(Action_Params(pAction));
     const DWORD* pPmhp = pSkill->ParamValueAt(SKILLPTR_pmhp);
@@ -6793,7 +6793,7 @@ BOOL CGCharSkillBlock::UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWO
         Data_DWORD(pParams, 0x14) = 0;
         pParams[0x18] = 0;
         SendLinkData(pSkill, pLink);
-        AddAction((CSkillAction*)pAction);
+        AddAction((Skill::sSkillActor*)pAction);
         return TRUE;
     }
 
@@ -6804,7 +6804,7 @@ BOOL CGCharSkillBlock::UseSkill(const RefSkill* pSkill, __int64 nItemSerial, DWO
     *(WORD*)(pAction + 6) = 0x3000;
     Data_DWORD(pAction, 8) = GetTickCount();
     Data_DWORD(pAction, 0x0C) = 1;
-    AddAction((CSkillAction*)pAction);
+    AddAction((Skill::sSkillActor*)pAction);
     SendCastStart(Data_Ptr(pAction, 0x18), *(WORD*)(pAction + 6), Data_Ptr(pAction, 0x14));
     SendResult(1, 0, Data_DWORD(Data_Ptr(pAction, 0x18), 0x0C), 0);
     BYTE* pNewParams = SkillParamBlock_New();
@@ -6847,7 +6847,7 @@ void CGCharSkillBlock::ReapplyItemBuffs()
         {
             if (!Data_DWORD(pBuff, 0x10))
             {
-                SkillEngage_ApplyCharParams(m_pOwner, (CSkillAction*)pBuff, 1);
+                SkillEngage_ApplyCharParams(m_pOwner, (Skill::sSkillActor*)pBuff, 1);
                 Data_DWORD(pBuff, 0x10) = 1;
             }
         }
@@ -7012,7 +7012,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
     pLearned->byState = 2;
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
     {
-        CSkillAction* pAction = *it;
+        Skill::sSkillActor* pAction = *it;
         BYTE* pParams = SkillAction_Params(pAction);
         if (pParams[0x20] == 2 || *(const RefSkill**)(pParams + 8) != pSkill)
         {
@@ -7060,7 +7060,7 @@ WORD CGCharSkillBlock::WithdrawSkill(const char* pszCodeName, DWORD dwSkillID, B
             BYTE* pParams = SkillParamBlock_New();
             *(BYTE**)(pAction + 0x18) = pParams;
             *(const RefSkill**)(pParams + 8) = pNewSkill;
-            SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+            SkillActionHandler(3, m_pOwner, (Skill::sSkillActor*)pAction);
         }
     }
 
@@ -7415,7 +7415,7 @@ int CGCharSkillBlock::PreEngage(BYTE* pTargetBlock)
 
     BYTE* pParams = SkillParamBlock_New();
     *(const RefSkill**)(pParams + 8) = pSkill;
-    CSkillAction* pAction = SkillAction_New();
+    Skill::sSkillActor* pAction = SkillAction_New();
     *(BYTE**)((BYTE*)pAction + 0x14) = pTargetBlock;
     *(BYTE**)((BYTE*)pAction + 0x18) = pParams;
 
@@ -7524,7 +7524,7 @@ void CGCharSkillBlock::EngagePassiveSkills()
         BYTE* pParams = SkillParamBlock_New();
         *(BYTE**)(pAction + 0x18) = pParams;
         *(const RefSkill**)(pParams + 8) = pSkill;
-        SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+        SkillActionHandler(3, m_pOwner, (Skill::sSkillActor*)pAction);
     }
 }
 
@@ -7552,7 +7552,7 @@ int CGCharSkillBlock::GrantSkill(DWORD dwSkillID)
         BYTE* pParams = SkillParamBlock_New();
         *(BYTE**)(pAction + 0x18) = pParams;
         *(const RefSkill**)(pParams + 8) = pRef;
-        SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+        SkillActionHandler(3, m_pOwner, (Skill::sSkillActor*)pAction);
     }
     RebuildSkillLists();
     return 1;
@@ -7621,7 +7621,7 @@ void CGCharSkillBlock::Update()
     {
         for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
         {
-            CSkillAction* pAction = *it;
+            Skill::sSkillActor* pAction = *it;
             if (!pAction)
             {
                 it = m_listBuff.erase(it);
@@ -7696,7 +7696,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
             pLearned->byState = 2;
             for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
             {
-                CSkillAction* pAction = *it;
+                Skill::sSkillActor* pAction = *it;
                 if ((SkillAction_GetSkill(pAction))->GetID() != dwPrevID)
                 {
                     ++it;
@@ -7743,7 +7743,7 @@ void CGCharSkillBlock::LearnSkill(DWORD dwSkillID)
             BYTE* pParams = SkillParamBlock_New();
             *(BYTE**)(pAction + 0x18) = pParams;
             *(const RefSkill**)(pParams + 8) = pRefSkill;
-            SkillActionHandler(3, m_pOwner, (CSkillAction*)pAction);
+            SkillActionHandler(3, m_pOwner, (Skill::sSkillActor*)pAction);
         }
 
         AQ_SkillManager* pJob = AQ_SkillManager::Alloc();
@@ -7944,7 +7944,7 @@ void CGCharSkillBlock::WriteToStream(CByteStream* pStream, int nMode)
         return;
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end(); ++it)
     {
-        CSkillAction* pAction = *it;
+        Skill::sSkillActor* pAction = *it;
         if (!IsStreamedBuff(pAction))
             continue;
         BYTE* pTargets = Data_Ptr((BYTE*)pAction, 0x14);
@@ -7978,7 +7978,7 @@ BOOL CGCharSkillBlock::IsIncompatibleWith(CGObjChar* pChar)
         if (BeatsHide(pSkill->ParamValueAt(SKILLPTR_dttp), pHideSkill->ParamValueAt(SKILLPTR_hide)))
             return TRUE;
     }
-    CSkillAction* pDetect = pChar->m_SkillBlock.m_pAction21C;
+    Skill::sSkillActor* pDetect = pChar->m_SkillBlock.m_pAction21C;
     if (!pDetect)
         return FALSE;
     const RefSkill* pSkill = SlotSkillWith(pDetect, SKILLPTR_dtt);
@@ -8015,7 +8015,7 @@ void CGCharSkillBlock::StopAll()
 {
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
     {
-        CSkillAction* pAction = *it;
+        Skill::sSkillActor* pAction = *it;
         const RefSkill* pSkill = SkillAction_GetSkill(pAction);
         if (!Row(pSkill)->Basic_Activity || Row(pSkill)->Param[0] == 3
             || pSkill->ParamValueAt(SKILLPTR_cbuf) || pSkill->ParamValueAt(SKILLPTR_nbuf)
@@ -8153,7 +8153,7 @@ void CGCharSkillBlock::Stop(int bAll)
 {
     for (ActionList::iterator it = m_listBuff.begin(); it != m_listBuff.end();)
     {
-        CSkillAction* pAction = *it;
+        Skill::sSkillActor* pAction = *it;
         const RefSkill* pSkill = SkillAction_GetSkill(pAction);
         BOOL bStop = FALSE;
         if (bAll

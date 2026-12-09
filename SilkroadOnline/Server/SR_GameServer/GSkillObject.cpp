@@ -22,7 +22,7 @@ CChunkAllocatorST<CGSkillObject> g_SkillObjectPool(NULL, 0, 500, "CGSkillObject"
 
 // The blocks of a skill action: the attack of slot 212 uses +0x1C / +0x20, the buff of
 // ApplyTo +0x14 / +0x18 (+0xC 1).
-static inline BYTE*& SkillAction_Block(CSkillAction* pAction, int nOffset)
+static inline BYTE*& SkillAction_Block(Skill::sSkillActor* pAction, int nOffset)
 {
     return *(BYTE**)((BYTE*)pAction + nOffset);
 }
@@ -450,7 +450,7 @@ BOOL CGSkillObject::ApplyTo(CGObjChar* pTarget)
         {
             break;
         }
-        CSkillAction* pAction = SkillAction_New();
+        Skill::sSkillActor* pAction = SkillAction_New();
         *(DWORD*)((BYTE*)pAction + 0xC) = 1;
         SkillAction_Block(pAction, 0x14) = SkillTargetBlock_New();
         SkillAction_Block(pAction, 0x18) = SkillParamBlock_New();

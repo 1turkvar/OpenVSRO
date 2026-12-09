@@ -21,7 +21,7 @@
 class CCmdSource;
 class CGItem;
 class IBindingOptionOP;
-class CSkillAction;
+namespace Skill { struct sSkillActor; }
 
 class CTimedJobManager;
 struct RefSkill;

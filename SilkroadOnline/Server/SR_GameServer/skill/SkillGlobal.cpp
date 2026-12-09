@@ -443,7 +443,7 @@ C_ASSERT(sizeof(SKILL_TARGET_POS) == 14);
 // The parameter block of a buff (an action of the skill block).
 inline BYTE* BuffParams(void* pBuff)
 {
-    return SkillAction_Params((CSkillAction*)pBuff);
+    return SkillAction_Params((Skill::sSkillActor*)pBuff);
 }
 
 // A DWORD of a parameter as the original converts it (fild, +2^32 below 0).
@@ -525,7 +525,7 @@ int Quest::CQuestManager::ResetScripts()
 // block, +08 its start, +0C its last tick, +10 its target) hits its target with the fixed damage
 // of 'summ' every interval while the target lives; a target that is gone is dropped. The eax of
 // the original (the result of the last call) is not used by sub_5830B0.
-void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
+void SkillAction_SummonTick(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     BYTE* pSummon = *(BYTE**)(SkillAction_Params(pAction) + 0x64);
     if (!pSummon)
@@ -588,7 +588,7 @@ void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction)
 // sub_5829D0 (__cdecl): the end of an action (its +0x20 state 1 done, 2 cancelled): the
 // summoned object or the area buff it spread is taken back, the marks of the parameters on the
 // skill block are cleared, HP / MP above the 'chcr' / 'cmcr' share are cut. Always 3.
-int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
+int SkillAction_End(CGObjChar* pChar, Skill::sSkillActor* pAction)
 {
     BYTE* pParams = SkillAction_Params(pAction);
     BYTE* pSummon = *(BYTE**)(pParams + 0x68);
@@ -761,7 +761,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     else if (pSkill->ParamValueAt(SKILLPTR_hst2))
     {
         // The other speed buff gets its speed back (parameters 0x17 / 0x18).
-        CSkillAction* pOther = pSkillBlock->m_pSpeedBuff;
+        Skill::sSkillActor* pOther = pSkillBlock->m_pSpeedBuff;
         if (pOther)
         {
             if (pOther == pAction)
@@ -798,7 +798,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     }
     if (pSkill->ParamValueAt(SKILLPTR_pola))
         pChar->SetModifier(FALSE, (void*)pSkill);
-    CSkillAction* pCasting = pSkillBlock->m_pAction218;
+    Skill::sSkillActor* pCasting = pSkillBlock->m_pAction218;
     if (pCasting && SkillRow(SkillAction_GetSkill(pCasting))->ID == SkillRow(pSkill)->ID)
         pSkillBlock->m_pAction218 = NULL;
     if (pObj->IsPet() && SkillRow(pSkill)->Target_Required)
@@ -812,7 +812,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
     {
         // The listener of the target block (slot 1: the end, the action).
         void** pListener = *(void***)(pTargets + 0x1C);
-        typedef void (__thiscall* LISTENER_END)(void*, int, CSkillAction*);
+        typedef void (__thiscall* LISTENER_END)(void*, int, Skill::sSkillActor*);
         ((LISTENER_END)(*(void***)pListener)[1])(pListener, 1, pAction);
     }
     bool bVital = false;
@@ -851,7 +851,7 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
 // ---------------------------------------------------------------------------------------------
 // The handler of the action kind 3 (sub_5830B0, chunk 106b): the buffs and the lasting effects.
 // One function in the binary; the stages of event 2 (+0x0C of the action: 0 the end of the
-// casting, 1 the start, 2 the tick) are split into the Kind3_* helpers below. CSkillAction is
+// casting, 1 the start, 2 the tick) are split into the Kind3_* helpers below. Skill::sSkillActor is
 // the view of SkillGlobal.h (never declared), so its members are read by offset as in the other
 // handlers: +06 the state, +08 the start tick, +0C the stage, +10 a flag, +14 / +18 the target
 // and parameter blocks, +1C / +20 the second pair (the attack of a link or a parasite).
@@ -859,12 +859,12 @@ int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction)
 namespace
 {
 
-inline DWORD& ActionDword(CSkillAction* pAction, int nOffset)
+inline DWORD& ActionDword(Skill::sSkillActor* pAction, int nOffset)
 {
     return *(DWORD*)((BYTE*)pAction + nOffset);
 }
 
-inline BYTE*& ActionBlock(CSkillAction* pAction, int nOffset)
+inline BYTE*& ActionBlock(Skill::sSkillActor* pAction, int nOffset)
 {
     return *(BYTE**)((BYTE*)pAction + nOffset);
 }
@@ -882,9 +882,9 @@ inline Skill::sSkillPreEngageData* TargetData(BYTE* pTargets)
 // A new action with fresh blocks (the binary writes the same stores at every site; the pool
 // allocations keep their order): stage dwStage (+0C), the target block (the skill ID, flags 0,
 // +10 / +14 0) and the parameter block (the skill, the costs and +18 cleared).
-CSkillAction* Kind3_NewAction(const RefSkill* pSkill, DWORD dwStage)
+Skill::sSkillActor* Kind3_NewAction(const RefSkill* pSkill, DWORD dwStage)
 {
-    CSkillAction* pNew = SkillAction_New();
+    Skill::sSkillActor* pNew = SkillAction_New();
     ActionDword(pNew, 0x0C) = dwStage;
     ActionBlock(pNew, 0x14) = SkillTargetBlock_New();
     ActionBlock(pNew, 0x18) = SkillParamBlock_New();
@@ -980,7 +980,7 @@ inline DWORD Kind3_ReduceCost(const DWORD* pParam, DWORD dwCost)
 
 // Event 2, stage 0 (the end of the casting): the buff goes to its targets. 0 while the casting
 // lasts, else 2.
-int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+int Kind3_Engage(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGObj* pObj = GObj_Cast(pChar);
     CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
@@ -1028,7 +1028,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
             if (GetSingleton_D6A9B4()->HasRefObj(pTargetObj->GetRefObjID()) == 1)
                 continue;
 
-            CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+            Skill::sSkillActor* pBuff = Kind3_NewAction(pSkill, 1);
             BYTE* pBuffParams = ActionBlock(pBuff, 0x18);
             pBuffParams[0x20] = 2;
             ParamDword(pBuffParams, 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
@@ -1088,7 +1088,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
             if (pSkill->ParamValueAt(SKILLPTR_lnks))
             {
                 // The caster keeps a link action to the buff.
-                CSkillAction* pLinkAction = SkillAction_New();
+                Skill::sSkillActor* pLinkAction = SkillAction_New();
                 ActionDword(pLinkAction, 0x0C) = 1;
                 ActionBlock(pLinkAction, 0x14) = SkillTargetBlock_New();
                 ActionBlock(pLinkAction, 0x18) = SkillParamBlock_New();
@@ -1203,7 +1203,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
             pSkillBlock->m_pCasting = NULL;
             return 2;
         }
-        CSkillAction* pLinkAction = SkillAction_New();
+        Skill::sSkillActor* pLinkAction = SkillAction_New();
         ActionDword(pLinkAction, 0x0C) = 2;
         ActionBlock(pLinkAction, 0x14) = SkillTargetBlock_New();
         ActionBlock(pLinkAction, 0x18) = SkillParamBlock_New();
@@ -1267,7 +1267,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
                     continue;
                 }
             }
-            CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+            Skill::sSkillActor* pBuff = Kind3_NewAction(pSkill, 1);
             if (pSkill->ParamValueAt(SKILLPTR_heal) && !pSkill->ParamValueAt(SKILLPTR_eshp))
             {
                 ActorData(ActionBlock(pBuff, 0x18))->pHeal =
@@ -1300,7 +1300,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
     ParamDword(SkillAction_Params(pAction), 0x14) = 0;
     SkillAction_Params(pAction)[0x18] = 0;
     pSkillBlock->SendResult(1, 0, ParamDword(SkillAction_Params(pAction), 0x0C), 0);
-    CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+    Skill::sSkillActor* pBuff = Kind3_NewAction(pSkill, 1);
     ParamDword(ActionBlock(pBuff, 0x18), 0x24) = ParamDword(SkillAction_Params(pAction), 0x24);
     const DWORD* pEfr2 = pSkill->ParamValueAt(SKILLPTR_efr2);
     if (pEfr2 && !pSkill->ParamValueAt(SKILLPTR_dtt))
@@ -1335,7 +1335,7 @@ int Kind3_Engage(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
 
 // Event 2, stage 1: the buff starts (the overlaps, EngageSkill, stage 2). 2 when it may not, else
 // 0 (the binary leaves the compare result 0 of the battle arena flag in eax either way).
-int Kind3_Start(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+int Kind3_Start(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
     const RefSkill* pRow = SkillRow(pSkill);
@@ -1388,7 +1388,7 @@ int Kind3_Start(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
     {
         // The listener of the target block (slot 1: the start, the action).
         void** pListener = *(void***)(pTargets + 0x1C);
-        typedef void (__thiscall* LISTENER_EVENT)(void*, int, CSkillAction*);
+        typedef void (__thiscall* LISTENER_EVENT)(void*, int, Skill::sSkillActor*);
         ((LISTENER_EVENT)(*(void***)pListener)[1])(pListener, 0, pAction);
     }
     if (pSkill->ParamValueAt(SKILLPTR_ao))
@@ -1419,7 +1419,7 @@ float Kind3_Distance(CGObj* pTo, CGObj* pFrom)
 // in another world loses it (the owner keeps its own); the holder with the lowest HP share
 // ('eshp') is healed on a tick. Then the party members of the owner in range that are not in
 // the set get the buff.
-void Kind3_SpreadParasite(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill,
+void Kind3_SpreadParasite(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill,
                           Skill::sParasiteData* pParasite, BOOL bTick)
 {
     CGObj* pObj = GObj_Cast(pChar);
@@ -1535,7 +1535,7 @@ void Kind3_SpreadParasite(CGObjChar* pChar, CSkillAction* pAction, const RefSkil
         CGCharSkillBlock* pMemberBlock = &pMember->m_SkillBlock;
         if (!pMemberBlock->CanApplyBuff(pSkill, pChar))
             continue;
-        CSkillAction* pBuff = Kind3_NewAction(pSkill, 1);
+        Skill::sSkillActor* pBuff = Kind3_NewAction(pSkill, 1);
         ActionBlock(pBuff, 0x18)[0x20] = 2;
         ActorData(ActionBlock(pBuff, 0x18))->pParasite = pParasite;
         if (SkillData_589D20(pSkill))
@@ -1553,7 +1553,7 @@ void Kind3_SpreadParasite(CGObjChar* pChar, CSkillAction* pAction, const RefSkil
 }
 
 // The attack of a link or a parasite on a tick (the second pair of blocks of the action).
-void Kind3_SecondAttack(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+void Kind3_SecondAttack(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     BYTE* pTargets2 = ActionBlock(pAction, 0x1C);
     BYTE* pParams2 = ActionBlock(pAction, 0x20);
@@ -1565,7 +1565,7 @@ void Kind3_SecondAttack(CGObjChar* pChar, CSkillAction* pAction, const RefSkill*
 
 // Event 2, stage 2: the tick of a running buff. SkillAction_End's 3 when it ends, 3 when a
 // shield wall is used up, else 0.
-int Kind3_Update(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill)
+int Kind3_Update(CGObjChar* pChar, Skill::sSkillActor* pAction, const RefSkill* pSkill)
 {
     CGObj* pObj = GObj_Cast(pChar);
     CGCharSkillBlock* pSkillBlock = &pChar->m_SkillBlock;
@@ -1909,7 +1909,7 @@ int Kind3_Update(CGObjChar* pChar, CSkillAction* pAction, const RefSkill* pSkill
 // event 4 writes the skill ID and the time the buff runs to pMsg, event 5 restores a buff of a
 // migrated character from pMsg, event 6 ends it; other events are asserted (1). The fourth
 // argument is the message of events 4 / 5 (0 from SkillActionHandler).
-int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int nMsg)
 {
     CGObj* pObj = GObj_Cast(pChar);
@@ -2093,7 +2093,7 @@ int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction*
 // at once), event 2 the end of the casting (the projectile and its flight time, the 0xB071 hit
 // to the region; afterwards 2 once the projectile arrived, else 0), event 6 a cancel; other
 // events are asserted (1).
-int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int /*nZero*/)
 {
     CGObj* pObj = GObj_Cast(pChar);
@@ -2298,7 +2298,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
                     return 2;
                 }
             }
-            CSkillAction* pLinked = pSkillBlock->m_pLinkedAction;
+            Skill::sSkillActor* pLinked = pSkillBlock->m_pLinkedAction;
             if (pLinked)
             {
                 *(const RefSkill**)(SkillAction_Params(pAction) + 0x78) =
@@ -2351,7 +2351,7 @@ int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction*
 // first position of the target block; a destination farther than the range (pTel3 / pTel /
 // pTel2 +4) is cut to the range. 1 and the place (+0x54 of the parameter block, flag 8 or 2 in
 // +0x4C) when the move is allowed, else 0.
-int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar* pChar,
+int SkillAction_CalcMoveDest(const DWORD* pTel, Skill::sSkillActor* pAction, CGObjChar* pChar,
                              const DWORD* pTel2, const DWORD* pTel3)
 {
     CGObj* pObj = GObj_Cast(pChar);
@@ -2461,7 +2461,7 @@ int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar
 // CheckSkillPreEngageCondition (0x586700): event 0 checks the request and takes the costs (an
 // attack without casting time hits at once), event 2 the end of the casting (the hit and the
 // 0xB071 result to the region), event 6 a cancel; 4 for other events.
-int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                          int /*nZero*/)
 {
     CGObj* pObj = GObj_Cast(pChar);
@@ -2630,7 +2630,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
             g_pBSNet->ReleaseMsg(pMsg);
             return 2;
         }
-        CSkillAction* pLinked = pSkillBlock->m_pLinkedAction;
+        Skill::sSkillActor* pLinked = pSkillBlock->m_pLinkedAction;
         if (pLinked)
         {
             *(const RefSkill**)(SkillAction_Params(pAction) + 0x78) =
@@ -2698,7 +2698,7 @@ int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAct
 }
 
 // sub_587260
-int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int /*nZero*/)
 {
     switch (nEvent)
@@ -2720,7 +2720,7 @@ int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction*
 }
 
 // sub_587210 (action in ecx, character in edx): eax is the skill when it has no 'real'.
-INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar)
+INT_PTR SkillAction_587210(Skill::sSkillActor* pAction, CGObjChar* pChar)
 {
     const RefSkill* pSkill = SkillAction_GetSkill(pAction);
     if (pSkill->ParamValueAt(0x418))

@@ -440,7 +440,7 @@ void CTJ_SkillKeeper::Start()
     }
     BYTE* pTargets = SkillTargetBlock_New();
     BYTE* pParams = SkillParamBlock_New();
-    CSkillAction* pAction = SkillAction_New();
+    Skill::sSkillActor* pAction = SkillAction_New();
     Skill::sSkillPreEngageData* pBlock = (Skill::sSkillPreEngageData*)pTargets;
     pBlock->dw14 = 0;
     pBlock->dwTargetID = 0;

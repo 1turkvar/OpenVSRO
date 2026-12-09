@@ -13,7 +13,7 @@
 class CByteStream;
 class CGObjChar;
 struct RefSkill;
-class CSkillAction;
+namespace Skill { struct sSkillActor; }
 class CGSkillObject;
 
 // GSkillObject.cpp: the skill object (CGSkillObject), the object a skill leaves on the ground
@@ -120,7 +120,7 @@ public:
     DWORD               m_dwCasterID;               // +178
     BYTE                m_byMode;                   // +17C SKILLOBJ_MODE_*
     BYTE                m_pad17D[3];                // +17D
-    CSkillAction*       m_pAction;                  // +180 the attack (SKILLOBJ_MODE_ATTACK)
+    Skill::sSkillActor*       m_pAction;                  // +180 the attack (SKILLOBJ_MODE_ATTACK)
     std::set<DWORD>     m_setTarget;                // +184 game IDs with the buff (MODE_BUFF)
 };
 
@@ -181,8 +181,8 @@ BOOL SkillData_589D20(const RefSkill* pSkill);
 // SkillData.cpp: sub_5A9E60 (a new skill action), sub_5A9E80 (the pointer in esi: frees the
 // action); GS65: sub_5AA0B0 / sub_5A9AE0 (its target block +0x1C / +0x14 and parameter block +0x20 / +0x18).
 // The heal block of the parameter block +0x70 (sub_5A9DF0): SkillHealData_New (SkillData.h).
-CSkillAction* SkillAction_New();
-void SkillAction_Delete(CSkillAction** ppAction);
+Skill::sSkillActor* SkillAction_New();
+void SkillAction_Delete(Skill::sSkillActor** ppAction);
 BYTE* SkillTargetBlock_New();
 // sub_5A9AE0 (sTargetHitResult.cpp): a parameter block (Skill::sSkillActorData) from its pool
 // with a new action ID (SkillActionIDPool_Pop), +20 and the in-use byte 1, the counters, the

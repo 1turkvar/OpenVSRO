@@ -111,16 +111,16 @@ BYTE* SkillHealData_New()
 }
 
 // sub_5A9E60
-CSkillAction* SkillAction_New()
+Skill::sSkillActor* SkillAction_New()
 {
     Skill::sSkillActor* pActor = g_SkillActorPool.Alloc();
     pActor->dw10 = 1;
     pActor->byInUse = 1;
-    return (CSkillAction*)pActor;
+    return (Skill::sSkillActor*)pActor;
 }
 
 // sub_5A9E80 (pointer in esi). eax is the Free result, the action or 0; the callers ignore it.
-void SkillAction_Delete(CSkillAction** ppAction)
+void SkillAction_Delete(Skill::sSkillActor** ppAction)
 {
     Skill::sSkillActor* pActor = (Skill::sSkillActor*)*ppAction;
     if (!pActor)

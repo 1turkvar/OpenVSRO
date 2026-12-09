@@ -11,7 +11,7 @@ class CGObjChar;
 
 struct RefSkill;
 
-class CSkillAction;
+namespace Skill { struct sSkillActor; }
 
 // SkillGlobal.cpp (skill\SkillGlobal.cpp): the skill system's globals and its start (sub_5893E0:
 // the parameters of every reference skill, the level chains, the basic attacks of the weapons,
@@ -286,7 +286,7 @@ BOOL SkillData_589F10(const RefSkill* pSkill);
 // The actions of a skill (Param1, +0x168): the handler of the kind gets the event of the action
 // (ebx), the character (esi) and the action (edi).
 
-typedef int (__cdecl* SKILL_ACTION_HANDLER)(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+typedef int (__cdecl* SKILL_ACTION_HANDLER)(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                             int nZero);
 
 // 0xC63C7C: kinds 0, 1, 3 and 4 have a handler.
@@ -298,7 +298,7 @@ extern DWORD g_dwSkillActionKind;
 // SkillActionHandler (0x589B50; event in ebx, action in edi, character in esi): 1 without an
 // action; the result of the kind's handler; 2 (a player is disconnected) for kind 4 without an
 // event ("Macro Detected!") and for a kind without a handler ("ActionList empty!").
-int SkillActionHandler(int nEvent, CGObjChar* pChar, CSkillAction* pAction);
+int SkillActionHandler(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 // ---------------------------------------------------------------------------------------------
 // The start of the skill system
@@ -355,14 +355,13 @@ void SkillSystem_Initialize();
 
 // CheckSkillPreEngageCondition_2_wrap (0x58D8D0; action in eax): CheckSkillPreEngageCondition_2
 // of the action's target block (+0x14) and skill (+0x18 -> +8); the kind is a BYTE.
-WORD CheckSkillPreEngageCondition_2_wrap(CSkillAction* pAction, CGObjChar* pChar, int nKind);
+WORD CheckSkillPreEngageCondition_2_wrap(Skill::sSkillActor* pAction, CGObjChar* pChar, int nKind);
 
 // EngageSkill (0x593540; character in eax, action in edi): SkillEngage.h lists its parts.
-void EngageSkill(CGObjChar* pChar, CSkillAction* pAction);
+void EngageSkill(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 class CGObjChar;
 
-class CSkillAction;
 
 class CMsg;
 
@@ -371,21 +370,21 @@ class CMsg;
 // cast (0 the check of the request, 3 the engage, 4 / 5 the hits, 6 the end ...).
 
 // ---------------------------------------------------------------------------------------------
-// Provided by GS65: CSkillAction, as far as the handlers read it. +0x14 the target block
+// Provided by GS65: Skill::sSkillActor, as far as the handlers read it. +0x14 the target block
 // (sub_5AA0B0: +08 skill ID, +0C flags, +10 target ID, +3C the targets), +0x18 the parameter
 // block (+08 the skill, +0C the action ID, +10 / +14 the costs, +18 a flag, +20 the state ...).
 
-inline BYTE* SkillAction_Targets(CSkillAction* pAction)
+inline BYTE* SkillAction_Targets(Skill::sSkillActor* pAction)
 {
     return *(BYTE**)((BYTE*)pAction + 0x14);
 }
 
-inline BYTE* SkillAction_Params(CSkillAction* pAction)
+inline BYTE* SkillAction_Params(Skill::sSkillActor* pAction)
 {
     return *(BYTE**)((BYTE*)pAction + 0x18);
 }
 
-inline const RefSkill* SkillAction_GetSkill(CSkillAction* pAction)
+inline const RefSkill* SkillAction_GetSkill(Skill::sSkillActor* pAction)
 {
     return *(const RefSkill**)(SkillAction_Params(pAction) + 8);
 }
@@ -394,20 +393,20 @@ inline const RefSkill* SkillAction_GetSkill(CSkillAction* pAction)
 // The handlers (SKILL_ACTION_HANDLER)
 
 // CheckSkillPreEngageCondition (0x586700): kind 0.
-int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl CheckSkillPreEngageCondition(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                          int nZero);
 
 // sub_5857B0: kind 1.
-int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind1(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int nZero);
 
 // sub_5830B0: kind 3.
-int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind3(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int nZero);
 
 // sub_587260: kind 4 (3 engage and add the action to the character's skill block, 4 / 5 1, 6
 // sub_587210, others asserted, 1).
-int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, CSkillAction* pAction,
+int __cdecl SkillActionHandler_Kind4(int nEvent, CGObjChar* pChar, Skill::sSkillActor* pAction,
                                      int nZero);
 
 // ---------------------------------------------------------------------------------------------
@@ -420,7 +419,7 @@ class CGObjRelationMgr;
 // sub_587210 (action in ecx, character in edx): the end (event 6) of a kind 4 action: 'dmgr'
 // clears +0xC34 of the character, 'real' goes back through sub_59DF20 (its eax), else eax is the
 // skill.
-INT_PTR SkillAction_587210(CSkillAction* pAction, CGObjChar* pChar);
+INT_PTR SkillAction_587210(Skill::sSkillActor* pAction, CGObjChar* pChar);
 
 // sub_5875D0 (owner in eax, key pushed; sub_58CA60, sub_5A0650): the value of the key in the
 // std::map<DWORD, void*> at +4 of the owner, NULL without one.
@@ -428,11 +427,11 @@ void* SkillOwnerMap_Find(BYTE* pOwner, DWORD dwKey);
 
 // sub_582750 (character in eax, action pushed; sub_5830B0): the summoned object of the action
 // hits its target with the fixed damage of 'summ' every interval (0x30D1 to the region).
-void SkillAction_SummonTick(CGObjChar* pChar, CSkillAction* pAction);
+void SkillAction_SummonTick(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 // sub_5829D0 (__cdecl; sub_5830B0): the end of an action (state +0x20 of the parameter block 1
 // done, 2 cancelled): its summon or area buff, the marks on the skill block, HP / MP caps. 3.
-int SkillAction_End(CGObjChar* pChar, CSkillAction* pAction);
+int SkillAction_End(CGObjChar* pChar, Skill::sSkillActor* pAction);
 
 // sub_585730 (result in eax, message in ebx), sub_5856D0 (target in eax, message in ecx),
 // sub_5855F0 (hit in eax, message in esi): the attack result into the message; eax the message.
@@ -462,7 +461,7 @@ CMsg* SkillPlace_Write(const BYTE* pPlace, CMsg* pMsg);
 // sub_5862E0 (first in eax, action in ebx, character in edi; 'tel2', 'tel3' pushed): the
 // destination of a moving attack ('tele' / 'tel2' / 'tel3'); 1 and the place in the parameter
 // block, 0 when there is no target or the move is refused.
-int SkillAction_CalcMoveDest(const DWORD* pTel, CSkillAction* pAction, CGObjChar* pChar,
+int SkillAction_CalcMoveDest(const DWORD* pTel, Skill::sSkillActor* pAction, CGObjChar* pChar,
                              const DWORD* pTel2, const DWORD* pTel3);
 
 // ---------------------------------------------------------------------------------------------
