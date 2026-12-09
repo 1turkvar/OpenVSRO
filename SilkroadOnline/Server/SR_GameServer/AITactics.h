@@ -134,8 +134,7 @@ public:
     // vf07 (0x53FDD0): to the current state (asserts and answers 1 without one).
     virtual int OnEvent(int nEvent, DWORD dwParam1, DWORD dwParam2);            // 7
     // vf08 (0x53F3B0): Reset (slot 13), then CGameAI deletes the tactics after the pass.
-    // Returns the delete reservation's result (only al is defined in the original).
-    virtual DWORD_PTR Destroy();                                                // 8
+    virtual void Destroy();                                                     // 8
     // vf09 (0x53D840): the tactics ID (slot 23).
     virtual DWORD Slot09();                                                     // 9
     // ReturnConst_1_3 (0x5ECFD0)

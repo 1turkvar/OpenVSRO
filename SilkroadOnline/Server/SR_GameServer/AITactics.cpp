@@ -479,11 +479,10 @@ int AI::CTactics::OnEvent(int nEvent, DWORD dwParam1, DWORD dwParam2)
     return m_pCurState->OnEvent(nEvent, dwParam1, dwParam2);
 }
 
-DWORD_PTR AI::CTactics::Destroy()
+void AI::CTactics::Destroy()
 {
-    // The upper bytes of the original's eax are left over from the reservation.
     Reset();
-    return GetSingleton_CGameAI()->ReserveDeleteTactics(m_dwID);
+    GetSingleton_CGameAI()->ReserveDeleteTactics(m_dwID);
 }
 
 DWORD AI::CTactics::Slot09()

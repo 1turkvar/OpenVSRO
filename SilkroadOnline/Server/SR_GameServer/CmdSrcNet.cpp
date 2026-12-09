@@ -108,13 +108,11 @@ LONG CCmdSrcNet::ReleaseCmdMsg(CMsg* pMsg)
     return g_pBSNet->ReleaseMsg(pMsg);
 }
 
-DWORD_PTR CCmdSrcNet::Destroy()
+void CCmdSrcNet::Destroy()
 {
-    // Without an object the original leaves the caller's eax (the caller never passes NULL).
-    DWORD_PTR dwThis = (DWORD_PTR)this;
+    // The original tests the object (the callers never pass NULL).
     if (this)
         delete this;
-    return dwThis;
 }
 
 BOOL CCmdSrcNet::Register()
