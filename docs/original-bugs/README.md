@@ -60,11 +60,7 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GFX-011](GFX-011.md) | GFXFileManager | minor | The file dialog shows files below 25 bytes as 0 KB |
 | [GFX-012](GFX-012.md) | GFXFileManager | minor | RemoveDirectory and SetCurrentDirectory error texts state the opposite of the failed check |
 | [GFX-013](GFX-013.md) | GFXFileManager | minor | A `MakeDirectoryPath` error text is cut short |
-| [GW-001](GW-001.md) | Gateway | crash | Unknown shard ID in 0x6105 writes through a NULL pointer (any handshaked client) |
 | [GW-002](GW-002.md) | Gateway | wrong | One shard without an AgentServer ends the shard map build |
-| [GW-003](GW-003.md) | Gateway | crash | Failed `_PrivilegedIP` load frees the module version lists twice |
-| [GW-004](GW-004.md) | Gateway | security | Account database connection string, password included, written to the log |
-| [GW-005](GW-005.md) | Gateway | security | Quote filter of the login strings tests the wrong byte; quotes reach the certification SQL |
 | [GW-006](GW-006.md) | Gateway | minor | Notice count of 0xA104 wraps at 256 |
 | [GWCERT-001](GWCERT-001.md) | Gateway cert | crash | Handler table entries for divisions 0 and 27 are invalid; logins there crash the certifier thread |
 | [GWCERT-002](GWCERT-002.md) | Gateway cert | wrong | Certification records leak on failed logins and failed relays |

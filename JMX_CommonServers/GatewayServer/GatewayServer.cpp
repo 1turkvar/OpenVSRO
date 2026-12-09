@@ -231,10 +231,6 @@ static bool FailLoadModuleVersions(ModuleVersionList* pModules, ModuleVersionFil
     return false;
 }
 
-// BUG(GW-003): a failed _PrivilegedIP load frees the module version lists that
-// ModuleVersion_StoreAndIndexLists already owns.
-// BUG(GW-004): a failed account database connection logs the connection string with the
-// password.
 bool CGatewayServer::OnLocalDataInitialized()
 {
     GetLocalTime(&g_stGatewayLocalDataTime);
@@ -303,7 +299,8 @@ bool CGatewayServer::OnLocalDataInitialized()
         CDBSessionMgr* pAccount = CDatabase::CreateSession(strConnect.c_str());
         if (!pAccount)
         {
-            LogPrintf(0x2000000, "cannot connect to account DB : %s", strConnect.c_str());
+            // The configured string, without the inserted password.
+            LogPrintf(0x2000000, "cannot connect to account DB : %s", strConfig.c_str());
             return FailLoadModuleVersions(pModules, pFiles);
         }
         g_pAccountDBSession = pAccount;
@@ -381,7 +378,8 @@ bool CGatewayServer::OnLocalDataInitialized()
     if (query.ExecuteFormat("select * from _PrivilegedIP") < 0)
     {
         LogPrintf(0x2000001, "cannot load _PrivilegedIP Table");
-        return FailLoadModuleVersions(pModules, pFiles);
+        // The lists belong to ModuleVersion_StoreAndIndexLists now.
+        return FailLoadModuleVersions(NULL, NULL);
     }
 
     ShardService_BuildMap();

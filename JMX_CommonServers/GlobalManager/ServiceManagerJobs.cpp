@@ -136,7 +136,7 @@ static int OnJobRow(CDBQuery* pQuery, CMassiveMsg* pReply, void* pRow, int nSize
 
 // String_ReplaceQuotesWithSpace (0x40f520): the GatewayServer function of the same name
 // (JMX_CommonServers\GatewayServer), linked into GlobalManager.exe as well.
-// BUG(GW-005): the double-byte check tests the byte after the quote.
+// Every quote becomes a space (the original tested the byte after the quote).
 static void ReplaceQuotesWithSpace(std::string* pstr)
 {
     char* p = (char*)pstr->c_str();
@@ -144,7 +144,7 @@ static void ReplaceQuotesWithSpace(std::string* pstr)
         return;
     do
     {
-        if (!(*(WORD*)p & 0x8000) && (*p == '\'' || *p == '"'))
+        if (*p == '\'' || *p == '"')
             *p = ' ';
         p = CharNextA(p);
     } while (*p);

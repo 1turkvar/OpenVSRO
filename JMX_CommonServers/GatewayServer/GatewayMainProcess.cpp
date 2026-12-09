@@ -28,8 +28,9 @@ bool ClientVersion_IsBelowRequired(CERT_MODULE* pModule, DWORD dwVersion)
     return dwVersion < it->second;
 }
 
-// BUG(GW-005): the check meant for double-byte characters tests the byte after the quote, so a
-// quote followed by a byte >= 0x80 stays.
+// Every quote becomes a space; the lead byte of a double-byte character is stepped over by
+// CharNextA (the original tested the byte after the quote, so a quote followed by a byte
+// >= 0x80 stayed).
 void String_ReplaceQuotesWithSpace(std::string* pstr)
 {
     char* p = (char*)pstr->c_str();
@@ -37,7 +38,7 @@ void String_ReplaceQuotesWithSpace(std::string* pstr)
         return;
     do
     {
-        if (!(*(WORD*)p & 0x8000) && (*p == '\'' || *p == '"'))
+        if (*p == '\'' || *p == '"')
             *p = ' ';
         p = CharNextA(p);
     } while (*p);
@@ -346,7 +347,6 @@ void CGatewayMainProcess::OnMsg_6104(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
     pReply->SendTo(pMsg->m_dwSessionID, FALSE);
 }
 
-// BUG(GW-001): an unknown shard ID writes through the NULL of the failed lookup.
 void CGatewayMainProcess::OnMsg_6105(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
     BYTE byCount;
@@ -358,8 +358,9 @@ void CGatewayMainProcess::OnMsg_6105(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         *pMsg >> wShardID;
         *pMsg >> wUsers;
         std::map<WORD, CERT_SHARD*>::iterator it = g_mapCertShard.find(wShardID);
-        CERT_SHARD* pShard = it == g_mapCertShard.end() ? NULL : it->second;
-        pShard->w557 = wUsers;
+        if (it == g_mapCertShard.end())     // a shard that is not certified
+            continue;
+        it->second->w557 = wUsers;
     }
 }
 
