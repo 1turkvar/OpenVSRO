@@ -919,12 +919,13 @@ void PushEventName(std::vector<std::string>& vec, const char* psz)
 
 // The menu of LuaShowMenu / LuaShowMenuCommon: the answers nFirst .. nFirst + nCount - 1 of
 // the event (+0x878), slot 84 with the text and the first handler of the NPC of the index.
-// BUG(GS-3810): the answers go into a stack array of 5 DWORDs; a script count above 5
-// overwrites the stack.
+// At most five answers (the stack array of the binary).
 int ShowEventMenu(IGObj* pPlayer, CNormalEvent* pEvent, DWORD dwID, DWORD dwText, int nFirst,
                   int nCount, double dHandlerIndex)
 {
     DWORD adwAnswer[5];
+    if (nCount > 5)
+        nCount = 5;
     for (int i = 0; i < nCount; ++i)
         adwAnswer[i] = pEvent->GetValue878(i + nFirst);
     DWORD dwHandler = pEvent->GetNPCHandler((int)dHandlerIndex);
@@ -1738,9 +1739,7 @@ int LuaDeleteNpc(lua_State* L)
 // by EventScript_RandomizeSpawnPos (range, at least the range away); the first goes by value
 // to an empty function. With a reference object of the code name's ID or a nest of the ID,
 // or when both places get a cell (region manager slot 11), slot 12 (ResolveMove 0, 1) runs on
-// them. Nothing is spawned. 0.
-// BUG(GS-3812): the reference object of the code name is not checked (+8 of NULL for an
-// unknown name).
+// them. Nothing is spawned. 0 (at once for a code name without reference object).
 int LuaSpawnObject(lua_State* L)
 {
     GOBJ_PLACE placeTo;
@@ -1787,6 +1786,8 @@ int LuaSpawnObject(lua_State* L)
         placeFrom = place;
     }
     const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszCodeName));
+    if (!pRefObj)
+        return 0;
     EventScript_RandomizeSpawnPos(&placeTo.pos, fRange, &placeTo.wRegionID, fRange);
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
     RefObjCommonRow* pRow = pRef->FindRefObj(*(const int*)(pRefObj + 0x08));

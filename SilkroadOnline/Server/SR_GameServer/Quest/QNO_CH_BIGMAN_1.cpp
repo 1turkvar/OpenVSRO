@@ -39,7 +39,10 @@ void CompleteLotteryStep(CQNO_CH_BIGMAN_1* pQuest, IGObj* pPlayer)
     DWORD dwLottery = g_pEventGameServer->GetQuestIDByCodeName(s_pszBigmanLottery);
     sBasicQuestData* pData = QuestScript::GetQuestData<sBasicQuestData>(pPlayer, dwLottery);
     if (!pData)
-        BSAssertFail();    // BUG(GS-3815): the store below goes through NULL (address 3).
+    {
+        BSAssertFail();    // without the lottery quest data its update is skipped
+        return;
+    }
     pData->m_byRewardKey = 1;
     pPlayer->UpdateQuestContentsString(dwLottery, 1, (DWORD)(DWORD_PTR)"SN_CON_QNO_CH_LOTTERY_2", 0, 0,
                                        0, 0, 1, 0);
@@ -273,9 +276,12 @@ int CQNO_CH_BIGMAN_1::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlay
     }
     case 10:
     {
-        // BUG(GS-3814): the answer index (m_dwResponse - 5) is not checked against the
-        // answer count (here and on page 20): the value is read past m_anBetValue.
-        int nValue = m_anBetValue[pMenu->m_dwResponse - 5];
+        // An answer outside the six bet values is ignored, here and on page 20 (the answer
+        // count is not used: it is shared by every player of the quest object).
+        int nAnswer = (int)pMenu->m_dwResponse - 5;
+        if (nAnswer < 0 || nAnswer >= 6)
+            break;
+        int nValue = m_anBetValue[nAnswer];
         m_nBetSum += nValue;
         if (!TakeBetItem(pPlayer, nValue))
         {
@@ -317,6 +323,8 @@ int CQNO_CH_BIGMAN_1::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlay
             return QuestScript::ShowMenu(pPlayer, m_dwID, "SN_TALK_QNO_CH_BIGMAN_1_28", apszAnswer,
                                          2, dwHandler);
         }
+        if (nIndex < 0 || nIndex >= 6)
+            break;
         m_nBetSum += m_anBetValue[nIndex];
         if (!TakeBetItem(pPlayer, m_anBetValue[nIndex]) || m_nBetSum > m_nBetTarget)
         {
@@ -346,7 +354,7 @@ int CQNO_CH_BIGMAN_1::OnEvent01(IGObj* pNPC, int nEvent, int nKind, IGObj* pPlay
     default:
         return 0;
     }
-    // Pages 1 / 3 without the answer 5.
+    // Pages 1 / 3 without the answer 5, pages 10 / 20 with an answer outside the bet values.
     pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_CH_BIGMAN_1_34", 1, 0);
     pPlayer->TerminateMenu();
     return UpdateSpots(pPlayer, pNPC);

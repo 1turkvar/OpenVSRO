@@ -418,15 +418,10 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3753](GS-3753.md) | SR_GameServer quests | wrong | QNO_EU_IVY_1 closes its fetch menu at once |
 | [GS-3754](GS-3754.md) | SR_GameServer quests | minor | QNO_EU_IVY_3 leaves the reward menu open without the proof item |
 | [GS-3790](GS-3790.md) | SR_GameServer quests | minor | LuaGetInsDungeon stores the player object address in the quest data |
-| [GS-3791](GS-3791.md) | SR_GameServer quests | crash | LuaMobSpawn reads the reference object of an unknown code name (NULL) without a check |
 | [GS-3350](GS-3350.md) | SR_GameServer game world | minor | The object vectors of a data driven world layer are never freed |
 | [GS-3353](GS-3353.md) | SR_GameServer event daemon | minor | The event daemon's equipment spawn leaks the item record |
-| [GS-3810](GS-3810.md) | SR_GameServer quests | crash | LuaShowMenu / LuaShowMenuCommon overflow a 5-entry stack array with the script's answer count |
 | [GS-3811](GS-3811.md) | SR_GameServer quests | wrong | LuaNpcMethodCanAchieveEvent gives the NPC a stack buffer address as its talk menu title |
-| [GS-3812](GS-3812.md) | SR_GameServer quests | crash | LuaSpawnObject reads the reference object of an unknown code name (NULL) without a check |
 | [GS-3813](GS-3813.md) | SR_GameServer quests | wrong | CQNO_CH_BIGMAN_1 page 3 tests a stale stack value, not the AddItem_EXT result |
-| [GS-3814](GS-3814.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 indexes the bet values with the unchecked menu answer |
-| [GS-3815](GS-3815.md) | SR_GameServer quests | crash | CQNO_CH_BIGMAN_1 writes the lottery quest data without a NULL check |
 | [GS-3370](GS-3370.md) | SR_GameServer siege | minor | The guard spawn answer keeps its block when the place has no cell |
 | [GS-3372](GS-3372.md) | SR_GameServer siege | minor | The structure update answer sends an empty packet for an unknown value |
 | [GS-3373](GS-3373.md) | SR_GameServer siege | minor | An item forge or battle record whose add fails stays taken in its pool |

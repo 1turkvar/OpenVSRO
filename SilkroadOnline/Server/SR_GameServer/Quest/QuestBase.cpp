@@ -1482,8 +1482,12 @@ int LuaMobSpawn(lua_State* L)
     fUnit = (float)((double)rand() / 32767.0);
     float fRadius = (float)(fUnit * 10.0 + 90.0);
     std::string strCodeName(pszCodeName);
-    // BUG(GS-3791): the reference object is not checked; an unknown code name reads +8 of NULL.
     const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(strCodeName.c_str()));
+    if (!pRefObj)                               // an unknown code name: not spawned (0)
+    {
+        g_QuestScriptState.PushNumber(0.0);
+        return 1;
+    }
     __int64* pValue = pPlayer->GetWorldLayerData(pszName);
     DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strCodeName, byKind);
     GOBJ_PLACE place;
