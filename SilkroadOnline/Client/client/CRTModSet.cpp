@@ -60,7 +60,7 @@ void CRTModSet::SetHighPriority(int bHighPriority)
 }
 
 // 0xC7B0C0
-void* CRTModSet::ClearModifiers()
+void CRTModSet::ClearModifiers()
 {
     // Release every modifier instance the list owns through the type dispatcher, then empty the list
     // (node teardown is std::list's). The original's detach-and-free second pass and its checked-iterator
@@ -68,7 +68,6 @@ void* CRTModSet::ClearModifiers()
     for (LList<CRTMod*>::Type::iterator it = m_modifiers.begin(); it != m_modifiers.end(); ++it)
         FreeRuntimeModifier(*it);
     m_modifiers.clear();
-    return 0;   // original returned the retained sentinel in EAX; callers ignore it
 }
 
 // 0xC7B140

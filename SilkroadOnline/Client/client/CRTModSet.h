@@ -44,8 +44,7 @@ public:
     void SetHighPriority(int bHighPriority);
 
     // 0xC7B0C0: release every modifier in the list through the type dispatcher, then empty the list.
-    // Returns the retained sentinel in the original (incidental; callers ignore it).
-    void* ClearModifiers();
+    void ClearModifiers();
     // 0xC7B140: every modifier's slot 7 (the refresh).
     void RefreshModifiers();
     // 0xC7B1E0: find the first modifier whose source record's class id equals nSourceId, release it,
