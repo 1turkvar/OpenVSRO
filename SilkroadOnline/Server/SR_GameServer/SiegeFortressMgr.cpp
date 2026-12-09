@@ -885,12 +885,9 @@ void CSiegeFortressMgr::OnQuestKill(DWORD dwFortressID, CGObjChar* pAttacker, CG
     }
 }
 
-// The owner check of the tax / NPC jobs: the fortress's owner guild is the player's guild and
-// the player (slot 224, the low DWORD) is its master. 0, 0x2806 (not the owner guild) or 0x2807
-// (not the master).
-static WORD SiegeJob_CheckOwnerMaster(CSiegeFortress* pFortress, CGObjPC* pPC)
+WORD CSiegeFortress::CheckOwnerMaster(CGObjPC* pPC)
 {
-    CGuild* pGuild = pFortress->GetOwnerGuild();
+    CGuild* pGuild = GetOwnerGuild();
     if (!pGuild || pGuild->GetID() != pPC->GetGuildID())
         return 0x2806;
     if (!pGuild->IsMemberMaster((DWORD)pPC->GetID64()))
@@ -967,7 +964,7 @@ int CSiegeFortressMgr::Sub62F640(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         }
         else
         {
-            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            dwError = pFortress->CheckOwnerMaster(pPC);
             if (!dwError)
             {
                 int nResult = pFortress->PostTaxRatio(pPC, nTaxRatio);
@@ -1012,7 +1009,7 @@ int CSiegeFortressMgr::Sub62F7C0(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         }
         else
         {
-            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            dwError = pFortress->CheckOwnerMaster(pPC);
             if (!dwError)
             {
                 int nResult = pFortress->PostTaxCollect(pPC, nTax);
@@ -1057,7 +1054,7 @@ int CSiegeFortressMgr::Sub632100(CGObjPC* pPC, CMsg* pMsg, CGObjChar* /*pNPC*/)
         }
         else
         {
-            dwError = SiegeJob_CheckOwnerMaster(pFortress, pPC);
+            dwError = pFortress->CheckOwnerMaster(pPC);
             if (!dwError)
             {
                 BYTE byHired = pFortress->GetNPCHired();

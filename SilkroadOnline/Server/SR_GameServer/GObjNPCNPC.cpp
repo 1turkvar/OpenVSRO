@@ -247,9 +247,8 @@ namespace
 
 }  // namespace
 
-// sub_4C81D0 (item in ecx, count pushed; sub_4C8D10): the reference price (slot 234) times the
-// count, sign-extended; 0 without an item.
-static __int64 NPCQuot_GetRefPriceOf(CGItem* pItem, int nCount)
+// sub_4C81D0
+__int64 CGObjNPCNPC::GetRefPriceOf(CGItem* pItem, int nCount)
 {
     if (!pItem)
         return 0;
@@ -729,7 +728,7 @@ __int64 CGObjNPCNPC::CalcSellPrice(CGItem* pItem, CGObjChar* pSeller, int nCount
     {
         if (HasAvailableInteraction(13) == 1)
         {
-            *pnProfit = NPCQuot_GetRefPriceOf(pItem, nCount);
+            *pnProfit = GetRefPriceOf(pItem, nCount);
             nGet = (__int64)((double)*pnProfit * 0.75);
         }
         else if (IsShopItem(pItem) == 1)
@@ -1007,12 +1006,6 @@ void CGObjNPCNPC::OnTalkStart(CGObj* pTalker)
     std::set<BYTE>::iterator it = m_setInteractionPerGObj.find(2);
     if (it != m_setInteractionPerGObj.end() && !pTalker->IsFirstTalkMenuEnable())
         m_setInteractionPerGObj.erase(it);                              // sub_488650
-}
-
-// GObjChar.h's wrapper of slot 400 (CGObjChar::vf227).
-void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC)
-{
-    static_cast<CGObjNPCNPC*>(pNPC)->OnTalkStart(pPC);
 }
 
 BOOL CGObjNPCNPC::InitShop()

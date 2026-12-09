@@ -235,19 +235,6 @@ struct STORAGE_UPDATE;
 // (0x4B2450 .. 0x4B2AB0): moving inside a storage, a free slot for an item, the pick up and the
 // drop of an item. The results are the error codes of the storage packets (1: done).
 
-// sub_4B2450 (update in edi, storage pushed; sub_523860, sub_523EC0, sub_5248A0, sub_526F20):
-// moves the count of the update from slot +3 to slot +4: a move into an empty slot, a split, a
-// merge into a stack of the same item or a swap (+1 the kind: 0 move, 1 merge, 2 split, 3
-// swap).
-WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage);
-
-// sub_4B29A0 (item in edi; player, update pushed; CGObjCOS_Pet::vf386, sub_526090): the item
-// goes into the inventory (gold to the price block, slot 0xFE).
-WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
-
-// sub_4B2AB0 (__stdcall; sub_5264E0): the item of slot +3 drops to the player's place.
-WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate);
-
 // ---------------------------------------------------------------------------------------------
 // sub_4B80F0 .. sub_4B8670 (the CGStorage calls into the operations, GS28): GStorageOP.h.
 

@@ -50,14 +50,6 @@ C_ASSERT(sizeof(SBattleArenaNPCData) == 0x4C);
 // CBattleArenaInfoFlag (the flag arena): BattleArenaInfoFlag.h.
 
 
-// sub_669270 (player in esi, value pushed; the arena code): 0x34D2 {0xFF, value} to the player;
-// nothing without one.
-void BattleArena_SendNotify(CGObj* pPC, BYTE byValue);
-
-// sub_6692D0 (player in edi, two values pushed; sub_667B40): 0x34D2 {0xFF, 0, value 1, value 2}
-// to the player; nothing without one.
-void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2);
-
 // sub_669F70 (world ID pushed, read as its low WORD; the arena infos' slots 1 / 4,
 // CGameWorld_BattleArena::vf13, sub_662D00): the game world manager has the world in its map
 // +0x48 (CGameWorldMgr::HasWorld48), 1 / 0.

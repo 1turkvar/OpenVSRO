@@ -185,6 +185,10 @@ public:
     // sub_432BD0 (index in eax, manager in ecx): asserts without relations; NULL (asserted) for
     // an index out of range.
     CGObjRelation* GetRelation(int nIndex);
+    // sub_4DD5D0 (key in eax, object in ecx; sub_4E72A0; GObjPC.cpp): the observer set of the
+    // publisher holds the observer (0x42A230, named STL_tree_LowerBound_10 in the database, is
+    // the set's find: it compares the key).
+    BOOL HasObserver(CObserver* pObserver);
 
 public:
     CGObjChar*          m_pOwner;       // +04

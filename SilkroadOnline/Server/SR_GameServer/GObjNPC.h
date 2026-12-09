@@ -149,6 +149,13 @@ public:
     void GiveExpToPC(CGObjChar* pPC, DWORD dwDamage);       // 0x4C4820
     static void PrepareTalk(CGObjChar* pNPC, CGObjChar* pPC); // 0x4C93D0
     static BOOL Sub4C95C0(CGObjChar* pNPC, WORD* pwOut);    // 0x4C95C0
+    // GObjSiegeObject.cpp: the part of CGObjNPC::WriteToStream (0x4C3CB0) after slot 293, inlined in
+    // slot 294 of both siege classes (the stream flags, the name, the available interactions).
+    void WriteSiegeNPCPart(CByteStream* pStream);
+    // sub_4CEFE0 (slot 346 of CGObjSiegeObject and of CGObjSiegeStruct, one body): the parameters
+    // of the character from the record level and the reference object (RefObjChar), the resists as
+    // source values of the skill block; dwArg1 == 1 recomputes the parameters before parameter 140.
+    void LoadSiegeRefParams(DWORD dwArg1);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjNPC, m_mapDamage) == 0x1CA0);

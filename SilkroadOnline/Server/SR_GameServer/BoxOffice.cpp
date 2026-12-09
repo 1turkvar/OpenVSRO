@@ -17,7 +17,7 @@
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/TradeMgr.h"             // Trs_PostWaitResponse
+#include "SR_GameServer/TradeMgr.h"             // trs_wait_response::Post
 #include "BSLib/Util/DateTimeUtil.h"            // GM_GetLocalTimestamp
 #include "NavMesh_new/RegionManagerBody.h"      // IRegionManager::ResolveMove
 #include "ServerCommon/InstanceRecords.h"       // InstanceItem_IsTypeID
@@ -384,7 +384,7 @@ void CWicket::EnterMembers()
             CGObjPC* pPC = CGame::FindPCByJID(*it);
             if (pPC && pPC != pTarget)
             {
-                Trs_PostWaitResponse(7, (DWORD)&m_Param, pPC, pTarget->m_dwGameID,
+                trs_wait_response::Post(7, (DWORD)&m_Param, pPC, pTarget->m_dwGameID,
                                      *(DWORD*)&m_Key, 0, 0, 0);
             }
         }

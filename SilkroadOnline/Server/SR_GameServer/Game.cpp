@@ -820,7 +820,7 @@ void CGame::OnUnhandledMsg(CMsg* pMsg)
                 CPackageItem* pPackageItem =
                     MapFindValue(pGroup->m_mapStockQuantity, dwChildID);
                 if (pPackageItem)
-                    ShopStock_ReduceQuantity(pPackageItem, byValue);
+                    pPackageItem->ReduceStockQuantity(byValue);
             }
             break;
         }
@@ -2284,15 +2284,15 @@ void GameMsg_BCDC_AssociationReputation(CMsg* pMsg)
 }
 
 // sub_41AF60
-BOOL GameGate_ReadEnterGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate)
+BOOL GAME_POINT::ReadEnterGate(GAME_POINT* pTarget, const BYTE* pWorldRef)
 {
-    return ReadGate(ENTER_GATE_PARAMS, pTarget, pWorldRef, pGate);
+    return ReadGate(ENTER_GATE_PARAMS, pTarget, pWorldRef, this);
 }
 
 // sub_41B0C0
-BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate)
+BOOL GAME_POINT::ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef)
 {
-    return ReadGate(LEAVE_GATE_PARAMS, pTarget, pWorldRef, pGate);
+    return ReadGate(LEAVE_GATE_PARAMS, pTarget, pWorldRef, this);
 }
 
 // sub_4188E0 (0x3C92): {BYTE 1 open / other close, WORD instance of floor 5, WORD instance of
@@ -2504,13 +2504,13 @@ void TempleGate_AddTeleports(CPublicInstance* pInstance, GAME_GATE* pGates, DWOR
 int TempleGate_ReadGates(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pWorldRef,
                          WORD wTemplateWorld, DWORD dwWorld, WORD wLayer)
 {
-    if (!GameGate_ReadEnterGate(&pTargets[0], pWorldRef, &pGates[0].point))
+    if (!pGates[0].point.ReadEnterGate(&pTargets[0], pWorldRef))
         return 1;
     pGates[0].point.dw00 = GameWorld_MakeKey(wTemplateWorld, 1);
     pTargets[0].dw00 = 2;
     pTargets[0].dw08 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
     pGates[0].info.vecPoint.push_back(pTargets[0]);
-    if (!GameGate_ReadLeaveGate(&pTargets[1], pWorldRef, &pGates[1].point))
+    if (!pGates[1].point.ReadLeaveGate(&pTargets[1], pWorldRef))
         return 2;
     pGates[1].point.dw00 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
     pTargets[1].dw00 = 2;
@@ -2872,7 +2872,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         aGate[0].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
         aGate[1].info.x.nKind = GOBJ_SPAWN_NOT_IN_SET;
 
-        if (!GameGate_ReadEnterGate(&aTarget[0], pTargetRef, &aGate[0].point))
+        if (!aGate[0].point.ReadEnterGate(&aTarget[0], pTargetRef))
         {
             BSAssertFail();
             return;
@@ -2882,7 +2882,7 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         aTarget[0].dw08 = GameWorld_MakeKey(wTargetWorld, wTargetInstance);
         aGate[0].info.vecPoint.push_back(aTarget[0]);
 
-        if (!GameGate_ReadLeaveGate(&aTarget[1], pTargetRef, &aGate[1].point))
+        if (!aGate[1].point.ReadLeaveGate(&aTarget[1], pTargetRef))
         {
             BSAssertFail();
             return;
@@ -3527,7 +3527,7 @@ BOOL CGame::Initialize()
         LogPrintf(0x2000001, "Check!! Failed to initialize flag world manager");
         return FALSE;
     }
-    if (ShardInfo_IsBattleArenaEnabled(&GetSingleton_CMainProcess()->GetShardInfo()) == 1
+    if (GetSingleton_CMainProcess()->GetShardInfo().IsBattleArenaEnabled() == 1
         && !GetSingleton_CBattleArenaManager()->Initialize())
     {
         LogPrintf(0x2000000, "Check!! Failed to initialize Battle Arena manager");

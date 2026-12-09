@@ -261,7 +261,7 @@ class CDBRecord;
 
 // DBTable_CreateBoundHelper: CDBTable::CreateRecord (0x9721E0 = SR_ShardManager 0x6B25F0; LINKGAP pass 3).
 
-// ShardInfo_IsBattleArenaEnabled (sub_426410): GameConfig.h.
+// sShardInfo::IsBattleArenaEnabled (sub_426410): ServerCommon/ShardInfo.h.
 // sub_66F200 (middleman in esi): CServerEvent_Middleman::Initialize (ServerEvent.h).
 // sub_94EAB0 (a monitor value of the server window) is MonitorGraph_AddCounterLocked and the
 // record MONITOR_COUNTER (ServerFramework\MonitorGraph.h); the callbacks are in Game.cpp.

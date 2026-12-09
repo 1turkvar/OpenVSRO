@@ -55,18 +55,6 @@ enum AI_STATE_ID
     AI_STATE_CUSTOM_SPAWN_SUMMON_SHYTAN = 17,
 };
 
-// The places the states and AI::CTactics keep are cleared field by field in the constructors
-// (all but w0A, which keeps what the memory held).
-inline void AIPlace_Clear(GOBJ_PLACE* pPlace)
-{
-    pPlace->z = 0.0f;
-    pPlace->y = 0.0f;
-    pPlace->dw00 = 0;
-    pPlace->x = 0.0f;
-    pPlace->dw04 = 0;
-    pPlace->wRegionID = 0;
-}
-
 // ---------------------------------------------------------------------------------------------
 // CAIState (vftable 0xAF86D4, 48 slots, 0x1C bytes)
 

@@ -8,7 +8,7 @@
 #include "BSNet/Msg.h"
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "SR_GameServer/AITactics.h"
-#include "SR_GameServer/GameAI.h"                  // AI_GetDistance
+#include "SR_GameServer/GameAI.h"                  // CGObj::GetPlaceDistance
 #include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetChecked, Vector3::Normalize
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
@@ -265,7 +265,7 @@ int CAIState_PICKITEM::Update()
             return -1;
     }
     AI::CTactics* pTactics = m_pTactics;
-    if (!(AI_GetDistance(pTactics->m_pOwner, pItem) <= 10.0f))
+    if (!(pTactics->m_pOwner->GetPlaceDistance(pItem) <= 10.0f))
     {
         pTactics->m_pOwner->m_AutoNavigator.Update();
         return 0;

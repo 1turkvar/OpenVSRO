@@ -1372,14 +1372,12 @@ static BOOL TriggerData_IsKnownRegion(WORD wRegionID)
                         (DWORD)wRegionID) != NULL;
 }
 
-// The "Delay" of the message / portal data (the 64-bit value's low DWORD; kept when the
-// conversion fails, 0 without the parameter).
-static void TriggerData_LoadDelay(CTriggeredActor::CTriggerDataPrototype* pData, DWORD* pdwDelay)
+void CTriggeredActor::CTriggerDataPrototype::LoadDelay(DWORD* pdwDelay)
 {
-    if (pData->m_pStep->FindParam("Delay"))
+    if (m_pStep->FindParam("Delay"))
     {
         __int64 nValue = 0;
-        if (pData->GetParamInt64("Delay", &nValue) == 1)
+        if (GetParamInt64("Delay", &nValue) == 1)
             *pdwDelay = (DWORD)nValue;
     }
     else
@@ -1388,11 +1386,10 @@ static void TriggerData_LoadDelay(CTriggeredActor::CTriggerDataPrototype* pData,
     }
 }
 
-// The optional "Trigger" of a data (copied, looked up twice).
-static void TriggerData_LoadTrigger(CTriggeredActor::CTriggerDataPrototype* pData, std::string* pstrTrigger)
+void CTriggeredActor::CTriggerDataPrototype::LoadTrigger(std::string* pstrTrigger)
 {
-    if (pData->m_pStep->FindParam("Trigger"))
-        pstrTrigger->assign(*pData->m_pStep->FindParam("Trigger"), 0, std::string::npos);
+    if (m_pStep->FindParam("Trigger"))
+        pstrTrigger->assign(*m_pStep->FindParam("Trigger"), 0, std::string::npos);
 }
 
 // CTriggeredMsgSender::CTriggerData::vf01. Every failure after the base's Load is asserted. The
@@ -1402,7 +1399,7 @@ int CTriggeredMsgSender::CTriggerData::Load()
 {
     if (!CTriggerDataPrototype::Load())
         return 0;
-    TriggerData_LoadDelay(this, &m_dwDelay);
+    LoadDelay(&m_dwDelay);
     if (!m_pStep->FindParam("Target"))
     {
         BSAssertFail();
@@ -1445,7 +1442,7 @@ int CTriggeredMsgSender::CTriggerData::Load()
         }
     }
     m_pMsg = pMsg;
-    TriggerData_LoadTrigger(this, &m_strTrigger);
+    LoadTrigger(&m_strTrigger);
     return 1;
 }
 
@@ -1455,7 +1452,7 @@ int CTriggeredPortalSpawner::CTriggerData::Load()
 {
     if (!CTriggerDataPrototype::Load())
         return 0;
-    TriggerData_LoadDelay(this, &m_dwDelay);
+    LoadDelay(&m_dwDelay);
     if (!m_pStep->FindParam("CodeName"))
     {
         BSAssertFail();
@@ -1510,7 +1507,7 @@ int CTriggeredPortalSpawner::CTriggerData::Load()
         return 0;
     }
     GetParamFloat("DestPos_Z", &m_vTargetPos.z);
-    TriggerData_LoadTrigger(this, &m_strTrigger);
+    LoadTrigger(&m_strTrigger);
     CPublicInstance* pInstance = GetSingleton_CPublicInstanceWorldMgr()->Find(&m_pActor->m_dw90);
     if (!pInstance)
     {
@@ -1580,7 +1577,7 @@ int CTriggeredWaveSpawner::CTriggerData::Load()
         return 0;
     }
     GetParamDword("Count", &m_dwCount);
-    TriggerData_LoadTrigger(this, &m_strTrigger);
+    LoadTrigger(&m_strTrigger);
     return 1;
 }
 

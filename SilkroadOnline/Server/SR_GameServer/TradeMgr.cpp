@@ -329,7 +329,7 @@ WORD CTradeMgr::OpenTradeSession(CGObjPC* pRequester, DWORD dwTargetID, DWORD* p
     *pdwTradeID = m_dwLastTradeID;
     if (m_mapTrade.find(*pdwTradeID) != m_mapTrade.end())
         return 0x1811;
-    if (!Trs_PostWaitResponse(1, 0, pTargetChar, ((CGObjChar*)pRequester)->GetObjectID(),
+    if (!trs_wait_response::Post(1, 0, pTargetChar, ((CGObjChar*)pRequester)->GetObjectID(),
                               *pdwTradeID, 0, 0, 0))
         return 2;
 

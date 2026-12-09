@@ -524,7 +524,7 @@ void CGObjCOS_Pet::StorageOperation(DWORD dwArg1)
             }
             else
             {
-                wResult = InventoryOp_PickItem(pItem, update.m_pPC2, &update);
+                wResult = update.m_pPC2->PickItemIntoInventory(pItem, &update);
                 if (wResult == 1)
                 {
                     if (!bGold && static_cast<CGObjPC*>(m_pOwner)->GetParty())

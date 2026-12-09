@@ -25,12 +25,23 @@
 static const char* const GSTORAGEOP_FILE =
     "D:\\WORK2005\\Source\\SilkroadOnline\\Server\\SR_GameServer\\GStorageOP.cpp";
 
-// The slots that only a derived operation supports.
-static void GStorageOP_LogIllegal(const char* pszFunc, int nLine)
+void CGStorageOP::LogIllegal(const char* pszFunc, int nLine)
 {
     LogPrintf(0x2000001, "## Illegal Function Entered!## %s, %s, %d ", GSTORAGEOP_FILE, pszFunc,
               nLine);
     BSAssertFail();
+}
+
+// sub_4BC070
+BOOL CGStorageOP::CanStoreNonSpecialty(CGItem* pItem)
+{
+    return GObj_Cast(pItem)->IsSpecialty() == 0;
+}
+
+void CGStorageOP::LogIntegrity(const char* pszFormat, const char* pszItem, int nSlot,
+                               CGObj* pOwner)
+{
+    LogPrintf(0x2000000, pszFormat, pOwner->GetCharName(), nSlot, pszItem);
 }
 
 CChunkAllocatorST<CGStorageOP> CGStorageOP::s_Pool(NULL, 0, 500, "CGStorageOP");
@@ -459,7 +470,7 @@ CGItem* CGStorageOP::GetFirstItem(CGStorage* pStorage, int nFirst, int nEnd, BYT
 // CGStorageOP::vf25 (0x4BA100)
 BYTE CGStorageOP::RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorage, DWORD dwArg)
 {
-    GStorageOP_LogIllegal("CGStorageOP::RandomSelectNonEmptySlotForDeathPenalty", 330);
+    LogIllegal("CGStorageOP::RandomSelectNonEmptySlotForDeathPenalty", 330);
     return 0xFF;
 }
 
@@ -569,7 +580,7 @@ void CGStorageOP::WriteRangeToStream(CGStorage* pStorage, int nFirst, int nEnd,
 // CGStorageOP::vf31 (0x4BA910)
 void CGStorageOP::RefreshEquipParamEntryForPC(CGStorage* pStorage, DWORD dwArg)
 {
-    GStorageOP_LogIllegal("CGStorageOP::RefreshEquipParamEntryForPC", 781);
+    LogIllegal("CGStorageOP::RefreshEquipParamEntryForPC", 781);
 }
 
 // CGStorageOP::vf32 (0x4BA940)
@@ -609,14 +620,14 @@ void CGStorageOP::RefreshEngagedCOSItem(CGStorage* pStorage, std::vector<CharDat
 // CGStorageOP::vf33 (0x4BAAB0)
 BOOL CGStorageOP::CheckEquipsetIntegrity(CGStorage* pStorage)
 {
-    GStorageOP_LogIllegal("CGStorageOP::CheckEquipsetIntegrity", 839);
+    LogIllegal("CGStorageOP::CheckEquipsetIntegrity", 839);
     return 0;
 }
 
 // CGStorageOP::vf34 (0x4BAAE0)
 BOOL CGStorageOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
 {
-    GStorageOP_LogIllegal("CGStorageOP::CheckAvatarsetIntegrity", 847);
+    LogIllegal("CGStorageOP::CheckAvatarsetIntegrity", 847);
     return 0;
 }
 
@@ -736,34 +747,34 @@ BOOL CGStorageOP::InsertItemWithCreatedItemInDataBase(CGStorage* pStorage, DWORD
 // CGStorageOP::vf37 (0x4BAEA0)
 void CGStorageOP::CheckRentalItemValidity(CGStorage* pStorage)
 {
-    GStorageOP_LogIllegal("CGStorageOP::CheckRentalItemValidity", 980);
+    LogIllegal("CGStorageOP::CheckRentalItemValidity", 980);
 }
 
 // CGStorageOP::vf38 (0x4BAED0)
 BOOL CGStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwArg2)
 {
-    GStorageOP_LogIllegal("CGStorageOP::PushItem", 988);
+    LogIllegal("CGStorageOP::PushItem", 988);
     return 0;
 }
 
 // CGStorageOP::vf39 (0x4BAF00)
 BOOL CGStorageOP::AttachLinkedStorageToItem(CGStorage* pStorage, DWORD dwArg)
 {
-    GStorageOP_LogIllegal("CGStorageOP::AttachLinkedStorageToItem", 1006);
+    LogIllegal("CGStorageOP::AttachLinkedStorageToItem", 1006);
     return 0;
 }
 
 // CGStorageOP::vf40 (0x4BAF30)
 BOOL CGStorageOP::CanPushItem(CGStorage* pStorage, DWORD dwArg)
 {
-    GStorageOP_LogIllegal("CGStorageOP::CanPushItem", 1014);
+    LogIllegal("CGStorageOP::CanPushItem", 1014);
     return 0;
 }
 
 // CGStorageOP::vf41 (0x4BAF60)
 BYTE CGStorageOP::GetLatestAvailableSlot(CGStorage* pStorage)
 {
-    GStorageOP_LogIllegal("CGStorageOP::GetLatestAvailableSlot", 1022);
+    LogIllegal("CGStorageOP::GetLatestAvailableSlot", 1022);
     return 0;
 }
 
@@ -771,13 +782,13 @@ BYTE CGStorageOP::GetLatestAvailableSlot(CGStorage* pStorage)
 void CGStorageOP::ApplySetItemOptLevel2ThisGroup(CGStorage* pStorage, DWORD dwArg1, 
                                                  DWORD dwArg2)
 {
-    GStorageOP_LogIllegal("CGStorageOP::ApplySetItemOptLevel2ThisGroup", 1030);
+    LogIllegal("CGStorageOP::ApplySetItemOptLevel2ThisGroup", 1030);
 }
 
 // CGStorageOP::vf43 (0x4BAFC0)
 void CGStorageOP::UpdateRentItemInEquipSlot(CGStorage* pStorage)
 {
-    GStorageOP_LogIllegal("CGStorageOP::UpdateRentItemInEquipSlot", 1039);
+    LogIllegal("CGStorageOP::UpdateRentItemInEquipSlot", 1039);
 }
 
 // CGStorageOP::vf44 (0x4B9A80)

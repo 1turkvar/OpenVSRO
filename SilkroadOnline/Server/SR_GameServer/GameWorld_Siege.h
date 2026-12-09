@@ -122,6 +122,9 @@ public:
     DWORD                   m_dw84;             // +84 (1) slot 41, 0 by StartSiege
     DWORD                   m_dw88;             // +88 slot 42, SetDword88
     DWORD                   m_dw8C;             // +8C slot 45, SetDword8C
+
+private:
+    int CountWarPlayers(int* pnUsers);
 };
 
 C_ASSERT(FIELD_OFFSET(CGameWorld_Siege, m_aTimer) == 0x4C);

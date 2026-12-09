@@ -684,18 +684,17 @@ DWORD CSiegeFortress::GetOwnerAllianceID()
     return pGuild->GetAllianceIDChecked();
 }
 
-// sub_61E1D0 / sub_61E280: a missing record is asserted twice, then read anyway.
-static BOOL SiegeFortress_BuildFinishedCall(CInstanceSiegeFortress* pRecord,
-                                            const char* pszFormat, std::string* pstrQuery)
+// sub_61E1D0 / sub_61E280
+BOOL CSiegeFortress::BuildFinishedCall(const char* pszFormat, std::string* pstrQuery)
 {
-    if (!pRecord)
+    if (!m_pRecord)
     {
         BSAssertFail();
-        if (!pRecord)
+        if (!m_pRecord)
             BSAssertFail();
     }
     char szQuery[0xC00];
-    if (FAILED(StringCchPrintfA(szQuery, 0xC00, pszFormat, pRecord->FortressID)))
+    if (FAILED(StringCchPrintfA(szQuery, 0xC00, pszFormat, m_pRecord->FortressID)))
     {
         BSAssertFail();
         return 0;
@@ -707,15 +706,13 @@ static BOOL SiegeFortress_BuildFinishedCall(CInstanceSiegeFortress* pRecord,
 // sub_61E1D0
 BOOL CSiegeFortress::BuildFinished(std::string* pstrQuery)
 {
-    return SiegeFortress_BuildFinishedCall(m_pRecord, "{?=CALL _SiegeFortressFinished(%d)}",
-                                           pstrQuery);
+    return BuildFinishedCall("{?=CALL _SiegeFortressFinished(%d)}", pstrQuery);
 }
 
 // sub_61E280
 BOOL CSiegeFortress::BuildTempFinished(std::string* pstrQuery)
 {
-    return SiegeFortress_BuildFinishedCall(m_pRecord, "{?=CALL _SiegeFortressTempFinished(%d)}",
-                                           pstrQuery);
+    return BuildFinishedCall("{?=CALL _SiegeFortressTempFinished(%d)}", pstrQuery);
 }
 
 // The world / layer key of the fortress's game world (layer 1); 0xFFFF is asserted and used.

@@ -45,13 +45,6 @@ public:                                                                         
         }                                                                                       \
     }
 
-// sub_4BC070 (slot 27 of CGPCInventoryOP, CGChestOP and CGGuildChestOP; one body in the
-// binary): a specialty good (slot 22) cannot be stored.
-inline BOOL GStorageOP_CanStoreNonSpecialty(CGItem* pItem)
-{
-    return GObj_Cast(pItem)->IsSpecialty() == 0;
-}
-
 // The equipment slots of the inventory (0 .. 12) and the avatar slots (0 .. 4).
 enum
 {
@@ -80,8 +73,8 @@ struct PCData;
 
 
 // The parameter / ability part
-// RemoveParamKeeperItemEntry_2 (item in eax, owner and nMode pushed)
-void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode);
+// CGObjPC::RemoveItemParamEntries (RemoveParamKeeperItemEntry_2, item in eax, owner and nMode
+// pushed): GObjPC.h.
 // sub_59DEB0 (item in eax, the block +0xA30 of the player in ecx):
 // CGCharSkillBlock::RemoveItemResists.
 
@@ -91,10 +84,4 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode);
 // The loops CGPCInventoryOP (slots 0 .. 12) and CGAvatarInventoryOP (slots 0 .. 4) share are
 // CGStorage members (GStorage.cpp).
 
-// The integrity logs of slots 33 / 34: owner name, slot, item code name (taken first).
-inline void GStorageOP_LogIntegrity(const char* pszFormat, const char* pszItem, int nSlot,
-                                    CGObj* pOwner)
-{
-    LogPrintf(0x2000000, pszFormat, pOwner->GetCharName(), nSlot, pszItem);
-}
 

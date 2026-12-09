@@ -88,6 +88,11 @@ public:
     // vf08 (0x46C5C0): "unknown".
     virtual void Dump();                                                        // 8
 
+    // sub_4E7310 (job in esi; GObjPC.cpp): starts the transaction in the overlapped job manager
+    // (0xD6A950, asserted); when it does not start, its slot 3 gets the error 2 and the result
+    // is FALSE.
+    BOOL Start();
+
     static transaction* FromLink(CClassLink<transaction>* pLink)
     {
         return (transaction*)((BYTE*)pLink - 4);
@@ -149,6 +154,14 @@ public:
     DWORD           m_dwParam4;         // +40 not set by the constructor
     DWORD           m_dwParam5;         // +44 not set by the constructor
     sGuildJobData   m_GuildJob;         // +48
+    // Party.cpp (the party failures): kind 1 finds the requester (+2C) and the target (+30) by
+    // JID, else by object ID.
+    void FindPlayers(BYTE byKind, CGObjPC** ppRequester, CGObjPC** ppTarget) const;
+    // sub_4EA0D0 (query type in bl, value in edi; target, requester ID, request value, three
+    // DWORDs pushed; GObjPC.cpp): posts a trs_wait_response (opcode 0x3080) owned by the
+    // target; FALSE when it fails (the job is deleted).
+    static BOOL Post(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget, DWORD dwRequesterID,
+                     DWORD dwRequestValue, DWORD dwParam2, DWORD dwParam3, DWORD dwParam4);
 };
 
 C_ASSERT(FIELD_OFFSET(trs_wait_response, m_dwSubjectID) == 0x24);

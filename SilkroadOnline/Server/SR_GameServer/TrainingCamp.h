@@ -7,7 +7,7 @@
 #include <string>
 
 #include "ServerCommon/TrainingCampCommon.h"
-#include "SR_GameServer/GObjPC.h"            // Map14_GetAtLowerBound
+#include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/Transaction.h"
 #include <vector>
 #include "BSLib/SingletonT.h"
@@ -218,11 +218,17 @@ public:
     virtual BOOL Reload();                                                  // 3 (0x5DEBD0)
     virtual CTrainingCampCommon* AddCamp(CInstanceTrainingCamp* pCamp);     // 4 (0x5DECC0)
 
-    // sub_4DDDE0 (the shared helper Map14_GetAtLowerBound, GObjPC.h): the camp of the ID in the
-    // map +0x14, NULL for 0 or an unknown ID.
+    // sub_4DDDE0 (__thiscall; CQue_CGObjNPCNPC::vf01, sub_4E4A10, sub_5DFCC0 ..; the lower_bound
+    // helper checks the key: a find): the camp of the ID in the map +0x14, NULL for 0 or an
+    // unknown ID.
     CTrainingCamp* FindCampByID(DWORD dwCampID)
     {
-        return (CTrainingCamp*)Map14_GetAtLowerBound(this, dwCampID);
+        if (!dwCampID)
+            return NULL;
+        std::map<DWORD, void*>::iterator it = m_mapCampByID.find(dwCampID);
+        if (it == m_mapCampByID.end())
+            return NULL;
+        return (CTrainingCamp*)it->second;
     }
     // sub_5DCB70 (manager in eax, CharID pushed; sub_5E1860): the camp of the character, NULL
     // without one (CTrainingCampManager::FindCampByChar 0x455f70 of SR_ShardManager).

@@ -2671,7 +2671,7 @@ WORD CGuildManager::CheckAllianceInvite(CGObjPC* pPC, DWORD dwTargetID)
         return 0x4C24;
 
     DWORD dwGuildID = pPC->GetGuildID();
-    return Trs_PostWaitResponse(TRS_QUERY_ALLIANCE_INVITE, 0, pTarget, GObj_Cast(pPC)->m_dwGameID,
+    return trs_wait_response::Post(TRS_QUERY_ALLIANCE_INVITE, 0, pTarget, GObj_Cast(pPC)->m_dwGameID,
                                 dwGuildID, 0, 0, 0) ? 1 : 3;
 }
 
@@ -2856,7 +2856,7 @@ WORD CGuildManager::RemoveMember(CGObjPC* pPC, GuildMember* pMember, BYTE byMode
 WORD CGuildManager::Invite(CGObjPC* pPC, CGObjPC* pTarget, CGuildCommon* pGuild)
 {
     GetSingleton_CLogBuilder()->LogChar(pTarget->GetCharName(), pPC, 67, 0, 0);
-    return GuildReq_ResultOf(Trs_PostWaitResponse(5, 0, pTarget, pPC->m_dwGameID,
+    return GuildReq_ResultOf(trs_wait_response::Post(5, 0, pTarget, pPC->m_dwGameID,
                                                   pGuild->GetID(), 0, 0, 0));
 }
 
@@ -4030,7 +4030,7 @@ WORD CGuildManager::RequestWar(const std::string* pGuildName, CGObjPC* pPC,
     {
         return 0x4C7A;
     }
-    if (!Trs_PostWaitResponse(10, (DWORD)pRequest, pMaster, pPC->m_dwGameID,
+    if (!trs_wait_response::Post(10, (DWORD)pRequest, pMaster, pPC->m_dwGameID,
                               pPC->GetGuildID(), 0, 0, 0))
     {
         return 3;

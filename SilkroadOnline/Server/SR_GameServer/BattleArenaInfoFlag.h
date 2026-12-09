@@ -210,7 +210,7 @@ public:
     // AddArenaMember; 8 {DWORD world, DWORD m_dw114} BeginPlay; 9 {BYTE kind} FinishArenas; 11
     // OnMemberRemoved; 16 SetArenaLevel; 18 m_dw110 1 and a BYTE read; 0xFF {DWORD JID, BYTE
     // notice}: a notice erases the JID from m_mapRegistered (when there), then the player of the
-    // JID gets the notice (BattleArena_SendNotify; nothing offline). Other kinds assert.
+    // JID gets the notice (CBattleArenaInfo::SendNotify; nothing offline). Other kinds assert.
     void OnMsg34D2(CMsg* pMsg);
     // sub_6681D0 (manager in eax, kind pushed): the three DWORDs m_adw98[kind] 0, m_adwD0[kind]
     // 1; 0x34D2 {2, kind, m_w10C}; "BattleArena : Participation Started %d". The callers ignore

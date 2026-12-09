@@ -92,7 +92,7 @@ const BYTE FLAG_NOTIFY_POLE_BUSY    = 0x86;
 const BYTE FLAG_NOTIFY_BLOCKED      = 0x87;
 const BYTE FLAG_NOTIFY_SCORE        = 0x88;     // + red, blue score
 
-// BattleArena_SendNotify's value for a carrier at a flap / a second flag.
+// CBattleArenaInfo::SendNotify's value for a carrier at a flap / a second flag.
 const BYTE FLAG_NOTIFY_HAS_FLAG     = 0x89;
 
 const DWORD FLAG_KIND_FLAP = 1;
@@ -603,7 +603,7 @@ void CBattleArenaInfoFlag::OnTouchDroppedFlag(CGObj* pPC, CGObj* pFlag)
     if (m_mapCarrier.find(pPC->GetJID()) != m_mapCarrier.end())
     {
         GetSingleton_CBattleArenaManager();
-        BattleArena_SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
+        CBattleArenaInfo::SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
         return;
     }
     GOBJ_PLACE place = pPC->GetPlace();
@@ -668,7 +668,7 @@ void CBattleArenaInfoFlag::TouchPole(FLAG_ENTRY* pEntry, CGObj* pPC, CGObj* pFla
     if (pEntry->dwKind != FLAG_KIND_POLE)
     {
         GetSingleton_CBattleArenaManager();
-        BattleArena_SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
+        CBattleArenaInfo::SendNotify(pPC, FLAG_NOTIFY_HAS_FLAG);
         return;
     }
     if (pEntry->dwTeam != GetTeam(pPC->GetJID()))
@@ -1061,7 +1061,7 @@ void CBattleArenaManager::OnMsg34D2(CMsg* pMsg)
                 m_mapRegistered.erase(it);
         }
         CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
-        BattleArena_SendNotify(pPC, byNotice);
+        CBattleArenaInfo::SendNotify(pPC, byNotice);
         break;
     }
     default:
@@ -1229,7 +1229,7 @@ WORD CBattleArenaManager::GetNPCFlags(CGObjChar* pPC, CGObjChar* pNPC)
 {
     if (!pNPC || !pPC || !GObj_Cast(pNPC)->IsNPCNPC() || !GObj_Cast(pPC)->IsPC())
         return 0;
-    if (!ShardInfo_IsBattleArenaEnabled(&GetSingleton_CMainProcess()->m_ShardInfo))
+    if (!GetSingleton_CMainProcess()->m_ShardInfo.IsBattleArenaEnabled())
         return 0;
     if (!strstr(GObj_Cast(pNPC)->GetCodeName(), "NPC_BATTLE_ARENA_MANAGER"))
         return 0;
@@ -1248,7 +1248,7 @@ void CBattleArenaManager::ResetSlot(BYTE byRow, BYTE byColumn)
 }
 
 // sub_669270
-void BattleArena_SendNotify(CGObj* pPC, BYTE byValue)
+void CBattleArenaInfo::SendNotify(CGObj* pPC, BYTE byValue)
 {
     if (!pPC)
         return;
@@ -1260,7 +1260,7 @@ void BattleArena_SendNotify(CGObj* pPC, BYTE byValue)
 }
 
 // sub_6692D0
-void BattleArena_SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
+void CBattleArenaInfo::SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2)
 {
     if (!pPC)
         return;
@@ -1308,7 +1308,7 @@ void CBattleArenaInfo::GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg)
     pPC->AddItem_EXT(0, "ITEM_ETC_ARENA_COIN", byCoins, &dwResult, 1, 0, 0, 0, 0, 1, 0, 0);
     if ((WORD)dwResult == 0x1807)
     {
-        BattleArena_SendNotify(pPC, 0xF2);
+        CBattleArenaInfo::SendNotify(pPC, 0xF2);
         byLogged = 0;
     }
     pPC->OffsetExpPoint(0, 0, 0, (int)dwReward, 0, 0);
@@ -1346,10 +1346,10 @@ void CBattleArenaManager::OnMsgB4D0(CMsg* pMsg)
             return;
         if (byResult)
         {
-            BattleArena_SendNotify(GObj_Cast(pPC), byResult);
+            CBattleArenaInfo::SendNotify(GObj_Cast(pPC), byResult);
             return;
         }
-        BattleArena_SendNotify2(GObj_Cast(pPC), byType, byValue);
+        CBattleArenaInfo::SendNotify2(GObj_Cast(pPC), byType, byValue);
         GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 1,
                                             byValue2 | ((DWORD)byValue << 16));
     }
@@ -1376,10 +1376,10 @@ void CBattleArenaManager::OnMsgB4D0(CMsg* pMsg)
             return;
         if (byResult)
         {
-            BattleArena_SendNotify(GObj_Cast(pPC), byResult);
+            CBattleArenaInfo::SendNotify(GObj_Cast(pPC), byResult);
             return;
         }
-        BattleArena_SendNotify2(GObj_Cast(pPC), byType, byValue);
+        CBattleArenaInfo::SendNotify2(GObj_Cast(pPC), byType, byValue);
         GetSingleton_CLogBuilder()->LogChar(NULL, pPC, 0xEF, 2,
                                             byValue2 | ((DWORD)byValue << 16));
     }
@@ -1988,7 +1988,7 @@ void CBattleArenaManager::OnMemberJoined(CMsg* pMsg)
     if (nResult == 1)
     {
         CGObjPC* pPC = MapFindValue(GetSingleton_CGame()->m_mapPCByJID, dwJID);
-        BattleArena_SendNotify(pPC, 8);
+        CBattleArenaInfo::SendNotify(pPC, 8);
         return;
     }
     if (nResult != 0 && nResult != 2)
@@ -2094,7 +2094,7 @@ void CBattleArenaManager::OnPlayerRequest(DWORD dwJID, BYTE byRequest, CMsg* pMs
     {
         if (IsRegistered(dwJID))
         {
-            BattleArena_SendNotify(CGame::FindPCByJID(dwJID), 2);
+            CBattleArenaInfo::SendNotify(CGame::FindPCByJID(dwJID), 2);
             pMsg->SkipRemaining();
             return;
         }
@@ -2106,7 +2106,7 @@ void CBattleArenaManager::OnPlayerRequest(DWORD dwJID, BYTE byRequest, CMsg* pMs
     }
     else if (byRequest == 2 && !SendRegistration(dwJID))
     {
-        BattleArena_SendNotify(CGame::FindPCByJID(dwJID), 1);
+        CBattleArenaInfo::SendNotify(CGame::FindPCByJID(dwJID), 1);
     }
 }
 
@@ -2123,14 +2123,14 @@ int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKin
     BYTE byMaxLevel = pPC->GetMaxLevel();
     if (byMaxLevel < 20)
     {
-        BattleArena_SendNotify(pPC, 5);
+        CBattleArenaInfo::SendNotify(pPC, 5);
         pMsg->SkipRemaining();
         return 0;
     }
     // BUG(GS-3395): byKind comes from the client and is not checked against the 4 entries.
     if (!((const DWORD*)((const BYTE*)this + FIELD_OFFSET(CBattleArenaManager, m_adwD0)))[byKind])
     {
-        BattleArena_SendNotify(pPC, 4);
+        CBattleArenaInfo::SendNotify(pPC, 4);
         pMsg->SkipRemaining();
         return 0;
     }
@@ -2138,21 +2138,21 @@ int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKin
     {
         if (!pPC->IsPartyMaster())
         {
-            BattleArena_SendNotify(pPC, 11);
+            CBattleArenaInfo::SendNotify(pPC, 11);
             pMsg->SkipRemaining();
             return 0;
         }
     }
     else if (byKind == 2 && !pPC->IsGuildMaster())
     {
-        BattleArena_SendNotify(pPC, 12);
+        CBattleArenaInfo::SendNotify(pPC, 12);
         pMsg->SkipRemaining();
         return 0;
     }
     BYTE byError = CanJoin(dwJID, byKind);
     if (byError)
     {
-        BattleArena_SendNotify(pPC, byError);
+        CBattleArenaInfo::SendNotify(pPC, byError);
         pMsg->SkipRemaining();
         return 0;
     }
@@ -2183,7 +2183,7 @@ int CBattleArenaManager::RequestRegistration(CMsg* pMsg, DWORD dwJID, BYTE byKin
         if (pMsg->GetUnreadSize() < 4)
         {
             pMsg->SkipRemaining();
-            BattleArena_SendNotify(pPC, 1);
+            CBattleArenaInfo::SendNotify(pPC, 1);
             return 0;                                       // BUG(GS-3394)
         }
         DWORD dwGuildID = pPC->GetGuildID();

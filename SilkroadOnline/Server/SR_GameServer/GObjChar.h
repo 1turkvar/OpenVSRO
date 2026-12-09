@@ -550,6 +550,17 @@ public:
     // not riding (life state +0x0E 1 asserts a ride), not in motion 18 / 4 and without a shield;
     // the owner of a vehicle / cart not riding.
     BYTE CanKnockDown();
+    // GObjRelationMgr.cpp (rewrite helper): the X / Z offset to another character
+    // (RegionID::GetOffset, sub_430AD0, with the regions of sub_485C10).
+    void GetOffsetTo(Vector3* pOut, CGObjChar* pTo);
+
+protected:
+    // The bodies of slots 169 / 170 of CGObjNPC and CGObjPC (sub_4C48D0 / sub_4C4940, folded by
+    // the linker; GObjNPC.cpp): 0x3026 {13, game ID, text} / {15, game ID, text, the arguments}
+    // to the region; nothing for an empty text (or no arguments). The slots return the 0 left
+    // in eax.
+    BOOL SendProxyChat(DWORD dwText);
+    BOOL SendProxyChatArgs(DWORD dwText, DWORD dwArgs);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObjChar, m_Link) == 0x178);
@@ -610,8 +621,8 @@ struct GOBJ_TALK_MENU_ITEM
     DWORD   adw[3];
 };
 // CGObjNPC (GS37 ..): sub_4C93D0 (__stdcall NPC, player), sub_4C95C0 (NPC in eax, out
-// pushed), slot 400 (+0x640). The talk menu items are CGObjNPCNPC::m_vecTalkMenu (+0x1D24).
-void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
+// pushed), slot 400 (+0x640, CGObjNPCNPC::OnTalkStart). The talk menu items are
+// CGObjNPCNPC::m_vecTalkMenu (+0x1D24).
 // sub_645790 / sub_669DD0: CFlagWorldManager::GetKisaengFlag (FlagWorld.h) /
 // CBattleArenaManager::GetNPCFlags (BattleArena.h).
 // sub_62ED60 / sub_62EDF0: CSiegeFortressMgr::HasStruct / CSiegeFortressMgr::HasActiveStruct

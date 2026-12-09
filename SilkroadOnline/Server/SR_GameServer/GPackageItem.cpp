@@ -447,6 +447,12 @@ int CGShop::LoadGoods()
 // ---------------------------------------------------------------------------------------------
 // The shop operations (chunk 77: the pending shop rows of chunks 43 and 75)
 
+// The stock quantity record (CShopApp::LoadStockQuantity).
+CInstanceShopItemStockQuantity* CPackageItem::GetStockRecord() const
+{
+    return static_cast<CInstanceShopItemStockQuantity*>(m_pRecord18);
+}
+
 namespace
 {
 
@@ -463,12 +469,6 @@ C_ASSERT(sizeof(STORAGE_UPDATE_LIST) == sizeof(RefPrice));
 RefPrice* Shop_GetUpdatePrice(STORAGE_UPDATE* pUpdate)
 {
     return reinterpret_cast<RefPrice*>(&pUpdate->m_List);
-}
-
-// The stock quantity record of a package item (CShopApp::LoadStockQuantity).
-CInstanceShopItemStockQuantity* Shop_GetStock(CPackageItem* pPackageItem)
-{
-    return static_cast<CInstanceShopItemStockQuantity*>(pPackageItem->m_pRecord18);
 }
 
 // The token stacks of the kind (refreshed from the inventory): FALSE without stacks, else the
@@ -777,7 +777,7 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
     if (pUpdate->m_byOperation == 0x18 && pUpdate->m_str11C != pPackageItem->m_pRef->CodeName128)
         return 0x18AB;
 
-    if (ShopGoods_IsSingleScrap(pPackageItem))
+    if (pPackageItem->IsSingleScrap())
     {
         CGItem* pItem = pPackageItem->GetFirstItem();
         if (!pItem)
@@ -829,12 +829,12 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
         }
     }
 
-    BYTE byCount = ShopGoods_ClampBuyCount((short)pUpdate->m_wCount, pPackageItem);
+    BYTE byCount = pPackageItem->ClampBuyCount((short)pUpdate->m_wCount);
     if (byCount > 5)
         return 2;
     if (pStorage->FindTotalEmptySlot(nFirst) < byCount)
         return 0x1807;
-    CInstanceShopItemStockQuantity* pStock = Shop_GetStock(pPackageItem);
+    CInstanceShopItemStockQuantity* pStock = pPackageItem->GetStockRecord();
     if (pStock && (WORD)pStock->StockQuantity < byCount)
         return 0x18CF;
     if (pPackageItem->m_pStockPeriod)
@@ -1052,13 +1052,13 @@ WORD CGShop::PayAndUpdateStock(STORAGE_UPDATE* pUpdate, CGObjPC* pPC, CGPackageI
     PayPrice(&price, pPC, pUpdate, byReason);
     pUpdate->m_adwParam[2] = (DWORD)(DWORD_PTR)GetNPC();
     pUpdate->m_dwGuildID = pPC->GetGuildID();
-    BYTE byCount = ShopGoods_ClampBuyCount((short)pUpdate->m_wCount, pPackageItem);
-    if (!Shop_GetStock(pPackageItem))
+    BYTE byCount = pPackageItem->ClampBuyCount((short)pUpdate->m_wCount);
+    if (!pPackageItem->GetStockRecord())
         return 1;
-    if ((WORD)Shop_GetStock(pPackageItem)->StockQuantity < byCount)
+    if ((WORD)pPackageItem->GetStockRecord()->StockQuantity < byCount)
         BSAssertFail();
-    WORD wQuantity = Shop_GetStock(pPackageItem) ? (WORD)Shop_GetStock(pPackageItem)->StockQuantity : 0;
-    ShopStock_SetQuantity((short)(wQuantity - byCount), pPackageItem);
+    WORD wQuantity = pPackageItem->GetStockRecord() ? (WORD)pPackageItem->GetStockRecord()->StockQuantity : 0;
+    pPackageItem->SetStockQuantity((short)(wQuantity - byCount));
     static_cast<CGShopAppGroup*>(GetGroup())->SendStockInfo(pPC);
     if (!GetNPC())
     {
@@ -1184,7 +1184,7 @@ WORD CGShop::BuyItem(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPDA
     CGPackageItem* pPackageItem = GetPackageItem(pUpdate->m_by02, pUpdate->m_bySrcSlot);
     pUpdate->m_dwPackageOrder = (DWORD)(DWORD_PTR)pPackageItem;
     std::vector<CGItem*> vecItems(pPackageItem->m_vecItems);
-    BYTE byCount = ShopGoods_ClampBuyCount((short)pUpdate->m_wCount, pPackageItem);
+    BYTE byCount = pPackageItem->ClampBuyCount((short)pUpdate->m_wCount);
     for (std::vector<CGItem*>::iterator it = vecItems.begin(); it != vecItems.end(); ++it)
     {
         CGItem* pItem = *it;
@@ -1422,8 +1422,8 @@ int CGShopAppGroup::SendStockInfo(CGObjPC* pPC)
          it != m_mapStockQuantity.end(); ++it)
     {
         CPackageItem* pPackageItem = it->second;
-        WORD wQuantity = Shop_GetStock(pPackageItem)
-                             ? (WORD)Shop_GetStock(pPackageItem)->StockQuantity
+        WORD wQuantity = pPackageItem->GetStockRecord()
+                             ? (WORD)pPackageItem->GetStockRecord()->StockQuantity
                              : 0;
         if (!pPackageItem->m_pRef)
             BSAssertFail();

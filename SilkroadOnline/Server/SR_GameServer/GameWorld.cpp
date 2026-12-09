@@ -981,13 +981,11 @@ int CGameWorld_Chins::Slot10(const WORD* pwWorldID, WORD /*wKind*/, DWORD /*dwAr
 // TriggeredActorStep::SetParam (sub_411F90) in the order the helpers below use.
 
 // A step of the type "MobShower": the monster, the count and the place.
-static TriggeredActorStep* ChinsFloor_AddMobShower(CTriggeredActor* pActor,
-                                                   const char* pszCodeName,
-                                                   const char* pszCount, const char* pszRegion,
-                                                   const char* pszX, const char* pszY,
-                                                   const char* pszZ)
+TriggeredActorStep* CTriggeredActor::AddMobShowerStep(const char* pszCodeName, const char* pszCount,
+                                                      const char* pszRegion, const char* pszX,
+                                                      const char* pszY, const char* pszZ)
 {
-    TriggeredActorStep* pStep = pActor->AddStep();
+    TriggeredActorStep* pStep = AddStep();
     pStep->SetParam("MobShower", "Type");
     pStep->SetParam(pszCodeName, "CodeName");
     pStep->SetParam(pszCount, "Count");
@@ -999,13 +997,15 @@ static TriggeredActorStep* ChinsFloor_AddMobShower(CTriggeredActor* pActor,
 }
 
 // A step of the type "RuntimePortal": the target instance, the place and the target place.
-static TriggeredActorStep* ChinsFloor_AddPortal(CTriggeredActor* pActor, const char* pszTarget,
-                                                const char* pszRegion, const char* pszX,
-                                                const char* pszY, const char* pszZ,
-                                                const char* pszDestRegion, const char* pszDestX,
-                                                const char* pszDestY, const char* pszDestZ)
+TriggeredActorStep* CTriggeredActor::AddRuntimePortalStep(const char* pszTarget,
+                                                          const char* pszRegion, const char* pszX,
+                                                          const char* pszY, const char* pszZ,
+                                                          const char* pszDestRegion,
+                                                          const char* pszDestX,
+                                                          const char* pszDestY,
+                                                          const char* pszDestZ)
 {
-    TriggeredActorStep* pStep = pActor->AddStep();
+    TriggeredActorStep* pStep = AddStep();
     pStep->SetParam("RuntimePortal", "Type");
     pStep->SetParam(pszTarget, "CodeName");
     pStep->SetParam("1", "Count");
@@ -1065,9 +1065,10 @@ BYTE CGameWorld_Chins_Floor5::CheckWorldLayer(const WORD* pwWorldLayer)
             BSAssertFail();
             return 0;
         }
-        TriggeredActorStep* pStep = ChinsFloor_AddMobShower(
-            pActor, s_aGuardian[i].pszCodeName, "1", "-32765", s_aGuardian[i].pszX,
-            s_aGuardian[i].pszY, s_aGuardian[i].pszZ);
+        TriggeredActorStep* pStep = pActor->AddMobShowerStep(s_aGuardian[i].pszCodeName, "1",
+                                                             "-32765", s_aGuardian[i].pszX,
+                                                             s_aGuardian[i].pszY,
+                                                             s_aGuardian[i].pszZ);
         pStep->SetParam("Chins_Floor5_FlameMaster", "Trigger");
     }
 
@@ -1078,8 +1079,8 @@ BYTE CGameWorld_Chins_Floor5::CheckWorldLayer(const WORD* pwWorldLayer)
         BSAssertFail();
         return 0;
     }
-    TriggeredActorStep* pStep = ChinsFloor_AddMobShower(pActor, "MOB_TQ_FLAMEMASTER", "1",
-                                                        "-32765", "-1210", "-51", "-932");
+    TriggeredActorStep* pStep = pActor->AddMobShowerStep("MOB_TQ_FLAMEMASTER", "1", "-32765",
+                                                         "-1210", "-51", "-932");
     pStep->SetParam("Chins_Floor5_East", "NeededTrigger1");
     pStep->SetParam("Chins_Floor5_West", "NeededTrigger2");
     pStep->SetParam("Chins_Floor5_North", "NeededTrigger3");
@@ -1120,8 +1121,8 @@ BYTE CGameWorld_Chins_Floor5::CheckWorldLayer(const WORD* pwWorldLayer)
             sprintf_s(szY, sizeof(szY), "%d", s_aSpot[s_aOrder[nOrder][i]][1]);
             sprintf_s(szZ, sizeof(szZ), "%d", s_aSpot[s_aOrder[nOrder][i]][2]);
         }
-        ChinsFloor_AddPortal(pPortal, "Chins_Floor6", "-32765", szX, szY, szZ, "-32766",
-                             s_aDest[i][0], s_aDest[i][1], s_aDest[i][2]);
+        pPortal->AddRuntimePortalStep("Chins_Floor6", "-32765", szX, szY, szZ, "-32766",
+                                      s_aDest[i][0], s_aDest[i][1], s_aDest[i][2]);
     }
 
     static const char* const s_aStart[4] = {
@@ -1153,7 +1154,7 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
         BSAssertFail();
         return 0;
     }
-    ChinsFloor_AddMobShower(pActor, "MOB_TQ_BLACKSNAKE", "1", "-32766", "8207", "132", "-10")
+    pActor->AddMobShowerStep("MOB_TQ_BLACKSNAKE", "1", "-32766", "8207", "132", "-10")
         ->SetParam("Chins_Floor6_Portal1", "Trigger");
 
     pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_South");
@@ -1168,8 +1169,7 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
     };
     TriggeredActorStep* pStep = NULL;
     for (int i = 0; i < 4; ++i)
-        pStep = ChinsFloor_AddMobShower(pActor, s_aSouth[i], "1", "-32766", "-17", "132",
-                                        "-8213");
+        pStep = pActor->AddMobShowerStep(s_aSouth[i], "1", "-32766", "-17", "132", "-8213");
     pStep->SetParam("Chins_Floor6_Portal2", "Trigger");
 
     pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_West");
@@ -1186,8 +1186,7 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
         "MOB_TQ_SNAKEMAN_CLON",      "MOB_TQ_SNAKEDEMON",       "MOB_TQ_SNAKEMAN",
     };
     for (int i = 0; i < 15; ++i)
-        pStep = ChinsFloor_AddMobShower(pActor, s_aWest[i], "5", "-32766", "-8199", "132",
-                                        "25");
+        pStep = pActor->AddMobShowerStep(s_aWest[i], "5", "-32766", "-8199", "132", "25");
     pStep->SetParam("Chins_Floor6_Portal3", "Trigger");
 
     pActor = pMgr->CreateActor(dwWorldLayer, "WaveSpawner", "Chins_Floor6_North");
@@ -1196,7 +1195,7 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
         BSAssertFail();
         return 0;
     }
-    ChinsFloor_AddMobShower(pActor, "MOB_TQ_WHITESNAKE", "1", "-32766", "37", "132", "8199")
+    pActor->AddMobShowerStep("MOB_TQ_WHITESNAKE", "1", "-32766", "37", "132", "8199")
         ->SetParam("Chins_Floor6_Portal5", "Trigger");
 
     static const struct
@@ -1218,8 +1217,8 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
             BSAssertFail();
             return 0;
         }
-        ChinsFloor_AddPortal(pActor, "this", "-32766", s_aPortal[i].pszX, "-49",
-                             s_aPortal[i].pszZ, "-32766", "0", "1785", "59")
+        pActor->AddRuntimePortalStep("this", "-32766", s_aPortal[i].pszX, "-49", s_aPortal[i].pszZ,
+                                     "-32766", "0", "1785", "59")
             ->SetParam("Chins_Floor6_Portal4", "Trigger");
     }
 
@@ -1229,8 +1228,8 @@ BYTE CGameWorld_Chins_Floor6::CheckWorldLayer(const WORD* pwWorldLayer)
         BSAssertFail();
         return 0;
     }
-    ChinsFloor_AddPortal(pActor, "this", "-32766", "-131", "1890", "2535", "-32766", "-73",
-                         "140", "7089");
+    pActor->AddRuntimePortalStep("this", "-32766", "-131", "1890", "2535", "-32766", "-73", "140",
+                                 "7089");
 
     static const char* const s_aStart[4] = {
         "Chins_Floor6_East", "Chins_Floor6_West", "Chins_Floor6_North", "Chins_Floor6_South",

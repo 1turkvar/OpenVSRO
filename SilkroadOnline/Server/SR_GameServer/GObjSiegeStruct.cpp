@@ -113,24 +113,24 @@ void CInstanceSiegeFortressStruct::SetStateColumn(short nState)
     SetColumn(&CInstanceSiegeFortressStruct::State, nState);
 }
 
-void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
+void CGObjNPC::LoadSiegeRefParams(DWORD dwArg1)
 {
-    CParamKeeper* pParam = &pNPC->m_Param;
-    pParam->Set(0, 0, 0, (float)pNPC->GetCharRecord()->GetLevel());
+    CParamKeeper* pParam = &m_Param;
+    pParam->Set(0, 0, 0, (float)GetCharRecord()->GetLevel());
 
     // The speeds are 0 without a reference object; the other columns are read without a test.
-    const RefObjChar* pRef = (const RefObjChar*)pNPC->m_pRecord->m_pRefObj;
+    const RefObjChar* pRef = (const RefObjChar*)m_pRecord->m_pRefObj;
     WORD wSpeed1 = 0;
     if (pRef)
         wSpeed1 = pRef->Speed1;
     pParam->Set(23, 0, 0, (float)wSpeed1);
-    pRef = (const RefObjChar*)pNPC->m_pRecord->m_pRefObj;
+    pRef = (const RefObjChar*)m_pRecord->m_pRefObj;
     WORD wSpeed2 = 0;
     if (pRef)
         wSpeed2 = pRef->Speed2;
     pParam->Set(24, 0, 0, (float)wSpeed2);
 
-    pRef = (const RefObjChar*)pNPC->m_pRecord->m_pRefObj;
+    pRef = (const RefObjChar*)m_pRecord->m_pRefObj;
     for (int i = 0; i < (int)_countof(s_aRefParam); ++i)
     {
         pParam->Set(s_aRefParam[i].nParamID, 0, 0, RefParam_ToFloat(pRef, s_aRefParam[i].dwOffset));
@@ -142,7 +142,7 @@ void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1)
     }
     for (int i = 0; i < (int)_countof(s_anResistSource); ++i)
     {
-        pNPC->m_SkillBlock.AddItemResist(i, (DWORD)pRef->Resist[s_anResistSource[i]], pNPC);
+        m_SkillBlock.AddItemResist(i, (DWORD)pRef->Resist[s_anResistSource[i]], this);
     }
     if (dwArg1 == 1)
         pParam->Update();
@@ -216,7 +216,7 @@ void CGObjSiegeStruct::WriteToStream(CByteStream* pStream, int nMode)
     pStream->Write<DWORD>(dwRefEventStructID);
     pStream->Write<WORD>(wState);
     WriteStateToStream(pStream, nMode);
-    GObjSiege_WriteNPCPart(this, pStream);
+    WriteSiegeNPCPart(pStream);
     if (!IsSiegeStructType5())
         return;
     pStream->Write<DWORD>(GetOwnerGuildID());
@@ -261,7 +261,7 @@ BYTE CGObjSiegeStruct::SendVitalChange()
 // sub_4CEFE0
 void CGObjSiegeStruct::LoadRefParams(DWORD dwArg1)
 {
-    GObjSiege_LoadRefParams(this, dwArg1);
+    LoadSiegeRefParams(dwArg1);
 }
 
 // CGObjSiegeStruct::vf370 (0x4CFFD0)

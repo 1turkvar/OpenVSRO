@@ -631,6 +631,19 @@ public:
     WORD StorageOp_GuildChestMoveItem(STORAGE_UPDATE* pUpdate);    // 0x5248A0 0x1D
     WORD StorageOp_PickItem(STORAGE_UPDATE* pUpdate);              // 0x526090 0x06 / 0x11
     WORD StorageOp_DropItem(STORAGE_UPDATE* pUpdate);              // 0x5264E0 0x07 / 0x12 / 0x17
+    // sub_4B29A0 (item in edi; player, update pushed; CGObjCOS_Pet::vf386, sub_526090;
+    // GParamKeeper.cpp): the item goes into the inventory (gold to the price block, slot 0xFE).
+    WORD PickItemIntoInventory(CGItem* pItem, STORAGE_UPDATE* pUpdate);
+    // sub_4B2AB0 (__stdcall; sub_5264E0; GParamKeeper.cpp): the item of slot +3 drops to the
+    // player's place.
+    WORD DropInventoryItem(STORAGE_UPDATE* pUpdate);
+    // RemoveParamKeeperItemEntry_2 (0x4E3860; item in eax, owner and mode pushed; GObjPC.cpp):
+    // the parameters of the item (and of its set) leave the player (mode 1 without the notice)
+    // and the skill block; a weapon resets the base values 33 .. 37 and the ranges, an armour
+    // its element pair (by the TypeID group), the speed of the equip set (23 / 24, 141: 1 / 9
+    // 20 / 80, 2 / 10 10 / 90, 3 / 11 and none 0 / 100; another type is asserted and logged) and
+    // calls slot 314; a shield clears 58 / 59.
+    void RemoveItemParamEntries(CGItem* pItem, int nMode);
     WORD StorageOp_BuySilkmallItem(STORAGE_UPDATE* pUpdate);       // 0x526610 0x18
     WORD StorageOp_BuyItem(STORAGE_UPDATE* pUpdate);               // 0x5266A0 0x08 / 0x13 / 0x2B
     WORD StorageOp_SellItem(STORAGE_UPDATE* pUpdate);              // 0x5267F0 0x09 / 0x14
@@ -1817,50 +1830,14 @@ inline BYTE* CGObjPC::GetParty()
 // sub_4DD590 (TypeID in eax; CGObjCOS_Assaulter::vf356, sub_546E60, sub_547C70): COS 1-2-3-8.
 BOOL TypeID_Is1_2_3_8(const WORD* pwTypeID);
 
-// sub_4DD5D0 (key in eax, object in ecx; sub_4E72A0): the observer set +0x20 of the relation
-// manager (m_Publisher.m_setObservers) holds the key (0x42A230, named STL_tree_LowerBound_10 in
-// the database, is the set's find: it compares the key). A set node keeps _Isnil at +0x11, a
-// map<DWORD, void*> node at +0x15: searched as a map, the find never reaches the head and loops.
-BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey);
-
-// sub_4DDDC0 (object in eax; CGObjPC::vf391, sub_4E4170, sub_5E3A20): the element count of the
-// std::vector of 4-byte elements at +0x3C of the object.
-int Vector3C_Size(const void* pObj);
-
-// sub_4DDDE0 (__thiscall; CQue_CGObjNPCNPC::vf01, sub_4E4A10, sub_5DFCC0 ..): the value of the
-// std::map<DWORD, void*> +0x14 for the key (the lower_bound helper checks the key: a find);
-// NULL for key 0 or an unknown key.
-void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey);
-
 // sub_4DE0A0 (__thiscall; sub_4EDD20): bytes 0 / 1 / 2 and the DWORD +4 (shifted by 24) as one
 // 64-bit value (edx:eax).
 unsigned __int64 PackBytes3Dword(const BYTE* pData);
 
-// sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50): the package item of the shop goods (+04)
-// has exactly one scrap.
-BOOL ShopGoods_IsSingleScrap(const void* pGoods);
-
 // 0x616E50: CGPackageItem::GetFirstItem (GPackageItem.h).
-
-// sub_4DE120 (quantity in cx, stock in esi; sub_4E73D0, sub_6186D0, sub_865D50): the stock
-// quantity of the record +0x18 (asserted without the update flag of the table), then its dirty
-// bits cleared.
-void ShopStock_SetQuantity(short nQuantity, void* pStock);
-
-// sub_865D50 (stock in eax, count in dl; the silkmall packet 0x3167): the stock quantity less
-// the count, 0 when it does not reach above the count. The caller ignores eax.
-void ShopStock_ReduceQuantity(void* pStock, BYTE byCount);
-
-// sub_4DE170 (count in ax, goods in esi; sub_4E73D0, sub_617A50, sub_6186D0, sub_618FE0): 1 for
-// a single scrap of an item 3-3 (bit 1 clear) without data, else the count clamped to 1 .. 5.
-BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC.cpp calls.
-
-// GS38 (GObjPCRecord.cpp): sub_4F9980 (record in esi, the text by value): the NickName16 column
-// of the CInstancePC record.
-void Record_Sub4F9980(CInstanceObj* pRecord, std::string strText);
 
 class CGItem;
 
@@ -2156,10 +2133,6 @@ struct GOBJ_PLACE;
 
 // ---------------------------------------------------------------------------------------------
 // Defined in GObjPC_Social.cpp, not declared elsewhere yet
-
-// sub_4E7310 (job in esi): starts the transaction in the overlapped job manager (0xD6A950,
-// asserted); when it does not start, its slot 3 gets the error 2 and the result is FALSE.
-BOOL Trs_Start(transaction* pJob);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by later parts: what GObjPC_Social.cpp calls

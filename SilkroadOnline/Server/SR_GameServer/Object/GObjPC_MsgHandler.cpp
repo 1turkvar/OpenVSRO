@@ -2459,7 +2459,7 @@ void CGObjPC::ApplyEquipChanges(STORAGE_UPDATE* pUpdate, WORD* pwResult)
     for (size_t i = 0; i < vecUnequipped.size(); ++i)
     {
         CGItem* pItem = vecUnequipped[i];
-        RemoveParamKeeperItemEntry_2(pItem, this, 0);
+        RemoveItemParamEntries(pItem, 0);
         if (pItem->IsDevilSpirit() == 1)
         {
             // The DWORD 2 is compared as a WORD.

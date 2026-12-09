@@ -122,6 +122,7 @@ struct RefPackageItem;
 struct RefRentItem;
 struct RefShopItemStockPeriod;
 class CShopApp;
+class CInstanceShopItemStockQuantity;
 
 class CPackageItem
 {
@@ -169,6 +170,35 @@ public:
     // of TypeID 3-2 without the bionic bit whose Data is not 0; TRUE otherwise. The reference
     // object is asserted, then read.
     static BOOL CheckPetSummonScroll(CInstanceItem* pItem);                 // 0x8658B0
+
+#ifdef SR_GAMESERVER
+    // The game server's helpers of a package item as the goods of a storage update (the
+    // update's m_dwPackageOrder).
+    // The stock quantity record (+18; CShopApp::LoadStockQuantity), NULL without one
+    // (GPackageItem.cpp).
+    CInstanceShopItemStockQuantity* GetStockRecord() const;
+    // sub_4DE0F0 (goods in eax; sub_4E73D0, sub_617A50; GObjPC.cpp): the reference has exactly
+    // one scrap item.
+    BOOL IsSingleScrap() const;
+    // sub_4DE120 (quantity in cx, stock in esi; sub_4E73D0, sub_6186D0, sub_865D50;
+    // GObjPC.cpp): the stock quantity of the record +18 (asserted without the update flag of
+    // the table), then its dirty bits cleared; nothing without a record.
+    void SetStockQuantity(short nQuantity);
+    // sub_865D50 (stock in eax, count in dl; the silkmall packet 0x3167; GObjPC.cpp): the stock
+    // quantity less the count, 0 when it does not reach above the count.
+    void ReduceStockQuantity(BYTE byCount);
+    // sub_4DE170 (count in ax, goods in esi; sub_4E73D0, sub_617A50, sub_6186D0, sub_618FE0;
+    // GObjPC.cpp): 1 for a single scrap of an item 3-3 (bit 1 clear) without data, else the
+    // count clamped to 1 .. 5.
+    BYTE ClampBuyCount(short nCount) const;
+    // sub_459DB0 (order in eax; AsyncQuery_Storage.cpp): the ID of the shop group of the stock
+    // record (its RefShopGroupCodeName and the reference's country; the record and the group
+    // are asserted).
+    WORD GetStockShopGroupID() const;
+    // sub_459E00 (order in esi; AsyncQuery_Storage.cpp): the reference's ID (the reference is
+    // asserted).
+    DWORD GetRefID() const;
+#endif
 
 public:
     const RefPackageItem*       m_pRef;         // +04 the _RefPackageItem row

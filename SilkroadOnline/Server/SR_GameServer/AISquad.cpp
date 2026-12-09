@@ -119,8 +119,8 @@ int AI::CSquad::FindFreePlace(int* pnTry, int nSlot, CTactics* pTactics)
     CGObjChar* pHolder = m_apPlace[nPrev]->m_pOwner;
     if (pHolder->IsMoving() == 1)
     {
-        AI_GetDistance(m_apPlace[nPrev]->m_pOwner, pTarget);
-        AI_GetDistance(pTactics->m_pOwner, pTarget);
+        m_apPlace[nPrev]->m_pOwner->GetPlaceDistance(pTarget);
+        pTactics->m_pOwner->GetPlaceDistance(pTarget);
     }
     return -1;
 }
@@ -217,14 +217,14 @@ int AI_GetDirectionSlot(const Vector3* pvOffset)
     return nSlot < 7 ? nSlot : 7;
 }
 
-char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget)
+void AI::CTactics::GetSquadPlace(int nSlot, GOBJ_PLACE* pPlace, CGObjChar* pTarget)
 {
     if (nSlot < 0)
     {
         *pPlace = pTarget->GetPlace();
-        return 1;
+        return;
     }
-    float fRadius = (float)(pTactics->Slot25() * 0.800000011920929);
+    float fRadius = (float)(Slot25() * 0.800000011920929);
     *pPlace = pTarget->GetPlace();
     const Vector3* pvDir = &GetSingleton_CGameAI()->m_pSquadManager->m_avPlaceDir[nSlot];
     Vector3 vStep;
@@ -262,7 +262,7 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
         pPlace->z = pPlace->z + fStepZ;
         RegionID::Normalize(&pPlace->pos, &pPlace->wRegionID);
         if (++dwTry >= 50)
-            return 1;
+            return;
     }
 
     // The place snaps to whole units, one unit towards the target where it had a fraction.
@@ -287,5 +287,4 @@ char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGO
         fAdjustZ = 0.0f;
     pPlace->x = fFloorX + fAdjustX;
     pPlace->z = fFloorZ + fAdjustZ;
-    return 1;
 }

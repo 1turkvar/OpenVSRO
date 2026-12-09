@@ -34,6 +34,8 @@ struct sShardInfo
     ~sShardInfo() {}
 
 #ifdef SR_GAMESERVER
+    // sub_426410 (GameTime.cpp): one of the four battle arena kinds is on.
+    BOOL IsBattleArenaEnabled() const;
     // sub_404880 (MainProcess.cpp): reads the 0x3C06 shard information (the fields in the
     // order of Write).
     void Read(CMsg* pMsg);

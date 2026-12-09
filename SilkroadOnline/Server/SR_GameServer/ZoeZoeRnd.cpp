@@ -58,7 +58,7 @@
 #include "SR_GameServer/MsgBlockTerrain.h"                // CMsgBlock::GetObjLayerObjs
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "NavMesh_new/RegionManagerBody.h"
-#include "SR_GameServer/TradeMgr.h"                // Trs_PostWaitResponse
+#include "SR_GameServer/TradeMgr.h"                // trs_wait_response::Post
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjMoverByCmd.h"
 #include "SR_GameServer/GObjMoverByDest.h"
@@ -4371,12 +4371,12 @@ void Skill::sSkillActor::ApplyEffects(CGObjChar* pChar)
             DWORD dwCasterID = Obj(pChar)->m_dwGameID;
             if (pRmut)
             {
-                Trs_PostWaitResponse(8, dwExp, pObj, dwCasterID, 0, (DWORD)nHP, (DWORD)nMP,
+                trs_wait_response::Post(8, dwExp, pObj, dwCasterID, 0, (DWORD)nHP, (DWORD)nMP,
                                      *pRmut);
             }
             else
             {
-                Trs_PostWaitResponse(4, dwExp, pObj, dwCasterID, 0, (DWORD)nHP, (DWORD)nMP, 0);
+                trs_wait_response::Post(4, dwExp, pObj, dwCasterID, 0, (DWORD)nHP, (DWORD)nMP, 0);
             }
         }
     }

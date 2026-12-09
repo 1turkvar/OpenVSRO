@@ -190,7 +190,7 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
     dest.x = 0.0f;
     dest.y = 0.0f;
     dest.z = 0.0f;
-    AI_GetSquadPlace((int)pTactics->m_dwSquadSlot, pTactics, &dest, pTarget);
+    pTactics->GetSquadPlace((int)pTactics->m_dwSquadSlot, &dest, pTarget);
     if (!RegionID::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
         return 1;
     Vector3 vDir;
@@ -199,7 +199,7 @@ int AI_ChaseToSquadPlace(AI::CTactics* pTactics, CGObjChar* pTarget, bool bDetou
     if (pTarget->IsMoving() == 1)
     {
         // A moving target: the place lies the target's distance along the way.
-        fLen = AI_GetDistance(pTactics->m_pOwner, pTarget);
+        fLen = pTactics->m_pOwner->GetPlaceDistance(pTarget);
         vDir.Normalize();
         dest.wRegionID = ownerPlace.wRegionID;
         Vector3 vStep;
@@ -299,8 +299,6 @@ WORD CGObjChar::GetRefRunSpeed()
         *(const RefObjChar* const*)((const BYTE*)m_pRecord + 0x18);
     return pRef->Speed2;
 }
-
-bool AI_IsObjKind(CGObj* pObj, BYTE byMask);
 
 namespace
 {
@@ -589,8 +587,8 @@ CGObjChar* AI::CTactics::SelectTarget(BYTE bMode, DWORD dwID)
     CGObjChar* pValid = CheckValidTarget(pCur);
     if (pValid)
     {
-        float fNewDist = AI_GetDistance(m_pOwner, pNew);
-        float fCurDist = AI_GetDistance(m_pOwner, pValid);
+        float fNewDist = m_pOwner->GetPlaceDistance(pNew);
+        float fCurDist = m_pOwner->GetPlaceDistance(pValid);
         if (fCurDist <= fNewDist)
             return pValid;
         // The new one is nearer: the current one goes into reserve.
@@ -793,15 +791,15 @@ int AI::CTactics::Handler_546330(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     AIFoundVector* pvecFound = (AIFoundVector*)(DWORD_PTR)dwFound;
     CGObjChar* pObj = (CGObjChar*)(DWORD_PTR)dwObj;
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     CGObjChar* pOwner = m_pOwner;
-    float fDist = AI_GetDistance(pOwner, pObj);
+    float fDist = pOwner->GetPlaceDistance(pObj);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     if (!pvecFound->at(0))
     {
-        AI_SetFound(pvecFound, pdwBest, pObj, AI_GetDistance(pOwner, pObj));
+        AI_SetFound(pvecFound, pdwBest, pObj, pOwner->GetPlaceDistance(pObj));
         return 0;
     }
     if (*pdwBest && !((double)*pdwBest > (double)fDist))
@@ -816,9 +814,9 @@ int AI::CTactics::Handler_546460(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
 {
     AIFoundVector* pvecFound = (AIFoundVector*)(DWORD_PTR)dwFound;
     CGObjChar* pObj = (CGObjChar*)(DWORD_PTR)dwObj;
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
-    float fDist = AI_GetDistance(m_pOwner, pObj);
+    float fDist = m_pOwner->GetPlaceDistance(pObj);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     if (pvecFound->at(0))
@@ -836,11 +834,11 @@ int AI::CTactics::Handler_5464E0(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     AIFoundVector* pvecFound = (AIFoundVector*)(DWORD_PTR)dwFound;
     CGObjChar* pObj = (CGObjChar*)(DWORD_PTR)dwObj;
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     if (pObj->IsCOS() || pObj->IsItem())
         BSAssertFail();
-    float fBest = AI_GetDistance(m_pOwner, pObj);
+    float fBest = m_pOwner->GetPlaceDistance(pObj);
     CGObjChar* pFound = pObj;
     if (pObj->IsPC() == 1)
     {
@@ -864,7 +862,7 @@ int AI::CTactics::Handler_5464E0(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
                 if (pBest)
                     fCur = fBest;
                 if (pCOS)
-                    fCOS = AI_GetDistance(m_pOwner, pCOS);
+                    fCOS = m_pOwner->GetPlaceDistance(pCOS);
                 if (fCur > fCOS)
                 {
                     fBest = fCOS;
@@ -888,7 +886,7 @@ int AI::CTactics::Handler_546790(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     AIFoundVector* pvecFound = (AIFoundVector*)(DWORD_PTR)dwFound;
     CGObjChar* pObj = (CGObjChar*)(DWORD_PTR)dwObj;
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     if (pObj->IsMonster() || pObj->IsItem())
         BSAssertFail();
@@ -905,7 +903,7 @@ int AI::CTactics::Handler_546790(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
         if (!pMaster || pMaster->GetJobState() == 4 || pMaster->GetJobState() == 2)
             return 0;
     }
-    float fDist = AI_GetDistance(m_pOwner, pObj);
+    float fDist = m_pOwner->GetPlaceDistance(pObj);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     AI_TakeBySideJob(pvecFound, pdwBest, pObj, fDist, &CGObjChar::IsTraderSideJob);
@@ -920,7 +918,7 @@ int AI::CTactics::Handler_546A30(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     AIFoundVector* pvecFound = (AIFoundVector*)(DWORD_PTR)dwFound;
     CGObjChar* pObj = (CGObjChar*)(DWORD_PTR)dwObj;
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     if (pObj->IsMonster() || pObj->IsItem())
         BSAssertFail();
@@ -937,7 +935,7 @@ int AI::CTactics::Handler_546A30(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
         if (!pMaster || pMaster->GetJobState() != 2)
             return 0;
     }
-    float fDist = AI_GetDistance(m_pOwner, pObj);
+    float fDist = m_pOwner->GetPlaceDistance(pObj);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     AI_TakeBySideJob(pvecFound, pdwBest, pObj, fDist, &CGObjChar::IsThiefSideJob);
@@ -953,11 +951,11 @@ int AI::CTactics::Handler_547070(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
     if (m_pOwner->IsSiegeObject() != 1)
         BSAssertFail();
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     if (!m_pOwner->IsEnemy((int)(DWORD_PTR)pObj, 1))
         return 0;
-    float fDist = AI_GetDistance(m_pOwner, pObj);
+    float fDist = m_pOwner->GetPlaceDistance(pObj);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     AI_TakeNearest(pvecFound, pdwBest, pObj, fDist);
@@ -974,7 +972,7 @@ int AI::CTactics::Handler_546CA0(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     DWORD* pdwBest = (DWORD*)(DWORD_PTR)dwBest;
     if (m_pOwner->IsMercenary() != 1)
         BSAssertFail();
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     CGObjChar* pTarget = CheckValidTarget(pObj);
     if (!pTarget || !m_pOwner->IsEnemy((int)(DWORD_PTR)pTarget, 1))
@@ -997,7 +995,7 @@ int AI::CTactics::Handler_546CA0(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     }
     if (pChecked && !pMaster->CallController8((int)(DWORD_PTR)pChecked))
         return 0;
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     AI_TakeNearer(pvecFound, pdwBest, pTarget, fDist);
@@ -1019,7 +1017,7 @@ int AI::CTactics::Handler_546E60(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
     {
         BSAssertFail();
     }
-    if (!AI_IsObjKind(pObj, (BYTE)dwFlags))
+    if (!pObj->IsObjKind((BYTE)dwFlags))
         return 0;
     CGObjChar* pTarget = CheckValidTarget(pObj);
     if (!pTarget || !m_pOwner->IsEnemy((int)(DWORD_PTR)pTarget, 1))
@@ -1048,7 +1046,7 @@ int AI::CTactics::Handler_546E60(DWORD dwFlags, DWORD dwFound, DWORD dwObj, DWOR
         return 0;
     if (pMaster->m_dwLastAttackerID != pTarget->m_dwGameID)
         return 0;
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     if (!AI_IsInRange((const DWORD*)(DWORD_PTR)dwRange, fDist))
         return 0;
     AI_TakeNearer(pvecFound, pdwBest, pTarget, fDist);
@@ -1160,7 +1158,7 @@ int AI::CTactics::Act_5473C0(DWORD dwParam1, DWORD dwParam2)
         && !(0.0f < m_pOwner->m_fWalkSpeed) && !(0.0f < m_pOwner->m_fRunSpeed))
     {
         float fRange = (float)(int)m_pRef->dw14;
-        if (fRange < AI_GetDistance(m_pOwner, pAttacker))
+        if (fRange < m_pOwner->GetPlaceDistance(pAttacker))
         {
             if (dwID == dwCurID)
             {
@@ -1436,9 +1434,9 @@ int AI::CTactics::Act_547C70(DWORD dwParam1, DWORD dwParam2)
         float fCur = 1000000.0f;
         float fReserve = 1000000.0f;
         if (pCur)
-            fCur = AI_GetDistance(m_pOwner, pCur);
+            fCur = m_pOwner->GetPlaceDistance(pCur);
         if (pReserve)
-            fReserve = AI_GetDistance(m_pOwner, pReserve);
+            fReserve = m_pOwner->GetPlaceDistance(pReserve);
         pFound = fReserve < fCur ? pReserve : pCur;
     }
     if (!pFound)
@@ -1510,7 +1508,7 @@ int AI::CTactics::Act_548120(DWORD dwParam1, DWORD dwParam2)
         BSAssertFail();
     if (m_pRef->dw90 & 0x80)
         BSAssertFail();
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     BYTE byMode = m_pRef->b89;
     if (byMode && (byMode <= 2 || (byMode == 3 && GetHPGrade() < 2)))
         return 1;
@@ -1524,7 +1522,7 @@ int AI::CTactics::Act_5481A0(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pTarget = (CGObjChar*)(DWORD_PTR)dwParam1;
     if (!(m_pRef->dw90 & 4))
         BSAssertFail();
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     CGObjChar* pOther = NULL;
     if (pTarget->IsPC() == 1)
     {
@@ -1539,7 +1537,7 @@ int AI::CTactics::Act_5481A0(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pValid = CheckValidTarget(pOther);
     if (!pValid)
         return 0;
-    if ((int)(fDist - AI_GetDistance(m_pOwner, pValid)) < 15)
+    if ((int)(fDist - m_pOwner->GetPlaceDistance(pValid)) < 15)
         return 0;
     SetTarget(pValid->m_dwGameID, 0);
     return 2;
@@ -1551,7 +1549,7 @@ int AI::CTactics::Act_548270(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pTarget = (CGObjChar*)(DWORD_PTR)dwParam1;
     if (!(m_pRef->dw90 & 0x80))
         BSAssertFail();
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     CGObjChar* pOther = NULL;
     if (pTarget->IsPC() == 1)
     {
@@ -1566,7 +1564,7 @@ int AI::CTactics::Act_548270(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pValid = CheckValidTarget(pOther);
     if (!pValid)
         return 0;
-    if ((int)(fDist - AI_GetDistance(m_pOwner, pValid)) < 15)
+    if ((int)(fDist - m_pOwner->GetPlaceDistance(pValid)) < 15)
         return 0;
     SetTarget(pValid->m_dwGameID, 0);
     return 2;
@@ -1577,10 +1575,10 @@ int AI::CTactics::Act_548270(DWORD dwParam1, DWORD dwParam2)
 int AI::CTactics::Act_548340(DWORD dwParam1, DWORD dwParam2)
 {
     CGObjChar* pTarget = (CGObjChar*)(DWORD_PTR)dwParam1;
-    if (m_fBattleRange < AI_GetDistance(m_pOwner, pTarget) && m_aTarget[1].dwID)
+    if (m_fBattleRange < m_pOwner->GetPlaceDistance(pTarget) && m_aTarget[1].dwID)
     {
         CGObjChar* pReserve = IsValidTarget(CGame::FindObjectByID(m_aTarget[1].dwID));
-        if (pReserve && m_fBattleRange > AI_GetDistance(m_pOwner, pReserve))
+        if (pReserve && m_fBattleRange > m_pOwner->GetPlaceDistance(pReserve))
         {
             if (!SetTarget(pReserve->m_dwGameID, 1))
                 return 1;
@@ -1605,7 +1603,7 @@ int AI::CTactics::Act_5483C0(DWORD dwParam1, DWORD dwParam2)
     if (!pTarget)
         return 2;
     *pbyMode = 0xFF;
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     if (!((float)(int)m_pRef->dw7C > fDist))
     {
         *pbyMode = 1;
@@ -1630,7 +1628,7 @@ int AI::CTactics::Act_5484B0(DWORD dwParam1, DWORD dwParam2)
     if (!pTarget)
         return 2;
     *pbyMode = 0xFF;
-    float fDist = AI_GetDistance(m_pOwner, pTarget);
+    float fDist = m_pOwner->GetPlaceDistance(pTarget);
     if (!((float)(int)(m_pRef->dw7C + 100) > fDist))
     {
         *pbyMode = 1;
@@ -1661,7 +1659,7 @@ int AI::CTactics::Act_5485B0(DWORD dwParam1, DWORD dwParam2)
     {
         return 0;
     }
-    float fDist = AI_GetDistance(m_pOwner, pLeader);
+    float fDist = m_pOwner->GetPlaceDistance(pLeader);
     if (!(fDist < 65.0f))
     {
         *pbyResult = 0;
@@ -1705,7 +1703,7 @@ int AI::CTactics::Act_5487B0(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pOwner = m_pOwner;
     if (!RegionID::IsNear(&pOwner->GetPlace().wRegionID, &pLeader->GetPlace().wRegionID))
         return 0;
-    float fDist = AI_GetDistance(pOwner, pLeader);
+    float fDist = pOwner->GetPlaceDistance(pLeader);
     float fLimit;
     if (pLeader->IsMonster())
         fLimit = (float)((double)((CTactics*)pLeader->m_pCmdSource)->m_wMaxSkillRange + 200.0);
@@ -1726,7 +1724,7 @@ int AI::CTactics::Act_5488B0(DWORD dwParam1, DWORD dwParam2)
     CGObjChar* pLeader = CGame::FindObjectByID(m_dw14C);
     if (!pLeader || pLeader->GetLifeState() != 1 || m_pCurState->GetStateID() == 3)
         return 0;
-    if (!(AI_GetDistance(m_pOwner, pLeader) > 66.0f))
+    if (!(m_pOwner->GetPlaceDistance(pLeader) > 66.0f))
         return 0;
     *pbyResult = 0;
     return 2;
@@ -1857,7 +1855,7 @@ int AI::CTactics::Act_549460(DWORD dwParam1, DWORD dwParam2)
     m_pSquad->ChangePlace(this);
     GOBJ_PLACE ownerPlace = m_pOwner->GetPlace();
     GOBJ_PLACE dest = pTarget->GetPlace();
-    AI_GetSquadPlace((int)m_dwSquadSlot, this, &dest, pTarget);
+    GetSquadPlace((int)m_dwSquadSlot, &dest, pTarget);
     if (!RegionID::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
         return 1;
     Vector3 vDir;
@@ -2050,7 +2048,7 @@ int AI::CTactics::Act_549F80(DWORD dwParam1, DWORD dwParam2)
     dest.x = 0.0f;
     dest.y = 0.0f;
     dest.z = 0.0f;
-    AI_GetSquadPlace((int)m_dwE4, this, &dest, pTarget);
+    GetSquadPlace((int)m_dwE4, &dest, pTarget);
     if (!RegionID::IsNear(&ownerPlace.wRegionID, &dest.wRegionID))
     {
         pPositioner->Leave(m_dwE4, this);

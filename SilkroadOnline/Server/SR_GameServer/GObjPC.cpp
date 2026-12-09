@@ -237,7 +237,7 @@
 // The region slots of CGObjPC (235, 299) and the durability slot 312.
 
 // GObjPC_Equip.cpp: the stats of an item a player puts on (sub_4E3760) and takes off
-// (RemoveParamKeeperItemEntry_2): the parameters of the item, the base values of the weapon /
+// (CGObjPC::RemoveItemParamEntries): the parameters of the item, the base values of the weapon /
 // armour parameters, the speed of an equip set and the ranges of the command actor.
 
 // GObjPC_TrainingCampBuff.cpp: the remaining time of the training camp buffs of a player (sub_4EB860
@@ -1326,15 +1326,15 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
         static_cast<AQ_StorageUpdaterForPacakageItem*>(pBase);
     STORAGE_UPDATE* pUpdate = &pJob->m_Update;
     RefPrice* pPrice = (RefPrice*)&pUpdate->m_List;
-    const BYTE* pOrder = (const BYTE*)pUpdate->m_dwPackageOrder;
+    const CPackageItem* pOrder = (const CPackageItem*)pUpdate->m_dwPackageOrder;
     pPrice->dwMask = 0;
     if (!pOrder)
         BSAssertFail();
-    const RefPackageItem* pPackage = *(RefPackageItem* const*)(pOrder + 4);
+    const RefPackageItem* pPackage = pOrder->m_pRef;
     if (!pPackage)
         BSAssertFail();
-    BYTE byCount = ShopGoods_ClampBuyCount((short)pUpdate->m_wCount, pOrder);
-    if (ShopGoods_IsSingleScrap(pOrder))
+    BYTE byCount = pOrder->ClampBuyCount((short)pUpdate->m_wCount);
+    if (pOrder->IsSingleScrap())
     {
         const RefScrapOfPackageItem* pScrap = pPackage->m_vecAssignedScrapOfPackageItems.at(0);
         if (InstanceItem_IsTypeID(pScrap->m_pRefObjItem->TypeID, 3) && !pScrap->m_dwData)
@@ -1450,7 +1450,7 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
     {
         if (pJob->m_n68 == PACKAGE_RESULT_OUT_OF_STOCK)
         {
-            ShopStock_SetQuantity(0, (void*)pUpdate->m_dwPackageOrder);
+            ((CPackageItem*)pUpdate->m_dwPackageOrder)->SetStockQuantity(0);
             std::vector<BYTE>& vecSlot = pUpdate->m_vec64;
             for (std::vector<BYTE>::iterator it = vecSlot.begin(); it != vecSlot.end(); ++it)
             {
@@ -1472,17 +1472,17 @@ QUERY_RESULT OnPackageItemBought(CGObjPC* pPC, AQ_Base* pBase)
     WORD wCount = pUpdate->m_wCount;
     if (!CGStorage::CheckType(pUpdate->m_byOperation, pUpdate->m_byMoveType))
     {
-        const BYTE* pLogOrder = (const BYTE*)pUpdate->m_dwPackageOrder;
+        const CPackageItem* pLogOrder = (const CPackageItem*)pUpdate->m_dwPackageOrder;
         if (!pLogOrder)
             BSAssertFail();
-        const RefPackageItem* pLogPackage = *(RefPackageItem* const*)(pLogOrder + 4);
+        const RefPackageItem* pLogPackage = pLogOrder->m_pRef;
         if (!pLogPackage)
         {
             BSAssertFail();
             LogQueryLine(7473);
             return QUERY_FAILED;
         }
-        BYTE byLogCount = ShopGoods_ClampBuyCount((short)pUpdate->m_wCount, pLogOrder);
+        BYTE byLogCount = pLogOrder->ClampBuyCount((short)pUpdate->m_wCount);
         if (!byLogCount)
             BSAssertFail();
         const ScrapVector& vecScrap = pLogPackage->m_vecAssignedScrapOfPackageItems;
@@ -2212,10 +2212,11 @@ BYTE PC_CHAT_LIMITER::Check()
     return 1;
 }
 
-BOOL Map20_HasLowerBound(void* pObj, DWORD dwKey)
+// sub_4DD5D0
+BOOL CGObjRelationMgr::HasObserver(CObserver* pObserver)
 {
-    CPublisher::ObserverSet& set = ((CGObjRelationMgr*)pObj)->m_Publisher.m_setObservers;
-    return set.find((CObserver*)dwKey) != set.end();
+    CPublisher::ObserverSet& set = m_Publisher.m_setObservers;
+    return set.find(pObserver) != set.end();
 }
 
 CTimedJob* CTimedJobManager::FindThpCharParamJob()
@@ -2268,28 +2269,8 @@ const char* CGItem::GetRefParamDesc(int nIndex, CGObj* pItem)
 
 void CGObj::PassTextToRecord(const char* pszText)
 {
-    Record_Sub4F9980(m_pRecord, std::string(pszText));
-}
-
-int Vector3C_Size(const void* pObj)
-{
-    const DWORD* pFirst = *(DWORD* const*)((const BYTE*)pObj + 0x40);
-    if (!pFirst)
-        return 0;
-    const DWORD* pLast = *(DWORD* const*)((const BYTE*)pObj + 0x44);
-    return (int)(pLast - pFirst);
-}
-
-void* Map14_GetAtLowerBound(void* pObj, DWORD dwKey)
-{
-    if (!dwKey)
-        return NULL;
-    std::map<DWORD, void*>& map = *(std::map<DWORD, void*>*)((BYTE*)pObj + 0x14);
-    // STL_tree_LowerBound_3 (0x5A2090) checks the key: a find.
-    std::map<DWORD, void*>::iterator it = map.find(dwKey);
-    if (it == map.end())
-        return NULL;
-    return it->second;
+    // sub_4F9980 (record, string by value): the NickName16 column of the PC record.
+    static_cast<CInstancePC*>(m_pRecord)->SetColumn(&InstancePCData::NickName16, std::string(pszText));
 }
 
 void CGame::AddPCName2(const char* pszName, CGObjPC* pPC)
@@ -2314,16 +2295,16 @@ unsigned __int64 PackBytes3Dword(const BYTE* pData)
     return (n << 8) | pData[0];
 }
 
-BOOL ShopGoods_IsSingleScrap(const void* pGoods)
+// sub_4DE0F0
+BOOL CPackageItem::IsSingleScrap() const
 {
-    const RefPackageItem* pPackage = *(RefPackageItem* const*)((const BYTE*)pGoods + 4);
-    return pPackage->m_vecAssignedScrapOfPackageItems.size() == 1;
+    return m_pRef->m_vecAssignedScrapOfPackageItems.size() == 1;
 }
 
-void ShopStock_SetQuantity(short nQuantity, void* pStock)
+// sub_4DE120
+void CPackageItem::SetStockQuantity(short nQuantity)
 {
-    CInstanceShopItemStockQuantity* pRecord =
-        *(CInstanceShopItemStockQuantity**)((BYTE*)pStock + 0x18);
+    CInstanceShopItemStockQuantity* pRecord = GetStockRecord();
     if (!pRecord)
         return;
     DBRecord_SetColumn(pRecord, CInstanceShopItemStockQuantity::s_TableInfo,
@@ -2896,7 +2877,7 @@ int CGObjPC::OnTownGuardCreated()
                             break;
                     }
                     ++i;
-                    if (i > (DWORD)Vector3C_Size(pMember))
+                    if (i > (DWORD)pMember->m_vecBuff.size())
                         break;
                 }
                 SendMsgToPeer(pBuffMsg);
@@ -4528,23 +4509,17 @@ void CGItem::ApplyEquipToOwner(CGObj* pOwner)
         pPC->UpdateSpeed();
 }
 
-// RemoveParamKeeperItemEntry_2 (0x4E3860; item in eax, owner and mode pushed): the parameters of
-// the item (and of its set) leave the player (mode 1 without the notice) and the skill block; a
-// weapon resets the base values 33 .. 37 and the ranges, an armour its element pair (by the
-// TypeID group), the speed of the equip set (23 / 24, 141: 1 / 9 20 / 80, 2 / 10 10 / 90, 3 / 11
-// and none 0 / 100; another type is asserted and logged) and calls slot 314; a shield clears
-// 58 / 59.
-void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
+// 0x4E3860
+void CGObjPC::RemoveItemParamEntries(CGItem* pItem, int nMode)
 {
-    CGObjPC* pPC = static_cast<CGObjPC*>(pOwner);
     if (!pItem->IsEquip())
         BSAssertFail();
-    CParamKeeper* pParam = &pPC->m_Param;
+    CParamKeeper* pParam = &m_Param;
     if ((char)nMode == 1)
         pParam->RemoveFromAll((DWORD)pItem);
     else
         pParam->RemoveFromAllAndNotify((DWORD)pItem);
-    CGCharSkillBlock* pSkillBlock = &pPC->m_SkillBlock;
+    CGCharSkillBlock* pSkillBlock = &m_SkillBlock;
     pSkillBlock->RemoveItemResists(pItem);
     if (pItem->IsSetItem())
     {
@@ -4561,7 +4536,7 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
         pParam->Set(36, 0, 0, 49.0f);
         pParam->Set(35, 0, 0, 34.2f);
         pParam->Set(37, 0, 0, 54.8f);
-        pPC->m_AutoCommandActor.RefreshRange();
+        m_AutoCommandActor.RefreshRange();
         return;
     }
 
@@ -4580,7 +4555,7 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
         BYTE byType = 0;
         float fSpeed = 0.0f;
         float fValue = 100.0f;
-        if (pPC->GetEquipSetType(&byType))
+        if (GetEquipSetType(&byType))
         {
             switch (byType)
             {
@@ -4609,7 +4584,7 @@ void RemoveParamKeeperItemEntry_2(CGItem* pItem, CGObj* pOwner, int nMode)
         pParam->Set(23, 2, 0, fSpeed);
         pParam->Set(24, 2, 0, fSpeed);
         pParam->Set(141, 0, 0, fValue);
-        pPC->UpdateSpeed();
+        UpdateSpeed();
         return;
     }
 
@@ -4802,7 +4777,7 @@ void CGObjPC::Sub4E4170()
         return;
     if (pMember->m_dwBuffType12 == 1)
         Sub4E4410(8);
-    for (DWORD i = 0; i < (DWORD)Vector3C_Size(pMember); ++i)
+    for (DWORD i = 0; i < (DWORD)pMember->m_vecBuff.size(); ++i)
     {
         TrainingCampMemberBuffData* pBuff = pMember->FindDonorBuff();
         if (pBuff)
@@ -5022,8 +4997,7 @@ WORD CGObjPC::CheckCampLeaderAction()
     if (!dwCampID)
         return 0x6824;
     CTrainingCampCommon* pCamp =
-        (CTrainingCampCommon*)Map14_GetAtLowerBound(GetSingleton_CTrainingCampManager(),
-                                                    dwCampID);
+        (CTrainingCampCommon*)GetSingleton_CTrainingCampManager()->FindCampByID(dwCampID);
     if (!pCamp)
         return 3;
     if (!pCamp->IsMemberLeader((DWORD)GetID64()))
@@ -5045,7 +5019,7 @@ WORD CGObjPC::CheckCampLeader()
     if (!g_pTrainingCampManager)
         BSAssertFail();
     CTrainingCampCommon* pCamp =
-        (CTrainingCampCommon*)Map14_GetAtLowerBound(g_pTrainingCampManager, dwCampID);
+        (CTrainingCampCommon*)g_pTrainingCampManager->FindCampByID(dwCampID);
     if (!pCamp)
         return 3;
     return pCamp->IsMemberLeader((DWORD)GetID64()) ? 1 : 0x6816;
@@ -6124,7 +6098,7 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
         {
             if (nNew)
             {
-                RemoveParamKeeperItemEntry_2(pItem, this, 0);
+                RemoveItemParamEntries(pItem, 0);
                 pItem->ApplyEquipToOwner(this);
                 m_SkillBlock.ReapplyItemBuffs();
                 SendCharStats();
@@ -6132,7 +6106,7 @@ int CGObjPC::OffsetItemDurability(DWORD dwArg1, DWORD dwArg2)
         }
         else if (!nNew)
         {
-            RemoveParamKeeperItemEntry_2(pItem, this, 0);
+            RemoveItemParamEntries(pItem, 0);
             m_SkillBlock.ReapplyItemBuffs();
             SendCharStats();
         }
@@ -6195,7 +6169,7 @@ WORD CGObjPC::FindInteractionNPC(CGObjChar** ppNPC, DWORD dwTargetID)
     if (!(*ppNPC)->IsNPCNPC())
         BSAssertFail();
     CGObjRelation* pRelation = m_RelationMgr.GetRelation(0);
-    if (Map20_HasLowerBound(&(*ppNPC)->m_RelationMgr, (DWORD)pRelation))
+    if ((*ppNPC)->m_RelationMgr.HasObserver((CObserver*)pRelation))
         return 1;
     return ERROR_NO_INTERACTION;
 }
@@ -6917,9 +6891,9 @@ void CGObjPC::SetTradeID(DWORD dwTradeID)
 // sub_4EA0D0: the parameters of the query type (jump table 0x4EA149): 2, 3, 7 the value; 4, 8
 // the value and the three DWORDs; 10 three DWORDs the value points to; 1, 5, 6, 9 nothing;
 // other types assert. A job that does not start is deleted.
-BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
-                          DWORD dwRequesterID, DWORD dwRequestValue, DWORD dw38, DWORD dw3C,
-                          DWORD dw40)
+BOOL trs_wait_response::Post(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
+                             DWORD dwRequesterID, DWORD dwRequestValue, DWORD dwParam2,
+                             DWORD dwParam3, DWORD dwParam4)
 {
     trs_wait_response* pJob = new trs_wait_response(pTarget->m_dwGameID, 0x3080);
     pJob->m_dwRequester = dwRequesterID;
@@ -6941,9 +6915,9 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
     case 4:
     case 8:
         pJob->m_dwParam1 = dwValue;
-        pJob->m_dwParam2 = dw38;
-        pJob->m_dwParam3 = dw3C;
-        pJob->m_dwParam4 = dw40;
+        pJob->m_dwParam2 = dwParam2;
+        pJob->m_dwParam3 = dwParam3;
+        pJob->m_dwParam4 = dwParam4;
         break;
     case 10:
     {
@@ -6958,7 +6932,7 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
         BSAssertFail();
         break;
     }
-    if (!Trs_Start(pJob))
+    if (!pJob->Start())
     {
         delete pJob;
         return FALSE;
@@ -6967,13 +6941,13 @@ BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
 }
 
 // sub_4E7310
-BOOL Trs_Start(transaction* pJob)
+BOOL transaction::Start()
 {
     if (!g_pOverlappedJobMgr)
         BSAssertFail();
-    if (g_pOverlappedJobMgr->Start(pJob) == 1)
+    if (g_pOverlappedJobMgr->Start(this) == 1)
         return TRUE;
-    pJob->OnFailure(2);
+    OnFailure(2);
     return FALSE;
 }
 
@@ -9679,7 +9653,7 @@ BOOL CGObjPC::Sub4ED910()
             DBRecord_SetColumn(pRecord, info, pRecord->Data, 0, 2);
 
         ITEM_OPTION_BLOCK mutation;
-        ItemOptionBlock_Reset(&mutation);
+        mutation.Reset();
         BYTE byParamNum = pRecord->MagParamNum;
         if (byParamNum <= 2)
         {
@@ -11672,23 +11646,22 @@ BOOL BindingOptionList_Sub6AD800(void* pList)
 }
 
 // sub_865D50
-void ShopStock_ReduceQuantity(void* pStock, BYTE byCount)
+void CPackageItem::ReduceStockQuantity(BYTE byCount)
 {
-    CInstanceShopItemStockQuantity* pRecord =
-        *(CInstanceShopItemStockQuantity**)((BYTE*)pStock + 0x18);
+    CInstanceShopItemStockQuantity* pRecord = GetStockRecord();
     WORD wQuantity = pRecord ? pRecord->StockQuantity : 0;
     if (wQuantity <= byCount)
-        ShopStock_SetQuantity(0, pStock);
+        SetStockQuantity(0);
     else if (pRecord)
-        ShopStock_SetQuantity((short)(pRecord->StockQuantity - byCount), pStock);
+        SetStockQuantity((short)(pRecord->StockQuantity - byCount));
     else
-        ShopStock_SetQuantity((short)-byCount, pStock);
+        SetStockQuantity((short)-byCount);
 }
 
-BYTE ShopGoods_ClampBuyCount(short nCount, const void* pGoods)
+// sub_4DE170
+BYTE CPackageItem::ClampBuyCount(short nCount) const
 {
-    const RefPackageItem* pPackage = *(RefPackageItem* const*)((const BYTE*)pGoods + 4);
-    const std::vector<RefScrapOfPackageItem*>& vec = pPackage->m_vecAssignedScrapOfPackageItems;
+    const std::vector<RefScrapOfPackageItem*>& vec = m_pRef->m_vecAssignedScrapOfPackageItems;
     if (vec.size() == 1)
     {
         if (vec.empty())

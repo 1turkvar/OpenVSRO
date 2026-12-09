@@ -11,8 +11,7 @@ C_ASSERT(FIELD_OFFSET(CGMagicCubeStorageOP, m_bInUse) == 0x08);
 // CGMagicCubeStorageOP::vf44 (0x4BC090).
 GSTORAGEOP_IMPLEMENT_POOL(CGMagicCubeStorageOP)
 
-// MaxStack of the reference item of the record (asserts that it is resolved).
-static int MagicCube_GetMaxStack(CInstanceItem* pRecord)
+int CGMagicCubeStorageOP::GetMaxStack(CInstanceItem* pRecord)
 {
     if (!pRecord->m_pRefObj)
         BSAssertFail();
@@ -30,7 +29,7 @@ CGItem* CGMagicCubeStorageOP::PopItemByUpdate(CGStorage* pStorage, int nSlot)
         return NULL;
     // BUG(GS-552): an empty cube gives slot 0, and the record of its NULL item is read.
     CGItem* pItem = GetItem(pStorage, nLast);
-    int nRoom = MagicCube_GetMaxStack(pItem->GetRecord()) - pItem->GetRecord()->Data;
+    int nRoom = GetMaxStack(pItem->GetRecord()) - pItem->GetRecord()->Data;
     STORAGE_UPDATE update;
     update.m_byOperation = pUpdate->m_byOperation;
     update.m_pPC = pUpdate->m_pPC;
@@ -88,7 +87,7 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
     {
         CInstanceItem* pRecord = pLast->GetRecord();
         int nData = pRecord->Data;
-        if (nData == MagicCube_GetMaxStack(pRecord))
+        if (nData == GetMaxStack(pRecord))
         {
             ++bySlot;
             nSlot = bySlot;
@@ -121,7 +120,7 @@ BOOL CGMagicCubeStorageOP::PushItem(CGStorage* pStorage, DWORD dwArg1, DWORD dwA
 BOOL CGMagicCubeStorageOP::CanPushItem(CGStorage* pStorage, DWORD dwArg)
 {
     CGItem* pItem = (CGItem*)dwArg;
-    int nMaxStack = MagicCube_GetMaxStack(pItem->GetRecord());
+    int nMaxStack = GetMaxStack(pItem->GetRecord());
     DWORD dwRoom = FindTotalEmptySlot(pStorage, 0) * nMaxStack;
     CGItem* pLast = GetItem(pStorage, GetLatestAvailableSlot(pStorage));
     if (pLast && (DWORD)pLast->GetRecord()->Data < (DWORD)nMaxStack)

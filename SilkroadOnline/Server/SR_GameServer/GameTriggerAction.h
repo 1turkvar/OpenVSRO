@@ -525,6 +525,11 @@ public:
     // name, NULL without one.
     static CGameTriggerVariable* Find(GameTriggerVariableMap* pMap, const std::string& strName);
 
+private:
+    // The variables of one trigger whose Type is the scope go into the map (LoadVariables'
+    // inner loop; a variable whose Init fails is skipped).
+    static void LoadOfTrigger(int nTriggerID, GameTriggerVariableMap* pMap, LPCSTR pszScope);
+
 public:
     BYTE            m_bInUse;       // +04
     int             m_nBindTriggerID; // +08

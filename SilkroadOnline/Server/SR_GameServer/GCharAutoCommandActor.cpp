@@ -708,7 +708,7 @@ BOOL CGCharAutoCommandActor::HasSkill(sAutoCommand* pCmd)
                != NULL;
 }
 
-float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor)
+float CGCharAutoCommandActor::GetDistanceTo(CGObj* pTarget)
 {
     if (!pTarget)
     {
@@ -719,7 +719,7 @@ float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor)
     vTo.x = pTarget->GetPlace().x;
     vTo.y = pTarget->GetPlace().y;
     vTo.z = pTarget->GetPlace().z;
-    CGObjChar* pOwner = pActor->m_pOwner;
+    CGObjChar* pOwner = m_pOwner;
     Vector3 vFrom;
     vFrom.x = pOwner->GetPlace().x;
     vFrom.y = pOwner->GetPlace().y;
@@ -994,7 +994,7 @@ BOOL CGCharAutoCommandActor::HandlePickup(sAutoCommand* pCmd, WORD* pwError)
             *pwError = 0x1812;
             return FALSE;
         }
-        float fDist = AutoCmd_GetDistance(pItem, this);
+        float fDist = GetDistanceTo(pItem);
         if (!(fDist > 10.0f))
         {
             StopNavigator(TRUE);

@@ -4236,7 +4236,7 @@ SR_ShardManager	0x4358f0	GuildMemberRecord::SetField88	CInstanceGuildMember::Set
 SR_ShardManager	0x435920	GuildMemberRecord::SetField92	CInstanceGuildMember::SetColumn
 SR_ShardManager	0x435950	GuildMemberRecord::SetField96	CInstanceGuildMember::SetColumn
 SR_ShardManager	0x435980	GuildMemberRecord::SetSiegeAuthority	CInstanceGuildMember::SetColumn
-SR_ShardManager	0x4359d0	GuildWarRecord::SetSlotValue	GuildWarRecord_SetPointGain
+SR_ShardManager	0x4359d0	GuildWarRecord::SetSlotValue	CInstanceGuildWar::SetPointGain
 SR_ShardManager	0x435a10	GuildWarRecord::Update	GuildWarRecord_Update
 SR_ShardManager	0x435c10	GuildMember_WriteInfo	GuildWarRecord_WriteToMsg
 SR_ShardManager	0x435ce0	CGuildCommon::FindMemberEntry	CGuildCommon::FindHostileEntry
@@ -4354,8 +4354,8 @@ SR_ShardManager	0x43dd60	CGuildManager::SendGuildInfo53	CGuildManager::SendGuild
 SR_ShardManager	0x43dde0	CGuildManager::SendGPHistory54	CGuildManager::SendGPHistory54
 SR_ShardManager	0x43de80	CGuildManager::BroadcastToGuild	CGuildManager::BroadcastToGuild
 SR_ShardManager	0x43f5a0	GuildWarRequest_ReadFromMsg	GuildWarRequest_ReadFromMsg
-SR_ShardManager	0x43f610	GuildMemberRecord_WriteToMsg	GuildMemberRecord_WriteToMsg
-SR_ShardManager	0x43fa00	GuildGPHistory_WriteToMsg	GuildGPHistory_WriteToMsg
+SR_ShardManager	0x43f610	GuildMemberRecord_WriteToMsg	CInstanceGuildMember::WriteToMsg
+SR_ShardManager	0x43fa00	GuildGPHistory_WriteToMsg	CInstanceGPHistory::WriteToMsg
 SR_ShardManager	0x43fae0	GuildMember_Alloc	GuildMember::Alloc
 SR_ShardManager	0x43fb10	GuildMember_FreePtr	GuildMember_FreePtr
 SR_ShardManager	0x43fb40	GuildMember::vf00	GuildMember::Release
@@ -4396,9 +4396,9 @@ SR_ShardManager	0x441ef0	CGuildMgrCommon::vf08	CGuildMgrCommon::AddAlliance
 SR_ShardManager	0x442030	CGuildMgrCommon::vf09	CGuildMgrCommon::FindAlliance
 SR_ShardManager	0x442090	CGuildMgrCommon::vf11	CGuildMgrCommon::AllianceHasGuild
 SR_ShardManager	0x4420f0	CGuildMgrCommon::vf10	CGuildMgrCommon::RemoveAlliance
-SR_ShardManager	0x445b90	GuildMemberRecord_Serialize	GuildMemberRecord_Serialize
-SR_ShardManager	0x445ca0	GuildRecord_Serialize	GuildRecord_Serialize
-SR_ShardManager	0x445db0	GuildRecord_WriteToMsg	GuildRecord_WriteToMsg
+SR_ShardManager	0x445b90	GuildMemberRecord_Serialize	CInstanceGuildMember::Serialize
+SR_ShardManager	0x445ca0	GuildRecord_Serialize	CInstanceGuild::Serialize
+SR_ShardManager	0x445db0	GuildRecord_WriteToMsg	CInstanceGuild::WriteToMsg
 SR_ShardManager	0x43fbc0	GuildMember_Serialize_43FBC0	GuildMember::Serialize
 SR_ShardManager	0x43fc10	GuildMember_IsOffline	GuildMember::IsMaster
 SR_ShardManager	0x43fc90	GuildMember_GetField1C	GuildMember::GetCharID
@@ -5442,7 +5442,7 @@ SR_ShardManager	0x417950	CMainProcess::OnMsg_3D02	CMainProcess::OnMsg_3D02
 SR_ShardManager	0x417a30	CMainProcess::OnMsg_3510	CMainProcess::OnMsg_3510
 SR_ShardManager	0x41a470	sCharCreateData_Read	sCharCreateData::Read
 SR_ShardManager	0x41b4e0	sCharCreateData_ctor	sCharCreateData::sCharCreateData
-SR_ShardManager	0x41b7f0	sShardInfo_Write	sShardInfo_Write
+SR_ShardManager	0x41b7f0	sShardInfo_Write	sShardInfo::Write
 SR_ShardManager	0x41b9b0	MeterRateConfig_GetStatic	MeterRateConfig_GetStatic
 SR_ShardManager	0x41bfd0	sShardInfo_ctor	sShardInfo::sShardInfo
 SR_ShardManager	0x41c0b0	Util_StrCmpNoCase	Util_StrCmpNoCase
@@ -5656,7 +5656,7 @@ SR_GameServer	0x4039d0	sub_4039D0	GetSingleton_CGameWorldMgr
 SR_GameServer	0x4039f0	sub_4039F0	GetSingleton_CMap
 SR_GameServer	0x403b50	sub_403B50	GetSingleton_CSiegeFortressMgr
 SR_GameServer	0x403b70	sub_403B70	GetSingleton_CServerEventMiddleman
-SR_GameServer	0x404880	sub_404880	sShardInfo_Read
+SR_GameServer	0x404880	sub_404880	sShardInfo::Read
 SR_GameServer	0x404ca0	sub_404CA0	GetSingleton_CGameReferenceData
 SR_GameServer	0x404cc0	sub_404CC0	MapFindValue
 SR_GameServer	0x405270	sub_405270	Vec3_Length
@@ -5697,7 +5697,7 @@ SR_GameServer	0x407ee0	sub_407EE0	CPCClientConfig::OnSetOptions
 SR_GameServer	0x408070	sub_408070	CPCClientConfig::ResetQuickSlots
 SR_GameServer	0x408120	sub_408120	CPCClientConfig::ReleaseRecords
 SR_GameServer	0x4082b0	sub_4082B0	CPCClientConfig::CollectUpdates
-SR_GameServer	0x408330	sub_408330	ClientConfig_AppendUpdate
+SR_GameServer	0x408330	sub_408330	CPCClientConfig::AppendUpdate
 SR_GameServer	0x4084b0	sub_4084B0	CPCClientConfig::SetQuickSlot
 SR_GameServer	0x409bd0	CCmdDispatcher::ctor	CCmdDispatcher::CCmdDispatcher
 SR_GameServer	0x409c50	CCmdDispatcher::vf00	CCmdDispatcher::~CCmdDispatcher
@@ -5869,8 +5869,8 @@ SR_GameServer	0x41a900	sub_41A900	GAME_GATE::GAME_GATE
 SR_GameServer	0x41a970	sub_41A970	GAME_GATE::~GAME_GATE
 SR_GameServer	0x41a9c0	sub_41A9C0	GameMsg_BCE6_TempleTeleport
 SR_GameServer	0x41af40	MainTimer_BroadcastGuildWarState	CGame::OnTimer_GuildWar
-SR_GameServer	0x41af60	sub_41AF60	GameGate_ReadEnterGate
-SR_GameServer	0x41b0c0	sub_41B0C0	GameGate_ReadLeaveGate
+SR_GameServer	0x41af60	sub_41AF60	GAME_POINT::ReadEnterGate
+SR_GameServer	0x41b0c0	sub_41B0C0	GAME_POINT::ReadLeaveGate
 SR_GameServer	0x41b220	sub_41B220	GameMsg_3CE8_GameWorldRemainTime
 SR_GameServer	0x41b320	sub_41B320	GameMsg_34FE_ScheduleNotify
 SR_GameServer	0x41b330	sub_41B330	CGame::FindObjectByCodeName
@@ -5911,7 +5911,7 @@ SR_GameServer	0x4257e0	sub_4257E0	CReferenceData::FindWorldRef
 SR_GameServer	0x425cd0	sub_425CD0	CReferenceData::Find0D0
 SR_GameServer	0x425e10	sub_425E10	CReferenceData::GetWorldRefID
 SR_GameServer	0x425e30	sub_425E30	CReferenceData::FindWorld
-SR_GameServer	0x426410	sub_426410	ShardInfo_IsBattleArenaEnabled
+SR_GameServer	0x426410	sub_426410	sShardInfo::IsBattleArenaEnabled
 SR_GameServer	0x426440	CharData::vf01	CharData::Clear
 SR_GameServer	0x426570	CharData::dtor	CharData::~CharData
 SR_GameServer	0x426690	sub_426690	CharData::CharData
@@ -6282,8 +6282,8 @@ SR_GameServer	0x459cf0	sub_459CF0	GItem_SumBindingOptionValues2
 SR_GameServer	0x459d30	sub_459D30	GItem_GetMagParamNum
 SR_GameServer	0x459d60	sub_459D60	GItem_HasID64
 SR_GameServer	0x459d80	sub_459D80	GItem_GetMaxStack
-SR_GameServer	0x459db0	sub_459DB0	PackageOrder_GetStockQuantity
-SR_GameServer	0x459e00	sub_459E00	PackageOrder_GetValue
+SR_GameServer	0x459db0	sub_459DB0	CPackageItem::GetStockShopGroupID
+SR_GameServer	0x459e00	sub_459E00	CPackageItem::GetRefID
 SR_GameServer	0x459e40	AQ_StorageUpdater::vf03	AQ_StorageUpdater::ReturnToPool
 SR_GameServer	0x459e60	AQ_StorageUpdater::vf02	AQ_StorageUpdater::ReleaseId
 SR_GameServer	0x459ee0	AQ_StorageUpdater::vf09	AQ_StorageUpdater::OnPost
@@ -6800,7 +6800,7 @@ SR_GameServer	0x486910	sub_486910	GOBJ_SPAWN_INFO::Assign
 SR_GameServer	0x4869b0	sub_4869B0	GOBJ_SPAWN_INFO::Reset
 SR_GameServer	0x486a10	sub_486A10	GOBJ_SPAWN_INFO::Check
 SR_GameServer	0x486a40	sub_486A40	GOBJ_SPAWN_INFO::GetTarget
-SR_GameServer	0x486ac0	sub_486AC0	GObjSpawnInfo_Write
+SR_GameServer	0x486ac0	sub_486AC0	GOBJ_SPAWN_INFO::Write
 SR_GameServer	0x486db0	sub_486DB0	GObj_IsInRange
 SR_GameServer	0x486ea0	CGObj::vf195	CGObj::IsChinsTombMonster
 SR_GameServer	0x487c80	sub_487C80	GObj_WritePosition
@@ -7294,7 +7294,7 @@ SR_GameServer	0x4ad270	sub_4AD270	CGCharAutoCommandActor::SendResult
 SR_GameServer	0x4ad300	sub_4AD300	CGCharAutoCommandActor::OnMotionChange
 SR_GameServer	0x4ad320	sub_4AD320	CGCharAutoCommandActor::Stop
 SR_GameServer	0x4ad390	sub_4AD390	CGCharAutoCommandActor::EndFirst
-SR_GameServer	0x4ad3e0	sub_4AD3E0	AutoCmd_GetDistance
+SR_GameServer	0x4ad3e0	sub_4AD3E0	CGCharAutoCommandActor::GetDistanceTo
 SR_GameServer	0x4ad4a0	sub_4AD4A0	CGCharAutoCommandActor::IsInRange
 SR_GameServer	0x4ad630	sub_4AD630	CGCharAutoCommandActor::Push
 SR_GameServer	0x4ad780	sub_4AD780	CGCharAutoCommandActor::StopNavigator
@@ -7335,11 +7335,11 @@ SR_GameServer	0x4b16a0	sub_4B16A0	GObjChar_ReadChatText
 SR_GameServer	0x4b1750	CGObjChar::vf382	CGObjChar::OnChatRequest
 SR_GameServer	0x4b21b0	CGObjChar::vf383	CGObjChar::OnSkillRequest
 SR_GameServer	0x4b21e0	CGObjChar::vf385	CGObjChar::OnAutoCommandRequest
-SR_GameServer	0x4b2450	sub_4B2450	InventoryOp_MoveItem
+SR_GameServer	0x4b2450	sub_4B2450	CGStorage::MoveItemInside
 SR_GameServer	0x4b26c0	sub_4B26C0	GObjPC_FindStackSlotByCodeName
 SR_GameServer	0x4b2890	sub_4B2890	GObjPC_FindSlotForItem
-SR_GameServer	0x4b29a0	sub_4B29A0	InventoryOp_PickItem
-SR_GameServer	0x4b2ab0	sub_4B2AB0	InventoryOp_DropItem
+SR_GameServer	0x4b29a0	sub_4B29A0	CGObjPC::PickItemIntoInventory
+SR_GameServer	0x4b2ab0	sub_4B2AB0	CGObjPC::DropInventoryItem
 SR_GameServer	0x4b2c50	sub_4B2C50	CParamElementCategory::Create
 SR_GameServer	0x4b2c60	sub_4B2C60	CParamElementCategory::Destroy
 SR_GameServer	0x4b2c80	CParamElementCategory::vf00	CParamElementCategory::Release
@@ -7484,7 +7484,7 @@ SR_GameServer	0x4bbe60	CGAvatarInventoryOP::vf43	CGAvatarInventoryOP::UpdateRent
 SR_GameServer	0x4bbf20	CGChestOP::vf44	CGChestOP::Release
 SR_GameServer	0x4bbf50	CGChestOP::vf39	CGChestOP::AttachLinkedStorageToItem
 SR_GameServer	0x4bc040	CGGuildChestOP::vf44	CGGuildChestOP::Release
-SR_GameServer	0x4bc070	sub_4BC070	GStorageOP_CanStoreNonSpecialty
+SR_GameServer	0x4bc070	sub_4BC070	CGStorageOP::CanStoreNonSpecialty
 SR_GameServer	0x4bc090	CGMagicCubeStorageOP::vf44	CGMagicCubeStorageOP::Release
 SR_GameServer	0x4bc0c0	CGMagicCubeStorageOP::vf41	CGMagicCubeStorageOP::GetLatestAvailableSlot
 SR_GameServer	0x4bc150	CGMagicCubeStorageOP::vf38	CGMagicCubeStorageOP::PushItem
@@ -7576,7 +7576,7 @@ SR_GameServer	0x4c7da0	sub_4C7DA0	CGObjNPCNPC::OnAvatarStorageRequest
 SR_GameServer	0x4c7e20	sub_4C7E20	CGObjNPCNPC::OnGachaRequest
 SR_GameServer	0x4c8130	sub_4C8130	CGObjNPCNPC::OnInteraction18Request
 SR_GameServer	0x4c8180	sub_4C8180	CGObjNPCNPC::OnStorageLoaded
-SR_GameServer	0x4c81d0	sub_4C81D0	NPCQuot_GetRefPriceOf
+SR_GameServer	0x4c81d0	sub_4C81D0	CGObjNPCNPC::GetRefPriceOf
 SR_GameServer	0x4c81f0	sub_4C81F0	CGObjNPCNPC::IsShopItem
 SR_GameServer	0x4c8220	sub_4C8220	CGObjNPCNPC::LoadQuotations
 SR_GameServer	0x4c8810	sub_4C8810	CGObjNPCNPC::UpdateQuotationPrice
@@ -7643,7 +7643,7 @@ SR_GameServer	0x4cee20	CGObjSiegeStruct::vf213	CGObjSiegeStruct::FreeToPool
 SR_GameServer	0x4cee80	CGObjSiegeStruct::ctor	CGObjSiegeStruct::CGObjSiegeStruct
 SR_GameServer	0x4ceef0	sub_4CEEF0	CGObjSiegeStruct::~CGObjSiegeStruct
 SR_GameServer	0x4cef60	CGObjSiegeStruct::vf212	CGObjSiegeStruct::Initialize
-SR_GameServer	0x4cefe0	sub_4CEFE0	GObjSiege_LoadRefParams
+SR_GameServer	0x4cefe0	sub_4CEFE0	CGObjNPC::LoadSiegeRefParams
 SR_GameServer	0x4cf540	CGObjSiegeStruct::vf294	CGObjSiegeStruct::WriteToStream
 SR_GameServer	0x4cf860	CGObjSiegeStruct::vf404	CGObjSiegeStruct::SetState
 SR_GameServer	0x4cf9a0	CGObjSiegeStruct::vf410	CGObjSiegeStruct::SendState
@@ -7792,7 +7792,7 @@ SR_GameServer	0x4da630	sub_4DA630	CGObjCOS_Captured::s_Pool
 SR_GameServer	0x4da860	sub_4DA860	CGObjCOS_Follower::s_Pool
 SR_GameServer	0x4daa90	sub_4DAA90	CGObjCOS_Assaulter::s_Pool
 SR_GameServer	0x4dd590	sub_4DD590	TypeID_Is1_2_3_8
-SR_GameServer	0x4dd5d0	sub_4DD5D0	Map20_HasLowerBound
+SR_GameServer	0x4dd5d0	sub_4DD5D0	CGObjRelationMgr::HasObserver
 SR_GameServer	0x4dd620	sub_4DD620	CTimedJobManager::FindThpCharParamJob
 SR_GameServer	0x4dd6b0	sub_4DD6B0	PC_TRANSFORM::Write
 SR_GameServer	0x4dd770	sub_4DD770	GItem_GetRefParamDesc
@@ -7818,14 +7818,14 @@ SR_GameServer	0x4ddd10	CGObjPC::vf143	CGObjPC::QB_ForceBlockOperation
 SR_GameServer	0x4ddd20	CGObjPC::vf144	CGObjPC::QB_ReleaseBlockedJob
 SR_GameServer	0x4ddd30	CGObjPC::vf145	CGObjPC::QB_IsBlocked
 SR_GameServer	0x4ddd50	CGObjPC::vf374	CGObjPC::vf374
-SR_GameServer	0x4dddc0	sub_4DDDC0	Vector3C_Size
-SR_GameServer	0x4ddde0	sub_4DDDE0	Map14_GetAtLowerBound
+SR_GameServer	0x4dddc0	sub_4DDDC0	TrainingCampMember::m_vecBuff.size (inlined)
+SR_GameServer	0x4ddde0	sub_4DDDE0	CTrainingCampManager::FindCampByID
 SR_GameServer	0x4dde40	sub_4DDE40	Game_AddPCName2
 SR_GameServer	0x4ddfc0	sub_4DDFC0	Game_RemovePCName2
 SR_GameServer	0x4de0a0	sub_4DE0A0	PackBytes3Dword
-SR_GameServer	0x4de0f0	sub_4DE0F0	ShopGoods_IsSingleScrap
-SR_GameServer	0x4de120	sub_4DE120	ShopStock_SetQuantity
-SR_GameServer	0x4de170	sub_4DE170	ShopGoods_ClampBuyCount
+SR_GameServer	0x4de0f0	sub_4DE0F0	CPackageItem::IsSingleScrap
+SR_GameServer	0x4de120	sub_4DE120	CPackageItem::SetStockQuantity
+SR_GameServer	0x4de170	sub_4DE170	CPackageItem::ClampBuyCount
 SR_GameServer	0x4de250	CGObjPC::GetRuntimeClass	CGObjPC::GetRuntimeClass
 SR_GameServer	0x4de260	sub_4DE260	GObjPool_NewPC
 SR_GameServer	0x4de2a0	CGObjPC::vf213	CGObjPC::FreeToPool
@@ -7899,7 +7899,7 @@ SR_GameServer	0x4e2ec0	CGObjPC::vf215	CGObjPC::PostInitialize
 SR_GameServer	0x4e30d0	sub_4E30D0	GObjPC_UpdateExpRates
 SR_GameServer	0x4e3200	CGObjPC::vf346	CGObjPC::LoadRefParams
 SR_GameServer	0x4e3760	sub_4E3760	CGItem::ApplyEquipToOwner
-SR_GameServer	0x4e3860	RemoveParamKeeperItemEntry_2	RemoveParamKeeperItemEntry_2
+SR_GameServer	0x4e3860	RemoveParamKeeperItemEntry_2	CGObjPC::RemoveItemParamEntries
 SR_GameServer	0x4e3bb0	sub_4E3BB0	GObjPC_PrepareEnterWorld
 SR_GameServer	0x4e3eb0	sub_4E3EB0	GObjPC_SendEnterWorldData
 SR_GameServer	0x4e3f30	CGObjPC::vf313	CGObjPC::SendVitalChange
@@ -7961,7 +7961,7 @@ SR_GameServer	0x4e7100	CGObjPC::vf312	GObjPC_OffsetItemDurability
 SR_GameServer	0x4e7210	sub_4E7210	GObjPC_ApplyRepair
 SR_GameServer	0x4e7250	sub_4E7250	GObjPC_SendError
 SR_GameServer	0x4e72a0	sub_4E72A0	GObjPC_FindInteractionNPC
-SR_GameServer	0x4e7310	sub_4E7310	Trs_Start
+SR_GameServer	0x4e7310	sub_4E7310	transaction::Start
 SR_GameServer	0x4e7350	sub_4E7350	GameDBJob_Post
 SR_GameServer	0x4e73d0	sub_4E73D0	GObjPC_OnQuerySucceeded
 SR_GameServer	0x4e8f20	CGObjPC::vf329	CGObjPC::vf329
@@ -7973,7 +7973,7 @@ SR_GameServer	0x4e9ae0	sub_4E9AE0	GObjPC_ApplyUpdatePrice
 SR_GameServer	0x4e9c40	sub_4E9C40	GObjPC_OnEquipMoved
 SR_GameServer	0x4ea050	sub_4EA050	GObjPC_CanStartTrade
 SR_GameServer	0x4ea0a0	sub_4EA0A0	GObjPC_SetTradeID
-SR_GameServer	0x4ea0d0	sub_4EA0D0	Trs_PostWaitResponse
+SR_GameServer	0x4ea0d0	sub_4EA0D0	trs_wait_response::Post
 SR_GameServer	0x4ea200	sub_4EA200	GObjPC_GetPartyFlags
 SR_GameServer	0x4ea230	sub_4EA230	GObjPC_GetPartyMemberCount
 SR_GameServer	0x4ea260	sub_4EA260	GObjPC_SetParty
@@ -8184,18 +8184,18 @@ SR_GameServer	0x4f2b50	sub_4F2B50	GObjPC_OnTeleportRequest
 SR_GameServer	0x4f37f0	sub_4F37F0	GAMEWORLD_CREATE_REQUEST::GAMEWORLD_CREATE_REQUEST
 SR_GameServer	0x4f3850	sub_4F3850	GAMEWORLD_CREATE_REQUEST::~GAMEWORLD_CREATE_REQUEST
 SR_GameServer	0x4f76e0	sub_4F76E0	STORAGE_UPDATE::Write
-SR_GameServer	0x4f8240	sub_4F8240	Msg_WriteWordByteByte
+SR_GameServer	0x4f8240	sub_4F8240	CGameTime::WriteToMsg
 SR_GameServer	0x4f8820	sub_4F8820	TypeID_Is4_1_1_1
 SR_GameServer	0x4f8860	sub_4F8860	SystemTime_Pack
 SR_GameServer	0x4f88d0	sub_4F88D0	Vector3C_Front
 SR_GameServer	0x4f89f0	sub_4F89F0	DwordPtrMap_Find
 SR_GameServer	0x4f8a50	sub_4F8A50	CReferenceData::FindRentItem
-SR_GameServer	0x4f8e90	sub_4F8E90	ItemOptionBlock_Reset
+SR_GameServer	0x4f8e90	sub_4F8E90	ITEM_OPTION_BLOCK::Reset
 SR_GameServer	0x4f8ff0	sub_4F8FF0	InstanceItem_CopyColumns
 SR_GameServer	0x4f9380	sub_4F9380	CReferenceData::FindQuestID
 SR_GameServer	0x4f9820	sub_4F9820	Timestamp_GetSpanToNow
 SR_GameServer	0x4f9850	sub_4F9850	InstancePC_SetPosition
-SR_GameServer	0x4f9980	sub_4F9980	Record_Sub4F9980
+SR_GameServer	0x4f9980	sub_4F9980	CGObj::PassTextToRecord (inlined: NickName16)
 SR_GameServer	0x4f9a30	sub_4F9A30	CPublisher::AddObserver
 SR_GameServer	0x4f9a90	sub_4F9A90	CGObjRelation::Observe
 SR_GameServer	0x4f9ad0	sub_4F9AD0	COSData::New
@@ -8858,7 +8858,7 @@ SR_GameServer	0x53d590	sub_53D590	CAITimeManager::Reset
 SR_GameServer	0x53d600	sub_53D600	CAITimeManager::SetTimer
 SR_GameServer	0x53d6e0	sub_53D6E0	CAITimeManager::CheckTimer
 SR_GameServer	0x53d360	sub_53D360	AI::CAIMsg::Read
-SR_GameServer	0x53d7a0	sub_53D7A0	AI_GetDistance
+SR_GameServer	0x53d7a0	sub_53D7A0	CGObj::GetPlaceDistance
 SR_GameServer	0x53d840	AI::CTactics::vf09	AI::CTactics::Slot09
 SR_GameServer	0x53d850	AI::CTactics::vf22	AI::CTactics::SetID
 SR_GameServer	0x53d860	sub_53D860	AI::CTactics::CheckPositionTimer
@@ -8929,7 +8929,7 @@ SR_GameServer	0x540500	sub_540500	AI::CTactics::OnMsg4
 SR_GameServer	0x540580	sub_540580	AI::CTactics::CollectNearMonsters
 SR_GameServer	0x5405b0	sub_5405B0	AI::CTactics::ScanCells
 SR_GameServer	0x540860	sub_540860	AI::CTactics::CollectNearestMonsters
-SR_GameServer	0x540b90	sub_540B90	AI_IsObjKind
+SR_GameServer	0x540b90	sub_540B90	CGObj::IsObjKind
 SR_GameServer	0x540c40	sub_540C40	AI::CTactics::GetSquadMax
 SR_GameServer	0x540c50	sub_540C50	AI::CTactics::JoinTargetSquad
 SR_GameServer	0x540cb0	sub_540CB0	AI::CTactics::LeaveSquad
@@ -9212,7 +9212,7 @@ SR_GameServer	0x55ddd0	sub_55DDD0	AI::CSquad::~CSquad
 SR_GameServer	0x55de20	sub_55DE20	AI::CSquad::Init
 SR_GameServer	0x55de60	sub_55DE60	AI::CSquad::Leave
 SR_GameServer	0x55df10	sub_55DF10	AI::CSquad::TakePlace
-SR_GameServer	0x55e090	sub_55E090	AI_GetSquadPlace
+SR_GameServer	0x55e090	sub_55E090	AI::CTactics::GetSquadPlace
 SR_GameServer	0x55e3b0	sub_55E3B0	AI_GetDirectionSlot
 SR_GameServer	0x55e440	sub_55E440	AI::CAIHive::CAIHive
 SR_GameServer	0x55e530	AI::CAIHive::dtor	AI::CAIHive::~CAIHive
@@ -9414,8 +9414,8 @@ SR_GameServer	0x5721d0	sub_5721D0	CGObjPC_QuestManager::GetInsDungeonInfo
 SR_GameServer	0x572230	sub_572230	CGObjPC_QuestManager::SetEventResultInfo
 SR_GameServer	0x5722d0	sub_5722D0	CGObjPC_QuestManager::GetEventResultInfo
 SR_GameServer	0x572340	sub_572340	QuestManager_Sub572340
-SR_GameServer	0x578140	sub_578140	QuestData_WriteToStream
-SR_GameServer	0x5785e0	sub_5785E0	QuestData_WriteToMsg
+SR_GameServer	0x578140	sub_578140	sQuestManagerData::WriteToStream
+SR_GameServer	0x5785e0	sub_5785E0	sQuestManagerData::WriteToMsg
 SR_GameServer	0x579690	sub_579690	sSpot::New
 SR_GameServer	0x5796a0	sub_5796A0	sSpot::Delete
 SR_GameServer	0x5796c0	sSpot::vf00	sSpot::Release
@@ -9806,7 +9806,7 @@ SR_GameServer	0x5cd220	sub_5CD220	GuildManager_LogCrestUnregisterFailed
 SR_GameServer	0x5cd260	sub_5CD260	WaitResponse_SendFailure<0xB258>
 SR_GameServer	0x5cd2d0	sub_5CD2D0	WaitResponse_SendFailure<0xB259>
 SR_GameServer	0x5cd340	sub_5CD340	WaitResponse_SendFailure<0xB0FF>
-SR_GameServer	0x5cfd30	sub_5CFD30	GuildWarRecord_WriteToMsg
+SR_GameServer	0x5cfd30	sub_5CFD30	CInstanceGuildWar::WriteToMsg
 SR_GameServer	0x5cffb0	GuildMember_GetSiegeAuthority_wrap	GuildMember_IsSiegeCommander
 SR_GameServer	0x5cffc0	GuildMember_GetSiegeAuthority_wrap_2	GuildMember::IsSiegeDeputy
 SR_GameServer	0x5cffd0	GuildMember_GetSiegeAuthority_wrap_3	GuildMember_IsSiegeAuthority4
@@ -9814,7 +9814,7 @@ SR_GameServer	0x5d0cf0	sub_5D0CF0	Guild_FindMemberByName
 SR_GameServer	0x5d0e00	sub_5D0E00	Guild_GetMercenaryAttrCost
 SR_GameServer	0x5d0e80	sub_5D0E80	Guild_GetLevel
 SR_GameServer	0x5d0e90	sub_5D0E90	Guild_GetAllianceID
-SR_GameServer	0x5d6090	sub_5D6090	GuildGPHistory_WriteToMsgShort
+SR_GameServer	0x5d6090	sub_5D6090	CInstanceGPHistory::WriteToMsgShort
 SR_GameServer	0x5db020	sub_5DB020	Friend::Friend
 SR_GameServer	0x5db050	sub_5DB050	Memo::Memo
 SR_GameServer	0x5db120	sub_5DB120	Memo::Alloc
@@ -10183,15 +10183,15 @@ SR_GameServer	0x5ca850	sub_5CA850	CGuildManager::OnAllianceChanged
 SR_GameServer	0x5ca1b0	sub_5CA1B0	CGuildManager::OnGuildDisbanded
 SR_GameServer	0x5c5600	sub_5C5600	CGuild::SetMercenaryAttr
 SR_GameServer	0x5cc590	sub_5CC590	CGuildManager::OnMercenaryAttrChanged
-SR_GameServer	0x5cf600	sub_5CF600	GuildGPHistory_ReadFromMsg
+SR_GameServer	0x5cf600	sub_5CF600	CInstanceGPHistory::ReadFromMsg
 SR_GameServer	0x5cc7a0	sub_5CC7A0	CGuildManager::OnGPHistoryAdded
 SR_GameServer	0x5cf8e0	sub_5CF8E0	PackedDateTime_ToTimestamp
-SR_GameServer	0x5cf7d0	sub_5CF7D0	GuildWarRecord_ReadFromMsg
+SR_GameServer	0x5cf7d0	sub_5CF7D0	CInstanceGuildWar::ReadFromMsg
 SR_GameServer	0x5cade0	sub_5CADE0	CGuildManager::OnGuildWarBegun
-SR_GameServer	0x5cf940	sub_5CF940	GuildMemberRecord_ReadFromMsg
+SR_GameServer	0x5cf940	sub_5CF940	CInstanceGuildMember::ReadFromMsg
 SR_GameServer	0x5ca3f0	sub_5CA3F0	CGuildManager::OnMemberJoined
 SR_GameServer	0x5c52e0	sub_5C52E0	CGuild::SetMemberName
-SR_GameServer	0x5cfc20	sub_5CFC20	GuildRecord_ReadFromMsg
+SR_GameServer	0x5cfc20	sub_5CFC20	CInstanceGuild::ReadFromMsg
 SR_GameServer	0x5c3c90	sub_5C3C90	CGuild::OnInfoChanged
 SR_GameServer	0x5ca4b0	sub_5CA4B0	CGuildManager::OnInfoChanged
 SR_GameServer	0x5c3b50	sub_5C3B50	CGuild::OnMemberValueChanged
@@ -10278,8 +10278,8 @@ SR_GameServer	0x6622f0	sub_6622F0	CBattleArenaInfo::SetKind
 SR_GameServer	0x662300	sub_662300	CBattleArenaInfo::SetWorld
 SR_GameServer	0x6627e0	sub_6627E0	CBattleArenaInfo::SetTeamAndInitialize
 SR_GameServer	0x667620	sub_667620	CBattleArenaManager::ResetSlot
-SR_GameServer	0x669270	sub_669270	BattleArena_SendNotify
-SR_GameServer	0x6692d0	sub_6692D0	BattleArena_SendNotify2
+SR_GameServer	0x669270	sub_669270	CBattleArenaInfo::SendNotify
+SR_GameServer	0x6692d0	sub_6692D0	CBattleArenaInfo::SendNotify2
 SR_GameServer	0x61e5a0	sub_61E5A0	CSiegeFortress::IsOnThisServer
 SR_GameServer	0x61e970	sub_61E970	CSiegeFortress::SetTaxRatio
 SR_GameServer	0x61fa00	sub_61FA00	CSiegeFortress::PostQuery7
@@ -10336,7 +10336,7 @@ SR_GameServer	0x5cbdd0	sub_5CBDD0	CGuildManager::OnMemberNameUpdated
 SR_GameServer	0x5cc070	sub_5CC070	CGuildManager::OnMemberCharRenamed
 SR_GameServer	0x5d7620	sub_5D7620	Messenger_RequestAddFriend
 SR_GameServer	0x5e0c80	sub_5E0C80	CTrainingCampManager::OnMemberNameUpdated
-SR_GameServer	0x865d50	sub_865D50	ShopStock_ReduceQuantity
+SR_GameServer	0x865d50	sub_865D50	CPackageItem::ReduceStockQuantity
 SR_GameServer	0x5ec640	j_STL_vector_Xran_128	CGameWorld::GetLayer
 SR_GameServer	0x5e3a00	j_STL_vector_Xran_85	TrainingCampMember::GetSaveUpBuff
 SR_GameServer	0x616e50	j_STL_vector_Xran_74_2	CGPackageItem::GetFirstItem
@@ -13991,7 +13991,7 @@ SR_GameServer	0x8b96a0	QNO_EU_IVY_1::OnAbortQuest::vf01	QNO_EU_IVY_1::OnAbortQue
 SR_GameServer	0x8bbbe0	sub_8BBBE0	QNO_EU_IVY_3::OnTimer::Handle
 SR_GameServer	0x402bf0	CMainProcess_GetServerBodyField13	CMainProcess::GetBodySession
 SR_GameServer	0x5bc1c0	Party_IsCompatibleType	CParty::IsCompatibleType
-SR_GameServer	0x5cf790	GuildWarRecord::SetSlotValue	GuildWarRecord_SetPointGain
+SR_GameServer	0x5cf790	GuildWarRecord::SetSlotValue	CInstanceGuildWar::SetPointGain
 SR_GameServer	0x5cffe0	CGuildMember::GetSiegeAuthority	GuildMember::GetSiegeAuthority
 SR_GameServer	0x5d0000	CGuildMember::SetSiegeAuthority	GuildMember::SetSiegeAuthority
 SR_GameServer	0x5d12b0	Guild_GetMemberSiegeAuthority	CGuildCommon::GetMemberSiegeAuthority

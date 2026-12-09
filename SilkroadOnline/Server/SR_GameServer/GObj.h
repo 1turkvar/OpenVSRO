@@ -58,6 +58,12 @@ struct GAME_POINT
     // kind -1, the rest 0 (the WORDs 1, 1 written at +8 are overwritten by the DWORD 0; w0E is
     // left as it is).
     void InitTarget();                                                      // 0x411290
+    // sub_41AF60 / sub_41B0C0 (target in eax, world reference in edx, gate in ecx; Game.cpp):
+    // the ENTER_ / LEAVE_ gate parameters of the world reference (+0x34): the region and the
+    // position of this gate and of its target. FALSE without the reference or at the first
+    // missing parameter.
+    BOOL ReadEnterGate(GAME_POINT* pTarget, const BYTE* pWorldRef);
+    BOOL ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef);
 };
 
 C_ASSERT(sizeof(GAME_POINT) == 0x1C);
@@ -173,13 +179,6 @@ C_ASSERT(FIELD_OFFSET(GOBJ_SPAWN_INFO, x) == 0x2C);
 
 C_ASSERT(sizeof(GOBJ_SPAWN_INFO) == 0x4C);
 
-// sub_41AF60 / sub_41B0C0 (target in eax, world reference in edx, gate in ecx): the ENTER_ /
-// LEAVE_ gate parameters of the world reference (+0x34): the region and the position of the
-// gate and of its target. FALSE without the reference or at the first missing parameter.
-BOOL GameGate_ReadEnterGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate);
-
-BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POINT* pGate);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) and the instance part (0xD6A9A8)
 
@@ -251,6 +250,17 @@ struct GOBJ_POSITION
 // NavMesh_new (cell, mesh object, region, position), under the server's name.
 struct GOBJ_PLACE : public NavPlace
 {
+    // The places the AI states and AI::CTactics keep are cleared field by field in the
+    // constructors (all but w0A, which keeps what the memory held).
+    void Clear()
+    {
+        z = 0.0f;
+        y = 0.0f;
+        dw00 = 0;
+        x = 0.0f;
+        dw04 = 0;
+        wRegionID = 0;
+    }
 };
 
 C_ASSERT(sizeof(GOBJ_PLACE) == 0x18);
@@ -803,6 +813,13 @@ public:
     // Former free functions (R4b2, CGObj placeholders): the address of each body,
     // "rewrite helper" where the original has no function of its own.
     GOBJ_PLACE& GetPlace();                                 // rewrite helper
+    // sub_53D7A0 (this in eax, pTo in ecx; AITactics.cpp): the distance of two objects across
+    // their regions (their places through the virtual getters).
+    float GetPlaceDistance(CGObj* pTo);
+    // sub_540B90 (this in esi, mask pushed; AITactics.cpp): TRUE when the object is of a kind of
+    // the mask (1 a player, 2 a monster, 4 a COS, 8 an item, 0x10 a siege object of type 1, 4
+    // or 3).
+    bool IsObjKind(BYTE byMask);
 };
 
 C_ASSERT(FIELD_OFFSET(CGObj, m_dwGameID) == 0x08);

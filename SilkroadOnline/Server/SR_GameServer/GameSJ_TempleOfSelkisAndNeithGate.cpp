@@ -555,7 +555,7 @@ namespace
 BOOL TempleGate_ReadPair(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pWorldRef,
                          DWORD dwTemplateKey, DWORD dwInstanceKey)
 {
-    if (!GameGate_ReadEnterGate(&pTargets[0], pWorldRef, &pGates[0].point))
+    if (!pGates[0].point.ReadEnterGate(&pTargets[0], pWorldRef))
     {
         BSAssertFail();
         return FALSE;
@@ -564,7 +564,7 @@ BOOL TempleGate_ReadPair(GAME_GATE* pGates, GAME_POINT* pTargets, const BYTE* pW
     pTargets[0].dw00 = 2;
     pTargets[0].dw08 = dwInstanceKey;
     pGates[0].info.vecPoint.push_back(pTargets[0]);
-    if (!GameGate_ReadLeaveGate(&pTargets[1], pWorldRef, &pGates[1].point))
+    if (!pGates[1].point.ReadLeaveGate(&pTargets[1], pWorldRef))
     {
         BSAssertFail();
         return FALSE;

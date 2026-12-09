@@ -153,6 +153,12 @@ public:
     DWORD                   m_dw58;             // +58
     DWORD                   m_dwPlayStarted;    // +5C the shard manager knows the play began
     void GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg);  // 0x669070
+    // sub_669270 (player in esi, value pushed; the arena code; BattleArenaInfoFlag.cpp): 0x34D2
+    // {0xFF, value} to the player; nothing without one.
+    static void SendNotify(CGObj* pPC, BYTE byValue);
+    // sub_6692D0 (player in edi, two values pushed; sub_667B40; BattleArenaInfoFlag.cpp): 0x34D2
+    // {0xFF, 0, value 1, value 2} to the player; nothing without one.
+    static void SendNotify2(CGObj* pPC, BYTE byValue1, BYTE byValue2);
 };
 
 C_ASSERT(FIELD_OFFSET(CBattleArenaInfo, m_mapTeamByJID) == 0x10);

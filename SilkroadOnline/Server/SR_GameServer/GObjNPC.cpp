@@ -277,7 +277,7 @@ void CGObjNPC::RegenerateHPMP()
 
 // sub_4C48D0 / sub_4C4940: one body each for CGObjNPC and CGObjPC (slots 169 / 170 of both
 // vftables; the linker folded the identical code).
-static BOOL ChattingByProxy_Body(CGObjChar* pChar, DWORD dwText)
+BOOL CGObjChar::SendProxyChat(DWORD dwText)
 {
     const std::string* pText = (const std::string*)dwText;
     if (pText->size())
@@ -285,15 +285,15 @@ static BOOL ChattingByProxy_Body(CGObjChar* pChar, DWORD dwText)
         CMsg* pMsg = GameMsg_Alloc(0x3026);                             // sub_430A00
         BYTE byKind = 13;
         pMsg->WriteBytes(&byKind, 1);
-        pMsg->WriteBytes(&pChar->m_dwGameID, 4);
+        pMsg->WriteBytes(&m_dwGameID, 4);
         *pMsg << pText->c_str();
-        CGObj::SendToRegion(pChar, pMsg);                                  // sub_484D90
+        CGObj::SendToRegion(this, pMsg);                                  // sub_484D90
     }
     // The original leaves eax (no caller reads it).
     return 0;
 }
 
-static BOOL ChattingByProxyArg_Body(CGObjChar* pChar, DWORD dwText, DWORD dwArgs)
+BOOL CGObjChar::SendProxyChatArgs(DWORD dwText, DWORD dwArgs)
 {
     const std::string* pText = (const std::string*)dwText;
     const std::vector<GOBJ_PROXY_CHAT_ARG>& vecArg =
@@ -304,7 +304,7 @@ static BOOL ChattingByProxyArg_Body(CGObjChar* pChar, DWORD dwText, DWORD dwArgs
     CMsg* pMsg = GameMsg_Alloc(0x3026);
     BYTE byValue = 15;
     pMsg->WriteBytes(&byValue, 1);
-    pMsg->WriteBytes(&pChar->m_dwGameID, 4);
+    pMsg->WriteBytes(&m_dwGameID, 4);
     *pMsg << pText->c_str();
     byValue = (BYTE)vecArg.size();
     pMsg->WriteBytes(&byValue, 1);
@@ -357,29 +357,29 @@ static BOOL ChattingByProxyArg_Body(CGObjChar* pChar, DWORD dwText, DWORD dwArgs
             return 0;
         }
     }
-    CGObj::SendToRegion(pChar, pMsg);
+    CGObj::SendToRegion(this, pMsg);
     return 0;
 }
 
 BOOL CGObjNPC::ChattingByProxy(DWORD dwText)
 {
-    return ChattingByProxy_Body(this, dwText);
+    return SendProxyChat(dwText);
 }
 
 BOOL CGObjNPC::ChattingByProxyArg(DWORD dwText, DWORD dwArgs)
 {
-    return ChattingByProxyArg_Body(this, dwText, dwArgs);
+    return SendProxyChatArgs(dwText, dwArgs);
 }
 
 // CGObjPC slots 169 / 170: the same bodies (0x4C48D0 / 0x4C4940).
 BOOL CGObjPC::ChattingByProxy(DWORD dwText)
 {
-    return ChattingByProxy_Body(this, dwText);
+    return SendProxyChat(dwText);
 }
 
 BOOL CGObjPC::ChattingByProxyArg(DWORD dwText, DWORD dwArgs)
 {
-    return ChattingByProxyArg_Body(this, dwText, dwArgs);
+    return SendProxyChatArgs(dwText, dwArgs);
 }
 
 void CGObjNPC::OnDeath(DWORD dwArg1)

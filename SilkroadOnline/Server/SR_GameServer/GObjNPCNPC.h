@@ -154,6 +154,9 @@ public:
     void UpdateQuotationStock();
     // sub_4C8F90 (__stdcall; sub_4C8B90): the UPDATE of every changed row (group 2) is posted.
     void SaveQuotations();
+    // sub_4C81D0 (item in ecx, count pushed; sub_4C8D10): the reference price (slot 234) times the
+    // count, sign-extended; 0 without an item.
+    static __int64 GetRefPriceOf(CGItem* pItem, int nCount);
     // sub_4C8D10 (item in eax; NPC, seller, count, two out pointers pushed; sub_6194E0): what the
     // seller gets for nCount of the item, the fortress tax already taken (*pnTax). A specialty
     // gets 75% of its reference price at an NPC with interaction 13, the quotation price at

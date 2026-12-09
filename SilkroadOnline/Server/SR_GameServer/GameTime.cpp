@@ -348,10 +348,9 @@ void GameConfig_LoadRates()
 }
 
 // sub_426410
-int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo)
+BOOL sShardInfo::IsBattleArenaEnabled() const
 {
-    return pInfo->bBattleArenaRandom || pInfo->bBattleArenaParty || pInfo->bBattleArenaGuild ||
-           pInfo->bBattleArenaJob;
+    return bBattleArenaRandom || bBattleArenaParty || bBattleArenaGuild || bBattleArenaJob;
 }
 
 // sub_427630

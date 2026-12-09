@@ -130,7 +130,7 @@ public:
     void OnMotionChange(BYTE byMotion);
     // j_STL_list_Xran_60 (0x4ACC10; CGObjPC::vf360): the first command runs a skill chain.
     BOOL IsChainRunning();
-    // sub_4AEE20 (__stdcall; RemoveParamKeeperItemEntry_2, sub_4E3760): the ranges of the first
+    // sub_4AEE20 (__stdcall; CGObjPC::RemoveItemParamEntries, sub_4E3760): the ranges of the first
     // command again after a parameter change; a navigator on its target gets them.
     void RefreshRange();
 
@@ -179,6 +179,9 @@ public:
     DWORD               m_dwLastUpdate;     // +14 Update runs every 30 ms
     DWORD               m_dwRequestTime;    // +18 GetTickCount() of the last request
     PFN_HANDLER         m_apfnHandler[6];   // +1C kinds 1 .. 5; [5] stays NULL
+    // sub_4AD3E0 (__thiscall on the target; actor pushed): the distance of the owner to the target
+    // (0 and an assert without a target).
+    float GetDistanceTo(CGObj* pTarget);
 };
 
 C_ASSERT(sizeof(CGCharAutoCommandActor::PFN_HANDLER) == 4);
@@ -191,10 +194,6 @@ C_ASSERT(sizeof(CGCharAutoCommandActor) == 0x34);
 
 // ---------------------------------------------------------------------------------------------
 // Helpers of this part used by the others
-
-// sub_4AD3E0 (__thiscall on the target; actor pushed): the distance of the owner to the target
-// (0 and an assert without a target).
-float AutoCmd_GetDistance(CGObj* pTarget, CGCharAutoCommandActor* pActor);
 
 // ---------------------------------------------------------------------------------------------
 // Provided by the skill part (GS60 .. GS65): the skill block of a character (CGObjChar +0xA30),

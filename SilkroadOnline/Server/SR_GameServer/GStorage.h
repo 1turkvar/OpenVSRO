@@ -203,6 +203,16 @@ public:
     void RefreshEquipParamEntry(DWORD dwMode, int nSlots, bool bAvatar);
     void UpdateRentItems(int nSlots);
     BOOL AttachLinkedStorages(PCData* pData, int nFirst);
+    // sub_4B2450 (update in edi, storage pushed; sub_523860, sub_523EC0, sub_5248A0, sub_526F20):
+    // moves the count of the update from slot +3 to slot +4: a move into an empty slot, a split, a
+    // merge into a stack of the same item or a swap (+1 the kind: 0 move, 1 merge, 2 split, 3
+    // swap).
+    WORD MoveItemInside(STORAGE_UPDATE* pUpdate);
+    // The first slot after the equipment (13 for the type 0 inventory, else 0).
+    int GetFirstItemSlot() const
+    {
+        return m_nType != 0 ? 0 : 13;
+    }
 };
 
 C_ASSERT(sizeof(GItemVector) == 0x10);

@@ -118,7 +118,7 @@ public:
     virtual int TakeDamageDefault(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5);
     // 318 GS45 (0x52D8B0)
     virtual int TakeDamageInSiege(int nArg1, int nArg2, int nArg3, int nArg4, int nArg5);
-    // sub_4CEFE0 (GObjSiege_LoadRefParams)
+    // sub_4CEFE0 (CGObjNPC::LoadSiegeRefParams)
     virtual void LoadRefParams(DWORD dwArg1);                               // 346
     virtual int IsEnemyDefault(DWORD dwArg1) { return 1; }                  // 356 (0x677A00)
     virtual int IsEnemyInSiege(DWORD dwArg1);                           // 357 GS45 (0x52CAF0)

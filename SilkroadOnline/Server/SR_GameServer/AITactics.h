@@ -460,6 +460,10 @@ public:
     GOBJ_PLACE      m_Place19C;             // +19C the same
     GOBJ_PLACE      m_HomePlace;            // +1B4 the nest's place or the place of Init
     float           m_fHomeRadius;          // +1CC
+    // sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
+    // of the squad slot around the target (the target's place for a slot below 0). The caller
+    // ignores the 1 it returns.
+    void GetSquadPlace(int nSlot, GOBJ_PLACE* pPlace, CGObjChar* pTarget);
 };
 
 C_ASSERT(sizeof(CTactics::PFN_ACTION) == 4);

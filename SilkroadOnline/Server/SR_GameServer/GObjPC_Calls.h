@@ -47,7 +47,7 @@ struct TrainingCampMember;
 // CGObjPC::Sub4E4410. GS37 / GS38 (included above): sub_4F9820 Timestamp_GetSpanToNow, sub_4F76E0
 // STORAGE_UPDATE::Write, sub_4F8A50 CReferenceData::FindB0CByName (the binding option list of
 // a name), sub_4F89F0 DwordPtrMap_Find (the teleport map +0xB8), sub_4F88D0 Vector3C_Front (the
-// first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ItemOptionBlock_Reset.
+// first link of a teleport), sub_4F8860 SystemTime_Pack, sub_4F8E90 ITEM_OPTION_BLOCK::Reset.
 
 // GS104: sub_6AD800 (list in eax): the items of the list may go onto a stack (CGObjPC::vf139).
 BOOL BindingOptionList_Sub6AD800(void* pList);

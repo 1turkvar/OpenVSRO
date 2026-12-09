@@ -107,12 +107,6 @@ extern float    g_fServerEventSPBonus;          // 0xC8256C (0)
 
 extern DWORD    g_bEnableScheduleJobLogFatal;   // 0xC82570 EnableScheduleJobLogFatal >= 1
 
-// sub_426410 (shard info in eax): TRUE when a battle arena kind (random, party, guild, job) is
-// enabled.
-struct sShardInfo;
-
-int ShardInfo_IsBattleArenaEnabled(const sShardInfo* pInfo);
-
 // The character data a game object is created from (RTTI CharData, vftable 0xAE0830; PCData
 // derives from it): the character record and lists of the records that belong to it (they go
 // back to their tables of the shard database on Release; the slots are those of

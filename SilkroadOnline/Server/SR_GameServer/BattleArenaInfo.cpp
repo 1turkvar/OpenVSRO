@@ -374,5 +374,5 @@ void CBattleArenaInfo::OnMemberResurrect(CGObj* pObj)
     DWORD dwTick = GetTickCount() + 10000;
     m_mapRespawnTick.insert(std::map<DWORD, DWORD>::value_type(pObj->GetJID(), dwTick));
     GetSingleton_CBattleArenaManager();
-    BattleArena_SendNotify(pObj, 0xF1);
+    CBattleArenaInfo::SendNotify(pObj, 0xF1);
 }

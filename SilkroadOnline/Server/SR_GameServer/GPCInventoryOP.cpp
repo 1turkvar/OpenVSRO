@@ -57,7 +57,7 @@ BYTE CGPCInventoryOP::RandomSelectNonEmptySlotForDeathPenalty(CGStorage* pStorag
 // sub_4BC070
 BOOL CGPCInventoryOP::CanStoreThisItem(CGStorage* pStorage, CGItem* pItem)
 {
-    return GStorageOP_CanStoreNonSpecialty(pItem);
+    return CanStoreNonSpecialty(pItem);
 }
 
 // CGPCInventoryOP::vf31 (0x4BB3E0)
@@ -85,7 +85,7 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
             if (pObj->IsBullet() == 1 && i == 7)
                 continue;
             BSAssertFail();
-            GStorageOP_LogIntegrity(
+            LogIntegrity(
                 "Item is neither Equip nor Bullet! [Char: %s, Slot: %d, Item: %s]",
                 pObj->GetCodeName(), i, pOwner);
             return 0;
@@ -98,16 +98,16 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
                 static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender != 2)
             {
                 BSAssertFail();
-                GStorageOP_LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
-                                        "[Char: %s, Slot: %d, Item: %s]",
-                                        pObj->GetCodeName(), i, pOwner);
+                LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
+                             "[Char: %s, Slot: %d, Item: %s]",
+                             pObj->GetCodeName(), i, pOwner);
                 return 0;
             }
         }
         if (pObj->IsAvatarItem() == 1)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity(
+            LogIntegrity(
                 "What ther hell!! Equiped Avatar Item!! [Char: %s, Slot: %d, Item: %s]",
                 pObj->GetCodeName(), i, pOwner);
             return 0;
@@ -117,9 +117,9 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
         if (pRecord->m_pRefObj != pRefObj)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("What the hell! RefObject Pointer is different each other!!! "
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("What the hell! RefObject Pointer is different each other!!! "
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         if (!pRefObj)
@@ -128,26 +128,26 @@ BOOL CGPCInventoryOP::CheckEquipsetIntegrity(CGStorage* pStorage)
         if (!RefTypeID_Is(wTypeID, 0, 3, 1) && !TypeID_Is3_3_4(&wTypeID))
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Neither Equip nor Bullet is set!! (we checked validity..)"
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pRefObj->CodeName128.c_str(), i, pOwner);
+            LogIntegrity("Neither Equip nor Bullet is set!! (we checked validity..)"
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
         wTypeID = pRefObj->TypeID;
         if (RefObjTID_IsItemEtcType13(wTypeID) == 1)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Equiped Avatar Item!! (we checked validity..)"
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pRefObj->CodeName128.c_str(), i, pOwner);
+            LogIntegrity("Equiped Avatar Item!! (we checked validity..)"
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
         if (pItem->CheckEquipSlot((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Equiped already but CanBeEquipedAt() failed!! !"
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("Equiped already but CanBeEquipedAt() failed!! !"
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         if (pItem->GetRecord()->OptLevel > 0xFA)

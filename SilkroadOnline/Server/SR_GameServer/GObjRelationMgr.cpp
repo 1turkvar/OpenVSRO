@@ -40,12 +40,12 @@
 // uses: the maps are reached by their offsets until the class is ported.
 
 // The X / Z offset between two characters (sub_430AD0 with the regions of sub_485C10).
-static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pTo)
+void CGObjChar::GetOffsetTo(Vector3* pOut, CGObjChar* pTo)
 {
     Vector3 vTo;
     Vector3 vFrom;
     const Vector3* pToPos = pTo->GetPlacePos();
-    const Vector3* pFromPos = pFrom->GetPlacePos();
+    const Vector3* pFromPos = GetPlacePos();
     vTo.x = pToPos->x;
     vTo.y = pToPos->y;
     vTo.z = pToPos->z;
@@ -54,7 +54,7 @@ static void ObjRelation_GetOffset(Vector3* pOut, CGObjChar* pFrom, CGObjChar* pT
     vFrom.z = pFromPos->z;
     WORD awRegion[2];
     const WORD* pToRegion = pTo->GetRegionID(&awRegion[0]);
-    const WORD* pFromRegion = pFrom->GetRegionID(&awRegion[1]);
+    const WORD* pFromRegion = GetRegionID(&awRegion[1]);
     RegionID::GetOffsetXZ(pOut, &vFrom, &vTo, pFromRegion, pToRegion);
 }
 
@@ -422,7 +422,7 @@ void CGObjRelationMgr::Notify(DWORD dwFlags)
             if (pObserver)
             {
                 Vector3 vOffset;
-                ObjRelation_GetOffset(&vOffset, m_pOwner, pObserver);
+                m_pOwner->GetOffsetTo(&vOffset, pObserver);
                 float fSquare = vOffset.y * vOffset.y + vOffset.x * vOffset.x
                               + vOffset.z * vOffset.z;
                 double dDistance = sqrt(fSquare);
@@ -453,7 +453,7 @@ void CGObjRelationMgr::Notify(DWORD dwFlags)
     if (pTarget)
     {
         Vector3 vOffset;
-        ObjRelation_GetOffset(&vOffset, m_pOwner, pTarget);
+        m_pOwner->GetOffsetTo(&vOffset, pTarget);
         float fLength = vOffset.Length();
         if (!((double)(DWORD)nRange < fLength))
             return;

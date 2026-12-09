@@ -210,16 +210,6 @@ inline CTradeMgr* GetSingleton_CTradeMgr()
 // The trade ID of a player (+0x1CC0, 0 without a trade): CGObjPC::m_dwTradeID (GObjPC.h).
 
 // ---------------------------------------------------------------------------------------------
-// Defined by GS35 (CGObjPC)
-
-// sub_4EA0D0 (query type in bl, value in edi; target, requester ID, request value, three
-// DWORDs pushed): posts a trs_wait_response (opcode 0x3080) owned by the target; FALSE when
-// it fails.
-BOOL Trs_PostWaitResponse(BYTE byQueryType, DWORD dwValue, CGObjChar* pTarget,
-                          DWORD dwRequesterID, DWORD dwRequestValue, DWORD dw38, DWORD dw3C,
-                          DWORD dw40);
-
-// ---------------------------------------------------------------------------------------------
 // CGStorage (GStorageOP.cpp)
 
 // ---------------------------------------------------------------------------------------------

@@ -25,10 +25,6 @@ class CReferenceData;
 
 // ITEM_OPTION_BLOCK (the magic option block of an item operation): ServerCommon\RefDataDrop.h.
 
-// sub_4F8E90 (block in eax; sub_4ED910): every field 0 (the mask is set field by field and
-// cleared at the end).
-void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock);
-
 // sub_4F9820 (unit in ebx, stamp pushed; CGObjPC::vf391, sub_4E4410, sub_4EB860, sub_519D40,
 // sub_5E1B10): Timestamp_GetSpan from the stamp to the local time now.
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);

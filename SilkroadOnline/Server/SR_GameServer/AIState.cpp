@@ -8,7 +8,7 @@
 #include "ServerCommon/ReferenceData.h"         // RefTacticsRow
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AITactics.h"
-#include "SR_GameServer/GameAI.h"                  // AI_GetDistance
+#include "SR_GameServer/GameAI.h"                  // CGObj::GetPlaceDistance
 #include "EngineCommon/EngineMath.h"                // RegionID::GetOffsetXZ, RegionID::IsNear
 #include "SR_GameServer/GameServerExtern.h"        // CGame::FindObjectByID
 #include "SR_GameServer/GameWorldExtern.h"         // CGObj::GetPlace
@@ -482,7 +482,7 @@ int CAIState::OnAIEvent34(DWORD dwParam1, DWORD dwParam2)
     if (!pTarget)
         return 0;
     AI::CTactics* pTactics = m_pTactics;
-    float fDist = AI_GetDistance(pTactics->m_pOwner, pTarget);
+    float fDist = pTactics->m_pOwner->GetPlaceDistance(pTarget);
     if (!pTactics->IsInPursuitRange(fDist))
         return 0;
     m_pTactics->ChangeState(AI_STATE_BATTLE, 0, 0);

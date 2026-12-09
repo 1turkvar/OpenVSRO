@@ -601,19 +601,17 @@ void CPartyManager::SendInviteError(CGObjPC* pPC, WORD wError, WORD wOpcode)
     pPC->SendError(wOpcode, wError);
 }
 
-// Kind 1 finds the requester (+2C) and the target (+30) by JID, else by object ID.
-static void PartyJob_FindPlayers(trs_wait_response* pJob, BYTE byKind, CGObjPC** ppRequester,
-                                 CGObjPC** ppTarget)
+void trs_wait_response::FindPlayers(BYTE byKind, CGObjPC** ppRequester, CGObjPC** ppTarget) const
 {
     if (byKind == 1)
     {
-        *ppRequester = CGame::FindPCByJID(pJob->m_dwRequester);
-        *ppTarget = CGame::FindPCByJID(pJob->m_dwTarget);
+        *ppRequester = CGame::FindPCByJID(m_dwRequester);
+        *ppTarget = CGame::FindPCByJID(m_dwTarget);
     }
     else
     {
-        *ppRequester = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwRequester);
-        *ppTarget = (CGObjPC*)CGame::FindObjectByID(pJob->m_dwTarget);
+        *ppRequester = (CGObjPC*)CGame::FindObjectByID(m_dwRequester);
+        *ppTarget = (CGObjPC*)CGame::FindObjectByID(m_dwTarget);
     }
 }
 
@@ -622,7 +620,7 @@ void CPartyManager::SendCreateFailed(trs_wait_response* pJob, WORD wError, BYTE 
 {
     CGObjPC* pRequester;
     CGObjPC* pTarget;
-    PartyJob_FindPlayers(pJob, byKind, &pRequester, &pTarget);
+    pJob->FindPlayers(byKind, &pRequester, &pTarget);
     SendInviteError(pRequester, wError, 0xB060);
     SendInviteError(pTarget, wError, 0xB067);
 }
@@ -632,7 +630,7 @@ void CPartyManager::SendJoinFailed(trs_wait_response* pJob, WORD wError, BYTE by
 {
     CGObjPC* pRequester;
     CGObjPC* pTarget;
-    PartyJob_FindPlayers(pJob, byKind, &pRequester, &pTarget);
+    pJob->FindPlayers(byKind, &pRequester, &pTarget);
     if (pRequester)
         pRequester->SendError(0xB062, wError);
     SendInviteError(pTarget, wError, 0xB067);
@@ -1412,7 +1410,7 @@ WORD CPartyManager::InviteToNewParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE b
 {
     if (pInviter->m_pParty || pTarget->m_pParty)
         BSAssertFail();
-    if (Trs_PostWaitResponse(2, byType, pTarget, GObj_Cast(pInviter)->m_dwGameID, 0, 0, 0, 0) != 1)
+    if (trs_wait_response::Post(2, byType, pTarget, GObj_Cast(pInviter)->m_dwGameID, 0, 0, 0, 0) != 1)
         return 2;
     BYTE* pState = GObj_Cast(pInviter)->m_pLifeState;
     pState[PC_STATE_PARTY] = (BYTE)(2 * (pState[PC_STATE_PARTY] == 4) + 1);
@@ -1425,7 +1423,7 @@ WORD CPartyManager::InviteToParty(CGObjPC* pInviter, CGObjPC* pTarget, BYTE byFl
 {
     if (pTarget->m_pParty)
         BSAssertFail();
-    if (Trs_PostWaitResponse(3, byFlags, pTarget, GObj_Cast(pInviter)->m_dwGameID,
+    if (trs_wait_response::Post(3, byFlags, pTarget, GObj_Cast(pInviter)->m_dwGameID,
                              pInviter->m_pParty->m_dwID, 0, 0, 0) != 1)
     {
         return 2;

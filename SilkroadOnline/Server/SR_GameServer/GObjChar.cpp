@@ -1505,7 +1505,7 @@ void CGObjChar::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
             static_cast<CGObjPC*>(pPC)->ShowTalkMenu(dwCount, &vecMenu.at(0));
         }
         RaiseEvent2(11, 0, pPC);
-        GObjNPC_Slot400(this, pPC);
+        static_cast<CGObjNPCNPC*>(this)->OnTalkStart(pPC);    // slot 400
     }
     WriteVitalInfo(1, pMsg);
     BYTE byCount = (BYTE)m_setInteractionPerGObj.size();

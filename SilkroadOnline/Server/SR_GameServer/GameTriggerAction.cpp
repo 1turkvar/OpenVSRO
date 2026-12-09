@@ -262,11 +262,9 @@ int CGameTriggerVariable::ClearMap(GameTriggerVariableMap* pMap)
     return 1;
 }
 
-// The variables of one trigger whose Type is the scope go into the map (sub_67DFB0's inner
-// loop). bCheckInit: the "Trigger" scope calls Init and inserts only on 1; the world scopes
-// copy the row inline.
-static void TriggerVariable_LoadOfTrigger(int nTriggerID, GameTriggerVariableMap* pMap,
-                                          LPCSTR pszScope)
+// sub_67DFB0's inner loop.
+void CGameTriggerVariable::LoadOfTrigger(int nTriggerID, GameTriggerVariableMap* pMap,
+                                         LPCSTR pszScope)
 {
     CReferenceData::RefTriggerVariableMap& mmap = TriggerRefData()->m_mmapTriggerVariable;
     std::pair<CReferenceData::RefTriggerVariableMap::iterator,
@@ -303,13 +301,13 @@ int CGameTriggerVariable::LoadVariables(DWORD dwOwnerID, GameTriggerVariableMap*
             std::pair<BindMap::iterator, BindMap::iterator> triggers =
                 TriggerRefData()->m_mmapTriggerCategoryBindTrigger.equal_range(pCategory->ID2);
             for (BindMap::iterator itTrig = triggers.first; itTrig != triggers.second; ++itTrig)
-                TriggerVariable_LoadOfTrigger(itTrig->second->ID2, pMap, pszScope);
+                LoadOfTrigger(itTrig->second->ID2, pMap, pszScope);
         }
         return 1;
     }
     if (TriggerString_Equals("Trigger", pszScope))
     {
-        TriggerVariable_LoadOfTrigger((int)dwOwnerID, pMap, pszScope);
+        LoadOfTrigger((int)dwOwnerID, pMap, pszScope);
         return 1;
     }
     BSAssertFail();

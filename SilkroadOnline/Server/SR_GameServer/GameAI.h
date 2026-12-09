@@ -200,16 +200,9 @@ DWORD AI_InitDirections();
 
 // Vector3::Angle (sub_545450) is shared math: EngineCommon/EngineMath.h.
 
-// sub_53D7A0 (pFrom in eax, pTo in ecx): the distance of two objects across their regions.
-float AI_GetDistance(CGObj* pFrom, CGObj* pTo);
-
 // sub_55E3B0 (vector in eax; AISquad.cpp): the place slot 0 .. 7 of an X / Z offset (see
 // GS-1050: 0, 1 only for the exactly reversed +X).
 int AI_GetDirectionSlot(const Vector3* pvOffset);
-
-// sub_55E090 (slot in eax, tactics in ecx, place in ebx; target pushed; AISquad.cpp): the place
-// of the squad slot around the target (the target's place for a slot below 0); 1.
-char AI_GetSquadPlace(int nSlot, AI::CTactics* pTactics, GOBJ_PLACE* pPlace, CGObjChar* pTarget);
 
 // The 8-byte member pointer of CGameAI makes the entries 24 bytes, as in the original.
 typedef CScheduledCallbacker<CGameAI, float> CGameAIScheduler;

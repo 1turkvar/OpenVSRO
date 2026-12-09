@@ -1,4 +1,5 @@
 #include "SR_GameServer/GAvatarInventoryOP.h"
+#include "SR_GameServer/GObjPC.h"              // CGObjPC::RemoveItemParamEntries
 
 #include "ServerCommon/ReferenceData.h"            // CReferenceData
 
@@ -40,9 +41,9 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
         if (!pObj->IsAvatarItem() && !pObj->IsDevilSpirit())
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Item is not AvatarItem but exist in AvatarInventory! "
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("Item is not AvatarItem but exist in AvatarInventory! "
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         BYTE byReqGender =
@@ -51,9 +52,9 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
             static_cast<const RefObjItem*>(pItem->GetRecord()->m_pRefObj)->ReqGender != 2)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("What ther hell!! Equiped wrong sexual Item (ri-soo?)!! "
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         CInstanceItem* pRecord = pItem->GetRecord();
@@ -61,9 +62,9 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
         if (pRecord->m_pRefObj != pRefObj)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("What the hell! RefObject Pointer is different each other!!! "
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("What the hell! RefObject Pointer is different each other!!! "
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         if (!pRefObj)
@@ -73,26 +74,26 @@ BOOL CGAvatarInventoryOP::CheckAvatarsetIntegrity(CGStorage* pStorage)
         if (!RefTypeID_Is(wTypeID, 0, 3, 1, 13) && !RefTypeID_Is(wTypeID, 0, 3, 1, 14))
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Not Avatar Item is set!! (we checked validity..)"
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pRefObj->CodeName128.c_str(), i, pOwner);
+            LogIntegrity("Not Avatar Item is set!! (we checked validity..)"
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
         if (mapTypeID.find(wTypeID) != mapTypeID.end())
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Same TID Avatar Item is already exist!! (we checked "
-                                    "validity..)[Char: %s, Slot: %d, Item: %s]",
-                                    pRefObj->CodeName128.c_str(), i, pOwner);
+            LogIntegrity("Same TID Avatar Item is already exist!! (we checked "
+                         "validity..)[Char: %s, Slot: %d, Item: %s]",
+                         pRefObj->CodeName128.c_str(), i, pOwner);
             return 0;
         }
         mapTypeID.insert(std::pair<WORD, int>(wTypeID, i));
         if (pItem->CheckEquipSlot((CGObjPC*)pOwner, (BYTE)i) == 0x180E)
         {
             BSAssertFail();
-            GStorageOP_LogIntegrity("Equiped already but CheckAvatarsetIntegrity() failed!! !"
-                                    "[Char: %s, Slot: %d, Item: %s]",
-                                    pObj->GetCodeName(), i, pOwner);
+            LogIntegrity("Equiped already but CheckAvatarsetIntegrity() failed!! !"
+                         "[Char: %s, Slot: %d, Item: %s]",
+                         pObj->GetCodeName(), i, pOwner);
             return 0;
         }
         if (pItem->GetRecord()->OptLevel > 0xFA)
@@ -121,7 +122,7 @@ void CGAvatarInventoryOP::CheckRentalItemValidity(CGStorage* pStorage)
         CGItem* pItem = vecSlots.at(i);
         if (!pItem || pItem->IsAvatarPeriodValid())
             continue;
-        RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
+        static_cast<CGObjPC*>(pOwner)->RemoveItemParamEntries(pItem, 0);
         // The DWORD 2 is compared as a WORD.
         DWORD dwResult = 2;
         ((CGItemEquip*)pItem)->DetachOptLevelBonus((WORD*)&dwResult);

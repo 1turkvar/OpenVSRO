@@ -233,11 +233,11 @@ void CGameWorld_Siege::Slot38(DWORD dwPC)
 }
 
 // CGameWorld_Siege::vf39 / vf40: the players of layer 1 in the war; *pnUsers the object count.
-static int SiegeWorld_CountWarPlayers(CGameWorld_Siege* pWorld, int* pnUsers)
+int CGameWorld_Siege::CountWarPlayers(int* pnUsers)
 {
-    CGameWorldLayer* pLayer = pWorld->m_vecLayer.at(1);
+    CGameWorldLayer* pLayer = m_vecLayer.at(1);
     CSiegeFortress* pFortress = NULL;
-    if (!pLayer || !(pFortress = pWorld->GetFortress()))
+    if (!pLayer || !(pFortress = GetFortress()))
     {
         BSAssertFail();
         return -1;
@@ -262,14 +262,14 @@ static int SiegeWorld_CountWarPlayers(CGameWorld_Siege* pWorld, int* pnUsers)
 int CGameWorld_Siege::Slot39()
 {
     int nUsers;
-    int nCount = SiegeWorld_CountWarPlayers(this, &nUsers);
+    int nCount = CountWarPlayers(&nUsers);
     return nCount < 0 ? 0 : nCount;
 }
 
 int CGameWorld_Siege::Slot40()
 {
     int nUsers;
-    int nCount = SiegeWorld_CountWarPlayers(this, &nUsers);
+    int nCount = CountWarPlayers(&nUsers);
     return nCount < 0 ? 0 : nUsers - nCount;
 }
 

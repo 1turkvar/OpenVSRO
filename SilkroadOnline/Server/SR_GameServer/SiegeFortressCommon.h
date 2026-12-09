@@ -597,6 +597,17 @@ public:
     BOOL BuildQuery(int nKind, __int64 nValue, CGObjPC* pPC, std::string* pstrQuery);
     BOOL BuildTempFinished(std::string* pstrQuery);
     BOOL BuildFinished(std::string* pstrQuery);
+    // SiegeFortressMgr.cpp (the tax / NPC jobs): the fortress's owner guild is the player's guild
+    // and the player (slot 224, the low DWORD) is its master. 0, 0x2806 (not the owner guild) or
+    // 0x2807 (not the master).
+    WORD CheckOwnerMaster(CGObjPC* pPC);
+
+private:
+    // The body of sub_61E1D0 / sub_61E280: the call of the procedure with the fortress ID; a
+    // missing record is asserted twice, then read anyway.
+    BOOL BuildFinishedCall(const char* pszFormat, std::string* pstrQuery);
+
+public:
 
     // The game world of the fortress (WORD +0x10, asserted when 0xFFFF; layer 1) through the
     // game world manager (asserted). eax: the manager's result.

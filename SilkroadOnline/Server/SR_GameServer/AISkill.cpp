@@ -9,7 +9,7 @@
 #include "ServerCommon/ReferenceData.h"         // RefAISkill
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AITactics.h"               // AI::CTactics, g_dwAITick
-#include "SR_GameServer/GameAI.h"                  // AI_GetDistance
+#include "SR_GameServer/GameAI.h"                  // CGObj::GetPlaceDistance
 #include "SR_GameServer/GCharAbnormalStatusMgr.h"  // GObjChar_Slot304
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjMob.h"                 // CGObjMob::GetSummonedValue
@@ -394,7 +394,7 @@ BYTE AI::CAISkill_Basic::ChooseSkill(CTactics* pTactics, CGObjChar* pTarget, DWO
     if (byResult == 1)
         return byResult;
 
-    float fDist = AI_GetDistance((CGObj*)pOwner, (CGObj*)pTarget);
+    float fDist = ((CGObj*)pOwner)->GetPlaceDistance((CGObj*)pTarget);
     DWORD dwCount = (DWORD)m_vecSkill.size();
     AI_SKILL_WEIGHT zero = { NULL, 0 };
     std::vector<AI_SKILL_WEIGHT> vecWeight(dwCount, zero);
@@ -445,7 +445,7 @@ BYTE AI::CAISkill_Basic::CanUseSkill(CTactics* pTactics, CGObjChar* pTarget, DWO
 
 BYTE AI::CAISkill_Basic::CheckRange(CTactics* pTactics, CGObjChar* pTarget, DWORD dwSkill)
 {
-    int nDist = (int)AI_GetDistance((CGObj*)pTactics->m_pOwner, (CGObj*)pTarget);
+    int nDist = (int)((CGObj*)pTactics->m_pOwner)->GetPlaceDistance((CGObj*)pTarget);
     return nDist <= (int)pTactics->m_fBattleRange;
 }
 
@@ -736,7 +736,7 @@ BYTE AI::CAISkill_Unique_Summon_C::ChooseSkill(CTactics* pTactics, CGObjChar* pT
     SkillVector* pVec = SummonC_Select(pOwner, &m_vecSkillX, &m_vecSkillY, &m_vecSkill);
     SkillVector vecReach;
     DWORD dwCount = (DWORD)pVec->size();
-    float fDist = AI_GetDistance((CGObj*)pOwner, (CGObj*)pTarget);
+    float fDist = ((CGObj*)pOwner)->GetPlaceDistance((CGObj*)pTarget);
     for (DWORD i = 0; i < dwCount; ++i)
     {
         const RefSkill* pSkill = pVec->at(i);

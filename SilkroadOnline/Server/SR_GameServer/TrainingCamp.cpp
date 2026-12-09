@@ -681,7 +681,7 @@ WORD CTrainingCampManager::Invite(CGObjPC* pTarget, CGObjPC* pPC, CTrainingCampC
 {
     CLogBuilder* pLog = GetSingleton_CLogBuilder();
     pLog->LogChar(pTarget->GetCharName(), pPC, 107, 0, 0);
-    if (Trs_PostWaitResponse(9, 0, pTarget, pPC->m_dwGameID, pCamp->GetID(), 0, 0, 0) != 1)
+    if (trs_wait_response::Post(9, 0, pTarget, pPC->m_dwGameID, pCamp->GetID(), 0, 0, 0) != 1)
         return 2;
     return 1;
 }
@@ -2451,7 +2451,7 @@ void CTrainingCampManager::OnQueryCompleted(AQ_TrainingCampQuery* pJob)
             if (!pRank)
                 continue;
             CTrainingCampCommon* pCamp =
-                (CTrainingCampCommon*)Map14_GetAtLowerBound(this, (DWORD)pRank->CampID);
+                (CTrainingCampCommon*)FindCampByID((DWORD)pRank->CampID);
             if (pCamp)
             {
                 static_cast<CTrainingCamp*>(pCamp)->WriteRankingEntry(

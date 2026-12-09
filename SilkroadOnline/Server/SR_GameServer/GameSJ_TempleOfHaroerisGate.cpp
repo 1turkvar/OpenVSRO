@@ -193,7 +193,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
     if (byGateKind)
     {
         GetSingleton_CGame();
-        if (!GameGate_ReadEnterGate(&aTarget[0], pRef, &aGate[0].point))
+        if (!aGate[0].point.ReadEnterGate(&aTarget[0], pRef))
         {
             BSAssertFail();
             return;
@@ -203,7 +203,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         aTarget[0].dw08 = GameWorld_MakeKey((WORD)dwWorld, wLayer);
         aGate[0].info.vecPoint.push_back(aTarget[0]);
         GetSingleton_CGame();
-        if (!GameGate_ReadLeaveGate(&aTarget[1], pRef, &aGate[1].point))
+        if (!aGate[1].point.ReadLeaveGate(&aTarget[1], pRef))
         {
             BSAssertFail();
             return;

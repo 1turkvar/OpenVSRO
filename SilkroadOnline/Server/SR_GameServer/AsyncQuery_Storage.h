@@ -396,14 +396,6 @@ public:
 
 AQ_JOB_POOL_DECL(AQ_StorageUpdaterForCashPacakageItem);
 
-// The package order an update points to (STORAGE_UPDATE +0x60).
-// sub_459DB0 (order in eax): the ID of the shop group of the order, the key of its stock (code
-// name +0x18 -> +0x20, country (+4) -> +4; the order's +0x18 and the group are asserted).
-WORD PackageOrder_GetStockQuantity(const BYTE* pOrder);
-
-// sub_459E00 (order in esi): the DWORD +8 of the order's +4 (asserted).
-DWORD PackageOrder_GetValue(const BYTE* pOrder);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS21 / GS34 .. GS41 / GS70
 

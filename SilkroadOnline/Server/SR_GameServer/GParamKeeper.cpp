@@ -29,63 +29,57 @@ static const char s_szParamKeeperFile[] =
 
 // sub_485E50 (object in esi; GObj.cpp, declared in OpenMarket.h): CGame::RemoveObject.
 
-// The first inventory slot after the equipment (13 for the type 0 inventory).
-static inline int Inventory_GetFirstSlot(CGStorage* pInventory)
-{
-    return pInventory->m_nType != 0 ? 0 : 13;
-}
-
-WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
+WORD CGStorage::MoveItemInside(STORAGE_UPDATE* pUpdate)
 {
     if (pUpdate->m_bySrcSlot == pUpdate->m_bySlot)
         return 0x1806;
     int nFrom = pUpdate->m_bySrcSlot;
-    if (nFrom < 0 || nFrom >= pStorage->m_nSize)
+    if (nFrom < 0 || nFrom >= m_nSize)
         return 0x1806;
     int nTo = pUpdate->m_bySlot;
-    if (nTo < 0 || nTo >= pStorage->m_nSize)
+    if (nTo < 0 || nTo >= m_nSize)
         return 0x1806;
-    if (!pStorage->GetItem(nFrom))
+    if (!GetItem(nFrom))
         return 0x1809;
     if ((short)pUpdate->m_wCount <= 0)
         return 0x1829;
 
-    CGItem* pFrom = pStorage->GetItem(pUpdate->m_bySrcSlot);
+    CGItem* pFrom = GetItem(pUpdate->m_bySrcSlot);
     if (!pFrom || !pFrom->HasID64())
         return 3;
-    CGItem* pTo = pStorage->GetItem(pUpdate->m_bySlot);
+    CGItem* pTo = GetItem(pUpdate->m_bySlot);
     if (!pTo)
     {
         if (GObj_Cast(pFrom)->IsExpendables() != 1)
         {
             pUpdate->m_byMoveType = 0;
-            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             return 1;
         }
         if ((short)pUpdate->m_wCount == pFrom->GetStockCount())
         {
             pUpdate->m_byMoveType = 0;
-            pStorage->MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+            MoveItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
             return 1;
         }
         int nCount = (short)pUpdate->m_wCount;
         if (nCount >= pFrom->GetStockCount())
             return 0x1814;
-        if (pStorage->m_nType != 0)
+        if (m_nType != 0)
             return 5;
         pUpdate->m_byMoveType = 2;
-        if (!pStorage->SplitItemTo(pUpdate->m_bySrcSlot, pUpdate->m_bySlot, nCount))
+        if (!SplitItemTo(pUpdate->m_bySrcSlot, pUpdate->m_bySlot, nCount))
             return 2;
         return 1;
     }
 
     if (!pTo->HasID64())
         return 3;
-    int nMerge = pStorage->CountCanBeMerged(pUpdate->m_bySlot, pFrom);
+    int nMerge = CountCanBeMerged(pUpdate->m_bySlot, pFrom);
     if (nMerge <= 0)
     {
         pUpdate->m_byMoveType = 3;
-        pStorage->SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
+        SwapItem(pUpdate->m_bySrcSlot, pUpdate->m_bySlot);
         return 1;
     }
     if (!GObj_Cast(pFrom)->IsExpendables() || !GObj_Cast(pTo)->IsExpendables())
@@ -99,7 +93,7 @@ WORD InventoryOp_MoveItem(STORAGE_UPDATE* pUpdate, CGStorage* pStorage)
     pTo->AddStockCount(nMerge);
     if (!pFrom->GetStockCount())
     {
-        pStorage->RemoveItemByUpdate(pUpdate, 0);
+        RemoveItemByUpdate(pUpdate, 0);
         pUpdate->m_adwParam[0] = 0;
         return 1;
     }
@@ -113,7 +107,7 @@ BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
 {
     CGStorage* pInventory = GetInventory();
     int nLast = pInventory->m_nSize;
-    int nFirst = Inventory_GetFirstSlot(pInventory);
+    int nFirst = pInventory->GetFirstItemSlot();
     BYTE bySlot = 0xFF;
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
@@ -145,9 +139,9 @@ BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
 {
     CGStorage* pInventory = GetInventory();
     if (!GObj_Cast(pItem)->IsExpendables())
-        return pInventory->FindFirstEmptySlot(Inventory_GetFirstSlot(pInventory));
+        return pInventory->FindFirstEmptySlot(pInventory->GetFirstItemSlot());
 
-    int nFirst = Inventory_GetFirstSlot(pInventory);
+    int nFirst = pInventory->GetFirstItemSlot();
     int nLast = pInventory->m_nSize;
     int nStart = nFirst;
     BYTE bySlot = 0xFF;
@@ -175,7 +169,7 @@ BYTE CGObjPC::FindSlotForItem(CGItem* pItem)
     }
 }
 
-WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
+WORD CGObjPC::PickItemIntoInventory(CGItem* pItem, STORAGE_UPDATE* pUpdate)
 {
     BYTE bySlot;
     if (GObj_Cast(pItem)->IsGold() == 1)
@@ -197,13 +191,13 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     }
     else
     {
-        bySlot = pPC->FindSlotForItem(pItem);
+        bySlot = FindSlotForItem(pItem);
         if (bySlot == 0xFF)
             return 0x1807;
     }
 
     pUpdate->m_bySlot = bySlot;
-    if (pItem->PickUp(bySlot, (CGObjChar*)pPC) == 1)
+    if (pItem->PickUp(bySlot, (CGObjChar*)this) == 1)
     {
         // CGItem +0x14C, the owner (slot 321)
         if ((DWORD)pItem->m_pOwner)
@@ -212,7 +206,7 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
         GetSingleton_CGame()->RemoveObject(GObj_Cast(pItem));
         return 1;
     }
-    CGStorage* pInventory = pPC->GetInventory();
+    CGStorage* pInventory = GetInventory();
     if (pInventory->GetItem(bySlot))
         BSAssertFail();
     pUpdate->m_adwParam[0] = 0;
@@ -220,9 +214,9 @@ WORD InventoryOp_PickItem(CGItem* pItem, CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     return 1;
 }
 
-WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
+WORD CGObjPC::DropInventoryItem(STORAGE_UPDATE* pUpdate)
 {
-    CGStorage* pInventory = pPC->GetInventory();
+    CGStorage* pInventory = GetInventory();
     int nSlot = pUpdate->m_bySrcSlot;
     if (nSlot < 0 || nSlot >= pInventory->m_nSize)
         return 0x1806;
@@ -247,8 +241,8 @@ WORD InventoryOp_DropItem(CGObjPC* pPC, STORAGE_UPDATE* pUpdate)
     pInventory->PopItem(pUpdate->m_bySrcSlot);
     pItem->SetPickOwner((DWORD)-1);
     GOBJ_POSITION pos;
-    DWORD dwWorld = *(DWORD*)GObj_Cast(pPC)->GetWorldID(&pos);
-    GOBJ_PLACE place = (GObj_Cast(pPC))->GetPlace();
+    DWORD dwWorld = *(DWORD*)GObj_Cast(this)->GetWorldID(&pos);
+    GOBJ_PLACE place = (GObj_Cast(this))->GetPlace();
     if (pItem->DropToGround(dwWorld, place.dw00, place.dw04, place.wRegionID, place.x, place.y,
                      place.z, 6) != 1)
     {

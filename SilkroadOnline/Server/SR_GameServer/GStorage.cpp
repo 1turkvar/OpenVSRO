@@ -1,4 +1,5 @@
 #include "SR_GameServer/GStorage.h"
+#include "SR_GameServer/GObjPC.h"              // CGObjPC::RemoveItemParamEntries
 
 #include <new>
 
@@ -11,7 +12,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/InstanceCOS.h"
 #include "SR_GameServer/GStorageOP.h"
-#include "SR_GameServer/GStorageOPPool.h"            // RemoveParamKeeperItemEntry_2
+#include "SR_GameServer/GStorageOPPool.h"
 
 #include <string.h>
 #include <strsafe.h>
@@ -707,7 +708,7 @@ void CGStorage::RefreshEquipParamEntry(DWORD dwMode, int nSlots, bool bAvatar)
         if (bAvatar ? !(pObj->IsAvatarItem() || pObj->IsDevilSpirit()) : !pObj->IsEquip())
             continue;
         if (dwMode == 1)
-            RemoveParamKeeperItemEntry_2(pItem, pOwner, 0);
+            static_cast<CGObjPC*>(pOwner)->RemoveItemParamEntries(pItem, 0);
         if (pItem->GetRentState() == 1)
             pItem->ApplyEquipToOwner(pOwner);
     }
@@ -732,7 +733,7 @@ void CGStorage::UpdateRentItems(int nSlots)
         if (((CGItemEquip*)pItem)->m_dwRentState == 1 && nState != 1)
         {
             bChanged = 1;
-            RemoveParamKeeperItemEntry_2(pItem, pOwner, 1);
+            static_cast<CGObjPC*>(pOwner)->RemoveItemParamEntries(pItem, 1);
             ((CGItemEquip*)pItem)->m_dwRentState = nState;
         }
     }

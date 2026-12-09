@@ -9,7 +9,7 @@ GSTORAGEOP_IMPLEMENT_POOL(CGChestOP)
 // sub_4BC070
 BOOL CGChestOP::CanStoreThisItem(CGStorage* pStorage, CGItem* pItem)
 {
-    return GStorageOP_CanStoreNonSpecialty(pItem);
+    return CanStoreNonSpecialty(pItem);
 }
 
 // CGChestOP::vf39 (0x4BBF50)

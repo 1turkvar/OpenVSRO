@@ -11,6 +11,7 @@
 
 class CGStorage;
 class CGItem;
+class CGObj;
 class CByteStream;
 struct CharData;
 struct RefObjCommon;
@@ -147,6 +148,15 @@ public:
     // sub_4A6A50 (type in eax; GObjChar.cpp): the operation object of the storage type (-1 .. 6);
     // NULL (asserted) for an unknown type.
     static CGStorageOP* GetByType(int nType);               // 0x4A6A50
+
+protected:
+    // sub_4BC070 (slot 27 of CGPCInventoryOP, CGChestOP and CGGuildChestOP; one body in the
+    // binary): a specialty good (slot 22) cannot be stored.
+    static BOOL CanStoreNonSpecialty(CGItem* pItem);
+    // The integrity logs of slots 33 / 34: owner name, slot, item code name (taken first).
+    static void LogIntegrity(const char* pszFormat, const char* pszItem, int nSlot, CGObj* pOwner);
+    // The slots that only a derived operation supports: logged with this file's name, asserted.
+    static void LogIllegal(const char* pszFunc, int nLine);
 };
 
 C_ASSERT(sizeof(CGStorageOP) == 8);

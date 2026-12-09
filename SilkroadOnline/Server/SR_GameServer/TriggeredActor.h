@@ -174,6 +174,17 @@ public:
     DWORD               m_dw94;             // +94 the state: 0 new, 1 waiting, 2 triggered, 4 done
     DWORD               m_dw98;             // +98
     DWORD               m_dw9C;             // +9C not initialised
+    // The trigger scripts of the Chin's tomb floors (GameWorld.cpp, inlined in slot 47 of
+    // CGameWorld_Chins_Floor5 / 6): a new step of the type "MobShower" (monster, count, place) /
+    // "RuntimePortal" (target instance, place, target place), the parameters set in the order of
+    // the binary.
+    TriggeredActorStep* AddMobShowerStep(const char* pszCodeName, const char* pszCount,
+                                         const char* pszRegion, const char* pszX, const char* pszY,
+                                         const char* pszZ);
+    TriggeredActorStep* AddRuntimePortalStep(const char* pszTarget, const char* pszRegion,
+                                             const char* pszX, const char* pszY, const char* pszZ,
+                                             const char* pszDestRegion, const char* pszDestX,
+                                             const char* pszDestY, const char* pszDestZ);
 };
 
 // CTriggeredActor::CTriggerDataPrototype (vftable 0xB04698, 0x18 bytes): the base of the
@@ -208,6 +219,14 @@ public:
     // (FindParam, twice) as a float (atof of a copy); nothing without it. Without the step it
     // is asserted. Always 0.
     int GetParamFloat(const char* pszKey, float* pfValue);      // 0x642D20
+
+protected:
+    // The "Delay" of the message / portal data (the 64-bit value's low DWORD; kept when the
+    // conversion fails, 0 without the parameter). Inlined in the derived data's slot 1.
+    void LoadDelay(DWORD* pdwDelay);
+    // The optional "Trigger" of a data (copied, looked up twice). Inlined in the derived data's
+    // slot 1.
+    void LoadTrigger(std::string* pstrTrigger);
 
 public:
     TriggeredActorStep* m_pStep;            // +04 the parameters (the ctor's third argument)

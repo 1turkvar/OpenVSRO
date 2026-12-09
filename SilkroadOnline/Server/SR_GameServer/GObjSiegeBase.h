@@ -33,12 +33,5 @@ class CSiegeFortressMgr;
 // ---------------------------------------------------------------------------------------------
 // Shared by both siege classes
 
-// GObjSiegeObject.cpp: the part of CGObjNPC::WriteToStream (0x4C3CB0) after slot 293, inlined in
-// slot 294 of both siege classes (the stream flags, the name, the available interactions).
-void GObjSiege_WriteNPCPart(CGObjNPC* pNPC, CByteStream* pStream);
 // GObjSiegeStruct.cpp:
 
-// sub_4CEFE0 (slot 346 of CGObjSiegeObject and of CGObjSiegeStruct, one body): the parameters
-// of the character from the record level and the reference object (RefObjChar), the resists as
-// source values of the skill block; dwArg1 == 1 recomputes the parameters before parameter 140.
-void GObjSiege_LoadRefParams(CGObjNPC* pNPC, DWORD dwArg1);

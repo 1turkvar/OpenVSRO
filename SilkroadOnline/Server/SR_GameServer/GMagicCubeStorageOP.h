@@ -24,6 +24,10 @@ public:
 
     // CGMagicCubeStorageOP::vf44 (0x4BC090)
     GSTORAGEOP_DECLARE_POOL(CGMagicCubeStorageOP)
+
+private:
+    // MaxStack of the reference item of the record (asserts that it is resolved).
+    static int GetMaxStack(CInstanceItem* pRecord);
 };
 
 C_ASSERT(sizeof(CGMagicCubeStorageOP) == 0x0C);

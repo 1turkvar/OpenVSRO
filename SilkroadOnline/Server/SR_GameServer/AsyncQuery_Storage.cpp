@@ -1995,27 +1995,27 @@ void AQ_StorageExpander::OnUnpost()
 // ---------------------------------------------------------------------------------------------
 // The package order of an update
 
-WORD PackageOrder_GetStockQuantity(const BYTE* pOrder)
+// sub_459DB0
+WORD CPackageItem::GetStockShopGroupID() const
 {
-    if (!*(const BYTE* const*)(pOrder + 0x18))
+    if (!m_pRecord18)
         BSAssertFail();
-    const std::string& strCodeName =
-        *(const std::string*)(*(const BYTE* const*)(pOrder + 0x18) + 0x20);
-    const BYTE* pPackage = *(const BYTE* const*)(pOrder + 0x04);
+    const std::string& strCodeName = GetStockRecord()->RefShopGroupCodeName;
     // sub_462880 is the game server's copy of CReferenceData::FindShopGroup (the reference data of the
     // game server starts with the CReferenceData members: the map +0x1F0).
     RefShopGroup* pShopGroup = (GetSingleton_CGameReferenceData())->FindShopGroup(strCodeName,
-        *(const int*)(pPackage + 0x04));
+        (int)m_pRef->Country);
     if (!pShopGroup)
         BSAssertFail();
     return pShopGroup->ID;
 }
 
-DWORD PackageOrder_GetValue(const BYTE* pOrder)
+// sub_459E00
+DWORD CPackageItem::GetRefID() const
 {
-    if (!*(const BYTE* const*)(pOrder + 0x04))
+    if (!m_pRef)
         BSAssertFail();
-    return *(const DWORD*)(*(const BYTE* const*)(pOrder + 0x04) + 0x08);
+    return m_pRef->ID;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2084,7 +2084,7 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
         m_dwJID = GObj_Cast(pPC)->GetJID();
         m_dwCharID = pPC->GetCharID();
         m_dwOwnerID = GObj_GetObjectID(pOwner);
-        const BYTE* pOrder = (const BYTE*)(DWORD_PTR)m_Update.m_dwPackageOrder;
+        const CPackageItem* pOrder = (const CPackageItem*)(DWORD_PTR)m_Update.m_dwPackageOrder;
         if (!pOrder)
             BSAssertFail();
         const RefPrice& price = m_Update.GetPrice();
@@ -2098,10 +2098,10 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
         DWORD dwMask = price.dwMask;
         const char* pszName = pPC->GetName2();
         HRESULT hr;
-        if (*(const DWORD*)(pOrder + 0x18))
+        if (pOrder->m_pRecord18)
         {
-            DWORD dwValue = PackageOrder_GetValue(pOrder);
-            WORD wStock = PackageOrder_GetStockQuantity(pOrder);
+            DWORD dwValue = pOrder->GetRefID();
+            WORD wStock = pOrder->GetStockShopGroupID();
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{CALL _STRG_ADD_PACKAGEITEM_WITH_STOCKQUANTITY "
                                   "(%d,%d,%d,%d,%d,%d,%I64d,%d,%d,%d,%d,'%s')}",
@@ -2111,7 +2111,7 @@ BOOL AQ_StorageUpdaterForPacakageItem::Init(STORAGE_UPDATE* pUpdate)
         }
         else
         {
-            DWORD dwValue = PackageOrder_GetValue(pOrder);
+            DWORD dwValue = pOrder->GetRefID();
             hr = StringCchPrintfA(szSql, STORAGE_SQL_SIZE,
                                   "{CALL _STRG_ADD_PACKAGEITEM "
                                   "(%d,%d,%d,%d,%d,%I64d,%d,%d,%d,%d,'%s')}",

@@ -369,19 +369,19 @@ void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey)
     return it->second;
 }
 
-void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock)
+void ITEM_OPTION_BLOCK::Reset()
 {
-    pBlock->dwFlags |= 0xF;
-    pBlock->byOptLevel = 0;
-    pBlock->nVariance = 0;
-    pBlock->dwData = 0;
-    pBlock->byMagParamNum = 0;
+    dwFlags |= 0xF;
+    byOptLevel = 0;
+    nVariance = 0;
+    dwData = 0;
+    byMagParamNum = 0;
     for (int i = 0; i < 12; ++i)
     {
-        pBlock->dwFlags |= 2;
-        pBlock->anMagParam[i] = 0;
+        dwFlags |= 2;
+        anMagParam[i] = 0;
     }
-    pBlock->dwFlags = 0;
+    dwFlags = 0;
 }
 
 void CInstanceItem::CopyColumns(const CInstanceItem* pSrc)
@@ -431,12 +431,6 @@ void CInstancePC::SetPosition(const Vector3* pPos)
     SetColumn(&InstancePCData::PosX, pPos->x);
     SetColumn(&InstancePCData::PosY, pPos->y);
     SetColumn(&InstancePCData::PosZ, pPos->z);
-}
-
-// sub_4F9980 (GObjPC.h; sub_4DDBC0)
-void Record_Sub4F9980(CInstanceObj* pRecord, std::string strText)
-{
-    static_cast<CInstancePC*>(pRecord)->SetColumn(&InstancePCData::NickName16, strText);
 }
 
 // sub_4F9A30

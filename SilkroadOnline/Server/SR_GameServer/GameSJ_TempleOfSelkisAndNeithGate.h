@@ -150,7 +150,7 @@ struct TEMPLE_GATE_WORLDS
     // notice 0x300C {WORD 0x0C18, BYTE byNotifyKind, BYTE byGateKind, the gate bytes of pStates
     // when given} is allocated first. Without the game world INS_TEMPLE_DEFAULT or its reference
     // nothing else happens (the notice is not released). Four gates: the enter / leave gates of
-    // world A and of world B (GameGate_ReadEnterGate / ReadLeaveGate of their world references)
+    // world A and of world B (GAME_POINT::ReadEnterGate / ReadLeaveGate of their world references)
     // between the template (layer 1) and the instance; the condition of every gate by byGateKind
     // (1 trader or thief, 2 hunter, 3 everybody; 0 asserts and ends). A missing gate parameter
     // asserts and ends. Then per instance (A, then B): its public instance must exist (asserted,
