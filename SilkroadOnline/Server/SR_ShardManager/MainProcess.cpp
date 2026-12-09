@@ -754,7 +754,7 @@ void CMainProcess::LoadLocaleConfig()
     {
         CMsg* pMsg = g_pBSNet->AllocMsg(FALSE);
         pMsg->SetOpcode(SHARD_MSG_SHARD_INFO);
-        sShardInfo_Write(&info, pMsg);
+        info.Write(pMsg);
         BroadcastToAllGameServers(pMsg);
     }
 }

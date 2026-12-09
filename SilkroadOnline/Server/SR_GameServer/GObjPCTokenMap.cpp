@@ -343,13 +343,6 @@ void STORAGE_UPDATE::Write(CMsg* pMsg, int nMode)
     }
 }
 
-void Msg_WriteWordByteByte(const BYTE* pData, CMsg* pMsg)
-{
-    pMsg->WriteBytes(pData, 2);
-    pMsg->WriteBytes(pData + 2, 1);
-    pMsg->WriteBytes(pData + 3, 1);
-}
-
 BOOL TypeID_Is4_1_1_1(const WORD* pwTypeID)
 {
     WORD w = *pwTypeID;

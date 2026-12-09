@@ -153,6 +153,10 @@ struct GOBJ_SPAWN_INFO
     // sub_486A40 (index in eax, description in ebx): the target of the point nIndex for the
     // object (GAME_POINT::GetTarget); FALSE when unset (asserted), out of range or refused.
     BOOL GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pwRegionID, Vector3* pPos) const;
+    // sub_486AC0 (__stdcall): the description into the message (slot 227): the point count,
+    // then per point its kind and the record code name (kind 1) or the region and the position
+    // as integers (kind 2); another kind (or kind 1 without a record) asserts.
+    void Write(CMsg* pMsg) const;
 
     std::string                 strName;    // +00
     std::vector<GAME_POINT>     vecPoint;   // +1C (sub_41B9F0: push_back)
@@ -901,11 +905,6 @@ C_ASSERT(sizeof(GOBJ_POS_ANGLE) == 0x0E);
 
 // sub_4885A0 (__cdecl; CGObjCOS_Pet::vf386, sub_526090): atan2(fY, fX) as a float.
 float GameMath_Atan2(float fY, float fX);
-
-// sub_486AC0 (__stdcall): the spawn description into the message (slot 227): the point count,
-// then per point its kind and the record code name (kind 1) or the region and the position as
-// integers (kind 2).
-void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
 // GObjFactory.cpp

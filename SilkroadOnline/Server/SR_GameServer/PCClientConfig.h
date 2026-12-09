@@ -140,6 +140,9 @@ public:
     void OnSetOptions(CMsg* pMsg);
 
 private:
+    // sub_408330: the UPDATE statement of all dirty groups of the record, appended to the list
+    // when there is one; nothing for a NULL record.
+    static void AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* pRecord);
     // sub_407CE0: a quick slot from the pool for the record (asserts and returns without one).
     void AddQuickSlot(CInstanceClientConfig* pRecord);
     // sub_407D30: the option of config type nType (11 .. 14) and its record.
@@ -164,10 +167,6 @@ C_ASSERT(FIELD_OFFSET(CPCClientConfig, m_vecQuickSlot) == 0x08);
 C_ASSERT(FIELD_OFFSET(CPCClientConfig, m_aOptionW) == 0x18);
 C_ASSERT(FIELD_OFFSET(CPCClientConfig, m_OptionB) == 0x2A);
 C_ASSERT(sizeof(CPCClientConfig) == 0x2F);
-
-// sub_408330: the UPDATE statement of all dirty groups of the record, appended to the list when
-// there is one; nothing for a NULL record.
-void ClientConfig_AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* pRecord);
 
 // 0xCD3A80: the stream the player data is serialised into, a CMsgStream (InstanceItem.h; its
 // +0x14 0xCD3A94 is the attached packet / buffer). Defined in GObjPC.cpp.

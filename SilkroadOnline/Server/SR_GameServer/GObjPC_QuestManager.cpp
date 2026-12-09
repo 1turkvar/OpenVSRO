@@ -9,6 +9,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/PoolObject.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/ShardDB.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/AsyncQuery.h"              // AQ_BrutalQuery
@@ -28,14 +29,6 @@
 // ---------------------------------------------------------------------------------------------
 // Defined in part 57 (at the end of this file).
 
-// ---------------------------------------------------------------------------------------------
-// Defined in part 58 (at the end of this file): the quest data writers.
-
-// sub_578140 (stream in eax; data, mask pushed) / sub_5785E0 (__stdcall data, message, mask):
-// the parts of the quest the mask selects (4 time limit, 8 status, 0x10 contents, 0x40 NPCs).
-void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYTE byMask);
-void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE byMask);
-
 // QuestManager.h: the quest reference manager (g_pQuestManager), its quest / event objects
 // (CQuestBase) and g_vecAutoQuest / g_vecEventObject.
 
@@ -48,22 +41,12 @@ extern CEventHandlers* g_pGlobalEventHandlers;
 namespace
 {
 
-// The quest references of the game reference data: std::map<DWORD, quest*> at +0x8A0.
-typedef std::map<DWORD, const BYTE*> QuestRefMap;
+// The quest references of the game reference data (CReferenceData::m_mapQuest, +0x8A0).
+typedef CReferenceData::RefQuestMap QuestRefMap;
 
 inline QuestRefMap& GameRef_QuestMap()
 {
-    return *(QuestRefMap*)((BYTE*)GetSingleton_CGameReferenceData() + 0x8A0);
-}
-
-inline DWORD QuestData_GetQuestID(const sQuestManagerData* pData)
-{
-    return *(const DWORD*)(pData->m_pQuestRef + 4);
-}
-
-inline BOOL QuestData_HasNpcIDs(const sQuestManagerData* pData)
-{
-    return !pData->m_vecNpcID.empty();
+    return GetSingleton_CGameReferenceData()->m_mapQuest;
 }
 
 // A column setter of the _CHARQUEST record: TRUE once written, the assert's result when a
@@ -98,13 +81,13 @@ BOOL CGObjPC_QuestManager::SendQuestUpdate(sQuestManagerData* pData, BYTE byKind
         return FALSE;
     BYTE by = byKind;
     pMsg->WriteBytes(&by, 1);
-    pMsg->WriteBytes(pData->m_pQuestRef + 4, 4);
-    by = (BYTE)(GetSingleton_CQuestManager()->Sub580A90(QuestData_GetQuestID(pData)) << 4);
-    by |= (BYTE)GetAchievementCount(QuestData_GetQuestID(pData));
+    pMsg->WriteBytes(&pData->m_pQuestRef->ID, 4);
+    by = (BYTE)(GetSingleton_CQuestManager()->Sub580A90(pData->GetQuestID()) << 4);
+    by |= (BYTE)GetAchievementCount(pData->GetQuestID());
     pMsg->WriteBytes(&by, 1);
-    by = GetSingleton_CQuestManager()->Sub580AB0(QuestData_GetQuestID(pData));
+    by = GetSingleton_CQuestManager()->Sub580AB0(pData->GetQuestID());
     pMsg->WriteBytes(&by, 1);
-    QuestData_WriteToMsg(pData, pMsg, byMask);
+    pData->WriteToMsg(pMsg, byMask);
     return pOwner->SendMsgToPeer(pMsg);
 }
 
@@ -117,7 +100,7 @@ void CGObjPC_QuestManager::SendQuestNotice(sQuestManagerData* pData, BYTE byKind
     {
         BYTE by = byKind;
         pMsg->WriteBytes(&by, 1);
-        pMsg->WriteBytes(pData->m_pQuestRef + 4, 4);
+        pMsg->WriteBytes(&pData->m_pQuestRef->ID, 4);
         pOwner->SendMsgToPeer(pMsg);
     }
 }
@@ -245,7 +228,7 @@ BOOL CGObjPC_QuestManager::Init(CGObjPC* pOwner, void* pQuestList)
         QuestRefMap::iterator itRef = refs.find(pRecord->QuestID);
         if (itRef == refs.end())
             continue;
-        const BYTE* pQuestRef = itRef->second;
+        const RefQuest* pQuestRef = itRef->second;
         if (!pQuestRef)
             continue;
 
@@ -269,7 +252,7 @@ BOOL CGObjPC_QuestManager::Init(CGObjPC* pOwner, void* pQuestList)
         BYTE byStatus = pData->m_pRecord->Status;
         if (byStatus == 1 || byStatus == 7 || byStatus == 8 || byStatus == 4)
         {
-            GetSingleton_CQuestManager()->OnQuestAdded(QuestData_GetQuestID(pData), pOwner);
+            GetSingleton_CQuestManager()->OnQuestAdded(pData->GetQuestID(), pOwner);
         }
     }
     pList->clear();
@@ -420,7 +403,7 @@ void CGObjPC_QuestManager::WriteToStream(CByteStream* pStream)
         if (byStatus == 5 || byStatus == 4 || byStatus == 6)
         {
             ++nDone;
-            pStream->Write<DWORD>(QuestData_GetQuestID(pData));
+            pStream->Write<DWORD>(pData->GetQuestID());
         }
     }
     *(WORD*)(pStream->m_pBuffer + wPosDone) = (WORD)nDone;
@@ -448,22 +431,22 @@ void CGObjPC_QuestManager::WriteToStream(CByteStream* pStream)
         }
         if (pData->m_dwTimeLimit != (DWORD)-1)
             byMask |= 4;
-        if (QuestData_HasNpcIDs(pData))
+        if (pData->HasNpcIDs())
             byMask |= 0x40;
 
-        pStream->Write<DWORD>(QuestData_GetQuestID(pData));
+        pStream->Write<DWORD>(pData->GetQuestID());
         CGObjPC* pOwner = m_pOwner;
         BYTE byMax;
-        if (pOwner->IsQuestByCompositeItem(QuestData_GetQuestID(pData)))
-            byMax = pOwner->GetMaxCountOfQuestByCompositeItem(QuestData_GetQuestID(pData));
+        if (pOwner->IsQuestByCompositeItem(pData->GetQuestID()))
+            byMax = pOwner->GetMaxCountOfQuestByCompositeItem(pData->GetQuestID());
         else
-            byMax = GetSingleton_CQuestManager()->Sub580A90(QuestData_GetQuestID(pData));
-        BYTE by = (BYTE)(GetAchievementCount(QuestData_GetQuestID(pData)) |
+            byMax = GetSingleton_CQuestManager()->Sub580A90(pData->GetQuestID());
+        BYTE by = (BYTE)(GetAchievementCount(pData->GetQuestID()) |
                          (byMax << 4));
         pStream->Write<BYTE>(by);
-        by = GetSingleton_CQuestManager()->Sub580AB0(QuestData_GetQuestID(pData));
+        by = GetSingleton_CQuestManager()->Sub580AB0(pData->GetQuestID());
         pStream->Write<BYTE>(by);
-        QuestData_WriteToStream(pStream, pData, byMask);
+        pData->WriteToStream(pStream, byMask);
     }
     *(BYTE*)(pStream->m_pBuffer + wPosActive) = byActive;
     FillQuestIDVectors();
@@ -514,7 +497,7 @@ BOOL CGObjPC_QuestManager::UpdateContentsString(DWORD dwQuestID, DWORD dwIndex, 
     if (!IsActiveQuest(dwQuestID))
         return TRUE;
     BYTE byMask = 0x10;
-    if (QuestData_HasNpcIDs(pData))
+    if (pData->HasNpcIDs())
         byMask = 0x50;
     return SendQuestUpdate(pData, 2, byMask);
 }
@@ -572,7 +555,7 @@ BOOL CGObjPC_QuestManager::UpdateStartDataAll(DWORD dwArg1)
     }
     if (pData->m_dwTimeLimit != (DWORD)-1)
         byMask |= 4;
-    if (QuestData_HasNpcIDs(pData))
+    if (pData->HasNpcIDs())
         byMask |= 0x40;
     return SendQuestUpdate(pData, 1, byMask);
 }
@@ -706,7 +689,7 @@ int CGObjPC_QuestManager::AddNewQuest(DWORD dwQuestID, BYTE byOp, short nCount, 
 
     QuestRefMap& refs = GameRef_QuestMap();
     QuestRefMap::iterator itRef = refs.find(dwQuestID);
-    const BYTE* pQuestRef = itRef == refs.end() ? NULL : itRef->second;   // sub_5793B0
+    const RefQuest* pQuestRef = itRef == refs.end() ? NULL : itRef->second;   // sub_5793B0
     // BUG(GS-1132): a quest ID without a reference is only asserted; the quest data keeps NULL.
     if (!pQuestRef)
         BSAssertFail();
@@ -803,7 +786,7 @@ BYTE CGObjPC_QuestManager::GetRecvQuestCount()
          it != m_listQuest.end(); ++it)
     {
         sQuestManagerData* pData = *it;
-        if (!pData || !pData->m_pQuestRef || QuestData_GetQuestID(pData) > 10000 ||
+        if (!pData || !pData->m_pQuestRef || pData->GetQuestID() > 10000 ||
             !pData->m_pRecord)
         {
             continue;
@@ -872,9 +855,9 @@ void CGObjPC_QuestManager::FillQuestIDVectors()
         sQuestManagerData* pData = *it;
         BYTE byStatus = pData->m_pRecord->Status;
         if (byStatus == 1 || byStatus == 7)
-            m_pOwner->m_vec21F0.push_back(QuestData_GetQuestID(pData));
+            m_pOwner->m_vec21F0.push_back(pData->GetQuestID());
         else if (byStatus == 8)
-            m_pOwner->m_vec2200.push_back(QuestData_GetQuestID(pData));
+            m_pOwner->m_vec2200.push_back(pData->GetQuestID());
     }
 }
 
@@ -1051,7 +1034,7 @@ void CGObjPC_QuestManager::ResetQuestBlock()
     {
         sQuestManagerData* pData = *it;
         if (IsActiveStatus(pData->m_pRecord->Status))
-            RaiseQuestEvent(QuestData_GetQuestID(pData), 20);
+            RaiseQuestEvent(pData->GetQuestID(), 20);
     }
 }
 
@@ -1158,19 +1141,6 @@ int CGObjPC_QuestManager::Sub572340()
 namespace
 {
 
-// The contents whose state is set (written once, then the state is cleared).
-BYTE QuestData_CountChangedContents(const sQuestManagerData* pData)
-{
-    BYTE byCount = 0;
-    for (sQuestManagerData::ContentsMap::const_iterator it = pData->m_mapContents.begin();
-         it != pData->m_mapContents.end(); ++it)
-    {
-        if (it->second->m_dwState)
-            ++byCount;
-    }
-    return byCount;
-}
-
 // The DWORDs from +26 on; m_by25 is not checked against the three of the record (a larger
 // count reads on past the end of the contents).
 inline DWORD QuestContents_GetValue(const sQuestContents* pContents, int i)
@@ -1180,21 +1150,37 @@ inline DWORD QuestContents_GetValue(const sQuestContents* pContents, int i)
 
 }   // namespace
 
+DWORD sQuestManagerData::GetQuestID() const
+{
+    return m_pQuestRef->ID;
+}
+
+BYTE sQuestManagerData::CountChangedContents() const
+{
+    BYTE byCount = 0;
+    for (ContentsMap::const_iterator it = m_mapContents.begin(); it != m_mapContents.end(); ++it)
+    {
+        if (it->second->m_dwState)
+            ++byCount;
+    }
+    return byCount;
+}
+
 // sub_578140
-void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYTE byMask)
+void sQuestManagerData::WriteToStream(CByteStream* pStream, BYTE byMask)
 {
     pStream->Write<BYTE>(byMask);
     if (byMask & 0x01)
         BSAssertFail();
     if (byMask & 0x04)
-        pStream->Write<DWORD>(pData->m_dwTimeLimit);
+        pStream->Write<DWORD>(m_dwTimeLimit);
     if (byMask & 0x08)
-        pStream->Write<BYTE>(pData->m_pRecord->Status);
+        pStream->Write<BYTE>(m_pRecord->Status);
     if (byMask & 0x10)
     {
-        pStream->Write<BYTE>(QuestData_CountChangedContents(pData));
-        for (sQuestManagerData::ContentsMap::iterator it = pData->m_mapContents.begin();
-             it != pData->m_mapContents.end(); ++it)
+        pStream->Write<BYTE>(CountChangedContents());
+        for (ContentsMap::iterator it = m_mapContents.begin();
+             it != m_mapContents.end(); ++it)
         {
             sQuestContents* pContents = it->second;
             if (!pContents->m_dwState)
@@ -1210,32 +1196,32 @@ void QuestData_WriteToStream(CByteStream* pStream, sQuestManagerData* pData, BYT
     }
     if (byMask & 0x40)
     {
-        pStream->Write<BYTE>((BYTE)pData->m_vecNpcID.size());
-        for (std::vector<DWORD>::iterator it = pData->m_vecNpcID.begin();
-             it != pData->m_vecNpcID.end(); ++it)
+        pStream->Write<BYTE>((BYTE)m_vecNpcID.size());
+        for (std::vector<DWORD>::iterator it = m_vecNpcID.begin();
+             it != m_vecNpcID.end(); ++it)
         {
             pStream->Write<DWORD>(*it);
         }
-        pData->m_vecNpcID.erase(pData->m_vecNpcID.begin(), pData->m_vecNpcID.end());
+        m_vecNpcID.erase(m_vecNpcID.begin(), m_vecNpcID.end());
     }
 }
 
 // sub_5785E0: the same into a message (the contents text with CMsg's WORD-length string).
-void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE byMask)
+void sQuestManagerData::WriteToMsg(CMsg* pMsg, BYTE byMask)
 {
     pMsg->WriteBytes(&byMask, 1);
     if (byMask & 0x01)
         BSAssertFail();
     if (byMask & 0x04)
-        pMsg->WriteBytes(&pData->m_dwTimeLimit, 4);
+        pMsg->WriteBytes(&m_dwTimeLimit, 4);
     if (byMask & 0x08)
-        pMsg->WriteBytes(&pData->m_pRecord->Status, 1);
+        pMsg->WriteBytes(&m_pRecord->Status, 1);
     if (byMask & 0x10)
     {
-        BYTE byCount = QuestData_CountChangedContents(pData);
+        BYTE byCount = CountChangedContents();
         pMsg->WriteBytes(&byCount, 1);
-        for (sQuestManagerData::ContentsMap::iterator it = pData->m_mapContents.begin();
-             it != pData->m_mapContents.end(); ++it)
+        for (ContentsMap::iterator it = m_mapContents.begin();
+             it != m_mapContents.end(); ++it)
         {
             sQuestContents* pContents = it->second;
             if (!pContents->m_dwState)
@@ -1251,14 +1237,14 @@ void __stdcall QuestData_WriteToMsg(sQuestManagerData* pData, CMsg* pMsg, BYTE b
     }
     if (byMask & 0x40)
     {
-        BYTE byCount = (BYTE)pData->m_vecNpcID.size();
+        BYTE byCount = (BYTE)m_vecNpcID.size();
         pMsg->WriteBytes(&byCount, 1);
-        for (std::vector<DWORD>::iterator it = pData->m_vecNpcID.begin();
-             it != pData->m_vecNpcID.end(); ++it)
+        for (std::vector<DWORD>::iterator it = m_vecNpcID.begin();
+             it != m_vecNpcID.end(); ++it)
         {
             DWORD dwNpcID = *it;
             pMsg->WriteBytes(&dwNpcID, 4);
         }
-        pData->m_vecNpcID.erase(pData->m_vecNpcID.begin(), pData->m_vecNpcID.end());
+        m_vecNpcID.erase(m_vecNpcID.begin(), m_vecNpcID.end());
     }
 }

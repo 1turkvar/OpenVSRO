@@ -1285,7 +1285,7 @@ void CGuildManager::SendJoinResult(DWORD dwGuildID, const CInstanceGuildMember* 
 {
     CMsg* pMsg = AllocNotify(2);
     pMsg->WriteBytes(&dwGuildID, 4);
-    GuildMemberRecord_WriteToMsg(pMsg, pRecord);
+    pRecord->WriteToMsg(pMsg);
     BroadcastToGameServers(pMsg);
 }
 
@@ -1945,7 +1945,7 @@ WORD CGuildManager::OnCombatResult(CInstanceGuildWar* pWar, GuildMember* pKiller
         return 0x4C1C;
     if (nResult < 0)
         return GUILD_ERR_FAILED;
-    GuildWarRecord_SetPointGain(pWar, bSide, pWar->PointGain[bSide] + nPoint);
+    pWar->SetPointGain(bSide, pWar->PointGain[bSide] + nPoint);
     CInstanceGuildMember* pKillerRecord = pKiller->m_pRecord;
     pKillerRecord->SetColumn(&InstanceGuildMemberData::Contribution,
                              pKillerRecord->Contribution + nPoint);

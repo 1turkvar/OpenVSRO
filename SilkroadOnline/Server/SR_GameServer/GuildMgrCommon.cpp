@@ -214,13 +214,13 @@ BOOL CGuildMgrCommon::RemoveAlliance(DWORD dwAllianceID)
 // CAlliance
 
 // sub_5D6090
-void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMsg)
+void CInstanceGPHistory::WriteToMsgShort(CMsg* pMsg) const
 {
-    const TIMESTAMP_STRUCT& t = pRecord->UsedTime;
+    const TIMESTAMP_STRUCT& t = UsedTime;
     CDateTime dt(t.year, t.month, t.day, t.hour, t.minute, t.second);
     DWORD dwTime = (DWORD)dt.GetTime();
     pMsg->WriteBytes(&dwTime, 4);
-    *pMsg << pRecord->CharName.c_str();
-    pMsg->WriteBytes(&pRecord->UsedGP, 4);
-    pMsg->WriteBytes(&pRecord->Reason, 1);
+    *pMsg << CharName.c_str();
+    pMsg->WriteBytes(&UsedGP, 4);
+    pMsg->WriteBytes(&Reason, 1);
 }

@@ -13,6 +13,7 @@ class CByteStream;
 class CGObjPC;
 class CInstanceQuest;
 class CMsg;
+struct RefQuest;
 namespace Quest { class CQuestManager; }
 
 // GObjPC_QuestManager.cpp: the quest manager of a player (CGObjPC::m_QuestManager, +0x1D98) and
@@ -86,9 +87,24 @@ struct sQuestManagerData
         Reset();
     }
 
+    // The quest ID of the reference row.
+    DWORD GetQuestID() const;
+    BOOL HasNpcIDs() const
+    {
+        return !m_vecNpcID.empty();
+    }
+    // The contents whose state is set (written once, then the state is cleared).
+    BYTE CountChangedContents() const;
+    // sub_578140 (stream in eax; data, mask pushed) / sub_5785E0 (__stdcall data, message,
+    // mask): the mask, then the parts it selects (1 asserts, 4 time limit, 8 status, 0x10 the
+    // changed contents (their state cleared), 0x40 the NPC IDs (cleared)). The callers drop
+    // what is left in eax.
+    void WriteToStream(CByteStream* pStream, BYTE byMask);
+    void WriteToMsg(CMsg* pMsg, BYTE byMask);
+
     BYTE            m_bInUse;           // +04
     CGObjPC*        m_pOwner;           // +05
-    const BYTE*     m_pQuestRef;        // +09 the quest of the reference data (ID +04)
+    const RefQuest* m_pQuestRef;        // +09 the quest of the reference data
     CInstanceQuest* m_pRecord;          // +0D the _CHARQUEST record
     __int64         m_nQuestData1;      // +11
     __int64         m_nQuestData2;      // +19

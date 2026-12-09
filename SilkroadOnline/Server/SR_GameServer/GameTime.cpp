@@ -1,6 +1,7 @@
 #include "SR_GameServer/GameTime.h"
 
 #include "BSLib/Util/TimeSpan.h"
+#include "BSNet/Msg.h"
 
 #include <stdlib.h>
 #include "BSLib/BSDebug.h"
@@ -452,4 +453,12 @@ int Util_StrCmpNoCase(const char* psz1, const char* psz2)
     int nLen1 = lstrlenA(psz1);
     return CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE | NORM_IGNOREKANATYPE, psz1, nLen1,
                           psz2, nLen2) - CSTR_EQUAL;
+}
+
+// sub_4F8240
+void CGameTime::WriteToMsg(CMsg* pMsg) const
+{
+    pMsg->WriteBytes(&m_wDay, 2);
+    pMsg->WriteBytes(&m_byHour, 1);
+    pMsg->WriteBytes(&m_byMinute, 1);
 }

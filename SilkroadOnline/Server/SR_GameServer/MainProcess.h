@@ -176,7 +176,3 @@ inline CMainProcess* GetSingleton_CMainProcess()
         BSAssertFail();
     return g_pMainProcess;
 }
-
-// sub_404880: reads the 0x3C06 shard information (the fields in the order of sShardInfo_Write).
-void sShardInfo_Read(sShardInfo* pInfo, CMsg* pMsg);
-

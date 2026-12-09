@@ -759,7 +759,7 @@ void CGObj::WriteAvailableInteractions(DWORD dwArg1, CMsg* pMsg)
         pMsg->WriteBytes(&*it, 1);
     }
     if (HasAvailableInteraction(0x1C) == 1)
-        GObjSpawnInfo_Write(&m_SpawnInfo, pMsg);
+        m_SpawnInfo.Write(pMsg);
 }
 
 BOOL CGObj::HasAnyInteraction_8_28_9_30()
@@ -1136,40 +1136,40 @@ BOOL GOBJ_SPAWN_INFO::GetTarget(int nIndex, CGObj* pObj, WORD* pwWorld, WORD* pw
     return TRUE;
 }
 
-void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg)
+// sub_486AC0
+void GOBJ_SPAWN_INFO::Write(CMsg* pMsg) const
 {
-    BYTE byValue = (BYTE)pInfo->vecPoint.size();
+    BYTE byValue = (BYTE)vecPoint.size();
     pMsg->WriteBytes(&byValue, 1);
-    for (unsigned int i = 0; i < pInfo->vecPoint.size(); ++i)
+    for (unsigned int i = 0; i < vecPoint.size(); ++i)
     {
-        switch (pInfo->vecPoint.at(i).dw00)
+        switch (vecPoint.at(i).dw00)
         {
         case 0:
             byValue = 0;
             pMsg->WriteBytes(&byValue, 1);
             break;
         case 1:
-            if (!pInfo->vecPoint.at(i).dw04)
+            if (!vecPoint.at(i).dw04)
             {
                 BSAssertFail();
                 break;
             }
             byValue = 1;
             pMsg->WriteBytes(&byValue, 1);
-            // The code name of the point record (std::string at +4).
-            *pMsg << *(const std::string*)((const BYTE*)pInfo->vecPoint.at(i).dw04 + 4);
+            *pMsg << ((const AJ_POINT_RECORD*)vecPoint.at(i).dw04)->strCodeName;
             break;
         case 2:
             {
                 byValue = 2;
                 pMsg->WriteBytes(&byValue, 1);
-                pMsg->WriteBytes(&pInfo->vecPoint.at(i).wRegionID, 2);
+                pMsg->WriteBytes(&vecPoint.at(i).wRegionID, 2);
                 int nX = 0;
                 int nY = 0;
                 int nZ = 0;
-                nX = (int)pInfo->vecPoint.at(i).x;
-                nY = (int)pInfo->vecPoint.at(i).y;
-                nZ = (int)pInfo->vecPoint.at(i).z;
+                nX = (int)vecPoint.at(i).x;
+                nY = (int)vecPoint.at(i).y;
+                nZ = (int)vecPoint.at(i).z;
                 pMsg->WriteBytes(&nX, 4);
                 pMsg->WriteBytes(&nY, 4);
                 pMsg->WriteBytes(&nZ, 4);

@@ -173,7 +173,7 @@ public:
     // asserts and leaks the packet.
     void OnMemberValueChanged(CMsg* pMsg);
     // sub_5C3C90 (packet in eax, guild pushed; sub_5CA4B0): the mask and the record fields
-    // (GuildRecord_ReadFromMsg), 0x38F5 {5, mask, the fields} to the local members, then the
+    // (CInstanceGuild::ReadFromMsg), 0x38F5 {5, mask, the fields} to the local members, then the
     // alliance's NotifyGuildInfo (name 1, level 2).
     void OnInfoChanged(CMsg* pMsg);
 
@@ -717,25 +717,6 @@ extern CGuildManager g_GuildManager;
 // ---------------------------------------------------------------------------------------------
 // Readers of the shard manager's guild messages (GuildManagerMsg.cpp)
 
-// sub_5CFC20 (mask in bl, record in edi, packet in esi; CGuild::OnInfoChanged): the mirror of
-// GuildRecord_WriteToMsg: 1 ID, 2 name, 4 level, 8 GatheredSP, 0x10 notice title and text, 0x20
-// CurCrestRev, 0x40 MercenaryAttr (stored without the column setters).
-void GuildRecord_ReadFromMsg(BYTE byMask, CInstanceGuild* pRecord, CMsg* pMsg);
-
-// sub_5CF940 (packet in eax, record in edi; CGuildManager::OnMemberJoined): CharID, name,
-// class, level, donation, permission, contribution, war kills / deaths, nickname, RefObjID,
-// siege authority. The caller ignores eax.
-void GuildMemberRecord_ReadFromMsg(CMsg* pMsg, CInstanceGuildMember* pRecord);
-
-// sub_5CF600 (packet in eax, record in edi; CGuildManager::OnGPHistoryAdded): ID, guild ID,
-// time (time_t, as local time into UsedTime, fraction 0), name, GP, reason.
-void GuildGPHistory_ReadFromMsg(CMsg* pMsg, CInstanceGPHistory* pRecord);
-
-// sub_5CF7D0 (record in edi, packet in esi; CGuildManager::OnGuildWarBegun): ID, the packed end
-// time (0: the six fields 0, the fraction kept), victory point index, lodged gold, the guilds
-// and their points. The caller ignores eax.
-void GuildWarRecord_ReadFromMsg(CInstanceGuildWar* pWar, CMsg* pMsg);
-
 // sub_5CF8E0 (timestamp in eax, packed time pointer in ecx; CWicket::vf09, sub_5CF7D0): the
 // packed local time as a timestamp (fraction 0). Returns pTime.
 TIMESTAMP_STRUCT* PackedDateTime_ToTimestamp(TIMESTAMP_STRUCT* pTime, const DWORD* pdwPacked);
@@ -745,16 +726,6 @@ TIMESTAMP_STRUCT* PackedDateTime_ToTimestamp(TIMESTAMP_STRUCT* pTime, const DWOR
 // The guild and its record
 
 DWORD GuildMember_GetGuildID(CGuildMemberGS* pMember);
-
-// sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0): ID, the
-// value, victory point index, lodged gold, the two guilds and their points. Every caller ignores
-// eax (the result of the last CMsg::WriteBytes).
-void GuildWarRecord_WriteToMsg(const CInstanceGuildWar* pWar, CMsg* pMsg, DWORD dwValue);
-
-// sub_5D6090 (record in eax, packet pushed; sub_5D1560): time (time_t), name, GP, reason; the
-// game server's GuildGPHistory_WriteToMsg without the ID and the guild ID. The caller ignores
-// eax.
-void GuildGPHistory_WriteToMsgShort(const CInstanceGPHistory* pRecord, CMsg* pMsg);
 
 // ---------------------------------------------------------------------------------------------
 // The members

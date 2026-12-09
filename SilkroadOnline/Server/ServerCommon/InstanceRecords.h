@@ -26,6 +26,7 @@
 
 // The parsed _RefObjCommon row of the reference data (RefDataObj.h). The instance records keep a
 // pointer to it and read a few of its members (InstanceRecords.cpp).
+class CMsg;
 struct RefObjCommon;
 struct RefRentItem;
 struct Vector3;
@@ -1389,6 +1390,17 @@ public:
 
 public:
     virtual void InitData();                                                // 5
+
+    // GuildRecord_Serialize (0x445ca0) / GuildRecord_WriteToMsg (0x445db0) (GuildCommon.cpp):
+    // the fields selected by byMask: 1 ID, 2 name, 4 level, 8 gathered SP, 0x10 notice title
+    // and text, 0x20 current crest revision, 0x40 mercenary abilities.
+    void Serialize(CByteStream* pStream, BYTE byMask) const;
+    void WriteToMsg(CMsg* pMsg, BYTE byMask) const;
+#ifdef SR_GAMESERVER
+    // sub_5CFC20 (mask in bl, record in edi, packet in esi; CGuild::OnInfoChanged; Guild.cpp):
+    // the fields of byMask, the same order (stored without the column setters).
+    void ReadFromMsg(BYTE byMask, CMsg* pMsg);
+#endif
 };
 
 // The column struct of the earlier rewrite is the record itself.
@@ -1433,6 +1445,17 @@ public:
 
 public:
     virtual void InitData();                                                // 5
+
+    // GuildMemberRecord_WriteToMsg (0x43f610) / GuildMemberRecord_Serialize (0x445b90)
+    // (GuildCommon.cpp): CharID, name, class, level, donation, permission, contribution, war
+    // kills / deaths, nickname, RefObjID, siege authority.
+    void WriteToMsg(CMsg* pMsg) const;
+    void Serialize(CByteStream* pStream) const;
+#ifdef SR_GAMESERVER
+    // sub_5CF940 (packet in eax, record in edi; CGuildManager::OnMemberJoined; Guild.cpp): the
+    // same fields back.
+    void ReadFromMsg(CMsg* pMsg);
+#endif
 };
 
 // The column struct of the earlier rewrite is the record itself.
@@ -1503,6 +1526,19 @@ public:
 
 public:
     virtual void InitData();                                                // 5
+
+    // GuildWarRecord::SetSlotValue (game server 0x5CF790, SR_ShardManager 0x4359D0;
+    // GuildCommon.cpp): PointGain[nIndex] (asserts for an index above 1).
+    void SetPointGain(DWORD nIndex, int nValue);
+#ifdef SR_GAMESERVER
+    // sub_5CF7D0 (record in edi, packet in esi; CGuildManager::OnGuildWarBegun; Guild.cpp): ID,
+    // the packed end time (0: the six fields 0, the fraction kept), victory point index, lodged
+    // gold, the guilds and their points.
+    void ReadFromMsg(CMsg* pMsg);
+    // sub_5CFD30 (war in eax, packet in esi, value pushed; CGuild::vf08, sub_5CADE0; Guild.cpp):
+    // ID, dwSecondsLeft, victory point index, lodged gold, the two guilds and their points.
+    void WriteToMsg(CMsg* pMsg, DWORD dwSecondsLeft) const;
+#endif
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceGuildWar, ID) == 0x18);
@@ -1533,6 +1569,18 @@ public:
 
 public:
     virtual void InitData();                                                // 5
+
+    // GuildGPHistory_WriteToMsg (0x43fa00; GuildCommon.cpp): ID, guild ID, time (time_t),
+    // name, GP, reason.
+    void WriteToMsg(CMsg* pMsg) const;
+#ifdef SR_GAMESERVER
+    // sub_5CF600 (packet in eax, record in edi; CGuildManager::OnGPHistoryAdded; Guild.cpp):
+    // ID, guild ID, time (time_t, as local time into UsedTime, fraction 0), name, GP, reason.
+    void ReadFromMsg(CMsg* pMsg);
+    // sub_5D6090 (record in eax, packet pushed; sub_5D1560; GuildMgrCommon.cpp): time (time_t),
+    // name, GP, reason; WriteToMsg without the ID and the guild ID.
+    void WriteToMsgShort(CMsg* pMsg) const;
+#endif
 };
 
 C_ASSERT(FIELD_OFFSET(CInstanceGPHistory, ID) == 0x18);

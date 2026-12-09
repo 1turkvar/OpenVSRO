@@ -583,40 +583,41 @@ void CMainProcess::OnBillingExtra(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
         pPC->m_dw2300 = dwValue;
 }
 
-void sShardInfo_Read(sShardInfo* pInfo, CMsg* pMsg)
+// sub_404880
+void sShardInfo::Read(CMsg* pMsg)
 {
-    pMsg->Read(pInfo->nLocale);
-    pMsg->Read(pInfo->bTeenage);
-    pMsg->Read(pInfo->b05);
-    *pMsg >> pInfo->strCrestFtpUrl;
-    pMsg->Read(pInfo->bRequestPeriod);
-    pMsg->Read(pInfo->bSiegeRunning);
-    pMsg->Read(pInfo->bTaxPeriod);
-    pMsg->Read(pInfo->stPrevSiegeBegin);
-    pMsg->Read(pInfo->stSiegeBegin);
-    pMsg->Read(pInfo->stSiegeEnd);
-    pMsg->Read(pInfo->stPeriodBegin);
-    pMsg->Read(pInfo->stPeriodEnd);
-    *pMsg >> pInfo->strBillingServerUrl;
-    pMsg->Read(pInfo->byMeterRateFirstHour);
-    pMsg->Read(pInfo->byMeterRateSecondHour);
-    pMsg->Read(pInfo->bFlagEvent);
-    pMsg->Read(pInfo->bBattleArenaRandom);
-    pMsg->Read(pInfo->bBattleArenaParty);
-    pMsg->Read(pInfo->bBattleArenaGuild);
-    pMsg->Read(pInfo->bBattleArenaJob);
-    pMsg->Read(pInfo->bArenaMatchOccupy);
-    pMsg->Read(pInfo->bArenaMatchPoint);
-    pMsg->Read(pInfo->bArenaMatchFlag);
-    pMsg->Read(pInfo->wBattleArenaFlags);
-    pMsg->Read(pInfo->bServerEventSystem);
+    pMsg->Read(nLocale);
+    pMsg->Read(bTeenage);
+    pMsg->Read(b05);
+    *pMsg >> strCrestFtpUrl;
+    pMsg->Read(bRequestPeriod);
+    pMsg->Read(bSiegeRunning);
+    pMsg->Read(bTaxPeriod);
+    pMsg->Read(stPrevSiegeBegin);
+    pMsg->Read(stSiegeBegin);
+    pMsg->Read(stSiegeEnd);
+    pMsg->Read(stPeriodBegin);
+    pMsg->Read(stPeriodEnd);
+    *pMsg >> strBillingServerUrl;
+    pMsg->Read(byMeterRateFirstHour);
+    pMsg->Read(byMeterRateSecondHour);
+    pMsg->Read(bFlagEvent);
+    pMsg->Read(bBattleArenaRandom);
+    pMsg->Read(bBattleArenaParty);
+    pMsg->Read(bBattleArenaGuild);
+    pMsg->Read(bBattleArenaJob);
+    pMsg->Read(bArenaMatchOccupy);
+    pMsg->Read(bArenaMatchPoint);
+    pMsg->Read(bArenaMatchFlag);
+    pMsg->Read(wBattleArenaFlags);
+    pMsg->Read(bServerEventSystem);
 }
 
 // 0x3C06 (shard manager): the shard information. The billing URL goes to the multi-farm CGI
 // caller; the meter rate hours are taken when 0 < first < second < 24.
 void CMainProcess::OnShardInfo(CMsg* pMsg, DWORD, DWORD, CMassiveMsg*)
 {
-    sShardInfo_Read(&m_ShardInfo, pMsg);
+    m_ShardInfo.Read(pMsg);
     if (!g_pCgiCallForMuiltiFarmMgr)
         BSAssertFail();
     g_pCgiCallForMuiltiFarmMgr->SetBaseURL(m_ShardInfo.strBillingServerUrl.c_str());

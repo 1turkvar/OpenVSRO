@@ -60,9 +60,6 @@ enum
 
 // sShardInfo and the locales: ServerCommon/ShardInfo.h.
 
-// sShardInfo_Write (0x41b7f0, SM_main2)
-void sShardInfo_Write(const sShardInfo* pInfo, CMsg* pMsg);
-
 class AQ_Base;
 class CMainProcess;
 

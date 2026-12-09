@@ -5,10 +5,12 @@
 
 #include "BSLib/BSDebug.h"
 
+class CMsg;
+
 // The shard configuration and the siege schedule state. SR_ShardManager fills it from its
 // configuration and the siege schedule (CMainProcess + 0x42310) and sends it to every game
-// server as 0x3C06 (sShardInfo_Write); SR_GameServer keeps the copy it receives
-// (CMainProcess + 0x42400, sShardInfo_Read). The same source in both modules.
+// server as 0x3C06 (sShardInfo::Write); SR_GameServer keeps the copy it receives
+// (CMainProcess + 0x42400, sShardInfo::Read). The same source in both modules.
 
 // Locales of the configuration (LOCALE key), sShardInfo::nLocale.
 enum
@@ -30,6 +32,16 @@ struct sShardInfo
     // CMainProcess_ConfigStrings_dtor (SR_ShardManager 0x40c3a0, SR_GameServer 0x402700): the
     // two strings.
     ~sShardInfo() {}
+
+#ifdef SR_GAMESERVER
+    // sub_404880 (MainProcess.cpp): reads the 0x3C06 shard information (the fields in the
+    // order of Write).
+    void Read(CMsg* pMsg);
+#else
+    // sShardInfo_Write (SR_ShardManager 0x41b7f0, SM_main2; ShardData.cpp): the 0x3C06 shard
+    // information.
+    void Write(CMsg* pMsg) const;
+#endif
 
     int         nLocale;                // +00
     BYTE        bTeenage;               // +04 VIOLANCE_RESTRICT = TEENAGE

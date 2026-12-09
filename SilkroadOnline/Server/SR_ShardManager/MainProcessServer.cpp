@@ -223,7 +223,7 @@ void CMainProcess::OnServerBodyStateChanged(SERVER_BODY* pBody, int nOldState)
         if (m_ShardInfo.nLocale != SHARD_LOCALE_NONE)
         {
             CMsg* pInfo = AllocMsg(SHARD_MSG_SHARD_INFO);
-            sShardInfo_Write(&m_ShardInfo, pInfo);
+            m_ShardInfo.Write(pInfo);
             SendAndRelease(pCord->dwSessionID, pInfo);
         }
     }

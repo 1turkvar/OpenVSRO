@@ -105,12 +105,12 @@ inline BOOL IsEqualNoCase(const char* psz, const char* pszWith)
            CSTR_EQUAL;
 }
 
-// The message 0x3027 of one region: the time of the game (+0x20), then the region's part;
+// The message 0x3027 of one region: the time of the game, then the region's part;
 // released (the region only copies it).
 void SendRegionTime(CRegion* pRegion, CGame* pGame)
 {
     CMsg* pMsg = GameMsg_Alloc(0x3027);
-    Msg_WriteWordByteByte((const BYTE*)pGame + 0x20, pMsg);
+    pGame->m_Time.WriteToMsg(pMsg);
     pRegion->WriteTime(1, pMsg);
     pMsg->m_wReadPos = pMsg->m_wWritePos;
     g_pBSNet->ReleaseMsg(pMsg);
@@ -349,7 +349,7 @@ void CMap::OnTimeChanged(BOOL bForced)
         CMsg* pMsg = GameMsg_Alloc(0x3027);
         if (!g_pGame)
             BSAssertFail();
-        Msg_WriteWordByteByte((const BYTE*)g_pGame + 0x20, pMsg);
+        g_pGame->m_Time.WriteToMsg(pMsg);
         for (RegionMap::iterator it = pRegions->begin(); it != pRegions->end(); ++it)
             it->second->WriteTime(1, pMsg);
         pMsg->m_wReadPos = pMsg->m_wWritePos;

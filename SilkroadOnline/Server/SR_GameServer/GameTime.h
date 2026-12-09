@@ -11,6 +11,8 @@
 #include <vector>
 #include "BSLib/DB/Database.h"
 
+class CMsg;
+
 // The game time of the server (CGame + 0x10): a game day lasts m_dwRate real minutes (30), one
 // game second is 1000 * m_dwRate / 1440 ms. The time is the base in seconds plus the game
 // seconds since m_dwStartTick; m_dwWrapCount counts the wraps of GetTickCount that Restart saw.
@@ -32,6 +34,9 @@ public:
     BYTE GetHour() const                        { return m_byHour; }
     BYTE GetMinute() const                      { return m_byMinute; }
     void SetHourField(BYTE byHour)              { m_byHour = byHour; }
+    // sub_4F8240 (time in eax, message in esi; sub_530D60): day, hour, minute (the 0x3027
+    // message).
+    void WriteToMsg(CMsg* pMsg) const;
 
 private:
     // The milliseconds of a game second (1000 * rate / 1440).

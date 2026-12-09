@@ -16,99 +16,99 @@ CChunkAllocatorST<GuildMember> GuildMember::s_Pool;
 // ---------------------------------------------------------------------------------------------
 // Record serialisation
 
-void GuildMemberRecord_WriteToMsg(CMsg* pMsg, const CInstanceGuildMember* pRecord)
+void CInstanceGuildMember::WriteToMsg(CMsg* pMsg) const
 {
-    pMsg->WriteBytes(&pRecord->CharID, 4);
-    *pMsg << pRecord->CharName.c_str();
-    pMsg->WriteBytes(&pRecord->MemberClass, 1);
-    pMsg->WriteBytes(&pRecord->CharLevel, 1);
-    pMsg->WriteBytes(&pRecord->GP_Donation, 4);
-    pMsg->WriteBytes(&pRecord->Permission, 4);
-    pMsg->WriteBytes(&pRecord->Contribution, 4);
-    pMsg->WriteBytes(&pRecord->GuildWarKill, 4);
-    pMsg->WriteBytes(&pRecord->GuildWarKilled, 4);
-    *pMsg << pRecord->Nickname.c_str();
-    pMsg->WriteBytes(&pRecord->RefObjID, 4);
-    pMsg->WriteBytes(&pRecord->SiegeAuthority, 1);
+    pMsg->WriteBytes(&CharID, 4);
+    *pMsg << CharName.c_str();
+    pMsg->WriteBytes(&MemberClass, 1);
+    pMsg->WriteBytes(&CharLevel, 1);
+    pMsg->WriteBytes(&GP_Donation, 4);
+    pMsg->WriteBytes(&Permission, 4);
+    pMsg->WriteBytes(&Contribution, 4);
+    pMsg->WriteBytes(&GuildWarKill, 4);
+    pMsg->WriteBytes(&GuildWarKilled, 4);
+    *pMsg << Nickname.c_str();
+    pMsg->WriteBytes(&RefObjID, 4);
+    pMsg->WriteBytes(&SiegeAuthority, 1);
 }
 
-void GuildMemberRecord_Serialize(const CInstanceGuildMember* pRecord, CByteStream* pStream)
+void CInstanceGuildMember::Serialize(CByteStream* pStream) const
 {
-    pStream->Write<DWORD>(pRecord->CharID);
-    pStream->WriteString(pRecord->CharName.c_str());
-    pStream->Write<BYTE>(pRecord->MemberClass);
-    pStream->Write<BYTE>(pRecord->CharLevel);
-    pStream->Write<DWORD>(pRecord->GP_Donation);
-    pStream->Write<DWORD>(pRecord->Permission);
-    pStream->Write<DWORD>(pRecord->Contribution);
-    pStream->Write<DWORD>(pRecord->GuildWarKill);
-    pStream->Write<DWORD>(pRecord->GuildWarKilled);
-    pStream->WriteString(pRecord->Nickname.c_str());
-    pStream->Write<DWORD>(pRecord->RefObjID);
-    pStream->Write<BYTE>(pRecord->SiegeAuthority);
+    pStream->Write<DWORD>(CharID);
+    pStream->WriteString(CharName.c_str());
+    pStream->Write<BYTE>(MemberClass);
+    pStream->Write<BYTE>(CharLevel);
+    pStream->Write<DWORD>(GP_Donation);
+    pStream->Write<DWORD>(Permission);
+    pStream->Write<DWORD>(Contribution);
+    pStream->Write<DWORD>(GuildWarKill);
+    pStream->Write<DWORD>(GuildWarKilled);
+    pStream->WriteString(Nickname.c_str());
+    pStream->Write<DWORD>(RefObjID);
+    pStream->Write<BYTE>(SiegeAuthority);
 }
 
-void GuildRecord_Serialize(CByteStream* pStream, const CInstanceGuild* pRecord, BYTE bFlag)
+void CInstanceGuild::Serialize(CByteStream* pStream, BYTE byMask) const
 {
-    if (bFlag & 0x01)
-        pStream->Write<DWORD>(pRecord->ID);
-    if (bFlag & 0x02)
-        pStream->WriteString(pRecord->Name.c_str());
-    if (bFlag & 0x04)
-        pStream->Write<BYTE>(pRecord->Lvl);
-    if (bFlag & 0x08)
-        pStream->Write<DWORD>(pRecord->GatheredSP);
-    if (bFlag & 0x10)
+    if (byMask & 0x01)
+        pStream->Write<DWORD>(ID);
+    if (byMask & 0x02)
+        pStream->WriteString(Name.c_str());
+    if (byMask & 0x04)
+        pStream->Write<BYTE>(Lvl);
+    if (byMask & 0x08)
+        pStream->Write<DWORD>(GatheredSP);
+    if (byMask & 0x10)
     {
-        pStream->WriteString(pRecord->MasterCommentTitle.c_str());
-        pStream->WriteString(pRecord->MasterComment.c_str());
+        pStream->WriteString(MasterCommentTitle.c_str());
+        pStream->WriteString(MasterComment.c_str());
     }
-    if (bFlag & 0x20)
-        pStream->Write<DWORD>(pRecord->CurCrestRev);
-    if (bFlag & 0x40)
-        pStream->Write<BYTE>(pRecord->MercenaryAttr);
+    if (byMask & 0x20)
+        pStream->Write<DWORD>(CurCrestRev);
+    if (byMask & 0x40)
+        pStream->Write<BYTE>(MercenaryAttr);
 }
 
-void GuildRecord_WriteToMsg(CMsg* pMsg, const CInstanceGuild* pRecord, BYTE bFlag)
+void CInstanceGuild::WriteToMsg(CMsg* pMsg, BYTE byMask) const
 {
-    if (bFlag & 0x01)
-        pMsg->WriteBytes(&pRecord->ID, 4);
-    if (bFlag & 0x02)
-        *pMsg << pRecord->Name.c_str();
-    if (bFlag & 0x04)
-        pMsg->WriteBytes(&pRecord->Lvl, 1);
-    if (bFlag & 0x08)
-        pMsg->WriteBytes(&pRecord->GatheredSP, 4);
-    if (bFlag & 0x10)
+    if (byMask & 0x01)
+        pMsg->WriteBytes(&ID, 4);
+    if (byMask & 0x02)
+        *pMsg << Name.c_str();
+    if (byMask & 0x04)
+        pMsg->WriteBytes(&Lvl, 1);
+    if (byMask & 0x08)
+        pMsg->WriteBytes(&GatheredSP, 4);
+    if (byMask & 0x10)
     {
-        *pMsg << pRecord->MasterCommentTitle.c_str();
-        *pMsg << pRecord->MasterComment.c_str();
+        *pMsg << MasterCommentTitle.c_str();
+        *pMsg << MasterComment.c_str();
     }
-    if (bFlag & 0x20)
-        pMsg->WriteBytes(&pRecord->CurCrestRev, 4);
-    if (bFlag & 0x40)
-        pMsg->WriteBytes(&pRecord->MercenaryAttr, 1);
+    if (byMask & 0x20)
+        pMsg->WriteBytes(&CurCrestRev, 4);
+    if (byMask & 0x40)
+        pMsg->WriteBytes(&MercenaryAttr, 1);
 }
 
-void GuildGPHistory_WriteToMsg(const CInstanceGPHistory* pRecord, CMsg* pMsg)
+void CInstanceGPHistory::WriteToMsg(CMsg* pMsg) const
 {
-    pMsg->WriteBytes(&pRecord->ID, 4);
-    pMsg->WriteBytes(&pRecord->GuildID, 4);
-    const TIMESTAMP_STRUCT& t = pRecord->UsedTime;
+    pMsg->WriteBytes(&ID, 4);
+    pMsg->WriteBytes(&GuildID, 4);
+    const TIMESTAMP_STRUCT& t = UsedTime;
     CDateTime dt(t.year, t.month, t.day, t.hour, t.minute, t.second);
     DWORD dwTime = (DWORD)dt.GetTime();
     pMsg->WriteBytes(&dwTime, 4);
-    *pMsg << pRecord->CharName.c_str();
-    pMsg->WriteBytes(&pRecord->UsedGP, 4);
-    pMsg->WriteBytes(&pRecord->Reason, 1);
+    *pMsg << CharName.c_str();
+    pMsg->WriteBytes(&UsedGP, 4);
+    pMsg->WriteBytes(&Reason, 1);
 }
 
 // GuildWarRecord::SetSlotValue (game server 0x5CF790, SR_ShardManager 0x4359D0; same code).
-void GuildWarRecord_SetPointGain(CInstanceGuildWar* pWar, DWORD nIndex, int nValue)
+void CInstanceGuildWar::SetPointGain(DWORD nIndex, int nValue)
 {
     if (nIndex >= 2)
         BSAssertFail();
-    DBRecord_SetColumn(pWar, CInstanceGuildWar::s_TableInfo, pWar->PointGain[nIndex], nValue, 3);
+    DBRecord_SetColumn(this, s_TableInfo, PointGain[nIndex], nValue, 3);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -154,14 +154,14 @@ void GuildMember::SetSiegeAuthority(BYTE byAuthority)
 
 void GuildMember::WriteToMsg(CMsg* pMsg) const
 {
-    GuildMemberRecord_WriteToMsg(pMsg, m_pRecord);
+    m_pRecord->WriteToMsg(pMsg);
     BYTE bState = (BYTE)m_dwState;
     pMsg->WriteBytes(&bState, 1);
 }
 
 void GuildMember::Serialize(CByteStream* pStream) const
 {
-    GuildMemberRecord_Serialize(m_pRecord, pStream);
+    m_pRecord->Serialize(pStream);
     pStream->Write<BYTE>((BYTE)m_dwState);
 }
 
@@ -197,7 +197,7 @@ DWORD CGuildCommon::AddMember(DWORD dwState, CInstanceGuildMember* pRecord, CUse
 
 void CGuildCommon::WriteToMsg(CMsg* pMsg, BYTE bFlag)
 {
-    GuildRecord_WriteToMsg(pMsg, m_pRecord, bFlag);
+    m_pRecord->WriteToMsg(pMsg, bFlag);
     BYTE bCount = (BYTE)m_mapMember.size();
     pMsg->WriteBytes(&bCount, 1);
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
@@ -206,7 +206,7 @@ void CGuildCommon::WriteToMsg(CMsg* pMsg, BYTE bFlag)
 
 void CGuildCommon::Serialize(CByteStream* pStream, BYTE bFlag)
 {
-    GuildRecord_Serialize(pStream, m_pRecord, bFlag);
+    m_pRecord->Serialize(pStream, bFlag);
     pStream->Write<BYTE>((BYTE)m_mapMember.size());
     for (GuildMemberMap::iterator it = m_mapMember.begin(); it != m_mapMember.end(); ++it)
         it->second->Serialize(pStream);
@@ -397,7 +397,7 @@ void CGuildCommon::WriteLastGPHistory(CMsg* pMsg)
         return;
     CInstanceGPHistory* pRecord = m_listGPHistory.front();
     if (pRecord)
-        GuildGPHistory_WriteToMsg(pRecord, pMsg);
+        pRecord->WriteToMsg(pMsg);
 }
 
 // ---------------------------------------------------------------------------------------------

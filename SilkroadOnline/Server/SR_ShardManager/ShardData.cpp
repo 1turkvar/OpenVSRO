@@ -11,33 +11,33 @@
 // ---------------------------------------------------------------------------------------------
 // sShardInfo
 
-void sShardInfo_Write(const sShardInfo* pInfo, CMsg* pMsg)
+void sShardInfo::Write(CMsg* pMsg) const
 {
-    pMsg->WriteBytes(&pInfo->nLocale, 4);
-    pMsg->WriteBytes(&pInfo->bTeenage, 1);
-    pMsg->WriteBytes(&pInfo->b05, 1);
-    Msg_WriteString(pMsg, pInfo->strCrestFtpUrl.c_str());
-    pMsg->WriteBytes(&pInfo->bRequestPeriod, 1);
-    pMsg->WriteBytes(&pInfo->bSiegeRunning, 1);
-    pMsg->WriteBytes(&pInfo->bTaxPeriod, 1);
-    pMsg->WriteBytes(&pInfo->stPrevSiegeBegin, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stSiegeBegin, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stSiegeEnd, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stPeriodBegin, sizeof(SYSTEMTIME));
-    pMsg->WriteBytes(&pInfo->stPeriodEnd, sizeof(SYSTEMTIME));
-    Msg_WriteString(pMsg, pInfo->strBillingServerUrl.c_str());
-    pMsg->WriteBytes(&pInfo->byMeterRateFirstHour, 1);
-    pMsg->WriteBytes(&pInfo->byMeterRateSecondHour, 1);
-    pMsg->WriteBytes(&pInfo->bFlagEvent, 4);
-    pMsg->WriteBytes(&pInfo->bBattleArenaRandom, 1);
-    pMsg->WriteBytes(&pInfo->bBattleArenaParty, 1);
-    pMsg->WriteBytes(&pInfo->bBattleArenaGuild, 1);
-    pMsg->WriteBytes(&pInfo->bBattleArenaJob, 1);
-    pMsg->WriteBytes(&pInfo->bArenaMatchOccupy, 1);
-    pMsg->WriteBytes(&pInfo->bArenaMatchPoint, 1);
-    pMsg->WriteBytes(&pInfo->bArenaMatchFlag, 1);
-    pMsg->WriteBytes(&pInfo->wBattleArenaFlags, 2);
-    pMsg->WriteBytes(&pInfo->bServerEventSystem, 1);
+    pMsg->WriteBytes(&nLocale, 4);
+    pMsg->WriteBytes(&bTeenage, 1);
+    pMsg->WriteBytes(&b05, 1);
+    Msg_WriteString(pMsg, strCrestFtpUrl.c_str());
+    pMsg->WriteBytes(&bRequestPeriod, 1);
+    pMsg->WriteBytes(&bSiegeRunning, 1);
+    pMsg->WriteBytes(&bTaxPeriod, 1);
+    pMsg->WriteBytes(&stPrevSiegeBegin, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&stSiegeBegin, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&stSiegeEnd, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&stPeriodBegin, sizeof(SYSTEMTIME));
+    pMsg->WriteBytes(&stPeriodEnd, sizeof(SYSTEMTIME));
+    Msg_WriteString(pMsg, strBillingServerUrl.c_str());
+    pMsg->WriteBytes(&byMeterRateFirstHour, 1);
+    pMsg->WriteBytes(&byMeterRateSecondHour, 1);
+    pMsg->WriteBytes(&bFlagEvent, 4);
+    pMsg->WriteBytes(&bBattleArenaRandom, 1);
+    pMsg->WriteBytes(&bBattleArenaParty, 1);
+    pMsg->WriteBytes(&bBattleArenaGuild, 1);
+    pMsg->WriteBytes(&bBattleArenaJob, 1);
+    pMsg->WriteBytes(&bArenaMatchOccupy, 1);
+    pMsg->WriteBytes(&bArenaMatchPoint, 1);
+    pMsg->WriteBytes(&bArenaMatchFlag, 1);
+    pMsg->WriteBytes(&wBattleArenaFlags, 2);
+    pMsg->WriteBytes(&bServerEventSystem, 1);
 }
 
 // ---------------------------------------------------------------------------------------------

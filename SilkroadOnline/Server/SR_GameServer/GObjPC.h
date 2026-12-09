@@ -2233,10 +2233,6 @@ C_ASSERT(FIELD_OFFSET(GAMEWORLD_CREATE_REQUEST, Param) == 0x04);
 
 C_ASSERT(sizeof(GAMEWORLD_CREATE_REQUEST) == 0x30);
 
-// sub_4F8240 (data in eax, message in esi; sub_530D60): the WORD +0 and the BYTEs +2 / +3 of the
-// data (the four bytes +0x20 of the game in the 0x3027 message).
-void Msg_WriteWordByteByte(const BYTE* pData, CMsg* pMsg);
-
 // sub_4F8820 (TypeID in eax; sub_4F2B50): TypeID 4-1-1-1.
 BOOL TypeID_Is4_1_1_1(const WORD* pwTypeID);
 

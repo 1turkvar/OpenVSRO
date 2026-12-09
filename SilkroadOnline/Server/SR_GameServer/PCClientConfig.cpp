@@ -177,7 +177,8 @@ void CPCClientConfig::ReleaseRecords()
     m_pValueRecord = NULL;
 }
 
-void ClientConfig_AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* pRecord)
+// sub_408330
+void CPCClientConfig::AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* pRecord)
 {
     std::string strSql;
     strSql.erase(strSql.begin(), strSql.end());
@@ -190,12 +191,12 @@ void ClientConfig_AppendUpdate(SqlStatementList* pList, CInstanceClientConfig* p
 
 void CPCClientConfig::CollectUpdates(SqlStatementList* pList)
 {
-    ClientConfig_AppendUpdate(pList, m_pValueRecord);
+    AppendUpdate(pList, m_pValueRecord);
     for (size_t i = 0; i < m_vecQuickSlot.size(); ++i)
-        ClientConfig_AppendUpdate(pList, m_vecQuickSlot[i]->m_pRecord);
+        AppendUpdate(pList, m_vecQuickSlot[i]->m_pRecord);
     for (int i = 0; i < 3; ++i)
-        ClientConfig_AppendUpdate(pList, m_aOptionW[i].pRecord);
-    ClientConfig_AppendUpdate(pList, m_OptionB.pRecord);
+        AppendUpdate(pList, m_aOptionW[i].pRecord);
+    AppendUpdate(pList, m_OptionB.pRecord);
 }
 
 void CPCClientConfig::Serialize()
