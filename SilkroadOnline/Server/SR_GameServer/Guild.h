@@ -331,9 +331,10 @@ public:
     // sub_5C9BD0 (manager in ecx, packet in eax; Game.cpp 0x38F5, formerly GameMsg_5C9BD0): the
     // kind byte picks the handler below (9 and 10 both OnInfoChanged, 38 / 39 the guild crest,
     // 40 / 41 the alliance crest); 32 reloads (slot 3, "Guild Information Reloaded!!" when it
-    // returns 1); an unknown kind asserts. Then the packet is marked read; ax: its write
-    // position (the caller ignores it).
-    WORD OnShardMsg(CMsg* pMsg);
+    // returns 1); an unknown kind asserts. Then the packet is marked read. The binary leaves
+    // its write position in ax; CGame::OnUnhandledMsg returns it to the framework's Dispatch,
+    // whose callers do not read it.
+    void OnShardMsg(CMsg* pMsg);
     // sub_5CC330 (__fastcall manager, packet; kinds 38 / 39): guild ID, crest revision; the
     // guild's SetCurCrestRev, then 0x3257 {1, guild ID, name, revision} to the regions of its
     // members. 0; an unknown guild asserts (the assert's leftover).

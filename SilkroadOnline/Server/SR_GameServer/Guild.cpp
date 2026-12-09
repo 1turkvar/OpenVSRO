@@ -682,7 +682,7 @@ WORD CGuildManager::OnCombatResult(CInstanceGuildWar* /*pWar*/, GuildMember* /*p
 }
 
 // sub_5C9BD0
-WORD CGuildManager::OnShardMsg(CMsg* pMsg)
+void CGuildManager::OnShardMsg(CMsg* pMsg)
 {
     BYTE byKind;
     *pMsg >> byKind;
@@ -731,7 +731,6 @@ WORD CGuildManager::OnShardMsg(CMsg* pMsg)
         break;
     }
     pMsg->SkipRemaining();
-    return pMsg->GetWritePos();
 }
 
 // sub_5CC330
