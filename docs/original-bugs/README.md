@@ -80,24 +80,13 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [SM-002](SM-002.md) | SR_ShardManager DB records | minor | A blank CHAR column is stored as one blank instead of an empty string |
 | [SM-003](SM-003.md) | SR_ShardManager DB records | minor | COS owner changes are never marked for the database update |
 | [SM-004](SM-004.md) | SR_ShardManager DB records | minor | Resetting a server event reward does not mark RewardID for the update |
-| [SM-007](SM-007.md) | SR_ShardManager reference data | minor | A reference row with a duplicate key leaks |
-| [SM-008](SM-008.md) | SR_ShardManager reference data | minor | A reference row out of service leaks |
 | [SM-009](SM-009.md) | SR_ShardManager reference data | minor | Siege rows out of service are loaded |
-| [SM-010](SM-010.md) | SR_ShardManager reference data | minor | Every _RefGameWorldNPC row leaks |
 | [SM-011](SM-011.md) | SR_ShardManager reference data | major | A _RefRentItem row out of service stops the build |
-| [SM-013](SM-013.md) | SR_ShardManager reference data | minor | The "can't find MagicOptGroup" message passes a std::string to %s |
 | [SM-020](SM-020.md) | SR_ShardManager reference data | minor | The silk price check of the package items never fails |
-| [SM-021](SM-021.md) | SR_ShardManager reference data | minor | Every _RefPricePolicyOfItem row leaks |
-| [SM-022](SM-022.md) | SR_ShardManager reference data | minor | The shop goods are never freed |
 | [SM-030](SM-030.md) | SR_ShardManager reference data | minor | A rejected _RefDropItemGroup row is kept in group 0 |
 | [SM-031](SM-031.md) | SR_ShardManager reference data | major | A _RefMonster_AssignedItemRndDrop row out of service fails the reference build |
 | [SM-033](SM-033.md) | SR_ShardManager reference data | wrong | A customizing drop of group 16 is written over the monster's Except columns |
-| [SM-040](SM-040.md) | SR_ShardManager reference data | minor | A _RefObjCommon row with a duplicate ID leaks its object |
-| [SM-051](SM-051.md) | SR_ShardManager reference data | minor | A teleport link out of service leaks |
-| [SM-052](SM-052.md) | SR_ShardManager reference data | minor | A fortress area without its region is reported as an unknown fortress |
-| [SM-061](SM-061.md) | SR_ShardManager reference data | minor | The ranking table rows are never freed |
 | [SM-083](SM-083.md) | SR_ShardManager shard DB | minor | The mixed-case table names of the SQL keyword check never match |
-| [SM-084](SM-084.md) | SR_ShardManager shard DB | minor | A failed reference table load leaves a dangling table pointer in the reference data |
 | [SM-100](SM-100.md) | SR_ShardManager climate | minor | A second climate row with the same ID leaks its CClimate |
 | [SM-101](SM-101.md) | SR_ShardManager climate | minor | Rain and snow amounts wrap instead of being held at 255 |
 | [SM-102](SM-102.md) | SR_ShardManager game worlds | minor | A reused game world layer keeps the old create parameter list |

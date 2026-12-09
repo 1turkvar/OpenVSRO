@@ -469,8 +469,11 @@ BOOL CShardDB::RegisterRefTables()
             return TRUE;
         }
     }
-    // BUG(SM-084): the row entries are not freed and the reference data keeps a pointer to the
-    // local entry vector.
+    // The row entries are freed and the pointer to the local vector cleared on failure too (the
+    // original leaves both).
+    CReferenceData* pData = CReferenceData::GetInstance();
+    pData->m_pTables = &vecEntries;
+    RefTableVector_DeleteAll(pData);
     return FALSE;
 }
 

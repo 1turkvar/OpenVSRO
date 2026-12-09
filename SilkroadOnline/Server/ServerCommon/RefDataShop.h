@@ -89,7 +89,7 @@ enum
 };
 
 // _RefShopTab row (0x58): RefShopTab::InitMembers 0x516760 / DestroyMembers 0x5166b0. The goods
-// are kept by slot index and not owned by the tab.
+// are kept by slot index; nothing else keeps them.
 struct RefShopTab
 {
     // InitMembers: 240 empty goods slots.
@@ -100,6 +100,14 @@ struct RefShopTab
         for (std::vector<RefShopGoods*>::iterator it = m_AssignedGoods.begin();
              it != m_AssignedGoods.end(); ++it)
             *it = NULL;
+    }
+
+    // DestroyMembers frees only the slot vector; here the tab frees its goods too.
+    ~RefShopTab()
+    {
+        for (std::vector<RefShopGoods*>::iterator it = m_AssignedGoods.begin();
+             it != m_AssignedGoods.end(); ++it)
+            delete *it;
     }
 
     // RefShopTab::AssignGoods (0x5163d0): stores the goods in its slot (asserts on a bad or

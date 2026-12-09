@@ -528,8 +528,12 @@ int CRefInstanceGenerator::BuildKeyed(RefTableEntry* pTable, unsigned int)
         T* pRow = new T;
         if (row.Read(*pRow))
         {
-            // BUG(SM-007): a row whose key is already in a map is not inserted and leaks.
+            // A row whose key is already in a map is not inserted and is freed (the original
+            // leaks it).
+            size_t nOld = (pData->*pMap).size();
             (pData->*pMap).insert(typename TMap::value_type(pRow->*pKey, pRow));
+            if ((pData->*pMap).size() == nOld)
+                delete pRow;
         }
         else
         {
@@ -655,9 +659,12 @@ int CRefInstanceGenerator::LoadSiegeUnique(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     T* pRow = new T;
-    // BUG(SM-008): a row out of service is neither stored nor freed.
+    // A row out of service is freed (the original leaks it).
     if (!RefRec_Read(*static_cast<TRec*>(pRecord), *pRow))
+    {
+        delete pRow;
         return 1;
+    }
     if ((pData->*pMap).find((DWORD)(pRow->*pKey)) != (pData->*pMap).end())
     {
         delete pRow;
@@ -672,9 +679,11 @@ int CRefInstanceGenerator::LoadSiegeQuest(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     RefSiegeQuest* pRow = new RefSiegeQuest;
-    // BUG(SM-008): a row out of service is neither stored nor freed.
+    // A row out of service is freed (the original leaks it).
     if (RefRec_Read(*static_cast<CRefSiegeQuest*>(pRecord), *pRow))
         pData->m_mmapSiegeQuest.insert(std::make_pair((int)pRow->QuestType, pRow));
+    else
+        delete pRow;
     return 1;
 }
 
@@ -683,9 +692,11 @@ int CRefInstanceGenerator::LoadSiegeQuestReward(CDBRecord* pRecord)
 {
     CReferenceData* pData = this;
     RefSiegeQuestRewardData* pRow = new RefSiegeQuestRewardData;
-    // BUG(SM-008): a row out of service is neither stored nor freed.
+    // A row out of service is freed (the original leaks it).
     if (RefRec_Read(*static_cast<CRefSiegeQuestReward*>(pRecord), *pRow))
         pData->m_mmapSiegeQuestReward.insert(std::make_pair(pRow->QuestID, pRow));
+    else
+        delete pRow;
     return 1;
 }
 
@@ -713,7 +724,8 @@ int CRefInstanceGenerator::LoadGameWorldNPC(CDBRecord* pRecord)
     {
         it->second.push_back(pRow->Entry);
     }
-    // BUG(SM-010): the parsed row is copied and never freed.
+    // The parsed row is freed after the copy (the original leaks it).
+    delete pRow;
     return 1;
 }
 
@@ -775,8 +787,8 @@ int CRefInstanceGenerator::LoadServerEvent(CDBRecord* pRecord)
     }
     if (pData->m_mapServerEvent.find(pRow->ID) != pData->m_mapServerEvent.end())
     {
-        // BUG(SM-007): the duplicate row is not freed.
         BSAssertFail();
+        delete pRow;
         return 0;
     }
     pData->m_mapServerEvent.insert(std::make_pair(pRow->ID, pRow));
@@ -810,8 +822,8 @@ int CRefInstanceGenerator::LoadServerEventReward(CDBRecord* pRecord)
     }
     if (pData->m_mapServerEventReward.find(pReward->ID) != pData->m_mapServerEventReward.end())
     {
-        // BUG(SM-007): the duplicate reward is not freed.
         BSAssertFail();
+        delete pReward;
         return 0;
     }
     pData->m_mapServerEventReward.insert(std::make_pair(pReward->ID, pReward));
@@ -1845,8 +1857,8 @@ DWORD CRefRow::Read(RefMagicOptGroup& r)
         g_pReferenceData->m_MagicOpt.FindMagicOptLevelEntry((WORD)r.MagicOptID);
     if (!pLevel)
     {
-        // BUG(SM-013): the original passes the std::string object by value for %s (and the
-        // MLevel lands in no specifier); the rewrite passes its characters and the MLevel.
+        // The original passes the std::string object by value for %s (and the MLevel lands in
+        // no specifier).
         BSMessageBoxPrintf("can't find MagicOptGroup[%s]:MagicOptLevel[%d] from MagOptEachLevel "
                            "at RefMagicOptByItemOptLevel", r.CodeName.c_str(), r.MLevel);
         return 0;
@@ -2551,7 +2563,9 @@ int RefObjCommon::ReadAndCreate(CReferenceData* pData, CDBRecord* pRecord)
         delete pObj;
         return 0;
     }
-    // BUG(SM-040): an ID that is already in the map is not inserted and the object leaks.
-    pData->m_hashRefObj.insert(std::make_pair(nObjID, pObj));
+    // An ID that is already in the map is not inserted and the object is freed (the original
+    // leaks it).
+    if (!pData->m_hashRefObj.insert(std::make_pair(nObjID, pObj)).second)
+        delete pObj;
     return 1;
 }

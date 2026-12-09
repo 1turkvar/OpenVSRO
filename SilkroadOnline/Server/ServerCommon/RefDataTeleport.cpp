@@ -167,12 +167,24 @@ int CRefInstanceGenerator::CheckRegionAssocServerSetting()
         mapAssoc.erase(mapAssoc.find(strFortress));
     }
 
-    // BUG(SM-052): a fortress area whose region row is missing is reported as unknown.
     for (std::map<std::string, int>::iterator it = mapAssoc.begin(); it != mapAssoc.end(); ++it)
     {
         std::string strName(it->first);
         if (strName.size() != 0 && strncmp(strName.c_str(), "FORT", 4) == 0)
         {
+            // A known fortress area whose region row is missing names that region (the
+            // original reports it as a fortress without hard-coded entry).
+            for (size_t i = 0; i < sizeof(s_apszFortressRegion) / sizeof(s_apszFortressRegion[0]);
+                 ++i)
+            {
+                if (strName.compare(s_apszFortressRegion[i][0]) == 0)
+                {
+                    BSMessageBoxPrintf("The region '%s' of the fortress area '%s' has no row in "
+                                       "[_RefRegionBindAssocServer]!!",
+                                       s_apszFortressRegion[i][1], s_apszFortressRegion[i][0]);
+                    return 0;
+                }
+            }
             BSMessageBoxPrintf("There's no hardcoded entry for Sirge Fortress!! Please update "
                                "source code for entry!!\nor ask your development company for "
                                "update!!");
@@ -420,8 +432,10 @@ int CRefInstanceGenerator::LoadTeleLink(CDBRecord* pRecord)
     CRefRow row(static_cast<CDBRecStream*>(pRecord));
     RefTeleLink* pLink = new RefTeleLink;
     DWORD dwOwnerTeleport = (DWORD)row.Read(*pLink);
-    // BUG(SM-051): a link out of service is not freed.
-    if (dwOwnerTeleport)
+    // A link out of service is freed (the original leaks it).
+    if (!dwOwnerTeleport)
+        delete pLink;
+    else
     {
         RefTeleportRow* pTeleport = RefTeleport_FindValue(pData->m_mapTeleport, dwOwnerTeleport);
         // An unknown owner teleport asserts and the link is dropped (the original added it
@@ -474,8 +488,10 @@ void CRefInstanceGenerator::LoadGameWorldPositions(RefTableEntry* pTable)
             continue;
         RefGameWorldPositionRow* pRow = new RefGameWorldPositionRow;
         row.Read(*pRow);
-        // BUG(SM-007): a row whose index and key are already there is not inserted and leaks.
-        vec.at(pRow->bIndex).insert(std::make_pair(pRow->bKey, pRow));
+        // A row whose index and key are already there is not inserted and is freed (the
+        // original leaks it).
+        if (!vec.at(pRow->bIndex).insert(std::make_pair(pRow->bKey, pRow)).second)
+            delete pRow;
     }
 }
 

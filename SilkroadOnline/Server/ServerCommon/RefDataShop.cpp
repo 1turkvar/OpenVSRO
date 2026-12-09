@@ -896,15 +896,19 @@ int CRefInstanceGenerator::LoadPackageItemTables(CDBRecStream* pRecord, int nTab
         }
     case 2:                                                     // _RefPricePolicyOfItem
         {
-            // BUG(SM-021): the price policy row is never stored nor freed.
+            // The price policy row is stored nowhere and freed (the original leaks it).
             RefPricePolicyOfItem* pRow = new RefPricePolicyOfItem;
             DWORD dwKey = row.Read(*pRow);
             if (!dwKey)
+            {
+                delete pRow;
                 return 1;
+            }
             RefPackageItem* pPackageItem = RefShop_FindValue(pData->m_mapPackageItem, dwKey);
             if (!pPackageItem)
                 BSAssertFail();
             pPackageItem->ValidateCost(*pRow);
+            delete pRow;
             return 1;
         }
     case 3:                                                     // _RefRewardPolicyToSell...
@@ -1012,7 +1016,6 @@ int CRefInstanceGenerator::LoadShopTabAndGoods(CDBRecStream* pRecord, int nTable
         RefShopTab* pTab = RefShop_FindValue(pData->m_mapShopTab, dwKey);
         if (!pTab)
             BSAssertFail();
-        // BUG(SM-022): the tab does not own its goods; they are never freed.
         pTab->AssignGoods(pRow);
         return 1;
     }
