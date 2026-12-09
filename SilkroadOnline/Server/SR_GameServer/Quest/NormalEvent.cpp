@@ -767,7 +767,7 @@ bool EventScript_RegisterFunctions()
 // ---------------------------------------------------------------------------------------------
 // Chunk 60
 
-// sub_930820. BUG(GS-2391): the find handle is never closed (see QuestScript_LoadFiles).
+// sub_930820. The find handle is closed on every path (the binary never closes it).
 int EventScript_LoadFiles()
 {
     std::string strPath;
@@ -782,6 +782,7 @@ int EventScript_LoadFiles()
         if (!g_EventScriptState.DoFile(strPath.c_str()))
         {
             BSAssertFail();
+            FindClose(hFind);
             return 0;
         }
         while (FindNextFileA(hFind, &findData))
@@ -791,9 +792,11 @@ int EventScript_LoadFiles()
             if (!g_EventScriptState.DoFile(strPath.c_str()))
             {
                 BSAssertFail();
+                FindClose(hFind);
                 return 0;
             }
         }
+        FindClose(hFind);
     }
     return 1;
 }

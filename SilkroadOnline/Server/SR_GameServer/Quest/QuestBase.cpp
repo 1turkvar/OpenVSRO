@@ -35,7 +35,7 @@ CQuestBase::CQuestBase(const char* pszCodeName)
 }
 
 // sub_869B60 (chunk 60; the same code as the event scripts' sub_930820 in NormalEvent.cpp).
-// BUG(GS-2391): the find handle is never closed (no FindClose), on every path.
+// The find handle is closed on every path (the binary never closes it).
 int QuestScript_LoadFiles()
 {
     std::string strPath;
@@ -50,6 +50,7 @@ int QuestScript_LoadFiles()
         if (!g_QuestScriptState.DoFile(strPath.c_str()))
         {
             BSAssertFail();
+            FindClose(hFind);
             return 0;
         }
         while (FindNextFileA(hFind, &findData))
@@ -59,9 +60,11 @@ int QuestScript_LoadFiles()
             if (!g_QuestScriptState.DoFile(strPath.c_str()))
             {
                 BSAssertFail();
+                FindClose(hFind);
                 return 0;
             }
         }
+        FindClose(hFind);
     }
     return 1;
 }
