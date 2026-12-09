@@ -329,8 +329,8 @@ public:
     // 0x789300: the emblem of the guild dwGuildId (nSide 0 the guild's, 1 its union's) as the texture
     // handle a model's guild flag takes (CGame); 0 when the guild is not known. The original keys the
     // DWORD guild map with the full 32-bit argument: CNIFWorldMap::LoadGuildMarks (0x622750) passes
-    // the DWORD fortress id without narrowing (CGame::BindControl, 0x4FF8C0, is not indexed in the
-    // reference corpus, so its argument width is not verified there).
+    // the DWORD fortress id without narrowing; CGame::BindControl (0x4FF8C0) zero-extends the low
+    // word of its key (0x4FFA10 movzx ebx, di).
     CFTPRuntimeTexture* GetGuildEmblem(int nSide, DWORD dwGuildId);
 
     // 0x778650: select pTarget (NULL: clear the selection id only); the selection decal follows it.
