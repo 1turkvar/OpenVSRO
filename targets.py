@@ -1118,6 +1118,7 @@ GS = files(r"""
     SilkroadOnline\Server\SR_GameServer\TJ_NoneSkillExpDateJob.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_PremiumKeeper.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CoolTimeKeeper.cpp
+    SilkroadOnline\Server\SR_GameServer\CompositeItemWork.cpp
     SilkroadOnline\Server\SR_GameServer\UsedItemLimit.cpp
     SilkroadOnline\Server\SR_GameServer\BuffCharacterStatus.cpp
     SilkroadOnline\Server\SR_GameServer\TJ_CompositeItemKeeper.cpp

@@ -25,6 +25,20 @@
 #include "SR_GameServer/SkillData.h"
 #include "SR_GameServer/skill/SkillGlobal.h"         // EngageSkill, SKILLPTR_*
 
+// CTJ_PremiumKeeper::ctor (0x650260, TJ_PenaltyKeeper.obj by the address)
+CTJ_PremiumKeeper::CTJ_PremiumKeeper()
+{
+    m_f14 = 0.0f;
+    m_f18 = 0.0f;
+    m_dw20 = 0;
+    m_f1C = 0.0f;
+}
+
+// sub_6502C0 (the eh vector destructor of the pool): CTimedJob's destructor only.
+CTJ_PremiumKeeper::~CTJ_PremiumKeeper()
+{
+}
+
 namespace
 {
 

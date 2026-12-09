@@ -3,35 +3,9 @@
 
 #include "SR_GameServer/GObjPC.h"
 
-#include "SR_GameServer/TJ_PremiumKeeper.h"
-#include "SR_GameServer/TJ_CoolTimeKeeper.h"
-#include "SR_GameServer/TJ_CompositeItemKeeper.h"
 #include "BSLib/Util/TimeSpan.h"            // CDateTime, CTimeSpan
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_ShardManager/PackedDateTime.h"   // PackedDateTime_GetLocal (game server copy)
-
-// CCompositeItemWork::vf05 (UsedItemLimit.h; this .obj by the address): the job is asserted,
-// then tested again.
-BOOL CCompositeItemWork::BuildInsertQuery(std::string* pstrQuery)
-{
-    if (m_pJob)
-        return m_pJob->BuildInsertQuery(pstrQuery);
-    BSAssertFail();
-    if (m_pJob)
-        return m_pJob->BuildInsertQuery(pstrQuery);
-    return FALSE;
-}
-
-// CCompositeItemWork::vf06
-BOOL CCompositeItemWork::BuildDeleteQuery(std::string* pstrQuery)
-{
-    if (m_pJob)
-        return m_pJob->BuildDeleteQuery(pstrQuery);
-    BSAssertFail();
-    if (m_pJob)
-        return m_pJob->BuildDeleteQuery(pstrQuery);
-    return FALSE;
-}
 
 // ---------------------------------------------------------------------------------------------
 // CTJ_PenaltyKeeper (chunk 53)
@@ -55,36 +29,6 @@ inline CInstancePC* PenaltyKeeper_PCRecord(void* pOwner)
 }
 
 }  // namespace
-
-// CTJ_PremiumKeeper::ctor (0x650260)
-CTJ_PremiumKeeper::CTJ_PremiumKeeper()
-{
-    m_f14 = 0.0f;
-    m_f18 = 0.0f;
-    m_dw20 = 0;
-    m_f1C = 0.0f;
-}
-
-// sub_6502C0 (the eh vector destructor of the pool): CTimedJob's destructor only.
-CTJ_PremiumKeeper::~CTJ_PremiumKeeper()
-{
-}
-
-// CTJ_CoolTimeKeeper::ctor (0x650310)
-CTJ_CoolTimeKeeper::CTJ_CoolTimeKeeper()
-{
-}
-
-// sub_650370 (the eh vector destructor of the pool): CTimedJob's destructor only.
-CTJ_CoolTimeKeeper::~CTJ_CoolTimeKeeper()
-{
-}
-
-// CTJ_CompositeItemKeeper::ctor (0x650520)
-CTJ_CompositeItemKeeper::CTJ_CompositeItemKeeper()
-{
-    m_pWork = NULL;
-}
 
 // 0x6503C0
 CTJ_PenaltyKeeper::CTJ_PenaltyKeeper()

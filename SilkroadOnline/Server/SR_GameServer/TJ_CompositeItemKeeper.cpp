@@ -9,8 +9,14 @@
 #include "SR_GameServer/UsedItemLimit.h"
 
 // TJ_CompositeItemKeeper.cpp (0x654C00 .. 0x654EB0): the slots of CTJ_CompositeItemKeeper; its
-// constructor sits in TJ_PenaltyKeeper.cpp's range (0x650520) and is defined there. The works
+// constructor sits in TJ_PenaltyKeeper.obj's range (0x650520). The works
 // (CUsedItemLimit, CBuffItem, ...) are in UsedItemLimit.h / BuffCharacterStatus.h.
+
+// CTJ_CompositeItemKeeper::ctor (0x650520)
+CTJ_CompositeItemKeeper::CTJ_CompositeItemKeeper()
+{
+    m_pWork = NULL;
+}
 
 CChunkAllocatorST<CTJ_CompositeItemKeeper> g_TJCompositeItemKeeperPool(NULL, 0, 500,
                                                                       "CTJ_CompositeItemKeeper");
