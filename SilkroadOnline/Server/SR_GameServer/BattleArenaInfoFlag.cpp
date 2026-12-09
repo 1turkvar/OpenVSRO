@@ -14,7 +14,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "SR_GameServer/GObjExtern.h"          // CReferenceData::GetLevelData
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"                // CGame::m_mapPCByJID
 #include "SR_GameServer/MapFind.h"             // MapFindValue
@@ -38,11 +38,11 @@
 #include "ServerCommon/RefRecords.h"            // RefSkill
 #include "SR_GameServer/CmdSrcNet.h"            // CCmdSource
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld / SpawnMonster
-#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_FindAA4ByName
+#include "SR_GameServer/EventHandlers.h"        // CReferenceData::FindAA4ByName
 #include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
-#include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h"  // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/GObjMoverByCmd.h"       // GOBJ_MOVE_INFO, GOBJ_MOVE_INFO::Write
 
 namespace
@@ -282,8 +282,7 @@ void CBattleArenaInfoFlag::Initialize()
     m_bScorePending = 0;
     m_wBlueScore = 0;
     m_wRedScore = 0;
-    m_pFlagSkill = GameReferenceData_FindSkillByCodeName(
-        GetSingleton_CGameReferenceData(), std::string("SKILL_BATTLE_ARENA_FLAG_GET_01", 30));
+    m_pFlagSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(std::string("SKILL_BATTLE_ARENA_FLAG_GET_01", 30));
     if (!m_pFlagSkill)
         BSAssertFail();
     GetSingleton_CBattleArenaManager();
@@ -296,19 +295,18 @@ void CBattleArenaInfoFlag::Initialize()
         LogPrintf(0x2000000, "Invalid RefGameWorld in Battle Arena %d!!", *pwWorld);
         BSAssertFail();
     }
-    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_WIN", GetSingleton_CGameReferenceData(),
-                                    pRefWorld + 0x34, &m_afRate[0]);
-    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_LOSE", GetSingleton_CGameReferenceData(),
-                                    pRefWorld + 0x34, &m_afRate[1]);
-    GameReferenceData_GetParamFloat("BATTLE_ARENA_REWARD_DRAW", GetSingleton_CGameReferenceData(),
-                                    pRefWorld + 0x34, &m_afRate[2]);
+    GetSingleton_CGameReferenceData()->GetParamFloat("BATTLE_ARENA_REWARD_WIN", pRefWorld + 0x34,
+                                                     &m_afRate[0]);
+    GetSingleton_CGameReferenceData()->GetParamFloat("BATTLE_ARENA_REWARD_LOSE", pRefWorld + 0x34,
+                                                     &m_afRate[1]);
+    GetSingleton_CGameReferenceData()->GetParamFloat("BATTLE_ARENA_REWARD_DRAW", pRefWorld + 0x34,
+                                                     &m_afRate[2]);
     int nDropRate;
-    GameReferenceData_GetParamInt("BATTLE_ARENA_TICKET_DROP_RATE",
-                                  GetSingleton_CGameReferenceData(), pRefWorld + 0x34, &nDropRate);
+    GetSingleton_CGameReferenceData()->GetParamInt("BATTLE_ARENA_TICKET_DROP_RATE",
+                                                   pRefWorld + 0x34, &nDropRate);
     m_byTicketDropRate = (BYTE)nDropRate;
     const std::vector<SBattleArenaNPCData>* pNPCs =
-        (const std::vector<SBattleArenaNPCData>*)GameReferenceData_FindAA4ByName(
-            GetSingleton_CGameReferenceData(), *(const std::string*)(pRefWorld + 4));
+        (const std::vector<SBattleArenaNPCData>*)GetSingleton_CGameReferenceData()->FindAA4ByName(*(const std::string*)(pRefWorld + 4));
     if (!pNPCs)
     {
         LogPrintf(0x2000000, "No NPC Data in Battle Arena %s!!", *(const DWORD*)(pRefWorld + 4));
@@ -814,8 +812,7 @@ void CBattleArenaInfoFlag::FlushScore()
 CGObj* CBattleArenaManager::SpawnArenaMonster(const char* pszCodeName, GOBJ_PLACE* pPlace,
                                               const WORD* pwWorldID, float fRadius, BYTE byFlags)
 {
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(pszCodeName));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszCodeName));
     if (!pRefObj)
         return NULL;
     CGameWorld* pWorld = GetSingleton_CGameWorldMgr()->FindWorld(*pwWorldID);
@@ -1282,7 +1279,7 @@ void CBattleArenaInfo::GiveReward(CGObj* pPC, BYTE byResult, CMsg* pMsg)
 {
     DWORD dwReward = 0;
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
-    const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, pPC->GetLevel());
+    const BYTE* pLevelData = pRef->GetLevelData(pPC->GetLevel());
     if (pLevelData)
     {
         // x87: the float rate times the unsigned GUST_Mob_Exp, stored with truncation as a

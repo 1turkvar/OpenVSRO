@@ -20,7 +20,7 @@ class CMsg;
 
 // ---------------------------------------------------------------------------------------------
 // The NPC data of an arena (the 0x4C-byte records of the reference data map +0xAA4 under the
-// code name of the arena's game world, GameReferenceData_FindAA4ByName). Only the fields the
+// code name of the arena's game world, CReferenceData::FindAA4ByName). Only the fields the
 // ported code reads are named.
 
 struct SBattleArenaNPCData

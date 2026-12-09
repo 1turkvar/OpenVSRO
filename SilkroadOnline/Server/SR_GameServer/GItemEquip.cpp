@@ -64,23 +64,6 @@ void ClampLog(double dMin, double dMax, int nLine)
 
 typedef std::map<WORD, RefMagicOptLevel*> MagicOptLevelMap;
 
-// The magic option levels of the game reference data (CReferenceData +0x268 +0x5C0).
-MagicOptLevelMap& GameReferenceData_GetMagicOptLevels(CReferenceData* pRef)
-{
-    return *(MagicOptLevelMap*)((BYTE*)pRef + 0x828);
-}
-
-RefMagicOptTables* GameReferenceData_GetMagicOptTables(CReferenceData* pRef)
-{
-    return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
-}
-
-// The game server's reference data starts with CReferenceData.
-inline CReferenceData* GameReferenceData_Base(CReferenceData* pRef)
-{
-    return (CReferenceData*)pRef;
-}
-
 }  // namespace
 
 void CGItem::SetItemLock(int nValue)
@@ -863,8 +846,7 @@ WORD CGItemEquip::AttachAbilityByItemOptLevel()
     CReferenceData::RefItemOptLevelVector vecRow;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    if (!GameReferenceData_Base(g_pGameReferenceData)
-             ->FindItemOptLevelRows134(pRecord->OptLevel, pRecord->RefItemID, vecRow))
+    if (!g_pGameReferenceData->FindItemOptLevelRows134(pRecord->OptLevel, pRecord->RefItemID, vecRow))
     {
         LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
                   pRecord->RefItemID, pRecord->OptLevel);
@@ -878,7 +860,7 @@ WORD CGItemEquip::AttachAbilityByItemOptLevel()
         if (!g_pGameReferenceData)
             BSAssertFail();
         WORD wID = pRow->MagicOptID;
-        MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
+        MagicOptLevelMap& map = g_pGameReferenceData->m_MagicOpt.m_mapMagicOptLevel;
         MagicOptLevelMap::iterator it = map.find(wID);
         mfunc_desc* pDesc = it != map.end() ? it->second->pDesc : NULL;
         if (!pDesc)
@@ -888,8 +870,8 @@ WORD CGItemEquip::AttachAbilityByItemOptLevel()
         }
         if (!g_pGameReferenceData)
             BSAssertFail();
-        RefMagicOptLevel* pLevel = GameReferenceData_GetMagicOptTables(g_pGameReferenceData)
-                                       ->FindMagicOptLevelEntry(pRow->MagicOptID);
+        RefMagicOptLevel* pLevel =
+            g_pGameReferenceData->m_MagicOpt.FindMagicOptLevelEntry(pRow->MagicOptID);
         if (!pLevel)
         {
             BSAssertFail();
@@ -911,8 +893,7 @@ WORD CGItemEquip::AttachMagicOptByItemOptLevel()
     CReferenceData::RefItemOptLevelVector vecRow;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    if (!GameReferenceData_Base(g_pGameReferenceData)
-             ->FindItemOptLevelRows128(pRecord->OptLevel, pRecord->RefItemID, vecRow))
+    if (!g_pGameReferenceData->FindItemOptLevelRows128(pRecord->OptLevel, pRecord->RefItemID, vecRow))
     {
         LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
                   pRecord->RefItemID, pRecord->OptLevel);
@@ -935,8 +916,7 @@ WORD CGItemEquip::DetachMagicOptByItemOptLevel()
     CReferenceData::RefItemOptLevelVector vecRow;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    if (!GameReferenceData_Base(g_pGameReferenceData)
-             ->FindItemOptLevelRows128(pRecord->OptLevel, pRecord->RefItemID, vecRow))
+    if (!g_pGameReferenceData->FindItemOptLevelRows128(pRecord->OptLevel, pRecord->RefItemID, vecRow))
     {
         LogPrintf(0x2000000, "Invalid find key inserted! [RefItemID:%d / OptLevel:%d]",
                   pRecord->RefItemID, pRecord->OptLevel);
@@ -1194,7 +1174,7 @@ int CGItem::FindMagParamByCode(WORD* pwID, DWORD dwCode, WORD wID, WORD* pwHigh,
         *pwHigh = (WORD)((DWORD)nParam >> 16);
         if (!g_pGameReferenceData)
             BSAssertFail();
-        MagicOptLevelMap& map = GameReferenceData_GetMagicOptLevels(g_pGameReferenceData);
+        MagicOptLevelMap& map = g_pGameReferenceData->m_MagicOpt.m_mapMagicOptLevel;
         MagicOptLevelMap::iterator it = map.find(*pwID);
         if (it != map.end())
         {

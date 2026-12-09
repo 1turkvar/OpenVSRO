@@ -320,8 +320,7 @@ int QNO_TQ_BAEKRYEOUNG_14::OnUpdate::Handle(CGameEventArg* pArg)
         place.wRegionID = entry.wRegionID;
         place.w0A = 0;      // not written by the binary (stack leftovers)
         place.pos = entry.vPos;
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), std::string("NPC_CH_QT_FLAMEMASTER_COS"));
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("NPC_CH_QT_FLAMEMASTER_COS"));
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(
             std::string("NPC_CH_QT_FLAMEMASTER_COS"), 0);
         // BUG(GS-3973): pRef is not NULL-checked.
@@ -437,8 +436,7 @@ int QNO_TQ_BAEKRYEOUNG_14::OnUpdate::Handle(CGameEventArg* pArg)
                 fUnit = (float)((double)rand() / 32767.0);
                 float fRadius = (float)(fUnit * 10.0 + 90.0);
                 std::string strMob;
-                const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                    GetSingleton_CGameReferenceData(), std::string("MOB_QT_TQ_THIEF_02"));
+                const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("MOB_QT_TQ_THIEF_02"));
                 strMob = "MOB_QT_TQ_THIEF_02";
                 if (!pRef)
                     return 9999;
@@ -820,8 +818,7 @@ int QNO_TQ_BAEKRYEOUNG_16::OnUpdate::Handle(CGameEventArg* pArg)
         place.wRegionID = entry.wRegionID;
         place.w0A = 0;      // not written by the binary (stack leftovers)
         place.pos = entry.vPos;
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), std::string("NPC_CH_QT_MOONSHADOW_COS"));
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("NPC_CH_QT_MOONSHADOW_COS"));
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(
             std::string("NPC_CH_QT_MOONSHADOW_COS"), 0);
         // BUG(GS-3973): pRef is not NULL-checked.
@@ -927,8 +924,7 @@ int QNO_TQ_BAEKRYEOUNG_16::OnUpdate::Handle(CGameEventArg* pArg)
                 fUnit = (float)((double)rand() / 32767.0);
                 float fRadius = (float)(fUnit * 10.0 + 90.0);
                 std::string strMob;
-                const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                    GetSingleton_CGameReferenceData(), std::string("MOB_QT_TQ_SNAKEMAN"));
+                const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("MOB_QT_TQ_SNAKEMAN"));
                 strMob = "MOB_QT_TQ_SNAKEMAN";
                 if (!pRef)
                     return 9999;
@@ -2576,8 +2572,7 @@ int QNO_TQ_BAEKRYOUNG_17::OnUpdate::Handle(CGameEventArg* pArg)
                 BSAssertFail();
                 return 9999;
             }
-            const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), std::string(pszMob));
+            const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszMob));
             if (!pRef)
                 return 9999;
             std::string strMob;

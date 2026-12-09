@@ -1068,8 +1068,7 @@ int CFormulae::CalcPCExp(CGObjChar* pA, CGObjChar* pB) const
     int nLevelB = GObj_Cast(pB)->GetLevel();
     if (nLevel > nLevelB)
         nLevel = nLevelB;
-    const BYTE* pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
-                                                            nLevel);
+    const BYTE* pLevelData = GetSingleton_CGameReferenceData()->GetLevelData(nLevel);
     if (!pLevelData)
         return 0;
 
@@ -1101,7 +1100,7 @@ int CFormulae::CalcSkillExp(CGObjChar* pReceiver, CGObjChar* pSource, float fDam
 
     // The level data is used without the NULL check of CalcPCExp.
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
-    const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, GObj_Cast(pReceiver)->GetLevel());
+    const BYTE* pLevelData = pRef->GetLevelData(GObj_Cast(pReceiver)->GetLevel());
     float fRate = (float)(pSource->vf359() * 100.0);
     float fResult = (float)((double)(DWORD)pSource->GetRefObjDword250() * fRate
                             / (double)*(const DWORD*)(pLevelData + 0x1C)
@@ -1361,7 +1360,7 @@ int __stdcall CFormulae::SumLevelDataValue(BYTE byFrom, BYTE byTo, BOOL bFull)
             }
             // BUG(GS-042): a level beyond the level table gives no record, and its field is
             // read from address 0x10.
-            const BYTE* pLevelData = GameReferenceData_GetLevelData(pRef, nLevel - 1);
+            const BYTE* pLevelData = pRef->GetLevelData(nLevel - 1);
             nSum += *(const DWORD*)(pLevelData + 0x10);
             --nLevel;
         }
@@ -1411,12 +1410,11 @@ int CFormulae::GetLevelValue(CReferenceData* pRef, int nLevel)
     return (int)((double)(10 * nValue) * 0.125);
 }
 
-// j_STL_vector_Xran_12 (0x411130; level in eax, reference data in ecx; declared in
-// GObjExtern.h): the level record of the level (CReferenceData::m_vecLevel, index level - 1);
+// j_STL_vector_Xran_12 (0x411130): the level record of the level (m_vecLevel, index level - 1);
 // NULL for a level below 1, an empty vector or an index past the end.
-const BYTE* GameReferenceData_GetLevelData(CReferenceData* pRef, int nLevel)
+const BYTE* CReferenceData::GetLevelData(int nLevel)
 {
-    const CReferenceData::RefLevelVector& vecLevel = ((CReferenceData*)pRef)->m_vecLevel;
+    const CReferenceData::RefLevelVector& vecLevel = m_vecLevel;
     int nIndex = nLevel - 1;
     if (nIndex < 0 || vecLevel.empty() || nIndex >= (int)vecLevel.size())
         return NULL;

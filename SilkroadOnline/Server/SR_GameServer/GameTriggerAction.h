@@ -268,7 +268,7 @@ public:
     // no zone, the switch text cleared.
     virtual void Clear();                                                   // 1
     // CGameTriggerAction_SWITCH_EVENTZONE::vf05 (0x683BC0): the base's set-up, then the
-    // parameters EVENT_ZONE_SELECT (the zone by its name, GameReferenceData_FindEventZoneByName)
+    // parameters EVENT_ZONE_SELECT (the zone by its name, CReferenceData::FindEventZoneByName)
     // and ON_OFF_SWITCH (the text); both looked up with the map's operator[]. 0 when one is
     // missing or not found.
     virtual int Init(const RefTriggerAction* pRef, CGameTrigger* pTrigger); // 5

@@ -259,7 +259,7 @@ void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 // (+0x1C: the gold experience of a gold pet).
 class CReferenceData;
 
-// GameRefData_GetLevelEntry: GameReferenceData_GetLevelData (j_STL_vector_Xran_12 0x411130, asm 0x4FCE87; LINKGAP pass 3).
+// GameRefData_GetLevelEntry: CReferenceData::GetLevelData (j_STL_vector_Xran_12 0x411130, asm 0x4FCE87; LINKGAP pass 3).
 
 // GS3: sub_418100 (game ID in eax, CGame asserted; sub_60C5A0 of the game ID): the player
 // becomes a trader of the game.

@@ -9,7 +9,7 @@
 #include "SR_GameServer/Quest/BasicQuest.h"
 #include "SR_GameServer/Quest/NormalEvent.h"
 #include "ServerCommon/RefDataObj.h"               // RefObjCommon (QUEST_UPDATE_SPAWN_UNIQUE)
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData, GOBJ_ENTRY_POINT
 
 // 0xD6A9F0: the global event handlers (defined in EventHandlers.cpp; the quest setups add their
@@ -442,8 +442,8 @@ int QEV_AllBasicTalkMenu(CBasicQuest* pQuest, IGObj* pPlayer);
             float fUnit = (float)((double)rand() / 32767.0);                                \
             float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                        \
             std::string strMob(Mob);                                                        \
-            const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName( \
-                GetSingleton_CGameReferenceData(), std::string(strMob.c_str()));            \
+            const RefObjCommon* pRef = (const RefObjCommon*)(\
+                GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(strMob.c_str()));            \
             DWORD* pSoldier = QUEST_LAYER_DWORD(NS, "SOLDIER");                             \
             if (pRef)                                                                       \
                 *pSoldier = (DWORD)(DWORD_PTR)pRef;                                         \
@@ -793,8 +793,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         fUnit = (float)((double)rand() / 32767.0);                                          \
         float fRadius = (float)(fUnit * 10.0 + 90.0);                                       \
         std::string strMob(Mob);                                                            \
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName( \
-            GetSingleton_CGameReferenceData(), std::string(strMob.c_str()));                \
+        const RefObjCommon* pRef = (const RefObjCommon*)(\
+            GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(strMob.c_str()));                \
         ValueFetch;                                                                         \
         if ((bRefCheck) && !pRef)                                                           \
         {                                                                                   \
@@ -1731,8 +1731,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
         float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);                            \
         fUnit = (float)((double)rand() / 32767.0);                                          \
         float fRadius = (float)(fUnit * 80.0 + 20.0);                                       \
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName( \
-            GetSingleton_CGameReferenceData(), std::string(Mob));                           \
+        const RefObjCommon* pRef = (const RefObjCommon*)(\
+            GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(Mob));                           \
         if (!pRef)                                                                          \
             return 9999;                                                                    \
         DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(Mob), 0);              \
@@ -2088,8 +2088,8 @@ int Class::OnEvent01(IGObj* pNPC, int /*nEvent*/, int nKind, IGObj* pPlayer)    
                     return 9999;                                                            \
                 }                                                                           \
                 const RefObjCommon* pRef =                                                  \
-                    (const RefObjCommon*)GameReferenceData_FindObjByCodeName(               \
-                        GetSingleton_CGameReferenceData(), std::string(pszMob));            \
+                    (const RefObjCommon*)(\
+                        GetSingleton_CGameReferenceData())->FindObjByCodeName(std::string(pszMob));            \
                 if (!pRef)                                                                  \
                     return 9999;                                                            \
                 DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(pszMob), 0);   \

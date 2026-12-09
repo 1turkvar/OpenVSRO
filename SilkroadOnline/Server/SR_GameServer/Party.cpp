@@ -1706,8 +1706,7 @@ BOOL CGObjPC::RequestGuildRecall()
     GOBJ_PLACE& place = GetPlace();
     pMsg->WriteBytes(&place.wRegionID, 2);
     pMsg->WriteBytes(&place.pos, 12);
-    const BYTE* pItem = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                            std::string("ITEM_ETC_GUILD_RECALL"));
+    const BYTE* pItem = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("ITEM_ETC_GUILD_RECALL"));
     if (!pItem)
     {
         // BUG(GS-2250): pMsg is neither sent nor released.

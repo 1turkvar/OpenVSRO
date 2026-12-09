@@ -200,10 +200,6 @@ struct RefRegionData;
 
 typedef std::map<DWORD, RefRegionData*> RefRegionDataMap;
 
-// Rewrite helper (Game.cpp, LINKGAP pass 3): CReferenceData::m_mapRegion (+4), seen with the
-// record pointers as RefRegionData* (the quest scripts call it too).
-RefRegionDataMap& GameReferenceData_GetRegionMap(CReferenceData* pRef);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS125 (the database object g_pShardDB)
 

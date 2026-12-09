@@ -7,7 +7,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/GameTime.h"
-#include "SR_GameServer/GameExtern.h"          // g_pManager_D6A9B4, GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"          // g_pManager_D6A9B4, CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::Broadcast
 
@@ -226,8 +226,7 @@ BOOL AI_SPAWN_ENTRY::InitSnowman(float fWeight)
     const BYTE* pRef;
     {
         std::string strCodeName("MOB_EV_WINTER_SNOWMAN");
-        pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                   strCodeName);
+        pRef = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRef)
         return BSAssertFail();

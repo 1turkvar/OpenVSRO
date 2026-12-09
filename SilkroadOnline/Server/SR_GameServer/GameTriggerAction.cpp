@@ -11,7 +11,7 @@
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::CreateTeleport
 #include "SR_GameServer/Game.h"                // GAME_GATE
 #include "SR_GameServer/GObjStruct.h"          // CGObjEventZone::SetZoneState
-#include "SR_GameServer/GObjNPCNPC.h"          // GameReferenceData_FindEventZoneByName
+#include "SR_GameServer/GObjNPCNPC.h"          // CReferenceData::FindEventZoneByName
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameReferenceData
 #include "SR_GameServer/AIHive.h"              // AI::CAIHive, AI::AI_HIVE_SLOT
 #include "SR_GameServer/AINest.h"              // AI::CNest
@@ -1052,7 +1052,7 @@ int CGameTriggerAction_SWITCH_EVENTZONE::Init(const RefTriggerAction* pRef,
     std::string strZone;
     if (!pZoneParam->GetString(&strZone))
         return 0;
-    m_pZoneRef = GameReferenceData_FindEventZoneByName(GetSingleton_CGameReferenceData(), strZone);
+    m_pZoneRef = GetSingleton_CGameReferenceData()->FindEventZoneByName(strZone);
     if (!m_pZoneRef)
         return 0;
     if (!pSwitchParam->GetString(&m_strSwitch))

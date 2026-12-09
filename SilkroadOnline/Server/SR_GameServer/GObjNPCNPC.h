@@ -45,29 +45,9 @@ struct RefTeleportRow;
 // The game server's reference data begins with the members of CReferenceData (the gacha codes
 // +0x11C, the win / lose rewards +0x104).
 
-// sub_4CC460 (reference data in eax; the event zone triggers, sub_4C95C0, sub_634C90): the event
-// zone of the map +0xD0 whose ZoneName (std::string +8) equals strName (case-insensitive), NULL
-// without one.
-const BYTE* GameReferenceData_FindEventZoneByName(CReferenceData* pRef,
-                                                  const std::string& strName);
-
-// sub_4CC5D0 (reference data in edi, key in eax, roll in bx; sub_4C7E20): for a "LOSE" gacha code
-// of the key the first reward of the key's set whose key is not below the roll (0 .. 9999,
-// asserted); NULL without a code, a "LOSE" code or a set. A roll above every key throws (the
-// checked iterator of the end).
-const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CReferenceData* pRef,
-                                                           DWORD dwKey, WORD wRoll);
-
-// sub_4CC9D0 (reference data in edi, key in esi; sub_4C7E20): for a "WIN" gacha code of the key
-// the reward dwItemKey of the key's set, NULL without one.
-const RefGachaItemSetRow* GameReferenceData_FindWinReward(CReferenceData* pRef, DWORD dwKey,
-                                                          DWORD dwItemKey);
-
 // sub_4CCAA0 (reference data in eax, RefObjID in ebx; sub_4C7920): the _RefShopGroup row of
 // the map +0x170 whose RefNPCID is dwRefObjID (the NPC of the shop), NULL without one.
 struct RefShopGroup;
-const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CReferenceData* pRef,
-                                                         DWORD dwRefObjID);
 
 class CDBRecord;
 

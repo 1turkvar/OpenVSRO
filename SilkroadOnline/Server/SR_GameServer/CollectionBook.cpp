@@ -71,7 +71,7 @@ void sThemeData::SetSlot(DWORD dwSlot)
 BOOL sThemeData::Init(DWORD dwThemeID)
 {
     RefCollectionBookTheme* pRefTheme =
-        GameReferenceData_FindCollectionBookThemeByID(GetSingleton_CGameReferenceData(), dwThemeID);
+        GetSingleton_CGameReferenceData()->FindCollectionBookThemeByID(dwThemeID);
     if (!pRefTheme)
     {
         LogPrintf(0x2000001, "Can't find RefCollectionBook_Theme ID : %u", dwThemeID);
@@ -119,8 +119,7 @@ BOOL PC_BLOCK_22C0::Load(std::list<CDBRecord*>* pList)
             LogPrintf(0x2000001, "pInstanceCB is NULL!!!");
             return FALSE;
         }
-        RefCollectionBookTheme* pRefTheme = GameReferenceData_FindCollectionBookThemeByID(
-            GetSingleton_CGameReferenceData(), (DWORD)pRecord->ThemeID);
+        RefCollectionBookTheme* pRefTheme = GetSingleton_CGameReferenceData()->FindCollectionBookThemeByID((DWORD)pRecord->ThemeID);
         if (!pRefTheme)
         {
             LogPrintf(0x1000000,
@@ -225,7 +224,7 @@ BOOL PC_BLOCK_22C0::RegisterItem(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const RefCollectionBookItem* pRefItem = (const RefCollectionBookItem*)
-        GameReferenceData_FindQuestByName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindQuestByName(strCodeName);
     strCodeName.clear();
     if (!pRefItem)
     {
@@ -277,7 +276,7 @@ BOOL PC_BLOCK_22C0::IsThemeAccomplishedByName(const char* pszTheme)
 {
     std::string strTheme(pszTheme, strlen(pszTheme));
     RefCollectionBookTheme* pRefTheme =
-        GameReferenceData_FindCollectionBookTheme(GetSingleton_CGameReferenceData(), strTheme);
+        GetSingleton_CGameReferenceData()->FindCollectionBookTheme(strTheme);
     strTheme.clear();
     if (pRefTheme)
         return IsThemeComplete(pRefTheme);
@@ -289,7 +288,7 @@ BOOL PC_BLOCK_22C0::IsThemeAccomplishedByName(const char* pszTheme)
 BOOL PC_BLOCK_22C0::IsThemeAccomplished(DWORD dwThemeID)
 {
     RefCollectionBookTheme* pRefTheme =
-        GameReferenceData_FindCollectionBookThemeByID(GetSingleton_CGameReferenceData(), dwThemeID);
+        GetSingleton_CGameReferenceData()->FindCollectionBookThemeByID(dwThemeID);
     if (pRefTheme)
         return IsThemeComplete(pRefTheme);
     LogPrintf(0x2000001, "Requested invalid CollectionBook_Theme ID! : %u", dwThemeID);
@@ -301,7 +300,7 @@ BOOL PC_BLOCK_22C0::IsItemRegisteredByName(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const RefCollectionBookItem* pRefItem = (const RefCollectionBookItem*)
-        GameReferenceData_FindQuestByName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindQuestByName(strCodeName);
     strCodeName.clear();
     if (pRefItem)
         return IsItemSlotRegistered(pRefItem);
@@ -312,8 +311,8 @@ BOOL PC_BLOCK_22C0::IsItemRegisteredByName(const char* pszCodeName)
 // sub_69EC00
 BOOL PC_BLOCK_22C0::IsItemRegistered(DWORD dwSlot, DWORD dwThemeID)
 {
-    RefCollectionBookItem* pRefItem = GameReferenceData_FindCollectionBookItem(
-        GetSingleton_CGameReferenceData(), dwThemeID, dwSlot);
+    RefCollectionBookItem* pRefItem = GetSingleton_CGameReferenceData()->FindCollectionBookItem(dwThemeID,
+                                                                                                dwSlot);
     if (pRefItem)
         return IsItemSlotRegistered(pRefItem);
     LogPrintf(0x2000001, "Requested invalid CollectionBook_Item ThemeID : %u, SlotIndex : %u",
@@ -373,11 +372,10 @@ BOOL PC_BLOCK_22C0::IsSlotSet(DWORD dwSlot, const std::vector<DWORD>* pvecBits)
 }
 
 // sub_6A0C30
-RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CReferenceData* pRef,
-                                                                  const std::string& strName)
+RefCollectionBookTheme* CReferenceData::FindCollectionBookTheme(const std::string& strName)
 {
     CReferenceData::RefCollectionBookThemeMap& map =
-        ((CReferenceData*)pRef)->m_mapCollectionBookTheme;
+        m_mapCollectionBookTheme;
     CReferenceData::RefCollectionBookThemeMap::iterator it = map.find(strName);
     if (it == map.end())
         return NULL;
@@ -385,11 +383,10 @@ RefCollectionBookTheme* GameReferenceData_FindCollectionBookTheme(CReferenceData
 }
 
 // sub_6A0DD0
-RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CReferenceData* pRef,
-                                                                      DWORD dwThemeID)
+RefCollectionBookTheme* CReferenceData::FindCollectionBookThemeByID(DWORD dwThemeID)
 {
     CReferenceData::RefCollectionBookThemeByIDMap& map =
-        ((CReferenceData*)pRef)->m_mapCollectionBookThemeByID;
+        m_mapCollectionBookThemeByID;
     CReferenceData::RefCollectionBookThemeByIDMap::iterator it = map.find(dwThemeID);
     if (it == map.end())
         return NULL;
@@ -397,10 +394,9 @@ RefCollectionBookTheme* GameReferenceData_FindCollectionBookThemeByID(CReference
 }
 
 // sub_6A0B30
-RefCollectionBookItem* GameReferenceData_FindCollectionBookItem(CReferenceData* pRef,
-                                                                DWORD dwThemeID, DWORD dwSlot)
+RefCollectionBookItem* CReferenceData::FindCollectionBookItem(DWORD dwThemeID, DWORD dwSlot)
 {
-    RefCollectionBookTheme* pTheme = GameReferenceData_FindCollectionBookThemeByID(pRef, dwThemeID);
+    RefCollectionBookTheme* pTheme = FindCollectionBookThemeByID(dwThemeID);
     if (!pTheme)
         return NULL;
     if ((DWORD)(pTheme->vecItem.size() - 1) < dwSlot || dwSlot < 1)

@@ -12,7 +12,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GameWorld.h"
-#include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "SR_GameServer/GObjExtern.h"          // CReferenceData::GetLevelData
 #include "SR_GameServer/Transaction.h"
 #include "SR_GameServer/Game.h"                // CGame::m_mapPCByJID
 #include "SR_GameServer/GameExtern.h"          // GetSingleton_CBattleArenaManager
@@ -25,7 +25,7 @@
 #include "SR_GameServer/Region.h"              // CRegion
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess
 #include "SR_GameServer/BattleArenaInfoFlag.h" // CBattleArenaManager
-#include "SR_GameServer/EventHandlers.h"       // GameReferenceData_GetParamString
+#include "SR_GameServer/EventHandlers.h"       // CReferenceData::GetParamString
 #include "ServerCommon/RefRecords.h"           // RefGameWorld
 #include "ServerCommon/ReferenceData.h"        // CReferenceData::FindTeleportByCodeName
 
@@ -81,15 +81,15 @@ BOOL CBattleArenaInfo::GetGatePosition(BYTE byTeam, WORD* pwRegion, Vector3* pPo
     std::string strTeleport;
     if (byTeam == 0)
     {
-        GameReferenceData_GetParamString("REF_TELEPORT_BATTLE_ARENA_A_GATE",
-                                         GetSingleton_CGameReferenceData(),
-                                         pWorld->ConfigGroupCodeName128, strTeleport);
+        GetSingleton_CGameReferenceData()->GetParamString("REF_TELEPORT_BATTLE_ARENA_A_GATE",
+                                                          pWorld->ConfigGroupCodeName128,
+                                                          strTeleport);
     }
     else if (byTeam == 1)
     {
-        GameReferenceData_GetParamString("REF_TELEPORT_BATTLE_ARENA_B_GATE",
-                                         GetSingleton_CGameReferenceData(),
-                                         pWorld->ConfigGroupCodeName128, strTeleport);
+        GetSingleton_CGameReferenceData()->GetParamString("REF_TELEPORT_BATTLE_ARENA_B_GATE",
+                                                          pWorld->ConfigGroupCodeName128,
+                                                          strTeleport);
     }
     else
     {

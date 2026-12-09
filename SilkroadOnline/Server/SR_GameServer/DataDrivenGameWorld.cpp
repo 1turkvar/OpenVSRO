@@ -9,15 +9,15 @@
 #include "ServerCommon/RefRecords.h"
 #include "ServerCommon/ReferenceData.h"
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
-#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
+#include "SR_GameServer/EventHandlers.h"        // CReferenceData::GetParamString
 #include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
 #include "SR_GameServer/GameExtern.h"           // GetSingleton_CGameAI, GetSingleton_CGuildWarManager
 #include "SR_GameServer/GameServerExtern.h"
-#include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_FindWorld, GObjChar_HasEntry
+#include "SR_GameServer/GameWorldExtern.h"      // CReferenceData::FindWorld, GObjChar_HasEntry
 #include "SR_GameServer/AssociationReputationMgr.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/GItemEquip.h"           // CGObjPC::IsInFreeBattleTeam
-#include "SR_GameServer/GObj.h"                 // GameReferenceData_GetParamInt / Float
+#include "SR_GameServer/GObj.h"                 // CReferenceData::GetParamInt / Float
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"
 #include "SR_GameServer/GStorage.h"
@@ -53,20 +53,22 @@ CReferenceData* GameRefData()
 // ConfigGroupCodeName128; each read asserts the reference data first.
 BOOL ReadParamString(const char* pszName, const RefGameWorld* pRef, std::string& strOut)
 {
-    return GameReferenceData_GetParamString(pszName, GetSingleton_CGameReferenceData(),
-                                            pRef->ConfigGroupCodeName128, strOut);
+    return GetSingleton_CGameReferenceData()->GetParamString(pszName, pRef->ConfigGroupCodeName128,
+                                                             strOut);
 }
 
 BOOL ReadParamInt(const char* pszName, const RefGameWorld* pRef, int* pnValue)
 {
-    return GameReferenceData_GetParamInt(pszName, GetSingleton_CGameReferenceData(),
-                                         (const BYTE*)&pRef->ConfigGroupCodeName128, pnValue);
+    return GetSingleton_CGameReferenceData()->GetParamInt(pszName,
+                                                          (const BYTE*)&pRef->ConfigGroupCodeName128,
+                                                          pnValue);
 }
 
 BOOL ReadParamFloat(const char* pszName, const RefGameWorld* pRef, float* pfValue)
 {
-    return GameReferenceData_GetParamFloat(pszName, GetSingleton_CGameReferenceData(),
-                                           (const BYTE*)&pRef->ConfigGroupCodeName128, pfValue);
+    return GetSingleton_CGameReferenceData()->GetParamFloat(pszName,
+                                                            (const BYTE*)&pRef->ConfigGroupCodeName128,
+                                                            pfValue);
 }
 
 // A parameter "ON" sets the flag to 1; anything else leaves it.
@@ -695,8 +697,7 @@ void CDataDrivenGameWorld::LoadParams(const RefGameWorld* pRef)
     {
         m_bNoSpawnOverMaxLevel = 1;
     }
-    const BYTE* pWorld = GameReferenceData_FindWorld(GetSingleton_CGameReferenceData(),
-                                                     (WORD)pRef->ID);
+    const BYTE* pWorld = GetSingleton_CGameReferenceData()->FindWorld((WORD)pRef->ID);
     if (pWorld)
     {
         int nGroupID = *(const int*)(pWorld + 8);
@@ -737,7 +738,7 @@ int CDataDrivenGameWorld::SpawnWorldNPCs(const DWORD* pdwWorldLayer,
 {
     typedef std::vector<RefGameWorldNPCEntry> EntryVector;
     const EntryVector* pvecEntry = reinterpret_cast<const EntryVector*>(
-        GameReferenceData_FindAA4ByName(GetSingleton_CGameReferenceData(), *pstrCodeName));
+        GetSingleton_CGameReferenceData()->FindAA4ByName(*pstrCodeName));
     if (!pvecEntry)
     {
         LogPrintf(0x2000000, "Not Exits RefGameWorldNPC Data !!! InstanceWorldCodeName = %s!!",

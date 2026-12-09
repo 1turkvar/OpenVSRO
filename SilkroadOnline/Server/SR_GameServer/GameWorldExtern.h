@@ -97,27 +97,6 @@ GAME_SINGLETON_GETTER(CPublicInstanceWorldMgr, GetSingleton_CPublicInstanceWorld
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) / GS125 (the database)
 
-// sub_425CD0 (map +0xD0 in eax; GameRefData.cpp): the reference entry of the ID, NULL without one.
-const BYTE* GameReferenceData_Find0D0(CReferenceData* pRef, DWORD dwID);
-
-// sub_431590 (region in eax; GameRefData.cpp): of the entries of the map +0xB8 whose region
-// (pointer +20, not 0) is a field region and whose reference object (+30) is a structure
-// (TypeID 1-4), the one nearest to the region in region steps (the first of equal ones); NULL
-// when there is none.
-const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion);
-
-// sub_51D260 (__stdcall; sub_51A5B0, CGameWorld_Siege::vf36, sub_601400, sub_601C90;
-// GameRefData.cpp): a random one of the entries of the map +0xB8 whose reference object is a
-// structure of the fortress kind: mode 1 TypeID 1-4-1-1 with the WORD +0x48 equal to wValue
-// (for wValue 1 also the fortress ID of the object's code name equal to dwFortressID), mode 2
-// TypeID 1-4-1-2 with the WORD +0x48 equal to wValue. NULL without one; another mode asserts.
-const BYTE* GameReferenceData_PickFortressStruct(CReferenceData* pRef, WORD wValue,
-                                                 BYTE byMode, DWORD dwFortressID);
-
-// sub_51D0B0 (reference data in eax, name pushed; GameRefData.cpp): the entry of the name in the
-// map +0xA98 of the configuration values (name -> record: value +0x40, type +0x5C), NULL
-// without one.
-const BYTE* GameReferenceData_FindConfig(CReferenceData* pRef, const std::string& strName);
 
 // sub_51CF70 (__stdcall name by value, out; GameRefData.cpp): the INT32 value of the
 // configuration entry of the name into *pnValue; a missing entry asserts twice, another type
@@ -150,12 +129,6 @@ int GObjChar_HasEntry(CGObjPC* pPC, int nKind, DWORD dwRefID);
 class CTimedJob;
 
 CTimedJob* GObjChar_FindEntry12(CGObjPC* pPC, DWORD dwRefID);
-
-// sub_425E10 (world ID, reference data): the reference ID of the game world (0 without one);
-// sub_425E30: the reference entry of the game world (its DWORD +8 is the ID). GameRefData.cpp.
-DWORD GameReferenceData_GetWorldRefID(WORD wWorldID, CReferenceData* pRef);
-
-const BYTE* GameReferenceData_FindWorld(CReferenceData* pRef, WORD wWorldID);
 
 // j_STL_vector_Xran_128 (world, instance ID): the layer (m_dwInstanceID +0x70), NULL when there
 // is none: CGameWorld::GetLayer. The world's +4 holds its reference (WORD +0x24: the level

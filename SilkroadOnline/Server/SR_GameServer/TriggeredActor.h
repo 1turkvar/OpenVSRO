@@ -310,7 +310,7 @@ public:
     static CGObj* SpawnMonster(const DWORD* pdwWorldLayer, DWORD dwRefObjID, float fRadius,
                                GOBJ_PLACE place);               // 0x644230
     // sub_640F90 (code name in eax; the wave set-up): FALSE for an empty name; an unknown
-    // object (GameReferenceData_FindObjByCodeName) is logged ("TriggeredActor(validate):
+    // object (CReferenceData::FindObjByCodeName) is logged ("TriggeredActor(validate):
     // Reference data not exists! %s") and asserted, FALSE. TRUE otherwise.
     static BOOL CheckRefObjCodeName(const std::string& strCodeName);    // 0x640F90
     // sub_6441D0 (spawner in eax, game ID pushed; WaveSpawnerEventHandler::OnDead): the monster

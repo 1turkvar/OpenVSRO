@@ -7,7 +7,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddHandler / AddBeforeHandler
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -407,8 +407,7 @@ int CQNO_EU_GENERAL_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_GENERAL_2_09", 1, 0);
         return 0;
     }
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(s_pszGeneral2Mob));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszGeneral2Mob));
     if (!pRefMob)
     {
         BSAssertFail();
@@ -425,8 +424,7 @@ int CQNO_EU_GENERAL_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         placePlayer, (WORD)(int)fAngle, fRadius, NULL, 0);
     if (pMob)
         General2AddTimer(pMob);
-    const BYTE* pRefClone = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                                std::string(s_pszGeneral2Clone));
+    const BYTE* pRefClone = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszGeneral2Clone));
     if (!pRefClone)
     {
         BSAssertFail();

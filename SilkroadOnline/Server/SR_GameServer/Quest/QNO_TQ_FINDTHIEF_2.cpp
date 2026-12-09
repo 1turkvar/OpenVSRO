@@ -4,7 +4,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -290,7 +290,7 @@ int CQNO_TQ_FINDTHIEF_2::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     std::string strMob(s_pszThief2Mob);
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+    const BYTE* pRefMob = g_pGameReferenceData->FindObjByCodeName(strMob);
     if (!pRefMob)
     {
         BSAssertFail();

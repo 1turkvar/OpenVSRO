@@ -17,7 +17,7 @@
 #include "SR_GameServer/GameWorld.h"          // CGameWorld::GetLayer
 #include "SR_GameServer/GObjMob.h"            // CGObjMob::m_dw1D20
 #include "SR_GameServer/GameEventArg.h"       // CGameEventArg::Read
-#include "SR_GameServer/GObjNPCNPC.h"         // GameReferenceData_FindEventZoneByName
+#include "SR_GameServer/GObjNPCNPC.h"         // CReferenceData::FindEventZoneByName
 #include "SR_GameServer/GObjPC.h"             // CGObjPC::GetLevel
 
 namespace
@@ -459,7 +459,7 @@ const BYTE* TriggerCondition_FindZoneParam(GameTriggerParamMap& mapParam)
         BSAssertFail();
         return NULL;
     }
-    return GameReferenceData_FindEventZoneByName(GetSingleton_CGameReferenceData(), strZone);
+    return GetSingleton_CGameReferenceData()->FindEventZoneByName(strZone);
 }
 
 }  // namespace
@@ -556,7 +556,7 @@ int CGameTriggerCondition_MONSTER_KILL::Init(const RefTriggerCondition* pRef,
         return 0;
     }
     const BYTE* pObjRef =
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pObjRef)
         return 0;
     m_dwRefObjID = *(const DWORD*)(pObjRef + 8);

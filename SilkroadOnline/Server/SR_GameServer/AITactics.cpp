@@ -91,12 +91,8 @@ inline const DWORD* SkillData_GetClassMask(const CSkillData* pSkill)
 // compared unsigned).
 typedef std::map<DWORD, RefObjCharExtraSkill*> GameRefExtraSkillMap;
 
-inline GameRefExtraSkillMap& GameReferenceData_GetExtraSkillMap(CReferenceData* pRef)
-{
-    return *(GameRefExtraSkillMap*)((BYTE*)pRef + 0xAB0);
-}
-
 }  // namespace
+
 
 // The bits of the monster types (0xC64060, index GetMonsterType) and of the monster classes
 // (0xC64068, index GetMonsterClass) a skill's masks are tested with. They are one table in the
@@ -792,8 +788,8 @@ RefTacticsRow* AI::CTactics::SetupSkills()
             AddSkill(pSkill);
     }
 
-    GameRefExtraSkillMap& mapExtra =
-        GameReferenceData_GetExtraSkillMap(GetSingleton_CGameReferenceData());
+    GameRefExtraSkillMap& mapExtra = reinterpret_cast<GameRefExtraSkillMap&>(
+        GetSingleton_CGameReferenceData()->m_mapObjCharExtraSkill);
     GameRefExtraSkillMap::iterator it = mapExtra.find((DWORD)pRefObj->ID);
     if (it != mapExtra.end())
     {

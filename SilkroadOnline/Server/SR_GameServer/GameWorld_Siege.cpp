@@ -11,7 +11,7 @@
 #include "SR_GameServer/AsyncJobMgr.h"          // AJ_POINT_RECORD
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr, CGameWorldLayer
 #include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
-#include "SR_GameServer/GameWorldExtern.h"      // GameReferenceData_PickFortressStruct
+#include "SR_GameServer/GameWorldExtern.h"      // CReferenceData::PickFortressStruct
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPC_COSManager.h"   // m_pRide, GetCart
 #include "SR_GameServer/TJ_PenaltyKeeper.h"      // g_pRocTopManager
@@ -24,8 +24,8 @@
 #include "ServerCommon/ReferenceData.h"         // RefTeleportRow
 #include "SR_GameServer/Game.h"                 // CGame::RemoveObject
 #include "SR_GameServer/GameEventArg.h"
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
-#include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h"  // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/GObjChar.h"             // m_SkillBlock
 
 // GameWorldSiege.cpp: the members of CGameWorld_Siege (GameWorld.h) ported so far.
@@ -45,8 +45,9 @@ BOOL IsWarGuild(CSiegeFortress* pFortress, CGObjPC* pPC)
 
 const AJ_POINT_RECORD* PickFortressStruct(WORD wValue, BYTE byMode, DWORD dwFortressID)
 {
-    return reinterpret_cast<const AJ_POINT_RECORD*>(GameReferenceData_PickFortressStruct(
-        GetSingleton_CGameReferenceData(), wValue, byMode, dwFortressID));
+    return reinterpret_cast<const AJ_POINT_RECORD*>(GetSingleton_CGameReferenceData()->PickFortressStruct(wValue,
+                                                                                                          byMode,
+                                                                                                          dwFortressID));
 }
 
 }  // namespace
@@ -154,7 +155,7 @@ BOOL CGameWorld_Siege::GetReturnPoint(CGObjPC* pPC, WORD* pwWorld, WORD* pwRegio
             GOBJ_POSITION pos;
             WORD wWorldID = pPC->GetWorldID(&pos)->wGameWorldID;
             pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
-                GameReferenceData_PickFortressStruct(pRef, wWorldID, 1, 0));
+                pRef->PickFortressStruct(wWorldID, 1, 0));
             bPoint = TRUE;
         }
         if (bPoint)
@@ -434,7 +435,7 @@ int CGameWorld_Siege::StartSiege()
         DWORD dwWorldLayer = 0x10001;
         CReferenceData* pRef = GetSingleton_CGameReferenceData();
         const AJ_POINT_RECORD* pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
-            GameReferenceData_PickFortressStruct(pRef, 1, 1, (DWORD)Slot32()));
+            pRef->PickFortressStruct(1, 1, (DWORD)Slot32()));
         if (!pPoint)
         {
             BSAssertFail();
@@ -454,7 +455,7 @@ int CGameWorld_Siege::GetDefaultReturnPoint(WORD* pwWorld, WORD* pwRegion, Vecto
 {
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
     const AJ_POINT_RECORD* pPoint = reinterpret_cast<const AJ_POINT_RECORD*>(
-        GameReferenceData_PickFortressStruct(pRef, 1, 1, (DWORD)Slot32()));
+        pRef->PickFortressStruct(1, 1, (DWORD)Slot32()));
     if (!pPoint)
         return 0;
     pPoint->Get48(pPos, pwRegion, pwWorld);
@@ -676,8 +677,7 @@ inline BOOL IsRocCodeName(CGObj* pObj, const char* pszName)
 // Util_StrCmpNoCase); NULL without the structure reference or its teleport.
 const RefTeleportRow* FindRocGateTeleport(const char* pszGate, const char* pszLink)
 {
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), std::string(pszGate));
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszGate));
     if (!pRef || !pRef->pTeleport)
         return NULL;
     if (Util_StrCmpNoCase(pRef->pTeleport->CodeName128.c_str(), pszLink))
@@ -851,8 +851,7 @@ int OnUpdate::Handle(CGameEventArg* pArg)
         CGObj* pUser = it->second;
         if (!pUser)
             continue;
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), std::string("STORE_ROC_FRONT_GATE"));
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("STORE_ROC_FRONT_GATE"));
         if (!pRef || !pRef->pTeleport)
             return 0;
         if (Util_StrCmpNoCase(pRef->pTeleport->CodeName128.c_str(), "GATE_RC_ROC_FRONT_GATE"))
@@ -1327,8 +1326,7 @@ int OnTimer_Second::Handle(CGameEventArg* pArg)
         return 2;
     if (IsRocCodeName(pObj, "MOB_RM_ROC"))
     {
-        const RefSkill* pSkill = GameReferenceData_FindSkillByCodeName(
-            GetSingleton_CGameReferenceData(), std::string("MSKILL_RM_ROC_ATTACK10"));
+        const RefSkill* pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(std::string("MSKILL_RM_ROC_ATTACK10"));
         if (!pSkill)
             BSAssertFail();
         CGObjChar* pRoc = (CGObjChar*)(DWORD_PTR)*GetRocData(pObj, "RocTop_pRocObject");

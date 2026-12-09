@@ -188,7 +188,7 @@ const BYTE* CGItemExpendable::FindParamObj(const RefObjItem* pRef, WORD* pwResul
             return NULL;
         }
         const BYTE* pObj =
-            GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+            GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
         if (pObj)
             return pObj;
     }
@@ -938,7 +938,7 @@ void CGItemExpendable::UseGuildItem(WORD* pwResult, CMsg* pMsg)
             return;
         }
         const BYTE* pObj =
-            GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+            GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
         if (!pObj)
         {
             *pwResult = 5;
@@ -1295,7 +1295,7 @@ void CGItemExpendable::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD dwArg
         return;
     }
     const BYTE* pObj =
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pObj)
     {
         *pwResult = 5;
@@ -1470,8 +1470,8 @@ void CGItemExpendable::SummonSiegeGuard(CMsg* pMsg, WORD* pwResult, int nTID4)
     const BYTE* pObj = FindParamObj(pRef, pwResult);
     if (!pObj)
         return;
-    if (!GameReferenceData_HasA0CValue(GetSingleton_CGameReferenceData(),
-                                       *(const DWORD*)(pObj + 8), target.dwFortressID))
+    if (!GetSingleton_CGameReferenceData()->HasA0CValue(*(const DWORD*)(pObj + 8),
+                                                        target.dwFortressID))
     {
         *pwResult = 0x18E7;
         return;
@@ -1557,7 +1557,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
         *pwResult = 0x18E2;
         return;
     }
-    const BYTE* pSpot = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwSpotID);
+    const BYTE* pSpot = GetSingleton_CGameReferenceData()->Find0D0(dwSpotID);
     const RefObjItem* pRef =
         pSpot ? static_cast<const RefObjItem*>(GetRecord()->m_pRefObj) : NULL;
     if (!pRef)
@@ -1573,8 +1573,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
         *pwResult = 0x18D8;
         return;
     }
-    const BYTE* pObj = GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), *(const std::string*)(pSpot + 0x50));
+    const BYTE* pObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(*(const std::string*)(pSpot + 0x50));
     if (!pObj)
     {
         *pwResult = 2;
@@ -1600,8 +1599,7 @@ void CGItemExpendable::UseFortressStructItem(CMsg* pMsg, WORD* pwResult)
 void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot,
                                            const BYTE* pObj, WORD* pwResult)
 {
-    if (GameReferenceData_FindFortressIDOfWorld(GetSingleton_CGameReferenceData(),
-                                                *(const std::string*)(pSpot + 0x6C)) !=
+    if (GetSingleton_CGameReferenceData()->FindFortressIDOfWorld(*(const std::string*)(pSpot + 0x6C)) !=
         dwFortressID)
     {
         *pwResult = 0x18D7;
@@ -1634,8 +1632,7 @@ void CGItemExpendable::BuildFortressStruct(DWORD dwFortressID, const BYTE* pSpot
 void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSpot,
                                              const BYTE* pObj, WORD* pwResult)
 {
-    if (dwFortressID != GameReferenceData_FindFortressIDOfWorld(
-                            GetSingleton_CGameReferenceData(), *(const std::string*)(pSpot + 0x6C)))
+    if (dwFortressID != GetSingleton_CGameReferenceData()->FindFortressIDOfWorld(*(const std::string*)(pSpot + 0x6C)))
     {
         *pwResult = 0x18D7;
         return;
@@ -1664,15 +1661,13 @@ void CGItemExpendable::UpgradeFortressStruct(DWORD dwFortressID, const BYTE* pSp
         *pwResult = 0x18F1;
         return;
     }
-    const BYTE* pEntry = GameReferenceData_FindA34ByName(GetSingleton_CGameReferenceData(),
-                                                         std::string(pStruct->GetCodeName()));
+    const BYTE* pEntry = GetSingleton_CGameReferenceData()->FindA34ByName(std::string(pStruct->GetCodeName()));
     if (!pEntry)
     {
         *pwResult = 2;
         return;
     }
-    const BYTE* pNext = GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), *(const std::string*)(pEntry + 0x3C));
+    const BYTE* pNext = GetSingleton_CGameReferenceData()->FindObjByCodeName(*(const std::string*)(pEntry + 0x3C));
     if (!pObj)
     {
         *pwResult = 2;
@@ -1737,8 +1732,8 @@ void CGItemExpendable::SummonSiegeMonster(WORD* pwResult)
         *pwResult = 5;
         return;
     }
-    const BYTE* pSummon = (const BYTE*)GameReferenceData_GetObjListValue(
-        strCodeName, GetSingleton_CGameReferenceData(), GObj_Cast(OwnerPC())->GetLevel());
+    const BYTE* pSummon = (const BYTE*)GetSingleton_CGameReferenceData()->GetObjListValue(strCodeName,
+                                                                                          GObj_Cast(OwnerPC())->GetLevel());
     if (!pSummon)
     {
         BSAssertFail();
@@ -2729,13 +2724,11 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
                     BSAssertFail();
                     return 5;
                 }
-                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                               std::string(szName));
+                pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(std::string(szName));
             }
             else
             {
-                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                               pStream->m_strName);
+                pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(pStream->m_strName);
             }
             if (!pSkill)
             {
@@ -2768,8 +2761,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         case 'UIL1':
         case 'BFI1':
         {
-            const BYTE* pObj = GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const BYTE* pObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
             if (!pObj)
             {
                 BSAssertFail();
@@ -2781,8 +2773,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         }
         case 'UIU1':
         {
-            const BYTE* pObj = GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const BYTE* pObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
             if (!pObj)
             {
                 BSAssertFail();
@@ -2798,8 +2789,7 @@ WORD CGItemExpendable::CheckDataStreams(CGObj* pTarget)
         }
         case 'USU1':
         {
-            const RefSkill* pSkill = GameReferenceData_FindSkillByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const RefSkill* pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(pStream->m_strName);
             if (!pSkill)
             {
                 BSAssertFail();
@@ -2873,13 +2863,11 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
                     return 5;
                 }
                 std::string strName(szName);
-                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                               strName);
+                pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(strName);
             }
             else
             {
-                pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                               pStream->m_strName);
+                pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(pStream->m_strName);
             }
             if (!pSkill)
             {
@@ -2912,8 +2900,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
         case DATA_STREAM_USU1:
         {
             const RefSkill* pSkill =
-                GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                      pStream->m_strName);
+                GetSingleton_CGameReferenceData()->FindSkillByCodeName(pStream->m_strName);
             if (!pSkill)
             {
                 BSAssertFail();
@@ -2932,8 +2919,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
         }
         case DATA_STREAM_BFI1:
         {
-            const RefObjCommon* pObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const RefObjCommon* pObj = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
             if (!pObj)
             {
                 BSAssertFail();
@@ -2981,8 +2967,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
         case DATA_STREAM_UIL1:
         {
             const UsedObjectLimit* pLimit = (const UsedObjectLimit*)pStream;
-            const RefObjCommon* pObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const RefObjCommon* pObj = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
             if (!pObj)
             {
                 BSAssertFail();
@@ -3038,8 +3023,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
         }
         case DATA_STREAM_UIU1:
         {
-            const RefObjItem* pObj = (const RefObjItem*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pStream->m_strName);
+            const RefObjItem* pObj = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
             if (!pObj)
             {
                 BSAssertFail();
@@ -3061,8 +3045,7 @@ WORD CGItemExpendable::UseDataStreams(CGObjPC* pPC, int* pnMinutes)
             {
                 if (!TypeID_Is3_3_3_10(&wTypeID))
                     break;
-                const RefObjItem* pJobObj = (const RefObjItem*)GameReferenceData_FindObjByCodeName(
-                    GetSingleton_CGameReferenceData(), pStream->m_strName);
+                const RefObjItem* pJobObj = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pStream->m_strName);
                 if (!pJobObj)
                 {
                     BSAssertFail();
@@ -3197,8 +3180,7 @@ WORD CGItemExpendable::UseReturnScroll(CMsg* pMsg, CGObjPC* pPC, int nParam0, in
         // An optional teleport of the reference data (+0xA8C) by the DWORD of the packet.
         DWORD dwTeleportID;
         *pMsg >> dwTeleportID;
-        pTeleport = GameReferenceData_FindOptionalTeleport(GetSingleton_CGameReferenceData(),
-                                                           dwTeleportID);
+        pTeleport = GetSingleton_CGameReferenceData()->FindOptionalTeleport(dwTeleportID);
         if (!pTeleport || !**(const WORD* const*)&pTeleport->dwRegion)
         {
             BSAssertFail();
@@ -3268,8 +3250,7 @@ WORD CGItemExpendable::UseResurrectScroll(CGObjPC* pPC, int nParam0, int nParam1
         if (GObj_Cast(pPC)->GetJobState() != 2)
             return 6250;
         // The teleport (+0x190) of the reference object named by Params[3].
-        const RefObjCommon* pObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), *pDesc3);
+        const RefObjCommon* pObj = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(*pDesc3);
         if (!pObj || !pObj->pTeleport)
             return 2;
         dwThiefDen = 1;
@@ -3364,7 +3345,7 @@ void CGItemExpendable::RegisterCollectionBook(CGObjChar* pPC, CGItem* pItem, WOR
 
     std::string strCodeName(GObj_Cast(pItem)->GetCodeName());
     const BYTE* pQuest =
-        GameReferenceData_FindQuestByName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindQuestByName(strCodeName);
     if (pQuest)
     {
         GetSingleton_CLogBuilder()->LogChar(GObj_Cast(pItem)->GetCodeName(), (CGObjPC*)pPC, 243,
@@ -3438,17 +3419,16 @@ void __stdcall CGItemExpendable::EnterInstanceWorld(CGItem* pItem, CGObjChar* pP
 }
 
 // sub_4A1D30
-const BYTE* GameReferenceData_FindQuestByName(CReferenceData* pRef,
-                                              const std::string& strName)
+const BYTE* CReferenceData::FindQuestByName(const std::string& strName)
 {
-    return MapFindValue(RefData_Member<RefByNameMap>(pRef, 0xB7C), strName);
+    return MapFindValue(reinterpret_cast<RefByNameMap&>(m_mapCollectionBookItem), strName);
 }
 
 // sub_4A1F00
-const RefOptionalTeleport* GameReferenceData_FindOptionalTeleport(CReferenceData* pRef, DWORD dwID)
+const RefOptionalTeleport* CReferenceData::FindOptionalTeleport(DWORD dwID)
 {
     return reinterpret_cast<const RefOptionalTeleport*>(
-        MapFindValue(RefData_Member<RefByIDMap>(pRef, 0xA8C), dwID));
+        MapFindValue(reinterpret_cast<RefByIDMap&>(m_mapOptionalTeleport), dwID));
 }
 
 // sub_4A1ED0
@@ -3465,9 +3445,9 @@ BOOL RefOptionalTeleport::IsLevelInRange(BYTE byLevel) const
 }
 
 // sub_4A2030
-const BYTE* GameReferenceData_FindA34ByName(CReferenceData* pRef, const std::string& strName)
+const BYTE* CReferenceData::FindA34ByName(const std::string& strName)
 {
-    RefVector& vec = RefData_Member<RefVector>(pRef, 0xA34);
+    RefVector& vec = reinterpret_cast<RefVector&>(m_vecSiegeStructUpgrade);
     for (RefVector::iterator it = vec.begin(); it != vec.end(); ++it)
     {
         const BYTE* pEntry = *it;
@@ -3478,19 +3458,17 @@ const BYTE* GameReferenceData_FindA34ByName(CReferenceData* pRef, const std::str
 }
 
 // sub_4A21E0
-DWORD GameReferenceData_FindFortressIDOfWorld(CReferenceData* pRef,
-                                              const std::string& strWorldCodeName)
+DWORD CReferenceData::FindFortressIDOfWorld(const std::string& strWorldCodeName)
 {
-    const BYTE* pWorld = (const BYTE*)((CReferenceData*)(pRef))->FindGameWorldByCodeName(strWorldCodeName);
+    const BYTE* pWorld = (const BYTE*)FindGameWorldByCodeName(strWorldCodeName);
     if (!pWorld)
         return 0;
     std::string strFortress("");
-    if (!GameReferenceData_GetParamString("REF_SIEGE_FORTRESS", pRef,
-                                          RefData_String(pWorld, 0x34), strFortress))
+    if (!GetParamString("REF_SIEGE_FORTRESS", RefData_String(pWorld, 0x34), strFortress))
     {
         return 0;
     }
-    RefVector& vec = RefData_Member<RefVector>(pRef, 0x9FC);
+    RefVector& vec = reinterpret_cast<RefVector&>(m_vecSiegeFortress);
     for (RefVector::iterator it = vec.begin(); it != vec.end(); ++it)
     {
         const BYTE* pFortress = *it;
@@ -3502,11 +3480,11 @@ DWORD GameReferenceData_FindFortressIDOfWorld(CReferenceData* pRef,
 
 // sub_4A23D0 / sub_4A2490: the "STRING" value pszName of the config group strGroup (the group is
 // the key of the multimap, the name is compared with the row's ValueCodeName128).
-BOOL GameReferenceData_GetParamString(const char* pszName, CReferenceData* pRef,
-                                      const std::string& strGroup, std::string& strOut)
+BOOL CReferenceData::GetParamString(const char* pszName, const std::string& strGroup,
+                                    std::string& strOut)
 {
     std::string strName(pszName, strlen(pszName));
-    RefParamMap& params = RefData_Member<RefParamMap>(pRef, 0xABC);
+    RefParamMap& params = reinterpret_cast<RefParamMap&>(m_mapGameWorldConfig);
     RefParamMap::iterator itEnd = params.upper_bound(strGroup);
     for (RefParamMap::iterator it = params.lower_bound(strGroup); it != itEnd; ++it)
     {
@@ -3522,15 +3500,14 @@ BOOL GameReferenceData_GetParamString(const char* pszName, CReferenceData* pRef,
 }
 
 // sub_4A25C0
-DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CReferenceData* pRef,
-                                        BYTE byIndex)
+DWORD CReferenceData::GetObjListValue(const std::string& strCodeName, BYTE byIndex)
 {
     if (!strCodeName.size() || (BYTE)(byIndex - 1) > 0x6D)
         return 0;
-    const BYTE* pObj = GameReferenceData_FindObjByCodeName(pRef, strCodeName);
+    const BYTE* pObj = FindObjByCodeName(strCodeName);
     if (!pObj)
         return 0;
-    RefListByIDMap& lists = RefData_Member<RefListByIDMap>(pRef, 0xA44);
+    RefListByIDMap& lists = reinterpret_cast<RefListByIDMap&>(m_mapSiegeLvlSummonMonster);
     RefListByIDMap::iterator it = lists.find(*(const int*)(pObj + 0x0C));
     if (it == lists.end() || !it->second)
         return 0;
@@ -3538,9 +3515,9 @@ DWORD GameReferenceData_GetObjListValue(const std::string& strCodeName, CReferen
 }
 
 // sub_4A2B00
-BOOL GameReferenceData_HasA0CValue(CReferenceData* pRef, DWORD dwValue, DWORD dwKey)
+BOOL CReferenceData::HasA0CValue(DWORD dwValue, DWORD dwKey)
 {
-    RefByIDMultiMap& entries = RefData_Member<RefByIDMultiMap>(pRef, 0xA0C);
+    RefByIDMultiMap& entries = reinterpret_cast<RefByIDMultiMap&>(m_mmapSiegeFortressGuard);
     std::pair<RefByIDMultiMap::iterator, RefByIDMultiMap::iterator> range =
         entries.equal_range(dwKey);
     for (RefByIDMultiMap::iterator it = range.first; it != range.second; ++it)

@@ -570,7 +570,7 @@ int QSP_GivePotionItem(int nCount, IGObj* pPlayer, const char* pszCodeName,
                        const char* pszRentCodeName)
 {
     DWORD dwResult = (DWORD)(DWORD_PTR)pszCodeName;
-    if (!GameReferenceData_FindB0CByName(pszRentCodeName, GetSingleton_CGameReferenceData()))
+    if (!GetSingleton_CGameReferenceData()->FindRentItem(pszRentCodeName))
         pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0, 0);
     else
         pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, 0, 0, 0, 1, 0,

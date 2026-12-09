@@ -15,7 +15,7 @@
 #include "ServerCommon/RefRecords.h"                // RefSkill
 #include "ServerCommon/ReferenceData.h"             // RefServerEvent, RefServerEventReward*
 #include "SR_GameServer/GameTime.h"
-#include "SR_GameServer/GameExtern.h"                  // GameReferenceData_FindObj
+#include "SR_GameServer/GameExtern.h"                  // CReferenceData::FindObj
 #include "SR_GameServer/GameServerExtern.h"            // CGame::FindPCByJID, GetSingleton_*
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"             // GameWorld_FindRegion, g_pRegionManager

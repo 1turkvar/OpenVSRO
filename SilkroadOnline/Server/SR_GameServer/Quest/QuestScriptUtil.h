@@ -9,7 +9,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataQuest.h"          // CReferenceData::FindQuestReward
 #include "ServerCommon/ReferenceData.h"         // RefQuestReward, RefQuestRewardItemsRow
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"               // GOBJ_PARTY_INFO
@@ -101,7 +101,7 @@ inline BOOL IsInProgress(IGObj* pObj, DWORD dwQuestID)
 }
 
 // The NPC ID of every code name sent to the player (IGObj::UpdateQuestNpcID). The hash map
-// lookup of GameReferenceData_FindObjByCodeName is inlined in the binary; a missing code name
+// lookup of CReferenceData::FindObjByCodeName is inlined in the binary; a missing code name
 // (or a NULL object) asserts and ends the loop.
 inline void SendNpcIDs(IGObj* pObj, DWORD dwQuestID, const std::vector<std::string>& vecName)
 {
@@ -109,7 +109,7 @@ inline void SendNpcIDs(IGObj* pObj, DWORD dwQuestID, const std::vector<std::stri
     {
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, *it);
+        const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(*it);
         if (!pRefObj)
         {
             BSAssertFail();
@@ -1138,7 +1138,7 @@ inline int CatchRaiseOnce(CBasicQuest* pQuest, DWORD dwPlayer, DWORD dwItem, con
         std::string strMob(pszMob);
         if (!g_pGameReferenceData)
             BSAssertFail();
-        if (!GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob))
+        if (!g_pGameReferenceData->FindObjByCodeName(strMob))
         {
             BSAssertFail();
             return 0;

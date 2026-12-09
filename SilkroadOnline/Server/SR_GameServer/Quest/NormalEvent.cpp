@@ -7,7 +7,7 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
 #include "ServerCommon/RefDataQuest.h"          // CReferenceData::FindEventReward
 #include "ServerCommon/ReferenceData.h"
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObj
 #include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjPC.h"
@@ -362,15 +362,14 @@ int CNormalEvent::GiveReward(IGObj* pObj, IGObj* pSource)
         {
             if (!g_pGameReferenceData)
                 BSAssertFail();
-            const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObj(
-                g_pGameReferenceData, pItem->m_dwRefItemID);
+            const RefObjCommon* pRef = (const RefObjCommon*)g_pGameReferenceData->FindObj(pItem->m_dwRefItemID);
             if (!pRef)
                 return 0;
             const char* pszCodeName = pRef->CodeName128.c_str();
             const char* pszRent = pItem->m_strRentCodeName.c_str();
             if (!g_pGameReferenceData)
                 BSAssertFail();
-            if (GameReferenceData_FindB0CByName(pszRent, g_pGameReferenceData))
+            if (g_pGameReferenceData->FindRentItem(pszRent))
             {
                 pObj->AddItem_EXT(0, pszCodeName, pItem->m_dwCount, &dwResult, 1, 0, 0, 0, 0, 1,
                                   0, (int)(INT_PTR)pItem->m_strRentCodeName.c_str());
@@ -462,7 +461,7 @@ int CNormalEvent::LoadReward(DWORD dwEventID)
     if (bNoRef)
         BSAssertFail();
     CReferenceData::RefEventRewardItemList* pList =
-        GameRefData_FindEventRewardItems(g_pGameReferenceData, dwEventID);
+        g_pGameReferenceData->FindEventRewardItems(dwEventID);
     if (!pList)
         return 0;
     for (CReferenceData::RefEventRewardItemList::iterator it = pList->begin();
@@ -685,11 +684,10 @@ BOOL CNormalEvent::GiveRewardOk(IGObj* pSource, IGObj* pObj)
 // ---------------------------------------------------------------------------------------------
 
 // sub_930750
-CReferenceData::RefEventRewardItemList* GameRefData_FindEventRewardItems(
-    CReferenceData* pRef, DWORD dwEventID)
+CReferenceData::RefEventRewardItemList* CReferenceData::FindEventRewardItems(DWORD dwEventID)
 {
     CReferenceData::RefEventRewardItemsMap& map =
-        ((CReferenceData*)pRef)->m_mapEventRewardItems;
+        m_mapEventRewardItems;
     CReferenceData::RefEventRewardItemsMap::iterator it = map.find(dwEventID);
     if (it == map.end())
         return NULL;
@@ -1788,8 +1786,7 @@ int LuaSpawnObject(lua_State* L)
         placeTo = place;
         placeFrom = place;
     }
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(pszCodeName));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszCodeName));
     EventScript_RandomizeSpawnPos(&placeTo.pos, fRange, &placeTo.wRegionID, fRange);
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
     RefObjCommonRow* pRow = pRef->FindRefObj(*(const int*)(pRefObj + 0x08));

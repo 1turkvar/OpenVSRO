@@ -177,22 +177,9 @@ BOOL GameGate_ReadLeaveGate(GAME_POINT* pTarget, const BYTE* pWorldRef, GAME_POI
 // ---------------------------------------------------------------------------------------------
 // Provided by GS121 (the reference data) and the instance part (0xD6A9A8)
 
-// sub_4255F0 (name in ecx; reference data, parameter block, int*) / sub_4252B0 (float*): a
-// parameter of a world reference; FALSE when it is missing. Defined in GameRefData.cpp (the
-// parameter block is the std::string group name of the world reference).
-BOOL GameReferenceData_GetParamInt(const char* pszName, CReferenceData* pRef,
-                                   const BYTE* pParams, int* pnValue);
-
-BOOL GameReferenceData_GetParamFloat(const char* pszName, CReferenceData* pRef,
-                                     const BYTE* pParams, float* pfValue);
-
 // CRefGameWorldMgr::FindByCodeName (code name, reference data): the world reference (WORD +0
 // the world ID, DWORD +0x34).
 // GameReferenceData_FindWorldByCodeName: CReferenceData::FindGameWorldByCodeName (CRefGameWorldMgr::FindByCodeName; the game reference data starts with CReferenceData).
-
-// sub_4257E0 (map +0x92C of the reference data in eax, ID pushed; GameRefData.cpp): the world
-// reference of the ID (std::string code name at +8), NULL without one.
-const BYTE* GameReferenceData_FindWorldRef(CReferenceData* pRef, DWORD dwWorldID);
 
 // sub_426DC0 (GS6; world in edi, buffer in esi, instance pushed): the world / instance DWORD;
 // a world ID of 0xFFFF or more asserts.
@@ -918,11 +905,6 @@ float GameMath_Atan2(float fY, float fX);
 // then per point its kind and the record code name (kind 1) or the region and the position as
 // integers (kind 2).
 void __stdcall GObjSpawnInfo_Write(GOBJ_SPAWN_INFO* pInfo, CMsg* pMsg);
-
-// sub_4883B0 (reference data in edx, name pushed): the fortress ID of the code name (the list
-// +0x9FC of the reference data, compared without case), 0 without one.
-DWORD GameReferenceData_FindFortressID(CReferenceData* pRef,
-                                       const std::string& strCodeName);
 
 // ---------------------------------------------------------------------------------------------
 // GObjFactory.cpp

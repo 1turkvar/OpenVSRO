@@ -1327,8 +1327,7 @@ void CGObjPC_COSManager::ShareGoldExp(CGObjChar* pKilled)
             byLevel = GObj_Cast(pKilled)->GetLevel();
         else
             byLevel = pData->m_pCOS->GetLevel();
-        int nExp = *(const int*)(GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
-                                                                 byLevel) + 0x1C);
+        int nExp = *(const int*)(GetSingleton_CGameReferenceData()->GetLevelData(byLevel) + 0x1C);
         if (nExp)
         {
             if (pKilled->m_pLifeState[0x0C] == 2)

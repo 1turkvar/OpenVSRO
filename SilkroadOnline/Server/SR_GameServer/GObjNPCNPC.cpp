@@ -259,11 +259,6 @@ static __int64 NPCQuot_GetRefPriceOf(CGItem* pItem, int nCount)
 namespace
 {
 
-// The game server's reference data starts with CReferenceData.
-inline CReferenceData* GameRefData_Base(CReferenceData* pRef)
-{
-    return (CReferenceData*)pRef;
-}
 
 // CompareStringA(0x400, 0x10001) == CSTR_EQUAL over the length of the constant for both
 // strings: a prefix test.
@@ -442,8 +437,8 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
         return 0x183D;
 
     WORD wRoll = (WORD)(rand() % 10000);
-    const BYTE* pReward = (const BYTE*)GameReferenceData_FindWinReward(
-        GetSingleton_CGameReferenceData(), (DWORD)pEntry->SelectionGachaID, dwKey); // sub_4CC9D0
+    const BYTE* pReward = (const BYTE*)GetSingleton_CGameReferenceData()->FindWinReward((DWORD)pEntry->SelectionGachaID,
+                                                                                        dwKey); // sub_4CC9D0
     if (!pReward)
         return 2;
     BOOL bWin = wRoll < *(const WORD*)(pReward + 0x0C);
@@ -451,8 +446,8 @@ WORD CGObjNPCNPC::OnGachaRequest(CGObjChar* pPC, CMsg* pMsg)
     if (!bWin)
     {
         WORD wLoseRoll = (WORD)(rand() % 10000);
-        pReward = (const BYTE*)GameReferenceData_RollLoseReward(
-            GetSingleton_CGameReferenceData(), (DWORD)pEntry->WasteGachaID, wLoseRoll);
+        pReward = (const BYTE*)GetSingleton_CGameReferenceData()->RollLoseReward((DWORD)pEntry->WasteGachaID,
+                                                                                 wLoseRoll);
         if (!pReward)                                                   // sub_4CC5D0
             return 2;
     }
@@ -1024,8 +1019,7 @@ BOOL CGObjNPCNPC::InitShop()
 {
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const RefShopGroup* pShopRef = GameReferenceData_FindShopGroupByNPC(g_pGameReferenceData,
-                                                                        GetRefObjID());
+    const RefShopGroup* pShopRef = g_pGameReferenceData->FindShopGroupByNPC(GetRefObjID());
     if (!pShopRef)
         return 1;
     if (m_pShop)
@@ -1120,7 +1114,7 @@ BOOL CGObjNPC::Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
     if (!g_pGameReferenceData)
         BSAssertFail();
     const std::string& strZone = *(const std::string*)(pRef + 0x48);
-    const BYTE* pZone = GameReferenceData_FindEventZoneByName(g_pGameReferenceData, strZone);
+    const BYTE* pZone = g_pGameReferenceData->FindEventZoneByName(strZone);
     if (!pZone)
     {
         // BUG(GS-593): the three names are passed as std::string objects (bitwise copies) to
@@ -1135,8 +1129,7 @@ BOOL CGObjNPC::Sub4C95C0(CGObjChar* pNPC, WORD* pwOut)
     }
     if (!g_pGameReferenceData)
         BSAssertFail();
-    DWORD dwFortressID = GameReferenceData_FindFortressIDOfWorld(
-        g_pGameReferenceData, *(const std::string*)(pZone + 0x6C));     // sub_4A21E0
+    DWORD dwFortressID = g_pGameReferenceData->FindFortressIDOfWorld(*(const std::string*)(pZone + 0x6C));     // sub_4A21E0
     if (!g_pSiegeFortressMgr)
         BSAssertFail();
     CSiegeFortress* pFortress = g_pSiegeFortressMgr->FindFortress(dwFortressID);
@@ -1180,10 +1173,9 @@ void CMsgStream::DetachBuffer(CStreamBuffer* pBuffer)
 }
 
 // sub_4CC460. The loop counts the entries itself (at most the size of the map).
-const BYTE* GameReferenceData_FindEventZoneByName(CReferenceData* pRef,
-                                                  const std::string& strName)
+const BYTE* CReferenceData::FindEventZoneByName(const std::string& strName)
 {
-    CReferenceData::RefEventZoneMap& map = GameRefData_Base(pRef)->m_mapEventZone;
+    CReferenceData::RefEventZoneMap& map = m_mapEventZone;
     size_t nCount = map.size();
     size_t nIndex = 0;
     CReferenceData::RefEventZoneMap::iterator it = map.begin();
@@ -1224,12 +1216,11 @@ BOOL RefGachaCode::IsWin() const
 
 // sub_4CC5D0. The lookups are MapFindValue instances (sub_4CC650 the gacha codes, sub_4CC7C0 the
 // reward sets).
-const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CReferenceData* pRef,
-                                                           DWORD dwKey, WORD wRoll)
+const RefGachaItemSetRow* CReferenceData::RollLoseReward(DWORD dwKey, WORD wRoll)
 {
     if (wRoll >= 10000)
         BSAssertFail();
-    CReferenceData* pData = GameRefData_Base(pRef);
+    CReferenceData* pData = this;
     const RefGachaCode* pCode = MapFindValue(pData->m_mapGachaCode, dwKey);
     if (!pCode)
         return NULL;
@@ -1243,10 +1234,9 @@ const RefGachaItemSetRow* GameReferenceData_RollLoseReward(CReferenceData* pRef,
 }
 
 // sub_4CC9D0 (sub_4CC650, sub_4CCA10, sub_4CC7C0, then the find sub_4CCA50 of the set)
-const RefGachaItemSetRow* GameReferenceData_FindWinReward(CReferenceData* pRef, DWORD dwKey,
-                                                          DWORD dwItemKey)
+const RefGachaItemSetRow* CReferenceData::FindWinReward(DWORD dwKey, DWORD dwItemKey)
 {
-    CReferenceData* pData = GameRefData_Base(pRef);
+    CReferenceData* pData = this;
     const RefGachaCode* pCode = MapFindValue(pData->m_mapGachaCode, dwKey);
     if (!pCode)
         return NULL;
@@ -1259,10 +1249,9 @@ const RefGachaItemSetRow* GameReferenceData_FindWinReward(CReferenceData* pRef, 
 }
 
 // sub_4CCAA0
-const RefShopGroup* GameReferenceData_FindShopGroupByNPC(CReferenceData* pRef,
-                                                         DWORD dwRefObjID)
+const RefShopGroup* CReferenceData::FindShopGroupByNPC(DWORD dwRefObjID)
 {
-    CReferenceData::RefShopGroupMap& map = GameRefData_Base(pRef)->m_mapShopGroup;
+    CReferenceData::RefShopGroupMap& map = m_mapShopGroup;
     for (CReferenceData::RefShopGroupMap::iterator it = map.begin(); it != map.end(); ++it)
     {
         if (it->second->RefNPCID == dwRefObjID)

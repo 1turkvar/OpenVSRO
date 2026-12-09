@@ -21,7 +21,7 @@
 #include "SR_GameServer/GameEventArg.h"           // CGameEventArg (COnDead)
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward
 #include "SR_GameServer/EventHandlers.h"         // CEventHandlers::AddBeforeHandler (C129)
-#include "SR_GameServer/GameExtern.h"            // GameReferenceData_FindObjByCodeName (C129)
+#include "SR_GameServer/GameExtern.h"            // CReferenceData::FindObjByCodeName (C129)
 
 // 0xD6A9F0 (EventHandlers.cpp): the global event handlers (LuaEventRegister).
 extern CEventHandlers* g_pGlobalEventHandlers;
@@ -1463,8 +1463,7 @@ int LuaMobSpawn(lua_State* L)
     float fRadius = (float)(fUnit * 10.0 + 90.0);
     std::string strCodeName(pszCodeName);
     // BUG(GS-3791): the reference object is not checked; an unknown code name reads +8 of NULL.
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(strCodeName.c_str()));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(strCodeName.c_str()));
     __int64* pValue = pPlayer->GetWorldLayerData(pszName);
     DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(strCodeName, byKind);
     GOBJ_PLACE place;

@@ -427,8 +427,7 @@ WORD CMainProcess::EnterGame(CMsg* pMsg, LobbyEntry* pEntry)
                 DWORD dwWorld = 0;
                 pPC->GetReturnPoint((WORD*)&dwRegion, &vPos, &dwWorld);
                 if (!(WORD)dwRegion
-                    || !MapFindValue(GameReferenceData_GetRegionMap(
-                                         GetSingleton_CGameReferenceData()),
+                    || !MapFindValue(GetSingleton_CGameReferenceData()->GetRegionMap(),
                                      (DWORD)(WORD)dwRegion)
                     || !GetSingleton_CGameWorldMgr()->CanReturnTo(dwWorld))
                 {

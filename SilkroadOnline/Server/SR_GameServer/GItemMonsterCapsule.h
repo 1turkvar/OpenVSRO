@@ -47,7 +47,3 @@ class CReferenceData;
 
 struct RefSkill;
 
-// sub_495690 (reference data in eax, code name in edi): the skill of the code name, NULL without
-// one (also used by CGObjPC slots 200 / 204, CBattleArenaInfoFlag and the world events).
-const RefSkill* GameReferenceData_FindSkillByCodeName(CReferenceData* pRef,
-                                                      const std::string& strCodeName);

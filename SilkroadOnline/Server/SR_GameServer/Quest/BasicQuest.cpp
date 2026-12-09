@@ -6,7 +6,7 @@
 #include <string.h>
 #include <strsafe.h>
 
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData
 
 #include "SR_GameServer/GObjNPCNPC.h"
@@ -26,8 +26,8 @@
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
-#include "SR_GameServer/GObjPC.h"                  // GameReferenceData_FindB0CByName
-#include "SR_GameServer/EventHandlers.h"           // GameReferenceData_FindQuestByName
+#include "SR_GameServer/GObjPC.h"                  // CReferenceData::FindB0CByName
+#include "SR_GameServer/EventHandlers.h"           // CReferenceData::FindQuestByName
 #include "SR_GameServer/QuestScriptLua.h"          // QuestScript_LoadFiles
 #include "ServerCommon/RefDataObj.h"               // RefObjCommon, RefObjItem, RefObjChar
 #include "ServerCommon/RefDataQuest.h"             // CReferenceData::FindQuestReward
@@ -52,7 +52,7 @@ int CQuestBase::RegisterAtRefObj(const char* pszCodeName)
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strCodeName);
+    const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(strCodeName);
     if (!pRefObj)
     {
         BSAssertFail();
@@ -622,8 +622,7 @@ inline const RefObjCommon* FindRefObj(const char* pszCodeName)
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     if (!g_pGameReferenceData)
         BSAssertFail();
-    return (const RefObjCommon*)GameReferenceData_FindObjByCodeName(g_pGameReferenceData,
-                                                                     strCodeName);
+    return (const RefObjCommon*)g_pGameReferenceData->FindObjByCodeName(strCodeName);
 }
 
 // The gold of a reward capped as the quests cap it (0 .. 10000000).
@@ -1143,7 +1142,7 @@ BOOL CBasicQuest::SetupMissionHandlers(BOOL bInit)
                 std::string strTheme(pMission->m_pszThemeCodeName);
                 if (!g_pGameReferenceData)
                     BSAssertFail();
-                if (!GameReferenceData_FindCollectionBookTheme(g_pGameReferenceData, strTheme))
+                if (!g_pGameReferenceData->FindCollectionBookTheme(strTheme))
                 {
                     g_pEventGameServer->Log(0x2000000, "false Talisman Code in Quest : %s[%d] -> %s",
                                             CodeName(), m_dwID, pMission->m_pszThemeCodeName);
@@ -2123,14 +2122,13 @@ int CBasicQuest::OnEvent61(IGObj* pPlayer, int nEvent, int nKind, IGObj* pOther)
     const char* pszSource = (const char*)(DWORD_PTR)pOther;
     std::string strCodeName(pszSource, strlen(pszSource));
     const RefCollectionBookItem* pItem = (const RefCollectionBookItem*)
-        GameReferenceData_FindQuestByName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindQuestByName(strCodeName);
     strCodeName.clear();
     if (!pItem)
         return g_pEventGameServer->Log(0x2000000, "OnEVENT_TALISMANITEM_PICK : %d, %s", m_dwID,
                                        pszSource);
     RefCollectionBookTheme* pTheme =
-        GameReferenceData_FindCollectionBookThemeByID(GetSingleton_CGameReferenceData(),
-                                                      pItem->ThemeID);
+        GetSingleton_CGameReferenceData()->FindCollectionBookThemeByID(pItem->ThemeID);
     int nMission = 0;
     for (std::vector<CMissionBase*>::iterator it = m_vecMissionHandler.begin();
          it != m_vecMissionHandler.end(); ++it, ++nMission)
@@ -2175,7 +2173,7 @@ void CBasicQuest::GetObjPlace(IGObj* pObj, GOBJ_PLACE* pPlace)
         operator delete(NULL);
         return;
     }
-    if (MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()),
+    if (MapFindValue(GetSingleton_CGameReferenceData()->GetRegionMap(),
                      (DWORD)pPos->wRegionID))
     {
         pPlace->wRegionID = pPos->wRegionID;
@@ -2217,8 +2215,7 @@ int CBasicQuest::RegisterAtMob(int nMission, int nIndex)
     else
         return 1;
     std::string strMob(pszMob);
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), strMob);
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strMob);
     strMob.clear();
     // a missing object is read at NULL + 8 (the binary's)
     if (!pRef->ID)
@@ -2819,8 +2816,7 @@ int CBasicQuest::CanPayQuest(IGObj* pPlayer)
             return 0;
         if (pReward->m_byType == 1 && !pItem->m_dw08)
             continue;
-        const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pItem->m_dwItemObjID);
+        const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObj(pItem->m_dwItemObjID);
         if (!pRef)
             return 0;
         int nMaxStack = pRef->MaxStack;
@@ -2945,8 +2941,7 @@ int CBasicQuest::GiveReward(IGObj* pPlayer, IGObj* pNPC)
             return 0;
         if (pReward->m_byType == 1 && !pItem->m_dw08)
             continue;
-        const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pItem->m_dwItemObjID);
+        const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObj(pItem->m_dwItemObjID);
         if (!pRef)
             return 0;
         int nMaxStack = pRef->MaxStack;
@@ -3285,8 +3280,7 @@ int CBasicQuest::CanStart(IGObj* pPlayer, IGObj* pNPC, int bTimerFree)
         return 0;
     if (pFlags->m_dwFlags & 0x100)
     {
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pPlayer->GetRefObjID());
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObj(pPlayer->GetRefObjID());
         if (!pRef)
             BSAssertFail();
         BYTE byCountry = m_pCondition->m_byCountry;
@@ -3398,8 +3392,7 @@ int CBasicQuest::SendMissionNpcIDs(IGObj* pPlayer)
     for (std::vector<std::string>::iterator it = m_vecMissionNPC.begin();
          it != m_vecMissionNPC.end(); ++it)
     {
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), *it);
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(*it);
         if (!pRef)
         {
             const char* pszChar = pPlayer ? pPlayer->GetCharName() : "";
@@ -3419,8 +3412,7 @@ int CBasicQuest::SendNpcIDs2(IGObj* pPlayer)
 {
     for (std::vector<std::string>::iterator it = m_vecNPC2.begin(); it != m_vecNPC2.end(); ++it)
     {
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), *it);
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(*it);
         if (!pRef)
         {
             BSAssertFail();
@@ -3682,8 +3674,7 @@ BOOL CBasicQuest::HasRewardSlots(IGObj* pPlayer, sQuestReward* pReward)
             return 0;
         if (pReward->m_byType == 1 && !pItem->m_dw08)
             continue;
-        const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pItem->m_dwItemObjID);
+        const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObj(pItem->m_dwItemObjID);
         if (!pRef)
             return 0;
         int nMaxStack = pRef->MaxStack;
@@ -3725,8 +3716,7 @@ int CBasicQuest::ExchangeReward(IGObj* pPlayer, IGObj* pNPC, BYTE byGroup, int n
         return 1;   // no item of the count: nothing taken, 1 (the binary's)
     sQuestRewardGroupItem* pItem = *it;
     const char* pszName = pItem->m_str00.c_str();
-    const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObj(
-        GetSingleton_CGameReferenceData(), pItem->m_dwItemObjID);
+    const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObj(pItem->m_dwItemObjID);
     if (!pRef || pPlayer->InquireSameItem(0, (DWORD)(DWORD_PTR)pszName, 2, (DWORD)-1, 1) < nCount)
         return 0;
     TakeItems(pPlayer, pRef->CodeName128.c_str(), nCount);
@@ -3774,8 +3764,7 @@ int CBasicQuest::ExchangeAll(IGObj* pPlayer)
         sQuestRewardGroupItem* pItem = *it;
         const char* pszName = pItem->m_str00.c_str();
         const char* pszRent = pItem->m_strRentCodeName.c_str();
-        const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pItem->m_dwItemObjID);
+        const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObj(pItem->m_dwItemObjID);
         if (!pRef)
             return 0;
         const char* pszCode = pRef->CodeName128.c_str();
@@ -3808,7 +3797,7 @@ int CBasicQuest::GiveItem(IGObj* pPlayer, const char* pszCodeName, int nCount,
                           const char* pszRentCodeName, int nArg)
 {
     DWORD dwResult = (DWORD)(DWORD_PTR)this;    // the binary reuses the slot of ecx
-    if (GameReferenceData_FindB0CByName(pszRentCodeName, GetSingleton_CGameReferenceData()))
+    if (GetSingleton_CGameReferenceData()->FindRentItem(pszRentCodeName))
         pPlayer->AddItem_EXT(0, pszCodeName, nCount, &dwResult, 0, 0, nArg, 0, 0, 1, 0,
                              (int)(DWORD_PTR)pszRentCodeName);
     else

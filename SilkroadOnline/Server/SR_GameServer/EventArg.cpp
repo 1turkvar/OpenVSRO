@@ -54,7 +54,7 @@
 #include "SR_GameServer/SiegeWorldContextController.h"
 #include "SR_GameServer/InstanceWorldContextController.h"
 #include "SR_GameServer/GameWorld_Normalize_A.h"
-#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
+#include "SR_GameServer/EventHandlers.h"        // CReferenceData::GetParamString
 #include "SR_GameServer/PublicInstance.h"         // CPublicInstanceWorldMgr::Create
 #include "BSLib/DB/Database.h"
 
@@ -99,8 +99,7 @@ void* CGameWorldMgr::Sub5F8F90(const DWORD* pdwKey)
 void* CGameWorldMgr::SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace, BYTE byFlags,
                                     const WORD* pwWorldKey, float fRadius)
 {
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(pszCodeName));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszCodeName));
     if (!pRefObj)
     {
         BSAssertFail();
@@ -770,8 +769,7 @@ CGObjChar* CGameWorldMgr::SpawnGateStruct(const char* pszCodeName, GAME_GATE* pG
     const BYTE* pRefObj;
     {
         std::string strCodeName(pszCodeName, strlen(pszCodeName));
-        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                      strCodeName);
+        pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRefObj)
         return NULL;
@@ -824,8 +822,7 @@ CGObjChar* CGameWorldMgr::CreateTeleport(const char* pszCodeName, GAME_GATE* pGa
     const BYTE* pRefObj;
     {
         std::string strCodeName(pszCodeName, strlen(pszCodeName));
-        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                      strCodeName);
+        pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRefObj)
         return NULL;
@@ -1442,9 +1439,9 @@ BYTE CGameWorldMgr::Initialize()
         else
         {
             std::string strType("");
-            if (GameReferenceData_GetParamString("GAME_WORLD_NORMALIZE_TYPE",
-                                                 GetSingleton_CGameReferenceData(),
-                                                 pRef->ConfigGroupCodeName128, strType) == 1)
+            if (GetSingleton_CGameReferenceData()->GetParamString("GAME_WORLD_NORMALIZE_TYPE",
+                                                                  pRef->ConfigGroupCodeName128,
+                                                                  strType) == 1)
             {
                 // BUG(GS-3351): another normalize type leaves the world NULL; slot 22 below is
                 // called through it.
@@ -1478,17 +1475,17 @@ BYTE CGameWorldMgr::Initialize()
         std::string strAssoc("", (size_t)0);
         if (!g_pGameReferenceData)
             BSAssertFail();
-        if (GameReferenceData_GetParamString("REF_SIEGE_FORTRESS", g_pGameReferenceData,
-                                             pRef->ConfigGroupCodeName128, strFortress) == 1)
+        if (g_pGameReferenceData->GetParamString("REF_SIEGE_FORTRESS", pRef->ConfigGroupCodeName128,
+                                                 strFortress) == 1)
         {
             if (!g_pGameReferenceData)
                 BSAssertFail();
-            dwFortressID = GameReferenceData_FindFortressID(g_pGameReferenceData, strFortress);
+            dwFortressID = g_pGameReferenceData->FindFortressID(strFortress);
         }
         if (!g_pGameReferenceData)
             BSAssertFail();
-        if (GameReferenceData_GetParamString("REF_REGION_BIND_ASSOC_SERVER", g_pGameReferenceData,
-                                             pRef->ConfigGroupCodeName128, strAssoc) == 1)
+        if (g_pGameReferenceData->GetParamString("REF_REGION_BIND_ASSOC_SERVER",
+                                                 pRef->ConfigGroupCodeName128, strAssoc) == 1)
         {
             if (!g_pGameReferenceData)
                 BSAssertFail();

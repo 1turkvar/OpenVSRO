@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GOBJ_ENTRY_POINT
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -254,8 +254,7 @@ int CQHwan131<TQuest>::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     fUnit = (float)((double)rand() / 32767.0);
     float fRadius = (float)(fUnit * 10.0 + 90.0);
     std::string strMob(s_pszHwan131Mob);
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(strMob.c_str()));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(strMob.c_str()));
     if (!pRefMob)
     {
         BSAssertFail();

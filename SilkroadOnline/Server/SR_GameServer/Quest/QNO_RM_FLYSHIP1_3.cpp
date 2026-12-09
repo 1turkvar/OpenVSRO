@@ -6,7 +6,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -332,8 +332,7 @@ int CQNO_RM_FLYSHIP1_3::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     }
     if (pPlayer->GetQuestStatus(m_dwID) != 7 && pPlayer->GetQuestStatus(m_dwID) != 1)
         return 0;
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(s_pszFlyshipMob));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszFlyshipMob));
     if (!pRefMob)
     {
         BSAssertFail();

@@ -9,7 +9,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataObj.h"               // RefObjCommon
 #include "ServerCommon/ReferenceData.h"            // CReferenceData::FindRefObj
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObj
 #include "SR_GameServer/GameServerExtern.h"        // Util_StrCmpNoCase, GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -242,8 +242,7 @@ int CBasicQuest::CanStartTutorial2(IGObj* pPlayer, IGObj* pNPC, int bTimerFree, 
         return 0;
     if (pFlags->m_dwFlags & 0x100)
     {
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObj(
-            GetSingleton_CGameReferenceData(), pPlayer->GetRefObjID());
+        const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObj(pPlayer->GetRefObjID());
         if (!pRef)
             BSAssertFail();
         BYTE byCountry = m_pCondition->m_byCountry;

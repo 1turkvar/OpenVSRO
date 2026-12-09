@@ -6,7 +6,7 @@
 #include <string>
 
 #include "ServerCommon/ReferenceData.h"            // CReferenceData::m_mapRegion, RefRegionRow
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/MapFind.h"                 // MapFindValue
@@ -115,8 +115,7 @@ int CQNO_RM_SLAVE2_2::OnEvent24(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, I
         float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
         fUnit = (float)((double)rand() / 32767.0);
         float fRadius = (float)(fUnit * 20.0 + 0.0);
-        const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                                  std::string(s_pszSlave22Mob));
+        const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszSlave22Mob));
         if (!pRefMob)
         {
             // BUG(GS-3872): the 14-byte position block is not freed on this path.

@@ -48,14 +48,6 @@
 namespace
 {
 
-// The hash map +0xB0C of the game reference data (the value of a code name).
-typedef stdext::hash_map<std::string, DWORD> GameRefNameMapB0C;
-
-inline GameRefNameMapB0C* GameReferenceData_GetB0C(CReferenceData* pRef)
-{
-    return (GameRefNameMapB0C*)((BYTE*)pRef + 0xB0C);
-}
-
 // The gold limits of an operation: 0x0A and 0x18 / the others (as in Msg_ReadStorageUpdate).
 const __int64 STORAGE_MSG_GOLD_LIMIT_SMALL = 100000000;
 
@@ -384,15 +376,6 @@ void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey)
     return it->second;
 }
 
-DWORD GameReferenceData_FindB0CByName(const char* pszName, CReferenceData* pRef)
-{
-    GameRefNameMapB0C* pMap = GameReferenceData_GetB0C(pRef);
-    GameRefNameMapB0C::iterator it = pMap->find(std::string(pszName));
-    if (it == pMap->end())
-        return 0;
-    return it->second;
-}
-
 void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock)
 {
     pBlock->dwFlags |= 0xF;
@@ -431,9 +414,9 @@ void CInstanceItem::CopyColumns(const CInstanceItem* pSrc)
     SetColumn(&InstanceItemData::Serial64, pSrc->Serial64);
 }
 
-DWORD GameRefData_FindQuestID(CReferenceData* pRef, const std::string* pstrCodeName)
+DWORD CReferenceData::FindQuestID(const std::string* pstrCodeName)
 {
-    CReferenceData::RefQuestMap& map = ((CReferenceData*)pRef)->m_mapQuest;
+    CReferenceData::RefQuestMap& map = m_mapQuest;
     for (CReferenceData::RefQuestMap::iterator it = map.begin(); it != map.end(); ++it)
     {
         const RefQuest* pQuest = it->second;

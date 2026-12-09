@@ -19,7 +19,7 @@
 #include "BSNet/NetEngineLog.h"             // NetEngineLog
 #include "ServerCommon/RefDataMisc.h"       // RefTID_Is_3_1_13_4
 #include "ServerCommon/GameReferenceData.h" // GetSingleton_CGameReferenceData,
-                                            // GameReferenceData_FindObjByCodeName
+                                            // CReferenceData::FindObjByCodeName
 
 // RefItemDrop.cpp: the game server's part of ServerCommon\RefItemDrop.cpp of the original
 // (0x71B880 .. 0x7300F0 of SR_GameServer): the draws from the drop class entries, the magic
@@ -834,8 +834,7 @@ void ItemDrop_AddReturnScroll(CDBTable* pTable, CDBRecordList* pList)
     const BYTE* pRef;
     {
         std::string strCodeName("ITEM_ETC_SCROLL_RETURN_02");
-        pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                    strCodeName);
+        pRef = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRef)
         return;
@@ -947,8 +946,7 @@ void CRefDropData::AddCustomizingDrop(CDBRecordList* pList, const RefObjChar* pM
         for (int n = nCount; n > 0; --n)
         {
             int nRecipe = rand() % 4;
-            const RefObjCommon* pObj = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), std::string(astrRecipe[nRecipe].c_str()));
+            const RefObjCommon* pObj = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(astrRecipe[nRecipe].c_str()));
             if (pObj)
                 pList->push_back(RefItemDrop_NewItem(pItemTable, pObj));
         }

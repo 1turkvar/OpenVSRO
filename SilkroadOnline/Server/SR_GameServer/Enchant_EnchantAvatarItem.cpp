@@ -94,7 +94,7 @@ int RollAttrVariance(CGItem* pItem)
     int nTier = pItem->GetMagParamCapacity();
     std::string strCodeName(pItem->GetCodeName());
     const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName));
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName));
     if (!pRef)
     {
         BSAssertFail();

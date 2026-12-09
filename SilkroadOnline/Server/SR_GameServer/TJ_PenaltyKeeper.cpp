@@ -40,7 +40,7 @@
 #include <map>
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
-#include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h" // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/Region.h"              // CRegion
@@ -54,7 +54,7 @@
 #include "SR_GameServer/GObjPoolT.h"
 #include "SR_GameServer/Game.h"                // CGame::FindPCByJID
 #include "SR_GameServer/AsyncJobMgr.h"         // AJ_POINT_RECORD::Get48
-#include "SR_GameServer/GameExtern.h"          // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"          // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindWorld, CGameWorldLayer
 #include "SR_GameServer/GameAI.h"              // CGameAI::FindForRef

@@ -10,7 +10,7 @@
 #include "ServerCommon/RefRecords.h"               // RefGameWorld
 #include "ServerCommon/ReferenceData.h"            // CReferenceData::FindGameWorldByCodeName
 #include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddBeforeHandler
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // g_pGameReferenceData, GOBJ_ENTRY_POINT
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"                // GOBJ_PARTY_INFO
@@ -379,8 +379,7 @@ int CQNO_EU_EASTEU_19::CheckRaise(DWORD dwPlayer, DWORD dwItem)
     QuestScript::ClearPlace(&placeSpawn);
     placeSpawn.wRegionID = pPos->wRegionID;
     placeSpawn.pos = pPos->vPos;
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(s_pszEast19Mob));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszEast19Mob));
     if (!pRefMob)
     {
         // BUG(GS-3830): the 14-byte position block is not freed on this path.

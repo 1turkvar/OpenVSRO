@@ -522,13 +522,12 @@ void CMap::RandomOffset(Vector3* pPos, float fRadius, WORD* pwRegionID, float fM
     RegionID::Normalize(pPos, pwRegionID);
 }
 
-int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
-                                       int nServerIndex)
+int CReferenceData::GetServerRegions(std::vector<DWORD>* pVec, int nServerIndex)
 {
     if (!pVec->empty())
         BSAssertFail();
     pVec->clear();
-    CReferenceData::RefRegionMap& regions = ((CReferenceData*)pRefData)->m_mapRegion;
+    CReferenceData::RefRegionMap& regions = m_mapRegion;
     size_t nCount = regions.size();
     CReferenceData::RefRegionMap::iterator it = regions.begin();
     for (size_t i = 0; i < nCount; ++it)
@@ -547,7 +546,7 @@ int CMap::GetServerRegionsOfWorld(WORD wWorldID, std::vector<DWORD>* pVec)
         BSAssertFail();
     std::vector<DWORD> vecWorld;
     CReferenceData* pRefData = GetSingleton_CGameReferenceData();
-    if (!GameReferenceData_GetServerRegions(pVec, pRefData, g_wGameServerIndex))
+    if (!pRefData->GetServerRegions(pVec, g_wGameServerIndex))
         pVec->clear();
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
     CReferenceData::RefInstanceWorldRegionVector& vecRegion = pRef->m_vecInstanceWorldRegion;

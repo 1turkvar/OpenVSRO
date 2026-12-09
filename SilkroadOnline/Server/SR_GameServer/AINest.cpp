@@ -10,7 +10,7 @@
 #include "SR_GameServer/AIHive.h"
 #include "SR_GameServer/AITactics.h"               // g_dwAITick
 #include "SR_GameServer/GameTime.h"
-#include "SR_GameServer/GameExtern.h"              // GetSingleton_D6A9B4, GameReferenceData_FindObj
+#include "SR_GameServer/GameExtern.h"              // GetSingleton_D6A9B4, CReferenceData::FindObj
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameWorldMgr, GetSingleton_CMap
 #include "SR_GameServer/GameWorld.h"
 #include "SR_GameServer/GameWorldExtern.h"         // g_pRegionManager, CGameWorldMgr::SpawnMonster

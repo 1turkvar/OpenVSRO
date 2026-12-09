@@ -102,7 +102,7 @@ inline DWORD GetItemParam(CGItem* pItem, int nIndex)
 inline const RefObjItem* FindRefItem(const std::string& strCodeName)
 {
     return reinterpret_cast<const RefObjItem*>(
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName));
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName));
 }
 
 inline MakeStuffItems& GetItems(CGObjPC* pPC)

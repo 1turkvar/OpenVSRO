@@ -53,10 +53,10 @@
 #include "SR_GameServer/SiegeWorldContextController.h"
 #include "SR_GameServer/InstanceWorldContextController.h"
 #include "SR_GameServer/GameWorld_Normalize_A.h"
-#include "SR_GameServer/EventHandlers.h"        // GameReferenceData_GetParamString
+#include "SR_GameServer/EventHandlers.h"        // CReferenceData::GetParamString
 #include "SR_GameServer/PublicInstance.h"         // CPublicInstanceWorldMgr::Create
 #include "BSLib/DB/Database.h"
-#include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "SR_GameServer/GObjExtern.h"          // CReferenceData::GetLevelData
 
 // The members of CGameWorldLayer (GameWorldLayer.h).
 
@@ -102,8 +102,7 @@ CGObjChar* CGameWorldLayer::CreateEventZoneObject(const RefTeleportLinkedEvent* 
     const BYTE* pRefObj;
     {
         std::string strCodeName("STORE_EVENTZONE_DEFAULT");
-        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                      strCodeName);
+        pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRefObj)
         return NULL;
@@ -393,7 +392,7 @@ void CGameWorldLayer::GiveExpToMembers(BOOL bAlliance, DWORD dwID, __int64 nMult
         CReferenceData* pRef = GetSingleton_CGameReferenceData();
         BYTE byLevel = GObj_Cast(pPC)->GetLevel();
         // j_STL_vector_Xran_12 (0x411130): the level row.
-        const BYTE* pLevel = GameReferenceData_GetLevelData(pRef, byLevel);
+        const BYTE* pLevel = pRef->GetLevelData(byLevel);
         if (!pLevel)
         {
             BSAssertFail();

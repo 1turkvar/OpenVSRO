@@ -7,7 +7,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataObj.h"               // RefObjCommon
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"                    // IGObj
 #include "SR_GameServer/Quest/BasicQuest.h"        // sQuestMissionHead, sBasicQuestData
@@ -58,8 +58,7 @@ static const std::vector<DWORD>* FindMobEventIDs(IGObj* pMonster)
 {
     const char* pszCodeName = pMonster->GetCodeName();
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), strCodeName);
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     // BUG(GS-3693): the object is not checked: a code name without a reference object reads
     // address 8 (the ID +8 of a NULL row).
     const DWORD* pdwRefObjID = (const DWORD*)((const BYTE*)pRef + 8);

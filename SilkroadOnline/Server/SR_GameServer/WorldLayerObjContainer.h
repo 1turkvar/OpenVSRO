@@ -231,11 +231,6 @@ extern MapDataMap g_mapMapData;     // 0xCD7DF0
 // without one (GObj.h). sub_530A00: CMap::FitPlace (GItem.h). sub_531180: CMap::CollectCells
 // (GSkillObject.h). sub_530910: CMap::SetGameServerOnline (GameServerExtern.h).
 
-// sub_533030 (vector in eax): the IDs of the reference regions of the server index; the count
-// (a vector that is not empty is asserted).
-int GameReferenceData_GetServerRegions(std::vector<DWORD>* pVec, void* pRefData,
-                                       int nServerIndex);
-
 // ---------------------------------------------------------------------------------------------
 // CWorldMap (WorldMap.h): these calls of CMap are defined in WorldMap.cpp. The region wrappers
 // below are defined in Region.cpp.

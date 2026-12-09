@@ -8,7 +8,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/ReferenceData.h"            // CReferenceData::m_mapRegion, RefRegionRow
 #include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddBeforeHandler
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/MapFind.h"                 // MapFindValue
@@ -149,8 +149,7 @@ int CQNO_EU_IVY_1::OnEvent14(IGObj* pPlayer, int /*nEvent*/, int /*nKind*/, IGOb
         float fAngle = (float)(fUnit * 6.283185482025146 + 0.0);
         fUnit = (float)((double)rand() / 32767.0);
         float fRadius = (float)(fUnit * 20.0 + 0.0);
-        const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                                  std::string(s_pszIvy1Punisher));
+        const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszIvy1Punisher));
         if (!pRefMob)
         {
             operator delete(pPos);

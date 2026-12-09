@@ -328,11 +328,6 @@ int EventScript_LoadFiles();
 // 0xD6D580: the 1 KB text of RaiseEvent's "UNHANDLED QUEST EVENT" message.
 extern char g_szQuestDebugText[0x400];
 
-// sub_930750 (reference data in eax, event ID pushed): the reward items of the event (the map
-// +0xB58 of the reference data), NULL without them.
-std::map<DWORD, RefEventRewardItemsRow*>* GameRefData_FindEventRewardItems(
-    CReferenceData* pRef, DWORD dwEventID);
-
 
 class IGObj;
 

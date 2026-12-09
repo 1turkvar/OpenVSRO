@@ -7,11 +7,11 @@
 #include "ServerCommon/RefDataObj.h"            // RefObjCommon
 #include "ServerCommon/RefDataQuest.h"          // CReferenceData::FindQuestReward
 #include "ServerCommon/ReferenceData.h"
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObj(ByCodeName)
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObj(ByCodeName)
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData, Util_StrCmpNoCase
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/GObjPC.h"               // GameReferenceData_FindB0CByName
+#include "SR_GameServer/GObjPC.h"               // CReferenceData::FindB0CByName
 #include "SR_GameServer/QuestGameServer.h"
 #include "SR_GameServer/Quest/NormalEvent.h"    // g_pEventGameServer
 #include "SR_GameServer/Quest/QEV_WINTER_EVENT_2009.h"  // sQuestReward (Slot04, C141)
@@ -400,8 +400,7 @@ int CQNO_WC_PRIEST3_1::RegisterAtMobs()
         std::string strCodeName(s_apszMob[i], strlen(s_apszMob[i]));
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData,
-                                                                  strCodeName);
+        const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(strCodeName);
         if (!pRefObj)
         {
             BSAssertFail();
@@ -543,15 +542,14 @@ int CQNO_WC_PRIEST3_1::GiveReward(IGObj* pPlayer, IGObj* pNPC)
             return 0;
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObj(
-            g_pGameReferenceData, pItem->m_dwItemObjID);
+        const RefObjCommon* pRef = (const RefObjCommon*)g_pGameReferenceData->FindObj(pItem->m_dwItemObjID);
         if (!pRef)
             return 0;
         const char* pszCodeName = pRef->CodeName128.c_str();
         const char* pszRent = pItem->m_strRentCodeName.c_str();
         if (!g_pGameReferenceData)
             BSAssertFail();
-        if (GameReferenceData_FindB0CByName(pszRent, g_pGameReferenceData))
+        if (g_pGameReferenceData->FindRentItem(pszRent))
         {
             pPlayer->AddItem_EXT(0, pszCodeName, (int)pItem->m_dw04, &dwResult, 0, 0, 0, 0, 0, 1,
                                  0, (int)(INT_PTR)pItem->m_strRentCodeName.c_str());

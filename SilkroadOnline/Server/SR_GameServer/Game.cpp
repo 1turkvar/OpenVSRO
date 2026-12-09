@@ -189,16 +189,16 @@ void TriggeredActorStep::SetParam(const char* pszValue, const char* pszKey)
 }
 
 // Rewrite helper (GameExtern.h) for the quest scripts: CReferenceData::FindRefObj.
-const BYTE* GameReferenceData_FindObj(CReferenceData* pRef, DWORD dwRefObjID)
+const BYTE* CReferenceData::FindObj(DWORD dwRefObjID)
 {
-    return (const BYTE*)((CReferenceData*)pRef)->FindRefObj(dwRefObjID);
+    return (const BYTE*)FindRefObj(dwRefObjID);
 }
 
 // Rewrite helper (GameServerExtern.h, LINKGAP pass 3): the region map +4 of the reference data
 // (std::map<DWORD, RefRegionRow*> under the CRefOwnerMap wrapper; the same tree).
-RefRegionDataMap& GameReferenceData_GetRegionMap(CReferenceData* pRef)
+RefRegionDataMap& CReferenceData::GetRegionMap()
 {
-    return *(RefRegionDataMap*)&((CReferenceData*)pRef)->m_mapRegion;
+    return reinterpret_cast<RefRegionDataMap&>(m_mapRegion);
 }
 
 namespace
@@ -395,32 +395,24 @@ BOOL ReadGate(const GATE_PARAM_NAMES& names, GAME_POINT* pTarget, const BYTE* pW
         return FALSE;
     int nRegion = 0;
     const BYTE* pParams = pWorldRef + 0x34;
-    if (!GameReferenceData_GetParamInt(names.pszRegion, GetSingleton_CGameReferenceData(),
-                                       pParams, &nRegion))
+    if (!GetSingleton_CGameReferenceData()->GetParamInt(names.pszRegion, pParams, &nRegion))
         return FALSE;
     pGate->wRegionID = (WORD)nRegion;
-    if (!GameReferenceData_GetParamFloat(names.pszX, GetSingleton_CGameReferenceData(), pParams,
-                                         &pGate->x))
+    if (!GetSingleton_CGameReferenceData()->GetParamFloat(names.pszX, pParams, &pGate->x))
         return FALSE;
-    if (!GameReferenceData_GetParamFloat(names.pszY, GetSingleton_CGameReferenceData(), pParams,
-                                         &pGate->y))
+    if (!GetSingleton_CGameReferenceData()->GetParamFloat(names.pszY, pParams, &pGate->y))
         return FALSE;
-    if (!GameReferenceData_GetParamFloat(names.pszZ, GetSingleton_CGameReferenceData(), pParams,
-                                         &pGate->z))
+    if (!GetSingleton_CGameReferenceData()->GetParamFloat(names.pszZ, pParams, &pGate->z))
         return FALSE;
     nRegion = 0;
-    if (!GameReferenceData_GetParamInt(names.pszTargetRegion, GetSingleton_CGameReferenceData(),
-                                       pParams, &nRegion))
+    if (!GetSingleton_CGameReferenceData()->GetParamInt(names.pszTargetRegion, pParams, &nRegion))
         return FALSE;
     pTarget->wRegionID = (WORD)nRegion;
-    if (!GameReferenceData_GetParamFloat(names.pszTargetX, GetSingleton_CGameReferenceData(),
-                                         pParams, &pTarget->x))
+    if (!GetSingleton_CGameReferenceData()->GetParamFloat(names.pszTargetX, pParams, &pTarget->x))
         return FALSE;
-    if (!GameReferenceData_GetParamFloat(names.pszTargetY, GetSingleton_CGameReferenceData(),
-                                         pParams, &pTarget->y))
+    if (!GetSingleton_CGameReferenceData()->GetParamFloat(names.pszTargetY, pParams, &pTarget->y))
         return FALSE;
-    return GameReferenceData_GetParamFloat(names.pszTargetZ, GetSingleton_CGameReferenceData(),
-                                           pParams, &pTarget->z) != 0;
+    return GetSingleton_CGameReferenceData()->GetParamFloat(names.pszTargetZ, pParams, &pTarget->z) != 0;
 }
 
 // StringCchPrintfA_wrap (0x425F70) is a plain StringCchPrintfA; each of the eight calls of the
@@ -1472,8 +1464,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
             SendInstanceEnterError(dwJID2, 2);
             return;
         }
-        DWORD dwRefID = GameReferenceData_GetWorldRefID(wWorldID,
-                                                        GetSingleton_CGameReferenceData());
+        DWORD dwRefID = GetSingleton_CGameReferenceData()->GetWorldRefID(wWorldID);
         if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
         {
             CTimedJob* pTicket = GObjChar_FindEntry12(pPC, dwRefID);
@@ -1551,8 +1542,7 @@ void GameMsg_7C00_AuthorizeReq(CMsg* pMsg)
         pMsg->Read(dwWorld);
         pMsg->Read(byLevel);
 
-        const BYTE* pWorldRef = GameReferenceData_FindWorld(GetSingleton_CGameReferenceData(),
-                                                            LOWORD(dwWorld));
+        const BYTE* pWorldRef = GetSingleton_CGameReferenceData()->FindWorld(LOWORD(dwWorld));
         DWORD dwRefID = pWorldRef ? *(const DWORD*)(pWorldRef + 8) : 0;
         DWORD dwMinutes = 0;
         if (dwRefID && GObjChar_HasEntry(pPC, 12, dwRefID) == 1)
@@ -2137,7 +2127,7 @@ int CGame::ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 {
     if (!pChar || !GObj_Cast((CGObj*)pChar)->IsChar())
         return 0;
-    const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->Find0D0(dwRefID);
     if (!pRef)
         return 0;
     return pChar->UseTeleport((const DWORD*)pRef, (int)dwArg);
@@ -2147,7 +2137,7 @@ int CGame::ApplyRef0D0(CGObjChar* pChar, DWORD dwRefID, DWORD dwArg)
 // siege manager reports 0 for.
 BOOL CGame::IsRef0D0FortressFree(DWORD dwRefID)
 {
-    const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwRefID);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->Find0D0(dwRefID);
     if (!pRef || *(const DWORD*)(pRef + 0x3C) != 3)
         return FALSE;
     if (GetSingleton_CSiegeFortressMgr()->HasActiveStruct(*(const DWORD*)pRef))
@@ -2427,8 +2417,7 @@ void GameMsg_34BB_SpawnMonster(CMsg* pMsg)
     pMsg->Read(x);
     pMsg->Read(y);
     pMsg->Read(z);
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              strCodeName);
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     WORD wFlags = pRefObj ? *(const WORD*)(pRefObj + 0x80) : 0;
     if (!pRefObj || !(wFlags & 2) || (wFlags & 0x1C) != 4 || (wFlags & 0x60) != 0x40)
     {
@@ -2650,7 +2639,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         pMsg->Read(dwWorldA);
         pMsg->Read(wLayerA);
         const BYTE* pRefA =
-            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorldA);
+            GetSingleton_CGameReferenceData()->FindWorldRef(dwWorldA);
         BOOL bHaroeris = !Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO");
         if (bHaroeris)
         {
@@ -2699,7 +2688,7 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
             pMsg->Read(dwWorldB);
             pMsg->Read(wLayerB);
             pMsg->Read(byGateKind);
-            pRefB = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorldB);
+            pRefB = GetSingleton_CGameReferenceData()->FindWorldRef(dwWorldB);
             if (byGateKind == 0)
             {
                 BSAssertFail();
@@ -2796,14 +2785,14 @@ void GameMsg_3CDE_TempleGate(CMsg* pMsg)
         pMsg->Read(wWorldA);
         pMsg->Read(wLayerA);
         const BYTE* pRefA =
-            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorldA);
+            GetSingleton_CGameReferenceData()->FindWorldRef(wWorldA);
         GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldA, wLayerA);
         if (Util_StrCompareLocale(TempleWorldName(pRefA), "INS_TEMPLE_HARO"))
         {
             pMsg->Read(wWorldB);
             pMsg->Read(wLayerB);
             // The row of the second world is looked up and not used.
-            GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorldB);
+            GetSingleton_CGameReferenceData()->FindWorldRef(wWorldB);
             GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorldB, wLayerB);
         }
         std::string strName("Unknown");
@@ -2870,10 +2859,8 @@ void GameMsg_BCE6_TempleTeleport(CMsg* pMsg)
         if (wTargetWorld == 0xFFFF)
             BSAssertFail();
         DWORD dwTargetKey = MAKELONG(wTargetWorld, wTargetInstance);
-        const BYTE* pWorldRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
-                                                               wWorldID);
-        const BYTE* pTargetRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
-                                                                wTargetWorld);
+        const BYTE* pWorldRef = GetSingleton_CGameReferenceData()->FindWorldRef(wWorldID);
+        const BYTE* pTargetRef = GetSingleton_CGameReferenceData()->FindWorldRef(wTargetWorld);
         GAME_GATE aGate[2];
         GAME_POINT aTarget[2];
         for (int i = 0; i < 2; ++i)
@@ -3515,8 +3502,7 @@ BOOL CGame::Initialize()
     const BYTE* pRefObj;
     {
         std::string strCodeName("NPC_CH_SOLDIER_EM1");
-        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                      strCodeName);
+        pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     CharData charData;
     CInstanceCOS* pCOS = static_cast<CInstanceCOS*>(

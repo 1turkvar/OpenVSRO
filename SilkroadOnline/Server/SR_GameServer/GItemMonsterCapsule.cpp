@@ -16,15 +16,12 @@
 CChunkAllocatorST<CGItemMonsterCapsule> CGItemMonsterCapsule::s_Pool(NULL, 0, 500,
                                                                      "CGItemMonsterCapsule");
 
-// sub_495690 (reference data in eax, code name in edi; the capsule, CGObjPC slots 200 / 204, the
-// battle arena and the world events): the skill of the code name (+0x894), NULL without one.
-const RefSkill* GameReferenceData_FindSkillByCodeName(CReferenceData* pRef,
-                                                      const std::string& strCodeName)
+// sub_495690 (the capsule, CGObjPC slots 200 / 204, the battle arena and the world events): the
+// skill of the code name, NULL without one.
+const RefSkill* CReferenceData::FindSkillByCodeName(const std::string& strCodeName)
 {
-    typedef std::map<std::string, RefSkill*> RefSkillByCodeNameMap;
-    RefSkillByCodeNameMap& map = *(RefSkillByCodeNameMap*)((BYTE*)pRef + 0x894);
-    RefSkillByCodeNameMap::iterator it = map.find(strCodeName);
-    if (it == map.end())
+    RefSkillByCodeNameMap::iterator it = m_mapSkillByCodeName.find(strCodeName);
+    if (it == m_mapSkillByCodeName.end())
         return NULL;
     return it->second;
 }
@@ -98,7 +95,7 @@ void CGItemMonsterCapsule::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD n
     }
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const RefSkill* pSkill = GameReferenceData_FindSkillByCodeName(g_pGameReferenceData, strCode);
+    const RefSkill* pSkill = g_pGameReferenceData->FindSkillByCodeName(strCode);
     if (!pSkill)
     {
         *pwResult = 2;

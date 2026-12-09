@@ -622,21 +622,13 @@ void GObjNPC_Slot400(CGObjChar* pNPC, CGObjChar* pPC);
 IBindingOptionOP* BindingOptionOP_New1();
 IBindingOptionOP* BindingOptionOP_New2();
 IBindingOptionOP* BindingOptionOP_New3();
-// GS121: the hwan levels of the reference data (vector +0x8CC) and sub_4AC7D0 (GS26; data in
-// edx, level pushed): the bonuses of a level.
-inline BYTE GameReferenceData_GetHwanLevelCount(CReferenceData* pRef)
-{
-    const std::vector<void*>& vec = *(const std::vector<void*>*)((BYTE*)pRef + 0x8CC);
-    return (BYTE)vec.size();
-}
+// One bonus of a hwan level (CReferenceData::GetHwanBonus).
 struct GOBJ_HWAN_BONUS
 {
     DWORD   dwKind;         // +0 'DABR' / 'UDPS' (HWAN_BONUS_*)
     BYTE    byValue;        // +4
     BYTE    pad5[3];
 };
-const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CReferenceData* pRef,
-                                                                   BYTE byLevel);
 // GS6 / DB: sub_42FC40 (the CreaterName column of the item record +0x34), sub_845D00 (list in
 // eax, table in ecx, record pushed: the binding options of a new item), sub_972210 (table in
 // ecx, record pushed: the record back to its table).

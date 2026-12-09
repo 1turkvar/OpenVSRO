@@ -32,7 +32,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/GObj.h"              // GameReferenceData_FindFortressID
+#include "SR_GameServer/GObj.h"              // CReferenceData::FindFortressID
 #include "SR_GameServer/GObjPC.h"
 #include "NavMesh_new/RegionID.h"
 
@@ -234,10 +234,9 @@ void CharDataVector_Release(std::vector<CharData>* pVector)
 }
 
 // sub_431590
-const BYTE* GameReferenceData_FindNearestStruct(const WORD* pRegion)
+const BYTE* CReferenceData::FindNearestStruct(const WORD* pRegion)
 {
-    CReferenceData* pRef = GetSingleton_CGameReferenceData();
-    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
+    RefByIDMap& map = reinterpret_cast<RefByIDMap&>(m_mapTeleport);
     float fBest = REGION_FAR_DISTANCE;
     const BYTE* pBest = NULL;
     unsigned int nCount = map.size();

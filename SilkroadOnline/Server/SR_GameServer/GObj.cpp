@@ -248,7 +248,7 @@ BOOL CGObj::InitFortressID()
                            lstrlenA(pszName), "xxx", lstrlenA("xxx")) != CSTR_EQUAL)
         {
             m_dwFortressID =
-                GameReferenceData_FindFortressID(GetSingleton_CGameReferenceData(), strName);
+                GetSingleton_CGameReferenceData()->FindFortressID(strName);
         }
     }
     return TRUE;
@@ -1252,11 +1252,10 @@ void CGObj::WritePositionToStream(CByteStream* pStream)
 // ---------------------------------------------------------------------------------------------
 // Reference lookups
 
-DWORD GameReferenceData_FindFortressID(CReferenceData* pRef,
-                                       const std::string& strCodeName)
+DWORD CReferenceData::FindFortressID(const std::string& strCodeName)
 {
     const CReferenceData::RefSiegeFortressVector& vec =
-        ((CReferenceData*)pRef)->m_vecSiegeFortress;
+        m_vecSiegeFortress;
     for (CReferenceData::RefSiegeFortressVector::const_iterator it = vec.begin();
          it != vec.end(); ++it)
     {

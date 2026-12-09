@@ -10,7 +10,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/ReferenceData.h"         // CReferenceData::m_MagicOpt
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr::Sub5F6C90
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"             // GOBJ_PARTY_INFO
@@ -175,7 +175,7 @@ int CSummonScrollEvent::RegisterAtMob(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const BYTE* pRefObj =
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     // BUG(GS-2452): a code name without a reference object is not caught: its ID is read from
     // address 8 (the assert below is reached only for an ID of 0).
     const DWORD& dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
@@ -351,7 +351,7 @@ int CSummonScrollEvent::CheckRaise(DWORD dwArg1, DWORD dwArg2)
     GOBJ_POSITION pos;
     m_dwWorldInstance = *(DWORD*)pPlayer->GetWorldID(&pos);
     RefRegionData* pRegion = MapFindValue(
-        GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()), (DWORD)pPos->wRegionID);
+        GetSingleton_CGameReferenceData()->GetRegionMap(), (DWORD)pPos->wRegionID);
     if (!pRegion)
         return 0;
     // +2 of the region data (RefRegionData is not typed yet): 0 for a town region.
@@ -478,7 +478,7 @@ DWORD CSummonScrollEvent::GetRefObjID(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
     const BYTE* pRefObj =
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (pRefObj)
         return *(const DWORD*)(pRefObj + 0x08);
     BSAssertFail();

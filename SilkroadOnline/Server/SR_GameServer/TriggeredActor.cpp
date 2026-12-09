@@ -19,7 +19,7 @@
 #include "ServerCommon/ByteStream.h"
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager, CGame::FindPCByJID
 #include "SR_GameServer/GItemEquip.h"          // CGObjPC::IsInFreeBattleTeam
-#include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h" // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/EventHandlers.h"       // CEventHandlers::AddBeforeHandler
 #include "SR_GameServer/GObjPC.h"
@@ -37,7 +37,7 @@
 #include "ServerCommon/ShardDB.h"               // GetSingleton_CShardDB
 #include "SR_GameServer/EventArg.h"             // CGameWorldMgr::FindWorld / SpawnMonster
 #include "SR_GameServer/GameAI.h"               // CGameAI::FindForRef
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameWorld.h"            // CGameWorld::GetWorldMap
 #include "SR_GameServer/GameWorldExtern.h"      // GameWorld_FindRegion, g_pRegionManager
 #include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
@@ -158,7 +158,7 @@ BOOL CTriggeredWaveSpawner::CheckRefObjCodeName(const std::string& strCodeName)
 {
     if (!strCodeName.size())
         return FALSE;
-    if (!GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strCodeName))
+    if (!GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName))
     {
         LogPrintf(0x2000000, "TriggeredActor(validate): Reference data not exists! %s",
                   strCodeName.c_str());
@@ -254,8 +254,7 @@ CGObjChar* CTriggeredPortalSpawner::CreatePortal(DWORD dwWorldLayer, WORD wRegio
     const BYTE* pRefObj;
     {
         std::string strCodeName("INS_QUEST_TELEPORT", 0x12);
-        pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                      strCodeName);
+        pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRefObj)
         return NULL;
@@ -537,14 +536,12 @@ BOOL CFlagWorldManager::Initialize()
     {
         std::string strSkill;
         strSkill.assign("SKILL_EVENT_FLAG_GET_01", 0x17);
-        m_pFlagSkill1 = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                              strSkill);
+        m_pFlagSkill1 = GetSingleton_CGameReferenceData()->FindSkillByCodeName(strSkill);
     }
     {
         std::string strSkill;
         strSkill.assign("SKILL_EVENT_FLAG_GET_01", 0x17);
-        m_pFlagSkill2 = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                              strSkill);
+        m_pFlagSkill2 = GetSingleton_CGameReferenceData()->FindSkillByCodeName(strSkill);
     }
     if (m_pFlagSkill1 && m_pFlagSkill2)
         return TRUE;
@@ -1371,7 +1368,7 @@ int CTriggeredActor::CTriggerDataPrototype::GetParamWord(const char* pszKey, WOR
 // The region of the reference data (sub_404CC0 on the region map; the reference data asserted).
 static BOOL TriggerData_IsKnownRegion(WORD wRegionID)
 {
-    return MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()),
+    return MapFindValue(GetSingleton_CGameReferenceData()->GetRegionMap(),
                         (DWORD)wRegionID) != NULL;
 }
 
@@ -1544,8 +1541,7 @@ int CTriggeredWaveSpawner::CTriggerData::Load()
         BSAssertFail();
         return 0;
     }
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              *m_pStep->FindParam("CodeName"));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(*m_pStep->FindParam("CodeName"));
     if (!pRefObj)
     {
         LogPrintf(0x2000000, "CTriggerData(CTriggeredWaveSpawner): Reference data not exists! %s",
@@ -2042,8 +2038,7 @@ CFlagWorldManager::~CFlagWorldManager()
 CGObj* CFlagWorldManager::SpawnMonsterAt(const char* pszCodeName, GOBJ_PLACE* pPlace,
                                          const WORD* pwWorldKey, float fRadius)
 {
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(pszCodeName));
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(pszCodeName));
     if (!pRefObj)
     {
         BSAssertFail();

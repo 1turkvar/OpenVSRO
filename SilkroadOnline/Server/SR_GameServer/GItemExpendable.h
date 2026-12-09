@@ -380,7 +380,7 @@ class CDateTime;
 namespace Quest { class CQuestManager; }
 
 // Provided by GS34 .. GS36, GS59 and GS90 for them (sub_495690
-// GameReferenceData_FindSkillByCodeName: GItemMonsterCapsule.h).
+// CReferenceData::FindSkillByCodeName: GItemMonsterCapsule.h).
 // sub_411440 (set in eax; Game.cpp, chunk 77): the set holds an entry of the kind for the ID.
 BOOL GObjServiceSet_HasEntry(CTimedJobManager* pSet, BYTE byKind, int nID);
 // sub_4114D0 (set in eax; kind, ID pushed; Game.cpp): the entry of the kind for the ID, NULL
@@ -444,7 +444,7 @@ namespace Quest { class CQuestManager; }
 // sub_864AA0 (the status kind of a BCS1 stream by its name): sDataStream::GetStatusKind
 // (ServerCommon\RefDataMisc.h, chunk 119).
 
-// sub_495690 GameReferenceData_FindSkillByCodeName (the skill: DWORD +4 its ID, +0x280 the
+// sub_495690 CReferenceData::FindSkillByCodeName (the skill: DWORD +4 its ID, +0x280 the
 // pointer to its duration in ms): GItemMonsterCapsule.h. sub_4B84F0 (inventory +0x1C10 in esi):
 // CGStorage::FindItemSlotFrom, GStorageOP.h.
 

@@ -1086,7 +1086,7 @@ void CGObjChar::SetRecordHwanLevel(BYTE byLevel)
         BSAssertFail();
         pRefData = g_pGameReferenceData;
     }
-    if (m_byHwanLevel > GameReferenceData_GetHwanLevelCount(pRefData))
+    if (m_byHwanLevel > pRefData->GetHwanLevelCount())
         BSAssertFail();
     std::string strQuery;
     CInstancePC* pRecord = (CInstancePC*)m_pRecord;
@@ -1153,8 +1153,7 @@ BOOL CGObjChar::SetBodyMode(BYTE byArg1, BYTE byArg2, float fArg3, DWORD dwArg4)
             if (pLifeState[3] != 1)
             {
                 // Into the hwan mode: the bonuses of the level.
-                const std::vector<GOBJ_HWAN_BONUS>* pBonus = GameReferenceData_GetHwanBonus(
-                    GetSingleton_CGameReferenceData(), m_byHwanLevel);
+                const std::vector<GOBJ_HWAN_BONUS>* pBonus = GetSingleton_CGameReferenceData()->GetHwanBonus(m_byHwanLevel);
                 for (std::vector<GOBJ_HWAN_BONUS>::const_iterator it = pBonus->begin();
                      it != pBonus->end(); ++it)
                 {
@@ -1167,8 +1166,7 @@ BOOL CGObjChar::SetBodyMode(BYTE byArg1, BYTE byArg2, float fArg3, DWORD dwArg4)
             // Out of the hwan mode.
             if (!g_pGameReferenceData)
                 BSAssertFail();
-            const std::vector<GOBJ_HWAN_BONUS>* pBonus = GameReferenceData_GetHwanBonus(
-                g_pGameReferenceData, m_byHwanLevel);
+            const std::vector<GOBJ_HWAN_BONUS>* pBonus = g_pGameReferenceData->GetHwanBonus(m_byHwanLevel);
             for (std::vector<GOBJ_HWAN_BONUS>::const_iterator it = pBonus->begin();
                  it != pBonus->end(); ++it)
             {
@@ -1552,8 +1550,7 @@ int CGObjChar::ForceDropItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
         std::string strCodeName(pszCodeName, strlen(pszCodeName));
         if (!g_pGameReferenceData)
             BSAssertFail();
-        pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(g_pGameReferenceData,
-                                                                        strCodeName);
+        pRef = (const RefObjCommon*)g_pGameReferenceData->FindObjByCodeName(strCodeName);
     }
     if (!pRef)
         return 0;
@@ -2226,14 +2223,13 @@ void CGObjChar::OnSchedule600s()
 }
 
 // ---------------------------------------------------------------------------------------------
-// sub_4AC7D0 (reference data in edx, level pushed; CGObjChar::vf198): the bonuses of a hwan level
-// (the vector +0x8CC); a level beyond it asserts and gives NULL.
+// sub_4AC7D0 (CGObjChar::vf198): the bonuses of a hwan level (m_vecHWANLevel); a level beyond it
+// asserts and gives NULL.
 
-const std::vector<GOBJ_HWAN_BONUS>* GameReferenceData_GetHwanBonus(CReferenceData* pRef,
-                                                                   BYTE byLevel)
+const std::vector<GOBJ_HWAN_BONUS>* CReferenceData::GetHwanBonus(BYTE byLevel)
 {
     const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>& vec =
-        *(const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>*)((BYTE*)pRef + 0x8CC);
+        reinterpret_cast<const std::vector<const std::vector<GOBJ_HWAN_BONUS>*>&>(m_vecHWANLevel);
     if (byLevel >= vec.size())
     {
         BSAssertFail();

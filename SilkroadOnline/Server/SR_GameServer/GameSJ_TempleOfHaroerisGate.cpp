@@ -1,4 +1,5 @@
 #include "SR_GameServer/GameSJ_TempleOfSelkisAndNeithGate.h"
+#include "ServerCommon/ReferenceData.h"
 #include "ServerCommon/RefRecords.h"               // RefGameWorld
 
 #include <string>
@@ -11,7 +12,7 @@
 #include "SR_GameServer/GameServerExtern.h"    // GetSingleton_CGameWorldMgr
 #include "SR_GameServer/GameWorld.h"           // CGameWorld::SendToInstance
 #include "SR_GameServer/GameWorldExtern.h"     // GetSingleton_CPublicInstanceWorldMgr
-#include "SR_GameServer/GObj.h"                // GameReferenceData_FindWorldRef
+#include "SR_GameServer/GObj.h"                // CReferenceData::FindWorldRef
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr::UnbindWorldLayer
 #include "BSLib/BSDebug.h"
 #include "NavMesh_new/RegionManagerBody.h"     // IRegionManager::ResolveCell
@@ -98,7 +99,7 @@ int CGameSJ_TempleOfHaroerisGate::CloseGates()
     pMsg->SetOpcode(MSG_TEMPLE_WORLD_NOTIFY);
     WORD wWorld = m_wWorld;
     WORD wLayer = m_wLayer;
-    GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), wWorld);
+    GetSingleton_CGameReferenceData()->FindWorldRef(wWorld);
     GetSingleton_CPublicInstanceWorldMgr()->UnbindWorldLayer(wWorld, wLayer);
     std::string strName("Haroeris", 8);
     BYTE by71 = m_by71;
@@ -164,7 +165,7 @@ void CGameSJ_TempleOfHaroerisGate::OpenGates()
         aTarget[i].InitTarget();
     DWORD dwWorld = m_dwGateWorld;
     WORD wLayer = m_wGateLayer;
-    const BYTE* pRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(), dwWorld);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->FindWorldRef(dwWorld);
     BYTE byGateKind = m_by73;
     int nKind = -1;
     switch (byGateKind)

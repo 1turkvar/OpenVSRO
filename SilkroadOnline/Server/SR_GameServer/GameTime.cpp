@@ -21,7 +21,7 @@
 #include "EngineCommon/EngineMath.h"
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameWorldExtern.h"
-#include "SR_GameServer/GObj.h"              // GameReferenceData_FindFortressID
+#include "SR_GameServer/GObj.h"              // CReferenceData::FindFortressID
 #include "SR_GameServer/InstanceCOS.h"
 #include "ServerCommon/InstanceRecords.h"
 #include "ServerCommon/ShardDB.h"
@@ -107,10 +107,9 @@ inline BOOL IsSameString(const char* psz1, const char* psz2)
 
 // The body of sub_425370 / sub_4256B0: the first parameter of the group with the name and the
 // type; NULL when there is none.
-const BYTE* FindParam(CReferenceData* pRef, const std::string& strGroup,
+const BYTE* FindParam(RefParamMap& params, const std::string& strGroup,
                       const std::string& strName, const char* pszType)
 {
-    RefParamMap& params = *(RefParamMap*)((BYTE*)pRef + 0xABC);
     RefParamMap::iterator itEnd = params.upper_bound(strGroup);
     for (RefParamMap::iterator it = params.lower_bound(strGroup); it != itEnd; ++it)
     {
@@ -122,9 +121,8 @@ const BYTE* FindParam(CReferenceData* pRef, const std::string& strGroup,
     return NULL;
 }
 
-inline const BYTE* FindByID(CReferenceData* pRef, int nOffset, DWORD dwID)
+inline const BYTE* FindByID(RefByIDMap& map, DWORD dwID)
 {
-    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + nOffset);
     RefByIDMap::iterator it = map.find(dwID);
     if (it == map.end())
         return NULL;
@@ -134,11 +132,11 @@ inline const BYTE* FindByID(CReferenceData* pRef, int nOffset, DWORD dwID)
 }  // namespace
 
 // sub_4252B0 / sub_425370
-BOOL GameReferenceData_GetParamFloat(const char* pszName, CReferenceData* pRef,
-                                     const BYTE* pParams, float* pfValue)
+BOOL CReferenceData::GetParamFloat(const char* pszName, const BYTE* pParams, float* pfValue)
 {
     std::string strName(pszName);
-    const BYTE* pParam = FindParam(pRef, *(const std::string*)pParams, strName, "FLOAT32");
+    const BYTE* pParam = FindParam(reinterpret_cast<RefParamMap&>(m_mapGameWorldConfig),
+                                   *(const std::string*)pParams, strName, "FLOAT32");
     if (!pParam)
         return FALSE;
     *pfValue = (float)atof(RefParam_Value(pParam).c_str());
@@ -146,11 +144,11 @@ BOOL GameReferenceData_GetParamFloat(const char* pszName, CReferenceData* pRef,
 }
 
 // sub_4255F0 / sub_4256B0
-BOOL GameReferenceData_GetParamInt(const char* pszName, CReferenceData* pRef,
-                                   const BYTE* pParams, int* pnValue)
+BOOL CReferenceData::GetParamInt(const char* pszName, const BYTE* pParams, int* pnValue)
 {
     std::string strName(pszName);
-    const BYTE* pParam = FindParam(pRef, *(const std::string*)pParams, strName, "INT32");
+    const BYTE* pParam = FindParam(reinterpret_cast<RefParamMap&>(m_mapGameWorldConfig),
+                                   *(const std::string*)pParams, strName, "INT32");
     if (!pParam)
         return FALSE;
     *pnValue = atol(RefParam_Value(pParam).c_str());
@@ -158,27 +156,27 @@ BOOL GameReferenceData_GetParamInt(const char* pszName, CReferenceData* pRef,
 }
 
 // sub_4257E0 (the map +0x92C)
-const BYTE* GameReferenceData_FindWorldRef(CReferenceData* pRef, DWORD dwWorldID)
+const BYTE* CReferenceData::FindWorldRef(DWORD dwWorldID)
 {
-    return FindByID(pRef, 0x92C, dwWorldID);
+    return FindByID(reinterpret_cast<RefByIDMap&>(m_mapGameWorld), dwWorldID);
 }
 
 // sub_425CD0 (the map +0xD0)
-const BYTE* GameReferenceData_Find0D0(CReferenceData* pRef, DWORD dwID)
+const BYTE* CReferenceData::Find0D0(DWORD dwID)
 {
-    return FindByID(pRef, 0xD0, dwID);
+    return FindByID(reinterpret_cast<RefByIDMap&>(m_mapEventZone), dwID);
 }
 
 // sub_425E30 (the map +0xC3C)
-const BYTE* GameReferenceData_FindWorld(CReferenceData* pRef, WORD wWorldID)
+const BYTE* CReferenceData::FindWorld(WORD wWorldID)
 {
-    return FindByID(pRef, 0xC3C, wWorldID);
+    return FindByID(reinterpret_cast<RefByIDMap&>(m_mapGameWorldBindGameWorldGroup), wWorldID);
 }
 
 // sub_425E10
-DWORD GameReferenceData_GetWorldRefID(WORD wWorldID, CReferenceData* pRef)
+DWORD CReferenceData::GetWorldRefID(WORD wWorldID)
 {
-    const BYTE* pWorld = GameReferenceData_FindWorld(pRef, wWorldID);
+    const BYTE* pWorld = FindWorld(wWorldID);
     if (!pWorld)
         return 0;
     return *(const DWORD*)(pWorld + 8);
@@ -219,15 +217,13 @@ BOOL CharData::IsEmpty()
     return m_pRecord == NULL && m_vecInventorySlot.empty() && m_listItem.empty() && m_listBindingOption.empty();
 }
 
-// sub_426760 (the hash map +0x90 of the code names)
-const BYTE* GameReferenceData_FindObjByCodeName(CReferenceData* pRef,
-                                                const std::string& strCodeName)
+// sub_426760
+const BYTE* CReferenceData::FindObjByCodeName(const std::string& strCodeName)
 {
-    RefByNameMap& map = *(RefByNameMap*)((BYTE*)pRef + 0x90);
-    RefByNameMap::iterator it = map.find(strCodeName);
-    if (it == map.end())
+    RefObjByCodeNameHashMap::iterator it = m_hashRefObjByCodeName.find(strCodeName);
+    if (it == m_hashRefObjByCodeName.end())
         return NULL;
-    return it->second;
+    return (const BYTE*)it->second;
 }
 
 float   g_fExpRatio = 0.0f;

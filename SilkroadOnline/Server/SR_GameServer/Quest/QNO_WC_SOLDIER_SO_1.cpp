@@ -5,7 +5,7 @@
 #include "BSLib/BSDebug.h"
 #include "ServerCommon/RefDataQuest.h"          // CReferenceData::FindQuestReward
 #include "ServerCommon/ReferenceData.h"         // RefQuestReward
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/GObjChar.h"
@@ -405,14 +405,14 @@ int CQNO_WC_SOLDIER_SO_1::UpdateSpots(IGObj* pObj, IGObj* pNPC)
     return pObj->RegisterSpot_Object(m_dwID, pSoldier->GetGameID(), 1, 1, 1);
 }
 
-// vf22 / vf23: the hash map lookup of GameReferenceData_FindObjByCodeName is inlined; a missing
+// vf22 / vf23: the hash map lookup of CReferenceData::FindObjByCodeName is inlined; a missing
 // code name (or a NULL object) asserts and ends the loop.
 void CQNO_WC_SOLDIER_SO_1::SendNpcIDsOf(IGObj* pObj, const std::vector<std::string>& vecName)
 {
     for (std::vector<std::string>::const_iterator it = vecName.begin(); it != vecName.end(); ++it)
     {
         const BYTE* pRefObj =
-            GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), *it);
+            GetSingleton_CGameReferenceData()->FindObjByCodeName(*it);
         if (!pRefObj)
         {
             BSAssertFail();

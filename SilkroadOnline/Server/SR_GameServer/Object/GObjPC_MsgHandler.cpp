@@ -1127,9 +1127,6 @@ const float TRADE_MAX_DISTANCE      = 320.0f;
 
 typedef std::map<DWORD, const BYTE*> RefByIDMap;
 
-// The configuration values (+0xA98): name -> RefShardContentConfig (value +0x3C, type +0x58,
-// std::string each; the original reads their buffers at +0x40 / +0x5C).
-typedef std::map<std::string, const BYTE*> RefConfigMap;
 
 inline const std::string& RefParam_Value(const BYTE* pParam)
 {
@@ -6407,7 +6404,7 @@ void CGObjPC::OnFortressTeleportReq(CMsg* pMsg)
         }
         if (!g_pGameReferenceData)
             BSAssertFail();
-        pStruct = GameReferenceData_PickFortressStruct(g_pGameReferenceData, wFortressID, 2, 0);
+        pStruct = g_pGameReferenceData->PickFortressStruct(wFortressID, 2, 0);
         if (!pStruct)
         {
             wResult = FORTRESS_ERROR_STRUCT;
@@ -6581,7 +6578,7 @@ void CGObjPC::NotifyClientAPIconStatus()
         BSAssertFail();
     CReferenceData* pRef = g_pGameReferenceData;
     GOBJ_POSITION pos;
-    const BYTE* pWorld = GameReferenceData_FindWorldRef(pRef, GetWorldID(&pos)->wGameWorldID);
+    const BYTE* pWorld = pRef->FindWorldRef(GetWorldID(&pos)->wGameWorldID);
     if (!pWorld)
     {
         BSAssertFail();
@@ -7087,11 +7084,10 @@ void CGObjPC::OnReturnToSavedPlaceReq(CMsg* pMsg)
 }
 
 // sub_51D260 (the map +0xB8)
-const BYTE* GameReferenceData_PickFortressStruct(CReferenceData* pRef, WORD wValue,
-                                                 BYTE byMode, DWORD dwFortressID)
+const BYTE* CReferenceData::PickFortressStruct(WORD wValue, BYTE byMode, DWORD dwFortressID)
 {
     std::vector<const BYTE*> vecFound;
-    RefByIDMap& map = *(RefByIDMap*)((BYTE*)pRef + 0xB8);
+    RefByIDMap& map = reinterpret_cast<RefByIDMap&>(m_mapTeleport);
     unsigned int nCount = map.size();
     RefByIDMap::iterator it = map.begin();
     for (unsigned int i = 0; i < nCount; ++i, ++it)
@@ -7108,8 +7104,7 @@ const BYTE* GameReferenceData_PickFortressStruct(CReferenceData* pRef, WORD wVal
             {
                 if (!g_pGameReferenceData)
                     BSAssertFail();
-                DWORD dwID = GameReferenceData_FindFortressID(
-                    g_pGameReferenceData, *(const std::string*)(pRefObj + 0x164));
+                DWORD dwID = g_pGameReferenceData->FindFortressID(*(const std::string*)(pRefObj + 0x164));
                 WORD wTypeID = *(const WORD*)(pRefObj + 0x80);
                 bMatch = (wTypeID & 2) == 0 && (wTypeID & 0x1C) == 0x10 &&
                          (wTypeID & 0x60) == 0x20 && (wTypeID & 0x780) == 0x80 &&
@@ -7150,13 +7145,12 @@ const BYTE* GameReferenceData_PickFortressStruct(CReferenceData* pRef, WORD wVal
 }
 
 // sub_51D0B0 (the map +0xA98)
-const BYTE* GameReferenceData_FindConfig(CReferenceData* pRef, const std::string& strName)
+const BYTE* CReferenceData::FindConfig(const std::string& strName)
 {
-    RefConfigMap& map = *(RefConfigMap*)((BYTE*)pRef + 0xA98);
-    RefConfigMap::iterator it = map.find(strName);
-    if (it == map.end())
+    RefShardContentConfigMap::iterator it = m_mapShardContentConfig.find(strName);
+    if (it == m_mapShardContentConfig.end())
         return NULL;
-    return it->second;
+    return (const BYTE*)it->second;
 }
 
 // sub_51CF70
@@ -7165,7 +7159,7 @@ BOOL GameReferenceData_GetConfigIntStr(std::string strName, int* pnValue)
     std::string strKey(strName.c_str());
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pConfig = GameReferenceData_FindConfig(g_pGameReferenceData, strKey);
+    const BYTE* pConfig = g_pGameReferenceData->FindConfig(strKey);
     if (!pConfig)
     {
         BSAssertFail();

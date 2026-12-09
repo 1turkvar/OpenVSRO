@@ -37,7 +37,7 @@
 #include "SR_GameServer/GItemExpendable.h"         // CGObjPC::RegisterTimedJob
 #include "SR_GameServer/GObjChar.h"
 #include "SR_GameServer/GObjCOS.h"
-#include "SR_GameServer/GObjExtern.h"              // GameReferenceData_GetLevelData
+#include "SR_GameServer/GObjExtern.h"              // CReferenceData::GetLevelData
 #include "SR_GameServer/GObjPC.h"                  // CGObjPC::GetParty
 #include "SR_GameServer/GObjPCState.h"             // CGObjPC::UpdateExpRates
 #include "SR_GameServer/GObjSiegeObject.h"
@@ -1490,7 +1490,7 @@ const BYTE* FindSummonPoint(const char* pszName)
 {
     std::string strName(pszName);
     std::string strGroup("INS_DEFAULT");
-    return GameReferenceData_FindAA4Record(GetSingleton_CGameReferenceData(), strGroup, strName);
+    return GetSingleton_CGameReferenceData()->FindAA4Record(strGroup, strName);
 }
 
 inline const RefSkill* SkillRow(const CSkillData* pSkill)
@@ -4809,9 +4809,9 @@ void SkillEngage_SummonMonsters(CGObjChar* pChar, CSkillAction* pAction)
 }
 
 // sub_5991A0
-const BYTE* GameReferenceData_FindAA4ByName(CReferenceData* pRef, const std::string& strName)
+const BYTE* CReferenceData::FindAA4ByName(const std::string& strName)
 {
-    RefAA4Map& map = RefData_Member<RefAA4Map>(pRef, 0xAA4);
+    RefAA4Map& map = reinterpret_cast<RefAA4Map&>(m_mapGameWorldNPC);
     RefAA4Map::iterator it = map.find(strName);
     if (it == map.end())
         return NULL;
@@ -4819,11 +4819,10 @@ const BYTE* GameReferenceData_FindAA4ByName(CReferenceData* pRef, const std::str
 }
 
 // sub_5990F0
-const BYTE* GameReferenceData_FindAA4Record(CReferenceData* pRef, const std::string& strGroup,
-                                            const std::string& strName)
+const BYTE* CReferenceData::FindAA4Record(const std::string& strGroup, const std::string& strName)
 {
     const std::vector<REF_AA4_RECORD>* pVec =
-        (const std::vector<REF_AA4_RECORD>*)GameReferenceData_FindAA4ByName(pRef, strGroup);
+        (const std::vector<REF_AA4_RECORD>*)FindAA4ByName(strGroup);
     if (!pVec)
         return NULL;
     for (std::vector<REF_AA4_RECORD>::const_iterator it = pVec->begin(); it != pVec->end(); ++it)
@@ -7841,7 +7840,7 @@ int CGCharSkillBlock::RaiseMastery(DWORD dwMasteryID, BYTE byAmount)
                 if (nCur > 120)
                     break;
                 const BYTE* pLevelData =
-                    GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(), nCur);
+                    GetSingleton_CGameReferenceData()->GetLevelData(nCur);
                 nCost += *(const int*)(pLevelData + 0x10);
                 ++nCur;
             }

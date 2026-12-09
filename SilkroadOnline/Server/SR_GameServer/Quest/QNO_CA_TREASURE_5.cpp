@@ -7,7 +7,7 @@
 
 #include "BSLib/BSDebug.h"
 #include "SR_GameServer/EventHandlers.h"           // CEventHandlers::AddHandler
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -308,8 +308,7 @@ int CQNO_CA_TREASURE_5::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_CA_TREASURE_5_17", 1, 0);
         return 0;
     }
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(s_pszTreasure5Mob));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszTreasure5Mob));
     if (!pRefMob)
         return 0;
     DWORD dwAI = g_pEventGameServer->GetAIOfCodeName(std::string(s_pszTreasure5Mob), 0);

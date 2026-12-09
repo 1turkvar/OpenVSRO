@@ -6,7 +6,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -114,8 +114,7 @@ int CQNO_EU_ADVENTURER_1::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         pPlayer->SendQuestEventMessage((DWORD)(DWORD_PTR)"SN_TALK_QNO_EU_ADVENTURER_1_08", 1, 0);
         return 0;
     }
-    const BYTE* pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              std::string(s_pszAdventurerMob));
+    const BYTE* pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(s_pszAdventurerMob));
     if (!pRefMob)
     {
         BSAssertFail();

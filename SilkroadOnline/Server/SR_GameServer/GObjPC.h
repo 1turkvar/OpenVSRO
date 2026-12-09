@@ -2229,11 +2229,6 @@ typedef std::map<DWORD, void*> DwordPtrMap;
 
 void* DwordPtrMap_Find(DwordPtrMap* pMap, DWORD dwKey);
 
-// sub_4F8A50 (name in edx, reference data in esi; CBasicQuest::vf99, CGObjPC::vf139,
-// CNormalEvent::vf26, sub_51DE90, sub_6A61B0, sub_6ADB60, sub_6AE030, sub_865910): the value of
-// the code name in the hash map +0xB0C of the game reference data, 0 without one.
-DWORD GameReferenceData_FindB0CByName(const char* pszName, CReferenceData* pRef);
-
 // ---------------------------------------------------------------------------------------------
 // Provided by GS103 (the collection book of the player, PC_BLOCK_22C0)
 

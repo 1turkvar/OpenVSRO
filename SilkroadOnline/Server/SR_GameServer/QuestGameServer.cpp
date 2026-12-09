@@ -12,7 +12,7 @@
 #include "ServerFramework/ServerDataExtern.h"   // LogPrintf
 #include "SR_GameServer/Game.h"
 #include "SR_GameServer/GameTime.h"
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObj(ByCodeName)
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObj(ByCodeName)
 #include "EngineCommon/EngineMath.h"                // RegionID::GetOffset
 #include "SR_GameServer/GameServerExtern.h"
 #include "SR_GameServer/GameWorld.h"
@@ -333,8 +333,7 @@ int Quest::CGameServer::FindNPCsByCodeName(const char* pszCodeName,
 DWORD Quest::CGameServer::GetRefObjIDByCodeName(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName);
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              strCodeName);
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pRefObj)
         return 0;
     return *(const DWORD*)(pRefObj + 8);
@@ -537,8 +536,7 @@ CGObjChar* Quest::CGameServer::CreateNPCByCodeName(const std::string& strCodeNam
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(27);
     if (!pTable)
         return NULL;
-    const BYTE* pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                           strCodeName);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pRef)
         return NULL;
     DWORD dwRefObjID = *(const DWORD*)(pRef + 8);
@@ -623,8 +621,7 @@ BOOL Quest::CGameServer::CheckPercent(float fPercent)
 BOOL Quest::CGameServer::IsRefObjCodeName(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName);
-    return GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                               strCodeName) != NULL;
+    return GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName) != NULL;
 }
 
 // eax of sub_418410 is passed on.
@@ -636,8 +633,7 @@ int Quest::CGameServer::SendNoticeToShard(const std::string& strText, BYTE byVal
 
 DWORD Quest::CGameServer::GetAIOfCodeName(const std::string& strCodeName, BYTE byArg)
 {
-    const BYTE* pRef = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                           strCodeName);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (pRef)
     {
         const DWORD* pEntry = (const DWORD*)GetSingleton_CGameAI()->FindForRef((const RefObjCommon*)pRef, byArg);

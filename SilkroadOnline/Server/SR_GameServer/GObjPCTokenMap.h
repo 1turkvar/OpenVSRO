@@ -29,10 +29,6 @@ class CReferenceData;
 // cleared at the end).
 void ItemOptionBlock_Reset(ITEM_OPTION_BLOCK* pBlock);
 
-// sub_4F9380 (__fastcall, reference data in edx; sub_4E13B0): the ID of the quest with the
-// code name, 0 when there is none.
-DWORD GameRefData_FindQuestID(CReferenceData* pRef, const std::string* pstrCodeName);
-
 // sub_4F9820 (unit in ebx, stamp pushed; CGObjPC::vf391, sub_4E4410, sub_4EB860, sub_519D40,
 // sub_5E1B10): Timestamp_GetSpan from the stamp to the local time now.
 LONG Timestamp_GetSpanToNow(int nUnit, const TIMESTAMP_STRUCT* pFrom);

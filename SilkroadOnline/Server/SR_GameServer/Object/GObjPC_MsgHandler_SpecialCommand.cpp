@@ -404,7 +404,7 @@ BOOL GMMoveToNPC(CMsg* pMsg, CMsg* pAck, CGObjPC* pPC, WORD wCommand, BOOL* pbAn
         std::string strKey(strCodeName.c_str());
         if (!g_pGameReferenceData)
             BSAssertFail();
-        pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strKey);
+        pRefObj = g_pGameReferenceData->FindObjByCodeName(strKey);
     }
     if (!pRefObj)
     {
@@ -984,8 +984,7 @@ void CGObjPC::OnGMCommandReq(CMsg* pMsg)
         BYTE byCount = 0;
         *pMsg >> strRentCode;
         *pMsg >> byCount;
-        DWORD* pRent = (DWORD*)GameReferenceData_FindB0CByName(strRentCode.c_str(),
-                                                              GetSingleton_CGameReferenceData());
+        DWORD* pRent = (DWORD*)GetSingleton_CGameReferenceData()->FindRentItem(strRentCode.c_str());
         if (!pRent)
         {
             WriteResult(pAck, 2, wCommand);

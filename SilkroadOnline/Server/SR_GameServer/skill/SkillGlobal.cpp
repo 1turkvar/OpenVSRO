@@ -3141,8 +3141,7 @@ void SkillSystem_Initialize()
     g_SkillActionIDPool.dwGrowCount = 50000;
     SkillActionIDPool_Grow(500000);
 
-    const BYTE* pAutoMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                               std::string("MOB_AUTOMOB"));
+    const BYTE* pAutoMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string("MOB_AUTOMOB"));
     if (!pAutoMob && !BSAssertDialog(783, s_szSkillGlobalFile, "pAutoMob"))
         __debugbreak();
     g_dwAutoMobRefObjID = *(const DWORD*)(pAutoMob + 8);

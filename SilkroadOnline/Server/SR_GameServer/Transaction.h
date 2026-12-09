@@ -579,11 +579,6 @@ inline CGObjChar* GObjCOS_GetOwner(CGObj* pObj)
     return *(CGObjChar**)((BYTE*)pObj + 0x1CD8);
 }
 
-// sub_46C3E0 (reference data in ecx, fortress ID in edi; FillCharLog, sub_62A520): the
-// fortress of the ID in the fortress vector (+0x9FC), NULL when there is none.
-RefSiegeFortress* GameReferenceData_FindSiegeFortress(CReferenceData* pRef,
-                                                      int nFortressID);
-
 // sub_466D70 (storage in eax; FillItemLog, sub_4E73D0): +0x14 is set and +0x18 is not -1.
 class CGStorage;
 

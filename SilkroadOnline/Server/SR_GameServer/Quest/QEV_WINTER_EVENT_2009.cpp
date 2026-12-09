@@ -13,7 +13,7 @@
 #include <set>
 #include <string.h>
 
-#include "SR_GameServer/GameExtern.h"           // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"           // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"     // g_pGameReferenceData
 #include <stdlib.h>
 #include "BSLib/BSDebug.h"
@@ -171,7 +171,7 @@ extern std::set<DWORD> g_setQuestIDD74;
 namespace
 {
 // The ID list of the reference object of the code name in the map (the string copy, the hash
-// lookup GameReferenceData_FindObjByCodeName asserted on a NULL reference data, then find);
+// lookup CReferenceData::FindObjByCodeName asserted on a NULL reference data, then find);
 // NULL without the object or its entry.
 std::vector<DWORD>* FindRefObjIDs(RefObjQuestIDMap& map, const char* pszCodeName)
 {
@@ -179,7 +179,7 @@ std::vector<DWORD>* FindRefObjIDs(RefObjQuestIDMap& map, const char* pszCodeName
     strCodeName.assign(pszCodeName, strlen(pszCodeName));
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strCodeName);
+    const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(strCodeName);
     if (!pRefObj)
         return NULL;
     RefObjQuestIDMap::iterator it = map.find(*(const DWORD*)(pRefObj + 0x08));
@@ -654,7 +654,7 @@ int CQEV_WINTER_EVENT_2009::SetupConfig()
         std::string strMob("MOB_EV_WINTER_SNOWMAN");
         if (!g_pGameReferenceData)
             BSAssertFail();
-        pRefMob = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+        pRefMob = g_pGameReferenceData->FindObjByCodeName(strMob);
     }
     if (!pRefMob)
     {
@@ -1017,7 +1017,7 @@ void CQEV_PANDORA_BOX_100LV::SetupLevelMonsters()
         std::string strMob(s_aPandoraLevelMob[i].pszMob);
         if (!g_pGameReferenceData)
             BSAssertFail();
-        const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+        const BYTE* pRefObj = g_pGameReferenceData->FindObjByCodeName(strMob);
         DWORD dwRefObjID = *(const DWORD*)(pRefObj + 0x08);
         m_mapLevelMob.insert(std::map<int, DWORD>::value_type(s_aPandoraLevelMob[i].nLevel,
                                                               dwRefObjID));
@@ -1071,7 +1071,7 @@ IGObj* CQEV_PANDORA_BOX_100LV::SpawnPandoraBox(GOBJ_ENTRY_POINT* pPos, IGObj* pP
         std::string strMob("MOB_EVENT_PANDORA");
         if (!g_pGameReferenceData)
             BSAssertFail();
-        pRefObj = GameReferenceData_FindObjByCodeName(g_pGameReferenceData, strMob);
+        pRefObj = g_pGameReferenceData->FindObjByCodeName(strMob);
     }
     if (!pRefObj)
         return NULL;

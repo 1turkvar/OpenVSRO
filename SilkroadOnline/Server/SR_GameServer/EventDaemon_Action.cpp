@@ -27,7 +27,7 @@
 #include "SR_GameServer/Game.h"                 // CGame::RemoveObject
 #include "SR_GameServer/GEventDaemon.h"
 #include "SR_GameServer/GItem.h"                // CGItem::DropToGround
-#include "SR_GameServer/GItemMonsterCapsule.h"  // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h"  // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/GObjChar.h"             // DBTable_ReleaseRecord
 #include "SR_GameServer/GObjMob.h"
 #include "SR_GameServer/ZoeZoeRnd.h"            // CGCharSkillBlock::UseSkill
@@ -277,8 +277,7 @@ void CEDA_ObjSpawner::CastPandoraSkill()
     const RefSkill* pSkill;
     {
         std::string strCodeName("MSKILL_EVENT_PANDORA_ATTACK01", 0x1D);
-        pSkill = GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(),
-                                                       strCodeName);
+        pSkill = GetSingleton_CGameReferenceData()->FindSkillByCodeName(strCodeName);
     }
     if (!pSkill)
         return;

@@ -406,11 +406,6 @@ inline RefObjItem* ItemRef(CGItem* pItem)
     return (RefObjItem*)pItem->GetRecord()->m_pRefObj;
 }
 
-// The magic option tables of the game reference data (+0x268).
-inline RefMagicOptTables* GameReferenceData_GetMagicOptTables(CReferenceData* pRef)
-{
-    return (RefMagicOptTables*)((BYTE*)pRef + 0x268);
-}
 
 // The groups of the operations (their index in the vector of the player).
 enum
@@ -635,7 +630,7 @@ void EventArg_WriteBYTE(CGameEventArg& arg, BYTE byValue)
 const RefSkill* PC_FindSkill(const char* pszCodeName)
 {
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
-    return GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(), strCodeName);
+    return GetSingleton_CGameReferenceData()->FindSkillByCodeName(strCodeName);
 }
 
 // The type filter of the NPC of an interaction request (only its low word is set; the high
@@ -905,7 +900,7 @@ QUERY_RESULT OnStorageUpdated(CGObjPC* pPC, AQ_Base* pBase)
         {
             WORD wRegionID;
             const BYTE* pStruct =
-                GameReferenceData_FindNearestStruct(pPC->GetRegionID(&wRegionID));
+                GetSingleton_CGameReferenceData()->FindNearestStruct(pPC->GetRegionID(&wRegionID));
             WORD wStructRegion = **(const WORD* const*)(pStruct + 0x20);
             float x = (float)*(const short*)(pStruct + 0x26);
             float y = (float)*(const short*)(pStruct + 0x28);
@@ -3293,7 +3288,7 @@ BOOL CGObjPC::HasExInventoryQuest()
     {
         if (!g_pGameReferenceData)
             BSAssertFail();
-        vecQuestID.push_back(GameRefData_FindQuestID(g_pGameReferenceData, &vecName[i]));
+        vecQuestID.push_back(g_pGameReferenceData->FindQuestID(&vecName[i]));
     }
 
     for (DWORD i = 0; !vecQuestID.empty() && i < vecQuestID.size(); ++i)
@@ -3522,7 +3517,7 @@ void CGObjChar::ReturnToTown(int nZero)
     pPC->GetReturnPoint(&wRegion, &vPos, &dwWorld);
     if (!wRegion)
         return;
-    if (!MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()), wRegion))
+    if (!MapFindValue(GetSingleton_CGameReferenceData()->GetRegionMap(), wRegion))
         return;
     if (!GetSingleton_CGameWorldMgr()->CanReturnTo((WORD)dwWorld))
         return;
@@ -3702,7 +3697,7 @@ int CGObjPC::MoveTo(DWORD* pdwWorldRegion, WORD wRegionID, float x, float y, flo
         return 0;
     }
     RefRegionData* pRegion =
-        MapFindValue(GameReferenceData_GetRegionMap(GetSingleton_CGameReferenceData()), wRegionID);
+        MapFindValue(GetSingleton_CGameReferenceData()->GetRegionMap(), wRegionID);
     if (!pRegion)
         return 0;
     WORD wServerID = CGame::GetGameServerIDByIndex(*((const BYTE*)pRegion + 0x10));
@@ -3796,7 +3791,7 @@ void CGObjPC::OnKill(const BYTE* pAttack, CGObjChar* pTarget, CGObjChar* pHit)
                 CGObjChar* pLower = GetLevel() < byTargetLevel ? (CGObjChar*)this : pTarget;
                 int nLevel = pLower->GetLevel();
                 const BYTE* pLevel =
-                    GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(), nLevel);
+                    GetSingleton_CGameReferenceData()->GetLevelData(nLevel);
                 vf421((DWORD)pTarget, 3 * *(const DWORD*)(pLevel + 0x1C));
                 GetSingleton_CLogBuilder()->LogChar(NULL, this, 0x13, (DWORD)pTarget, 1);
             }
@@ -4509,7 +4504,7 @@ void CGObjPC::PostInitialize()
         SetSpeedMode(1);
     }
     CReferenceData* pRef = GetSingleton_CGameReferenceData();
-    m_dw1CB0 = (DWORD)GameReferenceData_GetLevelData(pRef, GetLevel());
+    m_dw1CB0 = (DWORD)pRef->GetLevelData(GetLevel());
 }
 
 // sub_4E3760 (item in eax, owner pushed; the inventory operations slot 31, CGObjPC::vf312,
@@ -5268,7 +5263,7 @@ void CGObjPC::SetLevel(BYTE byOldLevel, BYTE byLevel)
 
     if (!g_pGameReferenceData)
         BSAssertFail();
-    m_dw1CB0 = (DWORD)GameReferenceData_GetLevelData(g_pGameReferenceData, nLevel);
+    m_dw1CB0 = (DWORD)g_pGameReferenceData->GetLevelData(nLevel);
     if (byLevel > byOldLevel)
     {
         int nHP = GetMaxHP() - GetCurHP();
@@ -5392,7 +5387,7 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
             {
                 if (!g_pGameReferenceData)
                     BSAssertFail();
-                pRow = GameReferenceData_GetLevelData(g_pGameReferenceData, nNewLevel);
+                pRow = g_pGameReferenceData->GetLevelData(nNewLevel);
                 if (pRow)
                     nRemain += LevelRow_GetExp(pRow);
             }
@@ -5418,7 +5413,7 @@ BOOL CGObjPC::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int nArg4, int
                 ++nIndex;
                 if (!g_pGameReferenceData)
                     BSAssertFail();
-                pRow = GameReferenceData_GetLevelData(g_pGameReferenceData, nIndex + 1);
+                pRow = g_pGameReferenceData->GetLevelData(nIndex + 1);
                 if (!pRow)
                     break;
             }
@@ -5895,7 +5890,7 @@ void CGObjPC::TrijobDeathPenalty(CGObjChar* pKiller)
         byLevel = GetLevel();
     if (!g_pGameReferenceData)
         BSAssertFail();
-    const BYTE* pRow = GameReferenceData_GetLevelData(g_pGameReferenceData, byLevel);
+    const BYTE* pRow = g_pGameReferenceData->GetLevelData(byLevel);
     // BUG(GS-690): the row is read also when there is none (NULL + 0x1C).
     int nBase = 6 * LevelRow_GetPenaltyBase(pRow);
     int nReduce = (int)(m_Param.GetValue(PARAM_DEATH_PENALTY_REDUCE) / 100.0 * nBase);
@@ -8818,8 +8813,7 @@ int CGObjPC::InquireSameItem(DWORD dwArg1, DWORD dwArg2, DWORD dwArg3, DWORD dwA
                              DWORD dwArg5)
 {
     std::string strCodeName((const char*)dwArg2, strlen((const char*)dwArg2));
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), strCodeName);
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pRef)
         return 0;
     WORD wTypeID = *(const WORD*)((const BYTE*)pRef + 0x80);
@@ -8999,13 +8993,11 @@ int CGObjPC::AddItem_EXT(int nArg1, const char* pszCodeName, int nCount, DWORD* 
         return 0;
     }
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
-    const RefObjItem* pRef = (const RefObjItem*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), strCodeName);
+    const RefObjItem* pRef = (const RefObjItem*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     void* pBindingOptions = NULL;
     if (pszBindingOptions)
     {
-        pBindingOptions = (void*)GameReferenceData_FindB0CByName(
-            pszBindingOptions, GetSingleton_CGameReferenceData());
+        pBindingOptions = GetSingleton_CGameReferenceData()->FindRentItem(pszBindingOptions);
         if (!pBindingOptions)
         {
             *pwResult = 2;
@@ -9831,8 +9823,7 @@ BOOL CGObjPC::ExchangeGachaItem(BOOL bWin, BYTE bySlot, DWORD dwRefItemID, WORD 
     {
         const char* pszCodeName = nIndex >= 0 ? CGItem::GetRefParamDesc(nIndex, pItem) : NULL;
         std::string strCodeName(pszCodeName);
-        pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), strCodeName);
+        pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRef)
         return FALSE;
@@ -9964,8 +9955,7 @@ int CGObjPC::MutateItemAt(DWORD dwArg1, DWORD dwArg2)
     const RefObjCommon* pRef;
     {
         std::string strCodeName((const char*)dwArg2);
-        pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), strCodeName);
+        pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     }
     if (!pRef)
         return 0;
@@ -10621,7 +10611,7 @@ int CGObjPC::IsPremiumItemPlayState()
 // place +0x2284 with the reference's +0xDC.
 BOOL CGObjChar::CanUseStructure(DWORD dwValue)
 {
-    const BYTE* pRef = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(), dwValue);
+    const BYTE* pRef = GetSingleton_CGameReferenceData()->Find0D0(dwValue);
     if (!pRef)
         return FALSE;
     CGObjPC* pPC = static_cast<CGObjPC*>(this);
@@ -11173,8 +11163,8 @@ float CGObjPC::CalcAlchemyMerit(CGItem* pItem)
         if (!g_pGameReferenceData)
             BSAssertFail();
         // BUG(GS-730): the option of the parameter code is used without a NULL check.
-        DWORD dwParam10 = GameReferenceData_GetMagicOptTables(g_pGameReferenceData)
-                              ->FindMagicOptById(pDesc->m_dwCode)->dwParam10;
+        DWORD dwParam10 =
+            g_pGameReferenceData->m_MagicOpt.FindMagicOptById(pDesc->m_dwCode)->dwParam10;
         DWORD dwMax = pDesc->GetMax();
         if (dwValue && dwMax && dwParam10)
         {
@@ -11567,8 +11557,7 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
                     if (pLink->RunTimeTeleportMethod == 1)
                     {
                         WORD wWorldID = LOWORD(dwKey);
-                        const BYTE* pWorldRef = GameReferenceData_FindWorldRef(
-                            GetSingleton_CGameReferenceData(), wWorldID);
+                        const BYTE* pWorldRef = GetSingleton_CGameReferenceData()->FindWorldRef(wWorldID);
                         if (!pWorldRef)
                         {
                             BSAssertFail();

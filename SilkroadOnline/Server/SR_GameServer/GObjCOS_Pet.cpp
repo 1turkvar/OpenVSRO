@@ -803,7 +803,7 @@ void CGObjCOS_GoldPet::PostInitialize()
 {
     CGObjChar::PostInitialize();
     CReferenceData* pRefData = GetSingleton_CGameReferenceData();
-    m_pLevelData = GameReferenceData_GetLevelData(pRefData, GetLevel());
+    m_pLevelData = pRefData->GetLevelData(GetLevel());
     if (!m_pLevelData)
         BSAssertFail();
     if (COS_GetHGPPercent((WORD)((CInstanceCOS*)m_pRecord)->HGP) < 30.0)
@@ -911,8 +911,7 @@ void CGObjCOS_GoldPet::LevelUp(BYTE byOldLevel, BYTE byNewLevel)
     {
         if (pNewRef->DescStrID128.size())
         {
-            pNewRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-                GetSingleton_CGameReferenceData(), pNewRef->DescStrID128);
+            pNewRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pNewRef->DescStrID128);
         }
     }
     while (--nSteps);
@@ -925,7 +924,7 @@ void CGObjCOS_GoldPet::LevelUp(BYTE byOldLevel, BYTE byNewLevel)
                   byNewLevel);
         return;
     }
-    m_pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(), byNewLevel);
+    m_pLevelData = GetSingleton_CGameReferenceData()->GetLevelData(byNewLevel);
     CMsg* pMsg = GameMsg_Alloc(0x3054);
     *pMsg << m_dwGameID;
     SendToRegion(this, pMsg);
@@ -1003,13 +1002,11 @@ BOOL CGObjCOS_GoldPet::OffsetExpPoint(int nArg1, DWORD dwValue, int nArg3, int n
                     ++nLevel;
                     if (pRef->DescStrID128.size())
                     {
-                        pRef = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
-                            GetSingleton_CGameReferenceData(), pRef->DescStrID128);
+                        pRef = (const RefObjChar*)GetSingleton_CGameReferenceData()->FindObjByCodeName(pRef->DescStrID128);
                     }
                     if (!pRef)
                         break;
-                    pLevelData = GameReferenceData_GetLevelData(GetSingleton_CGameReferenceData(),
-                                                                pRef->Lvl);
+                    pLevelData = GetSingleton_CGameReferenceData()->GetLevelData(pRef->Lvl);
                 }
             }
             if (nNew < 0)

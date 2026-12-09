@@ -986,8 +986,7 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
     case 236:
     {
         // +10 is the fortress ID; the description is the item name.
-        RefSiegeFortress* pFortress = GameReferenceData_FindSiegeFortress(
-            GetSingleton_CGameReferenceData(), (int)pLog->m_dwData1);
+        RefSiegeFortress* pFortress = GetSingleton_CGameReferenceData()->FindSiegeFortress((int)pLog->m_dwData1);
         if (!pFortress)
         {
             BSAssertFail();
@@ -1021,11 +1020,10 @@ void CLogBuilder::FillCharLog(_LogChar* pLog, const char* pszDesc, CGObjPC* pPC)
         pLog->m_strDesc = pszDesc;
 }
 
-RefSiegeFortress* GameReferenceData_FindSiegeFortress(CReferenceData* pRef,
-                                                      int nFortressID)
+RefSiegeFortress* CReferenceData::FindSiegeFortress(int nFortressID)
 {
     const CReferenceData::RefSiegeFortressVector& vec =
-        reinterpret_cast<CReferenceData*>(pRef)->m_vecSiegeFortress;
+        m_vecSiegeFortress;
     for (CReferenceData::RefSiegeFortressVector::const_iterator it = vec.begin();
          it != vec.end(); ++it)
     {

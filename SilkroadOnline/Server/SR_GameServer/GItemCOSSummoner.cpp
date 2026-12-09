@@ -371,8 +371,7 @@ void CGItemCOSSummoner::UseSummonOrScroll(CMsg* pMsg, WORD* pwResult, DWORD nArg
             *pwResult = 5;
             return;
         }
-        const RefObjChar* pRefCOS = (const RefObjChar*)GameReferenceData_FindObjByCodeName(
-            GetSingleton_CGameReferenceData(), strCode);
+        const RefObjChar* pRefCOS = (const RefObjChar*)GetSingleton_CGameReferenceData()->FindObjByCodeName(strCode);
         if (!pRefCOS)
         {
             BSAssertFail();

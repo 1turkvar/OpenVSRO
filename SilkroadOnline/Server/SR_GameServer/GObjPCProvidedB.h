@@ -29,7 +29,7 @@ struct STORAGE_UPDATE;
 
 // GS37 / GS38: sub_4F76E0 Msg_WriteStorageUpdate (GObjPC_StorageMsg.h), sub_4FA430
 // CGObjPC_COSManager::SpawnLoaded, sub_4F9820 Timestamp_GetSpanToNow / sub_4F9380
-// GameRefData_FindQuestID (GObjPCRecord.h).
+// CReferenceData::FindQuestID (GObjPCRecord.h).
 
 // GS56: the quest manager calls (GetQuestStatus, GetAchievementCount, FindQuestData, ..) are
 // members of CGObjPC_QuestManager (GObjPC_QuestManager.h).

@@ -7,7 +7,7 @@
 #include <string>
 
 #include "BSLib/BSDebug.h"
-#include "SR_GameServer/GameExtern.h"              // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"              // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/GameServerExtern.h"        // GetSingleton_CGameReferenceData
 #include "SR_GameServer/GObj.h"
 #include "SR_GameServer/QuestGameServer.h"
@@ -122,7 +122,7 @@ int CQHwan23<TQuest>::CheckRaise(DWORD dwPlayer, DWORD dwItem)
         const BYTE* pRefMob;
         {
             std::string strMob(pszMob);
-            pRefMob = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strMob);
+            pRefMob = GetSingleton_CGameReferenceData()->FindObjByCodeName(strMob);
         }
         if (!pRefMob)
         {

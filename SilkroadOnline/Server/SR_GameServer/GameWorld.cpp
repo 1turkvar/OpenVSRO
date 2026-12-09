@@ -25,7 +25,7 @@
 #include "NavMesh_new/RegionManagerBody.h"
 #include "SR_GameServer/EventArg.h"
 #include "SR_GameServer/BoxOffice.h"
-#include "SR_GameServer/GObjExtern.h"          // GameReferenceData_GetLevelData
+#include "SR_GameServer/GObjExtern.h"          // CReferenceData::GetLevelData
 #include "BSLib/DB/Database.h"                   // CDBTable::FreeRecord
 #include "ServerCommon/PoolObject.h"
 #include "ServerCommon/RefDataMisc.h"            // RefTID_Is_1_2_4 / 1_2_5

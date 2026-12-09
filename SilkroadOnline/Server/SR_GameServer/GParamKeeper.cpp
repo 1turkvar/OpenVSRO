@@ -116,8 +116,7 @@ BYTE CGObjPC::FindStackSlotByCodeName(const char* pszCodeName, int nCount)
     int nFirst = Inventory_GetFirstSlot(pInventory);
     BYTE bySlot = 0xFF;
     std::string strCodeName(pszCodeName, strlen(pszCodeName));
-    const BYTE* pRefObj = GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                                              strCodeName);
+    const BYTE* pRefObj = GetSingleton_CGameReferenceData()->FindObjByCodeName(strCodeName);
     if (!pRefObj)
         return 0xFF;
     WORD wTypeID = ((const RefObjCommon*)pRefObj)->TypeID;

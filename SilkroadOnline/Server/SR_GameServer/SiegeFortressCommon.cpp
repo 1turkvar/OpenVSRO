@@ -1938,7 +1938,7 @@ const RefSiegeFortress* CSiegeFortressCommon::GetRef()
     if (!pRecord)
         return NULL;
     int nFortressID = pRecord->FortressID;
-    return GameReferenceData_FindSiegeFortress(GetSingleton_CGameReferenceData(), nFortressID);
+    return GetSingleton_CGameReferenceData()->FindSiegeFortress(nFortressID);
 }
 
 // sub_620310
@@ -2535,8 +2535,7 @@ int CSiegeFortressCommon::SpawnObjects()
                 BSAssertFail();
                 return 0;
             }
-            const BYTE* pSpot = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(),
-                                                          (DWORD)pRecord->RefEventStructID);
+            const BYTE* pSpot = GetSingleton_CGameReferenceData()->Find0D0((DWORD)pRecord->RefEventStructID);
             if (!pSpot)
             {
                 BSAssertFail();
@@ -2724,23 +2723,18 @@ int CSiegeFortress::SetRecord(CInstanceSiegeFortress* pRecord)
         BSAssertFail();
         return 0;
     }
-    const BYTE* pWorldRef = GameReferenceData_FindWorldRef(GetSingleton_CGameReferenceData(),
-                                                           (DWORD)pDungeon->WorldID);
+    const BYTE* pWorldRef = GetSingleton_CGameReferenceData()->FindWorldRef((DWORD)pDungeon->WorldID);
     int nRegion = 0;
     Vector3 vGate;
     if (!pWorldRef
-        || !GameReferenceData_GetParamInt("ENTER_GATE_TARGAET_REGION",
-                                          GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
-                                          &nRegion)
-        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_X",
-                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
-                                            &vGate.x)
-        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_Y",
-                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
-                                            &vGate.y)
-        || !GameReferenceData_GetParamFloat("ENTER_GATE_TARGAET_Z",
-                                            GetSingleton_CGameReferenceData(), pWorldRef + 0x34,
-                                            &vGate.z))
+        || !GetSingleton_CGameReferenceData()->GetParamInt("ENTER_GATE_TARGAET_REGION",
+                                                           pWorldRef + 0x34, &nRegion)
+        || !GetSingleton_CGameReferenceData()->GetParamFloat("ENTER_GATE_TARGAET_X",
+                                                             pWorldRef + 0x34, &vGate.x)
+        || !GetSingleton_CGameReferenceData()->GetParamFloat("ENTER_GATE_TARGAET_Y",
+                                                             pWorldRef + 0x34, &vGate.y)
+        || !GetSingleton_CGameReferenceData()->GetParamFloat("ENTER_GATE_TARGAET_Z",
+                                                             pWorldRef + 0x34, &vGate.z))
     {
         BSAssertFail();
         return 0;
@@ -4047,8 +4041,7 @@ CGObjSiegeStruct* CSiegeFortress::SpawnQueryStruct(SiegeFortressStruct*& pBlock,
     const RefObjChar* pRef = (const RefObjChar*)SiegeQuery_FindItemRef(pBlock->dwRefObjID);
     const BYTE* pSpot = NULL;
     if (pRef)
-        pSpot = GameReferenceData_Find0D0(GetSingleton_CGameReferenceData(),
-                                          pBlock->dwRefEventStructID);      // sub_425CD0
+        pSpot = GetSingleton_CGameReferenceData()->Find0D0(pBlock->dwRefEventStructID);      // sub_425CD0
     if (!pRef || !pSpot)
     {
         BSAssertFail();

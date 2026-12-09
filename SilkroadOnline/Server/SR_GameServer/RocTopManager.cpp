@@ -28,7 +28,7 @@
 #include "SR_GameServer/MainProcess.h"         // GetSingleton_CMainProcess (m_ShardInfo)
 #include "SR_GameServer/GObjStruct.h"
 #include "SR_GameServer/AsyncJobMgr.h"         // AJ_POINT_RECORD::Get48
-#include "SR_GameServer/GameExtern.h"          // GameReferenceData_FindObjByCodeName
+#include "SR_GameServer/GameExtern.h"          // CReferenceData::FindObjByCodeName
 #include "SR_GameServer/PublicInstance.h"      // CPublicInstanceWorldMgr
 #include "SR_GameServer/EventArg.h"            // CGameWorldMgr::FindWorld, CGameWorldLayer
 #include "SR_GameServer/GameAI.h"              // CGameAI::FindForRef
@@ -107,8 +107,7 @@ BOOL CManager_D6A9F8::OpenGate(DWORD dwWorldID, WORD wLayer)
 
     std::string strGate("STORE_RC_TAHOMET_GATE", 0x15);
     const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(),
-                                            std::string(strGate.c_str())));
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(strGate.c_str())));
     if (!pRef || !pRef->pTeleport)
         return FALSE;
     RefTeleportRow* pTeleport = pRef->pTeleport;
@@ -294,8 +293,7 @@ CGObj* CManager_D6A9F8::SpawnMonster(const ROC_WORLD_KEY* pKey, std::string strC
         return NULL;
     if (!pWorld->GetLayer(pKey->wLayer))
         return NULL;
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), std::string(strCodeName.c_str()));
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(std::string(strCodeName.c_str()));
     if (!pRef)
         return NULL;
     BYTE byRarity = ((const BYTE*)pRef)[0x89];
@@ -313,8 +311,7 @@ CGObjChar* CManager_D6A9F8::CreateStruct(const std::string* pCodeName, DWORD dwW
     CDBTable* pTable = GetSingleton_CShardDB()->GetTable(0x1B);
     if (!pTable)
         return NULL;
-    const RefObjCommon* pRef = (const RefObjCommon*)GameReferenceData_FindObjByCodeName(
-        GetSingleton_CGameReferenceData(), *pCodeName);
+    const RefObjCommon* pRef = (const RefObjCommon*)GetSingleton_CGameReferenceData()->FindObjByCodeName(*pCodeName);
     if (!pRef)
         return NULL;
     int nRefObjID = pRef->ID;
@@ -404,7 +401,7 @@ void CManager_D6A9F8::ExpelUsersToMountainGate(const ROC_WORLD_KEY* pKey)
 {
     std::string strGate("STORE_RC_TAHOMET_GATE", 0x15);
     const RefObjCommon* pRef = reinterpret_cast<const RefObjCommon*>(
-        GameReferenceData_FindObjByCodeName(GetSingleton_CGameReferenceData(), strGate));
+        GetSingleton_CGameReferenceData()->FindObjByCodeName(strGate));
     if (!pRef || !pRef->pTeleport)
         return;
     const char* pszName = pRef->pTeleport->CodeName128.c_str();

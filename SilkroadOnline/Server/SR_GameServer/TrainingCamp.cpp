@@ -18,7 +18,7 @@
 #include "SR_GameServer/GObjRelationMgr.h"
 #include "SR_GameServer/GameServerExtern.h"    // CMainProcess::SendToShardManager
 #include "SR_GameServer/ZoeZoeRnd.h"
-#include "SR_GameServer/GItemMonsterCapsule.h" // GameReferenceData_FindSkillByCodeName
+#include "SR_GameServer/GItemMonsterCapsule.h" // CReferenceData::FindSkillByCodeName
 #include "SR_GameServer/Guild.h"
 #include "SR_GameServer/GObjPC.h"
 #include "SR_GameServer/GObjPCTokenMap.h"      // Timestamp_GetSpanToNow
@@ -130,9 +130,9 @@ inline void Msg_WriteByte(CMsg* pMsg, BYTE byValue)
 // is unknown or the entry holds none.
 const CSkillData* FindHonorBuffSkill(const std::string& strCode)
 {
-    // The map find (sub_4956E0) of GameReferenceData_FindSkillByCodeName, inlined here.
+    // The map find (sub_4956E0) of CReferenceData::FindSkillByCodeName, inlined here.
     const RefSkill* pSkill =
-        GameReferenceData_FindSkillByCodeName(GetSingleton_CGameReferenceData(), strCode);
+        GetSingleton_CGameReferenceData()->FindSkillByCodeName(strCode);
     return reinterpret_cast<const CSkillData*>(pSkill);
 }
 
