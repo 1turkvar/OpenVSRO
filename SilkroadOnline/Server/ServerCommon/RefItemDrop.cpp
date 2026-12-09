@@ -682,9 +682,9 @@ void CRefDropData::AddRndItemDrops(RefMagicOptTables* pTables, CDBTable* pItemTa
         std::vector<BYTE> vecIndex(vecGroup.size(), 0);
         for (unsigned int i = 0; i < vecGroup.size(); ++i)
             vecIndex.at(i) = (BYTE)i;
-        // BUG(GS-3130): the draws repeat until nLeft items passed SelectRatio: rows that never
-        // pass loop forever, and a b20 entry divides by zero once every row was drawn.
-        while (nLeft > 0)
+        // The draws repeat until nLeft items passed SelectRatio (a row of ratio 0 passes only
+        // on a draw of 0); a b20 entry stops once every row was drawn.
+        while (nLeft > 0 && !vecIndex.empty())
         {
             unsigned int nPick = (DWORD)abs(rand()) % (DWORD)vecIndex.size();
             unsigned int nRow = vecIndex.at(nPick);
@@ -1023,9 +1023,8 @@ void CRefDropData::AddUniqueDrops(CDBTable* pItemTable, CDBRecordList* pList,
         nCount = abs(rand()) % 31 + 50;
     RefMagicOptGroupByName* pGroup =
         pTables->FindMagicOptByCodeName(std::string("MATTR_NOT_REPARABLE"));
-    // BUG(GS-3133): a reference data without MATTR_NOT_REPARABLE crashes here (the level lookup
-    // reads the NULL group).
-    const RefMagicOptLevel* pLevel = MagOptEachLevel_FindByID(pGroup, 1);
+    // Without MATTR_NOT_REPARABLE in the reference data the items get no option.
+    const RefMagicOptLevel* pLevel = pGroup ? MagOptEachLevel_FindByID(pGroup, 1) : NULL;
     for (int i = 0; i < nCount; ++i)
     {
         CInstanceItem* pItem = CreateEquipItem(pItemTable, pTables, dwLevel, nCountry, &pRef);

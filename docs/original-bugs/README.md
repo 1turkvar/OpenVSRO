@@ -407,10 +407,8 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-3111](GS-3111.md) | SR_GameServer reference data | minor | a duplicate gacha free parameter entry leaks |
 | [GS-3691](GS-3691.md) | SR_GameServer quest | minor | the general-kill handlers reset the step with an 8-byte value whose high DWORD is unset |
 | [GS-3692](GS-3692.md) | SR_GameServer quest | wrong | the QEV_ALL_BASIC dialog missions list NPC_EU_POTION twice and miss NPC_WC_POTION |
-| [GS-3130](GS-3130.md) | SR_GameServer monster drops | wrong | random group drops can loop forever or divide by zero |
 | [GS-3131](GS-3131.md) | SR_GameServer monster drops | minor | an accessory skips MATTR_NOT_REPARABLE and draws one more item |
 | [GS-3132](GS-3132.md) | SR_GameServer monster drops | minor | a customizing drop item of a Rarity 8 monster leaks |
-| [GS-3133](GS-3133.md) | SR_GameServer monster drops | crash | unique drops crash without MATTR_NOT_REPARABLE |
 | [GS-3693](GS-3693.md) | SR_GameServer quest missions | crash | the monster event check reads address 8 for a code name without reference object |
 | [GS-3694](GS-3694.md) | SR_GameServer quest missions | minor | the catch-monster mission clears its done bit only for mission 0 |
 | [GS-3695](GS-3695.md) | SR_GameServer quest missions | minor | the talisman mission tests bit 0 instead of its own bit |
