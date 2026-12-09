@@ -5638,7 +5638,7 @@ void CGObjPC::WriteStateToStream(CByteStream* pStream, int nMode)
     {
         BYTE byStall = m_pLifeState[6];
         pStream->Write<BYTE>(GetTeleportState()).Write<BYTE>(byStall);
-        pStream->Write<BYTE>(Trade_GetScaleLevel((CGObjPC*)this));
+        pStream->Write<BYTE>(GetTradeScaleLevel());
 
         std::string strGuildName;
         if (m_pGuildMember)

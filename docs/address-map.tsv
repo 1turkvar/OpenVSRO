@@ -8255,7 +8255,7 @@ SR_GameServer	0x4fda20	sub_4FDA20	CGObjPC_COSManager::FindMonster
 SR_GameServer	0x4fda80	sub_4FDA80	CGObjPC_COSManager::RemoveMonster
 SR_GameServer	0x4fdb00	sub_4FDB00	CGObjPC_COSManager::ReleaseMercenaries
 SR_GameServer	0x4fdc70	sub_4FDC70	CGObjPC_COSManager::ApplyMercenaryGuildBonus
-SR_GameServer	0x501ac0	sub_501AC0	RefDataMap238_Find
+SR_GameServer	0x501ac0	sub_501AC0	CReferenceData::FindTactics
 SR_GameServer	0x501c00	CEnchant::vf02	CEnchant::ConsumeItems
 SR_GameServer	0x501cd0	CEnchant::vf04	CEnchant::CheckItems
 SR_GameServer	0x501d10	CEnchant::vf03	CEnchant::GetOptLevel
@@ -10253,11 +10253,11 @@ SR_GameServer	0x5ba170	sub_5BA170	GameMsg_5BA170
 SR_GameServer	0x60bc10	sub_60BC10	Caravan::FreePtr
 SR_GameServer	0x60bd00	sub_60BD00	Caravan::ResetTime
 SR_GameServer	0x60bd40	sub_60BD40	Caravan_GetTrader
-SR_GameServer	0x60bdd0	sub_60BDD0	Trade_GetContinentSide
-SR_GameServer	0x60c1f0	sub_60C1F0	Trade_GetGoodsScale
-SR_GameServer	0x60c160	sub_60C160	Trade_GetMonsterCount
+SR_GameServer	0x60bdd0	sub_60BDD0	CGObjPC::GetTradeContinentSide
+SR_GameServer	0x60c1f0	sub_60C1F0	CGObjPC::GetTradeGoodsScale
+SR_GameServer	0x60c160	sub_60C160	CGObjPC::GetTradeMonsterCount
 SR_GameServer	0x60c460	sub_60C460	Trade_RollCount
-SR_GameServer	0x60c4b0	sub_60C4B0	Trade_RollLevel
+SR_GameServer	0x60c4b0	sub_60C4B0	CGObjPC::RollTradeLevel
 SR_GameServer	0x60c5a0	sub_60C5A0	Caravan_Add
 SR_GameServer	0x60c6c0	sub_60C6C0	GameInit_60C6C0
 SR_GameServer	0x6149e0	sub_6149E0	CManager_D6A9B0::WriteToPCDataStream
@@ -11679,7 +11679,7 @@ SR_GameServer	0x683bc0	CGameTriggerAction_SWITCH_EVENTZONE::vf05	CGameTriggerAct
 SR_GameServer	0x683d90	CGameTriggerAction_SWITCH_EVENTZONE::vf03	CGameTriggerAction_SWITCH_EVENTZONE::Execute
 SR_GameServer	0x683ea0	sub_683EA0	CGameTriggerAction_SWITCH_EVENTZONE::Clear
 SR_GameServer	0x685560	CGameTriggerAction_SWITCH_EVENTZONE::vf04	CGameTriggerAction_SWITCH_EVENTZONE::Release
-SR_GameServer	0x60c360	sub_60C360	Trade_GetCartValueLimit
+SR_GameServer	0x60c360	sub_60C360	CGObjPC::GetCartValueLimit
 SR_GameServer	0x616120	CGPackageItem::dtor	CGPackageItem::~CGPackageItem
 SR_GameServer	0x6163d0	CGPackageItem::vf03	CGPackageItem::CalcPrice
 SR_GameServer	0x616fe0	sub_616FE0	CGShop::GetNPC
@@ -13254,8 +13254,8 @@ SR_GameServer	0x600c60	CGameWorld_Siege::ctor	CGameWorld_Siege::CGameWorld_Siege
 SR_GameServer	0x5f5950	sub_5F5950	CGameWorldMgr::CGameWorldMgr
 SR_GameServer	0x606a40	sub_606A40	CPublicInstanceWorldMgr::CPublicInstanceWorldMgr
 SR_GameServer	0x60bc40	Caravan::vf00	Caravan::Release
-SR_GameServer	0x60c330	sub_60C330	Trade_GetScaleLevel
-SR_GameServer	0x60bf30	sub_60BF30	Trade_SpawnRaiders
+SR_GameServer	0x60c330	sub_60C330	CGObjPC::GetTradeScaleLevel
+SR_GameServer	0x60bf30	sub_60BF30	CGObjPC::SpawnTradeRaiders
 SR_GameServer	0x60bc80	sub_60BC80	Caravan::Update
 SR_GameServer	0x60c610	sub_60C610	Caravan::UpdateAll
 SR_GameServer	0x60dd90	sub_60DD90	PC_TRIJOB_BLOCK::AddExp

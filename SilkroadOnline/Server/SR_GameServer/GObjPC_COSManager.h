@@ -250,9 +250,6 @@ class CGameWorldMgr;
 
 class CTimedJob;
 
-// sub_501AC0 (map in eax, key pushed; GObjPC_COSManager.cpp): the value of the key (the map
-// at the reference data +0x238; key 1001 is the default AI).
-void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 
 // sub_655F10 / sub_656060: CTimedJobManager::Init / Start (TimedJob.h).
 // GS121: j_STL_vector_Xran_12 (level in eax, reference data in ecx): the entry of the level

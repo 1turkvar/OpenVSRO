@@ -872,7 +872,7 @@ CGObjCOS* CGObjPC_COSManager::SpawnCOS(const RefObjCommon* pRef, CharData* pData
     void* pAI = GetSingleton_CGameAI()->FindForRef(pRef, 0);
     if (!pAI)
     {
-        pAI = RefDataMap238_Find((BYTE*)GetSingleton_CGameReferenceData() + 0x238, 1001);
+        pAI = GetSingleton_CGameReferenceData()->FindTactics(1001);
     }
     CGameWorldMgr* pWorldMgr = GetSingleton_CGameWorldMgr();
     GOBJ_POSITION worldPos;
@@ -1614,9 +1614,8 @@ void CGObjPC_COSManager::ApplyMercenaryGuildBonus()
 // The free functions the earlier parts declared
 
 
-// sub_501AC0 (map in eax, key pushed): MapFindValue of the tactics map (CReferenceData
-// m_mapTactics, +0x238).
-void* RefDataMap238_Find(void* pMap, DWORD dwKey)
+// sub_501AC0 (map in eax, key pushed)
+RefTacticsRow* CReferenceData::FindTactics(DWORD dwTacticsID)
 {
-    return MapFindValue(*static_cast<CReferenceData::RefTacticsMap*>(pMap), dwKey);
+    return MapFindValue(m_mapTactics, dwTacticsID);
 }

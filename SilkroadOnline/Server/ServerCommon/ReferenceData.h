@@ -1897,6 +1897,9 @@ public:
     // The game server's lookups (former GameReferenceData_* free functions; their bodies are in
     // the SR_GameServer files that use them). Rows the port has no type for yet come back as
     // const BYTE*.
+    // sub_501AC0 (map in eax, key pushed; GObjPC_COSManager.cpp): the tactics of the ID
+    // (m_mapTactics; 1001 the default AI), NULL without one.
+    RefTacticsRow* FindTactics(DWORD dwTacticsID);
     RefCollectionBookTheme* FindCollectionBookTheme(const std::string& strName);    // 0x6A0C30
     RefCollectionBookTheme* FindCollectionBookThemeByID(DWORD dwThemeID);           // 0x6A0DD0
     RefCollectionBookItem* FindCollectionBookItem(DWORD dwThemeID, DWORD dwSlot);   // 0x6A0B30

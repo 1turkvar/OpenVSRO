@@ -28,9 +28,6 @@
 // ---------------------------------------------------------------------------------------------
 // Provided by other parts
 
-// sub_501AC0 (GObjPC_COSManager.cpp): the value of the key in the map +0x238 of the reference
-// data (the tactics), NULL without one.
-void* RefDataMap238_Find(void* pMap, DWORD dwKey);
 // The layers of a game world and the hive slots of a layer (+0x18): CGameWorld::GetLayers,
 // CGameWorldLayer::GetHiveSlots (GameWorld.h).
 // NoOp_9 (0x5F9930; manager in ecx, world ID in ax) and NoOp_8 (0x5F9910, GObjMob.h): slots of
@@ -188,8 +185,7 @@ BYTE AI::CNest::Init(CAIHive* pHive, const RefNestRow* pRef, DWORD dwIndex)
 BOOL AI::CNest::LoadRefs()
 {
     DWORD dwTacticsID = m_pRef->TacticsID;
-    RefTacticsRow* pTactics = (RefTacticsRow*)RefDataMap238_Find(&GameRefData()->m_mapTactics,
-                                                                  dwTacticsID);
+    RefTacticsRow* pTactics = GameRefData()->FindTactics(dwTacticsID);
     if (!pTactics || !pTactics->dw04)
     {
         LogPrintf(0x1000000,
@@ -269,8 +265,7 @@ DWORD AI::CNest::Spawn(WORD wWorldID, WORD wInstanceID, AI_NEST_SLOT* pSlot)
                     byKind = (byKind & 0xF1) | 1;
                 else
                     byKind = (byKind & 0xF4) | 4;
-                pTactics = (RefTacticsRow*)RefDataMap238_Find(&GameRefData()->m_mapTactics,
-                                                               m_pTacticsRef->dw8C);
+                pTactics = GameRefData()->FindTactics(m_pTacticsRef->dw8C);
                 if (!pTactics)
                 {
                     BSAssertFail();

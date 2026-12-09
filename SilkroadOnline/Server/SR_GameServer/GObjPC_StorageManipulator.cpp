@@ -254,7 +254,7 @@ CShopApp* CShopAppFactory::FindShopApp(WORD wGroupID, BYTE byIndex)
 BYTE CGObjChar::Sub5237A0(int nValue)
 {
     if (nValue)
-        return Trade_GetScaleLevel((CGObjPC*)this);
+        return ((CGObjPC*)this)->GetTradeScaleLevel();
     return 0;
 }
 

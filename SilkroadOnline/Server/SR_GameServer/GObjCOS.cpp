@@ -291,7 +291,7 @@ void CGObjCOS::SendOwnerState(BYTE byMask)
         }
         if (byMask & 4)
         {
-            byTrijob = Trade_GetScaleLevel((CGObjPC*)m_pOwner);
+            byTrijob = ((CGObjPC*)m_pOwner)->GetTradeScaleLevel();
             *pMsg << byTrijob;
         }
     }

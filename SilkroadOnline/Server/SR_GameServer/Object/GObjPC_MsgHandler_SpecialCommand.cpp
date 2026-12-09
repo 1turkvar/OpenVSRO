@@ -31,7 +31,7 @@
 #include "SR_GameServer/GObjMob.h"             // GetSingleton_CEventDaemonMgr
 #include "SR_GameServer/GEventDaemon.h"        // CEventDaemonMgr
 #include "SR_GameServer/GObjPC.h"
-#include "SR_GameServer/GObjPC_COSManager.h"   // RefDataMap238_Find
+#include "SR_GameServer/GObjPC_COSManager.h"
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"        // CGuildManager::FindGuildByName
 #include "SR_GameServer/SiegeFortressMgr.h"
 #include "SR_GameServer/Guild.h"
@@ -164,7 +164,7 @@ DWORD PickUniqueAI(const BYTE* pRefObj)
     int nIndex = nRandom == 0 ? 3 : rand() % 4;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    return (DWORD)RefDataMap238_Find((BYTE*)g_pGameReferenceData + 0x238, nIndex + 2001);
+    return (DWORD)g_pGameReferenceData->FindTactics(nIndex + 2001);
 }
 
 // sub_520D90 (flags in eax, reference object in esi): the low nibble of the spawn flags takes the

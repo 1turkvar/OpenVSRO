@@ -2989,7 +2989,7 @@ void CGObjPC::TerminateMenuReq()
                 CGame::AddCaravan(m_dwGameID);
                 char szDesc[0x100];
                 sprintf_s(szDesc, 0x100, "Trader Registered, TradeRisk: %d",
-                          Trade_GetScaleLevel((CGObjPC*)this));
+                          GetTradeScaleLevel());
                 GetSingleton_CLogBuilder()->LogChar(szDesc, this, 98, 0, 0);
                 RenewTradeTimedJob(this);
             }

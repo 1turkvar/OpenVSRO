@@ -33,7 +33,7 @@
 #include "SR_GameServer/GameExtern.h"
 #include "SR_GameServer/MainProcess.h"
 #include "SR_GameServer/GObjChar.h"
-#include "SR_GameServer/GObjPC_COSManager.h"      // RefDataMap238_Find
+#include "SR_GameServer/GObjPC_COSManager.h"
 #include "SR_GameServer/EventArg.h"              // CGameWorldMgr::SpawnMonster
 #include "SR_GameServer/GObjExtern.h"          // CGObjChar::Sub5237A0
 #include "SR_GameServer/Object/GObjPC_MsgHandler.h"
@@ -205,9 +205,9 @@ void GameInit_60C6C0()
 }
 
 // sub_60BDD0
-int Trade_GetContinentSide(CGObjPC* pPC)
+int CGObjPC::GetTradeContinentSide()
 {
-    const RefRegionRow* pRef = (const RefRegionRow*)((CRegion*)pPC->m_pRegion)->m_pRef;
+    const RefRegionRow* pRef = (const RefRegionRow*)((CRegion*)m_pRegion)->m_pRef;
     const char* pszName = pRef->ContinentName.c_str();
     if (!_stricmp(pszName, "CHINA") || !_stricmp(pszName, "West_China") ||
         !_stricmp(pszName, "Oasis_Kingdom") || !_stricmp(pszName, "Roc"))
@@ -221,11 +221,11 @@ int Trade_GetContinentSide(CGObjPC* pPC)
 }
 
 // sub_60C1F0
-int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC)
+int CGObjPC::GetTradeGoodsScale(CGObjCOS* pCOS)
 {
     if (!pCOS)
     {
-        pCOS = pPC->m_COSManager.GetCart();
+        pCOS = m_COSManager.GetCart();
         if (!pCOS)
             return 0;
     }
@@ -233,7 +233,7 @@ int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC)
         return 0;
     if (!pCOS->GetInventoryValue())
         return 0;
-    int nLevel = pPC->GetMaxLevel();
+    int nLevel = GetMaxLevel();
     if (nLevel < 20)
         nLevel = 20;
     else if (nLevel >= 140)
@@ -253,10 +253,10 @@ int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC)
 }
 
 // sub_60C160
-int Trade_GetMonsterCount(CGObjPC* pPC)
+int CGObjPC::GetTradeMonsterCount()
 {
-    CGObjCOS* pCart = pPC->m_COSManager.GetCart();
-    int nScale = Trade_GetGoodsScale(pCart, pPC);
+    CGObjCOS* pCart = m_COSManager.GetCart();
+    int nScale = GetTradeGoodsScale(pCart);
     if (!nScale)
         return nScale;
     if (pCart->GetWorldLayerEventHandlers2())
@@ -269,9 +269,9 @@ int Trade_GetMonsterCount(CGObjPC* pPC)
 // sub_60C360. The x87 code: the level value times 10 times 0.125, truncated (__ftol2_sse),
 // times TRADESCALE3_AMOUNT_MAX / 348 (unsigned) times 348 as an unsigned value (fild plus 2^32
 // for a negative int), times 40 / the size factor; __ftol2 gives the 64-bit result.
-__int64 Trade_GetCartValueLimit(CGObjPC* pPC)
+__int64 CGObjPC::GetCartValueLimit()
 {
-    CGObjCOS* pCOS = pPC->m_COSManager.GetCart();
+    CGObjCOS* pCOS = m_COSManager.GetCart();
     if (!pCOS || !pCOS->IsCart())
         return 0;
     const RefObjChar* pRef = (const RefObjChar*)pCOS->m_pRecord->m_pRefObj;
@@ -280,7 +280,7 @@ __int64 Trade_GetCartValueLimit(CGObjPC* pPC)
     if (!wFactor)
         wFactor = pRef->Speed2;
     CReferenceData* pRefData = GetSingleton_CGameReferenceData();
-    BYTE byLevel = pPC->GetMaxLevel();
+    BYTE byLevel = GetMaxLevel();
     int nLevelValue = pRefData->m_MagicOpt.GetDropGoldMin(byLevel);
     int nBase = (int)((double)(10 * nLevelValue) * 0.125);
     DWORD dwScaled = nBase * ((DWORD)g_anTradeScaleAmountMax[3] / 348) * 348;
@@ -301,18 +301,18 @@ int Trade_RollCount(int nCount)
 }
 
 // sub_60C4B0
-int Trade_RollLevel(CGObjPC* pPC, int nCount)
+int CGObjPC::RollTradeLevel(int nCount)
 {
     if (nCount <= 0)
         nCount = 1;
     if (rand() % 100 < 2)
         nCount *= 2;
-    BYTE byLevel = pPC->GetLevel();
+    BYTE byLevel = GetLevel();
     BYTE byMax;
-    if (byLevel < pPC->m_SkillBlock.GetMaxMasteryLevel())
-        byMax = pPC->m_SkillBlock.GetMaxMasteryLevel();
+    if (byLevel < m_SkillBlock.GetMaxMasteryLevel())
+        byMax = m_SkillBlock.GetMaxMasteryLevel();
     else
-        byMax = pPC->GetLevel();
+        byMax = GetLevel();
     int nLevel = byMax - 4;
     if (nLevel < 16)
         nLevel = 16;
@@ -739,7 +739,7 @@ void Caravan::Release()
 // sub_60BC80 (elapsed ms in eax, entry in ecx; UpdateAll): the time goes on; once it reached
 // m_dw10 (unsigned) the time is reset and the trader of the entry is looked up: 0 when he is
 // no trader with goods any more (a missing player or cart after a TRUE lookup is asserted); in
-// a battle field region of the cart the raiders come (Trade_SpawnRaiders); else 1.
+// a battle field region of the cart the raiders come (CGObjPC::SpawnTradeRaiders); else 1.
 BOOL Caravan::Update(int nElapsed)
 {
     m_dw0C += (DWORD)nElapsed;
@@ -758,7 +758,7 @@ BOOL Caravan::Update(int nElapsed)
     const RefRegionRow* pRegion = (const RefRegionRow*)((CRegion*)pCOS->m_pRegion)->m_pRef;
     if (!pRegion->IsBattleField)
         return TRUE;
-    return Trade_SpawnRaiders(pCOS, pPC);
+    return pPC->SpawnTradeRaiders(pCOS);
 }
 
 // sub_60C610 (CGame::Update): every entry of the map gets the elapsed time of the update in
@@ -785,9 +785,9 @@ void Caravan::UpdateAll()
 // sub_60C330 (player in ecx; sub_60BF30, PC_TRIJOB_BLOCK::CheckSafeTrade): the step of the
 // goods scale of the player's cart among the trade scale limits (0, TRADESCALE1 .. 4, unsigned):
 // 0 .. 4, 5 above TRADESCALE4_AMOUNT_MAX.
-BYTE Trade_GetScaleLevel(CGObjPC* pPC)
+BYTE CGObjPC::GetTradeScaleLevel()
 {
-    DWORD dwScale = (DWORD)Trade_GetGoodsScale(NULL, pPC);
+    DWORD dwScale = (DWORD)GetTradeGoodsScale(NULL);
     BYTE byLevel = 0;
     while (dwScale > (DWORD)g_anTradeScaleAmountMax[byLevel])
     {
@@ -799,14 +799,14 @@ BYTE Trade_GetScaleLevel(CGObjPC* pPC)
 
 // sub_60BF30 (cart in eax, player in esi; Caravan::Update): Trade_RollCount of the monster
 // count; each of them a thief (job state 1) or hunter monster of the continent and the rolled
-// level (Trade_RollLevel with the scale step) at the cart's place within 150 with a random
-// angle and the tactics 2001 / 2011 plus 3 (rand() % 2 == 0) or rand() % 4 (RefDataMap238_Find
-// of the reference data +0x238); the flag byte 1 for rand() % 100 below 2. 1; 0 without a
+// level (CGObjPC::RollTradeLevel with the scale step) at the cart's place within 150 with a random
+// angle and the tactics 2001 / 2011 plus 3 (rand() % 2 == 0) or rand() % 4 (CReferenceData::
+// FindTactics); the flag byte 1 for rand() % 100 below 2. 1; 0 without a
 // count.
-int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC)
+int CGObjPC::SpawnTradeRaiders(CGObjCOS* pCOS)
 {
-    BYTE byScale = Trade_GetScaleLevel(pPC);
-    int nCount = Trade_RollCount(Trade_GetMonsterCount(pPC));
+    BYTE byScale = GetTradeScaleLevel();
+    int nCount = Trade_RollCount(GetTradeMonsterCount());
     if (!nCount)
         return nCount;
     GOBJ_PLACE place = pCOS->GetPlace();
@@ -816,17 +816,16 @@ int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC)
     else
         nTactics = rand() % 4;
     BYTE byFlags = 0;
-    int nBase = pPC->GetJobState() != 1 ? 2011 : 2001;
+    int nBase = GetJobState() != 1 ? 2011 : 2001;
     if (!g_pGameReferenceData)
         BSAssertFail();
-    void* pTactics = RefDataMap238_Find((BYTE*)g_pGameReferenceData + 0x238,
-                                        (DWORD)(nTactics + nBase));
+    void* pTactics = g_pGameReferenceData->FindTactics((DWORD)(nTactics + nBase));
     for (int i = nCount; i > 0; --i)
     {
-        int nLevel = Trade_RollLevel(pPC, byScale);
-        int nSide = Trade_GetContinentSide(pPC);
+        int nLevel = RollTradeLevel(byScale);
+        int nSide = GetTradeContinentSide();
         RefObjCommonRow* pMonster;
-        if (pPC->GetJobState() == 1)
+        if (GetJobState() == 1)
         {
             if (!g_pGameReferenceData)
                 BSAssertFail();
@@ -847,7 +846,7 @@ int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC)
             BSAssertFail();
         CGameWorldMgr* pWorldMgr = g_pGameWorldMgr;
         GOBJ_POSITION pos;
-        DWORD dwWorld = *(const DWORD*)pPC->GetWorldID(&pos);
+        DWORD dwWorld = *(const DWORD*)GetWorldID(&pos);
         pWorldMgr->SpawnMonster(&place, dwWorld, 0, (const BYTE*)pMonster, 0, (int)pTactics,
                                 fAngle, 150.0f, byFlags, 0, 0, 0.0f, 1);
     }
@@ -943,7 +942,7 @@ BYTE PC_TRIJOB_BLOCK::AddExp(int nAmount)
 // running safe trade keeps it and a new one counts (UpdateSafeTradeAbleCount); 1.
 WORD PC_TRIJOB_BLOCK::CheckSafeTrade()
 {
-    if (m_pOwner->GetWorldLayerEventHandlers2() == 1 || Trade_GetScaleLevel(m_pOwner) != 1)
+    if (m_pOwner->GetWorldLayerEventHandlers2() == 1 || m_pOwner->GetTradeScaleLevel() != 1)
         return 0x482D;
     int nOption = 0xFF;
     if (!g_pGameReferenceData)

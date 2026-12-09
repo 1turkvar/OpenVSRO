@@ -47,7 +47,7 @@ struct Caravan
     // the map has none. The caller ignores eax.
     static void Add(DWORD dwGameID);                        // 0x60C5A0
     // sub_60BC80 (elapsed ms in eax, entry in ecx; UpdateAll): the time goes on; when it is up
-    // (ResetTime) a trader with goods in a battle field gets raiders (Trade_SpawnRaiders); 0
+    // (ResetTime) a trader with goods in a battle field gets raiders (CGObjPC::SpawnTradeRaiders); 0
     // when the entry has no trader with goods any more.
     BOOL Update(int nElapsed);                              // 0x60BC80
     // sub_60C610 (CGame::Update): Update of every entry with the elapsed ms of the game update;
@@ -71,35 +71,7 @@ extern DWORD g_dwTradeMonFactor;
 // sub_60C6C0 (InitializeGame): the trade scale limits from the configuration (defaults 408,
 // 918, 1428, 2142, -1, factor 306). Each read asserts the reference data first.
 void GameInit_60C6C0();
-// sub_60BDD0 (player in eax; sub_60BF30): the continent of the player's region: 0 for CHINA,
-// West_China, Oasis_Kingdom, Roc; 1 for Eu, Am, Ca, DELTA, SD, KingsValley; else 2 (asserted).
-int Trade_GetContinentSide(CGObjPC* pPC);
-// sub_60C1F0 (cart in eax, player in ecx; sub_60C160, sub_60C330): the trade scale of the
-// cart's goods (NULL: the player's cart): the count of speciality goods * 348 / the level
-// value of the player's level (20 .. 140), divided by 40 / the cart's size factor; a value
-// between 0 and 1 counts as 1. 0 without a cart, for a cart that is no cart or with an empty
-// inventory.
-int Trade_GetGoodsScale(CGObjCOS* pCOS, CGObjPC* pPC);
-// sub_60C160 (player in eax; sub_60BF30): Trade_GetGoodsScale of the player's cart; a cart with
-// slot 188: (scale * 1.55 - 1) / TRADE_MON_FACTOR + 1; else above TRADESCALE1_AMOUNT_MAX
-// (scale - 1) / TRADE_MON_FACTOR + 1, otherwise 1. 0 when the scale is 0.
-int Trade_GetMonsterCount(CGObjPC* pPC);
-// sub_60C360 (player in ebx; CGPackageItem::CalcPrice): the highest inventory value the
-// player's cart may carry: (int)(the level value of the player's level (slot 74) * 10 * 0.125)
-// * (TRADESCALE3_AMOUNT_MAX / 348) * 348, times 40 / the cart's size factor (rarity factor,
-// else Speed2). 0 without a cart or for a cart that is no cart.
-__int64 Trade_GetCartValueLimit(CGObjPC* pPC);
 // sub_60C460 (count in eax; sub_60BF30): the count (at least 1), one more for rand() / 32767 >=
 // 0.5, doubled for rand() % 100 below 2.
 int Trade_RollCount(int nCount);
-// sub_60C4B0 (player in eax, count pushed; sub_60BF30): the count (at least 1, doubled for
-// rand() % 100 below 2) plus the higher of the player's level and the highest mastery level,
-// minus 4 (at least 16), plus 0 .. 3 (rand() / 32767 as a float, times -4, truncated), minus 1.
-int Trade_RollLevel(CGObjPC* pPC, int nCount);
-// sub_60C330 (player in ecx; sub_60BF30, PC_TRIJOB_BLOCK::CheckSafeTrade): the step 0 .. 5 of the
-// goods scale of the player's cart among the trade scale limits (unsigned).
-BYTE Trade_GetScaleLevel(CGObjPC* pPC);
-// sub_60BF30 (cart in eax, player in esi; Caravan::Update): the thief / hunter monsters of the
-// trade around the cart (see the definition). 1; 0 without a count.
-int Trade_SpawnRaiders(CGObjCOS* pCOS, CGObjPC* pPC);
 

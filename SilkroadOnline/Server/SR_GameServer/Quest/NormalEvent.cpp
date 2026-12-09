@@ -24,7 +24,7 @@
 #include "NavMesh_new/RegionID.h"
 #include "NavMesh_new/RegionManagerBody.h"         // IRegionManager (C130)
 #include "SR_GameServer/GameWorldExtern.h"         // g_pRegionManager (C130)
-#include "SR_GameServer/GObjPC_COSManager.h"       // RefDataMap238_Find (C130)
+#include "SR_GameServer/GObjPC_COSManager.h"
 #include "SR_GameServer/MapFind.h"                 // MapFindValue (C130)
 #include "SR_GameServer/QuestManager.h"            // g_vecEventObject (C130)
 
@@ -1795,7 +1795,7 @@ int LuaSpawnObject(lua_State* L)
     pRef = GetSingleton_CGameReferenceData();
     RefNestRow* pNestRow = MapFindValue(pRef->m_mapNest, (DWORD)nNest);
     pRef = GetSingleton_CGameReferenceData();
-    RefDataMap238_Find(&pRef->m_mapTactics, (DWORD)nTactics);
+    pRef->FindTactics((DWORD)nTactics);
     g_pRegionManager->ResolveCell(&placeFrom, NULL);
     g_pRegionManager->ResolveCell(&placeTo, NULL);
     if (pRow || pNestRow ||

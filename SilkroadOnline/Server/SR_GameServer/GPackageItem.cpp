@@ -15,7 +15,7 @@
 #include "SR_GameServer/GObjCOS.h"
 #include "SR_GameServer/GItem.h"
 #include "SR_GameServer/MainProcess.h"          // GetSingleton_CMainProcess
-#include "SR_GameServer/TrijobMgr.h"            // Trade_GetCartValueLimit
+#include "SR_GameServer/TrijobMgr.h"            // CGObjPC::GetCartValueLimit
 #include "BSNet/Msg.h"
 #include "ServerCommon/ByteStream.h"
 #include "ServerCommon/InstanceRecords.h"
@@ -289,7 +289,7 @@ int CGPackageItem::Initialize(CShopApp* pOwner, const RefPackageItem* pRef)
 // CGPackageItem::vf03. With the shard flag +0x42404 of the main process set
 // (m_ShardInfo.bTeenage) and a package of one scrap item: an item that is no trade good gives
 // 2 when its slot 263 is set; a trade good needs the buyer's cart (2 without), the cart's
-// inventory value plus one item must stay within Trade_GetCartValueLimit (0x1893 otherwise),
+// inventory value plus one item must stay within CGObjPC::GetCartValueLimit (0x1893 otherwise),
 // and a count that does not fit is cut to what fits (at most 0x7FFF; *pwCount, *pnPrice; 1).
 // Everything else goes to the base. The item vector is copied first (the binary's local copy).
 WORD CGPackageItem::CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer)
@@ -311,7 +311,7 @@ WORD CGPackageItem::CalcPrice(__int64* pnPrice, WORD* pwCount, void* pBuyer)
         return 2;
     __int64 nPrice = pItem->GetRefPrice();
     __int64 nValue = pPC->m_COSManager.GetCart()->GetInventoryValue();
-    __int64 nLimit = Trade_GetCartValueLimit(pPC);
+    __int64 nLimit = pPC->GetCartValueLimit();
     if (nValue + nPrice > nLimit)
         return 0x1893;
     if (nValue + *pnPrice <= nLimit)
@@ -574,7 +574,7 @@ WORD CGShop::CalcBuyPrice(RefPrice* pPrice, CGPackageItem* pPackageItem, WORD wC
                 return 2;
             __int64 nItemPrice = pItem->GetRefPrice();
             __int64 nValue = pPC->m_COSManager.GetCart()->GetInventoryValue();
-            __int64 nLimit = Trade_GetCartValueLimit(pPC);
+            __int64 nLimit = pPC->GetCartValueLimit();
             if (nValue + nItemPrice > nLimit)
                 return 0x1893;
             RefPrice price;
@@ -802,7 +802,7 @@ WORD CGShop::CheckBuy(CGObjPC* pPC, CGStorage* pStorage, int nFirst, STORAGE_UPD
                         return 2;
                     __int64 nItemPrice = pItem->GetRefPrice();
                     __int64 nValue = pPC->m_COSManager.GetCart()->GetInventoryValue();
-                    __int64 nLimit = Trade_GetCartValueLimit(pPC);
+                    __int64 nLimit = pPC->GetCartValueLimit();
                     if (nValue + nItemPrice > nLimit)
                         return 0x1893;
                     RefPrice price;

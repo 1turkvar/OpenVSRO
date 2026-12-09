@@ -45,10 +45,6 @@
 // sub_44B4B0 (GItemExpendable.h): the TypeID of a summonable COS.
 // TypeID_Is44B4B0: RefTypeID_Is (bionic, 1, 2, 3; sub_44B4B0 is its instance, rizin: bit 1, 0x1C = 4, 0x60 = 0x40, 0x780 = 0x180; LINKGAP pass 3).
 
-// sub_501AC0 (GObjPC_COSManager.h): the row of the key in the map (here the tactics +0x238 of
-// the game reference data), NULL without one.
-void* RefDataMap238_Find(void* pMap, DWORD dwKey);
-
 // The game AI entry of a reference object (sub_54C0E0, GObjPC_COSManager.h).
 struct RefObjCommon;
 
@@ -281,8 +277,7 @@ int Quest::CGameServer::SpawnMonster(const DWORD* pdwWorldInstance, BYTE byKind,
         if (!place.dw00)
             return 0;
     }
-    void* pTactics = RefDataMap238_Find((BYTE*)GetSingleton_CGameReferenceData() + 0x238,
-                                        dwTacticsID);
+    void* pTactics = GetSingleton_CGameReferenceData()->FindTactics(dwTacticsID);
     float fAngle = (float)((double)(WORD)dwAngle * 0.01745329238474369);
     IGObj* pSpawnOwner = NULL;
     if (byKind == 2)

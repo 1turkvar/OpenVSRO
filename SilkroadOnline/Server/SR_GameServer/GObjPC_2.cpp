@@ -350,11 +350,11 @@ BOOL CheckTraderAgainstHunter(CGObjPC* pTarget, CGObjPC* pPC, WORD* pwError)
     if (pPC->GetJobState() == 2 && pTarget->GetJobState() == 1)
     {
         if (pTarget->IHaveTradeItem() && pTarget->m_Trijob.GetSafeTradeStatus() == 1 &&
-            Trade_GetScaleLevel((CGObjPC*)pTarget) <= 1)
+            pTarget->GetTradeScaleLevel() <= 1)
             return Refuse(pwError, 0x3024);
     }
     else if (pPC->GetJobState() == 1 && pTarget->GetJobState() == 2 && pPC->IHaveTradeItem() &&
-             pPC->m_Trijob.GetSafeTradeStatus() == 1 && Trade_GetScaleLevel((CGObjPC*)pPC) <= 1)
+             pPC->m_Trijob.GetSafeTradeStatus() == 1 && pPC->GetTradeScaleLevel() <= 1)
     {
         return Refuse(pwError, 0x3006);
     }
