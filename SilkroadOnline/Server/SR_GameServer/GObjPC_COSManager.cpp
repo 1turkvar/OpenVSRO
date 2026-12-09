@@ -826,9 +826,7 @@ void CGObjPC_COSManager::SendRentTime(DWORD dwItemID, DWORD dwCOSID)
     CGObjChar* pObj = CGame::FindObjectByID(dwItemID);
     if (!pObj)
     {
-        // BUG(GS-751): slot 20 is called through the NULL item (access violation).
-        if (!GObj_Cast(pObj)->IsContainerItem())
-            BSAssertFail();
+        BSAssertFail();                         // the item left the world
         return;
     }
     if (!GObj_Cast(pObj)->IsContainerItem())

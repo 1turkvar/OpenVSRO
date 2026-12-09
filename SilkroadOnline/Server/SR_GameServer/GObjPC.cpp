@@ -10907,8 +10907,9 @@ void CGObjPC::ReleaseTokens()
 void CGObjPC::PayWithTokens(STORAGE_UPDATE* pUpdate, int nKind)
 {
     std::vector<GOBJPC_TOKEN>* pTokens = GetTokens(nKind, 0);
+    if (!pTokens)                               // no stacks of the kind: nothing to pay with
+        return;
     __int64 nRemain = pUpdate->m_List.anValue[nKind];
-    // BUG(GS-731): a player without stacks of the kind dereferences NULL.
     size_t nCount = pTokens->size();
     for (size_t i = 0; i < nCount; ++i)
     {
@@ -11478,9 +11479,13 @@ void CGObjPC::OnTeleportRequest(CMsg* pMsg)
             }
 
             const RefObjCommon* pRefObj = (const RefObjCommon*)(const BYTE*)GetSingleton_CGameReferenceData()->FindRefObj(pNPC->GetRefObjID());
-            // BUG(GS-735): the world of the target is not checked for NULL.
             CGameWorld* pWorld =
                 GetSingleton_CGameWorldMgr()->FindWorld(LOWORD(dwKey));
+            if (!pWorld)
+            {
+                SendTeleportError(this, pMsg, TELEPORT_ERROR_INVALID);
+                return;
+            }
             DWORD dwEntry = pWorld->CheckEnter(this, HIWORD(dwKey));
             if ((WORD)dwEntry != 1)
             {

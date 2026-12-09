@@ -204,8 +204,8 @@ WORD CEnchant_EnchantAttrStone::SetItem(DWORD dwSlot, CGItem* pItem)
         nIndex = 0;
     else if (InstanceItem_IsTypeID(GetTypeID(pItem), 3, 11, 2))
         nIndex = 1;
-    // BUG(GS-770): any other item keeps index -1 and is written in front of entry 0 (into the
-    // second vector of the make-stuff block).
+    else
+        return ENCHANT_ERR_WRONG_ITEM;          // as the magic stone and the avatar item
     PC_MAKESTUFF_ENTRY* pEntry = GetEntries() + nIndex;
     if (pEntry->dw4)
         return ENCHANT_ERR_ENTRY_USED;

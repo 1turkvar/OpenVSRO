@@ -202,22 +202,17 @@ down), **wrong** (wrong result or lost data), **minor** (cosmetic, leak, dead co
 | [GS-712](GS-712.md) | SR_GameServer player | wrong | AddItem_EXT for a pet stacks the items in the player's inventory |
 | [GS-714](GS-714.md) | SR_GameServer player | minor | Returning rented capsules takes messages it never gives back |
 | [GS-715](GS-715.md) | SR_GameServer player | minor | A mutated item job that cannot be posted is lost |
-| [GS-731](GS-731.md) | SR_GameServer tokens | crash | Paying with tokens without token stacks of the kind dereferences NULL |
 | [GS-732](GS-732.md) | SR_GameServer tokens | wrong | A token search that finds nothing keeps the stacks of the last search |
 | [GS-733](GS-733.md) | SR_GameServer teleport | wrong | The cart distance of a teleport can come from an unset vector |
 | [GS-734](GS-734.md) | SR_GameServer teleport | wrong | A refused instance world is answered with the error code 1 |
-| [GS-735](GS-735.md) | SR_GameServer teleport | crash | A spawn teleport to an unknown game world dereferences NULL |
 | [GS-736](GS-736.md) | SR_GameServer teleport | wrong | A spawn teleport checks the last link when none starts an instance world |
 | [GS-750](GS-750.md) | SR_GameServer COS manager | minor | The COSData entry of a cart that despawns with its dead owner is never freed |
-| [GS-751](GS-751.md) | SR_GameServer COS manager | crash | The rent time answer calls a slot on a NULL summon item |
 | [GS-752](GS-752.md) | SR_GameServer COS manager | minor | A mercenary whose release fails loses its COSData entry without destroying it |
-| [GS-770](GS-770.md) | SR_GameServer enchant | wrong | The attribute stone writes an item of another type at make-stuff entry -1 |
 | [GS-771](GS-771.md) | SR_GameServer enchant | wrong | The magic stone assimilation always changes magic parameter 0 |
 | [GS-772](GS-772.md) | SR_GameServer enchant | wrong | The magic stone assimilation can pick an attribute index past the item's attributes |
 | [GS-773](GS-773.md) | SR_GameServer enchant | minor | The shield's PDStr / MDInt are logged without their fraction |
 | [GS-774](GS-774.md) | SR_GameServer enchant | wrong | A magic assimilation is refused on an item whose parameters are full |
 | [GS-790](GS-790.md) | SR_GameServer make-stuff | minor | The make-stuff factory frees the enchant objects without their destructors |
-| [GS-791](GS-791.md) | SR_GameServer enchant | crash | The socket stone eraser's log of an invalid socket misses its arguments |
 | [GS-792](GS-792.md) | SR_GameServer enchant | wrong | A weapon socket stone fits every item with TypeID4 3 .. 15 |
 | [GS-793](GS-793.md) | SR_GameServer enchant | minor | The socket stone inserter reseeds the global random generator |
 | [GS-794](GS-794.md) | SR_GameServer enchant | crash | The upper reinforce posts its job after returning it to the pool |

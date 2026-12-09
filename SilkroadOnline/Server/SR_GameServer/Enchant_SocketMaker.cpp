@@ -290,14 +290,13 @@ WORD CEnchant_SocketStoneEraser::BlessItem(DWORD* pdwFlags)
     CInstanceBindingOptionWithItem* pOption = pTarget->GetBindOption(m_bySocket);
     if (!pOption)
     {
-        // BUG(GS-791): the 64-bit item ID fills two arguments and the source file, function
-        // and line of the format are never passed: the two %s read the high half of the ID
-        // and whatever follows on the stack.
+        // The 64-bit item ID goes to %I64d, and the source file, function and line are passed
+        // (the original passes neither).
         __int64 nItemID = pTarget->GetID64();
         DWORD dwJID = m_pPC->GetJID();
         LogPrintf(0x1000000,
-                  "## Invalid socket slot used!! [Slot:%d / JID:%d / ITEMDBID:%d] ## %s %s %d",
-                  m_bySocket, dwJID, nItemID);
+                  "## Invalid socket slot used!! [Slot:%d / JID:%d / ITEMDBID:%I64d] ## %s %s %d",
+                  m_bySocket, dwJID, nItemID, __FILE__, __FUNCTION__, __LINE__);
         return SOCKET_ERR_INVALID_SLOT;
     }
     int nOldOptID = pOption->nOptID;
